@@ -167,9 +167,11 @@ describe('story playback', () => {
     expect(hook.result.current.whatIfCapability).toMatchObject({
       challenges: [card],
     });
-    expect(pending[1]?.input.storyHistory[1]?.summary).toBe(
-      '人工确认的业务说明。',
-    );
+    expect(pending.map(({ input }) => input.stepIndex)).toEqual([2]);
+    act(() => hook.result.current.next());
+    expect(hook.result.current.scene?.narrative.status).toBe('authored');
+    expect(hook.result.current.whatIfCapability?.status).toBe('not_applicable');
+    expect(pending).toHaveLength(1);
   });
 
   it('prefetches exactly one next step with the confirmed current story as history', async () => {

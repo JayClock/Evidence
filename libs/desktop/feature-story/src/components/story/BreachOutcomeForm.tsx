@@ -66,8 +66,8 @@ const BreachOutcomeForm = ({
   const [compensation, setCompensation] = useState(true);
   const [error, setError] = useState('');
   const [submitting, setSubmitting] = useState(false);
-  const requests = playback.promotionRequests;
-  const singleRequest = requests.length === 1 ? requests[0] : undefined;
+  const [request] = playback.promotionRequests;
+  if (!request) return null;
   const chooseCompensation = (selected: boolean) => {
     setCompensation(selected);
     setError('');
@@ -85,7 +85,6 @@ const BreachOutcomeForm = ({
         if (submitting) return;
         const data = new FormData(event.currentTarget);
         const value = (name: string) => String(data.get(name) ?? '').trim();
-        const requestRef = singleRequest?.id ?? value('requestRef');
         const branch = crypto.randomUUID();
         const remedy = TERMINAL_REMEDY_KINDS.find(
           (option) => option === value('remedy'),
@@ -95,7 +94,7 @@ const BreachOutcomeForm = ({
         setSubmitting(true);
         try {
           await playback.promoteBreachOutcome({
-            requestRef,
+            requestRef: request.id,
             condition: value('condition'),
             outcome: remedy
               ? {
@@ -133,28 +132,7 @@ const BreachOutcomeForm = ({
       </p>
       <fieldset disabled={submitting} className="flex min-w-0 flex-col gap-2">
         <legend className="sr-only">处置约定</legend>
-        {singleRequest ? (
-          <p>原履约请求：{singleRequest.label}</p>
-        ) : (
-          <label className="flex flex-col gap-1">
-            原履约请求
-            <select
-              name="requestRef"
-              defaultValue=""
-              required
-              className={fieldClass}
-            >
-              <option value="" disabled>
-                选择本次处置的请求
-              </option>
-              {requests.map(({ id, label }) => (
-                <option value={id} key={id}>
-                  {label}
-                </option>
-              ))}
-            </select>
-          </label>
-        )}
+        <p>原履约请求：{request.label}</p>
         <label className="flex flex-col gap-1">
           已确认的触发条件
           <input

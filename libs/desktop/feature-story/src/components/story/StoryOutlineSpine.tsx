@@ -106,7 +106,7 @@ export const StoryOutlineSpine = ({
         )}
       >
         {expanded &&
-          local.map(({ stepIndex, narrative }) => {
+          local.map(({ stepIndex, narrative, activity }) => {
             const active = stepIndex === current?.stepIndex;
             const blocked = playback.blockedScenes.has(stepIndex);
             const forks = playback.forksByStep?.get(stepIndex);
@@ -139,16 +139,18 @@ export const StoryOutlineSpine = ({
                       <small className="ms-auto shrink-0">当前幕</small>
                     ) : null}
                   </Button>
-                  <Button
-                    type="button"
-                    size="xs"
-                    variant="ghost"
-                    aria-label={`推演第 ${stepIndex} 幕`}
-                    disabled={!playback.ready}
-                    onClick={() => onExploreStep(stepIndex)}
-                  >
-                    推演
-                  </Button>
+                  {activity.workObject.entityKind === 'fulfillment_request' ? (
+                    <Button
+                      type="button"
+                      size="xs"
+                      variant="ghost"
+                      aria-label={`推演第 ${stepIndex} 幕`}
+                      disabled={!playback.ready}
+                      onClick={() => onExploreStep(stepIndex)}
+                    >
+                      推演
+                    </Button>
+                  ) : null}
                 </div>
                 {forks?.length ? (
                   <ul

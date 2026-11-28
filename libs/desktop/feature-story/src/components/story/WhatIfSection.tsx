@@ -1,11 +1,20 @@
 import { useEffect, useId, useRef, useState } from 'react';
 import { Badge, Button } from '@evidence-poc/desktop-ui-kit';
 import { describeWhatIfOutcome } from '@evidence-poc/evidence-agent/browser';
+import type { EvidenceKind } from '@evidence-poc/evidence-schema';
 import type {
   WhatIfChallenge,
   WhatIfChallengeCategory,
 } from '@evidence-poc/desktop-contracts/story';
 import type { StoryPlaybackController } from '../../state/useStoryPlayback';
+
+const requestGuidance: Partial<Record<EvidenceKind, string>> = {
+  contract: '合同步骤记录双方的约定，不直接判定某项履约是否完成或违约。',
+  fulfillment_confirmation:
+    '履约确认记录已达成的履约结果，不作为反事实推演入口；请在对应的履约请求上推演异常。',
+  other_evidence:
+    '过程凭证用于佐证履约事实，不直接作为沙盘入口；请在对应的履约请求上推演异常。',
+};
 
 function friendlyWhatIfError(error: string): string {
   if (error.includes('No relevant completion/breach rule is modeled'))
@@ -103,7 +112,7 @@ const WhatIfForm = ({
           {speculative
             ? '写下想了解的履约情况，看看它可能影响谁的下一步工作。'
             : aiConfigured
-              ? '写明想改变的业务事实，例如实际交付时间、到账金额或核对日期。'
+              ? '写明想改变的请求输入或核对时点，例如请求金额变更，或期限届满仍未收到确认。'
               : '选择推荐问题可在本地推演。配置大模型后可推演自行编写的问题。'}
         </p>
         <textarea
@@ -247,6 +256,8 @@ export const WhatIfSection = ({
     heading.current?.focus();
   }, [sequence]);
   if (!capability || !step) return null;
+  const target =
+    capability.status === 'not_applicable' ? capability.target : undefined;
   const key = `${playback.activeFlowId}:${step.sequence}:${step.stepHash}:${aiConfigured}`;
 
   return (
@@ -257,34 +268,32 @@ export const WhatIfSection = ({
       <h3 id={headingId} tabIndex={-1} ref={heading} className="font-medium">
         What-If 业务沙盘
       </h3>
-      {capability.status === 'non_fulfillment_stage' ? (
+      {capability.status === 'not_applicable' ? (
         <>
           <p>
-            {step.entityKind === 'contract'
-              ? '合同步骤记录双方的约定，不直接判定某项履约是否完成或违约。'
-              : '当前步骤不是履约凭证，不适用业务沙盘。'}
+            {requestGuidance[step.entityKind] ??
+              '当前步骤不是履约请求，不适用业务沙盘。'}
           </p>
-          {capability.next ? (
+          {target ? (
             <div>
-              <p className="mb-2 text-evidence-muted">
-                {capability.next.hasRules
-                  ? '可切换到本流程中已有判定规则的履约步骤。'
-                  : '本流程的后续履约步骤暂无判定规则，可先查看具体凭证。'}
-              </p>
+              {!target.hasRules ? (
+                <p className="mb-2 text-evidence-muted">
+                  这项履约请求暂无判定规则。
+                </p>
+              ) : null}
               <Button
                 type="button"
                 className="h-auto min-h-7 whitespace-normal text-left"
                 onClick={() => {
-                  if (!capability.next) return;
-                  jumpTarget.current = capability.next.sequence;
-                  playback.jumpToStep(capability.next.sequence);
+                  jumpTarget.current = target.sequence;
+                  playback.jumpToStep(target.sequence);
                 }}
               >
-                前往「{capability.next.entityLabel}」
+                前往「{target.entityLabel}」
               </Button>
             </div>
           ) : (
-            <p className="text-evidence-muted">本流程暂无后续履约步骤。</p>
+            <p className="text-evidence-muted">本流程暂无可跳转的履约请求。</p>
           )}
         </>
       ) : capability.status === 'missing_rules' ? (

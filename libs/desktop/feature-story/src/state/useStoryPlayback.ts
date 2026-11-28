@@ -5,10 +5,9 @@ import {
   type FlowScenarioTrace,
   type FlowStepTrace,
 } from '@evidence-poc/evidence-model-core';
-import {
-  isFulfillmentRequest,
-  type DomainModelDocument,
-  type RecordBreachOutcomeInput,
+import type {
+  DomainModelDocument,
+  RecordBreachOutcomeInput,
 } from '@evidence-poc/evidence-schema';
 import { previewJourneyStep } from './journeyPreview';
 import { sceneChecklist } from './sceneChecklist';
@@ -17,8 +16,6 @@ import {
   blockedStoryScenes,
   evaluateWhatIfCapability,
   hasWhatIfBreach,
-  promotableSceneRequests,
-  requestsForProof,
 } from './whatIfCapability';
 import type {
   StoryScene,
@@ -524,37 +521,18 @@ export const useStoryPlayback = ({
 
   const writable = onRecordBreachOutcome !== undefined;
   const promotionRequests = useMemo(() => {
-    if (!ready || step.inherited || !writable || !hasSandboxBreach || !graph)
+    if (
+      !ready ||
+      step.inherited ||
+      !writable ||
+      !hasSandboxBreach ||
+      !graph ||
+      step.entityKind !== 'fulfillment_request'
+    )
       return [];
-    if (step.entityKind === 'fulfillment_request') {
-      const request = graph.fulfillmentPair(step.entityId)?.request;
-      return request ? [request] : [];
-    }
-    const sceneRequests =
-      factScene?.activity.workObject.entityKind === 'other_evidence'
-        ? requestsForProof(graph, scenes, factScene)
-        : (checklist?.requests ?? []);
-    const sandboxRequests = promotableSceneRequests(
-      graph,
-      sceneRequests,
-      result,
-    );
-    const ids = new Set(sandboxRequests.map(({ id }) => id));
-    return document.entities
-      .filter(isFulfillmentRequest)
-      .filter(({ id }) => ids.has(id));
-  }, [
-    ready,
-    writable,
-    hasSandboxBreach,
-    graph,
-    step,
-    factScene,
-    scenes,
-    checklist,
-    result,
-    document,
-  ]);
+    const request = graph.fulfillmentPair(step.entityId)?.request;
+    return request ? [request] : [];
+  }, [ready, writable, hasSandboxBreach, graph, step]);
 
   // A newly modeled branch is a possible response, not an event in the example.
   const [promoted, setPromoted] = useState<{

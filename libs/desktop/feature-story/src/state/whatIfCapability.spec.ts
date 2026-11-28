@@ -7,8 +7,6 @@ import {
   blockedStoryScenes,
   evaluateWhatIfCapability,
   hasWhatIfBreach,
-  promotableSceneRequests,
-  requestsForProof,
 } from './whatIfCapability';
 
 const steps = storyFlow().steps;
@@ -33,8 +31,9 @@ describe('What-If capability', () => {
     expect([...blockedStoryScenes(scenes, 2).keys()]).toEqual([3, 5]);
   });
 
-  it('locates the causal request instance behind a supporting receipt', () => {
+  it('returns from a confirmation or its supporting proof to the causal request instance', () => {
     const model = createDesktopFixture();
+    const [contract, request, confirmation] = steps;
     const receipt = {
       type: 'entity',
       category: 'evidence',
@@ -49,223 +48,90 @@ describe('What-If capability', () => {
       id: 'relation.receipt',
       label: '签收依据',
       sourceRef: receipt.id,
-      targetRef: 'evidence.confirmation',
+      targetRef: confirmation!.entityId,
     });
     const graph = createDomainGraph(model);
-    const projection = storySnapshot().selected?.projection;
-    if (!projection) throw new Error('Missing story fixture');
-    const [contract, request, confirmation] = projection.scenes;
+    const later = { ...request!, sequence: 4, stepId: 'again' };
     const proof = {
-      ...confirmation,
-      stepIndex: 5,
-      activity: {
-        ...confirmation.activity,
-        fulfillment: undefined,
-        workObject: {
-          entityId: receipt.id,
-          entityKind: receipt.kind,
-          entityLabel: receipt.label,
-        },
-      },
-      prerequisites: [
-        { ...confirmation.prerequisites[0], previousStepIndex: 3 },
-      ],
-    };
-    const scenes = [
-      contract,
-      request,
-      confirmation,
-      { ...request, stepIndex: 4 },
-      proof,
-    ];
-    expect(requestsForProof(graph, scenes, proof)).toEqual([
-      {
-        id: 'evidence.request',
-        label: '交付请求（Delivery Request）',
-        stepIndex: 2,
-      },
-    ]);
-    const trial = {
-      ...steps[2],
-      sequence: 5,
+      ...confirmation!,
       entityId: receipt.id,
       entityKind: receipt.kind,
       entityLabel: receipt.label,
-      basedOn: ['evidence.confirmation#example-2'],
+      sequence: 5,
+      stepId: 'receipt',
+      basedOn: ['procurement#step-3'],
     };
-    expect(
-      evaluateWhatIfCapability(graph, [...steps, trial], trial).status,
-    ).toBe('eligible');
-  });
-  it('uses the causal deadline and keeps the currency on a one-subunit shortfall', () => {
-    const model = createDesktopFixture();
-    const [contract, request, confirmation] = steps;
-    const paid = 'received';
-    const due = 'agreed';
-    const graph = createDomainGraph(model);
-    for (const [id, name] of [
-      [confirmation!.entityId, paid],
-      [request!.entityId, due],
-    ] as const) {
-      graph.getEntity(id)!.attributes!.push({
-        name,
-        label: name === paid ? '实收金额' : '约定金额',
-        meaning: '以最小货币单位计',
-        valueType: 'money',
+    const flow = [...steps, later, proof];
+    const target = { sequence: 2, entityLabel: '交付请求', hasRules: true };
+    for (const current of [confirmation!, proof])
+      expect(evaluateWhatIfCapability(graph, flow, current)).toEqual({
+        status: 'not_applicable',
+        target,
       });
-    }
-    model.rules.push({
-      ...model.rules[0]!,
-      id: 'rule.shortfall',
-      kind: 'breach',
-      expression:
-        'request.agreed.minorUnits > confirmation.received.minorUnits',
-    });
-    const receipt = {
+
+    // The local repeat shares the inherited request's step ID, but only the parent story is cited.
+    const inherited = { ...request!, storyId: 'parent', inherited: true };
+    const local = { ...later, stepId: inherited.stepId };
+    const inheritedConfirmation = {
       ...confirmation!,
-      values: {
-        [paid]: { minorUnits: 12000, currency: 'CNY' },
-        confirmed_at: '2026-11-11T08:00:00Z',
-      },
+      basedOn: ['parent#step-2'],
     };
-    const enrichedSteps = [
-      contract!,
-      {
-        ...request!,
-        values: {
-          [due]: { minorUnits: 10000, currency: 'CNY' },
-          expired_at: '2026-11-12T08:00:00+08:00',
-        },
-      },
-      receipt,
-    ];
-    expect(
-      evaluateWhatIfCapability(graph, enrichedSteps, receipt),
-    ).toMatchObject({
-      status: 'eligible',
-      challenges: expect.arrayContaining([
-        expect.objectContaining({
-          category: 'overdue',
-          isFallback: true,
-          hypothesisDraft: {
-            asOf: '2026-11-13T00:00:00.000Z',
-            values: { confirmed_at: '2026-11-13T00:00:00.000Z' },
-          },
-        }),
-        expect.objectContaining({
-          category: 'deficit',
-          targetedRuleId: 'rule.shortfall',
-          isFallback: true,
-          hypothesisDraft: {
-            values: { received: { minorUnits: 9999, currency: 'CNY' } },
-          },
-        }),
-      ]),
+    const branch = [contract!, inherited, inheritedConfirmation, local, proof];
+    expect(evaluateWhatIfCapability(graph, branch, proof)).toEqual({
+      status: 'not_applicable',
+      target,
     });
-    expect(receipt.values.received.minorUnits).toBe(12000);
+    const both = {
+      ...proof,
+      basedOn: [...proof.basedOn, 'procurement#step-2'],
+    };
+    expect(evaluateWhatIfCapability(graph, branch, both)).toMatchObject({
+      target: { sequence: 4 },
+    });
+    expect(
+      evaluateWhatIfCapability(graph, branch, { ...proof, basedOn: [] }),
+    ).toMatchObject({ target: { sequence: 4 } });
   });
 
-  it('skips incomplete examples, derived inputs and comparisons that cannot satisfy the whole rule', () => {
+  it('finds a playable request ahead of a contract or near an unpaired proof', () => {
     const model = createDesktopFixture();
-    const graph = createDomainGraph(model);
-    const receipt = { ...steps[2]!, values: { count: 100, unit_price: 10000 } };
-    const fields = graph.getEntity(receipt.entityId)!.attributes!;
-    fields.push(
+    const request = model.entities.find(isFulfillmentRequest)!;
+    model.entities.push(
+      { ...request, id: 'request.unruled' },
       {
-        name: 'count',
-        label: '实付数量',
-        meaning: '实付数量',
-        valueType: 'int',
+        type: 'entity',
+        category: 'evidence',
+        kind: 'other_evidence',
+        id: 'evidence.unpaired',
+        label: '过程记录',
       },
-      { name: 'unit_price', label: '单价', meaning: '单价', valueType: 'int' },
     );
-    const rule = model.rules[0]!;
-    rule.kind = 'breach';
-    rule.expression = 'confirmation.count < 100 && false';
-    const capability = () =>
-      evaluateWhatIfCapability(graph, [...steps.slice(0, 2), receipt], receipt);
-    expect(capability()).toEqual({ status: 'eligible', challenges: [] });
-    rule.expression = 'confirmation.count < 100';
-    expect(capability()).toMatchObject({
-      challenges: [
-        { category: 'deficit', hypothesisDraft: { values: { count: 99 } } },
-      ],
-    });
-    expect(evaluateWhatIfCapability(graph, [receipt], receipt)).toEqual({
-      status: 'eligible',
-      challenges: [],
-    });
-    model.rules.push({
-      ...rule,
-      kind: 'derivation',
-      id: 'rule.derived',
-      expression: '100',
-      resultType: 'int',
-      target: { entityRef: receipt.entityId, attribute: 'count' },
-    });
-    expect(capability()).toEqual({ status: 'eligible', challenges: [] });
-  });
-  it('offers only the breached request on a shared confirmation and never treats a completion as a breach', () => {
-    const model = createDesktopFixture();
-    const request = model.entities.find(({ id }) => id === 'evidence.request')!;
-    model.entities.push({ ...request, id: 'request.second' });
-    const completion = model.rules[0]!;
-    model.rules.push({
-      ...completion,
-      id: 'rule.second-breach',
-      kind: 'breach',
-      bindings: { request: { ref: 'request.second' } },
-    });
     const graph = createDomainGraph(model);
-    const shared = [request, { ...request, id: 'request.second' }];
-    const ruleOutcome = {
-      ruleId: completion.id,
-      label: completion.label,
-      kind: 'completion' as const,
-      result: true,
+    const contract = steps[0]!;
+    const unruled = { ...steps[1]!, entityId: 'request.unruled' };
+    const inherited = {
+      ...steps[1]!,
+      storyId: 'parent',
+      inherited: true,
+      sequence: 3,
     };
-    const result = {
-      isSpeculative: false as const,
-      hypothesis: {},
-      ruleOutcome,
-      ruleOutcomes: [ruleOutcome],
-      businessImpactExplanation: '完成条件成立',
+    const proof = {
+      ...steps[2]!,
+      entityKind: 'other_evidence' as const,
+      entityId: 'evidence.unpaired',
+      basedOn: [],
+      sequence: 5,
     };
-    expect(promotableSceneRequests(graph, shared, result)).toEqual([]);
+    const local = { ...steps[1]!, stepId: 'again', sequence: 6 };
+    const flow = [contract, unruled, inherited, proof, local];
+    for (const current of [contract, proof])
+      expect(evaluateWhatIfCapability(graph, flow, current)).toEqual({
+        status: 'not_applicable',
+        target: { sequence: 6, entityLabel: '交付请求', hasRules: true },
+      });
     expect(
-      promotableSceneRequests(graph, shared, {
-        ...result,
-        ruleOutcomes: [
-          ...result.ruleOutcomes,
-          {
-            ruleId: 'rule.second-breach',
-            label: '第二项违约条件',
-            kind: 'breach' as const,
-            result: true,
-          },
-        ],
-      }).map((r) => r.id),
-    ).toEqual(['request.second']);
-    expect(
-      promotableSceneRequests(graph, shared, {
-        isSpeculative: true,
-        ruleOutcomes: [],
-        businessImpactExplanation: '待业务确认',
-      }),
-    ).toEqual([]);
-  });
-  it('requires direct bindings or a modeled confirmation-to-request pair', () => {
-    const model = createDesktopFixture();
-    model.rules[0]!.bindings = { request: { ref: 'evidence.request' } };
-    expect(
-      evaluateWhatIfCapability(createDomainGraph(model), steps, steps[2]!)
-        .status,
-    ).toBe('eligible');
-    model.relationships = [];
-    expect(
-      evaluateWhatIfCapability(createDomainGraph(model), steps, steps[2]!)
-        .status,
-    ).toBe('missing_rules');
+      evaluateWhatIfCapability(graph, flow.slice(0, -1), contract),
+    ).toMatchObject({ target: { sequence: 3, hasRules: true } });
   });
 
   it('offers the request and its concrete overdue challenge when only the receipt is bound', () => {
@@ -285,8 +151,8 @@ describe('What-If capability', () => {
     rule.expression = 'receipts.exists(r, has(r.confirmed_at))';
     const graph = createDomainGraph(model);
     expect(evaluateWhatIfCapability(graph, flow, contract!)).toEqual({
-      status: 'non_fulfillment_stage',
-      next: { sequence: 2, entityLabel: '交付请求', hasRules: true },
+      status: 'not_applicable',
+      target: { sequence: 2, entityLabel: '交付请求', hasRules: true },
     });
     expect(evaluateWhatIfCapability(graph, flow, current)).toMatchObject({
       status: 'eligible',
@@ -347,11 +213,11 @@ describe('What-If capability', () => {
     model.rules[0]!.bindings = { contract: { ref: 'evidence.contract' } };
     const graph = createDomainGraph(model);
     expect(evaluateWhatIfCapability(graph, steps, steps[0]!)).toEqual({
-      status: 'non_fulfillment_stage',
-      next: { sequence: 2, entityLabel: '交付请求', hasRules: false },
+      status: 'not_applicable',
+      target: { sequence: 2, entityLabel: '交付请求', hasRules: false },
     });
     expect(evaluateWhatIfCapability(graph, [steps[0]!], steps[0]!)).toEqual({
-      status: 'non_fulfillment_stage',
+      status: 'not_applicable',
     });
     expect(evaluateWhatIfCapability(graph, steps, steps[1]!).status).toBe(
       'missing_rules',
