@@ -2,6 +2,7 @@ import type {
   DomainModelDocument,
   StoryForkAnchor,
   StoryKind,
+  TerminalRemedyKind,
 } from '@evidence-poc/evidence-schema';
 import type {
   FlowScenarioTrace,
@@ -155,6 +156,28 @@ export interface WhatIfStoryContext {
     readonly deadline: string;
     readonly missingConfirmations: readonly string[];
   };
+}
+
+export interface WhatIfContractContext {
+  readonly contractTitle?: string;
+  readonly contextTitle?: string;
+  readonly rightHolder?: string;
+  readonly obligor?: string;
+  readonly contractTerms: readonly { label: string; value: string }[];
+  readonly modeledBreachOutcomes: readonly (
+    | {
+        kind: 'compensation_pair';
+        condition?: string;
+        requestTitle: string;
+        confirmationTitles: readonly string[];
+      }
+    | {
+        kind: 'terminal_escalation';
+        condition?: string;
+        remedyKind: TerminalRemedyKind;
+        handoffTitle: string;
+      }
+  )[];
 }
 
 export interface RuleBasedWhatIfResult {

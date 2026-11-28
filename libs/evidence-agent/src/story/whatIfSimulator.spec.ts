@@ -1,3 +1,4 @@
+import { createDomainGraph } from '@evidence-poc/evidence-model-core';
 import { describe, expect, it, vi } from 'vitest';
 
 import {
@@ -6,6 +7,8 @@ import {
   WHAT_IF_SPECULATIVE_PROMPT,
 } from './prompts.js';
 import { flowFixture, modelFixture, stepFixture } from './testing/fixtures.js';
+import { projectStoryFacts } from './flowStoryProjector.js';
+import { createStoryNarrator } from './storyNarrator.js';
 import type { WhatIfInput } from './types.js';
 import { simulateWhatIf } from './whatIfSimulator.js';
 
@@ -13,6 +16,7 @@ type StrictInput = Omit<WhatIfInput, 'allowSpeculative'>;
 const fixture = (): { -readonly [K in keyof StrictInput]: StrictInput[K] } => {
   const model = modelFixture();
   Object.assign(model.entities.find(({ id }) => id === 'context.purchase')!, {
+    label: '采购结算',
     rootRefs: ['contract.purchase'],
   });
   model.entities.push({
@@ -22,20 +26,35 @@ const fixture = (): { -readonly [K in keyof StrictInput]: StrictInput[K] } => {
     kind: 'contract',
     label: '采购合同',
     roleRefs: ['role.seller', 'role.buyer'],
+    attributes: [
+      {
+        name: 'price',
+        label: '合同价款',
+        meaning: '约定价款',
+        valueType: 'int',
+      },
+    ],
+    sourceSnippet: { text: '原始合同摘录', source: 'contract' },
   });
-  Object.assign(model.entities.find(({ id }) => id === 'request.payment')!, {
+  const requestEntity = model.entities.find(
+    ({ id }) => id === 'request.payment',
+  )!;
+  Object.assign(requestEntity, {
     responsibleRoleRef: 'role.seller',
     fulfillmentAction: '支付采购货款',
   });
-  model.entities
-    .find(({ id }) => id === 'request.payment')!
-    .attributes!.push({
-      name: 'expired_at',
-      timeRole: 'deadline',
-      label: '付款期限',
-      meaning: '约定的最迟付款时间',
-      valueType: 'timestamp',
-    });
+  requestEntity.attributes![0]!.source = {
+    kind: 'contract-term',
+    entityRef: 'contract.purchase',
+    attribute: 'price',
+  };
+  requestEntity.attributes!.push({
+    name: 'expired_at',
+    timeRole: 'deadline',
+    label: '付款期限',
+    meaning: '约定的最迟付款时间',
+    valueType: 'timestamp',
+  });
   model.entities.push({
     type: 'entity',
     id: 'confirmation.payment',
@@ -97,7 +116,7 @@ const fixture = (): { -readonly [K in keyof StrictInput]: StrictInput[K] } => {
   );
   const request = stepFixture({
     stepId: 'request',
-    values: { amount: 100, expired_at: '2026-04-01T23:59:59Z' },
+    values: { ref: 'PAY-1', amount: 100, expired_at: '2026-04-01T23:59:59Z' },
   });
   const payment = stepFixture({
     sequence: 2,
@@ -118,42 +137,52 @@ const fixture = (): { -readonly [K in keyof StrictInput]: StrictInput[K] } => {
   return {
     model,
     flow: flowFixture([request, payment]),
-    currentStep: { storyId: 'purchase', stepId: 'confirm' },
-    hypothesisQuestion: '如果买方在4月2号才付款会怎样？',
+    currentStep: { storyId: request.storyId, stepId: request.stepId },
+    hypothesisQuestion: '如果到了4月2日买方仍未付款会怎样？',
   };
 };
 
 const explanation = {
   businessImpactExplanation:
-    '若买方财务部在4月2日才按《付款申请单》支付采购货款，即使实付金额已经足额，付款时间仍超过了双方约定的期限，触发付款逾期。供应商销售部收到《付款确认单》后，需要与买方逐笔核对实际付款时间和收款凭据，再协商逾期事项如何处理。',
+    '若到了4月2日买方财务部仍未按《采购合同》支付货款，供应商销售部就无法凭《付款确认单》核销《付款申请单》上的款项。此时已超过双方约定的期限，依赖这笔货款的交付需要暂缓。双方应逐笔核对到账记录和仍欠的凭据，再确认补正及后续交付安排。',
 };
+
+const signed = (stepId: string, sequence = 1, price = 100) =>
+  stepFixture({
+    entityId: 'contract.purchase',
+    entityKind: 'contract',
+    entityLabel: '采购合同',
+    stepId,
+    sequence,
+    values: { price },
+  });
 
 describe('native CEL What-If sandbox', () => {
   it('evaluates a value-only question at the current step’s business time', async () => {
     const input = fixture();
-    input.hypothesisQuestion = '如果实付金额只有80元，会怎样？';
-    const values = { paid_amount: 80 };
+    input.hypothesisQuestion = '如果请求金额改为80元，会怎样？';
+    const values = { amount: 80 };
     const generate = vi
       .fn()
       .mockResolvedValueOnce({ values })
       .mockResolvedValueOnce(explanation);
     const result = await simulateWhatIf(input, { agent: { generate } });
     expect(JSON.parse(generate.mock.calls[0][0].userPrompt)).toMatchObject({
-      step: { asOf: '2026-04-01T12:00:00Z' },
+      step: { asOf: '2026-04-01T10:00:00Z' },
     });
     expect(result.hypothesis).toEqual({ values });
     expect(JSON.parse(generate.mock.calls[1][0].userPrompt)).toMatchObject({
-      storyContext: { displayDate: '2026年4月1日 12:00 UTC' },
+      storyContext: { displayDate: '2026年4月1日 10:00 UTC' },
+      contractContext: { contractTerms: [{ label: '合同价款', value: '100' }] },
     });
   });
-  it('extracts a late-payment hypothesis, computes CEL decisions and only then explains', async () => {
+  it('extracts an overdue request clock, computes CEL decisions and only then explains', async () => {
     const input = fixture();
     const original = structuredClone(input);
     const generate = vi
       .fn()
       .mockResolvedValueOnce({
         asOf: '2026-04-02T12:00:00Z',
-        values: { confirmed_at: '2026-04-02T12:00:00Z' },
       })
       .mockResolvedValueOnce(explanation);
     const result = await simulateWhatIf(input, { agent: { generate } });
@@ -162,7 +191,7 @@ describe('native CEL What-If sandbox', () => {
       label: '付款逾期',
       kind: 'breach',
       description: '实际付款时间晚于约定期限时构成逾期',
-      result: true,
+      result: false,
     });
     expect(result.ruleOutcomes).toEqual([
       result.ruleOutcome,
@@ -171,7 +200,7 @@ describe('native CEL What-If sandbox', () => {
         label: '付款金额足额',
         kind: 'completion',
         description: '实付金额达到请求金额',
-        result: true,
+        result: false,
       },
     ]);
     expect(result.businessImpactExplanation).toBe(
@@ -185,13 +214,14 @@ describe('native CEL What-If sandbox', () => {
     expect(request.systemPrompt).toBe(WHAT_IF_EXPLANATION_PROMPT);
     expect(JSON.parse(request.userPrompt)).toMatchObject({
       storyContext: {
-        actorLabel: '买方财务部',
-        counterpartyLabel: '供应商销售部',
-        workObjectTitle: '付款确认单',
-        referenceCode: 'PAY-2',
+        actorLabel: '供应商销售部',
+        counterpartyLabel: '买方财务部',
+        workObjectTitle: '付款申请单',
+        referenceCode: 'PAY-1',
         displayDate: '2026年4月2日 12:00 UTC',
+        completionGap: { missingConfirmations: ['付款确认单'] },
       },
-      changes: [{ label: '付款时间', value: '2026年4月2日 12:00 UTC' }],
+      changes: [],
       obligations: [
         {
           workObjectTitle: '付款申请单',
@@ -200,15 +230,14 @@ describe('native CEL What-If sandbox', () => {
           rightHolder: '供应商销售部',
         },
       ],
-      upstream: [
-        {
-          workObjectTitle: '付款申请单',
-          facts: expect.arrayContaining([{ label: '金额', value: '100' }]),
-        },
-      ],
+      upstream: [],
       ruleOutcomes: [
-        { label: '付款逾期', kind: '违约约定', result: '触发违约' },
-        { label: '付款金额足额', kind: '完成条件', result: '完成条件已达成' },
+        { label: '付款逾期', kind: '违约约定', result: '该违约约定未触发' },
+        {
+          label: '付款金额足额',
+          kind: '完成条件',
+          result: '截止时仍未达成，构成逾期违约',
+        },
       ],
     });
     expect(request.userPrompt).not.toMatch(
@@ -220,7 +249,7 @@ describe('native CEL What-If sandbox', () => {
   it('supports deterministic structured overrides and explicit single-rule selection', async () => {
     const input = fixture();
     input.ruleId = 'rule.payment-completion';
-    input.hypothesis = { values: { paid_amount: 50 } };
+    input.hypothesis = { values: { amount: 50 } };
     const generate = vi.fn().mockResolvedValue({
       businessImpactExplanation: '实付不足，付款尚未完成。',
     });
@@ -250,7 +279,6 @@ describe('native CEL What-If sandbox', () => {
 
   it('infers a request breach only after its effective deadline when its sole completion decision is false', async () => {
     const input = fixture();
-    input.currentStep = { storyId: 'purchase', stepId: 'request' };
     const due = '2026-04-01T23:59:59Z';
     const later = '2026-04-02T00:00:00Z';
     const simulate = (asOf: string, values?: Record<string, unknown>) =>
@@ -292,9 +320,6 @@ describe('native CEL What-If sandbox', () => {
     input.model.rules.pop();
     input.model.rules[0]!.expression = 'payment == null';
     expect((await simulate(later)).completionGap).toBeUndefined();
-    input.currentStep = { storyId: 'purchase', stepId: 'confirm' };
-    completion.expression = 'payment.paid_amount > 100';
-    expect((await simulate(later)).completionGap).toBeUndefined();
   });
 
   it('supplies the verified deadline, missing receipt and completion gap to the narrator', async () => {
@@ -305,7 +330,6 @@ describe('native CEL What-If sandbox', () => {
     const result = await simulateWhatIf(
       {
         ...input,
-        currentStep: { storyId: 'purchase', stepId: 'request' },
         hypothesis: { asOf: '2026-04-02T00:00:00Z' },
       },
       { agent: { generate } },
@@ -325,17 +349,203 @@ describe('native CEL What-If sandbox', () => {
     expect(result.businessImpactExplanation).toContain('后续步骤将被阻断');
   });
 
+  it('grounds explanations, speculation and cached challenges in the same contract without a signing scene', async () => {
+    const input = fixture();
+    const { model, flow } = input;
+    const current = flow.steps[0]!;
+    const request = model.entities.find(({ id }) => id === current.entityId)!;
+    const receipt = model.entities.find(
+      ({ id }) => id === 'confirmation.payment',
+    )!;
+    model.entities.push(
+      { ...request, id: 'request.refund', label: '退款请求' },
+      { ...receipt, id: 'confirmation.refund', label: '退款回执' },
+      {
+        type: 'entity',
+        category: 'evidence',
+        kind: 'other_evidence',
+        id: 'evidence.handoff',
+        label: '仲裁移交书',
+      },
+      {
+        type: 'entity',
+        category: 'evidence',
+        kind: 'contract',
+        id: 'contract.other',
+        label: '无关合同',
+      },
+    );
+    const edge = model.relationships[0]!;
+    model.relationships.push(
+      {
+        ...edge,
+        id: 'rel.refunded',
+        sourceRef: 'confirmation.refund',
+        targetRef: 'request.refund',
+      },
+      {
+        ...edge,
+        id: 'rel.compensate',
+        sourceRef: 'request.refund',
+        flowKind: 'breach_compensation',
+        notes: '逾期未付则退款',
+      },
+      {
+        ...edge,
+        id: 'rel.escalate',
+        sourceRef: 'evidence.handoff',
+        flowKind: 'escalation',
+        terminalRemedyKind: 'arbitration',
+        notes: '争议未解决则移交',
+      },
+    );
+    const expected = {
+      contractTitle: '采购合同',
+      contextTitle: '采购结算',
+      rightHolder: '供应商销售部',
+      obligor: '买方财务部',
+      contractTerms: [{ label: '合同价款', value: '100' }],
+      modeledBreachOutcomes: [
+        {
+          kind: 'compensation_pair',
+          condition: '逾期未付则退款',
+          requestTitle: '退款请求',
+          confirmationTitles: ['退款回执'],
+        },
+        {
+          kind: 'terminal_escalation',
+          condition: '争议未解决则移交',
+          remedyKind: 'arbitration',
+          handoffTitle: '仲裁移交书',
+        },
+      ],
+    };
+    const generate = vi.fn().mockResolvedValue(explanation);
+    await simulateWhatIf(
+      { ...input, hypothesis: { asOf: '2026-04-02T12:00:00Z' } },
+      { agent: { generate } },
+    );
+    await simulateWhatIf(
+      { ...input, model: { ...model, rules: [] }, allowSpeculative: true },
+      { agent: { generate } },
+    );
+
+    const scene = projectStoryFacts(flow, model).scenes[0]!;
+    const authored = {
+      ...scene,
+      narrative: { ...scene.narrative, status: 'authored' as const },
+    };
+    const narrator = createStoryNarrator({ agent: { generate } });
+    const enrich = () =>
+      narrator.enrichStep(authored, [], {
+        challengeSource: {
+          graph: createDomainGraph(model),
+          steps: flow.steps,
+          current,
+        },
+      });
+    generate.mockResolvedValue({ challenges: [] });
+    expect((await enrich())?.cached).toBe(false);
+    expect(generate).toHaveBeenCalledTimes(3);
+    for (const [{ userPrompt }] of generate.mock.calls) {
+      expect(JSON.parse(userPrompt).contractContext).toEqual(expected);
+      expect(userPrompt).not.toMatch(/原始合同摘录|无关合同/u);
+    }
+    model.entities.find(
+      ({ id }) => id === 'contract.purchase',
+    )!.sourceSnippet!.text = '修订的原始合同摘录';
+    expect((await enrich())?.cached).toBe(true);
+    model.relationships.find(({ id }) => id === 'rel.compensate')!.notes =
+      '逾期七天才退款';
+    expect((await enrich())?.cached).toBe(false);
+    expect(generate.mock.lastCall![0].userPrompt).toContain('逾期七天才退款');
+  });
+
+  it('uses only the signed fields sourced by the request or read by its decision', async () => {
+    const input = fixture();
+    const contract = input.model.entities.find(
+      ({ id }) => id === 'contract.purchase',
+    )!;
+    contract.attributes!.push(
+      {
+        name: 'minimum',
+        label: '起付金额',
+        meaning: '付款下限',
+        valueType: 'int',
+      },
+      {
+        name: 'annex',
+        label: '合同附件原文',
+        meaning: '附件',
+        valueType: 'string',
+      },
+    );
+    input.model.entities.push({
+      ...contract,
+      id: 'contract.other',
+      label: '无关合同',
+    });
+    const signature = signed('signed', 1, 120);
+    Object.assign(signature.values, { minimum: 90, annex: '原始合同摘录' });
+    const other = {
+      ...signed('other', 2),
+      entityId: 'contract.other',
+      entityLabel: '无关合同',
+    };
+    const current = {
+      ...input.flow.steps[0]!,
+      sequence: 3,
+      basedOn: ['purchase#signed', 'purchase#other'],
+    };
+    input.flow = flowFixture([signature, other, current]);
+    input.model.rules[1]!.bindings.contract = { ref: contract.id };
+    input.model.rules[1]!.expression = 'request.amount >= contract.minimum';
+    const generate = vi.fn().mockResolvedValue(explanation);
+    await simulateWhatIf(
+      { ...input, hypothesis: { values: { amount: 80 } } },
+      { agent: { generate } },
+    );
+    const scene = projectStoryFacts(input.flow, input.model).scenes[2]!;
+    generate.mockResolvedValue({ challenges: [] });
+    await createStoryNarrator({ agent: { generate } }).enrichStep(
+      { ...scene, narrative: { ...scene.narrative, status: 'authored' } },
+      [{ stepIndex: 1, headline: '签约', summary: '原始合同摘录' }],
+      {
+        challengeSource: {
+          graph: createDomainGraph(input.model),
+          steps: input.flow.steps,
+          current,
+        },
+      },
+    );
+    expect(generate).toHaveBeenCalledTimes(2);
+    for (const [{ userPrompt }] of generate.mock.calls) {
+      expect(JSON.parse(userPrompt).contractContext.contractTerms).toEqual([
+        { label: '合同价款', value: '120' },
+        { label: '起付金额', value: '90' },
+      ]);
+      expect(userPrompt).not.toMatch(/合同附件原文|原始合同摘录|无关合同/u);
+    }
+  });
+
   it.each([
     [50, '2026-04-01T12:00:00Z', false, false],
     [100, '2026-04-02T12:00:00Z', true, true],
     [100, '2026-04-01T12:00:00Z', false, true],
   ] as const)(
-    'explains payment of %s at %s offline, preserving both decisions',
+    'explains a request amount of %s at %s offline, preserving both decisions',
     async (amount, time, breach, complete) => {
       const input = fixture();
+      const [late, minimum] = input.model.rules;
+      late!.bindings = {
+        request: { ref: 'request.payment' },
+        now: { type: 'timestamp' },
+      };
+      late!.expression = 'now > request.expired_at';
+      minimum!.expression = 'request.amount >= 100';
       input.hypothesis = {
         asOf: time,
-        values: { confirmed_at: time, paid_amount: amount },
+        values: { amount },
       };
       const generate = vi.fn();
       const result = await simulateWhatIf(input, {
@@ -350,8 +560,8 @@ describe('native CEL What-If sandbox', () => {
       const prose = result.businessImpactExplanation;
       expect(prose.length).toBeGreaterThanOrEqual(100);
       expect(prose.length).toBeLessThanOrEqual(150);
-      expect(prose).toContain('买方财务部复核《付款确认单》');
-      expect(prose).toContain(`「已付金额」为${amount}`);
+      expect(prose).toContain('供应商销售部复核《付款申请单》');
+      expect(prose).toContain(`「金额」为${amount}`);
       expect(prose).toContain(breach ? '已触发「付款逾期」' : '未触发违约');
       expect(prose).toContain(
         complete ? '满足约定的完成条件' : '不足以确认履约完成',
@@ -364,7 +574,6 @@ describe('native CEL What-If sandbox', () => {
 
   it('keeps the same grounded local story when an optional provider is offline or a required explanation repeats instructions', async () => {
     const input = fixture();
-    input.currentStep = { storyId: 'purchase', stepId: 'request' };
     input.ruleId = 'rule.payment-completion';
     input.model.rules[1]!.bindings = { request: { ref: 'request.payment' } };
     input.model.rules[1]!.expression = 'request.amount >= 100';
@@ -396,7 +605,6 @@ describe('native CEL What-If sandbox', () => {
 
   it('injects only the explicit asOf into a request deadline rule, with no wall clock', async () => {
     const input = fixture();
-    input.currentStep = { storyId: 'purchase', stepId: 'request' };
     input.ruleId = 'rule.deadline';
     input.model.rules.push({
       type: 'rule',
@@ -421,24 +629,28 @@ describe('native CEL What-If sandbox', () => {
 
   it('retains exact int64 comparisons instead of rounding to JavaScript numbers', async () => {
     const input = fixture();
-    Object.assign(input.flow.steps[0]!.values, { amount: '9007199254740993' });
-    input.hypothesis = { values: { paid_amount: '9007199254740992' } };
     input.ruleId = 'rule.payment-completion';
+    input.model.rules[1]!.expression = 'request.amount >= 9007199254740993';
+    input.hypothesis = { values: { amount: '9007199254740992' } };
     const generate = vi.fn().mockResolvedValue(explanation);
     expect(
       (await simulateWhatIf(input, { agent: { generate } })).ruleOutcome.result,
     ).toBe(false);
+    input.hypothesis = { values: { amount: '9007199254740993' } };
+    expect(
+      (await simulateWhatIf(input, { agent: { generate } })).ruleOutcome.result,
+    ).toBe(true);
   });
 
   it('recomputes derivations from overridden input, ignoring asserted derived facts', async () => {
     const input = fixture();
-    const payment = input.model.entities.find(
-      ({ id }) => id === 'confirmation.payment',
+    const request = input.model.entities.find(
+      ({ id }) => id === 'request.payment',
     )!;
-    payment.attributes!.find(
-      ({ name }) => name === 'paid_amount',
+    request.attributes!.find(
+      ({ name }) => name === 'amount',
     )!.derivedByRuleRef = 'rule.net-payment';
-    payment.attributes!.push({
+    request.attributes!.push({
       name: 'gross',
       label: '总付款额',
       meaning: '未扣手续费的总金额',
@@ -451,17 +663,18 @@ describe('native CEL What-If sandbox', () => {
       label: '净付款额',
       description: '扣除十元手续费',
       contextRef: 'context.purchase',
-      bindings: { payment: { ref: 'confirmation.payment' } },
-      expression: 'payment.gross - 10',
+      bindings: { request: { ref: request.id } },
+      expression: 'request.gross - 10',
       resultType: 'int',
-      target: { entityRef: 'confirmation.payment', attribute: 'paid_amount' },
+      target: { entityRef: request.id, attribute: 'amount' },
     });
-    Object.assign(input.flow.steps[1]!.values, {
+    input.model.rules[1]!.expression = 'request.amount >= 100';
+    Object.assign(input.flow.steps[0]!.values, {
       gross: 110,
-      paid_amount: 999,
+      amount: 999,
     });
-    Object.assign(input.flow.steps[1]!, {
-      derivedAssertions: { paid_amount: 999 },
+    Object.assign(input.flow.steps[0]!, {
+      derivedAssertions: { amount: 999 },
     });
     input.hypothesis = { values: { gross: 80 } };
     input.ruleId = 'rule.payment-completion';
@@ -471,8 +684,8 @@ describe('native CEL What-If sandbox', () => {
     ).toBe(false);
     expect(
       JSON.parse(generate.mock.calls[0]![0].userPrompt).currentFacts,
-    ).toContainEqual({ label: '已付金额', value: '70' });
-    input.hypothesis = { values: { paid_amount: 200 } };
+    ).toContainEqual({ label: '金额', value: '70' });
+    input.hypothesis = { values: { amount: 200 } };
     await expect(
       simulateWhatIf(input, { agent: { generate } }),
     ).rejects.toThrow('derived field');
@@ -480,73 +693,45 @@ describe('native CEL What-If sandbox', () => {
 
   it('resolves transitive dependencies and native many-binding macros', async () => {
     const input = fixture();
-    const first = input.flow.steps[0]!;
-    const second = stepFixture({
-      ...first,
-      sequence: 2,
-      stepId: 'second',
-      values: { ...first.values, amount: 50 },
-      basedOn: ['purchase#request'],
-    });
-    const payment = {
-      ...input.flow.steps[1]!,
-      sequence: 3,
-      basedOn: ['purchase#second'],
+    const first = signed('signed');
+    const second = {
+      ...signed('amended', 2, 50),
+      basedOn: ['purchase#signed'],
     };
-    input.flow = flowFixture([first, second, payment]);
-    input.currentStep = { storyId: 'purchase', stepId: 'confirm' };
+    const request = {
+      ...input.flow.steps[0]!,
+      sequence: 3,
+      basedOn: ['purchase#amended'],
+    };
+    input.flow = flowFixture([first, second, request]);
     input.model.rules = [
       {
         type: 'rule',
-        id: 'rule.all-requests',
+        id: 'rule.all-prices',
         kind: 'completion',
-        label: '覆盖所有请求',
-        description: '单笔付款覆盖每份请求',
+        label: '达到约定价款',
+        description: '请求金额达到每项合同门槛',
         contextRef: 'context.purchase',
         bindings: {
-          requests: { ref: 'request.payment', cardinality: 'many' },
-          payment: { ref: 'confirmation.payment' },
+          contracts: { ref: first.entityId, cardinality: 'many' },
+          request: { ref: request.entityId },
         },
-        expression: 'requests.all(r, payment.paid_amount >= r.amount)',
+        expression: 'contracts.all(c, request.amount >= c.price)',
         resultType: 'bool',
       },
     ];
-    input.hypothesis = { values: { paid_amount: 75 } };
+    input.hypothesis = { values: { amount: 75 } };
     const generate = vi.fn().mockResolvedValue(explanation);
     expect(
       (await simulateWhatIf(input, { agent: { generate } })).ruleOutcome.result,
     ).toBe(false);
   });
 
-  it('includes request-only breach rules when inspecting a referencing confirmation', async () => {
-    const input = fixture();
-    input.model.rules = [
-      {
-        type: 'rule',
-        id: 'rule.request-deadline',
-        kind: 'breach',
-        label: '付款期限已过',
-        description: '判断付款时限',
-        contextRef: 'context.purchase',
-        bindings: {
-          request: { ref: 'request.payment' },
-          asOf: { type: 'timestamp' },
-        },
-        expression: 'asOf > request.expired_at',
-        resultType: 'bool',
-      },
-    ];
-    input.hypothesis = { asOf: '2026-04-02T00:00:00Z' };
-    const generate = vi.fn().mockResolvedValue(explanation);
-    expect(
-      (await simulateWhatIf(input, { agent: { generate } })).ruleOutcome.result,
-    ).toBe(true);
-  });
-
   it.each([
     { values: { invented: 50 } },
-    { values: { paid_amount: 1.2 } },
-    { values: { confirmed_at: 'April 2' } },
+    { values: { amount: 1.2 } },
+    { values: { expired_at: 'April 2' } },
+    { values: { paid_amount: 80 } },
     { asOf: '2026-04-02' },
     {},
     { ruleOutcome: { result: true } },
@@ -561,47 +746,35 @@ describe('native CEL What-If sandbox', () => {
     },
   );
 
-  it('refuses missing, future and unrelated dependency facts instead of selecting arbitrary examples', async () => {
+  it('requires one causal contract instance for a single binding', async () => {
     const input = fixture();
-    input.hypothesis = { values: { paid_amount: 50 } };
-    input.flow = flowFixture([
-      { ...input.flow.steps[1]!, basedOn: ['request.payment#missing'] },
-    ]);
+    const request = { ...input.flow.steps[0]!, sequence: 3 };
+    input.ruleId = 'rule.payment-completion';
+    input.model.rules[1]!.bindings = {
+      request: { ref: 'request.payment' },
+      contract: { ref: 'contract.purchase' },
+    };
+    input.model.rules[1]!.expression = 'request.amount >= contract.price';
+    input.hypothesis = { values: { amount: 50 } };
+    const first = signed('signed');
+    const second = signed('amended', 2);
+    input.flow = flowFixture([first, request]);
     const generate = vi.fn().mockResolvedValue(explanation);
-    await expect(
-      simulateWhatIf(input, { agent: { generate } }),
-    ).rejects.toThrow('Missing dependency');
-    input.flow = flowFixture(
-      fixture().flow.steps.map((step) => ({ ...step, basedOn: [] })),
-    );
     await expect(
       simulateWhatIf(input, { agent: { generate } }),
     ).rejects.toThrow('found 0');
     input.flow = flowFixture([
-      fixture().flow.steps[1]!,
-      { ...fixture().flow.steps[0]!, sequence: 3 },
+      { ...request, basedOn: ['purchase#signed'] },
+      { ...first, sequence: 4 },
     ]);
     await expect(
       simulateWhatIf(input, { agent: { generate } }),
     ).rejects.toThrow('must precede');
-    expect(generate).not.toHaveBeenCalled();
-  });
-
-  it('rejects ambiguous one-bindings, never taking the first of multiple upstream requests', async () => {
-    const input = fixture();
-    const request = input.flow.steps[0]!;
     input.flow = flowFixture([
-      request,
-      { ...request, sequence: 2, stepId: 'another' },
-      {
-        ...input.flow.steps[1]!,
-        sequence: 3,
-        basedOn: ['purchase#request', 'purchase#another'],
-      },
+      first,
+      second,
+      { ...request, basedOn: ['purchase#signed', 'purchase#amended'] },
     ]);
-    input.currentStep = { storyId: 'purchase', stepId: 'confirm' };
-    input.hypothesis = { values: { paid_amount: 50 } };
-    const generate = vi.fn().mockResolvedValue(explanation);
     await expect(
       simulateWhatIf(input, { agent: { generate } }),
     ).rejects.toThrow('found 2');
@@ -610,7 +783,7 @@ describe('native CEL What-If sandbox', () => {
 
   it('propagates CEL errors and refuses to fabricate outcomes for unavailable scalar bindings', async () => {
     const input = fixture();
-    input.hypothesis = { values: { paid_amount: 50 } };
+    input.hypothesis = { values: { amount: 50 } };
     input.model.rules[0]!.expression = 'payment.missing > 0';
     const generate = vi.fn().mockResolvedValue(explanation);
     await expect(
@@ -626,7 +799,7 @@ describe('native CEL What-If sandbox', () => {
 
   it('rejects a missing step, unrelated rule, and malformed explanation', async () => {
     const input = fixture();
-    input.hypothesis = { values: { paid_amount: 50 } };
+    input.hypothesis = { values: { amount: 50 } };
     const generate = vi
       .fn()
       .mockResolvedValue({ ruleOutcome: { result: false } });
@@ -651,18 +824,17 @@ describe('native CEL What-If sandbox', () => {
   it('resolves only authored step dependencies', async () => {
     const input = fixture();
     input.flow = flowFixture([
-      input.flow.steps[0]!,
-      { ...input.flow.steps[1]!, basedOn: ['unrelated-business-id'] },
+      { ...input.flow.steps[0]!, basedOn: ['unrelated-business-id'] },
     ]);
     await expect(simulateWhatIf(input)).rejects.toThrow('Missing dependency');
   });
 
   it('fails explicitly when a modeled derivation is missing or cannot make progress', async () => {
     const input = fixture();
-    input.hypothesis = { values: { confirmed_at: '2026-04-02T10:00:00Z' } };
+    input.hypothesis = { asOf: '2026-04-02T10:00:00Z' };
     const amount = input.model.entities
-      .find(({ id }) => id === 'confirmation.payment')!
-      .attributes!.find(({ name }) => name === 'paid_amount')!;
+      .find(({ id }) => id === 'request.payment')!
+      .attributes!.find(({ name }) => name === 'amount')!;
     amount.derivedByRuleRef = 'rule.missing';
     const generate = vi.fn().mockResolvedValue(explanation);
     await expect(
@@ -675,10 +847,10 @@ describe('native CEL What-If sandbox', () => {
       label: '循环推导',
       description: '无输入的循环推导',
       contextRef: 'context.purchase',
-      bindings: { payment: { ref: 'confirmation.payment' } },
-      expression: 'payment.paid_amount + 1',
+      bindings: { request: { ref: 'request.payment' } },
+      expression: 'request.amount + 1',
       resultType: 'int',
-      target: { entityRef: 'confirmation.payment', attribute: 'paid_amount' },
+      target: { entityRef: 'request.payment', attribute: 'amount' },
     });
     await expect(
       simulateWhatIf(input, { agent: { generate } }),
@@ -688,6 +860,11 @@ describe('native CEL What-If sandbox', () => {
 
   it('snapshots the input before awaiting extraction so editor changes cannot mix revisions', async () => {
     const input = fixture();
+    input.model.rules[0]!.bindings = {
+      request: { ref: 'request.payment' },
+      asOf: { type: 'timestamp' },
+    };
+    input.model.rules[0]!.expression = 'asOf > request.expired_at';
     const generate = vi
       .fn()
       .mockImplementationOnce(async () => {
@@ -695,7 +872,7 @@ describe('native CEL What-If sandbox', () => {
         Object.assign(input.flow.steps[0]!.values, {
           expired_at: '2026-04-03T23:59:59Z',
         });
-        return { values: { confirmed_at: '2026-04-02T12:00:00Z' } };
+        return { asOf: '2026-04-02T12:00:00Z' };
       })
       .mockResolvedValueOnce(explanation);
     expect(
@@ -727,7 +904,7 @@ describe('native CEL What-If sandbox', () => {
         bindings: {},
         expression: 'missing_value',
         resultType: 'int',
-        target: { entityRef: 'confirmation.payment', attribute: 'paid_amount' },
+        target: { entityRef: 'request.payment', attribute: 'amount' },
       },
     ];
     const before = structuredClone(input);
@@ -751,16 +928,13 @@ describe('native CEL What-If sandbox', () => {
     expect(request.systemPrompt).toBe(WHAT_IF_SPECULATIVE_PROMPT);
     expect(JSON.parse(request.userPrompt)).toMatchObject({
       hypothesisQuestion: input.hypothesisQuestion,
-      storyContext: { actorLabel: '买方财务部', workObjectTitle: '付款确认单' },
-      currentFacts: expect.arrayContaining([
-        { label: '已付金额', value: '100' },
-      ]),
-      upstream: [
-        {
-          workObjectTitle: '付款申请单',
-          facts: expect.arrayContaining([{ label: '金额', value: '100' }]),
-        },
-      ],
+      storyContext: {
+        actorLabel: '供应商销售部',
+        workObjectTitle: '付款申请单',
+      },
+      currentFacts: expect.arrayContaining([{ label: '金额', value: '100' }]),
+      contractContext: { contractTitle: '采购合同', modeledBreachOutcomes: [] },
+      upstream: [],
       ruleOutcomes: [],
     });
     expect(input).toEqual(before);
@@ -771,7 +945,7 @@ describe('native CEL What-If sandbox', () => {
     input.model.rules = [];
     input.hypothesis = {
       asOf: '2026-04-03T13:00:00+08:00',
-      values: { paid_amount: 40 },
+      values: { amount: 40 },
     };
     const generate = vi.fn().mockResolvedValue({
       businessImpactExplanation: explanation.businessImpactExplanation.replace(
@@ -790,42 +964,50 @@ describe('native CEL What-If sandbox', () => {
     expect(prompt.storyContext.displayDate).toBe(
       '2026年4月3日 13:00 UTC+08:00',
     );
-    expect(prompt.changes).toEqual([{ label: '已付金额', value: '40' }]);
+    expect(prompt.changes).toEqual([{ label: '金额', value: '40' }]);
     expect(prompt.currentFacts).toContainEqual(prompt.changes[0]);
     expect(prompt.ruleOutcomes).toEqual([]);
   });
 
-  it('rejects contract steps even with speculative opt-in and a direct rule binding', async () => {
-    const input = fixture();
-    const contract = {
-      type: 'entity',
-      id: 'contract.purchase',
-      category: 'evidence',
-      kind: 'contract',
-      label: '采购协议',
-    } as const;
-    input.model.entities.push(contract);
-    input.model.rules[0]!.bindings = { contract: { ref: contract.id } };
-    input.flow = flowFixture([
-      stepFixture({ entityId: contract.id, entityKind: 'contract' }),
-    ]);
-    const generate = vi.fn();
-    await expect(
-      simulateWhatIf(
-        {
-          ...input,
-          currentStep: { storyId: 'purchase', stepId: 'request' },
-          allowSpeculative: true,
-        },
-        { agent: { generate } },
-      ),
-    ).rejects.toThrow('only available for fulfillment steps');
-    expect(generate).not.toHaveBeenCalled();
-  });
+  it.each([
+    'contract',
+    'fulfillment_confirmation',
+    'other_evidence',
+    'rfp',
+    'proposal',
+  ] as const)(
+    'rejects %s before calling the agent, including speculative mode',
+    async (kind) => {
+      const input = fixture();
+      const entity = {
+        type: 'entity',
+        id: `evidence.${kind}`,
+        category: 'evidence',
+        kind,
+        label: '当前凭证',
+      } as const;
+      input.model.entities.push(entity);
+      input.model.rules[0]!.bindings = { evidence: { ref: entity.id } };
+      input.flow = flowFixture([
+        stepFixture({ entityId: entity.id, entityKind: kind }),
+      ]);
+      const generate = vi.fn();
+      for (const allowSpeculative of [false, true])
+        await expect(
+          simulateWhatIf(
+            { ...input, allowSpeculative },
+            { agent: { generate } },
+          ),
+        ).rejects.toThrow(
+          'What-If is only available for fulfillment requests.',
+        );
+      expect(generate).not.toHaveBeenCalled();
+    },
+  );
 
   it('never changes a strict decision or downgrades errors when rules exist', async () => {
     const input = fixture();
-    input.hypothesis = { values: { paid_amount: 50 } };
+    input.hypothesis = { values: { amount: 50 } };
     const generate = vi.fn().mockResolvedValue(explanation);
     const options = { agent: { generate } };
     await expect(

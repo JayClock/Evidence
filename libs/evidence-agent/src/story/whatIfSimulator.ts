@@ -1,10 +1,12 @@
 import {
   createDomainGraph,
   createWhatIfScenario,
-  isWhatIfFulfillmentEvidence,
   whatIfRulesForStep,
 } from '@evidence-poc/evidence-model-core';
-import { compactCanonicalJson } from '@evidence-poc/evidence-schema';
+import {
+  compactCanonicalJson,
+  isFulfillmentRequest,
+} from '@evidence-poc/evidence-schema';
 
 import { projectStoryFacts } from './flowStoryProjector.js';
 import {
@@ -25,6 +27,7 @@ import {
   buildLocalStoryExplanation,
   whatIfBusinessFacts,
   whatIfCommitment,
+  whatIfContractContext,
   whatIfStoryContext,
 } from './whatIfStory.js';
 import type {
@@ -81,8 +84,8 @@ export async function simulateWhatIf(
   const entity = graph.getEntity(current.entityId);
   if (entity === undefined)
     throw new Error(`Unknown current entity '${current.entityId}'.`);
-  if (!isWhatIfFulfillmentEvidence(entity))
-    throw new Error('What-If is only available for fulfillment steps.');
+  if (!isFulfillmentRequest(entity))
+    throw new Error('What-If is only available for fulfillment requests.');
 
   const candidates = whatIfRulesForStep(graph, entity.id);
   const rules =
@@ -101,6 +104,9 @@ export async function simulateWhatIf(
     );
 
   const scenario = createWhatIfScenario(graph, flow.steps, current);
+  const upstreamEvidence = scenario.upstream.filter(
+    (step) => step.entityKind !== 'contract',
+  );
   const agent = options.agent ?? createStoryAgent();
   const hypothesis =
     rules.length === 0 && suppliedHypothesis === undefined
@@ -114,7 +120,7 @@ export async function simulateWhatIf(
                   hypothesisQuestion,
                   step: current,
                   inputAttributes: scenario.inputAttributes,
-                  upstream: scenario.upstream.map(
+                  upstream: upstreamEvidence.map(
                     ({ entityId, entityLabel, asOf, values }) => ({
                       entityId,
                       entityLabel,
@@ -187,6 +193,14 @@ export async function simulateWhatIf(
         hypothesisQuestion,
         changes,
         storyContext,
+        contractContext: whatIfContractContext(
+          graph,
+          graph.fulfillmentPair(entity.id)!,
+          current,
+          scenario.upstream,
+          trial.factsOf,
+          rules,
+        ),
         obligations,
         currentFacts: whatIfBusinessFacts(
           graph,
@@ -194,7 +208,7 @@ export async function simulateWhatIf(
           trial.factsOf(current),
           stepLabels,
         ),
-        upstream: scenario.upstream.map((step) => ({
+        upstream: upstreamEvidence.map((step) => ({
           workObjectTitle: step.entityLabel,
           actorLabel: scenes.get(step.sequence)?.activity.actor.roleLabel,
           displayDate: businessDate(step.asOf),

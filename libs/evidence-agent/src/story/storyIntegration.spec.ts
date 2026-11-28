@@ -32,7 +32,7 @@ const acceptanceModel = async (name: string) => {
 };
 
 describe('M1 trace to M2 story integration', () => {
-  it('keeps the annual target fixed and tests the actual receipt and derived deadline using CEL', async () => {
+  it('keeps the annual target fixed and verifies an overdue request with its derived deadline', async () => {
     const { document: model } = await readModelDirectory(
       fileURLToPath(
         new URL(
@@ -53,16 +53,15 @@ describe('M1 trace to M2 story integration', () => {
     });
     const graph = createDomainGraph(model);
     const flow = resolveStoryTraces(model)[0]!;
-    const cardsFor = (entityId: string) => {
-      const step = flow.steps.find((step) => step.entityId === entityId)!;
-      return buildDeterministicFallbackChallenges(
-        graph,
-        flow.steps,
-        step,
-        whatIfDecisionRules(graph, entityId),
-      );
-    };
-    const requestCards = cardsFor('request.annual-target');
+    const request = flow.steps.find(
+      (step) => step.entityId === 'request.annual-target',
+    )!;
+    const requestCards = buildDeterministicFallbackChallenges(
+      graph,
+      flow.steps,
+      request,
+      whatIfDecisionRules(graph, request.entityId),
+    );
     expect(requestCards).toMatchObject([
       {
         category: 'overdue',
@@ -71,9 +70,6 @@ describe('M1 trace to M2 story integration', () => {
     ]);
     expect(requestCards[0]?.hypothesisDraft?.values).toBeUndefined();
     expect(requestCards[0]?.question).toContain('次日（2027年1月3日）');
-    const request = flow.steps.find(
-      (step) => step.entityId === 'request.annual-target',
-    )!;
     const [overdueCard] = requestCards;
     const local = await simulateWhatIf(
       {
@@ -147,46 +143,8 @@ describe('M1 trace to M2 story integration', () => {
         })
       )?.challenges,
     ).toEqual([overdue]);
-    const receipt = flow.steps.find(
-      (step) => step.entityId === 'confirmation.revenue',
-    )!;
-    const cards = cardsFor(receipt.entityId);
-    const deficit = cards.find((card) => card.category === 'deficit')!;
-    expect(deficit.question).toContain('499,999.99元，低于约定的 500,000.00元');
-    expect(deficit).toMatchObject({
-      targetedRuleId: 'rule.annual-shortfall',
-      isFallback: true,
-      hypothesisDraft: { values: { amount_minor: 49_999_999 } },
-    });
-    expect(
-      cards.find((card) => card.category === 'overdue')?.hypothesisDraft
-        ?.values,
-    ).toEqual({ confirmed_at: '2027-01-03T09:00:00.000Z' });
-    const result = await simulateWhatIf(
-      {
-        model,
-        flow,
-        currentStep: { storyId: receipt.storyId, stepId: receipt.stepId },
-        hypothesisQuestion: deficit.question,
-        hypothesis: deficit.hypothesisDraft,
-        ruleId: deficit.targetedRuleId,
-      },
-      {
-        agent: {
-          generate: async () => ({
-            businessImpactExplanation: '年度入账金额未达标。',
-          }),
-        },
-      },
-    );
-    expect(result.ruleOutcome).toEqual({
-      ruleId: 'rule.annual-shortfall',
-      kind: 'breach',
-      label: annual.label,
-      description: annual.description,
-      result: true,
-    });
   });
+
   it.each(['procurement', 'procurement-deposit'])(
     'projects %s and regenerates the edited request against its history',
     async (name) => {
@@ -237,23 +195,36 @@ describe('M1 trace to M2 story integration', () => {
 
   it('runs native derivations and a deadline decision on a real declared payment trace', async () => {
     const model = await acceptanceModel('procurement');
+    const request = model.entities.find(({ id }) => id === 'request.payment')!;
+    const total = {
+      name: 'requested_total',
+      label: '请求总额',
+      meaning: '按数量与单价计算',
+      valueType: 'decimal' as const,
+      derivedByRuleRef: 'rule.requested-total',
+    };
+    request.attributes!.push(total);
+    model.rules.push({
+      ...model.rules[0]!,
+      id: total.derivedByRuleRef,
+      target: { entityRef: request.id, attribute: total.name },
+    });
     model.rules.push({
       type: 'rule',
       id: 'rule.late-payment',
       kind: 'breach',
       label: '付款逾期',
-      description: '晚于付款请求约定时间付款',
+      description: '有应付货款的请求已超过约定时限',
       contextRef: 'context.procurement',
       bindings: {
-        payment: { ref: 'confirmation.payment' },
+        asOf: { type: 'timestamp' },
         request: { ref: 'request.payment' },
       },
-      expression:
-        'payment.confirmed_at > request.expired_at && payment.total_amount > 0.0',
+      expression: 'asOf > request.expired_at && request.requested_total > 0.0',
       resultType: 'bool',
     });
     const flow = resolveStoryTraces(model)[0]!;
-    const current = flow.steps.find(({ stepId }) => stepId === 'confirmed')!;
+    const current = flow.steps.find(({ entityId }) => entityId === request.id)!;
     const generate = vi.fn().mockResolvedValue({
       businessImpactExplanation:
         '本次付款超过合同约定的付款期限，触发逾期判定。',
@@ -263,10 +234,10 @@ describe('M1 trace to M2 story integration', () => {
         model,
         flow,
         currentStep: { storyId: current.storyId, stepId: current.stepId },
-        hypothesisQuestion: '如果4月2日才付款会怎样？',
+        hypothesisQuestion: '如果请求12件且到了4月2日仍未付款会怎样？',
         hypothesis: {
           asOf: '2026-04-02T10:00:00Z',
-          values: { confirmed_at: '2026-04-02T10:00:00Z' },
+          values: { quantity: 12 },
         },
       },
       { agent: { generate } },
@@ -275,14 +246,11 @@ describe('M1 trace to M2 story integration', () => {
       ruleId: 'rule.late-payment',
       kind: 'breach',
       label: '付款逾期',
-      description: '晚于付款请求约定时间付款',
+      description: '有应付货款的请求已超过约定时限',
       result: true,
     });
-    const total = model.entities
-      .find(({ id }) => id === current.entityId)!
-      .attributes!.find(({ name }) => name === 'total_amount')!;
     expect(
       JSON.parse(generate.mock.calls[0]![0].userPrompt).currentFacts,
-    ).toContainEqual({ label: total.label, value: '500' });
+    ).toContainEqual({ label: total.label, value: '600' });
   });
 });

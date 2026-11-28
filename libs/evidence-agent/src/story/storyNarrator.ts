@@ -106,10 +106,9 @@ export const createStoryNarrator = ({
       const challengePrompt =
         context &&
         compactCanonicalJson({
-          ...story,
+          currentActivity: story.currentActivity,
+          expectation,
           ...context.facts,
-          clause: documentCard.clauseRef,
-          authoredExplanation: authored ? scene.narrative.prose : undefined,
         });
       const key = createHash('sha256')
         .update(
@@ -118,7 +117,7 @@ export const createStoryNarrator = ({
             scene.stepIndex,
             scene.stepHash,
             DST_CHAINED_STORY_PROMPT,
-            userPrompt,
+            authored ? 'authored' : userPrompt,
             challengePrompt && WHAT_IF_CHALLENGE_SUGGESTION_PROMPT,
             challengePrompt,
           ]),

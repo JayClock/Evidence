@@ -4,12 +4,14 @@ import {
   isWhatIfDeadline,
   type DomainGraph,
   type FlowStepTrace,
+  type FulfillmentPair,
 } from '@evidence-poc/evidence-model-core';
 import type { AttributeAST, RuleAST } from '@evidence-poc/evidence-schema';
 import { whatIfJargon } from './responseSchemas.js';
 import { businessDate, businessTextValue } from './storyDocument.js';
 import type {
   StoryScene,
+  WhatIfContractContext,
   WhatIfRuleOutcome,
   WhatIfStoryContext,
 } from './types.js';
@@ -81,6 +83,98 @@ export function whatIfBusinessFacts(
       label: field.label.replace(/最小(?:货币)?单位/gu, ''),
       value: businessValue(field, values[field.name], graph, stepLabels),
     }));
+}
+
+export function whatIfContractContext(
+  graph: DomainGraph,
+  pair: FulfillmentPair,
+  current: FlowStepTrace,
+  upstream: readonly FlowStepTrace[],
+  factsOf: (step: FlowStepTrace) => Record<string, unknown>,
+  rules: readonly RuleAST[],
+): WhatIfContractContext {
+  const { contract, request, obligorRoleRef } = pair;
+  const roleOrContextTitle = (id: string | undefined) =>
+    id ? graph.getEntity(id)?.label : undefined;
+  const contractTerms: BusinessFact[] = [];
+  if (contract) {
+    const fields = new Set<string>();
+    // A request may carry an agreed term even when the signing scene was omitted.
+    // Keep the authored value independent of any sandbox override on that request.
+    const carried: Record<string, unknown> = {};
+    for (const { name, source } of request.attributes ?? []) {
+      if (
+        source?.kind === 'contract-term' &&
+        source.entityRef === contract.id
+      ) {
+        fields.add(source.attribute);
+        if (Object.hasOwn(current.values, name))
+          carried[source.attribute] = current.values[name];
+      }
+    }
+    const signingSteps = upstream.filter(
+      (step) => step.entityId === contract.id,
+    );
+    const labels = new Map(
+      upstream.map((step) => [
+        `${step.storyId}#${step.stepId}`,
+        step.entityLabel,
+      ]),
+    );
+    if (signingSteps.length) {
+      const derivations = graph
+        .rules()
+        .filter(
+          (rule) =>
+            rule.kind === 'derivation' && rule.target?.entityRef === request.id,
+        );
+      for (const rule of [...rules, ...derivations]) {
+        for (const { entityRef, attribute } of extractRuleAttributeAccesses(
+          rule,
+        ).accesses)
+          if (entityRef === contract.id) fields.add(attribute);
+      }
+    }
+    const signed = signingSteps.map(factsOf);
+    for (const field of contract.attributes ?? []) {
+      if (!fields.has(field.name)) continue;
+      const sources = signed.filter((values) =>
+        Object.hasOwn(values, field.name),
+      );
+      if (!sources.length && Object.hasOwn(carried, field.name))
+        sources.push(carried);
+      for (const values of sources) {
+        contractTerms.push({
+          label: field.label.replace(/最小(?:货币)?单位/gu, ''),
+          value: businessValue(field, values[field.name], graph, labels),
+        });
+      }
+    }
+  }
+  return {
+    contractTitle: contract?.label,
+    contextTitle: roleOrContextTitle(request.contextRef),
+    rightHolder: roleOrContextTitle(request.responsibleRoleRef),
+    obligor: roleOrContextTitle(obligorRoleRef),
+    contractTerms,
+    modeledBreachOutcomes: graph.breachOutcomesOf(request.id).map((branch) =>
+      branch.kind === 'compensation_pair'
+        ? {
+            kind: branch.kind,
+            condition: branch.edge.notes,
+            requestTitle: branch.compensation.request.label,
+            confirmationTitles: branch.compensation.confirmations.map(
+              ({ label }) => label,
+            ),
+          }
+        : {
+            kind: branch.kind,
+            condition: branch.edge.notes,
+            remedyKind: branch.remedyKind,
+            handoffTitle: branch.handoff.label,
+          },
+    ),
+  };
 }
 
 /** Cite a term the decision actually reads, from an unambiguous causal request. */
