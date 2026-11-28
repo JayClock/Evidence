@@ -1,10 +1,4 @@
-import {
-  evidenceStageOf,
-  isEvidenceEntity,
-  type AttributeAST,
-  type EntityAST,
-  type RuleAST,
-} from '@evidence-poc/evidence-schema';
+import type { AttributeAST, RuleAST } from '@evidence-poc/evidence-schema';
 import type { DomainGraph } from '../model/graph.js';
 
 type DecisionRule = RuleAST & { kind: 'completion' | 'breach' };
@@ -16,23 +10,16 @@ export const isWhatIfDeadline = ({ timeRole, name, valueType }: AttributeAST) =>
   timeRole === 'deadline' ||
   (valueType === 'timestamp' && (name === 'deadline' || name === 'expired_at'));
 
-export const isWhatIfFulfillmentEvidence = (
-  entity: EntityAST | undefined,
-): boolean =>
-  isEvidenceEntity(entity) && evidenceStageOf(entity) === 'fulfillment';
-
 /** Candidate rules, not a guarantee that the selected example supplies every input. */
 export function whatIfDecisionRules(
   graph: DomainGraph,
   entityId: string,
 ): readonly DecisionRule[] {
-  if (!isWhatIfFulfillmentEvidence(graph.getEntity(entityId))) return [];
-  const related = new Set([entityId]);
-  for (const pair of graph.fulfillmentPairs()) {
-    const members = [pair.request, ...pair.confirmations, ...pair.proofs];
-    if (!members.some(({ id }) => id === entityId)) continue;
-    for (const { id } of members) related.add(id);
-  }
+  const pair = graph.fulfillmentPair(entityId);
+  if (!pair) return [];
+  const related = new Set(
+    [pair.request, ...pair.confirmations, ...pair.proofs].map(({ id }) => id),
+  );
   return graph
     .rules()
     .filter(
@@ -52,13 +39,12 @@ export function whatIfRulesForStep(
   entityId: string,
   candidates: readonly RuleAST[] = whatIfDecisionRules(graph, entityId),
 ): readonly DecisionRule[] {
-  const rules = candidates.filter(isDecisionRule);
   const pair = graph.fulfillmentPair(entityId);
-  if (!pair) return rules;
+  if (!pair) return [];
   const downstream = new Set(
     [...pair.confirmations, ...pair.proofs].map(({ id }) => id),
   );
-  return rules.filter((rule) => {
+  return candidates.filter(isDecisionRule).filter((rule) => {
     const refs = Object.values(rule.bindings).flatMap((binding) =>
       'ref' in binding ? [binding.ref] : [],
     );

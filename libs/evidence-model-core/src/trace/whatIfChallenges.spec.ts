@@ -3,7 +3,7 @@ import { createDomainGraph } from '../model/graph.js';
 import { createProcurementModel } from '../testing/modelFixture.js';
 import type { FlowStepTrace } from './types.js';
 import { buildDeterministicFallbackChallenges } from './whatIfChallenges.js';
-import { whatIfDecisionRules } from './whatIfRules.js';
+import { whatIfDecisionRules, whatIfRulesForStep } from './whatIfRules.js';
 import { createWhatIfScenario } from './whatIfScenario.js';
 
 const step: FlowStepTrace = {
@@ -60,7 +60,7 @@ describe('business questions for deterministic What-If challenges', () => {
     },
   );
 
-  it('finds the same decisions from any member of the pair, in rule ID order', () => {
+  it('finds decisions bound to any member of the pair only from its request, in rule ID order', () => {
     const model = createProcurementModel();
     const completion = model.rules[0]!;
     model.rules.push({
@@ -75,16 +75,28 @@ describe('business questions for deterministic What-If challenges', () => {
     };
     completion.expression = 'receipts.exists(r, r.paid_minor_units > 0)';
     const graph = createDomainGraph(model);
-    for (const id of [
-      step.entityId,
-      'confirmation.payment',
-      'evidence.bank-slip',
-    ])
-      expect(whatIfDecisionRules(graph, id).map((rule) => rule.id)).toEqual([
-        'rule.bank-slip',
-        completion.id,
-      ]);
-    expect(whatIfDecisionRules(graph, 'contract.procurement')).toEqual([]);
+    const decisions = whatIfDecisionRules(graph, step.entityId);
+    expect(decisions.map((rule) => rule.id)).toEqual([
+      'rule.bank-slip',
+      completion.id,
+    ]);
+    for (const [entityId, entityKind] of [
+      ['confirmation.payment', 'fulfillment_confirmation'],
+      ['evidence.bank-slip', 'other_evidence'],
+      ['contract.procurement', 'contract'],
+    ] as const) {
+      expect(whatIfDecisionRules(graph, entityId)).toEqual([]);
+      expect(whatIfRulesForStep(graph, entityId, decisions)).toEqual([]);
+      const current = { ...step, entityId, entityKind };
+      expect(
+        buildDeterministicFallbackChallenges(
+          graph,
+          [current],
+          current,
+          decisions,
+        ),
+      ).toEqual([]);
+    }
 
     const [card] = buildDeterministicFallbackChallenges(graph, [step], step, [
       completion,

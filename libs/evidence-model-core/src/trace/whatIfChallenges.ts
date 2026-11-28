@@ -13,7 +13,7 @@ import {
 import type { DomainGraph } from '../model/graph.js';
 import { formatBusinessQuantity } from './businessQuantity.js';
 import type { FlowStepTrace } from './types.js';
-import { isWhatIfDeadline, whatIfRulesForStep } from './whatIfRules.js';
+import { whatIfRulesForStep } from './whatIfRules.js';
 import {
   createWhatIfScenario,
   type WhatIfHypothesis,
@@ -194,17 +194,12 @@ function overdueChallenge(
   step: FlowStepTrace,
   field: AttributeAST,
   deadline: unknown,
-  occurrence?: AttributeAST,
-  delivery = `仍未满足《${step.entityLabel}》关联的履约条件`,
+  delivery: string,
 ): Candidate | undefined {
   if (typeof deadline !== 'string' || validateTypedValue(deadline, 'timestamp'))
     return;
   const day = 86_400_000;
-  const observed = occurrence && step.values[occurrence.name];
-  const latest = Math.max(
-    Date.parse(step.asOf),
-    typeof observed === 'string' ? Date.parse(observed) : -Infinity,
-  );
+  const latest = Date.parse(step.asOf);
   const nextDay = Date.parse(deadline) + day;
   const alreadyLate = latest >= nextDay;
   const instant = new Date(alreadyLate ? latest + day : nextDay);
@@ -219,17 +214,11 @@ function overdueChallenge(
   const when = alreadyLate
     ? `${date}（已过「${field.label}」）`
     : `「${field.label}」次日（${date}）`;
-  const change = occurrence
-    ? `《${step.entityLabel}》上的「${occurrence.label}」推迟到${when}`
-    : `到${when}，${delivery}`;
   return {
     category: 'overdue',
     label: '超过约定期限',
-    question: `如果${change}，${impactQuestion}`,
-    hypothesisDraft: {
-      asOf: late,
-      ...(occurrence ? { values: { [occurrence.name]: late } } : {}),
-    },
+    question: `如果到${when}，${delivery}，${impactQuestion}`,
+    hypothesisDraft: { asOf: late },
   };
 }
 
@@ -240,13 +229,13 @@ export function buildDeterministicFallbackChallenges(
   step: FlowStepTrace,
   rules: readonly RuleAST[],
 ): readonly WhatIfChallenge[] {
+  if (step.entityKind !== 'fulfillment_request') return [];
   const scenario = whenEvaluable(() =>
     createWhatIfScenario(graph, steps, step),
   );
   const baseline = whenEvaluable(() => scenario?.apply());
   if (!scenario || !baseline) return [];
   const found = new Map<WhatIfChallengeCategory, WhatIfChallenge>();
-  const isRequest = step.entityKind === 'fulfillment_request';
   const due = whenEvaluable(baseline.requestDeadline);
   const requestOverdue =
     due &&
@@ -254,15 +243,8 @@ export function buildDeterministicFallbackChallenges(
       step,
       due.field,
       due.value,
-      undefined,
       missingDelivery(graph, step, scenario.missingConfirmations),
     );
-  const occurrence =
-    step.entityKind === 'fulfillment_confirmation'
-      ? scenario.inputAttributes.find(
-          ({ timeRole }) => timeRole === 'occurrence',
-        )
-      : undefined;
   for (const rule of [...whatIfRulesForStep(graph, step.entityId, rules)].sort(
     (a, b) => Number(b.kind === 'breach') - Number(a.kind === 'breach'),
   )) {
@@ -272,7 +254,6 @@ export function buildDeterministicFallbackChallenges(
       const decision = whenEvaluable(() => {
         const trial = scenario.apply(candidate.hypothesisDraft);
         if (
-          isRequest &&
           candidate.category === 'overdue' &&
           !trial.requestDeadline()?.overdue
         )
@@ -298,11 +279,6 @@ export function buildDeterministicFallbackChallenges(
     walkCelAst(ast, (node, scope) => {
       const read = (operand: ASTNode) =>
         boundField(graph, rule, bindings, operand, scope);
-      if (!isRequest && !found.has('overdue')) {
-        const bound = read(node);
-        if (bound && isWhatIfDeadline(bound.field))
-          offer(overdueChallenge(step, bound.field, bound.value, occurrence));
-      }
       const shortfall = (actual: ASTNode, threshold: ASTNode) => {
         if (found.has('deficit')) return;
         const source = read(actual);
@@ -326,54 +302,11 @@ export function buildDeterministicFallbackChallenges(
         node.op === '>='
       ) {
         const [left, right] = node.args;
-        if (!isRequest && !found.has('overdue') && !occurrence) {
-          const a = read(left);
-          const b = read(right);
-          const cutoff = a && isWhatIfDeadline(a.field) ? a : b;
-          const submitted = cutoff === a ? b : a;
-          if (
-            cutoff &&
-            isWhatIfDeadline(cutoff.field) &&
-            submitted?.entityId === step.entityId &&
-            submitted.field.valueType === 'timestamp' &&
-            !submitted.field.timeRole &&
-            scenario.inputAttributes.includes(submitted.field)
-          )
-            offer(
-              overdueChallenge(
-                step,
-                cutoff.field,
-                cutoff.value,
-                submitted.field,
-              ),
-            );
-        }
         if (breach === (node.op === '<' || node.op === '<='))
           shortfall(left, right);
         else shortfall(right, left);
-      } else if (
-        step.entityKind === 'fulfillment_confirmation' &&
-        ((node.op === '!=' && breach) || (node.op === '==' && !breach))
-      ) {
-        shortfall(node.args[0], node.args[1]);
-        shortfall(node.args[1], node.args[0]);
       }
     });
-    if (!isRequest && !found.has('overdue')) {
-      const deadline = graph.attributesOf(step.entityId).find(isWhatIfDeadline);
-      if (
-        deadline &&
-        whenEvaluable(() => baseline.decide(rule).result) === !breach
-      )
-        offer(
-          overdueChallenge(
-            step,
-            deadline,
-            baseline.valuesOf(step)[deadline.name],
-            occurrence,
-          ),
-        );
-    }
     if (found.size === 2) break;
   }
   return [...found.values()];
