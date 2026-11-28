@@ -35,15 +35,20 @@ nx make desktop         # installers in apps/desktop/out/make
   opens on the right. In **故事剧本**, expand the numbered outline to jump to a
   scene. **本步注解** shows who owes what, how completion is decided and which
   details need clarification. Open **单据归档与字段依据** to inspect the sources.
-- Open **推演与分支** to select a What-If challenge. Local
-  deadline and shortfall challenges use the scene’s rules and work offline.
-  With AI configured, playback also suggests scenarios based on the story and
-  accepts free-form questions. A simulated breach opens **固化违约分支** to
-  record an agreed compensation pair or dispute handoff. Keep or revert the
-  change in the panel. After keeping it, you can play a scenario containing the
-  new branch or locate its evidence on the canvas. **返回画布** and **退出放映** restore the inspector and the
-  previous directory state. **Esc** reverts a pending patch or exits playback
-  when used outside an input or dialog. Opening **总台账** ends playback.
+- What-If runs in **推演与分支** on fulfillment request (`fulfillment_request`)
+  steps. The outline shows **推演** on each local request. On a confirmation or
+  supporting evidence step, **前往** takes you back to the corresponding request
+  when it appears in the story. Local deadline and shortfall challenges evaluate
+  the request’s rules offline, including rules bound to its confirmations or
+  supporting evidence. With AI configured, playback accepts free-form questions
+  and uses the request’s contract terms and modeled remedies in its suggestions
+  and explanations. A simulated breach on a local request opens **固化违约分支**
+  to record an agreed compensation pair or dispute handoff at that request step.
+  Keep or revert the change in the panel. After keeping it, you can play the new
+  branch or locate its evidence on the canvas. **返回画布** and **退出放映**
+  restore the inspector and the previous directory state. **Esc** reverts a pending
+  patch or exits playback when used outside an input or dialog. Opening **总台账**
+  ends playback.
 - The canvas HUD controls zoom, fit and density; its **更多画布工具** contains
   grid and scenario actions.
 - Use **实体属性检查** in the right pane to edit the selected object. **返回画布**

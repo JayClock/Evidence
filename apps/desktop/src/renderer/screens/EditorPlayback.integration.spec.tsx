@@ -193,6 +193,13 @@ describe('Editor playback', () => {
     fireEvent.mouseDown(screen.getByRole('tab', { name: '推演与分支' }), {
       button: 0,
     });
+    const sandbox = within(
+      screen.getByRole('region', { name: 'What-If 业务沙盘' }),
+    );
+    expect(sandbox.getByText(/履约确认记录已达成的履约结果/)).toBeVisible();
+    expect(sandbox.queryByRole('textbox', { name: '假设问题' })).toBeNull();
+    fireEvent.click(sandbox.getByRole('button', { name: /^前往「交付请求/ }));
+    expect(screen.getByText('第 2/3 步')).toBeVisible();
     fireEvent.click(screen.getByRole('button', { name: /^退款请求（/ }));
     expect(await screen.findByText('第 1/1 步')).toBeVisible();
     expect(screen.getByRole('combobox', { name: '选择业务流' })).toHaveValue(
@@ -373,6 +380,17 @@ describe('Editor playback', () => {
     expect(review).toHaveTextContent('启动终极救济 · 到期仍未交付且协商失败');
     await waitFor(() => expect(api.calls.persistence).toHaveLength(1));
     const saved = api.calls.persistence[0]!.document;
+    expect(
+      saved.stories.find(({ title }) => title === '诉讼移交凭证'),
+    ).toMatchObject({
+      kind: 'breach_branch',
+      forkedFrom: {
+        storyId: 'procurement',
+        stepId: requestStep.id,
+        reason: '到期仍未交付且协商失败',
+      },
+      steps: [{ basedOn: [`procurement#${requestStep.id}`] }],
+    });
     expect(
       createDomainGraph(saved)
         .breachOutcomesOf('evidence.request')

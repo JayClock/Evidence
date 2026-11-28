@@ -141,9 +141,14 @@ describe('story IPC', () => {
         inputAttributes: expect.arrayContaining([
           expect.objectContaining({ name: 'quantity' }),
         ]),
-        commitments: [
-          expect.objectContaining({ entityId: 'contract.agreement' }),
-        ],
+        contractContext: {
+          contractTitle: 'Agreement',
+          contextTitle: 'Procurement',
+          rightHolder: 'seller',
+          obligor: 'buyer',
+          contractTerms: [],
+          modeledBreachOutcomes: [],
+        },
         decisionRules: [expect.objectContaining({ id: rule.id })],
         expectation: expect.any(Object),
       });
@@ -540,7 +545,9 @@ describe('story IPC', () => {
       register({ simulate });
       const document = model();
       const flow = resolveStoryTraces(document)[0]!;
-      const step = flow.steps[0]!;
+      const step = flow.steps.find(
+        ({ entityId }) => entityId === 'request.payment',
+      )!;
       const before = structuredClone(document);
       const result = await invoke<{ businessImpactExplanation: string }>(
         STORY_IPC_CHANNELS.WHAT_IF,
@@ -550,7 +557,7 @@ describe('story IPC', () => {
           flowId: flow.flowId,
           currentStep: { storyId: step.storyId, stepId: step.stepId },
           stepHash: step.stepHash,
-          question: '  如果只付300？  ',
+          question: '  如果请求数量改为300？  ',
           allowSpeculative,
         },
       );
@@ -559,7 +566,7 @@ describe('story IPC', () => {
         expect.objectContaining({
           model: document,
           currentStep: { storyId: step.storyId, stepId: step.stepId },
-          hypothesisQuestion: '如果只付300？',
+          hypothesisQuestion: '如果请求数量改为300？',
         }),
         expect.objectContaining({ agent: expect.any(Object) }),
       );
@@ -569,6 +576,28 @@ describe('story IPC', () => {
       expect(document).toEqual(before);
     },
   );
+
+  it('rejects speculative questions on signed and confirmed steps before starting an agent', async () => {
+    const createAgent = vi.fn();
+    register({ createAgent });
+    const document = model();
+    const flow = resolveStoryTraces(document)[0]!;
+    for (const stepId of ['signed', 'confirmed']) {
+      const step = flow.steps.find((step) => step.stepId === stepId)!;
+      await expect(
+        invoke(STORY_IPC_CHANNELS.WHAT_IF, {
+          rootPath: '/models/p',
+          document,
+          flowId: flow.flowId,
+          currentStep: { storyId: step.storyId, stepId },
+          stepHash: step.stepHash,
+          allowSpeculative: true,
+          question: '如果期限届满仍未付款呢？',
+        }),
+      ).rejects.toThrow('What-If is only available for fulfillment requests.');
+    }
+    expect(createAgent).not.toHaveBeenCalled();
+  });
 
   it('rejects invalid envelopes, unknown flows, empty questions and stale steps', async () => {
     const simulate = vi.fn();
