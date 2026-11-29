@@ -210,7 +210,7 @@ describe('convertLayoutToReactFlow', () => {
       nodes.find((candidate) => candidate.id === 'evidence.contract')!.data,
     ).toMatchObject({ outOfScope: true });
     expect(
-      nodes.find((candidate) => candidate.id === 'role.inventory')!.data,
+      nodes.find((candidate) => candidate.id === 'thing.inventory')!.data,
     ).toMatchObject({ outOfScope: false });
   });
 

@@ -451,14 +451,6 @@
           "keyData": true
         }
       ]
-    },
-    {
-      "type": "entity",
-      "id": "role.catalog-item",
-      "category": "role",
-      "kind": "domain",
-      "label": "目录商品（Catalog Item）",
-      "contextRef": "context.catalog"
     }
   ],
   "relationships": [
@@ -669,14 +661,6 @@
       "sourceRef": "party.seller-sales",
       "targetRef": "role.seller",
       "label": "卖方销售经办卖方角色"
-    },
-    {
-      "type": "relationship",
-      "id": "relation.product-plays-catalog-item",
-      "kind": "plays_role",
-      "sourceRef": "thing.product",
-      "targetRef": "role.catalog-item",
-      "label": "商品扮演目录商品角色"
     }
   ],
   "stories": [],

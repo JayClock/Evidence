@@ -280,7 +280,7 @@ describe('CanvasViewport', () => {
       target: { value: 'context.procurement' },
     });
 
-    const outside = container.querySelector('[data-node-id="role.inventory"]')!;
+    const outside = container.querySelector('[data-node-id="thing.inventory"]')!;
     expect(outside).toHaveStyle({ opacity: '0.15', pointerEvents: 'none' });
     expect(outside).toHaveAttribute('tabindex', '-1');
     fireEvent.click(outside);

@@ -275,14 +275,6 @@
           "keyData": true
         }
       ]
-    },
-    {
-      "type": "entity",
-      "id": "role.catalog-service",
-      "category": "role",
-      "kind": "domain",
-      "label": "目录服务项（Catalog Service）",
-      "contextRef": "context.service-catalog"
     }
   ],
   "relationships": [
@@ -397,14 +389,6 @@
       "sourceRef": "party.provider-owner",
       "targetRef": "role.provider",
       "label": "服务负责人经办服务方角色"
-    },
-    {
-      "type": "relationship",
-      "id": "relation.service-plays-catalog-service",
-      "kind": "plays_role",
-      "sourceRef": "thing.service",
-      "targetRef": "role.catalog-service",
-      "label": "服务项扮演目录服务项角色"
     }
   ],
   "stories": [],

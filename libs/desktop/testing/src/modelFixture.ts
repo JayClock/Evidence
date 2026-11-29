@@ -40,7 +40,7 @@ export const createDesktopFixture = (): DomainModelDocument => ({
       category: 'context',
       kind: 'domain',
       label: '商品目录（Catalog）',
-      rootRefs: ['role.inventory'],
+      rootRefs: ['thing.inventory'],
     },
     {
       type: 'entity',
@@ -60,9 +60,9 @@ export const createDesktopFixture = (): DomainModelDocument => ({
     },
     {
       type: 'entity',
-      id: 'role.inventory',
-      category: 'role',
-      kind: 'domain',
+      id: 'thing.inventory',
+      category: 'participant',
+      kind: 'thing',
       label: '库存（Inventory）',
       contextRef: 'context.catalog',
     },

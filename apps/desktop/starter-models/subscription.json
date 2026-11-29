@@ -432,14 +432,6 @@
           "keyData": true
         }
       ]
-    },
-    {
-      "type": "entity",
-      "id": "role.catalog-column",
-      "category": "role",
-      "kind": "domain",
-      "label": "目录专栏（Catalog Column）",
-      "contextRef": "context.course-catalog"
     }
   ],
   "relationships": [
@@ -634,14 +626,6 @@
       "sourceRef": "party.payment-provider-operator",
       "targetRef": "role.payment-provider",
       "label": "支付服务商运营经办支付服务商角色"
-    },
-    {
-      "type": "relationship",
-      "id": "relation.column-plays-catalog-column",
-      "kind": "plays_role",
-      "sourceRef": "thing.column",
-      "targetRef": "role.catalog-column",
-      "label": "专栏扮演目录专栏角色"
     }
   ],
   "stories": [],

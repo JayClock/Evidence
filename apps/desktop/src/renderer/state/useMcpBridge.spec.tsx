@@ -95,7 +95,7 @@ describe('useMcpBridge', () => {
 
     expect(result.document.entities.map((entity) => entity.id)).toEqual([
       'context.catalog',
-      'role.inventory',
+      'thing.inventory',
     ]);
   });
 

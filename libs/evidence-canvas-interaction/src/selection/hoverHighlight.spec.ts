@@ -37,10 +37,7 @@ describe('computeHighlight', () => {
       'relation.confirmation-references-request',
       'relation.request-references-product',
     ]);
-    expect([...highlight.contextIds]).toEqual([
-      'context.product-sourcing',
-      'context.product-procurement',
-    ]);
+    expect([...highlight.contextIds]).toEqual(['context.product-procurement']);
     expect(isNodeDimmed(highlight, 'evidence.rfp')).toBe(true);
     expect(
       isEdgeDimmed(highlight, 'relation.note-references-confirmation'),
@@ -73,7 +70,7 @@ describe('computeHighlight', () => {
       'relation.note-references-confirmation',
     ]);
     expect(highlight.contextIds.has('context.product-procurement')).toBe(true);
-    expect(highlight.contextIds.has('context.product-sourcing')).toBe(true);
+    expect(highlight.contextIds.has('context.product-sourcing')).toBe(false);
   });
 
   it('emphasises a context subtree and only its internal edges', () => {
@@ -86,7 +83,7 @@ describe('computeHighlight', () => {
     expect([...highlight.contextIds]).toEqual(['context.product-catalog']);
     expect([...highlight.nodeIds].sort()).toEqual([
       'participant.product',
-      'role.inventory',
+      'thing.inventory',
     ]);
     expect(highlight.edgeIds.size).toBe(0);
     expect(isContextDimmed(highlight, 'context.product-procurement')).toBe(

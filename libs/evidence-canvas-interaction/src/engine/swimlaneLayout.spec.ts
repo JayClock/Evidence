@@ -165,18 +165,18 @@ describe('responsibility swimlanes', () => {
 
   it('frames channel, contract and domain contexts in their lifecycle regions', () => {
     const model = createFixtureDocument();
-    const contract = model.entities.find(
-      (entity) => entity.id === 'context.product-procurement',
+    const sourcing = model.entities.find(
+      (entity) => entity.id === 'context.product-sourcing',
     );
-    if (contract?.category !== 'context')
-      throw new Error('Missing contract context');
-    delete contract.parentContextRef;
+    if (sourcing?.category !== 'context')
+      throw new Error('Missing sourcing context');
+    delete sourcing.parentContextRef;
     const layout = computeSwimlaneLayout(createDomainGraph(model));
     const frame = (ref: string) => layout.contextGroupById.get(ref)!.worldBox;
     const column = (stage: string) =>
       layout.journeyMilestones!.find((item) => item.stage === stage)!;
     const channel = frame('context.product-sourcing');
-    const agreement = frame(contract.id);
+    const agreement = frame('context.product-procurement');
     const domain = frame('context.product-catalog');
     expect(channel.x + channel.width).toBeLessThan(column('contract').x);
     expect(agreement.x).toBeGreaterThan(column('proposal').x);
@@ -196,7 +196,6 @@ describe('responsibility swimlanes', () => {
         kind: 'contract',
         id: 'context.a-payment',
         label: '支付',
-        parentContextRef: 'context.product-sourcing',
       },
       {
         type: 'entity',

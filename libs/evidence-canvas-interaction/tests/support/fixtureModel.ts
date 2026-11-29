@@ -145,7 +145,7 @@ export const createFixtureDocument = (): DomainModelDocument => ({
     name: '桌面画布布局夹具',
     version: '1.0.0',
     ruleLanguage: 'CEL',
-    entryContextRefs: ['context.product-sourcing'],
+    entryContextRefs: ['context.product-procurement'],
   },
   entities: [
     context(
@@ -153,19 +153,19 @@ export const createFixtureDocument = (): DomainModelDocument => ({
       '前期采购（Product Sourcing）',
       'pre_contract',
       ['evidence.rfp'],
+      'context.product-procurement',
     ),
     context(
       'context.product-procurement',
       '商品采购（Product Procurement）',
       'contract',
       ['evidence.procurement-contract'],
-      'context.product-sourcing',
     ),
     context(
       'context.product-catalog',
       '商品目录（Product Catalog）',
       'domain',
-      ['role.inventory'],
+      ['thing.inventory'],
     ),
     evidence(
       'evidence.rfp',
@@ -235,9 +235,9 @@ export const createFixtureDocument = (): DomainModelDocument => ({
     },
     {
       type: 'entity',
-      id: 'role.inventory',
-      category: 'role',
-      kind: 'domain',
+      id: 'thing.inventory',
+      category: 'participant',
+      kind: 'thing',
       label: '库存（Inventory）',
       contextRef: 'context.product-catalog',
       attributes: [

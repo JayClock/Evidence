@@ -488,7 +488,7 @@ describe('EditorScreen', () => {
     expect(world.style.transform).toBe(beforeKeys);
     await waitFor(() =>
       expect(
-        container.querySelector('[data-node-id="role.inventory"]'),
+        container.querySelector('[data-node-id="thing.inventory"]'),
       ).toHaveStyle({ height: '156px' }),
     );
     // Undo has no history to walk, and the hub reports that instead of the
