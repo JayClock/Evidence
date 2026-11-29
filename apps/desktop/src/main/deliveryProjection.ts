@@ -1,10 +1,21 @@
 import { checkNativeApiSensor } from '@evidence-poc/evidence-agent-sensors';
 import type { DeliveryPreview } from '@evidence-poc/desktop-contracts/projects';
 import type {
+  DeliveryContractFlowMeta,
   LiveDeliveryArtifact,
   LiveDeliveryInput,
   LiveDeliveryPreview,
 } from '@evidence-poc/desktop-contracts/delivery';
+import {
+  createDomainGraph,
+  orderContractContexts,
+  type DomainGraph,
+} from '@evidence-poc/evidence-model-core';
+import {
+  isContractContext,
+  isContractEntity,
+  type ContextEntityAST,
+} from '@evidence-poc/evidence-schema';
 import path from 'node:path';
 
 import {
@@ -110,6 +121,58 @@ const draftFilesOf = (
   },
 ];
 
+function signingContractContext(
+  graph: DomainGraph,
+  channel: ContextEntityAST,
+): string | undefined {
+  const parent =
+    channel.parentContextRef && graph.getEntity(channel.parentContextRef);
+  if (parent && isContractContext(parent)) return parent.id;
+
+  // A draft can already link a proposal to its agreement before declaring the parent.
+  const candidates = new Set<string>();
+  for (const proposal of graph.entitiesInContext(channel.id)) {
+    if (proposal.category !== 'evidence' || proposal.kind !== 'proposal')
+      continue;
+    for (const edge of [
+      ...graph.incoming(proposal.id),
+      ...graph.outgoing(proposal.id),
+    ]) {
+      if (edge.kind !== 'references') continue;
+      const contract = graph.getEntity(
+        edge.targetRef === proposal.id ? edge.sourceRef : edge.targetRef,
+      );
+      if (
+        isContractEntity(contract) &&
+        contract.contextRef &&
+        isContractContext(graph.getEntity(contract.contextRef))
+      ) {
+        candidates.add(contract.contextRef);
+      }
+    }
+  }
+  return candidates.size === 1 ? candidates.values().next().value : undefined;
+}
+
+function contractFlowsOf(graph: DomainGraph): DeliveryContractFlowMeta[] {
+  const channelsByContract = new Map<string, string[]>();
+  for (const channel of graph.entities()) {
+    if (channel.category !== 'context' || channel.kind !== 'pre_contract')
+      continue;
+    const owner = signingContractContext(graph, channel);
+    if (owner === undefined) continue;
+    const channels = channelsByContract.get(owner) ?? [];
+    channels.push(channel.id);
+    channelsByContract.set(owner, channels);
+  }
+  return orderContractContexts(graph).map((flow) => ({
+    ...flow,
+    preContractContextIds: (
+      channelsByContract.get(flow.contextId) ?? []
+    ).sort(),
+  }));
+}
+
 export const livePreviewOf = async (
   input: LiveDeliveryInput,
   includeArtifacts = input?.includeArtifacts === true,
@@ -121,9 +184,7 @@ export const livePreviewOf = async (
   });
   const diff = outcome.diff;
   const { routes, hypermedia } = outcome.snapshot;
-  const labels = new Map(
-    input.document.entities.map(({ id, label }) => [id, label]),
-  );
+  const graph = createDomainGraph(input.document);
   const metadata = {
     modelDigest: outcome.snapshot.digests.model,
     baseModelDigest: diff?.baseModelDigest ?? null,
@@ -140,9 +201,10 @@ export const livePreviewOf = async (
       : {}),
     diff,
     apiSummary: outcome.summary,
+    contractFlows: contractFlowsOf(graph),
     reviewRoutes: routes.map((route) => ({
       ...route,
-      entityLabel: labels.get(route.entityRef) ?? route.entityRef,
+      entityLabel: graph.getEntity(route.entityRef)?.label ?? route.entityRef,
       examples: reviewExamplesOf(route, hypermedia),
     })),
     hypermedia: hypermedia.map(

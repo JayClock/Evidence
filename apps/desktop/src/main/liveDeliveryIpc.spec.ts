@@ -49,6 +49,24 @@ describe('live delivery IPC', () => {
       analysis: {
         revision: 7,
         diff: expect.any(Object),
+        contractFlows: [
+          {
+            contextId: 'context.product-procurement',
+            label: '商品采购协议上下文',
+            contractRef: 'contract.product-procurement',
+            isEntry: true,
+            dependsOnContextIds: ['context.wechat-payment'],
+            preContractContextIds: ['context.product-sourcing'],
+          },
+          {
+            contextId: 'context.wechat-payment',
+            label: '微信支付服务',
+            contractRef: 'contract.wechat-payment',
+            isEntry: false,
+            dependsOnContextIds: [],
+            preContractContextIds: [],
+          },
+        ],
         reviewRoutes: expect.arrayContaining([
           expect.objectContaining({
             purpose: 'sign',
@@ -60,6 +78,61 @@ describe('live delivery IPC', () => {
           expect.objectContaining({ path: 'openapi.json' }),
           expect.objectContaining({ path: 'draft-status.json' }),
         ]),
+      },
+    });
+  });
+
+  it('assigns signing channels by parent or proposal while leaving ambiguous drafts unassigned', async () => {
+    registerDeliveryIpc();
+    const value = await input();
+    const channel = value.document.entities.find(
+      (entity) => entity.id === 'context.product-sourcing',
+    );
+    if (channel?.category !== 'context')
+      throw new Error('Missing signing channel');
+    delete channel.parentContextRef;
+    value.document.entities.push(
+      {
+        ...channel,
+        id: 'context.other-channel',
+        parentContextRef: 'context.wechat-payment',
+      },
+      { ...channel, id: 'context.ambiguous-channel' },
+      {
+        type: 'entity',
+        id: 'proposal.shared',
+        category: 'evidence',
+        kind: 'proposal',
+        label: '待归属报价',
+        contextRef: 'context.ambiguous-channel',
+      },
+    );
+    for (const contract of [
+      'contract.product-procurement',
+      'contract.wechat-payment',
+    ]) {
+      value.document.relationships.push({
+        type: 'relationship',
+        id: `${contract}-shared`,
+        kind: 'references',
+        label: '引用报价',
+        sourceRef: contract,
+        targetRef: 'proposal.shared',
+      });
+    }
+    expect(await invoke(value)).toMatchObject({
+      success: true,
+      analysis: {
+        contractFlows: [
+          {
+            contextId: 'context.product-procurement',
+            preContractContextIds: ['context.product-sourcing'],
+          },
+          {
+            contextId: 'context.wechat-payment',
+            preContractContextIds: ['context.other-channel'],
+          },
+        ],
       },
     });
   });

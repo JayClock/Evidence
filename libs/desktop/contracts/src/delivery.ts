@@ -54,6 +54,15 @@ export interface DeliveryHypermediaEdge
   readonly toRouteId: string;
 }
 
+export interface DeliveryContractFlowMeta {
+  readonly contextId: string;
+  readonly contractRef: string | null;
+  readonly label: string;
+  readonly isEntry: boolean;
+  readonly preContractContextIds: readonly string[];
+  readonly dependsOnContextIds: readonly string[];
+}
+
 export interface LiveDeliveryPreview {
   revision: number;
   modelDigest: string;
@@ -68,6 +77,7 @@ export interface LiveDeliveryPreview {
   issues: readonly SensorIssue[];
   /** Lightweight field/role badges consumed by the canvas. */
   bindings: readonly LiveRouteBinding[];
+  contractFlows: readonly DeliveryContractFlowMeta[];
   reviewRoutes: readonly DeliveryReviewRoute[];
   hypermedia: readonly DeliveryHypermediaEdge[];
 }

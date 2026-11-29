@@ -51,6 +51,7 @@ export const liveDeliveryPreview = (
   },
   issues: [],
   bindings: [],
+  contractFlows: [],
   reviewRoutes: [],
   hypermedia: [],
 });
@@ -164,6 +165,16 @@ export function flowReviewPreview(): LiveDeliveryPreview {
   });
   return {
     ...preview,
+    contractFlows: [
+      {
+        contextId: 'context.trade',
+        contractRef: 'agreement',
+        label: '采购合同',
+        isEntry: true,
+        preContractContextIds: ['context.sourcing'],
+        dependsOnContextIds: [],
+      },
+    ],
     reviewRoutes: [
       escalation,
       reviewRoute('receipt', 'confirm', {
@@ -179,7 +190,10 @@ export function flowReviewPreview(): LiveDeliveryPreview {
       }),
       refund,
       reviewRoute('agreement', 'sign'),
-      reviewRoute('quote', 'propose'),
+      reviewRoute('quote', 'propose', {
+        contextRef: 'context.sourcing',
+        contractRef: null,
+      }),
       reviewRoute('refund-result', 'confirm', {
         requestRef: 'refund',
         summary: '登记退款结果',
@@ -188,7 +202,10 @@ export function flowReviewPreview(): LiveDeliveryPreview {
         requestRef: 'ship',
         summary: '发起发货',
       }),
-      reviewRoute('rfp', 'open'),
+      reviewRoute('rfp', 'open', {
+        contextRef: 'context.sourcing',
+        contractRef: null,
+      }),
       reviewRoute('pay', 'request', { requestRef: 'pay', summary: '发起付款' }),
     ],
     hypermedia: [
