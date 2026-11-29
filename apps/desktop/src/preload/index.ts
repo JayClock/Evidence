@@ -95,7 +95,8 @@ const api: EvidenceDesktopApi = {
       ipcRenderer.invoke(STORY_IPC_CHANNELS.ENRICH_STEP, input),
     cancelStep: (input) =>
       ipcRenderer.invoke(STORY_IPC_CHANNELS.CANCEL_STEP, input),
-    whatIf: (input) => ipcRenderer.invoke(STORY_IPC_CHANNELS.WHAT_IF, input),
+    extractExceptionStory: (input) =>
+      ipcRenderer.invoke(STORY_IPC_CHANNELS.EXTRACT_EXCEPTION_STORY, input),
     onInvalidated: (listener) => {
       const handler = (
         _event: Electron.IpcRendererEvent,

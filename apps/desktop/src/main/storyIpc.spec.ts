@@ -4,10 +4,7 @@ import path from 'node:path';
 
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { resolveStoryTraces } from '@evidence-poc/evidence-model-core';
-import {
-  WHAT_IF_CHALLENGE_SUGGESTION_PROMPT,
-  type StoryAgent,
-} from '@evidence-poc/evidence-agent';
+import type { StoryAgent } from '@evidence-poc/evidence-agent';
 import {
   initializeWorkspace,
   readModelDirectory,
@@ -86,177 +83,6 @@ afterEach(() => {
 });
 
 describe('story IPC', () => {
-  it('enriches an eligible scene in parallel, verifies its draft, and restores it offline until the rules change', async () => {
-    const rootPath = await mkdtemp(path.join(os.tmpdir(), 'story-challenges-'));
-    const document = model();
-    const rule = {
-      ...document.rules[0]!,
-      id: 'rule.late',
-      kind: 'breach' as const,
-      label: '付款逾期',
-      expression: 'asOf > request.expired_at',
-      resultType: 'bool' as const,
-      bindings: {
-        request: { ref: 'request.payment' },
-        asOf: { type: 'timestamp' as const },
-      },
-    };
-    delete rule.target;
-    document.rules.push(rule);
-    await initializeWorkspace(rootPath, document);
-    const card = {
-      id: 'late',
-      label: '逾期三天未付款',
-      category: 'overdue',
-      question: '如果超过付款期限三天仍未付款，会怎样？',
-      targetedRuleId: rule.id,
-      hypothesisDraft: { asOf: '2026-04-04T10:00:00Z' },
-    };
-    const jobs = new Map<string, (response: unknown) => void>();
-    const generate = vi.fn<StoryAgent['generate']>(
-      ({ systemPrompt }) =>
-        new Promise((resolve) => jobs.set(systemPrompt, resolve)),
-    );
-    const createAgent = vi.fn(() => ({ generate }));
-    let ipc = register({ createAgent });
-    const window = sender();
-    const load = () =>
-      invoke<StorySnapshot>(
-        STORY_IPC_CHANNELS.LOAD,
-        { rootPath, document },
-        window,
-      );
-    try {
-      const scene = request(await load(), 1, rootPath);
-      const pending = enrich(scene, window);
-      await vi.waitFor(() => expect(jobs.size).toBe(2));
-      const prompt = generate.mock.calls.find(
-        ([job]) => job.systemPrompt === WHAT_IF_CHALLENGE_SUGGESTION_PROMPT,
-      )![0];
-      expect(JSON.parse(prompt.userPrompt)).toMatchObject({
-        currentActivity: {
-          workObject: 'payment request',
-          fulfillment: { phase: 'request' },
-        },
-        inputAttributes: expect.arrayContaining([
-          expect.objectContaining({ name: 'quantity' }),
-        ]),
-        contractContext: {
-          contractTitle: 'Agreement',
-          contextTitle: 'Procurement',
-          rightHolder: 'seller',
-          obligor: 'buyer',
-          contractTerms: [],
-          modeledBreachOutcomes: [],
-        },
-        decisionRules: [expect.objectContaining({ id: rule.id })],
-        expectation: expect.any(Object),
-      });
-      for (const [purpose, finish] of jobs)
-        finish(
-          purpose === WHAT_IF_CHALLENGE_SUGGESTION_PROMPT
-            ? {
-                challenges: [
-                  card,
-                  {
-                    ...card,
-                    id: 'bad',
-                    question: '未建模的字段',
-                    hypothesisDraft: { values: { invented: 5 } },
-                  },
-                  {
-                    ...card,
-                    id: 'early',
-                    question: '按时付款',
-                    hypothesisDraft: { asOf: '2026-04-01T10:00:00Z' },
-                  },
-                ],
-              }
-            : draft,
-        );
-      await expect(pending).resolves.toMatchObject({
-        cached: false,
-        challenges: [card],
-      });
-      await expect(enrich(scene, window)).resolves.toMatchObject({
-        cached: true,
-        challenges: [card],
-      });
-      await vi.waitFor(async () =>
-        expect(
-          (
-            await createStoryNarrationCache()(rootPath).read(
-              new AbortController().signal,
-            )
-          ).size,
-        ).toBe(1),
-      );
-      ipc.dispose();
-      createAgent.mockClear();
-      ipc = register({ createAgent });
-      const restored = await load();
-      const { storyId, stepId } =
-        restored.selected!.flow.steps[scene.stepIndex - 1]!;
-      await expect(
-        enrich({ ...request(restored, 1, rootPath), cacheOnly: true }, window),
-      ).resolves.toMatchObject({ cached: true, challenges: [card] });
-      await expect(
-        invoke(
-          STORY_IPC_CHANNELS.WHAT_IF,
-          {
-            rootPath,
-            document,
-            flowId: restored.selected!.flow.flowId,
-            currentStep: { storyId, stepId },
-            stepHash: scene.stepHash,
-            question: card.question,
-            hypothesisDraft: card.hypothesisDraft,
-            targetedRuleId: rule.id,
-            localOnly: true,
-          },
-          window,
-        ),
-      ).resolves.toMatchObject({
-        isSpeculative: false,
-        ruleOutcome: { ruleId: rule.id, result: true },
-      });
-      rule.expression = 'false';
-      const edited = request(await load(), 1, rootPath);
-      expect(edited.stepHash).toBe(scene.stepHash);
-      await expect(
-        enrich({ ...edited, cacheOnly: true }, window),
-      ).resolves.toBeNull();
-      expect(createAgent).not.toHaveBeenCalled();
-      rule.expression = 'asOf > request.expired_at';
-      createAgent.mockImplementationOnce(() => {
-        throw new Error('offline');
-      });
-      await expect(
-        invoke(
-          STORY_IPC_CHANNELS.WHAT_IF,
-          {
-            rootPath,
-            document,
-            flowId: restored.selected!.flow.flowId,
-            currentStep: { storyId, stepId },
-            stepHash: scene.stepHash,
-            question: card.question,
-            hypothesisDraft: card.hypothesisDraft,
-            targetedRuleId: rule.id,
-          },
-          window,
-        ),
-      ).resolves.toMatchObject({
-        ruleOutcome: { ruleId: rule.id, result: true },
-        businessImpactExplanation: expect.stringMatching(
-          /《payment request》.*付款逾期.*核对/u,
-        ),
-      });
-    } finally {
-      ipc.dispose();
-      await rm(rootPath, { recursive: true, force: true });
-    }
-  });
   it('returns flow inventory and factual cards without accessing AI or reading disk for a live snapshot', async () => {
     const getModelOptions = vi.fn(async () => {
       throw new Error('AI_NOT_CONFIGURED');
@@ -537,47 +363,40 @@ describe('story IPC', () => {
     ipc.dispose();
   });
 
-  it.each([undefined, false, true])(
-    'forwards a read-only question with AI opt-in %s',
-    async (allowSpeculative) => {
-      const simulated = { businessImpactExplanation: '可能影响后续交货' };
-      const simulate = vi.fn().mockResolvedValue(simulated);
-      register({ simulate });
-      const document = model();
-      const flow = resolveStoryTraces(document)[0]!;
-      const step = flow.steps.find(
-        ({ entityId }) => entityId === 'request.payment',
-      )!;
-      const before = structuredClone(document);
-      const result = await invoke<{ businessImpactExplanation: string }>(
-        STORY_IPC_CHANNELS.WHAT_IF,
-        {
-          rootPath: '/models/p',
-          document,
-          flowId: flow.flowId,
-          currentStep: { storyId: step.storyId, stepId: step.stepId },
-          stepHash: step.stepHash,
-          question: '  如果请求数量改为300？  ',
-          allowSpeculative,
-        },
-      );
-      expect(result).toEqual(simulated);
-      expect(simulate).toHaveBeenCalledWith(
-        expect.objectContaining({
-          model: document,
-          currentStep: { storyId: step.storyId, stepId: step.stepId },
-          hypothesisQuestion: '如果请求数量改为300？',
-        }),
-        expect.objectContaining({ agent: expect.any(Object) }),
-      );
-      expect(simulate.mock.calls[0]![0].allowSpeculative).toBe(
-        allowSpeculative === true ? true : undefined,
-      );
-      expect(document).toEqual(before);
-    },
-  );
+  it('extracts from the displayed request and leaves the live model intact', async () => {
+    const draft = {
+      kind: 'needs_clarification',
+      missingPoints: ['确认凭据'],
+      followUpPrompt: '买方凭什么确认？',
+    };
+    const generate = vi.fn<StoryAgent['generate']>().mockResolvedValue(draft);
+    register({ createAgent: () => ({ generate }) });
+    const document = model();
+    const before = structuredClone(document);
+    const flow = resolveStoryTraces(document)[0]!;
+    const step = flow.steps.find(
+      ({ entityId }) => entityId === 'request.payment',
+    )!;
+    expect(
+      await invoke(STORY_IPC_CHANNELS.EXTRACT_EXCEPTION_STORY, {
+        rootPath: '/models/p',
+        document,
+        flowId: flow.flowId,
+        currentStep: { storyId: step.storyId, stepId: step.stepId },
+        stepHash: step.stepHash,
+        triggerSummary: '付款期限已过',
+        exceptionStory: '  买方向卖方补付。  ',
+      }),
+    ).toEqual(draft);
+    expect(JSON.parse(generate.mock.calls[0]![0].userPrompt)).toMatchObject({
+      request: { id: step.entityId },
+      triggerSummary: '付款期限已过',
+      exceptionStory: '买方向卖方补付。',
+    });
+    expect(document).toEqual(before);
+  });
 
-  it('rejects speculative questions on signed and confirmed steps before starting an agent', async () => {
+  it('rejects exception stories on signed and confirmed steps before starting an agent', async () => {
     const createAgent = vi.fn();
     register({ createAgent });
     const document = model();
@@ -585,47 +404,90 @@ describe('story IPC', () => {
     for (const stepId of ['signed', 'confirmed']) {
       const step = flow.steps.find((step) => step.stepId === stepId)!;
       await expect(
-        invoke(STORY_IPC_CHANNELS.WHAT_IF, {
+        invoke(STORY_IPC_CHANNELS.EXTRACT_EXCEPTION_STORY, {
           rootPath: '/models/p',
           document,
           flowId: flow.flowId,
           currentStep: { storyId: step.storyId, stepId },
           stepHash: step.stepHash,
-          allowSpeculative: true,
-          question: '如果期限届满仍未付款呢？',
+          exceptionStory: '到期后双方延长付款期限。',
         }),
-      ).rejects.toThrow('What-If is only available for fulfillment requests.');
+      ).rejects.toThrow(
+        'Exception story extraction is only available for fulfillment requests.',
+      );
     }
     expect(createAgent).not.toHaveBeenCalled();
   });
 
-  it('rejects invalid envelopes, unknown flows, empty questions and stale steps', async () => {
-    const simulate = vi.fn();
-    register({ simulate });
+  it('rejects invalid envelopes, foreign workspaces and stale steps before model access', async () => {
+    const createAgent = vi.fn();
+    register({ createAgent, ownsProject: (_, root) => root === '/p' });
     await expect(
       invoke(STORY_IPC_CHANNELS.LOAD, { rootPath: 'relative' }),
     ).rejects.toThrow('路径');
     await expect(
       invoke(STORY_IPC_CHANNELS.ENRICH_STEP, { stepIndex: 0 }),
     ).rejects.toThrow('无效的业务故事步骤请求');
+    const flow = resolveStoryTraces(model())[0]!;
+    const step = flow.steps.find(
+      ({ entityId }) => entityId === 'request.payment',
+    )!;
+    const input = {
+      rootPath: '/p',
+      flowId: flow.flowId,
+      currentStep: { storyId: step.storyId, stepId: step.stepId },
+      stepHash: step.stepHash,
+      exceptionStory: '付款到期后卖方提交解约单。',
+    };
+    for (const [override, error] of [
+      [{ exceptionStory: ' ' }, '1–4000'],
+      [{ exceptionStory: '款'.repeat(4001) }, '1–4000'],
+      [{ triggerSummary: false }, '触发情境'],
+      [{ stepHash: 'outdated' }, '已变化'],
+      [{ flowId: 'gone' }, '未找到业务流'],
+      [{ rootPath: '/other' }, '未打开此项目'],
+    ] as const) {
+      await expect(
+        invoke(STORY_IPC_CHANNELS.EXTRACT_EXCEPTION_STORY, {
+          ...input,
+          ...override,
+        }),
+      ).rejects.toThrow(error);
+    }
+    expect(createAgent).not.toHaveBeenCalled();
+  });
+
+  it('rejects extraction against a request edited on disk since playback', async () => {
+    const document = model();
+    const createAgent = vi.fn();
+    register({ readModel: async () => document, createAgent });
+    const rootPath = '/models/p';
+    const window = sender();
+    const snapshot = await invoke<StorySnapshot>(
+      STORY_IPC_CHANNELS.LOAD,
+      { rootPath },
+      window,
+    );
+    const flow = snapshot.selected!.flow;
+    const step = flow.steps.find(
+      ({ entityId }) => entityId === 'request.payment',
+    )!;
+    document.stories
+      .find(({ id }) => id === step.storyId)!
+      .steps.find(({ id }) => id === step.stepId)!.values.quantity = 99;
     await expect(
-      invoke(STORY_IPC_CHANNELS.WHAT_IF, { question: ' ' }),
-    ).rejects.toThrow('假设问题');
-    await expect(
-      invoke(STORY_IPC_CHANNELS.WHAT_IF, {
-        question: '付款300？',
-        allowSpeculative: 'true',
-      }),
-    ).rejects.toThrow('业务沙盘模式');
-    await expect(
-      invoke(STORY_IPC_CHANNELS.WHAT_IF, {
-        rootPath: '/p',
-        flowId: resolveStoryTraces(model())[0]!.flowId,
-        currentStep: { storyId: 'payment', stepId: 'signed' },
-        stepHash: 'obsolete',
-        question: '付款300？',
-      }),
-    ).rejects.toThrow('已变化');
-    expect(simulate).not.toHaveBeenCalled();
+      invoke(
+        STORY_IPC_CHANNELS.EXTRACT_EXCEPTION_STORY,
+        {
+          rootPath,
+          flowId: flow.flowId,
+          currentStep: { storyId: step.storyId, stepId: step.stepId },
+          stepHash: step.stepHash,
+          exceptionStory: '卖方申请补付。',
+        },
+        window,
+      ),
+    ).rejects.toThrow('业务步骤已变化');
+    expect(createAgent).not.toHaveBeenCalled();
   });
 });

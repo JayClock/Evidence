@@ -12,7 +12,7 @@ import {
   type StoryNarrationStore,
 } from '@evidence-poc/evidence-agent';
 
-const VERSION = 3;
+const VERSION = 4;
 const ENTRY_LIMIT = 256;
 const BYTE_LIMIT = 1024 * 1024;
 const validKey = (key: string) => /^[a-f0-9]{64}$/u.test(key);
@@ -87,12 +87,9 @@ export const createStoryNarrationCache = () => {
           for (const [key, draft] of generated) {
             const parsed = StoryDraftSchema.safeParse(draft);
             if (!validKey(key) || !parsed.success) continue;
-            // A late partial retry in another window must not erase a successful result.
-            const combined = { ...merged.get(key), ...parsed.data };
             merged.delete(key);
-            merged.set(key, combined);
+            merged.set(key, parsed.data);
           }
-          // Longer challenge questions can exhaust the byte budget before the entry limit.
           const entries: [string, StoryDraft][] = [];
           let bytes = Buffer.byteLength(
             JSON.stringify({ version: VERSION, entries }),

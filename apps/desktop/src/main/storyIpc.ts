@@ -6,7 +6,7 @@ import {
   createStoryAgent,
   createStoryNarrator,
   projectStoryFacts,
-  simulateWhatIf,
+  extractExceptionStory,
   storyHistoryItem,
   type StoryAgent,
   type StoryStepHistoryItem,
@@ -15,8 +15,6 @@ import {
 import {
   buildFmCheckReport,
   resolveStoryTraces,
-  createDomainGraph,
-  type DomainGraph,
 } from '@evidence-poc/evidence-model-core';
 import {
   openWorkspace,
@@ -36,14 +34,13 @@ import {
   type StoryStepRequest,
   type StorySnapshot,
   type StoryProjectResult,
-  type StoryWhatIfInput,
+  type StoryExtractExceptionInput,
 } from '@evidence-poc/desktop-contracts/story';
 import { createStoryNarrationCache } from './storyNarrationCache';
 
 export interface StoryIpcOptions {
   readModel?: (rootPath: string) => Promise<DomainModelDocument>;
   createAgent?: typeof createStoryAgent;
-  simulate?: typeof simulateWhatIf;
   getModelOptions?: () => Promise<EvidenceModelOptions>;
   ownsProject?: (sender: WebContents, rootPath: string) => boolean;
 }
@@ -61,7 +58,7 @@ const readSavedModel = async (
 type WindowStory = {
   rootPath: string;
   loadId?: string;
-  selected?: StoryProjectResult & { graph: DomainGraph };
+  selected?: StoryProjectResult;
   narrator?: ReturnType<typeof createStoryNarrator>;
   pending?: { identity: StoryStepRequest; controller: AbortController };
 };
@@ -114,7 +111,6 @@ const historyFor = (
 export const registerStoryIpc = ({
   readModel = readSavedModel,
   createAgent = createStoryAgent,
-  simulate = simulateWhatIf,
   getModelOptions,
   ownsProject = () => true,
 }: StoryIpcOptions = {}) => {
@@ -157,7 +153,7 @@ export const registerStoryIpc = ({
     return { model, flows: resolveStoryTraces(model, report) };
   };
 
-  const loadFlow = async (input: StoryWhatIfInput) => {
+  const loadFlow = async (input: StoryExtractExceptionInput) => {
     if (typeof input?.flowId !== 'string' || !input.flowId.trim())
       throw new Error('请选择业务流。');
     const { model, flows } = await load(input);
@@ -212,7 +208,7 @@ export const registerStoryIpc = ({
         flows[0];
       if (!flow) return { snapshotId, flows };
       const projection = projectStoryFacts(flow, model);
-      state.selected = { projection, flow, graph: createDomainGraph(model) };
+      state.selected = { projection, flow };
       return { snapshotId, flows, selected: { flow, projection } };
     },
   );
@@ -243,14 +239,11 @@ export const registerStoryIpc = ({
         !ownsProject(sender, input.rootPath)
       )
         throw new Error('业务流快照已过期。');
-      const { projection, flow, graph } = state.selected;
-      const current = flow.steps.find(
-        ({ sequence }) => sequence === input.stepIndex,
-      );
+      const { projection, flow } = state.selected;
       const scene = projection.scenes.find(
         ({ stepIndex }) => stepIndex === input.stepIndex,
       );
-      if (!current || !scene || scene.stepHash !== input.stepHash)
+      if (!scene || scene.stepHash !== input.stepHash)
         throw new Error('业务步骤已变化，请刷新放映后重试。');
       const history = historyFor(input, projection);
       if (state.pending?.identity.requestId === input.requestId)
@@ -270,7 +263,6 @@ export const registerStoryIpc = ({
         }));
         const result = await narrator.enrichStep(scene, history, {
           flowId: flow.flowId,
-          challengeSource: { steps: flow.steps, current, graph },
           signal,
           cacheOnly: input.cacheOnly === true,
         });
@@ -306,33 +298,35 @@ export const registerStoryIpc = ({
   );
 
   ipcMain.handle(
-    STORY_IPC_CHANNELS.WHAT_IF,
-    async (_event, input: StoryWhatIfInput) => {
+    STORY_IPC_CHANNELS.EXTRACT_EXCEPTION_STORY,
+    async ({ sender }, input: StoryExtractExceptionInput) => {
       if (
-        typeof input?.question !== 'string' ||
-        !input.question.trim() ||
-        input.question.length > 4000
+        typeof input?.exceptionStory !== 'string' ||
+        !input.exceptionStory.trim() ||
+        input.exceptionStory.length > 4000
       )
-        throw new Error('请输入 1–4000 字的假设问题。');
+        throw new Error('请输入 1–4000 字的异常故事。');
       if (
-        input.allowSpeculative !== undefined &&
-        typeof input.allowSpeculative !== 'boolean'
-      )
-        throw new Error('无效的业务沙盘模式。');
-      if (
-        (input.localOnly !== undefined &&
-          typeof input.localOnly !== 'boolean') ||
-        (input.localOnly && !input.hypothesisDraft) ||
+        (input.triggerSummary !== undefined &&
+          typeof input.triggerSummary !== 'string') ||
         (input.targetedRuleId !== undefined &&
           (typeof input.targetedRuleId !== 'string' ||
             !input.targetedRuleId.trim()))
       )
-        throw new Error('无效的推演挑战。');
+        throw new Error('无效的触发情境。');
       if (
         typeof input.currentStep?.storyId !== 'string' ||
-        typeof input.currentStep?.stepId !== 'string'
+        typeof input.currentStep?.stepId !== 'string' ||
+        !validId(input.stepHash)
       )
         throw new Error('无效的业务流步骤。');
+      if (
+        typeof input.rootPath !== 'string' ||
+        !path.isAbsolute(input.rootPath)
+      )
+        throw new Error('无效的业务流项目路径。');
+      if (sender.isDestroyed() || !ownsProject(sender, input.rootPath))
+        throw new Error('业务流窗口未打开此项目。');
       const { model, flow } = await loadFlow(input);
       const step = flow.steps.find(
         (step) =>
@@ -341,24 +335,16 @@ export const registerStoryIpc = ({
       );
       if (!step || step.stepHash !== input.stepHash)
         throw new Error('业务步骤已变化，请刷新放映后重试。');
-      return simulate(
+      return extractExceptionStory(
         {
           model,
           flow,
           currentStep: input.currentStep,
-          hypothesisQuestion: input.question.trim(),
-          hypothesis: input.hypothesisDraft,
-          ruleId: input.targetedRuleId,
-          ...(input.allowSpeculative === true
-            ? { allowSpeculative: true }
-            : {}),
+          triggerSummary: input.triggerSummary?.trim() || undefined,
+          targetedRuleId: input.targetedRuleId,
+          exceptionStory: input.exceptionStory.trim(),
         },
-        input.localOnly
-          ? { explanation: 'local' }
-          : {
-              agent: lazyAgent(),
-              explanation: input.hypothesisDraft ? 'optional' : 'required',
-            },
+        { agent: lazyAgent() },
       );
     },
   );
@@ -382,7 +368,7 @@ export const registerStoryIpc = ({
         STORY_IPC_CHANNELS.LOAD,
         STORY_IPC_CHANNELS.ENRICH_STEP,
         STORY_IPC_CHANNELS.CANCEL_STEP,
-        STORY_IPC_CHANNELS.WHAT_IF,
+        STORY_IPC_CHANNELS.EXTRACT_EXCEPTION_STORY,
       ])
         ipcMain.removeHandler(channel);
     },
