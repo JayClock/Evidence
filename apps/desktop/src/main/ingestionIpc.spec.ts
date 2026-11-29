@@ -220,6 +220,31 @@ describe('compiling a reviewed draft', () => {
     );
   });
 
+  it('returns the model finding before saving a self-confirmed request', async () => {
+    const parsed = await readDraft({ kind: 'blueprint', content: BLUEPRINT });
+    if (!parsed.success) throw new Error(parsed.error);
+    const pair = parsed.draft.fulfillmentPairs[0];
+    const confirmation = parsed.draft.evidences.find(
+      (item) => item.id === pair?.confirmationRef,
+    );
+    const request = parsed.draft.evidences.find(
+      (item) => item.id === pair?.requestRef,
+    );
+    if (!confirmation || !request?.responsibleRoleRef)
+      throw new Error('Missing fulfillment pair');
+    confirmation.responsibleRoleRef = request.responsibleRoleRef;
+    const target = store();
+    const outcome = await compileDraft(
+      { draft: parsed.draft, targetPath: '/models/ingested', name: '采购蓝图' },
+      target,
+    );
+    expect(outcome.success).toBe(false);
+    expect(outcome.issues).toContainEqual(
+      expect.stringContaining('relationship.fulfillment.sameResponsibleRole'),
+    );
+    expect(target.createFromDocument).not.toHaveBeenCalled();
+  });
+
   it('refuses to write an empty model and says why', async () => {
     const target = store();
     const outcome = await compileDraft(

@@ -1,5 +1,6 @@
 import {
   FulfillmentActionSchema,
+  isAllowedPlaysRoleEndpoints,
   isDomainId,
   type AttributeAST,
   type ContextEntityAST,
@@ -559,6 +560,11 @@ export const compileIngestionDraft = (
 
   const relationships: RelationshipAST[] = [];
   const relationshipIds = new Set<string>();
+  const writtenEntities = new Map(
+    entities.map((entity) => [entity.id, entity]),
+  );
+  const resolve = (draftId: string) => writtenEntities.get(writtenIds[draftId]);
+  const seenPlaysRole = new Set<string>();
 
   // `uniqueId` already reserves the id it returns, so a duplicate check on the
   // allocated id would reject every relationship it just named.
@@ -571,32 +577,36 @@ export const compileIngestionDraft = (
 
     seenDraftRelationshipIds.add(relationship.id);
 
-    const sourceRef =
-      evidenceIds.get(relationship.sourceRef) ??
-      roleIds.get(relationship.sourceRef) ??
-      partyIds.get(relationship.sourceRef) ??
-      thingIds.get(relationship.sourceRef);
-    const targetRef =
-      evidenceIds.get(relationship.targetRef) ??
-      roleIds.get(relationship.targetRef) ??
-      partyIds.get(relationship.targetRef) ??
-      thingIds.get(relationship.targetRef);
-
-    if (sourceRef === undefined || targetRef === undefined) {
-      issues.push({
-        draftId: relationship.id,
-        message: `关系「${relationship.label}」的端点没有落地，关系已跳过。`,
-      });
-      droppedIds.push(relationship.id);
+    const source = resolve(relationship.sourceRef);
+    const target = resolve(relationship.targetRef);
+    if (!source || !target) {
+      drop(
+        relationship.id,
+        `关系「${relationship.label}」的端点没有落地，关系已跳过。`,
+      );
       continue;
+    }
+    if (relationship.kind === 'plays_role') {
+      const pair = `${source.id}>${target.id}`;
+      if (
+        seenPlaysRole.has(pair) ||
+        !isAllowedPlaysRoleEndpoints(source, target)
+      ) {
+        drop(
+          relationship.id,
+          `「${source.label}」到「${target.label}」的扮演关系重复或端点不符合要求，关系已跳过。`,
+        );
+        continue;
+      }
+      seenPlaysRole.add(pair);
     }
 
     relationships.push({
       type: 'relationship',
       id: uniqueId('relation', relationship.id, relationshipIds),
       kind: relationship.kind,
-      sourceRef,
-      targetRef,
+      sourceRef: source.id,
+      targetRef: target.id,
       label: relationship.label,
       ...(relationship.kind === 'references'
         ? {
@@ -612,24 +622,32 @@ export const compileIngestionDraft = (
       continue;
     }
 
-    const sourceRef = partyIds.get(role.playedByParticipantRef);
-    const targetRef = roleIds.get(role.id);
-
-    if (sourceRef === undefined || targetRef === undefined) {
+    const player = resolve(role.playedByParticipantRef);
+    const target = resolve(role.id);
+    if (!target) continue;
+    if (
+      player?.category !== 'participant' ||
+      !isAllowedPlaysRoleEndpoints(player, target)
+    ) {
+      issues.push({
+        draftId: role.id,
+        message: `角色「${role.label}」的扮演者不符合要求，已跳过扮演关系。`,
+      });
       continue;
     }
-
+    if (seenPlaysRole.has(`${player.id}>${target.id}`)) continue;
+    seenPlaysRole.add(`${player.id}>${target.id}`);
     relationships.push({
       type: 'relationship',
       id: uniqueId(
         'relation',
-        `${sourceRef}-plays-${targetRef}`,
+        `${player.id}-plays-${target.id}`,
         relationshipIds,
       ),
       kind: 'plays_role',
-      sourceRef,
-      targetRef,
-      label: `${role.label}扮演${role.label}角色`,
+      sourceRef: player.id,
+      targetRef: target.id,
+      label: `${player.label}扮演${role.label}角色`,
     });
   }
 

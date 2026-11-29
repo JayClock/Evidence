@@ -194,7 +194,66 @@ describe('compiling a draft', () => {
 
     expect(references.length).toBeGreaterThan(0);
     expect(playsRole.length).toBeGreaterThan(0);
+    expect(
+      playsRole.every(
+        (edge) =>
+          edge.sourceCardinality === undefined &&
+          edge.targetCardinality === undefined,
+      ),
+    ).toBe(true);
     expect(compiled.issues).toEqual([]);
+  });
+
+  it('keeps the explicit plays_role edge when the role also names its player', () => {
+    const { parsed } = compileBlueprint();
+    const edge = parsed.draft.relationships.find(
+      (item) => item.kind === 'plays_role',
+    )!;
+    const role = parsed.draft.roles.find((item) => item.id === edge.targetRef)!;
+    role.playedByParticipantRef = edge.sourceRef;
+
+    const { document, issues, writtenIds } = compileIngestionDraft(
+      parsed.draft,
+      { modelId: 'procurement' },
+    );
+    expect(issues).toEqual([]);
+    expect(
+      document.relationships.filter(
+        (item) =>
+          item.kind === 'plays_role' &&
+          item.sourceRef === writtenIds[edge.sourceRef] &&
+          item.targetRef === writtenIds[role.id],
+      ),
+    ).toEqual([expect.objectContaining({ label: edge.label })]);
+    expect(strictValidateDomainModel(document).issues).toEqual([]);
+  });
+
+  it('reports duplicate or unsupported plays while keeping a standalone third-party role', () => {
+    const { parsed } = compileBlueprint();
+    const edge = parsed.draft.relationships.find(
+      (item) => item.kind === 'plays_role',
+    )!;
+    const role = parsed.draft.roles.find((item) => item.id === edge.targetRef)!;
+    parsed.draft.roles.push({
+      ...role,
+      id: 'role.inspector',
+      kind: 'third_party',
+      playedByParticipantRef: edge.sourceRef,
+    });
+    parsed.draft.relationships.push(
+      { ...edge, id: 'relation.duplicate' },
+      { ...edge, id: 'relation.inspector', targetRef: 'role.inspector' },
+    );
+    const { document, droppedIds, issues } = compileIngestionDraft(
+      parsed.draft,
+      { modelId: 'procurement' },
+    );
+    expect(droppedIds).toEqual(['relation.duplicate', 'relation.inspector']);
+    expect(issues.map(({ draftId }) => draftId)).toContain('role.inspector');
+    expect(
+      document.entities.some((entity) => entity.id === 'role.inspector'),
+    ).toBe(true);
+    expect(strictValidateDomainModel(document).issues).toEqual([]);
   });
 
   it('cites only the proposal across the pre-contract boundary', () => {

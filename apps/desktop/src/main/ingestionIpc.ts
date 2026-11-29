@@ -10,7 +10,11 @@ import {
   readIngestionDraftJson,
 } from '@evidence-poc/evidence-ingestion';
 import { buildIngestionPrompt } from '@evidence-poc/evidence-agent';
-import type { IngestionDraft } from '@evidence-poc/evidence-schema';
+import {
+  formatIssue,
+  strictValidateDomainModel,
+  type IngestionDraft,
+} from '@evidence-poc/evidence-schema';
 
 import { EVIDENCE_INGESTION_IPC_CHANNELS } from '@evidence-poc/desktop-contracts/ipc';
 import type {
@@ -178,6 +182,7 @@ export const compileDraft = async (
   const compiled = compileIngestionDraft(draft, {
     modelId: input.modelId ?? modelIdFrom(name),
   });
+  const issues = compiled.issues.map((issue) => issue.message);
 
   // Nothing to write is a reading failure, not an empty model: saving a blank
   // tree would look like the text said nothing and leave the user with a
@@ -187,10 +192,19 @@ export const compileDraft = async (
       success: false,
       error:
         '没有读到可以落地的业务对象：先确认文中哪一句确立了合约关系，再重新读取。',
-      issues: compiled.issues.map((issue) => issue.message),
+      issues,
     };
   }
 
+  const validation = strictValidateDomainModel(compiled.document);
+  if (!validation.valid) {
+    const findings = validation.issues.map(formatIssue);
+    return {
+      success: false,
+      error: `草稿校验失败。${findings[0]}`,
+      issues: [...issues, ...findings],
+    };
+  }
   const created = await projectStore.createFromDocument({
     targetPath: input.targetPath,
     document: compiled.document,
@@ -200,7 +214,7 @@ export const compileDraft = async (
     return {
       success: false,
       error: created.error,
-      issues: compiled.issues.map((issue) => issue.message),
+      issues,
     };
   }
 
@@ -209,7 +223,7 @@ export const compileDraft = async (
     project: created.project,
     document: compiled.document,
     layout: layoutDomainModel(compiled.document),
-    issues: compiled.issues.map((issue) => issue.message),
+    issues,
   };
 };
 
