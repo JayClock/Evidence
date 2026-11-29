@@ -342,9 +342,10 @@ describe('Editor playback', () => {
       thinkingLevel: 'off',
       availableModels: [],
     });
-    api.story.load = async ({ document: model }) => {
+    api.story.load = async ({ document: model, preferredFlowId }) => {
       const flows = resolveStoryTraces(model!);
-      const flow = flows.find(({ flowId }) => flowId === 'procurement')!;
+      const flow =
+        flows.find(({ flowId }) => flowId === preferredFlowId) ?? flows[0]!;
       return {
         flows,
         snapshotId: crypto.randomUUID(),
@@ -426,31 +427,36 @@ describe('Editor playback', () => {
         notes: '到期仍未交付且协商失败',
       },
     });
-    const outline = within(
-      details.getByRole('navigation', { name: '故事步骤' }),
+    const steps = within(
+      await stage.findByRole('list', { name: '领域故事步骤' }),
     );
-    fireEvent.click(outline.getByRole('button', { name: /展开全部 3 幕/ }));
+    const requestRow = within(steps.getAllByRole('listitem')[1]!);
     expect(
-      await outline.findByRole('button', { name: '放映「诉讼移交凭证」' }),
-    ).toBeVisible();
-    expect(outline.getByText('到期仍未交付且协商失败')).toBeVisible();
-    expect(stage.getByText('新增分支 · 诉讼移交凭证')).toBeVisible();
+      requestRow.getByRole('button', { name: '分支 · 诉讼移交凭证' }),
+    ).toHaveAttribute('title', '到期仍未交付且协商失败');
+    expect(requestRow.getByText('新增分支 · 诉讼移交凭证')).toBeVisible();
     fireEvent.click(within(review).getByRole('button', { name: '撤销补丁' }));
     await waitFor(() =>
       expect(api.calls.persistence.at(-1)?.document).toEqual(document),
     );
-    await waitFor(() =>
-      expect(
-        outline.queryByRole('button', { name: '放映「诉讼移交凭证」' }),
-      ).toBeNull(),
-    );
+    const arbitration = await stage.findByRole('button', {
+      name: '分支 · 仲裁移交',
+    });
     expect(
-      outline.getByRole('button', { name: '放映「仲裁移交」' }),
-    ).toBeVisible();
+      stage.queryByRole('button', { name: '分支 · 诉讼移交凭证' }),
+    ).toBeNull();
     expect(details.queryByRole('region', { name: '违约分支复核' })).toBeNull();
     expect(stage.queryByText('新增分支 · 诉讼移交凭证')).toBeNull();
     expect(screen.getByText(/^步骤 2\/3：交付请求/)).toBeVisible();
     expect(next).toBeEnabled();
+    fireEvent.click(arbitration);
+    expect(
+      await stage.findByRole('button', {
+        name: /^第 3 步.*仲裁移交/,
+        current: 'step',
+      }),
+    ).toBeVisible();
+    expect(stage.getAllByText('继承步')).toHaveLength(2);
   });
 
   it('promotes a compensation pair from a late confirmation with no decision rules', async () => {
