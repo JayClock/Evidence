@@ -350,7 +350,7 @@ describe('Editor modeling and patch review', () => {
                 stage: 'fulfillment',
                 times: [
                   {
-                    name: 'paid_at',
+                    name: 'created_at',
                     label: '付款时间',
                     meaning: '到账时刻',
                     timeRole: 'occurrence',

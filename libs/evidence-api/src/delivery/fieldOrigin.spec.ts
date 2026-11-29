@@ -27,15 +27,21 @@ it('classifies fields without needing a projection or filesystem', () => {
   };
   expect(fieldFor(field, graph, 'evidence.test').reason).toBe('caller');
   expect(
-    fieldFor({ ...field, name: 'confirmed_at' }, graph, 'evidence.test').reason,
+    fieldFor(
+      { ...field, name: 'observed_at', valueType: 'timestamp' },
+      graph,
+      'evidence.test',
+    ).reason,
   ).toBe('caller');
   expect(
     fieldFor(
       {
         ...field,
-        name: 'paid_at',
+        name: 'confirmed_at',
         valueType: 'timestamp',
         timeRole: 'occurrence',
+        required: true,
+        keyData: true,
       },
       graph,
       'evidence.test',

@@ -1,6 +1,11 @@
+import { EVIDENCE_TIME_ATTRIBUTES } from '@evidence-poc/evidence-schema';
+
+export const BUSINESS_TIME_INSTRUCTIONS = `询价、报价和履约请求用 ${EVIDENCE_TIME_ATTRIBUTES.rfp.start}（timeRole 为 start）和 ${EVIDENCE_TIME_ATTRIBUTES.rfp.deadline}（deadline）记录时段。合同、履约确认和其他凭证的 timeRole 都是 occurrence，对应字段名依次是 ${EVIDENCE_TIME_ATTRIBUTES.contract.occurrence}、${EVIDENCE_TIME_ATTRIBUTES.fulfillment_confirmation.occurrence} 和 ${EVIDENCE_TIME_ATTRIBUTES.other_evidence.occurrence}。只声明已明确的时标，设为必填关键 timestamp，并在 label 和 meaning 中记录具体业务含义。`;
+
 export const MODELING_PROMPT = `# 业务模型约束
 
-- 未知的上下文、角色、时标和数据来源是局部缺口，不是模型状态。不创建草稿实体，不猜金额、日期、业务关系或 CEL。已声明的时标使用 snake_case 和 _at 后缀；start/deadline 是窗口两端，occurrence 是业务发生时刻。保留原有时标和凭证 ID。
+- 未知的上下文、角色、时标和数据来源是局部缺口，不是模型状态。不创建草稿实体，不猜金额、日期、业务关系或 CEL。保留凭证 ID。
+- ${BUSINESS_TIME_INSTRUCTIONS}
 - 询价与报价属于合同前的渠道响应，不是履约项。合同有双方当事人；标的物属于领域上下文，不扮演当事人。履约请求是可指认的权利主张，履约确认是义务交付结果；有表单不代表有履约。两端同属一个合同上下文或同时未归属；跨合同的是凭证引用或角色协作，不是履约配对。
 - 区分申请金额、合同应付额与实际到账金额。仅在同一数据确实传递时引用具体来源属性；不同业务含义不可合并。直接取值绑定具体合同参数、前序凭证属性或领域属性；请求输入和结果事实只标在各自的产生者。派生规则用已建模输入和可验证的 CEL；工作日历等依赖尚未建模时，保留原始含义，不换算成自然日或捏造表达式。
 - 确认引用请求；归属明确且根合同已存在时，请求引用它。只有确有另一项补偿责任时，才建新的补偿履约项，不能把重试、终止、没有额外动作或转人工统称为赔付。

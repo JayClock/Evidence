@@ -15,13 +15,17 @@ import {
   type ModelPatchRequest,
   type ModelPatchResult,
 } from './evidenceTools.js';
-import type { DomainModelDocument } from '@evidence-poc/evidence-schema';
+import type {
+  DomainModelDocument,
+  TimeRole,
+} from '@evidence-poc/evidence-schema';
 
 import type { SensorReport } from '@evidence-poc/evidence-agent-sensors';
 
 /** Business time an operator fills in; the model must already name it. */
-const momentTime = (name: string, label: string) => ({
+const businessTime = (timeRole: TimeRole, name: string, label: string) => ({
   name,
+  timeRole,
   label,
   meaning: `${label}由责任方登记。`,
   valueType: 'timestamp' as const,
@@ -57,7 +61,7 @@ const createOrchestratorModel = (): DomainModelDocument => ({
       label: '采购合同',
       contextRef: 'context.procurement',
       roleRefs: ['role.buyer', 'role.seller'],
-      attributes: [momentTime('signed_at', '签署时间')],
+      attributes: [businessTime('occurrence', 'signed_at', '签署时间')],
     },
     {
       type: 'entity',
@@ -84,8 +88,8 @@ const createOrchestratorModel = (): DomainModelDocument => ({
       contextRef: 'context.procurement',
       responsibleRoleRef: 'role.buyer',
       attributes: [
-        momentTime('started_at', '发起时间'),
-        momentTime('expired_at', '履约截止时间'),
+        businessTime('start', 'started_at', '发起时间'),
+        businessTime('deadline', 'expired_at', '履约截止时间'),
       ],
     },
     {
@@ -96,7 +100,7 @@ const createOrchestratorModel = (): DomainModelDocument => ({
       label: '支付确认',
       contextRef: 'context.procurement',
       responsibleRoleRef: 'role.seller',
-      attributes: [momentTime('confirmed_at', '确认时间')],
+      attributes: [businessTime('occurrence', 'confirmed_at', '确认时间')],
     },
   ],
   relationships: [],

@@ -27,7 +27,7 @@ const request = stepFixture({
     id: 'PAY-1',
     amount: { currency: 'CNY', minorUnits: 10000025 },
     agreement: 'purchase#sign',
-    deadline: '2026-04-06T16:00:00+08:00',
+    expired_at: '2026-04-06T16:00:00+08:00',
   },
 });
 const confirmation = stepFixture({
@@ -86,11 +86,13 @@ it('projects a deterministic DST handoff from both dependency forms, with locali
   const payment = model.entities.find(({ id }) => id === 'request.payment')!;
   payment.attributes![0]!.valueType = 'money';
   payment.attributes!.push({
-    name: 'deadline',
+    name: 'expired_at',
     label: '截止',
     meaning: '截止时间',
     valueType: 'timestamp',
     timeRole: 'deadline',
+    required: true,
+    keyData: true,
   });
   const trace = flowFixture([confirmation, request, contract]);
   const facts = projectStoryFacts(trace, model);
@@ -119,7 +121,14 @@ it('projects a deterministic DST handoff from both dependency forms, with locali
       isControlGap: false,
     },
     documentCard: {
-      keyAttributes: [{ name: 'amount', label: '金额', value: '¥100,000.25' }],
+      keyAttributes: [
+        { name: 'amount', label: '金额', value: '¥100,000.25' },
+        {
+          name: 'expired_at',
+          label: '截止',
+          value: '2026年4月6日 16:00 UTC+08:00',
+        },
+      ],
       generalAttributes: expect.arrayContaining([
         {
           name: 'agreement',

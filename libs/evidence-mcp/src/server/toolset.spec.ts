@@ -159,6 +159,7 @@ describe('shared Zod input contracts', () => {
 
 const momentTime = (name: string) => ({
   name,
+  timeRole: 'occurrence' as const,
   label: name,
   meaning: `${name}由责任方登记。`,
   valueType: 'timestamp' as const,

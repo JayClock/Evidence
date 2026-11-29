@@ -48,15 +48,17 @@ it('refreshes input, derived and service-time labels using the same classifier a
     <ApiFieldBadge
       attribute={{
         ...attribute,
-        name: 'accepted_at',
+        name: 'signed_at',
         valueType: 'timestamp',
         timeRole: 'occurrence',
+        required: true,
+        keyData: true,
       }}
       entityRef={entityRef}
       graph={graph}
     />,
   );
   expect(
-    screen.getByLabelText('accepted_at API 字段：Service Timestamp'),
+    screen.getByLabelText('signed_at API 字段：Service Timestamp'),
   ).toBeInTheDocument();
 });

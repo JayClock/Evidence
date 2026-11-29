@@ -9,13 +9,29 @@ const run = (...args) =>
   });
 
 const examples = [
-  ['digital-advertising', 'context.advertising-order'],
-  ['agile-sprint', 'context.sprint'],
-  ['shared-settlement', 'context.performance'],
+  { name: 'digital-advertising', scopes: ['context.advertising-order'] },
+  { name: 'agile-sprint', scopes: ['context.sprint'] },
+  { name: 'shared-settlement', scopes: ['context.performance'] },
+  {
+    name: 'b2b-escrow',
+    scopes: [
+      'context.procurement',
+      'context.escrow',
+      'context.fulfillment',
+      'context.settlement',
+    ],
+  },
+  // This example ships OpenAPI and leaves its HTTP acceptance stories incomplete.
+  { name: 'full-spectrum-procurement', scopes: [], formats: ['--openapi'] },
 ];
 
-for (const [name, scope] of examples) {
+for (const { name, scopes, formats = [] } of examples) {
   const root = `examples/${name}`;
-  run('check', '--workspace', root, '--scope', scope);
-  run('export', '--workspace', root, '--verify');
+  run(
+    'check',
+    '--workspace',
+    root,
+    ...scopes.flatMap((scope) => ['--scope', scope]),
+  );
+  run('export', '--workspace', root, '--verify', ...formats);
 }

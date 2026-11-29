@@ -1,3 +1,5 @@
+import { BUSINESS_TIME_INSTRUCTIONS } from './modeling.js';
+
 /**
  * How a large model is asked to read business prose into a draft.
  *
@@ -55,7 +57,7 @@ export const INGESTION_PROMPT = `# 把业务叙述读成履约草稿
 }
 \`\`\`
 
-业务时标可按事实命名。时间窗口使用 \`timeRole: start\` 与 \`timeRole: deadline\`；合同、确认或瞬时凭证使用 \`timeRole: occurrence\`。给已明确的时标标注必填关键 timestamp，不猜测缺失时标。`;
+${BUSINESS_TIME_INSTRUCTIONS}`;
 
 /**
  * Two readings that pin the prompt to the lecture's own cases.
