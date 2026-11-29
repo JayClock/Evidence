@@ -2,7 +2,10 @@ import { describe, expect, it } from 'vitest';
 import { createDomainGraph } from '../model/graph.js';
 import { createProcurementModel } from '../testing/modelFixture.js';
 import type { FlowStepTrace } from './types.js';
-import { buildDeterministicFallbackChallenges } from './whatIfChallenges.js';
+import {
+  buildDeterministicWhatIfTriggers,
+  evaluateWhatIfTrigger,
+} from './whatIfTriggers.js';
 import { whatIfDecisionRules, whatIfRulesForStep } from './whatIfRules.js';
 import { createWhatIfScenario } from './whatIfScenario.js';
 
@@ -23,14 +26,10 @@ const step: FlowStepTrace = {
   values: { expired_at: '2026-12-31T01:00:00+08:00' },
 };
 
-describe('business questions for deterministic What-If challenges', () => {
+describe('deterministic What-If triggers', () => {
   it.each([
-    [step.asOf, '次日（2027年1月1日）', '2026-12-31T17:00:00.000Z'],
-    [
-      '2027-01-03T01:00:00+08:00',
-      '2027年1月4日（已过「付款截止时间」）',
-      '2027-01-03T17:00:00.000Z',
-    ],
+    [step.asOf, '2027年1月1日', '2026-12-31T17:00:00.000Z'],
+    ['2027-01-03T01:00:00+08:00', '2027年1月4日', '2027-01-03T17:00:00.000Z'],
   ])(
     'names the business day at the deadline offset when starting at %s',
     (asOf, day, instant) => {
@@ -45,18 +44,16 @@ describe('business questions for deterministic What-If challenges', () => {
           request: { ref: step.entityId },
         },
       };
-      const [card] = buildDeterministicFallbackChallenges(
+      const [card] = buildDeterministicWhatIfTriggers(
         graph,
         [current],
         current,
         [rule],
       );
-      expect(card?.question).toContain(day);
-      expect(card?.question).toContain(
-        '仍未收到买方出具的《付款确认》，会产生什么业务后果？对后续流程有何影响？',
-      );
-      expect(card?.question).not.toMatch(/T\d\d:|判定结果/u);
-      expect(card?.hypothesisDraft).toEqual({ asOf: instant });
+      expect(card?.triggerSummary).toContain(day);
+      expect(card?.triggerSummary).toContain('买方仍未出具《付款确认》');
+      expect(card?.triggerSummary).not.toMatch(/T\d\d:|[？?]|判定结果/u);
+      expect(card?.hypothesis).toEqual({ asOf: instant });
     },
   );
 
@@ -89,27 +86,59 @@ describe('business questions for deterministic What-If challenges', () => {
       expect(whatIfRulesForStep(graph, entityId, decisions)).toEqual([]);
       const current = { ...step, entityId, entityKind };
       expect(
-        buildDeterministicFallbackChallenges(
-          graph,
-          [current],
-          current,
-          decisions,
-        ),
+        buildDeterministicWhatIfTriggers(graph, [current], current, decisions),
       ).toEqual([]);
     }
 
-    const [card] = buildDeterministicFallbackChallenges(graph, [step], step, [
+    const [card] = buildDeterministicWhatIfTriggers(graph, [step], step, [
       completion,
     ]);
     expect(card).toMatchObject({
       category: 'overdue',
       targetedRuleId: completion.id,
     });
+    const outcome = evaluateWhatIfTrigger(graph, [step], step, card!);
+    expect(outcome.breached).toBe(true);
+    expect(outcome.ruleOutcomes).toMatchObject([
+      { ruleId: 'rule.bank-slip', result: true, kind: 'breach' },
+      { ruleId: completion.id, result: false, kind: 'completion' },
+    ]);
+    expect(outcome.completionGap).toBeUndefined();
     const trial = createWhatIfScenario(graph, [step], step).apply(
-      card?.hypothesisDraft,
+      card?.hypothesis,
     );
     expect(trial.bindingsOf(completion)).toEqual({ receipts: [] });
     expect(trial.decide(completion).result).toBe(false);
+  });
+
+  it('blocks downstream on a missed completion deadline without an explicit breach rule', () => {
+    const graph = createDomainGraph(createProcurementModel());
+    const [trigger] = buildDeterministicWhatIfTriggers(graph, [step], step);
+    expect(evaluateWhatIfTrigger(graph, [step], step, trigger!)).toMatchObject({
+      trigger,
+      breached: true,
+      completionGap: {
+        requestId: step.entityId,
+        ruleId: trigger!.targetedRuleId,
+        deadline: step.values.expired_at,
+      },
+    });
+    expect(step.asOf).toBe('2026-12-31T00:30:00+08:00');
+  });
+
+  it('keeps the named missing receipt on a bilingual card', () => {
+    const model = createProcurementModel();
+    model.entities.find(({ id }) => id === 'confirmation.payment')!.label =
+      '付款确认（Payment Confirmation）';
+    model.entities.find(({ id }) => id === 'role.buyer')!.label =
+      '买方（Buyer）';
+    const [trigger] = buildDeterministicWhatIfTriggers(
+      createDomainGraph(model),
+      [step],
+      step,
+    );
+    expect(trigger?.triggerSummary).toContain('买方仍未出具《付款确认》');
+    expect(trigger!.triggerSummary.length).toBeLessThanOrEqual(30);
   });
 
   it('evaluates absent single evidence without borrowing a later receipt or hiding other errors', () => {
@@ -181,19 +210,18 @@ describe('business questions for deterministic What-If challenges', () => {
         expression: 'request.amount.minorUnits >= 10000',
         bindings: { request: { ref: step.entityId } },
       };
-      const [card] = buildDeterministicFallbackChallenges(
+      const [card] = buildDeterministicWhatIfTriggers(
         graph,
         [current],
         current,
         [rule],
       );
-      expect(card?.question).toContain(below);
-      if (threshold) expect(card?.question).toContain(threshold);
-      expect(card?.question).toContain(
-        '会产生什么业务后果？对后续流程有何影响？',
-      );
-      expect(card?.question).not.toMatch(/最小(?:货币)?单位|minorUnits/u);
-      expect(card?.hypothesisDraft?.values).toEqual({
+      expect(card?.triggerSummary).toContain(below);
+      if (threshold) expect(card?.triggerSummary).toContain(threshold);
+      expect(card!.triggerSummary.length).toBeLessThanOrEqual(30);
+      expect(card?.triggerSummary).not.toMatch(/[？?]/u);
+      expect(card?.triggerSummary).not.toMatch(/最小(?:货币)?单位|minorUnits/u);
+      expect(card?.hypothesis?.values).toEqual({
         amount: { currency, minorUnits: 9999 },
       });
     },

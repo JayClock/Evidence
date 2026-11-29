@@ -25,7 +25,7 @@ type DerivationRule = RuleAST & { target: NonNullable<RuleAST['target']> };
 
 const stepRef = (step: FlowStepTrace) => `${step.storyId}#${step.stepId}`;
 
-/** Resolve the same causal inputs for challenge generation and sandbox decisions. */
+/** Resolve the same causal inputs for trigger generation and sandbox decisions. */
 export function createWhatIfScenario(
   graph: DomainGraph,
   steps: readonly FlowStepTrace[],

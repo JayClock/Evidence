@@ -136,10 +136,12 @@ export {
   whatIfRulesForStep,
 } from './trace/whatIfRules.js';
 export {
-  buildDeterministicFallbackChallenges,
-  type WhatIfChallenge,
-  type WhatIfChallengeCategory,
-} from './trace/whatIfChallenges.js';
+  buildDeterministicWhatIfTriggers,
+  evaluateWhatIfTrigger,
+  type WhatIfTrigger,
+  type WhatIfTriggerEvaluation,
+  type WhatIfTriggerCategory,
+} from './trace/whatIfTriggers.js';
 export {
   createWhatIfScenario,
   type WhatIfCompletionGap,

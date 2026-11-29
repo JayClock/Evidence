@@ -16,28 +16,39 @@ import type { FlowStepTrace } from './types.js';
 import { whatIfRulesForStep } from './whatIfRules.js';
 import {
   createWhatIfScenario,
+  type WhatIfCompletionGap,
   type WhatIfHypothesis,
 } from './whatIfScenario.js';
 
-export type WhatIfChallengeCategory =
+export type WhatIfTriggerCategory =
   | 'overdue'
   | 'deficit'
   | 'condition_gap'
   | 'actor_mismatch';
 
-export interface WhatIfChallenge {
+export interface WhatIfTrigger {
   readonly id: string;
-  readonly category: WhatIfChallengeCategory;
+  readonly category: WhatIfTriggerCategory;
   readonly label: string;
-  readonly question: string;
-  readonly targetedRuleId?: string;
-  readonly isFallback?: boolean;
-  readonly hypothesisDraft?: WhatIfHypothesis;
+  readonly triggerSummary: string;
+  readonly targetedRuleId: string;
+  readonly hypothesis: WhatIfHypothesis;
 }
 
-type Candidate = Pick<WhatIfChallenge, 'label' | 'question' | 'category'> & {
-  hypothesisDraft: WhatIfHypothesis;
-};
+export interface WhatIfTriggerEvaluation {
+  readonly trigger: WhatIfTrigger;
+  readonly ruleOutcomes: readonly {
+    readonly ruleId: string;
+    readonly label: string;
+    readonly kind: 'completion' | 'breach';
+    readonly result: boolean;
+    readonly description?: string;
+  }[];
+  readonly completionGap?: WhatIfCompletionGap;
+  readonly breached: boolean;
+}
+
+type Candidate = Omit<WhatIfTrigger, 'id' | 'targetedRuleId'>;
 type BoundField = {
   entityId: string;
   field: AttributeAST;
@@ -45,7 +56,13 @@ type BoundField = {
   money?: Record<string, unknown>;
 };
 
-const impactQuestion = '会产生什么业务后果？对后续流程有何影响？';
+// Keep whole business labels and quantities when they fit on a trigger card.
+const summary = (...choices: string[]) =>
+  choices.find((choice) => Array.from(choice).length <= 30) ?? choices.at(-1)!;
+
+// Prefer the authored Chinese name over repeating its English translation on a card.
+const businessName = (label: string) =>
+  label.replace(/（[A-Za-z][^（）]*）$/u, '').trim() || label;
 
 const record = (value: unknown): value is Record<string, unknown> =>
   value !== null && typeof value === 'object' && !Array.isArray(value);
@@ -135,7 +152,7 @@ function belowTarget(
   return below < n && below < Number(actual.value) ? below : undefined;
 }
 
-function deficitChallenge(
+function deficitTrigger(
   step: FlowStepTrace,
   inputs: readonly AttributeAST[],
   source: BoundField | undefined,
@@ -157,12 +174,26 @@ function deficitChallenge(
     actual && agreed
       ? `只有 ${actual}，低于约定的 ${agreed}`
       : '略低于约定金额';
-  const label = source.field.label.replace(/最小(?:货币)?单位/gu, '');
+  const label = businessName(source.field.label).replace(
+    /最小(?:货币)?单位/gu,
+    '',
+  );
   return {
     category: 'deficit',
     label: '交付未达标',
-    question: `如果《${step.entityLabel}》的「${label}」${shortfall}，${impactQuestion}`,
-    hypothesisDraft: {
+    triggerSummary: summary(
+      `《${businessName(step.entityLabel)}》的「${label}」${shortfall}`,
+      `「${label}」${shortfall}`,
+      ...(actual && agreed
+        ? [
+            `${label}仅${actual}，约定${agreed}`,
+            `仅交付${actual}，约定${agreed}`,
+          ]
+        : []),
+      `「${label}」略低于约定值`,
+      '本次请求中的交付数量或金额略低于约定值',
+    ),
+    hypothesis: {
       values: {
         [source.field.name]: quantity(below),
       },
@@ -178,19 +209,24 @@ function missingDelivery(
   const pair = graph.fulfillmentPair(step.entityId);
   if (!pair) return `仍未满足《${step.entityLabel}》关联的履约条件`;
   const { request, obligorRoleRef } = pair;
-  const obligor =
-    (obligorRoleRef && graph.getEntity(obligorRoleRef)?.label) ?? '义务方';
-  const evidence = missing.map((label) => `《${label}》`).join('、');
-  if (request.fulfillmentAction) {
-    const action = `${obligor}仍未完成「${request.fulfillmentAction}」`;
-    return evidence ? `${action}且未出具${evidence}` : action;
-  }
-  return evidence
-    ? `仍未收到${obligor}出具的${evidence}`
+  const obligor = businessName(
+    (obligorRoleRef && graph.getEntity(obligorRoleRef)?.label) ?? '义务方',
+  );
+  const evidence = missing
+    .map((label) => `《${businessName(label)}》`)
+    .join('、');
+  if (evidence)
+    return summary(
+      `${obligor}仍未出具${evidence}`,
+      `${obligor}仍未出具约定的履约凭据`,
+      '义务方仍未出具约定的履约凭据',
+    );
+  return request.fulfillmentAction
+    ? `${obligor}仍未完成「${request.fulfillmentAction}」`
     : `${obligor}仍未交付《${request.label}》约定的成果`;
 }
 
-function overdueChallenge(
+function overdueTrigger(
   step: FlowStepTrace,
   field: AttributeAST,
   deadline: unknown,
@@ -217,29 +253,34 @@ function overdueChallenge(
   return {
     category: 'overdue',
     label: '超过约定期限',
-    question: `如果到${when}，${delivery}，${impactQuestion}`,
-    hypothesisDraft: { asOf: late },
+    triggerSummary: summary(
+      `到${when}，${delivery}`,
+      `到${date}，${delivery}`,
+      `${alreadyLate ? '超过期限' : '期满次日'}，${delivery}`,
+      `到${date}，仍缺少约定的履约交付`,
+    ),
+    hypothesis: { asOf: late },
   };
 }
 
 /** At most one deadline and one shortfall, each checked against the target's complete CEL expression. */
-export function buildDeterministicFallbackChallenges(
+export function buildDeterministicWhatIfTriggers(
   graph: DomainGraph,
   steps: readonly FlowStepTrace[],
   step: FlowStepTrace,
-  rules: readonly RuleAST[],
-): readonly WhatIfChallenge[] {
+  rules?: readonly RuleAST[],
+): readonly WhatIfTrigger[] {
   if (step.entityKind !== 'fulfillment_request') return [];
   const scenario = whenEvaluable(() =>
     createWhatIfScenario(graph, steps, step),
   );
   const baseline = whenEvaluable(() => scenario?.apply());
   if (!scenario || !baseline) return [];
-  const found = new Map<WhatIfChallengeCategory, WhatIfChallenge>();
+  const found = new Map<WhatIfTriggerCategory, WhatIfTrigger>();
   const due = whenEvaluable(baseline.requestDeadline);
   const requestOverdue =
     due &&
-    overdueChallenge(
+    overdueTrigger(
       step,
       due.field,
       due.value,
@@ -252,7 +293,7 @@ export function buildDeterministicFallbackChallenges(
     const offer = (candidate: Candidate | undefined) => {
       if (!candidate || found.has(candidate.category)) return;
       const decision = whenEvaluable(() => {
-        const trial = scenario.apply(candidate.hypothesisDraft);
+        const trial = scenario.apply(candidate.hypothesis);
         if (
           candidate.category === 'overdue' &&
           !trial.requestDeadline()?.overdue
@@ -263,9 +304,8 @@ export function buildDeterministicFallbackChallenges(
       if (decision === breach)
         found.set(candidate.category, {
           ...candidate,
-          id: `fallback:${rule.id}:${candidate.category}`,
+          id: `${rule.id}:${candidate.category}`,
           targetedRuleId: rule.id,
-          isFallback: true,
         });
     };
     const bindings = whenEvaluable(() => baseline.bindingsOf(rule));
@@ -293,7 +333,7 @@ export function buildDeterministicFallbackChallenges(
           threshold.op === 'value'
             ? celValueToJson(threshold.args)
             : limit?.value;
-        offer(deficitChallenge(step, scenario.inputAttributes, source, target));
+        offer(deficitTrigger(step, scenario.inputAttributes, source, target));
       };
       if (
         node.op === '<' ||
@@ -310,4 +350,36 @@ export function buildDeterministicFallbackChallenges(
     if (found.size === 2) break;
   }
   return [...found.values()];
+}
+
+/** Evaluate every decision against the same causal snapshot, without changing the trace. */
+export function evaluateWhatIfTrigger(
+  graph: DomainGraph,
+  steps: readonly FlowStepTrace[],
+  step: FlowStepTrace,
+  trigger: WhatIfTrigger,
+): WhatIfTriggerEvaluation {
+  const rules = whatIfRulesForStep(graph, step.entityId);
+  if (!rules.some(({ id }) => id === trigger.targetedRuleId))
+    throw new Error(
+      'The trigger must target a decision on the current fulfillment request.',
+    );
+  const trial = createWhatIfScenario(graph, steps, step).apply(
+    trigger.hypothesis,
+  );
+  const ruleOutcomes = rules.map((rule) => ({
+    ...trial.decide(rule),
+    kind: rule.kind,
+    label: rule.label,
+    description: rule.description,
+  }));
+  const completionGap = trial.completionGap(ruleOutcomes);
+  return {
+    trigger,
+    ruleOutcomes,
+    completionGap,
+    breached:
+      !!completionGap ||
+      ruleOutcomes.some(({ kind, result }) => kind === 'breach' && result),
+  };
 }
