@@ -131,7 +131,6 @@ export type {
 } from './trace/types.js';
 export { formatBusinessQuantity } from './trace/businessQuantity.js';
 export {
-  isWhatIfDeadline,
   whatIfDecisionRules,
   whatIfRulesForStep,
 } from './trace/whatIfRules.js';

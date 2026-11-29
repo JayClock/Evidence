@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   createEmptyDomainModel,
+  EVIDENCE_TIME_ATTRIBUTES,
   type EntityAST,
   type DomainStoryAST,
   type RelationshipAST,
@@ -66,10 +67,15 @@ const edge = (
   ...extra,
 });
 const time = (timeRole: 'start' | 'occurrence' | 'deadline') => ({
-  name: `${timeRole}_at`,
+  name:
+    timeRole === 'occurrence'
+      ? EVIDENCE_TIME_ATTRIBUTES.fulfillment_confirmation.occurrence
+      : EVIDENCE_TIME_ATTRIBUTES.fulfillment_request[timeRole],
   label: timeRole,
   meaning: timeRole,
   valueType: 'timestamp' as const,
+  required: true,
+  keyData: true,
   timeRole,
 });
 const scan = (
@@ -109,6 +115,14 @@ const ids = (report: ReturnType<typeof scan>) =>
   report.issues.map(({ id }) => id);
 
 describe('8X Flow health advisories', () => {
+  it('flags a request window missing its deadline', () => {
+    expect(ids(scan([{ ...request, attributes: [time('start')] }]))).toContain(
+      `temporal_semantic_mismatch:${request.id}`,
+    );
+    expect(ids(scan([request]))).not.toContain(
+      `temporal_semantic_mismatch:${request.id}`,
+    );
+  });
   it('does not score an empty board, channel responses or evidence notes', () => {
     const report = scan(
       [

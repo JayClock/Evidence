@@ -1,4 +1,4 @@
-import type { RuleAST } from '@evidence-poc/evidence-schema';
+import { timeAttributeOf, type RuleAST } from '@evidence-poc/evidence-schema';
 import {
   evaluateRuleOnExample,
   isTimestampText,
@@ -6,7 +6,6 @@ import {
 } from '@evidence-poc/evidence-cel';
 import type { DomainGraph } from '../model/graph.js';
 import type { FlowStepTrace } from './types.js';
-import { isWhatIfDeadline } from './whatIfRules.js';
 
 export interface WhatIfHypothesis {
   /** An explicit RFC 3339 clock; never inferred from the machine's date. */
@@ -61,10 +60,9 @@ export function createWhatIfScenario(
   const downstream = new Set(
     pair ? [...pair.confirmations, ...pair.proofs].map(({ id }) => id) : [],
   );
-  const requestFields = pair?.request.attributes;
-  const deadlineField =
-    requestFields?.find(({ timeRole }) => timeRole === 'deadline') ??
-    requestFields?.find(isWhatIfDeadline);
+  const deadlineField = pair
+    ? timeAttributeOf(pair.request, 'deadline')
+    : undefined;
   const derived = new Set(
     graph
       .rules()

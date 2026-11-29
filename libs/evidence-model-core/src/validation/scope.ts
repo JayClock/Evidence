@@ -1,5 +1,6 @@
 import { breachFlowGaps } from './breachFlow.js';
 import {
+  canonicalTimeAttributeName,
   evidenceTimeRolesOf,
   timeAttributeOf,
   type DomainModelDocument,
@@ -367,10 +368,11 @@ export const completenessFindings = (
         add(entity.id, `: ${entity.kind} requires responsibleRoleRef`);
       }
       for (const role of evidenceTimeRolesOf(entity)) {
-        if (timeAttributeOf(entity, role) === undefined) {
+        const name = canonicalTimeAttributeName(entity.kind, role);
+        if (timeAttributeOf(entity, role)?.name !== name) {
           add(
             entity.id,
-            `: ${entity.kind} requires business time role '${role}'`,
+            `: ${entity.kind} requires business time role '${role}' on '${name}'`,
           );
         }
       }

@@ -27,6 +27,21 @@ const step: FlowStepTrace = {
 };
 
 describe('deterministic What-If triggers', () => {
+  it.each(['deadline', 'expired_at'])(
+    'ignores an unmarked %s timestamp when looking for a deadline',
+    (name) => {
+      const graph = createDomainGraph(createProcurementModel());
+      const deadline = graph.attribute(step.entityId, 'expired_at')!;
+      delete deadline.timeRole;
+      deadline.name = name;
+      const current = { ...step, values: { [name]: step.values.expired_at } };
+      expect(
+        createWhatIfScenario(graph, [current], current)
+          .apply()
+          .requestDeadline(),
+      ).toBeUndefined();
+    },
+  );
   it.each([
     [step.asOf, '2027年1月1日', '2026-12-31T17:00:00.000Z'],
     ['2027-01-03T01:00:00+08:00', '2027年1月4日', '2027-01-03T17:00:00.000Z'],

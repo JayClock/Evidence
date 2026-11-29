@@ -173,6 +173,8 @@ describe('pairFulfillmentMutator', () => {
     expect(outcome.document.relationships).toHaveLength(1);
     expect(outcome.result.rule).toMatchObject({
       kind: 'completion',
+      expression:
+        'confirmations.exists(c, c.confirmed_at >= request.started_at && c.confirmed_at <= request.expired_at)',
       contextRef: 'context.procurement',
       resultType: 'bool',
       bindings: {
@@ -190,26 +192,19 @@ describe('pairFulfillmentMutator', () => {
     expect(restored.relationships).toHaveLength(0);
   });
 
-  it('builds the completion rule from the declared time roles', () => {
+  it('rejects a renamed deadline before linking the pair or creating its default rule', () => {
     const model = document();
-    const rename: Record<string, string> = {
-      started_at: 'requested_on',
-      expired_at: 'due_by',
-      confirmed_at: 'accepted_on',
-    };
-    for (const entity of model.entities) {
-      for (const attr of entity.attributes ?? [])
-        attr.name = rename[attr.name] ?? attr.name;
-    }
-    const { result } = runMutation(model, (draft) =>
-      pairFulfillmentMutator(draft, {
+    const request = model.entities.find(({ id }) => id === 'evidence.request')!;
+    request.attributes!.find(({ timeRole }) => timeRole === 'deadline')!.name =
+      'due_by';
+    expect(() =>
+      pairFulfillmentMutator(model, {
         requestRef: 'evidence.request',
         confirmationRef: 'evidence.confirmation',
       }),
-    );
-    expect(result.rule.expression).toBe(
-      'confirmations.exists(c, c.accepted_on >= request.requested_on && c.accepted_on <= request.due_by)',
-    );
+    ).toThrow('expired_at');
+    expect(model.relationships).toEqual([]);
+    expect(model.rules).toEqual([]);
   });
 
   it('reuses an existing reference instead of duplicating it', () => {

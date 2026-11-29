@@ -1,10 +1,18 @@
 import { buildFmCheckReport } from './fmCheck.js';
 import { fileURLToPath } from 'node:url';
+import {
+  EVIDENCE_KINDS,
+  createEmptyDomainModel,
+  evidenceTimeRolesOf,
+  canonicalTimeAttributeName,
+  type EvidenceEntityAST,
+} from '@evidence-poc/evidence-schema';
 
 import { readModelRoot } from '../../tests/support/modelRoot.js';
 import {
   ScopeSelectionError,
   completenessGaps,
+  completenessFindings,
   completenessIssues,
   pairingGaps,
   referencesOf,
@@ -112,6 +120,49 @@ describe('selectScope', () => {
 });
 
 describe('completenessGaps', () => {
+  it.each(EVIDENCE_KINDS)(
+    'requires each canonical time before handing off %s',
+    (kind) => {
+      const model = createEmptyDomainModel();
+      const entity: EvidenceEntityAST = {
+        type: 'entity',
+        category: 'evidence',
+        kind,
+        id: 'evidence.test',
+        label: 'Test',
+        attributes: [],
+      };
+      model.entities.push(entity);
+      const timeFindings = () =>
+        completenessFindings(model).filter(({ message }) =>
+          message.includes('business time role'),
+        );
+      for (const timeRole of evidenceTimeRolesOf(entity)) {
+        const name = canonicalTimeAttributeName(kind, timeRole)!;
+        expect(timeFindings()).toContainEqual({
+          entityRef: entity.id,
+          message: expect.stringContaining(name),
+        });
+        entity.attributes!.push({
+          name,
+          timeRole,
+          label: name,
+          meaning: name,
+          required: true,
+          keyData: true,
+          valueType: 'timestamp',
+        });
+      }
+      expect(timeFindings()).toEqual([]);
+      if (kind === 'fulfillment_request')
+        expect(completenessIssues(model)).toContainEqual(
+          expect.stringContaining(
+            'at least one Fulfillment Confirmation or Evidence Role',
+          ),
+        );
+    },
+  );
+
   it('reports nothing for the golden fixture', async () => {
     const { document } = await load('valid-traceable-subscription');
 

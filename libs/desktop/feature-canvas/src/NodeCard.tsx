@@ -4,6 +4,7 @@ import { Badge } from '@evidence-poc/desktop-ui-kit';
 import { useLiveApi } from './LiveApiContext';
 import {
   KEY_DATA_SOURCE_LABELS,
+  evidenceTimeRolesOf,
   isKeyDataResolved,
   timeAttributeOf,
   type EntityAST,
@@ -45,12 +46,11 @@ const businessTime = (
   entity: EntityAST,
   values?: Readonly<Record<string, unknown>>,
 ): string | null => {
-  const present = (['start', 'deadline', 'occurrence'] as const).flatMap(
-    (role) => {
-      const attribute = timeAttributeOf(entity, role);
-      return attribute === undefined ? [] : [attribute];
-    },
-  );
+  if (entity.category !== 'evidence') return null;
+  const present = evidenceTimeRolesOf(entity).flatMap((role) => {
+    const attribute = timeAttributeOf(entity, role);
+    return attribute === undefined ? [] : [attribute];
+  });
   return formatBusinessTimeWindow(
     present.map(({ name }) => name),
     (name) => {
@@ -406,9 +406,7 @@ export const NodeCard = ({
                 ? '盖章确认'
                 : entity.kind === 'contract'
                   ? '签署时刻'
-                  : entity.kind === 'proposal'
-                    ? '报价时刻'
-                    : '凭证时刻'
+                  : '凭证时刻'
             }
           />
         ) : null}

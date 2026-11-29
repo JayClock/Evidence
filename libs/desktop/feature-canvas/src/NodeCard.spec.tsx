@@ -8,6 +8,7 @@ import { createDomainGraph } from '@evidence-poc/evidence-model-core';
 import { createDesktopFixture } from '@evidence-poc/desktop-testing';
 import { LiveApiProvider, type LiveRouteBinding } from './LiveApiContext';
 import { NodeCard } from './NodeCard';
+import { entityShape } from './colors';
 import { summarizeCards } from './cardSummary';
 
 describe('business card summaries', () => {
@@ -118,6 +119,27 @@ describe('business card summaries', () => {
 });
 
 describe('NodeCard modes', () => {
+  it.each([
+    ['rfp', 'interval'],
+    ['proposal', 'interval'],
+    ['fulfillment_request', 'interval'],
+    ['contract', 'moment'],
+    ['fulfillment_confirmation', 'moment'],
+    ['other_evidence', 'moment'],
+  ] as const)(
+    'shows the %s shape even before a business time is authored',
+    (kind, shape) => {
+      expect(
+        entityShape({
+          type: 'entity',
+          category: 'evidence',
+          id: 'draft',
+          label: '草稿',
+          kind,
+        }),
+      ).toBe(shape);
+    },
+  );
   it('shows the authored moment while reserving unresolved field details for expanded cards', () => {
     const document = createDesktopFixture();
     const proof = {
@@ -135,10 +157,13 @@ describe('NodeCard modes', () => {
           keyData: true,
         },
         {
-          name: 'paid_at',
+          name: 'created_at',
           label: '付款时间',
           meaning: '到账时刻',
           timeRole: 'occurrence',
+          valueType: 'timestamp',
+          required: true,
+          keyData: true,
         },
       ],
     } as const;
@@ -158,7 +183,7 @@ describe('NodeCard modes', () => {
     const { rerender } = render(<NodeCard {...props} viewMode="standard" />);
     expect(screen.getByLabelText(/^凭证时刻：/)).toHaveAttribute(
       'data-time-attribute',
-      'paid_at',
+      'created_at',
     );
     expect(screen.queryByText('待决')).toBeNull();
     rerender(<NodeCard {...props} viewMode="expanded" />);

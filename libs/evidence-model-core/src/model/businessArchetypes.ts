@@ -246,7 +246,7 @@ function buildArchetype(input: InstantiateArchetypeInput) {
     createEntityMutator(model, {
       type: 'entity',
       category: 'evidence',
-      kind: 'other_evidence',
+      kind: 'fulfillment_confirmation',
       contextRef: scope.contextRef,
       id: confirmation,
       label: confirmationLabel,
@@ -358,7 +358,6 @@ function buildArchetype(input: InstantiateArchetypeInput) {
           label: confirmationLabel,
           responsibleRoleRef: core.roles[reverse ? 0 : 1],
           occurrence: {
-            name: 'confirmed_at',
             label: '确认时间',
             meaning: '补偿结果的实际确认时间。',
           },

@@ -5,7 +5,7 @@ import type {
 import {
   CONTEXT_KIND_LABELS,
   EVIDENCE_KIND_LABELS,
-  timeAttributeOf,
+  evidenceTimeRolesOf,
   PARTICIPANT_KIND_LABELS,
   ROLE_KIND_LABELS,
 } from '@evidence-poc/evidence-schema';
@@ -109,21 +109,7 @@ export const entityShape = (entity: EntityAST): NodeShape => {
       : 'card';
   }
 
-  switch (entity.kind) {
-    case 'proposal':
-      return timeAttributeOf(entity, 'occurrence') ? 'moment' : 'interval';
-    case 'rfp':
-    case 'fulfillment_request':
-      return 'interval';
-    case 'contract':
-    case 'fulfillment_confirmation':
-      return 'moment';
-    case 'other_evidence':
-      return timeAttributeOf(entity, 'occurrence')
-        ? 'moment'
-        : timeAttributeOf(entity, 'start') ||
-            timeAttributeOf(entity, 'deadline')
-          ? 'interval'
-          : 'card';
-  }
+  return evidenceTimeRolesOf(entity).includes('occurrence')
+    ? 'moment'
+    : 'interval';
 };

@@ -1,6 +1,7 @@
 import {
   timeAttributeOf,
-  type TimeRole,
+  canonicalTimeAttributeName,
+  evidenceTimeRolesOf,
   type DomainModelDocument,
   type EntityAST,
   type RuleAST,
@@ -51,22 +52,19 @@ export const bindDerivedRuleMutator = (
 };
 
 /** Attributes whose business time a modeled moment must declare. */
-const fulfillmentTimeRoles = {
-  request: ['start', 'deadline'],
-  confirmation: ['occurrence'],
-} as const satisfies Record<string, readonly TimeRole[]>;
-
 export const assertMandatoryTime = (
-  moment: keyof typeof fulfillmentTimeRoles,
-  entity: Pick<EntityAST, 'id'> & { attributes?: EntityAST['attributes'] },
+  moment: 'request' | 'confirmation',
+  entity: Pick<EntityAST, 'id' | 'attributes'>,
 ): void => {
-  for (const role of fulfillmentTimeRoles[moment]) {
+  const kind =
+    moment === 'request' ? 'fulfillment_request' : 'fulfillment_confirmation';
+  for (const role of evidenceTimeRolesOf({ kind })) {
     const attribute = timeAttributeOf(entity, role);
-
-    if (attribute === undefined) {
+    const name = canonicalTimeAttributeName(kind, role);
+    if (attribute === undefined || attribute.name !== name) {
       fail(
         'attribute.time.missing',
-        `${moment} '${entity.id}' requires business time role '${role}'.`,
+        `${moment} '${entity.id}' requires business time role '${role}' on '${name}'.`,
       );
     }
 

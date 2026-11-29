@@ -115,8 +115,9 @@ export function evaluateWhatIfCapability(
   step: FlowStepTrace,
 ): WhatIfCapability {
   const entity = graph.getEntity(step.entityId);
+  const lookBack = isEvidenceMoment(entity) && entity.kind !== 'contract';
   if (!isFulfillmentRequest(entity)) {
-    const target = requestTarget(graph, steps, step, isEvidenceMoment(entity));
+    const target = requestTarget(graph, steps, step, lookBack);
     return target
       ? { status: 'not_applicable', target }
       : { status: 'not_applicable' };

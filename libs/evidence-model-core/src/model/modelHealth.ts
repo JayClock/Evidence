@@ -1,4 +1,5 @@
 import {
+  evidenceTimeRolesOf,
   isContractContext,
   isEvidenceEntity,
   isFulfillmentConfirmation,
@@ -92,7 +93,7 @@ const RULES = {
     'responsibility',
     'notice',
     '履约时标需要澄清',
-    '这是主张的开始时刻还是交付的发生时刻？只记录已确认的时标。',
+    '请核对履约请求的开始和截止时间，以及履约确认的发生时间。',
   ],
 } as const satisfies Record<string, Rule>;
 
@@ -264,8 +265,7 @@ export const inspectModelHealth = (graph: DomainGraph): ModelHealthReport => {
     ) {
       const trace = { inquiry: { nodeId: entity.id, kind: 'trace' } } as const;
       check('missing_story_step', entity, !covered.has(entity.id), trace);
-      const request = entity.kind === 'fulfillment_request';
-      if (!request)
+      if (entity.kind === 'fulfillment_confirmation')
         check(
           'unpaired_fulfillment_stub',
           entity,
@@ -278,14 +278,15 @@ export const inspectModelHealth = (graph: DomainGraph): ModelHealthReport => {
         entity.responsibleRoleRef === undefined,
         trace,
       );
+      const roles = evidenceTimeRolesOf(entity);
       check(
         'temporal_semantic_mismatch',
         entity,
-        !timeAttributeOf(entity, request ? 'start' : 'occurrence') ||
-          (request
-            ? !!timeAttributeOf(entity, 'occurrence')
-            : !!timeAttributeOf(entity, 'start') ||
-              !!timeAttributeOf(entity, 'deadline')),
+        roles.some((role) => !timeAttributeOf(entity, role)) ||
+          (entity.attributes ?? []).some(
+            ({ timeRole }) =>
+              timeRole !== undefined && !roles.includes(timeRole),
+          ),
         trace,
       );
     } else if (

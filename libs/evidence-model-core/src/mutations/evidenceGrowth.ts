@@ -1,5 +1,6 @@
 import {
   BatchAddEvidenceInputSchema,
+  EVIDENCE_TIME_ATTRIBUTES,
   RecordBreachOutcomeInputSchema,
   SplitEvidenceToPairInputSchema,
   evidenceStageOf,
@@ -38,6 +39,7 @@ import {
 } from './guards.js';
 import type { OperatorResult } from './operators.js';
 import { createRelationshipMutator } from './relationshipMutations.js';
+import { promoteEvidenceToConfirmation } from './promoteEvidenceToConfirmation.js';
 import { deleteRuleMutator } from './ruleMutations.js';
 
 type Named = { id: string; label: string };
@@ -118,7 +120,7 @@ const addRequest = (
     attributes: [
       {
         ...timestamp({
-          name: 'started_at',
+          name: EVIDENCE_TIME_ATTRIBUTES.fulfillment_request.start,
           label: '发起时间',
           meaning: '履约请求发起的业务时间。',
           timeRole: 'start',
@@ -130,7 +132,7 @@ const addRequest = (
   if (input.deadlineMeaning !== undefined) {
     entity.attributes!.push(
       timestamp({
-        name: 'expired_at',
+        name: EVIDENCE_TIME_ATTRIBUTES.fulfillment_request.deadline,
         label: '履约截止时间',
         meaning: input.deadlineMeaning,
         timeRole: 'deadline',
@@ -240,7 +242,7 @@ export const splitEvidenceToPairMutator = (
     throw new Error('该确认已关联其他请求，请核对既有履约关系。');
   }
   setRole(draft, confirmation, input.fulfillerRoleRef);
-  confirmation.kind = 'fulfillment_confirmation';
+  promoteEvidenceToConfirmation(draft, confirmation);
   confirmation.stage = 'fulfillment';
   const mapped = new Set<string>();
   for (const link of input.inputAttributes ?? []) {
@@ -428,6 +430,8 @@ export const recordBreachOutcomeMutator = (
             {
               ...timestamp({
                 ...outcome.confirmation.occurrence,
+                name: EVIDENCE_TIME_ATTRIBUTES.fulfillment_confirmation
+                  .occurrence,
                 timeRole: 'occurrence',
               }),
               source: { kind: 'result-fact' as const },

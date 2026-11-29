@@ -1,14 +1,10 @@
-import type { AttributeAST, RuleAST } from '@evidence-poc/evidence-schema';
+import type { RuleAST } from '@evidence-poc/evidence-schema';
 import type { DomainGraph } from '../model/graph.js';
 
 type DecisionRule = RuleAST & { kind: 'completion' | 'breach' };
 
 const isDecisionRule = (rule: RuleAST): rule is DecisionRule =>
   rule.kind === 'completion' || rule.kind === 'breach';
-
-export const isWhatIfDeadline = ({ timeRole, name, valueType }: AttributeAST) =>
-  timeRole === 'deadline' ||
-  (valueType === 'timestamp' && (name === 'deadline' || name === 'expired_at'));
 
 /** Candidate rules, not a guarantee that the selected example supplies every input. */
 export function whatIfDecisionRules(

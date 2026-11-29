@@ -9,6 +9,7 @@ import {
 import { completionExpressionFor } from '@evidence-poc/evidence-cel';
 
 import { fail, requireContractContext, requireEntity } from './guards.js';
+import { assertMandatoryTime } from './derivationMutations.js';
 import { createRelationshipMutator } from './relationshipMutations.js';
 import { createRuleMutator } from './ruleMutations.js';
 export interface PairFulfillmentInput {
@@ -146,6 +147,10 @@ export const pairFulfillmentMutator = (
     );
   }
 
+  if (input.expression === undefined) {
+    assertMandatoryTime('request', request);
+    assertMandatoryTime('confirmation', confirmation);
+  }
   const expression =
     input.expression ?? completionExpressionFor(request, confirmation);
   if (expression === undefined)

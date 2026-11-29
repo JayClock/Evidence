@@ -6,6 +6,10 @@ import {
   type DomainModelDocument,
 } from '@evidence-poc/evidence-schema';
 import { createDomainGraph } from '../model/graph.js';
+import {
+  createPaymentStory,
+  createProcurementModel,
+} from '../testing/modelFixture.js';
 import { createModelSession } from '../session/createModelSession.js';
 import {
   assignFulfillmentContextMutator,
@@ -15,8 +19,8 @@ import {
   splitEvidenceToPairMutator,
 } from './evidenceGrowth.js';
 
-const occurrences = {
-  name: 'paid_at',
+const occurrence = {
+  name: 'created_at',
   label: '付款时间',
   meaning: '资金实际到账时间',
   timeRole: 'occurrence',
@@ -31,7 +35,7 @@ const payment = {
   id: 'evidence.payment',
   label: '付款确认',
   stage: 'fulfillment',
-  times: [occurrences],
+  times: [occurrence],
   keyData: [field],
 } as const;
 const split = {
@@ -75,7 +79,7 @@ describe('evidence growth', () => {
           id: 'evidence.rfp',
           label: '询价',
           stage: 'rfp',
-          times: [{ ...occurrences, name: 'inquired_at', timeRole: 'start' }],
+          times: [{ ...occurrence, name: 'started_at', timeRole: 'start' }],
         },
         { id: 'evidence.quote', label: '报价', stage: 'proposal' },
       ],
@@ -84,18 +88,22 @@ describe('evidence growth', () => {
       model.entities,
     );
     expect(model.entities.at(-1)).toMatchObject({ attributes: [] });
+    const before = structuredClone(model);
     expect(() =>
       batchAddEvidenceMutator(model, {
         evidences: [
+          { id: 'contract.valid', label: '合约', stage: 'contract' },
           {
             id: 'evidence.invalid',
             label: '无效命名',
             stage: 'contract',
-            times: [{ ...occurrences, name: 'signed_date' }],
+            // @ts-expect-error External tool callers can supply a noncanonical name.
+            times: [{ ...occurrence, name: 'agreed_at' }],
           },
         ],
       }),
-    ).toThrow('_at');
+    ).toThrow('signed_at');
+    expect(model).toEqual(before);
   });
 
   it('keeps the confirmation ID and its time, links the actual request attribute, and undoes the batch together', () => {
@@ -114,7 +122,11 @@ describe('evidence growth', () => {
         .fulfillmentPair(split.request.id)
         ?.confirmations.map(({ id }) => id),
     ).toEqual([payment.id]);
-    expect(graph.attribute(payment.id, 'paid_at')).toMatchObject(occurrences);
+    expect(graph.attribute(payment.id, 'confirmed_at')).toMatchObject({
+      ...occurrence,
+      name: 'confirmed_at',
+    });
+    expect(graph.attribute(payment.id, 'created_at')).toBeUndefined();
     expect(graph.attribute(payment.id, 'amount')?.source).toEqual({
       kind: 'preceding-evidence',
       entityRef: split.request.id,
@@ -126,6 +138,87 @@ describe('evidence growth', () => {
     expect(graph.attribute(split.request.id, 'expired_at')).toBeUndefined();
     session.undo();
     expect(session.getDocument()).toEqual(before);
+  });
+
+  it('keeps story values, field sources and scoped CEL reads attached to a promoted fact', () => {
+    const model = createProcurementModel();
+    const id = 'evidence.bank-slip';
+    const graph = createDomainGraph(model);
+    const stamp = graph.attribute(id, 'created_at')!;
+    stamp.derivedByRuleRef = 'rule.slip-time';
+    model.rules.push({
+      ...model.rules[1]!,
+      id: stamp.derivedByRuleRef,
+      resultType: 'timestamp',
+      expression: 'contract.signed_at',
+      target: { entityRef: id, attribute: stamp.name },
+    });
+    graph.getEntity('confirmation.payment')!.attributes!.push({
+      ...stamp,
+      name: 'bank_time',
+      derivedByRuleRef: undefined,
+      timeRole: undefined,
+      source: {
+        kind: 'preceding-evidence',
+        entityRef: id,
+        attribute: stamp.name,
+      },
+    });
+    const rule = model.rules[0]!;
+    rule.bindings = {
+      slips: { ref: id, cardinality: 'many' },
+      other: { type: 'map' },
+    };
+    rule.expression = `slips.exists(s, 'created_at' in s && s.created_at == s['created_at'] && s.created_at == other.created_at && 'created_at' in other)`;
+    const story = createPaymentStory();
+    const step = story.steps.at(-1)!;
+    step.workObjectRef = id;
+    step.values = { created_at: step.asOf };
+    model.stories.push(story);
+    const session = createModelSession({
+      document: model,
+      validateOnDispatch: true,
+    });
+    session.mutate((draft) =>
+      splitEvidenceToPairMutator(draft, {
+        evidenceRef: id,
+        request: { mode: 'reuse', ref: 'request.payment' },
+      }),
+    );
+    const promoted = session.getDocument();
+    expect(promoted.stories[0]!.steps.at(-1)!.values).toEqual({
+      confirmed_at: step.asOf,
+    });
+    expect(promoted.rules.at(-1)!.target).toEqual({
+      entityRef: id,
+      attribute: 'confirmed_at',
+    });
+    expect(promoted.rules[0]!.expression).toBe(
+      `slips.exists(s, "confirmed_at" in s && s.confirmed_at == s["confirmed_at"] && s.confirmed_at == other.created_at && 'created_at' in other)`,
+    );
+    expect(
+      session.getGraph().attribute('confirmation.payment', 'bank_time')?.source,
+    ).toMatchObject({ entityRef: id, attribute: 'confirmed_at' });
+    session.undo();
+    expect(session.getDocument()).toEqual(model);
+  });
+
+  it('preserves a draft when a business field already occupies the confirmation time name', () => {
+    const model = seed();
+    createDomainGraph(model)
+      .getEntity(payment.id)!
+      .attributes!.push({ ...field, name: 'confirmed_at' });
+    const session = createModelSession({
+      document: model,
+      validateOnDispatch: true,
+    });
+    expect(() =>
+      session.mutate((draft) =>
+        splitEvidenceToPairMutator(draft, pairIntent()),
+      ),
+    ).toThrow('confirmed_at');
+    expect(session.getDocument()).toBe(model);
+    expect(session.canUndo()).toBe(false);
   });
 
   it('rejects foreign and half-assigned pairs, but accepts provenance across contracts', () => {
@@ -157,10 +250,26 @@ describe('evidence growth', () => {
       outcome: {
         kind: 'compensation_pair',
         request: { id: 'request.refund', label: '退款申请' },
-        confirmation: { id: 'evidence.refund', label: '退款确认' },
+        confirmation: {
+          id: 'evidence.refund',
+          label: '退款确认',
+          occurrence: { label: '退款到账', meaning: '退款实际到账时间' },
+        },
       },
     });
     expect(model.rules).toEqual([]);
+    expect(
+      createDomainGraph(model).attribute('evidence.refund', 'confirmed_at'),
+    ).toEqual({
+      name: 'confirmed_at',
+      label: '退款到账',
+      meaning: '退款实际到账时间',
+      timeRole: 'occurrence',
+      valueType: 'timestamp',
+      required: true,
+      keyData: true,
+      source: { kind: 'result-fact' },
+    });
     expect(model.relationships).toContainEqual(
       expect.objectContaining({
         flowKind: 'breach_compensation',
@@ -342,13 +451,7 @@ describe('evidence growth', () => {
   });
 });
 
-it('commits a terminal handoff and its playable branch together', async () => {
-  const { createProcurementModel, createPaymentStory } = await import(
-    '../testing/modelFixture.js'
-  );
-  const { createModelSession } = await import(
-    '../session/createModelSession.js'
-  );
+it('commits a terminal handoff and its playable branch together', () => {
   const model = createProcurementModel();
   model.stories.push(createPaymentStory());
   const session = createModelSession({ document: model });
