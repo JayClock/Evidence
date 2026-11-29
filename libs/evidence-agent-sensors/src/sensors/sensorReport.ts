@@ -83,8 +83,9 @@ const issue = (
   code: string,
   message: string,
   extra: Pick<SensorIssue, 'targetNodeId' | 'contextRef' | 'suggestion'> = {},
+  identity = message,
 ): SensorIssue => ({
-  issueId: `${source}:${code}:${message}`,
+  issueId: `${source}:${code}:${identity}`,
   severity,
   source,
   code,
@@ -181,14 +182,27 @@ export const fmCheckIssues = (report: FmCheckReport): SensorIssue[] => {
     );
   }
 
-  for (const advisory of report.advisories ?? []) {
+  for (const { code, entityId, message, suggestion } of report.advisories ??
+    []) {
     issues.push(
-      issue('check_fm', 'warn', advisory.code, advisory.message, {
-        targetNodeId: advisory.entityId,
-        ...(advisory.suggestion === undefined
-          ? {}
-          : { suggestion: `改名为「${advisory.suggestion}」后重新检查。` }),
-      }),
+      issue(
+        'check_fm',
+        'warn',
+        code,
+        message,
+        {
+          targetNodeId: entityId,
+          ...(suggestion === undefined
+            ? {}
+            : {
+                suggestion:
+                  code === 'ROLE_DOMAIN_NAME_NOT_ANTHROPOMORPHIC'
+                    ? `改名为「${suggestion}」后重新检查。`
+                    : suggestion,
+              }),
+        },
+        code === 'CONTRACT_CONTEXT_ISOLATED' ? entityId : message,
+      ),
     );
   }
 

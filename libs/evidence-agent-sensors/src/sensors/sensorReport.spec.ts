@@ -69,6 +69,29 @@ describe('fmCheckIssues', () => {
     });
     expect(issues[0]?.suggestion).toContain('折扣计算器');
   });
+
+  it('keeps the connectivity advice for every isolated contract even when labels coincide', () => {
+    const suggestion = '通过能力插槽或共享领域上下文建立协同。';
+    const report = buildSensorReport({
+      fmCheck: {
+        valid: true,
+        advisories: ['context.one', 'context.two'].map((entityId) => ({
+          code: 'CONTRACT_CONTEXT_ISOLATED',
+          entityId,
+          message: '合同上下文「采购」缺少协作关系。',
+          suggestion,
+        })),
+      },
+    });
+    const warnings = report.issues.filter(
+      (issue) => issue.code === 'CONTRACT_CONTEXT_ISOLATED',
+    );
+    expect(warnings).toMatchObject([
+      { targetNodeId: 'context.one', severity: 'warn', suggestion },
+      { targetNodeId: 'context.two', severity: 'warn', suggestion },
+    ]);
+    expect(report.blockCount).toBe(0);
+  });
 });
 
 describe('keyDataSummaryOf', () => {
