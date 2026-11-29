@@ -80,6 +80,19 @@ export function* referenceConstraintIssues(
 ): Iterable<ReferenceIssue> {
   const sourceContext = ownerContextOf(source);
   const targetContext = ownerContextOf(target);
+  const confirmsRequest =
+    isFulfillmentConfirmation(source) && isFulfillmentRequest(target);
+  if (
+    confirmsRequest &&
+    source.responsibleRoleRef !== undefined &&
+    source.responsibleRoleRef === target.responsibleRoleRef
+  ) {
+    yield {
+      code: 'relationship.fulfillment.sameResponsibleRole',
+      message:
+        'A Fulfillment Confirmation and its Request must have different responsible Party Roles.',
+    };
+  }
   if (source.category === 'participant') {
     const owner =
       sourceContext === undefined ? undefined : resolve(sourceContext);
@@ -134,21 +147,11 @@ export function* referenceConstraintIssues(
     return;
   }
   if (
-    isFulfillmentRequest(target) &&
-    (isFulfillmentConfirmation(source) ||
-      (edge.flowKind === 'breach_compensation' && isFulfillmentRequest(source)))
+    confirmsRequest ||
+    (edge.flowKind === 'breach_compensation' &&
+      isFulfillmentRequest(source) &&
+      isFulfillmentRequest(target))
   ) {
-    if (
-      isFulfillmentConfirmation(source) &&
-      source.responsibleRoleRef !== undefined &&
-      source.responsibleRoleRef === target.responsibleRoleRef
-    ) {
-      yield {
-        code: 'relationship.fulfillment.sameResponsibleRole',
-        message:
-          'A Fulfillment Confirmation and its Request must have different responsible Party Roles.',
-      };
-    }
     if (sourceContext !== targetContext) {
       yield {
         code: 'relationship.references.crossContext',

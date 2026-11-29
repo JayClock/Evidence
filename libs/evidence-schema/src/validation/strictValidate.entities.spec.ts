@@ -270,6 +270,10 @@ describe('context kinds', () => {
   });
 
   const validateJson = publishedSchema('entity');
+  it('requires the child kind when a parent is named', () => {
+    const child = requireContext(baseDocument(), 'context.product-sourcing');
+    expect(validateJson({ ...child, kind: undefined })).toBe(false);
+  });
   it.each([
     ['pre_contract', 'context.product-procurement', true],
     ['pre_contract', 'context.product-sourcing', false],

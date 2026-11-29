@@ -73,7 +73,13 @@
   "allOf": [
     {
       "if": { "required": ["parentContextRef"] },
-      "then": { "properties": { "category": { "const": "context" }, "kind": { "const": "pre_contract" } } }
+      "then": {
+        "properties": {
+          "category": { "const": "context" },
+          "kind": { "const": "pre_contract" }
+        },
+        "required": ["kind"]
+      }
     },
     {
       "if": { "required": ["asyncAcceptance"] },
