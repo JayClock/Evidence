@@ -92,10 +92,18 @@ describe('full-spectrum procurement golden model', () => {
         (e) => e.category === 'context' && e.parentContextRef,
       ),
     ).toBe(true);
+    const plays = model.relationships.filter((r) => r.kind === 'plays_role');
+    expect(plays).toHaveLength(7);
+    expect(plays.some((r) => r.targetRef === 'role-technical-inspector')).toBe(
+      false,
+    );
     expect(
-      model.relationships.every(
-        (r) => r.sourceCardinality && r.targetCardinality,
-      ),
+      plays.every((r) => !r.sourceCardinality && !r.targetCardinality),
+    ).toBe(true);
+    expect(
+      model.relationships
+        .filter((r) => r.kind === 'references')
+        .every((r) => r.sourceCardinality && r.targetCardinality),
     ).toBe(true);
   });
 });

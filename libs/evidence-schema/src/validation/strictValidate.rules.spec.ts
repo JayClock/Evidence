@@ -52,6 +52,14 @@ describe('fixture baseline', () => {
 });
 
 describe('document shape', () => {
+  it('rejects duplicate ids', () => {
+    const document = baseDocument();
+    document.entities.push(
+      structuredClone(requireRole(document, 'role.buyer')),
+    );
+    expectIssue(document, 'id.duplicate');
+  });
+
   it('rejects non-object input', () => {
     expectIssue('not a model', 'document.shape');
     expectIssue(null, 'document.shape');

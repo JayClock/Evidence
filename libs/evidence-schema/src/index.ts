@@ -188,6 +188,16 @@ export {
 } from './ast/relationship.js';
 
 export {
+  isAllowedRoleContext,
+  isAllowedParentContext,
+} from './ast/semantics/entitySemantics.js';
+export {
+  isAllowedPlaysRoleEndpoints,
+  isAllowedReferenceEndpoints,
+  referenceConstraintIssues,
+} from './ast/semantics/relationshipSemantics.js';
+
+export {
   BOOLEAN_RULE_KINDS,
   RuleASTSchema,
   RuleBindingSchema,

@@ -1,22 +1,19 @@
-import { readFileSync } from 'node:fs';
-import { Ajv2020 } from 'ajv/dist/2020.js';
 import { describe, expect, it } from 'vitest';
 import {
   EVIDENCE_KINDS,
   canonicalTimeAttributeName,
-  createEmptyDomainModel,
   evidenceTimeRolesOf,
-  type AttributeAST,
-  type EvidenceEntityAST,
+  ROLE_KINDS,
 } from '../index.js';
 import {
   requireContext,
   requireEntity,
   requireEvidence,
-  requireRole,
 } from '../../tests/support/fixtures.js';
 import {
   baseDocument,
+  checkEvidenceAttributes as check,
+  publishedSchema,
   expectIssue,
   validate,
 } from '../../tests/support/strictValidation.js';
@@ -24,6 +21,12 @@ import {
 describe('entity fields and ownership', () => {
   it.each([
     ['request.payment', { examples: [] }, 'entity.unknownField'],
+    [
+      'confirmation.payment',
+      { fulfillmentAction: '支付采购款' },
+      'entity.shape',
+    ],
+    ['request.payment', { fulfillmentAction: '   ' }, 'entity.shape'],
     ['request.payment', { owner: 'buyer' }, 'entity.unknownField'],
     ['request.payment', { id: 'Request.Payment' }, 'id.invalid'],
     ['role.buyer', { category: 'actor' }, 'entity.category'],
@@ -81,16 +84,9 @@ describe('entity fields and ownership', () => {
     expectIssue(document, code);
   });
 
-  it('rejects duplicate ids', () => {
-    const document = baseDocument();
-    document.entities.push(
-      structuredClone(requireRole(document, 'role.buyer')),
-    );
-    expectIssue(document, 'id.duplicate');
-  });
-
   it.each([
     ['request.payment', { responsibleRoleRef: undefined }],
+    ['request.payment', { fulfillmentAction: '支付采购款' }],
     ['contract.product-procurement', { roleRefs: ['role.buyer'] }],
     ['context.product-catalog', { rootRefs: undefined }],
     ['thing.product', { domainRole: 'calculator' }],
@@ -141,38 +137,6 @@ describe('attribute checks', () => {
 });
 
 describe('business time in the document and published entity schemas', () => {
-  const validateJson = new Ajv2020({ strict: false }).compile(
-    JSON.parse(
-      readFileSync(
-        new URL('../../schemas/entity.schema.json', import.meta.url),
-        'utf8',
-      ),
-    ),
-  );
-  const check = (
-    kind: EvidenceEntityAST['kind'],
-    attributes: AttributeAST[],
-    valid: boolean,
-  ) => {
-    const entity: EvidenceEntityAST = {
-      type: 'entity',
-      category: 'evidence',
-      kind,
-      id: 'evidence.test',
-      label: 'Test',
-      attributes,
-    };
-    const result = validate({
-      ...createEmptyDomainModel(),
-      entities: [entity],
-    });
-    expect(result.valid, JSON.stringify(result.issues)).toBe(valid);
-    expect(validateJson(entity), JSON.stringify(validateJson.errors)).toBe(
-      valid,
-    );
-    return result.issues;
-  };
-
   it.each(EVIDENCE_KINDS)(
     'enforces both directions for %s while allowing partial drafts',
     (kind) => {
@@ -239,25 +203,26 @@ describe('business time in the document and published entity schemas', () => {
 });
 
 describe('context roots and ancestry', () => {
-  it('requires exactly one root contract per contract context', () => {
+  it.each([
+    [
+      'context.product-procurement',
+      ['contract.product-procurement', 'evidence.delivery-note'],
+      'entity.contextRoots.contractCount',
+    ],
+    [
+      'context.product-procurement',
+      ['contract.wechat-payment'],
+      'entity.contextRoots.foreign',
+    ],
+    [
+      'context.product-catalog',
+      ['thing.product', 'role.buyer'],
+      'entity.contextRoots.foreign',
+    ],
+  ] as const)('validates roots of %s', (id, roots, code) => {
     const document = baseDocument();
-
-    requireContext(document, 'context.product-procurement').rootRefs?.push(
-      'evidence.delivery-note',
-    );
-
-    expectIssue(document, 'entity.contextRoots.contractCount');
-  });
-
-  it('rejects a root that belongs to another context', () => {
-    const document = baseDocument();
-
-    requireContext(document, 'context.product-catalog').rootRefs = [
-      'thing.product',
-      'role.buyer',
-    ];
-
-    expectIssue(document, 'entity.contextRoots.foreign');
+    requireContext(document, id).rootRefs = [...roots];
+    expectIssue(document, code);
   });
 
   it('rejects parentContextRef cycles', () => {
@@ -270,31 +235,61 @@ describe('context roots and ancestry', () => {
 
     expectIssue(document, 'entity.parentContextRef.cycle');
   });
-  it('rejects a root contract from another context', () => {
-    const document = baseDocument();
-
-    requireContext(document, 'context.product-procurement').rootRefs = [
-      'contract.wechat-payment',
-    ];
-
-    expectIssue(document, 'entity.contextRoots.foreign');
-  });
 });
 
-describe('fulfillment actions', () => {
-  it('accepts an action on a request, but not on its confirmation', () => {
-    const document = baseDocument();
-    requireEvidence(document, 'request.payment').fulfillmentAction =
-      '支付采购款';
-    expect(validate(document).valid).toBe(true);
-    requireEvidence(document, 'confirmation.payment').fulfillmentAction =
-      '支付采购款';
-    expectIssue(document, 'entity.shape');
+describe('context kinds', () => {
+  it.each(ROLE_KINDS)('checks the allowed owner of a %s Role', (kind) => {
+    for (const contextRef of [
+      'context.product-procurement',
+      'context.product-sourcing',
+      'context.product-catalog',
+    ]) {
+      const document = baseDocument();
+      document.entities.push({
+        type: 'entity',
+        id: 'role.test',
+        label: 'Test',
+        category: 'role',
+        kind,
+        contextRef,
+      });
+      const allowed =
+        contextRef === 'context.product-procurement' ||
+        (kind === 'domain' && contextRef === 'context.product-sourcing');
+      const issues = validate(document).issues;
+      if (allowed) expect(issues).toEqual([]);
+      else
+        expect(issues).toEqual([
+          expect.objectContaining({
+            code: 'entity.roleContext.kind',
+            objectId: 'role.test',
+            path: `entities[${document.entities.length - 1}].contextRef`,
+          }),
+        ]);
+    }
   });
 
-  it('rejects a blank action', () => {
+  const validateJson = publishedSchema('entity');
+  it.each([
+    ['pre_contract', 'context.product-procurement', true],
+    ['pre_contract', 'context.product-sourcing', false],
+    ['pre_contract', 'context.product-catalog', false],
+    ['pre_contract', 'role.buyer', false],
+    ['domain', 'context.product-procurement', false],
+    ['contract', 'context.wechat-payment', false],
+  ] as const)('checks %s with parent %s', (kind, parentContextRef, valid) => {
     const document = baseDocument();
-    requireEvidence(document, 'request.payment').fulfillmentAction = '   ';
-    expect(validate(document).valid).toBe(false);
+    const child = {
+      type: 'entity',
+      category: 'context',
+      kind,
+      parentContextRef,
+      id: 'context.child',
+      label: 'Child',
+    } as const;
+    document.entities.push(child);
+    expect(validateJson(child)).toBe(kind === 'pre_contract');
+    if (valid) expect(validate(document).issues).toEqual([]);
+    else expectIssue(document, 'entity.parentContextRef.kind');
   });
 });

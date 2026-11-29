@@ -3,7 +3,10 @@ import type { DomainModelDocument } from '../document.js';
 import {
   EVIDENCE_KIND_DEFINITIONS,
   isContextEntity,
+  isContractContext,
   type ContextEntityAST,
+  type EntityAST,
+  type RoleEntityAST,
 } from '../entity.js';
 import { validateAttributes } from './attributeSemantics.js';
 import { validateEvidenceEntity } from './evidenceSemantics.js';
@@ -18,6 +21,18 @@ import {
   type Path,
 } from './modelIndex.js';
 
+export const isAllowedRoleContext = (
+  role: RoleEntityAST,
+  context: ContextEntityAST,
+): boolean =>
+  context.kind === 'contract' ||
+  (role.kind === 'domain' && context.kind === 'pre_contract');
+
+export const isAllowedParentContext = (
+  child: ContextEntityAST,
+  parent: EntityAST | undefined,
+): boolean => child.kind === 'pre_contract' && isContractContext(parent);
+
 const validateContextEntity = (
   entity: ContextEntityAST,
   position: number,
@@ -25,17 +40,29 @@ const validateContextEntity = (
   ctx: RefinementCtx,
 ): void => {
   const path = ['entities', position] as Path;
-  if (
-    entity.parentContextRef !== undefined &&
-    !isContextEntity(entityOf(index, entity.parentContextRef))
-  ) {
-    addIssue(
-      ctx,
-      'entity.contextRef.unresolved',
-      [...path, 'parentContextRef'],
-      `parentContextRef '${entity.parentContextRef}' must reference a Context.`,
-      entity.id,
-    );
+  if (entity.parentContextRef !== undefined) {
+    const parent = entityOf(index, entity.parentContextRef);
+    if (parent === undefined) {
+      addIssue(
+        ctx,
+        'entity.contextRef.unresolved',
+        [...path, 'parentContextRef'],
+        `unknown parentContextRef '${entity.parentContextRef}'.`,
+        entity.id,
+      );
+    }
+    if (
+      (parent !== undefined || entity.kind !== 'pre_contract') &&
+      !isAllowedParentContext(entity, parent)
+    ) {
+      addIssue(
+        ctx,
+        'entity.parentContextRef.kind',
+        [...path, 'parentContextRef'],
+        'Only a Pre-contract Context may declare a parent, which must be a Contract Context.',
+        entity.id,
+      );
+    }
   }
 
   const roots = entity.rootRefs;
@@ -140,6 +167,19 @@ export const validateEntities = (
       );
     }
 
+    if (
+      entity.category === 'role' &&
+      context !== undefined &&
+      !isAllowedRoleContext(entity, context)
+    ) {
+      addIssue(
+        ctx,
+        'entity.roleContext.kind',
+        [...path, 'contextRef'],
+        `A ${entity.kind} Role cannot belong to a ${context.kind} Context.`,
+        entity.id,
+      );
+    }
     if (
       entity.category === 'participant' &&
       entity.kind === 'party' &&

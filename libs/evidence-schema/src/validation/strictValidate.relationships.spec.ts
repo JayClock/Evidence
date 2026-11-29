@@ -1,178 +1,215 @@
 import { describe, expect, it } from 'vitest';
+import { RelationshipASTSchema, type RelationshipAST } from '../index.js';
+import {
+  requireEvidence,
+  requireParticipant,
+} from '../../tests/support/fixtures.js';
 import {
   baseDocument,
   expectIssue,
+  publishedSchema,
   validate,
 } from '../../tests/support/strictValidation.js';
 
-describe('relationship checks', () => {
-  it('rejects unknown endpoints', () => {
-    const document = baseDocument();
-
-    document.relationships[0]!.sourceRef = 'request.ghost';
-
-    expectIssue(document, 'relationship.endpoint.unresolved');
-  });
-
-  it('rejects self relationships', () => {
-    const document = baseDocument();
-    const relationship = document.relationships[0]!;
-
-    relationship.targetRef = relationship.sourceRef;
-
-    expectIssue(document, 'relationship.self');
-  });
-
-  it('rejects contract-to-contract relationships', () => {
-    const document = baseDocument();
-
-    document.relationships.push({
-      type: 'relationship',
-      id: 'relation.contract-pair',
-      kind: 'references',
-      sourceRef: 'contract.product-procurement',
-      targetRef: 'contract.wechat-payment',
-      label: '错误连接',
-    });
-
-    expectIssue(document, 'relationship.contractPair');
-  });
-
-  it('rejects invalid plays_role endpoint pairs', () => {
-    const document = baseDocument();
-    const relationship = document.relationships.find(
-      (item) => item.kind === 'plays_role',
-    )!;
-
-    relationship.sourceRef = 'role.seller';
-
-    expectIssue(document, 'relationship.playsRole.endpoints');
-  });
-
-  it('accepts valid context playing role.context and contract playing role.evidence across contexts', () => {
-    const document = baseDocument();
-
-    // 1. Context playing role.context
+const procurement = 'context.product-procurement';
+const catalogue = 'context.product-catalog';
+const sourcing = 'context.product-sourcing';
+const payment = 'context.wechat-payment';
+const model = () => {
+  const document = baseDocument();
+  for (const kind of ['context', 'domain', 'third_party'] as const) {
     document.entities.push({
       type: 'entity',
-      id: 'role.alipay-context',
-      label: '支付宝上下文',
       category: 'role',
-      kind: 'context',
-      contextRef: 'context.product-procurement',
+      kind,
+      contextRef: procurement,
+      id: `role.${kind.replace('_', '-')}`,
+      label: kind,
     });
-    document.relationships.push({
-      type: 'relationship',
-      id: 'relation.context-plays-context-role',
-      kind: 'plays_role',
-      sourceRef: 'context.wechat-payment',
-      targetRef: 'role.alipay-context',
-      label: '外部上下文扮演角色',
-    });
-
-    // 2. Contract playing role.evidence across contexts
+  }
+  for (const domainRole of ['checker', 'calculator'] as const) {
     document.entities.push({
       type: 'entity',
-      id: 'role.payment-contract-evidence',
-      label: '支付协议凭证角色',
-      category: 'role',
-      kind: 'evidence',
-      contextRef: 'context.product-procurement',
+      category: 'participant',
+      kind: 'thing',
+      id: `thing.${domainRole}`,
+      label: domainRole,
+      contextRef: catalogue,
+      domainRole,
     });
-    document.relationships.push({
-      type: 'relationship',
-      id: 'relation.contract-plays-evidence-role',
-      kind: 'plays_role',
-      sourceRef: 'contract.wechat-payment',
-      targetRef: 'role.payment-contract-evidence',
-      label: '外部时刻合约扮演凭证角色',
-    });
+  }
+  return document;
+};
+const edge = (
+  kind: RelationshipAST['kind'],
+  sourceRef: string,
+  targetRef: string,
+): RelationshipAST => ({
+  type: 'relationship',
+  id: 'relation.test',
+  kind,
+  sourceRef,
+  targetRef,
+  label: 'Test',
+});
 
-    const result = validate(document);
-    expect(result.valid).toBe(true);
-    expect(result.issues).toEqual([]);
+describe('plays_role endpoints', () => {
+  it.each([
+    ['party.buyer-agent', 'role.seller', undefined],
+    [
+      'party.buyer-agent',
+      'role.third-party',
+      'relationship.playsRole.endpoints',
+    ],
+    ['role.seller', 'role.buyer', 'relationship.playsRole.endpoints'],
+    [payment, 'role.context', undefined],
+    [procurement, 'role.context', 'relationship.playsRole.endpoints'],
+    [catalogue, 'role.context', 'relationship.playsRole.endpoints'],
+    [sourcing, 'role.context', 'relationship.playsRole.endpoints'],
+    ['contract.wechat-payment', 'role.payment-proof', undefined],
+    [
+      'confirmation.payment',
+      'role.payment-proof',
+      'relationship.playsRole.endpoints',
+    ],
+    [
+      'request.wechat-payment',
+      'role.payment-proof',
+      'relationship.playsRole.momentOnly',
+    ],
+    [
+      'proposal.product-quotation',
+      'role.payment-proof',
+      'relationship.playsRole.momentOnly',
+    ],
+    ['thing.checker', 'role.domain', undefined],
+    ['thing.calculator', 'role.domain', undefined],
+    ['thing.product', 'role.domain', 'relationship.playsRole.endpoints'],
+  ] as const)('checks %s playing %s', (source, target, code) => {
+    const document = model();
+    document.relationships.push(edge('plays_role', source, target));
+    if (code) expectIssue(document, code);
+    else expect(validate(document).issues).toEqual([]);
   });
 
-  it('rejects interval evidence playing role.evidence', () => {
-    const document = baseDocument();
-
-    document.entities.push({
-      type: 'entity',
-      id: 'role.payment-evidence-role',
-      label: '支付凭证角色',
-      category: 'role',
-      kind: 'evidence',
-      contextRef: 'context.product-procurement',
-    });
-    // request.wechat-payment is a fulfillment_request (an interval), which cannot play role.evidence
-    document.relationships.push({
-      type: 'relationship',
-      id: 'relation.interval-plays-evidence-role',
-      kind: 'plays_role',
-      sourceRef: 'request.wechat-payment',
-      targetRef: 'role.payment-evidence-role',
-      label: '时段凭证不可扮演角色',
-    });
-
-    expectIssue(document, 'relationship.playsRole.momentOnly');
+  it('identifies the repeated edge even when its id and label differ', () => {
+    const document = model();
+    document.relationships.push(
+      edge('plays_role', 'party.buyer-agent', 'role.buyer'),
+    );
+    expect(validate(document).issues).toEqual([
+      expect.objectContaining({
+        code: 'relationship.playsRole.duplicate',
+        objectId: 'relation.test',
+        path: `relationships[${document.relationships.length - 1}]`,
+      }),
+    ]);
   });
+});
 
-  it('rejects an rfp or proposal playing role.evidence', () => {
-    const document = baseDocument();
-
-    document.entities.push({
-      type: 'entity',
-      id: 'role.proposal-evidence-role',
-      label: '提案凭证角色',
-      category: 'role',
-      kind: 'evidence',
-      contextRef: 'context.product-procurement',
-    });
-    document.relationships.push({
-      type: 'relationship',
-      id: 'relation-proposal-plays-evidence-role',
-      kind: 'plays_role',
-      sourceRef: 'proposal.product-quotation',
-      targetRef: 'role.proposal-evidence-role',
-      label: '时段凭证不可扮演角色',
-    });
-
-    expectIssue(document, 'relationship.playsRole.momentOnly');
+describe('relationship metadata', () => {
+  const validateJson = publishedSchema('relationship');
+  it.each([
+    ['sourceCardinality', { min: 0, max: 'many' }, 'relationship.cardinality'],
+    ['targetCardinality', { min: 1, max: 1 }, 'relationship.cardinality'],
+    ['flowKind', 'escalation', 'relationship.shape'],
+    ['flowKind', 'breach_compensation', 'relationship.shape'],
+  ] as const)('permits %s=%j only on references', (field, value, code) => {
+    const document = model();
+    const play = {
+      ...edge('plays_role', 'party.buyer-agent', 'role.seller'),
+      [field]: value,
+    };
+    document.relationships.push(play);
+    expect(validate(document).issues).toEqual([
+      expect.objectContaining({
+        code,
+        path: `relationships[${document.relationships.length - 1}].${field}`,
+        objectId: play.id,
+      }),
+    ]);
+    expect(validateJson(play)).toBe(false);
+    const ref = {
+      ...edge('references', 'request.payment', 'thing.product'),
+      [field]: value,
+    };
+    expect(RelationshipASTSchema.safeParse(ref).success).toBe(true);
+    expect(validateJson(ref)).toBe(true);
   });
-
-  it('rejects malformed cardinality', () => {
-    const document = baseDocument();
-
-    document.relationships[0]!.sourceCardinality = { min: 2, max: 1 };
-
+  it('accepts an explicit primary plays_role flow', () => {
+    const play = {
+      ...edge('plays_role', 'party.buyer-agent', 'role.seller'),
+      flowKind: 'primary',
+    };
+    expect(validateJson(play)).toBe(true);
+    expect(RelationshipASTSchema.parse(play)).toEqual(play);
+  });
+  it('rejects an inverted cardinality on a reference', () => {
+    const document = model();
+    document.relationships.push({
+      ...edge('references', 'request.payment', 'thing.product'),
+      sourceCardinality: { min: 2, max: 1 },
+    });
     expectIssue(document, 'relationship.cardinality');
   });
+});
 
-  it('rejects unsupported cross-context references', () => {
-    const document = baseDocument();
+describe('references endpoints', () => {
+  it.each([
+    ['request.ghost', 'thing.product', 'relationship.endpoint.unresolved'],
+    ['request.payment', 'request.payment', 'relationship.self'],
+    [
+      'contract.product-procurement',
+      'contract.wechat-payment',
+      'relationship.contractPair',
+    ],
+    ['role.buyer', 'request.payment', 'relationship.references.endpoints'],
+    [procurement, 'role.payment-proof', 'relationship.references.endpoints'],
+    ['party.buyer-agent', 'thing.product', 'relationship.references.endpoints'],
+    ['thing.product', 'request.payment', 'relationship.references.endpoints'],
+    ['request.payment', 'role.buyer', 'relationship.references.endpoints'],
+    [
+      'request.payment',
+      'request.wechat-payment',
+      'relationship.references.crossContext',
+    ],
+    ['request.payment', 'thing.product', undefined],
+    ['confirmation.payment', 'role.payment-proof', undefined],
+    ['thing.product', 'thing.checker', undefined],
+  ] as const)('checks %s referencing %s', (source, target, code) => {
+    const document = model();
+    document.relationships.push(edge('references', source, target));
+    if (code) expectIssue(document, code);
+    else expect(validate(document).issues).toEqual([]);
+  });
 
-    document.relationships.push({
-      type: 'relationship',
-      id: 'relation.cross-context',
-      kind: 'references',
-      sourceRef: 'request.payment',
-      targetRef: 'thing.product',
-      label: '允许的证据到对象引用',
+  it('requires Thing references to share a Domain Context', () => {
+    const document = model();
+    document.entities.push({
+      type: 'entity',
+      category: 'context',
+      kind: 'domain',
+      id: 'context.catalogue',
+      label: 'Catalogue',
     });
-    document.relationships.push({
-      type: 'relationship',
-      id: 'relation.cross-context-invalid',
-      kind: 'references',
-      sourceRef: 'role.buyer',
-      targetRef: 'request.wechat-payment',
-      label: '跨上下文角色引用',
-    });
-
-    const result = validate(document);
-
-    expect(result.valid).toBe(false);
-    expect(result.issues).toContainEqual(
-      expect.objectContaining({ code: 'relationship.references.crossContext' }),
+    requireParticipant(document, 'thing.checker').contextRef =
+      'context.catalogue';
+    document.relationships.push(
+      edge('references', 'thing.product', 'thing.checker'),
     );
+    expectIssue(document, 'relationship.references.endpoints');
+  });
+
+  it('checks the responsible parties once both sides of a fulfillment pair are known', () => {
+    const document = baseDocument();
+    const confirmation = requireEvidence(document, 'confirmation.payment');
+    const request = requireEvidence(document, 'request.payment');
+    expect(validate(document).issues).toEqual([]);
+    confirmation.responsibleRoleRef = request.responsibleRoleRef;
+    expectIssue(document, 'relationship.fulfillment.sameResponsibleRole');
+    delete request.responsibleRoleRef;
+    expect(validate(document).issues).toEqual([]);
+    delete confirmation.responsibleRoleRef;
+    expect(validate(document).issues).toEqual([]);
   });
 });

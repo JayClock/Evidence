@@ -1,6 +1,11 @@
+import { readFileSync } from 'node:fs';
+import { Ajv2020 } from 'ajv/dist/2020.js';
 import { expect } from 'vitest';
 import {
   strictValidateDomainModel,
+  createEmptyDomainModel,
+  type AttributeAST,
+  type EvidenceEntityAST,
   type DomainModelDocument,
   type ValidationCode,
 } from '../../src/index.js';
@@ -45,4 +50,40 @@ export const withDerivation = (): DomainModelDocument => {
   });
 
   return document;
+};
+
+export const publishedSchema = (name: 'entity' | 'relationship') =>
+  new Ajv2020({ strict: false }).compile(
+    JSON.parse(
+      readFileSync(
+        new URL(`../../schemas/${name}.schema.json`, import.meta.url),
+        'utf8',
+      ),
+    ),
+  );
+
+const validateEntityJson = publishedSchema('entity');
+export const checkEvidenceAttributes = (
+  kind: EvidenceEntityAST['kind'],
+  attributes: AttributeAST[],
+  valid: boolean,
+) => {
+  const entity: EvidenceEntityAST = {
+    type: 'entity',
+    category: 'evidence',
+    kind,
+    id: 'evidence.test',
+    label: 'Test',
+    attributes,
+  };
+  const result = validate({
+    ...createEmptyDomainModel(),
+    entities: [entity],
+  });
+  expect(result.valid, JSON.stringify(result.issues)).toBe(valid);
+  expect(
+    validateEntityJson(entity),
+    JSON.stringify(validateEntityJson.errors),
+  ).toBe(valid);
+  return result.issues;
 };

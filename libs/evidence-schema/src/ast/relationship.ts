@@ -89,7 +89,26 @@ export const RelationshipASTSchema = z
       path: ['terminalRemedyKind'],
       message: 'A terminal remedy requires an escalation reference.',
     },
-  );
+  )
+  .superRefine((edge, ctx) => {
+    if (edge.kind !== 'plays_role') return;
+    for (const field of ['sourceCardinality', 'targetCardinality'] as const) {
+      if (edge[field] !== undefined)
+        ctx.addIssue({
+          code: 'custom',
+          path: [field],
+          message: 'A plays_role relationship cannot declare cardinality.',
+          params: { validationCode: 'relationship.cardinality' },
+        });
+    }
+    if (edge.flowKind !== undefined && edge.flowKind !== 'primary')
+      ctx.addIssue({
+        code: 'custom',
+        path: ['flowKind'],
+        message: 'A plays_role relationship only supports primary flow.',
+        params: { validationCode: 'relationship.shape' },
+      });
+  });
 export type RelationshipAST = z.infer<typeof RelationshipASTSchema>;
 
 export function isRelationshipKind(value: unknown): value is RelationshipKind {
