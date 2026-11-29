@@ -92,6 +92,14 @@ describe('deterministic What-If triggers', () => {
       'rule.bank-slip',
       completion.id,
     ]);
+    expect(
+      whatIfRulesForStep(graph, step.entityId, [
+        {
+          ...completion,
+          bindings: { contract: { ref: 'contract.procurement' } },
+        },
+      ]),
+    ).toEqual([]);
     for (const [entityId, entityKind] of [
       ['confirmation.payment', 'fulfillment_confirmation'],
       ['evidence.bank-slip', 'other_evidence'],
@@ -109,7 +117,7 @@ describe('deterministic What-If triggers', () => {
       completion,
     ]);
     expect(card).toMatchObject({
-      category: 'overdue',
+      category: 'missing_confirmation',
       targetedRuleId: completion.id,
     });
     const outcome = evaluateWhatIfTrigger(graph, [step], step, card!);
@@ -141,19 +149,223 @@ describe('deterministic What-If triggers', () => {
     expect(step.asOf).toBe('2026-12-31T00:30:00+08:00');
   });
 
-  it('keeps the named missing receipt on a bilingual card', () => {
+  it('offers both native timing failures without a decision rule and respects the deadline boundary', () => {
     const model = createProcurementModel();
-    model.entities.find(({ id }) => id === 'confirmation.payment')!.label =
-      '付款确认（Payment Confirmation）';
-    model.entities.find(({ id }) => id === 'role.buyer')!.label =
-      '买方（Buyer）';
-    const [trigger] = buildDeterministicWhatIfTriggers(
-      createDomainGraph(model),
+    model.rules = [];
+    const graph = createDomainGraph(model);
+    graph.fulfillmentPair(step.entityId)!.request.fulfillmentAction =
+      '支付货款';
+    const expectedItems = [
+      { id: 'confirmation.payment', label: '付款确认', kind: 'confirmation' },
+    ];
+    const triggers = buildDeterministicWhatIfTriggers(graph, [step], step);
+    expect(triggers.map(({ category }) => category)).toEqual([
+      'missing_confirmation',
+      'late_confirmation',
+    ]);
+    for (const trigger of triggers) {
+      expect(trigger).toMatchObject({
+        expectedItems,
+        obligorLabel: '买方',
+        fulfillmentAction: '支付货款',
+        deadlineDisplay: expect.stringContaining('2026年12月31日'),
+      });
+      expect(trigger.targetedRuleId).toBeUndefined();
+      expect(evaluateWhatIfTrigger(graph, [step], step, trigger)).toMatchObject(
+        {
+          breached: true,
+          ruleOutcomes: [],
+          structuralBreach: {
+            kind: trigger.category,
+            deadline: step.values.expired_at,
+            expectedItems,
+          },
+        },
+      );
+      const onTime = {
+        ...trigger,
+        hypothesis: {
+          asOf: step.values.expired_at as string,
+          confirmedAt:
+            trigger.category === 'late_confirmation'
+              ? (step.values.expired_at as string)
+              : undefined,
+        },
+      };
+      expect(evaluateWhatIfTrigger(graph, [step], step, onTime).breached).toBe(
+        false,
+      );
+    }
+    const late = triggers[1]!;
+    expect(
+      evaluateWhatIfTrigger(graph, [step], step, {
+        ...late,
+        hypothesis: { ...late.hypothesis, confirmedAt: step.asOf },
+      }).structuralBreach,
+    ).toBeUndefined();
+  });
+
+  it('retains full confirmation and bound proof names and excludes evidence already in the causal history', () => {
+    const model = createProcurementModel();
+    const graph = createDomainGraph(model);
+    const confirmation = graph.getEntity('confirmation.payment')!;
+    const slip = graph.getEntity('evidence.bank-slip')!;
+    confirmation.label =
+      '双方联合评审核准的用户故事交付验收凭证（Delivery Acceptance）';
+    slip.label = '银行与结算机构共同出具的逐笔跨境支付清算回单';
+    model.rules[0]!.bindings.slip = { ref: slip.id };
+    const expectedItems = [
+      { id: confirmation.id, label: confirmation.label, kind: 'confirmation' },
+      { id: slip.id, label: slip.label, kind: 'proof' },
+    ];
+    for (const trigger of buildDeterministicWhatIfTriggers(
+      graph,
       [step],
       step,
+    )) {
+      expect(trigger.expectedItems).toEqual(expectedItems);
+      for (const { label } of expectedItems)
+        expect(trigger.triggerSummary).toContain(`《${label}》`);
+    }
+    const prior = {
+      ...step,
+      entityId: confirmation.id,
+      stepId: 'previous-receipt',
+      entityKind: 'fulfillment_confirmation' as const,
+    };
+    const current = {
+      ...step,
+      sequence: 2,
+      basedOn: ['payment#previous-receipt'],
+    };
+    const triggers = buildDeterministicWhatIfTriggers(
+      graph,
+      [prior, current],
+      current,
     );
-    expect(trigger?.triggerSummary).toContain('买方仍未出具《付款确认》');
-    expect(trigger!.triggerSummary.length).toBeLessThanOrEqual(30);
+    expect(triggers).toMatchObject([
+      { category: 'missing_confirmation', expectedItems: [expectedItems[1]] },
+    ]);
+    delete model.rules[0]!.bindings.slip;
+    expect(
+      buildDeterministicWhatIfTriggers(graph, [prior, current], current),
+    ).toEqual([]);
+  });
+
+  it('layers CEL decisions on absent and late receipts without inventing payment amounts', () => {
+    const model = createProcurementModel();
+    const completion = model.rules[0]!;
+    model.rules.push(
+      {
+        ...completion,
+        id: 'rule.missing',
+        kind: 'breach',
+        expression: 'size(confirmations) == 0',
+      },
+      {
+        ...completion,
+        id: 'rule.late',
+        kind: 'breach',
+        expression:
+          'confirmations.exists(c, c.confirmed_at > request.expired_at)',
+      },
+      {
+        ...completion,
+        id: 'rule.paid',
+        expression: 'confirmations.exists(c, c.paid_minor_units > 0)',
+      },
+    );
+    const graph = createDomainGraph(model);
+    const later = {
+      ...step,
+      sequence: 2,
+      entityId: 'confirmation.payment',
+      entityKind: 'fulfillment_confirmation' as const,
+      stepId: 'paid',
+      values: { confirmed_at: step.asOf, paid_minor_units: 100 },
+    };
+    const steps = [step, later];
+    const [missing, late] = buildDeterministicWhatIfTriggers(
+      graph,
+      steps,
+      step,
+    );
+    for (const [trigger, isLate] of [
+      [missing!, false],
+      [late!, true],
+    ] as const) {
+      const { ruleOutcomes, structuralBreach } = evaluateWhatIfTrigger(
+        graph,
+        steps,
+        step,
+        trigger,
+      );
+      expect(structuralBreach?.kind).toBe(trigger.category);
+      expect(
+        ruleOutcomes.map(({ ruleId, result }) => [ruleId, result]),
+      ).toEqual([
+        ['rule.late', isLate],
+        ['rule.missing', !isLate],
+        ['rule.paid', false],
+        [completion.id, false],
+      ]);
+    }
+    expect(later.values).toEqual({
+      confirmed_at: step.asOf,
+      paid_minor_units: 100,
+    });
+  });
+
+  it('uses the first failed completion after expiry and gives explicit breaches precedence', () => {
+    const model = createProcurementModel();
+    const completion = model.rules[0]!;
+    model.rules.push({
+      ...completion,
+      id: 'rule.always-complete',
+      expression: 'true',
+    });
+    const graph = createDomainGraph(model);
+    const [trigger] = buildDeterministicWhatIfTriggers(graph, [step], step);
+    expect(
+      evaluateWhatIfTrigger(graph, [step], step, trigger!).completionGap,
+    ).toEqual({
+      requestId: step.entityId,
+      ruleId: completion.id,
+      deadline: step.values.expired_at,
+    });
+    model.rules.push({
+      ...completion,
+      id: 'rule.explicit',
+      kind: 'breach',
+      expression: 'true',
+    });
+    expect(
+      evaluateWhatIfTrigger(graph, [step], step, trigger!).completionGap,
+    ).toBeUndefined();
+  });
+
+  it('offers both timing failures alongside a single verifiable shortfall', () => {
+    const model = createProcurementModel();
+    const amountRule = {
+      ...model.rules[0]!,
+      id: 'rule.amount',
+      bindings: { request: { ref: step.entityId } },
+      expression: 'request.requested_minor_units >= 100',
+    };
+    model.rules.push(amountRule, {
+      ...amountRule,
+      id: 'rule.second-threshold',
+    });
+    const current = {
+      ...step,
+      values: { ...step.values, requested_minor_units: 100 },
+    };
+    const graph = createDomainGraph(model);
+    expect(
+      buildDeterministicWhatIfTriggers(graph, [current], current).map(
+        ({ category }) => category,
+      ),
+    ).toEqual(['missing_confirmation', 'late_confirmation', 'deficit']);
   });
 
   it('evaluates absent single evidence without borrowing a later receipt or hiding other errors', () => {
@@ -233,7 +445,6 @@ describe('deterministic What-If triggers', () => {
       );
       expect(card?.triggerSummary).toContain(below);
       if (threshold) expect(card?.triggerSummary).toContain(threshold);
-      expect(card!.triggerSummary.length).toBeLessThanOrEqual(30);
       expect(card?.triggerSummary).not.toMatch(/[？?]/u);
       expect(card?.triggerSummary).not.toMatch(/最小(?:货币)?单位|minorUnits/u);
       expect(card?.hypothesis?.values).toEqual({

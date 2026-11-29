@@ -6,10 +6,19 @@ import {
 } from '@evidence-poc/evidence-cel';
 import type { DomainGraph } from '../model/graph.js';
 import type { FlowStepTrace } from './types.js';
+import { whatIfRulesForStep } from './whatIfRules.js';
+
+export interface WhatIfExpectedItem {
+  readonly id: string;
+  readonly label: string;
+  readonly kind: 'confirmation' | 'proof';
+}
 
 export interface WhatIfHypothesis {
   /** An explicit RFC 3339 clock; never inferred from the machine's date. */
   readonly asOf?: string;
+  /** Assume each outstanding confirmation is issued at this instant. */
+  readonly confirmedAt?: string;
   /** Partial overrides of the current step's declared input attributes only. */
   readonly values?: Readonly<Record<string, unknown>>;
 }
@@ -29,6 +38,7 @@ export function createWhatIfScenario(
   graph: DomainGraph,
   steps: readonly FlowStepTrace[],
   current: FlowStepTrace,
+  rules = whatIfRulesForStep(graph, current.entityId),
 ) {
   const stepsByRef = new Map(steps.map((step) => [stepRef(step), step]));
   const ancestors = (step: FlowStepTrace): FlowStepTrace[] => {
@@ -54,9 +64,27 @@ export function createWhatIfScenario(
   };
   const upstream = ancestors(current);
   const pair = graph.fulfillmentPair(current.entityId);
-  const missingConfirmations = (pair?.confirmations ?? [])
-    .filter(({ id }) => !upstream.some(({ entityId }) => entityId === id))
-    .map(({ label }) => label);
+  const received = new Set(upstream.map(({ entityId }) => entityId));
+  const boundRefs = new Set(
+    rules.flatMap((rule) =>
+      Object.values(rule.bindings).flatMap((binding) =>
+        'ref' in binding ? [binding.ref] : [],
+      ),
+    ),
+  );
+  const confirmations = (pair?.confirmations ?? []).filter(
+    ({ id }) => !received.has(id),
+  );
+  const expectedItems: readonly WhatIfExpectedItem[] = [
+    ...confirmations.map(({ id, label }) => ({
+      id,
+      label,
+      kind: 'confirmation' as const,
+    })),
+    ...(pair?.proofs ?? [])
+      .filter(({ id }) => !received.has(id) && boundRefs.has(id))
+      .map(({ id, label }) => ({ id, label, kind: 'proof' as const })),
+  ];
   const downstream = new Set(
     pair ? [...pair.confirmations, ...pair.proofs].map(({ id }) => id) : [],
   );
@@ -92,10 +120,33 @@ export function createWhatIfScenario(
       if (problem !== null) throw new Error(`Hypothesis ${name} ${problem}`);
     }
     const asOf = hypothesis.asOf ?? current.asOf;
+    if (!isTimestampText(asOf))
+      throw new Error('Hypothesis clock must be an RFC 3339 timestamp.');
+    const { confirmedAt } = hypothesis;
+    if (
+      confirmedAt !== undefined &&
+      (!isTimestampText(confirmedAt) ||
+        Date.parse(confirmedAt) > Date.parse(asOf))
+    )
+      throw new Error(
+        'Hypothetical confirmation must have a valid timestamp at or before the sandbox clock.',
+      );
     if (upstream.some((source) => Date.parse(source.asOf) > Date.parse(asOf))) {
       throw new Error('Hypothesis clock precedes its dependency facts.');
     }
 
+    // A late receipt establishes its time of issue only. Amounts and other
+    // attributes from later story steps are still unavailable to decisions.
+    const unavailableFields = new Map(
+      (confirmedAt ? confirmations : []).map(({ id, attributes }) => [
+        id,
+        new Set(
+          attributes
+            ?.map(({ name }) => name)
+            .filter((name) => name !== 'confirmed_at'),
+        ),
+      ]),
+    );
     const materialized = new Map<string, Record<string, unknown>>();
     // Narration can read verified values without evaluating unrelated or speculative facts.
     const factsOf = (step: FlowStepTrace): Record<string, unknown> =>
@@ -119,6 +170,14 @@ export function createWhatIfScenario(
             : ancestors(step)
                 .filter((source) => source.entityId === binding.ref)
                 .map(materialize);
+        if (
+          confirmedAt &&
+          step === current &&
+          (rule.kind === 'completion' || rule.kind === 'breach') &&
+          unavailableFields.has(binding.ref)
+        ) {
+          candidates.push({ confirmed_at: confirmedAt });
+        }
         if (binding.cardinality === 'many') bindings[alias] = candidates;
         else if (candidates.length === 1) bindings[alias] = candidates[0];
         else if (
@@ -205,6 +264,7 @@ export function createWhatIfScenario(
         asOf,
         bindings: bindingsOf(rule),
         absentEvidenceRefs: downstream,
+        unavailableFields,
       });
       if (typeof result !== 'boolean')
         throw new Error(`${rule.id}: a decision rule must return boolean.`);
@@ -212,7 +272,10 @@ export function createWhatIfScenario(
     };
     const requestDeadline = () => {
       if (!deadlineField) return;
-      const value = materialize(current)[deadlineField.name];
+      const values = inputAttributes.includes(deadlineField)
+        ? factsOf(current)
+        : materialize(current);
+      const value = values[deadlineField.name];
       if (!isTimestampText(value)) return;
       return {
         field: deadlineField,
@@ -232,10 +295,10 @@ export function createWhatIfScenario(
         outcomes.some(({ kind, result }) => kind === 'breach' && result)
       )
         return;
-      const [completion, other] = outcomes.filter(
-        ({ kind }) => kind === 'completion',
+      const completion = outcomes.find(
+        ({ kind, result }) => kind === 'completion' && !result,
       );
-      if (!completion || completion.result || other) return;
+      if (!completion) return;
       const deadline = requestDeadline();
       if (!deadline?.overdue) return;
       return {
@@ -255,9 +318,10 @@ export function createWhatIfScenario(
     };
   };
   return {
+    pair,
     upstream,
     inputAttributes,
-    missingConfirmations,
+    expectedItems,
     apply,
   };
 }

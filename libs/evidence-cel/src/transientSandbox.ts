@@ -32,6 +32,8 @@ export interface ExampleRuleInputs {
   readonly asOf: string;
   /** Single evidence refs the caller has established may be absent at this step. */
   readonly absentEvidenceRefs?: ReadonlySet<string>;
+  /** Modeled fields left unspecified on hypothetical evidence, by entity ref. */
+  readonly unavailableFields?: ReadonlyMap<string, ReadonlySet<string>>;
 }
 
 /**
@@ -72,6 +74,8 @@ export function evaluateRuleOnExample(
     }
     const entity = model.entities.find((item) => item.id === binding.ref);
     if (entity === undefined) fail(`unknown entity '${binding.ref}'`);
+    const unavailable = inputs.unavailableFields?.get(binding.ref);
+    if (unavailable) absent.set(alias, unavailable);
     const convert = (item: unknown): Record<string, unknown> => {
       if (item === null || typeof item !== 'object' || Array.isArray(item))
         fail(`'${alias}' requires entity values`);
@@ -115,7 +119,7 @@ export function evaluateRuleOnExample(
     return JSON.parse(json);
   } catch (error) {
     // CEL handles null checks, has(), and short-circuiting itself. A decision
-    // requiring a field of an absent receipt cannot be satisfied by that receipt.
+    // requiring an absent receipt or an unspecified field cannot be established.
     if (
       absent.size &&
       compiled &&

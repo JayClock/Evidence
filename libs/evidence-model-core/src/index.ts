@@ -144,6 +144,7 @@ export {
 export {
   createWhatIfScenario,
   type WhatIfCompletionGap,
+  type WhatIfExpectedItem,
   type WhatIfHypothesis,
 } from './trace/whatIfScenario.js';
 

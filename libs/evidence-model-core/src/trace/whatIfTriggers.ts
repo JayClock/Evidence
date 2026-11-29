@@ -17,21 +17,23 @@ import { whatIfRulesForStep } from './whatIfRules.js';
 import {
   createWhatIfScenario,
   type WhatIfCompletionGap,
+  type WhatIfExpectedItem,
   type WhatIfHypothesis,
 } from './whatIfScenario.js';
 
-export type WhatIfTriggerCategory =
-  | 'overdue'
-  | 'deficit'
-  | 'condition_gap'
-  | 'actor_mismatch';
+type TimeTriggerKind = 'missing_confirmation' | 'late_confirmation';
+export type WhatIfTriggerCategory = TimeTriggerKind | 'deficit';
 
 export interface WhatIfTrigger {
   readonly id: string;
   readonly category: WhatIfTriggerCategory;
   readonly label: string;
   readonly triggerSummary: string;
-  readonly targetedRuleId: string;
+  readonly targetedRuleId?: string;
+  readonly deadlineDisplay?: string;
+  readonly obligorLabel?: string;
+  readonly fulfillmentAction?: string;
+  readonly expectedItems: readonly WhatIfExpectedItem[];
   readonly hypothesis: WhatIfHypothesis;
 }
 
@@ -45,20 +47,20 @@ export interface WhatIfTriggerEvaluation {
     readonly description?: string;
   }[];
   readonly completionGap?: WhatIfCompletionGap;
+  readonly structuralBreach?: {
+    readonly kind: TimeTriggerKind;
+    readonly deadline: string;
+    readonly expectedItems: readonly WhatIfExpectedItem[];
+  };
   readonly breached: boolean;
 }
 
-type Candidate = Omit<WhatIfTrigger, 'id' | 'targetedRuleId'>;
 type BoundField = {
   entityId: string;
   field: AttributeAST;
   value: unknown;
   money?: Record<string, unknown>;
 };
-
-// Keep whole business labels and quantities when they fit on a trigger card.
-const summary = (...choices: string[]) =>
-  choices.find((choice) => Array.from(choice).length <= 30) ?? choices.at(-1)!;
 
 // Prefer the authored Chinese name over repeating its English translation on a card.
 const businessName = (label: string) =>
@@ -157,7 +159,8 @@ function deficitTrigger(
   inputs: readonly AttributeAST[],
   source: BoundField | undefined,
   target: unknown,
-): Candidate | undefined {
+  ruleId: string,
+): WhatIfTrigger | undefined {
   if (
     !source ||
     source.entityId !== step.entityId ||
@@ -179,20 +182,12 @@ function deficitTrigger(
     '',
   );
   return {
+    id: `${ruleId}:deficit`,
     category: 'deficit',
+    targetedRuleId: ruleId,
     label: '交付未达标',
-    triggerSummary: summary(
-      `《${businessName(step.entityLabel)}》的「${label}」${shortfall}`,
-      `「${label}」${shortfall}`,
-      ...(actual && agreed
-        ? [
-            `${label}仅${actual}，约定${agreed}`,
-            `仅交付${actual}，约定${agreed}`,
-          ]
-        : []),
-      `「${label}」略低于约定值`,
-      '本次请求中的交付数量或金额略低于约定值',
-    ),
+    triggerSummary: `《${businessName(step.entityLabel)}》的「${label}」${shortfall}`,
+    expectedItems: [],
     hypothesis: {
       values: {
         [source.field.name]: quantity(below),
@@ -201,69 +196,93 @@ function deficitTrigger(
   };
 }
 
-function missingDelivery(
+type Scenario = ReturnType<typeof createWhatIfScenario>;
+type Trial = ReturnType<Scenario['apply']>;
+
+function timeTriggers(
   graph: DomainGraph,
   step: FlowStepTrace,
-  missing: readonly string[],
-): string {
-  const pair = graph.fulfillmentPair(step.entityId);
-  if (!pair) return `仍未满足《${step.entityLabel}》关联的履约条件`;
-  const { request, obligorRoleRef } = pair;
-  const obligor = businessName(
-    (obligorRoleRef && graph.getEntity(obligorRoleRef)?.label) ?? '义务方',
-  );
-  const evidence = missing
-    .map((label) => `《${businessName(label)}》`)
-    .join('、');
-  if (evidence)
-    return summary(
-      `${obligor}仍未出具${evidence}`,
-      `${obligor}仍未出具约定的履约凭据`,
-      '义务方仍未出具约定的履约凭据',
-    );
-  return request.fulfillmentAction
-    ? `${obligor}仍未完成「${request.fulfillmentAction}」`
-    : `${obligor}仍未交付《${request.label}》约定的成果`;
-}
-
-function overdueTrigger(
-  step: FlowStepTrace,
-  field: AttributeAST,
-  deadline: unknown,
-  delivery: string,
-): Candidate | undefined {
-  if (typeof deadline !== 'string' || validateTypedValue(deadline, 'timestamp'))
-    return;
+  scenario: Scenario,
+  baseline: Trial,
+  rules: readonly RuleAST[],
+): WhatIfTrigger[] {
+  const { pair, expectedItems } = scenario;
+  if (!pair || !expectedItems.length) return [];
+  const due = whenEvaluable(baseline.requestDeadline);
+  if (!due) return [];
   const day = 86_400_000;
   const latest = Date.parse(step.asOf);
-  const nextDay = Date.parse(deadline) + day;
+  const nextDay = Date.parse(due.value) + day;
   const alreadyLate = latest >= nextDay;
   const instant = new Date(alreadyLate ? latest + day : nextDay);
-  if (!Number.isFinite(instant.getTime())) return;
   const late = instant.toISOString();
-  if (validateTypedValue(late, 'timestamp')) return;
-  // Name the day in the deadline's declared offset, even when the draft crosses UTC midnight.
-  const date = new Intl.DateTimeFormat('zh-CN', {
+  if (validateTypedValue(late, 'timestamp')) return [];
+  // A clock-dependent derivation can move the deadline as the sandbox advances.
+  const lateTrial = scenario.apply({ asOf: late });
+  const deadline = whenEvaluable(lateTrial.requestDeadline);
+  if (!deadline?.overdue) return [];
+  const format = new Intl.DateTimeFormat('zh-CN', {
     dateStyle: 'long',
-    timeZone: deadline.match(/[+-]\d{2}:\d{2}$/u)?.[0] ?? 'UTC',
-  }).format(instant);
-  const when = alreadyLate
-    ? `${date}（已过「${field.label}」）`
-    : `「${field.label}」次日（${date}）`;
-  return {
-    category: 'overdue',
-    label: '超过约定期限',
-    triggerSummary: summary(
-      `到${when}，${delivery}`,
-      `到${date}，${delivery}`,
-      `${alreadyLate ? '超过期限' : '期满次日'}，${delivery}`,
-      `到${date}，仍缺少约定的履约交付`,
-    ),
-    hypothesis: { asOf: late },
+    timeStyle: 'medium',
+    timeZone: deadline.value.match(/[+-]\d{2}:\d{2}$/u)?.[0] ?? 'UTC',
+  });
+  const date = format.format(instant);
+  const obligorLabel =
+    pair.obligorRoleRef && graph.getEntity(pair.obligorRoleRef)?.label;
+  const obligor = businessName(obligorLabel ?? '义务方');
+  const names = (items: readonly WhatIfExpectedItem[]) =>
+    items.map(({ label }) => `《${label}》`).join('、');
+  const card = (
+    category: TimeTriggerKind,
+    label: string,
+    triggerSummary: string,
+    hypothesis: WhatIfHypothesis,
+    trial: Trial,
+  ): WhatIfTrigger => {
+    const target = rules.find(
+      (rule) =>
+        whenEvaluable(() => trial.decide(rule).result) ===
+        (rule.kind === 'breach'),
+    );
+    return {
+      id: `${step.entityId}:${category}`,
+      category,
+      label,
+      triggerSummary,
+      hypothesis,
+      targetedRuleId: target?.id,
+      deadlineDisplay: format.format(Date.parse(deadline.value)),
+      obligorLabel,
+      fulfillmentAction: pair.request.fulfillmentAction,
+      expectedItems,
+    };
   };
+  const missing = card(
+    'missing_confirmation',
+    '缺少确认凭证',
+    `到${date}，${obligor}仍未出具${names(expectedItems)}`,
+    { asOf: late },
+    lateTrial,
+  );
+  const confirmations = expectedItems.filter(
+    ({ kind }) => kind === 'confirmation',
+  );
+  if (!confirmations.length) return [missing];
+  const proofs = expectedItems.filter(({ kind }) => kind === 'proof');
+  const hypothesis = { asOf: late, confirmedAt: late };
+  return [
+    missing,
+    card(
+      'late_confirmation',
+      '履约确认超时',
+      `超过期限，${obligor}直到${date}才出具${names(confirmations)}${proofs.length ? `，仍缺少${names(proofs)}` : ''}`,
+      hypothesis,
+      scenario.apply(hypothesis),
+    ),
+  ];
 }
 
-/** At most one deadline and one shortfall, each checked against the target's complete CEL expression. */
+/** Model the pair's two timing failures and at most one CEL-verified shortfall. */
 export function buildDeterministicWhatIfTriggers(
   graph: DomainGraph,
   steps: readonly FlowStepTrace[],
@@ -271,56 +290,28 @@ export function buildDeterministicWhatIfTriggers(
   rules?: readonly RuleAST[],
 ): readonly WhatIfTrigger[] {
   if (step.entityKind !== 'fulfillment_request') return [];
+  const decisions = [...whatIfRulesForStep(graph, step.entityId, rules)].sort(
+    (a, b) => Number(b.kind === 'breach') - Number(a.kind === 'breach'),
+  );
   const scenario = whenEvaluable(() =>
-    createWhatIfScenario(graph, steps, step),
+    createWhatIfScenario(graph, steps, step, decisions),
   );
   const baseline = whenEvaluable(() => scenario?.apply());
   if (!scenario || !baseline) return [];
-  const found = new Map<WhatIfTriggerCategory, WhatIfTrigger>();
-  const due = whenEvaluable(baseline.requestDeadline);
-  const requestOverdue =
-    due &&
-    overdueTrigger(
-      step,
-      due.field,
-      due.value,
-      missingDelivery(graph, step, scenario.missingConfirmations),
-    );
-  for (const rule of [...whatIfRulesForStep(graph, step.entityId, rules)].sort(
-    (a, b) => Number(b.kind === 'breach') - Number(a.kind === 'breach'),
-  )) {
+  const found = timeTriggers(graph, step, scenario, baseline, decisions);
+  for (const rule of decisions) {
     const breach = rule.kind === 'breach';
-    const offer = (candidate: Candidate | undefined) => {
-      if (!candidate || found.has(candidate.category)) return;
-      const decision = whenEvaluable(() => {
-        const trial = scenario.apply(candidate.hypothesis);
-        if (
-          candidate.category === 'overdue' &&
-          !trial.requestDeadline()?.overdue
-        )
-          return;
-        return trial.decide(rule).result;
-      });
-      if (decision === breach)
-        found.set(candidate.category, {
-          ...candidate,
-          id: `${rule.id}:${candidate.category}`,
-          targetedRuleId: rule.id,
-        });
-    };
     const bindings = whenEvaluable(() => baseline.bindingsOf(rule));
     const ast = whenEvaluable(
       () => compileCelExpression(rule.expression).expr.ast,
     );
     if (!bindings || !ast) continue;
-    // An open request may already be incomplete. Its own deadline makes the
-    // later false completion actionable even if the rule reads only the receipt.
-    offer(requestOverdue);
+    let deficit: WhatIfTrigger | undefined;
     walkCelAst(ast, (node, scope) => {
       const read = (operand: ASTNode) =>
         boundField(graph, rule, bindings, operand, scope);
       const shortfall = (actual: ASTNode, threshold: ASTNode) => {
-        if (found.has('deficit')) return;
+        if (deficit) return;
         const source = read(actual);
         const limit = read(threshold);
         if (
@@ -333,7 +324,20 @@ export function buildDeterministicWhatIfTriggers(
           threshold.op === 'value'
             ? celValueToJson(threshold.args)
             : limit?.value;
-        offer(deficitTrigger(step, scenario.inputAttributes, source, target));
+        const candidate = deficitTrigger(
+          step,
+          scenario.inputAttributes,
+          source,
+          target,
+          rule.id,
+        );
+        if (
+          candidate &&
+          whenEvaluable(
+            () => scenario.apply(candidate.hypothesis).decide(rule).result,
+          ) === breach
+        )
+          deficit = candidate;
       };
       if (
         node.op === '<' ||
@@ -347,9 +351,29 @@ export function buildDeterministicWhatIfTriggers(
         else shortfall(right, left);
       }
     });
-    if (found.size === 2) break;
+    if (deficit) return [...found, deficit];
   }
-  return [...found.values()];
+  return found;
+}
+
+function timeBreach(
+  { category, hypothesis }: WhatIfTrigger,
+  expectedItems: readonly WhatIfExpectedItem[],
+  trial: Trial,
+): WhatIfTriggerEvaluation['structuralBreach'] {
+  if (category === 'deficit' || !expectedItems.length) return;
+  const deadline = trial.requestDeadline();
+  if (!deadline?.overdue) return;
+  const { confirmedAt } = hypothesis;
+  if (category === 'late_confirmation') {
+    if (
+      !confirmedAt ||
+      Date.parse(confirmedAt) <= Date.parse(deadline.value) ||
+      !expectedItems.some(({ kind }) => kind === 'confirmation')
+    )
+      return;
+  } else if (confirmedAt !== undefined) return;
+  return { kind: category, deadline: deadline.value, expectedItems };
 }
 
 /** Evaluate every decision against the same causal snapshot, without changing the trace. */
@@ -360,13 +384,15 @@ export function evaluateWhatIfTrigger(
   trigger: WhatIfTrigger,
 ): WhatIfTriggerEvaluation {
   const rules = whatIfRulesForStep(graph, step.entityId);
-  if (!rules.some(({ id }) => id === trigger.targetedRuleId))
+  if (
+    trigger.targetedRuleId !== undefined &&
+    !rules.some(({ id }) => id === trigger.targetedRuleId)
+  )
     throw new Error(
       'The trigger must target a decision on the current fulfillment request.',
     );
-  const trial = createWhatIfScenario(graph, steps, step).apply(
-    trigger.hypothesis,
-  );
+  const scenario = createWhatIfScenario(graph, steps, step, rules);
+  const trial = scenario.apply(trigger.hypothesis);
   const ruleOutcomes = rules.map((rule) => ({
     ...trial.decide(rule),
     kind: rule.kind,
@@ -374,11 +400,14 @@ export function evaluateWhatIfTrigger(
     description: rule.description,
   }));
   const completionGap = trial.completionGap(ruleOutcomes);
+  const structuralBreach = timeBreach(trigger, scenario.expectedItems, trial);
   return {
     trigger,
     ruleOutcomes,
     completionGap,
+    structuralBreach,
     breached:
+      !!structuralBreach ||
       !!completionGap ||
       ruleOutcomes.some(({ kind, result }) => kind === 'breach' && result),
   };

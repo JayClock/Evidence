@@ -45,6 +45,7 @@ export function whatIfRulesForStep(
       'ref' in binding ? [binding.ref] : [],
     );
     if (refs.includes(entityId)) return true;
+    if (!refs.some((ref) => downstream.has(ref))) return false;
     return !refs.some((ref) => {
       const owner = graph.fulfillmentPair(ref);
       return (
