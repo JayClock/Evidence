@@ -65,30 +65,21 @@ describe('journey step preview', () => {
     expect(detection.triggeredRuleIds).toContain(
       'rule-breach-detection-overdue',
     );
-    expect(detection.relatedEntityIds).toEqual(
-      expect.arrayContaining(['req-breach-penalty', 'thing-tariff-calculator']),
-    );
     const claim = preview('late-delivery', 'req-breach-penalty');
     expect(
       claim.rules.find((r) => r.id === 'rule-derive-penalty-amount')?.value,
     ).toEqual({ minorUnits: 100000, currency: 'CNY' });
-    expect(claim.activeRelationshipIds).toContain('rel-breach-uses-calculator');
     expect(preview('late-delivery', 'conf-escrow-release').flowKind).toBe(
       'primary',
     );
   });
 
-  it('upgrades a failed inspection to an independent escrow freeze and collateral role', () => {
+  it('upgrades a failed inspection to an independent escrow freeze', () => {
     const inspection = preview('defect-escalation', 'doc-sgs-inspection-cert');
     expect(inspection.flowKind).toBe('escalation');
     expect(inspection.triggeredRuleIds).toContain('rule-defect-escalation');
-    expect(inspection.relatedEntityIds).toContain('req-escrow-freeze');
     const freeze = preview('defect-escalation', 'req-escrow-freeze');
     expect(freeze.flowKind).toBe('escalation');
-    expect(freeze.relatedEntityIds).toContain('role-collateral-voucher');
-    expect(freeze.activeRelationshipIds).toContain(
-      'rel-freeze-references-voucher',
-    );
   });
 
   it('surfaces invalid CEL input instead of treating it as a passed check or a detected breach', () => {

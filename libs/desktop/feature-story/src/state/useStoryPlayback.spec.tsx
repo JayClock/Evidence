@@ -301,44 +301,46 @@ describe('story playback', () => {
     });
   });
 
-  it('resolves story step references for canvas focus', async () => {
+  it('keeps repeated work objects distinct and opens a fork at its first local scene', async () => {
     const { hook, flow, load, tick } = setup();
-    const steps = flow.steps.map((step, index) => ({
-      ...step,
-      actorRef: 'role.buyer',
-      values:
-        index === 1
-          ? {
-              ...step.values,
-              id: 'request-alias',
-              ref: 'procurement#step-1',
-            }
-          : step.values,
-      basedOn:
-        index === 2
-          ? ['procurement#step-2', 'procurement#step-1']
-          : step.basedOn,
-    }));
-    load.mockResolvedValue(storySnapshot([{ ...flow, steps }]));
+    const repeated = {
+      ...flow.steps[1],
+      stepId: 'second-request',
+      sequence: 4,
+    };
+    const parent = { ...flow, steps: [...flow.steps, repeated] };
+    const forkedFrom = { storyId: parent.flowId, stepId: repeated.stepId };
+    const local = { ...storyFlow('remedy').steps[0], sequence: 5 };
+    const child = {
+      ...storyFlow('remedy'),
+      forkedFrom,
+      steps: [...parent.steps.map((s) => ({ ...s, inherited: true })), local],
+    };
+    load.mockImplementation(async ({ preferredFlowId }) =>
+      storySnapshot([parent, child], preferredFlowId),
+    );
     await tick();
-    act(() => hook.result.current.next());
-    act(() => hook.result.current.next());
-    expect(hook.result.current.canvasFocus).toMatchObject({
-      activeEntityId: 'evidence.confirmation',
-      activeStep: 3,
-      dependencyEntityIds: ['evidence.request', 'evidence.contract'],
-      relatedEntityIds: ['role.buyer', 'role.supplier'],
+    act(() => hook.result.current.jumpToStep(4));
+    expect(hook.result.current.scene).toMatchObject({
+      stepIndex: 4,
+      stepId: repeated.stepId,
+      activity: { workObject: { entityId: repeated.entityId } },
     });
-    expect(hook.result.current.canvasFocus?.completedSteps).toEqual(
-      new Map([
-        ['evidence.contract', 1],
-        ['evidence.request', 2],
-      ]),
-    );
-    act(() => hook.result.current.previous());
-    expect(hook.result.current.canvasFocus?.completedSteps).toEqual(
-      new Map([['evidence.contract', 1]]),
-    );
+    expect(hook.result.current.forksByStep?.has(2)).toBe(false);
+    expect(hook.result.current.forksByStep?.get(4)).toEqual([
+      { flow: child, step: local },
+    ]);
+    act(() => hook.result.current.selectFlow(child.flowId, local));
+    await tick();
+    expect(hook.result.current.forkedFrom).toEqual(forkedFrom);
+    expect(
+      hook.result.current.scenes.filter((scene) => scene.inherited),
+    ).toHaveLength(4);
+    expect(hook.result.current.scene).toMatchObject({
+      stepIndex: 5,
+      stepId: local.stepId,
+      inherited: false,
+    });
   });
 
   it('automatically advances, stops at the end and cleans up timers on exit', async () => {

@@ -74,11 +74,8 @@ export const previewJourneyStep = (
     }
   }
   const active = document.entities.find((e) => e.id === step.entityId);
-  const references = document.relationships.filter(
-    (r) => r.kind === 'references',
-  );
-  const branches = references.filter(
-    (r) => r.flowKind && r.flowKind !== 'primary',
+  const branches = document.relationships.filter(
+    (r) => r.kind === 'references' && r.flowKind && r.flowKind !== 'primary',
   );
   const explicit =
     active?.kind === 'contract'
@@ -107,56 +104,9 @@ export const previewJourneyStep = (
       : explicit.length || triggeredRules.length
         ? 'breach_compensation'
         : 'primary';
-  const entryIds = branches
-    .filter(
-      (r) =>
-        r.flowKind === flowKind &&
-        triggeredRefs.has(r.targetRef) &&
-        flow.steps.some((s) => s.entityId === r.sourceRef),
-    )
-    .map((r) => r.sourceRef);
-  const related = new Set(
-    [
-      step.actorRef,
-      step.targetActorRef,
-      step.responsibleRoleRef,
-      ...entryIds,
-    ].filter((id): id is string => id !== undefined),
-  );
-  for (const r of document.relationships) {
-    if (
-      (r.kind === 'plays_role' &&
-        (r.sourceRef === step.entityId ||
-          prefix.some(
-            (s) =>
-              s.entityId === r.sourceRef &&
-              step.basedOn.includes(`${s.storyId}#${s.stepId}`),
-          ))) ||
-      (r.kind === 'references' &&
-        (r.sourceRef === step.entityId || entryIds.includes(r.sourceRef)) &&
-        document.entities.some(
-          (e) =>
-            e.id === r.targetRef &&
-            ((e.category === 'participant' && e.domainRole) ||
-              e.category === 'role'),
-        ))
-    )
-      related.add(r.targetRef);
-  }
-  const activeRelationshipIds = references
-    .filter(
-      (r) =>
-        (r.sourceRef === step.entityId || entryIds.includes(r.sourceRef)) &&
-        (r.flowKind === undefined ||
-          r.flowKind === 'primary' ||
-          r.flowKind === flowKind),
-    )
-    .map((r) => r.id);
   return {
     flowKind,
     triggeredRuleIds: triggeredRules.map((r) => r.id),
-    relatedEntityIds: [...related],
-    activeRelationshipIds,
     rules,
   };
 };

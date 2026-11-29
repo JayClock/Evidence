@@ -63,7 +63,7 @@ export interface StoryPlaybackOptions {
 const messageOf = (error: unknown) =>
   error instanceof Error ? error.message : String(error);
 
-/** One snapshot for narration, camera focus and sandbox; late replies never win. */
+/** The stage, narration and sandbox share the same story snapshot. */
 export const useStoryPlayback = ({
   api,
   rootPath,
@@ -173,50 +173,6 @@ export const useStoryPlayback = ({
     () => (ready ? previewJourneyStep(document, flow, step) : null),
     [ready, document, flow, step],
   );
-
-  const canvasFocus = useMemo(() => {
-    if (!ready || !journeyPreview) return null;
-    const dependencyEntityIds = step.basedOn.flatMap((ref) => {
-      const dependency = flow.steps.find(
-        (candidate) => stepRef(candidate) === ref,
-      );
-      return dependency ? [dependency.entityId] : [];
-    });
-    // Last completed step wins for repeated entities; active still takes precedence.
-    const completedSteps = new Map(
-      flow.steps
-        .slice(0, index)
-        .map(({ entityId, sequence }) => [entityId, sequence]),
-    );
-    const activity = factScene?.activity;
-    const activeRoleIds = new Set<string>();
-    const addRole = (id: string | undefined) => {
-      if (id) activeRoleIds.add(id);
-    };
-    addRole(activity?.actor.roleId);
-    addRole(activity?.recipient?.roleId);
-    for (const { rightHolder, obligor } of activity?.fulfillment?.requests ??
-      []) {
-      addRole(rightHolder?.roleId);
-      addRole(obligor?.roleId);
-    }
-    return {
-      activeEntityId: step.entityId,
-      activeRoleIds: [...activeRoleIds],
-      activityLabel: activity
-        ? `${activity.actor.roleLabel}${activity.actionPhrase}`
-        : undefined,
-      activeStep: step.sequence,
-      completedSteps,
-      dependencyEntityIds: [...new Set(dependencyEntityIds)],
-      relatedEntityIds: journeyPreview.relatedEntityIds,
-      activeRelationshipIds: journeyPreview.activeRelationshipIds,
-      flowKind: journeyPreview.flowKind,
-      triggeredRuleIds: journeyPreview.triggeredRuleIds,
-      activeValues: step.values,
-      focusKey: `${flow.flowId}:${stepRef(step)}:${step.sequence}:${step.stepHash}`,
-    };
-  }, [ready, flow, step, index, journeyPreview, factScene]);
 
   const projectedFlowId = useRef<string | undefined>(undefined);
   useEffect(() => {
@@ -554,9 +510,7 @@ export const useStoryPlayback = ({
   const [promoted, setPromoted] = useState<{
     document: DomainModelDocument;
     parent: string;
-    focus: typeof canvasFocus;
     entityIds: string[];
-    relationshipIds: string[];
   }>();
   const parent = step && stepRef(step);
   const promoteBreachOutcome = async (
@@ -581,17 +535,10 @@ export const useStoryPlayback = ({
       input.outcome.kind === 'compensation_pair'
         ? [input.outcome.request.id, input.outcome.confirmation.id]
         : [input.outcome.handoff.id];
-    const branchEdges = after.relationships.filter(
-      (edge) =>
-        added.includes(edge.sourceRef) &&
-        (edge.targetRef === input.requestRef || added.includes(edge.targetRef)),
-    );
     setPromoted({
       document: after,
       parent,
-      focus: canvasFocus,
       entityIds: added,
-      relationshipIds: branchEdges.map(({ id }) => id),
     });
   };
   const promotedBranch = useMemo(() => {
@@ -612,16 +559,6 @@ export const useStoryPlayback = ({
         ?.find((fork) => fork.step.entityId === entity.id);
     return { entity, ...destination };
   }, [enabled, promoted, parent, document, stale, graph, forksByStep, step]);
-  const showPromotedFocus =
-    enabled &&
-    promoted?.document === document &&
-    promoted.focus !== null &&
-    (canvasFocus
-      ? canvasFocus.focusKey === promoted.focus.focusKey
-      : loading && !error);
-  const displayFocus =
-    canvasFocus ?? (showPromotedFocus ? promoted.focus : null);
-
   return {
     flows,
     activeFlowId,
@@ -636,17 +573,6 @@ export const useStoryPlayback = ({
     forksByStep,
     forkedFrom: flow?.forkedFrom,
     promotedBranch,
-    canvasFocus:
-      showPromotedFocus && displayFocus
-        ? {
-            ...displayFocus,
-            relatedEntityIds: [
-              ...displayFocus.relatedEntityIds,
-              ...promoted.entityIds,
-            ],
-            candidateRelationshipIds: promoted.relationshipIds,
-          }
-        : canvasFocus,
     journeyPreview,
     projection,
     loading,

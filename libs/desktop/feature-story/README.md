@@ -2,9 +2,10 @@
 
 Nx project: `desktop-feature-story`; package: `@evidence-poc/desktop-feature-story`.
 
-Owns `StoryDrawer`, `StoryPlayerBar` and `useStoryPlayback`: debounced snapshots,
-saved-source invalidation, playback/focus state and What-If presentation. The
-application shell still coordinates canvas selection, view modes and reloads.
+`DomainStoryStage` lays out each story by contract, participating role and step.
+It shares the `useStoryPlayback` controller with `StoryDrawer` and `StoryPlayerBar`
+for step selection, branches and What-If previews. The application shell handles
+requests to reveal a document on the structural canvas.
 
 ```tsx
 const playback = useStoryPlayback({

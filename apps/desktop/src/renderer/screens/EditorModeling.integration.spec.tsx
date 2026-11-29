@@ -641,14 +641,10 @@ describe('Editor modeling and patch review', () => {
       }),
     ]);
     expect(await screen.findByText('步骤 2/2：付款申请')).toBeVisible();
-    expect(
-      container.querySelector(`[data-overlay-node-id="${refund.id}"]`),
-    ).toHaveAttribute('data-overlay-change', 'added');
-    expect(
-      container.querySelector(
-        '[data-flow-kind="breach_compensation"][data-edge-id]',
-      ),
-    ).toHaveAttribute('opacity', '1');
+    const stage = within(screen.getByRole('region', { name: '领域故事图' }));
+    expect(stage.getByText('新增分支 · 退款请求')).toBeVisible();
+    expect(stage.getByRole('button', { name: '分支 · 退款请求' })).toBeEnabled();
+    expect(container.querySelector('[data-region="canvas-viewport"]')).toBeNull();
     expect(
       story.queryByRole('button', { name: '在画布查看「退款请求」' }),
     ).toBeNull();

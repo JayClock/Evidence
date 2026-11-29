@@ -30,10 +30,12 @@ nx make desktop         # installers in apps/desktop/out/make
   Return with **定位画布**, **总台账** again, or **Alt+1**. Use the inspector to
   edit fields or rules.
 - Use **Cmd/Ctrl+Shift+K** to search for commands or jump to business objects.
-- Use **放映业务流** at the right of the top canvas bar to walk through a declared
-  scenario on the same canvas. The entity directory folds away and **业务故事**
-  opens on the right. In **故事剧本**, expand the numbered outline to jump to a
-  scene. **本步注解** shows who owes what, how completion is decided and which
+- Use **放映业务流** at the right of the top canvas bar to open **领域故事图**.
+  Roles are grouped by contract above the numbered actions and documents. Select
+  a step to read it in **业务故事** on the right, or follow a branch from its
+  source step. **定位结构画布** on a document returns to the canvas and selects
+  its entity. In **故事剧本**, expand the numbered outline to jump to a scene.
+  **本步注解** shows who owes what, how completion is decided and which
   details need clarification. Open **单据归档与字段依据** to inspect the sources.
 - What-If runs in **推演与分支** on fulfillment request (`fulfillment_request`)
   steps. The outline shows **推演** on each local request. On a confirmation or

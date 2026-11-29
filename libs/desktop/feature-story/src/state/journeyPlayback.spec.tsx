@@ -1,17 +1,19 @@
 import { act, renderHook, render, screen } from '@testing-library/react';
 import { afterEach, expect, it, vi } from 'vitest';
 import {
+  createDomainGraph,
   resolveStoryTraces,
   parseModelSourceFiles,
 } from '@evidence-poc/evidence-model-core';
 import { installDesktopApi } from '@evidence-poc/desktop-testing/desktopApi';
 import { storySnapshot } from '@evidence-poc/desktop-testing/story';
 import { StoryPlayerBar } from '../components/story/StoryPlayerBar';
+import { DomainStoryStage } from '../components/story/DomainStoryStage';
 import { STORY_REFRESH_DELAY, useStoryPlayback } from './useStoryPlayback';
 
 afterEach(() => vi.useRealTimers());
 
-it('walks across responsibility lanes, resets branch focus when switching scenarios and never saves', async () => {
+it('follows local rule verdicts and cross-contract evidence through the projected stories without saving', async () => {
   vi.useFakeTimers();
   const files = import.meta.glob<string>(
     '../../../../../examples/full-spectrum-procurement/.evidence/model/**/*.json',
@@ -49,13 +51,9 @@ it('walks across responsibility lanes, resets branch focus when switching scenar
     expect(hook.result.current.step?.entityId).toBe(id);
   };
   act(() => hook.result.current.selectFlow('late-delivery'));
-  expect(hook.result.current.canvasFocus).toBeNull();
+  expect(hook.result.current.loading).toBe(true);
   await load();
   await advanceTo('conf-equipment-delivery');
-  expect(hook.result.current.canvasFocus?.flowKind).toBe('breach_compensation');
-  expect(hook.result.current.canvasFocus?.triggeredRuleIds).toContain(
-    'rule-breach-detection-overdue',
-  );
   const bar = render(<StoryPlayerBar playback={hook.result.current} />);
   expect(screen.getByLabelText('当前旅程分支')).toHaveTextContent('违约补偿');
   const overdueRule = document.rules.find(
@@ -65,22 +63,31 @@ it('walks across responsibility lanes, resets branch focus when switching scenar
     screen.getByText(overdueRule.label, { exact: false }),
   ).toBeInTheDocument();
   act(() => hook.result.current.selectFlow('defect-escalation'));
-  expect(hook.result.current.canvasFocus).toBeNull();
+  expect(hook.result.current.journeyPreview).toBeNull();
   await load();
   await advanceTo('req-escrow-freeze');
-  expect(hook.result.current.canvasFocus?.relatedEntityIds).toContain(
-    'role-collateral-voucher',
+  const graph = createDomainGraph(document);
+  const voucher = graph.getEntity('role-collateral-voucher')!;
+  render(
+    <DomainStoryStage
+      playback={hook.result.current}
+      graph={graph}
+      onRevealEntity={vi.fn()}
+    />,
   );
-  expect(hook.result.current.canvasFocus?.flowKind).toBe('escalation');
-  expect(hook.result.current.canvasFocus?.activeValues).toHaveProperty(
-    'expired_at',
+  expect(
+    screen.getByRole('img', { name: new RegExp(voucher.label) }),
+  ).toBeVisible();
+  expect(screen.getByRole('button', { current: 'step' })).toHaveTextContent(
+    hook.result.current.step!.entityLabel,
   );
+  expect(hook.result.current.journeyPreview?.flowKind).toBe('escalation');
   act(() => hook.result.current.selectFlow('happy-path'));
   await load();
   await advanceTo('conf-escrow-release');
   bar.rerender(<StoryPlayerBar playback={hook.result.current} />);
   expect(screen.getByLabelText('当前旅程分支')).toHaveTextContent('正常履约');
-  expect(hook.result.current.canvasFocus?.triggeredRuleIds).toEqual([]);
+  expect(hook.result.current.journeyPreview?.triggeredRuleIds).toEqual([]);
   expect(JSON.stringify(document)).toBe(before);
   expect(api.calls.persistence).toEqual([]);
 });
