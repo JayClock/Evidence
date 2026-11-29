@@ -1,4 +1,7 @@
-import type { DomainGraph } from '@evidence-poc/evidence-model-core';
+import {
+  orderContractContexts,
+  type DomainGraph,
+} from '@evidence-poc/evidence-model-core';
 import {
   LIFECYCLE_STAGE_LABELS,
   LIFECYCLE_STAGE_ORDER,
@@ -70,6 +73,17 @@ export const computeSwimlaneLayout = (
   viewMode: CanvasViewMode = 'standard',
 ): DomainGraphLayout => {
   const root = buildLayoutTree(graph, viewMode);
+  const contractOrder = new Map(
+    orderContractContexts(graph).map(({ contextId }, index) => [
+      contextId,
+      index,
+    ]),
+  );
+  // Signing channels precede the ordered contracts; domain contexts follow them.
+  const contextRank = (id: string) =>
+    graph.getEntity(id)?.kind === 'pre_contract'
+      ? -1
+      : (contractOrder.get(id) ?? contractOrder.size);
   const placements = inferJourneyPlacements(graph);
   const ranks = causalRanks(graph);
   const size = measureNodeSize(viewMode);
@@ -186,17 +200,10 @@ export const computeSwimlaneLayout = (
     );
     const contexts = (container.children ?? [])
       .filter((n) => graph.getEntity(n.id)?.category === 'context')
-      .sort((a, b) => {
-        const rank = (id: string) => {
-          const context = graph.getEntity(id);
-          return context?.kind === 'pre_contract'
-            ? 0
-            : context?.kind === 'domain'
-              ? 2
-              : 1;
-        };
-        return rank(a.id) - rank(b.id) || a.id.localeCompare(b.id);
-      });
+      .sort(
+        (a, b) =>
+          contextRank(a.id) - contextRank(b.id) || a.id.localeCompare(b.id),
+      );
     container.children = [
       ...cards.sort((a, b) => a.id.localeCompare(b.id)),
       ...contexts,

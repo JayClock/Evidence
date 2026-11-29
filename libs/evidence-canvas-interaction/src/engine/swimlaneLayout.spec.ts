@@ -187,6 +187,42 @@ describe('responsibility swimlanes', () => {
     expect(domain.x).toBeGreaterThan(column('contract').x);
   });
 
+  it('places the consuming contract above its alphabetically earlier sibling provider', () => {
+    const model = createFixtureDocument();
+    model.entities.push(
+      {
+        type: 'entity',
+        category: 'context',
+        kind: 'contract',
+        id: 'context.a-payment',
+        label: '支付',
+        parentContextRef: 'context.product-sourcing',
+      },
+      {
+        type: 'entity',
+        category: 'evidence',
+        kind: 'other_evidence',
+        id: 'payment.receipt',
+        label: '支付凭证',
+        contextRef: 'context.a-payment',
+      },
+    );
+    model.relationships.push({
+      type: 'relationship',
+      kind: 'references',
+      id: 'delivery-payment',
+      label: '依赖支付凭证',
+      sourceRef: 'evidence.delivery-request',
+      targetRef: 'payment.receipt',
+    });
+    const layout = computeSwimlaneLayout(createDomainGraph(model));
+    const procurement = layout.contextGroupById.get(
+      'context.product-procurement',
+    )!.worldBox;
+    const payment = layout.contextGroupById.get('context.a-payment')!.worldBox;
+    expect(procurement.y + procurement.height).toBeLessThan(payment.y);
+  });
+
   it('keeps anonymous requests and confirmations in the fulfillment stage in causal order', () => {
     const model = createFixtureDocument();
     const request = model.entities.find(
