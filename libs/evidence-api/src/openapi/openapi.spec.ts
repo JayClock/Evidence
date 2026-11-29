@@ -1,4 +1,3 @@
-import { Validator } from '@seriousme/openapi-schema-validator';
 import openapiTS, { astToString } from 'openapi-typescript';
 import ts from 'typescript';
 
@@ -16,6 +15,7 @@ import { fullLifecycle } from '../testing/fixtures.js';
 import { buildDelivery } from '../projector.js';
 import { buildDeliveryContract } from '../delivery/modelDelivery.js';
 import { componentName } from '../delivery/schemaName.js';
+import { assertOpenApiContract } from './validateContract.js';
 
 const addSample = (
   model: ReturnType<typeof procurementEvolution>[number],
@@ -73,7 +73,6 @@ const diagnosticText = (diagnostics: readonly ts.Diagnostic[]): string[] =>
   );
 
 const stages = procurementEvolution();
-const validator = new Validator();
 
 describe('OpenAPI consumer contract', () => {
   it.each(stages.map((document, index) => [index + 1, document] as const))(
@@ -81,9 +80,8 @@ describe('OpenAPI consumer contract', () => {
     async (_stage, document) => {
       const snapshot = buildDelivery(document);
       const original = JSON.stringify(snapshot);
-      const result = await validator.validate({ ...snapshot.openapi });
-      expect(result.valid, JSON.stringify(result.errors)).toBe(true);
-      expect(validator.version).toBe('3.1');
+      await assertOpenApiContract(snapshot.openapi);
+      expect(snapshot.openapi.openapi).toMatch(/^3\.1\./);
       expect(contractProblems(snapshot.openapi)).toEqual([]);
       expect(JSON.stringify(snapshot)).toBe(original);
       // The whole generated surface must reject server-owned values, not just one sample route.
@@ -116,8 +114,7 @@ describe('OpenAPI consumer contract', () => {
   it('also validates the full saved model through the same generation path', async () => {
     const { document } = await readModelRoot(fullLifecycle().modelRoot);
     const contract = buildDelivery(document).openapi;
-    const result = await validator.validate({ ...contract });
-    expect(result.valid, JSON.stringify(result.errors)).toBe(true);
+    await assertOpenApiContract(contract);
     expect(contractProblems(contract)).toEqual([]);
   });
 
@@ -168,9 +165,7 @@ describe('OpenAPI consumer contract', () => {
     });
     expect(Object.values(componentExamples)).toHaveLength(1);
     expect(contractProblems(snapshot.openapi)).toEqual([]);
-    expect((await validator.validate({ ...snapshot.openapi })).valid).toBe(
-      true,
-    );
+    await assertOpenApiContract(snapshot.openapi);
   });
   it.each([
     { label: 'missing', value: {} },
@@ -202,10 +197,36 @@ describe('OpenAPI consumer contract', () => {
   });
 
   it('rejects invalid OpenAPI structure instead of accepting a JSON-shaped object', async () => {
-    const contract = structuredClone(buildDelivery(stages[3]!).openapi);
-    const raw: Record<string, unknown> = { ...contract };
-    raw['info'] = { title: 'Missing version' };
-    expect((await validator.validate(raw)).valid).toBe(false);
+    const contract = buildDelivery(stages[3]!).openapi;
+    await expect(
+      assertOpenApiContract({
+        ...contract,
+        info: { title: 'Missing version' },
+      }),
+    ).rejects.toThrow(/^OPENAPI_INVALID: .*version/);
+  });
+
+  it('accepts a 3.1 patch release and rejects other valid OpenAPI versions', async () => {
+    const contract = {
+      info: { title: 'Version test', version: '1' },
+      paths: {},
+    };
+    await assertOpenApiContract({ ...contract, openapi: '3.1.1' });
+    for (const openapi of ['3.0.3', '3.2.0']) {
+      await expect(
+        assertOpenApiContract({ ...contract, openapi }),
+      ).rejects.toThrow(/^OPENAPI_INVALID:/);
+    }
+  });
+
+  it('rejects a local reference whose component is missing', async () => {
+    const contract = buildDelivery(stages[3]!).openapi;
+    contract.components.schemas['Broken'] = {
+      $ref: '#/components/schemas/Absent',
+    };
+    await expect(assertOpenApiContract(contract)).rejects.toThrow(
+      /^OPENAPI_INVALID:/,
+    );
   });
 
   it.each(['reference', 'duplicate-id', 'path-parameter', 'get-body'] as const)(
