@@ -73,6 +73,11 @@ const diagnosticText = (diagnostics: readonly ts.Diagnostic[]): string[] =>
   );
 
 const stages = procurementEvolution();
+const minimalContract = {
+  openapi: '3.1.1',
+  info: { title: 'Test', version: '1' },
+  paths: {},
+};
 
 describe('OpenAPI consumer contract', () => {
   it.each(stages.map((document, index) => [index + 1, document] as const))(
@@ -196,36 +201,44 @@ describe('OpenAPI consumer contract', () => {
     );
   });
 
-  it('rejects invalid OpenAPI structure instead of accepting a JSON-shaped object', async () => {
-    const contract = buildDelivery(stages[3]!).openapi;
-    await expect(
-      assertOpenApiContract({
-        ...contract,
-        info: { title: 'Missing version' },
-      }),
-    ).rejects.toThrow(/^OPENAPI_INVALID: .*version/);
-  });
+  it.each([
+    {
+      info: { title: 'Missing version' },
+      error: /^OPENAPI_INVALID: .*version/,
+    },
+    {
+      info: { title: 'Numeric version', version: 1 },
+      error: /^OPENAPI_INVALID: .*version/,
+    },
+    { info: { version: '1' }, error: /^OPENAPI_INVALID: .*title/ },
+  ])(
+    'rejects invalid OpenAPI info $info without changing it',
+    async ({ info, error }) => {
+      const contract = { ...minimalContract, info };
+      const original = structuredClone(contract);
+      await expect(assertOpenApiContract(contract)).rejects.toThrow(error);
+      expect(contract).toStrictEqual(original);
+    },
+  );
 
   it('accepts a 3.1 patch release and rejects other valid OpenAPI versions', async () => {
-    const contract = {
-      info: { title: 'Version test', version: '1' },
-      paths: {},
-    };
-    await assertOpenApiContract({ ...contract, openapi: '3.1.1' });
+    await assertOpenApiContract(minimalContract);
     for (const openapi of ['3.0.3', '3.2.0']) {
       await expect(
-        assertOpenApiContract({ ...contract, openapi }),
-      ).rejects.toThrow(/^OPENAPI_INVALID:/);
+        assertOpenApiContract({ ...minimalContract, openapi }),
+      ).rejects.toThrow(/^OPENAPI_INVALID: .*3\.1/);
     }
   });
 
   it('rejects a local reference whose component is missing', async () => {
-    const contract = buildDelivery(stages[3]!).openapi;
-    contract.components.schemas['Broken'] = {
-      $ref: '#/components/schemas/Absent',
+    const contract = {
+      ...minimalContract,
+      components: {
+        schemas: { Broken: { $ref: '#/components/schemas/Absent' } },
+      },
     };
     await expect(assertOpenApiContract(contract)).rejects.toThrow(
-      /^OPENAPI_INVALID:/,
+      /^OPENAPI_INVALID: .*#\/components\/schemas\/Absent/,
     );
   });
 
