@@ -1,0 +1,14 @@
+@keyframes evidence-primary-flow {
+  from {
+    stroke-dashoffset: 26;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .evidence-primary-flow {
+    animation: evidence-primary-flow 2s linear infinite reverse;
+  }
+}

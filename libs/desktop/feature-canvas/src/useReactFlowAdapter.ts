@@ -25,9 +25,6 @@ export interface EntityNodeData extends Record<string, unknown> {
   node: LayoutNode;
   /** Precomputed so the card does not scan the document while panning. */
   summary: CardSummary;
-  storyValues?: Readonly<Record<string, unknown>>;
-  storyStep?: import('./storyFocus').StoryStepMarker;
-  triggeredRuleIds?: readonly string[];
   selected: boolean;
   highlighted: boolean;
   dimmed: boolean;
@@ -44,15 +41,8 @@ export interface ContextNodeData extends Record<string, unknown> {
   outOfScope: boolean;
 }
 
-export interface StoryEdgeAnimation {
-  storyActive?: boolean;
-  storyReversed?: boolean;
-}
-
 /** One routed relationship, drawn as the polyline the layout computed. */
-export interface FulfillmentEdgeData
-  extends Record<string, unknown>,
-    StoryEdgeAnimation {
+export interface FulfillmentEdgeData extends Record<string, unknown> {
   edge: LayoutEdge;
   label: string;
   terminalRemedyKind?: TerminalRemedyKind;
@@ -70,10 +60,7 @@ export interface FulfillmentEdgeData
 }
 
 /** The dashed link that states one request is discharged by one result. */
-export interface PairLinkEdgeData
-  extends Record<string, unknown>,
-    StoryEdgeAnimation {
-  storyDimmed?: boolean;
+export interface PairLinkEdgeData extends Record<string, unknown> {
   points: string;
   outOfScope: boolean;
 }

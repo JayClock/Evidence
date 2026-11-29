@@ -14,7 +14,6 @@ import type {
   LayoutNode,
 } from '@evidence-poc/evidence-canvas-interaction';
 import type { CardSummary } from './cardSummary';
-import type { StoryStepMarker } from './storyFocus';
 
 import {
   CATEGORY_TOKENS,
@@ -33,19 +32,13 @@ interface NodeCardProps {
   highlighted: boolean;
   viewMode: CanvasViewMode;
   summary: CardSummary;
-  storyValues?: Readonly<Record<string, unknown>>;
-  storyStep?: StoryStepMarker;
-  triggeredRuleIds?: readonly string[];
   outOfScope?: boolean;
   hasClarification?: boolean;
   onHover: (nodeId: string | null) => void;
   onSelect: (nodeId: string) => void;
 }
 
-const businessTime = (
-  entity: EntityAST,
-  values?: Readonly<Record<string, unknown>>,
-): string | null => {
+const businessTime = (entity: EntityAST): string | null => {
   if (entity.category !== 'evidence') return null;
   const present = evidenceTimeRolesOf(entity).flatMap((role) => {
     const attribute = timeAttributeOf(entity, role);
@@ -53,12 +46,7 @@ const businessTime = (
   });
   return formatBusinessTimeWindow(
     present.map(({ name }) => name),
-    (name) => {
-      const value = values?.[name];
-      return typeof value === 'string'
-        ? value
-        : present.find((attribute) => attribute.name === name)?.label;
-    },
+    (name) => present.find((attribute) => attribute.name === name)?.label,
   );
 };
 
@@ -173,9 +161,6 @@ export const NodeCard = ({
   highlighted,
   viewMode,
   summary,
-  storyValues,
-  storyStep,
-  triggeredRuleIds,
   outOfScope = false,
   hasClarification = false,
   onHover,
@@ -187,34 +172,26 @@ export const NodeCard = ({
   const primary = routes.find((route) => route.method === 'POST') ?? routes[0];
   const color = entityColor(entity);
   const token = CATEGORY_TOKENS[entity.category];
-  const time = businessTime(entity, storyValues);
+  const time = businessTime(entity);
   const shape = entityShape(entity);
   const standard = viewMode !== 'simplified';
   const expanded = viewMode === 'expanded';
   const fields = summary.attributes.slice(0, expanded ? 3 : 1);
-  const formulas = (summary.ruleFormulas ?? []).filter(
-    (rule) => expanded || triggeredRuleIds?.includes(rule.id),
-  );
+  const formulas = expanded ? summary.ruleFormulas?.slice(0, 2) : undefined;
   const [firstSubject, ...otherSubjects] = summary.subjectMatters;
   const remedies = summary.terminalRemedies.map(
     (kind) => TERMINAL_REMEDY_LABELS[kind],
   );
   const remaining =
     summary.remainingAttributes + summary.attributes.length - fields.length;
-  const storyLabel =
-    storyStep &&
-    (storyStep.status === 'active'
-      ? `当前步骤 ${storyStep.sequence}`
-      : `步骤 ${storyStep.sequence} 完成`);
 
   return (
     <div
       role="button"
       tabIndex={outOfScope ? -1 : 0}
       aria-disabled={outOfScope || undefined}
-      aria-label={`${entity.label}（${entityKindLabel(entity)}）${storyLabel ? ` · ${storyLabel}` : ''}`}
+      aria-label={`${entity.label}（${entityKindLabel(entity)}）`}
       aria-pressed={selected}
-      data-story-step={storyStep?.status}
       data-node-id={entity.id}
       data-category={entity.category}
       data-node-shape={shape}
@@ -258,33 +235,19 @@ export const NodeCard = ({
         }
       }}
     >
-      <header
-        className={[
-          'flex min-w-0 shrink-0 items-center justify-between gap-2 border-b border-workbench-border px-2 py-1.5',
-          storyStep?.status === 'active'
-            ? 'bg-evidence-accent text-white'
-            : storyStep?.status === 'completed'
-              ? 'bg-green-50 text-green-800'
-              : 'bg-workbench-background text-evidence-ink',
-        ].join(' ')}
-      >
+      <header className="flex min-w-0 shrink-0 items-center justify-between gap-2 border-b border-workbench-border bg-workbench-background px-2 py-1.5 text-evidence-ink">
         <span
           className="truncate text-[12px] leading-tight font-semibold"
           title={entity.label}
         >
-          {storyStep ? (
-            <span aria-hidden="true">
-              {storyStep.status === 'active' ? '▶ ' : '✓ '}
-            </span>
-          ) : null}
           {entity.label}
         </span>
         <span
           className="max-w-[48%] shrink-0 truncate rounded px-1.5 py-0.5 text-[9px] leading-tight font-medium"
-          style={storyStep ? undefined : { color, backgroundColor: token.fill }}
-          title={storyLabel ?? `${token.label} · ${entityKindLabel(entity)}`}
+          style={{ color, backgroundColor: token.fill }}
+          title={`${token.label} · ${entityKindLabel(entity)}`}
         >
-          {storyLabel ?? entityKindLabel(entity)}
+          {entityKindLabel(entity)}
         </span>
       </header>
       <div className="flex min-h-0 flex-1 flex-col justify-center gap-0.5 overflow-hidden px-2 text-[9px] leading-tight">
@@ -422,72 +385,45 @@ export const NodeCard = ({
               时间：{time}
             </div>
           ) : null}
-          {fields.map((field) => {
-            const value =
-              storyValues && Object.hasOwn(storyValues, field.name)
-                ? storyValues[field.name]
-                : undefined;
-            const detail =
-              typeof value === 'string' ||
-              typeof value === 'number' ||
-              typeof value === 'boolean'
-                ? String(value)
-                : field.valueType;
-            return (
-              <div
-                key={field.name}
-                className="flex min-w-0 items-center gap-1 text-workbench-body"
-                title={`${field.label}${detail === undefined ? '' : `: ${detail}`}`}
-              >
-                <span className="truncate font-mono">
-                  {field.name}
-                  {detail === undefined ? '' : `: ${detail}`}
-                  {field.key ? ' · 核心要素' : ''}
+          {fields.map((field) => (
+            <div
+              key={field.name}
+              className="flex min-w-0 items-center gap-1 text-workbench-body"
+              title={`${field.label}${field.valueType === undefined ? '' : `: ${field.valueType}`}`}
+            >
+              <span className="truncate font-mono">
+                {field.name}
+                {field.valueType === undefined ? '' : `: ${field.valueType}`}
+                {field.key ? ' · 核心要素' : ''}
+              </span>
+              {!expanded || field.source === undefined ? null : (
+                <span
+                  data-key-data-source={field.source}
+                  title={KEY_DATA_SOURCE_LABELS[field.source]}
+                  className={
+                    isKeyDataResolved(field.source)
+                      ? 'shrink-0 rounded bg-emerald-50 px-1 text-emerald-800'
+                      : 'shrink-0 rounded border border-dashed border-evidence-line px-1 text-evidence-muted'
+                  }
+                >
+                  {KEY_DATA_SOURCE_LABELS[field.source].split('（')[0]}
                 </span>
-                {!expanded || field.source === undefined ? null : (
-                  <span
-                    data-key-data-source={field.source}
-                    title={KEY_DATA_SOURCE_LABELS[field.source]}
-                    className={
-                      isKeyDataResolved(field.source)
-                        ? 'shrink-0 rounded bg-emerald-50 px-1 text-emerald-800'
-                        : 'shrink-0 rounded border border-dashed border-evidence-line px-1 text-evidence-muted'
-                    }
-                  >
-                    {KEY_DATA_SOURCE_LABELS[field.source].split('（')[0]}
-                  </span>
-                )}
-              </div>
-            );
-          })}
+              )}
+            </div>
+          ))}
           {fields.length === 0 ? <span>无属性</span> : null}
           {remaining > 0 ? <span>另有 {remaining} 个字段</span> : null}
-          {formulas
-            .sort(
-              (a, b) =>
-                Number(triggeredRuleIds?.includes(b.id)) -
-                Number(triggeredRuleIds?.includes(a.id)),
-            )
-            .slice(0, expanded ? 2 : 1)
-            .map((rule) => (
-              <div
-                key={rule.id}
-                data-card-rule={rule.id}
-                data-rule-triggered={
-                  triggeredRuleIds?.includes(rule.id) ? 'true' : undefined
-                }
-                style={{
-                  color: triggeredRuleIds?.includes(rule.id)
-                    ? '#b42318'
-                    : undefined,
-                }}
-                className="truncate font-mono text-[8px] text-[#8d6200]"
-                title={`${rule.label} (${rule.kind})\n${rule.expression}`}
-                aria-label={`CEL ${rule.kind}：${rule.expression}`}
-              >
-                ƒ {rule.expression}
-              </div>
-            ))}
+          {formulas?.map((rule) => (
+            <div
+              key={rule.id}
+              data-card-rule={rule.id}
+              className="truncate font-mono text-[8px] text-[#8d6200]"
+              title={`${rule.label} (${rule.kind})\n${rule.expression}`}
+              aria-label={`CEL ${rule.kind}：${rule.expression}`}
+            >
+              ƒ {rule.expression}
+            </div>
+          ))}
           <div className="flex justify-between gap-1">
             <span>核心要素 {summary.keyDataCount}</span>
             {summary.rules.length ? (

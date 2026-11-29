@@ -8,7 +8,6 @@ export {
   type ZoomDirection,
 } from './CanvasViewport.js';
 export { ContextMapView } from './ContextMapView.js';
-export type { CanvasStoryFocus } from './storyFocus.js';
 export type { CanvasViewMode } from '@evidence-poc/evidence-canvas-interaction';
 export { EntityNode, ContextGroupNode } from './EntityNode.js';
 export { FulfillmentEdge, PairLinkEdge } from './FulfillmentEdge.js';

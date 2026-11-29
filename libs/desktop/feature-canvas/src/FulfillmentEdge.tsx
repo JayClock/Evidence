@@ -1,5 +1,6 @@
 import { RELATIONSHIP_FLOW_LABELS } from '@evidence-poc/evidence-schema';
 import type { EdgeProps } from '@xyflow/react';
+import './primaryFlow.css';
 
 import { useCanvasInteraction } from './CanvasInteractionContext';
 import {
@@ -128,15 +129,8 @@ export const FulfillmentEdge = ({ data }: EdgeProps<FulfillmentFlowEdge>) => {
         fill="none"
         stroke={stroke}
         strokeWidth={strokeWidth}
-        strokeDasharray={
-          data.storyActive && flowKind !== 'escalation'
-            ? '8 5'
-            : strokeDasharray
-        }
-        className={data.storyActive ? 'evidence-story-flow' : undefined}
-        data-story-edge={data.storyActive ? '' : undefined}
+        strokeDasharray={strokeDasharray}
         style={{
-          animationDirection: data.storyReversed ? 'reverse' : 'normal',
           pointerEvents: interactive ? 'stroke' : 'none',
           strokeLinecap: 'round',
           strokeLinejoin: 'round',
@@ -157,7 +151,7 @@ export const FulfillmentEdge = ({ data }: EdgeProps<FulfillmentFlowEdge>) => {
           style={{ pointerEvents: 'none', strokeLinejoin: 'round' }}
         />
       ) : null}
-      {primary && !data.storyActive ? (
+      {primary ? (
         <polyline
           data-primary-pulse=""
           points={points}
@@ -291,15 +285,10 @@ export const PairLinkEdge = ({ data }: EdgeProps<PairLinkFlowEdge>) => {
       data-pair-link=""
       fill="none"
       stroke={PAIR_LINK_COLOR}
-      strokeWidth={data.storyActive ? 2 : 1}
-      strokeDasharray={data.storyActive ? '8 5' : '3 3'}
-      className={data.storyActive ? 'evidence-story-flow' : undefined}
-      data-story-edge={data.storyActive ? '' : undefined}
-      opacity={data.outOfScope ? 0.15 : data.storyDimmed ? 0.16 : 1}
-      style={{
-        pointerEvents: 'none',
-        animationDirection: data.storyReversed ? 'reverse' : 'normal',
-      }}
+      strokeWidth={1}
+      strokeDasharray="3 3"
+      opacity={data.outOfScope ? 0.15 : 1}
+      style={{ pointerEvents: 'none' }}
     />
   );
 };

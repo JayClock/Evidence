@@ -1,7 +1,6 @@
 // The engine ships its structural styles beside its JavaScript; the layer must
 // travel with the component, not with the app that happens to host it.
 import '@xyflow/react/dist/style.css';
-import './storyPlayback.css';
 
 import { Radar } from 'lucide-react';
 
@@ -50,7 +49,6 @@ import {
   CanvasInteractionProvider,
   type CanvasInteraction,
 } from './CanvasInteractionContext';
-import { applyStoryFocus, type CanvasStoryFocus } from './storyFocus';
 import { LifecycleSwimlaneOverlay } from './LifecycleSwimlaneOverlay';
 import type { CanvasEvidenceClarification } from './EvidenceInquiryPopover';
 import { BusinessLegend } from './BusinessLegend';
@@ -111,10 +109,6 @@ interface CanvasViewportProps {
    * the viewport only hands it the zoom maths it owns.
    */
   hud?: (controls: CanvasHudControls) => ReactNode;
-  /** Temporarily show all contexts without changing the fitted editing scope. */
-  storyActive?: boolean;
-  /** A declared story step takes precedence over hover and selection focus. */
-  storyFocus?: CanvasStoryFocus | null;
   /** Rings the objects a pending agent patch touches. */
   overlay?: ModelOverlay | null;
   diagnostics?: DiagnosticIndex;
@@ -236,8 +230,6 @@ const CanvasSurface = ({
   focusRequest = null,
   zoomCommand = null,
   hud,
-  storyActive = false,
-  storyFocus = null,
   viewportMemory,
   overlay = null,
   diagnostics,
@@ -287,7 +279,6 @@ const CanvasSurface = ({
   // furniture, and furniture should not take the corner by default.
   const [minimapOpen, setMinimapOpen] = useState(false);
 
-  const displayedScope = storyActive ? null : scope;
   const summaries = useMemo(
     () => summarizeCards(document, graph),
     [document, graph],
@@ -315,48 +306,44 @@ const CanvasSurface = ({
 
   const { nodes, edges } = useMemo(
     () =>
-      applyStoryFocus(
-        convertLayoutToReactFlow({
-          layout,
-          document,
-          selection,
-          highlightedNodeIds: selectedHighlight.nodeIds,
-          highlightedEdgeIds: selectedHighlight.edgeIds,
-          highlightedContextIds: selectedHighlight.contextIds,
-          dimmed: selectedHighlight.dimmed,
-          scope: displayedScope,
-          overlay,
-          summaries,
-          hoveredEdgeId,
-          viewMode,
-          ...(diagnostics === undefined ? {} : { diagnostics }),
-        }),
-        storyFocus,
-      ),
+      convertLayoutToReactFlow({
+        layout,
+        document,
+        selection,
+        highlightedNodeIds: selectedHighlight.nodeIds,
+        highlightedEdgeIds: selectedHighlight.edgeIds,
+        highlightedContextIds: selectedHighlight.contextIds,
+        dimmed: selectedHighlight.dimmed,
+        scope,
+        overlay,
+        summaries,
+        hoveredEdgeId,
+        viewMode,
+        ...(diagnostics === undefined ? {} : { diagnostics }),
+      }),
     [
       layout,
       document,
       selection,
       selectedHighlight,
-      displayedScope,
+      scope,
       overlay,
       summaries,
       hoveredEdgeId,
       viewMode,
       diagnostics,
-      storyFocus,
     ],
   );
 
   const fitContentBounds = useCallback(
     (duration: number) => {
       if (!viewportSized) return;
-      void fitBounds(boundsOf(layout, displayedScope), {
+      void fitBounds(boundsOf(layout, scope), {
         padding: 0.08,
         duration,
       });
     },
-    [fitBounds, layout, displayedScope, viewportSized],
+    [fitBounds, layout, scope, viewportSized],
   );
   const fitToContent = useCallback(
     () => fitContentBounds(reducedMotion() ? 0 : 180),
@@ -537,7 +524,7 @@ const CanvasSurface = ({
   useEffect(() => {
     if (
       !viewportInitialized ||
-      storyFocus !== null ||
+      !viewportSized ||
       focusRequest === null ||
       lastFocusToken.current === focusRequest.token
     ) {
@@ -571,36 +558,11 @@ const CanvasSurface = ({
     setCenter,
     getZoom,
     viewportInitialized,
-    storyFocus,
+    viewportSized,
   ]);
 
-  const lastStoryFocus = useRef<string | null>(null);
   useEffect(() => {
-    if (storyFocus === null) {
-      lastStoryFocus.current = null;
-      return;
-    }
-    if (!viewportInitialized || !viewportSized) return;
-    const box = layout.nodeById.get(storyFocus.activeEntityId)?.worldBox;
-    if (!box) return;
-    // Re-layout can move the current entity without changing its business facts.
-    const key = `${storyFocus.focusKey}:${box.x}:${box.y}:${box.width}:${box.height}`;
-    if (lastStoryFocus.current === key) return;
-    lastStoryFocus.current = key;
-    void setCenter(box.x + box.width / 2, box.y + box.height / 2, {
-      zoom: 1.15,
-      duration: reducedMotion() ? 0 : 600,
-    });
-  }, [storyFocus, layout, setCenter, viewportInitialized, viewportSized]);
-
-  useEffect(() => {
-    if (
-      !frameRequest?.length ||
-      storyFocus !== null ||
-      !viewportInitialized ||
-      !viewportSized
-    )
-      return;
+    if (!frameRequest?.length || !viewportInitialized || !viewportSized) return;
     const boxes = frameRequest.map((id) => layout.nodeById.get(id)?.worldBox);
     if (boxes.some((box) => box === undefined)) return;
     const nodes = boxes.filter((box) => box !== undefined);
@@ -621,7 +583,6 @@ const CanvasSurface = ({
     frameRequest,
     layout,
     onFrameComplete,
-    storyFocus,
     viewportInitialized,
     viewportSized,
   ]);
@@ -731,11 +692,8 @@ const CanvasSurface = ({
                   milestones={layout.journeyMilestones}
                   regions={layout.swimlaneRegions ?? []}
                   activeStage={
-                    layout.nodeById.get(
-                      storyFocus?.activeEntityId ?? selection.nodeId ?? '',
-                    )?.journey?.stage
+                    layout.nodeById.get(selection.nodeId ?? '')?.journey?.stage
                   }
-                  activeFlowKind={storyFocus?.flowKind}
                 />
               ) : null}
               <div
@@ -762,7 +720,7 @@ const CanvasSurface = ({
                 <DiagnosticMarkers
                   index={diagnostics}
                   layout={layout}
-                  scope={displayedScope}
+                  scope={scope}
                   onOpen={onOpenIssues}
                 />
               ) : null}
@@ -809,12 +767,6 @@ const CanvasSurface = ({
       ) : null}
 
       <BusinessLegend compact viewMode={viewMode} />
-
-      {storyFocus?.activityLabel ? (
-        <p className="pointer-events-none absolute inset-x-4 top-12 z-20 mx-auto w-fit max-w-full rounded-md border border-evidence-line bg-evidence-surface px-3 py-2 text-center text-xs wrap-anywhere text-evidence-ink shadow-sm">
-          {storyFocus.activityLabel}
-        </p>
-      ) : null}
 
       {storming === undefined ? null : (
         <CanvasStormingBar

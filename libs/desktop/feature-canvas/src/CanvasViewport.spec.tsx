@@ -118,53 +118,6 @@ describe('CanvasViewport', () => {
     );
   });
 
-  it('temporarily shows the whole journey for playback without fitting again', async () => {
-    vi.stubGlobal('matchMedia', () => ({ matches: true }));
-    const scope = computeContextScope(layout, 'context.catalog');
-    const Harness = () => {
-      const [playing, setPlaying] = useState(false);
-      return (
-        <>
-          <button type="button" onClick={() => setPlaying(!playing)}>
-            切换放映
-          </button>
-          <CanvasViewport
-            document={document}
-            graph={graph}
-            layout={layout}
-            scope={scope}
-            storyActive={playing}
-            viewMode="standard"
-            selection={{ nodeId: null, attributeName: null }}
-            focusRequest={null}
-            zoomCommand={null}
-            onSelect={vi.fn()}
-            onClearSelection={vi.fn()}
-          />
-        </>
-      );
-    };
-    const { container } = render(<Harness />);
-    await waitFor(() =>
-      expect(viewportTransform(container)).not.toBe(
-        'translate(0px,0px) scale(1)',
-      ),
-    );
-    const before = viewportTransform(container);
-    const request = () =>
-      container.querySelector('[data-node-id="evidence.request"]');
-    const toggle = screen.getByRole('button', { name: '切换放映' });
-    expect(request()).toHaveAttribute('aria-disabled', 'true');
-    fireEvent.click(toggle);
-    expect(request()).not.toHaveAttribute('aria-disabled');
-    expect(viewportTransform(container)).toBe(before);
-    fireEvent.click(toggle);
-    expect(request()).toHaveAttribute('aria-disabled', 'true');
-    expect(viewportTransform(container)).toBe(before);
-    expect(
-      container.querySelector('[data-milestone-stage="rfp"]'),
-    ).not.toBeNull();
-  });
   it('keeps breach markers visible without hover and alongside diagnostics', () => {
     const marked = {
       ...layout,
@@ -188,38 +141,6 @@ describe('CanvasViewport', () => {
       '6 4',
     );
   });
-  it('lights the remedy corridor and renders the active scenario timestamp without changing geometry', () => {
-    const model = structuredClone(document);
-    model.relationships.find(
-      (r) => r.sourceRef === 'evidence.confirmation' && r.kind === 'references',
-    )!.flowKind = 'breach_compensation';
-    const journeyGraph = createDomainGraph(model);
-    const journey = computeSwimlaneLayout(journeyGraph);
-    const before = JSON.stringify(journey.nodes);
-    const { container } = setup({
-      document: model,
-      graph: journeyGraph,
-      layout: journey,
-      storyFocus: {
-        activeEntityId: 'evidence.confirmation',
-        dependencyEntityIds: ['evidence.request'],
-        flowKind: 'breach_compensation',
-        activeValues: { confirmed_at: '2026-02-12T09:00:00Z' },
-        focusKey: 'late:confirmation',
-      },
-    });
-    expect(
-      container.querySelector('[data-story-corridor="breach_compensation"]'),
-    ).not.toBeNull();
-    expect(
-      container.querySelector('[data-id="evidence.confirmation"]'),
-    ).toHaveClass('evidence-story-breach');
-    expect(
-      screen.getByLabelText('盖章确认：2026-02-12T09:00:00Z'),
-    ).toBeInTheDocument();
-    expect(JSON.stringify(journey.nodes)).toBe(before);
-  });
-
   it('shows explicit subjects, compensation and only the typed handoff as a remedy endpoint', () => {
     const model = createDesktopFixture();
     for (const [id, label] of [
@@ -474,61 +395,6 @@ describe('CanvasViewport', () => {
     fireEvent.click(screen.getByRole('button', { name: /缩放 \d+%/ }));
 
     expect(onClearSelection).not.toHaveBeenCalled();
-  });
-
-  it('centres story documents at 1.15 zoom, overrides hover dimming and restores normal rendering on exit', async () => {
-    vi.stubGlobal('matchMedia', () => ({ matches: true }));
-    const props = {
-      document,
-      graph,
-      layout,
-      viewMode: 'standard' as const,
-      selection: { nodeId: null, attributeName: null },
-      focusRequest: null,
-      zoomCommand: null,
-      onSelect: vi.fn(),
-      onClearSelection: vi.fn(),
-    };
-    const focus = {
-      activeEntityId: 'evidence.confirmation',
-      dependencyEntityIds: ['evidence.request'],
-      focusKey: 'flow:confirmation',
-    };
-    const { container, rerender } = render(
-      <CanvasViewport {...props} storyFocus={focus} />,
-    );
-    const wrapper = container.querySelector(
-      '[data-id="evidence.confirmation"]',
-    );
-    expect(wrapper).toHaveClass('evidence-story-active');
-    expect(container.querySelector('[data-id="role.inventory"]')).toHaveStyle({
-      opacity: '0.35',
-    });
-    expect(container.querySelectorAll('[data-story-edge]')).toHaveLength(2);
-    await waitFor(() =>
-      expect(viewportTransform(container)).toContain('scale(1.15)'),
-    );
-    const before = viewportTransform(container);
-    rerender(
-      <CanvasViewport
-        {...props}
-        storyFocus={{
-          activeEntityId: 'evidence.request',
-          dependencyEntityIds: [],
-          focusKey: 'flow:request',
-        }}
-      />,
-    );
-    await waitFor(() => expect(viewportTransform(container)).not.toBe(before));
-    expect(container.querySelector('[data-id="evidence.request"]')).toHaveClass(
-      'evidence-story-active',
-    );
-    rerender(<CanvasViewport {...props} storyFocus={null} />);
-    expect(container.querySelector('.evidence-story-active')).toBeNull();
-    expect(container.querySelector('[data-story-edge]')).toBeNull();
-    expect(
-      container.querySelector('[data-id="role.inventory"]'),
-    ).not.toHaveStyle({ opacity: '0.35' });
   });
 
   it('waits for all grown evidence to be laid out before framing the batch', async () => {

@@ -18,9 +18,6 @@ export const EntityNode = ({ data }: NodeProps<EntityFlowNode>) => {
       node={data.node}
       viewMode={viewMode}
       summary={data.summary}
-      storyValues={data.storyValues}
-      storyStep={data.storyStep}
-      triggeredRuleIds={data.triggeredRuleIds}
       selected={data.selected}
       highlighted={data.highlighted}
       dimmed={data.dimmed}

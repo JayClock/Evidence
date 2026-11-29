@@ -6,7 +6,6 @@ import {
 import {
   LIFECYCLE_STAGE_ENGLISH_LABELS,
   type LifecycleStage,
-  type RelationshipFlowKind,
 } from '@evidence-poc/evidence-schema';
 
 export const LifecycleSwimlaneOverlay = ({
@@ -15,14 +14,12 @@ export const LifecycleSwimlaneOverlay = ({
   milestones,
   regions,
   activeStage,
-  activeFlowKind,
 }: {
   width: number;
   height: number;
   milestones: readonly JourneyMilestone[];
   regions: readonly SwimlaneRegion[];
   activeStage?: LifecycleStage;
-  activeFlowKind?: RelationshipFlowKind;
 }) => (
   <div
     role="group"
@@ -38,13 +35,6 @@ export const LifecycleSwimlaneOverlay = ({
           data-swimlane-kind={kind}
           data-responsible-role={roleId}
           data-corridor-kind={corridorKind}
-          data-story-corridor={
-            kind === 'corridor' &&
-            corridorKind === 'remedy_corridor' &&
-            activeFlowKind !== 'primary'
-              ? activeFlowKind
-              : undefined
-          }
           className={
             kind === 'lane'
               ? 'absolute border-y border-evidence-line bg-workbench-subtle/40 px-3 py-2 text-[11px] text-evidence-muted'
@@ -68,8 +58,8 @@ export const LifecycleSwimlaneOverlay = ({
       <div
         key={stage}
         data-milestone-stage={stage}
-        data-story-milestone={stage === activeStage ? stage : undefined}
-        className="absolute top-0 flex h-16 flex-col justify-center border-b border-evidence-line bg-workbench-subtle px-3 text-evidence-ink data-[story-milestone]:border-b-4 data-[story-milestone]:border-b-evidence-accent"
+        data-active={stage === activeStage ? '' : undefined}
+        className="absolute top-0 flex h-16 flex-col justify-center border-b border-evidence-line bg-workbench-subtle px-3 text-evidence-ink data-[active]:border-b-4 data-[active]:border-b-evidence-accent"
         style={{ left: x, width: columnWidth }}
       >
         <span className="text-sm font-semibold">{label}</span>
