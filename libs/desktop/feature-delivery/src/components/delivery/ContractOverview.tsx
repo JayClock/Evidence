@@ -77,7 +77,7 @@ export const ContractOverview = ({
       )}
     </section>
     <section aria-label="路由契约">
-      <h3 className="mb-2 font-semibold">路由契约 {preview.routes.length}</h3>
+      <h3 className="mb-2 font-semibold">路由契约 {bindings.length}</h3>
       {bindings.length ? (
         <ul className="divide-y divide-workbench-border">
           {bindings.map((route) => (

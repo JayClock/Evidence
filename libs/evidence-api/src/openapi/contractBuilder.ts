@@ -108,6 +108,16 @@ const exampleEntries = (
     },
   ]);
 
+const requestValue = (
+  route: DeliveryRoute,
+  value: ExampleValue,
+): ExampleValue =>
+  Object.fromEntries(
+    route.fields
+      .filter(({ name }) => Object.hasOwn(value, name))
+      .map(({ name }) => [name, value[name]]),
+  );
+
 export const examplesForSchemas = (
   routes: readonly DeliveryRoute[],
 ): Record<string, ExampleObject> =>
@@ -139,13 +149,7 @@ const requestBody = (route: DeliveryRoute): ZodRequestBody => ({
         ? {}
         : {
             examples: Object.fromEntries(
-              exampleEntries(route, (value) =>
-                Object.fromEntries(
-                  route.fields
-                    .filter(({ name }) => Object.hasOwn(value, name))
-                    .map(({ name }) => [name, value[name]]),
-                ),
-              ),
+              exampleEntries(route, (value) => requestValue(route, value)),
             ),
           }),
     },
@@ -176,6 +180,22 @@ const responseValue = (
         total: 1,
       }
     : { ...value, _links: links };
+
+/** The same named request and HAL response bodies published in the OpenAPI operation. */
+export const reviewExamplesOf = (
+  route: DeliveryRoute,
+  links: readonly HypermediaLink[],
+) => {
+  if (route.examples.length === 0) return [];
+  const hal = halLinksFor(links, route.id);
+  return route.examples.map((example) => ({
+    ...example,
+    ...(route.method === 'POST'
+      ? { requestBody: requestValue(route, example.value) }
+      : {}),
+    responseBody: responseValue(route, example.value, hal),
+  }));
+};
 
 const locationHeader = (
   route: DeliveryRoute,

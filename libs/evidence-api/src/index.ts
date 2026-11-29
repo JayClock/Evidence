@@ -136,3 +136,4 @@ export {
   validateDeliveryExamples,
 } from './delivery/modelDelivery.js';
 export { assertOpenApiContract } from './openapi/validateContract.js';
+export { reviewExamplesOf } from './openapi/contractBuilder.js';

@@ -87,6 +87,9 @@ export const checkNativeApiSensor = async ({
       severity: mode === 'release' ? 'block' : 'warn',
       code: 'API_BREAKING_CHANGE',
       message: `${change.operation ?? ''} ${change.path ?? ''}: ${change.text}`,
+      ...(change.operation && change.path
+        ? { apiOperation: { method: change.operation, path: change.path } }
+        : {}),
       ...(route === undefined ? {} : { targetNodeId: route.entityRef }),
     });
   }

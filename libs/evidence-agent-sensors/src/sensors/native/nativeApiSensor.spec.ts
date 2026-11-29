@@ -116,6 +116,7 @@ describe('API sensor', () => {
         code: 'API_BREAKING_CHANGE',
         severity: 'warn',
         targetNodeId: 'confirmation.payment',
+        apiOperation: { method: 'GET', path: '/payments/{paymentId}' },
       }),
     );
     expect(release.issues).toContainEqual(

@@ -3,6 +3,8 @@ import type { DomainModelDocument } from '@evidence-poc/evidence-schema';
 import type {
   DeliveryContract,
   DeliveryField,
+  DeliveryRoute,
+  HypermediaLink,
 } from '@evidence-poc/evidence-api';
 import type {
   ApiCoverageSummary,
@@ -36,6 +38,22 @@ export interface LiveRouteBinding {
   fields: readonly DeliveryField[];
 }
 
+export interface DeliveryReviewRoute extends Readonly<DeliveryRoute> {
+  readonly entityLabel: string;
+  readonly examples: readonly (DeliveryRoute['examples'][number] & {
+    readonly requestBody?: Record<string, unknown>;
+    readonly responseBody: Record<string, unknown>;
+  })[];
+}
+
+export interface DeliveryHypermediaEdge
+  extends Readonly<
+    Pick<HypermediaLink, 'rel' | 'method' | 'href' | 'breachBranch'>
+  > {
+  readonly fromRouteId: string;
+  readonly toRouteId: string;
+}
+
 export interface LiveDeliveryPreview {
   revision: number;
   modelDigest: string;
@@ -48,7 +66,10 @@ export interface LiveDeliveryPreview {
   changeLog: string;
   apiSummary: ApiCoverageSummary;
   issues: readonly SensorIssue[];
+  /** Lightweight field/role badges consumed by the canvas. */
   bindings: readonly LiveRouteBinding[];
+  reviewRoutes: readonly DeliveryReviewRoute[];
+  hypermedia: readonly DeliveryHypermediaEdge[];
 }
 
 export type LiveDeliveryResult =

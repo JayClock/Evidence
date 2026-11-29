@@ -49,9 +49,93 @@ describe('live delivery IPC', () => {
       analysis: {
         revision: 7,
         diff: expect.any(Object),
+        reviewRoutes: expect.arrayContaining([
+          expect.objectContaining({
+            purpose: 'sign',
+            entityLabel: '新合同',
+            entityRef: 'contract.product-procurement',
+          }),
+        ]),
         artifacts: expect.arrayContaining([
           expect.objectContaining({ path: 'openapi.json' }),
           expect.objectContaining({ path: 'draft-status.json' }),
+        ]),
+      },
+    });
+  });
+
+  it('projects a remedy, its named wire examples and its conditional HAL entrance', async () => {
+    registerDeliveryIpc();
+    const { document } = await readModelRoot(
+      path.resolve(
+        import.meta.dirname,
+        '../../../../examples/full-spectrum-procurement/.evidence/model',
+      ),
+    );
+    const id = 'route.branch-rel-breach-claims-overdue.req-breach-penalty';
+    const branch = {
+      relationshipRef: 'rel-breach-claims-overdue',
+      breachedRequestRef: 'req-equipment-delivery',
+      kind: 'breach_compensation',
+    };
+    expect(
+      await invoke({
+        rootPath: path.resolve('/draft'),
+        revision: 1,
+        document,
+        baseDocument: document,
+      }),
+    ).toMatchObject({
+      success: true,
+      analysis: {
+        reviewRoutes: expect.arrayContaining([
+          expect.objectContaining({
+            id,
+            purpose: 'compensate',
+            breachBranch: branch,
+            fields: [expect.objectContaining({ name: 'overdue_days' })],
+            derived: [
+              expect.objectContaining({
+                name: 'claimed_penalty_amount',
+                ruleRef: 'rule-derive-penalty-amount',
+              }),
+            ],
+            stamped: expect.arrayContaining([
+              expect.objectContaining({ name: 'started_at' }),
+            ]),
+            responses: expect.arrayContaining([
+              expect.objectContaining({ status: 409 }),
+            ]),
+            examples: expect.arrayContaining([
+              expect.objectContaining({
+                label: 'late-delivery#step-9',
+                requestBody: { overdue_days: 2 },
+                responseBody: expect.objectContaining({
+                  claimed_penalty_amount: {
+                    minorUnits: 100000,
+                    currency: 'CNY',
+                  },
+                  _links: expect.objectContaining({ self: expect.any(Object) }),
+                }),
+              }),
+            ]),
+            rules: expect.arrayContaining([
+              expect.objectContaining({
+                id: 'rule-derive-penalty-amount',
+                expression: expect.any(String),
+              }),
+            ]),
+          }),
+        ]),
+        hypermedia: expect.arrayContaining([
+          expect.objectContaining({
+            fromRouteId: 'route.read.req-equipment-delivery',
+            toRouteId: id,
+            rel: 'breach:compensate:rel-breach-claims-overdue',
+            method: 'POST',
+            href: expect.stringContaining('/compensations/'),
+            breachBranch: branch,
+          }),
         ]),
       },
     });

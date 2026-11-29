@@ -135,7 +135,6 @@ export type {
 export type {
   DeliveryPreview,
   DeliveryPreviewLink,
-  DeliveryPreviewRoute,
   DeliveryPreviewService,
 } from './projects.js';
 

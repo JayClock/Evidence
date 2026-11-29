@@ -69,14 +69,6 @@ export type OpenProjectDialogResult =
   | { success: false; canceled: true }
   | { success: false; canceled?: false; error: string };
 
-/** One route the delivery contract declares. */
-export interface DeliveryPreviewRoute {
-  method: string;
-  path: string;
-  summary: string;
-  serviceId: string;
-}
-
 /** One service the model splits into, as the delivery hub lists it. */
 export interface DeliveryPreviewService {
   id: string;
@@ -108,7 +100,6 @@ export interface DeliveryPreview {
   modelVersion: string;
   services: readonly DeliveryPreviewService[];
   links: readonly DeliveryPreviewLink[];
-  routes: readonly DeliveryPreviewRoute[];
   /** What the model cannot answer yet, shown instead of hidden. */
   limitations: readonly string[];
 }

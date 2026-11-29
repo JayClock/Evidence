@@ -17,6 +17,8 @@ export interface SensorIssue {
   message: string;
   /** Entity or `entity#attribute` the finding belongs to, when known. */
   targetNodeId?: string;
+  /** Exact operation for contract findings, including an operation removed since the baseline. */
+  apiOperation?: { method: string; path: string };
   contextRef?: string;
   suggestion?: string;
 }

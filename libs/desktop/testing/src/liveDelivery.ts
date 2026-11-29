@@ -1,4 +1,7 @@
-import type { LiveDeliveryPreview } from '@evidence-poc/desktop-contracts/delivery';
+import type {
+  DeliveryReviewRoute,
+  LiveDeliveryPreview,
+} from '@evidence-poc/desktop-contracts/delivery';
 import type { DeliveryPreview } from '@evidence-poc/desktop-contracts/projects';
 
 export const liveDeliveryPreview = (
@@ -14,7 +17,6 @@ export const liveDeliveryPreview = (
     modelVersion: '1.0',
     services: [],
     links: [],
-    routes: [],
     limitations: [],
   },
   openapi: {
@@ -49,4 +51,186 @@ export const liveDeliveryPreview = (
   },
   issues: [],
   bindings: [],
+  reviewRoutes: [],
+  hypermedia: [],
 });
+
+export function reviewRoute(
+  id: string,
+  purpose: DeliveryReviewRoute['purpose'],
+  overrides: Partial<DeliveryReviewRoute> = {},
+): DeliveryReviewRoute {
+  return {
+    id,
+    operationId: id,
+    purpose,
+    entityRef: id,
+    entityLabel: id,
+    summary: id,
+    method: purpose === 'read' ? 'GET' : 'POST',
+    path: `/${id}`,
+    itemPath: `/${id}`,
+    contextRef: 'context.trade',
+    serviceId: 'service.trade',
+    contractRef: 'agreement',
+    requestRef: null,
+    confirmationRef: null,
+    exposure: 'external',
+    allowedPartyRoleRefs: ['role.buyer'],
+    shape: 'singleton',
+    responseShape: 'item',
+    parameterEntityRefs: {},
+    fields: [],
+    derived: [],
+    stamped: [],
+    outputFields: [],
+    responses: [],
+    examples: [],
+    rules: [],
+    ...overrides,
+  };
+}
+
+/** Deliberately out of display order; a remedy can itself lead to a legal hand-off. */
+export function flowReviewPreview(): LiveDeliveryPreview {
+  const preview = liveDeliveryPreview();
+  const refund = reviewRoute('refund', 'compensate', {
+    summary: '发起退款',
+    entityLabel: '退款请求',
+    requestRef: 'refund',
+    breachBranch: {
+      kind: 'breach_compensation',
+      relationshipRef: 'late',
+      breachedRequestRef: 'ship',
+      condition: '逾期未发货',
+    },
+    allowedCallbackRoleRefs: ['role.bank'],
+    fields: [
+      {
+        name: 'days',
+        label: '逾期天数',
+        meaning: '逾期天数',
+        valueType: 'int',
+        required: true,
+        reason: 'caller',
+      },
+    ],
+    derived: [
+      {
+        name: 'amount',
+        label: '金额',
+        meaning: '应退款额',
+        valueType: 'decimal',
+        required: true,
+        reason: 'derived',
+        ruleRef: 'rule.amount',
+        ruleExpression: 'days * 10',
+      },
+    ],
+    stamped: [
+      {
+        name: 'started_at',
+        label: '发起时间',
+        meaning: '受理时刻',
+        valueType: 'timestamp',
+        required: true,
+        reason: 'service-time',
+      },
+    ],
+    responses: [
+      { status: 202, description: '异步受理' },
+      { status: 409, description: '状态冲突' },
+    ],
+    examples: [1, 3].map((days) => ({
+      label: `late#${days}`,
+      value: { days, amount: days * 10 },
+      requestBody: { days },
+      responseBody: {
+        days,
+        amount: days * 10,
+        _links: { self: { href: '/refund' } },
+      },
+    })),
+  });
+  const escalation = reviewRoute('dispute', 'escalate', {
+    summary: '登记仲裁移交',
+    breachBranch: {
+      kind: 'escalation',
+      remedyKind: 'arbitration',
+      relationshipRef: 'unpaid',
+      breachedRequestRef: 'refund',
+      condition: '退款仍未到账',
+    },
+  });
+  return {
+    ...preview,
+    reviewRoutes: [
+      escalation,
+      reviewRoute('receipt', 'confirm', {
+        requestRef: 'ship',
+        summary: '确认发货',
+      }),
+      reviewRoute('product', 'read', { entityLabel: '商品台账' }),
+      reviewRoute('read-ship', 'read', {
+        entityRef: 'ship',
+        path: '/ship',
+        summary: '查询发货',
+        outputFields: refund.fields,
+      }),
+      refund,
+      reviewRoute('agreement', 'sign'),
+      reviewRoute('quote', 'propose'),
+      reviewRoute('refund-result', 'confirm', {
+        requestRef: 'refund',
+        summary: '登记退款结果',
+      }),
+      reviewRoute('ship', 'request', {
+        requestRef: 'ship',
+        summary: '发起发货',
+      }),
+      reviewRoute('rfp', 'open'),
+      reviewRoute('pay', 'request', { requestRef: 'pay', summary: '发起付款' }),
+    ],
+    hypermedia: [
+      {
+        fromRouteId: 'refund',
+        toRouteId: 'refund-result',
+        rel: 'next:refund-result',
+        method: 'POST',
+        href: '/refund-result',
+      },
+      {
+        fromRouteId: 'read-ship',
+        toRouteId: 'refund',
+        rel: 'breach:compensate:late',
+        method: 'POST',
+        href: '/refund',
+        breachBranch: refund.breachBranch!,
+      },
+    ],
+    diff: {
+      ...preview.diff!,
+      hasBreakingChanges: true,
+      changes: [
+        {
+          id: 'request-property-removed',
+          level: 3,
+          path: '/refund',
+          operation: 'POST',
+          text: '移除输入字段 amount',
+        },
+      ],
+    },
+    issues: [
+      {
+        issueId: 'issue.refund',
+        source: 'audit_api',
+        code: 'API_INVALID',
+        severity: 'block',
+        targetNodeId: 'refund',
+        message: '缺少退款凭证',
+        suggestion: '补充退款凭证',
+      },
+    ],
+  };
+}

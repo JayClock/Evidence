@@ -1,4 +1,5 @@
 import { checkNativeApiSensor } from '@evidence-poc/evidence-agent-sensors';
+import type { DeliveryPreview } from '@evidence-poc/desktop-contracts/projects';
 import type {
   LiveDeliveryArtifact,
   LiveDeliveryInput,
@@ -9,8 +10,8 @@ import path from 'node:path';
 import {
   allowedCallerRoleRefs,
   deliveryFilesOf,
+  reviewExamplesOf,
   type DeliveryBundle,
-  type DeliveryService,
 } from '@evidence-poc/evidence-api';
 
 /**
@@ -19,44 +20,6 @@ import {
  * Live previews show the authoring revision; saved MCP hand-offs read disk.
  * Automatic draft delivery writes a separate, validated subset.
  */
-
-/** One route as the preview lists it. */
-export interface DeliveryPreviewRoute {
-  method: string;
-  path: string;
-  summary: string;
-  serviceId: string;
-}
-
-/** What the delivery hub shows before anything is written. */
-export interface DeliveryPreview {
-  modelId: string;
-  modelName: string;
-  modelVersion: string;
-  services: readonly {
-    id: string;
-    name: string;
-    kind: DeliveryService['kind'];
-    contextRef: string;
-    supplies: readonly string[];
-    consumes: readonly string[];
-    notes: string;
-    routePrefixes: readonly string[];
-    routes: readonly string[];
-    routeCount: number;
-  }[];
-  links: readonly {
-    id: string;
-    from: string;
-    to: string;
-    kind: string;
-    mode: string;
-    label: string;
-    viaRef: string;
-  }[];
-  routes: readonly DeliveryPreviewRoute[];
-  limitations: readonly string[];
-}
 
 /**
  * The preview the hub renders.
@@ -92,12 +55,6 @@ export const previewOf = (bundle: DeliveryBundle): DeliveryPreview => {
       routeCount: countByService.get(service.id) ?? 0,
     })),
     links: bundle.links.map((link) => ({ ...link })),
-    routes: bundle.routes.map((route) => ({
-      method: route.method,
-      path: route.path,
-      summary: route.summary,
-      serviceId: route.serviceId,
-    })),
     limitations: [...bundle.limitations],
   };
 };
@@ -163,6 +120,10 @@ export const livePreviewOf = async (
     baseDocument: input.baseDocument,
   });
   const diff = outcome.diff;
+  const { routes, hypermedia } = outcome.snapshot;
+  const labels = new Map(
+    input.document.entities.map(({ id, label }) => [id, label]),
+  );
   const metadata = {
     modelDigest: outcome.snapshot.digests.model,
     baseModelDigest: diff?.baseModelDigest ?? null,
@@ -179,7 +140,22 @@ export const livePreviewOf = async (
       : {}),
     diff,
     apiSummary: outcome.summary,
-    bindings: outcome.snapshot.routes.map((route) => ({
+    reviewRoutes: routes.map((route) => ({
+      ...route,
+      entityLabel: labels.get(route.entityRef) ?? route.entityRef,
+      examples: reviewExamplesOf(route, hypermedia),
+    })),
+    hypermedia: hypermedia.map(
+      ({ sourceRouteId, targetRouteId, rel, href, method, breachBranch }) => ({
+        fromRouteId: sourceRouteId,
+        toRouteId: targetRouteId,
+        rel,
+        href,
+        method,
+        ...(breachBranch ? { breachBranch } : {}),
+      }),
+    ),
+    bindings: routes.map((route) => ({
       id: route.id,
       entityRef: route.entityRef,
       method: route.method,

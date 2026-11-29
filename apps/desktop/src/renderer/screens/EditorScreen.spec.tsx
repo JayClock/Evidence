@@ -576,7 +576,6 @@ describe('EditorScreen', () => {
             },
           ],
           links: [],
-          routes: [],
           limitations: [],
         },
       },
