@@ -606,13 +606,22 @@ describe('EditorScreen', () => {
 
     const hub = await screen.findByRole('dialog', { name: '交付与导出中枢' });
     expect(
-      await within(hub).findByRole('button', { name: /OpenAPI 契约/ }),
+      await within(hub).findByRole('navigation', { name: '业务流骨架' }),
     ).toBeInTheDocument();
+    expect(
+      within(hub).getByRole('button', { name: '业务流审核', pressed: true }),
+    ).toBeVisible();
     expect(preview).toHaveBeenLastCalledWith(
       expect.objectContaining({ includeArtifacts: true }),
     );
-    fireEvent.click(within(hub).getByRole('button', { name: '契约全览' }));
+    fireEvent.click(within(hub).getByRole('button', { name: '服务边界' }));
     expect(within(hub).getByText('核心履约')).toBeInTheDocument();
+    fireEvent.click(
+      within(hub).getByRole('button', { name: '原始产物与变更日志' }),
+    );
+    expect(
+      within(hub).getByLabelText('openapi.json 文件内容'),
+    ).toHaveTextContent('3.1.0');
     expect(api.calls.deliveryLivePreview).toContain('/models/procurement');
     expect(
       within(hub).queryByRole('button', { name: '导出当前草稿' }),

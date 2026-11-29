@@ -1,6 +1,9 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, expect, it, vi } from 'vitest';
-import { liveDeliveryPreview } from '@evidence-poc/desktop-testing/liveDelivery';
+import {
+  liveDeliveryPreview,
+  reviewRoute,
+} from '@evidence-poc/desktop-testing/liveDelivery';
 import { IncrementalDiffPanel } from './IncrementalDiffPanel';
 
 const analysis = () => {
@@ -16,16 +19,11 @@ const analysis = () => {
       path: '/contract',
     },
   ];
-  value.bindings = [
-    {
-      id: 'route.contract',
+  value.reviewRoutes = [
+    reviewRoute('route.contract', 'sign', {
       entityRef: 'evidence.contract',
-      method: 'POST',
       path: '/contract',
-      roleRefs: [],
-      exposure: 'external',
-      fields: [],
-    },
+    }),
   ];
   return value;
 };

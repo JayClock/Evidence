@@ -41,7 +41,7 @@ function ExampleBody({
       <pre
         aria-label={label}
         tabIndex={0}
-        className="max-h-96 overflow-auto overscroll-contain rounded-md bg-slate-800 p-3 text-[11px] leading-relaxed text-slate-100"
+        className="max-h-96 overflow-auto overscroll-contain rounded-md bg-slate-800 p-3 text-[11px] leading-relaxed whitespace-pre-wrap text-slate-100"
       >
         <code>{text}</code>
       </pre>

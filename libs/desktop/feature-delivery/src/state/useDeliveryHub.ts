@@ -3,13 +3,11 @@ import { useEffect, useState } from 'react';
 import type { ModelSession } from '@evidence-poc/evidence-model-core';
 import type { DomainModelDocument } from '@evidence-poc/evidence-schema';
 import type { LiveDeliveryPreview } from '@evidence-poc/desktop-contracts/delivery';
-import type { DeliveryPreview } from '@evidence-poc/desktop-contracts/projects';
 
 export interface DeliveryHubController {
   loading: boolean;
   stale: boolean;
   error: string | null;
-  preview: DeliveryPreview | null;
   analysis: LiveDeliveryPreview | null;
 }
 
@@ -79,7 +77,6 @@ export const useDeliveryHub = (
     loading,
     stale,
     error,
-    preview: analysis?.preview ?? null,
     analysis,
   };
 };

@@ -4,8 +4,11 @@ import { afterEach, expect, it, vi } from 'vitest';
 import { flowReviewPreview } from '@evidence-poc/desktop-testing/liveDelivery';
 import { FlowReviewWorkspace } from './FlowReviewWorkspace';
 
-function show(initial: string | null = null, stale = false) {
-  const analysis = flowReviewPreview();
+function show(
+  initial: string | null = null,
+  stale = false,
+  analysis = flowReviewPreview(),
+) {
   const focus = vi.fn();
   function Workspace() {
     const [id, setId] = useState(initial);
@@ -109,12 +112,26 @@ it('opens collapsed queries from either column and distinguishes read outputs fr
   expect(
     inspector().getByRole('table', { name: '输出字段' }),
   ).toHaveTextContent('days');
+  expect(spine.getByRole('checkbox', { name: '显示 GET 查询' })).toBeChecked();
+  fireEvent.click(spine.getByRole('checkbox', { name: '显示 GET 查询' }));
+  expect(spine.queryByRole('button', { name: /查询发货/ })).toBeNull();
   fireEvent.click(inspector().getByRole('button', { name: /发起退款/ }));
   expect(inspector().getByRole('heading', { name: '发起退款' })).toBeVisible();
   fireEvent.click(spine.getByRole('checkbox', { name: '显示 GET 查询' }));
   expect(spine.getByRole('button', { name: /查询发货/ })).toBeVisible();
   fireEvent.click(spine.getByRole('button', { name: /商品台账/ }));
   expect(inspector().getByText(/商品台账/)).toBeVisible();
+});
+
+it('keeps the standalone query list collapsed when a draft contains only reads', () => {
+  const analysis = flowReviewPreview();
+  const { spine } = show(null, false, {
+    ...analysis,
+    reviewRoutes: analysis.reviewRoutes.filter((r) => r.purpose === 'read'),
+  });
+  expect(
+    spine.getByText('独立台账与参考查询（2）').closest('details'),
+  ).not.toHaveAttribute('open');
 });
 
 it('disables copying examples and canvas navigation while viewing a stale snapshot', () => {

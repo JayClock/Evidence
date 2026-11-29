@@ -1,4 +1,5 @@
 import { Badge, Button, cn } from '@evidence-poc/desktop-ui-kit';
+import { useEffect, useRef } from 'react';
 import type {
   FlowReviewNode,
   FlowReviewTree,
@@ -30,10 +31,7 @@ function SpineItem({
   const { route } = node;
   if (!nav.result.visible.has(route.id)) return null;
   const matching = nav.result.matches.has(route.id);
-  const reads = node.attachedReads.filter(
-    (read) =>
-      nav.showReads || nav.filter !== 'all' || nav.selectedId === read.id,
-  );
+  const reads = nav.showReads || nav.filter !== 'all' ? node.attachedReads : [];
   const active = nav.selectedId === route.id;
   return (
     <li
@@ -141,11 +139,24 @@ export function FlowSpineTree({
   onShowReads: (show: boolean) => void;
 }) {
   const { tree, filter, result } = nav;
+  const navRef = useRef<HTMLElement>(null);
+  useEffect(() => {
+    const panel = navRef.current;
+    const active = panel?.querySelector('[aria-current="true"]');
+    if (!panel || !active || panel.scrollHeight <= panel.clientHeight) return;
+    // Reveal a HAL or service-boundary jump without moving focus out of the inspector.
+    const row = active.getBoundingClientRect();
+    const viewport = panel.getBoundingClientRect();
+    if (row.top < viewport.top) panel.scrollTop += row.top - viewport.top;
+    else if (row.bottom > viewport.bottom)
+      panel.scrollTop += row.bottom - viewport.bottom;
+  }, [nav.selectedId, nav.showReads, result]);
   const standalone = tree.standaloneReads.filter((node) =>
     result.visible.has(node.route.id),
   );
   return (
     <nav
+      ref={navRef}
       aria-label="业务流骨架"
       className="flex min-w-0 flex-col gap-4 bg-workbench-background p-3 text-xs [overflow-wrap:anywhere] lg:min-h-0 lg:overflow-y-auto lg:overscroll-contain"
     >
@@ -212,13 +223,7 @@ export function FlowSpineTree({
         ) : null;
       })}
       {standalone.length ? (
-        <details
-          open={
-            nav.showReads ||
-            filter !== 'all' ||
-            standalone.some((n) => n.route.id === nav.selectedId)
-          }
-        >
+        <details open={nav.showReads || filter !== 'all'}>
           <summary className="cursor-pointer font-semibold text-workbench-label">
             独立台账与参考查询（{standalone.length}）
           </summary>

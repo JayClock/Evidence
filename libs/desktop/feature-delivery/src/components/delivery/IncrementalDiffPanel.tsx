@@ -60,9 +60,10 @@ export const IncrementalDiffPanel = ({
         <p>无契约兼容性变更</p>
       ) : (
         diff.changes.map((change, index) => {
-          const binding = analysis.bindings.find(
+          const route = analysis.reviewRoutes.find(
             (item) =>
-              item.path === change.path && item.method === change.operation,
+              item.path === change.path &&
+              item.method === change.operation?.toUpperCase(),
           );
           return (
             <article
@@ -83,13 +84,13 @@ export const IncrementalDiffPanel = ({
                     : 'INFO'}
                 ] {change.id}: {change.text}
               </p>
-              {binding === undefined || onFocusEntity === undefined ? null : (
+              {route === undefined || onFocusEntity === undefined ? null : (
                 <button
                   type="button"
                   disabled={stale}
-                  onClick={() => onFocusEntity(binding.entityRef)}
+                  onClick={() => onFocusEntity(route.entityRef)}
                 >
-                  定位模型：{binding.entityRef}
+                  定位模型：{route.entityRef}
                 </button>
               )}
             </article>

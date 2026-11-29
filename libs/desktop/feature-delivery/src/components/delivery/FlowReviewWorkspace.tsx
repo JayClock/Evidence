@@ -20,8 +20,12 @@ export function FlowReviewWorkspace({
   onFocusEntity?: ((ref: string) => void) | undefined;
 }) {
   const [filter, setFilter] = useState<FlowFilter>('all');
-  const [showReads, setShowReads] = useState(false);
   const tree = useMemo(() => buildFlowReviewTree(analysis), [analysis]);
+  const [showReads, setShowReads] = useState(
+    () =>
+      selectedRouteId !== null &&
+      tree.byRouteId.get(selectedRouteId)?.route.purpose === 'read',
+  );
   const result = useMemo(() => filterFlowSpine(tree, filter), [tree, filter]);
   const selectedId =
     selectedRouteId && result.matches.has(selectedRouteId)
@@ -65,7 +69,11 @@ export function FlowReviewWorkspace({
               node={selected}
               tree={tree}
               stale={stale}
-              onSelect={select}
+              onSelect={(id) => {
+                if (tree.byRouteId.get(id)?.route.purpose === 'read')
+                  setShowReads(true);
+                select(id);
+              }}
               onFocusEntity={onFocusEntity}
             />
             <RouteEvidencePane

@@ -1,8 +1,17 @@
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import {
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+  within,
+} from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { ContextDeliveryStatus } from '@evidence-poc/desktop-contracts/delivery';
 import type { DeliveryHubController } from '../../state/useDeliveryHub';
-import { liveDeliveryPreview } from '@evidence-poc/desktop-testing/liveDelivery';
+import {
+  liveDeliveryPreview,
+  reviewRoute,
+} from '@evidence-poc/desktop-testing/liveDelivery';
 import { DeliveryHub } from './DeliveryHub';
 
 const openapi = {
@@ -13,7 +22,43 @@ const topology = {
   path: 'topology.json',
   content: '{"name": "<script>literal text</script>"}',
 };
-const analysis = { ...liveDeliveryPreview(), artifacts: [openapi, topology] };
+const base = liveDeliveryPreview();
+const sign = reviewRoute('agreement', 'sign', { summary: '签署采购协议' });
+const ship = reviewRoute('ship', 'request', { summary: '发起发货' });
+const analysis = {
+  ...base,
+  preview: {
+    ...base.preview,
+    services: [
+      {
+        id: 'service.trade',
+        name: '采购服务',
+        kind: 'fulfillment' as const,
+        contextRef: 'context.trade',
+        notes: '采购履约边界',
+        supplies: [],
+        consumes: [],
+        routePrefixes: ['/agreement', '/ship'],
+        routes: [sign.id, ship.id],
+        routeCount: 2,
+      },
+    ],
+    links: [
+      {
+        id: 'link',
+        from: '采购服务',
+        to: '结算服务',
+        kind: 'capability',
+        mode: 'async',
+        label: '接收结算结果',
+        viaRef: 'receipt',
+      },
+    ],
+    limitations: ['尚无确认。'],
+  },
+  reviewRoutes: [sign, ship],
+  artifacts: [openapi, topology],
+};
 const controller = (
   overrides: Partial<DeliveryHubController> = {},
 ): DeliveryHubController => ({
@@ -21,7 +66,6 @@ const controller = (
   stale: false,
   error: null,
   analysis,
-  preview: { ...analysis.preview, limitations: ['尚无确认。'] },
   ...overrides,
 });
 const show = (
@@ -48,7 +92,7 @@ const show = (
 afterEach(() => vi.unstubAllGlobals());
 
 describe('DeliveryHub', () => {
-  it('starts with the actual OpenAPI file, switches files, and copies exact text', async () => {
+  it('opens in the flow workspace and shows exact, copyable files in the artifacts view', async () => {
     const writeText = vi.fn(async () => undefined);
     vi.stubGlobal('navigator', { ...navigator, clipboard: { writeText } });
     show();
@@ -56,10 +100,27 @@ describe('DeliveryHub', () => {
       screen.getByRole('dialog', { name: '交付与导出中枢' }),
     ).toBeVisible();
     expect(
+      screen.getByRole('button', { name: '业务流审核', pressed: true }),
+    ).toBeVisible();
+    expect(
+      screen.getByRole('navigation', { name: '业务流骨架' }),
+    ).toBeVisible();
+    expect(screen.getByRole('region', { name: '契约边界审核' })).toBeVisible();
+    expect(
+      screen.getByRole('complementary', { name: '场景示例与变更' }),
+    ).toBeVisible();
+    expect(screen.queryByLabelText('openapi.json 文件内容')).toBeNull();
+    expect(screen.queryByLabelText('交付导航')).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: '原始产物与变更日志' }));
+    expect(
       screen.getByRole('button', { name: /OpenAPI 契约/ }),
     ).toHaveAttribute('aria-pressed', 'true');
     expect(screen.getByLabelText('openapi.json 文件内容').textContent).toBe(
       openapi.content,
+    );
+    fireEvent.click(screen.getByRole('button', { name: '复制代码' }));
+    await waitFor(() =>
+      expect(writeText).toHaveBeenCalledWith(openapi.content),
     );
     fireEvent.click(screen.getByRole('button', { name: /服务拓扑/ }));
     const code = screen.getByLabelText('topology.json 文件内容');
@@ -70,10 +131,26 @@ describe('DeliveryHub', () => {
     expect(await screen.findByText('已复制文件内容')).toBeVisible();
   });
 
-  it('keeps the contract overview, incremental diff and session baseline available', () => {
+  it('navigates from service boundaries to a specific route and retains the full session diff', () => {
     show();
-    fireEvent.click(screen.getByRole('button', { name: '契约全览' }));
-    expect(screen.getByText('尚无确认。')).toBeInTheDocument();
+    expect(
+      screen.getByText('尚无确认。').closest('details'),
+    ).not.toHaveAttribute('open');
+    fireEvent.click(screen.getByRole('button', { name: '服务边界' }));
+    expect(screen.getByText('采购服务')).toBeVisible();
+    expect(screen.getByText(/采购服务 → 结算服务.*异步结果/)).toBeVisible();
+    expect(screen.getByText('尚无确认。')).toBeVisible();
+    fireEvent.click(screen.getByText('2 条接口'));
+    fireEvent.click(screen.getByRole('button', { name: /POST \/ship/ }));
+    expect(
+      screen.getByRole('button', { name: '业务流审核', pressed: true }),
+    ).toBeVisible();
+    expect(
+      within(screen.getByLabelText('契约边界审核')).getByRole('heading', {
+        name: '发起发货',
+      }),
+    ).toBeVisible();
+    fireEvent.click(screen.getByRole('button', { name: '原始产物与变更日志' }));
     fireEvent.click(screen.getByRole('button', { name: '本次增量变更' }));
     expect(screen.getByText('无契约兼容性变更')).toBeInTheDocument();
     expect(screen.getByText(/保存不会重置差异/)).toBeInTheDocument();
@@ -103,7 +180,12 @@ describe('DeliveryHub', () => {
   it('disables copy for stale snapshots', () => {
     show(controller({ stale: true, loading: true }));
     expect(screen.getByText(/上一次投影/)).toBeVisible();
+    fireEvent.click(screen.getByRole('button', { name: '原始产物与变更日志' }));
     expect(screen.getByRole('button', { name: '复制代码' })).toBeDisabled();
+    fireEvent.click(screen.getByRole('button', { name: '本次增量变更' }));
+    expect(
+      screen.getByRole('button', { name: '复制 Markdown 变更日志' }),
+    ).toBeDisabled();
     expect(screen.queryByText('无 API 阻断')).not.toBeInTheDocument();
   });
 

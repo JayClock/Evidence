@@ -36,8 +36,13 @@ function FieldTable({
       {fields.length ? (
         <table
           aria-label={title}
-          className="w-full border-collapse text-left text-[11px]"
+          className="w-full table-fixed border-collapse text-left text-[11px]"
         >
+          <colgroup>
+            <col className="w-[32%]" />
+            <col className="w-[18%]" />
+            <col />
+          </colgroup>
           <thead className="border-y border-workbench-border bg-workbench-background text-workbench-muted">
             <tr>
               <th scope="col" className="p-1.5">
