@@ -106,6 +106,7 @@ it('exports valid service contracts whose unchanged operations partition the pub
   const delivery = buildModelDelivery(await model());
   const seen = new Set<string>();
   for (const { serviceId, contract } of serviceContractsOf(delivery)) {
+    const usedTags = new Set<string>();
     await assertOpenApiContract(contract);
     expect(contractProblems(contract)).toEqual([]);
     for (const [path, entry] of Object.entries(contract.paths)) {
@@ -116,8 +117,17 @@ it('exports valid service contracts whose unchanged operations partition the pub
         seen.add(method + path);
         expect(operation).toEqual(delivery.openapi.paths[path]![method]);
         expect(operation).toMatchObject({ 'x-evidence-service': serviceId });
+        expect(operation.tags?.length).toBeGreaterThan(0);
+        for (const tag of operation.tags!) usedTags.add(tag);
       }
     }
+    expect(new Set(contract.tags?.map(({ name }) => name))).toEqual(usedTags);
+    expect(
+      new Set(contract['x-tagGroups']?.flatMap(({ tags }) => tags)),
+    ).toEqual(usedTags);
+    expect(contract['x-tagGroups']?.every(({ tags }) => tags.length > 0)).toBe(
+      true,
+    );
   }
   expect(seen.size).toBe(delivery.routes.length);
   const signing = delivery.routes.find(({ id }) =>

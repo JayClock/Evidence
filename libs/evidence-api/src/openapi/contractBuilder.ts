@@ -20,6 +20,11 @@ import type { DeliveryRoute, DeliveryRouteMethod } from '../delivery/routes.js';
 import { componentName } from '../delivery/schemaName.js';
 import type { DeliveryService } from '../delivery/topology.js';
 import {
+  buildOpenApiTagMetadata,
+  type OpenApiTagGroup,
+  type OpenApiTagObject,
+} from './tagGroups.js';
+import {
   halLinksFor,
   weaveHypermedia,
   type HypermediaLink,
@@ -43,6 +48,8 @@ type ContractPaths = Record<
 
 export interface DeliveryContract extends OpenAPIObject {
   openapi: '3.1.0';
+  tags?: OpenApiTagObject[];
+  'x-tagGroups'?: readonly OpenApiTagGroup[];
   info: { title: string; version: string; description: string };
   'x-evidence-model': string;
   'x-evidence-model-version': string;
@@ -183,6 +190,7 @@ const locationHeader = (
 
 const operationOf = (
   route: DeliveryRoute,
+  tags: string[],
   responseSchema: ReturnType<typeof registerSchemas>,
   links: readonly HypermediaLink[],
 ): RouteConfig &
@@ -191,7 +199,7 @@ const operationOf = (
   path: route.path,
   operationId: route.operationId,
   summary: route.summary,
-  tags: [`context:${route.contextRef}`],
+  tags,
   'x-evidence-purpose': route.purpose,
   ...(route.breachBranch === undefined
     ? {}
@@ -271,8 +279,11 @@ export const generateDeliveryContract = (
   const registry = new OpenAPIRegistry();
   const responseSchema = registerSchemas(registry, routes);
   const links = weaveHypermedia(document, routes);
+  const { byRoute, ...navigation } = buildOpenApiTagMetadata(document, routes);
   for (const route of routes)
-    registry.registerPath(operationOf(route, responseSchema, links));
+    registry.registerPath(
+      operationOf(route, byRoute.get(route.id)!, responseSchema, links),
+    );
 
   const info = {
     title: document.manifest.name,
@@ -288,6 +299,7 @@ export const generateDeliveryContract = (
   return {
     openapi: '3.1.0',
     info,
+    ...navigation,
     'x-evidence-model': document.manifest.id,
     'x-evidence-model-version': document.manifest.version,
     paths: paths ?? {},

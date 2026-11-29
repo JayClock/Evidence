@@ -1407,7 +1407,7 @@
         },
         "summary": "读取资源集合",
         "tags": [
-          "context:context.advertising-negotiation"
+          "flow:queries"
         ],
         "x-evidence-allowed-party-roles": [
           "role.advertiser"
@@ -1541,7 +1541,7 @@
         },
         "summary": "发起广告投放意向书（Advertising Promotion RFP），向对方征询方案",
         "tags": [
-          "context:context.advertising-negotiation"
+          "flow:pre_contract"
         ],
         "x-evidence-allowed-party-roles": [
           "role.advertiser"
@@ -1626,7 +1626,7 @@
         },
         "summary": "读取资源详情",
         "tags": [
-          "context:context.advertising-negotiation"
+          "flow:queries"
         ],
         "x-evidence-allowed-party-roles": [
           "role.advertiser"
@@ -1711,7 +1711,7 @@
         },
         "summary": "读取资源详情",
         "tags": [
-          "context:context.advertising-negotiation"
+          "flow:queries"
         ],
         "x-evidence-allowed-party-roles": [
           "role.agency"
@@ -1860,7 +1860,7 @@
         },
         "summary": "提交投放方案报价单（Advertising Promotion Proposal），回应广告投放意向书（Advertising Promotion RFP）",
         "tags": [
-          "context:context.advertising-negotiation"
+          "flow:pre_contract"
         ],
         "x-evidence-allowed-party-roles": [
           "role.agency"
@@ -2068,7 +2068,7 @@
         },
         "summary": "接受投放方案报价单（Advertising Promotion Proposal）并签署广告推广排期协议（Advertising Promotion Order）",
         "tags": [
-          "context:context.advertising-order"
+          "flow:signing"
         ],
         "x-evidence-allowed-party-roles": [
           "role.advertiser",
@@ -2216,7 +2216,7 @@
         },
         "summary": "读取资源集合",
         "tags": [
-          "context:context.advertising-order"
+          "flow:queries"
         ],
         "x-evidence-allowed-party-roles": [
           "role.advertiser",
@@ -2410,7 +2410,7 @@
         },
         "summary": "签署广告推广排期协议（Advertising Promotion Order），双方权责自此成立",
         "tags": [
-          "context:context.advertising-order"
+          "flow:signing"
         ],
         "x-evidence-allowed-party-roles": [
           "role.advertiser",
@@ -2541,7 +2541,7 @@
         },
         "summary": "读取资源详情",
         "tags": [
-          "context:context.advertising-order"
+          "flow:queries"
         ],
         "x-evidence-allowed-party-roles": [
           "role.advertiser",
@@ -2622,7 +2622,7 @@
         },
         "summary": "读取资源详情",
         "tags": [
-          "context:context.advertising-order"
+          "flow:queries"
         ],
         "x-evidence-allowed-party-roles": [
           "role.advertiser"
@@ -2755,7 +2755,7 @@
         },
         "summary": "发起广告排期上线申请（Ad Campaign Request），开启一个有截止时间的履约窗口",
         "tags": [
-          "context:context.advertising-order"
+          "flow:fulfillment"
         ],
         "x-evidence-allowed-party-roles": [
           "role.advertiser"
@@ -2899,7 +2899,7 @@
         },
         "summary": "登记广告实际上线凭证（Ad Campaign Launch）",
         "tags": [
-          "context:context.advertising-order"
+          "flow:fulfillment"
         ],
         "x-evidence-allowed-party-roles": [
           "role.agency"
@@ -2994,7 +2994,7 @@
         },
         "summary": "读取资源集合",
         "tags": [
-          "context:context.advertising-order"
+          "flow:queries"
         ],
         "x-evidence-allowed-party-roles": [
           "role.advertiser"
@@ -3128,7 +3128,7 @@
         },
         "summary": "发起投放日报生成请求（Daily Report Request），开启一个有截止时间的履约窗口",
         "tags": [
-          "context:context.advertising-order"
+          "flow:fulfillment"
         ],
         "x-evidence-allowed-party-roles": [
           "role.advertiser"
@@ -3232,7 +3232,7 @@
         },
         "summary": "读取资源详情",
         "tags": [
-          "context:context.advertising-order"
+          "flow:queries"
         ],
         "x-evidence-allowed-party-roles": [
           "role.advertiser"
@@ -3392,7 +3392,7 @@
         },
         "summary": "登记投放效果日报凭证（Daily Report Confirmation）",
         "tags": [
-          "context:context.advertising-order"
+          "flow:fulfillment"
         ],
         "x-evidence-allowed-party-roles": [
           "role.agency"
@@ -3492,7 +3492,7 @@
         },
         "summary": "读取资源详情",
         "tags": [
-          "context:context.advertising-order"
+          "flow:queries"
         ],
         "x-evidence-allowed-party-roles": [
           "role.agency"
@@ -3642,7 +3642,7 @@
         },
         "summary": "发起预付款申请（Payment Request），开启一个有截止时间的履约窗口",
         "tags": [
-          "context:context.advertising-order"
+          "flow:fulfillment"
         ],
         "x-evidence-allowed-party-roles": [
           "role.agency"
@@ -3819,7 +3819,7 @@
         },
         "summary": "登记预付款到账凭证（Payment Confirmation）",
         "tags": [
-          "context:context.advertising-order"
+          "flow:fulfillment"
         ],
         "x-evidence-allowed-callback-roles": [
           "role.payment-gateway"
@@ -3918,7 +3918,7 @@
         },
         "summary": "读取资源详情",
         "tags": [
-          "context:context.advertising-order"
+          "flow:queries"
         ],
         "x-evidence-allowed-party-roles": [
           "role.agency"
@@ -4000,7 +4000,7 @@
         },
         "summary": "读取资源详情",
         "tags": [
-          "context:context.advertising-order"
+          "flow:queries"
         ],
         "x-evidence-allowed-party-roles": [
           "role.advertiser",
@@ -4118,7 +4118,7 @@
         },
         "summary": "读取资源详情",
         "tags": [
-          "context:context.advertising-order"
+          "flow:queries"
         ],
         "x-evidence-allowed-party-roles": [
           "role.advertiser"
@@ -4143,6 +4143,28 @@
       }
     }
   },
+  "tags": [
+    {
+      "description": "发起征询与提交方案。",
+      "name": "flow:pre_contract",
+      "x-displayName": "签约前征询与提案"
+    },
+    {
+      "description": "签署契约，确立双方权责。",
+      "name": "flow:signing",
+      "x-displayName": "契约签署"
+    },
+    {
+      "description": "发起履约请求与登记确认凭证。",
+      "name": "flow:fulfillment",
+      "x-displayName": "正常履约"
+    },
+    {
+      "description": "读取凭证详情、集合与关联台账。",
+      "name": "flow:queries",
+      "x-displayName": "台账与详情查询"
+    }
+  ],
   "x-evidence-model": "digital-advertising",
   "x-evidence-model-version": "1.0.0",
   "x-evidence-services": [
@@ -4190,6 +4212,22 @@
         "route.request.request.payment",
         "route.sign-from-proposal.ads-promotion-proposal.contract.ads-promotion-order",
         "route.sign.contract.ads-promotion-order"
+      ]
+    }
+  ],
+  "x-tagGroups": [
+    {
+      "name": "正常业务流（Primary Flow）",
+      "tags": [
+        "flow:pre_contract",
+        "flow:signing",
+        "flow:fulfillment"
+      ]
+    },
+    {
+      "name": "查询与台账（Queries）",
+      "tags": [
+        "flow:queries"
       ]
     }
   ]

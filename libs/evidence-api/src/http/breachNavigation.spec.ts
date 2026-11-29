@@ -71,6 +71,17 @@ it('projects each confirmed branch once and records legal hand-off rather than f
   ).toEqual([refund]);
   const penalty = branchFor('request.refund');
   const escalation = branchFor('request.penalty');
+  for (const id of [refund.id, penalty.id, 'route.confirm.confirmation.refund'])
+    expect(operationFor(snapshot, id)).toMatchObject({
+      tags: ['flow:breach_compensation'],
+    });
+  expect(operationFor(snapshot, 'route.read.request.refund')).toMatchObject({
+    tags: ['flow:queries'],
+  });
+  expect(snapshot.openapi['x-tagGroups']).toContainEqual({
+    name: '异常处置流（Exception & Remedy Flow）',
+    tags: ['flow:breach_compensation', 'flow:escalation'],
+  });
   expect(penalty.path.startsWith(refund.itemPath)).toBe(true);
   expect(escalation).toMatchObject({
     purpose: 'escalate',
@@ -80,6 +91,7 @@ it('projects each confirmed branch once and records legal hand-off rather than f
   expect(escalation.path).toContain('/handoffs/');
   expect(escalation.path).not.toContain('/arbitration');
   expect(operationFor(snapshot, escalation.id)).toMatchObject({
+    tags: ['flow:escalation'],
     'x-evidence-breach-branch': {
       kind: 'escalation',
       remedyKind: 'arbitration',

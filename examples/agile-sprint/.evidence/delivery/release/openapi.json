@@ -871,7 +871,7 @@
         },
         "summary": "读取资源详情",
         "tags": [
-          "context:context.sprint"
+          "flow:queries"
         ],
         "x-evidence-allowed-party-roles": [
           "role.development-team"
@@ -971,7 +971,7 @@
         },
         "summary": "读取资源集合",
         "tags": [
-          "context:context.sprint"
+          "flow:queries"
         ],
         "x-evidence-allowed-party-roles": [
           "role.development-team",
@@ -1099,7 +1099,7 @@
         },
         "summary": "签署迭代承诺计划（Iteration Plan），双方权责自此成立",
         "tags": [
-          "context:context.sprint"
+          "flow:signing"
         ],
         "x-evidence-allowed-party-roles": [
           "role.development-team",
@@ -1189,7 +1189,7 @@
         },
         "summary": "读取资源详情",
         "tags": [
-          "context:context.sprint"
+          "flow:queries"
         ],
         "x-evidence-allowed-party-roles": [
           "role.development-team",
@@ -1291,7 +1291,7 @@
         },
         "summary": "读取资源详情",
         "tags": [
-          "context:context.sprint"
+          "flow:queries"
         ],
         "x-evidence-allowed-party-roles": [
           "role.product-owner"
@@ -1462,7 +1462,7 @@
         },
         "summary": "发起迭代待办履约请求（Sprint Backlog Request），开启一个有截止时间的履约窗口",
         "tags": [
-          "context:context.sprint"
+          "flow:fulfillment"
         ],
         "x-evidence-allowed-party-roles": [
           "role.product-owner"
@@ -1599,7 +1599,7 @@
         },
         "summary": "登记待办基线锁定凭据（Backlog Baseline Locked）",
         "tags": [
-          "context:context.sprint"
+          "flow:fulfillment"
         ],
         "x-evidence-allowed-party-roles": [
           "role.development-team"
@@ -1686,7 +1686,7 @@
         },
         "summary": "读取资源详情",
         "tags": [
-          "context:context.sprint"
+          "flow:queries"
         ],
         "x-evidence-allowed-party-roles": [
           "role.development-team"
@@ -1819,7 +1819,7 @@
         },
         "summary": "发起迭代评审请求（Sprint Review Request），开启一个有截止时间的履约窗口",
         "tags": [
-          "context:context.sprint"
+          "flow:fulfillment"
         ],
         "x-evidence-allowed-party-roles": [
           "role.development-team"
@@ -1953,7 +1953,7 @@
         },
         "summary": "登记迭代评审纪要（Sprint Review Minutes）",
         "tags": [
-          "context:context.sprint"
+          "flow:fulfillment"
         ],
         "x-evidence-allowed-party-roles": [
           "role.product-owner"
@@ -2066,7 +2066,7 @@
         },
         "summary": "读取资源集合",
         "tags": [
-          "context:context.sprint"
+          "flow:queries"
         ],
         "x-evidence-allowed-party-roles": [
           "role.product-owner"
@@ -2230,7 +2230,7 @@
         },
         "summary": "登记用户故事验收凭证（Story Acceptance Confirmation）",
         "tags": [
-          "context:context.sprint"
+          "flow:fulfillment"
         ],
         "x-evidence-allowed-party-roles": [
           "role.product-owner"
@@ -2311,7 +2311,7 @@
         },
         "summary": "读取资源详情",
         "tags": [
-          "context:context.sprint"
+          "flow:queries"
         ],
         "x-evidence-allowed-party-roles": [
           "role.product-owner"
@@ -2413,7 +2413,7 @@
         },
         "summary": "读取资源详情",
         "tags": [
-          "context:context.sprint"
+          "flow:queries"
         ],
         "x-evidence-allowed-party-roles": [
           "role.product-owner"
@@ -2433,6 +2433,23 @@
       }
     }
   },
+  "tags": [
+    {
+      "description": "签署契约，确立双方权责。",
+      "name": "flow:signing",
+      "x-displayName": "契约签署"
+    },
+    {
+      "description": "发起履约请求与登记确认凭证。",
+      "name": "flow:fulfillment",
+      "x-displayName": "正常履约"
+    },
+    {
+      "description": "读取凭证详情、集合与关联台账。",
+      "name": "flow:queries",
+      "x-displayName": "台账与详情查询"
+    }
+  ],
   "x-evidence-model": "agile-sprint",
   "x-evidence-model-version": "1.0.0",
   "x-evidence-services": [
@@ -2461,6 +2478,21 @@
         "route.request.request.backlog",
         "route.request.request.review",
         "route.sign.contract.iteration-plan"
+      ]
+    }
+  ],
+  "x-tagGroups": [
+    {
+      "name": "正常业务流（Primary Flow）",
+      "tags": [
+        "flow:signing",
+        "flow:fulfillment"
+      ]
+    },
+    {
+      "name": "查询与台账（Queries）",
+      "tags": [
+        "flow:queries"
       ]
     }
   ]

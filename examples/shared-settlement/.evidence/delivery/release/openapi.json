@@ -974,7 +974,7 @@
         },
         "summary": "读取资源集合",
         "tags": [
-          "context:context.performance"
+          "flow:queries"
         ],
         "x-evidence-allowed-party-roles": [
           "role.account-owner",
@@ -1112,7 +1112,7 @@
         },
         "summary": "签署业绩责任与分成协议（Performance Agreement），双方权责自此成立",
         "tags": [
-          "context:context.performance"
+          "flow:signing"
         ],
         "x-evidence-allowed-party-roles": [
           "role.account-owner",
@@ -1202,7 +1202,7 @@
         },
         "summary": "读取资源详情",
         "tags": [
-          "context:context.performance"
+          "flow:queries"
         ],
         "x-evidence-allowed-party-roles": [
           "role.account-owner",
@@ -1293,7 +1293,7 @@
         },
         "summary": "读取资源详情",
         "tags": [
-          "context:context.performance"
+          "flow:queries"
         ],
         "x-evidence-allowed-party-roles": [
           "role.account-owner"
@@ -1446,7 +1446,7 @@
         },
         "summary": "发起年度收入考核指标（Annual Revenue Target），开启一个有截止时间的履约窗口",
         "tags": [
-          "context:context.performance"
+          "flow:fulfillment"
         ],
         "x-evidence-allowed-party-roles": [
           "role.account-owner"
@@ -1549,7 +1549,7 @@
         },
         "summary": "追溯关联确认凭证",
         "tags": [
-          "context:context.performance"
+          "flow:queries"
         ],
         "x-evidence-allowed-party-roles": [
           "role.finance"
@@ -1655,7 +1655,7 @@
         },
         "summary": "读取资源集合",
         "tags": [
-          "context:context.performance"
+          "flow:queries"
         ],
         "x-evidence-allowed-party-roles": [
           "role.finance"
@@ -1826,7 +1826,7 @@
         },
         "summary": "发起季度收入考核指标（Quarterly Revenue Target），开启一个有截止时间的履约窗口",
         "tags": [
-          "context:context.performance"
+          "flow:fulfillment"
         ],
         "x-evidence-allowed-party-roles": [
           "role.finance"
@@ -1941,7 +1941,7 @@
         },
         "summary": "读取资源详情",
         "tags": [
-          "context:context.performance"
+          "flow:queries"
         ],
         "x-evidence-allowed-party-roles": [
           "role.finance"
@@ -2076,7 +2076,7 @@
         },
         "summary": "登记季度财务锁账确认（Quarterly Close Confirmation）",
         "tags": [
-          "context:context.performance"
+          "flow:fulfillment"
         ],
         "x-evidence-allowed-party-roles": [
           "role.account-owner"
@@ -2188,7 +2188,7 @@
         },
         "summary": "追溯关联确认凭证",
         "tags": [
-          "context:context.performance"
+          "flow:queries"
         ],
         "x-evidence-allowed-party-roles": [
           "role.finance"
@@ -2269,7 +2269,7 @@
         },
         "summary": "读取资源详情",
         "tags": [
-          "context:context.performance"
+          "flow:queries"
         ],
         "x-evidence-allowed-party-roles": [
           "role.account-owner"
@@ -2453,7 +2453,7 @@
         },
         "summary": "登记跨业务分成收益凭证（Shared Revenue Voucher）",
         "tags": [
-          "context:context.performance"
+          "flow:fulfillment"
         ],
         "x-evidence-allowed-party-roles": [
           "role.finance"
@@ -2561,7 +2561,7 @@
         },
         "summary": "读取资源详情",
         "tags": [
-          "context:context.performance"
+          "flow:queries"
         ],
         "x-evidence-allowed-party-roles": [
           "role.finance"
@@ -2579,6 +2579,23 @@
       }
     }
   },
+  "tags": [
+    {
+      "description": "签署契约，确立双方权责。",
+      "name": "flow:signing",
+      "x-displayName": "契约签署"
+    },
+    {
+      "description": "发起履约请求与登记确认凭证。",
+      "name": "flow:fulfillment",
+      "x-displayName": "正常履约"
+    },
+    {
+      "description": "读取凭证详情、集合与关联台账。",
+      "name": "flow:queries",
+      "x-displayName": "台账与详情查询"
+    }
+  ],
   "x-evidence-model": "shared-settlement",
   "x-evidence-model-version": "1.0.0",
   "x-evidence-services": [
@@ -2606,6 +2623,21 @@
         "route.request.request.annual-target",
         "route.request.request.quarterly-target",
         "route.sign.contract.performance-agreement"
+      ]
+    }
+  ],
+  "x-tagGroups": [
+    {
+      "name": "正常业务流（Primary Flow）",
+      "tags": [
+        "flow:signing",
+        "flow:fulfillment"
+      ]
+    },
+    {
+      "name": "查询与台账（Queries）",
+      "tags": [
+        "flow:queries"
       ]
     }
   ]

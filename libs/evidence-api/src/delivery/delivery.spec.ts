@@ -24,13 +24,29 @@ const operationAt = (
   ] as Record<string, unknown>;
 
 describe('buildDeliveryContract', () => {
-  it('names one operation id per route and tags it with its Context', async () => {
+  it('groups each operation by flow and retains its context and operation id', async () => {
     const contract = buildDeliveryContract(await model());
     const sign = operationAt(contract, '/product-procurements', 'post');
 
     expect(sign['operationId']).toBe('signContractProductProcurement');
-    expect(sign['tags']).toEqual(['context:context.product-procurement']);
+    expect(sign['tags']).toEqual(['flow:signing']);
+    expect(sign['x-evidence-context']).toBe('context.product-procurement');
     expect(sign['x-evidence-service']).toBe('service.product-procurement');
+    const used = new Set(
+      Object.values(contract.paths).flatMap((entry) =>
+        Object.values(entry).flatMap((operation) => {
+          expect(operation.tags?.length).toBeGreaterThan(0);
+          return operation.tags!;
+        }),
+      ),
+    );
+    expect(new Set(contract.tags?.map((tag) => tag.name))).toEqual(used);
+    expect(
+      new Set(contract['x-tagGroups']?.flatMap((group) => group.tags)),
+    ).toEqual(used);
+    expect(
+      contract.tags?.every((tag) => tag['x-displayName'] && tag.description),
+    ).toBe(true);
   });
 
   it('refuses a derived value and a business time in the request body', async () => {

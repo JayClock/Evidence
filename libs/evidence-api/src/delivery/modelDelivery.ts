@@ -16,6 +16,7 @@ import {
   summaryName,
 } from '../openapi/contractSchemas.js';
 import { componentName } from './schemaName.js';
+import { metadataForTags } from '../openapi/tagGroups.js';
 import { buildDeliveryRoutes, type DeliveryRoute } from './routes.js';
 import {
   buildDeliveryTopology,
@@ -79,17 +80,20 @@ export const serviceContractsOf = ({
     const owned = routesByService.get(service.id);
     if (owned === undefined) return [];
     const paths: DeliveryContract['paths'] = {};
+    const tags = new Set<string>();
     for (const route of owned) {
       const method = methodOf(route.method);
       const operation = openapi.paths[route.path]?.[method];
       if (operation === undefined)
         throw new Error(`API operation missing from aggregate: ${route.id}`);
+      for (const tag of operation.tags ?? []) tags.add(tag);
       const entry = paths[route.path] ?? {};
       entry[method] = operation;
       paths[route.path] = entry;
     }
     const contract: DeliveryContract = {
       ...openapi,
+      ...metadataForTags(tags),
       info: { ...openapi.info, title: service.name },
       'x-evidence-service': service.id,
       'x-evidence-services': openapi['x-evidence-services'].filter(

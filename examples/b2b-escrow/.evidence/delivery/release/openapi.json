@@ -7062,7 +7062,7 @@
         },
         "summary": "读取资源详情",
         "tags": [
-          "context:context.fulfillment"
+          "flow:queries"
         ],
         "x-evidence-allowed-party-roles": [
           "role.fulfillment-buyer"
@@ -7349,7 +7349,7 @@
         },
         "summary": "读取资源集合",
         "tags": [
-          "context:context.procurement"
+          "flow:queries"
         ],
         "x-evidence-allowed-party-roles": [
           "role.procurement-buyer",
@@ -7784,7 +7784,7 @@
         },
         "summary": "签署采购主协议（Procurement Agreement），双方权责自此成立",
         "tags": [
-          "context:context.procurement"
+          "flow:signing"
         ],
         "x-evidence-allowed-party-roles": [
           "role.procurement-buyer",
@@ -8005,7 +8005,7 @@
         },
         "summary": "读取资源详情",
         "tags": [
-          "context:context.procurement"
+          "flow:queries"
         ],
         "x-evidence-allowed-party-roles": [
           "role.procurement-buyer",
@@ -8226,7 +8226,7 @@
         },
         "summary": "读取资源集合",
         "tags": [
-          "context:context.procurement"
+          "flow:queries"
         ],
         "x-evidence-allowed-party-roles": [
           "role.procurement-seller"
@@ -8451,7 +8451,7 @@
         },
         "summary": "发起履约承诺申请（Commitment Request），开启一个有截止时间的履约窗口",
         "tags": [
-          "context:context.procurement"
+          "flow:fulfillment"
         ],
         "x-evidence-allowed-party-roles": [
           "role.procurement-seller"
@@ -8620,7 +8620,7 @@
         },
         "summary": "读取资源详情",
         "tags": [
-          "context:context.procurement"
+          "flow:queries"
         ],
         "x-evidence-allowed-party-roles": [
           "role.procurement-seller"
@@ -8866,7 +8866,7 @@
         },
         "summary": "登记履约承诺函（Commitment Confirmation）",
         "tags": [
-          "context:context.procurement"
+          "flow:fulfillment"
         ],
         "x-evidence-allowed-party-roles": [
           "role.procurement-buyer"
@@ -9088,7 +9088,7 @@
         },
         "summary": "读取资源集合",
         "tags": [
-          "context:context.procurement"
+          "flow:queries"
         ],
         "x-evidence-allowed-party-roles": [
           "role.procurement-buyer"
@@ -9313,7 +9313,7 @@
         },
         "summary": "发起采购订单申请（Order Request），开启一个有截止时间的履约窗口",
         "tags": [
-          "context:context.procurement"
+          "flow:fulfillment"
         ],
         "x-evidence-allowed-party-roles": [
           "role.procurement-buyer"
@@ -9482,7 +9482,7 @@
         },
         "summary": "读取资源详情",
         "tags": [
-          "context:context.procurement"
+          "flow:queries"
         ],
         "x-evidence-allowed-party-roles": [
           "role.procurement-buyer"
@@ -10072,7 +10072,7 @@
         },
         "summary": "登记采购订单凭证（Order Confirmation）",
         "tags": [
-          "context:context.procurement"
+          "flow:fulfillment"
         ],
         "x-evidence-allowed-party-roles": [
           "role.procurement-seller"
@@ -10254,7 +10254,7 @@
         },
         "summary": "读取资源详情",
         "tags": [
-          "context:context.procurement"
+          "flow:queries"
         ],
         "x-evidence-allowed-party-roles": [
           "role.procurement-buyer"
@@ -10411,7 +10411,7 @@
         },
         "summary": "读取资源详情",
         "tags": [
-          "context:context.escrow"
+          "flow:queries"
         ],
         "x-evidence-allowed-party-roles": [
           "role.escrow-buyer"
@@ -10526,7 +10526,7 @@
         },
         "summary": "读取资源详情",
         "tags": [
-          "context:context.fulfillment"
+          "flow:queries"
         ],
         "x-evidence-allowed-party-roles": [
           "role.fulfillment-seller"
@@ -10893,7 +10893,7 @@
         },
         "summary": "读取资源详情",
         "tags": [
-          "context:context.escrow"
+          "flow:queries"
         ],
         "x-evidence-allowed-party-roles": [
           "role.escrow-escrow"
@@ -11141,7 +11141,7 @@
         },
         "summary": "读取资源集合",
         "tags": [
-          "context:context.escrow"
+          "flow:queries"
         ],
         "x-evidence-allowed-party-roles": [
           "role.escrow-buyer",
@@ -11393,7 +11393,7 @@
         },
         "summary": "签署托管监管协议（Escrow Agreement），双方权责自此成立",
         "tags": [
-          "context:context.escrow"
+          "flow:signing"
         ],
         "x-evidence-allowed-party-roles": [
           "role.escrow-buyer",
@@ -11579,7 +11579,7 @@
         },
         "summary": "读取资源详情",
         "tags": [
-          "context:context.escrow"
+          "flow:queries"
         ],
         "x-evidence-allowed-party-roles": [
           "role.escrow-buyer",
@@ -11800,7 +11800,7 @@
         },
         "summary": "读取资源集合",
         "tags": [
-          "context:context.escrow"
+          "flow:queries"
         ],
         "x-evidence-allowed-party-roles": [
           "role.escrow-escrow"
@@ -12025,7 +12025,7 @@
         },
         "summary": "发起对账明细申请（Custody Statement Request），开启一个有截止时间的履约窗口",
         "tags": [
-          "context:context.escrow"
+          "flow:fulfillment"
         ],
         "x-evidence-allowed-party-roles": [
           "role.escrow-escrow"
@@ -12194,7 +12194,7 @@
         },
         "summary": "读取资源详情",
         "tags": [
-          "context:context.escrow"
+          "flow:queries"
         ],
         "x-evidence-allowed-party-roles": [
           "role.escrow-escrow"
@@ -12440,7 +12440,7 @@
         },
         "summary": "登记资金托管对账单（Custody Statement）",
         "tags": [
-          "context:context.escrow"
+          "flow:fulfillment"
         ],
         "x-evidence-allowed-party-roles": [
           "role.escrow-buyer"
@@ -12662,7 +12662,7 @@
         },
         "summary": "读取资源集合",
         "tags": [
-          "context:context.escrow"
+          "flow:queries"
         ],
         "x-evidence-allowed-party-roles": [
           "role.escrow-buyer"
@@ -12887,7 +12887,7 @@
         },
         "summary": "发起定金锁定申请（Deposit Lock Request），开启一个有截止时间的履约窗口",
         "tags": [
-          "context:context.escrow"
+          "flow:fulfillment"
         ],
         "x-evidence-allowed-party-roles": [
           "role.escrow-buyer"
@@ -13056,7 +13056,7 @@
         },
         "summary": "读取资源详情",
         "tags": [
-          "context:context.escrow"
+          "flow:queries"
         ],
         "x-evidence-allowed-party-roles": [
           "role.escrow-buyer"
@@ -13501,7 +13501,7 @@
         },
         "summary": "登记定金锁定确认（Deposit Lock Confirmation）",
         "tags": [
-          "context:context.escrow"
+          "flow:fulfillment"
         ],
         "x-evidence-allowed-party-roles": [
           "role.escrow-escrow"
@@ -13645,7 +13645,7 @@
         },
         "summary": "读取资源详情",
         "tags": [
-          "context:context.fulfillment"
+          "flow:queries"
         ],
         "x-evidence-allowed-party-roles": [
           "role.fulfillment-seller"
@@ -13804,7 +13804,7 @@
         },
         "summary": "读取资源详情",
         "tags": [
-          "context:context.fulfillment"
+          "flow:queries"
         ],
         "x-evidence-allowed-party-roles": [
           "role.fulfillment-seller"
@@ -14142,7 +14142,7 @@
         },
         "summary": "读取资源集合",
         "tags": [
-          "context:context.fulfillment"
+          "flow:queries"
         ],
         "x-evidence-allowed-party-roles": [
           "role.fulfillment-buyer",
@@ -14500,7 +14500,7 @@
         },
         "summary": "签署交付履约协议（Fulfillment Agreement），双方权责自此成立",
         "tags": [
-          "context:context.fulfillment"
+          "flow:signing"
         ],
         "x-evidence-allowed-party-roles": [
           "role.fulfillment-buyer",
@@ -14781,7 +14781,7 @@
         },
         "summary": "读取资源详情",
         "tags": [
-          "context:context.fulfillment"
+          "flow:queries"
         ],
         "x-evidence-allowed-party-roles": [
           "role.fulfillment-buyer",
@@ -14906,7 +14906,7 @@
         },
         "summary": "读取资源集合",
         "tags": [
-          "context:context.fulfillment"
+          "flow:queries"
         ],
         "x-evidence-allowed-party-roles": [
           "role.fulfillment-seller"
@@ -15056,7 +15056,7 @@
         },
         "summary": "发起终验合格申请（Acceptance Request），开启一个有截止时间的履约窗口",
         "tags": [
-          "context:context.fulfillment"
+          "flow:fulfillment"
         ],
         "x-evidence-allowed-party-roles": [
           "role.fulfillment-seller"
@@ -15168,7 +15168,7 @@
         },
         "summary": "读取资源详情",
         "tags": [
-          "context:context.fulfillment"
+          "flow:queries"
         ],
         "x-evidence-allowed-party-roles": [
           "role.fulfillment-seller"
@@ -15370,7 +15370,7 @@
         },
         "summary": "登记验收合格凭据（Acceptance Confirmation）",
         "tags": [
-          "context:context.fulfillment"
+          "flow:fulfillment"
         ],
         "x-evidence-allowed-party-roles": [
           "role.fulfillment-buyer"
@@ -15505,7 +15505,7 @@
         },
         "summary": "读取资源集合",
         "tags": [
-          "context:context.fulfillment"
+          "flow:queries"
         ],
         "x-evidence-allowed-party-roles": [
           "role.fulfillment-buyer"
@@ -15655,7 +15655,7 @@
         },
         "summary": "发起发货通知申请（Delivery Request），开启一个有截止时间的履约窗口",
         "tags": [
-          "context:context.fulfillment"
+          "flow:fulfillment"
         ],
         "x-evidence-allowed-party-roles": [
           "role.fulfillment-buyer"
@@ -15767,7 +15767,7 @@
         },
         "summary": "读取资源详情",
         "tags": [
-          "context:context.fulfillment"
+          "flow:queries"
         ],
         "x-evidence-allowed-party-roles": [
           "role.fulfillment-buyer"
@@ -15960,7 +15960,7 @@
         },
         "summary": "登记交货签收确认（Delivery Confirmation）",
         "tags": [
-          "context:context.fulfillment"
+          "flow:fulfillment"
         ],
         "x-evidence-allowed-party-roles": [
           "role.fulfillment-seller"
@@ -16118,7 +16118,7 @@
         },
         "summary": "读取资源集合",
         "tags": [
-          "context:context.fulfillment"
+          "flow:queries"
         ],
         "x-evidence-allowed-party-roles": [
           "role.fulfillment-buyer"
@@ -16293,7 +16293,7 @@
         },
         "summary": "发起终期款申请（Final Milestone Request），开启一个有截止时间的履约窗口",
         "tags": [
-          "context:context.fulfillment"
+          "flow:fulfillment"
         ],
         "x-evidence-allowed-party-roles": [
           "role.fulfillment-buyer"
@@ -16424,7 +16424,7 @@
         },
         "summary": "读取资源详情",
         "tags": [
-          "context:context.fulfillment"
+          "flow:queries"
         ],
         "x-evidence-allowed-party-roles": [
           "role.fulfillment-buyer"
@@ -16648,7 +16648,7 @@
         },
         "summary": "登记终期款到账确认（Final Milestone Confirmation）",
         "tags": [
-          "context:context.fulfillment"
+          "flow:fulfillment"
         ],
         "x-evidence-allowed-party-roles": [
           "role.fulfillment-seller"
@@ -16806,7 +16806,7 @@
         },
         "summary": "读取资源集合",
         "tags": [
-          "context:context.fulfillment"
+          "flow:queries"
         ],
         "x-evidence-allowed-party-roles": [
           "role.fulfillment-buyer"
@@ -16981,7 +16981,7 @@
         },
         "summary": "发起首期款申请（First Milestone Request），开启一个有截止时间的履约窗口",
         "tags": [
-          "context:context.fulfillment"
+          "flow:fulfillment"
         ],
         "x-evidence-allowed-party-roles": [
           "role.fulfillment-buyer"
@@ -17112,7 +17112,7 @@
         },
         "summary": "读取资源详情",
         "tags": [
-          "context:context.fulfillment"
+          "flow:queries"
         ],
         "x-evidence-allowed-party-roles": [
           "role.fulfillment-buyer"
@@ -17356,7 +17356,7 @@
         },
         "summary": "登记首期款到账确认（First Milestone Confirmation）",
         "tags": [
-          "context:context.fulfillment"
+          "flow:fulfillment"
         ],
         "x-evidence-allowed-party-roles": [
           "role.fulfillment-seller"
@@ -17514,7 +17514,7 @@
         },
         "summary": "读取资源集合",
         "tags": [
-          "context:context.fulfillment"
+          "flow:queries"
         ],
         "x-evidence-allowed-party-roles": [
           "role.fulfillment-seller"
@@ -17689,7 +17689,7 @@
         },
         "summary": "发起阶段验收申请（Milestone Acceptance Request），开启一个有截止时间的履约窗口",
         "tags": [
-          "context:context.fulfillment"
+          "flow:fulfillment"
         ],
         "x-evidence-allowed-party-roles": [
           "role.fulfillment-seller"
@@ -17820,7 +17820,7 @@
         },
         "summary": "读取资源详情",
         "tags": [
-          "context:context.fulfillment"
+          "flow:queries"
         ],
         "x-evidence-allowed-party-roles": [
           "role.fulfillment-seller"
@@ -18060,7 +18060,7 @@
         },
         "summary": "登记阶段验收凭据（Milestone Acceptance Confirmation）",
         "tags": [
-          "context:context.fulfillment"
+          "flow:fulfillment"
         ],
         "x-evidence-allowed-party-roles": [
           "role.fulfillment-buyer"
@@ -18234,7 +18234,7 @@
         },
         "summary": "读取资源详情",
         "tags": [
-          "context:context.fulfillment"
+          "flow:queries"
         ],
         "x-evidence-allowed-party-roles": [
           "role.fulfillment-buyer"
@@ -18391,7 +18391,7 @@
         },
         "summary": "读取资源详情",
         "tags": [
-          "context:context.settlement"
+          "flow:queries"
         ],
         "x-evidence-allowed-party-roles": [
           "role.settlement-escrow"
@@ -18527,7 +18527,7 @@
         },
         "summary": "读取资源详情",
         "tags": [
-          "context:context.settlement"
+          "flow:queries"
         ],
         "x-evidence-allowed-party-roles": [
           "role.settlement-seller"
@@ -19039,7 +19039,7 @@
         },
         "summary": "读取资源详情",
         "tags": [
-          "context:context.procurement"
+          "flow:queries"
         ],
         "x-evidence-allowed-party-roles": [
           "role.procurement-seller"
@@ -19185,7 +19185,7 @@
         },
         "summary": "读取资源详情",
         "tags": [
-          "context:context.settlement"
+          "flow:queries"
         ],
         "x-evidence-allowed-party-roles": [
           "role.settlement-escrow"
@@ -19302,7 +19302,7 @@
         },
         "summary": "读取资源详情",
         "tags": [
-          "context:context.settlement"
+          "flow:queries"
         ],
         "x-evidence-allowed-party-roles": [
           "role.settlement-seller"
@@ -19615,7 +19615,7 @@
         },
         "summary": "读取资源集合",
         "tags": [
-          "context:context.settlement"
+          "flow:queries"
         ],
         "x-evidence-allowed-party-roles": [
           "role.settlement-escrow",
@@ -19959,7 +19959,7 @@
         },
         "summary": "签署结算划款协议（Settlement Agreement），双方权责自此成立",
         "tags": [
-          "context:context.settlement"
+          "flow:signing"
         ],
         "x-evidence-allowed-party-roles": [
           "role.settlement-escrow",
@@ -20215,7 +20215,7 @@
         },
         "summary": "读取资源详情",
         "tags": [
-          "context:context.settlement"
+          "flow:queries"
         ],
         "x-evidence-allowed-party-roles": [
           "role.settlement-escrow",
@@ -20372,7 +20372,7 @@
         },
         "summary": "读取资源集合",
         "tags": [
-          "context:context.settlement"
+          "flow:queries"
         ],
         "x-evidence-allowed-party-roles": [
           "role.settlement-seller"
@@ -20547,7 +20547,7 @@
         },
         "summary": "发起阶段放款申请（Milestone Release Request），开启一个有截止时间的履约窗口",
         "tags": [
-          "context:context.settlement"
+          "flow:fulfillment"
         ],
         "x-evidence-allowed-party-roles": [
           "role.settlement-seller"
@@ -20678,7 +20678,7 @@
         },
         "summary": "读取资源详情",
         "tags": [
-          "context:context.settlement"
+          "flow:queries"
         ],
         "x-evidence-allowed-party-roles": [
           "role.settlement-seller"
@@ -20892,7 +20892,7 @@
         },
         "summary": "登记阶段放款凭单（Milestone Release Confirmation）",
         "tags": [
-          "context:context.settlement"
+          "flow:fulfillment"
         ],
         "x-evidence-allowed-party-roles": [
           "role.settlement-escrow"
@@ -21067,7 +21067,7 @@
         },
         "summary": "读取资源集合",
         "tags": [
-          "context:context.settlement"
+          "flow:queries"
         ],
         "x-evidence-allowed-party-roles": [
           "role.settlement-escrow"
@@ -21242,7 +21242,7 @@
         },
         "summary": "发起阶段对账请求（Milestone Statement Request），开启一个有截止时间的履约窗口",
         "tags": [
-          "context:context.settlement"
+          "flow:fulfillment"
         ],
         "x-evidence-allowed-party-roles": [
           "role.settlement-escrow"
@@ -21373,7 +21373,7 @@
         },
         "summary": "读取资源详情",
         "tags": [
-          "context:context.settlement"
+          "flow:queries"
         ],
         "x-evidence-allowed-party-roles": [
           "role.settlement-escrow"
@@ -21567,7 +21567,7 @@
         },
         "summary": "登记阶段对账单（Milestone Statement Confirmation）",
         "tags": [
-          "context:context.settlement"
+          "flow:fulfillment"
         ],
         "x-evidence-allowed-party-roles": [
           "role.settlement-seller"
@@ -21693,7 +21693,7 @@
         },
         "summary": "读取资源集合",
         "tags": [
-          "context:context.settlement"
+          "flow:queries"
         ],
         "x-evidence-allowed-party-roles": [
           "role.settlement-seller"
@@ -21843,7 +21843,7 @@
         },
         "summary": "发起托管放款申请（Release Request），开启一个有截止时间的履约窗口",
         "tags": [
-          "context:context.settlement"
+          "flow:fulfillment"
         ],
         "x-evidence-allowed-party-roles": [
           "role.settlement-seller"
@@ -21955,7 +21955,7 @@
         },
         "summary": "读取资源详情",
         "tags": [
-          "context:context.settlement"
+          "flow:queries"
         ],
         "x-evidence-allowed-party-roles": [
           "role.settlement-seller"
@@ -22136,7 +22136,7 @@
         },
         "summary": "登记托管放款确认（Release Confirmation）",
         "tags": [
-          "context:context.settlement"
+          "flow:fulfillment"
         ],
         "x-evidence-allowed-party-roles": [
           "role.settlement-escrow"
@@ -22279,7 +22279,7 @@
         },
         "summary": "读取资源集合",
         "tags": [
-          "context:context.settlement"
+          "flow:queries"
         ],
         "x-evidence-allowed-party-roles": [
           "role.settlement-escrow"
@@ -22429,7 +22429,7 @@
         },
         "summary": "发起清算凭证申请（Settlement Receipt Request），开启一个有截止时间的履约窗口",
         "tags": [
-          "context:context.settlement"
+          "flow:fulfillment"
         ],
         "x-evidence-allowed-party-roles": [
           "role.settlement-escrow"
@@ -22541,7 +22541,7 @@
         },
         "summary": "读取资源详情",
         "tags": [
-          "context:context.settlement"
+          "flow:queries"
         ],
         "x-evidence-allowed-party-roles": [
           "role.settlement-escrow"
@@ -22709,7 +22709,7 @@
         },
         "summary": "登记清算收据凭单（Settlement Receipt）",
         "tags": [
-          "context:context.settlement"
+          "flow:fulfillment"
         ],
         "x-evidence-allowed-party-roles": [
           "role.settlement-seller"
@@ -22729,6 +22729,23 @@
       }
     }
   },
+  "tags": [
+    {
+      "description": "签署契约，确立双方权责。",
+      "name": "flow:signing",
+      "x-displayName": "契约签署"
+    },
+    {
+      "description": "发起履约请求与登记确认凭证。",
+      "name": "flow:fulfillment",
+      "x-displayName": "正常履约"
+    },
+    {
+      "description": "读取凭证详情、集合与关联台账。",
+      "name": "flow:queries",
+      "x-displayName": "台账与详情查询"
+    }
+  ],
   "x-evidence-model": "b2b-escrow",
   "x-evidence-model-version": "2.0.0",
   "x-evidence-services": [
@@ -22860,6 +22877,21 @@
         "route.request.request.release",
         "route.request.request.settlement-receipt",
         "route.sign.contract.settlement"
+      ]
+    }
+  ],
+  "x-tagGroups": [
+    {
+      "name": "正常业务流（Primary Flow）",
+      "tags": [
+        "flow:signing",
+        "flow:fulfillment"
+      ]
+    },
+    {
+      "name": "查询与台账（Queries）",
+      "tags": [
+        "flow:queries"
       ]
     }
   ]

@@ -2573,7 +2573,7 @@
         },
         "summary": "读取资源详情",
         "tags": [
-          "context:ctx-main-procurement"
+          "flow:queries"
         ],
         "x-evidence-allowed-party-roles": [
           "role-buyer"
@@ -2646,7 +2646,7 @@
         },
         "summary": "读取资源详情",
         "tags": [
-          "context:ctx-main-procurement"
+          "flow:queries"
         ],
         "x-evidence-allowed-party-roles": [
           "role-seller"
@@ -2760,7 +2760,7 @@
         },
         "summary": "读取资源详情",
         "tags": [
-          "context:ctx-main-procurement"
+          "flow:queries"
         ],
         "x-evidence-allowed-party-roles": [
           "role-seller"
@@ -2830,7 +2830,7 @@
         },
         "summary": "读取资源详情",
         "tags": [
-          "context:ctx-escrow-settlement"
+          "flow:queries"
         ],
         "x-evidence-allowed-party-roles": [
           "role-escrow-agent"
@@ -2932,7 +2932,7 @@
         },
         "summary": "读取资源详情",
         "tags": [
-          "context:ctx-escrow-settlement"
+          "flow:queries"
         ],
         "x-evidence-allowed-party-roles": [
           "role-escrow-agent"
@@ -3019,7 +3019,7 @@
         },
         "summary": "读取资源集合",
         "tags": [
-          "context:ctx-escrow-settlement"
+          "flow:queries"
         ],
         "x-evidence-allowed-party-roles": [
           "role-escrow-agent",
@@ -3148,7 +3148,7 @@
         },
         "summary": "签署买方与托管行资金托管协议（Buyer–Bank Escrow Agreement），双方权责自此成立",
         "tags": [
-          "context:ctx-escrow-settlement"
+          "flow:signing"
         ],
         "x-evidence-allowed-party-roles": [
           "role-escrow-agent",
@@ -3230,7 +3230,7 @@
         },
         "summary": "读取资源详情",
         "tags": [
-          "context:ctx-escrow-settlement"
+          "flow:queries"
         ],
         "x-evidence-allowed-party-roles": [
           "role-escrow-agent",
@@ -3299,7 +3299,7 @@
         },
         "summary": "读取资源详情",
         "tags": [
-          "context:ctx-escrow-settlement"
+          "flow:queries"
         ],
         "x-evidence-allowed-party-roles": [
           "role-escrow-depositor"
@@ -3398,7 +3398,7 @@
         },
         "summary": "发起托管冻结请求（Escrow Freeze Request），开启一个有截止时间的履约窗口",
         "tags": [
-          "context:ctx-escrow-settlement"
+          "flow:fulfillment"
         ],
         "x-evidence-allowed-party-roles": [
           "role-escrow-depositor"
@@ -3504,7 +3504,7 @@
         },
         "summary": "读取资源详情",
         "tags": [
-          "context:ctx-escrow-settlement"
+          "flow:queries"
         ],
         "x-evidence-allowed-party-roles": [
           "role-escrow-depositor"
@@ -3675,7 +3675,7 @@
         },
         "summary": "发起验收合格后托管尾款放款请求（Final Escrow Release Request），开启一个有截止时间的履约窗口",
         "tags": [
-          "context:ctx-escrow-settlement"
+          "flow:fulfillment"
         ],
         "x-evidence-allowed-party-roles": [
           "role-escrow-depositor"
@@ -3846,7 +3846,7 @@
         },
         "summary": "登记托管尾款清算放款确认（Final Escrow Release Confirmation）",
         "tags": [
-          "context:ctx-escrow-settlement"
+          "flow:fulfillment"
         ],
         "x-evidence-allowed-party-roles": [
           "role-escrow-agent"
@@ -3946,7 +3946,7 @@
         },
         "summary": "读取资源集合",
         "tags": [
-          "context:ctx-main-procurement"
+          "flow:queries"
         ],
         "x-evidence-allowed-party-roles": [
           "role-buyer",
@@ -4129,7 +4129,7 @@
         },
         "summary": "签署高端智能装备国际采购主买卖契约（Master Equipment Procurement Agreement），双方权责自此成立",
         "tags": [
-          "context:ctx-main-procurement"
+          "flow:signing"
         ],
         "x-evidence-allowed-party-roles": [
           "role-buyer",
@@ -4234,7 +4234,7 @@
         },
         "summary": "读取资源详情",
         "tags": [
-          "context:ctx-main-procurement"
+          "flow:queries"
         ],
         "x-evidence-allowed-party-roles": [
           "role-buyer",
@@ -4317,7 +4317,7 @@
         },
         "summary": "读取资源详情",
         "tags": [
-          "context:ctx-main-procurement"
+          "flow:queries"
         ],
         "x-evidence-allowed-party-roles": [
           "role-seller"
@@ -4457,7 +4457,7 @@
         },
         "summary": "发起首期生产预付款支付请求（Advance Down Payment Request），开启一个有截止时间的履约窗口",
         "tags": [
-          "context:ctx-main-procurement"
+          "flow:fulfillment"
         ],
         "x-evidence-allowed-party-roles": [
           "role-seller"
@@ -4608,7 +4608,7 @@
         },
         "summary": "登记首期预付款到账回执登记（Advance Payment Receipt Filing）",
         "tags": [
-          "context:ctx-main-procurement"
+          "flow:fulfillment"
         ],
         "x-evidence-allowed-party-roles": [
           "role-buyer"
@@ -4696,7 +4696,7 @@
         },
         "summary": "读取资源集合",
         "tags": [
-          "context:ctx-main-procurement"
+          "flow:queries"
         ],
         "x-evidence-allowed-party-roles": [
           "role-buyer"
@@ -4784,7 +4784,7 @@
         },
         "summary": "读取资源详情",
         "tags": [
-          "context:ctx-main-procurement"
+          "flow:queries"
         ],
         "x-evidence-allowed-party-roles": [
           "role-buyer"
@@ -4883,7 +4883,7 @@
         },
         "summary": "读取资源集合",
         "tags": [
-          "context:ctx-main-procurement"
+          "flow:queries"
         ],
         "x-evidence-allowed-party-roles": [
           "role-buyer"
@@ -5014,7 +5014,7 @@
         },
         "summary": "发起整机出厂及航运交付催告请求（Equipment Factory Dispatch Request），开启一个有截止时间的履约窗口",
         "tags": [
-          "context:ctx-main-procurement"
+          "flow:fulfillment"
         ],
         "x-evidence-allowed-party-roles": [
           "role-buyer"
@@ -5113,7 +5113,7 @@
         },
         "summary": "读取资源详情",
         "tags": [
-          "context:ctx-main-procurement"
+          "flow:queries"
         ],
         "x-evidence-allowed-party-roles": [
           "role-buyer"
@@ -5248,7 +5248,7 @@
         },
         "summary": "发起交货逾期违约赔偿与滞纳金索赔请求（Late Delivery Penalty Request）",
         "tags": [
-          "context:ctx-main-procurement"
+          "flow:breach_compensation"
         ],
         "x-evidence-allowed-party-roles": [
           "role-buyer"
@@ -5436,7 +5436,7 @@
         },
         "summary": "登记国际海运多式联运提单签收确认（Multimodal Delivery Confirmation）",
         "tags": [
-          "context:ctx-main-procurement"
+          "flow:fulfillment"
         ],
         "x-evidence-allowed-party-roles": [
           "role-seller"
@@ -5524,7 +5524,7 @@
         },
         "summary": "读取资源集合",
         "tags": [
-          "context:ctx-sourcing"
+          "flow:queries"
         ],
         "x-evidence-allowed-party-roles": [
           "role-buyer"
@@ -5647,7 +5647,7 @@
         },
         "summary": "发起智能装备全球采购招标建议书（Global Procurement RFP），向对方征询方案",
         "tags": [
-          "context:ctx-sourcing"
+          "flow:pre_contract"
         ],
         "x-evidence-allowed-party-roles": [
           "role-buyer"
@@ -5729,7 +5729,7 @@
         },
         "summary": "读取资源详情",
         "tags": [
-          "context:ctx-sourcing"
+          "flow:queries"
         ],
         "x-evidence-allowed-party-roles": [
           "role-buyer"
@@ -5811,7 +5811,7 @@
         },
         "summary": "读取资源详情",
         "tags": [
-          "context:ctx-sourcing"
+          "flow:queries"
         ],
         "x-evidence-allowed-party-roles": [
           "role-seller"
@@ -5949,7 +5949,7 @@
         },
         "summary": "提交顶峰数控智能制造装备竞标技术报价单（Apex Bid Proposal），回应智能装备全球采购招标建议书（Global Procurement RFP）",
         "tags": [
-          "context:ctx-sourcing"
+          "flow:pre_contract"
         ],
         "x-evidence-allowed-party-roles": [
           "role-seller"
@@ -6142,7 +6142,7 @@
         },
         "summary": "接受顶峰数控智能制造装备竞标技术报价单（Apex Bid Proposal）并签署高端智能装备国际采购主买卖契约（Master Equipment Procurement Agreement）",
         "tags": [
-          "context:ctx-main-procurement"
+          "flow:signing"
         ],
         "x-evidence-allowed-party-roles": [
           "role-buyer",
@@ -6187,7 +6187,7 @@
         },
         "summary": "读取资源集合",
         "tags": [
-          "context:ctx-inspection-domain"
+          "flow:queries"
         ],
         "x-evidence-allowed-party-roles": [],
         "x-evidence-context": "ctx-inspection-domain",
@@ -6235,7 +6235,7 @@
         },
         "summary": "读取资源详情",
         "tags": [
-          "context:ctx-inspection-domain"
+          "flow:queries"
         ],
         "x-evidence-allowed-party-roles": [],
         "x-evidence-context": "ctx-inspection-domain",
@@ -6274,7 +6274,7 @@
         },
         "summary": "读取资源集合",
         "tags": [
-          "context:ctx-machinery-domain"
+          "flow:queries"
         ],
         "x-evidence-allowed-party-roles": [],
         "x-evidence-context": "ctx-machinery-domain",
@@ -6322,7 +6322,7 @@
         },
         "summary": "读取资源详情",
         "tags": [
-          "context:ctx-machinery-domain"
+          "flow:queries"
         ],
         "x-evidence-allowed-party-roles": [],
         "x-evidence-context": "ctx-machinery-domain",
@@ -6361,7 +6361,7 @@
         },
         "summary": "读取资源集合",
         "tags": [
-          "context:ctx-fintech-domain"
+          "flow:queries"
         ],
         "x-evidence-allowed-party-roles": [],
         "x-evidence-context": "ctx-fintech-domain",
@@ -6409,7 +6409,7 @@
         },
         "summary": "读取资源详情",
         "tags": [
-          "context:ctx-fintech-domain"
+          "flow:queries"
         ],
         "x-evidence-allowed-party-roles": [],
         "x-evidence-context": "ctx-fintech-domain",
@@ -6422,6 +6422,33 @@
       }
     }
   },
+  "tags": [
+    {
+      "description": "发起征询与提交方案。",
+      "name": "flow:pre_contract",
+      "x-displayName": "签约前征询与提案"
+    },
+    {
+      "description": "签署契约，确立双方权责。",
+      "name": "flow:signing",
+      "x-displayName": "契约签署"
+    },
+    {
+      "description": "发起履约请求与登记确认凭证。",
+      "name": "flow:fulfillment",
+      "x-displayName": "正常履约"
+    },
+    {
+      "description": "违约后发起补偿请求与登记补偿结果。",
+      "name": "flow:breach_compensation",
+      "x-displayName": "违约补偿"
+    },
+    {
+      "description": "读取凭证详情、集合与关联台账。",
+      "name": "flow:queries",
+      "x-displayName": "台账与详情查询"
+    }
+  ],
   "x-evidence-model": "full-spectrum-procurement",
   "x-evidence-model-version": "1.0.0",
   "x-evidence-services": [
@@ -6527,6 +6554,28 @@
         "route.propose.doc-supplier-proposal",
         "route.read.doc-sourcing-rfp",
         "route.read.doc-supplier-proposal"
+      ]
+    }
+  ],
+  "x-tagGroups": [
+    {
+      "name": "正常业务流（Primary Flow）",
+      "tags": [
+        "flow:pre_contract",
+        "flow:signing",
+        "flow:fulfillment"
+      ]
+    },
+    {
+      "name": "异常处置流（Exception & Remedy Flow）",
+      "tags": [
+        "flow:breach_compensation"
+      ]
+    },
+    {
+      "name": "查询与台账（Queries）",
+      "tags": [
+        "flow:queries"
       ]
     }
   ]
