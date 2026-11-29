@@ -78,7 +78,7 @@ describe('buildFmCheckReport', () => {
       category: 'role',
       kind: 'domain',
       label: '折扣算法',
-      contextRef: 'context.cms',
+      contextRef: 'context.content-subscription',
     });
 
     const { report } = buildFmCheckReport({ model });

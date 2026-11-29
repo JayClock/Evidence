@@ -86,18 +86,27 @@ describe('stringifyModelJson', () => {
 
 describe('serializeDomainModel', () => {
   it('writes the manifest first, then the three source trees', () => {
-    const files = serializeDomainModel(createProcurementModel());
+    const model = createProcurementModel();
+    const files = serializeDomainModel(model);
+    const relationshipsStart = 1 + model.entities.length;
+    const rulesStart = relationshipsStart + model.relationships.length;
     const paths = files.map((file) => file.path);
 
     expect(paths[0]).toBe('model.json');
     expect(
-      paths.slice(1, 13).every((path) => path.startsWith('entities/')),
+      paths
+        .slice(1, relationshipsStart)
+        .every((path) => path.startsWith('entities/')),
     ).toBe(true);
-    expect(paths.slice(1, 13)).toEqual([...paths.slice(1, 13)].sort());
+    expect(paths.slice(1, relationshipsStart)).toEqual(
+      [...paths.slice(1, relationshipsStart)].sort(),
+    );
     expect(
-      paths.slice(13, 19).every((path) => path.startsWith('relationships/')),
+      paths
+        .slice(relationshipsStart, rulesStart)
+        .every((path) => path.startsWith('relationships/')),
     ).toBe(true);
-    expect(paths.slice(19)).toEqual([
+    expect(paths.slice(rulesStart)).toEqual([
       'rules/rule--contract-total.json',
       'rules/rule--payment-completed.json',
     ]);

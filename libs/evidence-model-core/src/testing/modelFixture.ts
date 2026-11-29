@@ -202,11 +202,20 @@ export function createProcurementModel(): DomainModelDocument {
     },
     {
       type: 'entity',
+      id: 'thing.catalogue-checker',
+      category: 'participant',
+      kind: 'thing',
+      label: '目录商品校验器',
+      contextRef: 'context.catalogue',
+      domainRole: 'checker',
+    },
+    {
+      type: 'entity',
       id: 'role.catalogue-item',
       category: 'role',
       kind: 'domain',
-      label: '目录商品',
-      contextRef: 'context.catalogue',
+      label: '采购商品校验',
+      contextRef: 'context.procurement',
     },
   ];
 
@@ -257,11 +266,11 @@ export function createProcurementModel(): DomainModelDocument {
     },
     {
       type: 'relationship',
-      id: 'relation.product-plays-catalogue-item',
+      id: 'relation.checker-plays-catalogue-item',
       kind: 'plays_role',
-      sourceRef: 'thing.product',
+      sourceRef: 'thing.catalogue-checker',
       targetRef: 'role.catalogue-item',
-      label: '商品扮演目录对象',
+      label: '校验采购商品',
     },
   ];
 

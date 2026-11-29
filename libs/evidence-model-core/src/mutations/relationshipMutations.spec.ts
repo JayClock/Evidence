@@ -2,7 +2,10 @@ import { runMutation } from '../testing/runMutation.js';
 import type { ModelRecipe } from '../session/types.js';
 import { describe, expect, it } from 'vitest';
 
-import type { RelationshipAST } from '@evidence-poc/evidence-schema';
+import {
+  strictValidateDomainModel,
+  type RelationshipAST,
+} from '@evidence-poc/evidence-schema';
 
 import {
   createRelationshipMutator,
@@ -56,78 +59,144 @@ describe('createRelationshipMutator', () => {
     );
   });
 
-  it('accepts every supported plays_role pair', () => {
+  const withExternalContract = () => {
     const document = base();
+    document.entities.push({
+      type: 'entity',
+      category: 'context',
+      kind: 'contract',
+      id: 'context.external',
+      label: 'External',
+    });
+    for (const kind of [
+      'context',
+      'evidence',
+      'domain',
+      'third_party',
+    ] as const) {
+      document.entities.push({
+        type: 'entity',
+        category: 'role',
+        kind,
+        id: `role.${kind.replace('_', '-')}`,
+        label: kind,
+        contextRef: 'context.external',
+      });
+    }
+    return document;
+  };
 
-    expect(() =>
-      runMutation(document, (draft: Parameters<ModelRecipe>[0]) =>
-        createRelationshipMutator(draft, relation()),
-      ),
-    ).not.toThrow();
-    expect(() =>
-      runMutation(document, (draft: Parameters<ModelRecipe>[0]) =>
-        createRelationshipMutator(draft, {
-          ...relation(),
-          id: 'relation.product-plays-item',
-          sourceRef: 'thing.product',
-          targetRef: 'role.catalogue-item',
-        }),
-      ),
-    ).not.toThrow();
-    const docWithEvidenceRole = {
-      ...document,
-      entities: [
-        ...document.entities,
-        {
-          type: 'entity' as const,
-          id: 'role.payment-evidence',
-          label: '支付凭证角色',
-          category: 'role' as const,
-          kind: 'evidence' as const,
-          contextRef: 'context.procurement',
-        },
-      ],
-    };
-
-    expect(() =>
-      runMutation(docWithEvidenceRole, (draft: Parameters<ModelRecipe>[0]) =>
-        createRelationshipMutator(draft, {
-          type: 'relationship',
-          id: 'relation.contract-plays-evidence-role',
-          kind: 'plays_role',
-          sourceRef: 'contract.procurement',
-          targetRef: 'role.payment-evidence',
-          label: '时刻合约扮演凭证角色',
-        }),
-      ),
-    ).not.toThrow();
+  it.each([
+    ['party.seller-sales', 'role.seller'],
+    ['thing.catalogue-checker', 'role.domain'],
+    ['context.procurement', 'role.context'],
+    ['contract.procurement', 'role.evidence'],
+  ])('creates a valid play from %s to %s', (sourceRef, targetRef) => {
+    const document = withExternalContract();
+    createRelationshipMutator(document, relation({ sourceRef, targetRef }));
+    expect(strictValidateDomainModel(document).issues).toEqual([]);
   });
 
-  it('rejects invalid plays_role pairs', () => {
-    const document = base();
-
+  it.each([
+    ['party.seller-sales', 'role.third-party'],
+    ['thing.product', 'role.domain'],
+    ['thing.catalogue-checker', 'role.buyer'],
+    ['party.seller-sales', 'role.catalogue-item'],
+    ['context.external', 'role.context'],
+    ['context.catalogue', 'role.context'],
+    ['request.payment', 'role.evidence'],
+  ])('refuses %s playing %s before insertion', (sourceRef, targetRef) => {
+    const document = withExternalContract();
     expectCode(
       () =>
-        runMutation(document, (draft: Parameters<ModelRecipe>[0]) =>
-          createRelationshipMutator(
-            draft,
-            relation({ targetRef: 'role.catalogue-item' }),
-          ),
-        ),
+        createRelationshipMutator(document, relation({ sourceRef, targetRef })),
       'relationship.endpoint',
     );
+    expect(document.relationships).toHaveLength(6);
+  });
+
+  it('rejects a same-context moment as an Evidence Role player', () => {
+    const document = withExternalContract();
+    document.entities.push({
+      type: 'entity',
+      category: 'evidence',
+      kind: 'other_evidence',
+      id: 'evidence.external',
+      label: 'External',
+      contextRef: 'context.external',
+    });
     expectCode(
       () =>
-        runMutation(document, (draft: Parameters<ModelRecipe>[0]) =>
-          createRelationshipMutator(draft, {
-            ...relation(),
-            id: 'relation.thing-plays-party',
-            sourceRef: 'thing.product',
-            targetRef: 'role.buyer',
+        createRelationshipMutator(
+          document,
+          relation({
+            sourceRef: 'evidence.external',
+            targetRef: 'role.evidence',
           }),
         ),
       'relationship.endpoint',
     );
+  });
+
+  it.each([
+    [{ sourceCardinality: { min: 1, max: 1 } }, 'relationship.cardinality'],
+    [
+      { targetCardinality: { min: 0, max: 'many' } },
+      'relationship.cardinality',
+    ],
+    [{ flowKind: 'breach_compensation' }, 'relationship.flowKind'],
+    [{ flowKind: 'escalation' }, 'relationship.flowKind'],
+    [
+      { sourceRef: 'party.buyer-agent', targetRef: 'role.buyer' },
+      'relationship.playsRole.duplicate',
+    ],
+  ] as const)(
+    'rejects invalid plays_role metadata or duplicates (%j)',
+    (fields, code) => {
+      const document = base();
+      expectCode(
+        () => createRelationshipMutator(document, relation(fields)),
+        code,
+      );
+      expect(document.relationships).toHaveLength(6);
+    },
+  );
+
+  it('requires an eligible reference source and opposite known fulfillment roles', () => {
+    const document = base();
+    const reference = (sourceRef: string, targetRef: string) =>
+      relation({ kind: 'references', sourceRef, targetRef });
+    for (const sourceRef of [
+      'party.buyer-agent',
+      'role.buyer',
+      'context.procurement',
+    ]) {
+      expectCode(
+        () =>
+          createRelationshipMutator(
+            document,
+            reference(sourceRef, 'request.payment'),
+          ),
+        'relationship.endpoint',
+      );
+    }
+    const request = document.entities.find((e) => e.id === 'request.payment')!;
+    if (request.category !== 'evidence') throw new Error('Missing request');
+    request.responsibleRoleRef = 'role.buyer';
+    expectCode(
+      () =>
+        createRelationshipMutator(
+          document,
+          reference('confirmation.payment', request.id),
+        ),
+      'relationship.fulfillment.sameResponsibleRole',
+    );
+    delete request.responsibleRoleRef;
+    createRelationshipMutator(
+      document,
+      reference('confirmation.payment', request.id),
+    );
+    expect(strictValidateDomainModel(document).issues).toEqual([]);
   });
 
   it('rejects self and contract-to-contract relationships', () => {

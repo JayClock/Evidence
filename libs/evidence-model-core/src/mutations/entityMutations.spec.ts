@@ -127,6 +127,59 @@ describe('createEntityMutator', () => {
     );
   });
 
+  it.each(['party', 'context', 'evidence', 'third_party', 'domain'] as const)(
+    'checks the owner of an inserted %s Role',
+    (kind) => {
+      const document = base();
+      createEntityMutator(document, {
+        type: 'entity',
+        category: 'context',
+        kind: 'pre_contract',
+        id: 'context.pre',
+        label: 'Pre-contract',
+        parentContextRef: 'context.procurement',
+      });
+      const insert = (contextRef: string) =>
+        createEntityMutator(document, {
+          type: 'entity',
+          category: 'role',
+          kind,
+          id: 'role.new',
+          label: 'Role',
+          contextRef,
+        });
+      expectCode(() => insert('context.catalogue'), 'entity.roleContext.kind');
+      if (kind === 'domain')
+        expect(insert('context.pre')).toMatchObject({
+          contextRef: 'context.pre',
+        });
+      else expectCode(() => insert('context.pre'), 'entity.roleContext.kind');
+    },
+  );
+
+  it.each([
+    ['contract', 'context.procurement'],
+    ['domain', 'context.procurement'],
+    ['pre_contract', 'context.catalogue'],
+    ['pre_contract', 'role.buyer'],
+  ] as const)(
+    'refuses a %s Context with parent %s',
+    (kind, parentContextRef) => {
+      expectCode(
+        () =>
+          createEntityMutator(base(), {
+            type: 'entity',
+            category: 'context',
+            kind,
+            id: 'context.new',
+            label: 'Context',
+            parentContextRef,
+          }),
+        'entity.parentContextRef.kind',
+      );
+    },
+  );
+
   it('rejects an evidence moment in the wrong context kind', () => {
     const document = base();
 
@@ -462,7 +515,7 @@ describe('replaceContextRootsMutator', () => {
     const outcome = runMutation(document, (draft: Parameters<ModelRecipe>[0]) =>
       replaceContextRootsMutator(draft, 'context.catalogue', [
         'thing.product',
-        'role.catalogue-item',
+        'thing.catalogue-checker',
       ]),
     );
 
@@ -470,7 +523,7 @@ describe('replaceContextRootsMutator', () => {
       outcome.document.entities.find(
         (entity) => entity.id === 'context.catalogue',
       ),
-    ).toMatchObject({ rootRefs: ['thing.product', 'role.catalogue-item'] });
+    ).toMatchObject({ rootRefs: ['thing.product', 'thing.catalogue-checker'] });
     expect(outcome.undo()).toEqual(document);
   });
 

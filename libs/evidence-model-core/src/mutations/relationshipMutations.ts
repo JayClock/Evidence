@@ -1,78 +1,55 @@
 import {
   type DomainModelDocument,
-  type EntityAST,
   type RelationshipAST,
   type RelationshipFlowKind,
-  RelationshipFlowKindSchema,
-  entitySignature,
-  isContextEntity,
-  isEvidenceEntity,
+  RelationshipASTSchema,
+  isAllowedPlaysRoleEndpoints,
+  isAllowedReferenceEndpoints,
+  referenceConstraintIssues,
+  isContractEntity,
 } from '@evidence-poc/evidence-schema';
-
 import { assertId, assertUniqueId, fail, requireEntity } from './guards.js';
-const PLAYER_PAIRS: readonly string[] = [
-  'participant.party>role.party',
-  'participant.party>role.third_party',
-  'participant.thing>role.domain',
-];
 
-const isMomentEvidence = (entity: EntityAST): boolean =>
-  isEvidenceEntity(entity) &&
-  (entity.kind === 'fulfillment_confirmation' ||
-    entity.kind === 'other_evidence' ||
-    entity.kind === 'contract');
-
-/** Direction matrix for `plays_role`; mirrors the static validator. */
-const assertPlaysRole = (source: EntityAST, target: EntityAST): void => {
-  const pair = `${entitySignature(source)}>${entitySignature(target)}`;
-
-  if (PLAYER_PAIRS.includes(pair)) {
-    return;
-  }
-
-  if (isMomentEvidence(source) && entitySignature(target) === 'role.evidence') {
-    return;
-  }
-
-  if (isContextEntity(source) && entitySignature(target) === 'role.context') {
-    return;
-  }
-
-  fail('relationship.endpoint', `plays_role does not allow ${pair}.`);
-};
-
-const assertEndpoints = (
+const assertRelationshipValid = (
   document: DomainModelDocument,
-  relationship: RelationshipAST,
+  edge: RelationshipAST,
 ): void => {
-  const source = requireEntity(document, relationship.sourceRef);
-  const target = requireEntity(document, relationship.targetRef);
-
-  if (relationship.sourceRef === relationship.targetRef) {
-    fail('relationship.self', 'self relationships are not allowed.');
+  const parsed = RelationshipASTSchema.safeParse(edge);
+  if (!parsed.success) {
+    const issue = parsed.error.issues[0];
+    const field = issue.path[0];
+    if (field === 'sourceCardinality' || field === 'targetCardinality')
+      fail('relationship.cardinality', issue.message);
+    if (field === 'flowKind') fail('relationship.flowKind', issue.message);
+    fail('relationship.shape', issue.message);
   }
-
-  const sourceSignature = entitySignature(source);
-  const targetSignature = entitySignature(target);
-
-  if (
-    sourceSignature === 'evidence.contract' &&
-    targetSignature === 'evidence.contract'
-  ) {
+  const source = requireEntity(document, edge.sourceRef);
+  const target = requireEntity(document, edge.targetRef);
+  if (source.id === target.id)
+    fail('relationship.self', 'self relationships are not allowed.');
+  if (isContractEntity(source) && isContractEntity(target))
     fail(
       'relationship.endpoint',
       'Contract must not connect directly to Contract.',
     );
-  }
 
-  if (relationship.kind === 'plays_role') {
-    assertPlaysRole(source, target);
+  if (edge.kind === 'plays_role') {
+    if (!isAllowedPlaysRoleEndpoints(source, target))
+      fail(
+        'relationship.endpoint',
+        `'${source.id}' cannot play '${target.id}'.`,
+      );
     return;
   }
-
-  if (relationship.kind !== 'references') {
-    fail('relationship.endpoint', 'unsupported relationship kind.');
-  }
+  if (!isAllowedReferenceEndpoints(source, target))
+    fail(
+      'relationship.endpoint',
+      `'${source.id}' cannot reference '${target.id}'.`,
+    );
+  const resolve = (id: string) =>
+    document.entities.find((item) => item.id === id);
+  for (const issue of referenceConstraintIssues(edge, source, target, resolve))
+    fail(issue.code, issue.message);
 };
 
 export const createRelationshipMutator = (
@@ -82,7 +59,21 @@ export const createRelationshipMutator = (
 ): RelationshipAST => {
   assertId(relationship.id);
   assertUniqueId(draft, relationship.id);
-  assertEndpoints(draft, relationship);
+  assertRelationshipValid(draft, relationship);
+  if (
+    relationship.kind === 'plays_role' &&
+    draft.relationships.some(
+      (edge) =>
+        edge.kind === 'plays_role' &&
+        edge.sourceRef === relationship.sourceRef &&
+        edge.targetRef === relationship.targetRef,
+    )
+  ) {
+    fail(
+      'relationship.playsRole.duplicate',
+      'This player already plays this Role.',
+    );
+  }
   draft.relationships.splice(Math.max(0, index), 0, relationship);
   return relationship;
 };
@@ -95,12 +86,9 @@ export const setRelationshipFlowMutator = (
   const edge = draft.relationships.find((item) => item.id === relationshipId);
   if (edge === undefined)
     fail('relationship.notFound', `unknown relationship '${relationshipId}'.`);
-  if (
-    !RelationshipFlowKindSchema.safeParse(flowKind).success ||
-    (edge.kind !== 'references' && flowKind !== 'primary')
-  ) {
-    fail('relationship.flowKind', 'Only references can declare a breach flow.');
-  }
+  const next = { ...edge, flowKind };
+  if (flowKind !== 'escalation') delete next.terminalRemedyKind;
+  assertRelationshipValid(draft, next);
   if (flowKind === 'primary') delete edge.flowKind;
   else edge.flowKind = flowKind;
   if (flowKind !== 'escalation') delete edge.terminalRemedyKind;

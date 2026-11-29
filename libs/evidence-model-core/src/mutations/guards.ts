@@ -4,6 +4,8 @@ import {
   type DomainModelDocument,
   type EntityAST,
   type EvidenceEntityAST,
+  isAllowedParentContext,
+  isAllowedRoleContext,
   isAttributeName,
   isContextEntity,
   isContractEntity,
@@ -175,7 +177,12 @@ export const assertEntityInsertable = (
   switch (entity.category) {
     case 'context':
       if (entity.parentContextRef !== undefined) {
-        requireContext(document, entity.parentContextRef);
+        const parent = requireEntity(document, entity.parentContextRef);
+        if (!isAllowedParentContext(entity, parent))
+          fail(
+            'entity.parentContextRef.kind',
+            'Only a Pre-contract Context may declare a Contract Context as its parent.',
+          );
       }
 
       return;
@@ -209,7 +216,16 @@ export const assertEntityInsertable = (
       return;
 
     case 'role':
-      requireContext(document, entity.contextRef);
+      if (
+        !isAllowedRoleContext(
+          entity,
+          requireContext(document, entity.contextRef),
+        )
+      )
+        fail(
+          'entity.roleContext.kind',
+          `Context '${entity.contextRef}' cannot own a ${entity.kind} Role.`,
+        );
 
       return;
 
