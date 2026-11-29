@@ -5,7 +5,11 @@ import {
 import { completenessGaps, selectScope, ScopeSelectionError } from './scope.js';
 import { digestOf } from './modelDigest.js';
 import { analyzeTraceability } from './traceability.js';
-import { auditDomainComponentNaming, type ModelAdvisory } from './lintRules.js';
+import {
+  auditContractContextConnectivity,
+  auditDomainComponentNaming,
+  type ModelAdvisory,
+} from './lintRules.js';
 
 /** Breaking report contract: static model checks never claim HTTP acceptance. */
 export const FM_CHECK_VERSION = 6;
@@ -97,6 +101,7 @@ export const buildFmCheckReport = (request: FmCheckRequest): FmCheckOutcome => {
       errors,
       advisories: [
         ...auditDomainComponentNaming(model),
+        ...auditContractContextConnectivity(model),
         ...traceability.advisories,
       ],
     },

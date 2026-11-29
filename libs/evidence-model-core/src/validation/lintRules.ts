@@ -1,8 +1,14 @@
 import {
+  isContractContext,
   isDomainComponent,
   type DomainModelDocument,
   type EntityAST,
 } from '@evidence-poc/evidence-schema';
+import {
+  deriveContextMapGraph,
+  isContractDependency,
+} from '../model/contextMap.js';
+import { createDomainGraph } from '../model/graph.js';
 
 /**
  * Non-blocking modelling advice.
@@ -13,14 +19,15 @@ import {
  */
 export type ModelAdvisoryCode =
   | 'ROLE_DOMAIN_NAME_NOT_ANTHROPOMORPHIC'
-  | 'ATTRIBUTE_SOURCE_UNVERIFIED';
+  | 'ATTRIBUTE_SOURCE_UNVERIFIED'
+  | 'CONTRACT_CONTEXT_ISOLATED';
 
 export interface ModelAdvisory {
   code: ModelAdvisoryCode;
   /** Object the advice is about. */
   entityId: string;
   message: string;
-  /** A name shape the modeler can adopt without losing meaning. */
+  /** An action the modeler can take to address the finding. */
   suggestion?: string;
 }
 
@@ -143,3 +150,41 @@ export const auditDomainComponentNaming = (
       },
     ];
   });
+
+export function auditContractContextConnectivity(
+  model: DomainModelDocument,
+): ModelAdvisory[] {
+  const contracts = model.entities.filter(isContractContext);
+  if (contracts.length < 2) return [];
+
+  const graph = createDomainGraph(model);
+  const connected = new Set<string>();
+  const consumersByDomain = new Map<string, Set<string>>();
+  for (const edge of deriveContextMapGraph(graph).edges) {
+    if (isContractDependency(graph, edge)) {
+      connected.add(edge.sourceRef);
+      connected.add(edge.targetRef);
+    } else if (
+      edge.kind === 'domain' &&
+      isContractContext(graph.getEntity(edge.sourceRef))
+    ) {
+      const consumers =
+        consumersByDomain.get(edge.targetRef) ?? new Set<string>();
+      consumers.add(edge.sourceRef);
+      consumersByDomain.set(edge.targetRef, consumers);
+    }
+  }
+  for (const consumers of consumersByDomain.values())
+    if (consumers.size >= 2) for (const id of consumers) connected.add(id);
+
+  return contracts
+    .filter(({ id }) => !connected.has(id))
+    .sort((a, b) => a.id.localeCompare(b.id))
+    .map(({ id, label }) => ({
+      code: 'CONTRACT_CONTEXT_ISOLATED',
+      entityId: id,
+      message: `合同上下文「${label}」与模型内其他合同既无能力供给或凭证依赖，也未共享领域标的物上下文；请确认是否遗漏了跨合同协作关系，或应将其拆分为独立模型。`,
+      suggestion:
+        '通过能力插槽（plays_role）、跨合同凭证引用或共享领域上下文建立协同，或在独立项目中维护该合同。',
+    }));
+}

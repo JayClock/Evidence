@@ -38,8 +38,11 @@ export {
 export {
   CONTEXT_MAP_LINK_LABELS,
   deriveContextMapGraph,
+  orderContractContexts,
   type ContextMapGraph,
+  type OrderedContractContext,
 } from './model/contextMap.js';
+export { stableTopologicalOrder } from './model/topologicalOrder.js';
 
 export {
   createDomainGraph,
@@ -187,6 +190,7 @@ export {
 } from './validation/fmCheck.js';
 
 export {
+  auditContractContextConnectivity,
   auditDomainComponentNaming,
   type ModelAdvisory,
   type ModelAdvisoryCode,

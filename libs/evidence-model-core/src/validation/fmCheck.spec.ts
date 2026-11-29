@@ -113,6 +113,38 @@ describe('buildFmCheckReport', () => {
     expect(report).not.toHaveProperty('simulationPassed');
   });
 
+  it('reports isolated contracts across the full model without blocking a complete scope', async () => {
+    const { document: model } = await readModelRoot(
+      fixture('valid-traceable-subscription'),
+    );
+    model.entities.push({
+      type: 'entity',
+      category: 'context',
+      kind: 'contract',
+      id: 'context.other',
+      label: '独立合同',
+    });
+    const { report } = buildFmCheckReport({
+      model,
+      scopeRefs: ['context.content-subscription'],
+    });
+    expect(report).toMatchObject({
+      checkVersion: 6,
+      valid: true,
+      consistent: true,
+      complete: true,
+      errors: [],
+      gaps: [],
+      advisories: [
+        {
+          code: 'CONTRACT_CONTEXT_ISOLATED',
+          entityId: 'context.content-subscription',
+        },
+        { code: 'CONTRACT_CONTEXT_ISOLATED', entityId: 'context.other' },
+      ],
+    });
+  });
+
   it('marks the conclusion stale when the sources change during the check', async () => {
     const { report } = await check('valid-traceable-subscription', {
       scopeRefs: ['context.content-subscription'],

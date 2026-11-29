@@ -1,11 +1,13 @@
 import {
   isAttributeSourceReference,
   isContextEntity,
+  isContractContext,
   isFulfillmentConfirmation,
   isFulfillmentRequest,
   type ContextEntityAST,
 } from '@evidence-poc/evidence-schema';
 import type { DomainGraph } from './graph.js';
+import { stableTopologicalOrder } from './topologicalOrder.js';
 
 export const CONTEXT_MAP_LINK_LABELS = {
   capability: '能力供给',
@@ -189,3 +191,45 @@ export function deriveContextMapGraph(graph: DomainGraph) {
 }
 
 export type ContextMapGraph = ReturnType<typeof deriveContextMapGraph>;
+
+export const isContractDependency = (
+  graph: DomainGraph,
+  edge: ContextMapGraph['edges'][number],
+): boolean =>
+  (edge.kind === 'capability' || edge.kind === 'evidence') &&
+  isContractContext(graph.getEntity(edge.sourceRef)) &&
+  isContractContext(graph.getEntity(edge.targetRef));
+
+export interface OrderedContractContext {
+  readonly contextId: string;
+  readonly contractRef: string | null;
+  readonly label: string;
+  readonly isEntry: boolean;
+  readonly dependsOnContextIds: readonly string[];
+}
+
+/** Business review starts with the consuming contract and then visits its providers. */
+export function orderContractContexts(
+  graph: DomainGraph,
+): readonly OrderedContractContext[] {
+  const contracts = graph.entities().filter(isContractContext);
+  const providers = new Map(contracts.map(({ id }) => [id, new Set<string>()]));
+  if (contracts.length > 1) {
+    for (const edge of deriveContextMapGraph(graph).edges)
+      if (isContractDependency(graph, edge))
+        providers.get(edge.sourceRef)!.add(edge.targetRef);
+  }
+
+  const entries = new Set(graph.document.manifest.entryContextRefs);
+  const ordered = stableTopologicalOrder(
+    providers,
+    (a, b) => Number(entries.has(b)) - Number(entries.has(a)) || compare(a, b),
+  );
+  return ordered.map((contextId) => ({
+    contextId,
+    contractRef: graph.rootContractOf(contextId)?.id ?? null,
+    label: graph.getEntity(contextId)!.label,
+    isEntry: entries.has(contextId),
+    dependsOnContextIds: [...providers.get(contextId)!].sort(compare),
+  }));
+}

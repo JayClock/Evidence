@@ -5,7 +5,11 @@ import type {
   EntityAST,
 } from '@evidence-poc/evidence-schema';
 
-import { auditDomainComponentNaming } from './lintRules.js';
+import { contractModel, link } from '../../tests/support/contractContexts.js';
+import {
+  auditContractContextConnectivity,
+  auditDomainComponentNaming,
+} from './lintRules.js';
 
 const domainRole = (id: string, label: string): EntityAST => ({
   type: 'entity',
@@ -99,5 +103,91 @@ describe('auditDomainComponentNaming', () => {
         ]),
       ),
     ).toEqual([]);
+  });
+});
+
+describe('auditContractContextConnectivity', () => {
+  it('allows a single contract', () => {
+    expect(auditContractContextConnectivity(contractModel('only'))).toEqual([]);
+  });
+
+  it.each([
+    link('provider.receipt', 'core.socket', 'plays_role'),
+    link('core.agreement', 'provider.receipt'),
+  ])('connects both contracts through $kind', (edge) => {
+    const model = contractModel('core', 'provider');
+    model.relationships.push(edge);
+    expect(auditContractContextConnectivity(model)).toEqual([]);
+  });
+
+  it('recognizes a shared domain even when contracts reference different things in it', () => {
+    const model = contractModel('core', 'payment', 'other');
+    model.entities.push(
+      {
+        type: 'entity',
+        category: 'context',
+        kind: 'domain',
+        id: 'catalog',
+        label: '商品目录',
+      },
+      ...['product', 'price'].map(
+        (id) =>
+          ({
+            type: 'entity',
+            category: 'participant',
+            kind: 'thing',
+            id,
+            label: id,
+            contextRef: 'catalog',
+          }) as const,
+      ),
+    );
+    model.relationships.push(
+      link('core.agreement', 'product'),
+      link('payment.agreement', 'price'),
+    );
+    expect(
+      auditContractContextConnectivity(model).map(({ entityId }) => entityId),
+    ).toEqual(['other']);
+  });
+
+  it('reports each isolated contract in ID order even with local references, signing channels or an exclusive domain', () => {
+    const model = contractModel('z', 'a');
+    model.entities.push(
+      {
+        type: 'entity',
+        category: 'context',
+        kind: 'pre_contract',
+        id: 'channel',
+        label: '询价',
+        parentContextRef: 'a',
+      },
+      {
+        type: 'entity',
+        category: 'context',
+        kind: 'domain',
+        id: 'domain',
+        label: '标的物',
+      },
+      {
+        type: 'entity',
+        category: 'participant',
+        kind: 'thing',
+        id: 'product',
+        label: '商品',
+        contextRef: 'domain',
+      },
+    );
+    model.relationships.push(
+      link('a.agreement', 'a.receipt'),
+      link('z.agreement', 'product'),
+      link('z.receipt', 'product'),
+    );
+    const advisories = auditContractContextConnectivity(model);
+    expect(advisories.map(({ code, entityId }) => [code, entityId])).toEqual([
+      ['CONTRACT_CONTEXT_ISOLATED', 'a'],
+      ['CONTRACT_CONTEXT_ISOLATED', 'z'],
+    ]);
+    expect(advisories[0]?.message).toContain('「a」');
   });
 });
