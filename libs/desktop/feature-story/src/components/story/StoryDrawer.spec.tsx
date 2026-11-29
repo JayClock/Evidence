@@ -523,11 +523,7 @@ describe('StoryDrawer', () => {
         model,
         aiConfigured: false,
       });
-      const spine = within(
-        screen.getByRole('navigation', { name: '故事步骤' }),
-      );
-      fireEvent.click(spine.getByRole('button', { name: /展开全部 3 幕/ }));
-      fireEvent.click(spine.getByRole('button', { name: /^2/ }));
+      fireEvent.click(screen.getByRole('button', { name: /下一步/ }));
       expect(
         screen.getByRole('region', { name: '本步注解' }),
       ).toHaveTextContent(`完成规则：${rule.label}`);
@@ -541,9 +537,6 @@ describe('StoryDrawer', () => {
       expect(
         screen.getByRole('list', { name: '履约推演结论' }),
       ).toHaveTextContent('完成落空，已逾期');
-      expect(spine.getByRole('button', { name: /^3/ })).toHaveTextContent(
-        '已冻结',
-      );
       expect(
         screen.getByRole('region', { name: '下游协同阻断' }),
       ).toHaveTextContent('第 3 幕 · 交付确认');
@@ -598,11 +591,11 @@ describe('StoryDrawer', () => {
         },
       ]);
       await act(async () => vi.advanceTimersByTimeAsync(STORY_REFRESH_DELAY));
+      const branchTitle =
+        kind === 'compensation_pair' ? '补办验收请求' : '解除合同移交凭证';
       expect(
-        spine.getByRole('list', { name: '第 2 幕的违约分支' }),
-      ).toHaveTextContent(
-        kind === 'compensation_pair' ? '补办验收请求' : '解除合同',
-      );
+        screen.getByRole('button', { name: `放映分支「${branchTitle}」` }),
+      ).toBeEnabled();
     },
   );
 
@@ -719,14 +712,18 @@ describe('StoryDrawer', () => {
       );
       view.unmount();
       await setup({ model: structuredClone(updated) });
-      fireEvent.click(screen.getByRole('button', { name: /展开全部 3 幕/ }));
-      const forks = within(
-        screen.getByRole('list', { name: '第 2 幕的违约分支' }),
-      );
-      expect(forks.getByText('到期未交付')).toBeVisible();
+      fireEvent.click(screen.getByRole('button', { name: /下一步/ }));
+      fireEvent.click(screen.getByRole('button', { name: '推演此步' }));
+      fireEvent.click(screen.getByRole('button', { name: /^逾期未交/ }));
+      const agreement = screen.getByRole('region', {
+        name: '合同已有处置约定',
+      });
+      expect(agreement).toHaveTextContent('到期未交付');
       expect(
-        screen.queryByRole('list', { name: '第 3 幕的违约分支' }),
-      ).toBeNull();
+        within(agreement).getByRole('button', {
+          name: '放映约定分支「争议移交单」',
+        }),
+      ).toBeEnabled();
     },
   );
 
@@ -765,16 +762,14 @@ describe('StoryDrawer', () => {
       agreement.getByRole('button', { name: '放映约定分支「仲裁移交凭证」' }),
     );
     await act(async () => vi.advanceTimersByTimeAsync(STORY_REFRESH_DELAY));
-    expect(screen.getByText(/继承自《采购履约流》/)).toHaveTextContent(
-      '第 1 至 2 步',
-    );
+    expect(
+      screen.getByRole('tab', { name: '故事剧本', selected: true }),
+    ).toHaveFocus();
     expect(screen.getByRole('tabpanel', { name: '故事剧本' })).toBeVisible();
     expect(screen.getByRole('article', { name: '业务单据' })).toHaveTextContent(
       '仲裁移交凭证',
     );
-    const spine = within(screen.getByRole('navigation', { name: '故事步骤' }));
-    fireEvent.click(spine.getByRole('button', { name: /展开分支/ }));
-    expect(spine.queryByRole('button', { name: /^推演第/ })).toBeNull();
+    expect(screen.queryByRole('button', { name: '推演此步' })).toBeNull();
     selectTab('推演与分支');
     expect(screen.getByText(/过程凭证用于佐证履约事实/)).toBeVisible();
     fireEvent.click(screen.getByRole('button', { name: /前往「交付请求/ }));
@@ -806,12 +801,14 @@ describe('StoryDrawer', () => {
     expect(screen.queryByText(/remote method/)).toBeNull();
   });
 
-  it('explains missing examples and AI failures with a retry path', async () => {
-    const empty = await setup({ empty: true });
-    expect(screen.getByText(/请在场景工作台创建领域故事/)).toBeInTheDocument();
+  it('only offers scene actions once a story has steps', async () => {
+    await setup({ empty: true });
     expect(screen.getByRole('combobox', { name: '选择业务流' })).toBeDisabled();
     expect(screen.queryByRole('tablist', { name: '故事视图' })).toBeNull();
-    empty.view.unmount();
+    expect(screen.queryByRole('button', { name: '定位结构画布' })).toBeNull();
+  });
+
+  it('offers a retry and model facts when AI narration fails', async () => {
     await setup({ failure: true });
     expect(screen.getByText(/当前故事未能润色/)).toBeInTheDocument();
     expect(

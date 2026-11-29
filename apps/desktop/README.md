@@ -34,10 +34,10 @@ nx make desktop         # installers in apps/desktop/out/make
   Roles are grouped by contract above the numbered actions and documents. Select
   a step to read it in **业务故事** on the right, or follow a branch from its
   source step. Choose **定位结构画布** in the right pane to select the current
-  document on the canvas, or use the same action on a document in the story diagram.
-  In **故事剧本**, expand the numbered outline to jump to a scene.
-  **本步注解** shows who owes what, how completion is decided and which
-  details need clarification. Open **单据归档与字段依据** to inspect the sources.
+  document on the canvas, or use the same action on a document in the story
+  diagram. In **故事剧本**, **本步注解** shows who owes what, how completion is
+  decided and which details need clarification. Open **单据归档与字段依据** to
+  inspect the sources.
 - What-If runs in **推演与分支** on fulfillment request (`fulfillment_request`)
   steps. In **本步注解**, choose **推演此步** to explore the current request.
   On a confirmation or supporting evidence step, **前往** takes you back to the

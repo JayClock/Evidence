@@ -85,7 +85,7 @@ export const StoryPlayerBar = ({
       {playback.loading
         ? '正在读取业务流…'
         : playback.error
-          ? '放映失败，请查看右侧故事面板'
+          ? '放映失败，请在领域故事图中重试'
           : playback.stepNumber > 0
             ? `步骤 ${playback.stepNumber}/${playback.stepCount}${playback.scene ? `：${playback.scene.activity.workObject.entityLabel}` : ''}`
             : '暂无可放映的步骤'}

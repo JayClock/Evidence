@@ -65,6 +65,9 @@ export const StorySceneSheet = ({
         ? '义务方'
         : '接收方';
   const { keyData, contractContext } = checklist;
+  const hasNotes = Boolean(
+    activity.fulfillment || contractContext || expectation || exploreRequest,
+  );
   const { generalAttributes, clauseRef } = documentCard;
   const sources = [...keyData, ...generalAttributes].flatMap(
     ({ name, label, sourceOrigin }) =>
@@ -123,10 +126,7 @@ export const StorySceneSheet = ({
           ) : null}
         </article>
       </Card>
-      {activity.fulfillment ||
-      contractContext ||
-      expectation ||
-      exploreRequest ? (
+      {hasNotes ? (
         <section aria-label="本步注解" className="flex flex-col gap-2">
           <header className="flex flex-wrap items-center justify-between gap-2">
             <h3 className="font-semibold">本步注解</h3>

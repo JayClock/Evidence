@@ -639,7 +639,7 @@ describe('Editor playback', () => {
     expect(api.calls.persistence).toHaveLength(0);
   });
 
-  it('shows loading, failure and retry in the same details rail', async () => {
+  it('retries a failed story on the stage and restores the current document in the rail', async () => {
     const api = readyProject(createDesktopStoryFixture());
     api.story.load = vi
       .fn()
@@ -648,16 +648,21 @@ describe('Editor playback', () => {
     render(<EditorScreen rootPath="/models/procurement" />);
     await readyCanvas();
     fireEvent.click(screen.getByRole('button', { name: '放映业务流' }));
+    const stage = within(screen.getByRole('region', { name: '领域故事图' }));
     const details = within(screen.getByRole('region', { name: '业务故事' }));
-    expect(details.getByRole('status')).toHaveTextContent('正在读取业务流');
-    expect(await details.findByRole('alert')).toHaveTextContent(
-      '故事快照暂不可用',
-    );
-    fireEvent.click(details.getByRole('button', { name: '重试放映' }));
+    expect(stage.getByRole('status')).toHaveTextContent('正在读取故事步骤');
+    expect(details.queryByRole('status')).toBeNull();
+    const error = await stage.findByRole('alert');
+    expect(error).toHaveTextContent('故事快照暂不可用');
     expect(
-      await details.findByRole('article', { name: '本幕叙事' }),
-    ).toBeVisible();
+      screen.getByRole('group', { name: '业务流放映控制' }),
+    ).toHaveTextContent('放映失败，请在领域故事图中重试');
     expect(details.queryByRole('alert')).toBeNull();
+    fireEvent.click(within(error).getByRole('button', { name: '重试放映' }));
+    expect(
+      await details.findByRole('article', { name: '业务单据' }),
+    ).toHaveTextContent('采购协议');
+    expect(stage.queryByRole('alert')).toBeNull();
     expect(api.story.load).toHaveBeenCalledTimes(2);
   });
 

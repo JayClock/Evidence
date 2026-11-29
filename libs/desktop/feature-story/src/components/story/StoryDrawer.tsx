@@ -2,7 +2,6 @@ import * as Tabs from '@radix-ui/react-tabs';
 import { useRef, useState, type ReactNode } from 'react';
 import { Badge, Button } from '@evidence-poc/desktop-ui-kit';
 import type { StoryPlaybackController } from '../../state/useStoryPlayback';
-import { StoryOutlineSpine } from './StoryOutlineSpine';
 import { StorySandboxPane } from './StorySandboxPane';
 import { StorySceneSheet, type ClarifyStoryGap } from './StorySceneSheet';
 
@@ -39,8 +38,8 @@ export const StoryDrawer = ({
   const [view, setView] = useState<StoryView>(initialView);
   const sandboxTab = useRef<HTMLButtonElement>(null);
   const scriptTab = useRef<HTMLButtonElement>(null);
-  const exploreStep = (sequence: number) => {
-    playback.jumpToStep(sequence);
+  const exploreStep = () => {
+    if (playback.isPlaying) playback.togglePlaying();
     setView('sandbox');
     sandboxTab.current?.focus();
   };
@@ -82,13 +81,6 @@ export const StoryDrawer = ({
           </Button>
         ) : null}
       </header>
-      <StoryOutlineSpine
-        key={playback.projection?.flowId}
-        playback={playback}
-        onPlayBranch={playBranch}
-        onOpenBranchEntity={review ? undefined : onOpenBranchEntity}
-        onExploreStep={exploreStep}
-      />
       <Tabs.Root
         value={view}
         onValueChange={(value) =>
@@ -121,27 +113,6 @@ export const StoryDrawer = ({
                 磁盘模型已变化，当前故事仍基于画布版本。可从状态栏重新加载。
               </p>
             ) : null}
-            {playback.loading ? (
-              <p role="status" className="text-evidence-muted">
-                正在读取业务流…{scene ? '暂显示上一版本。' : ''}
-              </p>
-            ) : null}
-            {playback.error ? (
-              <div
-                role="alert"
-                className="flex flex-wrap items-center gap-2 text-evidence-evidence"
-              >
-                <p className="break-words whitespace-pre-wrap">
-                  {playback.error}
-                </p>
-                <Button onClick={playback.retry}>重试放映</Button>
-              </div>
-            ) : null}
-            {!playback.loading && !playback.error && !hasScenes ? (
-              <p>
-                暂无可放映的步骤。请在场景工作台创建领域故事并添加业务步骤。
-              </p>
-            ) : null}
             {hasScenes ? (
               <>
                 <Tabs.Content value="script">
@@ -153,9 +124,10 @@ export const StoryDrawer = ({
                       ready={playback.ready}
                       onClarifyGap={onClarifyGap}
                       onExploreStep={
-                        playback.blockedScenes.has(step.sequence)
-                          ? undefined
-                          : () => exploreStep(step.sequence)
+                        step.entityKind === 'fulfillment_request' &&
+                        !playback.blockedScenes.has(step.sequence)
+                          ? exploreStep
+                          : undefined
                       }
                     />
                   ) : null}
