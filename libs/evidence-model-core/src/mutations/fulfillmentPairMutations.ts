@@ -11,6 +11,7 @@ import { completionExpressionFor } from '@evidence-poc/evidence-cel';
 import { fail, requireContractContext, requireEntity } from './guards.js';
 import { assertMandatoryTime } from './derivationMutations.js';
 import { createRelationshipMutator } from './relationshipMutations.js';
+import { assertRelationshipValid } from './relationshipGuards.js';
 import { createRuleMutator } from './ruleMutations.js';
 export interface PairFulfillmentInput {
   /** Request whose result side is being paired. */
@@ -92,16 +93,17 @@ export const linkFulfillmentConfirmationMutator = (
     );
   if (request.contextRef !== undefined)
     requireContractContext(draft, request.contextRef);
-  if (
-    draft.relationships.some(
-      (edge) =>
-        edge.kind === 'references' &&
-        (edge.flowKind === undefined || edge.flowKind === 'primary') &&
-        edge.sourceRef === confirmation.id &&
-        edge.targetRef === request.id,
-    )
-  )
+  const existing = draft.relationships.find(
+    (edge) =>
+      edge.kind === 'references' &&
+      (edge.flowKind === undefined || edge.flowKind === 'primary') &&
+      edge.sourceRef === confirmation.id &&
+      edge.targetRef === request.id,
+  );
+  if (existing) {
+    assertRelationshipValid(draft, existing);
     return null;
+  }
   return createRelationshipMutator(draft, {
     type: 'relationship',
     id:

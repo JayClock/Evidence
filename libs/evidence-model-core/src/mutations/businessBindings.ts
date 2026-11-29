@@ -9,10 +9,12 @@ import {
   type IdentifySubjectMatterInput,
   type LinkProposalToRfpInput,
   type RelationshipAST,
+  type RoleEntityAST,
 } from '@evidence-poc/evidence-schema';
 
 import { createDomainGraph } from '../model/graph.js';
 import { createEntityMutator } from './entityMutations.js';
+import { assertEntityEdits } from './entityEdits.js';
 import {
   requireContext,
   requireContractContext,
@@ -152,15 +154,23 @@ export const bindPartyRoleMutator = (
     return evidence;
   });
   const createdIds: string[] = [];
-  if (partyRole.mode === 'create') {
-    createEntityMutator(draft, {
-      type: 'entity',
-      id: roleRef,
-      label: partyRole.label,
-      category: 'role',
-      kind: 'party',
-      contextRef,
-    });
+  const newRole: RoleEntityAST | undefined =
+    partyRole.mode === 'create'
+      ? {
+          type: 'entity',
+          id: roleRef,
+          label: partyRole.label,
+          category: 'role',
+          kind: 'party',
+          contextRef,
+        }
+      : undefined;
+  assertEntityEdits(
+    newRole ? { ...draft, entities: [...draft.entities, newRole] } : draft,
+    evidences.map((entity) => ({ ...entity, responsibleRoleRef: roleRef })),
+  );
+  if (newRole) {
+    createEntityMutator(draft, newRole);
     createdIds.push(roleRef);
   }
   if (participantRef !== undefined) {

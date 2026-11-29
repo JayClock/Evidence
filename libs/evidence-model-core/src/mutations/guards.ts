@@ -173,7 +173,13 @@ export const assertEntityInsertable = (
 ): void => {
   assertId(entity.id);
   assertUniqueId(document, entity.id);
+  assertEntityPlacement(document, entity);
+};
 
+export const assertEntityPlacement = (
+  document: DomainModelDocument,
+  entity: EntityAST,
+): void => {
   switch (entity.category) {
     case 'context':
       if (entity.parentContextRef !== undefined) {

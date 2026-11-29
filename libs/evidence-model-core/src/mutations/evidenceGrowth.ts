@@ -25,6 +25,7 @@ import { addAttributeMutator } from './attributeMutations.js';
 import { bindDerivedRuleMutator } from './derivationMutations.js';
 import { forkStory, requireStory } from './storyMutations.js';
 import { createEntityMutator } from './entityMutations.js';
+import { assertEntityEdits } from './entityEdits.js';
 import {
   bindBreachRuleMutator,
   completionRuleOf,
@@ -93,6 +94,9 @@ const setRole = (
     entity.responsibleRoleRef !== roleRef
   ) {
     throw new Error(`凭证 ${entity.id} 已有责任角色，不能在配对时覆盖。`);
+  }
+  if (draft.entities.some((item) => item.id === entity.id)) {
+    assertEntityEdits(draft, [{ ...entity, responsibleRoleRef: roleRef }]);
   }
   entity.responsibleRoleRef = roleRef;
 };

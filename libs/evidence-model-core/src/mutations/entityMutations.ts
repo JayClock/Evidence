@@ -6,6 +6,7 @@ import {
   type EvidenceEntityAST,
 } from '@evidence-poc/evidence-schema';
 
+import { assertEntityEdits } from './entityEdits.js';
 import {
   assertEntityInsertable,
   fail,
@@ -73,6 +74,19 @@ export const updateEntityMutator = (
       'entity.immutableField',
       'id, type and category are immutable once the object is saved.',
     );
+  }
+  if (
+    [
+      'kind',
+      'contextRef',
+      'parentContextRef',
+      'domainRole',
+      'responsibleRoleRef',
+    ].some((field) => Object.hasOwn(patch, field))
+  ) {
+    const next = { ...entity };
+    assignFields(next, patch);
+    assertEntityEdits(draft, [next]);
   }
   assignFields(entity, patch);
   return entity;
