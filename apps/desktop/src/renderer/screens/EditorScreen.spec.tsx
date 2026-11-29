@@ -8,6 +8,7 @@ import {
 } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import { storySnapshot } from '@evidence-poc/desktop-testing/story';
+import { reviewRoute } from '@evidence-poc/desktop-testing/liveDelivery';
 import {
   resolveStoryTraces,
   instantiateArchetypeMutator,
@@ -592,6 +593,25 @@ describe('EditorScreen', () => {
               success: true,
               analysis: {
                 ...result.analysis,
+                contractFlows: [
+                  {
+                    contextId: 'context.procurement',
+                    contractRef: 'evidence.contract',
+                    label: '商品采购（Procurement）',
+                    isEntry: true,
+                    preContractContextIds: [],
+                    dependsOnContextIds: [],
+                  },
+                ],
+                reviewRoutes: [
+                  reviewRoute('route.sign.evidence.contract', 'sign', {
+                    entityRef: 'evidence.contract',
+                    contextRef: 'context.procurement',
+                    contractRef: 'evidence.contract',
+                    serviceId: 'service.procurement',
+                    summary: '签署采购协议',
+                  }),
+                ],
                 artifacts: [
                   { path: 'openapi.json', content: '{"openapi":"3.1.0"}' },
                 ],
@@ -608,6 +628,12 @@ describe('EditorScreen', () => {
     expect(
       await within(hub).findByRole('navigation', { name: '业务流骨架' }),
     ).toBeInTheDocument();
+    const procurement = within(hub).getByRole('region', {
+      name: '商品采购（Procurement）',
+    });
+    expect(
+      within(procurement).getByRole('button', { name: /签署采购协议/ }),
+    ).toBeVisible();
     expect(
       within(hub).getByRole('button', { name: '业务流审核', pressed: true }),
     ).toBeVisible();

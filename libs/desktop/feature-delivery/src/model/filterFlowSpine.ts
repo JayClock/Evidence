@@ -31,7 +31,9 @@ export function filterFlowSpine(tree: FlowReviewTree, filter: FlowFilter) {
       if (visit(tree.byRouteId.get(read.id)!)) visible.add(id);
     return visible.has(id);
   }
-  for (const stage of tree.stages) stage.nodes.forEach(visit);
+  for (const flow of tree.flows)
+    for (const stage of flow.stages) stage.nodes.forEach(visit);
+  for (const stage of tree.ungroupedStages) stage.nodes.forEach(visit);
   tree.standaloneReads.forEach(visit);
   return { matches, visible, firstId: matches.values().next().value };
 }

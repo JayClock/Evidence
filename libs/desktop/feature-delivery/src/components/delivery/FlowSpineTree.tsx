@@ -1,7 +1,8 @@
 import { Badge, Button, cn } from '@evidence-poc/desktop-ui-kit';
-import { useEffect, useRef } from 'react';
+import { useEffect, useId, useRef } from 'react';
 import type {
   FlowReviewNode,
+  FlowReviewStage,
   FlowReviewTree,
 } from '../../model/buildFlowReviewTree';
 import {
@@ -19,15 +20,7 @@ type Navigation = {
   onSelect: (id: string) => void;
 };
 
-function SpineItem({
-  node,
-  nav,
-  contract,
-}: {
-  node: FlowReviewNode;
-  nav: Navigation;
-  contract?: string | null | undefined;
-}) {
+function SpineItem({ node, nav }: { node: FlowReviewNode; nav: Navigation }) {
   const { route } = node;
   if (!nav.result.visible.has(route.id)) return null;
   const matching = nav.result.matches.has(route.id);
@@ -43,9 +36,6 @@ function SpineItem({
           'border-s-2 border-dashed border-evidence-role ps-1.5',
       )}
     >
-      {contract ? (
-        <p className="mb-1 text-[11px] text-workbench-muted">{contract}</p>
-      ) : null}
       {matching ? (
         <button
           type="button"
@@ -130,6 +120,60 @@ function SpineItem({
   );
 }
 
+function FlowSection({
+  label,
+  roleLabel,
+  stages,
+  nav,
+}: {
+  label: string;
+  roleLabel?: string;
+  stages: readonly FlowReviewStage[];
+  nav: Navigation;
+}) {
+  const headingId = useId();
+  const visibleStages = stages
+    .map((stage) => ({
+      ...stage,
+      nodes: stage.nodes.filter((node) =>
+        nav.result.visible.has(node.route.id),
+      ),
+    }))
+    .filter((stage) => stage.nodes.length > 0);
+  if (!visibleStages.length && (!roleLabel || nav.filter !== 'all'))
+    return null;
+  return (
+    <section
+      aria-labelledby={headingId}
+      className="flex flex-col gap-3 border-t border-workbench-border pt-3"
+    >
+      <div className="flex flex-wrap items-baseline gap-2">
+        <h3 id={headingId} className="text-sm font-semibold">
+          {label}
+        </h3>
+        {roleLabel && nav.tree.flows.length > 1 ? (
+          <Badge variant="outline">{roleLabel}</Badge>
+        ) : null}
+      </div>
+      {visibleStages.map((stage) => (
+        <section key={stage.key}>
+          <h4 className="mb-2 font-semibold text-workbench-label">
+            {stage.label}
+          </h4>
+          <ol className="flex flex-col gap-2">
+            {stage.nodes.map((node) => (
+              <SpineItem key={node.route.id} node={node} nav={nav} />
+            ))}
+          </ol>
+        </section>
+      ))}
+      {!visibleStages.length ? (
+        <p className="text-workbench-muted">此合同尚无写入路由。</p>
+      ) : null}
+    </section>
+  );
+}
+
 export function FlowSpineTree({
   onFilter,
   onShowReads,
@@ -153,6 +197,9 @@ export function FlowSpineTree({
   }, [nav.selectedId, nav.showReads, result]);
   const standalone = tree.standaloneReads.filter((node) =>
     result.visible.has(node.route.id),
+  );
+  const providers = new Set(
+    tree.flows.flatMap((flow) => flow.dependsOnContextIds),
   );
   return (
     <nav
@@ -194,34 +241,28 @@ export function FlowSpineTree({
           显示 GET 查询
         </label>
       </div>
-      {tree.stages.map((stage) => {
-        const nodes = stage.nodes.filter((node) =>
-          result.visible.has(node.route.id),
-        );
-        return nodes.length ? (
-          <section key={stage.key} aria-label={stage.label}>
-            <h3 className="mb-2 font-semibold text-workbench-label">
-              {stage.label}
-            </h3>
-            <ul className="flex flex-col gap-2">
-              {nodes.map((node, index) => (
-                <SpineItem
-                  key={node.route.id}
-                  node={node}
-                  nav={nav}
-                  contract={
-                    stage.key === 'fulfillment' &&
-                    node.route.contractRef !==
-                      nodes[index - 1]?.route.contractRef
-                      ? node.route.contractRef
-                      : undefined
-                  }
-                />
-              ))}
-            </ul>
-          </section>
-        ) : null;
-      })}
+      {tree.flows.map((flow) => (
+        <FlowSection
+          key={flow.contextId}
+          label={flow.label}
+          stages={flow.stages}
+          nav={nav}
+          roleLabel={
+            providers.has(flow.contextId)
+              ? '支撑合同'
+              : flow.isEntry || flow.dependsOnContextIds.length
+                ? '核心合同'
+                : '并列合同'
+          }
+        />
+      ))}
+      {tree.ungroupedStages.length ? (
+        <FlowSection
+          label="未归属合同的路由"
+          stages={tree.ungroupedStages}
+          nav={nav}
+        />
+      ) : null}
       {standalone.length ? (
         <details open={nav.showReads || filter !== 'all'}>
           <summary className="cursor-pointer font-semibold text-workbench-label">
@@ -234,7 +275,7 @@ export function FlowSpineTree({
           </ul>
         </details>
       ) : null}
-      {!result.matches.size ? (
+      {!result.matches.size && (filter !== 'all' || !tree.flows.length) ? (
         <p className="text-workbench-muted">
           {tree.byRouteId.size ? '当前筛选没有匹配的接口。' : '尚无投影路由。'}
         </p>

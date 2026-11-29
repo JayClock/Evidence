@@ -1,12 +1,14 @@
 import type {
+  DeliveryContractFlowMeta,
   DeliveryHypermediaEdge,
   DeliveryReviewRoute,
   LiveDeliveryPreview,
 } from '@evidence-poc/desktop-contracts/delivery';
+import { stableTopologicalOrder } from '@evidence-poc/evidence-model-core';
 
 type ReviewInput = Pick<
   LiveDeliveryPreview,
-  'reviewRoutes' | 'hypermedia' | 'diff' | 'issues'
+  'contractFlows' | 'reviewRoutes' | 'hypermedia' | 'diff' | 'issues'
 >;
 type Change = NonNullable<ReviewInput['diff']>['changes'][number];
 type Issue = ReviewInput['issues'][number];
@@ -33,8 +35,14 @@ export interface FlowReviewStage {
   readonly nodes: readonly FlowReviewNode[];
 }
 
-export interface FlowReviewTree {
+export interface ContractFlowReview
+  extends Omit<DeliveryContractFlowMeta, 'preContractContextIds'> {
   readonly stages: readonly FlowReviewStage[];
+}
+
+export interface FlowReviewTree {
+  readonly flows: readonly ContractFlowReview[];
+  readonly ungroupedStages: readonly FlowReviewStage[];
   readonly standaloneReads: readonly FlowReviewNode[];
   readonly byRouteId: ReadonlyMap<string, FlowReviewNode>;
   readonly stats: {
@@ -46,11 +54,11 @@ export interface FlowReviewTree {
   };
 }
 
-const groupBy = <T>(
+const groupBy = <T, K>(
   values: readonly T[],
-  keyOf: (value: T) => string | undefined,
+  keyOf: (value: T) => K | undefined,
 ) => {
-  const groups = new Map<string, T[]>();
+  const groups = new Map<K, T[]>();
   for (const value of values) {
     const key = keyOf(value);
     if (key === undefined) continue;
@@ -135,57 +143,46 @@ const stageOf = ({ purpose }: DeliveryReviewRoute): FlowReviewStageKey => {
 
 /** Within one contract an upstream request (or its confirmation) can enable a later request. */
 function orderFulfillment(
-  roots: FlowReviewNode[],
+  roots: readonly FlowReviewNode[],
   byId: ReadonlyMap<string, FlowReviewNode>,
-  edges: readonly DeliveryHypermediaEdge[],
 ) {
-  const requests = new Map(
+  const requestsByEntity = new Map(
     roots
       .filter((n) => n.route.purpose === 'request')
       .map((n) => [n.route.entityRef, n]),
   );
-  const prerequisites = new Map<string, Set<FlowReviewNode>>();
-  for (const edge of edges) {
-    if (!edge.rel.startsWith('next:')) continue;
-    const source = byId.get(edge.fromRouteId)?.route;
-    const target = byId.get(edge.toRouteId)?.route;
-    if (!source || target?.purpose !== 'request') continue;
-    for (const ref of requestRefs(source)) {
-      const upstream = requests.get(ref);
-      if (
-        !upstream ||
-        upstream.route.id === target.id ||
-        upstream.route.contractRef !== target.contractRef
-      )
+  const successors = new Map(
+    roots.map((node) => [node, new Set<FlowReviewNode>()]),
+  );
+  for (const { route, nextEdges } of byId.values()) {
+    const refs =
+      route.purpose === 'request' ? [route.entityRef] : requestRefs(route);
+    for (const edge of nextEdges) {
+      if (!edge.rel.startsWith('next:')) continue;
+      const target = byId.get(edge.toRouteId);
+      if (target?.route.purpose !== 'request' || !successors.has(target))
         continue;
-      const required = prerequisites.get(target.id) ?? new Set();
-      required.add(upstream);
-      prerequisites.set(target.id, required);
+      for (const ref of refs) {
+        const upstream = requestsByEntity.get(ref);
+        if (upstream && upstream !== target)
+          successors.get(upstream)!.add(target);
+      }
     }
   }
-  const ordered: FlowReviewNode[] = [];
-  const seen = new Set<string>();
-  const visit = (node: FlowReviewNode) => {
-    if (seen.has(node.route.id)) return;
-    seen.add(node.route.id);
-    prerequisites.get(node.route.id)?.forEach(visit);
-    ordered.push(node);
-  };
-  roots.forEach(visit);
-  return ordered;
+  return stableTopologicalOrder(successors, (a, b) =>
+    a.route.id.localeCompare(b.route.id),
+  );
 }
 
-export function buildFlowReviewTree(input: ReviewInput): FlowReviewTree {
-  const routes = [...input.reviewRoutes].sort(
-    (a, b) =>
-      (a.contractRef ?? '').localeCompare(b.contractRef ?? '') ||
-      a.id.localeCompare(b.id),
-  );
+function buildRouteGroup(
+  routes: readonly DeliveryReviewRoute[],
+  next: ReadonlyMap<string, readonly DeliveryHypermediaEdge[]>,
+  findingsFor: ReturnType<typeof routeFindings>,
+) {
   const writes = routes.filter((route) => route.purpose !== 'read');
   const reads = routes.filter((route) => route.purpose === 'read');
   const entitiesWithWrites = new Set(writes.map((route) => route.entityRef));
   const readsByEntity = groupBy(reads, (route) => route.entityRef);
-  const next = groupBy(input.hypermedia, (edge) => edge.fromRouteId);
   const causes = groupBy(
     writes,
     (route) => route.breachBranch?.breachedRequestRef,
@@ -202,7 +199,6 @@ export function buildFlowReviewTree(input: ReviewInput): FlowReviewTree {
       .flatMap((route) => requestRefs(route).map((ref) => ({ ref, route }))),
     (entry) => entry.ref,
   );
-  const findingsFor = routeFindings(input);
   const byRouteId = new Map<string, FlowReviewNode>();
   const visiting = new Set<string>();
 
@@ -279,24 +275,84 @@ export function buildFlowReviewTree(input: ReviewInput): FlowReviewTree {
     {
       key: 'fulfillment',
       label: '正常履约',
-      nodes: orderFulfillment(
-        grouped.get('fulfillment') ?? [],
-        byRouteId,
-        input.hypermedia,
-      ),
+      nodes: orderFulfillment(grouped.get('fulfillment') ?? [], byRouteId),
     },
   ];
+  return { stages, standaloneReads, byRouteId };
+}
+
+export function buildFlowReviewTree(input: ReviewInput): FlowReviewTree {
+  const byContract = new Map<string, string>();
+  const byContext = new Map<string, string>();
+  for (const flow of input.contractFlows) {
+    if (flow.contractRef !== null)
+      byContract.set(flow.contractRef, flow.contextId);
+    byContext.set(flow.contextId, flow.contextId);
+    for (const channel of flow.preContractContextIds)
+      byContext.set(channel, flow.contextId);
+  }
+  const routes = [...input.reviewRoutes].sort((a, b) =>
+    a.id.localeCompare(b.id),
+  );
+  const buckets = groupBy(
+    routes,
+    (route) =>
+      (route.contractRef !== null
+        ? byContract.get(route.contractRef)
+        : undefined) ??
+      byContext.get(route.contextRef) ??
+      null,
+  );
+  const next = groupBy(input.hypermedia, (edge) => edge.fromRouteId);
+  const findingsFor = routeFindings(input);
+  const byRouteId = new Map<string, FlowReviewNode>();
+  const standaloneReads: FlowReviewNode[] = [];
+  const stagesFor = (routes: readonly DeliveryReviewRoute[]) => {
+    const group = buildRouteGroup(routes, next, findingsFor);
+    for (const [id, node] of group.byRouteId) byRouteId.set(id, node);
+    for (const read of group.standaloneReads) standaloneReads.push(read);
+    return group.stages;
+  };
+  const flows = input.contractFlows.map(
+    ({ contextId, contractRef, label, isEntry, dependsOnContextIds }) => ({
+      contextId,
+      contractRef,
+      label,
+      isEntry,
+      dependsOnContextIds,
+      stages: stagesFor(buckets.get(contextId) ?? []),
+    }),
+  );
+
+  // Keep draft routes reviewable without connecting unrelated, unassigned contexts.
+  const unassigned = groupBy(
+    buckets.get(null) ?? [],
+    (route) => route.contractRef ?? route.contextRef,
+  );
+  const fallback = [...unassigned.keys()]
+    .sort()
+    .map((key) => stagesFor(unassigned.get(key)!));
+  const ungroupedStages = (fallback[0] ?? [])
+    .map((stage, index) => ({
+      ...stage,
+      nodes: fallback.flatMap((stages) => stages[index]!.nodes),
+    }))
+    .filter((stage) => stage.nodes.length > 0);
+
   const nodes = [...byRouteId.values()];
   return {
-    stages,
+    flows,
+    ungroupedStages,
     standaloneReads,
     byRouteId,
     stats: {
       primaryWriteCount: nodes.filter(
         (n) => n.route.method === 'POST' && n.flowLane === 'primary',
       ).length,
-      breachBranchCount: writes.filter((r) => r.breachBranch).length,
-      readCount: reads.length,
+      breachBranchCount: nodes.filter(
+        (n) => n.route.breachBranch && n.route.purpose !== 'read',
+      ).length,
+      readCount: nodes.filter((n) => n.route.purpose === 'read').length,
       uncoveredRequestCount: nodes.filter((n) => n.hasBreachCoverage === false)
         .length,
       breakingRouteCount: nodes.filter((n) => n.diffBadge === 'breaking')

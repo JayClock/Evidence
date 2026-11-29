@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   flowReviewPreview,
+  multiContractReviewPreview,
   reviewRoute,
 } from '@evidence-poc/desktop-testing/liveDelivery';
 import {
@@ -16,7 +17,7 @@ describe('business flow review tree', () => {
   it('orders business stages and keeps nested remedies and their results with the breached request', () => {
     const input = flowReviewPreview();
     const tree = buildFlowReviewTree(input);
-    expect(tree.stages.map((stage) => ids(stage.nodes))).toEqual([
+    expect(tree.flows[0]!.stages.map((stage) => ids(stage.nodes))).toEqual([
       ['rfp', 'quote'],
       ['agreement'],
       ['pay', 'ship'],
@@ -68,7 +69,7 @@ describe('business flow review tree', () => {
         },
       ],
     });
-    expect(ids(tree.stages[2]!.nodes)).toEqual(['ship', 'pay']);
+    expect(ids(tree.flows[0]!.stages[2]!.nodes)).toEqual(['ship', 'pay']);
     for (const id of ['pay', 'ship'])
       expect(tree.byRouteId.get(id)?.confirmations).toContain(
         tree.byRouteId.get('shared'),
@@ -80,6 +81,132 @@ describe('business flow review tree', () => {
       expect(tree.byRouteId.get(id)?.breachBranches[0]).toBe(
         tree.byRouteId.get('dispute'),
       );
+  });
+
+  it('keeps each contract’s stages, children and reads within its projected flow', () => {
+    const input = multiContractReviewPreview();
+    const core = input.contractFlows[0]!;
+    const bank = input.contractFlows[1]!;
+    const tree = buildFlowReviewTree({
+      ...input,
+      reviewRoutes: [
+        ...input.reviewRoutes,
+        reviewRoute('bank-sign', 'sign', {
+          contractRef: bank.contractRef,
+          contextRef: 'unknown',
+        }),
+        reviewRoute('bank-receipt', 'confirm', {
+          contractRef: null,
+          contextRef: bank.contextId,
+          requestRef: 'ship',
+        }),
+        reviewRoute('bank-query', 'read', {
+          contractRef: null,
+          contextRef: bank.contextId,
+          entityRef: 'ship',
+        }),
+      ],
+    });
+    expect(
+      tree.flows.map(({ contextId, dependsOnContextIds, stages }) => ({
+        contextId,
+        dependsOnContextIds,
+        stages: stages.map(({ nodes }) => ids(nodes)),
+      })),
+    ).toEqual([
+      {
+        contextId: core.contextId,
+        dependsOnContextIds: [bank.contextId],
+        stages: [['rfp', 'quote'], ['agreement'], ['pay', 'ship']],
+      },
+      {
+        contextId: bank.contextId,
+        dependsOnContextIds: [],
+        stages: [
+          [],
+          ['a-bank', 'bank-sign'],
+          ['bank-receipt', 'bank-transfer'],
+        ],
+      },
+    ]);
+    expect(ids(tree.byRouteId.get('ship')!.confirmations)).toEqual(['receipt']);
+    expect(
+      tree.byRouteId.get('ship')!.attachedReads.map(({ id }) => id),
+    ).toEqual(['read-ship']);
+    expect(ids(tree.standaloneReads)).toEqual(['product', 'bank-query']);
+    expect(tree.byRouteId.get('receipt')?.nextEdges[0]?.toRouteId).toBe(
+      'bank-transfer',
+    );
+    expect(tree.ungroupedStages).toEqual([]);
+  });
+
+  it('keeps unassigned routes filterable without matching null contract references or crossing fallback contexts', () => {
+    const input = flowReviewPreview();
+    const draft = {
+      ...input.contractFlows[0]!,
+      contextId: 'draft',
+      contractRef: null,
+      preContractContextIds: [],
+    };
+    const owner = { contractRef: null, contextRef: 'orphan-channel' };
+    const tree = buildFlowReviewTree({
+      ...input,
+      contractFlows: [draft],
+      reviewRoutes: [
+        reviewRoute('draft-sign', 'sign', { ...owner, contextRef: 'draft' }),
+        reviewRoute('orphan-propose', 'propose', owner),
+        reviewRoute('orphan-rfp', 'open', owner),
+        reviewRoute('ship', 'request', {
+          ...owner,
+          contextRef: 'unassigned-one',
+        }),
+        reviewRoute('receipt', 'confirm', {
+          ...owner,
+          contextRef: 'unassigned-two',
+          requestRef: 'ship',
+        }),
+      ],
+      issues: [{ ...input.issues[0]!, targetNodeId: 'orphan-propose' }],
+    });
+    expect(tree.flows[0]!.stages.map(({ nodes }) => ids(nodes))).toEqual([
+      [],
+      ['draft-sign'],
+      [],
+    ]);
+    expect(tree.ungroupedStages.map(({ nodes }) => ids(nodes))).toEqual([
+      ['orphan-rfp', 'orphan-propose'],
+      ['ship', 'receipt'],
+    ]);
+    expect(tree.byRouteId.get('ship')!.confirmations).toEqual([]);
+    expect(filterFlowSpine(tree, 'blocks').firstId).toBe('orphan-propose');
+    expect(filterFlowSpine(tree, 'all').matches.size).toBe(tree.byRouteId.size);
+  });
+
+  it('breaks ties between ready routes by ID regardless of HAL edge order', () => {
+    const input = flowReviewPreview();
+    const reviewRoutes = ['a', 'b', 'c', 'd'].map((id) =>
+      reviewRoute(id, 'request'),
+    );
+    const hypermedia = ['d', 'c'].map((fromRouteId) => ({
+      fromRouteId,
+      toRouteId: 'a',
+      rel: 'next:a',
+      method: 'POST' as const,
+      href: '/a',
+    }));
+    for (const edges of [hypermedia, [...hypermedia].reverse()]) {
+      const tree = buildFlowReviewTree({
+        ...input,
+        reviewRoutes,
+        hypermedia: edges,
+      });
+      expect(ids(tree.flows[0]!.stages[2]!.nodes)).toEqual([
+        'b',
+        'c',
+        'd',
+        'a',
+      ]);
+    }
   });
 
   it('keeps method-specific changes and blockers distinct from model-wide, removed and entity diagnostics', () => {
@@ -191,7 +318,9 @@ describe('business flow review tree', () => {
       reviewRoutes: [b, a, orphan],
     });
     expect(tree.byRouteId.size).toBe(3);
-    expect(tree.stages[2]?.nodes).toContain(tree.byRouteId.get('orphan'));
+    expect(tree.flows[0]!.stages[2]?.nodes).toContain(
+      tree.byRouteId.get('orphan'),
+    );
     expect(filterFlowSpine(tree, 'all').matches.size).toBe(3);
   });
 });

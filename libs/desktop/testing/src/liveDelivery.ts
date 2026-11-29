@@ -251,3 +251,46 @@ export function flowReviewPreview(): LiveDeliveryPreview {
     ],
   };
 }
+
+export function multiContractReviewPreview(): LiveDeliveryPreview {
+  const trade = flowReviewPreview();
+  const bank = {
+    contextId: 'context.bank',
+    contractRef: 'a-bank',
+    label: '支付服务合同',
+    isEntry: false,
+    preContractContextIds: [],
+    dependsOnContextIds: [],
+  };
+  const owner = {
+    contractRef: bank.contractRef,
+    contextRef: bank.contextId,
+    serviceId: 'service.bank',
+  };
+  return {
+    ...trade,
+    contractFlows: [
+      { ...trade.contractFlows[0]!, dependsOnContextIds: [bank.contextId] },
+      bank,
+    ],
+    reviewRoutes: [
+      reviewRoute('a-bank', 'sign', { ...owner, summary: '签署支付协议' }),
+      reviewRoute('bank-transfer', 'request', {
+        ...owner,
+        requestRef: 'bank-transfer',
+        summary: '发起转账',
+      }),
+      ...trade.reviewRoutes,
+    ],
+    hypermedia: [
+      ...trade.hypermedia,
+      {
+        fromRouteId: 'receipt',
+        toRouteId: 'bank-transfer',
+        rel: 'next:bank-transfer',
+        method: 'POST',
+        href: '/bank-transfer',
+      },
+    ],
+  };
+}

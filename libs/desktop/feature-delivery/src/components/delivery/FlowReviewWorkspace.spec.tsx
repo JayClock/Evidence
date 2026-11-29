@@ -1,7 +1,11 @@
 import { useState } from 'react';
 import { fireEvent, render, screen, within } from '@testing-library/react';
 import { afterEach, expect, it, vi } from 'vitest';
-import { flowReviewPreview } from '@evidence-poc/desktop-testing/liveDelivery';
+import {
+  flowReviewPreview,
+  multiContractReviewPreview,
+  reviewRoute,
+} from '@evidence-poc/desktop-testing/liveDelivery';
 import { FlowReviewWorkspace } from './FlowReviewWorkspace';
 
 function show(
@@ -34,6 +38,75 @@ function show(
   };
 }
 afterEach(() => vi.unstubAllGlobals());
+
+it('reviews separate contract sections in business order and follows HAL links between them', () => {
+  const preview = multiContractReviewPreview();
+  const { spine, inspector } = show(null, false, {
+    ...preview,
+    contractFlows: [
+      ...preview.contractFlows,
+      {
+        contextId: 'context.lease',
+        contractRef: null,
+        label: '租赁合同',
+        isEntry: false,
+        dependsOnContextIds: [],
+        preContractContextIds: [],
+      },
+    ],
+    reviewRoutes: [
+      ...preview.reviewRoutes,
+      reviewRoute('draft-quote', 'propose', {
+        contextRef: 'context.unassigned',
+        contractRef: null,
+        summary: '提交待归属报价',
+      }),
+    ],
+  });
+  expect(
+    spine
+      .getAllByRole('heading', { level: 3 })
+      .map((heading) => heading.textContent),
+  ).toEqual(['采购合同', '支付服务合同', '租赁合同', '未归属合同的路由']);
+  const trade = within(spine.getByRole('region', { name: '采购合同' }));
+  const bank = within(spine.getByRole('region', { name: '支付服务合同' }));
+  expect(trade.getByText('核心合同')).toBeVisible();
+  expect(bank.getByText('支撑合同')).toBeVisible();
+  expect(
+    trade
+      .getAllByRole('heading', { level: 4 })
+      .map((heading) => heading.textContent),
+  ).toEqual(['签约前征询与提案', '契约签署', '正常履约']);
+  expect(
+    bank
+      .getAllByRole('heading', { level: 4 })
+      .map((heading) => heading.textContent),
+  ).toEqual(['契约签署', '正常履约']);
+  expect(
+    within(spine.getByRole('region', { name: '租赁合同' })).getByText(
+      '并列合同',
+    ),
+  ).toBeVisible();
+  expect(
+    within(spine.getByRole('region', { name: '未归属合同的路由' })).getByRole(
+      'button',
+      { name: /提交待归属报价/ },
+    ),
+  ).toBeVisible();
+  fireEvent.click(trade.getByRole('button', { name: /确认发货/ }));
+  fireEvent.click(inspector().getByRole('button', { name: 'POST 发起转账' }));
+  expect(bank.getByRole('button', { name: /发起转账/ })).toHaveAttribute(
+    'aria-current',
+    'true',
+  );
+  fireEvent.click(spine.getByRole('button', { name: '仅看阻断项' }));
+  expect(trade.getByRole('button', { name: /发起退款/ })).toBeVisible();
+  expect(
+    spine
+      .getAllByRole('heading', { level: 3 })
+      .map((heading) => heading.textContent),
+  ).toEqual(['采购合同']);
+});
 
 it('follows remedies through contract ownership, examples, field changes and HAL transitions', async () => {
   const writeText = vi.fn().mockResolvedValue(undefined);

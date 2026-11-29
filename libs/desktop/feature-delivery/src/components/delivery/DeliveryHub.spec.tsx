@@ -9,6 +9,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { ContextDeliveryStatus } from '@evidence-poc/desktop-contracts/delivery';
 import type { DeliveryHubController } from '../../state/useDeliveryHub';
 import {
+  flowReviewPreview,
   liveDeliveryPreview,
   reviewRoute,
 } from '@evidence-poc/desktop-testing/liveDelivery';
@@ -27,6 +28,7 @@ const sign = reviewRoute('agreement', 'sign', { summary: '签署采购协议' })
 const ship = reviewRoute('ship', 'request', { summary: '发起发货' });
 const analysis = {
   ...base,
+  contractFlows: flowReviewPreview().contractFlows,
   preview: {
     ...base.preview,
     services: [
@@ -104,6 +106,12 @@ describe('DeliveryHub', () => {
     ).toBeVisible();
     expect(
       screen.getByRole('navigation', { name: '业务流骨架' }),
+    ).toBeVisible();
+    expect(
+      within(screen.getByRole('region', { name: '采购合同' })).getByRole(
+        'button',
+        { name: /签署采购协议/ },
+      ),
     ).toBeVisible();
     expect(screen.getByRole('region', { name: '契约边界审核' })).toBeVisible();
     expect(
