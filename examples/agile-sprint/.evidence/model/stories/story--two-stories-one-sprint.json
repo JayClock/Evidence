@@ -58,7 +58,7 @@
     {
       "id": "step-4",
       "sequence": 4,
-      "actorRef": "role.product-owner",
+      "actorRef": "role.development-team",
       "activity": "就「锁定待办基线并交付约定的故事」出具",
       "workObjectRef": "confirmation.story",
       "asOf": "2026-08-06T10:00:00Z",
@@ -70,12 +70,13 @@
         "story_id": "story-52",
         "acceptance_note": "买家只看到自己的已签订单",
         "confirmed_at": "2026-08-06T10:00:00Z"
-      }
+      },
+      "targetActorRef": "role.product-owner"
     },
     {
       "id": "step-5",
       "sequence": 5,
-      "actorRef": "role.product-owner",
+      "actorRef": "role.development-team",
       "activity": "就「锁定待办基线并交付约定的故事」出具",
       "workObjectRef": "confirmation.story",
       "asOf": "2026-08-12T14:00:00Z",
@@ -87,7 +88,8 @@
         "story_id": "story-53",
         "acceptance_note": "导出文件与页面筛选一致",
         "confirmed_at": "2026-08-12T14:00:00Z"
-      }
+      },
+      "targetActorRef": "role.product-owner"
     },
     {
       "id": "step-6",

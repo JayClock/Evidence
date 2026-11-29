@@ -10,9 +10,9 @@ const entityPath = '.evidence/model/entities';
 const counts = new Map([
   ['agile-sprint', 11],
   ['b2b-escrow', 45],
-  ['digital-advertising', 17],
-  ['full-spectrum-procurement', 36],
-  ['shared-settlement', 10],
+  ['digital-advertising', 16],
+  ['full-spectrum-procurement', 35],
+  ['shared-settlement', 11],
 ]);
 const bilingual = /^(.+)（([A-Za-z0-9\s&/\-.]+)）$/u;
 const academic = /角色|当事人|上下文|标的物|Role|Party|Context|Thing/iu;

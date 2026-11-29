@@ -1,0 +1,19 @@
+{
+  "type": "rule",
+  "id": "rule.quarter-close-deadline",
+  "kind": "derivation",
+  "label": "季度锁账沿用指标截止时刻",
+  "description": "锁账申请沿用本次季度指标请求的截止时刻。",
+  "contextRef": "context.performance",
+  "bindings": {
+    "quarter": {
+      "ref": "request.quarterly-target"
+    }
+  },
+  "expression": "quarter.expired_at",
+  "resultType": "timestamp",
+  "target": {
+    "entityRef": "request.quarter-close",
+    "attribute": "expired_at"
+  }
+}

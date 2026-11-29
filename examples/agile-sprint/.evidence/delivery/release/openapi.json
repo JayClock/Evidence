@@ -2069,7 +2069,7 @@
           "flow:queries"
         ],
         "x-evidence-allowed-party-roles": [
-          "role.product-owner"
+          "role.development-team"
         ],
         "x-evidence-context": "context.sprint",
         "x-evidence-contract": "contract.iteration-plan",
@@ -2233,7 +2233,7 @@
           "flow:fulfillment"
         ],
         "x-evidence-allowed-party-roles": [
-          "role.product-owner"
+          "role.development-team"
         ],
         "x-evidence-context": "context.sprint",
         "x-evidence-contract": "contract.iteration-plan",
@@ -2416,7 +2416,7 @@
           "flow:queries"
         ],
         "x-evidence-allowed-party-roles": [
-          "role.product-owner"
+          "role.development-team"
         ],
         "x-evidence-context": "context.sprint",
         "x-evidence-contract": "contract.iteration-plan",

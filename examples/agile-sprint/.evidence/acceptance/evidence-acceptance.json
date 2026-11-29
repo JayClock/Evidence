@@ -313,7 +313,7 @@
             "status": 201
           },
           {
-            "actingRoleRef": "role.product-owner",
+            "actingRoleRef": "role.development-team",
             "asOf": "2026-08-06T10:00:00Z",
             "assertions": {
               "$[\"acceptance_note\"]": "买家只看到自己的已签订单",
@@ -425,7 +425,7 @@
             "status": 201
           },
           {
-            "actingRoleRef": "role.product-owner",
+            "actingRoleRef": "role.development-team",
             "asOf": "2026-08-12T14:00:00Z",
             "assertions": {
               "$[\"acceptance_note\"]": "导出文件与页面筛选一致",

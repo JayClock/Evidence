@@ -1,10 +1,10 @@
 {
   "type": "relationship",
-  "id": "relation.confirmation.quarter-close-request.quarterly-target",
+  "id": "relation.request.quarter-close-request.quarterly-target",
   "kind": "references",
-  "sourceRef": "confirmation.quarter-close",
+  "sourceRef": "request.quarter-close",
   "targetRef": "request.quarterly-target",
-  "label": "季度末锁账属于季度请求的独占确认",
+  "label": "就指定的季度指标申请锁账",
   "sourceCardinality": {
     "min": 0,
     "max": 1

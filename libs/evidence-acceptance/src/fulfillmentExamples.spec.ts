@@ -94,6 +94,10 @@ it('appends two distinct story receipts to one sprint, without replacing the bas
     'story-52',
     'story-53',
   ]);
+  expect(appends.map(({ actingRoleRef }) => actingRoleRef)).toEqual([
+    'role.development-team',
+    'role.development-team',
+  ]);
   expect(appends[0]!.parameters.contractId).toBe(
     appends[1]!.parameters.contractId,
   );
@@ -162,9 +166,24 @@ it('credits the same revenue receipt to a quarterly request and the annual singl
       }),
     );
   }
-  expect(steps.at(-1)!.route).toMatchObject({
-    entityRef: 'confirmation.quarter-close',
-    path: quarter.route.itemPath + '/confirmation',
+  expect([
+    quarter.actingRoleRef,
+    year.actingRoleRef,
+    receipts[0]!.actingRoleRef,
+  ]).toEqual(['role.account-owner', 'role.account-owner', 'role.finance']);
+  const closeRequest = steps.find(
+    ({ route }) => route.entityRef === 'request.quarter-close',
+  )!;
+  expect(closeRequest).toMatchObject({
+    actingRoleRef: 'role.finance',
+    inputs: { quarterly_target_id: quarter.inputs.id },
+  });
+  expect(steps.at(-1)).toMatchObject({
+    actingRoleRef: 'role.account-owner',
+    route: {
+      entityRef: 'confirmation.quarter-close',
+      path: closeRequest.route.itemPath + '/confirmation',
+    },
   });
   expect(steps.at(-1)!.assertions['$["revenue_confirmation_id"]']).toBe(
     receipts[0]!.inputs.id,

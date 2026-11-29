@@ -29,9 +29,9 @@ function fixture(t) {
   for (const [name, count] of [
     ['agile-sprint', 11],
     ['b2b-escrow', 45],
-    ['digital-advertising', 17],
-    ['full-spectrum-procurement', 36],
-    ['shared-settlement', 10],
+    ['digital-advertising', 16],
+    ['full-spectrum-procurement', 35],
+    ['shared-settlement', 11],
     ['b2b-escrow/baseline-v1', 1],
   ]) {
     mkdirSync(join(entity(name, 0), '..'), { recursive: true });
@@ -50,7 +50,7 @@ test('checks all active labels and not the frozen baseline or attributes', (t) =
   const { run } = fixture(t);
   const result = run();
   assert.equal(result.status, 0, result.stderr);
-  assert.equal(result.stdout, 'PASS: 119 entities verified\n');
+  assert.equal(result.stdout, 'PASS: 118 entities verified\n');
   assert.equal(result.stderr, '');
   const scoped = run('--workspace', 'examples/agile-sprint');
   assert.equal(scoped.status, 0, scoped.stderr);
@@ -86,7 +86,7 @@ test('warns on non-standard acronym casing without blocking a valid label', (t) 
     'examples/digital-advertising',
   );
   assert.equal(status, 0);
-  assert.equal(stdout, 'PASS: 17 entities verified\n');
+  assert.equal(stdout, 'PASS: 16 entities verified\n');
   assert.match(stderr, /WARNING: non-standard acronym casing/);
   assert.match(stderr, /1\.json#label.*rfp → RFP/);
 });

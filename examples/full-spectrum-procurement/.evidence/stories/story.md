@@ -62,7 +62,7 @@
 
 2026年1月3日 09:00 UTC，买方（Buyer）向卖方（Seller）签署《高端智能装备国际采购主买卖契约（Master Equipment Procurement Agreement）》。
 
-待接续买方与托管行资金托管协议（Buyer–Bank Escrow Agreement）、首期生产预付款支付请求（Advance Down Payment Request），责任方待明确。
+待接续买方与托管行资金托管协议（Buyer\-Bank Escrow Agreement）、首期生产预付款支付请求（Advance Down Payment Request），责任方待明确。
 
 #### 高端智能装备国际采购主买卖契约（Master Equipment Procurement Agreement）
 
@@ -77,9 +77,9 @@
 - 到港交付期限（天）：35
 - 预付款比例：0\.3
 
-> **协同待办**：待接续买方与托管行资金托管协议（Buyer–Bank Escrow Agreement）、首期生产预付款支付请求（Advance Down Payment Request），责任方待明确。
+> **协同待办**：待接续买方与托管行资金托管协议（Buyer\-Bank Escrow Agreement）、首期生产预付款支付请求（Advance Down Payment Request），责任方待明确。
 
-### 4. 资金托管委托人（Escrow Depositor）向托管结算代理人（Escrow Settlement Agent）签署《买方与托管行资金托管协议（Buyer–Bank Escrow Agreement）》
+### 4. 资金托管委托人（Escrow Depositor）向托管结算代理人（Escrow Settlement Agent）签署《买方与托管行资金托管协议（Buyer\-Bank Escrow Agreement）》
 
 2026年1月4日 09:00 UTC · 资金托管委托人（Escrow Depositor） → 托管结算代理人（Escrow Settlement Agent）
 
@@ -87,11 +87,11 @@
 
 本环节承接第 3 步中买方（Buyer）经手的《高端智能装备国际采购主买卖契约（Master Equipment Procurement Agreement）》。
 
-2026年1月4日 09:00 UTC，资金托管委托人（Escrow Depositor）向托管结算代理人（Escrow Settlement Agent）签署《买方与托管行资金托管协议（Buyer–Bank Escrow Agreement）》。
+2026年1月4日 09:00 UTC，资金托管委托人（Escrow Depositor）向托管结算代理人（Escrow Settlement Agent）签署《买方与托管行资金托管协议（Buyer\-Bank Escrow Agreement）》。
 
 待落实首期生产预付款支付请求（Advance Down Payment Request）、托管冻结请求（Escrow Freeze Request），责任方待明确。
 
-#### 买方与托管行资金托管协议（Buyer–Bank Escrow Agreement）
+#### 买方与托管行资金托管协议（Buyer\-Bank Escrow Agreement）
 
 **核心商业要素**
 
@@ -105,9 +105,9 @@
 2026年1月5日 09:00 UTC · 卖方（Seller） → 买方（Buyer）
 
 - **承接第 3 步**：买方（Buyer）向卖方（Seller）签署《高端智能装备国际采购主买卖契约（Master Equipment Procurement Agreement）》
-- **承接第 4 步**：资金托管委托人（Escrow Depositor）向托管结算代理人（Escrow Settlement Agent）签署《买方与托管行资金托管协议（Buyer–Bank Escrow Agreement）》
+- **承接第 4 步**：资金托管委托人（Escrow Depositor）向托管结算代理人（Escrow Settlement Agent）签署《买方与托管行资金托管协议（Buyer\-Bank Escrow Agreement）》
 
-本环节承接第 3 步中买方（Buyer）经手的《高端智能装备国际采购主买卖契约（Master Equipment Procurement Agreement）》、第 4 步中资金托管委托人（Escrow Depositor）经手的《买方与托管行资金托管协议（Buyer–Bank Escrow Agreement）》。
+本环节承接第 3 步中买方（Buyer）经手的《高端智能装备国际采购主买卖契约（Master Equipment Procurement Agreement）》、第 4 步中资金托管委托人（Escrow Depositor）经手的《买方与托管行资金托管协议（Buyer\-Bank Escrow Agreement）》。
 
 2026年1月5日 09:00 UTC，卖方（Seller）向买方（Buyer）就「支付首期生产预付款」发起《首期生产预付款支付请求（Advance Down Payment Request）》。
 
@@ -219,11 +219,11 @@
 
 2026年2月12日 10:00 UTC · 资金托管委托人（Escrow Depositor） → 托管结算代理人（Escrow Settlement Agent）
 
-- **承接第 4 步**：资金托管委托人（Escrow Depositor）向托管结算代理人（Escrow Settlement Agent）签署《买方与托管行资金托管协议（Buyer–Bank Escrow Agreement）》
+- **承接第 4 步**：资金托管委托人（Escrow Depositor）向托管结算代理人（Escrow Settlement Agent）签署《买方与托管行资金托管协议（Buyer\-Bank Escrow Agreement）》
 - **承接第 8 步**：卖方（Seller）向买方（Buyer）就「完成整机出厂与航运交付」出具《国际海运多式联运提单签收确认（Multimodal Delivery Confirmation）》
 - **承接第 9 步**：卖方（Seller）向买方（Buyer）登记《SGS 技术检验证书备案（Inspection Certificate Filing）》
 
-本环节承接第 4 步中资金托管委托人（Escrow Depositor）经手的《买方与托管行资金托管协议（Buyer–Bank Escrow Agreement）》、第 8 步中卖方（Seller）经手的《国际海运多式联运提单签收确认（Multimodal Delivery Confirmation）》、第 9 步中卖方（Seller）经手的《SGS 技术检验证书备案（Inspection Certificate Filing）》。
+本环节承接第 4 步中资金托管委托人（Escrow Depositor）经手的《买方与托管行资金托管协议（Buyer\-Bank Escrow Agreement）》、第 8 步中卖方（Seller）经手的《国际海运多式联运提单签收确认（Multimodal Delivery Confirmation）》、第 9 步中卖方（Seller）经手的《SGS 技术检验证书备案（Inspection Certificate Filing）》。
 
 2026年2月12日 10:00 UTC，资金托管委托人（Escrow Depositor）向托管结算代理人（Escrow Settlement Agent）就「冻结托管资金」发起《托管冻结请求（Escrow Freeze Request）》。
 
@@ -313,7 +313,7 @@
 
 2026年1月3日 09:00 UTC，买方（Buyer）向卖方（Seller）签署《高端智能装备国际采购主买卖契约（Master Equipment Procurement Agreement）》。
 
-待接续买方与托管行资金托管协议（Buyer–Bank Escrow Agreement）、首期生产预付款支付请求（Advance Down Payment Request），责任方待明确。
+待接续买方与托管行资金托管协议（Buyer\-Bank Escrow Agreement）、首期生产预付款支付请求（Advance Down Payment Request），责任方待明确。
 
 #### 高端智能装备国际采购主买卖契约（Master Equipment Procurement Agreement）
 
@@ -328,9 +328,9 @@
 - 到港交付期限（天）：35
 - 预付款比例：0\.3
 
-> **协同待办**：待接续买方与托管行资金托管协议（Buyer–Bank Escrow Agreement）、首期生产预付款支付请求（Advance Down Payment Request），责任方待明确。
+> **协同待办**：待接续买方与托管行资金托管协议（Buyer\-Bank Escrow Agreement）、首期生产预付款支付请求（Advance Down Payment Request），责任方待明确。
 
-### 4. 资金托管委托人（Escrow Depositor）向托管结算代理人（Escrow Settlement Agent）签署《买方与托管行资金托管协议（Buyer–Bank Escrow Agreement）》
+### 4. 资金托管委托人（Escrow Depositor）向托管结算代理人（Escrow Settlement Agent）签署《买方与托管行资金托管协议（Buyer\-Bank Escrow Agreement）》
 
 2026年1月4日 09:00 UTC · 资金托管委托人（Escrow Depositor） → 托管结算代理人（Escrow Settlement Agent）
 
@@ -338,11 +338,11 @@
 
 本环节承接第 3 步中买方（Buyer）经手的《高端智能装备国际采购主买卖契约（Master Equipment Procurement Agreement）》。
 
-2026年1月4日 09:00 UTC，资金托管委托人（Escrow Depositor）向托管结算代理人（Escrow Settlement Agent）签署《买方与托管行资金托管协议（Buyer–Bank Escrow Agreement）》。
+2026年1月4日 09:00 UTC，资金托管委托人（Escrow Depositor）向托管结算代理人（Escrow Settlement Agent）签署《买方与托管行资金托管协议（Buyer\-Bank Escrow Agreement）》。
 
 待落实首期生产预付款支付请求（Advance Down Payment Request）、验收合格后托管尾款放款请求（Final Escrow Release Request），责任方待明确。
 
-#### 买方与托管行资金托管协议（Buyer–Bank Escrow Agreement）
+#### 买方与托管行资金托管协议（Buyer\-Bank Escrow Agreement）
 
 **核心商业要素**
 
@@ -356,9 +356,9 @@
 2026年1月5日 09:00 UTC · 卖方（Seller） → 买方（Buyer）
 
 - **承接第 3 步**：买方（Buyer）向卖方（Seller）签署《高端智能装备国际采购主买卖契约（Master Equipment Procurement Agreement）》
-- **承接第 4 步**：资金托管委托人（Escrow Depositor）向托管结算代理人（Escrow Settlement Agent）签署《买方与托管行资金托管协议（Buyer–Bank Escrow Agreement）》
+- **承接第 4 步**：资金托管委托人（Escrow Depositor）向托管结算代理人（Escrow Settlement Agent）签署《买方与托管行资金托管协议（Buyer\-Bank Escrow Agreement）》
 
-本环节承接第 3 步中买方（Buyer）经手的《高端智能装备国际采购主买卖契约（Master Equipment Procurement Agreement）》、第 4 步中资金托管委托人（Escrow Depositor）经手的《买方与托管行资金托管协议（Buyer–Bank Escrow Agreement）》。
+本环节承接第 3 步中买方（Buyer）经手的《高端智能装备国际采购主买卖契约（Master Equipment Procurement Agreement）》、第 4 步中资金托管委托人（Escrow Depositor）经手的《买方与托管行资金托管协议（Buyer\-Bank Escrow Agreement）》。
 
 2026年1月5日 09:00 UTC，卖方（Seller）向买方（Buyer）就「支付首期生产预付款」发起《首期生产预付款支付请求（Advance Down Payment Request）》。
 
@@ -470,10 +470,10 @@
 
 2026年2月11日 09:00 UTC · 资金托管委托人（Escrow Depositor） → 托管结算代理人（Escrow Settlement Agent）
 
-- **承接第 4 步**：资金托管委托人（Escrow Depositor）向托管结算代理人（Escrow Settlement Agent）签署《买方与托管行资金托管协议（Buyer–Bank Escrow Agreement）》
+- **承接第 4 步**：资金托管委托人（Escrow Depositor）向托管结算代理人（Escrow Settlement Agent）签署《买方与托管行资金托管协议（Buyer\-Bank Escrow Agreement）》
 - **承接第 9 步**：卖方（Seller）向买方（Buyer）登记《SGS 技术检验证书备案（Inspection Certificate Filing）》
 
-本环节承接第 4 步中资金托管委托人（Escrow Depositor）经手的《买方与托管行资金托管协议（Buyer–Bank Escrow Agreement）》、第 9 步中卖方（Seller）经手的《SGS 技术检验证书备案（Inspection Certificate Filing）》。
+本环节承接第 4 步中资金托管委托人（Escrow Depositor）经手的《买方与托管行资金托管协议（Buyer\-Bank Escrow Agreement）》、第 9 步中卖方（Seller）经手的《SGS 技术检验证书备案（Inspection Certificate Filing）》。
 
 2026年2月11日 09:00 UTC，资金托管委托人（Escrow Depositor）向托管结算代理人（Escrow Settlement Agent）就「释放托管尾款」发起《验收合格后托管尾款放款请求（Final Escrow Release Request）》。
 
@@ -564,7 +564,7 @@
 
 2026年1月3日 09:00 UTC，买方（Buyer）向卖方（Seller）签署《高端智能装备国际采购主买卖契约（Master Equipment Procurement Agreement）》。
 
-待接续买方与托管行资金托管协议（Buyer–Bank Escrow Agreement）、首期生产预付款支付请求（Advance Down Payment Request），责任方待明确。
+待接续买方与托管行资金托管协议（Buyer\-Bank Escrow Agreement）、首期生产预付款支付请求（Advance Down Payment Request），责任方待明确。
 
 #### 高端智能装备国际采购主买卖契约（Master Equipment Procurement Agreement）
 
@@ -579,9 +579,9 @@
 - 到港交付期限（天）：35
 - 预付款比例：0\.3
 
-> **协同待办**：待接续买方与托管行资金托管协议（Buyer–Bank Escrow Agreement）、首期生产预付款支付请求（Advance Down Payment Request），责任方待明确。
+> **协同待办**：待接续买方与托管行资金托管协议（Buyer\-Bank Escrow Agreement）、首期生产预付款支付请求（Advance Down Payment Request），责任方待明确。
 
-### 4. 资金托管委托人（Escrow Depositor）向托管结算代理人（Escrow Settlement Agent）签署《买方与托管行资金托管协议（Buyer–Bank Escrow Agreement）》
+### 4. 资金托管委托人（Escrow Depositor）向托管结算代理人（Escrow Settlement Agent）签署《买方与托管行资金托管协议（Buyer\-Bank Escrow Agreement）》
 
 2026年1月4日 09:00 UTC · 资金托管委托人（Escrow Depositor） → 托管结算代理人（Escrow Settlement Agent）
 
@@ -589,11 +589,11 @@
 
 本环节承接第 3 步中买方（Buyer）经手的《高端智能装备国际采购主买卖契约（Master Equipment Procurement Agreement）》。
 
-2026年1月4日 09:00 UTC，资金托管委托人（Escrow Depositor）向托管结算代理人（Escrow Settlement Agent）签署《买方与托管行资金托管协议（Buyer–Bank Escrow Agreement）》。
+2026年1月4日 09:00 UTC，资金托管委托人（Escrow Depositor）向托管结算代理人（Escrow Settlement Agent）签署《买方与托管行资金托管协议（Buyer\-Bank Escrow Agreement）》。
 
 待落实首期生产预付款支付请求（Advance Down Payment Request）、验收合格后托管尾款放款请求（Final Escrow Release Request），责任方待明确。
 
-#### 买方与托管行资金托管协议（Buyer–Bank Escrow Agreement）
+#### 买方与托管行资金托管协议（Buyer\-Bank Escrow Agreement）
 
 **核心商业要素**
 
@@ -607,9 +607,9 @@
 2026年1月5日 09:00 UTC · 卖方（Seller） → 买方（Buyer）
 
 - **承接第 3 步**：买方（Buyer）向卖方（Seller）签署《高端智能装备国际采购主买卖契约（Master Equipment Procurement Agreement）》
-- **承接第 4 步**：资金托管委托人（Escrow Depositor）向托管结算代理人（Escrow Settlement Agent）签署《买方与托管行资金托管协议（Buyer–Bank Escrow Agreement）》
+- **承接第 4 步**：资金托管委托人（Escrow Depositor）向托管结算代理人（Escrow Settlement Agent）签署《买方与托管行资金托管协议（Buyer\-Bank Escrow Agreement）》
 
-本环节承接第 3 步中买方（Buyer）经手的《高端智能装备国际采购主买卖契约（Master Equipment Procurement Agreement）》、第 4 步中资金托管委托人（Escrow Depositor）经手的《买方与托管行资金托管协议（Buyer–Bank Escrow Agreement）》。
+本环节承接第 3 步中买方（Buyer）经手的《高端智能装备国际采购主买卖契约（Master Equipment Procurement Agreement）》、第 4 步中资金托管委托人（Escrow Depositor）经手的《买方与托管行资金托管协议（Buyer\-Bank Escrow Agreement）》。
 
 2026年1月5日 09:00 UTC，卖方（Seller）向买方（Buyer）就「支付首期生产预付款」发起《首期生产预付款支付请求（Advance Down Payment Request）》。
 
@@ -766,11 +766,11 @@
 
 2026年2月14日 09:00 UTC · 资金托管委托人（Escrow Depositor） → 托管结算代理人（Escrow Settlement Agent）
 
-- **承接第 4 步**：资金托管委托人（Escrow Depositor）向托管结算代理人（Escrow Settlement Agent）签署《买方与托管行资金托管协议（Buyer–Bank Escrow Agreement）》
+- **承接第 4 步**：资金托管委托人（Escrow Depositor）向托管结算代理人（Escrow Settlement Agent）签署《买方与托管行资金托管协议（Buyer\-Bank Escrow Agreement）》
 - **承接第 10 步**：卖方（Seller）向买方（Buyer）登记《SGS 技术检验证书备案（Inspection Certificate Filing）》
 - **承接第 11 步**：卖方（Seller）向买方（Buyer）就「赔付交货逾期违约金」出具《违约金抵扣与赔偿结清确认凭据（Penalty Compensation Settlement Receipt）》
 
-本环节承接第 4 步中资金托管委托人（Escrow Depositor）经手的《买方与托管行资金托管协议（Buyer–Bank Escrow Agreement）》、第 10 步中卖方（Seller）经手的《SGS 技术检验证书备案（Inspection Certificate Filing）》、第 11 步中卖方（Seller）经手的《违约金抵扣与赔偿结清确认凭据（Penalty Compensation Settlement Receipt）》。
+本环节承接第 4 步中资金托管委托人（Escrow Depositor）经手的《买方与托管行资金托管协议（Buyer\-Bank Escrow Agreement）》、第 10 步中卖方（Seller）经手的《SGS 技术检验证书备案（Inspection Certificate Filing）》、第 11 步中卖方（Seller）经手的《违约金抵扣与赔偿结清确认凭据（Penalty Compensation Settlement Receipt）》。
 
 2026年2月14日 09:00 UTC，资金托管委托人（Escrow Depositor）向托管结算代理人（Escrow Settlement Agent）就「释放托管尾款」发起《验收合格后托管尾款放款请求（Final Escrow Release Request）》。
 

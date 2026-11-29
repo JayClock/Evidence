@@ -31,7 +31,9 @@ describe('business journey geometric acceptance', () => {
       const before = JSON.stringify(model);
       const graph = createDomainGraph(model);
       const layout = computeSwimlaneLayout(graph, viewMode);
-      expect(layout.nodes.length).toBeGreaterThanOrEqual(30);
+      expect(layout.nodes.length).toBe(
+        model.entities.filter((entity) => entity.category !== 'context').length,
+      );
       expect(layout.nodes.length + layout.contextGroups.length).toBe(
         model.entities.length,
       );

@@ -6,7 +6,7 @@
   "fulfillmentAction": "达到季度收入目标",
   "label": "季度收入考核指标（Quarterly Revenue Target）",
   "contextRef": "context.performance",
-  "responsibleRoleRef": "role.finance",
+  "responsibleRoleRef": "role.account-owner",
   "attributes": [
     {
       "name": "id",

@@ -40,10 +40,10 @@
     {
       "id": "step-3",
       "sequence": 3,
-      "actorRef": "role.finance",
+      "actorRef": "role.account-owner",
       "activity": "就「达到季度收入目标」发起",
       "workObjectRef": "request.quarterly-target",
-      "targetActorRef": "role.account-owner",
+      "targetActorRef": "role.finance",
       "asOf": "2026-01-02T10:00:00Z",
       "basedOn": [
         "step-1"
@@ -80,14 +80,34 @@
       }
     },
     {
-      "id": "step-5",
+      "id": "request-quarter-close",
       "sequence": 5,
+      "actorRef": "role.finance",
+      "activity": "就「核对收入并锁定季度账目」发起",
+      "workObjectRef": "request.quarter-close",
+      "targetActorRef": "role.account-owner",
+      "asOf": "2026-03-31T15:00:00Z",
+      "basedOn": [
+        "step-3",
+        "step-4"
+      ],
+      "values": {
+        "id": "close-request-q1",
+        "quarterly_target_id": "target-2026-q1",
+        "started_at": "2026-03-31T15:00:00Z",
+        "expired_at": "2026-04-02T10:00:00Z"
+      }
+    },
+    {
+      "id": "step-5",
+      "sequence": 6,
       "actorRef": "role.account-owner",
-      "activity": "就「达到季度收入目标」出具",
+      "activity": "就「核对收入并锁定季度账目」出具",
       "workObjectRef": "confirmation.quarter-close",
       "targetActorRef": "role.finance",
       "asOf": "2026-03-31T16:00:00Z",
       "basedOn": [
+        "request-quarter-close",
         "step-4"
       ],
       "values": {

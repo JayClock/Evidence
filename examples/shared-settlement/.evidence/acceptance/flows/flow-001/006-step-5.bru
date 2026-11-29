@@ -1,11 +1,11 @@
 meta {
   name: credit-quarter-and-year-once#step-5
   type: http
-  seq: 5
+  seq: 6
 }
 
 post {
-  url: {{host}}/performance-agreements/{{capture_1_1_1}}/quarterly-targets/{{capture_1_3_1}}/confirmation
+  url: {{host}}/performance-agreements/{{capture_1_1_1}}/quarter-closes/{{capture_1_5_1}}/confirmation
   body: json
   auth: none
 }
@@ -13,7 +13,7 @@ post {
 headers {
   Content-Type: application/json
   x-evidence-role: role.account-owner
-  x-evidence-asof: {{asOf_5}}
+  x-evidence-asof: {{asOf_6}}
 }
 
 body:json {

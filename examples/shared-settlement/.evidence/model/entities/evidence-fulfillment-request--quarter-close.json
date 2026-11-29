@@ -1,0 +1,45 @@
+{
+  "type": "entity",
+  "id": "request.quarter-close",
+  "category": "evidence",
+  "kind": "fulfillment_request",
+  "fulfillmentAction": "核对收入并锁定季度账目",
+  "label": "季度锁账申请（Quarter Close Request）",
+  "contextRef": "context.performance",
+  "responsibleRoleRef": "role.finance",
+  "attributes": [
+    {
+      "name": "id",
+      "label": "凭证标识",
+      "valueType": "id",
+      "required": true,
+      "meaning": "在此业务凭证类型中唯一的标识"
+    },
+    {
+      "name": "started_at",
+      "timeRole": "start",
+      "label": "开启时刻",
+      "valueType": "timestamp",
+      "required": true,
+      "meaning": "开启时刻",
+      "keyData": true
+    },
+    {
+      "name": "expired_at",
+      "timeRole": "deadline",
+      "label": "截止时刻",
+      "valueType": "timestamp",
+      "required": true,
+      "meaning": "截止时刻",
+      "keyData": true,
+      "derivedByRuleRef": "rule.quarter-close-deadline"
+    },
+    {
+      "name": "quarterly_target_id",
+      "label": "季度指标标识",
+      "valueType": "id",
+      "required": true,
+      "meaning": "本次申请锁账的季度指标请求实例"
+    }
+  ]
+}

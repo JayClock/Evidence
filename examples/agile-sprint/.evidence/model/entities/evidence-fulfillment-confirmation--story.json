@@ -5,7 +5,7 @@
   "kind": "fulfillment_confirmation",
   "label": "用户故事验收凭证（Story Acceptance Confirmation）",
   "contextRef": "context.sprint",
-  "responsibleRoleRef": "role.product-owner",
+  "responsibleRoleRef": "role.development-team",
   "attributes": [
     {
       "name": "id",

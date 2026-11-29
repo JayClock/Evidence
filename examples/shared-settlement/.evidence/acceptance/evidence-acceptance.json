@@ -220,7 +220,7 @@
             "status": 201
           },
           {
-            "actingRoleRef": "role.finance",
+            "actingRoleRef": "role.account-owner",
             "asOf": "2026-01-02T10:00:00Z",
             "assertions": {
               "$[\"expired_at\"]": "2026-04-02T10:00:00Z",
@@ -229,9 +229,7 @@
               "$[\"started_at\"]": "2026-01-02T10:00:00Z",
               "$[\"target_amount_minor\"]": 12000000
             },
-            "captures": {
-              "capture_4_0": "$.id"
-            },
+            "captures": {},
             "inputs": {
               "id": "target-2026-q1",
               "quarter": "2026-Q1",
@@ -475,6 +473,112 @@
             "status": 201
           },
           {
+            "actingRoleRef": "role.finance",
+            "asOf": "2026-03-31T15:00:00Z",
+            "assertions": {
+              "$[\"expired_at\"]": "2026-04-02T10:00:00Z",
+              "$[\"id\"]": "close-request-q1",
+              "$[\"quarterly_target_id\"]": "target-2026-q1",
+              "$[\"started_at\"]": "2026-03-31T15:00:00Z"
+            },
+            "captures": {
+              "capture_5_0": "$.id"
+            },
+            "inputs": {
+              "id": "close-request-q1",
+              "quarterly_target_id": "target-2026-q1"
+            },
+            "parameters": {
+              "contractId": "capture_1_0"
+            },
+            "ref": "credit-quarter-and-year-once#request-quarter-close",
+            "responseSchema": {
+              "additionalProperties": false,
+              "description": "发起季度锁账申请（Quarter Close Request），开启一个有截止时间的履约窗口",
+              "examples": [
+                {
+                  "_links": {
+                    "self": {
+                      "href": "/performance-agreements/{contractId}/quarter-closes/{closeId}"
+                    }
+                  },
+                  "expired_at": "2026-04-02T10:00:00Z",
+                  "id": "close-request-q1",
+                  "quarterly_target_id": "target-2026-q1",
+                  "started_at": "2026-03-31T15:00:00Z"
+                }
+              ],
+              "properties": {
+                "_links": {
+                  "additionalProperties": {
+                    "properties": {
+                      "href": {
+                        "type": "string"
+                      },
+                      "method": {
+                        "type": "string"
+                      },
+                      "templated": {
+                        "type": "boolean"
+                      }
+                    },
+                    "required": [
+                      "href"
+                    ],
+                    "type": "object"
+                  },
+                  "required": [
+                    "self"
+                  ],
+                  "type": "object"
+                },
+                "expired_at": {
+                  "description": "截止时刻",
+                  "format": "date-time",
+                  "readOnly": true,
+                  "type": "string",
+                  "x-evidence-caller-input": false,
+                  "x-evidence-derived-by-rule": "rule.quarter-close-deadline",
+                  "x-evidence-origin": "derived",
+                  "x-evidence-rule": "rule.quarter-close-deadline"
+                },
+                "id": {
+                  "description": "在此业务凭证类型中唯一的标识",
+                  "type": "string",
+                  "x-evidence-caller-input": true,
+                  "x-evidence-origin": "caller"
+                },
+                "quarterly_target_id": {
+                  "description": "本次申请锁账的季度指标请求实例",
+                  "type": "string",
+                  "x-evidence-caller-input": true,
+                  "x-evidence-origin": "caller"
+                },
+                "started_at": {
+                  "description": "开启时刻",
+                  "format": "date-time",
+                  "readOnly": true,
+                  "type": "string",
+                  "x-evidence-caller-input": false,
+                  "x-evidence-origin": "service-time"
+                }
+              },
+              "required": [
+                "id",
+                "started_at",
+                "expired_at",
+                "quarterly_target_id",
+                "_links"
+              ],
+              "type": "object"
+            },
+            "route": {
+              "method": "POST",
+              "path": "/performance-agreements/{contractId}/quarter-closes"
+            },
+            "status": 201
+          },
+          {
             "actingRoleRef": "role.account-owner",
             "asOf": "2026-03-31T16:00:00Z",
             "assertions": {
@@ -487,8 +591,8 @@
               "id": "quarter-close-001"
             },
             "parameters": {
-              "contractId": "capture_1_0",
-              "targetId": "capture_4_0"
+              "closeId": "capture_5_0",
+              "contractId": "capture_1_0"
             },
             "ref": "credit-quarter-and-year-once#step-5",
             "responseSchema": {
@@ -564,7 +668,7 @@
             },
             "route": {
               "method": "POST",
-              "path": "/performance-agreements/{contractId}/quarterly-targets/{targetId}/confirmation"
+              "path": "/performance-agreements/{contractId}/quarter-closes/{closeId}/confirmation"
             },
             "status": 201
           }

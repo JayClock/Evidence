@@ -8,7 +8,7 @@
     "role-escrow-depositor",
     "role-escrow-agent"
   ],
-  "label": "买方与托管行资金托管协议（Buyer–Bank Escrow Agreement）",
+  "label": "买方与托管行资金托管协议（Buyer-Bank Escrow Agreement）",
   "attributes": [
     {
       "name": "escrow_locked_amount",

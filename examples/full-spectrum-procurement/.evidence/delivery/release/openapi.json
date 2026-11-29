@@ -646,7 +646,7 @@
       },
       "doc-escrow-agreement": {
         "additionalProperties": false,
-        "description": "签署买方与托管行资金托管协议（Buyer–Bank Escrow Agreement），双方权责自此成立",
+        "description": "签署买方与托管行资金托管协议（Buyer-Bank Escrow Agreement），双方权责自此成立",
         "examples": [
           {
             "_links": {
@@ -3127,7 +3127,7 @@
                 }
               }
             },
-            "description": "签署买方与托管行资金托管协议（Buyer–Bank Escrow Agreement），双方权责自此成立",
+            "description": "签署买方与托管行资金托管协议（Buyer-Bank Escrow Agreement），双方权责自此成立",
             "headers": {
               "Location": {
                 "description": "新凭证地址",
@@ -3146,7 +3146,7 @@
             "description": "输入内容或业务角色不成立"
           }
         },
-        "summary": "签署买方与托管行资金托管协议（Buyer–Bank Escrow Agreement），双方权责自此成立",
+        "summary": "签署买方与托管行资金托管协议（Buyer-Bank Escrow Agreement），双方权责自此成立",
         "tags": [
           "flow:signing"
         ],
