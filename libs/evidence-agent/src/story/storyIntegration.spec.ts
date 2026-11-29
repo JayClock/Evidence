@@ -3,20 +3,14 @@ import { fileURLToPath } from 'node:url';
 import {
   buildFmCheckReport,
   resolveStoryTraces,
-  buildDeterministicFallbackChallenges,
+  buildDeterministicWhatIfTriggers,
+  evaluateWhatIfTrigger,
   createDomainGraph,
-  whatIfDecisionRules,
 } from '@evidence-poc/evidence-model-core';
 import { readModelDirectory } from '@evidence-poc/evidence-model-io';
 import { describe, expect, it, vi } from 'vitest';
 
-import {
-  createFlowStoryProjector,
-  createStoryNarrator,
-  projectStoryFacts,
-  simulateWhatIf,
-  WHAT_IF_CHALLENGE_SUGGESTION_PROMPT,
-} from '../index.js';
+import { createFlowStoryProjector, extractExceptionStory } from '../index.js';
 
 const acceptanceModel = async (name: string) => {
   const { document, issues } = await readModelDirectory(
@@ -56,31 +50,17 @@ describe('M1 trace to M2 story integration', () => {
     const request = flow.steps.find(
       (step) => step.entityId === 'request.annual-target',
     )!;
-    const requestCards = buildDeterministicFallbackChallenges(
+    const triggers = buildDeterministicWhatIfTriggers(
       graph,
       flow.steps,
       request,
-      whatIfDecisionRules(graph, request.entityId),
     );
-    expect(requestCards).toMatchObject([
-      {
-        category: 'overdue',
-        hypothesisDraft: { asOf: '2027-01-03T09:00:00.000Z' },
-      },
+    expect(triggers).toMatchObject([
+      { category: 'overdue', hypothesis: { asOf: '2027-01-03T09:00:00.000Z' } },
     ]);
-    expect(requestCards[0]?.hypothesisDraft?.values).toBeUndefined();
-    expect(requestCards[0]?.question).toContain('次日（2027年1月3日）');
-    const [overdueCard] = requestCards;
-    const local = await simulateWhatIf(
-      {
-        model,
-        flow,
-        currentStep: { storyId: request.storyId, stepId: request.stepId },
-        hypothesisQuestion: overdueCard!.question,
-        hypothesis: overdueCard!.hypothesisDraft,
-      },
-      { explanation: 'local' },
-    );
+    const trigger = triggers[0]!;
+    const local = evaluateWhatIfTrigger(graph, flow.steps, request, trigger);
+    expect(local.breached).toBe(true);
     expect(local.completionGap).toEqual({
       requestId: request.entityId,
       ruleId: annual.id,
@@ -90,59 +70,37 @@ describe('M1 trace to M2 story integration', () => {
       'rule.annual-shortfall',
       annual.id,
     ]);
-    expect(local.businessImpactExplanation).toMatch(
-      /2027年1月3日.*业务负责人.*《年度收入考核指标》.*财务结算方尚未出具《跨业务分成收益凭证》.*500,000\.00元.*履约条件未达成.*后续步骤将被阻断/u,
-    );
-    expect(local.businessImpactExplanation).not.toMatch(
-      /罚金|rule\.|T09:|最小单位|条件不成立/u,
-    );
-    expect(local.businessImpactExplanation.length).toBeLessThanOrEqual(150);
-    const scene = projectStoryFacts(flow, model).scenes.find(
-      (scene) => scene.stepIndex === request.sequence,
-    )!;
-    const suggestion = {
-      id: 'lower',
-      category: 'deficit',
-      label: '下调指标',
-      question: '如果年度指标降到 2500 万，会怎样？',
-      targetedRuleId: annual.id,
-      hypothesisDraft: { values: { target_amount_minor: 25_000_000 } },
+    const draft = {
+      kind: 'terminal_escalation',
+      storySummary: '业务负责人提交解约通知。',
+      condition: '年内未取得收益凭证',
+      remedyKind: 'contract_termination',
+      handoffLabel: '解约通知',
     };
-    const overdue = {
-      id: 'overdue',
-      category: 'overdue',
-      label: '逾期三天',
-      question: '如果年度指标到期三天后仍未入账，会怎样？',
+    const generate = vi.fn().mockResolvedValue(draft);
+    await expect(
+      extractExceptionStory(
+        {
+          model,
+          flow,
+          currentStep: request,
+          triggerSummary: trigger.triggerSummary,
+          targetedRuleId: trigger.targetedRuleId,
+          exceptionStory: '年内没取得收益凭证，业务负责人提交解约通知。',
+        },
+        { agent: { generate } },
+      ),
+    ).resolves.toEqual(draft);
+    expect(JSON.parse(generate.mock.calls[0]![0].userPrompt)).toMatchObject({
+      request: { id: request.entityId },
+      triggerSummary: trigger.triggerSummary,
       targetedRuleId: annual.id,
-      hypothesisDraft: { asOf: '2027-01-05T09:00:00Z' },
-    };
-    const narrator = createStoryNarrator({
-      agent: {
-        generate: async ({ systemPrompt }) =>
-          systemPrompt === WHAT_IF_CHALLENGE_SUGGESTION_PROMPT
-            ? {
-                challenges: [
-                  suggestion,
-                  {
-                    ...overdue,
-                    id: 'early',
-                    question: '如果明天仍未入账？',
-                    hypothesisDraft: { asOf: '2026-01-03T09:00:00Z' },
-                  },
-                  overdue,
-                ],
-              }
-            : { headline: '年度收入考核', prose: '约定年度收入指标。' },
+      verdict: {
+        breached: true,
+        completionGap: local.completionGap,
+        ruleOutcomes: local.ruleOutcomes,
       },
     });
-    expect(
-      (
-        await narrator.enrichStep(scene, [], {
-          flowId: flow.flowId,
-          challengeSource: { graph, steps: flow.steps, current: request },
-        })
-      )?.challenges,
-    ).toEqual([overdue]);
   });
 
   it.each(['procurement', 'procurement-deposit'])(
@@ -225,32 +183,20 @@ describe('M1 trace to M2 story integration', () => {
     });
     const flow = resolveStoryTraces(model)[0]!;
     const current = flow.steps.find(({ entityId }) => entityId === request.id)!;
-    const generate = vi.fn().mockResolvedValue({
-      businessImpactExplanation:
-        '本次付款超过合同约定的付款期限，触发逾期判定。',
-    });
-    const result = await simulateWhatIf(
-      {
-        model,
-        flow,
-        currentStep: { storyId: current.storyId, stepId: current.stepId },
-        hypothesisQuestion: '如果请求12件且到了4月2日仍未付款会怎样？',
-        hypothesis: {
-          asOf: '2026-04-02T10:00:00Z',
-          values: { quantity: 12 },
-        },
-      },
-      { agent: { generate } },
+    const graph = createDomainGraph(model);
+    const [trigger] = buildDeterministicWhatIfTriggers(
+      graph,
+      flow.steps,
+      current,
     );
-    expect(result.ruleOutcome).toEqual({
+    const result = evaluateWhatIfTrigger(graph, flow.steps, current, trigger!);
+    expect(result.ruleOutcomes).toContainEqual({
       ruleId: 'rule.late-payment',
       kind: 'breach',
       label: '付款逾期',
       description: '有应付货款的请求已超过约定时限',
       result: true,
     });
-    expect(
-      JSON.parse(generate.mock.calls[0]![0].userPrompt).currentFacts,
-    ).toContainEqual({ label: total.label, value: '600' });
+    expect(result.breached).toBe(true);
   });
 });

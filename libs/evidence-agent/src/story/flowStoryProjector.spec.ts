@@ -4,9 +4,6 @@ import {
   projectStoryFacts,
 } from './flowStoryProjector.js';
 import { createStoryNarrator } from './storyNarrator.js';
-import { createDomainGraph } from '@evidence-poc/evidence-model-core';
-import { WHAT_IF_CHALLENGE_SUGGESTION_PROMPT } from './prompts.js';
-import type { StoryAgent } from './types.js';
 import { isFulfillmentRequest } from '@evidence-poc/evidence-schema';
 import {
   flowFixture,
@@ -311,61 +308,15 @@ it('keys drafts by story history and local facts, and validates model output', a
   expect(generate).toHaveBeenCalledTimes(3);
 });
 
-it('retries a malformed challenge list without regenerating prose and keeps authored scenes intact', async () => {
-  const model = baseModelFixture();
-  model.rules.push({
-    type: 'rule',
-    id: 'rule.deficit',
-    kind: 'breach',
-    contextRef: 'context.purchase',
-    label: '交付不足',
-    description: '低于约定金额',
-    expression: 'self.amount < 100',
-    bindings: { self: { ref: 'request.payment' } },
-    resultType: 'bool',
-  });
+it('reads only matching narration drafts and leaves authored scenes alone', async () => {
   const flow = flowFixture();
-  const scene = projectStoryFacts(flow, model).scenes[0]!;
-  const options = {
-    flowId: flow.flowId,
-    challengeSource: {
-      graph: createDomainGraph(model),
-      steps: flow.steps,
-      current: flow.steps[0]!,
-    },
-  };
-  const card = {
-    id: 'deficit',
-    label: '短付一元',
-    category: 'deficit',
-    question: '如果只付 99 元，会怎样？',
-    hypothesisDraft: { values: { amount: 99 } },
-  };
-  const generate = vi.fn<StoryAgent['generate']>(async ({ systemPrompt }) =>
-    systemPrompt === WHAT_IF_CHALLENGE_SUGGESTION_PROMPT
-      ? { challenges: [{ ...card, category: 'unknown' }] }
-      : draft,
-  );
+  const scene = projectStoryFacts(flow, baseModelFixture()).scenes[0]!;
+  const options = { flowId: flow.flowId };
+  const generate = vi.fn().mockResolvedValue(draft);
   const narrator = createStoryNarrator({ agent: { generate } });
-  const first = await narrator.enrichStep(scene, [], options);
-  expect(first?.narrative.prose).toBe(draft.prose);
-  expect(first?.challenges).toBeUndefined();
-  generate.mockClear().mockResolvedValue({
-    challenges: [
-      {
-        ...card,
-        id: 'raw-date',
-        question: '如果到 2026-04-01T10:00:00Z 才付款呢？',
-      },
-      { ...card, id: 'raw-unit', label: '少付一个最小货币单位' },
-      card,
-    ],
-  });
-  const retry = await narrator.enrichStep(scene, [], options);
-  expect(retry?.challenges).toEqual([
-    { ...card, targetedRuleId: 'rule.deficit' },
-  ]);
-  expect(generate).toHaveBeenCalledOnce();
+  expect((await narrator.enrichStep(scene, [], options))?.narrative.prose).toBe(
+    draft.prose,
+  );
   for (const [otherScene, otherOptions] of [
     [scene, { ...options, flowId: 'other' }],
     [{ ...scene, stepIndex: 2 }, options],
@@ -384,9 +335,8 @@ it('retries a malformed challenge list without regenerating prose and keeps auth
     },
   };
   const reply = await narrator.enrichStep(authored, [], options);
-  expect(reply?.narrative.prose).toBe(authored.narrative.prose);
-  expect(reply?.challenges).toEqual(retry?.challenges);
-  expect(generate).toHaveBeenCalledTimes(2);
+  expect(reply).toBeUndefined();
+  expect(generate).toHaveBeenCalledOnce();
 });
 
 it.each(['cancel', 'timeout'])(

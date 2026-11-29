@@ -56,7 +56,7 @@ describe('shared model tool registry', () => {
     const { tools, tool } = setup();
     expect(tools.map(({ name }) => name)).toEqual(Object.values(names));
     for (const name of [
-      names.simulateWhatIfChallenge,
+      names.inspectFulfillmentRequest,
       names.scanModelHealth,
       names.listBusinessArchetypes,
       names.inspectArchetypeDetail,
@@ -294,13 +294,13 @@ describe('shared model tool registry', () => {
       ],
     });
     const beforeProbe = session.getDocument();
-    const challenge = await tool(names.simulateWhatIfChallenge).run({
+    const inspection = await tool(names.inspectFulfillmentRequest).run({
       requestRef: 'request.payment',
     });
-    expect(challenge.value).toMatchObject({
+    expect(inspection.value).toMatchObject({
       requestRef: 'request.payment',
-      hypotheses: expect.arrayContaining([
-        expect.objectContaining({ kind: 'timeout' }),
+      confirmations: expect.arrayContaining([
+        expect.objectContaining({ id: payment.id }),
       ]),
     });
     expect(session.getDocument()).toBe(beforeProbe);
@@ -350,7 +350,7 @@ describe('shared model tool registry', () => {
       }),
     );
     const afterRemedy = session.getDocument();
-    const probe = await tool(names.simulateWhatIfChallenge).run({
+    const probe = await tool(names.inspectFulfillmentRequest).run({
       requestRef: 'request.payment',
     });
     expect(probe.value).toMatchObject({
@@ -394,7 +394,7 @@ describe('shared model tool registry', () => {
         label: '交货请求',
       });
     }, '已有请求');
-    const probe = tool(names.simulateWhatIfChallenge);
+    const probe = tool(names.inspectFulfillmentRequest);
     expect(await probe.run({ requestRef: 'request.delivery' })).toMatchObject({
       value: {
         confirmations: [],

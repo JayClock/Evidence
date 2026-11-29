@@ -276,7 +276,7 @@ describe('createEvidenceTools', () => {
       TOOL_NAMES.bindPartyRole,
       TOOL_NAMES.bindKeyDataSource,
       TOOL_NAMES.assignFulfillmentContext,
-      TOOL_NAMES.simulateWhatIfChallenge,
+      TOOL_NAMES.inspectFulfillmentRequest,
       TOOL_NAMES.recordBreachOutcome,
       TOOL_NAMES.roleifyAndInvertDependency,
       TOOL_NAMES.isolateDomainCalculator,

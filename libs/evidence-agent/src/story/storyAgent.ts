@@ -84,7 +84,7 @@ export const createStoryAgent = (
         {
           ...(signal === undefined ? {} : { signal }),
           ...(purpose
-            ? { maxTokens: purpose === 'narration' ? 384 : 1024 }
+            ? { maxTokens: 384 }
             : thinkingLevel && thinkingLevel !== 'off'
               ? { reasoning: thinkingLevel }
               : {}),

@@ -14,10 +14,7 @@ export {
   type StoryDraft,
   type StoryNarrationStore,
 } from './story/storyNarrator.js';
-export {
-  simulateWhatIf,
-  type WhatIfSimulatorOptions,
-} from './story/whatIfSimulator.js';
+export { extractExceptionStory } from './story/exceptionStoryExtractor.js';
 export {
   describeStoryExpectation,
   storyHistoryItem,
@@ -25,14 +22,11 @@ export {
 export {
   NarrationSchema,
   StoryDraftSchema,
-  WhatIfChallengesSchema,
+  ExceptionStoryExtractionSchema,
 } from './story/responseSchemas.js';
 export {
   DST_CHAINED_STORY_PROMPT,
-  WHAT_IF_CHALLENGE_SUGGESTION_PROMPT,
-  WHAT_IF_EXPLANATION_PROMPT,
-  WHAT_IF_EXTRACTION_PROMPT,
-  WHAT_IF_SPECULATIVE_PROMPT,
+  EXCEPTION_STORY_EXTRACTION_PROMPT,
 } from './story/prompts.js';
 export type {
   BusinessStoryProjection,
@@ -45,13 +39,9 @@ export type {
   StoryNarrativeText,
   StoryScene,
   StoryStepHistoryItem,
-  WhatIfChallenge,
-  WhatIfChallengeCategory,
-  WhatIfHypothesis,
-  WhatIfInput,
-  WhatIfResult,
-  WhatIfRuleOutcome,
-  WhatIfStoryContext,
+  ExtractExceptionStoryInput,
+  ExceptionStoryExtractionResult,
+  WhatIfTriggerEvaluation,
 } from './story/types.js';
 
 // ─── Agent session and prompts ───────────────────────────────────────────

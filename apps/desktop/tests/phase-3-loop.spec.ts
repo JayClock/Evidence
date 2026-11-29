@@ -168,7 +168,7 @@ describe('phase 3 control loop', () => {
       'bind_party_role',
       'bind_key_data_source',
       'assign_fulfillment_context',
-      'simulate_what_if_challenge',
+      'inspect_fulfillment_request',
       'record_breach_outcome',
       'roleify_and_invert_dependency',
       'isolate_domain_calculator',

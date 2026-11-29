@@ -64,7 +64,7 @@ export const MODEL_TOOL_NAMES = {
   bindPartyRole: 'bind_party_role',
   bindKeyDataSource: 'bind_key_data_source',
   assignFulfillmentContext: 'assign_fulfillment_context',
-  simulateWhatIfChallenge: 'simulate_what_if_challenge',
+  inspectFulfillmentRequest: 'inspect_fulfillment_request',
   recordBreachOutcome: 'record_breach_outcome',
   roleifyAndInvertDependency: 'roleify_and_invert_dependency',
   isolateDomainCalculator: 'isolate_domain_calculator',
@@ -362,10 +362,10 @@ export const createModelTools = (
         ),
     }),
     define({
-      name: MODEL_TOOL_NAMES.simulateWhatIfChallenge,
-      label: '查看履约的 What-If 问题',
+      name: MODEL_TOOL_NAMES.inspectFulfillmentRequest,
+      label: '查看履约请求与处置约定',
       description:
-        '只读查看履约请求（可尚未配对）、时限、已建确认和多级处置分支；假设不是已确认事实，不写入也不执行后端。',
+        '只读查看履约请求（可尚未配对）的时限、已建确认和多级处置分支。',
       readOnly: true,
       parameters: z.object({ requestRef: DomainIdSchema }).strict(),
       run: async ({ requestRef }) => {
@@ -407,23 +407,6 @@ export const createModelTools = (
             }),
           })),
           breachRules: pair.breachRules,
-          hypotheses: [
-            {
-              kind: 'timeout',
-              question: deadline
-                ? '超过这一履约截止时间还未完成，如何判定、由谁处理？'
-                : '什么情况才算逾期？哪条约定定义了截止时间？',
-            },
-            {
-              kind: 'rejection',
-              question: '拒绝或交付不合格时，凭什么判定，由谁处置？',
-            },
-            {
-              kind: 'interruption',
-              question:
-                '义务中途无法继续时，有补偿、人工处理，还是无需另行处置？',
-            },
-          ],
         };
         return { text: JSON.stringify(value), value };
       },

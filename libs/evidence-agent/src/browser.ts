@@ -10,15 +10,11 @@ export type { AgentStreamEvent } from './session/streamEvents.js';
 export type {
   StoryScene,
   DocumentCardField,
-  WhatIfChallenge,
-  WhatIfChallengeCategory,
-  WhatIfHypothesis,
-  WhatIfResult,
-  WhatIfRuleOutcome,
+  ExceptionStoryExtractionResult,
+  WhatIfTriggerEvaluation,
   NextStepExpectation,
 } from './story/types.js';
 export {
   describeStoryExpectation,
-  describeWhatIfOutcome,
   storyHistoryItem,
 } from './story/storyContinuity.js';

@@ -15,7 +15,7 @@ for:
 - `bind_party_role`
 - `bind_key_data_source` (optional enrichment)
 - `assign_fulfillment_context`
-- `simulate_what_if_challenge` (read-only)
+- `inspect_fulfillment_request` (read-only)
 - `record_breach_outcome`
 - `roleify_and_invert_dependency`
 - `isolate_domain_calculator`

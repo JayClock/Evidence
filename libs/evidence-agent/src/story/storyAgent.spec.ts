@@ -76,7 +76,7 @@ describe('stateless story completion', () => {
     expect(sdk.createSettings).not.toHaveBeenCalled();
   });
 
-  it('limits narration tokens and forwards cancellation without changing What-If reasoning', async () => {
+  it('limits narration tokens and forwards cancellation without changing extraction reasoning', async () => {
     const agent = createStoryAgent({
       modelRuntime,
       model,
@@ -98,10 +98,6 @@ describe('stateless story completion', () => {
       name: 'AbortError',
     });
     expect(completeSimple).toHaveBeenCalledOnce();
-    await agent.generate({ ...request, purpose: 'challenges' });
-    expect(completeSimple).toHaveBeenLastCalledWith(model, expect.anything(), {
-      maxTokens: 1024,
-    });
     await agent.generate(request);
     expect(completeSimple).toHaveBeenLastCalledWith(model, expect.anything(), {
       reasoning: 'high',

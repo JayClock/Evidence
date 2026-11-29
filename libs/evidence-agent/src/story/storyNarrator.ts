@@ -1,30 +1,20 @@
 import { createHash } from 'node:crypto';
 import { compactCanonicalJson } from '@evidence-poc/evidence-schema';
-import {
-  DST_CHAINED_STORY_PROMPT,
-  WHAT_IF_CHALLENGE_SUGGESTION_PROMPT,
-} from './prompts.js';
+import { DST_CHAINED_STORY_PROMPT } from './prompts.js';
 import { NarrationSchema, responseObject } from './responseSchemas.js';
 import { abortable, createStoryAgent } from './storyAgent.js';
-import {
-  storyChallengeContext,
-  suggestStoryChallenges,
-  type StoryChallengeSource,
-} from './storyChallenges.js';
 import type {
   StoryAgent,
   StoryNarrativeText,
   StoryScene,
   StoryStepHistoryItem,
-  WhatIfChallenge,
 } from './types.js';
 
 const STEP_TIMEOUT_MS = 15_000;
 const CACHE_LIMIT = 256;
 
 export interface StoryDraft {
-  readonly narrative?: StoryNarrativeText;
-  readonly challenges?: readonly WhatIfChallenge[];
+  readonly narrative: StoryNarrativeText;
 }
 
 export interface StoryNarrationStore {
@@ -56,24 +46,18 @@ export const createStoryNarrator = ({
       storyHistory: readonly StoryStepHistoryItem[],
       options: {
         flowId?: string;
-        challengeSource?: StoryChallengeSource;
         signal?: AbortSignal;
         cacheOnly?: boolean;
       } = {},
     ): Promise<
       | {
           narrative: StoryNarrativeText;
-          challenges?: readonly WhatIfChallenge[];
           cached: boolean;
         }
       | undefined
     > {
       options.signal?.throwIfAborted();
-      const context =
-        options.challengeSource &&
-        storyChallengeContext(options.challengeSource);
-      const authored = scene.narrative.status === 'authored';
-      if (authored && !context) return undefined;
+      if (scene.narrative.status === 'authored') return undefined;
       const deadline = AbortSignal.timeout(STEP_TIMEOUT_MS);
       const signal = options.signal
         ? AbortSignal.any([options.signal, deadline])
@@ -103,13 +87,6 @@ export const createStoryNarrator = ({
         expectation,
       };
       const userPrompt = compactCanonicalJson(story);
-      const challengePrompt =
-        context &&
-        compactCanonicalJson({
-          currentActivity: story.currentActivity,
-          expectation,
-          ...context.facts,
-        });
       const key = createHash('sha256')
         .update(
           JSON.stringify([
@@ -117,33 +94,24 @@ export const createStoryNarrator = ({
             scene.stepIndex,
             scene.stepHash,
             DST_CHAINED_STORY_PROMPT,
-            authored ? 'authored' : userPrompt,
-            challengePrompt && WHAT_IF_CHALLENGE_SUGGESTION_PROMPT,
-            challengePrompt,
+            userPrompt,
           ]),
         )
         .digest('hex');
       let saved = cache.get(key);
-      if (store && (!saved || (context && saved.challenges === undefined))) {
+      if (store && !saved) {
         const entries = await abortable(signal, () =>
           store.read(signal).catch(() => undefined),
         );
         saved = entries?.get(key) ?? saved;
       }
       signal.throwIfAborted();
-      if (saved) remember(key, saved);
-      const existingProse = authored
-        ? { headline: scene.narrative.headline, prose: scene.narrative.prose }
-        : saved?.narrative;
-      if (
-        options.cacheOnly ||
-        (existingProse && (!context || saved?.challenges !== undefined))
-      ) {
-        return saved && existingProse
-          ? { ...saved, narrative: existingProse, cached: true }
-          : undefined;
+      if (saved) {
+        remember(key, saved);
+        return { ...saved, cached: true };
       }
-      const narrate = async () => {
+      if (options.cacheOnly) return undefined;
+      const narrative = await abortable(signal, async () => {
         const response = await agent.generate({
           systemPrompt: DST_CHAINED_STORY_PROMPT,
           userPrompt,
@@ -153,27 +121,13 @@ export const createStoryNarrator = ({
         signal.throwIfAborted();
         const draft = NarrationSchema.parse(responseObject(response));
         return { ...draft, headline: scene.narrative.headline };
-      };
-      const [narrative, challenges] = await Promise.all([
-        existingProse ?? abortable(signal, narrate),
-        context && challengePrompt
-          ? abortable(signal, () =>
-              suggestStoryChallenges(agent, challengePrompt, context, signal),
-            ).catch(() => undefined)
-          : undefined,
-      ]);
-      // An optional challenge timeout may leave good prose. A cancelled scene may never commit.
-      options.signal?.throwIfAborted();
-      const draft: StoryDraft = {
-        ...(!authored ? { narrative } : {}),
-        ...(challenges === undefined ? {} : { challenges }),
-      };
-      if (draft.narrative || draft.challenges) {
-        remember(key, draft);
-        if (store)
-          void store.write(new Map([[key, draft]])).catch(() => undefined);
-      }
-      return { ...draft, narrative, cached: false };
+      });
+      signal.throwIfAborted();
+      const draft = { narrative };
+      remember(key, draft);
+      if (store)
+        void store.write(new Map([[key, draft]])).catch(() => undefined);
+      return { ...draft, cached: false };
     },
   };
 };
