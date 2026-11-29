@@ -38,12 +38,12 @@ export function blockedStoryScenes(
 }
 
 type WhatIfTarget = Pick<FlowStepTrace, 'sequence' | 'entityLabel'> & {
-  readonly hasRules: boolean;
+  readonly hasTriggers: boolean;
 };
 
 export type WhatIfCapability =
   | { readonly status: 'not_applicable'; readonly target?: WhatIfTarget }
-  | { readonly status: 'missing_rules' }
+  | { readonly status: 'story_only' }
   | {
       readonly status: 'eligible';
       readonly triggers: readonly WhatIfTrigger[];
@@ -66,11 +66,17 @@ function requestTarget(
         Math.abs(a.sequence - step.sequence) -
         Math.abs(b.sequence - step.sequence),
     );
-  const targetOf = ({ sequence, entityId, entityLabel }: FlowStepTrace) => ({
-    sequence,
-    entityLabel,
-    hasRules: whatIfRulesForStep(graph, entityId).length > 0,
-  });
+  const targetOf = (request: FlowStepTrace): WhatIfTarget => {
+    const rules = whatIfRulesForStep(graph, request.entityId);
+    return {
+      sequence: request.sequence,
+      entityLabel: request.entityLabel,
+      hasTriggers:
+        rules.length > 0 ||
+        buildDeterministicWhatIfTriggers(graph, steps, request, rules).length >
+          0,
+    };
+  };
   if (lookBack) {
     const ancestors = new Set(step.basedOn);
     // A proof can depend on its request through a confirmation or another proof.
@@ -103,7 +109,7 @@ function requestTarget(
   let first: WhatIfTarget | undefined;
   for (const request of requests) {
     const target = targetOf(request);
-    if (target.hasRules) return target;
+    if (target.hasTriggers) return target;
     first ??= target;
   }
   return first;
@@ -122,12 +128,8 @@ export function evaluateWhatIfCapability(
       ? { status: 'not_applicable', target }
       : { status: 'not_applicable' };
   }
-  const rules = whatIfRulesForStep(graph, step.entityId);
-  if (rules.length === 0) {
-    return { status: 'missing_rules' };
-  }
-  return {
-    status: 'eligible',
-    triggers: buildDeterministicWhatIfTriggers(graph, steps, step, rules),
-  };
+  const triggers = buildDeterministicWhatIfTriggers(graph, steps, step);
+  return triggers.length
+    ? { status: 'eligible', triggers }
+    : { status: 'story_only' };
 }

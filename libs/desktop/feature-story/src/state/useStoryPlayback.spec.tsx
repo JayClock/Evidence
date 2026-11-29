@@ -149,7 +149,7 @@ describe('story playback', () => {
       status: 'authored',
       prose: '人工确认的业务说明。',
     });
-    expect(hook.result.current.whatIfCapability?.status).toBe('eligible');
+    expect(hook.result.current.whatIfCapability?.status).toBe('story_only');
     act(() => hook.result.current.next());
     expect(hook.result.current.scene?.narrative.status).toBe('authored');
     expect(hook.result.current.whatIfCapability?.status).toBe('not_applicable');
@@ -484,8 +484,12 @@ describe('story playback', () => {
     expect(hook.result.current.currentStepSequence).toBe(1);
   });
 
-  it('immediately stops autoplay and freezes dependent scenes on selection', async () => {
+  it('stops autoplay, freezes dependent scenes and extracts from a native late confirmation', async () => {
     const { hook, api, load, flow, tick } = setup();
+    hook.rerender({
+      document: { ...createDesktopFixture(), rules: [] },
+      enabled: true,
+    });
     load.mockResolvedValue(
       storySnapshot([
         {
@@ -505,7 +509,10 @@ describe('story playback', () => {
     const capability = hook.result.current.whatIfCapability;
     if (capability?.status !== 'eligible')
       throw new Error('Expected eligible request');
-    act(() => hook.result.current.selectWhatIfTrigger(capability.triggers[0]!));
+    const trigger = capability.triggers.find(
+      ({ category }) => category === 'late_confirmation',
+    )!;
+    act(() => hook.result.current.selectWhatIfTrigger(trigger));
     expect(hook.result.current).toMatchObject({
       currentStepSequence: 2,
       hasSandboxBreach: true,
@@ -516,6 +523,22 @@ describe('story playback', () => {
     act(() => hook.result.current.jumpToStep(3));
     expect(hook.result.current.currentStepSequence).toBe(2);
     expect(api.story.extractExceptionStory).not.toHaveBeenCalled();
+    await act(async () =>
+      hook.result.current.extractExceptionStory('超期签收后，采购方安排补验。'),
+    );
+    expect(api.story.extractExceptionStory).toHaveBeenCalledWith(
+      expect.objectContaining({
+        triggerKind: 'late_confirmation',
+        triggerSummary: trigger.triggerSummary,
+        expectedItems: [
+          {
+            id: 'evidence.confirmation',
+            label: '交付确认（Delivery Confirmation）',
+            kind: 'confirmation',
+          },
+        ],
+      }),
+    );
     act(() => hook.result.current.resetSceneTrial());
     expect(hook.result.current.canNext).toBe(true);
   });

@@ -30,6 +30,7 @@ const setup = async ({
   failure = false,
   breach = false,
   noRules = false,
+  withDeadline = true,
   unassignedConfirmation = false,
   aiConfigured = true,
   model = createDesktopStoryFixture(),
@@ -45,7 +46,7 @@ const setup = async ({
             ...step,
             values: { ...step.values, confirmed_at: '2026-11-11T08:00:00Z' },
           }
-        : step.entityKind === 'fulfillment_request'
+        : step.entityKind === 'fulfillment_request' && withDeadline
           ? {
               ...step,
               values: {
@@ -235,6 +236,7 @@ describe('StoryDrawer', () => {
     );
     fireEvent.click(screen.getByRole('button', { name: /展开全部 3 幕/ }));
     fireEvent.click(screen.getByRole('button', { name: '推演第 2 幕' }));
+    fireEvent.click(screen.getByRole('button', { name: /^超期确认/ }));
     fireEvent.change(
       screen.getByRole('textbox', { name: '讲出接下来的异常故事' }),
       {
@@ -321,13 +323,13 @@ describe('StoryDrawer', () => {
       screen.getByRole('heading', { name: 'What-If 业务沙盘' }),
     ).toHaveFocus();
     expect(screen.getByText('第 2/3 步')).toBeVisible();
-    expect(screen.getByRole('button', { name: /超过约定期限/ })).toBeVisible();
+    expect(screen.getByRole('button', { name: /^逾期未交/ })).toBeVisible();
     expect(api.story.extractExceptionStory).not.toHaveBeenCalled();
   });
 
   it('asks for missing facts, keeps the story for a retry, and sends corrections to the request on the canvas', async () => {
     const { api, onOpenBranchEntity, recordOutcome } = await setup({
-      noRules: true,
+      withDeadline: false,
     });
     const extract = vi.mocked(api.story.extractExceptionStory);
     extract.mockResolvedValueOnce({
@@ -337,6 +339,7 @@ describe('StoryDrawer', () => {
     });
     extract.mockResolvedValueOnce({
       kind: 'rule_challenge',
+      targetRuleId: 'rule.delivery-completion',
       storySummary: '双方可以批准展期。',
       rationale: '双方签署了补充约定',
       suggestedCondition: '按展期单的时限验收',
@@ -344,7 +347,7 @@ describe('StoryDrawer', () => {
     });
     selectTab('推演与分支');
     fireEvent.click(screen.getByRole('button', { name: '前往「交付请求」' }));
-    expect(screen.getByText(/尚未设置完成或违约条件/)).toBeVisible();
+    expect(screen.getByText(/可直接描述异常后的处置故事/)).toBeVisible();
     const editor = screen.getByRole('textbox', {
       name: '讲出接下来的异常故事',
     });
@@ -373,10 +376,10 @@ describe('StoryDrawer', () => {
 
   it.each([true, false])(
     'reviews and edits a compensation draft before committing its fields (with rules: %s)',
-    async (hasRules) => {
+    async (withDecisionRules) => {
       const { api, recordOutcome } = await setup({
-        breach: hasRules,
-        noRules: !hasRules,
+        breach: withDecisionRules,
+        noRules: !withDecisionRules,
       });
       const extract = vi.mocked(api.story.extractExceptionStory);
       extract.mockResolvedValueOnce({
@@ -393,12 +396,17 @@ describe('StoryDrawer', () => {
       });
       selectTab('推演与分支');
       fireEvent.click(screen.getByRole('button', { name: '前往「交付请求」' }));
-      if (hasRules) {
-        fireEvent.click(screen.getByRole('button', { name: /超过约定期限/ }));
-        expect(
-          screen.getByRole('region', { name: '下游协同阻断' }),
-        ).toHaveTextContent('第 3 幕');
-      }
+      const card = screen.getByRole('button', { name: /^逾期未交/ });
+      expect(
+        within(card).getByText('《交付确认（Delivery Confirmation）》'),
+      ).toBeVisible();
+      fireEvent.click(card);
+      expect(
+        screen.getByRole('list', { name: '履约推演结论' }),
+      ).toHaveTextContent('缺少确认凭证（已逾期）');
+      expect(
+        screen.getByRole('region', { name: '下游协同阻断' }),
+      ).toHaveTextContent('第 3 幕');
       expect(extract).not.toHaveBeenCalled();
       fireEvent.change(
         screen.getByLabelText('讲出接下来的异常故事', { selector: 'textarea' }),
@@ -411,11 +419,18 @@ describe('StoryDrawer', () => {
       await act(async () =>
         fireEvent.click(screen.getByRole('button', { name: '提取履约结构' })),
       );
-      if (hasRules)
-        expect(extract.mock.calls[0]![0]).toMatchObject({
-          targetedRuleId: 'rule.late',
-          triggerSummary: expect.any(String),
-        });
+      expect(extract.mock.calls[0]![0]).toMatchObject({
+        triggerKind: 'missing_confirmation',
+        expectedItems: [
+          {
+            id: 'evidence.confirmation',
+            label: '交付确认（Delivery Confirmation）',
+            kind: 'confirmation',
+          },
+        ],
+        targetedRuleId: withDecisionRules ? 'rule.late' : undefined,
+        triggerSummary: expect.any(String),
+      });
       const form = within(screen.getByRole('form', { name: '固化违约分支' }));
       expect(
         form.getByText('供货方申请补验，采购方出具补验回执。'),
@@ -478,7 +493,7 @@ describe('StoryDrawer', () => {
       ).toHaveTextContent(`完成规则：${rule.label}`);
       fireEvent.click(spine.getByRole('button', { name: '推演第 2 幕' }));
       const card = screen.getByRole('button', {
-        name: /超过约定期限/,
+        name: /^逾期未交/,
       });
       expect(card.textContent).not.toMatch(/[？?]/);
       fireEvent.click(card);
@@ -552,13 +567,17 @@ describe('StoryDrawer', () => {
   );
 
   it('opens the manual branch form without rules or a configured model', async () => {
-    const { api } = await setup({ noRules: true, aiConfigured: false });
+    const { api } = await setup({
+      noRules: true,
+      withDeadline: false,
+      aiConfigured: false,
+    });
     const drawer = within(screen.getByRole('region', { name: '业务故事' }));
     expect(drawer.queryByText(/配置.*模型/)).toBeNull();
     expect(screen.getByRole('button', { name: '配置旁白模型' })).toBeVisible();
     selectTab('推演与分支');
     fireEvent.click(screen.getByRole('button', { name: '前往「交付请求」' }));
-    expect(screen.getByText(/尚未设置完成或违约条件/)).toBeVisible();
+    expect(screen.getByText(/可直接描述异常后的处置故事/)).toBeVisible();
     expect(screen.getByRole('form', { name: '固化违约分支' })).toBeVisible();
     expect(api.story.extractExceptionStory).not.toHaveBeenCalled();
   });
@@ -571,7 +590,7 @@ describe('StoryDrawer', () => {
       });
       fireEvent.click(screen.getByRole('button', { name: /下一步/ }));
       selectTab('推演与分支');
-      fireEvent.click(screen.getByRole('button', { name: /超过约定期限/ }));
+      fireEvent.click(screen.getByRole('button', { name: /^逾期未交/ }));
       const extract = vi.mocked(api.story.extractExceptionStory);
       expect(extract).not.toHaveBeenCalled();
       extract.mockResolvedValueOnce({
@@ -666,7 +685,7 @@ describe('StoryDrawer', () => {
     });
     fireEvent.click(screen.getByRole('button', { name: /下一步/ }));
     selectTab('推演与分支');
-    fireEvent.click(screen.getByRole('button', { name: /超过约定期限/ }));
+    fireEvent.click(screen.getByRole('button', { name: /^逾期未交/ }));
     const form = within(screen.getByRole('form', { name: '固化违约分支' }));
     fireEvent.change(form.getByLabelText('已确认的触发条件'), {
       target: { value: '未按期交付' },
@@ -682,7 +701,7 @@ describe('StoryDrawer', () => {
     expect(
       screen.getByRole('button', { name: '放映分支「仲裁移交凭证」' }),
     ).toBeVisible();
-    fireEvent.click(screen.getByRole('button', { name: /超过约定期限/ }));
+    fireEvent.click(screen.getByRole('button', { name: /^逾期未交/ }));
     const agreement = within(
       screen.getByRole('region', { name: '合同已有处置约定' }),
     );
@@ -705,14 +724,14 @@ describe('StoryDrawer', () => {
     expect(screen.getByText(/过程凭证用于佐证履约事实/)).toBeVisible();
     fireEvent.click(screen.getByRole('button', { name: /前往「交付请求/ }));
     expect(screen.getByText('第 2/3 步')).toBeVisible();
-    fireEvent.click(screen.getByRole('button', { name: /超过约定期限/ }));
+    fireEvent.click(screen.getByRole('button', { name: /^逾期未交/ }));
     expect(screen.getByText('逾期未交付 · 触发违约')).toBeVisible();
     expect(screen.queryByRole('form', { name: '固化违约分支' })).toBeNull();
     expect(recordOutcome).toHaveBeenCalledOnce();
   });
 
   it('shows a recoverable business message rather than a raw IPC rejection', async () => {
-    const { api } = await setup({ noRules: true });
+    const { api } = await setup({ noRules: true, withDeadline: false });
     vi.mocked(api.story.extractExceptionStory).mockRejectedValueOnce(
       new Error('remote method failed'),
     );

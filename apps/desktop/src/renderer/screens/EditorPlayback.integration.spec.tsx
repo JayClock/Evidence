@@ -7,7 +7,11 @@ import {
   within,
 } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
-import { projectStoryFacts } from '@evidence-poc/evidence-agent';
+import {
+  extractExceptionStory,
+  projectStoryFacts,
+  type StoryAgent,
+} from '@evidence-poc/evidence-agent';
 import type { StoryInvalidatedEvent } from '@evidence-poc/desktop-contracts/story';
 import {
   createDesktopStoryFixture,
@@ -327,7 +331,7 @@ describe('Editor playback', () => {
     const sandbox = within(
       details.getByRole('tabpanel', { name: '推演与分支' }),
     );
-    fireEvent.click(sandbox.getByRole('button', { name: /超过约定期限/ }));
+    fireEvent.click(sandbox.getByRole('button', { name: /^逾期未交/ }));
     expect(api.story.extractExceptionStory).not.toHaveBeenCalled();
     expect(
       sandbox.getByRole('list', { name: '履约推演结论' }),
@@ -404,6 +408,135 @@ describe('Editor playback', () => {
     expect(details.queryByRole('region', { name: '违约分支复核' })).toBeNull();
     expect(screen.getByText(/^步骤 2\/3：交付请求/)).toBeVisible();
     expect(next).toBeEnabled();
+  });
+
+  it('promotes a compensation pair from a late confirmation with no decision rules', async () => {
+    const document = createDesktopStoryFixture();
+    document.rules = [];
+    const [, request, receipt] = document.stories[0]!.steps;
+    const deadline = '2026-11-11T09:00:00Z';
+    request.values = { started_at: request.asOf, expired_at: deadline };
+    receipt.asOf = '2026-11-11T08:30:00Z';
+    receipt.values = { confirmed_at: receipt.asOf };
+    const label = '双方逐项复核后共同签署的用户故事交付验收凭证';
+    document.entities.find(({ id }) => id === receipt.workObjectRef)!.label =
+      label;
+    const expectedItems = [
+      { id: receipt.workObjectRef, label, kind: 'confirmation' },
+    ];
+    const condition = `超期后才出具《${label}》`;
+    const exceptionStory = '供应方申请补验，由采购方复核并出具补验回执。';
+    const api = readyProject(document);
+    api.story.load = async ({ document: model, preferredFlowId }) => {
+      const flows = resolveStoryTraces(model!);
+      const flow =
+        flows.find(({ flowId }) => flowId === preferredFlowId) ?? flows[0]!;
+      return {
+        flows,
+        snapshotId: crypto.randomUUID(),
+        selected: { flow, projection: projectStoryFacts(flow, model) },
+      };
+    };
+    const generate = vi.fn<StoryAgent['generate']>().mockResolvedValue({
+      kind: 'compensation_pair',
+      condition,
+      storySummary: exceptionStory,
+      request: { label: '补验申请', responsibleRoleRef: 'role.supplier' },
+      confirmation: { label: '补验回执', responsibleRoleRef: 'role.buyer' },
+    });
+    api.story.extractExceptionStory = async (input) =>
+      extractExceptionStory(
+        {
+          ...input,
+          model: input.document!,
+          flow: resolveStoryTraces(input.document!).find(
+            ({ flowId }) => flowId === input.flowId,
+          )!,
+        },
+        { agent: { generate } },
+      );
+    render(
+      <AiConfigurationProvider>
+        <EditorScreen rootPath="/models/procurement" />
+      </AiConfigurationProvider>,
+    );
+    await readyCanvas();
+    fireEvent.click(screen.getByRole('button', { name: '放映业务流' }));
+    await screen.findByText(/^步骤 1\/3/);
+    const next = screen.getByRole('button', { name: /下一步/ });
+    fireEvent.click(next);
+    fireEvent.mouseDown(screen.getByRole('tab', { name: '推演与分支' }), {
+      button: 0,
+    });
+    const pane = within(screen.getByRole('tabpanel', { name: '推演与分支' }));
+    for (const [name, verdict] of [
+      [/^逾期未交/, '缺少确认凭证（已逾期）'],
+      [/^超期确认/, '履约确认超时'],
+    ] as const) {
+      const card = pane.getByRole('button', { name });
+      expect(within(card).getByText(`《${label}》`)).toBeVisible();
+      fireEvent.click(card);
+      expect(
+        pane.getByRole('list', { name: '履约推演结论' }),
+      ).toHaveTextContent(verdict);
+      expect(
+        pane.getByRole('region', { name: '下游协同阻断' }),
+      ).toHaveTextContent(`第 3 幕 · ${label}`);
+      expect(next).toBeDisabled();
+    }
+    expect(generate).not.toHaveBeenCalled();
+    fireEvent.change(
+      pane.getByRole('textbox', { name: '讲出接下来的异常故事' }),
+      { target: { value: exceptionStory } },
+    );
+    fireEvent.click(pane.getByRole('button', { name: '提取履约结构' }));
+    const form = within(
+      await pane.findByRole('form', { name: '固化违约分支' }),
+    );
+    expect(JSON.parse(generate.mock.calls[0]![0].userPrompt)).toMatchObject({
+      triggerKind: 'late_confirmation',
+      expectedItems,
+      rules: [],
+      verdict: {
+        breached: true,
+        structuralBreach: {
+          kind: 'late_confirmation',
+          deadline,
+          expectedItems,
+        },
+      },
+    });
+    expect(form.getByLabelText('已确认的触发条件')).toHaveValue(condition);
+    expect(api.calls.persistence).toHaveLength(0);
+    fireEvent.click(form.getByRole('button', { name: '确认并固化分支' }));
+    await waitFor(() => expect(api.calls.persistence).toHaveLength(1));
+    const saved = api.calls.persistence[0]!.document;
+    expect(saved.rules).toEqual([]);
+    expect(saved.stories[0]).toEqual(document.stories[0]);
+    expect(saved.stories.at(-1)).toMatchObject({
+      kind: 'breach_branch',
+      forkedFrom: {
+        storyId: 'procurement',
+        stepId: request.id,
+        reason: condition,
+      },
+    });
+    expect(
+      createDomainGraph(saved).breachOutcomesOf(request.workObjectRef),
+    ).toMatchObject([
+      {
+        kind: 'compensation_pair',
+        edge: { notes: condition },
+        compensation: {
+          request: { label: '补验申请' },
+          confirmations: [{ label: '补验回执' }],
+        },
+      },
+    ]);
+    fireEvent.click(await pane.findByRole('button', { name: /^超期确认/ }));
+    expect(
+      pane.getByRole('region', { name: '合同已有处置约定' }),
+    ).toHaveTextContent(condition);
   });
 
   it('opens a collapsed rail from the command palette and exits from the rail with one Escape', async () => {

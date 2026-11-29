@@ -1,6 +1,10 @@
 import { useEffect, useId, useRef, useState } from 'react';
 import { Badge, Button, Textarea } from '@evidence-poc/desktop-ui-kit';
-import type { WhatIfTriggerCategory } from '@evidence-poc/evidence-model-core';
+import type {
+  WhatIfExpectedItem,
+  WhatIfTrigger,
+  WhatIfTriggerCategory,
+} from '@evidence-poc/evidence-model-core';
 import type { EvidenceKind } from '@evidence-poc/evidence-schema';
 import type { StoryPlaybackController } from '../../state/useStoryPlayback';
 
@@ -13,16 +17,65 @@ const requestGuidance: Partial<Record<EvidenceKind, string>> = {
     '过程凭证用于佐证履约事实。可在对应的履约请求上讲述异常故事。',
 };
 const categories: Record<WhatIfTriggerCategory, string> = {
-  overdue: '时效逾期',
+  missing_confirmation: '逾期未交',
+  late_confirmation: '超期确认',
   deficit: '交付缺额',
-  condition_gap: '前提缺失',
-  actor_mismatch: '主体不符',
 };
 
 type SandboxProps = {
   playback: StoryPlaybackController;
   onReviewRules?: () => void;
 };
+
+function ExpectedItems({ items }: { items: readonly WhatIfExpectedItem[] }) {
+  if (!items.length) return null;
+  return (
+    <span className="flex max-w-full flex-wrap items-baseline gap-1">
+      <span>预期：</span>
+      {items.map(({ id, label }) => (
+        <Badge
+          key={id}
+          variant="outline"
+          className="max-w-full whitespace-normal wrap-anywhere"
+        >
+          《{label}》
+        </Badge>
+      ))}
+    </span>
+  );
+}
+
+function TriggerCard({
+  trigger,
+  selected,
+  onSelect,
+}: {
+  trigger: WhatIfTrigger;
+  selected: boolean;
+  onSelect: StoryPlaybackController['selectWhatIfTrigger'];
+}) {
+  const id = useId();
+  return (
+    <Button
+      type="button"
+      aria-pressed={selected}
+      aria-labelledby={`${id}-title`}
+      aria-describedby={`${id}-summary`}
+      variant={selected ? 'secondary' : 'outline'}
+      className="h-auto min-h-12 min-w-0 flex-auto flex-col items-start whitespace-normal px-2 py-1.5 text-start"
+      onClick={() => onSelect(trigger)}
+    >
+      <span id={`${id}-title`} className="flex flex-wrap items-center gap-2">
+        <Badge>{categories[trigger.category]}</Badge>
+        <strong>{trigger.label}</strong>
+      </span>
+      <span id={`${id}-summary`} className="max-w-full wrap-anywhere">
+        {trigger.triggerSummary}
+      </span>
+      <ExpectedItems items={trigger.expectedItems} />
+    </Button>
+  );
+}
 
 function ExceptionStoryInput({
   playback,
@@ -150,10 +203,20 @@ function TriggerVerdict({
   const { activeEvaluation, blockedScenes, breachedStep, modeledOutcomes } =
     playback;
   if (!activeEvaluation) return null;
-  const { ruleOutcomes, completionGap } = activeEvaluation;
+  const { ruleOutcomes, completionGap, structuralBreach, trigger } =
+    activeEvaluation;
   return (
     <div className="flex flex-col items-start gap-2 border-y border-evidence-line py-3">
       <ul aria-label="履约推演结论" className="flex flex-wrap gap-1.5">
+        {structuralBreach && (
+          <li>
+            <Badge variant="destructive">
+              {structuralBreach.kind === 'missing_confirmation'
+                ? '缺少确认凭证（已逾期）'
+                : '履约确认超时'}
+            </Badge>
+          </li>
+        )}
         {ruleOutcomes.map(({ ruleId, kind, label, result }) => {
           const gap = completionGap?.ruleId === ruleId;
           const verdict = gap
@@ -181,6 +244,17 @@ function TriggerVerdict({
           );
         })}
       </ul>
+      {structuralBreach && (
+        <>
+          <p>
+            约定截止时间：
+            <time dateTime={structuralBreach.deadline}>
+              {trigger.deadlineDisplay ?? structuralBreach.deadline}
+            </time>
+          </p>
+          <ExpectedItems items={structuralBreach.expectedItems} />
+        </>
+      )}
       {breachedStep !== undefined && (
         <section aria-label="下游协同阻断">
           <h4 className="font-medium">下游协同阻断</h4>
@@ -278,9 +352,9 @@ export function WhatIfSection({
           </p>
           {target ? (
             <div>
-              {!target.hasRules && (
+              {!target.hasTriggers && (
                 <p className="mb-2 text-evidence-muted">
-                  这项履约请求暂无判定规则。
+                  这项履约请求可直接讲述异常故事。
                 </p>
               )}
               <Button
@@ -299,38 +373,24 @@ export function WhatIfSection({
         </>
       ) : (
         <>
-          {capability.status === 'eligible' && capability.triggers.length ? (
+          {capability.status === 'eligible' ? (
             <fieldset className="min-w-0">
               <legend className="mb-1 font-medium">临界触发点</legend>
               <div className="flex flex-wrap gap-2">
                 {capability.triggers.map((trigger) => (
-                  <Button
-                    type="button"
+                  <TriggerCard
                     key={trigger.id}
-                    aria-pressed={activeEvaluation?.trigger.id === trigger.id}
-                    variant={
-                      activeEvaluation?.trigger.id === trigger.id
-                        ? 'secondary'
-                        : 'outline'
-                    }
-                    className="h-auto min-h-12 min-w-0 flex-auto flex-col items-start whitespace-normal px-2 py-1.5 text-start"
-                    onClick={() => playback.selectWhatIfTrigger(trigger)}
-                  >
-                    <span className="flex items-center gap-2">
-                      <Badge>{categories[trigger.category]}</Badge>
-                      <strong>{trigger.label}</strong>
-                    </span>
-                    {trigger.triggerSummary}
-                  </Button>
+                    trigger={trigger}
+                    selected={activeEvaluation?.trigger.id === trigger.id}
+                    onSelect={playback.selectWhatIfTrigger}
+                  />
                 ))}
               </div>
             </fieldset>
           ) : (
             <div className="flex flex-col items-start gap-2">
               <p>
-                {capability.status === 'missing_rules'
-                  ? '当前履约请求尚未设置完成或违约条件。可以直接描述异常后的处置故事，或回到画布补充规则。'
-                  : '当前示例缺少可用于本地判定的临界触发点。可回到画布核对规则和示例。'}
+                当前履约请求未设截止期限或判定规则，可直接描述异常后的处置故事。
               </p>
               {onReviewRules &&
                 playback.extraction?.result?.kind !== 'rule_challenge' && (

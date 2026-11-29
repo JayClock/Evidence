@@ -65,7 +65,7 @@ describe('What-If capability', () => {
       basedOn: ['procurement#step-3'],
     };
     const flow = [...steps, later, proof];
-    const target = { sequence: 2, entityLabel: '交付请求', hasRules: true };
+    const target = { sequence: 2, entityLabel: '交付请求', hasTriggers: true };
     for (const current of [confirmation!, proof])
       expect(evaluateWhatIfCapability(graph, flow, current)).toEqual({
         status: 'not_applicable',
@@ -130,11 +130,11 @@ describe('What-If capability', () => {
     for (const current of [contract, proof])
       expect(evaluateWhatIfCapability(graph, flow, current)).toEqual({
         status: 'not_applicable',
-        target: { sequence: 6, entityLabel: '交付请求', hasRules: true },
+        target: { sequence: 6, entityLabel: '交付请求', hasTriggers: true },
       });
     expect(
       evaluateWhatIfCapability(graph, flow.slice(0, -1), contract),
-    ).toMatchObject({ target: { sequence: 3, hasRules: true } });
+    ).toMatchObject({ target: { sequence: 3, hasTriggers: true } });
   });
 
   it('offers the request and its concrete overdue trigger when only the receipt is bound', () => {
@@ -155,18 +155,45 @@ describe('What-If capability', () => {
     const graph = createDomainGraph(model);
     expect(evaluateWhatIfCapability(graph, flow, contract!)).toEqual({
       status: 'not_applicable',
-      target: { sequence: 2, entityLabel: '交付请求', hasRules: true },
+      target: { sequence: 2, entityLabel: '交付请求', hasTriggers: true },
     });
     expect(evaluateWhatIfCapability(graph, flow, current)).toMatchObject({
       status: 'eligible',
       triggers: [
         {
-          category: 'overdue',
+          category: 'missing_confirmation',
           targetedRuleId: rule.id,
           triggerSummary: expect.not.stringMatching(/[？?]/u),
           hypothesis: { asOf: '2026-11-13T00:00:00.000Z' },
         },
+        { category: 'late_confirmation' },
       ],
+    });
+  });
+
+  it('finds a request with two native triggers from its contract and confirmation without any CEL rules', () => {
+    const graph = createDomainGraph({ ...createDesktopFixture(), rules: [] });
+    const [contract, request, confirmation] = steps;
+    const current = {
+      ...request!,
+      values: { started_at: request!.asOf, expired_at: '2026-11-12T08:00:00Z' },
+    };
+    const flow = [contract!, current, confirmation!];
+    for (const other of [contract!, confirmation!]) {
+      expect(evaluateWhatIfCapability(graph, flow, other)).toMatchObject({
+        status: 'not_applicable',
+        target: { sequence: current.sequence, hasTriggers: true },
+      });
+    }
+    expect(evaluateWhatIfCapability(graph, flow, current)).toMatchObject({
+      status: 'eligible',
+      triggers: [
+        { category: 'missing_confirmation' },
+        { category: 'late_confirmation' },
+      ],
+    });
+    expect(evaluateWhatIfCapability(graph, steps, request!)).toEqual({
+      status: 'story_only',
     });
   });
 
@@ -197,13 +224,13 @@ describe('What-If capability', () => {
     const graph = createDomainGraph(model);
     expect(evaluateWhatIfCapability(graph, steps, steps[0]!)).toEqual({
       status: 'not_applicable',
-      target: { sequence: 2, entityLabel: '交付请求', hasRules: false },
+      target: { sequence: 2, entityLabel: '交付请求', hasTriggers: false },
     });
     expect(evaluateWhatIfCapability(graph, [steps[0]!], steps[0]!)).toEqual({
       status: 'not_applicable',
     });
     expect(evaluateWhatIfCapability(graph, steps, steps[1]!).status).toBe(
-      'missing_rules',
+      'story_only',
     );
   });
 });

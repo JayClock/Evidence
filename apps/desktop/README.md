@@ -38,16 +38,19 @@ nx make desktop         # installers in apps/desktop/out/make
 - What-If runs in **推演与分支** on fulfillment request (`fulfillment_request`)
   steps. The outline shows **推演** on each local request. On a confirmation or
   supporting evidence step, **前往** takes you back to the corresponding request
-  when it appears in the story. Select a deadline or shortfall in **临界触发点**
-  to evaluate the request’s CEL rules locally. The verdict identifies blocked
+  when it appears in the story. A request deadline and outstanding evidence open
+  **逾期未交** in **临界触发点**. An outstanding confirmation also opens **超期确认**.
+  Each card names the expected confirmations and supporting evidence. The sandbox
+  evaluates these timing failures locally, alongside any CEL decisions and
+  rule-based **交付缺额**. The verdict identifies blocked
   downstream steps and links to existing contract remedies and their stories.
 - In **讲出接下来的异常故事**, describe who acts next and what confirms the outcome.
   **提取履约结构** drafts a compensation pair or a terminal handoff for review.
   Edit the condition, roles, action, deadline or evidence names, then choose
   **确认并固化分支** to create the entities, relationships and forked story together.
   A challenge to the rule leads back to its request on the canvas. A clarification
-  keeps the story available for a follow-up. Requests without decision rules can
-  start directly from a story. Offline, enter the agreed outcome in the manual form.
+  keeps the story available for a follow-up. Requests with no applicable trigger
+  can start directly from a story. Offline, enter the agreed outcome in the manual form.
   Keep or revert the change in the panel. After keeping it, you can play the new
   branch or locate its evidence on the canvas. **返回画布** and **退出放映**
   restore the inspector and the previous directory state. **Esc** reverts a pending

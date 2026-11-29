@@ -160,9 +160,7 @@ describe('Editor modeling and patch review', () => {
     expect(
       story.getByRole('navigation', { name: '故事步骤' }),
     ).toHaveTextContent('交付请求');
-    expect(
-      story.getByText(/当前示例缺少可用于本地判定的临界触发点/),
-    ).toBeVisible();
+    expect(story.getByText(/可直接描述异常后的处置故事/)).toBeVisible();
     expect(api.calls.prompt).toEqual([]);
     fireEvent.click(screen.getByRole('button', { name: '退出放映' }));
     drawer = await radar();
@@ -304,6 +302,8 @@ describe('Editor modeling and patch review', () => {
           flow: resolveStoryTraces(input.document!)[0]!,
           currentStep: input.currentStep,
           triggerSummary: input.triggerSummary,
+          triggerKind: input.triggerKind,
+          expectedItems: input.expectedItems,
           targetedRuleId: input.targetedRuleId,
           exceptionStory: input.exceptionStory,
         },
@@ -312,6 +312,7 @@ describe('Editor modeling and patch review', () => {
             generate: async ({ userPrompt }) => {
               expect(JSON.parse(userPrompt)).toMatchObject({
                 exceptionStory,
+                triggerKind: 'missing_confirmation',
                 targetedRuleId: 'rule.payment-late',
               });
               return {
@@ -585,7 +586,7 @@ describe('Editor modeling and patch review', () => {
     fireEvent.mouseDown(story.getByRole('tab', { name: '推演与分支' }), {
       button: 0,
     });
-    fireEvent.click(story.getByRole('button', { name: /超过约定期限/ }));
+    fireEvent.click(story.getByRole('button', { name: /^逾期未交/ }));
     expect(story.getByText('逾期未到账 · 触发违约')).toBeVisible();
     expect(api.story.extractExceptionStory).not.toHaveBeenCalled();
     const persistedBefore = api.calls.persistence.length;

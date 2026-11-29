@@ -442,7 +442,7 @@ export const useStoryPlayback = ({
   const hasSandboxBreach = hasWhatIfBreach(activeEvaluation);
   const breachedStep = hasSandboxBreach ? step?.sequence : undefined;
   const canTellException =
-    hasSandboxBreach || whatIfCapability?.status === 'missing_rules';
+    hasSandboxBreach || whatIfCapability?.status === 'story_only';
   const extractExceptionStory = async (storyText: string) => {
     const exceptionStory = storyText.trim();
     if (
@@ -470,6 +470,8 @@ export const useStoryPlayback = ({
         exceptionStory,
         ...(activeEvaluation && {
           triggerSummary: activeEvaluation.trigger.triggerSummary,
+          triggerKind: activeEvaluation.trigger.category,
+          expectedItems: activeEvaluation.trigger.expectedItems,
           targetedRuleId: activeEvaluation.trigger.targetedRuleId,
         }),
       });
