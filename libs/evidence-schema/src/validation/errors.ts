@@ -34,6 +34,7 @@ export type ValidationCode =
   | 'attribute.name'
   | 'attribute.duplicate'
   | 'attribute.derivedByRuleRef.unresolved'
+  | 'attribute.time.nonCanonicalName'
   | 'attribute.time.notKeyTimestamp'
   | 'relationship.shape'
   | 'relationship.endpoint.unresolved'

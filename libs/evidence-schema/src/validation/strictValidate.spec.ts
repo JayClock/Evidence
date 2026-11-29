@@ -1,10 +1,18 @@
+import { readFileSync } from 'node:fs';
+import { Ajv2020 } from 'ajv/dist/2020.js';
 import { describe, expect, it } from 'vitest';
 
 import {
   DomainModelValidationError,
+  EVIDENCE_KINDS,
+  canonicalTimeAttributeName,
+  createEmptyDomainModel,
+  evidenceTimeRolesOf,
   assertValidDomainModel,
   strictValidateDomainModel,
   type DomainModelDocument,
+  type AttributeAST,
+  type EvidenceEntityAST,
   type RuleAST,
   type ValidationIssue,
 } from '../index.js';
@@ -307,6 +315,104 @@ describe('attribute checks', () => {
     rule.contextRef = 'context.wechat-payment';
 
     expectIssue(document, 'rule.derivation.context');
+  });
+});
+
+describe('business time in the document and published entity schemas', () => {
+  const validateJson = new Ajv2020({ strict: false }).compile(
+    JSON.parse(
+      readFileSync(
+        new URL('../../schemas/entity.schema.json', import.meta.url),
+        'utf8',
+      ),
+    ),
+  );
+  const check = (
+    kind: EvidenceEntityAST['kind'],
+    attributes: AttributeAST[],
+    valid: boolean,
+  ) => {
+    const entity: EvidenceEntityAST = {
+      type: 'entity',
+      category: 'evidence',
+      kind,
+      id: 'evidence.test',
+      label: 'Test',
+      attributes,
+    };
+    const result = validate({
+      ...createEmptyDomainModel(),
+      entities: [entity],
+    });
+    expect(result.valid, JSON.stringify(result.issues)).toBe(valid);
+    expect(validateJson(entity), JSON.stringify(validateJson.errors)).toBe(
+      valid,
+    );
+    return result.issues;
+  };
+
+  it.each(EVIDENCE_KINDS)(
+    'enforces both directions for %s while allowing partial drafts',
+    (kind) => {
+      const data = {
+        name: 'observed_at',
+        label: 'Observed',
+        meaning: 'Recorded by the operator',
+        valueType: 'timestamp' as const,
+      };
+      check(kind, [], true);
+      check(kind, [data], true);
+      for (const timeRole of evidenceTimeRolesOf({ kind })) {
+        const name = canonicalTimeAttributeName(kind, timeRole)!;
+        const field = {
+          ...data,
+          name,
+          timeRole,
+          required: true,
+          keyData: true,
+        };
+        check(kind, [field], true);
+        expect(
+          check(kind, [{ ...field, name: data.name }], false),
+        ).toContainEqual(
+          expect.objectContaining({
+            code: 'attribute.time.nonCanonicalName',
+            path: 'entities[0].attributes[0].name',
+            objectId: 'evidence.test',
+            message: expect.stringContaining(name),
+          }),
+        );
+        expect(check(kind, [{ ...data, name }], false)).toContainEqual(
+          expect.objectContaining({
+            code: 'attribute.shape',
+            path: 'entities[0].attributes[0].timeRole',
+            message: expect.stringContaining(timeRole),
+          }),
+        );
+        check(
+          kind,
+          [{ ...field, timeRole: timeRole === 'start' ? 'deadline' : 'start' }],
+          false,
+        );
+        check(kind, [{ ...field, valueType: 'date' }], false);
+        check(kind, [{ ...field, required: false }], false);
+        check(kind, [{ ...field, keyData: false }], false);
+        check(kind, [field, { ...field, label: 'Duplicate' }], false);
+      }
+    },
+  );
+
+  it('rejects an occurrence on a proposal and permits unrelated business timestamps', () => {
+    const field = {
+      name: 'signed_at',
+      label: 'Signing',
+      meaning: 'Customer signature',
+      valueType: 'timestamp',
+      required: true,
+      keyData: true,
+    } as const;
+    check('proposal', [{ ...field, timeRole: 'occurrence' }], false);
+    check('proposal', [field], true);
   });
 });
 

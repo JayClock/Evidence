@@ -1,13 +1,66 @@
 import { describe, expect, it } from 'vitest';
 import {
+  BatchAddEvidenceInputSchema,
   BindPartyRoleInputSchema,
   IdentifySubjectMatterInputSchema,
   LinkProposalToRfpInputSchema,
+  RecordBreachOutcomeInputSchema,
 } from './evidenceGrowthInputs.js';
 
 const evidenceRefs = ['evidence.quote'];
 
 describe('business modeling inputs', () => {
+  it('binds stub times to the evidence kind before writing a batch', () => {
+    const stub = { id: 'evidence.quote', label: '报价', stage: 'proposal' };
+    const start = {
+      name: 'started_at',
+      timeRole: 'start',
+      label: '开始',
+      meaning: '报价生效',
+    };
+    const accepts = (item: object) =>
+      BatchAddEvidenceInputSchema.safeParse({ evidences: [item] }).success;
+    expect(accepts({ ...stub, times: [start] })).toBe(true);
+    expect(accepts({ ...stub, times: [start, start] })).toBe(false);
+    expect(accepts({ ...stub, times: [{ ...start, name: 'quoted_at' }] })).toBe(
+      false,
+    );
+    expect(accepts({ ...stub, stage: 'contract', times: [start] })).toBe(false);
+    expect(
+      accepts({
+        ...stub,
+        keyData: [
+          { name: start.name, label: start.label, meaning: start.meaning },
+        ],
+      }),
+    ).toBe(false);
+  });
+
+  it('takes only the authored label and meaning for a compensation confirmation time', () => {
+    const occurrence = { label: '确认退款', meaning: '款项到账时间' };
+    const input = (time: object) => ({
+      requestRef: 'request.payment',
+      condition: '未按期支付',
+      outcome: {
+        kind: 'compensation_pair',
+        request: { id: 'request.refund', label: '退款请求' },
+        confirmation: {
+          id: 'confirmation.refund',
+          label: '退款确认',
+          occurrence: time,
+        },
+      },
+    });
+    expect(
+      RecordBreachOutcomeInputSchema.safeParse(input(occurrence)).success,
+    ).toBe(true);
+    expect(
+      RecordBreachOutcomeInputSchema.safeParse(
+        input({ ...occurrence, name: 'refunded_at' }),
+      ).success,
+    ).toBe(false);
+  });
+
   it('links existing negotiation records without asking for a fulfillment or a contract', () => {
     const intent = { proposalRef: 'proposal.order', rfpRef: 'rfp.order' };
     expect(LinkProposalToRfpInputSchema.parse(intent)).toEqual(intent);

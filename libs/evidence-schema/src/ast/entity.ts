@@ -223,21 +223,41 @@ export const timeAttributeOf = (
 ): AttributeAST | undefined =>
   entity.attributes?.find((attribute) => attribute.timeRole === role);
 
-const windowRoles = ['start', 'deadline'] as const;
-const momentRoles = ['occurrence'] as const;
+const intervalTimeAttributes = {
+  start: 'started_at',
+  deadline: 'expired_at',
+} as const;
+
+export const EVIDENCE_TIME_ATTRIBUTES = {
+  rfp: intervalTimeAttributes,
+  proposal: intervalTimeAttributes,
+  fulfillment_request: intervalTimeAttributes,
+  contract: { occurrence: 'signed_at' },
+  fulfillment_confirmation: { occurrence: 'confirmed_at' },
+  other_evidence: { occurrence: 'created_at' },
+} as const satisfies Record<EvidenceKind, Partial<Record<TimeRole, string>>>;
 
 export const evidenceTimeRolesOf = (
-  entity: EvidenceEntityAST,
-): readonly TimeRole[] => {
-  if (entity.kind === 'rfp' || entity.kind === 'fulfillment_request')
-    return windowRoles;
-  if (
-    entity.kind === 'proposal' &&
-    (timeAttributeOf(entity, 'start') || timeAttributeOf(entity, 'deadline'))
-  )
-    return windowRoles;
-  return momentRoles;
+  entity: Pick<EvidenceEntityAST, 'kind'>,
+): readonly TimeRole[] =>
+  Object.keys(EVIDENCE_TIME_ATTRIBUTES[entity.kind]) as TimeRole[];
+
+export const canonicalTimeAttributeName = (
+  kind: EvidenceKind,
+  role: TimeRole,
+): string | undefined => {
+  const attributes: Partial<Record<TimeRole, string>> =
+    EVIDENCE_TIME_ATTRIBUTES[kind];
+  return attributes[role];
 };
+
+export const canonicalTimeRoleForName = (
+  kind: EvidenceKind,
+  name: string,
+): TimeRole | undefined =>
+  evidenceTimeRolesOf({ kind }).find(
+    (role) => canonicalTimeAttributeName(kind, role) === name,
+  );
 
 /** Composite `category.kind` signature used by graph and validation checks. */
 export type EntitySignature = `${EntityCategory}.${string}`;
@@ -280,11 +300,12 @@ export function isFulfillmentConfirmation(
 
 export function isEvidenceMoment(
   entity: EntityAST | undefined,
-): entity is EvidenceEntityAST {
+): entity is EvidenceEntityAST & {
+  kind: 'contract' | 'fulfillment_confirmation' | 'other_evidence';
+} {
   return (
     entity?.category === 'evidence' &&
-    (entity.kind === 'fulfillment_confirmation' ||
-      entity.kind === 'other_evidence')
+    evidenceTimeRolesOf(entity).includes('occurrence')
   );
 }
 

@@ -3,12 +3,14 @@ import type { RefinementCtx } from 'zod';
 
 import {
   EVIDENCE_KIND_DEFINITIONS,
-  evidenceTimeRolesOf,
+  canonicalTimeAttributeName,
+  canonicalTimeRoleForName,
   type TimeRole,
   type ContextEntityAST,
   type EntityAST,
   type EvidenceEntityAST,
   isContextEntity,
+  isEvidenceMoment,
 } from './entity.js';
 import type { DomainModelDocument } from './document.js';
 import { type RuleAST } from './rule.js';
@@ -104,17 +106,39 @@ const validateAttributes = (
     }
     seen.add(attribute.name);
 
+    const expectedRole =
+      entity.category === 'evidence'
+        ? canonicalTimeRoleForName(entity.kind, attribute.name)
+        : undefined;
+    if (expectedRole !== undefined && attribute.timeRole !== expectedRole) {
+      addIssue(
+        ctx,
+        'attribute.shape',
+        [...path, 'timeRole'],
+        `${entity.kind} attribute '${attribute.name}' must declare timeRole '${expectedRole}'.`,
+        entity.id,
+      );
+    }
     if (attribute.timeRole !== undefined) {
-      if (
-        entity.category !== 'evidence' ||
-        !evidenceTimeRolesOf(entity).includes(attribute.timeRole) ||
-        timeRoles.has(attribute.timeRole)
-      ) {
+      const expectedName =
+        entity.category === 'evidence'
+          ? canonicalTimeAttributeName(entity.kind, attribute.timeRole)
+          : undefined;
+      if (expectedName === undefined || timeRoles.has(attribute.timeRole)) {
         addIssue(
           ctx,
           'attribute.shape',
           [...path, 'timeRole'],
           'Business time roles must be unique and match the Evidence time shape.',
+          entity.id,
+        );
+      }
+      if (expectedName !== undefined && attribute.name !== expectedName) {
+        addIssue(
+          ctx,
+          'attribute.time.nonCanonicalName',
+          [...path, 'name'],
+          `${entity.kind} timeRole '${attribute.timeRole}' must be named '${expectedName}'.`,
           entity.id,
         );
       }
@@ -560,16 +584,10 @@ const PLAYS_ROLE_PAIRS = new Set([
   'participant.thing>role.domain',
 ]);
 
-const isMomentEvidence = (entity: EntityAST | undefined): boolean =>
-  entity?.category === 'evidence' &&
-  ['fulfillment_confirmation', 'other_evidence', 'contract'].includes(
-    entity.kind,
-  );
-
 const isPlaysRolePair = (source: EntityAST, target: EntityAST): boolean =>
   PLAYS_ROLE_PAIRS.has(`${signatureOf(source)}>${signatureOf(target)}`) ||
   (source.category === 'context' && signatureOf(target) === 'role.context') ||
-  (isMomentEvidence(source) && signatureOf(target) === 'role.evidence');
+  (isEvidenceMoment(source) && signatureOf(target) === 'role.evidence');
 
 const validateRelationships = (
   document: DomainModelDocument,
@@ -627,7 +645,7 @@ const validateRelationships = (
       if (!isPlaysRolePair(source, target)) {
         if (
           source.category === 'evidence' &&
-          !isMomentEvidence(source) &&
+          !isEvidenceMoment(source) &&
           signatureOf(target) === 'role.evidence'
         ) {
           addIssue(

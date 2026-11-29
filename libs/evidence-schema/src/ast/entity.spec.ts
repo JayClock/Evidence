@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
 
 import {
+  canonicalTimeAttributeName,
+  canonicalTimeRoleForName,
   evidenceTimeRolesOf,
   evidenceStageOf,
   timeAttributeOf,
@@ -43,7 +45,15 @@ const contract: EvidenceEntityAST = {
   contextRef: contractContext.id,
   roleRefs: ['role.buyer', 'role.seller'],
   attributes: [
-    { name: 'signed_at', label: '签署时间', meaning: '双方签署的业务时间' },
+    {
+      name: 'signed_at',
+      label: '签署时间',
+      meaning: '双方签署的业务时间',
+      timeRole: 'occurrence',
+      valueType: 'timestamp',
+      required: true,
+      keyData: true,
+    },
   ],
 };
 
@@ -159,26 +169,43 @@ describe('attribute helpers', () => {
 });
 
 describe('business time semantics', () => {
-  it('uses semantic roles rather than names to find time fields', () => {
-    const confirmation = {
-      ...contract,
-      kind: 'fulfillment_confirmation' as const,
-      attributes: [
-        {
-          name: 'paid_at',
-          label: '支付时刻',
-          meaning: '收到付款',
-          timeRole: 'occurrence' as const,
-        },
-      ],
-    };
-    expect(timeAttributeOf(confirmation, 'occurrence')?.name).toBe('paid_at');
-    expect(timeAttributeOf(contract, 'occurrence')).toBeUndefined();
-    expect(evidenceTimeRolesOf(confirmation)).toEqual(['occurrence']);
+  it('looks up the declared role and leaves missing draft fields undefined', () => {
+    expect(timeAttributeOf(contract, 'occurrence')?.name).toBe('signed_at');
+    expect(timeAttributeOf(paymentRequest, 'deadline')).toBeUndefined();
     expect(
-      evidenceTimeRolesOf({ ...confirmation, kind: 'fulfillment_request' }),
-    ).toEqual(['start', 'deadline']);
+      canonicalTimeAttributeName('proposal', 'occurrence'),
+    ).toBeUndefined();
+    expect(
+      canonicalTimeRoleForName('contract', 'confirmed_at'),
+    ).toBeUndefined();
   });
+
+  it.each([
+    ['rfp', ['start', 'deadline'], ['started_at', 'expired_at']],
+    ['proposal', ['start', 'deadline'], ['started_at', 'expired_at']],
+    [
+      'fulfillment_request',
+      ['start', 'deadline'],
+      ['started_at', 'expired_at'],
+    ],
+    ['contract', ['occurrence'], ['signed_at']],
+    ['fulfillment_confirmation', ['occurrence'], ['confirmed_at']],
+    ['other_evidence', ['occurrence'], ['created_at']],
+  ] as const)(
+    'defines the time fields of %s by kind alone',
+    (kind, roles, names) => {
+      expect(evidenceTimeRolesOf({ kind })).toEqual(roles);
+      expect(
+        roles.map((role) => canonicalTimeAttributeName(kind, role)),
+      ).toEqual(names);
+      expect(names.map((name) => canonicalTimeRoleForName(kind, name))).toEqual(
+        roles,
+      );
+      expect(isEvidenceMoment({ ...paymentRequest, kind })).toBe(
+        roles.length === 1,
+      );
+    },
+  );
 
   it('places canonical and supporting evidence by business stage', () => {
     expect(evidenceStageOf(contract)).toBe('contract');

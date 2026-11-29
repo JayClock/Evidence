@@ -6,6 +6,7 @@ import type {
   TimeRole,
 } from '../ast/entity.js';
 import type { ValueType } from '../ast/values.js';
+import { evidenceTimeRolesOf } from '../ast/entity.js';
 import type {
   IngestionSourceKind,
   ContractSourceDocument,
@@ -188,11 +189,7 @@ export function normalizeDraftEvidenceKind(
  * travels with the draft instead of staying in a prose comment.
  */
 export function draftEvidenceIsMoment(kind: EvidenceKind): boolean {
-  return (
-    kind === 'contract' ||
-    kind === 'fulfillment_confirmation' ||
-    kind === 'other_evidence'
-  );
+  return evidenceTimeRolesOf({ kind }).includes('occurrence');
 }
 
 const isObject = (value: unknown): value is Record<string, unknown> =>

@@ -48,7 +48,24 @@
     "attributes": {
       "type": "array",
       "items": { "$ref": "#/$defs/attribute" },
-      "uniqueItems": true
+      "uniqueItems": true,
+      "allOf": [
+        {
+          "contains": { "$ref": "#/$defs/start" },
+          "minContains": 0,
+          "maxContains": 1
+        },
+        {
+          "contains": { "$ref": "#/$defs/deadline" },
+          "minContains": 0,
+          "maxContains": 1
+        },
+        {
+          "contains": { "$ref": "#/$defs/occurrence" },
+          "minContains": 0,
+          "maxContains": 1
+        }
+      ]
     },
     "notes": { "type": "string", "minLength": 1 },
     "sourceSnippet": { "$ref": "#/$defs/provenance" }
@@ -100,6 +117,90 @@
               "fulfillment_confirmation",
               "other_evidence"
             ]
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "category": { "const": "evidence" },
+          "kind": { "enum": ["rfp", "proposal", "fulfillment_request"] }
+        },
+        "required": ["category", "kind"]
+      },
+      "then": {
+        "properties": {
+          "attributes": {
+            "items": {
+              "if": { "properties": { "name": { "const": "started_at" } } },
+              "then": { "$ref": "#/$defs/start" },
+              "else": {
+                "if": { "properties": { "name": { "const": "expired_at" } } },
+                "then": { "$ref": "#/$defs/deadline" },
+                "else": { "$ref": "#/$defs/withoutTimeRole" }
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "category": { "const": "evidence" },
+          "kind": { "const": "contract" }
+        },
+        "required": ["category", "kind"]
+      },
+      "then": {
+        "properties": {
+          "attributes": {
+            "items": {
+              "if": { "properties": { "name": { "const": "signed_at" } } },
+              "then": { "$ref": "#/$defs/occurrence" },
+              "else": { "$ref": "#/$defs/withoutTimeRole" }
+            }
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "category": { "const": "evidence" },
+          "kind": { "const": "fulfillment_confirmation" }
+        },
+        "required": ["category", "kind"]
+      },
+      "then": {
+        "properties": {
+          "attributes": {
+            "items": {
+              "if": { "properties": { "name": { "const": "confirmed_at" } } },
+              "then": { "$ref": "#/$defs/occurrence" },
+              "else": { "$ref": "#/$defs/withoutTimeRole" }
+            }
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "category": { "const": "evidence" },
+          "kind": { "const": "other_evidence" }
+        },
+        "required": ["category", "kind"]
+      },
+      "then": {
+        "properties": {
+          "attributes": {
+            "items": {
+              "if": { "properties": { "name": { "const": "created_at" } } },
+              "then": { "$ref": "#/$defs/occurrence" },
+              "else": { "$ref": "#/$defs/withoutTimeRole" }
+            }
           }
         }
       }
@@ -179,7 +280,7 @@
       "then": {
         "properties": {
           "stage": false,
-          "attributes": { "items": { "properties": { "timeRole": false } } }
+          "attributes": { "items": { "$ref": "#/$defs/withoutTimeRole" } }
         }
       }
     }
@@ -187,6 +288,19 @@
   "additionalProperties": false,
   "$defs": {
     "id": { "type": "string", "pattern": "^[a-z][a-z0-9]*(?:[.-][a-z0-9]+)*$" },
+    "withoutTimeRole": { "properties": { "timeRole": false } },
+    "start": {
+      "required": ["timeRole"],
+      "properties": { "timeRole": { "const": "start" } }
+    },
+    "deadline": {
+      "required": ["timeRole"],
+      "properties": { "timeRole": { "const": "deadline" } }
+    },
+    "occurrence": {
+      "required": ["timeRole"],
+      "properties": { "timeRole": { "const": "occurrence" } }
+    },
     "provenance": {
       "description": "Sentence an ingested element was read from, so a reviewer can re-read the clause instead of trusting the extraction.",
       "type": "object",

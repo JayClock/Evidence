@@ -1,9 +1,10 @@
 import { z } from 'zod';
 import {
   AttributeSourceSchema,
-  EvidenceStageSchema,
+  EVIDENCE_TIME_ATTRIBUTES,
+  canonicalTimeRoleForName,
   FulfillmentActionSchema,
-  TimeRoleSchema,
+  type TimeRole,
 } from '../ast/entity.js';
 import { AttributeNameSchema, DomainIdSchema } from '../ast/id.js';
 import { TerminalRemedyKindSchema } from '../ast/relationship.js';
@@ -21,13 +22,15 @@ const attribute = z
     meaning: z.string().trim().min(1),
   })
   .strict();
-const timeName = AttributeNameSchema.regex(
-  /_at$/,
-  '业务时标字段必须以 _at 结尾',
-);
-const time = attribute
-  .extend({ name: timeName, timeRole: TimeRoleSchema })
-  .strict();
+const time = <Name extends string, Role extends TimeRole>(
+  name: Name,
+  role: Role,
+) => attribute.extend({ name: z.literal(name), timeRole: z.literal(role) });
+const interval = EVIDENCE_TIME_ATTRIBUTES.rfp;
+const intervalTime = z.discriminatedUnion('timeRole', [
+  time(interval.start, 'start'),
+  time(interval.deadline, 'deadline'),
+]);
 const keyData = attribute
   .extend({ valueType: ValueTypeSchema.optional() })
   .strict();
@@ -35,8 +38,17 @@ const condition = z.string().trim().min(1);
 const confirmation = named
   .extend({
     responsibleRoleRef: DomainIdSchema.optional(),
-    occurrence: time.omit({ timeRole: true }).optional(),
-    keyData: z.array(keyData).optional(),
+    occurrence: attribute.omit({ name: true }).optional(),
+    keyData: z
+      .array(
+        keyData.refine(
+          ({ name }) =>
+            canonicalTimeRoleForName('fulfillment_confirmation', name) ===
+            undefined,
+          { path: ['name'], message: '请通过 occurrence 声明确认时标。' },
+        ),
+      )
+      .optional(),
   })
   .strict();
 const request = named
@@ -56,21 +68,54 @@ const rule = named
   })
   .strict();
 
+const stub = named.extend({ keyData: z.array(keyData).optional() });
+const evidenceStub = z
+  .discriminatedUnion('stage', [
+    stub.extend({
+      stage: z.enum(['rfp', 'proposal']),
+      times: z.array(intervalTime).max(2).optional(),
+    }),
+    stub.extend({
+      stage: z.literal('contract'),
+      times: z
+        .array(time(EVIDENCE_TIME_ATTRIBUTES.contract.occurrence, 'occurrence'))
+        .max(1)
+        .optional(),
+    }),
+    stub.extend({
+      stage: z.literal('fulfillment'),
+      times: z
+        .array(
+          time(
+            EVIDENCE_TIME_ATTRIBUTES.other_evidence.occurrence,
+            'occurrence',
+          ),
+        )
+        .max(1)
+        .optional(),
+    }),
+  ])
+  .superRefine(({ stage, times, keyData }, ctx) => {
+    if (times?.length === 2 && times[0]!.timeRole === times[1]!.timeRole) {
+      ctx.addIssue({
+        code: 'custom',
+        path: ['times', 1, 'timeRole'],
+        message: '业务时标角色不能重复。',
+      });
+    }
+    const kind = stage === 'fulfillment' ? 'other_evidence' : stage;
+    for (const [index, field] of (keyData ?? []).entries()) {
+      if (canonicalTimeRoleForName(kind, field.name) !== undefined) {
+        ctx.addIssue({
+          code: 'custom',
+          path: ['keyData', index, 'name'],
+          message: '请通过 times 声明标准时标。',
+        });
+      }
+    }
+  });
 export const BatchAddEvidenceInputSchema = z
-  .object({
-    evidences: z
-      .array(
-        named
-          .extend({
-            stage: EvidenceStageSchema,
-            label: named.shape.label,
-            times: z.array(time).max(2).optional(),
-            keyData: z.array(keyData).optional(),
-          })
-          .strict(),
-      )
-      .min(1),
-  })
+  .object({ evidences: z.array(evidenceStub).min(1) })
   .strict();
 
 export const SplitEvidenceToPairInputSchema = z
