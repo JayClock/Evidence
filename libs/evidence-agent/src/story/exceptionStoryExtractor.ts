@@ -32,6 +32,8 @@ export async function extractExceptionStory(
     flow,
     currentStep,
     triggerSummary,
+    triggerKind,
+    expectedItems,
     targetedRuleId,
     exceptionStory,
   } = structuredClone(input);
@@ -57,7 +59,7 @@ export async function extractExceptionStory(
   const ruleIds = new Set(rules.map(({ id }) => id));
   if (targetedRuleId !== undefined && !ruleIds.has(targetedRuleId))
     throw new Error('目标规则已变化，请重新选择触发点。');
-  const { upstream } = createWhatIfScenario(graph, flow.steps, current);
+  const { upstream } = createWhatIfScenario(graph, flow.steps, current, rules);
   const contractContext = whatIfContractContext(
     graph,
     graph.fulfillmentPair(entity.id)!,
@@ -67,7 +69,7 @@ export async function extractExceptionStory(
   );
   // Reconstruct the displayed verdict from the snapshot before sending it to the model.
   const trigger =
-    targetedRuleId && triggerSummary
+    (triggerKind || targetedRuleId) && triggerSummary
       ? buildDeterministicWhatIfTriggers(
           graph,
           flow.steps,
@@ -75,10 +77,14 @@ export async function extractExceptionStory(
           rules,
         ).find(
           (item) =>
-            item.targetedRuleId === targetedRuleId &&
+            (triggerKind === undefined || item.category === triggerKind) &&
+            (targetedRuleId === undefined ||
+              item.targetedRuleId === targetedRuleId) &&
             item.triggerSummary === triggerSummary,
         )
       : undefined;
+  if (triggerKind && triggerSummary && !trigger)
+    throw new Error('触发情境已变化，请重新选择触发点。');
   const evaluation =
     trigger && evaluateWhatIfTrigger(graph, flow.steps, current, trigger);
   const agent = options.agent ?? createStoryAgent();
@@ -93,10 +99,13 @@ export async function extractExceptionStory(
           fulfillmentAction: entity.fulfillmentAction,
         },
         triggerSummary,
-        targetedRuleId,
+        triggerKind: trigger?.category ?? triggerKind,
+        expectedItems: trigger?.expectedItems ?? expectedItems,
+        targetedRuleId: trigger?.targetedRuleId ?? targetedRuleId,
         verdict: evaluation && {
           breached: evaluation.breached,
           completionGap: evaluation.completionGap,
+          structuralBreach: evaluation.structuralBreach,
           ruleOutcomes: evaluation.ruleOutcomes,
         },
         contractContext,
@@ -115,6 +124,12 @@ export async function extractExceptionStory(
   const draft = ExceptionStoryExtractionSchema.parse(responseObject(response));
   if (draft.kind === 'needs_clarification') return draft;
   if (draft.kind === 'rule_challenge') {
+    if (!rules.length)
+      return {
+        kind: 'needs_clarification',
+        missingPoints: ['放行的业务依据'],
+        followUpPrompt: '双方依据什么约定允许这次放行，用哪份凭证确认？',
+      };
     if (draft.targetRuleId && !ruleIds.has(draft.targetRuleId))
       delete draft.targetRuleId;
     return draft;

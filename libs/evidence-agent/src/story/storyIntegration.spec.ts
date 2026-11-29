@@ -56,7 +56,14 @@ describe('M1 trace to M2 story integration', () => {
       request,
     );
     expect(triggers).toMatchObject([
-      { category: 'overdue', hypothesis: { asOf: '2027-01-03T09:00:00.000Z' } },
+      {
+        category: 'missing_confirmation',
+        hypothesis: { asOf: '2027-01-03T09:00:00.000Z' },
+      },
+      {
+        category: 'late_confirmation',
+        hypothesis: { confirmedAt: '2027-01-03T09:00:00.000Z' },
+      },
     ]);
     const trigger = triggers[0]!;
     const local = evaluateWhatIfTrigger(graph, flow.steps, request, trigger);
@@ -85,6 +92,8 @@ describe('M1 trace to M2 story integration', () => {
           flow,
           currentStep: request,
           triggerSummary: trigger.triggerSummary,
+          triggerKind: trigger.category,
+          expectedItems: trigger.expectedItems,
           targetedRuleId: trigger.targetedRuleId,
           exceptionStory: '年内没取得收益凭证，业务负责人提交解约通知。',
         },
@@ -94,9 +103,12 @@ describe('M1 trace to M2 story integration', () => {
     expect(JSON.parse(generate.mock.calls[0]![0].userPrompt)).toMatchObject({
       request: { id: request.entityId },
       triggerSummary: trigger.triggerSummary,
+      triggerKind: trigger.category,
+      expectedItems: trigger.expectedItems,
       targetedRuleId: annual.id,
       verdict: {
         breached: true,
+        structuralBreach: local.structuralBreach,
         completionGap: local.completionGap,
         ruleOutcomes: local.ruleOutcomes,
       },

@@ -1,4 +1,6 @@
 import {
+  buildDeterministicWhatIfTriggers,
+  createDomainGraph,
   recordBreachOutcomeMutator,
   resolveStoryTraces,
 } from '@evidence-poc/evidence-model-core';
@@ -83,6 +85,68 @@ describe('exception story extraction', () => {
     },
   );
 
+  it('rebuilds native verdicts with full receipt names when the request has no decision rules', async () => {
+    const input = fixture();
+    input.model.rules = [];
+    const graph = createDomainGraph(input.model);
+    const step = input.flow.steps.find(
+      ({ stepId }) => stepId === input.currentStep.stepId,
+    )!;
+    const confirmation = graph.fulfillmentPair(step.entityId)!
+      .confirmations[0]!;
+    confirmation.label = '买方财务与供应商共同签章的货款支付最终确认凭证';
+    const expectedItems = [
+      { id: confirmation.id, label: confirmation.label, kind: 'confirmation' },
+    ];
+    const generate = vi.fn().mockResolvedValue(compensation);
+    const triggers = buildDeterministicWhatIfTriggers(
+      graph,
+      input.flow.steps,
+      step,
+    );
+    expect(triggers).toHaveLength(2);
+    for (const trigger of triggers) {
+      await expect(
+        extractExceptionStory(
+          {
+            ...input,
+            triggerKind: trigger.category,
+            triggerSummary: trigger.triggerSummary,
+            expectedItems: trigger.expectedItems,
+          },
+          { agent: { generate } },
+        ),
+      ).resolves.toEqual(compensation);
+      const prompt = JSON.parse(generate.mock.lastCall![0].userPrompt);
+      expect(prompt).toMatchObject({
+        rules: [],
+        triggerKind: trigger.category,
+        expectedItems,
+        verdict: {
+          breached: true,
+          ruleOutcomes: [],
+          structuralBreach: {
+            kind: trigger.category,
+            deadline: step.values.expired_at,
+            expectedItems,
+          },
+        },
+      });
+      expect(prompt).not.toHaveProperty('targetedRuleId');
+    }
+    await expect(
+      extractExceptionStory(
+        {
+          ...input,
+          triggerKind: 'late_confirmation',
+          triggerSummary: triggers[0]!.triggerSummary,
+        },
+        { agent: { generate } },
+      ),
+    ).rejects.toThrow('触发情境已变化');
+    expect(generate).toHaveBeenCalledTimes(2);
+  });
+
   it('strips foreign roles and rule references, also when a request has no rules', async () => {
     const input = fixture();
     input.model.rules = [];
@@ -120,7 +184,7 @@ describe('exception story extraction', () => {
       expect(pair.confirmation).not.toHaveProperty('responsibleRoleRef');
     }
     expect(await extract()).not.toHaveProperty('responsibleRoleRef');
-    expect(await extract()).not.toHaveProperty('targetRuleId');
+    expect(await extract()).toMatchObject({ kind: 'needs_clarification' });
   });
 
   it('uses the signed contract term in preference to a carried request value', async () => {
