@@ -33,8 +33,9 @@ nx make desktop         # installers in apps/desktop/out/make
 - Use **放映业务流** at the right of the top canvas bar to open **领域故事图**.
   Roles are grouped by contract above the numbered actions and documents. Select
   a step to read it in **业务故事** on the right, or follow a branch from its
-  source step. **定位结构画布** on a document returns to the canvas and selects
-  its entity. In **故事剧本**, expand the numbered outline to jump to a scene.
+  source step. Choose **定位结构画布** in the right pane to select the current
+  document on the canvas, or use the same action on a document in the story diagram.
+  In **故事剧本**, expand the numbered outline to jump to a scene.
   **本步注解** shows who owes what, how completion is decided and which
   details need clarification. Open **单据归档与字段依据** to inspect the sources.
 - What-If runs in **推演与分支** on fulfillment request (`fulfillment_request`)
@@ -55,8 +56,8 @@ nx make desktop         # installers in apps/desktop/out/make
   keeps the story available for a follow-up. Requests with no applicable trigger
   can start directly from a story. Offline, enter the agreed outcome in the manual form.
   Keep or revert the change in the panel. After keeping it, you can play the new
-  branch or locate its evidence on the canvas. **返回画布** and **退出放映**
-  restore the inspector and the previous directory state. **Esc** reverts a pending
+  branch or locate its evidence on the canvas. **退出放映** restores the
+  inspector and the previous directory state. **Esc** reverts a pending
   patch or exits playback when used outside an input or dialog. Opening **总台账**
   ends playback.
 - The canvas HUD controls zoom, fit and density; its **更多画布工具** contains

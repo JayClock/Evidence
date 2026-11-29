@@ -34,6 +34,7 @@ const setup = async ({
   withDeadline = true,
   unassignedConfirmation = false,
   aiConfigured = true,
+  canRevealEntity = true,
   model = createDesktopStoryFixture(),
   drawerPlayback = (playback: StoryPlaybackController) => playback,
 } = {}) => {
@@ -135,7 +136,7 @@ const setup = async ({
           playback={drawerPlayback(playback)}
           aiConfigured={aiConfigured}
           onReturnToCanvas={onReturnToCanvas}
-          onOpenBranchEntity={onOpenBranchEntity}
+          onOpenBranchEntity={canRevealEntity ? onOpenBranchEntity : undefined}
           onClarifyGap={onClarifyGap}
           pendingPersistence
           externalConflict
@@ -164,8 +165,8 @@ afterEach(() => {
 });
 
 describe('StoryDrawer', () => {
-  it('opens on the script and follows any numbered sentence with its actor and recipient', async () => {
-    const { flow, onReturnToCanvas } = await setup();
+  it('keeps the current narrative, document and canvas target in sync', async () => {
+    const { flow, onOpenBranchEntity } = await setup();
     const flowPicker = within(
       screen.getByRole('combobox', { name: '选择业务流' }),
     );
@@ -182,19 +183,9 @@ describe('StoryDrawer', () => {
     );
     expect(screen.getByText(/尚未同步到磁盘的画布版本/)).toBeInTheDocument();
     expect(screen.getByText(/可从状态栏重新加载/)).toBeInTheDocument();
-    const spine = within(screen.getByRole('navigation', { name: '故事步骤' }));
-    expect(spine.queryByRole('list')).toBeNull();
-    fireEvent.click(spine.getByRole('button', { name: /展开全部 3 幕/ }));
-    const steps = within(spine.getByRole('list')).getAllByRole('button', {
-      name: /^[123]/,
-    });
-    expect(steps.map((step) => step.textContent)).toEqual([
-      '1采购方签署《采购协议》当前幕',
-      '2供货方要求采购方验收交付成果（《交付请求》）',
-      '3采购方记录「验收交付成果」的履约确认（《交付确认》）',
-    ]);
-    fireEvent.click(steps[1]!);
-    expect(steps[1]).toHaveAttribute('aria-current', 'step');
+    const next = screen.getByRole('button', { name: /下一步/ });
+    const locate = screen.getByRole('button', { name: '定位结构画布' });
+    fireEvent.click(next);
     expect(screen.getByText('第 2/3 步')).toBeVisible();
     expect(screen.getByText(/^业务时点：/)).toHaveAttribute(
       'datetime',
@@ -208,12 +199,19 @@ describe('StoryDrawer', () => {
     expect(screen.getByRole('region', { name: '本步注解' })).toHaveTextContent(
       '待采购方落实交付确认',
     );
-    fireEvent.click(steps[2]!);
+    expect(screen.getByRole('article', { name: '业务单据' })).toHaveTextContent(
+      '交付请求',
+    );
+    fireEvent.click(locate);
+    fireEvent.click(next);
     expect(
       screen.getByRole('heading', { name: /《交付确认》.*义务方：采购方/ }),
     ).toBeVisible();
-    fireEvent.click(screen.getByRole('button', { name: '返回画布' }));
-    expect(onReturnToCanvas).toHaveBeenCalledOnce();
+    fireEvent.click(locate);
+    expect(onOpenBranchEntity.mock.calls).toEqual([
+      ['evidence.request'],
+      ['evidence.confirmation'],
+    ]);
   });
 
   it('switches views with the arrow keys and keeps focus on the selected tab', async () => {
@@ -354,6 +352,19 @@ describe('StoryDrawer', () => {
       '交付请求',
     );
     expect(screen.queryByRole('button', { name: '推演此步' })).toBeNull();
+  });
+
+  it('falls back to returning to the canvas from the sandbox when no entity action is supplied', async () => {
+    const { onReturnToCanvas } = await setup({
+      canRevealEntity: false,
+      noRules: true,
+      withDeadline: false,
+    });
+    fireEvent.click(screen.getByRole('button', { name: /下一步/ }));
+    expect(screen.queryByRole('button', { name: '定位结构画布' })).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: '推演此步' }));
+    fireEvent.click(screen.getByRole('button', { name: '在画布查看履约请求' }));
+    expect(onReturnToCanvas).toHaveBeenCalledOnce();
   });
 
   it('asks for missing facts, keeps the story for a retry, and sends corrections to the request on the canvas', async () => {

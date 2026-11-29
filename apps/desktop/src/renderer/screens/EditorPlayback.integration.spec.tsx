@@ -106,6 +106,12 @@ describe('Editor playback', () => {
       invalidate({ rootPath: '/models/procurement' });
     });
     expect(stage.queryByText('外部更新采购协议')).toBeNull();
+    expect(
+      within(details).getByRole('button', { name: '定位结构画布' }),
+    ).toBeDisabled();
+    expect(
+      within(details).getByRole('button', { name: '推演此步' }),
+    ).toBeDisabled();
     fireEvent.click(screen.getByRole('button', { name: '从磁盘重载' }));
     expect(await stage.findByText('外部更新采购协议')).toBeVisible();
     expect(stage.getByRole('button', { current: 'step' })).toHaveAccessibleName(
@@ -114,7 +120,7 @@ describe('Editor playback', () => {
     expect(api.story.load).toHaveBeenLastCalledWith(
       expect.objectContaining({ document }),
     );
-    fireEvent.click(within(details).getByRole('button', { name: '返回画布' }));
+    fireEvent.click(screen.getByRole('button', { name: '退出放映' }));
     expect(
       container.querySelector('[data-region="canvas-viewport"]'),
     ).toBeVisible();
@@ -400,6 +406,7 @@ describe('Editor playback', () => {
     fireEvent.click(within(form).getByRole('button', { name: '保存救济分支' }));
     const review = await details.findByRole('region', { name: '违约分支复核' });
     expect(review).toHaveTextContent('启动终极救济 · 到期仍未交付且协商失败');
+    expect(details.queryByRole('button', { name: '定位结构画布' })).toBeNull();
     await waitFor(() => expect(api.calls.persistence).toHaveLength(1));
     const saved = api.calls.persistence[0]!.document;
     expect(
@@ -457,6 +464,14 @@ describe('Editor playback', () => {
       }),
     ).toBeVisible();
     expect(stage.getAllByText('继承步')).toHaveLength(2);
+    fireEvent.click(details.getByRole('button', { name: '定位结构画布' }));
+    expect(screen.getByRole('button', { name: /^仲裁移交（/ })).toHaveAttribute(
+      'aria-pressed',
+      'true',
+    );
+    expect(
+      screen.getByRole('region', { name: '实体属性检视' }),
+    ).toHaveTextContent('仲裁移交');
   });
 
   it('promotes a compensation pair from a late confirmation with no decision rules', async () => {
@@ -608,9 +623,9 @@ describe('Editor playback', () => {
     expect(
       await within(details).findByRole('article', { name: '本幕叙事' }),
     ).toBeVisible();
-    const back = within(details).getByRole('button', { name: '返回画布' });
-    act(() => back.focus());
-    fireEvent.keyDown(back, { key: 'Escape' });
+    const script = within(details).getByRole('tab', { name: '故事剧本' });
+    act(() => script.focus());
+    fireEvent.keyDown(script, { key: 'Escape' });
     expect(screen.queryByLabelText('业务流放映控制')).toBeNull();
     expect(screen.queryByRole('region', { name: '业务故事' })).toBeNull();
     expect(screen.getByRole('region', { name: '实体属性检视' })).toBeVisible();

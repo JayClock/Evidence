@@ -70,14 +70,17 @@ export const StoryDrawer = ({
             </Badge>
           ) : null}
         </div>
-        <Button
-          type="button"
-          size="xs"
-          variant="ghost"
-          onClick={onReturnToCanvas}
-        >
-          返回画布
-        </Button>
+        {step && onOpenBranchEntity && !review ? (
+          <Button
+            type="button"
+            size="xs"
+            variant="ghost"
+            disabled={!playback.ready}
+            onClick={() => onOpenBranchEntity(step.entityId)}
+          >
+            定位结构画布
+          </Button>
+        ) : null}
       </header>
       <StoryOutlineSpine
         key={playback.projection?.flowId}
