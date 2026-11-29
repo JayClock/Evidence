@@ -1,4 +1,8 @@
-import type { FlowScenarioTrace } from '@evidence-poc/evidence-model-core';
+import type {
+  FlowScenarioTrace,
+  WhatIfExpectedItem,
+  WhatIfTriggerCategory,
+} from '@evidence-poc/evidence-model-core';
 import type { DomainModelDocument } from '@evidence-poc/evidence-schema';
 import type {
   BusinessStoryProjection,
@@ -63,6 +67,8 @@ export interface StoryExtractExceptionInput extends StoryModelInput {
   readonly currentStep: { readonly storyId: string; readonly stepId: string };
   readonly stepHash: string;
   readonly triggerSummary?: string;
+  readonly triggerKind?: WhatIfTriggerCategory;
+  readonly expectedItems?: readonly WhatIfExpectedItem[];
   readonly targetedRuleId?: string;
   readonly exceptionStory: string;
 }

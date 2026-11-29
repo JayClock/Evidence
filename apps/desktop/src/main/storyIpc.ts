@@ -15,6 +15,7 @@ import {
 import {
   buildFmCheckReport,
   resolveStoryTraces,
+  type WhatIfExpectedItem,
 } from '@evidence-poc/evidence-model-core';
 import {
   openWorkspace,
@@ -22,6 +23,7 @@ import {
 } from '@evidence-poc/evidence-model-io';
 import {
   DomainModelDocumentSchema,
+  isDomainId,
   type DomainModelDocument,
 } from '@evidence-poc/evidence-schema';
 
@@ -65,6 +67,23 @@ type WindowStory = {
 
 const validId = (value: unknown): value is string =>
   typeof value === 'string' && value.length > 0 && value.length <= 128;
+
+function readExpectedItems(
+  value: unknown,
+): readonly WhatIfExpectedItem[] | undefined {
+  if (value === undefined) return;
+  if (!Array.isArray(value)) throw new Error('无效的预期凭证清单。');
+  return Array.from(value, (item) => {
+    if (
+      !isDomainId(item?.id) ||
+      typeof item.label !== 'string' ||
+      !item.label.trim() ||
+      (item.kind !== 'confirmation' && item.kind !== 'proof')
+    )
+      throw new Error('无效的预期凭证。');
+    return { id: item.id, label: item.label, kind: item.kind };
+  });
+}
 
 const historyFor = (
   input: StoryEnrichStepInput,
@@ -309,11 +328,16 @@ export const registerStoryIpc = ({
       if (
         (input.triggerSummary !== undefined &&
           typeof input.triggerSummary !== 'string') ||
+        (input.triggerKind !== undefined &&
+          !['missing_confirmation', 'late_confirmation', 'deficit'].includes(
+            input.triggerKind,
+          )) ||
         (input.targetedRuleId !== undefined &&
           (typeof input.targetedRuleId !== 'string' ||
             !input.targetedRuleId.trim()))
       )
         throw new Error('无效的触发情境。');
+      const expectedItems = readExpectedItems(input.expectedItems);
       if (
         typeof input.currentStep?.storyId !== 'string' ||
         typeof input.currentStep?.stepId !== 'string' ||
@@ -341,6 +365,8 @@ export const registerStoryIpc = ({
           flow,
           currentStep: input.currentStep,
           triggerSummary: input.triggerSummary?.trim() || undefined,
+          triggerKind: input.triggerKind,
+          expectedItems,
           targetedRuleId: input.targetedRuleId,
           exceptionStory: input.exceptionStory.trim(),
         },

@@ -3,7 +3,11 @@ import os from 'node:os';
 import path from 'node:path';
 
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { resolveStoryTraces } from '@evidence-poc/evidence-model-core';
+import {
+  buildDeterministicWhatIfTriggers,
+  createDomainGraph,
+  resolveStoryTraces,
+} from '@evidence-poc/evidence-model-core';
 import type { StoryAgent } from '@evidence-poc/evidence-agent';
 import {
   initializeWorkspace,
@@ -377,6 +381,11 @@ describe('story IPC', () => {
     const step = flow.steps.find(
       ({ entityId }) => entityId === 'request.payment',
     )!;
+    const trigger = buildDeterministicWhatIfTriggers(
+      createDomainGraph(document),
+      flow.steps,
+      step,
+    ).find(({ category }) => category === 'late_confirmation')!;
     expect(
       await invoke(STORY_IPC_CHANNELS.EXTRACT_EXCEPTION_STORY, {
         rootPath: '/models/p',
@@ -384,13 +393,31 @@ describe('story IPC', () => {
         flowId: flow.flowId,
         currentStep: { storyId: step.storyId, stepId: step.stepId },
         stepHash: step.stepHash,
-        triggerSummary: '付款期限已过',
+        triggerSummary: trigger.triggerSummary,
+        triggerKind: trigger.category,
+        expectedItems: trigger.expectedItems,
         exceptionStory: '  买方向卖方补付。  ',
       }),
     ).toEqual(draft);
     expect(JSON.parse(generate.mock.calls[0]![0].userPrompt)).toMatchObject({
       request: { id: step.entityId },
-      triggerSummary: '付款期限已过',
+      triggerSummary: trigger.triggerSummary,
+      triggerKind: 'late_confirmation',
+      expectedItems: [
+        {
+          id: 'confirmation.payment',
+          label: 'payment confirmation',
+          kind: 'confirmation',
+        },
+      ],
+      verdict: {
+        breached: true,
+        ruleOutcomes: [],
+        structuralBreach: {
+          kind: 'late_confirmation',
+          expectedItems: trigger.expectedItems,
+        },
+      },
       exceptionStory: '买方向卖方补付。',
     });
     expect(document).toEqual(before);
@@ -443,6 +470,31 @@ describe('story IPC', () => {
       [{ exceptionStory: ' ' }, '1–4000'],
       [{ exceptionStory: '款'.repeat(4001) }, '1–4000'],
       [{ triggerSummary: false }, '触发情境'],
+      [{ triggerKind: 'unknown' }, '触发情境'],
+      [{ expectedItems: '付款确认' }, '预期凭证'],
+      [{ expectedItems: [null] }, '预期凭证'],
+      [
+        {
+          expectedItems: [{ id: ' ', label: '付款确认', kind: 'confirmation' }],
+        },
+        '预期凭证',
+      ],
+      [
+        {
+          expectedItems: [
+            { id: 'confirmation.payment', label: ' ', kind: 'confirmation' },
+          ],
+        },
+        '预期凭证',
+      ],
+      [
+        {
+          expectedItems: [
+            { id: 'confirmation.payment', label: '付款确认', kind: 'other' },
+          ],
+        },
+        '预期凭证',
+      ],
       [{ stepHash: 'outdated' }, '已变化'],
       [{ flowId: 'gone' }, '未找到业务流'],
       [{ rootPath: '/other' }, '未打开此项目'],
