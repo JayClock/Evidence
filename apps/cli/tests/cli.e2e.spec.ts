@@ -111,6 +111,11 @@ async function withBackend(
 
 it('watches a saved model and repairs a partial gateway without touching blocked artifacts', async () => {
   const source = path.join(root, '.evidence/model');
+  // Start the watcher with delivery outputs belonging only to this model.
+  rmSync(path.join(root, '.evidence/delivery'), {
+    recursive: true,
+    force: true,
+  });
   rmSync(source, { recursive: true });
   cpSync(
     path.join(repo, 'libs/evidence-api/tests/fixtures/full-lifecycle/fm'),
