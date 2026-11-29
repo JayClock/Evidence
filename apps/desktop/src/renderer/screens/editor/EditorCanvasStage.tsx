@@ -15,7 +15,10 @@ import type { EditorSurfaces } from './useEditorSurfaces';
 import type { EditorModeling } from './useEditorModeling';
 import type { CanvasNavigation } from './useCanvasNavigation';
 import type { DiagnosticIndex } from '@evidence-poc/desktop-feature-canvas';
-import type { StoryPlaybackController } from '@evidence-poc/desktop-feature-story';
+import {
+  DomainStoryStage,
+  type StoryPlaybackController,
+} from '@evidence-poc/desktop-feature-story';
 
 export const EditorCanvasStage = ({
   state,
@@ -56,6 +59,7 @@ export const EditorCanvasStage = ({
     closeContextMap,
     openMapContext,
     revealOnGraph,
+    revealFromStory,
   } = navigation;
   const {
     ai,
@@ -77,8 +81,6 @@ export const EditorCanvasStage = ({
     canRevertPatch,
   } = modeling;
   const { accept: acceptPatch, revert: revertPatch } = patchReview;
-  const { openAtEntityExample } = story;
-  const mapVisible = overviewOpen && !storyActive;
   const canOpenContextMap =
     !storyActive &&
     inquiryTarget === null &&
@@ -113,11 +115,11 @@ export const EditorCanvasStage = ({
             type="button"
             size="xs"
             variant="outline"
-            aria-pressed={mapVisible}
-            disabled={!mapVisible && !canOpenContextMap}
-            onClick={mapVisible ? closeContextMap : openContextMap}
+            aria-pressed={overviewOpen}
+            disabled={!overviewOpen && !canOpenContextMap}
+            onClick={overviewOpen ? closeContextMap : openContextMap}
           >
-            {mapVisible ? '返回履约画布' : '上下文地图'}
+            {overviewOpen ? '返回履约画布' : '上下文地图'}
           </Button>
           <ArchetypeWizard
             document={state.document}
@@ -126,7 +128,7 @@ export const EditorCanvasStage = ({
           />
         </div>
       )}
-      {state.layoutError !== null ? (
+      {!storyActive && state.layoutError !== null ? (
         <div
           role="alert"
           className="absolute top-24 left-5 z-40 rounded bg-white px-3 py-2 text-sm shadow"
@@ -134,7 +136,13 @@ export const EditorCanvasStage = ({
           画布布局失败：{state.layoutError}
         </div>
       ) : null}
-      {mapVisible ? (
+      {storyActive ? (
+        <DomainStoryStage
+          playback={story}
+          graph={state.graph}
+          onRevealEntity={revealFromStory}
+        />
+      ) : overviewOpen ? (
         <ContextMapView graph={state.graph} onOpenContext={openMapContext} />
       ) : (
         <CanvasViewport
@@ -148,8 +156,6 @@ export const EditorCanvasStage = ({
           viewportMemory={canvasMemory}
           frameRequest={stormingFrame}
           onFrameComplete={clearStormingFrame}
-          storyActive={storyActive}
-          storyFocus={story.canvasFocus}
           hud={(controls) => (
             <CanvasFloatingHud
               {...controls}
@@ -164,54 +170,45 @@ export const EditorCanvasStage = ({
             />
           )}
           diagnostics={diagnostics}
-          storming={
-            storyActive
-              ? undefined
-              : {
-                  open: stormingOpen,
-                  focusToken: stormingFocus,
-                  busy: stormingBusy,
-                  blocked:
-                    patchReview.review !== null ||
-                    (agent.running && !stormingBusy),
-                  error: stormingError,
-                  aiConfigured: ai?.aiConfigured,
-                  onConfigureAi: ai?.openSettings,
-                  onClose: closeStorming,
-                  onStorm: submitStorming,
-                  onStop: () => void agent.stop(),
-                }
-          }
-          clarification={
-            storyActive
-              ? undefined
-              : {
-                  nodeId: inquiryTarget,
-                  busy: agent.running || patchReview.review !== null,
-                  onAcceptPatch:
-                    reviewInInquiry && canKeepPatch ? acceptPatch : undefined,
-                  onRevertPatch:
-                    reviewInInquiry && canRevertPatch ? revertPatch : undefined,
-                  onOpen: openInquiry,
-                  onClose: closeInquiry,
-                  content:
-                    inquiryTarget === null ? null : (
-                      <EvidenceAgentThread
-                        key={inquiryTarget}
-                        nodeId={inquiryTarget}
-                        canExploreVariation={
-                          state.graph.getEntity(inquiryTarget)?.kind ===
-                          'fulfillment_confirmation'
-                        }
-                        conversation={agent}
-                        patchReview={patchReview}
-                        onFocusEntity={revealOnGraph}
-                        aiConfigured={ai?.aiConfigured}
-                        onConfigureAi={ai?.openSettings}
-                      />
-                    ),
-                }
-          }
+          storming={{
+            open: stormingOpen,
+            focusToken: stormingFocus,
+            busy: stormingBusy,
+            blocked:
+              patchReview.review !== null || (agent.running && !stormingBusy),
+            error: stormingError,
+            aiConfigured: ai?.aiConfigured,
+            onConfigureAi: ai?.openSettings,
+            onClose: closeStorming,
+            onStorm: submitStorming,
+            onStop: () => void agent.stop(),
+          }}
+          clarification={{
+            nodeId: inquiryTarget,
+            busy: agent.running || patchReview.review !== null,
+            onAcceptPatch:
+              reviewInInquiry && canKeepPatch ? acceptPatch : undefined,
+            onRevertPatch:
+              reviewInInquiry && canRevertPatch ? revertPatch : undefined,
+            onOpen: openInquiry,
+            onClose: closeInquiry,
+            content:
+              inquiryTarget === null ? null : (
+                <EvidenceAgentThread
+                  key={inquiryTarget}
+                  nodeId={inquiryTarget}
+                  canExploreVariation={
+                    state.graph.getEntity(inquiryTarget)?.kind ===
+                    'fulfillment_confirmation'
+                  }
+                  conversation={agent}
+                  patchReview={patchReview}
+                  onFocusEntity={revealOnGraph}
+                  aiConfigured={ai?.aiConfigured}
+                  onConfigureAi={ai?.openSettings}
+                />
+              ),
+          }}
           onOpenIssues={(issues) => {
             if (issues[0] === undefined) return;
             layout.openProblemsWithIssue(issues[0].issueId);
@@ -219,9 +216,8 @@ export const EditorCanvasStage = ({
           }}
           overlay={patchReview.review?.overlay ?? null}
           scope={scope}
-          onScopeChange={storyActive ? undefined : changeScope}
+          onScopeChange={changeScope}
           onUserZoom={(zoom) => {
-            if (storyActive) return;
             if (canOpenContextMap && zoom < 0.35 && selectedScope === null) {
               openContextMap();
             } else if (selectedScope !== null) {
@@ -232,10 +228,7 @@ export const EditorCanvasStage = ({
               }
             }
           }}
-          onSelect={(nodeId) => {
-            if (storyActive && openAtEntityExample(nodeId)) return;
-            state.session.select(nodeId);
-          }}
+          onSelect={(nodeId) => state.session.select(nodeId)}
           onClearSelection={() => state.session.clearSelection()}
         />
       )}

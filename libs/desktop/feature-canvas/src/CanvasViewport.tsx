@@ -8,6 +8,7 @@ import { Radar } from 'lucide-react';
 import {
   useCallback,
   useEffect,
+  useEffectEvent,
   useLayoutEffect,
   useMemo,
   useRef,
@@ -75,7 +76,13 @@ import {
 export type { CanvasViewMode } from '@evidence-poc/evidence-canvas-interaction';
 
 export interface CanvasViewportMemory {
-  current: { nodeId: string; zoom: number; scopeId: string | null } | null;
+  current: {
+    nodeId: string;
+    zoom: number;
+    scopeId: string | null;
+    /** World-space offset from the anchor's centre to the user's reading position. */
+    offset?: { x: number; y: number };
+  } | null;
 }
 
 interface CanvasViewportProps {
@@ -396,15 +403,18 @@ const CanvasSurface = ({
       return;
     }
     if (!previous && viewportMemory?.current?.scopeId === scopeId) {
+      const memory = viewportMemory.current;
+      const nodeId = selection.nodeId ?? memory.nodeId;
       const remembered = selectedBox(layout, {
-        nodeId: selection.nodeId ?? viewportMemory.current.nodeId,
+        nodeId,
         attributeName: null,
       });
       if (remembered) {
+        const offset = nodeId === memory.nodeId ? memory.offset : undefined;
         void setCenter(
-          remembered.x + remembered.width / 2,
-          remembered.y + remembered.height / 2,
-          { zoom: viewportMemory.current.zoom, duration: 0 },
+          remembered.x + remembered.width / 2 + (offset?.x ?? 0),
+          remembered.y + remembered.height / 2 + (offset?.y ?? 0),
+          { zoom: memory.zoom, duration: 0 },
         );
         return;
       }
@@ -454,42 +464,34 @@ const CanvasSurface = ({
     viewportMemory,
   ]);
 
-  const rememberViewport = useCallback(
-    (viewport: { x: number; y: number; zoom: number }) => {
-      if (!viewportMemory) return;
-      const nodeId =
-        selection.nodeId ??
-        nearestNodeId(
-          layout,
-          (viewportWidth / 2 - viewport.x) / viewport.zoom,
-          (viewportHeight / 2 - viewport.y) / viewport.zoom,
-        );
-      if (nodeId)
-        viewportMemory.current = {
-          nodeId,
-          zoom: viewport.zoom,
-          scopeId: scope?.contextId ?? null,
-        };
-    },
-    [
-      layout,
-      scope?.contextId,
-      selection.nodeId,
-      viewportHeight,
-      viewportMemory,
-      viewportWidth,
-    ],
-  );
+  const resettingZoom = useRef(false);
+  const rememberViewport = useEffectEvent(() => {
+    if (!viewportMemory || !viewportInitialized || !viewportSized) return;
+    const viewport = getViewport();
+    const x = (viewportWidth / 2 - viewport.x) / viewport.zoom;
+    const y = (viewportHeight / 2 - viewport.y) / viewport.zoom;
+    const nodeId = selection.nodeId ?? nearestNodeId(layout, x, y);
+    if (!nodeId) return;
+    const box = selectedBox(layout, { nodeId, attributeName: null });
+    viewportMemory.current = {
+      nodeId,
+      zoom: resettingZoom.current ? 1 : viewport.zoom,
+      scopeId: scope?.contextId ?? null,
+      offset: box
+        ? { x: x - (box.x + box.width / 2), y: y - (box.y + box.height / 2) }
+        : undefined,
+    };
+  });
+  // A surface can unmount before React Flow's debounced move-end notification.
+  useLayoutEffect(() => () => rememberViewport(), []);
   const resetZoom = useCallback(
     (duration: number) => {
-      // The engine debounces move-end. Keep the deliberate reset even if a
-      // surface switch unmounts the canvas before that event reaches us.
-      rememberViewport(getViewport());
-      if (viewportMemory?.current)
-        viewportMemory.current = { ...viewportMemory.current, zoom: 1 };
-      void zoomTo(1, { duration });
+      resettingZoom.current = true;
+      void zoomTo(1, { duration }).finally(() => {
+        resettingZoom.current = false;
+      });
     },
-    [getViewport, rememberViewport, viewportMemory, zoomTo],
+    [zoomTo],
   );
 
   const lastZoomToken = useRef<number | null>(null);
@@ -683,7 +685,6 @@ const CanvasSurface = ({
               Math.abs(viewport.zoom - moveStartZoom.current) > 0.001
             )
               onUserZoom?.(viewport.zoom);
-            rememberViewport(viewport);
           }}
           onPaneClick={onClearSelection}
           onNodeMouseEnter={(_, node) => {

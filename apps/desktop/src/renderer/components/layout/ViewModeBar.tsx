@@ -7,7 +7,6 @@ type ViewModeBarProps =
   | { storyActive: false; canPlay: boolean; onOpenStory: () => void }
   | { storyActive: true; storyControls: ReactNode; onCloseStory: () => void };
 
-/** The journey is the canvas, not a mode; playback is a separate action. */
 export const ViewModeBar = (props: ViewModeBarProps) => {
   const actionRef = useRef<HTMLButtonElement>(null);
   const wasActive = useRef(props.storyActive);
@@ -30,7 +29,7 @@ export const ViewModeBar = (props: ViewModeBarProps) => {
     >
       <span className="flex shrink-0 items-center gap-1.5 text-xs font-medium text-evidence-ink">
         <Compass aria-hidden="true" className="size-3.5" />
-        业务旅程画布
+        {storyActive ? '领域故事图' : '业务旅程画布'}
       </span>
       {props.storyActive ? props.storyControls : null}
       <div className="ml-auto flex flex-wrap items-center gap-x-3 gap-y-1">

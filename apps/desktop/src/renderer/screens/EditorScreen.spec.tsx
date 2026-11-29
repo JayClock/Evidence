@@ -233,6 +233,13 @@ describe('EditorScreen', () => {
     );
     expect(screen.queryByRole('dialog', { name: '业务场景推演' })).toBeNull();
     expect(screen.getByLabelText('选择业务流')).toHaveValue('signing');
+    const stage = within(screen.getByRole('region', { name: '领域故事图' }));
+    expect(stage.getByRole('button', { current: 'step' })).toHaveAccessibleName(
+      /采购协议/,
+    );
+    expect(
+      container.querySelector('[data-region="canvas-viewport"]'),
+    ).toBeNull();
     const details = screen.getByRole('region', { name: '业务故事' });
     expect(
       await within(details).findByRole('heading', { name: '正常签约案例' }),

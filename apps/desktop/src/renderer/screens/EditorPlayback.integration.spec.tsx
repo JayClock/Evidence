@@ -30,9 +30,11 @@ import { createDesktopFixture } from '@evidence-poc/desktop-testing';
 import { readyCanvas, readyProject } from '../../../tests/editorScreenFixture';
 
 describe('Editor playback', () => {
-  it('plays on the same canvas and adopts external edits after a reload', async () => {
+  it('replaces the canvas with a synchronized story and adopts external edits after a reload', async () => {
     const api = readyProject(createDesktopStoryFixture());
-    api.story.load = vi.fn(async () => storySnapshot());
+    api.story.load = vi.fn(async ({ document }) =>
+      storySnapshot(resolveStoryTraces(document!)),
+    );
     let invalidate: (event: StoryInvalidatedEvent) => void = () => undefined;
     const unsubscribe = vi.fn();
     api.story.onInvalidated = (listener) => {
@@ -47,17 +49,17 @@ describe('Editor playback', () => {
     fireEvent.change(screen.getByLabelText('聚焦范围'), {
       target: { value: 'context.catalog' },
     });
-    const canvas = container.querySelector('[data-region="canvas-viewport"]');
     const launch = screen.getByRole('button', { name: '放映业务流' });
     expect(
       screen.getByRole('complementary', { name: '实体目录' }),
     ).toBeVisible();
     expect(launch).not.toHaveAttribute('aria-pressed');
     fireEvent.click(launch);
-    expect(screen.getByText('业务旅程画布')).toBeInTheDocument();
-    expect(container.querySelector('[data-region="canvas-viewport"]')).toBe(
-      canvas,
-    );
+    expect(screen.getByText('领域故事图')).toBeVisible();
+    const stage = within(screen.getByRole('region', { name: '领域故事图' }));
+    expect(
+      container.querySelector('[data-region="canvas-viewport"]'),
+    ).toBeNull();
     expect(screen.queryByLabelText('副视口')).toBeNull();
     const details = screen.getByRole('region', { name: '业务故事' });
     expect(details).toBeVisible();
@@ -70,25 +72,21 @@ describe('Editor playback', () => {
     );
     expect(screen.queryByRole('region', { name: '实体属性检视' })).toBeNull();
     expect(
-      await within(details).findByText('采购方签署《采购协议》。'),
-    ).toBeVisible();
-    fireEvent.click(
-      screen.getByRole('button', { name: /^交付请求（Delivery Request）/ }),
+      await stage.findByRole('button', { current: 'step' }),
+    ).toHaveAccessibleName(/^第 1 步/);
+    fireEvent.click(stage.getByRole('button', { name: /^第 2 步/ }));
+    const sheet = () =>
+      within(details).getByRole('article', { name: '业务单据' });
+    expect(sheet()).toHaveTextContent('交付请求');
+    expect(stage.getByRole('button', { current: 'step' })).toHaveAccessibleName(
+      /^第 2 步/,
     );
-    expect(
-      within(details).getByText(
-        '供货方要求采购方验收交付成果（《交付请求》）。',
-      ),
-    ).toBeVisible();
-    expect(container.querySelector('[data-id="role.buyer"]')).toHaveClass(
-      'evidence-story-role',
+    fireEvent.click(screen.getByRole('button', { name: /下一步/ }));
+    expect(sheet()).toHaveTextContent('交付确认');
+    expect(stage.getByRole('button', { current: 'step' })).toHaveAccessibleName(
+      /^第 3 步/,
     );
-    expect(container.querySelector('[data-id="evidence.request"]')).toHaveClass(
-      'evidence-story-active',
-    );
-    expect(
-      container.querySelector('[data-node-id="evidence.request"]'),
-    ).not.toHaveAttribute('aria-disabled');
+    fireEvent.click(screen.getByRole('button', { name: /上一步/ }));
     const document = createDesktopStoryFixture();
     document.entities.find(({ id }) => id === 'evidence.contract')!.label =
       '外部更新采购协议';
@@ -107,36 +105,20 @@ describe('Editor playback', () => {
       });
       invalidate({ rootPath: '/models/procurement' });
     });
-    expect(
-      container.querySelector('[data-node-id="evidence.contract"]'),
-    ).not.toHaveTextContent('外部更新采购协议');
+    expect(stage.queryByText('外部更新采购协议')).toBeNull();
     fireEvent.click(screen.getByRole('button', { name: '从磁盘重载' }));
-    await waitFor(() =>
-      expect(
-        container.querySelector('[data-node-id="evidence.contract"]'),
-      ).toHaveTextContent('外部更新采购协议'),
-    );
-    await waitFor(() =>
-      expect(screen.getByText('步骤 2/3：交付请求')).toBeInTheDocument(),
+    expect(await stage.findByText('外部更新采购协议')).toBeVisible();
+    expect(stage.getByRole('button', { current: 'step' })).toHaveAccessibleName(
+      /^第 2 步/,
     );
     expect(api.story.load).toHaveBeenLastCalledWith(
       expect.objectContaining({ document }),
     );
-    expect(
-      container.querySelector('[data-node-id="evidence.contract"]'),
-    ).toHaveAttribute('data-story-step', 'completed');
-    expect(
-      container.querySelector('[data-node-id="evidence.request"]'),
-    ).toHaveAttribute('data-story-step', 'active');
-    const camera = container.querySelector<HTMLElement>(
-      '.react-flow__viewport',
-    )!;
-    const transform = camera.style.transform;
     fireEvent.click(within(details).getByRole('button', { name: '返回画布' }));
-    expect(camera.style.transform).toBe(transform);
-    expect(container.querySelector('[data-region="canvas-viewport"]')).toBe(
-      canvas,
-    );
+    expect(
+      container.querySelector('[data-region="canvas-viewport"]'),
+    ).toBeVisible();
+    expect(screen.queryByRole('region', { name: '领域故事图' })).toBeNull();
     expect(screen.getByRole('button', { name: '放映业务流' })).toHaveFocus();
     expect(screen.queryByLabelText('业务流放映控制')).toBeNull();
     expect(screen.queryByRole('region', { name: '业务故事' })).toBeNull();
@@ -145,20 +127,21 @@ describe('Editor playback', () => {
       screen.getByRole('complementary', { name: '实体目录' }),
     ).toBeVisible();
     expect(unsubscribe).toHaveBeenCalled();
-    expect(container.querySelector('.evidence-story-active')).toBeNull();
     expect(screen.getByLabelText('聚焦范围')).toHaveValue('context.catalog');
   });
 
-  it('opens playback on the selected canvas example and follows a node into its own flow', async () => {
+  it('opens the selected canvas example, switches stories and reveals the chosen document on the canvas', async () => {
     const document = createDesktopStoryFixture();
     const request = document.entities.find(
       ({ id }) => id === 'evidence.request',
     );
-    if (!request) throw new Error('Missing request fixture');
+    if (request?.category !== 'evidence')
+      throw new Error('Missing request fixture');
     document.entities.push({
       ...request,
       id: 'request.refund',
       label: '退款请求',
+      contextRef: 'context.catalog',
     });
     document.stories.push({
       type: 'story',
@@ -184,6 +167,9 @@ describe('Editor playback', () => {
     );
     render(<EditorScreen rootPath="/models/procurement" />);
     await readyCanvas();
+    fireEvent.change(screen.getByLabelText('聚焦范围'), {
+      target: { value: 'context.procurement' },
+    });
     fireEvent.click(
       screen.getByRole('button', {
         name: '交付确认（Delivery Confirmation）（履约确认）',
@@ -203,7 +189,9 @@ describe('Editor playback', () => {
     ).toBeNull();
     fireEvent.click(sandbox.getByRole('button', { name: /^前往「交付请求/ }));
     expect(screen.getByText('第 2/3 步')).toBeVisible();
-    fireEvent.click(screen.getByRole('button', { name: /^退款请求（/ }));
+    fireEvent.change(screen.getByRole('combobox', { name: '选择业务流' }), {
+      target: { value: 'refund' },
+    });
     expect(await screen.findByText('第 1/1 步')).toBeVisible();
     expect(screen.getByRole('combobox', { name: '选择业务流' })).toHaveValue(
       'refund',
@@ -211,6 +199,57 @@ describe('Editor playback', () => {
     expect(
       screen.getByRole('tab', { name: '推演与分支', selected: true }),
     ).toBeVisible();
+    const stage = within(screen.getByRole('region', { name: '领域故事图' }));
+    fireEvent.click(
+      stage.getByRole('button', { name: '定位结构画布 · 退款请求' }),
+    );
+    expect(screen.queryByRole('region', { name: '领域故事图' })).toBeNull();
+    expect(
+      screen.getByRole('button', { name: '退款请求（履约请求）' }),
+    ).toHaveAttribute('aria-pressed', 'true');
+    expect(
+      screen.getByRole('button', { name: '退款请求（履约请求）' }),
+    ).not.toHaveAttribute('aria-disabled');
+    expect(
+      screen.getByRole('region', { name: '实体属性检视' }),
+    ).toHaveTextContent('退款请求');
+  });
+
+  it('restores the camera on exit without replaying zoom commands from either stage', async ({
+    onTestFinished,
+  }) => {
+    vi.stubGlobal('matchMedia', (query: string) => ({
+      matches: query.includes('prefers-reduced-motion'),
+      addListener: vi.fn(),
+      removeListener: vi.fn(),
+    }));
+    vi.spyOn(HTMLElement.prototype, 'offsetWidth', 'get').mockReturnValue(900);
+    vi.spyOn(HTMLElement.prototype, 'offsetHeight', 'get').mockReturnValue(600);
+    onTestFinished(() => {
+      vi.unstubAllGlobals();
+      vi.restoreAllMocks();
+    });
+    const api = readyProject(createDesktopStoryFixture());
+    api.story.load = async () => storySnapshot();
+    const { container } = render(
+      <EditorScreen rootPath="/models/procurement" />,
+    );
+    await readyCanvas();
+    const camera = () =>
+      container.querySelector<HTMLElement>('.react-flow__viewport')?.style
+        .transform;
+    await waitFor(() => expect(camera()).toMatch(/scale\(0\./));
+    const before = camera();
+    fireEvent.keyDown(window, { key: '=', metaKey: true });
+    await waitFor(() => expect(camera()).not.toBe(before));
+    const zoomed = camera();
+    fireEvent.click(screen.getByRole('button', { name: '放映业务流' }));
+    expect(
+      await screen.findByRole('list', { name: '领域故事步骤' }),
+    ).toBeVisible();
+    fireEvent.keyDown(window, { key: '-', metaKey: true });
+    fireEvent.click(screen.getByRole('button', { name: '退出放映' }));
+    await waitFor(() => expect(camera()).toBe(zoomed));
   });
 
   it('loads the adopted disk version for a new walkthrough', async () => {
@@ -345,6 +384,8 @@ describe('Editor playback', () => {
     expect(
       sandbox.getByRole('region', { name: '下游协同阻断' }),
     ).toHaveTextContent('第 3 幕 · 交付确认');
+    const stage = within(screen.getByRole('region', { name: '领域故事图' }));
+    expect(stage.getByRole('button', { name: /^第 3 步/ })).toBeDisabled();
     expect(next).toBeDisabled();
     expect(api.calls.persistence).toHaveLength(0);
     const form = sandbox.getByRole('form', { name: '固化违约分支' });
@@ -393,6 +434,7 @@ describe('Editor playback', () => {
       await outline.findByRole('button', { name: '放映「诉讼移交凭证」' }),
     ).toBeVisible();
     expect(outline.getByText('到期仍未交付且协商失败')).toBeVisible();
+    expect(stage.getByText('新增分支 · 诉讼移交凭证')).toBeVisible();
     fireEvent.click(within(review).getByRole('button', { name: '撤销补丁' }));
     await waitFor(() =>
       expect(api.calls.persistence.at(-1)?.document).toEqual(document),
@@ -406,6 +448,7 @@ describe('Editor playback', () => {
       outline.getByRole('button', { name: '放映「仲裁移交」' }),
     ).toBeVisible();
     expect(details.queryByRole('region', { name: '违约分支复核' })).toBeNull();
+    expect(stage.queryByText('新增分支 · 诉讼移交凭证')).toBeNull();
     expect(screen.getByText(/^步骤 2\/3：交付请求/)).toBeVisible();
     expect(next).toBeEnabled();
   });
@@ -568,7 +611,9 @@ describe('Editor playback', () => {
     expect(
       screen.queryByRole('complementary', { name: '实体目录' }),
     ).toBeNull();
-    expect(node).toHaveAttribute('aria-pressed', 'true');
+    expect(
+      container.querySelector('[data-node-id="evidence.contract"]'),
+    ).toHaveAttribute('aria-pressed', 'true');
     expect(screen.getByRole('button', { name: '放映业务流' })).toHaveFocus();
     expect(api.calls.persistence).toHaveLength(0);
   });

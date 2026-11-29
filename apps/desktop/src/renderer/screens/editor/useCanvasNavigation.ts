@@ -15,6 +15,7 @@ export const useCanvasNavigation = (
     canvasStageRef,
     expandRightRail,
     ledgerActive,
+    storyActive,
     selectedScope,
     setSelectedScope,
     setDetailContext,
@@ -61,6 +62,13 @@ export const useCanvasNavigation = (
   } | null>(null);
   const tokenRef = useRef(0);
 
+  useEffect(() => {
+    if (storyActive) {
+      setFocusRequest(null);
+      setZoomCommand(null);
+    }
+  }, [storyActive]);
+
   // The table and the graph share one selection, so leaving the ledger lands on
   // the object that was being read instead of the fit-to-content corner.
   const wasLedgerActive = useRef(ledgerActive);
@@ -79,13 +87,14 @@ export const useCanvasNavigation = (
 
   const focusNode = useCallback(
     (nodeId: string) => {
+      closeStory();
       setOverviewOpen(false);
       if (scope !== null && !scope.nodeIds.has(nodeId)) setSelectedScope(null);
       state.session.select(nodeId);
       tokenRef.current += 1;
       setFocusRequest({ nodeId, token: tokenRef.current });
     },
-    [state.session, scope],
+    [state.session, scope, closeStory],
   );
 
   const resolveIssueTarget = useCallback(
@@ -119,6 +128,8 @@ export const useCanvasNavigation = (
     (issue: SensorIssue) => {
       const target = resolveIssueTarget(issue);
       if (target === null) return;
+      closeStory();
+      setOverviewOpen(false);
       if (target.kind === 'node') {
         if (scope !== null && !scope.nodeIds.has(target.id))
           setSelectedScope(null);
@@ -133,6 +144,7 @@ export const useCanvasNavigation = (
       if (ledgerActive) workspaceView.returnToGraph();
     },
     [
+      closeStory,
       expandRightRail,
       ledgerActive,
       resolveIssueTarget,
@@ -142,10 +154,14 @@ export const useCanvasNavigation = (
     ],
   );
 
-  const requestZoom = useCallback((direction: ZoomDirection) => {
-    tokenRef.current += 1;
-    setZoomCommand({ direction, token: tokenRef.current });
-  }, []);
+  const requestZoom = useCallback(
+    (direction: ZoomDirection) => {
+      if (storyActive) return;
+      tokenRef.current += 1;
+      setZoomCommand({ direction, token: tokenRef.current });
+    },
+    [storyActive],
+  );
 
   const revealOnGraph = useCallback(
     (nodeId: string) => {
@@ -154,10 +170,6 @@ export const useCanvasNavigation = (
     },
     [focusNode, workspaceView.returnToGraph],
   );
-  const revealFromStory = (nodeId: string) => {
-    closeStory();
-    revealOnGraph(nodeId);
-  };
 
   const openContextMap = () => {
     setZoomCommand(null);
@@ -206,7 +218,7 @@ export const useCanvasNavigation = (
     closeContextMap,
     openMapContext,
     revealOnGraph,
-    revealFromStory,
+    revealFromStory: revealOnGraph,
   };
 };
 

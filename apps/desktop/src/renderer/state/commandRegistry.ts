@@ -159,7 +159,7 @@ export const buildCommands = (
     {
       id: 'story.start',
       title: '放映业务流',
-      subtitle: '在业务旅程画布上逐步查看已声明的场景',
+      subtitle: '在领域故事图中逐步查看已声明的场景',
       category: 'view',
       icon: Clapperboard,
       keywords: ['story', 'playback', '场景'],
@@ -186,7 +186,7 @@ export const buildCommands = (
       shortcut: CHORDS.zoomSelection,
       icon: Search,
       keywords: ['zoom', 'selection', 'focus', '放大'],
-      disabled: !capabilities.hasSelection,
+      disabled: capabilities.storyActive || !capabilities.hasSelection,
       perform: handlers.zoomToSelection,
     },
     {
