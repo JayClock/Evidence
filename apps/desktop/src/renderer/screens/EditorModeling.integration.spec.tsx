@@ -9,7 +9,7 @@ import {
 import { describe, expect, it, vi } from 'vitest';
 import {
   projectStoryFacts,
-  simulateWhatIf,
+  extractExceptionStory,
 } from '@evidence-poc/evidence-agent';
 import {
   createDesktopStoryFixture,
@@ -160,7 +160,9 @@ describe('Editor modeling and patch review', () => {
     expect(
       story.getByRole('navigation', { name: '故事步骤' }),
     ).toHaveTextContent('交付请求');
-    expect(story.getByRole('textbox', { name: '假设问题' })).toBeVisible();
+    expect(
+      story.getByText(/当前示例缺少可用于本地判定的临界触发点/),
+    ).toBeVisible();
     expect(api.calls.prompt).toEqual([]);
     fireEvent.click(screen.getByRole('button', { name: '退出放映' }));
     drawer = await radar();
@@ -283,7 +285,6 @@ describe('Editor modeling and patch review', () => {
     const flowId = 'sale-payment';
     const asOf = '2026-04-01T10:00:00Z';
     const deadline = '2026-04-01T12:00:00Z';
-    const late = '2026-04-01T13:00:00Z';
     api.story.load = vi.fn(async ({ document: model, preferredFlowId }) => {
       const flows = resolveStoryTraces(model!);
       const flow =
@@ -294,20 +295,38 @@ describe('Editor modeling and patch review', () => {
         selected: { flow, projection: projectStoryFacts(flow, model) },
       };
     });
-    api.story.whatIf = vi.fn(async (input) =>
-      simulateWhatIf(
+    const exceptionStory =
+      '逾期未到账时，卖方提出退款请求，买方两天内退回货款，以退款确认收尾。';
+    api.story.extractExceptionStory = vi.fn(async (input) =>
+      extractExceptionStory(
         {
           model: input.document!,
           flow: resolveStoryTraces(input.document!)[0]!,
           currentStep: input.currentStep,
-          hypothesisQuestion: input.question,
-          hypothesis: { asOf: late },
+          triggerSummary: input.triggerSummary,
+          targetedRuleId: input.targetedRuleId,
+          exceptionStory: input.exceptionStory,
         },
         {
           agent: {
-            generate: async () => ({
-              businessImpactExplanation: '截止后仍未收到付款凭证。',
-            }),
+            generate: async ({ userPrompt }) => {
+              expect(JSON.parse(userPrompt)).toMatchObject({
+                exceptionStory,
+                targetedRuleId: 'rule.payment-late',
+              });
+              return {
+                kind: 'compensation_pair',
+                condition: '逾期未到账',
+                storySummary: '卖方提出退款请求，买方退回货款并出具退款确认。',
+                request: {
+                  label: '退款申请书',
+                  responsibleRoleRef: 'role.seller',
+                  deadlineMeaning: '两天内退回货款',
+                  fulfillmentAction: '退回货款',
+                },
+                confirmation: { label: '退款确认' },
+              };
+            },
           },
         },
       ),
@@ -566,29 +585,41 @@ describe('Editor modeling and patch review', () => {
     fireEvent.mouseDown(story.getByRole('tab', { name: '推演与分支' }), {
       button: 0,
     });
-    const question = '如果到 13:00 还没有收到付款凭证？';
-    fireEvent.change(story.getByRole('textbox', { name: '假设问题' }), {
-      target: { value: question },
+    fireEvent.click(story.getByRole('button', { name: /超过约定期限/ }));
+    expect(story.getByText('逾期未到账 · 触发违约')).toBeVisible();
+    expect(api.story.extractExceptionStory).not.toHaveBeenCalled();
+    const persistedBefore = api.calls.persistence.length;
+    fireEvent.change(
+      story.getByRole('textbox', { name: '讲出接下来的异常故事' }),
+      { target: { value: exceptionStory } },
+    );
+    fireEvent.click(story.getByRole('button', { name: '提取履约结构' }));
+    const form = within(
+      await story.findByRole('form', { name: '固化违约分支' }),
+    );
+    expect(form.getByLabelText('补救请求名称')).toHaveValue('退款申请书');
+    expect(form.getByLabelText('补救确认名称')).toHaveValue('退款确认');
+    expect(api.calls.persistence).toHaveLength(persistedBefore);
+    fireEvent.change(form.getByLabelText('补救请求名称'), {
+      target: { value: '退款请求' },
     });
-    fireEvent.click(story.getByRole('button', { name: '推演假设' }));
-    expect(await story.findByText('逾期未到账 · 触发违约')).toBeVisible();
-    const form = within(story.getByRole('form', { name: '固化违约分支' }));
-    for (const [name, value] of [
-      ['已确认的触发条件', '逾期未到账'],
-      ['补救请求名称', '退款请求'],
-      ['补救确认名称', '退款确认'],
-    ]) {
-      fireEvent.change(form.getByRole('textbox', { name }), {
-        target: { value },
-      });
-    }
-    fireEvent.click(form.getByRole('button', { name: '保存补救分支' }));
+    fireEvent.click(form.getByRole('button', { name: '确认并固化分支' }));
     const review = within(
       await story.findByRole('region', { name: '违约分支复核' }),
     );
     expect(review.getByText('挂载违约补偿')).toBeVisible();
     const after = api.calls.persistence.at(-1)!.document;
     const refund = after.entities.find(({ label }) => label === '退款请求')!;
+    expect(refund).toMatchObject({
+      responsibleRoleRef: 'role.seller',
+      fulfillmentAction: '退回货款',
+      attributes: expect.arrayContaining([
+        expect.objectContaining({
+          timeRole: 'deadline',
+          meaning: '两天内退回货款',
+        }),
+      ]),
+    });
     expect(after.relationships).toContainEqual(
       expect.objectContaining({
         flowKind: 'breach_compensation',

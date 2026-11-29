@@ -122,7 +122,7 @@ export const StoryOutlineSpine = ({
                       blocked && 'text-evidence-muted bg-evidence-hover',
                     )}
                     aria-current={active ? 'step' : undefined}
-                    disabled={!playback.ready}
+                    disabled={!playback.ready || blocked}
                     onClick={() => playback.jumpToStep(stepIndex)}
                   >
                     <Badge variant={active ? 'default' : 'outline'}>
@@ -145,7 +145,7 @@ export const StoryOutlineSpine = ({
                       size="xs"
                       variant="ghost"
                       aria-label={`推演第 ${stepIndex} 幕`}
-                      disabled={!playback.ready}
+                      disabled={!playback.ready || blocked}
                       onClick={() => onExploreStep(stepIndex)}
                     >
                       推演

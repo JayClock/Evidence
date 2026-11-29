@@ -160,6 +160,7 @@ export const StoryDrawer = ({
                     playback={playback}
                     aiConfigured={aiConfigured}
                     reviewPending={Boolean(review)}
+                    onReturnToCanvas={onReturnToCanvas}
                     onOpenBranchEntity={onOpenBranchEntity}
                     onPlayBranch={playBranch}
                   />

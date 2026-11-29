@@ -1,17 +1,28 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import {
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+} from 'react';
 import {
   createDomainGraph,
+  evaluateWhatIfTrigger,
+  type WhatIfTriggerEvaluation,
+  type WhatIfTrigger,
   type DomainGraph,
   type FlowScenarioTrace,
   type FlowStepTrace,
 } from '@evidence-poc/evidence-model-core';
-import type {
-  DomainModelDocument,
-  RecordBreachOutcomeInput,
+import {
+  isPartyRole,
+  type DomainModelDocument,
+  type RecordBreachOutcomeInput,
 } from '@evidence-poc/evidence-schema';
 import { previewJourneyStep } from './journeyPreview';
 import { sceneChecklist } from './sceneChecklist';
-import { stepRef, storyForks } from './storyForks';
+import { modeledStoryOutcomes, stepRef, storyForks } from './storyForks';
 import {
   blockedStoryScenes,
   evaluateWhatIfCapability,
@@ -19,8 +30,7 @@ import {
 } from './whatIfCapability';
 import type {
   StoryScene,
-  WhatIfChallenge,
-  WhatIfResult,
+  ExceptionStoryExtractionResult,
 } from '@evidence-poc/evidence-agent/browser';
 import type {
   EvidenceStoryApi,
@@ -145,7 +155,6 @@ export const useStoryPlayback = ({
     snapshotId:
       ready && factScene && !skipAi ? loaded?.result.snapshotId : undefined,
     scenes,
-    graph,
     index,
     generation: narrationGeneration,
     cacheOnly: !aiConfigured,
@@ -332,38 +341,13 @@ export const useStoryPlayback = ({
     [flow],
   );
 
-  const localCapability = useMemo(
+  const whatIfCapability = useMemo(
     () =>
       ready && graph
         ? evaluateWhatIfCapability(graph, flow.steps, step)
         : undefined,
     [ready, graph, flow, step],
   );
-  const whatIfCapability = useMemo(() => {
-    if (localCapability?.status !== 'eligible') return localCapability;
-    const enriched = narration.challenges?.filter(
-      (card) => aiConfigured || card.hypothesisDraft,
-    );
-    if (!enriched?.length) return localCapability;
-    const fallback = localCapability.challenges.filter(
-      (local) =>
-        !enriched.some(
-          (card) =>
-            card.id === local.id ||
-            card.question === local.question ||
-            (card.category === local.category &&
-              card.targetedRuleId === local.targetedRuleId),
-        ),
-    );
-    return { ...localCapability, challenges: [...enriched, ...fallback] };
-  }, [localCapability, narration.challenges, aiConfigured]);
-  const jumpToStep = (sequence: number) => {
-    if (!ready) return;
-    const target = flow.steps.findIndex((step) => step.sequence === sequence);
-    if (target < 0) return;
-    setIsPlaying(false);
-    moveTo(target);
-  };
   const openAtEntityExample = useCallback(
     (entityId: string) => {
       if (ready) {
@@ -395,113 +379,124 @@ export const useStoryPlayback = ({
     [ready, flow, step, index, moveTo, document, activeFlowId],
   );
 
-  // Sandbox state is scoped to the entire displayed revision, not just its step.
-  const sandboxKey = useMemo(
+  const sandboxKey = useMemo(() => ({}), [requestKey, step]);
+  const extractionKey = useMemo(
     () => ({}),
-    [requestKey, aiConfigured, narrationGeneration, step],
+    [sandboxKey, aiConfigured, narrationGeneration],
   );
-  const currentSandboxKey = useRef<typeof sandboxKey | null>(sandboxKey);
-  currentSandboxKey.current = sandboxKey;
-  const pendingSandbox = useRef<{ key: object } | null>(null);
-  const [sandbox, setSandbox] = useState<{
+  const currentKey = useRef<object | null>(null);
+  const pendingExtraction = useRef<object | null>(null);
+  useLayoutEffect(() => {
+    currentKey.current = extractionKey;
+    return () => {
+      currentKey.current = null;
+      pendingExtraction.current = null;
+    };
+  }, [extractionKey]);
+  const [trial, setTrial] = useState<{
     key: object;
-    loading: boolean;
-    result?: WhatIfResult;
+    evaluation?: WhatIfTriggerEvaluation;
     error?: string;
   }>();
-  const clearWhatIf = useCallback(() => {
-    pendingSandbox.current = null;
-    setSandbox(undefined);
+  const [extractionState, setExtraction] = useState<{
+    key: object;
+    loading: boolean;
+    result?: ExceptionStoryExtractionResult;
+    error?: string;
+  }>();
+  const activeTrial = trial?.key === sandboxKey ? trial : undefined;
+  const activeEvaluation = activeTrial?.evaluation;
+  const extraction =
+    extractionState?.key === extractionKey ? extractionState : undefined;
+  const clearExtraction = useCallback(() => {
+    pendingExtraction.current = null;
+    setExtraction(undefined);
   }, []);
-  const askWhatIf = useCallback(
-    async (
-      question: string,
-      {
-        allowSpeculative = false,
-        challenge,
-      }: { allowSpeculative?: boolean; challenge?: WhatIfChallenge } = {},
-    ) => {
-      const picked =
-        !allowSpeculative && challenge?.question === question
-          ? challenge
-          : undefined;
-      const requiredStatus = allowSpeculative ? 'missing_rules' : 'eligible';
-      if (
-        (!aiConfigured && !picked?.hypothesisDraft) ||
-        whatIfCapability?.status !== requiredStatus ||
-        !flow ||
-        !step ||
-        !question.trim() ||
-        currentSandboxKey.current !== sandboxKey ||
-        pendingSandbox.current?.key === sandboxKey
-      )
-        return;
-      const job = { key: sandboxKey };
-      pendingSandbox.current = job;
-      setIsPlaying(false);
-      setSandbox({ key: sandboxKey, loading: true });
-      try {
-        const result = await api.whatIf({
-          rootPath,
-          document,
-          flowId: flow.flowId,
-          currentStep: { storyId: step.storyId, stepId: step.stepId },
-          stepHash: step.stepHash,
-          question,
-          ...(picked?.hypothesisDraft
-            ? { hypothesisDraft: picked.hypothesisDraft }
-            : {}),
-          ...(picked?.targetedRuleId
-            ? { targetedRuleId: picked.targetedRuleId }
-            : {}),
-          ...(!aiConfigured ? { localOnly: true } : {}),
-          ...(allowSpeculative ? { allowSpeculative: true } : {}),
+  const resetSceneTrial = useCallback(() => {
+    setTrial(undefined);
+    clearExtraction();
+  }, [clearExtraction]);
+  const selectWhatIfTrigger = (trigger: WhatIfTrigger) => {
+    if (
+      !ready ||
+      !graph ||
+      whatIfCapability?.status !== 'eligible' ||
+      currentKey.current !== extractionKey
+    )
+      return;
+    const selected = whatIfCapability.triggers.find(
+      ({ id }) => id === trigger.id,
+    );
+    if (!selected || selected === activeEvaluation?.trigger) return;
+    setIsPlaying(false);
+    clearExtraction();
+    try {
+      setTrial({
+        key: sandboxKey,
+        evaluation: evaluateWhatIfTrigger(graph, flow.steps, step, selected),
+      });
+    } catch (cause) {
+      setTrial({ key: sandboxKey, error: messageOf(cause) });
+    }
+  };
+  const hasSandboxBreach = hasWhatIfBreach(activeEvaluation);
+  const breachedStep = hasSandboxBreach ? step?.sequence : undefined;
+  const canTellException =
+    hasSandboxBreach || whatIfCapability?.status === 'missing_rules';
+  const extractExceptionStory = async (storyText: string) => {
+    const exceptionStory = storyText.trim();
+    if (
+      !ready ||
+      !aiConfigured ||
+      !canTellException ||
+      !exceptionStory ||
+      currentKey.current !== extractionKey ||
+      pendingExtraction.current
+    )
+      return;
+    setIsPlaying(false);
+    const job = {};
+    pendingExtraction.current = job;
+    setExtraction({ key: extractionKey, loading: true });
+    const active = () =>
+      currentKey.current === extractionKey && pendingExtraction.current === job;
+    try {
+      const result = await api.extractExceptionStory({
+        rootPath,
+        document,
+        flowId: flow.flowId,
+        currentStep: { storyId: step.storyId, stepId: step.stepId },
+        stepHash: step.stepHash,
+        exceptionStory,
+        ...(activeEvaluation && {
+          triggerSummary: activeEvaluation.trigger.triggerSummary,
+          targetedRuleId: activeEvaluation.trigger.targetedRuleId,
+        }),
+      });
+      if (active())
+        setExtraction({ key: extractionKey, loading: false, result });
+    } catch (cause) {
+      if (active())
+        setExtraction({
+          key: extractionKey,
+          loading: false,
+          error: messageOf(cause),
         });
-        if (
-          currentSandboxKey.current === sandboxKey &&
-          pendingSandbox.current === job
-        )
-          setSandbox({ key: sandboxKey, loading: false, result });
-      } catch (cause) {
-        if (
-          currentSandboxKey.current === sandboxKey &&
-          pendingSandbox.current === job
-        )
-          setSandbox({
-            key: sandboxKey,
-            loading: false,
-            error: messageOf(cause),
-          });
-      } finally {
-        if (pendingSandbox.current === job) pendingSandbox.current = null;
-      }
-    },
-    [
-      api,
-      aiConfigured,
-      whatIfCapability?.status,
-      flow,
-      step,
-      sandboxKey,
-      rootPath,
-      document,
-    ],
-  );
-  useEffect(
-    () => () => {
-      currentSandboxKey.current = null;
-    },
-    [],
-  );
-
-  const currentSandbox = sandbox?.key === sandboxKey ? sandbox : undefined;
-  const result = currentSandbox?.result;
-  const hasSandboxBreach = !!step && !!result && hasWhatIfBreach(step, result);
-  const breachedStep = hasSandboxBreach ? step.sequence : undefined;
+    } finally {
+      if (active()) pendingExtraction.current = null;
+    }
+  };
   const blockedScenes = useMemo(
     () => blockedStoryScenes(scenes, breachedStep),
     [scenes, breachedStep],
   );
+  const jumpToStep = (sequence: number) => {
+    if (!ready || blockedScenes.has(sequence)) return;
+    const target = flow.steps.findIndex((step) => step.sequence === sequence);
+    if (target < 0) return;
+    setIsPlaying(false);
+    moveTo(target);
+  };
   const nextStep = flow?.steps[nextIndex];
   const nextBlocked =
     nextStep !== undefined && blockedScenes.has(nextStep.sequence);
@@ -519,20 +514,39 @@ export const useStoryPlayback = ({
     return () => clearTimeout(timer);
   }, [isPlaying, canNext, nextIndex, moveTo, speed]);
 
-  const writable = onRecordBreachOutcome !== undefined;
-  const promotionRequests = useMemo(() => {
-    if (
-      !ready ||
-      step.inherited ||
-      !writable ||
-      !hasSandboxBreach ||
-      !graph ||
-      step.entityKind !== 'fulfillment_request'
-    )
-      return [];
-    const request = graph.fulfillmentPair(step.entityId)?.request;
-    return request ? [request] : [];
-  }, [ready, writable, hasSandboxBreach, graph, step]);
+  const request =
+    ready && graph ? graph.fulfillmentPair(step.entityId)?.request : undefined;
+  const availableRoles = useMemo(
+    () =>
+      request?.contextRef && graph
+        ? graph.entitiesInContext(request.contextRef).filter(isPartyRole)
+        : [],
+    [request, graph],
+  );
+  const modeledOutcomes = useMemo(
+    () =>
+      activeEvaluation && graph && step
+        ? modeledStoryOutcomes(graph, flows, step)
+        : [],
+    [activeEvaluation, graph, flows, step],
+  );
+  const challengedRuleLabel =
+    extraction?.result?.kind === 'rule_challenge' &&
+    extraction.result.targetRuleId
+      ? graph?.getRule(extraction.result.targetRuleId)?.label
+      : undefined;
+  const extractedDraft =
+    extraction?.result?.kind === 'compensation_pair' ||
+    extraction?.result?.kind === 'terminal_escalation'
+      ? extraction.result
+      : undefined;
+  const promotionRequest =
+    onRecordBreachOutcome &&
+    !step?.inherited &&
+    canTellException &&
+    (!extraction?.result || extractedDraft)
+      ? request
+      : undefined;
 
   // A newly modeled branch is a possible response, not an event in the example.
   const [promoted, setPromoted] = useState<{
@@ -551,8 +565,8 @@ export const useStoryPlayback = ({
       !parent ||
       !step ||
       step.inherited ||
-      currentSandboxKey.current !== sandboxKey ||
-      !promotionRequests.some(({ id }) => id === input.requestRef)
+      currentKey.current !== extractionKey ||
+      promotionRequest?.id !== input.requestRef
     )
       throw new Error('当前步骤或推演结果已变化，请重新核对。');
     setIsPlaying(false);
@@ -680,14 +694,22 @@ export const useStoryPlayback = ({
     },
     whatIfCapability,
     jumpToStep,
-    askWhatIf,
-    clearWhatIf,
-    sandbox: currentSandbox,
-    promotionRequests,
+    selectWhatIfTrigger,
+    activeEvaluation,
+    evaluationError: activeTrial?.error,
+    extraction,
+    extractedDraft,
+    canTellException,
+    extractExceptionStory,
+    clearExtraction,
+    promotionRequest,
+    availableRoles,
+    modeledOutcomes,
+    challengedRuleLabel,
     hasSandboxBreach,
     breachedStep,
     blockedScenes,
-    resetSceneTrial: clearWhatIf,
+    resetSceneTrial,
     promoteBreachOutcome,
   };
 };

@@ -53,4 +53,14 @@ describe('FulfillmentPairSection', () => {
     expect(breach).toHaveAttribute('aria-readonly', 'true');
     expect(region.queryByRole('combobox')).toBeNull();
   });
+
+  it('shows the receipt-only rule that playback sends back for review', () => {
+    const document = createDesktopFixture();
+    const rule = document.rules[0]!;
+    rule.bindings = { receipt: { ref: 'evidence.confirmation' } };
+    rule.expression = 'receipt != null';
+    expect(
+      setup(document).getByRole('textbox', { name: `${rule.id} CEL 表达式` }),
+    ).toHaveTextContent(rule.expression);
+  });
 });

@@ -1,13 +1,62 @@
 import type {
+  DomainGraph,
   FlowScenarioTrace,
   FlowStepTrace,
 } from '@evidence-poc/evidence-model-core';
+import type { TerminalRemedyKind } from '@evidence-poc/evidence-schema';
+
+export const remedyLabels: Record<TerminalRemedyKind, string> = {
+  lawsuit: '诉讼',
+  arbitration: '仲裁',
+  contract_termination: '解除合同',
+};
 
 export const stepRef = (step: FlowStepTrace) =>
   `${step.storyId}#${step.stepId}`;
 export interface StoryFork {
   flow: FlowScenarioTrace;
   step: FlowStepTrace;
+}
+
+/** A modeled remedy may predate its story or belong to another example of the same request. */
+export function modeledStoryOutcomes(
+  graph: DomainGraph,
+  flows: readonly FlowScenarioTrace[],
+  step: FlowStepTrace,
+) {
+  return graph.breachOutcomesOf(step.entityId).map((branch) => {
+    const entity =
+      branch.kind === 'compensation_pair'
+        ? branch.compensation.request
+        : branch.handoff;
+    const forks = flows.filter(
+      ({ forkedFrom, steps }) =>
+        forkedFrom &&
+        steps.find((s) => !s.inherited)?.entityId === entity.id &&
+        steps.some(
+          (s) =>
+            s.storyId === forkedFrom.storyId &&
+            s.stepId === forkedFrom.stepId &&
+            s.entityId === step.entityId,
+        ),
+    );
+    const fork =
+      forks.find(
+        ({ forkedFrom }) =>
+          forkedFrom?.storyId === step.storyId &&
+          forkedFrom.stepId === step.stepId,
+      ) ?? forks[0];
+    const disposition =
+      branch.kind === 'terminal_escalation'
+        ? `${remedyLabels[branch.remedyKind]} · ${entity.label}`
+        : [
+            `补救请求《${entity.label}》`,
+            ...branch.compensation.confirmations.map(
+              ({ label }) => `确认凭据《${label}》`,
+            ),
+          ].join('，');
+    return { entity, condition: branch.edge.notes, disposition, fork };
+  });
 }
 
 /** Attach each direct child to its parent's authored step, even for repeated work objects. */

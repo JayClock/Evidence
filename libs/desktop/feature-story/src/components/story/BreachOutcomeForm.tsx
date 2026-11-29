@@ -5,12 +5,7 @@ import {
   type TerminalRemedyKind,
 } from '@evidence-poc/evidence-schema';
 import type { StoryPlaybackController } from '../../state/useStoryPlayback';
-
-const remedies: Record<TerminalRemedyKind, string> = {
-  lawsuit: '诉讼',
-  arbitration: '仲裁',
-  contract_termination: '解除合同',
-};
+import { remedyLabels } from '../../state/storyForks';
 const fieldClass =
   'w-full rounded border border-evidence-line bg-evidence-surface px-2 py-1';
 
@@ -55,18 +50,91 @@ function outcomeError(cause: unknown) {
   return '分支未能保存，请复核触发条件和处置约定后重试。';
 }
 
+type OutcomeDraft = NonNullable<StoryPlaybackController['extractedDraft']>;
+
+function TextField({
+  label,
+  name,
+  initial,
+  required = false,
+}: {
+  label: string;
+  name: string;
+  initial?: string;
+  required?: boolean;
+}) {
+  const id = useId();
+  return (
+    <div className="flex flex-col gap-1">
+      <label htmlFor={id}>{label}</label>
+      <input
+        id={id}
+        name={name}
+        defaultValue={initial}
+        required={required}
+        pattern={required ? '.*\\S.*' : undefined}
+        className={fieldClass}
+      />
+    </div>
+  );
+}
+
+function RoleField({
+  label,
+  name,
+  initial,
+  roles,
+}: {
+  label: string;
+  name: string;
+  initial?: string;
+  roles: StoryPlaybackController['availableRoles'];
+}) {
+  const id = useId();
+  return (
+    <div className="flex flex-col gap-1">
+      <label htmlFor={id}>{label}</label>
+      <select
+        id={id}
+        name={name}
+        defaultValue={initial ?? ''}
+        className={fieldClass}
+      >
+        <option value="">待明确</option>
+        {roles.map(({ id, label }) => (
+          <option key={id} value={id}>
+            {label}
+          </option>
+        ))}
+      </select>
+    </div>
+  );
+}
+
 const BreachOutcomeForm = ({
   formId,
   playback,
+  extractedDraft,
 }: {
   formId: string;
+  extractedDraft?: OutcomeDraft;
   playback: StoryPlaybackController;
 }) => {
   const id = useId();
-  const [compensation, setCompensation] = useState(true);
+  const pair =
+    extractedDraft?.kind === 'compensation_pair' ? extractedDraft : undefined;
+  const terminal =
+    extractedDraft?.kind === 'terminal_escalation' ? extractedDraft : undefined;
+  const [compensation, setCompensation] = useState(!terminal);
+  const [remedy, setRemedy] = useState<TerminalRemedyKind | ''>(
+    terminal?.remedyKind ?? '',
+  );
+  const [handoffLabel, setHandoffLabel] = useState(
+    terminal?.handoffLabel ?? '',
+  );
   const [error, setError] = useState('');
   const [submitting, setSubmitting] = useState(false);
-  const [request] = playback.promotionRequests;
+  const request = playback.promotionRequest;
   if (!request) return null;
   const chooseCompensation = (selected: boolean) => {
     setCompensation(selected);
@@ -86,9 +154,6 @@ const BreachOutcomeForm = ({
         const data = new FormData(event.currentTarget);
         const value = (name: string) => String(data.get(name) ?? '').trim();
         const branch = crypto.randomUUID();
-        const remedy = TERMINAL_REMEDY_KINDS.find(
-          (option) => option === value('remedy'),
-        );
         if (!compensation && !remedy) return;
         setError('');
         setSubmitting(true);
@@ -96,26 +161,33 @@ const BreachOutcomeForm = ({
           await playback.promoteBreachOutcome({
             requestRef: request.id,
             condition: value('condition'),
-            outcome: remedy
-              ? {
-                  kind: 'terminal_escalation',
-                  remedyKind: remedy,
-                  handoff: {
-                    id: `evidence.handoff-${branch}`,
-                    label: `${remedies[remedy]}移交凭证`,
+            outcome:
+              !compensation && remedy
+                ? {
+                    kind: 'terminal_escalation',
+                    remedyKind: remedy,
+                    handoff: {
+                      id: `evidence.handoff-${branch}`,
+                      label: value('handoffLabel'),
+                      responsibleRoleRef: value('handoffRole') || undefined,
+                    },
+                  }
+                : {
+                    kind: 'compensation_pair',
+                    request: {
+                      id: `request.compensation-${branch}`,
+                      label: value('requestLabel'),
+                      fulfillmentAction: value('action') || undefined,
+                      deadlineMeaning: value('deadline') || undefined,
+                      responsibleRoleRef: value('requestRole') || undefined,
+                    },
+                    confirmation: {
+                      id: `confirmation.compensation-${branch}`,
+                      label: value('confirmationLabel'),
+                      responsibleRoleRef:
+                        value('confirmationRole') || undefined,
+                    },
                   },
-                }
-              : {
-                  kind: 'compensation_pair',
-                  request: {
-                    id: `request.compensation-${branch}`,
-                    label: value('requestLabel'),
-                  },
-                  confirmation: {
-                    id: `confirmation.compensation-${branch}`,
-                    label: value('confirmationLabel'),
-                  },
-                },
           });
         } catch (cause) {
           setError(outcomeError(cause));
@@ -127,21 +199,25 @@ const BreachOutcomeForm = ({
       <h3 id={id} className="font-medium">
         固化违约分支
       </h3>
-      <p className="text-evidence-muted">
-        填写双方已确认的触发条件和处置约定，提交后可复核或撤销。
-      </p>
+      {extractedDraft ? (
+        <div>
+          <h4 className="font-medium">AI 对故事的理解</h4>
+          <p>{extractedDraft.storySummary}</p>
+        </div>
+      ) : (
+        <p className="text-evidence-muted">
+          填写双方已确认的触发条件和处置约定。
+        </p>
+      )}
       <fieldset disabled={submitting} className="flex min-w-0 flex-col gap-2">
         <legend className="sr-only">处置约定</legend>
         <p>原履约请求：{request.label}</p>
-        <label className="flex flex-col gap-1">
-          已确认的触发条件
-          <input
-            name="condition"
-            required
-            pattern=".*\S.*"
-            className={fieldClass}
-          />
-        </label>
+        <TextField
+          name="condition"
+          label="已确认的触发条件"
+          initial={extractedDraft?.condition}
+          required
+        />
         <fieldset className="flex min-w-0 flex-col gap-2">
           <legend className="mb-1">处置方式</legend>
           <OutcomeChoice
@@ -159,47 +235,96 @@ const BreachOutcomeForm = ({
         </fieldset>
         {compensation ? (
           <>
-            <label className="flex flex-col gap-1">
-              补救请求名称
-              <input
-                name="requestLabel"
-                required
-                pattern=".*\S.*"
-                className={fieldClass}
-              />
-            </label>
-            <label className="flex flex-col gap-1">
-              补救确认名称
-              <input
-                name="confirmationLabel"
-                required
-                pattern=".*\S.*"
-                className={fieldClass}
-              />
-            </label>
+            <TextField
+              name="requestLabel"
+              label="补救请求名称"
+              initial={pair?.request.label}
+              required
+            />
+            <RoleField
+              name="requestRole"
+              label="补救请求方"
+              initial={pair?.request.responsibleRoleRef}
+              roles={playback.availableRoles}
+            />
+            <TextField
+              name="action"
+              label="约定履约动作"
+              initial={pair?.request.fulfillmentAction}
+            />
+            <TextField
+              name="deadline"
+              label="截止期限含义"
+              initial={pair?.request.deadlineMeaning}
+            />
+            <TextField
+              name="confirmationLabel"
+              label="补救确认名称"
+              initial={pair?.confirmation.label}
+              required
+            />
+            <RoleField
+              name="confirmationRole"
+              label="出具确认方"
+              initial={pair?.confirmation.responsibleRoleRef}
+              roles={playback.availableRoles}
+            />
           </>
         ) : (
-          <label className="flex flex-col gap-1">
-            救济方式
+          <>
+            <label htmlFor={id + '-remedy'}>救济方式</label>
             <select
+              id={id + '-remedy'}
               name="remedy"
-              defaultValue=""
+              value={remedy}
               required
               className={fieldClass}
+              onChange={(event) => {
+                const selected = TERMINAL_REMEDY_KINDS.find(
+                  (kind) => kind === event.target.value,
+                );
+                if (!selected) return;
+                if (
+                  !handoffLabel ||
+                  (remedy && handoffLabel === remedyLabels[remedy] + '移交凭证')
+                )
+                  setHandoffLabel(remedyLabels[selected] + '移交凭证');
+                setRemedy(selected);
+              }}
             >
               <option value="" disabled>
                 选择已约定的方式
               </option>
               {TERMINAL_REMEDY_KINDS.map((option) => (
                 <option key={option} value={option}>
-                  {remedies[option]}
+                  {remedyLabels[option]}
                 </option>
               ))}
             </select>
-          </label>
+            <label htmlFor={id + '-handoff'}>移交凭证名称</label>
+            <input
+              id={id + '-handoff'}
+              name="handoffLabel"
+              required
+              pattern=".*\S.*"
+              className={fieldClass}
+              value={handoffLabel}
+              onChange={(event) => setHandoffLabel(event.target.value)}
+            />
+            <RoleField
+              name="handoffRole"
+              label="移交责任方"
+              initial={terminal?.responsibleRoleRef}
+              roles={playback.availableRoles}
+            />
+          </>
         )}
         <Button type="submit" variant="default" className="self-start">
-          {compensation ? '保存补救分支' : '保存救济分支'}
+          {extractedDraft
+            ? '确认并固化分支'
+            : compensation
+              ? '保存补救分支'
+              : '保存救济分支'}
         </Button>
       </fieldset>
       {error ? (
@@ -213,26 +338,39 @@ const BreachOutcomeForm = ({
 
 export const BreachOutcomeDisclosure = ({
   playback,
+  initiallyExpanded,
+  extractedDraft,
 }: {
   playback: StoryPlaybackController;
+  initiallyExpanded: boolean;
+  extractedDraft?: OutcomeDraft;
 }) => {
   const id = useId();
-  const [expanded, setExpanded] = useState(playback.breachedStep !== undefined);
+  const [expanded, setExpanded] = useState(initiallyExpanded);
   return (
     <div className="flex flex-col items-start gap-2 border-t border-evidence-line pt-3">
-      {!expanded ? <p>已触发违约，可约定履约补救或启动终极救济。</p> : null}
       <Button
         type="button"
         aria-expanded={expanded}
-        aria-controls={expanded ? id : undefined}
+        aria-controls={id}
         onClick={() => {
           if (!expanded && playback.isPlaying) playback.togglePlaying();
           setExpanded(!expanded);
         }}
       >
-        {expanded ? '收起分支表单' : '固化违约分支…'}
+        {expanded
+          ? '收起分支表单'
+          : extractedDraft
+            ? '展开草案复核'
+            : '手工填写处置约定'}
       </Button>
-      {expanded ? <BreachOutcomeForm formId={id} playback={playback} /> : null}
+      <div id={id} hidden={!expanded} className="w-full">
+        <BreachOutcomeForm
+          formId={`${id}-form`}
+          playback={playback}
+          extractedDraft={extractedDraft}
+        />
+      </div>
     </div>
   );
 };

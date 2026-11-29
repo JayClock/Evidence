@@ -1,6 +1,8 @@
 import {
-  buildDeterministicFallbackChallenges,
+  buildDeterministicWhatIfTriggers,
   whatIfRulesForStep,
+  type WhatIfTrigger,
+  type WhatIfTriggerEvaluation,
   type DomainGraph,
   type FlowStepTrace,
 } from '@evidence-poc/evidence-model-core';
@@ -9,24 +11,10 @@ import {
   isFulfillmentRequest,
 } from '@evidence-poc/evidence-schema';
 import { stepRef } from './storyForks';
-import type {
-  StoryScene,
-  WhatIfChallenge,
-  WhatIfResult,
-} from '@evidence-poc/evidence-agent/browser';
+import type { StoryScene } from '@evidence-poc/evidence-agent/browser';
 
-export function hasWhatIfBreach(
-  step: FlowStepTrace,
-  result: WhatIfResult,
-): boolean {
-  if (step.entityKind !== 'fulfillment_request' || result.isSpeculative)
-    return false;
-  return (
-    result.ruleOutcomes.some(
-      ({ kind, result }) => kind === 'breach' && result,
-    ) || result.completionGap?.requestId === step.entityId
-  );
-}
+export const hasWhatIfBreach = (evaluation?: WhatIfTriggerEvaluation) =>
+  evaluation?.breached === true;
 
 /** The projection lists direct prerequisites in causal order. */
 export function blockedStoryScenes(
@@ -58,7 +46,7 @@ export type WhatIfCapability =
   | { readonly status: 'missing_rules' }
   | {
       readonly status: 'eligible';
-      readonly challenges: readonly WhatIfChallenge[];
+      readonly triggers: readonly WhatIfTrigger[];
     };
 
 function requestTarget(
@@ -139,6 +127,6 @@ export function evaluateWhatIfCapability(
   }
   return {
     status: 'eligible',
-    challenges: buildDeterministicFallbackChallenges(graph, steps, step, rules),
+    triggers: buildDeterministicWhatIfTriggers(graph, steps, step, rules),
   };
 }

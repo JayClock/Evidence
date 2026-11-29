@@ -1,9 +1,5 @@
 import { useEffect, useEffectEvent, useMemo, useState } from 'react';
 import {
-  whatIfRulesForStep,
-  type DomainGraph,
-} from '@evidence-poc/evidence-model-core';
-import {
   storyHistoryItem,
   type StoryScene,
 } from '@evidence-poc/evidence-agent/browser';
@@ -14,10 +10,7 @@ import type {
 } from '@evidence-poc/desktop-contracts/story';
 
 type Entry = { historyKey: string } & (
-  | ({ kind: 'ready' } & Pick<
-      StoryEnrichStepResult,
-      'narrative' | 'challenges'
-    >)
+  | ({ kind: 'ready' } & Pick<StoryEnrichStepResult, 'narrative'>)
   | { kind: 'miss' | 'failed' }
 );
 const EMPTY_ENTRIES: ReadonlyMap<number, Entry> = new Map();
@@ -27,13 +20,7 @@ const planWindow = (
   scenes: readonly StoryScene[],
   index: number,
   entries: ReadonlyMap<number, Entry>,
-  graph: DomainGraph | undefined,
 ) => {
-  const canEnrich = (scene: StoryScene) =>
-    scene.narrative.status === 'baseline' ||
-    (scene.narrative.status === 'authored' &&
-      graph &&
-      whatIfRulesForStep(graph, scene.activity.workObject.entityId).length > 0);
   const history: NonNullable<ReturnType<typeof storyHistoryItem>>[] = [];
   let historyKey = '';
   const entryFor = (scene: StoryScene) => {
@@ -55,7 +42,7 @@ const planWindow = (
   const current = scenes[index];
   const entry = current && entryFor(current);
   if (!current) return { history, historyKey, entry };
-  if (canEnrich(current) && !entry)
+  if (current.narrative.status === 'baseline' && !entry)
     return { history, historyKey, entry, target: current };
   const confirmed = storyHistoryItem(
     entry?.kind === 'ready' && current.narrative.status !== 'authored'
@@ -70,7 +57,10 @@ const planWindow = (
     history,
     historyKey,
     entry,
-    target: next && canEnrich(next) && !entryFor(next) ? next : undefined,
+    target:
+      next?.narrative.status === 'baseline' && !entryFor(next)
+        ? next
+        : undefined,
   };
 };
 
@@ -79,7 +69,6 @@ export const useStoryNarration = ({
   rootPath,
   snapshotId,
   scenes,
-  graph,
   index,
   generation,
   cacheOnly,
@@ -88,7 +77,6 @@ export const useStoryNarration = ({
   rootPath: string;
   snapshotId: string | undefined;
   scenes: readonly StoryScene[] | undefined;
-  graph: DomainGraph | undefined;
   index: number;
   generation: number;
   cacheOnly: boolean;
@@ -104,10 +92,8 @@ export const useStoryNarration = ({
   const entries = settled?.scope === scope ? settled.entries : EMPTY_ENTRIES;
   const plan = useMemo(
     () =>
-      snapshotId && scenes
-        ? planWindow(scenes, index, entries, graph)
-        : undefined,
-    [snapshotId, scenes, index, entries, graph],
+      snapshotId && scenes ? planWindow(scenes, index, entries) : undefined,
+    [snapshotId, scenes, index, entries],
   );
   const target = plan?.target;
   const historyKey = plan?.historyKey ?? '';
@@ -152,7 +138,6 @@ export const useStoryNarration = ({
               kind: 'ready',
               historyKey,
               narrative: result.narrative,
-              challenges: result.challenges,
             });
           else
             commit({
@@ -177,7 +162,6 @@ export const useStoryNarration = ({
   const authored = current?.narrative.status === 'authored';
   return {
     draft: authored ? undefined : confirmed?.narrative,
-    challenges: confirmed?.challenges,
     running:
       !authored && !cacheOnly && target !== undefined && target === current,
     incomplete: !authored && plan?.entry?.kind === 'failed',

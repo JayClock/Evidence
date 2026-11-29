@@ -7,10 +7,7 @@ import {
   within,
 } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
-import {
-  projectStoryFacts,
-  simulateWhatIf,
-} from '@evidence-poc/evidence-agent';
+import { projectStoryFacts } from '@evidence-poc/evidence-agent';
 import type { StoryInvalidatedEvent } from '@evidence-poc/desktop-contracts/story';
 import {
   createDesktopStoryFixture,
@@ -197,7 +194,9 @@ describe('Editor playback', () => {
       screen.getByRole('region', { name: 'What-If 业务沙盘' }),
     );
     expect(sandbox.getByText(/履约确认记录已达成的履约结果/)).toBeVisible();
-    expect(sandbox.queryByRole('textbox', { name: '假设问题' })).toBeNull();
+    expect(
+      sandbox.queryByRole('textbox', { name: '讲出接下来的异常故事' }),
+    ).toBeNull();
     fireEvent.click(sandbox.getByRole('button', { name: /^前往「交付请求/ }));
     expect(screen.getByText('第 2/3 步')).toBeVisible();
     fireEvent.click(screen.getByRole('button', { name: /^退款请求（/ }));
@@ -259,7 +258,7 @@ describe('Editor playback', () => {
     expect(api.story.load).not.toHaveBeenCalled();
   });
 
-  it('records and reverts a lawsuit after an offline overdue request challenge', async () => {
+  it('records and reverts a lawsuit after evaluating an overdue request offline', async () => {
     const document = createDesktopStoryFixture();
     const [, requestStep, confirmationStep] = document.stories[0]!.steps;
     requestStep.values = {
@@ -309,23 +308,7 @@ describe('Editor playback', () => {
         selected: { flow, projection: projectStoryFacts(flow, model) },
       };
     };
-    api.story.whatIf = vi.fn<typeof api.story.whatIf>(async (input) => {
-      const model = input.document!;
-      const flow = resolveStoryTraces(model).find(
-        ({ flowId }) => flowId === input.flowId,
-      )!;
-      return simulateWhatIf(
-        {
-          model,
-          flow,
-          currentStep: input.currentStep,
-          hypothesisQuestion: input.question,
-          hypothesis: input.hypothesisDraft,
-          ruleId: input.targetedRuleId,
-        },
-        { explanation: 'local' },
-      );
-    });
+    api.story.extractExceptionStory = vi.fn();
     render(
       <AiConfigurationProvider>
         <EditorScreen rootPath="/models/procurement" />
@@ -344,24 +327,17 @@ describe('Editor playback', () => {
     const sandbox = within(
       details.getByRole('tabpanel', { name: '推演与分支' }),
     );
-    fireEvent.click(
-      sandbox.getByRole('button', { name: /时效逾期 · 超过约定期限/ }),
-    );
-    expect(api.story.whatIf).not.toHaveBeenCalled();
-    expect(next).toBeEnabled();
-    expect(sandbox.queryByRole('form', { name: '固化违约分支' })).toBeNull();
-    fireEvent.click(sandbox.getByRole('button', { name: '推演假设' }));
+    fireEvent.click(sandbox.getByRole('button', { name: /超过约定期限/ }));
+    expect(api.story.extractExceptionStory).not.toHaveBeenCalled();
     expect(
-      await sandbox.findByRole('list', { name: '履约推演结论' }),
+      sandbox.getByRole('list', { name: '履约推演结论' }),
     ).toHaveTextContent('未按期交付 · 触发违约');
-    expect(api.story.whatIf).toHaveBeenCalledWith(
-      expect.objectContaining({
-        currentStep: { storyId: 'procurement', stepId: requestStep.id },
-        targetedRuleId: 'rule.delivery-timeout',
-        hypothesisDraft: { asOf: '2026-11-12T09:00:00.000Z' },
-        localOnly: true,
-      }),
-    );
+    expect(
+      sandbox.getByRole('region', { name: '合同已有处置约定' }),
+    ).toHaveTextContent('请求过期且未交付');
+    expect(
+      sandbox.getByRole('button', { name: '放映约定分支「仲裁移交」' }),
+    ).toBeEnabled();
     expect(
       sandbox.getByRole('region', { name: '下游协同阻断' }),
     ).toHaveTextContent('第 3 幕 · 交付确认');

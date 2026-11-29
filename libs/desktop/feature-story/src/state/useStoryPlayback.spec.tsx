@@ -8,7 +8,7 @@ import type {
   StoryLoadInput,
   StorySnapshot,
 } from '@evidence-poc/desktop-contracts/story';
-import type { WhatIfResult } from '@evidence-poc/evidence-agent/browser';
+import type { ExceptionStoryExtractionResult } from '@evidence-poc/evidence-agent/browser';
 import type { DomainModelDocument } from '@evidence-poc/evidence-schema';
 import { installDesktopApi } from '@evidence-poc/desktop-testing/desktopApi';
 import { storyFlow, storySnapshot } from '@evidence-poc/desktop-testing/story';
@@ -48,7 +48,7 @@ const setup = (enabled = true) => {
       listeners.add(listener);
       return () => listeners.delete(listener);
     },
-    whatIf: vi.fn(),
+    extractExceptionStory: vi.fn(),
   });
   const onInvalidated = vi.fn(async () => undefined);
   const invalidate = (rootPath = '/models/test', kind?: 'narration') =>
@@ -125,7 +125,7 @@ describe('story playback', () => {
     expect(enrichStep).toHaveBeenCalledOnce();
   });
 
-  it('prefetches challenges for an authored fulfillment step without changing its prose or authorship', async () => {
+  it('skips narration for authored requests and their authored successors', async () => {
     const { hook, load, flow, pending, tick } = setup();
     load.mockResolvedValue(
       storySnapshot([
@@ -143,35 +143,17 @@ describe('story playback', () => {
       prose: '人工确认的业务说明。',
       status: 'authored',
     });
-    expect(pending.map(({ input }) => input.stepIndex)).toEqual([2]);
-    const { input, resolve } = pending[0]!;
-    const card = {
-      id: 'overdue',
-      category: 'overdue' as const,
-      label: '逾期确认',
-      question: '如果逾期三天才确认，会怎样？',
-    };
-    await act(async () =>
-      resolve({
-        ...input,
-        narrative: { headline: '覆盖', prose: '生成草稿' },
-        challenges: [card],
-        cached: true,
-      }),
-    );
+    expect(pending).toHaveLength(0);
     act(() => hook.result.current.next());
     expect(hook.result.current.scene?.narrative).toMatchObject({
       status: 'authored',
       prose: '人工确认的业务说明。',
     });
-    expect(hook.result.current.whatIfCapability).toMatchObject({
-      challenges: [card],
-    });
-    expect(pending.map(({ input }) => input.stepIndex)).toEqual([2]);
+    expect(hook.result.current.whatIfCapability?.status).toBe('eligible');
     act(() => hook.result.current.next());
     expect(hook.result.current.scene?.narrative.status).toBe('authored');
     expect(hook.result.current.whatIfCapability?.status).toBe('not_applicable');
-    expect(pending).toHaveLength(1);
+    expect(pending).toHaveLength(0);
   });
 
   it('prefetches exactly one next step with the confirmed current story as history', async () => {
@@ -315,7 +297,7 @@ describe('story playback', () => {
       ready: false,
       canPlay: false,
       scenes: [],
-      promotionRequests: [],
+      promotionRequest: undefined,
     });
   });
 
@@ -456,45 +438,39 @@ describe('story playback', () => {
     expect(enrichStep).not.toHaveBeenCalled();
   });
 
-  it('resets a disappeared flow and rejects stale sandbox answers after navigation', async () => {
+  it('discards extractions after navigation and resets a disappeared flow', async () => {
     const { hook, api, flow, load, tick } = setup();
+    hook.rerender({
+      document: { ...createDesktopFixture(), rules: [] },
+      enabled: true,
+    });
     await tick();
-    let answer: (result: WhatIfResult) => void = () => undefined;
-    api.story.whatIf = vi.fn(
+    let finish!: (result: ExceptionStoryExtractionResult) => void;
+    api.story.extractExceptionStory = vi.fn(
       () =>
-        new Promise<WhatIfResult>((resolve) => {
-          answer = resolve;
+        new Promise<ExceptionStoryExtractionResult>((resolve) => {
+          finish = resolve;
         }),
     );
     act(() => {
-      void hook.result.current.askWhatIf('如果只付300？', {
-        allowSpeculative: true,
-      });
+      void hook.result.current.extractExceptionStory('请款');
     });
-    expect(api.story.whatIf).not.toHaveBeenCalled();
+    expect(api.story.extractExceptionStory).not.toHaveBeenCalled();
     act(() => hook.result.current.jumpToStep(2));
     act(() => {
-      void hook.result.current.askWhatIf('如果只付300？');
+      void hook.result.current.extractExceptionStory('卖方催付');
     });
-    expect(hook.result.current.sandbox?.loading).toBe(true);
+    expect(hook.result.current.extraction?.loading).toBe(true);
     act(() => hook.result.current.next());
-    const ruleOutcome = {
-      ruleId: 'rule.payment',
-      label: '付款足额',
-      kind: 'completion' as const,
-      result: false,
-    };
     await act(async () =>
-      answer({
-        isSpeculative: false,
-        hypothesis: { values: { amount: 300 } },
-        ruleOutcome,
-        ruleOutcomes: [ruleOutcome],
-        businessImpactExplanation: '旧答案',
+      finish({
+        kind: 'needs_clarification',
+        missingPoints: ['确认凭据'],
+        followUpPrompt: '谁签收？',
       }),
     );
-    expect(hook.result.current.sandbox).toBeUndefined();
-    expect(api.story.whatIf).toHaveBeenCalledWith(
+    expect(hook.result.current.extraction).toBeUndefined();
+    expect(api.story.extractExceptionStory).toHaveBeenCalledWith(
       expect.objectContaining({
         stepHash: 'step-1',
         document: expect.any(Object),
@@ -508,76 +484,71 @@ describe('story playback', () => {
     expect(hook.result.current.currentStepSequence).toBe(1);
   });
 
-  it('stops autoplay when a pending What-If result blocks the next step', async () => {
-    const { hook, api, tick } = setup();
+  it('immediately stops autoplay and freezes dependent scenes on selection', async () => {
+    const { hook, api, load, flow, tick } = setup();
+    load.mockResolvedValue(
+      storySnapshot([
+        {
+          ...flow,
+          steps: flow.steps.map((step) =>
+            step.sequence === 2
+              ? { ...step, values: { expired_at: step.asOf } }
+              : step,
+          ),
+        },
+      ]),
+    );
     await tick();
     act(() => hook.result.current.next());
-    let finish!: (result: WhatIfResult) => void;
-    api.story.whatIf = () =>
-      new Promise((resolve) => {
-        finish = resolve;
-      });
-    act(() => {
-      void hook.result.current.askWhatIf('如果交付逾期？');
-    });
     act(() => hook.result.current.togglePlaying());
     expect(hook.result.current.isPlaying).toBe(true);
-
-    const ruleOutcome = {
-      ruleId: 'rule.late',
-      label: '逾期',
-      kind: 'breach' as const,
-      result: true,
-    };
-    await act(async () =>
-      finish({
-        isSpeculative: false,
-        hypothesis: { asOf: '2026-11-12T08:00:00Z' },
-        ruleOutcome,
-        ruleOutcomes: [ruleOutcome],
-        businessImpactExplanation: '交付逾期。',
-      }),
-    );
-    await tick(STORY_STEP_DURATION);
+    const capability = hook.result.current.whatIfCapability;
+    if (capability?.status !== 'eligible')
+      throw new Error('Expected eligible request');
+    act(() => hook.result.current.selectWhatIfTrigger(capability.triggers[0]!));
     expect(hook.result.current).toMatchObject({
       currentStepSequence: 2,
+      hasSandboxBreach: true,
+      breachedStep: 2,
       isPlaying: false,
       canNext: false,
     });
+    act(() => hook.result.current.jumpToStep(3));
+    expect(hook.result.current.currentStepSequence).toBe(2);
+    expect(api.story.extractExceptionStory).not.toHaveBeenCalled();
+    act(() => hook.result.current.resetSceneTrial());
+    expect(hook.result.current.canNext).toBe(true);
   });
 
-  it('discards a pending speculative reply when opting out and starting again at the same step', async () => {
+  it('discards a pending draft when clearing and extracting again on the same step', async () => {
     const { hook, api, tick } = setup();
     const document = createDesktopFixture();
     document.rules = [];
     hook.rerender({ document, enabled: true });
     await tick();
     act(() => hook.result.current.jumpToStep(2));
-    const resolve: ((result: WhatIfResult) => void)[] = [];
-    api.story.whatIf = vi.fn(
-      () => new Promise<WhatIfResult>((done) => resolve.push(done)),
+    const resolve: ((result: ExceptionStoryExtractionResult) => void)[] = [];
+    api.story.extractExceptionStory = vi.fn(
+      () =>
+        new Promise<ExceptionStoryExtractionResult>((done) =>
+          resolve.push(done),
+        ),
     );
     act(() => {
-      void hook.result.current.askWhatIf('如果迟到了？');
+      void hook.result.current.extractExceptionStory('第一段');
+      hook.result.current.resetSceneTrial();
+      void hook.result.current.extractExceptionStory('第二段');
     });
-    expect(api.story.whatIf).not.toHaveBeenCalled();
-    act(() => {
-      void hook.result.current.askWhatIf('如果迟到了？', {
-        allowSpeculative: true,
-      });
-      hook.result.current.clearWhatIf();
-      void hook.result.current.askWhatIf('如果拒收呢？', {
-        allowSpeculative: true,
-      });
+    const result = (
+      followUpPrompt: string,
+    ): ExceptionStoryExtractionResult => ({
+      kind: 'needs_clarification',
+      missingPoints: ['确认凭据'],
+      followUpPrompt,
     });
-    const result = (businessImpactExplanation: string): WhatIfResult => ({
-      isSpeculative: true,
-      ruleOutcomes: [],
-      businessImpactExplanation,
-    });
-    await act(async () => resolve[0]!(result('旧推想')));
-    expect(hook.result.current.sandbox?.loading).toBe(true);
-    await act(async () => resolve[1]!(result('新推想')));
-    expect(hook.result.current.sandbox?.result).toEqual(result('新推想'));
+    await act(async () => resolve[0]!(result('旧回复')));
+    expect(hook.result.current.extraction?.loading).toBe(true);
+    await act(async () => resolve[1]!(result('新回复')));
+    expect(hook.result.current.extraction?.result).toEqual(result('新回复'));
   });
 });

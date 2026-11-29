@@ -1,5 +1,8 @@
 import { describe, expect, it } from 'vitest';
-import { createDomainGraph } from '@evidence-poc/evidence-model-core';
+import {
+  createDomainGraph,
+  evaluateWhatIfTrigger,
+} from '@evidence-poc/evidence-model-core';
 import { isFulfillmentRequest } from '@evidence-poc/evidence-schema';
 import { createDesktopFixture } from '@evidence-poc/desktop-testing';
 import { storyFlow, storySnapshot } from '@evidence-poc/desktop-testing/story';
@@ -134,7 +137,7 @@ describe('What-If capability', () => {
     ).toMatchObject({ target: { sequence: 3, hasRules: true } });
   });
 
-  it('offers the request and its concrete overdue challenge when only the receipt is bound', () => {
+  it('offers the request and its concrete overdue trigger when only the receipt is bound', () => {
     const model = createDesktopFixture();
     const [contract, request, confirmation] = steps;
     const current = {
@@ -156,56 +159,36 @@ describe('What-If capability', () => {
     });
     expect(evaluateWhatIfCapability(graph, flow, current)).toMatchObject({
       status: 'eligible',
-      challenges: [
+      triggers: [
         {
           category: 'overdue',
           targetedRuleId: rule.id,
-          question: expect.stringContaining(
-            '采购方（Buyer）仍未完成「验收交付成果」且未出具《交付确认（Delivery Confirmation）》',
-          ),
-          hypothesisDraft: { asOf: '2026-11-13T00:00:00.000Z' },
+          triggerSummary: expect.not.stringMatching(/[？?]/u),
+          hypothesis: { asOf: '2026-11-13T00:00:00.000Z' },
         },
       ],
     });
   });
 
-  it('blocks only the request named by a verified completion gap', () => {
-    const request = steps[1]!;
-    const ruleOutcome = {
-      ruleId: 'rule.delivery-completion',
-      kind: 'completion' as const,
-      label: '交付完成',
-      result: false,
+  it('reads the local completion gap to decide whether to block', () => {
+    const graph = createDomainGraph(createDesktopFixture());
+    const current = {
+      ...steps[1]!,
+      values: { expired_at: '2026-11-11T08:00:00Z' },
     };
-    const incomplete = {
-      isSpeculative: false as const,
-      ruleOutcomes: [ruleOutcome],
-      ruleOutcome,
-      hypothesis: { asOf: request.asOf },
-      businessImpactExplanation: '尚缺验收凭据。',
-    };
-    expect(hasWhatIfBreach(request, incomplete)).toBe(false);
-    const overdue = {
-      ...incomplete,
-      hypothesis: { asOf: '2026-11-12T08:00:00Z' },
-      completionGap: {
-        requestId: request.entityId,
-        ruleId: ruleOutcome.ruleId,
-        deadline: request.asOf,
-      },
-    };
-    expect(hasWhatIfBreach(request, overdue)).toBe(true);
-    expect(
-      hasWhatIfBreach({ ...request, entityId: 'request.second' }, overdue),
-    ).toBe(false);
-    expect(hasWhatIfBreach(steps[2]!, overdue)).toBe(false);
-    expect(
-      hasWhatIfBreach(request, {
-        isSpeculative: true,
-        ruleOutcomes: [],
-        businessImpactExplanation: '验收可能延迟。',
-      }),
-    ).toBe(false);
+    const capability = evaluateWhatIfCapability(graph, steps, current);
+    expect(capability.status).toBe('eligible');
+    if (capability.status !== 'eligible')
+      throw new Error('Expected a request trigger');
+    const evaluation = evaluateWhatIfTrigger(
+      graph,
+      steps,
+      current,
+      capability.triggers[0]!,
+    );
+    expect(evaluation.completionGap?.requestId).toBe(current.entityId);
+    expect(hasWhatIfBreach(evaluation)).toBe(true);
+    expect(hasWhatIfBreach()).toBe(false);
   });
 
   it('does not count rules on the contract or offer a dead jump without another step', () => {

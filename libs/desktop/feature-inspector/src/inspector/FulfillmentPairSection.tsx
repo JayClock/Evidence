@@ -1,5 +1,8 @@
 import type { EvidenceEntityAST } from '@evidence-poc/evidence-schema';
-import type { DomainGraph } from '@evidence-poc/evidence-model-core';
+import {
+  whatIfRulesForStep,
+  type DomainGraph,
+} from '@evidence-poc/evidence-model-core';
 import { CelRuleDetails } from './CelRuleDetails';
 
 /** Shows declared fulfillment structure without inferring follow-up actions. */
@@ -10,12 +13,12 @@ export const FulfillmentPairSection = ({
   entity: EvidenceEntityAST;
   graph: DomainGraph;
 }) => {
-  if (entity.kind !== 'fulfillment_request' || entity.contextRef === undefined)
-    return null;
+  if (entity.kind !== 'fulfillment_request') return null;
   const pair = graph.fulfillmentPair(entity.id);
-  const completionRules = pair?.completionRules ?? [];
+  const decisions = whatIfRulesForStep(graph, entity.id);
+  const completionRules = decisions.filter(({ kind }) => kind === 'completion');
   const confirmations = pair?.confirmations ?? [];
-  const breachRules = pair?.breachRules ?? [];
+  const breachRules = decisions.filter(({ kind }) => kind === 'breach');
 
   return (
     <section

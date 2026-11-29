@@ -1,73 +1,46 @@
 import { useEffect, useId, useRef, useState } from 'react';
-import { Badge, Button } from '@evidence-poc/desktop-ui-kit';
-import { describeWhatIfOutcome } from '@evidence-poc/evidence-agent/browser';
+import { Badge, Button, Textarea } from '@evidence-poc/desktop-ui-kit';
+import type { WhatIfTriggerCategory } from '@evidence-poc/evidence-model-core';
 import type { EvidenceKind } from '@evidence-poc/evidence-schema';
-import type {
-  WhatIfChallenge,
-  WhatIfChallengeCategory,
-} from '@evidence-poc/desktop-contracts/story';
 import type { StoryPlaybackController } from '../../state/useStoryPlayback';
 
 const requestGuidance: Partial<Record<EvidenceKind, string>> = {
-  contract: '合同步骤记录双方的约定，不直接判定某项履约是否完成或违约。',
+  contract:
+    '合同步骤记录双方的约定。请选择履约请求，查看约定在什么情况下触发。',
   fulfillment_confirmation:
-    '履约确认记录已达成的履约结果，不作为反事实推演入口；请在对应的履约请求上推演异常。',
+    '履约确认记录已达成的履约结果。可在对应的履约请求上讲述异常故事。',
   other_evidence:
-    '过程凭证用于佐证履约事实，不直接作为沙盘入口；请在对应的履约请求上推演异常。',
+    '过程凭证用于佐证履约事实。可在对应的履约请求上讲述异常故事。',
+};
+const categories: Record<WhatIfTriggerCategory, string> = {
+  overdue: '时效逾期',
+  deficit: '交付缺额',
+  condition_gap: '前提缺失',
+  actor_mismatch: '主体不符',
 };
 
-function friendlyWhatIfError(error: string): string {
-  if (error.includes('No relevant completion/breach rule is modeled'))
-    return '当前步骤没有可用的完成或违约规则。请刷新放映，或回到画布确认规则。';
-  if (error.includes('业务步骤已变化'))
-    return '业务步骤已变化，请刷新放映后重试。';
-  if (error.includes('Hypothesis clock precedes its dependency facts'))
-    return '假设时点不能早于上游凭证的发生时点。';
-  if (error.includes('Hypothesis cannot override unknown or derived field'))
-    return '只能修改当前凭证中已声明、可直接输入的字段。';
-  if (error.includes('requires one') && error.includes('example, found'))
-    return '当前示例未能为规则提供唯一的关联凭证。请检查业务流中的依赖。';
-  return '未能完成推演。请明确假设后重试，或检查 AI 配置。';
-}
-
-const categories = {
-  overdue: {
-    label: '时效逾期',
-    style: 'border-amber-300 bg-amber-50 text-amber-900',
-  },
-  deficit: {
-    label: '交付缺额',
-    style: 'border-red-300 bg-red-50 text-red-900',
-  },
-  condition_gap: {
-    label: '前提缺失',
-    style: 'border-blue-300 bg-blue-50 text-blue-900',
-  },
-  actor_mismatch: {
-    label: '主体不符',
-    style: 'border-violet-300 bg-violet-50 text-violet-900',
-  },
-} satisfies Record<WhatIfChallengeCategory, { label: string; style: string }>;
-
-const WhatIfForm = ({
-  playback,
-  speculative = false,
-  challenges,
-  aiConfigured = true,
-}: {
+type SandboxProps = {
   playback: StoryPlaybackController;
-  speculative?: boolean;
-  challenges?: readonly WhatIfChallenge[];
-  aiConfigured?: boolean;
-}) => {
+  onReviewRules?: () => void;
+};
+
+function ExceptionStoryInput({
+  playback,
+  aiConfigured,
+  onReviewRules,
+}: SandboxProps & { aiConfigured: boolean }) {
   const id = useId();
-  const textarea = useRef<HTMLTextAreaElement>(null);
-  const [{ question, picked }, setQuestion] = useState<{
-    question: string;
-    picked?: WhatIfChallenge;
-  }>({ question: '' });
-  const { sandbox } = playback;
-  const result = sandbox?.result;
+  const [story, setStory] = useState('');
+  const { extraction } = playback;
+  const result = extraction?.result;
+  if (!aiConfigured)
+    return (
+      <p className="text-evidence-muted">
+        {playback.promotionRequest
+          ? '尚未配置大模型，可手工填写已确认的处置约定。'
+          : '尚未配置大模型，当前可查看本地判定与已有约定。'}
+      </p>
+    );
   return (
     <>
       <form
@@ -75,179 +48,211 @@ const WhatIfForm = ({
         className="flex flex-col gap-2"
         onSubmit={(event) => {
           event.preventDefault();
-          void playback.askWhatIf(question, {
-            allowSpeculative: speculative,
-            challenge: picked,
-          });
+          void playback.extractExceptionStory(story);
         }}
       >
-        {challenges?.length ? (
-          <fieldset className="min-w-0">
-            <legend className="mb-1 font-medium">推荐异常推演</legend>
-            <div className="flex flex-wrap gap-2">
-              {challenges.map((card) => (
-                <Button
-                  key={card.id}
-                  type="button"
-                  className={`h-auto min-h-12 min-w-0 flex-auto flex-col items-start gap-1 whitespace-normal break-words px-2 py-1.5 text-left ${categories[card.category].style}`}
-                  onClick={() => {
-                    playback.clearWhatIf();
-                    setQuestion({ question: card.question, picked: card });
-                    textarea.current?.focus();
-                  }}
-                >
-                  <span className="font-semibold">
-                    {categories[card.category].label} · {card.label}
-                  </span>
-                  <span className="text-evidence-ink">{card.question}</span>
-                </Button>
-              ))}
-            </div>
-          </fieldset>
-        ) : null}
-        <label id={`${id}-label`} htmlFor={id} className="font-medium">
-          假设问题
+        <label htmlFor={id} id={`${id}-label`} className="font-medium">
+          讲出接下来的异常故事
         </label>
         <p id={`${id}-help`} className="text-evidence-muted">
-          {speculative
-            ? '写下想了解的履约情况，看看它可能影响谁的下一步工作。'
-            : aiConfigured
-              ? '写明想改变的请求输入或核对时点，例如请求金额变更，或期限届满仍未收到确认。'
-              : '选择推荐问题可在本地推演。配置大模型后可推演自行编写的问题。'}
+          现实里遇到这种情况，接下来谁会找谁、提出什么要求、凭什么确认处理完成？如果真实业务中这其实不算违约，也可以直接说明。
         </p>
-        <textarea
+        <Textarea
           id={id}
-          ref={textarea}
-          name="question"
           aria-describedby={`${id}-help`}
-          value={question}
-          onChange={(event) => {
-            playback.clearWhatIf();
-            setQuestion({ question: event.target.value });
-          }}
+          name="exceptionStory"
+          required
           maxLength={4000}
           rows={3}
-          required
-          className="w-full resize-y rounded border border-evidence-line bg-white p-2"
+          value={story}
+          onFocus={() => {
+            if (playback.isPlaying) playback.togglePlaying();
+          }}
+          onChange={(event) => {
+            setStory(event.target.value);
+            if (result?.kind !== 'needs_clarification')
+              playback.clearExtraction();
+          }}
         />
-        <div>
-          <Button
-            type="submit"
-            variant="default"
-            disabled={
-              sandbox?.loading ||
-              !question.trim() ||
-              (!aiConfigured && !picked?.hypothesisDraft)
-            }
-          >
-            {speculative ? '生成 AI 推想' : '推演假设'}
-          </Button>
-        </div>
+        <Button
+          className="self-start"
+          type="submit"
+          variant="default"
+          loading={extraction?.loading}
+          disabled={extraction?.loading || !story.trim()}
+        >
+          提取履约结构
+        </Button>
       </form>
-      {sandbox?.error ? (
-        <p role="alert" className="text-red-700">
-          {friendlyWhatIfError(sandbox.error)}
+      {extraction?.error && (
+        <p role="alert" className="text-destructive">
+          {extraction.error.includes('已变化')
+            ? '业务步骤或规则已变化，请刷新放映后重试。'
+            : '未能提取履约结构。故事已保留，可重新提取。'}
         </p>
-      ) : null}
-      <div
-        role="status"
-        className={sandbox?.loading || result ? undefined : 'sr-only'}
-      >
-        {sandbox?.loading
-          ? speculative
-            ? '正在生成推想…'
-            : '正在推演…'
-          : null}
-        {result ? (
-          <div className="flex flex-col gap-2 border-t border-evidence-line pt-3">
-            {result.isSpeculative ? (
-              <Badge variant="role">AI 临时推想</Badge>
-            ) : null}
-            <p className="whitespace-pre-wrap break-words leading-6">
-              {result.businessImpactExplanation}
-            </p>
-            {!result.isSpeculative ? (
-              <ul aria-label="履约推演结论" className="flex flex-wrap gap-1.5">
-                {result.ruleOutcomes.map((outcome) => (
-                  <li key={outcome.ruleId} className="min-w-0 max-w-full">
-                    <Badge
-                      variant={
-                        result.completionGap?.ruleId === outcome.ruleId ||
-                        (outcome.kind === 'breach' && outcome.result)
-                          ? 'destructive'
-                          : outcome.result
-                            ? 'default'
-                            : 'outline'
-                      }
-                      className="max-w-full wrap-anywhere whitespace-normal text-xs"
-                    >
-                      {outcome.label} ·{' '}
-                      {describeWhatIfOutcome(outcome, result.completionGap)}
-                    </Badge>
-                  </li>
-                ))}
-              </ul>
-            ) : null}
-          </div>
-        ) : null}
-      </div>
+      )}
+      {result?.kind === 'needs_clarification' && (
+        <section aria-label="待补充的业务要素" className="flex flex-col gap-1">
+          <h4 className="font-medium">请补充故事</h4>
+          <ul className="list-disc ps-4">
+            {result.missingPoints.map((point, i) => (
+              <li key={i}>{point}</li>
+            ))}
+          </ul>
+          <p role="status">{result.followUpPrompt}</p>
+        </section>
+      )}
+      {result?.kind === 'rule_challenge' && (
+        <section
+          aria-label="原规则修正建议"
+          className="flex flex-col items-start gap-2"
+        >
+          <h4 className="font-medium">原规则修正建议</h4>
+          <p>{result.storySummary}</p>
+          <dl className="grid gap-1">
+            {playback.challengedRuleLabel && (
+              <>
+                <dt>涉及规则</dt>
+                <dd>{playback.challengedRuleLabel}</dd>
+              </>
+            )}
+            <dt>业务理由</dt>
+            <dd>{result.rationale}</dd>
+            <dt>建议达成条件</dt>
+            <dd>{result.suggestedCondition}</dd>
+            {result.missingEvidenceHint && (
+              <>
+                <dt>待核对的凭证</dt>
+                <dd>{result.missingEvidenceHint}</dd>
+              </>
+            )}
+          </dl>
+          {onReviewRules && (
+            <Button type="button" onClick={onReviewRules}>
+              前往画布核对规则
+            </Button>
+          )}
+        </section>
+      )}
     </>
   );
-};
+}
 
-const MissingRulesPanel = ({
+function TriggerVerdict({
   playback,
-  aiConfigured,
+  onPlayBranch,
+  onOpenEntity,
 }: {
   playback: StoryPlaybackController;
-  aiConfigured: boolean;
-}) => {
-  const [exploring, setExploring] = useState(
-    Boolean(
-      playback.sandbox?.loading || playback.sandbox?.result?.isSpeculative,
-    ),
-  );
-  const controlsId = useId();
+  onPlayBranch: StoryPlaybackController['selectFlow'];
+  onOpenEntity?: (id: string) => void;
+}) {
+  const { activeEvaluation, blockedScenes, breachedStep, modeledOutcomes } =
+    playback;
+  if (!activeEvaluation) return null;
+  const { ruleOutcomes, completionGap } = activeEvaluation;
   return (
-    <>
-      <p>这份凭证还没有可用于判断履约完成或违约的约定。</p>
-      <div className="flex flex-wrap gap-2">
-        {aiConfigured ? (
-          <Button
-            type="button"
-            aria-expanded={exploring}
-            aria-controls={controlsId}
-            onClick={() => {
-              playback.clearWhatIf();
-              setExploring(!exploring);
-            }}
-          >
-            {exploring ? '退出 AI 临时推想' : '开启 AI 临时推想'}
-          </Button>
-        ) : null}
-      </div>
-      <div id={controlsId} hidden={!exploring || !aiConfigured}>
-        {exploring && aiConfigured ? (
-          <div className="flex flex-col gap-2">
-            <WhatIfForm playback={playback} speculative />
-          </div>
-        ) : null}
-      </div>
-    </>
+    <div className="flex flex-col items-start gap-2 border-y border-evidence-line py-3">
+      <ul aria-label="履约推演结论" className="flex flex-wrap gap-1.5">
+        {ruleOutcomes.map(({ ruleId, kind, label, result }) => {
+          const gap = completionGap?.ruleId === ruleId;
+          const verdict = gap
+            ? '完成落空，已逾期'
+            : kind === 'breach'
+              ? result
+                ? '触发违约'
+                : '未触发违约'
+              : result
+                ? '完成条件已达成'
+                : '完成条件未达成';
+          return (
+            <li key={ruleId}>
+              <Badge
+                variant={
+                  gap || (kind === 'breach' && result)
+                    ? 'destructive'
+                    : 'outline'
+                }
+                className="max-w-full whitespace-normal"
+              >
+                {label} · {verdict}
+              </Badge>
+            </li>
+          );
+        })}
+      </ul>
+      {breachedStep !== undefined && (
+        <section aria-label="下游协同阻断">
+          <h4 className="font-medium">下游协同阻断</h4>
+          {blockedScenes.size ? (
+            <ul>
+              {[...blockedScenes.values()].map(({ stepIndex, activity }) => (
+                <li key={stepIndex}>
+                  第 {stepIndex} 幕 · {activity.workObject.entityLabel}
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <p>本流程没有依赖这次交付的后续步骤。</p>
+          )}
+        </section>
+      )}
+      {modeledOutcomes.length > 0 && (
+        <section aria-label="合同已有处置约定">
+          <h4 className="font-medium">合同已有处置约定</h4>
+          <ul className="flex flex-col gap-2">
+            {modeledOutcomes.map(({ entity, condition, disposition, fork }) => (
+              <li key={entity.id}>
+                <p>
+                  {condition && `${condition} · `}
+                  {disposition}
+                </p>
+                {fork ? (
+                  <Button
+                    type="button"
+                    size="xs"
+                    onClick={() => onPlayBranch(fork.flowId)}
+                  >
+                    放映约定分支「{fork.flowTitle}」
+                  </Button>
+                ) : (
+                  onOpenEntity && (
+                    <Button
+                      type="button"
+                      size="xs"
+                      onClick={() => onOpenEntity(entity.id)}
+                    >
+                      在画布查看「{entity.label}」
+                    </Button>
+                  )
+                )}
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+      <Button type="button" size="xs" onClick={playback.resetSceneTrial}>
+        恢复本幕正常流
+      </Button>
+    </div>
   );
-};
+}
 
-export const WhatIfSection = ({
+export function WhatIfSection({
   playback,
   aiConfigured,
-}: {
-  playback: StoryPlaybackController;
+  onReviewRules,
+  onOpenEntity,
+  onPlayBranch,
+}: SandboxProps & {
   aiConfigured: boolean;
-}) => {
+  onOpenEntity?: (id: string) => void;
+  onPlayBranch: StoryPlaybackController['selectFlow'];
+}) {
   const headingId = useId();
   const heading = useRef<HTMLHeadingElement>(null);
   const jumpTarget = useRef<number | undefined>(undefined);
-  const { whatIfCapability: capability, step } = playback;
+  const { whatIfCapability: capability, step, activeEvaluation } = playback;
   const sequence = step?.sequence;
   useEffect(() => {
     if (jumpTarget.current === undefined || jumpTarget.current !== sequence)
@@ -258,12 +263,10 @@ export const WhatIfSection = ({
   if (!capability || !step) return null;
   const target =
     capability.status === 'not_applicable' ? capability.target : undefined;
-  const key = `${playback.activeFlowId}:${step.sequence}:${step.stepHash}:${aiConfigured}`;
-
   return (
     <section
       aria-labelledby={headingId}
-      className="flex flex-col gap-2 rounded-lg border border-evidence-line bg-evidence-surface p-3 text-evidence-ink"
+      className="flex min-w-0 flex-col gap-3 rounded-lg border border-evidence-line bg-evidence-surface p-3 text-evidence-ink"
     >
       <h3 id={headingId} tabIndex={-1} ref={heading} className="font-medium">
         What-If 业务沙盘
@@ -271,19 +274,17 @@ export const WhatIfSection = ({
       {capability.status === 'not_applicable' ? (
         <>
           <p>
-            {requestGuidance[step.entityKind] ??
-              '当前步骤不是履约请求，不适用业务沙盘。'}
+            {requestGuidance[step.entityKind] ?? '可在履约请求上查看异常处置。'}
           </p>
           {target ? (
             <div>
-              {!target.hasRules ? (
+              {!target.hasRules && (
                 <p className="mb-2 text-evidence-muted">
                   这项履约请求暂无判定规则。
                 </p>
-              ) : null}
+              )}
               <Button
                 type="button"
-                className="h-auto min-h-7 whitespace-normal text-left"
                 onClick={() => {
                   jumpTarget.current = target.sequence;
                   playback.jumpToStep(target.sequence);
@@ -293,68 +294,72 @@ export const WhatIfSection = ({
               </Button>
             </div>
           ) : (
-            <p className="text-evidence-muted">本流程暂无可跳转的履约请求。</p>
+            <p>本流程暂无可跳转的履约请求。</p>
           )}
         </>
-      ) : capability.status === 'missing_rules' ? (
-        <MissingRulesPanel
-          key={key}
-          playback={playback}
-          aiConfigured={aiConfigured}
-        />
-      ) : aiConfigured || capability.challenges.length ? (
-        <WhatIfForm
-          key={key}
-          playback={playback}
-          challenges={capability.challenges}
-          aiConfigured={aiConfigured}
-        />
       ) : (
-        <p>当前步骤已有判定规则。配置大模型后可输入假设并查看解释。</p>
-      )}
-      {playback.breachedStep !== undefined ? (
-        <section
-          aria-label="下游协同阻断"
-          className="flex flex-col gap-2 border-t border-evidence-line pt-3"
-        >
-          <h4 className="font-medium">下游协同阻断</h4>
-          {playback.blockedScenes.size ? (
-            <>
-              <p>
-                第 {playback.breachedStep}{' '}
-                幕触发违约，以下步骤因缺少履约凭证而冻结。
-              </p>
-              <ul>
-                {[...playback.blockedScenes.values()].map(
-                  ({ stepIndex, activity }) => (
-                    <li key={stepIndex}>
-                      第 {stepIndex} 幕 · {activity.workObject.entityLabel}
-                    </li>
-                  ),
-                )}
-              </ul>
-            </>
+        <>
+          {capability.status === 'eligible' && capability.triggers.length ? (
+            <fieldset className="min-w-0">
+              <legend className="mb-1 font-medium">临界触发点</legend>
+              <div className="flex flex-wrap gap-2">
+                {capability.triggers.map((trigger) => (
+                  <Button
+                    type="button"
+                    key={trigger.id}
+                    aria-pressed={activeEvaluation?.trigger.id === trigger.id}
+                    variant={
+                      activeEvaluation?.trigger.id === trigger.id
+                        ? 'secondary'
+                        : 'outline'
+                    }
+                    className="h-auto min-h-12 min-w-0 flex-auto flex-col items-start whitespace-normal px-2 py-1.5 text-start"
+                    onClick={() => playback.selectWhatIfTrigger(trigger)}
+                  >
+                    <span className="flex items-center gap-2">
+                      <Badge>{categories[trigger.category]}</Badge>
+                      <strong>{trigger.label}</strong>
+                    </span>
+                    {trigger.triggerSummary}
+                  </Button>
+                ))}
+              </div>
+            </fieldset>
           ) : (
-            <p>
-              第 {playback.breachedStep}{' '}
-              幕触发违约，本流程没有依赖这份凭证的后续步骤。
+            <div className="flex flex-col items-start gap-2">
+              <p>
+                {capability.status === 'missing_rules'
+                  ? '当前履约请求尚未设置完成或违约条件。可以直接描述异常后的处置故事，或回到画布补充规则。'
+                  : '当前示例缺少可用于本地判定的临界触发点。可回到画布核对规则和示例。'}
+              </p>
+              {onReviewRules &&
+                playback.extraction?.result?.kind !== 'rule_challenge' && (
+                  <Button type="button" size="xs" onClick={onReviewRules}>
+                    在画布查看履约请求
+                  </Button>
+                )}
+            </div>
+          )}
+          {playback.evaluationError && (
+            <p role="alert">
+              当前示例无法计算全部判定规则，请在画布核对规则绑定和前序凭证。
             </p>
           )}
-          {!playback.promotionRequests.length ? (
-            <p>
-              双方可按约定补救履约，或通过解除合同、仲裁、诉讼寻求终极救济。
-            </p>
-          ) : null}
-          <Button
-            type="button"
-            size="xs"
-            className="self-start"
-            onClick={playback.resetSceneTrial}
-          >
-            恢复本幕正常流
-          </Button>
-        </section>
-      ) : null}
+          <TriggerVerdict
+            playback={playback}
+            onPlayBranch={onPlayBranch}
+            onOpenEntity={onOpenEntity}
+          />
+          {playback.canTellException && (
+            <ExceptionStoryInput
+              key={`${playback.snapshotId}:${step.storyId}:${step.stepId}:${activeEvaluation?.trigger.id ?? ''}`}
+              playback={playback}
+              aiConfigured={aiConfigured}
+              onReviewRules={onReviewRules}
+            />
+          )}
+        </>
+      )}
     </section>
   );
-};
+}
