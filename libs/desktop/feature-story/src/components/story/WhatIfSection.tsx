@@ -203,8 +203,13 @@ function TriggerVerdict({
   const { activeEvaluation, blockedScenes, breachedStep, modeledOutcomes } =
     playback;
   if (!activeEvaluation) return null;
-  const { ruleOutcomes, completionGap, structuralBreach, trigger } =
-    activeEvaluation;
+  const {
+    ruleOutcomes,
+    unevaluatedRules,
+    completionGap,
+    structuralBreach,
+    trigger,
+  } = activeEvaluation;
   return (
     <div className="flex flex-col items-start gap-2 border-y border-evidence-line py-3">
       <ul aria-label="履约推演结论" className="flex flex-wrap gap-1.5">
@@ -243,6 +248,13 @@ function TriggerVerdict({
             </li>
           );
         })}
+        {unevaluatedRules?.map(({ ruleId, label }) => (
+          <li key={ruleId}>
+            <Badge variant="outline" className="max-w-full whitespace-normal">
+              {label} · 当前示例无法判定
+            </Badge>
+          </li>
+        ))}
       </ul>
       {structuralBreach && (
         <>

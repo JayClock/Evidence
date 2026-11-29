@@ -294,21 +294,25 @@ describe('deterministic What-If triggers', () => {
       [missing!, false],
       [late!, true],
     ] as const) {
-      const { ruleOutcomes, structuralBreach } = evaluateWhatIfTrigger(
-        graph,
-        steps,
-        step,
-        trigger,
-      );
+      const { ruleOutcomes, unevaluatedRules, structuralBreach } =
+        evaluateWhatIfTrigger(graph, steps, step, trigger);
       expect(structuralBreach?.kind).toBe(trigger.category);
       expect(
         ruleOutcomes.map(({ ruleId, result }) => [ruleId, result]),
       ).toEqual([
         ['rule.late', isLate],
         ['rule.missing', !isLate],
-        ['rule.paid', false],
+        ...(!isLate ? [['rule.paid', false]] : []),
         [completion.id, false],
       ]);
+      if (isLate)
+        expect(unevaluatedRules).toMatchObject([
+          {
+            ruleId: 'rule.paid',
+            reason: expect.stringContaining('paid_minor_units'),
+          },
+        ]);
+      else expect(unevaluatedRules).toBeUndefined();
     }
     expect(later.values).toEqual({
       confirmed_at: step.asOf,

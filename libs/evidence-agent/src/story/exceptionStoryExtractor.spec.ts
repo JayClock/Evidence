@@ -187,6 +187,46 @@ describe('exception story extraction', () => {
     expect(await extract()).toMatchObject({ kind: 'needs_clarification' });
   });
 
+  it('keeps the native verdict when a cross-pair rule depends on a later receipt', async () => {
+    const input = fixture();
+    const completion = input.model.rules[0]!;
+    const acceptanceId = 'confirmation.acceptance';
+    input.model.entities.push({
+      ...input.model.entities.find(({ id }) => id === 'confirmation.payment')!,
+      id: acceptanceId,
+    });
+    completion.bindings.acceptance = { ref: acceptanceId };
+    completion.expression = 'acceptance.confirmed_at <= request.expired_at';
+    const step = input.flow.steps.find(({ stepId }) => stepId === 'request')!;
+    const [trigger] = buildDeterministicWhatIfTriggers(
+      createDomainGraph(input.model),
+      input.flow.steps,
+      step,
+    );
+    const generate = vi.fn().mockResolvedValue(compensation);
+    await extractExceptionStory(
+      {
+        ...input,
+        triggerKind: trigger!.category,
+        triggerSummary: trigger!.triggerSummary,
+      },
+      { agent: { generate } },
+    );
+    expect(
+      JSON.parse(generate.mock.calls[0]![0].userPrompt).verdict,
+    ).toMatchObject({
+      breached: true,
+      structuralBreach: { kind: 'missing_confirmation' },
+      ruleOutcomes: [],
+      unevaluatedRules: [
+        {
+          ruleId: completion.id,
+          reason: expect.stringContaining(acceptanceId),
+        },
+      ],
+    });
+  });
+
   it('uses the signed contract term in preference to a carried request value', async () => {
     const input = fixture();
     input.model.entities

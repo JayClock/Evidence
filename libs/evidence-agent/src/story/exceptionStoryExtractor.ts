@@ -107,6 +107,7 @@ export async function extractExceptionStory(
           completionGap: evaluation.completionGap,
           structuralBreach: evaluation.structuralBreach,
           ruleOutcomes: evaluation.ruleOutcomes,
+          unevaluatedRules: evaluation.unevaluatedRules,
         },
         contractContext,
         rules: rules.map(({ id, label, kind, description }) => ({

@@ -46,6 +46,12 @@ export interface WhatIfTriggerEvaluation {
     readonly result: boolean;
     readonly description?: string;
   }[];
+  /** A native verdict can stand even when this scene cannot supply a CEL decision. */
+  readonly unevaluatedRules?: readonly {
+    readonly ruleId: string;
+    readonly label: string;
+    readonly reason: string;
+  }[];
   readonly completionGap?: WhatIfCompletionGap;
   readonly structuralBreach?: {
     readonly kind: TimeTriggerKind;
@@ -393,17 +399,31 @@ export function evaluateWhatIfTrigger(
     );
   const scenario = createWhatIfScenario(graph, steps, step, rules);
   const trial = scenario.apply(trigger.hypothesis);
-  const ruleOutcomes = rules.map((rule) => ({
-    ...trial.decide(rule),
-    kind: rule.kind,
-    label: rule.label,
-    description: rule.description,
-  }));
-  const completionGap = trial.completionGap(ruleOutcomes);
   const structuralBreach = timeBreach(trigger, scenario.expectedItems, trial);
+  const ruleOutcomes: WhatIfTriggerEvaluation['ruleOutcomes'][number][] = [];
+  const unevaluatedRules = [];
+  for (const rule of rules) {
+    try {
+      ruleOutcomes.push({
+        ...trial.decide(rule),
+        kind: rule.kind,
+        label: rule.label,
+        description: rule.description,
+      });
+    } catch (error) {
+      if (!structuralBreach) throw error;
+      unevaluatedRules.push({
+        ruleId: rule.id,
+        label: rule.label,
+        reason: error instanceof Error ? error.message : String(error),
+      });
+    }
+  }
+  const completionGap = trial.completionGap(ruleOutcomes);
   return {
     trigger,
     ruleOutcomes,
+    ...(unevaluatedRules.length > 0 && { unevaluatedRules }),
     completionGap,
     structuralBreach,
     breached:

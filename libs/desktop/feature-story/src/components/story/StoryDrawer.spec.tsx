@@ -582,6 +582,21 @@ describe('StoryDrawer', () => {
     expect(api.story.extractExceptionStory).not.toHaveBeenCalled();
   });
 
+  it('shows the structural breach and identifies a rule the current facts cannot decide', async () => {
+    const model = createDesktopStoryFixture();
+    const rule = model.rules[0]!;
+    rule.bindings.contract = { ref: 'evidence.contract' };
+    rule.expression = 'contract.signed_at <= request.expired_at';
+    await setup({ model, aiConfigured: false });
+    fireEvent.click(screen.getByRole('button', { name: /下一步/ }));
+    selectTab('推演与分支');
+    fireEvent.click(screen.getByRole('button', { name: /^超期确认/ }));
+    const verdict = screen.getByRole('list', { name: '履约推演结论' });
+    expect(verdict).toHaveTextContent('履约确认超时');
+    expect(verdict).toHaveTextContent(`${rule.label} · 当前示例无法判定`);
+    expect(screen.getByRole('button', { name: /下一步/ })).toBeDisabled();
+  });
+
   it.each(['lawsuit', 'arbitration', 'contract_termination'] as const)(
     'records the agreed %s handoff after a breach and links to its evidence',
     async (remedy) => {

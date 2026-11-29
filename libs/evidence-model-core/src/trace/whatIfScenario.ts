@@ -75,6 +75,7 @@ export function createWhatIfScenario(
   const confirmations = (pair?.confirmations ?? []).filter(
     ({ id }) => !received.has(id),
   );
+  const expectedConfirmationIds = new Set(confirmations.map(({ id }) => id));
   const expectedItems: readonly WhatIfExpectedItem[] = [
     ...confirmations.map(({ id, label }) => ({
       id,
@@ -135,18 +136,6 @@ export function createWhatIfScenario(
       throw new Error('Hypothesis clock precedes its dependency facts.');
     }
 
-    // A late receipt establishes its time of issue only. Amounts and other
-    // attributes from later story steps are still unavailable to decisions.
-    const unavailableFields = new Map(
-      (confirmedAt ? confirmations : []).map(({ id, attributes }) => [
-        id,
-        new Set(
-          attributes
-            ?.map(({ name }) => name)
-            .filter((name) => name !== 'confirmed_at'),
-        ),
-      ]),
-    );
     const materialized = new Map<string, Record<string, unknown>>();
     // Narration can read verified values without evaluating unrelated or speculative facts.
     const factsOf = (step: FlowStepTrace): Record<string, unknown> =>
@@ -160,6 +149,9 @@ export function createWhatIfScenario(
       local: Record<string, unknown>,
     ): Record<string, unknown> => {
       const bindings: Record<string, unknown> = {};
+      const currentDecision =
+        step === current &&
+        (rule.kind === 'completion' || rule.kind === 'breach');
       for (const [alias, binding] of Object.entries(rule.bindings)) {
         // evaluateRuleOnExample injects only the explicit now/asOf clock; other
         // type-only bindings are deliberately unavailable, never guessed by AI.
@@ -170,11 +162,12 @@ export function createWhatIfScenario(
             : ancestors(step)
                 .filter((source) => source.entityId === binding.ref)
                 .map(materialize);
+        // The late receipt establishes only its time of issue. Other fields
+        // from later story steps are still unavailable to this decision.
         if (
           confirmedAt &&
-          step === current &&
-          (rule.kind === 'completion' || rule.kind === 'breach') &&
-          unavailableFields.has(binding.ref)
+          currentDecision &&
+          expectedConfirmationIds.has(binding.ref)
         ) {
           candidates.push({ confirmed_at: confirmedAt });
         }
@@ -182,8 +175,7 @@ export function createWhatIfScenario(
         else if (candidates.length === 1) bindings[alias] = candidates[0];
         else if (
           candidates.length === 0 &&
-          step === current &&
-          (rule.kind === 'completion' || rule.kind === 'breach') &&
+          currentDecision &&
           downstream.has(binding.ref)
         )
           bindings[alias] = null;
@@ -264,7 +256,6 @@ export function createWhatIfScenario(
         asOf,
         bindings: bindingsOf(rule),
         absentEvidenceRefs: downstream,
-        unavailableFields,
       });
       if (typeof result !== 'boolean')
         throw new Error(`${rule.id}: a decision rule must return boolean.`);
