@@ -8,10 +8,11 @@ import {
 import type { StoryScene } from '@evidence-poc/evidence-agent/browser';
 import { buildDomainStoryLayout } from './buildDomainStoryLayout';
 
-const [contract, request, receipt] =
-  storySnapshot().selected!.projection.scenes;
-const buyer = contract!.activity.actor;
-const supplier = request!.activity.actor;
+const selection = storySnapshot().selected;
+if (!selection) throw new Error('Expected procurement story');
+const [contract, request, receipt] = selection.projection.scenes;
+const buyer = contract.activity.actor;
+const supplier = request.activity.actor;
 const depositor = { roleId: 'role.depositor', roleLabel: '存款人' };
 
 function twoContracts() {
@@ -82,16 +83,16 @@ describe('buildDomainStoryLayout', () => {
   it('groups roles by first contract appearance and reuses each role across steps', () => {
     const scenes = [
       {
-        ...contract!,
-        activity: { ...contract!.activity, recipient: depositor },
+        ...contract,
+        activity: { ...contract.activity, recipient: depositor },
       },
-      request!,
-      { ...receipt!, activity: { ...receipt!.activity, recipient: buyer } },
+      request,
+      { ...receipt, activity: { ...receipt.activity, recipient: buyer } },
       {
-        ...contract!,
+        ...contract,
         stepIndex: 4,
         activity: {
-          ...contract!.activity,
+          ...contract.activity,
           actor: { roleId: '', roleLabel: '经办方待明确' },
         },
       },
@@ -103,8 +104,8 @@ describe('buildDomainStoryLayout', () => {
       [depositor.roleId, 660],
       ['__unassigned__', 920],
     ]);
-    expect(layout.columns[0]!.partyLabel).toBe('采购方企业（Buyer Org）');
-    expect(layout.columns[2]!.partyLabel).toBe(layout.columns[0]!.partyLabel);
+    expect(layout.columns[0].partyLabel).toBe('采购方企业（Buyer Org）');
+    expect(layout.columns[2].partyLabel).toBe(layout.columns[0].partyLabel);
     expect(
       layout.contextBands.map((b) => [
         b.contextId,
@@ -131,16 +132,16 @@ describe('buildDomainStoryLayout', () => {
       [0, 0, true, 270, 176],
       [3, 3, true, 1050, 240],
     ]);
-    expect(layout.width).toBeGreaterThan(layout.rows[3]!.workObjectCenterX);
+    expect(layout.width).toBeGreaterThan(layout.rows[3].workObjectCenterX);
   });
 
   it('links each consuming scene to its supplying instance of the evidence role', () => {
     const graph = twoContracts();
     const release: StoryScene = {
-      ...request!,
+      ...request,
       stepIndex: 4,
       activity: {
-        ...request!.activity,
+        ...request.activity,
         actor: depositor,
         workObject: {
           entityId: 'evidence.release',
@@ -157,7 +158,7 @@ describe('buildDomainStoryLayout', () => {
         },
       ],
     };
-    const scenes = [{ ...receipt!, stepIndex: 1 }, receipt!, release];
+    const scenes = [{ ...receipt, stepIndex: 1 }, receipt, release];
     const { rows, roleifyArcs } = buildDomainStoryLayout({ graph, scenes });
     expect(roleifyArcs).toEqual([
       {
@@ -165,13 +166,13 @@ describe('buildDomainStoryLayout', () => {
         fromStepIndex: 1,
         toStepIndex: 4,
         evidenceRoleLabel: '托管凭据',
-        fromX: rows[0]!.workObjectCenterX,
-        fromY: rows[0]!.y,
-        toX: rows[2]!.workObjectCenterX,
-        toY: rows[2]!.y,
+        fromX: rows[0].workObjectCenterX,
+        fromY: rows[0].y,
+        toX: rows[2].workObjectCenterX,
+        toY: rows[2].y,
       },
     ]);
-    for (const partial of [[receipt!], [release]])
+    for (const partial of [[receipt], [release]])
       expect(
         buildDomainStoryLayout({ graph, scenes: partial }).roleifyArcs,
       ).toEqual([]);
@@ -179,15 +180,15 @@ describe('buildDomainStoryLayout', () => {
 
   it('attaches sandbox blocks and forks by sequence while retaining inherited and rejected examples', () => {
     const flow = storyFlow('remedy');
-    const fork = { flow, step: flow.steps[0]! };
+    const fork = { flow, step: flow.steps[0] };
     const scenes = [
-      { ...contract!, inherited: true },
+      { ...contract, inherited: true },
       {
-        ...request!,
+        ...request,
         stepIndex: 7,
-        activity: { ...request!.activity, rejectedExample: true as const },
+        activity: { ...request.activity, rejectedExample: true as const },
       },
-      { ...receipt!, stepIndex: 9 },
+      { ...receipt, stepIndex: 9 },
     ];
     const { rows } = buildDomainStoryLayout({
       graph: twoContracts(),
