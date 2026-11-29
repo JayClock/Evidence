@@ -39,6 +39,11 @@ export const StoryDrawer = ({
   const [view, setView] = useState<StoryView>(initialView);
   const sandboxTab = useRef<HTMLButtonElement>(null);
   const scriptTab = useRef<HTMLButtonElement>(null);
+  const exploreStep = (sequence: number) => {
+    playback.jumpToStep(sequence);
+    setView('sandbox');
+    sandboxTab.current?.focus();
+  };
   const playBranch: StoryPlaybackController['selectFlow'] = (flowId, step) => {
     playback.selectFlow(flowId, step);
     setView('script');
@@ -79,11 +84,7 @@ export const StoryDrawer = ({
         playback={playback}
         onPlayBranch={playBranch}
         onOpenBranchEntity={review ? undefined : onOpenBranchEntity}
-        onExploreStep={(sequence) => {
-          playback.jumpToStep(sequence);
-          setView('sandbox');
-          sandboxTab.current?.focus();
-        }}
+        onExploreStep={exploreStep}
       />
       <Tabs.Root
         value={view}
@@ -148,6 +149,11 @@ export const StoryDrawer = ({
                       checklist={checklist}
                       ready={playback.ready}
                       onClarifyGap={onClarifyGap}
+                      onExploreStep={
+                        playback.blockedScenes.has(step.sequence)
+                          ? undefined
+                          : () => exploreStep(step.sequence)
+                      }
                     />
                   ) : null}
                 </Tabs.Content>

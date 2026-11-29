@@ -19,6 +19,7 @@ import type { ExceptionStoryExtractionResult } from '@evidence-poc/evidence-agen
 import {
   STORY_REFRESH_DELAY,
   useStoryPlayback,
+  type StoryPlaybackController,
 } from '../../state/useStoryPlayback';
 import { createDesktopStoryFixture } from '@evidence-poc/desktop-testing/story';
 import { resolveStoryTraces } from '@evidence-poc/evidence-model-core';
@@ -34,6 +35,7 @@ const setup = async ({
   unassignedConfirmation = false,
   aiConfigured = true,
   model = createDesktopStoryFixture(),
+  drawerPlayback = (playback: StoryPlaybackController) => playback,
 } = {}) => {
   vi.useFakeTimers();
   const api = installDesktopApi();
@@ -130,7 +132,7 @@ const setup = async ({
           onConfigureAi={vi.fn()}
         />
         <StoryDrawer
-          playback={playback}
+          playback={drawerPlayback(playback)}
           aiConfigured={aiConfigured}
           onReturnToCanvas={onReturnToCanvas}
           onOpenBranchEntity={onOpenBranchEntity}
@@ -234,8 +236,8 @@ describe('StoryDrawer', () => {
         finish = resolve;
       }),
     );
-    fireEvent.click(screen.getByRole('button', { name: /展开全部 3 幕/ }));
-    fireEvent.click(screen.getByRole('button', { name: '推演第 2 幕' }));
+    fireEvent.click(screen.getByRole('button', { name: /下一步/ }));
+    fireEvent.click(screen.getByRole('button', { name: '推演此步' }));
     fireEvent.click(screen.getByRole('button', { name: /^超期确认/ }));
     fireEvent.change(
       screen.getByRole('textbox', { name: '讲出接下来的异常故事' }),
@@ -305,14 +307,26 @@ describe('StoryDrawer', () => {
     expect(api.story.extractExceptionStory).not.toHaveBeenCalled();
   });
 
-  it('offers the sandbox only on the request and returns there from the confirmation', async () => {
+  it('opens the sandbox from the current request and returns there from the confirmation', async () => {
     const { api } = await setup();
-    const spine = within(screen.getByRole('navigation', { name: '故事步骤' }));
-    fireEvent.click(spine.getByRole('button', { name: /展开全部 3 幕/ }));
-    expect(spine.getAllByRole('button', { name: /^推演第/ })).toEqual([
-      spine.getByRole('button', { name: '推演第 2 幕' }),
-    ]);
-    fireEvent.click(spine.getByRole('button', { name: /^3/ }));
+    expect(screen.queryByRole('button', { name: '推演此步' })).toBeNull();
+    const next = screen.getByRole('button', { name: /下一步/ });
+    fireEvent.click(next);
+    fireEvent.click(screen.getByRole('button', { name: '自动播放' }));
+    const notes = within(screen.getByRole('region', { name: '本步注解' }));
+    fireEvent.click(notes.getByRole('button', { name: '推演此步' }));
+    expect(
+      screen.getByRole('tab', { name: '推演与分支', selected: true }),
+    ).toHaveFocus();
+    expect(screen.getByRole('tabpanel', { name: '推演与分支' })).toBeVisible();
+    expect(screen.getByRole('button', { name: '自动播放' })).toHaveAttribute(
+      'aria-pressed',
+      'false',
+    );
+    expect(screen.getByText('第 2/3 步')).toBeVisible();
+    selectTab('故事剧本');
+    fireEvent.click(next);
+    expect(screen.queryByRole('button', { name: '推演此步' })).toBeNull();
     selectTab('推演与分支');
     expect(screen.getByText(/履约确认记录已达成的履约结果/)).toBeVisible();
     expect(
@@ -325,6 +339,21 @@ describe('StoryDrawer', () => {
     expect(screen.getByText('第 2/3 步')).toBeVisible();
     expect(screen.getByRole('button', { name: /^逾期未交/ })).toBeVisible();
     expect(api.story.extractExceptionStory).not.toHaveBeenCalled();
+  });
+
+  it('hides the sandbox shortcut when the displayed request is blocked', async () => {
+    const request = storySnapshot().selected!.projection.scenes[1]!;
+    await setup({
+      drawerPlayback: (playback) => ({
+        ...playback,
+        blockedScenes: new Map([[request.stepIndex, request]]),
+      }),
+    });
+    fireEvent.click(screen.getByRole('button', { name: /下一步/ }));
+    expect(screen.getByRole('article', { name: '业务单据' })).toHaveTextContent(
+      '交付请求',
+    );
+    expect(screen.queryByRole('button', { name: '推演此步' })).toBeNull();
   });
 
   it('asks for missing facts, keeps the story for a retry, and sends corrections to the request on the canvas', async () => {
@@ -491,7 +520,7 @@ describe('StoryDrawer', () => {
       expect(
         screen.getByRole('region', { name: '本步注解' }),
       ).toHaveTextContent(`完成规则：${rule.label}`);
-      fireEvent.click(spine.getByRole('button', { name: '推演第 2 幕' }));
+      fireEvent.click(screen.getByRole('button', { name: '推演此步' }));
       const card = screen.getByRole('button', {
         name: /^逾期未交/,
       });

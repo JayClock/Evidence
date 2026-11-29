@@ -583,9 +583,7 @@ describe('Editor modeling and patch review', () => {
     fireEvent.click(within(card).getByText('单据归档与字段依据'));
     expect(within(card).getAllByText(/请求形成事实/)[0]).toBeVisible();
     expect(card).toHaveTextContent('示例未提供');
-    fireEvent.mouseDown(story.getByRole('tab', { name: '推演与分支' }), {
-      button: 0,
-    });
+    fireEvent.click(story.getByRole('button', { name: '推演此步' }));
     fireEvent.click(story.getByRole('button', { name: /^逾期未交/ }));
     expect(story.getByText('逾期未到账 · 触发违约')).toBeVisible();
     expect(api.story.extractExceptionStory).not.toHaveBeenCalled();

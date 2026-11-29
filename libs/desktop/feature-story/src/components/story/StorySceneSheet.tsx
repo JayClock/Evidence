@@ -37,13 +37,19 @@ export const StorySceneSheet = ({
   checklist,
   ready,
   onClarifyGap,
+  onExploreStep,
 }: {
   scene: StoryScene;
   checklist: SceneChecklist;
   ready: boolean;
   onClarifyGap?: ClarifyStoryGap;
+  onExploreStep?: () => void;
 }) => {
   const { activity, documentCard, timing, expectation, narrative } = scene;
+  const exploreRequest =
+    activity.workObject.entityKind === 'fulfillment_request'
+      ? onExploreStep
+      : undefined;
   const requests = activity.fulfillment?.requests;
   const firstObligor = requests?.[0]?.obligor;
   const obligor = requests?.every(
@@ -117,9 +123,25 @@ export const StorySceneSheet = ({
           ) : null}
         </article>
       </Card>
-      {activity.fulfillment || contractContext || expectation ? (
+      {activity.fulfillment ||
+      contractContext ||
+      expectation ||
+      exploreRequest ? (
         <section aria-label="本步注解" className="flex flex-col gap-2">
-          <h3 className="font-semibold">本步注解</h3>
+          <header className="flex flex-wrap items-center justify-between gap-2">
+            <h3 className="font-semibold">本步注解</h3>
+            {exploreRequest ? (
+              <Button
+                type="button"
+                size="xs"
+                variant="outline"
+                disabled={!ready}
+                onClick={exploreRequest}
+              >
+                推演此步
+              </Button>
+            ) : null}
+          </header>
           {contractContext || activity.fulfillment ? (
             <p>
               合同归属：{contractContext ?? '待明确'}{' '}

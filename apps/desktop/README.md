@@ -38,10 +38,11 @@ nx make desktop         # installers in apps/desktop/out/make
   **本步注解** shows who owes what, how completion is decided and which
   details need clarification. Open **单据归档与字段依据** to inspect the sources.
 - What-If runs in **推演与分支** on fulfillment request (`fulfillment_request`)
-  steps. The outline shows **推演** on each local request. On a confirmation or
-  supporting evidence step, **前往** takes you back to the corresponding request
-  when it appears in the story. A request deadline and outstanding evidence open
-  **逾期未交** in **临界触发点**. An outstanding confirmation also opens **超期确认**.
+  steps. In **本步注解**, choose **推演此步** to explore the current request.
+  On a confirmation or supporting evidence step, **前往** takes you back to the
+  corresponding request when it appears in the story. A request deadline and
+  outstanding evidence open **逾期未交** in **临界触发点**. An outstanding
+  confirmation also opens **超期确认**.
   Each card names the expected confirmations and supporting evidence. The sandbox
   evaluates these timing failures locally, alongside any CEL decisions and
   rule-based **交付缺额**. The verdict identifies blocked
