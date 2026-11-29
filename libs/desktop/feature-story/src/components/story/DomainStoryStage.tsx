@@ -53,7 +53,7 @@ function StoryDiagram({
   useEffect(() => {
     activeCard.current?.scrollIntoView({
       block: 'center',
-      inline: 'nearest',
+      inline: 'center',
       behavior: window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
         ? 'auto'
         : 'smooth',

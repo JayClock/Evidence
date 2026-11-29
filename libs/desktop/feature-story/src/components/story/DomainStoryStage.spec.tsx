@@ -160,9 +160,11 @@ describe('DomainStoryStage', () => {
     vi.stubGlobal('matchMedia', media);
     const scroll = vi.spyOn(Element.prototype, 'scrollIntoView');
     const { update } = setup();
-    expect(scroll).toHaveBeenLastCalledWith(
-      expect.objectContaining({ block: 'center', behavior: 'smooth' }),
-    );
+    expect(scroll).toHaveBeenLastCalledWith({
+      block: 'center',
+      inline: 'center',
+      behavior: 'smooth',
+    });
     media.mockReturnValue({ matches: true });
     update({ currentStepSequence: 2 });
     expect(scroll.mock.contexts.at(-1)).toHaveAttribute(

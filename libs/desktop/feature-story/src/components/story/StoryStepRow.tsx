@@ -132,7 +132,9 @@ export function StoryStepRow({
             style={{ left: cardLeft, width: STORY_CARD_WIDTH }}
             title={workObject.entityLabel}
           >
-            <span className="truncate">{workObject.entityLabel}</span>
+            <span className="line-clamp-2 wrap-anywhere leading-[14px]">
+              {workObject.entityLabel}
+            </span>
           </span>
         </button>
         <Button
