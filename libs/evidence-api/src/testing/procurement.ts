@@ -31,8 +31,10 @@ const reference = (
   sourceRef,
   targetRef,
   label: kind,
-  sourceCardinality: { min: 1, max: 1 },
-  targetCardinality: { min: 1, max: 1 },
+  ...(kind === 'references' && {
+    sourceCardinality: { min: 1, max: 1 },
+    targetCardinality: { min: 1, max: 1 },
+  }),
 });
 
 /** Synthetic, in-memory model inputs; no parallel API contract is maintained. */

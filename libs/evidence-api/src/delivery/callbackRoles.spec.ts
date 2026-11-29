@@ -7,43 +7,25 @@ import { operationFor } from '../testing/contract.js';
 const callback = 'role.payment-gateway';
 const confirm = 'route.confirm.confirmation.payment';
 
-const model = (played: boolean, delegated: boolean) => {
+const model = (delegated: boolean) => {
   const doc = createAcceptanceModel();
   const payment = doc.entities.find(({ id }) => id === 'confirmation.payment');
   if (payment?.category !== 'evidence' || payment.contextRef === undefined)
     throw new Error('Missing payment Context');
-  doc.entities.push(
-    {
-      type: 'entity',
-      category: 'participant',
-      kind: 'party',
-      id: 'party.gateway',
-      label: '支付系统',
-    },
-    {
-      type: 'entity',
-      category: 'role',
-      kind: 'third_party',
-      id: callback,
-      contextRef: payment.contextRef,
-      label: '到账通知方',
-    },
-  );
-  if (played)
-    doc.relationships.push({
-      type: 'relationship',
-      kind: 'plays_role',
-      id: 'relation.gateway-callback',
-      label: '扮演到账通知方',
-      sourceRef: 'party.gateway',
-      targetRef: callback,
-    });
+  doc.entities.push({
+    type: 'entity',
+    category: 'role',
+    kind: 'third_party',
+    id: callback,
+    contextRef: payment.contextRef,
+    label: '到账通知方',
+  });
   if (delegated) payment.callbackRoleRefs = [callback];
   return { doc, payment };
 };
 
-it('lets an explicitly bound third-party system record the confirmation, not read it', () => {
-  const { doc } = model(true, true);
+it('delegates only the confirmation write to the named third-party system', () => {
+  const { doc } = model(true);
   const snapshot = buildDelivery(doc);
   expect(snapshot.diagnostics).toEqual([]);
   expect(validateProjection(snapshot)).toEqual([]);
@@ -73,22 +55,16 @@ it('lets an explicitly bound third-party system record the confirmation, not rea
   expect(overlay.projection.journeys[0]).toMatchObject({ roleRef: callback });
 });
 
-it.each([
-  [false, true],
-  [true, false],
-])(
-  'does not grant callback access without both play and delegation (%s, %s)',
-  (played, delegated) => {
-    const { doc } = model(played, delegated);
-    expect(
-      buildDelivery(doc).routes.find(({ id }) => id === confirm)
-        ?.allowedCallbackRoleRefs,
-    ).toBeUndefined();
-  },
-);
+it('requires explicit delegation on the confirmation', () => {
+  const { doc } = model(false);
+  expect(
+    buildDelivery(doc).routes.find(({ id }) => id === confirm)
+      ?.allowedCallbackRoleRefs,
+  ).toBeUndefined();
+});
 
 it('rejects delegation to an arbitrary role and does not grant it', () => {
-  const { doc, payment } = model(true, true);
+  const { doc, payment } = model(true);
   payment.callbackRoleRefs = ['role.seller'];
   const snapshot = buildDelivery(doc);
   expect(snapshot.diagnostics).toContainEqual(

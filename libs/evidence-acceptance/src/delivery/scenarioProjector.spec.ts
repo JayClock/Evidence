@@ -51,30 +51,13 @@ describe('native story acceptance projection', () => {
     )
       throw new Error('Missing confirmation or context');
     const roleRef = 'role.payment-gateway';
-    model.entities.push(
-      {
-        type: 'entity',
-        category: 'participant',
-        kind: 'party',
-        id: 'party.gateway',
-        label: 'Payment system',
-      },
-      {
-        type: 'entity',
-        category: 'role',
-        kind: 'third_party',
-        id: roleRef,
-        label: 'Payment notifier',
-        contextRef: confirmation.contextRef,
-      },
-    );
-    model.relationships.push({
-      type: 'relationship',
-      kind: 'plays_role',
-      id: 'relation.gateway-callback',
-      label: 'Plays payment notifier',
-      sourceRef: 'party.gateway',
-      targetRef: roleRef,
+    model.entities.push({
+      type: 'entity',
+      category: 'role',
+      kind: 'third_party',
+      id: roleRef,
+      label: 'Payment notifier',
+      contextRef: confirmation.contextRef,
     });
     confirmation.callbackRoleRefs = [roleRef];
     getStep(model).actorRef = roleRef;

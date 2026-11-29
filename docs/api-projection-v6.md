@@ -78,11 +78,10 @@ Only caller-owned attributes appear in POST input, with
 `additionalProperties: false`. Derived and service-time response fields are
 `readOnly`; derivations retain their rule references. Contract callers must play
 `role.party` through `participant.party`. A fulfillment confirmation can also
-explicitly delegate its POST with `callbackRoleRefs`: each entry names a local
-`role.third_party` played by a `participant.party`. These delegates do not own the
-obligation or gain GET access. OpenAPI exposes them separately in
-`x-evidence-allowed-callback-roles`; the actual service must authenticate and
-authorize the caller.
+delegate its POST to a local `role.third_party` by naming that role in
+`callbackRoleRefs`. Each delegate may record that confirmation. The responsible
+contract party owns the obligation. OpenAPI lists the delegates in
+`x-evidence-allowed-callback-roles`. The service authenticates and authorizes each caller.
 
 An overlay can move a creation entrance independently of its primary GET. Moving
 the primary GET updates all corresponding creation `Location` and self templates.

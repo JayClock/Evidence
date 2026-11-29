@@ -1,7 +1,0 @@
-{
-  "type": "entity",
-  "id": "party.payment-gateway",
-  "category": "participant",
-  "kind": "party",
-  "label": "受托支付结算机构（Payment Processor）"
-}

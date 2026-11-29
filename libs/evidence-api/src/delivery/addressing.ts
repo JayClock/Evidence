@@ -122,8 +122,7 @@ export const callbackRoles = (
       return (
         role?.category === 'role' &&
         role.kind === 'third_party' &&
-        role.contextRef === entity.contextRef &&
-        isPlayedByParty(graph, ref)
+        role.contextRef === entity.contextRef
       );
     })
     .sort();
