@@ -24,6 +24,10 @@ body:json {
   }
 }
 
+vars:post-response {
+  capture_1_3_1: res.body?.id
+}
+
 assert {
   res.status: eq 201
   res.body?.expired_at: eq "2026-04-02T10:00:00Z"

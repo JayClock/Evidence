@@ -178,11 +178,18 @@ it('credits the same revenue receipt to a quarterly request and the annual singl
     actingRoleRef: 'role.finance',
     inputs: { quarterly_target_id: quarter.inputs.id },
   });
-  expect(steps.at(-1)).toMatchObject({
+  expect(steps.at(-2)).toMatchObject({
     actingRoleRef: 'role.account-owner',
     route: {
-      entityRef: 'confirmation.quarter-close',
+      entityRef: 'confirmation.quarter-review',
       path: closeRequest.route.itemPath + '/confirmation',
+    },
+  });
+  expect(steps.at(-1)).toMatchObject({
+    actingRoleRef: 'role.finance',
+    route: {
+      entityRef: 'confirmation.quarter-close',
+      path: quarter.route.itemPath + '/confirmation',
     },
   });
   expect(steps.at(-1)!.assertions['$["revenue_confirmation_id"]']).toBe(

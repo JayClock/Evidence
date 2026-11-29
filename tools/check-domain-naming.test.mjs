@@ -31,7 +31,7 @@ function fixture(t) {
     ['b2b-escrow', 45],
     ['digital-advertising', 16],
     ['full-spectrum-procurement', 35],
-    ['shared-settlement', 11],
+    ['shared-settlement', 12],
     ['b2b-escrow/baseline-v1', 1],
   ]) {
     mkdirSync(join(entity(name, 0), '..'), { recursive: true });
@@ -50,7 +50,7 @@ test('checks all active labels and not the frozen baseline or attributes', (t) =
   const { run } = fixture(t);
   const result = run();
   assert.equal(result.status, 0, result.stderr);
-  assert.equal(result.stdout, 'PASS: 118 entities verified\n');
+  assert.equal(result.stdout, 'PASS: 119 entities verified\n');
   assert.equal(result.stderr, '');
   const scoped = run('--workspace', 'examples/agile-sprint');
   assert.equal(scoped.status, 0, scoped.stderr);

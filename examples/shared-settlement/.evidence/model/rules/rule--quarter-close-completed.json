@@ -2,15 +2,15 @@
   "type": "rule",
   "id": "rule.quarter-close-completed",
   "kind": "completion",
-  "label": "季度锁账已确认",
-  "description": "业绩负责人在申请时窗内出具引用已登记收入的锁账确认。",
+  "label": "季度收入复核已完成",
+  "description": "业绩负责人在申请时窗内核对已登记收入并出具复核回执。",
   "contextRef": "context.performance",
   "bindings": {
     "request": {
       "ref": "request.quarter-close"
     },
     "results": {
-      "ref": "confirmation.quarter-close",
+      "ref": "confirmation.quarter-review",
       "cardinality": "many"
     }
   },

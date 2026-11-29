@@ -5,7 +5,7 @@
   "kind": "fulfillment_confirmation",
   "label": "季度财务锁账确认（Quarterly Close Confirmation）",
   "contextRef": "context.performance",
-  "responsibleRoleRef": "role.account-owner",
+  "responsibleRoleRef": "role.finance",
   "attributes": [
     {
       "name": "id",

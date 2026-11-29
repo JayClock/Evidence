@@ -83,7 +83,7 @@
       "id": "request-quarter-close",
       "sequence": 5,
       "actorRef": "role.finance",
-      "activity": "就「核对收入并锁定季度账目」发起",
+      "activity": "就「复核季度收入以便锁账」发起",
       "workObjectRef": "request.quarter-close",
       "targetActorRef": "role.account-owner",
       "asOf": "2026-03-31T15:00:00Z",
@@ -99,16 +99,33 @@
       }
     },
     {
-      "id": "step-5",
+      "id": "confirm-quarter-review",
       "sequence": 6,
       "actorRef": "role.account-owner",
-      "activity": "就「核对收入并锁定季度账目」出具",
-      "workObjectRef": "confirmation.quarter-close",
+      "activity": "复核季度收入并出具回执",
+      "workObjectRef": "confirmation.quarter-review",
       "targetActorRef": "role.finance",
+      "asOf": "2026-03-31T15:30:00Z",
+      "basedOn": [
+        "request-quarter-close"
+      ],
+      "values": {
+        "id": "review-q1",
+        "confirmed_at": "2026-03-31T15:30:00Z"
+      }
+    },
+    {
+      "id": "step-5",
+      "sequence": 7,
+      "actorRef": "role.finance",
+      "activity": "根据复核回执确认季度锁账",
+      "workObjectRef": "confirmation.quarter-close",
+      "targetActorRef": "role.account-owner",
       "asOf": "2026-03-31T16:00:00Z",
       "basedOn": [
-        "request-quarter-close",
-        "step-4"
+        "step-3",
+        "step-4",
+        "confirm-quarter-review"
       ],
       "values": {
         "id": "quarter-close-001",

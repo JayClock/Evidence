@@ -14,6 +14,18 @@
           "revenue_confirmation_id": "revenue-001"
         }
       },
+      "route_read_confirmation_quarter-review_credit-quarter-and-year-once_confirm-quarter-review_1": {
+        "summary": "credit-quarter-and-year-once#confirm-quarter-review",
+        "value": {
+          "_links": {
+            "self": {
+              "href": "/quarter-reviews/{quarterReviewId}"
+            }
+          },
+          "confirmed_at": "2026-03-31T15:30:00Z",
+          "id": "review-q1"
+        }
+      },
       "route_read_confirmation_revenue_credit-quarter-and-year-once_step-4_1": {
         "summary": "credit-quarter-and-year-once#step-4",
         "value": {
@@ -157,6 +169,66 @@
           "id",
           "confirmed_at",
           "revenue_confirmation_id",
+          "_links"
+        ],
+        "type": "object"
+      },
+      "confirmation_quarter-review": {
+        "additionalProperties": false,
+        "description": "读取资源详情",
+        "examples": [
+          {
+            "_links": {
+              "self": {
+                "href": "/quarter-reviews/{quarterReviewId}"
+              }
+            },
+            "confirmed_at": "2026-03-31T15:30:00Z",
+            "id": "review-q1"
+          }
+        ],
+        "properties": {
+          "_links": {
+            "additionalProperties": {
+              "properties": {
+                "href": {
+                  "type": "string"
+                },
+                "method": {
+                  "type": "string"
+                },
+                "templated": {
+                  "type": "boolean"
+                }
+              },
+              "required": [
+                "href"
+              ],
+              "type": "object"
+            },
+            "required": [
+              "self"
+            ],
+            "type": "object"
+          },
+          "confirmed_at": {
+            "description": "形成时刻",
+            "format": "date-time",
+            "readOnly": true,
+            "type": "string",
+            "x-evidence-caller-input": false,
+            "x-evidence-origin": "service-time"
+          },
+          "id": {
+            "description": "在此业务凭证类型中唯一的标识",
+            "type": "string",
+            "x-evidence-caller-input": true,
+            "x-evidence-origin": "caller"
+          }
+        },
+        "required": [
+          "id",
+          "confirmed_at",
           "_links"
         ],
         "type": "object"
@@ -675,7 +747,7 @@
       },
       "request_quarter-close": {
         "additionalProperties": false,
-        "description": "发起季度锁账申请（Quarter Close Request），开启一个有截止时间的履约窗口",
+        "description": "发起季度锁账复核申请（Quarter Close Review Request），开启一个有截止时间的履约窗口",
         "examples": [
           {
             "_links": {
@@ -1753,7 +1825,7 @@
                       },
                       "_links": {
                         "next:confirmation.quarter-close": {
-                          "href": "/performance-agreements/{contractId}/quarter-closes/{closeId}/confirmation",
+                          "href": "/performance-agreements/{contractId}/quarterly-targets/{targetId}/confirmation",
                           "method": "POST",
                           "templated": true
                         },
@@ -1771,7 +1843,7 @@
                 },
                 "x-evidence-link-templates": {
                   "next:confirmation.quarter-close": {
-                    "href": "/performance-agreements/{contractId}/quarter-closes/{closeId}/confirmation",
+                    "href": "/performance-agreements/{contractId}/quarterly-targets/{targetId}/confirmation",
                     "method": "POST",
                     "templated": true
                   },
@@ -1847,7 +1919,7 @@
                         ]
                       },
                       "_links": {
-                        "next:confirmation.quarter-close": {
+                        "next:confirmation.quarter-review": {
                           "href": "/performance-agreements/{contractId}/quarter-closes/{closeId}/confirmation",
                           "method": "POST",
                           "templated": true
@@ -1865,7 +1937,7 @@
                   "$ref": "#/components/schemas/request_quarter-closeCollection"
                 },
                 "x-evidence-link-templates": {
-                  "next:confirmation.quarter-close": {
+                  "next:confirmation.quarter-review": {
                     "href": "/performance-agreements/{contractId}/quarter-closes/{closeId}/confirmation",
                     "method": "POST",
                     "templated": true
@@ -1964,7 +2036,7 @@
                     "summary": "credit-quarter-and-year-once#request-quarter-close",
                     "value": {
                       "_links": {
-                        "next:confirmation.quarter-close": {
+                        "next:confirmation.quarter-review": {
                           "href": "/performance-agreements/{contractId}/quarter-closes/{closeId}/confirmation",
                           "method": "POST",
                           "templated": true
@@ -1985,7 +2057,7 @@
                   "$ref": "#/components/schemas/request_quarter-close"
                 },
                 "x-evidence-link-templates": {
-                  "next:confirmation.quarter-close": {
+                  "next:confirmation.quarter-review": {
                     "href": "/performance-agreements/{contractId}/quarter-closes/{closeId}/confirmation",
                     "method": "POST",
                     "templated": true
@@ -1997,7 +2069,7 @@
                 }
               }
             },
-            "description": "发起季度锁账申请（Quarter Close Request），开启一个有截止时间的履约窗口",
+            "description": "发起季度锁账复核申请（Quarter Close Review Request），开启一个有截止时间的履约窗口",
             "headers": {
               "Location": {
                 "description": "新凭证地址",
@@ -2016,7 +2088,7 @@
             "description": "输入内容或业务角色不成立"
           }
         },
-        "summary": "发起季度锁账申请（Quarter Close Request），开启一个有截止时间的履约窗口",
+        "summary": "发起季度锁账复核申请（Quarter Close Review Request），开启一个有截止时间的履约窗口",
         "tags": [
           "flow:fulfillment"
         ],
@@ -2071,7 +2143,7 @@
                     "summary": "credit-quarter-and-year-once#request-quarter-close",
                     "value": {
                       "_links": {
-                        "next:confirmation.quarter-close": {
+                        "next:confirmation.quarter-review": {
                           "href": "/performance-agreements/{contractId}/quarter-closes/{closeId}/confirmation",
                           "method": "POST",
                           "templated": true
@@ -2092,7 +2164,7 @@
                   "$ref": "#/components/schemas/request_quarter-close"
                 },
                 "x-evidence-link-templates": {
-                  "next:confirmation.quarter-close": {
+                  "next:confirmation.quarter-review": {
                     "href": "/performance-agreements/{contractId}/quarter-closes/{closeId}/confirmation",
                     "method": "POST",
                     "templated": true
@@ -2137,7 +2209,7 @@
     },
     "/performance-agreements/{contractId}/quarter-closes/{closeId}/confirmation": {
       "post": {
-        "operationId": "confirmConfirmationQuarterClose",
+        "operationId": "confirmConfirmationQuarterReview",
         "parameters": [
           {
             "in": "path",
@@ -2160,10 +2232,10 @@
           "content": {
             "application/json": {
               "examples": {
-                "route_confirm_confirmation_quarter-close_credit-quarter-and-year-once_step-5_1": {
-                  "summary": "credit-quarter-and-year-once#step-5",
+                "route_confirm_confirmation_quarter-review_credit-quarter-and-year-once_confirm-quarter-review_1": {
+                  "summary": "credit-quarter-and-year-once#confirm-quarter-review",
                   "value": {
-                    "id": "quarter-close-001"
+                    "id": "review-q1"
                   }
                 }
               },
@@ -2190,43 +2262,52 @@
             "content": {
               "application/hal+json": {
                 "examples": {
-                  "route_confirm_confirmation_quarter-close_credit-quarter-and-year-once_step-5_1": {
-                    "summary": "credit-quarter-and-year-once#step-5",
+                  "route_confirm_confirmation_quarter-review_credit-quarter-and-year-once_confirm-quarter-review_1": {
+                    "summary": "credit-quarter-and-year-once#confirm-quarter-review",
                     "value": {
                       "_links": {
+                        "next:confirmation.quarter-close": {
+                          "href": "/performance-agreements/{contractId}/quarterly-targets/{targetId}/confirmation",
+                          "method": "POST",
+                          "templated": true
+                        },
                         "request:request.quarter-close": {
                           "href": "/performance-agreements/{contractId}/quarter-closes/{closeId}",
                           "method": "GET",
                           "templated": true
                         },
                         "self": {
-                          "href": "/quarter-closes/{quarterCloseId}",
+                          "href": "/quarter-reviews/{quarterReviewId}",
                           "templated": true
                         }
                       },
-                      "confirmed_at": "2026-03-31T16:00:00Z",
-                      "id": "quarter-close-001",
-                      "revenue_confirmation_id": "revenue-001"
+                      "confirmed_at": "2026-03-31T15:30:00Z",
+                      "id": "review-q1"
                     }
                   }
                 },
                 "schema": {
-                  "$ref": "#/components/schemas/confirmation_quarter-close"
+                  "$ref": "#/components/schemas/confirmation_quarter-review"
                 },
                 "x-evidence-link-templates": {
+                  "next:confirmation.quarter-close": {
+                    "href": "/performance-agreements/{contractId}/quarterly-targets/{targetId}/confirmation",
+                    "method": "POST",
+                    "templated": true
+                  },
                   "request:request.quarter-close": {
                     "href": "/performance-agreements/{contractId}/quarter-closes/{closeId}",
                     "method": "GET",
                     "templated": true
                   },
                   "self": {
-                    "href": "/quarter-closes/{quarterCloseId}",
+                    "href": "/quarter-reviews/{quarterReviewId}",
                     "templated": true
                   }
                 }
               }
             },
-            "description": "登记季度财务锁账确认（Quarterly Close Confirmation）",
+            "description": "登记季度收入复核回执（Quarterly Revenue Review）",
             "headers": {
               "Location": {
                 "description": "新凭证地址",
@@ -2234,7 +2315,7 @@
                   "format": "uri-reference",
                   "type": "string"
                 },
-                "x-evidence-uri-template": "/quarter-closes/{quarterCloseId}"
+                "x-evidence-uri-template": "/quarter-reviews/{quarterReviewId}"
               }
             }
           },
@@ -2245,7 +2326,7 @@
             "description": "输入内容或业务角色不成立"
           }
         },
-        "summary": "登记季度财务锁账确认（Quarterly Close Confirmation）",
+        "summary": "登记季度收入复核回执（Quarterly Revenue Review）",
         "tags": [
           "flow:fulfillment"
         ],
@@ -2254,15 +2335,10 @@
         ],
         "x-evidence-context": "context.performance",
         "x-evidence-contract": "contract.performance-agreement",
-        "x-evidence-derived": [
-          {
-            "name": "revenue_confirmation_id",
-            "ruleRef": "rule.quarter-close-proof"
-          }
-        ],
-        "x-evidence-entity": "confirmation.quarter-close",
+        "x-evidence-derived": [],
+        "x-evidence-entity": "confirmation.quarter-review",
         "x-evidence-exposure": "external",
-        "x-evidence-fulfillment-confirmation": "confirmation.quarter-close",
+        "x-evidence-fulfillment-confirmation": "confirmation.quarter-review",
         "x-evidence-fulfillment-request": "request.quarter-close",
         "x-evidence-purpose": "confirm",
         "x-evidence-service": "service.performance",
@@ -2310,6 +2386,11 @@
                         ]
                       },
                       "_links": {
+                        "next:confirmation.quarter-close": {
+                          "href": "/performance-agreements/{contractId}/quarterly-targets/{targetId}/confirmation",
+                          "method": "POST",
+                          "templated": true
+                        },
                         "next:confirmation.revenue": {
                           "href": "/revenues",
                           "method": "POST",
@@ -2333,6 +2414,11 @@
                   "$ref": "#/components/schemas/request_quarterly-targetCollection"
                 },
                 "x-evidence-link-templates": {
+                  "next:confirmation.quarter-close": {
+                    "href": "/performance-agreements/{contractId}/quarterly-targets/{targetId}/confirmation",
+                    "method": "POST",
+                    "templated": true
+                  },
                   "next:confirmation.revenue": {
                     "href": "/revenues",
                     "method": "POST",
@@ -2459,6 +2545,11 @@
                           "method": "GET",
                           "templated": true
                         },
+                        "next:confirmation.quarter-close": {
+                          "href": "/performance-agreements/{contractId}/quarterly-targets/{targetId}/confirmation",
+                          "method": "POST",
+                          "templated": true
+                        },
                         "next:confirmation.revenue": {
                           "href": "/revenues",
                           "method": "POST",
@@ -2489,6 +2580,11 @@
                   "confirmations:confirmation.revenue": {
                     "href": "/performance-agreements/{contractId}/quarterly-targets/{targetId}/revenues",
                     "method": "GET",
+                    "templated": true
+                  },
+                  "next:confirmation.quarter-close": {
+                    "href": "/performance-agreements/{contractId}/quarterly-targets/{targetId}/confirmation",
+                    "method": "POST",
                     "templated": true
                   },
                   "next:confirmation.revenue": {
@@ -2587,6 +2683,11 @@
                           "method": "GET",
                           "templated": true
                         },
+                        "next:confirmation.quarter-close": {
+                          "href": "/performance-agreements/{contractId}/quarterly-targets/{targetId}/confirmation",
+                          "method": "POST",
+                          "templated": true
+                        },
                         "next:confirmation.revenue": {
                           "href": "/revenues",
                           "method": "POST",
@@ -2617,6 +2718,11 @@
                   "confirmations:confirmation.revenue": {
                     "href": "/performance-agreements/{contractId}/quarterly-targets/{targetId}/revenues",
                     "method": "GET",
+                    "templated": true
+                  },
+                  "next:confirmation.quarter-close": {
+                    "href": "/performance-agreements/{contractId}/quarterly-targets/{targetId}/confirmation",
+                    "method": "POST",
                     "templated": true
                   },
                   "next:confirmation.revenue": {
@@ -2664,6 +2770,142 @@
         "x-evidence-service": "service.performance",
         "x-evidence-stamped": [
           "started_at"
+        ]
+      }
+    },
+    "/performance-agreements/{contractId}/quarterly-targets/{targetId}/confirmation": {
+      "post": {
+        "operationId": "confirmConfirmationQuarterClose",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "contractId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "targetId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "examples": {
+                "route_confirm_confirmation_quarter-close_credit-quarter-and-year-once_step-5_1": {
+                  "summary": "credit-quarter-and-year-once#step-5",
+                  "value": {
+                    "id": "quarter-close-001"
+                  }
+                }
+              },
+              "schema": {
+                "additionalProperties": false,
+                "properties": {
+                  "id": {
+                    "description": "在此业务凭证类型中唯一的标识",
+                    "type": "string",
+                    "x-evidence-caller-input": true
+                  }
+                },
+                "required": [
+                  "id"
+                ],
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/hal+json": {
+                "examples": {
+                  "route_confirm_confirmation_quarter-close_credit-quarter-and-year-once_step-5_1": {
+                    "summary": "credit-quarter-and-year-once#step-5",
+                    "value": {
+                      "_links": {
+                        "request:request.quarterly-target": {
+                          "href": "/performance-agreements/{contractId}/quarterly-targets/{targetId}",
+                          "method": "GET",
+                          "templated": true
+                        },
+                        "self": {
+                          "href": "/quarter-closes/{quarterCloseId}",
+                          "templated": true
+                        }
+                      },
+                      "confirmed_at": "2026-03-31T16:00:00Z",
+                      "id": "quarter-close-001",
+                      "revenue_confirmation_id": "revenue-001"
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/confirmation_quarter-close"
+                },
+                "x-evidence-link-templates": {
+                  "request:request.quarterly-target": {
+                    "href": "/performance-agreements/{contractId}/quarterly-targets/{targetId}",
+                    "method": "GET",
+                    "templated": true
+                  },
+                  "self": {
+                    "href": "/quarter-closes/{quarterCloseId}",
+                    "templated": true
+                  }
+                }
+              }
+            },
+            "description": "登记季度财务锁账确认（Quarterly Close Confirmation）",
+            "headers": {
+              "Location": {
+                "description": "新凭证地址",
+                "schema": {
+                  "format": "uri-reference",
+                  "type": "string"
+                },
+                "x-evidence-uri-template": "/quarter-closes/{quarterCloseId}"
+              }
+            }
+          },
+          "409": {
+            "description": "业务窗口已关闭或资源状态冲突"
+          },
+          "422": {
+            "description": "输入内容或业务角色不成立"
+          }
+        },
+        "summary": "登记季度财务锁账确认（Quarterly Close Confirmation）",
+        "tags": [
+          "flow:fulfillment"
+        ],
+        "x-evidence-allowed-party-roles": [
+          "role.finance"
+        ],
+        "x-evidence-context": "context.performance",
+        "x-evidence-contract": "contract.performance-agreement",
+        "x-evidence-derived": [
+          {
+            "name": "revenue_confirmation_id",
+            "ruleRef": "rule.quarter-close-proof"
+          }
+        ],
+        "x-evidence-entity": "confirmation.quarter-close",
+        "x-evidence-exposure": "external",
+        "x-evidence-fulfillment-confirmation": "confirmation.quarter-close",
+        "x-evidence-fulfillment-request": "request.quarterly-target",
+        "x-evidence-purpose": "confirm",
+        "x-evidence-service": "service.performance",
+        "x-evidence-stamped": [
+          "confirmed_at"
         ]
       }
     },
@@ -2718,7 +2960,7 @@
                       },
                       "_links": {
                         "next:confirmation.quarter-close": {
-                          "href": "/performance-agreements/{contractId}/quarter-closes/{closeId}/confirmation",
+                          "href": "/performance-agreements/{contractId}/quarterly-targets/{targetId}/confirmation",
                           "method": "POST",
                           "templated": true
                         },
@@ -2736,7 +2978,7 @@
                 },
                 "x-evidence-link-templates": {
                   "next:confirmation.quarter-close": {
-                    "href": "/performance-agreements/{contractId}/quarter-closes/{closeId}/confirmation",
+                    "href": "/performance-agreements/{contractId}/quarterly-targets/{targetId}/confirmation",
                     "method": "POST",
                     "templated": true
                   },
@@ -2796,8 +3038,8 @@
                     "summary": "credit-quarter-and-year-once#step-5",
                     "value": {
                       "_links": {
-                        "request:request.quarter-close": {
-                          "href": "/performance-agreements/{contractId}/quarter-closes/{closeId}",
+                        "request:request.quarterly-target": {
+                          "href": "/performance-agreements/{contractId}/quarterly-targets/{targetId}",
                           "method": "GET",
                           "templated": true
                         },
@@ -2816,8 +3058,8 @@
                   "$ref": "#/components/schemas/confirmation_quarter-close"
                 },
                 "x-evidence-link-templates": {
-                  "request:request.quarter-close": {
-                    "href": "/performance-agreements/{contractId}/quarter-closes/{closeId}",
+                  "request:request.quarterly-target": {
+                    "href": "/performance-agreements/{contractId}/quarterly-targets/{targetId}",
                     "method": "GET",
                     "templated": true
                   },
@@ -2839,7 +3081,7 @@
           "flow:queries"
         ],
         "x-evidence-allowed-party-roles": [
-          "role.account-owner"
+          "role.finance"
         ],
         "x-evidence-context": "context.performance",
         "x-evidence-contract": "contract.performance-agreement",
@@ -2852,6 +3094,96 @@
         "x-evidence-entity": "confirmation.quarter-close",
         "x-evidence-exposure": "external",
         "x-evidence-fulfillment-confirmation": "confirmation.quarter-close",
+        "x-evidence-fulfillment-request": "request.quarterly-target",
+        "x-evidence-purpose": "read",
+        "x-evidence-service": "service.performance",
+        "x-evidence-stamped": [
+          "confirmed_at"
+        ]
+      }
+    },
+    "/quarter-reviews/{quarterReviewId}": {
+      "get": {
+        "operationId": "readConfirmationQuarterReview",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "quarterReviewId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/hal+json": {
+                "examples": {
+                  "route_read_confirmation_quarter-review_credit-quarter-and-year-once_confirm-quarter-review_1": {
+                    "summary": "credit-quarter-and-year-once#confirm-quarter-review",
+                    "value": {
+                      "_links": {
+                        "next:confirmation.quarter-close": {
+                          "href": "/performance-agreements/{contractId}/quarterly-targets/{targetId}/confirmation",
+                          "method": "POST",
+                          "templated": true
+                        },
+                        "request:request.quarter-close": {
+                          "href": "/performance-agreements/{contractId}/quarter-closes/{closeId}",
+                          "method": "GET",
+                          "templated": true
+                        },
+                        "self": {
+                          "href": "/quarter-reviews/{quarterReviewId}",
+                          "templated": true
+                        }
+                      },
+                      "confirmed_at": "2026-03-31T15:30:00Z",
+                      "id": "review-q1"
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/confirmation_quarter-review"
+                },
+                "x-evidence-link-templates": {
+                  "next:confirmation.quarter-close": {
+                    "href": "/performance-agreements/{contractId}/quarterly-targets/{targetId}/confirmation",
+                    "method": "POST",
+                    "templated": true
+                  },
+                  "request:request.quarter-close": {
+                    "href": "/performance-agreements/{contractId}/quarter-closes/{closeId}",
+                    "method": "GET",
+                    "templated": true
+                  },
+                  "self": {
+                    "href": "/quarter-reviews/{quarterReviewId}",
+                    "templated": true
+                  }
+                }
+              }
+            },
+            "description": "读取资源详情"
+          },
+          "404": {
+            "description": "资源不存在"
+          }
+        },
+        "summary": "读取资源详情",
+        "tags": [
+          "flow:queries"
+        ],
+        "x-evidence-allowed-party-roles": [
+          "role.account-owner"
+        ],
+        "x-evidence-context": "context.performance",
+        "x-evidence-contract": "contract.performance-agreement",
+        "x-evidence-derived": [],
+        "x-evidence-entity": "confirmation.quarter-review",
+        "x-evidence-exposure": "external",
+        "x-evidence-fulfillment-confirmation": "confirmation.quarter-review",
         "x-evidence-fulfillment-request": "request.quarter-close",
         "x-evidence-purpose": "read",
         "x-evidence-service": "service.performance",
@@ -2943,7 +3275,7 @@
                     "value": {
                       "_links": {
                         "next:confirmation.quarter-close": {
-                          "href": "/performance-agreements/{contractId}/quarter-closes/{closeId}/confirmation",
+                          "href": "/performance-agreements/{contractId}/quarterly-targets/{targetId}/confirmation",
                           "method": "POST",
                           "templated": true
                         },
@@ -2978,7 +3310,7 @@
                 },
                 "x-evidence-link-templates": {
                   "next:confirmation.quarter-close": {
-                    "href": "/performance-agreements/{contractId}/quarter-closes/{closeId}/confirmation",
+                    "href": "/performance-agreements/{contractId}/quarterly-targets/{targetId}/confirmation",
                     "method": "POST",
                     "templated": true
                   },
@@ -3064,7 +3396,7 @@
                     "value": {
                       "_links": {
                         "next:confirmation.quarter-close": {
-                          "href": "/performance-agreements/{contractId}/quarter-closes/{closeId}/confirmation",
+                          "href": "/performance-agreements/{contractId}/quarterly-targets/{targetId}/confirmation",
                           "method": "POST",
                           "templated": true
                         },
@@ -3099,7 +3431,7 @@
                 },
                 "x-evidence-link-templates": {
                   "next:confirmation.quarter-close": {
-                    "href": "/performance-agreements/{contractId}/quarter-closes/{closeId}/confirmation",
+                    "href": "/performance-agreements/{contractId}/quarterly-targets/{targetId}/confirmation",
                     "method": "POST",
                     "templated": true
                   },
@@ -3173,10 +3505,12 @@
       "routePrefixes": [
         "/performance-agreements",
         "/quarter-closes",
+        "/quarter-reviews",
         "/revenues"
       ],
       "routes": [
         "route.confirm.confirmation.quarter-close",
+        "route.confirm.confirmation.quarter-review",
         "route.confirm.confirmation.revenue",
         "route.ledger.request.quarter-close",
         "route.ledger.request.quarterly-target",
@@ -3184,6 +3518,7 @@
         "route.list-from-request.quarterly-target.confirmation.revenue",
         "route.list.contract.performance-agreement",
         "route.read.confirmation.quarter-close",
+        "route.read.confirmation.quarter-review",
         "route.read.confirmation.revenue",
         "route.read.contract.performance-agreement",
         "route.read.request.annual-target",

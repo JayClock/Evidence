@@ -12,7 +12,7 @@ const counts = new Map([
   ['b2b-escrow', 45],
   ['digital-advertising', 16],
   ['full-spectrum-procurement', 35],
-  ['shared-settlement', 11],
+  ['shared-settlement', 12],
 ]);
 const bilingual = /^(.+)（([A-Za-z0-9\s&/\-.]+)）$/u;
 const academic = /角色|当事人|上下文|标的物|Role|Party|Context|Thing/iu;

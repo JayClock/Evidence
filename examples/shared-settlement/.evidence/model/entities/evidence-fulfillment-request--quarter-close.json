@@ -3,8 +3,8 @@
   "id": "request.quarter-close",
   "category": "evidence",
   "kind": "fulfillment_request",
-  "fulfillmentAction": "核对收入并锁定季度账目",
-  "label": "季度锁账申请（Quarter Close Request）",
+  "fulfillmentAction": "复核季度收入以便锁账",
+  "label": "季度锁账复核申请（Quarter Close Review Request）",
   "contextRef": "context.performance",
   "responsibleRoleRef": "role.finance",
   "attributes": [

@@ -1,10 +1,10 @@
 {
   "type": "relationship",
-  "id": "relation.confirmation.quarter-close-request.quarter-close",
+  "id": "relation.confirmation.quarter-close-confirmation.quarter-review",
   "kind": "references",
   "sourceRef": "confirmation.quarter-close",
-  "targetRef": "request.quarter-close",
-  "label": "业绩负责人核对已登记的收入后确认锁账",
+  "targetRef": "confirmation.quarter-review",
+  "label": "财务依据本季度的复核回执锁账",
   "sourceCardinality": {
     "min": 0,
     "max": 1
