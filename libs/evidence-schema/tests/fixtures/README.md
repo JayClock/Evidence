@@ -3,8 +3,7 @@
 `product-procurement/` is a verbatim snapshot of the FM model source at
 `libs/evidence-api/tests/fixtures/full-lifecycle/fm` (schema v6, 商品采购协议
 full lifecycle): `model.json` plus the `entities/`, `relationships/` and
-`rules/` trees. These fixtures cover the model source only; executable
-acceptance examples live in `examples/b2b-escrow/`.
+`rules/` trees. These fixtures cover model source. The shared multi-context model and its forked stories live in [the model-core fixtures](../../../evidence-model-core/tests/fixtures/README.md).
 
 The tree is copied instead of referenced so that schema and model-core tests
 stay stable when the API fixture evolves.

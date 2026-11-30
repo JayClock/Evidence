@@ -82,7 +82,7 @@ Evidence 不仅是一个桌面设计器，更是贯穿**业务意图澄清 ➔ �
 运行统一命令行将模型编译并投影为下游工程契约：
 
 ```bash
-pnpm evidence export --workspace examples/b2b-escrow --verify
+pnpm evidence export --workspace examples/commodity-rfp --verify
 ```
 
 - **OpenAPI 3.1 规格**：自动导出 RESTful 接口契约，服务端派生属性已严格从 Request Input 中剔除；
@@ -92,20 +92,14 @@ pnpm evidence export --workspace examples/b2b-escrow --verify
 ### 5. AI 驱动多语言 TDD 编码（Polyglot Implementation via TDD）
 
 - **Red（红灯）**：启动空服务，运行 Bruno 测试集，此时由于业务未实现全部报错。Bruno 集合充当了 **AI 无法伪造的外部 TDD 验收红灯**；
-- **Green（绿灯）**：AI 编码助手（如 Cursor、Claude 等）阅读导出的 OpenAPI 契约和 Bruno 断言，编写对应语言的路由、状态机与业务逻辑，驱动测试逐个变绿；
-- **实战样板**：参见 [examples/b2b-escrow](examples/b2b-escrow/README.md)，包含由契约驱动生成的 4 种独立参考实现：
-  - [ts-fastify](examples/b2b-escrow/implementations/ts-fastify)（TypeScript）
-  - `golang-gin`（Go）
-  - `java-spring`（Java）
-  - `python-fastapi`（Python）
+- **Green（绿灯）**：AI 编码助手（如 Cursor、Claude 等）阅读导出的 OpenAPI 契约和 Bruno 断言，编写对应语言的路由、状态机与业务逻辑，驱动测试逐个变绿。
 
 ### 6. HTTP 黑盒验收与契约兼容性检查
 
-- **真机黑盒验收**：
+- 对已部署的测试服务运行对应模型的 Bruno 集合。将 `TEST_URL` 指向该实例，下例验证商品订购服务。
   ```bash
-  make -C examples/b2b-escrow verify IMPLEMENTATION=ts-fastify
+  pnpm evidence test --workspace examples/commodity-rfp --target "$TEST_URL" --json
   ```
-  外部编排层为被测服务分配独立端口与内存账本，端到端执行真实 HTTP 红绿场景测试；
 - **OpenAPI 契约兼容性门禁**：
   ```bash
   pnpm evidence diff ./baseline-workspace ./target-workspace
@@ -151,33 +145,31 @@ pnpm evidence export --workspace examples/b2b-escrow --verify
 
 ## 🛠️ DSL 示例：语言无关的履约事实表达
 
-以下是 Evidence 表达的一段采购履约片段（展示 `.evidence/model/` 中的领域对象）：
+商品订单按数量和每件单价计算总价。下面这条 CEL 规则把结果写入订单的 `total_amount_minor`，单位为人民币分。
 
-```jsonc
+```json
 {
-  "context": "ProcurementContext",
-  "request": {
-    "name": "PurchaseOrderRequest",
-    "inputs": {
-      "quantity": { "type": "Integer", "minimum": 1 },
-      "unitPrice": { "type": "Decimal", "minimum": 0 },
-    },
+  "type": "rule",
+  "id": "rule.order-total",
+  "kind": "derivation",
+  "label": "订单总价按合同数量乘每件单价计算",
+  "description": "订单总价按合同数量乘每件单价计算",
+  "contextRef": "context.commodity-order",
+  "bindings": {
+    "order": {
+      "ref": "contract.commodity-order"
+    }
   },
-  "confirmation": {
-    "name": "PurchaseOrderConfirmation",
-    "produces": "PurchaseContractEvidence",
-    "rules": [
-      // 核心纪律：服务端严格派生，不可作为前端入参传入
-      {
-        "field": "totalAmount",
-        "expr": "request.quantity * request.unitPrice",
-      },
-    ],
-  },
+  "expression": "order.quantity * order.unit_price_minor",
+  "resultType": "int",
+  "target": {
+    "entityRef": "contract.commodity-order",
+    "attribute": "total_amount_minor"
+  }
 }
 ```
 
-这份 DSL 不依赖任何 Java / Go / Python / Node 运行时，是纯粹的形式化业务规范基线。
+在经报价签约的故事中，12 件商品按每件 1,250 分成交。验收断言核对返回值 15,000 分，同时覆盖调用方自行填写总价时的 HTTP 422。见[商品询价与订单签约](examples/commodity-rfp/README.md)。
 
 ---
 
@@ -198,14 +190,17 @@ pnpm evidence export --workspace examples/b2b-escrow --verify
 
 ---
 
-## 📂 可运行的契约与多语言实战示例
+## 📂 履约建模案例
 
-- [B2B 担保采购与里程碑履约](examples/b2b-escrow/README.md)：**【AI Coding 完整实战样板】** 涵盖 4 份双边合同、三方角色、4 种独立后端框架实现（Fastify / Gin / Spring / FastAPI）、11 个真实 Bruno 红绿场景及 DoD 严格回归门禁。
-- [数字广告投放](examples/digital-advertising/README.md)：单次支付确认、磋商后签署独立订单、日报异步受理。
-- [产研迭代计划](examples/agile-sprint/README.md)：一个迭代窗口内追加多份故事验收凭证。
-- [共享结算](examples/shared-settlement/README.md)：一笔收入核销季度及年度指标，支持从两处反向追溯。
+| 案例 | 建模重点 |
+| --- | --- |
+| [内容专栏订阅与第三方代付](examples/column-subscription/README.md) | 跨合同引用代付凭证，按到账时间开通权限。 |
+| [商品询价与订单签约](examples/commodity-rfp/README.md) | 直接签约与经报价签约，共用服务端总价规则。 |
+| [在线视频会员订阅服务](examples/video-vip-membership/README.md) | 支付回调、权益有效期、续期与冷静期退款。 |
+| [三方货运调度与托运履约](examples/freight-dispatch/README.md) | 从装卸货与签收追溯运费扣款、支付和发票。 |
+| [组织内部绩效协议](examples/performance-agreement/README.md) | 一笔成果核销季度和年度目标，凭复核回执锁账。 |
 
-运行 `pnpm nx build cli && pnpm examples:verify` 可对示例进行只读核验。
+从仓库根目录运行 `pnpm nx build cli && pnpm examples:verify`，可核对全部模型及其 OpenAPI、Bruno 产物。
 
 ---
 
@@ -280,11 +275,10 @@ pnpm desktop
 ```bash
 pnpm exec nx build cli
 pnpm evidence init --workspace /path/to/project --name '履约工作区'
-pnpm evidence check --workspace examples/b2b-escrow --json
-pnpm evidence export --workspace examples/b2b-escrow
-pnpm evidence export --workspace examples/b2b-escrow --verify
-pnpm evidence test --workspace examples/b2b-escrow --target http://localhost:8085 --json
-pnpm evidence diff examples/b2b-escrow/baseline-v1 examples/b2b-escrow --format json
+pnpm evidence check --workspace examples/commodity-rfp --json
+pnpm evidence export --workspace examples/commodity-rfp
+pnpm evidence export --workspace examples/commodity-rfp --verify
+pnpm evidence diff ./baseline-workspace ./target-workspace --format json
 ```
 
 也可以直接运行构建好的 `evidence` CLI：在工作区内省略 `--workspace` 时，从当前目录寻找最近的 `.evidence/`，不会跨 Git 仓库边界。`compile`、`lineage`、`story --export` 和 `test --write-reports` 写入各自的固定目录。提交模型与需要版本化的产物；分支、历史和回滚由 Git 管理。

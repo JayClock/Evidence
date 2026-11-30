@@ -8,7 +8,6 @@ checks and their tests. The prebuilt binary needs neither a Go toolchain nor Doc
 ```bash
 pnpm install
 pnpm api:setup
-pnpm example:setup  # independently install/build the Fastify SUT for HTTP tests
 npx nx run-many -t test typecheck lint
 npx nx start desktop
 ```
@@ -41,9 +40,9 @@ the CLI and desktop. For example:
 
 ```bash
 pnpm exec nx build cli
-pnpm evidence check --workspace examples/b2b-escrow --scope context.procurement
-pnpm evidence compile --workspace examples/b2b-escrow
-pnpm evidence export --workspace examples/b2b-escrow --openapi
+pnpm evidence check --workspace examples/commodity-rfp --scope context.commodity-order
+pnpm evidence compile --workspace examples/commodity-rfp
+pnpm evidence export --workspace examples/commodity-rfp --openapi
 ```
 
 The API projection uses business aggregate roots rather than deployment Context
@@ -58,13 +57,11 @@ export, API evolution and HTTP acceptance:
 ```bash
 pnpm exec nx build cli
 pnpm evidence --help
-pnpm evidence check --workspace examples/b2b-escrow --json
-pnpm example:setup
-pnpm evidence export --workspace examples/b2b-escrow
-node examples/b2b-escrow/implementations/ts-fastify/dist/server.js --test-mode --port 8085
-# In another terminal:
-pnpm evidence test --workspace examples/b2b-escrow --target http://127.0.0.1:8085 --verbose
-pnpm evidence diff examples/b2b-escrow/baseline-v1 examples/b2b-escrow --format markdown
+pnpm evidence check --workspace examples/commodity-rfp --json
+pnpm evidence export --workspace examples/commodity-rfp
+# Set TEST_URL to a test service implementing this contract.
+pnpm evidence test --workspace examples/commodity-rfp --target "$TEST_URL" --verbose
+pnpm evidence diff ./baseline-workspace ./target-workspace --format markdown
 ```
 
 `export` validates OpenAPI 3.1 and replaces each dedicated output tree (`.evidence/delivery/release` and `.evidence/acceptance`) independently. Without `--openapi`/`--tests`, it exports both OpenAPI and a Bruno
@@ -78,12 +75,7 @@ for what direct Bruno runs do and what `evidence test` adds.
 Generated requests use the business clock declared on each story step. `test --as-of <UTC>`
 overrides request clocks, **not the compiled expected values**. Only trusted test
 backends should consume `x-evidence-asof`; production clocks and authorization
-must not trust client headers. See `examples/b2b-escrow/README.md` for the
-engineering example and `implementations/ts-fastify/README.md` inside it for the
-standalone service. `pnpm example:setup` installs its **separate frozen lockfile**
-and builds it; `pnpm example:test` runs its native tests. It uses only Node/pnpm,
-not workspace packages or sibling implementations. Repeat setup after deleting
-its local `node_modules`. Root workspace installation does not install examples.
+must not trust client headers. The runner tests start a local HTTP fixture on an ephemeral port. The [example index](examples/README.md) links the five teaching models and their exported artifacts.
 
 API diff uses the pinned native `oasdiff` provisioned explicitly by
 `pnpm api:setup`, not by `pnpm install`. Setup downloads the official release and

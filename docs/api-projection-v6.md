@@ -169,30 +169,14 @@ commands `evidence export` and `evidence diff` do not take overlay arguments.
 
 ```bash
 pnpm api:setup
-pnpm example:setup
-pnpm example:test
 pnpm boundaries:drill
 pnpm exec nx run-many -t lint,typecheck,test
 pnpm nx build cli
-pnpm evidence export --workspace examples/b2b-escrow --verify
+pnpm evidence export --workspace examples/commodity-rfp --verify
 pnpm examples:verify
 ```
 
-Use Node 22 as described in ENVIRONMENT.md. The standalone Fastify SUT implements
-the B2B escrow contract. Its native tests follow created primary URIs and inspect HAL
-collections. Evidence runs generated flows with the pinned Bruno CLI and uses
-actual HTTP responses for schema validation. The acceptance tests exercise
-independently broken amounts, clocks and payloads, and chained response
-captures, including proposal signing.
-
-The [digital advertising](../examples/digital-advertising/README.md),
-[agile sprint](../examples/agile-sprint/README.md), and
-[shared settlement](../examples/shared-settlement/README.md) examples cover
-single confirmation, append-only confirmation, shared confirmation, and the
-negotiation-to-asynchronous-result lifecycle. Each is a standalone model plus
-compiled OpenAPI and a Bruno collection, not a service implementation. CI runs
-`pnpm examples:verify` to check their models and compare the generated files
-without writing them. `pnpm boundaries:drill` remains the module-boundary test.
+Use Node 22 as described in [ENVIRONMENT.md](../ENVIRONMENT.md). A local HTTP fixture exercises ordered Bruno captures, rejected inputs, incorrect amounts, clocks and response schemas. CI checks each teaching model in its declared contract scopes and compares the released OpenAPI document and native Bruno collection byte for byte. The five cases cover payment proof, proposal signing, renewals and refunds, freight settlement, and shared performance receipts. See the [example index](../examples/README.md).
 
 OpenWiki is maintained through the pinned OpenWiki 0.9.0 generation lifecycle or
 `.github/workflows/openwiki-update.yml`; the workflow currently requires manual
