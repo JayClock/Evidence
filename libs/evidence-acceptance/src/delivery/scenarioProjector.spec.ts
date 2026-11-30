@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { recordBreachOutcomeMutator } from '@evidence-poc/evidence-model-core';
 import { projectAcceptanceTests } from './scenarioProjector.js';
+import { buildDeliveryRoutes } from '@evidence-poc/evidence-api/delivery';
 import { brunoRequestPath, renderBruno } from '../renderer/brunoRenderer.js';
 import {
   createAcceptanceModel,
@@ -13,6 +14,20 @@ const getStep = (
 ) => model.stories[0]!.steps.find((step) => step.workObjectRef === entity)!;
 
 describe('native story acceptance projection', () => {
+  it('reports the canonical step ref for a binding gap and compiles an independently selected story', () => {
+    const model = createAcceptanceModel();
+    const main = model.stories[0]!;
+    model.stories.push({ ...main, id: 'sign-only', steps: [main.steps[0]!] });
+    const routes = buildDeliveryRoutes(model).filter(
+      (route) => route.purpose !== 'request',
+    );
+    expect(() => projectAcceptanceTests(model, routes)).toThrow(
+      'ACCEPTANCE_INVALID: payment#requested: requires exactly one modeled POST route',
+    );
+    expect(
+      projectAcceptanceTests(model, routes, 'sign-only').flows[0]!.steps,
+    ).toHaveLength(1);
+  });
   it('carries optional model tags through Bruno flow metadata', () => {
     const model = createAcceptanceModel();
     model.stories[0]!.tags = ['dod', 'payment'];

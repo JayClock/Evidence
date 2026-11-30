@@ -1,0 +1,207 @@
+import {
+  groupStoryTree,
+  resolveStorySteps,
+  storyStepRole,
+  type FlowSegmentRole,
+  type ResolvedStoryStep,
+  type StoryTreeNode,
+} from '@evidence-poc/evidence-model-core';
+import type {
+  DomainModelDocument,
+  StoryForkAnchor,
+  StoryKind,
+} from '@evidence-poc/evidence-schema';
+import { allowedCallerRoleRefs } from './addressing.js';
+import type { DeliveryRoute } from './routes.js';
+
+export interface BoundStoryStep {
+  sequence: number;
+  stepId: string;
+  /** The author of this step, including when another story inherits it. */
+  storyId: string;
+  ref: string;
+  activity: string;
+  actorRef: string;
+  actorLabel: string;
+  workObjectRef: string;
+  workObjectLabel: string;
+  inherited: boolean;
+  role: FlowSegmentRole;
+  expectedStatus: number;
+  route: DeliveryRoute | null;
+  bindingError?: string;
+  /** Canonical dependencies and authored HTTP facts used by the acceptance compiler. */
+  source: ResolvedStoryStep;
+}
+
+export interface BoundStoryFlow {
+  storyId: string;
+  title: string;
+  kind: StoryKind;
+  forkedFrom?: StoryForkAnchor;
+  forkSequence?: number;
+  steps: readonly BoundStoryStep[];
+}
+
+function bindStep(
+  step: ResolvedStoryStep,
+  candidates: readonly DeliveryRoute[],
+  preceding: ReadonlyMap<string, string>,
+): Pick<BoundStoryStep, 'route' | 'bindingError'> {
+  const causes = [
+    ...step.basedOn,
+    ...Object.values(step.pathParameters ?? {}).map(
+      (capture) => capture.stepRef,
+    ),
+  ];
+  const missing = causes.find((ref) => !preceding.has(ref));
+  if (missing)
+    return {
+      route: null,
+      bindingError: `requires preceding step '${missing}'`,
+    };
+
+  const branches = candidates.filter((route) => route.breachBranch);
+  let matches: readonly DeliveryRoute[];
+  if (branches.length) {
+    const requests = new Set(causes.map((ref) => preceding.get(ref)));
+    matches = branches.filter((route) =>
+      requests.has(route.breachBranch!.breachedRequestRef),
+    );
+  } else {
+    const proposalSignings = new Set(
+      step.basedOn.map(
+        (ref) => `route.sign-from-${preceding.get(ref)}.${step.workObjectRef}`,
+      ),
+    );
+    const signings = candidates.filter((route) =>
+      proposalSignings.has(route.id),
+    );
+    matches = signings.length
+      ? signings
+      : candidates.filter((route) => !route.id.startsWith('route.sign-from-'));
+  }
+  if (matches.length !== 1)
+    return {
+      route: null,
+      bindingError: branches.length
+        ? 'requires one breach branch identified by the breached request example'
+        : 'requires exactly one modeled POST route',
+    };
+  const route = matches[0]!;
+  if (!allowedCallerRoleRefs(route).includes(step.actorRef))
+    return {
+      route: null,
+      bindingError: `role '${step.actorRef}' cannot call ${route.id}`,
+    };
+  return { route };
+}
+
+/** In canvas tree order, retaining gaps so a draft can be reviewed while it is being edited. */
+export function bindStoryFlowsToRoutes(
+  model: DomainModelDocument,
+  routes: readonly DeliveryRoute[],
+): BoundStoryFlow[] {
+  const labels = new Map(model.entities.map(({ id, label }) => [id, label]));
+  const commands = new Map<string, DeliveryRoute[]>();
+  for (const route of routes) {
+    if (route.method !== 'POST') continue;
+    const group = commands.get(route.entityRef) ?? [];
+    group.push(route);
+    commands.set(route.entityRef, group);
+  }
+  const flows: BoundStoryFlow[] = [];
+  function visit({ story, forkSequence, children }: StoryTreeNode) {
+    let resolved: ResolvedStoryStep[];
+    let lineageError: string | undefined;
+    try {
+      resolved = resolveStorySteps(model, story.id);
+    } catch (error) {
+      // The prefix is unknown. Show local authored steps and the broken anchor on each gap.
+      lineageError = error instanceof Error ? error.message : String(error);
+      resolved = resolveStorySteps(
+        { ...model, stories: [{ ...story, forkedFrom: undefined }] },
+        story.id,
+      );
+    }
+    const preceding = new Map<string, string>();
+    const steps = resolved.map((source): BoundStoryStep => {
+      const {
+        sequence,
+        id,
+        storyId,
+        ref,
+        activity,
+        actorRef,
+        workObjectRef,
+        inherited,
+      } = source;
+      const binding = lineageError
+        ? { route: null, bindingError: lineageError }
+        : bindStep(source, commands.get(workObjectRef) ?? [], preceding);
+      preceding.set(ref, workObjectRef);
+      return {
+        sequence,
+        stepId: id,
+        storyId,
+        ref,
+        activity,
+        actorRef,
+        actorLabel: labels.get(actorRef) ?? actorRef,
+        workObjectRef,
+        workObjectLabel: labels.get(workObjectRef) ?? workObjectRef,
+        inherited,
+        role: storyStepRole(story.kind, source),
+        expectedStatus:
+          source.expectedStatus ??
+          binding.route?.responses.find(
+            ({ status }) => status >= 200 && status < 300,
+          )?.status ??
+          200,
+        ...binding,
+        source,
+      };
+    });
+    flows.push({
+      storyId: story.id,
+      title: story.title,
+      kind: story.kind,
+      forkedFrom: story.forkedFrom,
+      forkSequence,
+      steps,
+    });
+    children.forEach(visit);
+  }
+  groupStoryTree(model.stories).forEach(visit);
+  return flows;
+}
+
+export interface RouteStoryRef {
+  storyId: string;
+  kind: StoryKind;
+  role: FlowSegmentRole;
+}
+
+/** A repeated call can have several roles within a single story. */
+export function storyRefsByRoute<T extends { role: FlowSegmentRole }>(
+  flows: readonly (Pick<BoundStoryFlow, 'storyId' | 'kind'> & {
+    steps: readonly T[];
+  })[],
+  routeIdOf: (step: T) => string | null,
+): ReadonlyMap<string, RouteStoryRef[]> {
+  const result = new Map<string, RouteStoryRef[]>();
+  for (const { storyId, kind, steps } of flows) {
+    for (const step of steps) {
+      const id = routeIdOf(step);
+      if (id === null) continue;
+      const refs = result.get(id) ?? [];
+      if (
+        !refs.some((ref) => ref.storyId === storyId && ref.role === step.role)
+      ) {
+        refs.push({ storyId, kind, role: step.role });
+        result.set(id, refs);
+      }
+    }
+  }
+  return result;
+}

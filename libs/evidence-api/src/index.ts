@@ -137,3 +137,11 @@ export {
 } from './delivery/modelDelivery.js';
 export { assertOpenApiContract } from './openapi/validateContract.js';
 export { reviewExamplesOf } from './openapi/contractBuilder.js';
+
+export {
+  bindStoryFlowsToRoutes,
+  storyRefsByRoute,
+  type BoundStoryFlow,
+  type BoundStoryStep,
+  type RouteStoryRef,
+} from './delivery/storyBinding.js';

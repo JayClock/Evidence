@@ -1,16 +1,13 @@
 import {
   assertValidDomainModel,
   type DomainModelDocument,
-  type DomainStoryAST,
   type RuleAST,
 } from '@evidence-poc/evidence-schema';
-import {
-  resolveStorySteps,
-  type ResolvedStoryStep,
-} from '@evidence-poc/evidence-model-core';
 import { evaluateRuleOnExample } from '@evidence-poc/evidence-cel';
 import {
-  allowedCallerRoleRefs,
+  bindStoryFlowsToRoutes,
+  type BoundStoryFlow,
+  type BoundStoryStep,
   buildDeliveryContract,
   buildDeliveryRoutes,
   compareText,
@@ -53,7 +50,8 @@ export type SuiteProjection = Omit<AcceptanceProjection, 'flows'> & {
 };
 interface Case {
   ref: string;
-  source: ResolvedStoryStep;
+  source: BoundStoryStep['source'];
+  status: number;
   route: DeliveryRoute;
   dependencies: string[];
 }
@@ -79,26 +77,34 @@ export function projectAcceptanceTests(
   assertValidDomainModel(model);
   const schemas = buildDeliveryContract(model, routes).components.schemas;
   if (!model.stories.length) fail(model.manifest.id, 'no domain stories');
+  const bound = bindStoryFlowsToRoutes(model, routes);
   const selected =
     storyId === undefined
-      ? model.stories
-      : model.stories.filter((story) => story.id === storyId);
+      ? bound
+      : bound.filter((flow) => flow.storyId === storyId);
   if (!selected.length) fail(storyId!, 'unknown story');
-  const flows = [...selected]
-    .sort((a, b) => compareText(a.id, b.id))
-    .map((story) => projectStory(model, story, routes, schemas));
+  const tags = new Map(model.stories.map((story) => [story.id, story.tags]));
+  const flows = selected
+    .sort((a, b) => compareText(a.storyId, b.storyId))
+    .map((flow) => projectStory(model, flow, tags.get(flow.storyId), schemas));
   return { modelId: model.manifest.id, flows };
 }
 
 function projectStory(
   model: DomainModelDocument,
-  story: DomainStoryAST,
-  routes: readonly DeliveryRoute[],
+  story: BoundStoryFlow,
+  tags: readonly string[] | undefined,
   schemas: ReturnType<typeof buildDeliveryContract>['components']['schemas'],
 ): AcceptanceFlow {
   const cases = new Map<string, Case>();
-  for (const source of resolveStorySteps(model, story.id)) {
-    const { ref } = source;
+  for (const {
+    source,
+    ref,
+    route,
+    bindingError,
+    expectedStatus,
+  } of story.steps) {
+    if (!route) return fail(ref, bindingError!);
     const dependencies = [
       ...new Set([
         ...source.basedOn,
@@ -107,55 +113,19 @@ function projectStory(
         ),
       ]),
     ];
-    const causes = new Set(
-      dependencies.map((key) => cases.get(key)!.route.entityRef),
-    );
-    const candidates = routes.filter(
-      (route) =>
-        route.entityRef === source.workObjectRef && route.method === 'POST',
-    );
-    const branchCommands = candidates.filter(
-      (route) => route.breachBranch !== undefined,
-    );
-    const fromProposal = candidates.filter((route) =>
-      source.basedOn.some(
-        (key) =>
-          route.id ===
-          'route.sign-from-' +
-            cases.get(key)!.route.entityRef +
-            '.' +
-            source.workObjectRef,
-      ),
-    );
-    const selected =
-      branchCommands.length > 0
-        ? branchCommands.filter(
-            (route) =>
-              route.breachBranch !== undefined &&
-              causes.has(route.breachBranch.breachedRequestRef),
-          )
-        : fromProposal.length > 0
-          ? fromProposal
-          : candidates.filter(
-              (route) => !route.id.startsWith('route.sign-from-'),
-            );
-    if (selected.length !== 1)
-      fail(
-        ref,
-        branchCommands.length > 0
-          ? 'requires one breach branch identified by the breached request example'
-          : 'requires exactly one modeled POST route',
-      );
-    const route = selected[0]!;
-    if (!allowedCallerRoleRefs(route).includes(source.actorRef))
-      fail(ref, `role '${source.actorRef}' cannot call ${route.id}`);
-    cases.set(ref, { ref, route, source, dependencies });
+    cases.set(ref, {
+      ref,
+      route,
+      source,
+      dependencies,
+      status: expectedStatus,
+    });
   }
   const facts = new Map<string, Record<string, unknown>>();
   const steps = new Map<string, AcceptanceStep>();
   const flow: AcceptanceFlow = {
-    id: story.id,
-    ...(story.tags && { tags: [...story.tags].sort(compareText) }),
+    id: story.storyId,
+    ...(tags && { tags: [...tags].sort(compareText) }),
     steps: [],
   };
   const ancestors = (item: Case): Case[] => {
@@ -170,18 +140,10 @@ function projectStory(
     return [...found.values()];
   };
   for (const item of cases.values()) {
-    const { ref, route, source: test } = item;
-    const status =
-      test.expectedStatus ??
-      route.responses.find(
-        (response) => response.status >= 200 && response.status < 300,
-      )?.status;
-    if (
-      status === undefined ||
-      !route.responses.some((response) => response.status === status)
-    )
+    const { ref, route, source: test, status } = item;
+    if (!route.responses.some((response) => response.status === status))
       fail(ref, `status ${status} is not declared by ${route.id}`);
-    const positive = status! < 400;
+    const positive = status < 400;
     const fields = new Set(route.outputFields.map((field) => field.name));
     for (const name of Object.keys(test.values))
       if (!fields.has(name)) fail(ref, `unknown example attribute '${name}'`);
@@ -285,7 +247,7 @@ function projectStory(
       route,
       asOf: test.asOf,
       actingRoleRef: test.actorRef,
-      status: status!,
+      status,
       inputs,
       assertions,
       ...(positive

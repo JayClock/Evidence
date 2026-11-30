@@ -14,3 +14,11 @@ export { buildDeliveryContract } from './delivery/modelDelivery.js';
 export { componentName } from './delivery/schemaName.js';
 export { compareText } from './order.js';
 export type { DeliveryRoute } from './delivery/routes.js';
+
+export {
+  bindStoryFlowsToRoutes,
+  storyRefsByRoute,
+  type BoundStoryFlow,
+  type BoundStoryStep,
+  type RouteStoryRef,
+} from './delivery/storyBinding.js';
