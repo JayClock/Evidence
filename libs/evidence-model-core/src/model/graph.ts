@@ -12,6 +12,7 @@ import {
   findAttribute,
   isContextEntity,
   isContractEntity,
+  isDomainComponent,
   isEvidenceEntity,
   isFulfillmentConfirmation,
   isFulfillmentRequest,
@@ -399,19 +400,31 @@ export function createDomainGraph(document: DomainModelDocument): DomainGraph {
         return proposals.length > 0 ? [{ rfp, proposals }] : [];
       })),
     subjectMattersOf: (evidenceId) => {
-      if (!isEvidenceEntity(entityById.get(evidenceId))) return [];
-      return [
-        ...new Set(
-          (outgoing.get(evidenceId) ?? [])
-            .filter(isPrimaryReference)
-            .map((edge) => edge.targetRef),
-        ),
-      ]
-        .map((id) => entityById.get(id))
-        .filter(
-          (entity): entity is ParticipantEntityAST =>
-            isParticipantEntity(entity) && entity.kind === 'thing',
-        );
+      const evidence = entityById.get(evidenceId);
+      if (!isEvidenceEntity(evidence)) return [];
+      const subjects = new Set<ParticipantEntityAST>();
+      for (const edge of outgoing.get(evidenceId) ?? []) {
+        if (edge.kind !== 'references') continue;
+        const target = entityById.get(edge.targetRef);
+        if (
+          isParticipantEntity(target) &&
+          target.kind === 'thing' &&
+          isPrimaryReference(edge)
+        ) {
+          subjects.add(target);
+        } else if (
+          target?.category === 'role' &&
+          target.kind === 'domain' &&
+          target.contextRef === evidence.contextRef
+        ) {
+          for (const binding of incoming.get(target.id) ?? []) {
+            const player = entityById.get(binding.sourceRef);
+            if (binding.kind === 'plays_role' && isDomainComponent(player))
+              subjects.add(player);
+          }
+        }
+      }
+      return [...subjects];
     },
     socketRolesInContext: (contextId) =>
       (inContext.get(contextId) ?? []).filter(

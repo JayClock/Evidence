@@ -136,6 +136,7 @@ describe('business archetypes', () => {
       id: 'one.unbound',
       label: '备用能力',
       providerRefs: [],
+      placeholderContextRoleRefs: [],
     });
   });
 

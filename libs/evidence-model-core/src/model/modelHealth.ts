@@ -1,5 +1,6 @@
 import {
   evidenceTimeRolesOf,
+  isAllowedPlaysRoleEndpoints,
   isContractContext,
   isEvidenceEntity,
   isFulfillmentConfirmation,
@@ -173,18 +174,17 @@ export const inspectModelHealth = (graph: DomainGraph): ModelHealthReport => {
     isContractContext(graph.getEntity(entity.contextRef));
   const subjects = new Set<string>();
   const evidenceWithSubject = new Set<string>();
+  for (const entity of graph.entities()) {
+    if (!isEvidenceEntity(entity)) continue;
+    for (const subject of graph.subjectMattersOf(entity.id)) {
+      subjects.add(subject.id);
+      evidenceWithSubject.add(entity.id);
+    }
+  }
   for (const edge of graph.relationships()) {
     if (!isPrimary(edge)) continue;
     const host = graph.getEntity(edge.sourceRef);
     const target = graph.getEntity(edge.targetRef);
-    if (
-      isEvidenceEntity(host) &&
-      target?.category === 'participant' &&
-      target.kind === 'thing'
-    ) {
-      subjects.add(target.id);
-      evidenceWithSubject.add(host.id);
-    }
     if (
       isFulfillmentConfirmation(host) &&
       isFulfillmentConfirmation(target) &&
@@ -329,9 +329,8 @@ export const inspectModelHealth = (graph: DomainGraph): ModelHealthReport => {
             const provider = graph.getEntity(edge.sourceRef);
             return (
               edge.kind === 'plays_role' &&
-              isEvidenceEntity(provider) &&
-              provider.contextRef !== undefined &&
-              provider.contextRef !== entity.contextRef
+              provider !== undefined &&
+              isAllowedPlaysRoleEndpoints(provider, entity)
             );
           }),
           {

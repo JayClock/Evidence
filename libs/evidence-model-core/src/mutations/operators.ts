@@ -17,14 +17,95 @@ export type {
 
 import type { CreateFulfillmentPairInput } from './fulfillmentMutations.js';
 import { createFulfillmentPairMutator } from './fulfillmentMutations.js';
-import { createEntityMutator } from './entityMutations.js';
+import {
+  createContractMutator,
+  createEntityMutator,
+} from './entityMutations.js';
 import { createRelationshipMutator } from './relationshipMutations.js';
 import { addAttributeMutator } from './attributeMutations.js';
 import { bindDerivedRuleMutator } from './derivationMutations.js';
-import { requireContractContext, requireEntity } from './guards.js';
+import {
+  assertId,
+  assertUniqueId,
+  requireContractContext,
+  requireEntity,
+} from './guards.js';
 
 export interface OperatorResult {
   createdIds: readonly string[];
+}
+
+/** Give an unresolved context role a contract while preserving its existing socket bindings. */
+export function expandContextRoleOperator(
+  document: DomainModelDocument,
+  {
+    contextRoleId,
+    newContextId,
+    contractLabel,
+  }: {
+    contextRoleId: string;
+    newContextId: string;
+    contractLabel: string;
+  },
+): OperatorResult {
+  const role = requireEntity(document, contextRoleId);
+  if (role.category !== 'role' || role.kind !== 'context')
+    throw new Error('只能从上下文角色创建合约上下文。');
+  requireContractContext(document, role.contextRef);
+  if (
+    document.relationships.some(
+      (edge) => edge.kind === 'plays_role' && edge.targetRef === role.id,
+    )
+  )
+    throw new Error('该上下文角色已绑定合约。');
+  const label = contractLabel.trim();
+  if (!label) throw new Error('请填写合约名称。');
+
+  const contractId = `${newContextId}.agreement`;
+  const roleRefs = [`${newContextId}.party-a`, `${newContextId}.party-b`];
+  const bindingId = `${newContextId}.plays-${role.id}`;
+  const createdIds = [newContextId, ...roleRefs, contractId, bindingId];
+  for (const id of createdIds) {
+    assertId(id);
+    assertUniqueId(document, id);
+  }
+  createEntityMutator(document, {
+    type: 'entity',
+    category: 'context',
+    kind: 'contract',
+    id: newContextId,
+    label,
+  });
+  for (const [index, id] of roleRefs.entries())
+    createEntityMutator(document, {
+      type: 'entity',
+      category: 'role',
+      kind: 'party',
+      contextRef: newContextId,
+      id,
+      label: index === 0 ? '甲方' : '乙方',
+    });
+  createContractMutator(document, {
+    type: 'entity',
+    category: 'evidence',
+    kind: 'contract',
+    id: contractId,
+    label,
+    contextRef: newContextId,
+    roleRefs,
+    attributes: [
+      timestamp('occurrence', 'signed_at', '签约时间', '双方签署合约的时间。'),
+    ],
+  });
+  createRelationshipMutator(document, {
+    type: 'relationship',
+    kind: 'plays_role',
+    id: bindingId,
+    sourceRef: newContextId,
+    targetRef: role.id,
+    label: `${label}扮演${role.label}`,
+  });
+  return { createdIds };
 }
 
 const timestamp = (

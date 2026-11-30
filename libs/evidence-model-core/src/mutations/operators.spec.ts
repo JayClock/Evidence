@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { strictValidateDomainModel } from '@evidence-poc/evidence-schema';
 
 import {
+  expandContextRoleOperator,
   introduceFulfillmentPairMutator,
   isolateDomainCalculatorMutator,
   roleifyConfirmationMutator,
@@ -10,6 +11,95 @@ import {
 } from './operators.js';
 import { runMutation } from '../testing/runMutation.js';
 import { createProcurementModel } from '../testing/modelFixture.js';
+
+describe('expandContextRoleOperator', () => {
+  const input = {
+    contextRoleId: 'wallet',
+    newContextId: 'context.wallet',
+    contractLabel: '钱包支付协议',
+  };
+  const setup = () => {
+    const model = createProcurementModel();
+    model.entities.push(
+      {
+        type: 'entity',
+        category: 'role',
+        kind: 'context',
+        id: 'wallet',
+        label: '钱包',
+        contextRef: 'context.procurement',
+      },
+      {
+        type: 'entity',
+        category: 'role',
+        kind: 'evidence',
+        id: 'voucher',
+        label: '付款凭证',
+        contextRef: 'context.procurement',
+      },
+    );
+    model.relationships.push({
+      type: 'relationship',
+      kind: 'plays_role',
+      id: 'wallet.voucher',
+      sourceRef: 'wallet',
+      targetRef: 'voucher',
+      label: '提供付款凭证',
+    });
+    return model;
+  };
+  it('creates a bilateral contract in one undoable edit and retains the socket binding', () => {
+    const model = setup();
+    const { document, undo } = runMutation(model, (draft) =>
+      expandContextRoleOperator(draft, input),
+    );
+    const context = document.entities.find(
+      (entity) => entity.id === input.newContextId,
+    );
+    expect(context).toMatchObject({
+      kind: 'contract',
+      rootRefs: ['context.wallet.agreement'],
+    });
+    expect(
+      document.entities.find(
+        (entity) => entity.id === 'context.wallet.agreement',
+      ),
+    ).toMatchObject({
+      roleRefs: ['context.wallet.party-a', 'context.wallet.party-b'],
+    });
+    expect(document.relationships).toEqual(
+      expect.arrayContaining([
+        model.relationships.at(-1),
+        expect.objectContaining({
+          kind: 'plays_role',
+          sourceRef: input.newContextId,
+          targetRef: 'wallet',
+        }),
+      ]),
+    );
+    expect(strictValidateDomainModel(document).issues).toEqual([]);
+    expect(() => expandContextRoleOperator(document, input)).toThrow('已绑定');
+    expect(undo()).toEqual(model);
+  });
+  it('rejects wrong roles and collisions before inserting any part of the contract', () => {
+    const model = setup();
+    model.entities.push({
+      type: 'entity',
+      category: 'participant',
+      kind: 'party',
+      id: 'context.wallet.party-b',
+      label: 'Existing',
+    });
+    const before = structuredClone(model);
+    expect(() =>
+      expandContextRoleOperator(model, { ...input, contextRoleId: 'voucher' }),
+    ).toThrow('上下文角色');
+    expect(() => expandContextRoleOperator(model, input)).toThrow(
+      'already used',
+    );
+    expect(model).toEqual(before);
+  });
+});
 
 const pairIntent = (
   overrides: Partial<FulfillmentPairIntent> = {},

@@ -91,6 +91,7 @@ describe('createRelationshipMutator', () => {
     ['thing.catalogue-checker', 'role.domain'],
     ['context.procurement', 'role.context'],
     ['contract.procurement', 'role.evidence'],
+    ['role.context', 'role.evidence'],
   ])('creates a valid play from %s to %s', (sourceRef, targetRef) => {
     const document = withExternalContract();
     createRelationshipMutator(document, relation({ sourceRef, targetRef }));
@@ -137,6 +138,41 @@ describe('createRelationshipMutator', () => {
       'relationship.endpoint',
     );
   });
+
+  it.each(['role.context', 'role.domain', 'role.third-party'])(
+    'guards scope and cardinality before inserting a reference to %s',
+    (targetRef) => {
+      const document = withExternalContract();
+      const sourceRef = 'evidence.external';
+      document.entities.push({
+        type: 'entity',
+        category: 'evidence',
+        kind: 'other_evidence',
+        id: sourceRef,
+        label: 'Proof',
+        contextRef: 'context.external',
+      });
+      const local = relation({ kind: 'references', sourceRef, targetRef });
+      expectCode(
+        () =>
+          createRelationshipMutator(document, {
+            ...local,
+            sourceRef: 'request.payment',
+          }),
+        'relationship.references.crossContext',
+      );
+      expectCode(
+        () =>
+          createRelationshipMutator(document, {
+            ...local,
+            targetCardinality: { min: 1, max: 1 },
+          }),
+        'relationship.cardinality',
+      );
+      createRelationshipMutator(document, local);
+      expect(strictValidateDomainModel(document).issues).toEqual([]);
+    },
+  );
 
   it.each([
     [{ sourceCardinality: { min: 1, max: 1 } }, 'relationship.cardinality'],

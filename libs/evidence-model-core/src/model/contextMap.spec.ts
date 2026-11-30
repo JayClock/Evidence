@@ -1,7 +1,89 @@
 import { describe, expect, it } from 'vitest';
 import { contractModel, link } from '../../tests/support/contractContexts.js';
-import { orderContractContexts } from './contextMap.js';
+import { deriveContextMapGraph, orderContractContexts } from './contextMap.js';
 import { createDomainGraph } from './graph.js';
+
+it('traces both the placeholder and concrete providers of a capability', () => {
+  const model = contractModel('core', 'external');
+  model.entities.push({
+    type: 'entity',
+    category: 'role',
+    kind: 'context',
+    id: 'wallet',
+    label: '钱包',
+    contextRef: 'core',
+  });
+  const use = link('core.receipt', 'core.socket');
+  const placeholder = link('wallet', 'core.socket', 'plays_role');
+  const binding = link('external', 'wallet', 'plays_role');
+  const concrete = link('external.receipt', 'core.socket', 'plays_role');
+  const map = () => deriveContextMapGraph(createDomainGraph(model));
+  model.relationships.push(use, placeholder);
+  expect(map().clusters[0]?.sockets[0]).toMatchObject({
+    providerRefs: [],
+    placeholderContextRoleRefs: ['wallet'],
+  });
+  expect(map().edges).toEqual([]);
+  model.relationships.push(binding, concrete);
+  expect(map().clusters[0]?.sockets[0]).toMatchObject({
+    providerRefs: ['external.receipt'],
+    placeholderContextRoleRefs: ['wallet'],
+  });
+  expect(map().edges).toMatchObject([
+    {
+      kind: 'capability',
+      sourceRef: 'core',
+      targetRef: 'external',
+      socketRefs: ['core.socket'],
+      originRefs: [use.id, placeholder.id, binding.id, concrete.id].sort(),
+    },
+  ]);
+  model.relationships = [binding];
+  expect(map().edges).toMatchObject([
+    { kind: 'capability', socketRefs: [], originRefs: [binding.id] },
+  ]);
+});
+
+it('attributes an indirect domain dependency to the role reference and its binding', () => {
+  const model = contractModel('core');
+  model.entities.push(
+    {
+      type: 'entity',
+      category: 'context',
+      kind: 'domain',
+      id: 'catalog',
+      label: 'Catalog',
+    },
+    {
+      type: 'entity',
+      category: 'participant',
+      kind: 'thing',
+      domainRole: 'calculator',
+      contextRef: 'catalog',
+      id: 'calculator',
+      label: 'Calculator',
+    },
+    {
+      type: 'entity',
+      category: 'role',
+      kind: 'domain',
+      contextRef: 'core',
+      id: 'assessor',
+      label: 'Assessor',
+    },
+  );
+  const use = link('core.receipt', 'assessor');
+  const binding = link('calculator', 'assessor', 'plays_role');
+  model.relationships.push(use, binding);
+  expect(deriveContextMapGraph(createDomainGraph(model)).edges).toMatchObject([
+    {
+      kind: 'domain',
+      sourceRef: 'core',
+      targetRef: 'catalog',
+      originRefs: [use.id, binding.id].sort(),
+    },
+  ]);
+});
 
 describe('orderContractContexts', () => {
   it('prioritizes entry contracts among independent contexts and keeps drafts without roots', () => {

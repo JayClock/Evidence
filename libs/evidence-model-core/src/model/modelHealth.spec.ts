@@ -35,7 +35,11 @@ const context = (
     kind,
     ...(rootRefs && { rootRefs }),
   }) as const;
-const role = (id: string, kind: 'party' | 'evidence', contextRef: string) =>
+const role = (
+  id: string,
+  kind: 'party' | 'evidence' | 'context' | 'domain',
+  contextRef: string,
+) =>
   ({
     type: 'entity',
     category: 'role',
@@ -342,6 +346,39 @@ describe('8X Flow health advisories', () => {
     });
     expect(after).toEqual(
       scan([...entities].reverse(), [uses, provides, binding]),
+    );
+    const placeholder = role('wallet', 'context', contractContext.id);
+    const provision = edge(placeholder.id, socket.id, { kind: 'plays_role' });
+    expect(
+      scan([...entities, placeholder], [binding, uses, provision]).dimensions
+        .variation,
+    ).toEqual(after.dimensions.variation);
+    expect(
+      ids(
+        scan(
+          [...entities, { ...placeholder, contextRef: support.id }],
+          [uses, provision],
+        ),
+      ),
+    ).toContain(`unbound_role_socket:${socket.id}`);
+  });
+
+  it('recognizes a domain component behind a referenced role on a compensation request', () => {
+    const assessor = role('assessor', 'domain', contractContext.id);
+    const calculator = {
+      ...thing('calculator'),
+      domainRole: 'calculator' as const,
+    };
+    const entities = [contractContext, request, result, assessor, calculator];
+    const uses = edge(request.id, assessor.id, {
+      flowKind: 'breach_compensation',
+    });
+    const plays = edge(calculator.id, assessor.id, { kind: 'plays_role' });
+    expect(ids(scan(entities, [binding, uses]))).toContain(
+      `missing_subject_matter:${request.id}`,
+    );
+    expect(ids(scan(entities, [binding, uses, plays]))).not.toContain(
+      `missing_subject_matter:${request.id}`,
     );
   });
 });

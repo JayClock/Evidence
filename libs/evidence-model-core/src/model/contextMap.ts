@@ -1,4 +1,5 @@
 import {
+  isAllowedPlaysRoleEndpoints,
   isAttributeSourceReference,
   isContextEntity,
   isContractContext,
@@ -84,10 +85,38 @@ export function deriveContextMapGraph(graph: DomainGraph) {
         : 'evidence';
 
   for (const relationship of graph.relationships()) {
-    if (relationship.kind !== 'references') continue;
     const source = contextOf(relationship.sourceRef);
-    const target = contextOf(relationship.targetRef);
-    add(classify(target), source?.id, target?.id, [relationship.id]);
+    const target = graph.getEntity(relationship.targetRef);
+    if (relationship.kind === 'references') {
+      const owner = contextOf(relationship.targetRef);
+      add(classify(owner), source?.id, owner?.id, [relationship.id]);
+      if (
+        target?.category === 'role' &&
+        target.kind === 'domain' &&
+        source?.id === target.contextRef
+      ) {
+        for (const binding of graph.incoming(target.id)) {
+          const player = graph.getEntity(binding.sourceRef);
+          if (
+            binding.kind === 'plays_role' &&
+            player &&
+            isAllowedPlaysRoleEndpoints(player, target)
+          )
+            add('domain', source.id, contextOf(player.id)?.id, [
+              relationship.id,
+              binding.id,
+            ]);
+        }
+      }
+    } else if (
+      target?.category === 'role' &&
+      target.kind === 'context' &&
+      isContractContext(graph.getEntity(relationship.sourceRef))
+    ) {
+      add('capability', target.contextRef, relationship.sourceRef, [
+        relationship.id,
+      ]);
+    }
   }
   for (const entity of graph.entities()) {
     for (const field of entity.attributes ?? []) {
@@ -113,38 +142,59 @@ export function deriveContextMapGraph(graph: DomainGraph) {
     const root = graph.rootContractOf(context.id);
     const sockets = graph
       .socketRolesInContext(context.id)
-      .map(({ id, label }) => {
+      .map((socket) => {
+        const { id, label } = socket;
         const inbound = graph.incoming(id);
         const consumers = inbound.filter(
           (edge) =>
             edge.kind === 'references' &&
             contextOf(edge.sourceRef)?.id === context.id,
         );
-        const providers = inbound.flatMap((edge) => {
+        const consumerRefs = consumers.map(({ id }) => id);
+        const providers = new Set<string>();
+        const placeholders = new Set<string>();
+        for (const edge of inbound) {
           const provider = graph.getEntity(edge.sourceRef);
-          const owner = contextOf(edge.sourceRef);
           if (
             edge.kind !== 'plays_role' ||
-            provider?.category !== 'evidence' ||
-            !owner ||
-            owner.id === context.id
+            !provider ||
+            !isAllowedPlaysRoleEndpoints(provider, socket)
           )
-            return [];
-          add(
-            'capability',
-            context.id,
-            owner.id,
-            [edge.id, ...consumers.map(({ id }) => id)],
-            id,
-          );
-          return [edge.sourceRef];
-        });
+            continue;
+          if (provider.category === 'evidence') {
+            providers.add(provider.id);
+            add(
+              'capability',
+              context.id,
+              provider.contextRef,
+              [edge.id, ...consumerRefs],
+              id,
+            );
+          } else if (provider.category === 'role') {
+            placeholders.add(provider.id);
+            for (const binding of graph.incoming(provider.id)) {
+              if (
+                binding.kind === 'plays_role' &&
+                isContractContext(graph.getEntity(binding.sourceRef))
+              )
+                add(
+                  'capability',
+                  context.id,
+                  binding.sourceRef,
+                  [binding.id, edge.id, ...consumerRefs],
+                  id,
+                );
+            }
+          }
+        }
         return {
           id,
           label,
-          providerRefs: [...new Set(providers)].sort(compare),
+          providerRefs: [...providers].sort(compare),
+          placeholderContextRoleRefs: [...placeholders].sort(compare),
         };
-      });
+      })
+      .sort((a, b) => compare(a.id, b.id));
     const requests = members.filter(isFulfillmentRequest);
     return {
       id: context.id,
