@@ -95,6 +95,45 @@ export const BusinessLegend = ({
             </span>
           </div>
         ))}
+        <section className="space-y-1 border-t border-evidence-line pt-2 text-[10px] text-workbench-label">
+          <h3 className="font-semibold">业务流高亮</h3>
+          <ul className="space-y-1">
+            {flowEntries.map(([role, label]) => (
+              <li key={role} className="flex items-center gap-2">
+                <svg
+                  aria-hidden="true"
+                  width="32"
+                  height="12"
+                  className="shrink-0"
+                  style={{ color: FLOW_HIGHLIGHT_STYLES[role] }}
+                >
+                  <path
+                    d="M1 6 H25"
+                    stroke="currentColor"
+                    strokeWidth={2}
+                    strokeLinecap="round"
+                    strokeDasharray={flowStrokeDasharray(role)}
+                  />
+                  {role === 'negative' ? (
+                    <text
+                      x="27"
+                      y="6"
+                      textAnchor="middle"
+                      dominantBaseline="central"
+                      fill="currentColor"
+                      fontWeight="bold"
+                    >
+                      ✕
+                    </text>
+                  ) : (
+                    <path d="m24 2 7 4 -7 4z" fill="currentColor" />
+                  )}
+                </svg>
+                <span>{label}</span>
+              </li>
+            ))}
+          </ul>
+        </section>
         <div className="space-y-1 border-t border-evidence-line pt-2 text-[10px] text-evidence-muted">
           <p>黄色角标显示凭证的责任角色</p>
           {[
@@ -146,45 +185,6 @@ export const BusinessLegend = ({
             <p>简化模式仅显示名称与责任角色角标</p>
           )}
         </div>
-        <section className="space-y-1 border-t border-evidence-line pt-2 text-[10px] text-workbench-label">
-          <h3 className="font-semibold">业务流高亮</h3>
-          <ul className="space-y-1">
-            {flowEntries.map(([role, label]) => (
-              <li key={role} className="flex items-center gap-2">
-                <svg
-                  aria-hidden="true"
-                  width="32"
-                  height="12"
-                  className="shrink-0"
-                  style={{ color: FLOW_HIGHLIGHT_STYLES[role] }}
-                >
-                  <path
-                    d="M1 6 H25"
-                    stroke="currentColor"
-                    strokeWidth={2}
-                    strokeLinecap="round"
-                    strokeDasharray={flowStrokeDasharray(role)}
-                  />
-                  {role === 'negative' ? (
-                    <text
-                      x="27"
-                      y="6"
-                      textAnchor="middle"
-                      dominantBaseline="central"
-                      fill="currentColor"
-                      fontWeight="bold"
-                    >
-                      ✕
-                    </text>
-                  ) : (
-                    <path d="m24 2 7 4 -7 4z" fill="currentColor" />
-                  )}
-                </svg>
-                <span>{label}</span>
-              </li>
-            ))}
-          </ul>
-        </section>
       </div>
     </aside>
   );

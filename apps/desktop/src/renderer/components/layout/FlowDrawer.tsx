@@ -1,6 +1,13 @@
 import { useMemo } from 'react';
 import type { DomainStoryAST, StoryKind } from '@evidence-poc/evidence-schema';
-import type { FlowHighlightResult } from '@evidence-poc/evidence-canvas-interaction';
+import type {
+  FlowHighlightResult,
+  FlowSegmentRole,
+} from '@evidence-poc/evidence-canvas-interaction';
+import {
+  FLOW_HIGHLIGHT_STYLES,
+  FLOW_KIND_TO_ROLE,
+} from '@evidence-poc/desktop-feature-canvas';
 import { cn } from '@evidence-poc/desktop-ui-kit';
 
 const kinds: Record<StoryKind, string> = {
@@ -64,6 +71,16 @@ type FlowDrawerProps = {
 const rowClass =
   'w-full rounded px-2 py-1 text-start text-xs hover:bg-workbench-background focus-visible:outline-2 focus-visible:outline-inset focus-visible:outline-evidence-accent';
 
+function FlowDot({ role }: { role: FlowSegmentRole }) {
+  return (
+    <span
+      aria-hidden="true"
+      className="size-1.5 shrink-0 rounded-full"
+      style={{ backgroundColor: FLOW_HIGHLIGHT_STYLES[role] }}
+    />
+  );
+}
+
 function FlowRow({
   entry,
   flow,
@@ -83,14 +100,17 @@ function FlowRow({
         onClick={() => onSelectFlow(selected ? null : story.id)}
         className={cn(
           rowClass,
-          'flex flex-col',
+          'flex items-baseline gap-1.5',
           selected && 'bg-workbench-subtle font-semibold',
         )}
       >
-        <span className="break-words text-evidence-ink">{story.title}</span>
-        <span className="text-[10px] font-normal text-workbench-muted">
-          {kinds[story.kind]}
-          {forkSequence !== undefined && ` · 自 #${forkSequence} 分叉`}
+        <FlowDot role={FLOW_KIND_TO_ROLE[story.kind]} />
+        <span className="flex min-w-0 flex-col">
+          <span className="break-words text-evidence-ink">{story.title}</span>
+          <span className="text-[10px] font-normal text-workbench-label">
+            {kinds[story.kind]}
+            {forkSequence !== undefined && ` · 自 #${forkSequence} 分叉`}
+          </span>
         </span>
       </button>
       {selected && (
@@ -111,7 +131,11 @@ function FlowRow({
                   'flex gap-2 text-workbench-body aria-[current=step]:bg-evidence-active',
                 )}
               >
-                <span className="shrink-0 font-semibold tabular-nums">
+                <span
+                  className="inline-flex shrink-0 items-baseline gap-1 self-start rounded bg-white px-1 font-semibold tabular-nums"
+                  style={{ color: FLOW_HIGHLIGHT_STYLES[step.role] }}
+                >
+                  <FlowDot role={step.role} />
                   {step.label}
                 </span>
                 <span className="line-clamp-2 min-w-0 break-words">

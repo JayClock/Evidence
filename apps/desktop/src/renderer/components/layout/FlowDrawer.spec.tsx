@@ -1,6 +1,7 @@
 import { fireEvent, render, screen, within } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import { createDesktopStoryFixture } from '@evidence-poc/desktop-testing/story';
+import { FLOW_HIGHLIGHT_STYLES } from '@evidence-poc/desktop-feature-canvas';
 import {
   computeFlowHighlight,
   computeFulfillmentLayout,
@@ -61,6 +62,19 @@ describe('FlowDrawer', () => {
     const buttons = within(root).getAllByRole('button');
     expect(buttons[0]).toHaveTextContent(main.title);
     expect(buttons.at(-1)).toHaveTextContent('独立拒绝');
+    for (const [name, role] of [
+      [main.title, 'primary'],
+      [branch.title, 'breach'],
+      [negative.title, 'negative'],
+      [separate.title, 'negative'],
+    ] as const) {
+      const button = within(root).getByRole('button', {
+        name: new RegExp(name),
+      });
+      const dot = button.querySelector('[aria-hidden="true"]');
+      expect(dot).toHaveClass('size-1.5');
+      expect(dot).toHaveStyle({ backgroundColor: FLOW_HIGHLIGHT_STYLES[role] });
+    }
     const branchButton = within(
       screen.getByRole('list', { name: `${main.title}的分支` }),
     ).getByRole('button', { name: /逾期交货.*自 #2 分叉/ });
@@ -78,6 +92,16 @@ describe('FlowDrawer', () => {
     ).getAllByRole('button');
     expect(rows).toHaveLength(3);
     expect(rows[2]).toHaveAttribute('aria-current', 'step');
+    for (const [index, role] of (
+      ['shared', 'shared', 'breach'] as const
+    ).entries()) {
+      const number = within(rows[index]!).getByText(String(index + 1));
+      const color = FLOW_HIGHLIGHT_STYLES[role];
+      expect(number).toHaveStyle({ color });
+      expect(number.querySelector('[aria-hidden="true"]')).toHaveStyle({
+        backgroundColor: color,
+      });
+    }
     fireEvent.mouseEnter(rows[1]!);
     fireEvent.mouseLeave(rows[1]!);
     expect(onPreviewStep.mock.calls).toEqual([[2], [null]]);
@@ -85,6 +109,39 @@ describe('FlowDrawer', () => {
     expect(onSelectStep).toHaveBeenCalledWith(3);
     fireEvent.click(branchButton);
     expect(onSelectFlow).toHaveBeenLastCalledWith(null);
+  });
+
+  it('marks the rejected step separately from earlier steps of a negative story', () => {
+    const doc = createDesktopStoryFixture();
+    const story = doc.stories[0]!;
+    story.kind = 'negative';
+    story.steps[2]!.expectedStatus = 409;
+    const graph = createDomainGraph(doc);
+    const flow = computeFlowHighlight({
+      graph,
+      layout: computeFulfillmentLayout(graph),
+      story,
+      resolvedSteps: resolveStorySteps(doc, story.id),
+    });
+    render(
+      <FlowDrawer
+        stories={doc.stories}
+        flow={flow}
+        activeStep={3}
+        onSelectFlow={vi.fn()}
+        onSelectStep={vi.fn()}
+        onPreviewStep={vi.fn()}
+      />,
+    );
+    const steps = within(
+      screen.getByRole('list', { name: `${story.title}的步骤` }),
+    );
+    expect(steps.getByText('2')).toHaveStyle({
+      color: FLOW_HIGHLIGHT_STYLES.primary,
+    });
+    expect(steps.getByText('3')).toHaveStyle({
+      color: FLOW_HIGHLIGHT_STYLES.negative,
+    });
   });
 
   it('has an empty state for a project without stories', () => {
