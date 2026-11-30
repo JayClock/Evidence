@@ -6,6 +6,25 @@ import { NodeCard } from './NodeCard';
 import { EvidenceInquiryPopover } from './EvidenceInquiryPopover';
 import type { ContextFlowNode, EntityFlowNode } from './useReactFlowAdapter';
 
+const EdgeHandles = () => (
+  <>
+    <Handle
+      id="source"
+      type="source"
+      position={Position.Right}
+      isConnectable={false}
+      className="pointer-events-none opacity-0"
+    />
+    <Handle
+      id="target"
+      type="target"
+      position={Position.Left}
+      isConnectable={false}
+      className="pointer-events-none opacity-0"
+    />
+  </>
+);
+
 export const EntityNode = ({ data }: NodeProps<EntityFlowNode>) => {
   const {
     viewMode,
@@ -103,20 +122,7 @@ export const EntityNode = ({ data }: NodeProps<EntityFlowNode>) => {
           )}
         </div>
       )}
-      <Handle
-        id="source"
-        type="source"
-        position={Position.Right}
-        isConnectable={false}
-        className="pointer-events-none opacity-0"
-      />
-      <Handle
-        id="target"
-        type="target"
-        position={Position.Left}
-        isConnectable={false}
-        className="pointer-events-none opacity-0"
-      />
+      <EdgeHandles />
     </div>
   );
 };
@@ -174,6 +180,7 @@ export const ContextGroupNode = ({ data }: NodeProps<ContextFlowNode>) => {
             </Button>
           )}
       </div>
+      <EdgeHandles />
     </div>
   );
 };

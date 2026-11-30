@@ -119,6 +119,87 @@ describe('CanvasViewport', () => {
     );
   });
 
+  it('keeps a fitted board centered when the editor finishes sizing its panes and preserves manual zoom', async () => {
+    vi.stubGlobal('matchMedia', () => ({ matches: true }));
+    const width = vi
+      .spyOn(HTMLElement.prototype, 'offsetWidth', 'get')
+      .mockReturnValue(40);
+    vi.spyOn(HTMLElement.prototype, 'offsetHeight', 'get').mockReturnValue(600);
+    const { container } = setup({
+      hud: (controls) => <button onClick={controls.resetZoom}>原始大小</button>,
+    });
+    const paneFit = (w: number) => {
+      const { x, y, zoom } = getViewportForBounds(
+        layout.bounds,
+        w,
+        600,
+        0.1,
+        2,
+        0.08,
+      );
+      return `translate(${x}px,${y}px) scale(${zoom})`;
+    };
+    expect(viewportTransform(container)).toBe(paneFit(40));
+    width.mockReturnValue(900);
+    fireEvent(window, new Event('resize'));
+    await waitFor(() =>
+      expect(viewportTransform(container)).toBe(paneFit(900)),
+    );
+    fireEvent.click(screen.getByRole('button', { name: '原始大小' }));
+    await waitFor(() =>
+      expect(viewportTransform(container)).toContain('scale(1)'),
+    );
+    const manualView = viewportTransform(container);
+    width.mockReturnValue(800);
+    fireEvent(window, new Event('resize'));
+    expect(viewportTransform(container)).toBe(manualView);
+  });
+
+  it('keeps context-to-role edges visible after React Flow measures their handles', () => {
+    vi.spyOn(HTMLElement.prototype, 'offsetWidth', 'get').mockReturnValue(900);
+    vi.spyOn(HTMLElement.prototype, 'offsetHeight', 'get').mockReturnValue(600);
+    const doc = createDesktopFixture();
+    doc.entities.push(
+      {
+        type: 'entity',
+        category: 'role',
+        kind: 'context',
+        id: 'role.provider',
+        label: '托管服务',
+        contextRef: 'context.procurement',
+      },
+      {
+        type: 'entity',
+        category: 'context',
+        kind: 'contract',
+        id: 'context.provider',
+        label: '托管合约',
+      },
+    );
+    doc.relationships.push({
+      type: 'relationship',
+      id: 'provider.plays',
+      kind: 'plays_role',
+      sourceRef: 'context.provider',
+      targetRef: 'role.provider',
+      label: '扮演托管服务',
+    });
+    const graph = createDomainGraph(doc);
+    const { container } = setup({
+      document: doc,
+      graph,
+      layout: computeFulfillmentLayout(graph, 'standard'),
+    });
+    expect(
+      container.querySelector('[data-context-id="context.provider"] .source'),
+    ).toBeInTheDocument();
+    expect(
+      container.querySelector(
+        '[data-edge-id="provider.plays"] [data-edge-arrow]',
+      ),
+    ).toBeInTheDocument();
+  });
+
   it.each(['primary', 'breach_compensation', 'escalation'] as const)(
     'draws a single solid reference for %s and a dashed arrow only for plays_role',
     (flowKind) => {

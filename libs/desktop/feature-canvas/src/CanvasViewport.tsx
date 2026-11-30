@@ -22,6 +22,7 @@ import {
   ReactFlow,
   ReactFlowProvider,
   ViewportPortal,
+  getViewportForBounds,
   useReactFlow,
   useStore,
   useViewport,
@@ -157,6 +158,9 @@ export interface CanvasHudControls {
 
 // Right-button panning must be listed explicitly; `true` does not enable it.
 const PAN_MOUSE_BUTTONS = [0, 1, 2];
+const MIN_ZOOM = 0.1;
+const MAX_ZOOM = 2;
+const FIT_PADDING = 0.08;
 
 const NODE_TYPES = {
   entityNode: EntityNode,
@@ -416,7 +420,7 @@ const CanvasSurface = ({
     (duration: number) => {
       if (!viewportSized) return;
       void fitBounds(boundsOf(layout, scope), {
-        padding: 0.08,
+        padding: FIT_PADDING,
         duration,
       });
     },
@@ -434,6 +438,8 @@ const CanvasSurface = ({
     scopeId: string | null;
     collapsedContexts: string;
     layout: DomainGraphLayout;
+    width: number;
+    height: number;
   } | null>(null);
   useLayoutEffect(() => {
     if (!viewportInitialized || !viewportSized || layout.bounds.width === 0)
@@ -441,7 +447,14 @@ const CanvasSurface = ({
     const scopeId = scope?.contextId ?? null;
     const key = JSON.stringify([scopeId, viewMode]);
     const previous = previousFit.current;
-    previousFit.current = { key, scopeId, layout, collapsedContexts };
+    previousFit.current = {
+      key,
+      scopeId,
+      layout,
+      collapsedContexts,
+      width: viewportWidth,
+      height: viewportHeight,
+    };
     if (previous && previous.collapsedContexts !== collapsedContexts) {
       setHoveredNodeId(null);
       setHoveredEdgeId(null);
@@ -449,6 +462,30 @@ const CanvasSurface = ({
       return;
     }
     if (previous?.key === key) {
+      // Resizable editor panes can report a narrow first measurement. Keep a
+      // fitted board centered as the pane settles, preserving an intentional pan or zoom.
+      if (
+        previous.width !== viewportWidth ||
+        previous.height !== viewportHeight
+      ) {
+        const fitted = getViewportForBounds(
+          boundsOf(previous.layout, scope),
+          previous.width,
+          previous.height,
+          MIN_ZOOM,
+          MAX_ZOOM,
+          FIT_PADDING,
+        );
+        const camera = getViewport();
+        if (
+          camera.x === fitted.x &&
+          camera.y === fitted.y &&
+          camera.zoom === fitted.zoom
+        ) {
+          fitContentBounds(0);
+          return;
+        }
+      }
       if (previous.layout === layout) return;
       if (previous.layout.nodes.length === 0 && layout.nodes.length > 0) {
         fitToContent();
@@ -524,7 +561,7 @@ const CanvasSurface = ({
     collapsedContexts,
     fitToContent,
     layout,
-    scope?.contextId,
+    scope,
     viewMode,
     viewportInitialized,
     viewportSized,
@@ -729,8 +766,8 @@ const CanvasSurface = ({
           edges={edges}
           nodeTypes={NODE_TYPES}
           edgeTypes={EDGE_TYPES}
-          minZoom={0.1}
-          maxZoom={2}
+          minZoom={MIN_ZOOM}
+          maxZoom={MAX_ZOOM}
           nodesDraggable={false}
           nodesConnectable={false}
           edgesFocusable={false}
