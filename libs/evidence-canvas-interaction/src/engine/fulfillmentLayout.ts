@@ -5,6 +5,8 @@ import {
 } from '@evidence-poc/evidence-model-core';
 import {
   isContractEntity,
+  isEvidenceEntity,
+  isFulfillmentConfirmation,
   type EvidenceEntityAST,
 } from '@evidence-poc/evidence-schema';
 import {
@@ -165,13 +167,27 @@ function placeContents(
     [...entities]
       .sort((a, b) => a.id.localeCompare(b.id))
       .flatMap((e) => take(e.id));
+  // A confirmation on a compensation or escalation branch belongs in its
+  // request's frame too. A terminal handoff stays a separate document.
+  const citingEvidence = (id: string) =>
+    graph
+      .incoming(id)
+      .filter((e) => e.kind === 'references' && !e.terminalRemedyKind)
+      .map((e) => graph.getEntity(e.sourceRef))
+      .filter(isEvidenceEntity);
   for (const card of cards) {
     const pair = graph.fulfillmentPair(card.id);
     if (!pair) continue;
+    const citing = citingEvidence(card.id);
+    const confirmations = citing.filter(isFulfillmentConfirmation);
+    const proofs = [
+      ...citing,
+      ...confirmations.flatMap((c) => citingEvidence(c.id)),
+    ].filter((e) => e.kind === 'other_evidence');
     const members = [
       ...take(card.id),
-      ...results(pair.confirmations),
-      ...results(pair.proofs),
+      ...results(confirmations),
+      ...results(proofs),
     ];
     const row = placeRow(members, contentX + PAD, groupY + 32);
     const box = rect(

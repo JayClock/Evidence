@@ -136,29 +136,29 @@ describe('fulfillment topology', () => {
           ),
         ).toBe(false);
       }
-      expect(
-        layout.fulfillmentGroups.find(
-          (g) => g.requestId === 'req-equipment-delivery',
-        )?.nodeIds,
-      ).toEqual([
-        'req-equipment-delivery',
-        'conf-equipment-delivery',
-        'doc-sgs-inspection-cert',
-      ]);
-      const track = layout.timelines.find(
-        (t) => t.sourceId === 'req-equipment-delivery',
-      );
-      if (mode === 'simplified') expect(layout.timelines).toEqual([]);
-      else {
-        expect(layout.timelines).toHaveLength(6);
-        expect(track?.momentXs).toEqual(
-          ['conf-equipment-delivery', 'doc-sgs-inspection-cert'].map(
-            (id) => rectCenter(node(id)).x,
-          ),
+      expect(layout.timelines).toHaveLength(mode === 'simplified' ? 0 : 6);
+      for (const [request, ...results] of [
+        ['req-advance-payment', 'conf-advance-payment'],
+        [
+          'req-equipment-delivery',
+          'conf-equipment-delivery',
+          'doc-sgs-inspection-cert',
+        ],
+        ['req-breach-penalty', 'conf-breach-settlement'],
+        ['req-escrow-freeze', 'conf-escrow-freeze'],
+        ['req-escrow-release', 'conf-escrow-release'],
+      ] as const) {
+        const group = layout.fulfillmentGroups.find(
+          (g) => g.requestId === request,
         );
-        expect(track!.y).toBeGreaterThan(
-          rectBottom(node('req-equipment-delivery')),
-        );
+        expect(group?.nodeIds).toEqual([request, ...results]);
+        if (mode !== 'simplified') {
+          const track = layout.timelines.find((t) => t.sourceId === request)!;
+          expect(track.momentXs).toEqual(
+            results.map((id) => rectCenter(node(id)).x),
+          );
+          expect(track.y).toBeGreaterThan(rectBottom(node(request)));
+        }
       }
     },
   );
