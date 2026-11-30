@@ -3,11 +3,16 @@ import { createContext, useContext } from 'react';
 import type {
   CanvasViewMode,
   CollapsedContextProjection,
+  FlowHighlightResult,
 } from '@evidence-poc/evidence-canvas-interaction';
 import type { CanvasEvidenceClarification } from './EvidenceInquiryPopover';
 
 export interface CanvasInteraction {
   viewMode: CanvasViewMode;
+  flowHighlight: FlowHighlightResult | null;
+  activeFlowStep: number | null;
+  onSelectFlowStep: (sequence: number | null) => void;
+  onPreviewFlowStep: (sequence: number | null) => void;
   hoveredNodeId: string | null;
   onHoverNode: (nodeId: string | null) => void;
   onHoverEdge: (edgeId: string | null) => void;

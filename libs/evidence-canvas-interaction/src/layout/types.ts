@@ -79,6 +79,8 @@ export interface FulfillmentGroupRegion {
 
 export interface TimelineTrack {
   sourceId: string;
+  /** Evidence contributing the period and its moments. */
+  nodeIds: readonly string[];
   contextId: string | null;
   /** World coordinates below the evidence row. */
   y: number;

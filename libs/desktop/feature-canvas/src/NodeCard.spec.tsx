@@ -12,6 +12,42 @@ import { entityShape } from './colors';
 import { summarizeCards } from './cardSummary';
 
 describe('business card summaries', () => {
+  it('displays the fork, endpoints, rejection and a separate fallback step control in compact mode', () => {
+    const doc = createDesktopFixture();
+    const node = computeFulfillmentLayout(createDomainGraph(doc)).nodeById.get(
+      'evidence.confirmation',
+    )!;
+    render(
+      <NodeCard
+        node={node}
+        selected={false}
+        dimmed={false}
+        highlighted
+        viewMode="simplified"
+        summary={summarizeCards(doc).get(node.nodeId)!}
+        onSelect={vi.fn()}
+        stepMuted
+        flowOverlay={{
+          nodeId: node.nodeId,
+          sequences: [1, 2],
+          fallbackSequences: [2],
+          role: 'negative',
+          isStart: true,
+          isEnd: true,
+          isForkPoint: true,
+          forkSequence: 1,
+          rejectedStatus: 409,
+        }}
+        sequenceBadge={<button>步骤 2</button>}
+      />,
+    );
+    const card = screen.getByRole('button', { name: /交付确认/ });
+    expect(card).toHaveStyle({ opacity: '0.48' });
+    for (const label of ['起', '终', '分叉 #1', '✕ 409'])
+      expect(within(card).getByText(label)).toBeVisible();
+    expect(screen.getByRole('button', { name: '步骤 2' })).toBeVisible();
+    expect(within(card).queryByRole('button')).toBeNull();
+  });
   it('uses the declared role, key-data first and distinct explicit rules', () => {
     const document = createDesktopFixture();
     const request = document.entities.find(

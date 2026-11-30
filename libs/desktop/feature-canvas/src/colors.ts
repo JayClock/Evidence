@@ -38,6 +38,15 @@ export const EDGE_STYLES = {
   activeWidth: 2.6,
 } as const;
 
+export const FLOW_HIGHLIGHT_STYLES = {
+  shared: '#475569',
+  primary: '#059669',
+  breach: '#dc2626',
+  negative: '#b91c1c',
+  dimOpacity: 0.15,
+  flowStepDimOpacity: 0.48,
+} as const;
+
 export const TERMINAL_REMEDY_LABELS = {
   lawsuit: '诉讼',
   arbitration: '仲裁',

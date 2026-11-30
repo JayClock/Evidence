@@ -4,6 +4,9 @@ import type {
   CanvasViewMode,
   ContextScope,
   DomainGraphLayout,
+  FlowEdgeOverlay,
+  FlowHighlightResult,
+  FlowNodeOverlay,
   LayoutEdge,
   LayoutNode,
 } from '@evidence-poc/evidence-canvas-interaction';
@@ -24,6 +27,8 @@ export interface EntityNodeData extends Record<string, unknown> {
   node: LayoutNode;
   /** Precomputed so the card does not scan the document while panning. */
   summary: CardSummary;
+  flowOverlay?: FlowNodeOverlay;
+  stepMuted: boolean;
   selected: boolean;
   highlighted: boolean;
   dimmed: boolean;
@@ -43,6 +48,9 @@ export interface ContextNodeData extends Record<string, unknown> {
 /** One routed relationship, drawn as the polyline the layout computed. */
 export interface FulfillmentEdgeData extends Record<string, unknown> {
   edge: LayoutEdge;
+  flowOverlay?: FlowEdgeOverlay;
+  activeVisit?: FlowEdgeOverlay['badges'][number];
+  stepMuted: boolean;
   label: string;
   hiddenLabels?: readonly string[];
   hoverRole: 'outgoing' | 'incoming' | 'plays_role' | null;
@@ -77,6 +85,8 @@ export interface ConvertLayoutInput {
   summaries: ReadonlyMap<string, CardSummary>;
   hoveredEdgeId: string | null;
   focusNodeId?: string | null;
+  flowHighlight?: FlowHighlightResult | null;
+  activeFlowStep?: number | null;
   hiddenLabels?: ReadonlyMap<string, readonly string[]>;
   /** The card density the stage is reading at. */
   viewMode: CanvasViewMode;
@@ -102,6 +112,8 @@ export const convertLayoutToReactFlow = ({
   summaries,
   hoveredEdgeId,
   focusNodeId = selection.nodeId,
+  flowHighlight = null,
+  activeFlowStep = null,
   hiddenLabels,
   viewMode,
 }: ConvertLayoutInput): {
@@ -109,10 +121,13 @@ export const convertLayoutToReactFlow = ({
   edges: CanvasFlowEdge[];
 } => {
   const nodes: CanvasFlowNode[] = [];
+  const dimUnrelated = flowHighlight !== null || dimmed;
 
   // Parents first: React Flow adopts a child only once its parent is known.
   for (const group of layout.contextGroups) {
-    const highlighted = highlightedContextIds.has(group.contextId);
+    const highlighted = (
+      flowHighlight?.contextIds ?? highlightedContextIds
+    ).has(group.contextId);
     const outOfScope = scope !== null && !scope.contextIds.has(group.contextId);
 
     nodes.push({
@@ -142,7 +157,7 @@ export const convertLayoutToReactFlow = ({
         label: group.entity.label,
         kind: group.entity.kind,
         highlighted,
-        dimmed: dimmed && !highlighted,
+        dimmed: dimUnrelated && !highlighted,
         outOfScope,
       },
     });
@@ -150,7 +165,10 @@ export const convertLayoutToReactFlow = ({
 
   for (const node of layout.nodes) {
     const outOfScope = scope !== null && !scope.nodeIds.has(node.nodeId);
-    const highlighted = highlightedNodeIds.has(node.nodeId);
+    const flowOverlay = flowHighlight?.nodeOverlays.get(node.nodeId);
+    const highlighted = flowHighlight
+      ? !!flowOverlay
+      : highlightedNodeIds.has(node.nodeId);
 
     nodes.push({
       id: node.nodeId,
@@ -194,7 +212,12 @@ export const convertLayoutToReactFlow = ({
           },
         selected: selection.nodeId === node.nodeId,
         highlighted,
-        dimmed: dimmed && !highlighted,
+        flowOverlay,
+        stepMuted:
+          !!flowOverlay &&
+          activeFlowStep !== null &&
+          !flowOverlay.sequences.includes(activeFlowStep),
+        dimmed: dimUnrelated && !highlighted,
         outOfScope,
       },
     });
@@ -216,9 +239,15 @@ export const convertLayoutToReactFlow = ({
     const severity = diagnostics?.get(edge.relationshipId)?.severity ?? null;
     const incident =
       edge.sourceRef === focusNodeId || edge.targetRef === focusNodeId;
-    const highlighted = incident || highlightedEdgeIds.has(edge.relationshipId);
+    const flowOverlay = flowHighlight?.edgeOverlays.get(edge.relationshipId);
+    const activeVisit = flowOverlay?.badges.find(
+      (b) => b.sequence === activeFlowStep,
+    );
+    const highlighted = flowHighlight
+      ? !!flowOverlay
+      : incident || highlightedEdgeIds.has(edge.relationshipId);
     const hoverRole =
-      !incident || edge.kind === 'role_refs'
+      flowHighlight || !incident || edge.kind === 'role_refs'
         ? null
         : edge.kind === 'plays_role'
           ? 'plays_role'
@@ -240,6 +269,9 @@ export const convertLayoutToReactFlow = ({
       zIndex: highlighted ? 5 : 2,
       data: {
         edge,
+        flowOverlay,
+        activeVisit,
+        stepMuted: !!flowOverlay && activeFlowStep !== null && !activeVisit,
         label: relationship?.label ?? edge.label,
         hiddenLabels: hiddenLabels?.get(edge.relationshipId),
         hoverRole,
@@ -252,8 +284,8 @@ export const convertLayoutToReactFlow = ({
             : { target: relationship.targetCardinality }),
         },
         highlighted,
-        hovered: hoveredEdgeId === edge.relationshipId,
-        dimmed: dimmed && !highlighted,
+        hovered: !flowHighlight && hoveredEdgeId === edge.relationshipId,
+        dimmed: dimUnrelated && !highlighted,
         outOfScope: scope !== null && !scope.edgeIds.has(edge.relationshipId),
         diagnosticSeverity: severity,
       },

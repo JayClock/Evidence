@@ -135,6 +135,15 @@ body[data-evidence-capture='true'] [data-evidence-capture-hide] {
  * model. The component classes name these keyframes, so the vocabulary lives
  * here, next to the tokens they animate over.
  */
+@keyframes evidence-flow-travel {
+  from {
+    stroke-dashoffset: 20;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
 @keyframes evidence-fade-in {
   from {
     opacity: 0;

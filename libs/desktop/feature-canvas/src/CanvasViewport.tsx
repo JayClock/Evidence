@@ -3,6 +3,7 @@
 import '@xyflow/react/dist/style.css';
 
 import { Radar } from 'lucide-react';
+import { TooltipProvider } from '@evidence-poc/desktop-ui-kit';
 
 import {
   useCallback,
@@ -32,6 +33,8 @@ import {
 
 import {
   computeHighlight,
+  emptyHighlight,
+  type FlowHighlightResult,
   type CanvasViewMode,
   type CollapsedContextProjection,
   type ContextScope,
@@ -61,6 +64,7 @@ import {
 } from './CanvasStormingBar';
 import { ContextGroupNode, EntityNode } from './EntityNode';
 import { FulfillmentEdge } from './FulfillmentEdge';
+import { FlowActiveBanner } from './FlowActiveBanner';
 import { ScopeFilterControl } from './ScopeFilterControl';
 import { summarizeCards } from './cardSummary';
 import { entityColor } from './colors';
@@ -99,6 +103,12 @@ interface CanvasViewportProps {
   document: DomainModelDocument;
   viewMode: CanvasViewMode;
   selection: ModelSelection;
+  flowHighlight?: FlowHighlightResult | null;
+  activeFlowStep?: number | null;
+  previewFlowStep?: number | null;
+  onSelectFlowStep?: (sequence: number | null) => void;
+  onPreviewFlowStep?: (sequence: number | null) => void;
+  onClearFlow?: () => void;
   /** Incremented by the sidebar/search to reveal a node. */
   focusRequest: { nodeId: string; token: number } | null;
   /**
@@ -161,6 +171,7 @@ const PAN_MOUSE_BUTTONS = [0, 1, 2];
 const MIN_ZOOM = 0.1;
 const MAX_ZOOM = 2;
 const FIT_PADDING = 0.08;
+const noop = () => undefined;
 
 const NODE_TYPES = {
   entityNode: EntityNode,
@@ -228,7 +239,9 @@ const selectedBox = (
 
 export const CanvasViewport = (props: CanvasViewportProps) => (
   <ReactFlowProvider>
-    <CanvasSurface {...props} />
+    <TooltipProvider>
+      <CanvasSurface {...props} />
+    </TooltipProvider>
   </ReactFlowProvider>
 );
 
@@ -242,6 +255,12 @@ const CanvasSurface = ({
   document,
   viewMode,
   selection,
+  flowHighlight = null,
+  activeFlowStep = null,
+  previewFlowStep = null,
+  onSelectFlowStep = noop,
+  onPreviewFlowStep = noop,
+  onClearFlow = noop,
   focusRequest = null,
   zoomCommand = null,
   hud,
@@ -369,16 +388,21 @@ const CanvasSurface = ({
     [document, graph],
   );
 
-  const focusNodeId = hoveredNodeId ?? selection.nodeId;
+  const focusNodeId = flowHighlight
+    ? null
+    : (hoveredNodeId ?? selection.nodeId);
+  const displayedStep = previewFlowStep ?? activeFlowStep;
   const highlight = useMemo<HighlightResult>(
     () =>
-      computeHighlight({
-        graph: visibleGraph,
-        layout,
-        activeNodeId: focusNodeId,
-        activeEdgeId: hoveredEdgeId,
-      }),
-    [visibleGraph, layout, focusNodeId, hoveredEdgeId],
+      flowHighlight
+        ? emptyHighlight()
+        : computeHighlight({
+            graph: visibleGraph,
+            layout,
+            activeNodeId: focusNodeId,
+            activeEdgeId: hoveredEdgeId,
+          }),
+    [flowHighlight, visibleGraph, layout, focusNodeId, hoveredEdgeId],
   );
 
   const { nodes, edges } = useMemo(
@@ -388,6 +412,8 @@ const CanvasSurface = ({
         document: visibleGraph.document,
         hiddenLabels,
         selection,
+        flowHighlight,
+        activeFlowStep: displayedStep,
         focusNodeId,
         highlightedNodeIds: highlight.nodeIds,
         highlightedEdgeIds: highlight.edgeIds,
@@ -405,6 +431,8 @@ const CanvasSurface = ({
       visibleGraph,
       hiddenLabels,
       selection,
+      flowHighlight,
+      displayedStep,
       focusNodeId,
       highlight,
       scope,
@@ -416,15 +444,19 @@ const CanvasSurface = ({
     ],
   );
 
+  const fitArea = useMemo(
+    () => flowHighlight?.bounds ?? boundsOf(layout, scope),
+    [flowHighlight, layout, scope],
+  );
   const fitContentBounds = useCallback(
     (duration: number) => {
       if (!viewportSized) return;
-      void fitBounds(boundsOf(layout, scope), {
+      void fitBounds(fitArea, {
         padding: FIT_PADDING,
         duration,
       });
     },
-    [fitBounds, layout, scope, viewportSized],
+    [fitBounds, fitArea, viewportSized],
   );
   const fitToContent = useCallback(
     () => fitContentBounds(reducedMotion() ? 0 : 180),
@@ -435,6 +467,8 @@ const CanvasSurface = ({
   // marks, because the object under the pointer may no longer be on screen.
   const previousFit = useRef<{
     key: string;
+    flowId: string | null;
+    bounds: typeof fitArea;
     scopeId: string | null;
     collapsedContexts: string;
     layout: DomainGraphLayout;
@@ -445,20 +479,27 @@ const CanvasSurface = ({
     if (!viewportInitialized || !viewportSized || layout.bounds.width === 0)
       return;
     const scopeId = scope?.contextId ?? null;
-    const key = JSON.stringify([scopeId, viewMode]);
+    const flowId = flowHighlight?.storyId ?? null;
+    const key = JSON.stringify([scopeId, viewMode, flowId]);
     const previous = previousFit.current;
     previousFit.current = {
       key,
+      flowId,
+      bounds: fitArea,
       scopeId,
       layout,
       collapsedContexts,
       width: viewportWidth,
       height: viewportHeight,
     };
-    if (previous && previous.collapsedContexts !== collapsedContexts) {
+    if (
+      (previous?.flowId ?? null) !== flowId ||
+      (previous && previous.collapsedContexts !== collapsedContexts)
+    ) {
       setHoveredNodeId(null);
       setHoveredEdgeId(null);
-      fitToContent();
+      if (previous) fitToContent();
+      else fitContentBounds(0);
       return;
     }
     if (previous?.key === key) {
@@ -469,7 +510,7 @@ const CanvasSurface = ({
         previous.height !== viewportHeight
       ) {
         const fitted = getViewportForBounds(
-          boundsOf(previous.layout, scope),
+          previous.bounds,
           previous.width,
           previous.height,
           MIN_ZOOM,
@@ -558,6 +599,8 @@ const CanvasSurface = ({
     setHoveredEdgeId(null);
   }, [
     fitContentBounds,
+    flowHighlight,
+    fitArea,
     collapsedContexts,
     fitToContent,
     layout,
@@ -574,6 +617,31 @@ const CanvasSurface = ({
     viewportWidth,
     viewportHeight,
     viewportMemory,
+  ]);
+
+  const stepTarget =
+    activeFlowStep !== null &&
+    flowHighlight?.orderedSteps[activeFlowStep - 1]?.nodeId;
+  const stepBox = stepTarget
+    ? layout.nodeById.get(stepTarget)?.worldBox
+    : undefined;
+  useEffect(() => {
+    if (!stepBox || !viewportInitialized || !viewportSized) return;
+    void setCenter(
+      stepBox.x + stepBox.width / 2,
+      stepBox.y + stepBox.height / 2,
+      {
+        zoom: getZoom(),
+        duration: reducedMotion() ? 0 : 220,
+      },
+    );
+  }, [
+    activeFlowStep,
+    stepBox,
+    setCenter,
+    getZoom,
+    viewportInitialized,
+    viewportSized,
   ]);
 
   const resettingZoom = useRef(false);
@@ -717,8 +785,12 @@ const CanvasSurface = ({
     () => ({
       viewMode,
       hoveredNodeId,
-      onHoverNode: setHoveredNodeId,
-      onHoverEdge: setHoveredEdgeId,
+      flowHighlight,
+      activeFlowStep,
+      onSelectFlowStep,
+      onPreviewFlowStep,
+      onHoverNode: flowHighlight ? noop : setHoveredNodeId,
+      onHoverEdge: flowHighlight ? noop : setHoveredEdgeId,
       clarification,
       placeholders: projection?.placeholders,
       unboundContextRoles,
@@ -730,6 +802,10 @@ const CanvasSurface = ({
     [
       clarification,
       onSelect,
+      flowHighlight,
+      activeFlowStep,
+      onSelectFlowStep,
+      onPreviewFlowStep,
       viewMode,
       hoveredNodeId,
       projection,
@@ -759,6 +835,7 @@ const CanvasSurface = ({
       className="relative h-full w-full min-h-0 min-w-0 flex-1 overflow-hidden bg-workbench-background"
       data-region="canvas-viewport"
       data-canvas-mode={viewMode}
+      data-flow-id={flowHighlight?.storyId}
     >
       <CanvasInteractionProvider value={interaction}>
         <ReactFlow<CanvasFlowNode, CanvasFlowEdge>
@@ -793,7 +870,11 @@ const CanvasSurface = ({
           }}
           onPaneClick={onClearSelection}
           onNodeMouseEnter={(_, node) => {
-            if (node.type === 'contextGroup' && !node.data.outOfScope)
+            if (
+              !flowHighlight &&
+              node.type === 'contextGroup' &&
+              !node.data.outOfScope
+            )
               setHoveredNodeId(node.id);
           }}
           onNodeMouseLeave={(_, node) => {
@@ -828,6 +909,7 @@ const CanvasSurface = ({
                 layout={layout}
                 viewMode={viewMode}
                 scope={scope}
+                flowHighlight={flowHighlight}
               />
               <div
                 data-region="canvas-stage"
@@ -890,6 +972,17 @@ const CanvasSurface = ({
           ) : null}
         </ReactFlow>
       </CanvasInteractionProvider>
+
+      {flowHighlight && (
+        <FlowActiveBanner
+          flow={flowHighlight}
+          activeStep={activeFlowStep}
+          previewStep={previewFlowStep}
+          onSelectStep={onSelectFlowStep}
+          onClear={onClearFlow}
+          shortcuts={!storming?.open && !clarification?.nodeId && !overlay}
+        />
+      )}
 
       {onScopeChange ? (
         <ScopeFilterControl

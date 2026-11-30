@@ -2,10 +2,15 @@ import { describe, expect, it } from 'vitest';
 
 import {
   computeContextScope,
+  computeFlowHighlight,
   computeFulfillmentLayout,
 } from '@evidence-poc/evidence-canvas-interaction';
-import { createDomainGraph } from '@evidence-poc/evidence-model-core';
+import {
+  createDomainGraph,
+  resolveStorySteps,
+} from '@evidence-poc/evidence-model-core';
 import { createDesktopFixture } from '@evidence-poc/desktop-testing';
+import { createDesktopStoryFixture } from '@evidence-poc/desktop-testing/story';
 
 import { summarizeCards } from './cardSummary';
 import { boundsOf, convertLayoutToReactFlow } from './useReactFlowAdapter';
@@ -35,6 +40,50 @@ const convert = (
   });
 
 describe('convertLayoutToReactFlow', () => {
+  it('lets the flow own the highlight, edge layering and the two levels of dimming', () => {
+    const doc = createDesktopStoryFixture();
+    const story = doc.stories[0]!;
+    const flowHighlight = computeFlowHighlight({
+      graph,
+      layout,
+      story,
+      resolvedSteps: resolveStorySteps(doc, story.id),
+    });
+    const result = convert({
+      flowHighlight,
+      activeFlowStep: 1,
+      focusNodeId: 'role.buyer',
+      highlightedNodeIds: new Set(['role.buyer']),
+      hoveredEdgeId: 'relation.buyer-plays-role',
+    });
+    const active = result.edges.find(
+      (e) => e.id === 'relation.confirmation-references-request',
+    )!;
+    expect(active).toMatchObject({
+      zIndex: 5,
+      data: {
+        hoverRole: null,
+        stepMuted: true,
+        dimmed: false,
+        flowOverlay: { reversed: true, role: 'primary' },
+      },
+    });
+    expect(
+      result.edges.find((e) => e.id === 'relation.buyer-plays-role'),
+    ).toMatchObject({
+      zIndex: 2,
+      data: { hoverRole: null, hovered: false, dimmed: true, stepMuted: false },
+    });
+    expect(
+      result.nodes.find((n) => n.id === 'evidence.contract')?.data,
+    ).toMatchObject({ stepMuted: false, flowOverlay: { isStart: true } });
+    expect(
+      result.nodes.find((n) => n.id === 'evidence.request')?.data,
+    ).toMatchObject({ stepMuted: true, dimmed: false });
+    expect(result.nodes.find((n) => n.id === 'role.buyer')?.data).toMatchObject(
+      { highlighted: false, dimmed: true },
+    );
+  });
   it('adopts nested Contexts and binds relationships whose endpoint is a Context', () => {
     const nestedDocument = createDesktopFixture();
     const context = nestedDocument.entities.find(

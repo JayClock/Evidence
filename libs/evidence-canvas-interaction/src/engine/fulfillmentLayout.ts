@@ -135,6 +135,7 @@ function placeContents(
     const moments = members.slice(1).map((n) => n.x! + n.width / 2);
     timelines.push({
       sourceId: members[0]!.id,
+      nodeIds: members.map((n) => n.id),
       contextId,
       startX: row.x + 8,
       endX: (moments.at(-1) ?? last.x! + last.width - 24) + 16,

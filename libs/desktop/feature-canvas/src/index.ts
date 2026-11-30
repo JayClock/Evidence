@@ -18,6 +18,7 @@ export {
   CATEGORY_COLORS,
   CATEGORY_TOKENS,
   EDGE_STYLES,
+  FLOW_HIGHLIGHT_STYLES,
   entityColor,
   entityKindLabel,
   entityRadius,
@@ -25,7 +26,7 @@ export {
   formatBusinessTimeWindow,
   type NodeShape,
 } from './colors.js';
-export { pointOnRoute } from './edgeLabels.js';
+export { longestSegmentMidpoint, pointOnRoute } from './edgeLabels.js';
 export {
   summarizeCards,
   type CardSummary,

@@ -1,4 +1,4 @@
-import type { CSSProperties } from 'react';
+import type { CSSProperties, ReactNode } from 'react';
 import { Badge } from '@evidence-poc/desktop-ui-kit';
 
 import { useLiveApi } from './LiveApiContext';
@@ -11,6 +11,7 @@ import {
 } from '@evidence-poc/evidence-schema';
 import type {
   CanvasViewMode,
+  FlowNodeOverlay,
   LayoutNode,
 } from '@evidence-poc/evidence-canvas-interaction';
 import type { CardSummary } from './cardSummary';
@@ -21,6 +22,7 @@ import {
   entityKindLabel,
   entityRadius,
   entityShape,
+  FLOW_HIGHLIGHT_STYLES,
   formatBusinessTimeWindow,
   TERMINAL_REMEDY_LABELS,
 } from './colors';
@@ -33,6 +35,10 @@ interface NodeCardProps {
   viewMode: CanvasViewMode;
   summary: CardSummary;
   outOfScope?: boolean;
+  flowDimmed?: boolean;
+  flowOverlay?: FlowNodeOverlay;
+  stepMuted?: boolean;
+  sequenceBadge?: ReactNode;
   hasClarification?: boolean;
   virtual?: boolean;
   onHover?: (nodeId: string | null) => void;
@@ -163,12 +169,18 @@ export const NodeCard = ({
   viewMode,
   summary,
   outOfScope = false,
+  flowDimmed = false,
+  flowOverlay,
+  stepMuted = false,
+  sequenceBadge,
   hasClarification = false,
   virtual = false,
   onHover,
   onSelect,
 }: NodeCardProps) => {
   const { entity, box } = node;
+  const interactive = !outOfScope && (!virtual || !!flowOverlay);
+  const flowColor = flowOverlay && FLOW_HIGHLIGHT_STYLES[flowOverlay.role];
   const api = useLiveApi();
   const routes = api.byEntity.get(entity.id) ?? [];
   const primary = routes.find((route) => route.method === 'POST') ?? routes[0];
@@ -195,15 +207,16 @@ export const NodeCard = ({
   const remaining =
     summary.remainingAttributes + summary.attributes.length - fields.length;
 
-  return (
+  const card = (
     <div
-      role={virtual ? 'group' : 'button'}
-      tabIndex={outOfScope || virtual ? -1 : 0}
+      role={virtual && !flowOverlay ? 'group' : 'button'}
+      tabIndex={interactive ? 0 : -1}
       aria-disabled={outOfScope || undefined}
       aria-label={`${entity.label}（${entityKindLabel(entity)}）`}
       aria-pressed={virtual ? undefined : selected}
       data-node-id={entity.id}
       data-category={entity.category}
+      data-flow-role={flowOverlay?.role}
       data-node-shape={shape}
       data-pill={pill || undefined}
       className={[
@@ -215,7 +228,13 @@ export const NodeCard = ({
       ].join(' ')}
       style={
         {
-          opacity: outOfScope ? 0.15 : undefined,
+          opacity:
+            outOfScope || flowDimmed
+              ? FLOW_HIGHLIGHT_STYLES.dimOpacity
+              : stepMuted
+                ? FLOW_HIGHLIGHT_STYLES.flowStepDimOpacity
+                : undefined,
+          boxShadow: flowColor && `0 0 0 2px ${flowColor}`,
           pointerEvents: outOfScope ? 'none' : undefined,
           left: box.x,
           top: box.y,
@@ -240,21 +259,40 @@ export const NodeCard = ({
       onMouseLeave={() => !outOfScope && onHover?.(null)}
       onFocus={() => !outOfScope && onHover?.(entity.id)}
       onBlur={() => !outOfScope && onHover?.(null)}
-      onClick={() => !virtual && !outOfScope && onSelect(entity.id)}
+      onClick={() => interactive && onSelect(entity.id)}
       onKeyDown={(event) => {
-        if (outOfScope || virtual) return;
+        if (!interactive) return;
         if (event.key === 'Enter' || event.key === ' ') {
           event.preventDefault();
           onSelect(entity.id);
         }
       }}
     >
+      {flowOverlay &&
+        (flowOverlay.isStart ||
+          flowOverlay.isEnd ||
+          flowOverlay.isForkPoint ||
+          flowOverlay.rejectedStatus !== undefined) && (
+          <span
+            className="absolute -top-2 right-1 z-1 flex gap-1 rounded-full border border-white px-1.5 text-[10px] font-semibold text-white"
+            style={{ backgroundColor: flowColor }}
+          >
+            {flowOverlay.isStart && <span>起</span>}
+            {flowOverlay.isForkPoint && (
+              <span>分叉 #{flowOverlay.forkSequence}</span>
+            )}
+            {flowOverlay.rejectedStatus !== undefined && (
+              <span>✕ {flowOverlay.rejectedStatus}</span>
+            )}
+            {flowOverlay.isEnd && <span>终</span>}
+          </span>
+        )}
       {roleBadge && (
         <span
           data-responsible-role={summary.responsibilityRef}
           aria-label={`责任角色：${roleBadge}`}
           title={`责任角色：${roleBadge}（${summary.responsibilityRef}）`}
-          className="absolute -top-2 right-1 z-1 max-w-[65%] truncate rounded-md border border-amber-950 px-1.5 text-[10px] font-semibold text-slate-950"
+          className={`absolute ${flowOverlay ? '-bottom-2' : '-top-2'} right-1 z-1 max-w-[65%] truncate rounded-md border border-amber-950 px-1.5 text-[10px] font-semibold text-slate-950`}
           style={{ backgroundColor: CATEGORY_TOKENS.role.stroke }}
         >
           {roleBadge}
@@ -472,5 +510,20 @@ export const NodeCard = ({
         </div>
       ) : null}
     </div>
+  );
+  return sequenceBadge ? (
+    <>
+      {card}
+      <div
+        className="absolute -top-2 -left-2 z-2"
+        style={{
+          opacity: stepMuted ? FLOW_HIGHLIGHT_STYLES.flowStepDimOpacity : 1,
+        }}
+      >
+        {sequenceBadge}
+      </div>
+    </>
+  ) : (
+    card
   );
 };

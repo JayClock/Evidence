@@ -1,5 +1,43 @@
 import type { Point } from '@evidence-poc/evidence-canvas-interaction';
 
+/** Keep a label off the elbows, including routes with extra collinear waypoints. */
+export function longestSegmentMidpoint(points: readonly Point[]): Point {
+  let start = points[0] ?? { x: 0, y: 0 };
+  let midpoint = start;
+  let longest = 0;
+  let direction = '';
+  for (let i = 1; i < points.length; i++) {
+    const previous = points[i - 1]!;
+    const end = points[i]!;
+    if (end.x === previous.x && end.y === previous.y) continue;
+    const next = `${Math.sign(end.x - previous.x)},${Math.sign(end.y - previous.y)}`;
+    if (direction !== next) start = previous;
+    direction = next;
+    const length = Math.hypot(end.x - start.x, end.y - start.y);
+    if (length > longest) {
+      longest = length;
+      midpoint = { x: (start.x + end.x) / 2, y: (start.y + end.y) / 2 };
+    }
+  }
+  return midpoint;
+}
+
+/** Only folded runs use ranges. Separate visits to an ordinary edge keep their individual numbers. */
+export function formatFlowSequences(
+  sequences: readonly number[],
+  folded: boolean,
+): string {
+  if (!folded) return sequences.join(', ');
+  const ranges: string[] = [];
+  for (let i = 0; i < sequences.length; i++) {
+    const first = sequences[i]!;
+    while (sequences[i + 1] === sequences[i]! + 1) i++;
+    const last = sequences[i]!;
+    ranges.push(first === last ? String(first) : `${first}–${last}`);
+  }
+  return ranges.join(', ');
+}
+
 /** Position along the routed polyline, not the midpoint of its end points. */
 export const pointOnRoute = (
   points: readonly Point[],

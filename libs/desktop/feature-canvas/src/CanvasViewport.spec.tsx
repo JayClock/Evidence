@@ -11,16 +11,20 @@ import { getViewportForBounds } from '@xyflow/react';
 import {
   collapseContextProjection,
   computeContextScope,
+  computeFlowHighlight,
   computeFulfillmentLayout,
 } from '@evidence-poc/evidence-canvas-interaction';
 import {
   createDomainGraph,
   identifySubjectMatterMutator,
   recordBreachOutcomeMutator,
+  resolveStorySteps,
 } from '@evidence-poc/evidence-model-core';
 import { createDesktopFixture } from '@evidence-poc/desktop-testing';
+import { createDesktopStoryFixture } from '@evidence-poc/desktop-testing/story';
 import { CanvasViewport } from './CanvasViewport';
 import { createDiagnosticIndex } from './diagnosticIndex';
+import { formatFlowSequences, longestSegmentMidpoint } from './edgeLabels';
 
 const document = createDesktopFixture();
 const graph = createDomainGraph(document);
@@ -100,6 +104,170 @@ afterEach(() => {
 });
 
 describe('CanvasViewport', () => {
+  it('fits a flow, draws a backward reference in story order and centers only committed steps', async () => {
+    vi.stubGlobal('matchMedia', () => ({ matches: true }));
+    vi.spyOn(HTMLElement.prototype, 'offsetWidth', 'get').mockReturnValue(900);
+    vi.spyOn(HTMLElement.prototype, 'offsetHeight', 'get').mockReturnValue(600);
+    const doc = createDesktopStoryFixture();
+    const story = doc.stories[0]!;
+    story.kind = 'negative';
+    story.steps[2]!.expectedStatus = 409;
+    const flow = computeFlowHighlight({
+      graph,
+      layout,
+      story,
+      resolvedSteps: resolveStorySteps(doc, story.id),
+    });
+    const Harness = () => {
+      const [active, setActive] = useState<number | null>(null);
+      const [preview, setPreview] = useState<number | null>(null);
+      const [focused, setFocused] = useState(true);
+      return (
+        <CanvasViewport
+          document={doc}
+          graph={graph}
+          layout={layout}
+          viewMode="standard"
+          selection={{ nodeId: 'role.buyer', attributeName: null }}
+          focusRequest={null}
+          zoomCommand={null}
+          onSelect={vi.fn()}
+          onClearSelection={vi.fn()}
+          flowHighlight={focused ? flow : null}
+          activeFlowStep={active}
+          previewFlowStep={preview}
+          onSelectFlowStep={setActive}
+          onPreviewFlowStep={setPreview}
+          onClearFlow={() => {
+            setFocused(false);
+            setActive(null);
+          }}
+        />
+      );
+    };
+    const { container } = render(<Harness />);
+    const fit = getViewportForBounds(flow.bounds!, 900, 600, 0.1, 2, 0.08);
+    const initial = `translate(${fit.x}px,${fit.y}px) scale(${fit.zoom})`;
+    await waitFor(() => expect(viewportTransform(container)).toBe(initial));
+    const edge = container.querySelector(
+      '[data-edge-id="relation.confirmation-references-request"]',
+    )!;
+    const route = layout.edgeById.get(
+      'relation.confirmation-references-request',
+    )!.points;
+    expect(edge.querySelector('[data-edge-line]')).toHaveAttribute(
+      'points',
+      [...route]
+        .reverse()
+        .map((p) => `${p.x},${p.y}`)
+        .join(' '),
+    );
+    expect(
+      edge.querySelector('[data-edge-arrow]')?.getAttribute('transform'),
+    ).toContain(`translate(${route[0]!.x}, ${route[0]!.y})`);
+    expect(edge).toHaveTextContent('✕');
+    expect(container.querySelector('[data-hover-role]')).toBeNull();
+    expect(
+      container.querySelector('[data-node-id="thing.inventory"]'),
+    ).toHaveStyle({ opacity: '0.15' });
+    const badge = screen.getByRole('button', { name: '步骤 3' });
+    expect(
+      container.querySelector('.react-flow__edgelabel-renderer'),
+    ).toContainElement(badge);
+    const mid = longestSegmentMidpoint(route);
+    expect(badge.parentElement!.style.transform).toContain(
+      `translate(${mid.x}px, ${mid.y}px)`,
+    );
+    fireEvent.mouseEnter(badge);
+    expect(screen.getByText('3/3')).toBeVisible();
+    expect(viewportTransform(container)).toBe(initial);
+    fireEvent.click(badge);
+    fireEvent.mouseLeave(badge);
+    const box = layout.nodeById.get('evidence.confirmation')!.worldBox;
+    await waitFor(() =>
+      expect(viewportTransform(container)).toBe(
+        `translate(${450 - (box.x + box.width / 2) * fit.zoom}px,${300 - (box.y + box.height / 2) * fit.zoom}px) scale(${fit.zoom})`,
+      ),
+    );
+    expect(
+      container.querySelector('[data-node-id="evidence.contract"]'),
+    ).toHaveStyle({ opacity: '0.48' });
+    fireEvent.keyDown(window, { key: 'ArrowLeft' });
+    expect(screen.getByText('2/3')).toBeVisible();
+    fireEvent.keyDown(window, { key: 'Escape' });
+    expect(screen.queryByRole('group', { name: '当前业务流' })).toBeNull();
+    expect(
+      container.querySelector('[data-hover-role="plays_role"]'),
+    ).toBeInTheDocument();
+  });
+
+  it('expands the correct contract when a folded range badge is activated', () => {
+    const doc = createDesktopStoryFixture();
+    const story = doc.stories[0]!;
+    doc.entities.push({
+      type: 'entity',
+      category: 'context',
+      kind: 'contract',
+      id: 'bank',
+      label: '银行',
+    });
+    for (const id of ['evidence.request', 'evidence.confirmation']) {
+      const node = doc.entities.find((e) => e.id === id)!;
+      if (node.category === 'evidence') node.contextRef = 'bank';
+    }
+    doc.relationships.push({
+      type: 'relationship',
+      kind: 'references',
+      id: 'request-contract',
+      label: '依据采购协议',
+      sourceRef: 'evidence.request',
+      targetRef: 'evidence.contract',
+    });
+    const graph = createDomainGraph(doc);
+    const projection = collapseContextProjection({
+      graph,
+      collapsedContextIds: new Set(['bank']),
+    });
+    const layout = computeFulfillmentLayout(
+      projection.graph,
+      'standard',
+      projection.placeholders,
+    );
+    const flow = computeFlowHighlight({
+      graph,
+      layout,
+      projection,
+      story,
+      resolvedSteps: resolveStorySteps(doc, story.id),
+    });
+    const onFoldContext = vi.fn(),
+      onSelectFlowStep = vi.fn();
+    setup({
+      graph,
+      layout,
+      document: doc,
+      projection,
+      flowHighlight: flow,
+      onFoldContext,
+      onSelectFlowStep,
+    });
+    fireEvent.click(
+      screen.getByRole('button', { name: '步骤 2–3，展开上下文' }),
+    );
+    expect(onFoldContext).toHaveBeenCalledExactlyOnceWith('bank', false);
+    expect(onSelectFlowStep).toHaveBeenCalledExactlyOnceWith(2);
+    expect(formatFlowSequences([2, 5, 6, 7], true)).toBe('2, 5–7');
+    expect(formatFlowSequences([2, 5], false)).toBe('2, 5');
+    expect(
+      longestSegmentMidpoint([
+        { x: 0, y: 0 },
+        { x: 0, y: 10 },
+        { x: 20, y: 10 },
+        { x: 40, y: 10 },
+        { x: 40, y: 40 },
+      ]),
+    ).toEqual({ x: 20, y: 10 });
+  });
   it('starts with the whole model fitted without a zoom transition', () => {
     vi.spyOn(HTMLElement.prototype, 'offsetWidth', 'get').mockReturnValue(900);
     vi.spyOn(HTMLElement.prototype, 'offsetHeight', 'get').mockReturnValue(600);

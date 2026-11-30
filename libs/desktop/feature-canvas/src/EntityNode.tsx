@@ -4,6 +4,8 @@ import { Button } from '@evidence-poc/desktop-ui-kit';
 import { useCanvasInteraction } from './CanvasInteractionContext';
 import { NodeCard } from './NodeCard';
 import { EvidenceInquiryPopover } from './EvidenceInquiryPopover';
+import { FlowSequenceBadge } from './FlowSequenceBadge';
+import { FLOW_HIGHLIGHT_STYLES } from './colors';
 import type { ContextFlowNode, EntityFlowNode } from './useReactFlowAdapter';
 
 const EdgeHandles = () => (
@@ -35,9 +37,24 @@ export const EntityNode = ({ data }: NodeProps<EntityFlowNode>) => {
     unboundContextRoles,
     onCreateContext,
     onFoldContext,
+    flowHighlight,
+    activeFlowStep,
+    onSelectFlowStep,
+    onPreviewFlowStep,
   } = useCanvasInteraction();
   const { entity, box } = data.node;
   const collapsed = placeholders?.get(entity.id);
+  const overlay = data.flowOverlay;
+  const sequences = overlay?.sequences ?? [];
+  const currentStep =
+    activeFlowStep !== null && sequences.includes(activeFlowStep)
+      ? activeFlowStep
+      : sequences[0];
+  const hover = (inside: boolean) => {
+    if (data.outOfScope) return;
+    if (flowHighlight) onPreviewFlowStep(inside ? (currentStep ?? null) : null);
+    else onHoverNode(inside ? entity.id : null);
+  };
   const canCreate =
     unboundContextRoles?.has(entity.id) && onCreateContext !== undefined;
   const hasAction = !!(collapsed?.length || canCreate);
@@ -53,10 +70,27 @@ export const EntityNode = ({ data }: NodeProps<EntityFlowNode>) => {
       selected={data.selected}
       highlighted={data.highlighted}
       dimmed={data.dimmed}
+      flowDimmed={!!flowHighlight && data.dimmed}
+      flowOverlay={overlay}
+      stepMuted={data.stepMuted}
+      sequenceBadge={
+        flowHighlight && overlay?.fallbackSequences.length ? (
+          <FlowSequenceBadge
+            steps={overlay.fallbackSequences.map(
+              (n) => flowHighlight.orderedSteps[n - 1]!,
+            )}
+            color={FLOW_HIGHLIGHT_STYLES[overlay.role]}
+            collapsedContextIds={collapsed?.map((c) => c.contextId)}
+          />
+        ) : undefined
+      }
       outOfScope={data.outOfScope}
       hasClarification={inquiry !== undefined}
       virtual={entity.id.startsWith('__collapsed_ctx:')}
-      onSelect={onSelect}
+      onSelect={(id) => {
+        if (currentStep !== undefined) onSelectFlowStep(currentStep);
+        if (!id.startsWith('__collapsed_ctx:')) onSelect(id);
+      }}
     />
   );
 
@@ -65,12 +99,16 @@ export const EntityNode = ({ data }: NodeProps<EntityFlowNode>) => {
       className="relative"
       data-straddles-boundary={data.node.straddlesBoundary || undefined}
       style={{ width: box.width, height: box.height }}
-      onMouseEnter={() => !data.outOfScope && onHoverNode(entity.id)}
-      onMouseLeave={() => !data.outOfScope && onHoverNode(null)}
-      onFocus={() => !data.outOfScope && onHoverNode(entity.id)}
+      onMouseEnter={() => hover(true)}
+      onMouseLeave={() => hover(false)}
+      onFocus={(event) => {
+        if (
+          !(event.target instanceof Element && event.target.closest('button'))
+        )
+          hover(true);
+      }}
       onBlur={(event) => {
-        if (!event.currentTarget.contains(event.relatedTarget))
-          onHoverNode(null);
+        if (!event.currentTarget.contains(event.relatedTarget)) hover(false);
       }}
     >
       {inquiry ? (
@@ -140,7 +178,8 @@ const CONTEXT_FILL = {
  * clicks on the pane. The tint itself does not handle pointer events.
  */
 export const ContextGroupNode = ({ data }: NodeProps<ContextFlowNode>) => {
-  const { focusedContractId, onFoldContext } = useCanvasInteraction();
+  const { focusedContractId, onFoldContext, flowHighlight } =
+    useCanvasInteraction();
   return (
     <div
       role="group"
@@ -151,7 +190,10 @@ export const ContextGroupNode = ({ data }: NodeProps<ContextFlowNode>) => {
         data.dimmed ? 'opacity-30' : 'opacity-100',
       ].join(' ')}
       style={{
-        opacity: data.outOfScope ? 0.15 : undefined,
+        opacity:
+          data.outOfScope || (flowHighlight && data.dimmed)
+            ? FLOW_HIGHLIGHT_STYLES.dimOpacity
+            : undefined,
         pointerEvents: 'none',
         backgroundColor: CONTEXT_FILL[data.kind],
         borderColor: data.kind === 'domain' ? '#4f8a65' : '#475569',

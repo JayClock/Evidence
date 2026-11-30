@@ -1,8 +1,9 @@
 import { EdgeLabelRenderer, type EdgeProps } from '@xyflow/react';
 
 import { useCanvasInteraction } from './CanvasInteractionContext';
-import { EDGE_STYLES } from './colors';
-import { pointOnRoute } from './edgeLabels';
+import { EDGE_STYLES, FLOW_HIGHLIGHT_STYLES } from './colors';
+import { longestSegmentMidpoint, pointOnRoute } from './edgeLabels';
+import { FlowSequenceBadge } from './FlowSequenceBadge';
 import type { FulfillmentFlowEdge } from './useReactFlowAdapter';
 
 const DIAGNOSTIC_COLOR = {
@@ -20,7 +21,7 @@ const DIAGNOSTIC_COLOR = {
  * goes, React Flow decides how the viewport moves under it.
  */
 export const FulfillmentEdge = ({ data }: EdgeProps<FulfillmentFlowEdge>) => {
-  const { onHoverEdge } = useCanvasInteraction();
+  const { onHoverEdge, flowHighlight } = useCanvasInteraction();
 
   if (data === undefined) return null;
 
@@ -35,16 +36,32 @@ export const FulfillmentEdge = ({ data }: EdgeProps<FulfillmentFlowEdge>) => {
     outOfScope,
     hoverRole,
     diagnosticSeverity,
+    flowOverlay,
+    stepMuted,
+    activeVisit,
   } = data;
 
   const midpoint = pointOnRoute(edge.points, 0.5);
-  const points = edge.points.map((point) => `${point.x},${point.y}`).join(' ');
-  const stroke = hoverRole
-    ? EDGE_STYLES[hoverRole]
-    : edge.kind === 'role_refs'
-      ? EDGE_STYLES.role_refs
-      : EDGE_STYLES.stroke;
-  const opacity = outOfScope ? 0.15 : dimmed ? 0.16 : 1;
+  const direction = activeVisit ?? flowOverlay;
+  const route = direction?.reversed ? [...edge.points].reverse() : edge.points;
+  const tip = route.at(-1);
+  const points = route.map((point) => `${point.x},${point.y}`).join(' ');
+  const badgePoint = flowOverlay && longestSegmentMidpoint(edge.points);
+  const stroke = direction
+    ? FLOW_HIGHLIGHT_STYLES[direction.role]
+    : hoverRole
+      ? EDGE_STYLES[hoverRole]
+      : edge.kind === 'role_refs'
+        ? EDGE_STYLES.role_refs
+        : EDGE_STYLES.stroke;
+  const opacity =
+    outOfScope || (flowHighlight && dimmed)
+      ? FLOW_HIGHLIGHT_STYLES.dimOpacity
+      : stepMuted
+        ? FLOW_HIGHLIGHT_STYLES.flowStepDimOpacity
+        : dimmed
+          ? 0.16
+          : 1;
   const interactive = !outOfScope;
 
   return (
@@ -52,6 +69,7 @@ export const FulfillmentEdge = ({ data }: EdgeProps<FulfillmentFlowEdge>) => {
       data-edge-id={edge.relationshipId}
       data-edge-kind={edge.kind}
       data-hover-role={hoverRole ?? undefined}
+      data-flow-role={direction?.role}
       opacity={opacity}
       tabIndex={interactive && hiddenLabels ? 0 : undefined}
       aria-label={
@@ -80,7 +98,9 @@ export const FulfillmentEdge = ({ data }: EdgeProps<FulfillmentFlowEdge>) => {
         strokeWidth={
           highlighted || hovered ? EDGE_STYLES.activeWidth : EDGE_STYLES.width
         }
-        strokeDasharray={edge.dashed ? EDGE_STYLES.dashed : undefined}
+        strokeDasharray={
+          !flowOverlay && edge.dashed ? EDGE_STYLES.dashed : undefined
+        }
         style={{
           pointerEvents: interactive ? 'stroke' : 'none',
           strokeLinecap: 'round',
@@ -90,7 +110,55 @@ export const FulfillmentEdge = ({ data }: EdgeProps<FulfillmentFlowEdge>) => {
         onMouseEnter={() => interactive && onHoverEdge(edge.relationshipId)}
         onMouseLeave={() => interactive && onHoverEdge(null)}
       />
-      {edge.arrow && <EndArrow points={edge.points} color={stroke} />}
+      {flowOverlay && !stepMuted && (
+        <polyline
+          aria-hidden="true"
+          points={points}
+          fill="none"
+          stroke="white"
+          strokeWidth={1.25}
+          strokeDasharray="3 17"
+          strokeLinecap="round"
+          className="pointer-events-none hidden motion-safe:block motion-safe:animate-[evidence-flow-travel_1s_linear_infinite]"
+        />
+      )}
+      {(flowOverlay || edge.arrow) && (
+        <EndArrow points={route} color={stroke} />
+      )}
+      {tip && direction?.blocked && (
+        <text
+          x={tip.x}
+          y={tip.y}
+          textAnchor="middle"
+          dominantBaseline="central"
+          stroke="white"
+          strokeWidth={3}
+          paintOrder="stroke"
+          fill={FLOW_HIGHLIGHT_STYLES.negative}
+          fontWeight="bold"
+          fontSize={18}
+          className="pointer-events-none"
+        >
+          ✕
+        </text>
+      )}
+      {flowOverlay && badgePoint && (
+        <EdgeLabelRenderer>
+          <div
+            className="absolute z-[6]"
+            style={{
+              opacity,
+              transform: `translate(-50%, -50%) translate(${badgePoint.x}px, ${badgePoint.y}px)`,
+            }}
+          >
+            <FlowSequenceBadge
+              steps={flowOverlay.badges}
+              color={stroke}
+              collapsedContextIds={flowOverlay.collapsedContextIds}
+            />
+          </div>
+        </EdgeLabelRenderer>
+      )}
       {cardinality.source === undefined && cardinality.target === undefined
         ? null
         : [
@@ -111,6 +179,8 @@ export const FulfillmentEdge = ({ data }: EdgeProps<FulfillmentFlowEdge>) => {
                 end={end}
                 text={text}
                 point={pointOnRoute(edge.points, fraction)}
+                badgePoint={badgePoint}
+                badgeCount={flowOverlay?.badges.length ?? 0}
               />
             ),
           )}
@@ -164,17 +234,28 @@ const CardinalityChip = ({
   end,
   text,
   point,
+  badgePoint,
+  badgeCount,
 }: {
   end: string;
   text: string;
   point: { x: number; y: number };
+  badgePoint?: { x: number; y: number };
+  badgeCount: number;
 }) => {
   const width = Math.max(30, text.length * 6 + 10);
+  const overlapsBadge =
+    badgePoint &&
+    Math.abs(point.x - badgePoint.x) < width / 2 + 10 * badgeCount &&
+    Math.abs(point.y - badgePoint.y) < 19;
+  const y = overlapsBadge
+    ? badgePoint.y + (end === 'source' ? -22 : 22)
+    : point.y;
 
   return (
     <g
       data-cardinality-end={end}
-      transform={`translate(${point.x}, ${point.y})`}
+      transform={`translate(${point.x}, ${y})`}
       style={{ pointerEvents: 'none' }}
     >
       <title>{`${end === 'source' ? '源端基数' : '目标端基数'}：${text}`}</title>
