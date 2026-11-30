@@ -8,6 +8,7 @@ import {
 } from 'react';
 import {
   createDomainGraph,
+  resolveStorySteps,
   evaluateWhatIfTrigger,
   type WhatIfTriggerEvaluation,
   type WhatIfTrigger,
@@ -48,6 +49,10 @@ export interface StoryPlaybackOptions {
   rootPath: string;
   document: DomainModelDocument;
   enabled: boolean;
+  /** When supplied, the editor owns the cursor. A null step is the flow overview. */
+  flowId?: string | null;
+  stepSequence?: number | null;
+  onPositionChange?: (flowId: string, sequence: number) => void;
   aiConfigured?: boolean;
   /** A watcher notice received before playback was opened still needs a read. */
   refreshSavedSources?: boolean;
@@ -69,12 +74,19 @@ export const useStoryPlayback = ({
   rootPath,
   document,
   enabled,
+  flowId,
+  stepSequence,
+  onPositionChange,
   aiConfigured = true,
   refreshSavedSources = false,
   onInvalidated,
   onRecordBreachOutcome,
 }: StoryPlaybackOptions) => {
-  const [preferredFlowId, setPreferredFlowId] = useState<string>();
+  const [localFlowId, setPreferredFlowId] = useState<string>();
+  const preferredFlowId =
+    flowId === undefined ? localFlowId : (flowId ?? undefined);
+  const controlled = stepSequence !== undefined;
+  const [pacingBonusMs, setPacingBonusMs] = useState(0);
   const [skipAi, setSkipAi] = useState(false);
   const [narrationGeneration, setNarrationGeneration] = useState(0);
   const [refresh, setRefresh] = useState(0);
@@ -103,9 +115,10 @@ export const useStoryPlayback = ({
   const [isPlaying, setIsPlaying] = useState(false);
   const [speed, setSpeed] = useState(1);
   const flows = loaded?.result.flows ?? EMPTY_FLOWS;
-  const activeFlowId =
-    flows.find(({ flowId }) => flowId === preferredFlowId)?.flowId ??
-    loaded?.result.selected?.flow.flowId;
+  const activeFlowId = controlled
+    ? (flowId ?? undefined)
+    : (flows.find(({ flowId }) => flowId === preferredFlowId)?.flowId ??
+      loaded?.result.selected?.flow.flowId);
   const loading =
     enabled &&
     !invalidationError &&
@@ -114,14 +127,17 @@ export const useStoryPlayback = ({
     invalidationError ??
     (status?.key === requestKey ? status.error : undefined);
   const stale = loaded?.key !== requestKey;
-  const flow = loaded?.result.selected?.flow;
-  const projection = loaded?.result.selected?.projection;
+  const selected = loaded?.result.selected;
+  const matchesFlow = !controlled || selected?.flow.flowId === flowId;
+  const flow = matchesFlow ? selected?.flow : undefined;
+  const projection = matchesFlow ? selected?.projection : undefined;
   const matchingIndex =
     position.ref === undefined
       ? -1
       : (flow?.steps.findIndex((step) => stepRef(step) === position.ref) ?? -1);
-  const index =
-    matchingIndex >= 0
+  const index = controlled
+    ? (flow?.steps.findIndex((step) => step.sequence === stepSequence) ?? -1)
+    : matchingIndex >= 0
       ? matchingIndex
       : Math.min(position.index, Math.max(0, (flow?.steps.length ?? 0) - 1));
   const step = flow?.steps[index];
@@ -142,13 +158,9 @@ export const useStoryPlayback = ({
         : undefined,
     [graph, flow, factScene],
   );
-  const ready =
-    enabled &&
-    !loading &&
-    !error &&
-    !stale &&
-    flow !== undefined &&
-    step !== undefined;
+  const flowReady =
+    enabled && !loading && !error && !stale && flow !== undefined;
+  const ready = flowReady && step !== undefined;
   const narration = useStoryNarration({
     api,
     rootPath,
@@ -190,7 +202,7 @@ export const useStoryPlayback = ({
           });
           if (!active) return;
           const flowId = result.selected?.flow.flowId;
-          if (projectedFlowId.current !== flowId)
+          if (!controlled && projectedFlowId.current !== flowId)
             setPosition((current) =>
               current.flowId === flowId
                 ? current
@@ -234,6 +246,7 @@ export const useStoryPlayback = ({
     preferredFlowId,
     invalidating,
     invalidationError,
+    controlled,
   ]);
 
   useEffect(() => {
@@ -287,6 +300,10 @@ export const useStoryPlayback = ({
     (nextIndex: number) => {
       const next = flow?.steps[nextIndex];
       if (next) {
+        if (controlled) {
+          onPositionChange?.(flow.flowId, next.sequence);
+          return;
+        }
         setPosition({
           flowId: flow.flowId,
           ref: stepRef(next),
@@ -294,7 +311,7 @@ export const useStoryPlayback = ({
         });
       }
     },
-    [flow],
+    [flow, controlled, onPositionChange],
   );
 
   const whatIfCapability = useMemo(
@@ -328,11 +345,33 @@ export const useStoryPlayback = ({
       if (!story || !selected) return false;
       const flowId = story.id;
       setIsPlaying(false);
+      if (controlled) {
+        try {
+          const target = resolveStorySteps(document, flowId).find(
+            (step) => step.storyId === flowId && step.id === selected.id,
+          );
+          if (!target) return false;
+          onPositionChange?.(flowId, target.sequence);
+          return true;
+        } catch {
+          return false;
+        }
+      }
       setPosition({ flowId, ref: `${flowId}#${selected.id}`, index: 0 });
       setPreferredFlowId(flowId);
       return true;
     },
-    [ready, flow, step, index, moveTo, document, activeFlowId],
+    [
+      ready,
+      flow,
+      step,
+      index,
+      moveTo,
+      document,
+      activeFlowId,
+      controlled,
+      onPositionChange,
+    ],
   );
 
   const sandboxKey = useMemo(() => ({}), [requestKey, step]);
@@ -449,7 +488,7 @@ export const useStoryPlayback = ({
     [scenes, breachedStep],
   );
   const jumpToStep = (sequence: number) => {
-    if (!ready || blockedScenes.has(sequence)) return;
+    if (!flowReady || blockedScenes.has(sequence)) return;
     const target = flow.steps.findIndex((step) => step.sequence === sequence);
     if (target < 0) return;
     setIsPlaying(false);
@@ -458,19 +497,36 @@ export const useStoryPlayback = ({
   const nextStep = flow?.steps[nextIndex];
   const nextBlocked =
     nextStep !== undefined && blockedScenes.has(nextStep.sequence);
-  const canNext = ready && nextStep !== undefined && !nextBlocked;
+  const canNext = flowReady && nextStep !== undefined && !nextBlocked;
+  const stopAtBreach =
+    breachedStep !== undefined || !!journeyPreview?.triggeredRuleIds.length;
+  const canPlay =
+    flowReady &&
+    flow.steps.length > 0 &&
+    !nextBlocked &&
+    !stopAtBreach &&
+    (!step || flow.steps.length > 1);
   useEffect(() => {
     if (!isPlaying) return;
-    if (!canNext) {
+    if (!ready || !canNext || stopAtBreach) {
       setIsPlaying(false);
       return;
     }
     const timer = setTimeout(
       () => moveTo(nextIndex),
-      STORY_STEP_DURATION / speed,
+      STORY_STEP_DURATION / speed + pacingBonusMs,
     );
     return () => clearTimeout(timer);
-  }, [isPlaying, canNext, nextIndex, moveTo, speed]);
+  }, [
+    isPlaying,
+    ready,
+    canNext,
+    stopAtBreach,
+    nextIndex,
+    moveTo,
+    speed,
+    pacingBonusMs,
+  ]);
 
   const request =
     ready && graph ? graph.fulfillmentPair(step.entityId)?.request : undefined;
@@ -530,7 +586,8 @@ export const useStoryPlayback = ({
       { ...input, forkSource: { storyId: step.storyId, stepId: step.stepId } },
       document,
     );
-    if (flow) setPosition({ flowId: flow.flowId, ref: parent, index });
+    if (!controlled && flow)
+      setPosition({ flowId: flow.flowId, ref: parent, index });
     const added =
       input.outcome.kind === 'compensation_pair'
         ? [input.outcome.request.id, input.outcome.confirmation.id]
@@ -559,6 +616,7 @@ export const useStoryPlayback = ({
         ?.find((fork) => fork.step.entityId === entity.id);
     return { entity, ...destination };
   }, [enabled, promoted, parent, document, stale, graph, forksByStep, step]);
+  const pause = useCallback(() => setIsPlaying(false), []);
   return {
     flows,
     activeFlowId,
@@ -566,6 +624,8 @@ export const useStoryPlayback = ({
     snapshotId: ready ? loaded?.result.snapshotId : undefined,
     speed,
     setSpeed,
+    setPacingBonusMs,
+    pause,
     step,
     scene,
     checklist,
@@ -586,7 +646,7 @@ export const useStoryPlayback = ({
     stepNumber: step ? index + 1 : 0,
     canPrevious: ready && previousIndex >= 0,
     canNext,
-    canPlay: ready && !nextBlocked && flow.steps.length > 1,
+    canPlay,
     selectFlow: (flowId: string, atStep?: FlowStepTrace) => {
       setIsPlaying(false);
       const start =
@@ -594,6 +654,10 @@ export const useStoryPlayback = ({
         flows
           .find((flow) => flow.flowId === flowId)
           ?.steps.find((step) => !step.inherited);
+      if (controlled) {
+        onPositionChange?.(flowId, start?.sequence ?? 1);
+        return;
+      }
       setPosition({ flowId, ref: start && stepRef(start), index: 0 });
       setPreferredFlowId(flowId);
     },
@@ -611,9 +675,13 @@ export const useStoryPlayback = ({
       }
     },
     togglePlaying: () => {
-      if (!ready || nextBlocked || flow.steps.length < 2) return;
-      if (!isPlaying && nextStep === undefined) moveTo(0);
-      setIsPlaying((playing) => !playing);
+      if (isPlaying) {
+        setIsPlaying(false);
+        return;
+      }
+      if (!canPlay) return;
+      if (!step || !nextStep) moveTo(0);
+      setIsPlaying(flow.steps.length > 1);
     },
     setSkipAi,
     retry: () => {

@@ -63,6 +63,9 @@ const setup = (enabled = true) => {
       document: DomainModelDocument;
       enabled: boolean;
       aiConfigured?: boolean;
+      flowId?: string;
+      stepSequence?: number | null;
+      onPositionChange?: (flowId: string, sequence: number) => void;
       refreshSavedSources?: boolean;
     }
   >(
@@ -154,6 +157,42 @@ describe('story playback', () => {
     expect(hook.result.current.scene?.narrative.status).toBe('authored');
     expect(hook.result.current.whatIfCapability?.status).toBe('not_applicable');
     expect(pending).toHaveLength(0);
+  });
+
+  it('loads only facts in the controlled overview and advances the external cursor after the camera settles', async () => {
+    const { hook, api, load, tick, flow } = setup(false);
+    const props = {
+      document: createDesktopFixture(),
+      enabled: true,
+      flowId: flow.flowId,
+      onPositionChange: vi.fn(),
+    };
+    hook.rerender({ ...props, stepSequence: null });
+    await tick();
+    expect(load).toHaveBeenCalledWith(
+      expect.objectContaining({ preferredFlowId: flow.flowId }),
+    );
+    expect(hook.result.current.step).toBeUndefined();
+    expect(api.story.enrichStep).not.toHaveBeenCalled();
+    act(() => hook.result.current.jumpToStep(2));
+    expect(props.onPositionChange).toHaveBeenCalledWith(flow.flowId, 2);
+    hook.rerender({ ...props, stepSequence: 2 });
+    expect(hook.result.current.step?.sequence).toBe(2);
+    expect(load).toHaveBeenCalledOnce();
+    expect(api.story.enrichStep).toHaveBeenCalledOnce();
+    act(() => {
+      hook.result.current.setSpeed(2);
+      hook.result.current.setPacingBonusMs(400);
+      hook.result.current.togglePlaying();
+    });
+    await tick(STORY_STEP_DURATION / 2);
+    expect(props.onPositionChange).toHaveBeenCalledTimes(1);
+    await tick(400);
+    expect(props.onPositionChange).toHaveBeenLastCalledWith(flow.flowId, 3);
+    hook.rerender({ ...props, stepSequence: 3 });
+    expect(hook.result.current.isPlaying).toBe(false);
+    hook.rerender({ ...props, stepSequence: null });
+    expect(hook.result.current.journeyPreview).toBeNull();
   });
 
   it('prefetches exactly one next step with the confirmed current story as history', async () => {
