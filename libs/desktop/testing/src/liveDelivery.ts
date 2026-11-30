@@ -1,5 +1,6 @@
 import type {
   DeliveryReviewRoute,
+  DeliveryStoryStepBinding,
   LiveDeliveryPreview,
 } from '@evidence-poc/desktop-contracts/delivery';
 import type { DeliveryPreview } from '@evidence-poc/desktop-contracts/projects';
@@ -52,6 +53,7 @@ export const liveDeliveryPreview = (
   issues: [],
   bindings: [],
   contractFlows: [],
+  storyFlows: [],
   reviewRoutes: [],
   hypermedia: [],
 });
@@ -95,6 +97,35 @@ export function reviewRoute(
 /** Deliberately out of display order; a remedy can itself lead to a legal hand-off. */
 export function flowReviewPreview(): LiveDeliveryPreview {
   const preview = liveDeliveryPreview();
+  const step = (
+    storyId: string,
+    stepId: string,
+    sequence: number,
+    routeId: string | null,
+    role: DeliveryStoryStepBinding['role'],
+    expectedStatus = 201,
+  ): DeliveryStoryStepBinding => ({
+    storyId,
+    stepId,
+    ref: `${storyId}#${stepId}`,
+    sequence,
+    routeId,
+    role,
+    actorRef: 'role.buyer',
+    actorLabel: '采购方',
+    activity: '提交',
+    workObjectRef: routeId ?? 'draft',
+    workObjectLabel: routeId ?? '待建模凭证',
+    expectedStatus,
+    inherited: role === 'shared',
+  });
+  const sign = step('purchase', 'sign', 1, 'agreement', 'primary');
+  const ship = step('purchase', 'ship', 2, 'ship', 'primary');
+  const prefix = [sign, ship].map((s) => ({
+    ...s,
+    role: 'shared' as const,
+    inherited: true,
+  }));
   const refund = reviewRoute('refund', 'compensate', {
     summary: '发起退款',
     entityLabel: '退款请求',
@@ -142,20 +173,32 @@ export function flowReviewPreview(): LiveDeliveryPreview {
       { status: 202, description: '异步受理' },
       { status: 409, description: '状态冲突' },
     ],
-    examples: [1, 3].map((days) => ({
-      label: `late#${days}`,
-      storyId: 'late',
-      storyKind: 'breach_branch',
-      stepId: String(days),
-      expectedStatus: 202,
-      value: { days, amount: days * 10 },
-      requestBody: { days },
-      responseBody: {
-        days,
-        amount: days * 10,
-        _links: { self: { href: '/refund' } },
+    examples: [
+      ...[1, 3].map((days) => ({
+        label: `late#${days}`,
+        storyId: 'late',
+        storyKind: 'breach_branch' as const,
+        stepId: String(days),
+        expectedStatus: 202,
+        value: { days, amount: days * 10 },
+        requestBody: { days },
+        responseBody: {
+          days,
+          amount: days * 10,
+          _links: { self: { href: '/refund' } },
+        },
+      })),
+      {
+        label: 'denied#1',
+        storyId: 'denied',
+        storyKind: 'negative',
+        stepId: '1',
+        expectedStatus: 409,
+        value: {},
+        requestBody: { days: 0 },
+        responseBody: { error: 'REFUND_CLOSED' },
       },
-    })),
+    ],
   });
   const escalation = reviewRoute('dispute', 'escalate', {
     summary: '登记仲裁移交',
@@ -169,6 +212,42 @@ export function flowReviewPreview(): LiveDeliveryPreview {
   });
   return {
     ...preview,
+    storyFlows: [
+      {
+        storyId: 'purchase',
+        title: '采购履约',
+        kind: 'primary',
+        steps: [sign, ship],
+      },
+      {
+        storyId: 'late',
+        title: '逾期退款',
+        kind: 'breach_branch',
+        forkedFrom: { storyId: 'purchase', stepId: 'ship' },
+        forkSequence: 2,
+        steps: [
+          ...prefix,
+          step('late', '1', 3, 'refund', 'breach', 202),
+          step('late', '3', 4, 'refund', 'breach', 202),
+        ],
+      },
+      {
+        storyId: 'denied',
+        title: '退款窗口已关闭',
+        kind: 'negative',
+        forkedFrom: { storyId: 'late', stepId: '1' },
+        forkSequence: 3,
+        steps: [
+          ...prefix,
+          step('late', '1', 3, 'refund', 'shared', 202),
+          step('denied', '1', 4, 'refund', 'negative', 409),
+          {
+            ...step('denied', 'draft', 5, null, 'primary'),
+            bindingError: 'requires exactly one modeled POST route',
+          },
+        ],
+      },
+    ],
     contractFlows: [
       {
         contextId: 'context.trade',

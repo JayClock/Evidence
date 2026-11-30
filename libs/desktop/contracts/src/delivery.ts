@@ -1,6 +1,8 @@
 import type { ContractComparison } from '@evidence-poc/evidence-acceptance';
 import type { DomainModelDocument } from '@evidence-poc/evidence-schema';
 import type {
+  BoundStoryFlow,
+  BoundStoryStep,
   DeliveryContract,
   DeliveryField,
   DeliveryRoute,
@@ -63,6 +65,15 @@ export interface DeliveryContractFlowMeta {
   readonly dependsOnContextIds: readonly string[];
 }
 
+export interface DeliveryStoryStepBinding
+  extends Omit<BoundStoryStep, 'route' | 'source'> {
+  readonly routeId: string | null;
+}
+
+export interface DeliveryStoryFlow extends Omit<BoundStoryFlow, 'steps'> {
+  readonly steps: readonly DeliveryStoryStepBinding[];
+}
+
 export interface LiveDeliveryPreview {
   revision: number;
   modelDigest: string;
@@ -78,6 +89,7 @@ export interface LiveDeliveryPreview {
   /** Lightweight field/role badges consumed by the canvas. */
   bindings: readonly LiveRouteBinding[];
   contractFlows: readonly DeliveryContractFlowMeta[];
+  storyFlows: readonly DeliveryStoryFlow[];
   reviewRoutes: readonly DeliveryReviewRoute[];
   hypermedia: readonly DeliveryHypermediaEdge[];
 }

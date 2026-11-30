@@ -20,6 +20,7 @@ import path from 'node:path';
 
 import {
   allowedCallerRoleRefs,
+  bindStoryFlowsToRoutes,
   deliveryFilesOf,
   reviewExamplesOf,
   type DeliveryBundle,
@@ -86,7 +87,8 @@ export const validateLiveDeliveryInput = (input: LiveDeliveryInput): void => {
       !document?.manifest ||
       !Array.isArray(document.entities) ||
       !Array.isArray(document.relationships) ||
-      !Array.isArray(document.rules)
+      !Array.isArray(document.rules) ||
+      !Array.isArray(document.stories)
     ) {
       throw new Error('无效的模型快照。');
     }
@@ -202,6 +204,13 @@ export const livePreviewOf = async (
     diff,
     apiSummary: outcome.summary,
     contractFlows: contractFlowsOf(graph),
+    storyFlows: bindStoryFlowsToRoutes(input.document, routes).map((flow) => ({
+      ...flow,
+      steps: flow.steps.map(({ route, source: _source, ...step }) => ({
+        ...step,
+        routeId: route?.id ?? null,
+      })),
+    })),
     reviewRoutes: routes.map((route) => ({
       ...route,
       entityLabel: graph.getEntity(route.entityRef)?.label ?? route.entityRef,

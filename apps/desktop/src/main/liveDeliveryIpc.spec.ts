@@ -161,6 +161,31 @@ describe('live delivery IPC', () => {
     ).toMatchObject({
       success: true,
       analysis: {
+        storyFlows: expect.arrayContaining([
+          expect.objectContaining({
+            storyId: 'late-delivery',
+            kind: 'breach_branch',
+            forkSequence: 7,
+            steps: expect.arrayContaining([
+              expect.objectContaining({
+                ref: 'happy-path#step-7',
+                sequence: 7,
+                inherited: true,
+                role: 'shared',
+              }),
+              expect.objectContaining({
+                ref: 'late-delivery#step-9',
+                role: 'breach',
+                routeId: id,
+              }),
+              expect.objectContaining({
+                ref: 'late-delivery#step-10',
+                routeId: null,
+                bindingError: expect.any(String),
+              }),
+            ]),
+          }),
+        ]),
         reviewRoutes: expect.arrayContaining([
           expect.objectContaining({
             id,
