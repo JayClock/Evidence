@@ -6,7 +6,7 @@ import {
   waitFor,
   within,
 } from '@testing-library/react';
-import { describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, onTestFinished, vi } from 'vitest';
 import { storySnapshot } from '@evidence-poc/desktop-testing/story';
 import { reviewRoute } from '@evidence-poc/desktop-testing/liveDelivery';
 import { resolveStoryTraces } from '@evidence-poc/evidence-model-core';
@@ -50,6 +50,17 @@ describe('EditorScreen', () => {
       label: '提供托管凭单',
     });
     return doc;
+  };
+
+  const preferReducedMotion = () => {
+    vi.stubGlobal('matchMedia', (query: string) => ({
+      matches: query.includes('prefers-reduced-motion'),
+      addListener: () => undefined,
+      removeListener: () => undefined,
+    }));
+    onTestFinished(() => {
+      vi.unstubAllGlobals();
+    });
   };
 
   it('folds contracts on the canvas and reveals them through scope or search without writing', async () => {
@@ -205,7 +216,10 @@ describe('EditorScreen', () => {
       ).not.toBeNull(),
     );
     expect(screen.queryByRole('dialog', { name: '业务模式模板' })).toBeNull();
-    expect(api.calls.persistence.length).toBeGreaterThan(0);
+    expect(screen.getByLabelText('聚焦范围')).toHaveValue(
+      'membership.core.context',
+    );
+    expect(api.calls.persistence).toHaveLength(1);
     fireEvent.keyDown(window, { key: 'z', metaKey: true });
     await waitFor(() =>
       expect(
@@ -214,17 +228,56 @@ describe('EditorScreen', () => {
     );
   });
 
-  it('keeps journey geometry, selection and camera when toggling the ledger', async ({
-    onTestFinished,
-  }) => {
-    onTestFinished(() => {
-      vi.unstubAllGlobals();
+  it('keeps the selected object on the fulfillment canvas below 35% zoom', async () => {
+    preferReducedMotion();
+    readyProject();
+    const { container } = render(
+      <EditorScreen rootPath="/models/procurement" />,
+    );
+    await readyCanvas();
+    const node = container.querySelector('[data-node-id="evidence.request"]')!;
+    fireEvent.click(node);
+    const zoom = screen.getByRole('button', { name: /当前缩放/ });
+    fireEvent.click(zoom);
+    expect(zoom).toHaveTextContent('100%');
+    const zoomOut = screen.getByRole('button', { name: '缩小' });
+    await act(async () => {
+      for (let step = 0; step < 6; step++) fireEvent.click(zoomOut);
     });
-    vi.stubGlobal('matchMedia', (query: string) => ({
-      matches: query.includes('prefers-reduced-motion'),
-      addListener: () => undefined,
-      removeListener: () => undefined,
-    }));
+    expect(Number.parseInt(zoom.textContent!, 10)).toBeLessThan(35);
+    expect(node).toBeInTheDocument();
+    expect(node).toHaveAttribute('aria-pressed', 'true');
+    expect(screen.getByLabelText('聚焦范围')).toHaveValue('');
+  });
+
+  it('expands and collapses detail when zooming within a focused domain', async () => {
+    preferReducedMotion();
+    const api = readyProject();
+    render(<EditorScreen rootPath="/models/procurement" />);
+    await readyCanvas();
+    const scope = screen.getByLabelText('聚焦范围');
+    const density = screen.getByLabelText('密度');
+    fireEvent.change(scope, { target: { value: 'context.catalog' } });
+    expect(density).toHaveValue('simplified');
+    const reset = screen.getByRole('button', { name: /当前缩放/ });
+    const zoomOut = screen.getByRole('button', { name: '缩小' });
+    fireEvent.click(reset);
+    fireEvent.click(screen.getByRole('button', { name: '放大' }));
+    await waitFor(() => expect(density).toHaveValue('expanded'));
+
+    fireEvent.click(reset);
+    await act(async () => {
+      fireEvent.click(zoomOut);
+    });
+    expect(density).toHaveValue('expanded');
+    fireEvent.click(zoomOut);
+    await waitFor(() => expect(density).toHaveValue('simplified'));
+    expect(scope).toHaveValue('context.catalog');
+    expect(api.calls.persistence).toHaveLength(0);
+  });
+
+  it('keeps journey geometry, selection and camera when toggling the ledger', async () => {
+    preferReducedMotion();
     const api = readyProject();
     const { container } = render(
       <EditorScreen rootPath="/models/procurement" />,
