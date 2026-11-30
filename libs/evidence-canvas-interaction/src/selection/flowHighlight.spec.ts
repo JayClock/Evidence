@@ -170,6 +170,13 @@ describe('computeFlowHighlight', () => {
       'confirmation-request',
       'confirmation-unlinked',
     ]);
+    expect(
+      result.edgeOverlays.get('confirmation-request')?.badges[0]?.label,
+    ).toBe('3a');
+    expect(
+      result.edgeOverlays.get('confirmation-unlinked')?.badges[0]?.label,
+    ).toBe('3b');
+    expect(result.orderedSteps[2]?.label).toBe('3');
     expect(result.nodeOverlays.get('unlinked')?.fallbackSequences).toEqual([2]);
   });
 
@@ -308,12 +315,91 @@ describe('computeFlowHighlight', () => {
     expect(highlight(doc, unrelated, 'bank').edgeIds.size).toBe(0);
   });
 
+  it('expands only the contract visited by the flow when two providers share one folded role and edge', () => {
+    const doc = model();
+    doc.entities.push(
+      {
+        type: 'entity',
+        category: 'context',
+        kind: 'contract',
+        id: 'escrow',
+        label: '托管',
+      },
+      {
+        type: 'entity',
+        category: 'evidence',
+        kind: 'other_evidence',
+        id: 'escrow.note',
+        label: '托管凭证',
+        contextRef: 'escrow',
+      },
+      {
+        type: 'entity',
+        category: 'role',
+        kind: 'context',
+        id: 'provider',
+        label: '服务方',
+        contextRef: 'buyer',
+      },
+    );
+    link(doc, 'bank', 'provider', 'plays_role');
+    link(doc, 'escrow', 'provider', 'plays_role');
+    link(doc, 'escrow.note', 'confirmation');
+    const flow = story(doc, 'main', ['confirmation', 'bank.start']);
+    const result = highlight(doc, flow, 'bank', 'escrow');
+    expect(result.orderedSteps[1]).toMatchObject({
+      nodeId: 'provider',
+      collapsedContextId: 'bank',
+    });
+    expect([...result.edgeOverlays.values()]).toMatchObject([
+      { collapsedContextIds: ['bank'] },
+    ]);
+  });
+
   it('keeps missing work objects in the drawer without inventing geometry', () => {
     const doc = model();
     const result = highlight(doc, story(doc, 'draft', ['absent']));
     expect(result.bounds).toBeNull();
     expect(result.orderedSteps).toMatchObject([
       { nodeId: null, workObjectRef: 'absent' },
+    ]);
+  });
+
+  it('falls back when folding splits a two-hop socket route across two different consumer cards', () => {
+    const doc = model();
+    doc.entities.push(
+      {
+        type: 'entity',
+        category: 'context',
+        kind: 'contract',
+        id: 'seller',
+        label: '卖方',
+      },
+      {
+        type: 'entity',
+        category: 'evidence',
+        kind: 'other_evidence',
+        id: 'seller.note',
+        label: '卖方凭证',
+        contextRef: 'seller',
+      },
+      {
+        type: 'entity',
+        category: 'role',
+        kind: 'evidence',
+        id: 'bank.socket',
+        label: '银行凭证',
+        contextRef: 'bank',
+      },
+    );
+    link(doc, 'request', 'bank.socket');
+    link(doc, 'seller.note', 'bank.socket');
+    const flow = story(doc, 'main', ['request', 'seller.note']);
+    expect(highlight(doc, flow).edgeIds.size).toBe(2);
+    const folded = highlight(doc, flow, 'bank');
+    expect(folded.edgeIds.size).toBe(0);
+    expect(folded.nodeOverlays.get('seller.note')?.fallbackSequences).toEqual([
+      2,
     ]);
   });
 });
