@@ -1,7 +1,6 @@
 import type {
   ContextEntityAST,
   EntityAST,
-  LifecycleStage,
 } from '@evidence-poc/evidence-schema';
 import type { Point, Rect } from '../geometry.js';
 
@@ -15,7 +14,7 @@ export interface LayoutNode {
   /** Absolute canvas coordinates for SVG, focus, overlays and scope bounds. */
   worldBox: Rect;
   contextId: string | null;
-  journey?: JourneyNodePlacement;
+  straddlesBoundary?: boolean;
 }
 
 export interface ContextLayoutGroup {
@@ -37,7 +36,7 @@ export interface LayoutEdgeRoute {
   endPoint: Point;
 }
 
-export type LayoutEdgeKind = 'plays_role' | 'references';
+export type LayoutEdgeKind = 'plays_role' | 'references' | 'role_refs';
 
 export interface LayoutEdge {
   relationshipId: string;
@@ -69,41 +68,28 @@ export interface ResponsibilityLink {
   kind: 'contract_party' | 'responsibility';
 }
 
-export interface JourneyMilestone {
-  readonly id: string;
-  readonly stage: LifecycleStage;
-  readonly label: string;
-  readonly order: number;
-  readonly x: number;
-  readonly width: number;
-}
-
-export interface SwimlaneCorridor {
-  readonly kind: 'primary_track' | 'remedy_corridor';
-  readonly y: number;
-  readonly height: number;
-}
-
-export interface JourneyNodePlacement {
-  readonly stage: LifecycleStage;
-  readonly corridor: SwimlaneCorridor['kind'];
-  readonly roleId?: string;
-}
-
-export interface SwimlaneRegion {
-  id: string;
-  kind: 'lane' | 'corridor';
+export interface FulfillmentGroupRegion {
+  requestId: string;
   label: string;
   contextId: string | null;
-  roleId?: string;
-  corridorKind?: SwimlaneCorridor['kind'];
-  /** Absolute coordinates; never written into the business model. */
+  nodeIds: readonly string[];
+  /** Absolute frame around the request and its locally placed results. */
   box: Rect;
 }
 
+export interface TimelineTrack {
+  sourceId: string;
+  contextId: string | null;
+  /** World coordinates below the evidence row. */
+  y: number;
+  startX: number;
+  endX: number;
+  momentXs: readonly number[];
+}
+
 export interface DomainGraphLayout {
-  journeyMilestones?: readonly JourneyMilestone[];
-  swimlaneRegions?: readonly SwimlaneRegion[];
+  fulfillmentGroups: readonly FulfillmentGroupRegion[];
+  timelines: readonly TimelineTrack[];
   bounds: Rect;
   nodes: readonly LayoutNode[];
   nodeById: ReadonlyMap<string, LayoutNode>;

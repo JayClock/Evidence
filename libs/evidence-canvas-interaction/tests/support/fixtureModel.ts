@@ -11,7 +11,7 @@ import {
 } from '@evidence-poc/evidence-model-core';
 
 import {
-  computeSwimlaneLayout,
+  computeFulfillmentLayout,
   type DomainGraphLayout,
 } from '../../src/index.js';
 
@@ -303,5 +303,5 @@ export const createFixtureModel = (): FixtureModel => {
   const document = createFixtureDocument();
   const graph = createDomainGraph(document);
 
-  return { document, graph, layout: computeSwimlaneLayout(graph) };
+  return { document, graph, layout: computeFulfillmentLayout(graph) };
 };

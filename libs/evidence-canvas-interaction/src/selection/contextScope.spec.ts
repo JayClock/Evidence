@@ -2,7 +2,7 @@ import { createDomainGraph } from '@evidence-poc/evidence-model-core';
 import { describe, expect, it } from 'vitest';
 import {
   computeContextScope,
-  computeSwimlaneLayout,
+  computeFulfillmentLayout,
   rectContainsRect,
   toSerializableLayout,
 } from '../index.js';
@@ -48,7 +48,7 @@ describe('computeContextScope', () => {
     if (inquiry.category === 'evidence')
       inquiry.responsibleRoleRef = 'role.buyer';
     const scope = computeContextScope(
-      computeSwimlaneLayout(createDomainGraph(document)),
+      computeFulfillmentLayout(createDomainGraph(document)),
       'context.product-sourcing',
     )!;
     expect(scope.nodeIds.has('role.buyer')).toBe(true);
@@ -73,7 +73,7 @@ describe('computeContextScope', () => {
       label: '外部关系',
     });
     const scope = computeContextScope(
-      computeSwimlaneLayout(createDomainGraph(document)),
+      computeFulfillmentLayout(createDomainGraph(document)),
       'context.product-procurement',
     )!;
     expect(scope.nodeIds.has('thing.inventory')).toBe(true);

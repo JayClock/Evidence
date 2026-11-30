@@ -6,7 +6,11 @@ import type {
   LayoutNode,
   ResponsibilityLink,
 } from '../layout/types.js';
-import { pairEdgeId, relationshipEdgeId } from './domainToLayoutTree.js';
+import {
+  canvasRelationships,
+  pairEdgeId,
+  relationshipEdgeId,
+} from './domainToLayoutTree.js';
 import type { LayoutTreeNode } from './layoutTree.js';
 
 /** Flatten the journey tree while retaining local boxes for nested rendering. */
@@ -66,6 +70,7 @@ export const layoutTreeToGraph = (
         box,
         worldBox,
         contextId: parentContextId,
+        ...(node.straddlesBoundary && { straddlesBoundary: true }),
       });
     }
     for (const child of node.children ?? []) {
@@ -85,7 +90,7 @@ export const layoutTreeToGraph = (
   );
   const ownerOf = (id: string) =>
     nodeById.get(id)?.contextId ?? contextGroupById.get(id)?.contextId ?? null;
-  const edges = graph.relationships().flatMap((relationship) => {
+  const edges = canvasRelationships(graph).flatMap((relationship) => {
     const points = routes.get(relationshipEdgeId(relationship.id));
     if (points === undefined) return [];
     const crossContext =
@@ -107,7 +112,7 @@ export const layoutTreeToGraph = (
           endPoint: points.at(-1)!,
         },
         crossContext,
-        dashed: crossContext || relationship.kind === 'plays_role',
+        dashed: relationship.kind === 'plays_role',
         arrow: relationship.kind === 'plays_role',
       },
     ];
@@ -151,6 +156,8 @@ export const layoutTreeToGraph = (
     }
   }
   return {
+    fulfillmentGroups: [],
+    timelines: [],
     bounds: rect(0, 0, root.width ?? 0, root.height ?? 0),
     nodes,
     nodeById,

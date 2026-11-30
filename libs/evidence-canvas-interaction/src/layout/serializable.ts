@@ -15,6 +15,8 @@ export type PlacedContext = Omit<
 
 export interface SerializableGraphLayout {
   bounds: DomainGraphLayout['bounds'];
+  fulfillmentGroups: DomainGraphLayout['fulfillmentGroups'];
+  timelines: DomainGraphLayout['timelines'];
   nodes: readonly PlacedNode[];
   contextGroups: readonly PlacedContext[];
   edges: readonly LayoutEdge[];
@@ -24,6 +26,8 @@ export interface SerializableGraphLayout {
 
 export const EMPTY_GRAPH_LAYOUT: SerializableGraphLayout = {
   bounds: rect(0, 0, 0, 0),
+  fulfillmentGroups: [],
+  timelines: [],
   nodes: [],
   contextGroups: [],
   edges: [],
@@ -35,12 +39,9 @@ export const toSerializableLayout = (
   layout: DomainGraphLayout,
 ): SerializableGraphLayout => ({
   bounds: layout.bounds,
-  nodes: layout.nodes.map(({ nodeId, box, worldBox, contextId }) => ({
-    nodeId,
-    box,
-    worldBox,
-    contextId,
-  })),
+  fulfillmentGroups: layout.fulfillmentGroups,
+  timelines: layout.timelines,
+  nodes: layout.nodes.map(({ entity: _entity, ...geometry }) => geometry),
   contextGroups: layout.contextGroups.map(
     ({
       contextId,

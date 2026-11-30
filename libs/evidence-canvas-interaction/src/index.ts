@@ -1,4 +1,3 @@
-export { calculateStageBoundaries } from './engine/stageLayout.js';
 export {
   collapseContextProjection,
   type CollapsedProjectionInput,
@@ -36,7 +35,7 @@ export type {
   RulerTickLevel,
   RulerTickOptions,
 } from './ruler/types.js';
-export { computeSwimlaneLayout } from './engine/swimlaneLayout.js';
+export { computeFulfillmentLayout } from './engine/fulfillmentLayout.js';
 export {
   EMPTY_GRAPH_LAYOUT,
   toSerializableLayout,
@@ -45,10 +44,8 @@ export {
   type SerializableGraphLayout,
 } from './layout/serializable.js';
 export type {
-  JourneyMilestone,
-  JourneyNodePlacement,
-  SwimlaneCorridor,
-  SwimlaneRegion,
+  FulfillmentGroupRegion,
+  TimelineTrack,
   CanvasViewMode,
   ContextLayoutGroup,
   DomainGraphLayout,

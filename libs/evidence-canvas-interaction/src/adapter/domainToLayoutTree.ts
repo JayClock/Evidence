@@ -1,17 +1,55 @@
 import type { DomainGraph } from '@evidence-poc/evidence-model-core';
-import type { CanvasViewMode } from '../layout/types.js';
+import {
+  isContractEntity,
+  type EntityAST,
+  type RelationshipAST,
+} from '@evidence-poc/evidence-schema';
+import type { CanvasViewMode, LayoutEdgeKind } from '../layout/types.js';
 import type { LayoutTreeNode } from './layoutTree.js';
 
 /** Match the card's density without measuring UI content. */
-export const measureNodeSize = (mode: CanvasViewMode) => ({
-  width: mode === 'expanded' ? 240 : 220,
-  height: mode === 'simplified' ? 82 : mode === 'expanded' ? 200 : 156,
-});
+const measureNodeSize = (mode: CanvasViewMode, entity: EntityAST) => {
+  if (
+    mode === 'simplified' &&
+    (entity.category === 'participant' ||
+      (entity.category === 'role' && entity.kind !== 'evidence'))
+  )
+    return { width: 180, height: 54 };
+  return {
+    width: mode === 'expanded' ? 240 : 220,
+    height: mode === 'simplified' ? 82 : mode === 'expanded' ? 200 : 156,
+  };
+};
 
 // Internal ids cannot collide with ids authored in a document.
 export const relationshipEdgeId = (id: string) => `relationship:${id}`;
 export const pairEdgeId = (request: string, result: string) =>
   `pair:${JSON.stringify([request, result])}`;
+
+type CanvasRelationship = Pick<
+  RelationshipAST,
+  'id' | 'sourceRef' | 'targetRef' | 'label' | 'flowKind'
+> & { kind: LayoutEdgeKind };
+
+export const canvasRelationships = (
+  graph: DomainGraph,
+): CanvasRelationship[] => [
+  ...graph.relationships(),
+  ...graph
+    .entities()
+    .filter(isContractEntity)
+    .flatMap((contract) =>
+      [...new Set(contract.roleRefs)]
+        .filter((ref) => graph.getEntity(ref)?.category === 'role')
+        .map((roleId) => ({
+          id: `role_refs:${JSON.stringify([contract.id, roleId])}`,
+          kind: 'role_refs' as const,
+          sourceRef: contract.id,
+          targetRef: roleId,
+          label: '签约方',
+        })),
+    ),
+];
 
 /** Construct a fresh compound tree without changing the document or indexes. */
 export const buildLayoutTree = (
@@ -33,7 +71,7 @@ export const buildLayoutTree = (
             width: 260,
             height: 84,
           }
-        : { id: entity.id, ...measureNodeSize(viewMode) },
+        : { id: entity.id, ...measureNodeSize(viewMode, entity) },
     );
   }
   const contextIds = new Set(contexts.map(({ id }) => id));
@@ -62,6 +100,8 @@ export const buildLayoutTree = (
   }
   const root: LayoutTreeNode = {
     id: '__evidence_layout_root__',
+    width: 0,
+    height: 0,
     children: [],
     edges: [],
   };
@@ -79,7 +119,7 @@ export const buildLayoutTree = (
     if (!nodes.has(source) || !nodes.has(target)) return;
     root.edges!.push({ id, sourceId: source, targetId: target });
   };
-  for (const relationship of graph.relationships()) {
+  for (const relationship of canvasRelationships(graph)) {
     addEdge(
       relationshipEdgeId(relationship.id),
       relationship.sourceRef,

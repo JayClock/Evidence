@@ -1,9 +1,15 @@
 # evidence-canvas-interaction
 
-Framework-free geometry for the business journey canvas, tested without React
-or the DOM. `computeSwimlaneLayout(graph, density)` is the single layout entry
-point: it places entities in lifecycle stages and responsibility lanes, retains
-nested Context geometry, and routes modeled relationships and fulfillment pairs.
+`computeFulfillmentLayout(graph, density, boundaryNodes)` places signing channels,
+consuming contracts and their providers from left to right. Domain contexts sit
+below the contracts. Free parties align with the roles they play. Context hierarchy
+remains available for collapse and scope even when frames sit side by side.
+
+Each request has a peer frame containing its local confirmations and proofs.
+Standard and expanded views also expose timeline coordinates. Boundary roles
+straddle their contract. An orthogonal router connects model relationships and
+contract signatories through the spaces between cards. All geometry is pure
+TypeScript and independent of the renderer.
 
 | Module       | Responsibility                                                                  |
 | ------------ | ------------------------------------------------------------------------------- |

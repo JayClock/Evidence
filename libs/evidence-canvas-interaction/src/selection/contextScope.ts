@@ -88,13 +88,11 @@ export const computeContextScope = (
     contextIds,
     edgeIds,
     bounds: boundsOfRects([
-      selected.worldBox,
+      ...[...subtreeContextIds].map(
+        (id) => layout.contextGroupById.get(id)!.worldBox,
+      ),
       ...neighbourFrames,
-      ...layout.nodes
-        .filter(
-          (node) => nodeIds.has(node.nodeId) && !coreNodeIds.has(node.nodeId),
-        )
-        .map((node) => node.worldBox),
+      ...[...nodeIds].map((id) => layout.nodeById.get(id)!.worldBox),
     ])!,
   };
 };

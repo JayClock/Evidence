@@ -9,7 +9,7 @@ import {
   type RelationshipAST,
 } from '@evidence-poc/evidence-schema';
 import { collapseContextProjection } from './collapseContextProjection.js';
-import { computeSwimlaneLayout } from './swimlaneLayout.js';
+import { computeFulfillmentLayout } from './fulfillmentLayout.js';
 
 const link = (
   id: string,
@@ -140,14 +140,14 @@ describe('collapsed context projection', () => {
       expect(projection.graph.incoming('seller.receipt')).toMatchObject([
         { sourceRef: id },
       ]);
-      const layout = computeSwimlaneLayout(
+      const layout = computeFulfillmentLayout(
         projection.graph,
         'standard',
         projection.placeholders,
       );
       const box = layout.nodeById.get(id)!.worldBox;
       const owner = layout.contextGroupById.get('seller')!.worldBox;
-      expect(box.x + box.width).toBe(owner.x + owner.width);
+      expect(box.x + box.width / 2).toBe(owner.x + owner.width);
       return primary.id;
     };
     const key = check(project(graph, 'bank'));
@@ -180,7 +180,7 @@ describe('collapsed context projection', () => {
     expect(project(graph, 'channel', 'rfp', 'absent').graph).toBe(graph);
     const projection = project(graph, 'buyer', 'bank', 'seller');
     expect(projection.hiddenOwners.get('rfp')).toBe('buyer');
-    const layout = computeSwimlaneLayout(
+    const layout = computeFulfillmentLayout(
       projection.graph,
       'standard',
       projection.placeholders,
@@ -225,10 +225,30 @@ describe('collapsed context projection', () => {
         sourceRef: '__collapsed_ctx:ctx-escrow-settlement:ctx-main-procurement',
       }),
     );
-    for (const p of [bank, core])
-      for (const density of ['simplified', 'standard', 'expanded'] as const)
-        expect(() =>
-          computeSwimlaneLayout(p.graph, density, p.placeholders),
-        ).not.toThrow();
+    for (const p of [bank, core]) {
+      for (const density of ['simplified', 'standard', 'expanded'] as const) {
+        const layout = computeFulfillmentLayout(
+          p.graph,
+          density,
+          p.placeholders,
+        );
+        const edge = layout.edges.find(
+          (e) => p.edgeOrigins.has(e.relationshipId) && e.kind === 'plays_role',
+        )!;
+        for (const [id, point] of [
+          [edge.sourceRef, edge.route.startPoint],
+          [edge.targetRef, edge.route.endPoint],
+        ] as const) {
+          const { worldBox: box, straddlesBoundary } = layout.nodeById.get(id)!;
+          expect(
+            point.x === box.x ||
+              point.x === box.x + box.width ||
+              point.y === box.y ||
+              point.y === box.y + box.height,
+          ).toBe(true);
+          if (p.placeholders.has(id)) expect(straddlesBoundary).toBe(true);
+        }
+      }
+    }
   });
 });

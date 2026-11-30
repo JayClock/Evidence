@@ -66,33 +66,28 @@ export const computeHighlight = ({
 
   if (activeNodeId !== null) {
     const node = layout.nodeById.get(activeNodeId);
+    const context = layout.contextGroupById.get(activeNodeId);
 
-    if (node === undefined) {
+    if (node === undefined && context === undefined) {
       return {
         ...emptyHighlight(),
         activeNodeId,
       };
     }
 
-    nodeIds.add(activeNodeId);
-
-    for (const contextId of contextChain(graph, node.contextId)) {
-      contextIds.add(contextId);
-    }
-
-    for (const relationship of [
-      ...graph.outgoing(activeNodeId),
-      ...graph.incoming(activeNodeId),
-    ]) {
-      if (!layout.edgeById.has(relationship.id)) {
+    const include = (id: string) => {
+      if (layout.contextGroupById.has(id)) contextIds.add(id);
+      else nodeIds.add(id);
+    };
+    include(activeNodeId);
+    for (const id of contextChain(graph, node?.contextId ?? context?.contextId))
+      contextIds.add(id);
+    for (const edge of layout.edges) {
+      if (edge.sourceRef !== activeNodeId && edge.targetRef !== activeNodeId)
         continue;
-      }
-
-      edgeIds.add(relationship.id);
-      nodeIds.add(
-        relationship.sourceRef === activeNodeId
-          ? relationship.targetRef
-          : relationship.sourceRef,
+      edgeIds.add(edge.relationshipId);
+      include(
+        edge.sourceRef === activeNodeId ? edge.targetRef : edge.sourceRef,
       );
     }
 
