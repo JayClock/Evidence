@@ -1,0 +1,1252 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>设备采购与资金托管 · 履约模型</title>
+  <style>
+    :root {
+      --bg: #f6f7f9;
+      --surface: #ffffff;
+      --ink: #1e293b;
+      --muted: #64748b;
+      --line: #cbd5e1;
+      --pink: #e84c6f;
+      --pink-soft: #fff1f5;
+      --green: #4f8a65;
+      --amber: #c27b0e;
+      --focus: #2563eb;
+    }
+
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0;
+      height: 100%;
+      font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+      background: var(--bg);
+      color: var(--ink);
+      overflow: hidden;
+    }
+
+    .app {
+      display: grid;
+      grid-template-rows: 60px 1fr;
+      grid-template-columns: 1fr 352px;
+      height: 100vh;
+    }
+
+    .topbar {
+      grid-column: 1 / -1;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 0 18px;
+      background: var(--surface);
+      border-bottom: 1px solid var(--line);
+      z-index: 20;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-width: 0;
+    }
+    .brand-dot {
+      width: 11px;
+      height: 11px;
+      border-radius: 3px;
+      background: var(--pink);
+      box-shadow: 15px 0 0 var(--amber), 30px 0 0 var(--green);
+      margin-right: 32px;
+      flex-shrink: 0;
+    }
+    .brand h1 {
+      margin: 0;
+      font-size: 14px;
+      font-weight: 600;
+      white-space: nowrap;
+    }
+    .brand-badge {
+      font-size: 11px;
+      font-weight: 600;
+      color: #0f766e;
+      background: #f0fdfa;
+      border: 1px solid #99f6e4;
+      padding: 2px 7px;
+      border-radius: 999px;
+      white-space: nowrap;
+    }
+
+    .controls {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .seg {
+      display: inline-flex;
+      background: #eef2f6;
+      border-radius: 8px;
+      padding: 3px;
+      gap: 2px;
+    }
+    .seg button {
+      border: none;
+      background: transparent;
+      color: var(--muted);
+      font-size: 12px;
+      padding: 5px 10px;
+      border-radius: 6px;
+      cursor: pointer;
+      font-weight: 500;
+      transition: all 0.15s ease;
+      white-space: nowrap;
+    }
+    .seg button.active {
+      background: var(--surface);
+      color: var(--ink);
+      box-shadow: 0 1px 2px rgba(15, 23, 42, 0.08);
+    }
+
+    .btn {
+      border: 1px solid var(--line);
+      background: var(--surface);
+      color: var(--ink);
+      font-size: 12px;
+      padding: 5px 10px;
+      border-radius: 6px;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+    .btn:hover { background: #f1f5f9; }
+    .btn.active {
+      border-color: var(--focus);
+      color: var(--focus);
+      background: #eff6ff;
+    }
+
+    .stage-wrap {
+      position: relative;
+      overflow: hidden;
+      background:
+        radial-gradient(#cbd5e1 1px, transparent 1px) 0 0 / 20px 20px,
+        #f8fafc;
+      cursor: grab;
+    }
+    .stage-wrap:active { cursor: grabbing; }
+
+    svg#board {
+      width: 100%;
+      height: 100%;
+      display: block;
+      user-select: none;
+    }
+
+    .hint-banner {
+      position: absolute;
+      top: 12px;
+      left: 16px;
+      background: rgba(255, 255, 255, 0.94);
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      padding: 7px 12px;
+      font-size: 12px;
+      color: #334155;
+      box-shadow: 0 2px 10px rgba(15, 23, 42, 0.05);
+      pointer-events: none;
+      max-width: calc(100% - 32px);
+    }
+    .hint-banner strong { color: var(--focus); }
+
+    .legend-bar {
+      position: absolute;
+      left: 16px;
+      bottom: 14px;
+      background: rgba(255, 255, 255, 0.95);
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      padding: 9px 13px;
+      font-size: 11px;
+      color: var(--muted);
+      box-shadow: 0 4px 16px rgba(15, 23, 42, 0.06);
+      display: flex;
+      flex-wrap: wrap;
+      gap: 11px;
+      max-width: calc(100% - 32px);
+    }
+    .legend-item {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+    }
+    .swatch {
+      width: 13px;
+      height: 10px;
+      border-radius: 2px;
+      border: 1.5px solid #1e293b;
+      display: inline-block;
+    }
+    .swatch-line {
+      width: 22px;
+      height: 0;
+      border-top: 2px solid #334155;
+      display: inline-block;
+    }
+    .swatch-dashed { border-top-style: dashed; }
+
+    .inspector {
+      background: var(--surface);
+      border-left: 1px solid var(--line);
+      padding: 16px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    .inspector h2 {
+      margin: 0;
+      font-size: 14px;
+      font-weight: 600;
+    }
+    .card {
+      background: #f8fafc;
+      border: 1px solid #e2e8f0;
+      border-radius: 8px;
+      padding: 12px;
+      font-size: 12px;
+      line-height: 1.6;
+    }
+    .card h3 {
+      margin: 0 0 6px;
+      font-size: 13px;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .pill {
+      display: inline-block;
+      font-size: 10px;
+      padding: 1px 6px;
+      border-radius: 999px;
+      font-weight: 600;
+      color: #fff;
+    }
+    .pill-evidence { background: var(--pink); }
+    .pill-role { background: var(--amber); }
+    .pill-participant { background: var(--green); }
+
+    .kv {
+      display: grid;
+      grid-template-columns: 76px 1fr;
+      gap: 4px 8px;
+      margin-top: 8px;
+      font-size: 11.5px;
+    }
+    .kv dt { color: var(--muted); }
+    .kv dd { margin: 0; color: var(--ink); word-break: break-all; }
+
+    .ref-list {
+      margin: 8px 0 0;
+      padding-left: 16px;
+      font-size: 11.5px;
+    }
+    .ref-list li { margin-bottom: 4px; }
+
+    .rule-list {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      margin-top: 6px;
+    }
+    .rule-btn {
+      text-align: left;
+      border: 1px solid #e2e8f0;
+      background: #ffffff;
+      border-radius: 6px;
+      padding: 7px 9px;
+      font-size: 11.5px;
+      line-height: 1.45;
+      color: #334155;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+    .rule-btn:hover {
+      border-color: #93c5fd;
+      background: #f0f9ff;
+    }
+    .rule-btn.active {
+      border-color: var(--focus);
+      background: #eff6ff;
+      color: #1e3a8a;
+    }
+    .rule-btn strong {
+      display: block;
+      font-size: 11.5px;
+      color: #0f172a;
+      margin-bottom: 2px;
+    }
+    .rule-btn.active strong { color: #1d4ed8; }
+
+    .node-group { cursor: pointer; transition: opacity 0.18s ease; }
+    .node-group:hover .node-rect { filter: brightness(1.06); }
+    .node-group.selected .node-rect { stroke: #0f172a; stroke-width: 3px; }
+    .dimmed { opacity: 0.14 !important; }
+    .edge-group { transition: opacity 0.18s ease; }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <header class="topbar">
+      <div class="brand">
+        <span class="brand-dot" aria-hidden="true"></span>
+        <h1>设备采购与资金托管</h1>
+        <span class="brand-badge">35 个实体 · 31 条关系</span>
+      </div>
+      <div class="controls">
+        <div class="seg" role="group" aria-label="连线策略对比">
+          <button id="btn-spaghetti" class="active" type="button">全量连线对照</button>
+          <button id="btn-clean" type="button">防蜘蛛网模式</button>
+        </div>
+        <div class="seg" role="group" aria-label="图例详略">
+          <button id="btn-simplified" class="active" type="button">简化图例</button>
+          <button id="btn-standard" type="button">标准图例</button>
+        </div>
+        <button id="btn-toggle-main" class="btn active" type="button" aria-controls="board">折叠采购合约</button>
+        <button id="btn-toggle-escrow" class="btn active" type="button" aria-controls="board">折叠支撑合约</button>
+        <button id="btn-fit" class="btn" type="button">适配画布</button>
+      </div>
+    </header>
+
+    <main class="stage-wrap" id="stageWrap">
+      <div class="hint-banner" id="hintBanner">
+        <strong>全量连线模式（Hover 彩色区分）</strong>：跨界变化点角色（<code>&lt;context&gt;</code> / <code>&lt;domain&gt;</code> / <code>&lt;3rd system&gt;</code> / <code>&lt;evidence&gt;</code>）均骑跨在合约虚线边框上；<strong>悬停节点</strong>按<span style="color:#2563eb;font-weight:700">发出引用</span>、<span style="color:#7c3aed;font-weight:700">收到引用</span>、<span style="color:#d97706;font-weight:700">扮演</span>分色高亮。
+      </div>
+
+      <svg id="board" aria-label="设备采购与资金托管履约图" viewBox="0 0 1920 940" xmlns="http://www.w3.org/2000/svg">
+        <defs>
+          <marker id="arrow-plays" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="8" markerHeight="8" orient="auto">
+            <path d="M 1 1.5 L 8.5 5 L 1 8.5 z" fill="#334155" />
+          </marker>
+          <marker id="arrow-plays-active" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="8" markerHeight="8" orient="auto">
+            <path d="M 1 1.5 L 8.5 5 L 1 8.5 z" fill="#d97706" />
+          </marker>
+          <marker id="arrow-plays-rule" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="8" markerHeight="8" orient="auto">
+            <path d="M 1 1.5 L 8.5 5 L 1 8.5 z" fill="#2563eb" />
+          </marker>
+          <marker id="arrow-timeline" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto">
+            <path d="M 1 1.5 L 8 5 L 1 8.5 z" fill="#e84c6f" />
+          </marker>
+          <filter id="card-shadow" x="-6%" y="-6%" width="112%" height="116%">
+            <feDropShadow dx="0" dy="2" stdDeviation="2.5" flood-color="#0f172a" flood-opacity="0.09" />
+          </filter>
+        </defs>
+        <g id="viewport"></g>
+      </svg>
+
+      <div class="legend-bar">
+        <span class="legend-item"><i class="swatch" style="background:#e84c6f"></i>凭证 Evidence</span>
+        <span class="legend-item"><i class="swatch" style="background:#c27b0e"></i>角色 Role（跨界变化点骑跨边界）</span>
+        <span class="legend-item"><i class="swatch" style="background:#4f8a65"></i>参与元素（Party 游离 / Thing 归属 Domain）</span>
+        <span class="legend-item"><i class="swatch-line"></i>引用 references（统一实线）</span>
+        <span class="legend-item"><i class="swatch-line" style="border-color:#94a3b8"></i>签约方 roleRefs</span>
+        <span class="legend-item"><i class="swatch-line swatch-dashed"></i>▶ 扮演 plays_role（无基数）</span>
+        <span class="legend-item"><i class="swatch-line" style="border-color:#2563eb;border-top-width:2.5px"></i>Hover 发出引用</span>
+        <span class="legend-item"><i class="swatch-line" style="border-color:#7c3aed;border-top-width:2.5px"></i>Hover 收到引用</span>
+        <span class="legend-item"><i class="swatch-line swatch-dashed" style="border-color:#d97706;border-top-width:2.5px"></i>▶ Hover 扮演</span>
+      </div>
+    </main>
+
+    <aside class="inspector">
+      <h2>关系与对象详情</h2>
+
+      <div class="card">
+        <h3>模型关系</h3>
+        <div class="rule-list" id="ruleList"></div>
+      </div>
+
+      <div id="selectionPanel" class="card">
+        <h3>画布操作</h3>
+        <ul class="ref-list" style="margin-top:4px;">
+          <li><strong>跨界角色骑跨边界</strong>：<code>资金托管服务</code>（<code>&lt;context&gt;</code>）、<code>违约金核算员</code>（<code>&lt;domain&gt;</code>）、<code>第三方检验出证系统</code>（<code>&lt;3rd system&gt;</code>）与 <code>质押凭单</code>（<code>&lt;evidence&gt;</code>）均骑跨在所属合约的虚线边界上，直观表达对外接口/变化点。</li>
+          <li><strong>所有权责履约平级统一</strong>：全部权责履约采用统一粉色框与平级排布，凭证间统一使用实线 <code>references</code>。</li>
+          <li><strong>全量连线 + Hover 分色</strong>：悬停或点击节点即可将关联边按<strong style="color:#2563eb">发出引用（蓝）</strong>、<strong style="color:#7c3aed">收到引用（紫）</strong>与<strong style="color:#d97706">扮演（橙）</strong>高亮置顶。</li>
+        </ul>
+      </div>
+    </aside>
+  </div>
+
+  <script>
+    const SVG_NS = 'http://www.w3.org/2000/svg';
+    const viewport = document.getElementById('viewport');
+    const selectionPanel = document.getElementById('selectionPanel');
+    const hintBanner = document.getElementById('hintBanner');
+    const ruleList = document.getElementById('ruleList');
+
+    let layoutStrategy = 'spaghetti'; // 'spaghetti' | 'clean'
+    let legendMode = 'simplified';    // 'simplified' | 'standard'
+    const procurement = 'ctx-main-procurement';
+    const escrow = 'ctx-escrow-settlement';
+    let collapsedContract = null;
+    let selectedId = null;
+    let hoveredId = null;
+    let activeRuleId = null;
+
+    // Rule buttons highlight these relationships in either projection.
+    const SCHEMA_RULES = [
+      {
+        id: 'party-outside-and-only-party-role',
+        title: '签约参与方与合同角色',
+        desc: '采购企业、供应商和托管银行在各自的协议中扮演甲乙双方。',
+
+        edgeIds: ['rel-buyer-plays-main', 'rel-buyer-plays-depositor', 'rel-bank-plays-agent', 'rel-seller-plays-main']
+      },
+      {
+        id: 'third-party-standalone',
+        title: '第三方出证系统',
+        desc: '采购侧的检验证书备案引用同一合约内的第三方出证系统。',
+
+        edgeIds: ['rel-cert-uses-inspector']
+      },
+      {
+        id: 'domain-role-component-only',
+        title: '违约金核算职责',
+        desc: '索赔请求引用采购侧的违约金核算员。清结算领域的测算器扮演这个角色。',
+
+        edgeIds: ['rel-calculator-plays-domain-role', 'rel-breach-uses-calculator']
+      },
+      {
+        id: 'collateral-provider',
+        title: '质押凭单的提供方',
+        desc: '托管侧的质押凭单由采购侧的交付确认提供。折叠采购合约后，上下文角色代为显示这条扮演关系。',
+
+        edgeIds: ['rel-delivery-conf-plays-evidence-role']
+      },
+      {
+        id: 'fulfillment-opposite-owners',
+        title: '履约请求与确认的责任方',
+        desc: '同一履约对的 fulfillment_request 与 fulfillment_confirmation 的 responsibleRoleRef 严禁相同。',
+
+        edgeIds: ['rel-conf-advance-pairs-req', 'rel-conf-delivery-pairs-req', 'rel-conf-breach-pairs-req', 'rel-release-conf-pairs-req', 'rel-freeze-conf-pairs-req']
+      },
+      {
+        id: 'references-endpoints',
+        title: '凭证引用的对象',
+        desc: '索赔请求、检验证书和采购合同分别引用本地的核算员、出证系统和托管服务。签约还可追溯寻源阶段的原始招标要求。',
+
+        edgeIds: ['rel-contract-targets-asset', 'rel-freeze-references-voucher', 'rel-breach-uses-calculator', 'rel-inspection-uses-checker', 'rel-cert-uses-inspector', 'rel-contract-uses-escrow', 'rel-contract-references-rfp']
+      }
+    ];
+
+    // Display labels and geometry for the procurement model.
+    const NODES = [
+      // Pre-contract Context (ctx-sourcing)
+      {
+        id: 'doc-sourcing-rfp', category: 'evidence', stereotype: '<rfp>',
+        label: '全球采购招标\n建议书', attrs: ['started_at', 'expired_at'], badge: '买方',
+        context: 'ctx-sourcing', x: 58, y: 300, w: 126, h: 96,
+        detail: '寻源阶段买方发出的招标需求（时段凭证，归属 pre_contract；其 responsibleRoleRef 指向父合约 ctx-main-procurement 的买方）。'
+      },
+      {
+        id: 'doc-supplier-proposal', category: 'evidence', stereotype: '<proposal>',
+        label: '竞标技术\n报价单', attrs: ['started_at', 'expired_at'], badge: '卖方',
+        context: 'ctx-sourcing', x: 218, y: 300, w: 126, h: 96,
+        detail: '供应商报价方案（时段凭证，归属 pre_contract），由主采购契约通过 parentContextRef 绑定关系跨上下文引用。'
+      },
+
+      // Main Contract + 2 Party Roles (ctx-main-procurement: x=416..1238, y=160..686)
+      {
+        id: 'role-buyer', category: 'role', stereotype: '<party>',
+        label: '买方', context: 'ctx-main-procurement', x: 468, y: 215, w: 124, h: 54,
+        detail: '主采购契约甲方角色（role.party，归属 ctx-main-procurement），由 Context 外的领航智能装备通过 plays_role 扮演。'
+      },
+      {
+        id: 'doc-procurement-contract', category: 'evidence', stereotype: '<contract>',
+        label: '智能装备\n采购主契约', attrs: ['signed_at'],
+        context: 'ctx-main-procurement', x: 462, y: 312, w: 136, h: 94,
+        detail: '主合约唯一根凭证（时刻，rootRefs 严格为 1），绑定买方与卖方两个 role.party，引用采购标的、原始招标要求、中选报价和资金托管服务。'
+      },
+      {
+        id: 'role-seller', category: 'role', stereotype: '<party>',
+        label: '卖方', context: 'ctx-main-procurement', x: 468, y: 452, w: 124, h: 54,
+        detail: '主采购契约乙方角色（role.party，归属 ctx-main-procurement），由 Context 外的顶峰高精数控通过 plays_role 扮演。'
+      },
+
+      // Fulfillment 1: Advance Payment
+      {
+        id: 'req-advance-payment', category: 'evidence', stereotype: '<request>',
+        label: '首期预付款\n支付请求', attrs: ['started_at', 'expired_at'], badge: '卖方',
+        context: 'ctx-main-procurement', x: 696, y: 228, w: 132, h: 86,
+        detail: '卖方主张 30% 首期预付款（时段）；与确认凭证分别由对立双方（卖方 vs 买方）负责。'
+      },
+      {
+        id: 'conf-advance-payment', category: 'evidence', stereotype: '<confirmation>',
+        label: '预付款到账\n回执登记', attrs: ['confirmed_at'], badge: '买方',
+        context: 'ctx-main-procurement', x: 874, y: 228, w: 132, h: 86,
+        detail: '买方登记银行到账回执（时刻），是下游「整机出厂及交付催告请求」的前置依据。'
+      },
+
+      // Fulfillment 2: Equipment Delivery + Inspection Cert
+      {
+        id: 'req-equipment-delivery', category: 'evidence', stereotype: '<request>',
+        label: '整机出厂及\n交付催告请求', attrs: ['started_at', 'expired_at'], badge: '买方',
+        chips: ['依据: 预付款确认'],
+        context: 'ctx-main-procurement', x: 696, y: 376, w: 132, h: 86,
+        detail: '买方发起的交付催告请求（时段），前置引用「预付款到账回执登记」。'
+      },
+      {
+        id: 'conf-equipment-delivery', category: 'evidence', stereotype: '<confirmation>',
+        label: '海运多式联运\n提单签收确认', attrs: ['confirmed_at'], badge: '卖方',
+        context: 'ctx-main-procurement', x: 874, y: 376, w: 132, h: 86,
+        detail: '卖方登记到港交付确认（时刻凭证）。符合时刻凭证跨上下文扮演约束，扮演托管合约边界上的「质押凭单」（role.evidence）。'
+      },
+      {
+        id: 'doc-sgs-inspection-cert', category: 'evidence', stereotype: '<evidence>',
+        label: 'SGS 技术检验\n证书备案', attrs: ['created_at'], badge: '卖方',
+        chips: ['✓ 合规核验器'],
+        context: 'ctx-main-procurement', x: 1044, y: 376, w: 132, h: 86,
+        detail: '卖方备案 SGS 检验证书（时刻），引用第三方出证系统和合规核验器。银行据此办理托管放款或冻结。'
+      },
+
+      // Fulfillment 3: Late Delivery Penalty (peer fulfillment)
+      {
+        id: 'req-breach-penalty', category: 'evidence', stereotype: '<request>',
+        label: '交货逾期违约\n索赔请求', attrs: ['started_at', 'expired_at'], badge: '买方',
+        chips: ['违约金核算员'],
+        context: 'ctx-main-procurement', x: 696, y: 534, w: 132, h: 86,
+        detail: '买方发起的逾期违约索赔请求（时段），与其它履约平级归属主采购契约，引用主契约、交付催告请求与违约金核算员。'
+      },
+      {
+        id: 'conf-breach-settlement', category: 'evidence', stereotype: '<confirmation>',
+        label: '违约金抵扣与\n结清确认', attrs: ['confirmed_at'], badge: '卖方',
+        context: 'ctx-main-procurement', x: 874, y: 534, w: 132, h: 86,
+        detail: '卖方确认违约金抵扣结清（时刻），与买方发起的逾期违约索赔请求构成对立双方闭环。'
+      },
+
+      // Procurement boundary roles
+      // Right border of ctx-main-procurement is x = 1238
+      {
+        id: 'role-escrow-custody', category: 'role', stereotype: '<context>',
+        label: '资金托管服务', context: 'ctx-main-procurement', x: 1176, y: 242, w: 124, h: 54,
+        detail: '其它合约上下文角色化（role.context，骑跨主合约右边界）：主合约对外声明的资金托管抽象接口，由外部支撑合约 ctx-escrow-settlement 扮演。'
+      },
+      // Bottom border of ctx-main-procurement is y = 686
+      {
+        id: 'role-clearing-engine', category: 'role', stereotype: '<domain>',
+        label: '违约金核算员', context: 'ctx-main-procurement', x: 792, y: 660, w: 132, h: 52,
+        detail: '领域逻辑角色化（role.domain，骑跨主合约下边界）：仅允许由声明 domainRole（calculator/checker）的 participant.thing 扮演，此处由正下方的「税费与罚息测算器」直接扮演。'
+      },
+      {
+        id: 'role-technical-inspector', category: 'role', stereotype: '<3rd system>',
+        label: '第三方检验\n出证系统', subNote: '独立外部边界 · 无扮演者',
+        context: 'ctx-main-procurement', x: 1052, y: 656, w: 142, h: 60,
+        detail: '采购合同内声明的第三方出证系统。SGS 检验证书备案引用该角色，出证服务独立于签约双方。'
+      },
+
+      // Straddling Evidence Role on LEFT border of ctx-escrow-settlement (x = 1338)
+      {
+        id: 'role-collateral-voucher', category: 'role', stereotype: '<evidence>',
+        label: '质押凭单', context: 'ctx-escrow-settlement', isEvidenceRole: true,
+        x: 1283, y: 376, w: 110, h: 86,
+        detail: '托管侧要求的凭证插槽。采购侧的提单签收确认提供这项凭证，也可以先用消费方本地的上下文角色占位。'
+      },
+
+      // Escrow Settlement Contract (ctx-escrow-settlement: x=1338..1858, y=160..652)
+      {
+        id: 'role-escrow-depositor', category: 'role', stereotype: '<party>',
+        label: '资金托管\n委托人', context: 'ctx-escrow-settlement',
+        x: 1384, y: 215, w: 112, h: 54,
+        detail: '托管协议甲方（role.party），由 Context 外的领航智能装备跨边界扮演。'
+      },
+      {
+        id: 'doc-escrow-agreement', category: 'evidence', stereotype: '<contract>',
+        label: '买方与托管行\n资金托管协议', attrs: ['signed_at'],
+        context: 'ctx-escrow-settlement',
+        x: 1378, y: 298, w: 124, h: 86,
+        detail: '支撑合约唯一根凭证（时刻），仅在托管委托人与托管结算代理人两方之间签署。'
+      },
+      {
+        id: 'role-escrow-agent', category: 'role', stereotype: '<party>',
+        label: '托管结算\n代理人', context: 'ctx-escrow-settlement',
+        x: 1384, y: 556, w: 112, h: 54,
+        detail: '托管协议乙方（role.party），由 Context 外的远东信托银行跨边界扮演。'
+      },
+      {
+        id: 'req-escrow-release', category: 'evidence', stereotype: '<request>',
+        label: '托管尾款\n放款请求', attrs: ['started_at', 'expired_at'], badge: '委托人',
+        chips: ['跨界核验: SGS证书'],
+        context: 'ctx-escrow-settlement',
+        x: 1536, y: 228, w: 132, h: 86,
+        detail: '委托人申请尾款划付（时段），跨上下文引用主合约的 other_evidence「SGS 技术检验证书备案」。'
+      },
+      {
+        id: 'conf-escrow-release', category: 'evidence', stereotype: '<confirmation>',
+        label: '托管尾款清算\n放款确认', attrs: ['confirmed_at'], badge: '托管行',
+        context: 'ctx-escrow-settlement',
+        x: 1700, y: 228, w: 132, h: 86,
+        detail: '托管结算代理人确认实际划付尾款（时刻），与委托人构成对立双方。'
+      },
+      {
+        id: 'req-escrow-freeze', category: 'evidence', stereotype: '<request>',
+        label: '托管尾款\n冻结请求', attrs: ['started_at', 'expired_at'], badge: '委托人',
+        chips: ['跨界核验: SGS证书'],
+        context: 'ctx-escrow-settlement',
+        x: 1536, y: 424, w: 132, h: 86,
+        detail: '委托人依据「质押凭单」（role.evidence）与 SGS 检验证书申请冻结尾款（时段）。'
+      },
+      {
+        id: 'conf-escrow-freeze', category: 'evidence', stereotype: '<confirmation>',
+        label: '托管冻结确认', attrs: ['confirmed_at'], badge: '托管行',
+        context: 'ctx-escrow-settlement',
+        x: 1700, y: 424, w: 132, h: 86,
+        detail: '托管结算代理人确认停止划付（时刻），与委托人构成对立双方。'
+      },
+
+      // External Participant Parties (NO contextRef)
+      {
+        id: 'party-buyer-corp', category: 'participant', stereotype: '<party>',
+        label: '领航智能装备\n(Leadtech)', subNote: '无 contextRef',
+        context: null, x: 840, y: 46, w: 164, h: 58,
+        detail: '买方企业法人（participant.party）。按 Schema 约束游离于所有 Context 之外，跨边界同时扮演主采购「买方」与托管「委托人」。'
+      },
+      {
+        id: 'party-escrow-bank', category: 'participant', stereotype: '<party>',
+        label: '远东信托银行\n(Pacific Bank)', subNote: '无 contextRef',
+        context: null, x: 1536, y: 46, w: 164, h: 58,
+        detail: '托管银行法人（participant.party）。游离于所有 Context 之外，仅扮演托管结算代理人（role.party）。'
+      },
+      {
+        id: 'party-supplier-apex', category: 'participant', stereotype: '<party>',
+        label: '顶峰高精数控\n(Apex Robotics)', subNote: '无 contextRef',
+        context: null, x: 452, y: 806, w: 156, h: 58,
+        detail: '供应商企业法人（participant.party）。游离于所有 Context 之外，仅扮演主采购契约「卖方」（role.party）。'
+      },
+
+      // Domain Context Participant Things (3 real context.domain boxes)
+      {
+        id: 'thing-robot-workstation', category: 'participant', stereotype: '<thing>',
+        label: '机器人工作站', subNote: '标的物（无 domainRole）',
+        context: 'ctx-machinery-domain', x: 120, y: 806, w: 152, h: 58,
+        detail: '交易标的物（participant.thing，归属高端装备制造领域）。无 domainRole，因此不可扮演 role.domain，仅由主契约通过 references 引用。'
+      },
+      {
+        id: 'thing-tariff-calculator', category: 'participant', stereotype: '<thing>',
+        label: '税费与罚息\n测算器', subNote: 'domainRole: calculator',
+        context: 'ctx-fintech-domain', x: 778, y: 804, w: 160, h: 62,
+        detail: '离岸金融清结算领域计算组件（domainRole: calculator），合法扮演「违约金核算员」（role.domain），供逾期索赔通过该角色调用。'
+      },
+      {
+        id: 'thing-compliance-checker', category: 'participant', stereotype: '<thing>',
+        label: '合规核验器', subNote: 'domainRole: checker',
+        context: 'ctx-inspection-domain', x: 1178, y: 804, w: 152, h: 62,
+        detail: '国际出入境合规检验领域核验组件（domainRole: checker），由 SGS 检验证书备案通过 references 引用。'
+      }
+    ];
+
+    // Model contexts and fulfillment groups
+    const CONTEXTS = [
+      { id: 'ctx-sourcing', context: procurement, label: '合约前的上下文：设备寻源比选', sub: 'pre_contract · parent→主合约', kind: 'business', x: 36, y: 215, w: 330, h: 268 },
+      { id: 'ctx-main-procurement', label: '合约的上下文：智能装备采购（主合约）', sub: 'contract · 服务边界', kind: 'business', x: 416, y: 160, w: 822, h: 526 },
+      { id: 'ctx-escrow-settlement', label: '合约的上下文：资金托管监管（支撑合约）', sub: 'contract · 服务边界', kind: 'business', x: 1338, y: 160, w: 524, h: 492 },
+
+      // Uniform Fulfillment Boxes
+      { id: 'ff-advance', context: procurement, label: '权责履约：首期预付款（卖方 → 买方）', kind: 'fulfillment', x: 676, y: 202, w: 352, h: 132 },
+      { id: 'ff-delivery', context: procurement, label: '权责履约：整机交付与质检备案（买方 → 卖方）', kind: 'fulfillment', x: 676, y: 350, w: 522, h: 146 },
+      { id: 'ff-breach', context: procurement, label: '权责履约：逾期违约赔偿（买方 → 卖方）', kind: 'fulfillment', x: 676, y: 508, w: 352, h: 136 },
+      { id: 'ff-release', context: escrow, label: '权责履约：托管尾款放款（委托人 → 托管行）', kind: 'fulfillment', x: 1518, y: 202, w: 330, h: 138 },
+      { id: 'ff-freeze', context: escrow, label: '权责履约：托管尾款冻结（委托人 → 托管行）', kind: 'fulfillment', x: 1518, y: 398, w: 330, h: 138 },
+
+      // 3 Real Domain Contexts
+      { id: 'ctx-machinery-domain', label: '领域上下文：高端装备制造', sub: 'domain · 标的物', kind: 'domain', x: 36, y: 760, w: 320, h: 126 },
+      { id: 'ctx-fintech-domain', label: '领域上下文：离岸金融清结算', sub: 'domain · calculator', kind: 'domain', x: 688, y: 760, w: 340, h: 126 },
+      { id: 'ctx-inspection-domain', label: '领域上下文：国际出入境合规检验', sub: 'domain · checker', kind: 'domain', x: 1084, y: 760, w: 340, h: 126 }
+    ];
+
+    // 31 model relationships (7 plays_role + 24 references) + 4 contract roleRefs bindings
+    const EDGES = [
+      // Signing parties declared by each contract
+      { id: 'b1', tier: 'skeleton', kind: 'roleRefs', from: 'doc-procurement-contract', to: 'role-buyer', path: 'M 530 312 L 530 269' },
+      { id: 'b2', tier: 'skeleton', kind: 'roleRefs', from: 'doc-procurement-contract', to: 'role-seller', path: 'M 530 406 L 530 452' },
+      { id: 'b3', tier: 'skeleton', kind: 'roleRefs', from: 'doc-escrow-agreement', to: 'role-escrow-depositor', path: 'M 1440 298 L 1440 269' },
+      { id: 'b4', tier: 'skeleton', kind: 'roleRefs', from: 'doc-escrow-agreement', to: 'role-escrow-agent', path: 'M 1440 384 L 1440 556' },
+
+      // References
+      { id: 'rel-proposal-references-rfp', tier: 'skeleton', kind: 'references', from: 'doc-supplier-proposal', to: 'doc-sourcing-rfp', c1: '1', c2: '1', c1p: [210, 341], c2p: [191, 341], path: 'M 218 348 L 184 348' },
+      { id: 'rel-contract-references-proposal', tier: 'skeleton', kind: 'references', from: 'doc-procurement-contract', to: 'doc-supplier-proposal', c1: '1', c2: '1', c1p: [452, 341], c2p: [354, 341], path: 'M 462 348 L 344 348' },
+      { id: 'rel-contract-references-rfp', tier: 'secondary', kind: 'references', from: 'doc-procurement-contract', to: 'doc-sourcing-rfp', c1: '1', c2: '1', c1p: [450, 323], c2p: [134, 292], path: 'M 462 328 L 391 328 L 391 278 L 121 278 L 121 300' },
+      { id: 'rel-cert-uses-inspector', tier: 'secondary', kind: 'references', from: 'doc-sgs-inspection-cert', to: 'role-technical-inspector', path: 'M 1110 462 L 1110 620 L 1123 620 L 1123 656' },
+      { id: 'rel-contract-uses-escrow', tier: 'secondary', kind: 'references', from: 'doc-procurement-contract', to: 'role-escrow-custody', path: 'M 598 328 L 624 328 L 624 190 L 1238 190 L 1238 242' },
+
+      // Contract <-> All 3 Peer Fulfillments
+      { id: 'rel-req-advance-to-contract', tier: 'skeleton', kind: 'references', from: 'req-advance-payment', to: 'doc-procurement-contract', c1: '1', c2: '1', c1p: [686, 264], c2p: [608, 351], path: 'M 696 271 L 642 271 L 642 359 L 598 359' },
+      { id: 'rel-delivery-to-contract', tier: 'skeleton', kind: 'references', from: 'req-equipment-delivery', to: 'doc-procurement-contract', c1: '0..N', c2: '1', c1p: [686, 412], c2p: [608, 372], path: 'M 696 419 L 642 419 L 642 359 L 598 359' },
+      { id: 'rel-claim-to-contract', tier: 'skeleton', kind: 'references', from: 'req-breach-penalty', to: 'doc-procurement-contract', c1: '0..N', c2: '1', c1p: [686, 570], c2p: [608, 388], path: 'M 696 577 L 642 577 L 642 359 L 598 359' },
+
+      // Within Fulfillments
+      { id: 'rel-conf-advance-pairs-req', tier: 'skeleton', kind: 'references', from: 'conf-advance-payment', to: 'req-advance-payment', c1: '1', c2: '1', c1p: [866, 264], c2p: [835, 264], path: 'M 874 271 L 828 271' },
+      { id: 'rel-conf-delivery-pairs-req', tier: 'skeleton', kind: 'references', from: 'conf-equipment-delivery', to: 'req-equipment-delivery', c1: '1', c2: '1', c1p: [866, 412], c2p: [835, 412], path: 'M 874 419 L 828 419' },
+      { id: 'rel-delivery-requires-inspection', tier: 'skeleton', kind: 'references', from: 'doc-sgs-inspection-cert', to: 'conf-equipment-delivery', c1: '1', c2: '1', c1p: [1013, 412], c2p: [1036, 412], path: 'M 1044 419 L 1006 419' },
+      { id: 'rel-breach-claims-overdue', tier: 'skeleton', kind: 'references', flowKind: 'breach_compensation', from: 'req-breach-penalty', to: 'req-equipment-delivery', c1: '1', c2: '1', c1p: [770, 524], c2p: [770, 474], path: 'M 762 534 L 762 462' },
+      { id: 'rel-conf-breach-pairs-req', tier: 'skeleton', kind: 'references', flowKind: 'breach_compensation', from: 'conf-breach-settlement', to: 'req-breach-penalty', c1: '1', c2: '1', c1p: [866, 570], c2p: [835, 570], path: 'M 874 577 L 828 577' },
+
+      // Escrow Skeleton References
+      { id: 'rel-release-references-agreement', tier: 'skeleton', kind: 'references', from: 'req-escrow-release', to: 'doc-escrow-agreement', c1: '1', c2: '1', c1p: [1527, 264], c2p: [1508, 333], path: 'M 1536 271 L 1512 271 L 1512 341 L 1502 341' },
+      { id: 'rel-freeze-references-agreement', tier: 'skeleton', kind: 'references', flowKind: 'escalation', from: 'req-escrow-freeze', to: 'doc-escrow-agreement', c1: '1', c2: '1', c1p: [1527, 460], c2p: [1508, 355], path: 'M 1536 467 L 1512 467 L 1512 341 L 1502 341' },
+      { id: 'rel-release-conf-pairs-req', tier: 'skeleton', kind: 'references', from: 'conf-escrow-release', to: 'req-escrow-release', c1: '1', c2: '1', c1p: [1692, 264], c2p: [1675, 264], path: 'M 1700 271 L 1668 271' },
+      { id: 'rel-freeze-conf-pairs-req', tier: 'skeleton', kind: 'references', flowKind: 'escalation', from: 'conf-escrow-freeze', to: 'req-escrow-freeze', c1: '1', c2: '1', c1p: [1692, 460], c2p: [1675, 460], path: 'M 1700 467 L 1668 467' },
+      { id: 'rel-freeze-references-voucher', tier: 'skeleton', kind: 'references', flowKind: 'escalation', from: 'req-escrow-freeze', to: 'role-collateral-voucher', c1: '1', c2: '1', c1p: [1526, 434], c2p: [1403, 434], path: 'M 1536 441 L 1393 441' },
+
+      // Core Thing reference (Contract -> Workstation)
+      { id: 'rel-contract-targets-asset', tier: 'skeleton', kind: 'references', from: 'doc-procurement-contract', to: 'thing-robot-workstation', c1: '1', c2: '1..N', c1p: [452, 377], c2p: [282, 828], path: 'M 462 384 L 396 384 L 396 835 L 272 835' },
+
+      // Role assignments
+      { id: 'rel-buyer-plays-main', tier: 'skeleton', kind: 'plays_role', from: 'party-buyer-corp', to: 'role-buyer', path: 'M 840 75 L 530 75 L 530 215' },
+      { id: 'rel-buyer-plays-depositor', tier: 'skeleton', kind: 'plays_role', from: 'party-buyer-corp', to: 'role-escrow-depositor', path: 'M 1004 75 L 1440 75 L 1440 215' },
+      { id: 'rel-bank-plays-agent', tier: 'skeleton', kind: 'plays_role', from: 'party-escrow-bank', to: 'role-escrow-agent', path: 'M 1700 75 L 1888 75 L 1888 583 L 1496 583' },
+      { id: 'rel-seller-plays-main', tier: 'skeleton', kind: 'plays_role', from: 'party-supplier-apex', to: 'role-seller', path: 'M 530 806 L 530 506' },
+      { id: 'rel-calculator-plays-domain-role', tier: 'skeleton', kind: 'plays_role', from: 'thing-tariff-calculator', to: 'role-clearing-engine', path: 'M 858 804 L 858 712' },
+      { id: 'rel-delivery-conf-plays-evidence-role', tier: 'skeleton', kind: 'plays_role', from: 'conf-equipment-delivery', to: 'role-collateral-voucher', path: 'M 940 376 L 940 336 L 1338 336 L 1338 376' },
+      { id: 'rel-escrow-plays-context-role', tier: 'skeleton', kind: 'plays_role', from: 'ctx-escrow-settlement', to: 'role-escrow-custody', path: 'M 1338 269 L 1300 269' },
+
+      // Cross-row and cross-context references
+      {
+        id: 'rel-req-delivery-depends-advance', tier: 'secondary', kind: 'references', label: 'rel-req-delivery-depends-advance：发货催告前置依赖预付款到账回执',
+        from: 'req-equipment-delivery', to: 'conf-advance-payment',
+        c1: '1', c2: '1', c1p: [772, 364], c2p: [946, 334],
+        path: 'M 762 376 C 762 328, 940 346, 940 314'
+      },
+      {
+        id: 'rel-breach-uses-calculator', tier: 'secondary', kind: 'references', flowKind: 'breach_compensation', label: '逾期索赔引用违约金核算员',
+        from: 'req-breach-penalty', to: 'role-clearing-engine',
+        path: 'M 762 620 L 762 648 L 858 648 L 858 660'
+      },
+      {
+        id: 'rel-inspection-uses-checker', tier: 'secondary', kind: 'references', label: 'rel-inspection-uses-checker：SGS 检验证书备案引用 thing-compliance-checker',
+        from: 'doc-sgs-inspection-cert', to: 'thing-compliance-checker',
+        c1: '1', c2: '1', c1p: [1120, 477], c2p: [1265, 790],
+        path: 'M 1110 462 C 1110 580, 1254 580, 1254 804'
+      },
+      {
+        id: 'rel-release-requires-inspection', tier: 'secondary', kind: 'references', label: 'rel-release-requires-inspection：托管放款跨上下文核验 SGS 检验证书',
+        from: 'req-escrow-release', to: 'doc-sgs-inspection-cert',
+        c1: '1', c2: '1', c1p: [1611, 217], c2p: [1123, 364],
+        path: 'M 1602 228 C 1602 138, 1110 138, 1110 376'
+      },
+      {
+        id: 'rel-freeze-references-cert', tier: 'secondary', kind: 'references', flowKind: 'escalation', label: 'rel-freeze-references-cert：托管冻结跨上下文核验 SGS 检验证书',
+        from: 'req-escrow-freeze', to: 'doc-sgs-inspection-cert',
+        c1: '1', c2: '1', c1p: [1525, 488], c2p: [1154, 475],
+        path: 'M 1536 492 C 1360 492, 1268 518, 1140 462'
+      }
+    ];
+
+    const TIMELINES = [
+      { context: procurement, x1: 68, x2: 334, y: 418, dots: [334] },
+      { context: procurement, x1: 704, x2: 942, y: 324, dots: [940] },
+      { context: procurement, x1: 704, x2: 1112, y: 486, dots: [940, 1110] },
+      { context: procurement, x1: 704, x2: 942, y: 634, dots: [940] },
+      { context: escrow, x1: 1544, x2: 1768, y: 330, dots: [1766] },
+      { context: escrow, x1: 1544, x2: 1768, y: 526, dots: [1766] }
+    ];
+
+    const el = (tag, attrs = {}, parent = null) => {
+      const node = document.createElementNS(SVG_NS, tag);
+      for (const [k, v] of Object.entries(attrs)) node.setAttribute(k, v);
+      if (parent) parent.appendChild(node);
+      return node;
+    };
+
+    const colorsFor = (cat) =>
+      cat === 'evidence' ? { fill: '#e84c6f', stroke: '#1e293b' }
+      : cat === 'role' ? { fill: '#c27b0e', stroke: '#1e293b' }
+      : { fill: '#4f8a65', stroke: '#1e293b' };
+
+    const activeFocusId = () => hoveredId ?? selectedId;
+
+    const procurementRole = {
+      id: '__collapsed_ctx:ctx-escrow-settlement:ctx-main-procurement', category: 'role', stereotype: '<context>',
+      label: '设备采购', context: escrow, x: 1276, y: 242, w: 124, h: 54,
+      detail: '采购侧的提单签收确认通过这个上下文占位提供质押凭单。',
+    };
+    const objects = new Map([...NODES, ...CONTEXTS, procurementRole].map(item => [item.id, item]));
+    const collapsedRole = () => collapsedContract === escrow ? objects.get('role-escrow-custody') : procurementRole;
+
+    function isItemVisible(item) {
+      if (item === procurementRole) return collapsedContract === procurement;
+      if (!collapsedContract) return true;
+      return item.id !== collapsedContract && item.context !== collapsedContract &&
+        objects.get(item.context)?.context !== collapsedContract;
+    }
+
+    function visibleEdges() {
+      if (!collapsedContract) return EDGES;
+      const result = [];
+      const grouped = new Map();
+      for (const edge of EDGES) {
+        const from = objects.get(edge.from), to = objects.get(edge.to);
+        const hideFrom = !isItemVisible(from), hideTo = !isItemVisible(to);
+        if (!hideFrom && !hideTo) { result.push(edge); continue; }
+        if (hideFrom && hideTo) continue;
+        if (edge.kind === 'plays_role' && !to.isEvidenceRole) continue;
+        const source = hideFrom ? collapsedRole() : from;
+        const target = hideTo ? collapsedRole() : to;
+        const key = [edge.kind, edge.flowKind || 'primary', source.id, target.id].join('|');
+        let summary = grouped.get(key);
+        if (!summary) {
+          const below = target.y > source.y;
+          const x1 = source.x + source.w / 2, y1 = source.y + (below ? source.h : 0);
+          const x2 = target.x + target.w / 2, y2 = target.y + (below ? 0 : target.h);
+          const offset = edge.flowKind === 'escalation' ? 20 : 0;
+          const mid = (y1 + y2) / 2 + offset;
+          summary = {id: key, tier: 'skeleton', kind: edge.kind, flowKind: edge.flowKind,
+            from: source.id, to: target.id, hidden: new Set(), relationshipIds: [],
+            path: `M ${x1 + offset} ${y1} L ${x1 + offset} ${mid} L ${x2 + offset} ${mid} L ${x2 + offset} ${y2}`};
+          grouped.set(key, summary);
+        }
+        summary.hidden.add(hideFrom ? from.label : to.label);
+        summary.relationshipIds.push(edge.id);
+      }
+      return [...result, ...grouped.values()];
+    }
+
+    function isEdgeShownInCurrentMode(edge, focusId, activeRule, highlightedEdgeIds) {
+      if (edge.tier === 'skeleton') return true;
+      if (activeRule) return highlightedEdgeIds.has(edge.id);
+      if (layoutStrategy === 'spaghetti') return true;
+      return focusId !== null && (edge.from === focusId || edge.to === focusId);
+    }
+
+    function styleForEdge(edge, focusId, activeRule, isHighlighted) {
+      if (edge.kind === 'roleRefs') {
+        return { stroke: '#94a3b8', width: isHighlighted ? 2.5 : 1.6, dash: null, marker: null, opacity: 1 };
+      }
+      const isPlays = edge.kind === 'plays_role';
+      if (!activeRule && focusId !== null && isHighlighted) {
+        if (isPlays) {
+          return { stroke: '#d97706', width: 2.6, dash: '5 4', marker: 'url(#arrow-plays-active)', opacity: 1 };
+        }
+        const isOutgoing = edge.from === focusId;
+        return {
+          stroke: isOutgoing ? '#2563eb' : '#7c3aed',
+          width: 2.6,
+          dash: null,
+          marker: null,
+          opacity: 1
+        };
+      }
+      if (activeRule && isHighlighted) {
+        return {
+          stroke: '#2563eb',
+          width: 2.5,
+          dash: isPlays ? '5 4' : null,
+          marker: isPlays ? 'url(#arrow-plays-rule)' : null,
+          opacity: 1
+        };
+      }
+      return {
+        stroke: '#334155',
+        width: 1.65,
+        dash: isPlays ? '5 4' : null,
+        marker: isPlays ? 'url(#arrow-plays)' : null,
+        opacity: edge.tier === 'secondary' ? 0.62 : 0.88
+      };
+    }
+
+    function renderRuleButtons() {
+      ruleList.innerHTML = '';
+      for (const rule of SCHEMA_RULES) {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = `rule-btn ${activeRuleId === rule.id ? 'active' : ''}`;
+        btn.innerHTML = `<strong>${rule.title}</strong>${rule.desc}`;
+        btn.addEventListener('click', () => {
+          activeRuleId = activeRuleId === rule.id ? null : rule.id;
+          selectedId = null;
+          renderRuleButtons();
+          updateInspector(null);
+          render();
+        });
+        ruleList.appendChild(btn);
+      }
+    }
+
+    function drawEdge(parent, edge, style, dimmed = false) {
+      const group = el('g', {
+        class: `edge-group${dimmed ? ' dimmed' : ''}`,
+        'data-from': edge.from,
+        'data-to': edge.to,
+        'data-kind': edge.kind,
+        'data-relationship-ids': (edge.relationshipIds ?? [edge.id]).join(' '),
+        'data-flow-kind': edge.flowKind ?? 'primary',
+      }, parent);
+      const attrs = {
+        d: edge.path, fill: 'none', stroke: style.stroke, 'stroke-width': style.width,
+        'stroke-linejoin': 'round', opacity: style.opacity,
+      };
+      if (style.dash) attrs['stroke-dasharray'] = style.dash;
+      if (style.marker) attrs['marker-end'] = style.marker;
+      if (edge.hidden) {
+        const names = [...edge.hidden].map(name => name.replaceAll('\n', ''));
+        const label = `已收起的关联对象：${names.join('、')}`;
+        group.setAttribute('aria-label', label);
+        group.setAttribute('tabindex', '0');
+        el('title', {}, group).textContent = label;
+        el('path', { d: edge.path, fill: 'none', stroke: 'transparent', 'stroke-width': 12, 'pointer-events': 'stroke' }, group);
+      }
+      el('path', attrs, group);
+      if (legendMode === 'standard' && edge.c1p) {
+        for (const [value, [x, y]] of [[edge.c1, edge.c1p], [edge.c2, edge.c2p]]) {
+          el('text', { x, y, fill: style.stroke, 'font-size': 10, 'font-weight': 600, 'font-family': 'ui-monospace, monospace' }, group).textContent = value;
+        }
+      }
+    }
+
+    function render() {
+      viewport.innerHTML = '';
+      const focusId = activeFocusId();
+      const edges = visibleEdges();
+      const activeRule = SCHEMA_RULES.find(r => r.id === activeRuleId) ?? null;
+
+      if (activeRule) {
+        hintBanner.innerHTML = `<strong>约束核验高亮</strong>：${activeRule.title} — ${activeRule.desc}`;
+      } else if (layoutStrategy === 'spaghetti') {
+        hintBanner.innerHTML = '<strong>全量连线模式（Hover 彩色区分）</strong>：跨界变化点角色（<code>&lt;context&gt;</code> / <code>&lt;domain&gt;</code> / <code>&lt;3rd system&gt;</code> / <code>&lt;evidence&gt;</code>）均骑跨在合约虚线边框上；<strong>悬停节点</strong>按<span style="color:#2563eb;font-weight:700">发出引用</span>、<span style="color:#7c3aed;font-weight:700">收到引用</span>、<span style="color:#d97706;font-weight:700">扮演</span>分色高亮。';
+      } else {
+        hintBanner.innerHTML = '<strong>防蜘蛛网模式</strong>：跨行引用收拢为卡片底部芯片，<strong>悬停或点击卡片</strong>同样按<span style="color:#2563eb;font-weight:700">蓝/紫/橙</span>动态点亮全部关联连线。';
+      }
+
+      const highlightedNodeIds = new Set();
+      const highlightedEdgeIds = new Set();
+      let dimmingActive = false;
+
+      if (activeRule) {
+        dimmingActive = true;
+        for (const edge of edges) {
+          if (!(edge.relationshipIds ?? [edge.id]).some(id => activeRule.edgeIds.includes(id))) continue;
+          highlightedEdgeIds.add(edge.id);
+          highlightedNodeIds.add(edge.from);
+          highlightedNodeIds.add(edge.to);
+        }
+      } else if (focusId !== null) {
+        dimmingActive = true;
+        highlightedNodeIds.add(focusId);
+        for (const e of edges) {
+          if (e.from === focusId || e.to === focusId) {
+            highlightedEdgeIds.add(e.id);
+            highlightedNodeIds.add(e.from);
+            highlightedNodeIds.add(e.to);
+          }
+        }
+      }
+
+      // Layer 0: Subtle zone labels for Context-free Parties
+      const zoneLayer = el('g', { opacity: dimmingActive ? '0.3' : '0.85' }, viewport);
+      const topLabel = el('text', { x: 840, y: 34, fill: '#475569', 'font-size': '11', 'font-weight': '600' }, zoneLayer);
+      topLabel.textContent = 'Context 外独立参与方（participant.party · 禁止声明 contextRef）';
+      const botLabel = el('text', { x: 452, y: 794, fill: '#475569', 'font-size': '11', 'font-weight': '600' }, zoneLayer);
+      botLabel.textContent = 'Context 外独立参与方（无领域框）';
+
+      // Layer 1: Context Boxes
+      const ctxLayer = el('g', {}, viewport);
+      for (const ctx of CONTEXTS) {
+        if (!isItemVisible(ctx)) continue;
+        const g = el('g', { style: 'cursor:pointer' }, ctxLayer);
+        let fill = 'rgba(255,255,255,0.92)', stroke = '#334155', dash = '7 5', sw = 1.8, rx = 8;
+        if (ctx.kind === 'domain') { fill = 'rgba(239,248,241,0.78)'; stroke = '#4f8a65'; dash = '6 4'; }
+        else if (ctx.kind === 'fulfillment') { fill = 'rgba(255,241,245,0.52)'; stroke = '#e84c6f'; dash = '4 4'; sw = 1.4; rx = 6; }
+
+        el('rect', { x: ctx.x, y: ctx.y, width: ctx.w, height: ctx.h, rx, fill, stroke, 'stroke-width': sw, 'stroke-dasharray': dash }, g);
+        const titleColor = ctx.kind === 'domain' ? '#2f5e42' : ctx.kind === 'fulfillment' ? '#be123c' : '#0f172a';
+        const title = el('text', { x: ctx.x + 12, y: ctx.y + (ctx.kind === 'fulfillment' ? 17 : 21), fill: titleColor, 'font-size': ctx.kind === 'fulfillment' ? '11.5' : '13', 'font-weight': '700' }, g);
+        title.textContent = ctx.label;
+        if (ctx.sub) {
+          const sub = el('text', { x: ctx.x + ctx.w - 12, y: ctx.y + 20, 'text-anchor': 'end', fill: '#64748b', 'font-size': '10.5' }, g);
+          sub.textContent = ctx.sub;
+        }
+      }
+
+      // Layer 2: Timelines (Standard Mode)
+      if (legendMode === 'standard') {
+        const tlLayer = el('g', { opacity: dimmingActive ? '0.2' : '0.8' }, viewport);
+        for (const tl of TIMELINES) {
+          if (!isItemVisible(tl)) continue;
+          el('line', { x1: tl.x1, y1: tl.y - 4, x2: tl.x1, y2: tl.y + 4, stroke: '#e84c6f', 'stroke-width': 1.8 }, tlLayer);
+          el('line', { x1: tl.x1, y1: tl.y, x2: tl.x2 + 22, y2: tl.y, stroke: '#e84c6f', 'stroke-width': 1.8, 'marker-end': 'url(#arrow-timeline)' }, tlLayer);
+          for (const dx of tl.dots) el('circle', { cx: dx, cy: tl.y, r: 4, fill: '#e84c6f' }, tlLayer);
+        }
+      }
+
+      // Layer 3: Base Edges
+      const baseEdgeLayer = el('g', {}, viewport);
+      const highlightEdges = [];
+
+      for (const edge of edges) {
+        if (!isEdgeShownInCurrentMode(edge, focusId, activeRule, highlightedEdgeIds)) continue;
+        const isHighlighted = dimmingActive && highlightedEdgeIds.has(edge.id);
+        if (isHighlighted) {
+          highlightEdges.push(edge);
+          continue;
+        }
+        drawEdge(baseEdgeLayer, edge, styleForEdge(edge, focusId, activeRule, false), dimmingActive);
+      }
+
+      // Layer 4: Nodes and boundary roles
+      const nodeLayer = el('g', {}, viewport);
+      for (const node of [...NODES, procurementRole]) {
+        if (!isItemVisible(node)) continue;
+        const dim = dimmingActive && !highlightedNodeIds.has(node.id);
+        const g = el('g', {
+          class: `node-group ${dim ? 'dimmed' : ''} ${selectedId === node.id ? 'selected' : ''}`,
+          'data-id': node.id
+        }, nodeLayer);
+
+        const { fill, stroke } = colorsFor(node.category);
+        const isPill = legendMode === 'simplified' && (node.category === 'participant' || (node.category === 'role' && !node.isEvidenceRole));
+        const rx = isPill ? 14 : 3;
+
+        el('rect', {
+          class: 'node-rect', x: node.x, y: node.y, width: node.w, height: node.h, rx,
+          fill, stroke, 'stroke-width': 1.8, filter: 'url(#card-shadow)'
+        }, g);
+
+        if (legendMode === 'standard' && node.stereotype) {
+          const st = el('text', {
+            x: node.x + node.w / 2, y: node.y + 13.5, 'text-anchor': 'middle',
+            fill: 'rgba(255,255,255,0.88)', 'font-size': '10', 'font-family': 'ui-monospace, monospace'
+          }, g);
+          st.textContent = node.stereotype;
+        }
+
+        const lines = node.label.split('\n');
+        const hasFooter = legendMode === 'standard' && (node.attrs?.length || node.subNote);
+        const centerY = legendMode === 'standard'
+          ? (hasFooter ? node.y + node.h * 0.48 : node.y + node.h * 0.6)
+          : node.y + node.h / 2;
+        const lh = 14;
+        const startY = centerY - ((lines.length - 1) * lh) / 2;
+        lines.forEach((line, idx) => {
+          const t = el('text', {
+            x: node.x + node.w / 2, y: startY + idx * lh,
+            'text-anchor': 'middle', 'dominant-baseline': 'central',
+            fill: '#fff', 'font-size': '12', 'font-weight': '600'
+          }, g);
+          t.textContent = line;
+        });
+
+        if (hasFooter) {
+          const ft = el('text', {
+            x: node.x + node.w / 2, y: node.y + node.h - 8.5,
+            'text-anchor': 'middle', fill: 'rgba(255,255,255,0.86)',
+            'font-size': '9', 'font-family': 'ui-monospace, monospace'
+          }, g);
+          ft.textContent = node.attrs?.length ? node.attrs.join(' · ') : node.subNote;
+        }
+
+        // Corner Role Badge
+        if (node.badge) {
+          const bw = 44, bh = 19, bx = node.x + node.w - bw + 6, by = node.y - 9;
+          el('rect', { x: bx, y: by, width: bw, height: bh, rx: legendMode === 'simplified' ? 6 : 2, fill: '#c27b0e', stroke: '#1e293b', 'stroke-width': 1.3 }, g);
+          const bt = el('text', { x: bx + bw / 2, y: by + bh / 2, 'text-anchor': 'middle', 'dominant-baseline': 'central', fill: '#fff', 'font-size': '10', 'font-weight': '600' }, g);
+          bt.textContent = node.badge;
+        }
+
+        // Reference Chips (only in clean mode)
+        if (layoutStrategy === 'clean' && node.chips?.length) {
+          const chipText = node.chips.join(' · ');
+          const cw = Math.max(node.w, chipText.length * 6.8 + 16);
+          const cx = node.x + node.w / 2 - cw / 2;
+          const cy = node.y + node.h + 4;
+          const active = focusId === node.id;
+          el('rect', {
+            x: cx, y: cy, width: cw, height: 17, rx: 8.5,
+            fill: active ? '#dbeafe' : '#f1f5f9',
+            stroke: active ? '#2563eb' : '#94a3b8',
+            'stroke-width': active ? 1.4 : 1
+          }, g);
+          const ct = el('text', {
+            x: cx + cw / 2, y: cy + 8.5,
+            'text-anchor': 'middle', 'dominant-baseline': 'central',
+            fill: active ? '#1d4ed8' : '#475569',
+            'font-size': '9.5', 'font-weight': '600'
+          }, g);
+          ct.textContent = chipText;
+        }
+
+        g.addEventListener('click', (ev) => {
+          ev.stopPropagation();
+          activeRuleId = null;
+          selectedId = selectedId === node.id ? null : node.id;
+          renderRuleButtons();
+          updateInspector(selectedId ? node : null);
+          render();
+        });
+        if (collapsedContract && node === collapsedRole()) {
+          const box = el('foreignObject', {x: node.x - 6, y: node.y + node.h + 2, width: node.w + 12, height: 32}, g);
+          const button = document.createElement('button');
+          button.type = 'button';
+          button.className = 'btn';
+          button.setAttribute('aria-expanded', 'false');
+          button.setAttribute('aria-controls', 'board');
+          const count = NODES.filter(n => n.context === collapsedContract && n.stereotype === '<request>').length;
+          button.textContent = `${count} 项履约 · 展开`;
+          button.addEventListener('click', event => { event.stopPropagation(); toggleContract(collapsedContract); });
+          box.append(button);
+        }
+      }
+
+      // Layer 5: Highlighted Edges Overlay
+      const topEdgeLayer = el('g', { style: 'pointer-events:none' }, viewport);
+      for (const edge of highlightEdges) {
+        drawEdge(topEdgeLayer, edge, styleForEdge(edge, focusId, activeRule, true));
+      }
+    }
+
+    function updateInspector(node) {
+      if (!node) {
+        selectionPanel.innerHTML = `
+          <h3>画布操作</h3>
+          <ul class="ref-list" style="margin-top:4px;">
+            <li><strong>跨界角色骑跨边界</strong>：<code>资金托管服务</code>（<code>&lt;context&gt;</code>）、<code>违约金核算员</code>（<code>&lt;domain&gt;</code>）、<code>第三方检验出证系统</code>（<code>&lt;3rd system&gt;</code>）与 <code>质押凭单</code>（<code>&lt;evidence&gt;</code>）均骑跨在所属合约的虚线边界上，直观表达对外接口/变化点。</li>
+            <li><strong>所有权责履约平级统一</strong>：全部权责履约采用统一粉色框与平级排布，凭证间统一使用实线 <code>references</code>。</li>
+            <li><strong>全量连线 + Hover 分色</strong>：悬停或点击节点即可将关联边按<strong style="color:#2563eb">发出引用（蓝）</strong>、<strong style="color:#7c3aed">收到引用（紫）</strong>与<strong style="color:#d97706">扮演（橙）</strong>高亮置顶。</li>
+          </ul>
+        `;
+        return;
+      }
+      const pillClass = node.category === 'evidence' ? 'pill-evidence' : node.category === 'role' ? 'pill-role' : 'pill-participant';
+      const catLabel = node.category === 'evidence' ? '凭证' : node.category === 'role' ? '角色' : '参与元素';
+      const rels = visibleEdges().filter(e => e.from === node.id || e.to === node.id);
+      const outRefs = rels.filter(e => e.kind === 'references' && e.from === node.id);
+      const inRefs = rels.filter(e => e.kind === 'references' && e.to === node.id);
+      const plays = rels.filter(e => e.kind === 'plays_role');
+      const parties = rels.filter(e => e.kind === 'roleRefs');
+
+      const labelOf = (id) => {
+        const n = objects.get(id);
+        return n ? n.label.replace(/\n/g, '') : id;
+      };
+
+      selectionPanel.innerHTML = `
+        <h3><span class="pill ${pillClass}">${catLabel}</span> ${node.label.replace(/\n/g, '')}</h3>
+        <p style="margin:0;color:#334155;">${node.detail}</p>
+        <dl class="kv">
+          ${node === procurementRole ? '' : `<dt>实体 ID</dt><dd><code>${node.id}</code></dd>`}
+          <dt>标准图例</dt><dd><code>${node.stereotype.replace('<', '&lt;').replace('>', '&gt;')}</code></dd>
+          <dt>所属上下文</dt><dd><code>${node.context ?? '无（Context 外）'}</code></dd>
+          ${node.badge ? `<dt>责任角标</dt><dd>${node.badge}</dd>` : ''}
+        </dl>
+        ${parties.length ? `
+          <div style="margin-top:8px;padding-top:8px;border-top:1px solid #e2e8f0;">
+            <strong style="font-size:11.5px;">${node.category === 'role' ? '签约合同' : '签约方'}</strong>
+            <ul class="ref-list">${parties.map(r => `<li>${labelOf(r.from === node.id ? r.to : r.from)}</li>`).join('')}</ul>
+          </div>
+        ` : ''}
+        ${outRefs.length ? `
+          <div style="margin-top:8px;padding-top:8px;border-top:1px solid #e2e8f0;">
+            <strong style="font-size:11.5px;color:#2563eb;">● 发出引用（蓝色高亮）：</strong>
+            <ul class="ref-list">${outRefs.map(r => `<li>→ ${labelOf(r.to)}</li>`).join('')}</ul>
+          </div>
+        ` : ''}
+        ${inRefs.length ? `
+          <div style="margin-top:8px;padding-top:8px;border-top:1px solid #e2e8f0;">
+            <strong style="font-size:11.5px;color:#7c3aed;">● 收到引用（紫色高亮）：</strong>
+            <ul class="ref-list">${inRefs.map(r => `<li>← ${labelOf(r.from)}</li>`).join('')}</ul>
+          </div>
+        ` : ''}
+        ${plays.length ? `
+          <div style="margin-top:8px;padding-top:8px;border-top:1px solid #e2e8f0;">
+            <strong style="font-size:11.5px;color:#d97706;">● 扮演关系（橙色虚线高亮）：</strong>
+            <ul class="ref-list">${plays.map(r => `<li>${labelOf(r.from)} ⇢ ${labelOf(r.to)}</li>`).join('')}</ul>
+          </div>
+        ` : ''}
+      `;
+    }
+
+    // Pan & Zoom
+    const svg = document.getElementById('board');
+    const stageWrap = document.getElementById('stageWrap');
+    let cam = { x: 0, y: 12, scale: 0.94 };
+    let dragging = false, dragStart = { x: 0, y: 0 };
+
+    function hoverNode(id) {
+      if (hoveredId === id) return;
+      hoveredId = id;
+      render();
+    }
+    svg.addEventListener('pointermove', event => {
+      if (!dragging) hoverNode(event.target.closest('.node-group')?.dataset.id ?? null);
+    });
+    svg.addEventListener('pointerleave', () => hoverNode(null));
+
+    function applyCamera() { viewport.setAttribute('transform', `translate(${cam.x}, ${cam.y}) scale(${cam.scale})`); }
+    function fitToBoard() {
+      cam = { x: 0, y: 12, scale: 0.94 };
+      applyCamera();
+    }
+
+    stageWrap.addEventListener('mousedown', (e) => {
+      if (e.button !== 0 || e.target.closest('button')) return;
+      dragging = true;
+      dragStart = { x: e.clientX - cam.x, y: e.clientY - cam.y };
+    });
+    window.addEventListener('mousemove', (e) => {
+      if (!dragging) return;
+      cam.x = e.clientX - dragStart.x;
+      cam.y = e.clientY - dragStart.y;
+      applyCamera();
+    });
+    window.addEventListener('mouseup', () => { dragging = false; });
+    stageWrap.addEventListener('wheel', (e) => {
+      e.preventDefault();
+      cam.scale = Math.min(2.2, Math.max(0.45, cam.scale * (e.deltaY < 0 ? 1.08 : 0.92)));
+      applyCamera();
+    }, { passive: false });
+    svg.addEventListener('click', () => {
+      selectedId = null;
+      activeRuleId = null;
+      renderRuleButtons();
+      updateInspector(null);
+      render();
+    });
+
+    function syncButtons() {
+      document.getElementById('btn-clean').classList.toggle('active', layoutStrategy === 'clean');
+      document.getElementById('btn-spaghetti').classList.toggle('active', layoutStrategy === 'spaghetti');
+      document.getElementById('btn-standard').classList.toggle('active', legendMode === 'standard');
+      document.getElementById('btn-simplified').classList.toggle('active', legendMode === 'simplified');
+      for (const [id, contract, name] of [['btn-toggle-escrow', escrow, '支撑合约'], ['btn-toggle-main', procurement, '采购合约']]) {
+        const button = document.getElementById(id);
+        const expanded = collapsedContract !== contract;
+        button.classList.toggle('active', expanded);
+        button.setAttribute('aria-expanded', String(expanded));
+        button.textContent = `${expanded ? '折叠' : '展开'}${name}`;
+      }
+    }
+
+    function toggleContract(contract) {
+      collapsedContract = collapsedContract === contract ? null : contract;
+      selectedId = null;
+      hoveredId = null;
+      syncButtons();
+      updateInspector(null);
+      render();
+      document.getElementById(contract === escrow ? 'btn-toggle-escrow' : 'btn-toggle-main').focus();
+    }
+
+    document.getElementById('btn-clean').addEventListener('click', () => { layoutStrategy = 'clean'; syncButtons(); render(); });
+    document.getElementById('btn-spaghetti').addEventListener('click', () => { layoutStrategy = 'spaghetti'; syncButtons(); render(); });
+    document.getElementById('btn-standard').addEventListener('click', () => { legendMode = 'standard'; syncButtons(); render(); });
+    document.getElementById('btn-simplified').addEventListener('click', () => { legendMode = 'simplified'; syncButtons(); render(); });
+    document.getElementById('btn-toggle-escrow').addEventListener('click', () => toggleContract(escrow));
+    document.getElementById('btn-toggle-main').addEventListener('click', () => toggleContract(procurement));
+    document.getElementById('btn-fit').addEventListener('click', fitToBoard);
+
+    renderRuleButtons();
+    syncButtons();
+    render();
+    fitToBoard();
+  </script>
+</body>
+</html>
