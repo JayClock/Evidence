@@ -11,6 +11,9 @@
   "include": ["src/**/*.ts", "src/**/*.tsx"],
   "references": [
     {
+      "path": "../../evidence-api/tsconfig.lib.json"
+    },
+    {
       "path": "../../evidence-model-core/tsconfig.lib.json"
     },
     {

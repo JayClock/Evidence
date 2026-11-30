@@ -75,11 +75,13 @@ const show = (
   dirty = false,
   externalChange = false,
   sync: ContextDeliveryStatus | null = null,
+  initialStoryId?: string,
 ) => {
   const onClose = vi.fn();
   const view = render(
     <DeliveryHub
       hub={hub}
+      initialStoryId={initialStoryId}
       sync={sync}
       projectName="商品采购"
       pendingPersistence={dirty}
@@ -94,6 +96,57 @@ const show = (
 afterEach(() => vi.unstubAllGlobals());
 
 describe('DeliveryHub', () => {
+  it('keeps a service jump inside its story and returns to all routes for an outside query', () => {
+    const draft = flowReviewPreview();
+    show(
+      controller({
+        analysis: {
+          ...draft,
+          preview: {
+            ...draft.preview,
+            services: [
+              {
+                ...analysis.preview.services[0]!,
+                routes: draft.reviewRoutes.map((route) => route.id),
+                routeCount: draft.reviewRoutes.length,
+              },
+            ],
+          },
+        },
+      }),
+      false,
+      false,
+      null,
+      'denied',
+    );
+    const switcher = () =>
+      within(screen.getByRole('group', { name: '审核业务流' }));
+    expect(
+      switcher().getByRole('button', { name: '退款窗口已关闭', pressed: true }),
+    ).toBeVisible();
+    fireEvent.click(screen.getByRole('button', { name: /#4.*负向拒绝 · 409/ }));
+    const jump = (target: RegExp) => {
+      fireEvent.click(screen.getByRole('button', { name: '服务边界' }));
+      fireEvent.click(screen.getByText(`${draft.reviewRoutes.length} 条接口`));
+      fireEvent.click(screen.getByRole('button', { name: target }));
+    };
+    jump(/POST \/refund\s*发起退款/);
+    expect(
+      switcher().getByRole('button', { name: '退款窗口已关闭', pressed: true }),
+    ).toBeVisible();
+    expect(screen.getByRole('heading', { name: '发起退款' })).toBeVisible();
+    expect(screen.getByRole('combobox', { name: '命名示例' })).toHaveValue(
+      'denied#1',
+    );
+    jump(/GET \/product/);
+    expect(
+      switcher().getByRole('button', { name: '全量合同路由', pressed: true }),
+    ).toBeVisible();
+    expect(
+      screen.getByRole('checkbox', { name: '显示 GET 查询' }),
+    ).toBeChecked();
+    expect(screen.getByRole('heading', { name: 'product' })).toBeVisible();
+  });
   it('opens in the flow workspace and shows exact, copyable files in the artifacts view', async () => {
     const writeText = vi.fn(async () => undefined);
     vi.stubGlobal('navigator', { ...navigator, clipboard: { writeText } });

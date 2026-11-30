@@ -14,6 +14,37 @@ const ids = (nodes: readonly FlowReviewNode[]) =>
   nodes.map((node) => node.route.id);
 
 describe('business flow review tree', () => {
+  it('indexes memberships by story and role while retaining repeated visits and unbound steps in order', () => {
+    const tree = buildFlowReviewTree(flowReviewPreview());
+    expect(tree.byStoryId.get('denied')?.forkSequence).toBe(3);
+    expect(tree.byRouteId.get('refund')?.storyRefs).toEqual([
+      { storyId: 'late', kind: 'breach_branch', role: 'breach' },
+      { storyId: 'denied', kind: 'negative', role: 'shared' },
+      { storyId: 'denied', kind: 'negative', role: 'negative' },
+    ]);
+    const refs = (
+      story: string,
+      filter: Parameters<typeof filterFlowSpine>[1],
+    ) => filterFlowSpine(tree, filter, story).steps.map((s) => s.ref);
+    expect(refs('denied', 'all')).toEqual([
+      'purchase#sign',
+      'purchase#ship',
+      'late#1',
+      'denied#1',
+      'denied#draft',
+    ]);
+    expect(refs('late', 'branches')).toEqual(['late#1', 'late#3']);
+    expect(refs('denied', 'branches')).toEqual(['denied#1']);
+    expect(refs('denied', 'changes')).toEqual(['late#1', 'denied#1']);
+    expect(refs('denied', 'blocks')).toEqual([
+      'late#1',
+      'denied#1',
+      'denied#draft',
+    ]);
+    expect(filterFlowSpine(tree, 'all', 'deleted-story').matches.size).toBe(
+      tree.byRouteId.size,
+    );
+  });
   it('orders business stages and keeps nested remedies and their results with the breached request', () => {
     const input = flowReviewPreview();
     const tree = buildFlowReviewTree(input);
@@ -178,8 +209,12 @@ describe('business flow review tree', () => {
       ['ship', 'receipt'],
     ]);
     expect(tree.byRouteId.get('ship')!.confirmations).toEqual([]);
-    expect(filterFlowSpine(tree, 'blocks').firstId).toBe('orphan-propose');
-    expect(filterFlowSpine(tree, 'all').matches.size).toBe(tree.byRouteId.size);
+    expect(filterFlowSpine(tree, 'blocks', null).firstId).toBe(
+      'orphan-propose',
+    );
+    expect(filterFlowSpine(tree, 'all', null).matches.size).toBe(
+      tree.byRouteId.size,
+    );
   });
 
   it('breaks ties between ready routes by ID regardless of HAL edge order', () => {
@@ -290,7 +325,7 @@ describe('business flow review tree', () => {
     expect(tree.byRouteId.get('ship')?.issues.map((i) => i.issueId)).toEqual([
       'field',
     ]);
-    const blocked = filterFlowSpine(tree, 'blocks');
+    const blocked = filterFlowSpine(tree, 'blocks', null);
     expect(blocked.matches).toEqual(new Set(['read-ship', 'refund']));
     expect(blocked.visible.has('ship')).toBe(true);
     expect(blocked.visible.has('pay')).toBe(false);
@@ -321,6 +356,6 @@ describe('business flow review tree', () => {
     expect(tree.flows[0]!.stages[2]?.nodes).toContain(
       tree.byRouteId.get('orphan'),
     );
-    expect(filterFlowSpine(tree, 'all').matches.size).toBe(3);
+    expect(filterFlowSpine(tree, 'all', null).matches.size).toBe(3);
   });
 });

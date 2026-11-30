@@ -313,6 +313,7 @@ const EditorWorkspace = ({
         {layout.isDeliveryOpen ? (
           <DeliveryHub
             hub={delivery}
+            initialStoryId={selectedFlowId}
             sync={syncStatus}
             acceptance={artifacts?.acceptance ?? null}
             projectName={state.project.name}

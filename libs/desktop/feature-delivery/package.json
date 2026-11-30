@@ -27,6 +27,7 @@
   "dependencies": {
     "@evidence-poc/desktop-contracts": "workspace:*",
     "@evidence-poc/desktop-ui-kit": "workspace:*",
+    "@evidence-poc/evidence-api": "workspace:*",
     "@evidence-poc/evidence-model-core": "workspace:*",
     "@evidence-poc/evidence-schema": "workspace:*",
     "@radix-ui/react-tabs": "1.2.1",

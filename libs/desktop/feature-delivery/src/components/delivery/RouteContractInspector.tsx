@@ -1,8 +1,16 @@
 import type {
   DeliveryHypermediaEdge,
   DeliveryReviewRoute,
+  DeliveryStoryStepBinding,
 } from '@evidence-poc/desktop-contracts/delivery';
-import { Badge, Button } from '@evidence-poc/desktop-ui-kit';
+import {
+  Badge,
+  Button,
+  FlowDot,
+  FLOW_HIGHLIGHT_STYLES,
+  FLOW_SEGMENT_LABELS,
+} from '@evidence-poc/desktop-ui-kit';
+import type { FlowSegmentRole } from '@evidence-poc/evidence-model-core';
 import {
   RELATIONSHIP_FLOW_LABELS,
   TERMINAL_REMEDY_LABELS,
@@ -127,20 +135,26 @@ function EdgeLinks({
 
 export function RouteContractInspector({
   node,
+  step,
   tree,
   stale,
   onFocusEntity,
   onSelect,
+  onSelectStory,
 }: {
   node: FlowReviewNode;
+  step: DeliveryStoryStepBinding | undefined;
   tree: FlowReviewTree;
   stale: boolean;
   onFocusEntity?: ((ref: string) => void) | undefined;
   onSelect: (id: string) => void;
+  onSelectStory: (storyId: string, role: FlowSegmentRole) => void;
 }) {
   const { route, nextEdges } = node;
   const read = route.purpose === 'read';
   const branch = route.breachBranch;
+  const role =
+    step?.role ?? (node.flowLane === 'primary' ? 'primary' : 'breach');
   const directBranches = nextEdges.filter((edge) => edge.breachBranch);
   // Conditional entrances are advertised on the canonical GET. Keep their source explicit on POST.
   const self = nextEdges.find((edge) => edge.rel === 'self');
@@ -159,15 +173,21 @@ export function RouteContractInspector({
       <header className="flex flex-col items-start gap-2 border-b border-workbench-border pb-4">
         <div className="flex w-full flex-wrap items-center justify-between gap-2">
           <Badge
-            variant={
-              node.flowLane === 'escalation'
-                ? 'destructive'
-                : node.flowLane === 'breach_compensation'
-                  ? 'role'
-                  : 'participant'
+            variant="outline"
+            style={
+              read
+                ? undefined
+                : {
+                    color: FLOW_HIGHLIGHT_STYLES[role],
+                    borderColor: FLOW_HIGHLIGHT_STYLES[role],
+                  }
             }
           >
-            {read ? '查询与台账' : RELATIONSHIP_FLOW_LABELS[node.flowLane]}
+            {step
+              ? `${FLOW_SEGMENT_LABELS[role]} · ${step.expectedStatus}`
+              : read
+                ? '查询与台账'
+                : RELATIONSHIP_FLOW_LABELS[node.flowLane]}
           </Badge>
           {onFocusEntity ? (
             <Button
@@ -188,8 +208,34 @@ export function RouteContractInspector({
         <p className="text-workbench-muted">
           {route.entityLabel} · {route.operationId}
         </p>
+        {node.storyRefs.length > 0 && (
+          <div
+            role="group"
+            aria-label="所属业务流"
+            className="flex flex-wrap items-center gap-1.5"
+          >
+            <span className="text-workbench-muted">所属业务流</span>
+            {node.storyRefs.map(({ storyId, role }) => (
+              <Button
+                key={`${storyId}:${role}`}
+                size="xs"
+                className="max-w-full rounded-full"
+                onClick={() => onSelectStory(storyId, role)}
+              >
+                <FlowDot role={role} />
+                <span className="truncate">
+                  {tree.byStoryId.get(storyId)!.title} ·{' '}
+                  {FLOW_SEGMENT_LABELS[role]}
+                </span>
+              </Button>
+            ))}
+          </div>
+        )}
         {branch ? (
-          <dl className="grid grid-cols-[auto_1fr] gap-x-2 gap-y-1 border-s-2 border-evidence-role ps-2.5">
+          <dl
+            className="grid grid-cols-[auto_1fr] gap-x-2 gap-y-1 border-s-2 ps-2.5"
+            style={{ borderColor: FLOW_HIGHLIGHT_STYLES.breach }}
+          >
             <dt>违约请求</dt>
             <dd>{branch.breachedRequestRef}</dd>
             <dt>触发条件</dt>

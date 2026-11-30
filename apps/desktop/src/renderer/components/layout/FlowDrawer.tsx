@@ -4,7 +4,6 @@ import type { FlowHighlightResult } from '@evidence-poc/evidence-canvas-interact
 import {
   groupStoryTree,
   type StoryTreeNode,
-  type FlowSegmentRole,
 } from '@evidence-poc/evidence-model-core';
 import {
   Button,
@@ -12,6 +11,7 @@ import {
   FLOW_HIGHLIGHT_STYLES,
   FLOW_KIND_TO_ROLE,
   FLOW_KIND_SHORT_LABELS,
+  FlowDot,
 } from '@evidence-poc/desktop-ui-kit';
 
 type FlowDrawerProps = {
@@ -27,16 +27,6 @@ type FlowDrawerProps = {
 
 const rowClass =
   'w-full rounded px-2 py-1 text-start text-xs hover:bg-workbench-background focus-visible:outline-2 focus-visible:outline-inset focus-visible:outline-evidence-accent';
-
-function FlowDot({ role }: { role: FlowSegmentRole }) {
-  return (
-    <span
-      aria-hidden="true"
-      className="size-1.5 shrink-0 rounded-full"
-      style={{ backgroundColor: FLOW_HIGHLIGHT_STYLES[role] }}
-    />
-  );
-}
 
 function FlowRow({
   entry,

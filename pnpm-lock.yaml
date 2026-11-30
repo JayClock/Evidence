@@ -541,6 +541,9 @@ importers:
       '@evidence-poc/desktop-ui-kit':
         specifier: workspace:*
         version: link:../ui-kit
+      '@evidence-poc/evidence-api':
+        specifier: workspace:*
+        version: link:../../evidence-api
       '@evidence-poc/evidence-model-core':
         specifier: workspace:*
         version: link:../../evidence-model-core

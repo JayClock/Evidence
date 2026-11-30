@@ -1,10 +1,32 @@
-import { useState } from 'react';
+import { createElement, useId, useState, type CSSProperties } from 'react';
 import * as Tabs from '@radix-ui/react-tabs';
-import { Badge, Button } from '@evidence-poc/desktop-ui-kit';
+import {
+  Badge,
+  Button,
+  FlowDot,
+  FLOW_HIGHLIGHT_STYLES,
+  FLOW_KIND_SHORT_LABELS,
+  FLOW_SEGMENT_LABELS,
+} from '@evidence-poc/desktop-ui-kit';
+import { storyStepRole } from '@evidence-poc/evidence-model-core';
+import { canonicalStepRef } from '@evidence-poc/evidence-schema';
 import type { DeliveryReviewRoute } from '@evidence-poc/desktop-contracts/delivery';
 import type { FlowReviewNode } from '../../model/buildFlowReviewTree';
 
 const evidenceTabs = { examples: '场景示例', findings: '本次变更与诊断' };
+
+type Example = DeliveryReviewRoute['examples'][number];
+const exampleRole = (example: Example) =>
+  storyStepRole(example.storyKind, {
+    inherited: false,
+    expectedStatus: example.expectedStatus,
+  });
+
+interface ExampleFocus {
+  activeStoryId: string | null;
+  /** Canonical owner and step ID, also for inherited examples. */
+  activeStepId: string | null;
+}
 
 function ExampleBody({
   label,
@@ -53,47 +75,93 @@ function ExampleBody({
 function RouteExamples({
   route,
   stale,
-}: {
+  activeStoryId,
+  activeStepId,
+}: ExampleFocus & {
   route: DeliveryReviewRoute;
   stale: boolean;
 }) {
-  const [index, setIndex] = useState(0);
-  const example = route.examples[index] ?? route.examples[0];
+  const pickerId = useId();
+  const [chosen, setChosen] = useState<string | null>(null);
+  const example =
+    route.examples.find((e) => e.label === chosen) ??
+    route.examples.find(
+      (e) => canonicalStepRef(e.storyId, e.stepId) === activeStepId,
+    ) ??
+    route.examples.find((e) => e.storyId === activeStoryId) ??
+    route.examples[0];
   if (!example)
     return <p className="text-workbench-muted">该接口尚无命名场景示例。</p>;
   return (
     <div className="flex flex-col gap-3">
-      <label className="flex min-w-0 flex-col gap-1 font-medium">
-        命名示例
-        <select
-          value={route.examples.indexOf(example)}
-          onChange={(e) => setIndex(Number(e.target.value))}
-          className="min-w-0 rounded border border-workbench-border-strong bg-white px-2 py-1.5"
-        >
-          {route.examples.map((option, i) => (
-            <option key={`${i}:${option.label}`} value={i}>
-              {option.label}
-            </option>
-          ))}
-        </select>
-      </label>
+      <div className="flex min-w-0 flex-col gap-1 font-medium">
+        <label htmlFor={pickerId}>命名示例</label>
+        <div className="flex min-w-0 items-center gap-1.5">
+          <FlowDot role={exampleRole(example)} />
+          <select
+            id={pickerId}
+            name="scenario-example"
+            title={example.label}
+            value={example.label}
+            onChange={(e) => setChosen(e.target.value)}
+            className="min-w-0 flex-1 items-center gap-1 rounded border border-workbench-border-strong bg-white px-2 py-1.5 [appearance:base-select] focus-visible:outline-2 focus-visible:outline-evidence-accent [&::picker(select)]:[appearance:base-select] [&::picker-icon]:shrink-0"
+          >
+            {'HTMLSelectedContentElement' in globalThis && (
+              <button type="button" className="min-w-0 flex-1 text-start">
+                {createElement('selectedcontent', {
+                  className: 'block truncate',
+                })}
+              </button>
+            )}
+            {route.examples.map((option) => {
+              const role = exampleRole(option);
+              return (
+                <option
+                  key={option.label}
+                  value={option.label}
+                  className="gap-1.5 px-2 py-1 before:size-1.5 before:shrink-0 before:rounded-full before:bg-(--flow-color) before:content-[''] checked:font-semibold"
+                  style={
+                    {
+                      '--flow-color': FLOW_HIGHLIGHT_STYLES[role],
+                    } as CSSProperties
+                  }
+                >
+                  {FLOW_KIND_SHORT_LABELS[option.storyKind]}
+                  {role === 'negative' && option.storyKind !== 'negative'
+                    ? ` · ${FLOW_SEGMENT_LABELS.negative}`
+                    : ''}{' '}
+                  · {option.expectedStatus} · {option.label}
+                </option>
+              );
+            })}
+          </select>
+        </div>
+      </div>
       {example.description ? (
         <p className="text-workbench-label">{example.description}</p>
       ) : null}
       {example.requestBody ? (
         <ExampleBody
-          key={`request:${index}`}
+          key={`request:${example.label}`}
           label="请求体"
           body={example.requestBody}
           stale={stale}
         />
       ) : null}
-      <ExampleBody
-        key={`response:${index}`}
-        label="HAL 响应体"
-        body={example.responseBody}
-        stale={stale}
-      />
+      {example.responseBody !== undefined ? (
+        <ExampleBody
+          key={`response:${example.label}`}
+          label={example.expectedStatus >= 400 ? '拒绝响应体' : 'HAL 响应体'}
+          body={example.responseBody}
+          stale={stale}
+        />
+      ) : example.expect && Object.keys(example.expect).length ? (
+        <ExampleBody label="拒绝响应断言" body={example.expect} stale={stale} />
+      ) : (
+        <p className="text-workbench-muted">
+          预期 HTTP {example.expectedStatus}，该步骤未声明响应体。
+        </p>
+      )}
     </div>
   );
 }
@@ -102,7 +170,9 @@ export function RouteEvidencePane({
   node,
   stale,
   comparable,
-}: {
+  activeStoryId,
+  activeStepId,
+}: ExampleFocus & {
   node: FlowReviewNode;
   stale: boolean;
   comparable: boolean;
@@ -112,7 +182,10 @@ export function RouteEvidencePane({
       aria-label="场景示例与变更"
       className="min-w-0 bg-white p-3 text-xs [overflow-wrap:anywhere] lg:min-h-0 lg:overflow-y-auto lg:overscroll-contain xl:p-4"
     >
-      <Tabs.Root defaultValue="examples">
+      <Tabs.Root
+        key={`${activeStoryId}:${activeStepId}`}
+        defaultValue="examples"
+      >
         <Tabs.List
           aria-label="接口审核证据"
           className="mb-4 flex flex-wrap gap-1 border-b border-workbench-border"
@@ -128,7 +201,13 @@ export function RouteEvidencePane({
           ))}
         </Tabs.List>
         <Tabs.Content value="examples">
-          <RouteExamples key={node.route.id} route={node.route} stale={stale} />
+          <RouteExamples
+            key={node.route.id}
+            route={node.route}
+            stale={stale}
+            activeStoryId={activeStoryId}
+            activeStepId={activeStepId}
+          />
         </Tabs.Content>
         <Tabs.Content value="findings" className="flex flex-col gap-4">
           <section>

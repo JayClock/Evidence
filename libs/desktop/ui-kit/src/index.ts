@@ -77,5 +77,7 @@ export {
   FLOW_HIGHLIGHT_STYLES,
   FLOW_KIND_TO_ROLE,
   FLOW_KIND_SHORT_LABELS,
+  FLOW_SEGMENT_LABELS,
   flowStrokeDasharray,
 } from './tokens/flowVisuals.js';
+export { FlowDot } from './tokens/FlowDot.js';

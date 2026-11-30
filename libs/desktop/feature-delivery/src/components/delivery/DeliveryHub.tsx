@@ -29,6 +29,7 @@ type DeliveryView = keyof typeof views;
 
 export interface DeliveryHubProps {
   hub: DeliveryHubController;
+  initialStoryId?: string | null;
   projectName: string;
   pendingPersistence: boolean;
   externalChange: boolean;
@@ -41,6 +42,7 @@ export interface DeliveryHubProps {
 
 export const DeliveryHub = ({
   hub,
+  initialStoryId,
   projectName,
   pendingPersistence,
   externalChange,
@@ -51,7 +53,11 @@ export const DeliveryHub = ({
   onRestoreFocus,
 }: DeliveryHubProps) => {
   const [view, setView] = useState<DeliveryView>('flow-review');
-  const [selectedRouteId, setSelectedRouteId] = useState<string | null>(null);
+  const [activeStoryId, setActiveStoryId] = useState(initialStoryId ?? null);
+  const [selection, setSelection] = useState<{
+    routeId: string | null;
+    stepRef?: string;
+  }>({ routeId: null });
   const [artifactPath, setArtifactPath] = useState<string | null>(
     'openapi.json',
   );
@@ -213,15 +219,25 @@ export const DeliveryHub = ({
           <ServiceBoundaryView
             analysis={analysis}
             onSelectRoute={(id) => {
-              setSelectedRouteId(id);
+              const story = analysis.storyFlows.find(
+                (flow) => flow.storyId === activeStoryId,
+              );
+              if (!story?.steps.some((step) => step.routeId === id))
+                setActiveStoryId(null);
+              if (selection.routeId !== id) setSelection({ routeId: id });
               setView('flow-review');
             }}
           />
         ) : (
           <FlowReviewWorkspace
             analysis={analysis}
-            selectedRouteId={selectedRouteId}
-            onSelectRoute={setSelectedRouteId}
+            activeStoryId={activeStoryId}
+            onSelectStory={setActiveStoryId}
+            selectedRouteId={selection.routeId}
+            selectedStepRef={selection.stepRef}
+            onSelectRoute={(routeId, stepRef) =>
+              setSelection({ routeId, stepRef })
+            }
             stale={!current}
             onFocusEntity={onFocusEntity}
           />

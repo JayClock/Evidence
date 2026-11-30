@@ -16,11 +16,19 @@ function show(
   const focus = vi.fn();
   function Workspace() {
     const [id, setId] = useState(initial);
+    const [step, setStep] = useState<string>();
+    const [story, setStory] = useState<string | null>(null);
     return (
       <FlowReviewWorkspace
         analysis={analysis}
+        activeStoryId={story}
+        onSelectStory={setStory}
         selectedRouteId={id}
-        onSelectRoute={setId}
+        selectedStepRef={step}
+        onSelectRoute={(id, ref) => {
+          setId(id);
+          setStep(ref);
+        }}
         stale={stale}
         onFocusEntity={focus}
       />
@@ -38,6 +46,55 @@ function show(
   };
 }
 afterEach(() => vi.unstubAllGlobals());
+
+it('follows each story visit to its own wire example, including equal step IDs in nested forks', () => {
+  const { spine, inspector, evidence } = show();
+  const stories = within(screen.getByRole('group', { name: '审核业务流' }));
+  fireEvent.click(stories.getByRole('button', { name: '逾期退款' }));
+  const late = within(spine.getByRole('list', { name: '逾期退款的 API 步骤' }));
+  fireEvent.click(late.getByRole('button', { name: /#4/ }));
+  expect(evidence.getByRole('combobox')).toHaveValue('late#3');
+  expect(evidence.getByLabelText('HAL 响应体')).toHaveTextContent('30');
+  fireEvent.click(
+    within(inspector().getByRole('group', { name: '所属业务流' })).getByRole(
+      'button',
+      { name: /退款窗口已关闭 · 负向拒绝/ },
+    ),
+  );
+  expect(
+    stories.getByRole('button', { name: '退款窗口已关闭' }),
+  ).toHaveAttribute('aria-pressed', 'true');
+  const denied = within(
+    spine.getByRole('list', { name: '退款窗口已关闭的 API 步骤' }),
+  );
+  expect(
+    denied.getAllByRole('button').map((b) => b.textContent?.match(/#\d+/)?.[0]),
+  ).toEqual(['#1', '#2', '#3', '#4', '#5']);
+  expect(
+    denied.getByRole('button', { name: /#4.*负向拒绝 · 409/ }),
+  ).toHaveAttribute('aria-current', 'step');
+  expect(
+    evidence.getByRole('option', { name: /负向拒绝 · 409 · denied#1/ }),
+  ).toBeInTheDocument();
+  expect(evidence.getByRole('combobox')).toHaveValue('denied#1');
+  expect(
+    JSON.parse(evidence.getByLabelText('拒绝响应体').textContent!),
+  ).toEqual({ error: 'REFUND_CLOSED' });
+  expect(JSON.parse(evidence.getByLabelText('请求体').textContent!)).toEqual({
+    days: 0,
+  });
+  fireEvent.click(denied.getByRole('button', { name: /#3.*继承步/ }));
+  expect(evidence.getByRole('combobox')).toHaveValue('late#1');
+  fireEvent.click(spine.getByRole('button', { name: '仅看异常分支' }));
+  expect(denied.getAllByRole('button')).toHaveLength(1);
+  expect(evidence.getByRole('combobox')).toHaveValue('denied#1');
+  fireEvent.click(spine.getByRole('button', { name: '仅看阻断项' }));
+  fireEvent.click(denied.getByRole('button', { name: /#5.*未绑定路由/ }));
+  expect(
+    screen.getByText('requires exactly one modeled POST route'),
+  ).toBeVisible();
+  expect(screen.queryByRole('region', { name: '契约边界审核' })).toBeNull();
+});
 
 it('reviews separate contract sections in business order and follows HAL links between them', () => {
   const preview = multiContractReviewPreview();
@@ -124,7 +181,7 @@ it('follows remedies through contract ownership, examples, field changes and HAL
   fireEvent.click(inspector().getByRole('button', { name: '定位到画布实体' }));
   expect(focus).toHaveBeenCalledWith('refund');
   fireEvent.change(evidence.getByRole('combobox', { name: '命名示例' }), {
-    target: { value: '1' },
+    target: { value: 'late#3' },
   });
   expect(
     JSON.parse(evidence.getByLabelText('HAL 响应体').textContent!),

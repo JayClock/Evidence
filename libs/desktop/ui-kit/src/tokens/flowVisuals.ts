@@ -45,3 +45,10 @@ export const FLOW_KIND_SHORT_LABELS = {
   breach_branch: '违约分支',
   negative: '负向拒绝',
 } as const satisfies Record<StoryKind, string>;
+
+export const FLOW_SEGMENT_LABELS = {
+  primary: FLOW_KIND_SHORT_LABELS.primary,
+  shared: '继承步',
+  breach: FLOW_KIND_SHORT_LABELS.breach_branch,
+  negative: FLOW_KIND_SHORT_LABELS.negative,
+} as const satisfies Record<keyof typeof segmentColors, string>;

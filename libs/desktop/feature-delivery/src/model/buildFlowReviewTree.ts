@@ -2,13 +2,23 @@ import type {
   DeliveryContractFlowMeta,
   DeliveryHypermediaEdge,
   DeliveryReviewRoute,
+  DeliveryStoryFlow,
   LiveDeliveryPreview,
 } from '@evidence-poc/desktop-contracts/delivery';
 import { stableTopologicalOrder } from '@evidence-poc/evidence-model-core';
+import {
+  storyRefsByRoute,
+  type RouteStoryRef,
+} from '@evidence-poc/evidence-api/delivery';
 
 type ReviewInput = Pick<
   LiveDeliveryPreview,
-  'contractFlows' | 'reviewRoutes' | 'hypermedia' | 'diff' | 'issues'
+  | 'contractFlows'
+  | 'storyFlows'
+  | 'reviewRoutes'
+  | 'hypermedia'
+  | 'diff'
+  | 'issues'
 >;
 type Change = NonNullable<ReviewInput['diff']>['changes'][number];
 type Issue = ReviewInput['issues'][number];
@@ -16,6 +26,7 @@ export type FlowReviewStageKey = 'pre_contract' | 'signing' | 'fulfillment';
 
 export interface FlowReviewNode {
   readonly route: DeliveryReviewRoute;
+  readonly storyRefs: readonly RouteStoryRef[];
   readonly flowLane: 'primary' | 'breach_compensation' | 'escalation';
   readonly attachedReads: readonly DeliveryReviewRoute[];
   readonly confirmations: readonly FlowReviewNode[];
@@ -41,6 +52,8 @@ export interface ContractFlowReview
 }
 
 export interface FlowReviewTree {
+  readonly storyFlows: readonly DeliveryStoryFlow[];
+  readonly byStoryId: ReadonlyMap<string, DeliveryStoryFlow>;
   readonly flows: readonly ContractFlowReview[];
   readonly ungroupedStages: readonly FlowReviewStage[];
   readonly standaloneReads: readonly FlowReviewNode[];
@@ -176,6 +189,7 @@ function orderFulfillment(
 
 function buildRouteGroup(
   routes: readonly DeliveryReviewRoute[],
+  stories: ReadonlyMap<string, readonly RouteStoryRef[]>,
   next: ReadonlyMap<string, readonly DeliveryHypermediaEdge[]>,
   findingsFor: ReturnType<typeof routeFindings>,
 ) {
@@ -220,6 +234,7 @@ function buildRouteGroup(
       owners.every((owner) => owner.purpose === 'compensate');
     const node: FlowReviewNode = {
       route,
+      storyRefs: stories.get(route.id) ?? [],
       flowLane:
         route.breachBranch?.kind ??
         (compensationResult ? 'breach_compensation' : 'primary'),
@@ -304,11 +319,12 @@ export function buildFlowReviewTree(input: ReviewInput): FlowReviewTree {
       null,
   );
   const next = groupBy(input.hypermedia, (edge) => edge.fromRouteId);
+  const stories = storyRefsByRoute(input.storyFlows, (step) => step.routeId);
   const findingsFor = routeFindings(input);
   const byRouteId = new Map<string, FlowReviewNode>();
   const standaloneReads: FlowReviewNode[] = [];
   const stagesFor = (routes: readonly DeliveryReviewRoute[]) => {
-    const group = buildRouteGroup(routes, next, findingsFor);
+    const group = buildRouteGroup(routes, stories, next, findingsFor);
     for (const [id, node] of group.byRouteId) byRouteId.set(id, node);
     for (const read of group.standaloneReads) standaloneReads.push(read);
     return group.stages;
@@ -342,6 +358,8 @@ export function buildFlowReviewTree(input: ReviewInput): FlowReviewTree {
   const nodes = [...byRouteId.values()];
   return {
     flows,
+    storyFlows: input.storyFlows,
+    byStoryId: new Map(input.storyFlows.map((flow) => [flow.storyId, flow])),
     ungroupedStages,
     standaloneReads,
     byRouteId,

@@ -13,6 +13,11 @@ import {
 } from '@evidence-poc/desktop-testing/story';
 import { reviewRoute } from '@evidence-poc/desktop-testing/liveDelivery';
 import { resolveStoryTraces } from '@evidence-poc/evidence-model-core';
+import {
+  createProcurementModel,
+  createPaymentStory,
+} from '@evidence-poc/evidence-model-core/testing';
+import { livePreviewOf } from '../../main/deliveryProjection';
 import { EditorScreen } from './EditorScreen';
 import {
   healthyReport,
@@ -20,7 +25,11 @@ import {
   projectSummary,
 } from '@evidence-poc/desktop-testing/desktopApi';
 import { createDesktopFixture } from '@evidence-poc/desktop-testing';
-import { readyCanvas, readyProject } from '../../../tests/editorScreenFixture';
+import {
+  readyCanvas,
+  readyProject,
+  selectCanvasFlow,
+} from '../../../tests/editorScreenFixture';
 
 describe('EditorScreen', () => {
   const modelWithContextRole = () => {
@@ -813,6 +822,57 @@ describe('EditorScreen', () => {
     expect(
       await screen.findByRole('dialog', { name: '快速命令' }),
     ).toBeInTheDocument();
+  });
+
+  it('opens API review on the selected canvas fork and shows its modeled rejection', async () => {
+    const doc = createProcurementModel();
+    const primary = createPaymentStory();
+    doc.stories.push(primary);
+    doc.stories.push({
+      ...primary,
+      id: 'denied',
+      title: '拒绝付款',
+      kind: 'negative',
+      forkedFrom: { storyId: primary.id, stepId: 'request' },
+      steps: [
+        {
+          ...primary.steps[2]!,
+          basedOn: ['payment#request'],
+          expectedStatus: 422,
+          inputs: { total_amount: -1 },
+          expect: { '$.error': 'INVALID_INPUT' },
+        },
+      ],
+    });
+    const api = readyProject(doc);
+    vi.spyOn(api.projects, 'deliveryLivePreview').mockImplementation(
+      async (input) => ({
+        success: true,
+        analysis: await livePreviewOf(input),
+      }),
+    );
+    render(<EditorScreen rootPath="/models/payment" />);
+    await readyCanvas();
+    await selectCanvasFlow(/拒绝付款/);
+    fireEvent.keyDown(window, { code: 'KeyD', altKey: true });
+    const hub = within(
+      await screen.findByRole('dialog', { name: '交付与导出中枢' }),
+    );
+    expect(
+      await hub.findByRole('button', { name: '拒绝付款', pressed: true }),
+    ).toBeVisible();
+    const steps = within(
+      hub.getByRole('list', { name: '拒绝付款的 API 步骤' }),
+    );
+    expect(steps.getByRole('button', { name: /#1.*继承步/ })).toHaveAttribute(
+      'aria-current',
+      'step',
+    );
+    fireEvent.click(steps.getByRole('button', { name: /#3.*负向拒绝 · 422/ }));
+    expect(hub.getByRole('combobox', { name: '命名示例' })).toHaveValue(
+      'denied#confirm',
+    );
+    expect(hub.getByLabelText('拒绝响应体')).toHaveTextContent('INVALID_INPUT');
   });
 
   it('opens the delivery hub from its chord', async () => {
