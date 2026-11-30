@@ -1,0 +1,38 @@
+{
+  "type": "entity",
+  "id": "request.loading",
+  "category": "evidence",
+  "kind": "fulfillment_request",
+  "label": "装货申请（Loading Request）",
+  "contextRef": "context.waybill-fulfillment",
+  "responsibleRoleRef": "role.shipper",
+  "fulfillmentAction": "到起运地装货",
+  "attributes": [
+    {
+      "name": "id",
+      "label": "凭证编号",
+      "meaning": "凭证编号",
+      "valueType": "id",
+      "required": true
+    },
+    {
+      "name": "started_at",
+      "label": "发起时间",
+      "meaning": "发起时间",
+      "valueType": "timestamp",
+      "required": true,
+      "keyData": true,
+      "timeRole": "start"
+    },
+    {
+      "name": "expired_at",
+      "label": "截止时间",
+      "meaning": "截止时间",
+      "valueType": "timestamp",
+      "required": true,
+      "keyData": true,
+      "timeRole": "deadline",
+      "derivedByRuleRef": "rule.request.loading-deadline"
+    }
+  ]
+}

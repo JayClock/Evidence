@@ -1,0 +1,18 @@
+{
+  "type": "rule",
+  "id": "rule.settlement-signoff",
+  "kind": "precondition",
+  "label": "结算单必须指定货主已签发的本单签收回执",
+  "description": "结算单必须指定货主已签发的本单签收回执",
+  "contextRef": "context.freight-settlement",
+  "bindings": {
+    "statement": {
+      "ref": "contract.freight-settlement"
+    },
+    "signoff": {
+      "ref": "confirmation.cargo-signoff"
+    }
+  },
+  "expression": "statement.signoff_id == signoff.id && signoff.confirmed_at <= statement.signed_at",
+  "resultType": "bool"
+}

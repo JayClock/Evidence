@@ -1,0 +1,10 @@
+{
+  "type": "entity",
+  "id": "context.performance-contract",
+  "category": "context",
+  "kind": "contract",
+  "label": "年度与季度绩效协议（Performance Agreement）",
+  "rootRefs": [
+    "contract.performance-agreement"
+  ]
+}

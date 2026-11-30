@@ -1,0 +1,7 @@
+{
+  "type": "entity",
+  "id": "party.operations",
+  "category": "participant",
+  "kind": "party",
+  "label": "运营核查组（Operations Review Team）"
+}

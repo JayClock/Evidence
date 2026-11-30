@@ -6,13 +6,12 @@ import { parseArgs } from 'node:util';
 const root = fileURLToPath(new URL('..', import.meta.url));
 const examples = join(root, 'examples');
 const entityPath = '.evidence/model/entities';
-// Only active workspaces. The nested b2b-escrow/baseline-v1 is immutable.
 const counts = new Map([
-  ['agile-sprint', 11],
-  ['b2b-escrow', 45],
-  ['digital-advertising', 16],
-  ['full-spectrum-procurement', 35],
-  ['shared-settlement', 12],
+  ['column-subscription', 20],
+  ['commodity-rfp', 13],
+  ['video-vip-membership', 15],
+  ['freight-dispatch', 27],
+  ['performance-agreement', 12],
 ]);
 const bilingual = /^(.+)（([A-Za-z0-9\s&/\-.]+)）$/u;
 const academic = /角色|当事人|上下文|标的物|Role|Party|Context|Thing/iu;

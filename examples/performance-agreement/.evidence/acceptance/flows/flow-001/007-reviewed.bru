@@ -1,0 +1,35 @@
+meta {
+  name: credit-quarter-and-year#reviewed
+  type: http
+  seq: 7
+}
+
+post {
+  url: {{host}}/performance-agreements/{{capture_1_1_1}}/quarter-reviews/{{capture_1_6_1}}/confirmation
+  body: json
+  auth: none
+}
+
+headers {
+  Content-Type: application/json
+  x-evidence-role: role.goal-owner
+  x-evidence-asof: {{asOf_6}}
+}
+
+body:json {
+  {
+    "id": "credit-quarter-and-year-reviewed"
+  }
+}
+
+assert {
+  res.status: eq 201
+  res.body?.achievement_id: eq "credit-quarter-and-year-achieved"
+  res.body?.confirmed_at: eq "2026-03-29T09:00:00Z"
+  res.body?.id: eq "credit-quarter-and-year-reviewed"
+}
+
+settings {
+  followRedirects: false
+  timeout: 5000
+}

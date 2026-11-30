@@ -1,0 +1,35 @@
+{
+  "type": "entity",
+  "id": "confirmation.quarter-lock",
+  "category": "evidence",
+  "kind": "fulfillment_confirmation",
+  "label": "季度锁账回执（Quarter Lock Receipt）",
+  "contextRef": "context.performance-contract",
+  "responsibleRoleRef": "role.reviewer",
+  "attributes": [
+    {
+      "name": "id",
+      "label": "凭证编号",
+      "meaning": "凭证编号",
+      "valueType": "id",
+      "required": true
+    },
+    {
+      "name": "confirmed_at",
+      "label": "确认时间",
+      "meaning": "确认时间",
+      "valueType": "timestamp",
+      "required": true,
+      "keyData": true,
+      "timeRole": "occurrence"
+    },
+    {
+      "name": "review_id",
+      "label": "季度复核回执编号",
+      "meaning": "季度复核回执编号",
+      "valueType": "id",
+      "required": true,
+      "derivedByRuleRef": "rule.lock-review"
+    }
+  ]
+}

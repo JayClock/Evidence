@@ -1,0 +1,34 @@
+meta {
+  name: late-settlement#forged-payment
+  type: http
+  seq: 14
+}
+
+post {
+  url: {{host}}/freight-settlements/{{capture_1_12_1}}/freight-payment/confirmation
+  body: json
+  auth: none
+}
+
+headers {
+  Content-Type: application/json
+  x-evidence-role: role.freight-payer
+  x-evidence-asof: {{asOf_11}}
+}
+
+body:json {
+  {
+    "id": "late-settlement-forged-payment",
+    "paid_minor": 1
+  }
+}
+
+assert {
+  res.status: eq 422
+  res.body?.error: eq "INVALID_INPUT"
+}
+
+settings {
+  followRedirects: false
+  timeout: 5000
+}

@@ -1,0 +1,7 @@
+{
+  "type": "entity",
+  "id": "party.business-unit",
+  "category": "participant",
+  "kind": "party",
+  "label": "业务部门（Business Unit）"
+}

@@ -1,0 +1,42 @@
+{
+  "type": "entity",
+  "id": "confirmation.unloading",
+  "category": "evidence",
+  "kind": "fulfillment_confirmation",
+  "label": "卸货送达回执（Unloading Receipt）",
+  "contextRef": "context.waybill-fulfillment",
+  "responsibleRoleRef": "role.carrier",
+  "attributes": [
+    {
+      "name": "id",
+      "label": "凭证编号",
+      "meaning": "凭证编号",
+      "valueType": "id",
+      "required": true
+    },
+    {
+      "name": "confirmed_at",
+      "label": "确认时间",
+      "meaning": "确认时间",
+      "valueType": "timestamp",
+      "required": true,
+      "keyData": true,
+      "timeRole": "occurrence"
+    },
+    {
+      "name": "seal_id",
+      "label": "卸货核验的封签号",
+      "meaning": "卸货核验的封签号",
+      "valueType": "id",
+      "required": true
+    },
+    {
+      "name": "late_days",
+      "label": "逾期天数",
+      "meaning": "逾期天数",
+      "valueType": "int",
+      "required": true,
+      "derivedByRuleRef": "rule.late-days"
+    }
+  ]
+}

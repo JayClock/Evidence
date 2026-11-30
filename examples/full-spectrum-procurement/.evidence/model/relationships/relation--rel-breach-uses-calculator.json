@@ -1,9 +1,0 @@
-{
-  "type": "relationship",
-  "id": "rel-breach-uses-calculator",
-  "kind": "references",
-  "flowKind": "breach_compensation",
-  "sourceRef": "req-breach-penalty",
-  "targetRef": "role-clearing-engine",
-  "label": "索赔请求由违约金核算员核算日罚息"
-}

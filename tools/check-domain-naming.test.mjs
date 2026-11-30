@@ -27,17 +27,15 @@ function fixture(t) {
     );
   };
   for (const [name, count] of [
-    ['agile-sprint', 11],
-    ['b2b-escrow', 45],
-    ['digital-advertising', 16],
-    ['full-spectrum-procurement', 35],
-    ['shared-settlement', 12],
-    ['b2b-escrow/baseline-v1', 1],
+    ['column-subscription', 20],
+    ['commodity-rfp', 13],
+    ['video-vip-membership', 15],
+    ['freight-dispatch', 27],
+    ['performance-agreement', 12],
   ]) {
     mkdirSync(join(entity(name, 0), '..'), { recursive: true });
     for (let i = 1; i <= count; i++) write(name, i, '买方（Buyer）');
   }
-  write('b2b-escrow/baseline-v1', 1, 'buyer');
   const run = (...args) =>
     spawnSync(process.execPath, [check, ...args], {
       cwd: root,
@@ -46,21 +44,21 @@ function fixture(t) {
   return { entity, write, run };
 }
 
-test('checks all active labels and not the frozen baseline or attributes', (t) => {
+test('checks the five teaching workspaces and supports selecting a single workspace', (t) => {
   const { run } = fixture(t);
   const result = run();
   assert.equal(result.status, 0, result.stderr);
-  assert.equal(result.stdout, 'PASS: 119 entities verified\n');
+  assert.equal(result.stdout, 'PASS: 87 entities verified\n');
   assert.equal(result.stderr, '');
-  const scoped = run('--workspace', 'examples/agile-sprint');
+  const scoped = run('--workspace', 'examples/column-subscription');
   assert.equal(scoped.status, 0, scoped.stderr);
-  assert.equal(scoped.stdout, 'PASS: 11 entities verified\n');
-  assert.equal(run('--workspace', 'examples/b2b-escrow/baseline-v1').status, 1);
+  assert.equal(scoped.stdout, 'PASS: 20 entities verified\n');
+  assert.equal(run('--workspace', 'examples/missing-workspace').status, 1);
 });
 
 test('fails on format, forbidden terms, invalid JSON and missing entity files', (t) => {
   const { entity, write, run } = fixture(t);
-  const name = 'b2b-escrow';
+  const name = 'commodity-rfp';
   write(name, 1, 'buyer');
   write(name, 2, '买方角色（Buyer）');
   write(name, 3, '合同（Contract cOnTeXt）');
@@ -70,7 +68,7 @@ test('fails on format, forbidden terms, invalid JSON and missing entity files', 
   const { status, stdout, stderr } = run('--workspace', `examples/${name}`);
   assert.equal(status, 1);
   assert.equal(stdout, '');
-  assert.match(stderr, /expected 45 entity files, found 44/);
+  assert.match(stderr, /expected 13 entity files, found 12/);
   assert.match(stderr, /1\.json#label: expected .* "buyer"/);
   assert.match(stderr, /2\.json#label: forbidden metamodel term "角色"/);
   assert.match(stderr, /3\.json#label: forbidden metamodel term "cOnTeXt"/);
@@ -80,13 +78,13 @@ test('fails on format, forbidden terms, invalid JSON and missing entity files', 
 
 test('warns on non-standard acronym casing without blocking a valid label', (t) => {
   const { write, run } = fixture(t);
-  write('digital-advertising', 1, '招标意向书（Promotion rfp）');
+  write('commodity-rfp', 1, '招标意向书（Promotion rfp）');
   const { status, stdout, stderr } = run(
     '--workspace',
-    'examples/digital-advertising',
+    'examples/commodity-rfp',
   );
   assert.equal(status, 0);
-  assert.equal(stdout, 'PASS: 16 entities verified\n');
+  assert.equal(stdout, 'PASS: 13 entities verified\n');
   assert.match(stderr, /WARNING: non-standard acronym casing/);
   assert.match(stderr, /1\.json#label.*rfp → RFP/);
 });

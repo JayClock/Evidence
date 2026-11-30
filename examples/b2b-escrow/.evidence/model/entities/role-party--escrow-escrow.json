@@ -1,8 +1,0 @@
-{
-  "type": "entity",
-  "id": "role.escrow-escrow",
-  "category": "role",
-  "kind": "party",
-  "contextRef": "context.escrow",
-  "label": "托管行（Escrow Agent）"
-}

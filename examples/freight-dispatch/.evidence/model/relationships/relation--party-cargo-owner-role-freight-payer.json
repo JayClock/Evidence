@@ -1,0 +1,8 @@
+{
+  "type": "relationship",
+  "id": "relation.party.cargo-owner-role.freight-payer",
+  "kind": "plays_role",
+  "sourceRef": "party.cargo-owner",
+  "targetRef": "role.freight-payer",
+  "label": "担任运费支付方"
+}

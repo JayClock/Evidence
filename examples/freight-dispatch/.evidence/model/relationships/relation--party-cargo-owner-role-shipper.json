@@ -1,0 +1,8 @@
+{
+  "type": "relationship",
+  "id": "relation.party.cargo-owner-role.shipper",
+  "kind": "plays_role",
+  "sourceRef": "party.cargo-owner",
+  "targetRef": "role.shipper",
+  "label": "担任托运方"
+}

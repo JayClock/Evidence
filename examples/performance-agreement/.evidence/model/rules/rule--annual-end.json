@@ -1,0 +1,19 @@
+{
+  "type": "rule",
+  "id": "rule.annual-end",
+  "kind": "derivation",
+  "label": "年度指标适用年度考核截止时间",
+  "description": "年度指标适用年度考核截止时间",
+  "contextRef": "context.performance-contract",
+  "bindings": {
+    "agreement": {
+      "ref": "contract.performance-agreement"
+    }
+  },
+  "expression": "agreement.annual_deadline",
+  "resultType": "timestamp",
+  "target": {
+    "entityRef": "request.annual-target",
+    "attribute": "expired_at"
+  }
+}

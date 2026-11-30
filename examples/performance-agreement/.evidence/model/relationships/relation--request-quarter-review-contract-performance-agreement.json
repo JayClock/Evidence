@@ -1,0 +1,16 @@
+{
+  "type": "relationship",
+  "id": "relation.request.quarter-review-contract.performance-agreement",
+  "kind": "references",
+  "sourceRef": "request.quarter-review",
+  "targetRef": "contract.performance-agreement",
+  "label": "依据已签订的合同发起申请",
+  "sourceCardinality": {
+    "min": 0,
+    "max": "many"
+  },
+  "targetCardinality": {
+    "min": 1,
+    "max": 1
+  }
+}

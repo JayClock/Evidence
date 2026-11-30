@@ -16,7 +16,7 @@
     "desktop:make": "nx make desktop",
     "test:desktop": "nx test desktop",
     "evidence:inspect": "node apps/cli/dist/cli.js inspect",
-    "examples:verify": "node tools/check-fulfillment-actions.mjs && node tools/verify-fulfillment-examples.mjs",
+    "examples:verify": "node tools/check-domain-naming.mjs && node tools/check-fulfillment-actions.mjs && node tools/verify-fulfillment-examples.mjs",
     "api:setup": "node tools/oasdiff/setup.mjs",
     "evidence:export": "node apps/cli/dist/cli.js export",
     "evidence:diff": "node apps/cli/dist/cli.js diff"

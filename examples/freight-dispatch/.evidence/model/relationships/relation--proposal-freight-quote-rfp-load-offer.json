@@ -1,0 +1,16 @@
+{
+  "type": "relationship",
+  "id": "relation.proposal.freight-quote-rfp.load-offer",
+  "kind": "references",
+  "sourceRef": "proposal.freight-quote",
+  "targetRef": "rfp.load-offer",
+  "label": "按指定装卸地点报出运价",
+  "sourceCardinality": {
+    "min": 0,
+    "max": 1
+  },
+  "targetCardinality": {
+    "min": 1,
+    "max": 1
+  }
+}

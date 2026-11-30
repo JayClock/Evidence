@@ -1,0 +1,19 @@
+{
+  "type": "rule",
+  "id": "rule.delivery-deadline",
+  "kind": "derivation",
+  "label": "沿用签发运单约定的送达时刻",
+  "description": "沿用签发运单约定的送达时刻",
+  "contextRef": "context.waybill-fulfillment",
+  "bindings": {
+    "bill": {
+      "ref": "contract.waybill"
+    }
+  },
+  "expression": "bill.deliver_by",
+  "resultType": "timestamp",
+  "target": {
+    "entityRef": "request.unloading",
+    "attribute": "expired_at"
+  }
+}

@@ -1,0 +1,33 @@
+meta {
+  name: credit-quarter-and-year#unreviewed-lock
+  type: http
+  seq: 5
+}
+
+post {
+  url: {{host}}/performance-agreements/{{capture_1_1_1}}/quarterly-targets/{{capture_1_3_1}}/confirmation
+  body: json
+  auth: none
+}
+
+headers {
+  Content-Type: application/json
+  x-evidence-role: role.reviewer
+  x-evidence-asof: {{asOf_4}}
+}
+
+body:json {
+  {
+    "id": "credit-quarter-and-year-unreviewed-lock"
+  }
+}
+
+assert {
+  res.status: eq 409
+  res.body?.error: eq "REVIEW_REQUIRED"
+}
+
+settings {
+  followRedirects: false
+  timeout: 5000
+}

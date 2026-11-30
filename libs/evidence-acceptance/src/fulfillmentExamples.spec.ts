@@ -1,198 +1,286 @@
 import { fileURLToPath } from 'node:url';
 import { expect, it } from 'vitest';
-import { buildDelivery, halLinksFor } from '@evidence-poc/evidence-api';
+import { buildDelivery } from '@evidence-poc/evidence-api';
 import { operationFor } from '@evidence-poc/evidence-api/testing';
+import { evaluateRuleOnExample } from '@evidence-poc/evidence-cel';
 import { readModelDirectory } from '@evidence-poc/evidence-model-io';
-import { projectAcceptanceTests } from './delivery/scenarioProjector.js';
+import {
+  projectAcceptanceTests,
+  type AcceptanceFlow,
+} from './delivery/scenarioProjector.js';
 
 async function loadExample(name: string) {
-  const file = new URL(
-    `../../../examples/${name}/.evidence/model`,
-    import.meta.url,
+  const { document, issues } = await readModelDirectory(
+    fileURLToPath(
+      new URL(`../../../examples/${name}/.evidence/model`, import.meta.url),
+    ),
   );
-  const parsed = await readModelDirectory(fileURLToPath(file));
-  expect(parsed.issues).toEqual([]);
-  const snapshot = buildDelivery(parsed.document);
+  expect(issues).toEqual([]);
+  const snapshot = buildDelivery(document);
   expect(snapshot.diagnostics).toEqual([]);
-  return { snapshot, flows: projectAcceptanceTests(parsed.document).flows };
+  expect(snapshot.openapi.openapi).toBe('3.1.0');
+  const { flows } = projectAcceptanceTests(document);
+  const flow = (id: string) => flows.find((item) => item.id === id)!;
+  const evaluate = (
+    id: string,
+    bindings: Record<string, unknown>,
+    asOf: string,
+  ) =>
+    evaluateRuleOnExample(
+      document,
+      document.rules.find((rule) => rule.id === id)!,
+      { bindings, asOf },
+    );
+  return { document, snapshot, flow, evaluate };
 }
 
-it('keeps advertising payment and full lifecycle as separate acceptance flows', async () => {
-  const { snapshot, flows } = await loadExample('digital-advertising');
-  const payment = flows.find(({ id }) => id === 'prepayment-only')!;
-  expect(payment.steps.map(({ route }) => route.purpose)).toEqual([
-    'sign',
-    'request',
-    'confirm',
-  ]);
-  expect(payment.steps[2]).toMatchObject({
-    actingRoleRef: 'role.payment-gateway',
-    route: {
-      path: '/ads-promotion-orders/{contractId}/payment/confirmation',
-      itemPath: '/payments/{paymentId}',
-    },
-  });
+const step = (flow: AcceptanceFlow, ref: string) =>
+  flow.steps.find((item) => item.ref === ref)!;
 
-  const full = flows.find(({ id }) => id === 'negotiation-to-daily-report')!;
-  const sign = full.steps[2]!.route;
-  expect(sign.path).toBe(
-    '/ads-promotion-inquiries/{inquiryId}/ads-promotion-proposal/ads-promotion-orders',
-  );
-  expect(sign.itemPath).toBe('/ads-promotion-orders/{contractId}');
-  const [submit, publish] = full.steps.slice(-2);
-  expect(submit).toMatchObject({
-    status: 202,
-    route: {
-      entityRef: 'request.daily-report',
-      path: '/ads-promotion-orders/{contractId}/daily-reports',
-    },
-  });
-  expect(publish).toMatchObject({
-    status: 201,
-    route: {
-      entityRef: 'confirmation.daily-report',
-      path: '/ads-promotion-orders/{contractId}/daily-reports/{reportId}/confirmation',
-    },
-  });
-  expect(publish!.parameters.reportId).toBeDefined();
-  expect(submit!.captures[publish!.parameters.reportId!]).toBe('$.id');
-  const monitor = snapshot.routes.find(
-    ({ id }) => id === 'route.read.request.daily-report',
-  )!;
-  const report = snapshot.routes.find(
-    ({ id }) => id === 'route.read.confirmation.daily-report',
-  )!;
-  const submission = operationFor(snapshot, submit!.route.id);
-  expect(submission.responses['201']).toBeUndefined();
-  expect(submission.responses['202']!.headers!.Location).toMatchObject({
-    required: true,
-    'x-evidence-uri-template': monitor.path,
-  });
-  expect(halLinksFor(snapshot.hypermedia, submit!.route.id).self).toMatchObject(
-    { href: monitor.path },
-  );
-  expect(
-    halLinksFor(snapshot.hypermedia, monitor.id)[
-      'result:confirmation.daily-report'
-    ],
-  ).toMatchObject({ href: report.path, method: 'GET' });
-  expect(report.path).toBe('/daily-reports/{dailyReportId}');
-  expect(report.allowedPartyRoleRefs).toContain('role.advertiser');
-  expect(publish!.route.allowedPartyRoleRefs).toEqual(['role.agency']);
-  expect(
-    operationFor(snapshot, publish!.route.id).responses['201']!.headers!
-      .Location,
-  ).toMatchObject({ 'x-evidence-uri-template': report.path });
-});
-
-it('appends two distinct story receipts to one sprint, without replacing the baseline lock', async () => {
-  const { snapshot, flows } = await loadExample('agile-sprint');
-  const appends = flows[0]!.steps.filter(
-    ({ route }) => route.entityRef === 'confirmation.story',
-  );
-  expect(appends.map(({ inputs }) => inputs.story_id)).toEqual([
-    'story-52',
-    'story-53',
-  ]);
-  expect(appends.map(({ actingRoleRef }) => actingRoleRef)).toEqual([
-    'role.development-team',
-    'role.development-team',
-  ]);
-  expect(appends[0]!.parameters.contractId).toBe(
-    appends[1]!.parameters.contractId,
-  );
-  const path = '/iteration-plans/{contractId}/stories';
-  expect(appends.every(({ route }) => route.path === path)).toBe(true);
-  expect(snapshot.routes).toEqual(
+it('credits a subscription with the originating transfer receipt and closes the unpaid window', async () => {
+  const { document, flow, evaluate } = await loadExample('column-subscription');
+  expect(document.relationships).toEqual(
     expect.arrayContaining([
       expect.objectContaining({
-        method: 'POST',
-        path: '/iteration-plans/{contractId}/backlog/confirmation',
+        kind: 'plays_role',
+        sourceRef: 'confirmation.transfer',
+        targetRef: 'role.payment-proof',
       }),
       expect.objectContaining({
-        method: 'GET',
-        path,
-        responseShape: 'collection',
-        itemPath: '/stories/{storyId}',
-      }),
-      expect.objectContaining({
-        method: 'GET',
-        path: '/stories/{storyId}',
-        responseShape: 'item',
+        kind: 'references',
+        sourceRef: 'confirmation.subscription-payment',
+        targetRef: 'role.payment-proof',
       }),
     ]),
   );
+  const paid = flow('subscribe-and-open');
+  const transfer = step(paid, 'subscribe-and-open#transfer');
+  const posting = step(paid, 'subscribe-and-open#post');
+  expect(transfer.route.contextRef).toBe('context.third-party-payment');
+  expect(posting.route.contextRef).toBe('context.content-subscription');
+  expect(posting.assertions).toMatchObject({
+    '$["receipt_id"]': transfer.inputs.id,
+    '$["paid_minor"]': 3900,
+  });
+  expect(posting.inputs).not.toHaveProperty('paid_minor');
+  expect(paid.steps.at(-1)?.route.entityRef).toBe('confirmation.access');
+  const overdue = flow('unpaid-at-deadline');
+  expect(overdue.steps.at(-1)).toMatchObject({
+    status: 409,
+    assertions: { '$.error': 'PAYMENT_WINDOW_CLOSED' },
+  });
+  const bill = {
+    amount_due_minor: 3900,
+    started_at: '2026-07-06T09:00:00Z',
+    expired_at: '2026-07-07T09:00:00Z',
+  };
+  expect(
+    evaluate('rule.payment-expired', { bill, postings: [] }, bill.expired_at),
+  ).toBe(false);
+  expect(
+    evaluate(
+      'rule.payment-expired',
+      { bill, postings: [] },
+      overdue.steps.at(-1)!.asOf,
+    ),
+  ).toBe(true);
 });
 
-it('credits the same revenue receipt to a quarterly request and the annual singleton', async () => {
-  const { snapshot, flows } = await loadExample('shared-settlement');
-  const steps = flows[0]!.steps;
-  const quarter = steps.find(
-    ({ route }) => route.entityRef === 'request.quarterly-target',
-  )!;
-  const year = steps.find(
-    ({ route }) => route.entityRef === 'request.annual-target',
-  )!;
-  const receipts = steps.filter(
-    ({ route }) => route.entityRef === 'confirmation.revenue',
+it('signs commodity orders directly and from a quotation while keeping the total server-derived', async () => {
+  const { snapshot, flow } = await loadExample('commodity-rfp');
+  for (const [id, path, total] of [
+    ['direct-order', '/commodity-orders', 4500],
+    [
+      'order-from-quotation',
+      '/inquiries/{inquiryId}/quotation/commodity-orders',
+      15000,
+    ],
+  ] as const) {
+    const order = flow(id);
+    const sign = step(order, `${id}#sign`);
+    expect(sign.route.path).toBe(path);
+    expect(sign.route.itemPath).toBe('/commodity-orders/{contractId}');
+    expect(sign.assertions['$["total_amount_minor"]']).toBe(total);
+    const input = operationFor(snapshot, sign.route.id).requestBody!.content[
+      'application/json'
+    ]!.schema;
+    expect(input.properties).not.toHaveProperty('total_amount_minor');
+    expect(step(order, `${id}#reject-price-override`)).toMatchObject({
+      status: 422,
+      inputs: { total_amount_minor: 1 },
+    });
+    expect(order.steps.at(-1)?.assertions['$["delivered_quantity"]']).toBe(
+      sign.inputs.quantity,
+    );
+  }
+  const quoted = flow('order-from-quotation');
+  expect(
+    step(quoted, 'order-from-quotation#inquire').assertions['$["expired_at"]'],
+  ).toBe('2026-07-05T09:00:00Z');
+  expect(
+    step(quoted, 'order-from-quotation#quote').assertions['$["expired_at"]'],
+  ).toBe('2026-07-04T11:00:00Z');
+});
+
+it('branches after membership activation and refunds only the original payment during the cooling period', async () => {
+  const { flow, evaluate } = await loadExample('video-vip-membership');
+  const purchase = flow('purchase-and-activate');
+  const fork = flow('cooling-off-refund');
+  expect(fork.steps.slice(0, 5).map(({ ref }) => ref)).toEqual(
+    purchase.steps.slice(0, 5).map(({ ref }) => ref),
+  );
+  const payment = step(fork, 'purchase-and-activate#paid');
+  expect(payment.actingRoleRef).toBe('role.payment-channel');
+  expect(
+    step(purchase, 'purchase-and-activate#activated').assertions[
+      '$["active_until"]'
+    ],
+  ).toBe('2026-07-01T10:00:00Z');
+  expect(purchase.steps.at(-1)?.assertions['$["active_until"]']).toBe(
+    '2026-07-31T10:00:00Z',
+  );
+  expect(step(fork, 'cooling-off-refund#excess-refund')).toMatchObject({
+    status: 422,
+    inputs: { requested_minor: 3500 },
+  });
+  expect(fork.steps.at(-1)?.assertions).toMatchObject({
+    '$["original_transaction_id"]': payment.inputs.transaction_id,
+    '$["refunded_minor"]': 3000,
+  });
+  const eligible = (amount: number, started_at: string) =>
+    evaluate(
+      'rule.refund-eligible',
+      {
+        request: {
+          requested_minor: amount,
+          started_at,
+          expired_at: '2026-06-08T09:00:00Z',
+        },
+        payment: { paid_minor: 3000, confirmed_at: payment.asOf },
+      },
+      started_at,
+    );
+  expect(eligible(3000, '2026-06-08T09:00:00Z')).toBe(true);
+  expect(eligible(3001, payment.asOf)).toBe(false);
+  expect(eligible(3000, '2026-06-08T09:00:01Z')).toBe(false);
+});
+
+it('carries actual unloading time through signoff, settlement and invoicing in both freight stories', async () => {
+  const { document, flow, evaluate } = await loadExample('freight-dispatch');
+  expect(
+    document.entities.filter((entity) => entity.category === 'participant'),
+  ).toHaveLength(3);
+  expect(
+    document.stories.find(({ id }) => id === 'late-settlement')?.forkedFrom,
+  ).toMatchObject({
+    storyId: 'on-time-settlement',
+    stepId: 'unload',
+    triggerRuleRef: 'rule.late-arrival',
+  });
+  for (const [id, days, net] of [
+    ['on-time-settlement', 0, 85000],
+    ['late-settlement', 2, 80000],
+  ] as const) {
+    const journey = flow(id);
+    expect(step(journey, 'on-time-settlement#matched').actingRoleRef).toBe(
+      'role.matching-service',
+    );
+    expect(step(journey, `${id}#arrived`).assertions['$["late_days"]']).toBe(
+      days,
+    );
+    const settle = step(journey, `${id}#settle`);
+    expect(settle.inputs.signoff_id).toBe(
+      step(journey, `${id}#signed`).inputs.id,
+    );
+    expect(settle.assertions).toMatchObject({
+      '$["penalty_minor"]': 85000 - net,
+      '$["payable_minor"]': net,
+    });
+    expect(step(journey, `${id}#paid`).assertions['$["paid_minor"]']).toBe(net);
+    expect(
+      step(journey, `${id}#issued`).assertions['$["invoiced_minor"]'],
+    ).toBe(net);
+    expect(
+      journey.steps
+        .filter(({ status }) => status >= 400)
+        .map(({ status }) => status),
+    ).toEqual([422, 409]);
+  }
+  expect(
+    evaluate(
+      'rule.late-deduction',
+      {
+        arrival: { late_days: 40 },
+        bill: { daily_penalty_minor: 2500, freight_minor: 85000 },
+      },
+      '2026-09-15T09:00:00Z',
+    ),
+  ).toBe(85000);
+});
+
+it('aggregates distinct outcomes per target and locks the quarter with its own review receipt', async () => {
+  const { snapshot, flow, evaluate } = await loadExample(
+    'performance-agreement',
+  );
+  const journey = flow('credit-quarter-and-year');
+  const receipts = journey.steps.filter(
+    ({ route }) => route.entityRef === 'confirmation.achievement',
   );
   expect(receipts).toHaveLength(1);
-  expect(receipts[0]!.inputs.request_ids).toEqual([
+  const receipt = receipts[0]!;
+  const quarter = step(journey, 'credit-quarter-and-year#quarter');
+  const annual = step(journey, 'credit-quarter-and-year#annual');
+  expect(receipt.inputs.request_ids).toEqual([
     quarter.inputs.id,
-    year.inputs.id,
+    annual.inputs.id,
   ]);
-  expect(receipts[0]!.route.path).toBe('/revenues');
-  const schema = operationFor(snapshot, receipts[0]!.route.id).requestBody!
-    .content['application/json']!.schema;
+  const routes = snapshot.routes.filter(
+    ({ entityRef }) => entityRef === receipt.route.entityRef,
+  );
+  expect(
+    routes.filter(({ method }) => method === 'POST').map(({ path }) => path),
+  ).toEqual(['/achievements']);
+  const schema = operationFor(snapshot, receipt.route.id).requestBody!.content[
+    'application/json'
+  ]!.schema;
   expect(schema.required).toContain('request_ids');
   expect(schema.properties!.request_ids).toMatchObject({
     type: 'array',
     uniqueItems: true,
-    items: { type: 'string' },
   });
-  const routes = snapshot.routes.filter(
-    ({ entityRef }) => entityRef === 'confirmation.revenue',
-  );
-  expect(
-    routes.filter(({ method }) => method === 'POST').map(({ path }) => path),
-  ).toEqual(['/revenues']);
-  for (const requestPath of [quarter.route.itemPath, year.route.itemPath]) {
+  const fact = { ...receipt.inputs, confirmed_at: receipt.asOf };
+  for (const target of [quarter, annual]) {
     expect(routes).toContainEqual(
       expect.objectContaining({
         method: 'GET',
-        path: requestPath + '/revenues',
-        responseShape: 'collection',
-        itemPath: '/revenues/{revenueId}',
+        path: target.route.itemPath + '/achievements',
       }),
     );
+    const goal = {
+      ...target.inputs,
+      required_count: 2,
+      started_at: target.asOf,
+      expired_at: target.assertions['$["expired_at"]'],
+    };
+    const completed = (other: Record<string, unknown>) =>
+      evaluate(
+        `rule.${target.route.entityRef}-completed`,
+        { goal, receipts: [fact, { ...fact, ...other }] },
+        receipt.asOf,
+      );
+    expect(completed({ outcome_id: 'second-handover' })).toBe(true);
+    expect(completed({})).toBe(false);
+    expect(
+      completed({ outcome_id: 'different-goal', request_ids: ['other'] }),
+    ).toBe(false);
   }
-  expect([
-    quarter.actingRoleRef,
-    year.actingRoleRef,
-    receipts[0]!.actingRoleRef,
-  ]).toEqual(['role.account-owner', 'role.account-owner', 'role.finance']);
-  const closeRequest = steps.find(
-    ({ route }) => route.entityRef === 'request.quarter-close',
-  )!;
-  expect(closeRequest).toMatchObject({
-    actingRoleRef: 'role.finance',
-    inputs: { quarterly_target_id: quarter.inputs.id },
+  expect(
+    step(journey, 'credit-quarter-and-year#unreviewed-lock'),
+  ).toMatchObject({
+    status: 409,
+    assertions: { '$.error': 'REVIEW_REQUIRED' },
   });
-  expect(steps.at(-2)).toMatchObject({
-    actingRoleRef: 'role.account-owner',
-    route: {
-      entityRef: 'confirmation.quarter-review',
-      path: closeRequest.route.itemPath + '/confirmation',
-    },
-  });
-  expect(steps.at(-1)).toMatchObject({
-    actingRoleRef: 'role.finance',
-    route: {
-      entityRef: 'confirmation.quarter-close',
-      path: quarter.route.itemPath + '/confirmation',
-    },
-  });
-  expect(steps.at(-1)!.assertions['$["revenue_confirmation_id"]']).toBe(
-    receipts[0]!.inputs.id,
+  expect(journey.steps.at(-1)?.assertions['$["review_id"]']).toBe(
+    step(journey, 'credit-quarter-and-year#reviewed').inputs.id,
   );
 });

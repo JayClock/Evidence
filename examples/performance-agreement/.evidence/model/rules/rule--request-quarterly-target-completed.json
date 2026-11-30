@@ -1,0 +1,19 @@
+{
+  "type": "rule",
+  "id": "rule.request.quarterly-target-completed",
+  "kind": "completion",
+  "label": "季度按本窗口关联的不同项目成果数核销，重复登记的成果须先复核",
+  "description": "季度按本窗口关联的不同项目成果数核销，重复登记的成果须先复核",
+  "contextRef": "context.performance-contract",
+  "bindings": {
+    "goal": {
+      "ref": "request.quarterly-target"
+    },
+    "receipts": {
+      "ref": "confirmation.achievement",
+      "cardinality": "many"
+    }
+  },
+  "expression": "cel.bind(credited, receipts.filter(r, goal.id in r.request_ids && r.confirmed_at >= goal.started_at && r.confirmed_at <= goal.expired_at), size(credited) >= goal.required_count && credited.all(r, credited.exists_one(other, other.outcome_id == r.outcome_id)))",
+  "resultType": "bool"
+}

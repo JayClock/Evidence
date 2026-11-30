@@ -1,0 +1,43 @@
+meta {
+  name: credit-quarter-and-year#quarter
+  type: http
+  seq: 3
+}
+
+post {
+  url: {{host}}/performance-agreements/{{capture_1_1_1}}/quarterly-targets
+  body: json
+  auth: none
+}
+
+headers {
+  Content-Type: application/json
+  x-evidence-role: role.goal-owner
+  x-evidence-asof: {{asOf_2}}
+}
+
+body:json {
+  {
+    "id": "credit-quarter-and-year-quarter",
+    "quarter": 1,
+    "required_count": 1
+  }
+}
+
+vars:post-response {
+  capture_1_3_1: res.body?.id
+}
+
+assert {
+  res.status: eq 201
+  res.body?.expired_at: eq "2026-03-31T23:59:00Z"
+  res.body?.id: eq "credit-quarter-and-year-quarter"
+  res.body?.quarter: eq 1
+  res.body?.required_count: eq 1
+  res.body?.started_at: eq "2026-01-01T10:00:00Z"
+}
+
+settings {
+  followRedirects: false
+  timeout: 5000
+}

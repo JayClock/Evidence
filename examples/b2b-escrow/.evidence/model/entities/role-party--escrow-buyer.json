@@ -1,8 +1,0 @@
-{
-  "type": "entity",
-  "id": "role.escrow-buyer",
-  "category": "role",
-  "kind": "party",
-  "contextRef": "context.escrow",
-  "label": "买方（Buyer）"
-}

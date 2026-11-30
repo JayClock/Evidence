@@ -1,0 +1,8 @@
+{
+  "type": "relationship",
+  "id": "relation.party.business-unit-role.goal-owner",
+  "kind": "plays_role",
+  "sourceRef": "party.business-unit",
+  "targetRef": "role.goal-owner",
+  "label": "担任业绩负责人"
+}

@@ -1,0 +1,19 @@
+{
+  "type": "rule",
+  "id": "rule.freight-paid",
+  "kind": "derivation",
+  "label": "按结算单应付运费结清",
+  "description": "按结算单应付运费结清",
+  "contextRef": "context.freight-settlement",
+  "bindings": {
+    "statement": {
+      "ref": "contract.freight-settlement"
+    }
+  },
+  "expression": "statement.payable_minor",
+  "resultType": "int",
+  "target": {
+    "entityRef": "confirmation.freight-payment",
+    "attribute": "paid_minor"
+  }
+}

@@ -1,0 +1,22 @@
+{
+  "type": "rule",
+  "id": "rule.late-days",
+  "kind": "derivation",
+  "label": "超过送达时刻后按每满或不足二十四小时计一天",
+  "description": "超过送达时刻后按每满或不足二十四小时计一天",
+  "contextRef": "context.waybill-fulfillment",
+  "bindings": {
+    "arrival": {
+      "ref": "confirmation.unloading"
+    },
+    "delivery": {
+      "ref": "request.unloading"
+    }
+  },
+  "expression": "arrival.confirmed_at <= delivery.expired_at ? 0 : ((arrival.confirmed_at - delivery.expired_at).getMilliseconds() + 86399999) / 86400000",
+  "resultType": "int",
+  "target": {
+    "entityRef": "confirmation.unloading",
+    "attribute": "late_days"
+  }
+}

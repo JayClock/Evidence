@@ -1,0 +1,7 @@
+{
+  "type": "entity",
+  "id": "party.cargo-owner",
+  "category": "participant",
+  "kind": "party",
+  "label": "托运货主（Cargo Owner）"
+}

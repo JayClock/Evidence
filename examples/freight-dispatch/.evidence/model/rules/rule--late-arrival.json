@@ -1,0 +1,18 @@
+{
+  "type": "rule",
+  "id": "rule.late-arrival",
+  "kind": "breach",
+  "label": "司机确认卸货的时间超过运单约定送达时间",
+  "description": "司机确认卸货的时间超过运单约定送达时间",
+  "contextRef": "context.waybill-fulfillment",
+  "bindings": {
+    "arrival": {
+      "ref": "confirmation.unloading"
+    },
+    "delivery": {
+      "ref": "request.unloading"
+    }
+  },
+  "expression": "arrival.confirmed_at > delivery.expired_at",
+  "resultType": "bool"
+}

@@ -1,8 +1,0 @@
-{
-  "type": "relationship",
-  "id": "relation.party.escrow-role.escrow-escrow",
-  "kind": "plays_role",
-  "sourceRef": "party.escrow",
-  "targetRef": "role.escrow-escrow",
-  "label": "plays_role"
-}

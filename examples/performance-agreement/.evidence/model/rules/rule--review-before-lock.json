@@ -1,0 +1,27 @@
+{
+  "type": "rule",
+  "id": "rule.review-before-lock",
+  "kind": "precondition",
+  "label": "锁账必须有同季度复核回执且已核验该季成果",
+  "description": "锁账必须有同季度复核回执且已核验该季成果",
+  "contextRef": "context.performance-contract",
+  "bindings": {
+    "quarter": {
+      "ref": "request.quarterly-target"
+    },
+    "review": {
+      "ref": "request.quarter-review"
+    },
+    "reviewed": {
+      "ref": "confirmation.quarter-review"
+    },
+    "lock": {
+      "ref": "confirmation.quarter-lock"
+    },
+    "achievement": {
+      "ref": "confirmation.achievement"
+    }
+  },
+  "expression": "review.quarter_id == quarter.id && reviewed.achievement_id == achievement.id && quarter.id in achievement.request_ids && lock.review_id == reviewed.id && lock.confirmed_at >= reviewed.confirmed_at",
+  "resultType": "bool"
+}

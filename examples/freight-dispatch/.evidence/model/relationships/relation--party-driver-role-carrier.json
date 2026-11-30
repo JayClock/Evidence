@@ -1,0 +1,8 @@
+{
+  "type": "relationship",
+  "id": "relation.party.driver-role.carrier",
+  "kind": "plays_role",
+  "sourceRef": "party.driver",
+  "targetRef": "role.carrier",
+  "label": "担任承运方"
+}

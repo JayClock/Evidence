@@ -1,0 +1,18 @@
+{
+  "type": "rule",
+  "id": "rule.waybill-quote",
+  "kind": "precondition",
+  "label": "在报价期限内按中选运价和送达时间签发运单",
+  "description": "在报价期限内按中选运价和送达时间签发运单",
+  "contextRef": "context.waybill-fulfillment",
+  "bindings": {
+    "bill": {
+      "ref": "contract.waybill"
+    },
+    "quote": {
+      "ref": "proposal.freight-quote"
+    }
+  },
+  "expression": "bill.signed_at >= quote.started_at && bill.signed_at <= quote.expired_at && bill.base_minor == quote.base_minor && bill.surcharge_minor == quote.surcharge_minor && bill.deliver_by == quote.deliver_by",
+  "resultType": "bool"
+}

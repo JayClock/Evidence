@@ -1,0 +1,22 @@
+{
+  "type": "rule",
+  "id": "rule.net-freight",
+  "kind": "derivation",
+  "label": "应付运费等于运单总运费减去逾期扣款",
+  "description": "应付运费等于运单总运费减去逾期扣款",
+  "contextRef": "context.freight-settlement",
+  "bindings": {
+    "statement": {
+      "ref": "contract.freight-settlement"
+    },
+    "bill": {
+      "ref": "contract.waybill"
+    }
+  },
+  "expression": "bill.freight_minor - statement.penalty_minor",
+  "resultType": "int",
+  "target": {
+    "entityRef": "contract.freight-settlement",
+    "attribute": "payable_minor"
+  }
+}

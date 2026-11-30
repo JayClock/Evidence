@@ -1,0 +1,34 @@
+{
+  "type": "entity",
+  "id": "confirmation.cargo-signoff",
+  "category": "evidence",
+  "kind": "fulfillment_confirmation",
+  "label": "货主签收回执（Cargo Signoff）",
+  "contextRef": "context.waybill-fulfillment",
+  "responsibleRoleRef": "role.shipper",
+  "attributes": [
+    {
+      "name": "id",
+      "label": "凭证编号",
+      "meaning": "凭证编号",
+      "valueType": "id",
+      "required": true
+    },
+    {
+      "name": "confirmed_at",
+      "label": "确认时间",
+      "meaning": "确认时间",
+      "valueType": "timestamp",
+      "required": true,
+      "keyData": true,
+      "timeRole": "occurrence"
+    },
+    {
+      "name": "seal_id",
+      "label": "货主签收的封签号",
+      "meaning": "货主签收的封签号",
+      "valueType": "id",
+      "required": true
+    }
+  ]
+}

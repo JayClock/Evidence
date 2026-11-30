@@ -1,0 +1,45 @@
+{
+  "type": "entity",
+  "id": "request.annual-target",
+  "category": "evidence",
+  "kind": "fulfillment_request",
+  "label": "年度成果指标（Annual Outcome Target）",
+  "contextRef": "context.performance-contract",
+  "responsibleRoleRef": "role.goal-owner",
+  "fulfillmentAction": "登记达到年度指标的项目成果",
+  "attributes": [
+    {
+      "name": "id",
+      "label": "凭证编号",
+      "meaning": "凭证编号",
+      "valueType": "id",
+      "required": true
+    },
+    {
+      "name": "started_at",
+      "label": "发起时间",
+      "meaning": "发起时间",
+      "valueType": "timestamp",
+      "required": true,
+      "keyData": true,
+      "timeRole": "start"
+    },
+    {
+      "name": "expired_at",
+      "label": "截止时间",
+      "meaning": "截止时间",
+      "valueType": "timestamp",
+      "required": true,
+      "keyData": true,
+      "timeRole": "deadline",
+      "derivedByRuleRef": "rule.annual-end"
+    },
+    {
+      "name": "required_count",
+      "label": "需验收的项目数",
+      "meaning": "需验收的项目数",
+      "valueType": "int",
+      "required": true
+    }
+  ]
+}

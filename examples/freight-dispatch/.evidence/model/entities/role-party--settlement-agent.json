@@ -1,0 +1,8 @@
+{
+  "type": "entity",
+  "id": "role.settlement-agent",
+  "category": "role",
+  "kind": "party",
+  "label": "结算开票方（Settlement Agent）",
+  "contextRef": "context.freight-settlement"
+}

@@ -1,0 +1,51 @@
+{
+  "type": "entity",
+  "id": "contract.performance-agreement",
+  "category": "evidence",
+  "kind": "contract",
+  "label": "年度绩效承诺书（Annual Performance Agreement）",
+  "contextRef": "context.performance-contract",
+  "roleRefs": [
+    "role.goal-owner",
+    "role.reviewer"
+  ],
+  "attributes": [
+    {
+      "name": "id",
+      "label": "凭证编号",
+      "meaning": "凭证编号",
+      "valueType": "id",
+      "required": true
+    },
+    {
+      "name": "signed_at",
+      "label": "签订时间",
+      "meaning": "签订时间",
+      "valueType": "timestamp",
+      "required": true,
+      "keyData": true,
+      "timeRole": "occurrence"
+    },
+    {
+      "name": "fiscal_year",
+      "label": "考核年度",
+      "meaning": "考核年度",
+      "valueType": "int",
+      "required": true
+    },
+    {
+      "name": "annual_deadline",
+      "label": "年度截止时间",
+      "meaning": "年度截止时间",
+      "valueType": "timestamp",
+      "required": true
+    },
+    {
+      "name": "quarter_deadlines",
+      "label": "四个季度的考核截止时间",
+      "meaning": "按第一至第四季度顺序列出 UTC 截止时间",
+      "valueType": "list",
+      "required": true
+    }
+  ]
+}

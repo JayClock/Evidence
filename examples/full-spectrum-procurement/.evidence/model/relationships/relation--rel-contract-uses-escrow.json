@@ -1,9 +1,0 @@
-{
-  "type": "relationship",
-  "id": "rel-contract-uses-escrow",
-  "kind": "references",
-  "flowKind": "primary",
-  "sourceRef": "doc-procurement-contract",
-  "targetRef": "role-escrow-custody",
-  "label": "采购合同约定使用资金托管服务"
-}

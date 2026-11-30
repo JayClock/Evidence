@@ -1,0 +1,16 @@
+{
+  "type": "relationship",
+  "id": "relation.request.quarter-review-request.quarterly-target",
+  "kind": "references",
+  "sourceRef": "request.quarter-review",
+  "targetRef": "request.quarterly-target",
+  "label": "复核本季度指标",
+  "sourceCardinality": {
+    "min": 0,
+    "max": 1
+  },
+  "targetCardinality": {
+    "min": 1,
+    "max": 1
+  }
+}

@@ -1,7 +1,0 @@
-{
-  "type": "entity",
-  "id": "party.buyer",
-  "category": "participant",
-  "kind": "party",
-  "label": "买方（Buyer）"
-}

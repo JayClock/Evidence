@@ -139,10 +139,11 @@ it('renders deep equality, literal strings, 202 Location and exact decimal value
 });
 
 it.each([
-  'agile-sprint',
-  'b2b-escrow',
-  'digital-advertising',
-  'shared-settlement',
+  'column-subscription',
+  'commodity-rfp',
+  'video-vip-membership',
+  'freight-dispatch',
+  'performance-agreement',
 ])(
   'renders all %s acceptance requests as native Bru syntax',
   async (example) => {

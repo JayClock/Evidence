@@ -1,0 +1,21 @@
+{
+  "type": "rule",
+  "id": "rule.review-quarter",
+  "kind": "precondition",
+  "label": "送审成果必须关联所指定的季度指标",
+  "description": "送审成果必须关联所指定的季度指标",
+  "contextRef": "context.performance-contract",
+  "bindings": {
+    "review": {
+      "ref": "request.quarter-review"
+    },
+    "quarter": {
+      "ref": "request.quarterly-target"
+    },
+    "achievement": {
+      "ref": "confirmation.achievement"
+    }
+  },
+  "expression": "review.quarter_id == quarter.id && review.achievement_id == achievement.id && quarter.id in achievement.request_ids",
+  "resultType": "bool"
+}

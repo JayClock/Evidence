@@ -1,8 +1,0 @@
-{
-  "type": "relationship",
-  "id": "relation.party.seller-role.fulfillment-seller",
-  "kind": "plays_role",
-  "sourceRef": "party.seller",
-  "targetRef": "role.fulfillment-seller",
-  "label": "plays_role"
-}

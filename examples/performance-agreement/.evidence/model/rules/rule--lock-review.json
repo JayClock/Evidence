@@ -1,0 +1,19 @@
+{
+  "type": "rule",
+  "id": "rule.lock-review",
+  "kind": "derivation",
+  "label": "锁账须引用本次季度复核回执",
+  "description": "锁账须引用本次季度复核回执",
+  "contextRef": "context.performance-contract",
+  "bindings": {
+    "reviewed": {
+      "ref": "confirmation.quarter-review"
+    }
+  },
+  "expression": "reviewed.id",
+  "resultType": "id",
+  "target": {
+    "entityRef": "confirmation.quarter-lock",
+    "attribute": "review_id"
+  }
+}

@@ -1,0 +1,22 @@
+{
+  "type": "rule",
+  "id": "rule.late-deduction",
+  "kind": "derivation",
+  "label": "按逾期天数扣款，最多扣除本单总运费",
+  "description": "按逾期天数扣款，最多扣除本单总运费",
+  "contextRef": "context.freight-settlement",
+  "bindings": {
+    "arrival": {
+      "ref": "confirmation.unloading"
+    },
+    "bill": {
+      "ref": "contract.waybill"
+    }
+  },
+  "expression": "cel.bind(deduction, arrival.late_days * bill.daily_penalty_minor, deduction < bill.freight_minor ? deduction : bill.freight_minor)",
+  "resultType": "int",
+  "target": {
+    "entityRef": "contract.freight-settlement",
+    "attribute": "penalty_minor"
+  }
+}

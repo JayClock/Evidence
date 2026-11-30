@@ -1,8 +1,0 @@
-{
-  "type": "entity",
-  "id": "role.agency",
-  "category": "role",
-  "kind": "party",
-  "label": "广告代理商（Advertising Agency）",
-  "contextRef": "context.advertising-order"
-}

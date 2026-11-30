@@ -7,7 +7,6 @@ const examples = join(root, 'examples');
 let requests = 0;
 const issues = [];
 
-// Historical comparison workspaces are snapshots, not active examples.
 for (const entry of readdirSync(examples, { withFileTypes: true })) {
   if (!entry.isDirectory()) continue;
   const dir = join(examples, entry.name, '.evidence/model/entities');

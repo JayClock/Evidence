@@ -1,0 +1,16 @@
+{
+  "type": "relationship",
+  "id": "relation.request.unloading-confirmation.loading",
+  "kind": "references",
+  "sourceRef": "request.unloading",
+  "targetRef": "confirmation.loading",
+  "label": "凭已装货封签安排送达",
+  "sourceCardinality": {
+    "min": 0,
+    "max": 1
+  },
+  "targetCardinality": {
+    "min": 1,
+    "max": 1
+  }
+}

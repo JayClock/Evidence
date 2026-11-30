@@ -1,0 +1,203 @@
+{
+  "type": "story",
+  "id": "late-settlement",
+  "title": "延迟送达扣款结算",
+  "kind": "breach_branch",
+  "forkedFrom": {
+    "storyId": "on-time-settlement",
+    "stepId": "unload",
+    "reason": "司机在约定送达时间之后卸货",
+    "triggerRuleRef": "rule.late-arrival"
+  },
+  "steps": [
+    {
+      "id": "arrived",
+      "sequence": 1,
+      "actorRef": "role.carrier",
+      "activity": "核验封签并登记实际卸货时间",
+      "workObjectRef": "confirmation.unloading",
+      "targetActorRef": "role.shipper",
+      "asOf": "2026-08-04T11:00:00Z",
+      "basedOn": [
+        "on-time-settlement#unload"
+      ],
+      "values": {
+        "id": "late-settlement-arrived",
+        "seal_id": "seal-381",
+        "late_days": 2,
+        "confirmed_at": "2026-08-04T11:00:00Z"
+      }
+    },
+    {
+      "id": "ask-signoff",
+      "sequence": 2,
+      "actorRef": "role.carrier",
+      "activity": "请货主核对封签并签收",
+      "workObjectRef": "request.cargo-signoff",
+      "targetActorRef": "role.shipper",
+      "asOf": "2026-08-04T11:00:00Z",
+      "basedOn": [
+        "arrived"
+      ],
+      "values": {
+        "id": "late-settlement-ask-signoff",
+        "started_at": "2026-08-04T11:00:00Z",
+        "expired_at": "2026-08-05T11:00:00Z"
+      }
+    },
+    {
+      "id": "signed",
+      "sequence": 3,
+      "actorRef": "role.shipper",
+      "activity": "签收本次送达的货物",
+      "workObjectRef": "confirmation.cargo-signoff",
+      "targetActorRef": "role.carrier",
+      "asOf": "2026-08-04T12:00:00Z",
+      "basedOn": [
+        "ask-signoff"
+      ],
+      "values": {
+        "id": "late-settlement-signed",
+        "seal_id": "seal-381",
+        "confirmed_at": "2026-08-04T12:00:00Z"
+      }
+    },
+    {
+      "id": "settle",
+      "sequence": 4,
+      "actorRef": "role.freight-payer",
+      "activity": "签发运费结算单",
+      "workObjectRef": "contract.freight-settlement",
+      "targetActorRef": "role.settlement-agent",
+      "asOf": "2026-08-04T13:00:00Z",
+      "basedOn": [
+        "signed",
+        "arrived"
+      ],
+      "values": {
+        "id": "late-settlement-settle",
+        "signoff_id": "late-settlement-signed",
+        "penalty_minor": 5000,
+        "payable_minor": 80000,
+        "signed_at": "2026-08-04T13:00:00Z"
+      }
+    },
+    {
+      "id": "bill",
+      "sequence": 5,
+      "actorRef": "role.settlement-agent",
+      "activity": "申请支付结算运费",
+      "workObjectRef": "request.freight-payment",
+      "targetActorRef": "role.freight-payer",
+      "asOf": "2026-08-04T13:00:00Z",
+      "basedOn": [
+        "settle"
+      ],
+      "values": {
+        "id": "late-settlement-bill",
+        "started_at": "2026-08-04T13:00:00Z",
+        "expired_at": "2026-08-05T13:00:00Z"
+      }
+    },
+    {
+      "id": "forged-payment",
+      "sequence": 6,
+      "actorRef": "role.freight-payer",
+      "activity": "尝试自行填写结算运费",
+      "workObjectRef": "confirmation.freight-payment",
+      "targetActorRef": "role.settlement-agent",
+      "asOf": "2026-08-04T14:00:00Z",
+      "basedOn": [
+        "bill"
+      ],
+      "values": {
+        "id": "late-settlement-forged-payment",
+        "confirmed_at": "2026-08-04T14:00:00Z"
+      },
+      "expectedStatus": 422,
+      "inputs": {
+        "id": "late-settlement-forged-payment",
+        "paid_minor": 1
+      },
+      "expect": {
+        "$.error": "INVALID_INPUT"
+      }
+    },
+    {
+      "id": "paid",
+      "sequence": 7,
+      "actorRef": "role.freight-payer",
+      "activity": "确认支付结算运费",
+      "workObjectRef": "confirmation.freight-payment",
+      "targetActorRef": "role.settlement-agent",
+      "asOf": "2026-08-04T14:00:00Z",
+      "basedOn": [
+        "bill"
+      ],
+      "values": {
+        "id": "late-settlement-paid",
+        "paid_minor": 80000,
+        "confirmed_at": "2026-08-04T14:00:00Z"
+      }
+    },
+    {
+      "id": "invoice",
+      "sequence": 8,
+      "actorRef": "role.freight-payer",
+      "activity": "按已付金额申请开票",
+      "workObjectRef": "request.invoice",
+      "targetActorRef": "role.settlement-agent",
+      "asOf": "2026-08-04T15:00:00Z",
+      "basedOn": [
+        "paid"
+      ],
+      "values": {
+        "id": "late-settlement-invoice",
+        "started_at": "2026-08-04T15:00:00Z",
+        "expired_at": "2026-08-06T15:00:00Z"
+      }
+    },
+    {
+      "id": "issued",
+      "sequence": 9,
+      "actorRef": "role.settlement-agent",
+      "activity": "登记发票号码和票面金额",
+      "workObjectRef": "confirmation.invoice",
+      "targetActorRef": "role.freight-payer",
+      "asOf": "2026-08-04T16:00:00Z",
+      "basedOn": [
+        "invoice"
+      ],
+      "values": {
+        "id": "late-settlement-issued",
+        "invoice_number": "INV-882",
+        "invoiced_minor": 80000,
+        "confirmed_at": "2026-08-04T16:00:00Z"
+      }
+    },
+    {
+      "id": "duplicate-invoice",
+      "sequence": 10,
+      "actorRef": "role.settlement-agent",
+      "activity": "尝试对同一申请再次开票",
+      "workObjectRef": "confirmation.invoice",
+      "targetActorRef": "role.freight-payer",
+      "asOf": "2026-08-04T17:00:00Z",
+      "basedOn": [
+        "issued"
+      ],
+      "values": {
+        "id": "late-settlement-duplicate-invoice",
+        "confirmed_at": "2026-08-04T17:00:00Z"
+      },
+      "expectedStatus": 409,
+      "inputs": {
+        "id": "late-settlement-duplicate-invoice",
+        "invoice_number": "INV-duplicate"
+      },
+      "expect": {
+        "$.error": "ALREADY_INVOICED"
+      }
+    }
+  ]
+}

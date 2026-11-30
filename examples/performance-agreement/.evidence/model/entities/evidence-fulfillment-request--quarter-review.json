@@ -1,0 +1,52 @@
+{
+  "type": "entity",
+  "id": "request.quarter-review",
+  "category": "evidence",
+  "kind": "fulfillment_request",
+  "label": "季度复核申请（Quarterly Review Request）",
+  "contextRef": "context.performance-contract",
+  "responsibleRoleRef": "role.reviewer",
+  "fulfillmentAction": "复核本季成果归属及指标完成情况",
+  "attributes": [
+    {
+      "name": "id",
+      "label": "凭证编号",
+      "meaning": "凭证编号",
+      "valueType": "id",
+      "required": true
+    },
+    {
+      "name": "started_at",
+      "label": "发起时间",
+      "meaning": "发起时间",
+      "valueType": "timestamp",
+      "required": true,
+      "keyData": true,
+      "timeRole": "start"
+    },
+    {
+      "name": "expired_at",
+      "label": "截止时间",
+      "meaning": "截止时间",
+      "valueType": "timestamp",
+      "required": true,
+      "keyData": true,
+      "timeRole": "deadline",
+      "derivedByRuleRef": "rule.review-deadline"
+    },
+    {
+      "name": "quarter_id",
+      "label": "待核季度指标编号",
+      "meaning": "待核季度指标编号",
+      "valueType": "id",
+      "required": true
+    },
+    {
+      "name": "achievement_id",
+      "label": "送审的成果凭证编号",
+      "meaning": "送审的成果凭证编号",
+      "valueType": "id",
+      "required": true
+    }
+  ]
+}

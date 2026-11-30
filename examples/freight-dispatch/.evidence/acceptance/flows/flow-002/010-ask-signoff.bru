@@ -1,0 +1,35 @@
+meta {
+  name: on-time-settlement#ask-signoff
+  type: http
+  seq: 10
+}
+
+post {
+  url: {{host}}/waybills/{{capture_2_3_1}}/cargo-signoff
+  body: json
+  auth: none
+}
+
+headers {
+  Content-Type: application/json
+  x-evidence-role: role.carrier
+  x-evidence-asof: {{asOf_15}}
+}
+
+body:json {
+  {
+    "id": "on-time-settlement-ask-signoff"
+  }
+}
+
+assert {
+  res.status: eq 201
+  res.body?.expired_at: eq "2026-08-04T01:00:00Z"
+  res.body?.id: eq "on-time-settlement-ask-signoff"
+  res.body?.started_at: eq "2026-08-03T01:00:00Z"
+}
+
+settings {
+  followRedirects: false
+  timeout: 5000
+}

@@ -1,0 +1,19 @@
+{
+  "type": "rule",
+  "id": "rule.request.freight-payment-deadline",
+  "kind": "derivation",
+  "label": "运费支付申请自发起起 24 小时有效",
+  "description": "运费支付申请自发起起 24 小时有效",
+  "contextRef": "context.freight-settlement",
+  "bindings": {
+    "self": {
+      "ref": "request.freight-payment"
+    }
+  },
+  "expression": "self.started_at + duration(\"24h\")",
+  "resultType": "timestamp",
+  "target": {
+    "entityRef": "request.freight-payment",
+    "attribute": "expired_at"
+  }
+}

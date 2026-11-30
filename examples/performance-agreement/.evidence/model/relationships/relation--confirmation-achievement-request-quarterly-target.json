@@ -1,0 +1,16 @@
+{
+  "type": "relationship",
+  "id": "relation.confirmation.achievement-request.quarterly-target",
+  "kind": "references",
+  "sourceRef": "confirmation.achievement",
+  "targetRef": "request.quarterly-target",
+  "label": "对本次申请出具回执",
+  "sourceCardinality": {
+    "min": 0,
+    "max": "many"
+  },
+  "targetCardinality": {
+    "min": 1,
+    "max": 1
+  }
+}

@@ -1,0 +1,19 @@
+{
+  "type": "rule",
+  "id": "rule.review-deadline",
+  "kind": "derivation",
+  "label": "在季度考核截止前完成复核",
+  "description": "在季度考核截止前完成复核",
+  "contextRef": "context.performance-contract",
+  "bindings": {
+    "quarter": {
+      "ref": "request.quarterly-target"
+    }
+  },
+  "expression": "quarter.expired_at",
+  "resultType": "timestamp",
+  "target": {
+    "entityRef": "request.quarter-review",
+    "attribute": "expired_at"
+  }
+}

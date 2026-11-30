@@ -1,0 +1,42 @@
+meta {
+  name: late-settlement#settle
+  type: http
+  seq: 12
+}
+
+post {
+  url: {{host}}/freight-settlements
+  body: json
+  auth: none
+}
+
+headers {
+  Content-Type: application/json
+  x-evidence-role: role.freight-payer
+  x-evidence-asof: {{asOf_10}}
+}
+
+body:json {
+  {
+    "id": "late-settlement-settle",
+    "signoff_id": "late-settlement-signed"
+  }
+}
+
+vars:post-response {
+  capture_1_12_1: res.body?.id
+}
+
+assert {
+  res.status: eq 201
+  res.body?.id: eq "late-settlement-settle"
+  res.body?.payable_minor: eq 80000
+  res.body?.penalty_minor: eq 5000
+  res.body?.signed_at: eq "2026-08-04T13:00:00Z"
+  res.body?.signoff_id: eq "late-settlement-signed"
+}
+
+settings {
+  followRedirects: false
+  timeout: 5000
+}

@@ -1,0 +1,3742 @@
+{
+  "projection": {
+    "flows": [
+      {
+        "id": "late-settlement",
+        "steps": [
+          {
+            "actingRoleRef": "role.shipper",
+            "asOf": "2026-08-01T09:00:00Z",
+            "assertions": {
+              "$[\"destination\"]": "杭州",
+              "$[\"expired_at\"]": "2026-08-02T09:00:00Z",
+              "$[\"id\"]": "on-time-settlement-post-load",
+              "$[\"origin\"]": "宁波",
+              "$[\"started_at\"]": "2026-08-01T09:00:00Z"
+            },
+            "captures": {
+              "capture_1_0": "$.id"
+            },
+            "inputs": {
+              "destination": "杭州",
+              "id": "on-time-settlement-post-load",
+              "origin": "宁波"
+            },
+            "parameters": {},
+            "ref": "on-time-settlement#post-load",
+            "responseSchema": {
+              "additionalProperties": false,
+              "description": "读取资源详情",
+              "examples": [
+                {
+                  "_links": {
+                    "self": {
+                      "href": "/load-offers/{offerId}"
+                    }
+                  },
+                  "destination": "杭州",
+                  "expired_at": "2026-08-02T09:00:00Z",
+                  "id": "on-time-settlement-post-load",
+                  "origin": "宁波",
+                  "started_at": "2026-08-01T09:00:00Z"
+                }
+              ],
+              "properties": {
+                "_links": {
+                  "additionalProperties": {
+                    "properties": {
+                      "href": {
+                        "type": "string"
+                      },
+                      "method": {
+                        "type": "string"
+                      },
+                      "templated": {
+                        "type": "boolean"
+                      }
+                    },
+                    "required": [
+                      "href"
+                    ],
+                    "type": "object"
+                  },
+                  "required": [
+                    "self"
+                  ],
+                  "type": "object"
+                },
+                "destination": {
+                  "description": "卸货地",
+                  "type": "string",
+                  "x-evidence-caller-input": true,
+                  "x-evidence-origin": "caller"
+                },
+                "expired_at": {
+                  "description": "截止时间",
+                  "format": "date-time",
+                  "readOnly": true,
+                  "type": "string",
+                  "x-evidence-caller-input": false,
+                  "x-evidence-derived-by-rule": "rule.rfp.load-offer-deadline",
+                  "x-evidence-origin": "derived",
+                  "x-evidence-rule": "rule.rfp.load-offer-deadline"
+                },
+                "id": {
+                  "description": "凭证编号",
+                  "type": "string",
+                  "x-evidence-caller-input": true,
+                  "x-evidence-origin": "caller"
+                },
+                "origin": {
+                  "description": "装货地",
+                  "type": "string",
+                  "x-evidence-caller-input": true,
+                  "x-evidence-origin": "caller"
+                },
+                "started_at": {
+                  "description": "发起时间",
+                  "format": "date-time",
+                  "readOnly": true,
+                  "type": "string",
+                  "x-evidence-caller-input": false,
+                  "x-evidence-origin": "service-time"
+                }
+              },
+              "required": [
+                "id",
+                "started_at",
+                "expired_at",
+                "origin",
+                "destination",
+                "_links"
+              ],
+              "type": "object"
+            },
+            "route": {
+              "method": "POST",
+              "path": "/load-offers"
+            },
+            "status": 201
+          },
+          {
+            "actingRoleRef": "role.carrier",
+            "asOf": "2026-08-01T10:00:00Z",
+            "assertions": {
+              "$[\"base_minor\"]": 80000,
+              "$[\"deliver_by\"]": "2026-08-03T09:00:00Z",
+              "$[\"expired_at\"]": "2026-08-01T22:00:00Z",
+              "$[\"id\"]": "on-time-settlement-quote",
+              "$[\"started_at\"]": "2026-08-01T10:00:00Z",
+              "$[\"surcharge_minor\"]": 5000
+            },
+            "captures": {},
+            "inputs": {
+              "base_minor": 80000,
+              "deliver_by": "2026-08-03T09:00:00Z",
+              "id": "on-time-settlement-quote",
+              "surcharge_minor": 5000
+            },
+            "parameters": {
+              "offerId": "capture_1_0"
+            },
+            "ref": "on-time-settlement#quote",
+            "responseSchema": {
+              "additionalProperties": false,
+              "description": "读取资源详情",
+              "examples": [
+                {
+                  "_links": {
+                    "self": {
+                      "href": "/load-offers/{offerId}/freight-quote"
+                    }
+                  },
+                  "base_minor": 80000,
+                  "deliver_by": "2026-08-03T09:00:00Z",
+                  "expired_at": "2026-08-01T22:00:00Z",
+                  "id": "on-time-settlement-quote",
+                  "started_at": "2026-08-01T10:00:00Z",
+                  "surcharge_minor": 5000
+                }
+              ],
+              "properties": {
+                "_links": {
+                  "additionalProperties": {
+                    "properties": {
+                      "href": {
+                        "type": "string"
+                      },
+                      "method": {
+                        "type": "string"
+                      },
+                      "templated": {
+                        "type": "boolean"
+                      }
+                    },
+                    "required": [
+                      "href"
+                    ],
+                    "type": "object"
+                  },
+                  "required": [
+                    "self"
+                  ],
+                  "type": "object"
+                },
+                "base_minor": {
+                  "anyOf": [
+                    {
+                      "maximum": 9007199254740991,
+                      "minimum": -9007199254740991,
+                      "type": "integer"
+                    },
+                    {
+                      "pattern": "^(?:0|-?[1-9][0-9]*)$",
+                      "type": "string"
+                    }
+                  ],
+                  "description": "基础运费，单位为人民币分",
+                  "x-evidence-caller-input": true,
+                  "x-evidence-origin": "caller"
+                },
+                "deliver_by": {
+                  "description": "约定送达时间",
+                  "format": "date-time",
+                  "type": "string",
+                  "x-evidence-caller-input": true,
+                  "x-evidence-origin": "caller"
+                },
+                "expired_at": {
+                  "description": "截止时间",
+                  "format": "date-time",
+                  "readOnly": true,
+                  "type": "string",
+                  "x-evidence-caller-input": false,
+                  "x-evidence-derived-by-rule": "rule.proposal.freight-quote-deadline",
+                  "x-evidence-origin": "derived",
+                  "x-evidence-rule": "rule.proposal.freight-quote-deadline"
+                },
+                "id": {
+                  "description": "凭证编号",
+                  "type": "string",
+                  "x-evidence-caller-input": true,
+                  "x-evidence-origin": "caller"
+                },
+                "started_at": {
+                  "description": "发起时间",
+                  "format": "date-time",
+                  "readOnly": true,
+                  "type": "string",
+                  "x-evidence-caller-input": false,
+                  "x-evidence-origin": "service-time"
+                },
+                "surcharge_minor": {
+                  "anyOf": [
+                    {
+                      "maximum": 9007199254740991,
+                      "minimum": -9007199254740991,
+                      "type": "integer"
+                    },
+                    {
+                      "pattern": "^(?:0|-?[1-9][0-9]*)$",
+                      "type": "string"
+                    }
+                  ],
+                  "description": "装卸附加费，单位为人民币分",
+                  "x-evidence-caller-input": true,
+                  "x-evidence-origin": "caller"
+                }
+              },
+              "required": [
+                "id",
+                "started_at",
+                "expired_at",
+                "base_minor",
+                "surcharge_minor",
+                "deliver_by",
+                "_links"
+              ],
+              "type": "object"
+            },
+            "route": {
+              "method": "POST",
+              "path": "/load-offers/{offerId}/freight-quote"
+            },
+            "status": 201
+          },
+          {
+            "actingRoleRef": "role.shipper",
+            "asOf": "2026-08-01T11:00:00Z",
+            "assertions": {
+              "$[\"base_minor\"]": 80000,
+              "$[\"daily_penalty_minor\"]": 2500,
+              "$[\"deliver_by\"]": "2026-08-03T09:00:00Z",
+              "$[\"freight_minor\"]": 85000,
+              "$[\"id\"]": "on-time-settlement-waybill",
+              "$[\"signed_at\"]": "2026-08-01T11:00:00Z",
+              "$[\"surcharge_minor\"]": 5000
+            },
+            "captures": {
+              "capture_3_0": "$.id"
+            },
+            "inputs": {
+              "base_minor": 80000,
+              "daily_penalty_minor": 2500,
+              "deliver_by": "2026-08-03T09:00:00Z",
+              "id": "on-time-settlement-waybill",
+              "surcharge_minor": 5000
+            },
+            "parameters": {
+              "offerId": "capture_1_0"
+            },
+            "ref": "on-time-settlement#waybill",
+            "responseSchema": {
+              "additionalProperties": false,
+              "description": "签署货物运单（Waybill），双方权责自此成立",
+              "examples": [
+                {
+                  "_links": {
+                    "self": {
+                      "href": "/waybills/{contractId}"
+                    }
+                  },
+                  "base_minor": 80000,
+                  "daily_penalty_minor": 2500,
+                  "deliver_by": "2026-08-03T09:00:00Z",
+                  "freight_minor": 85000,
+                  "id": "on-time-settlement-waybill",
+                  "signed_at": "2026-08-01T11:00:00Z",
+                  "surcharge_minor": 5000
+                }
+              ],
+              "properties": {
+                "_links": {
+                  "additionalProperties": {
+                    "properties": {
+                      "href": {
+                        "type": "string"
+                      },
+                      "method": {
+                        "type": "string"
+                      },
+                      "templated": {
+                        "type": "boolean"
+                      }
+                    },
+                    "required": [
+                      "href"
+                    ],
+                    "type": "object"
+                  },
+                  "required": [
+                    "self"
+                  ],
+                  "type": "object"
+                },
+                "base_minor": {
+                  "anyOf": [
+                    {
+                      "maximum": 9007199254740991,
+                      "minimum": -9007199254740991,
+                      "type": "integer"
+                    },
+                    {
+                      "pattern": "^(?:0|-?[1-9][0-9]*)$",
+                      "type": "string"
+                    }
+                  ],
+                  "description": "基础运费，单位为人民币分",
+                  "x-evidence-caller-input": true,
+                  "x-evidence-origin": "caller"
+                },
+                "daily_penalty_minor": {
+                  "anyOf": [
+                    {
+                      "maximum": 9007199254740991,
+                      "minimum": -9007199254740991,
+                      "type": "integer"
+                    },
+                    {
+                      "pattern": "^(?:0|-?[1-9][0-9]*)$",
+                      "type": "string"
+                    }
+                  ],
+                  "description": "每逾期一天的扣款，单位为人民币分",
+                  "x-evidence-caller-input": true,
+                  "x-evidence-origin": "caller"
+                },
+                "deliver_by": {
+                  "description": "约定送达时间",
+                  "format": "date-time",
+                  "type": "string",
+                  "x-evidence-caller-input": true,
+                  "x-evidence-origin": "caller"
+                },
+                "freight_minor": {
+                  "anyOf": [
+                    {
+                      "maximum": 9007199254740991,
+                      "minimum": -9007199254740991,
+                      "type": "integer"
+                    },
+                    {
+                      "pattern": "^(?:0|-?[1-9][0-9]*)$",
+                      "type": "string"
+                    }
+                  ],
+                  "description": "运单总运费，单位为人民币分",
+                  "readOnly": true,
+                  "x-evidence-caller-input": false,
+                  "x-evidence-derived-by-rule": "rule.waybill-total",
+                  "x-evidence-origin": "derived",
+                  "x-evidence-rule": "rule.waybill-total"
+                },
+                "id": {
+                  "description": "凭证编号",
+                  "type": "string",
+                  "x-evidence-caller-input": true,
+                  "x-evidence-origin": "caller"
+                },
+                "signed_at": {
+                  "description": "签订时间",
+                  "format": "date-time",
+                  "readOnly": true,
+                  "type": "string",
+                  "x-evidence-caller-input": false,
+                  "x-evidence-origin": "service-time"
+                },
+                "surcharge_minor": {
+                  "anyOf": [
+                    {
+                      "maximum": 9007199254740991,
+                      "minimum": -9007199254740991,
+                      "type": "integer"
+                    },
+                    {
+                      "pattern": "^(?:0|-?[1-9][0-9]*)$",
+                      "type": "string"
+                    }
+                  ],
+                  "description": "装卸附加费，单位为人民币分",
+                  "x-evidence-caller-input": true,
+                  "x-evidence-origin": "caller"
+                }
+              },
+              "required": [
+                "id",
+                "signed_at",
+                "base_minor",
+                "surcharge_minor",
+                "deliver_by",
+                "daily_penalty_minor",
+                "freight_minor",
+                "_links"
+              ],
+              "type": "object"
+            },
+            "route": {
+              "method": "POST",
+              "path": "/load-offers/{offerId}/freight-quote/waybills"
+            },
+            "status": 201
+          },
+          {
+            "actingRoleRef": "role.shipper",
+            "asOf": "2026-08-01T12:00:00Z",
+            "assertions": {
+              "$[\"expired_at\"]": "2026-08-02T12:00:00Z",
+              "$[\"id\"]": "on-time-settlement-dispatch",
+              "$[\"started_at\"]": "2026-08-01T12:00:00Z"
+            },
+            "captures": {},
+            "inputs": {
+              "id": "on-time-settlement-dispatch"
+            },
+            "parameters": {
+              "contractId": "capture_3_0"
+            },
+            "ref": "on-time-settlement#dispatch",
+            "responseSchema": {
+              "additionalProperties": false,
+              "description": "发起撮合确认申请（Dispatch Request），开启一个有截止时间的履约窗口",
+              "examples": [
+                {
+                  "_links": {
+                    "self": {
+                      "href": "/waybills/{contractId}/dispatch"
+                    }
+                  },
+                  "expired_at": "2026-08-02T12:00:00Z",
+                  "id": "on-time-settlement-dispatch",
+                  "started_at": "2026-08-01T12:00:00Z"
+                }
+              ],
+              "properties": {
+                "_links": {
+                  "additionalProperties": {
+                    "properties": {
+                      "href": {
+                        "type": "string"
+                      },
+                      "method": {
+                        "type": "string"
+                      },
+                      "templated": {
+                        "type": "boolean"
+                      }
+                    },
+                    "required": [
+                      "href"
+                    ],
+                    "type": "object"
+                  },
+                  "required": [
+                    "self"
+                  ],
+                  "type": "object"
+                },
+                "expired_at": {
+                  "description": "截止时间",
+                  "format": "date-time",
+                  "readOnly": true,
+                  "type": "string",
+                  "x-evidence-caller-input": false,
+                  "x-evidence-derived-by-rule": "rule.request.dispatch-deadline",
+                  "x-evidence-origin": "derived",
+                  "x-evidence-rule": "rule.request.dispatch-deadline"
+                },
+                "id": {
+                  "description": "凭证编号",
+                  "type": "string",
+                  "x-evidence-caller-input": true,
+                  "x-evidence-origin": "caller"
+                },
+                "started_at": {
+                  "description": "发起时间",
+                  "format": "date-time",
+                  "readOnly": true,
+                  "type": "string",
+                  "x-evidence-caller-input": false,
+                  "x-evidence-origin": "service-time"
+                }
+              },
+              "required": [
+                "id",
+                "started_at",
+                "expired_at",
+                "_links"
+              ],
+              "type": "object"
+            },
+            "route": {
+              "method": "POST",
+              "path": "/waybills/{contractId}/dispatch"
+            },
+            "status": 201
+          },
+          {
+            "actingRoleRef": "role.matching-service",
+            "asOf": "2026-08-01T12:00:00Z",
+            "assertions": {
+              "$[\"confirmed_at\"]": "2026-08-01T12:00:00Z",
+              "$[\"dispatch_id\"]": "dispatch-381",
+              "$[\"id\"]": "on-time-settlement-matched"
+            },
+            "captures": {},
+            "inputs": {
+              "dispatch_id": "dispatch-381",
+              "id": "on-time-settlement-matched"
+            },
+            "parameters": {
+              "contractId": "capture_3_0"
+            },
+            "ref": "on-time-settlement#matched",
+            "responseSchema": {
+              "additionalProperties": false,
+              "description": "读取资源详情",
+              "examples": [
+                {
+                  "_links": {
+                    "self": {
+                      "href": "/dispatches/{dispatchId}"
+                    }
+                  },
+                  "confirmed_at": "2026-08-01T12:00:00Z",
+                  "dispatch_id": "dispatch-381",
+                  "id": "on-time-settlement-matched"
+                }
+              ],
+              "properties": {
+                "_links": {
+                  "additionalProperties": {
+                    "properties": {
+                      "href": {
+                        "type": "string"
+                      },
+                      "method": {
+                        "type": "string"
+                      },
+                      "templated": {
+                        "type": "boolean"
+                      }
+                    },
+                    "required": [
+                      "href"
+                    ],
+                    "type": "object"
+                  },
+                  "required": [
+                    "self"
+                  ],
+                  "type": "object"
+                },
+                "confirmed_at": {
+                  "description": "确认时间",
+                  "format": "date-time",
+                  "readOnly": true,
+                  "type": "string",
+                  "x-evidence-caller-input": false,
+                  "x-evidence-origin": "service-time"
+                },
+                "dispatch_id": {
+                  "description": "平台派车流水号",
+                  "type": "string",
+                  "x-evidence-caller-input": true,
+                  "x-evidence-origin": "caller"
+                },
+                "id": {
+                  "description": "凭证编号",
+                  "type": "string",
+                  "x-evidence-caller-input": true,
+                  "x-evidence-origin": "caller"
+                }
+              },
+              "required": [
+                "id",
+                "confirmed_at",
+                "dispatch_id",
+                "_links"
+              ],
+              "type": "object"
+            },
+            "route": {
+              "method": "POST",
+              "path": "/waybills/{contractId}/dispatch/confirmation"
+            },
+            "status": 201
+          },
+          {
+            "actingRoleRef": "role.shipper",
+            "asOf": "2026-08-01T13:00:00Z",
+            "assertions": {
+              "$[\"expired_at\"]": "2026-08-02T13:00:00Z",
+              "$[\"id\"]": "on-time-settlement-load",
+              "$[\"started_at\"]": "2026-08-01T13:00:00Z"
+            },
+            "captures": {},
+            "inputs": {
+              "id": "on-time-settlement-load"
+            },
+            "parameters": {
+              "contractId": "capture_3_0"
+            },
+            "ref": "on-time-settlement#load",
+            "responseSchema": {
+              "additionalProperties": false,
+              "description": "发起装货申请（Loading Request），开启一个有截止时间的履约窗口",
+              "examples": [
+                {
+                  "_links": {
+                    "self": {
+                      "href": "/waybills/{contractId}/loading"
+                    }
+                  },
+                  "expired_at": "2026-08-02T13:00:00Z",
+                  "id": "on-time-settlement-load",
+                  "started_at": "2026-08-01T13:00:00Z"
+                }
+              ],
+              "properties": {
+                "_links": {
+                  "additionalProperties": {
+                    "properties": {
+                      "href": {
+                        "type": "string"
+                      },
+                      "method": {
+                        "type": "string"
+                      },
+                      "templated": {
+                        "type": "boolean"
+                      }
+                    },
+                    "required": [
+                      "href"
+                    ],
+                    "type": "object"
+                  },
+                  "required": [
+                    "self"
+                  ],
+                  "type": "object"
+                },
+                "expired_at": {
+                  "description": "截止时间",
+                  "format": "date-time",
+                  "readOnly": true,
+                  "type": "string",
+                  "x-evidence-caller-input": false,
+                  "x-evidence-derived-by-rule": "rule.request.loading-deadline",
+                  "x-evidence-origin": "derived",
+                  "x-evidence-rule": "rule.request.loading-deadline"
+                },
+                "id": {
+                  "description": "凭证编号",
+                  "type": "string",
+                  "x-evidence-caller-input": true,
+                  "x-evidence-origin": "caller"
+                },
+                "started_at": {
+                  "description": "发起时间",
+                  "format": "date-time",
+                  "readOnly": true,
+                  "type": "string",
+                  "x-evidence-caller-input": false,
+                  "x-evidence-origin": "service-time"
+                }
+              },
+              "required": [
+                "id",
+                "started_at",
+                "expired_at",
+                "_links"
+              ],
+              "type": "object"
+            },
+            "route": {
+              "method": "POST",
+              "path": "/waybills/{contractId}/loading"
+            },
+            "status": 201
+          },
+          {
+            "actingRoleRef": "role.carrier",
+            "asOf": "2026-08-01T14:00:00Z",
+            "assertions": {
+              "$[\"confirmed_at\"]": "2026-08-01T14:00:00Z",
+              "$[\"id\"]": "on-time-settlement-loaded",
+              "$[\"seal_id\"]": "seal-381"
+            },
+            "captures": {},
+            "inputs": {
+              "id": "on-time-settlement-loaded",
+              "seal_id": "seal-381"
+            },
+            "parameters": {
+              "contractId": "capture_3_0"
+            },
+            "ref": "on-time-settlement#loaded",
+            "responseSchema": {
+              "additionalProperties": false,
+              "description": "读取资源详情",
+              "examples": [
+                {
+                  "_links": {
+                    "self": {
+                      "href": "/loadings/{loadingId}"
+                    }
+                  },
+                  "confirmed_at": "2026-08-01T14:00:00Z",
+                  "id": "on-time-settlement-loaded",
+                  "seal_id": "seal-381"
+                }
+              ],
+              "properties": {
+                "_links": {
+                  "additionalProperties": {
+                    "properties": {
+                      "href": {
+                        "type": "string"
+                      },
+                      "method": {
+                        "type": "string"
+                      },
+                      "templated": {
+                        "type": "boolean"
+                      }
+                    },
+                    "required": [
+                      "href"
+                    ],
+                    "type": "object"
+                  },
+                  "required": [
+                    "self"
+                  ],
+                  "type": "object"
+                },
+                "confirmed_at": {
+                  "description": "确认时间",
+                  "format": "date-time",
+                  "readOnly": true,
+                  "type": "string",
+                  "x-evidence-caller-input": false,
+                  "x-evidence-origin": "service-time"
+                },
+                "id": {
+                  "description": "凭证编号",
+                  "type": "string",
+                  "x-evidence-caller-input": true,
+                  "x-evidence-origin": "caller"
+                },
+                "seal_id": {
+                  "description": "装货封签号",
+                  "type": "string",
+                  "x-evidence-caller-input": true,
+                  "x-evidence-origin": "caller"
+                }
+              },
+              "required": [
+                "id",
+                "confirmed_at",
+                "seal_id",
+                "_links"
+              ],
+              "type": "object"
+            },
+            "route": {
+              "method": "POST",
+              "path": "/waybills/{contractId}/loading/confirmation"
+            },
+            "status": 201
+          },
+          {
+            "actingRoleRef": "role.shipper",
+            "asOf": "2026-08-01T15:00:00Z",
+            "assertions": {
+              "$[\"expired_at\"]": "2026-08-03T09:00:00Z",
+              "$[\"id\"]": "on-time-settlement-unload",
+              "$[\"started_at\"]": "2026-08-01T15:00:00Z"
+            },
+            "captures": {},
+            "inputs": {
+              "id": "on-time-settlement-unload"
+            },
+            "parameters": {
+              "contractId": "capture_3_0"
+            },
+            "ref": "on-time-settlement#unload",
+            "responseSchema": {
+              "additionalProperties": false,
+              "description": "发起卸货送达申请（Unloading Request），开启一个有截止时间的履约窗口",
+              "examples": [
+                {
+                  "_links": {
+                    "self": {
+                      "href": "/waybills/{contractId}/unloading"
+                    }
+                  },
+                  "expired_at": "2026-08-03T09:00:00Z",
+                  "id": "on-time-settlement-unload",
+                  "started_at": "2026-08-01T15:00:00Z"
+                }
+              ],
+              "properties": {
+                "_links": {
+                  "additionalProperties": {
+                    "properties": {
+                      "href": {
+                        "type": "string"
+                      },
+                      "method": {
+                        "type": "string"
+                      },
+                      "templated": {
+                        "type": "boolean"
+                      }
+                    },
+                    "required": [
+                      "href"
+                    ],
+                    "type": "object"
+                  },
+                  "required": [
+                    "self"
+                  ],
+                  "type": "object"
+                },
+                "expired_at": {
+                  "description": "截止时间",
+                  "format": "date-time",
+                  "readOnly": true,
+                  "type": "string",
+                  "x-evidence-caller-input": false,
+                  "x-evidence-derived-by-rule": "rule.delivery-deadline",
+                  "x-evidence-origin": "derived",
+                  "x-evidence-rule": "rule.delivery-deadline"
+                },
+                "id": {
+                  "description": "凭证编号",
+                  "type": "string",
+                  "x-evidence-caller-input": true,
+                  "x-evidence-origin": "caller"
+                },
+                "started_at": {
+                  "description": "发起时间",
+                  "format": "date-time",
+                  "readOnly": true,
+                  "type": "string",
+                  "x-evidence-caller-input": false,
+                  "x-evidence-origin": "service-time"
+                }
+              },
+              "required": [
+                "id",
+                "started_at",
+                "expired_at",
+                "_links"
+              ],
+              "type": "object"
+            },
+            "route": {
+              "method": "POST",
+              "path": "/waybills/{contractId}/unloading"
+            },
+            "status": 201
+          },
+          {
+            "actingRoleRef": "role.carrier",
+            "asOf": "2026-08-04T11:00:00Z",
+            "assertions": {
+              "$[\"confirmed_at\"]": "2026-08-04T11:00:00Z",
+              "$[\"id\"]": "late-settlement-arrived",
+              "$[\"late_days\"]": 2,
+              "$[\"seal_id\"]": "seal-381"
+            },
+            "captures": {},
+            "inputs": {
+              "id": "late-settlement-arrived",
+              "seal_id": "seal-381"
+            },
+            "parameters": {
+              "contractId": "capture_3_0"
+            },
+            "ref": "late-settlement#arrived",
+            "responseSchema": {
+              "additionalProperties": false,
+              "description": "读取资源详情",
+              "examples": [
+                {
+                  "_links": {
+                    "self": {
+                      "href": "/unloadings/{unloadingId}"
+                    }
+                  },
+                  "confirmed_at": "2026-08-04T11:00:00Z",
+                  "id": "late-settlement-arrived",
+                  "late_days": 2,
+                  "seal_id": "seal-381"
+                },
+                {
+                  "_links": {
+                    "self": {
+                      "href": "/unloadings/{unloadingId}"
+                    }
+                  },
+                  "confirmed_at": "2026-08-03T01:00:00Z",
+                  "id": "on-time-settlement-arrived",
+                  "late_days": 0,
+                  "seal_id": "seal-381"
+                }
+              ],
+              "properties": {
+                "_links": {
+                  "additionalProperties": {
+                    "properties": {
+                      "href": {
+                        "type": "string"
+                      },
+                      "method": {
+                        "type": "string"
+                      },
+                      "templated": {
+                        "type": "boolean"
+                      }
+                    },
+                    "required": [
+                      "href"
+                    ],
+                    "type": "object"
+                  },
+                  "required": [
+                    "self"
+                  ],
+                  "type": "object"
+                },
+                "confirmed_at": {
+                  "description": "确认时间",
+                  "format": "date-time",
+                  "readOnly": true,
+                  "type": "string",
+                  "x-evidence-caller-input": false,
+                  "x-evidence-origin": "service-time"
+                },
+                "id": {
+                  "description": "凭证编号",
+                  "type": "string",
+                  "x-evidence-caller-input": true,
+                  "x-evidence-origin": "caller"
+                },
+                "late_days": {
+                  "anyOf": [
+                    {
+                      "maximum": 9007199254740991,
+                      "minimum": -9007199254740991,
+                      "type": "integer"
+                    },
+                    {
+                      "pattern": "^(?:0|-?[1-9][0-9]*)$",
+                      "type": "string"
+                    }
+                  ],
+                  "description": "逾期天数",
+                  "readOnly": true,
+                  "x-evidence-caller-input": false,
+                  "x-evidence-derived-by-rule": "rule.late-days",
+                  "x-evidence-origin": "derived",
+                  "x-evidence-rule": "rule.late-days"
+                },
+                "seal_id": {
+                  "description": "卸货核验的封签号",
+                  "type": "string",
+                  "x-evidence-caller-input": true,
+                  "x-evidence-origin": "caller"
+                }
+              },
+              "required": [
+                "id",
+                "confirmed_at",
+                "seal_id",
+                "late_days",
+                "_links"
+              ],
+              "type": "object"
+            },
+            "route": {
+              "method": "POST",
+              "path": "/waybills/{contractId}/unloading/confirmation"
+            },
+            "status": 201
+          },
+          {
+            "actingRoleRef": "role.carrier",
+            "asOf": "2026-08-04T11:00:00Z",
+            "assertions": {
+              "$[\"expired_at\"]": "2026-08-05T11:00:00Z",
+              "$[\"id\"]": "late-settlement-ask-signoff",
+              "$[\"started_at\"]": "2026-08-04T11:00:00Z"
+            },
+            "captures": {},
+            "inputs": {
+              "id": "late-settlement-ask-signoff"
+            },
+            "parameters": {
+              "contractId": "capture_3_0"
+            },
+            "ref": "late-settlement#ask-signoff",
+            "responseSchema": {
+              "additionalProperties": false,
+              "description": "发起货物签收申请（Cargo Signoff Request），开启一个有截止时间的履约窗口",
+              "examples": [
+                {
+                  "_links": {
+                    "self": {
+                      "href": "/waybills/{contractId}/cargo-signoff"
+                    }
+                  },
+                  "expired_at": "2026-08-05T11:00:00Z",
+                  "id": "late-settlement-ask-signoff",
+                  "started_at": "2026-08-04T11:00:00Z"
+                },
+                {
+                  "_links": {
+                    "self": {
+                      "href": "/waybills/{contractId}/cargo-signoff"
+                    }
+                  },
+                  "expired_at": "2026-08-04T01:00:00Z",
+                  "id": "on-time-settlement-ask-signoff",
+                  "started_at": "2026-08-03T01:00:00Z"
+                }
+              ],
+              "properties": {
+                "_links": {
+                  "additionalProperties": {
+                    "properties": {
+                      "href": {
+                        "type": "string"
+                      },
+                      "method": {
+                        "type": "string"
+                      },
+                      "templated": {
+                        "type": "boolean"
+                      }
+                    },
+                    "required": [
+                      "href"
+                    ],
+                    "type": "object"
+                  },
+                  "required": [
+                    "self"
+                  ],
+                  "type": "object"
+                },
+                "expired_at": {
+                  "description": "截止时间",
+                  "format": "date-time",
+                  "readOnly": true,
+                  "type": "string",
+                  "x-evidence-caller-input": false,
+                  "x-evidence-derived-by-rule": "rule.request.cargo-signoff-deadline",
+                  "x-evidence-origin": "derived",
+                  "x-evidence-rule": "rule.request.cargo-signoff-deadline"
+                },
+                "id": {
+                  "description": "凭证编号",
+                  "type": "string",
+                  "x-evidence-caller-input": true,
+                  "x-evidence-origin": "caller"
+                },
+                "started_at": {
+                  "description": "发起时间",
+                  "format": "date-time",
+                  "readOnly": true,
+                  "type": "string",
+                  "x-evidence-caller-input": false,
+                  "x-evidence-origin": "service-time"
+                }
+              },
+              "required": [
+                "id",
+                "started_at",
+                "expired_at",
+                "_links"
+              ],
+              "type": "object"
+            },
+            "route": {
+              "method": "POST",
+              "path": "/waybills/{contractId}/cargo-signoff"
+            },
+            "status": 201
+          },
+          {
+            "actingRoleRef": "role.shipper",
+            "asOf": "2026-08-04T12:00:00Z",
+            "assertions": {
+              "$[\"confirmed_at\"]": "2026-08-04T12:00:00Z",
+              "$[\"id\"]": "late-settlement-signed",
+              "$[\"seal_id\"]": "seal-381"
+            },
+            "captures": {},
+            "inputs": {
+              "id": "late-settlement-signed",
+              "seal_id": "seal-381"
+            },
+            "parameters": {
+              "contractId": "capture_3_0"
+            },
+            "ref": "late-settlement#signed",
+            "responseSchema": {
+              "additionalProperties": false,
+              "description": "读取资源详情",
+              "examples": [
+                {
+                  "_links": {
+                    "self": {
+                      "href": "/cargo-signoffs/{cargoSignoffId}"
+                    }
+                  },
+                  "confirmed_at": "2026-08-04T12:00:00Z",
+                  "id": "late-settlement-signed",
+                  "seal_id": "seal-381"
+                },
+                {
+                  "_links": {
+                    "self": {
+                      "href": "/cargo-signoffs/{cargoSignoffId}"
+                    }
+                  },
+                  "confirmed_at": "2026-08-03T02:00:00Z",
+                  "id": "on-time-settlement-signed",
+                  "seal_id": "seal-381"
+                }
+              ],
+              "properties": {
+                "_links": {
+                  "additionalProperties": {
+                    "properties": {
+                      "href": {
+                        "type": "string"
+                      },
+                      "method": {
+                        "type": "string"
+                      },
+                      "templated": {
+                        "type": "boolean"
+                      }
+                    },
+                    "required": [
+                      "href"
+                    ],
+                    "type": "object"
+                  },
+                  "required": [
+                    "self"
+                  ],
+                  "type": "object"
+                },
+                "confirmed_at": {
+                  "description": "确认时间",
+                  "format": "date-time",
+                  "readOnly": true,
+                  "type": "string",
+                  "x-evidence-caller-input": false,
+                  "x-evidence-origin": "service-time"
+                },
+                "id": {
+                  "description": "凭证编号",
+                  "type": "string",
+                  "x-evidence-caller-input": true,
+                  "x-evidence-origin": "caller"
+                },
+                "seal_id": {
+                  "description": "货主签收的封签号",
+                  "type": "string",
+                  "x-evidence-caller-input": true,
+                  "x-evidence-origin": "caller"
+                }
+              },
+              "required": [
+                "id",
+                "confirmed_at",
+                "seal_id",
+                "_links"
+              ],
+              "type": "object"
+            },
+            "route": {
+              "method": "POST",
+              "path": "/waybills/{contractId}/cargo-signoff/confirmation"
+            },
+            "status": 201
+          },
+          {
+            "actingRoleRef": "role.freight-payer",
+            "asOf": "2026-08-04T13:00:00Z",
+            "assertions": {
+              "$[\"id\"]": "late-settlement-settle",
+              "$[\"payable_minor\"]": 80000,
+              "$[\"penalty_minor\"]": 5000,
+              "$[\"signed_at\"]": "2026-08-04T13:00:00Z",
+              "$[\"signoff_id\"]": "late-settlement-signed"
+            },
+            "captures": {
+              "capture_12_0": "$.id"
+            },
+            "inputs": {
+              "id": "late-settlement-settle",
+              "signoff_id": "late-settlement-signed"
+            },
+            "parameters": {},
+            "ref": "late-settlement#settle",
+            "responseSchema": {
+              "additionalProperties": false,
+              "description": "签署运费结算单（Freight Settlement Agreement），双方权责自此成立",
+              "examples": [
+                {
+                  "_links": {
+                    "self": {
+                      "href": "/freight-settlements/{contractId}"
+                    }
+                  },
+                  "id": "late-settlement-settle",
+                  "payable_minor": 80000,
+                  "penalty_minor": 5000,
+                  "signed_at": "2026-08-04T13:00:00Z",
+                  "signoff_id": "late-settlement-signed"
+                },
+                {
+                  "_links": {
+                    "self": {
+                      "href": "/freight-settlements/{contractId}"
+                    }
+                  },
+                  "id": "on-time-settlement-settle",
+                  "payable_minor": 85000,
+                  "penalty_minor": 0,
+                  "signed_at": "2026-08-03T03:00:00Z",
+                  "signoff_id": "on-time-settlement-signed"
+                }
+              ],
+              "properties": {
+                "_links": {
+                  "additionalProperties": {
+                    "properties": {
+                      "href": {
+                        "type": "string"
+                      },
+                      "method": {
+                        "type": "string"
+                      },
+                      "templated": {
+                        "type": "boolean"
+                      }
+                    },
+                    "required": [
+                      "href"
+                    ],
+                    "type": "object"
+                  },
+                  "required": [
+                    "self"
+                  ],
+                  "type": "object"
+                },
+                "id": {
+                  "description": "凭证编号",
+                  "type": "string",
+                  "x-evidence-caller-input": true,
+                  "x-evidence-origin": "caller"
+                },
+                "payable_minor": {
+                  "anyOf": [
+                    {
+                      "maximum": 9007199254740991,
+                      "minimum": -9007199254740991,
+                      "type": "integer"
+                    },
+                    {
+                      "pattern": "^(?:0|-?[1-9][0-9]*)$",
+                      "type": "string"
+                    }
+                  ],
+                  "description": "结算应付运费，单位为人民币分",
+                  "readOnly": true,
+                  "x-evidence-caller-input": false,
+                  "x-evidence-derived-by-rule": "rule.net-freight",
+                  "x-evidence-origin": "derived",
+                  "x-evidence-rule": "rule.net-freight"
+                },
+                "penalty_minor": {
+                  "anyOf": [
+                    {
+                      "maximum": 9007199254740991,
+                      "minimum": -9007199254740991,
+                      "type": "integer"
+                    },
+                    {
+                      "pattern": "^(?:0|-?[1-9][0-9]*)$",
+                      "type": "string"
+                    }
+                  ],
+                  "description": "实际逾期扣款，单位为人民币分",
+                  "readOnly": true,
+                  "x-evidence-caller-input": false,
+                  "x-evidence-derived-by-rule": "rule.late-deduction",
+                  "x-evidence-origin": "derived",
+                  "x-evidence-rule": "rule.late-deduction"
+                },
+                "signed_at": {
+                  "description": "签订时间",
+                  "format": "date-time",
+                  "readOnly": true,
+                  "type": "string",
+                  "x-evidence-caller-input": false,
+                  "x-evidence-origin": "service-time"
+                },
+                "signoff_id": {
+                  "description": "货主签收回执编号",
+                  "type": "string",
+                  "x-evidence-caller-input": true,
+                  "x-evidence-origin": "caller"
+                }
+              },
+              "required": [
+                "id",
+                "signed_at",
+                "signoff_id",
+                "penalty_minor",
+                "payable_minor",
+                "_links"
+              ],
+              "type": "object"
+            },
+            "route": {
+              "method": "POST",
+              "path": "/freight-settlements"
+            },
+            "status": 201
+          },
+          {
+            "actingRoleRef": "role.settlement-agent",
+            "asOf": "2026-08-04T13:00:00Z",
+            "assertions": {
+              "$[\"expired_at\"]": "2026-08-05T13:00:00Z",
+              "$[\"id\"]": "late-settlement-bill",
+              "$[\"started_at\"]": "2026-08-04T13:00:00Z"
+            },
+            "captures": {},
+            "inputs": {
+              "id": "late-settlement-bill"
+            },
+            "parameters": {
+              "contractId": "capture_12_0"
+            },
+            "ref": "late-settlement#bill",
+            "responseSchema": {
+              "additionalProperties": false,
+              "description": "发起运费支付申请（Freight Payment Request），开启一个有截止时间的履约窗口",
+              "examples": [
+                {
+                  "_links": {
+                    "self": {
+                      "href": "/freight-settlements/{contractId}/freight-payment"
+                    }
+                  },
+                  "expired_at": "2026-08-05T13:00:00Z",
+                  "id": "late-settlement-bill",
+                  "started_at": "2026-08-04T13:00:00Z"
+                },
+                {
+                  "_links": {
+                    "self": {
+                      "href": "/freight-settlements/{contractId}/freight-payment"
+                    }
+                  },
+                  "expired_at": "2026-08-04T03:00:00Z",
+                  "id": "on-time-settlement-bill",
+                  "started_at": "2026-08-03T03:00:00Z"
+                }
+              ],
+              "properties": {
+                "_links": {
+                  "additionalProperties": {
+                    "properties": {
+                      "href": {
+                        "type": "string"
+                      },
+                      "method": {
+                        "type": "string"
+                      },
+                      "templated": {
+                        "type": "boolean"
+                      }
+                    },
+                    "required": [
+                      "href"
+                    ],
+                    "type": "object"
+                  },
+                  "required": [
+                    "self"
+                  ],
+                  "type": "object"
+                },
+                "expired_at": {
+                  "description": "截止时间",
+                  "format": "date-time",
+                  "readOnly": true,
+                  "type": "string",
+                  "x-evidence-caller-input": false,
+                  "x-evidence-derived-by-rule": "rule.request.freight-payment-deadline",
+                  "x-evidence-origin": "derived",
+                  "x-evidence-rule": "rule.request.freight-payment-deadline"
+                },
+                "id": {
+                  "description": "凭证编号",
+                  "type": "string",
+                  "x-evidence-caller-input": true,
+                  "x-evidence-origin": "caller"
+                },
+                "started_at": {
+                  "description": "发起时间",
+                  "format": "date-time",
+                  "readOnly": true,
+                  "type": "string",
+                  "x-evidence-caller-input": false,
+                  "x-evidence-origin": "service-time"
+                }
+              },
+              "required": [
+                "id",
+                "started_at",
+                "expired_at",
+                "_links"
+              ],
+              "type": "object"
+            },
+            "route": {
+              "method": "POST",
+              "path": "/freight-settlements/{contractId}/freight-payment"
+            },
+            "status": 201
+          },
+          {
+            "actingRoleRef": "role.freight-payer",
+            "asOf": "2026-08-04T14:00:00Z",
+            "assertions": {
+              "$.error": "INVALID_INPUT"
+            },
+            "captures": {},
+            "inputs": {
+              "id": "late-settlement-forged-payment",
+              "paid_minor": 1
+            },
+            "parameters": {
+              "contractId": "capture_12_0"
+            },
+            "ref": "late-settlement#forged-payment",
+            "route": {
+              "method": "POST",
+              "path": "/freight-settlements/{contractId}/freight-payment/confirmation"
+            },
+            "status": 422
+          },
+          {
+            "actingRoleRef": "role.freight-payer",
+            "asOf": "2026-08-04T14:00:00Z",
+            "assertions": {
+              "$[\"confirmed_at\"]": "2026-08-04T14:00:00Z",
+              "$[\"id\"]": "late-settlement-paid",
+              "$[\"paid_minor\"]": 80000
+            },
+            "captures": {},
+            "inputs": {
+              "id": "late-settlement-paid"
+            },
+            "parameters": {
+              "contractId": "capture_12_0"
+            },
+            "ref": "late-settlement#paid",
+            "responseSchema": {
+              "additionalProperties": false,
+              "description": "读取资源详情",
+              "examples": [
+                {
+                  "_links": {
+                    "self": {
+                      "href": "/freight-payments/{freightPaymentId}"
+                    }
+                  },
+                  "confirmed_at": "2026-08-04T14:00:00Z",
+                  "id": "late-settlement-paid",
+                  "paid_minor": 80000
+                },
+                {
+                  "_links": {
+                    "self": {
+                      "href": "/freight-payments/{freightPaymentId}"
+                    }
+                  },
+                  "confirmed_at": "2026-08-03T04:00:00Z",
+                  "id": "on-time-settlement-paid",
+                  "paid_minor": 85000
+                }
+              ],
+              "properties": {
+                "_links": {
+                  "additionalProperties": {
+                    "properties": {
+                      "href": {
+                        "type": "string"
+                      },
+                      "method": {
+                        "type": "string"
+                      },
+                      "templated": {
+                        "type": "boolean"
+                      }
+                    },
+                    "required": [
+                      "href"
+                    ],
+                    "type": "object"
+                  },
+                  "required": [
+                    "self"
+                  ],
+                  "type": "object"
+                },
+                "confirmed_at": {
+                  "description": "确认时间",
+                  "format": "date-time",
+                  "readOnly": true,
+                  "type": "string",
+                  "x-evidence-caller-input": false,
+                  "x-evidence-origin": "service-time"
+                },
+                "id": {
+                  "description": "凭证编号",
+                  "type": "string",
+                  "x-evidence-caller-input": true,
+                  "x-evidence-origin": "caller"
+                },
+                "paid_minor": {
+                  "anyOf": [
+                    {
+                      "maximum": 9007199254740991,
+                      "minimum": -9007199254740991,
+                      "type": "integer"
+                    },
+                    {
+                      "pattern": "^(?:0|-?[1-9][0-9]*)$",
+                      "type": "string"
+                    }
+                  ],
+                  "description": "结清运费，单位为人民币分",
+                  "readOnly": true,
+                  "x-evidence-caller-input": false,
+                  "x-evidence-derived-by-rule": "rule.freight-paid",
+                  "x-evidence-origin": "derived",
+                  "x-evidence-rule": "rule.freight-paid"
+                }
+              },
+              "required": [
+                "id",
+                "confirmed_at",
+                "paid_minor",
+                "_links"
+              ],
+              "type": "object"
+            },
+            "route": {
+              "method": "POST",
+              "path": "/freight-settlements/{contractId}/freight-payment/confirmation"
+            },
+            "status": 201
+          },
+          {
+            "actingRoleRef": "role.freight-payer",
+            "asOf": "2026-08-04T15:00:00Z",
+            "assertions": {
+              "$[\"expired_at\"]": "2026-08-06T15:00:00Z",
+              "$[\"id\"]": "late-settlement-invoice",
+              "$[\"started_at\"]": "2026-08-04T15:00:00Z"
+            },
+            "captures": {},
+            "inputs": {
+              "id": "late-settlement-invoice"
+            },
+            "parameters": {
+              "contractId": "capture_12_0"
+            },
+            "ref": "late-settlement#invoice",
+            "responseSchema": {
+              "additionalProperties": false,
+              "description": "发起运费开票申请（Invoice Request），开启一个有截止时间的履约窗口",
+              "examples": [
+                {
+                  "_links": {
+                    "self": {
+                      "href": "/freight-settlements/{contractId}/invoice"
+                    }
+                  },
+                  "expired_at": "2026-08-06T15:00:00Z",
+                  "id": "late-settlement-invoice",
+                  "started_at": "2026-08-04T15:00:00Z"
+                },
+                {
+                  "_links": {
+                    "self": {
+                      "href": "/freight-settlements/{contractId}/invoice"
+                    }
+                  },
+                  "expired_at": "2026-08-05T05:00:00Z",
+                  "id": "on-time-settlement-invoice",
+                  "started_at": "2026-08-03T05:00:00Z"
+                }
+              ],
+              "properties": {
+                "_links": {
+                  "additionalProperties": {
+                    "properties": {
+                      "href": {
+                        "type": "string"
+                      },
+                      "method": {
+                        "type": "string"
+                      },
+                      "templated": {
+                        "type": "boolean"
+                      }
+                    },
+                    "required": [
+                      "href"
+                    ],
+                    "type": "object"
+                  },
+                  "required": [
+                    "self"
+                  ],
+                  "type": "object"
+                },
+                "expired_at": {
+                  "description": "截止时间",
+                  "format": "date-time",
+                  "readOnly": true,
+                  "type": "string",
+                  "x-evidence-caller-input": false,
+                  "x-evidence-derived-by-rule": "rule.request.invoice-deadline",
+                  "x-evidence-origin": "derived",
+                  "x-evidence-rule": "rule.request.invoice-deadline"
+                },
+                "id": {
+                  "description": "凭证编号",
+                  "type": "string",
+                  "x-evidence-caller-input": true,
+                  "x-evidence-origin": "caller"
+                },
+                "started_at": {
+                  "description": "发起时间",
+                  "format": "date-time",
+                  "readOnly": true,
+                  "type": "string",
+                  "x-evidence-caller-input": false,
+                  "x-evidence-origin": "service-time"
+                }
+              },
+              "required": [
+                "id",
+                "started_at",
+                "expired_at",
+                "_links"
+              ],
+              "type": "object"
+            },
+            "route": {
+              "method": "POST",
+              "path": "/freight-settlements/{contractId}/invoice"
+            },
+            "status": 201
+          },
+          {
+            "actingRoleRef": "role.settlement-agent",
+            "asOf": "2026-08-04T16:00:00Z",
+            "assertions": {
+              "$[\"confirmed_at\"]": "2026-08-04T16:00:00Z",
+              "$[\"id\"]": "late-settlement-issued",
+              "$[\"invoice_number\"]": "INV-882",
+              "$[\"invoiced_minor\"]": 80000
+            },
+            "captures": {},
+            "inputs": {
+              "id": "late-settlement-issued",
+              "invoice_number": "INV-882"
+            },
+            "parameters": {
+              "contractId": "capture_12_0"
+            },
+            "ref": "late-settlement#issued",
+            "responseSchema": {
+              "additionalProperties": false,
+              "description": "读取资源详情",
+              "examples": [
+                {
+                  "_links": {
+                    "self": {
+                      "href": "/invoices/{invoiceId}"
+                    }
+                  },
+                  "confirmed_at": "2026-08-04T16:00:00Z",
+                  "id": "late-settlement-issued",
+                  "invoice_number": "INV-882",
+                  "invoiced_minor": 80000
+                },
+                {
+                  "_links": {
+                    "self": {
+                      "href": "/invoices/{invoiceId}"
+                    }
+                  },
+                  "confirmed_at": "2026-08-03T06:00:00Z",
+                  "id": "on-time-settlement-issued",
+                  "invoice_number": "INV-881",
+                  "invoiced_minor": 85000
+                }
+              ],
+              "properties": {
+                "_links": {
+                  "additionalProperties": {
+                    "properties": {
+                      "href": {
+                        "type": "string"
+                      },
+                      "method": {
+                        "type": "string"
+                      },
+                      "templated": {
+                        "type": "boolean"
+                      }
+                    },
+                    "required": [
+                      "href"
+                    ],
+                    "type": "object"
+                  },
+                  "required": [
+                    "self"
+                  ],
+                  "type": "object"
+                },
+                "confirmed_at": {
+                  "description": "确认时间",
+                  "format": "date-time",
+                  "readOnly": true,
+                  "type": "string",
+                  "x-evidence-caller-input": false,
+                  "x-evidence-origin": "service-time"
+                },
+                "id": {
+                  "description": "凭证编号",
+                  "type": "string",
+                  "x-evidence-caller-input": true,
+                  "x-evidence-origin": "caller"
+                },
+                "invoice_number": {
+                  "description": "发票号码",
+                  "type": "string",
+                  "x-evidence-caller-input": true,
+                  "x-evidence-origin": "caller"
+                },
+                "invoiced_minor": {
+                  "anyOf": [
+                    {
+                      "maximum": 9007199254740991,
+                      "minimum": -9007199254740991,
+                      "type": "integer"
+                    },
+                    {
+                      "pattern": "^(?:0|-?[1-9][0-9]*)$",
+                      "type": "string"
+                    }
+                  ],
+                  "description": "票面运费，单位为人民币分",
+                  "readOnly": true,
+                  "x-evidence-caller-input": false,
+                  "x-evidence-derived-by-rule": "rule.invoice-amount",
+                  "x-evidence-origin": "derived",
+                  "x-evidence-rule": "rule.invoice-amount"
+                }
+              },
+              "required": [
+                "id",
+                "confirmed_at",
+                "invoice_number",
+                "invoiced_minor",
+                "_links"
+              ],
+              "type": "object"
+            },
+            "route": {
+              "method": "POST",
+              "path": "/freight-settlements/{contractId}/invoice/confirmation"
+            },
+            "status": 201
+          },
+          {
+            "actingRoleRef": "role.settlement-agent",
+            "asOf": "2026-08-04T17:00:00Z",
+            "assertions": {
+              "$.error": "ALREADY_INVOICED"
+            },
+            "captures": {},
+            "inputs": {
+              "id": "late-settlement-duplicate-invoice",
+              "invoice_number": "INV-duplicate"
+            },
+            "parameters": {
+              "contractId": "capture_12_0"
+            },
+            "ref": "late-settlement#duplicate-invoice",
+            "route": {
+              "method": "POST",
+              "path": "/freight-settlements/{contractId}/invoice/confirmation"
+            },
+            "status": 409
+          }
+        ]
+      },
+      {
+        "id": "on-time-settlement",
+        "steps": [
+          {
+            "actingRoleRef": "role.shipper",
+            "asOf": "2026-08-01T09:00:00Z",
+            "assertions": {
+              "$[\"destination\"]": "杭州",
+              "$[\"expired_at\"]": "2026-08-02T09:00:00Z",
+              "$[\"id\"]": "on-time-settlement-post-load",
+              "$[\"origin\"]": "宁波",
+              "$[\"started_at\"]": "2026-08-01T09:00:00Z"
+            },
+            "captures": {
+              "capture_1_0": "$.id"
+            },
+            "inputs": {
+              "destination": "杭州",
+              "id": "on-time-settlement-post-load",
+              "origin": "宁波"
+            },
+            "parameters": {},
+            "ref": "on-time-settlement#post-load",
+            "responseSchema": {
+              "additionalProperties": false,
+              "description": "读取资源详情",
+              "examples": [
+                {
+                  "_links": {
+                    "self": {
+                      "href": "/load-offers/{offerId}"
+                    }
+                  },
+                  "destination": "杭州",
+                  "expired_at": "2026-08-02T09:00:00Z",
+                  "id": "on-time-settlement-post-load",
+                  "origin": "宁波",
+                  "started_at": "2026-08-01T09:00:00Z"
+                }
+              ],
+              "properties": {
+                "_links": {
+                  "additionalProperties": {
+                    "properties": {
+                      "href": {
+                        "type": "string"
+                      },
+                      "method": {
+                        "type": "string"
+                      },
+                      "templated": {
+                        "type": "boolean"
+                      }
+                    },
+                    "required": [
+                      "href"
+                    ],
+                    "type": "object"
+                  },
+                  "required": [
+                    "self"
+                  ],
+                  "type": "object"
+                },
+                "destination": {
+                  "description": "卸货地",
+                  "type": "string",
+                  "x-evidence-caller-input": true,
+                  "x-evidence-origin": "caller"
+                },
+                "expired_at": {
+                  "description": "截止时间",
+                  "format": "date-time",
+                  "readOnly": true,
+                  "type": "string",
+                  "x-evidence-caller-input": false,
+                  "x-evidence-derived-by-rule": "rule.rfp.load-offer-deadline",
+                  "x-evidence-origin": "derived",
+                  "x-evidence-rule": "rule.rfp.load-offer-deadline"
+                },
+                "id": {
+                  "description": "凭证编号",
+                  "type": "string",
+                  "x-evidence-caller-input": true,
+                  "x-evidence-origin": "caller"
+                },
+                "origin": {
+                  "description": "装货地",
+                  "type": "string",
+                  "x-evidence-caller-input": true,
+                  "x-evidence-origin": "caller"
+                },
+                "started_at": {
+                  "description": "发起时间",
+                  "format": "date-time",
+                  "readOnly": true,
+                  "type": "string",
+                  "x-evidence-caller-input": false,
+                  "x-evidence-origin": "service-time"
+                }
+              },
+              "required": [
+                "id",
+                "started_at",
+                "expired_at",
+                "origin",
+                "destination",
+                "_links"
+              ],
+              "type": "object"
+            },
+            "route": {
+              "method": "POST",
+              "path": "/load-offers"
+            },
+            "status": 201
+          },
+          {
+            "actingRoleRef": "role.carrier",
+            "asOf": "2026-08-01T10:00:00Z",
+            "assertions": {
+              "$[\"base_minor\"]": 80000,
+              "$[\"deliver_by\"]": "2026-08-03T09:00:00Z",
+              "$[\"expired_at\"]": "2026-08-01T22:00:00Z",
+              "$[\"id\"]": "on-time-settlement-quote",
+              "$[\"started_at\"]": "2026-08-01T10:00:00Z",
+              "$[\"surcharge_minor\"]": 5000
+            },
+            "captures": {},
+            "inputs": {
+              "base_minor": 80000,
+              "deliver_by": "2026-08-03T09:00:00Z",
+              "id": "on-time-settlement-quote",
+              "surcharge_minor": 5000
+            },
+            "parameters": {
+              "offerId": "capture_1_0"
+            },
+            "ref": "on-time-settlement#quote",
+            "responseSchema": {
+              "additionalProperties": false,
+              "description": "读取资源详情",
+              "examples": [
+                {
+                  "_links": {
+                    "self": {
+                      "href": "/load-offers/{offerId}/freight-quote"
+                    }
+                  },
+                  "base_minor": 80000,
+                  "deliver_by": "2026-08-03T09:00:00Z",
+                  "expired_at": "2026-08-01T22:00:00Z",
+                  "id": "on-time-settlement-quote",
+                  "started_at": "2026-08-01T10:00:00Z",
+                  "surcharge_minor": 5000
+                }
+              ],
+              "properties": {
+                "_links": {
+                  "additionalProperties": {
+                    "properties": {
+                      "href": {
+                        "type": "string"
+                      },
+                      "method": {
+                        "type": "string"
+                      },
+                      "templated": {
+                        "type": "boolean"
+                      }
+                    },
+                    "required": [
+                      "href"
+                    ],
+                    "type": "object"
+                  },
+                  "required": [
+                    "self"
+                  ],
+                  "type": "object"
+                },
+                "base_minor": {
+                  "anyOf": [
+                    {
+                      "maximum": 9007199254740991,
+                      "minimum": -9007199254740991,
+                      "type": "integer"
+                    },
+                    {
+                      "pattern": "^(?:0|-?[1-9][0-9]*)$",
+                      "type": "string"
+                    }
+                  ],
+                  "description": "基础运费，单位为人民币分",
+                  "x-evidence-caller-input": true,
+                  "x-evidence-origin": "caller"
+                },
+                "deliver_by": {
+                  "description": "约定送达时间",
+                  "format": "date-time",
+                  "type": "string",
+                  "x-evidence-caller-input": true,
+                  "x-evidence-origin": "caller"
+                },
+                "expired_at": {
+                  "description": "截止时间",
+                  "format": "date-time",
+                  "readOnly": true,
+                  "type": "string",
+                  "x-evidence-caller-input": false,
+                  "x-evidence-derived-by-rule": "rule.proposal.freight-quote-deadline",
+                  "x-evidence-origin": "derived",
+                  "x-evidence-rule": "rule.proposal.freight-quote-deadline"
+                },
+                "id": {
+                  "description": "凭证编号",
+                  "type": "string",
+                  "x-evidence-caller-input": true,
+                  "x-evidence-origin": "caller"
+                },
+                "started_at": {
+                  "description": "发起时间",
+                  "format": "date-time",
+                  "readOnly": true,
+                  "type": "string",
+                  "x-evidence-caller-input": false,
+                  "x-evidence-origin": "service-time"
+                },
+                "surcharge_minor": {
+                  "anyOf": [
+                    {
+                      "maximum": 9007199254740991,
+                      "minimum": -9007199254740991,
+                      "type": "integer"
+                    },
+                    {
+                      "pattern": "^(?:0|-?[1-9][0-9]*)$",
+                      "type": "string"
+                    }
+                  ],
+                  "description": "装卸附加费，单位为人民币分",
+                  "x-evidence-caller-input": true,
+                  "x-evidence-origin": "caller"
+                }
+              },
+              "required": [
+                "id",
+                "started_at",
+                "expired_at",
+                "base_minor",
+                "surcharge_minor",
+                "deliver_by",
+                "_links"
+              ],
+              "type": "object"
+            },
+            "route": {
+              "method": "POST",
+              "path": "/load-offers/{offerId}/freight-quote"
+            },
+            "status": 201
+          },
+          {
+            "actingRoleRef": "role.shipper",
+            "asOf": "2026-08-01T11:00:00Z",
+            "assertions": {
+              "$[\"base_minor\"]": 80000,
+              "$[\"daily_penalty_minor\"]": 2500,
+              "$[\"deliver_by\"]": "2026-08-03T09:00:00Z",
+              "$[\"freight_minor\"]": 85000,
+              "$[\"id\"]": "on-time-settlement-waybill",
+              "$[\"signed_at\"]": "2026-08-01T11:00:00Z",
+              "$[\"surcharge_minor\"]": 5000
+            },
+            "captures": {
+              "capture_3_0": "$.id"
+            },
+            "inputs": {
+              "base_minor": 80000,
+              "daily_penalty_minor": 2500,
+              "deliver_by": "2026-08-03T09:00:00Z",
+              "id": "on-time-settlement-waybill",
+              "surcharge_minor": 5000
+            },
+            "parameters": {
+              "offerId": "capture_1_0"
+            },
+            "ref": "on-time-settlement#waybill",
+            "responseSchema": {
+              "additionalProperties": false,
+              "description": "签署货物运单（Waybill），双方权责自此成立",
+              "examples": [
+                {
+                  "_links": {
+                    "self": {
+                      "href": "/waybills/{contractId}"
+                    }
+                  },
+                  "base_minor": 80000,
+                  "daily_penalty_minor": 2500,
+                  "deliver_by": "2026-08-03T09:00:00Z",
+                  "freight_minor": 85000,
+                  "id": "on-time-settlement-waybill",
+                  "signed_at": "2026-08-01T11:00:00Z",
+                  "surcharge_minor": 5000
+                }
+              ],
+              "properties": {
+                "_links": {
+                  "additionalProperties": {
+                    "properties": {
+                      "href": {
+                        "type": "string"
+                      },
+                      "method": {
+                        "type": "string"
+                      },
+                      "templated": {
+                        "type": "boolean"
+                      }
+                    },
+                    "required": [
+                      "href"
+                    ],
+                    "type": "object"
+                  },
+                  "required": [
+                    "self"
+                  ],
+                  "type": "object"
+                },
+                "base_minor": {
+                  "anyOf": [
+                    {
+                      "maximum": 9007199254740991,
+                      "minimum": -9007199254740991,
+                      "type": "integer"
+                    },
+                    {
+                      "pattern": "^(?:0|-?[1-9][0-9]*)$",
+                      "type": "string"
+                    }
+                  ],
+                  "description": "基础运费，单位为人民币分",
+                  "x-evidence-caller-input": true,
+                  "x-evidence-origin": "caller"
+                },
+                "daily_penalty_minor": {
+                  "anyOf": [
+                    {
+                      "maximum": 9007199254740991,
+                      "minimum": -9007199254740991,
+                      "type": "integer"
+                    },
+                    {
+                      "pattern": "^(?:0|-?[1-9][0-9]*)$",
+                      "type": "string"
+                    }
+                  ],
+                  "description": "每逾期一天的扣款，单位为人民币分",
+                  "x-evidence-caller-input": true,
+                  "x-evidence-origin": "caller"
+                },
+                "deliver_by": {
+                  "description": "约定送达时间",
+                  "format": "date-time",
+                  "type": "string",
+                  "x-evidence-caller-input": true,
+                  "x-evidence-origin": "caller"
+                },
+                "freight_minor": {
+                  "anyOf": [
+                    {
+                      "maximum": 9007199254740991,
+                      "minimum": -9007199254740991,
+                      "type": "integer"
+                    },
+                    {
+                      "pattern": "^(?:0|-?[1-9][0-9]*)$",
+                      "type": "string"
+                    }
+                  ],
+                  "description": "运单总运费，单位为人民币分",
+                  "readOnly": true,
+                  "x-evidence-caller-input": false,
+                  "x-evidence-derived-by-rule": "rule.waybill-total",
+                  "x-evidence-origin": "derived",
+                  "x-evidence-rule": "rule.waybill-total"
+                },
+                "id": {
+                  "description": "凭证编号",
+                  "type": "string",
+                  "x-evidence-caller-input": true,
+                  "x-evidence-origin": "caller"
+                },
+                "signed_at": {
+                  "description": "签订时间",
+                  "format": "date-time",
+                  "readOnly": true,
+                  "type": "string",
+                  "x-evidence-caller-input": false,
+                  "x-evidence-origin": "service-time"
+                },
+                "surcharge_minor": {
+                  "anyOf": [
+                    {
+                      "maximum": 9007199254740991,
+                      "minimum": -9007199254740991,
+                      "type": "integer"
+                    },
+                    {
+                      "pattern": "^(?:0|-?[1-9][0-9]*)$",
+                      "type": "string"
+                    }
+                  ],
+                  "description": "装卸附加费，单位为人民币分",
+                  "x-evidence-caller-input": true,
+                  "x-evidence-origin": "caller"
+                }
+              },
+              "required": [
+                "id",
+                "signed_at",
+                "base_minor",
+                "surcharge_minor",
+                "deliver_by",
+                "daily_penalty_minor",
+                "freight_minor",
+                "_links"
+              ],
+              "type": "object"
+            },
+            "route": {
+              "method": "POST",
+              "path": "/load-offers/{offerId}/freight-quote/waybills"
+            },
+            "status": 201
+          },
+          {
+            "actingRoleRef": "role.shipper",
+            "asOf": "2026-08-01T12:00:00Z",
+            "assertions": {
+              "$[\"expired_at\"]": "2026-08-02T12:00:00Z",
+              "$[\"id\"]": "on-time-settlement-dispatch",
+              "$[\"started_at\"]": "2026-08-01T12:00:00Z"
+            },
+            "captures": {},
+            "inputs": {
+              "id": "on-time-settlement-dispatch"
+            },
+            "parameters": {
+              "contractId": "capture_3_0"
+            },
+            "ref": "on-time-settlement#dispatch",
+            "responseSchema": {
+              "additionalProperties": false,
+              "description": "发起撮合确认申请（Dispatch Request），开启一个有截止时间的履约窗口",
+              "examples": [
+                {
+                  "_links": {
+                    "self": {
+                      "href": "/waybills/{contractId}/dispatch"
+                    }
+                  },
+                  "expired_at": "2026-08-02T12:00:00Z",
+                  "id": "on-time-settlement-dispatch",
+                  "started_at": "2026-08-01T12:00:00Z"
+                }
+              ],
+              "properties": {
+                "_links": {
+                  "additionalProperties": {
+                    "properties": {
+                      "href": {
+                        "type": "string"
+                      },
+                      "method": {
+                        "type": "string"
+                      },
+                      "templated": {
+                        "type": "boolean"
+                      }
+                    },
+                    "required": [
+                      "href"
+                    ],
+                    "type": "object"
+                  },
+                  "required": [
+                    "self"
+                  ],
+                  "type": "object"
+                },
+                "expired_at": {
+                  "description": "截止时间",
+                  "format": "date-time",
+                  "readOnly": true,
+                  "type": "string",
+                  "x-evidence-caller-input": false,
+                  "x-evidence-derived-by-rule": "rule.request.dispatch-deadline",
+                  "x-evidence-origin": "derived",
+                  "x-evidence-rule": "rule.request.dispatch-deadline"
+                },
+                "id": {
+                  "description": "凭证编号",
+                  "type": "string",
+                  "x-evidence-caller-input": true,
+                  "x-evidence-origin": "caller"
+                },
+                "started_at": {
+                  "description": "发起时间",
+                  "format": "date-time",
+                  "readOnly": true,
+                  "type": "string",
+                  "x-evidence-caller-input": false,
+                  "x-evidence-origin": "service-time"
+                }
+              },
+              "required": [
+                "id",
+                "started_at",
+                "expired_at",
+                "_links"
+              ],
+              "type": "object"
+            },
+            "route": {
+              "method": "POST",
+              "path": "/waybills/{contractId}/dispatch"
+            },
+            "status": 201
+          },
+          {
+            "actingRoleRef": "role.matching-service",
+            "asOf": "2026-08-01T12:00:00Z",
+            "assertions": {
+              "$[\"confirmed_at\"]": "2026-08-01T12:00:00Z",
+              "$[\"dispatch_id\"]": "dispatch-381",
+              "$[\"id\"]": "on-time-settlement-matched"
+            },
+            "captures": {},
+            "inputs": {
+              "dispatch_id": "dispatch-381",
+              "id": "on-time-settlement-matched"
+            },
+            "parameters": {
+              "contractId": "capture_3_0"
+            },
+            "ref": "on-time-settlement#matched",
+            "responseSchema": {
+              "additionalProperties": false,
+              "description": "读取资源详情",
+              "examples": [
+                {
+                  "_links": {
+                    "self": {
+                      "href": "/dispatches/{dispatchId}"
+                    }
+                  },
+                  "confirmed_at": "2026-08-01T12:00:00Z",
+                  "dispatch_id": "dispatch-381",
+                  "id": "on-time-settlement-matched"
+                }
+              ],
+              "properties": {
+                "_links": {
+                  "additionalProperties": {
+                    "properties": {
+                      "href": {
+                        "type": "string"
+                      },
+                      "method": {
+                        "type": "string"
+                      },
+                      "templated": {
+                        "type": "boolean"
+                      }
+                    },
+                    "required": [
+                      "href"
+                    ],
+                    "type": "object"
+                  },
+                  "required": [
+                    "self"
+                  ],
+                  "type": "object"
+                },
+                "confirmed_at": {
+                  "description": "确认时间",
+                  "format": "date-time",
+                  "readOnly": true,
+                  "type": "string",
+                  "x-evidence-caller-input": false,
+                  "x-evidence-origin": "service-time"
+                },
+                "dispatch_id": {
+                  "description": "平台派车流水号",
+                  "type": "string",
+                  "x-evidence-caller-input": true,
+                  "x-evidence-origin": "caller"
+                },
+                "id": {
+                  "description": "凭证编号",
+                  "type": "string",
+                  "x-evidence-caller-input": true,
+                  "x-evidence-origin": "caller"
+                }
+              },
+              "required": [
+                "id",
+                "confirmed_at",
+                "dispatch_id",
+                "_links"
+              ],
+              "type": "object"
+            },
+            "route": {
+              "method": "POST",
+              "path": "/waybills/{contractId}/dispatch/confirmation"
+            },
+            "status": 201
+          },
+          {
+            "actingRoleRef": "role.shipper",
+            "asOf": "2026-08-01T13:00:00Z",
+            "assertions": {
+              "$[\"expired_at\"]": "2026-08-02T13:00:00Z",
+              "$[\"id\"]": "on-time-settlement-load",
+              "$[\"started_at\"]": "2026-08-01T13:00:00Z"
+            },
+            "captures": {},
+            "inputs": {
+              "id": "on-time-settlement-load"
+            },
+            "parameters": {
+              "contractId": "capture_3_0"
+            },
+            "ref": "on-time-settlement#load",
+            "responseSchema": {
+              "additionalProperties": false,
+              "description": "发起装货申请（Loading Request），开启一个有截止时间的履约窗口",
+              "examples": [
+                {
+                  "_links": {
+                    "self": {
+                      "href": "/waybills/{contractId}/loading"
+                    }
+                  },
+                  "expired_at": "2026-08-02T13:00:00Z",
+                  "id": "on-time-settlement-load",
+                  "started_at": "2026-08-01T13:00:00Z"
+                }
+              ],
+              "properties": {
+                "_links": {
+                  "additionalProperties": {
+                    "properties": {
+                      "href": {
+                        "type": "string"
+                      },
+                      "method": {
+                        "type": "string"
+                      },
+                      "templated": {
+                        "type": "boolean"
+                      }
+                    },
+                    "required": [
+                      "href"
+                    ],
+                    "type": "object"
+                  },
+                  "required": [
+                    "self"
+                  ],
+                  "type": "object"
+                },
+                "expired_at": {
+                  "description": "截止时间",
+                  "format": "date-time",
+                  "readOnly": true,
+                  "type": "string",
+                  "x-evidence-caller-input": false,
+                  "x-evidence-derived-by-rule": "rule.request.loading-deadline",
+                  "x-evidence-origin": "derived",
+                  "x-evidence-rule": "rule.request.loading-deadline"
+                },
+                "id": {
+                  "description": "凭证编号",
+                  "type": "string",
+                  "x-evidence-caller-input": true,
+                  "x-evidence-origin": "caller"
+                },
+                "started_at": {
+                  "description": "发起时间",
+                  "format": "date-time",
+                  "readOnly": true,
+                  "type": "string",
+                  "x-evidence-caller-input": false,
+                  "x-evidence-origin": "service-time"
+                }
+              },
+              "required": [
+                "id",
+                "started_at",
+                "expired_at",
+                "_links"
+              ],
+              "type": "object"
+            },
+            "route": {
+              "method": "POST",
+              "path": "/waybills/{contractId}/loading"
+            },
+            "status": 201
+          },
+          {
+            "actingRoleRef": "role.carrier",
+            "asOf": "2026-08-01T14:00:00Z",
+            "assertions": {
+              "$[\"confirmed_at\"]": "2026-08-01T14:00:00Z",
+              "$[\"id\"]": "on-time-settlement-loaded",
+              "$[\"seal_id\"]": "seal-381"
+            },
+            "captures": {},
+            "inputs": {
+              "id": "on-time-settlement-loaded",
+              "seal_id": "seal-381"
+            },
+            "parameters": {
+              "contractId": "capture_3_0"
+            },
+            "ref": "on-time-settlement#loaded",
+            "responseSchema": {
+              "additionalProperties": false,
+              "description": "读取资源详情",
+              "examples": [
+                {
+                  "_links": {
+                    "self": {
+                      "href": "/loadings/{loadingId}"
+                    }
+                  },
+                  "confirmed_at": "2026-08-01T14:00:00Z",
+                  "id": "on-time-settlement-loaded",
+                  "seal_id": "seal-381"
+                }
+              ],
+              "properties": {
+                "_links": {
+                  "additionalProperties": {
+                    "properties": {
+                      "href": {
+                        "type": "string"
+                      },
+                      "method": {
+                        "type": "string"
+                      },
+                      "templated": {
+                        "type": "boolean"
+                      }
+                    },
+                    "required": [
+                      "href"
+                    ],
+                    "type": "object"
+                  },
+                  "required": [
+                    "self"
+                  ],
+                  "type": "object"
+                },
+                "confirmed_at": {
+                  "description": "确认时间",
+                  "format": "date-time",
+                  "readOnly": true,
+                  "type": "string",
+                  "x-evidence-caller-input": false,
+                  "x-evidence-origin": "service-time"
+                },
+                "id": {
+                  "description": "凭证编号",
+                  "type": "string",
+                  "x-evidence-caller-input": true,
+                  "x-evidence-origin": "caller"
+                },
+                "seal_id": {
+                  "description": "装货封签号",
+                  "type": "string",
+                  "x-evidence-caller-input": true,
+                  "x-evidence-origin": "caller"
+                }
+              },
+              "required": [
+                "id",
+                "confirmed_at",
+                "seal_id",
+                "_links"
+              ],
+              "type": "object"
+            },
+            "route": {
+              "method": "POST",
+              "path": "/waybills/{contractId}/loading/confirmation"
+            },
+            "status": 201
+          },
+          {
+            "actingRoleRef": "role.shipper",
+            "asOf": "2026-08-01T15:00:00Z",
+            "assertions": {
+              "$[\"expired_at\"]": "2026-08-03T09:00:00Z",
+              "$[\"id\"]": "on-time-settlement-unload",
+              "$[\"started_at\"]": "2026-08-01T15:00:00Z"
+            },
+            "captures": {},
+            "inputs": {
+              "id": "on-time-settlement-unload"
+            },
+            "parameters": {
+              "contractId": "capture_3_0"
+            },
+            "ref": "on-time-settlement#unload",
+            "responseSchema": {
+              "additionalProperties": false,
+              "description": "发起卸货送达申请（Unloading Request），开启一个有截止时间的履约窗口",
+              "examples": [
+                {
+                  "_links": {
+                    "self": {
+                      "href": "/waybills/{contractId}/unloading"
+                    }
+                  },
+                  "expired_at": "2026-08-03T09:00:00Z",
+                  "id": "on-time-settlement-unload",
+                  "started_at": "2026-08-01T15:00:00Z"
+                }
+              ],
+              "properties": {
+                "_links": {
+                  "additionalProperties": {
+                    "properties": {
+                      "href": {
+                        "type": "string"
+                      },
+                      "method": {
+                        "type": "string"
+                      },
+                      "templated": {
+                        "type": "boolean"
+                      }
+                    },
+                    "required": [
+                      "href"
+                    ],
+                    "type": "object"
+                  },
+                  "required": [
+                    "self"
+                  ],
+                  "type": "object"
+                },
+                "expired_at": {
+                  "description": "截止时间",
+                  "format": "date-time",
+                  "readOnly": true,
+                  "type": "string",
+                  "x-evidence-caller-input": false,
+                  "x-evidence-derived-by-rule": "rule.delivery-deadline",
+                  "x-evidence-origin": "derived",
+                  "x-evidence-rule": "rule.delivery-deadline"
+                },
+                "id": {
+                  "description": "凭证编号",
+                  "type": "string",
+                  "x-evidence-caller-input": true,
+                  "x-evidence-origin": "caller"
+                },
+                "started_at": {
+                  "description": "发起时间",
+                  "format": "date-time",
+                  "readOnly": true,
+                  "type": "string",
+                  "x-evidence-caller-input": false,
+                  "x-evidence-origin": "service-time"
+                }
+              },
+              "required": [
+                "id",
+                "started_at",
+                "expired_at",
+                "_links"
+              ],
+              "type": "object"
+            },
+            "route": {
+              "method": "POST",
+              "path": "/waybills/{contractId}/unloading"
+            },
+            "status": 201
+          },
+          {
+            "actingRoleRef": "role.carrier",
+            "asOf": "2026-08-03T01:00:00Z",
+            "assertions": {
+              "$[\"confirmed_at\"]": "2026-08-03T01:00:00Z",
+              "$[\"id\"]": "on-time-settlement-arrived",
+              "$[\"late_days\"]": 0,
+              "$[\"seal_id\"]": "seal-381"
+            },
+            "captures": {},
+            "inputs": {
+              "id": "on-time-settlement-arrived",
+              "seal_id": "seal-381"
+            },
+            "parameters": {
+              "contractId": "capture_3_0"
+            },
+            "ref": "on-time-settlement#arrived",
+            "responseSchema": {
+              "additionalProperties": false,
+              "description": "读取资源详情",
+              "examples": [
+                {
+                  "_links": {
+                    "self": {
+                      "href": "/unloadings/{unloadingId}"
+                    }
+                  },
+                  "confirmed_at": "2026-08-04T11:00:00Z",
+                  "id": "late-settlement-arrived",
+                  "late_days": 2,
+                  "seal_id": "seal-381"
+                },
+                {
+                  "_links": {
+                    "self": {
+                      "href": "/unloadings/{unloadingId}"
+                    }
+                  },
+                  "confirmed_at": "2026-08-03T01:00:00Z",
+                  "id": "on-time-settlement-arrived",
+                  "late_days": 0,
+                  "seal_id": "seal-381"
+                }
+              ],
+              "properties": {
+                "_links": {
+                  "additionalProperties": {
+                    "properties": {
+                      "href": {
+                        "type": "string"
+                      },
+                      "method": {
+                        "type": "string"
+                      },
+                      "templated": {
+                        "type": "boolean"
+                      }
+                    },
+                    "required": [
+                      "href"
+                    ],
+                    "type": "object"
+                  },
+                  "required": [
+                    "self"
+                  ],
+                  "type": "object"
+                },
+                "confirmed_at": {
+                  "description": "确认时间",
+                  "format": "date-time",
+                  "readOnly": true,
+                  "type": "string",
+                  "x-evidence-caller-input": false,
+                  "x-evidence-origin": "service-time"
+                },
+                "id": {
+                  "description": "凭证编号",
+                  "type": "string",
+                  "x-evidence-caller-input": true,
+                  "x-evidence-origin": "caller"
+                },
+                "late_days": {
+                  "anyOf": [
+                    {
+                      "maximum": 9007199254740991,
+                      "minimum": -9007199254740991,
+                      "type": "integer"
+                    },
+                    {
+                      "pattern": "^(?:0|-?[1-9][0-9]*)$",
+                      "type": "string"
+                    }
+                  ],
+                  "description": "逾期天数",
+                  "readOnly": true,
+                  "x-evidence-caller-input": false,
+                  "x-evidence-derived-by-rule": "rule.late-days",
+                  "x-evidence-origin": "derived",
+                  "x-evidence-rule": "rule.late-days"
+                },
+                "seal_id": {
+                  "description": "卸货核验的封签号",
+                  "type": "string",
+                  "x-evidence-caller-input": true,
+                  "x-evidence-origin": "caller"
+                }
+              },
+              "required": [
+                "id",
+                "confirmed_at",
+                "seal_id",
+                "late_days",
+                "_links"
+              ],
+              "type": "object"
+            },
+            "route": {
+              "method": "POST",
+              "path": "/waybills/{contractId}/unloading/confirmation"
+            },
+            "status": 201
+          },
+          {
+            "actingRoleRef": "role.carrier",
+            "asOf": "2026-08-03T01:00:00Z",
+            "assertions": {
+              "$[\"expired_at\"]": "2026-08-04T01:00:00Z",
+              "$[\"id\"]": "on-time-settlement-ask-signoff",
+              "$[\"started_at\"]": "2026-08-03T01:00:00Z"
+            },
+            "captures": {},
+            "inputs": {
+              "id": "on-time-settlement-ask-signoff"
+            },
+            "parameters": {
+              "contractId": "capture_3_0"
+            },
+            "ref": "on-time-settlement#ask-signoff",
+            "responseSchema": {
+              "additionalProperties": false,
+              "description": "发起货物签收申请（Cargo Signoff Request），开启一个有截止时间的履约窗口",
+              "examples": [
+                {
+                  "_links": {
+                    "self": {
+                      "href": "/waybills/{contractId}/cargo-signoff"
+                    }
+                  },
+                  "expired_at": "2026-08-05T11:00:00Z",
+                  "id": "late-settlement-ask-signoff",
+                  "started_at": "2026-08-04T11:00:00Z"
+                },
+                {
+                  "_links": {
+                    "self": {
+                      "href": "/waybills/{contractId}/cargo-signoff"
+                    }
+                  },
+                  "expired_at": "2026-08-04T01:00:00Z",
+                  "id": "on-time-settlement-ask-signoff",
+                  "started_at": "2026-08-03T01:00:00Z"
+                }
+              ],
+              "properties": {
+                "_links": {
+                  "additionalProperties": {
+                    "properties": {
+                      "href": {
+                        "type": "string"
+                      },
+                      "method": {
+                        "type": "string"
+                      },
+                      "templated": {
+                        "type": "boolean"
+                      }
+                    },
+                    "required": [
+                      "href"
+                    ],
+                    "type": "object"
+                  },
+                  "required": [
+                    "self"
+                  ],
+                  "type": "object"
+                },
+                "expired_at": {
+                  "description": "截止时间",
+                  "format": "date-time",
+                  "readOnly": true,
+                  "type": "string",
+                  "x-evidence-caller-input": false,
+                  "x-evidence-derived-by-rule": "rule.request.cargo-signoff-deadline",
+                  "x-evidence-origin": "derived",
+                  "x-evidence-rule": "rule.request.cargo-signoff-deadline"
+                },
+                "id": {
+                  "description": "凭证编号",
+                  "type": "string",
+                  "x-evidence-caller-input": true,
+                  "x-evidence-origin": "caller"
+                },
+                "started_at": {
+                  "description": "发起时间",
+                  "format": "date-time",
+                  "readOnly": true,
+                  "type": "string",
+                  "x-evidence-caller-input": false,
+                  "x-evidence-origin": "service-time"
+                }
+              },
+              "required": [
+                "id",
+                "started_at",
+                "expired_at",
+                "_links"
+              ],
+              "type": "object"
+            },
+            "route": {
+              "method": "POST",
+              "path": "/waybills/{contractId}/cargo-signoff"
+            },
+            "status": 201
+          },
+          {
+            "actingRoleRef": "role.shipper",
+            "asOf": "2026-08-03T02:00:00Z",
+            "assertions": {
+              "$[\"confirmed_at\"]": "2026-08-03T02:00:00Z",
+              "$[\"id\"]": "on-time-settlement-signed",
+              "$[\"seal_id\"]": "seal-381"
+            },
+            "captures": {},
+            "inputs": {
+              "id": "on-time-settlement-signed",
+              "seal_id": "seal-381"
+            },
+            "parameters": {
+              "contractId": "capture_3_0"
+            },
+            "ref": "on-time-settlement#signed",
+            "responseSchema": {
+              "additionalProperties": false,
+              "description": "读取资源详情",
+              "examples": [
+                {
+                  "_links": {
+                    "self": {
+                      "href": "/cargo-signoffs/{cargoSignoffId}"
+                    }
+                  },
+                  "confirmed_at": "2026-08-04T12:00:00Z",
+                  "id": "late-settlement-signed",
+                  "seal_id": "seal-381"
+                },
+                {
+                  "_links": {
+                    "self": {
+                      "href": "/cargo-signoffs/{cargoSignoffId}"
+                    }
+                  },
+                  "confirmed_at": "2026-08-03T02:00:00Z",
+                  "id": "on-time-settlement-signed",
+                  "seal_id": "seal-381"
+                }
+              ],
+              "properties": {
+                "_links": {
+                  "additionalProperties": {
+                    "properties": {
+                      "href": {
+                        "type": "string"
+                      },
+                      "method": {
+                        "type": "string"
+                      },
+                      "templated": {
+                        "type": "boolean"
+                      }
+                    },
+                    "required": [
+                      "href"
+                    ],
+                    "type": "object"
+                  },
+                  "required": [
+                    "self"
+                  ],
+                  "type": "object"
+                },
+                "confirmed_at": {
+                  "description": "确认时间",
+                  "format": "date-time",
+                  "readOnly": true,
+                  "type": "string",
+                  "x-evidence-caller-input": false,
+                  "x-evidence-origin": "service-time"
+                },
+                "id": {
+                  "description": "凭证编号",
+                  "type": "string",
+                  "x-evidence-caller-input": true,
+                  "x-evidence-origin": "caller"
+                },
+                "seal_id": {
+                  "description": "货主签收的封签号",
+                  "type": "string",
+                  "x-evidence-caller-input": true,
+                  "x-evidence-origin": "caller"
+                }
+              },
+              "required": [
+                "id",
+                "confirmed_at",
+                "seal_id",
+                "_links"
+              ],
+              "type": "object"
+            },
+            "route": {
+              "method": "POST",
+              "path": "/waybills/{contractId}/cargo-signoff/confirmation"
+            },
+            "status": 201
+          },
+          {
+            "actingRoleRef": "role.freight-payer",
+            "asOf": "2026-08-03T03:00:00Z",
+            "assertions": {
+              "$[\"id\"]": "on-time-settlement-settle",
+              "$[\"payable_minor\"]": 85000,
+              "$[\"penalty_minor\"]": 0,
+              "$[\"signed_at\"]": "2026-08-03T03:00:00Z",
+              "$[\"signoff_id\"]": "on-time-settlement-signed"
+            },
+            "captures": {
+              "capture_12_0": "$.id"
+            },
+            "inputs": {
+              "id": "on-time-settlement-settle",
+              "signoff_id": "on-time-settlement-signed"
+            },
+            "parameters": {},
+            "ref": "on-time-settlement#settle",
+            "responseSchema": {
+              "additionalProperties": false,
+              "description": "签署运费结算单（Freight Settlement Agreement），双方权责自此成立",
+              "examples": [
+                {
+                  "_links": {
+                    "self": {
+                      "href": "/freight-settlements/{contractId}"
+                    }
+                  },
+                  "id": "late-settlement-settle",
+                  "payable_minor": 80000,
+                  "penalty_minor": 5000,
+                  "signed_at": "2026-08-04T13:00:00Z",
+                  "signoff_id": "late-settlement-signed"
+                },
+                {
+                  "_links": {
+                    "self": {
+                      "href": "/freight-settlements/{contractId}"
+                    }
+                  },
+                  "id": "on-time-settlement-settle",
+                  "payable_minor": 85000,
+                  "penalty_minor": 0,
+                  "signed_at": "2026-08-03T03:00:00Z",
+                  "signoff_id": "on-time-settlement-signed"
+                }
+              ],
+              "properties": {
+                "_links": {
+                  "additionalProperties": {
+                    "properties": {
+                      "href": {
+                        "type": "string"
+                      },
+                      "method": {
+                        "type": "string"
+                      },
+                      "templated": {
+                        "type": "boolean"
+                      }
+                    },
+                    "required": [
+                      "href"
+                    ],
+                    "type": "object"
+                  },
+                  "required": [
+                    "self"
+                  ],
+                  "type": "object"
+                },
+                "id": {
+                  "description": "凭证编号",
+                  "type": "string",
+                  "x-evidence-caller-input": true,
+                  "x-evidence-origin": "caller"
+                },
+                "payable_minor": {
+                  "anyOf": [
+                    {
+                      "maximum": 9007199254740991,
+                      "minimum": -9007199254740991,
+                      "type": "integer"
+                    },
+                    {
+                      "pattern": "^(?:0|-?[1-9][0-9]*)$",
+                      "type": "string"
+                    }
+                  ],
+                  "description": "结算应付运费，单位为人民币分",
+                  "readOnly": true,
+                  "x-evidence-caller-input": false,
+                  "x-evidence-derived-by-rule": "rule.net-freight",
+                  "x-evidence-origin": "derived",
+                  "x-evidence-rule": "rule.net-freight"
+                },
+                "penalty_minor": {
+                  "anyOf": [
+                    {
+                      "maximum": 9007199254740991,
+                      "minimum": -9007199254740991,
+                      "type": "integer"
+                    },
+                    {
+                      "pattern": "^(?:0|-?[1-9][0-9]*)$",
+                      "type": "string"
+                    }
+                  ],
+                  "description": "实际逾期扣款，单位为人民币分",
+                  "readOnly": true,
+                  "x-evidence-caller-input": false,
+                  "x-evidence-derived-by-rule": "rule.late-deduction",
+                  "x-evidence-origin": "derived",
+                  "x-evidence-rule": "rule.late-deduction"
+                },
+                "signed_at": {
+                  "description": "签订时间",
+                  "format": "date-time",
+                  "readOnly": true,
+                  "type": "string",
+                  "x-evidence-caller-input": false,
+                  "x-evidence-origin": "service-time"
+                },
+                "signoff_id": {
+                  "description": "货主签收回执编号",
+                  "type": "string",
+                  "x-evidence-caller-input": true,
+                  "x-evidence-origin": "caller"
+                }
+              },
+              "required": [
+                "id",
+                "signed_at",
+                "signoff_id",
+                "penalty_minor",
+                "payable_minor",
+                "_links"
+              ],
+              "type": "object"
+            },
+            "route": {
+              "method": "POST",
+              "path": "/freight-settlements"
+            },
+            "status": 201
+          },
+          {
+            "actingRoleRef": "role.settlement-agent",
+            "asOf": "2026-08-03T03:00:00Z",
+            "assertions": {
+              "$[\"expired_at\"]": "2026-08-04T03:00:00Z",
+              "$[\"id\"]": "on-time-settlement-bill",
+              "$[\"started_at\"]": "2026-08-03T03:00:00Z"
+            },
+            "captures": {},
+            "inputs": {
+              "id": "on-time-settlement-bill"
+            },
+            "parameters": {
+              "contractId": "capture_12_0"
+            },
+            "ref": "on-time-settlement#bill",
+            "responseSchema": {
+              "additionalProperties": false,
+              "description": "发起运费支付申请（Freight Payment Request），开启一个有截止时间的履约窗口",
+              "examples": [
+                {
+                  "_links": {
+                    "self": {
+                      "href": "/freight-settlements/{contractId}/freight-payment"
+                    }
+                  },
+                  "expired_at": "2026-08-05T13:00:00Z",
+                  "id": "late-settlement-bill",
+                  "started_at": "2026-08-04T13:00:00Z"
+                },
+                {
+                  "_links": {
+                    "self": {
+                      "href": "/freight-settlements/{contractId}/freight-payment"
+                    }
+                  },
+                  "expired_at": "2026-08-04T03:00:00Z",
+                  "id": "on-time-settlement-bill",
+                  "started_at": "2026-08-03T03:00:00Z"
+                }
+              ],
+              "properties": {
+                "_links": {
+                  "additionalProperties": {
+                    "properties": {
+                      "href": {
+                        "type": "string"
+                      },
+                      "method": {
+                        "type": "string"
+                      },
+                      "templated": {
+                        "type": "boolean"
+                      }
+                    },
+                    "required": [
+                      "href"
+                    ],
+                    "type": "object"
+                  },
+                  "required": [
+                    "self"
+                  ],
+                  "type": "object"
+                },
+                "expired_at": {
+                  "description": "截止时间",
+                  "format": "date-time",
+                  "readOnly": true,
+                  "type": "string",
+                  "x-evidence-caller-input": false,
+                  "x-evidence-derived-by-rule": "rule.request.freight-payment-deadline",
+                  "x-evidence-origin": "derived",
+                  "x-evidence-rule": "rule.request.freight-payment-deadline"
+                },
+                "id": {
+                  "description": "凭证编号",
+                  "type": "string",
+                  "x-evidence-caller-input": true,
+                  "x-evidence-origin": "caller"
+                },
+                "started_at": {
+                  "description": "发起时间",
+                  "format": "date-time",
+                  "readOnly": true,
+                  "type": "string",
+                  "x-evidence-caller-input": false,
+                  "x-evidence-origin": "service-time"
+                }
+              },
+              "required": [
+                "id",
+                "started_at",
+                "expired_at",
+                "_links"
+              ],
+              "type": "object"
+            },
+            "route": {
+              "method": "POST",
+              "path": "/freight-settlements/{contractId}/freight-payment"
+            },
+            "status": 201
+          },
+          {
+            "actingRoleRef": "role.freight-payer",
+            "asOf": "2026-08-03T04:00:00Z",
+            "assertions": {
+              "$.error": "INVALID_INPUT"
+            },
+            "captures": {},
+            "inputs": {
+              "id": "on-time-settlement-forged-payment",
+              "paid_minor": 1
+            },
+            "parameters": {
+              "contractId": "capture_12_0"
+            },
+            "ref": "on-time-settlement#forged-payment",
+            "route": {
+              "method": "POST",
+              "path": "/freight-settlements/{contractId}/freight-payment/confirmation"
+            },
+            "status": 422
+          },
+          {
+            "actingRoleRef": "role.freight-payer",
+            "asOf": "2026-08-03T04:00:00Z",
+            "assertions": {
+              "$[\"confirmed_at\"]": "2026-08-03T04:00:00Z",
+              "$[\"id\"]": "on-time-settlement-paid",
+              "$[\"paid_minor\"]": 85000
+            },
+            "captures": {},
+            "inputs": {
+              "id": "on-time-settlement-paid"
+            },
+            "parameters": {
+              "contractId": "capture_12_0"
+            },
+            "ref": "on-time-settlement#paid",
+            "responseSchema": {
+              "additionalProperties": false,
+              "description": "读取资源详情",
+              "examples": [
+                {
+                  "_links": {
+                    "self": {
+                      "href": "/freight-payments/{freightPaymentId}"
+                    }
+                  },
+                  "confirmed_at": "2026-08-04T14:00:00Z",
+                  "id": "late-settlement-paid",
+                  "paid_minor": 80000
+                },
+                {
+                  "_links": {
+                    "self": {
+                      "href": "/freight-payments/{freightPaymentId}"
+                    }
+                  },
+                  "confirmed_at": "2026-08-03T04:00:00Z",
+                  "id": "on-time-settlement-paid",
+                  "paid_minor": 85000
+                }
+              ],
+              "properties": {
+                "_links": {
+                  "additionalProperties": {
+                    "properties": {
+                      "href": {
+                        "type": "string"
+                      },
+                      "method": {
+                        "type": "string"
+                      },
+                      "templated": {
+                        "type": "boolean"
+                      }
+                    },
+                    "required": [
+                      "href"
+                    ],
+                    "type": "object"
+                  },
+                  "required": [
+                    "self"
+                  ],
+                  "type": "object"
+                },
+                "confirmed_at": {
+                  "description": "确认时间",
+                  "format": "date-time",
+                  "readOnly": true,
+                  "type": "string",
+                  "x-evidence-caller-input": false,
+                  "x-evidence-origin": "service-time"
+                },
+                "id": {
+                  "description": "凭证编号",
+                  "type": "string",
+                  "x-evidence-caller-input": true,
+                  "x-evidence-origin": "caller"
+                },
+                "paid_minor": {
+                  "anyOf": [
+                    {
+                      "maximum": 9007199254740991,
+                      "minimum": -9007199254740991,
+                      "type": "integer"
+                    },
+                    {
+                      "pattern": "^(?:0|-?[1-9][0-9]*)$",
+                      "type": "string"
+                    }
+                  ],
+                  "description": "结清运费，单位为人民币分",
+                  "readOnly": true,
+                  "x-evidence-caller-input": false,
+                  "x-evidence-derived-by-rule": "rule.freight-paid",
+                  "x-evidence-origin": "derived",
+                  "x-evidence-rule": "rule.freight-paid"
+                }
+              },
+              "required": [
+                "id",
+                "confirmed_at",
+                "paid_minor",
+                "_links"
+              ],
+              "type": "object"
+            },
+            "route": {
+              "method": "POST",
+              "path": "/freight-settlements/{contractId}/freight-payment/confirmation"
+            },
+            "status": 201
+          },
+          {
+            "actingRoleRef": "role.freight-payer",
+            "asOf": "2026-08-03T05:00:00Z",
+            "assertions": {
+              "$[\"expired_at\"]": "2026-08-05T05:00:00Z",
+              "$[\"id\"]": "on-time-settlement-invoice",
+              "$[\"started_at\"]": "2026-08-03T05:00:00Z"
+            },
+            "captures": {},
+            "inputs": {
+              "id": "on-time-settlement-invoice"
+            },
+            "parameters": {
+              "contractId": "capture_12_0"
+            },
+            "ref": "on-time-settlement#invoice",
+            "responseSchema": {
+              "additionalProperties": false,
+              "description": "发起运费开票申请（Invoice Request），开启一个有截止时间的履约窗口",
+              "examples": [
+                {
+                  "_links": {
+                    "self": {
+                      "href": "/freight-settlements/{contractId}/invoice"
+                    }
+                  },
+                  "expired_at": "2026-08-06T15:00:00Z",
+                  "id": "late-settlement-invoice",
+                  "started_at": "2026-08-04T15:00:00Z"
+                },
+                {
+                  "_links": {
+                    "self": {
+                      "href": "/freight-settlements/{contractId}/invoice"
+                    }
+                  },
+                  "expired_at": "2026-08-05T05:00:00Z",
+                  "id": "on-time-settlement-invoice",
+                  "started_at": "2026-08-03T05:00:00Z"
+                }
+              ],
+              "properties": {
+                "_links": {
+                  "additionalProperties": {
+                    "properties": {
+                      "href": {
+                        "type": "string"
+                      },
+                      "method": {
+                        "type": "string"
+                      },
+                      "templated": {
+                        "type": "boolean"
+                      }
+                    },
+                    "required": [
+                      "href"
+                    ],
+                    "type": "object"
+                  },
+                  "required": [
+                    "self"
+                  ],
+                  "type": "object"
+                },
+                "expired_at": {
+                  "description": "截止时间",
+                  "format": "date-time",
+                  "readOnly": true,
+                  "type": "string",
+                  "x-evidence-caller-input": false,
+                  "x-evidence-derived-by-rule": "rule.request.invoice-deadline",
+                  "x-evidence-origin": "derived",
+                  "x-evidence-rule": "rule.request.invoice-deadline"
+                },
+                "id": {
+                  "description": "凭证编号",
+                  "type": "string",
+                  "x-evidence-caller-input": true,
+                  "x-evidence-origin": "caller"
+                },
+                "started_at": {
+                  "description": "发起时间",
+                  "format": "date-time",
+                  "readOnly": true,
+                  "type": "string",
+                  "x-evidence-caller-input": false,
+                  "x-evidence-origin": "service-time"
+                }
+              },
+              "required": [
+                "id",
+                "started_at",
+                "expired_at",
+                "_links"
+              ],
+              "type": "object"
+            },
+            "route": {
+              "method": "POST",
+              "path": "/freight-settlements/{contractId}/invoice"
+            },
+            "status": 201
+          },
+          {
+            "actingRoleRef": "role.settlement-agent",
+            "asOf": "2026-08-03T06:00:00Z",
+            "assertions": {
+              "$[\"confirmed_at\"]": "2026-08-03T06:00:00Z",
+              "$[\"id\"]": "on-time-settlement-issued",
+              "$[\"invoice_number\"]": "INV-881",
+              "$[\"invoiced_minor\"]": 85000
+            },
+            "captures": {},
+            "inputs": {
+              "id": "on-time-settlement-issued",
+              "invoice_number": "INV-881"
+            },
+            "parameters": {
+              "contractId": "capture_12_0"
+            },
+            "ref": "on-time-settlement#issued",
+            "responseSchema": {
+              "additionalProperties": false,
+              "description": "读取资源详情",
+              "examples": [
+                {
+                  "_links": {
+                    "self": {
+                      "href": "/invoices/{invoiceId}"
+                    }
+                  },
+                  "confirmed_at": "2026-08-04T16:00:00Z",
+                  "id": "late-settlement-issued",
+                  "invoice_number": "INV-882",
+                  "invoiced_minor": 80000
+                },
+                {
+                  "_links": {
+                    "self": {
+                      "href": "/invoices/{invoiceId}"
+                    }
+                  },
+                  "confirmed_at": "2026-08-03T06:00:00Z",
+                  "id": "on-time-settlement-issued",
+                  "invoice_number": "INV-881",
+                  "invoiced_minor": 85000
+                }
+              ],
+              "properties": {
+                "_links": {
+                  "additionalProperties": {
+                    "properties": {
+                      "href": {
+                        "type": "string"
+                      },
+                      "method": {
+                        "type": "string"
+                      },
+                      "templated": {
+                        "type": "boolean"
+                      }
+                    },
+                    "required": [
+                      "href"
+                    ],
+                    "type": "object"
+                  },
+                  "required": [
+                    "self"
+                  ],
+                  "type": "object"
+                },
+                "confirmed_at": {
+                  "description": "确认时间",
+                  "format": "date-time",
+                  "readOnly": true,
+                  "type": "string",
+                  "x-evidence-caller-input": false,
+                  "x-evidence-origin": "service-time"
+                },
+                "id": {
+                  "description": "凭证编号",
+                  "type": "string",
+                  "x-evidence-caller-input": true,
+                  "x-evidence-origin": "caller"
+                },
+                "invoice_number": {
+                  "description": "发票号码",
+                  "type": "string",
+                  "x-evidence-caller-input": true,
+                  "x-evidence-origin": "caller"
+                },
+                "invoiced_minor": {
+                  "anyOf": [
+                    {
+                      "maximum": 9007199254740991,
+                      "minimum": -9007199254740991,
+                      "type": "integer"
+                    },
+                    {
+                      "pattern": "^(?:0|-?[1-9][0-9]*)$",
+                      "type": "string"
+                    }
+                  ],
+                  "description": "票面运费，单位为人民币分",
+                  "readOnly": true,
+                  "x-evidence-caller-input": false,
+                  "x-evidence-derived-by-rule": "rule.invoice-amount",
+                  "x-evidence-origin": "derived",
+                  "x-evidence-rule": "rule.invoice-amount"
+                }
+              },
+              "required": [
+                "id",
+                "confirmed_at",
+                "invoice_number",
+                "invoiced_minor",
+                "_links"
+              ],
+              "type": "object"
+            },
+            "route": {
+              "method": "POST",
+              "path": "/freight-settlements/{contractId}/invoice/confirmation"
+            },
+            "status": 201
+          },
+          {
+            "actingRoleRef": "role.settlement-agent",
+            "asOf": "2026-08-03T07:00:00Z",
+            "assertions": {
+              "$.error": "ALREADY_INVOICED"
+            },
+            "captures": {},
+            "inputs": {
+              "id": "on-time-settlement-duplicate-invoice",
+              "invoice_number": "INV-duplicate"
+            },
+            "parameters": {
+              "contractId": "capture_12_0"
+            },
+            "ref": "on-time-settlement#duplicate-invoice",
+            "route": {
+              "method": "POST",
+              "path": "/freight-settlements/{contractId}/invoice/confirmation"
+            },
+            "status": 409
+          }
+        ]
+      }
+    ],
+    "modelId": "freight-dispatch"
+  },
+  "version": 1
+}

@@ -1,0 +1,10 @@
+{
+  "type": "entity",
+  "id": "context.freight-settlement",
+  "category": "context",
+  "kind": "contract",
+  "label": "运费结算与开票（Freight Settlement）",
+  "rootRefs": [
+    "contract.freight-settlement"
+  ]
+}

@@ -1,0 +1,50 @@
+meta {
+  name: on-time-settlement#post-load
+  type: http
+  seq: 1
+}
+
+post {
+  url: {{host}}/load-offers
+  body: json
+  auth: none
+}
+
+headers {
+  Content-Type: application/json
+  x-evidence-role: role.shipper
+  x-evidence-asof: {{asOf}}
+}
+
+body:json {
+  {
+    "destination": "杭州",
+    "id": "on-time-settlement-post-load",
+    "origin": "宁波"
+  }
+}
+
+vars:post-response {
+  capture_2_1_1: res.body?.id
+}
+
+assert {
+  res.status: eq 201
+  res.body?.expired_at: eq "2026-08-02T09:00:00Z"
+  res.body?.id: eq "on-time-settlement-post-load"
+  res.body?.started_at: eq "2026-08-01T09:00:00Z"
+}
+
+tests {
+  test("$[\"destination\"]", function () {
+    expect(res.body?.destination).to.equal("杭州");
+  });
+  test("$[\"origin\"]", function () {
+    expect(res.body?.origin).to.equal("宁波");
+  });
+}
+
+settings {
+  followRedirects: false
+  timeout: 5000
+}

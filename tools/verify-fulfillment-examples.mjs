@@ -1,4 +1,6 @@
 import { execFileSync } from 'node:child_process';
+import { readdirSync, readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const cwd = fileURLToPath(new URL('..', import.meta.url));
@@ -8,30 +10,21 @@ const run = (...args) =>
     stdio: 'inherit',
   });
 
-const examples = [
-  { name: 'digital-advertising', scopes: ['context.advertising-order'] },
-  { name: 'agile-sprint', scopes: ['context.sprint'] },
-  { name: 'shared-settlement', scopes: ['context.performance'] },
-  {
-    name: 'b2b-escrow',
-    scopes: [
-      'context.procurement',
-      'context.escrow',
-      'context.fulfillment',
-      'context.settlement',
-    ],
-  },
-  // This example ships OpenAPI and leaves its HTTP acceptance stories incomplete.
-  { name: 'full-spectrum-procurement', scopes: [], formats: ['--openapi'] },
-];
-
-for (const { name, scopes, formats = [] } of examples) {
-  const root = `examples/${name}`;
+for (const entry of readdirSync(join(cwd, 'examples'), {
+  withFileTypes: true,
+})) {
+  if (!entry.isDirectory()) continue;
+  const root = join('examples', entry.name);
+  const manifest = JSON.parse(
+    readFileSync(join(cwd, root, '.evidence/model/model.json'), 'utf8'),
+  );
+  if (!manifest.entryContextRefs?.length)
+    throw new Error(root + ': missing entry contexts');
   run(
     'check',
     '--workspace',
     root,
-    ...scopes.flatMap((scope) => ['--scope', scope]),
+    ...manifest.entryContextRefs.flatMap((scope) => ['--scope', scope]),
   );
-  run('export', '--workspace', root, '--verify', ...formats);
+  run('export', '--workspace', root, '--verify');
 }

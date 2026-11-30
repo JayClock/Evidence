@@ -1,0 +1,11 @@
+{
+  "type": "entity",
+  "id": "context.freight-matching",
+  "category": "context",
+  "kind": "pre_contract",
+  "label": "货源撮合询价（Freight Matching）",
+  "parentContextRef": "context.waybill-fulfillment",
+  "rootRefs": [
+    "rfp.load-offer"
+  ]
+}

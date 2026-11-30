@@ -1,0 +1,19 @@
+{
+  "type": "rule",
+  "id": "rule.proposal.freight-quote-deadline",
+  "kind": "derivation",
+  "label": "司机运费报价自发起起 12 小时有效",
+  "description": "司机运费报价自发起起 12 小时有效",
+  "contextRef": "context.freight-matching",
+  "bindings": {
+    "self": {
+      "ref": "proposal.freight-quote"
+    }
+  },
+  "expression": "self.started_at + duration(\"12h\")",
+  "resultType": "timestamp",
+  "target": {
+    "entityRef": "proposal.freight-quote",
+    "attribute": "expired_at"
+  }
+}

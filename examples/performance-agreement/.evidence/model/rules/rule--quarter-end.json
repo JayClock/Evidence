@@ -1,0 +1,22 @@
+{
+  "type": "rule",
+  "id": "rule.quarter-end",
+  "kind": "derivation",
+  "label": "季度指标适用本季度考核截止时间",
+  "description": "季度指标适用本季度考核截止时间",
+  "contextRef": "context.performance-contract",
+  "bindings": {
+    "agreement": {
+      "ref": "contract.performance-agreement"
+    },
+    "goal": {
+      "ref": "request.quarterly-target"
+    }
+  },
+  "expression": "timestamp(agreement.quarter_deadlines[goal.quarter - 1])",
+  "resultType": "timestamp",
+  "target": {
+    "entityRef": "request.quarterly-target",
+    "attribute": "expired_at"
+  }
+}

@@ -1,0 +1,38 @@
+{
+  "type": "entity",
+  "id": "request.unloading",
+  "category": "evidence",
+  "kind": "fulfillment_request",
+  "label": "卸货送达申请（Unloading Request）",
+  "contextRef": "context.waybill-fulfillment",
+  "responsibleRoleRef": "role.shipper",
+  "fulfillmentAction": "将货物送达指定卸货地",
+  "attributes": [
+    {
+      "name": "id",
+      "label": "凭证编号",
+      "meaning": "凭证编号",
+      "valueType": "id",
+      "required": true
+    },
+    {
+      "name": "started_at",
+      "label": "发起时间",
+      "meaning": "发起时间",
+      "valueType": "timestamp",
+      "required": true,
+      "keyData": true,
+      "timeRole": "start"
+    },
+    {
+      "name": "expired_at",
+      "label": "截止时间",
+      "meaning": "截止时间",
+      "valueType": "timestamp",
+      "required": true,
+      "keyData": true,
+      "timeRole": "deadline",
+      "derivedByRuleRef": "rule.delivery-deadline"
+    }
+  ]
+}

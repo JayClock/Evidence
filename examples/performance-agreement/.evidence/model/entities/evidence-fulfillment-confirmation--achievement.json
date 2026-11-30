@@ -1,0 +1,41 @@
+{
+  "type": "entity",
+  "id": "confirmation.achievement",
+  "category": "evidence",
+  "kind": "fulfillment_confirmation",
+  "label": "项目成果验收凭证（Achievement Receipt）",
+  "contextRef": "context.performance-contract",
+  "responsibleRoleRef": "role.reviewer",
+  "attributes": [
+    {
+      "name": "id",
+      "label": "凭证编号",
+      "meaning": "凭证编号",
+      "valueType": "id",
+      "required": true
+    },
+    {
+      "name": "confirmed_at",
+      "label": "确认时间",
+      "meaning": "确认时间",
+      "valueType": "timestamp",
+      "required": true,
+      "keyData": true,
+      "timeRole": "occurrence"
+    },
+    {
+      "name": "outcome_id",
+      "label": "已验收的业务成果编号",
+      "meaning": "已验收的业务成果编号",
+      "valueType": "id",
+      "required": true
+    },
+    {
+      "name": "request_ids",
+      "label": "共同核销的指标申请编号",
+      "meaning": "共同核销的指标申请编号",
+      "valueType": "list",
+      "required": true
+    }
+  ]
+}

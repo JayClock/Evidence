@@ -1,0 +1,16 @@
+{
+  "type": "relationship",
+  "id": "relation.request.loading-confirmation.dispatch",
+  "kind": "references",
+  "sourceRef": "request.loading",
+  "targetRef": "confirmation.dispatch",
+  "label": "凭平台派车回执装货",
+  "sourceCardinality": {
+    "min": 0,
+    "max": 1
+  },
+  "targetCardinality": {
+    "min": 1,
+    "max": 1
+  }
+}

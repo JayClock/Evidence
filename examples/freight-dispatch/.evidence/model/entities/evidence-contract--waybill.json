@@ -1,0 +1,66 @@
+{
+  "type": "entity",
+  "id": "contract.waybill",
+  "category": "evidence",
+  "kind": "contract",
+  "label": "货物运单（Waybill）",
+  "contextRef": "context.waybill-fulfillment",
+  "roleRefs": [
+    "role.shipper",
+    "role.carrier"
+  ],
+  "attributes": [
+    {
+      "name": "id",
+      "label": "凭证编号",
+      "meaning": "凭证编号",
+      "valueType": "id",
+      "required": true
+    },
+    {
+      "name": "signed_at",
+      "label": "签订时间",
+      "meaning": "签订时间",
+      "valueType": "timestamp",
+      "required": true,
+      "keyData": true,
+      "timeRole": "occurrence"
+    },
+    {
+      "name": "base_minor",
+      "label": "基础运费",
+      "meaning": "基础运费，单位为人民币分",
+      "valueType": "int",
+      "required": true
+    },
+    {
+      "name": "surcharge_minor",
+      "label": "装卸附加费",
+      "meaning": "装卸附加费，单位为人民币分",
+      "valueType": "int",
+      "required": true
+    },
+    {
+      "name": "deliver_by",
+      "label": "约定送达时间",
+      "meaning": "约定送达时间",
+      "valueType": "timestamp",
+      "required": true
+    },
+    {
+      "name": "daily_penalty_minor",
+      "label": "每逾期一天的扣款",
+      "meaning": "每逾期一天的扣款，单位为人民币分",
+      "valueType": "int",
+      "required": true
+    },
+    {
+      "name": "freight_minor",
+      "label": "运单总运费",
+      "meaning": "运单总运费，单位为人民币分",
+      "valueType": "int",
+      "required": true,
+      "derivedByRuleRef": "rule.waybill-total"
+    }
+  ]
+}

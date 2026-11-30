@@ -1,8 +1,0 @@
-{
-  "type": "entity",
-  "id": "role-escrow-custody",
-  "category": "role",
-  "kind": "context",
-  "contextRef": "ctx-main-procurement",
-  "label": "资金托管服务（Escrow Custody Service）"
-}

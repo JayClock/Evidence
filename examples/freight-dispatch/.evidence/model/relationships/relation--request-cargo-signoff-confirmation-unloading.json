@@ -1,0 +1,16 @@
+{
+  "type": "relationship",
+  "id": "relation.request.cargo-signoff-confirmation.unloading",
+  "kind": "references",
+  "sourceRef": "request.cargo-signoff",
+  "targetRef": "confirmation.unloading",
+  "label": "凭送达回执请货主验收",
+  "sourceCardinality": {
+    "min": 0,
+    "max": 1
+  },
+  "targetCardinality": {
+    "min": 1,
+    "max": 1
+  }
+}

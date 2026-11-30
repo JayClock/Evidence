@@ -1,8 +1,0 @@
-{
-  "type": "relationship",
-  "id": "rel-calculator-plays-domain-role",
-  "kind": "plays_role",
-  "sourceRef": "thing-tariff-calculator",
-  "targetRef": "role-clearing-engine",
-  "label": "领域测算器按约定日费率承担违约金核算职责"
-}

@@ -1,0 +1,8 @@
+{
+  "type": "entity",
+  "id": "role.goal-owner",
+  "category": "role",
+  "kind": "party",
+  "label": "业绩负责人（Goal Owner）",
+  "contextRef": "context.performance-contract"
+}

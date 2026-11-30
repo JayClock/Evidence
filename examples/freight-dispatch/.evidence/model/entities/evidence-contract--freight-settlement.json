@@ -1,0 +1,53 @@
+{
+  "type": "entity",
+  "id": "contract.freight-settlement",
+  "category": "evidence",
+  "kind": "contract",
+  "label": "运费结算单（Freight Settlement Agreement）",
+  "contextRef": "context.freight-settlement",
+  "roleRefs": [
+    "role.freight-payer",
+    "role.settlement-agent"
+  ],
+  "attributes": [
+    {
+      "name": "id",
+      "label": "凭证编号",
+      "meaning": "凭证编号",
+      "valueType": "id",
+      "required": true
+    },
+    {
+      "name": "signed_at",
+      "label": "签订时间",
+      "meaning": "签订时间",
+      "valueType": "timestamp",
+      "required": true,
+      "keyData": true,
+      "timeRole": "occurrence"
+    },
+    {
+      "name": "signoff_id",
+      "label": "货主签收回执编号",
+      "meaning": "货主签收回执编号",
+      "valueType": "id",
+      "required": true
+    },
+    {
+      "name": "penalty_minor",
+      "label": "实际逾期扣款",
+      "meaning": "实际逾期扣款，单位为人民币分",
+      "valueType": "int",
+      "required": true,
+      "derivedByRuleRef": "rule.late-deduction"
+    },
+    {
+      "name": "payable_minor",
+      "label": "结算应付运费",
+      "meaning": "结算应付运费，单位为人民币分",
+      "valueType": "int",
+      "required": true,
+      "derivedByRuleRef": "rule.net-freight"
+    }
+  ]
+}

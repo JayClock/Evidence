@@ -1,0 +1,19 @@
+{
+  "type": "rule",
+  "id": "rule.request.loading-deadline",
+  "kind": "derivation",
+  "label": "装货申请自发起起 24 小时有效",
+  "description": "装货申请自发起起 24 小时有效",
+  "contextRef": "context.waybill-fulfillment",
+  "bindings": {
+    "self": {
+      "ref": "request.loading"
+    }
+  },
+  "expression": "self.started_at + duration(\"24h\")",
+  "resultType": "timestamp",
+  "target": {
+    "entityRef": "request.loading",
+    "attribute": "expired_at"
+  }
+}

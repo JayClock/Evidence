@@ -1,0 +1,19 @@
+{
+  "type": "rule",
+  "id": "rule.request.invoice-deadline",
+  "kind": "derivation",
+  "label": "运费开票申请自发起起 48 小时有效",
+  "description": "运费开票申请自发起起 48 小时有效",
+  "contextRef": "context.freight-settlement",
+  "bindings": {
+    "self": {
+      "ref": "request.invoice"
+    }
+  },
+  "expression": "self.started_at + duration(\"48h\")",
+  "resultType": "timestamp",
+  "target": {
+    "entityRef": "request.invoice",
+    "attribute": "expired_at"
+  }
+}

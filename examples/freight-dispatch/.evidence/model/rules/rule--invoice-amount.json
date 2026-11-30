@@ -1,0 +1,19 @@
+{
+  "type": "rule",
+  "id": "rule.invoice-amount",
+  "kind": "derivation",
+  "label": "票面金额等于对应支付回执的结清运费",
+  "description": "票面金额等于对应支付回执的结清运费",
+  "contextRef": "context.freight-settlement",
+  "bindings": {
+    "payment": {
+      "ref": "confirmation.freight-payment"
+    }
+  },
+  "expression": "payment.paid_minor",
+  "resultType": "int",
+  "target": {
+    "entityRef": "confirmation.invoice",
+    "attribute": "invoiced_minor"
+  }
+}

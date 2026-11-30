@@ -1,0 +1,12 @@
+{
+  "type": "fm_model",
+  "schemaVersion": "7.0",
+  "id": "performance-agreement",
+  "name": "组织内部绩效协议",
+  "description": "年度与季度目标按已验收项目数考核。同一成果只登记一次，复核回执是季度锁账的依据。",
+  "version": "1.0.0",
+  "ruleLanguage": "CEL",
+  "entryContextRefs": [
+    "context.performance-contract"
+  ]
+}

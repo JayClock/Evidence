@@ -1,0 +1,19 @@
+{
+  "type": "rule",
+  "id": "rule.waybill-total",
+  "kind": "derivation",
+  "label": "运单总运费等于基础运费加附加费",
+  "description": "运单总运费等于基础运费加附加费",
+  "contextRef": "context.waybill-fulfillment",
+  "bindings": {
+    "bill": {
+      "ref": "contract.waybill"
+    }
+  },
+  "expression": "bill.base_minor + bill.surcharge_minor",
+  "resultType": "int",
+  "target": {
+    "entityRef": "contract.waybill",
+    "attribute": "freight_minor"
+  }
+}

@@ -1,0 +1,8 @@
+{
+  "type": "relationship",
+  "id": "relation.party.freight-platform-role.settlement-agent",
+  "kind": "plays_role",
+  "sourceRef": "party.freight-platform",
+  "targetRef": "role.settlement-agent",
+  "label": "担任结算开票方"
+}

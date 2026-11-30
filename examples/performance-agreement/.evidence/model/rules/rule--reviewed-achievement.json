@@ -1,0 +1,19 @@
+{
+  "type": "rule",
+  "id": "rule.reviewed-achievement",
+  "kind": "derivation",
+  "label": "复核回执记录本次核对的成果凭证",
+  "description": "复核回执记录本次核对的成果凭证",
+  "contextRef": "context.performance-contract",
+  "bindings": {
+    "achievement": {
+      "ref": "confirmation.achievement"
+    }
+  },
+  "expression": "achievement.id",
+  "resultType": "id",
+  "target": {
+    "entityRef": "confirmation.quarter-review",
+    "attribute": "achievement_id"
+  }
+}

@@ -1,0 +1,19 @@
+{
+  "type": "rule",
+  "id": "rule.request.dispatch-deadline",
+  "kind": "derivation",
+  "label": "撮合确认申请自发起起 24 小时有效",
+  "description": "撮合确认申请自发起起 24 小时有效",
+  "contextRef": "context.waybill-fulfillment",
+  "bindings": {
+    "self": {
+      "ref": "request.dispatch"
+    }
+  },
+  "expression": "self.started_at + duration(\"24h\")",
+  "resultType": "timestamp",
+  "target": {
+    "entityRef": "request.dispatch",
+    "attribute": "expired_at"
+  }
+}

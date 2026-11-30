@@ -1,0 +1,58 @@
+{
+  "type": "entity",
+  "id": "proposal.freight-quote",
+  "category": "evidence",
+  "kind": "proposal",
+  "label": "司机运费报价（Freight Quote）",
+  "contextRef": "context.freight-matching",
+  "responsibleRoleRef": "role.carrier",
+  "attributes": [
+    {
+      "name": "id",
+      "label": "凭证编号",
+      "meaning": "凭证编号",
+      "valueType": "id",
+      "required": true
+    },
+    {
+      "name": "started_at",
+      "label": "发起时间",
+      "meaning": "发起时间",
+      "valueType": "timestamp",
+      "required": true,
+      "keyData": true,
+      "timeRole": "start"
+    },
+    {
+      "name": "expired_at",
+      "label": "截止时间",
+      "meaning": "截止时间",
+      "valueType": "timestamp",
+      "required": true,
+      "keyData": true,
+      "timeRole": "deadline",
+      "derivedByRuleRef": "rule.proposal.freight-quote-deadline"
+    },
+    {
+      "name": "base_minor",
+      "label": "基础运费",
+      "meaning": "基础运费，单位为人民币分",
+      "valueType": "int",
+      "required": true
+    },
+    {
+      "name": "surcharge_minor",
+      "label": "装卸附加费",
+      "meaning": "装卸附加费，单位为人民币分",
+      "valueType": "int",
+      "required": true
+    },
+    {
+      "name": "deliver_by",
+      "label": "约定送达时间",
+      "meaning": "约定送达时间",
+      "valueType": "timestamp",
+      "required": true
+    }
+  ]
+}

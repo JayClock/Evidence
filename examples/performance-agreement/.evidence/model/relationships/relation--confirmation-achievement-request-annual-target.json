@@ -1,0 +1,16 @@
+{
+  "type": "relationship",
+  "id": "relation.confirmation.achievement-request.annual-target",
+  "kind": "references",
+  "sourceRef": "confirmation.achievement",
+  "targetRef": "request.annual-target",
+  "label": "同一验收事实计入年度指标",
+  "sourceCardinality": {
+    "min": 0,
+    "max": "many"
+  },
+  "targetCardinality": {
+    "min": 1,
+    "max": 1
+  }
+}

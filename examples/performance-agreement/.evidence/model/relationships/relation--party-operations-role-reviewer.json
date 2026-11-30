@@ -1,0 +1,8 @@
+{
+  "type": "relationship",
+  "id": "relation.party.operations-role.reviewer",
+  "kind": "plays_role",
+  "sourceRef": "party.operations",
+  "targetRef": "role.reviewer",
+  "label": "担任运营核查方"
+}

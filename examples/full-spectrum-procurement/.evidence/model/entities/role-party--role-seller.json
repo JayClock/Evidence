@@ -1,8 +1,0 @@
-{
-  "type": "entity",
-  "id": "role-seller",
-  "category": "role",
-  "kind": "party",
-  "contextRef": "ctx-main-procurement",
-  "label": "卖方（Seller）"
-}

@@ -1,0 +1,8 @@
+{
+  "type": "entity",
+  "id": "role.reviewer",
+  "category": "role",
+  "kind": "party",
+  "label": "运营核查方（Performance Reviewer）",
+  "contextRef": "context.performance-contract"
+}

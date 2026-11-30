@@ -1,0 +1,42 @@
+{
+  "type": "entity",
+  "id": "confirmation.invoice",
+  "category": "evidence",
+  "kind": "fulfillment_confirmation",
+  "label": "运费发票（Freight Invoice）",
+  "contextRef": "context.freight-settlement",
+  "responsibleRoleRef": "role.settlement-agent",
+  "attributes": [
+    {
+      "name": "id",
+      "label": "凭证编号",
+      "meaning": "凭证编号",
+      "valueType": "id",
+      "required": true
+    },
+    {
+      "name": "confirmed_at",
+      "label": "确认时间",
+      "meaning": "确认时间",
+      "valueType": "timestamp",
+      "required": true,
+      "keyData": true,
+      "timeRole": "occurrence"
+    },
+    {
+      "name": "invoice_number",
+      "label": "发票号码",
+      "meaning": "发票号码",
+      "valueType": "id",
+      "required": true
+    },
+    {
+      "name": "invoiced_minor",
+      "label": "票面运费",
+      "meaning": "票面运费，单位为人民币分",
+      "valueType": "int",
+      "required": true,
+      "derivedByRuleRef": "rule.invoice-amount"
+    }
+  ]
+}

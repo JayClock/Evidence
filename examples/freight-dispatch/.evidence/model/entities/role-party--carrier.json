@@ -1,0 +1,8 @@
+{
+  "type": "entity",
+  "id": "role.carrier",
+  "category": "role",
+  "kind": "party",
+  "label": "承运方（Carrier）",
+  "contextRef": "context.waybill-fulfillment"
+}

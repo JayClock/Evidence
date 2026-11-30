@@ -1,8 +1,0 @@
-{
-  "type": "relationship",
-  "id": "rel-bank-plays-agent",
-  "kind": "plays_role",
-  "sourceRef": "party-escrow-bank",
-  "targetRef": "role-escrow-agent",
-  "label": "托管银行扮演清算监管代理人"
-}
