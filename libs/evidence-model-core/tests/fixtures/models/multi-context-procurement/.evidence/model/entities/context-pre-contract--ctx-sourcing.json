@@ -1,0 +1,8 @@
+{
+  "type": "entity",
+  "id": "ctx-sourcing",
+  "category": "context",
+  "kind": "pre_contract",
+  "parentContextRef": "ctx-main-procurement",
+  "label": "设备寻源比选（Equipment Sourcing）"
+}

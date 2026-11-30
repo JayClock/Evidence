@@ -1,0 +1,28 @@
+{
+  "type": "entity",
+  "id": "conf-escrow-freeze",
+  "category": "evidence",
+  "kind": "fulfillment_confirmation",
+  "contextRef": "ctx-escrow-settlement",
+  "responsibleRoleRef": "role-escrow-agent",
+  "label": "托管冻结确认（Escrow Freeze Confirmation）",
+  "attributes": [
+    {
+      "name": "frozen",
+      "label": "资金冻结标志",
+      "meaning": "托管银行已停止尾款划付",
+      "valueType": "bool",
+      "required": true,
+      "keyData": true
+    },
+    {
+      "name": "confirmed_at",
+      "timeRole": "occurrence",
+      "label": "冻结确认时刻",
+      "meaning": "托管行停止划付并登记冻结结果的时刻",
+      "valueType": "timestamp",
+      "required": true,
+      "keyData": true
+    }
+  ]
+}

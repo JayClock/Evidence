@@ -1,0 +1,10 @@
+{
+  "type": "entity",
+  "id": "ctx-machinery-domain",
+  "category": "context",
+  "kind": "domain",
+  "label": "高端装备制造（Machinery Manufacturing）",
+  "rootRefs": [
+    "thing-robot-workstation"
+  ]
+}

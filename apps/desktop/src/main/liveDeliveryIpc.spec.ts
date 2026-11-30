@@ -142,7 +142,7 @@ describe('live delivery IPC', () => {
     const { document } = await readModelRoot(
       path.resolve(
         import.meta.dirname,
-        '../../../../examples/full-spectrum-procurement/.evidence/model',
+        '../../../../libs/evidence-model-core/tests/fixtures/models/multi-context-procurement/.evidence/model',
       ),
     );
     const id = 'route.branch-rel-breach-claims-overdue.req-breach-penalty';

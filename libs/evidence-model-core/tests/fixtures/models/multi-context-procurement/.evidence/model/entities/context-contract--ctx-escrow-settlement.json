@@ -1,0 +1,10 @@
+{
+  "type": "entity",
+  "id": "ctx-escrow-settlement",
+  "category": "context",
+  "kind": "contract",
+  "label": "资金托管监管（Escrow Custody）",
+  "rootRefs": [
+    "doc-escrow-agreement"
+  ]
+}

@@ -30,7 +30,7 @@ describe('M1 trace to M2 story integration', () => {
     const { document: model } = await readModelDirectory(
       fileURLToPath(
         new URL(
-          '../../../../examples/shared-settlement/.evidence/model',
+          '../../../evidence-model-core/tests/fixtures/models/shared-evidence-performance',
           import.meta.url,
         ),
       ),

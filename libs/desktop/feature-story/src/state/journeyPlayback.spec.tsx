@@ -16,7 +16,7 @@ afterEach(() => vi.useRealTimers());
 it('follows local rule verdicts and cross-contract evidence through the projected stories without saving', async () => {
   vi.useFakeTimers();
   const files = import.meta.glob<string>(
-    '../../../../../examples/full-spectrum-procurement/.evidence/model/**/*.json',
+    '../../../../evidence-model-core/tests/fixtures/models/multi-context-procurement/.evidence/model/**/*.json',
     { eager: true, query: '?raw', import: 'default' },
   );
   const document = parseModelSourceFiles(

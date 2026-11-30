@@ -16,7 +16,7 @@ import { afterEach, beforeEach, expect, it } from 'vitest';
 const cli = path.resolve(import.meta.dirname, '../dist/cli.js');
 const fixture = path.resolve(
   import.meta.dirname,
-  '../../../examples/b2b-escrow/.evidence/model',
+  '../../../libs/evidence-model-core/tests/fixtures/acceptance/procurement/.evidence/model',
 );
 let root: string;
 beforeEach(async () => {

@@ -127,7 +127,10 @@ describe('built evidence story binary', () => {
   });
 
   it('projects the procurement gold model with business labels and matches its committed story', async () => {
-    const workspace = path.join(repo, 'examples/full-spectrum-procurement');
+    const workspace = path.join(
+      repo,
+      'libs/evidence-model-core/tests/fixtures/models/multi-context-procurement',
+    );
     const args = ['--workspace', workspace, '--no-ai', '--format', 'markdown'];
     const happyPath = await invoke([...args, '--flow', 'happy-path']);
     expect(happyPath.code, happyPath.stderr).toBe(0);

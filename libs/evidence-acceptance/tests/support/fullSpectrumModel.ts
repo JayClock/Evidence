@@ -4,7 +4,7 @@ import { readModelDirectory } from '@evidence-poc/evidence-model-io';
 const { document, issues } = await readModelDirectory(
   fileURLToPath(
     new URL(
-      '../../../../examples/full-spectrum-procurement/.evidence/model',
+      '../../../evidence-model-core/tests/fixtures/models/multi-context-procurement/.evidence/model',
       import.meta.url,
     ),
   ),

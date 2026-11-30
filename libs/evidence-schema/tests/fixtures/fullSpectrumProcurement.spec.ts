@@ -5,7 +5,7 @@ import {
 } from '../../src/index.js';
 
 const root = new URL(
-  '../../../../examples/full-spectrum-procurement/.evidence/model/',
+  '../../../evidence-model-core/tests/fixtures/models/multi-context-procurement/.evidence/model/',
   import.meta.url,
 );
 const read = (file: URL) => JSON.parse(readFileSync(file, 'utf8'));

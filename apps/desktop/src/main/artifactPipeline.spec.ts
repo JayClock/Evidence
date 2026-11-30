@@ -22,7 +22,7 @@ beforeEach(async () => {
 });
 afterEach(async () => rm(root, { recursive: true, force: true }));
 
-const example = async (relative: string) =>
+const fixture = async (relative: string) =>
   (
     await readModelRoot(
       path.resolve(import.meta.dirname, '../../../../', relative),
@@ -30,7 +30,9 @@ const example = async (relative: string) =>
   ).document;
 
 it('writes API and Bruno outputs from the same persisted revision, blocks bad CEL and preserves prior products', async () => {
-  const document = await example('examples/b2b-escrow/.evidence/model');
+  const document = await fixture(
+    'libs/evidence-model-core/tests/fixtures/models/shared-evidence-performance',
+  );
   const workspace = await initializeWorkspace(root, document);
   const store = createProjectStore({
     recentProjectsFile: path.join(root, 'recents.json'),
@@ -72,7 +74,9 @@ it('writes API and Bruno outputs from the same persisted revision, blocks bad CE
   );
   const previous = await readFile(manifest);
   const draft = structuredClone(document);
-  draft.rules[0]!.expression = 'true && (';
+  draft.rules.find(
+    ({ id }) => id === 'rule.request.annual-target-deadline',
+  )!.expression = 'true && (';
   editor.enqueue({ persistenceId: 'editor', revision: 2, document: draft });
   expect(await editor.flush()).toEqual({ success: true });
   await pipeline.drain();
@@ -111,7 +115,7 @@ it('writes API and Bruno outputs from the same persisted revision, blocks bad CE
 }, 20000);
 
 it('drops the outputs of a superseded pending plan even if it completes', async () => {
-  const document = await example(
+  const document = await fixture(
     'libs/evidence-api/tests/fixtures/full-lifecycle/fm',
   );
   await initializeWorkspace(root, document);

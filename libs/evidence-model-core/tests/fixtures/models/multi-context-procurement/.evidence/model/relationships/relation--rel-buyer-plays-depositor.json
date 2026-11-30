@@ -1,0 +1,8 @@
+{
+  "type": "relationship",
+  "id": "rel-buyer-plays-depositor",
+  "kind": "plays_role",
+  "sourceRef": "party-buyer-corp",
+  "targetRef": "role-escrow-depositor",
+  "label": "买方企业法人扮演托管委托人角色"
+}

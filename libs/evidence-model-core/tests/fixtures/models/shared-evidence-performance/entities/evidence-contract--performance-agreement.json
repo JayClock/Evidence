@@ -1,0 +1,37 @@
+{
+  "type": "entity",
+  "id": "contract.performance-agreement",
+  "category": "evidence",
+  "kind": "contract",
+  "label": "业绩责任与分成协议（Performance Agreement）",
+  "contextRef": "context.performance",
+  "roleRefs": [
+    "role.account-owner",
+    "role.finance"
+  ],
+  "attributes": [
+    {
+      "name": "id",
+      "label": "凭证标识",
+      "valueType": "id",
+      "required": true,
+      "meaning": "在此业务凭证类型中唯一的标识"
+    },
+    {
+      "name": "signed_at",
+      "timeRole": "occurrence",
+      "label": "签署时刻",
+      "valueType": "timestamp",
+      "required": true,
+      "meaning": "签署时刻",
+      "keyData": true
+    },
+    {
+      "name": "fiscal_year",
+      "label": "会计年度",
+      "valueType": "int",
+      "required": true,
+      "meaning": "会计年度"
+    }
+  ]
+}

@@ -1,0 +1,9 @@
+{
+  "type": "relationship",
+  "id": "rel-cert-uses-inspector",
+  "kind": "references",
+  "flowKind": "primary",
+  "sourceRef": "doc-sgs-inspection-cert",
+  "targetRef": "role-technical-inspector",
+  "label": "检验证书备案指明第三方出证系统"
+}

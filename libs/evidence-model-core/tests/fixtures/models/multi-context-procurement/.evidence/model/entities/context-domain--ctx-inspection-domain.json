@@ -1,0 +1,10 @@
+{
+  "type": "entity",
+  "id": "ctx-inspection-domain",
+  "category": "context",
+  "kind": "domain",
+  "label": "国际出入境合规检验（Regulatory Inspection）",
+  "rootRefs": [
+    "thing-compliance-checker"
+  ]
+}

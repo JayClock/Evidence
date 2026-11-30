@@ -16,7 +16,7 @@ import {
 import { createFixtureDocument } from '../../tests/support/fixtureModel.js';
 
 const files = import.meta.glob<string>(
-  '../../../../examples/full-spectrum-procurement/.evidence/model/**/*.json',
+  '../../../evidence-model-core/tests/fixtures/models/multi-context-procurement/.evidence/model/**/*.json',
   { eager: true, query: '?raw', import: 'default' },
 );
 const model = parseModelSourceFiles(

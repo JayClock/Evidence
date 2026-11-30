@@ -1,0 +1,7 @@
+{
+  "type": "entity",
+  "id": "party-escrow-bank",
+  "category": "participant",
+  "kind": "party",
+  "label": "远东信托银行（Pacific Escrow Bank）"
+}

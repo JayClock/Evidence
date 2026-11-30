@@ -30,7 +30,7 @@ describe('unified CLI dispatch', () => {
   it('discovers the nearest workspace from a project subdirectory', async () => {
     const { context, output } = captureContext(
       new URL(
-        '../../../examples/b2b-escrow/.evidence/model/entities',
+        '../../../libs/evidence-model-core/tests/fixtures/acceptance/procurement/.evidence/model/entities',
         import.meta.url,
       ).pathname,
     );

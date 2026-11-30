@@ -7,7 +7,7 @@ it('keeps the full-spectrum example schema-valid, traceable and CEL-compilable',
   const parsed = await readModelRoot(
     fileURLToPath(
       new URL(
-        '../../../../examples/full-spectrum-procurement/.evidence/model',
+        '../../tests/fixtures/models/multi-context-procurement/.evidence/model',
         import.meta.url,
       ),
     ),
