@@ -1,0 +1,389 @@
+import type {
+  DomainGraph,
+  ResolvedStoryStep,
+} from '@evidence-poc/evidence-model-core';
+import {
+  canonicalStepRef,
+  isContractEntity,
+  type DomainStoryAST,
+  type StoryForkAnchor,
+  type StoryKind,
+} from '@evidence-poc/evidence-schema';
+import type { CollapsedContextProjection } from '../engine/collapseContextProjection.js';
+import { boundsOfRects, type Rect } from '../geometry.js';
+import type { DomainGraphLayout, LayoutEdge } from '../layout/types.js';
+
+export type FlowSegmentRole = 'shared' | 'primary' | 'breach' | 'negative';
+
+export interface FlowStepBadge {
+  sequence: number;
+  label: string;
+  stepId: string;
+  storyId: string;
+  activity: string;
+  actorLabel: string;
+  asOf: string;
+  role: FlowSegmentRole;
+  expectedStatus?: number;
+}
+
+export interface FlowEdgeOverlay {
+  relationshipId: string;
+  /** A repeated traversal can reverse direction or end in a rejection on just one visit. */
+  badges: readonly (FlowStepBadge & { reversed: boolean; blocked: boolean })[];
+  role: FlowSegmentRole;
+  reversed: boolean;
+  collapsedContextIds: readonly string[];
+  blocked?: boolean;
+}
+
+export interface FlowNodeOverlay {
+  nodeId: string;
+  sequences: readonly number[];
+  fallbackSequences: readonly number[];
+  role: FlowSegmentRole;
+  isStart: boolean;
+  isEnd: boolean;
+  isForkPoint: boolean;
+  forkSequence?: number;
+  rejectedStatus?: number;
+}
+
+export interface FlowHighlightResult {
+  storyId: string;
+  storyTitle: string;
+  storyKind: StoryKind;
+  forkedFrom?: StoryForkAnchor;
+  nodeIds: ReadonlySet<string>;
+  edgeIds: ReadonlySet<string>;
+  contextIds: ReadonlySet<string>;
+  nodeOverlays: ReadonlyMap<string, FlowNodeOverlay>;
+  edgeOverlays: ReadonlyMap<string, FlowEdgeOverlay>;
+  orderedSteps: readonly (FlowStepBadge & {
+    workObjectRef: string;
+    nodeId: string | null;
+  })[];
+  bounds: Rect | null;
+}
+
+const priority: Record<FlowSegmentRole, number> = {
+  shared: 0,
+  primary: 1,
+  breach: 2,
+  negative: 3,
+};
+
+function stepRole(kind: StoryKind, step: ResolvedStoryStep): FlowSegmentRole {
+  if (kind === 'primary') return 'primary';
+  if (kind === 'negative' && (step.expectedStatus ?? 0) >= 400)
+    return 'negative';
+  if (step.inherited) return 'shared';
+  return kind === 'breach_branch' ? 'breach' : 'primary';
+}
+
+interface Hop {
+  edge: LayoutEdge;
+  reversed: boolean;
+}
+
+const startOf = ({ edge, reversed }: Hop) =>
+  reversed ? edge.targetRef : edge.sourceRef;
+const endOf = ({ edge, reversed }: Hop) =>
+  reversed ? edge.sourceRef : edge.targetRef;
+
+/** Match authored endpoints before projecting their route. Two consumers can have different
+ * placeholders for the same contract, and an aggregate may represent unrelated work objects. */
+function routeFinder(
+  graph: DomainGraph,
+  layout: DomainGraphLayout,
+  projection?: CollapsedContextProjection,
+) {
+  const owners = projection?.hiddenOwners;
+  const visibleEdges = new Map(
+    layout.edges
+      .filter(
+        (edge) =>
+          layout.nodeById.has(edge.sourceRef) &&
+          layout.nodeById.has(edge.targetRef),
+      )
+      .map((edge) => [edge.relationshipId, edge]),
+  );
+  for (const [id, origins] of projection?.edgeOrigins ?? []) {
+    const edge = visibleEdges.get(id);
+    if (edge)
+      for (const original of origins.relationshipIds)
+        visibleEdges.set(original, edge);
+  }
+  const neighbours = (id: string) =>
+    [
+      ...graph
+        .outgoing(id)
+        .map((rel) => ({ rel, to: rel.targetRef, reversed: false })),
+      ...graph
+        .incoming(id)
+        .map((rel) => ({ rel, to: rel.sourceRef, reversed: true })),
+    ].filter(
+      ({ rel, to }) =>
+        visibleEdges.has(rel.id) ||
+        (owners?.has(id) && owners.get(id) === owners.get(to)),
+    );
+
+  return (from: string, to: string, role: FlowSegmentRole): Hop[] => {
+    if (
+      from === to ||
+      (owners?.has(from) && owners.get(from) === owners.get(to))
+    )
+      return [];
+    const starts = neighbours(from);
+    const direct = starts.filter((hop) => hop.to === to);
+    const references = direct.filter((hop) => hop.rel.kind === 'references');
+    const preferred =
+      references.find(({ rel }) =>
+        role === 'breach'
+          ? rel.flowKind && rel.flowKind !== 'primary'
+          : (rel.flowKind ?? 'primary') === 'primary',
+      ) ??
+      references[0] ??
+      direct[0];
+    let path = preferred ? [preferred] : [];
+    if (!preferred) {
+      for (const first of starts) {
+        const via = graph.getEntity(first.to);
+        if (
+          !isContractEntity(via) &&
+          !(via?.category === 'role' && via.kind === 'evidence')
+        )
+          continue;
+        const last = neighbours(first.to).find((hop) => hop.to === to);
+        if (last) {
+          path = [first, last];
+          break;
+        }
+      }
+    }
+    return path.flatMap(({ rel, reversed }) => {
+      const edge = visibleEdges.get(rel.id);
+      return edge ? [{ edge, reversed }] : [];
+    });
+  };
+}
+
+export function computeFlowHighlight({
+  graph,
+  layout,
+  projection,
+  story,
+  resolvedSteps,
+}: {
+  graph: DomainGraph;
+  layout: DomainGraphLayout;
+  projection?: CollapsedContextProjection;
+  story: DomainStoryAST;
+  resolvedSteps: readonly ResolvedStoryStep[];
+}): FlowHighlightResult {
+  const findRoute = routeFinder(graph, layout, projection);
+  const steps = resolvedSteps.map((step) => ({
+    source: step,
+    owner: projection?.hiddenOwners.get(step.workObjectRef),
+    nodes: new Set<string>(),
+    badge: {
+      sequence: step.sequence,
+      label: String(step.sequence),
+      stepId: step.id,
+      storyId: step.storyId,
+      activity: step.activity,
+      actorLabel: graph.getEntity(step.actorRef)?.label ?? step.actorRef,
+      asOf: step.asOf,
+      role: stepRole(story.kind, step),
+      expectedStatus: step.expectedStatus,
+    } satisfies FlowStepBadge,
+  }));
+  const byRef = new Map(steps.map((step) => [step.source.ref, step]));
+  const arrivals = new Map<number, Hop>();
+  const departures = new Map<number, Hop>();
+  const visits = new Map<
+    string,
+    Map<number, FlowEdgeOverlay['badges'][number]>
+  >();
+  const nodes = new Map<
+    string,
+    FlowNodeOverlay & { sequences: number[]; fallbackSequences: number[] }
+  >();
+  function visitNode(id: string, badge: FlowStepBadge) {
+    let node = nodes.get(id);
+    if (!node) {
+      node = {
+        nodeId: id,
+        sequences: [],
+        fallbackSequences: [],
+        role: badge.role,
+        isStart: false,
+        isEnd: false,
+        isForkPoint: false,
+      };
+      nodes.set(id, node);
+    }
+    if (!node.sequences.includes(badge.sequence))
+      node.sequences.push(badge.sequence);
+    if (priority[badge.role] > priority[node.role]) node.role = badge.role;
+    return node;
+  }
+  function visitEdge(hop: Hop, badge: FlowStepBadge, blocked: boolean) {
+    const id = hop.edge.relationshipId;
+    const bySequence =
+      visits.get(id) ?? new Map<number, FlowEdgeOverlay['badges'][number]>();
+    if (!bySequence.has(badge.sequence) || blocked)
+      bySequence.set(badge.sequence, {
+        ...badge,
+        reversed: hop.reversed,
+        blocked,
+      });
+    visits.set(id, bySequence);
+  }
+
+  for (const [index, step] of steps.entries()) {
+    const { source, badge } = step;
+    const predecessors = source.basedOn.length
+      ? source.basedOn.map((ref) =>
+          byRef.get(canonicalStepRef(source.storyId, ref)),
+        )
+      : [steps[index - 1]];
+    for (const previous of predecessors) {
+      if (!previous || previous.badge.sequence >= badge.sequence) continue;
+      const path = findRoute(
+        previous.source.workObjectRef,
+        source.workObjectRef,
+        badge.role,
+      );
+      const first = path[0];
+      const last = path.at(-1);
+      if (!first || !last) continue;
+      previous.nodes.add(startOf(first));
+      step.nodes.add(endOf(last));
+      departures.set(previous.badge.sequence, first);
+      arrivals.set(badge.sequence, last);
+      for (const hop of path) {
+        visitEdge(hop, badge, hop === last && badge.role === 'negative');
+        if (hop !== last) visitNode(endOf(hop), badge);
+      }
+    }
+  }
+
+  const placeholders = new Map<string, string>();
+  for (const [id, contexts] of projection?.placeholders ?? [])
+    for (const { contextId } of contexts)
+      if (layout.nodeById.has(id) && !placeholders.has(contextId))
+        placeholders.set(contextId, id);
+
+  // An uninterrupted visit inside a folded contract shares its entry badge. A story
+  // beginning inside the fold uses its exit, or the card alone if it never crosses.
+  const onEdge = new Set(arrivals.keys());
+  for (let start = 0; start < steps.length; ) {
+    const owner = steps[start]!.owner;
+    if (!owner) {
+      start++;
+      continue;
+    }
+    let end = start + 1;
+    while (end < steps.length && steps[end]!.owner === owner) end++;
+    const run = steps.slice(start, end);
+    const boundary = run.find(
+      (s) => arrivals.has(s.badge.sequence) || departures.has(s.badge.sequence),
+    );
+    let entry = boundary && arrivals.get(boundary.badge.sequence);
+    const exit = boundary && departures.get(boundary.badge.sequence);
+    for (const { badge, nodes: targets } of run) {
+      entry = arrivals.get(badge.sequence) ?? entry;
+      const carrier = entry ?? exit;
+      const placeholder = entry
+        ? endOf(entry)
+        : exit
+          ? startOf(exit)
+          : placeholders.get(owner);
+      if (!targets.size && placeholder) targets.add(placeholder);
+      if (carrier && !onEdge.has(badge.sequence)) {
+        visitEdge(carrier, badge, !!entry && badge.role === 'negative');
+        onEdge.add(badge.sequence);
+      }
+    }
+    start = end;
+  }
+
+  const orderedSteps = steps.map(({ source, nodes: targets, badge }, index) => {
+    if (layout.nodeById.has(source.workObjectRef))
+      targets.add(source.workObjectRef);
+    for (const id of targets) {
+      const node = visitNode(id, badge);
+      if (!onEdge.has(badge.sequence))
+        node.fallbackSequences.push(badge.sequence);
+      if (index === 0) node.isStart = true;
+      if (index === steps.length - 1) node.isEnd = true;
+      if (badge.role === 'negative') node.rejectedStatus = badge.expectedStatus;
+      if (
+        story.forkedFrom?.storyId === source.storyId &&
+        story.forkedFrom.stepId === source.id
+      ) {
+        node.isForkPoint = true;
+        node.forkSequence = badge.sequence;
+      }
+    }
+    return {
+      ...badge,
+      workObjectRef: source.workObjectRef,
+      nodeId: targets.values().next().value ?? null,
+    };
+  });
+
+  const edges = new Map<string, FlowEdgeOverlay>();
+  const boxes: Rect[] = [];
+  for (const [id, bySequence] of visits) {
+    const badges = [...bySequence.values()].sort(
+      (a, b) => a.sequence - b.sequence,
+    );
+    const dominant = badges.reduce((best, next) =>
+      priority[next.role] > priority[best.role] ||
+      (next.blocked && !best.blocked)
+        ? next
+        : best,
+    );
+    const owners = new Set<string>();
+    for (const ref of projection?.edgeOrigins.get(id)?.hiddenEntityRefs ?? []) {
+      const owner = projection?.hiddenOwners.get(ref);
+      if (owner) owners.add(owner);
+    }
+    edges.set(id, {
+      relationshipId: id,
+      badges,
+      role: dominant.role,
+      reversed: dominant.reversed,
+      blocked: badges.some((b) => b.blocked),
+      collapsedContextIds: [...owners],
+    });
+    for (const { x, y } of layout.edgeById.get(id)!.points)
+      boxes.push({ x, y, width: 0, height: 0 });
+  }
+  const contextIds = new Set<string>();
+  for (const node of nodes.values()) {
+    node.sequences.sort((a, b) => a - b);
+    const placed = layout.nodeById.get(node.nodeId)!;
+    boxes.push(placed.worldBox);
+    let owner = placed.contextId;
+    while (owner && !contextIds.has(owner)) {
+      contextIds.add(owner);
+      owner = layout.contextGroupById.get(owner)?.parentContextId ?? null;
+    }
+  }
+  return {
+    storyId: story.id,
+    storyTitle: story.title,
+    storyKind: story.kind,
+    forkedFrom: story.forkedFrom,
+    nodeIds: new Set(nodes.keys()),
+    edgeIds: new Set(edges.keys()),
+    contextIds,
+    nodeOverlays: nodes,
+    edgeOverlays: edges,
+    orderedSteps,
+    bounds: boundsOfRects(boxes),
+  };
+}

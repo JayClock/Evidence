@@ -61,6 +61,14 @@ export {
   type ContextScope,
 } from './selection/contextScope.js';
 export {
+  computeFlowHighlight,
+  type FlowEdgeOverlay,
+  type FlowHighlightResult,
+  type FlowNodeOverlay,
+  type FlowSegmentRole,
+  type FlowStepBadge,
+} from './selection/flowHighlight.js';
+export {
   computeHighlight,
   emptyHighlight,
   isContextDimmed,
