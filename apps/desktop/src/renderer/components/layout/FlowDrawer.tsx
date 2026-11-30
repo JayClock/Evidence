@@ -1,63 +1,18 @@
 import { useMemo } from 'react';
-import type { DomainStoryAST, StoryKind } from '@evidence-poc/evidence-schema';
-import type {
-  FlowHighlightResult,
-  FlowSegmentRole,
-} from '@evidence-poc/evidence-canvas-interaction';
+import type { DomainStoryAST } from '@evidence-poc/evidence-schema';
+import type { FlowHighlightResult } from '@evidence-poc/evidence-canvas-interaction';
 import {
+  groupStoryTree,
+  type StoryTreeNode,
+  type FlowSegmentRole,
+} from '@evidence-poc/evidence-model-core';
+import {
+  Button,
+  cn,
   FLOW_HIGHLIGHT_STYLES,
   FLOW_KIND_TO_ROLE,
-} from '@evidence-poc/desktop-feature-canvas';
-import { Button, cn } from '@evidence-poc/desktop-ui-kit';
-
-const kinds: Record<StoryKind, string> = {
-  primary: '主流程',
-  breach_branch: '违约分支',
-  negative: '负向拒绝',
-};
-interface FlowEntry {
-  story: DomainStoryAST;
-  forkSequence?: number;
-  children: FlowEntry[];
-}
-
-function groupFlows(stories: readonly DomainStoryAST[]): FlowEntry[] {
-  const byId = new Map(stories.map((story) => [story.id, story]));
-  const children = new Map<string, DomainStoryAST[]>();
-  const roots: DomainStoryAST[] = [];
-  for (const story of stories) {
-    const parent = story.forkedFrom?.storyId;
-    if (!parent || !byId.has(parent)) roots.push(story);
-    else {
-      const siblings = children.get(parent) ?? [];
-      siblings.push(story);
-      children.set(parent, siblings);
-    }
-  }
-  roots.sort(
-    (a, b) => Number(b.kind === 'primary') - Number(a.kind === 'primary'),
-  );
-  const visited = new Set<string>();
-  function entry(story: DomainStoryAST, forkSequence?: number): FlowEntry[] {
-    if (visited.has(story.id)) return [];
-    visited.add(story.id);
-    const local = [...story.steps].sort((a, b) => a.sequence - b.sequence);
-    const anchors = new Map(
-      local.map((s, i) => [s.id, (forkSequence ?? 0) + i + 1]),
-    );
-    return [
-      {
-        story,
-        forkSequence,
-        children: (children.get(story.id) ?? []).flatMap((child) =>
-          entry(child, anchors.get(child.forkedFrom!.stepId)),
-        ),
-      },
-    ];
-  }
-  // Keep drafts with a dangling or cyclic parent visible while their lineage is edited.
-  return [...roots, ...stories].flatMap((story) => entry(story));
-}
+  FLOW_KIND_SHORT_LABELS,
+} from '@evidence-poc/desktop-ui-kit';
 
 type FlowDrawerProps = {
   stories: readonly DomainStoryAST[];
@@ -92,7 +47,7 @@ function FlowRow({
   onSelectFlow,
   onSelectStep,
   onPreviewStep,
-}: Omit<FlowDrawerProps, 'stories'> & { entry: FlowEntry }) {
+}: Omit<FlowDrawerProps, 'stories'> & { entry: StoryTreeNode }) {
   const { story, children, forkSequence } = entry;
   const selected = flow?.storyId === story.id;
   return (
@@ -112,7 +67,7 @@ function FlowRow({
         <span className="flex min-w-0 flex-col">
           <span className="break-words text-evidence-ink">{story.title}</span>
           <span className="text-[10px] font-normal text-workbench-label">
-            {kinds[story.kind]}
+            {FLOW_KIND_SHORT_LABELS[story.kind]}
             {forkSequence !== undefined && ` · 自 #${forkSequence} 分叉`}
           </span>
         </span>
@@ -206,7 +161,7 @@ function FlowRow({
 }
 
 export function FlowDrawer({ stories, ...controls }: FlowDrawerProps) {
-  const entries = useMemo(() => groupFlows(stories), [stories]);
+  const entries = useMemo(() => groupStoryTree(stories), [stories]);
   return (
     <aside
       aria-label="业务流"

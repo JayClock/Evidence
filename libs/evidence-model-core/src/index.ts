@@ -122,6 +122,12 @@ export {
   computeStepHash,
   type ResolvedStoryStep,
 } from './trace/storyResolver.js';
+export {
+  groupStoryTree,
+  storyStepRole,
+  type StoryTreeNode,
+  type FlowSegmentRole,
+} from './trace/storyTree.js';
 export type {
   FlowScenarioTrace,
   FlowStepTrace,

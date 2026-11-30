@@ -2,10 +2,10 @@ import { useId, useState } from 'react';
 import { Button } from '@evidence-poc/desktop-ui-kit';
 import {
   TERMINAL_REMEDY_KINDS,
+  TERMINAL_REMEDY_LABELS,
   type TerminalRemedyKind,
 } from '@evidence-poc/evidence-schema';
 import type { StoryPlaybackController } from '../../state/useStoryPlayback';
-import { remedyLabels } from '../../state/storyForks';
 const fieldClass =
   'w-full rounded border border-evidence-line bg-evidence-surface px-2 py-1';
 
@@ -286,9 +286,13 @@ const BreachOutcomeForm = ({
                 if (!selected) return;
                 if (
                   !handoffLabel ||
-                  (remedy && handoffLabel === remedyLabels[remedy] + '移交凭证')
+                  (remedy &&
+                    handoffLabel ===
+                      TERMINAL_REMEDY_LABELS[remedy] + '移交凭证')
                 )
-                  setHandoffLabel(remedyLabels[selected] + '移交凭证');
+                  setHandoffLabel(
+                    TERMINAL_REMEDY_LABELS[selected] + '移交凭证',
+                  );
                 setRemedy(selected);
               }}
             >
@@ -297,7 +301,7 @@ const BreachOutcomeForm = ({
               </option>
               {TERMINAL_REMEDY_KINDS.map((option) => (
                 <option key={option} value={option}>
-                  {remedyLabels[option]}
+                  {TERMINAL_REMEDY_LABELS[option]}
                 </option>
               ))}
             </select>

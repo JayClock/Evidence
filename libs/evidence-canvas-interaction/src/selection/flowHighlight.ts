@@ -1,6 +1,8 @@
-import type {
-  DomainGraph,
-  ResolvedStoryStep,
+import {
+  storyStepRole,
+  type FlowSegmentRole,
+  type DomainGraph,
+  type ResolvedStoryStep,
 } from '@evidence-poc/evidence-model-core';
 import {
   canonicalStepRef,
@@ -62,8 +64,6 @@ export interface FlowSimulationSnapshot {
     readonly actionPhrase?: string;
   };
 }
-
-export type FlowSegmentRole = 'shared' | 'primary' | 'breach' | 'negative';
 
 export interface FlowStepBadge {
   progressState?: FlowProgressState;
@@ -137,14 +137,6 @@ const priority: Record<FlowSegmentRole, number> = {
   breach: 2,
   negative: 3,
 };
-
-function stepRole(kind: StoryKind, step: ResolvedStoryStep): FlowSegmentRole {
-  if (kind === 'primary') return 'primary';
-  if (kind === 'negative' && (step.expectedStatus ?? 0) >= 400)
-    return 'negative';
-  if (step.inherited) return 'shared';
-  return kind === 'breach_branch' ? 'breach' : 'primary';
-}
 
 interface Hop {
   edge: LayoutEdge;
@@ -291,7 +283,7 @@ export function computeFlowHighlight({
         actorLabel,
         summary: `${actorLabel} · ${step.activity}《${objectLabel}》`,
         asOf: step.asOf,
-        role: stepRole(story.kind, step),
+        role: storyStepRole(story.kind, step),
         expectedStatus: step.expectedStatus,
       } satisfies FlowStepBadge,
     };

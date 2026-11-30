@@ -10,7 +10,7 @@
     "tsBuildInfoFile": "dist/tsconfig.lib.tsbuildinfo"
   },
   "include": ["src/**/*.ts", "src/**/*.tsx"],
-  "references": [],
+  "references": [{ "path": "../../evidence-schema/tsconfig.lib.json" }],
   "exclude": [
     "out-tsc",
     "dist",

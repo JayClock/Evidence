@@ -73,3 +73,9 @@ export { Avatar, AvatarFallback, AvatarImage } from './components/avatar/Avatar.
 export { Skeleton } from './components/skeleton/Skeleton.js';
 export { Textarea } from './components/textarea/Textarea.js';
 export { WorkbenchDialog } from './components/dialog/WorkbenchDialog.js';
+export {
+  FLOW_HIGHLIGHT_STYLES,
+  FLOW_KIND_TO_ROLE,
+  FLOW_KIND_SHORT_LABELS,
+  flowStrokeDasharray,
+} from './tokens/flowVisuals.js';

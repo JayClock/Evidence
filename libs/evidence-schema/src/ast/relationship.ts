@@ -40,13 +40,19 @@ export const RelationshipFlowKindSchema = z.enum(
   ],
 );
 
-export const TERMINAL_REMEDY_KINDS = [
-  'lawsuit',
-  'arbitration',
-  'contract_termination',
-] as const;
-export const TerminalRemedyKindSchema = z.enum(TERMINAL_REMEDY_KINDS);
-export type TerminalRemedyKind = z.infer<typeof TerminalRemedyKindSchema>;
+export const TERMINAL_REMEDY_DEFINITIONS = {
+  lawsuit: { label: '诉讼' },
+  arbitration: { label: '仲裁' },
+  contract_termination: { label: '解除合同' },
+} as const;
+export type TerminalRemedyKind = keyof typeof TERMINAL_REMEDY_DEFINITIONS;
+export const TERMINAL_REMEDY_KINDS = vocabularyIds(TERMINAL_REMEDY_DEFINITIONS);
+export const TERMINAL_REMEDY_LABELS = vocabularyLabels(
+  TERMINAL_REMEDY_DEFINITIONS,
+);
+export const TerminalRemedyKindSchema = z.enum(
+  TERMINAL_REMEDY_KINDS as [TerminalRemedyKind, ...TerminalRemedyKind[]],
+);
 
 export const CardinalityASTSchema = z
   .object({

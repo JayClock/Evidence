@@ -3,13 +3,7 @@ import type {
   FlowScenarioTrace,
   FlowStepTrace,
 } from '@evidence-poc/evidence-model-core';
-import type { TerminalRemedyKind } from '@evidence-poc/evidence-schema';
-
-export const remedyLabels: Record<TerminalRemedyKind, string> = {
-  lawsuit: '诉讼',
-  arbitration: '仲裁',
-  contract_termination: '解除合同',
-};
+import { TERMINAL_REMEDY_LABELS } from '@evidence-poc/evidence-schema';
 
 export const stepRef = (step: FlowStepTrace) =>
   `${step.storyId}#${step.stepId}`;
@@ -48,7 +42,7 @@ export function modeledStoryOutcomes(
       ) ?? forks[0];
     const disposition =
       branch.kind === 'terminal_escalation'
-        ? `${remedyLabels[branch.remedyKind]} · ${entity.label}`
+        ? `${TERMINAL_REMEDY_LABELS[branch.remedyKind]} · ${entity.label}`
         : [
             `补救请求《${entity.label}》`,
             ...branch.compensation.confirmations.map(

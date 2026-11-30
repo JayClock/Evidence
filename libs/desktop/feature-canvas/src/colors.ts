@@ -1,12 +1,3 @@
-import type {
-  EntityAST,
-  StoryKind,
-  TerminalRemedyKind,
-} from '@evidence-poc/evidence-schema';
-import type {
-  FlowSegmentRole,
-  FlowNodeOverlay,
-} from '@evidence-poc/evidence-canvas-interaction';
 import {
   CONTEXT_KIND_LABELS,
   EVIDENCE_KIND_LABELS,
@@ -14,6 +5,16 @@ import {
   PARTICIPANT_KIND_LABELS,
   ROLE_KIND_LABELS,
 } from '@evidence-poc/evidence-schema';
+
+import type { EntityAST } from '@evidence-poc/evidence-schema';
+import type { FlowNodeOverlay } from '@evidence-poc/evidence-canvas-interaction';
+import { FLOW_HIGHLIGHT_STYLES } from '@evidence-poc/desktop-ui-kit';
+export {
+  FLOW_HIGHLIGHT_STYLES,
+  FLOW_KIND_TO_ROLE,
+  flowStrokeDasharray,
+} from '@evidence-poc/desktop-ui-kit';
+export { TERMINAL_REMEDY_LABELS } from '@evidence-poc/evidence-schema';
 
 export const CATEGORY_TOKENS = {
   context: {
@@ -72,28 +73,6 @@ export const EDGE_STYLES = {
   activeWidth: 2.6,
 } as const;
 
-export const FLOW_HIGHLIGHT_STYLES = {
-  primary: '#2563eb',
-  shared: '#64748b',
-  breach: '#c2410c',
-  negative: '#dc2626',
-  haloWidth: 5.5,
-  breachDash: '8 4',
-  negativeDash: '4 4',
-  dimOpacity: 0.15,
-  flowStepDimOpacity: 0.55,
-  completed: 0.65,
-  active: 1,
-  upcoming: 0.3,
-  blocked: 0.25,
-  actorMember: 0.48,
-  party: 0.85,
-  actorRing: '#925b08',
-  recipientRing: '#6553a0',
-  frozenStroke: '#64748b',
-  frozenDash: '3 5',
-} as const;
-
 export function flowNodeOpacity(
   overlay: FlowNodeOverlay | undefined,
   muted: boolean,
@@ -106,24 +85,6 @@ export function flowNodeOpacity(
   if (role === 'flow_member') return FLOW_HIGHLIGHT_STYLES.actorMember;
   return muted ? FLOW_HIGHLIGHT_STYLES.flowStepDimOpacity : undefined;
 }
-
-export const FLOW_KIND_TO_ROLE = {
-  primary: 'primary',
-  breach_branch: 'breach',
-  negative: 'negative',
-} as const satisfies Record<StoryKind, FlowSegmentRole>;
-
-export function flowStrokeDasharray(role: FlowSegmentRole): string | undefined {
-  if (role === 'breach') return FLOW_HIGHLIGHT_STYLES.breachDash;
-  if (role === 'negative') return FLOW_HIGHLIGHT_STYLES.negativeDash;
-  return undefined;
-}
-
-export const TERMINAL_REMEDY_LABELS = {
-  lawsuit: '诉讼',
-  arbitration: '仲裁',
-  contract_termination: '解除合同',
-} as const satisfies Record<TerminalRemedyKind, string>;
 
 export const CATEGORY_COLORS = {
   evidence: CATEGORY_TOKENS.evidence.stroke,

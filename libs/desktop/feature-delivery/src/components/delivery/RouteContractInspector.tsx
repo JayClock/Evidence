@@ -5,18 +5,12 @@ import type {
 import { Badge, Button } from '@evidence-poc/desktop-ui-kit';
 import {
   RELATIONSHIP_FLOW_LABELS,
-  type TerminalRemedyKind,
+  TERMINAL_REMEDY_LABELS,
 } from '@evidence-poc/evidence-schema';
 import type {
   FlowReviewNode,
   FlowReviewTree,
 } from '../../model/buildFlowReviewTree';
-
-const remedies: Record<TerminalRemedyKind, string> = {
-  lawsuit: '诉讼',
-  arbitration: '仲裁',
-  contract_termination: '解除合同',
-};
 
 function FieldTable({
   title,
@@ -203,7 +197,7 @@ export function RouteContractInspector({
             {branch.kind === 'escalation' ? (
               <>
                 <dt>救济方式</dt>
-                <dd>{remedies[branch.remedyKind]}</dd>
+                <dd>{TERMINAL_REMEDY_LABELS[branch.remedyKind]}</dd>
               </>
             ) : null}
           </dl>

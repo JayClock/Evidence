@@ -71,9 +71,9 @@ export {
   type FlowEdgeOverlay,
   type FlowHighlightResult,
   type FlowNodeOverlay,
-  type FlowSegmentRole,
   type FlowStepBadge,
 } from './selection/flowHighlight.js';
+export type { FlowSegmentRole } from '@evidence-poc/evidence-model-core';
 export {
   computeHighlight,
   emptyHighlight,

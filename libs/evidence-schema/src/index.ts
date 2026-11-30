@@ -160,6 +160,8 @@ export {
 
 export {
   CardinalityASTSchema,
+  TERMINAL_REMEDY_DEFINITIONS,
+  TERMINAL_REMEDY_LABELS,
   TERMINAL_REMEDY_KINDS,
   TerminalRemedyKindSchema,
   type TerminalRemedyKind,
