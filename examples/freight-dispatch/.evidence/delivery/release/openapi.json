@@ -2859,6 +2859,18 @@
         "x-evidence-service": "service.freight-settlement",
         "x-evidence-stamped": [
           "signed_at"
+        ],
+        "x-evidence-stories": [
+          {
+            "kind": "primary",
+            "role": "primary",
+            "storyId": "on-time-settlement"
+          },
+          {
+            "kind": "breach_branch",
+            "role": "breach",
+            "storyId": "late-settlement"
+          }
         ]
       }
     },
@@ -3240,6 +3252,18 @@
         "x-evidence-service": "service.freight-settlement",
         "x-evidence-stamped": [
           "started_at"
+        ],
+        "x-evidence-stories": [
+          {
+            "kind": "primary",
+            "role": "primary",
+            "storyId": "on-time-settlement"
+          },
+          {
+            "kind": "breach_branch",
+            "role": "breach",
+            "storyId": "late-settlement"
+          }
         ]
       }
     },
@@ -3260,13 +3284,27 @@
           "content": {
             "application/json": {
               "examples": {
-                "route_confirm_confirmation_freight-payment_late-settlement_paid_1": {
+                "route_confirm_confirmation_freight-payment_late-settlement_forged-payment_1": {
+                  "summary": "late-settlement#forged-payment",
+                  "value": {
+                    "id": "late-settlement-forged-payment",
+                    "paid_minor": 1
+                  }
+                },
+                "route_confirm_confirmation_freight-payment_late-settlement_paid_2": {
                   "summary": "late-settlement#paid",
                   "value": {
                     "id": "late-settlement-paid"
                   }
                 },
-                "route_confirm_confirmation_freight-payment_on-time-settlement_paid_2": {
+                "route_confirm_confirmation_freight-payment_on-time-settlement_forged-payment_3": {
+                  "summary": "on-time-settlement#forged-payment",
+                  "value": {
+                    "id": "on-time-settlement-forged-payment",
+                    "paid_minor": 1
+                  }
+                },
+                "route_confirm_confirmation_freight-payment_on-time-settlement_paid_4": {
                   "summary": "on-time-settlement#paid",
                   "value": {
                     "id": "on-time-settlement-paid"
@@ -3296,7 +3334,7 @@
             "content": {
               "application/hal+json": {
                 "examples": {
-                  "route_confirm_confirmation_freight-payment_late-settlement_paid_1": {
+                  "route_confirm_confirmation_freight-payment_late-settlement_paid_2": {
                     "summary": "late-settlement#paid",
                     "value": {
                       "_links": {
@@ -3320,7 +3358,7 @@
                       "paid_minor": 80000
                     }
                   },
-                  "route_confirm_confirmation_freight-payment_on-time-settlement_paid_2": {
+                  "route_confirm_confirmation_freight-payment_on-time-settlement_paid_4": {
                     "summary": "on-time-settlement#paid",
                     "value": {
                       "_links": {
@@ -3382,6 +3420,25 @@
             "description": "业务窗口已关闭或资源状态冲突"
           },
           "422": {
+            "content": {
+              "application/json": {
+                "examples": {
+                  "route_confirm_confirmation_freight-payment_late-settlement_forged-payment_1": {
+                    "summary": "late-settlement#forged-payment",
+                    "value": {
+                      "error": "INVALID_INPUT"
+                    }
+                  },
+                  "route_confirm_confirmation_freight-payment_on-time-settlement_forged-payment_3": {
+                    "summary": "on-time-settlement#forged-payment",
+                    "value": {
+                      "error": "INVALID_INPUT"
+                    }
+                  }
+                },
+                "schema": {}
+              }
+            },
             "description": "输入内容或业务角色不成立"
           }
         },
@@ -3408,6 +3465,28 @@
         "x-evidence-service": "service.freight-settlement",
         "x-evidence-stamped": [
           "confirmed_at"
+        ],
+        "x-evidence-stories": [
+          {
+            "kind": "primary",
+            "role": "negative",
+            "storyId": "on-time-settlement"
+          },
+          {
+            "kind": "primary",
+            "role": "primary",
+            "storyId": "on-time-settlement"
+          },
+          {
+            "kind": "breach_branch",
+            "role": "negative",
+            "storyId": "late-settlement"
+          },
+          {
+            "kind": "breach_branch",
+            "role": "breach",
+            "storyId": "late-settlement"
+          }
         ]
       }
     },
@@ -3662,6 +3741,18 @@
         "x-evidence-service": "service.freight-settlement",
         "x-evidence-stamped": [
           "started_at"
+        ],
+        "x-evidence-stories": [
+          {
+            "kind": "primary",
+            "role": "primary",
+            "storyId": "on-time-settlement"
+          },
+          {
+            "kind": "breach_branch",
+            "role": "breach",
+            "storyId": "late-settlement"
+          }
         ]
       }
     },
@@ -3682,6 +3773,13 @@
           "content": {
             "application/json": {
               "examples": {
+                "route_confirm_confirmation_invoice_late-settlement_duplicate-invoice_2": {
+                  "summary": "late-settlement#duplicate-invoice",
+                  "value": {
+                    "id": "late-settlement-duplicate-invoice",
+                    "invoice_number": "INV-duplicate"
+                  }
+                },
                 "route_confirm_confirmation_invoice_late-settlement_issued_1": {
                   "summary": "late-settlement#issued",
                   "value": {
@@ -3689,7 +3787,14 @@
                     "invoice_number": "INV-882"
                   }
                 },
-                "route_confirm_confirmation_invoice_on-time-settlement_issued_2": {
+                "route_confirm_confirmation_invoice_on-time-settlement_duplicate-invoice_4": {
+                  "summary": "on-time-settlement#duplicate-invoice",
+                  "value": {
+                    "id": "on-time-settlement-duplicate-invoice",
+                    "invoice_number": "INV-duplicate"
+                  }
+                },
+                "route_confirm_confirmation_invoice_on-time-settlement_issued_3": {
                   "summary": "on-time-settlement#issued",
                   "value": {
                     "id": "on-time-settlement-issued",
@@ -3746,7 +3851,7 @@
                       "invoiced_minor": 80000
                     }
                   },
-                  "route_confirm_confirmation_invoice_on-time-settlement_issued_2": {
+                  "route_confirm_confirmation_invoice_on-time-settlement_issued_3": {
                     "summary": "on-time-settlement#issued",
                     "value": {
                       "_links": {
@@ -3796,6 +3901,25 @@
             }
           },
           "409": {
+            "content": {
+              "application/json": {
+                "examples": {
+                  "route_confirm_confirmation_invoice_late-settlement_duplicate-invoice_2": {
+                    "summary": "late-settlement#duplicate-invoice",
+                    "value": {
+                      "error": "ALREADY_INVOICED"
+                    }
+                  },
+                  "route_confirm_confirmation_invoice_on-time-settlement_duplicate-invoice_4": {
+                    "summary": "on-time-settlement#duplicate-invoice",
+                    "value": {
+                      "error": "ALREADY_INVOICED"
+                    }
+                  }
+                },
+                "schema": {}
+              }
+            },
             "description": "业务窗口已关闭或资源状态冲突"
           },
           "422": {
@@ -3825,6 +3949,28 @@
         "x-evidence-service": "service.freight-settlement",
         "x-evidence-stamped": [
           "confirmed_at"
+        ],
+        "x-evidence-stories": [
+          {
+            "kind": "primary",
+            "role": "primary",
+            "storyId": "on-time-settlement"
+          },
+          {
+            "kind": "primary",
+            "role": "negative",
+            "storyId": "on-time-settlement"
+          },
+          {
+            "kind": "breach_branch",
+            "role": "breach",
+            "storyId": "late-settlement"
+          },
+          {
+            "kind": "breach_branch",
+            "role": "negative",
+            "storyId": "late-settlement"
+          }
         ]
       }
     },
@@ -4145,6 +4291,18 @@
         "x-evidence-service": "service.freight-matching",
         "x-evidence-stamped": [
           "started_at"
+        ],
+        "x-evidence-stories": [
+          {
+            "kind": "primary",
+            "role": "primary",
+            "storyId": "on-time-settlement"
+          },
+          {
+            "kind": "breach_branch",
+            "role": "shared",
+            "storyId": "late-settlement"
+          }
         ]
       }
     },
@@ -4484,6 +4642,18 @@
         "x-evidence-service": "service.freight-matching",
         "x-evidence-stamped": [
           "started_at"
+        ],
+        "x-evidence-stories": [
+          {
+            "kind": "primary",
+            "role": "primary",
+            "storyId": "on-time-settlement"
+          },
+          {
+            "kind": "breach_branch",
+            "role": "shared",
+            "storyId": "late-settlement"
+          }
         ]
       }
     },
@@ -4704,6 +4874,18 @@
         "x-evidence-service": "service.waybill-fulfillment",
         "x-evidence-stamped": [
           "signed_at"
+        ],
+        "x-evidence-stories": [
+          {
+            "kind": "primary",
+            "role": "primary",
+            "storyId": "on-time-settlement"
+          },
+          {
+            "kind": "breach_branch",
+            "role": "shared",
+            "storyId": "late-settlement"
+          }
         ]
       }
     },
@@ -5063,18 +5245,6 @@
         "requestBody": {
           "content": {
             "application/json": {
-              "examples": {
-                "route_sign_contract_waybill_on-time-settlement_waybill_1": {
-                  "summary": "on-time-settlement#waybill",
-                  "value": {
-                    "base_minor": 80000,
-                    "daily_penalty_minor": 2500,
-                    "deliver_by": "2026-08-03T09:00:00Z",
-                    "id": "on-time-settlement-waybill",
-                    "surcharge_minor": 5000
-                  }
-                }
-              },
               "schema": {
                 "additionalProperties": false,
                 "properties": {
@@ -5152,46 +5322,6 @@
           "201": {
             "content": {
               "application/hal+json": {
-                "examples": {
-                  "route_sign_contract_waybill_on-time-settlement_waybill_1": {
-                    "summary": "on-time-settlement#waybill",
-                    "value": {
-                      "_links": {
-                        "next:request.cargo-signoff": {
-                          "href": "/waybills/{contractId}/cargo-signoff",
-                          "method": "POST",
-                          "templated": true
-                        },
-                        "next:request.dispatch": {
-                          "href": "/waybills/{contractId}/dispatch",
-                          "method": "POST",
-                          "templated": true
-                        },
-                        "next:request.loading": {
-                          "href": "/waybills/{contractId}/loading",
-                          "method": "POST",
-                          "templated": true
-                        },
-                        "next:request.unloading": {
-                          "href": "/waybills/{contractId}/unloading",
-                          "method": "POST",
-                          "templated": true
-                        },
-                        "self": {
-                          "href": "/waybills/{contractId}",
-                          "templated": true
-                        }
-                      },
-                      "base_minor": 80000,
-                      "daily_penalty_minor": 2500,
-                      "deliver_by": "2026-08-03T09:00:00Z",
-                      "freight_minor": 85000,
-                      "id": "on-time-settlement-waybill",
-                      "signed_at": "2026-08-01T11:00:00Z",
-                      "surcharge_minor": 5000
-                    }
-                  }
-                },
                 "schema": {
                   "$ref": "#/components/schemas/contract_waybill"
                 },
@@ -5637,6 +5767,18 @@
         "x-evidence-service": "service.waybill-fulfillment",
         "x-evidence-stamped": [
           "started_at"
+        ],
+        "x-evidence-stories": [
+          {
+            "kind": "primary",
+            "role": "primary",
+            "storyId": "on-time-settlement"
+          },
+          {
+            "kind": "breach_branch",
+            "role": "breach",
+            "storyId": "late-settlement"
+          }
         ]
       }
     },
@@ -5808,6 +5950,18 @@
         "x-evidence-service": "service.waybill-fulfillment",
         "x-evidence-stamped": [
           "confirmed_at"
+        ],
+        "x-evidence-stories": [
+          {
+            "kind": "primary",
+            "role": "primary",
+            "storyId": "on-time-settlement"
+          },
+          {
+            "kind": "breach_branch",
+            "role": "breach",
+            "storyId": "late-settlement"
+          }
         ]
       }
     },
@@ -6018,6 +6172,18 @@
         "x-evidence-service": "service.waybill-fulfillment",
         "x-evidence-stamped": [
           "started_at"
+        ],
+        "x-evidence-stories": [
+          {
+            "kind": "primary",
+            "role": "primary",
+            "storyId": "on-time-settlement"
+          },
+          {
+            "kind": "breach_branch",
+            "role": "shared",
+            "storyId": "late-settlement"
+          }
         ]
       }
     },
@@ -6161,6 +6327,18 @@
         "x-evidence-service": "service.waybill-fulfillment",
         "x-evidence-stamped": [
           "confirmed_at"
+        ],
+        "x-evidence-stories": [
+          {
+            "kind": "primary",
+            "role": "primary",
+            "storyId": "on-time-settlement"
+          },
+          {
+            "kind": "breach_branch",
+            "role": "shared",
+            "storyId": "late-settlement"
+          }
         ]
       }
     },
@@ -6371,6 +6549,18 @@
         "x-evidence-service": "service.waybill-fulfillment",
         "x-evidence-stamped": [
           "started_at"
+        ],
+        "x-evidence-stories": [
+          {
+            "kind": "primary",
+            "role": "primary",
+            "storyId": "on-time-settlement"
+          },
+          {
+            "kind": "breach_branch",
+            "role": "shared",
+            "storyId": "late-settlement"
+          }
         ]
       }
     },
@@ -6511,6 +6701,18 @@
         "x-evidence-service": "service.waybill-fulfillment",
         "x-evidence-stamped": [
           "confirmed_at"
+        ],
+        "x-evidence-stories": [
+          {
+            "kind": "primary",
+            "role": "primary",
+            "storyId": "on-time-settlement"
+          },
+          {
+            "kind": "breach_branch",
+            "role": "shared",
+            "storyId": "late-settlement"
+          }
         ]
       }
     },
@@ -6721,6 +6923,18 @@
         "x-evidence-service": "service.waybill-fulfillment",
         "x-evidence-stamped": [
           "started_at"
+        ],
+        "x-evidence-stories": [
+          {
+            "kind": "primary",
+            "role": "primary",
+            "storyId": "on-time-settlement"
+          },
+          {
+            "kind": "breach_branch",
+            "role": "shared",
+            "storyId": "late-settlement"
+          }
         ]
       }
     },
@@ -6914,6 +7128,18 @@
         "x-evidence-service": "service.waybill-fulfillment",
         "x-evidence-stamped": [
           "confirmed_at"
+        ],
+        "x-evidence-stories": [
+          {
+            "kind": "primary",
+            "role": "primary",
+            "storyId": "on-time-settlement"
+          },
+          {
+            "kind": "breach_branch",
+            "role": "breach",
+            "storyId": "late-settlement"
+          }
         ]
       }
     }
