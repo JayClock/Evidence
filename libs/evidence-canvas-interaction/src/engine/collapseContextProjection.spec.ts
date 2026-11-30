@@ -1,0 +1,234 @@
+import { describe, expect, it } from 'vitest';
+import {
+  createDomainGraph,
+  parseModelSourceFiles,
+  type DomainGraph,
+} from '@evidence-poc/evidence-model-core';
+import {
+  createEmptyDomainModel,
+  type RelationshipAST,
+} from '@evidence-poc/evidence-schema';
+import { collapseContextProjection } from './collapseContextProjection.js';
+import { computeSwimlaneLayout } from './swimlaneLayout.js';
+
+const link = (
+  id: string,
+  kind: RelationshipAST['kind'],
+  sourceRef: string,
+  targetRef: string,
+): RelationshipAST => ({
+  type: 'relationship',
+  id,
+  kind,
+  sourceRef,
+  targetRef,
+  label: id,
+});
+const project = (graph: DomainGraph, ...ids: string[]) =>
+  collapseContextProjection({ graph, collapsedContextIds: new Set(ids) });
+function model() {
+  const doc = createEmptyDomainModel({ entryContextRefs: ['buyer'] });
+  for (const id of ['buyer', 'bank', 'seller']) {
+    doc.entities.push(
+      { type: 'entity', category: 'context', kind: 'contract', id, label: id },
+      {
+        type: 'entity',
+        category: 'evidence',
+        kind: 'fulfillment_request',
+        id: `${id}.request`,
+        label: '请求',
+        contextRef: id,
+      },
+      {
+        type: 'entity',
+        category: 'evidence',
+        kind: 'other_evidence',
+        id: `${id}.receipt`,
+        label: '回执',
+        contextRef: id,
+      },
+      {
+        type: 'entity',
+        category: 'role',
+        kind: 'evidence',
+        id: `${id}.socket`,
+        label: '凭单',
+        contextRef: id,
+      },
+    );
+  }
+  doc.entities.push({
+    type: 'entity',
+    category: 'role',
+    kind: 'context',
+    id: 'custodian',
+    label: '托管',
+    contextRef: 'buyer',
+  });
+  doc.relationships.push(
+    link('bound', 'plays_role', 'bank', 'custodian'),
+    link('placeholder', 'plays_role', 'custodian', 'buyer.socket'),
+    link('receipt', 'plays_role', 'bank.receipt', 'buyer.socket'),
+    link('internal', 'references', 'bank.receipt', 'bank.request'),
+    link('direct', 'references', 'buyer.request', 'bank.receipt'),
+  );
+  return doc;
+}
+
+describe('collapsed context projection', () => {
+  it('reuses the declared role, merges its socket bindings, and restores every original edge on expansion', () => {
+    const doc = model();
+    const before = structuredClone(doc);
+    const graph = createDomainGraph(doc);
+    const projected = project(graph, 'bank');
+    expect(projected.placeholders.get('custodian')).toEqual([
+      { contextId: 'bank', label: 'bank', requestCount: 1 },
+    ]);
+    expect(projected.graph.getEntity('bank')).toBeUndefined();
+    expect(projected.graph.getEntity('bank.request')).toBeUndefined();
+    expect(projected.graph.getRelationship('internal')).toBeUndefined();
+    const plays = projected.graph.incoming('buyer.socket');
+    expect(plays).toMatchObject([
+      { sourceRef: 'custodian', kind: 'plays_role' },
+    ]);
+    expect(projected.edgeOrigins.get(plays[0]!.id)).toEqual({
+      relationshipIds: ['placeholder', 'receipt'],
+      hiddenEntityRefs: ['bank.receipt'],
+    });
+    expect(projected.graph.outgoing('buyer.request')).toMatchObject([
+      { targetRef: 'custodian', kind: 'references' },
+    ]);
+    expect(project(graph).graph).toBe(graph);
+    expect(doc).toEqual(before);
+  });
+
+  it('groups parallel references by consumer, direction and flow, retaining all hidden evidence', () => {
+    const doc = model();
+    doc.entities.push({
+      type: 'entity',
+      category: 'evidence',
+      kind: 'other_evidence',
+      id: 'bank.slip',
+      label: '水单',
+      contextRef: 'bank',
+    });
+    doc.relationships.push(
+      link('r1', 'references', 'seller.request', 'bank.slip'),
+      link('r2', 'references', 'seller.request', 'bank.receipt'),
+      {
+        ...link('r3', 'references', 'seller.request', 'bank.slip'),
+        flowKind: 'escalation',
+      },
+      link('reverse', 'references', 'bank.request', 'seller.receipt'),
+    );
+    const graph = createDomainGraph(doc);
+    const check = (projection: ReturnType<typeof project>) => {
+      const id = '__collapsed_ctx:seller:bank';
+      expect(projection.graph.getEntity(id)).toMatchObject({
+        category: 'role',
+        kind: 'context',
+        contextRef: 'seller',
+      });
+      const refs = projection.graph.outgoing('seller.request');
+      expect(refs).toHaveLength(2);
+      expect(refs.every((edge) => edge.targetRef === id)).toBe(true);
+      const primary = refs.find((edge) => edge.flowKind === 'primary')!;
+      expect(projection.edgeOrigins.get(primary.id)).toEqual({
+        relationshipIds: ['r1', 'r2'],
+        hiddenEntityRefs: ['bank.receipt', 'bank.slip'],
+      });
+      expect(projection.graph.incoming('seller.receipt')).toMatchObject([
+        { sourceRef: id },
+      ]);
+      const layout = computeSwimlaneLayout(
+        projection.graph,
+        'standard',
+        projection.placeholders,
+      );
+      const box = layout.nodeById.get(id)!.worldBox;
+      const owner = layout.contextGroupById.get('seller')!.worldBox;
+      expect(box.x + box.width).toBe(owner.x + owner.width);
+      return primary.id;
+    };
+    const key = check(project(graph, 'bank'));
+    doc.entities.reverse();
+    doc.relationships.reverse();
+    expect(check(project(createDomainGraph(doc), 'bank'))).toBe(key);
+  });
+
+  it('hides nested signing channels and keeps disconnected or mutually collapsed contracts expandable', () => {
+    const doc = model();
+    doc.entities.push(
+      {
+        type: 'entity',
+        category: 'context',
+        kind: 'pre_contract',
+        id: 'channel',
+        label: '询价',
+        parentContextRef: 'buyer',
+      },
+      {
+        type: 'entity',
+        category: 'evidence',
+        kind: 'rfp',
+        id: 'rfp',
+        label: '询价单',
+        contextRef: 'channel',
+      },
+    );
+    const graph = createDomainGraph(doc);
+    expect(project(graph, 'channel', 'rfp', 'absent').graph).toBe(graph);
+    const projection = project(graph, 'buyer', 'bank', 'seller');
+    expect(projection.hiddenOwners.get('rfp')).toBe('buyer');
+    const layout = computeSwimlaneLayout(
+      projection.graph,
+      'standard',
+      projection.placeholders,
+    );
+    expect(layout.contextGroups).toHaveLength(0);
+    expect(layout.nodes).toHaveLength(3);
+    expect(
+      layout.nodes.every((n) => projection.placeholders.has(n.nodeId)),
+    ).toBe(true);
+    expect(
+      layout.edges.every(
+        (e) =>
+          layout.nodeById.has(e.sourceRef) && layout.nodeById.has(e.targetRef),
+      ),
+    ).toBe(true);
+  });
+
+  it('preserves the direction of the procurement confirmation supplying the escrow voucher', () => {
+    const files = import.meta.glob<string>(
+      '../../../../examples/full-spectrum-procurement/.evidence/model/**/*.json',
+      { eager: true, query: '?raw', import: 'default' },
+    );
+    const graph = createDomainGraph(
+      parseModelSourceFiles(
+        Object.entries(files).map(([path, content]) => ({
+          path: path.split('/.evidence/model/')[1]!,
+          content,
+        })),
+      ).document,
+    );
+    const bank = project(graph, 'ctx-escrow-settlement');
+    expect(bank.graph.outgoing('conf-equipment-delivery')).toContainEqual(
+      expect.objectContaining({
+        kind: 'plays_role',
+        targetRef: 'role-escrow-custody',
+      }),
+    );
+    const core = project(graph, 'ctx-main-procurement');
+    expect(core.graph.incoming('role-collateral-voucher')).toContainEqual(
+      expect.objectContaining({
+        kind: 'plays_role',
+        sourceRef: '__collapsed_ctx:ctx-escrow-settlement:ctx-main-procurement',
+      }),
+    );
+    for (const p of [bank, core])
+      for (const density of ['simplified', 'standard', 'expanded'] as const)
+        expect(() =>
+          computeSwimlaneLayout(p.graph, density, p.placeholders),
+        ).not.toThrow();
+  });
+});

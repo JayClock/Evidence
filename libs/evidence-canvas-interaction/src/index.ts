@@ -1,5 +1,12 @@
 export { calculateStageBoundaries } from './engine/stageLayout.js';
 export {
+  collapseContextProjection,
+  type CollapsedProjectionInput,
+  type CollapsedContextProjection,
+  type CollapsedContextSummary,
+  type CollapsedEdgeOrigins,
+} from './engine/collapseContextProjection.js';
+export {
   boundsOfRects,
   insetRect,
   normalizeRect,

@@ -71,6 +71,7 @@ const crossesCard = (a: Point, b: Point, box: Rect) =>
 export const computeSwimlaneLayout = (
   graph: DomainGraph,
   viewMode: CanvasViewMode = 'standard',
+  boundaryNodes?: { has(id: string): boolean },
 ): DomainGraphLayout => {
   const root = buildLayoutTree(graph, viewMode);
   const contractOrder = new Map(
@@ -191,8 +192,13 @@ export const computeSwimlaneLayout = (
     originY: number,
   ) => {
     const span = stageSpanByContext.get(container.id);
+    const hasBoundaryNode = container.children?.some((node) =>
+      boundaryNodes?.has(node.id),
+    );
     const right = span
-      ? phaseX[span.last]! + widths[span.last]! - 32
+      ? phaseX[span.last]! +
+        widths[span.last]! -
+        (hasBoundaryNode ? LIFECYCLE_STAGE_GUTTER : 32)
       : totalWidth;
     const laneWidth = right - originX - 48;
     const cards = (container.children ?? []).filter(
@@ -229,7 +235,10 @@ export const computeSwimlaneLayout = (
         const entity = graph.getEntity(card.id)!;
         const phase = phaseOf(entity);
         const lane = laneOf(entity);
-        card.x = phaseX[phase]! - originX + slots.get(entity.id)! * pitch;
+        card.x =
+          span && boundaryNodes?.has(card.id)
+            ? right - originX - size.width
+            : phaseX[phase]! - originX + slots.get(entity.id)! * pitch;
         card.y = y + lanes.indexOf(lane) * rowHeight + 24;
       }
       for (const [i, lane] of lanes.entries())
