@@ -7,7 +7,6 @@ export {
   type CanvasViewportMemory,
   type ZoomDirection,
 } from './CanvasViewport.js';
-export { ContextMapView } from './ContextMapView.js';
 export type { CanvasViewMode } from '@evidence-poc/evidence-canvas-interaction';
 export { EntityNode, ContextGroupNode } from './EntityNode.js';
 export { FulfillmentEdge } from './FulfillmentEdge.js';
