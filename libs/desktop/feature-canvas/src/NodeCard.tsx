@@ -275,7 +275,11 @@ export const NodeCard = ({
           flowOverlay.rejectedStatus !== undefined) && (
           <span
             className="absolute -top-2 right-1 z-1 flex gap-1 rounded-full border border-white px-1.5 text-[10px] font-semibold text-white"
-            style={{ backgroundColor: flowColor }}
+            style={{
+              backgroundColor: flowColor,
+              scale: 'var(--flow-inverse-zoom, 1)',
+              transformOrigin: 'right bottom',
+            }}
           >
             {flowOverlay.isStart && <span>起</span>}
             {flowOverlay.isForkPoint && (

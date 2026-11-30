@@ -121,9 +121,9 @@ export function FlowActiveBanner({
       {step && (
         <p
           className="max-w-full truncate rounded-md bg-evidence-panel px-2 py-1 text-workbench-body shadow-sm"
-          title={`${step.actorLabel} · ${step.activity}`}
+          title={step.summary}
         >
-          {step.actorLabel} · {step.activity}
+          {step.summary}
         </p>
       )}
     </div>

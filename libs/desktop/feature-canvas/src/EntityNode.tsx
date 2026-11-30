@@ -37,7 +37,7 @@ export const EntityNode = ({ data }: NodeProps<EntityFlowNode>) => {
     unboundContextRoles,
     onCreateContext,
     onFoldContext,
-    flowHighlight,
+    flowActive,
     activeFlowStep,
     onSelectFlowStep,
     onPreviewFlowStep,
@@ -45,6 +45,13 @@ export const EntityNode = ({ data }: NodeProps<EntityFlowNode>) => {
   const { entity, box } = data.node;
   const collapsed = placeholders?.get(entity.id);
   const overlay = data.flowOverlay;
+  const fallbackSteps = data.fallbackSteps;
+  const decorationOpacity =
+    flowActive && data.dimmed
+      ? FLOW_HIGHLIGHT_STYLES.dimOpacity
+      : data.stepMuted
+        ? FLOW_HIGHLIGHT_STYLES.flowStepDimOpacity
+        : undefined;
   const sequences = overlay?.sequences ?? [];
   const currentStep =
     activeFlowStep !== null && sequences.includes(activeFlowStep)
@@ -52,7 +59,7 @@ export const EntityNode = ({ data }: NodeProps<EntityFlowNode>) => {
       : sequences[0];
   const hover = (inside: boolean) => {
     if (data.outOfScope) return;
-    if (flowHighlight) onPreviewFlowStep(inside ? (currentStep ?? null) : null);
+    if (flowActive) onPreviewFlowStep(inside ? (currentStep ?? null) : null);
     else onHoverNode(inside ? entity.id : null);
   };
   const canCreate =
@@ -70,17 +77,21 @@ export const EntityNode = ({ data }: NodeProps<EntityFlowNode>) => {
       selected={data.selected}
       highlighted={data.highlighted}
       dimmed={data.dimmed}
-      flowDimmed={!!flowHighlight && data.dimmed}
+      flowDimmed={flowActive && data.dimmed}
       flowOverlay={overlay}
       stepMuted={data.stepMuted}
       sequenceBadge={
-        flowHighlight && overlay?.fallbackSequences.length ? (
+        overlay && fallbackSteps.length ? (
           <FlowSequenceBadge
-            steps={overlay.fallbackSequences.map(
-              (n) => flowHighlight.orderedSteps[n - 1]!,
-            )}
+            steps={fallbackSteps}
             color={FLOW_HIGHLIGHT_STYLES[overlay.role]}
-            collapsedContextIds={collapsed?.map((c) => c.contextId)}
+            collapsedContextIds={[
+              ...new Set(
+                fallbackSteps.flatMap((s) =>
+                  s.collapsedContextId ? [s.collapsedContextId] : [],
+                ),
+              ),
+            ]}
           />
         ) : undefined
       }
@@ -118,6 +129,7 @@ export const EntityNode = ({ data }: NodeProps<EntityFlowNode>) => {
           width={box.width}
           height={box.height}
           inquiry={inquiry}
+          triggerOpacity={decorationOpacity}
         >
           {card}
         </EvidenceInquiryPopover>
@@ -125,7 +137,10 @@ export const EntityNode = ({ data }: NodeProps<EntityFlowNode>) => {
         card
       )}
       {hasAction && !data.outOfScope && (
-        <div className="nodrag nopan nowheel absolute inset-x-1 bottom-full mb-1 flex max-h-8 flex-wrap gap-1 overflow-auto">
+        <div
+          className="nodrag nopan nowheel absolute inset-x-1 bottom-full mb-1 flex max-h-8 flex-wrap gap-1 overflow-auto"
+          style={{ opacity: decorationOpacity }}
+        >
           {collapsed?.map(({ contextId, label, requestCount }) => (
             <Button
               key={contextId}
@@ -178,7 +193,7 @@ const CONTEXT_FILL = {
  * clicks on the pane. The tint itself does not handle pointer events.
  */
 export const ContextGroupNode = ({ data }: NodeProps<ContextFlowNode>) => {
-  const { focusedContractId, onFoldContext, flowHighlight } =
+  const { focusedContractId, onFoldContext, flowActive } =
     useCanvasInteraction();
   return (
     <div
@@ -191,7 +206,7 @@ export const ContextGroupNode = ({ data }: NodeProps<ContextFlowNode>) => {
       ].join(' ')}
       style={{
         opacity:
-          data.outOfScope || (flowHighlight && data.dimmed)
+          data.outOfScope || (flowActive && data.dimmed)
             ? FLOW_HIGHLIGHT_STYLES.dimOpacity
             : undefined,
         pointerEvents: 'none',

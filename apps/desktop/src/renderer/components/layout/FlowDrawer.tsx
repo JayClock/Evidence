@@ -100,6 +100,7 @@ function FlowRow({
               <button
                 type="button"
                 aria-current={activeStep === step.sequence ? 'step' : undefined}
+                title={step.summary}
                 onMouseEnter={() => onPreviewStep(step.sequence)}
                 onMouseLeave={() => onPreviewStep(null)}
                 onFocus={() => onPreviewStep(step.sequence)}
@@ -107,14 +108,14 @@ function FlowRow({
                 onClick={() => onSelectStep(step.sequence)}
                 className={cn(
                   rowClass,
-                  'flex gap-2 text-workbench-body aria-current:bg-evidence-active',
+                  'flex gap-2 text-workbench-body aria-[current=step]:bg-evidence-active',
                 )}
               >
                 <span className="shrink-0 font-semibold tabular-nums">
                   {step.label}
                 </span>
-                <span className="min-w-0 break-words">
-                  {step.actorLabel} · {step.activity}
+                <span className="line-clamp-2 min-w-0 break-words">
+                  {step.summary}
                 </span>
               </button>
             </li>

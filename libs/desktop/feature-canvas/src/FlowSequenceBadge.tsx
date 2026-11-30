@@ -33,7 +33,11 @@ export function FlowSequenceBadge({
           aria-label={`步骤 ${label}${folded ? '，展开上下文' : ''}`}
           aria-pressed={selected >= 0}
           className="nodrag nopan flex h-5 min-w-5 items-center justify-center whitespace-nowrap rounded-full border-2 border-white px-1 text-[10px] font-bold tabular-nums text-white shadow-sm hover:brightness-110 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-evidence-ink"
-          style={{ backgroundColor: color, pointerEvents: 'all' }}
+          style={{
+            backgroundColor: color,
+            pointerEvents: 'all',
+            scale: 'var(--flow-inverse-zoom, 1)',
+          }}
           onMouseEnter={preview}
           onMouseLeave={() => onPreviewFlowStep(null)}
           onFocus={preview}
@@ -53,7 +57,7 @@ export function FlowSequenceBadge({
       <TooltipContent side="top">
         {steps.map((step) => (
           <span key={step.sequence} className="block">
-            {step.label} · {step.actorLabel} · {step.activity}
+            {step.label} · {step.summary}
           </span>
         ))}
       </TooltipContent>

@@ -125,11 +125,23 @@ export const useCanvasNavigation = (
       }),
     [resolvedFlow, state.graph, state.canvas.layout, state.canvas.projection],
   );
+  const [focusRequest, setFocusRequest] = useState<{
+    nodeId: string;
+    token: number;
+  } | null>(null);
+  const [zoomCommand, setZoomCommand] = useState<{
+    direction: ZoomDirection;
+    token: number;
+  } | null>(null);
   const selectFlow = useCallback(
     (storyId: string | null) => {
       setSelectedFlowId(storyId);
       setActiveFlowStep(null);
       setPreviewFlowStep(null);
+      if (storyId !== null) {
+        setFocusRequest(null);
+        setZoomCommand(null);
+      }
     },
     [setSelectedFlowId, setActiveFlowStep, setPreviewFlowStep],
   );
@@ -208,14 +220,6 @@ export const useCanvasNavigation = (
     state.layoutError,
     setSelectedScope,
   ]);
-  const [focusRequest, setFocusRequest] = useState<{
-    nodeId: string;
-    token: number;
-  } | null>(null);
-  const [zoomCommand, setZoomCommand] = useState<{
-    direction: ZoomDirection;
-    token: number;
-  } | null>(null);
   const tokenRef = useRef(0);
 
   useEffect(() => {

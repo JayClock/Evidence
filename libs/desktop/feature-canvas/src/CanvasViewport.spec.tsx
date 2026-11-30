@@ -172,6 +172,14 @@ describe('CanvasViewport', () => {
     ).toHaveStyle({ opacity: '0.15' });
     const badge = screen.getByRole('button', { name: '步骤 3' });
     expect(
+      Number(
+        container
+          .querySelector<HTMLElement>('[data-flow-id]')
+          ?.style.getPropertyValue('--flow-inverse-zoom'),
+      ),
+    ).toBeCloseTo(1 / fit.zoom);
+    expect(badge.style.scale).toBe('var(--flow-inverse-zoom, 1)');
+    expect(
       container.querySelector('.react-flow__edgelabel-renderer'),
     ).toContainElement(badge);
     const mid = longestSegmentMidpoint(route);

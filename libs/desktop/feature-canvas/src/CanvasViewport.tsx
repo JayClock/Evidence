@@ -13,6 +13,7 @@ import {
   useMemo,
   useRef,
   useState,
+  type CSSProperties,
   type ReactNode,
 } from 'react';
 
@@ -785,7 +786,7 @@ const CanvasSurface = ({
     () => ({
       viewMode,
       hoveredNodeId,
-      flowHighlight,
+      flowActive: !!flowHighlight,
       activeFlowStep,
       onSelectFlowStep,
       onPreviewFlowStep,
@@ -836,6 +837,11 @@ const CanvasSurface = ({
       data-region="canvas-viewport"
       data-canvas-mode={viewMode}
       data-flow-id={flowHighlight?.storyId}
+      style={
+        flowHighlight
+          ? ({ '--flow-inverse-zoom': 1 / zoom } as CSSProperties)
+          : undefined
+      }
     >
       <CanvasInteractionProvider value={interaction}>
         <ReactFlow<CanvasFlowNode, CanvasFlowEdge>

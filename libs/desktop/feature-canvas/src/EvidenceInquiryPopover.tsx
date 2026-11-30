@@ -23,6 +23,7 @@ export const EvidenceInquiryPopover = ({
   width,
   height,
   inquiry,
+  triggerOpacity,
   children,
 }: {
   nodeId: string;
@@ -30,6 +31,7 @@ export const EvidenceInquiryPopover = ({
   width: number;
   height: number;
   inquiry: CanvasEvidenceClarification;
+  triggerOpacity?: number;
   children: ReactNode;
 }) => {
   const panelId = useId();
@@ -57,6 +59,7 @@ export const EvidenceInquiryPopover = ({
             data-canvas-control=""
             data-evidence-capture-hide=""
             className="nodrag nopan absolute right-2 bottom-1"
+            style={{ opacity: triggerOpacity }}
             onClick={(event) => {
               event.stopPropagation();
               if (active) inquiry.onClose(nodeId);

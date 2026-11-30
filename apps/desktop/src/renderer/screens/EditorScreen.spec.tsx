@@ -193,6 +193,51 @@ describe('EditorScreen', () => {
     expect(container.querySelector('[data-flow-role]')).toBeNull();
   });
 
+  it('returns from the ledger to the fitted flow after an earlier directory reveal', async () => {
+    preferReducedMotion();
+    const width = vi
+      .spyOn(HTMLElement.prototype, 'offsetWidth', 'get')
+      .mockReturnValue(900);
+    const height = vi
+      .spyOn(HTMLElement.prototype, 'offsetHeight', 'get')
+      .mockReturnValue(600);
+    onTestFinished(() => {
+      width.mockRestore();
+      height.mockRestore();
+    });
+    readyProject(createDesktopStoryFixture());
+    const { container } = render(
+      <EditorScreen rootPath="/models/flow-return" />,
+    );
+    await readyCanvas();
+    fireEvent.click(
+      within(screen.getByRole('complementary', { name: '实体目录' })).getByRole(
+        'button',
+        { name: /库存/ },
+      ),
+    );
+    const rail = screen.getByRole('button', { name: '业务流' });
+    fireEvent.click(rail);
+    fireEvent.click(
+      within(screen.getByRole('complementary', { name: '业务流' })).getByRole(
+        'button',
+        { name: /采购履约流/ },
+      ),
+    );
+    const camera = () =>
+      container.querySelector<HTMLElement>('.react-flow__viewport')?.style
+        .transform;
+    const fitted = camera();
+    expect(fitted).toMatch(/scale\(/);
+    fireEvent.click(screen.getByRole('button', { name: '总台账' }));
+    await screen.findByLabelText('领域模型总台账');
+    fireEvent.click(rail);
+    expect(
+      await screen.findByRole('group', { name: '当前业务流' }),
+    ).toHaveTextContent('采购履约流');
+    await waitFor(() => expect(camera()).toBe(fitted));
+  });
+
   it('folds contracts on the canvas and reveals them through scope or search without writing', async () => {
     const doc = modelWithContextRole();
     doc.entities.push(

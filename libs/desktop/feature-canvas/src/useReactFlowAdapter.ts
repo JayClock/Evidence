@@ -28,6 +28,7 @@ export interface EntityNodeData extends Record<string, unknown> {
   /** Precomputed so the card does not scan the document while panning. */
   summary: CardSummary;
   flowOverlay?: FlowNodeOverlay;
+  fallbackSteps: FlowHighlightResult['orderedSteps'];
   stepMuted: boolean;
   selected: boolean;
   highlighted: boolean;
@@ -213,6 +214,12 @@ export const convertLayoutToReactFlow = ({
         selected: selection.nodeId === node.nodeId,
         highlighted,
         flowOverlay,
+        fallbackSteps:
+          flowHighlight && flowOverlay
+            ? flowOverlay.fallbackSequences.map(
+                (sequence) => flowHighlight.orderedSteps[sequence - 1]!,
+              )
+            : [],
         stepMuted:
           !!flowOverlay &&
           activeFlowStep !== null &&

@@ -1,4 +1,4 @@
-import { EdgeLabelRenderer, type EdgeProps } from '@xyflow/react';
+import { EdgeLabelRenderer, useStore, type EdgeProps } from '@xyflow/react';
 
 import { useCanvasInteraction } from './CanvasInteractionContext';
 import { EDGE_STYLES, FLOW_HIGHLIGHT_STYLES } from './colors';
@@ -21,7 +21,7 @@ const DIAGNOSTIC_COLOR = {
  * goes, React Flow decides how the viewport moves under it.
  */
 export const FulfillmentEdge = ({ data }: EdgeProps<FulfillmentFlowEdge>) => {
-  const { onHoverEdge, flowHighlight } = useCanvasInteraction();
+  const { onHoverEdge, flowActive } = useCanvasInteraction();
 
   if (data === undefined) return null;
 
@@ -55,7 +55,7 @@ export const FulfillmentEdge = ({ data }: EdgeProps<FulfillmentFlowEdge>) => {
         ? EDGE_STYLES.role_refs
         : EDGE_STYLES.stroke;
   const opacity =
-    outOfScope || (flowHighlight && dimmed)
+    outOfScope || (flowActive && dimmed)
       ? FLOW_HIGHLIGHT_STYLES.dimOpacity
       : stepMuted
         ? FLOW_HIGHLIGHT_STYLES.flowStepDimOpacity
@@ -95,6 +95,7 @@ export const FulfillmentEdge = ({ data }: EdgeProps<FulfillmentFlowEdge>) => {
         points={points}
         fill="none"
         stroke={stroke}
+        vectorEffect={flowOverlay ? 'non-scaling-stroke' : undefined}
         strokeWidth={
           highlighted || hovered ? EDGE_STYLES.activeWidth : EDGE_STYLES.width
         }
@@ -117,6 +118,7 @@ export const FulfillmentEdge = ({ data }: EdgeProps<FulfillmentFlowEdge>) => {
           fill="none"
           stroke="white"
           strokeWidth={1.25}
+          vectorEffect="non-scaling-stroke"
           strokeDasharray="3 17"
           strokeLinecap="round"
           className="pointer-events-none hidden motion-safe:block motion-safe:animate-[evidence-flow-travel_1s_linear_infinite]"
@@ -126,21 +128,22 @@ export const FulfillmentEdge = ({ data }: EdgeProps<FulfillmentFlowEdge>) => {
         <EndArrow points={route} color={stroke} />
       )}
       {tip && direction?.blocked && (
-        <text
-          x={tip.x}
-          y={tip.y}
-          textAnchor="middle"
-          dominantBaseline="central"
-          stroke="white"
-          strokeWidth={3}
-          paintOrder="stroke"
-          fill={FLOW_HIGHLIGHT_STYLES.negative}
-          fontWeight="bold"
-          fontSize={18}
-          className="pointer-events-none"
-        >
-          ✕
-        </text>
+        <g transform={`translate(${tip.x}, ${tip.y})`}>
+          <text
+            style={{ scale: 'var(--flow-inverse-zoom, 1)' }}
+            textAnchor="middle"
+            dominantBaseline="central"
+            stroke="white"
+            strokeWidth={3}
+            paintOrder="stroke"
+            fill={FLOW_HIGHLIGHT_STYLES.negative}
+            fontWeight="bold"
+            fontSize={18}
+            className="pointer-events-none"
+          >
+            ✕
+          </text>
+        </g>
       )}
       {flowOverlay && badgePoint && (
         <EdgeLabelRenderer>
@@ -244,12 +247,15 @@ const CardinalityChip = ({
   badgeCount: number;
 }) => {
   const width = Math.max(30, text.length * 6 + 10);
+  const zoom = useStore((state) => (badgePoint ? state.transform[2] : 1));
+  const clearance = 8 + 12 / zoom;
   const overlapsBadge =
     badgePoint &&
-    Math.abs(point.x - badgePoint.x) < width / 2 + 10 * badgeCount &&
-    Math.abs(point.y - badgePoint.y) < 19;
+    Math.abs(point.x - badgePoint.x) <
+      width / 2 + (4 + 10 * badgeCount) / zoom &&
+    Math.abs(point.y - badgePoint.y) < clearance;
   const y = overlapsBadge
-    ? badgePoint.y + (end === 'source' ? -22 : 22)
+    ? badgePoint.y + (end === 'source' ? -clearance : clearance)
     : point.y;
 
   return (
@@ -306,12 +312,16 @@ const EndArrow = ({
     (Math.atan2(tip.y - previous.y, tip.x - previous.x) * 180) / Math.PI;
 
   return (
-    <path
-      d="M 0 0 L -8 4 L -8 -4 z"
+    <g
       fill={color}
       transform={`translate(${tip.x}, ${tip.y}) rotate(${angle})`}
       style={{ pointerEvents: 'none' }}
       data-edge-arrow=""
-    />
+    >
+      <path
+        d="M 0 0 L -8 4 L -8 -4 z"
+        style={{ scale: 'var(--flow-inverse-zoom, 1)' }}
+      />
+    </g>
   );
 };
