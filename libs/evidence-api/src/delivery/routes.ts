@@ -140,7 +140,10 @@ export interface DeliveryRoute {
 }
 
 /** Commands get their own calls. Reads illustrate successful resource facts across all entrances. */
-function examplesOf(flows: readonly BoundStoryFlow[]) {
+function examplesOf(
+  stories: DomainModelDocument['stories'],
+  flows: readonly BoundStoryFlow[],
+) {
   const byCommand = new Map<string, DeliveryExample[]>();
   const byEntity = new Map<string, DeliveryExample[]>();
   function append(
@@ -152,7 +155,10 @@ function examplesOf(flows: readonly BoundStoryFlow[]) {
     group.push(example);
     index.set(id, group);
   }
-  for (const flow of flows) {
+  // Resource facts keep the model's declaration order across distinct command entrances.
+  const byStory = new Map(flows.map((flow) => [flow.storyId, flow]));
+  for (const story of stories) {
+    const flow = byStory.get(story.id)!;
     for (const step of flow.steps) {
       if (step.inherited) continue;
       const { description, values, inputs, expect } = step.source;
@@ -868,7 +874,10 @@ export const buildDeliveryRoutes = (
         ),
       );
   }
-  const examplesFor = examplesOf(bindStoryFlowsToRoutes(document, routes));
+  const examplesFor = examplesOf(
+    document.stories,
+    bindStoryFlowsToRoutes(document, routes),
+  );
   return routes
     .filter(
       (route) => contextRefs === undefined || contextRefs.has(route.contextRef),

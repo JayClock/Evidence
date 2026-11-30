@@ -7,6 +7,7 @@ import { buildDelivery, buildDeliveryContract } from './delivery.js';
 import { deliveryFilesOf } from './files.js';
 import { createAcceptanceModel } from '../testing/acceptance.js';
 import { buildDeliveryRoutes } from './routes.js';
+import { componentName } from './schemaName.js';
 
 const model = async (): Promise<DomainModelDocument> => {
   const { document } = await readModelRoot(`${API_FIXTURES}full-lifecycle/fm`);
@@ -47,6 +48,13 @@ describe('buildDeliveryContract', () => {
           expectedStatus: 422,
           inputs: { amount: -1 },
         },
+        {
+          ...signed,
+          id: 'accept',
+          sequence: 3,
+          basedOn: ['offer'],
+          values: { ...signed.values, id: 'via-proposal' },
+        },
       ],
     });
     const routes = buildDeliveryRoutes(model);
@@ -66,7 +74,14 @@ describe('buildDeliveryContract', () => {
         stepId: 'signed',
         expectedStatus: 422,
       },
+      { storyId: 'quote', stepId: 'accept', expectedStatus: 201 },
     ]);
+    const schema = buildDeliveryContract(model, routes).components.schemas[
+      componentName(signed.workObjectRef)
+    ];
+    expect(schema).toMatchObject({
+      examples: [{ id: signed.values.id }, { id: 'via-proposal' }],
+    });
   });
   it('groups each operation by flow and retains its context and operation id', async () => {
     const contract = buildDeliveryContract(await model());

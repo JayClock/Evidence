@@ -92,6 +92,11 @@ export const registerSchemas = (
   const { items, collections } = schemaRoutesOf(routes);
   const itemSchemas = new Map<string, z.ZodType<unknown>>();
   const collectionSchemas = new Map<string, z.ZodType<unknown>>();
+  const resourceExamples = new Map(
+    routes
+      .filter((route) => route.id === `route.read.${route.entityRef}`)
+      .map((route) => [route.entityRef, route.examples]),
+  );
   for (const [ref, route] of items) {
     const fields = route.outputFields
       .filter(({ name }) => name !== '_links')
@@ -102,7 +107,9 @@ export const registerSchemas = (
         field.required ? schema : schema.optional(),
       ]),
     );
-    const examples = route.examples.filter((e) => e.expectedStatus < 400);
+    const examples = (resourceExamples.get(ref) ?? route.examples).filter(
+      (e) => e.expectedStatus < 400,
+    );
     const item = z
       .object({ ...shape, _links: halLinks })
       .strict()
