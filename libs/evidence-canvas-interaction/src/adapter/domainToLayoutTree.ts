@@ -2,6 +2,7 @@ import type { DomainGraph } from '@evidence-poc/evidence-model-core';
 import {
   isContractEntity,
   type EntityAST,
+  type EvidenceEntityAST,
   type RelationshipAST,
 } from '@evidence-poc/evidence-schema';
 import type { CanvasViewMode, LayoutEdgeKind } from '../layout/types.js';
@@ -31,6 +32,14 @@ type CanvasRelationship = Pick<
   'id' | 'sourceRef' | 'targetRef' | 'label' | 'flowKind'
 > & { kind: LayoutEdgeKind };
 
+export const signingRoleIds = (
+  graph: DomainGraph,
+  contract: EvidenceEntityAST,
+) =>
+  [...new Set(contract.roleRefs)].filter(
+    (id) => graph.getEntity(id)?.category === 'role',
+  );
+
 export const canvasRelationships = (
   graph: DomainGraph,
 ): CanvasRelationship[] => [
@@ -39,15 +48,13 @@ export const canvasRelationships = (
     .entities()
     .filter(isContractEntity)
     .flatMap((contract) =>
-      [...new Set(contract.roleRefs)]
-        .filter((ref) => graph.getEntity(ref)?.category === 'role')
-        .map((roleId) => ({
-          id: `role_refs:${JSON.stringify([contract.id, roleId])}`,
-          kind: 'role_refs' as const,
-          sourceRef: contract.id,
-          targetRef: roleId,
-          label: '签约方',
-        })),
+      signingRoleIds(graph, contract).map((roleId) => ({
+        id: `role_refs:${JSON.stringify([contract.id, roleId])}`,
+        kind: 'role_refs' as const,
+        sourceRef: contract.id,
+        targetRef: roleId,
+        label: '签约方',
+      })),
     ),
 ];
 

@@ -41,7 +41,15 @@ export const toSerializableLayout = (
   bounds: layout.bounds,
   fulfillmentGroups: layout.fulfillmentGroups,
   timelines: layout.timelines,
-  nodes: layout.nodes.map(({ entity: _entity, ...geometry }) => geometry),
+  nodes: layout.nodes.map(
+    ({ nodeId, contextId, box, worldBox, straddlesBoundary }) => ({
+      nodeId,
+      contextId,
+      box,
+      worldBox,
+      ...(straddlesBoundary && { straddlesBoundary }),
+    }),
+  ),
   contextGroups: layout.contextGroups.map(
     ({
       contextId,

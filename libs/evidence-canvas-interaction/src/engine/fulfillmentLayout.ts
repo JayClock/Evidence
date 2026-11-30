@@ -7,7 +7,10 @@ import {
   isContractEntity,
   type EvidenceEntityAST,
 } from '@evidence-poc/evidence-schema';
-import { buildLayoutTree } from '../adapter/domainToLayoutTree.js';
+import {
+  buildLayoutTree,
+  signingRoleIds,
+} from '../adapter/domainToLayoutTree.js';
 import type { LayoutTreeNode } from '../adapter/layoutTree.js';
 import { layoutTreeToGraph } from '../adapter/layoutTreeToGraph.js';
 import {
@@ -142,7 +145,7 @@ function placeContents(
     .map((n) => graph.getEntity(n.id))
     .filter(isContractEntity);
   for (const contract of agreements) {
-    const signers = (contract.roleRefs ?? []).flatMap(take);
+    const signers = signingRoleIds(graph, contract).flatMap(take);
     const column = [
       ...signers.slice(0, 1),
       ...take(contract.id),
@@ -362,7 +365,8 @@ export const computeFulfillmentLayout = (
         first && first.category === 'role'
           ? graph.rootContractOf(first.contextRef)
           : undefined;
-      const signerIndex = first && contract?.roleRefs?.indexOf(first.id);
+      const signerIndex =
+        first && contract && signingRoleIds(graph, contract).indexOf(first.id);
       const slot =
         typeof signerIndex === 'number' && signerIndex >= 0 ? signerIndex : i;
       return { card, x: targetX - card.width / 2, band: slot % 2 };
@@ -386,7 +390,9 @@ export const computeFulfillmentLayout = (
     const box = boxes.get(item.id)!;
     const entity = graph.getEntity(item.id)!;
     const parent =
-      entity.category === 'context' && entity.parentContextRef
+      entity.category === 'context' &&
+      entity.parentContextRef &&
+      graph.getEntity(entity.parentContextRef)?.category === 'context'
         ? boxes.get(entity.parentContextRef)
         : undefined;
     item.x = box.x - (parent?.x ?? 0);

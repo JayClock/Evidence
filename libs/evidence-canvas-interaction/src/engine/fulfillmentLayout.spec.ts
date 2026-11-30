@@ -210,6 +210,43 @@ describe('fulfillment topology', () => {
     ).toHaveLength(2);
   });
 
+  it('keeps misplaced parent and signing references in a draft from moving cards or consuming requests', () => {
+    const doc = createFixtureDocument();
+    const channel = doc.entities.find(
+      (e) => e.category === 'context' && e.kind === 'pre_contract',
+    );
+    const agreement = doc.entities.find(
+      (e) => e.category === 'evidence' && e.kind === 'contract',
+    );
+    if (channel?.category !== 'context' || agreement?.category !== 'evidence')
+      throw new Error('missing procurement fixture');
+    delete channel.parentContextRef;
+    const clean = computeFulfillmentLayout(createDomainGraph(doc), 'standard');
+    channel.parentContextRef = agreement.id;
+    agreement.roleRefs = [
+      agreement.id,
+      'evidence.delivery-request',
+      ...(agreement.roleRefs ?? []),
+      'role.supplier',
+    ];
+    const layout = computeFulfillmentLayout(createDomainGraph(doc), 'standard');
+    const placed = layout.contextGroupById.get(channel.id)!;
+    expect(placed.parentContextId).toBeNull();
+    expect(placed.worldBox).toEqual(
+      clean.contextGroupById.get(channel.id)?.worldBox,
+    );
+    expect(layout.nodes.map((n) => n.worldBox)).toEqual(
+      clean.nodes.map((n) => n.worldBox),
+    );
+    const group = clean.fulfillmentGroups[0]!;
+    expect(layout.fulfillmentGroups).toMatchObject([
+      { requestId: group.requestId, nodeIds: group.nodeIds, box: group.box },
+    ]);
+    expect(layout.timelines).toEqual(clean.timelines);
+    expect(layout.edges).toEqual(clean.edges);
+    expect(layout.responsibilityLinks).toEqual(clean.responsibilityLinks);
+  });
+
   it('keeps empty contexts and orphan cards in partial drafts, and rejects cyclic ownership', () => {
     const doc = createFixtureDocument();
     doc.entities = doc.entities.filter((e) => e.category !== 'context');

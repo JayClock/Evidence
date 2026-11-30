@@ -10,6 +10,7 @@ import {
   canvasRelationships,
   pairEdgeId,
   relationshipEdgeId,
+  signingRoleIds,
 } from './domainToLayoutTree.js';
 import type { LayoutTreeNode } from './layoutTree.js';
 
@@ -136,8 +137,8 @@ export const layoutTreeToGraph = (
   const responsibilityLinks: ResponsibilityLink[] = [];
   for (const entity of graph.entities()) {
     if (entity.category !== 'evidence') continue;
-    for (const roleId of entity.roleRefs ?? []) {
-      if (nodeById.has(roleId))
+    if (entity.kind === 'contract') {
+      for (const roleId of signingRoleIds(graph, entity))
         responsibilityLinks.push({
           sourceRef: entity.id,
           roleId,
