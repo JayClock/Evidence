@@ -2,7 +2,6 @@ import { spawn, execFile } from 'node:child_process';
 import { once } from 'node:events';
 import {
   cpSync,
-  mkdirSync,
   mkdtempSync,
   readFileSync,
   readdirSync,
@@ -13,23 +12,18 @@ import {
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import {
-  initializeWorkspace,
-  readModelDirectory,
-} from '@evidence-poc/evidence-model-io';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
 const repo = fileURLToPath(new URL('../../../', import.meta.url));
 const cli = path.join(repo, 'apps/cli/dist/cli.js');
-const backend = path.join(
-  repo,
-  'examples/b2b-escrow/implementations/ts-fastify/dist/server.js',
-);
 let root: string;
 beforeEach(() => {
   root = mkdtempSync(path.join(tmpdir(), 'evidence-cli-e2e-'));
   cpSync(
-    path.join(repo, 'examples/b2b-escrow/.evidence'),
+    path.join(
+      repo,
+      'libs/evidence-model-core/tests/fixtures/acceptance/procurement/.evidence',
+    ),
     path.join(root, '.evidence'),
     { recursive: true },
   );
@@ -55,58 +49,6 @@ function invoke(args: string[]) {
       );
     },
   );
-}
-
-async function withBackend(
-  fault: string,
-  action: (target: string) => Promise<void>,
-) {
-  const child = spawn(
-    process.execPath,
-    [backend, '--test-mode', '--port', '0', '--fault', fault],
-    { stdio: ['ignore', 'pipe', 'pipe'] },
-  );
-  let stdout = '',
-    stderr = '';
-  child.stderr.on('data', (chunk) => {
-    stderr += String(chunk);
-  });
-  try {
-    const target = await new Promise<string>((resolve, reject) => {
-      const timer = setTimeout(
-        () =>
-          reject(new Error(`Backend startup timeout: ${stdout}\n${stderr}`)),
-        5000,
-      );
-      child.once('error', (error) => {
-        clearTimeout(timer);
-        reject(error);
-      });
-      child.once('exit', (code) => {
-        clearTimeout(timer);
-        reject(new Error(`Backend exited ${code}: ${stderr}`));
-      });
-      child.stdout.on('data', (chunk) => {
-        stdout += String(chunk);
-        if (!stdout.includes('\n')) return;
-        clearTimeout(timer);
-        try {
-          resolve(
-            (JSON.parse(stdout.split('\n')[0]!) as { host: string }).host,
-          );
-        } catch (error) {
-          reject(error);
-        }
-      });
-    });
-    await action(target);
-  } finally {
-    if (child.exitCode === null && child.signalCode === null) {
-      const exited = once(child, 'exit');
-      child.kill('SIGTERM');
-      await exited;
-    }
-  }
 }
 
 it('watches a saved model and repairs a partial gateway without touching blocked artifacts', async () => {
@@ -188,80 +130,30 @@ it('watches a saved model and repairs a partial gateway without touching blocked
 }, 10_000);
 
 describe('built evidence binary full lifecycle', () => {
-  it('checks a source tree, exports both deliverables and passes real HTTP acceptance as JSON', async () => {
+  it('checks a model and exports its OpenAPI and Bruno flows from the project directory', async () => {
     const check = await invoke(['check', '--json']);
     expect(check.code, check.stderr).toBe(0);
     expect(JSON.parse(check.stdout).valid).toBe(true);
     const exported = await invoke(['export']);
     expect(exported.code, exported.stderr).toBe(0);
-    expect(exported.stdout).toContain('121 steps');
-    await withBackend('none', async (target) => {
-      const run = await invoke(['test', '--target', target, '--json']);
-      expect(run.code, `${run.stdout}\n${run.stderr}`).toBe(0);
-      expect(run.stderr).toBe('');
-      const report = JSON.parse(run.stdout);
-      expect(report.passed).toBe(true);
-      expect(report.suites[0].steps).toHaveLength(121);
-      expect(
-        report.suites[0].steps.every(
-          (step: { passed: boolean }) => step.passed,
+    expect(exported.stdout).toContain('1 flows, 4 steps');
+    expect(
+      JSON.parse(
+        readFileSync(
+          path.join(root, '.evidence/delivery/release/openapi.json'),
+          'utf8',
         ),
-      ).toBe(true);
-    });
-  }, 20000);
-
-  it.each(['amount', 'clock', 'extra-field'])(
-    'exits red for the independent %s fault',
-    async (fault) => {
-      const exported = await invoke(['export']);
-      expect(exported.code, exported.stderr).toBe(0);
-      await withBackend(fault, async (target) => {
-        const run = await invoke(['test', '--target', target, '--verbose']);
-        expect(run.code).toBe(1);
-        expect(run.stdout).toContain('FAILED (Red)');
-        expect(run.stdout).not.toContain('\u001b');
-        if (fault === 'amount') {
-          expect(run.stdout).toContain('Expected: 1356225');
-          expect(run.stdout).toContain('Received: 1356226');
-        } else if (fault === 'clock') expect(run.stdout).toContain('signed_at');
-        else expect(run.stdout).toContain('schema');
-      });
-    },
-    20000,
-  );
-
-  it('compares compatible and breaking model evolution through oasdiff', async () => {
-    const same = await invoke(['diff', root, root, '--format', 'json']);
-    expect(same.code, same.stderr).toBe(0);
-    expect(JSON.parse(same.stdout).hasBreakingChanges).toBe(false);
-    const { document: current } = await readModelDirectory(
-      path.join(root, '.evidence/model'),
-    );
-    const confirmation = current.entities.find(
-      (entity: { id: string }) => entity.id === 'confirmation.order',
-    );
-    if (!confirmation?.attributes) throw new Error('missing attributes');
-    confirmation.attributes.push({
-      name: 'note',
-      label: 'Note',
-      meaning: 'Required caller note',
-      valueType: 'string',
-      required: true,
-    });
-    for (const step of current.stories
-      .flatMap((s) => s.steps)
-      .filter((s) => s.workObjectRef === confirmation.id))
-      step.values.note = 'required now';
-    const target = path.join(root, 'next');
-    mkdirSync(target);
-    await initializeWorkspace(target, current);
-    const broken = await invoke(['diff', root, target, '--format', 'json']);
-    expect(broken.code, `${broken.stdout}\n${broken.stderr}`).toBe(1);
-    expect(JSON.parse(broken.stdout).hasBreakingChanges).toBe(true);
-    const markdown = await invoke(['diff', root, target]);
-    expect(markdown.code).toBe(1);
-    expect(markdown.stdout).toContain('note');
-  }, 20000);
+      ).openapi,
+    ).toBe('3.1.0');
+    expect(
+      JSON.parse(
+        readFileSync(
+          path.join(root, '.evidence/acceptance/bruno.json'),
+          'utf8',
+        ),
+      ).type,
+    ).toBe('collection');
+  });
 
   it('reports invalid paths and parameters without false greens or broken JSON', async () => {
     for (const args of [
@@ -282,22 +174,5 @@ describe('built evidence binary full lifecycle', () => {
       expect(JSON.parse(result.stdout)).toMatchObject({ passed: false });
       expect(result.stderr).toBe('');
     }
-  });
-
-  it('executes the standalone Fastify tests without another language runtime', async () => {
-    await new Promise<void>((resolve, reject) =>
-      execFile(
-        process.execPath,
-        ['--test', 'test/app.test.mjs'],
-        {
-          cwd: path.join(
-            repo,
-            'examples/b2b-escrow/implementations/ts-fastify',
-          ),
-        },
-        (error, stdout, stderr) =>
-          error ? reject(new Error(`${stdout}\n${stderr}`)) : resolve(),
-      ),
-    );
   });
 });

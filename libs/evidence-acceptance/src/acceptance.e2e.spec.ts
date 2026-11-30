@@ -1,5 +1,5 @@
-import { execFile, spawn } from 'node:child_process';
-import { once } from 'node:events';
+import { execFile } from 'node:child_process';
+import { withPaymentServer } from '../tests/support/paymentServer.js';
 import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import os from 'node:os';
@@ -16,14 +16,11 @@ import {
 import { forkStory } from '@evidence-poc/evidence-model-core';
 import { exportAcceptanceTests } from './exportTests.js';
 
-const backend = fileURLToPath(
+const model = fileURLToPath(
   new URL(
-    '../../../examples/b2b-escrow/implementations/ts-fastify/dist/server.js',
+    '../../evidence-model-core/tests/fixtures/acceptance/procurement/.evidence/model',
     import.meta.url,
   ),
-);
-const model = fileURLToPath(
-  new URL('../../../examples/b2b-escrow/.evidence/model', import.meta.url),
 );
 let root: string, suite: string;
 beforeEach(async () => {
@@ -34,98 +31,25 @@ beforeEach(async () => {
 });
 afterEach(() => rmSync(root, { recursive: true, force: true }));
 
-async function withBackend<T>(
-  fault: string,
-  run: (host: string) => Promise<T>,
-): Promise<T> {
-  const child = spawn(
-    process.execPath,
-    [backend, '--test-mode', '--port', '0', '--fault', fault],
-    { stdio: ['ignore', 'pipe', 'pipe'] },
-  );
-  let stdout = '',
-    stderr = '';
-  child.stderr.on('data', (chunk) => {
-    stderr += String(chunk);
-  });
-  try {
-    const host = await new Promise<string>((resolve, reject) => {
-      const timer = setTimeout(
-        () =>
-          reject(new Error(`Backend startup timeout: ${stdout}\n${stderr}`)),
-        5000,
-      );
-      child.once('error', (error) => {
-        clearTimeout(timer);
-        reject(error);
-      });
-      child.once('exit', (code) => {
-        clearTimeout(timer);
-        reject(new Error(`Backend exited (${code}): ${stderr}`));
-      });
-      child.stdout.on('data', (chunk) => {
-        stdout += String(chunk);
-        if (!stdout.includes('\n')) return;
-        clearTimeout(timer);
-        try {
-          resolve(
-            (JSON.parse(stdout.split('\n')[0]!) as { host: string }).host,
-          );
-        } catch (error) {
-          reject(error);
-        }
-      });
-    });
-    return await run(host);
-  } finally {
-    if (child.exitCode === null && child.signalCode === null) {
-      const exited = once(child, 'exit');
-      child.kill('SIGTERM');
-      await exited;
-    }
-  }
-}
-
 function execute(fault = 'none') {
-  return withBackend(fault, (host) =>
+  return withPaymentServer(fault, (host) =>
     runAcceptanceSuite({ suitePath: suite, targetUrl: host }),
   );
 }
 
-async function payoutOverrideSteps() {
-  const { document } = await readModelDirectory(model);
-  return new Set(
-    document.stories.flatMap((story) =>
-      story.steps
-        .filter(
-          (step) =>
-            step.expectedStatus === 422 &&
-            Object.hasOwn(step.inputs ?? {}, 'payout_minor'),
-        )
-        .map((step) => `${story.id}#${step.id}`),
-    ),
-  );
-}
-
 describe(
-  'generated acceptance against an independent backend process',
+  'generated acceptance against a local payment HTTP fixture',
   { timeout: 20_000 },
   () => {
-    it('runs the checked-in Bruno collection directly without the Evidence adapter', async () => {
+    it('runs the exported Bruno collection directly without the Evidence adapter', async () => {
       const require = createRequire(import.meta.url);
       const bru = path.join(
         path.dirname(require.resolve('@usebruno/cli/package.json')),
         'bin',
         'bru.js',
       );
-      const directory = fileURLToPath(
-        new URL(
-          '../../../examples/b2b-escrow/.evidence/acceptance',
-          import.meta.url,
-        ),
-      );
       const report = path.join(root, 'bruno.json');
-      await withBackend('none', (host) =>
+      await withPaymentServer('none', (host) =>
         promisify(execFile)(
           process.execPath,
           [
@@ -142,7 +66,7 @@ describe(
             '--reporter-json',
             report,
           ],
-          { cwd: directory, timeout: 15_000 },
+          { cwd: suite, timeout: 15_000 },
         ),
       );
       const [{ results }] = JSON.parse(readFileSync(report, 'utf8')) as [
@@ -154,8 +78,8 @@ describe(
           }[];
         },
       ];
-      expect(results).toHaveLength(121);
-      expect(new Set(results.map(({ test }) => test.filename)).size).toBe(121);
+      expect(results).toHaveLength(4);
+      expect(new Set(results.map(({ test }) => test.filename)).size).toBe(4);
       expect(
         results.every(
           ({ status, response }) =>
@@ -174,41 +98,38 @@ describe(
         ),
       ).toBe(true);
       const steps = report.steps;
-      expect(report.selectedFlowCount).toBe(5);
-      expect(steps).toHaveLength(121);
+      expect(report.selectedFlowCount).toBe(1);
+      expect(steps).toHaveLength(4);
       expect(steps.every((step) => !step.errored && !step.skipped)).toBe(true);
-      const rejected = await payoutOverrideSteps();
-      const attempted = steps.filter((step) => rejected.has(step.name));
-      expect(attempted).toHaveLength(5);
-      expect(attempted.every((step) => step.status === 422)).toBe(true);
+      expect(
+        steps.find((step) => step.name === 'payment#bad-input'),
+      ).toMatchObject({ status: 422 });
     });
     it('runs a selected fork on a fresh service using only its own prefix captures', async () => {
       const { document } = await readModelDirectory(model);
-      const parent = document.stories.find(
-        (story) => story.id === 'single-on-time',
-      )!;
-      const [agreement, order, confirmation] = parent.steps;
+      const parent = document.stories.find((story) => story.id === 'payment')!;
+      const [agreement, request, , confirmation] = parent.steps;
       forkStory(document, {
-        id: 'order-review',
-        title: '复核订单',
-        forkedFrom: { storyId: parent.id, stepId: order!.id },
+        id: 'payment-review',
+        title: '复核付款',
+        forkedFrom: { storyId: parent.id, stepId: request!.id },
         steps: [
           {
             ...confirmation!,
             id: 'reviewed',
             sequence: 1,
-            basedOn: [`${parent.id}#${order!.id}`],
+            basedOn: [`${parent.id}#${request!.id}`],
           },
         ],
       });
       const modelDirectory = path.join(root, 'model');
       await writeModelDirectory(modelDirectory, document);
       await exportAcceptanceTests({ modelDirectory, out: suite });
-      const report = await withBackend('none', (targetUrl) =>
+      const report = await withPaymentServer('none', (targetUrl) =>
         runAcceptanceSuite({
           suitePath: suite,
           targetUrl,
-          filter: 'order-review',
+          filter: 'payment-review',
         }),
       );
       expect(
@@ -218,24 +139,20 @@ describe(
       expect(report.selectedFlowCount).toBe(1);
       expect(report.steps.map((step) => step.name)).toEqual([
         `${parent.id}#${agreement!.id}`,
-        `${parent.id}#${order!.id}`,
-        'order-review#reviewed',
+        `${parent.id}#${request!.id}`,
+        'payment-review#reviewed',
       ]);
     });
     it('goes red for an incorrect derived amount, and green again after fixing it', async () => {
       const broken = await execute('amount');
       expect(broken.passed).toBe(false);
-      const { document } = await readModelDirectory(model);
-      const order = document.stories
-        .find((story) => story.id === 'single-on-time')!
-        .steps.find((step) => step.workObjectRef === 'confirmation.order')!;
       const step = broken.steps.find(
-        (step) => step.name === `single-on-time#${order.id}`,
+        (step) => step.name === 'payment#confirmed',
       )!;
       expect(step.assertions).toContainEqual({
-        path: 'jsonpath.$["gross_amount_minor"]',
-        actual: 1466403,
-        expected: 1466402,
+        path: 'jsonpath.$["total_amount"]',
+        actual: 501,
+        expected: 500,
         passed: false,
       });
       expect((await execute()).passed).toBe(true);
@@ -243,9 +160,8 @@ describe(
     it('goes red if a backend accepts caller-supplied derived fields', async () => {
       const broken = await execute('accept-derived');
       expect(broken.passed).toBe(false);
-      const rejected = await payoutOverrideSteps();
       const step = broken.steps.find(
-        (step) => rejected.has(step.name) && !step.passed,
+        (step) => step.name === 'payment#bad-input',
       )!;
       expect(step.assertions).toContainEqual({
         path: 'res.status',

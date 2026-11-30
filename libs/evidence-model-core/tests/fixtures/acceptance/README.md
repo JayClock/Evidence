@@ -1,9 +1,3 @@
-# Small acceptance-model fixtures
+# Procurement acceptance fixtures
 
-These procurement / additive-deposit model trees are intentionally minimal inputs
-for trace hashes, story projection, CLI parsing and export unit tests. They are
-**not** runnable backend examples or production contracts. Keep them small so unrelated framework tests do not depend on the
-large engineering example's exact scene names or business values.
-
-Real HTTP acceptance and governance use `examples/b2b-escrow/` and its
-independent Fastify service.
+`procurement` models a payment request, a rejected attempt to supply the total, and the successful confirmation. `procurement-deposit` adds a separate deposit flow while preserving the payment baseline. CLI and library tests use the pair for contract comparisons, flow selection, HTTP execution and story projection. Generated outputs belong in each test’s temporary workspace.
