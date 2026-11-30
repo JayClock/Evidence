@@ -12,7 +12,6 @@ export const useEditorSurfaces = () => {
   const [density, setDensity] = useState<CanvasViewMode>('simplified');
   const [selectedScope, setSelectedScope] = useState<string | null>(null);
   const [detailContext, setDetailContext] = useState<string | null>(null);
-  const [overviewOpen, setOverviewOpen] = useState(false);
   const [collapsedContextIds, setCollapsedContextIds] = useState<
     ReadonlySet<string>
   >(() => new Set());
@@ -81,8 +80,6 @@ export const useEditorSurfaces = () => {
     collapsedContextIds,
     setContextCollapsed,
     setDetailContext,
-    overviewOpen,
-    setOverviewOpen,
     canvasMemory,
     workspaceView,
     ledgerActive,

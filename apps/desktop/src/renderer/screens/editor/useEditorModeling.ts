@@ -28,7 +28,6 @@ export const useEditorModeling = (
     closeStory,
     returnToCanvas,
     setSelectedScope,
-    setOverviewOpen,
   } = surfaces;
   const ai = useAiConfiguration();
   const [inquiry, setInquiry] = useState<string | null>(null);
@@ -76,7 +75,6 @@ export const useEditorModeling = (
       stormingReturnFocus.current = active;
     }
     setInquiry(null);
-    setOverviewOpen(false);
     closeStory();
     workspaceView.returnToGraph();
     setStormingOpen(true);

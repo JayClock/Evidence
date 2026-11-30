@@ -6,11 +6,8 @@ import {
   type ArchetypePreview,
 } from '../../components/canvas/ArchetypeWizard';
 import { EvidenceAgentThread } from '@evidence-poc/desktop-feature-agent';
-import {
-  CanvasViewport,
-  ContextMapView,
-} from '@evidence-poc/desktop-feature-canvas';
-import { Button, toast } from '@evidence-poc/desktop-ui-kit';
+import { CanvasViewport } from '@evidence-poc/desktop-feature-canvas';
+import { toast } from '@evidence-poc/desktop-ui-kit';
 import type { EditorSessionState } from '../../state/useEditorSession';
 import type { EditorSurfaces } from './useEditorSurfaces';
 import type { EditorModeling } from './useEditorModeling';
@@ -41,7 +38,6 @@ export const EditorCanvasStage = ({
   const {
     layout,
     storyActive,
-    overviewOpen,
     canvasStageRef,
     canvasMemory,
     viewMode,
@@ -56,9 +52,7 @@ export const EditorCanvasStage = ({
     focusRequest,
     zoomCommand,
     setZoomCommand,
-    openContextMap,
-    closeContextMap,
-    openMapContext,
+    focusContext,
     foldContext,
     focusedContractId,
     revealOnGraph,
@@ -84,14 +78,14 @@ export const EditorCanvasStage = ({
     canRevertPatch,
   } = modeling;
   const { accept: acceptPatch, revert: revertPatch } = patchReview;
-  const canOpenContextMap =
+  const canMutateCanvas =
     !storyActive &&
     inquiryTarget === null &&
     !stormingOpen &&
     !agent.running &&
     patchReview.review === null;
   const applyArchetype = (preview: ArchetypePreview) => {
-    if (!canOpenContextMap || state.session.isDocumentLocked())
+    if (!canMutateCanvas || state.session.isDocumentLocked())
       throw new Error('当前画布有建模事务正在处理，请稍后重试。');
     if (state.session.getDocument() !== preview.base)
       throw new Error('模型已变化，请返回并重新预览。');
@@ -100,11 +94,11 @@ export const EditorCanvasStage = ({
       `应用业务模式：${preview.label}`,
     );
     setZoomCommand(null);
-    openMapContext(preview.result.contextRef);
+    focusContext(preview.result.contextRef);
   };
   const createContextForRole = (contextRoleId: string) => {
     const role = state.graph.getEntity(contextRoleId);
-    if (!role || !canOpenContextMap) return;
+    if (!role || !canMutateCanvas) return;
     const newContextId = `context.${crypto.randomUUID()}`;
     try {
       state.session.mutate(
@@ -116,7 +110,7 @@ export const EditorCanvasStage = ({
           }),
         `创建合约上下文 · ${role.label}`,
       );
-      openMapContext(newContextId);
+      focusContext(newContextId);
     } catch (error) {
       toast.error(
         error instanceof Error ? error.message : '创建合约上下文失败',
@@ -135,19 +129,9 @@ export const EditorCanvasStage = ({
           className="flex items-center gap-2 border-b border-workbench-border bg-evidence-panel px-2 py-1"
           data-evidence-capture-hide=""
         >
-          <Button
-            type="button"
-            size="xs"
-            variant="outline"
-            aria-pressed={overviewOpen}
-            disabled={!overviewOpen && !canOpenContextMap}
-            onClick={overviewOpen ? closeContextMap : openContextMap}
-          >
-            {overviewOpen ? '返回履约画布' : '上下文地图'}
-          </Button>
           <ArchetypeWizard
             document={state.document}
-            disabled={!canOpenContextMap}
+            disabled={!canMutateCanvas}
             onApply={applyArchetype}
           />
         </div>
@@ -166,14 +150,6 @@ export const EditorCanvasStage = ({
           graph={state.graph}
           onRevealEntity={revealFromStory}
         />
-      ) : overviewOpen ? (
-        <ContextMapView
-          graph={state.graph}
-          onOpenContext={openMapContext}
-          collapsedContextIds={surfaces.collapsedContextIds}
-          focusedContractId={focusedContractId}
-          onFoldContext={foldContext}
-        />
       ) : (
         <CanvasViewport
           graph={state.graph}
@@ -182,7 +158,7 @@ export const EditorCanvasStage = ({
           focusedContractId={focusedContractId}
           onFoldContext={foldContext}
           onCreateContext={
-            canOpenContextMap && !state.session.isDocumentLocked()
+            canMutateCanvas && !state.session.isDocumentLocked()
               ? createContextForRole
               : undefined
           }
@@ -257,15 +233,11 @@ export const EditorCanvasStage = ({
           scopeGroups={state.layout.contextGroups}
           onScopeChange={changeScope}
           onUserZoom={(zoom) => {
-            if (canOpenContextMap && zoom < 0.35 && selectedScope === null) {
-              openContextMap();
-            } else if (selectedScope !== null) {
-              const context = state.graph.getEntity(selectedScope);
-              if (isContextEntity(context) && context.kind === 'domain') {
-                if (zoom > 0.85) setDetailContext(selectedScope);
-                else if (zoom < 0.8) setDetailContext(null);
-              }
-            }
+            if (selectedScope === null) return;
+            const context = state.graph.getEntity(selectedScope);
+            if (!isContextEntity(context) || context.kind !== 'domain') return;
+            if (zoom > 0.85) setDetailContext(selectedScope);
+            else if (zoom < 0.8) setDetailContext(null);
           }}
           onSelect={(nodeId) => state.session.select(nodeId)}
           onClearSelection={() => state.session.clearSelection()}

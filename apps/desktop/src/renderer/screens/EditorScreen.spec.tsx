@@ -1,4 +1,3 @@
-import path from 'node:path';
 import {
   act,
   fireEvent,
@@ -10,12 +9,8 @@ import {
 import { describe, expect, it, vi } from 'vitest';
 import { storySnapshot } from '@evidence-poc/desktop-testing/story';
 import { reviewRoute } from '@evidence-poc/desktop-testing/liveDelivery';
-import {
-  resolveStoryTraces,
-  instantiateArchetypeMutator,
-} from '@evidence-poc/evidence-model-core';
+import { resolveStoryTraces } from '@evidence-poc/evidence-model-core';
 import { createEmptyDomainModel } from '@evidence-poc/evidence-schema';
-import { readModelDirectory } from '@evidence-poc/evidence-model-io';
 import { EditorScreen } from './EditorScreen';
 import {
   healthyReport,
@@ -57,7 +52,7 @@ describe('EditorScreen', () => {
     return doc;
   };
 
-  it('folds contracts across the map and canvas without writing and restores a hidden search result', async () => {
+  it('folds contracts on the canvas and reveals them through scope or search without writing', async () => {
     const doc = modelWithContextRole();
     doc.entities.push(
       {
@@ -123,22 +118,7 @@ describe('EditorScreen', () => {
       container.querySelector('[data-edge-id="receipt.plays"]'),
     ).toBeInTheDocument();
 
-    fireEvent.click(screen.getByRole('button', { name: '上下文地图' }));
-    const map = within(
-      await screen.findByRole('region', { name: '上下文地图' }),
-    );
-    fireEvent.click(map.getByText(/依赖与插槽/));
-    expect(
-      map.getByRole('button', { name: '上下文占位 · 资金托管' }),
-    ).toBeInTheDocument();
-    fireEvent.click(
-      await map.findByRole('button', { name: '在画布中收起：托管合同' }),
-    );
-    expect(
-      await map.findByRole('button', { name: '在画布中展开：托管合同' }),
-    ).toHaveAttribute('aria-expanded', 'false');
-    fireEvent.click(screen.getByRole('button', { name: '返回履约画布' }));
-    await readyCanvas();
+    fireEvent.click(fold());
     expect(receipt()).toBeNull();
     const scope = screen.getByLabelText('聚焦范围');
     fireEvent.change(scope, { target: { value: 'bank' } });
@@ -186,75 +166,6 @@ describe('EditorScreen', () => {
       await screen.findByRole('button', { name: '创建合约上下文：资金托管' }),
     ).toBeInTheDocument();
     expect(api.calls.persistence.at(-1)?.document).toEqual(doc);
-  });
-
-  it('opens the context map, shows capabilities and drills into the domain scope', async () => {
-    const document = createEmptyDomainModel();
-    instantiateArchetypeMutator(document, {
-      archetypeId: 'periodic-subscription',
-      idPrefix: 'membership',
-      variationValues: {
-        subjectLabel: '会员内容',
-        customerLabel: '订阅者',
-        operatorLabel: '专栏方',
-        providerLabel: '支付方',
-      },
-    });
-    const api = readyProject(document);
-    const { container } = render(
-      <EditorScreen rootPath="/models/membership" />,
-    );
-    await readyCanvas();
-    fireEvent.click(screen.getByRole('button', { name: '上下文地图' }));
-    let map = await screen.findByRole('region', { name: '上下文地图' });
-    fireEvent.click(within(map).getByText(/依赖与插槽/));
-    expect(
-      within(map).getByText('订阅框架协议依赖订阅支付协议：订阅到账凭证'),
-    ).toBeInTheDocument();
-    fireEvent.click(within(map).getByRole('button', { name: '本期扣款确认' }));
-    await readyCanvas();
-    expect(
-      container.querySelector(
-        '[data-node-id="membership.external.confirmation"][aria-pressed="true"]',
-      ),
-    ).not.toBeNull();
-    fireEvent.click(screen.getByRole('button', { name: '上下文地图' }));
-    map = await screen.findByRole('region', { name: '上下文地图' });
-    fireEvent.click(within(map).getByText(/依赖与插槽/));
-    fireEvent.click(
-      within(within(map).getByRole('list', { name: '按上下文下钻' })).getByRole(
-        'button',
-        { name: '会员内容领域' },
-      ),
-    );
-    await readyCanvas();
-    expect(
-      container.querySelector('[data-canvas-mode="expanded"]'),
-    ).not.toBeNull();
-    expect(screen.queryByRole('region', { name: '上下文地图' })).toBeNull();
-    expect(api.calls.persistence).toHaveLength(0);
-  });
-
-  it('uses deliberate zoom to enter the overview without changing the initial fit mode', async () => {
-    const { document } = await readModelDirectory(
-      path.resolve(
-        import.meta.dirname,
-        '../../../../../examples/full-spectrum-procurement/.evidence/model',
-      ),
-    );
-    readyProject(document);
-    render(<EditorScreen rootPath="/models/procurement" />);
-    await readyCanvas();
-    expect(screen.queryByRole('region', { name: '上下文地图' })).toBeNull();
-    await waitFor(() => {
-      const reset = screen.getByRole('button', { name: /当前缩放/ });
-      expect(Number(reset.textContent?.replace('%', ''))).toBeLessThan(35);
-    });
-    fireEvent.click(screen.getByRole('button', { name: '缩小' }));
-    await screen.findByRole('region', { name: '上下文地图' });
-    fireEvent.click(screen.getByRole('button', { name: '返回履约画布' }));
-    await readyCanvas();
-    expect(screen.queryByRole('region', { name: '上下文地图' })).toBeNull();
   });
 
   it('previews a template without writing and applies it as one undoable edit', async () => {

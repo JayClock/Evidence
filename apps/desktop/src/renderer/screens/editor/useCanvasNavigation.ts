@@ -14,7 +14,6 @@ export const useCanvasNavigation = (
   surfaces: EditorSurfaces,
 ) => {
   const {
-    canvasMemory,
     canvasStageRef,
     expandRightRail,
     ledgerActive,
@@ -23,7 +22,6 @@ export const useCanvasNavigation = (
     setSelectedScope,
     setContextCollapsed,
     setDetailContext,
-    setOverviewOpen,
     workspaceView: { returnToGraph },
     closeStory,
   } = surfaces;
@@ -161,20 +159,12 @@ export const useCanvasNavigation = (
     (nodeId: string) => {
       revealOwners(nodeId);
       closeStory();
-      setOverviewOpen(false);
       if (scope !== null && !scope.nodeIds.has(nodeId)) setSelectedScope(null);
       state.session.select(nodeId);
       tokenRef.current += 1;
       setFocusRequest({ nodeId, token: tokenRef.current });
     },
-    [
-      state.session,
-      scope,
-      closeStory,
-      revealOwners,
-      setOverviewOpen,
-      setSelectedScope,
-    ],
+    [state.session, scope, closeStory, revealOwners, setSelectedScope],
   );
 
   const resolveIssueTarget = useCallback(
@@ -210,7 +200,6 @@ export const useCanvasNavigation = (
       if (target === null) return;
       revealOwners(target.id);
       closeStory();
-      setOverviewOpen(false);
       if (target.kind === 'node') {
         if (scope !== null && !scope.nodeIds.has(target.id))
           setSelectedScope(null);
@@ -232,7 +221,6 @@ export const useCanvasNavigation = (
       revealOwners,
       scope,
       state.session,
-      setOverviewOpen,
       setSelectedScope,
       returnToGraph,
     ],
@@ -255,29 +243,11 @@ export const useCanvasNavigation = (
     [focusNode, returnToGraph],
   );
 
-  const openContextMap = () => {
-    setZoomCommand(null);
-    setOverviewOpen(true);
-  };
-  const closeContextMap = () => {
-    // A fit below the map threshold should not immediately reopen the overview.
-    if (canvasMemory.current && canvasMemory.current.zoom < 0.35)
-      canvasMemory.current = { ...canvasMemory.current, zoom: 0.65 };
-    setOverviewOpen(false);
-    canvasStageRef.current?.focus();
-  };
-  const openMapContext = useCallback(
-    (contextId: string, evidenceId?: string) => {
+  const focusContext = useCallback(
+    (contextId: string) => {
       revealOwners(contextId);
-      setOverviewOpen(false);
-      if (evidenceId) {
-        state.session.select(evidenceId);
-        tokenRef.current += 1;
-        setFocusRequest({ nodeId: evidenceId, token: tokenRef.current });
-      } else {
-        state.session.clearSelection();
-        setFocusRequest(null);
-      }
+      state.session.clearSelection();
+      setFocusRequest(null);
       setSelectedScope(contextId);
       const context = state.graph.getEntity(contextId);
       setDetailContext(
@@ -291,7 +261,6 @@ export const useCanvasNavigation = (
       state.graph,
       state.session,
       revealOwners,
-      setOverviewOpen,
       setSelectedScope,
       setDetailContext,
       canvasStageRef,
@@ -309,9 +278,7 @@ export const useCanvasNavigation = (
     zoomCommand,
     setZoomCommand,
     requestZoom,
-    openContextMap,
-    closeContextMap,
-    openMapContext,
+    focusContext,
     revealOnGraph,
     revealFromStory: revealOnGraph,
   };
