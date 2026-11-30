@@ -195,6 +195,10 @@ export const NodeCard = ({
   const { entity, box } = node;
   const interactive = !outOfScope && (!virtual || !!flowOverlay);
   const flowColor = flowOverlay && FLOW_HIGHLIGHT_STYLES[flowOverlay.role];
+  // The flow already uses box-shadow, so draw its selection outside that stroke.
+  const selectionClass = flowOverlay
+    ? 'outline-2 outline-offset-2 outline-evidence-accent'
+    : 'ring-2 ring-evidence-accent ring-offset-1';
   const api = useLiveApi();
   const routes = api.byEntity.get(entity.id) ?? [];
   const primary = routes.find((route) => route.method === 'POST') ?? routes[0];
@@ -235,7 +239,7 @@ export const NodeCard = ({
       className={[
         'absolute flex cursor-pointer flex-col border text-left shadow-sm transition-[opacity,box-shadow] duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-evidence-accent motion-reduce:transition-none',
         standard ? '' : 'items-center justify-center px-3 text-center',
-        selected ? 'outline-2 outline-offset-2 outline-evidence-accent' : '',
+        selected ? selectionClass : '',
         highlighted && !selected ? 'shadow-[0_0_0_2px_#2f5d8f55]' : '',
         dimmed ? 'opacity-20' : 'opacity-100',
       ].join(' ')}
