@@ -11,6 +11,9 @@ import {
 import { longestSegmentMidpoint } from './edgeLabels';
 import { CALLOUT_WIDTH, calloutScale } from './StoryCalloutOverlay';
 
+// The fork stack starts 4px below the card, with 24px buttons and 2px gaps.
+const forkStackHeight = (count: number) => (count ? 2 + 26 * count : 0);
+
 export function useStoryCalloutPlacement({
   flow,
   layout,
@@ -64,7 +67,7 @@ export function useStoryCalloutPlacement({
           rect: {
             ...worldBox,
             y: worldBox.y + worldBox.height,
-            height: 24 * overlay.forks.length,
+            height: forkStackHeight(overlay.forks.length),
           },
           weight: 4,
         });
@@ -91,21 +94,30 @@ export function useStoryCalloutPlacement({
   }, [layout, flow, anchor, callout, zoom, placeholders, unboundContextRoles]);
   const safe = safeViewportWorldRect(viewport);
   const extraTop = Math.max(0, 96 + toolbarHeight + 8 - 140) / zoom;
-  const placement = anchor
-    ? placeStoryCallout({
-        anchorBox: anchor.worldBox,
-        calloutWorldSize: { width: width * scale, height: height * scale },
-        zoom,
-        hasTopActions:
-          !!placeholders?.has(anchor.nodeId) ||
-          unboundContextRoles.has(anchor.nodeId),
-        obstacles,
-        safeViewportWorldRect: {
-          ...safe,
-          y: safe.y + extraTop,
-          height: Math.max(0, safe.height - extraTop),
-        },
-      })
-    : { side: 'docked' as const, rect: null, score: 0 };
+  // At distant zoom the clamped inverse scale would make the caption unreadable.
+  const placement =
+    anchor && scale * zoom >= 0.8
+      ? placeStoryCallout({
+          anchorBox: {
+            ...anchor.worldBox,
+            height:
+              anchor.worldBox.height +
+              forkStackHeight(
+                flow?.nodeOverlays.get(anchor.nodeId)?.forks?.length ?? 0,
+              ),
+          },
+          calloutWorldSize: { width: width * scale, height: height * scale },
+          zoom,
+          hasTopActions:
+            !!placeholders?.has(anchor.nodeId) ||
+            unboundContextRoles.has(anchor.nodeId),
+          obstacles,
+          safeViewportWorldRect: {
+            ...safe,
+            y: safe.y + extraTop,
+            height: Math.max(0, safe.height - extraTop),
+          },
+        })
+      : { side: 'docked' as const, rect: null, score: 0 };
   return { placement, scale, width, setHeight, toolbarRef };
 }

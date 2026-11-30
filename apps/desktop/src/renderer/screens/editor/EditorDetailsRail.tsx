@@ -49,6 +49,10 @@ export const EditorDetailsRail = ({
   return selectedFlowId !== null ? (
     <StoryDrawer
       aiConfigured={ai?.aiConfigured}
+      flowTitle={
+        state.document.stories.find((story) => story.id === selectedFlowId)
+          ?.title
+      }
       view={storyTab}
       onViewChange={setStoryTab}
       inspectorContent={inspector}

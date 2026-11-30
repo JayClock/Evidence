@@ -23,8 +23,8 @@ const excludesFlow = (
 ) =>
   scope &&
   flow &&
-  ([...flow.nodeIds].some((id) => !scope.nodeIds.has(id)) ||
-    [...flow.edgeIds].some((id) => !scope.edgeIds.has(id)));
+  ([...flow.nodeOverlays.keys()].some((id) => !scope.nodeIds.has(id)) ||
+    [...flow.edgeOverlays.keys()].some((id) => !scope.edgeIds.has(id)));
 
 export const useCanvasNavigation = (
   state: EditorSessionState,

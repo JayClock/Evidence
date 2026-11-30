@@ -96,6 +96,10 @@ describe('Editor playback', () => {
       viewport,
     );
     expect(api.story.load).toHaveBeenCalledOnce();
+    fireEvent.click(screen.getByRole('button', { name: '返回业务流全景' }));
+    expect(screen.queryByRole('region', { name: '当前步叙事' })).toBeNull();
+    expect(screen.getByRole('region', { name: '业务故事' })).toBeVisible();
+    expect(viewport).toHaveAttribute('data-flow-id', 'procurement');
   });
 
   it('keeps the pinned step and refreshes the current model after adopting an external edit', async () => {
@@ -250,6 +254,7 @@ describe('Editor playback', () => {
     ).toHaveTextContent('第 3 幕 · 交付确认');
     const rows = within(screen.getByRole('list', { name: '采购履约流的步骤' }));
     expect(rows.getAllByRole('button')[2]).toBeDisabled();
+    expect(screen.getByRole('button', { name: '步骤 3' })).toBeDisabled();
     expect(
       screen.getByRole('region', { name: '当前步叙事' }),
     ).toHaveTextContent('触发违约');

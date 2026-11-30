@@ -62,6 +62,12 @@ export {
 } from './selection/contextScope.js';
 export {
   computeFlowHighlight,
+  applySimulationToFlowHighlight,
+  type FlowActiveCallout,
+  type FlowForkChip,
+  type FlowParticipantRole,
+  type FlowProgressState,
+  type FlowSimulationSnapshot,
   type FlowEdgeOverlay,
   type FlowHighlightResult,
   type FlowNodeOverlay,
@@ -77,14 +83,6 @@ export {
   type HighlightInput,
   type HighlightResult,
 } from './selection/hoverHighlight.js';
-export {
-  applySimulationToFlowHighlight,
-  type FlowActiveCallout,
-  type FlowForkChip,
-  type FlowParticipantRole,
-  type FlowProgressState,
-  type FlowSimulationSnapshot,
-} from './selection/flowHighlight.js';
 export type { FlowStepParticipant } from './selection/flowParticipants.js';
 export {
   placeStoryCallout,

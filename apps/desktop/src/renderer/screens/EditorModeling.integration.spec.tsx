@@ -150,7 +150,7 @@ describe('Editor modeling and patch review', () => {
     };
     let drawer = await radar();
     fireEvent.click(
-      drawer.getByRole('button', { name: /在放映中推演.*交付请求.*异常处置/ }),
+      drawer.getByRole('button', { name: /在画布中推演.*交付请求.*异常处置/ }),
     );
     const story = within(
       await screen.findByRole('region', { name: '业务故事' }),

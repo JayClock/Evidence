@@ -17,7 +17,7 @@ const callout: FlowActiveCallout = {
   actorLabel: '采购方',
   partyLabel: '甲公司',
   recipientLabel: '供应方',
-  action: '向供应方提交《请求》',
+  action: '提交',
   inherited: true,
   breached: true,
   blocked: false,

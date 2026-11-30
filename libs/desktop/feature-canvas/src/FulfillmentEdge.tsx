@@ -159,23 +159,25 @@ export const FulfillmentEdge = ({ data }: EdgeProps<FulfillmentFlowEdge>) => {
         onMouseEnter={() => interactive && onHoverEdge(edge.relationshipId)}
         onMouseLeave={() => interactive && onHoverEdge(null)}
       />
-      {activeSegment && direction?.role !== 'negative' && (
-        <polyline
-          aria-hidden="true"
-          points={points}
-          fill="none"
-          stroke="white"
-          strokeWidth={1.25}
-          vectorEffect="non-scaling-stroke"
-          strokeDasharray="3 17"
-          strokeLinecap="round"
-          opacity={direction?.role === 'shared' ? 0.5 : undefined}
-          className="pointer-events-none hidden motion-safe:block motion-safe:animate-[evidence-flow-travel_1s_linear_infinite]"
-          style={{
-            animationIterationCount: progress && !isPlaying ? 1 : undefined,
-          }}
-        />
-      )}
+      {activeSegment &&
+        progress === 'active' &&
+        direction?.role !== 'negative' && (
+          <polyline
+            aria-hidden="true"
+            points={points}
+            fill="none"
+            stroke="white"
+            strokeWidth={1.25}
+            vectorEffect="non-scaling-stroke"
+            strokeDasharray="3 17"
+            strokeLinecap="round"
+            opacity={direction?.role === 'shared' ? 0.5 : undefined}
+            className="pointer-events-none hidden motion-safe:block motion-safe:animate-[evidence-flow-travel_1s_linear_infinite]"
+            style={{
+              animationIterationCount: isPlaying ? undefined : 1,
+            }}
+          />
+        )}
       {(flowOverlay || edge.arrow) && !direction?.blocked && (
         <EndArrow points={route} color={stroke} />
       )}

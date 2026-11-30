@@ -34,6 +34,7 @@ nx make desktop         # installers in apps/desktop/out/make
   Choose a numbered step or **播放模拟** to follow its actor, action and document.
   The canvas banner controls playback speed, local CEL previews and **仅模型事实**.
   Drag during playback to take over the camera. **重新跟随** resumes tracking.
+  Click the step counter to return to the full flow.
   Follow a branch at its source step and use the banner to return to the parent.
   The right pane has **故事剧本**, **推演与分支** and **实体属性**. In the script,
   **本步注解** shows who owes what and how completion is decided. Open
@@ -226,7 +227,7 @@ available from the header or **Cmd/Ctrl+Shift+K**.
 Use **澄清权责** on an evidence card to establish who owes what to whom and
 which receipt confirms delivery. Follow-up answers stay pinned to that card
 and can update the model. For a breach finding in **体检**, choose
-**在放映中推演** to open **推演与分支** at the request's declared scenario step.
+**在画布中推演** to open **推演与分支** at the request's declared scenario step.
 If the request has no flow example yet, use **定位** to find its card and add
 an example to a business flow to enable playback for that request.
 

@@ -481,6 +481,7 @@ const CanvasSurface = ({
     key: string;
     flowId: string | null;
     bounds: typeof fitArea;
+    step: number | null;
     scopeId: string | null;
     collapsedContexts: string;
     layout: DomainGraphLayout;
@@ -498,6 +499,7 @@ const CanvasSurface = ({
       key,
       flowId,
       bounds: fitArea,
+      step: activeFlowStep,
       scopeId,
       layout,
       collapsedContexts,
@@ -506,6 +508,7 @@ const CanvasSurface = ({
     };
     if (
       (previous?.flowId ?? null) !== flowId ||
+      (flowId && activeFlowStep === null && previous?.step != null) ||
       (previous && previous.collapsedContexts !== collapsedContexts)
     ) {
       setHoveredNodeId(null);
@@ -672,7 +675,10 @@ const CanvasSurface = ({
   // Read live geometry once per committed step/start/resume. A camera animation also
   // updates the placement, but must never schedule another camera animation itself.
   const followStep = useEffectEvent((isPlaybackStart: boolean) => {
-    if (!stepBox || !viewportInitialized || !viewportSized) return;
+    if (!stepBox || !viewportInitialized || !viewportSized) {
+      playback?.onPacingBonus(0);
+      return;
+    }
     const actor =
       activeFlowStep !== null &&
       flowHighlight?.stepParticipants.get(activeFlowStep)?.actorNodeId;
@@ -692,6 +698,8 @@ const CanvasSurface = ({
     });
     playback?.onPacingBonus(decision.pacingBonusMs);
     if (decision.center && decision.zoom) {
+      // The safe area begins at 140px and ends 72px above the bottom.
+      // setCenter targets the whole pane, so offset by half that difference.
       void setCenter(
         decision.center.x,
         decision.center.y - 34 / decision.zoom,

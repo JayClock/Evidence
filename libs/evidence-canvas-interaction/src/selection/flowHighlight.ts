@@ -39,8 +39,9 @@ export interface FlowActiveCallout {
   readonly actorLabel: string;
   readonly partyLabel?: string;
   readonly recipientLabel?: string;
-  /** Complete action phrase, including recipient and work object. */
   readonly action: string;
+  /** The story projector can supply a localized sentence with its work object and recipient. */
+  readonly actionPhrase?: string;
   readonly inherited: boolean;
   readonly breached: boolean;
   readonly blocked: boolean;
@@ -65,6 +66,7 @@ export interface FlowSimulationSnapshot {
 export type FlowSegmentRole = 'shared' | 'primary' | 'breach' | 'negative';
 
 export interface FlowStepBadge {
+  progressState?: FlowProgressState;
   sequence: number;
   label: string;
   stepId: string;
@@ -121,7 +123,6 @@ export interface FlowHighlightResult {
   orderedSteps: readonly (FlowStepBadge & {
     workObjectLabel: string;
     inherited: boolean;
-    progressState?: FlowProgressState;
     breached?: boolean;
     workObjectRef: string;
     nodeId: string | null;
@@ -481,18 +482,27 @@ export function computeFlowHighlight({
       boxes.push({ x, y, width: 0, height: 0 });
   }
   const contextIds = new Set<string>();
-  for (const node of nodes.values()) {
-    node.sequences.sort((a, b) => a - b);
-    const placed = layout.nodeById.get(node.nodeId)!;
-    boxes.push(placed.worldBox);
-    let owner = placed.contextId;
+  const includeOwners = (id: string) => {
+    let owner = layout.nodeById.get(id)?.contextId;
     while (owner && !contextIds.has(owner)) {
       contextIds.add(owner);
-      owner = layout.contextGroupById.get(owner)?.parentContextId ?? null;
+      owner = layout.contextGroupById.get(owner)?.parentContextId;
     }
+  };
+  for (const node of nodes.values()) {
+    node.sequences.sort((a, b) => a - b);
+    boxes.push(layout.nodeById.get(node.nodeId)!.worldBox);
+    includeOwners(node.nodeId);
   }
+  const participants = collectFlowParticipants(
+    graph,
+    layout,
+    resolvedSteps,
+    projection,
+  );
+  for (const id of participants.actorNodeIds) includeOwners(id);
   return {
-    ...collectFlowParticipants(graph, layout, resolvedSteps, projection),
+    ...participants,
     activeCallout: null,
     storyId: story.id,
     storyTitle: story.title,
@@ -553,6 +563,10 @@ export function applySimulationToFlowHighlight(
   for (const [id, edge] of base.edgeOverlays)
     edges.set(id, {
       ...edge,
+      badges: edge.badges.map((badge) => ({
+        ...badge,
+        progressState: stateOf(badge.sequence),
+      })),
       progressState: progressOf(edge.badges.map((b) => b.sequence)),
     });
   const step = orderedSteps.find((s) => s.sequence === activeStep);
@@ -608,9 +622,8 @@ export function applySimulationToFlowHighlight(
       actorLabel: participant.actorLabel,
       partyLabel: participant.partyLabel,
       recipientLabel: participant.recipientLabel,
-      action:
-        activeStepMeta?.actionPhrase ??
-        `${rejectedStatus ? '尝试' : ''}${participant.recipientLabel ? '向' + participant.recipientLabel : ''}${step.activity}《${step.workObjectLabel}》`,
+      action: step.activity,
+      actionPhrase: activeStepMeta?.actionPhrase,
       inherited: activeStepMeta?.inherited ?? step.inherited,
       breached: step.breached,
       blocked: blockedScenes.has(step.sequence),

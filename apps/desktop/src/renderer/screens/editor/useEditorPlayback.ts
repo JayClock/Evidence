@@ -38,10 +38,7 @@ export const useEditorPlayback = (
     [selectedFlowId, selectFlow, selectFlowStep],
   );
   const externalConflict = state.persistence.kind === 'conflict';
-  const canPlayStory = useMemo(
-    () => state.document.stories.length > 0,
-    [state.document],
-  );
+  const canPlayStory = state.document.stories.length > 0;
   const story = useStoryPlayback({
     api: window.evidenceAPI.story,
     rootPath: project.rootPath,
@@ -74,18 +71,20 @@ export const useEditorPlayback = (
             return after;
           },
   });
+  const { openLeftDrawer } = layout;
   const openFlow = useCallback(() => {
     const first =
       state.document.stories.find((s) => s.kind === 'primary') ??
       state.document.stories[0];
     if (!first || ledgerActive) return;
-    layout.openLeftDrawer('flows');
+    openLeftDrawer('flows');
     selectFlow(first.id, 1);
-  }, [state.document.stories, ledgerActive, layout.openLeftDrawer, selectFlow]);
+  }, [state.document.stories, ledgerActive, openLeftDrawer, selectFlow]);
+  const currentForks = story.stale ? undefined : story.forksByStep;
   const forksByStep = useMemo(
     () =>
       new Map(
-        Array.from(story.forksByStep ?? [], ([sequence, forks]) => [
+        Array.from(currentForks ?? [], ([sequence, forks]) => [
           sequence,
           forks.map(
             ({ flow, step }): FlowForkChip => ({
@@ -97,7 +96,7 @@ export const useEditorPlayback = (
           ),
         ]),
       ),
-    [story.forksByStep],
+    [currentForks],
   );
   const blockedScenes = useMemo(
     () => new Set(story.blockedScenes.keys()),
@@ -132,18 +131,22 @@ export const useEditorPlayback = (
       actionPhrase,
     ],
   );
+  const { pause } = story;
   const selectFork = useCallback(
     (fork: FlowForkChip) => {
-      story.pause();
+      pause();
       selectFlow(fork.flowId, fork.step);
     },
-    [story.pause, selectFlow],
+    [pause, selectFlow],
   );
-  const chooseStep = (sequence: number | null) => {
-    if (sequence !== null && blockedScenes.has(sequence)) return;
-    story.pause();
-    selectFlowStep(sequence);
-  };
+  const chooseStep = useCallback(
+    (sequence: number | null) => {
+      if (sequence !== null && blockedScenes.has(sequence)) return;
+      pause();
+      selectFlowStep(sequence);
+    },
+    [blockedScenes, pause, selectFlowStep],
+  );
   const anchor = story.forkedFrom;
   const parent =
     anchor && story.flows.find((flow) => flow.flowId === anchor.storyId);
@@ -174,7 +177,7 @@ export const useEditorPlayback = (
     onPacingBonus: story.setPacingBonusMs,
     onSelectFork: selectFork,
     onExploreStep: () => {
-      story.pause();
+      pause();
       setStoryTab('sandbox');
       expandRightRail();
     },

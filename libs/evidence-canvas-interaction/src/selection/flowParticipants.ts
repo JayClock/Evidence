@@ -71,9 +71,14 @@ export function collectFlowParticipants(
         ) ?? cards[0])
       : undefined;
   };
-  const objects = new Set(steps.map((step) => step.workObjectRef));
-  const bridges = new Map<string, Set<string>>();
-  for (const source of objects) {
+  const visits = new Map<string, ResolvedStoryStep[]>();
+  for (const step of steps) {
+    const list = visits.get(step.workObjectRef) ?? [];
+    list.push(step);
+    visits.set(step.workObjectRef, list);
+  }
+  const bridges = new Map<number, Set<string>>();
+  for (const [source, providers] of visits) {
     for (const rel of graph.outgoing(source)) {
       const socket = graph.getEntity(rel.targetRef);
       const edge = visibleEdges.get(rel.id);
@@ -86,11 +91,23 @@ export function collectFlowParticipants(
       )
         continue;
       for (const use of graph.incoming(socket.id)) {
-        if (use.kind !== 'references' || !objects.has(use.sourceRef)) continue;
-        for (const id of [source, use.sourceRef]) {
-          const ids = bridges.get(id) ?? new Set();
-          ids.add(edge.relationshipId);
-          bridges.set(id, ids);
+        if (use.kind !== 'references') continue;
+        for (const consumer of visits.get(use.sourceRef) ?? []) {
+          // The same work object can be issued several times. Prefer the instance
+          // explicitly named by this consumer, then its nearest preceding issue.
+          const prior = providers.filter(
+            (provider) => provider.sequence < consumer.sequence,
+          );
+          const provider =
+            prior
+              .filter((step) => consumer.basedOn.includes(step.ref))
+              .at(-1) ?? prior.at(-1);
+          if (!provider) continue;
+          for (const { sequence } of [provider, consumer]) {
+            const ids = bridges.get(sequence) ?? new Set<string>();
+            ids.add(edge.relationshipId);
+            bridges.set(sequence, ids);
+          }
         }
       }
     }
@@ -156,7 +173,7 @@ export function collectFlowParticipants(
       partyNodeIds,
       linkEdgeIds: [...linkEdgeIds],
       partyLinkEdgeIds: [...partyLinkEdgeIds],
-      roleifyEdgeIds: [...(bridges.get(step.workObjectRef) ?? [])],
+      roleifyEdgeIds: [...(bridges.get(step.sequence) ?? [])],
     });
   }
   return { actorNodeIds, stepParticipants };

@@ -42,6 +42,10 @@ export function StoryCalloutOverlay({
     return () => observer.disconnect();
   }, [onHeightChange]);
   const { rect } = placement;
+  const { collapsedActorContextId } = callout;
+  const action =
+    callout.actionPhrase ??
+    `${callout.rejectedStatus ? '尝试' : ''}${callout.recipientLabel ? '向' + callout.recipientLabel : ''}${callout.action}《${callout.workObjectLabel}》`;
   return (
     <section
       ref={ref}
@@ -68,7 +72,7 @@ export function StoryCalloutOverlay({
         </span>
         <strong>{callout.actorLabel}</strong>
         {callout.partyLabel && `（${callout.partyLabel}）`}
-        {callout.action}
+        {action}
       </p>
       <div className="mt-1 flex flex-wrap items-center gap-1 empty:hidden">
         {callout.inherited && <span>继承步</span>}
@@ -91,12 +95,12 @@ export function StoryCalloutOverlay({
             推演此步
           </Button>
         )}
-        {callout.collapsedActorContextId && onExpandContext && (
+        {collapsedActorContextId && onExpandContext && (
           <Button
             type="button"
             variant="outline"
             size="xs"
-            onClick={() => onExpandContext(callout.collapsedActorContextId!)}
+            onClick={() => onExpandContext(collapsedActorContextId)}
           >
             展开执行方上下文
           </Button>

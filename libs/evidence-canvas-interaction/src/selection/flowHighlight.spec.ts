@@ -474,7 +474,9 @@ describe('applySimulationToFlowHighlight', () => {
       forks: [fork],
     });
     expect(result.activeCallout).toMatchObject({
-      action: '向卖方操作 2《confirmation》',
+      action: '操作 2',
+      recipientLabel: '卖方',
+      workObjectLabel: 'confirmation',
       actorLabel: '买方',
       partyLabel: '公司',
       forks: [fork],
@@ -506,6 +508,7 @@ describe('applySimulationToFlowHighlight', () => {
       expect(base.stepParticipants.get(sequence)?.roleifyEdgeIds).toEqual([
         'request-socket',
       ]);
+    expect(base.stepParticipants.get(3)?.roleifyEdgeIds).toEqual([]);
     const result = applySimulationToFlowHighlight(base, {
       ...simulation,
       blockedScenes: new Set([3]),

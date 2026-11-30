@@ -157,19 +157,23 @@ function FlowRow({
                     <FlowDot role={step.role} />
                     {step.label}
                   </span>
-                  <span className="line-clamp-2 min-w-0 break-words">
-                    {step.summary}
-                    {step.inherited && (
-                      <small className="ml-1 rounded border px-1">继承步</small>
-                    )}
-                    {step.breached && (
-                      <small className="ml-1 rounded bg-red-50 px-1 text-red-700">
-                        触发违约
-                      </small>
-                    )}
-                    {step.progressState === 'blocked' && (
-                      <small className="ml-1 rounded border px-1">已冻结</small>
-                    )}
+                  <span className="min-w-0">
+                    <span className="line-clamp-2 break-words">
+                      {step.summary}
+                    </span>
+                    <span className="flex flex-wrap items-center gap-1 empty:hidden">
+                      {step.inherited && (
+                        <small className="rounded border px-1">继承步</small>
+                      )}
+                      {step.breached && (
+                        <small className="rounded bg-red-50 px-1 text-red-700">
+                          触发违约
+                        </small>
+                      )}
+                      {step.progressState === 'blocked' && (
+                        <small className="rounded border px-1">已冻结</small>
+                      )}
+                    </span>
                   </span>
                 </button>
               </li>

@@ -54,7 +54,7 @@ export function FlowActiveBanner({
   flow: FlowHighlightResult;
   activeStep: number | null;
   previewStep: number | null;
-  onSelectStep: (sequence: number) => void;
+  onSelectStep: (sequence: number | null) => void;
   onClear: () => void;
   shortcuts?: boolean;
   playback?: FlowPlaybackControls;
@@ -62,7 +62,10 @@ export function FlowActiveBanner({
   toolbarRef?: Ref<HTMLDivElement>;
 }) {
   const count = flow.orderedSteps.length;
-  const sequence = previewStep ?? activeStep;
+  const sequence = flow.activeCallout
+    ? activeStep
+    : (previewStep ?? activeStep);
+  const parent = playback?.parent;
   const step = sequence === null ? null : flow.orderedSteps[sequence - 1];
   const allowed = (sequence: number) =>
     flow.orderedSteps[sequence - 1]?.progressState !== 'blocked';
@@ -125,14 +128,14 @@ export function FlowActiveBanner({
         ref={toolbarRef}
         className="flex max-w-full flex-wrap items-center justify-center gap-1 rounded-xl border border-workbench-border bg-evidence-panel px-2 py-1 shadow-hud"
       >
-        {playback?.parent && (
+        {parent && playback && (
           <Button
             size="xs"
             variant="ghost"
             title={flow.forkedFrom?.reason}
-            onClick={() => playback.onSelectFork(playback.parent!)}
+            onClick={() => playback.onSelectFork(parent)}
           >
-            返回《{playback.parent.title}》
+            返回《{parent.title}》
           </Button>
         )}
         <span
@@ -147,9 +150,21 @@ export function FlowActiveBanner({
         <strong className="min-w-0 truncate" title={flow.storyTitle}>
           {flow.storyTitle}
         </strong>
-        <span className="shrink-0 text-workbench-muted tabular-nums">
-          {step ? `${step.label}/${count}` : `${count} 步`}
-        </span>
+        {step && activeStep !== null ? (
+          <Button
+            variant="ghost"
+            size="xs"
+            aria-label="返回业务流全景"
+            title="返回业务流全景"
+            onClick={() => onSelectStep(null)}
+          >
+            {step.label}/{count}
+          </Button>
+        ) : (
+          <span className="shrink-0 text-workbench-muted tabular-nums">
+            {step ? `${step.label}/${count}` : `${count} 步`}
+          </span>
+        )}
         <Button
           type="button"
           variant="ghost"

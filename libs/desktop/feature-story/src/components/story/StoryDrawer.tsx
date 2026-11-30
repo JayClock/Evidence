@@ -12,6 +12,7 @@ interface StoryDrawerProps {
   view: StoryView;
   onViewChange: (view: StoryView) => void;
   inspectorContent?: ReactNode;
+  flowTitle?: string;
   collapsed?: boolean;
   pendingPersistence?: boolean;
   externalConflict?: boolean;
@@ -30,6 +31,7 @@ export const StoryDrawer = ({
   view,
   onViewChange: setView,
   inspectorContent,
+  flowTitle,
   collapsed = false,
   pendingPersistence = false,
   externalConflict = false,
@@ -64,7 +66,7 @@ export const StoryDrawer = ({
       <header className="flex min-h-11 shrink-0 flex-wrap items-center justify-between gap-2 border-b border-workbench-border bg-workbench-background px-3 py-2">
         <div className="flex min-w-0 flex-1 flex-wrap items-center gap-2">
           <h2 className="break-words text-sm font-semibold">
-            {playback.projection?.storyTitle ?? '业务故事'}
+            {flowTitle ?? playback.projection?.storyTitle ?? '业务故事'}
           </h2>
           {step ? (
             <Badge>
