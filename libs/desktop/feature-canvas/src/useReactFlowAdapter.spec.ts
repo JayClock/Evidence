@@ -56,10 +56,10 @@ describe('convertLayoutToReactFlow', () => {
       highlightedNodeIds: new Set(['role.buyer']),
       hoveredEdgeId: 'relation.buyer-plays-role',
     });
-    const active = result.edges.find(
+    const muted = result.edges.find(
       (e) => e.id === 'relation.confirmation-references-request',
     )!;
-    expect(active).toMatchObject({
+    expect(muted).toMatchObject({
       zIndex: 5,
       data: {
         hoverRole: null,
@@ -68,6 +68,10 @@ describe('convertLayoutToReactFlow', () => {
         flowOverlay: { reversed: true, role: 'primary' },
       },
     });
+    const current = convert({ flowHighlight, activeFlowStep: 3 }).edges.find(
+      (edge) => edge.id === muted.id,
+    )!;
+    expect(current.zIndex).toBeGreaterThan(muted.zIndex!);
     expect(
       result.edges.find((e) => e.id === 'relation.buyer-plays-role'),
     ).toMatchObject({

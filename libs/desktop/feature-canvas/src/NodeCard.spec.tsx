@@ -42,7 +42,7 @@ describe('business card summaries', () => {
       />,
     );
     const card = screen.getByRole('button', { name: /交付确认/ });
-    expect(card).toHaveStyle({ opacity: '0.48' });
+    expect(card).toHaveStyle({ opacity: '0.55' });
     for (const label of ['起', '终', '分叉 #1', '✕ 409'])
       expect(within(card).getByText(label)).toBeVisible();
     expect(screen.getByRole('button', { name: '步骤 2' })).toBeVisible();

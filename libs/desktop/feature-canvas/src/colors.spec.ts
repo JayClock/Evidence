@@ -1,5 +1,9 @@
 import { expect, it } from 'vitest';
-import { CATEGORY_TOKENS, ROLE_BADGE_STYLE } from './colors';
+import {
+  CATEGORY_TOKENS,
+  FLOW_HIGHLIGHT_STYLES,
+  ROLE_BADGE_STYLE,
+} from './colors';
 
 // WCAG relative luminance for the palette's six-digit sRGB colors.
 function luminance(hex: string) {
@@ -33,3 +37,12 @@ it('keeps small responsibility labels legible on amber', () => {
     contrastRatio(ROLE_BADGE_STYLE.text, ROLE_BADGE_STYLE.fill),
   ).toBeGreaterThanOrEqual(8);
 });
+
+it.each(['primary', 'shared', 'breach', 'negative'] as const)(
+  'keeps white step numbers legible on the %s flow color',
+  (role) => {
+    expect(
+      contrastRatio('#ffffff', FLOW_HIGHLIGHT_STYLES[role]),
+    ).toBeGreaterThanOrEqual(4.5);
+  },
+);

@@ -1,7 +1,7 @@
 import { fireEvent, render, screen } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { BusinessLegend } from './BusinessLegend';
-import { CATEGORY_TOKENS } from './colors';
+import { CATEGORY_TOKENS, FLOW_HIGHLIGHT_STYLES } from './colors';
 import { pointOnRoute } from './edgeLabels';
 
 describe('BusinessLegend', () => {
@@ -60,6 +60,27 @@ describe('BusinessLegend', () => {
     const { container } = render(<BusinessLegend compact />);
     expect(container.firstChild).toHaveClass('top-[76px]', 'max-h-[35%]');
     expect(container.firstChild).not.toHaveClass('bottom-16');
+  });
+
+  it('describes each flow color, line pattern and rejection mark', () => {
+    render(<BusinessLegend />);
+    fireEvent.click(screen.getByRole('button', { name: '图例说明' }));
+    expect(screen.getByRole('heading', { name: '业务流高亮' })).toBeVisible();
+    for (const [role, label, dash] of [
+      ['primary', '正常主流程（钴蓝实线）', null],
+      ['shared', '共享前置段（灰蓝实线）', null],
+      ['breach', '违约分支（深朱橙长虚线）', '8 4'],
+      ['negative', '负向拒绝（警示红短虚线 + ✕）', '4 4'],
+    ] as const) {
+      const sample = screen.getByText(label).previousElementSibling!;
+      expect(sample).toBeVisible();
+      expect(sample).toHaveAttribute('aria-hidden', 'true');
+      expect(sample).toHaveStyle({ color: FLOW_HIGHLIGHT_STYLES[role] });
+      expect(
+        sample.querySelector('path')!.getAttribute('stroke-dasharray'),
+      ).toBe(dash);
+      expect(sample.textContent).toBe(role === 'negative' ? '✕' : '');
+    }
   });
 
   it('works when preference storage is unavailable', () => {

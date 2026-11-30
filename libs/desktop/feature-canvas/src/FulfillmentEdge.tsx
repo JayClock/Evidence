@@ -1,7 +1,11 @@
 import { EdgeLabelRenderer, useStore, type EdgeProps } from '@xyflow/react';
 
 import { useCanvasInteraction } from './CanvasInteractionContext';
-import { EDGE_STYLES, FLOW_HIGHLIGHT_STYLES } from './colors';
+import {
+  EDGE_STYLES,
+  FLOW_HIGHLIGHT_STYLES,
+  flowStrokeDasharray,
+} from './colors';
 import { longestSegmentMidpoint, pointOnRoute } from './edgeLabels';
 import { FlowSequenceBadge } from './FlowSequenceBadge';
 import type { FulfillmentFlowEdge } from './useReactFlowAdapter';
@@ -43,6 +47,7 @@ export const FulfillmentEdge = ({ data }: EdgeProps<FulfillmentFlowEdge>) => {
 
   const midpoint = pointOnRoute(edge.points, 0.5);
   const direction = activeVisit ?? flowOverlay;
+  const activeSegment = !!flowOverlay && !stepMuted;
   const route = direction?.reversed ? [...edge.points].reverse() : edge.points;
   const tip = route.at(-1);
   const points = route.map((point) => `${point.x},${point.y}`).join(' ');
@@ -91,6 +96,19 @@ export const FulfillmentEdge = ({ data }: EdgeProps<FulfillmentFlowEdge>) => {
           data-edge-diagnostic={edge.relationshipId}
         />
       )}
+      {activeSegment && (
+        <polyline
+          aria-hidden="true"
+          pointerEvents="none"
+          points={points}
+          fill="none"
+          stroke="white"
+          strokeWidth={FLOW_HIGHLIGHT_STYLES.haloWidth}
+          strokeLinecap="round"
+          strokeLinejoin="round"
+          vectorEffect="non-scaling-stroke"
+        />
+      )}
       <polyline
         points={points}
         fill="none"
@@ -100,7 +118,11 @@ export const FulfillmentEdge = ({ data }: EdgeProps<FulfillmentFlowEdge>) => {
           highlighted || hovered ? EDGE_STYLES.activeWidth : EDGE_STYLES.width
         }
         strokeDasharray={
-          !flowOverlay && edge.dashed ? EDGE_STYLES.dashed : undefined
+          direction
+            ? flowStrokeDasharray(direction.role)
+            : edge.dashed
+              ? EDGE_STYLES.dashed
+              : undefined
         }
         style={{
           pointerEvents: interactive ? 'stroke' : 'none',
@@ -111,7 +133,7 @@ export const FulfillmentEdge = ({ data }: EdgeProps<FulfillmentFlowEdge>) => {
         onMouseEnter={() => interactive && onHoverEdge(edge.relationshipId)}
         onMouseLeave={() => interactive && onHoverEdge(null)}
       />
-      {flowOverlay && !stepMuted && (
+      {activeSegment && direction?.role !== 'negative' && (
         <polyline
           aria-hidden="true"
           points={points}
@@ -121,10 +143,11 @@ export const FulfillmentEdge = ({ data }: EdgeProps<FulfillmentFlowEdge>) => {
           vectorEffect="non-scaling-stroke"
           strokeDasharray="3 17"
           strokeLinecap="round"
+          opacity={direction?.role === 'shared' ? 0.5 : undefined}
           className="pointer-events-none hidden motion-safe:block motion-safe:animate-[evidence-flow-travel_1s_linear_infinite]"
         />
       )}
-      {(flowOverlay || edge.arrow) && (
+      {(flowOverlay || edge.arrow) && !direction?.blocked && (
         <EndArrow points={route} color={stroke} />
       )}
       {tip && direction?.blocked && (

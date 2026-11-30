@@ -273,7 +273,8 @@ export const convertLayoutToReactFlow = ({
       targetHandle: 'target',
       selectable: false,
       focusable: false,
-      zIndex: highlighted ? 5 : 2,
+      // Muted crossings must paint below the current step's white casing.
+      zIndex: activeVisit ? 6 : highlighted ? 5 : 2,
       data: {
         edge,
         flowOverlay,

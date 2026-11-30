@@ -24,9 +24,9 @@ const flow = computeFlowHighlight({
 
 describe('FlowActiveBanner', () => {
   it.each([
-    ['primary', '#059669'],
-    ['breach_branch', '#dc2626'],
-    ['negative', '#b91c1c'],
+    ['primary', '#2563eb'],
+    ['breach_branch', '#c2410c'],
+    ['negative', '#dc2626'],
   ] as const)('names and colors a %s flow', (kind, color) => {
     render(
       <FlowActiveBanner

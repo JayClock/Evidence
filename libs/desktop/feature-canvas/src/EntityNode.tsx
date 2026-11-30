@@ -46,6 +46,9 @@ export const EntityNode = ({ data }: NodeProps<EntityFlowNode>) => {
   const collapsed = placeholders?.get(entity.id);
   const overlay = data.flowOverlay;
   const fallbackSteps = data.fallbackSteps;
+  const fallbackStep =
+    fallbackSteps.find((step) => step.sequence === activeFlowStep) ??
+    fallbackSteps[0];
   const decorationOpacity =
     flowActive && data.dimmed
       ? FLOW_HIGHLIGHT_STYLES.dimOpacity
@@ -81,10 +84,10 @@ export const EntityNode = ({ data }: NodeProps<EntityFlowNode>) => {
       flowOverlay={overlay}
       stepMuted={data.stepMuted}
       sequenceBadge={
-        overlay && fallbackSteps.length ? (
+        fallbackStep ? (
           <FlowSequenceBadge
             steps={fallbackSteps}
-            color={FLOW_HIGHLIGHT_STYLES[overlay.role]}
+            color={FLOW_HIGHLIGHT_STYLES[fallbackStep.role]}
             collapsedContextIds={[
               ...new Set(
                 fallbackSteps.flatMap((s) =>

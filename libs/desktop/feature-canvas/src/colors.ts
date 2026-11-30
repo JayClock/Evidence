@@ -1,7 +1,9 @@
 import type {
   EntityAST,
+  StoryKind,
   TerminalRemedyKind,
 } from '@evidence-poc/evidence-schema';
+import type { FlowSegmentRole } from '@evidence-poc/evidence-canvas-interaction';
 import {
   CONTEXT_KIND_LABELS,
   EVIDENCE_KIND_LABELS,
@@ -68,13 +70,28 @@ export const EDGE_STYLES = {
 } as const;
 
 export const FLOW_HIGHLIGHT_STYLES = {
-  shared: '#475569',
-  primary: '#059669',
-  breach: '#dc2626',
-  negative: '#b91c1c',
+  primary: '#2563eb',
+  shared: '#64748b',
+  breach: '#c2410c',
+  negative: '#dc2626',
+  haloWidth: 5.5,
+  breachDash: '8 4',
+  negativeDash: '4 4',
   dimOpacity: 0.15,
-  flowStepDimOpacity: 0.48,
+  flowStepDimOpacity: 0.55,
 } as const;
+
+export const FLOW_KIND_TO_ROLE = {
+  primary: 'primary',
+  breach_branch: 'breach',
+  negative: 'negative',
+} as const satisfies Record<StoryKind, FlowSegmentRole>;
+
+export function flowStrokeDasharray(role: FlowSegmentRole): string | undefined {
+  if (role === 'breach') return FLOW_HIGHLIGHT_STYLES.breachDash;
+  if (role === 'negative') return FLOW_HIGHLIGHT_STYLES.negativeDash;
+  return undefined;
+}
 
 export const TERMINAL_REMEDY_LABELS = {
   lawsuit: '诉讼',

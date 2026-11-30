@@ -3,7 +3,7 @@ import { ArrowLeft, ArrowRight, X } from 'lucide-react';
 import { Button } from '@evidence-poc/desktop-ui-kit';
 import type { FlowHighlightResult } from '@evidence-poc/evidence-canvas-interaction';
 import { STORY_KIND_LABELS } from '@evidence-poc/evidence-schema';
-import { FLOW_HIGHLIGHT_STYLES } from './colors';
+import { FLOW_HIGHLIGHT_STYLES, FLOW_KIND_TO_ROLE } from './colors';
 
 export function FlowActiveBanner({
   flow,
@@ -64,8 +64,8 @@ export function FlowActiveBanner({
     window.addEventListener('keydown', listener);
     return () => window.removeEventListener('keydown', listener);
   }, [shortcuts]);
-  const kind = flow.storyKind === 'breach_branch' ? 'breach' : flow.storyKind;
-  const kindLabel = STORY_KIND_LABELS[flow.storyKind];
+  const kind = flow.storyKind;
+  const kindLabel = STORY_KIND_LABELS[kind];
   return (
     <div
       role="group"
@@ -76,7 +76,9 @@ export function FlowActiveBanner({
       <div className="flex max-w-full items-center gap-1 rounded-full border border-workbench-border bg-evidence-panel px-2 py-1 shadow-hud">
         <span
           className="size-2 shrink-0 rounded-full"
-          style={{ backgroundColor: FLOW_HIGHLIGHT_STYLES[kind] }}
+          style={{
+            backgroundColor: FLOW_HIGHLIGHT_STYLES[FLOW_KIND_TO_ROLE[kind]],
+          }}
           title={kindLabel}
         >
           <span className="sr-only">{kindLabel}</span>

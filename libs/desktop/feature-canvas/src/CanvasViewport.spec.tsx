@@ -112,6 +112,16 @@ describe('CanvasViewport', () => {
     const story = doc.stories[0]!;
     story.kind = 'negative';
     story.steps[2]!.expectedStatus = 409;
+    doc.relationships.push({
+      type: 'relationship',
+      kind: 'references',
+      id: 'request-contract',
+      sourceRef: 'evidence.request',
+      targetRef: 'evidence.contract',
+      label: '依据采购协议',
+    });
+    const graph = createDomainGraph(doc);
+    const layout = computeFulfillmentLayout(graph, 'standard');
     const flow = computeFlowHighlight({
       graph,
       layout,
@@ -155,22 +165,50 @@ describe('CanvasViewport', () => {
     const route = layout.edgeById.get(
       'relation.confirmation-references-request',
     )!.points;
-    expect(edge.querySelector('[data-edge-line]')).toHaveAttribute(
+    const line = edge.querySelector('[data-edge-line]')!;
+    expect(line).toHaveAttribute(
       'points',
       [...route]
         .reverse()
         .map((p) => `${p.x},${p.y}`)
         .join(' '),
     );
-    expect(
-      edge.querySelector('[data-edge-arrow]')?.getAttribute('transform'),
-    ).toContain(`translate(${route[0]!.x}, ${route[0]!.y})`);
-    expect(edge).toHaveTextContent('✕');
+    expect(line).toHaveAttribute('stroke', '#dc2626');
+    expect(line).toHaveAttribute('stroke-dasharray', '4 4');
+    const halo = line.previousElementSibling!;
+    expect(halo.tagName).toBe('polyline');
+    expect(halo).toHaveAttribute('points', line.getAttribute('points'));
+    expect(halo).toHaveAttribute('stroke', 'white');
+    expect(halo).toHaveAttribute('stroke-width', '5.5');
+    expect(halo).toHaveAttribute('vector-effect', 'non-scaling-stroke');
+    expect(halo).not.toHaveAttribute('stroke-dasharray');
+    expect(halo).toHaveAttribute('pointer-events', 'none');
+    const stop = edge.querySelector('text')!;
+    expect(stop).toHaveTextContent('✕');
+    expect(stop.parentElement).toHaveAttribute(
+      'transform',
+      `translate(${route[0]!.x}, ${route[0]!.y})`,
+    );
+    const primary = container.querySelector(
+      '[data-edge-id="request-contract"]',
+    )!;
+    expect(primary.querySelector('[data-edge-line]')).toHaveAttribute(
+      'stroke',
+      '#2563eb',
+    );
+    expect(primary.querySelector('[data-edge-line]')).not.toHaveAttribute(
+      'stroke-dasharray',
+    );
+    expect(primary.querySelector('[data-edge-arrow]')).toHaveAttribute(
+      'fill',
+      '#2563eb',
+    );
     expect(container.querySelector('[data-hover-role]')).toBeNull();
     expect(
       container.querySelector('[data-node-id="thing.inventory"]'),
     ).toHaveStyle({ opacity: '0.15' });
     const badge = screen.getByRole('button', { name: '步骤 3' });
+    expect(badge).toHaveStyle({ backgroundColor: '#dc2626' });
     expect(
       Number(
         container
@@ -199,15 +237,76 @@ describe('CanvasViewport', () => {
     );
     expect(
       container.querySelector('[data-node-id="evidence.contract"]'),
-    ).toHaveStyle({ opacity: '0.48' });
+    ).toHaveStyle({ opacity: '0.55' });
+    expect(primary).toHaveAttribute('opacity', '0.55');
+    expect(primary.querySelector('polyline[stroke="white"]')).toBeNull();
     fireEvent.keyDown(window, { key: 'ArrowLeft' });
     expect(screen.getByText('2/3')).toBeVisible();
+    expect(edge.querySelector('polyline[stroke="white"]')).toBeNull();
     fireEvent.keyDown(window, { key: 'Escape' });
     expect(screen.queryByRole('group', { name: '当前业务流' })).toBeNull();
     expect(
       container.querySelector('[data-hover-role="plays_role"]'),
     ).toBeInTheDocument();
   });
+
+  it.each([
+    [null, '#c2410c', '8 4'],
+    [3, '#64748b', null],
+  ] as const)(
+    'styles a revisited branch edge for the focused step %s',
+    (activeFlowStep, color, dash) => {
+      const doc = createDesktopStoryFixture();
+      const main = doc.stories[0]!;
+      const branch = {
+        ...main,
+        id: 'retry',
+        kind: 'breach_branch' as const,
+        forkedFrom: { storyId: main.id, stepId: 'step-3' },
+        steps: [
+          {
+            ...main.steps[1]!,
+            id: 'retry-request',
+            sequence: 1,
+            activity: '重新交付',
+            basedOn: [],
+          },
+        ],
+      };
+      doc.stories.push(branch);
+      const flowHighlight = computeFlowHighlight({
+        graph,
+        layout,
+        story: branch,
+        resolvedSteps: resolveStorySteps(doc, branch.id),
+      });
+      const { container } = setup({
+        document: doc,
+        flowHighlight,
+        activeFlowStep,
+      });
+      const edge = container.querySelector(
+        '[data-edge-id="relation.confirmation-references-request"]',
+      )!;
+      const line = edge.querySelector('[data-edge-line]')!;
+      expect(line).toHaveAttribute('stroke', color);
+      expect(line.getAttribute('stroke-dasharray')).toBe(dash);
+      expect(line.previousElementSibling).toHaveAttribute(
+        'stroke-width',
+        '5.5',
+      );
+      expect(edge.querySelector('[data-edge-arrow]')).toHaveAttribute(
+        'fill',
+        color,
+      );
+      expect(screen.getByRole('button', { name: '步骤 3, 4' })).toHaveStyle({
+        backgroundColor: color,
+      });
+      expect(screen.getByRole('button', { name: '步骤 2' })).toHaveStyle({
+        backgroundColor: '#64748b',
+      });
+    },
+  );
 
   it('expands the correct contract when a folded range badge is activated', () => {
     const doc = createDesktopStoryFixture();
