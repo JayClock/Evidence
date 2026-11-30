@@ -5486,6 +5486,11 @@
                         ]
                       },
                       "_links": {
+                        "next:doc-procurement-contract": {
+                          "href": "/doc-procurement-contracts",
+                          "method": "POST",
+                          "templated": false
+                        },
                         "next:doc-supplier-proposal": {
                           "href": "/doc-sourcing-rfps/{rfpId}/doc-supplier-proposal",
                           "method": "POST",
@@ -5504,6 +5509,11 @@
                   "$ref": "#/components/schemas/doc-sourcing-rfpCollection"
                 },
                 "x-evidence-link-templates": {
+                  "next:doc-procurement-contract": {
+                    "href": "/doc-procurement-contracts",
+                    "method": "POST",
+                    "templated": false
+                  },
                   "next:doc-supplier-proposal": {
                     "href": "/doc-sourcing-rfps/{rfpId}/doc-supplier-proposal",
                     "method": "POST",
@@ -5597,6 +5607,11 @@
                     "summary": "happy-path#step-1",
                     "value": {
                       "_links": {
+                        "next:doc-procurement-contract": {
+                          "href": "/doc-procurement-contracts",
+                          "method": "POST",
+                          "templated": false
+                        },
                         "next:doc-supplier-proposal": {
                           "href": "/doc-sourcing-rfps/{rfpId}/doc-supplier-proposal",
                           "method": "POST",
@@ -5620,6 +5635,11 @@
                   "$ref": "#/components/schemas/doc-sourcing-rfp"
                 },
                 "x-evidence-link-templates": {
+                  "next:doc-procurement-contract": {
+                    "href": "/doc-procurement-contracts",
+                    "method": "POST",
+                    "templated": false
+                  },
                   "next:doc-supplier-proposal": {
                     "href": "/doc-sourcing-rfps/{rfpId}/doc-supplier-proposal",
                     "method": "POST",
@@ -5686,6 +5706,11 @@
                     "summary": "happy-path#step-1",
                     "value": {
                       "_links": {
+                        "next:doc-procurement-contract": {
+                          "href": "/doc-procurement-contracts",
+                          "method": "POST",
+                          "templated": false
+                        },
                         "next:doc-supplier-proposal": {
                           "href": "/doc-sourcing-rfps/{rfpId}/doc-supplier-proposal",
                           "method": "POST",
@@ -5709,6 +5734,11 @@
                   "$ref": "#/components/schemas/doc-sourcing-rfp"
                 },
                 "x-evidence-link-templates": {
+                  "next:doc-procurement-contract": {
+                    "href": "/doc-procurement-contracts",
+                    "method": "POST",
+                    "templated": false
+                  },
                   "next:doc-supplier-proposal": {
                     "href": "/doc-sourcing-rfps/{rfpId}/doc-supplier-proposal",
                     "method": "POST",

@@ -100,10 +100,37 @@ describe('full-spectrum procurement golden model', () => {
     expect(
       plays.every((r) => !r.sourceCardinality && !r.targetCardinality),
     ).toBe(true);
+    const boundaryRoles = new Set(
+      model.entities
+        .filter(
+          (e) =>
+            e.category === 'role' &&
+            ['domain', 'third_party', 'context'].includes(e.kind),
+        )
+        .map((e) => e.id),
+    );
+    const references = model.relationships.filter(
+      (r) => r.kind === 'references',
+    );
+    const associations = references.filter((r) =>
+      boundaryRoles.has(r.targetRef),
+    );
+    expect(new Set(associations.map((r) => r.targetRef))).toEqual(
+      boundaryRoles,
+    );
     expect(
-      model.relationships
-        .filter((r) => r.kind === 'references')
+      associations.every((r) => !r.sourceCardinality && !r.targetCardinality),
+    ).toBe(true);
+    expect(
+      references
+        .filter((r) => !boundaryRoles.has(r.targetRef))
         .every((r) => r.sourceCardinality && r.targetCardinality),
     ).toBe(true);
+    expect(references).toContainEqual(
+      expect.objectContaining({
+        sourceRef: 'doc-procurement-contract',
+        targetRef: 'doc-sourcing-rfp',
+      }),
+    );
   });
 });
