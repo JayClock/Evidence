@@ -25,7 +25,7 @@ const DIAGNOSTIC_COLOR = {
  * goes, React Flow decides how the viewport moves under it.
  */
 export const FulfillmentEdge = ({ data }: EdgeProps<FulfillmentFlowEdge>) => {
-  const { onHoverEdge, flowActive } = useCanvasInteraction();
+  const { onHoverEdge, flowActive, isPlaying } = useCanvasInteraction();
 
   if (data === undefined) return null;
 
@@ -47,26 +47,38 @@ export const FulfillmentEdge = ({ data }: EdgeProps<FulfillmentFlowEdge>) => {
 
   const midpoint = pointOnRoute(edge.points, 0.5);
   const direction = activeVisit ?? flowOverlay;
-  const activeSegment = !!flowOverlay && !stepMuted;
+  const sideLink = flowOverlay?.participantLink;
+  const progress = flowOverlay?.progressState;
+  const activeSegment = !!flowOverlay && !sideLink && !stepMuted;
   const route = direction?.reversed ? [...edge.points].reverse() : edge.points;
   const tip = route.at(-1);
   const points = route.map((point) => `${point.x},${point.y}`).join(' ');
-  const badgePoint = flowOverlay && longestSegmentMidpoint(edge.points);
-  const stroke = direction
-    ? FLOW_HIGHLIGHT_STYLES[direction.role]
-    : hoverRole
-      ? EDGE_STYLES[hoverRole]
-      : edge.kind === 'role_refs'
-        ? EDGE_STYLES.role_refs
-        : EDGE_STYLES.stroke;
+  const badgePoint = flowOverlay?.badges.length
+    ? longestSegmentMidpoint(edge.points)
+    : undefined;
+  const stroke = sideLink
+    ? EDGE_STYLES.plays_role
+    : progress === 'blocked'
+      ? FLOW_HIGHLIGHT_STYLES.frozenStroke
+      : direction
+        ? FLOW_HIGHLIGHT_STYLES[direction.role]
+        : hoverRole
+          ? EDGE_STYLES[hoverRole]
+          : edge.kind === 'role_refs'
+            ? EDGE_STYLES.role_refs
+            : EDGE_STYLES.stroke;
   const opacity =
     outOfScope || (flowActive && dimmed)
       ? FLOW_HIGHLIGHT_STYLES.dimOpacity
-      : stepMuted
-        ? FLOW_HIGHLIGHT_STYLES.flowStepDimOpacity
-        : dimmed
-          ? 0.16
-          : 1;
+      : sideLink
+        ? 1
+        : progress
+          ? FLOW_HIGHLIGHT_STYLES[progress]
+          : stepMuted
+            ? FLOW_HIGHLIGHT_STYLES.flowStepDimOpacity
+            : dimmed
+              ? 0.16
+              : 1;
   const interactive = !outOfScope;
 
   return (
@@ -75,6 +87,8 @@ export const FulfillmentEdge = ({ data }: EdgeProps<FulfillmentFlowEdge>) => {
       data-edge-kind={edge.kind}
       data-hover-role={hoverRole ?? undefined}
       data-flow-role={direction?.role}
+      data-flow-progress={progress}
+      data-participant-link={sideLink}
       opacity={opacity}
       tabIndex={interactive && hiddenLabels ? 0 : undefined}
       aria-label={
@@ -115,14 +129,26 @@ export const FulfillmentEdge = ({ data }: EdgeProps<FulfillmentFlowEdge>) => {
         stroke={stroke}
         vectorEffect={flowOverlay ? 'non-scaling-stroke' : undefined}
         strokeWidth={
-          highlighted || hovered ? EDGE_STYLES.activeWidth : EDGE_STYLES.width
+          sideLink
+            ? 1.5
+            : highlighted || hovered
+              ? EDGE_STYLES.activeWidth
+              : EDGE_STYLES.width
         }
         strokeDasharray={
-          direction
-            ? flowStrokeDasharray(direction.role)
-            : edge.dashed
-              ? EDGE_STYLES.dashed
-              : undefined
+          sideLink
+            ? EDGE_STYLES.dashed
+            : progress === 'blocked'
+              ? FLOW_HIGHLIGHT_STYLES.frozenDash
+              : progress === 'upcoming'
+                ? EDGE_STYLES.dashed
+                : progress === 'completed'
+                  ? undefined
+                  : direction
+                    ? flowStrokeDasharray(direction.role)
+                    : edge.dashed
+                      ? EDGE_STYLES.dashed
+                      : undefined
         }
         style={{
           pointerEvents: interactive ? 'stroke' : 'none',
@@ -145,6 +171,9 @@ export const FulfillmentEdge = ({ data }: EdgeProps<FulfillmentFlowEdge>) => {
           strokeLinecap="round"
           opacity={direction?.role === 'shared' ? 0.5 : undefined}
           className="pointer-events-none hidden motion-safe:block motion-safe:animate-[evidence-flow-travel_1s_linear_infinite]"
+          style={{
+            animationIterationCount: progress && !isPlaying ? 1 : undefined,
+          }}
         />
       )}
       {(flowOverlay || edge.arrow) && !direction?.blocked && (

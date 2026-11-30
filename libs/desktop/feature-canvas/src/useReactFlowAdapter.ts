@@ -222,8 +222,11 @@ export const convertLayoutToReactFlow = ({
             : [],
         stepMuted:
           !!flowOverlay &&
-          activeFlowStep !== null &&
-          !flowOverlay.sequences.includes(activeFlowStep),
+          !flowOverlay.participantRole &&
+          (flowOverlay.progressState
+            ? flowOverlay.progressState !== 'active'
+            : activeFlowStep !== null &&
+              !flowOverlay.sequences.includes(activeFlowStep)),
         dimmed: dimUnrelated && !highlighted,
         outOfScope,
       },
@@ -279,7 +282,12 @@ export const convertLayoutToReactFlow = ({
         edge,
         flowOverlay,
         activeVisit,
-        stepMuted: !!flowOverlay && activeFlowStep !== null && !activeVisit,
+        stepMuted:
+          !!flowOverlay &&
+          !flowOverlay.participantLink &&
+          (flowOverlay.progressState
+            ? flowOverlay.progressState !== 'active'
+            : activeFlowStep !== null && !activeVisit),
         label: relationship?.label ?? edge.label,
         hiddenLabels: hiddenLabels?.get(edge.relationshipId),
         hoverRole,

@@ -2,6 +2,7 @@ import { createContext, useContext } from 'react';
 
 import type {
   CanvasViewMode,
+  FlowForkChip,
   CollapsedContextProjection,
 } from '@evidence-poc/evidence-canvas-interaction';
 import type { CanvasEvidenceClarification } from './EvidenceInquiryPopover';
@@ -9,6 +10,8 @@ import type { CanvasEvidenceClarification } from './EvidenceInquiryPopover';
 export interface CanvasInteraction {
   viewMode: CanvasViewMode;
   flowActive: boolean;
+  isPlaying?: boolean;
+  onSelectFork?: (fork: FlowForkChip) => void;
   activeFlowStep: number | null;
   onSelectFlowStep: (sequence: number | null) => void;
   onPreviewFlowStep: (sequence: number | null) => void;

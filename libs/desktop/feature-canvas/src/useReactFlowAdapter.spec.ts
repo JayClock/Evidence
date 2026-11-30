@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import {
+  applySimulationToFlowHighlight,
   computeContextScope,
   computeFlowHighlight,
   computeFulfillmentLayout,
@@ -87,6 +88,42 @@ describe('convertLayoutToReactFlow', () => {
     expect(result.nodes.find((n) => n.id === 'role.buyer')?.data).toMatchObject(
       { highlighted: false, dimmed: true },
     );
+  });
+  it('keeps current side roles lit and carries temporal progress independently of selection', () => {
+    const doc = createDesktopStoryFixture();
+    const story = doc.stories[0]!;
+    const flow = computeFlowHighlight({
+      graph,
+      layout,
+      story,
+      resolvedSteps: resolveStorySteps(doc, story.id),
+    });
+    const flowHighlight = applySimulationToFlowHighlight(flow, {
+      activeStep: 1,
+      blockedScenes: new Set([3]),
+      triggeredRuleCount: 0,
+      breachedStep: null,
+      forksByStep: new Map(),
+    });
+    const { edges, nodes } = convert({ flowHighlight, activeFlowStep: 1 });
+    expect(nodes.find((n) => n.id === 'role.buyer')?.data).toMatchObject({
+      stepMuted: false,
+      dimmed: false,
+      flowOverlay: { participantRole: 'actor' },
+    });
+    expect(
+      nodes.find((n) => n.id === 'evidence.request')?.data.flowOverlay,
+    ).toMatchObject({ progressState: 'upcoming' });
+    expect(
+      edges.find((e) => e.id === 'relation.buyer-plays-role')?.data,
+    ).toMatchObject({
+      stepMuted: false,
+      flowOverlay: { participantLink: 'party_link' },
+    });
+    expect(
+      edges.find((e) => e.id === 'relation.confirmation-references-request')
+        ?.data?.flowOverlay?.progressState,
+    ).toBe('blocked');
   });
   it('adopts nested Contexts and binds relationships whose endpoint is a Context', () => {
     const nestedDocument = createDesktopFixture();

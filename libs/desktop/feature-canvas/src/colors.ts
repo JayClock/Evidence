@@ -3,7 +3,10 @@ import type {
   StoryKind,
   TerminalRemedyKind,
 } from '@evidence-poc/evidence-schema';
-import type { FlowSegmentRole } from '@evidence-poc/evidence-canvas-interaction';
+import type {
+  FlowSegmentRole,
+  FlowNodeOverlay,
+} from '@evidence-poc/evidence-canvas-interaction';
 import {
   CONTEXT_KIND_LABELS,
   EVIDENCE_KIND_LABELS,
@@ -79,7 +82,30 @@ export const FLOW_HIGHLIGHT_STYLES = {
   negativeDash: '4 4',
   dimOpacity: 0.15,
   flowStepDimOpacity: 0.55,
+  completed: 0.65,
+  active: 1,
+  upcoming: 0.3,
+  blocked: 0.25,
+  actorMember: 0.48,
+  party: 0.85,
+  actorRing: '#925b08',
+  recipientRing: '#6553a0',
+  frozenStroke: '#64748b',
+  frozenDash: '3 5',
 } as const;
+
+export function flowNodeOpacity(
+  overlay: FlowNodeOverlay | undefined,
+  muted: boolean,
+) {
+  const role = overlay?.participantRole;
+  if (role === 'actor' || role === 'recipient') return 1;
+  if (role === 'party') return FLOW_HIGHLIGHT_STYLES.party;
+  if (overlay?.progressState)
+    return FLOW_HIGHLIGHT_STYLES[overlay.progressState];
+  if (role === 'flow_member') return FLOW_HIGHLIGHT_STYLES.actorMember;
+  return muted ? FLOW_HIGHLIGHT_STYLES.flowStepDimOpacity : undefined;
+}
 
 export const FLOW_KIND_TO_ROLE = {
   primary: 'primary',

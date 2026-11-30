@@ -5,7 +5,7 @@ import { useCanvasInteraction } from './CanvasInteractionContext';
 import { NodeCard } from './NodeCard';
 import { EvidenceInquiryPopover } from './EvidenceInquiryPopover';
 import { FlowSequenceBadge } from './FlowSequenceBadge';
-import { FLOW_HIGHLIGHT_STYLES } from './colors';
+import { flowNodeOpacity, FLOW_HIGHLIGHT_STYLES } from './colors';
 import type { ContextFlowNode, EntityFlowNode } from './useReactFlowAdapter';
 
 const EdgeHandles = () => (
@@ -40,6 +40,7 @@ export const EntityNode = ({ data }: NodeProps<EntityFlowNode>) => {
     flowActive,
     activeFlowStep,
     onSelectFlowStep,
+    onSelectFork,
     onPreviewFlowStep,
   } = useCanvasInteraction();
   const { entity, box } = data.node;
@@ -52,9 +53,7 @@ export const EntityNode = ({ data }: NodeProps<EntityFlowNode>) => {
   const decorationOpacity =
     flowActive && data.dimmed
       ? FLOW_HIGHLIGHT_STYLES.dimOpacity
-      : data.stepMuted
-        ? FLOW_HIGHLIGHT_STYLES.flowStepDimOpacity
-        : undefined;
+      : flowNodeOpacity(overlay, data.stepMuted);
   const sequences = overlay?.sequences ?? [];
   const currentStep =
     activeFlowStep !== null && sequences.includes(activeFlowStep)
@@ -176,6 +175,23 @@ export const EntityNode = ({ data }: NodeProps<EntityFlowNode>) => {
               创建合约上下文
             </Button>
           )}
+        </div>
+      )}
+      {!!overlay?.forks?.length && onSelectFork && !data.outOfScope && (
+        <div className="nodrag nopan absolute top-full left-0 z-2 mt-1 flex max-w-full flex-col items-start gap-0.5">
+          {overlay.forks.map((fork) => (
+            <Button
+              key={fork.flowId}
+              type="button"
+              variant="outline"
+              size="xs"
+              className="max-w-full"
+              title={fork.reason ?? fork.title}
+              onClick={() => onSelectFork(fork)}
+            >
+              <span className="truncate">分支 · {fork.title}</span>
+            </Button>
+          ))}
         </div>
       )}
       <EdgeHandles />

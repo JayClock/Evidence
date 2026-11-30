@@ -9,6 +9,7 @@ import {
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { getViewportForBounds } from '@xyflow/react';
 import {
+  applySimulationToFlowHighlight,
   collapseContextProjection,
   computeContextScope,
   computeFlowHighlight,
@@ -143,7 +144,17 @@ describe('CanvasViewport', () => {
           zoomCommand={null}
           onSelect={vi.fn()}
           onClearSelection={vi.fn()}
-          flowHighlight={focused ? flow : null}
+          flowHighlight={
+            focused
+              ? applySimulationToFlowHighlight(flow, {
+                  activeStep: active,
+                  blockedScenes: new Set(),
+                  breachedStep: null,
+                  triggeredRuleCount: 0,
+                  forksByStep: new Map(),
+                })
+              : null
+          }
           activeFlowStep={active}
           previewFlowStep={preview}
           onSelectFlowStep={setActive}
@@ -229,16 +240,16 @@ describe('CanvasViewport', () => {
     expect(viewportTransform(container)).toBe(initial);
     fireEvent.click(badge);
     fireEvent.mouseLeave(badge);
-    const box = layout.nodeById.get('evidence.confirmation')!.worldBox;
-    await waitFor(() =>
-      expect(viewportTransform(container)).toBe(
-        `translate(${450 - (box.x + box.width / 2) * fit.zoom}px,${300 - (box.y + box.height / 2) * fit.zoom}px) scale(${fit.zoom})`,
-      ),
-    );
+    expect(
+      screen.getByRole('region', { name: '当前步叙事' }),
+    ).toHaveTextContent('预期拒绝 409');
+    expect(
+      container.querySelector('[data-participant-role="actor"]'),
+    ).toHaveTextContent('执行方');
     expect(
       container.querySelector('[data-node-id="evidence.contract"]'),
-    ).toHaveStyle({ opacity: '0.55' });
-    expect(primary).toHaveAttribute('opacity', '0.55');
+    ).toHaveStyle({ opacity: '0.65' });
+    expect(primary).toHaveAttribute('opacity', '0.65');
     expect(primary.querySelector('polyline[stroke="white"]')).toBeNull();
     fireEvent.keyDown(window, { key: 'ArrowLeft' });
     expect(screen.getByText('2/3')).toBeVisible();
@@ -248,6 +259,91 @@ describe('CanvasViewport', () => {
     expect(
       container.querySelector('[data-hover-role="plays_role"]'),
     ).toBeInTheDocument();
+  });
+
+  it('keeps an in-bounds step still and yields the camera only to a user gesture during playback', async () => {
+    vi.stubGlobal('matchMedia', () => ({ matches: true }));
+    vi.spyOn(HTMLElement.prototype, 'offsetWidth', 'get').mockReturnValue(900);
+    vi.spyOn(HTMLElement.prototype, 'offsetHeight', 'get').mockReturnValue(600);
+    const doc = createDesktopStoryFixture();
+    const story = doc.stories[0]!;
+    const flow = computeFlowHighlight({
+      graph,
+      layout,
+      story,
+      resolvedSteps: resolveStorySteps(doc, story.id),
+    });
+    const box = layout.nodeById.get(flow.orderedSteps[0]!.nodeId!)!.worldBox;
+    const framed = {
+      ...flow,
+      stepParticipants: new Map(),
+      bounds: {
+        x: box.x + box.width / 2 - 400,
+        y: box.y + box.height / 2 - 250,
+        width: 800,
+        height: 500,
+      },
+    };
+    const changeMode = vi.fn();
+    const playback = {
+      isPlaying: true,
+      canPlay: true,
+      cameraMode: 'auto' as const,
+      skipAi: true,
+      speed: 1,
+      onTogglePlaying: vi.fn(),
+      onSpeedChange: vi.fn(),
+      onSkipAiChange: vi.fn(),
+      onCameraModeChange: changeMode,
+      onPacingBonus: vi.fn(),
+      onSelectFork: vi.fn(),
+      onExploreStep: vi.fn(),
+    };
+    const Harness = () => {
+      const [step, setStep] = useState<number | null>(null);
+      return (
+        <CanvasViewport
+          graph={graph}
+          document={doc}
+          layout={layout}
+          selection={{ nodeId: null, attributeName: null }}
+          viewMode="standard"
+          flowHighlight={framed}
+          activeFlowStep={step}
+          onSelectFlowStep={setStep}
+          playback={playback}
+          focusRequest={null}
+          zoomCommand={null}
+          onSelect={vi.fn()}
+          onClearSelection={vi.fn()}
+        />
+      );
+    };
+    const { container } = render(<Harness />);
+    const initial = viewportTransform(container);
+    fireEvent.click(screen.getByRole('button', { name: '下一步' }));
+    expect(viewportTransform(container)).toBe(initial);
+    expect(changeMode).not.toHaveBeenCalled();
+    const pane = container.querySelector('.react-flow__pane')!;
+    for (const [type, x] of [
+      ['mousedown', 30],
+      ['mousemove', 90],
+      ['mouseup', 90],
+    ] as const) {
+      const event = new MouseEvent(type, {
+        bubbles: true,
+        cancelable: true,
+        clientX: x,
+        clientY: 40,
+        button: 0,
+      });
+      Object.defineProperty(event, 'view', {
+        value: pane.ownerDocument.defaultView,
+      });
+      fireEvent(pane, event);
+    }
+    expect(changeMode).toHaveBeenCalledWith('manual');
+    await new Promise((resolve) => setTimeout(resolve, 0));
   });
 
   it.each([

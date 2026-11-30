@@ -33,6 +33,7 @@ import {
 } from '@xyflow/react';
 
 import {
+  computeCameraFollow,
   computeHighlight,
   emptyHighlight,
   type FlowHighlightResult,
@@ -65,7 +66,12 @@ import {
 } from './CanvasStormingBar';
 import { ContextGroupNode, EntityNode } from './EntityNode';
 import { FulfillmentEdge } from './FulfillmentEdge';
-import { FlowActiveBanner } from './FlowActiveBanner';
+import {
+  FlowActiveBanner,
+  type FlowPlaybackControls,
+} from './FlowActiveBanner';
+import { StoryCalloutOverlay } from './StoryCalloutOverlay';
+import { useStoryCalloutPlacement } from './useStoryCalloutPlacement';
 import { ScopeFilterControl } from './ScopeFilterControl';
 import { summarizeCards } from './cardSummary';
 import { entityColor } from './colors';
@@ -105,6 +111,7 @@ interface CanvasViewportProps {
   viewMode: CanvasViewMode;
   selection: ModelSelection;
   flowHighlight?: FlowHighlightResult | null;
+  playback?: FlowPlaybackControls;
   activeFlowStep?: number | null;
   previewFlowStep?: number | null;
   onSelectFlowStep?: (sequence: number | null) => void;
@@ -257,6 +264,7 @@ const CanvasSurface = ({
   viewMode,
   selection,
   flowHighlight = null,
+  playback,
   activeFlowStep = null,
   previewFlowStep = null,
   onSelectFlowStep = noop,
@@ -291,7 +299,8 @@ const CanvasSurface = ({
     setViewport,
     viewportInitialized,
   } = useReactFlow<CanvasFlowNode, CanvasFlowEdge>();
-  const { zoom } = useViewport();
+  const viewport = useViewport();
+  const { zoom } = viewport;
   const moveStartZoom = useRef(1);
   const stepZoom = useCallback(
     async (direction: 'in' | 'out', duration: number) => {
@@ -392,7 +401,9 @@ const CanvasSurface = ({
   const focusNodeId = flowHighlight
     ? null
     : (hoveredNodeId ?? selection.nodeId);
-  const displayedStep = previewFlowStep ?? activeFlowStep;
+  const displayedStep = flowHighlight?.activeCallout
+    ? activeFlowStep
+    : (previewFlowStep ?? activeFlowStep);
   const highlight = useMemo<HighlightResult>(
     () =>
       flowHighlight
@@ -499,6 +510,7 @@ const CanvasSurface = ({
     ) {
       setHoveredNodeId(null);
       setHoveredEdgeId(null);
+      if (activeFlowStep !== null) return;
       if (previous) fitToContent();
       else fitContentBounds(0);
       return;
@@ -600,6 +612,7 @@ const CanvasSurface = ({
     setHoveredEdgeId(null);
   }, [
     fitContentBounds,
+    activeFlowStep,
     flowHighlight,
     fitArea,
     collapsedContexts,
@@ -626,23 +639,81 @@ const CanvasSurface = ({
   const stepBox = stepTarget
     ? layout.nodeById.get(stepTarget)?.worldBox
     : undefined;
-  useEffect(() => {
+  const {
+    placement,
+    scale,
+    width: calloutWidth,
+    setHeight: setCalloutHeight,
+    toolbarRef,
+  } = useStoryCalloutPlacement({
+    flow: flowHighlight,
+    layout,
+    viewport: { ...viewport, width: viewportWidth, height: viewportHeight },
+    placeholders: projection?.placeholders,
+    unboundContextRoles,
+  });
+  const callout = flowHighlight?.activeCallout;
+  const calloutElement = callout && (
+    <StoryCalloutOverlay
+      callout={callout}
+      placement={placement}
+      scale={scale}
+      width={calloutWidth}
+      onHeightChange={setCalloutHeight}
+      onExploreStep={playback?.onExploreStep}
+      onSelectFork={playback?.onSelectFork}
+      onExpandContext={onFoldContext && ((id) => foldAtButton(id, false))}
+    />
+  );
+  const isPlaying = playback?.isPlaying ?? false;
+  const cameraMode = playback?.cameraMode ?? 'auto';
+  const flowId = flowHighlight?.storyId;
+  const wasPlaying = useRef(false);
+  // Read live geometry once per committed step/start/resume. A camera animation also
+  // updates the placement, but must never schedule another camera animation itself.
+  const followStep = useEffectEvent((isPlaybackStart: boolean) => {
     if (!stepBox || !viewportInitialized || !viewportSized) return;
-    void setCenter(
-      stepBox.x + stepBox.width / 2,
-      stepBox.y + stepBox.height / 2,
-      {
-        zoom: getZoom(),
-        duration: reducedMotion() ? 0 : 220,
+    const actor =
+      activeFlowStep !== null &&
+      flowHighlight?.stepParticipants.get(activeFlowStep)?.actorNodeId;
+    const decision = computeCameraFollow({
+      mode: cameraMode,
+      workObjectBox: stepBox,
+      calloutBox: placement.rect,
+      actorBox: actor ? (layout.nodeById.get(actor)?.worldBox ?? null) : null,
+      viewport: {
+        ...getViewport(),
+        width: viewportWidth,
+        height: viewportHeight,
       },
-    );
+      speed: playback?.speed ?? 1,
+      isPlaybackStart,
+      reducedMotion: reducedMotion(),
+    });
+    playback?.onPacingBonus(decision.pacingBonusMs);
+    if (decision.center && decision.zoom) {
+      void setCenter(
+        decision.center.x,
+        decision.center.y - 34 / decision.zoom,
+        { zoom: decision.zoom, duration: decision.duration },
+      );
+    }
+  });
+  useEffect(() => {
+    const starting = isPlaying && !wasPlaying.current;
+    const stopping = !isPlaying && wasPlaying.current;
+    wasPlaying.current = isPlaying;
+    if (!stopping) followStep(starting);
   }, [
+    flowId,
     activeFlowStep,
     stepBox,
-    setCenter,
-    getZoom,
+    isPlaying,
+    cameraMode,
     viewportInitialized,
     viewportSized,
+    viewportWidth,
+    viewportHeight,
   ]);
 
   const resettingZoom = useRef(false);
@@ -787,6 +858,8 @@ const CanvasSurface = ({
       viewMode,
       hoveredNodeId,
       flowActive: !!flowHighlight,
+      isPlaying,
+      onSelectFork: playback?.onSelectFork,
       activeFlowStep,
       onSelectFlowStep,
       onPreviewFlowStep,
@@ -802,6 +875,8 @@ const CanvasSurface = ({
     }),
     [
       clarification,
+      isPlaying,
+      playback?.onSelectFork,
       onSelect,
       flowHighlight,
       activeFlowStep,
@@ -864,7 +939,9 @@ const CanvasSurface = ({
           zoomOnPinch
           zoomOnDoubleClick={false}
           preventScrolling
-          onMoveStart={(_, viewport) => {
+          onMoveStart={(event, viewport) => {
+            if (event !== null && isPlaying)
+              playback?.onCameraModeChange('manual');
             moveStartZoom.current = viewport.zoom;
           }}
           onMoveEnd={(event, viewport) => {
@@ -930,6 +1007,10 @@ const CanvasSurface = ({
             </div>
           </ViewportPortal>
 
+          {calloutElement && placement.rect && (
+            <ViewportPortal>{calloutElement}</ViewportPortal>
+          )}
+
           {/* Diagnostics and patch rings take pointer events, so they sit above
               the notes they annotate. */}
           <ViewportPortal>
@@ -981,6 +1062,11 @@ const CanvasSurface = ({
 
       {flowHighlight && (
         <FlowActiveBanner
+          playback={playback}
+          toolbarRef={toolbarRef}
+          dockedCallout={
+            placement.side === 'docked' ? calloutElement : undefined
+          }
           flow={flowHighlight}
           activeStep={activeFlowStep}
           previewStep={previewFlowStep}

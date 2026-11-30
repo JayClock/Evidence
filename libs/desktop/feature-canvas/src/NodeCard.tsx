@@ -21,6 +21,7 @@ import {
   entityKindLabel,
   entityRadius,
   entityShape,
+  flowNodeOpacity,
   FLOW_HIGHLIGHT_STYLES,
   formatBusinessTimeWindow,
   ROLE_BADGE_STYLE,
@@ -194,7 +195,18 @@ export const NodeCard = ({
 }: NodeCardProps) => {
   const { entity, box } = node;
   const interactive = !outOfScope && (!virtual || !!flowOverlay);
-  const flowColor = flowOverlay && FLOW_HIGHLIGHT_STYLES[flowOverlay.role];
+  const flowColor = flowOverlay?.sequences.length
+    ? FLOW_HIGHLIGHT_STYLES[flowOverlay.role]
+    : undefined;
+  const participantRole = flowOverlay?.participantRole;
+  const ringColor =
+    participantRole === 'actor'
+      ? FLOW_HIGHLIGHT_STYLES.actorRing
+      : participantRole === 'recipient'
+        ? FLOW_HIGHLIGHT_STYLES.recipientRing
+        : undefined;
+  const progress = flowOverlay?.progressState;
+  const frozen = progress === 'blocked';
   // The flow already uses box-shadow, so draw its selection outside that stroke.
   const selectionClass = flowOverlay
     ? 'outline-2 outline-offset-2 outline-evidence-accent'
@@ -234,6 +246,8 @@ export const NodeCard = ({
       data-node-id={entity.id}
       data-category={entity.category}
       data-flow-role={flowOverlay?.role}
+      data-flow-progress={progress}
+      data-participant-role={participantRole}
       data-node-shape={shape}
       data-pill={pill || undefined}
       className={[
@@ -247,17 +261,19 @@ export const NodeCard = ({
         opacity:
           outOfScope || flowDimmed
             ? FLOW_HIGHLIGHT_STYLES.dimOpacity
-            : stepMuted
-              ? FLOW_HIGHLIGHT_STYLES.flowStepDimOpacity
-              : undefined,
-        boxShadow: flowColor && `0 0 0 2px ${flowColor}`,
+            : flowNodeOpacity(flowOverlay, stepMuted),
+        boxShadow:
+          flowColor && !frozen && progress !== 'upcoming'
+            ? `0 0 0 2px ${flowColor}`
+            : undefined,
+        borderStyle: frozen || progress === 'upcoming' ? 'dashed' : undefined,
         pointerEvents: outOfScope ? 'none' : undefined,
         left: box.x,
         top: box.y,
         width: box.width,
         height: box.height,
         paddingBottom: hasClarification ? 26 : undefined,
-        borderColor: token.stroke,
+        borderColor: frozen ? FLOW_HIGHLIGHT_STYLES.frozenStroke : token.stroke,
         backgroundColor: standard ? token.fill : token.simplifiedFill,
         borderWidth: shape === 'moment' ? 2 : 1.5,
         borderRadius: pill
@@ -279,19 +295,45 @@ export const NodeCard = ({
         }
       }}
     >
+      {ringColor && (
+        <span
+          aria-hidden="true"
+          className="pointer-events-none absolute -inset-[3px] rounded-[inherit] border-2"
+          style={{
+            borderColor: ringColor,
+            borderStyle: participantRole === 'recipient' ? 'dashed' : 'solid',
+          }}
+        />
+      )}
+      {ringColor && (
+        <span
+          className="absolute -top-2 left-1 rounded-full px-1.5 text-[10px] font-semibold text-white"
+          style={{ backgroundColor: ringColor }}
+        >
+          {participantRole === 'actor' ? '执行方' : '接收方'}
+        </span>
+      )}
       {flowOverlay &&
-        (flowOverlay.isStart ||
+        (frozen ||
+          flowOverlay.breached ||
+          flowOverlay.isStart ||
           flowOverlay.isEnd ||
           flowOverlay.isForkPoint ||
           flowOverlay.rejectedStatus !== undefined) && (
           <span
             className="absolute -top-2 right-1 z-1 flex gap-1 rounded-full border border-white px-1.5 text-[10px] font-semibold text-white"
             style={{
-              backgroundColor: flowColor,
+              backgroundColor: flowOverlay.breached
+                ? FLOW_HIGHLIGHT_STYLES.negative
+                : frozen
+                  ? FLOW_HIGHLIGHT_STYLES.frozenStroke
+                  : flowColor,
               scale: 'var(--flow-inverse-zoom, 1)',
               transformOrigin: 'right bottom',
             }}
           >
+            {flowOverlay.breached && <span>触发违约</span>}
+            {frozen && <span>已冻结</span>}
             {flowOverlay.isStart && <span>起</span>}
             {flowOverlay.isForkPoint && (
               <span>分叉 #{flowOverlay.forkSequence}</span>
@@ -552,7 +594,7 @@ export const NodeCard = ({
       <div
         className="absolute -top-2 -left-2 z-2"
         style={{
-          opacity: stepMuted ? FLOW_HIGHLIGHT_STYLES.flowStepDimOpacity : 1,
+          opacity: flowNodeOpacity(flowOverlay, stepMuted),
         }}
       >
         {sequenceBadge}

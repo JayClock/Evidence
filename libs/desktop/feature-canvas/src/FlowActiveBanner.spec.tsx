@@ -78,3 +78,56 @@ describe('FlowActiveBanner', () => {
     expect(onClear).toHaveBeenCalledTimes(2);
   });
 });
+
+it('coordinates simulation controls, local CEL results, parent return and docked subtitles', () => {
+  const parent = { flowId: 'main', title: '主流程', step: 2 };
+  const playback = {
+    isPlaying: false,
+    canPlay: true,
+    skipAi: false,
+    cameraMode: 'manual' as const,
+    speed: 1,
+    parent,
+    journeyPreview: {
+      flowKind: 'breach_compensation' as const,
+      triggeredRuleIds: ['late'],
+      rules: [{ id: 'late', label: '交付逾期' }],
+    },
+    onTogglePlaying: vi.fn(),
+    onSpeedChange: vi.fn(),
+    onSkipAiChange: vi.fn(),
+    onSelectFork: vi.fn(),
+    onCameraModeChange: vi.fn(),
+    onPacingBonus: vi.fn(),
+    onExploreStep: vi.fn(),
+  };
+  const props = {
+    flow,
+    activeStep: 2,
+    previewStep: null,
+    onSelectStep: vi.fn(),
+    onClear: vi.fn(),
+    playback,
+    dockedCallout: <p>当前步字幕</p>,
+  };
+  const { rerender } = render(<FlowActiveBanner {...props} />);
+  fireEvent.click(screen.getByRole('button', { name: '自动播放' }));
+  rerender(
+    <FlowActiveBanner {...props} playback={{ ...playback, isPlaying: true }} />,
+  );
+  fireEvent.click(screen.getByRole('button', { name: '暂停播放' }));
+  fireEvent.click(screen.getByRole('button', { name: '返回《主流程》' }));
+  fireEvent.change(screen.getByLabelText('播放速度'), {
+    target: { value: '5' },
+  });
+  fireEvent.click(screen.getByRole('checkbox', { name: '仅模型事实' }));
+  fireEvent.click(screen.getByRole('button', { name: '重新跟随' }));
+  expect(playback.onTogglePlaying).toHaveBeenCalledTimes(2);
+  expect(playback.onSelectFork).toHaveBeenCalledWith(parent);
+  expect(playback.onSpeedChange).toHaveBeenCalledWith(5);
+  expect(playback.onSkipAiChange).toHaveBeenCalledWith(true);
+  expect(playback.onCameraModeChange).toHaveBeenCalledWith('auto');
+  expect(screen.getByLabelText('当前旅程分支')).toHaveTextContent('本地预演');
+  expect(screen.getByRole('status')).toHaveTextContent('交付逾期');
+  expect(screen.getByText('当前步字幕')).toBeVisible();
+});

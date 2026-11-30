@@ -1,3 +1,4 @@
+export type { FlowPlaybackControls } from './FlowActiveBanner.js';
 export type { CanvasStormingControls } from './CanvasStormingBar.js';
 export type { CanvasEvidenceClarification } from './EvidenceInquiryPopover.js';
 export {
