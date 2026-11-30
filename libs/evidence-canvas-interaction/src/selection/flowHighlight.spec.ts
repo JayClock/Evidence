@@ -13,6 +13,7 @@ import {
 import {
   collapseContextProjection,
   computeFlowHighlight,
+  applySimulationToFlowHighlight,
   computeFulfillmentLayout,
   rectContainsRect,
 } from '../index.js';
@@ -401,5 +402,143 @@ describe('computeFlowHighlight', () => {
     expect(folded.nodeOverlays.get('seller.note')?.fallbackSequences).toEqual([
       2,
     ]);
+  });
+});
+
+describe('applySimulationToFlowHighlight', () => {
+  const fork = { flowId: 'late', title: '延期', step: 3 };
+  const simulation = {
+    activeStep: 2,
+    blockedScenes: new Set([4]),
+    breachedStep: null,
+    triggeredRuleCount: 1,
+    forksByStep: new Map([[2, [fork]]]),
+    activeStepMeta: { inherited: false, canExploreStep: true },
+  };
+  it('keeps side roles and their links independent of document visits, progress and branches', () => {
+    const doc = model();
+    doc.entities.push(
+      {
+        type: 'entity',
+        category: 'participant',
+        kind: 'party',
+        id: 'firm',
+        label: '公司',
+      },
+      {
+        type: 'entity',
+        category: 'role',
+        kind: 'party',
+        contextRef: 'buyer',
+        id: 'seller',
+        label: '卖方',
+      },
+    );
+    link(doc, 'firm', 'role', 'plays_role');
+    link(doc, 'confirmation', 'seller');
+    const flow = story(doc, 'main', [
+      'request',
+      'confirmation',
+      'bank.start',
+      'unlinked',
+    ]);
+    flow.steps[1]!.targetActorRef = 'seller';
+    const base = highlight(doc, flow);
+    const result = applySimulationToFlowHighlight(base, simulation);
+    expect(base.actorNodeIds).toEqual(new Set(['role', 'seller', 'firm']));
+    expect(base.activeCallout).toBeNull();
+    expect(result.nodeIds.has('role')).toBe(false);
+    expect(result.nodeOverlays.get('role')).toMatchObject({
+      participantRole: 'actor',
+      sequences: [],
+    });
+    expect(result.nodeOverlays.get('seller')?.participantRole).toBe(
+      'recipient',
+    );
+    expect(result.nodeOverlays.get('firm')?.participantRole).toBe('party');
+    expect(result.edgeOverlays.get('firm-role')).toMatchObject({
+      participantLink: 'party_link',
+      badges: [],
+    });
+    expect(
+      result.edgeOverlays.get('confirmation-seller')?.participantLink,
+    ).toBe('actor_link');
+    expect(result.orderedSteps.map((s) => s.progressState)).toEqual([
+      'completed',
+      'active',
+      'upcoming',
+      'blocked',
+    ]);
+    expect(result.nodeOverlays.get('confirmation')).toMatchObject({
+      breached: true,
+      forks: [fork],
+    });
+    expect(result.activeCallout).toMatchObject({
+      action: '向卖方操作 2《confirmation》',
+      actorLabel: '买方',
+      partyLabel: '公司',
+      forks: [fork],
+      canExploreStep: true,
+      breached: true,
+    });
+    expect(
+      applySimulationToFlowHighlight(base, {
+        ...simulation,
+        activeStep: 1,
+      }).nodeOverlays.get('seller')?.participantRole,
+    ).toBe('flow_member');
+  });
+  it('lights the visible evidence-role bridge for both ends and preserves numbered shared edges', () => {
+    const doc = model();
+    doc.entities.push({
+      type: 'entity',
+      id: 'socket',
+      category: 'role',
+      kind: 'evidence',
+      label: '凭据',
+      contextRef: 'bank',
+    });
+    link(doc, 'request', 'socket', 'plays_role');
+    link(doc, 'bank.end', 'socket');
+    const flow = story(doc, 'bridge', ['request', 'bank.end', 'request']);
+    const base = highlight(doc, flow);
+    for (const sequence of [1, 2])
+      expect(base.stepParticipants.get(sequence)?.roleifyEdgeIds).toEqual([
+        'request-socket',
+      ]);
+    const result = applySimulationToFlowHighlight(base, {
+      ...simulation,
+      blockedScenes: new Set([3]),
+    });
+    expect(result.edgeOverlays.get('request-socket')).toMatchObject({
+      participantLink: 'roleify_link',
+      progressState: 'active',
+      badges: [{ sequence: 2 }, { sequence: 3 }],
+    });
+    expect(result.nodeOverlays.get('request')?.progressState).toBe('completed');
+  });
+  it('preserves the identity of a folded actor and projects their role onto the visible placeholder', () => {
+    const doc = model();
+    doc.entities.push({
+      type: 'entity',
+      category: 'role',
+      kind: 'party',
+      contextRef: 'bank',
+      id: 'banker',
+      label: '银行',
+    });
+    const flow = story(doc, 'main', ['confirmation', 'bank.start']);
+    flow.steps[1]!.actorRef = 'banker';
+    const result = applySimulationToFlowHighlight(
+      highlight(doc, flow, 'bank'),
+      simulation,
+    );
+    expect(result.activeCallout).toMatchObject({
+      collapsedActorContextId: 'bank',
+      actorLabel: '银行',
+    });
+    expect(result.nodeOverlays.get('__collapsed_ctx:buyer:bank')).toMatchObject(
+      { participantRole: 'actor', progressState: 'active' },
+    );
   });
 });

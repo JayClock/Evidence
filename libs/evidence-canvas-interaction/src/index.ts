@@ -77,3 +77,24 @@ export {
   type HighlightInput,
   type HighlightResult,
 } from './selection/hoverHighlight.js';
+export {
+  applySimulationToFlowHighlight,
+  type FlowActiveCallout,
+  type FlowForkChip,
+  type FlowParticipantRole,
+  type FlowProgressState,
+  type FlowSimulationSnapshot,
+} from './selection/flowHighlight.js';
+export type { FlowStepParticipant } from './selection/flowParticipants.js';
+export {
+  placeStoryCallout,
+  type CalloutObstacle,
+  type CalloutPlacementResult,
+  type CalloutPlacementSide,
+} from './layout/calloutPlacement.js';
+export {
+  computeCameraFollow,
+  safeViewportWorldRect,
+  type CameraFollowDecision,
+  type CameraFollowMode,
+} from './layout/cameraFollow.js';

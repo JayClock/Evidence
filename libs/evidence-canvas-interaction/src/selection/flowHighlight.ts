@@ -14,6 +14,54 @@ import type { CollapsedContextProjection } from '../engine/collapseContextProjec
 import { boundsOfRects, type Rect } from '../geometry.js';
 import type { DomainGraphLayout, LayoutEdge } from '../layout/types.js';
 
+import {
+  collectFlowParticipants,
+  type FlowStepParticipant,
+} from './flowParticipants.js';
+
+export type FlowProgressState = 'completed' | 'active' | 'upcoming' | 'blocked';
+export type FlowParticipantRole =
+  | 'actor'
+  | 'recipient'
+  | 'party'
+  | 'flow_member';
+export interface FlowForkChip {
+  readonly flowId: string;
+  readonly title: string;
+  readonly step: number;
+  readonly reason?: string;
+}
+export interface FlowActiveCallout {
+  readonly sequence: number;
+  readonly label: string;
+  readonly workObjectNodeId: string;
+  readonly workObjectLabel: string;
+  readonly actorLabel: string;
+  readonly partyLabel?: string;
+  readonly recipientLabel?: string;
+  /** Complete action phrase, including recipient and work object. */
+  readonly action: string;
+  readonly inherited: boolean;
+  readonly breached: boolean;
+  readonly blocked: boolean;
+  readonly rejectedStatus?: number;
+  readonly canExploreStep: boolean;
+  readonly collapsedActorContextId?: string;
+  readonly forks: readonly FlowForkChip[];
+}
+export interface FlowSimulationSnapshot {
+  readonly activeStep: number | null;
+  readonly blockedScenes: ReadonlySet<number>;
+  readonly breachedStep: number | null;
+  readonly triggeredRuleCount: number;
+  readonly forksByStep: ReadonlyMap<number, readonly FlowForkChip[]>;
+  readonly activeStepMeta?: {
+    readonly inherited: boolean;
+    readonly canExploreStep: boolean;
+    readonly actionPhrase?: string;
+  };
+}
+
 export type FlowSegmentRole = 'shared' | 'primary' | 'breach' | 'negative';
 
 export interface FlowStepBadge {
@@ -30,6 +78,8 @@ export interface FlowStepBadge {
 }
 
 export interface FlowEdgeOverlay {
+  progressState?: FlowProgressState;
+  participantLink?: 'actor_link' | 'party_link' | 'roleify_link';
   relationshipId: string;
   /** A repeated traversal can reverse direction or end in a rejection on just one visit. */
   badges: readonly (FlowStepBadge & { reversed: boolean; blocked: boolean })[];
@@ -40,6 +90,10 @@ export interface FlowEdgeOverlay {
 }
 
 export interface FlowNodeOverlay {
+  progressState?: FlowProgressState;
+  participantRole?: FlowParticipantRole;
+  breached?: boolean;
+  forks?: readonly FlowForkChip[];
   nodeId: string;
   sequences: readonly number[];
   fallbackSequences: readonly number[];
@@ -56,12 +110,19 @@ export interface FlowHighlightResult {
   storyTitle: string;
   storyKind: StoryKind;
   forkedFrom?: StoryForkAnchor;
+  actorNodeIds: ReadonlySet<string>;
+  stepParticipants: ReadonlyMap<number, FlowStepParticipant>;
+  activeCallout: FlowActiveCallout | null;
   nodeIds: ReadonlySet<string>;
   edgeIds: ReadonlySet<string>;
   contextIds: ReadonlySet<string>;
   nodeOverlays: ReadonlyMap<string, FlowNodeOverlay>;
   edgeOverlays: ReadonlyMap<string, FlowEdgeOverlay>;
   orderedSteps: readonly (FlowStepBadge & {
+    workObjectLabel: string;
+    inherited: boolean;
+    progressState?: FlowProgressState;
+    breached?: boolean;
     workObjectRef: string;
     nodeId: string | null;
     collapsedContextId?: string;
@@ -217,6 +278,7 @@ export function computeFlowHighlight({
       graph.getEntity(step.workObjectRef)?.label ?? step.workObjectRef;
     return {
       source: step,
+      objectLabel,
       owner: projection?.hiddenOwners.get(step.workObjectRef),
       nodes: new Set<string>(),
       badge: {
@@ -365,7 +427,7 @@ export function computeFlowHighlight({
   }
 
   const orderedSteps = steps.map(
-    ({ source, nodes: targets, badge, owner }, index) => {
+    ({ source, objectLabel, nodes: targets, badge, owner }, index) => {
       if (layout.nodeById.has(source.workObjectRef))
         targets.add(source.workObjectRef);
       for (const id of targets) {
@@ -387,6 +449,8 @@ export function computeFlowHighlight({
       return {
         ...badge,
         workObjectRef: source.workObjectRef,
+        workObjectLabel: objectLabel,
+        inherited: source.inherited,
         nodeId: targets.values().next().value ?? null,
         collapsedContextId: owner,
       };
@@ -428,6 +492,8 @@ export function computeFlowHighlight({
     }
   }
   return {
+    ...collectFlowParticipants(graph, layout, resolvedSteps, projection),
+    activeCallout: null,
     storyId: story.id,
     storyTitle: story.title,
     storyKind: story.kind,
@@ -439,5 +505,127 @@ export function computeFlowHighlight({
     edgeOverlays: edges,
     orderedSteps,
     bounds: boundsOfRects(boxes),
+  };
+}
+
+/** Project a runtime snapshot without adding participant visits to the numbered route. */
+export function applySimulationToFlowHighlight(
+  base: FlowHighlightResult,
+  simulation: FlowSimulationSnapshot,
+): FlowHighlightResult {
+  const { activeStep, blockedScenes, forksByStep, activeStepMeta } = simulation;
+  const stateOf = (sequence: number): FlowProgressState | undefined => {
+    if (activeStep === null) return undefined;
+    if (blockedScenes.has(sequence)) return 'blocked';
+    if (sequence === activeStep) return 'active';
+    return sequence < activeStep ? 'completed' : 'upcoming';
+  };
+  // Shared geometry remains visible when a later, exclusive visit is frozen.
+  const progressOf = (sequences: readonly number[]) => {
+    const states = sequences.map(stateOf);
+    return (['active', 'completed', 'upcoming', 'blocked'] as const).find(
+      (state) => states.includes(state),
+    );
+  };
+  const breached = (sequence: number) =>
+    sequence === simulation.breachedStep ||
+    (sequence === activeStep && simulation.triggeredRuleCount > 0);
+  const orderedSteps = base.orderedSteps.map((step) => ({
+    ...step,
+    progressState: stateOf(step.sequence),
+    breached: breached(step.sequence),
+  }));
+  const nodes = new Map<string, FlowNodeOverlay>();
+  for (const [id, node] of base.nodeOverlays) {
+    const forks = node.sequences.flatMap((sequence) =>
+      base.orderedSteps[sequence - 1]?.nodeId === id
+        ? (forksByStep.get(sequence) ?? [])
+        : [],
+    );
+    nodes.set(id, {
+      ...node,
+      progressState: progressOf(node.sequences),
+      breached: node.sequences.some(breached),
+      forks,
+    });
+  }
+  const edges = new Map<string, FlowEdgeOverlay>();
+  for (const [id, edge] of base.edgeOverlays)
+    edges.set(id, {
+      ...edge,
+      progressState: progressOf(edge.badges.map((b) => b.sequence)),
+    });
+  const step = orderedSteps.find((s) => s.sequence === activeStep);
+  const participant = step && base.stepParticipants.get(step.sequence);
+  const markRole = (
+    id: string | undefined,
+    participantRole: FlowParticipantRole,
+  ) => {
+    if (!id) return;
+    const node = nodes.get(id) ?? {
+      nodeId: id,
+      sequences: [],
+      fallbackSequences: [],
+      role: 'primary',
+      isStart: false,
+      isEnd: false,
+      isForkPoint: false,
+    };
+    nodes.set(id, { ...node, participantRole });
+  };
+  for (const id of base.actorNodeIds) markRole(id, 'flow_member');
+  let activeCallout: FlowActiveCallout | null = null;
+  if (step && participant) {
+    for (const id of participant.partyNodeIds) markRole(id, 'party');
+    markRole(participant.recipientNodeId, 'recipient');
+    markRole(participant.actorNodeId, 'actor');
+    const markLink = (
+      id: string,
+      participantLink: FlowEdgeOverlay['participantLink'],
+    ) => {
+      const edge = edges.get(id) ?? {
+        relationshipId: id,
+        badges: [],
+        role: step.role,
+        reversed: false,
+        collapsedContextIds: [],
+      };
+      edges.set(id, { ...edge, participantLink });
+    };
+    for (const id of participant.linkEdgeIds)
+      markLink(
+        id,
+        participant.partyLinkEdgeIds.includes(id) ? 'party_link' : 'actor_link',
+      );
+    for (const id of participant.roleifyEdgeIds) markLink(id, 'roleify_link');
+    const rejectedStatus =
+      (step.expectedStatus ?? 0) >= 400 ? step.expectedStatus : undefined;
+    activeCallout = {
+      sequence: step.sequence,
+      label: step.label,
+      workObjectNodeId: step.nodeId ?? step.workObjectRef,
+      workObjectLabel: step.workObjectLabel,
+      actorLabel: participant.actorLabel,
+      partyLabel: participant.partyLabel,
+      recipientLabel: participant.recipientLabel,
+      action:
+        activeStepMeta?.actionPhrase ??
+        `${rejectedStatus ? '尝试' : ''}${participant.recipientLabel ? '向' + participant.recipientLabel : ''}${step.activity}《${step.workObjectLabel}》`,
+      inherited: activeStepMeta?.inherited ?? step.inherited,
+      breached: step.breached,
+      blocked: blockedScenes.has(step.sequence),
+      rejectedStatus,
+      canExploreStep:
+        !!activeStepMeta?.canExploreStep && !blockedScenes.has(step.sequence),
+      collapsedActorContextId: participant.collapsedActorContextId,
+      forks: forksByStep.get(step.sequence) ?? [],
+    };
+  }
+  return {
+    ...base,
+    orderedSteps,
+    nodeOverlays: nodes,
+    edgeOverlays: edges,
+    activeCallout,
   };
 }
