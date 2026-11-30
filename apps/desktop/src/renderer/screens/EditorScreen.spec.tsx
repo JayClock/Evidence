@@ -7,7 +7,10 @@ import {
   within,
 } from '@testing-library/react';
 import { describe, expect, it, onTestFinished, vi } from 'vitest';
-import { storySnapshot } from '@evidence-poc/desktop-testing/story';
+import {
+  createDesktopStoryFixture,
+  storySnapshot,
+} from '@evidence-poc/desktop-testing/story';
 import { reviewRoute } from '@evidence-poc/desktop-testing/liveDelivery';
 import { resolveStoryTraces } from '@evidence-poc/evidence-model-core';
 import { createEmptyDomainModel } from '@evidence-poc/evidence-schema';
@@ -62,6 +65,133 @@ describe('EditorScreen', () => {
       vi.unstubAllGlobals();
     });
   };
+
+  it('reads primary, breach and rejected flows on the structural canvas, retaining focus when the drawer closes', async () => {
+    preferReducedMotion();
+    const doc = createDesktopStoryFixture();
+    const main = doc.stories[0]!;
+    doc.relationships.push({
+      type: 'relationship',
+      kind: 'references',
+      id: 'request-contract',
+      label: '依据采购协议',
+      sourceRef: 'evidence.request',
+      targetRef: 'evidence.contract',
+    });
+    const branch = {
+      ...main,
+      id: 'late',
+      title: '逾期交付',
+      kind: 'breach_branch' as const,
+      forkedFrom: { storyId: main.id, stepId: 'step-2' },
+      steps: [{ ...main.steps[2]!, activity: '记录逾期' }],
+    };
+    doc.stories.push(branch, {
+      ...branch,
+      id: 'denied',
+      title: '拒绝交付',
+      kind: 'negative',
+      steps: [{ ...branch.steps[0]!, expectedStatus: 409 }],
+    });
+    const api = readyProject(doc);
+    const { container } = render(<EditorScreen rootPath="/models/flow" />);
+    await readyCanvas();
+    const scope = screen.getByLabelText('聚焦范围');
+    fireEvent.change(scope, { target: { value: 'context.catalog' } });
+    const rail = screen.getByRole('button', { name: '业务流' });
+    expect(rail).toHaveTextContent('3');
+    fireEvent.click(rail);
+    expect(
+      screen.queryByRole('complementary', { name: '实体目录' }),
+    ).toBeNull();
+    const drawer = within(
+      screen.getByRole('complementary', { name: '业务流' }),
+    );
+    fireEvent.click(drawer.getByRole('button', { name: /采购履约流/ }));
+    await waitFor(() => expect(scope).toHaveValue(''));
+    const canvas = container.querySelector<HTMLElement>(
+      '[data-region="canvas-viewport"]',
+    )!;
+    const line = canvas.querySelector(
+      '[data-edge-id="relation.confirmation-references-request"]',
+    )!;
+    expect(canvas).toHaveAttribute('data-flow-id', main.id);
+    expect(line).toHaveAttribute('data-flow-role', 'primary');
+    expect(
+      within(canvas).getByRole('button', { name: '步骤 3' }),
+    ).toBeVisible();
+    fireEvent.change(scope, { target: { value: 'context.procurement' } });
+    fireEvent.click(drawer.getByRole('button', { name: /逾期交付/ }));
+    expect(scope).toHaveValue('context.procurement');
+    expect(line).toHaveAttribute('data-flow-role', 'breach');
+    expect(
+      canvas.querySelector('[data-edge-id="request-contract"]'),
+    ).toHaveAttribute('data-flow-role', 'shared');
+    expect(
+      canvas.querySelector('[data-node-id="evidence.request"]'),
+    ).toHaveTextContent('分叉 #2');
+    const row = drawer.getByRole('button', { name: /3.*记录逾期/ });
+    fireEvent.focus(row);
+    expect(
+      within(canvas).getByRole('group', { name: '当前业务流' }),
+    ).toHaveTextContent('3/3');
+    fireEvent.click(row);
+    fireEvent.click(rail);
+    expect(screen.queryByRole('complementary', { name: '业务流' })).toBeNull();
+    const banner = within(canvas).getByRole('group', { name: '当前业务流' });
+    expect(banner).toHaveTextContent('逾期交付3/3');
+    fireEvent.keyDown(window, { key: 'ArrowLeft' });
+    expect(banner).toHaveTextContent('2/3');
+    fireEvent.keyDown(window, { key: '3', ctrlKey: true });
+    const reopened = within(
+      screen.getByRole('complementary', { name: '业务流' }),
+    );
+    fireEvent.click(reopened.getByRole('button', { name: /拒绝交付/ }));
+    expect(line).toHaveAttribute('data-flow-role', 'negative');
+    expect(line).toHaveTextContent('✕');
+    const node = canvas.querySelector(
+      '[data-node-id="evidence.confirmation"]',
+    )!;
+    expect(node).toHaveTextContent('409');
+    fireEvent.click(node);
+    expect(banner).toHaveTextContent('3/3');
+    fireEvent.keyDown(window, { key: 'Escape' });
+    expect(
+      within(canvas).queryByRole('group', { name: '当前业务流' }),
+    ).toBeNull();
+    expect(node).toHaveAttribute('aria-pressed', 'true');
+    expect(api.calls.persistence).toHaveLength(0);
+  });
+
+  it('exits a deleted flow and keeps it cleared after undo', async () => {
+    const doc = createDesktopStoryFixture();
+    const api = readyProject(doc);
+    const { container } = render(<EditorScreen rootPath="/models/flow-edit" />);
+    await readyCanvas();
+    fireEvent.keyDown(window, { key: '3', metaKey: true });
+    const drawer = within(
+      screen.getByRole('complementary', { name: '业务流' }),
+    );
+    fireEvent.click(drawer.getByRole('button', { name: /采购履约流/ }));
+    expect(screen.getByRole('group', { name: '当前业务流' })).toBeVisible();
+    act(() =>
+      api.mcpMock.request({
+        requestId: 'remove-flow',
+        method: 'apply_model_patch',
+        payload: {
+          rationale: '删除示例业务流',
+          patches: [{ op: 'remove', path: '/stories/0' }],
+        },
+      }),
+    );
+    expect(await drawer.findByText('暂无业务流')).toBeVisible();
+    expect(screen.queryByRole('group', { name: '当前业务流' })).toBeNull();
+    fireEvent.keyDown(window, { key: 'z', metaKey: true });
+    expect(
+      await drawer.findByRole('button', { name: /采购履约流/ }),
+    ).toHaveAttribute('aria-pressed', 'false');
+    expect(container.querySelector('[data-flow-role]')).toBeNull();
+  });
 
   it('folds contracts on the canvas and reveals them through scope or search without writing', async () => {
     const doc = modelWithContextRole();
@@ -437,7 +567,7 @@ describe('EditorScreen', () => {
       within(screen.getByRole('navigation', { name: '活动导轨' })).getAllByRole(
         'button',
       ),
-    ).toHaveLength(3);
+    ).toHaveLength(4);
     expect(screen.getByText('权责履约 1')).toBeInTheDocument();
     expect(screen.getByText('上下文 2')).toBeInTheDocument();
   });

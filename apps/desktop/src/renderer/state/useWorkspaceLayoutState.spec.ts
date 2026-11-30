@@ -18,7 +18,7 @@ describe('useWorkspaceLayoutState', () => {
   it('starts with the entity directory open but no tool drawer or overlay', () => {
     const { result } = setup();
 
-    expect(result.current.isDirectoryOpen).toBe(true);
+    expect(result.current.activeLeftDrawer).toBe('directory');
     expect(result.current.isProblemsPanelOpen).toBe(false);
     expect(result.current.isDeliveryOpen).toBe(false);
   });
@@ -45,16 +45,20 @@ describe('useWorkspaceLayoutState', () => {
     expect(result.current.isProblemsPanelOpen).toBe(false);
   });
 
-  it('toggles the directory with Mod+4 and leaves Mod+3 unbound', () => {
+  it('uses one mutually exclusive drawer for Mod+3 and Mod+4', () => {
     const { result } = setup();
 
     press({ key: '3', metaKey: true });
-    expect(result.current.isDirectoryOpen).toBe(true);
+    expect(result.current.activeLeftDrawer).toBe('flows');
     press({ key: '4', metaKey: true });
-    expect(result.current.isDirectoryOpen).toBe(false);
+    expect(result.current.activeLeftDrawer).toBe('directory');
 
     press({ key: '4', ctrlKey: true });
-    expect(result.current.isDirectoryOpen).toBe(true);
+    expect(result.current.activeLeftDrawer).toBeNull();
+    act(() => result.current.openLeftDrawer('flows'));
+    expect(result.current.activeLeftDrawer).toBe('flows');
+    act(() => result.current.closeLeftDrawer());
+    expect(result.current.activeLeftDrawer).toBeNull();
   });
 
   it('opens the problems panel on the finding it was asked for', () => {
@@ -87,7 +91,7 @@ describe('useWorkspaceLayoutState', () => {
       );
     });
 
-    expect(result.current.isDirectoryOpen).toBe(true);
+    expect(result.current.activeLeftDrawer).toBe('directory');
     expect(toggleLedger).not.toHaveBeenCalled();
     act(() => input.remove());
   });

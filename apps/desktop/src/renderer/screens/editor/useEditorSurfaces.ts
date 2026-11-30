@@ -11,6 +11,9 @@ import { useWorkspaceViewMode } from '../../state/useWorkspaceViewMode';
 export const useEditorSurfaces = () => {
   const [density, setDensity] = useState<CanvasViewMode>('simplified');
   const [selectedScope, setSelectedScope] = useState<string | null>(null);
+  const [selectedFlowId, setSelectedFlowId] = useState<string | null>(null);
+  const [activeFlowStep, setActiveFlowStep] = useState<number | null>(null);
+  const [previewFlowStep, setPreviewFlowStep] = useState<number | null>(null);
   const [detailContext, setDetailContext] = useState<string | null>(null);
   const [collapsedContextIds, setCollapsedContextIds] = useState<
     ReadonlySet<string>
@@ -62,21 +65,28 @@ export const useEditorSurfaces = () => {
   useLayoutEffect(() => {
     if (storyActive) expandRightRail();
   }, [storyActive, expandRightRail]);
-  const returnToDirectory = useCallback(() => {
+  const showGraph = useCallback(() => {
     closeStory();
     workspaceView.returnToGraph();
   }, [closeStory, workspaceView.returnToGraph]);
   const layout = useWorkspaceLayoutState(
     toggleLedger,
-    ledgerActive || storyActive ? returnToDirectory : undefined,
+    ledgerActive || storyActive ? showGraph : undefined,
   );
-  const directoryVisible =
-    !ledgerActive && !storyActive && layout.isDirectoryOpen;
+  const visibleDrawer =
+    ledgerActive || storyActive ? null : layout.activeLeftDrawer;
+  useLayoutEffect(() => setPreviewFlowStep(null), [visibleDrawer]);
   return {
     viewMode,
     setDensity,
     selectedScope,
     setSelectedScope,
+    selectedFlowId,
+    setSelectedFlowId,
+    activeFlowStep,
+    setActiveFlowStep,
+    previewFlowStep,
+    setPreviewFlowStep,
     collapsedContextIds,
     setContextCollapsed,
     setDetailContext,
@@ -96,7 +106,8 @@ export const useEditorSurfaces = () => {
     expandRightRail,
     toggleRightRail,
     layout,
-    directoryVisible,
+    directoryVisible: visibleDrawer === 'directory',
+    flowsVisible: visibleDrawer === 'flows',
   };
 };
 

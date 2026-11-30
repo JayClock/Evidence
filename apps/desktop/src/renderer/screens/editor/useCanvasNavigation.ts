@@ -1,5 +1,11 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { computeContextScope } from '@evidence-poc/evidence-canvas-interaction';
+import {
+  computeContextScope,
+  computeFlowHighlight,
+  type ContextScope,
+  type FlowHighlightResult,
+} from '@evidence-poc/evidence-canvas-interaction';
+import { resolveStorySteps } from '@evidence-poc/evidence-model-core';
 import type { SensorIssue } from '@evidence-poc/evidence-agent-sensors/browser';
 import {
   isContextEntity,
@@ -8,6 +14,15 @@ import {
 import type { ZoomDirection } from '@evidence-poc/desktop-feature-canvas';
 import type { EditorSessionState } from '../../state/useEditorSession';
 import type { EditorSurfaces } from './useEditorSurfaces';
+
+const excludesFlow = (
+  scope: ContextScope | null,
+  flow: FlowHighlightResult | null,
+) =>
+  scope &&
+  flow &&
+  ([...flow.nodeIds].some((id) => !scope.nodeIds.has(id)) ||
+    [...flow.edgeIds].some((id) => !scope.edgeIds.has(id)));
 
 export const useCanvasNavigation = (
   state: EditorSessionState,
@@ -20,6 +35,12 @@ export const useCanvasNavigation = (
     storyActive,
     selectedScope,
     setSelectedScope,
+    selectedFlowId,
+    setSelectedFlowId,
+    activeFlowStep,
+    setActiveFlowStep,
+    previewFlowStep,
+    setPreviewFlowStep,
     setContextCollapsed,
     setDetailContext,
     workspaceView: { returnToGraph },
@@ -80,13 +101,76 @@ export const useCanvasNavigation = (
       setContextCollapsed,
     ],
   );
-  const scope = useMemo(
+  const resolvedFlow = useMemo(() => {
+    const story = state.document.stories.find((s) => s.id === selectedFlowId);
+    if (!story) return null;
+    // A draft edit can temporarily remove a parent or its fork anchor.
+    try {
+      return {
+        story,
+        resolvedSteps: resolveStorySteps(state.document, story.id),
+      };
+    } catch {
+      return null;
+    }
+  }, [state.document, selectedFlowId]);
+  const flowHighlight = useMemo(
+    () =>
+      resolvedFlow &&
+      computeFlowHighlight({
+        ...resolvedFlow,
+        graph: state.graph,
+        layout: state.canvas.layout,
+        projection: state.canvas.projection,
+      }),
+    [resolvedFlow, state.graph, state.canvas.layout, state.canvas.projection],
+  );
+  const selectFlow = useCallback(
+    (storyId: string | null) => {
+      setSelectedFlowId(storyId);
+      setActiveFlowStep(null);
+      setPreviewFlowStep(null);
+    },
+    [setSelectedFlowId, setActiveFlowStep, setPreviewFlowStep],
+  );
+  const clearFlow = useCallback(() => selectFlow(null), [selectFlow]);
+  const selectFlowStep = useCallback(
+    (sequence: number | null) => {
+      setActiveFlowStep(sequence);
+      setPreviewFlowStep(null);
+    },
+    [setActiveFlowStep, setPreviewFlowStep],
+  );
+  const stepCount = flowHighlight?.orderedSteps.length ?? 0;
+  useEffect(() => {
+    if (selectedFlowId && !resolvedFlow) clearFlow();
+    else {
+      if (activeFlowStep !== null && activeFlowStep > stepCount)
+        setActiveFlowStep(null);
+      if (previewFlowStep !== null && previewFlowStep > stepCount)
+        setPreviewFlowStep(null);
+    }
+  }, [
+    selectedFlowId,
+    resolvedFlow,
+    stepCount,
+    activeFlowStep,
+    previewFlowStep,
+    clearFlow,
+    setActiveFlowStep,
+    setPreviewFlowStep,
+  ]);
+  const selectedContextScope = useMemo(
     () => computeContextScope(state.canvas.layout, selectedScope),
     [state.canvas.layout, selectedScope],
   );
+  const scope = excludesFlow(selectedContextScope, flowHighlight)
+    ? null
+    : selectedContextScope;
   const changeScope = useCallback(
     (contextId: string | null) => {
       const next = computeContextScope(state.layout, contextId);
+      if (excludesFlow(next, flowHighlight)) clearFlow();
       if (contextId) revealOwners(contextId);
       if (
         next &&
@@ -102,6 +186,8 @@ export const useCanvasNavigation = (
       state.session,
       revealOwners,
       setSelectedScope,
+      flowHighlight,
+      clearFlow,
     ],
   );
   // Deletion/undo and selection from inspectors, sensors or MCP must never
@@ -148,12 +234,13 @@ export const useCanvasNavigation = (
 
     if (!previous || ledgerActive) return;
 
+    if (selectedFlowId) return;
     const nodeId = state.selection.nodeId;
     if (nodeId === null) return;
 
     tokenRef.current += 1;
     setFocusRequest({ nodeId, token: tokenRef.current });
-  }, [ledgerActive, state.selection.nodeId]);
+  }, [ledgerActive, state.selection.nodeId, selectedFlowId]);
 
   const focusNode = useCallback(
     (nodeId: string) => {
@@ -267,6 +354,10 @@ export const useCanvasNavigation = (
     ],
   );
   return {
+    flowHighlight,
+    selectFlow,
+    clearFlow,
+    selectFlowStep,
     changeScope,
     focusedContractId,
     foldContext,

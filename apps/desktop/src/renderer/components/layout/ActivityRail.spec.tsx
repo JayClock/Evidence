@@ -6,6 +6,7 @@ import { ActivityRail } from './ActivityRail';
 const closed = {
   ledger: false,
   diagnostics: false,
+  flows: false,
   directory: false,
 };
 
@@ -19,7 +20,7 @@ describe('ActivityRail', () => {
       within(rail)
         .getAllByRole('button')
         .map((button) => button.getAttribute('aria-label')),
-    ).toEqual(['总台账', '门禁与诊断', '实体目录']);
+    ).toEqual(['总台账', '门禁与诊断', '业务流', '实体目录']);
   });
 
   it('marks ledger independently of the directory and reports its click', () => {

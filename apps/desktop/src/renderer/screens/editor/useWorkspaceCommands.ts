@@ -146,7 +146,11 @@ export const useWorkspaceCommands = (
       ...(stormingOpen ? { closeStorming } : {}),
       rerunSensors: () => void sensors.refresh(),
       openDelivery: layout.openDelivery,
-      clearSelection: () => state.session.clearSelection(),
+      // The canvas handles Escape for an active flow. Preserve the inspected object.
+      clearSelection: () => {
+        if (!surfaces.selectedFlowId || surfaces.ledgerActive)
+          state.session.clearSelection();
+      },
       zoomIn: () => requestZoom('in'),
       zoomOut: () => requestZoom('out'),
       resetZoom: () => requestZoom('reset'),
@@ -175,6 +179,8 @@ export const useWorkspaceCommands = (
       state.session,
       storyActive,
       toggleRightRail,
+      surfaces.ledgerActive,
+      surfaces.selectedFlowId,
       closeStory,
     ],
   );

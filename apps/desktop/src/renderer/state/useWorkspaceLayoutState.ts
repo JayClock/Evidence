@@ -1,16 +1,24 @@
 import { useCallback, useEffect, useState } from 'react';
 
-const ACTIVITY_RAIL_TABS = ['ledger', 'diagnostics', 'directory'] as const;
+const ACTIVITY_RAIL_TABS = [
+  'ledger',
+  'diagnostics',
+  'flows',
+  'directory',
+] as const;
 export type ActivityRailTabId = (typeof ACTIVITY_RAIL_TABS)[number];
+export type LeftDrawer = 'directory' | 'flows';
 
 export interface WorkspaceLayoutState {
-  readonly isDirectoryOpen: boolean;
+  readonly activeLeftDrawer: LeftDrawer | null;
   readonly isProblemsPanelOpen: boolean;
   readonly activeIssueId: string | null;
   readonly isDeliveryOpen: boolean;
 }
 
 export interface WorkspaceLayoutActions {
+  openLeftDrawer: (drawer: LeftDrawer) => void;
+  closeLeftDrawer: () => void;
   toggleRailTab: (tab: ActivityRailTabId) => void;
   toggleProblemsPanel: () => void;
   openProblemsPanel: () => void;
@@ -27,6 +35,7 @@ export type WorkspaceLayoutController = WorkspaceLayoutState &
 export const RAIL_TAB_CHORDS: Record<ActivityRailTabId, string> = {
   ledger: '⌘+1',
   diagnostics: '⌘+2',
+  flows: '⌘+3',
   directory: '⌘+4',
 };
 
@@ -57,12 +66,23 @@ const isEditable = (target: EventTarget | null): boolean => {
  */
 export const useWorkspaceLayoutState = (
   toggleLedger: () => void,
-  returnToDirectory?: () => void,
+  returnToCanvas?: () => void,
 ): WorkspaceLayoutController => {
-  const [isDirectoryOpen, setDirectoryOpen] = useState(true);
+  const [activeLeftDrawer, setActiveLeftDrawer] = useState<LeftDrawer | null>(
+    'directory',
+  );
   const [isProblemsPanelOpen, setProblemsPanelOpen] = useState(false);
   const [activeIssueId, setActiveIssueId] = useState<string | null>(null);
   const [isDeliveryOpen, setDeliveryOpen] = useState(false);
+
+  const openLeftDrawer = useCallback(
+    (drawer: LeftDrawer) => {
+      returnToCanvas?.();
+      setActiveLeftDrawer(drawer);
+    },
+    [returnToCanvas],
+  );
+  const closeLeftDrawer = useCallback(() => setActiveLeftDrawer(null), []);
 
   /** Route clicks and shortcuts to the same workspace surfaces. */
   const toggleRailTab = useCallback(
@@ -72,20 +92,16 @@ export const useWorkspaceLayoutState = (
         return;
       }
 
-      if (tab === 'directory') {
-        if (returnToDirectory !== undefined) {
-          returnToDirectory();
-          setDirectoryOpen(true);
-        } else {
-          setDirectoryOpen((open) => !open);
-        }
+      if (tab === 'directory' || tab === 'flows') {
+        if (returnToCanvas) openLeftDrawer(tab);
+        else setActiveLeftDrawer((current) => (current === tab ? null : tab));
         return;
       }
 
       setActiveIssueId(null);
       setProblemsPanelOpen((open) => !open);
     },
-    [returnToDirectory, toggleLedger],
+    [returnToCanvas, openLeftDrawer, toggleLedger],
   );
 
   const toggleProblemsPanel = useCallback(() => {
@@ -143,7 +159,9 @@ export const useWorkspaceLayoutState = (
   }, [toggleRailTab]);
 
   return {
-    isDirectoryOpen,
+    activeLeftDrawer,
+    openLeftDrawer,
+    closeLeftDrawer,
     isProblemsPanelOpen,
     activeIssueId,
     isDeliveryOpen,

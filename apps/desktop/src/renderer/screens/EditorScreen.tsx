@@ -10,6 +10,7 @@ import {
 } from '@evidence-poc/desktop-feature-ledger';
 import { ActivityRail } from '../components/layout/ActivityRail';
 import { EntityDrawer } from '../components/layout/EntityDrawer';
+import { FlowDrawer } from '../components/layout/FlowDrawer';
 import { ViewModeBar } from '../components/layout/ViewModeBar';
 import { InlinePatchCard } from '@evidence-poc/desktop-feature-agent';
 import { ScenarioStudioModal } from '@evidence-poc/desktop-feature-scenario';
@@ -73,6 +74,7 @@ const EditorWorkspace = ({
     workspaceRef,
     layout,
     directoryVisible,
+    flowsVisible,
   } = surfaces;
   const session = useEditorSession(
     project,
@@ -216,10 +218,12 @@ const EditorWorkspace = ({
             pressed={{
               ledger: ledgerActive,
               diagnostics: layout.isProblemsPanelOpen,
+              flows: flowsVisible,
               directory: directoryVisible,
             }}
             onSelect={layout.toggleRailTab}
             badges={{
+              flows: { count: state.document.stories.length },
               ...(sensors.report === null || diagnosticsStale
                 ? {}
                 : {
@@ -245,6 +249,17 @@ const EditorWorkspace = ({
               onCreate={startStorming}
             />
           ) : null}
+
+          {flowsVisible && (
+            <FlowDrawer
+              stories={state.document.stories}
+              flow={navigation.flowHighlight}
+              activeStep={surfaces.previewFlowStep ?? surfaces.activeFlowStep}
+              onSelectFlow={navigation.selectFlow}
+              onSelectStep={navigation.selectFlowStep}
+              onPreviewStep={surfaces.setPreviewFlowStep}
+            />
+          )}
 
           <div
             data-region="workspace-stage"
