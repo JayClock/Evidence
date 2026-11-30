@@ -2,17 +2,20 @@
 
 Nx project: `desktop-feature-story`; package: `@evidence-poc/desktop-feature-story`.
 
-`DomainStoryStage` lays out each story by contract, participating role and step.
-It shares the `useStoryPlayback` controller with `StoryDrawer` and `StoryPlayerBar`
-for step selection, branches and What-If previews. The application shell handles
-requests to reveal a document on the structural canvas.
+`useStoryPlayback` loads model facts for the selected flow and requests narration
+when the editor selects a step. `StoryDrawer` presents the script, What-If sandbox
+and entity inspector alongside the structural canvas. Playback advances, fork
+navigation and manual step selection update the same editor cursor.
 
 ```tsx
 const playback = useStoryPlayback({
   api: desktopApi.story,
   rootPath,
   document,
-  enabled: storyOpen && surface === 'canvas',
+  enabled: selectedFlowId !== null && surface === 'canvas',
+  flowId: selectedFlowId,
+  stepSequence: activeFlowStep,
+  onPositionChange,
 });
 ```
 

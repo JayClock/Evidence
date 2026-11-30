@@ -1,5 +1,6 @@
 import { useCallback, useLayoutEffect, useRef, useState } from 'react';
 import type { ImperativePanelHandle } from 'react-resizable-panels';
+import type { CameraFollowMode } from '@evidence-poc/evidence-canvas-interaction';
 import type { StoryView } from '@evidence-poc/desktop-feature-story';
 import {
   type CanvasViewMode,
@@ -34,13 +35,24 @@ export const useEditorSurfaces = () => {
   const canvasMemory = useRef<CanvasViewportMemory['current']>(null);
   const workspaceView = useWorkspaceViewMode();
   const ledgerActive = workspaceView.surface === 'table';
-  const [storyEntry, setStoryEntry] = useState<StoryView | null>(null);
-  const storyActive = storyEntry !== null && !ledgerActive;
-  const closeStory = useCallback(() => setStoryEntry(null), []);
-  const toggleLedger = useCallback(() => {
-    closeStory();
-    workspaceView.toggleLedger();
-  }, [closeStory, workspaceView.toggleLedger]);
+  const [storyTab, setStoryTab] = useState<StoryView>('script');
+  const [cameraFollowMode, setCameraFollowMode] =
+    useState<CameraFollowMode>('auto');
+  const selectFlow = useCallback(
+    (id: string | null, step: number | null = null) => {
+      setSelectedFlowId(id);
+      setActiveFlowStep(step);
+      setPreviewFlowStep(null);
+      setCameraFollowMode('auto');
+      setStoryTab('script');
+    },
+    [],
+  );
+  const selectFlowStep = useCallback((step: number | null) => {
+    setActiveFlowStep(step);
+    setPreviewFlowStep(null);
+  }, []);
+  const clearFlow = useCallback(() => selectFlow(null), [selectFlow]);
   const rightRail = useRef<ImperativePanelHandle>(null);
   const canvasStageRef = useRef<HTMLDivElement>(null);
   const workspaceRef = useRef<HTMLDivElement>(null);
@@ -63,18 +75,13 @@ export const useEditorSurfaces = () => {
     if (!expandRightRail()) rightRail.current?.collapse();
   }, [expandRightRail]);
   useLayoutEffect(() => {
-    if (storyActive) expandRightRail();
-  }, [storyActive, expandRightRail]);
-  const showGraph = useCallback(() => {
-    closeStory();
-    workspaceView.returnToGraph();
-  }, [closeStory, workspaceView.returnToGraph]);
+    if (selectedFlowId && !ledgerActive) expandRightRail();
+  }, [selectedFlowId, ledgerActive, expandRightRail]);
   const layout = useWorkspaceLayoutState(
-    toggleLedger,
-    ledgerActive || storyActive ? showGraph : undefined,
+    workspaceView.toggleLedger,
+    ledgerActive ? workspaceView.returnToGraph : undefined,
   );
-  const visibleDrawer =
-    ledgerActive || storyActive ? null : layout.activeLeftDrawer;
+  const visibleDrawer = ledgerActive ? null : layout.activeLeftDrawer;
   useLayoutEffect(() => setPreviewFlowStep(null), [visibleDrawer]);
   return {
     viewMode,
@@ -82,9 +89,10 @@ export const useEditorSurfaces = () => {
     selectedScope,
     setSelectedScope,
     selectedFlowId,
-    setSelectedFlowId,
+    selectFlow,
+    clearFlow,
     activeFlowStep,
-    setActiveFlowStep,
+    selectFlowStep,
     previewFlowStep,
     setPreviewFlowStep,
     collapsedContextIds,
@@ -93,10 +101,10 @@ export const useEditorSurfaces = () => {
     canvasMemory,
     workspaceView,
     ledgerActive,
-    storyEntry,
-    setStoryEntry,
-    storyActive,
-    closeStory,
+    storyTab,
+    setStoryTab,
+    cameraFollowMode,
+    setCameraFollowMode,
     rightRail,
     canvasStageRef,
     workspaceRef,

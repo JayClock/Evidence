@@ -1,4 +1,9 @@
 import { useCallback, useMemo } from 'react';
+import type {
+  FlowForkChip,
+  FlowSimulationSnapshot,
+} from '@evidence-poc/evidence-canvas-interaction';
+import type { FlowPlaybackControls } from '@evidence-poc/desktop-feature-canvas';
 import { recordBreachOutcomeMutator } from '@evidence-poc/evidence-model-core';
 import { useStoryPlayback } from '@evidence-poc/desktop-feature-story';
 import type { EditorSessionState } from '../../state/useEditorSession';
@@ -13,7 +18,25 @@ export const useEditorPlayback = (
   const { project } = state;
   const { ai, agent, patchReview } = modeling;
   const { record: recordPatch } = patchReview;
-  const { ledgerActive, storyActive, setStoryEntry } = surfaces;
+  const {
+    ledgerActive,
+    selectedFlowId,
+    activeFlowStep,
+    selectFlow,
+    selectFlowStep,
+    setStoryTab,
+    expandRightRail,
+    layout,
+    cameraFollowMode,
+    setCameraFollowMode,
+  } = surfaces;
+  const onPositionChange = useCallback(
+    (flowId: string, sequence: number) => {
+      if (flowId === selectedFlowId) selectFlowStep(sequence);
+      else selectFlow(flowId, sequence);
+    },
+    [selectedFlowId, selectFlow, selectFlowStep],
+  );
   const externalConflict = state.persistence.kind === 'conflict';
   const canPlayStory = useMemo(
     () => state.document.stories.length > 0,
@@ -23,7 +46,10 @@ export const useEditorPlayback = (
     api: window.evidenceAPI.story,
     rootPath: project.rootPath,
     document: state.document,
-    enabled: storyActive,
+    enabled: selectedFlowId !== null && !ledgerActive,
+    flowId: selectedFlowId,
+    stepSequence: activeFlowStep,
+    onPositionChange,
     aiConfigured: ai?.aiConfigured,
     onRecordBreachOutcome:
       agent.running || patchReview.review || externalConflict
@@ -48,13 +74,117 @@ export const useEditorPlayback = (
             return after;
           },
   });
-  const { openAtEntityExample } = story;
-  const openStory = useCallback(() => {
-    if (ledgerActive || !canPlayStory) return;
-    if (state.selection.nodeId) openAtEntityExample(state.selection.nodeId);
-    setStoryEntry('script');
-  }, [ledgerActive, canPlayStory, state.selection.nodeId, openAtEntityExample]);
-  return { story, openStory, canPlayStory };
+  const openFlow = useCallback(() => {
+    const first =
+      state.document.stories.find((s) => s.kind === 'primary') ??
+      state.document.stories[0];
+    if (!first || ledgerActive) return;
+    layout.openLeftDrawer('flows');
+    selectFlow(first.id, 1);
+  }, [state.document.stories, ledgerActive, layout.openLeftDrawer, selectFlow]);
+  const forksByStep = useMemo(
+    () =>
+      new Map(
+        Array.from(story.forksByStep ?? [], ([sequence, forks]) => [
+          sequence,
+          forks.map(
+            ({ flow, step }): FlowForkChip => ({
+              flowId: flow.flowId,
+              title: flow.flowTitle,
+              step: step.sequence,
+              reason: flow.forkedFrom?.reason,
+            }),
+          ),
+        ]),
+      ),
+    [story.forksByStep],
+  );
+  const blockedScenes = useMemo(
+    () => new Set(story.blockedScenes.keys()),
+    [story.blockedScenes],
+  );
+  const actionPhrase = story.scene?.activity.actionPhrase;
+  const triggeredRuleCount = story.journeyPreview?.triggeredRuleIds.length ?? 0;
+  const simulation = useMemo<FlowSimulationSnapshot>(
+    () => ({
+      activeStep: activeFlowStep,
+      blockedScenes,
+      breachedStep: story.breachedStep ?? null,
+      triggeredRuleCount,
+      forksByStep,
+      activeStepMeta:
+        story.ready && story.step
+          ? {
+              inherited: story.step.inherited,
+              canExploreStep: story.step.entityKind === 'fulfillment_request',
+              actionPhrase,
+            }
+          : undefined,
+    }),
+    [
+      activeFlowStep,
+      blockedScenes,
+      story.breachedStep,
+      triggeredRuleCount,
+      forksByStep,
+      story.ready,
+      story.step,
+      actionPhrase,
+    ],
+  );
+  const selectFork = useCallback(
+    (fork: FlowForkChip) => {
+      story.pause();
+      selectFlow(fork.flowId, fork.step);
+    },
+    [story.pause, selectFlow],
+  );
+  const chooseStep = (sequence: number | null) => {
+    if (sequence !== null && blockedScenes.has(sequence)) return;
+    story.pause();
+    selectFlowStep(sequence);
+  };
+  const anchor = story.forkedFrom;
+  const parent =
+    anchor && story.flows.find((flow) => flow.flowId === anchor.storyId);
+  const parentStep = parent?.steps.find(
+    (step) => step.storyId === anchor?.storyId && step.stepId === anchor.stepId,
+  );
+  const controls: FlowPlaybackControls = {
+    isPlaying: story.isPlaying,
+    canPlay: story.canPlay,
+    speed: story.speed,
+    skipAi: story.skipAi,
+    cameraMode: cameraFollowMode,
+    parent:
+      parent && parentStep
+        ? {
+            flowId: parent.flowId,
+            title: parent.flowTitle,
+            step: parentStep.sequence,
+          }
+        : undefined,
+    loading: story.loading,
+    error: story.error,
+    journeyPreview: story.journeyPreview,
+    onTogglePlaying: story.togglePlaying,
+    onSpeedChange: story.setSpeed,
+    onSkipAiChange: story.setSkipAi,
+    onCameraModeChange: setCameraFollowMode,
+    onPacingBonus: story.setPacingBonusMs,
+    onSelectFork: selectFork,
+    onExploreStep: () => {
+      story.pause();
+      setStoryTab('sandbox');
+      expandRightRail();
+    },
+    onRetry: story.retry,
+    onRetryNarration: story.narration.incomplete
+      ? story.narration.retry
+      : undefined,
+    onConfigureAi: ai?.aiConfigured === false ? ai.openSettings : undefined,
+  };
+  return { story, controls, simulation, chooseStep, openFlow, canPlayStory };
 };
 
 export type EditorPlayback = ReturnType<typeof useEditorPlayback>;

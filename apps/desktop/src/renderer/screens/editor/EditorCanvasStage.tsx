@@ -9,17 +9,14 @@ import type { EditorSurfaces } from './useEditorSurfaces';
 import type { EditorModeling } from './useEditorModeling';
 import type { CanvasNavigation } from './useCanvasNavigation';
 import type { DiagnosticIndex } from '@evidence-poc/desktop-feature-canvas';
-import {
-  DomainStoryStage,
-  type StoryPlaybackController,
-} from '@evidence-poc/desktop-feature-story';
+import type { EditorPlayback } from './useEditorPlayback';
 
 export const EditorCanvasStage = ({
   state,
   surfaces,
   navigation,
   modeling,
-  story,
+  playback,
   diagnostics,
   onOpenScenarios,
 }: {
@@ -27,13 +24,12 @@ export const EditorCanvasStage = ({
   surfaces: EditorSurfaces;
   navigation: CanvasNavigation;
   modeling: EditorModeling;
-  story: StoryPlaybackController;
+  playback: EditorPlayback;
   diagnostics: DiagnosticIndex;
   onOpenScenarios: () => void;
 }) => {
   const {
     layout,
-    storyActive,
     canvasStageRef,
     canvasMemory,
     viewMode,
@@ -51,7 +47,6 @@ export const EditorCanvasStage = ({
     foldContext,
     focusedContractId,
     revealOnGraph,
-    revealFromStory,
   } = navigation;
   const {
     ai,
@@ -74,7 +69,6 @@ export const EditorCanvasStage = ({
   } = modeling;
   const { accept: acceptPatch, revert: revertPatch } = patchReview;
   const canMutateCanvas =
-    !storyActive &&
     inquiryTarget === null &&
     !stormingOpen &&
     !agent.running &&
@@ -107,7 +101,7 @@ export const EditorCanvasStage = ({
       tabIndex={-1}
       className="relative flex h-full min-h-0 flex-1 flex-col"
     >
-      {!storyActive && state.canvas.layoutError !== null ? (
+      {state.canvas.layoutError !== null ? (
         <div
           role="alert"
           className="absolute top-24 left-5 z-40 rounded bg-white px-3 py-2 text-sm shadow"
@@ -115,111 +109,104 @@ export const EditorCanvasStage = ({
           画布布局失败：{state.canvas.layoutError}
         </div>
       ) : null}
-      {storyActive ? (
-        <DomainStoryStage
-          playback={story}
-          graph={state.graph}
-          onRevealEntity={revealFromStory}
-        />
-      ) : (
-        <CanvasViewport
-          graph={state.graph}
-          layout={state.canvas.layout}
-          projection={state.canvas.projection}
-          focusedContractId={focusedContractId}
-          onFoldContext={foldContext}
-          onCreateContext={
-            canMutateCanvas && !state.session.isDocumentLocked()
-              ? createContextForRole
-              : undefined
-          }
-          document={state.document}
-          viewMode={viewMode}
-          selection={state.selection}
-          flowHighlight={navigation.flowHighlight}
-          activeFlowStep={surfaces.activeFlowStep}
-          previewFlowStep={surfaces.previewFlowStep}
-          onSelectFlowStep={navigation.selectFlowStep}
-          onPreviewFlowStep={surfaces.setPreviewFlowStep}
-          onClearFlow={navigation.clearFlow}
-          focusRequest={focusRequest}
-          zoomCommand={zoomCommand}
-          viewportMemory={canvasMemory}
-          frameRequest={stormingFrame}
-          onFrameComplete={clearStormingFrame}
-          hud={(controls) => (
-            <CanvasFloatingHud
-              {...controls}
-              density={viewMode}
-              onOpenScenarios={onOpenScenarios}
-              onDensityChange={(mode) => {
-                setDetailContext(null);
-                setDensity(mode);
-              }}
-              hasSelection={state.selection.nodeId !== null}
-              onClearSelection={() => state.session.clearSelection()}
-            />
-          )}
-          diagnostics={diagnostics}
-          storming={{
-            open: stormingOpen,
-            focusToken: stormingFocus,
-            busy: stormingBusy,
-            blocked:
-              patchReview.review !== null || (agent.running && !stormingBusy),
-            error: stormingError,
-            aiConfigured: ai?.aiConfigured,
-            onConfigureAi: ai?.openSettings,
-            onClose: closeStorming,
-            onStorm: submitStorming,
-            onStop: () => void agent.stop(),
-          }}
-          clarification={{
-            nodeId: inquiryTarget,
-            busy: agent.running || patchReview.review !== null,
-            onAcceptPatch:
-              reviewInInquiry && canKeepPatch ? acceptPatch : undefined,
-            onRevertPatch:
-              reviewInInquiry && canRevertPatch ? revertPatch : undefined,
-            onOpen: openInquiry,
-            onClose: closeInquiry,
-            content:
-              inquiryTarget === null ? null : (
-                <EvidenceAgentThread
-                  key={inquiryTarget}
-                  nodeId={inquiryTarget}
-                  canExploreVariation={
-                    state.graph.getEntity(inquiryTarget)?.kind ===
-                    'fulfillment_confirmation'
-                  }
-                  conversation={agent}
-                  patchReview={patchReview}
-                  onFocusEntity={revealOnGraph}
-                  aiConfigured={ai?.aiConfigured}
-                  onConfigureAi={ai?.openSettings}
-                />
-              ),
-          }}
-          onOpenIssues={(issues) => {
-            if (issues[0] === undefined) return;
-            layout.openProblemsWithIssue(issues[0].issueId);
-            focusIssue(issues[0]);
-          }}
-          overlay={patchReview.review?.overlay ?? null}
-          scope={scope}
-          scopeGroups={state.layout.contextGroups}
-          onScopeChange={changeScope}
-          onUserZoom={(zoom) => {
-            if (selectedScope === null) return;
-            const context = state.graph.getEntity(selectedScope);
-            if (!isContextEntity(context) || context.kind !== 'domain') return;
-            if (zoom > 0.85) setDetailContext(selectedScope);
-            else if (zoom < 0.8) setDetailContext(null);
-          }}
-          onSelect={(nodeId) => state.session.select(nodeId)}
-          onClearSelection={() => state.session.clearSelection()}
-        />
-      )}
+      <CanvasViewport
+        graph={state.graph}
+        layout={state.canvas.layout}
+        projection={state.canvas.projection}
+        focusedContractId={focusedContractId}
+        onFoldContext={foldContext}
+        onCreateContext={
+          canMutateCanvas && !state.session.isDocumentLocked()
+            ? createContextForRole
+            : undefined
+        }
+        document={state.document}
+        viewMode={viewMode}
+        selection={state.selection}
+        playback={playback.controls}
+        flowHighlight={navigation.flowHighlight}
+        activeFlowStep={surfaces.activeFlowStep}
+        previewFlowStep={surfaces.previewFlowStep}
+        onSelectFlowStep={playback.chooseStep}
+        onPreviewFlowStep={surfaces.setPreviewFlowStep}
+        onClearFlow={surfaces.clearFlow}
+        focusRequest={focusRequest}
+        zoomCommand={zoomCommand}
+        viewportMemory={canvasMemory}
+        frameRequest={stormingFrame}
+        onFrameComplete={clearStormingFrame}
+        hud={(controls) => (
+          <CanvasFloatingHud
+            {...controls}
+            density={viewMode}
+            onOpenScenarios={onOpenScenarios}
+            onDensityChange={(mode) => {
+              setDetailContext(null);
+              setDensity(mode);
+            }}
+            hasSelection={state.selection.nodeId !== null}
+            onClearSelection={() => state.session.clearSelection()}
+          />
+        )}
+        diagnostics={diagnostics}
+        storming={{
+          open: stormingOpen,
+          focusToken: stormingFocus,
+          busy: stormingBusy,
+          blocked:
+            patchReview.review !== null || (agent.running && !stormingBusy),
+          error: stormingError,
+          aiConfigured: ai?.aiConfigured,
+          onConfigureAi: ai?.openSettings,
+          onClose: closeStorming,
+          onStorm: submitStorming,
+          onStop: () => void agent.stop(),
+        }}
+        clarification={{
+          nodeId: inquiryTarget,
+          busy: agent.running || patchReview.review !== null,
+          onAcceptPatch:
+            reviewInInquiry && canKeepPatch ? acceptPatch : undefined,
+          onRevertPatch:
+            reviewInInquiry && canRevertPatch ? revertPatch : undefined,
+          onOpen: openInquiry,
+          onClose: closeInquiry,
+          content:
+            inquiryTarget === null ? null : (
+              <EvidenceAgentThread
+                key={inquiryTarget}
+                nodeId={inquiryTarget}
+                canExploreVariation={
+                  state.graph.getEntity(inquiryTarget)?.kind ===
+                  'fulfillment_confirmation'
+                }
+                conversation={agent}
+                patchReview={patchReview}
+                onFocusEntity={revealOnGraph}
+                aiConfigured={ai?.aiConfigured}
+                onConfigureAi={ai?.openSettings}
+              />
+            ),
+        }}
+        onOpenIssues={(issues) => {
+          if (issues[0] === undefined) return;
+          layout.openProblemsWithIssue(issues[0].issueId);
+          focusIssue(issues[0]);
+        }}
+        overlay={patchReview.review?.overlay ?? null}
+        scope={scope}
+        scopeGroups={state.layout.contextGroups}
+        onScopeChange={changeScope}
+        onUserZoom={(zoom) => {
+          if (selectedScope === null) return;
+          const context = state.graph.getEntity(selectedScope);
+          if (!isContextEntity(context) || context.kind !== 'domain') return;
+          if (zoom > 0.85) setDetailContext(selectedScope);
+          else if (zoom < 0.8) setDetailContext(null);
+        }}
+        onSelect={(nodeId) => state.session.select(nodeId)}
+        onClearSelection={() => state.session.clearSelection()}
+      />
     </div>
   );
 };

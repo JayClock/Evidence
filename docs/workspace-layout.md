@@ -20,11 +20,11 @@ expose typed functions, not executable entry points.
 
 The framework-free `evidence-canvas-interaction` package places structural
 nodes in horizontal context bands, groups each fulfillment request with its
-results, and routes relationships around the cards. The desktop canvas feature
-renders the frames, timelines and focused relationships. During playback the
-editor mounts the story feature’s `DomainStoryStage`, which arranges the selected
-scenario into role columns and numbered steps. The editor restores the structural
-viewport on exit and handles requests to locate a story document on the canvas.
+results, and routes relationships around the cards. It also projects flow progress, participant roles,
+branch anchors and the current narrative into canvas overlays. The desktop
+canvas renders these alongside the structural model and follows the selected
+step. The story feature supplies playback, narration and What-If evaluations.
+The editor shares one flow and step selection between the canvas and details rail.
 
 Delivery service topology (`topology.json`) still comes from
 `evidence-api`. It describes the exported contract's service boundaries,

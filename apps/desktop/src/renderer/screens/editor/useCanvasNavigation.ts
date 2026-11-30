@@ -1,6 +1,8 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
+  applySimulationToFlowHighlight,
   computeContextScope,
+  type FlowSimulationSnapshot,
   computeFlowHighlight,
   type ContextScope,
   type FlowHighlightResult,
@@ -27,24 +29,24 @@ const excludesFlow = (
 export const useCanvasNavigation = (
   state: EditorSessionState,
   surfaces: EditorSurfaces,
+  simulation: FlowSimulationSnapshot,
 ) => {
   const {
     canvasStageRef,
     expandRightRail,
     ledgerActive,
-    storyActive,
     selectedScope,
     setSelectedScope,
     selectedFlowId,
-    setSelectedFlowId,
+    clearFlow,
     activeFlowStep,
-    setActiveFlowStep,
+    selectFlowStep,
     previewFlowStep,
     setPreviewFlowStep,
     setContextCollapsed,
     setDetailContext,
     workspaceView: { returnToGraph },
-    closeStory,
+    setStoryTab,
   } = surfaces;
   const focusedContractId = useMemo(
     () =>
@@ -114,7 +116,7 @@ export const useCanvasNavigation = (
       return null;
     }
   }, [state.document, selectedFlowId]);
-  const flowHighlight = useMemo(
+  const baseHighlight = useMemo(
     () =>
       resolvedFlow &&
       computeFlowHighlight({
@@ -125,6 +127,12 @@ export const useCanvasNavigation = (
       }),
     [resolvedFlow, state.graph, state.canvas.layout, state.canvas.projection],
   );
+  const flowHighlight = useMemo(
+    () =>
+      baseHighlight &&
+      applySimulationToFlowHighlight(baseHighlight, simulation),
+    [baseHighlight, simulation],
+  );
   const [focusRequest, setFocusRequest] = useState<{
     nodeId: string;
     token: number;
@@ -133,32 +141,18 @@ export const useCanvasNavigation = (
     direction: ZoomDirection;
     token: number;
   } | null>(null);
-  const selectFlow = useCallback(
-    (storyId: string | null) => {
-      setSelectedFlowId(storyId);
-      setActiveFlowStep(null);
-      setPreviewFlowStep(null);
-      if (storyId !== null) {
-        setFocusRequest(null);
-        setZoomCommand(null);
-      }
-    },
-    [setSelectedFlowId, setActiveFlowStep, setPreviewFlowStep],
-  );
-  const clearFlow = useCallback(() => selectFlow(null), [selectFlow]);
-  const selectFlowStep = useCallback(
-    (sequence: number | null) => {
-      setActiveFlowStep(sequence);
-      setPreviewFlowStep(null);
-    },
-    [setActiveFlowStep, setPreviewFlowStep],
-  );
+  useEffect(() => {
+    if (selectedFlowId) {
+      setFocusRequest(null);
+      setZoomCommand(null);
+    }
+  }, [selectedFlowId]);
   const stepCount = flowHighlight?.orderedSteps.length ?? 0;
   useEffect(() => {
     if (selectedFlowId && !resolvedFlow) clearFlow();
     else {
       if (activeFlowStep !== null && activeFlowStep > stepCount)
-        setActiveFlowStep(null);
+        selectFlowStep(null);
       if (previewFlowStep !== null && previewFlowStep > stepCount)
         setPreviewFlowStep(null);
     }
@@ -169,7 +163,7 @@ export const useCanvasNavigation = (
     activeFlowStep,
     previewFlowStep,
     clearFlow,
-    setActiveFlowStep,
+    selectFlowStep,
     setPreviewFlowStep,
   ]);
   const selectedContextScope = useMemo(
@@ -222,13 +216,6 @@ export const useCanvasNavigation = (
   ]);
   const tokenRef = useRef(0);
 
-  useEffect(() => {
-    if (storyActive) {
-      setFocusRequest(null);
-      setZoomCommand(null);
-    }
-  }, [storyActive]);
-
   // The table and the graph share one selection, so leaving the ledger lands on
   // the object that was being read instead of the fit-to-content corner.
   const wasLedgerActive = useRef(ledgerActive);
@@ -249,13 +236,20 @@ export const useCanvasNavigation = (
   const focusNode = useCallback(
     (nodeId: string) => {
       revealOwners(nodeId);
-      closeStory();
+      if (selectedFlowId) setStoryTab('inspector');
       if (scope !== null && !scope.nodeIds.has(nodeId)) setSelectedScope(null);
       state.session.select(nodeId);
       tokenRef.current += 1;
       setFocusRequest({ nodeId, token: tokenRef.current });
     },
-    [state.session, scope, closeStory, revealOwners, setSelectedScope],
+    [
+      state.session,
+      scope,
+      selectedFlowId,
+      setStoryTab,
+      revealOwners,
+      setSelectedScope,
+    ],
   );
 
   const resolveIssueTarget = useCallback(
@@ -290,7 +284,7 @@ export const useCanvasNavigation = (
       const target = resolveIssueTarget(issue);
       if (target === null) return;
       revealOwners(target.id);
-      closeStory();
+      if (selectedFlowId) setStoryTab('inspector');
       if (target.kind === 'node') {
         if (scope !== null && !scope.nodeIds.has(target.id))
           setSelectedScope(null);
@@ -305,7 +299,8 @@ export const useCanvasNavigation = (
       if (ledgerActive) returnToGraph();
     },
     [
-      closeStory,
+      selectedFlowId,
+      setStoryTab,
       expandRightRail,
       ledgerActive,
       resolveIssueTarget,
@@ -317,14 +312,10 @@ export const useCanvasNavigation = (
     ],
   );
 
-  const requestZoom = useCallback(
-    (direction: ZoomDirection) => {
-      if (storyActive) return;
-      tokenRef.current += 1;
-      setZoomCommand({ direction, token: tokenRef.current });
-    },
-    [storyActive],
-  );
+  const requestZoom = useCallback((direction: ZoomDirection) => {
+    tokenRef.current += 1;
+    setZoomCommand({ direction, token: tokenRef.current });
+  }, []);
 
   const revealOnGraph = useCallback(
     (nodeId: string) => {
@@ -359,9 +350,6 @@ export const useCanvasNavigation = (
   );
   return {
     flowHighlight,
-    selectFlow,
-    clearFlow,
-    selectFlowStep,
     changeScope,
     focusedContractId,
     foldContext,
@@ -374,7 +362,6 @@ export const useCanvasNavigation = (
     requestZoom,
     focusContext,
     revealOnGraph,
-    revealFromStory: revealOnGraph,
   };
 };
 

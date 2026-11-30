@@ -1,15 +1,17 @@
 import * as Tabs from '@radix-ui/react-tabs';
-import { useRef, useState, type ReactNode } from 'react';
+import { useRef, type ReactNode } from 'react';
 import { Badge, Button } from '@evidence-poc/desktop-ui-kit';
 import type { StoryPlaybackController } from '../../state/useStoryPlayback';
 import { StorySandboxPane } from './StorySandboxPane';
 import { StorySceneSheet, type ClarifyStoryGap } from './StorySceneSheet';
 
-export type StoryView = 'script' | 'sandbox';
+export type StoryView = 'script' | 'sandbox' | 'inspector';
 
 interface StoryDrawerProps {
   playback: StoryPlaybackController;
-  initialView?: StoryView;
+  view: StoryView;
+  onViewChange: (view: StoryView) => void;
+  inspectorContent?: ReactNode;
   collapsed?: boolean;
   pendingPersistence?: boolean;
   externalConflict?: boolean;
@@ -25,7 +27,9 @@ const tabClass =
 
 export const StoryDrawer = ({
   playback,
-  initialView = 'script',
+  view,
+  onViewChange: setView,
+  inspectorContent,
   collapsed = false,
   pendingPersistence = false,
   externalConflict = false,
@@ -35,11 +39,10 @@ export const StoryDrawer = ({
   onOpenBranchEntity,
   review,
 }: StoryDrawerProps) => {
-  const [view, setView] = useState<StoryView>(initialView);
   const sandboxTab = useRef<HTMLButtonElement>(null);
   const scriptTab = useRef<HTMLButtonElement>(null);
   const exploreStep = () => {
-    if (playback.isPlaying) playback.togglePlaying();
+    playback.pause();
     setView('sandbox');
     sandboxTab.current?.focus();
   };
@@ -61,7 +64,7 @@ export const StoryDrawer = ({
       <header className="flex min-h-11 shrink-0 flex-wrap items-center justify-between gap-2 border-b border-workbench-border bg-workbench-background px-3 py-2">
         <div className="flex min-w-0 flex-1 flex-wrap items-center gap-2">
           <h2 className="break-words text-sm font-semibold">
-            {playback.projection?.storyTitle ?? '业务流放映'}
+            {playback.projection?.storyTitle ?? '业务故事'}
           </h2>
           {step ? (
             <Badge>
@@ -69,38 +72,26 @@ export const StoryDrawer = ({
             </Badge>
           ) : null}
         </div>
-        {step && onOpenBranchEntity && !review ? (
-          <Button
-            type="button"
-            size="xs"
-            variant="ghost"
-            disabled={!playback.ready}
-            onClick={() => onOpenBranchEntity(step.entityId)}
-          >
-            定位结构画布
-          </Button>
-        ) : null}
       </header>
       <Tabs.Root
         value={view}
-        onValueChange={(value) =>
-          setView(value === 'sandbox' ? 'sandbox' : 'script')
-        }
+        onValueChange={(value) => setView(value as StoryView)}
         className="flex min-h-0 flex-1 flex-col"
       >
-        {hasScenes ? (
-          <Tabs.List
-            aria-label="故事视图"
-            className="flex shrink-0 border-b border-workbench-border px-2"
-          >
-            <Tabs.Trigger ref={scriptTab} value="script" className={tabClass}>
-              故事剧本
-            </Tabs.Trigger>
-            <Tabs.Trigger value="sandbox" ref={sandboxTab} className={tabClass}>
-              推演与分支
-            </Tabs.Trigger>
-          </Tabs.List>
-        ) : null}
+        <Tabs.List
+          aria-label="故事视图"
+          className="flex shrink-0 border-b border-workbench-border px-2"
+        >
+          <Tabs.Trigger ref={scriptTab} value="script" className={tabClass}>
+            故事剧本
+          </Tabs.Trigger>
+          <Tabs.Trigger value="sandbox" ref={sandboxTab} className={tabClass}>
+            推演与分支
+          </Tabs.Trigger>
+          <Tabs.Trigger value="inspector" className={tabClass}>
+            实体属性
+          </Tabs.Trigger>
+        </Tabs.List>
         <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain">
           <div className="mx-auto flex max-w-2xl flex-col gap-3 p-3">
             {pendingPersistence ? (
@@ -113,6 +104,7 @@ export const StoryDrawer = ({
                 磁盘模型已变化，当前故事仍基于画布版本。可从状态栏重新加载。
               </p>
             ) : null}
+            <Tabs.Content value="inspector">{inspectorContent}</Tabs.Content>
             {hasScenes ? (
               <>
                 <Tabs.Content value="script">
@@ -130,21 +122,39 @@ export const StoryDrawer = ({
                           : undefined
                       }
                     />
-                  ) : null}
+                  ) : (
+                    <Button
+                      size="sm"
+                      variant="outline"
+                      onClick={() => playback.jumpToStep(1)}
+                    >
+                      从第 1 步开始
+                    </Button>
+                  )}
                 </Tabs.Content>
                 <Tabs.Content
                   value="sandbox"
                   forceMount
                   hidden={view !== 'sandbox'}
                 >
-                  <StorySandboxPane
-                    playback={playback}
-                    aiConfigured={aiConfigured}
-                    reviewPending={Boolean(review)}
-                    onReturnToCanvas={onReturnToCanvas}
-                    onOpenBranchEntity={onOpenBranchEntity}
-                    onPlayBranch={playBranch}
-                  />
+                  {step ? (
+                    <StorySandboxPane
+                      playback={playback}
+                      aiConfigured={aiConfigured}
+                      reviewPending={Boolean(review)}
+                      onReturnToCanvas={onReturnToCanvas}
+                      onOpenBranchEntity={onOpenBranchEntity}
+                      onPlayBranch={playBranch}
+                    />
+                  ) : (
+                    <Button
+                      size="sm"
+                      variant="outline"
+                      onClick={() => playback.jumpToStep(1)}
+                    >
+                      从第 1 步开始
+                    </Button>
+                  )}
                 </Tabs.Content>
               </>
             ) : null}

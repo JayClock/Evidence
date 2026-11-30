@@ -1,14 +1,11 @@
-import { act, renderHook, render, screen } from '@testing-library/react';
+import { act, renderHook } from '@testing-library/react';
 import { afterEach, expect, it, vi } from 'vitest';
 import {
-  createDomainGraph,
   resolveStoryTraces,
   parseModelSourceFiles,
 } from '@evidence-poc/evidence-model-core';
 import { installDesktopApi } from '@evidence-poc/desktop-testing/desktopApi';
 import { storySnapshot } from '@evidence-poc/desktop-testing/story';
-import { StoryPlayerBar } from '../components/story/StoryPlayerBar';
-import { DomainStoryStage } from '../components/story/DomainStoryStage';
 import { STORY_REFRESH_DELAY, useStoryPlayback } from './useStoryPlayback';
 
 afterEach(() => vi.useRealTimers());
@@ -54,39 +51,22 @@ it('follows local rule verdicts and cross-contract evidence through the projecte
   expect(hook.result.current.loading).toBe(true);
   await load();
   await advanceTo('conf-equipment-delivery');
-  const bar = render(<StoryPlayerBar playback={hook.result.current} />);
-  expect(screen.getByLabelText('当前旅程分支')).toHaveTextContent('违约补偿');
-  const overdueRule = document.rules.find(
-    (rule) => rule.id === 'rule-breach-detection-overdue',
-  )!;
-  expect(
-    screen.getByText(overdueRule.label, { exact: false }),
-  ).toBeInTheDocument();
+  expect(hook.result.current.journeyPreview).toMatchObject({
+    flowKind: 'breach_compensation',
+    triggeredRuleIds: ['rule-breach-detection-overdue'],
+  });
   act(() => hook.result.current.selectFlow('defect-escalation'));
   expect(hook.result.current.journeyPreview).toBeNull();
   await load();
   await advanceTo('req-escrow-freeze');
-  const graph = createDomainGraph(document);
-  const voucher = graph.getEntity('role-collateral-voucher')!;
-  render(
-    <DomainStoryStage
-      playback={hook.result.current}
-      graph={graph}
-      onRevealEntity={vi.fn()}
-    />,
-  );
-  expect(
-    screen.getByRole('img', { name: new RegExp(voucher.label) }),
-  ).toBeVisible();
-  expect(screen.getByRole('button', { current: 'step' })).toHaveTextContent(
-    hook.result.current.step!.entityLabel,
+  expect(hook.result.current.scene?.activity.workObject.entityId).toBe(
+    'req-escrow-freeze',
   );
   expect(hook.result.current.journeyPreview?.flowKind).toBe('escalation');
   act(() => hook.result.current.selectFlow('happy-path'));
   await load();
   await advanceTo('conf-escrow-release');
-  bar.rerender(<StoryPlayerBar playback={hook.result.current} />);
-  expect(screen.getByLabelText('当前旅程分支')).toHaveTextContent('正常履约');
+  expect(hook.result.current.journeyPreview?.flowKind).toBe('primary');
   expect(hook.result.current.journeyPreview?.triggeredRuleIds).toEqual([]);
   expect(JSON.stringify(document)).toBe(before);
   expect(api.calls.persistence).toEqual([]);

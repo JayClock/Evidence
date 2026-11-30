@@ -15,7 +15,8 @@ const capabilities = (
   canUndo: true,
   canRedo: false,
   surface: 'canvas',
-  storyActive: false,
+  flowActive: false,
+  simulating: false,
   canPlayStory: true,
   hasSelection: false,
   ...overrides,
@@ -26,8 +27,8 @@ const handlers = (): CommandHandlers => ({
   undo: vi.fn(),
   redo: vi.fn(),
   returnToGraph: vi.fn(),
-  openStory: vi.fn(),
-  closeStory: vi.fn(),
+  openFlow: vi.fn(),
+  clearFlow: vi.fn(),
   zoomToSelection: vi.fn(),
   openDelivery: vi.fn(),
   rerunSensors: vi.fn(),
@@ -88,6 +89,17 @@ describe('buildCommands', () => {
     expect(find('view.journey', { surface: 'table' })?.disabled).toBe(false);
   });
 
+  it('offers simulation from the overview and keeps zoom and exit available during a step', () => {
+    expect(find('story.start', { flowActive: true })?.disabled).toBe(false);
+    expect(
+      find('story.start', { flowActive: true, simulating: true })?.disabled,
+    ).toBe(true);
+    expect(find('story.close', { flowActive: true })?.disabled).toBe(false);
+    expect(
+      find('view.zoom-selection', { simulating: true, hasSelection: true })
+        ?.disabled,
+    ).toBe(false);
+  });
   it('leaves the ledger to the sidebar and omits removed commands', () => {
     const ids = buildCommands(capabilities(), handlers()).map(({ id }) => id);
     expect(ids).not.toContain('view.table');

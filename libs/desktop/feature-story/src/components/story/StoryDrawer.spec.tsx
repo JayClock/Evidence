@@ -24,11 +24,10 @@ import {
 import { createDesktopStoryFixture } from '@evidence-poc/desktop-testing/story';
 import { resolveStoryTraces } from '@evidence-poc/evidence-model-core';
 import { StoryDrawer } from './StoryDrawer';
-import { StoryPlayerBar } from './StoryPlayerBar';
+import type { StoryView } from './StoryDrawer';
 
 const setup = async ({
   empty = false,
-  failure = false,
   breach = false,
   noRules = false,
   withDeadline = true,
@@ -74,10 +73,6 @@ const setup = async ({
     ),
   );
   api.story.enrichStep = vi.fn(() => new Promise<null>(() => undefined));
-  if (failure)
-    api.story.enrichStep = async () => {
-      throw new Error('AI 未配置');
-    };
   api.story.extractExceptionStory = vi.fn();
   const document = empty ? createEmptyDomainModel() : model;
   if (unassignedConfirmation) {
@@ -112,6 +107,7 @@ const setup = async ({
     },
   );
   const Harness = () => {
+    const [tab, setTab] = useState<StoryView>('script');
     const [current, setCurrent] = useState(document);
     const playback = useStoryPlayback({
       api: window.evidenceAPI.story,
@@ -127,12 +123,16 @@ const setup = async ({
     });
     return (
       <>
-        <StoryPlayerBar
-          playback={playback}
-          aiConfigured={aiConfigured}
-          onConfigureAi={vi.fn()}
-        />
+        <button disabled={!playback.canNext} onClick={playback.next}>
+          下一步
+        </button>
+        <button onClick={playback.togglePlaying}>
+          {playback.isPlaying ? '暂停播放' : '自动播放'}
+        </button>
         <StoryDrawer
+          view={tab}
+          onViewChange={setTab}
+          inspectorContent={<p>采购协议属性</p>}
           playback={drawerPlayback(playback)}
           aiConfigured={aiConfigured}
           onReturnToCanvas={onReturnToCanvas}
@@ -166,13 +166,7 @@ afterEach(() => {
 
 describe('StoryDrawer', () => {
   it('keeps the current narrative, document and canvas target in sync', async () => {
-    const { flow, onOpenBranchEntity } = await setup();
-    const flowPicker = within(
-      screen.getByRole('combobox', { name: '选择业务流' }),
-    );
-    expect(
-      flowPicker.getAllByRole('option').map((option) => option.textContent),
-    ).toEqual([flow.flowTitle]);
+    const { flow } = await setup();
     expect(screen.getByRole('tabpanel', { name: '故事剧本' })).toBeVisible();
     expect(
       screen.queryByRole('heading', { name: 'What-If 业务沙盘' }),
@@ -184,7 +178,6 @@ describe('StoryDrawer', () => {
     expect(screen.getByText(/尚未同步到磁盘的画布版本/)).toBeInTheDocument();
     expect(screen.getByText(/可从状态栏重新加载/)).toBeInTheDocument();
     const next = screen.getByRole('button', { name: /下一步/ });
-    const locate = screen.getByRole('button', { name: '定位结构画布' });
     fireEvent.click(next);
     expect(screen.getByText('第 2/3 步')).toBeVisible();
     expect(screen.getByText(/^业务时点：/)).toHaveAttribute(
@@ -202,16 +195,16 @@ describe('StoryDrawer', () => {
     expect(screen.getByRole('article', { name: '业务单据' })).toHaveTextContent(
       '交付请求',
     );
-    fireEvent.click(locate);
     fireEvent.click(next);
     expect(
       screen.getByRole('heading', { name: /《交付确认》.*义务方：采购方/ }),
     ).toBeVisible();
-    fireEvent.click(locate);
-    expect(onOpenBranchEntity.mock.calls).toEqual([
-      ['evidence.request'],
-      ['evidence.confirmation'],
-    ]);
+    fireEvent.mouseDown(screen.getByRole('tab', { name: '实体属性' }), {
+      button: 0,
+    });
+    expect(
+      screen.getByRole('tabpanel', { name: '实体属性' }),
+    ).toHaveTextContent('采购协议属性');
   });
 
   it('switches views with the arrow keys and keeps focus on the selected tab', async () => {
@@ -317,10 +310,7 @@ describe('StoryDrawer', () => {
       screen.getByRole('tab', { name: '推演与分支', selected: true }),
     ).toHaveFocus();
     expect(screen.getByRole('tabpanel', { name: '推演与分支' })).toBeVisible();
-    expect(screen.getByRole('button', { name: '自动播放' })).toHaveAttribute(
-      'aria-pressed',
-      'false',
-    );
+    expect(screen.getByRole('button', { name: '自动播放' })).toBeVisible();
     expect(screen.getByText('第 2/3 步')).toBeVisible();
     selectTab('故事剧本');
     fireEvent.click(next);
@@ -607,7 +597,6 @@ describe('StoryDrawer', () => {
     });
     const drawer = within(screen.getByRole('region', { name: '业务故事' }));
     expect(drawer.queryByText(/配置.*模型/)).toBeNull();
-    expect(screen.getByRole('button', { name: '配置旁白模型' })).toBeVisible();
     selectTab('推演与分支');
     fireEvent.click(screen.getByRole('button', { name: '前往「交付请求」' }));
     expect(screen.getByText(/可直接描述异常后的处置故事/)).toBeVisible();
@@ -704,7 +693,7 @@ describe('StoryDrawer', () => {
         'rule.late',
       ]);
       await act(async () => vi.advanceTimersByTimeAsync(STORY_REFRESH_DELAY));
-      expect(screen.getByText('步骤 2/3：交付请求')).toBeVisible();
+      expect(screen.getByText('第 2/3 步')).toBeVisible();
       expect(screen.queryByRole('form', { name: '固化违约分支' })).toBeNull();
       fireEvent.click(screen.getByRole('button', { name: /在画布查看/ }));
       expect(onOpenBranchEntity).toHaveBeenCalledWith(
@@ -803,19 +792,8 @@ describe('StoryDrawer', () => {
 
   it('only offers scene actions once a story has steps', async () => {
     await setup({ empty: true });
-    expect(screen.getByRole('combobox', { name: '选择业务流' })).toBeDisabled();
-    expect(screen.queryByRole('tablist', { name: '故事视图' })).toBeNull();
-    expect(screen.queryByRole('button', { name: '定位结构画布' })).toBeNull();
-  });
-
-  it('offers a retry and model facts when AI narration fails', async () => {
-    await setup({ failure: true });
-    expect(screen.getByText(/当前故事未能润色/)).toBeInTheDocument();
-    expect(
-      screen.getByRole('button', { name: '重试润色' }),
-    ).toBeInTheDocument();
-    expect(
-      screen.getByRole('checkbox', { name: '仅模型事实' }),
-    ).toBeInTheDocument();
+    expect(screen.getByRole('tab', { name: '实体属性' })).toBeVisible();
+    expect(screen.queryByRole('article', { name: '本幕叙事' })).toBeNull();
+    expect(screen.queryByRole('button', { name: '推演此步' })).toBeNull();
   });
 });

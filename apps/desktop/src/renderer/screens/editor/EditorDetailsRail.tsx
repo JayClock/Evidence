@@ -13,7 +13,7 @@ export const EditorDetailsRail = ({
   surfaces,
   modeling,
   story,
-  revealFromStory,
+  revealOnGraph,
   review,
   gateReport,
 }: {
@@ -21,31 +21,45 @@ export const EditorDetailsRail = ({
   surfaces: EditorSurfaces;
   modeling: EditorModeling;
   story: StoryPlaybackController;
-  revealFromStory: (nodeId: string) => void;
+  revealOnGraph: (nodeId: string) => void;
   review: ReactNode;
   gateReport: SensorReport | null;
 }) => {
   const {
-    storyEntry,
-    storyActive,
-    closeStory,
+    selectedFlowId,
+    storyTab,
+    setStoryTab,
     ledgerActive,
     rightRailCollapsed,
     returnToCanvas,
   } = surfaces;
   const { ai, agent, patchReview, openInquiry, stormingOpen } = modeling;
-  return storyActive ? (
+  if (ledgerActive) return null;
+  const inspector = (
+    <RightInspector
+      graph={state.graph}
+      selection={state.selection}
+      showHeading={false}
+      active={
+        !rightRailCollapsed && (!selectedFlowId || storyTab === 'inspector')
+      }
+      gateReport={gateReport}
+    />
+  );
+  return selectedFlowId !== null ? (
     <StoryDrawer
       aiConfigured={ai?.aiConfigured}
-      initialView={storyEntry ?? undefined}
+      view={storyTab}
+      onViewChange={setStoryTab}
+      inspectorContent={inspector}
       collapsed={rightRailCollapsed}
-      onReturnToCanvas={closeStory}
-      onOpenBranchEntity={revealFromStory}
+      onReturnToCanvas={returnToCanvas}
+      onOpenBranchEntity={revealOnGraph}
       onClarifyGap={
         agent.running || patchReview.review
           ? undefined
           : (nodeId, gap) => {
-              revealFromStory(nodeId);
+              revealOnGraph(nodeId);
               openInquiry(
                 nodeId,
                 {
@@ -64,7 +78,7 @@ export const EditorDetailsRail = ({
       pendingPersistence={state.persistence.kind !== 'persisted'}
       externalConflict={state.persistence.kind === 'conflict'}
     />
-  ) : !ledgerActive ? (
+  ) : (
     <InspectorShell
       title="实体属性检视"
       badge="只读"
@@ -72,13 +86,7 @@ export const EditorDetailsRail = ({
       onReturnToCanvas={returnToCanvas}
       returnOnEscape={patchReview.review === null && !stormingOpen}
     >
-      <RightInspector
-        graph={state.graph}
-        selection={state.selection}
-        showHeading={false}
-        active={!rightRailCollapsed}
-        gateReport={gateReport}
-      />
+      {inspector}
     </InspectorShell>
-  ) : null;
+  );
 };

@@ -28,7 +28,7 @@ export const EditorHeader = ({
   entityLedger: ReturnType<typeof useEntityLedger>;
   openCommands: () => void;
 }) => {
-  const { storyActive, ledgerActive, canvasStageRef, setStoryEntry } = surfaces;
+  const { ledgerActive, canvasStageRef, setStoryTab } = surfaces;
   const { agent, patchReview, openInquiry } = modeling;
   const { revealOnGraph } = navigation;
   return (
@@ -39,7 +39,7 @@ export const EditorHeader = ({
       selection={state.selection}
       onOpenCommandPalette={openCommands}
       healthControl={
-        !storyActive && !ledgerActive ? (
+        !ledgerActive ? (
           <ModelHealthRadar
             graph={state.graph}
             canLocate={(nodeId) => state.layout.nodeById.has(nodeId)}
@@ -56,7 +56,7 @@ export const EditorHeader = ({
               canvasStageRef.current?.focus();
               revealOnGraph(target);
               if (kind === 'guide' && issue.inquiry?.kind === 'story') {
-                if (story.openAtEntityExample(target)) setStoryEntry('sandbox');
+                if (story.openAtEntityExample(target)) setStoryTab('sandbox');
               } else if (kind === 'guide')
                 openInquiry(
                   target,

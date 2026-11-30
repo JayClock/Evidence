@@ -12,20 +12,17 @@ import { useLiveModelBridge } from '../../state/useLiveModelBridge';
 import { useAiConfiguration } from '../../state/AiConfiguration';
 import type { EditorSessionState } from '../../state/useEditorSession';
 import type { EditorSurfaces } from './useEditorSurfaces';
-import type { CanvasNavigation } from './useCanvasNavigation';
 
 export const useEditorModeling = (
   state: EditorSessionState,
   initialDocument: DomainModelDocument,
   surfaces: EditorSurfaces,
-  scope: CanvasNavigation['scope'],
 ) => {
   const { project } = state;
   const {
     workspaceView,
-    storyActive,
     ledgerActive,
-    closeStory,
+    clearFlow,
     returnToCanvas,
     setSelectedScope,
   } = surfaces;
@@ -75,11 +72,11 @@ export const useEditorModeling = (
       stormingReturnFocus.current = active;
     }
     setInquiry(null);
-    closeStory();
+    clearFlow();
     workspaceView.returnToGraph();
     setStormingOpen(true);
     setStormingFocus((token) => token + 1);
-  }, [closeStory, workspaceView.returnToGraph]);
+  }, [clearFlow, workspaceView.returnToGraph]);
 
   const closeStorming = useCallback(() => {
     setStormingOpen(false);
@@ -110,7 +107,7 @@ export const useEditorModeling = (
     setStormingBusy(true);
     setStormingError(null);
     setSelectedScope(null);
-    closeStory();
+    clearFlow();
     workspaceView.returnToGraph();
     const result = await agent.submit(
       '请从以下业务场景提取有依据的业务记录，按邀请投标、投标、签约、履约归类，使用 batch_add_evidence_stubs 批量铺设凭证。只写业务事实，不记录资料出处和摘录；未知留空，不强行补齐阶段。\n\n业务场景：\n' +
@@ -144,12 +141,11 @@ export const useEditorModeling = (
   };
 
   const inquiryTarget =
-    !storyActive &&
     !ledgerActive &&
     inquiry !== null &&
     state.selection.nodeId === inquiry &&
     isEvidenceEntity(state.graph.getEntity(inquiry)) &&
-    (scope === null || scope.nodeIds.has(inquiry))
+    state.layout.nodeById.has(inquiry)
       ? inquiry
       : null;
   const reviewInInquiry =

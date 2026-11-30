@@ -8,7 +8,7 @@ import {
   FLOW_HIGHLIGHT_STYLES,
   FLOW_KIND_TO_ROLE,
 } from '@evidence-poc/desktop-feature-canvas';
-import { cn } from '@evidence-poc/desktop-ui-kit';
+import { Button, cn } from '@evidence-poc/desktop-ui-kit';
 
 const kinds: Record<StoryKind, string> = {
   primary: '主流程',
@@ -63,6 +63,8 @@ type FlowDrawerProps = {
   stories: readonly DomainStoryAST[];
   flow: FlowHighlightResult | null;
   activeStep: number | null;
+  canPlay?: boolean;
+  onPlay?: () => void;
   onSelectFlow: (storyId: string | null) => void;
   onSelectStep: (sequence: number) => void;
   onPreviewStep: (sequence: number | null) => void;
@@ -85,6 +87,8 @@ function FlowRow({
   entry,
   flow,
   activeStep,
+  canPlay,
+  onPlay,
   onSelectFlow,
   onSelectStep,
   onPreviewStep,
@@ -114,37 +118,64 @@ function FlowRow({
         </span>
       </button>
       {selected && (
-        <ol aria-label={`${story.title}的步骤`} className="my-1">
-          {flow.orderedSteps.map((step) => (
-            <li key={step.sequence}>
-              <button
-                type="button"
-                aria-current={activeStep === step.sequence ? 'step' : undefined}
-                title={step.summary}
-                onMouseEnter={() => onPreviewStep(step.sequence)}
-                onMouseLeave={() => onPreviewStep(null)}
-                onFocus={() => onPreviewStep(step.sequence)}
-                onBlur={() => onPreviewStep(null)}
-                onClick={() => onSelectStep(step.sequence)}
-                className={cn(
-                  rowClass,
-                  'flex gap-2 text-workbench-body aria-[current=step]:bg-evidence-active',
-                )}
-              >
-                <span
-                  className="inline-flex shrink-0 items-baseline gap-1 self-start rounded bg-white px-1 font-semibold tabular-nums"
-                  style={{ color: FLOW_HIGHLIGHT_STYLES[step.role] }}
+        <>
+          {onPlay && (
+            <Button
+              variant="outline"
+              size="xs"
+              className="mt-1 ml-2"
+              onClick={onPlay}
+              disabled={!canPlay}
+            >
+              播放模拟
+            </Button>
+          )}
+          <ol aria-label={`${story.title}的步骤`} className="my-1">
+            {flow.orderedSteps.map((step) => (
+              <li key={step.sequence}>
+                <button
+                  type="button"
+                  aria-current={
+                    activeStep === step.sequence ? 'step' : undefined
+                  }
+                  disabled={step.progressState === 'blocked'}
+                  title={step.summary}
+                  onMouseEnter={() => onPreviewStep(step.sequence)}
+                  onMouseLeave={() => onPreviewStep(null)}
+                  onFocus={() => onPreviewStep(step.sequence)}
+                  onBlur={() => onPreviewStep(null)}
+                  onClick={() => onSelectStep(step.sequence)}
+                  className={cn(
+                    rowClass,
+                    'flex gap-2 text-workbench-body aria-[current=step]:bg-evidence-active',
+                  )}
                 >
-                  <FlowDot role={step.role} />
-                  {step.label}
-                </span>
-                <span className="line-clamp-2 min-w-0 break-words">
-                  {step.summary}
-                </span>
-              </button>
-            </li>
-          ))}
-        </ol>
+                  <span
+                    className="inline-flex shrink-0 items-baseline gap-1 self-start rounded bg-white px-1 font-semibold tabular-nums"
+                    style={{ color: FLOW_HIGHLIGHT_STYLES[step.role] }}
+                  >
+                    <FlowDot role={step.role} />
+                    {step.label}
+                  </span>
+                  <span className="line-clamp-2 min-w-0 break-words">
+                    {step.summary}
+                    {step.inherited && (
+                      <small className="ml-1 rounded border px-1">继承步</small>
+                    )}
+                    {step.breached && (
+                      <small className="ml-1 rounded bg-red-50 px-1 text-red-700">
+                        触发违约
+                      </small>
+                    )}
+                    {step.progressState === 'blocked' && (
+                      <small className="ml-1 rounded border px-1">已冻结</small>
+                    )}
+                  </span>
+                </button>
+              </li>
+            ))}
+          </ol>
+        </>
       )}
       {children.length > 0 && (
         <ul
@@ -157,6 +188,8 @@ function FlowRow({
               entry={child}
               flow={flow}
               activeStep={activeStep}
+              canPlay={canPlay}
+              onPlay={onPlay}
               onSelectFlow={onSelectFlow}
               onSelectStep={onSelectStep}
               onPreviewStep={onPreviewStep}

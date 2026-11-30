@@ -30,14 +30,14 @@ nx make desktop         # installers in apps/desktop/out/make
   Return with **定位画布**, **总台账** again, or **Alt+1**. Use the inspector to
   edit fields or rules.
 - Use **Cmd/Ctrl+Shift+K** to search for commands or jump to business objects.
-- Use **放映业务流** at the right of the top canvas bar to open **领域故事图**.
-  Roles are grouped by contract above the numbered actions and documents. Select
-  a step to read it in **业务故事** on the right, or follow a branch from its
-  source step. Choose **定位结构画布** in the right pane to select the current
-  document on the canvas, or use the same action on a document in the story
-  diagram. In **故事剧本**, **本步注解** shows who owes what, how completion is
-  decided and which details need clarification. Open **单据归档与字段依据** to
-  inspect the sources.
+- Open **业务流** (Cmd/Ctrl+3) and select a flow to see its full path on the canvas.
+  Choose a numbered step or **播放模拟** to follow its actor, action and document.
+  The canvas banner controls playback speed, local CEL previews and **仅模型事实**.
+  Drag during playback to take over the camera. **重新跟随** resumes tracking.
+  Follow a branch at its source step and use the banner to return to the parent.
+  The right pane has **故事剧本**, **推演与分支** and **实体属性**. In the script,
+  **本步注解** shows who owes what and how completion is decided. Open
+  **单据归档与字段依据** to inspect the sources.
 - What-If runs in **推演与分支** on fulfillment request (`fulfillment_request`)
   steps. In **本步注解**, choose **推演此步** to explore the current request.
   On a confirmation or supporting evidence step, **前往** takes you back to the
@@ -56,10 +56,9 @@ nx make desktop         # installers in apps/desktop/out/make
   keeps the story available for a follow-up. Requests with no applicable trigger
   can start directly from a story. Offline, enter the agreed outcome in the manual form.
   Keep or revert the change in the panel. After keeping it, you can play the new
-  branch or locate its evidence on the canvas. **退出放映** restores the
-  inspector and the previous directory state. **Esc** reverts a pending
-  patch or exits playback when used outside an input or dialog. Opening **总台账**
-  ends playback.
+  branch or inspect its evidence on the canvas. **Esc** reverts a pending
+  patch or clears flow highlighting outside an input or dialog. Opening **总台账**
+  pauses playback. Returning to the canvas restores the selected step.
 - The canvas HUD controls zoom, fit and density; its **更多画布工具** contains
   grid and scenario actions.
 - Use **实体属性检查** in the right pane to edit the selected object. **返回画布**

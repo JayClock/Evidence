@@ -1,4 +1,4 @@
-import { screen } from '@testing-library/react';
+import { fireEvent, screen, within } from '@testing-library/react';
 import {
   installDesktopApi,
   projectSummary,
@@ -16,3 +16,16 @@ export const readyProject = (document = createDesktopFixture()) =>
   });
 
 export const readyCanvas = () => screen.findByText('业务旅程画布');
+
+export const selectCanvasFlow = async (name = /采购履约流/) => {
+  if (!screen.queryByRole('complementary', { name: '业务流' }))
+    fireEvent.click(screen.getByRole('button', { name: '业务流' }));
+  const drawer = within(screen.getByRole('complementary', { name: '业务流' }));
+  const row = await drawer.findByRole('button', { name });
+  if (row.getAttribute('aria-pressed') !== 'true') fireEvent.click(row);
+  return drawer;
+};
+export const startCanvasSimulation = async () => {
+  fireEvent.click(screen.getByRole('button', { name: '打开快速命令' }));
+  fireEvent.click(await screen.findByRole('option', { name: /播放业务流/ }));
+};

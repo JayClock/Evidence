@@ -31,7 +31,11 @@ import {
   projectSummary,
 } from '@evidence-poc/desktop-testing/desktopApi';
 import { createDesktopFixture } from '@evidence-poc/desktop-testing';
-import { readyCanvas, readyProject } from '../../../tests/editorScreenFixture';
+import {
+  readyCanvas,
+  readyProject,
+  startCanvasSimulation,
+} from '../../../tests/editorScreenFixture';
 
 describe('Editor modeling and patch review', () => {
   it('opens canvas storming from the directory without submitting an empty business example', async () => {
@@ -157,13 +161,12 @@ describe('Editor modeling and patch review', () => {
     expect(
       story.getByRole('tab', { name: '推演与分支', selected: true }),
     ).toBeVisible();
-    const steps = within(screen.getByRole('list', { name: '领域故事步骤' }));
-    expect(steps.getByRole('button', { current: 'step' })).toHaveAccessibleName(
-      /^第 2 步.*交付请求/,
-    );
+    expect(
+      screen.getByRole('region', { name: '当前步叙事' }),
+    ).toHaveTextContent('交付请求');
     expect(story.getByText(/可直接描述异常后的处置故事/)).toBeVisible();
     expect(api.calls.prompt).toEqual([]);
-    fireEvent.click(screen.getByRole('button', { name: '退出放映' }));
+    fireEvent.click(screen.getByRole('button', { name: '退出业务流高亮' }));
     drawer = await radar();
     fireEvent.click(
       drawer.getByRole('button', { name: /引导澄清.*交付请求.*责任角色/ }),
@@ -570,15 +573,14 @@ describe('Editor modeling and patch review', () => {
     await waitFor(() => expect(keep).toBeEnabled());
     fireEvent.click(keep);
     fireEvent.click(within(sourcing).getByRole('button', { name: '关闭' }));
-    fireEvent.click(screen.getByRole('button', { name: '放映业务流' }));
+    await startCanvasSimulation();
     const story = within(
       await screen.findByRole('region', { name: '业务故事' }),
     );
-    const stage = within(screen.getByRole('region', { name: '领域故事图' }));
-    const steps = within(
-      await stage.findByRole('list', { name: '领域故事步骤' }),
-    );
-    fireEvent.click(steps.getByRole('button', { name: /^第 2 步.*付款申请/ }));
+    fireEvent.click(screen.getByRole('button', { name: '下一步' }));
+    await story.findByRole('region', { name: '本步注解' });
+    const callout = () =>
+      within(screen.getByRole('region', { name: '当前步叙事' }));
     expect(story.getByRole('region', { name: '本步注解' })).toHaveTextContent(
       '合同归属：口头买卖合同',
     );
@@ -641,10 +643,13 @@ describe('Editor modeling and patch review', () => {
         }),
       }),
     ]);
-    expect(await screen.findByText('步骤 2/2：付款申请')).toBeVisible();
-    expect(stage.getByText('新增分支 · 退款请求')).toBeVisible();
-    expect(stage.getByRole('button', { name: '分支 · 退款请求' })).toBeEnabled();
-    expect(container.querySelector('[data-region="canvas-viewport"]')).toBeNull();
+    expect(await screen.findByText('第 2/2 步')).toBeVisible();
+    expect(
+      await callout().findByRole('button', { name: '分支 · 退款请求' }),
+    ).toBeEnabled();
+    expect(
+      container.querySelector('[data-region="canvas-viewport"]'),
+    ).toBeVisible();
     expect(
       story.queryByRole('button', { name: '在画布查看「退款请求」' }),
     ).toBeNull();
@@ -654,17 +659,18 @@ describe('Editor modeling and patch review', () => {
     expect(story.getByRole('region', { name: '违约分支复核' })).toBeVisible();
     fireEvent.click(review.getByRole('button', { name: '保留' }));
     expect(story.queryByRole('region', { name: '违约分支复核' })).toBeNull();
-    expect(stage.getByRole('button', { name: '分支 · 退款请求' })).toHaveAttribute(
-      'title',
-      '逾期未到账',
-    );
+    expect(
+      await callout().findByRole('button', { name: '分支 · 退款请求' }),
+    ).toHaveAttribute('title', '逾期未到账');
     fireEvent.mouseDown(story.getByRole('tab', { name: '推演与分支' }), {
       button: 0,
     });
     fireEvent.click(
       story.getByRole('button', { name: '在画布查看「退款请求」' }),
     );
-    expect(screen.queryByRole('region', { name: '业务故事' })).toBeNull();
+    expect(
+      screen.getByRole('tab', { name: '实体属性', selected: true }),
+    ).toBeVisible();
     expect(
       container.querySelector(`[data-node-id="${refund.id}"]`),
     ).toHaveAttribute('aria-pressed', 'true');
@@ -673,8 +679,7 @@ describe('Editor modeling and patch review', () => {
     await waitFor(() =>
       expect(api.calls.persistence.at(-1)?.document).toEqual(document),
     );
-    fireEvent.click(screen.getByRole('button', { name: '放映业务流' }));
-    expect(await screen.findByText('步骤 2/2：付款申请')).toBeVisible();
+    expect(await screen.findByText('第 2/2 步')).toBeVisible();
     fireEvent.mouseDown(screen.getByRole('tab', { name: '推演与分支' }), {
       button: 0,
     });

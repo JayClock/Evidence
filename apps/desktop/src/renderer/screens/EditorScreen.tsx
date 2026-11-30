@@ -14,7 +14,6 @@ import { FlowDrawer } from '../components/layout/FlowDrawer';
 import { ViewModeBar } from '../components/layout/ViewModeBar';
 import { InlinePatchCard } from '@evidence-poc/desktop-feature-agent';
 import { ScenarioStudioModal } from '@evidence-poc/desktop-feature-scenario';
-import { StoryPlayerBar } from '@evidence-poc/desktop-feature-story';
 import {
   DeliveryHub,
   useDeliveryHub,
@@ -65,9 +64,7 @@ const EditorWorkspace = ({
   const surfaces = useEditorSurfaces();
   const {
     ledgerActive,
-    storyActive,
-    closeStory,
-    setStoryEntry,
+    selectedFlowId,
     workspaceView,
     rightRail,
     setRightRailCollapsed,
@@ -84,25 +81,15 @@ const EditorWorkspace = ({
     surfaces.collapsedContextIds,
   );
   const { state, flush, reloadFromDisk } = session;
-  const navigation = useCanvasNavigation(state, surfaces);
-  const {
-    revealOnGraph,
-    revealFromStory,
-    focusNode,
-    focusIssue,
-    resolveIssueTarget,
-  } = navigation;
-  const modeling = useEditorModeling(
-    state,
-    initialDocument,
-    surfaces,
-    navigation.scope,
-  );
-  const { ai, agent, liveModel, patchReview, startStorming, reviewInInquiry } =
+  const modeling = useEditorModeling(state, initialDocument, surfaces);
+  const { agent, liveModel, patchReview, startStorming, reviewInInquiry } =
     modeling;
   const { accept: acceptPatch, revert: revertPatch } = patchReview;
   const playback = useEditorPlayback(state, surfaces, modeling);
-  const { story, canPlayStory, openStory } = playback;
+  const { story } = playback;
+  const navigation = useCanvasNavigation(state, surfaces, playback.simulation);
+  const { revealOnGraph, focusNode, focusIssue, resolveIssueTarget } =
+    navigation;
   const { sensors, diagnosticsStale, diagnostics, syncStatus, artifacts } =
     useEditorDiagnostics(state, liveModel.revision);
   useWorkspaceMcpBridge({
@@ -157,7 +144,10 @@ const EditorWorkspace = ({
     />
   ) : null;
 
-  const reviewInStory = storyActive && patchReview.review?.source === 'story';
+  const reviewInStory =
+    !ledgerActive &&
+    selectedFlowId !== null &&
+    patchReview.review?.source === 'story';
   const patchCard =
     patchReview.review && !reviewInInquiry ? (
       <InlinePatchCard
@@ -166,7 +156,7 @@ const EditorWorkspace = ({
         busy={agent.running}
         onAccept={acceptPatch}
         onRevert={revertPatch}
-        onFocusEntity={revealFromStory}
+        onFocusEntity={revealOnGraph}
       />
     ) : null;
 
@@ -187,27 +177,7 @@ const EditorWorkspace = ({
           openCommands={() => setPaletteOpen(true)}
         />
 
-        {!ledgerActive ? (
-          <ViewModeBar
-            {...(storyActive
-              ? {
-                  storyActive: true,
-                  onCloseStory: closeStory,
-                  storyControls: (
-                    <StoryPlayerBar
-                      playback={story}
-                      aiConfigured={ai?.aiConfigured}
-                      onConfigureAi={ai?.openSettings}
-                    />
-                  ),
-                }
-              : {
-                  storyActive: false,
-                  canPlay: canPlayStory,
-                  onOpenStory: openStory,
-                })}
-          />
-        ) : null}
+        {!ledgerActive && <ViewModeBar />}
 
         {liveModel.error === null ? null : (
           <p role="alert">实时诊断同步失败：{liveModel.error}</p>
@@ -254,9 +224,11 @@ const EditorWorkspace = ({
             <FlowDrawer
               stories={state.document.stories}
               flow={navigation.flowHighlight}
-              activeStep={surfaces.previewFlowStep ?? surfaces.activeFlowStep}
-              onSelectFlow={navigation.selectFlow}
-              onSelectStep={navigation.selectFlowStep}
+              activeStep={surfaces.activeFlowStep}
+              onSelectFlow={surfaces.selectFlow}
+              canPlay={playback.controls.canPlay && !story.isPlaying}
+              onPlay={story.togglePlaying}
+              onSelectStep={playback.chooseStep}
               onPreviewStep={surfaces.setPreviewFlowStep}
             />
           )}
@@ -289,7 +261,7 @@ const EditorWorkspace = ({
                       surfaces={surfaces}
                       navigation={navigation}
                       modeling={modeling}
-                      story={story}
+                      playback={playback}
                       diagnostics={diagnostics}
                       onOpenScenarios={() => setScenarioOpen(true)}
                     />
@@ -305,7 +277,7 @@ const EditorWorkspace = ({
                 order={2}
                 defaultSize={30}
                 minSize={18}
-                maxSize={storyActive ? 45 : 40}
+                maxSize={selectedFlowId ? 45 : 40}
                 collapsible
                 collapsedSize={0}
                 onCollapse={() => setRightRailCollapsed(true)}
@@ -317,7 +289,7 @@ const EditorWorkspace = ({
                   surfaces={surfaces}
                   modeling={modeling}
                   story={story}
-                  revealFromStory={revealFromStory}
+                  revealOnGraph={revealOnGraph}
                   review={reviewInStory ? patchCard : null}
                   gateReport={diagnosticsStale ? null : sensors.report}
                 />
@@ -391,10 +363,10 @@ const EditorWorkspace = ({
             session={state.session}
             onClose={() => setScenarioOpen(false)}
             onPlay={(flow) => {
-              story.selectFlow(flow);
+              surfaces.selectFlow(flow, 1);
+              layout.openLeftDrawer('flows');
               story.setSkipAi(true);
               workspaceView.returnToGraph();
-              setStoryEntry('script');
               setScenarioOpen(false);
             }}
           />

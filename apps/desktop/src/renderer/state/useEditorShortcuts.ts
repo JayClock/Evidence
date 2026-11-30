@@ -21,7 +21,7 @@ interface ShortcutHandlers {
   /** Frames the selected object (Shift+2). */
   zoomToSelection?: () => void;
   /** Exits story playback on Escape without clearing the selection. */
-  closeStory?: () => void;
+  clearFlow?: () => void;
   /** Collapses the inspector rail (Mod+I / Mod+\). */
   toggleRightRail?: () => void;
   /** Slides the problems panel in or out (Alt+X). */
@@ -176,10 +176,10 @@ export const useEditorShortcuts = (handlers: ShortcutHandlers): void => {
       if (
         event.key === 'Escape' &&
         dialog === null &&
-        handlers.closeStory !== undefined
+        handlers.clearFlow !== undefined
       ) {
         event.preventDefault();
-        handlers.closeStory();
+        handlers.clearFlow();
         return;
       }
 

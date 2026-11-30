@@ -23,8 +23,15 @@ export const useWorkspaceCommands = (
   sensors: SensorsController,
 ) => {
   const { state, flush } = session;
-  const { layout, workspaceView, storyActive, closeStory, toggleRightRail } =
-    surfaces;
+  const { refresh: refreshSensors } = sensors;
+  const {
+    layout,
+    workspaceView,
+    selectedFlowId,
+    activeFlowStep,
+    clearFlow,
+    toggleRightRail,
+  } = surfaces;
   const {
     ai,
     agent,
@@ -36,7 +43,7 @@ export const useWorkspaceCommands = (
     canKeepPatch,
     canRevertPatch,
   } = modeling;
-  const { openStory, canPlayStory } = playback;
+  const { openFlow, canPlayStory } = playback;
   const [paletteOpen, setPaletteOpen] = useState(false);
   const commandTargets = useMemo<readonly CommandTarget[]>(
     () =>
@@ -59,7 +66,8 @@ export const useWorkspaceCommands = (
       canUndo: !agent.running && state.canUndo,
       canRedo: !agent.running && state.canRedo,
       surface: workspaceView.surface,
-      storyActive,
+      flowActive: selectedFlowId !== null,
+      simulating: activeFlowStep !== null,
       canPlayStory,
       hasSelection: state.selection.nodeId !== null,
     }),
@@ -69,7 +77,8 @@ export const useWorkspaceCommands = (
       state.canRedo,
       state.selection.nodeId,
       workspaceView.surface,
-      storyActive,
+      selectedFlowId,
+      activeFlowStep,
       canPlayStory,
     ],
   );
@@ -84,25 +93,25 @@ export const useWorkspaceCommands = (
         state.session.redo();
       },
       returnToGraph: workspaceView.returnToGraph,
-      openStory,
-      closeStory,
+      openFlow,
+      clearFlow,
       zoomToSelection: () => requestZoom('selection'),
       openDelivery: layout.openDelivery,
-      rerunSensors: () => void sensors.refresh(),
+      rerunSensors: () => void refreshSensors(),
       startStorming,
       openProblems: layout.openProblemsPanel,
       toggleProblems: layout.toggleProblemsPanel,
     }),
     [
-      openStory,
-      closeStory,
+      openFlow,
+      clearFlow,
       startStorming,
       layout.openDelivery,
       layout.openProblemsPanel,
       layout.toggleProblemsPanel,
       requestZoom,
       flush,
-      sensors.refresh,
+      refreshSensors,
       state.session,
       workspaceView.returnToGraph,
     ],
@@ -144,11 +153,11 @@ export const useWorkspaceCommands = (
       openCommandPalette: () => setPaletteOpen(true),
       startStorming,
       ...(stormingOpen ? { closeStorming } : {}),
-      rerunSensors: () => void sensors.refresh(),
+      rerunSensors: () => void refreshSensors(),
       openDelivery: layout.openDelivery,
       // The canvas handles Escape for an active flow. Preserve the inspected object.
       clearSelection: () => {
-        if (!surfaces.selectedFlowId || surfaces.ledgerActive)
+        if (!selectedFlowId || surfaces.ledgerActive)
           state.session.clearSelection();
       },
       zoomIn: () => requestZoom('in'),
@@ -158,7 +167,7 @@ export const useWorkspaceCommands = (
       zoomToSelection: () => requestZoom('selection'),
       toggleRightRail,
       toggleProblems: layout.toggleProblemsPanel,
-      ...(storyActive ? { closeStory } : {}),
+      ...(selectedFlowId && !surfaces.ledgerActive ? { clearFlow } : {}),
       ...(!reviewInInquiry && canKeepPatch ? { acceptPatch } : {}),
       ...(!reviewInInquiry && canRevertPatch ? { revertPatch } : {}),
     }),
@@ -175,13 +184,12 @@ export const useWorkspaceCommands = (
       layout.openDelivery,
       layout.toggleProblemsPanel,
       flush,
-      sensors.refresh,
+      refreshSensors,
       state.session,
-      storyActive,
       toggleRightRail,
       surfaces.ledgerActive,
-      surfaces.selectedFlowId,
-      closeStory,
+      selectedFlowId,
+      clearFlow,
     ],
   );
 

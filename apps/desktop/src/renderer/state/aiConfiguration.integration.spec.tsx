@@ -16,6 +16,7 @@ import {
 } from '@evidence-poc/desktop-testing/story';
 import type { AiConfigStatus } from '@evidence-poc/desktop-contracts/aiConfig';
 import { AiConfigurationProvider } from './AiConfiguration';
+import { startCanvasSimulation } from '../../../tests/editorScreenFixture';
 import { EditorScreen } from '../screens/EditorScreen';
 
 const setup = async () => {
@@ -88,8 +89,8 @@ describe('Pi model onboarding integration', () => {
     const { api } = await setup();
     api.story.load = vi.fn(async () => storySnapshot());
     api.story.enrichStep = vi.fn(async () => null);
-    fireEvent.click(screen.getByRole('button', { name: '放映业务流' }));
-    await screen.findByText('步骤 1/3：采购协议');
+    await startCanvasSimulation();
+    await screen.findByText('第 1/3 步');
     expect(api.story.enrichStep).toHaveBeenCalledWith(
       expect.objectContaining({ cacheOnly: true }),
     );

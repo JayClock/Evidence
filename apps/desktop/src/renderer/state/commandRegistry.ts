@@ -82,7 +82,8 @@ export interface CommandCapabilities {
   canUndo: boolean;
   canRedo: boolean;
   surface: WorkspaceSurface;
-  storyActive: boolean;
+  flowActive: boolean;
+  simulating: boolean;
   canPlayStory: boolean;
   /** Whether anything is selected, so "zoom to selection" can be honest. */
   hasSelection: boolean;
@@ -93,8 +94,8 @@ export interface CommandHandlers {
   undo: () => void;
   redo: () => void;
   returnToGraph: () => void;
-  openStory: () => void;
-  closeStory: () => void;
+  openFlow: () => void;
+  clearFlow: () => void;
   /** Frames the selected object. */
   zoomToSelection: () => void;
   openDelivery: () => void;
@@ -158,25 +159,25 @@ export const buildCommands = (
     },
     {
       id: 'story.start',
-      title: '放映业务流',
-      subtitle: '在领域故事图中逐步查看已声明的场景',
+      title: '播放业务流',
+      subtitle: '在结构画布上从主流程第 1 步开始',
       category: 'view',
       icon: Clapperboard,
       keywords: ['story', 'playback', '场景'],
       disabled:
         !capabilities.canPlayStory ||
-        capabilities.storyActive ||
+        capabilities.simulating ||
         capabilities.surface !== 'canvas',
-      perform: handlers.openStory,
+      perform: handlers.openFlow,
     },
     {
       id: 'story.close',
-      title: '退出放映',
+      title: '退出业务流高亮',
       category: 'view',
       shortcut: 'Esc',
       icon: Clapperboard,
-      disabled: !capabilities.storyActive,
-      perform: handlers.closeStory,
+      disabled: !capabilities.flowActive || capabilities.surface !== 'canvas',
+      perform: handlers.clearFlow,
     },
     {
       id: 'view.zoom-selection',
@@ -186,7 +187,7 @@ export const buildCommands = (
       shortcut: CHORDS.zoomSelection,
       icon: Search,
       keywords: ['zoom', 'selection', 'focus', '放大'],
-      disabled: capabilities.storyActive || !capabilities.hasSelection,
+      disabled: !capabilities.hasSelection,
       perform: handlers.zoomToSelection,
     },
     {
