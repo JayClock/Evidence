@@ -1,3 +1,4 @@
+import { parseResponsePath } from '@evidence-poc/evidence-api/delivery';
 import type {
   SuiteProjection,
   SuiteStep,
@@ -50,52 +51,18 @@ function literal(value: unknown, ref: string, indent?: number): string {
   );
 }
 
-/** Compile a single-node JSONPath, not an arbitrary expression, to a Bru JS accessor. */
 export function responseSegments(
   path: string,
   ref: string,
 ): (string | number)[] {
-  if (!path.startsWith('$'))
+  try {
+    return parseResponsePath(path);
+  } catch (error) {
     return unsupported(
       ref,
-      `invalid response JSONPath ${JSON.stringify(path)}`,
+      error instanceof Error ? error.message : String(error),
     );
-  const segments: (string | number)[] = [];
-  let rest = path.slice(1);
-  while (rest) {
-    const segment =
-      /^(?:\.([\p{L}_][\p{L}\p{N}_-]*)|\[(?:(0|[1-9]\d*)|("(?:[^"\\]|\\.)*")|'((?:[^'\\]|\\['\\])*)')\])/u.exec(
-        rest,
-      );
-    if (!segment)
-      return unsupported(
-        ref,
-        `expected a single-node JSONPath, got ${JSON.stringify(path)}`,
-      );
-    const [, dot, index, quoted, single] = segment;
-    if (index !== undefined && !Number.isSafeInteger(Number(index)))
-      return unsupported(
-        ref,
-        `unsafe JSONPath index in ${JSON.stringify(path)}`,
-      );
-    let key: string;
-    try {
-      key =
-        dot ??
-        index ??
-        (quoted === undefined
-          ? (single ?? '').replace(/\\(['\\])/g, '$1')
-          : (JSON.parse(quoted) as string));
-    } catch {
-      return unsupported(
-        ref,
-        `invalid response JSONPath ${JSON.stringify(path)}`,
-      );
-    }
-    segments.push(index === undefined ? key : Number(index));
-    rest = rest.slice(segment[0].length);
   }
-  return segments;
 }
 
 export function responseExpression(path: string, ref: string): string {

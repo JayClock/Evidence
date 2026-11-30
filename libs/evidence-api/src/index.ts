@@ -89,6 +89,7 @@ export {
   buildDeliveryRoutes,
   fieldFor,
   type DeliveryBreachBranch,
+  type DeliveryExample,
   type DeliveryField,
   type DeliveryFieldReason,
   type DeliveryRoute,

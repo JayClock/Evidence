@@ -102,15 +102,16 @@ export const registerSchemas = (
         field.required ? schema : schema.optional(),
       ]),
     );
+    const examples = route.examples.filter((e) => e.expectedStatus < 400);
     const item = z
       .object({ ...shape, _links: halLinks })
       .strict()
       .openapi({
         description: route.summary,
-        ...(route.examples.length === 0
+        ...(examples.length === 0
           ? {}
           : {
-              examples: route.examples.map(({ value }) => ({
+              examples: examples.map(({ value }) => ({
                 ...value,
                 _links: { self: { href: route.itemPath } },
               })),

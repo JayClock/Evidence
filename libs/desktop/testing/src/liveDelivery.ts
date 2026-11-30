@@ -144,6 +144,10 @@ export function flowReviewPreview(): LiveDeliveryPreview {
     ],
     examples: [1, 3].map((days) => ({
       label: `late#${days}`,
+      storyId: 'late',
+      storyKind: 'breach_branch',
+      stepId: String(days),
+      expectedStatus: 202,
       value: { days, amount: days * 10 },
       requestBody: { days },
       responseBody: {

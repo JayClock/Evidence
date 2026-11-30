@@ -42,7 +42,7 @@ export interface DeliveryReviewRoute extends Readonly<DeliveryRoute> {
   readonly entityLabel: string;
   readonly examples: readonly (DeliveryRoute['examples'][number] & {
     readonly requestBody?: Record<string, unknown>;
-    readonly responseBody: Record<string, unknown>;
+    readonly responseBody: unknown;
   })[];
 }
 

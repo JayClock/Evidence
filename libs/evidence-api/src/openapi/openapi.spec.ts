@@ -16,6 +16,8 @@ import { buildDelivery } from '../projector.js';
 import { buildDeliveryContract } from '../delivery/modelDelivery.js';
 import { componentName } from '../delivery/schemaName.js';
 import { assertOpenApiContract } from './validateContract.js';
+import { createAcceptanceModel } from '../testing/acceptance.js';
+import { reviewExamplesOf } from './contractBuilder.js';
 
 const addSample = (
   model: ReturnType<typeof procurementEvolution>[number],
@@ -80,6 +82,90 @@ const minimalContract = {
 };
 
 describe('OpenAPI consumer contract', () => {
+  it('keeps shared story membership and projects rejection inputs and responses under their own status', async () => {
+    const model = createAcceptanceModel();
+    const primary = model.stories[0]!;
+    const confirmation = primary.steps[2]!;
+    const rejection = (status: number) => ({
+      ...confirmation,
+      id: `deny-${status}`,
+      sequence: status,
+      values: {},
+      expectedStatus: status,
+      basedOn: ['payment#requested'],
+      inputs: { total_amount: -status },
+      expect: {
+        '$.error': `DENIED_${status}`,
+        '$.details[0].field': 'total_amount',
+      },
+    });
+    model.stories.push({
+      ...primary,
+      id: 'denied',
+      kind: 'negative',
+      forkedFrom: { storyId: primary.id, stepId: 'requested' },
+      steps: [rejection(409), rejection(422)],
+    });
+    const snapshot = buildDelivery(model);
+    const route = snapshot.routes.find((r) => r.purpose === 'confirm')!;
+    const operation = operationFor(snapshot, route.id);
+    expect(snapshot.diagnostics).toEqual([]);
+    await assertOpenApiContract(snapshot.openapi);
+    expect(
+      snapshot.openapi.paths[route.path]!.post!['x-evidence-stories'],
+    ).toEqual([
+      { storyId: 'payment', kind: 'primary', role: 'primary' },
+      { storyId: 'denied', kind: 'negative', role: 'negative' },
+    ]);
+    const ok = Object.values(
+      operation.responses['201']!.content!['application/hal+json']!.examples!,
+    );
+    expect(ok).toMatchObject([
+      { summary: 'payment#confirmed', value: { _links: expect.any(Object) } },
+    ]);
+    const review = reviewExamplesOf(route, snapshot.hypermedia);
+    for (const status of [409, 422]) {
+      const label = `denied#deny-${status}`;
+      const body = {
+        error: `DENIED_${status}`,
+        details: [{ field: 'total_amount' }],
+      };
+      expect(
+        Object.values(
+          operation.responses[status]!.content!['application/json']!.examples!,
+        ),
+      ).toMatchObject([{ summary: label, value: body }]);
+      expect(
+        Object.values(
+          operation.requestBody!.content['application/json']!.examples!,
+        ),
+      ).toContainEqual(
+        expect.objectContaining({
+          summary: label,
+          value: { total_amount: -status },
+        }),
+      );
+      expect(review.find((e) => e.label === label)).toMatchObject({
+        storyId: 'denied',
+        storyKind: 'negative',
+        stepId: `deny-${status}`,
+        expectedStatus: status,
+        requestBody: { total_amount: -status },
+        responseBody: body,
+      });
+    }
+    expect(JSON.stringify(snapshot.openapi.components)).not.toContain('deny-');
+    const request = snapshot.routes.find((r) => r.purpose === 'request')!;
+    expect(
+      snapshot.openapi.paths[request.path]!.post!['x-evidence-stories'],
+    ).toContainEqual({ storyId: 'denied', kind: 'negative', role: 'shared' });
+    const read = snapshot.routes.find(
+      (r) => r.id === `route.read.${route.entityRef}`,
+    )!;
+    expect(read.examples.map((e) => [e.label, e.expectedStatus])).toEqual([
+      ['payment#confirmed', 200],
+    ]);
+  });
   it.each(stages.map((document, index) => [index + 1, document] as const))(
     'validates lifecycle stage %s with the bundled OpenAPI 3.1 meta-schema',
     async (_stage, document) => {

@@ -8,7 +8,11 @@
 export { buildDeliveryRoutes } from './delivery/routes.js';
 export { allowedCallerRoleRefs } from './delivery/addressing.js';
 export { fieldFor } from './delivery/fieldOrigin.js';
-export type { DeliveryField, DeliveryFieldReason } from './delivery/routes.js';
+export type {
+  DeliveryExample,
+  DeliveryField,
+  DeliveryFieldReason,
+} from './delivery/routes.js';
 
 export { buildDeliveryContract } from './delivery/modelDelivery.js';
 export { componentName } from './delivery/schemaName.js';
@@ -22,3 +26,4 @@ export {
   type BoundStoryStep,
   type RouteStoryRef,
 } from './delivery/storyBinding.js';
+export { parseResponsePath } from './http/responsePath.js';

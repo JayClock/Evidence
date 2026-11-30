@@ -116,11 +116,14 @@ export const validateDeliveryExamples = (
 ): Diagnostic[] => {
   const diagnostics: Diagnostic[] = [];
   for (const route of routes) {
-    if (route.examples.length === 0) continue;
+    const facts = route.examples.filter(
+      (example) => example.expectedStatus < 400,
+    );
+    if (!facts.length) continue;
     const schema = compileSchema(
       contract.components.schemas[componentName(route.entityRef)],
     );
-    for (const example of route.examples) {
+    for (const example of facts) {
       if (
         !schema.validate({
           ...example.value,

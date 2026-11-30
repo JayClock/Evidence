@@ -5,6 +5,8 @@ import { API_FIXTURES } from '../testing/fixtures.js';
 
 import { buildDelivery, buildDeliveryContract } from './delivery.js';
 import { deliveryFilesOf } from './files.js';
+import { createAcceptanceModel } from '../testing/acceptance.js';
+import { buildDeliveryRoutes } from './routes.js';
 
 const model = async (): Promise<DomainModelDocument> => {
   const { document } = await readModelRoot(`${API_FIXTURES}full-lifecycle/fm`);
@@ -24,6 +26,48 @@ const operationAt = (
   ] as Record<string, unknown>;
 
 describe('buildDeliveryContract', () => {
+  it('keeps direct and proposal signing examples on the exact POST they exercise', () => {
+    const model = createAcceptanceModel();
+    const primary = model.stories[0]!;
+    const signed = primary.steps[0]!;
+    model.stories.push({
+      ...primary,
+      id: 'quote',
+      steps: [
+        {
+          ...signed,
+          id: 'offer',
+          workObjectRef: 'proposal.quotation',
+          actorRef: 'role.seller',
+        },
+        {
+          ...signed,
+          sequence: 2,
+          basedOn: ['offer'],
+          expectedStatus: 422,
+          inputs: { amount: -1 },
+        },
+      ],
+    });
+    const routes = buildDeliveryRoutes(model);
+    expect(
+      routes.find((r) => r.id === 'route.sign.contract.agreement')!.examples,
+    ).toMatchObject([
+      { storyId: 'payment', stepId: 'signed', expectedStatus: 201 },
+    ]);
+    expect(
+      routes.find(
+        (r) => r.id === 'route.sign-from-proposal.quotation.contract.agreement',
+      )!.examples,
+    ).toMatchObject([
+      {
+        storyId: 'quote',
+        storyKind: 'primary',
+        stepId: 'signed',
+        expectedStatus: 422,
+      },
+    ]);
+  });
   it('groups each operation by flow and retains its context and operation id', async () => {
     const contract = buildDeliveryContract(await model());
     const sign = operationAt(contract, '/product-procurements', 'post');

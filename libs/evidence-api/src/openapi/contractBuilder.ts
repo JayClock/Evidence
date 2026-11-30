@@ -16,7 +16,17 @@ import type {
   ResponseObject,
 } from 'openapi3-ts/oas31';
 
-import type { DeliveryRoute, DeliveryRouteMethod } from '../delivery/routes.js';
+import {
+  bindStoryFlowsToRoutes,
+  storyRefsByRoute,
+  type RouteStoryRef,
+} from '../delivery/storyBinding.js';
+import { rejectionBodyOf } from './rejectionExample.js';
+import type {
+  DeliveryExample,
+  DeliveryRoute,
+  DeliveryRouteMethod,
+} from '../delivery/routes.js';
 import { componentName } from '../delivery/schemaName.js';
 import type { DeliveryService } from '../delivery/topology.js';
 import {
@@ -43,7 +53,12 @@ export const methodOf = (method: DeliveryRouteMethod) => methods[method];
 
 type ContractPaths = Record<
   string,
-  Partial<Record<ReturnType<typeof methodOf>, OperationObject>>
+  Partial<
+    Record<
+      ReturnType<typeof methodOf>,
+      OperationObject & { 'x-evidence-stories'?: readonly RouteStoryRef[] }
+    >
+  >
 >;
 
 export interface DeliveryContract extends OpenAPIObject {
@@ -65,6 +80,7 @@ export interface DeliveryContract extends OpenAPIObject {
 }
 
 type RouteExtensions = {
+  'x-evidence-stories'?: readonly RouteStoryRef[];
   'x-evidence-purpose': DeliveryRoute['purpose'];
   'x-evidence-breach-branch'?: NonNullable<DeliveryRoute['breachBranch']>;
   'x-evidence-context': string;
@@ -86,7 +102,9 @@ type HalMedia = ZodMediaTypeObject & {
 };
 
 type ResponseConfig = Pick<ResponseObject, 'description' | 'headers'> & {
-  content?: { 'application/hal+json': HalMedia };
+  content?:
+    | { 'application/hal+json': HalMedia }
+    | { 'application/json': ZodMediaTypeObject };
 };
 
 const exampleKey = (route: DeliveryRoute, label: string, position: number) =>
@@ -94,28 +112,40 @@ const exampleKey = (route: DeliveryRoute, label: string, position: number) =>
 
 type ExampleValue = DeliveryRoute['examples'][number]['value'];
 
-type ExampleEntries = [string, ExampleObject][];
 const exampleEntries = (
   route: DeliveryRoute,
-  project: (value: ExampleValue) => ExampleValue,
-): ExampleEntries =>
-  route.examples.map(({ label, description, value }, position) => [
-    exampleKey(route, label, position),
-    {
-      summary: label,
-      ...(description === undefined ? {} : { description }),
-      value: project(value),
-    },
-  ]);
+  project: (example: DeliveryExample) => unknown,
+  matches: (example: DeliveryExample) => boolean = () => true,
+): [string, ExampleObject][] => {
+  const entries: [string, ExampleObject][] = [];
+  for (const [index, example] of route.examples.entries()) {
+    if (!matches(example)) continue;
+    const value = project(example);
+    entries.push([
+      exampleKey(route, example.label, index),
+      {
+        summary: example.label,
+        ...(example.description === undefined
+          ? {}
+          : { description: example.description }),
+        ...(value === undefined
+          ? { 'x-evidence-assertions': example.expect ?? {} }
+          : { value }),
+      },
+    ]);
+  }
+  return entries;
+};
 
 const requestValue = (
   route: DeliveryRoute,
-  value: ExampleValue,
+  example: DeliveryExample,
 ): ExampleValue =>
+  example.inputs ??
   Object.fromEntries(
     route.fields
-      .filter(({ name }) => Object.hasOwn(value, name))
-      .map(({ name }) => [name, value[name]]),
+      .filter(({ name }) => Object.hasOwn(example.value, name))
+      .map(({ name }) => [name, example.value[name]]),
   );
 
 export const examplesForSchemas = (
@@ -124,10 +154,14 @@ export const examplesForSchemas = (
   Object.fromEntries(
     routes.flatMap((route) =>
       route.id === `route.read.${route.entityRef}`
-        ? exampleEntries(route, (value) => ({
-            ...value,
-            _links: { self: { href: route.itemPath } },
-          }))
+        ? exampleEntries(
+            route,
+            ({ value }) => ({
+              ...value,
+              _links: { self: { href: route.itemPath } },
+            }),
+            (example) => example.expectedStatus < 400,
+          )
         : [],
     ),
   );
@@ -149,7 +183,7 @@ const requestBody = (route: DeliveryRoute): ZodRequestBody => ({
         ? {}
         : {
             examples: Object.fromEntries(
-              exampleEntries(route, (value) => requestValue(route, value)),
+              exampleEntries(route, (example) => requestValue(route, example)),
             ),
           }),
     },
@@ -191,9 +225,12 @@ export const reviewExamplesOf = (
   return route.examples.map((example) => ({
     ...example,
     ...(route.method === 'POST'
-      ? { requestBody: requestValue(route, example.value) }
+      ? { requestBody: requestValue(route, example) }
       : {}),
-    responseBody: responseValue(route, example.value, hal),
+    responseBody:
+      example.expectedStatus >= 400
+        ? rejectionBodyOf(example.expect)
+        : responseValue(route, example.value, hal),
   }));
 };
 
@@ -208,9 +245,50 @@ const locationHeader = (
   'x-evidence-uri-template': route.itemPath,
 });
 
+function responseContent(
+  route: DeliveryRoute,
+  { status, entityRef }: DeliveryRoute['responses'][number],
+  responseSchema: ReturnType<typeof registerSchemas>,
+  links: readonly HypermediaLink[],
+): ResponseConfig['content'] {
+  const matches = (example: DeliveryExample) =>
+    example.expectedStatus === status;
+  if (status >= 400) {
+    const entries = exampleEntries(
+      route,
+      (example) => rejectionBodyOf(example.expect),
+      matches,
+    );
+    return entries.length
+      ? {
+          'application/json': {
+            schema: {},
+            examples: Object.fromEntries(entries),
+          },
+        }
+      : undefined;
+  }
+  if (status < 200 || status >= 300 || entityRef === undefined)
+    return undefined;
+  const hal = halLinksFor(links, route.id);
+  const entries = exampleEntries(
+    route,
+    ({ value }) => responseValue(route, value, hal),
+    matches,
+  );
+  return {
+    'application/hal+json': {
+      schema: responseSchema(entityRef, route.responseShape),
+      ...(entries.length > 0 && { examples: Object.fromEntries(entries) }),
+      'x-evidence-link-templates': halLinksFor(links, route.id, true),
+    },
+  };
+}
+
 const operationOf = (
   route: DeliveryRoute,
   tags: string[],
+  stories: readonly RouteStoryRef[],
   responseSchema: ReturnType<typeof registerSchemas>,
   links: readonly HypermediaLink[],
 ): RouteConfig &
@@ -220,6 +298,7 @@ const operationOf = (
   operationId: route.operationId,
   summary: route.summary,
   tags,
+  ...(stories.length > 0 && { 'x-evidence-stories': stories }),
   'x-evidence-purpose': route.purpose,
   ...(route.breachBranch === undefined
     ? {}
@@ -252,42 +331,20 @@ const operationOf = (
   parameters: pathParameters(route),
   ...(route.method === 'POST' ? { request: { body: requestBody(route) } } : {}),
   responses: Object.fromEntries(
-    route.responses.map(({ status, description, entityRef }) => [
-      String(status),
-      {
-        description,
-        ...(status === 201 || status === 202
-          ? { headers: { Location: locationHeader(route, status === 202) } }
-          : {}),
-        ...(status >= 200 && status < 300 && entityRef !== undefined
-          ? {
-              content: {
-                'application/hal+json': {
-                  schema: responseSchema(entityRef, route.responseShape),
-                  ...(route.examples.length === 0
-                    ? {}
-                    : {
-                        examples: Object.fromEntries(
-                          exampleEntries(route, (value) =>
-                            responseValue(
-                              route,
-                              value,
-                              halLinksFor(links, route.id),
-                            ),
-                          ),
-                        ),
-                      }),
-                  'x-evidence-link-templates': halLinksFor(
-                    links,
-                    route.id,
-                    true,
-                  ),
-                } satisfies HalMedia,
-              },
-            }
-          : {}),
-      } satisfies ResponseConfig,
-    ]),
+    route.responses.map((response) => {
+      const { status, description } = response;
+      const content = responseContent(route, response, responseSchema, links);
+      return [
+        String(status),
+        {
+          description,
+          ...(status === 201 || status === 202
+            ? { headers: { Location: locationHeader(route, status === 202) } }
+            : {}),
+          ...(content && { content }),
+        } satisfies ResponseConfig,
+      ];
+    }),
   ),
 });
 
@@ -300,9 +357,19 @@ export const generateDeliveryContract = (
   const responseSchema = registerSchemas(registry, routes);
   const links = weaveHypermedia(document, routes);
   const { byRoute, ...navigation } = buildOpenApiTagMetadata(document, routes);
+  const stories = storyRefsByRoute(
+    bindStoryFlowsToRoutes(document, routes),
+    (step) => step.route?.id ?? null,
+  );
   for (const route of routes)
     registry.registerPath(
-      operationOf(route, byRoute.get(route.id)!, responseSchema, links),
+      operationOf(
+        route,
+        byRoute.get(route.id)!,
+        stories.get(route.id) ?? [],
+        responseSchema,
+        links,
+      ),
     );
 
   const info = {

@@ -1,8 +1,10 @@
+import { bindStoryFlowsToRoutes, type BoundStoryFlow } from './storyBinding.js';
 import { fieldFor } from './fieldOrigin.js';
 export { fieldFor } from './fieldOrigin.js';
 import {
   type DomainModelDocument,
   type RuleAST,
+  type StoryKind,
   type TerminalRemedyKind,
 } from '@evidence-poc/evidence-schema';
 import {
@@ -80,6 +82,12 @@ export interface DeliveryRouteResponse {
 }
 
 export interface DeliveryExample {
+  storyId: string;
+  storyKind: StoryKind;
+  stepId: string;
+  expectedStatus: number;
+  inputs?: Record<string, unknown>;
+  expect?: Record<string, unknown>;
   label: string;
   description?: string;
   value: Record<string, unknown>;
@@ -131,24 +139,47 @@ export interface DeliveryRoute {
   >[];
 }
 
-const examplesOf = (
-  graph: DomainGraph,
-  entityRef: string,
-): readonly DeliveryExample[] => {
-  return graph.document.stories.flatMap((story) =>
-    story.steps
-      .filter(
-        (step) =>
-          step.workObjectRef === entityRef &&
-          (step.expectedStatus ?? 200) < 400,
-      )
-      .map((step) => ({
-        label: `${story.id}#${step.id}`,
-        description: step.description,
-        value: step.values,
-      })),
-  );
-};
+/** Commands get their own calls. Reads illustrate successful resource facts across all entrances. */
+function examplesOf(flows: readonly BoundStoryFlow[]) {
+  const byCommand = new Map<string, DeliveryExample[]>();
+  const byEntity = new Map<string, DeliveryExample[]>();
+  function append(
+    index: Map<string, DeliveryExample[]>,
+    id: string,
+    example: DeliveryExample,
+  ) {
+    const group = index.get(id) ?? [];
+    group.push(example);
+    index.set(id, group);
+  }
+  for (const flow of flows) {
+    for (const step of flow.steps) {
+      if (step.inherited) continue;
+      const { description, values, inputs, expect } = step.source;
+      const example: DeliveryExample = {
+        storyId: step.storyId,
+        storyKind: flow.kind,
+        stepId: step.stepId,
+        expectedStatus: step.expectedStatus,
+        label: step.ref,
+        description,
+        value: values,
+        ...(inputs && { inputs }),
+        ...(step.expectedStatus >= 400 && expect && { expect }),
+      };
+      if (step.route) append(byCommand, step.route.id, example);
+      if (step.expectedStatus < 400)
+        append(byEntity, step.workObjectRef, {
+          ...example,
+          expectedStatus: 200,
+        });
+    }
+  }
+  return (route: DeliveryRoute) =>
+    (route.method === 'GET'
+      ? byEntity.get(route.entityRef)
+      : byCommand.get(route.id)) ?? [];
+}
 
 /** Classifies every attribute of one object once, in declaration order. */
 const fieldsOf = (
@@ -387,7 +418,7 @@ export const buildDeliveryRoutes = (
       outputFields: graph
         .attributesOf(entityRef)
         .map((attribute) => fieldFor(attribute, graph, entityRef)),
-      examples: examplesOf(graph, entityRef),
+      examples: [],
     });
   };
   const reads = (
@@ -837,11 +868,13 @@ export const buildDeliveryRoutes = (
         ),
       );
   }
+  const examplesFor = examplesOf(bindStoryFlowsToRoutes(document, routes));
   return routes
     .filter(
       (route) => contextRefs === undefined || contextRefs.has(route.contextRef),
     )
-    .sort(compareRoutes);
+    .sort(compareRoutes)
+    .map((route) => ({ ...route, examples: examplesFor(route) }));
 };
 
 export const compareRoutes = (a: DeliveryRoute, b: DeliveryRoute): number =>

@@ -12,7 +12,7 @@ function ExampleBody({
   stale,
 }: {
   label: string;
-  body: Record<string, unknown>;
+  body: unknown;
   stale: boolean;
 }) {
   const [notice, setNotice] = useState('');
