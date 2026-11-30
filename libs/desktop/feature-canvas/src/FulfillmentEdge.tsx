@@ -1,22 +1,9 @@
-import { RELATIONSHIP_FLOW_LABELS } from '@evidence-poc/evidence-schema';
 import { EdgeLabelRenderer, type EdgeProps } from '@xyflow/react';
-import './primaryFlow.css';
 
 import { useCanvasInteraction } from './CanvasInteractionContext';
-import {
-  EDGE_STYLES,
-  FLOW_EDGE_STYLES,
-  TERMINAL_REMEDY_LABELS,
-} from './colors';
+import { EDGE_STYLES } from './colors';
 import { pointOnRoute } from './edgeLabels';
-import type {
-  FulfillmentFlowEdge,
-  PairLinkFlowEdge,
-} from './useReactFlowAdapter';
-
-const EDGE_COLOR = EDGE_STYLES.stroke;
-const EDGE_HIGHLIGHT = EDGE_STYLES.highlighted;
-const PAIR_LINK_COLOR = 'rgba(180, 54, 86, 0.55)';
+import type { FulfillmentFlowEdge } from './useReactFlowAdapter';
 
 const DIAGNOSTIC_COLOR = {
   block: '#b42318',
@@ -25,7 +12,7 @@ const DIAGNOSTIC_COLOR = {
 } as const;
 
 /**
- * One routed relationship.
+ * One routed edge.
  *
  * The polyline is the one the layout algorithm routed — orthogonal turns,
  * boundary styles and all — rather than a spline the engine invented between two
@@ -46,81 +33,36 @@ export const FulfillmentEdge = ({ data }: EdgeProps<FulfillmentFlowEdge>) => {
     hovered,
     dimmed,
     outOfScope,
-    muted,
+    hoverRole,
     diagnosticSeverity,
-    terminalRemedyKind,
   } = data;
 
-  const relationship = edge;
-  const midpoint = pointOnRoute(relationship.points, 0.5);
-  const points = relationship.points
-    .map((point) => `${point.x},${point.y}`)
-    .join(' ');
-  const flowKind = relationship.flowKind ?? 'primary';
-  const breach = flowKind !== 'primary';
-  const terminal = flowKind === 'escalation' ? terminalRemedyKind : undefined;
-  const flowLabel =
-    terminal === undefined
-      ? RELATIONSHIP_FLOW_LABELS[flowKind]
-      : `救济终点 · ${TERMINAL_REMEDY_LABELS[terminal]}`;
-  const badgeWidth = terminal === undefined ? 68 : 106;
-  const flowColor = FLOW_EDGE_STYLES[flowKind].stroke;
-  const primary = relationship.kind === 'references' && !breach;
-  const stroke =
-    breach || primary ? flowColor : highlighted ? EDGE_HIGHLIGHT : EDGE_COLOR;
-  const strokeWidth =
-    breach || primary
-      ? FLOW_EDGE_STYLES[flowKind].width + (highlighted ? 0.5 : 0)
-      : highlighted
-        ? EDGE_STYLES.activeWidth
-        : EDGE_STYLES.width;
-  const strokeDasharray =
-    flowKind === 'breach_compensation'
-      ? FLOW_EDGE_STYLES.breach_compensation.dash
-      : flowKind === 'escalation'
-        ? undefined
-        : primary
-          ? undefined
-          : relationship.dashed
-            ? EDGE_STYLES.dashed
-            : undefined;
-
-  const opacity = outOfScope ? 0.15 : muted ? 0 : dimmed ? 0.16 : 1;
-  const interactive = !outOfScope && !muted;
+  const midpoint = pointOnRoute(edge.points, 0.5);
+  const points = edge.points.map((point) => `${point.x},${point.y}`).join(' ');
+  const stroke = hoverRole
+    ? EDGE_STYLES[hoverRole]
+    : edge.kind === 'role_refs'
+      ? EDGE_STYLES.role_refs
+      : EDGE_STYLES.stroke;
+  const opacity = outOfScope ? 0.15 : dimmed ? 0.16 : 1;
+  const interactive = !outOfScope;
 
   return (
     <g
-      data-edge-id={relationship.relationshipId}
-      data-flow-kind={flowKind}
-      data-terminal-remedy={terminal}
+      data-edge-id={edge.relationshipId}
+      data-edge-kind={edge.kind}
+      data-hover-role={hoverRole ?? undefined}
       opacity={opacity}
       tabIndex={interactive && hiddenLabels ? 0 : undefined}
       aria-label={
         hiddenLabels ? `${label}：${hiddenLabels.join('、')}` : undefined
       }
-      onFocus={() => interactive && onHoverEdge(relationship.relationshipId)}
+      onFocus={() => interactive && onHoverEdge(edge.relationshipId)}
       onBlur={() => onHoverEdge(null)}
     >
-      <title>{`${flowLabel}：${hiddenLabels?.join('、') ?? label}`}</title>
-      {breach ? (
-        <g
-          transform={`translate(${midpoint.x}, ${midpoint.y - 14})`}
-          style={{ pointerEvents: 'none' }}
-        >
-          <rect
-            x={-badgeWidth / 2}
-            y={-10}
-            width={badgeWidth}
-            height={18}
-            rx={terminal === undefined ? 4 : 9}
-            fill="var(--color-workbench-background, white)"
-            stroke={flowColor}
-          />
-          <text textAnchor="middle" y={2} fontSize={10} fill={flowColor}>
-            {flowLabel}
-          </text>
-        </g>
-      ) : null}
+      <title>
+        {hiddenLabels ? [label, ...hiddenLabels].join(' · ') : label}
+      </title>
       {diagnosticSeverity === null ? null : (
         <polyline
           points={points}
@@ -128,58 +70,27 @@ export const FulfillmentEdge = ({ data }: EdgeProps<FulfillmentFlowEdge>) => {
           stroke={DIAGNOSTIC_COLOR[diagnosticSeverity]}
           strokeWidth={6}
           opacity={0.35}
-          data-edge-diagnostic={relationship.relationshipId}
+          data-edge-diagnostic={edge.relationshipId}
         />
       )}
       <polyline
         points={points}
         fill="none"
         stroke={stroke}
-        strokeWidth={strokeWidth}
-        strokeDasharray={strokeDasharray}
+        strokeWidth={
+          highlighted || hovered ? EDGE_STYLES.activeWidth : EDGE_STYLES.width
+        }
+        strokeDasharray={edge.dashed ? EDGE_STYLES.dashed : undefined}
         style={{
           pointerEvents: interactive ? 'stroke' : 'none',
           strokeLinecap: 'round',
           strokeLinejoin: 'round',
         }}
-        data-edge-line={relationship.relationshipId}
-        onMouseEnter={() =>
-          interactive && onHoverEdge(relationship.relationshipId)
-        }
+        data-edge-line={edge.relationshipId}
+        onMouseEnter={() => interactive && onHoverEdge(edge.relationshipId)}
         onMouseLeave={() => interactive && onHoverEdge(null)}
       />
-      {flowKind === 'escalation' ? (
-        <polyline
-          data-escalation-gap=""
-          points={points}
-          fill="none"
-          stroke="white"
-          strokeWidth={2}
-          style={{ pointerEvents: 'none', strokeLinejoin: 'round' }}
-        />
-      ) : null}
-      {primary ? (
-        <polyline
-          data-primary-pulse=""
-          points={points}
-          fill="none"
-          stroke={flowColor}
-          strokeWidth={1.5}
-          strokeDasharray="2 26"
-          className="evidence-primary-flow"
-          style={{ pointerEvents: 'none' }}
-        />
-      ) : null}
-      <EndArrow
-        points={
-          relationship.kind === 'references'
-            ? [...relationship.points].reverse()
-            : relationship.points
-        }
-        color={stroke}
-        visible={true}
-      />
-
+      {edge.arrow && <EndArrow points={edge.points} color={stroke} />}
       {cardinality.source === undefined && cardinality.target === undefined
         ? null
         : [
@@ -199,7 +110,7 @@ export const FulfillmentEdge = ({ data }: EdgeProps<FulfillmentFlowEdge>) => {
                 key={end}
                 end={end}
                 text={text}
-                point={pointOnRoute(relationship.points, fraction)}
+                point={pointOnRoute(edge.points, fraction)}
               />
             ),
           )}
@@ -231,7 +142,7 @@ export const FulfillmentEdge = ({ data }: EdgeProps<FulfillmentFlowEdge>) => {
             height={26}
             rx={5}
             fill="white"
-            stroke={flowColor}
+            stroke={stroke}
           />
           <text y={3} fontSize={9} textAnchor="middle" fill={stroke}>
             {label.length > 36 ? `${label.slice(0, 35)}…` : label}
@@ -292,30 +203,6 @@ const CardinalityChip = ({
 };
 
 /**
- * The dashed link from a request's window to the result that answers it.
- *
- * It is not a relationship and must not read like one: thinner, dashed, without
- * an arrowhead or cardinality, so the modeler never mistakes a delivery claim
- * for a modeled citation.
- */
-export const PairLinkEdge = ({ data }: EdgeProps<PairLinkFlowEdge>) => {
-  if (data === undefined) return null;
-
-  return (
-    <polyline
-      points={data.points}
-      data-pair-link=""
-      fill="none"
-      stroke={PAIR_LINK_COLOR}
-      strokeWidth={1}
-      strokeDasharray="3 3"
-      opacity={data.outOfScope ? 0.15 : 1}
-      style={{ pointerEvents: 'none' }}
-    />
-  );
-};
-
-/**
  * The direction of a role assignment, drawn at the line's last point.
  *
  * React Flow gives every edge its own `<svg>`, so the old shared `<defs>`
@@ -325,16 +212,14 @@ export const PairLinkEdge = ({ data }: EdgeProps<PairLinkFlowEdge>) => {
 const EndArrow = ({
   points,
   color,
-  visible,
 }: {
   points: readonly { x: number; y: number }[];
   color: string;
-  visible: boolean;
 }) => {
   const tip = points[points.length - 1];
   const previous = points[points.length - 2];
 
-  if (!visible || tip === undefined || previous === undefined) return null;
+  if (tip === undefined || previous === undefined) return null;
 
   const angle =
     (Math.atan2(tip.y - previous.y, tip.x - previous.x) * 180) / Math.PI;

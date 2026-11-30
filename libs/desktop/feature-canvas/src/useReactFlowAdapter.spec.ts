@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 
 import {
   computeContextScope,
-  computeSwimlaneLayout,
+  computeFulfillmentLayout,
 } from '@evidence-poc/evidence-canvas-interaction';
 import { createDomainGraph } from '@evidence-poc/evidence-model-core';
 import { createDesktopFixture } from '@evidence-poc/desktop-testing';
@@ -12,7 +12,7 @@ import { boundsOf, convertLayoutToReactFlow } from './useReactFlowAdapter';
 
 const document = createDesktopFixture();
 const graph = createDomainGraph(document);
-const layout = computeSwimlaneLayout(graph, 'standard');
+const layout = computeFulfillmentLayout(graph, 'standard');
 const summaries = summarizeCards(document);
 
 const convert = (
@@ -51,7 +51,7 @@ describe('convertLayoutToReactFlow', () => {
       sourceRef: 'context.catalog',
       targetRef: 'evidence.contract',
     });
-    const nestedLayout = computeSwimlaneLayout(
+    const nestedLayout = computeFulfillmentLayout(
       createDomainGraph(nestedDocument),
     );
     const result = convert({ document: nestedDocument, layout: nestedLayout });
@@ -135,20 +135,29 @@ describe('convertLayoutToReactFlow', () => {
     );
   });
 
-  it('states a fulfillment pair as its own dashed edge', () => {
-    const { edges } = convert();
-    const pair = edges.filter((edge) => edge.type === 'pairLink');
-
-    expect(pair.length).toBeGreaterThan(0);
-    expect(pair[0]!.id.startsWith('pair:')).toBe(true);
-    expect(pair[0]!.data).toMatchObject({
-      outOfScope: false,
-      points: layout.fulfillmentPairs[0]!.points.map(
-        (point) => `${point.x},${point.y}`,
-      ).join(' '),
+  it('projects the contract signatories and raises only the focused relationships', () => {
+    const { edges } = convert({ focusNodeId: 'role.buyer' });
+    const signatories = edges.filter((e) => e.data?.edge.kind === 'role_refs');
+    expect(signatories.map((e) => [e.source, e.target])).toEqual([
+      ['evidence.contract', 'role.buyer'],
+      ['evidence.contract', 'role.supplier'],
+    ]);
+    expect(signatories[0]!.data?.edge).toMatchObject({
+      arrow: false,
+      dashed: false,
     });
+    const plays = edges.find((e) => e.id === 'relation.buyer-plays-role')!;
+    expect(plays.data?.hoverRole).toBe('plays_role');
+    expect(plays.zIndex).toBeGreaterThan(signatories[1]!.zIndex!);
+    expect(signatories[0]!.zIndex).toBe(plays.zIndex);
+    expect(
+      convert({
+        selection: { nodeId: 'evidence.request', attributeName: null },
+      }).edges.find((e) => e.id === 'relation.confirmation-references-request')!
+        .data?.hoverRole,
+    ).toBe('incoming');
+    expect(edges).toHaveLength(document.relationships.length + 2);
   });
-
   it('skips an edge whose endpoints the layout did not place', () => {
     const narrowed = {
       ...layout,
@@ -182,7 +191,7 @@ describe('convertLayoutToReactFlow', () => {
     expect(selected.data).toMatchObject({ selected: true, highlighted: true });
     expect(other.data).toMatchObject({ selected: false, highlighted: false });
     // A Context is paper: it must never paint over the notes it holds.
-    expect(selected.style).toMatchObject({ zIndex: 2 });
+    expect(selected.zIndex).toBeGreaterThan(2);
     expect(
       nodes.find((candidate) => candidate.type === 'contextGroup')!.style,
     ).toMatchObject({ zIndex: 0 });

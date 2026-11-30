@@ -10,7 +10,7 @@ export {
 export { ContextMapView } from './ContextMapView.js';
 export type { CanvasViewMode } from '@evidence-poc/evidence-canvas-interaction';
 export { EntityNode, ContextGroupNode } from './EntityNode.js';
-export { FulfillmentEdge, PairLinkEdge } from './FulfillmentEdge.js';
+export { FulfillmentEdge } from './FulfillmentEdge.js';
 export { NodeCard } from './NodeCard.js';
 export { BusinessLegend } from './BusinessLegend.js';
 export { DiagnosticMarkers } from './DiagnosticMarkers.js';
@@ -60,5 +60,4 @@ export {
   type ConvertLayoutInput,
   type EntityFlowNode,
   type FulfillmentFlowEdge,
-  type PairLinkFlowEdge,
 } from './useReactFlowAdapter.js';

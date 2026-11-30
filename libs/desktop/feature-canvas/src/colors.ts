@@ -13,32 +13,29 @@ import {
 export const CATEGORY_TOKENS = {
   context: { stroke: '#5b6472', fill: '#f8fafc', radius: 8, label: '业务边界' },
   evidence: {
-    stroke: '#bd6b83',
+    stroke: '#e84c6f',
     fill: '#fff1f5',
     radius: 2,
     label: '业务凭证',
   },
   participant: {
-    stroke: '#78a788',
+    stroke: '#4f8a65',
     fill: '#eff8f1',
     radius: 12,
     label: '参与者 / 标的',
   },
-  role: { stroke: '#b79b56', fill: '#fff8e8', radius: 12, label: '业务角色' },
+  role: { stroke: '#c27b0e', fill: '#fff8e8', radius: 12, label: '业务角色' },
 } as const;
 
 export const EDGE_STYLES = {
-  stroke: '#98a2b3',
-  highlighted: '#2f5d8f',
-  dashed: '4 4',
-  width: 1.5,
-  activeWidth: 2.2,
-} as const;
-
-export const FLOW_EDGE_STYLES = {
-  primary: { stroke: '#21835b', width: 2.5 },
-  breach_compensation: { stroke: '#d97706', width: 2, dash: '6 4' },
-  escalation: { stroke: '#7e22ce', width: 6 },
+  stroke: '#334155',
+  role_refs: '#94a3b8',
+  outgoing: '#2563eb',
+  incoming: '#7c3aed',
+  plays_role: '#d97706',
+  dashed: '5 4',
+  width: 1.65,
+  activeWidth: 2.6,
 } as const;
 
 export const TERMINAL_REMEDY_LABELS = {
@@ -48,9 +45,9 @@ export const TERMINAL_REMEDY_LABELS = {
 } as const satisfies Record<TerminalRemedyKind, string>;
 
 export const CATEGORY_COLORS = {
-  evidence: '#b43656',
-  participant: '#3d7553',
-  role: '#8d6200',
+  evidence: CATEGORY_TOKENS.evidence.stroke,
+  participant: CATEGORY_TOKENS.participant.stroke,
+  role: CATEGORY_TOKENS.role.stroke,
 } as const;
 
 /**

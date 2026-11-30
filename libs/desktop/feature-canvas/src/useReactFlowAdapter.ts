@@ -11,7 +11,6 @@ import type { ModelSelection } from '@evidence-poc/evidence-model-core';
 import type {
   ContextKind,
   DomainModelDocument,
-  TerminalRemedyKind,
 } from '@evidence-poc/evidence-schema';
 import type { SensorSeverity } from '@evidence-poc/evidence-agent-sensors/browser';
 
@@ -46,7 +45,7 @@ export interface FulfillmentEdgeData extends Record<string, unknown> {
   edge: LayoutEdge;
   label: string;
   hiddenLabels?: readonly string[];
-  terminalRemedyKind?: TerminalRemedyKind;
+  hoverRole: 'outgoing' | 'incoming' | 'plays_role' | null;
   cardinality: {
     source?: { min: number; max: number | 'many' };
     target?: { min: number; max: number | 'many' };
@@ -55,23 +54,14 @@ export interface FulfillmentEdgeData extends Record<string, unknown> {
   hovered: boolean;
   dimmed: boolean;
   outOfScope: boolean;
-  /** The compact reading hides `plays_role` routes until one is pointed at. */
-  muted: boolean;
   diagnosticSeverity: SensorSeverity | null;
-}
-
-/** The dashed link that states one request is discharged by one result. */
-export interface PairLinkEdgeData extends Record<string, unknown> {
-  points: string;
-  outOfScope: boolean;
 }
 
 export type EntityFlowNode = Node<EntityNodeData, 'entityNode'>;
 export type ContextFlowNode = Node<ContextNodeData, 'contextGroup'>;
 export type FulfillmentFlowEdge = Edge<FulfillmentEdgeData, 'fulfillmentEdge'>;
-export type PairLinkFlowEdge = Edge<PairLinkEdgeData, 'pairLink'>;
 export type CanvasFlowNode = EntityFlowNode | ContextFlowNode;
-export type CanvasFlowEdge = FulfillmentFlowEdge | PairLinkFlowEdge;
+export type CanvasFlowEdge = FulfillmentFlowEdge;
 
 export interface ConvertLayoutInput {
   layout: DomainGraphLayout;
@@ -86,6 +76,7 @@ export interface ConvertLayoutInput {
   diagnostics?: DiagnosticIndex;
   summaries: ReadonlyMap<string, CardSummary>;
   hoveredEdgeId: string | null;
+  focusNodeId?: string | null;
   hiddenLabels?: ReadonlyMap<string, readonly string[]>;
   /** The card density the stage is reading at. */
   viewMode: CanvasViewMode;
@@ -107,10 +98,10 @@ export const convertLayoutToReactFlow = ({
   highlightedContextIds,
   dimmed,
   scope,
-  overlay,
   diagnostics,
   summaries,
   hoveredEdgeId,
+  focusNodeId = selection.nodeId,
   hiddenLabels,
   viewMode,
 }: ConvertLayoutInput): {
@@ -130,7 +121,7 @@ export const convertLayoutToReactFlow = ({
       position: { x: group.box.x, y: group.box.y },
       ...(group.parentContextId === null
         ? {}
-        : { parentId: group.parentContextId, extent: 'parent' as const }),
+        : { parentId: group.parentContextId }),
       handles: edgeHandles(group.box.width, group.box.height),
       draggable: false,
       selectable: false,
@@ -158,7 +149,6 @@ export const convertLayoutToReactFlow = ({
   }
 
   for (const node of layout.nodes) {
-    const entity = document.entities.find((item) => item.id === node.nodeId);
     const outOfScope = scope !== null && !scope.nodeIds.has(node.nodeId);
     const highlighted = highlightedNodeIds.has(node.nodeId);
 
@@ -166,9 +156,8 @@ export const convertLayoutToReactFlow = ({
       id: node.nodeId,
       type: 'entityNode',
       position: { x: node.box.x, y: node.box.y },
-      ...(node.contextId === null
-        ? {}
-        : { parentId: node.contextId, extent: 'parent' as const }),
+      ...(node.contextId === null ? {} : { parentId: node.contextId }),
+      zIndex: node.straddlesBoundary ? 4 : 3,
       draggable: false,
       connectable: false,
       initialWidth: node.box.width,
@@ -179,7 +168,6 @@ export const convertLayoutToReactFlow = ({
       style: {
         width: node.box.width,
         height: node.box.height,
-        zIndex: 2,
       },
       // The card draws its own frame at the node's origin; the wrapper only
       // reserves the box so React Flow can measure it.
@@ -207,7 +195,7 @@ export const convertLayoutToReactFlow = ({
         selected: selection.nodeId === node.nodeId,
         highlighted,
         dimmed: dimmed && !highlighted,
-        outOfScope: outOfScope || entity === undefined,
+        outOfScope,
       },
     });
   }
@@ -226,12 +214,19 @@ export const convertLayoutToReactFlow = ({
 
     const relationship = relationshipById.get(edge.relationshipId);
     const severity = diagnostics?.get(edge.relationshipId)?.severity ?? null;
-    const highlighted = highlightedEdgeIds.has(edge.relationshipId);
-    const muted =
-      viewMode === 'simplified' &&
-      edge.kind === 'plays_role' &&
-      !highlighted &&
-      hoveredEdgeId !== edge.relationshipId;
+    const incident =
+      edge.sourceRef === focusNodeId || edge.targetRef === focusNodeId;
+    const highlighted = incident || highlightedEdgeIds.has(edge.relationshipId);
+    const hoverRole =
+      !incident || edge.kind === 'role_refs'
+        ? null
+        : edge.kind === 'plays_role'
+          ? 'plays_role'
+          : edge.sourceRef === focusNodeId
+            ? 'outgoing'
+            : 'incoming';
+    const showCardinality =
+      viewMode !== 'simplified' && edge.kind === 'references';
 
     edges.push({
       id: edge.relationshipId,
@@ -242,16 +237,17 @@ export const convertLayoutToReactFlow = ({
       targetHandle: 'target',
       selectable: false,
       focusable: false,
+      zIndex: highlighted ? 5 : 2,
       data: {
         edge,
         label: relationship?.label ?? edge.label,
         hiddenLabels: hiddenLabels?.get(edge.relationshipId),
-        terminalRemedyKind: relationship?.terminalRemedyKind,
+        hoverRole,
         cardinality: {
-          ...(relationship?.sourceCardinality === undefined
+          ...(!showCardinality || relationship?.sourceCardinality === undefined
             ? {}
             : { source: relationship.sourceCardinality }),
-          ...(relationship?.targetCardinality === undefined
+          ...(!showCardinality || relationship?.targetCardinality === undefined
             ? {}
             : { target: relationship.targetCardinality }),
         },
@@ -259,32 +255,7 @@ export const convertLayoutToReactFlow = ({
         hovered: hoveredEdgeId === edge.relationshipId,
         dimmed: dimmed && !highlighted,
         outOfScope: scope !== null && !scope.edgeIds.has(edge.relationshipId),
-        muted,
         diagnosticSeverity: severity,
-      },
-    });
-  }
-
-  // A pair is a claim about delivery, not a modeled relationship: it gets its
-  // own edge type so the graph can state it without inventing a relation.
-  for (const pair of layout.fulfillmentPairs) {
-    if (!placed.has(pair.requestId) || !placed.has(pair.confirmationId))
-      continue;
-    edges.push({
-      id: pair.id,
-      type: 'pairLink',
-      source: pair.requestId,
-      target: pair.confirmationId,
-      sourceHandle: 'source',
-      targetHandle: 'target',
-      selectable: false,
-      focusable: false,
-      data: {
-        points: pair.points.map((point) => `${point.x},${point.y}`).join(' '),
-        outOfScope:
-          scope !== null &&
-          (!scope.nodeIds.has(pair.requestId) ||
-            !scope.nodeIds.has(pair.confirmationId)),
       },
     });
   }

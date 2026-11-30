@@ -18,12 +18,10 @@ describe('BusinessLegend', () => {
       'aria-expanded',
       'true',
     );
-    expect(screen.getByText('灰色虚线：角色扮演')).toBeVisible();
-    expect(
-      screen.getByText('橙色虚线：违约补偿；紫色双线：争议升级'),
-    ).toBeVisible();
+    expect(screen.getByText('扮演 plays_role（无基数）')).toBeVisible();
+    expect(screen.getByText('引用 references')).toBeVisible();
     expect(screen.queryByText(/法定/)).toBeNull();
-    expect(screen.getByText('1..N：源端 / 目标端关系基数')).toBeVisible();
+    expect(screen.getByText('1..N 表示引用两端的基数')).toBeVisible();
     expect(container.firstChild).toHaveAttribute('data-evidence-capture-hide');
     unmount();
     render(<BusinessLegend />);
@@ -32,17 +30,16 @@ describe('BusinessLegend', () => {
       'true',
     );
     fireEvent.click(screen.getByRole('button', { name: '图例说明' }));
-    expect(screen.getByText('灰色虚线：角色扮演')).not.toBeVisible();
+    expect(screen.getByText('扮演 plays_role（无基数）')).not.toBeVisible();
   });
   it('describes only what the compact board draws', () => {
     render(<BusinessLegend viewMode="simplified" />);
     fireEvent.click(screen.getByRole('button', { name: '图例说明' }));
 
-    expect(
-      screen.getByText('简化模式隐藏属性与基数，扮演关系线仅在悬停时显示'),
-    ).toBeVisible();
-    expect(screen.queryByText('1..N：源端 / 目标端关系基数')).toBeNull();
-    expect(screen.getByText(/签署该凭证的当事人/)).toBeVisible();
+    expect(screen.getByText('简化模式仅显示名称与责任角色角标')).toBeVisible();
+    expect(screen.queryByText('1..N 表示引用两端的基数')).toBeNull();
+    for (const label of ['签约方 roleRefs', '发出引用', '收到引用', '扮演关系'])
+      expect(screen.getByText(label)).toBeVisible();
   });
 
   it('moves above the composer in a narrow canvas', () => {

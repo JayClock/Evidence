@@ -9,8 +9,9 @@ import {
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { getViewportForBounds } from '@xyflow/react';
 import {
+  collapseContextProjection,
   computeContextScope,
-  computeSwimlaneLayout,
+  computeFulfillmentLayout,
 } from '@evidence-poc/evidence-canvas-interaction';
 import {
   createDomainGraph,
@@ -23,7 +24,7 @@ import { createDiagnosticIndex } from './diagnosticIndex';
 
 const document = createDesktopFixture();
 const graph = createDomainGraph(document);
-const layout = computeSwimlaneLayout(graph, 'standard');
+const layout = computeFulfillmentLayout(graph, 'standard');
 
 const setup = (
   overrides: Partial<React.ComponentProps<typeof CanvasViewport>> = {},
@@ -118,29 +119,41 @@ describe('CanvasViewport', () => {
     );
   });
 
-  it('keeps breach markers visible without hover and alongside diagnostics', () => {
-    const marked = {
-      ...layout,
-      edges: layout.edges.map((edge) => ({
-        ...edge,
-        flowKind: 'breach_compensation' as const,
-      })),
-    };
-    const { container } = setup({ layout: marked });
-    const edge = container.querySelector(
-      '[data-edge-id="relation.confirmation-references-request"]',
-    )!;
-    expect(edge).toHaveAttribute('data-flow-kind', 'breach_compensation');
-    expect(edge.textContent).toContain('违约补偿');
-    expect(edge.querySelector('[data-edge-line]')).toHaveAttribute(
-      'stroke',
-      '#d97706',
-    );
-    expect(edge.querySelector('[data-edge-line]')).toHaveAttribute(
-      'stroke-dasharray',
-      '6 4',
-    );
-  });
+  it.each(['primary', 'breach_compensation', 'escalation'] as const)(
+    'draws a single solid reference for %s and a dashed arrow only for plays_role',
+    (flowKind) => {
+      const model = createDesktopFixture();
+      for (const rel of model.relationships) {
+        if (rel.kind === 'references') rel.flowKind = flowKind;
+        rel.sourceCardinality = { min: 1, max: 1 };
+        rel.targetCardinality = { min: 0, max: 'many' };
+      }
+      const g = createDomainGraph(model);
+      const { container } = setup({
+        graph: g,
+        document: model,
+        layout: computeFulfillmentLayout(g, 'standard'),
+      });
+      const ref = container.querySelector('[data-edge-kind="references"]')!;
+      expect(ref.querySelectorAll('polyline')).toHaveLength(1);
+      expect(ref.querySelector('[data-edge-line]')).toHaveAttribute(
+        'stroke',
+        '#334155',
+      );
+      expect(ref.querySelector('[data-edge-line]')).not.toHaveAttribute(
+        'stroke-dasharray',
+      );
+      expect(ref.querySelector('[data-edge-arrow]')).toBeNull();
+      expect(ref.querySelectorAll('[data-cardinality-end]')).toHaveLength(2);
+      const plays = container.querySelector('[data-edge-kind="plays_role"]')!;
+      expect(plays.querySelector('[data-edge-line]')).toHaveAttribute(
+        'stroke-dasharray',
+        '5 4',
+      );
+      expect(plays.querySelector('[data-edge-arrow]')).toBeInTheDocument();
+      expect(plays.querySelector('[data-cardinality-end]')).toBeNull();
+    },
+  );
   it('shows explicit subjects, compensation and only the typed handoff as a remedy endpoint', () => {
     const model = createDesktopFixture();
     for (const [id, label] of [
@@ -187,7 +200,7 @@ describe('CanvasViewport', () => {
     const { container } = setup({
       document: model,
       graph: modelGraph,
-      layout: computeSwimlaneLayout(modelGraph, 'standard'),
+      layout: computeFulfillmentLayout(modelGraph, 'standard'),
     });
     const card = (id: string) =>
       container.querySelector(`[data-node-id="${id}"]`)!;
@@ -207,46 +220,109 @@ describe('CanvasViewport', () => {
     ).toBeNull();
     expect(card('evidence.dispute')).toHaveTextContent('救济终点 · 仲裁');
     expect(
-      container.querySelector('[data-terminal-remedy="arbitration"]'),
-    ).toHaveTextContent('救济终点 · 仲裁');
+      container.querySelector('[data-fulfillment-group="request.refund"]'),
+    ).toBeInTheDocument();
   });
 
-  it('draws primary green progression and escalation as independent purple rails', () => {
-    const { container, rerender } = setup();
-    const line = container.querySelector(
-      '[data-edge-id="relation.confirmation-references-request"] [data-edge-line]',
-    );
-    expect(line).toHaveAttribute('stroke', '#21835b');
-    expect(line).toHaveAttribute('stroke-width', '2.5');
-    expect(container.querySelector('[data-primary-pulse]')).not.toBeNull();
-    rerender(
-      <CanvasViewport
-        document={document}
-        graph={graph}
-        layout={{
-          ...layout,
-          edges: layout.edges.map((e) => ({ ...e, flowKind: 'escalation' })),
-        }}
-        viewMode="standard"
-        selection={{ nodeId: null, attributeName: null }}
-        focusRequest={null}
-        zoomCommand={null}
-        onSelect={vi.fn()}
-        onClearSelection={vi.fn()}
-      />,
-    );
-    const escalation = container.querySelector(
-      '[data-flow-kind="escalation"]',
+  it('prioritizes the hovered node over selection, colors its edges, and restores selection on leave', () => {
+    const { container } = setup({
+      selection: { nodeId: 'evidence.request', attributeName: null },
+      viewMode: 'simplified',
+    });
+    const ref = container.querySelector('[data-edge-kind="references"]')!;
+    const refLine = ref.querySelector('[data-edge-line]');
+    const plays = container.querySelector(
+      '[data-edge-id="relation.buyer-plays-role"]',
     )!;
-    expect(escalation.querySelector('[data-edge-line]')).toHaveAttribute(
+    const card = (id: string) =>
+      container.querySelector('[data-node-id="' + id + '"]')!;
+    expect(refLine).toHaveAttribute('stroke', '#7c3aed');
+    fireEvent.mouseEnter(card('evidence.confirmation'));
+    expect(refLine).toHaveAttribute('stroke', '#2563eb');
+    expect(plays).toHaveAttribute('opacity', '0.16');
+    expect(card('thing.inventory')).toHaveClass('opacity-20');
+    fireEvent.mouseLeave(card('evidence.confirmation'));
+    expect(refLine).toHaveAttribute('stroke', '#7c3aed');
+    fireEvent.focus(card('role.buyer'));
+    expect(plays.querySelector('[data-edge-line]')).toHaveAttribute(
       'stroke',
-      '#7e22ce',
+      '#d97706',
     );
-    expect(escalation.querySelector('[data-escalation-gap]')).toHaveAttribute(
-      'stroke-width',
-      '2',
+    expect(plays.querySelector('[data-edge-arrow]')).toHaveAttribute(
+      'fill',
+      '#d97706',
     );
-    expect(escalation.textContent).toContain('争议升级');
+    expect(
+      container.querySelector('[data-edge-kind="role_refs"] [data-edge-line]'),
+    ).toHaveAttribute('stroke', '#94a3b8');
+    expect(ref).toHaveAttribute('opacity', '0.16');
+  });
+
+  it('fits the new topology on fold and unfold and moves keyboard focus to the replacement control', async () => {
+    vi.stubGlobal('matchMedia', () => ({ matches: true }));
+    vi.spyOn(HTMLElement.prototype, 'offsetWidth', 'get').mockReturnValue(900);
+    vi.spyOn(HTMLElement.prototype, 'offsetHeight', 'get').mockReturnValue(600);
+    const Harness = () => {
+      const [collapsed, setCollapsed] = useState(false);
+      const projection = useMemo(
+        () =>
+          collapseContextProjection({
+            graph,
+            collapsedContextIds: new Set(
+              collapsed ? ['context.procurement'] : [],
+            ),
+          }),
+        [collapsed],
+      );
+      return (
+        <CanvasViewport
+          graph={graph}
+          document={document}
+          projection={projection}
+          layout={computeFulfillmentLayout(
+            projection.graph,
+            'simplified',
+            projection.placeholders,
+          )}
+          viewMode="simplified"
+          onFoldContext={(_id, next) => setCollapsed(next)}
+          selection={{ nodeId: null, attributeName: null }}
+          focusRequest={null}
+          zoomCommand={null}
+          onSelect={vi.fn()}
+          onClearSelection={vi.fn()}
+        />
+      );
+    };
+    const { container } = render(<Harness />);
+    const initial = viewportTransform(container);
+    fireEvent.click(screen.getByRole('button', { name: /收起为上下文角色/ }));
+    const expand = await screen.findByRole('button', { name: /展开上下文/ });
+    expect(expand.parentElement).toHaveClass('bottom-full');
+    const projection = collapseContextProjection({
+      graph,
+      collapsedContextIds: new Set(['context.procurement']),
+    });
+    const bounds = computeFulfillmentLayout(
+      projection.graph,
+      'simplified',
+      projection.placeholders,
+    ).bounds;
+    const { x, y, zoom } = getViewportForBounds(bounds, 900, 600, 0.1, 2, 0.08);
+    await waitFor(() =>
+      expect(viewportTransform(container)).toBe(
+        'translate(' + x + 'px,' + y + 'px) scale(' + zoom + ')',
+      ),
+    );
+    expect(viewportTransform(container)).not.toBe(initial);
+    await waitFor(() => expect(expand).toHaveFocus());
+    fireEvent.click(expand);
+    await waitFor(() => expect(viewportTransform(container)).toBe(initial));
+    await waitFor(() =>
+      expect(
+        screen.getByRole('button', { name: /收起为上下文角色/ }),
+      ).toHaveFocus(),
+    );
   });
 
   it('draws the placed objects, their Contexts and the routed relationships', () => {
@@ -263,8 +339,9 @@ describe('CanvasViewport', () => {
         '[data-edge-id="relation.confirmation-references-request"]',
       ),
     ).not.toBeNull();
-    // A fulfillment pair is stated as its own edge, not as a relationship.
-    expect(container.querySelector('[data-pair-link]')).not.toBeNull();
+    expect(
+      container.querySelector('[data-fulfillment-group="evidence.request"]'),
+    ).toBeInTheDocument();
     const contexts = [...container.querySelectorAll('[aria-label]')].map(
       (node) => node.getAttribute('aria-label'),
     );
@@ -280,7 +357,9 @@ describe('CanvasViewport', () => {
       target: { value: 'context.procurement' },
     });
 
-    const outside = container.querySelector('[data-node-id="thing.inventory"]')!;
+    const outside = container.querySelector(
+      '[data-node-id="thing.inventory"]',
+    )!;
     expect(outside).toHaveStyle({ opacity: '0.15', pointerEvents: 'none' });
     expect(outside).toHaveAttribute('tabindex', '-1');
     fireEvent.click(outside);

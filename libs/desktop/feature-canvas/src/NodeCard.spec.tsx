@@ -1,7 +1,7 @@
 import { fireEvent, render, screen, within } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import {
-  computeSwimlaneLayout,
+  computeFulfillmentLayout,
   toSerializableLayout,
 } from '@evidence-poc/evidence-canvas-interaction';
 import { createDomainGraph } from '@evidence-poc/evidence-model-core';
@@ -170,7 +170,7 @@ describe('NodeCard modes', () => {
     document.entities.push(
       structuredClone({ ...proof, attributes: [...proof.attributes] }),
     );
-    const layout = computeSwimlaneLayout(createDomainGraph(document));
+    const layout = computeFulfillmentLayout(createDomainGraph(document));
     const props = {
       node: layout.nodeById.get(proof.id)!,
       summary: summarizeCards(document).get(proof.id)!,
@@ -194,7 +194,7 @@ describe('NodeCard modes', () => {
   });
   it('distinguishes a rights window from a fixed confirmation stamp and exposes CEL guards', () => {
     const document = createDesktopFixture();
-    const layout = computeSwimlaneLayout(createDomainGraph(document));
+    const layout = computeFulfillmentLayout(createDomainGraph(document));
     const summaries = summarizeCards(document);
     const props = {
       selected: false,
@@ -253,6 +253,48 @@ describe('NodeCard modes', () => {
     });
   });
 
+  it('distinguishes compact pills from an evidence socket and omits badges on the agreement and socket', () => {
+    const doc = createDesktopFixture();
+    doc.entities.push({
+      type: 'entity',
+      category: 'role',
+      kind: 'evidence',
+      id: 'socket',
+      label: '凭单',
+      contextRef: 'context.procurement',
+    });
+    const layout = computeFulfillmentLayout(
+      createDomainGraph(doc),
+      'simplified',
+    );
+    const summaries = summarizeCards(doc);
+    const props = {
+      selected: false,
+      dimmed: false,
+      highlighted: false,
+      viewMode: 'simplified' as const,
+      onHover: vi.fn(),
+      onSelect: vi.fn(),
+    };
+    const { container, rerender } = render(<></>);
+    for (const [id, pill] of [
+      ['participant.buyer', true],
+      ['role.supplier', true],
+      ['socket', false],
+      ['evidence.contract', false],
+    ] as const) {
+      rerender(
+        <NodeCard
+          {...props}
+          node={layout.nodeById.get(id)!}
+          summary={summaries.get(id)!}
+        />,
+      );
+      expect(container.querySelector('[data-pill]') !== null).toBe(pill);
+      expect(container.querySelector('[data-responsible-role]')).toBeNull();
+    }
+  });
+
   it('renders compact domain capabilities with modeled parameters, without choosing a conflicting sample', () => {
     const document = createDesktopFixture();
     document.entities.push({
@@ -271,7 +313,7 @@ describe('NodeCard modes', () => {
         },
       ],
     });
-    const layout = computeSwimlaneLayout(createDomainGraph(document));
+    const layout = computeFulfillmentLayout(createDomainGraph(document));
     const node = layout.nodeById.get('calculator')!;
     const props = {
       node,
@@ -294,7 +336,7 @@ describe('NodeCard modes', () => {
 
   it('shows projected routes, distinguishes internal operations and hides stale bindings', () => {
     const document = createDesktopFixture();
-    const node = computeSwimlaneLayout(
+    const node = computeFulfillmentLayout(
       createDomainGraph(document),
     ).nodeById.get('evidence.request')!;
     const props = {
@@ -342,7 +384,7 @@ describe('NodeCard modes', () => {
   it('keeps an accessible responsibility in bounds and hides detail only in simplified mode', () => {
     const document = createDesktopFixture();
     const graph = createDomainGraph(document);
-    const node = computeSwimlaneLayout(graph, 'standard').nodeById.get(
+    const node = computeFulfillmentLayout(graph, 'standard').nodeById.get(
       'evidence.request',
     )!;
     const props = {
@@ -360,7 +402,7 @@ describe('NodeCard modes', () => {
     });
     expect(
       within(card).getByLabelText('责任角色：供应方（Supplier）'),
-    ).not.toHaveClass('absolute');
+    ).toHaveClass('absolute', 'right-1');
     expect(
       within(card).getByLabelText('当事人：供应方企业（Supplier Org）'),
     ).toHaveTextContent('供应方企业（Supplier Org）');
@@ -375,7 +417,7 @@ describe('NodeCard modes', () => {
     fireEvent.keyDown(card, { key: ' ' });
     expect(props.onSelect).toHaveBeenCalledWith(node.nodeId);
 
-    const compact = computeSwimlaneLayout(graph, 'simplified').nodeById.get(
+    const compact = computeFulfillmentLayout(graph, 'simplified').nodeById.get(
       node.nodeId,
     )!;
     rerender(<NodeCard {...props} node={compact} viewMode="simplified" />);
@@ -383,14 +425,15 @@ describe('NodeCard modes', () => {
     expect(
       screen.getByLabelText('责任角色：供应方（Supplier）'),
     ).toBeInTheDocument();
-    // The signer survives the compact reading: it is a fact, not decoration.
     expect(
-      screen.getByLabelText('当事人：供应方企业（Supplier Org）'),
-    ).toBeInTheDocument();
+      screen.queryByLabelText('当事人：供应方企业（Supplier Org）'),
+    ).toBeNull();
+    expect(card.querySelector('[data-start-attribute]')).toBeNull();
+    expect(within(card).queryByText('履约请求')).toBeNull();
     expect(card).toHaveStyle({ height: '82px' });
     expect(
       toSerializableLayout(
-        computeSwimlaneLayout(graph, 'simplified'),
+        computeFulfillmentLayout(graph, 'simplified'),
       ).nodes.find((placed) => placed.nodeId === node.nodeId)!.box,
     ).toEqual(compact.box);
   });

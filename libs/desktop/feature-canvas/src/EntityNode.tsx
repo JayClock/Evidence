@@ -36,15 +36,24 @@ export const EntityNode = ({ data }: NodeProps<EntityFlowNode>) => {
       dimmed={data.dimmed}
       outOfScope={data.outOfScope}
       hasClarification={inquiry !== undefined}
-      hasContextAction={hasAction}
       virtual={entity.id.startsWith('__collapsed_ctx:')}
-      onHover={onHoverNode}
       onSelect={onSelect}
     />
   );
 
   return (
-    <div className="relative" style={{ width: box.width, height: box.height }}>
+    <div
+      className="relative"
+      data-straddles-boundary={data.node.straddlesBoundary || undefined}
+      style={{ width: box.width, height: box.height }}
+      onMouseEnter={() => !data.outOfScope && onHoverNode(entity.id)}
+      onMouseLeave={() => !data.outOfScope && onHoverNode(null)}
+      onFocus={() => !data.outOfScope && onHoverNode(entity.id)}
+      onBlur={(event) => {
+        if (!event.currentTarget.contains(event.relatedTarget))
+          onHoverNode(null);
+      }}
+    >
       {inquiry ? (
         <EvidenceInquiryPopover
           nodeId={entity.id}
@@ -59,7 +68,7 @@ export const EntityNode = ({ data }: NodeProps<EntityFlowNode>) => {
         card
       )}
       {hasAction && !data.outOfScope && (
-        <div className="nodrag nopan nowheel absolute inset-x-1 bottom-1 flex max-h-1/2 flex-col items-start gap-0.5 overflow-auto">
+        <div className="nodrag nopan nowheel absolute inset-x-1 bottom-full mb-1 flex max-h-8 flex-wrap gap-1 overflow-auto">
           {collapsed?.map(({ contextId, label, requestCount }) => (
             <Button
               key={contextId}
@@ -72,7 +81,7 @@ export const EntityNode = ({ data }: NodeProps<EntityFlowNode>) => {
               aria-expanded={false}
               onClick={(event) => {
                 event.stopPropagation();
-                onFoldContext?.(contextId, false, event.currentTarget);
+                onFoldContext?.(contextId, false);
               }}
             >
               <span className="truncate">
@@ -113,8 +122,8 @@ export const EntityNode = ({ data }: NodeProps<EntityFlowNode>) => {
 };
 
 const CONTEXT_FILL = {
-  contract: 'rgba(255, 250, 240, 0.55)',
-  pre_contract: 'rgba(243, 244, 255, 0.55)',
+  contract: 'rgba(255, 255, 255, 0.85)',
+  pre_contract: 'rgba(255, 255, 255, 0.85)',
   domain: 'rgba(240, 247, 242, 0.55)',
 } as const;
 
@@ -139,7 +148,7 @@ export const ContextGroupNode = ({ data }: NodeProps<ContextFlowNode>) => {
         opacity: data.outOfScope ? 0.15 : undefined,
         pointerEvents: 'none',
         backgroundColor: CONTEXT_FILL[data.kind],
-        borderColor: data.highlighted ? '#2f5d8f' : 'rgba(120, 128, 140, 0.45)',
+        borderColor: data.kind === 'domain' ? '#4f8a65' : '#475569',
       }}
     >
       <div className="absolute inset-x-4 top-2 flex items-center gap-2 text-[11px] font-medium tracking-wide text-[#4b5563]">
@@ -158,7 +167,7 @@ export const ContextGroupNode = ({ data }: NodeProps<ContextFlowNode>) => {
               aria-label={`收起为上下文角色：${data.label}`}
               onClick={(event) => {
                 event.stopPropagation();
-                onFoldContext(data.contextId, true, event.currentTarget);
+                onFoldContext(data.contextId, true);
               }}
             >
               收起为 &lt;context&gt;

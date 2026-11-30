@@ -5,7 +5,7 @@ import type {
   SensorIssue,
 } from '@evidence-poc/evidence-agent-sensors/browser';
 import { createDomainGraph } from '@evidence-poc/evidence-model-core';
-import { computeSwimlaneLayout } from '@evidence-poc/evidence-canvas-interaction';
+import { computeFulfillmentLayout } from '@evidence-poc/evidence-canvas-interaction';
 import { createDesktopFixture } from '@evidence-poc/desktop-testing';
 import { createDiagnosticIndex } from './diagnosticIndex';
 import { DiagnosticMarkers } from './DiagnosticMarkers';
@@ -63,7 +63,7 @@ describe('diagnostic projection', () => {
   });
   it('locates context and edge findings and activates sibling controls without selecting cards', () => {
     const document = createDesktopFixture();
-    const layout = computeSwimlaneLayout(createDomainGraph(document));
+    const layout = computeFulfillmentLayout(createDomainGraph(document));
     const edge = layout.edges[0]!;
     const context = layout.contextGroups[0]!;
     const items = [

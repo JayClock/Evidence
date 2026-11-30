@@ -51,7 +51,7 @@ import {
   CanvasInteractionProvider,
   type CanvasInteraction,
 } from './CanvasInteractionContext';
-import { LifecycleSwimlaneOverlay } from './LifecycleSwimlaneOverlay';
+import { FulfillmentGroupOverlay } from './FulfillmentGroupOverlay';
 import type { CanvasEvidenceClarification } from './EvidenceInquiryPopover';
 import { BusinessLegend } from './BusinessLegend';
 import {
@@ -59,7 +59,7 @@ import {
   type CanvasStormingControls,
 } from './CanvasStormingBar';
 import { ContextGroupNode, EntityNode } from './EntityNode';
-import { FulfillmentEdge, PairLinkEdge } from './FulfillmentEdge';
+import { FulfillmentEdge } from './FulfillmentEdge';
 import { ScopeFilterControl } from './ScopeFilterControl';
 import { summarizeCards } from './cardSummary';
 import { entityColor } from './colors';
@@ -80,6 +80,7 @@ export interface CanvasViewportMemory {
     nodeId: string;
     zoom: number;
     scopeId: string | null;
+    collapsedContexts?: string;
     /** World-space offset from the anchor's centre to the user's reading position. */
     offset?: { x: number; y: number };
   } | null;
@@ -164,7 +165,6 @@ const NODE_TYPES = {
 
 const EDGE_TYPES = {
   fulfillmentEdge: FulfillmentEdge,
-  pairLink: PairLinkEdge,
 } satisfies EdgeTypes;
 
 const nearestNodeId = (layout: DomainGraphLayout, x: number, y: number) => {
@@ -285,7 +285,6 @@ const CanvasSurface = ({
   const viewportHeight = useStore((state) => state.height);
   const [hoveredNodeId, setHoveredNodeId] = useState<string | null>(null);
   const [hoveredEdgeId, setHoveredEdgeId] = useState<string | null>(null);
-  const [hoveredContextId, setHoveredContextId] = useState<string | null>(null);
   const [grid, setGrid] = useState<CanvasGridStyle>('dots');
   // The radar is collapsed until asked for: a minimap over a 40-node board is
   // furniture, and furniture should not take the corner by default.
@@ -293,36 +292,39 @@ const CanvasSurface = ({
 
   const visibleGraph = projection?.graph ?? graph;
   const canvasRef = useRef<HTMLDivElement>(null);
-  const foldAnchor = useRef<{ id: string; x: number; y: number } | null>(null);
+  const foldTrigger = useRef<string | null>(null);
+  const collapsedContexts = useMemo(
+    () =>
+      JSON.stringify(
+        [
+          ...new Set(
+            Array.from(projection?.placeholders.values() ?? []).flatMap(
+              (items) => items.map((item) => item.contextId),
+            ),
+          ),
+        ].sort(),
+      ),
+    [projection],
+  );
   const foldAtButton = useCallback(
-    (id: string, collapsed: boolean, button: HTMLElement) => {
-      const { x, y } = button.getBoundingClientRect();
-      foldAnchor.current = { id, x, y };
+    (id: string, collapsed: boolean) => {
+      foldTrigger.current = id;
       onFoldContext?.(id, collapsed);
     },
     [onFoldContext],
   );
   useEffect(() => {
-    const anchor = foldAnchor.current;
-    if (!anchor) return;
+    const id = foldTrigger.current;
+    if (!id) return;
     const frame = requestAnimationFrame(() => {
       const replacement = canvasRef.current?.querySelector<HTMLElement>(
-        `button[data-context-toggle="${CSS.escape(anchor.id)}"]`,
+        `button[data-context-toggle="${CSS.escape(id)}"]`,
       );
-      if (replacement) {
-        const box = replacement.getBoundingClientRect();
-        const camera = getViewport();
-        void setViewport({
-          ...camera,
-          x: camera.x + anchor.x - box.x,
-          y: camera.y + anchor.y - box.y,
-        });
-        replacement.focus({ preventScroll: true });
-      }
-      foldAnchor.current = null;
+      replacement?.focus({ preventScroll: true });
+      foldTrigger.current = null;
     });
     return () => cancelAnimationFrame(frame);
-  }, [layout, getViewport, setViewport]);
+  }, [collapsedContexts]);
 
   const unboundContextRoles = useMemo(
     () =>
@@ -363,29 +365,17 @@ const CanvasSurface = ({
     [document, graph],
   );
 
+  const focusNodeId = hoveredNodeId ?? selection.nodeId;
   const highlight = useMemo<HighlightResult>(
     () =>
       computeHighlight({
         graph: visibleGraph,
         layout,
-        activeNodeId: hoveredNodeId,
+        activeNodeId: focusNodeId,
         activeEdgeId: hoveredEdgeId,
-        activeContextId: hoveredContextId,
       }),
-    [visibleGraph, layout, hoveredNodeId, hoveredEdgeId, hoveredContextId],
+    [visibleGraph, layout, focusNodeId, hoveredEdgeId],
   );
-
-  const selectedHighlight = useMemo<HighlightResult>(() => {
-    if (highlight.dimmed || selection.nodeId === null) {
-      return highlight;
-    }
-
-    return computeHighlight({
-      graph: visibleGraph,
-      layout,
-      activeNodeId: selection.nodeId,
-    });
-  }, [visibleGraph, layout, highlight, selection.nodeId]);
 
   const { nodes, edges } = useMemo(
     () =>
@@ -394,10 +384,11 @@ const CanvasSurface = ({
         document: visibleGraph.document,
         hiddenLabels,
         selection,
-        highlightedNodeIds: selectedHighlight.nodeIds,
-        highlightedEdgeIds: selectedHighlight.edgeIds,
-        highlightedContextIds: selectedHighlight.contextIds,
-        dimmed: selectedHighlight.dimmed,
+        focusNodeId,
+        highlightedNodeIds: highlight.nodeIds,
+        highlightedEdgeIds: highlight.edgeIds,
+        highlightedContextIds: highlight.contextIds,
+        dimmed: highlight.dimmed,
         scope,
         overlay,
         summaries,
@@ -410,7 +401,8 @@ const CanvasSurface = ({
       visibleGraph,
       hiddenLabels,
       selection,
-      selectedHighlight,
+      focusNodeId,
+      highlight,
       scope,
       overlay,
       summaries,
@@ -440,6 +432,7 @@ const CanvasSurface = ({
   const previousFit = useRef<{
     key: string;
     scopeId: string | null;
+    collapsedContexts: string;
     layout: DomainGraphLayout;
   } | null>(null);
   useLayoutEffect(() => {
@@ -448,7 +441,13 @@ const CanvasSurface = ({
     const scopeId = scope?.contextId ?? null;
     const key = JSON.stringify([scopeId, viewMode]);
     const previous = previousFit.current;
-    previousFit.current = { key, scopeId, layout };
+    previousFit.current = { key, scopeId, layout, collapsedContexts };
+    if (previous && previous.collapsedContexts !== collapsedContexts) {
+      setHoveredNodeId(null);
+      setHoveredEdgeId(null);
+      fitToContent();
+      return;
+    }
     if (previous?.key === key) {
       if (previous.layout === layout) return;
       if (previous.layout.nodes.length === 0 && layout.nodes.length > 0) {
@@ -474,7 +473,11 @@ const CanvasSurface = ({
       }
       return;
     }
-    if (!previous && viewportMemory?.current?.scopeId === scopeId) {
+    if (
+      !previous &&
+      viewportMemory?.current?.scopeId === scopeId &&
+      (viewportMemory.current.collapsedContexts ?? '[]') === collapsedContexts
+    ) {
       const memory = viewportMemory.current;
       const nodeId = selection.nodeId ?? memory.nodeId;
       const remembered = selectedBox(layout, {
@@ -516,9 +519,9 @@ const CanvasSurface = ({
     else fitToContent();
     setHoveredNodeId(null);
     setHoveredEdgeId(null);
-    setHoveredContextId(null);
   }, [
     fitContentBounds,
+    collapsedContexts,
     fitToContent,
     layout,
     scope?.contextId,
@@ -549,6 +552,7 @@ const CanvasSurface = ({
       nodeId,
       zoom: resettingZoom.current ? 1 : viewport.zoom,
       scopeId: scope?.contextId ?? null,
+      collapsedContexts,
       offset: box
         ? { x: x - (box.x + box.width / 2), y: y - (box.y + box.height / 2) }
         : undefined,
@@ -630,7 +634,7 @@ const CanvasSurface = ({
 
     if (point === undefined) return;
     if (edge !== undefined) setHoveredEdgeId(edge.relationshipId);
-    if (group !== undefined) setHoveredContextId(group.contextId);
+    if (group !== undefined) setHoveredNodeId(group.contextId);
 
     lastFocusToken.current = focusRequest.token;
     void setCenter(point.x, point.y, {
@@ -675,8 +679,8 @@ const CanvasSurface = ({
   const interaction = useMemo<CanvasInteraction>(
     () => ({
       viewMode,
+      hoveredNodeId,
       onHoverNode: setHoveredNodeId,
-      onHoverContext: setHoveredContextId,
       onHoverEdge: setHoveredEdgeId,
       clarification,
       placeholders: projection?.placeholders,
@@ -690,6 +694,7 @@ const CanvasSurface = ({
       clarification,
       onSelect,
       viewMode,
+      hoveredNodeId,
       projection,
       unboundContextRoles,
       focusedContractId,
@@ -729,6 +734,7 @@ const CanvasSurface = ({
           nodesDraggable={false}
           nodesConnectable={false}
           edgesFocusable={false}
+          zIndexMode="manual"
           elementsSelectable={false}
           selectionKeyCode={null}
           multiSelectionKeyCode={null}
@@ -750,10 +756,11 @@ const CanvasSurface = ({
           }}
           onPaneClick={onClearSelection}
           onNodeMouseEnter={(_, node) => {
-            if (node.type === 'contextGroup') setHoveredContextId(node.id);
+            if (node.type === 'contextGroup' && !node.data.outOfScope)
+              setHoveredNodeId(node.id);
           }}
           onNodeMouseLeave={(_, node) => {
-            if (node.type === 'contextGroup') setHoveredContextId(null);
+            if (node.type === 'contextGroup') setHoveredNodeId(null);
           }}
           onNodeClick={(_, node) => {
             // The Context wrapper receives pointer events for hover, but its
@@ -775,28 +782,16 @@ const CanvasSurface = ({
             />
           )}
 
-          {/*
-            Everything the layout draws in world space but does not want a DOM
-            node for: the fulfillment frame, the swimlane banner and the
-            measuring box the MCP capture uses. It sits at z-index 0 so notes
-            always stay on top of their paper.
-          */}
           <ViewportPortal>
             <div
               className="pointer-events-none absolute"
-              style={{ zIndex: 0, left: 0, top: 0 }}
+              style={{ zIndex: 1, left: 0, top: 0 }}
             >
-              {layout.journeyMilestones ? (
-                <LifecycleSwimlaneOverlay
-                  width={layout.bounds.width}
-                  height={layout.bounds.height}
-                  milestones={layout.journeyMilestones}
-                  regions={layout.swimlaneRegions ?? []}
-                  activeStage={
-                    layout.nodeById.get(selection.nodeId ?? '')?.journey?.stage
-                  }
-                />
-              ) : null}
+              <FulfillmentGroupOverlay
+                layout={layout}
+                viewMode={viewMode}
+                scope={scope}
+              />
               <div
                 data-region="canvas-stage"
                 className="pointer-events-none absolute"
@@ -815,7 +810,7 @@ const CanvasSurface = ({
           <ViewportPortal>
             <div
               className="absolute"
-              style={{ zIndex: 3, left: 0, top: 0, pointerEvents: 'none' }}
+              style={{ zIndex: 6, left: 0, top: 0, pointerEvents: 'none' }}
             >
               {diagnostics !== undefined && onOpenIssues !== undefined ? (
                 <DiagnosticMarkers
@@ -867,7 +862,7 @@ const CanvasSurface = ({
         />
       ) : null}
 
-      <BusinessLegend compact viewMode={viewMode} />
+      <BusinessLegend viewMode={viewMode} />
 
       {storming === undefined ? null : (
         <CanvasStormingBar

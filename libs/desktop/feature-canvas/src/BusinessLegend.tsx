@@ -72,7 +72,10 @@ export const BusinessLegend = ({
               className="h-3 w-5 shrink-0 border"
               style={{
                 borderColor: token.stroke,
-                backgroundColor: token.fill,
+                backgroundColor:
+                  standard || category === 'context'
+                    ? token.fill
+                    : token.stroke,
                 borderRadius: token.radius,
                 borderStyle: category === 'context' ? 'dashed' : 'solid',
               }}
@@ -84,31 +87,54 @@ export const BusinessLegend = ({
           </div>
         ))}
         <div className="space-y-1 border-t border-evidence-line pt-2 text-[10px] text-evidence-muted">
-          <p>◉：签署该凭证的当事人（合同不标角标）</p>
-          <p>⚑：模型声明的凭证责任角色</p>
-          <p>时间条：请求期间；时刻章：签署 / 确认</p>
-          <div className="flex items-center gap-2">
-            <svg aria-hidden="true" width="32" height="12">
-              <path
-                d="M0 6 H32"
-                stroke={EDGE_STYLES.stroke}
-                strokeDasharray={EDGE_STYLES.dashed}
-              />
-            </svg>
-            <span>灰色虚线：角色扮演</span>
+          <p>黄色角标显示凭证的责任角色</p>
+          {[
+            ['引用 references', EDGE_STYLES.stroke],
+            ['签约方 roleRefs', EDGE_STYLES.role_refs],
+            ['扮演 plays_role（无基数）', EDGE_STYLES.stroke],
+          ].map(([label, color], index) => (
+            <div key={label} className="flex items-center gap-2">
+              <svg
+                aria-hidden="true"
+                width="32"
+                height="12"
+                fill="none"
+                stroke={color}
+              >
+                <path
+                  d="M0 6 H30"
+                  strokeWidth={2}
+                  strokeDasharray={index === 2 ? EDGE_STYLES.dashed : undefined}
+                />
+                {index === 2 && <path d="m24 2 6 4 -6 4" />}
+              </svg>
+              <span>{label}</span>
+            </div>
+          ))}
+          <p className="pt-1 font-medium">悬停或选中节点</p>
+          <div className="flex flex-wrap gap-2">
+            {[
+              [EDGE_STYLES.outgoing, '发出引用'],
+              [EDGE_STYLES.incoming, '收到引用'],
+              [EDGE_STYLES.plays_role, '扮演关系'],
+            ].map(([color, label]) => (
+              <span key={label} className="inline-flex items-center gap-1">
+                <i
+                  aria-hidden="true"
+                  className="h-0.5 w-3"
+                  style={{ backgroundColor: color }}
+                />
+                {label}
+              </span>
+            ))}
           </div>
-          <p>绿色实线：主履约推进；箭头由依据指向后续凭证</p>
-          <p>橙色虚线：违约补偿；紫色双线：争议升级</p>
-          <p>灰色虚线与箭头：角色扮演（plays_role）</p>
-          <p>ƒ / ✓：领域测算与核验能力，参数来自模型</p>
-          <p>履约配对线：同一履约，不代表引用</p>
           {standard ? (
             <>
-              <p>1..N：源端 / 目标端关系基数</p>
-              <p>属性行、实体 ID 与规则标记出现在标准模式</p>
+              <p>粉色时间线连接请求时段和确认时刻</p>
+              <p>1..N 表示引用两端的基数</p>
             </>
           ) : (
-            <p>简化模式隐藏属性与基数，扮演关系线仅在悬停时显示</p>
+            <p>简化模式仅显示名称与责任角色角标</p>
           )}
         </div>
       </div>

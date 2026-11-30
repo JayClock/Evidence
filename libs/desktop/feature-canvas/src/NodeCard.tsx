@@ -34,9 +34,8 @@ interface NodeCardProps {
   summary: CardSummary;
   outOfScope?: boolean;
   hasClarification?: boolean;
-  hasContextAction?: boolean;
   virtual?: boolean;
-  onHover: (nodeId: string | null) => void;
+  onHover?: (nodeId: string | null) => void;
   onSelect: (nodeId: string) => void;
 }
 
@@ -165,7 +164,6 @@ export const NodeCard = ({
   summary,
   outOfScope = false,
   hasClarification = false,
-  hasContextAction = false,
   virtual = false,
   onHover,
   onSelect,
@@ -179,6 +177,14 @@ export const NodeCard = ({
   const time = businessTime(entity);
   const shape = entityShape(entity);
   const standard = viewMode !== 'simplified';
+  const pill =
+    !standard &&
+    (entity.category === 'participant' ||
+      (entity.category === 'role' && entity.kind !== 'evidence'));
+  const roleBadge =
+    entity.category === 'evidence' && entity.kind !== 'contract'
+      ? summary.responsibility
+      : null;
   const expanded = viewMode === 'expanded';
   const fields = summary.attributes.slice(0, expanded ? 3 : 1);
   const formulas = expanded ? summary.ruleFormulas?.slice(0, 2) : undefined;
@@ -199,8 +205,10 @@ export const NodeCard = ({
       data-node-id={entity.id}
       data-category={entity.category}
       data-node-shape={shape}
+      data-pill={pill || undefined}
       className={[
-        'absolute flex cursor-pointer flex-col overflow-hidden rounded-lg border border-[color:var(--canvas-card-stroke)] bg-white text-left shadow-sm transition-[opacity,box-shadow] duration-150 focus-visible:outline-2 focus-visible:outline-evidence-accent motion-reduce:transition-none',
+        'absolute flex cursor-pointer flex-col border text-left shadow-sm transition-[opacity,box-shadow] duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-evidence-accent motion-reduce:transition-none',
+        standard ? '' : 'items-center justify-center px-3 text-center',
         selected ? 'ring-2 ring-evidence-accent ring-offset-1' : '',
         highlighted && !selected ? 'shadow-[0_0_0_2px_#2f5d8f55]' : '',
         dimmed ? 'opacity-20' : 'opacity-100',
@@ -213,23 +221,25 @@ export const NodeCard = ({
           top: box.y,
           width: box.width,
           height: box.height,
-          paddingBottom: hasClarification || hasContextAction ? 26 : undefined,
-          '--canvas-card-stroke': selected
+          paddingBottom: hasClarification ? 26 : undefined,
+          borderColor: selected
             ? 'var(--color-evidence-accent)'
-            : shape === 'moment'
+            : standard
               ? color
-              : 'var(--color-workbench-border)',
+              : '#334155',
+          backgroundColor: standard ? token.fill : color,
           borderWidth: shape === 'moment' ? 2 : 1,
-          borderLeftWidth: 3,
-          borderLeftColor: color,
-          borderRadius:
-            entity.category === 'evidence' ? 8 : entityRadius(entity),
+          borderRadius: pill
+            ? box.height / 2
+            : entity.category === 'role' && entity.kind === 'evidence'
+              ? 2
+              : entityRadius(entity),
         } as CSSProperties
       }
-      onMouseEnter={() => !outOfScope && onHover(entity.id)}
-      onMouseLeave={() => !outOfScope && onHover(null)}
-      onFocus={() => !outOfScope && onHover(entity.id)}
-      onBlur={() => !outOfScope && onHover(null)}
+      onMouseEnter={() => !outOfScope && onHover?.(entity.id)}
+      onMouseLeave={() => !outOfScope && onHover?.(null)}
+      onFocus={() => !outOfScope && onHover?.(entity.id)}
+      onBlur={() => !outOfScope && onHover?.(null)}
       onClick={() => !virtual && !outOfScope && onSelect(entity.id)}
       onKeyDown={(event) => {
         if (outOfScope || virtual) return;
@@ -239,91 +249,111 @@ export const NodeCard = ({
         }
       }}
     >
-      <header className="flex min-w-0 shrink-0 items-center justify-between gap-2 border-b border-workbench-border bg-workbench-background px-2 py-1.5 text-evidence-ink">
+      {roleBadge && (
         <span
-          className="truncate text-[12px] leading-tight font-semibold"
+          data-responsible-role={summary.responsibilityRef}
+          aria-label={`责任角色：${roleBadge}`}
+          title={`责任角色：${roleBadge}（${summary.responsibilityRef}）`}
+          className="absolute -top-2 right-1 z-1 max-w-[65%] truncate rounded-md border border-amber-950 px-1.5 text-[10px] font-semibold text-slate-950"
+          style={{ backgroundColor: CATEGORY_TOKENS.role.stroke }}
+        >
+          {roleBadge}
+        </span>
+      )}
+      <header
+        className={
+          standard
+            ? 'flex min-w-0 shrink-0 items-center justify-between gap-2 border-b border-workbench-border px-2 pt-2 pb-1 text-evidence-ink'
+            : 'w-full text-slate-950'
+        }
+      >
+        <span
+          className={
+            standard
+              ? 'truncate text-[12px] leading-tight font-semibold'
+              : 'line-clamp-2 text-sm leading-tight font-semibold'
+          }
           title={entity.label}
         >
           {entity.label}
         </span>
-        <span
-          className="max-w-[48%] shrink-0 truncate rounded px-1.5 py-0.5 text-[9px] leading-tight font-medium"
-          style={{ color, backgroundColor: token.fill }}
-          title={`${token.label} · ${entityKindLabel(entity)}`}
-        >
-          {entityKindLabel(entity)}
-        </span>
+        {standard && (
+          <span
+            className="max-w-[48%] shrink-0 truncate rounded px-1.5 py-0.5 text-[9px] leading-tight font-medium"
+            style={{ color, backgroundColor: token.fill }}
+            title={`${token.label} · ${entityKindLabel(entity)}`}
+          >
+            {entityKindLabel(entity)}
+          </span>
+        )}
       </header>
-      <div className="flex min-h-0 flex-1 flex-col justify-center gap-0.5 overflow-hidden px-2 text-[9px] leading-tight">
-        <div className="flex min-w-0 items-center gap-1 empty:hidden">
-          {summary.compensation && (
-            <Badge variant="role" data-flow-badge="breach_compensation">
-              违约补偿
-            </Badge>
-          )}
-          {remedies.length > 0 && (
-            <Badge
-              variant="outline"
-              data-flow-badge="terminal-remedy"
-              title={remedies.join('、')}
-            >
-              救济终点 · {remedies[0]}
-              {remedies.length > 1 ? ` +${remedies.length - 1}` : ''}
-            </Badge>
-          )}
-          {summary.evidenceSocket && (
-            <Badge variant="role" data-evidence-socket="">
-              履约能力插槽
-            </Badge>
-          )}
-          {firstSubject && (
-            <Badge
-              variant="participant"
-              data-subject-matter={firstSubject.id}
-              title={summary.subjectMatters
-                .map(({ label }) => label)
-                .join('、')}
-              className="min-w-0 shrink"
-            >
-              <span className="truncate">标的：{firstSubject.label}</span>
-              {otherSubjects.length > 0 && <span>+{otherSubjects.length}</span>}
-            </Badge>
-          )}
-          {entity.category === 'evidence' &&
-          entity.kind === 'fulfillment_request' ? (
-            <span
-              data-rights-claim=""
-              className="min-w-0 truncate rounded bg-[#fff8e8] px-1 text-[8px] text-[#8d6200]"
-              title={`主张方：${summary.partyBadge?.label ?? summary.responsibility ?? '待声明'}`}
-            >
-              权利方主张
-            </span>
-          ) : null}
-          {summary.partyBadge !== null ? (
-            <span
-              className="min-w-0 truncate rounded border border-[#78a788] bg-[#eff8f1] px-1 text-[#3d7553]"
-              title={`当事人：${summary.partyBadge.participants
-                .map(({ label, id }) => `${label}（${id}）`)
-                .join('、')}`}
-              aria-label={`当事人：${summary.partyBadge.label}`}
-              data-card-party-badge=""
-            >
-              ◉ {summary.partyBadge.label}
-              {summary.partyBadge.total > 1
-                ? ` +${summary.partyBadge.total - 1}`
-                : ''}
-            </span>
-          ) : null}
-          {summary.responsibility !== null ? (
-            <span
-              className="min-w-0 truncate rounded border bg-white px-1 text-[#8d6200]"
-              title={`责任角色：${summary.responsibility}（${summary.responsibilityRef}）`}
-              aria-label={`责任角色：${summary.responsibility}`}
-            >
-              ⚑ {summary.responsibility}
-            </span>
-          ) : null}
-        </div>
+      <div
+        className={`flex min-h-0 max-w-full flex-col justify-center gap-0.5 overflow-hidden px-2 text-[9px] leading-tight ${standard ? 'flex-1' : ''}`}
+      >
+        {standard && (
+          <div className="flex min-w-0 items-center gap-1 empty:hidden">
+            {summary.compensation && (
+              <Badge variant="role" data-flow-badge="breach_compensation">
+                违约补偿
+              </Badge>
+            )}
+            {remedies.length > 0 && (
+              <Badge
+                variant="outline"
+                data-flow-badge="terminal-remedy"
+                title={remedies.join('、')}
+              >
+                救济终点 · {remedies[0]}
+                {remedies.length > 1 ? ` +${remedies.length - 1}` : ''}
+              </Badge>
+            )}
+            {summary.evidenceSocket && (
+              <Badge variant="role" data-evidence-socket="">
+                履约能力插槽
+              </Badge>
+            )}
+            {firstSubject && (
+              <Badge
+                variant="participant"
+                data-subject-matter={firstSubject.id}
+                title={summary.subjectMatters
+                  .map(({ label }) => label)
+                  .join('、')}
+                className="min-w-0 shrink"
+              >
+                <span className="truncate">标的：{firstSubject.label}</span>
+                {otherSubjects.length > 0 && (
+                  <span>+{otherSubjects.length}</span>
+                )}
+              </Badge>
+            )}
+            {entity.category === 'evidence' &&
+            entity.kind === 'fulfillment_request' ? (
+              <span
+                data-rights-claim=""
+                className="min-w-0 truncate rounded bg-[#fff8e8] px-1 text-[8px] text-[#8d6200]"
+                title={`主张方：${summary.partyBadge?.label ?? summary.responsibility ?? '待声明'}`}
+              >
+                权利方主张
+              </span>
+            ) : null}
+            {summary.partyBadge !== null ? (
+              <span
+                className="min-w-0 truncate rounded border border-[#78a788] bg-[#eff8f1] px-1 text-[#3d7553]"
+                title={`当事人：${summary.partyBadge.participants
+                  .map(({ label, id }) => `${label}（${id}）`)
+                  .join('、')}`}
+                aria-label={`当事人：${summary.partyBadge.label}`}
+                data-card-party-badge=""
+              >
+                ◉ {summary.partyBadge.label}
+                {summary.partyBadge.total > 1
+                  ? ` +${summary.partyBadge.total - 1}`
+                  : ''}
+              </span>
+            ) : null}
+          </div>
+        )}
         {standard && !virtual ? (
           <span
             className="max-w-full truncate text-[8px] text-evidence-muted"
@@ -355,7 +385,7 @@ export const NodeCard = ({
             {!api.stale && routes.length > 1 ? ` +${routes.length - 1}` : ''}
           </span>
         ) : null}
-        {shape === 'interval' ? (
+        {standard && shape === 'interval' ? (
           <IntervalTaskBar
             accent={color}
             window={time}
@@ -363,7 +393,7 @@ export const NodeCard = ({
             deadline={timeAttributeOf(entity, 'deadline')?.name}
           />
         ) : null}
-        {shape === 'moment' ? (
+        {standard && shape === 'moment' ? (
           <MomentStamp
             accent={color}
             time={time}
@@ -377,7 +407,7 @@ export const NodeCard = ({
             }
           />
         ) : null}
-        <CapabilityChips entity={entity} />
+        {standard && <CapabilityChips entity={entity} />}
       </div>
       {standard && !virtual ? (
         <div

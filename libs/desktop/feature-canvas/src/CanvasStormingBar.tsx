@@ -89,7 +89,7 @@ export const CanvasStormingBar = ({
           </kbd>
         </h2>
         <p id={`${id}-hint`} className="text-xs text-workbench-body">
-          按 ⌘K 或在此输入业务场景、粘贴合同文本，将有依据的凭证贴到对应泳道。
+          按 ⌘K 或在此输入业务场景、粘贴合同文本，将有依据的凭证放入对应上下文。
         </p>
         <label htmlFor={id} className="sr-only">
           业务场景

@@ -8,18 +8,14 @@ import type { CanvasEvidenceClarification } from './EvidenceInquiryPopover';
 
 export interface CanvasInteraction {
   viewMode: CanvasViewMode;
+  hoveredNodeId: string | null;
   onHoverNode: (nodeId: string | null) => void;
-  onHoverContext: (contextId: string | null) => void;
   onHoverEdge: (edgeId: string | null) => void;
   clarification?: CanvasEvidenceClarification;
   focusedContractId?: string;
   placeholders?: CollapsedContextProjection['placeholders'];
   unboundContextRoles?: ReadonlySet<string>;
-  onFoldContext?: (
-    contextId: string,
-    collapsed: boolean,
-    trigger: HTMLElement,
-  ) => void;
+  onFoldContext?: (contextId: string, collapsed: boolean) => void;
   onCreateContext?: (contextRoleId: string) => void;
   onSelect: (nodeId: string) => void;
 }
