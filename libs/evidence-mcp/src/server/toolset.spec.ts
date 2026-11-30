@@ -261,9 +261,6 @@ describe('createEvidenceTools', () => {
       TOOL_NAMES.keyDataAudit,
       TOOL_NAMES.screenshot,
       TOOL_NAMES.stageGate,
-      TOOL_NAMES.listBusinessArchetypes,
-      TOOL_NAMES.inspectArchetypeDetail,
-      TOOL_NAMES.instantiateArchetypeTemplate,
       TOOL_NAMES.inspectContextMapTopology,
       TOOL_NAMES.applyModelPatch,
       TOOL_NAMES.createStory,
@@ -319,7 +316,6 @@ describe('createEvidenceTools', () => {
     );
 
     expect(writers.map((tool) => tool.name)).toEqual([
-      TOOL_NAMES.instantiateArchetypeTemplate,
       TOOL_NAMES.applyModelPatch,
       TOOL_NAMES.createStory,
       TOOL_NAMES.upsertStoryStep,

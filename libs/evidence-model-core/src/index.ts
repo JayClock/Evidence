@@ -31,11 +31,6 @@ export {
 } from './scenario/scenarioStudio.js';
 export * from '@evidence-poc/evidence-ingestion';
 export {
-  getBusinessArchetype,
-  instantiateArchetypeMutator,
-  listBusinessArchetypes,
-} from './model/businessArchetypes.js';
-export {
   CONTEXT_MAP_LINK_LABELS,
   deriveContextMapGraph,
   orderContractContexts,

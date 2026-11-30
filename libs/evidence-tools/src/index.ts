@@ -4,7 +4,6 @@ import {
   BatchAddEvidenceInputSchema,
   BindKeyDataSourceInputSchema,
   BindPartyRoleInputSchema,
-  BusinessArchetypeIdSchema,
   DomainCalculatorIntentSchema,
   DomainIdSchema,
   DomainStoryASTSchema,
@@ -12,7 +11,6 @@ import {
   StoryForkAnchorSchema,
   DomainModelDocumentSchema,
   IdentifySubjectMatterInputSchema,
-  InstantiateArchetypeInputSchema,
   LinkProposalToRfpInputSchema,
   ModelPatchRequestSchema,
   RecordBreachOutcomeInputSchema,
@@ -34,13 +32,10 @@ import {
   deleteStory,
   createModelPatch,
   deriveContextMapGraph,
-  getBusinessArchetype,
   identifySubjectMatterMutator,
   inspectModelHealth,
-  instantiateArchetypeMutator,
   isolateDomainCalculatorMutator,
   linkProposalToRfpMutator,
-  listBusinessArchetypes,
   recordBreachOutcomeMutator,
   roleifyConfirmationMutator,
   splitEvidenceToPairMutator,
@@ -48,9 +43,6 @@ import {
 } from '@evidence-poc/evidence-model-core';
 
 export const MODEL_TOOL_NAMES = {
-  listBusinessArchetypes: 'list_business_archetypes',
-  inspectArchetypeDetail: 'inspect_archetype_detail',
-  instantiateArchetypeTemplate: 'instantiate_archetype_template',
   inspectContextMapTopology: 'inspect_context_map_topology',
   applyModelPatch: 'apply_model_patch',
   createStory: 'create_story',
@@ -175,34 +167,6 @@ export const createModelTools = (
   });
 
   return [
-    define({
-      name: MODEL_TOOL_NAMES.listBusinessArchetypes,
-      label: '列出业务模式',
-      description: '列出可选的工作坊模式骨架，不读取或修改当前模型。',
-      parameters: z.object({}).strict(),
-      readOnly: true,
-      run: async () => json(listBusinessArchetypes()),
-    }),
-    define({
-      name: MODEL_TOOL_NAMES.inspectArchetypeDetail,
-      label: '查看业务模式',
-      description: '查看选定模式的稳定权责、支撑能力和待确认的变化点。',
-      parameters: z.object({ archetypeId: BusinessArchetypeIdSchema }).strict(),
-      readOnly: true,
-      run: async ({ archetypeId }) => json(getBusinessArchetype(archetypeId)),
-    }),
-    define({
-      name: MODEL_TOOL_NAMES.instantiateArchetypeTemplate,
-      label: '应用业务模式',
-      description:
-        '仅在用户确认骨架、变化点并明确授权后，以一个可撤销事务向当前模型追加设计骨架。未确认的时限、计费周期、补偿权责或争议终点应省略；不生成业务实例或宣称交付就绪。',
-      parameters: InstantiateArchetypeInputSchema,
-      run: (input) =>
-        runOperator(
-          `应用业务模式：${getBusinessArchetype(input.archetypeId).label}`,
-          (draft) => instantiateArchetypeMutator(draft, input),
-        ),
-    }),
     define({
       name: MODEL_TOOL_NAMES.inspectContextMapTopology,
       label: '读取业务上下文地图',

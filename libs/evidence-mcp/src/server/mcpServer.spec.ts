@@ -115,10 +115,6 @@ describe('createEvidenceMcpServer', () => {
         ?.annotations,
     ).toMatchObject({ readOnlyHint: true });
     expect(
-      tools.find(({ name }) => name === TOOL_NAMES.instantiateArchetypeTemplate)
-        ?.annotations,
-    ).toMatchObject({ readOnlyHint: false });
-    expect(
       tools.find(({ name }) => name === TOOL_NAMES.scanModelHealth)
         ?.annotations,
     ).toMatchObject({ readOnlyHint: true });

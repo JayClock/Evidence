@@ -152,9 +152,6 @@ describe('phase 3 control loop', () => {
     const sensors = tools.get('run_sensors');
 
     expect([...tools.keys()]).toEqual([
-      'list_business_archetypes',
-      'inspect_archetype_detail',
-      'instantiate_archetype_template',
       'inspect_context_map_topology',
       'apply_model_patch',
       'create_story',

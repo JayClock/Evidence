@@ -1,10 +1,6 @@
 import { isContextEntity } from '@evidence-poc/evidence-schema';
 import { expandContextRoleOperator } from '@evidence-poc/evidence-model-core';
 import { CanvasFloatingHud } from '../../components/canvas/CanvasFloatingHud';
-import {
-  ArchetypeWizard,
-  type ArchetypePreview,
-} from '../../components/canvas/ArchetypeWizard';
 import { EvidenceAgentThread } from '@evidence-poc/desktop-feature-agent';
 import { CanvasViewport } from '@evidence-poc/desktop-feature-canvas';
 import { toast } from '@evidence-poc/desktop-ui-kit';
@@ -51,7 +47,6 @@ export const EditorCanvasStage = ({
     focusIssue,
     focusRequest,
     zoomCommand,
-    setZoomCommand,
     focusContext,
     foldContext,
     focusedContractId,
@@ -84,18 +79,6 @@ export const EditorCanvasStage = ({
     !stormingOpen &&
     !agent.running &&
     patchReview.review === null;
-  const applyArchetype = (preview: ArchetypePreview) => {
-    if (!canMutateCanvas || state.session.isDocumentLocked())
-      throw new Error('当前画布有建模事务正在处理，请稍后重试。');
-    if (state.session.getDocument() !== preview.base)
-      throw new Error('模型已变化，请返回并重新预览。');
-    state.session.applyPatchBatch(
-      [{ op: 'test', path: '', value: preview.base }, ...preview.patches],
-      `应用业务模式：${preview.label}`,
-    );
-    setZoomCommand(null);
-    focusContext(preview.result.contextRef);
-  };
   const createContextForRole = (contextRoleId: string) => {
     const role = state.graph.getEntity(contextRoleId);
     if (!role || !canMutateCanvas) return;
@@ -124,18 +107,6 @@ export const EditorCanvasStage = ({
       tabIndex={-1}
       className="relative flex h-full min-h-0 flex-1 flex-col"
     >
-      {!storyActive && (
-        <div
-          className="flex items-center gap-2 border-b border-workbench-border bg-evidence-panel px-2 py-1"
-          data-evidence-capture-hide=""
-        >
-          <ArchetypeWizard
-            document={state.document}
-            disabled={!canMutateCanvas}
-            onApply={applyArchetype}
-          />
-        </div>
-      )}
       {!storyActive && state.canvas.layoutError !== null ? (
         <div
           role="alert"

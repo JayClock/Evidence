@@ -371,7 +371,6 @@ export const useCanvasNavigation = (
     resolveIssueTarget,
     focusRequest,
     zoomCommand,
-    setZoomCommand,
     requestZoom,
     focusContext,
     revealOnGraph,

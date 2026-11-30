@@ -4,6 +4,7 @@ import {
   keyDataEntryOf,
   createModelSession,
 } from '@evidence-poc/evidence-model-core';
+import { createProcurementModel } from '@evidence-poc/evidence-model-core/testing';
 import { createEmptyDomainModel } from '@evidence-poc/evidence-schema';
 import {
   createModelTools,
@@ -26,9 +27,9 @@ const payment = {
     { name: 'receipt_no', label: '回执编号', meaning: '支付成功时生成的编号' },
   ],
 };
-const setup = () => {
+const setup = (document = createEmptyDomainModel()) => {
   const session = createModelSession({
-    document: createEmptyDomainModel(),
+    document,
     validateOnDispatch: true,
   });
   const loadDocument = vi.fn(async () => session.getDocument());
@@ -52,14 +53,12 @@ const setup = () => {
 };
 
 describe('shared model tool registry', () => {
-  it('shares read-only What-If and health inspection', () => {
+  it('marks fulfillment, health and context map inspections as read-only', () => {
     const { tools, tool } = setup();
     expect(tools.map(({ name }) => name)).toEqual(Object.values(names));
     for (const name of [
       names.inspectFulfillmentRequest,
       names.scanModelHealth,
-      names.listBusinessArchetypes,
-      names.inspectArchetypeDetail,
       names.inspectContextMapTopology,
     ])
       expect(tool(name).annotations).toMatchObject({
@@ -68,55 +67,22 @@ describe('shared model tool registry', () => {
       });
     expect(
       tools.filter(({ annotations }) => annotations.readOnlyHint),
-    ).toHaveLength(5);
+    ).toHaveLength(3);
   });
 
-  it('instantiates in a single guarded transaction and immediately projects the new topology', async () => {
-    const { tool, session, loadDocument, applyModelPatch } = setup();
-    expect(
-      (await tool(names.listBusinessArchetypes).run({})).value,
-    ).toHaveLength(3);
-    const archetypeId = 'back-to-back-consignment';
-    expect(
-      (await tool(names.inspectArchetypeDetail).run({ archetypeId })).value,
-    ).toMatchObject({ id: archetypeId });
-    expect(loadDocument).not.toHaveBeenCalled();
-    const before = session.getDocument();
-    const input = {
-      archetypeId,
-      idPrefix: 'shop',
-      variationValues: {
-        subjectLabel: '商品',
-        customerLabel: '顾客',
-        operatorLabel: '商店',
-        providerLabel: '供货方',
-      },
-    };
-    expect(
-      (await tool(names.instantiateArchetypeTemplate).run(input)).isError,
-    ).toBeUndefined();
-    expect(applyModelPatch).toHaveBeenCalledTimes(1);
-    expect(applyModelPatch.mock.calls[0]?.[0].patches[0]).toEqual({
-      op: 'test',
-      path: '',
-      value: before,
+  it('reads context dependencies from the current model without applying a patch', async () => {
+    const { tool, applyModelPatch } = setup(createProcurementModel());
+    const result = await tool(names.inspectContextMapTopology).run({});
+    expect(result.value).toMatchObject({
+      edges: [
+        {
+          kind: 'domain',
+          sourceRef: 'context.procurement',
+          targetRef: 'context.catalogue',
+        },
+      ],
     });
-    expect(
-      (await tool(names.inspectContextMapTopology).run({})).value,
-    ).toMatchObject({
-      edges: expect.arrayContaining([
-        expect.objectContaining({
-          kind: 'capability',
-          targetRef: 'shop.support.context',
-        }),
-      ]),
-    });
-    expect(
-      (await tool(names.instantiateArchetypeTemplate).run(input)).isError,
-    ).toBe(true);
-    expect(applyModelPatch).toHaveBeenCalledTimes(1);
-    session.undo();
-    expect(session.getDocument()).toEqual(before);
+    expect(applyModelPatch).not.toHaveBeenCalled();
   });
 
   it('scans the current model read-only and can recheck one finding', async () => {

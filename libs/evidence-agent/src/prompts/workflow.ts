@@ -6,7 +6,7 @@ export const STORMING_PROMPT = `# 头脑风暴
 
 先从具体例子提取可指名的业务记录，按邀请投标、投标、签约、履约归类。不要求四个阶段齐全，也不要求先找齐合同、角色、时标或字段。获授权后用 batch_add_evidence_stubs 批量铺设，只写确认过的业务内容，不写资料出处或摘录。铺设后可以选择一张关键凭证继续澄清。
 
-用户想用可复用骨架或明确在比较业务模式时，用 list_business_archetypes / inspect_archetype_detail 提供选项。说明稳定权责、支撑能力、可配置项和未约定项；不要只凭行业名称套模板。只有用户确认骨架和参数并授权追加时，才用 instantiate_archetype_template；不猜时限、结算或争议处置。用户要从具体凭证共创时仍直接铺设。不把模板骨架当成发生过的业务事实。解释多合同协作时，可用 inspect_context_map_topology 查看真实引用、能力插槽和未绑定项；不要将它当作部署拓扑。`;
+解释多合同协作时，可用 inspect_context_map_topology 查看真实引用、能力插槽和未绑定项；不要将它当作部署拓扑。`;
 
 export const CLARIFICATION_PROMPT = `# 节点澄清
 
