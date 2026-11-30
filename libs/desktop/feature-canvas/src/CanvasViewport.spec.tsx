@@ -395,7 +395,7 @@ describe('CanvasViewport', () => {
       expect(ref.querySelectorAll('polyline')).toHaveLength(1);
       expect(ref.querySelector('[data-edge-line]')).toHaveAttribute(
         'stroke',
-        '#334155',
+        '#475569',
       );
       expect(ref.querySelector('[data-edge-line]')).not.toHaveAttribute(
         'stroke-dasharray',

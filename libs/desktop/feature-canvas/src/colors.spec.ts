@@ -1,0 +1,35 @@
+import { expect, it } from 'vitest';
+import { CATEGORY_TOKENS, ROLE_BADGE_STYLE } from './colors';
+
+// WCAG relative luminance for the palette's six-digit sRGB colors.
+function luminance(hex: string) {
+  const linear = (offset: number) => {
+    const channel = parseInt(hex.slice(offset, offset + 2), 16) / 255;
+    return channel <= 0.04045
+      ? channel / 12.92
+      : ((channel + 0.055) / 1.055) ** 2.4;
+  };
+  return 0.2126 * linear(1) + 0.7152 * linear(3) + 0.0722 * linear(5);
+}
+
+function contrastRatio(foreground: string, background: string) {
+  const a = luminance(foreground);
+  const b = luminance(background);
+  return (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05);
+}
+
+it.each(Object.values(CATEGORY_TOKENS))(
+  'keeps $label legible in both card modes',
+  (token) => {
+    expect(contrastRatio(token.text, token.fill)).toBeGreaterThanOrEqual(6.5);
+    expect(
+      contrastRatio('#0f172a', token.simplifiedFill),
+    ).toBeGreaterThanOrEqual(12);
+  },
+);
+
+it('keeps small responsibility labels legible on amber', () => {
+  expect(
+    contrastRatio(ROLE_BADGE_STYLE.text, ROLE_BADGE_STYLE.fill),
+  ).toBeGreaterThanOrEqual(8);
+});

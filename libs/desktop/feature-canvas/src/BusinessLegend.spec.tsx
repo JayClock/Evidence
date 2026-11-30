@@ -1,6 +1,7 @@
 import { fireEvent, render, screen } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { BusinessLegend } from './BusinessLegend';
+import { CATEGORY_TOKENS } from './colors';
 import { pointOnRoute } from './edgeLabels';
 
 describe('BusinessLegend', () => {
@@ -33,13 +34,26 @@ describe('BusinessLegend', () => {
     expect(screen.getByText('扮演 plays_role（无基数）')).not.toBeVisible();
   });
   it('describes only what the compact board draws', () => {
-    render(<BusinessLegend viewMode="simplified" />);
+    const { rerender } = render(<BusinessLegend viewMode="simplified" />);
     fireEvent.click(screen.getByRole('button', { name: '图例说明' }));
 
     expect(screen.getByText('简化模式仅显示名称与责任角色角标')).toBeVisible();
     expect(screen.queryByText('1..N 表示引用两端的基数')).toBeNull();
     for (const label of ['签约方 roleRefs', '发出引用', '收到引用', '扮演关系'])
       expect(screen.getByText(label)).toBeVisible();
+
+    for (const viewMode of ['simplified', 'standard'] as const) {
+      rerender(<BusinessLegend viewMode={viewMode} />);
+      for (const [category, token] of Object.entries(CATEGORY_TOKENS)) {
+        const label =
+          category === 'context' ? `${token.label}（容器）` : token.label;
+        expect(screen.getByText(label).previousElementSibling).toHaveStyle({
+          borderColor: token.stroke,
+          backgroundColor:
+            viewMode === 'simplified' ? token.simplifiedFill : token.fill,
+        });
+      }
+    }
   });
 
   it('moves above the composer in a narrow canvas', () => {

@@ -22,6 +22,12 @@ it('labels the peer frame and draws the period and its moments only in detailed 
   expect(
     screen.getByRole('heading', { name: /权责履约：交付请求/ }),
   ).toBeVisible();
+  expect(
+    container.querySelector('[data-fulfillment-group="evidence.request"]'),
+  ).toHaveStyle({
+    borderColor: '#e5a4b4',
+    backgroundColor: 'rgba(255, 241, 245, 0.3)',
+  });
   expect(screen.queryByRole('img')).toBeNull();
   rerender(<FulfillmentGroupOverlay layout={layout} viewMode="standard" />);
   expect(screen.getByRole('img', { name: '时段与时刻时间线' })).toBeVisible();

@@ -8,7 +8,7 @@ import { createDomainGraph } from '@evidence-poc/evidence-model-core';
 import { createDesktopFixture } from '@evidence-poc/desktop-testing';
 import { LiveApiProvider, type LiveRouteBinding } from './LiveApiContext';
 import { NodeCard } from './NodeCard';
-import { entityShape } from './colors';
+import { CATEGORY_TOKENS, entityShape } from './colors';
 import { summarizeCards } from './cardSummary';
 
 describe('business card summaries', () => {
@@ -279,10 +279,9 @@ describe('NodeCard modes', () => {
         summary={summaries.get('evidence.confirmation')!}
       />,
     );
-    expect(screen.getByLabelText(/^盖章确认：/)).toHaveAttribute(
-      'data-time-attribute',
-      'confirmed_at',
-    );
+    const stamp = screen.getByLabelText(/^盖章确认：/);
+    expect(stamp).toHaveAttribute('data-time-attribute', 'confirmed_at');
+    expect(stamp).toHaveStyle({ color: '#9f1239', borderColor: '#e84c6f' });
     expect(container.querySelector('[data-rights-claim]')).toBeNull();
     expect(container.querySelector('[data-node-id]')).toHaveStyle({
       borderRightWidth: '2px',
@@ -319,13 +318,15 @@ describe('NodeCard modes', () => {
       ['socket', false],
       ['evidence.contract', false],
     ] as const) {
+      const node = layout.nodeById.get(id)!;
+      const token = CATEGORY_TOKENS[node.entity.category];
       rerender(
-        <NodeCard
-          {...props}
-          node={layout.nodeById.get(id)!}
-          summary={summaries.get(id)!}
-        />,
+        <NodeCard {...props} node={node} summary={summaries.get(id)!} />,
       );
+      expect(screen.getByRole('button')).toHaveStyle({
+        backgroundColor: token.simplifiedFill,
+        borderColor: token.stroke,
+      });
       expect(container.querySelector('[data-pill]') !== null).toBe(pill);
       expect(container.querySelector('[data-responsible-role]')).toBeNull();
     }
@@ -436,9 +437,24 @@ describe('NodeCard modes', () => {
     const card = screen.getByRole('button', {
       name: '交付请求（Delivery Request）（履约请求）',
     });
-    expect(
-      within(card).getByLabelText('责任角色：供应方（Supplier）'),
-    ).toHaveClass('absolute', 'right-1');
+    const roleBadge =
+      within(card).getByLabelText('责任角色：供应方（Supplier）');
+    expect(roleBadge).toHaveClass('absolute', 'right-1');
+    expect(roleBadge).toHaveStyle({
+      backgroundColor: '#fef3c7',
+      borderColor: '#d97706',
+      color: '#78350f',
+    });
+    expect(within(card).getByText('履约请求')).toHaveStyle({
+      color: '#9f1239',
+    });
+    const interval = within(card).getByLabelText(/^履行时段：/);
+    expect(within(interval).getByText('开始时间 → 截止时间')).toHaveStyle({
+      color: '#9f1239',
+    });
+    expect(interval.firstElementChild).toHaveStyle({
+      backgroundColor: '#e84c6f',
+    });
     expect(
       within(card).getByLabelText('当事人：供应方企业（Supplier Org）'),
     ).toHaveTextContent('供应方企业（Supplier Org）');
@@ -449,14 +465,16 @@ describe('NodeCard modes', () => {
       'title',
       '交付完成（Delivery Completion）',
     );
-    expect(card).toHaveStyle({ height: '156px' });
+    expect(card).toHaveStyle({ height: '156px', backgroundColor: '#fff1f5' });
     fireEvent.keyDown(card, { key: ' ' });
     expect(props.onSelect).toHaveBeenCalledWith(node.nodeId);
 
     const compact = computeFulfillmentLayout(graph, 'simplified').nodeById.get(
       node.nodeId,
     )!;
-    rerender(<NodeCard {...props} node={compact} viewMode="simplified" />);
+    rerender(
+      <NodeCard {...props} node={compact} viewMode="simplified" selected />,
+    );
     expect(screen.queryByText('规则 1')).toBeNull();
     expect(
       screen.getByLabelText('责任角色：供应方（Supplier）'),
@@ -466,7 +484,14 @@ describe('NodeCard modes', () => {
     ).toBeNull();
     expect(card.querySelector('[data-start-attribute]')).toBeNull();
     expect(within(card).queryByText('履约请求')).toBeNull();
-    expect(card).toHaveStyle({ height: '82px' });
+    expect(card).toHaveStyle({
+      height: '82px',
+      borderWidth: '1.5px',
+      borderColor: '#e84c6f',
+      backgroundColor: '#ffe4ec',
+    });
+    expect(card).toHaveClass('outline-evidence-accent');
+    expect(card.querySelector('header')).toHaveClass('text-slate-900');
     expect(
       toSerializableLayout(
         computeFulfillmentLayout(graph, 'simplified'),

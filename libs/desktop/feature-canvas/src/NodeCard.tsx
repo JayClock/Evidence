@@ -1,4 +1,4 @@
-import type { CSSProperties, ReactNode } from 'react';
+import type { ReactNode } from 'react';
 import { Badge } from '@evidence-poc/desktop-ui-kit';
 
 import { useLiveApi } from './LiveApiContext';
@@ -18,12 +18,12 @@ import type { CardSummary } from './cardSummary';
 
 import {
   CATEGORY_TOKENS,
-  entityColor,
   entityKindLabel,
   entityRadius,
   entityShape,
   FLOW_HIGHLIGHT_STYLES,
   formatBusinessTimeWindow,
+  ROLE_BADGE_STYLE,
   TERMINAL_REMEDY_LABELS,
 } from './colors';
 
@@ -57,13 +57,24 @@ const businessTime = (entity: EntityAST): string | null => {
   );
 };
 
+const roleLabelStyle = {
+  backgroundColor: CATEGORY_TOKENS.role.fill,
+  color: CATEGORY_TOKENS.role.text,
+};
+const participantLabelStyle = {
+  backgroundColor: CATEGORY_TOKENS.participant.fill,
+  color: CATEGORY_TOKENS.participant.text,
+};
+
 export const IntervalTaskBar = ({
   accent,
+  textColor,
   window,
   start,
   deadline,
 }: {
   accent: string;
+  textColor: string;
   window: string | null;
   start: string | undefined;
   deadline: string | undefined;
@@ -84,7 +95,7 @@ export const IntervalTaskBar = ({
       className="h-[4px] flex-1 rounded-full"
       style={{ backgroundColor: `${accent}66` }}
     />
-    <span className="truncate text-[8px]" style={{ color: accent }}>
+    <span className="truncate text-[8px]" style={{ color: textColor }}>
       {window ?? '有效履行窗口'}
     </span>
     <span
@@ -100,11 +111,13 @@ export const IntervalTaskBar = ({
 
 export const MomentStamp = ({
   accent,
+  textColor,
   time,
   label,
   attributeName,
 }: {
   accent: string;
+  textColor: string;
   time: string | null;
   label: string;
   attributeName: string | undefined;
@@ -114,7 +127,7 @@ export const MomentStamp = ({
     data-time-attribute={attributeName}
     data-node-shape="moment"
     className="mt-0.5 inline-flex max-w-full items-center gap-1 rounded-full border-2 border-double px-1.5 py-[1px] text-[8px] font-semibold"
-    style={{ borderColor: accent, color: accent }}
+    style={{ borderColor: accent, color: textColor }}
   >
     <span
       className="h-[6px] w-[6px] shrink-0 rounded-full border"
@@ -134,7 +147,8 @@ export const CapabilityChips = ({ entity }: { entity: EntityAST }) => {
   return (
     <div
       data-capability={entity.domainRole}
-      className="mt-1 flex max-w-full flex-col gap-0.5 text-[9px] text-[#3d7553]"
+      className="mt-1 flex max-w-full flex-col gap-0.5 text-[9px]"
+      style={{ color: CATEGORY_TOKENS.participant.text }}
     >
       <span className="rounded-full border border-[#78a788] bg-white px-2 font-semibold">
         {entity.domainRole === 'calculator' ? 'ƒ 测算器' : '✓ 核验器'}
@@ -184,7 +198,6 @@ export const NodeCard = ({
   const api = useLiveApi();
   const routes = api.byEntity.get(entity.id) ?? [];
   const primary = routes.find((route) => route.method === 'POST') ?? routes[0];
-  const color = entityColor(entity);
   const token = CATEGORY_TOKENS[entity.category];
   const time = businessTime(entity);
   const shape = entityShape(entity);
@@ -222,39 +235,33 @@ export const NodeCard = ({
       className={[
         'absolute flex cursor-pointer flex-col border text-left shadow-sm transition-[opacity,box-shadow] duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-evidence-accent motion-reduce:transition-none',
         standard ? '' : 'items-center justify-center px-3 text-center',
-        selected ? 'ring-2 ring-evidence-accent ring-offset-1' : '',
+        selected ? 'outline-2 outline-offset-2 outline-evidence-accent' : '',
         highlighted && !selected ? 'shadow-[0_0_0_2px_#2f5d8f55]' : '',
         dimmed ? 'opacity-20' : 'opacity-100',
       ].join(' ')}
-      style={
-        {
-          opacity:
-            outOfScope || flowDimmed
-              ? FLOW_HIGHLIGHT_STYLES.dimOpacity
-              : stepMuted
-                ? FLOW_HIGHLIGHT_STYLES.flowStepDimOpacity
-                : undefined,
-          boxShadow: flowColor && `0 0 0 2px ${flowColor}`,
-          pointerEvents: outOfScope ? 'none' : undefined,
-          left: box.x,
-          top: box.y,
-          width: box.width,
-          height: box.height,
-          paddingBottom: hasClarification ? 26 : undefined,
-          borderColor: selected
-            ? 'var(--color-evidence-accent)'
-            : standard
-              ? color
-              : '#334155',
-          backgroundColor: standard ? token.fill : color,
-          borderWidth: shape === 'moment' ? 2 : 1,
-          borderRadius: pill
-            ? box.height / 2
-            : entity.category === 'role' && entity.kind === 'evidence'
-              ? 2
-              : entityRadius(entity),
-        } as CSSProperties
-      }
+      style={{
+        opacity:
+          outOfScope || flowDimmed
+            ? FLOW_HIGHLIGHT_STYLES.dimOpacity
+            : stepMuted
+              ? FLOW_HIGHLIGHT_STYLES.flowStepDimOpacity
+              : undefined,
+        boxShadow: flowColor && `0 0 0 2px ${flowColor}`,
+        pointerEvents: outOfScope ? 'none' : undefined,
+        left: box.x,
+        top: box.y,
+        width: box.width,
+        height: box.height,
+        paddingBottom: hasClarification ? 26 : undefined,
+        borderColor: token.stroke,
+        backgroundColor: standard ? token.fill : token.simplifiedFill,
+        borderWidth: shape === 'moment' ? 2 : 1.5,
+        borderRadius: pill
+          ? box.height / 2
+          : entity.category === 'role' && entity.kind === 'evidence'
+            ? 2
+            : entityRadius(entity),
+      }}
       onMouseEnter={() => !outOfScope && onHover?.(entity.id)}
       onMouseLeave={() => !outOfScope && onHover?.(null)}
       onFocus={() => !outOfScope && onHover?.(entity.id)}
@@ -296,8 +303,12 @@ export const NodeCard = ({
           data-responsible-role={summary.responsibilityRef}
           aria-label={`责任角色：${roleBadge}`}
           title={`责任角色：${roleBadge}（${summary.responsibilityRef}）`}
-          className={`absolute ${flowOverlay ? '-bottom-2' : '-top-2'} right-1 z-1 max-w-[65%] truncate rounded-md border border-amber-950 px-1.5 text-[10px] font-semibold text-slate-950`}
-          style={{ backgroundColor: CATEGORY_TOKENS.role.stroke }}
+          className={`absolute ${flowOverlay ? '-bottom-2' : '-top-2'} right-1 z-1 max-w-[65%] truncate rounded-md border px-1.5 text-[10px] font-semibold`}
+          style={{
+            backgroundColor: ROLE_BADGE_STYLE.fill,
+            borderColor: ROLE_BADGE_STYLE.border,
+            color: ROLE_BADGE_STYLE.text,
+          }}
         >
           {roleBadge}
         </span>
@@ -306,7 +317,7 @@ export const NodeCard = ({
         className={
           standard
             ? 'flex min-w-0 shrink-0 items-center justify-between gap-2 border-b border-workbench-border px-2 pt-2 pb-1 text-evidence-ink'
-            : 'w-full text-slate-950'
+            : 'w-full text-slate-900'
         }
       >
         <span
@@ -322,7 +333,7 @@ export const NodeCard = ({
         {standard && (
           <span
             className="max-w-[48%] shrink-0 truncate rounded px-1.5 py-0.5 text-[9px] leading-tight font-medium"
-            style={{ color, backgroundColor: token.fill }}
+            style={{ color: token.text, backgroundColor: token.fill }}
             title={`${token.label} · ${entityKindLabel(entity)}`}
           >
             {entityKindLabel(entity)}
@@ -335,13 +346,18 @@ export const NodeCard = ({
         {standard && (
           <div className="flex min-w-0 items-center gap-1 empty:hidden">
             {summary.compensation && (
-              <Badge variant="role" data-flow-badge="breach_compensation">
+              <Badge
+                variant="role"
+                style={roleLabelStyle}
+                data-flow-badge="breach_compensation"
+              >
                 违约补偿
               </Badge>
             )}
             {remedies.length > 0 && (
               <Badge
                 variant="outline"
+                className="text-workbench-label"
                 data-flow-badge="terminal-remedy"
                 title={remedies.join('、')}
               >
@@ -350,13 +366,18 @@ export const NodeCard = ({
               </Badge>
             )}
             {summary.evidenceSocket && (
-              <Badge variant="role" data-evidence-socket="">
+              <Badge
+                variant="role"
+                style={roleLabelStyle}
+                data-evidence-socket=""
+              >
                 履约能力插槽
               </Badge>
             )}
             {firstSubject && (
               <Badge
                 variant="participant"
+                style={participantLabelStyle}
                 data-subject-matter={firstSubject.id}
                 title={summary.subjectMatters
                   .map(({ label }) => label)
@@ -373,7 +394,8 @@ export const NodeCard = ({
             entity.kind === 'fulfillment_request' ? (
               <span
                 data-rights-claim=""
-                className="min-w-0 truncate rounded bg-[#fff8e8] px-1 text-[8px] text-[#8d6200]"
+                className="min-w-0 truncate rounded px-1 text-[8px]"
+                style={roleLabelStyle}
                 title={`主张方：${summary.partyBadge?.label ?? summary.responsibility ?? '待声明'}`}
               >
                 权利方主张
@@ -381,7 +403,8 @@ export const NodeCard = ({
             ) : null}
             {summary.partyBadge !== null ? (
               <span
-                className="min-w-0 truncate rounded border border-[#78a788] bg-[#eff8f1] px-1 text-[#3d7553]"
+                className="min-w-0 truncate rounded border border-[#78a788] px-1"
+                style={participantLabelStyle}
                 title={`当事人：${summary.partyBadge.participants
                   .map(({ label, id }) => `${label}（${id}）`)
                   .join('、')}`}
@@ -398,7 +421,7 @@ export const NodeCard = ({
         )}
         {standard && !virtual ? (
           <span
-            className="max-w-full truncate text-[8px] text-evidence-muted"
+            className="max-w-full truncate text-[8px] text-workbench-label"
             title={entity.id}
           >
             {entity.id}
@@ -407,7 +430,7 @@ export const NodeCard = ({
         {api.active && entity.category === 'evidence' ? (
           <span
             data-api-route={entity.id}
-            className="mt-0.5 block max-w-full truncate rounded bg-white/70 px-1 text-[8px] text-evidence-muted"
+            className="mt-0.5 block max-w-full truncate rounded bg-white/70 px-1 text-[8px] text-workbench-label"
             title={
               api.stale
                 ? 'API 草稿待刷新'
@@ -429,7 +452,8 @@ export const NodeCard = ({
         ) : null}
         {standard && shape === 'interval' ? (
           <IntervalTaskBar
-            accent={color}
+            accent={token.stroke}
+            textColor={token.text}
             window={time}
             start={timeAttributeOf(entity, 'start')?.name}
             deadline={timeAttributeOf(entity, 'deadline')?.name}
@@ -437,7 +461,8 @@ export const NodeCard = ({
         ) : null}
         {standard && shape === 'moment' ? (
           <MomentStamp
-            accent={color}
+            accent={token.stroke}
+            textColor={token.text}
             time={time}
             attributeName={timeAttributeOf(entity, 'occurrence')?.name}
             label={
@@ -454,7 +479,7 @@ export const NodeCard = ({
       {standard && !virtual ? (
         <div
           data-card-meta=""
-          className="flex shrink-0 flex-col gap-0.5 border-t border-workbench-border px-2 py-1 text-[9px] leading-tight text-workbench-muted"
+          className="flex shrink-0 flex-col gap-0.5 border-t border-workbench-border px-2 py-1 text-[9px] leading-tight text-workbench-label"
         >
           {time !== null ? (
             <div className="truncate" title={time}>
@@ -479,7 +504,7 @@ export const NodeCard = ({
                   className={
                     isKeyDataResolved(field.source)
                       ? 'shrink-0 rounded bg-emerald-50 px-1 text-emerald-800'
-                      : 'shrink-0 rounded border border-dashed border-evidence-line px-1 text-evidence-muted'
+                      : 'shrink-0 rounded border border-dashed border-evidence-line px-1'
                   }
                 >
                   {KEY_DATA_SOURCE_LABELS[field.source].split('（')[0]}
@@ -493,7 +518,8 @@ export const NodeCard = ({
             <div
               key={rule.id}
               data-card-rule={rule.id}
-              className="truncate font-mono text-[8px] text-[#8d6200]"
+              className="truncate font-mono text-[8px]"
+              style={{ color: ROLE_BADGE_STYLE.text }}
               title={`${rule.label} (${rule.kind})\n${rule.expression}`}
               aria-label={`CEL ${rule.kind}：${rule.expression}`}
             >
@@ -504,7 +530,8 @@ export const NodeCard = ({
             <span>核心要素 {summary.keyDataCount}</span>
             {summary.rules.length ? (
               <span
-                className="rounded bg-[#fff8e8] px-1 text-[#8d6200]"
+                className="rounded px-1"
+                style={roleLabelStyle}
                 title={summary.rules.join('、')}
               >
                 规则 {summary.rules.length}

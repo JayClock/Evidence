@@ -72,10 +72,7 @@ export const BusinessLegend = ({
               className="h-3 w-5 shrink-0 border"
               style={{
                 borderColor: token.stroke,
-                backgroundColor:
-                  standard || category === 'context'
-                    ? token.fill
-                    : token.stroke,
+                backgroundColor: standard ? token.fill : token.simplifiedFill,
                 borderRadius: token.radius,
                 borderStyle: category === 'context' ? 'dashed' : 'solid',
               }}

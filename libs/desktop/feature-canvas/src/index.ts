@@ -19,6 +19,8 @@ export {
   CATEGORY_TOKENS,
   EDGE_STYLES,
   FLOW_HIGHLIGHT_STYLES,
+  FULFILLMENT_GROUP_STYLE,
+  ROLE_BADGE_STYLE,
   entityColor,
   entityKindLabel,
   entityRadius,

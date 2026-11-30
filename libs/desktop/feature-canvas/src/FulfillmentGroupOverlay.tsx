@@ -4,7 +4,11 @@ import type {
   DomainGraphLayout,
   FlowHighlightResult,
 } from '@evidence-poc/evidence-canvas-interaction';
-import { CATEGORY_TOKENS, FLOW_HIGHLIGHT_STYLES } from './colors';
+import {
+  CATEGORY_TOKENS,
+  FLOW_HIGHLIGHT_STYLES,
+  FULFILLMENT_GROUP_STYLE,
+} from './colors';
 
 export const FulfillmentGroupOverlay = ({
   layout,
@@ -40,8 +44,8 @@ export const FulfillmentGroupOverlay = ({
             top: box.y,
             width: box.width,
             height: box.height,
-            borderColor: CATEGORY_TOKENS.evidence.stroke,
-            backgroundColor: 'rgb(255 241 245 / 50%)',
+            borderColor: FULFILLMENT_GROUP_STYLE.border,
+            backgroundColor: FULFILLMENT_GROUP_STYLE.fill,
             opacity: opacity(requestId, nodeIds),
           }}
         >
