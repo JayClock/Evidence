@@ -24,6 +24,168 @@ import { createDesktopFixture } from '@evidence-poc/desktop-testing';
 import { readyCanvas, readyProject } from '../../../tests/editorScreenFixture';
 
 describe('EditorScreen', () => {
+  const modelWithContextRole = () => {
+    const doc = createDesktopFixture();
+    doc.entities.push(
+      {
+        type: 'entity',
+        category: 'role',
+        kind: 'context',
+        id: 'role.wallet',
+        label: '资金托管',
+        contextRef: 'context.procurement',
+      },
+      {
+        type: 'entity',
+        category: 'role',
+        kind: 'evidence',
+        id: 'role.slip',
+        label: '托管凭单',
+        contextRef: 'context.procurement',
+      },
+    );
+    doc.relationships.push({
+      type: 'relationship',
+      id: 'wallet.slip',
+      kind: 'plays_role',
+      sourceRef: 'role.wallet',
+      targetRef: 'role.slip',
+      label: '提供托管凭单',
+    });
+    return doc;
+  };
+
+  it('folds contracts across the map and canvas without writing and restores a hidden search result', async () => {
+    const doc = modelWithContextRole();
+    doc.entities.push(
+      {
+        type: 'entity',
+        category: 'context',
+        kind: 'contract',
+        id: 'bank',
+        label: '托管合同',
+      },
+      {
+        type: 'entity',
+        category: 'evidence',
+        kind: 'other_evidence',
+        id: 'bank.receipt',
+        label: '尾款到账回执',
+        contextRef: 'bank',
+      },
+    );
+    doc.relationships.push(
+      {
+        type: 'relationship',
+        id: 'bank.plays',
+        kind: 'plays_role',
+        sourceRef: 'bank',
+        targetRef: 'role.wallet',
+        label: '资金托管',
+      },
+      {
+        type: 'relationship',
+        id: 'receipt.plays',
+        kind: 'plays_role',
+        sourceRef: 'bank.receipt',
+        targetRef: 'role.slip',
+        label: '凭单',
+      },
+    );
+    const api = readyProject(doc);
+    const { container } = render(<EditorScreen rootPath="/models/fold" />);
+    await readyCanvas();
+    expect(
+      screen.queryByRole('button', { name: /收起为上下文角色：商品采购/ }),
+    ).toBeNull();
+    const fold = () =>
+      screen.getByRole('button', { name: '收起为上下文角色：托管合同' });
+    const receipt = () =>
+      container.querySelector('[data-node-id="bank.receipt"]');
+    fireEvent.click(fold());
+    const expand = await screen.findByRole('button', {
+      name: '展开上下文：托管合同，0 项履约',
+    });
+    expect(receipt()).toBeNull();
+    await waitFor(() => expect(expand).toHaveFocus());
+    const summaryEdge = container.querySelector(
+      '[data-edge-id^="__collapsed_edge"]',
+    )!;
+    fireEvent.focus(summaryEdge);
+    expect(
+      await screen.findByRole('list', { name: '已收起的关联对象' }),
+    ).toHaveTextContent('尾款到账回执');
+    fireEvent.click(expand);
+    await waitFor(() => expect(receipt()).toBeInTheDocument());
+    expect(
+      container.querySelector('[data-edge-id="receipt.plays"]'),
+    ).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: '上下文地图' }));
+    const map = within(
+      await screen.findByRole('region', { name: '上下文地图' }),
+    );
+    fireEvent.click(map.getByText(/依赖与插槽/));
+    expect(
+      map.getByRole('button', { name: '上下文占位 · 资金托管' }),
+    ).toBeInTheDocument();
+    fireEvent.click(
+      await map.findByRole('button', { name: '在画布中收起：托管合同' }),
+    );
+    expect(
+      await map.findByRole('button', { name: '在画布中展开：托管合同' }),
+    ).toHaveAttribute('aria-expanded', 'false');
+    fireEvent.click(screen.getByRole('button', { name: '返回履约画布' }));
+    await readyCanvas();
+    expect(receipt()).toBeNull();
+    const scope = screen.getByLabelText('聚焦范围');
+    fireEvent.change(scope, { target: { value: 'bank' } });
+    await waitFor(() => expect(receipt()).toBeInTheDocument());
+    expect(scope).toHaveValue('bank');
+    expect(
+      screen.queryByRole('button', { name: '收起为上下文角色：托管合同' }),
+    ).toBeNull();
+    fireEvent.change(scope, { target: { value: '' } });
+    fireEvent.click(fold());
+    expect(receipt()).toBeNull();
+    fireEvent.keyDown(window, { key: 'K', metaKey: true, shiftKey: true });
+    fireEvent.change(await screen.findByLabelText('搜索命令或业务对象'), {
+      target: { value: '尾款到账回执' },
+    });
+    fireEvent.click(screen.getByRole('option', { name: /尾款到账回执/ }));
+    await waitFor(() =>
+      expect(receipt()).toHaveAttribute('aria-pressed', 'true'),
+    );
+    expect(api.calls.persistence).toHaveLength(0);
+  });
+
+  it('creates a contract from a placeholder in one edit and restores its unbound role on undo', async () => {
+    const doc = modelWithContextRole();
+    const api = readyProject(doc);
+    render(<EditorScreen rootPath="/models/expand" />);
+    const create = await screen.findByRole('button', {
+      name: '创建合约上下文：资金托管',
+    });
+    fireEvent.click(create);
+    await waitFor(() => expect(api.calls.persistence).toHaveLength(1));
+    const saved = api.calls.persistence[0]!.document;
+    const binding = saved.relationships.find(
+      (r) => r.targetRef === 'role.wallet',
+    )!;
+    expect(screen.getByLabelText('聚焦范围')).toHaveValue(binding.sourceRef);
+    expect(saved.relationships).toContainEqual(doc.relationships.at(-1));
+    expect(
+      saved.entities.filter(
+        (e) => e.category === 'role' && e.contextRef === binding.sourceRef,
+      ),
+    ).toHaveLength(2);
+    fireEvent.keyDown(window, { key: 'z', metaKey: true });
+    expect(
+      await screen.findByRole('button', { name: '创建合约上下文：资金托管' }),
+    ).toBeInTheDocument();
+    expect(api.calls.persistence.at(-1)?.document).toEqual(doc);
+  });
+
   it('opens the context map, shows capabilities and drills into the domain scope', async () => {
     const document = createEmptyDomainModel();
     instantiateArchetypeMutator(document, {

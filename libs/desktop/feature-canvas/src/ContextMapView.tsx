@@ -21,13 +21,21 @@ import {
 } from '@evidence-poc/evidence-model-core';
 
 type Cluster = ContextMapGraph['clusters'][number];
+const unbound = (socket: Cluster['sockets'][number]) =>
+  !socket.providerRefs.length && !socket.placeholderContextRoleRefs.length;
 type ClusterNode = Node<
-  { cluster: Cluster; open: (id: string) => void },
+  {
+    cluster: Cluster;
+    open: (id: string) => void;
+    collapsed: boolean;
+    toggle?: (id: string, collapsed: boolean) => void;
+    placeholderLabels: string[];
+  },
   'contextSummary'
 >;
 
 const ContextSummary = ({
-  data: { cluster, open },
+  data: { cluster, open, collapsed, toggle, placeholderLabels },
 }: NodeProps<ClusterNode>) => (
   <article className="w-64 rounded-lg border border-workbench-border-strong bg-evidence-panel p-3 text-xs text-workbench-body shadow-sm">
     <Handle
@@ -64,30 +72,44 @@ const ContextSummary = ({
         className="truncate"
         title={cluster.sockets
           .map(
-            ({ label, providerRefs }) =>
-              `${label}：${providerRefs.length || '待绑定'}`,
+            (socket) =>
+              `${socket.label}：${unbound(socket) ? '待绑定' : `${socket.providerRefs.length} 张凭证、${socket.placeholderContextRoleRefs.length} 个上下文占位`}`,
           )
           .join('；')}
       >
         {cluster.sockets.length} 个能力插槽 ·{' '}
-        {
-          cluster.sockets.filter(
-            ({ providerRefs }) => providerRefs.length === 0,
-          ).length
-        }{' '}
-        个待绑定
+        {cluster.sockets.filter(unbound).length} 个待绑定
       </p>
     )}
-    <Button
-      type="button"
-      size="xs"
-      variant="outline"
-      className="nodrag mt-2"
-      aria-label={`下钻：${cluster.label}`}
-      onClick={() => open(cluster.id)}
-    >
-      下钻
-    </Button>
+    {placeholderLabels.length > 0 && (
+      <p className="truncate" title={placeholderLabels.join('、')}>
+        上下文占位：{placeholderLabels.join('、')}
+      </p>
+    )}
+    <div className="nodrag nopan mt-2 flex flex-wrap gap-1">
+      <Button
+        type="button"
+        size="xs"
+        variant="outline"
+        aria-label={`下钻：${cluster.label}`}
+        onClick={() => open(cluster.id)}
+      >
+        下钻
+      </Button>
+      {toggle && (
+        <Button
+          type="button"
+          size="xs"
+          variant="outline"
+          aria-expanded={!collapsed}
+          aria-label={`在画布中${collapsed ? '展开' : '收起'}：${cluster.label}`}
+          onDoubleClick={(event) => event.stopPropagation()}
+          onClick={() => toggle(cluster.id, !collapsed)}
+        >
+          在画布中{collapsed ? '展开' : '收起'}
+        </Button>
+      )}
+    </div>
     <Handle
       id="outgoing-left"
       type="source"
@@ -107,9 +129,15 @@ const NODE_TYPES = { contextSummary: ContextSummary };
 export const ContextMapView = ({
   graph,
   onOpenContext,
+  collapsedContextIds,
+  focusedContractId,
+  onFoldContext,
 }: {
   graph: DomainGraph;
   onOpenContext: (id: string, evidenceId?: string) => void;
+  collapsedContextIds?: ReadonlySet<string>;
+  focusedContractId?: string;
+  onFoldContext?: (id: string, collapsed: boolean) => void;
 }) => {
   const map = useMemo(() => deriveContextMapGraph(graph), [graph]);
   const [positions, setPositions] = useState<
@@ -132,11 +160,29 @@ export const ContextMapView = ({
       return {
         id: cluster.id,
         type: 'contextSummary',
+        // Seed the first fit until React Flow measures the socket and action rows.
+        initialWidth: 256,
+        initialHeight: 128,
         position: positions.get(cluster.id) ?? {
           x: column * 400,
           y: row * 190,
         },
-        data: { cluster, open: onOpenContext },
+        data: {
+          cluster,
+          open: onOpenContext,
+          collapsed: collapsedContextIds?.has(cluster.id) === true,
+          toggle:
+            cluster.kind === 'contract' && cluster.id !== focusedContractId
+              ? onFoldContext
+              : undefined,
+          placeholderLabels: [
+            ...new Set(
+              cluster.sockets.flatMap(
+                (socket) => socket.placeholderContextRoleRefs,
+              ),
+            ),
+          ].map((ref) => graph.getEntity(ref)?.label ?? ref),
+        },
       };
     });
     const index = new Map(nodes.map((node) => [node.id, node]));
@@ -172,7 +218,15 @@ export const ContextMapView = ({
       ];
     });
     return { nodes, edges };
-  }, [graph, map, onOpenContext, positions]);
+  }, [
+    graph,
+    map,
+    onOpenContext,
+    positions,
+    collapsedContextIds,
+    focusedContractId,
+    onFoldContext,
+  ]);
 
   if (map.clusters.length === 0)
     return (
@@ -220,16 +274,27 @@ export const ContextMapView = ({
             <li key={id}>{ariaLabel}</li>
           ))}
           {map.clusters.flatMap((cluster) =>
-            cluster.sockets.map(({ id, label, providerRefs }) => (
-              <li key={id}>
-                {cluster.label}：{label}
-                {providerRefs.length === 0 && '（待绑定）'}
-                {providerRefs.length > 0 && (
+            cluster.sockets.map((socket) => (
+              <li key={socket.id}>
+                {cluster.label}：{socket.label}
+                {unbound(socket) && '（待绑定）'}
+                {socket.placeholderContextRoleRefs.map((ref) => (
+                  <Button
+                    key={ref}
+                    type="button"
+                    size="xs"
+                    variant="outline"
+                    onClick={() => onOpenContext(cluster.id, ref)}
+                  >
+                    上下文占位 · {graph.getEntity(ref)?.label ?? ref}
+                  </Button>
+                ))}
+                {socket.providerRefs.length > 0 && (
                   <ul
                     className="mt-1 flex flex-wrap gap-1"
-                    aria-label={`${label}的提供方凭证`}
+                    aria-label={`${socket.label}的提供方凭证`}
                   >
-                    {providerRefs.flatMap((ref) => {
+                    {socket.providerRefs.flatMap((ref) => {
                       const provider = graph.getEntity(ref);
                       if (
                         provider?.category !== 'evidence' ||

@@ -45,6 +45,7 @@ export interface ContextNodeData extends Record<string, unknown> {
 export interface FulfillmentEdgeData extends Record<string, unknown> {
   edge: LayoutEdge;
   label: string;
+  hiddenLabels?: readonly string[];
   terminalRemedyKind?: TerminalRemedyKind;
   cardinality: {
     source?: { min: number; max: number | 'many' };
@@ -85,6 +86,7 @@ export interface ConvertLayoutInput {
   diagnostics?: DiagnosticIndex;
   summaries: ReadonlyMap<string, CardSummary>;
   hoveredEdgeId: string | null;
+  hiddenLabels?: ReadonlyMap<string, readonly string[]>;
   /** The card density the stage is reading at. */
   viewMode: CanvasViewMode;
 }
@@ -109,6 +111,7 @@ export const convertLayoutToReactFlow = ({
   diagnostics,
   summaries,
   hoveredEdgeId,
+  hiddenLabels,
   viewMode,
 }: ConvertLayoutInput): {
   nodes: CanvasFlowNode[];
@@ -242,6 +245,7 @@ export const convertLayoutToReactFlow = ({
       data: {
         edge,
         label: relationship?.label ?? edge.label,
+        hiddenLabels: hiddenLabels?.get(edge.relationshipId),
         terminalRemedyKind: relationship?.terminalRemedyKind,
         cardinality: {
           ...(relationship?.sourceCardinality === undefined

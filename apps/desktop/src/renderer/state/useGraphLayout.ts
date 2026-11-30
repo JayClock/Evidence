@@ -2,6 +2,7 @@ import { useMemo } from 'react';
 import type { DomainGraph } from '@evidence-poc/evidence-model-core';
 import {
   computeSwimlaneLayout,
+  type CollapsedContextProjection,
   EMPTY_GRAPH_LAYOUT,
   type CanvasViewMode,
   type DomainGraphLayout,
@@ -16,18 +17,24 @@ const EMPTY_LAYOUT: DomainGraphLayout = {
   edgeById: new Map(),
 };
 
+export const placeGraph = (
+  graph: DomainGraph,
+  viewMode: CanvasViewMode,
+  placeholders?: CollapsedContextProjection['placeholders'],
+) => {
+  try {
+    return {
+      layout: computeSwimlaneLayout(graph, viewMode, placeholders),
+      layoutError: null,
+    };
+  } catch (error) {
+    return {
+      layout: EMPTY_LAYOUT,
+      layoutError: error instanceof Error ? error.message : String(error),
+    };
+  }
+};
+
 /** Selection and playback updates must not recompute journey geometry. */
 export const useGraphLayout = (graph: DomainGraph, viewMode: CanvasViewMode) =>
-  useMemo(() => {
-    try {
-      return {
-        layout: computeSwimlaneLayout(graph, viewMode),
-        layoutError: null,
-      };
-    } catch (error) {
-      return {
-        layout: EMPTY_LAYOUT,
-        layoutError: error instanceof Error ? error.message : String(error),
-      };
-    }
-  }, [graph, viewMode]);
+  useMemo(() => placeGraph(graph, viewMode), [graph, viewMode]);

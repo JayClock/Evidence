@@ -1,7 +1,10 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { computeContextScope } from '@evidence-poc/evidence-canvas-interaction';
 import type { SensorIssue } from '@evidence-poc/evidence-agent-sensors/browser';
-import { isContextEntity } from '@evidence-poc/evidence-schema';
+import {
+  isContextEntity,
+  isContractContext,
+} from '@evidence-poc/evidence-schema';
 import type { ZoomDirection } from '@evidence-poc/desktop-feature-canvas';
 import type { EditorSessionState } from '../../state/useEditorSession';
 import type { EditorSurfaces } from './useEditorSurfaces';
@@ -18,18 +21,75 @@ export const useCanvasNavigation = (
     storyActive,
     selectedScope,
     setSelectedScope,
+    setContextCollapsed,
     setDetailContext,
     setOverviewOpen,
-    workspaceView,
+    workspaceView: { returnToGraph },
     closeStory,
   } = surfaces;
+  const focusedContractId = useMemo(
+    () =>
+      (selectedScope &&
+        state.graph.contextPath(selectedScope).find(isContractContext)?.id) ||
+      state.document.manifest.entryContextRefs.find((id) =>
+        isContractContext(state.graph.getEntity(id)),
+      ) ||
+      state.graph.entities().find(isContractContext)?.id,
+    [selectedScope, state.graph, state.document.manifest.entryContextRefs],
+  );
+  const hiddenOwners = state.canvas.projection.hiddenOwners;
+  const revealOwners = useCallback(
+    (ref: string) => {
+      const edge = state.graph.getRelationship(ref);
+      for (const endpoint of edge ? [edge.sourceRef, edge.targetRef] : [ref]) {
+        const owner = hiddenOwners.get(endpoint);
+        if (owner) setContextCollapsed(owner, false);
+      }
+    },
+    [state.graph, hiddenOwners, setContextCollapsed],
+  );
+  useEffect(() => {
+    if (focusedContractId) setContextCollapsed(focusedContractId, false);
+    if (state.selection.nodeId) revealOwners(state.selection.nodeId);
+  }, [
+    focusedContractId,
+    state.selection.nodeId,
+    revealOwners,
+    setContextCollapsed,
+  ]);
+  const foldContext = useCallback(
+    (id: string, collapsed: boolean) => {
+      if (collapsed && id === focusedContractId) return;
+      const selection = state.session.getSelection().nodeId;
+      const node = selection && state.layout.nodeById.get(selection);
+      if (
+        collapsed &&
+        (selection === id ||
+          (node &&
+            node.contextId &&
+            state.graph
+              .contextPath(node.contextId)
+              .some((context) => context.id === id)))
+      )
+        state.session.clearSelection();
+      setContextCollapsed(id, collapsed);
+    },
+    [
+      focusedContractId,
+      state.graph,
+      state.layout,
+      state.session,
+      setContextCollapsed,
+    ],
+  );
   const scope = useMemo(
-    () => computeContextScope(state.layout, selectedScope),
-    [state.layout, selectedScope],
+    () => computeContextScope(state.canvas.layout, selectedScope),
+    [state.canvas.layout, selectedScope],
   );
   const changeScope = useCallback(
     (contextId: string | null) => {
       const next = computeContextScope(state.layout, contextId);
+      if (contextId) revealOwners(contextId);
       if (
         next &&
         state.selection.nodeId !== null &&
@@ -38,7 +98,13 @@ export const useCanvasNavigation = (
         state.session.clearSelection();
       setSelectedScope(next?.contextId ?? null);
     },
-    [state.layout, state.selection.nodeId, state.session],
+    [
+      state.layout,
+      state.selection.nodeId,
+      state.session,
+      revealOwners,
+      setSelectedScope,
+    ],
   );
   // Deletion/undo and selection from inspectors, sensors or MCP must never
   // leave the editor inspecting an invisible, non-interactive object.
@@ -51,7 +117,13 @@ export const useCanvasNavigation = (
           !scope.nodeIds.has(state.selection.nodeId)))
     )
       setSelectedScope(null);
-  }, [selectedScope, scope, state.selection.nodeId, state.layoutError]);
+  }, [
+    selectedScope,
+    scope,
+    state.selection.nodeId,
+    state.layoutError,
+    setSelectedScope,
+  ]);
   const [focusRequest, setFocusRequest] = useState<{
     nodeId: string;
     token: number;
@@ -87,6 +159,7 @@ export const useCanvasNavigation = (
 
   const focusNode = useCallback(
     (nodeId: string) => {
+      revealOwners(nodeId);
       closeStory();
       setOverviewOpen(false);
       if (scope !== null && !scope.nodeIds.has(nodeId)) setSelectedScope(null);
@@ -94,7 +167,14 @@ export const useCanvasNavigation = (
       tokenRef.current += 1;
       setFocusRequest({ nodeId, token: tokenRef.current });
     },
-    [state.session, scope, closeStory],
+    [
+      state.session,
+      scope,
+      closeStory,
+      revealOwners,
+      setOverviewOpen,
+      setSelectedScope,
+    ],
   );
 
   const resolveIssueTarget = useCallback(
@@ -128,6 +208,7 @@ export const useCanvasNavigation = (
     (issue: SensorIssue) => {
       const target = resolveIssueTarget(issue);
       if (target === null) return;
+      revealOwners(target.id);
       closeStory();
       setOverviewOpen(false);
       if (target.kind === 'node') {
@@ -141,16 +222,19 @@ export const useCanvasNavigation = (
       }
       tokenRef.current += 1;
       setFocusRequest({ nodeId: target.id, token: tokenRef.current });
-      if (ledgerActive) workspaceView.returnToGraph();
+      if (ledgerActive) returnToGraph();
     },
     [
       closeStory,
       expandRightRail,
       ledgerActive,
       resolveIssueTarget,
+      revealOwners,
       scope,
       state.session,
-      workspaceView.returnToGraph,
+      setOverviewOpen,
+      setSelectedScope,
+      returnToGraph,
     ],
   );
 
@@ -166,9 +250,9 @@ export const useCanvasNavigation = (
   const revealOnGraph = useCallback(
     (nodeId: string) => {
       focusNode(nodeId);
-      workspaceView.returnToGraph();
+      returnToGraph();
     },
-    [focusNode, workspaceView.returnToGraph],
+    [focusNode, returnToGraph],
   );
 
   const openContextMap = () => {
@@ -184,6 +268,7 @@ export const useCanvasNavigation = (
   };
   const openMapContext = useCallback(
     (contextId: string, evidenceId?: string) => {
+      revealOwners(contextId);
       setOverviewOpen(false);
       if (evidenceId) {
         state.session.select(evidenceId);
@@ -202,10 +287,20 @@ export const useCanvasNavigation = (
       );
       canvasStageRef.current?.focus();
     },
-    [state.graph, state.session],
+    [
+      state.graph,
+      state.session,
+      revealOwners,
+      setOverviewOpen,
+      setSelectedScope,
+      setDetailContext,
+      canvasStageRef,
+    ],
   );
   return {
     changeScope,
+    focusedContractId,
+    foldContext,
     scope,
     focusNode,
     focusIssue,

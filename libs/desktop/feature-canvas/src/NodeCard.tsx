@@ -34,6 +34,8 @@ interface NodeCardProps {
   summary: CardSummary;
   outOfScope?: boolean;
   hasClarification?: boolean;
+  hasContextAction?: boolean;
+  virtual?: boolean;
   onHover: (nodeId: string | null) => void;
   onSelect: (nodeId: string) => void;
 }
@@ -163,6 +165,8 @@ export const NodeCard = ({
   summary,
   outOfScope = false,
   hasClarification = false,
+  hasContextAction = false,
+  virtual = false,
   onHover,
   onSelect,
 }: NodeCardProps) => {
@@ -187,11 +191,11 @@ export const NodeCard = ({
 
   return (
     <div
-      role="button"
-      tabIndex={outOfScope ? -1 : 0}
+      role={virtual ? 'group' : 'button'}
+      tabIndex={outOfScope || virtual ? -1 : 0}
       aria-disabled={outOfScope || undefined}
       aria-label={`${entity.label}（${entityKindLabel(entity)}）`}
-      aria-pressed={selected}
+      aria-pressed={virtual ? undefined : selected}
       data-node-id={entity.id}
       data-category={entity.category}
       data-node-shape={shape}
@@ -209,7 +213,7 @@ export const NodeCard = ({
           top: box.y,
           width: box.width,
           height: box.height,
-          paddingBottom: hasClarification ? 26 : undefined,
+          paddingBottom: hasClarification || hasContextAction ? 26 : undefined,
           '--canvas-card-stroke': selected
             ? 'var(--color-evidence-accent)'
             : shape === 'moment'
@@ -226,9 +230,9 @@ export const NodeCard = ({
       onMouseLeave={() => !outOfScope && onHover(null)}
       onFocus={() => !outOfScope && onHover(entity.id)}
       onBlur={() => !outOfScope && onHover(null)}
-      onClick={() => !outOfScope && onSelect(entity.id)}
+      onClick={() => !virtual && !outOfScope && onSelect(entity.id)}
       onKeyDown={(event) => {
-        if (outOfScope) return;
+        if (outOfScope || virtual) return;
         if (event.key === 'Enter' || event.key === ' ') {
           event.preventDefault();
           onSelect(entity.id);
@@ -320,7 +324,7 @@ export const NodeCard = ({
             </span>
           ) : null}
         </div>
-        {standard ? (
+        {standard && !virtual ? (
           <span
             className="max-w-full truncate text-[8px] text-evidence-muted"
             title={entity.id}
@@ -375,7 +379,7 @@ export const NodeCard = ({
         ) : null}
         <CapabilityChips entity={entity} />
       </div>
-      {standard ? (
+      {standard && !virtual ? (
         <div
           data-card-meta=""
           className="flex shrink-0 flex-col gap-0.5 border-t border-workbench-border px-2 py-1 text-[9px] leading-tight text-workbench-muted"

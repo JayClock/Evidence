@@ -13,6 +13,18 @@ export const useEditorSurfaces = () => {
   const [selectedScope, setSelectedScope] = useState<string | null>(null);
   const [detailContext, setDetailContext] = useState<string | null>(null);
   const [overviewOpen, setOverviewOpen] = useState(false);
+  const [collapsedContextIds, setCollapsedContextIds] = useState<
+    ReadonlySet<string>
+  >(() => new Set());
+  const setContextCollapsed = useCallback((id: string, collapsed: boolean) => {
+    setCollapsedContextIds((current) => {
+      if (current.has(id) === collapsed) return current;
+      const next = new Set(current);
+      if (collapsed) next.add(id);
+      else next.delete(id);
+      return next;
+    });
+  }, []);
   const viewMode =
     selectedScope !== null && selectedScope === detailContext
       ? 'expanded'
@@ -66,6 +78,8 @@ export const useEditorSurfaces = () => {
     setDensity,
     selectedScope,
     setSelectedScope,
+    collapsedContextIds,
+    setContextCollapsed,
     setDetailContext,
     overviewOpen,
     setOverviewOpen,

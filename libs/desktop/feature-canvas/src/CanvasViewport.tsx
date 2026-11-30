@@ -32,6 +32,7 @@ import {
 import {
   computeHighlight,
   type CanvasViewMode,
+  type CollapsedContextProjection,
   type ContextScope,
   type DomainGraphLayout,
   type HighlightResult,
@@ -40,9 +41,10 @@ import type {
   DomainGraph,
   ModelSelection,
 } from '@evidence-poc/evidence-model-core';
-import type {
-  DomainModelDocument,
-  EntityAST,
+import {
+  isContractContext,
+  type DomainModelDocument,
+  type EntityAST,
 } from '@evidence-poc/evidence-schema';
 
 import {
@@ -87,6 +89,10 @@ interface CanvasViewportProps {
   /** App-owned transient camera, retained when a table/split remounts the canvas. */
   viewportMemory?: CanvasViewportMemory;
   graph: DomainGraph;
+  projection?: CollapsedContextProjection;
+  focusedContractId?: string;
+  onFoldContext?: (id: string, collapsed: boolean) => void;
+  onCreateContext?: (roleId: string) => void;
   layout: DomainGraphLayout;
   document: DomainModelDocument;
   viewMode: CanvasViewMode;
@@ -114,6 +120,7 @@ interface CanvasViewportProps {
   diagnostics?: DiagnosticIndex;
   onOpenIssues?: (issues: readonly SensorIssue[]) => void;
   scope?: ContextScope | null;
+  scopeGroups?: DomainGraphLayout['contextGroups'];
   clarification?: CanvasEvidenceClarification;
   storming?: CanvasStormingControls;
   /** Newly grown evidence to frame once the next layout is ready. */
@@ -223,6 +230,10 @@ export const CanvasViewport = (props: CanvasViewportProps) => (
 
 const CanvasSurface = ({
   graph,
+  projection,
+  focusedContractId,
+  onFoldContext,
+  onCreateContext,
   layout,
   document,
   viewMode,
@@ -235,6 +246,7 @@ const CanvasSurface = ({
   diagnostics,
   onOpenIssues,
   scope = null,
+  scopeGroups = layout.contextGroups,
   onScopeChange,
   onUserZoom,
   clarification,
@@ -279,6 +291,73 @@ const CanvasSurface = ({
   // furniture, and furniture should not take the corner by default.
   const [minimapOpen, setMinimapOpen] = useState(false);
 
+  const visibleGraph = projection?.graph ?? graph;
+  const canvasRef = useRef<HTMLDivElement>(null);
+  const foldAnchor = useRef<{ id: string; x: number; y: number } | null>(null);
+  const foldAtButton = useCallback(
+    (id: string, collapsed: boolean, button: HTMLElement) => {
+      const { x, y } = button.getBoundingClientRect();
+      foldAnchor.current = { id, x, y };
+      onFoldContext?.(id, collapsed);
+    },
+    [onFoldContext],
+  );
+  useEffect(() => {
+    const anchor = foldAnchor.current;
+    if (!anchor) return;
+    const frame = requestAnimationFrame(() => {
+      const replacement = canvasRef.current?.querySelector<HTMLElement>(
+        `button[data-context-toggle="${CSS.escape(anchor.id)}"]`,
+      );
+      if (replacement) {
+        const box = replacement.getBoundingClientRect();
+        const camera = getViewport();
+        void setViewport({
+          ...camera,
+          x: camera.x + anchor.x - box.x,
+          y: camera.y + anchor.y - box.y,
+        });
+        replacement.focus({ preventScroll: true });
+      }
+      foldAnchor.current = null;
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [layout, getViewport, setViewport]);
+
+  const unboundContextRoles = useMemo(
+    () =>
+      new Set(
+        graph
+          .entities()
+          .filter(
+            (role) =>
+              role.category === 'role' &&
+              role.kind === 'context' &&
+              !graph
+                .incoming(role.id)
+                .some(
+                  (edge) =>
+                    edge.kind === 'plays_role' &&
+                    isContractContext(graph.getEntity(edge.sourceRef)),
+                ),
+          )
+          .map((role) => role.id),
+      ),
+    [graph],
+  );
+  const hiddenLabels = useMemo(
+    () =>
+      new Map(
+        Array.from(projection?.edgeOrigins ?? [], ([id, origins]) => [
+          id,
+          origins.hiddenEntityRefs.map(
+            (ref) => graph.getEntity(ref)?.label ?? ref,
+          ),
+        ]),
+      ),
+    [projection, graph],
+  );
+
   const summaries = useMemo(
     () => summarizeCards(document, graph),
     [document, graph],
@@ -287,13 +366,13 @@ const CanvasSurface = ({
   const highlight = useMemo<HighlightResult>(
     () =>
       computeHighlight({
-        graph,
+        graph: visibleGraph,
         layout,
         activeNodeId: hoveredNodeId,
         activeEdgeId: hoveredEdgeId,
         activeContextId: hoveredContextId,
       }),
-    [graph, layout, hoveredNodeId, hoveredEdgeId, hoveredContextId],
+    [visibleGraph, layout, hoveredNodeId, hoveredEdgeId, hoveredContextId],
   );
 
   const selectedHighlight = useMemo<HighlightResult>(() => {
@@ -301,14 +380,19 @@ const CanvasSurface = ({
       return highlight;
     }
 
-    return computeHighlight({ graph, layout, activeNodeId: selection.nodeId });
-  }, [graph, layout, highlight, selection.nodeId]);
+    return computeHighlight({
+      graph: visibleGraph,
+      layout,
+      activeNodeId: selection.nodeId,
+    });
+  }, [visibleGraph, layout, highlight, selection.nodeId]);
 
   const { nodes, edges } = useMemo(
     () =>
       convertLayoutToReactFlow({
         layout,
-        document,
+        document: visibleGraph.document,
+        hiddenLabels,
         selection,
         highlightedNodeIds: selectedHighlight.nodeIds,
         highlightedEdgeIds: selectedHighlight.edgeIds,
@@ -323,7 +407,8 @@ const CanvasSurface = ({
       }),
     [
       layout,
-      document,
+      visibleGraph,
+      hiddenLabels,
       selection,
       selectedHighlight,
       scope,
@@ -594,9 +679,24 @@ const CanvasSurface = ({
       onHoverContext: setHoveredContextId,
       onHoverEdge: setHoveredEdgeId,
       clarification,
+      placeholders: projection?.placeholders,
+      unboundContextRoles,
+      focusedContractId,
+      onFoldContext: onFoldContext && foldAtButton,
+      onCreateContext,
       onSelect,
     }),
-    [clarification, onSelect, viewMode],
+    [
+      clarification,
+      onSelect,
+      viewMode,
+      projection,
+      unboundContextRoles,
+      focusedContractId,
+      onFoldContext,
+      foldAtButton,
+      onCreateContext,
+    ],
   );
 
   const changeRings = useMemo(
@@ -613,6 +713,7 @@ const CanvasSurface = ({
 
   return (
     <div
+      ref={canvasRef}
       className="relative h-full w-full min-h-0 min-w-0 flex-1 overflow-hidden bg-workbench-background"
       data-region="canvas-viewport"
       data-canvas-mode={viewMode}
@@ -760,7 +861,7 @@ const CanvasSurface = ({
 
       {onScopeChange ? (
         <ScopeFilterControl
-          contextGroups={layout.contextGroups}
+          contextGroups={scopeGroups}
           selectedScope={scope?.contextId ?? null}
           onScopeChange={onScopeChange}
         />

@@ -45,10 +45,10 @@ describe('useGraphLayout', () => {
     expect(result.current.layout).toBe(layout);
     expect(compute).toHaveBeenCalledOnce();
     rerender({ graph, viewMode: 'expanded' });
-    expect(compute).toHaveBeenLastCalledWith(graph, 'expanded');
+    expect(compute).toHaveBeenLastCalledWith(graph, 'expanded', undefined);
     const next = graphOf();
     rerender({ graph: next, viewMode: 'expanded' });
-    expect(compute).toHaveBeenLastCalledWith(next, 'expanded');
+    expect(compute).toHaveBeenLastCalledWith(next, 'expanded', undefined);
   });
 
   it('clears geometry on failure and recovers on the next graph', () => {

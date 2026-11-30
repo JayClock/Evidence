@@ -1,4 +1,5 @@
 import { isContextEntity } from '@evidence-poc/evidence-schema';
+import { expandContextRoleOperator } from '@evidence-poc/evidence-model-core';
 import { CanvasFloatingHud } from '../../components/canvas/CanvasFloatingHud';
 import {
   ArchetypeWizard,
@@ -9,7 +10,7 @@ import {
   CanvasViewport,
   ContextMapView,
 } from '@evidence-poc/desktop-feature-canvas';
-import { Button } from '@evidence-poc/desktop-ui-kit';
+import { Button, toast } from '@evidence-poc/desktop-ui-kit';
 import type { EditorSessionState } from '../../state/useEditorSession';
 import type { EditorSurfaces } from './useEditorSurfaces';
 import type { EditorModeling } from './useEditorModeling';
@@ -58,6 +59,8 @@ export const EditorCanvasStage = ({
     openContextMap,
     closeContextMap,
     openMapContext,
+    foldContext,
+    focusedContractId,
     revealOnGraph,
     revealFromStory,
   } = navigation;
@@ -99,6 +102,27 @@ export const EditorCanvasStage = ({
     setZoomCommand(null);
     openMapContext(preview.result.contextRef);
   };
+  const createContextForRole = (contextRoleId: string) => {
+    const role = state.graph.getEntity(contextRoleId);
+    if (!role || !canOpenContextMap) return;
+    const newContextId = `context.${crypto.randomUUID()}`;
+    try {
+      state.session.mutate(
+        (draft) =>
+          expandContextRoleOperator(draft, {
+            contextRoleId,
+            newContextId,
+            contractLabel: role.label,
+          }),
+        `创建合约上下文 · ${role.label}`,
+      );
+      openMapContext(newContextId);
+    } catch (error) {
+      toast.error(
+        error instanceof Error ? error.message : '创建合约上下文失败',
+      );
+    }
+  };
   return (
     <div
       ref={canvasStageRef}
@@ -128,12 +152,12 @@ export const EditorCanvasStage = ({
           />
         </div>
       )}
-      {!storyActive && state.layoutError !== null ? (
+      {!storyActive && state.canvas.layoutError !== null ? (
         <div
           role="alert"
           className="absolute top-24 left-5 z-40 rounded bg-white px-3 py-2 text-sm shadow"
         >
-          画布布局失败：{state.layoutError}
+          画布布局失败：{state.canvas.layoutError}
         </div>
       ) : null}
       {storyActive ? (
@@ -143,11 +167,25 @@ export const EditorCanvasStage = ({
           onRevealEntity={revealFromStory}
         />
       ) : overviewOpen ? (
-        <ContextMapView graph={state.graph} onOpenContext={openMapContext} />
+        <ContextMapView
+          graph={state.graph}
+          onOpenContext={openMapContext}
+          collapsedContextIds={surfaces.collapsedContextIds}
+          focusedContractId={focusedContractId}
+          onFoldContext={foldContext}
+        />
       ) : (
         <CanvasViewport
           graph={state.graph}
-          layout={state.layout}
+          layout={state.canvas.layout}
+          projection={state.canvas.projection}
+          focusedContractId={focusedContractId}
+          onFoldContext={foldContext}
+          onCreateContext={
+            canOpenContextMap && !state.session.isDocumentLocked()
+              ? createContextForRole
+              : undefined
+          }
           document={state.document}
           viewMode={viewMode}
           selection={state.selection}
@@ -216,6 +254,7 @@ export const EditorCanvasStage = ({
           }}
           overlay={patchReview.review?.overlay ?? null}
           scope={scope}
+          scopeGroups={state.layout.contextGroups}
           onScopeChange={changeScope}
           onUserZoom={(zoom) => {
             if (canOpenContextMap && zoom < 0.35 && selectedScope === null) {

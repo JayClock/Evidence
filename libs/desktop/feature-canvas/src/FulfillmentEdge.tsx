@@ -1,5 +1,5 @@
 import { RELATIONSHIP_FLOW_LABELS } from '@evidence-poc/evidence-schema';
-import type { EdgeProps } from '@xyflow/react';
+import { EdgeLabelRenderer, type EdgeProps } from '@xyflow/react';
 import './primaryFlow.css';
 
 import { useCanvasInteraction } from './CanvasInteractionContext';
@@ -40,6 +40,7 @@ export const FulfillmentEdge = ({ data }: EdgeProps<FulfillmentFlowEdge>) => {
   const {
     edge,
     label,
+    hiddenLabels,
     cardinality,
     highlighted,
     hovered,
@@ -93,8 +94,14 @@ export const FulfillmentEdge = ({ data }: EdgeProps<FulfillmentFlowEdge>) => {
       data-flow-kind={flowKind}
       data-terminal-remedy={terminal}
       opacity={opacity}
+      tabIndex={interactive && hiddenLabels ? 0 : undefined}
+      aria-label={
+        hiddenLabels ? `${label}：${hiddenLabels.join('、')}` : undefined
+      }
+      onFocus={() => interactive && onHoverEdge(relationship.relationshipId)}
+      onBlur={() => onHoverEdge(null)}
     >
-      <title>{`${flowLabel}：${label}`}</title>
+      <title>{`${flowLabel}：${hiddenLabels?.join('、') ?? label}`}</title>
       {breach ? (
         <g
           transform={`translate(${midpoint.x}, ${midpoint.y - 14})`}
@@ -196,7 +203,22 @@ export const FulfillmentEdge = ({ data }: EdgeProps<FulfillmentFlowEdge>) => {
               />
             ),
           )}
-      {hovered ? (
+      {hovered && hiddenLabels ? (
+        <EdgeLabelRenderer>
+          <div
+            className="pointer-events-none absolute max-w-72 rounded border border-workbench-border bg-evidence-panel p-2 text-xs text-workbench-body shadow-sm"
+            style={{
+              transform: `translate(-50%, -100%) translate(${midpoint.x}px, ${midpoint.y - 8}px)`,
+            }}
+          >
+            <ul aria-label="已收起的关联对象">
+              {hiddenLabels.map((name, index) => (
+                <li key={index}>{name}</li>
+              ))}
+            </ul>
+          </div>
+        </EdgeLabelRenderer>
+      ) : hovered ? (
         <g
           transform={`translate(${midpoint.x}, ${midpoint.y - 28})`}
           data-responsibility-popover=""

@@ -79,6 +79,7 @@ const EditorWorkspace = ({
     initialDocument,
     surfaces.viewMode,
     persistenceId,
+    surfaces.collapsedContextIds,
   );
   const { state, flush, reloadFromDisk } = session;
   const navigation = useCanvasNavigation(state, surfaces);

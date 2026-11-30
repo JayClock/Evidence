@@ -10,16 +10,20 @@ import {
   type DomainModelDocument,
   type ValidationResult,
 } from '@evidence-poc/evidence-schema';
-import type {
-  CanvasViewMode,
-  DomainGraphLayout,
+import {
+  collapseContextProjection,
+  type CanvasViewMode,
+  type CollapsedContextProjection,
+  type DomainGraphLayout,
 } from '@evidence-poc/evidence-canvas-interaction';
 import type {
   EvidenceProjectSummary,
   PersistenceResult,
   PersistenceState,
 } from '@evidence-poc/desktop-contracts/projects';
-import { useGraphLayout } from './useGraphLayout';
+import { placeGraph, useGraphLayout } from './useGraphLayout';
+
+const EXPANDED: ReadonlySet<string> = new Set();
 
 export interface EditorSessionState {
   project: EvidenceProjectSummary;
@@ -29,6 +33,11 @@ export interface EditorSessionState {
   graph: DomainGraph;
   layout: DomainGraphLayout;
   layoutError: string | null;
+  canvas: {
+    projection: CollapsedContextProjection;
+    layout: DomainGraphLayout;
+    layoutError: string | null;
+  };
   selection: ModelSelection;
   canUndo: boolean;
   canRedo: boolean;
@@ -54,6 +63,7 @@ export const useEditorSession = (
   initialDocument: DomainModelDocument,
   viewMode: CanvasViewMode = 'simplified',
   persistenceId?: string,
+  collapsedContextIds: ReadonlySet<string> = EXPANDED,
 ): EditorSessionController => {
   const [session] = useState(() =>
     createModelSession({ document: initialDocument }),
@@ -196,10 +206,22 @@ export const useEditorSession = (
     };
   }, [project, session, version]);
   const placement = useGraphLayout(snapshot.graph, viewMode);
+  const canvas = useMemo(() => {
+    const projection = collapseContextProjection({
+      graph: snapshot.graph,
+      collapsedContextIds,
+    });
+    const visible =
+      projection.graph === snapshot.graph
+        ? placement
+        : placeGraph(projection.graph, viewMode, projection.placeholders);
+    return { projection, ...visible };
+  }, [snapshot.graph, collapsedContextIds, placement, viewMode]);
   return {
     state: {
       ...snapshot,
       ...placement,
+      canvas,
       persistence: status,
       persistenceId: binding.current.id,
       persistenceRevision: binding.current.revision,
