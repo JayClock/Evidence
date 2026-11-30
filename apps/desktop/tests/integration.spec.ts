@@ -14,7 +14,7 @@ import {
 } from '@evidence-poc/evidence-model-io';
 import {
   computeHighlight,
-  computeSwimlaneLayout,
+  computeFulfillmentLayout,
 } from '@evidence-poc/evidence-canvas-interaction';
 import { strictValidateDomainModel } from '@evidence-poc/evidence-schema';
 
@@ -58,12 +58,19 @@ describe('product-procurement end to end', () => {
     const parsed = await readModelDirectory(FIXTURE_ROOT);
     const session = createModelSession({ document: parsed.document });
     const graph = session.getGraph();
-    const layout = computeSwimlaneLayout(graph);
+    const layout = computeFulfillmentLayout(graph);
     const contextCount = parsed.document.entities.filter(
       (entity) => entity.category === 'context',
     ).length;
 
     expect(layout.contextGroups).toHaveLength(contextCount);
+    expect(layout.fulfillmentGroups.map((g) => g.requestId).sort()).toEqual(
+      graph
+        .fulfillmentPairs()
+        .map((p) => p.request.id)
+        .sort(),
+    );
+    expect(layout.timelines).toEqual([]);
     expect(layout.nodes.length).toBe(
       parsed.document.entities.length - contextCount,
     );
@@ -85,7 +92,7 @@ describe('product-procurement end to end', () => {
     const parsed = await readModelDirectory(FIXTURE_ROOT);
     const session = createModelSession({ document: parsed.document });
     const graph = session.getGraph();
-    const layout = computeSwimlaneLayout(graph);
+    const layout = computeFulfillmentLayout(graph);
     const requestId = layout.fulfillmentPairs[0]!.requestId;
     const highlight = computeHighlight({
       graph,

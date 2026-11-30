@@ -258,9 +258,9 @@ describe('Editor modeling and patch review', () => {
     );
     await readyCanvas();
     const canvas = screen.getByRole('group', {
-      name: '业务全生命周期四阶段泳道',
+      name: '权责履约框',
     });
-    expect(canvas.querySelectorAll('[data-milestone-stage]')).toHaveLength(4);
+    expect(canvas.querySelectorAll('[data-fulfillment-group]')).toHaveLength(0);
     const apply = (
       requestId: string,
       build: Parameters<typeof createModelPatch>[1],
@@ -509,15 +509,16 @@ describe('Editor modeling and patch review', () => {
           container.querySelector(`[data-id="${id}"]`) as HTMLElement
         ).style.transform.match(/translate\(([-.\d]+)px,/)?.[1],
       );
-    expect(positionedX('evidence.enquiry')).toBeLessThan(
-      positionedX('evidence.quotation'),
-    );
-    expect(positionedX('evidence.quotation')).toBeLessThan(
-      positionedX('evidence.sale'),
-    );
-    expect(positionedX('evidence.sale')).toBeLessThan(
-      positionedX('evidence.payment'),
-    );
+    for (const id of [
+      'evidence.enquiry',
+      'evidence.quotation',
+      'evidence.sale',
+      'evidence.payment',
+    ]) {
+      expect(
+        container.querySelector(`[data-node-id="${id}"]`),
+      ).toBeInTheDocument();
+    }
 
     fireEvent.click(trace);
     const sourcing = await screen.findByRole('dialog', {
@@ -548,7 +549,9 @@ describe('Editor modeling and patch review', () => {
     );
     expect(trace).toHaveAttribute('aria-expanded', 'true');
     expect(sourcing).toBeInTheDocument();
-    expect(container.querySelector('[data-pair-link]')).not.toBeNull();
+    expect(
+      container.querySelector('[data-fulfillment-group="request.payment"]'),
+    ).not.toBeNull();
     expect(
       within(inspector).getByText('付款凭证', { selector: 'dd' }),
     ).toBeVisible();

@@ -7,7 +7,10 @@ import type {
 } from '@evidence-poc/desktop-contracts/delivery';
 
 interface BottomStatusBarProps {
-  layout: DomainGraphLayout;
+  layout: Pick<
+    DomainGraphLayout,
+    'nodes' | 'fulfillmentGroups' | 'contextGroups'
+  >;
   validation: ValidationResult;
   /** Latest sensor verdict; null until the first run finishes. */
   report: SensorReport | null;
@@ -192,7 +195,7 @@ export const BottomStatusBar = ({
         onRerun={onRerunSensors}
       />
       <span>业务对象 {layout.nodes.length}</span>
-      <span>履约连线 {layout.fulfillmentPairs.length}</span>
+      <span>权责履约 {layout.fulfillmentGroups.length}</span>
       <span>上下文 {layout.contextGroups.length}</span>
       <button
         type="button"

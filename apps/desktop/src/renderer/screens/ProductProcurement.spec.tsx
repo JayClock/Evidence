@@ -54,10 +54,10 @@ describe('EditorScreen with product-procurement', () => {
       document.entities.length - contextCount(),
     );
     expect(screen.getByText('静态检查通过')).toBeInTheDocument();
-    expect(screen.getByText(/履约连线/)).toBeInTheDocument();
+    expect(screen.getByText(/^权责履约 \d+$/)).toBeInTheDocument();
   });
 
-  it('opens the real model with nested Contexts and journey pair routes', async () => {
+  it('opens the real model in simplified mode and reveals timelines when switching to standard', async () => {
     installDesktopApi({
       openResult: {
         success: true,
@@ -78,11 +78,23 @@ describe('EditorScreen with product-procurement', () => {
         contextCount(),
       ),
     );
-    expect(container.querySelectorAll('[data-swimlane-stage]')).toHaveLength(0);
+    expect(
+      container.querySelector('[data-canvas-mode="simplified"]'),
+    ).toBeInTheDocument();
+    expect(
+      container.querySelectorAll('[data-fulfillment-group]').length,
+    ).toBeGreaterThan(0);
+    expect(container.querySelector('[data-timeline]')).toBeNull();
     expect(
       container.querySelectorAll('.react-flow__node[data-id]'),
     ).toHaveLength(document.entities.length);
-    // A request states a window; a confirmation states an instant.
+    fireEvent.click(screen.getByRole('button', { name: '图例说明' }));
+    expect(screen.getByText('简化模式仅显示名称与责任角色角标')).toBeVisible();
+    fireEvent.change(
+      screen.getByRole('option', { name: '标准图' }).closest('select')!,
+      { target: { value: 'standard' } },
+    );
+    expect(container.querySelector('[data-timeline]')).toBeInTheDocument();
     for (const node of container.querySelectorAll(
       '[data-category="evidence"][data-node-shape="interval"]',
     )) {

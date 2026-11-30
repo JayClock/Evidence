@@ -9,7 +9,7 @@ import { useWorkspaceLayoutState } from '../../state/useWorkspaceLayoutState';
 import { useWorkspaceViewMode } from '../../state/useWorkspaceViewMode';
 
 export const useEditorSurfaces = () => {
-  const [density, setDensity] = useState<CanvasViewMode>('standard');
+  const [density, setDensity] = useState<CanvasViewMode>('simplified');
   const [selectedScope, setSelectedScope] = useState<string | null>(null);
   const [detailContext, setDetailContext] = useState<string | null>(null);
   const [overviewOpen, setOverviewOpen] = useState(false);

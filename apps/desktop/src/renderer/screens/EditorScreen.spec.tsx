@@ -1,3 +1,4 @@
+import path from 'node:path';
 import {
   act,
   fireEvent,
@@ -14,6 +15,7 @@ import {
   instantiateArchetypeMutator,
 } from '@evidence-poc/evidence-model-core';
 import { createEmptyDomainModel } from '@evidence-poc/evidence-schema';
+import { readModelDirectory } from '@evidence-poc/evidence-model-io';
 import { EditorScreen } from './EditorScreen';
 import {
   healthyReport,
@@ -234,7 +236,13 @@ describe('EditorScreen', () => {
   });
 
   it('uses deliberate zoom to enter the overview without changing the initial fit mode', async () => {
-    readyProject();
+    const { document } = await readModelDirectory(
+      path.resolve(
+        import.meta.dirname,
+        '../../../../../examples/full-spectrum-procurement/.evidence/model',
+      ),
+    );
+    readyProject(document);
     render(<EditorScreen rootPath="/models/procurement" />);
     await readyCanvas();
     expect(screen.queryByRole('region', { name: '上下文地图' })).toBeNull();
@@ -312,7 +320,7 @@ describe('EditorScreen', () => {
     );
     await readyCanvas();
     expect(
-      container.querySelector('[data-milestone-stage="rfp"]'),
+      container.querySelector('[data-fulfillment-group="evidence.request"]'),
     ).not.toBeNull();
     const world = () =>
       container.querySelector('.react-flow__viewport') as HTMLElement;
@@ -334,7 +342,7 @@ describe('EditorScreen', () => {
     fireEvent.click(ledger);
     await waitFor(() => expect(world().style.transform).toContain('scale(1)'));
     expect(
-      container.querySelector('[data-milestone-stage="rfp"]'),
+      container.querySelector('[data-fulfillment-group="evidence.request"]'),
     ).not.toBeNull();
     expect(
       container.querySelector('[data-node-id="evidence.request"]'),
@@ -373,7 +381,7 @@ describe('EditorScreen', () => {
     expect(screen.getByText('业务旅程画布')).toBeInTheDocument();
     await waitFor(() =>
       expect(
-        container.querySelector('[data-swimlane-kind="lane"]'),
+        container.querySelector('[data-fulfillment-group="evidence.request"]'),
       ).not.toBeNull(),
     );
     fireEvent.click(screen.getByRole('button', { name: '更多画布工具' }));
@@ -466,7 +474,7 @@ describe('EditorScreen', () => {
         'button',
       ),
     ).toHaveLength(3);
-    expect(screen.getByText('履约连线 1')).toBeInTheDocument();
+    expect(screen.getByText('权责履约 1')).toBeInTheDocument();
     expect(screen.getByText('上下文 2')).toBeInTheDocument();
   });
 

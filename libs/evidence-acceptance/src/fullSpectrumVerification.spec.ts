@@ -6,7 +6,7 @@ import {
   serializeDomainModel,
 } from '@evidence-poc/evidence-model-core';
 import { evaluateRuleOnExample } from '@evidence-poc/evidence-cel';
-import { computeSwimlaneLayout } from '@evidence-poc/evidence-canvas-interaction';
+import { computeFulfillmentLayout } from '@evidence-poc/evidence-canvas-interaction';
 import { strictValidateDomainModel } from '@evidence-poc/evidence-schema';
 import { renderDeliverables } from './renderDeliverables.js';
 import { fullSpectrumModel } from '../tests/support/fullSpectrumModel.js';
@@ -83,12 +83,43 @@ describe('full-spectrum model lifecycle acceptance', () => {
     }
   });
 
+  it.each(['simplified', 'standard', 'expanded'] as const)(
+    'projects every procurement entity, modeled relationship and signing party in %s mode',
+    (mode) => {
+      const model = fullSpectrumModel();
+      const graph = createModelSession({ document: model }).getGraph();
+      const layout = computeFulfillmentLayout(graph, mode);
+      const entities = [
+        ...layout.nodeById.keys(),
+        ...layout.contextGroupById.keys(),
+      ].sort();
+      expect(entities).toHaveLength(35);
+      expect(entities).toEqual(model.entities.map((e) => e.id).sort());
+      const modeled = layout.edges.filter((e) => e.kind !== 'role_refs');
+      expect(modeled).toHaveLength(31);
+      expect(
+        modeled
+          .map((e) => [e.relationshipId, e.kind, e.sourceRef, e.targetRef])
+          .sort(),
+      ).toEqual(
+        model.relationships
+          .map((r) => [r.id, r.kind, r.sourceRef, r.targetRef])
+          .sort(),
+      );
+      expect(layout.edges.filter((e) => e.kind === 'role_refs')).toHaveLength(
+        4,
+      );
+      expect(layout.fulfillmentGroups).toHaveLength(5);
+      expect(layout.timelines).toHaveLength(mode === 'simplified' ? 0 : 6);
+    },
+  );
+
   it('does not create history or lose selection when changing density, including undo and redo', () => {
     const session = createModelSession({ document: fullSpectrumModel() });
     session.select('req-equipment-delivery');
     const before = session.getDocument();
     for (const density of ['simplified', 'standard', 'expanded'] as const) {
-      computeSwimlaneLayout(session.getGraph(), density);
+      computeFulfillmentLayout(session.getGraph(), density);
       expect(session.canUndo()).toBe(false);
       expect(session.getDocument()).toBe(before);
       expect(session.getSelection().nodeId).toBe('req-equipment-delivery');
@@ -102,7 +133,7 @@ describe('full-spectrum model lifecycle acceptance', () => {
     expect(session.getDocument()).toEqual(before);
     expect(session.redo()).toBe(true);
     expect(session.getDocument()).toEqual(changed);
-    const layout = computeSwimlaneLayout(session.getGraph());
+    const layout = computeFulfillmentLayout(session.getGraph());
     expect(layout.nodeById.get('req-equipment-delivery')?.entity.label).toBe(
       '经评审的交付窗口',
     );
@@ -113,7 +144,9 @@ describe('full-spectrum model lifecycle acceptance', () => {
     const model = fullSpectrumModel();
     const options = { openapi: true, tests: false };
     const before = await renderDeliverables(model, options);
-    computeSwimlaneLayout(createModelSession({ document: model }).getGraph());
+    computeFulfillmentLayout(
+      createModelSession({ document: model }).getGraph(),
+    );
     const after = await renderDeliverables(model, options);
     expect(after).toEqual(before);
     expect(after.endpointCount).toBeGreaterThan(0);

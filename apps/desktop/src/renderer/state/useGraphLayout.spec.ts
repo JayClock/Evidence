@@ -1,7 +1,7 @@
 import { renderHook } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import {
-  computeSwimlaneLayout,
+  computeFulfillmentLayout,
   EMPTY_GRAPH_LAYOUT,
   type CanvasViewMode,
 } from '@evidence-poc/evidence-canvas-interaction';
@@ -17,11 +17,11 @@ vi.mock('@evidence-poc/evidence-canvas-interaction', async (importOriginal) => {
     >();
   return {
     ...actual,
-    computeSwimlaneLayout: vi.fn(actual.computeSwimlaneLayout),
+    computeFulfillmentLayout: vi.fn(actual.computeFulfillmentLayout),
   };
 });
 
-const compute = vi.mocked(computeSwimlaneLayout);
+const compute = vi.mocked(computeFulfillmentLayout);
 const graphOf = () => createDomainGraph(createDesktopFixture());
 
 beforeEach(() => {
@@ -40,7 +40,7 @@ describe('useGraphLayout', () => {
       { initialProps },
     );
     const layout = result.current.layout;
-    expect(layout.swimlaneRegions?.length).toBeGreaterThan(0);
+    expect(layout.fulfillmentGroups.length).toBeGreaterThan(0);
     rerender({ ...initialProps });
     expect(result.current.layout).toBe(layout);
     expect(compute).toHaveBeenCalledOnce();

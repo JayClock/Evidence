@@ -1,7 +1,7 @@
 import { useMemo } from 'react';
 import type { DomainGraph } from '@evidence-poc/evidence-model-core';
 import {
-  computeSwimlaneLayout,
+  computeFulfillmentLayout,
   type CollapsedContextProjection,
   EMPTY_GRAPH_LAYOUT,
   type CanvasViewMode,
@@ -24,7 +24,7 @@ export const placeGraph = (
 ) => {
   try {
     return {
-      layout: computeSwimlaneLayout(graph, viewMode, placeholders),
+      layout: computeFulfillmentLayout(graph, viewMode, placeholders),
       layoutError: null,
     };
   } catch (error) {

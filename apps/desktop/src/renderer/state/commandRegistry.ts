@@ -148,11 +148,11 @@ export const buildCommands = (
     {
       id: 'view.journey',
       title: '业务旅程',
-      subtitle: '按业务阶段、权责泳道与违约走廊阅读模型',
+      subtitle: '按上下文查看权责履约、签约方与跨界角色',
       category: 'view',
       shortcut: CHORDS.journey,
       icon: Workflow,
-      keywords: ['journey', 'swimlane', '旅程', '泳道'],
+      keywords: ['journey', 'topology', '旅程', '拓扑', '权责履约'],
       disabled: capabilities.surface !== 'table',
       perform: handlers.returnToGraph,
     },

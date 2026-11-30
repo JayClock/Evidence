@@ -1,7 +1,6 @@
 import { fireEvent, render, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 
-import type { DomainGraphLayout } from '@evidence-poc/evidence-canvas-interaction';
 import type { ValidationResult } from '@evidence-poc/evidence-schema';
 
 import { BottomStatusBar } from './BottomStatusBar';
@@ -9,9 +8,9 @@ import { healthyReport } from '@evidence-poc/desktop-testing/desktopApi';
 
 const layout = {
   nodes: [],
-  fulfillmentPairs: [],
+  fulfillmentGroups: [],
   contextGroups: [],
-} as unknown as DomainGraphLayout;
+};
 
 const valid: ValidationResult = { valid: true, issues: [] };
 
