@@ -33,9 +33,12 @@ export function isAllowedPlaysRoleEndpoints(
       return isContractContext(source) && source.id !== target.contextRef;
     case 'evidence':
       return (
-        isEvidenceMoment(source) &&
-        source.contextRef !== undefined &&
-        source.contextRef !== target.contextRef
+        (isEvidenceMoment(source) &&
+          source.contextRef !== undefined &&
+          source.contextRef !== target.contextRef) ||
+        (source.category === 'role' &&
+          source.kind === 'context' &&
+          source.contextRef === target.contextRef)
       );
     case 'third_party':
       return false;
@@ -50,7 +53,7 @@ export function isAllowedReferenceEndpoints(
     return (
       target.category === 'evidence' ||
       entitySignature(target) === 'participant.thing' ||
-      entitySignature(target) === 'role.evidence'
+      (target.category === 'role' && target.kind !== 'party')
     );
   }
   return (
@@ -65,6 +68,7 @@ export function isAllowedReferenceEndpoints(
 
 interface ReferenceIssue {
   code:
+    | 'relationship.cardinality'
     | 'relationship.references.endpoints'
     | 'relationship.references.crossContext'
     | 'relationship.fulfillment.sameResponsibleRole';
@@ -161,20 +165,37 @@ export function* referenceConstraintIssues(
     }
     return;
   }
+  if (target.category === 'role' && target.kind !== 'evidence') {
+    if (
+      edge.sourceCardinality !== undefined ||
+      edge.targetCardinality !== undefined
+    )
+      yield {
+        code: 'relationship.cardinality',
+        message: 'A reference to a boundary Role cannot declare cardinality.',
+      };
+    if (sourceContext !== targetContext)
+      yield {
+        code: 'relationship.references.crossContext',
+        message: 'Evidence must reference a boundary Role in its own Context.',
+      };
+    return;
+  }
   if (sourceContext === undefined || targetContext === undefined) return;
   if (
     isContractEntity(source) &&
-    entitySignature(target) === 'evidence.proposal'
+    target.category === 'evidence' &&
+    (target.kind === 'proposal' || target.kind === 'rfp')
   ) {
-    const proposalContext = resolve(targetContext);
+    const preContractContext = resolve(targetContext);
     if (
-      proposalContext?.category !== 'context' ||
-      proposalContext.parentContextRef !== sourceContext
+      preContractContext?.category !== 'context' ||
+      preContractContext.parentContextRef !== sourceContext
     ) {
       yield {
         code: 'relationship.references.crossContext',
         message:
-          'Proposal Context must bind its parentContextRef to the referencing Contract Context.',
+          'Pre-contract Context must bind its parentContextRef to the referencing Contract Context.',
       };
     }
     return;
@@ -260,7 +281,7 @@ export const validateRelationships = (
           ctx,
           'relationship.playsRole.momentOnly',
           path,
-          `Evidence Role '${target.label}' can only be played by a moment Evidence; '${source.label}' is an interval.`,
+          `Evidence playing '${target.label}' must be a moment; '${source.label}' is an interval.`,
           edge.id,
         );
       } else {
@@ -277,7 +298,7 @@ export const validateRelationships = (
         ctx,
         'relationship.references.endpoints',
         path,
-        'References must link Evidence to a Thing, Evidence or Evidence Role, or link Things in the same Domain Context.',
+        'Evidence can reference Evidence, a Thing or a non-party Role. Things can reference Things in the same Domain Context.',
         edge.id,
       );
     } else {

@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { RelationshipASTSchema, type RelationshipAST } from '../index.js';
 import {
+  requireContext,
   requireEvidence,
   requireParticipant,
 } from '../../tests/support/fixtures.js';
@@ -67,6 +68,8 @@ describe('plays_role endpoints', () => {
     [catalogue, 'role.context', 'relationship.playsRole.endpoints'],
     [sourcing, 'role.context', 'relationship.playsRole.endpoints'],
     ['contract.wechat-payment', 'role.payment-proof', undefined],
+    ['role.context', 'role.payment-proof', undefined],
+    ['role.domain', 'role.payment-proof', 'relationship.playsRole.endpoints'],
     [
       'confirmation.payment',
       'role.payment-proof',
@@ -90,6 +93,22 @@ describe('plays_role endpoints', () => {
     document.relationships.push(edge('plays_role', source, target));
     if (code) expectIssue(document, code);
     else expect(validate(document).issues).toEqual([]);
+  });
+
+  it('requires a Context Role to play an Evidence Role in its own context', () => {
+    const document = model();
+    document.entities.push({
+      type: 'entity',
+      category: 'role',
+      kind: 'context',
+      id: 'role.external',
+      label: 'External',
+      contextRef: payment,
+    });
+    document.relationships.push(
+      edge('plays_role', 'role.external', 'role.payment-proof'),
+    );
+    expectIssue(document, 'relationship.playsRole.endpoints');
   });
 
   it('identifies the repeated edge even when its id and label differ', () => {
@@ -155,6 +174,56 @@ describe('relationship metadata', () => {
 });
 
 describe('references endpoints', () => {
+  it.each(['role.domain', 'role.third-party', 'role.context'])(
+    'permits only local, unquantified Evidence references to %s',
+    (role) => {
+      const document = model();
+      const reference = edge('references', 'request.payment', role);
+      document.relationships.push(reference);
+      expect(validate(document).issues).toEqual([]);
+      for (const field of ['sourceCardinality', 'targetCardinality'] as const) {
+        reference[field] = { min: 1, max: 1 };
+        expectIssue(document, 'relationship.cardinality');
+        delete reference[field];
+      }
+      reference.sourceRef = 'contract.wechat-payment';
+      expectIssue(document, 'relationship.references.crossContext');
+      document.entities.push({
+        type: 'entity',
+        category: 'evidence',
+        kind: 'other_evidence',
+        id: 'draft',
+        label: 'Draft',
+      });
+      reference.sourceRef = 'draft';
+      expectIssue(document, 'relationship.references.crossContext');
+    },
+  );
+
+  it.each(['rfp.product-inquiry', 'proposal.product-quotation'])(
+    'traces a contract back to %s only through its own signing channel',
+    (target) => {
+      const document = model();
+      const reference = edge(
+        'references',
+        'contract.product-procurement',
+        target,
+      );
+      document.relationships.push(reference);
+      expect(validate(document).issues).toEqual([]);
+      const channel = requireContext(document, sourcing);
+      for (const parent of [undefined, payment]) {
+        channel.parentContextRef = parent;
+        expect(validate(document).issues).toContainEqual(
+          expect.objectContaining({
+            code: 'relationship.references.crossContext',
+            objectId: reference.id,
+          }),
+        );
+      }
+    },
+  );
+
   it.each([
     ['request.ghost', 'thing.product', 'relationship.endpoint.unresolved'],
     ['request.payment', 'request.payment', 'relationship.self'],
