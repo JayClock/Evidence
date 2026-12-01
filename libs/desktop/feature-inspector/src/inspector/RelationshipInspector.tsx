@@ -129,19 +129,6 @@ export function RelationshipInspector({
           角色化并反转依赖
         </Button>
       )}
-      <div className="flex flex-wrap gap-1">
-        <Button
-          type="button"
-          size="xs"
-          variant="ghost"
-          disabled={!quick}
-          onClick={() =>
-            quick?.deleteSelection({ kind: 'relationship', edgeId: edge.id })
-          }
-        >
-          删除关系
-        </Button>
-      </div>
     </section>
   );
 }

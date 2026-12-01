@@ -19,7 +19,10 @@ import { EditorScreen } from './EditorScreen';
 const editor = <EditorScreen rootPath="/models/procurement" />;
 const intentBar = () =>
   within(screen.getByRole('region', { name: '选区意图' }));
-const details = () => within(screen.getByRole('region', { name: '对象详情' }));
+const details = () =>
+  within(
+    document.querySelector<HTMLElement>('[data-region="right-inspector"]')!,
+  );
 
 describe('direct manipulation in the desktop editor', () => {
   it('locates warnings inside folded contracts and roleifies the selected dependency through the session', async () => {

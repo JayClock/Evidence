@@ -665,7 +665,7 @@ describe('EditorScreen', () => {
       await screen.findByLabelText('模型检查结果'),
     );
     expect(
-      screen.getByRole('region', { name: '对象详情' }),
+      screen.getByRole('region', { name: '工程总览' }),
     ).not.toContainElement(screen.getByLabelText('模型检查结果'));
     fireEvent.keyDown(window, { code: 'KeyX', altKey: true });
     expect(screen.queryByLabelText('模型检查结果')).toBeNull();
@@ -676,9 +676,10 @@ describe('EditorScreen', () => {
     render(<EditorScreen rootPath="/models/procurement" />);
     await readyCanvas();
 
-    const pane = screen.getByRole('region', { name: '对象详情' });
+    const pane = screen.getByRole('region', { name: '业务全景' });
+    expect(pane).toHaveAttribute('data-region', 'right-inspector');
     expect(
-      within(pane).getByRole('heading', { name: '对象详情' }),
+      within(pane).getByRole('heading', { name: '业务全景' }),
     ).toBeVisible();
 
     fireEvent.keyDown(window, { key: 'i', metaKey: true });

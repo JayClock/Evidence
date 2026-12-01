@@ -1,11 +1,21 @@
 import { useId, type ReactNode } from 'react';
-import { ArrowLeft } from 'lucide-react';
+import { ArrowLeft, MoreHorizontal } from 'lucide-react';
 
-import { Button } from '@evidence-poc/desktop-ui-kit';
+import {
+  Badge,
+  Button,
+  cn,
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuGroup,
+  DropdownMenuTrigger,
+} from '@evidence-poc/desktop-ui-kit';
 
 interface InspectorShellProps {
   title: string;
-  badge: string;
+  modeBadge: string;
+  devMode: boolean;
+  moreActions?: ReactNode;
   collapsed: boolean;
   onReturnToCanvas: () => void;
   returnOnEscape?: boolean;
@@ -14,7 +24,9 @@ interface InspectorShellProps {
 
 export const InspectorShell = ({
   title,
-  badge,
+  modeBadge,
+  devMode,
+  moreActions,
   collapsed,
   onReturnToCanvas,
   returnOnEscape = true,
@@ -23,6 +35,7 @@ export const InspectorShell = ({
   const headingId = useId();
   return (
     <section
+      data-region="right-inspector"
       aria-labelledby={headingId}
       inert={collapsed}
       onKeyDown={(event) => {
@@ -40,7 +53,10 @@ export const InspectorShell = ({
         event.preventDefault();
         onReturnToCanvas();
       }}
-      className="flex h-full min-h-0 flex-col bg-surface"
+      className={cn(
+        'flex h-full min-h-0 flex-col bg-surface',
+        devMode && 'border-l border-l-dev-accent',
+      )}
     >
       <header
         data-workbench-chrome=""
@@ -50,20 +66,45 @@ export const InspectorShell = ({
           <h2 id={headingId} className="truncate text-xs font-semibold">
             {title}
           </h2>
-          <span className="shrink-0 text-[10px] text-muted-foreground">
-            {badge}
-          </span>
+          <Badge
+            className={
+              devMode
+                ? 'border-dev-border bg-dev-subtle text-dev-accent'
+                : 'bg-muted text-secondary-foreground'
+            }
+          >
+            {modeBadge}
+          </Badge>
         </div>
-        <Button
-          type="button"
-          size="icon"
-          variant="ghost"
-          aria-label="返回画布"
-          title={returnOnEscape ? '返回画布（Esc）' : '返回画布'}
-          onClick={onReturnToCanvas}
-        >
-          <ArrowLeft aria-hidden="true" />
-        </Button>
+        <div className="flex shrink-0 items-center gap-1">
+          {moreActions && (
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="icon"
+                  aria-label="更多操作"
+                >
+                  <MoreHorizontal aria-hidden="true" />
+                </Button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="end" aria-label="更多操作">
+                <DropdownMenuGroup>{moreActions}</DropdownMenuGroup>
+              </DropdownMenuContent>
+            </DropdownMenu>
+          )}
+          <Button
+            type="button"
+            size="icon"
+            variant="ghost"
+            aria-label="返回画布"
+            title={returnOnEscape ? '返回画布（Esc）' : '返回画布'}
+            onClick={onReturnToCanvas}
+          >
+            <ArrowLeft aria-hidden="true" />
+          </Button>
+        </div>
       </header>
       <div className="flex min-h-0 min-w-0 flex-1 flex-col">{children}</div>
     </section>

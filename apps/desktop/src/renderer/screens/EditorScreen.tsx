@@ -310,7 +310,11 @@ const EditorWorkspace = ({
               >
                 <EditorDetailsRail
                   analysis={delivery.analysis}
-                  onPlayStory={playback.playCoreStory}
+                  onPlayStory={(storyId) =>
+                    storyId
+                      ? playback.selectFlow(storyId, 1)
+                      : playback.playCoreStory()
+                  }
                   state={state}
                   surfaces={surfaces}
                   modeling={modeling}

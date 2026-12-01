@@ -654,7 +654,7 @@ describe('Editor modeling and patch review', () => {
       return result;
     };
 
-    const inspector = screen.getByRole('region', { name: '对象详情' });
+    const inspector = screen.getByRole('region', { name: '业务全景' });
     const scenario = screen.getByLabelText('业务场景');
     fireEvent.keyDown(window, { key: '/' });
     expect(scenario).toHaveFocus();

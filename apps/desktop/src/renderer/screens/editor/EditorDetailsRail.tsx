@@ -7,7 +7,11 @@ import {
 } from '@evidence-poc/desktop-feature-canvas';
 import { InspectorShell } from '../../components/layout/InspectorShell';
 import { StoryDrawer } from '@evidence-poc/desktop-feature-story';
-import { RightInspector } from '@evidence-poc/desktop-feature-inspector';
+import { DropdownMenuItem } from '@evidence-poc/desktop-ui-kit';
+import {
+  RightInspector,
+  resolveInspectorHeaderMeta,
+} from '@evidence-poc/desktop-feature-inspector';
 import type { EditorSessionState } from '../../state/useEditorSession';
 import type { EditorSurfaces } from './useEditorSurfaces';
 import type { EditorModeling } from './useEditorModeling';
@@ -32,7 +36,7 @@ export const EditorDetailsRail = ({
   story: StoryPlaybackController;
   revealOnGraph: (nodeId: string) => void;
   analysis: LiveDeliveryPreview | null;
-  onPlayStory: () => void;
+  onPlayStory: (storyId?: string) => void;
   gateReport: SensorReport | null;
 }) => {
   const {
@@ -47,6 +51,11 @@ export const EditorDetailsRail = ({
     modeling;
   const { snapshot } = useDevOverlay();
   if (ledgerActive) return null;
+  const header = resolveInspectorHeaderMeta(
+    state.selection,
+    surfaces.devMode,
+    state.graph,
+  );
   const inspector = (
     <RightInspector
       ledgerHeaderAction={<DevModeDialogSlot />}
@@ -57,11 +66,15 @@ export const EditorDetailsRail = ({
       onPlayStory={onPlayStory}
       graph={state.graph}
       selection={state.selection}
-      showHeading={false}
       active={
         !rightRailCollapsed && (!selectedFlowId || storyTab === 'inspector')
       }
-      gateReport={gateReport}
+      gateReport={
+        gateReport && {
+          ...gateReport,
+          breakingChangeCount: gateReport.apiSummary?.breakingChangeCount,
+        }
+      }
       quickMutate={quickMutate}
       onSelectNode={revealOnGraph}
       selectionActions={
@@ -69,6 +82,7 @@ export const EditorDetailsRail = ({
           devMode={surfaces.devMode}
           graph={state.graph}
           selection={state.selection}
+          showDelete={false}
           onQuickMutate={quickMutate}
         />
       }
@@ -116,8 +130,20 @@ export const EditorDetailsRail = ({
     />
   ) : (
     <InspectorShell
-      title="对象详情"
-      badge={quickMutate && state.selection.kind !== 'none' ? '' : '只读'}
+      title={header.title}
+      modeBadge={header.modeBadge}
+      devMode={surfaces.devMode}
+      moreActions={
+        quickMutate &&
+        header.deleteLabel && (
+          <DropdownMenuItem
+            className="text-destructive"
+            onSelect={() => quickMutate.deleteSelection(state.selection)}
+          >
+            {header.deleteLabel}
+          </DropdownMenuItem>
+        )
+      }
       collapsed={rightRailCollapsed}
       onReturnToCanvas={returnToCanvas}
       returnOnEscape={patchReview.review === null && !threadOpen}

@@ -16,11 +16,11 @@ export function MultiSelectionSummary({
   const entities = ids.flatMap((id) => graph.getEntity(id) ?? []);
   const contextIds = [...new Set(entities.map(contextIdOf))];
   const contexts = contextIds.map((id) =>
-    id ? (graph.getEntity(id)?.label ?? id) : '未归属',
+    id ? (graph.getEntity(id)?.label ?? '上下文待明确') : '未归属',
   );
   return (
     <section className="flex flex-col gap-2" aria-label="多选摘要">
-      <h3 className="font-semibold">已选 {ids.length} 个对象</h3>
+      <h3 className="font-semibold">多选摘要</h3>
       <p>
         {contextIds.length === 1 && !contextIds[0]
           ? '所选对象均未归属上下文'

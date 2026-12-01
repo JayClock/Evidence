@@ -36,7 +36,6 @@ describe('RightInspector', () => {
       />,
     );
     const ledger = screen.getByRole('region', { name: '核心要素台账' });
-    expect(screen.getByRole('heading', { name: '对象详情' })).toBeVisible();
     expect(ledger).toHaveTextContent('依据待确认');
     expect(ledger).toHaveTextContent('按公式计算');
     expect(

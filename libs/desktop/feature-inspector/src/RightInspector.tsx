@@ -25,20 +25,19 @@ import { FulfillmentPairSection } from './inspector/FulfillmentPairSection';
 import { KeyDataLedgerSheet } from './inspector/KeyDataLedgerSheet';
 import { InvariantRulesSection } from './inspector/InvariantRulesSection';
 
-interface RightInspectorProps {
+export interface RightInspectorProps {
   devMode: boolean;
   ledgerHeaderAction?: React.ReactNode;
   routes?: readonly { entityRef: string; method: string; path: string }[];
   exposedCouplingCount?: number;
   onOpenDelivery?: () => void;
-  onPlayStory?: () => void;
-  /** The workspace shell can provide its own heading. */
-  showHeading?: boolean;
+  onPlayStory?: (storyId?: string) => void;
   active?: boolean;
   gateReport?: {
     blockCount: number;
     warnCount: number;
     isStageGateReady: boolean;
+    breakingChangeCount?: number;
   } | null;
   graph: DomainGraph;
   selection: ModelSelection;
@@ -46,6 +45,9 @@ interface RightInspectorProps {
   onSelectNode?: (id: string) => void;
   selectionActions?: React.ReactNode;
 }
+
+const paneClass =
+  'flex min-h-0 flex-1 flex-col gap-2.5 overflow-y-auto p-3 text-xs';
 
 const fieldValue = (entity: EntityAST, field: string): unknown =>
   (entity as unknown as Record<string, unknown>)[field];
@@ -58,7 +60,6 @@ export const RightInspector = ({
   exposedCouplingCount,
   onOpenDelivery,
   onPlayStory,
-  showHeading = true,
   active = true,
   gateReport = null,
   graph,
@@ -71,7 +72,7 @@ export const RightInspector = ({
     const edge = graph.getRelationship(selection.edgeId);
     if (edge)
       return (
-        <InspectorShell showHeading={showHeading}>
+        <div className={paneClass}>
           <RelationshipInspector
             devMode={devMode}
             graph={graph}
@@ -79,19 +80,19 @@ export const RightInspector = ({
             quick={quickMutate}
             onSelectNode={onSelectNode}
           />
-        </InspectorShell>
+        </div>
       );
   }
   if (selection.kind === 'entities') {
-    if (selection.nodeIds.length > 1)
+    if (graph.getEntity(selection.primaryId) && selection.nodeIds.length > 1)
       return (
-        <InspectorShell showHeading={showHeading}>
+        <div className={paneClass}>
           <MultiSelectionSummary
             graph={graph}
             ids={selection.nodeIds}
             actions={selectionActions}
           />
-        </InspectorShell>
+        </div>
       );
     const entity = graph.getEntity(selection.primaryId);
     if (entity)
@@ -102,7 +103,6 @@ export const RightInspector = ({
           routes={routes}
           ledgerHeaderAction={ledgerHeaderAction}
           entity={entity}
-          showHeading={showHeading}
           active={active}
           graph={graph}
           quickMutate={quickMutate}
@@ -111,7 +111,7 @@ export const RightInspector = ({
       );
   }
   return (
-    <InspectorShell showHeading={showHeading}>
+    <div className={paneClass}>
       {devMode ? (
         <>
           <InspectorOverview graph={graph} gateReport={gateReport} />
@@ -127,7 +127,7 @@ export const RightInspector = ({
       ) : (
         <BusinessOverview graph={graph} onPlayStory={onPlayStory} />
       )}
-    </InspectorShell>
+    </div>
   );
 };
 
@@ -139,7 +139,6 @@ function BusinessOverview({
   const stories = graph.document.stories.filter(isBusinessStory);
   return (
     <>
-      <h3 className="font-semibold">业务全景</h3>
       <section>
         <h4>合同上下文</h4>
         <ul>
@@ -154,7 +153,7 @@ function BusinessOverview({
         </ul>
       </section>
       {!!stories.length && onPlayStory && (
-        <Button variant="outline" size="sm" onClick={onPlayStory}>
+        <Button variant="outline" size="sm" onClick={() => onPlayStory?.()}>
           放映核心故事
         </Button>
       )}
@@ -216,7 +215,6 @@ const SelectedInspector = ({
   ledgerHeaderAction,
   routes,
   entity,
-  showHeading,
   active,
   graph,
   selection,
@@ -224,7 +222,6 @@ const SelectedInspector = ({
 }: RightInspectorProps & {
   selection: Extract<ModelSelection, { kind: 'entities' }>;
   entity: EntityAST;
-  showHeading: boolean;
   active: boolean;
 }) => {
   const [studioOpen, setStudioOpen] = useState(false);
@@ -254,25 +251,7 @@ const SelectedInspector = ({
 
   return (
     <>
-      <InspectorShell
-        showHeading={showHeading}
-        footer={
-          !devMode || attributeCount === 0 ? undefined : (
-            <Button
-              type="button"
-              size="sm"
-              variant="outline"
-              className="w-full justify-between"
-              onClick={() => setStudioOpen(true)}
-            >
-              <span className="truncate">查看核心要素台账</span>
-              <kbd className="shrink-0 text-[10px] text-muted-foreground">
-                Alt+L
-              </kbd>
-            </Button>
-          )
-        }
-      >
+      <div className={paneClass}>
         {devMode && (
           <div className="flex min-w-0 items-baseline gap-2 text-muted-foreground">
             <span>对象编号</span>
@@ -328,17 +307,23 @@ const SelectedInspector = ({
             quickMutate={quickMutate}
           />
         )}
-        {quickMutate && (
+      </div>
+      {devMode && attributeCount > 0 && (
+        <footer className="shrink-0 border-t border-border bg-background p-2.5">
           <Button
             type="button"
-            variant="ghost"
-            size="xs"
-            onClick={() => quickMutate.deleteSelection(selection)}
+            size="sm"
+            variant="outline"
+            className="w-full justify-between"
+            onClick={() => setStudioOpen(true)}
           >
-            删除对象
+            <span className="truncate">查看核心要素台账</span>
+            <kbd className="shrink-0 text-[10px] text-muted-foreground">
+              Alt+L
+            </kbd>
           </Button>
-        )}
-      </InspectorShell>
+        </footer>
+      )}
       {devMode && active && studioOpen ? (
         <KeyDataLedgerSheet
           headerAction={ledgerHeaderAction}
@@ -351,32 +336,6 @@ const SelectedInspector = ({
     </>
   );
 };
-
-const InspectorShell = ({
-  children,
-  footer,
-  showHeading,
-}: {
-  children: React.ReactNode;
-  footer?: React.ReactNode;
-  showHeading: boolean;
-}) => (
-  <aside className="flex h-full min-h-0 w-full flex-col bg-surface">
-    {showHeading ? (
-      <h2 className="border-b border-border px-3 py-2 text-[10px] tracking-wide text-muted-foreground uppercase">
-        对象详情
-      </h2>
-    ) : null}
-    <div className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto px-4 py-3 text-xs">
-      {children}
-    </div>
-    {footer === undefined ? null : (
-      <div className="flex h-12 shrink-0 items-center border-t border-border px-4">
-        {footer}
-      </div>
-    )}
-  </aside>
-);
 
 function BusinessCard({
   entity,

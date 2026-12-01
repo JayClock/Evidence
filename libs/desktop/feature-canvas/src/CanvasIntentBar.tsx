@@ -35,6 +35,7 @@ import {
 import { ResponsibleRoleMenu } from './ResponsibleRoleMenu';
 
 export interface SelectionActionsProps {
+  showDelete?: boolean;
   devMode: boolean;
   graph: DomainGraph;
   selection: ModelSelection;
@@ -56,23 +57,25 @@ const selectionLabels: Record<SelectionOperatorName, string> = {
 };
 
 export function CanvasSelectionActions({
+  showDelete = true,
   devMode,
   graph,
   selection,
   onQuickMutate: quick,
   onViewLedger,
 }: SelectionActionsProps) {
-  const remove = (label: string) => (
-    <Button
-      type="button"
-      variant="ghost"
-      size="xs"
-      disabled={!quick}
-      onClick={() => quick?.deleteSelection(selection)}
-    >
-      {label}
-    </Button>
-  );
+  const remove = (label: string) =>
+    showDelete && (
+      <Button
+        type="button"
+        variant="ghost"
+        size="xs"
+        disabled={!quick}
+        onClick={() => quick?.deleteSelection(selection)}
+      >
+        {label}
+      </Button>
+    );
   if (selection.kind === 'relationship') {
     const edge = graph.getRelationship(selection.edgeId);
     if (!edge) return null;

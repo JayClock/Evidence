@@ -1,4 +1,5 @@
-export { RightInspector } from './RightInspector.js';
+export { resolveInspectorHeaderMeta } from './inspector/inspectorHeaderMeta.js';
+export { RightInspector, type RightInspectorProps } from './RightInspector.js';
 export { AttributeDataGrid } from './inspector/AttributeDataGrid.js';
 export { ApiFieldBadge } from './inspector/ApiFieldBadge.js';
 export {
