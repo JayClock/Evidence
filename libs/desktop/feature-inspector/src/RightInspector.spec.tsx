@@ -6,6 +6,7 @@ import {
   createModelSession,
 } from '@evidence-poc/evidence-model-core';
 
+import { resolveInspectorHeaderMeta } from './inspector/inspectorHeaderMeta';
 import { RightInspector } from './RightInspector';
 import { createDesktopFixture } from '@evidence-poc/desktop-testing';
 
@@ -291,11 +292,74 @@ describe('RightInspector', () => {
     ).toBeInTheDocument();
   });
 
-  it('rejects an unknown selection without crashing', () => {
-    setup('evidence.missing').renderInspector();
+  it.each([
+    [true, 0, 0, 'PASS'],
+    [true, 1, 0, 'WARN'],
+    [false, 0, 0, 'WARN'],
+    [false, 1, 2, 'BLOCK'],
+  ] as const)(
+    'combines readiness, direct coupling and compatibility into the gate',
+    (isStageGateReady, exposedCouplingCount, breakingChangeCount, status) => {
+      const open = vi.fn();
+      render(
+        <RightInspector
+          devMode
+          graph={createDomainGraph(createDesktopFixture())}
+          selection={{ kind: 'none' }}
+          exposedCouplingCount={exposedCouplingCount}
+          gateReport={{
+            blockCount: 0,
+            warnCount: 0,
+            isStageGateReady,
+            breakingChangeCount,
+          }}
+          routes={[]}
+          onOpenDelivery={open}
+        />,
+      );
+      const gate = screen.getByRole('region', { name: 'API 阶段门禁' });
+      expect(gate).toHaveTextContent(status);
+      expect(gate).toHaveTextContent(
+        `routes: 0 endpoints · oasdiff: ${breakingChangeCount} breaking`,
+      );
+      fireEvent.click(screen.getByRole('button', { name: '打开工程交付中心' }));
+      expect(open).toHaveBeenCalledOnce();
+    },
+  );
 
-    expect(
-      screen.getByRole('region', { name: 'API 阶段门禁' }),
-    ).toBeInTheDocument();
-  });
+  it.each([false, true])(
+    'falls back to the overview header and body for a stale selection (devMode=%s)',
+    (devMode) => {
+      const graph = createDomainGraph(createDesktopFixture());
+      for (const selection of [
+        {
+          kind: 'entities',
+          primaryId: 'missing',
+          nodeIds: ['missing'],
+          attributeName: null,
+        },
+        { kind: 'relationship', edgeId: 'gone' },
+      ] as const) {
+        expect(
+          resolveInspectorHeaderMeta(selection, devMode, graph),
+        ).toMatchObject({
+          title: devMode ? '工程总览' : '业务全景',
+          deleteLabel: undefined,
+        });
+        const view = render(
+          <RightInspector
+            graph={graph}
+            selection={selection}
+            devMode={devMode}
+          />,
+        );
+        expect(
+          screen.getByRole('region', {
+            name: devMode ? 'API 阶段门禁' : '核心业务故事',
+          }),
+        ).toBeVisible();
+        view.unmount();
+      }
+    },
+  );
 });

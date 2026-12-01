@@ -36,6 +36,52 @@ import {
 } from '../../../tests/editorScreenFixture';
 
 describe('Editor playback', () => {
+  it('opens the selected branch from the business overview and embeds only the inspector body in the story', async () => {
+    const doc = createDesktopStoryFixture();
+    const [primary] = doc.stories;
+    doc.stories.push(
+      {
+        ...primary,
+        id: 'late-delivery',
+        kind: 'breach_branch',
+        title: '逾期交付',
+        forkedFrom: { storyId: primary.id, stepId: primary.steps[0].id },
+        steps: [],
+      },
+      { ...primary, id: 'rejected', kind: 'negative', title: '被拒请求' },
+    );
+    const api = readyProject(doc);
+    api.story.load = vi.fn(async ({ preferredFlowId }) =>
+      storySnapshot(resolveStoryTraces(doc), preferredFlowId),
+    );
+    const { container } = render(
+      <EditorScreen rootPath="/models/procurement" />,
+    );
+    await readyCanvas();
+    const overview = within(screen.getByRole('region', { name: '业务全景' }));
+    expect(
+      overview.getByRole('button', { name: /采购履约流/ }),
+    ).toHaveTextContent('3 步');
+    expect(overview.queryByText('被拒请求')).toBeNull();
+    fireEvent.click(overview.getByRole('button', { name: /逾期交付.*分支/ }));
+    const drawer = within(
+      await screen.findByRole('region', { name: '业务故事' }),
+    );
+    expect(drawer.getByRole('heading', { name: '逾期交付' })).toBeVisible();
+    await waitFor(() =>
+      expect(api.story.load).toHaveBeenCalledWith(
+        expect.objectContaining({ preferredFlowId: 'late-delivery' }),
+      ),
+    );
+    fireEvent.mouseDown(drawer.getByRole('tab', { name: '对象详情' }), {
+      button: 0,
+    });
+    expect(drawer.getByRole('tabpanel', { name: '对象详情' })).toBeVisible();
+    expect(
+      container.querySelector('[data-region="right-inspector"]'),
+    ).toBeNull();
+  });
+
   it('suspends architecture rendering during playback and restores the selected layer on exit', async () => {
     const api = readyProject(createDesktopStoryFixture());
     const { container } = render(

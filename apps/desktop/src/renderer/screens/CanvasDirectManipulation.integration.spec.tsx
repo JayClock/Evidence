@@ -19,10 +19,13 @@ import { EditorScreen } from './EditorScreen';
 const editor = <EditorScreen rootPath="/models/procurement" />;
 const intentBar = () =>
   within(screen.getByRole('region', { name: '选区意图' }));
-const details = () =>
-  within(
-    document.querySelector<HTMLElement>('[data-region="right-inspector"]')!,
+const details = () => {
+  const rail = document.querySelector<HTMLElement>(
+    '[data-region="right-inspector"]',
   );
+  if (!rail) throw new Error('Inspector is missing from the editor');
+  return within(rail);
+};
 
 describe('direct manipulation in the desktop editor', () => {
   it('locates warnings inside folded contracts and roleifies the selected dependency through the session', async () => {
@@ -52,11 +55,10 @@ describe('direct manipulation in the desktop editor', () => {
       key: 'Escape',
     });
     expect(api.calls.persistence).toHaveLength(0);
-    const edge = container.querySelector(
-      '[data-edge-id="relation.carrier-2"]',
-    )!;
-    fireEvent.contextMenu(edge);
-    fireEvent.click(screen.getByRole('menuitem', { name: '角色化并反转依赖' }));
+    const alert = within(
+      details().getByRole('region', { name: '未隔离跨合同直连' }),
+    );
+    fireEvent.click(alert.getByRole('button', { name: '角色化并反转依赖' }));
     const review = await screen.findByRole('region', { name: '模型修改复核' });
     expect(api.calls.persistence).toHaveLength(0);
     expect(review).toHaveTextContent('roleify_and_invert_dependency');
@@ -96,6 +98,43 @@ describe('direct manipulation in the desktop editor', () => {
     expect(
       container.querySelector('[data-evolution-socket]'),
     ).toHaveTextContent('能力插槽');
+  });
+
+  it('navigates a business relationship by its labeled endpoint and deletes the selected object from the header', async () => {
+    const doc = createDesktopFixture();
+    const edge = doc.relationships.find((edge) => edge.kind === 'references');
+    if (!edge)
+      throw new Error('Expected a reference in the procurement fixture');
+    edge.notes = '核对交付回执后办理验收。';
+    const api = readyProject(doc);
+    const { container } = render(editor);
+    await readyCanvas();
+    const hit = container.querySelector(`[data-edge-hit="${edge.id}"]`);
+    if (!hit) throw new Error('Reference is missing from the canvas');
+    fireEvent.click(hit);
+    const relation = screen.getByRole('region', { name: '业务关系' });
+    expect(relation).toHaveTextContent(edge.notes);
+    expect(relation).not.toHaveTextContent(/references|primary|evidence\./);
+    fireEvent.click(
+      within(relation).getByRole('button', { name: '交付确认（商品采购）' }),
+    );
+    const inspector = within(screen.getByRole('region', { name: '对象详情' }));
+    expect(inspector.getByRole('textbox', { name: '业务名称' })).toHaveValue(
+      '交付确认',
+    );
+    expect(inspector.queryByRole('button', { name: '删除对象' })).toBeNull();
+    fireEvent.keyDown(inspector.getByRole('button', { name: '更多操作' }), {
+      key: 'ArrowDown',
+    });
+    fireEvent.click(screen.getByRole('menuitem', { name: '删除对象' }));
+    expect(
+      api.calls.persistence.at(-1)?.document.entities.map((e) => e.id),
+    ).not.toContain(edge.sourceRef);
+    expect(screen.getByRole('region', { name: '业务全景' })).toBeVisible();
+    fireEvent.keyDown(window, { key: 'z', metaKey: true });
+    expect(
+      container.querySelector(`[data-node-id="${edge.sourceRef}"]`),
+    ).toBeInTheDocument();
   });
 
   it('routes edge labels, cardinality and deletion through the same undo stack and restores the route', async () => {
@@ -270,6 +309,9 @@ describe('direct manipulation in the desktop editor', () => {
       fireEvent.click(screen.getByRole('button', { name: /^商品询价（/ }), {
         ctrlKey: true,
       });
+      expect(
+        screen.getByRole('region', { name: '已选 2 个对象' }),
+      ).toHaveTextContent('Dev Mode');
       const summary = within(
         details().getByRole('region', { name: '多选摘要' }),
       );
