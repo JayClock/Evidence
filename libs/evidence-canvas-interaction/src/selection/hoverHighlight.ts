@@ -8,10 +8,8 @@ import type { DomainGraphLayout } from '../layout/types.js';
 export interface HighlightInput {
   graph: DomainGraph;
   layout: DomainGraphLayout;
-  /** Hovered or keyboard-focused business object. */
+  /** The selected business object. */
   activeNodeId?: string | null;
-  activeEdgeId?: string | null;
-  activeContextId?: string | null;
 }
 
 export interface HighlightResult {
@@ -21,8 +19,6 @@ export interface HighlightResult {
   /** True when the renderer should apply the dim mask. */
   dimmed: boolean;
   activeNodeId: string | null;
-  activeEdgeId: string | null;
-  activeContextId: string | null;
 }
 
 const EMPTY: ReadonlySet<string> = new Set<string>();
@@ -33,8 +29,6 @@ export const emptyHighlight = (): HighlightResult => ({
   contextIds: EMPTY,
   dimmed: false,
   activeNodeId: null,
-  activeEdgeId: null,
-  activeContextId: null,
 });
 
 const contextChain = (
@@ -69,150 +63,53 @@ function includeFulfillmentChain(
   }
 }
 
-/** Emphasise the selected node's neighbourhood, an edge's endpoints, or a context subtree. */
+/** Highlight the selected node's neighbours, responsibilities and local fulfillment chain. */
 export const computeHighlight = ({
   graph,
   layout,
   activeNodeId = null,
-  activeEdgeId = null,
-  activeContextId = null,
 }: HighlightInput): HighlightResult => {
+  if (activeNodeId === null) return emptyHighlight();
+
+  const node = layout.nodeById.get(activeNodeId);
+  const context = layout.contextGroupById.get(activeNodeId);
+  if (node === undefined && context === undefined)
+    return { ...emptyHighlight(), activeNodeId };
+
   const nodeIds = new Set<string>();
   const edgeIds = new Set<string>();
   const contextIds = new Set<string>();
-
-  if (activeNodeId !== null) {
-    const node = layout.nodeById.get(activeNodeId);
-    const context = layout.contextGroupById.get(activeNodeId);
-
-    if (node === undefined && context === undefined) {
-      return {
-        ...emptyHighlight(),
-        activeNodeId,
-      };
-    }
-
-    const include = (id: string) => {
-      if (layout.contextGroupById.has(id)) contextIds.add(id);
-      else nodeIds.add(id);
-    };
-    include(activeNodeId);
-    for (const id of contextChain(graph, node?.contextId ?? context?.contextId))
-      contextIds.add(id);
-    for (const edge of layout.edges) {
-      if (edge.sourceRef !== activeNodeId && edge.targetRef !== activeNodeId)
-        continue;
-      edgeIds.add(edge.relationshipId);
-      include(
-        edge.sourceRef === activeNodeId ? edge.targetRef : edge.sourceRef,
-      );
-    }
-
-    for (const link of layout.responsibilityLinks) {
-      if (link.roleId === activeNodeId) {
-        nodeIds.add(link.sourceRef);
-      } else if (link.sourceRef === activeNodeId) {
-        nodeIds.add(link.roleId);
-      }
-    }
-
-    const entity = node?.entity;
-    if (
-      entity?.kind === 'fulfillment_request' ||
-      entity?.kind === 'fulfillment_confirmation' ||
-      (entity?.category === 'role' && entity.kind === 'evidence')
-    )
-      includeFulfillmentChain(graph, activeNodeId, nodeIds, edgeIds);
-
-    return {
-      nodeIds,
-      edgeIds,
-      contextIds,
-      dimmed: true,
-      activeNodeId,
-      activeEdgeId: null,
-      activeContextId: null,
-    };
-  }
-
-  if (activeEdgeId !== null) {
-    const edge = layout.edgeById.get(activeEdgeId);
-
-    if (edge === undefined) {
-      return { ...emptyHighlight(), activeEdgeId };
-    }
-
+  const include = (id: string) => {
+    if (layout.contextGroupById.has(id)) contextIds.add(id);
+    else nodeIds.add(id);
+  };
+  include(activeNodeId);
+  for (const id of contextChain(graph, node?.contextId ?? context?.contextId))
+    contextIds.add(id);
+  for (const edge of layout.edges) {
+    if (edge.sourceRef !== activeNodeId && edge.targetRef !== activeNodeId)
+      continue;
     edgeIds.add(edge.relationshipId);
-    nodeIds.add(edge.sourceRef);
-    nodeIds.add(edge.targetRef);
-
-    for (const endpoint of [edge.sourceRef, edge.targetRef]) {
-      const contextId =
-        layout.nodeById.get(endpoint)?.contextId ??
-        layout.contextGroupById.get(endpoint)?.contextId;
-
-      for (const id of contextChain(graph, contextId)) {
-        contextIds.add(id);
-      }
-    }
-
-    return {
-      nodeIds,
-      edgeIds,
-      contextIds,
-      dimmed: true,
-      activeNodeId: null,
-      activeEdgeId,
-      activeContextId: null,
-    };
+    include(edge.sourceRef === activeNodeId ? edge.targetRef : edge.sourceRef);
   }
 
-  if (activeContextId !== null) {
-    const group = layout.contextGroupById.get(activeContextId);
-
-    if (group === undefined) {
-      return { ...emptyHighlight(), activeContextId };
+  for (const link of layout.responsibilityLinks) {
+    if (link.roleId === activeNodeId) {
+      nodeIds.add(link.sourceRef);
+    } else if (link.sourceRef === activeNodeId) {
+      nodeIds.add(link.roleId);
     }
-
-    const contextQueue = [activeContextId];
-    const visitedContexts = new Set<string>();
-
-    while (contextQueue.length > 0) {
-      const contextId = contextQueue.shift()!;
-
-      if (visitedContexts.has(contextId)) {
-        continue;
-      }
-
-      visitedContexts.add(contextId);
-      contextIds.add(contextId);
-
-      const current = layout.contextGroupById.get(contextId);
-      contextQueue.push(...(current?.childContextIds ?? []));
-
-      for (const nodeId of current?.nodeIds ?? []) {
-        nodeIds.add(nodeId);
-      }
-    }
-
-    for (const edge of layout.edges) {
-      if (nodeIds.has(edge.sourceRef) && nodeIds.has(edge.targetRef)) {
-        edgeIds.add(edge.relationshipId);
-      }
-    }
-
-    return {
-      nodeIds,
-      edgeIds,
-      contextIds,
-      dimmed: true,
-      activeNodeId: null,
-      activeEdgeId: null,
-      activeContextId,
-    };
   }
 
-  return emptyHighlight();
+  const entity = node?.entity;
+  if (
+    entity?.kind === 'fulfillment_request' ||
+    entity?.kind === 'fulfillment_confirmation' ||
+    (entity?.category === 'role' && entity.kind === 'evidence')
+  )
+    includeFulfillmentChain(graph, activeNodeId, nodeIds, edgeIds);
+
+  return { nodeIds, edgeIds, contextIds, dimmed: true, activeNodeId };
 };
 
 export const isNodeDimmed = (

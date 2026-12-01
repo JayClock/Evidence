@@ -71,7 +71,7 @@ export const FulfillmentEdge = ({ data }: EdgeProps<FulfillmentFlowEdge>) => {
           ? FLOW_HIGHLIGHT_STYLES[progress]
           : stepMuted
             ? FLOW_HIGHLIGHT_STYLES.flowStepDimOpacity
-            : dimmed
+            : dimmed && !hovered
               ? 0.16
               : 1;
   const interactive = !outOfScope;

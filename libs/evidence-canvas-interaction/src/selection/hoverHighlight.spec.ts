@@ -15,13 +15,15 @@ import {
 const { graph, layout } = createFixtureModel();
 
 describe('computeHighlight', () => {
-  it('returns an empty, undimmed result without a target', () => {
-    const highlight = computeHighlight({ graph, layout });
+  it('leaves nodes, edges and contexts undimmed without a selection', () => {
+    const highlight = computeHighlight({ graph, layout, activeNodeId: null });
 
-    expect(highlight.nodeIds.size).toBe(0);
-    expect(highlight.dimmed).toBe(false);
+    expect(highlight).toEqual(emptyHighlight());
     expect(isNodeDimmed(highlight, 'evidence.delivery-request')).toBe(false);
-    expect(emptyHighlight().dimmed).toBe(false);
+    expect(isEdgeDimmed(highlight, 'relation.buyer-plays-role')).toBe(false);
+    expect(isContextDimmed(highlight, 'context.product-procurement')).toBe(
+      false,
+    );
   });
 
   it('emphasises a request’s confirmation chain alongside its immediate neighbours', () => {
@@ -75,6 +77,7 @@ describe('computeHighlight', () => {
       ['confirmation.shared', first],
       ['confirmation.shared', 'request.second'],
       [request, role],
+      ['evidence.rfp', first], // Evidence in a different context cites this chain.
     ] as const)
       doc.relationships.push({
         type: 'relationship',
@@ -114,6 +117,7 @@ describe('computeHighlight', () => {
       ])
         expect(edgeIds.has(id)).toBe(true);
       expect(nodeIds.has('evidence.rfp')).toBe(false);
+      expect(edgeIds.has(`evidence.rfp-${first}`)).toBe(false);
     }
   });
 
@@ -126,53 +130,16 @@ describe('computeHighlight', () => {
 
     expect(highlight.nodeIds.has('participant.buyer')).toBe(true);
     expect(highlight.nodeIds.has('evidence.procurement-contract')).toBe(true);
+    expect(highlight.nodeIds.has('evidence.delivery-confirmation')).toBe(true);
+    expect(isNodeDimmed(highlight, 'evidence.delivery-request')).toBe(true);
   });
 
-  it('emphasises an edge with both endpoints', () => {
-    const highlight = computeHighlight({
-      graph,
-      layout,
-      activeEdgeId: 'relation.note-references-confirmation',
+  it('leaves the graph undimmed when the selected node is missing from the layout', () => {
+    expect(
+      computeHighlight({ graph, layout, activeNodeId: 'missing' }),
+    ).toEqual({
+      ...emptyHighlight(),
+      activeNodeId: 'missing',
     });
-
-    expect([...highlight.nodeIds].sort()).toEqual([
-      'evidence.delivery-confirmation',
-      'evidence.delivery-note',
-    ]);
-    expect([...highlight.edgeIds]).toEqual([
-      'relation.note-references-confirmation',
-    ]);
-    expect(highlight.contextIds.has('context.product-procurement')).toBe(true);
-    expect(highlight.contextIds.has('context.product-sourcing')).toBe(false);
-  });
-
-  it('emphasises a context subtree and only its internal edges', () => {
-    const highlight = computeHighlight({
-      graph,
-      layout,
-      activeContextId: 'context.product-catalog',
-    });
-
-    expect([...highlight.contextIds]).toEqual(['context.product-catalog']);
-    expect([...highlight.nodeIds].sort()).toEqual([
-      'participant.product',
-      'thing.inventory',
-    ]);
-    expect(highlight.edgeIds.size).toBe(0);
-    expect(isContextDimmed(highlight, 'context.product-procurement')).toBe(
-      true,
-    );
-  });
-
-  it('degrades gracefully for unknown ids', () => {
-    expect(
-      computeHighlight({ graph, layout, activeNodeId: 'missing' }).nodeIds.size,
-    ).toBe(0);
-    expect(
-      computeHighlight({ graph, layout, activeEdgeId: 'missing' }).dimmed,
-    ).toBe(false);
-    expect(
-      computeHighlight({ graph, layout, activeContextId: 'missing' }).dimmed,
-    ).toBe(false);
   });
 });

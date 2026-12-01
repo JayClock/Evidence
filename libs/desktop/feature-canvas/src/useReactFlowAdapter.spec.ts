@@ -41,6 +41,17 @@ const convert = (
   });
 
 describe('convertLayoutToReactFlow', () => {
+  it('marks only the hovered edge and leaves the unselected canvas undimmed', () => {
+    const hoveredEdgeId = 'relation.buyer-plays-role';
+    const { nodes, edges } = convert({ hoveredEdgeId });
+
+    expect(
+      edges.filter((edge) => edge.data?.hovered).map((edge) => edge.id),
+    ).toEqual([hoveredEdgeId]);
+    for (const { data } of [...nodes, ...edges])
+      expect(data).toMatchObject({ highlighted: false, dimmed: false });
+  });
+
   it('lets the flow own the highlight, edge layering and the two levels of dimming', () => {
     const doc = createDesktopStoryFixture();
     const story = doc.stories[0]!;

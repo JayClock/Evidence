@@ -411,9 +411,8 @@ const CanvasSurface = ({
             graph: visibleGraph,
             layout,
             activeNodeId: focusNodeId,
-            activeEdgeId: hoveredEdgeId,
           }),
-    [flowHighlight, visibleGraph, layout, focusNodeId, hoveredEdgeId],
+    [flowHighlight, visibleGraph, layout, focusNodeId],
   );
 
   const { nodes, edges } = useMemo(

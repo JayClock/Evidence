@@ -25,6 +25,7 @@ import {
 import { createDesktopFixture } from '@evidence-poc/desktop-testing';
 import { createDesktopStoryFixture } from '@evidence-poc/desktop-testing/story';
 import { CanvasViewport } from './CanvasViewport';
+import { EDGE_STYLES } from './colors';
 import { createDiagnosticIndex } from './diagnosticIndex';
 import { formatFlowSequences, longestSegmentMidpoint } from './edgeLabels';
 
@@ -71,6 +72,15 @@ const setup = (
 const viewportTransform = (container: HTMLElement): string =>
   (container.querySelector('.react-flow__viewport') as HTMLElement).style
     .transform;
+
+const expectUndimmedCanvas = (container: HTMLElement) => {
+  for (const node of container.querySelectorAll(
+    '[data-node-id], [data-context-id]',
+  ))
+    expect(node).toHaveClass('opacity-100');
+  for (const edge of container.querySelectorAll('[data-edge-id]'))
+    expect(edge).toHaveAttribute('opacity', '1');
+};
 
 /*
  * React Flow measures the pane and every node before it can route an edge, and
@@ -672,6 +682,100 @@ describe('CanvasViewport', () => {
       card('evidence.request').querySelector('[data-flow-badge]'),
     ).toBeNull();
     expect(card('evidence.dispute')).toHaveTextContent('救济终点 · 仲裁');
+  });
+
+  it('thickens only the hovered edge and shows its label until the pointer leaves', () => {
+    const { container } = setup();
+    const edge = container.querySelector(
+      '[data-edge-id="relation.buyer-plays-role"]',
+    )!;
+    const line = edge.querySelector('[data-edge-line]')!;
+
+    fireEvent.mouseEnter(line);
+    expectUndimmedCanvas(container);
+    expect([
+      ...container.querySelectorAll(
+        `[data-edge-line][stroke-width="${EDGE_STYLES.activeWidth}"]`,
+      ),
+    ]).toEqual([line]);
+    expect(
+      edge.querySelector('[data-responsibility-popover]'),
+    ).toHaveTextContent('采购方企业扮演采购方');
+
+    fireEvent.mouseLeave(line);
+    expect(line).toHaveAttribute('stroke-width', String(EDGE_STYLES.width));
+    expect(edge.querySelector('[data-responsibility-popover]')).toBeNull();
+  });
+
+  it('shows a dimmed edge at full opacity for inspection without changing the selected neighbourhood', () => {
+    const { container } = setup({
+      selection: { nodeId: 'evidence.request', attributeName: null },
+    });
+    const edge = container.querySelector(
+      '[data-edge-id="relation.buyer-plays-role"]',
+    )!;
+    const line = edge.querySelector('[data-edge-line]')!;
+    expect(edge).toHaveAttribute('opacity', '0.16');
+
+    fireEvent.mouseEnter(line);
+    expect(edge).toHaveAttribute('opacity', '1');
+    expect(
+      edge.querySelector('[data-responsibility-popover]'),
+    ).toHaveTextContent('采购方企业扮演采购方');
+    expect(container.querySelector('[data-node-id="role.buyer"]')).toHaveClass(
+      'opacity-20',
+    );
+    expect(
+      container.querySelector(
+        '[data-edge-line="relation.confirmation-references-request"]',
+      ),
+    ).toHaveAttribute('stroke', EDGE_STYLES.incoming);
+
+    fireEvent.mouseLeave(line);
+    expect(edge).toHaveAttribute('opacity', '0.16');
+    expect(edge.querySelector('[data-responsibility-popover]')).toBeNull();
+  });
+
+  it('reveals the source list of a folded edge on hover or keyboard focus', () => {
+    const model = createDesktopFixture();
+    for (const sourceRef of ['evidence.request', 'evidence.confirmation'])
+      model.relationships.push({
+        type: 'relationship',
+        kind: 'references',
+        id: `${sourceRef}-inventory`,
+        sourceRef,
+        targetRef: 'thing.inventory',
+        label: '引用库存',
+      });
+    const graph = createDomainGraph(model);
+    const projection = collapseContextProjection({
+      graph,
+      collapsedContextIds: new Set(['context.procurement']),
+    });
+    const { container } = setup({
+      document: model,
+      graph,
+      projection,
+      layout: computeFulfillmentLayout(
+        projection.graph,
+        'standard',
+        projection.placeholders,
+      ),
+    });
+    const edge = screen.getByLabelText(/引用：交付确认.*交付请求/);
+    const line = edge.querySelector('[data-edge-line]')!;
+    const list = () => screen.queryByRole('list', { name: '已收起的关联对象' });
+
+    fireEvent.mouseEnter(line);
+    expect(list()).toHaveTextContent('交付确认（Delivery Confirmation）');
+    expect(list()).toHaveTextContent('交付请求（Delivery Request）');
+    expectUndimmedCanvas(container);
+    fireEvent.mouseLeave(line);
+    expect(list()).toBeNull();
+    fireEvent.focus(edge);
+    expect(list()).toBeVisible();
+    fireEvent.blur(edge);
+    expect(list()).toBeNull();
   });
 
   it('prioritizes the hovered node over selection, colors its edges, and restores selection on leave', () => {
