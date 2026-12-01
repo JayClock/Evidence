@@ -68,30 +68,7 @@ export interface ResponsibilityLink {
   kind: 'contract_party' | 'responsibility';
 }
 
-export interface FulfillmentGroupRegion {
-  requestId: string;
-  label: string;
-  contextId: string | null;
-  nodeIds: readonly string[];
-  /** Absolute frame around the request and its locally placed results. */
-  box: Rect;
-}
-
-export interface TimelineTrack {
-  sourceId: string;
-  /** Evidence contributing the period and its moments. */
-  nodeIds: readonly string[];
-  contextId: string | null;
-  /** World coordinates below the evidence row. */
-  y: number;
-  startX: number;
-  endX: number;
-  momentXs: readonly number[];
-}
-
 export interface DomainGraphLayout {
-  fulfillmentGroups: readonly FulfillmentGroupRegion[];
-  timelines: readonly TimelineTrack[];
   bounds: Rect;
   nodes: readonly LayoutNode[];
   nodeById: ReadonlyMap<string, LayoutNode>;

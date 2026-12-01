@@ -44,8 +44,6 @@ export {
   type SerializableGraphLayout,
 } from './layout/serializable.js';
 export type {
-  FulfillmentGroupRegion,
-  TimelineTrack,
   CanvasViewMode,
   ContextLayoutGroup,
   DomainGraphLayout,

@@ -33,9 +33,6 @@ describe('toSerializableLayout', () => {
     expect(JSON.parse(JSON.stringify(persisted))).toEqual(persisted);
     expect(persisted.edges).toEqual(computed.edges);
     expect(persisted.fulfillmentPairs).toEqual(computed.fulfillmentPairs);
-    expect(persisted.fulfillmentGroups).toEqual(computed.fulfillmentGroups);
-    expect(persisted.timelines).toEqual(computed.timelines);
-    expect(persisted.timelines.length).toBeGreaterThan(0);
   });
   it('has zero extent when empty', () => {
     expect(EMPTY_GRAPH_LAYOUT.nodes).toEqual([]);

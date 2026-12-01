@@ -3,16 +3,15 @@ import {
   stableTopologicalOrder,
   type DomainGraph,
 } from '@evidence-poc/evidence-model-core';
-import {
-  isContractEntity,
-  isEvidenceEntity,
-  isFulfillmentConfirmation,
-  type EvidenceEntityAST,
-} from '@evidence-poc/evidence-schema';
+import { isContractEntity } from '@evidence-poc/evidence-schema';
 import {
   buildLayoutTree,
   signingRoleIds,
 } from '../adapter/domainToLayoutTree.js';
+import {
+  isFulfillmentResultReference,
+  localFulfillmentResultIds,
+} from '../adapter/fulfillmentReferences.js';
 import type { LayoutTreeNode } from '../adapter/layoutTree.js';
 import { layoutTreeToGraph } from '../adapter/layoutTreeToGraph.js';
 import {
@@ -20,15 +19,9 @@ import {
   rectBottom,
   rectCenter,
   rectRight,
-  translateRect,
   type Rect,
 } from '../geometry.js';
-import type {
-  CanvasViewMode,
-  DomainGraphLayout,
-  FulfillmentGroupRegion,
-  TimelineTrack,
-} from '../layout/types.js';
+import type { CanvasViewMode, DomainGraphLayout } from '../layout/types.js';
 import { createOrthogonalRouter } from './orthogonalRouter.js';
 
 const GAP = 40;
@@ -69,17 +62,97 @@ const placeRow = (
   return rect(left, top, cards.length ? x - GAP - left : 0, height);
 };
 
-/** Place one context's contents in local coordinates. Each card has one
- * physical owner, even when multiple requests cite the same proof. */
+/** Place request rows first, then one column per successive shared result. */
+function placeFulfillmentRows(
+  remaining: Map<string, LayoutTreeNode>,
+  graph: DomainGraph,
+  left: number,
+) {
+  const rows = new Map<string, LayoutTreeNode[]>();
+  const owners = new Map<string, LayoutTreeNode[]>();
+  for (const request of remaining.values()) {
+    const pair = graph.fulfillmentPair(request.id);
+    if (!pair) continue;
+    rows.set(request.id, [request]);
+    for (const id of localFulfillmentResultIds(graph, pair)) {
+      const requests = owners.get(id);
+      if (requests) requests.push(request);
+      else owners.set(id, [request]);
+    }
+  }
+
+  if (!rows.size) return { right: 0, bottom: HEADER };
+  const members = new Map<string, LayoutTreeNode>();
+  const shared: LayoutTreeNode[] = [];
+  // The remaining cards are in causal order, independent of model file order.
+  for (const [id, card] of remaining) {
+    const requests = owners.get(id);
+    if (requests?.length === 1) rows.get(requests[0]!.id)!.push(card);
+    else if (requests) shared.push(card);
+    else if (!rows.has(id)) continue;
+    members.set(id, card);
+    remaining.delete(id);
+  }
+
+  let right = left;
+  let bottom = HEADER;
+  for (const row of rows.values()) {
+    const box = placeRow(row, left, bottom);
+    right = Math.max(right, rectRight(box));
+    bottom = rectBottom(box) + GAP;
+  }
+
+  const depth = new Map<string, number>();
+  const columns: { card: LayoutTreeNode; parents: LayoutTreeNode[] }[][] = [];
+  for (const card of shared) {
+    const parents = new Set<LayoutTreeNode>();
+    let column = 0;
+    for (const edge of graph.outgoing(card.id)) {
+      const parent = members.get(edge.targetRef);
+      if (!parent || !isFulfillmentResultReference(graph, edge)) continue;
+      const parentDepth = depth.get(parent.id);
+      // In cyclic drafts, use only already ordered predecessors.
+      if (parent.y === undefined && parentDepth === undefined) continue;
+      parents.add(parent);
+      if (parentDepth !== undefined) column = Math.max(column, parentDepth + 1);
+    }
+    depth.set(card.id, column);
+    (columns[column] ??= []).push({
+      card,
+      parents: parents.size ? [...parents] : owners.get(card.id)!,
+    });
+  }
+  for (const column of columns) {
+    const x = right + GAP;
+    let nextY = HEADER;
+    const targets = column
+      .map(({ card, parents }) => {
+        const sum = parents.reduce(
+          (y, parent) => y + parent.y! + parent.height / 2,
+          0,
+        );
+        return { card, y: sum / parents.length - card.height / 2 };
+      })
+      .sort((a, b) => a.y - b.y);
+    for (const { card, y } of targets) {
+      card.x = x;
+      card.y = Math.max(y, nextY);
+      nextY = card.y + card.height + GAP;
+      right = Math.max(right, x + card.width);
+    }
+    bottom = Math.max(bottom, nextY);
+  }
+  return { right, bottom };
+}
+
+/** Place one context's contents in local coordinates. */
 function placeContents(
   container: LayoutTreeNode,
   graph: DomainGraph,
   rank: ReadonlyMap<string, number>,
-  mode: CanvasViewMode,
   placeholders?: Membership,
 ) {
   const context = graph.getEntity(container.id);
-  const contextId = context?.id ?? null;
   const cards = (container.children ?? [])
     .filter((n) => !n.children)
     .sort((a, b) => rank.get(a.id)! - rank.get(b.id)!);
@@ -126,23 +199,6 @@ function placeContents(
   const left = PAD + halfWidth(boundary.left);
   let right = left;
   let bottom = HEADER;
-  let contentX = left;
-  const groups: FulfillmentGroupRegion[] = [];
-  const timelines: TimelineTrack[] = [];
-  const addTimeline = (row: Rect, members: LayoutTreeNode[]) => {
-    if (mode === 'simplified') return;
-    const last = members.at(-1)!;
-    const moments = members.slice(1).map((n) => n.x! + n.width / 2);
-    timelines.push({
-      sourceId: members[0]!.id,
-      nodeIds: members.map((n) => n.id),
-      contextId,
-      startX: row.x + 8,
-      endX: (moments.at(-1) ?? last.x! + last.width - 24) + 16,
-      y: rectBottom(row) + 12,
-      momentXs: moments,
-    });
-  };
   // Stack each agreement between its signatories, to the left of its requests.
   const agreements = cards
     .map((n) => graph.getEntity(n.id))
@@ -162,62 +218,23 @@ function placeContents(
       right = Math.max(right, left + card.width);
     }
   }
-  if (agreements.length) contentX = right + GAP;
-  let groupY = HEADER;
-  const results = (entities: readonly EvidenceEntityAST[]) =>
-    [...entities]
-      .sort((a, b) => a.id.localeCompare(b.id))
-      .flatMap((e) => take(e.id));
-  // A confirmation on a compensation or escalation branch belongs in its
-  // request's frame too. A terminal handoff stays a separate document.
-  const citingEvidence = (id: string) =>
-    graph
-      .incoming(id)
-      .filter((e) => e.kind === 'references' && !e.terminalRemedyKind)
-      .map((e) => graph.getEntity(e.sourceRef))
-      .filter(isEvidenceEntity);
-  for (const card of cards) {
-    const pair = graph.fulfillmentPair(card.id);
-    if (!pair) continue;
-    const citing = citingEvidence(card.id);
-    const confirmations = citing.filter(isFulfillmentConfirmation);
-    const proofs = [
-      ...citing,
-      ...confirmations.flatMap((c) => citingEvidence(c.id)),
-    ].filter((e) => e.kind === 'other_evidence');
-    const members = [
-      ...take(card.id),
-      ...results(confirmations),
-      ...results(proofs),
-    ];
-    const row = placeRow(members, contentX + PAD, groupY + 32);
-    const box = rect(
-      contentX,
-      groupY,
-      row.width + 2 * PAD,
-      row.height + 32 + (mode === 'simplified' ? 16 : 28),
-    );
-    const roles = [pair.request.responsibleRoleRef, pair.obligorRoleRef]
-      .filter((id): id is string => !!id)
-      .map((id) => graph.getEntity(id)?.label ?? id);
-    groups.push({
-      requestId: card.id,
-      contextId,
-      label: `权责履约：${pair.request.label}${roles.length === 2 ? `（${roles.join(' → ')}）` : ''}`,
-      nodeIds: members.map((n) => n.id),
-      box,
-    });
-    addTimeline(row, members);
-    right = Math.max(right, rectRight(box));
-    groupY = rectBottom(box) + GAP;
-  }
-  bottom = Math.max(bottom, groupY);
+  const rows = placeFulfillmentRows(
+    remaining,
+    graph,
+    agreements.length ? right + GAP : left,
+  );
+  right = Math.max(right, rows.right);
+  bottom = Math.max(bottom, rows.bottom);
   if (context?.kind === 'pre_contract') {
     for (const { rfp, proposals } of graph.preContractPairs()) {
       if (!remaining.has(rfp.id)) continue;
-      const members = [...take(rfp.id), ...results(proposals)];
+      const members = [
+        ...take(rfp.id),
+        ...[...proposals]
+          .sort((a, b) => a.id.localeCompare(b.id))
+          .flatMap((p) => take(p.id)),
+      ];
       const row = placeRow(members, left, bottom);
-      addTimeline(row, members);
       right = Math.max(right, rectRight(row));
       bottom = rectBottom(row) + GAP;
     }
@@ -246,8 +263,6 @@ function placeContents(
   for (const card of boundary.bottom)
     card.y = container.height - card.height / 2;
   return {
-    groups,
-    timelines,
     leftOverhang: halfWidth(boundary.left),
     rightOverhang: halfWidth(boundary.right),
     bottomOverhang: bottomRow.height / 2,
@@ -277,7 +292,7 @@ export const computeFulfillmentLayout = (
     })
     .sort((a, b) => a.id.localeCompare(b.id));
   const partyIds = new Set(parties.map((n) => n.id));
-  // Orphan cards in a partial draft still get the same grouping and routes.
+  // Orphan cards in a partial draft use the same rows and routes.
   const loose: LayoutTreeNode = {
     id: root.id,
     width: 0,
@@ -287,13 +302,11 @@ export const computeFulfillmentLayout = (
   const panels = new Map(
     [...contexts, loose].map((n) => [
       n.id,
-      placeContents(n, graph, rank, viewMode, boundaryNodes),
+      placeContents(n, graph, rank, boundaryNodes),
     ]),
   );
   const boxes = new Map<string, Rect>();
   const cardIds = new Set<string>();
-  const fulfillmentGroups: FulfillmentGroupRegion[] = [];
-  const timelines: TimelineTrack[] = [];
   let boardRight = GAP;
   let y =
     GAP +
@@ -313,18 +326,6 @@ export const computeFulfillmentLayout = (
           cardIds.add(card.id);
           if (item === loose) Object.assign(card, { x: box.x, y: box.y });
         }
-      fulfillmentGroups.push(
-        ...panel.groups.map((g) => ({ ...g, box: translateRect(g.box, x, y) })),
-      );
-      timelines.push(
-        ...panel.timelines.map((t) => ({
-          ...t,
-          y: t.y + y,
-          startX: t.startX + x,
-          endX: t.endX + x,
-          momentXs: t.momentXs.map((mx) => mx + x),
-        })),
-      );
       right = x + item.width + panel.rightOverhang + GAP;
       bottom = Math.max(bottom, y + item.height + panel.bottomOverhang);
     }
@@ -420,5 +421,5 @@ export const computeFulfillmentLayout = (
   const route = createOrthogonalRouter(boxes, cardIds, boundaryNodes);
   for (const edge of root.edges!)
     edge.points = route(edge.sourceId, edge.targetId);
-  return { ...layoutTreeToGraph(root, graph), fulfillmentGroups, timelines };
+  return layoutTreeToGraph(root, graph);
 };

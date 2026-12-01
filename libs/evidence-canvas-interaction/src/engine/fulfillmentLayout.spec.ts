@@ -2,6 +2,7 @@ import {
   createDomainGraph,
   parseModelSourceFiles,
 } from '@evidence-poc/evidence-model-core';
+import type { RelationshipAST } from '@evidence-poc/evidence-schema';
 import {
   computeFulfillmentLayout,
   rectBottom,
@@ -10,6 +11,7 @@ import {
   rectContainsRect,
   rectRight,
   rectsIntersect,
+  type DomainGraphLayout,
   type Point,
   type Rect,
 } from '../index.js';
@@ -26,6 +28,21 @@ const model = parseModelSourceFiles(
   })),
 ).document;
 const graph = createDomainGraph(model);
+const reference = (sourceRef: string, targetRef: string): RelationshipAST => ({
+  type: 'relationship',
+  kind: 'references',
+  id: `${sourceRef}-${targetRef}`,
+  label: '引用',
+  sourceRef,
+  targetRef,
+});
+const expectRow = (layout: DomainGraphLayout, ...ids: string[]) => {
+  const boxes = ids.map((id) => layout.nodeById.get(id)!.worldBox);
+  for (const [i, box] of boxes.entries()) {
+    expect(rectCenter(box).y, ids[i]).toBe(rectCenter(boxes[0]!).y);
+    if (i > 0) expect(box.x, ids[i]).toBeGreaterThan(rectRight(boxes[i - 1]!));
+  }
+};
 const crosses = (a: Point, b: Point, box: Rect) =>
   Math.max(a.x, b.x) > box.x &&
   Math.min(a.x, b.x) < rectRight(box) &&
@@ -122,22 +139,7 @@ describe('fulfillment topology', () => {
         expect(edge.dashed).toBe(edge.kind === 'plays_role');
         expect(edge.arrow).toBe(edge.kind === 'plays_role');
       }
-      expect(layout.fulfillmentGroups).toHaveLength(5);
-      for (const group of layout.fulfillmentGroups) {
-        expect(rectContainsRect(context(group.contextId!), group.box)).toBe(
-          true,
-        );
-        expect(
-          group.nodeIds.every((id) => rectContainsRect(group.box, node(id))),
-        ).toBe(true);
-        expect(
-          layout.fulfillmentGroups.some(
-            (other) => other !== group && rectsIntersect(group.box, other.box),
-          ),
-        ).toBe(false);
-      }
-      expect(layout.timelines).toHaveLength(mode === 'simplified' ? 0 : 6);
-      for (const [request, ...results] of [
+      for (const row of [
         ['req-advance-payment', 'conf-advance-payment'],
         [
           'req-equipment-delivery',
@@ -147,19 +149,8 @@ describe('fulfillment topology', () => {
         ['req-breach-penalty', 'conf-breach-settlement'],
         ['req-escrow-freeze', 'conf-escrow-freeze'],
         ['req-escrow-release', 'conf-escrow-release'],
-      ] as const) {
-        const group = layout.fulfillmentGroups.find(
-          (g) => g.requestId === request,
-        );
-        expect(group?.nodeIds).toEqual([request, ...results]);
-        if (mode !== 'simplified') {
-          const track = layout.timelines.find((t) => t.sourceId === request)!;
-          expect(track.momentXs).toEqual(
-            results.map((id) => rectCenter(node(id)).x),
-          );
-          expect(track.y).toBeGreaterThan(rectBottom(node(request)));
-        }
-      }
+      ])
+        expectRow(layout, ...row);
     },
   );
 
@@ -176,7 +167,28 @@ describe('fulfillment topology', () => {
       expect(other.edgeById.get(e.relationshipId)?.points).toEqual(e.points);
   });
 
-  it('places shared results once, retains open requests and preserves both references', () => {
+  it('keeps successive exclusive confirmations and their proof on the request row', () => {
+    const doc = createFixtureDocument();
+    const first = doc.entities.find(
+      (e) => e.id === 'evidence.delivery-confirmation',
+    )!;
+    const second = { ...first, id: 'confirmation.acceptance' };
+    doc.entities.push(second);
+    doc.relationships.find(
+      (r) => r.sourceRef === 'evidence.delivery-note',
+    )!.targetRef = second.id;
+    doc.relationships.push(reference(second.id, first.id));
+    const layout = computeFulfillmentLayout(createDomainGraph(doc));
+    expectRow(
+      layout,
+      'evidence.delivery-request',
+      first.id,
+      second.id,
+      'evidence.delivery-note',
+    );
+  });
+
+  it('centres a directly shared confirmation between its requests, even with an open request', () => {
     const doc = createFixtureDocument();
     const request = doc.entities.find(
       (e) => e.id === 'evidence.delivery-request',
@@ -193,21 +205,139 @@ describe('fulfillment topology', () => {
       targetRef: 'request.second',
     });
     const layout = computeFulfillmentLayout(createDomainGraph(doc));
-    expect(layout.fulfillmentGroups).toHaveLength(3);
-    expect(
-      layout.fulfillmentGroups
-        .flatMap((g) => g.nodeIds)
-        .filter((id) => id === 'evidence.delivery-confirmation'),
-    ).toHaveLength(1);
-    expect(
-      layout.fulfillmentGroups.find((g) => g.requestId === 'request.open')
-        ?.nodeIds,
-    ).toEqual(['request.open']);
+    const box = (id: string) => layout.nodeById.get(id)!.worldBox;
+    const first = box(request.id);
+    const second = box('request.second');
+    const open = box('request.open');
+    const shared = box('evidence.delivery-confirmation');
+    expect(open.x).toBe(first.x);
+    expect(new Set([open.y, first.y, second.y]).size).toBe(3);
+    expect(shared.x).toBeGreaterThan(
+      Math.max(rectRight(first), rectRight(second)),
+    );
+    expect(rectCenter(shared).y).toBe(
+      (rectCenter(first).y + rectCenter(second).y) / 2,
+    );
+    expectRow(
+      layout,
+      'evidence.delivery-confirmation',
+      'evidence.delivery-note',
+    );
     expect(
       layout.fulfillmentPairs.filter(
         (p) => p.confirmationId === 'evidence.delivery-confirmation',
       ),
     ).toHaveLength(2);
+  });
+
+  it('places shared follow-ups by hop, avoiding collisions before centring their proofs', () => {
+    const doc = createFixtureDocument();
+    const request = doc.entities.find(
+      (e) => e.id === 'evidence.delivery-request',
+    )!;
+    const first = doc.entities.find(
+      (e) => e.id === 'evidence.delivery-confirmation',
+    )!;
+    const second = { ...first, id: 'confirmation.second' };
+    const reviews = ['review.interim', 'review.final'];
+    doc.entities.push(
+      { ...request, id: 'request.second' },
+      second,
+      ...reviews.map((id) => ({ ...first, id })),
+      { ...first, id: 'review.accepted' },
+    );
+    doc.relationships.push(
+      reference(second.id, 'request.second'),
+      ...reviews.flatMap((id) => [
+        reference(id, first.id),
+        reference(id, second.id),
+        reference('review.accepted', id),
+      ]),
+    );
+    doc.relationships.find(
+      (r) => r.sourceRef === 'evidence.delivery-note',
+    )!.targetRef = 'review.accepted';
+    const layout = computeFulfillmentLayout(createDomainGraph(doc));
+    expectRow(layout, request.id, first.id);
+    expectRow(layout, 'request.second', second.id);
+    const box = (id: string) => layout.nodeById.get(id)!.worldBox;
+    const [upper, lower] = reviews.map(box).sort((a, b) => a.y - b.y) as [
+      Rect,
+      Rect,
+    ];
+    const gap = box(first.id).x - rectRight(box(request.id));
+    expect(upper.x).toBe(
+      Math.max(rectRight(box(first.id)), rectRight(box(second.id))) + gap,
+    );
+    expect(rectCenter(upper).y).toBe(
+      (rectCenter(box(first.id)).y + rectCenter(box(second.id)).y) / 2,
+    );
+    expect(lower.x).toBe(upper.x);
+    expect(lower.y).toBeGreaterThanOrEqual(rectBottom(upper) + gap);
+    const accepted = box('review.accepted');
+    expect(accepted.x).toBeGreaterThan(rectRight(lower));
+    expect(rectCenter(accepted).y).toBe(
+      (rectCenter(upper).y + rectCenter(lower).y) / 2,
+    );
+    expectRow(layout, 'review.accepted', 'evidence.delivery-note');
+    for (const id of [
+      ...reviews,
+      'review.accepted',
+      'evidence.delivery-note',
+    ]) {
+      expect(layout.nodes.filter((n) => n.nodeId === id)).toHaveLength(1);
+      expect(
+        rectContainsRect(
+          layout.contextGroupById.get('context.product-procurement')!.worldBox,
+          box(id),
+        ),
+      ).toBe(true);
+    }
+    doc.entities.reverse();
+    doc.relationships.reverse();
+    const reordered = computeFulfillmentLayout(createDomainGraph(doc));
+    for (const node of layout.nodes)
+      expect(reordered.nodeById.get(node.nodeId)!.worldBox).toEqual(
+        node.worldBox,
+      );
+  });
+
+  it('routes a request directly to its evidence role on the contract boundary', () => {
+    const doc = createFixtureDocument();
+    const contextId = 'context.product-procurement';
+    const roleId = 'role.delivery-receipt';
+    const requestId = 'evidence.delivery-request';
+    doc.entities.push({
+      type: 'entity',
+      category: 'role',
+      kind: 'evidence',
+      contextRef: contextId,
+      id: roleId,
+      label: '交付凭证',
+    });
+    doc.relationships = doc.relationships.filter(
+      (r) => r.sourceRef !== 'evidence.delivery-confirmation',
+    );
+    const edge = reference(requestId, roleId);
+    doc.relationships.push(edge);
+    const layout = computeFulfillmentLayout(createDomainGraph(doc));
+    const role = layout.nodeById.get(roleId)!;
+    const request = layout.nodeById.get(requestId)!.worldBox;
+    const context = layout.contextGroupById.get(contextId)!.worldBox;
+    expect(role.straddlesBoundary).toBe(true);
+    expect(rectCenter(role.worldBox).x).toBe(context.x);
+    expect(rectContainsRect(context, request)).toBe(true);
+    const points = layout.edgeById.get(edge.id)!.points;
+    expect(rectContainsPoint(request, points[0]!)).toBe(true);
+    expect(rectContainsPoint(role.worldBox, points.at(-1)!)).toBe(true);
+    for (const [i, p] of points.entries()) {
+      if (!i) continue;
+      const prev = points[i - 1]!;
+      expect(prev.x === p.x || prev.y === p.y).toBe(true);
+      expect(layout.nodes.some((n) => crosses(prev, p, n.worldBox))).toBe(
+        false,
+      );
+    }
   });
 
   it('keeps misplaced parent and signing references in a draft from moving cards or consuming requests', () => {
@@ -238,11 +368,12 @@ describe('fulfillment topology', () => {
     expect(layout.nodes.map((n) => n.worldBox)).toEqual(
       clean.nodes.map((n) => n.worldBox),
     );
-    const group = clean.fulfillmentGroups[0]!;
-    expect(layout.fulfillmentGroups).toMatchObject([
-      { requestId: group.requestId, nodeIds: group.nodeIds, box: group.box },
-    ]);
-    expect(layout.timelines).toEqual(clean.timelines);
+    expectRow(
+      layout,
+      'evidence.delivery-request',
+      'evidence.delivery-confirmation',
+      'evidence.delivery-note',
+    );
     expect(layout.edges).toEqual(clean.edges);
     expect(layout.responsibilityLinks).toEqual(clean.responsibilityLinks);
   });
@@ -269,7 +400,7 @@ describe('fulfillment topology', () => {
     const empty = computeFulfillmentLayout(
       createDomainGraph({ ...doc, entities: [], relationships: [] }),
     );
-    expect(empty.fulfillmentGroups).toEqual([]);
+    expect(empty.nodes).toEqual([]);
     expect(empty.bounds.width).toBeGreaterThan(0);
     const context = doc.entities.find((e) => e.category === 'context')!;
     context.parentContextRef = context.id;

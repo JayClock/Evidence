@@ -157,8 +157,6 @@ export const layoutTreeToGraph = (
     }
   }
   return {
-    fulfillmentGroups: [],
-    timelines: [],
     bounds: rect(0, 0, root.width ?? 0, root.height ?? 0),
     nodes,
     nodeById,

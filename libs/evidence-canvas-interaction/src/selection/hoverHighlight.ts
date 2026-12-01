@@ -1,5 +1,8 @@
 import type { DomainGraph } from '@evidence-poc/evidence-model-core';
-
+import {
+  isConfirmationRoleReference,
+  isFulfillmentResultReference,
+} from '../adapter/fulfillmentReferences.js';
 import type { DomainGraphLayout } from '../layout/types.js';
 
 export interface HighlightInput {
@@ -42,17 +45,31 @@ const contextChain = (
     ? []
     : graph.contextPath(contextId).map(({ id }) => id);
 
-/**
- * "Current object + one hop" highlight from `visual-review.md`.
- *
- * - a node emphasises itself, its formal neighbours, the edges that touch it,
- *   its context and that context's ancestors;
- * - an edge emphasises the line and both endpoints;
- * - a context emphasises its boundary, every object it owns (including child
- *   contexts) and the edges with both endpoints inside it.
- *
- * Never expands past one hop, so hovering never redraws the whole model.
- */
+/** Follow fulfillment links in both directions. Other references and role
+ * assignments stay one hop from the focused object. */
+function includeFulfillmentChain(
+  graph: DomainGraph,
+  activeId: string,
+  nodeIds: Set<string>,
+  edgeIds: Set<string>,
+) {
+  const visited = new Set([activeId]);
+  for (const id of visited) {
+    for (const edge of [...graph.incoming(id), ...graph.outgoing(id)]) {
+      if (
+        !isFulfillmentResultReference(graph, edge) &&
+        !isConfirmationRoleReference(graph, edge)
+      )
+        continue;
+      const adjacent = edge.sourceRef === id ? edge.targetRef : edge.sourceRef;
+      visited.add(adjacent);
+      nodeIds.add(adjacent);
+      edgeIds.add(edge.id);
+    }
+  }
+}
+
+/** Emphasise the selected node's neighbourhood, an edge's endpoints, or a context subtree. */
 export const computeHighlight = ({
   graph,
   layout,
@@ -98,6 +115,14 @@ export const computeHighlight = ({
         nodeIds.add(link.roleId);
       }
     }
+
+    const entity = node?.entity;
+    if (
+      entity?.kind === 'fulfillment_request' ||
+      entity?.kind === 'fulfillment_confirmation' ||
+      (entity?.category === 'role' && entity.kind === 'evidence')
+    )
+      includeFulfillmentChain(graph, activeNodeId, nodeIds, edgeIds);
 
     return {
       nodeIds,
