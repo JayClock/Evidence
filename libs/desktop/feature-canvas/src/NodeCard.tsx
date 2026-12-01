@@ -42,7 +42,6 @@ interface NodeCardProps {
   sequenceBadge?: ReactNode;
   hasClarification?: boolean;
   virtual?: boolean;
-  onHover?: (nodeId: string | null) => void;
   onSelect: (nodeId: string) => void;
 }
 
@@ -190,7 +189,6 @@ export const NodeCard = ({
   sequenceBadge,
   hasClarification = false,
   virtual = false,
-  onHover,
   onSelect,
 }: NodeCardProps) => {
   const { entity, box } = node;
@@ -282,10 +280,6 @@ export const NodeCard = ({
             ? 2
             : entityRadius(entity),
       }}
-      onMouseEnter={() => !outOfScope && onHover?.(entity.id)}
-      onMouseLeave={() => !outOfScope && onHover?.(null)}
-      onFocus={() => !outOfScope && onHover?.(entity.id)}
-      onBlur={() => !outOfScope && onHover?.(null)}
       onClick={() => interactive && onSelect(entity.id)}
       onKeyDown={(event) => {
         if (!interactive) return;

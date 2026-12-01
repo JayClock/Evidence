@@ -214,7 +214,6 @@ describe('NodeCard modes', () => {
       selected: false,
       dimmed: false,
       highlighted: false,
-      onHover: vi.fn(),
       onSelect: vi.fn(),
     };
     const { rerender } = render(<NodeCard {...props} viewMode="standard" />);
@@ -238,7 +237,6 @@ describe('NodeCard modes', () => {
       dimmed: false,
       highlighted: false,
       viewMode: 'standard' as const,
-      onHover: vi.fn(),
       onSelect: vi.fn(),
     };
     const { container, rerender } = render(
@@ -309,7 +307,6 @@ describe('NodeCard modes', () => {
       dimmed: false,
       highlighted: false,
       viewMode: 'simplified' as const,
-      onHover: vi.fn(),
       onSelect: vi.fn(),
     };
     const { container, rerender } = render(<></>);
@@ -360,7 +357,6 @@ describe('NodeCard modes', () => {
       dimmed: false,
       highlighted: false,
       viewMode: 'standard' as const,
-      onHover: vi.fn(),
       onSelect: vi.fn(),
     };
     const { container } = render(<NodeCard {...props} />);
@@ -384,7 +380,6 @@ describe('NodeCard modes', () => {
       highlighted: false,
       viewMode: 'simplified' as const,
       summary: summarizeCards(document).get(node.nodeId)!,
-      onHover: vi.fn(),
       onSelect: vi.fn(),
     };
     const analysis = { bindings: [] as LiveRouteBinding[] };
@@ -431,7 +426,6 @@ describe('NodeCard modes', () => {
       dimmed: false,
       highlighted: false,
       summary: summarizeCards(document).get(node.nodeId)!,
-      onHover: vi.fn(),
       onSelect: vi.fn(),
     };
     const { rerender } = render(<NodeCard {...props} viewMode="standard" />);

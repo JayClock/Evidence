@@ -37,7 +37,6 @@ const EdgeHandles = () => (
 export const EntityNode = ({ data }: NodeProps<EntityFlowNode>) => {
   const {
     viewMode,
-    onHoverNode,
     onSelect,
     clarification,
     placeholders,
@@ -66,11 +65,11 @@ export const EntityNode = ({ data }: NodeProps<EntityFlowNode>) => {
     activeFlowStep !== null && sequences.includes(activeFlowStep)
       ? activeFlowStep
       : sequences[0];
-  const hover = (inside: boolean) => {
-    if (data.outOfScope) return;
-    if (flowActive) onPreviewFlowStep(inside ? (currentStep ?? null) : null);
-    else onHoverNode(inside ? entity.id : null);
-  };
+  const canPreview = flowActive && !data.outOfScope;
+  const previewStep = canPreview
+    ? () => onPreviewFlowStep(currentStep ?? null)
+    : undefined;
+  const clearPreview = canPreview ? () => onPreviewFlowStep(null) : undefined;
   const canCreate =
     unboundContextRoles?.has(entity.id) && onCreateContext !== undefined;
   const hasAction = !!(collapsed?.length || canCreate);
@@ -119,16 +118,17 @@ export const EntityNode = ({ data }: NodeProps<EntityFlowNode>) => {
       className="relative"
       data-straddles-boundary={data.node.straddlesBoundary || undefined}
       style={{ width: box.width, height: box.height }}
-      onMouseEnter={() => hover(true)}
-      onMouseLeave={() => hover(false)}
+      onMouseEnter={previewStep}
+      onMouseLeave={clearPreview}
       onFocus={(event) => {
         if (
           !(event.target instanceof Element && event.target.closest('button'))
         )
-          hover(true);
+          previewStep?.();
       }}
       onBlur={(event) => {
-        if (!event.currentTarget.contains(event.relatedTarget)) hover(false);
+        if (!event.currentTarget.contains(event.relatedTarget))
+          clearPreview?.();
       }}
     >
       {inquiry ? (
@@ -233,8 +233,7 @@ export const EntityNode = ({ data }: NodeProps<EntityFlowNode>) => {
 /**
  * A Context boundary: the paper the notes are pinned to.
  *
- * The React Flow wrapper handles hover and treats clicks on this paper like
- * clicks on the pane. The tint itself does not handle pointer events.
+ * The React Flow wrapper treats clicks on the paper like clicks on the pane.
  */
 export const ContextGroupNode = ({ data }: NodeProps<ContextFlowNode>) => {
   const { focusedContractId, onFoldContext, flowActive } =

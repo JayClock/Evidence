@@ -15,8 +15,6 @@ export interface CanvasInteraction {
   activeFlowStep: number | null;
   onSelectFlowStep: (sequence: number | null) => void;
   onPreviewFlowStep: (sequence: number | null) => void;
-  hoveredNodeId: string | null;
-  onHoverNode: (nodeId: string | null) => void;
   onHoverEdge: (edgeId: string | null) => void;
   clarification?: CanvasEvidenceClarification;
   focusedContractId?: string;

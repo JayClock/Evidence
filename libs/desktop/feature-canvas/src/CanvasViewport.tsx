@@ -315,7 +315,6 @@ const CanvasSurface = ({
   );
   const viewportWidth = useStore((state) => state.width);
   const viewportHeight = useStore((state) => state.height);
-  const [hoveredNodeId, setHoveredNodeId] = useState<string | null>(null);
   const [hoveredEdgeId, setHoveredEdgeId] = useState<string | null>(null);
   const [grid, setGrid] = useState<CanvasGridStyle>('dots');
   // The radar is collapsed until asked for: a minimap over a 40-node board is
@@ -397,9 +396,7 @@ const CanvasSurface = ({
     [document, graph],
   );
 
-  const focusNodeId = flowHighlight
-    ? null
-    : (hoveredNodeId ?? selection.nodeId);
+  const focusNodeId = flowHighlight ? null : selection.nodeId;
   const displayedStep = flowHighlight?.activeCallout
     ? activeFlowStep
     : (previewFlowStep ?? activeFlowStep);
@@ -473,8 +470,7 @@ const CanvasSurface = ({
     [fitContentBounds],
   );
 
-  // A scope change is a new stage: the fit follows it, and so do the hover
-  // marks, because the object under the pointer may no longer be on screen.
+  // Refitting the view can move the inspected edge away from the pointer.
   const previousFit = useRef<{
     key: string;
     flowId: string | null;
@@ -509,7 +505,6 @@ const CanvasSurface = ({
       (flowId && activeFlowStep === null && previous?.step != null) ||
       (previous && previous.collapsedContexts !== collapsedContexts)
     ) {
-      setHoveredNodeId(null);
       setHoveredEdgeId(null);
       if (activeFlowStep !== null) return;
       if (previous) fitToContent();
@@ -593,7 +588,7 @@ const CanvasSurface = ({
         y: (viewportHeight / 2 - viewport.y) / viewport.zoom,
       };
       const nearest = nearestNodeId(previous.layout, center.x, center.y);
-      const anchorId = selection.nodeId ?? hoveredNodeId ?? nearest;
+      const anchorId = selection.nodeId ?? nearest;
       const anchor = anchorId
         ? selectedBox(layout, { nodeId: anchorId, attributeName: null })
         : null;
@@ -609,7 +604,6 @@ const CanvasSurface = ({
     // On startup, frame the model immediately instead of animating from 100%.
     if (previous === null) fitContentBounds(0);
     else fitToContent();
-    setHoveredNodeId(null);
     setHoveredEdgeId(null);
   }, [
     fitContentBounds,
@@ -626,7 +620,6 @@ const CanvasSurface = ({
     getViewport,
     setCenter,
     selection.nodeId,
-    hoveredNodeId,
     clarification?.nodeId,
     setViewport,
     viewportWidth,
@@ -817,7 +810,6 @@ const CanvasSurface = ({
 
     if (point === undefined) return;
     if (edge !== undefined) setHoveredEdgeId(edge.relationshipId);
-    if (group !== undefined) setHoveredNodeId(group.contextId);
 
     lastFocusToken.current = focusRequest.token;
     void setCenter(point.x, point.y, {
@@ -862,14 +854,12 @@ const CanvasSurface = ({
   const interaction = useMemo<CanvasInteraction>(
     () => ({
       viewMode,
-      hoveredNodeId,
       flowActive: !!flowHighlight,
       isPlaying,
       onSelectFork: playback?.onSelectFork,
       activeFlowStep,
       onSelectFlowStep,
       onPreviewFlowStep,
-      onHoverNode: flowHighlight ? noop : setHoveredNodeId,
       onHoverEdge: flowHighlight ? noop : setHoveredEdgeId,
       clarification,
       placeholders: projection?.placeholders,
@@ -889,7 +879,6 @@ const CanvasSurface = ({
       onSelectFlowStep,
       onPreviewFlowStep,
       viewMode,
-      hoveredNodeId,
       projection,
       unboundContextRoles,
       focusedContractId,
@@ -958,20 +947,8 @@ const CanvasSurface = ({
               onUserZoom?.(viewport.zoom);
           }}
           onPaneClick={onClearSelection}
-          onNodeMouseEnter={(_, node) => {
-            if (
-              !flowHighlight &&
-              node.type === 'contextGroup' &&
-              !node.data.outOfScope
-            )
-              setHoveredNodeId(node.id);
-          }}
-          onNodeMouseLeave={(_, node) => {
-            if (node.type === 'contextGroup') setHoveredNodeId(null);
-          }}
           onNodeClick={(_, node) => {
-            // The Context wrapper receives pointer events for hover, but its
-            // empty paper should click through to the same action as the pane.
+            // Clicking empty context paper clears selection just like the pane.
             if (node.type === 'contextGroup') onClearSelection();
           }}
           aria-label="履约模型画布"

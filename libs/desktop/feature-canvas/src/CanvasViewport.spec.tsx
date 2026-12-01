@@ -39,6 +39,7 @@ const setup = (
   const onSelect = vi.fn();
   const onClearSelection = vi.fn();
   const Harness = () => {
+    const [selectedId, setSelectedId] = useState<string | null>(null);
     const [scopeId, setScopeId] = useState<string | null>(null);
     const scope = useMemo(
       () => computeContextScope(layout, scopeId),
@@ -52,7 +53,7 @@ const setup = (
         scope={scope}
         onScopeChange={setScopeId}
         viewMode="standard"
-        selection={{ nodeId: null, attributeName: null }}
+        selection={{ nodeId: selectedId, attributeName: null }}
         focusRequest={null}
         zoomCommand={null}
         hud={(controls) => (
@@ -60,8 +61,14 @@ const setup = (
             {`缩放 ${Math.round(controls.zoom * 100)}%`}
           </button>
         )}
-        onSelect={onSelect}
-        onClearSelection={onClearSelection}
+        onSelect={(nodeId) => {
+          setSelectedId(nodeId);
+          onSelect(nodeId);
+        }}
+        onClearSelection={() => {
+          setSelectedId(null);
+          onClearSelection();
+        }}
         {...overrides}
       />
     );
@@ -246,6 +253,20 @@ describe('CanvasViewport', () => {
     expect(badge.parentElement!.style.transform).toContain(
       `translate(${mid.x}px, ${mid.y}px)`,
     );
+    fireEvent.mouseEnter(line);
+    expect(edge.querySelector('[data-responsibility-popover]')).toBeNull();
+    fireEvent.mouseLeave(line);
+    const requestCard = container.querySelector(
+      '[data-node-id="evidence.request"]',
+    )!;
+    fireEvent.mouseEnter(requestCard);
+    expect(screen.getByText('2/3')).toBeVisible();
+    fireEvent.mouseLeave(requestCard);
+    expect(screen.getByText('3 步')).toBeVisible();
+    fireEvent.focus(requestCard);
+    expect(screen.getByText('2/3')).toBeVisible();
+    fireEvent.blur(requestCard);
+    expect(screen.getByText('3 步')).toBeVisible();
     fireEvent.mouseEnter(badge);
     expect(screen.getByText('3/3')).toBeVisible();
     expect(viewportTransform(container)).toBe(initial);
@@ -778,38 +799,65 @@ describe('CanvasViewport', () => {
     expect(list()).toBeNull();
   });
 
-  it('prioritizes the hovered node over selection, colors its edges, and restores selection on leave', () => {
-    const { container } = setup({
-      selection: { nodeId: 'evidence.request', attributeName: null },
-      viewMode: 'simplified',
-    });
+  it('leaves the unselected canvas undimmed while crossing a card or context paper', () => {
+    const onPreviewFlowStep = vi.fn();
+    const { container, onSelect } = setup({ onPreviewFlowStep });
+    const card = container.querySelector('[data-node-id="evidence.request"]')!;
+    const paper = container.querySelector('.react-flow__node-contextGroup')!;
+
+    for (const target of [card, paper]) {
+      fireEvent.mouseEnter(target);
+      expectUndimmedCanvas(container);
+      fireEvent.mouseLeave(target);
+    }
+    fireEvent.focus(card);
+    expectUndimmedCanvas(container);
+    expect(onSelect).not.toHaveBeenCalled();
+    expect(onPreviewFlowStep).not.toHaveBeenCalled();
+  });
+
+  it('keeps the clicked neighbourhood and edge colours until another card is activated', () => {
+    const { container } = setup({ viewMode: 'simplified' });
+    const card = (id: string) =>
+      container.querySelector(`[data-node-id="${id}"]`)!;
+    const request = card('evidence.request');
+    const confirmation = card('evidence.confirmation');
+    const buyer = card('role.buyer');
     const ref = container.querySelector('[data-edge-kind="references"]')!;
-    const refLine = ref.querySelector('[data-edge-line]');
+    const refLine = ref.querySelector('[data-edge-line]')!;
+    const paper = container.querySelector('.react-flow__node-contextGroup')!;
+
+    fireEvent.click(request);
+    expect(request).toHaveAttribute('aria-pressed', 'true');
+    for (const target of [confirmation, paper]) {
+      fireEvent.mouseEnter(target);
+      expect(confirmation).toHaveClass('opacity-100', 'ring-2');
+      expect(card('thing.inventory')).toHaveClass('opacity-20');
+      expect(refLine).toHaveAttribute('stroke', EDGE_STYLES.incoming);
+      fireEvent.mouseLeave(target);
+    }
+    fireEvent.focus(buyer);
+    expect(refLine).toHaveAttribute('stroke', EDGE_STYLES.incoming);
+    fireEvent.click(confirmation);
+    expect(refLine).toHaveAttribute('stroke', EDGE_STYLES.outgoing);
+    fireEvent.keyDown(buyer, { key: 'Enter' });
     const plays = container.querySelector(
       '[data-edge-id="relation.buyer-plays-role"]',
     )!;
-    const card = (id: string) =>
-      container.querySelector('[data-node-id="' + id + '"]')!;
-    expect(refLine).toHaveAttribute('stroke', '#7c3aed');
-    fireEvent.mouseEnter(card('evidence.confirmation'));
-    expect(refLine).toHaveAttribute('stroke', '#2563eb');
-    expect(plays).toHaveAttribute('opacity', '0.16');
-    expect(card('thing.inventory')).toHaveClass('opacity-20');
-    fireEvent.mouseLeave(card('evidence.confirmation'));
-    expect(refLine).toHaveAttribute('stroke', '#7c3aed');
-    fireEvent.focus(card('role.buyer'));
     expect(plays.querySelector('[data-edge-line]')).toHaveAttribute(
       'stroke',
-      '#d97706',
+      EDGE_STYLES.plays_role,
     );
     expect(plays.querySelector('[data-edge-arrow]')).toHaveAttribute(
       'fill',
-      '#d97706',
+      EDGE_STYLES.plays_role,
     );
     expect(
       container.querySelector('[data-edge-kind="role_refs"] [data-edge-line]'),
-    ).toHaveAttribute('stroke', '#94a3b8');
+    ).toHaveAttribute('stroke', EDGE_STYLES.role_refs);
     expect(ref).toHaveAttribute('opacity', '0.16');
+    fireEvent.click(paper);
+    expectUndimmedCanvas(container);
   });
 
   it('fits the new topology on fold and unfold and moves keyboard focus to the replacement control', async () => {
@@ -1065,30 +1113,37 @@ describe('CanvasViewport', () => {
     expect(onFrameComplete).toHaveBeenCalledOnce();
   });
 
-  it('reveals a target the sidebar or a finding asked for', async () => {
-    const props = {
-      document,
-      graph,
-      layout,
-      viewMode: 'standard' as const,
-      selection: { nodeId: null, attributeName: null },
-      focusRequest: null,
-      zoomCommand: null,
-      onSelect: vi.fn(),
-      onClearSelection: vi.fn(),
-    };
-    const { container, rerender } = render(<CanvasViewport {...props} />);
-    const before = viewportTransform(container);
+  it.each(['evidence.request', 'context.catalog', 'relation.buyer-plays-role'])(
+    'centres the sidebar target %s without dimming the canvas',
+    async (nodeId) => {
+      const props = {
+        document,
+        graph,
+        layout,
+        viewMode: 'standard' as const,
+        selection: { nodeId: null, attributeName: null },
+        focusRequest: null,
+        zoomCommand: null,
+        onSelect: vi.fn(),
+        onClearSelection: vi.fn(),
+      };
+      const { container, rerender } = render(<CanvasViewport {...props} />);
+      const before = viewportTransform(container);
 
-    rerender(
-      <CanvasViewport
-        {...props}
-        focusRequest={{ nodeId: 'evidence.request', token: 1 }}
-      />,
-    );
+      rerender(
+        <CanvasViewport {...props} focusRequest={{ nodeId, token: 1 }} />,
+      );
 
-    await waitFor(() => expect(viewportTransform(container)).not.toBe(before));
-  });
+      await waitFor(() =>
+        expect(viewportTransform(container)).not.toBe(before),
+      );
+      expectUndimmedCanvas(container);
+      if (layout.edgeById.has(nodeId))
+        expect(
+          container.querySelector('[data-responsibility-popover]'),
+        ).toHaveTextContent('采购方企业扮演采购方');
+    },
+  );
 
   it('keeps the radar collapsed until it is asked for', () => {
     setup();

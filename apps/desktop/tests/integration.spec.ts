@@ -95,16 +95,17 @@ describe('product-procurement end to end', () => {
     ).toBe(true);
   });
 
-  it('highlights the neighbours of a hovered request', async () => {
+  it('highlights the neighbours of a selected request', async () => {
     const parsed = await readModelDirectory(FIXTURE_ROOT);
     const session = createModelSession({ document: parsed.document });
     const graph = session.getGraph();
     const layout = computeFulfillmentLayout(graph);
     const requestId = layout.fulfillmentPairs[0]!.requestId;
+    session.select(requestId);
     const highlight = computeHighlight({
       graph,
       layout,
-      activeNodeId: requestId,
+      activeNodeId: session.getSelection().nodeId,
     });
 
     expect(highlight.dimmed).toBe(true);
