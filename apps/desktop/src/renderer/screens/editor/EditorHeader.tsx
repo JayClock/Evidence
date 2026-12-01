@@ -28,7 +28,7 @@ export const EditorHeader = ({
   entityLedger: ReturnType<typeof useEntityLedger>;
   openCommands: () => void;
 }) => {
-  const { ledgerActive, canvasStageRef, setStoryTab } = surfaces;
+  const { ledgerActive, canvasStageRef, openWhatIf } = surfaces;
   const { modelActionsBlocked, openAnchored } = modeling;
   const { revealOnGraph } = navigation;
   return (
@@ -54,7 +54,7 @@ export const EditorHeader = ({
             canvasStageRef.current?.focus();
             revealOnGraph(target);
             if (kind === 'guide' && issue.inquiry?.kind === 'story') {
-              if (story.openAtEntityExample(target)) setStoryTab('sandbox');
+              if (story.openAtEntityExample(target)) openWhatIf();
             } else if (kind === 'guide')
               openAnchored({
                 focus: { kind: 'entities', nodeIds: [target] },

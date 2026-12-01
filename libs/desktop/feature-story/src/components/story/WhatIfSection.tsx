@@ -1,4 +1,4 @@
-import { useEffect, useId, useRef, useState } from 'react';
+import { useId, useState } from 'react';
 import { Badge, Button, Textarea } from '@evidence-poc/desktop-ui-kit';
 import type {
   WhatIfExpectedItem,
@@ -330,108 +330,82 @@ export function WhatIfSection({
   onReviewRules,
   onOpenEntity,
   onPlayBranch,
+  onJumpToRequest,
 }: SandboxProps & {
+  onJumpToRequest: (sequence: number) => void;
   aiConfigured: boolean;
   onOpenEntity?: (id: string) => void;
   onPlayBranch: StoryPlaybackController['selectFlow'];
 }) {
-  const headingId = useId();
-  const heading = useRef<HTMLHeadingElement>(null);
-  const jumpTarget = useRef<number | undefined>(undefined);
   const { whatIfCapability: capability, step, activeEvaluation } = playback;
-  const sequence = step?.sequence;
-  useEffect(() => {
-    if (jumpTarget.current === undefined || jumpTarget.current !== sequence)
-      return;
-    jumpTarget.current = undefined;
-    heading.current?.focus();
-  }, [sequence]);
   if (!capability || !step) return null;
-  const target =
-    capability.status === 'not_applicable' ? capability.target : undefined;
-  return (
-    <section
-      aria-labelledby={headingId}
-      className="flex min-w-0 flex-col gap-3 rounded-lg border border-border bg-background p-3 text-foreground"
-    >
-      <h3 id={headingId} tabIndex={-1} ref={heading} className="font-medium">
-        异常推演
-      </h3>
-      {capability.status === 'not_applicable' ? (
+  if (capability.status === 'not_applicable') {
+    const target = capability.target;
+    return (
+      target && (
         <>
           <p>
             {requestGuidance[step.entityKind] ?? '可在履约请求上查看异常处置。'}
           </p>
-          {target ? (
-            <div>
-              {!target.hasTriggers && (
-                <p className="mb-2 text-muted-foreground">
-                  这项履约请求可直接讲述异常故事。
-                </p>
-              )}
-              <Button
-                type="button"
-                onClick={() => {
-                  jumpTarget.current = target.sequence;
-                  playback.jumpToStep(target.sequence);
-                }}
-              >
-                前往「{target.entityLabel}」
-              </Button>
-            </div>
-          ) : (
-            <p>本流程暂无可跳转的履约请求。</p>
-          )}
+          <Button
+            type="button"
+            variant="outline"
+            className="self-start"
+            onClick={() => onJumpToRequest(target.sequence)}
+          >
+            前往「{target.entityLabel}」
+          </Button>
         </>
+      )
+    );
+  }
+  return (
+    <>
+      {capability.status === 'eligible' ? (
+        <fieldset className="min-w-0">
+          <legend className="mb-1 font-medium">违约触发条件</legend>
+          <div className="flex flex-wrap gap-2">
+            {capability.triggers.map((trigger) => (
+              <TriggerCard
+                key={trigger.id}
+                trigger={trigger}
+                selected={activeEvaluation?.trigger.id === trigger.id}
+                onSelect={playback.selectWhatIfTrigger}
+              />
+            ))}
+          </div>
+        </fieldset>
       ) : (
-        <>
-          {capability.status === 'eligible' ? (
-            <fieldset className="min-w-0">
-              <legend className="mb-1 font-medium">违约触发条件</legend>
-              <div className="flex flex-wrap gap-2">
-                {capability.triggers.map((trigger) => (
-                  <TriggerCard
-                    key={trigger.id}
-                    trigger={trigger}
-                    selected={activeEvaluation?.trigger.id === trigger.id}
-                    onSelect={playback.selectWhatIfTrigger}
-                  />
-                ))}
-              </div>
-            </fieldset>
-          ) : (
-            <div className="flex flex-col items-start gap-2">
-              <p>
-                当前履约请求未设截止期限或判定规则，可直接描述异常后的处置故事。
-              </p>
-              {onReviewRules &&
-                playback.extraction?.result?.kind !== 'rule_challenge' && (
-                  <Button type="button" size="xs" onClick={onReviewRules}>
-                    在画布查看履约请求
-                  </Button>
-                )}
-            </div>
-          )}
-          {playback.evaluationError && (
-            <p role="alert">
-              当前示例无法计算全部判定规则，请在画布核对相关规则与前序凭证。
-            </p>
-          )}
-          <TriggerVerdict
-            playback={playback}
-            onPlayBranch={onPlayBranch}
-            onOpenEntity={onOpenEntity}
-          />
-          {playback.canTellException && (
-            <ExceptionStoryInput
-              key={`${playback.snapshotId}:${step.storyId}:${step.stepId}:${activeEvaluation?.trigger.id ?? ''}`}
-              playback={playback}
-              aiConfigured={aiConfigured}
-              onReviewRules={onReviewRules}
-            />
-          )}
-        </>
+        <div className="flex flex-col items-start gap-2">
+          <p>
+            当前履约请求未设截止期限或判定规则，可直接描述异常后的处置故事。
+          </p>
+          {onReviewRules &&
+            playback.extraction?.result?.kind !== 'rule_challenge' && (
+              <Button type="button" size="xs" onClick={onReviewRules}>
+                在画布查看履约请求
+              </Button>
+            )}
+        </div>
       )}
-    </section>
+      {playback.evaluationError && (
+        <p role="alert">
+          当前示例无法计算全部判定规则，请在画布核对相关规则与前序凭证。
+        </p>
+      )}
+      <TriggerVerdict
+        playback={playback}
+        onPlayBranch={onPlayBranch}
+        onOpenEntity={onOpenEntity}
+      />
+      {playback.canTellException && (
+        <ExceptionStoryInput
+          key={`${playback.snapshotId}:${step.storyId}:${step.stepId}:${activeEvaluation?.trigger.id ?? ''}`}
+          playback={playback}
+          aiConfigured={aiConfigured}
+          onReviewRules={onReviewRules}
+        />
+      )}
+    </>
   );
 }

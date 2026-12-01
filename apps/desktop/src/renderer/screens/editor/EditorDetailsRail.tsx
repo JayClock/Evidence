@@ -101,6 +101,8 @@ export const EditorDetailsRail = ({
       }
       view={storyTab}
       onViewChange={setStoryTab}
+      focusWhatIf={surfaces.focusWhatIf}
+      onWhatIfFocused={surfaces.clearWhatIfFocus}
       inspectorContent={inspector}
       collapsed={rightRailCollapsed}
       onReturnToCanvas={returnToCanvas}

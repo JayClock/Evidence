@@ -3,7 +3,7 @@ import {
   type DocumentCardField,
   type StoryScene,
 } from '@evidence-poc/evidence-agent/browser';
-import { Button, Card } from '@evidence-poc/desktop-ui-kit';
+import { Button, Card, cn } from '@evidence-poc/desktop-ui-kit';
 import type { SceneChecklist } from '../../state/sceneChecklist';
 
 export type ClarifyStoryGap = (
@@ -65,9 +65,11 @@ export const StorySceneSheet = ({
         ? '义务方'
         : '接收方';
   const { keyData, contractContext } = checklist;
-  const hasNotes = Boolean(
-    activity.fulfillment || contractContext || expectation || exploreRequest,
-  );
+  const missingRequest = !!activity.fulfillment && !checklist.requests.length;
+  const hasGaps =
+    !contractContext ||
+    missingRequest ||
+    checklist.requests.some((request) => request.isGap);
   const { generalAttributes, clauseRef } = documentCard;
   const sources = [...keyData, ...generalAttributes].flatMap(
     ({ name, label, sourceOrigin }) =>
@@ -76,32 +78,39 @@ export const StorySceneSheet = ({
   const hasArchive =
     generalAttributes.length > 0 || sources.length > 0 || Boolean(clauseRef);
   return (
-    <div className="flex flex-col gap-4">
-      <article
-        aria-label="本幕叙事"
-        aria-busy={narrative.status === 'enriching'}
-        className="flex flex-col gap-2"
-      >
-        <h3 className="break-words text-sm font-semibold leading-relaxed">
-          经办方：{activity.actor.roleLabel} <span aria-hidden="true">→</span>{' '}
-          {activity.actionPhrase} <span aria-hidden="true">→</span>{' '}
-          {recipientLabel}：{recipient?.roleLabel ?? '待明确'}
+    <>
+      <Card className="flex flex-col gap-3 bg-background p-3">
+        <h3 className="break-words text-sm font-semibold">
+          当前步骤剧本 · {activity.actionPhrase}
         </h3>
-        <time
-          dateTime={timing.rawIso}
-          className="text-[11px] text-muted-foreground"
+        <article
+          aria-label="本幕叙事"
+          aria-busy={narrative.status === 'enriching'}
+          className="flex flex-col gap-2"
         >
-          业务时点：{timing.displayDate}
-          {timing.relativeTime ? ` · ${timing.relativeTime}` : ''}
-        </time>
-        {narrative.prose.split(/\r?\n\s*\r?\n/u).map((paragraph, i) => (
-          <p key={i} className="whitespace-pre-wrap break-words leading-6">
-            {paragraph}
-          </p>
-        ))}
-      </article>
-      <Card asChild className="p-3">
-        <article aria-label="业务单据" className="flex flex-col gap-3">
+          <h4 className="break-words font-medium leading-relaxed">
+            经办方：{activity.actor.roleLabel} <span aria-hidden="true">→</span>{' '}
+            {activity.actionPhrase} <span aria-hidden="true">→</span>{' '}
+            {recipientLabel}：{recipient?.roleLabel ?? '待明确'}
+          </h4>
+          <time
+            dateTime={timing.rawIso}
+            className="text-[11px] text-muted-foreground"
+          >
+            业务时点：{timing.displayDate}
+            {timing.relativeTime ? ` · ${timing.relativeTime}` : ''}
+          </time>
+          {narrative.prose.split(/\r?\n\s*\r?\n/u).map((paragraph, i) => (
+            <p key={i} className="whitespace-pre-wrap break-words leading-6">
+              {paragraph}
+            </p>
+          ))}
+        </article>
+
+        <article
+          aria-label="业务单据"
+          className="flex flex-col gap-3 border-t border-border pt-2"
+        >
           <h3 className="break-words text-sm font-semibold">
             《{documentCard.title}》
           </h3>
@@ -126,91 +135,97 @@ export const StorySceneSheet = ({
           ) : null}
         </article>
       </Card>
-      {hasNotes ? (
-        <section aria-label="本步注解" className="flex flex-col gap-2">
-          <header className="flex flex-wrap items-center justify-between gap-2">
-            <h3 className="font-semibold">本步注解</h3>
-            {exploreRequest ? (
+      <section
+        aria-label="前置检查与归属确认"
+        className={cn(
+          'flex flex-col gap-2 rounded-lg border p-3',
+          hasGaps
+            ? 'border-warning-border bg-warning-subtle'
+            : 'border-success-border bg-success-subtle',
+        )}
+      >
+        <header className="flex flex-wrap items-center justify-between gap-2">
+          <h3 className="font-semibold">前置检查与归属确认</h3>
+          {exploreRequest ? (
+            <Button
+              type="button"
+              size="xs"
+              variant="outline"
+              disabled={!ready}
+              onClick={exploreRequest}
+            >
+              推演此步
+            </Button>
+          ) : null}
+        </header>
+        <p>
+          {contractContext
+            ? `✓ 合同归属已确认 (${contractContext})`
+            : '待补齐合同归属'}{' '}
+          {!contractContext && onClarifyGap ? (
+            <Button
+              size="xs"
+              variant="ghost"
+              disabled={!ready}
+              onClick={() =>
+                onClarifyGap(activity.workObject.entityId, 'contract')
+              }
+            >
+              补齐合同归属
+            </Button>
+          ) : null}
+        </p>
+        {checklist.requests.map((request) => (
+          <div
+            key={request.stepIndex}
+            className="flex flex-col gap-1 border-s-2 border-border ps-3"
+          >
+            <h4 className="font-medium">
+              ✓ 前置履约请求已关联 ({request.label})
+              {request.isGap ? (
+                <small className="ms-2 text-muted-foreground">待补齐</small>
+              ) : null}
+            </h4>
+            <p className="flex flex-wrap gap-x-3">
+              <span>权利方：{request.rightHolder ?? '待明确'}</span>
+              <span>义务方：{request.obligor ?? '待明确'}</span>
+            </p>
+            <p>约定交付：{request.action ?? '待明确'}</p>
+            <p>标的物：{request.subjectMatters.join('、') || '待明确'}</p>
+            <p>
+              完成规则：{request.completionRules.join('、') || '待明确'}{' '}
+              {!request.completionRules.length && onClarifyGap ? (
+                <Button
+                  size="xs"
+                  variant="ghost"
+                  disabled={!ready}
+                  onClick={() => onClarifyGap(request.id, 'completion')}
+                >
+                  补齐完成规则
+                </Button>
+              ) : null}
+            </p>
+          </div>
+        ))}
+        {missingRequest ? (
+          <p>
+            本步骤未能定位对应的履约请求。{' '}
+            {onClarifyGap ? (
               <Button
-                type="button"
                 size="xs"
-                variant="outline"
+                variant="ghost"
                 disabled={!ready}
-                onClick={exploreRequest}
+                onClick={() =>
+                  onClarifyGap(activity.workObject.entityId, 'request')
+                }
               >
-                推演此步
+                澄清关联请求
               </Button>
             ) : null}
-          </header>
-          {contractContext || activity.fulfillment ? (
-            <p>
-              合同归属：{contractContext ?? '待明确'}{' '}
-              {!contractContext && onClarifyGap ? (
-                <Button
-                  size="xs"
-                  variant="ghost"
-                  disabled={!ready}
-                  onClick={() =>
-                    onClarifyGap(activity.workObject.entityId, 'contract')
-                  }
-                >
-                  补齐合同归属
-                </Button>
-              ) : null}
-            </p>
-          ) : null}
-          {checklist.requests.map((request) => (
-            <div
-              key={request.stepIndex}
-              className="flex flex-col gap-1 border-s-2 border-border ps-3"
-            >
-              <h4 className="font-medium">
-                {request.label}
-                {request.isGap ? (
-                  <small className="ms-2 text-muted-foreground">待补齐</small>
-                ) : null}
-              </h4>
-              <p className="flex flex-wrap gap-x-3">
-                <span>权利方：{request.rightHolder ?? '待明确'}</span>
-                <span>义务方：{request.obligor ?? '待明确'}</span>
-              </p>
-              <p>约定交付：{request.action ?? '待明确'}</p>
-              <p>标的物：{request.subjectMatters.join('、') || '待明确'}</p>
-              <p>
-                完成规则：{request.completionRules.join('、') || '待明确'}{' '}
-                {!request.completionRules.length && onClarifyGap ? (
-                  <Button
-                    size="xs"
-                    variant="ghost"
-                    disabled={!ready}
-                    onClick={() => onClarifyGap(request.id, 'completion')}
-                  >
-                    补齐完成规则
-                  </Button>
-                ) : null}
-              </p>
-            </div>
-          ))}
-          {activity.fulfillment && !checklist.requests.length ? (
-            <p>
-              本步骤未能定位对应的履约请求。{' '}
-              {onClarifyGap ? (
-                <Button
-                  size="xs"
-                  variant="ghost"
-                  disabled={!ready}
-                  onClick={() =>
-                    onClarifyGap(activity.workObject.entityId, 'request')
-                  }
-                >
-                  澄清关联请求
-                </Button>
-              ) : null}
-            </p>
-          ) : null}
-          {expectation ? <p>{describeStoryExpectation(expectation)}</p> : null}
-        </section>
-      ) : null}
-    </div>
+          </p>
+        ) : null}
+        {expectation ? <p>{describeStoryExpectation(expectation)}</p> : null}
+      </section>
+    </>
   );
 };

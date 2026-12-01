@@ -267,10 +267,10 @@ describe('Editor modeling and patch review', () => {
       await screen.findByRole('region', { name: '业务故事' }),
     );
     expect(
-      await story.findByRole('heading', { name: '异常推演' }),
-    ).toBeVisible();
+      await story.findByRole('heading', { name: '分支推演 (What-If)' }),
+    ).toHaveFocus();
     expect(
-      story.getByRole('tab', { name: '推演与分支', selected: true }),
+      story.getByRole('tab', { name: '剧情演进', selected: true }),
     ).toBeVisible();
     expect(
       screen.getByRole('region', { name: '当前步叙事' }),
@@ -763,12 +763,12 @@ describe('Editor modeling and patch review', () => {
       await screen.findByRole('region', { name: '业务故事' }),
     );
     fireEvent.click(screen.getByRole('button', { name: '下一步' }));
-    await story.findByRole('region', { name: '本步注解' });
+    await story.findByRole('region', { name: '前置检查与归属确认' });
     const callout = () =>
       within(screen.getByRole('region', { name: '当前步叙事' }));
-    expect(story.getByRole('region', { name: '本步注解' })).toHaveTextContent(
-      '合同归属：口头买卖合同',
-    );
+    expect(
+      story.getByRole('region', { name: '前置检查与归属确认' }),
+    ).toHaveTextContent('合同归属已确认 (口头买卖合同)');
     const card = story.getByRole('article', { name: '业务单据' });
     fireEvent.click(within(card).getByText('单据归档与字段依据'));
     expect(within(card).getAllByText(/请求形成事实/)[0]).toBeVisible();
@@ -837,7 +837,7 @@ describe('Editor modeling and patch review', () => {
         }),
       }),
     ]);
-    expect(await screen.findByText('第 2/2 步')).toBeVisible();
+    expect(await screen.findByText('第 2 / 2 步')).toBeVisible();
     expect(
       await callout().findByRole('button', { name: '分支 · 退款请求' }),
     ).toBeEnabled();
@@ -847,7 +847,7 @@ describe('Editor modeling and patch review', () => {
     expect(
       story.queryByRole('button', { name: '在画布查看「退款请求」' }),
     ).toBeNull();
-    fireEvent.mouseDown(story.getByRole('tab', { name: '故事剧本' }), {
+    fireEvent.mouseDown(story.getByRole('tab', { name: '剧情演进' }), {
       button: 0,
     });
     expect(screen.getByRole('region', { name: '违约分支复核' })).toBeVisible();
@@ -856,14 +856,11 @@ describe('Editor modeling and patch review', () => {
     expect(
       await callout().findByRole('button', { name: '分支 · 退款请求' }),
     ).toHaveAttribute('title', '逾期未到账');
-    fireEvent.mouseDown(story.getByRole('tab', { name: '推演与分支' }), {
-      button: 0,
-    });
     fireEvent.click(
       story.getByRole('button', { name: '在画布查看「退款请求」' }),
     );
     expect(
-      screen.getByRole('tab', { name: '对象详情', selected: true }),
+      screen.getByRole('tab', { name: '节点详情', selected: true }),
     ).toBeVisible();
     expect(
       container.querySelector(`[data-node-id="${refund.id}"]`),
@@ -873,8 +870,8 @@ describe('Editor modeling and patch review', () => {
     await waitFor(() =>
       expect(api.calls.persistence.at(-1)?.document).toEqual(document),
     );
-    expect(await screen.findByText('第 2/2 步')).toBeVisible();
-    fireEvent.mouseDown(screen.getByRole('tab', { name: '推演与分支' }), {
+    expect(await screen.findByText('第 2 / 2 步')).toBeVisible();
+    fireEvent.mouseDown(screen.getByRole('tab', { name: '剧情演进' }), {
       button: 0,
     });
     expect(

@@ -1,5 +1,5 @@
 import type { DeliveryStoryStepBinding } from '@evidence-poc/desktop-contracts/delivery';
-import { useRef, type ReactNode } from 'react';
+import { useEffect, useRef, type ReactNode } from 'react';
 import {
   Tabs,
   TabsList,
@@ -12,7 +12,7 @@ import type { StoryPlaybackController } from '../../state/useStoryPlayback';
 import { StorySandboxPane } from './StorySandboxPane';
 import { StorySceneSheet, type ClarifyStoryGap } from './StorySceneSheet';
 
-export type StoryView = 'script' | 'sandbox' | 'inspector';
+export type StoryView = 'evolution' | 'inspector';
 
 interface StoryDrawerProps {
   devMode?: boolean;
@@ -20,6 +20,8 @@ interface StoryDrawerProps {
   playback: StoryPlaybackController;
   view: StoryView;
   onViewChange: (view: StoryView) => void;
+  focusWhatIf?: boolean;
+  onWhatIfFocused?: () => void;
   inspectorContent?: ReactNode;
   flowTitle?: string;
   collapsed?: boolean;
@@ -39,6 +41,8 @@ export const StoryDrawer = ({
   view,
   onViewChange: setView,
   inspectorContent,
+  focusWhatIf = false,
+  onWhatIfFocused,
   flowTitle,
   collapsed = false,
   pendingPersistence = false,
@@ -49,20 +53,32 @@ export const StoryDrawer = ({
   onOpenBranchEntity,
   reviewPending = false,
 }: StoryDrawerProps) => {
-  const sandboxTab = useRef<HTMLButtonElement>(null);
-  const scriptTab = useRef<HTMLButtonElement>(null);
-  const exploreStep = () => {
-    playback.pause();
-    setView('sandbox');
-    sandboxTab.current?.focus();
+  const evolutionTab = useRef<HTMLButtonElement>(null);
+  const whatIfHeading = useRef<HTMLHeadingElement>(null);
+  const revealWhatIf = () => {
+    const heading = whatIfHeading.current;
+    if (!heading) return;
+    heading.focus({ preventScroll: true });
+    heading.scrollIntoView?.({
+      block: 'start',
+      behavior: window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
+        ? 'instant'
+        : 'smooth',
+    });
   };
+  useEffect(() => {
+    if (!focusWhatIf || view !== 'evolution' || collapsed || !playback.ready)
+      return;
+    revealWhatIf();
+    onWhatIfFocused?.();
+  }, [focusWhatIf, view, collapsed, playback.ready, onWhatIfFocused]);
   const playBranch: StoryPlaybackController['selectFlow'] = (flowId, step) => {
     playback.selectFlow(flowId, step);
-    setView('script');
-    scriptTab.current?.focus();
+    setView('evolution');
+    evolutionTab.current?.focus();
   };
   const { step, scene, checklist } = playback;
-  const hasScenes = playback.scenes.length > 0;
+  const title = flowTitle ?? playback.projection?.storyTitle;
   return (
     <section
       aria-label="业务故事"
@@ -71,36 +87,40 @@ export const StoryDrawer = ({
       lang="zh-CN"
       className="flex h-full min-h-0 min-w-0 flex-col bg-surface text-[12px] text-foreground"
     >
-      <header className="flex min-h-11 shrink-0 flex-wrap items-center justify-between gap-2 border-b border-border bg-background px-3 py-2">
-        <div className="flex min-w-0 flex-1 flex-wrap items-center gap-2">
-          <h2 className="break-words text-sm font-semibold">
-            {flowTitle ?? playback.projection?.storyTitle ?? '业务故事'}
-          </h2>
-          {step ? (
-            <Badge>
-              第 {step.sequence}/{playback.stepCount} 步
-            </Badge>
-          ) : null}
+      <header
+        data-workbench-chrome=""
+        className="flex h-11 shrink-0 items-center justify-between gap-2 border-b border-border bg-background px-3"
+      >
+        <div className="flex min-w-0 items-center gap-2">
+          <h2 className="truncate text-xs font-semibold">故事剧情与步骤</h2>
+          <Badge variant={devMode ? 'devMode' : 'businessMode'}>
+            {devMode ? 'Dev Mode' : '业务视图'}
+          </Badge>
         </div>
+        {step && (
+          <Badge>
+            第 {step.sequence} / {playback.stepCount} 步
+          </Badge>
+        )}
       </header>
       <Tabs
         value={view}
         onValueChange={(value) => setView(value as StoryView)}
         className="flex min-h-0 flex-1 flex-col"
       >
-        <TabsList variant="underline" aria-label="故事视图" className="px-2">
-          <TabsTrigger ref={scriptTab} value="script" className="flex-1">
-            故事剧本
-          </TabsTrigger>
-          <TabsTrigger value="sandbox" ref={sandboxTab} className="flex-1">
-            推演与分支
+        <TabsList
+          aria-label="故事视图"
+          className="mx-3.5 mt-3 h-8 w-auto rounded-lg"
+        >
+          <TabsTrigger ref={evolutionTab} value="evolution" className="flex-1">
+            剧情演进
           </TabsTrigger>
           <TabsTrigger value="inspector" className="flex-1">
-            对象详情
+            节点详情
           </TabsTrigger>
         </TabsList>
         <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain">
-          <div className="mx-auto flex max-w-2xl flex-col gap-3 p-3">
+          <div className="mx-auto flex max-w-2xl flex-col gap-3 p-3.5">
             {pendingPersistence ? (
               <p className="text-muted-foreground">
                 当前故事基于尚未保存的画布修改。
@@ -112,96 +132,88 @@ export const StoryDrawer = ({
               </p>
             ) : null}
             <TabsContent value="inspector">{inspectorContent}</TabsContent>
-            {hasScenes ? (
-              <>
-                <TabsContent value="script">
-                  {step && scene && checklist ? (
-                    <StorySceneSheet
-                      key={`${playback.projection?.flowId}:${step.storyId}:${step.stepId}`}
-                      scene={scene}
-                      checklist={checklist}
-                      ready={playback.ready}
-                      onClarifyGap={onClarifyGap}
-                      onExploreStep={
-                        step.entityKind === 'fulfillment_request' &&
-                        !playback.blockedScenes.has(step.sequence)
-                          ? exploreStep
-                          : undefined
-                      }
-                    />
-                  ) : (
-                    <Button
-                      size="sm"
-                      variant="outline"
-                      onClick={() => playback.jumpToStep(1)}
+            <TabsContent
+              value="evolution"
+              forceMount
+              hidden={view !== 'evolution'}
+              className="flex flex-col gap-3"
+            >
+              {title && <h3 className="break-words font-semibold">{title}</h3>}
+              {step && scene && checklist ? (
+                <StorySceneSheet
+                  key={`${playback.projection?.flowId}:${step.storyId}:${step.stepId}`}
+                  scene={scene}
+                  checklist={checklist}
+                  ready={playback.ready}
+                  onClarifyGap={onClarifyGap}
+                  onExploreStep={
+                    step.entityKind === 'fulfillment_request' &&
+                    !playback.blockedScenes.has(step.sequence)
+                      ? () => {
+                          playback.pause();
+                          revealWhatIf();
+                        }
+                      : undefined
+                  }
+                />
+              ) : null}
+              {step && (
+                <>
+                  <StorySandboxPane
+                    headingRef={whatIfHeading}
+                    playback={playback}
+                    aiConfigured={aiConfigured}
+                    reviewPending={reviewPending}
+                    onReturnToCanvas={onReturnToCanvas}
+                    onOpenBranchEntity={onOpenBranchEntity}
+                    onPlayBranch={playBranch}
+                  />
+                  {devMode && (
+                    <section
+                      aria-label="规则沙盒"
+                      className="flex flex-col gap-2 rounded-lg border border-dev-border bg-surface p-3"
                     >
-                      从第 1 步开始
-                    </Button>
+                      <h3 className="font-semibold">规则沙盒</h3>
+                      <p>
+                        前置步骤（basedOn） · {step.basedOn.join('、') || '无'}
+                      </p>
+                      <p>
+                        预期 HTTP 状态 ·{' '}
+                        {deliveryStep?.expectedStatus ??
+                          step.expectedStatus ??
+                          '待投影'}
+                      </p>
+                      <p>
+                        验收接口 ·{' '}
+                        {deliveryStep?.routeId ??
+                          deliveryStep?.bindingError ??
+                          '待绑定'}
+                      </p>
+                      {playback.sandboxRules.map((rule) => (
+                        <div key={rule.id}>
+                          <p>{rule.label}</p>
+                          <code>{rule.expression}</code> ·{' '}
+                          {String(
+                            playback.activeEvaluation?.ruleOutcomes.find(
+                              (outcome) => outcome.ruleId === rule.id,
+                            )?.result ?? '尚未求值',
+                          )}
+                        </div>
+                      ))}
+                    </section>
                   )}
-                </TabsContent>
-                <TabsContent
-                  value="sandbox"
-                  forceMount
-                  hidden={view !== 'sandbox'}
+                </>
+              )}
+              {!step && playback.scenes.length > 0 && (
+                <Button
+                  size="sm"
+                  variant="outline"
+                  onClick={() => playback.jumpToStep(1)}
                 >
-                  {step ? (
-                    <>
-                      <StorySandboxPane
-                        playback={playback}
-                        aiConfigured={aiConfigured}
-                        reviewPending={reviewPending}
-                        onReturnToCanvas={onReturnToCanvas}
-                        onOpenBranchEntity={onOpenBranchEntity}
-                        onPlayBranch={playBranch}
-                      />
-                      {devMode && (
-                        <section
-                          aria-label="规则沙盒"
-                          className="mt-3 flex flex-col gap-2 rounded border border-dev-border p-2"
-                        >
-                          <h3>规则沙盒</h3>
-                          <p>
-                            前置步骤（basedOn） ·{' '}
-                            {step.basedOn.join('、') || '无'}
-                          </p>
-                          <p>
-                            预期 HTTP 状态 ·{' '}
-                            {deliveryStep?.expectedStatus ??
-                              step.expectedStatus ??
-                              '待投影'}
-                          </p>
-                          <p>
-                            验收接口 ·{' '}
-                            {deliveryStep?.routeId ??
-                              deliveryStep?.bindingError ??
-                              '待绑定'}
-                          </p>
-                          {playback.sandboxRules.map((rule) => (
-                            <div key={rule.id}>
-                              <p>{rule.label}</p>
-                              <code>{rule.expression}</code> ·{' '}
-                              {String(
-                                playback.activeEvaluation?.ruleOutcomes.find(
-                                  (outcome) => outcome.ruleId === rule.id,
-                                )?.result ?? '尚未求值',
-                              )}
-                            </div>
-                          ))}
-                        </section>
-                      )}
-                    </>
-                  ) : (
-                    <Button
-                      size="sm"
-                      variant="outline"
-                      onClick={() => playback.jumpToStep(1)}
-                    >
-                      从第 1 步开始
-                    </Button>
-                  )}
-                </TabsContent>
-              </>
-            ) : null}
+                  从第 1 步开始
+                </Button>
+              )}
+            </TabsContent>
           </div>
         </div>
       </Tabs>

@@ -12,6 +12,8 @@ export const badgeVariants = cva(
         destructive: 'border-transparent bg-destructive text-white',
         secondary: 'border-border bg-background text-muted-foreground',
         outline: 'border-border bg-surface text-muted-foreground',
+        businessMode: 'border-border bg-muted text-secondary-foreground',
+        devMode: 'border-dev-border bg-dev-subtle text-dev-accent',
         evidence:
           'border-domain-evidence-border bg-domain-evidence-subtle text-domain-evidence',
         participant:

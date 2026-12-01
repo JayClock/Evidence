@@ -90,7 +90,7 @@ describe('Pi model onboarding integration', () => {
     api.story.load = vi.fn(async () => storySnapshot());
     api.story.enrichStep = vi.fn(async () => null);
     await startCanvasSimulation();
-    await screen.findByText('第 1/3 步');
+    await screen.findByText('第 1 / 3 步');
     expect(api.story.enrichStep).toHaveBeenCalledWith(
       expect.objectContaining({ cacheOnly: true }),
     );

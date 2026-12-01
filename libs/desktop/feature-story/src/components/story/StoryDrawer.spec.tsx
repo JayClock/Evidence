@@ -30,6 +30,7 @@ import type { StoryView } from './StoryDrawer';
 const setup = async ({
   empty = false,
   breach = false,
+  devMode = false,
   noRules = false,
   withDeadline = true,
   unassignedConfirmation = false,
@@ -108,7 +109,7 @@ const setup = async ({
     },
   );
   const Harness = () => {
-    const [tab, setTab] = useState<StoryView>('script');
+    const [tab, setTab] = useState<StoryView>('evolution');
     const [current, setCurrent] = useState(document);
     const playback = useStoryPlayback({
       api: window.evidenceAPI.story,
@@ -132,6 +133,7 @@ const setup = async ({
         </button>
         <StoryDrawer
           view={tab}
+          devMode={devMode}
           onViewChange={setTab}
           inspectorContent={<p>采购协议属性</p>}
           playback={drawerPlayback(playback)}
@@ -159,7 +161,7 @@ const setup = async ({
     recordOutcome,
   };
 };
-const selectTab = (name: '故事剧本' | '推演与分支') =>
+const selectTab = (name: '剧情演进' | '节点详情') =>
   fireEvent.mouseDown(screen.getByRole('tab', { name }), { button: 0 });
 afterEach(() => {
   vi.useRealTimers();
@@ -168,8 +170,13 @@ afterEach(() => {
 describe('StoryDrawer', () => {
   it('keeps the current narrative, document and canvas target in sync', async () => {
     const { flow } = await setup();
-    expect(screen.getByRole('tabpanel', { name: '故事剧本' })).toBeVisible();
-    expect(screen.queryByRole('heading', { name: '异常推演' })).toBeNull();
+    expect(screen.getByRole('tabpanel', { name: '剧情演进' })).toBeVisible();
+    expect(screen.getAllByRole('tab')).toHaveLength(2);
+    expect(screen.getByText('业务视图')).toBeVisible();
+    expect(screen.queryByRole('region', { name: '规则沙盒' })).toBeNull();
+    expect(
+      screen.getByRole('heading', { name: '分支推演 (What-If)' }),
+    ).toBeVisible();
     expect(screen.queryByRole('form', { name: '固化违约分支' })).toBeNull();
     expect(screen.getByRole('article', { name: '本幕叙事' })).toHaveTextContent(
       '采购方签署《采购协议》。',
@@ -178,7 +185,7 @@ describe('StoryDrawer', () => {
     expect(screen.getByText(/可从状态栏重新加载/)).toBeInTheDocument();
     const next = screen.getByRole('button', { name: /下一步/ });
     fireEvent.click(next);
-    expect(screen.getByText('第 2/3 步')).toBeVisible();
+    expect(screen.getByText('第 2 / 3 步')).toBeVisible();
     expect(screen.getByText(/^业务时点：/)).toHaveAttribute(
       'datetime',
       flow.steps[1]!.asOf,
@@ -188,9 +195,9 @@ describe('StoryDrawer', () => {
         name: /经办方：供货方.*要求采购方验收交付成果.*《交付请求》.*接收方：采购方/,
       }),
     ).toBeVisible();
-    expect(screen.getByRole('region', { name: '本步注解' })).toHaveTextContent(
-      '待采购方落实交付确认',
-    );
+    expect(
+      screen.getByRole('region', { name: '前置检查与归属确认' }),
+    ).toHaveTextContent('待采购方落实交付确认');
     expect(screen.getByRole('article', { name: '业务单据' })).toHaveTextContent(
       '交付请求',
     );
@@ -198,27 +205,62 @@ describe('StoryDrawer', () => {
     expect(
       screen.getByRole('heading', { name: /《交付确认》.*义务方：采购方/ }),
     ).toBeVisible();
-    fireEvent.mouseDown(screen.getByRole('tab', { name: '对象详情' }), {
+    fireEvent.mouseDown(screen.getByRole('tab', { name: '节点详情' }), {
       button: 0,
     });
     expect(
-      screen.getByRole('tabpanel', { name: '对象详情' }),
+      screen.getByRole('tabpanel', { name: '节点详情' }),
     ).toHaveTextContent('采购协议属性');
+  });
+
+  it('hides What-If on a step with no target and opens an existing fork directly at its first authored step', async () => {
+    const branch = storyFlow('breach');
+    const onPlayBranch = vi.fn();
+    await setup({
+      drawerPlayback: (playback) => ({
+        ...playback,
+        whatIfCapability: { status: 'not_applicable' },
+        forksByStep: new Map([[2, [{ flow: branch, step: branch.steps[2]! }]]]),
+        selectFlow: onPlayBranch,
+      }),
+    });
+    expect(
+      screen.queryByRole('region', { name: '分支推演 (What-If)' }),
+    ).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: /下一步/ }));
+    fireEvent.click(screen.getByRole('button', { name: /切换至违约处置分支/ }));
+    expect(onPlayBranch).toHaveBeenCalledExactlyOnceWith(
+      branch.flowId,
+      branch.steps[2],
+    );
+  });
+
+  it('shows engineering rules in evolution only in Dev Mode', async () => {
+    await setup({ devMode: true });
+    fireEvent.click(screen.getByRole('button', { name: /下一步/ }));
+    expect(screen.getByText('Dev Mode')).toBeVisible();
+    const rules = screen.getByRole('region', { name: '规则沙盒' });
+    expect(rules).toHaveTextContent('前置步骤（basedOn）');
+    expect(rules).toHaveTextContent('预期 HTTP 状态');
+    expect(rules).toHaveTextContent('验收接口');
+    expect(rules).toHaveTextContent(
+      'confirmation.confirmed_at <= request.expired_at',
+    );
   });
 
   it('switches views with the arrow keys and keeps focus on the selected tab', async () => {
     await setup();
-    const script = screen.getByRole('tab', { name: '故事剧本' });
+    const script = screen.getByRole('tab', { name: '剧情演进' });
     act(() => script.focus());
     fireEvent.keyDown(script, { key: 'ArrowRight' });
     await act(async () => vi.advanceTimersByTimeAsync(0));
     expect(
-      screen.getByRole('tab', { name: '推演与分支', selected: true }),
+      screen.getByRole('tab', { name: '节点详情', selected: true }),
     ).toHaveFocus();
-    expect(screen.getByRole('tabpanel', { name: '推演与分支' })).toBeVisible();
+    expect(screen.getByRole('tabpanel', { name: '节点详情' })).toBeVisible();
   });
 
-  it('keeps the script selected when a sandbox reply arrives in the background', async () => {
+  it('preserves an exception draft and reply while inspecting a node', async () => {
     const { api } = await setup({ noRules: true });
     let finish!: (result: ExceptionStoryExtractionResult) => void;
     vi.mocked(api.story.extractExceptionStory).mockReturnValueOnce(
@@ -236,7 +278,7 @@ describe('StoryDrawer', () => {
       },
     );
     fireEvent.click(screen.getByRole('button', { name: '提取履约结构' }));
-    selectTab('故事剧本');
+    selectTab('节点详情');
     await act(async () =>
       finish({
         kind: 'needs_clarification',
@@ -244,8 +286,8 @@ describe('StoryDrawer', () => {
         followUpPrompt: '谁签收？',
       }),
     );
-    expect(screen.getByRole('tabpanel', { name: '故事剧本' })).toBeVisible();
-    selectTab('推演与分支');
+    expect(screen.getByRole('tabpanel', { name: '节点详情' })).toBeVisible();
+    selectTab('剧情演进');
     expect(
       screen.getByRole('textbox', { name: '讲出接下来的异常故事' }),
     ).toHaveValue('如果延迟交付，会影响验收吗？');
@@ -270,7 +312,9 @@ describe('StoryDrawer', () => {
     });
     fireEvent.click(screen.getByRole('button', { name: /下一步/ }));
     fireEvent.click(screen.getByRole('button', { name: /下一步/ }));
-    const checklist = within(screen.getByRole('region', { name: '本步注解' }));
+    const checklist = within(
+      screen.getByRole('region', { name: '前置检查与归属确认' }),
+    );
     expect(checklist.getByText('权利方：供货方')).toBeVisible();
     expect(checklist.getByText('义务方：采购方')).toBeVisible();
     expect(checklist.getByText('约定交付：验收交付成果')).toBeVisible();
@@ -284,14 +328,15 @@ describe('StoryDrawer', () => {
 
   it('does not offer a question on the contract and jumps to a fulfillment step', async () => {
     const { api } = await setup();
-    selectTab('推演与分支');
     expect(screen.getByText(/合同步骤记录双方的约定/)).toBeVisible();
     expect(
       screen.queryByRole('textbox', { name: '讲出接下来的异常故事' }),
     ).toBeNull();
     fireEvent.click(screen.getByRole('button', { name: '前往「交付请求」' }));
-    expect(screen.getByRole('heading', { name: '异常推演' })).toHaveFocus();
-    expect(screen.getByText('第 2/3 步')).toBeVisible();
+    expect(
+      screen.getByRole('heading', { name: '分支推演 (What-If)' }),
+    ).toHaveFocus();
+    expect(screen.getByText('第 2 / 3 步')).toBeVisible();
     expect(api.story.extractExceptionStory).not.toHaveBeenCalled();
   });
 
@@ -301,25 +346,27 @@ describe('StoryDrawer', () => {
     const next = screen.getByRole('button', { name: /下一步/ });
     fireEvent.click(next);
     fireEvent.click(screen.getByRole('button', { name: '自动播放' }));
-    const notes = within(screen.getByRole('region', { name: '本步注解' }));
+    const notes = within(
+      screen.getByRole('region', { name: '前置检查与归属确认' }),
+    );
     fireEvent.click(notes.getByRole('button', { name: '推演此步' }));
     expect(
-      screen.getByRole('tab', { name: '推演与分支', selected: true }),
+      screen.getByRole('heading', { name: '分支推演 (What-If)' }),
     ).toHaveFocus();
-    expect(screen.getByRole('tabpanel', { name: '推演与分支' })).toBeVisible();
+    expect(screen.getByRole('tabpanel', { name: '剧情演进' })).toBeVisible();
     expect(screen.getByRole('button', { name: '自动播放' })).toBeVisible();
-    expect(screen.getByText('第 2/3 步')).toBeVisible();
-    selectTab('故事剧本');
+    expect(screen.getByText('第 2 / 3 步')).toBeVisible();
     fireEvent.click(next);
     expect(screen.queryByRole('button', { name: '推演此步' })).toBeNull();
-    selectTab('推演与分支');
     expect(screen.getByText(/履约确认记录已达成的履约结果/)).toBeVisible();
     expect(
       screen.queryByRole('textbox', { name: '讲出接下来的异常故事' }),
     ).toBeNull();
     fireEvent.click(screen.getByRole('button', { name: '前往「交付请求」' }));
-    expect(screen.getByRole('heading', { name: '异常推演' })).toHaveFocus();
-    expect(screen.getByText('第 2/3 步')).toBeVisible();
+    expect(
+      screen.getByRole('heading', { name: '分支推演 (What-If)' }),
+    ).toHaveFocus();
+    expect(screen.getByText('第 2 / 3 步')).toBeVisible();
     expect(screen.getByRole('button', { name: /^逾期未交/ })).toBeVisible();
     expect(api.story.extractExceptionStory).not.toHaveBeenCalled();
   });
@@ -370,7 +417,6 @@ describe('StoryDrawer', () => {
       suggestedCondition: '按展期单的时限验收',
       missingEvidenceHint: '补充展期单',
     });
-    selectTab('推演与分支');
     fireEvent.click(screen.getByRole('button', { name: '前往「交付请求」' }));
     expect(screen.getByText(/可直接描述异常后的处置故事/)).toBeVisible();
     const editor = screen.getByRole('textbox', {
@@ -424,7 +470,6 @@ describe('StoryDrawer', () => {
           responsibleRoleRef: 'role.buyer',
         },
       });
-      selectTab('推演与分支');
       fireEvent.click(screen.getByRole('button', { name: '前往「交付请求」' }));
       const card = screen.getByRole('button', { name: /^逾期未交/ });
       expect(within(card).getByText('《交付确认》')).toBeVisible();
@@ -519,7 +564,7 @@ describe('StoryDrawer', () => {
       });
       fireEvent.click(screen.getByRole('button', { name: /下一步/ }));
       expect(
-        screen.getByRole('region', { name: '本步注解' }),
+        screen.getByRole('region', { name: '前置检查与归属确认' }),
       ).toHaveTextContent(`完成规则：${rule.label}`);
       fireEvent.click(screen.getByRole('button', { name: '推演此步' }));
       const card = screen.getByRole('button', {
@@ -609,7 +654,6 @@ describe('StoryDrawer', () => {
     });
     const drawer = within(screen.getByRole('region', { name: '业务故事' }));
     expect(drawer.queryByText(/配置.*模型/)).toBeNull();
-    selectTab('推演与分支');
     fireEvent.click(screen.getByRole('button', { name: '前往「交付请求」' }));
     expect(screen.getByText(/可直接描述异常后的处置故事/)).toBeVisible();
     expect(screen.getByRole('form', { name: '固化违约分支' })).toBeVisible();
@@ -623,7 +667,6 @@ describe('StoryDrawer', () => {
     rule.expression = 'contract.signed_at <= request.expired_at';
     await setup({ model, aiConfigured: false });
     fireEvent.click(screen.getByRole('button', { name: /下一步/ }));
-    selectTab('推演与分支');
     fireEvent.click(screen.getByRole('button', { name: /^超期确认/ }));
     const verdict = screen.getByRole('list', { name: '履约推演结论' });
     expect(verdict).toHaveTextContent('履约确认超时');
@@ -638,7 +681,6 @@ describe('StoryDrawer', () => {
         breach: true,
       });
       fireEvent.click(screen.getByRole('button', { name: /下一步/ }));
-      selectTab('推演与分支');
       fireEvent.click(screen.getByRole('button', { name: /^逾期未交/ }));
       const extract = vi.mocked(api.story.extractExceptionStory);
       expect(extract).not.toHaveBeenCalled();
@@ -660,7 +702,7 @@ describe('StoryDrawer', () => {
       );
       expect(screen.getByText('逾期未交付 · 触发违约')).toBeVisible();
       expect(
-        screen.getByRole('region', { name: '异常推演' }),
+        screen.getByRole('region', { name: '分支推演 (What-If)' }),
       ).not.toHaveTextContent('rule.late');
       const form = within(screen.getByRole('form', { name: '固化违约分支' }));
       expect(form.getByRole('radio', { name: '启动终极救济' })).toBeChecked();
@@ -710,7 +752,7 @@ describe('StoryDrawer', () => {
         'rule.late',
       ]);
       await act(async () => vi.advanceTimersByTimeAsync(STORY_REFRESH_DELAY));
-      expect(screen.getByText('第 2/3 步')).toBeVisible();
+      expect(screen.getByText('第 2 / 3 步')).toBeVisible();
       expect(screen.queryByRole('form', { name: '固化违约分支' })).toBeNull();
       fireEvent.click(screen.getByRole('button', { name: /在画布查看/ }));
       expect(onOpenBranchEntity).toHaveBeenCalledWith(
@@ -742,7 +784,6 @@ describe('StoryDrawer', () => {
       aiConfigured: false,
     });
     fireEvent.click(screen.getByRole('button', { name: /下一步/ }));
-    selectTab('推演与分支');
     fireEvent.click(screen.getByRole('button', { name: /^逾期未交/ }));
     const form = within(screen.getByRole('form', { name: '固化违约分支' }));
     fireEvent.change(form.getByLabelText('已确认的触发条件'), {
@@ -767,17 +808,16 @@ describe('StoryDrawer', () => {
     );
     await act(async () => vi.advanceTimersByTimeAsync(STORY_REFRESH_DELAY));
     expect(
-      screen.getByRole('tab', { name: '故事剧本', selected: true }),
+      screen.getByRole('tab', { name: '剧情演进', selected: true }),
     ).toHaveFocus();
-    expect(screen.getByRole('tabpanel', { name: '故事剧本' })).toBeVisible();
+    expect(screen.getByRole('tabpanel', { name: '剧情演进' })).toBeVisible();
     expect(screen.getByRole('article', { name: '业务单据' })).toHaveTextContent(
       '仲裁移交凭证',
     );
     expect(screen.queryByRole('button', { name: '推演此步' })).toBeNull();
-    selectTab('推演与分支');
     expect(screen.getByText(/过程凭证用于佐证履约事实/)).toBeVisible();
     fireEvent.click(screen.getByRole('button', { name: /前往「交付请求/ }));
-    expect(screen.getByText('第 2/3 步')).toBeVisible();
+    expect(screen.getByText('第 2 / 3 步')).toBeVisible();
     fireEvent.click(screen.getByRole('button', { name: /^逾期未交/ }));
     expect(screen.getByText('逾期未交付 · 触发违约')).toBeVisible();
     expect(screen.queryByRole('form', { name: '固化违约分支' })).toBeNull();
@@ -789,7 +829,6 @@ describe('StoryDrawer', () => {
     vi.mocked(api.story.extractExceptionStory).mockRejectedValueOnce(
       new Error('remote method failed'),
     );
-    selectTab('推演与分支');
     fireEvent.click(screen.getByRole('button', { name: '前往「交付请求」' }));
     fireEvent.change(
       screen.getByRole('textbox', { name: '讲出接下来的异常故事' }),
@@ -807,7 +846,7 @@ describe('StoryDrawer', () => {
 
   it('only offers scene actions once a story has steps', async () => {
     await setup({ empty: true });
-    expect(screen.getByRole('tab', { name: '对象详情' })).toBeVisible();
+    expect(screen.getByRole('tab', { name: '节点详情' })).toBeVisible();
     expect(screen.queryByRole('article', { name: '本幕叙事' })).toBeNull();
     expect(screen.queryByRole('button', { name: '推演此步' })).toBeNull();
   });

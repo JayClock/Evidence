@@ -64,16 +64,19 @@ export const useEditorSurfaces = (session: ModelSession) => {
   const canvasMemory = useRef<CanvasViewportMemory['current']>(null);
   const workspaceView = useWorkspaceViewMode(allowModelAction);
   const ledgerActive = workspaceView.surface === 'ledger';
-  const [storyTab, setStoryTab] = useState<StoryView>('script');
+  const [storyTab, setStoryTab] = useState<StoryView>('evolution');
+  const [focusWhatIf, setFocusWhatIf] = useState(false);
+  const clearWhatIfFocus = useCallback(() => setFocusWhatIf(false), []);
   const [cameraFollowMode, setCameraFollowMode] =
     useState<CameraFollowMode>('auto');
   const selectFlow = useCallback(
     (id: string | null, step: number | null = null) => {
+      setFocusWhatIf(false);
       setSelectedFlowId(id);
       setActiveFlowStep(step);
       setPreviewFlowStep(null);
       setCameraFollowMode('auto');
-      setStoryTab('script');
+      setStoryTab('evolution');
     },
     [],
   );
@@ -99,6 +102,11 @@ export const useEditorSurfaces = (session: ModelSession) => {
     panel.expand();
     return true;
   }, []);
+  const openWhatIf = useCallback(() => {
+    expandRightRail();
+    setStoryTab('evolution');
+    setFocusWhatIf(true);
+  }, [expandRightRail]);
   const toggleRightRail = useCallback(() => {
     if (!expandRightRail()) rightRail.current?.collapse();
   }, [expandRightRail]);
@@ -132,6 +140,9 @@ export const useEditorSurfaces = (session: ModelSession) => {
     workspaceView,
     ledgerActive,
     storyTab,
+    openWhatIf,
+    focusWhatIf,
+    clearWhatIfFocus,
     setStoryTab,
     cameraFollowMode,
     setCameraFollowMode,

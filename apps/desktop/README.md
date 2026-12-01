@@ -41,11 +41,12 @@ nx make desktop         # installers in apps/desktop/out/make
   Drag during playback to take over the camera. **重新跟随** resumes tracking.
   Click the step counter to return to the full flow.
   Follow a branch at its source step and use the banner to return to the parent.
-  The right pane has **故事剧本**, **推演与分支** and **对象详情**. In the script,
-  **本步注解** shows who owes what and how completion is decided. Open
+  The right pane has two tabs, **剧情演进** and **节点详情**. In **剧情演进**,
+  the script and **前置检查与归属确认** show who owes what and how completion is decided. Open
   **单据归档与字段依据** to inspect the sources.
-- What-If runs in **推演与分支** on fulfillment request (`fulfillment_request`)
-  steps. In **本步注解**, choose **推演此步** to explore the current request.
+- The **分支推演 (What-If)** card follows the checks on the same tab. Choose
+  **推演此步** to pause playback and focus the current fulfillment request.
+  In Dev Mode, **规则沙盒** also shows prerequisites, route, expected status and rule results.
   On a confirmation or supporting evidence step, **前往** takes you back to the
   corresponding request when it appears in the story. A request deadline and
   outstanding evidence open **逾期未交** in **违约触发条件**. An outstanding
@@ -70,7 +71,7 @@ nx make desktop         # installers in apps/desktop/out/make
   Chinese business objects and relationships. Dev Mode adds the engineering overlay,
   service boundaries, route hints, cardinality controls and engineering annotations in
   place. Use **更多画布工具** for the canvas texture and selection controls.
-- Use **对象详情** in the right pane to inspect the selected object. **返回画布**
+- During playback, use **节点详情** to inspect the selected object. **返回画布**
   returns keyboard focus without dropping the selection. In Dev Mode, **Alt+L**
   opens the selected entity’s field ledger and **Cmd/Ctrl+Shift+R** checks the
   current canvas. Automatic checks run after its edits reach disk.
@@ -246,7 +247,7 @@ carry the same selection. **Cmd/Ctrl+Shift+K** opens the conversation for a
 selection or the single-line canvas command when there is no selection. The
 empty canvas offers a business-scenario guide. Review a turn with **保留** or
 **撤销修改** before editing the model again. For a breach finding in **体检**, choose
-**在画布中推演** to open **推演与分支** at the request's declared scenario step.
+**在画布中推演** to focus **分支推演 (What-If)** at the request's declared scenario step.
 If the request has no flow example yet, use **定位** to find its card and add
 an example to a business flow to enable playback for that request.
 

@@ -23,8 +23,7 @@ export const useEditorPlayback = (
     activeFlowStep,
     selectFlow: setFlow,
     selectFlowStep,
-    setStoryTab,
-    expandRightRail,
+    openWhatIf,
     layout,
     cameraFollowMode,
     setCameraFollowMode,
@@ -194,8 +193,7 @@ export const useEditorPlayback = (
     onSelectFork: selectFork,
     onExploreStep: () => {
       pause();
-      setStoryTab('sandbox');
-      expandRightRail();
+      openWhatIf();
     },
     onRetry: story.retry,
     onRetryNarration: story.narration.incomplete

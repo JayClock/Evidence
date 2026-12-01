@@ -66,13 +66,7 @@ export const InspectorShell = ({
           <h2 id={headingId} className="truncate text-xs font-semibold">
             {title}
           </h2>
-          <Badge
-            className={
-              devMode
-                ? 'border-dev-border bg-dev-subtle text-dev-accent'
-                : 'bg-muted text-secondary-foreground'
-            }
-          >
+          <Badge variant={devMode ? 'devMode' : 'businessMode'}>
             {modeBadge}
           </Badge>
         </div>
