@@ -36,7 +36,6 @@ interface RightInspectorProps {
   selection: ModelSelection;
   quickMutate?: CanvasQuickMutatorActions;
   onSelectNode?: (id: string) => void;
-  onRoleify?: (id: string) => void;
   selectionActions?: React.ReactNode;
 }
 
@@ -52,7 +51,6 @@ export const RightInspector = ({
   selection,
   quickMutate,
   onSelectNode,
-  onRoleify,
   selectionActions,
 }: RightInspectorProps) => {
   if (selection.kind === 'relationship') {
@@ -65,7 +63,6 @@ export const RightInspector = ({
             edge={edge}
             quick={quickMutate}
             onSelectNode={onSelectNode}
-            onRoleify={onRoleify}
           />
         </InspectorShell>
       );

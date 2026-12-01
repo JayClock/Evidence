@@ -20,16 +20,16 @@ export function RelationshipInspector({
   edge,
   quick,
   onSelectNode,
-  onRoleify,
 }: {
   graph: DomainGraph;
   edge: RelationshipAST;
   quick?: CanvasQuickMutatorActions;
   onSelectNode?: (id: string) => void;
-  onRoleify?: (id: string) => void;
 }) {
-  const { isCrossContext, canRoleify, canSetCardinality } =
-    relationshipCapabilities(graph, edge);
+  const { isCrossContext, canSetCardinality } = relationshipCapabilities(
+    graph,
+    edge,
+  );
   return (
     <section className="flex flex-col gap-3" aria-label="关系详情">
       <h3 className="font-semibold">
@@ -108,17 +108,6 @@ export function RelationshipInspector({
       })}
       <p>业务流 · {RELATIONSHIP_FLOW_LABELS[edge.flowKind ?? 'primary']}</p>
       <div className="flex flex-wrap gap-1">
-        {canRoleify && (
-          <Button
-            type="button"
-            size="xs"
-            variant="outline"
-            disabled={!onRoleify}
-            onClick={() => onRoleify?.(edge.id)}
-          >
-            角色化并反转依赖
-          </Button>
-        )}
         <Button
           type="button"
           size="xs"

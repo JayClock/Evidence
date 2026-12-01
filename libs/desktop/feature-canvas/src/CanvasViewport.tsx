@@ -3,12 +3,13 @@
 import '@xyflow/react/dist/style.css';
 
 import { Radar } from 'lucide-react';
-import { TooltipProvider } from '@evidence-poc/desktop-ui-kit';
+import { Button, TooltipProvider } from '@evidence-poc/desktop-ui-kit';
 
 import {
   useCallback,
   useEffect,
   useEffectEvent,
+  useId,
   useLayoutEffect,
   useMemo,
   useRef,
@@ -42,6 +43,7 @@ import {
   type ContextScope,
   type DomainGraphLayout,
   type HighlightResult,
+  type Rect,
 } from '@evidence-poc/evidence-canvas-interaction';
 import {
   primaryNodeIdOf,
@@ -54,13 +56,19 @@ import {
   type DomainModelDocument,
   type EntityAST,
 } from '@evidence-poc/evidence-schema';
+import type { InquiryFocus } from '@evidence-poc/desktop-contracts/agentIpc';
+import type { CanvasAiIntent } from '@evidence-poc/desktop-contracts/canvas';
 
 import {
   CanvasInteractionProvider,
   type CanvasInteraction,
 } from './CanvasInteractionContext';
-import type { CanvasInquiry } from './EvidenceInquiryPopover';
-import { CanvasIntentBar, type SelectionActionsProps } from './CanvasIntentBar';
+import { CanvasAiAnchor } from './CanvasAiAnchor';
+import {
+  canvasSelectionLabel,
+  CanvasIntentBar,
+  type SelectionActionsProps,
+} from './CanvasIntentBar';
 import { BusinessLegend } from './BusinessLegend';
 import { useArchitectureOverlay } from './ArchitectureOverlayContext';
 import { longestSegmentMidpoint } from './edgeLabels';
@@ -152,8 +160,8 @@ interface CanvasViewportProps extends SelectionActionsProps {
   onOpenIssues?: (issues: readonly SensorIssue[]) => void;
   scope?: ContextScope | null;
   scopeGroups?: DomainGraphLayout['contextGroups'];
-  inquiry?: CanvasInquiry;
-  storming?: CanvasStormingControls;
+  aiSession?: CanvasAiControls;
+  onDispatchIntent?: (intent: CanvasAiIntent) => void;
   /** Newly grown evidence to frame once the next layout is ready. */
   frameRequest?: readonly string[] | null;
   onFrameComplete?: () => void;
@@ -166,6 +174,18 @@ interface CanvasViewportProps extends SelectionActionsProps {
   onFocusArchitectureEdge?: (id: string) => void;
   onClearSelection: () => void;
 }
+
+export type CanvasAiControls =
+  | ({ kind: 'global' } & CanvasStormingControls & {
+        empty: boolean;
+        content?: ReactNode;
+      })
+  | {
+      kind: 'anchored';
+      focus: InquiryFocus;
+      onClose: () => void;
+      content: ReactNode;
+    };
 
 export type ZoomDirection = 'in' | 'out' | 'fit' | 'reset' | 'selection';
 
@@ -247,7 +267,7 @@ const entityOfFlowNode = (node: { data?: unknown }): EntityAST | null => {
 /** The box a "zoom to selection" request should frame. */
 const nodeBox = (layout: DomainGraphLayout, id: string) =>
   layout.nodeById.get(id)?.worldBox ??
-  layout.contextGroups.find((group) => group.contextId === id)?.worldBox;
+  layout.contextGroupById.get(id)?.worldBox;
 const selectedBox = (layout: DomainGraphLayout, selection: ModelSelection) => {
   const points =
     selection.kind === 'relationship'
@@ -311,9 +331,8 @@ const CanvasSurface = ({
   scopeGroups = layout.contextGroups,
   onScopeChange,
   onUserZoom,
-  inquiry,
+  aiSession,
   onViewLedger,
-  storming,
   frameRequest,
   onFrameComplete,
   onSelectNode,
@@ -335,6 +354,20 @@ const CanvasSurface = ({
   } = useReactFlow<CanvasFlowNode, CanvasFlowEdge>();
   const viewport = useViewport();
   const { zoom } = viewport;
+  const aiPanelId = useId();
+  const anchored = aiSession?.kind === 'anchored' ? aiSession : null;
+  const global = aiSession?.kind === 'global' ? aiSession : null;
+  const globalThreadRef = useRef<HTMLElement>(null);
+  const globalThreadOpen = !!global?.content;
+  const globalFocusToken = global?.focusToken;
+  useEffect(() => {
+    if (!globalThreadOpen) return;
+    const panel = globalThreadRef.current;
+    if (!panel) return;
+    (
+      panel.querySelector<HTMLElement>('textarea:not([disabled])') ?? panel
+    ).focus({ preventScroll: true });
+  }, [globalThreadOpen, globalFocusToken]);
   const moveStartZoom = useRef(1);
   const stepZoom = useCallback(
     async (direction: 'in' | 'out', duration: number) => {
@@ -620,7 +653,7 @@ const CanvasSurface = ({
         fitToContent();
         return;
       }
-      const inquiryId = inquiry?.open && primaryId;
+      const inquiryId = anchored && primaryId;
       if (inquiryId) {
         const oldBox = previous.layout.nodeById.get(inquiryId)?.worldBox;
         const newBox = layout.nodeById.get(inquiryId)?.worldBox;
@@ -694,7 +727,7 @@ const CanvasSurface = ({
     getViewport,
     setCenter,
     primaryId,
-    inquiry?.open,
+    anchored !== null,
     setViewport,
     viewportWidth,
     viewportHeight,
@@ -940,7 +973,6 @@ const CanvasSurface = ({
       focusedContractId,
       onFoldContext: onFoldContext && foldAtButton,
       onQuickMutate,
-      onDispatchIntent,
       onInspect,
       onSelectNode,
       onSelectEdge,
@@ -962,7 +994,6 @@ const CanvasSurface = ({
       onFoldContext,
       foldAtButton,
       onQuickMutate,
-      onDispatchIntent,
       onInspect,
     ],
   );
@@ -979,6 +1010,42 @@ const CanvasSurface = ({
           }),
     [layout.nodeById, layout.contextGroupById, overlay],
   );
+
+  let aiBox: Rect | undefined;
+  if (anchored?.focus.kind === 'entities') {
+    const anchorId = primaryId ?? anchored.focus.nodeIds[0];
+    aiBox = nodeBox(layout, anchorId);
+  } else if (anchored?.focus.kind === 'relationship') {
+    const edge = layout.edgeById.get(anchored.focus.edgeId);
+    const point = edge
+      ? longestSegmentMidpoint(edge.points)
+      : patchEdgeGuides.get(anchored.focus.edgeId)?.point;
+    if (point) aiBox = { x: point.x, y: point.y, width: 0, height: 0 };
+  }
+  const clampX = (x: number) => Math.max(12, Math.min(viewportWidth - 12, x));
+  const clampY = (y: number) => Math.max(12, Math.min(viewportHeight - 12, y));
+  const aiLeft = aiBox
+    ? clampX(viewport.x + aiBox.x * zoom)
+    : viewportWidth / 2;
+  const aiTop = aiBox
+    ? clampY(viewport.y + aiBox.y * zoom)
+    : viewportHeight / 2;
+  const aiAnchor = {
+    left: aiLeft,
+    top: aiTop,
+    width: aiBox
+      ? Math.max(
+          1,
+          clampX(viewport.x + (aiBox.x + aiBox.width) * zoom) - aiLeft,
+        )
+      : 1,
+    height: aiBox
+      ? Math.max(
+          1,
+          clampY(viewport.y + (aiBox.y + aiBox.height) * zoom) - aiTop,
+        )
+      : 1,
+  };
 
   return (
     <div
@@ -1136,15 +1203,30 @@ const CanvasSurface = ({
         </ReactFlow>
       </CanvasInteractionProvider>
 
-      {selection.kind !== 'none' && !flowHighlight && !storming?.open && (
-        <CanvasIntentBar
-          graph={graph}
-          selection={selection}
-          onQuickMutate={onQuickMutate}
-          onDispatchIntent={onDispatchIntent}
-          onViewLedger={onViewLedger}
-          inquiry={inquiry}
-        />
+      {selection.kind !== 'none' &&
+        !flowHighlight &&
+        !overlay &&
+        global?.focusToken === undefined && (
+          <CanvasIntentBar
+            graph={graph}
+            selection={selection}
+            onQuickMutate={onQuickMutate}
+            onDispatchIntent={onDispatchIntent}
+            onViewLedger={onViewLedger}
+            aiOpen={anchored !== null}
+            panelId={aiPanelId}
+            onCloseAi={anchored?.onClose}
+          />
+        )}
+      {anchored && (
+        <CanvasAiAnchor
+          id={aiPanelId}
+          label={canvasSelectionLabel(graph, anchored.focus)}
+          anchor={aiAnchor}
+          onClose={anchored.onClose}
+        >
+          {anchored.content}
+        </CanvasAiAnchor>
       )}
       {flowHighlight && (
         <FlowActiveBanner
@@ -1158,7 +1240,7 @@ const CanvasSurface = ({
           previewStep={previewFlowStep}
           onSelectStep={onSelectFlowStep}
           onClear={onClearFlow}
-          shortcuts={!storming?.open && !inquiry?.open && !overlay}
+          shortcuts={global?.focusToken === undefined && !anchored && !overlay}
         />
       )}
 
@@ -1175,12 +1257,31 @@ const CanvasSurface = ({
         onFocusEdge={onFocusArchitectureEdge}
       />
 
-      {storming === undefined ? null : (
-        <CanvasStormingBar
-          {...storming}
-          empty={document.entities.length === 0}
-        />
-      )}
+      {global?.content ? (
+        <section
+          ref={globalThreadRef}
+          tabIndex={-1}
+          aria-label="画布 AI 对话"
+          data-canvas-ai="global"
+          data-canvas-control=""
+          data-evidence-capture-hide=""
+          className="absolute inset-x-3 top-2 z-40 mx-auto flex h-[min(25rem,calc(100%-1rem))] max-w-md flex-col overflow-hidden rounded-lg border border-border bg-surface shadow-hud"
+        >
+          <div className="flex justify-end border-b border-border px-2 py-1">
+            <Button
+              type="button"
+              variant="ghost"
+              size="xs"
+              onClick={global.onClose}
+            >
+              关闭
+            </Button>
+          </div>
+          {global.content}
+        </section>
+      ) : global ? (
+        <CanvasStormingBar {...global} />
+      ) : null}
 
       {/* The radar is a pill until it is asked for. */}
       <button

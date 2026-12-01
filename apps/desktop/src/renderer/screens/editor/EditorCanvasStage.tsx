@@ -9,6 +9,7 @@ import {
 import {
   ArchitectureOverlayProvider,
   CanvasViewport,
+  type CanvasAiControls,
 } from '@evidence-poc/desktop-feature-canvas';
 import type { DeliveryHubController } from '@evidence-poc/desktop-feature-delivery';
 import type { EditorSessionState } from '../../state/useEditorSession';
@@ -65,19 +66,62 @@ export const EditorCanvasStage = ({
     ai,
     agent,
     patchReview,
-    stormingOpen,
-    stormingFocus,
-    stormingBusy,
-    stormingError,
-    stormingFrame,
-    clearStormingFrame,
-    submitStorming,
-    closeStorming,
-    closeInquiry,
-    dispatchIntent,
-    inquiryFocus,
+    canvasAiSession,
+    modelActionsBlocked,
+    clearFrame,
+    submitGlobal,
+    submitCanvasAi,
+    closeCanvasAi,
+    openAnchored,
   } = modeling;
   const { accept: acceptPatch, revert: revertPatch } = patchReview;
+  const activeGlobal =
+    canvasAiSession.kind === 'global' ? canvasAiSession : null;
+  const empty = state.document.entities.length === 0;
+  const thread = (focus: Parameters<typeof submitCanvasAi>[1]) => (
+    <EvidenceAgentThread
+      focus={focus}
+      conversation={agent}
+      sendDisabled={modelActionsBlocked}
+      onSubmit={submitCanvasAi}
+      aiConfigured={ai?.aiConfigured}
+      onConfigureAi={ai?.openSettings}
+    />
+  );
+  let aiSession: CanvasAiControls | undefined;
+  if (canvasAiSession.kind === 'anchored') {
+    aiSession = {
+      kind: 'anchored',
+      focus: canvasAiSession.focus,
+      onClose: closeCanvasAi,
+      content: thread(canvasAiSession.focus),
+    };
+  } else if (activeGlobal || empty) {
+    const reviewingAi = patchReview.review?.transactions[0].source === 'agent';
+    const hasReply = agent.messages.some(
+      (message) => message.role === 'assistant' && message.content.length > 0,
+    );
+    aiSession = {
+      kind: 'global',
+      empty: activeGlobal?.empty ?? empty,
+      focusToken: activeGlobal?.focusToken,
+      busy: activeGlobal !== null && agent.running,
+      blocked: modelActionsBlocked,
+      error: activeGlobal?.error ?? agent.stopError,
+      aiConfigured: ai?.aiConfigured,
+      onConfigureAi: ai?.openSettings,
+      onClose: closeCanvasAi,
+      onSubmit: submitGlobal,
+      onStop: () => void agent.stop(),
+      content:
+        activeGlobal &&
+        (activeGlobal.showThread ||
+          reviewingAi ||
+          (hasReply && !activeGlobal.error))
+          ? thread({ kind: 'canvas' })
+          : undefined,
+    };
+  }
   return (
     <div
       ref={canvasStageRef}
@@ -138,7 +182,7 @@ export const EditorCanvasStage = ({
             focusedContractId={focusedContractId}
             onFoldContext={foldContext}
             onQuickMutate={quickMutate}
-            onDispatchIntent={dispatchIntent}
+            onDispatchIntent={modelActionsBlocked ? undefined : openAnchored}
             onViewLedger={() => surfaces.workspaceView.setSurface('ledger')}
             onInspect={() => {
               surfaces.expandRightRail();
@@ -157,8 +201,10 @@ export const EditorCanvasStage = ({
             focusRequest={focusRequest}
             zoomCommand={zoomCommand}
             viewportMemory={canvasMemory}
-            frameRequest={stormingFrame}
-            onFrameComplete={clearStormingFrame}
+            frameRequest={
+              patchReview.review ? activeGlobal?.frameAddedIds : null
+            }
+            onFrameComplete={clearFrame}
             hud={(controls) => (
               <CanvasFloatingHud
                 {...controls}
@@ -174,32 +220,7 @@ export const EditorCanvasStage = ({
               />
             )}
             diagnostics={diagnostics}
-            storming={{
-              open: stormingOpen,
-              focusToken: stormingFocus,
-              busy: stormingBusy,
-              blocked:
-                patchReview.review !== null || (agent.running && !stormingBusy),
-              error: stormingError,
-              aiConfigured: ai?.aiConfigured,
-              onConfigureAi: ai?.openSettings,
-              onClose: closeStorming,
-              onStorm: submitStorming,
-              onStop: () => void agent.stop(),
-            }}
-            inquiry={{
-              open: inquiryFocus !== null,
-              onClose: closeInquiry,
-              content: inquiryFocus && (
-                <EvidenceAgentThread
-                  focus={inquiryFocus}
-                  conversation={agent}
-                  reviewPending={patchReview.review !== null}
-                  aiConfigured={ai?.aiConfigured}
-                  onConfigureAi={ai?.openSettings}
-                />
-              ),
-            }}
+            aiSession={aiSession}
             onOpenIssues={(issues) => {
               if (issues[0] === undefined) return;
               layout.openProblemsWithIssue(issues[0].issueId);

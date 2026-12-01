@@ -87,7 +87,7 @@ const EditorWorkspace = ({
   );
   const { state, flush, reloadFromDisk } = session;
   const modeling = useEditorModeling(state, initialDocument, surfaces);
-  const { liveModel, startStorming, modelActionsBlocked, patchReview } =
+  const { liveModel, canvasAiSession, modelActionsBlocked, patchReview } =
     modeling;
   const reviewPending = patchReview.review !== null;
   const { closeDelivery, isDeliveryOpen } = layout;
@@ -109,7 +109,9 @@ const EditorWorkspace = ({
   const navigation = useCanvasNavigation(state, surfaces, playback.simulation);
   const quickMutate = useCanvasQuickMutations(
     state.session,
-    !modelActionsBlocked && !modeling.stormingOpen && !selectedFlowId,
+    !modelActionsBlocked &&
+      canvasAiSession.kind !== 'global' &&
+      !selectedFlowId,
     navigation.focusContext,
   );
   const { revealOnGraph, focusNode, focusIssue, resolveIssueTarget } =
@@ -217,7 +219,6 @@ const EditorWorkspace = ({
             graph={state.graph}
             selectedNodeId={primaryNodeIdOf(state.selection)}
             onReveal={revealOnGraph}
-            onCreate={startStorming}
           />
         ) : null}
 

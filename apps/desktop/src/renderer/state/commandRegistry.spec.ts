@@ -58,7 +58,6 @@ describe('buildCommands', () => {
     expect(find('model.flush')?.shortcut).toBe(CHORDS.flush);
     expect(find('view.journey')?.shortcut).toBe(CHORDS.journey);
     expect(find('delivery.contract')?.shortcut).toBe(CHORDS.delivery);
-    expect(find('model.storming')?.shortcut).toBe(CHORDS.storming);
   });
 
   it('keeps evidence storming discoverable and opens diagnostics in the problems panel', () => {

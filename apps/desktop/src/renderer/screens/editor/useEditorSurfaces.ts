@@ -96,8 +96,8 @@ export const useEditorSurfaces = (session: ModelSession) => {
   const returnToCanvas = useCallback(() => {
     const canvas = canvasStageRef.current;
     if (canvas === null) return;
-    const selected = canvas.querySelector<HTMLElement>(
-      '[data-node-id][aria-pressed="true"]',
+    const selected = canvas.querySelector<HTMLElement | SVGElement>(
+      '[data-node-id][aria-pressed="true"], [data-edge-id][aria-pressed="true"]',
     );
     (selected ?? canvas).focus({ preventScroll: true });
   }, []);

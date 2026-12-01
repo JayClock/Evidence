@@ -1,9 +1,8 @@
-export { CanvasSelectionActions, roleifyIntent } from './CanvasIntentBar.js';
+export { CanvasSelectionActions } from './CanvasIntentBar.js';
 export type { FlowPlaybackControls } from './FlowActiveBanner.js';
-export type { CanvasStormingControls } from './CanvasStormingBar.js';
-export type { CanvasInquiry } from './EvidenceInquiryPopover.js';
 export {
   CanvasViewport,
+  type CanvasAiControls,
   type CanvasGridStyle,
   type CanvasHudControls,
   type CanvasViewportMemory,

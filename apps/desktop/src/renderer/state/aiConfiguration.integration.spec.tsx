@@ -56,7 +56,7 @@ describe('Pi model onboarding integration', () => {
   it('enables canvas storming when a configured Pi model becomes available', async () => {
     const { api, publishStatus } = await setup();
     fireEvent.keyDown(window, { key: 'k', metaKey: true, shiftKey: true });
-    expect(screen.getByLabelText('业务场景')).toBeDisabled();
+    expect(screen.getByLabelText('业务场景')).toHaveAttribute('readonly');
     fireEvent.click(screen.getByRole('button', { name: '配置 AI 模型' }));
     expect(await screen.findByText(/没有可用模型/)).toBeVisible();
     fireEvent.keyDown(screen.getByRole('dialog'), { key: 'Escape' });
@@ -72,7 +72,7 @@ describe('Pi model onboarding integration', () => {
       }),
     );
     await waitFor(() =>
-      expect(screen.getByLabelText('业务场景')).not.toBeDisabled(),
+      expect(screen.getByLabelText('业务场景')).not.toHaveAttribute('readonly'),
     );
     expect(
       screen.getByRole('button', { name: '配置大模型' }),
@@ -80,7 +80,7 @@ describe('Pi model onboarding integration', () => {
     fireEvent.change(screen.getByLabelText('业务场景'), {
       target: { value: '澄清付款条件' },
     });
-    fireEvent.click(screen.getByRole('button', { name: /生成业务草图/ }));
+    fireEvent.click(screen.getByRole('button', { name: '提交画布指令' }));
     await waitFor(() => expect(api.calls.prompt).toHaveLength(1));
     expect(api.calls.open).toHaveLength(1);
     expect(api.calls.persistence).toEqual([]);

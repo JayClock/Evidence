@@ -44,7 +44,6 @@ export const EntityNode = ({ data }: NodeProps<EntityFlowNode>) => {
     graph,
     onSelectNode,
     onQuickMutate,
-    onDispatchIntent,
     onInspect,
     placeholders,
     unboundContextRoles,
@@ -217,18 +216,6 @@ export const EntityNode = ({ data }: NodeProps<EntityFlowNode>) => {
           >
             查看对象详情
           </ContextMenuItem>
-          {!flowActive && (
-            <ContextMenuItem
-              disabled={!onDispatchIntent}
-              onSelect={() =>
-                onDispatchIntent?.({
-                  focus: { kind: 'entities', nodeIds: [entity.id] },
-                })
-              }
-            >
-              围绕此对象问 AI
-            </ContextMenuItem>
-          )}
           {unboundContextRoles?.has(entity.id) && (
             <ContextMenuItem
               disabled={!quick}

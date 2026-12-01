@@ -147,17 +147,34 @@ export const InlinePatchCard = ({
                 </li>
               )),
             )}
-            {removed.map((id) => (
-              <li key={id}>
-                <Badge
-                  variant="outline"
-                  className="border-destructive-border bg-destructive-subtle text-destructive line-through"
-                  title={`${kind}已从模型移除`}
-                >
-                  − {id}
-                </Badge>
-              </li>
-            ))}
+            {removed.map((id) => {
+              const location = review.removedLocations.get(id);
+              const chip = <span className="line-through">− {id}</span>;
+              return (
+                <li key={id}>
+                  {location && onFocusEntity ? (
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="xs"
+                      className={removedStyle}
+                      aria-label={`定位已删除${kind} ${id} 的原位置`}
+                      onClick={() => onFocusEntity(location)}
+                    >
+                      {chip}
+                    </Button>
+                  ) : (
+                    <Badge
+                      variant="outline"
+                      className={removedStyle}
+                      title={`${kind}已从模型移除`}
+                    >
+                      {chip}
+                    </Badge>
+                  )}
+                </li>
+              );
+            })}
           </ul>
         ) : null,
       )}
@@ -168,7 +185,7 @@ export const InlinePatchCard = ({
             ? '等待本轮结束后复核最新修改'
             : !review.revertable
               ? '模型版本已变化，无法撤销本轮修改。'
-              : null}
+              : '请保留或撤销本轮修改。'}
         </span>
         <span className="flex shrink-0 items-center gap-1.5">
           {review.revertable && (
@@ -213,6 +230,8 @@ const CHIP_STYLES = {
 } as const;
 
 const CHIP_MARK = { added: '+', modified: '~' } as const;
+const removedStyle =
+  'border-destructive-border bg-destructive-subtle text-destructive';
 
 const ObjectChip = ({
   id,

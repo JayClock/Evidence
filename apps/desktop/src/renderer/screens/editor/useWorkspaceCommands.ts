@@ -37,11 +37,10 @@ export const useWorkspaceCommands = (
   const {
     ai,
     modelActionsBlocked,
-    startStorming,
-    closeStorming,
-    closeInquiry,
-    inquiryFocus,
-    stormingOpen,
+    openCanvasAi,
+    openGlobal,
+    closeCanvasAi,
+    canvasAiSession,
     patchReview,
     canKeepPatch,
     canRevertPatch,
@@ -103,14 +102,14 @@ export const useWorkspaceCommands = (
       zoomToSelection: () => requestZoom('selection'),
       openDelivery: layout.openDelivery,
       rerunSensors: () => void refreshSensors(),
-      startStorming,
+      startStorming: openGlobal,
       openProblems: layout.openProblemsPanel,
       toggleProblems: layout.toggleProblemsPanel,
     }),
     [
       openFlow,
       clearFlow,
-      startStorming,
+      openGlobal,
       layout.openDelivery,
       layout.openProblemsPanel,
       layout.toggleProblemsPanel,
@@ -146,6 +145,9 @@ export const useWorkspaceCommands = (
   );
 
   const { accept: acceptPatch, revert: revertPatch } = patchReview;
+  const hasCanvasAi = canvasAiSession.kind !== 'idle';
+  const canAskSelection =
+    !surfaces.ledgerActive && state.selection.kind !== 'none';
 
   const shortcuts = useMemo(
     () => ({
@@ -153,9 +155,9 @@ export const useWorkspaceCommands = (
       redo: commandHandlers.redo,
       flush: commandHandlers.flush,
       openCommandPalette: () => setPaletteOpen(true),
-      startStorming,
-      ...(stormingOpen ? { closeStorming } : {}),
-      ...(inquiryFocus ? { closeInquiry } : {}),
+      openCanvasAi,
+      openSelectionAi: canAskSelection ? openCanvasAi : undefined,
+      closeCanvasAi: hasCanvasAi ? closeCanvasAi : undefined,
       rerunSensors: () => void refreshSensors(),
       openDelivery: layout.openDelivery,
       // The canvas handles Escape for an active flow. Preserve the inspected object.
@@ -181,11 +183,10 @@ export const useWorkspaceCommands = (
       acceptPatch,
       canKeepPatch,
       canRevertPatch,
-      closeStorming,
-      closeInquiry,
-      inquiryFocus,
-      startStorming,
-      stormingOpen,
+      closeCanvasAi,
+      hasCanvasAi,
+      canAskSelection,
+      openCanvasAi,
       requestZoom,
       revertPatch,
       layout.openDelivery,

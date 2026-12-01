@@ -1,5 +1,5 @@
 import { useMemo } from 'react';
-import { ChevronDown, Plus } from 'lucide-react';
+import { ChevronDown } from 'lucide-react';
 
 import type { DomainGraph } from '@evidence-poc/evidence-model-core';
 import type { EntityAST } from '@evidence-poc/evidence-schema';
@@ -26,14 +26,12 @@ interface EntityDrawerProps {
   graph: DomainGraph;
   selectedNodeId: string | null;
   onReveal: (nodeId: string) => void;
-  onCreate: () => void;
 }
 
 export const EntityDrawer = ({
   graph,
   selectedNodeId,
   onReveal,
-  onCreate,
 }: EntityDrawerProps) => {
   const { groups, count } = useMemo(() => {
     const groups: Record<DirectoryCategory, EntityAST[]> = {
@@ -61,10 +59,6 @@ export const EntityDrawer = ({
         <h2 className="text-xs font-semibold text-foreground">
           业务要素目录 ({count})
         </h2>
-        <Button type="button" size="xs" variant="ghost" onClick={onCreate}>
-          <Plus aria-hidden="true" className="size-3" />
-          铺设凭证
-        </Button>
       </header>
       <ScrollArea className="flex-1 p-2">
         {count === 0 ? (

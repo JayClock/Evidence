@@ -159,9 +159,9 @@ describe('CanvasViewport', () => {
     const document = createDesktopArchitectureFixture();
     const graph = createDomainGraph(document);
     const layout = computeFulfillmentLayout(graph, 'standard');
-    const applyOperator = vi.fn();
+    const dispatch = vi.fn();
     const quick = {
-      applyOperator,
+      applyOperator: vi.fn(),
       renameEntity: vi.fn(),
       renameRelationship: vi.fn(),
       updateCardinality: vi.fn(),
@@ -200,6 +200,7 @@ describe('CanvasViewport', () => {
             onSelectEdge={session.selectEdge}
             onClearSelection={session.clearSelection}
             onQuickMutate={quick}
+            onDispatchIntent={dispatch}
           />
         </ArchitectureOverlayProvider>
       );
@@ -229,24 +230,31 @@ describe('CanvasViewport', () => {
     expect(warning).toHaveAttribute('aria-pressed', 'true');
     const actions = within(screen.getByRole('region', { name: '选区意图' }));
     const roleify = actions.getByRole('button', { name: '角色化并反转依赖' });
-    expect(actions.getAllByRole('button')[0]).toBe(roleify);
-    expect(roleify).toHaveClass('bg-primary');
+    expect(
+      within(actions.getByRole('group', { name: 'AI 意图' })).getAllByRole(
+        'button',
+      ),
+    ).toHaveLength(2);
+    expect(
+      within(actions.getByRole('group', { name: '直接编辑' })).queryByText(
+        '角色化并反转依赖',
+      ),
+    ).toBeNull();
     fireEvent.click(roleify);
-    expect(applyOperator).toHaveBeenCalledWith({
-      operator: 'roleify_and_invert_dependency',
-      input: {
-        targetConfirmationRef: 'evidence.confirmation',
-        providerConfirmationRef: 'evidence.carrier-receipt-1',
-        socket: { mode: 'auto' },
-      },
-    });
+    expect(dispatch).toHaveBeenCalledWith(
+      expect.objectContaining({
+        focus: { kind: 'relationship', edgeId: 'relation.carrier-1' },
+        prompt: expect.stringContaining('roleify_and_invert_dependency'),
+      }),
+    );
+    expect(quick.applyOperator).not.toHaveBeenCalled();
     rerender(<Harness mode="evolution" suspended />);
     expect(container.querySelector('[data-architecture-edge]')).toBeNull();
     expect(
       container.querySelector('[data-architecture-suspended]'),
     ).toHaveAttribute('data-architecture-mode', 'none');
     rerender(<Harness mode="evolution" />);
-    expect(roleify).toHaveClass('bg-primary');
+    expect(roleify).toBeVisible();
   });
   it('routes modified clicks and real relationship hit targets through the session', () => {
     const dispatch = vi.fn();
@@ -264,7 +272,9 @@ describe('CanvasViewport', () => {
       'aria-pressed',
       'true',
     );
-    fireEvent.click(screen.getByRole('button', { name: '围绕所选对象提问…' }));
+    fireEvent.click(
+      screen.getByRole('button', { name: '问 AI… 已选 2 个对象' }),
+    );
     expect(dispatch).toHaveBeenCalledWith(
       expect.objectContaining({
         focus: {

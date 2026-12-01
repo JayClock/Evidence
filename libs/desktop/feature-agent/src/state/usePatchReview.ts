@@ -1,16 +1,14 @@
-import { useCallback, useMemo, useSyncExternalStore } from 'react';
+import { useMemo, useSyncExternalStore } from 'react';
 
 import {
   createDomainGraph,
   diffDomainModels,
+  type DomainGraph,
   type ModelDiff,
   type ModelSession,
   type ModelTransaction,
 } from '@evidence-poc/evidence-model-core';
-import type {
-  DomainModelDocument,
-  RelationshipAST,
-} from '@evidence-poc/evidence-schema';
+import type { RelationshipAST } from '@evidence-poc/evidence-schema';
 
 import type {
   ModelOverlay,
@@ -23,28 +21,28 @@ import {
 
 /** Net changes and ordered operator steps for one pending turn. */
 export interface PatchReview {
-  turnId: string;
-  transactions: readonly [ModelTransaction, ...ModelTransaction[]];
-  focusNodeId?: string;
-  businessChanges: readonly PatchBusinessChange[];
-  counts: Pick<
+  readonly turnId: string;
+  readonly transactions: readonly [ModelTransaction, ...ModelTransaction[]];
+  readonly focusNodeId?: string;
+  readonly businessChanges: readonly PatchBusinessChange[];
+  readonly counts: Pick<
     ModelDiff['summary'],
     'addedCount' | 'removedCount' | 'modifiedCount' | 'keyDataChangedCount'
   >;
-  addedIds: readonly string[];
-  removedIds: readonly string[];
-  modifiedIds: readonly string[];
-  addedEdgeIds: readonly string[];
-  removedEdgeIds: readonly string[];
-  modifiedEdgeIds: readonly string[];
+  readonly addedIds: readonly string[];
+  readonly removedIds: readonly string[];
+  readonly modifiedIds: readonly string[];
+  readonly addedEdgeIds: readonly string[];
+  readonly removedEdgeIds: readonly string[];
+  readonly modifiedEdgeIds: readonly string[];
+  readonly removedLocations: ReadonlyMap<string, string>;
   /** Rings the canvas draws so the change is visible where it happened. */
-  overlay: ModelOverlay;
-  revertable: boolean;
+  readonly overlay: ModelOverlay;
+  readonly revertable: boolean;
 }
 
 export interface PatchReviewController {
   review: PatchReview | null;
-  hasPending: () => boolean;
   /** Commits the turn to history and closes the review. */
   accept: () => void;
   /** Restores the snapshot from before the turn. */
@@ -53,17 +51,16 @@ export interface PatchReviewController {
 
 const overlayFor = (
   diff: ModelDiff,
-  before: DomainModelDocument,
-  after: DomainModelDocument,
-): ModelOverlay => {
+  before: DomainGraph,
+  after: DomainGraph,
+) => {
   const marks = new Map<string, OverlayChange>();
   const edgeMarks = new Map<string, OverlayChange>();
   const removedEdges: RelationshipAST[] = [];
   const contextRemovals = new Map<string, { nodes: number; edges: number }>();
-  const previous = createDomainGraph(before);
-  const remainingIds = new Set(after.entities.map(({ id }) => id));
-  const removalContext = (id: string, includeSelf: boolean) => {
-    const entity = previous.getEntity(id);
+  const removedLocations = new Map<string, string>();
+  const removalContext = (id: string, includeSelf = false) => {
+    const entity = before.getEntity(id);
     if (!entity) return undefined;
     const owner =
       entity.category === 'context'
@@ -71,13 +68,12 @@ const overlayFor = (
           ? entity.id
           : entity.parentContextRef
         : entity.contextRef;
-    return (
-      owner &&
-      previous
-        .contextPath(owner)
-        .filter(({ id }) => remainingIds.has(id))
-        .at(-1)?.id
-    );
+    return owner
+      ? before
+          .contextPath(owner)
+          .filter((context) => after.getEntity(context.id))
+          .at(-1)?.id
+      : undefined;
   };
   const countRemoval = (id: string, kind: 'nodes' | 'edges') => {
     const counts = contextRemovals.get(id) ?? { nodes: 0, edges: 0 };
@@ -90,8 +86,11 @@ const overlayFor = (
       marks.set(entity.id, entity.changeType);
     }
     if (entity.changeType === 'removed') {
-      const owner = removalContext(entity.id, false);
-      if (owner) countRemoval(owner, 'nodes');
+      const owner = removalContext(entity.id);
+      if (owner) {
+        countRemoval(owner, 'nodes');
+        removedLocations.set(entity.id, owner);
+      }
     }
   }
 
@@ -100,14 +99,15 @@ const overlayFor = (
     edgeMarks.set(edge.id, edge.changeType);
     if (edge.changeType === 'removed' && edge.base) {
       removedEdges.push(edge.base);
+      const endpoints = [edge.base.sourceRef, edge.base.targetRef];
       const owners = new Set(
-        [edge.base.sourceRef, edge.base.targetRef].map((id) =>
-          removalContext(id, true),
-        ),
+        endpoints.flatMap((id) => removalContext(id, true) ?? []),
       );
-      owners.forEach((id) => {
-        if (id) countRemoval(id, 'edges');
-      });
+      for (const id of owners) countRemoval(id, 'edges');
+      const location =
+        owners.values().next().value ??
+        endpoints.find((id) => after.getEntity(id));
+      if (location) removedLocations.set(edge.id, location);
     }
     for (const relationship of [edge.base, edge.target]) {
       if (!relationship) continue;
@@ -115,7 +115,13 @@ const overlayFor = (
         if (!marks.has(id)) marks.set(id, 'modified');
     }
   }
-  return { marks, edgeMarks, removedEdges, contextRemovals };
+  const overlay: ModelOverlay = {
+    marks,
+    edgeMarks,
+    removedEdges,
+    contextRemovals,
+  };
+  return { overlay, removedLocations };
 };
 
 const idsWith = (marks: ModelOverlay['marks'], change: OverlayChange) =>
@@ -135,7 +141,11 @@ export const usePatchReview = (
     }
 
     const diff = diffDomainModels(pending.before, pending.after);
-    const overlay = overlayFor(diff, pending.before, pending.after);
+    const { overlay, removedLocations } = overlayFor(
+      diff,
+      createDomainGraph(pending.before),
+      session.getGraph(),
+    );
 
     return {
       turnId: pending.turnId,
@@ -149,18 +159,14 @@ export const usePatchReview = (
       addedEdgeIds: idsWith(overlay.edgeMarks, 'added'),
       removedEdgeIds: idsWith(overlay.edgeMarks, 'removed'),
       modifiedEdgeIds: idsWith(overlay.edgeMarks, 'modified'),
+      removedLocations,
       overlay,
       revertable: session.getDocument() === pending.after,
     };
   }, [pending, session]);
 
-  const hasPending = useCallback(
-    () => session.getPendingReview() !== null,
-    [session],
-  );
   return {
     review,
-    hasPending,
     accept: session.acceptReview,
     revert: session.revertReview,
   };

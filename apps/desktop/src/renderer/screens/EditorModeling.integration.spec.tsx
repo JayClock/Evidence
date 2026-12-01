@@ -35,16 +35,16 @@ import {
 } from '../../../tests/editorScreenFixture';
 
 describe('Editor modeling and patch review', () => {
-  it('opens canvas storming from the directory without submitting an empty business example', async () => {
+  it('keeps a populated canvas quiet until the global AI shortcut is used', async () => {
     const api = readyProject();
     render(<EditorScreen rootPath="/models/procurement" />);
     await readyCanvas();
-    fireEvent.click(
-      within(
-        screen.getByRole('complementary', { name: '业务要素目录' }),
-      ).getByRole('button', { name: '铺设凭证' }),
-    );
+    expect(screen.queryByLabelText('业务场景')).toBeNull();
+    expect(screen.queryByRole('region', { name: '选区意图' })).toBeNull();
+    expect(screen.queryByRole('button', { name: '铺设凭证' })).toBeNull();
+    fireEvent.keyDown(window, { key: 'k', metaKey: true, shiftKey: true });
     expect(await screen.findByLabelText('业务场景')).toHaveValue('');
+    expect(screen.getByRole('form', { name: '画布 AI 命令' })).toBeVisible();
     expect(api.calls.prompt).toEqual([]);
     expect(api.calls.persistence).toHaveLength(0);
   });
@@ -70,7 +70,7 @@ describe('Editor modeling and patch review', () => {
     expect(api.calls.prompt).toEqual([]);
   });
 
-  it('keeps the draft when no evidence was produced and leaves the inspector untouched', async () => {
+  it('keeps a failed global draft and leaves the inspected selection untouched', async () => {
     const api = readyProject();
     const { container } = render(
       <EditorScreen rootPath="/models/procurement" />,
@@ -81,7 +81,14 @@ describe('Editor modeling and patch review', () => {
     )!;
     fireEvent.click(contract);
     contract.focus();
-    fireEvent.keyDown(contract, { key: 'k', ctrlKey: true, shiftKey: true });
+    api.agent.prompt = async (input) => {
+      api.calls.prompt.push(input);
+      return { success: false, error: '模型暂时不可用' };
+    };
+    fireEvent.keyDown(contract, { key: 'k', ctrlKey: true });
+    fireEvent.click(
+      await screen.findByRole('option', { name: /画布 AI 命令/ }),
+    );
     const input = screen.getByLabelText('业务场景');
     const inspector = screen.getByRole('region', { name: '对象详情' });
     expect(
@@ -91,10 +98,13 @@ describe('Editor modeling and patch review', () => {
     ).toBeVisible();
     expect(inspector).toHaveTextContent('Procurement Contract');
     fireEvent.change(input, { target: { value: '追补一份交接记录' } });
-    fireEvent.click(screen.getByRole('button', { name: /生成业务草图/ }));
-    expect(await screen.findByText(/未生成新凭证/)).toBeVisible();
+    fireEvent.click(screen.getByRole('button', { name: '提交画布指令' }));
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      '模型暂时不可用',
+    );
     expect(input).toHaveValue('追补一份交接记录');
     expect(api.calls.prompt[0]?.focus).toEqual({ kind: 'canvas' });
+    expect(api.calls.prompt[0]?.text).toBe('追补一份交接记录');
     fireEvent.keyDown(input, { key: 'Escape' });
     expect(contract).toHaveFocus();
     expect(contract).toHaveAttribute('aria-pressed', 'true');
@@ -108,7 +118,7 @@ describe('Editor modeling and patch review', () => {
       screen.getByRole('button', { name: '交付请求（履约请求）' }),
     );
     const trace = screen.getByRole('button', {
-      name: '展开 AI 问询：交付请求',
+      name: '问 AI… 交付请求',
     });
     fireEvent.click(screen.getByRole('button', { name: '澄清权责与时限' }));
     const dialog = await screen.findByRole('dialog', {
@@ -131,6 +141,49 @@ describe('Editor modeling and patch review', () => {
     fireEvent.keyDown(dialog, { key: 'Escape' });
     await waitFor(() => expect(dialog).not.toBeInTheDocument());
     expect(api.calls.persistence).toHaveLength(0);
+  });
+
+  it('uses the same selection capsule for / and the AI shortcut and closes it on selection change', async () => {
+    const api = readyProject();
+    render(<EditorScreen rootPath="/models/procurement" />);
+    await readyCanvas();
+    const request = screen.getByRole('button', {
+      name: '交付请求（履约请求）',
+    });
+    fireEvent.click(request);
+    fireEvent.keyDown(request, { key: '/' });
+    const dialog = await screen.findByRole('dialog', {
+      name: '选区问询：交付请求',
+    });
+    const input = within(dialog).getByRole('textbox', { name: '访谈内容' });
+    expect(input).toHaveFocus();
+    fireEvent.keyDown(input, { key: 'K', metaKey: true, shiftKey: true });
+    expect(screen.getByRole('dialog', { name: '选区问询：交付请求' })).toBe(
+      dialog,
+    );
+    expect(screen.queryByRole('form', { name: '画布 AI 命令' })).toBeNull();
+    fireEvent.click(
+      screen.getByRole('button', { name: '交付确认（履约确认）' }),
+    );
+    expect(dialog).not.toBeInTheDocument();
+    expect(
+      screen.getByRole('button', { name: '问 AI… 交付确认' }),
+    ).toHaveAttribute('aria-expanded', 'false');
+    expect(api.calls.prompt).toHaveLength(0);
+  });
+
+  it('leaves story playback in place until the AI shortcut returns to the static canvas', async () => {
+    const api = readyProject(createDesktopStoryFixture());
+    render(<EditorScreen rootPath="/models/procurement" />);
+    await readyCanvas();
+    await startCanvasSimulation();
+    expect(
+      await screen.findByRole('region', { name: '业务故事' }),
+    ).toBeVisible();
+    fireEvent.keyDown(window, { key: 'K', metaKey: true, shiftKey: true });
+    expect(screen.queryByRole('region', { name: '业务故事' })).toBeNull();
+    expect(screen.getByRole('form', { name: '画布 AI 命令' })).toBeVisible();
+    expect(api.calls.prompt).toHaveLength(0);
   });
 
   it('opens the affected playback step from a breach finding and keeps ordinary clarification read-only', async () => {
@@ -224,9 +277,7 @@ describe('Editor modeling and patch review', () => {
     fireEvent.click(
       screen.getByRole('button', { name: '交付确认（履约确认）' }),
     );
-    fireEvent.click(
-      screen.getByRole('button', { name: '展开 AI 问询：交付确认' }),
-    );
+    fireEvent.click(screen.getByRole('button', { name: '问 AI… 交付确认' }));
     const dialog = await screen.findByRole('dialog', {
       name: /^选区问询：交付确认/,
     });
@@ -516,7 +567,7 @@ describe('Editor modeling and patch review', () => {
         input.focus.inquiry === 'trace' &&
         input.text !== confirmedPayment
       ) {
-        expect(input.text).toContain('谁向谁主张什么');
+        expect(input.text).toContain('split_evidence_to_pair');
         api.agentMock.emitEvent({
           type: 'assistant-message',
           parts: [{ type: 'text', text: '**谁向谁主张付款**？' }],
@@ -562,8 +613,16 @@ describe('Editor modeling and patch review', () => {
     expect(screen.queryByRole('button', { name: /推演异常/ })).toBeNull();
     expect(api.calls.prompt).toHaveLength(1);
     expect(api.calls.persistence).toHaveLength(0);
-    await waitFor(() => expect(screen.queryByLabelText('业务场景')).toBeNull());
+    const globalConversation = await screen.findByRole('region', {
+      name: '画布 AI 对话',
+    });
+    expect(
+      within(globalConversation).getByRole('button', { name: '发送' }),
+    ).toBeDisabled();
     fireEvent.click(screen.getByRole('button', { name: '保留' }));
+    fireEvent.click(
+      within(globalConversation).getByRole('button', { name: '关闭' }),
+    );
     expect(api.calls.persistence).toHaveLength(1);
     expect(
       within(inspector).getByRole('region', { name: '核心要素台账' }),
@@ -586,7 +645,7 @@ describe('Editor modeling and patch review', () => {
     }
 
     fireEvent.click(trace);
-    fireEvent.click(screen.getByRole('button', { name: '澄清权责与时限' }));
+    fireEvent.click(screen.getByRole('button', { name: '拆分为履约对' }));
     const sourcing = await screen.findByRole('dialog', {
       name: '选区问询：付款凭证',
     });
@@ -613,9 +672,7 @@ describe('Editor modeling and patch review', () => {
     expect(positionedX('request.payment')).toBeLessThan(
       positionedX('evidence.payment'),
     );
-    expect(
-      screen.getByRole('button', { name: '展开 AI 问询：付款凭证' }),
-    ).toHaveAttribute('aria-expanded', 'true');
+    expect(screen.queryByRole('region', { name: '选区意图' })).toBeNull();
     expect(sourcing).toBeInTheDocument();
     expect(screen.getByText('权责履约 1')).toBeInTheDocument();
     expect(

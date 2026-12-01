@@ -1267,7 +1267,7 @@ describe('EditorScreen sensors', () => {
       await screen.findByRole('dialog', { name: '快速命令' }),
     ).toBeInTheDocument();
 
-    fireEvent.click(screen.getByRole('option', { name: /铺设业务凭证/ }));
+    fireEvent.click(screen.getByRole('option', { name: /画布 AI 命令/ }));
 
     await waitFor(() =>
       expect(screen.getByLabelText('业务场景')).toHaveFocus(),

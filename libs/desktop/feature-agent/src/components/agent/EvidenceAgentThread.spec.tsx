@@ -16,11 +16,10 @@ const mount = (messages: PiConversation['messages']) => {
         messages,
         running: false,
         stopError: null,
-        submit,
         stop: vi.fn(),
-        reset: vi.fn(),
       }}
-      reviewPending={false}
+      sendDisabled={false}
+      onSubmit={submit}
     />,
   );
   return { view, submit };

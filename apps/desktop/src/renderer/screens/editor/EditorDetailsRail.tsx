@@ -1,8 +1,5 @@
 import type { CanvasQuickMutatorActions } from '@evidence-poc/desktop-contracts/canvas';
-import {
-  CanvasSelectionActions,
-  roleifyIntent,
-} from '@evidence-poc/desktop-feature-canvas';
+import { CanvasSelectionActions } from '@evidence-poc/desktop-feature-canvas';
 import { InspectorShell } from '../../components/layout/InspectorShell';
 import { StoryDrawer } from '@evidence-poc/desktop-feature-story';
 import { RightInspector } from '@evidence-poc/desktop-feature-inspector';
@@ -37,8 +34,13 @@ export const EditorDetailsRail = ({
     rightRailCollapsed,
     returnToCanvas,
   } = surfaces;
-  const { ai, modelActionsBlocked, patchReview, openInquiry, stormingOpen } =
-    modeling;
+  const {
+    ai,
+    modelActionsBlocked,
+    patchReview,
+    openAnchored,
+    canvasAiSession,
+  } = modeling;
   if (ledgerActive) return null;
   const inspector = (
     <RightInspector
@@ -51,16 +53,11 @@ export const EditorDetailsRail = ({
       gateReport={gateReport}
       quickMutate={quickMutate}
       onSelectNode={revealOnGraph}
-      onRoleify={
-        modeling.dispatchIntent &&
-        ((id) => modeling.dispatchIntent?.(roleifyIntent(id)))
-      }
       selectionActions={
         <CanvasSelectionActions
           graph={state.graph}
           selection={state.selection}
           onQuickMutate={quickMutate}
-          onDispatchIntent={modeling.dispatchIntent}
         />
       }
     />
@@ -83,9 +80,9 @@ export const EditorDetailsRail = ({
           ? undefined
           : (nodeId, gap) => {
               revealOnGraph(nodeId);
-              openInquiry(
-                { kind: 'entities', nodeIds: [nodeId] },
-                {
+              openAnchored({
+                focus: { kind: 'entities', nodeIds: [nodeId] },
+                prompt: {
                   contract:
                     '请读取这张凭证，和我核对它属于哪份合同，确认后再补齐合同归属。',
                   completion:
@@ -93,7 +90,7 @@ export const EditorDetailsRail = ({
                   request:
                     '请读取这张凭证，和我核对它回应的履约请求及其示例依据。',
                 }[gap],
-              );
+              });
             }
       }
       playback={story}
@@ -107,7 +104,9 @@ export const EditorDetailsRail = ({
       badge={quickMutate && state.selection.kind !== 'none' ? '' : '只读'}
       collapsed={rightRailCollapsed}
       onReturnToCanvas={returnToCanvas}
-      returnOnEscape={patchReview.review === null && !stormingOpen}
+      returnOnEscape={
+        patchReview.review === null && canvasAiSession.kind === 'idle'
+      }
     >
       {inspector}
     </InspectorShell>

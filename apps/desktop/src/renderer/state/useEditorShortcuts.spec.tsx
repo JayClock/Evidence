@@ -11,7 +11,7 @@ const setup = (
     redo: vi.fn(),
     flush: vi.fn(),
     openCommandPalette: vi.fn(),
-    startStorming: vi.fn(),
+    openCanvasAi: vi.fn(),
     clearSelection: vi.fn(),
     zoomIn: vi.fn(),
     zoomOut: vi.fn(),
@@ -134,11 +134,22 @@ describe('useEditorShortcuts', () => {
 
     fireEvent.keyDown(window, { key: 'k', metaKey: true });
     expect(handlers.openCommandPalette).toHaveBeenCalledOnce();
-    expect(handlers.startStorming).not.toHaveBeenCalled();
+    expect(handlers.openCanvasAi).not.toHaveBeenCalled();
     fireEvent.keyDown(window, { key: 'K', ctrlKey: true, shiftKey: true });
 
-    expect(handlers.startStorming).toHaveBeenCalledOnce();
+    expect(handlers.openCanvasAi).toHaveBeenCalledOnce();
     expect(handlers.openCommandPalette).toHaveBeenCalledOnce();
+  });
+
+  it('opens the selection capsule with / and leaves slash to text editors', () => {
+    const openSelectionAi = vi.fn();
+    setup({ openSelectionAi });
+    render(<input aria-label="名称" />);
+    fireEvent.keyDown(screen.getByRole('textbox'), { key: '/' });
+    fireEvent.keyDown(window, { key: '/', isComposing: true });
+    expect(openSelectionAi).not.toHaveBeenCalled();
+    fireEvent.keyDown(window, { key: '/' });
+    expect(openSelectionAi).toHaveBeenCalledOnce();
   });
 
   it('exposes the gate and navigation chords the palette prints', () => {

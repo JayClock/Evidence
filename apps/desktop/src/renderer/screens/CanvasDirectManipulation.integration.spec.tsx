@@ -45,9 +45,11 @@ describe('direct manipulation in the desktop editor', () => {
       );
     }
     expect(api.calls.persistence).toHaveLength(0);
-    fireEvent.click(
-      intentBar().getByRole('button', { name: '角色化并反转依赖' }),
-    );
+    const edge = container.querySelector(
+      '[data-edge-id="relation.carrier-2"]',
+    )!;
+    fireEvent.contextMenu(edge);
+    fireEvent.click(screen.getByRole('menuitem', { name: '角色化并反转依赖' }));
     const saved = api.calls.persistence.at(-1)?.document;
     const socket = saved?.entities.find(
       (entity) => entity.category === 'role' && entity.kind === 'evidence',
@@ -193,7 +195,7 @@ describe('direct manipulation in the desktop editor', () => {
   });
 
   it.each(['保留', '撤销修改'])(
-    'pins a multi-selection and gates a relationship-only patch until %s',
+    'pins a multi-selection and reviews all three operator steps before %s',
     async (decision) => {
       let document = createDesktopFixture();
       const proposalRef = 'evidence.quotation';
@@ -280,16 +282,43 @@ describe('direct manipulation in the desktop editor', () => {
         },
         { source: 'agent' },
       );
+      const edge = executed.document.relationships.find(
+        ({ sourceRef, targetRef }) =>
+          sourceRef === proposalRef && targetRef === rfpRef,
+      )!;
+      const renameEdge = executeOperator(
+        executed.document,
+        {
+          operator: 'rename_relationship',
+          input: { relationshipId: edge.id, label: '报价承诺' },
+        },
+        { source: 'agent' },
+      );
+      const renameProposal = executeOperator(
+        renameEdge.document,
+        {
+          operator: 'rename_entity',
+          input: { entityId: proposalRef, field: 'label', value: '已核对报价' },
+        },
+        { source: 'agent' },
+      );
       act(() => {
-        api.agentMock.commitPatch({
-          operator: executed.operator,
-          rationale: '报价回应询价条款',
-          patches: [
-            { op: 'test', path: '', value: document },
-            ...executed.patches,
-          ],
-        });
+        for (const [base, step] of [
+          [document, executed],
+          [executed.document, renameEdge],
+          [renameEdge.document, renameProposal],
+        ] as const) {
+          api.agentMock.commitPatch({
+            operator: step.operator,
+            rationale: step.rationale,
+            patches: [{ op: 'test', path: '', value: base }, ...step.patches],
+          });
+        }
       });
+      expect(screen.getByText('共 3 步算子变更')).toBeVisible();
+      expect(
+        container.querySelector(`[data-overlay-edge-id="${edge.id}"]`),
+      ).toHaveAttribute('data-overlay-change', 'added');
       for (const id of [proposalRef, rfpRef])
         expect(
           container.querySelector(`[data-overlay-node-id="${id}"]`),
@@ -302,14 +331,18 @@ describe('direct manipulation in the desktop editor', () => {
         finish();
       });
       await waitFor(() => expect(settle).toBeEnabled());
-      expect(link()).toBeDisabled();
+      expect(screen.queryByRole('region', { name: '选区意图' })).toBeNull();
       expect(
         summary.getByRole('button', { name: '关联报价与询价' }),
       ).toBeDisabled();
       fireEvent.keyDown(proposal, { key: 'Delete' });
       fireEvent.keyDown(window, { key: 'z', metaKey: true });
-      expect(api.calls.persistence).toHaveLength(1);
-      fireEvent.click(settle);
+      expect(api.calls.persistence).toHaveLength(0);
+      const composer = screen.getByRole('textbox', { name: '访谈内容' });
+      fireEvent.keyDown(composer, {
+        key: decision === '保留' ? 'Enter' : 'Backspace',
+        metaKey: true,
+      });
       expect(link()).toBeEnabled();
       expect(viewport).toHaveAttribute('data-architecture-mode', 'evolution');
       expect(viewport).not.toHaveAttribute('data-architecture-suspended');
@@ -317,9 +350,17 @@ describe('direct manipulation in the desktop editor', () => {
       const savedRelations = () =>
         api.calls.persistence.at(-1)!.document.relationships;
       if (decision === '撤销修改') {
-        expect(savedRelations()).toEqual(document.relationships);
+        expect(api.agentMock.liveModel()?.document).toEqual(document);
+        expect(
+          screen.queryByRole('button', { name: /^已核对报价（/ }),
+        ).toBeNull();
         fireEvent.click(
           summary.getByRole('button', { name: '关联报价与询价' }),
+        );
+      } else {
+        expect(api.calls.persistence).toHaveLength(1);
+        expect(api.calls.persistence[0]?.document).toEqual(
+          renameProposal.document,
         );
       }
       expect(savedRelations()).toContainEqual(

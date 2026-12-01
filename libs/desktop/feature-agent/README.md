@@ -10,10 +10,10 @@ agent or persist chat history. Pi sessions and model loading live in `evidence-a
 
 The editor supplies a prompt function that publishes its current revision and
 replays the main process's committed transactions into its local `ModelSession`.
-It passes the resulting before/after snapshots to `usePatchReview` for canvas
-highlights and undo. Only a replayed transaction can create the inline review;
-agent tool output cannot create or approve a model change. There is no renderer
-acknowledgement for agent tools.
+`usePatchReview` reads the pending turn's ordered transactions and compares its
+opening and latest snapshots to mark the canvas. The editor can keep the turn
+as one history entry or restore the opening snapshot. Story branches and MCP
+writes use the same review.
 The feature uses the injected `EvidenceAgentApi` from
 `desktop-contracts/agentIpc`; it has no application import or global IPC lookup.
 

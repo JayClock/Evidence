@@ -1,4 +1,4 @@
-import type { InquiryFocus } from '@evidence-poc/desktop-contracts/agentIpc';
+import type { AgentTurnFocus } from '@evidence-poc/desktop-contracts/agentIpc';
 import { useCallback } from 'react';
 import { Button } from '@evidence-poc/desktop-ui-kit';
 import {
@@ -16,33 +16,41 @@ const threadComponents = { Welcome: () => null };
 export const EvidenceAgentThread = ({
   focus,
   conversation,
-  reviewPending,
+  sendDisabled,
+  onSubmit,
   aiConfigured = true,
   onConfigureAi,
 }: {
-  focus: InquiryFocus;
-  conversation: PiConversation;
-  reviewPending: boolean;
+  focus: AgentTurnFocus;
+  conversation: Pick<
+    PiConversation,
+    'messages' | 'running' | 'stop' | 'stopError'
+  >;
+  sendDisabled: boolean;
+  onSubmit: (
+    text: string,
+    focus: AgentTurnFocus,
+  ) => ReturnType<PiConversation['submit']>;
   aiConfigured?: boolean;
   onConfigureAi?: () => void;
 }) => {
-  const { messages, running, submit, stop, stopError } = conversation;
+  const { messages, running, stop, stopError } = conversation;
   const onNew: ExternalThreadAdapter['onNew'] = useCallback(
     async ({ content }) => {
-      if (!aiConfigured || reviewPending) return;
+      if (!aiConfigured || sendDisabled) return;
       const text = content
         .map((part) => (part.type === 'text' ? part.text : ''))
         .join('');
-      await submit(text, focus);
+      await onSubmit(text, focus);
     },
-    [aiConfigured, reviewPending, focus, submit],
+    [aiConfigured, sendDisabled, focus, onSubmit],
   );
   const adapter: ExternalThreadAdapter = {
     messages,
     convertMessage,
     isRunning: running,
     isDisabled: !aiConfigured,
-    isSendDisabled: reviewPending,
+    isSendDisabled: sendDisabled,
     onNew,
     onCancel: stop,
   };
@@ -54,7 +62,7 @@ export const EvidenceAgentThread = ({
       >
         {!aiConfigured && (
           <div className="flex shrink-0 flex-col items-start gap-2 p-3 text-xs">
-            <p>配置大模型后即可围绕选区提问。</p>
+            <p>配置大模型后即可开始问询。</p>
             <Button
               type="button"
               variant="outline"

@@ -1,6 +1,8 @@
 import {
   canvasContextFor,
+  focusOfSelection,
   matchesCanvasFocus,
+  type AgentTurnFocus,
   type InquiryFocus,
 } from '@evidence-poc/desktop-contracts/agentIpc';
 import type { CanvasAiIntent } from '@evidence-poc/desktop-contracts/canvas';
@@ -18,33 +20,47 @@ import { useAiConfiguration } from '../../state/AiConfiguration';
 import type { EditorSessionState } from '../../state/useEditorSession';
 import type { EditorSurfaces } from './useEditorSurfaces';
 
+export type CanvasAiMode =
+  | { readonly kind: 'idle' }
+  | {
+      readonly kind: 'global';
+      readonly focusToken: number;
+      readonly empty: boolean;
+      readonly error: string | null;
+      readonly frameAddedIds: readonly string[] | null;
+      readonly showThread: boolean;
+    }
+  | { readonly kind: 'anchored'; readonly focus: InquiryFocus };
+
+const idle = { kind: 'idle' } as const;
+const canvasFocus = { kind: 'canvas' } as const;
+const sketchPrompt =
+  '请从以下业务场景提取有依据的业务记录，按邀请投标、投标、签约、履约归类，使用 batch_add_evidence_stubs 批量铺设凭证。只写业务事实，不记录资料出处和摘录；未知留空，不强行补齐阶段。\n\n业务场景：\n';
+
 export const useEditorModeling = (
   state: EditorSessionState,
   initialDocument: DomainModelDocument,
   surfaces: EditorSurfaces,
 ) => {
-  const { project } = state;
+  const { project, session, selection } = state;
   const {
-    workspaceView,
+    workspaceView: { returnToGraph },
     ledgerActive,
+    selectedFlowId,
+    layout: { isDeliveryOpen, closeDelivery },
     clearFlow,
     returnToCanvas,
+    allowModelAction,
     setSelectedScope,
   } = surfaces;
   const ai = useAiConfiguration();
-  const [inquiry, setInquiry] = useState<InquiryFocus | null>(null);
-  const [stormingOpen, setStormingOpen] = useState(false);
-  const [stormingFocus, setStormingFocus] = useState(0);
-  const [stormingBusy, setStormingBusy] = useState(false);
-  const [stormingError, setStormingError] = useState<string | null>(null);
-  const [stormingFrame, setStormingFrame] = useState<readonly string[] | null>(
-    null,
-  );
-  const stormingReturnFocus = useRef<HTMLElement | null>(null);
-  const patchReview = usePatchReview(state.session);
+  const [mode, setMode] = useState<CanvasAiMode>(idle);
+  const focusToken = useRef(0);
+  const returnFocus = useRef<HTMLElement | null>(null);
+  const patchReview = usePatchReview(session);
   const liveModel = useLiveModelBridge(
     project.rootPath,
-    state.session,
+    session,
     initialDocument,
   );
   const agent = usePiConversation(
@@ -52,147 +68,194 @@ export const useEditorModeling = (
     project.rootPath,
     liveModel.prompt,
   );
-  const startStorming = useCallback(() => {
+  const { running, submit, reset } = agent;
+  const reviewPending = patchReview.review !== null;
+  const modelActionsBlocked =
+    running || session.isDocumentLocked() || reviewPending;
+  const canStartAiTurn = useCallback(
+    () => !running && allowModelAction(),
+    [running, allowModelAction],
+  );
+  const allowConversation =
+    !ledgerActive && !isDeliveryOpen && selectedFlowId === null;
+  const review = patchReview.review;
+  const retainThread = review?.transactions[0].source === 'agent';
+  const anchorDeleted =
+    mode.kind === 'anchored' &&
+    (mode.focus.kind === 'entities'
+      ? mode.focus.nodeIds.some((id) => !state.graph.getEntity(id))
+      : !state.graph.getRelationship(mode.focus.edgeId));
+  const anchorMissing =
+    mode.kind === 'anchored' &&
+    !matchesCanvasFocus(mode.focus, selection) &&
+    !(retainThread && anchorDeleted);
+  const canvasAiSession = !allowConversation || anchorMissing ? idle : mode;
+
+  useEffect(() => {
+    if (mode !== canvasAiSession) {
+      returnFocus.current = null;
+      setMode(idle);
+    }
+  }, [mode, canvasAiSession]);
+
+  const prepareCanvas = useCallback(() => {
     const active = document.activeElement;
     if (
       active instanceof HTMLElement &&
-      !active.closest('[data-canvas-storming]')
-    ) {
-      stormingReturnFocus.current = active;
-    }
-    setInquiry(null);
-    clearFlow();
-    workspaceView.returnToGraph();
-    setStormingOpen(true);
-    setStormingFocus((token) => token + 1);
-  }, [clearFlow, workspaceView.returnToGraph]);
-
-  const closeStorming = useCallback(() => {
-    setStormingOpen(false);
-    const previous = stormingReturnFocus.current;
-    stormingReturnFocus.current = null;
-    if (
-      previous?.isConnected &&
-      previous !== document.body &&
-      !previous.closest('[inert], [hidden]')
-    ) {
-      previous.focus({ preventScroll: true });
-    } else {
-      returnToCanvas();
-    }
-  }, [returnToCanvas]);
-
-  const submitStorming = async (text: string): Promise<boolean> => {
-    if (
-      agent.running ||
-      state.session.isDocumentLocked() ||
-      patchReview.hasPending() ||
-      ai?.aiConfigured === false
+      active !== document.body &&
+      !active.closest(
+        '[data-canvas-ai], [data-canvas-ai-trigger], [role="dialog"]',
+      )
     )
-      return false;
-    setStormingOpen(true);
-    setStormingBusy(true);
-    setStormingError(null);
-    setSelectedScope(null);
+      returnFocus.current = active;
     clearFlow();
-    workspaceView.returnToGraph();
-    const result = await agent.submit(
-      '请从以下业务场景提取有依据的业务记录，按邀请投标、投标、签约、履约归类，使用 batch_add_evidence_stubs 批量铺设凭证。只写业务事实，不记录资料出处和摘录；未知留空，不强行补齐阶段。\n\n业务场景：\n' +
-        text,
-      { kind: 'canvas' },
-    );
-    setStormingBusy(false);
-    const pending = state.session.getPendingReview();
-    const before = new Set(pending?.before.entities.map(({ id }) => id));
-    const frame =
-      pending?.after.entities
-        .filter((entity) => isEvidenceEntity(entity) && !before.has(entity.id))
-        .map(({ id }) => id) ?? [];
-    if (frame.length === 0) {
-      setStormingError(
-        result.success
-          ? '未生成新凭证，请补充可识别的业务记录后再试。'
-          : result.error,
-      );
-      return false;
-    }
-    setStormingFrame(frame);
-    if (
-      document.activeElement === document.body ||
-      document.activeElement?.closest('[data-canvas-storming]')
-    ) {
-      closeStorming();
-    } else {
-      setStormingOpen(false);
-    }
-    return true;
-  };
+    closeDelivery();
+    returnToGraph();
+  }, [clearFlow, closeDelivery, returnToGraph]);
 
-  const selection = state.selection;
-  const modelActionsBlocked =
-    agent.running ||
-    state.session.isDocumentLocked() ||
-    patchReview.review !== null;
-  const inquiryFocus =
-    !ledgerActive &&
-    !surfaces.selectedFlowId &&
-    inquiry &&
-    matchesCanvasFocus(inquiry, selection)
-      ? inquiry
-      : null;
-  const canKeepPatch =
-    !ledgerActive &&
-    patchReview.review !== null &&
-    !agent.running &&
-    !state.session.isDocumentLocked();
-  const canRevertPatch =
-    canKeepPatch && patchReview.review?.revertable === true;
-  useEffect(() => {
-    if (inquiry !== null && inquiryFocus === null) setInquiry(null);
-  }, [inquiry, inquiryFocus]);
-
-  const closeInquiry = useCallback(() => setInquiry(null), []);
-  const openInquiry = (
-    focus: InquiryFocus,
-    prompt?: string,
-    readOnly = false,
-  ) => {
+  const closeCanvasAi = useCallback(() => {
+    setMode(idle);
+    const previous = returnFocus.current;
+    returnFocus.current = null;
+    const active = document.activeElement;
     if (
-      agent.running ||
-      state.session.isDocumentLocked() ||
-      patchReview.hasPending()
+      active !== document.body &&
+      active?.isConnected &&
+      !active.closest('[data-canvas-ai], [data-canvas-ai-trigger]')
     )
       return;
-    const graph = state.session.getGraph();
+    if (previous?.isConnected && !previous.closest('[inert], [hidden]')) {
+      previous.focus({ preventScroll: true });
+      if (document.activeElement === previous) return;
+    }
+    returnToCanvas();
+  }, [returnToCanvas]);
+
+  const openGlobal = useCallback(() => {
+    if (!canStartAiTurn()) return;
+    prepareCanvas();
+    if (mode.kind === 'global') {
+      setMode({ ...mode, focusToken: ++focusToken.current });
+      return;
+    }
+    reset();
+    setMode({
+      kind: 'global',
+      focusToken: ++focusToken.current,
+      empty: session.getDocument().entities.length === 0,
+      error: null,
+      frameAddedIds: null,
+      showThread: false,
+    });
+  }, [canStartAiTurn, prepareCanvas, mode, reset, session]);
+
+  const submitCanvasAi = useCallback(
+    async (text: string, focus: AgentTurnFocus) => {
+      if (ai?.aiConfigured === false)
+        return { success: false as const, error: '请先配置 AI 模型。' };
+      if (!canStartAiTurn())
+        return { success: false as const, error: '请先完成当前修改复核。' };
+      return submit(text, focus);
+    },
+    [ai?.aiConfigured, canStartAiTurn, submit],
+  );
+
+  const submitGlobal = async (text: string): Promise<boolean> => {
+    if (!canStartAiTurn() || ai?.aiConfigured === false) return false;
+    const turn =
+      mode.kind === 'global'
+        ? { ...mode, error: null, frameAddedIds: null }
+        : {
+            kind: 'global' as const,
+            focusToken: ++focusToken.current,
+            empty: true,
+            error: null,
+            frameAddedIds: null,
+            showThread: false,
+          };
+    if (mode.kind !== 'global') {
+      prepareCanvas();
+      reset();
+    }
+    setMode(turn);
+    setSelectedScope(null);
+    const result = await submitCanvasAi(
+      turn.empty ? sketchPrompt + text : text,
+      canvasFocus,
+    );
+    const pending = session.getPendingReview();
+    const beforeIds = new Set(pending?.before.entities.map(({ id }) => id));
+    const added =
+      pending?.after.entities
+        .filter(
+          (entity) => isEvidenceEntity(entity) && !beforeIds.has(entity.id),
+        )
+        .map(({ id }) => id) ?? [];
+    const error = !result.success
+      ? result.error
+      : turn.empty && added.length === 0
+        ? '未生成新凭证，请补充可识别的业务记录后再试。'
+        : null;
+    setMode((current) =>
+      current.kind === 'global' && current.focusToken === turn.focusToken
+        ? {
+            ...current,
+            error,
+            frameAddedIds: added.length ? added : null,
+            showThread: pending !== null,
+          }
+        : current,
+    );
+    return error === null;
+  };
+
+  const openAnchored = ({ focus, prompt, readOnly }: CanvasAiIntent) => {
+    if (!canStartAiTurn()) return;
+    const graph = session.getGraph();
     if (focus.kind === 'entities') {
       if (
         !focus.nodeIds.length ||
         focus.nodeIds.some((id) => !graph.getEntity(id))
       )
         return;
-      if (!matchesCanvasFocus(focus, state.session.getSelection()))
-        state.session.selectNodes(focus.nodeIds);
+      if (!matchesCanvasFocus(focus, session.getSelection()))
+        session.selectNodes(focus.nodeIds);
     } else {
       if (!graph.getRelationship(focus.edgeId)) return;
-      state.session.selectEdge(focus.edgeId);
+      session.selectEdge(focus.edgeId);
     }
-    clearFlow();
-    setStormingOpen(false);
+    prepareCanvas();
+    if (
+      mode.kind !== 'anchored' ||
+      !matchesCanvasFocus(mode.focus, session.getSelection())
+    )
+      reset();
     const pinned = { ...focus, inquiry: 'trace' as const };
-    setInquiry(pinned);
-    agent.reset();
-    if (prompt && ai?.aiConfigured !== false)
-      void agent.submit(prompt, {
+    setMode({ kind: 'anchored', focus: pinned });
+    if (prompt)
+      void submitCanvasAi(prompt, {
         ...pinned,
         ...(readOnly && { readOnly: true }),
       });
   };
-  const dispatchIntent = modelActionsBlocked
-    ? undefined
-    : (intent: CanvasAiIntent) =>
-        openInquiry(intent.focus, intent.prompt, intent.readOnly);
 
-  const clearStormingFrame = useCallback(() => setStormingFrame(null), []);
+  const openCanvasAi = () => {
+    const focus = ledgerActive
+      ? null
+      : focusOfSelection(session.getSelection());
+    if (focus) openAnchored({ focus });
+    else openGlobal();
+  };
+  const clearFrame = useCallback(
+    () =>
+      setMode((current) =>
+        current.kind === 'global' && current.frameAddedIds
+          ? { ...current, frameAddedIds: null }
+          : current,
+      ),
+    [],
+  );
+  const canKeepPatch = reviewPending && !running && !session.isDocumentLocked();
 
   useEffect(() => {
     void window.evidenceAPI.agent.publishCanvasContext({
@@ -200,27 +263,23 @@ export const useEditorModeling = (
       context: canvasContextFor(project.rootPath, state.graph, selection),
     });
   }, [project.rootPath, state.graph, selection]);
+
   return {
     ai,
     agent,
     liveModel,
     patchReview,
     modelActionsBlocked,
-    startStorming,
-    closeStorming,
-    submitStorming,
-    stormingOpen,
-    stormingFocus,
-    stormingBusy,
-    stormingError,
-    stormingFrame,
-    clearStormingFrame,
-    inquiryFocus,
-    dispatchIntent,
-    openInquiry,
-    closeInquiry,
+    canvasAiSession,
+    openCanvasAi,
+    openGlobal,
+    openAnchored,
+    closeCanvasAi,
+    submitGlobal,
+    submitCanvasAi,
+    clearFrame,
     canKeepPatch,
-    canRevertPatch,
+    canRevertPatch: canKeepPatch && patchReview.review?.revertable === true,
   };
 };
 

@@ -64,7 +64,6 @@ export const CHORDS = {
   undo: '⌘+Z',
   redo: '⌘+Shift+Z',
   palette: '⌘+K',
-  storming: '⌘+Shift+K',
   journey: '⌥+1',
   zoomSelection: '⇧+2',
   delivery: '⌥+D',
@@ -196,12 +195,11 @@ export const buildCommands = (
     },
     {
       id: 'model.storming',
-      title: '铺设业务凭证',
-      subtitle: '从业务例子开始头脑风暴',
+      title: '画布 AI 命令',
+      subtitle: '从业务场景铺设凭证或修改模型',
       category: 'model',
-      shortcut: CHORDS.storming,
       icon: Sparkles,
-      keywords: ['evidence', 'storming', '新建', '头脑风暴'],
+      keywords: ['evidence', 'storming', '铺设业务凭证', '头脑风暴'],
       perform: handlers.startStorming,
     },
     {

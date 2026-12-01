@@ -15,9 +15,9 @@ interface ShortcutHandlers {
   flush: () => void;
   /** Opens commands and business-object search (Mod+K). */
   openCommandPalette?: () => void;
-  startStorming?: () => void;
-  closeStorming?: () => void;
-  closeInquiry?: () => void;
+  openCanvasAi?: () => void;
+  openSelectionAi?: () => void;
+  closeCanvasAi?: () => void;
   /** Re-runs the AST gate and the sensors. */
   rerunSensors?: () => void;
   openDelivery?: () => void;
@@ -87,14 +87,27 @@ export const useEditorShortcuts = (handlers: ShortcutHandlers): void => {
             )
           : null;
       if (
+        !mod &&
+        !event.altKey &&
+        !event.shiftKey &&
+        !typing &&
+        dialog === null &&
+        key === '/' &&
+        handlers.openSelectionAi
+      ) {
+        event.preventDefault();
+        if (!event.repeat) handlers.openSelectionAi();
+        return;
+      }
+      if (
         mod &&
         !event.altKey &&
         key === 'k' &&
         (dialog === null ||
-          (event.shiftKey && dialog.hasAttribute('data-evidence-inquiry')))
+          (event.shiftKey && dialog.hasAttribute('data-canvas-ai')))
       ) {
         const action = event.shiftKey
-          ? handlers.startStorming
+          ? handlers.openCanvasAi
           : handlers.openCommandPalette;
         if (action !== undefined) {
           event.preventDefault();
@@ -163,17 +176,11 @@ export const useEditorShortcuts = (handlers: ShortcutHandlers): void => {
 
       if (
         event.key === 'Escape' &&
-        handlers.closeStorming !== undefined &&
+        handlers.closeCanvasAi !== undefined &&
         dialog === null
       ) {
         event.preventDefault();
-        handlers.closeStorming();
-        return;
-      }
-
-      if (event.key === 'Escape' && dialog === null && handlers.closeInquiry) {
-        event.preventDefault();
-        handlers.closeInquiry();
+        handlers.closeCanvasAi();
         return;
       }
 
@@ -262,11 +269,12 @@ export const useEditorShortcuts = (handlers: ShortcutHandlers): void => {
       const overlay = target?.closest(
         '[role="dialog"], [role="alertdialog"], [role="listbox"], [role="menu"]',
       );
-      if (overlay && !overlay.hasAttribute('data-evidence-inquiry')) return;
+      if (overlay && !overlay.hasAttribute('data-canvas-ai')) return;
+      const canvasAi = target?.closest('[data-canvas-ai]');
       const action =
-        event.key === 'Enter' && (!isEditable(target) || overlay)
+        event.key === 'Enter' && (!isEditable(target) || canvasAi)
           ? handlers.acceptPatch
-          : event.key === 'Backspace' && (!isEditable(target) || overlay)
+          : event.key === 'Backspace' && (!isEditable(target) || canvasAi)
             ? handlers.revertPatch
             : undefined;
       if (!action) return;

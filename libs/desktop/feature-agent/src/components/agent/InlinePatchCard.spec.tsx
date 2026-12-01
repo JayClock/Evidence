@@ -30,6 +30,7 @@ const review = (overrides: Partial<PatchReview> = {}): PatchReview => ({
   addedEdgeIds: [],
   removedEdgeIds: [],
   modifiedEdgeIds: [],
+  removedLocations: new Map(),
   overlay: {
     marks: new Map(),
     edgeMarks: new Map(),
@@ -43,6 +44,7 @@ const review = (overrides: Partial<PatchReview> = {}): PatchReview => ({
 describe('InlinePatchCard', () => {
   it('lists each operator in order and locates an edge from the combined review', () => {
     const onFocusEdge = vi.fn();
+    const onFocusEntity = vi.fn();
     const first = review().transactions[0];
     render(
       <InlinePatchCard
@@ -54,10 +56,12 @@ describe('InlinePatchCard', () => {
           ],
           addedEdgeIds: ['edge.fulfillment'],
           removedEdgeIds: ['edge.old'],
+          removedLocations: new Map([['edge.old', 'context.procurement']]),
         })}
         onAccept={vi.fn()}
         onRevert={vi.fn()}
         onFocusEdge={onFocusEdge}
+        onFocusEntity={onFocusEntity}
       />,
     );
 
@@ -75,6 +79,10 @@ describe('InlinePatchCard', () => {
     );
     expect(onFocusEdge).toHaveBeenCalledWith('edge.fulfillment');
     expect(screen.getByText('− edge.old')).toBeVisible();
+    fireEvent.click(
+      screen.getByRole('button', { name: '定位已删除关系 edge.old 的原位置' }),
+    );
+    expect(onFocusEntity).toHaveBeenCalledWith('context.procurement');
   });
 
   it('states the rationale and how many objects moved', () => {

@@ -59,8 +59,9 @@ nx make desktop         # installers in apps/desktop/out/make
   keeps the story available for a follow-up. Requests with no applicable trigger
   can start directly from a story. Offline, enter the agreed outcome in the manual form.
   Keep or revert the change in the review bar at the bottom of the canvas. After
-  keeping it, you can play the new branch or inspect its evidence. **Esc** reverts a pending
-  patch or clears flow highlighting outside an input or dialog. Opening **总台账**
+  keeping it, you can play the new branch or inspect its evidence. Use
+  **Cmd/Ctrl+Enter** to keep the turn or **Cmd/Ctrl+Backspace** to revert it.
+  **Esc** closes the active AI surface or clears flow highlighting. Opening **总台账**
   pauses playback. Returning to the canvas restores the selected step.
 - The canvas toolbar controls zoom, fit and density. **简化图** shows business
   objects and their relationships. **标准图** adds type and quantity annotations.
@@ -231,14 +232,15 @@ a library's `/browser` entry whenever a Node-only adapter exists.
   badge to change the assigned role. **Delete** or **Backspace** on the canvas
   deletes the selection when its references allow it. **Cmd/Ctrl+Z** undoes the edit.
 
-Type a business example on an empty canvas or press **Cmd/Ctrl+Shift+K** to open
-**业务场景头脑风暴** on an existing canvas. The agent places evidence cards in
-lifecycle order and the viewport frames the new cards. Command search is still
-available from the header or **Cmd/Ctrl+K**.
+Type a business example on an empty canvas to sketch evidence cards in
+lifecycle order. Command search is available from the header or **Cmd/Ctrl+K**.
 
 Select a card, a set of cards, or a relationship to see the available actions.
-Choose a suggested question or **展开 AI 问询** to ask your own. Follow-up
-questions carry the same selection. Review an AI change with **保留** or
+Choose a suggested question, click **问 AI…**, or press **/** to open the
+conversation beside the selected object or relationship. Follow-up questions
+carry the same selection. **Cmd/Ctrl+Shift+K** opens the conversation for a
+selection or the single-line canvas command when there is no selection. The
+empty canvas offers a business-scenario guide. Review a turn with **保留** or
 **撤销修改** before editing the model again. For a breach finding in **体检**, choose
 **在画布中推演** to open **推演与分支** at the request's declared scenario step.
 If the request has no flow example yet, use **定位** to find its card and add
@@ -255,26 +257,26 @@ Canvas storming / selection inquiry ──▶ agentRuntime (main) via agent:prom
                 main commits an atomic PatchTransaction to its live model
                                     │
                                     ▼
-                agent:patch-committed ──▶ ModelSession (renderer undo history)
-                document-changed    ──▶ main persistence queue (all edits)
+                agent:patch-committed ──▶ ModelSession (pending turn)
+                accepted turn       ──▶ undo history and main persistence queue
                 persisted revision  ──▶ diagnostics and derived files
 ```
 
 - The renderer never receives stored model credentials. During a turn, local
   document writes pause while main validates and commits AI patches against the
   published revision. Tool calls do not wait for a renderer acknowledgement.
-- The editor replays versioned RFC 6902 transactions using the provided inverse
-  patches. The result also carries committed transactions so missed broadcasts
-  can be recovered in order. `Cmd/Ctrl+Z` undoes them alongside human edits.
+- The editor replays versioned RFC 6902 transactions in turn order. The result
+  carries committed transactions so missed broadcasts can be recovered. A kept
+  turn enters history as one edit. A reverted turn restores its original snapshot.
 - Sensors run in-process and are the only implementation: there is no mode to
   select and no interpreter to install.
 - Key data that still owes a provider decision is a warning, not a static error,
   but it keeps `isStageGateReady` false — the model can be saved, the gate stays
   shut.
-- Modeling turns run one at a time. A node inquiry shows reasoning and tool activity
-  on its card. Review changes from storming, node inquiries, and story branches
-  in the bar at the bottom of the canvas. **Cmd/Ctrl+Enter** keeps the edits and
-  **Cmd/Ctrl+Backspace** reverts a patch that still matches the current model.
+- Modeling turns run one at a time. Canvas inquiries, MCP writes and simulated
+  breach branches share the review card. Model edits, history, the ledger and
+  the delivery center become available once the active turn and its review are
+  settled. Only kept changes reach persistence and delivery projections.
 
 ## Key data, CEL and fulfillment editing (phase 4)
 

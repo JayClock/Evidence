@@ -45,7 +45,6 @@ export const FulfillmentEdge = ({ data }: EdgeProps<FulfillmentFlowEdge>) => {
     isPlaying,
     onSelectEdge,
     onQuickMutate,
-    onDispatchIntent,
     onInspect,
     viewMode,
     graph,
@@ -516,17 +515,6 @@ export const FulfillmentEdge = ({ data }: EdgeProps<FulfillmentFlowEdge>) => {
               角色化并反转依赖
             </ContextMenuItem>
           )}
-          <ContextMenuItem
-            disabled={!onDispatchIntent}
-            onSelect={() =>
-              onDispatchIntent?.({
-                focus: { kind: 'relationship', edgeId: modelEdge.id },
-                prompt: '请核对所选关系两端的职责和业务约束。',
-              })
-            }
-          >
-            让 AI 澄清此关系
-          </ContextMenuItem>
         </ContextMenuGroup>
         <ContextMenuGroup className="mt-1 border-t border-border pt-1">
           <ContextMenuItem
