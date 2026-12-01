@@ -419,7 +419,16 @@ export const computeFulfillmentLayout = (
   root.width = Math.max(260, boardRight);
   root.height = Math.max(160, boardBottom);
   const route = createOrthogonalRouter(boxes, cardIds, boundaryNodes);
-  for (const edge of root.edges!)
+  for (const edge of root.edges!) {
+    const points = route(edge.sourceId, edge.targetId);
+    if (!points)
+      throw new Error(
+        `No clear route from ${edge.sourceId} to ${edge.targetId}`,
+      );
+    edge.points = points;
+  }
+  // Rule bindings are supplementary geometry. A crowded draft must still draw its authored relationships.
+  for (const edge of root.architectureEdges ?? [])
     edge.points = route(edge.sourceId, edge.targetId);
   return layoutTreeToGraph(root, graph);
 };

@@ -77,5 +77,7 @@ export interface DomainGraphLayout {
   edges: readonly LayoutEdge[];
   edgeById: ReadonlyMap<string, LayoutEdge>;
   fulfillmentPairs: readonly FulfillmentPairEdge[];
+  /** Routes for rule bindings that only the architecture view draws. */
+  architectureEdges: readonly LayoutEdge[];
   responsibilityLinks: readonly ResponsibilityLink[];
 }

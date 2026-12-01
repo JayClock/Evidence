@@ -6,6 +6,7 @@ export interface LayoutTreeNode extends Partial<Point>, Size {
   straddlesBoundary?: boolean;
   children?: LayoutTreeNode[];
   edges?: LayoutTreeEdge[];
+  architectureEdges?: LayoutTreeEdge[];
 }
 
 export interface LayoutTreeEdge {

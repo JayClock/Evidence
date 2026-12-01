@@ -12,6 +12,7 @@ const EMPTY_LAYOUT: DomainGraphLayout = {
   ...EMPTY_GRAPH_LAYOUT,
   nodes: [],
   contextGroups: [],
+  architectureEdges: [],
   nodeById: new Map(),
   contextGroupById: new Map(),
   edgeById: new Map(),

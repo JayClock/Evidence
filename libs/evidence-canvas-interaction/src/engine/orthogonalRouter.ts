@@ -108,7 +108,7 @@ export function createOrthogonalRouter(
     ]),
   );
 
-  return (from: string, to: string): Point[] => {
+  return (from: string, to: string): Point[] | undefined => {
     const source = usablePorts.get(from)!;
     const target = usablePorts.get(to)!;
     // A self reference needs two different faces to form a visible loop.
@@ -152,6 +152,6 @@ export function createOrthogonalRouter(
       if (cell >= width) visit(cell - width);
       if (cell + width < blocked.length) visit(cell + width);
     }
-    throw new Error(`No clear route from ${from} to ${to}`);
+    return undefined;
   };
 }

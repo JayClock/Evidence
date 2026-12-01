@@ -6,6 +6,7 @@ import {
   type RelationshipAST,
 } from '@evidence-poc/evidence-schema';
 import type { CanvasViewMode, LayoutEdgeKind } from '../layout/types.js';
+import { domainRuleDependencies } from '../overlay/domainRuleDependencies.js';
 import type { LayoutTreeNode } from './layoutTree.js';
 
 /** Match the card's density without measuring UI content. */
@@ -142,5 +143,12 @@ export const buildLayoutTree = (
       );
     }
   }
+  root.architectureEdges = domainRuleDependencies(graph).map(
+    ({ id, sourceRef, targetRef }) => ({
+      id,
+      sourceId: sourceRef,
+      targetId: targetRef,
+    }),
+  );
   return root;
 };
