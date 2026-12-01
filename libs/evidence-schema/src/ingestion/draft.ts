@@ -1,6 +1,6 @@
 import type {
   ContextKind,
-  DomainComponentRole,
+  ParticipantLifecycle,
   EvidenceKind,
   RoleKind,
   TimeRole,
@@ -57,9 +57,10 @@ export interface DraftParticipant {
   id: string;
   name: string;
   label: string;
-  /** `thing` carries a `contextRef`; `party` does not. */
+  /** A Thing requires a Domain Context; a Party may be global. */
   kind: 'party' | 'thing';
   contextRef?: string;
+  lifecycle?: ParticipantLifecycle;
   provenance?: ProvenanceSnippet;
 }
 
@@ -81,8 +82,7 @@ export interface DraftThing {
   meaning?: string;
   /** Domain context the thing belongs to; defaults to a generated one. */
   contextRef?: string;
-  /** Set when the thing stands for domain computation rather than trade. */
-  domainRole?: DomainComponentRole;
+  lifecycle?: ParticipantLifecycle;
   provenance?: ProvenanceSnippet;
 }
 
@@ -102,6 +102,8 @@ export interface DraftEvidence {
   label: string;
   kind: EvidenceKind;
   contextRef: string;
+  /** Domain resource that owns an RFP entrance. */
+  anchorRef?: string;
   /** Signing or delivering role; required for every non-contract evidence. */
   responsibleRoleRef?: string;
   /** Business obligation on the request, not the activity of filing it. */

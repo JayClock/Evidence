@@ -7,7 +7,7 @@ it('classifies fields without needing a projection or filesystem', () => {
   const graph = createDomainGraph({
     manifest: {
       type: 'fm_model',
-      schemaVersion: '7.0',
+      schemaVersion: '8.0',
       id: 'test',
       name: 'test',
       version: '1',

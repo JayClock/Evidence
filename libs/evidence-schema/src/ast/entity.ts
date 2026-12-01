@@ -2,11 +2,7 @@ import { z } from 'zod';
 import { AttributeNameSchema, DomainIdSchema } from './id.js';
 import { ProvenanceSnippetSchema } from './provenance.js';
 import { ValueTypeSchema } from './values.js';
-import {
-  isVocabularyId,
-  vocabularyIds,
-  vocabularyLabels,
-} from '../vocabulary.js';
+import { vocabularyIds, vocabularyLabels } from '../vocabulary.js';
 
 /** Business object categories of the pure graph fulfillment model. */
 export const ENTITY_CATEGORY_DEFINITIONS = {
@@ -65,26 +61,6 @@ export const PARTICIPANT_KIND_LABELS = vocabularyLabels(
 );
 export const ParticipantKindSchema = z.enum(
   PARTICIPANT_KINDS as unknown as [ParticipantKind, ...ParticipantKind[]],
-);
-
-export const DOMAIN_COMPONENT_ROLE_DEFINITIONS = {
-  calculator: { label: '计算器' },
-  checker: { label: '检查器' },
-} as const satisfies Record<string, { readonly label: string }>;
-
-export type DomainComponentRole =
-  keyof typeof DOMAIN_COMPONENT_ROLE_DEFINITIONS;
-export const DOMAIN_COMPONENT_ROLES = vocabularyIds(
-  DOMAIN_COMPONENT_ROLE_DEFINITIONS,
-);
-export const DOMAIN_COMPONENT_ROLE_LABELS = vocabularyLabels(
-  DOMAIN_COMPONENT_ROLE_DEFINITIONS,
-);
-export const DomainComponentRoleSchema = z.enum(
-  DOMAIN_COMPONENT_ROLES as unknown as [
-    DomainComponentRole,
-    ...DomainComponentRole[],
-  ],
 );
 
 export const ROLE_KIND_DEFINITIONS = {
@@ -193,14 +169,19 @@ export const EvidenceEntitySchema = EntityBaseSchema.extend({
   /** Accept processing now; record the outcome separately as a confirmation. */
   asyncAcceptance: z.literal(true).optional(),
   roleRefs: z.array(DomainIdSchema).optional(),
+  /** Domain resource whose detail URI owns this RFP entrance. */
+  anchorRef: DomainIdSchema.optional(),
 }).strict();
 
-/** Participant parties are global; participant things belong to a domain context. */
+export const ParticipantLifecycleSchema = z.enum(['readonly', 'creatable']);
+export type ParticipantLifecycle = z.infer<typeof ParticipantLifecycleSchema>;
+
+/** Things require a Domain Context; a Party without one is global. */
 export const ParticipantEntitySchema = EntityBaseSchema.extend({
   category: z.literal('participant'),
   kind: ParticipantKindSchema,
   contextRef: DomainIdSchema.optional(),
-  domainRole: DomainComponentRoleSchema.optional(),
+  lifecycle: ParticipantLifecycleSchema.optional(),
 }).strict();
 
 export const RoleEntitySchema = EntityBaseSchema.extend({
@@ -341,21 +322,6 @@ export function isParticipantEntity(
   entity: EntityAST | undefined,
 ): entity is ParticipantEntityAST {
   return entity?.category === 'participant';
-}
-
-export const isDomainComponentRole = (
-  value: unknown,
-): value is DomainComponentRole =>
-  isVocabularyId(DOMAIN_COMPONENT_ROLE_DEFINITIONS, value);
-
-export function isDomainComponent(
-  entity: EntityAST | undefined,
-): entity is ParticipantEntityAST & { domainRole: DomainComponentRole } {
-  return (
-    entity?.category === 'participant' &&
-    entity.kind === 'thing' &&
-    entity.domainRole !== undefined
-  );
 }
 
 export function isContextEntity(

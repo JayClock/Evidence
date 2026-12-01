@@ -1,12 +1,10 @@
 {
   "type": "fm_model",
-  "schemaVersion": "7.0",
+  "schemaVersion": "8.0",
   "id": "performance-agreement",
   "name": "组织内部绩效协议",
   "description": "季度和年度指标分别签认，同一成果按两份确认归集，季度凭独立复核回执锁账。",
   "version": "1.0.0",
   "ruleLanguage": "CEL",
-  "entryContextRefs": [
-    "context.performance-contract"
-  ]
+  "entryContextRefs": ["context.performance-contract"]
 }

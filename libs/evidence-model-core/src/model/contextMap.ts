@@ -90,24 +90,6 @@ export function deriveContextMapGraph(graph: DomainGraph) {
     if (relationship.kind === 'references') {
       const owner = contextOf(relationship.targetRef);
       add(classify(owner), source?.id, owner?.id, [relationship.id]);
-      if (
-        target?.category === 'role' &&
-        target.kind === 'domain' &&
-        source?.id === target.contextRef
-      ) {
-        for (const binding of graph.incoming(target.id)) {
-          const player = graph.getEntity(binding.sourceRef);
-          if (
-            binding.kind === 'plays_role' &&
-            player &&
-            isAllowedPlaysRoleEndpoints(player, target)
-          )
-            add('domain', source.id, contextOf(player.id)?.id, [
-              relationship.id,
-              binding.id,
-            ]);
-        }
-      }
     } else if (
       target?.category === 'role' &&
       target.kind === 'context' &&

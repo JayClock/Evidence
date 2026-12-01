@@ -1,7 +1,7 @@
 {
   "manifest": {
     "type": "fm_model",
-    "schemaVersion": "7.0",
+    "schemaVersion": "8.0",
     "id": "blank",
     "name": "空白模型",
     "version": "0.1.0",

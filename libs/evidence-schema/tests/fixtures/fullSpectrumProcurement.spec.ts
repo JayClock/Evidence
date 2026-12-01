@@ -51,13 +51,6 @@ describe('full-spectrum procurement golden model', () => {
             .map((e) => e.kind),
         ),
       ).toEqual(new Set(kinds));
-    expect(
-      new Set(
-        model.entities.flatMap((e) =>
-          e.category === 'participant' && e.domainRole ? [e.domainRole] : [],
-        ),
-      ),
-    ).toEqual(new Set(['calculator', 'checker']));
     expect(new Set(model.relationships.map((r) => r.kind))).toEqual(
       new Set(['plays_role', 'references']),
     );
@@ -93,7 +86,7 @@ describe('full-spectrum procurement golden model', () => {
       ),
     ).toBe(true);
     const plays = model.relationships.filter((r) => r.kind === 'plays_role');
-    expect(plays).toHaveLength(7);
+    expect(plays).toHaveLength(6);
     expect(plays.some((r) => r.targetRef === 'role-technical-inspector')).toBe(
       false,
     );

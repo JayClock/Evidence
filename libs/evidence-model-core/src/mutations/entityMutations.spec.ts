@@ -97,7 +97,7 @@ describe('createEntityMutator', () => {
             contextRef: 'context.procurement',
           }),
         ),
-      'participant.contextRef',
+      'context.notDomain',
     );
     expectCode(
       () =>
@@ -567,7 +567,6 @@ describe('replaceContextRootsMutator', () => {
       (draft: Parameters<MutationRecipe>[0]) =>
         replaceContextRootsMutator(draft, 'context.catalogue', [
           'thing.product',
-          'thing.catalogue-checker',
         ]),
     );
 
@@ -575,7 +574,7 @@ describe('replaceContextRootsMutator', () => {
       outcome.document.entities.find(
         (entity) => entity.id === 'context.catalogue',
       ),
-    ).toMatchObject({ rootRefs: ['thing.product', 'thing.catalogue-checker'] });
+    ).toMatchObject({ rootRefs: ['thing.product'] });
     expect(outcome.undo()).toEqual(document);
   });
 

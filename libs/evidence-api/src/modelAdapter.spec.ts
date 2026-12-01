@@ -242,7 +242,7 @@ describe('inspectSummary', () => {
     );
     const summary = inspectSummary(index as NonNullable<typeof index>);
 
-    expect(summary.schemaVersion).toBe('7.0');
+    expect(summary.schemaVersion).toBe('8.0');
     expect(summary.contexts).toEqual([
       'context.product-catalog',
       'context.product-procurement',

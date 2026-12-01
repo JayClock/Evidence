@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://jayclock.dev/fm/v7/entity.schema.json",
+  "$id": "https://jayclock.dev/fm/v8/entity.schema.json",
   "title": "Business model entity",
   "type": "object",
   "required": ["type", "id", "category", "name", "label"],
@@ -45,10 +45,8 @@
       "minItems": 1,
       "uniqueItems": true
     },
-    "domainRole": {
-      "description": "A Thing that stands for domain computation rather than a traded object.",
-      "enum": ["calculator", "checker"]
-    },
+    "lifecycle": { "enum": ["readonly", "creatable"] },
+    "anchorRef": { "$ref": "#/$defs/id" },
     "roleRefs": {
       "description": "Contextual Party Roles named by the Contract.",
       "type": "array",
@@ -244,13 +242,22 @@
       "then": { "required": ["contextRef"] }
     },
     {
-      "if": { "required": ["domainRole"] },
+      "if": { "required": ["lifecycle"] },
       "then": {
         "properties": {
-          "category": { "const": "participant" },
-          "kind": { "const": "thing" }
+          "category": { "const": "participant" }
         },
-        "required": ["category", "kind"]
+        "required": ["contextRef"]
+      }
+    },
+    {
+      "if": { "required": ["anchorRef"] },
+      "then": {
+        "properties": {
+          "category": { "const": "evidence" },
+          "kind": { "const": "rfp" }
+        },
+        "required": ["kind"]
       }
     },
     {

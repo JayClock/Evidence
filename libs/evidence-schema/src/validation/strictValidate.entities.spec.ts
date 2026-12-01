@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   EntityASTSchema,
+  ParticipantEntitySchema,
   EVIDENCE_KINDS,
   canonicalTimeAttributeName,
   evidenceTimeRolesOf,
@@ -21,6 +22,14 @@ import {
 
 describe('entity fields and ownership', () => {
   const validateJson = publishedSchema('entity');
+  it('rejects the removed component field in both participant schemas', () => {
+    const entity = {
+      ...requireEntity(baseDocument(), 'thing.product'),
+      domainRole: 'calculator',
+    };
+    expect(ParticipantEntitySchema.safeParse(entity).success).toBe(false);
+    expect(validateJson(entity)).toBe(false);
+  });
   it.each([
     'context.product-procurement',
     'role.buyer',
@@ -73,7 +82,7 @@ describe('entity fields and ownership', () => {
     [
       'party.buyer-agent',
       { contextRef: 'context.product-procurement' },
-      'entity.participantParty.contextRef',
+      'entity.participantParty.contextKind',
     ],
     [
       'thing.product',
@@ -92,10 +101,24 @@ describe('entity fields and ownership', () => {
     ],
     [
       'party.buyer-agent',
-      { domainRole: 'calculator' },
-      'entity.domainRole.thingOnly',
+      { lifecycle: 'creatable' },
+      'entity.participant.lifecycleWithoutContext',
     ],
-    ['thing.product', { domainRole: 'pricer' }, 'entity.kind'],
+    [
+      'rfp.product-inquiry',
+      { anchorRef: 'party.buyer-agent' },
+      'entity.rfp.anchorRef.kind',
+    ],
+    [
+      'request.payment',
+      { anchorRef: 'thing.product' },
+      'entity.rfp.anchorRef.kind',
+    ],
+    [
+      'rfp.product-inquiry',
+      { anchorRef: 'thing.missing' },
+      'entity.rfp.anchorRef.kind',
+    ],
   ] as const)('rejects %s with %j (%s)', (id, fields, code) => {
     const document = baseDocument();
     Object.assign(requireEntity(document, id), fields);
@@ -107,7 +130,12 @@ describe('entity fields and ownership', () => {
     ['request.payment', { fulfillmentAction: '支付采购款' }],
     ['contract.product-procurement', { roleRefs: ['role.buyer'] }],
     ['context.product-catalog', { rootRefs: undefined }],
-    ['thing.product', { domainRole: 'calculator' }],
+    ['thing.product', { lifecycle: 'creatable' }],
+    [
+      'party.buyer-agent',
+      { contextRef: 'context.product-catalog', lifecycle: 'creatable' },
+    ],
+    ['rfp.product-inquiry', { anchorRef: 'thing.product' }],
   ] as const)('accepts %s with %j', (id, fields) => {
     const document = baseDocument();
     Object.assign(requireEntity(document, id), fields);

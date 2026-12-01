@@ -1,7 +1,7 @@
 {
   "manifest": {
     "type": "fm_model",
-    "schemaVersion": "7.0",
+    "schemaVersion": "8.0",
     "id": "procurement",
     "name": "公对公商品采购履约",
     "version": "0.1.0",
@@ -21,9 +21,7 @@
       "kind": "contract",
       "name": "Product Procurement",
       "label": "商品采购",
-      "rootRefs": [
-        "contract.procurement"
-      ]
+      "rootRefs": ["contract.procurement"]
     },
     {
       "type": "entity",
@@ -33,10 +31,7 @@
       "name": "Product Procurement Agreement",
       "label": "商品采购协议",
       "contextRef": "context.procurement",
-      "roleRefs": [
-        "role.buyer",
-        "role.seller"
-      ],
+      "roleRefs": ["role.buyer", "role.seller"],
       "attributes": [
         {
           "name": "signed_at",
@@ -106,9 +101,7 @@
       "kind": "pre_contract",
       "name": "Product Sourcing",
       "label": "商品询报价",
-      "rootRefs": [
-        "rfp.product-inquiry"
-      ],
+      "rootRefs": ["rfp.product-inquiry"],
       "parentContextRef": "context.procurement"
     },
     {
@@ -440,9 +433,7 @@
       "kind": "domain",
       "name": "Product Catalog",
       "label": "商品目录",
-      "rootRefs": [
-        "thing.product"
-      ]
+      "rootRefs": ["thing.product"]
     },
     {
       "type": "entity",

@@ -1,7 +1,7 @@
 /** Embedded contract; keep its bytes synchronized with schemas/api-projection.schema.json. */
 export const API_PROJECTION_SCHEMA_TEXT = String.raw`{
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://evidence.local/api-snapshot/v7/api-projection.schema.json",
+  "$id": "https://evidence.local/api-snapshot/v8/api-projection.schema.json",
   "type": "object",
   "$defs": {
     "breachBranch": {
@@ -39,7 +39,7 @@ export const API_PROJECTION_SCHEMA_TEXT = String.raw`{
   ],
   "properties": {
     "schemaVersion": {
-      "const": "7.0"
+      "const": "8.0"
     },
     "apiId": {
       "type": "string",

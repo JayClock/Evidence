@@ -310,7 +310,7 @@ describe('compiling a draft', () => {
     ).toBe(true);
   });
 
-  it('keeps a domain component a thing, with the role it was read as', () => {
+  it('preserves an explicit domain resource lifecycle', () => {
     const parsed = parseBlueprint(BLUEPRINT, { modelName: '采购履约' });
 
     if (!parsed.success) {
@@ -323,7 +323,7 @@ describe('compiling a draft', () => {
       throw new Error('蓝图应当读出一个标的物。');
     }
 
-    thing.domainRole = 'checker';
+    thing.lifecycle = 'creatable';
 
     const compiled = compileIngestionDraft(parsed.draft, {
       modelId: 'procurement',
@@ -333,7 +333,7 @@ describe('compiling a draft', () => {
     );
 
     expect(written?.category).toBe('participant');
-    expect(written).toMatchObject({ kind: 'thing', domainRole: 'checker' });
+    expect(written).toMatchObject({ kind: 'thing', lifecycle: 'creatable' });
     expect(strictValidateDomainModel(compiled.document).valid).toBe(true);
   });
 

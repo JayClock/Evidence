@@ -57,9 +57,9 @@ describe('reading a draft', () => {
     expect(
       result.annotations?.map((annotation) => annotation.category),
     ).toContain('boilerplate');
-    expect(
-      result.draft.things.some((thing) => thing.domainRole === 'calculator'),
-    ).toBe(true);
+    expect(result.draft.things.map(({ label }) => label)).not.toContain(
+      '会员等级计算器',
+    );
     expect(
       result.draft.evidences.some((evidence) =>
         evidence.label.includes('仲裁'),

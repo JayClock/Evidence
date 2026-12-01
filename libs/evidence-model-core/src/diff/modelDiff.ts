@@ -134,7 +134,8 @@ const ENTITY_FIELDS = [
   'callbackRoleRefs',
   'asyncAcceptance',
   'roleRefs',
-  'domainRole',
+  'lifecycle',
+  'anchorRef',
   'parentContextRef',
   'rootRefs',
 ] as const;

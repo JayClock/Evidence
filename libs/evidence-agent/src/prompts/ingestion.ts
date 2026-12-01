@@ -26,7 +26,7 @@ export const INGESTION_PROMPT = `# 把业务叙述读成履约草稿
 4. **然后成对读履约。** 权利方主张、义务方交付，构成一对：主张是 \`fulfillment_request\`（时段，有开始与截止），交付或执行的结果由 \`fulfillment_confirmation\` 记录（时刻，有确认时间）。不要把约定的义务写成已经执行的事实。在请求的 \`fulfillmentAction\` 写清义务方要做的事（如「支付首期服务费」）；凭证名称仍写在 \`label\`，不要把「提交付款申请」当成履约动作。只在原文能确定动作时填写，确认凭证不重复保存动作；另附的银行回单等证明写为 \`other_evidence\`。有请求而没有确认，就是业务缺口，不要补一个想象中的确认。
 5. **把违约读成新履约。** 未按时履约的处理方案（退款、补偿、赔付、罚息）不是技术上的回滚，而是一个新的履约对，用 \`breachCompensations\` 指向被违反的那一对。
 6. **然后分离标的物。** 交易对象（商品、课件、病历、设备）不是合约，是 \`things\`，归入 \`domain\` 上下文。
-7. **最后抽出计算。** 算出来的值（阶梯价、折扣、等级、有效期、资格）写成 \`domainRole\` 为 \`calculator\` 或 \`checker\` 的标的物，并在 \`meaning\` 里写清它依据哪一句条款。
+7. **最后抽出计算。** 阶梯价、折扣、等级、有效期和资格等计算保留原文依据，供后续补充派生规则。things 只收录有持久化业务数据的标的物。
 
 ## 硬性约束
 
@@ -49,7 +49,7 @@ export const INGESTION_PROMPT = `# 把业务叙述读成履约草稿
   "contexts": [{ "id": "context.x", "name": "Equipment Procurement", "label": "设备采购", "kind": "contract | pre_contract | domain", "parentContextRef": "context.x", "rootRefs": ["contract.x"], "provenance": { "text": "原句", "locator": "第 1 句" } }],
   "participants": [{ "id": "party.x", "name": "Purchaser", "label": "采购商", "kind": "party" }],
   "roles": [{ "id": "role.x", "name": "Buyer", "label": "买方", "kind": "party", "contextRef": "context.x", "playedByParticipantRef": "party.x" }],
-  "things": [{ "id": "thing.x", "name": "Equipment Checker", "label": "设备核验器", "meaning": "业务含义", "contextRef": "context.domain", "domainRole": "calculator | checker" }],
+  "things": [{ "id": "thing.x", "name": "Equipment", "label": "设备", "meaning": "业务含义", "contextRef": "context.domain" }],
   "evidences": [{ "id": "request.x", "name": "Advance Payment Request", "label": "首期付款请求", "kind": "fulfillment_request", "fulfillmentAction": "支付首期服务费", "contextRef": "context.x", "responsibleRoleRef": "role.x", "attributes": [{ "name": "started_at", "timeRole": "start", "label": "请款时间", "meaning": "发起首期请款的时刻", "valueType": "timestamp", "required": true, "keyData": true }], "provenance": { "text": "原句", "locator": "第 1 句" } }],
   "fulfillmentPairs": [{ "id": "pair.x", "label": "首期付款", "requestRef": "request.x", "confirmationRef": "confirmation.x", "proofRef": "evidence.x", "description": "这一对交付什么" }],
   "breachCompensations": [{ "id": "breach.x", "label": "违约处理", "triggeredByPairRef": "pair.x", "compensationPairRef": "pair.y", "conditionDescription": "什么情况下触发" }],

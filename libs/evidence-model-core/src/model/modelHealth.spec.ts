@@ -283,7 +283,7 @@ describe('8X Flow health advisories', () => {
     ).not.toContain('unbound_party_role:role.owner');
   });
 
-  it('distinguishes subjects from calculators and accepts a subject on a proof', () => {
+  it('accepts a subject on a proof and flags unused things', () => {
     const proof = evidence(
       'evidence.proof',
       'other_evidence',
@@ -291,19 +291,7 @@ describe('8X Flow health advisories', () => {
     );
     const goods = thing('thing.goods');
     const unused = thing('thing.unused');
-    const calculator = {
-      ...thing('thing.calculator'),
-      domainRole: 'calculator' as const,
-    };
-    const entities = [
-      request,
-      result,
-      proof,
-      goods,
-      unused,
-      calculator,
-      contractContext,
-    ];
+    const entities = [request, result, proof, goods, unused, contractContext];
     const report = scan(entities, [
       binding,
       edge(proof.id, result.id),
@@ -380,24 +368,5 @@ describe('8X Flow health advisories', () => {
         ),
       ),
     ).toContain(`unbound_role_socket:${socket.id}`);
-  });
-
-  it('recognizes a domain component behind a referenced role on a compensation request', () => {
-    const assessor = role('assessor', 'domain', contractContext.id);
-    const calculator = {
-      ...thing('calculator'),
-      domainRole: 'calculator' as const,
-    };
-    const entities = [contractContext, request, result, assessor, calculator];
-    const uses = edge(request.id, assessor.id, {
-      flowKind: 'breach_compensation',
-    });
-    const plays = edge(calculator.id, assessor.id, { kind: 'plays_role' });
-    expect(ids(scan(entities, [binding, uses]))).toContain(
-      `missing_subject_matter:${request.id}`,
-    );
-    expect(ids(scan(entities, [binding, uses, plays]))).not.toContain(
-      `missing_subject_matter:${request.id}`,
-    );
   });
 });

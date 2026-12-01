@@ -26,6 +26,9 @@ export function assertEntityEdits(
         : entity.contextRef;
     if (
       replacements.has(entity.id) ||
+      (entity.category === 'evidence' &&
+        entity.anchorRef !== undefined &&
+        replacements.has(entity.anchorRef)) ||
       (owner !== undefined && replacements.has(owner))
     ) {
       assertEntityPlacement(preview, entity);

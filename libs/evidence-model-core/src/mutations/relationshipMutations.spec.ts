@@ -50,7 +50,7 @@ describe('createRelationshipMutator', () => {
     );
 
     expect(document).toEqual(snapshot);
-    expect(outcome.document.relationships).toHaveLength(7);
+    expect(outcome.document.relationships).toHaveLength(6);
     expect(new Set(outcome.affectedIds)).toEqual(
       new Set([
         'relation.seller-plays-seller',
@@ -91,7 +91,6 @@ describe('createRelationshipMutator', () => {
 
   it.each([
     ['party.seller-sales', 'role.seller'],
-    ['thing.catalogue-checker', 'role.domain'],
     ['context.procurement', 'role.context'],
     ['contract.procurement', 'role.evidence'],
     ['role.context', 'role.evidence'],
@@ -104,7 +103,7 @@ describe('createRelationshipMutator', () => {
   it.each([
     ['party.seller-sales', 'role.third-party'],
     ['thing.product', 'role.domain'],
-    ['thing.catalogue-checker', 'role.buyer'],
+    ['thing.product', 'role.buyer'],
     ['party.seller-sales', 'role.catalogue-item'],
     ['context.external', 'role.context'],
     ['context.catalogue', 'role.context'],
@@ -116,7 +115,7 @@ describe('createRelationshipMutator', () => {
         createRelationshipMutator(document, relation({ sourceRef, targetRef })),
       'relationship.endpoint',
     );
-    expect(document.relationships).toHaveLength(6);
+    expect(document.relationships).toHaveLength(5);
   });
 
   it('rejects a same-context moment as an Evidence Role player', () => {
@@ -199,7 +198,7 @@ describe('createRelationshipMutator', () => {
         () => createRelationshipMutator(document, relation(fields)),
         code,
       );
-      expect(document.relationships).toHaveLength(6);
+      expect(document.relationships).toHaveLength(5);
     },
   );
 
@@ -326,7 +325,7 @@ describe('deleteRelationshipMutator', () => {
         ),
     );
 
-    expect(outcome.document.relationships).toHaveLength(5);
+    expect(outcome.document.relationships).toHaveLength(4);
     expect(outcome.undo()).toEqual(document);
   });
 

@@ -8,10 +8,10 @@ import type {
 import { contractModel, link } from '../../tests/support/contractContexts.js';
 import {
   auditContractContextConnectivity,
-  auditDomainComponentNaming,
+  auditDomainRoleNaming,
 } from './lintRules.js';
 
-const domainRole = (id: string, name: string, label: string): EntityAST => ({
+const role = (id: string, name: string, label: string): EntityAST => ({
   type: 'entity',
   id,
   category: 'role',
@@ -21,11 +21,7 @@ const domainRole = (id: string, name: string, label: string): EntityAST => ({
   contextRef: 'context.pricing',
 });
 
-const calculatorThing = (
-  id: string,
-  name: string,
-  label: string,
-): EntityAST => ({
+const resource = (id: string, name: string, label: string): EntityAST => ({
   type: 'entity',
   id,
   category: 'participant',
@@ -33,13 +29,12 @@ const calculatorThing = (
   name,
   label,
   contextRef: 'context.pricing',
-  domainRole: 'calculator',
 });
 
 const modelWith = (entities: readonly EntityAST[]): DomainModelDocument => ({
   manifest: {
     type: 'fm_model',
-    schemaVersion: '7.0',
+    schemaVersion: '8.0',
     id: 'advisory-fixture',
     name: '命名建议样例',
     version: '1.0.0',
@@ -52,39 +47,30 @@ const modelWith = (entities: readonly EntityAST[]): DomainModelDocument => ({
   rules: [],
 });
 
-describe('auditDomainComponentNaming', () => {
-  it('says nothing about a component named after what it does', () => {
+describe('auditDomainRoleNaming', () => {
+  it('says nothing about a role named after what it does', () => {
     expect(
-      auditDomainComponentNaming(
+      auditDomainRoleNaming(
         modelWith([
-          domainRole('role.pricer', 'Discount Calculator', '折扣计价器'),
-          domainRole('role.auditor', 'Eligibility Reviewer', '资格审核员'),
-          calculatorThing(
-            'thing.tier',
-            'Tiered Price Calculator',
-            '阶梯价计算器',
-          ),
-          calculatorThing(
-            'thing.eligibility',
-            'Eligibility Checker',
-            '资格检查器',
-          ),
+          role('role.pricer', 'Discount Calculator', '折扣计价器'),
+          role('role.auditor', 'Eligibility Reviewer', '资格审核员'),
+          resource('thing.tier', 'Tiered Price Calculator', '阶梯价计算器'),
+          resource('thing.eligibility', 'Eligibility Checker', '资格检查器'),
         ]),
       ),
     ).toEqual([]);
   });
 
-  it('points at a component named after the work instead of the actor', () => {
-    const advisories = auditDomainComponentNaming(
+  it('points at a role named after the work instead of the actor', () => {
+    const advisories = auditDomainRoleNaming(
       modelWith([
-        domainRole('role.discount', 'Discount Calculator', '折扣算法'),
-        calculatorThing('thing.price', 'Pricing Calculation', '价格计算'),
+        role('role.discount', 'Discount Calculator', '折扣算法'),
+        resource('thing.price', 'Pricing Calculation', '价格计算'),
       ]),
     );
 
     expect(advisories.map((advisory) => advisory.entityId)).toEqual([
       'role.discount',
-      'thing.price',
     ]);
     expect(advisories[0]?.suggestion).toBe('折扣计算器');
 
@@ -96,7 +82,7 @@ describe('auditDomainComponentNaming', () => {
 
   it('leaves parties and plain things alone', () => {
     expect(
-      auditDomainComponentNaming(
+      auditDomainRoleNaming(
         modelWith([
           {
             type: 'entity',

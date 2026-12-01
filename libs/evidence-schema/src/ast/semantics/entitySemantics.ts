@@ -183,31 +183,48 @@ export const validateEntities = (
     if (
       entity.category === 'participant' &&
       entity.kind === 'party' &&
-      entity.contextRef !== undefined
+      context !== undefined &&
+      context.kind !== 'domain'
     ) {
       addIssue(
         ctx,
-        'entity.participantParty.contextRef',
+        'entity.participantParty.contextKind',
         [...path, 'contextRef'],
-        'Participant Party must stay outside every Context.',
+        'A Participant Party with contextRef must belong to a Domain Context.',
         entity.id,
       );
     }
     if (
       entity.category === 'participant' &&
-      entity.domainRole !== undefined &&
-      entity.kind !== 'thing'
+      entity.lifecycle !== undefined &&
+      context?.kind !== 'domain'
     ) {
       addIssue(
         ctx,
-        'entity.domainRole.thingOnly',
-        [...path, 'domainRole'],
-        'Only a Participant Thing may stand for a domain calculator or checker.',
+        'entity.participant.lifecycleWithoutContext',
+        [...path, 'lifecycle'],
+        'Only participants in a Domain Context may declare a lifecycle.',
         entity.id,
       );
     }
 
     if (entity.category === 'evidence') {
+      if (entity.anchorRef !== undefined) {
+        const anchor = entityOf(index, entity.anchorRef);
+        if (
+          entity.kind !== 'rfp' ||
+          anchor?.category !== 'participant' ||
+          contextOf(index, anchor)?.kind !== 'domain'
+        ) {
+          addIssue(
+            ctx,
+            'entity.rfp.anchorRef.kind',
+            [...path, 'anchorRef'],
+            'Only an RFP may declare anchorRef, and it must target a participant in a Domain Context.',
+            entity.id,
+          );
+        }
+      }
       validateEvidenceEntity(entity, position, context, index, ctx);
     }
     if (

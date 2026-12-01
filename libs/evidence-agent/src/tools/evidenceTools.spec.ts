@@ -37,7 +37,7 @@ const businessTime = (timeRole: TimeRole, name: string, label: string) => ({
 const createOrchestratorModel = (): DomainModelDocument => ({
   manifest: {
     type: 'fm_model',
-    schemaVersion: '7.0',
+    schemaVersion: '8.0',
     id: 'orchestrator-fixture',
     name: '采购夹具（Orchestrator Fixture）',
     version: '1.0.0',
@@ -807,66 +807,5 @@ describe('reading business material', () => {
 
     expect(result.isError).toBe(true);
     expect(result.content[0]?.text).toContain('蓝图读不出来');
-  });
-
-  it('turns a calculation into a component plus its derivation', async () => {
-    const fake = createFakePi();
-    const { handlers, patches } = createHandlers();
-    createEvidenceToolsExtension(handlers)(fake.pi);
-
-    const result = await invoke(fake.tool('isolate_domain_calculator'), {
-      host: {
-        ref: 'request.payment',
-        attribute: {
-          name: 'service_fee',
-          label: '服务费',
-          meaning: '按协议费率派生的服务费',
-          valueType: 'money',
-        },
-      },
-      context: {
-        id: 'context.fee-rules',
-        name: 'Service Fees',
-        label: '费率规则上下文',
-      },
-      calculator: {
-        id: 'thing.fee-calculator',
-        name: 'Service Fee Calculator',
-        label: '服务费计算器',
-        attributes: [
-          {
-            name: 'rate',
-            label: '费率',
-            meaning: '协议约定的服务费率',
-            valueType: 'decimal',
-          },
-        ],
-      },
-      rule: {
-        id: 'rule.service-fee',
-        label: '服务费派生',
-        description: '服务费 = 请求金额 × 费率',
-        expression: 'host.requested_minor_units * calculator.rate',
-        resultType: 'money',
-      },
-    });
-
-    expect(result.isError).toBeUndefined();
-    expect(patches[0]?.patches).toEqual(
-      expect.arrayContaining([
-        expect.objectContaining({
-          op: 'add',
-          value: expect.objectContaining({ id: 'context.fee-rules' }),
-        }),
-        expect.objectContaining({
-          op: 'add',
-          value: expect.objectContaining({ id: 'thing.fee-calculator' }),
-        }),
-        expect.objectContaining({
-          op: 'add',
-          value: expect.objectContaining({ id: 'rule.service-fee' }),
-        }),
-      ]),
-    );
   });
 });

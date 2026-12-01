@@ -1,8 +1,6 @@
 import {
   isContractContext,
-  isDomainComponent,
   type DomainModelDocument,
-  type EntityAST,
 } from '@evidence-poc/evidence-schema';
 import {
   deriveContextMapGraph,
@@ -80,42 +78,34 @@ const suggestionFor = (label: string): string => {
 };
 
 /**
- * A domain component, or the role that abstracts one.
- *
- * Both shapes appear in real models: a `role.domain` abstracts the capability,
- * and a `participant.thing` with a `domainRole` is the component itself.
- */
-const isNamedActor = (entity: EntityAST): boolean =>
-  isDomainComponent(entity) ||
-  (entity.category === 'role' && entity.kind === 'domain');
-
-/**
- * Reports domain components whose name states the work instead of the actor.
+ * Reports domain roles whose name states the work instead of the actor.
  *
  * `折扣算法` and `价格计算` describe an implementation, and an implementation
  * cannot be swapped by another contract. Renaming them to `折扣计算器` or
  * `价格计算器` is the whole advice; nothing else in the model has to change.
  */
-export const auditDomainComponentNaming = (
+export const auditDomainRoleNaming = (
   model: DomainModelDocument,
 ): ModelAdvisory[] =>
-  model.entities.filter(isNamedActor).flatMap((entity) => {
-    const label = entity.label.trim();
-    if (ANTHROPOMORPHIC_SUFFIXES.some((suffix) => label.endsWith(suffix))) {
-      return [];
-    }
+  model.entities
+    .filter((entity) => entity.category === 'role' && entity.kind === 'domain')
+    .flatMap((entity) => {
+      const label = entity.label.trim();
+      if (ANTHROPOMORPHIC_SUFFIXES.some((suffix) => label.endsWith(suffix))) {
+        return [];
+      }
 
-    const suggestion = suggestionFor(label);
+      const suggestion = suggestionFor(label);
 
-    return [
-      {
-        code: 'ROLE_DOMAIN_NAME_NOT_ANTHROPOMORPHIC' as const,
-        entityId: entity.id,
-        message: `领域组件「${label}」建议改成能承担动作的名字（如「${suggestion}」），让它是合同可以依赖的能力，而不是一段算法。`,
-        suggestion,
-      },
-    ];
-  });
+      return [
+        {
+          code: 'ROLE_DOMAIN_NAME_NOT_ANTHROPOMORPHIC' as const,
+          entityId: entity.id,
+          message: `领域角色「${label}」建议改成能承担动作的名字（如「${suggestion}」），让它是合同可以依赖的能力，而不是一段算法。`,
+          suggestion,
+        },
+      ];
+    });
 
 export function auditContractContextConnectivity(
   model: DomainModelDocument,

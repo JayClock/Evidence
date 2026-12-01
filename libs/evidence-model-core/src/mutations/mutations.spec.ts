@@ -6,10 +6,7 @@ import {
   removeAttributeMutator,
 } from './attributeMutations.js';
 import { deleteEntityMutator, updateEntityMutator } from './entityMutations.js';
-import {
-  introduceFulfillmentPairMutator,
-  isolateDomainCalculatorMutator,
-} from './operators.js';
+import { introduceFulfillmentPairMutator } from './operators.js';
 
 enablePatches();
 
@@ -111,43 +108,5 @@ describe('draft mutations', () => {
       next.rules.some((rule) => rule.id === 'rule.request.refund-completed'),
     ).toBe(true);
     expect(applyPatches(next, inverse)).toStrictEqual(document);
-  });
-
-  it('rolls back all operator writes when a later guard fails', () => {
-    const document = createProcurementModel();
-    const snapshot = structuredClone(document);
-    expect(() =>
-      produceWithPatches(document, (draft) => {
-        isolateDomainCalculatorMutator(draft, {
-          context: {
-            id: 'context.calculation',
-            name: 'Calculation',
-            label: '计算',
-          },
-          calculator: {
-            id: 'thing.calculator',
-            name: 'Calculator',
-            label: '计算器',
-          },
-          host: {
-            ref: 'contract.procurement',
-            attribute: {
-              name: 'new_total',
-              label: '新总额',
-              meaning: '计算器计算',
-              valueType: 'decimal',
-            },
-          },
-          rule: {
-            id: 'rule.contract-total',
-            label: '重复规则',
-            description: '重复',
-            expression: '1',
-            resultType: 'decimal',
-          },
-        });
-      }),
-    ).toThrow(/already used/);
-    expect(document).toStrictEqual(snapshot);
   });
 });

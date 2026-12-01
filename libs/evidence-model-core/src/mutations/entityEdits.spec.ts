@@ -18,11 +18,6 @@ it('checks existing relationships before applying an entity edit', () => {
     }),
   );
   expect(() =>
-    updateEntityMutator(model, 'thing.catalogue-checker', {
-      domainRole: undefined,
-    }),
-  ).toThrowError(expect.objectContaining({ code: 'relationship.endpoint' }));
-  expect(() =>
     updateEntityMutator(model, 'role.catalogue-item', {
       contextRef: 'context.catalogue',
     }),

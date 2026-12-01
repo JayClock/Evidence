@@ -32,7 +32,7 @@ import { API_SCHEMA_TEXT } from '../schemas/apiSchema.js';
 export const TOOL_NAME = 'evidence-api';
 
 /** Projection contract version, written into every manifest it renders. */
-export const TOOL_VERSION = '7.0.0';
+export const TOOL_VERSION = '8.0.0';
 
 const sha256 = (content: string): string =>
   createHash('sha256').update(content, 'utf8').digest('hex');

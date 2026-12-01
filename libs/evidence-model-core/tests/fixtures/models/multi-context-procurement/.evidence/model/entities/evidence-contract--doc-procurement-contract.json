@@ -4,10 +4,7 @@
   "category": "evidence",
   "kind": "contract",
   "contextRef": "ctx-main-procurement",
-  "roleRefs": [
-    "role-buyer",
-    "role-seller"
-  ],
+  "roleRefs": ["role-buyer", "role-seller"],
   "name": "Master Equipment Procurement Agreement",
   "label": "高端智能装备国际采购主买卖契约",
   "attributes": [
@@ -50,9 +47,7 @@
       "required": true,
       "keyData": true,
       "source": {
-        "kind": "domain-source",
-        "entityRef": "thing-tariff-calculator",
-        "attribute": "penalty_daily_rate"
+        "kind": "request-input"
       }
     }
   ]

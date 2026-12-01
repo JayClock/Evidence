@@ -14,7 +14,8 @@ const AGREEMENT = `甲乙双方签订《企业级云服务采购协议》。
 观影券有效期为 30 天，过期后自动失效。
 分成金额按当月总销售额乘以分成比例计算。`;
 
-const read = (text = AGREEMENT) => draftFromContract(text, { modelName: '云服务采购' });
+const read = (text = AGREEMENT) =>
+  draftFromContract(text, { modelName: '云服务采购' });
 
 describe('reading an agreement into a draft', () => {
   it('keeps the contract and the paired obligations', () => {
@@ -49,38 +50,20 @@ describe('reading an agreement into a draft', () => {
     ).toBe(false);
   });
 
-  it('turns a computing clause into a domain component, not a contract term', () => {
-    const { draft } = read();
-    const calculators = draft.things.filter(
-      (thing) => thing.domainRole !== undefined,
+  it('keeps computing clauses as source material for rule review', () => {
+    const { draft, issues } = read();
+    expect(draft.things.map(({ label }) => label)).not.toContain(
+      '会员等级计算器',
     );
-
-    expect(calculators.map((thing) => thing.label)).toEqual(
-      expect.arrayContaining(['会员等级计算器', '有效期计算器']),
+    expect(draft.sourceDocument?.clauses).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({
+          category: 'domain',
+          text: expect.stringContaining('成长值'),
+        }),
+      ]),
     );
-    expect(calculators.every((thing) => thing.contextRef === 'context.domain')).toBe(
-      true,
-    );
-  });
-
-  it('keeps one component per noun however many clauses mention it', () => {
-    const { draft } = read(`甲乙双方签订《会员服务协议》。
-会员等级按成长值计算。
-会员等级每满 1000 点晋升一级。`);
-
-    expect(
-      draft.things.filter((thing) => thing.label === '会员等级计算器'),
-    ).toHaveLength(1);
-  });
-
-  it('reports a formula it cannot name instead of inventing a calculator', () => {
-    const { draft, issues } = read(`甲方签订《服务协议》。
-分成金额按约定计算。`);
-
-    expect(draft.things.filter((thing) => thing.domainRole !== undefined)).toEqual(
-      [],
-    );
-    expect(issues.join(' ')).toContain('没能读出它算的是什么');
+    expect(issues.join(' ')).toContain('派生规则');
   });
 
   it('says how many legal clauses it filtered out', () => {
@@ -90,18 +73,10 @@ describe('reading an agreement into a draft', () => {
     expect(issues.join(' ')).toContain('纯法务条款');
   });
 
-  it('gives each domain component the clause it was read from', () => {
-    const { draft } = read();
-    const calculator = draft.things.find(
-      (thing) => thing.label === '会员等级计算器',
-    );
-
-    expect(calculator?.provenance?.text).toContain('成长值');
-    expect(calculator?.provenance?.source).toBe('contract');
-  });
-
   it('refuses an agreement with no business clause at all', () => {
-    const { draft, issues } = read('因不可抗力导致服务中断的，双方互不承担责任。');
+    const { draft, issues } = read(
+      '因不可抗力导致服务中断的，双方互不承担责任。',
+    );
 
     expect(draft.evidences).toEqual([]);
     expect(issues.join(' ')).toContain('整份合约没有读到业务条款');
@@ -109,17 +84,11 @@ describe('reading an agreement into a draft', () => {
 
   it('compiles into a model the schema accepts', () => {
     const { draft } = read();
-    const compiled = compileIngestionDraft(draft, { modelId: 'cloud-procurement' });
+    const compiled = compileIngestionDraft(draft, {
+      modelId: 'cloud-procurement',
+    });
     const validation = strictValidateDomainModel(compiled.document);
 
     expect(validation.issues.map((issue) => issue.message)).toEqual([]);
-    expect(
-      compiled.document.entities.some(
-        (entity) =>
-          entity.category === 'participant' &&
-          entity.kind === 'thing' &&
-          entity.domainRole === 'calculator',
-      ),
-    ).toBe(true);
   });
 });

@@ -33,19 +33,18 @@ const model = () => {
       label,
     });
   }
-  for (const [domainRole, name, label] of [
-    ['checker', 'Product Checker', '商品校验器'],
-    ['calculator', 'Price Calculator', '价格计算器'],
-  ] as const) {
+  for (const [id, name, label] of [
+    ['thing.batch', 'Batch', '批次'],
+    ['thing.package', 'Package', '包装'],
+  ]) {
     document.entities.push({
       type: 'entity',
+      id,
       category: 'participant',
       kind: 'thing',
-      id: `thing.${domainRole}`,
+      contextRef: catalogue,
       name,
       label,
-      contextRef: catalogue,
-      domainRole,
     });
   }
   return document;
@@ -94,8 +93,6 @@ describe('plays_role endpoints', () => {
       'role.payment-proof',
       'relationship.playsRole.momentOnly',
     ],
-    ['thing.checker', 'role.domain', undefined],
-    ['thing.calculator', 'role.domain', undefined],
     ['thing.product', 'role.domain', 'relationship.playsRole.endpoints'],
   ] as const)('checks %s playing %s', (source, target, code) => {
     const document = model();
@@ -255,7 +252,7 @@ describe('references endpoints', () => {
     ],
     ['request.payment', 'thing.product', undefined],
     ['confirmation.payment', 'role.payment-proof', undefined],
-    ['thing.product', 'thing.checker', undefined],
+    ['thing.product', 'thing.batch', undefined],
   ] as const)('checks %s referencing %s', (source, target, code) => {
     const document = model();
     document.relationships.push(edge('references', source, target));
@@ -273,12 +270,48 @@ describe('references endpoints', () => {
       name: 'Catalogue',
       label: '目录',
     });
-    requireParticipant(document, 'thing.checker').contextRef =
+    requireParticipant(document, 'thing.batch').contextRef =
       'context.catalogue';
     document.relationships.push(
-      edge('references', 'thing.product', 'thing.checker'),
+      edge('references', 'thing.product', 'thing.batch'),
     );
     expectIssue(document, 'relationship.references.endpoints');
+  });
+
+  it('accepts a same-domain Party parent and evidence referencing that Party', () => {
+    const document = model();
+    requireParticipant(document, 'party.buyer-agent').contextRef = catalogue;
+    requireContext(document, catalogue).rootRefs = ['party.buyer-agent'];
+    document.relationships.push(
+      edge('references', 'thing.product', 'party.buyer-agent'),
+      {
+        ...edge('references', 'request.payment', 'party.buyer-agent'),
+        id: 'relation.test.party',
+      },
+    );
+    expect(validate(document).issues).toEqual([]);
+  });
+
+  it('reports ambiguous parents and cycles among non-root participants', () => {
+    const document = model();
+    document.relationships.push(
+      edge('references', 'thing.batch', 'thing.product'),
+      {
+        ...edge('references', 'thing.batch', 'thing.package'),
+        id: 'relation.test.package',
+      },
+      {
+        ...edge('references', 'thing.package', 'thing.batch'),
+        id: 'relation.test.batch',
+      },
+    );
+    expectIssue(document, 'entity.domainHierarchy.ambiguousParent');
+    expectIssue(document, 'entity.domainHierarchy.cycle');
+    requireContext(document, catalogue).rootRefs = [
+      'thing.product',
+      'thing.batch',
+    ];
+    expect(validate(document).issues).toEqual([]);
   });
 
   it('checks the responsible parties once both sides of a fulfillment pair are known', () => {

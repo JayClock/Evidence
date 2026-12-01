@@ -1,7 +1,7 @@
 {
   "manifest": {
     "type": "fm_model",
-    "schemaVersion": "7.0",
+    "schemaVersion": "8.0",
     "id": "service-blueprint",
     "name": "服务蓝图起点",
     "version": "0.1.0",
@@ -21,9 +21,7 @@
       "kind": "contract",
       "name": "Service Engagement",
       "label": "服务委托",
-      "rootRefs": [
-        "contract.engagement"
-      ]
+      "rootRefs": ["contract.engagement"]
     },
     {
       "type": "entity",
@@ -33,10 +31,7 @@
       "name": "Service Agreement",
       "label": "服务合同",
       "contextRef": "context.engagement",
-      "roleRefs": [
-        "role.client",
-        "role.provider"
-      ],
+      "roleRefs": ["role.client", "role.provider"],
       "attributes": [
         {
           "name": "signed_at",
@@ -106,9 +101,7 @@
       "kind": "pre_contract",
       "name": "Service Sourcing",
       "label": "服务寻源",
-      "rootRefs": [
-        "rfp.service-inquiry"
-      ],
+      "rootRefs": ["rfp.service-inquiry"],
       "parentContextRef": "context.engagement"
     },
     {
@@ -259,9 +252,7 @@
       "kind": "domain",
       "name": "Service Catalog",
       "label": "服务目录",
-      "rootRefs": [
-        "thing.service"
-      ]
+      "rootRefs": ["thing.service"]
     },
     {
       "type": "entity",

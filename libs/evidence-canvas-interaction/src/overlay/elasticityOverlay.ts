@@ -4,7 +4,6 @@ import {
 } from '@evidence-poc/evidence-model-core';
 import {
   isContractEntity,
-  isDomainComponent,
   isFulfillmentConfirmation,
   isFulfillmentRequest,
 } from '@evidence-poc/evidence-schema';
@@ -108,10 +107,7 @@ export function buildElasticityOverlay(
       } else if (
         subjects.has(servicePair(from.serviceId, to.serviceId, target.id))
       ) {
-        edges.set(
-          edge.id,
-          isDomainComponent(target) ? domainRead : domainSubject,
-        );
+        edges.set(edge.id, domainSubject);
       } else if (
         to.serviceKind === 'domain' &&
         target.kind !== 'thing' &&

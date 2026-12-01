@@ -146,34 +146,6 @@ export const MomentStamp = ({
   </span>
 );
 
-/** Show declared parameter labels and unanimous example values, never invent
- * constants or silently choose a branch's conflicting sample value. */
-export const CapabilityChips = ({ entity }: { entity: EntityAST }) => {
-  if (entity.category !== 'participant' || !entity.domainRole) return null;
-  return (
-    <div
-      data-capability={entity.domainRole}
-      className="mt-1 flex max-w-full flex-col gap-0.5 text-[9px]"
-      style={{ color: CATEGORY_TOKENS.participant.text }}
-    >
-      <span className="rounded-full border border-domain-participant-border bg-surface px-2 font-semibold">
-        {entity.domainRole === 'calculator' ? 'ƒ 测算器' : '✓ 核验器'}
-      </span>
-      {(entity.attributes ?? []).slice(0, 3).map((attribute) => {
-        return (
-          <span
-            key={attribute.name}
-            className="truncate rounded border border-domain-participant-border/50 px-1"
-            title={attribute.meaning}
-          >
-            {attribute.label ?? attribute.name}
-          </span>
-        );
-      })}
-    </div>
-  );
-};
-
 /**
  * One placed business object, drawn as the paper the method talks about.
  *
@@ -246,7 +218,6 @@ export const NodeCard = ({
     summary.remainingAttributes + summary.attributes.length - fields.length;
   const baseFill = standard ? token.fill : token.simplifiedFill;
   const socket = evolutionNode?.isSocket;
-  const strategy = evolutionNode?.isCalculator;
 
   const card = (
     <div
@@ -378,16 +349,16 @@ export const NodeCard = ({
           {roleBadge}
         </span>
       )}
-      {elasticNode?.asyncWaitPoint || strategy ? (
+      {elasticNode?.asyncWaitPoint ? (
         <Badge
-          variant={strategy ? 'participant' : 'info'}
+          variant="info"
           className={cn(
             'pointer-events-none absolute right-1 z-1',
             roleBadge || roleControl ? '-top-6' : '-top-2',
           )}
           data-architecture-node-badge=""
         >
-          {strategy ? '策略计算' : '异步等待'}
+          异步等待
         </Badge>
       ) : null}
       <header
@@ -536,7 +507,6 @@ export const NodeCard = ({
             }
           />
         ) : null}
-        {standard && <CapabilityChips entity={entity} />}
       </div>
       {elasticity && entity.category === 'evidence' ? (
         <ArchitectureRoutes

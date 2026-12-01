@@ -54,8 +54,8 @@ describe('lookups', () => {
   it('exposes raw collections', () => {
     const subject = graph();
 
-    expect(subject.entities()).toHaveLength(13);
-    expect(subject.relationships()).toHaveLength(6);
+    expect(subject.entities()).toHaveLength(12);
+    expect(subject.relationships()).toHaveLength(5);
     expect(subject.rules()).toHaveLength(2);
   });
 });

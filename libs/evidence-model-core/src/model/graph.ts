@@ -12,7 +12,6 @@ import {
   findAttribute,
   isContextEntity,
   isContractEntity,
-  isDomainComponent,
   isEvidenceEntity,
   isFulfillmentConfirmation,
   isFulfillmentRequest,
@@ -483,16 +482,6 @@ export function createDomainGraph(document: DomainModelDocument): DomainGraph {
           isPrimaryReference(edge)
         ) {
           subjects.add(target);
-        } else if (
-          target?.category === 'role' &&
-          target.kind === 'domain' &&
-          target.contextRef === evidence.contextRef
-        ) {
-          for (const binding of incoming.get(target.id) ?? []) {
-            const player = entityById.get(binding.sourceRef);
-            if (binding.kind === 'plays_role' && isDomainComponent(player))
-              subjects.add(player);
-          }
         }
       }
       return [...subjects];

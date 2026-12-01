@@ -1,10 +1,10 @@
 import type { RefinementCtx } from 'zod';
 import type { DomainModelDocument } from '../document.js';
+import { domainHierarchy } from '../domainHierarchy.js';
 import {
   entitySignature,
   isContractContext,
   isContractEntity,
-  isDomainComponent,
   isEvidenceMoment,
   isFulfillmentConfirmation,
   isFulfillmentRequest,
@@ -14,6 +14,7 @@ import type { RelationshipAST } from '../relationship.js';
 import {
   addIssue,
   entityOf,
+  entityPath,
   ownerContextOf,
   type ModelIndex,
   type Path,
@@ -27,8 +28,6 @@ export function isAllowedPlaysRoleEndpoints(
   switch (target.kind) {
     case 'party':
       return source.category === 'participant' && source.kind === 'party';
-    case 'domain':
-      return isDomainComponent(source);
     case 'context':
       return isContractContext(source) && source.id !== target.contextRef;
     case 'evidence':
@@ -40,6 +39,7 @@ export function isAllowedPlaysRoleEndpoints(
           source.kind === 'context' &&
           source.contextRef === target.contextRef)
       );
+    case 'domain':
     case 'third_party':
       return false;
   }
@@ -52,7 +52,7 @@ export function isAllowedReferenceEndpoints(
   if (source.category === 'evidence') {
     return (
       target.category === 'evidence' ||
-      entitySignature(target) === 'participant.thing' ||
+      (target.category === 'participant' && target.contextRef !== undefined) ||
       (target.category === 'role' && target.kind !== 'party')
     );
   }
@@ -60,7 +60,6 @@ export function isAllowedReferenceEndpoints(
     source.category === 'participant' &&
     source.kind === 'thing' &&
     target.category === 'participant' &&
-    target.kind === 'thing' &&
     source.contextRef !== undefined &&
     source.contextRef === target.contextRef
   );
@@ -97,14 +96,14 @@ export function* referenceConstraintIssues(
         'A Fulfillment Confirmation and its Request must have different responsible Party Roles.',
     };
   }
-  if (source.category === 'participant') {
+  if (target.category === 'participant') {
     const owner =
-      sourceContext === undefined ? undefined : resolve(sourceContext);
+      targetContext === undefined ? undefined : resolve(targetContext);
     if (owner?.category !== 'context' || owner.kind !== 'domain') {
       yield {
         code: 'relationship.references.endpoints',
         message:
-          'A reference between Things requires one shared Domain Context.',
+          'A reference to a participant resource requires its ownership by a Domain Context.',
       };
     }
   }
@@ -203,7 +202,7 @@ export function* referenceConstraintIssues(
   if (
     sourceContext !== targetContext &&
     source.category === 'evidence' &&
-    entitySignature(target) !== 'participant.thing' &&
+    target.category !== 'participant' &&
     !isFulfillmentConfirmation(target) &&
     entitySignature(target) !== 'evidence.other_evidence'
   ) {
@@ -211,6 +210,50 @@ export function* referenceConstraintIssues(
       code: 'relationship.references.crossContext',
       message: 'unsupported cross-context references relationship.',
     };
+  }
+}
+
+function validateDomainHierarchies(
+  document: DomainModelDocument,
+  index: ModelIndex,
+  ctx: RefinementCtx,
+): void {
+  for (const context of document.entities) {
+    if (context.category !== 'context' || context.kind !== 'domain') continue;
+    const { parents } = domainHierarchy(document, context);
+    const active = new Set<string>();
+    const visited = new Set<string>();
+    const cyclic = new Set<string>();
+    function visit(ref: string): void {
+      if (active.has(ref)) {
+        cyclic.add(ref);
+        return;
+      }
+      if (visited.has(ref)) return;
+      active.add(ref);
+      for (const parent of parents.get(ref) ?? []) visit(parent);
+      active.delete(ref);
+      visited.add(ref);
+    }
+    for (const [ref, candidates] of parents) {
+      if (candidates.size > 1)
+        addIssue(
+          ctx,
+          'entity.domainHierarchy.ambiguousParent',
+          entityPath(index, ref),
+          `Domain participant '${ref}' has multiple aggregate parents. Declare it in rootRefs to give it an independent URI.`,
+          ref,
+        );
+      visit(ref);
+    }
+    for (const ref of cyclic)
+      addIssue(
+        ctx,
+        'entity.domainHierarchy.cycle',
+        entityPath(index, ref),
+        `Domain participant '${ref}' is in an aggregate reference cycle.`,
+        ref,
+      );
   }
 }
 
@@ -298,7 +341,7 @@ export const validateRelationships = (
         ctx,
         'relationship.references.endpoints',
         path,
-        'Evidence can reference Evidence, a Thing or a non-party Role. Things can reference Things in the same Domain Context.',
+        'Evidence can reference Evidence, a Domain participant or a non-party Role. Things can reference participants in the same Domain Context.',
         edge.id,
       );
     } else {
@@ -312,4 +355,5 @@ export const validateRelationships = (
       }
     }
   }
+  validateDomainHierarchies(document, index, ctx);
 };

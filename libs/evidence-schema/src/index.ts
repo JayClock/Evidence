@@ -60,10 +60,6 @@ export {
   CONTEXT_KIND_DEFINITIONS,
   CONTEXT_KIND_LABELS,
   ContextKindSchema,
-  DOMAIN_COMPONENT_ROLES,
-  DOMAIN_COMPONENT_ROLE_DEFINITIONS,
-  DOMAIN_COMPONENT_ROLE_LABELS,
-  DomainComponentRoleSchema,
   ENTITY_CATEGORIES,
   ENTITY_CATEGORY_DEFINITIONS,
   ENTITY_CATEGORY_LABELS,
@@ -87,6 +83,8 @@ export {
   PARTICIPANT_KIND_DEFINITIONS,
   PARTICIPANT_KIND_LABELS,
   ParticipantEntitySchema,
+  ParticipantLifecycleSchema,
+  type ParticipantLifecycle,
   ParticipantKindSchema,
   ROLE_KINDS,
   ROLE_KIND_DEFINITIONS,
@@ -99,8 +97,6 @@ export {
   isContextEntity,
   isContractContext,
   isContractEntity,
-  isDomainComponent,
-  isDomainComponentRole,
   isEvidenceEntity,
   isEvidenceMoment,
   isFulfillmentConfirmation,
@@ -115,7 +111,6 @@ export {
   type ContextEntityAST,
   ContextEntitySchema,
   type ContextKind,
-  type DomainComponentRole,
   type EntityAST,
   type EntityCategory,
   type EntitySignature,
@@ -216,10 +211,8 @@ export {
 export {
   FulfillmentPairIntentSchema,
   RoleifyConfirmationIntentSchema,
-  DomainCalculatorIntentSchema,
   type FulfillmentPairIntent,
   type RoleifyConfirmationIntent,
-  type DomainCalculatorIntent,
 } from './tools/operatorInputs.js';
 export * from './tools/evidenceGrowthInputs.js';
 
@@ -292,3 +285,5 @@ export {
   canonicalStepRef,
   type OwnedStoryStep,
 } from './ast/storyLineage.js';
+
+export { domainHierarchy } from './ast/domainHierarchy.js';

@@ -1,0 +1,9 @@
+{
+  "type": "entity",
+  "id": "role-compliance-reviewer",
+  "category": "role",
+  "kind": "domain",
+  "contextRef": "ctx-main-procurement",
+  "name": "Compliance Reviewer",
+  "label": "合规核验员"
+}

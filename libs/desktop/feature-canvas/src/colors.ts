@@ -80,9 +80,7 @@ export const entityColor = (entity: EntityAST): string =>
 
 /** Evidence keeps square corners, roles and participants are rounded cards. */
 export const entityRadius = (entity: EntityAST): number =>
-  entity.category === 'participant' && entity.domainRole
-    ? 16
-    : CATEGORY_TOKENS[entity.category].radius;
+  CATEGORY_TOKENS[entity.category].radius;
 
 /**
  * The business time a card shows, in reading order.
@@ -103,14 +101,10 @@ export const formatBusinessTimeWindow = (
 };
 
 /** How a node states its relationship to the clock. */
-export type NodeShape = 'interval' | 'moment' | 'capability' | 'card';
+export type NodeShape = 'interval' | 'moment' | 'card';
 
 export const entityShape = (entity: EntityAST): NodeShape => {
-  if (entity.category !== 'evidence') {
-    return entity.category === 'participant' && entity.domainRole
-      ? 'capability'
-      : 'card';
-  }
+  if (entity.category !== 'evidence') return 'card';
 
   return evidenceTimeRolesOf(entity).includes('occurrence')
     ? 'moment'

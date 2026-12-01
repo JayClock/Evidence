@@ -50,16 +50,10 @@ const structuralCode = (
             : 'attribute.shape';
     if (field === 'category') return 'entity.category';
     if (field === 'kind') return 'entity.kind';
-    if (field === 'domainRole')
-      return owner?.category === 'participant'
-        ? 'entity.kind'
-        : 'entity.domainRole.thingOnly';
     if (field === 'name') return 'name.missing';
     if (field === 'label') return 'label.missing';
     if (field === 'contextRef') {
       if (owner?.category === 'context') return 'entity.contextRef.forbidden';
-      if (owner?.category === 'participant' && owner.kind === 'party')
-        return 'entity.participantParty.contextRef';
       return issue.code === 'invalid_type' && issue.received === 'undefined'
         ? 'entity.contextRef.missing'
         : 'entity.contextRef.unresolved';

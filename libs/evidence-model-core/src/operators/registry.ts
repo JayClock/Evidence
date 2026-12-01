@@ -5,7 +5,6 @@ import {
   BindKeyDataSourceInputSchema,
   BindPartyRoleInputSchema,
   CardinalityASTSchema,
-  DomainCalculatorIntentSchema,
   DomainIdSchema,
   DomainStoryASTSchema,
   IdentifySubjectMatterInputSchema,
@@ -39,7 +38,6 @@ import {
 import { bindKeyDataSourceMutator } from '../mutations/fieldSource.js';
 import {
   expandContextRoleOperator,
-  isolateDomainCalculatorMutator,
   roleifyConfirmationMutator,
   type OperatorResult,
 } from '../mutations/operators.js';
@@ -295,16 +293,6 @@ const definitions = [
     apply: roleifyConfirmationMutator,
     summarize: ({ targetConfirmationRef, providerConfirmationRef }) =>
       `反转依赖 · ${targetConfirmationRef} ⇢ ${providerConfirmationRef}`,
-  }),
-  defineModelOperator({
-    name: 'isolate_domain_calculator',
-    label: '抽出领域计算器',
-    description:
-      '把合同里的计价、折扣、等级、有效期或资格校验抽成领域上下文里的计算器或检查器，同时写入读取它的派生规则。',
-    channel: 'dual',
-    inputSchema: DomainCalculatorIntentSchema,
-    apply: isolateDomainCalculatorMutator,
-    summarize: ({ calculator }) => `抽出领域计算 · ${calculator.label}`,
   }),
   defineModelOperator({
     name: 'bind_key_data_source',

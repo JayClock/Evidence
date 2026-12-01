@@ -18,7 +18,6 @@ for:
 - `inspect_fulfillment_request` (read-only)
 - `record_breach_outcome`
 - `roleify_and_invert_dependency`
-- `isolate_domain_calculator`
 
 Every `run(input)` validates before invoking a host port. Recipes resolve against
 the host's current document, build a standard patch batch without mutating that

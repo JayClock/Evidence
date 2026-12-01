@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://jayclock.dev/fm/v7/story.schema.json",
+  "$id": "https://jayclock.dev/fm/v8/story.schema.json",
   "title": "Domain Story",
   "type": "object",
   "required": ["type", "id", "title", "kind", "steps"],

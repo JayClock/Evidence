@@ -204,31 +204,19 @@ export const assertEntityPlacement = (
       return;
 
     case 'participant':
-      if (entity.kind === 'party') {
-        if (entity.contextRef !== undefined) {
+      if (entity.contextRef === undefined) {
+        if (entity.kind === 'thing' || entity.lifecycle !== undefined)
           fail(
             'participant.contextRef',
-            'Participant Party must stay outside every Context.',
+            'A Thing or a participant with a lifecycle requires a Domain Context.',
           );
-        }
-
         return;
       }
-
-      if (entity.contextRef === undefined) {
-        fail(
-          'participant.contextRef',
-          'Participant Thing requires contextRef.',
-        );
-      }
-
-      if (requireContext(document, entity.contextRef).kind !== 'domain') {
+      if (requireContext(document, entity.contextRef).kind !== 'domain')
         fail(
           'context.notDomain',
-          'Participant Thing must belong to a Domain Context.',
+          'A participant resource must belong to a Domain Context.',
         );
-      }
-
       return;
 
     case 'role':
@@ -271,6 +259,24 @@ const assertEvidenceInsertable = (
       'context.responsibility',
       `${entity.kind} must belong to a ${expectedKind} Context.`,
     );
+  }
+
+  if (entity.anchorRef !== undefined) {
+    const anchor = document.entities.find(({ id }) => id === entity.anchorRef);
+    if (
+      entity.kind !== 'rfp' ||
+      anchor?.category !== 'participant' ||
+      !document.entities.some(
+        (candidate) =>
+          isContextEntity(candidate) &&
+          candidate.kind === 'domain' &&
+          candidate.id === anchor.contextRef,
+      )
+    )
+      fail(
+        'entity.rfp.anchorRef.kind',
+        'An RFP anchor must be a participant in a Domain Context.',
+      );
   }
 
   if (entity.kind === 'contract') {

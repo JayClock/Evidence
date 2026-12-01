@@ -222,16 +222,6 @@ export function createProcurementModel(): DomainModelDocument {
     },
     {
       type: 'entity',
-      id: 'thing.catalogue-checker',
-      category: 'participant',
-      kind: 'thing',
-      name: 'Catalog Item Checker',
-      label: '目录商品校验器',
-      contextRef: 'context.catalogue',
-      domainRole: 'checker',
-    },
-    {
-      type: 'entity',
       id: 'role.catalogue-item',
       category: 'role',
       kind: 'domain',
@@ -286,14 +276,6 @@ export function createProcurementModel(): DomainModelDocument {
       targetRef: 'role.buyer',
       label: '经办买方角色',
     },
-    {
-      type: 'relationship',
-      id: 'relation.checker-plays-catalogue-item',
-      kind: 'plays_role',
-      sourceRef: 'thing.catalogue-checker',
-      targetRef: 'role.catalogue-item',
-      label: '校验采购商品',
-    },
   ];
 
   const rules: RuleAST[] = [
@@ -333,7 +315,7 @@ export function createProcurementModel(): DomainModelDocument {
   return {
     manifest: {
       type: 'fm_model',
-      schemaVersion: '7.0',
+      schemaVersion: '8.0',
       id: 'procurement-core',
       name: '采购履约核心模型',
       version: '1.0.0',

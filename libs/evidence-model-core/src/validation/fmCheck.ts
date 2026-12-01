@@ -7,7 +7,7 @@ import { digestOf } from './modelDigest.js';
 import { analyzeTraceability } from './traceability.js';
 import {
   auditContractContextConnectivity,
-  auditDomainComponentNaming,
+  auditDomainRoleNaming,
   type ModelAdvisory,
 } from './lintRules.js';
 
@@ -100,7 +100,7 @@ export const buildFmCheckReport = (request: FmCheckRequest): FmCheckOutcome => {
       ),
       errors,
       advisories: [
-        ...auditDomainComponentNaming(model),
+        ...auditDomainRoleNaming(model),
         ...auditContractContextConnectivity(model),
         ...traceability.advisories,
       ],

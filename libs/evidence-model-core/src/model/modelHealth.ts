@@ -293,11 +293,7 @@ export const inspectModelHealth = (graph: DomainGraph): ModelHealthReport => {
           ),
         trace,
       );
-    } else if (
-      entity.category === 'participant' &&
-      entity.kind === 'thing' &&
-      entity.domainRole === undefined
-    ) {
+    } else if (entity.category === 'participant' && entity.kind === 'thing') {
       check('orphan_subject_matter', entity, !subjects.has(entity.id));
     } else if (entity.category === 'role') {
       const incoming = graph.incoming(entity.id);

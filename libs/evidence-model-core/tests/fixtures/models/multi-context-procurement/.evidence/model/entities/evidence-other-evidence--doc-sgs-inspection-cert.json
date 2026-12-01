@@ -32,9 +32,7 @@
       "valueType": "string",
       "required": true,
       "source": {
-        "kind": "domain-source",
-        "entityRef": "thing-compliance-checker",
-        "attribute": "iso_standard_code"
+        "kind": "result-fact"
       }
     }
   ]

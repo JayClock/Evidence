@@ -333,45 +333,6 @@ describe('NodeCard modes', () => {
     }
   });
 
-  it('renders compact domain capabilities with modeled parameters, without choosing a conflicting sample', () => {
-    const document = createDesktopFixture();
-    document.entities.push({
-      type: 'entity',
-      id: 'calculator',
-      category: 'participant',
-      kind: 'thing',
-      domainRole: 'calculator',
-      name: 'Penalty Interest Calculation',
-      label: '罚息测算',
-      attributes: [
-        {
-          name: 'daily_rate',
-          label: '日罚息',
-          meaning: '合同日费率',
-          valueType: 'decimal',
-        },
-      ],
-    });
-    const layout = computeFulfillmentLayout(createDomainGraph(document));
-    const node = layout.nodeById.get('calculator')!;
-    const props = {
-      node,
-      summary: summarizeCards(document).get(node.nodeId)!,
-      selected: false,
-      dimmed: false,
-      highlighted: false,
-      viewMode: 'standard' as const,
-      onSelect: vi.fn(),
-    };
-    const { container } = render(<NodeCard {...props} />);
-    expect(
-      container.querySelector('[data-capability="calculator"]'),
-    ).not.toBeNull();
-    expect(
-      container.querySelector('[data-capability="calculator"]'),
-    ).toHaveTextContent('日罚息');
-  });
-
   it('shows the route list, exposure, stale state and the wait point on the elasticity layer', () => {
     const document = createDesktopFixture();
     const graph = createDomainGraph(document);

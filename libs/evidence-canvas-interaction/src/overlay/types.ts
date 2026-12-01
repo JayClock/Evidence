@@ -92,13 +92,11 @@ export interface EvolutionOverlaySnapshot {
     {
       readonly tier: EvolutionStabilityTier;
       readonly isSocket: boolean;
-      readonly isCalculator: boolean;
     }
   >;
   readonly edges: ReadonlyMap<string, EvolutionEdgeOverlay>;
   readonly summary: {
     readonly isolatedSocketCount: number;
     readonly exposedCouplingCount: number;
-    readonly calculatorCount: number;
   };
 }

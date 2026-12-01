@@ -67,11 +67,23 @@ export function validateStories(
             );
         }
         const entity = entities.get(step.workObjectRef);
-        if (entity?.category !== 'evidence')
+        const owner =
+          entity?.category === 'participant' && entity.contextRef !== undefined
+            ? entities.get(entity.contextRef)
+            : undefined;
+        if (
+          entity?.category !== 'evidence' &&
+          !(
+            entity?.category === 'participant' &&
+            entity.lifecycle === 'creatable' &&
+            owner?.category === 'context' &&
+            owner.kind === 'domain'
+          )
+        )
           report(
             'story.reference',
             [...path, 'workObjectRef'],
-            `expected evidence at '${step.workObjectRef}'`,
+            `expected evidence or a creatable Domain participant at '${step.workObjectRef}'`,
           );
         else
           for (const [name, value] of Object.entries(step.values)) {

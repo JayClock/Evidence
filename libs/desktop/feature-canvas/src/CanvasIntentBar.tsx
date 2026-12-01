@@ -25,7 +25,6 @@ import {
 } from '@evidence-poc/evidence-model-core';
 import {
   evidenceStageOf,
-  isDomainComponent,
   isEvidenceEntity,
 } from '@evidence-poc/evidence-schema';
 import { ResponsibleRoleMenu } from './ResponsibleRoleMenu';
@@ -156,8 +155,7 @@ export function CanvasSelectionActions({
           <ResponsibleRoleMenu graph={graph} evidence={entity} quick={quick} />
         )}
       {onViewLedger &&
-        (isDomainComponent(entity) ||
-          entity.attributes?.some((attr) => attr.derivedByRuleRef) ||
+        (entity.attributes?.some((attr) => attr.derivedByRuleRef) ||
           (entity.category === 'participant' && entity.kind === 'thing')) && (
           <Button
             type="button"
@@ -230,15 +228,12 @@ function suggestionsFor(
         prompt: '请核对这张确认中的关键字段和可验证的数据来源。',
       },
     ];
-  if (
-    isDomainComponent(entity) ||
-    entity.attributes?.some((attr) => attr.derivedByRuleRef)
-  )
+  if (entity.attributes?.some((attr) => attr.derivedByRuleRef))
     return [
       {
         label: '澄清派生规则',
         prompt:
-          '请核对所选对象的派生字段、输入和计算规则。若确认了独立计算，可用 isolate_domain_calculator 抽出。',
+          '请核对所选对象的派生字段、输入和计算规则。请用规则记录确认过的输入和计算结果。',
       },
     ];
   if (!isEvidenceEntity(entity)) return [];

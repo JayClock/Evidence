@@ -80,7 +80,8 @@ export const updateEntityMutator = (
       'kind',
       'contextRef',
       'parentContextRef',
-      'domainRole',
+      'lifecycle',
+      'anchorRef',
       'responsibleRoleRef',
     ].some((field) => Object.hasOwn(patch, field))
   ) {
@@ -143,6 +144,7 @@ export const entityReferences = (
       'contextRef',
       'parentContextRef',
       'responsibleRoleRef',
+      'anchorRef',
     ] as const) {
       if (
         field in entity &&

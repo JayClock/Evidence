@@ -162,10 +162,13 @@ export const compileIngestionDraft = (
   // removal is reported once instead of leaving a dangling reference behind.
   const writableContext = new Set(draft.contexts.map((context) => context.id));
   const writableRole = new Set(draft.roles.map((role) => role.id));
-  const writableThing = new Set([
+  const writableDomainParticipant = new Set([
     ...draft.things.map((thing) => thing.id),
     ...draft.participants
-      .filter((participant) => participant.kind === 'thing')
+      .filter(
+        (participant) =>
+          participant.contextRef !== undefined || participant.kind === 'thing',
+      )
       .map((participant) => participant.id),
   ]);
   const writableEvidence = new Set(
@@ -184,6 +187,12 @@ export const compileIngestionDraft = (
     issues.push({ draftId, message });
   };
 
+  const domainContextRefs = new Set(
+    draft.contexts.filter(({ kind }) => kind === 'domain').map(({ id }) => id),
+  );
+  const hasDomainOwner = (ref: string | undefined) =>
+    ref !== undefined && writableContext.has(ref) && domainContextRefs.has(ref);
+
   const rootsWritable = (context: (typeof draft.contexts)[number]): boolean => {
     const roots = context.rootRefs ?? [];
 
@@ -191,7 +200,7 @@ export const compileIngestionDraft = (
       roots.length > 0 &&
       roots.every((rootRef) =>
         context.kind === 'domain'
-          ? writableThing.has(rootRef)
+          ? writableDomainParticipant.has(rootRef)
           : writableEvidence.has(rootRef),
       )
     );
@@ -241,15 +250,12 @@ export const compileIngestionDraft = (
     }
 
     for (const thing of draft.things) {
-      if (!writableThing.has(thing.id)) {
+      if (!writableDomainParticipant.has(thing.id)) {
         continue;
       }
 
-      if (
-        thing.contextRef === undefined ||
-        !writableContext.has(thing.contextRef)
-      ) {
-        writableThing.delete(thing.id);
+      if (!hasDomainOwner(thing.contextRef)) {
+        writableDomainParticipant.delete(thing.id);
         drop(
           thing.id,
           `标的物「${thing.label}」没有可落地的领域上下文，已跳过。`,
@@ -258,15 +264,12 @@ export const compileIngestionDraft = (
     }
 
     for (const participant of draft.participants) {
-      if (participant.kind !== 'thing' || !writableThing.has(participant.id)) {
+      if (!writableDomainParticipant.has(participant.id)) {
         continue;
       }
 
-      if (
-        participant.contextRef === undefined ||
-        !writableContext.has(participant.contextRef)
-      ) {
-        writableThing.delete(participant.id);
+      if (!hasDomainOwner(participant.contextRef)) {
+        writableDomainParticipant.delete(participant.id);
         drop(
           participant.id,
           `标的物「${participant.label}」没有可落地的领域上下文，已跳过。`,
@@ -284,6 +287,19 @@ export const compileIngestionDraft = (
         drop(
           evidence.id,
           `凭证「${evidence.label}」的上下文没有落地，凭证已跳过。`,
+        );
+        continue;
+      }
+
+      if (
+        evidence.anchorRef !== undefined &&
+        (evidence.kind !== 'rfp' ||
+          !writableDomainParticipant.has(evidence.anchorRef))
+      ) {
+        writableEvidence.delete(evidence.id);
+        drop(
+          evidence.id,
+          `凭证「${evidence.label}」的锚定对象必须是已落地的领域参与方，已跳过。`,
         );
         continue;
       }
@@ -339,10 +355,15 @@ export const compileIngestionDraft = (
     const rootRefs = (context.rootRefs ?? [])
       .filter((rootRef) =>
         context.kind === 'domain'
-          ? thingIds.has(rootRef)
+          ? writableDomainParticipant.has(rootRef)
           : writableEvidence.has(rootRef),
       )
-      .map((rootRef) => evidenceIds.get(rootRef) ?? thingIds.get(rootRef))
+      .map(
+        (rootRef) =>
+          evidenceIds.get(rootRef) ??
+          thingIds.get(rootRef) ??
+          partyIds.get(rootRef),
+      )
       .filter((ref): ref is string => ref !== undefined);
 
     const parentContextRef =
@@ -408,12 +429,10 @@ export const compileIngestionDraft = (
       continue;
     }
 
-    if (participant.kind === 'thing' && contextRef === undefined) {
-      issues.push({
-        draftId: participant.id,
-        message: `标的物「${participant.label}」没有可落地的领域上下文，已跳过。`,
-      });
-      droppedIds.push(participant.id);
+    if (
+      (participant.kind === 'thing' || participant.contextRef !== undefined) &&
+      !writableDomainParticipant.has(participant.id)
+    ) {
       continue;
     }
 
@@ -425,6 +444,9 @@ export const compileIngestionDraft = (
       name: draftEntityName(id, participant.name),
       label: participant.label,
       ...(contextRef === undefined ? {} : { contextRef }),
+      ...(contextRef === undefined || participant.lifecycle === undefined
+        ? {}
+        : { lifecycle: participant.lifecycle }),
       ...(participant.provenance === undefined
         ? {}
         : { sourceSnippet: participant.provenance }),
@@ -445,12 +467,7 @@ export const compileIngestionDraft = (
       continue;
     }
 
-    if (contextRef === undefined) {
-      issues.push({
-        draftId: thing.id,
-        message: `标的物「${thing.label}」没有可落地的领域上下文，已跳过。`,
-      });
-      droppedIds.push(thing.id);
+    if (contextRef === undefined || !writableDomainParticipant.has(thing.id)) {
       continue;
     }
 
@@ -462,9 +479,7 @@ export const compileIngestionDraft = (
       name: draftEntityName(id, thing.name),
       label: thing.label,
       contextRef,
-      ...(thing.domainRole === undefined
-        ? {}
-        : { domainRole: thing.domainRole }),
+      ...(thing.lifecycle === undefined ? {} : { lifecycle: thing.lifecycle }),
       ...(thing.meaning === undefined
         ? {}
         : {
@@ -527,6 +542,10 @@ export const compileIngestionDraft = (
       });
     }
 
+    const anchorRef =
+      evidence.anchorRef === undefined
+        ? undefined
+        : writtenIds[evidence.anchorRef];
     const entity: EvidenceEntityAST = {
       type: 'entity',
       id,
@@ -536,6 +555,7 @@ export const compileIngestionDraft = (
       label: evidence.label,
       contextRef,
       ...(responsibleRoleRef === undefined ? {} : { responsibleRoleRef }),
+      ...(anchorRef === undefined ? {} : { anchorRef }),
       ...(evidence.kind === 'fulfillment_request' && action.success
         ? { fulfillmentAction: action.data.trim() }
         : {}),
@@ -767,7 +787,7 @@ export const compileIngestionDraft = (
   const document: DomainModelDocument = {
     manifest: {
       type: 'fm_model',
-      schemaVersion: '7.0',
+      schemaVersion: '8.0',
       id: options.modelId,
       name: draft.modelName,
       version: options.modelVersion ?? DEFAULT_VERSION,

@@ -116,16 +116,6 @@ const model = () => {
       label: '运输确认角色',
       contextRef: 'context.product-procurement',
     },
-    {
-      type: 'entity',
-      id: 'thing.checker',
-      category: 'participant',
-      kind: 'thing',
-      name: 'Inventory Checker',
-      label: '库存核验器',
-      contextRef: 'context.product-catalog',
-      domainRole: 'checker',
-    },
   );
   document.relationships.push(
     relationship('sign', 'evidence.procurement-contract', 'evidence.quote'),
@@ -153,7 +143,6 @@ const model = () => {
   );
   const [rule] = document.rules;
   if (!rule) throw new Error('Expected the fixture derivation rule');
-  rule.bindings.checker = { ref: 'thing.checker' };
   rule.bindings.inventory = { ref: 'thing.inventory' };
   rule.bindings.duplicate = { ref: 'thing.inventory' };
   return createDomainGraph(document);
@@ -219,7 +208,7 @@ describe('elasticity overlay', () => {
     ).toMatchObject({ kind: 'domain_read', badge: '领域对象引用' });
 
     const layout = computeFulfillmentLayout(graph);
-    expect(layout.architectureEdges).toHaveLength(2);
+    expect(layout.architectureEdges).toHaveLength(1);
     for (const edge of layout.architectureEdges) {
       expect(edge.points.length).toBeGreaterThan(1);
       expect(snapshot.edges.get(edge.relationshipId)?.kind).toBe('domain_read');
@@ -238,7 +227,7 @@ describe('elasticity overlay', () => {
 });
 
 describe('evolution overlay', () => {
-  it('groups service boundaries, calculators, and sockets by stability', () => {
+  it('groups service boundaries, participants, and sockets by stability', () => {
     const snapshot = buildEvolutionOverlay(model(), topology.services);
     expect([...snapshot.contexts.values()].map(({ tier }) => tier)).toEqual([
       'volatile_edge',
@@ -246,9 +235,8 @@ describe('evolution overlay', () => {
       'domain_policy',
       'volatile_edge',
     ]);
-    expect(snapshot.nodes.get('thing.checker')).toMatchObject({
+    expect(snapshot.nodes.get('thing.inventory')).toMatchObject({
       tier: 'domain_policy',
-      isCalculator: true,
     });
     expect(snapshot.nodes.get('evidence.delivery-request')?.tier).toBe(
       'core_skeleton',
@@ -260,7 +248,6 @@ describe('evolution overlay', () => {
     expect(snapshot.summary).toEqual({
       isolatedSocketCount: 1,
       exposedCouplingCount: 1,
-      calculatorCount: 1,
     });
   });
 

@@ -8,6 +8,7 @@ export type MutationErrorCode =
   | 'entity.notFound'
   | 'entity.immutableField'
   | 'entity.roleContext.kind'
+  | 'entity.rfp.anchorRef.kind'
   | 'entity.parentContextRef.kind'
   | 'entity.referenced'
   | 'attribute.notFound'

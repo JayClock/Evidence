@@ -25,35 +25,6 @@ const clearance = {
   name: 'Dispute Referral',
   label: '争议移交',
 };
-const calculator = {
-  host: {
-    ref: 'request.payment',
-    attribute: {
-      name: 'service_fee',
-      label: '服务费',
-      meaning: '订单服务费',
-      valueType: 'int',
-    },
-  },
-  context: {
-    id: 'context.calculation',
-    name: 'Fee Calculation',
-    label: '计费领域',
-  },
-  calculator: {
-    id: 'thing.calculator',
-    name: 'Fee Calculator',
-    label: '服务费计算器',
-  },
-  rule: {
-    id: 'rule.fee',
-    label: '费用计算',
-    description: '根据申请金额计算',
-    expression: 'host.requested_minor_units',
-    resultType: 'int',
-  },
-} as const;
-
 const model = () => {
   const document = createProcurementModel();
   document.entities.push(
@@ -287,10 +258,6 @@ const cases = {
       providerConfirmationRef: 'request.payment',
       socket: { mode: 'auto' },
     },
-  },
-  isolate_domain_calculator: {
-    valid: calculator,
-    invalid: { ...calculator, host: { ...calculator.host, ref: missing } },
   },
   bind_key_data_source: {
     valid: {

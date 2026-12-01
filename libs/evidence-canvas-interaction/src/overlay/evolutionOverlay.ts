@@ -2,7 +2,6 @@ import {
   relationshipCapabilities,
   type DomainGraph,
 } from '@evidence-poc/evidence-model-core';
-import { isDomainComponent } from '@evidence-poc/evidence-schema';
 import type {
   ArchitectureService,
   ElasticityServiceKind,
@@ -37,21 +36,17 @@ export function buildEvolutionOverlay(
 
   const nodes = new Map<
     string,
-    { tier: EvolutionStabilityTier; isSocket: boolean; isCalculator: boolean }
+    { tier: EvolutionStabilityTier; isSocket: boolean }
   >();
   const sockets = new Set<string>();
-  let calculatorCount = 0;
   for (const entity of graph.entities()) {
     if (entity.category === 'context') continue;
     const isSocket = entity.category === 'role' && entity.kind === 'evidence';
-    const isCalculator = isDomainComponent(entity);
     if (isSocket) sockets.add(entity.id);
-    if (isCalculator) calculatorCount++;
-    const tier = isCalculator
-      ? 'domain_policy'
-      : (contexts.get(entity.contextRef ?? '')?.tier ??
-        (isSocket ? 'volatile_edge' : undefined));
-    if (tier) nodes.set(entity.id, { tier, isSocket, isCalculator });
+    const tier =
+      contexts.get(entity.contextRef ?? '')?.tier ??
+      (isSocket ? 'volatile_edge' : undefined);
+    if (tier) nodes.set(entity.id, { tier, isSocket });
   }
 
   const edges = new Map<string, EvolutionEdgeOverlay>();
@@ -82,7 +77,6 @@ export function buildEvolutionOverlay(
     summary: {
       isolatedSocketCount: sockets.size,
       exposedCouplingCount,
-      calculatorCount,
     },
   };
 }

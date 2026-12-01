@@ -221,7 +221,7 @@ export {
 
 export {
   auditContractContextConnectivity,
-  auditDomainComponentNaming,
+  auditDomainRoleNaming,
   type ModelAdvisory,
   type ModelAdvisoryCode,
 } from './validation/lintRules.js';

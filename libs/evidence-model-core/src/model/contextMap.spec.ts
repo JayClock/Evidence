@@ -76,7 +76,7 @@ it('traces both the placeholder and concrete providers of a capability', () => {
   ]);
 });
 
-it('attributes an indirect domain dependency to the role reference and its binding', () => {
+it('attributes a domain dependency to the referenced persistent resource', () => {
   const model = contractModel('core');
   model.entities.push(
     {
@@ -89,16 +89,6 @@ it('attributes an indirect domain dependency to the role reference and its bindi
     },
     {
       type: 'entity',
-      category: 'participant',
-      kind: 'thing',
-      domainRole: 'calculator',
-      contextRef: 'catalog',
-      id: 'calculator',
-      name: 'Calculator',
-      label: '计算器',
-    },
-    {
-      type: 'entity',
       category: 'role',
       kind: 'domain',
       contextRef: 'core',
@@ -107,15 +97,23 @@ it('attributes an indirect domain dependency to the role reference and its bindi
       label: '评估员',
     },
   );
-  const use = link('core.receipt', 'assessor');
-  const binding = link('calculator', 'assessor', 'plays_role');
-  model.relationships.push(use, binding);
+  model.entities.push({
+    type: 'entity',
+    id: 'inventory',
+    category: 'participant',
+    kind: 'thing',
+    contextRef: 'catalog',
+    name: 'Inventory',
+    label: '库存',
+  });
+  const use = link('core.receipt', 'inventory');
+  model.relationships.push(use, link('core.receipt', 'assessor'));
   expect(deriveContextMapGraph(createDomainGraph(model)).edges).toMatchObject([
     {
       kind: 'domain',
       sourceRef: 'core',
       targetRef: 'catalog',
-      originRefs: [use.id, binding.id].sort(),
+      originRefs: [use.id],
     },
   ]);
 });

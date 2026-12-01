@@ -1,7 +1,7 @@
 {
   "manifest": {
     "type": "fm_model",
-    "schemaVersion": "7.0",
+    "schemaVersion": "8.0",
     "id": "subscription",
     "name": "专栏订阅与断更补偿",
     "version": "0.1.0",
@@ -21,9 +21,7 @@
       "kind": "contract",
       "name": "Column Subscription",
       "label": "专栏订阅",
-      "rootRefs": [
-        "contract.subscription"
-      ]
+      "rootRefs": ["contract.subscription"]
     },
     {
       "type": "entity",
@@ -33,10 +31,7 @@
       "name": "Column Subscription Agreement",
       "label": "专栏订阅合同",
       "contextRef": "context.subscription",
-      "roleRefs": [
-        "role.reader",
-        "role.publisher"
-      ],
+      "roleRefs": ["role.reader", "role.publisher"],
       "attributes": [
         {
           "name": "signed_at",
@@ -294,9 +289,7 @@
       "kind": "contract",
       "name": "Mobile Payments",
       "label": "移动支付",
-      "rootRefs": [
-        "contract.payment-support"
-      ]
+      "rootRefs": ["contract.payment-support"]
     },
     {
       "type": "entity",
@@ -306,10 +299,7 @@
       "name": "Mobile Payment User Agreement",
       "label": "移动支付用户协议",
       "contextRef": "context.payment-support",
-      "roleRefs": [
-        "role.payer",
-        "role.payment-provider"
-      ],
+      "roleRefs": ["role.payer", "role.payment-provider"],
       "attributes": [
         {
           "name": "signed_at",
@@ -423,9 +413,7 @@
       "kind": "domain",
       "name": "Column Catalog",
       "label": "专栏目录",
-      "rootRefs": [
-        "thing.column"
-      ]
+      "rootRefs": ["thing.column"]
     },
     {
       "type": "entity",

@@ -3,14 +3,12 @@ import {
   type AttributeAST,
   type DomainModelDocument,
   type EvidenceEntityAST,
-  type DomainCalculatorIntent,
   type FulfillmentPairIntent,
   type RoleifyConfirmationIntent,
 } from '@evidence-poc/evidence-schema';
 import { uniqueId } from '@evidence-poc/evidence-ingestion';
 
 export type {
-  DomainCalculatorIntent,
   FulfillmentPairIntent,
   RoleifyConfirmationIntent,
 } from '@evidence-poc/evidence-schema';
@@ -22,8 +20,6 @@ import {
   createEntityMutator,
 } from './entityMutations.js';
 import { createRelationshipMutator } from './relationshipMutations.js';
-import { addAttributeMutator } from './attributeMutations.js';
-import { bindDerivedRuleMutator } from './derivationMutations.js';
 import {
   assertId,
   assertUniqueId,
@@ -406,116 +402,5 @@ export const roleifyConfirmationMutator = (
   );
   if (relationships.length !== document.relationships.length)
     document.relationships = relationships;
-  return { createdIds };
-};
-
-export const isolateDomainCalculatorMutator = (
-  document: DomainModelDocument,
-  intent: DomainCalculatorIntent,
-): OperatorResult => {
-  const host = document.entities.find(
-    (entity) => entity.id === intent.host.ref,
-  );
-
-  if (host === undefined) {
-    throw new Error(
-      `未知的宿主对象 '${intent.host.ref}'，无法为它抽出领域计算。`,
-    );
-  }
-
-  if (host.category === 'context') {
-    throw new Error(`上下文 '${intent.host.ref}' 不能承载计算属性。`);
-  }
-
-  if (
-    (host.attributes ?? []).some(
-      (attribute) =>
-        attribute.name === intent.host.attribute.name &&
-        attribute.derivedByRuleRef !== undefined,
-    )
-  ) {
-    throw new Error(
-      `'${intent.host.ref}.${intent.host.attribute.name}' 已有派生规则，先用 update-attribute 解除再抽出计算。`,
-    );
-  }
-
-  const createdIds: string[] = [];
-  const existingContext = document.entities.find(
-    (entity) => entity.id === intent.context.id,
-  );
-
-  if (existingContext === undefined) {
-    createEntityMutator(document, {
-      type: 'entity',
-      category: 'context',
-      kind: 'domain',
-      id: intent.context.id,
-      name: intent.context.name,
-      label: intent.context.label,
-      rootRefs: [intent.calculator.id],
-    });
-    createdIds.push(intent.context.id);
-  } else if (
-    existingContext.category !== 'context' ||
-    existingContext.kind !== 'domain'
-  ) {
-    throw new Error(
-      `'${intent.context.id}' 不是领域上下文，计算不能放在那里。`,
-    );
-  }
-
-  if (document.entities.some((entity) => entity.id === intent.calculator.id)) {
-    throw new Error(
-      `'${intent.calculator.id}' 已被占用，领域组件需要新的标识。`,
-    );
-  }
-
-  createEntityMutator(document, {
-    type: 'entity',
-    category: 'participant',
-    kind: 'thing',
-    id: intent.calculator.id,
-    name: intent.calculator.name,
-    label: intent.calculator.label,
-    contextRef: intent.context.id,
-    domainRole: intent.calculator.role ?? 'calculator',
-    ...(intent.calculator.meaning === undefined
-      ? {}
-      : { notes: intent.calculator.meaning }),
-    ...(intent.calculator.attributes === undefined
-      ? {}
-      : { attributes: intent.calculator.attributes }),
-  });
-  createdIds.push(intent.calculator.id);
-
-  const hasAttribute = (host.attributes ?? []).some(
-    (attribute) => attribute.name === intent.host.attribute.name,
-  );
-
-  if (!hasAttribute) {
-    addAttributeMutator(document, host.id, intent.host.attribute);
-    createdIds.push(`${host.id}.${intent.host.attribute.name}`);
-  }
-
-  const alias = intent.rule.alias ?? 'calculator';
-
-  bindDerivedRuleMutator(document, {
-    entityRef: host.id,
-    attribute: intent.host.attribute.name,
-    rule: {
-      id: intent.rule.id,
-      label: intent.rule.label,
-      description: intent.rule.description,
-      bindings: {
-        [alias]: { ref: intent.calculator.id },
-        [intent.hostAlias ?? 'host']: { ref: host.id },
-        ...intent.bindings,
-      },
-      expression: intent.rule.expression,
-      resultType: intent.rule.resultType,
-    },
-  });
-  createdIds.push(intent.rule.id);
-
   return { createdIds };
 };
