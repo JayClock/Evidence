@@ -291,7 +291,7 @@
             "ref": "on-time-settlement#waybill",
             "responseSchema": {
               "additionalProperties": false,
-              "description": "签署货物运单，双方权责自此成立",
+              "description": "读取资源详情",
               "examples": [
                 {
                   "_links": {
@@ -457,7 +457,7 @@
             "ref": "on-time-settlement#dispatch",
             "responseSchema": {
               "additionalProperties": false,
-              "description": "发起撮合确认申请，开启一个有截止时间的履约窗口",
+              "description": "读取资源详情",
               "examples": [
                 {
                   "_links": {
@@ -557,7 +557,7 @@
                 {
                   "_links": {
                     "self": {
-                      "href": "/dispatches/{dispatchId}"
+                      "href": "/waybills/{contractId}/confirmations/dispatches/{dispatchId}"
                     }
                   },
                   "confirmed_at": "2026-08-01T12:00:00Z",
@@ -642,7 +642,7 @@
             "ref": "on-time-settlement#load",
             "responseSchema": {
               "additionalProperties": false,
-              "description": "发起装货申请，开启一个有截止时间的履约窗口",
+              "description": "读取资源详情",
               "examples": [
                 {
                   "_links": {
@@ -742,7 +742,7 @@
                 {
                   "_links": {
                     "self": {
-                      "href": "/loadings/{loadingId}"
+                      "href": "/waybills/{contractId}/confirmations/loadings/{loadingId}"
                     }
                   },
                   "confirmed_at": "2026-08-01T14:00:00Z",
@@ -827,7 +827,7 @@
             "ref": "on-time-settlement#unload",
             "responseSchema": {
               "additionalProperties": false,
-              "description": "发起卸货送达申请，开启一个有截止时间的履约窗口",
+              "description": "读取资源详情",
               "examples": [
                 {
                   "_links": {
@@ -928,7 +928,7 @@
                 {
                   "_links": {
                     "self": {
-                      "href": "/unloadings/{unloadingId}"
+                      "href": "/waybills/{contractId}/confirmations/unloadings/{unloadingId}"
                     }
                   },
                   "confirmed_at": "2026-08-04T11:00:00Z",
@@ -939,7 +939,7 @@
                 {
                   "_links": {
                     "self": {
-                      "href": "/unloadings/{unloadingId}"
+                      "href": "/waybills/{contractId}/confirmations/unloadings/{unloadingId}"
                     }
                   },
                   "confirmed_at": "2026-08-03T01:00:00Z",
@@ -1045,7 +1045,7 @@
             "ref": "late-settlement#ask-signoff",
             "responseSchema": {
               "additionalProperties": false,
-              "description": "发起货物签收申请，开启一个有截止时间的履约窗口",
+              "description": "读取资源详情",
               "examples": [
                 {
                   "_links": {
@@ -1155,7 +1155,7 @@
                 {
                   "_links": {
                     "self": {
-                      "href": "/cargo-signoffs/{cargoSignoffId}"
+                      "href": "/waybills/{contractId}/confirmations/cargo-signoffs/{cargoSignoffId}"
                     }
                   },
                   "confirmed_at": "2026-08-04T12:00:00Z",
@@ -1165,7 +1165,7 @@
                 {
                   "_links": {
                     "self": {
-                      "href": "/cargo-signoffs/{cargoSignoffId}"
+                      "href": "/waybills/{contractId}/confirmations/cargo-signoffs/{cargoSignoffId}"
                     }
                   },
                   "confirmed_at": "2026-08-03T02:00:00Z",
@@ -1253,7 +1253,7 @@
             "ref": "late-settlement#settle",
             "responseSchema": {
               "additionalProperties": false,
-              "description": "签署运费结算单，双方权责自此成立",
+              "description": "读取资源详情",
               "examples": [
                 {
                   "_links": {
@@ -1397,7 +1397,7 @@
             "ref": "late-settlement#bill",
             "responseSchema": {
               "additionalProperties": false,
-              "description": "发起运费支付申请，开启一个有截止时间的履约窗口",
+              "description": "读取资源详情",
               "examples": [
                 {
                   "_links": {
@@ -1527,7 +1527,7 @@
                 {
                   "_links": {
                     "self": {
-                      "href": "/freight-payments/{freightPaymentId}"
+                      "href": "/freight-settlements/{contractId}/confirmations/freight-payments/{freightPaymentId}"
                     }
                   },
                   "confirmed_at": "2026-08-04T14:00:00Z",
@@ -1537,7 +1537,7 @@
                 {
                   "_links": {
                     "self": {
-                      "href": "/freight-payments/{freightPaymentId}"
+                      "href": "/freight-settlements/{contractId}/confirmations/freight-payments/{freightPaymentId}"
                     }
                   },
                   "confirmed_at": "2026-08-03T04:00:00Z",
@@ -1635,7 +1635,7 @@
             "ref": "late-settlement#invoice",
             "responseSchema": {
               "additionalProperties": false,
-              "description": "发起运费开票申请，开启一个有截止时间的履约窗口",
+              "description": "读取资源详情",
               "examples": [
                 {
                   "_links": {
@@ -1746,7 +1746,7 @@
                 {
                   "_links": {
                     "self": {
-                      "href": "/invoices/{invoiceId}"
+                      "href": "/freight-settlements/{contractId}/confirmations/invoices/{invoiceId}"
                     }
                   },
                   "confirmed_at": "2026-08-04T16:00:00Z",
@@ -1757,7 +1757,7 @@
                 {
                   "_links": {
                     "self": {
-                      "href": "/invoices/{invoiceId}"
+                      "href": "/freight-settlements/{contractId}/confirmations/invoices/{invoiceId}"
                     }
                   },
                   "confirmed_at": "2026-08-03T06:00:00Z",
@@ -2158,7 +2158,7 @@
             "ref": "on-time-settlement#waybill",
             "responseSchema": {
               "additionalProperties": false,
-              "description": "签署货物运单，双方权责自此成立",
+              "description": "读取资源详情",
               "examples": [
                 {
                   "_links": {
@@ -2324,7 +2324,7 @@
             "ref": "on-time-settlement#dispatch",
             "responseSchema": {
               "additionalProperties": false,
-              "description": "发起撮合确认申请，开启一个有截止时间的履约窗口",
+              "description": "读取资源详情",
               "examples": [
                 {
                   "_links": {
@@ -2424,7 +2424,7 @@
                 {
                   "_links": {
                     "self": {
-                      "href": "/dispatches/{dispatchId}"
+                      "href": "/waybills/{contractId}/confirmations/dispatches/{dispatchId}"
                     }
                   },
                   "confirmed_at": "2026-08-01T12:00:00Z",
@@ -2509,7 +2509,7 @@
             "ref": "on-time-settlement#load",
             "responseSchema": {
               "additionalProperties": false,
-              "description": "发起装货申请，开启一个有截止时间的履约窗口",
+              "description": "读取资源详情",
               "examples": [
                 {
                   "_links": {
@@ -2609,7 +2609,7 @@
                 {
                   "_links": {
                     "self": {
-                      "href": "/loadings/{loadingId}"
+                      "href": "/waybills/{contractId}/confirmations/loadings/{loadingId}"
                     }
                   },
                   "confirmed_at": "2026-08-01T14:00:00Z",
@@ -2694,7 +2694,7 @@
             "ref": "on-time-settlement#unload",
             "responseSchema": {
               "additionalProperties": false,
-              "description": "发起卸货送达申请，开启一个有截止时间的履约窗口",
+              "description": "读取资源详情",
               "examples": [
                 {
                   "_links": {
@@ -2795,7 +2795,7 @@
                 {
                   "_links": {
                     "self": {
-                      "href": "/unloadings/{unloadingId}"
+                      "href": "/waybills/{contractId}/confirmations/unloadings/{unloadingId}"
                     }
                   },
                   "confirmed_at": "2026-08-04T11:00:00Z",
@@ -2806,7 +2806,7 @@
                 {
                   "_links": {
                     "self": {
-                      "href": "/unloadings/{unloadingId}"
+                      "href": "/waybills/{contractId}/confirmations/unloadings/{unloadingId}"
                     }
                   },
                   "confirmed_at": "2026-08-03T01:00:00Z",
@@ -2912,7 +2912,7 @@
             "ref": "on-time-settlement#ask-signoff",
             "responseSchema": {
               "additionalProperties": false,
-              "description": "发起货物签收申请，开启一个有截止时间的履约窗口",
+              "description": "读取资源详情",
               "examples": [
                 {
                   "_links": {
@@ -3022,7 +3022,7 @@
                 {
                   "_links": {
                     "self": {
-                      "href": "/cargo-signoffs/{cargoSignoffId}"
+                      "href": "/waybills/{contractId}/confirmations/cargo-signoffs/{cargoSignoffId}"
                     }
                   },
                   "confirmed_at": "2026-08-04T12:00:00Z",
@@ -3032,7 +3032,7 @@
                 {
                   "_links": {
                     "self": {
-                      "href": "/cargo-signoffs/{cargoSignoffId}"
+                      "href": "/waybills/{contractId}/confirmations/cargo-signoffs/{cargoSignoffId}"
                     }
                   },
                   "confirmed_at": "2026-08-03T02:00:00Z",
@@ -3120,7 +3120,7 @@
             "ref": "on-time-settlement#settle",
             "responseSchema": {
               "additionalProperties": false,
-              "description": "签署运费结算单，双方权责自此成立",
+              "description": "读取资源详情",
               "examples": [
                 {
                   "_links": {
@@ -3264,7 +3264,7 @@
             "ref": "on-time-settlement#bill",
             "responseSchema": {
               "additionalProperties": false,
-              "description": "发起运费支付申请，开启一个有截止时间的履约窗口",
+              "description": "读取资源详情",
               "examples": [
                 {
                   "_links": {
@@ -3394,7 +3394,7 @@
                 {
                   "_links": {
                     "self": {
-                      "href": "/freight-payments/{freightPaymentId}"
+                      "href": "/freight-settlements/{contractId}/confirmations/freight-payments/{freightPaymentId}"
                     }
                   },
                   "confirmed_at": "2026-08-04T14:00:00Z",
@@ -3404,7 +3404,7 @@
                 {
                   "_links": {
                     "self": {
-                      "href": "/freight-payments/{freightPaymentId}"
+                      "href": "/freight-settlements/{contractId}/confirmations/freight-payments/{freightPaymentId}"
                     }
                   },
                   "confirmed_at": "2026-08-03T04:00:00Z",
@@ -3502,7 +3502,7 @@
             "ref": "on-time-settlement#invoice",
             "responseSchema": {
               "additionalProperties": false,
-              "description": "发起运费开票申请，开启一个有截止时间的履约窗口",
+              "description": "读取资源详情",
               "examples": [
                 {
                   "_links": {
@@ -3613,7 +3613,7 @@
                 {
                   "_links": {
                     "self": {
-                      "href": "/invoices/{invoiceId}"
+                      "href": "/freight-settlements/{contractId}/confirmations/invoices/{invoiceId}"
                     }
                   },
                   "confirmed_at": "2026-08-04T16:00:00Z",
@@ -3624,7 +3624,7 @@
                 {
                   "_links": {
                     "self": {
-                      "href": "/invoices/{invoiceId}"
+                      "href": "/freight-settlements/{contractId}/confirmations/invoices/{invoiceId}"
                     }
                   },
                   "confirmed_at": "2026-08-03T06:00:00Z",

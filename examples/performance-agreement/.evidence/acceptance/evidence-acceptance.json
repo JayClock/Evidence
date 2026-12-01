@@ -37,7 +37,7 @@
             "ref": "credit-quarter-and-year#agree",
             "responseSchema": {
               "additionalProperties": false,
-              "description": "签署年度绩效承诺书，双方权责自此成立",
+              "description": "读取资源详情",
               "examples": [
                 {
                   "_links": {
@@ -162,7 +162,7 @@
             "ref": "credit-quarter-and-year#annual",
             "responseSchema": {
               "additionalProperties": false,
-              "description": "发起年度指标申请，开启一个有截止时间的履约窗口",
+              "description": "读取资源详情",
               "examples": [
                 {
                   "_links": {
@@ -280,7 +280,7 @@
             "ref": "credit-quarter-and-year#quarter",
             "responseSchema": {
               "additionalProperties": false,
-              "description": "发起季度指标申请，开启一个有截止时间的履约窗口",
+              "description": "读取资源详情",
               "examples": [
                 {
                   "_links": {
@@ -415,7 +415,7 @@
                 {
                   "_links": {
                     "self": {
-                      "href": "/annual-targets/{annualTargetId}"
+                      "href": "/performance-agreements/{contractId}/confirmations/annual-targets/{annualTargetId}"
                     }
                   },
                   "confirmed_at": "2026-01-02T09:00:00Z",
@@ -509,7 +509,7 @@
                 {
                   "_links": {
                     "self": {
-                      "href": "/quarterly-targets/{quarterlyTargetId}"
+                      "href": "/performance-agreements/{contractId}/confirmations/quarterly-targets/{quarterlyTargetId}"
                     }
                   },
                   "confirmed_at": "2026-01-02T09:00:00Z",
@@ -602,7 +602,9 @@
                 "credit-quarter-and-year-annual"
               ]
             },
-            "parameters": {},
+            "parameters": {
+              "contractId": "capture_1_0"
+            },
             "ref": "credit-quarter-and-year#achieved",
             "responseSchema": {
               "additionalProperties": false,
@@ -611,7 +613,7 @@
                 {
                   "_links": {
                     "self": {
-                      "href": "/achievements/{achievementId}"
+                      "href": "/performance-agreements/{contractId}/confirmations/achievements/{achievementId}"
                     }
                   },
                   "annual_confirmation_id": "credit-quarter-and-year-annual-confirmed",
@@ -708,7 +710,7 @@
             },
             "route": {
               "method": "POST",
-              "path": "/achievements"
+              "path": "/performance-agreements/{contractId}/confirmations/achievements"
             },
             "status": 201
           },
@@ -757,7 +759,7 @@
             "ref": "credit-quarter-and-year#review",
             "responseSchema": {
               "additionalProperties": false,
-              "description": "发起季度复核申请，开启一个有截止时间的履约窗口",
+              "description": "读取资源详情",
               "examples": [
                 {
                   "_links": {
@@ -873,7 +875,7 @@
                 {
                   "_links": {
                     "self": {
-                      "href": "/quarter-reviews/{quarterReviewId}"
+                      "href": "/performance-agreements/{contractId}/confirmations/quarter-reviews/{quarterReviewId}"
                     }
                   },
                   "achievement_id": "credit-quarter-and-year-achieved",
@@ -967,7 +969,7 @@
                 {
                   "_links": {
                     "self": {
-                      "href": "/quarter-locks/{quarterLockId}"
+                      "href": "/performance-agreements/{contractId}/confirmations/quarter-locks/{quarterLockId}"
                     }
                   },
                   "confirmed_at": "2026-03-30T09:00:00Z",

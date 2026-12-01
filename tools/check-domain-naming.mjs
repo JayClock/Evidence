@@ -7,11 +7,11 @@ const root = fileURLToPath(new URL('..', import.meta.url));
 const examples = join(root, 'examples');
 const entityPath = '.evidence/model/entities';
 const counts = new Map([
-  ['column-subscription', 20],
+  ['column-subscription', 24],
   ['commodity-rfp', 24],
-  ['home-renovation', 15],
+  ['home-renovation', 17],
   ['sprint-delivery', 11],
-  ['video-vip-membership', 29],
+  ['video-vip-membership', 28],
   ['freight-dispatch', 27],
   ['performance-agreement', 14],
 ]);

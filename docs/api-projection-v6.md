@@ -1,6 +1,6 @@
-# API delivery (FM v7, projection v7)
+# API delivery (FM v8, projection v8)
 
-FM source documents, API snapshots and export manifests use schema version 7.0.
+FM source documents, API snapshots and export manifests use schema version 8.0.
 The generated contract uses OpenAPI 3.1 with the business model's version in
 `info.version` and `x-evidence-model-version`.
 
@@ -9,33 +9,65 @@ The generated contract uses OpenAPI 3.1 with the business model's version in
 Public paths start at the aggregate's business noun, derived from its entity ID.
 A Context supplies a logical service owner, never a deployment-specific URI prefix.
 
-| Resource             | Creation                  | Primary GET                           |
-| -------------------- | ------------------------- | ------------------------------------- |
-| Inquiry              | `/product-inquiries`      | `/product-inquiries/{inquiryId}`      |
-| Contract             | `/product-procurements`   | `/product-procurements/{contractId}`  |
-| Singleton payment    | `…/{contractId}/payment`  | same path                             |
-| Repeated payment     | `…/{contractId}/payments` | `…/{contractId}/payments/{paymentId}` |
-| Payment confirmation | `…/payment/confirmation`  | `/payments/{paymentId}`               |
-| Domain root          | read only                 | `/products/{productId}`               |
+| Resource               | Creation                            | Primary GET                                         |
+| ---------------------- | ----------------------------------- | --------------------------------------------------- |
+| Open inquiry           | `/product-inquiries`                | `/product-inquiries/{inquiryId}`                    |
+| Anchored inquiry       | `/ads/{adId}/promotion`             | same path for a singleton                           |
+| Contract               | `/product-procurements`             | `/product-procurements/{contractId}`                |
+| Singleton payment      | `…/{contractId}/payment`            | same path                                           |
+| Repeated payment       | `…/{contractId}/payments`           | `…/{contractId}/payments/{paymentId}`               |
+| Payment confirmation   | `…/payment/confirmation`            | `…/{contractId}/confirmations/payments/{paymentId}` |
+| Read-only domain root  | —                                   | `/products/{productId}`                             |
+| Creatable domain child | `/publishers/{publisherId}/columns` | `/publishers/{publisherId}/columns/{columnId}`      |
+
+### Persistent domain resources
+
+Each Domain Context owns persistent `participant.thing` resources and any
+`participant.party` that declares its `contextRef`. A global Party has no resource
+route. Domain roots are the participants in `rootRefs`, or participants with no
+outbound same-domain parent reference when `rootRefs` is absent. A non-root Thing
+can reference one aggregate parent in the same Domain Context. Cycles and multiple
+parents are invalid. Declare independently addressable resources as roots and use
+`related:<entityRef>` links between roots. A parent detail links to each child's
+collection or singleton GET.
 
 The child endpoint's `references` cardinality determines singleton versus
 collection, whichever direction the relationship points. Missing or contradictory
-cardinalities imply a collection. The full-lifecycle fixture declares singleton
-quotations and payments; changing a child's maximum to `many` produces the plural
-collection and its instance parameter. Collection GETs accompany collection
-creation. A confirmation's creation entrance and authority are independent:
+cardinalities imply a collection. The default lifecycle is `readonly`. Set
+`lifecycle: "creatable"` to add `POST` registration with a `201 Location` and HAL
+`self` pointing at the detail GET. No update or delete operation is projected.
+An authored story binds a domain operation to its acting Party Role if a Party
+plays that role. Domain routes without such a binding have internal exposure.
+Use `pathParameters` or an unambiguous `basedOn` ID capture to compose registration
+and inquiry steps in an acceptance story.
+
+### Pre-contract entrances and fulfillment
+
+An RFP with `anchorRef` opens under the addressed Domain participant's detail
+URI. It can target a root or a nested Thing. The anchor detail advertises the
+`next:<rfpRef>` POST. Open and multi-subject RFPs use top-level collections by
+omitting `anchorRef`.
+
+Proposals nest under the RFP they reference. A contract referencing a proposal
+also gets a signing operation under that proposal's detail URI, served by the
+contract service. For an anchored RFP, `/ads/{adId}/promotion/proposal/order`
+can return `201 Location: /orders/{orderId}` and the same HAL `self`. Direct
+signing and all proposal entrances share that contract's primary URI.
+
+Fulfillment operations use the contract item URI as their root. Confirmation
+creation depends on the relationship topology:
 
 - **Exclusive singleton:** POST at the request item's `/confirmation` action.
 - **Exclusive collection:** POST to the confirmation collection under the request
   item, or under the contract item when the request is itself a singleton. A GET
   on the same collection is a ledger view, not the authority for each item.
-- **Shared:** one top-level POST accepts a `request_ids` array of request instance
-  IDs. Each request item exposes a reverse collection GET at
+- **Shared:** one POST at the contract's `/confirmations/<confirmation-plural>`
+  collection accepts a `request_ids` array of request instance IDs. Each request
+  item exposes a reverse collection GET at
   `…/{request-item}/{confirmation-plural}`; it does not expose another POST.
 
-All confirmations have a top-level primary GET at
-`/{confirmation-plural}/{confirmation-id}`. Its collection uses the same noun
-rule as other resources: `confirmation.payment` becomes `/payments`. Clients
+Each contract's confirmation items have primary GETs at
+`…/{contract-id}/confirmations/{confirmation-plural}/{confirmation-id}`. Clients
 should follow the `201 Location`
 header or HAL `self` instead of constructing a detail URI from the write entrance.
 
@@ -46,9 +78,6 @@ serve multiple requests through one shared creation entrance, as in performance
 assessment. A request that references a local evidence role can receive its result
 from a provider in another contract. That provider owns the confirmation operation.
 
-Proposals nest under the inquiry they reference. A contract referencing a proposal
-also gets a signing operation under that proposal's primary URI, served by the
-contract service. Both signing entrances return the same new contract primary URI.
 Independent `other_evidence` with a modeled `id` value type gets a top-level
 read-only collection and primary GET. Other supporting evidence is not assumed to
 have a globally addressable identity.
@@ -65,7 +94,8 @@ Every POST's 201 `Location` and `_links.self` identify a GET operation. A collec
 GET returns `_links.self`, `_embedded.<business-collection>` summaries with their
 own primary links, and a nonnegative `total`. Entity and collection schemas are
 separate OpenAPI components. Reference edges produce templated `next:<entityRef>`
-links. Confirmation items can link back to requests via `request:<requestRef>`;
+links. Evidence referencing a domain Thing or Party uses `subject:<thingRef>`
+or `party:<partyRef>`, respectively. Confirmation items can link back to requests via `request:<requestRef>`;
 request items can link to shared-confirmation collections via
 `confirmations:<confirmationRef>`. These are contract templates, not claims that
 an instance is ready, associated, or authorized at runtime.
@@ -83,7 +113,9 @@ rejects ambiguous branches.
 
 Only caller-owned attributes appear in POST input, with
 `additionalProperties: false`. Derived and service-time response fields are
-`readOnly`; derivations retain their rule references. Contract callers must play
+`readOnly`; derivations retain their `RuleAST` references in `x-evidence-derived`.
+All five Role kinds have zero resource operations. The domain and third-party
+role kinds cannot be played by any model entity. Contract callers must play
 `role.party` through `participant.party`. A fulfillment confirmation can also
 delegate its POST to a local `role.third_party` by naming that role in
 `callbackRoleRefs`. Each delegate may record that confirmation. The responsible
@@ -126,13 +158,10 @@ Compare two workspaces before release:
 pnpm evidence diff ./baseline-workspace ./candidate-workspace --format markdown
 ```
 
-The CLI projects both models with the current projector and exits nonzero for
-breaking changes or errors. To compare already-published bytes, keep them outside
-generated directories and pass two OpenAPI JSON files of the same scope to
-`runDiff({ base, target, format })` in `@evidence-poc/evidence-acceptance`. The
-typed API takes absolute paths and distinguishes breaking changes (exit code `1`)
-from input or tool errors (`2`). `oasdiff` checks the declared interface; behavior
-still needs tests and release policy.
+The CLI also compares two published OpenAPI JSON files at the same scope. Use
+that form to compare a v7 release against a v8 release without reprojecting the
+old model. Exit code `1` reports breaking changes. Invalid inputs or tool failures
+also exit nonzero. `oasdiff` checks the declared interface.
 
 ## Automatic API draft sync
 

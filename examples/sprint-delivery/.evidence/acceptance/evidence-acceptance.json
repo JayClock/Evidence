@@ -23,7 +23,7 @@
             "ref": "complete-sprint-stories#plan",
             "responseSchema": {
               "additionalProperties": false,
-              "description": "签署迭代计划，双方权责自此成立",
+              "description": "读取资源详情",
               "examples": [
                 {
                   "_links": {
@@ -115,7 +115,7 @@
             "ref": "complete-sprint-stories#backlog",
             "responseSchema": {
               "additionalProperties": false,
-              "description": "发起代办清单申请，开启一个有截止时间的履约窗口",
+              "description": "读取资源详情",
               "examples": [
                 {
                   "_links": {
@@ -232,7 +232,7 @@
                 {
                   "_links": {
                     "self": {
-                      "href": "/backlogs/{backlogId}"
+                      "href": "/sprint-plans/{contractId}/confirmations/backlogs/{backlogId}"
                     }
                   },
                   "confirmed_at": "2026-05-04T11:00:00Z",
@@ -327,7 +327,7 @@
                 {
                   "_links": {
                     "self": {
-                      "href": "/user-stories/{userStoryId}"
+                      "href": "/sprint-plans/{contractId}/confirmations/user-stories/{userStoryId}"
                     }
                   },
                   "backlog_id": "complete-sprint-stories-committed",
@@ -338,7 +338,7 @@
                 {
                   "_links": {
                     "self": {
-                      "href": "/user-stories/{userStoryId}"
+                      "href": "/sprint-plans/{contractId}/confirmations/user-stories/{userStoryId}"
                     }
                   },
                   "backlog_id": "complete-sprint-stories-committed",
@@ -441,7 +441,7 @@
                 {
                   "_links": {
                     "self": {
-                      "href": "/user-stories/{userStoryId}"
+                      "href": "/sprint-plans/{contractId}/confirmations/user-stories/{userStoryId}"
                     }
                   },
                   "backlog_id": "complete-sprint-stories-committed",
@@ -452,7 +452,7 @@
                 {
                   "_links": {
                     "self": {
-                      "href": "/user-stories/{userStoryId}"
+                      "href": "/sprint-plans/{contractId}/confirmations/user-stories/{userStoryId}"
                     }
                   },
                   "backlog_id": "complete-sprint-stories-committed",
@@ -548,7 +548,7 @@
             "ref": "complete-sprint-stories#review",
             "responseSchema": {
               "additionalProperties": false,
-              "description": "发起验收评审申请，开启一个有截止时间的履约窗口",
+              "description": "读取资源详情",
               "examples": [
                 {
                   "_links": {
@@ -648,7 +648,7 @@
                 {
                   "_links": {
                     "self": {
-                      "href": "/sprint-reviews/{sprintReviewId}"
+                      "href": "/sprint-plans/{contractId}/confirmations/sprint-reviews/{sprintReviewId}"
                     }
                   },
                   "accepted_count": 2,

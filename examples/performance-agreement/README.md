@@ -12,7 +12,7 @@
 在 `credit-quarter-and-year` 中，年度与首季度各要求完成一个项目交接。
 
 1. 核查组分别签发年度与季度指标确认，各自记录对应的申请编号。
-2. 核查组向 `/achievements` 登记一次 `warehouse-handover`。`request_ids` 指定共同核销的申请，服务端还归档 `quarter_confirmation_id` 和 `annual_confirmation_id`。从任一指标申请都能反查这份成果。
+2. 核查组向 `/performance-agreements/{contractId}/confirmations/achievements` 登记一次 `warehouse-handover`。`request_ids` 指定共同核销的申请，服务端还归档 `quarter_confirmation_id` 和 `annual_confirmation_id`。从任一指标申请都能反查这份成果。
 3. 两个完成规则各自核对申请、指标确认、考核窗口，以及不同项目的数量。错挂确认或重复登记的成果不能核销目标。
 4. 复核前尝试锁账，预期收到 HTTP 409 和 `REVIEW_REQUIRED`。负责人随后核对送审成果，出具复核回执，核查组在锁账记录中归档这份回执的编号。
 

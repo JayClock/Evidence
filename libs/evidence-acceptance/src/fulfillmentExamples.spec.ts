@@ -8,6 +8,33 @@ import {
   projectAcceptanceTests,
   type AcceptanceFlow,
 } from './delivery/scenarioProjector.js';
+import { brunoRequestPath, renderBruno } from './renderer/brunoRenderer.js';
+
+it.each([
+  'column-subscription',
+  'commodity-rfp',
+  'freight-dispatch',
+  'home-renovation',
+  'performance-agreement',
+  'sprint-delivery',
+  'video-vip-membership',
+])('projects immutable evidence and zero role routes in %s', async (name) => {
+  const { document, snapshot } = await loadExample(name);
+  const entities = new Map(
+    document.entities.map((entity) => [entity.id, entity]),
+  );
+  for (const route of snapshot.routes)
+    expect(entities.get(route.entityRef)?.category).not.toBe('role');
+  expect(
+    new Set(
+      snapshot.routes
+        .filter(
+          ({ entityRef }) => entities.get(entityRef)?.category === 'evidence',
+        )
+        .map(({ method }) => method),
+    ),
+  ).toEqual(new Set(['GET', 'POST']));
+});
 
 async function loadExample(name: string) {
   const { document, issues } = await readModelDirectory(
@@ -40,6 +67,10 @@ const step = (flow: AcceptanceFlow, ref: string) =>
 it('signs the same renovation contract from a revised design, a standalone package or a direct agreement', async () => {
   const { document, flow } = await loadExample('home-renovation');
   const custom = flow('custom-design');
+  const house = step(custom, 'custom-design#register-house');
+  const brief = step(custom, 'custom-design#brief');
+  expect(house.route).toMatchObject({ purpose: 'register', path: '/houses' });
+  expect(house.captures[brief.parameters.houseId!]).toBe('$.id');
   const proposals = custom.steps.filter(
     ({ route }) => route.entityRef === 'proposal.design',
   );
@@ -49,10 +80,12 @@ it('signs the same renovation contract from a revised design, a standalone packa
   );
   const selected = step(custom, 'custom-design#sign');
   expect(selected.parameters.designId).toBe(
-    Object.keys(proposals[1]!.captures)[0],
+    Object.entries(proposals[1]!.captures).find(
+      ([, path]) => path === '$.id',
+    )?.[0],
   );
   expect(selected.inputs).toMatchObject({
-    design_brief_id: custom.steps[0]!.inputs.id,
+    design_brief_id: step(custom, 'custom-design#brief').inputs.id,
     selected_offer_id: proposals[1]!.inputs.id,
   });
   expect(document.relationships).toContainEqual(
@@ -64,7 +97,7 @@ it('signs the same renovation contract from a revised design, a standalone packa
   for (const [id, path] of [
     [
       'custom-design',
-      '/design-briefs/{briefId}/designs/{designId}/renovations',
+      '/houses/{houseId}/design-briefs/{briefId}/designs/{designId}/renovations',
     ],
     ['standard-package', '/packages/{packageId}/renovations'],
     ['direct-signing', '/renovations'],
@@ -73,7 +106,7 @@ it('signs the same renovation contract from a revised design, a standalone packa
     const sign = step(journey, `${id}#sign`);
     expect(sign.route).toMatchObject({
       path,
-      itemPath: '/renovations/{contractId}',
+      itemPath: '/renovations/{renovationId}',
     });
     expect(step(journey, `${id}#started`).assertions['$["crew_code"]']).toBe(
       'crew-07',
@@ -137,7 +170,7 @@ it('records multiple distinct user stories under one backlog and publishes its c
   ).toBe(false);
 });
 
-it('credits a subscription with the originating transfer receipt and closes the unpaid window', async () => {
+it('registers the publishing aggregate before crediting the originating transfer receipt', async () => {
   const { document, flow, evaluate } = await loadExample('column-subscription');
   expect(document.relationships).toEqual(
     expect.arrayContaining([
@@ -154,6 +187,20 @@ it('credits a subscription with the originating transfer receipt and closes the 
     ]),
   );
   const paid = flow('subscribe-and-open');
+  const [publisher, column, chapter] = paid.steps;
+  expect(chapter?.route.path).toBe(
+    '/publishers/{publisherId}/columns/{columnId}/chapters',
+  );
+  expect(publisher?.captures[column!.parameters.publisherId!]).toBe('$.id');
+  expect(publisher?.captures[chapter!.parameters.publisherId!]).toBe('$.id');
+  expect(column?.captures[chapter!.parameters.columnId!]).toBe('$.id');
+  const bruno = renderBruno({ modelId: 'column-subscription', flows: [paid] });
+  expect(bruno[brunoRequestPath(0, 2, chapter!.ref)]).toContain(
+    '/publishers/{{capture_1_1_1}}/columns/{{capture_1_2_1}}/chapters',
+  );
+  expect(bruno[brunoRequestPath(0, 2, chapter!.ref)]).toContain(
+    '201 requires a non-empty Location header',
+  );
   const transfer = step(paid, 'subscribe-and-open#transfer');
   const posting = step(paid, 'subscribe-and-open#post');
   expect(transfer.route.contextRef).toBe('context.third-party-payment');
@@ -190,7 +237,6 @@ it('signs commodity orders directly and from a quotation while keeping the total
   const { document, snapshot, flow } = await loadExample('commodity-rfp');
   for (const [kind, sourceRef, targetRef] of [
     ['references', 'proposal.quotation', 'role.price-calculator'],
-    ['plays_role', 'thing.pricing-engine', 'role.price-calculator'],
     ['references', 'confirmation.payment', 'role.payment-proof'],
     ['plays_role', 'role.express-payment', 'role.payment-proof'],
     ['references', 'evidence.dispatch-note', 'role.warehouse'],
@@ -285,11 +331,6 @@ it('branches after membership activation and refunds only the original payment d
       expect.objectContaining({
         kind: 'references',
         sourceRef: 'request.activation',
-        targetRef: 'role.entitlement-calculator',
-      }),
-      expect.objectContaining({
-        kind: 'plays_role',
-        sourceRef: 'thing.entitlement-engine',
         targetRef: 'role.entitlement-calculator',
       }),
       ...['contract.membership', 'contract.auto-renewal'].map((sourceRef) =>
@@ -499,7 +540,9 @@ it('aggregates distinct outcomes per target and locks the quarter with its own r
   );
   expect(
     routes.filter(({ method }) => method === 'POST').map(({ path }) => path),
-  ).toEqual(['/achievements']);
+  ).toEqual([
+    '/performance-agreements/{contractId}/confirmations/achievements',
+  ]);
   const schema = operationFor(snapshot, receipt.route.id).requestBody!.content[
     'application/json'
   ]!.schema;
