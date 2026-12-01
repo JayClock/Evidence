@@ -1,0 +1,19 @@
+{
+  "type": "rule",
+  "id": "rule.quarter-request",
+  "kind": "derivation",
+  "label": "季度指标确认记录对应的申请编号",
+  "description": "季度指标确认记录对应的申请编号",
+  "contextRef": "context.performance-contract",
+  "bindings": {
+    "goal": {
+      "ref": "request.quarterly-target"
+    }
+  },
+  "expression": "goal.id",
+  "resultType": "id",
+  "target": {
+    "entityRef": "confirmation.quarterly-target",
+    "attribute": "request_id"
+  }
+}

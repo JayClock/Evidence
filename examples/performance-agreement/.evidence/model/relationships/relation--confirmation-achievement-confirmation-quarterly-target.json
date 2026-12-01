@@ -1,0 +1,16 @@
+{
+  "type": "relationship",
+  "id": "relation.confirmation.achievement-confirmation.quarterly-target",
+  "kind": "references",
+  "sourceRef": "confirmation.achievement",
+  "targetRef": "confirmation.quarterly-target",
+  "label": "每份验收成果可计入已确认的季度指标",
+  "sourceCardinality": {
+    "min": 0,
+    "max": "many"
+  },
+  "targetCardinality": {
+    "min": 1,
+    "max": 1
+  }
+}

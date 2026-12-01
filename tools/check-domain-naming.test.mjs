@@ -33,7 +33,7 @@ function fixture(t) {
     ['sprint-delivery', 11],
     ['video-vip-membership', 15],
     ['freight-dispatch', 27],
-    ['performance-agreement', 12],
+    ['performance-agreement', 14],
   ]) {
     mkdirSync(join(entity(name, 0), '..'), { recursive: true });
     for (let i = 1; i <= count; i++) write(name, i, '买方（Buyer）');
@@ -50,7 +50,7 @@ test('checks all seven teaching workspaces and supports selecting a single works
   const { run } = fixture(t);
   const result = run();
   assert.equal(result.status, 0, result.stderr);
-  assert.equal(result.stdout, 'PASS: 124 entities verified\n');
+  assert.equal(result.stdout, 'PASS: 126 entities verified\n');
   assert.equal(result.stderr, '');
   const scoped = run('--workspace', 'examples/column-subscription');
   assert.equal(scoped.status, 0, scoped.stderr);

@@ -1,11 +1,11 @@
 meta {
   name: credit-quarter-and-year#unreviewed-lock
   type: http
-  seq: 5
+  seq: 7
 }
 
 post {
-  url: {{host}}/performance-agreements/{{capture_1_1_1}}/quarterly-targets/{{capture_1_3_1}}/confirmation
+  url: {{host}}/performance-agreements/{{capture_1_1_1}}/quarterly-targets/{{capture_1_3_1}}/confirmation/quarter-lock
   body: json
   auth: none
 }
@@ -13,7 +13,7 @@ post {
 headers {
   Content-Type: application/json
   x-evidence-role: role.reviewer
-  x-evidence-asof: {{asOf_4}}
+  x-evidence-asof: {{asOf_5}}
 }
 
 body:json {

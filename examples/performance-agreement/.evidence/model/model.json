@@ -3,7 +3,7 @@
   "schemaVersion": "7.0",
   "id": "performance-agreement",
   "name": "组织内部绩效协议",
-  "description": "年度与季度目标按已验收项目数考核。同一成果只登记一次，复核回执是季度锁账的依据。",
+  "description": "季度和年度指标分别签认，同一成果按两份确认归集，季度凭独立复核回执锁账。",
   "version": "1.0.0",
   "ruleLanguage": "CEL",
   "entryContextRefs": [

@@ -1,0 +1,19 @@
+{
+  "type": "rule",
+  "id": "rule.annual-request",
+  "kind": "derivation",
+  "label": "年度指标确认记录对应的申请编号",
+  "description": "年度指标确认记录对应的申请编号",
+  "contextRef": "context.performance-contract",
+  "bindings": {
+    "goal": {
+      "ref": "request.annual-target"
+    }
+  },
+  "expression": "goal.id",
+  "resultType": "id",
+  "target": {
+    "entityRef": "confirmation.annual-target",
+    "attribute": "request_id"
+  }
+}

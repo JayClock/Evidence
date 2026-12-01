@@ -3,7 +3,7 @@
   "id": "request.quarterly-target",
   "category": "evidence",
   "kind": "fulfillment_request",
-  "label": "季度成果指标（Quarterly Outcome Target）",
+  "label": "季度指标申请（Quarterly Target Request）",
   "contextRef": "context.performance-contract",
   "responsibleRoleRef": "role.goal-owner",
   "fulfillmentAction": "登记达到季度指标的项目成果",

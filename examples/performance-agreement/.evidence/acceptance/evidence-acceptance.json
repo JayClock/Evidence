@@ -162,7 +162,7 @@
             "ref": "credit-quarter-and-year#annual",
             "responseSchema": {
               "additionalProperties": false,
-              "description": "发起年度成果指标（Annual Outcome Target），开启一个有截止时间的履约窗口",
+              "description": "发起年度指标申请（Annual Target Request），开启一个有截止时间的履约窗口",
               "examples": [
                 {
                   "_links": {
@@ -280,7 +280,7 @@
             "ref": "credit-quarter-and-year#quarter",
             "responseSchema": {
               "additionalProperties": false,
-              "description": "发起季度成果指标（Quarterly Outcome Target），开启一个有截止时间的履约窗口",
+              "description": "发起季度指标申请（Quarterly Target Request），开启一个有截止时间的履约窗口",
               "examples": [
                 {
                   "_links": {
@@ -394,27 +394,20 @@
           },
           {
             "actingRoleRef": "role.reviewer",
-            "asOf": "2026-03-25T09:00:00Z",
+            "asOf": "2026-01-02T09:00:00Z",
             "assertions": {
-              "$[\"confirmed_at\"]": "2026-03-25T09:00:00Z",
-              "$[\"id\"]": "credit-quarter-and-year-achieved",
-              "$[\"outcome_id\"]": "warehouse-handover",
-              "$[\"request_ids\"]": [
-                "credit-quarter-and-year-quarter",
-                "credit-quarter-and-year-annual"
-              ]
+              "$[\"confirmed_at\"]": "2026-01-02T09:00:00Z",
+              "$[\"id\"]": "credit-quarter-and-year-annual-confirmed",
+              "$[\"request_id\"]": "credit-quarter-and-year-annual"
             },
             "captures": {},
             "inputs": {
-              "id": "credit-quarter-and-year-achieved",
-              "outcome_id": "warehouse-handover",
-              "request_ids": [
-                "credit-quarter-and-year-quarter",
-                "credit-quarter-and-year-annual"
-              ]
+              "id": "credit-quarter-and-year-annual-confirmed"
             },
-            "parameters": {},
-            "ref": "credit-quarter-and-year#achieved",
+            "parameters": {
+              "contractId": "capture_1_0"
+            },
+            "ref": "credit-quarter-and-year#annual-confirmed",
             "responseSchema": {
               "additionalProperties": false,
               "description": "读取资源详情",
@@ -422,16 +415,12 @@
                 {
                   "_links": {
                     "self": {
-                      "href": "/achievements/{achievementId}"
+                      "href": "/annual-targets/{annualTargetId}"
                     }
                   },
-                  "confirmed_at": "2026-03-25T09:00:00Z",
-                  "id": "credit-quarter-and-year-achieved",
-                  "outcome_id": "warehouse-handover",
-                  "request_ids": [
-                    "credit-quarter-and-year-quarter",
-                    "credit-quarter-and-year-annual"
-                  ]
+                  "confirmed_at": "2026-01-02T09:00:00Z",
+                  "id": "credit-quarter-and-year-annual-confirmed",
+                  "request_id": "credit-quarter-and-year-annual"
                 }
               ],
               "properties": {
@@ -472,11 +461,231 @@
                   "x-evidence-caller-input": true,
                   "x-evidence-origin": "caller"
                 },
+                "request_id": {
+                  "description": "年度指标申请编号",
+                  "readOnly": true,
+                  "type": "string",
+                  "x-evidence-caller-input": false,
+                  "x-evidence-derived-by-rule": "rule.annual-request",
+                  "x-evidence-origin": "derived",
+                  "x-evidence-rule": "rule.annual-request"
+                }
+              },
+              "required": [
+                "id",
+                "confirmed_at",
+                "request_id",
+                "_links"
+              ],
+              "type": "object"
+            },
+            "route": {
+              "method": "POST",
+              "path": "/performance-agreements/{contractId}/annual-target/confirmation"
+            },
+            "status": 201
+          },
+          {
+            "actingRoleRef": "role.reviewer",
+            "asOf": "2026-01-02T09:00:00Z",
+            "assertions": {
+              "$[\"confirmed_at\"]": "2026-01-02T09:00:00Z",
+              "$[\"id\"]": "credit-quarter-and-year-quarter-confirmed",
+              "$[\"request_id\"]": "credit-quarter-and-year-quarter"
+            },
+            "captures": {},
+            "inputs": {
+              "id": "credit-quarter-and-year-quarter-confirmed"
+            },
+            "parameters": {
+              "contractId": "capture_1_0",
+              "targetId": "capture_4_0"
+            },
+            "ref": "credit-quarter-and-year#quarter-confirmed",
+            "responseSchema": {
+              "additionalProperties": false,
+              "description": "读取资源详情",
+              "examples": [
+                {
+                  "_links": {
+                    "self": {
+                      "href": "/quarterly-targets/{quarterlyTargetId}"
+                    }
+                  },
+                  "confirmed_at": "2026-01-02T09:00:00Z",
+                  "id": "credit-quarter-and-year-quarter-confirmed",
+                  "request_id": "credit-quarter-and-year-quarter"
+                }
+              ],
+              "properties": {
+                "_links": {
+                  "additionalProperties": {
+                    "properties": {
+                      "href": {
+                        "type": "string"
+                      },
+                      "method": {
+                        "type": "string"
+                      },
+                      "templated": {
+                        "type": "boolean"
+                      }
+                    },
+                    "required": [
+                      "href"
+                    ],
+                    "type": "object"
+                  },
+                  "required": [
+                    "self"
+                  ],
+                  "type": "object"
+                },
+                "confirmed_at": {
+                  "description": "确认时间",
+                  "format": "date-time",
+                  "readOnly": true,
+                  "type": "string",
+                  "x-evidence-caller-input": false,
+                  "x-evidence-origin": "service-time"
+                },
+                "id": {
+                  "description": "凭证编号",
+                  "type": "string",
+                  "x-evidence-caller-input": true,
+                  "x-evidence-origin": "caller"
+                },
+                "request_id": {
+                  "description": "季度指标申请编号",
+                  "readOnly": true,
+                  "type": "string",
+                  "x-evidence-caller-input": false,
+                  "x-evidence-derived-by-rule": "rule.quarter-request",
+                  "x-evidence-origin": "derived",
+                  "x-evidence-rule": "rule.quarter-request"
+                }
+              },
+              "required": [
+                "id",
+                "confirmed_at",
+                "request_id",
+                "_links"
+              ],
+              "type": "object"
+            },
+            "route": {
+              "method": "POST",
+              "path": "/performance-agreements/{contractId}/quarterly-targets/{targetId}/confirmation/quarterly-target"
+            },
+            "status": 201
+          },
+          {
+            "actingRoleRef": "role.reviewer",
+            "asOf": "2026-03-25T09:00:00Z",
+            "assertions": {
+              "$[\"annual_confirmation_id\"]": "credit-quarter-and-year-annual-confirmed",
+              "$[\"confirmed_at\"]": "2026-03-25T09:00:00Z",
+              "$[\"id\"]": "credit-quarter-and-year-achieved",
+              "$[\"outcome_id\"]": "warehouse-handover",
+              "$[\"quarter_confirmation_id\"]": "credit-quarter-and-year-quarter-confirmed",
+              "$[\"request_ids\"]": [
+                "credit-quarter-and-year-quarter",
+                "credit-quarter-and-year-annual"
+              ]
+            },
+            "captures": {},
+            "inputs": {
+              "id": "credit-quarter-and-year-achieved",
+              "outcome_id": "warehouse-handover",
+              "request_ids": [
+                "credit-quarter-and-year-quarter",
+                "credit-quarter-and-year-annual"
+              ]
+            },
+            "parameters": {},
+            "ref": "credit-quarter-and-year#achieved",
+            "responseSchema": {
+              "additionalProperties": false,
+              "description": "读取资源详情",
+              "examples": [
+                {
+                  "_links": {
+                    "self": {
+                      "href": "/achievements/{achievementId}"
+                    }
+                  },
+                  "annual_confirmation_id": "credit-quarter-and-year-annual-confirmed",
+                  "confirmed_at": "2026-03-25T09:00:00Z",
+                  "id": "credit-quarter-and-year-achieved",
+                  "outcome_id": "warehouse-handover",
+                  "quarter_confirmation_id": "credit-quarter-and-year-quarter-confirmed",
+                  "request_ids": [
+                    "credit-quarter-and-year-quarter",
+                    "credit-quarter-and-year-annual"
+                  ]
+                }
+              ],
+              "properties": {
+                "_links": {
+                  "additionalProperties": {
+                    "properties": {
+                      "href": {
+                        "type": "string"
+                      },
+                      "method": {
+                        "type": "string"
+                      },
+                      "templated": {
+                        "type": "boolean"
+                      }
+                    },
+                    "required": [
+                      "href"
+                    ],
+                    "type": "object"
+                  },
+                  "required": [
+                    "self"
+                  ],
+                  "type": "object"
+                },
+                "annual_confirmation_id": {
+                  "description": "年度指标确认编号",
+                  "readOnly": true,
+                  "type": "string",
+                  "x-evidence-caller-input": false,
+                  "x-evidence-derived-by-rule": "rule.achievement-annual",
+                  "x-evidence-origin": "derived",
+                  "x-evidence-rule": "rule.achievement-annual"
+                },
+                "confirmed_at": {
+                  "description": "确认时间",
+                  "format": "date-time",
+                  "readOnly": true,
+                  "type": "string",
+                  "x-evidence-caller-input": false,
+                  "x-evidence-origin": "service-time"
+                },
+                "id": {
+                  "description": "凭证编号",
+                  "type": "string",
+                  "x-evidence-caller-input": true,
+                  "x-evidence-origin": "caller"
+                },
                 "outcome_id": {
                   "description": "已验收的业务成果编号",
                   "type": "string",
                   "x-evidence-caller-input": true,
                   "x-evidence-origin": "caller"
+                },
+                "quarter_confirmation_id": {
+                  "description": "季度指标确认编号",
+                  "readOnly": true,
+                  "type": "string",
+                  "x-evidence-caller-input": false,
+                  "x-evidence-derived-by-rule": "rule.achievement-quarter",
+                  "x-evidence-origin": "derived",
+                  "x-evidence-rule": "rule.achievement-quarter"
                 },
                 "request_ids": {
                   "description": "共同核销的指标申请编号",
@@ -491,6 +700,8 @@
                 "confirmed_at",
                 "outcome_id",
                 "request_ids",
+                "annual_confirmation_id",
+                "quarter_confirmation_id",
                 "_links"
               ],
               "type": "object"
@@ -518,7 +729,7 @@
             "ref": "credit-quarter-and-year#unreviewed-lock",
             "route": {
               "method": "POST",
-              "path": "/performance-agreements/{contractId}/quarterly-targets/{targetId}/confirmation"
+              "path": "/performance-agreements/{contractId}/quarterly-targets/{targetId}/confirmation/quarter-lock"
             },
             "status": 409
           },
@@ -533,7 +744,7 @@
               "$[\"started_at\"]": "2026-03-28T09:00:00Z"
             },
             "captures": {
-              "capture_6_0": "$.id"
+              "capture_8_0": "$.id"
             },
             "inputs": {
               "achievement_id": "credit-quarter-and-year-achieved",
@@ -652,7 +863,7 @@
             },
             "parameters": {
               "contractId": "capture_1_0",
-              "reviewId": "capture_6_0"
+              "reviewId": "capture_8_0"
             },
             "ref": "credit-quarter-and-year#reviewed",
             "responseSchema": {
@@ -822,7 +1033,7 @@
             },
             "route": {
               "method": "POST",
-              "path": "/performance-agreements/{contractId}/quarterly-targets/{targetId}/confirmation"
+              "path": "/performance-agreements/{contractId}/quarterly-targets/{targetId}/confirmation/quarter-lock"
             },
             "status": 201
           }

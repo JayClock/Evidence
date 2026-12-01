@@ -351,7 +351,7 @@ it('carries actual unloading time through signoff, settlement and invoicing in b
 });
 
 it('aggregates distinct outcomes per target and locks the quarter with its own review receipt', async () => {
-  const { snapshot, flow, evaluate } = await loadExample(
+  const { document, snapshot, flow, evaluate } = await loadExample(
     'performance-agreement',
   );
   const journey = flow('credit-quarter-and-year');
@@ -380,8 +380,28 @@ it('aggregates distinct outcomes per target and locks the quarter with its own r
     type: 'array',
     uniqueItems: true,
   });
-  const fact = { ...receipt.inputs, confirmed_at: receipt.asOf };
-  for (const target of [quarter, annual]) {
+  const confirmedQuarter = step(journey, `${journey.id}#quarter-confirmed`);
+  const confirmedYear = step(journey, `${journey.id}#annual-confirmed`);
+  expect(
+    document.relationships
+      .filter(({ sourceRef }) => sourceRef === 'confirmation.achievement')
+      .map(({ targetRef }) => targetRef)
+      .sort(),
+  ).toEqual(['confirmation.annual-target', 'confirmation.quarterly-target']);
+  const fact = {
+    ...receipt.inputs,
+    confirmed_at: receipt.asOf,
+    quarter_confirmation_id: confirmedQuarter.inputs.id,
+    annual_confirmation_id: confirmedYear.inputs.id,
+  };
+  for (const [target, ack, field] of [
+    [quarter, confirmedQuarter, 'quarter_confirmation_id'],
+    [annual, confirmedYear, 'annual_confirmation_id'],
+  ] as const) {
+    expect(ack.route.requestRef).toBe(target.route.entityRef);
+    expect(ack.assertions['$["request_id"]']).toBe(target.inputs.id);
+    expect(receipt.assertions[`$["${field}"]`]).toBe(ack.inputs.id);
+    expect(receipt.inputs).not.toHaveProperty(field);
     expect(routes).toContainEqual(
       expect.objectContaining({
         method: 'GET',
@@ -397,11 +417,22 @@ it('aggregates distinct outcomes per target and locks the quarter with its own r
     const completed = (other: Record<string, unknown>) =>
       evaluate(
         `rule.${target.route.entityRef}-completed`,
-        { goal, receipts: [fact, { ...fact, ...other }] },
+        {
+          goal,
+          confirmed: {
+            id: ack.inputs.id,
+            request_id: target.inputs.id,
+            confirmed_at: ack.asOf,
+          },
+          receipts: [fact, { ...fact, ...other }],
+        },
         receipt.asOf,
       );
     expect(completed({ outcome_id: 'second-handover' })).toBe(true);
     expect(completed({})).toBe(false);
+    expect(
+      completed({ outcome_id: 'wrong-confirmation', [field]: 'other' }),
+    ).toBe(false);
     expect(
       completed({ outcome_id: 'different-goal', request_ids: ['other'] }),
     ).toBe(false);

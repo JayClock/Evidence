@@ -1,13 +1,13 @@
 {
   "type": "relationship",
-  "id": "relation.confirmation.achievement-request.quarterly-target",
+  "id": "relation.confirmation.quarterly-target-request.quarterly-target",
   "kind": "references",
-  "sourceRef": "confirmation.achievement",
+  "sourceRef": "confirmation.quarterly-target",
   "targetRef": "request.quarterly-target",
-  "label": "对本次申请出具回执",
+  "label": "签认本次季度指标",
   "sourceCardinality": {
     "min": 0,
-    "max": "many"
+    "max": 1
   },
   "targetCardinality": {
     "min": 1,

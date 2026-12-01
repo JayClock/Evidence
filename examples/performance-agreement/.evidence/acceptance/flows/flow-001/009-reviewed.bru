@@ -1,11 +1,11 @@
 meta {
   name: credit-quarter-and-year#reviewed
   type: http
-  seq: 7
+  seq: 9
 }
 
 post {
-  url: {{host}}/performance-agreements/{{capture_1_1_1}}/quarter-reviews/{{capture_1_6_1}}/confirmation
+  url: {{host}}/performance-agreements/{{capture_1_1_1}}/quarter-reviews/{{capture_1_8_1}}/confirmation
   body: json
   auth: none
 }
@@ -13,7 +13,7 @@ post {
 headers {
   Content-Type: application/json
   x-evidence-role: role.goal-owner
-  x-evidence-asof: {{asOf_6}}
+  x-evidence-asof: {{asOf_7}}
 }
 
 body:json {

@@ -3,7 +3,7 @@
   "id": "confirmation.achievement",
   "category": "evidence",
   "kind": "fulfillment_confirmation",
-  "label": "项目成果验收凭证（Achievement Receipt）",
+  "label": "成果验收确认（Achievement Acceptance）",
   "contextRef": "context.performance-contract",
   "responsibleRoleRef": "role.reviewer",
   "attributes": [
@@ -36,6 +36,22 @@
       "meaning": "共同核销的指标申请编号",
       "valueType": "list",
       "required": true
+    },
+    {
+      "name": "annual_confirmation_id",
+      "label": "年度指标确认编号",
+      "meaning": "年度指标确认编号",
+      "valueType": "id",
+      "required": true,
+      "derivedByRuleRef": "rule.achievement-annual"
+    },
+    {
+      "name": "quarter_confirmation_id",
+      "label": "季度指标确认编号",
+      "meaning": "季度指标确认编号",
+      "valueType": "id",
+      "required": true,
+      "derivedByRuleRef": "rule.achievement-quarter"
     }
   ]
 }

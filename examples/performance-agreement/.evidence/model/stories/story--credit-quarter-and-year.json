@@ -64,16 +64,50 @@
       }
     },
     {
-      "id": "achieved",
+      "id": "annual-confirmed",
       "sequence": 4,
       "actorRef": "role.reviewer",
-      "activity": "一次登记并标明两个考核指标",
+      "activity": "确认年度指标及考核范围",
+      "workObjectRef": "confirmation.annual-target",
+      "targetActorRef": "role.goal-owner",
+      "asOf": "2026-01-02T09:00:00Z",
+      "basedOn": [
+        "annual"
+      ],
+      "values": {
+        "id": "credit-quarter-and-year-annual-confirmed",
+        "request_id": "credit-quarter-and-year-annual",
+        "confirmed_at": "2026-01-02T09:00:00Z"
+      }
+    },
+    {
+      "id": "quarter-confirmed",
+      "sequence": 5,
+      "actorRef": "role.reviewer",
+      "activity": "确认季度指标及考核范围",
+      "workObjectRef": "confirmation.quarterly-target",
+      "targetActorRef": "role.goal-owner",
+      "asOf": "2026-01-02T09:00:00Z",
+      "basedOn": [
+        "quarter"
+      ],
+      "values": {
+        "id": "credit-quarter-and-year-quarter-confirmed",
+        "request_id": "credit-quarter-and-year-quarter",
+        "confirmed_at": "2026-01-02T09:00:00Z"
+      }
+    },
+    {
+      "id": "achieved",
+      "sequence": 6,
+      "actorRef": "role.reviewer",
+      "activity": "凭季度与年度两份指标确认登记同一项成果",
       "workObjectRef": "confirmation.achievement",
       "targetActorRef": "role.goal-owner",
       "asOf": "2026-03-25T09:00:00Z",
       "basedOn": [
-        "quarter",
-        "annual"
+        "quarter-confirmed",
+        "annual-confirmed"
       ],
       "values": {
         "id": "credit-quarter-and-year-achieved",
@@ -82,12 +116,14 @@
           "credit-quarter-and-year-quarter",
           "credit-quarter-and-year-annual"
         ],
-        "confirmed_at": "2026-03-25T09:00:00Z"
+        "confirmed_at": "2026-03-25T09:00:00Z",
+        "annual_confirmation_id": "credit-quarter-and-year-annual-confirmed",
+        "quarter_confirmation_id": "credit-quarter-and-year-quarter-confirmed"
       }
     },
     {
       "id": "unreviewed-lock",
-      "sequence": 5,
+      "sequence": 7,
       "actorRef": "role.reviewer",
       "activity": "尝试在复核前锁账",
       "workObjectRef": "confirmation.quarter-lock",
@@ -111,7 +147,7 @@
     },
     {
       "id": "review",
-      "sequence": 6,
+      "sequence": 8,
       "actorRef": "role.reviewer",
       "activity": "申请核对本季度的成果归属",
       "workObjectRef": "request.quarter-review",
@@ -131,7 +167,7 @@
     },
     {
       "id": "reviewed",
-      "sequence": 7,
+      "sequence": 9,
       "actorRef": "role.goal-owner",
       "activity": "核对项目成果并签发复核回执",
       "workObjectRef": "confirmation.quarter-review",
@@ -148,7 +184,7 @@
     },
     {
       "id": "lock",
-      "sequence": 8,
+      "sequence": 10,
       "actorRef": "role.reviewer",
       "activity": "依据复核回执确认季度锁账",
       "workObjectRef": "confirmation.quarter-lock",

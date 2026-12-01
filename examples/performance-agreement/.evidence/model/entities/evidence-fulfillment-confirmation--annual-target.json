@@ -1,0 +1,35 @@
+{
+  "type": "entity",
+  "id": "confirmation.annual-target",
+  "category": "evidence",
+  "kind": "fulfillment_confirmation",
+  "label": "年度指标确认（Annual Target Confirmation）",
+  "contextRef": "context.performance-contract",
+  "responsibleRoleRef": "role.reviewer",
+  "attributes": [
+    {
+      "name": "id",
+      "label": "凭证编号",
+      "meaning": "凭证编号",
+      "valueType": "id",
+      "required": true
+    },
+    {
+      "name": "confirmed_at",
+      "label": "确认时间",
+      "meaning": "确认时间",
+      "valueType": "timestamp",
+      "required": true,
+      "keyData": true,
+      "timeRole": "occurrence"
+    },
+    {
+      "name": "request_id",
+      "label": "年度指标申请编号",
+      "meaning": "年度指标申请编号",
+      "valueType": "id",
+      "required": true,
+      "derivedByRuleRef": "rule.annual-request"
+    }
+  ]
+}

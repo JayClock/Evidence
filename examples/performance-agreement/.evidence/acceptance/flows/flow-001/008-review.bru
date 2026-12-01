@@ -1,7 +1,7 @@
 meta {
   name: credit-quarter-and-year#review
   type: http
-  seq: 6
+  seq: 8
 }
 
 post {
@@ -13,7 +13,7 @@ post {
 headers {
   Content-Type: application/json
   x-evidence-role: role.reviewer
-  x-evidence-asof: {{asOf_5}}
+  x-evidence-asof: {{asOf_6}}
 }
 
 body:json {
@@ -25,7 +25,7 @@ body:json {
 }
 
 vars:post-response {
-  capture_1_6_1: res.body?.id
+  capture_1_8_1: res.body?.id
 }
 
 assert {
