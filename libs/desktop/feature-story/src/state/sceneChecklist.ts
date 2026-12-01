@@ -82,6 +82,8 @@ export function sceneChecklist(
             !pair.contract ||
             !facts.rightHolder ||
             !facts.obligor ||
+            !facts.action ||
+            subjects.length === 0 ||
             completionRules.length === 0,
           subjectMatters: [...new Set(subjects)],
           completionRules,

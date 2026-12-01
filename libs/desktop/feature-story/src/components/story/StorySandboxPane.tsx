@@ -92,6 +92,7 @@ export const StorySandboxPane = ({
       )}
       {availableForks.map(({ flow, step: firstStep }) => (
         <Button
+          variant="default"
           key={flow.flowId}
           className="self-start"
           aria-label={`切换至违约处置分支「${flow.flowTitle}」`}
@@ -126,6 +127,7 @@ export const StorySandboxPane = ({
         <>
           {branchFlow && (
             <Button
+              variant="default"
               className="self-start"
               onClick={() =>
                 onPlayBranch(branchFlow.flowId, promotedBranch.step)

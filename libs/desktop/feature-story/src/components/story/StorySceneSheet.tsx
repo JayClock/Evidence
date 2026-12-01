@@ -181,7 +181,11 @@ export const StorySceneSheet = ({
             className="flex flex-col gap-1 border-s-2 border-border ps-3"
           >
             <h4 className="font-medium">
-              ✓ 前置履约请求已关联 ({request.label})
+              ✓{' '}
+              {activity.fulfillment?.phase === 'request'
+                ? '本步履约请求'
+                : '前置履约请求已关联'}{' '}
+              ({request.label})
               {request.isGap ? (
                 <small className="ms-2 text-muted-foreground">待补齐</small>
               ) : null}

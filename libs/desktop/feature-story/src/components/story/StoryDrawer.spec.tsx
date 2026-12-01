@@ -195,9 +195,11 @@ describe('StoryDrawer', () => {
         name: /经办方：供货方.*要求采购方验收交付成果.*《交付请求》.*接收方：采购方/,
       }),
     ).toBeVisible();
-    expect(
-      screen.getByRole('region', { name: '前置检查与归属确认' }),
-    ).toHaveTextContent('待采购方落实交付确认');
+    const checks = screen.getByRole('region', { name: '前置检查与归属确认' });
+    expect(checks).toHaveTextContent('待采购方落实交付确认');
+    expect(checks).toHaveTextContent('本步履约请求 (交付请求)');
+    expect(checks).toHaveTextContent('标的物：待明确');
+    expect(checks).toHaveClass('bg-warning-subtle');
     expect(screen.getByRole('article', { name: '业务单据' })).toHaveTextContent(
       '交付请求',
     );
@@ -205,6 +207,9 @@ describe('StoryDrawer', () => {
     expect(
       screen.getByRole('heading', { name: /《交付确认》.*义务方：采购方/ }),
     ).toBeVisible();
+    expect(
+      screen.getByRole('region', { name: '前置检查与归属确认' }),
+    ).toHaveTextContent('前置履约请求已关联 (交付请求)');
     fireEvent.mouseDown(screen.getByRole('tab', { name: '节点详情' }), {
       button: 0,
     });
