@@ -7,6 +7,7 @@ import { PATCH_BUSINESS_LABELS } from '../../state/patchBusinessChanges';
 import type { PatchReview } from '../../state/usePatchReview';
 
 export interface InlinePatchCardProps {
+  devMode: boolean;
   review: PatchReview;
   onAccept: () => void;
   onRevert: () => void;
@@ -34,13 +35,14 @@ const OperatorStep = ({ transaction }: { transaction: ModelTransaction }) => {
   const label = modelOperatorLabel(transaction.operator);
   return (
     <>
-      <strong>{label}</strong>
+      <strong>{label}</strong> <code>{transaction.operator}</code>
       {transaction.rationale !== label && <> · {transaction.rationale}</>}
     </>
   );
 };
 
 export const InlinePatchCard = ({
+  devMode,
   review,
   onAccept,
   onRevert,
@@ -50,7 +52,11 @@ export const InlinePatchCard = ({
   focusOnMount = false,
 }: InlinePatchCardProps) => {
   const { transactions } = review;
-  const origin = reviewOrigin[transactions[0].source];
+  const source = transactions[0].source;
+  const origin =
+    source === 'ui' && transactions[0].operator !== 'record_breach_outcome'
+      ? { label: '模型修改复核', title: '业务关系已更新' }
+      : reviewOrigin[source];
   const { addedCount, removedCount, modifiedCount, keyDataChangedCount } =
     review.counts;
   const changed =
@@ -91,7 +97,9 @@ export const InlinePatchCard = ({
               <Count label="新增" count={addedCount} />
               <Count label="修改" count={modifiedCount} />
               <Count label="删除" count={removedCount} />
-              <Count label="核心要素" count={keyDataChangedCount} />
+              {devMode && (
+                <Count label="核心要素" count={keyDataChangedCount} />
+              )}
             </>
           ) : (
             <Badge>结构未变</Badge>
@@ -99,24 +107,33 @@ export const InlinePatchCard = ({
         </span>
       </div>
 
-      {transactions.length === 1 ? (
-        <p className="mt-1 leading-relaxed text-secondary-foreground select-text">
-          <OperatorStep transaction={transactions[0]} />
+      {!devMode && transactions.length === 1 && (
+        <p className="mt-1 text-secondary-foreground">
+          {transactions[0].source === 'ui' &&
+          transactions[0].operator === 'record_breach_outcome'
+            ? transactions[0].rationale
+            : modelOperatorLabel(transactions[0].operator)}
         </p>
-      ) : (
-        <details className="mt-1 leading-relaxed text-secondary-foreground">
-          <summary className="cursor-pointer font-medium">
-            共 {transactions.length} 步算子变更
-          </summary>
-          <ol className="mt-1 list-decimal pl-5 select-text">
-            {transactions.map((transaction, index) => (
-              <li key={index}>
-                <OperatorStep transaction={transaction} />
-              </li>
-            ))}
-          </ol>
-        </details>
       )}
+      {devMode &&
+        (transactions.length === 1 ? (
+          <p className="mt-1 leading-relaxed text-secondary-foreground select-text">
+            <OperatorStep transaction={transactions[0]} />
+          </p>
+        ) : (
+          <details className="mt-1 leading-relaxed text-secondary-foreground">
+            <summary className="cursor-pointer font-medium">
+              共 {transactions.length} 步算子变更
+            </summary>
+            <ol className="mt-1 list-decimal pl-5 select-text">
+              {transactions.map((transaction, index) => (
+                <li key={index}>
+                  <OperatorStep transaction={transaction} />
+                </li>
+              ))}
+            </ol>
+          </details>
+        ))}
 
       {review.businessChanges.length > 0 && (
         <div className="mt-2 flex flex-wrap gap-1" aria-label="业务变更">
@@ -140,6 +157,7 @@ export const InlinePatchCard = ({
                 <li key={id}>
                   <ObjectChip
                     id={id}
+                    caption={devMode ? id : (review.labels.get(id) ?? kind)}
                     change={change}
                     kind={kind}
                     locate={locate}
@@ -149,7 +167,8 @@ export const InlinePatchCard = ({
             )}
             {removed.map((id) => {
               const location = review.removedLocations.get(id);
-              const chip = <span className="line-through">− {id}</span>;
+              const caption = devMode ? id : (review.labels.get(id) ?? kind);
+              const chip = <span className="line-through">− {caption}</span>;
               return (
                 <li key={id}>
                   {location && onFocusEntity ? (
@@ -158,7 +177,7 @@ export const InlinePatchCard = ({
                       variant="outline"
                       size="xs"
                       className={removedStyle}
-                      aria-label={`定位已删除${kind} ${id} 的原位置`}
+                      aria-label={`定位已删除${kind} ${caption} 的原位置`}
                       onClick={() => onFocusEntity(location)}
                     >
                       {chip}
@@ -235,11 +254,13 @@ const removedStyle =
 
 const ObjectChip = ({
   id,
+  caption,
   change,
   kind,
   locate,
 }: {
   id: string;
+  caption: string;
   change: keyof typeof CHIP_STYLES;
   kind: '对象' | '关系';
   locate?: (id: string) => void;
@@ -249,17 +270,17 @@ const ObjectChip = ({
       size="xs"
       variant="outline"
       type="button"
-      aria-label={`定位修改${kind} ${id}`}
+      aria-label={`定位修改${kind} ${caption}`}
       onClick={() => locate(id)}
       className={cn(
         'inline-block rounded border px-1.5 py-0.5 text-[10px] hover:brightness-95',
         CHIP_STYLES[change],
       )}
     >
-      {CHIP_MARK[change]} {id}
+      {CHIP_MARK[change]} {caption}
     </Button>
   ) : (
     <Badge variant="outline" className={CHIP_STYLES[change]}>
-      {CHIP_MARK[change]} {id}
+      {CHIP_MARK[change]} {caption}
     </Badge>
   );

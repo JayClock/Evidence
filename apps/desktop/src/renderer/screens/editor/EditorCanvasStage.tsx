@@ -6,11 +6,9 @@ import {
   InlinePatchCard,
 } from '@evidence-poc/desktop-feature-agent';
 import {
-  DevOverlayProvider,
   CanvasViewport,
   type CanvasAiControls,
 } from '@evidence-poc/desktop-feature-canvas';
-import type { DeliveryHubController } from '@evidence-poc/desktop-feature-delivery';
 import type { EditorSessionState } from '../../state/useEditorSession';
 import type { EditorSurfaces } from './useEditorSurfaces';
 import type { EditorModeling } from './useEditorModeling';
@@ -25,7 +23,6 @@ export const EditorCanvasStage = ({
   modeling,
   playback,
   diagnostics,
-  delivery,
   quickMutate,
   problemsPanel,
 }: {
@@ -35,7 +32,6 @@ export const EditorCanvasStage = ({
   modeling: EditorModeling;
   playback: EditorPlayback;
   diagnostics: DiagnosticIndex;
-  delivery: Pick<DeliveryHubController, 'analysis' | 'stale'>;
   quickMutate?: CanvasQuickMutatorActions;
   problemsPanel: ReactNode;
 }) => {
@@ -154,75 +150,63 @@ export const EditorCanvasStage = ({
         </div>
       ) : null}
       <div className="relative min-h-0 flex-1">
-        <DevOverlayProvider
+        <CanvasViewport
           graph={state.graph}
-          enabled={devMode}
-          suspended={
-            navigation.flowHighlight !== null || patchReview.review !== null
+          layout={state.canvas.layout}
+          projection={state.canvas.projection}
+          focusedContractId={focusedContractId}
+          onFoldContext={foldContext}
+          onQuickMutate={quickMutate}
+          onDispatchIntent={modelActionsBlocked ? undefined : openAnchored}
+          onViewLedger={() => surfaces.workspaceView.setSurface('ledger')}
+          onInspect={() => {
+            surfaces.expandRightRail();
+            surfaces.setStoryTab('inspector');
+          }}
+          document={state.document}
+          viewMode={viewMode}
+          selection={state.selection}
+          playback={playback.controls}
+          flowHighlight={navigation.flowHighlight}
+          activeFlowStep={surfaces.activeFlowStep}
+          previewFlowStep={surfaces.previewFlowStep}
+          onSelectFlowStep={playback.chooseStep}
+          onPreviewFlowStep={surfaces.setPreviewFlowStep}
+          onClearFlow={surfaces.clearFlow}
+          focusRequest={focusRequest}
+          zoomCommand={zoomCommand}
+          viewportMemory={canvasMemory}
+          frameRequest={patchReview.review ? activeGlobal?.frameAddedIds : null}
+          onFrameComplete={clearFrame}
+          hud={(controls) => (
+            <CanvasFloatingHud
+              {...controls}
+              devMode={devMode}
+              hasSelection={state.selection.kind !== 'none'}
+              onClearSelection={() => state.session.clearSelection()}
+            />
+          )}
+          diagnostics={devMode ? diagnostics : undefined}
+          aiSession={aiSession}
+          onOpenIssues={(issues) => {
+            if (issues[0] === undefined) return;
+            layout.openProblemsWithIssue(issues[0].issueId);
+            focusIssue(issues[0]);
+          }}
+          overlay={patchReview.review?.overlay ?? null}
+          scope={scope}
+          scopeGroups={state.layout.contextGroups}
+          onScopeChange={changeScope}
+          onSelectNode={(id, additive) =>
+            additive
+              ? state.session.toggleSelectNode(id)
+              : state.session.select(id)
           }
-          stale={delivery.stale}
-          topology={delivery.analysis?.preview}
-          routes={delivery.analysis?.reviewRoutes}
-        >
-          <CanvasViewport
-            graph={state.graph}
-            layout={state.canvas.layout}
-            projection={state.canvas.projection}
-            focusedContractId={focusedContractId}
-            onFoldContext={foldContext}
-            onQuickMutate={quickMutate}
-            onDispatchIntent={modelActionsBlocked ? undefined : openAnchored}
-            onViewLedger={() => surfaces.workspaceView.setSurface('ledger')}
-            onInspect={() => {
-              surfaces.expandRightRail();
-              surfaces.setStoryTab('inspector');
-            }}
-            document={state.document}
-            viewMode={viewMode}
-            selection={state.selection}
-            playback={playback.controls}
-            flowHighlight={navigation.flowHighlight}
-            activeFlowStep={surfaces.activeFlowStep}
-            previewFlowStep={surfaces.previewFlowStep}
-            onSelectFlowStep={playback.chooseStep}
-            onPreviewFlowStep={surfaces.setPreviewFlowStep}
-            onClearFlow={surfaces.clearFlow}
-            focusRequest={focusRequest}
-            zoomCommand={zoomCommand}
-            viewportMemory={canvasMemory}
-            frameRequest={
-              patchReview.review ? activeGlobal?.frameAddedIds : null
-            }
-            onFrameComplete={clearFrame}
-            hud={(controls) => (
-              <CanvasFloatingHud
-                {...controls}
-                devMode={devMode}
-                hasSelection={state.selection.kind !== 'none'}
-                onClearSelection={() => state.session.clearSelection()}
-              />
-            )}
-            diagnostics={devMode ? diagnostics : undefined}
-            aiSession={aiSession}
-            onOpenIssues={(issues) => {
-              if (issues[0] === undefined) return;
-              layout.openProblemsWithIssue(issues[0].issueId);
-              focusIssue(issues[0]);
-            }}
-            overlay={patchReview.review?.overlay ?? null}
-            scope={scope}
-            scopeGroups={state.layout.contextGroups}
-            onScopeChange={changeScope}
-            onSelectNode={(id, additive) =>
-              additive
-                ? state.session.toggleSelectNode(id)
-                : state.session.select(id)
-            }
-            onSelectEdge={state.session.selectEdge}
-            onFocusArchitectureEdge={focusEdge}
-            onClearSelection={() => state.session.clearSelection()}
-          />
-        </DevOverlayProvider>
+          onSelectEdge={state.session.selectEdge}
+          onFocusArchitectureEdge={focusEdge}
+          onClearSelection={() => state.session.clearSelection()}
+        />
+
         {problemsPanel}
       </div>
       {patchReview.review && (
@@ -233,6 +217,7 @@ export const EditorCanvasStage = ({
           className="flex max-h-[40%] shrink-0 justify-center overflow-y-auto border-t border-border bg-background px-3 py-2"
         >
           <InlinePatchCard
+            devMode={devMode}
             review={patchReview.review}
             busy={agent.running || state.session.isDocumentLocked()}
             focusOnMount={patchReview.review.transactions[0].source === 'ui'}

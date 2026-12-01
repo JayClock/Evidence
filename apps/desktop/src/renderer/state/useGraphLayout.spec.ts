@@ -49,11 +49,11 @@ describe('useGraphLayout', () => {
     rerender({ ...initialProps });
     expect(result.current.layout).toBe(layout);
     expect(compute).toHaveBeenCalledOnce();
-    rerender({ graph, viewMode: 'expanded' });
-    expect(compute).toHaveBeenLastCalledWith(graph, 'expanded', undefined);
+    rerender({ graph, viewMode: 'simplified' });
+    expect(compute).toHaveBeenLastCalledWith(graph, 'simplified', undefined);
     const next = graphOf();
-    rerender({ graph: next, viewMode: 'expanded' });
-    expect(compute).toHaveBeenLastCalledWith(next, 'expanded', undefined);
+    rerender({ graph: next, viewMode: 'simplified' });
+    expect(compute).toHaveBeenLastCalledWith(next, 'simplified', undefined);
   });
 
   it('clears geometry on failure and recovers on the next graph', () => {

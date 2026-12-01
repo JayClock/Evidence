@@ -217,19 +217,14 @@ describe('NodeCard modes', () => {
       highlighted: false,
       onSelect: vi.fn(),
     };
-    const { rerender } = render(<NodeCard {...props} viewMode="standard" />);
+    render(<NodeCard {...props} viewMode="standard" />);
     expect(screen.getByLabelText(/^凭证时刻：/)).toHaveAttribute(
       'data-time-attribute',
       'created_at',
     );
     expect(screen.queryByText('待决')).toBeNull();
-    rerender(<NodeCard {...props} viewMode="expanded" />);
-    expect(screen.getByText('待决')).toHaveAttribute(
-      'data-key-data-source',
-      'needs-decision',
-    );
   });
-  it('distinguishes a rights window from a fixed confirmation stamp and exposes CEL guards', () => {
+  it('distinguishes a rights window from a fixed confirmation stamp and leaves CEL details to the inspector', () => {
     const document = createDesktopFixture();
     const layout = computeFulfillmentLayout(createDomainGraph(document));
     const summaries = summarizeCards(document);
@@ -260,18 +255,6 @@ describe('NodeCard modes', () => {
       ),
     ).not.toBeNull();
     expect(container.querySelector('[data-card-rule]')).toBeNull();
-    rerender(
-      <NodeCard
-        {...props}
-        viewMode="expanded"
-        node={layout.nodeById.get('evidence.request')!}
-        summary={summaries.get('evidence.request')!}
-      />,
-    );
-    expect(container.querySelector('[data-card-rule]')).toHaveAttribute(
-      'title',
-      expect.stringContaining('confirmation.confirmed_at'),
-    );
     rerender(
       <NodeCard
         {...props}
@@ -385,7 +368,7 @@ describe('NodeCard modes', () => {
     expect(screen.queryByText('异步等待')).toBeNull();
     rerender(
       <DevOverlayProvider graph={graph} enabled routes={routes} stale>
-        <NodeCard {...props} viewMode="expanded" />
+        <NodeCard {...props} />
       </DevOverlayProvider>,
     );
     expect(screen.getByText('API 待刷新')).toBeVisible();

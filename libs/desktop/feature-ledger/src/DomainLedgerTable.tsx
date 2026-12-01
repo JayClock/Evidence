@@ -21,6 +21,7 @@ const HEADER_HEIGHT = 40;
 const ROW_HEIGHT = 48;
 
 interface DomainLedgerTableProps {
+  devMode: boolean;
   ledger: ReturnType<typeof useEntityLedger>;
   selectedNodeId: string | null;
   onRevealOnGraph: (entityId: string) => void;
@@ -28,6 +29,7 @@ interface DomainLedgerTableProps {
 
 export const DomainLedgerTable = ({
   ledger,
+  devMode,
   selectedNodeId,
   onRevealOnGraph,
 }: DomainLedgerTableProps) => {
@@ -35,8 +37,8 @@ export const DomainLedgerTable = ({
   const categoryGroup = useId();
   const scrollRef = useRef<HTMLDivElement>(null);
   const columns = useMemo(
-    () => createLedgerColumns(onRevealOnGraph),
-    [onRevealOnGraph],
+    () => createLedgerColumns(onRevealOnGraph, devMode),
+    [onRevealOnGraph, devMode],
   );
   const table = useReactTable({
     data: rows,
@@ -94,8 +96,8 @@ export const DomainLedgerTable = ({
         </fieldset>
         <input
           type="search"
-          aria-label="搜索业务对象或规则"
-          placeholder="搜索业务对象或规则..."
+          aria-label={devMode ? '搜索业务对象或规则' : '搜索业务对象或条款'}
+          placeholder={devMode ? '搜索业务对象或规则…' : '搜索业务对象或条款…'}
           value={query}
           onChange={(event) => setQuery(event.target.value)}
           className="h-8 w-60 max-w-full rounded-md border border-border bg-surface px-2.5 text-[11px] text-foreground placeholder:text-muted-foreground focus-visible:border-primary focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
@@ -114,7 +116,9 @@ export const DomainLedgerTable = ({
           className="w-full table-fixed border-separate border-spacing-0 text-left text-xs text-foreground"
           style={{ minWidth: table.getTotalSize() }}
         >
-          <caption className="sr-only">业务对象与检查结果</caption>
+          <caption className="sr-only">
+            {devMode ? '业务对象与检查结果' : '业务字典'}
+          </caption>
           <colgroup>
             {leaves.map((column) => (
               <col
@@ -140,7 +144,7 @@ export const DomainLedgerTable = ({
                     scope="col"
                     className={cn(
                       'border-b border-border px-4 text-[11px] font-semibold text-muted-foreground',
-                      header.column.id === 'id' &&
+                      header.column.id === (devMode ? 'id' : 'label') &&
                         'sticky left-0 z-10 bg-background',
                     )}
                   >
@@ -176,7 +180,7 @@ export const DomainLedgerTable = ({
                   style={{ height: ROW_HEIGHT }}
                 >
                   {row.getVisibleCells().map((cell) => {
-                    const isId = cell.column.id === 'id';
+                    const isId = cell.column.id === (devMode ? 'id' : 'label');
                     const Cell = isId ? 'th' : 'td';
                     return (
                       <Cell

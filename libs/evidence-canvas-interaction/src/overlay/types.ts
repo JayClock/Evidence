@@ -58,6 +58,14 @@ export interface DevEdgeOverlay {
   };
 }
 
+export interface DevNodeOverlay {
+  readonly stabilityTier?: EvolutionStabilityTier;
+  readonly asyncWaitPoint: boolean;
+  readonly isSocket: boolean;
+  readonly isCalculator: boolean;
+  readonly routes: readonly ArchitectureRoute[];
+}
+
 export interface DevOverlaySnapshot {
   readonly contexts: ReadonlyMap<
     string,
@@ -69,16 +77,7 @@ export interface DevOverlaySnapshot {
       readonly summary: string;
     }
   >;
-  readonly nodes: ReadonlyMap<
-    string,
-    {
-      readonly stabilityTier?: EvolutionStabilityTier;
-      readonly asyncWaitPoint: boolean;
-      readonly isSocket: boolean;
-      readonly isCalculator: boolean;
-      readonly routes: readonly ArchitectureRoute[];
-    }
-  >;
+  readonly nodes: ReadonlyMap<string, DevNodeOverlay>;
   readonly edges: ReadonlyMap<string, DevEdgeOverlay>;
   readonly summary: {
     readonly serviceCount: number;

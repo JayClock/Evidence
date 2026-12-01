@@ -590,15 +590,13 @@ describe('EditorScreen', () => {
       container.querySelector('[data-node-id="evidence.contract"]'),
     ).not.toBeNull();
     expect(screen.getByText('业务对象 8')).toBeInTheDocument();
-    expect(
-      screen.getByText('选择画布上的业务对象查看属性。'),
-    ).toBeInTheDocument();
+    expect(screen.getByText('业务全景')).toBeInTheDocument();
     expect(screen.queryByLabelText('访谈内容')).toBeNull();
     expect(
       within(screen.getByRole('navigation', { name: '活动导轨' })).getAllByRole(
         'button',
       ),
-    ).toHaveLength(3);
+    ).toHaveLength(2);
     expect(screen.getByText('权责履约 1')).toBeInTheDocument();
     expect(screen.getByText('上下文 2')).toBeInTheDocument();
   });
@@ -639,7 +637,7 @@ describe('EditorScreen', () => {
     expect(pane).toHaveAttribute('inert');
     fireEvent.keyDown(window, { key: 'i', metaKey: true });
     expect(pane).not.toHaveAttribute('inert');
-    expect(pane).toHaveTextContent('选择画布上的业务对象查看属性。');
+    expect(pane).toHaveTextContent('业务全景');
   });
 
   it('opens the read-only ledger through Alt+L without dirtying the model or losing selection', async () => {
@@ -658,6 +656,9 @@ describe('EditorScreen', () => {
       within(inspector).getByRole('textbox', { name: '业务名称' }),
     ).toHaveValue('采购协议');
 
+    fireEvent.keyDown(node, { code: 'KeyL', key: 'l', altKey: true });
+    expect(screen.queryByRole('dialog')).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Dev Mode' }));
     fireEvent.keyDown(node, { key: 'l', code: 'KeyL', altKey: true });
     const ledger = screen.getByRole('dialog', {
       name: /核心要素台账 · 采购协议/,

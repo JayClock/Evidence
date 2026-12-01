@@ -1,3 +1,4 @@
+import type { DiagnosticIndex } from '@evidence-poc/desktop-feature-canvas';
 import { useMemo } from 'react';
 import { ChevronDown } from 'lucide-react';
 
@@ -23,12 +24,16 @@ const GROUPS = ['evidence', 'participant', 'role'] as const;
 type DirectoryCategory = (typeof GROUPS)[number];
 
 interface EntityDrawerProps {
+  devMode: boolean;
+  diagnostics?: DiagnosticIndex;
   graph: DomainGraph;
   selectedNodeId: string | null;
   onReveal: (nodeId: string) => void;
 }
 
 export const EntityDrawer = ({
+  devMode,
+  diagnostics,
   graph,
   selectedNodeId,
   onReveal,
@@ -93,6 +98,17 @@ export const EntityDrawer = ({
                       <ul>
                         {entities.map((entity) => {
                           const selected = selectedNodeId === entity.id;
+                          const context =
+                            entity.category !== 'context' && entity.contextRef
+                              ? graph.getEntity(entity.contextRef)?.label
+                              : undefined;
+                          const issue = devMode && diagnostics?.get(entity.id);
+                          const details = [
+                            context,
+                            ...(devMode ? [entity.name, entity.id] : []),
+                          ]
+                            .filter(Boolean)
+                            .join(' · ');
                           return (
                             <li key={entity.id}>
                               <ContextMenu>
@@ -100,7 +116,10 @@ export const EntityDrawer = ({
                                   <button
                                     type="button"
                                     aria-current={selected || undefined}
-                                    title={`${entity.label} · ${entity.id}`}
+                                    aria-label={entity.label}
+                                    title={[entity.label, details]
+                                      .filter(Boolean)
+                                      .join(' · ')}
                                     onClick={() => onReveal(entity.id)}
                                     className={cn(
                                       'flex min-h-7 w-full items-center gap-2 rounded px-2 text-start text-xs focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary focus-visible:outline-none',
@@ -109,8 +128,23 @@ export const EntityDrawer = ({
                                         : 'text-secondary-foreground hover:bg-background hover:text-foreground',
                                     )}
                                   >
-                                    <span className="min-w-0 flex-1 truncate">
-                                      {entity.label}
+                                    <span className="min-w-0 flex-1">
+                                      <span
+                                        className={cn(
+                                          'block truncate',
+                                          issue &&
+                                            (issue.severity === 'block'
+                                              ? 'text-destructive'
+                                              : 'text-warning'),
+                                        )}
+                                      >
+                                        {entity.label}
+                                      </span>
+                                      {details && (
+                                        <small className="block truncate text-muted-foreground">
+                                          {details}
+                                        </small>
+                                      )}
                                     </span>
                                     {selected ? (
                                       <span

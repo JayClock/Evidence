@@ -1,5 +1,6 @@
 @import 'tailwindcss';
 @import 'tw-animate-css';
+@import '../../../../libs/desktop/ui-kit/src/tokens/dev-mode.css';
 @config '../../../../libs/desktop/ui-kit/tailwind.config.ts';
 @import 'tw-shimmer';
 
@@ -55,9 +56,6 @@
   --color-info: #1e40af;
   --color-info-subtle: #eff6ff;
   --color-info-border: #bfdbfe;
-  --color-dev-accent: var(--color-info);
-  --color-dev-subtle: var(--color-info-subtle);
-  --color-dev-border: var(--color-info);
   --color-neutral-dot: #94a3b8;
   --color-code-surface: #1e293b;
   --color-code-foreground: #e2e8f0;

@@ -1,3 +1,4 @@
+import { DevOverlayProvider } from '@evidence-poc/desktop-feature-canvas';
 import { DevModeProvider } from '../state/DevModeContext';
 import { useLayoutEffect, useState } from 'react';
 import {
@@ -151,223 +152,246 @@ const EditorWorkspace = ({
     state.document,
     diagnosticsStale ? null : diagnostics,
     ledgerActive,
+    delivery.analysis?.reviewRoutes,
+    surfaces.devMode,
   );
 
-  const problemsPanel = layout.isProblemsPanelOpen ? (
-    <ProblemsPanel
-      report={sensors.report}
-      reportStale={diagnosticsStale}
-      reportLoading={sensors.loading}
-      reportError={sensors.error}
-      activeIssueId={layout.activeIssueId}
-      docked={ledgerActive}
-      canFocusIssue={(issue) => resolveIssueTarget(issue) !== null}
-      onFocusIssue={(issue) => {
-        layout.openProblemsWithIssue(issue.issueId);
-        focusIssue(issue);
-      }}
-      onRerun={() => void sensors.refresh()}
-      onClose={layout.closeProblemsPanel}
-    />
-  ) : null;
+  const problemsPanel =
+    surfaces.devMode && layout.isProblemsPanelOpen ? (
+      <ProblemsPanel
+        report={sensors.report}
+        reportStale={diagnosticsStale}
+        reportLoading={sensors.loading}
+        reportError={sensors.error}
+        activeIssueId={layout.activeIssueId}
+        docked={ledgerActive}
+        canFocusIssue={(issue) => resolveIssueTarget(issue) !== null}
+        onFocusIssue={(issue) => {
+          layout.openProblemsWithIssue(issue.issueId);
+          focusIssue(issue);
+        }}
+        onRerun={() => void sensors.refresh()}
+        onClose={layout.closeProblemsPanel}
+      />
+    ) : null;
 
   return (
-    <div
-      ref={workspaceRef}
-      data-dev-mode={surfaces.devMode}
-      tabIndex={-1}
-      className="flex h-full flex-col bg-background focus:outline-none"
+    <DevOverlayProvider
+      graph={state.graph}
+      enabled={surfaces.devMode}
+      suspended={
+        navigation.flowHighlight !== null || patchReview.review !== null
+      }
+      stale={delivery.stale}
+      topology={delivery.analysis?.preview}
+      routes={delivery.analysis?.reviewRoutes}
     >
-      <EditorHeader
-        state={state}
-        surfaces={surfaces}
-        modeling={modeling}
-        navigation={navigation}
-        story={story}
-        entityLedger={entityLedger}
-        openCommands={() => setPaletteOpen(true)}
-      />
-
-      {liveModel.error === null ? null : (
-        <p role="alert">实时诊断同步失败：{liveModel.error}</p>
-      )}
-
-      <div className="relative flex min-h-0 flex-1">
-        <ActivityRail
-          pressed={{
-            diagnostics: layout.isProblemsPanelOpen,
-            flows: flowsVisible,
-            directory: directoryVisible,
-          }}
-          onSelect={layout.toggleRailTab}
-          badges={{
-            flows: { count: playback.flowCount },
-            ...(sensors.report === null || diagnosticsStale
-              ? {}
-              : {
-                  diagnostics: {
-                    count: sensors.report.blockCount + sensors.report.warnCount,
-                    tone:
-                      sensors.report.blockCount > 0
-                        ? ('error' as const)
-                        : sensors.report.warnCount > 0
-                          ? ('warning' as const)
-                          : ('default' as const),
-                  },
-                }),
-          }}
+      <div
+        ref={workspaceRef}
+        data-dev-mode={surfaces.devMode}
+        tabIndex={-1}
+        className="flex h-full flex-col bg-background focus:outline-none"
+      >
+        <EditorHeader
+          state={state}
+          surfaces={surfaces}
+          modeling={modeling}
+          navigation={navigation}
+          story={story}
+          entityLedger={entityLedger}
+          openCommands={() => setPaletteOpen(true)}
         />
 
-        {directoryVisible ? (
-          <EntityDrawer
-            graph={state.graph}
-            selectedNodeId={primaryNodeIdOf(state.selection)}
-            onReveal={revealOnGraph}
+        {liveModel.error === null ? null : (
+          <p role="alert">实时诊断同步失败：{liveModel.error}</p>
+        )}
+
+        <div className="relative flex min-h-0 flex-1">
+          <ActivityRail
+            devMode={surfaces.devMode}
+            pressed={{
+              diagnostics: layout.isProblemsPanelOpen,
+              flows: flowsVisible,
+              directory: directoryVisible,
+            }}
+            onSelect={layout.toggleRailTab}
+            badges={{
+              flows: { count: playback.flowCount },
+              ...(sensors.report === null || diagnosticsStale
+                ? {}
+                : {
+                    diagnostics: {
+                      count:
+                        sensors.report.blockCount + sensors.report.warnCount,
+                      tone:
+                        sensors.report.blockCount > 0
+                          ? ('error' as const)
+                          : sensors.report.warnCount > 0
+                            ? ('warning' as const)
+                            : ('default' as const),
+                    },
+                  }),
+            }}
+          />
+
+          {directoryVisible ? (
+            <EntityDrawer
+              devMode={surfaces.devMode}
+              diagnostics={diagnosticsStale ? undefined : diagnostics}
+              graph={state.graph}
+              selectedNodeId={primaryNodeIdOf(state.selection)}
+              onReveal={revealOnGraph}
+            />
+          ) : null}
+
+          {flowsVisible && (
+            <FlowDrawer
+              devMode={surfaces.devMode}
+              coverage={delivery.analysis?.storyFlows}
+              stories={state.document.stories}
+              flow={navigation.flowHighlight}
+              activeStep={surfaces.activeFlowStep}
+              onSelectFlow={playback.selectFlow}
+              canPlay={playback.controls.canPlay && !story.isPlaying}
+              onPlay={story.togglePlaying}
+              onSelectStep={playback.chooseStep}
+              onPreviewStep={surfaces.setPreviewFlowStep}
+            />
+          )}
+
+          <div
+            data-region="workspace-stage"
+            className="isolate flex min-h-0 min-w-0 flex-1"
+          >
+            {ledgerActive ? (
+              <div className="relative h-full min-h-0 w-full min-w-0">
+                <DomainLedgerTable
+                  devMode={surfaces.devMode}
+                  ledger={entityLedger}
+                  selectedNodeId={primaryNodeIdOf(state.selection)}
+                  onRevealOnGraph={revealOnGraph}
+                />
+                {problemsPanel}
+              </div>
+            ) : null}
+            {/* Keep the panel sizes and collapse state when the ledger takes over. */}
+            <ResizablePanelGroup
+              direction="horizontal"
+              autoSaveId="evidence-studio-horizontal-v2"
+              style={ledgerActive ? { display: 'none' } : undefined}
+            >
+              <ResizablePanel id="center-stage" order={1} minSize={35}>
+                <div className="relative h-full min-h-0">
+                  {!ledgerActive ? (
+                    <EditorCanvasStage
+                      state={state}
+                      surfaces={surfaces}
+                      navigation={navigation}
+                      modeling={modeling}
+                      playback={playback}
+                      diagnostics={diagnostics}
+                      quickMutate={quickMutate}
+                      problemsPanel={problemsPanel}
+                    />
+                  ) : null}
+                </div>
+              </ResizablePanel>
+
+              <ResizableHandle withHandle />
+
+              <ResizablePanel
+                id="right-rail"
+                order={2}
+                defaultSize={30}
+                minSize={18}
+                maxSize={selectedFlowId ? 45 : 40}
+                collapsible
+                collapsedSize={0}
+                onCollapse={() => setRightRailCollapsed(true)}
+                onExpand={() => setRightRailCollapsed(false)}
+                ref={rightRail}
+              >
+                <EditorDetailsRail
+                  analysis={delivery.analysis}
+                  onPlayStory={playback.openFlow}
+                  state={state}
+                  surfaces={surfaces}
+                  modeling={modeling}
+                  story={story}
+                  quickMutate={quickMutate}
+                  revealOnGraph={revealOnGraph}
+                  gateReport={diagnosticsStale ? null : sensors.report}
+                />
+              </ResizablePanel>
+            </ResizablePanelGroup>
+          </div>
+        </div>
+
+        {surfaces.devMode && layout.isDeliveryOpen && !reviewPending ? (
+          <DeliveryHub
+            hub={delivery}
+            initialStoryId={selectedFlowId}
+            sync={syncStatus}
+            acceptance={artifacts?.acceptance ?? null}
+            projectName={state.project.name}
+            pendingPersistence={pendingPersistence}
+            externalChange={externalConflict}
+            onClose={layout.closeDelivery}
+            onRestoreFocus={() =>
+              workspaceRef.current?.focus({ preventScroll: true })
+            }
+            onFocusEntity={(entityRef) => {
+              layout.closeDelivery();
+              workspaceView.returnToGraph();
+              focusNode(entityRef);
+            }}
+            renderScenarioAction={(storyId) =>
+              !modelActionsBlocked && (
+                <ScenarioStudioLauncher
+                  session={state.session}
+                  initialStoryId={storyId}
+                  onPlay={(flow) => {
+                    layout.closeDelivery();
+                    workspaceView.returnToGraph();
+                    playback.selectFlow(flow, 1);
+                    layout.openLeftDrawer('flows');
+                    story.setSkipAi(true);
+                  }}
+                />
+              )
+            }
           />
         ) : null}
 
-        {flowsVisible && (
-          <FlowDrawer
-            stories={state.document.stories}
-            flow={navigation.flowHighlight}
-            activeStep={surfaces.activeFlowStep}
-            onSelectFlow={playback.selectFlow}
-            canPlay={playback.controls.canPlay && !story.isPlaying}
-            onPlay={story.togglePlaying}
-            onSelectStep={playback.chooseStep}
-            onPreviewStep={surfaces.setPreviewFlowStep}
-          />
-        )}
-
-        <div
-          data-region="workspace-stage"
-          className="isolate flex min-h-0 min-w-0 flex-1"
-        >
-          {ledgerActive ? (
-            <div className="relative h-full min-h-0 w-full min-w-0">
-              <DomainLedgerTable
-                ledger={entityLedger}
-                selectedNodeId={primaryNodeIdOf(state.selection)}
-                onRevealOnGraph={revealOnGraph}
-              />
-              {problemsPanel}
-            </div>
-          ) : null}
-          {/* Keep the panel sizes and collapse state when the ledger takes over. */}
-          <ResizablePanelGroup
-            direction="horizontal"
-            autoSaveId="evidence-studio-horizontal-v2"
-            style={ledgerActive ? { display: 'none' } : undefined}
-          >
-            <ResizablePanel id="center-stage" order={1} minSize={35}>
-              <div className="relative h-full min-h-0">
-                {!ledgerActive ? (
-                  <EditorCanvasStage
-                    state={state}
-                    surfaces={surfaces}
-                    navigation={navigation}
-                    modeling={modeling}
-                    playback={playback}
-                    diagnostics={diagnostics}
-                    delivery={delivery}
-                    quickMutate={quickMutate}
-                    problemsPanel={problemsPanel}
-                  />
-                ) : null}
-              </div>
-            </ResizablePanel>
-
-            <ResizableHandle withHandle />
-
-            <ResizablePanel
-              id="right-rail"
-              order={2}
-              defaultSize={30}
-              minSize={18}
-              maxSize={selectedFlowId ? 45 : 40}
-              collapsible
-              collapsedSize={0}
-              onCollapse={() => setRightRailCollapsed(true)}
-              onExpand={() => setRightRailCollapsed(false)}
-              ref={rightRail}
-            >
-              <EditorDetailsRail
-                state={state}
-                surfaces={surfaces}
-                modeling={modeling}
-                story={story}
-                quickMutate={quickMutate}
-                revealOnGraph={revealOnGraph}
-                gateReport={diagnosticsStale ? null : sensors.report}
-              />
-            </ResizablePanel>
-          </ResizablePanelGroup>
-        </div>
-      </div>
-
-      {layout.isDeliveryOpen && !reviewPending ? (
-        <DeliveryHub
-          hub={delivery}
-          initialStoryId={selectedFlowId}
-          sync={syncStatus}
-          acceptance={artifacts?.acceptance ?? null}
-          projectName={state.project.name}
-          pendingPersistence={pendingPersistence}
-          externalChange={externalConflict}
-          onClose={layout.closeDelivery}
-          onRestoreFocus={() =>
-            workspaceRef.current?.focus({ preventScroll: true })
-          }
-          onFocusEntity={(entityRef) => {
-            layout.closeDelivery();
-            workspaceView.returnToGraph();
-            focusNode(entityRef);
-          }}
-          renderScenarioAction={(storyId) =>
-            !modelActionsBlocked && (
-              <ScenarioStudioLauncher
-                session={state.session}
-                initialStoryId={storyId}
-                onPlay={(flow) => {
-                  layout.closeDelivery();
-                  workspaceView.returnToGraph();
-                  playback.selectFlow(flow, 1);
-                  layout.openLeftDrawer('flows');
-                  story.setSkipAi(true);
-                }}
-              />
-            )
-          }
+        <BottomStatusBar
+          devMode={surfaces.devMode}
+          layout={state.layout}
+          validation={state.validation}
+          report={sensors.report}
+          reportStale={diagnosticsStale}
+          sensorLoading={sensors.loading}
+          sensorError={sensors.error}
+          diagnosticsOpen={layout.isProblemsPanelOpen}
+          onToggleDiagnostics={layout.toggleProblemsPanel}
+          onRerunSensors={() => void sensors.refresh()}
+          deliverySync={syncStatus}
+          acceptanceSync={artifacts?.acceptance ?? null}
+          onOpenDelivery={layout.openDelivery}
+          persistence={persistence}
+          reloadError={state.reloadError}
+          onReload={() => void reloadFromDisk()}
+          onRetryPersistence={() => void flush()}
         />
-      ) : null}
 
-      <BottomStatusBar
-        layout={state.layout}
-        validation={state.validation}
-        report={sensors.report}
-        reportStale={diagnosticsStale}
-        sensorLoading={sensors.loading}
-        sensorError={sensors.error}
-        diagnosticsOpen={layout.isProblemsPanelOpen}
-        onToggleDiagnostics={layout.toggleProblemsPanel}
-        onRerunSensors={() => void sensors.refresh()}
-        deliverySync={syncStatus}
-        acceptanceSync={artifacts?.acceptance ?? null}
-        onOpenDelivery={layout.openDelivery}
-        persistence={persistence}
-        reloadError={state.reloadError}
-        onReload={() => void reloadFromDisk()}
-        onRetryPersistence={() => void flush()}
-      />
-
-      <CommandPalette
-        open={paletteOpen}
-        onOpenChange={setPaletteOpen}
-        commands={commands}
-        targets={commandTargets}
-        onFocusTarget={focusNode}
-      />
-      <Toaster />
-    </div>
+        <CommandPalette
+          open={paletteOpen}
+          onOpenChange={setPaletteOpen}
+          commands={commands}
+          targets={commandTargets}
+          onFocusTarget={focusNode}
+        />
+        <Toaster />
+      </div>
+    </DevOverlayProvider>
   );
 };

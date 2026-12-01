@@ -1,5 +1,9 @@
+import type { LiveDeliveryPreview } from '@evidence-poc/desktop-contracts/delivery';
 import type { CanvasQuickMutatorActions } from '@evidence-poc/desktop-contracts/canvas';
-import { CanvasSelectionActions } from '@evidence-poc/desktop-feature-canvas';
+import {
+  CanvasSelectionActions,
+  useDevOverlay,
+} from '@evidence-poc/desktop-feature-canvas';
 import { InspectorShell } from '../../components/layout/InspectorShell';
 import { StoryDrawer } from '@evidence-poc/desktop-feature-story';
 import { RightInspector } from '@evidence-poc/desktop-feature-inspector';
@@ -16,6 +20,8 @@ export const EditorDetailsRail = ({
   story,
   revealOnGraph,
   gateReport,
+  analysis,
+  onPlayStory,
   quickMutate,
 }: {
   state: EditorSessionState;
@@ -24,6 +30,8 @@ export const EditorDetailsRail = ({
   modeling: EditorModeling;
   story: StoryPlaybackController;
   revealOnGraph: (nodeId: string) => void;
+  analysis: LiveDeliveryPreview | null;
+  onPlayStory: () => void;
   gateReport: SensorReport | null;
 }) => {
   const {
@@ -41,9 +49,15 @@ export const EditorDetailsRail = ({
     openAnchored,
     canvasAiSession,
   } = modeling;
+  const { snapshot } = useDevOverlay();
   if (ledgerActive) return null;
   const inspector = (
     <RightInspector
+      devMode={surfaces.devMode}
+      routes={analysis?.reviewRoutes}
+      exposedCouplingCount={snapshot?.summary.exposedCouplingCount}
+      onOpenDelivery={surfaces.layout.openDelivery}
+      onPlayStory={onPlayStory}
       graph={state.graph}
       selection={state.selection}
       showHeading={false}
@@ -55,6 +69,7 @@ export const EditorDetailsRail = ({
       onSelectNode={revealOnGraph}
       selectionActions={
         <CanvasSelectionActions
+          devMode={surfaces.devMode}
           graph={state.graph}
           selection={state.selection}
           onQuickMutate={quickMutate}
@@ -64,6 +79,10 @@ export const EditorDetailsRail = ({
   );
   return selectedFlowId !== null ? (
     <StoryDrawer
+      devMode={surfaces.devMode}
+      deliveryStep={analysis?.storyFlows
+        .find((flow) => flow.storyId === selectedFlowId)
+        ?.steps.find((item) => item.sequence === story.step?.sequence)}
       aiConfigured={ai?.aiConfigured}
       flowTitle={
         state.document.stories.find((story) => story.id === selectedFlowId)

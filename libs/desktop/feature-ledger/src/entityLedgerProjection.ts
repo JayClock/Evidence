@@ -29,6 +29,10 @@ export interface LedgerEntityRow {
   contextId: string | null;
   contextLabel: string | null;
   fieldCount: number;
+  derivedCount: number;
+  routes: string[];
+  responsible: string;
+  clause: string;
   invariants: readonly LedgerInvariant[];
   gate: LedgerGate;
 }
@@ -42,16 +46,22 @@ export const LEDGER_CATEGORY_LABELS: Record<
   role: 'Role',
 };
 
+export type LedgerRoute = { entityRef: string; method: string; path: string };
+const noRoutes: readonly LedgerRoute[] = [];
+
 /** An absent index is not a clean scan. A present index describes one revision. */
 export const projectEntityLedger = (
   document: DomainModelDocument,
   diagnostics: DiagnosticIndex | null,
+  routes: readonly LedgerRoute[] = noRoutes,
 ): LedgerEntityRow[] => {
-  const contexts = new Map(
-    document.entities
-      .filter((entity) => entity.category === 'context')
-      .map(({ id, label }) => [id, label] as const),
-  );
+  const labels = new Map(document.entities.map(({ id, label }) => [id, label]));
+  const routesByEntity = new Map<string, string[]>();
+  for (const route of routes) {
+    const captions = routesByEntity.get(route.entityRef) ?? [];
+    captions.push(`${route.method} ${route.path}`);
+    routesByEntity.set(route.entityRef, captions);
+  }
   const byEntity = new Map<string, LedgerInvariant[]>();
   for (const rule of document.rules) {
     if (rule.kind !== 'invariant') continue;
@@ -82,8 +92,24 @@ export const projectEntityLedger = (
       label: entity.label,
       category: entity.category,
       contextId,
-      contextLabel:
-        contextId === null ? null : (contexts.get(contextId) ?? null),
+      contextLabel: contextId === null ? null : (labels.get(contextId) ?? null),
+      responsible:
+        entity.category === 'evidence'
+          ? (
+              entity.roleRefs ??
+              (entity.responsibleRoleRef ? [entity.responsibleRoleRef] : [])
+            )
+              .map((ref) => labels.get(ref))
+              .filter(Boolean)
+              .join('、')
+          : '',
+      clause: [entity.sourceSnippet?.locator, entity.sourceSnippet?.text]
+        .filter(Boolean)
+        .join(' · '),
+      routes: routesByEntity.get(entity.id) ?? [],
+      derivedCount:
+        entity.attributes?.filter((field) => field.derivedByRuleRef).length ??
+        0,
       fieldCount: entity.attributes?.length ?? 0,
       invariants: byEntity.get(entity.id) ?? [],
       gate:
@@ -111,6 +137,7 @@ export const filterEntityLedger = (
   rows: readonly LedgerEntityRow[],
   category: LedgerCategory,
   query: string,
+  devMode = true,
 ): LedgerEntityRow[] => {
   const needle = query.trim().toLowerCase();
   const matches = (value: string | null) =>
@@ -119,6 +146,11 @@ export const filterEntityLedger = (
     if (category === 'thread') return false;
     if (category === 'evidence' && row.category !== 'evidence') return false;
     if (category === 'participant' && row.category === 'evidence') return false;
+    if (!devMode)
+      return (
+        needle === '' ||
+        [row.label, row.contextLabel, row.responsible, row.clause].some(matches)
+      );
     return (
       needle === '' ||
       [row.id, row.name, row.label, row.contextId, row.contextLabel].some(

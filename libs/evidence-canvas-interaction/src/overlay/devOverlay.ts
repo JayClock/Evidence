@@ -15,6 +15,7 @@ import type {
   ArchitectureRouteBinding,
   ArchitectureTopology,
   DevEdgeOverlay,
+  DevNodeOverlay,
   DevOverlaySnapshot,
   EvolutionStabilityTier,
   ElasticityServiceKind,
@@ -174,7 +175,7 @@ export function buildDevOverlay(
       edges.set(id, domainRead);
   }
 
-  const nodes = new Map();
+  const nodes = new Map<string, DevNodeOverlay>();
   let isolatedSocketCount = 0;
   let calculatorCount = 0;
   for (const entity of graph.entities()) {

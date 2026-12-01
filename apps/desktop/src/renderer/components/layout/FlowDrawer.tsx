@@ -1,3 +1,4 @@
+import type { DeliveryStoryFlow } from '@evidence-poc/desktop-contracts/delivery';
 import { useMemo } from 'react';
 import type { DomainStoryAST } from '@evidence-poc/evidence-schema';
 import type { FlowHighlightResult } from '@evidence-poc/evidence-canvas-interaction';
@@ -18,6 +19,8 @@ import {
 } from '@evidence-poc/desktop-ui-kit';
 
 type FlowDrawerProps = {
+  devMode?: boolean;
+  coverage?: readonly DeliveryStoryFlow[];
   stories: readonly DomainStoryAST[];
   flow: FlowHighlightResult | null;
   activeStep: number | null;
@@ -33,6 +36,8 @@ const rowClass =
 
 function FlowRow({
   entry,
+  devMode,
+  coverage,
   flow,
   activeStep,
   canPlay,
@@ -42,6 +47,9 @@ function FlowRow({
   onPreviewStep,
 }: Omit<FlowDrawerProps, 'stories'> & { entry: StoryTreeNode }) {
   const { story, children, forkSequence } = entry;
+  const projected = devMode
+    ? coverage?.find((item) => item.storyId === story.id)
+    : undefined;
   const selected = flow?.storyId === story.id;
   return (
     <li>
@@ -61,6 +69,8 @@ function FlowRow({
           <span className="break-words text-foreground">{story.title}</span>
           <span className="text-[10px] font-normal text-secondary-foreground">
             {FLOW_KIND_SHORT_LABELS[story.kind]}
+            {projected &&
+              ` · 验收覆盖 ${projected.steps.filter((step) => step.routeId).length}/${projected.steps.length}`}
             {forkSequence !== undefined && ` · 从第 ${forkSequence} 步转入`}
           </span>
         </span>
@@ -140,6 +150,8 @@ function FlowRow({
             <FlowRow
               key={child.story.id}
               entry={child}
+              devMode={devMode}
+              coverage={coverage}
               flow={flow}
               activeStep={activeStep}
               canPlay={canPlay}
@@ -186,6 +198,21 @@ export function FlowDrawer({ stories, ...controls }: FlowDrawerProps) {
             暂无业务流
           </p>
         )}
+        {controls.devMode &&
+          stories.some((story) => story.kind === 'negative') && (
+            <section className="mt-3 border-t border-border pt-2">
+              <h3 className="text-xs font-semibold">负面验收用例</h3>
+              <ul>
+                {stories
+                  .filter((story) => story.kind === 'negative')
+                  .map((story) => (
+                    <li key={story.id} className="text-xs">
+                      {story.title} · {story.steps.length} 步
+                    </li>
+                  ))}
+              </ul>
+            </section>
+          )}
       </div>
     </aside>
   );

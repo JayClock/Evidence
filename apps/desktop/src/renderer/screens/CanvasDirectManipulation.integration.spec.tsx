@@ -50,6 +50,16 @@ describe('direct manipulation in the desktop editor', () => {
     )!;
     fireEvent.contextMenu(edge);
     fireEvent.click(screen.getByRole('menuitem', { name: '角色化并反转依赖' }));
+    const review = await screen.findByRole('region', { name: '模型修改复核' });
+    expect(api.calls.persistence).toHaveLength(0);
+    expect(review).toHaveTextContent('roleify_and_invert_dependency');
+    fireEvent.keyDown(review, { key: 'D', shiftKey: true });
+    expect(review).not.toHaveTextContent(
+      /roleify_and_invert_dependency|evidence\.carrier/,
+    );
+    expect(review).toHaveTextContent('承运回执 2');
+    fireEvent.keyDown(review, { key: 'D', shiftKey: true });
+    fireEvent.keyDown(review, { key: 'Enter', metaKey: true });
     const saved = api.calls.persistence.at(-1)?.document;
     const socket = saved?.entities.find(
       (entity) => entity.category === 'role' && entity.kind === 'evidence',
@@ -151,6 +161,7 @@ describe('direct manipulation in the desktop editor', () => {
     fireEvent.click(
       screen.getByRole('button', { name: '交付请求（履约请求）' }),
     );
+    fireEvent.click(screen.getByRole('button', { name: 'Dev Mode' }));
     const name = details().getByRole('textbox', { name: '英文业务名' });
     fireEvent.change(name, { target: { value: 'Revised Delivery Request' } });
     fireEvent.blur(name);
@@ -162,9 +173,12 @@ describe('direct manipulation in the desktop editor', () => {
     chooseOption(role, '采购方');
     expect(role).toHaveTextContent('供应方');
     expect(api.calls.persistence).toHaveLength(1);
-    const badge = screen.getByRole('button', {
-      name: '切换责任角色：交付请求',
-    });
+    const badge = within(screen.getByLabelText('履约模型画布')).getByRole(
+      'button',
+      {
+        name: '切换责任角色：交付请求',
+      },
+    );
     fireEvent.keyDown(badge, { key: 'ArrowDown' });
     fireEvent.click(screen.getByRole('menuitemradio', { name: '未绑定' }));
     expect(role).toHaveTextContent('未绑定');

@@ -16,20 +16,20 @@ import {
 import { InlineName } from './InlineName';
 
 export function RelationshipInspector({
+  devMode,
   graph,
   edge,
   quick,
   onSelectNode,
 }: {
+  devMode: boolean;
   graph: DomainGraph;
   edge: RelationshipAST;
   quick?: CanvasQuickMutatorActions;
   onSelectNode?: (id: string) => void;
 }) {
-  const { isCrossContext, canSetCardinality } = relationshipCapabilities(
-    graph,
-    edge,
-  );
+  const { isCrossContext, canSetCardinality, canRoleify } =
+    relationshipCapabilities(graph, edge);
   return (
     <section className="flex flex-col gap-3" aria-label="关系详情">
       <h3 className="font-semibold">
@@ -70,9 +70,9 @@ export function RelationshipInspector({
               disabled={!onSelectNode}
               onClick={() => onSelectNode?.(ref)}
             >
-              {graph.getEntity(ref)?.label ?? ref}
+              {graph.getEntity(ref)?.label ?? (devMode ? ref : '待明确')}
             </Button>
-            {canSetCardinality && (
+            {devMode && canSetCardinality && (
               <>
                 <span>{label}基数</span>
                 <SelectField
@@ -106,7 +106,29 @@ export function RelationshipInspector({
           </div>
         );
       })}
-      <p>业务流 · {RELATIONSHIP_FLOW_LABELS[edge.flowKind ?? 'primary']}</p>
+      {devMode && (
+        <p>业务流 · {RELATIONSHIP_FLOW_LABELS[edge.flowKind ?? 'primary']}</p>
+      )}
+      {devMode && canRoleify && (
+        <Button
+          type="button"
+          variant="outline"
+          size="xs"
+          disabled={!quick}
+          onClick={() =>
+            quick?.applyOperator({
+              operator: 'roleify_and_invert_dependency',
+              input: {
+                targetConfirmationRef: edge.sourceRef,
+                providerConfirmationRef: edge.targetRef,
+                socket: { mode: 'auto' },
+              },
+            })
+          }
+        >
+          角色化并反转依赖
+        </Button>
+      )}
       <div className="flex flex-wrap gap-1">
         <Button
           type="button"

@@ -1,0 +1,5 @@
+@theme static {
+  --color-dev-accent: var(--color-info);
+  --color-dev-subtle: var(--color-info-subtle);
+  --color-dev-border: var(--color-info);
+}

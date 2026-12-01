@@ -15,6 +15,7 @@ const setup = (nodeId: string | null) => {
   const renderInspector = () =>
     render(
       <RightInspector
+        devMode
         graph={session.getGraph()}
         selection={session.getSelection()}
       />,
@@ -28,6 +29,7 @@ describe('RightInspector', () => {
     const { session } = setup(null);
     const { rerender } = render(
       <RightInspector
+        devMode
         graph={session.getGraph()}
         selection={{ kind: 'none' }}
         gateReport={{ blockCount: 2, warnCount: 3, isStageGateReady: false }}
@@ -42,6 +44,7 @@ describe('RightInspector', () => {
     ).toHaveTextContent('待完善 · 需处理 2 · 警告 3');
     rerender(
       <RightInspector
+        devMode
         graph={session.getGraph()}
         selection={{
           kind: 'entities',
@@ -77,6 +80,7 @@ describe('RightInspector', () => {
     request.responsibleRoleRef = 'role.missing';
     render(
       <RightInspector
+        devMode
         graph={createDomainGraph(document)}
         selection={{
           kind: 'entities',
@@ -141,6 +145,7 @@ describe('RightInspector', () => {
 
     render(
       <RightInspector
+        devMode
         graph={session.getGraph()}
         selection={{
           kind: 'entities',

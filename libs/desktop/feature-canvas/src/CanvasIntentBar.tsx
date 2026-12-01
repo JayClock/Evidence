@@ -30,6 +30,7 @@ import {
 import { ResponsibleRoleMenu } from './ResponsibleRoleMenu';
 
 export interface SelectionActionsProps {
+  devMode: boolean;
   graph: DomainGraph;
   selection: ModelSelection;
   onQuickMutate?: CanvasQuickMutatorActions;
@@ -37,6 +38,9 @@ export interface SelectionActionsProps {
 }
 
 type SelectionOperatorName = SelectionOperator['operator'];
+
+const businessOperator = (operator: SelectionOperatorName) =>
+  operator === 'link_proposal_to_rfp' || operator === 'identify_subject_matter';
 
 const selectionLabels: Record<SelectionOperatorName, string> = {
   link_proposal_to_rfp: '关联报价与询价',
@@ -47,6 +51,7 @@ const selectionLabels: Record<SelectionOperatorName, string> = {
 };
 
 export function CanvasSelectionActions({
+  devMode,
   graph,
   selection,
   onQuickMutate: quick,
@@ -69,7 +74,7 @@ export function CanvasSelectionActions({
     const { canSetCardinality } = relationshipCapabilities(graph, edge);
     return (
       <>
-        {canSetCardinality && (
+        {devMode && canSetCardinality && (
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
               <Button
@@ -116,18 +121,20 @@ export function CanvasSelectionActions({
   if (entities.length > 1)
     return (
       <>
-        {selectionOperators(graph, entities).map((command) => (
-          <Button
-            key={command.operator}
-            type="button"
-            variant="outline"
-            size="xs"
-            disabled={!quick}
-            onClick={() => quick?.applyOperator(command)}
-          >
-            {selectionLabels[command.operator]}
-          </Button>
-        ))}
+        {selectionOperators(graph, entities)
+          .filter((command) => devMode || businessOperator(command.operator))
+          .map((command) => (
+            <Button
+              key={command.operator}
+              type="button"
+              variant="outline"
+              size="xs"
+              disabled={!quick}
+              onClick={() => quick?.applyOperator(command)}
+            >
+              {selectionLabels[command.operator]}
+            </Button>
+          ))}
         {remove('批量删除')}
       </>
     );
@@ -150,11 +157,11 @@ export function CanvasSelectionActions({
             创建合约上下文
           </Button>
         )}
-      {isEvidenceEntity(entity) &&
-        entity.kind === 'fulfillment_confirmation' && (
-          <ResponsibleRoleMenu graph={graph} evidence={entity} quick={quick} />
-        )}
-      {onViewLedger &&
+      {isEvidenceEntity(entity) && entity.kind !== 'contract' && (
+        <ResponsibleRoleMenu graph={graph} evidence={entity} quick={quick} />
+      )}
+      {devMode &&
+        onViewLedger &&
         (entity.attributes?.some((attr) => attr.derivedByRuleRef) ||
           (entity.category === 'participant' && entity.kind === 'thing')) && (
           <Button
@@ -197,23 +204,26 @@ const multiSelectionIntents: Partial<
 function suggestionsFor(
   graph: DomainGraph,
   focus: InquiryFocus,
+  devMode: boolean,
 ): readonly IntentSuggestion[] {
   if (focus.kind === 'relationship') {
     const edge = graph.getRelationship(focus.edgeId);
     if (!edge) return [];
-    return relationshipCapabilities(graph, edge).canRoleify
+    return devMode && relationshipCapabilities(graph, edge).canRoleify
       ? [roleification]
       : [
           {
             label: '澄清关系约束',
-            prompt: '请根据所选关系的两端、基数和业务流，与我核对关系约束。',
+            prompt: '请根据所选关系的起止对象和业务约定，与我核对关系约束。',
           },
         ];
   }
   const entities = focus.nodeIds.flatMap((id) => graph.getEntity(id) ?? []);
   if (entities.length > 1)
-    return selectionOperators(graph, entities).flatMap(
-      ({ operator }) => multiSelectionIntents[operator] ?? [],
+    return selectionOperators(graph, entities).flatMap(({ operator }) =>
+      devMode || businessOperator(operator)
+        ? (multiSelectionIntents[operator] ?? [])
+        : [],
     );
   const entity = entities[0];
   if (!entity) return [];
@@ -223,17 +233,21 @@ function suggestionsFor(
         label: '探索违约与变化点',
         prompt: '请核对这项履约的违约约定、跨合同协作与可替换的确认方式。',
       },
-      {
-        label: '补齐关键数据来源',
-        prompt: '请核对这张确认中的关键字段和可验证的数据来源。',
-      },
+      ...(devMode
+        ? [
+            {
+              label: '补齐关键数据来源',
+              prompt: '请核对这张确认中的关键字段和可验证的数据来源。',
+            },
+          ]
+        : []),
     ];
-  if (entity.attributes?.some((attr) => attr.derivedByRuleRef))
+  if (devMode && entity.attributes?.some((attr) => attr.derivedByRuleRef))
     return [
       {
-        label: '澄清派生规则',
+        label: '抽离领域计算器',
         prompt:
-          '请核对所选对象的派生字段、输入和计算规则。请用规则记录确认过的输入和计算结果。',
+          '请核对所选对象的派生字段、输入和计算规则。请将确认过的计算职责抽离为领域角色，记录输入、结果与推导规则。',
       },
     ];
   if (!isEvidenceEntity(entity)) return [];
@@ -336,7 +350,7 @@ export function CanvasIntentBar({
             </kbd>
           </Button>
           {onDispatchIntent &&
-            suggestionsFor(graph, focus)
+            suggestionsFor(graph, focus, actions.devMode)
               .slice(0, 2)
               .map(({ label, prompt }) => (
                 <Button

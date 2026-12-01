@@ -37,6 +37,7 @@ const setup = () => {
   const session = createModelSession({ document });
   const inspector = (nodeId = 'evidence.contract') => (
     <RightInspector
+      devMode
       graph={session.getGraph()}
       selection={{
         kind: 'entities',

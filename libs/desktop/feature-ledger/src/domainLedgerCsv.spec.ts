@@ -11,6 +11,10 @@ const row: LedgerEntityRow = {
   contextId: 'context.procurement',
   contextLabel: '采购',
   fieldCount: 2,
+  derivedCount: 0,
+  responsible: '',
+  clause: '',
+  routes: [],
   invariants: [
     { id: 'rule.amount', label: '金额要求', expression: 'po.amount > 0' },
     {
@@ -23,10 +27,10 @@ const row: LedgerEntityRow = {
 };
 
 describe('ledger CSV export', () => {
-  it('writes BOM, six data columns, escaped labels and every invariant', () => {
+  it('writes BOM, engineering columns, escaped labels and every invariant', () => {
     expect(serializeLedgerCsv([row])).toBe(
-      '\uFEFF"实体标识 (ID)","中文名称 / 分类","所属上下文 (Context)","字段数","业务不变量 (CEL 规则)","门禁状态"\r\n' +
-        '"evidence.contract","采购, ""协议""\n第二行 · Evidence","context.procurement","2","po.amount > 0\npo.status == ""active""","待检查"\r\n',
+      '\uFEFF"实体标识 (ID)","中文名称 / 分类","所属上下文 (Context)","字段数","业务不变量 (CEL 规则)","门禁状态","英文名","责任方","条款依据","派生字段数","关联接口"\r\n' +
+        '"evidence.contract","采购, ""协议""\n第二行 · Evidence","context.procurement","2","po.amount > 0\npo.status == ""active""","待检查","Procurement Agreement","","","0",""\r\n',
     );
   });
 

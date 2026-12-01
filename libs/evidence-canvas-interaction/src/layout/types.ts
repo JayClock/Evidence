@@ -4,7 +4,7 @@ import type {
 } from '@evidence-poc/evidence-schema';
 import type { Point, Rect } from '../geometry.js';
 
-export type CanvasViewMode = 'simplified' | 'standard' | 'expanded';
+export type CanvasViewMode = 'simplified' | 'standard';
 
 export interface LayoutNode {
   nodeId: string;

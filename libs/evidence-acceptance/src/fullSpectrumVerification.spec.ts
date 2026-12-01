@@ -84,7 +84,7 @@ describe('full-spectrum model lifecycle acceptance', () => {
     }
   });
 
-  it.each(['simplified', 'standard', 'expanded'] as const)(
+  it.each(['simplified', 'standard'] as const)(
     'projects every procurement entity, modeled relationship and signing party in %s mode',
     (mode) => {
       const model = fullSpectrumModel();
@@ -117,7 +117,7 @@ describe('full-spectrum model lifecycle acceptance', () => {
     const session = createModelSession({ document: fullSpectrumModel() });
     session.select('req-equipment-delivery');
     const before = session.getDocument();
-    for (const density of ['simplified', 'standard', 'expanded'] as const) {
+    for (const density of ['simplified', 'standard'] as const) {
       computeFulfillmentLayout(session.getGraph(), density);
       expect(session.canUndo()).toBe(false);
       expect(session.getDocument()).toBe(before);

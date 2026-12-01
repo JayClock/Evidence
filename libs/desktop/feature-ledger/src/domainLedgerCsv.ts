@@ -11,6 +11,11 @@ const HEADERS = [
   '字段数',
   '业务不变量 (CEL 规则)',
   '门禁状态',
+  '英文名',
+  '责任方',
+  '条款依据',
+  '派生字段数',
+  '关联接口',
 ];
 
 const encodeCell = (value: string | number) => {
@@ -37,6 +42,11 @@ export const serializeLedgerCsv = (
         row.fieldCount,
         row.invariants.map(({ expression }) => expression).join('\n'),
         LEDGER_GATE_LABELS[row.gate],
+        row.name,
+        row.responsible,
+        row.clause,
+        row.derivedCount,
+        row.routes.join('\n'),
       ]),
     ),
   ].join('\r\n')}\r\n`;

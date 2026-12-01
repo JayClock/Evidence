@@ -54,7 +54,7 @@ describe('EditorScreen with product-procurement', () => {
     expect(container.querySelectorAll('[data-node-id]')).toHaveLength(
       document.entities.length - contextCount(),
     );
-    expect(screen.getByText('基础检查通过')).toBeInTheDocument();
+    expect(screen.queryByText('基础检查通过')).toBeNull();
     expect(screen.getByText(/^权责履约 \d+$/)).toBeInTheDocument();
   });
 
@@ -172,6 +172,8 @@ describe('EditorScreen with product-procurement', () => {
     ) as HTMLElement;
 
     fireEvent.click(contract);
+    expect(screen.getByRole('region', { name: '业务名片' })).toBeVisible();
+    fireEvent.click(screen.getByRole('button', { name: 'Dev Mode' }));
 
     expect(
       screen.getAllByText('contract.product-procurement').length,

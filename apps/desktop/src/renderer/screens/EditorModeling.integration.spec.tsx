@@ -91,12 +91,8 @@ describe('Editor modeling and patch review', () => {
     );
     const input = screen.getByLabelText('业务场景');
     const inspector = screen.getByRole('region', { name: '对象详情' });
-    expect(
-      within(inspector).getByText('采购协议', {
-        selector: 'dd',
-      }),
-    ).toBeVisible();
-    expect(inspector).toHaveTextContent('Procurement Contract');
+    expect(within(inspector).getByText('采购协议')).toBeVisible();
+    expect(inspector).not.toHaveTextContent('Procurement Contract');
     fireEvent.change(input, { target: { value: '追补一份交接记录' } });
     fireEvent.click(screen.getByRole('button', { name: '提交画布指令' }));
     expect(await screen.findByRole('alert')).toHaveTextContent(
@@ -624,6 +620,7 @@ describe('Editor modeling and patch review', () => {
       within(globalConversation).getByRole('button', { name: '关闭' }),
     );
     expect(api.calls.persistence).toHaveLength(1);
+    fireEvent.click(screen.getByRole('button', { name: 'Dev Mode' }));
     expect(
       within(inspector).getByRole('region', { name: '核心要素台账' }),
     ).toHaveTextContent('依据待确认');

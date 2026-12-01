@@ -12,6 +12,8 @@ import {
 } from './inspector/registry.js';
 import {
   buildKeyDataLedger,
+  inspectModelHealth,
+  isBusinessStory,
   responsibleRoleOptions,
   type DomainGraph,
   type ModelSelection,
@@ -24,6 +26,11 @@ import { KeyDataLedgerSheet } from './inspector/KeyDataLedgerSheet';
 import { InvariantRulesSection } from './inspector/InvariantRulesSection';
 
 interface RightInspectorProps {
+  devMode: boolean;
+  routes?: readonly { entityRef: string; method: string; path: string }[];
+  exposedCouplingCount?: number;
+  onOpenDelivery?: () => void;
+  onPlayStory?: () => void;
   /** The workspace shell can provide its own heading. */
   showHeading?: boolean;
   active?: boolean;
@@ -44,6 +51,11 @@ const fieldValue = (entity: EntityAST, field: string): unknown =>
 
 /** Schema-driven entity inspection inside the workbench’s right pane. */
 export const RightInspector = ({
+  devMode,
+  routes,
+  exposedCouplingCount,
+  onOpenDelivery,
+  onPlayStory,
   showHeading = true,
   active = true,
   gateReport = null,
@@ -59,6 +71,7 @@ export const RightInspector = ({
       return (
         <InspectorShell showHeading={showHeading}>
           <RelationshipInspector
+            devMode={devMode}
             graph={graph}
             edge={edge}
             quick={quickMutate}
@@ -82,7 +95,9 @@ export const RightInspector = ({
     if (entity)
       return (
         <SelectedInspector
-          key={entity.id}
+          key={`${entity.id}:${devMode}`}
+          devMode={devMode}
+          routes={routes}
           entity={entity}
           showHeading={showHeading}
           active={active}
@@ -94,10 +109,67 @@ export const RightInspector = ({
   }
   return (
     <InspectorShell showHeading={showHeading}>
-      <InspectorOverview graph={graph} gateReport={gateReport} />
+      {devMode ? (
+        <>
+          <InspectorOverview graph={graph} gateReport={gateReport} />
+          {exposedCouplingCount !== undefined && (
+            <p>未隔离跨合同直连 {exposedCouplingCount}</p>
+          )}
+          {onOpenDelivery && (
+            <Button size="sm" variant="outline" onClick={onOpenDelivery}>
+              查看工程交付
+            </Button>
+          )}
+        </>
+      ) : (
+        <BusinessOverview graph={graph} onPlayStory={onPlayStory} />
+      )}
     </InspectorShell>
   );
 };
+
+function BusinessOverview({
+  graph,
+  onPlayStory,
+}: Pick<RightInspectorProps, 'graph' | 'onPlayStory'>) {
+  const report = useMemo(() => inspectModelHealth(graph), [graph]);
+  const stories = graph.document.stories.filter(isBusinessStory);
+  return (
+    <>
+      <h3 className="font-semibold">业务全景</h3>
+      <section>
+        <h4>合同上下文</h4>
+        <ul>
+          {graph.document.entities
+            .filter(
+              (entity) =>
+                entity.category === 'context' && entity.kind === 'contract',
+            )
+            .map((context) => (
+              <li key={context.id}>{context.label}</li>
+            ))}
+        </ul>
+      </section>
+      {!!stories.length && onPlayStory && (
+        <Button variant="outline" size="sm" onClick={onPlayStory}>
+          放映核心故事
+        </Button>
+      )}
+      <section>
+        <h4>待澄清事项</h4>
+        {report.issues.length ? (
+          <ul className="list-disc pl-4">
+            {report.issues.map((issue) => (
+              <li key={issue.id}>{issue.question}</li>
+            ))}
+          </ul>
+        ) : (
+          <p>当前没有待澄清事项</p>
+        )}
+      </section>
+    </>
+  );
+}
 
 const InspectorOverview = ({
   graph,
@@ -137,6 +209,8 @@ const InspectorOverview = ({
 };
 
 const SelectedInspector = ({
+  devMode,
+  routes,
   entity,
   showHeading,
   active,
@@ -153,7 +227,7 @@ const SelectedInspector = ({
   const attributeCount = entity.attributes?.length ?? 0;
 
   useEffect(() => {
-    if (!active || attributeCount === 0) return;
+    if (!devMode || !active || attributeCount === 0) return;
     const onKeyDown = (event: KeyboardEvent) => {
       const target = event.target;
       if (
@@ -172,14 +246,14 @@ const SelectedInspector = ({
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [active, attributeCount]);
+  }, [devMode, active, attributeCount]);
 
   return (
     <>
       <InspectorShell
         showHeading={showHeading}
         footer={
-          attributeCount === 0 ? undefined : (
+          !devMode || attributeCount === 0 ? undefined : (
             <Button
               type="button"
               size="sm"
@@ -195,12 +269,14 @@ const SelectedInspector = ({
           )
         }
       >
-        <div className="flex min-w-0 items-baseline gap-2 text-muted-foreground">
-          <span>对象编号</span>
-          <code title={entity.id} className="min-w-0 truncate">
-            {entity.id}
-          </code>
-        </div>
+        {devMode && (
+          <div className="flex min-w-0 items-baseline gap-2 text-muted-foreground">
+            <span>对象编号</span>
+            <code title={entity.id} className="min-w-0 truncate">
+              {entity.id}
+            </code>
+          </div>
+        )}
         {entity.sourceSnippet === undefined ? null : (
           <section
             aria-label="依据条款原文"
@@ -215,13 +291,39 @@ const SelectedInspector = ({
             </p>
           </section>
         )}
-        <InspectorBody
-          graph={graph}
-          entity={entity}
-          quickMutate={quickMutate}
-          selectedAttribute={selection.attributeName}
-          onOpenStudio={() => setStudioOpen(true)}
-        />
+        {devMode ? (
+          <>
+            <InspectorBody
+              graph={graph}
+              entity={entity}
+              quickMutate={quickMutate}
+              selectedAttribute={selection.attributeName}
+              onOpenStudio={() => setStudioOpen(true)}
+            />
+            {routes?.some((route) => route.entityRef === entity.id) && (
+              <section>
+                <h3>关联接口</h3>
+                <ul>
+                  {routes
+                    .filter((route) => route.entityRef === entity.id)
+                    .map((route) => (
+                      <li key={`${route.method} ${route.path}`}>
+                        <code>
+                          {route.method} {route.path}
+                        </code>
+                      </li>
+                    ))}
+                </ul>
+              </section>
+            )}
+          </>
+        ) : (
+          <BusinessCard
+            graph={graph}
+            entity={entity}
+            quickMutate={quickMutate}
+          />
+        )}
         {quickMutate && (
           <Button
             type="button"
@@ -233,7 +335,7 @@ const SelectedInspector = ({
           </Button>
         )}
       </InspectorShell>
-      {active && studioOpen ? (
+      {devMode && active && studioOpen ? (
         <KeyDataLedgerSheet
           entity={entity}
           graph={graph}
@@ -270,6 +372,84 @@ const InspectorShell = ({
     )}
   </aside>
 );
+
+function BusinessCard({
+  entity,
+  graph,
+  quickMutate,
+}: Pick<RightInspectorProps, 'graph' | 'quickMutate'> & { entity: EntityAST }) {
+  const role =
+    entity.category === 'evidence' && entity.kind !== 'contract'
+      ? entity.responsibleRoleRef
+      : undefined;
+  return (
+    <section aria-label="业务名片" className="flex flex-col gap-3">
+      <h3 className="font-semibold">业务名片</h3>
+      {quickMutate ? (
+        <InlineName
+          label="业务名称"
+          value={entity.label}
+          commit={(text) => quickMutate.renameEntity(entity.id, 'label', text)}
+        />
+      ) : (
+        <p>{entity.label}</p>
+      )}
+      {entity.category === 'evidence' && entity.kind !== 'contract' && (
+        <div>
+          签署/经办角色
+          {quickMutate ? (
+            <SelectField
+              aria-label="签署/经办角色"
+              size="xs"
+              value={role ?? ''}
+              onValueChange={(id) =>
+                quickMutate.rebindResponsibleRole(entity.id, id || undefined)
+              }
+            >
+              <SelectItem value="">未绑定</SelectItem>
+              {responsibleRoleOptions(graph, entity).map((option) => (
+                <SelectItem key={option.id} value={option.id}>
+                  {option.label}
+                </SelectItem>
+              ))}
+            </SelectField>
+          ) : (
+            <p>
+              {role ? (graph.getEntity(role)?.label ?? '待明确') : '待明确'}
+            </p>
+          )}
+        </div>
+      )}
+      {entity.category === 'evidence' && entity.kind === 'contract' && (
+        <p>
+          合同双方：
+          {entity.roleRefs
+            ?.map((ref) => graph.getEntity(ref)?.label)
+            .filter(Boolean)
+            .join('、') || '待明确'}
+        </p>
+      )}
+      {entity.category === 'evidence' &&
+        entity.kind === 'fulfillment_request' && (
+          <p>履约承诺：{entity.fulfillmentAction ?? '待明确'}</p>
+        )}
+      {entity.attributes?.length ? (
+        <section>
+          <h4>业务要素</h4>
+          <ul>
+            {entity.attributes.map((field) => (
+              <li key={field.name}>
+                {field.label}
+                {field.timeRole === 'deadline' && '（履约时限）'}
+                {field.meaning && ` · ${field.meaning}`}
+              </li>
+            ))}
+          </ul>
+        </section>
+      ) : null}
+    </section>
+  );
+}
 
 const InspectorBody = ({
   graph,

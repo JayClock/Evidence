@@ -13,6 +13,7 @@ import {
   isBusinessStep,
   resolveStorySteps,
   evaluateWhatIfTrigger,
+  whatIfRulesForStep,
   type WhatIfTriggerEvaluation,
   type WhatIfTrigger,
   type DomainGraph,
@@ -692,6 +693,7 @@ export const useStoryPlayback = ({
       if (invalidationError) setSourceRefresh((value) => value + 1);
       else setRefresh((value) => value + 1);
     },
+    sandboxRules: graph && step ? whatIfRulesForStep(graph, step.entityId) : [],
     whatIfCapability,
     jumpToStep,
     selectWhatIfTrigger,

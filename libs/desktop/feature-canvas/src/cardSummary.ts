@@ -1,9 +1,7 @@
 import { createDomainGraph } from '@evidence-poc/evidence-model-core';
 import {
-  classifyKeyDataSource,
   type DomainModelDocument,
   type EntityAST,
-  type KeyDataSourceKind,
   type TerminalRemedyKind,
 } from '@evidence-poc/evidence-schema';
 
@@ -15,24 +13,16 @@ export interface CardSummary {
   subjectMatters: readonly { id: string; label: string }[];
   compensation: boolean;
   terminalRemedies: readonly TerminalRemedyKind[];
-  evidenceSocket: boolean;
   attributes: readonly {
     name: string;
     label: string;
     valueType: string | undefined;
     key: boolean;
     derived?: boolean;
-    source?: KeyDataSourceKind;
   }[];
   remainingAttributes: number;
   keyDataCount: number;
   rules: string[];
-  ruleFormulas?: readonly {
-    id: string;
-    label: string;
-    kind: string;
-    expression: string;
-  }[];
 }
 
 /**
@@ -177,32 +167,18 @@ export const summarizeCards = (
             .map(({ id, label }) => ({ id, label })),
           compensation: compensationIds.has(entity.id),
           terminalRemedies: [...(terminalRemedies.get(entity.id) ?? [])],
-          evidenceSocket:
-            entity.category === 'role' && entity.kind === 'evidence',
           attributes: attributes.slice(0, 3).map((attribute) => ({
             name: attribute.name,
             label: attribute.label,
             valueType: attribute.valueType,
             derived: !!attribute.derivedByRuleRef,
             key: attribute.keyData === true,
-            ...(entity.category === 'evidence' && attribute.keyData === true
-              ? { source: classifyKeyDataSource(entity, attribute) }
-              : {}),
           })),
           remainingAttributes: Math.max(0, attributes.length - 3),
           keyDataCount: attributes.filter(
             (attribute) => attribute.keyData === true,
           ).length,
           rules: [...ruleIds].map((id) => rules.get(id)!.label),
-          ruleFormulas: [...ruleIds].map((id) => {
-            const rule = rules.get(id)!;
-            return {
-              id,
-              label: rule.label,
-              kind: rule.kind,
-              expression: rule.expression,
-            };
-          }),
         },
       ];
     }),

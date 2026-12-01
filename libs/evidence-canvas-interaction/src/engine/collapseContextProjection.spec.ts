@@ -244,7 +244,7 @@ describe('collapsed context projection', () => {
       }),
     );
     for (const p of [bank, core]) {
-      for (const density of ['simplified', 'standard', 'expanded'] as const) {
+      for (const density of ['simplified', 'standard'] as const) {
         const layout = computeFulfillmentLayout(
           p.graph,
           density,

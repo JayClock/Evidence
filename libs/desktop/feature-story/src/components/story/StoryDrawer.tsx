@@ -1,3 +1,4 @@
+import type { DeliveryStoryStepBinding } from '@evidence-poc/desktop-contracts/delivery';
 import { useRef, type ReactNode } from 'react';
 import {
   Tabs,
@@ -14,6 +15,8 @@ import { StorySceneSheet, type ClarifyStoryGap } from './StorySceneSheet';
 export type StoryView = 'script' | 'sandbox' | 'inspector';
 
 interface StoryDrawerProps {
+  devMode?: boolean;
+  deliveryStep?: DeliveryStoryStepBinding;
   playback: StoryPlaybackController;
   view: StoryView;
   onViewChange: (view: StoryView) => void;
@@ -30,6 +33,8 @@ interface StoryDrawerProps {
 }
 
 export const StoryDrawer = ({
+  devMode = false,
+  deliveryStep,
   playback,
   view,
   onViewChange: setView,
@@ -140,14 +145,51 @@ export const StoryDrawer = ({
                   hidden={view !== 'sandbox'}
                 >
                   {step ? (
-                    <StorySandboxPane
-                      playback={playback}
-                      aiConfigured={aiConfigured}
-                      reviewPending={reviewPending}
-                      onReturnToCanvas={onReturnToCanvas}
-                      onOpenBranchEntity={onOpenBranchEntity}
-                      onPlayBranch={playBranch}
-                    />
+                    <>
+                      <StorySandboxPane
+                        playback={playback}
+                        aiConfigured={aiConfigured}
+                        reviewPending={reviewPending}
+                        onReturnToCanvas={onReturnToCanvas}
+                        onOpenBranchEntity={onOpenBranchEntity}
+                        onPlayBranch={playBranch}
+                      />
+                      {devMode && (
+                        <section
+                          aria-label="规则沙盒"
+                          className="mt-3 flex flex-col gap-2 rounded border border-dev-border p-2"
+                        >
+                          <h3>规则沙盒</h3>
+                          <p>
+                            前置步骤（basedOn） ·{' '}
+                            {step.basedOn.join('、') || '无'}
+                          </p>
+                          <p>
+                            预期 HTTP 状态 ·{' '}
+                            {deliveryStep?.expectedStatus ??
+                              step.expectedStatus ??
+                              '待投影'}
+                          </p>
+                          <p>
+                            验收接口 ·{' '}
+                            {deliveryStep?.routeId ??
+                              deliveryStep?.bindingError ??
+                              '待绑定'}
+                          </p>
+                          {playback.sandboxRules.map((rule) => (
+                            <div key={rule.id}>
+                              <p>{rule.label}</p>
+                              <code>{rule.expression}</code> ·{' '}
+                              {String(
+                                playback.activeEvaluation?.ruleOutcomes.find(
+                                  (outcome) => outcome.ruleId === rule.id,
+                                )?.result ?? '尚未求值',
+                              )}
+                            </div>
+                          ))}
+                        </section>
+                      )}
+                    </>
                   ) : (
                     <Button
                       size="sm"

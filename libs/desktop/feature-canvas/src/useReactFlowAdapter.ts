@@ -228,7 +228,6 @@ export const convertLayoutToReactFlow = ({
             subjectMatters: [],
             compensation: false,
             terminalRemedies: [],
-            evidenceSocket: false,
             responsibility: null,
             responsibilityRef: null,
           },

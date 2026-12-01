@@ -22,10 +22,14 @@ model.rules.push({
   resultType: 'bool',
 });
 
-const renderLedger = (diagnostics: DiagnosticIndex | null = null) => {
+const renderLedger = (
+  diagnostics: DiagnosticIndex | null = null,
+  devMode = true,
+) => {
   const reveal = vi.fn();
   const Ledger = () => (
     <DomainLedgerTable
+      devMode={devMode}
       ledger={useEntityLedger(model, diagnostics, true)}
       selectedNodeId="evidence.contract"
       onRevealOnGraph={reveal}
@@ -47,7 +51,7 @@ describe('DomainLedgerTable', () => {
     vi.spyOn(HTMLElement.prototype, 'clientHeight', 'get').mockReturnValue(640);
   });
   afterEach(() => vi.restoreAllMocks());
-  it('renders a semantic table with the seven design columns, not field editor rows', () => {
+  it('renders a semantic table with engineering columns, not field editor rows', () => {
     renderLedger();
     const table = screen.getByRole('table', { name: '业务对象与检查结果' });
     expect(table).toHaveAttribute('aria-rowcount', '9');
@@ -57,8 +61,13 @@ describe('DomainLedgerTable', () => {
         .map((header) => header.textContent),
     ).toEqual([
       '对象编号',
+      '英文名',
       '业务名称 / 分类',
       '所属上下文',
+      '责任方',
+      '条款依据',
+      '关联接口',
+      '派生字段数',
       '字段数',
       '业务规则',
       '检查结果',
@@ -67,7 +76,7 @@ describe('DomainLedgerTable', () => {
     const row = rowFor('evidence.contract');
     expect(row).toHaveAttribute('data-selected', 'true');
     expect(row).toHaveTextContent('采购协议');
-    expect(row).not.toHaveTextContent('Procurement Contract');
+    expect(row).toHaveTextContent('Procurement Contract');
     expect(within(row).getByTitle('context.procurement')).toHaveTextContent(
       '商品采购',
     );
@@ -80,6 +89,18 @@ describe('DomainLedgerTable', () => {
     expect(within(table).queryByRole('textbox')).toBeNull();
   });
 
+  it('shows the business dictionary without identifiers, rule expressions or diagnostics', () => {
+    renderLedger(null, false);
+    const table = screen.getByRole('table', { name: '业务字典' });
+    expect(
+      within(table)
+        .getAllByRole('columnheader')
+        .map((header) => header.textContent),
+    ).toEqual(['业务名称 / 分类', '所属上下文', '责任方', '条款依据', '操作']);
+    expect(table).not.toHaveTextContent(
+      /Procurement Contract|evidence\.contract|contract.signed_at/,
+    );
+  });
   it('combines category counts and CEL filtering and explains the Thread empty state', () => {
     renderLedger();
     const search = screen.getByRole('searchbox', {

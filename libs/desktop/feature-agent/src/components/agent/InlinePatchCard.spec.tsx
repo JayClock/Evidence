@@ -30,6 +30,7 @@ const review = (overrides: Partial<PatchReview> = {}): PatchReview => ({
   addedEdgeIds: [],
   removedEdgeIds: [],
   modifiedEdgeIds: [],
+  labels: new Map(),
   removedLocations: new Map(),
   overlay: {
     marks: new Map(),
@@ -48,6 +49,7 @@ describe('InlinePatchCard', () => {
     const first = review().transactions[0];
     render(
       <InlinePatchCard
+        devMode
         review={review({
           transactions: [
             first,
@@ -88,6 +90,7 @@ describe('InlinePatchCard', () => {
   it('states the rationale and how many objects moved', () => {
     render(
       <InlinePatchCard
+        devMode
         review={review()}
         onAccept={() => undefined}
         onRevert={() => undefined}
@@ -115,6 +118,7 @@ describe('InlinePatchCard', () => {
 
     render(
       <InlinePatchCard
+        devMode
         review={review()}
         onAccept={() => undefined}
         onRevert={() => undefined}
@@ -132,6 +136,7 @@ describe('InlinePatchCard', () => {
   it('does not offer to locate an object it just removed', () => {
     render(
       <InlinePatchCard
+        devMode
         review={review({ removedIds: ['party.auditor'], addedIds: [] })}
         onAccept={() => undefined}
         onRevert={() => undefined}
@@ -151,6 +156,7 @@ describe('InlinePatchCard', () => {
 
     render(
       <InlinePatchCard
+        devMode
         review={review()}
         onAccept={onAccept}
         onRevert={onRevert}
@@ -167,6 +173,7 @@ describe('InlinePatchCard', () => {
   it('describes relation-only changes and waits for the current turn to settle', () => {
     render(
       <InlinePatchCard
+        devMode
         review={review({
           addedIds: [],
           modifiedIds: [],
@@ -195,6 +202,7 @@ describe('InlinePatchCard', () => {
   it('hides revert when the reviewed snapshot is no longer current', () => {
     render(
       <InlinePatchCard
+        devMode
         review={review({ revertable: false })}
         onAccept={() => undefined}
         onRevert={() => undefined}
@@ -210,6 +218,7 @@ describe('InlinePatchCard', () => {
   it('does not pretend a structural no-op changed something', () => {
     render(
       <InlinePatchCard
+        devMode
         review={review({
           addedIds: [],
           modifiedIds: [],

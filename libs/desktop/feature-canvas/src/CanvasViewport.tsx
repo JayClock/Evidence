@@ -117,7 +117,7 @@ export interface CanvasViewportMemory {
   } | null;
 }
 
-interface CanvasViewportProps extends SelectionActionsProps {
+interface CanvasViewportProps extends Omit<SelectionActionsProps, 'devMode'> {
   /** App-owned transient camera, retained when a table/split remounts the canvas. */
   viewportMemory?: CanvasViewportMemory;
   graph: DomainGraph;
@@ -167,7 +167,6 @@ interface CanvasViewportProps extends SelectionActionsProps {
   onFrameComplete?: () => void;
   onScopeChange?: (contextId: string | null) => void;
   /** Report deliberate zoom, not layout fitting or navigation. */
-  onUserZoom?: (zoom: number) => void;
   onSelectNode: CanvasInteraction['onSelectNode'];
   onSelectEdge: CanvasInteraction['onSelectEdge'];
   /** Reveal an authored edge before centering it, including folded contexts. */
@@ -330,7 +329,6 @@ const CanvasSurface = ({
   scope = null,
   scopeGroups = layout.contextGroups,
   onScopeChange,
-  onUserZoom,
   aiSession,
   onViewLedger,
   frameRequest,
@@ -368,15 +366,10 @@ const CanvasSurface = ({
       panel.querySelector<HTMLElement>('textarea:not([disabled])') ?? panel
     ).focus({ preventScroll: true });
   }, [globalThreadOpen, globalFocusToken]);
-  const moveStartZoom = useRef(1);
   const stepZoom = useCallback(
-    async (direction: 'in' | 'out', duration: number) => {
-      const before = getZoom();
-      await (direction === 'in' ? zoomIn({ duration }) : zoomOut({ duration }));
-      const after = getZoom();
-      if (after !== before) onUserZoom?.(after);
-    },
-    [getZoom, onUserZoom, zoomIn, zoomOut],
+    (direction: 'in' | 'out', duration: number) =>
+      direction === 'in' ? zoomIn({ duration }) : zoomOut({ duration }),
+    [zoomIn, zoomOut],
   );
   const viewportSized = useStore(
     (state) => state.width > 0 && state.height > 0,
@@ -1079,17 +1072,9 @@ const CanvasSurface = ({
           zoomOnPinch
           zoomOnDoubleClick={false}
           preventScrolling
-          onMoveStart={(event, viewport) => {
+          onMoveStart={(event) => {
             if (event !== null && isPlaying)
               playback?.onCameraModeChange('manual');
-            moveStartZoom.current = viewport.zoom;
-          }}
-          onMoveEnd={(event, viewport) => {
-            if (
-              event &&
-              Math.abs(viewport.zoom - moveStartZoom.current) > 0.001
-            )
-              onUserZoom?.(viewport.zoom);
           }}
           onPaneClick={onClearSelection}
           onNodeClick={(_, node) => {
@@ -1201,6 +1186,7 @@ const CanvasSurface = ({
         !overlay &&
         global?.focusToken === undefined && (
           <CanvasIntentBar
+            devMode={viewMode !== 'simplified'}
             graph={graph}
             selection={selection}
             onQuickMutate={onQuickMutate}

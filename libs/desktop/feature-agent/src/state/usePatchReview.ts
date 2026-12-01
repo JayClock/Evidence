@@ -35,6 +35,7 @@ export interface PatchReview {
   readonly addedEdgeIds: readonly string[];
   readonly removedEdgeIds: readonly string[];
   readonly modifiedEdgeIds: readonly string[];
+  readonly labels: ReadonlyMap<string, string>;
   readonly removedLocations: ReadonlyMap<string, string>;
   /** Rings the canvas draws so the change is visible where it happened. */
   readonly overlay: ModelOverlay;
@@ -147,7 +148,13 @@ export const usePatchReview = (
       session.getGraph(),
     );
 
+    const labels = new Map<string, string>();
+    for (const doc of [pending.before, pending.after]) {
+      for (const item of [...doc.entities, ...doc.relationships])
+        labels.set(item.id, item.label);
+    }
     return {
+      labels,
       turnId: pending.turnId,
       transactions: pending.transactions,
       focusNodeId: pending.focusNodeId,

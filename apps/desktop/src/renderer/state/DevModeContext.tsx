@@ -2,7 +2,7 @@ import {
   createContext,
   useCallback,
   useContext,
-  useLayoutEffect,
+  useEffect,
   useMemo,
   useState,
   type PropsWithChildren,
@@ -16,27 +16,36 @@ interface DevModeState {
 }
 const DevModeContext = createContext<DevModeState | null>(null);
 export function DevModeProvider({ children }: PropsWithChildren) {
-  const [devMode, setDevMode] = useState(() => {
+  const [devMode, setCurrentMode] = useState(() => {
     try {
       return localStorage.getItem(storageKey) === 'true';
     } catch {
       return false;
     }
   });
-  useLayoutEffect(() => {
+  const setDevMode = useCallback((enabled: boolean) => {
+    setCurrentMode(enabled);
     try {
-      localStorage.setItem(storageKey, String(devMode));
+      localStorage.setItem(storageKey, String(enabled));
     } catch {
-      /* Keep the preference in memory when storage is unavailable. */
+      /* Storage is optional. */
     }
-  }, [devMode]);
+  }, []);
+  useEffect(() => {
+    const sync = (event: StorageEvent) => {
+      if (event.key === storageKey || event.key === null)
+        setCurrentMode(event.newValue === 'true');
+    };
+    window.addEventListener('storage', sync);
+    return () => window.removeEventListener('storage', sync);
+  }, []);
   const toggleDevMode = useCallback(
-    () => setDevMode((current) => !current),
-    [],
+    () => setDevMode(!devMode),
+    [devMode, setDevMode],
   );
   const value = useMemo(
     () => ({ devMode, setDevMode, toggleDevMode }),
-    [devMode, toggleDevMode],
+    [devMode, setDevMode, toggleDevMode],
   );
   return (
     <DevModeContext.Provider value={value}>{children}</DevModeContext.Provider>

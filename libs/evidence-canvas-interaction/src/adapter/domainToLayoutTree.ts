@@ -18,8 +18,8 @@ const measureNodeSize = (mode: CanvasViewMode, entity: EntityAST) => {
   )
     return { width: 180, height: 54 };
   return {
-    width: mode === 'expanded' ? 240 : 220,
-    height: mode === 'simplified' ? 82 : mode === 'expanded' ? 200 : 156,
+    width: 220,
+    height: mode === 'simplified' ? 82 : 156,
   };
 };
 

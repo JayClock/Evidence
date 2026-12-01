@@ -11,7 +11,7 @@ const closed = {
 
 describe('ActivityRail', () => {
   it('groups drawers above the diagnostics panel', () => {
-    render(<ActivityRail pressed={closed} onSelect={vi.fn()} />);
+    render(<ActivityRail devMode pressed={closed} onSelect={vi.fn()} />);
 
     const rail = screen.getByRole('navigation', { name: '活动导轨' });
     expect(rail).toBeVisible();
@@ -33,6 +33,7 @@ describe('ActivityRail', () => {
 
     render(
       <ActivityRail
+        devMode
         pressed={{ ...closed, diagnostics: true, directory: true }}
         onSelect={onSelect}
       />,
@@ -51,6 +52,7 @@ describe('ActivityRail', () => {
   it('prints a blocking count instead of a bare dot', () => {
     render(
       <ActivityRail
+        devMode
         pressed={closed}
         onSelect={vi.fn()}
         badges={{

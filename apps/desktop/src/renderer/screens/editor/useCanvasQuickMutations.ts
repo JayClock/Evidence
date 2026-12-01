@@ -21,7 +21,12 @@ export function useCanvasQuickMutations(
     ) => {
       if (session.isDocumentLocked() || session.getPendingReview()) return;
       try {
-        return session.dispatch<Name>(command);
+        return session.dispatch<Name>(
+          command,
+          command.operator === 'roleify_and_invert_dependency'
+            ? { review: { turnId: crypto.randomUUID() } }
+            : undefined,
+        );
       } catch (error) {
         const message =
           error instanceof ZodError

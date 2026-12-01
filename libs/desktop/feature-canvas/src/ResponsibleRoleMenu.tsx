@@ -31,8 +31,7 @@ export function ResponsibleRoleMenu({
   const roles = responsibleRoleOptions(graph, evidence);
   const label =
     evidence.responsibleRoleRef &&
-    (graph.getEntity(evidence.responsibleRoleRef)?.label ??
-      evidence.responsibleRoleRef);
+    (graph.getEntity(evidence.responsibleRoleRef)?.label ?? '待明确');
   return (
     <DropdownMenu open={open} onOpenChange={onOpenChange}>
       <DropdownMenuTrigger asChild>

@@ -50,7 +50,7 @@ const crosses = (a: Point, b: Point, box: Rect) =>
   Math.min(a.y, b.y) < rectBottom(box);
 
 describe('fulfillment topology', () => {
-  it.each(['simplified', 'standard', 'expanded'] as const)(
+  it.each(['simplified', 'standard'] as const)(
     'places the procurement topology and routes every edge clear of every card in %s mode',
     (mode) => {
       const layout = computeFulfillmentLayout(graph, mode);

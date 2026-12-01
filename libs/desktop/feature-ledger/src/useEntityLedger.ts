@@ -7,23 +7,26 @@ import {
   filterEntityLedger,
   projectEntityLedger,
   type LedgerCategory,
+  type LedgerRoute,
 } from './entityLedgerProjection';
 
 export const useEntityLedger = (
   document: DomainModelDocument,
   diagnostics: DiagnosticIndex | null,
   active: boolean,
+  routes?: readonly LedgerRoute[],
+  devMode = true,
 ) => {
   const [category, setCategory] = useState<LedgerCategory>('all');
   const [query, setQuery] = useState('');
   const projected = useMemo(
-    () => (active ? projectEntityLedger(document, diagnostics) : []),
-    [active, document, diagnostics],
+    () => (active ? projectEntityLedger(document, diagnostics, routes) : []),
+    [active, document, diagnostics, routes],
   );
   const counts = useMemo(() => countLedgerCategories(projected), [projected]);
   const rows = useMemo(
-    () => filterEntityLedger(projected, category, query),
-    [projected, category, query],
+    () => filterEntityLedger(projected, category, query, devMode),
+    [projected, category, query, devMode],
   );
   return { category, setCategory, query, setQuery, counts, rows };
 };
