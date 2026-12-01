@@ -1,9 +1,9 @@
 # desktop-feature-canvas
 
-The React canvas the desktop studio renders a model onto: the viewport, node
-cards, fulfillment frames, timelines, legend and diagnostic markers, plus the small
-pieces they share — the edge/label geometry, the category colours, the card
-summary and the sensor-to-node diagnostic index.
+The desktop studio renders model cards and their routed relationships in this
+React viewport. The library also provides the legend, diagnostic markers,
+edge and label geometry, category colours, card summaries and sensor-to-node
+diagnostic index.
 
 It owns no IPC and no window state. The app hands it a `DomainModelDocument`
 and a `DiagnosticIndex`, and provides live delivery routes through

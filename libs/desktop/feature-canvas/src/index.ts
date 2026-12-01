@@ -23,7 +23,6 @@ export {
   FLOW_KIND_TO_ROLE,
   flowStrokeDasharray,
   TERMINAL_REMEDY_LABELS,
-  FULFILLMENT_GROUP_STYLE,
   ROLE_BADGE_STYLE,
   entityColor,
   entityKindLabel,

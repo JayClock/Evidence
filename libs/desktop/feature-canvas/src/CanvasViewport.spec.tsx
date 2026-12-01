@@ -672,9 +672,6 @@ describe('CanvasViewport', () => {
       card('evidence.request').querySelector('[data-flow-badge]'),
     ).toBeNull();
     expect(card('evidence.dispute')).toHaveTextContent('救济终点 · 仲裁');
-    expect(
-      container.querySelector('[data-fulfillment-group="request.refund"]'),
-    ).toBeInTheDocument();
   });
 
   it('prioritizes the hovered node over selection, colors its edges, and restores selection on leave', () => {
@@ -793,7 +790,7 @@ describe('CanvasViewport', () => {
       ),
     ).not.toBeNull();
     expect(
-      container.querySelector('[data-fulfillment-group="evidence.request"]'),
+      container.querySelector('[data-node-id="evidence.request"]'),
     ).toBeInTheDocument();
     const contexts = [...container.querySelectorAll('[aria-label]')].map(
       (node) => node.getAttribute('aria-label'),

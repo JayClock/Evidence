@@ -57,7 +57,6 @@ import {
   CanvasInteractionProvider,
   type CanvasInteraction,
 } from './CanvasInteractionContext';
-import { FulfillmentGroupOverlay } from './FulfillmentGroupOverlay';
 import type { CanvasEvidenceClarification } from './EvidenceInquiryPopover';
 import { BusinessLegend } from './BusinessLegend';
 import {
@@ -993,26 +992,15 @@ const CanvasSurface = ({
 
           <ViewportPortal>
             <div
+              data-region="canvas-stage"
               className="pointer-events-none absolute"
-              style={{ zIndex: 1, left: 0, top: 0 }}
-            >
-              <FulfillmentGroupOverlay
-                layout={layout}
-                viewMode={viewMode}
-                scope={scope}
-                flowHighlight={flowHighlight}
-              />
-              <div
-                data-region="canvas-stage"
-                className="pointer-events-none absolute"
-                style={{
-                  left: layout.bounds.x,
-                  top: layout.bounds.y,
-                  width: Math.max(1, layout.bounds.width),
-                  height: Math.max(1, layout.bounds.height),
-                }}
-              />
-            </div>
+              style={{
+                left: layout.bounds.x,
+                top: layout.bounds.y,
+                width: Math.max(1, layout.bounds.width),
+                height: Math.max(1, layout.bounds.height),
+              }}
+            />
           </ViewportPortal>
 
           {calloutElement && placement.rect && (

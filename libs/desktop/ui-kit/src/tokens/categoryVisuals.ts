@@ -39,11 +39,6 @@ export const ROLE_BADGE_STYLE = {
   text: '#78350f',
 } as const;
 
-export const FULFILLMENT_GROUP_STYLE = {
-  border: '#e5a4b4',
-  fill: 'rgb(255 241 245 / 30%)',
-} as const;
-
 export const EDGE_STYLES = {
   stroke: '#475569',
   role_refs: '#94a3b8',

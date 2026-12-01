@@ -89,7 +89,6 @@ export {
   EDGE_STYLES,
   CATEGORY_TOKENS,
   ROLE_BADGE_STYLE,
-  FULFILLMENT_GROUP_STYLE,
 } from './tokens/categoryVisuals.js';
 export * from './components/select/Select.js';
 export * from './components/tabs/Tabs.js';
