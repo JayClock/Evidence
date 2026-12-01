@@ -26,13 +26,13 @@ export const FulfillmentPairSection = ({
       data-region="fulfillment-pair"
       className="flex flex-col gap-2"
     >
-      <h3 className="text-[11px] font-semibold text-workbench-label">
+      <h3 className="text-[11px] font-semibold text-secondary-foreground">
         履约结构
       </h3>
-      <div className="flex flex-col gap-2 rounded border border-evidence-line bg-white p-2">
-        <h4 className="font-medium text-workbench-label">完成条件</h4>
+      <div className="flex flex-col gap-2 rounded border border-border bg-surface p-2">
+        <h4 className="font-medium text-secondary-foreground">完成条件</h4>
         {completionRules.length === 0 ? (
-          <p className="text-workbench-muted">未声明完成规则</p>
+          <p className="text-muted-foreground">未声明完成规则</p>
         ) : (
           completionRules.map((rule) => (
             <CelRuleDetails
@@ -43,25 +43,25 @@ export const FulfillmentPairSection = ({
             />
           ))
         )}
-        <h4 className="font-medium text-workbench-label">对应完成凭证</h4>
+        <h4 className="font-medium text-secondary-foreground">对应完成凭证</h4>
         {confirmations.length === 0 ? (
-          <p className="text-workbench-muted">
+          <p className="text-muted-foreground">
             未声明结果端确认；确认凭证不是条件成立后自动生成的节点。
           </p>
         ) : (
           <ul className="flex flex-col gap-1">
             {confirmations.map(({ id, label }) => (
-              <li key={id} className="wrap-anywhere text-workbench-body">
+              <li key={id} className="wrap-anywhere text-secondary-foreground">
                 {label} · <code>{id}</code>
               </li>
             ))}
           </ul>
         )}
       </div>
-      <div className="flex flex-col gap-2 rounded border border-evidence-line bg-white p-2">
-        <h4 className="font-medium text-workbench-label">违约条件</h4>
+      <div className="flex flex-col gap-2 rounded border border-border bg-surface p-2">
+        <h4 className="font-medium text-secondary-foreground">违约条件</h4>
         {breachRules.length === 0 ? (
-          <p className="text-workbench-muted">未声明违约规则</p>
+          <p className="text-muted-foreground">未声明违约规则</p>
         ) : (
           breachRules.map((rule) => (
             <CelRuleDetails
@@ -72,7 +72,7 @@ export const FulfillmentPairSection = ({
             />
           ))
         )}
-        <p className="text-workbench-muted">
+        <p className="text-muted-foreground">
           模型不推断违约后的自动流转；已声明的引用可在履约引用路径中查看。
         </p>
       </div>

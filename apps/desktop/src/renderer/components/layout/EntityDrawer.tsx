@@ -46,10 +46,10 @@ export const EntityDrawer = ({
     <aside
       aria-label="实体目录"
       data-workbench-chrome=""
-      className="flex w-[220px] shrink-0 flex-col border-r border-workbench-border bg-white"
+      className="flex w-[220px] shrink-0 flex-col border-r border-border bg-surface"
     >
-      <header className="flex h-9 shrink-0 items-center justify-between gap-2 border-b border-workbench-border px-3">
-        <h2 className="text-xs font-semibold text-evidence-ink">
+      <header className="flex h-9 shrink-0 items-center justify-between gap-2 border-b border-border px-3">
+        <h2 className="text-xs font-semibold text-foreground">
           实体目录 ({count})
         </h2>
         <Button type="button" size="xs" variant="ghost" onClick={onCreate}>
@@ -59,7 +59,7 @@ export const EntityDrawer = ({
       </header>
       <div className="min-h-0 flex-1 overflow-y-auto p-2">
         {count === 0 ? (
-          <p className="px-1.5 py-1 text-xs text-workbench-muted">
+          <p className="px-1.5 py-1 text-xs text-muted-foreground">
             暂无可定位的实体
           </p>
         ) : (
@@ -69,7 +69,7 @@ export const EntityDrawer = ({
               if (entities.length === 0) return null;
               return (
                 <section key={category}>
-                  <h3 className="px-1.5 py-1 text-[11px] font-medium text-workbench-muted">
+                  <h3 className="px-1.5 py-1 text-[11px] font-medium text-muted-foreground">
                     {label}
                   </h3>
                   <ul>
@@ -83,10 +83,10 @@ export const EntityDrawer = ({
                             title={`${entity.label} · ${entity.id}`}
                             onClick={() => onReveal(entity.id)}
                             className={cn(
-                              'flex min-h-7 w-full items-center gap-2 rounded px-2 text-start text-xs focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-evidence-accent focus-visible:outline-none',
+                              'flex min-h-7 w-full items-center gap-2 rounded px-2 text-start text-xs focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary focus-visible:outline-none',
                               selected
-                                ? 'bg-workbench-subtle font-medium text-evidence-ink'
-                                : 'text-workbench-label hover:bg-workbench-background hover:text-evidence-ink',
+                                ? 'bg-muted font-medium text-foreground'
+                                : 'text-secondary-foreground hover:bg-background hover:text-foreground',
                             )}
                           >
                             <span className="min-w-0 flex-1 truncate">
@@ -95,7 +95,7 @@ export const EntityDrawer = ({
                             {selected ? (
                               <span
                                 aria-hidden="true"
-                                className="size-1.5 shrink-0 rounded-full bg-evidence-accent"
+                                className="size-1.5 shrink-0 rounded-full bg-primary"
                               />
                             ) : null}
                           </button>

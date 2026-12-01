@@ -62,7 +62,7 @@ export const ProjectLoader = ({
 
   if (state.name === 'loading') {
     return (
-      <div className="flex h-full items-center justify-center bg-evidence-surface text-[12px] text-evidence-muted">
+      <div className="flex h-full items-center justify-center bg-background text-[12px] text-muted-foreground">
         正在读取 .evidence/model 源树…
       </div>
     );
@@ -70,7 +70,7 @@ export const ProjectLoader = ({
 
   if (state.name === 'error') {
     return (
-      <div className="flex h-full items-center justify-center bg-evidence-surface px-10">
+      <div className="flex h-full items-center justify-center bg-background px-10">
         <p className="max-w-xl text-center text-[12px] whitespace-pre-wrap text-[#b42318]">
           {state.message}
         </p>

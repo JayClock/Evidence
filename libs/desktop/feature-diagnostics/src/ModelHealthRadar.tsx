@@ -78,7 +78,7 @@ export const ModelHealthRadar = ({
           </SheetDescription>
         </SheetHeader>
         <SheetBody className="flex flex-col gap-4">
-          <dl className="grid grid-cols-2 gap-3 rounded-lg border border-workbench-border p-3 text-xs">
+          <dl className="grid grid-cols-2 gap-3 rounded-lg border border-border p-3 text-xs">
             {DIMENSIONS.map((dimension) => {
               const { score, checks, issueCount } =
                 report.dimensions[dimension];
@@ -87,7 +87,7 @@ export const ModelHealthRadar = ({
                   <dt className="font-medium">
                     {HEALTH_DIMENSIONS[dimension]}
                   </dt>
-                  <dd className="text-workbench-muted">
+                  <dd className="text-muted-foreground">
                     {score === null
                       ? '暂无可评估项'
                       : `${score} 分 · ${issueCount}/${checks} 项提示`}
@@ -107,7 +107,7 @@ export const ModelHealthRadar = ({
               size="xs"
               aria-pressed={filter === 'all'}
               onClick={() => setFilter('all')}
-              className="aria-pressed:bg-workbench-subtle"
+              className="aria-pressed:bg-muted"
             >
               全部
             </Button>
@@ -119,14 +119,14 @@ export const ModelHealthRadar = ({
                 size="xs"
                 aria-pressed={filter === dimension}
                 onClick={() => setFilter(dimension)}
-                className="aria-pressed:bg-workbench-subtle"
+                className="aria-pressed:bg-muted"
               >
                 {HEALTH_DIMENSIONS[dimension]}
               </Button>
             ))}
           </div>
           {issues.length === 0 ? (
-            <p className="text-xs text-workbench-muted">
+            <p className="text-xs text-muted-foreground">
               {report.overallScore === null
                 ? '当前没有可评估的履约或协作事项。'
                 : '此范围内未发现体检提示。'}
@@ -136,15 +136,15 @@ export const ModelHealthRadar = ({
               {issues.map((issue) => (
                 <li
                   key={issue.id}
-                  className="flex flex-col gap-2 rounded-md border border-workbench-border p-3 text-xs"
+                  className="flex flex-col gap-2 rounded-md border border-border p-3 text-xs"
                 >
                   <div>
-                    <p className="text-workbench-muted">
+                    <p className="text-muted-foreground">
                       {LEVEL[issue.severity]} ·{' '}
                       {HEALTH_DIMENSIONS[issue.dimension]}
                     </p>
                     <h3 className="mt-1 font-medium">{issue.message}</h3>
-                    <p className="mt-1 text-workbench-muted">
+                    <p className="mt-1 text-muted-foreground">
                       {issue.question}
                     </p>
                   </div>

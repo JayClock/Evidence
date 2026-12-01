@@ -26,7 +26,7 @@ type FlowDrawerProps = {
 };
 
 const rowClass =
-  'w-full rounded px-2 py-1 text-start text-xs hover:bg-workbench-background focus-visible:outline-2 focus-visible:outline-inset focus-visible:outline-evidence-accent';
+  'w-full rounded px-2 py-1 text-start text-xs hover:bg-background focus-visible:outline-2 focus-visible:outline-inset focus-visible:outline-primary';
 
 function FlowRow({
   entry,
@@ -50,13 +50,13 @@ function FlowRow({
         className={cn(
           rowClass,
           'flex items-baseline gap-1.5',
-          selected && 'bg-workbench-subtle font-semibold',
+          selected && 'bg-muted font-semibold',
         )}
       >
         <FlowDot role={FLOW_KIND_TO_ROLE[story.kind]} />
         <span className="flex min-w-0 flex-col">
-          <span className="break-words text-evidence-ink">{story.title}</span>
-          <span className="text-[10px] font-normal text-workbench-label">
+          <span className="break-words text-foreground">{story.title}</span>
+          <span className="text-[10px] font-normal text-secondary-foreground">
             {FLOW_KIND_SHORT_LABELS[story.kind]}
             {forkSequence !== undefined && ` · 自 #${forkSequence} 分叉`}
           </span>
@@ -92,11 +92,11 @@ function FlowRow({
                   onClick={() => onSelectStep(step.sequence)}
                   className={cn(
                     rowClass,
-                    'flex gap-2 text-workbench-body aria-[current=step]:bg-evidence-active',
+                    'flex gap-2 text-secondary-foreground aria-[current=step]:bg-accent',
                   )}
                 >
                   <span
-                    className="inline-flex shrink-0 items-baseline gap-1 self-start rounded bg-white px-1 font-semibold tabular-nums"
+                    className="inline-flex shrink-0 items-baseline gap-1 self-start rounded bg-surface px-1 font-semibold tabular-nums"
                     style={{ color: FLOW_HIGHLIGHT_STYLES[step.role] }}
                   >
                     <FlowDot role={step.role} />
@@ -129,7 +129,7 @@ function FlowRow({
       {children.length > 0 && (
         <ul
           aria-label={`${story.title}的分支`}
-          className="ml-2 border-l border-workbench-border pl-1"
+          className="ml-2 border-l border-border pl-1"
         >
           {children.map((child) => (
             <FlowRow
@@ -156,10 +156,10 @@ export function FlowDrawer({ stories, ...controls }: FlowDrawerProps) {
     <aside
       aria-label="业务流"
       data-workbench-chrome=""
-      className="flex w-[220px] shrink-0 flex-col border-r border-workbench-border bg-white"
+      className="flex w-[220px] shrink-0 flex-col border-r border-border bg-surface"
     >
-      <header className="flex h-9 shrink-0 items-center border-b border-workbench-border px-3">
-        <h2 className="text-xs font-semibold text-evidence-ink">
+      <header className="flex h-9 shrink-0 items-center border-b border-border px-3">
+        <h2 className="text-xs font-semibold text-foreground">
           业务流 ({stories.length})
         </h2>
       </header>
@@ -171,7 +171,7 @@ export function FlowDrawer({ stories, ...controls }: FlowDrawerProps) {
             ))}
           </ul>
         ) : (
-          <p className="px-1.5 py-1 text-xs text-workbench-muted">暂无业务流</p>
+          <p className="px-1.5 py-1 text-xs text-muted-foreground">暂无业务流</p>
         )}
       </div>
     </aside>

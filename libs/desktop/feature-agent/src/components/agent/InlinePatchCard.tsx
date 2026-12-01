@@ -17,7 +17,7 @@ export interface InlinePatchCardProps {
 
 const Count = ({ label, count }: { label: string; count: number }) =>
   count === 0 ? null : (
-    <span className="rounded bg-evidence-accent/10 px-1.5 py-0.5 text-[10px] text-evidence-accent">
+    <span className="rounded bg-primary/10 px-1.5 py-0.5 text-[10px] text-primary">
       {label} {count}
     </span>
   );
@@ -52,13 +52,13 @@ export const InlinePatchCard = ({
       tabIndex={focusOnMount ? -1 : undefined}
       aria-label={review.source === 'story' ? '违约分支复核' : 'AI 补丁复核'}
       data-patch-review="pending"
-      className="rounded-[10px] border border-evidence-accent/40 bg-white px-3 py-2 text-[11px] shadow-[0_6px_24px_#00000010]"
+      className="rounded-[10px] border border-primary/40 bg-surface px-3 py-2 text-[11px] shadow-[0_6px_24px_#00000010]"
     >
       <div className="flex items-start justify-between gap-2">
-        <span className="flex min-w-0 items-center gap-1.5 font-medium text-evidence-ink">
+        <span className="flex min-w-0 items-center gap-1.5 font-medium text-foreground">
           <Sparkles
             aria-hidden="true"
-            className="h-3 w-3 text-evidence-accent"
+            className="h-3 w-3 text-primary"
           />
           {review.source === 'story'
             ? '违约分支已更新画布'
@@ -73,7 +73,7 @@ export const InlinePatchCard = ({
               <Count label="核心要素" count={keyDataChangedCount} />
             </>
           ) : (
-            <span className="rounded bg-evidence-line/60 px-1.5 py-0.5 text-[10px] text-evidence-muted">
+            <span className="rounded bg-border/60 px-1.5 py-0.5 text-[10px] text-muted-foreground">
               结构未变
             </span>
           )}
@@ -127,8 +127,8 @@ export const InlinePatchCard = ({
         </ul>
       ) : null}
 
-      <div className="mt-2 flex items-center justify-between gap-2 border-t border-evidence-line/60 pt-1.5">
-        <span className="min-w-0 text-[10px] text-evidence-muted">
+      <div className="mt-2 flex items-center justify-between gap-2 border-t border-border/60 pt-1.5">
+        <span className="min-w-0 text-[10px] text-muted-foreground">
           {busy
             ? '等待本轮结束后复核最新补丁'
             : review.revertable
@@ -152,7 +152,7 @@ export const InlinePatchCard = ({
             type="button"
             onClick={onAccept}
             disabled={busy}
-            className="flex items-center gap-1 rounded bg-evidence-accent px-2.5 py-1 text-[10px] text-white hover:bg-[#274c76] disabled:opacity-50"
+            className="flex items-center gap-1 rounded bg-primary px-2.5 py-1 text-[10px] text-white hover:bg-[#274c76] disabled:opacity-50"
           >
             <Check aria-hidden="true" className="h-3 w-3" />
             保留
@@ -165,9 +165,9 @@ export const InlinePatchCard = ({
 
 const CHIP_STYLES = {
   added:
-    'border-evidence-participant/30 bg-[#f1f8f4] text-evidence-participant',
+    'border-domain-participant/30 bg-[#f1f8f4] text-domain-participant',
   modified:
-    'border-evidence-accent/30 bg-evidence-accent/10 text-evidence-accent',
+    'border-primary/30 bg-primary/10 text-primary',
 } as const;
 
 const CHIP_MARK = { added: '+', modified: '~' } as const;

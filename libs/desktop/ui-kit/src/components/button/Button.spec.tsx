@@ -11,7 +11,7 @@ describe('Button', () => {
 
     expect(button).toHaveAttribute('data-slot', 'button');
     expect(button).toHaveClass('h-7');
-    expect(button).toHaveClass('border-evidence-line');
+    expect(button).toHaveClass('border-border');
   });
 
   it('lets the caller pick a variant and a size', () => {
@@ -23,8 +23,17 @@ describe('Button', () => {
 
     const button = screen.getByRole('button', { name: '保存' });
 
-    expect(button).toHaveClass('bg-evidence-accent');
+    expect(button).toHaveClass('bg-primary');
     expect(button).toHaveClass('h-8');
+  });
+
+  it('uses the destructive status palette for destructive actions', () => {
+    render(<Button variant="destructive">放弃</Button>);
+    expect(screen.getByRole('button')).toHaveClass(
+      'border-destructive-border',
+      'bg-destructive-subtle',
+      'text-destructive',
+    );
   });
 
   it('keeps a caller utility over the component default', () => {

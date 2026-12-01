@@ -21,21 +21,21 @@ export const DashboardNavbar = ({
   return (
     <header
       className={cn(
-        'evidence-drag-region flex min-h-14 shrink-0 flex-wrap items-center justify-between gap-x-6 gap-y-2 border-b border-workbench-border bg-evidence-panel px-8 py-2',
+        'evidence-drag-region flex min-h-14 shrink-0 flex-wrap items-center justify-between gap-x-6 gap-y-2 border-b border-border bg-surface px-8 py-2',
         isMac && 'pl-[max(2rem,var(--evidence-traffic-light-space))]',
       )}
     >
       <div className="flex min-w-0 flex-wrap items-center gap-3">
         <span
           aria-hidden="true"
-          className="grid size-7 shrink-0 place-items-center rounded-md bg-evidence-accent text-sm text-white"
+          className="grid size-7 shrink-0 place-items-center rounded-md bg-primary text-sm text-white"
         >
           ❖
         </span>
-        <span className="text-sm font-bold text-evidence-ink">
+        <span className="text-sm font-bold text-foreground">
           Evidence Studio
         </span>
-        <Badge className="rounded-xl border-workbench-border bg-workbench-subtle px-2 py-0.5 text-[11px] font-normal text-workbench-label">
+        <Badge className="rounded-xl border-border bg-muted px-2 py-0.5 text-[11px] font-normal text-secondary-foreground">
           v{version} · Fulfillment Modeling
         </Badge>
       </div>
@@ -43,7 +43,7 @@ export const DashboardNavbar = ({
         <AiModelStatusPill compact />
         <Button
           aria-keyshortcuts={isMac ? 'Meta+O' : 'Control+O'}
-          className="rounded-md border-workbench-border px-3 text-xs font-medium hover:bg-workbench-background"
+          className="rounded-md border-border px-3 text-xs font-medium hover:bg-background"
           disabled={openDisabled}
           onClick={onOpen}
           size="md"
@@ -52,7 +52,7 @@ export const DashboardNavbar = ({
           打开本地项目
           <Kbd
             aria-hidden="true"
-            className="h-auto min-w-0 border-0 bg-transparent p-0 font-normal text-workbench-muted"
+            className="h-auto min-w-0 border-0 bg-transparent p-0 font-normal text-muted-foreground"
           >
             {isMac ? '⌘O' : 'Ctrl+O'}
           </Kbd>

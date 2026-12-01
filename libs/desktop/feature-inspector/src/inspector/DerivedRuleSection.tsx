@@ -17,10 +17,10 @@ export const DerivedRuleSection = ({
   return (
     <div
       data-derived-rule-for={attribute.name}
-      className="rounded border border-evidence-line bg-white p-2"
+      className="rounded border border-border bg-surface p-2"
     >
       {rule === undefined ? (
-        <p className="wrap-anywhere text-workbench-muted">
+        <p className="wrap-anywhere text-muted-foreground">
           {attribute.derivedByRuleRef === undefined ? (
             '未声明派生规则'
           ) : (

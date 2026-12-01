@@ -57,7 +57,7 @@ export const McpStatusPill = () => {
           ? 'MCP 本地桥接尚未启动。'
           : `本地桥接：${status.endpoint}\n已服务调用：${status.calls}`
       }
-      className="flex max-w-[220px] items-center gap-1 rounded border border-evidence-line px-2 py-1 text-[11px] text-evidence-muted"
+      className="flex max-w-[220px] items-center gap-1 rounded border border-border px-2 py-1 text-[11px] text-muted-foreground"
     >
       <span
         aria-hidden="true"

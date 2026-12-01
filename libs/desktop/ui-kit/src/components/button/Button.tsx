@@ -14,9 +14,9 @@ import { cn } from '../../utils';
  */
 export const controlVariants = cva(
   [
-    'inline-flex shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded border font-[inherit]',
+    'inline-flex shrink-0 items-center justify-center gap-1.5 whitespace-nowrap border font-[inherit]',
     'select-none transition-colors outline-none',
-    'focus-visible:ring-2 focus-visible:ring-evidence-ring',
+    'focus-visible:ring-2 focus-visible:ring-ring',
     'disabled:pointer-events-none disabled:opacity-40',
     '[&_svg]:shrink-0',
   ],
@@ -24,22 +24,22 @@ export const controlVariants = cva(
     variants: {
       variant: {
         default:
-          'border-evidence-accent bg-evidence-accent text-white hover:bg-evidence-accent-hover',
+          'border-primary bg-primary text-primary-foreground hover:bg-primary-hover',
         secondary:
-          'border-evidence-line bg-evidence-surface text-evidence-ink hover:bg-evidence-hover',
+          'border-border bg-background text-foreground hover:bg-muted',
         outline:
-          'border-evidence-line bg-white text-evidence-ink hover:border-evidence-accent hover:bg-evidence-hover',
+          'border-border bg-surface text-foreground hover:border-primary hover:bg-muted',
         ghost:
-          'border-transparent bg-transparent text-evidence-muted hover:bg-evidence-hover hover:text-evidence-ink',
+          'border-transparent bg-transparent text-muted-foreground hover:bg-muted hover:text-foreground',
         destructive:
-          'border-[#fecaca] bg-[#fee2e2] text-[#b42318] hover:bg-[#fecaca]',
+          'border-destructive-border bg-destructive-subtle text-destructive hover:bg-destructive-border/60',
       },
       size: {
-        xs: 'h-6 px-1.5 text-[11px]',
-        sm: 'h-7 px-2 text-[11px]',
-        md: 'h-8 px-2.5 text-[13px]',
-        icon: 'h-7 w-7 p-0',
-        'icon-xs': 'h-6 w-6 p-0',
+        xs: 'h-6 rounded px-1.5 text-[11px]',
+        sm: 'h-7 rounded-md px-2 text-xs',
+        md: 'h-8 rounded-md px-2.5 text-[13px]',
+        icon: 'size-7 rounded-md p-0',
+        'icon-xs': 'size-6 rounded p-0',
       },
     },
     defaultVariants: { variant: 'outline', size: 'sm' },
@@ -80,7 +80,7 @@ export const Button = ({
       data-slot="button"
       data-loading={loading ? 'true' : undefined}
       className={cn(controlVariants({ variant, size }), className)}
-      disabled={asChild ? undefined : (disabled ?? loading)}
+      disabled={asChild ? undefined : (disabled || loading)}
       aria-busy={loading ? true : undefined}
       {...props}
     >

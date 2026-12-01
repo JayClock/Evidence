@@ -32,7 +32,7 @@ const LABELS = {
 const TONES = {
   block: 'bg-red-50 text-red-800',
   warn: 'bg-amber-100 text-amber-900',
-  info: 'bg-workbench-subtle text-workbench-label',
+  info: 'bg-muted text-secondary-foreground',
 };
 
 export const ProblemsPanel = ({
@@ -79,17 +79,17 @@ export const ProblemsPanel = ({
       data-evidence-capture-hide=""
       data-workbench-chrome=""
       className={cn(
-        'absolute z-30 flex h-[200px] max-h-[55%] min-w-0 flex-col overflow-hidden border-workbench-border bg-white shadow-overlay',
+        'absolute z-30 flex h-[200px] max-h-[55%] min-w-0 flex-col overflow-hidden border-border bg-surface shadow-overlay',
         docked
           ? 'inset-x-0 bottom-0 border-t'
           : 'inset-x-5 bottom-4 rounded-lg border',
       )}
     >
-      <header className="flex shrink-0 flex-wrap items-center justify-between gap-x-2 gap-y-1 border-b border-workbench-border bg-[#fafafa] px-3 py-1.5">
-        <h2 className="flex min-w-0 items-center gap-1.5 text-xs font-semibold text-evidence-ink">
+      <header className="flex shrink-0 flex-wrap items-center justify-between gap-x-2 gap-y-1 border-b border-border bg-[#fafafa] px-3 py-1.5">
+        <h2 className="flex min-w-0 items-center gap-1.5 text-xs font-semibold text-foreground">
           <Zap
             aria-hidden="true"
-            className="size-3.5 shrink-0 text-evidence-accent"
+            className="size-3.5 shrink-0 text-primary"
           />
           门禁与诊断{report === null ? '' : `（${counts.all} 项发现）`}
         </h2>
@@ -120,7 +120,7 @@ export const ProblemsPanel = ({
         <div
           role="group"
           aria-label="问题等级"
-          className="flex shrink-0 flex-wrap items-center gap-1 border-b border-workbench-subtle px-3 py-1"
+          className="flex shrink-0 flex-wrap items-center gap-1 border-b border-muted px-3 py-1"
         >
           {LEVELS.map((level) => (
             <Button
@@ -130,7 +130,7 @@ export const ProblemsPanel = ({
               size="xs"
               aria-pressed={severity === level}
               onClick={() => setSeverity(level)}
-              className="aria-pressed:bg-workbench-subtle aria-pressed:font-semibold"
+              className="aria-pressed:bg-muted aria-pressed:font-semibold"
             >
               {LABELS[level]} {counts[level]}
             </Button>
@@ -150,14 +150,14 @@ export const ProblemsPanel = ({
               'px-3 py-2 text-[11px]',
               reportStale && report !== null
                 ? 'text-amber-900'
-                : 'text-workbench-muted',
+                : 'text-muted-foreground',
             )}
           >
             {status}
           </p>
         )}
         {issues.length === 0 ? null : (
-          <ul className="divide-y divide-workbench-subtle">
+          <ul className="divide-y divide-muted">
             {issues.map((issue) => (
               <li
                 key={issue.issueId}
@@ -165,7 +165,7 @@ export const ProblemsPanel = ({
                 data-active={issue.issueId === activeIssueId ? 'true' : 'false'}
                 className={cn(
                   'flex items-start gap-2 px-3 py-2 text-[11px]',
-                  issue.issueId === activeIssueId && 'bg-evidence-active',
+                  issue.issueId === activeIssueId && 'bg-accent',
                 )}
               >
                 <span
@@ -177,8 +177,8 @@ export const ProblemsPanel = ({
                   {LABELS[issue.severity]}
                 </span>
                 <div className="min-w-0 flex-1 wrap-anywhere">
-                  <p className="text-workbench-body">{issue.message}</p>
-                  <p className="mt-0.5 text-[10px] text-workbench-muted">
+                  <p className="text-secondary-foreground">{issue.message}</p>
+                  <p className="mt-0.5 text-[10px] text-muted-foreground">
                     {issue.code}
                     {issue.targetNodeId ? ` · ${issue.targetNodeId}` : ''}
                     {issue.suggestion ? ` · ${issue.suggestion}` : ''}

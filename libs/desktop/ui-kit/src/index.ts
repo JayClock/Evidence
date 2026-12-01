@@ -69,7 +69,11 @@ export {
 } from './components/command/Command.js';
 export type { CommandDialogProps } from './components/command/Command.js';
 export { Toaster, notify, toast } from './components/sonner/Toaster.js';
-export { Avatar, AvatarFallback, AvatarImage } from './components/avatar/Avatar.js';
+export {
+  Avatar,
+  AvatarFallback,
+  AvatarImage,
+} from './components/avatar/Avatar.js';
 export { Skeleton } from './components/skeleton/Skeleton.js';
 export { Textarea } from './components/textarea/Textarea.js';
 export { WorkbenchDialog } from './components/dialog/WorkbenchDialog.js';
@@ -81,3 +85,21 @@ export {
   flowStrokeDasharray,
 } from './tokens/flowVisuals.js';
 export { FlowDot } from './tokens/FlowDot.js';
+export {
+  CATEGORY_TOKENS,
+  ROLE_BADGE_STYLE,
+  FULFILLMENT_GROUP_STYLE,
+} from './tokens/categoryVisuals.js';
+export * from './components/select/Select.js';
+export * from './components/tabs/Tabs.js';
+export * from './components/toggle-group/ToggleGroup.js';
+export * from './components/dropdown-menu/DropdownMenu.js';
+export * from './components/context-menu/ContextMenu.js';
+export * from './components/alert-dialog/AlertDialog.js';
+export * from './components/input/Input.js';
+export * from './components/label/Label.js';
+export * from './components/scroll-area/ScrollArea.js';
+export * from './components/separator/Separator.js';
+export * from './components/collapsible/Collapsible.js';
+export * from './components/switch/Switch.js';
+export * from './components/checkbox/Checkbox.js';

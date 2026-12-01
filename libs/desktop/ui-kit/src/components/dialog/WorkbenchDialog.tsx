@@ -37,7 +37,7 @@ export const WorkbenchDialog = ({
     <Dialog open onOpenChange={(open) => !open && !busy && onClose()}>
       <DialogContent
         data-workbench-dialog=""
-        className={`flex max-h-[calc(100dvh-2rem)] w-[calc(100%-2rem)] flex-col gap-5 border-workbench-border p-6 ${widths[size]}`}
+        className={`flex max-h-[calc(100dvh-2rem)] w-[calc(100%-2rem)] flex-col gap-5 border-border p-6 ${widths[size]}`}
         showClose={false}
         onPointerDownOutside={(event) => event.preventDefault()}
         onEscapeKeyDown={(event) => {
@@ -78,7 +78,7 @@ export const WorkbenchDialog = ({
               </Button>
             </DialogClose>
           </div>
-          <DialogDescription className="text-xs text-workbench-muted">
+          <DialogDescription className="text-xs text-muted-foreground">
             {description}
           </DialogDescription>
         </DialogHeader>

@@ -30,7 +30,7 @@ const levelLabels: Record<AiThinkingLevel, string> = {
 };
 
 const selectClass =
-  'w-full rounded-md border border-workbench-border bg-workbench-background px-3 py-2 text-sm focus-visible:ring-2 focus-visible:ring-ring';
+  'w-full rounded-md border border-border bg-background px-3 py-2 text-sm focus-visible:ring-2 focus-visible:ring-ring';
 
 export const ModelSettingsModal = ({
   api,
@@ -147,7 +147,7 @@ export const ModelSettingsModal = ({
         className="flex min-h-0 flex-col gap-4 overflow-y-auto"
       >
         {status ? (
-          <p className="break-all text-xs text-workbench-muted">
+          <p className="break-all text-xs text-muted-foreground">
             Pi 配置目录：{status.agentDir}
           </p>
         ) : (
@@ -191,7 +191,7 @@ export const ModelSettingsModal = ({
             <div role="search" aria-label="模型选择">
               <Command
                 label="搜索可用模型"
-                className="rounded-md border border-workbench-border"
+                className="rounded-md border border-border"
               >
                 <CommandInput
                   name="modelSearch"
@@ -225,7 +225,7 @@ export const ModelSettingsModal = ({
                             }}
                           >
                             <span className="truncate">{entry.name}</span>
-                            <span className="ml-auto truncate text-workbench-muted">
+                            <span className="ml-auto truncate text-muted-foreground">
                               {entry.id}
                             </span>
                             {chosen && <span className="shrink-0">已选择</span>}

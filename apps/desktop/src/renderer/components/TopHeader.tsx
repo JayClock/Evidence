@@ -76,21 +76,21 @@ export const TopHeader = ({
     <header
       data-workbench-chrome=""
       aria-label="工作台顶栏"
-      className="evidence-drag-region flex h-12 shrink-0 items-center justify-between gap-3 border-b border-workbench-border bg-white pr-4 pl-[var(--evidence-traffic-light-space)]"
+      className="evidence-drag-region flex h-12 shrink-0 items-center justify-between gap-3 border-b border-border bg-surface pr-4 pl-[var(--evidence-traffic-light-space)]"
     >
       <div className="evidence-no-drag flex min-w-0 items-center gap-1 text-xs">
         <span
-          className="truncate font-semibold text-evidence-ink"
+          className="truncate font-semibold text-foreground"
           title={projectName}
         >
           {projectName}
         </span>
         {breadcrumb !== null ? (
           <span
-            className="flex min-w-0 items-center gap-1 text-workbench-muted"
+            className="flex min-w-0 items-center gap-1 text-muted-foreground"
             title={[...breadcrumb.trail, breadcrumb.name].join(' / ')}
           >
-            <span aria-hidden="true" className="text-workbench-border-strong">
+            <span aria-hidden="true" className="text-border-strong">
               /
             </span>
             {breadcrumb.trail.map((label, index) => (
@@ -107,7 +107,7 @@ export const TopHeader = ({
         <Button
           type="button"
           variant="outline"
-          className="evidence-no-drag rounded-md border-workbench-border px-2.5"
+          className="evidence-no-drag rounded-md border-border px-2.5"
           disabled={!ledgerExport.enabled}
           onClick={ledgerExport.onExport}
         >
@@ -129,7 +129,7 @@ export const TopHeader = ({
                 variant="secondary"
                 onClick={onOpenCommandPalette}
                 aria-label="打开快速命令"
-                className="rounded-md border-workbench-border bg-workbench-background pr-1.5 text-workbench-muted"
+                className="rounded-md border-border bg-background pr-1.5 text-muted-foreground"
               >
                 <Search aria-hidden="true" className="size-3.5" />
                 <span>快速命令</span>
@@ -144,7 +144,7 @@ export const TopHeader = ({
         <AiModelStatusPill />
         <McpStatusPill />
 
-        <span className="shrink-0 rounded-md border border-evidence-line px-2 py-1 text-xs text-evidence-muted">
+        <span className="shrink-0 rounded-md border border-border px-2 py-1 text-xs text-muted-foreground">
           {persistence.kind === 'persisted'
             ? '模型已写入'
             : persistence.kind === 'conflict'

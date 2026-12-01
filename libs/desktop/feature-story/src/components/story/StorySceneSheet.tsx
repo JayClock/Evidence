@@ -24,7 +24,7 @@ const AttributeGroup = ({
       <dl className="grid grid-cols-[minmax(0,1fr)_minmax(0,2fr)] gap-x-3 gap-y-1">
         {fields.map(({ name, label, value }) => (
           <div key={name} className="col-span-2 grid grid-cols-subgrid">
-            <dt className="break-words text-evidence-muted">{label}</dt>
+            <dt className="break-words text-muted-foreground">{label}</dt>
             <dd className="break-words whitespace-pre-wrap">{value}</dd>
           </div>
         ))}
@@ -89,7 +89,7 @@ export const StorySceneSheet = ({
         </h3>
         <time
           dateTime={timing.rawIso}
-          className="text-[11px] text-evidence-muted"
+          className="text-[11px] text-muted-foreground"
         >
           业务时点：{timing.displayDate}
           {timing.relativeTime ? ` · ${timing.relativeTime}` : ''}
@@ -107,8 +107,8 @@ export const StorySceneSheet = ({
           </h3>
           <AttributeGroup heading="核心商业要素" fields={keyData} />
           {hasArchive ? (
-            <details className="border-t border-evidence-line pt-1">
-              <summary className="cursor-pointer py-1 text-evidence-muted">
+            <details className="border-t border-border pt-1">
+              <summary className="cursor-pointer py-1 text-muted-foreground">
                 单据归档与字段依据
               </summary>
               <div className="flex flex-col gap-3 pt-2">
@@ -122,7 +122,7 @@ export const StorySceneSheet = ({
             </details>
           ) : null}
           {!keyData.length && !generalAttributes.length ? (
-            <p className="text-evidence-muted">该示例没有列出单据明细。</p>
+            <p className="text-muted-foreground">该示例没有列出单据明细。</p>
           ) : null}
         </article>
       </Card>
@@ -162,12 +162,12 @@ export const StorySceneSheet = ({
           {checklist.requests.map((request) => (
             <div
               key={request.stepIndex}
-              className="flex flex-col gap-1 border-s-2 border-workbench-border ps-3"
+              className="flex flex-col gap-1 border-s-2 border-border ps-3"
             >
               <h4 className="font-medium">
                 {request.label}
                 {request.isGap ? (
-                  <small className="ms-2 text-evidence-muted">待补齐</small>
+                  <small className="ms-2 text-muted-foreground">待补齐</small>
                 ) : null}
               </h4>
               <p className="flex flex-wrap gap-x-3">

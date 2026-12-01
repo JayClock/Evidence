@@ -128,7 +128,7 @@ export const EvidenceInquiryPopover = ({
               trigger.current?.focus();
           }}
         >
-          <div className="flex shrink-0 items-center justify-between gap-2 border-b border-workbench-border px-3 py-1.5">
+          <div className="flex shrink-0 items-center justify-between gap-2 border-b border-border px-3 py-1.5">
             <span id={titleId} className="truncate text-xs font-semibold">
               权责与交付澄清：{label}
             </span>

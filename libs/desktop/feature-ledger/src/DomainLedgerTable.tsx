@@ -72,7 +72,7 @@ export const DomainLedgerTable = ({
     <section
       aria-label="领域模型总台账"
       data-region="domain-ledger"
-      className="flex h-full min-h-0 w-full min-w-0 flex-col gap-4 bg-workbench-background px-4 py-6 lg:px-8"
+      className="flex h-full min-h-0 w-full min-w-0 flex-col gap-4 bg-background px-4 py-6 lg:px-8"
     >
       <div className="flex shrink-0 flex-wrap items-center justify-between gap-3">
         <fieldset className="flex min-w-0 flex-wrap gap-1.5">
@@ -86,7 +86,7 @@ export const DomainLedgerTable = ({
                 onChange={() => setCategory(value)}
                 className="peer sr-only"
               />
-              <span className="inline-flex h-8 items-center rounded-md border border-workbench-border bg-white px-3 text-[11px] text-evidence-ink hover:bg-workbench-subtle peer-checked:border-evidence-accent peer-checked:bg-evidence-accent peer-checked:text-white peer-focus-visible:ring-2 peer-focus-visible:ring-evidence-ring">
+              <span className="inline-flex h-8 items-center rounded-md border border-border bg-surface px-3 text-[11px] text-foreground hover:bg-muted peer-checked:border-primary peer-checked:bg-primary peer-checked:text-white peer-focus-visible:ring-2 peer-focus-visible:ring-ring">
                 {label} ({counts[value]})
               </span>
             </label>
@@ -98,7 +98,7 @@ export const DomainLedgerTable = ({
           placeholder="过滤实体或 CEL 规则..."
           value={query}
           onChange={(event) => setQuery(event.target.value)}
-          className="h-8 w-60 max-w-full rounded-md border border-workbench-border bg-white px-2.5 text-[11px] text-evidence-ink placeholder:text-workbench-muted focus-visible:border-evidence-accent focus-visible:ring-2 focus-visible:ring-evidence-ring focus-visible:outline-none"
+          className="h-8 w-60 max-w-full rounded-md border border-border bg-surface px-2.5 text-[11px] text-foreground placeholder:text-muted-foreground focus-visible:border-primary focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
         />
       </div>
 
@@ -107,11 +107,11 @@ export const DomainLedgerTable = ({
         role="region"
         aria-label="实体表格滚动区域"
         tabIndex={0}
-        className="min-h-0 flex-1 overflow-auto scroll-pt-10 rounded-lg border border-workbench-border bg-white focus-visible:ring-2 focus-visible:ring-evidence-ring focus-visible:outline-none"
+        className="min-h-0 flex-1 overflow-auto scroll-pt-10 rounded-lg border border-border bg-surface focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
       >
         <table
           aria-rowcount={rows.length + 1}
-          className="w-full table-fixed border-separate border-spacing-0 text-left text-xs text-evidence-ink"
+          className="w-full table-fixed border-separate border-spacing-0 text-left text-xs text-foreground"
           style={{ minWidth: table.getTotalSize() }}
         >
           <caption className="sr-only">领域实体与门禁发现</caption>
@@ -127,7 +127,7 @@ export const DomainLedgerTable = ({
               />
             ))}
           </colgroup>
-          <thead className="sticky top-0 z-20 bg-workbench-background">
+          <thead className="sticky top-0 z-20 bg-background">
             {table.getHeaderGroups().map((group) => (
               <tr
                 key={group.id}
@@ -139,9 +139,9 @@ export const DomainLedgerTable = ({
                     key={header.id}
                     scope="col"
                     className={cn(
-                      'border-b border-workbench-border px-4 text-[11px] font-semibold text-workbench-muted',
+                      'border-b border-border px-4 text-[11px] font-semibold text-muted-foreground',
                       header.column.id === 'id' &&
-                        'sticky left-0 z-10 bg-workbench-background',
+                        'sticky left-0 z-10 bg-background',
                     )}
                   >
                     {flexRender(
@@ -167,11 +167,11 @@ export const DomainLedgerTable = ({
                   data-selected={selected || undefined}
                   className={cn(
                     selected
-                      ? 'bg-evidence-active'
+                      ? 'bg-accent'
                       : item.index % 2 === 0
-                        ? 'bg-white'
+                        ? 'bg-surface'
                         : 'bg-[#fcfcfd]',
-                    !selected && 'hover:bg-workbench-background',
+                    !selected && 'hover:bg-background',
                   )}
                   style={{ height: ROW_HEIGHT }}
                 >
@@ -183,11 +183,11 @@ export const DomainLedgerTable = ({
                         key={cell.id}
                         scope={isId ? 'row' : undefined}
                         className={cn(
-                          'truncate border-b border-workbench-subtle px-4',
+                          'truncate border-b border-muted px-4',
                           isId && 'sticky left-0 z-10 bg-inherit font-normal',
                           isId &&
                             selected &&
-                            'shadow-[inset_2px_0_var(--color-evidence-accent)]',
+                            'shadow-[inset_2px_0_var(--color-primary)]',
                         )}
                       >
                         {flexRender(
@@ -204,7 +204,7 @@ export const DomainLedgerTable = ({
           </tbody>
         </table>
         {rows.length === 0 ? (
-          <p className="px-4 py-8 text-center text-xs text-workbench-muted">
+          <p className="px-4 py-8 text-center text-xs text-muted-foreground">
             {category === 'thread'
               ? '当前履约模型没有独立的 Thread 实体。'
               : query.trim() === ''

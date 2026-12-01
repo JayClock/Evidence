@@ -8,16 +8,18 @@ export const badgeVariants = cva(
   {
     variants: {
       variant: {
-        default: 'border-transparent bg-evidence-accent text-white',
+        default: 'border-transparent bg-primary text-white',
         destructive: 'border-transparent bg-destructive text-white',
-        secondary:
-          'border-evidence-line bg-evidence-surface text-evidence-muted',
-        outline: 'border-evidence-line bg-white text-evidence-muted',
+        secondary: 'border-border bg-background text-muted-foreground',
+        outline: 'border-border bg-surface text-muted-foreground',
         evidence:
-          'border-evidence-evidence/30 bg-[#fdf3f1] text-evidence-evidence',
+          'border-domain-evidence-border bg-domain-evidence-subtle text-domain-evidence',
         participant:
-          'border-evidence-participant/30 bg-[#eef5f0] text-evidence-participant',
-        role: 'border-evidence-role/30 bg-[#faf4e6] text-evidence-role',
+          'border-domain-participant-border bg-domain-participant-subtle text-domain-participant',
+        role: 'border-domain-role-border bg-domain-role-subtle text-domain-role',
+        success: 'border-success-border bg-success-subtle text-success',
+        warning: 'border-warning-border bg-warning-subtle text-warning',
+        info: 'border-info-border bg-info-subtle text-info',
       },
     },
     defaultVariants: { variant: 'secondary' },

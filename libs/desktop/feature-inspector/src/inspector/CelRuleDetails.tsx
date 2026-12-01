@@ -21,10 +21,10 @@ export const CelRuleDetails = ({
   });
   return (
     <div className="flex min-w-0 flex-col gap-1">
-      <div className="wrap-anywhere text-workbench-body">
+      <div className="wrap-anywhere text-secondary-foreground">
         {rule.label} · <code>{rule.id}</code>
       </div>
-      <p className="whitespace-pre-wrap text-workbench-muted">
+      <p className="whitespace-pre-wrap text-muted-foreground">
         {rule.description}
       </p>
       <CelCodeMirrorViewer
@@ -33,7 +33,7 @@ export const CelRuleDetails = ({
         ariaLabel={ariaLabel}
       />
       {candidates.length > 0 ? (
-        <p className="wrap-anywhere text-[10px] text-workbench-muted">
+        <p className="wrap-anywhere text-[10px] text-muted-foreground">
           输入：
           {candidates
             .map(

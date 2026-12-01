@@ -87,7 +87,7 @@ export const CelCodeMirrorViewer = ({
     <div className="min-w-0">
       <div ref={host} className="w-full" />
       {diagnostics.length > 0 ? (
-        <ul className="mt-0.5 text-[10px] text-evidence-evidence">
+        <ul className="mt-0.5 text-[10px] text-domain-evidence">
           {diagnostics.slice(0, 3).map((diagnostic) => (
             <li key={`${diagnostic.code}-${diagnostic.offset}`}>
               {diagnostic.message}

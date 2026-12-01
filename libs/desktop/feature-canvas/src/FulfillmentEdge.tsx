@@ -244,7 +244,7 @@ export const FulfillmentEdge = ({ data }: EdgeProps<FulfillmentFlowEdge>) => {
       {hovered && hiddenLabels ? (
         <EdgeLabelRenderer>
           <div
-            className="pointer-events-none absolute max-w-72 rounded border border-workbench-border bg-evidence-panel p-2 text-xs text-workbench-body shadow-sm"
+            className="pointer-events-none absolute max-w-72 rounded border border-border bg-surface p-2 text-xs text-secondary-foreground shadow-sm"
             style={{
               transform: `translate(-50%, -100%) translate(${midpoint.x}px, ${midpoint.y - 8}px)`,
             }}

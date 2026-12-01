@@ -25,13 +25,13 @@ export const AiModelStatusPill = ({
         onClick={ai.openSettings}
         aria-label={`配置大模型：${label}`}
         title={`配置大模型：${label}`}
-        className="max-w-40 rounded-full border-workbench-border bg-workbench-background px-2.5 font-medium hover:bg-workbench-subtle"
+        className="max-w-40 rounded-full border-border bg-background px-2.5 font-medium hover:bg-muted"
         size="xs"
       >
         {ai.aiConfigured ? (
           <span
             aria-hidden="true"
-            className="size-1.5 shrink-0 rounded-full bg-workbench-status-dot"
+            className="size-1.5 shrink-0 rounded-full bg-success"
           />
         ) : null}
         <span className="truncate">{label}</span>
@@ -45,12 +45,12 @@ export const AiModelStatusPill = ({
       onClick={ai.openSettings}
       aria-label="配置大模型"
       title="配置大模型（⌘/Ctrl+,）"
-      className="max-w-48 rounded-md border-workbench-border px-2.5 font-medium hover:bg-workbench-subtle"
+      className="max-w-48 rounded-md border-border px-2.5 font-medium hover:bg-muted"
     >
       {ai.aiConfigured ? (
         <span
           aria-hidden="true"
-          className="size-1.5 shrink-0 rounded-full bg-workbench-status-dot"
+          className="size-1.5 shrink-0 rounded-full bg-success"
         />
       ) : null}
       <span className="truncate">{label}</span>

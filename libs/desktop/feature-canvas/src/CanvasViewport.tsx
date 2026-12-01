@@ -916,7 +916,7 @@ const CanvasSurface = ({
   return (
     <div
       ref={canvasRef}
-      className="relative h-full w-full min-h-0 min-w-0 flex-1 overflow-hidden bg-workbench-background"
+      className="relative h-full w-full min-h-0 min-w-0 flex-1 overflow-hidden bg-background"
       data-region="canvas-viewport"
       data-canvas-mode={viewMode}
       data-flow-id={flowHighlight?.storyId}
@@ -1109,7 +1109,7 @@ const CanvasSurface = ({
         aria-label={minimapOpen ? '收起画布雷达' : '展开画布雷达'}
         aria-pressed={minimapOpen}
         onClick={() => setMinimapOpen((current) => !current)}
-        className="absolute top-2 right-4 z-30 flex items-center gap-1 rounded-full border border-evidence-line bg-white/95 px-2 py-0.5 text-[10px] text-evidence-muted shadow-sm transition-colors hover:text-evidence-ink"
+        className="absolute top-2 right-4 z-30 flex items-center gap-1 rounded-full border border-border bg-surface/95 px-2 py-0.5 text-[10px] text-muted-foreground shadow-sm transition-colors hover:text-foreground"
       >
         <Radar aria-hidden="true" className="size-3" />
         雷达

@@ -33,13 +33,13 @@ export function ServiceBoundaryView({
   return (
     <div className="min-h-0 flex-1 overflow-auto overscroll-contain p-4 text-xs [overflow-wrap:anywhere] xl:p-6">
       <div className="mx-auto flex max-w-6xl flex-col gap-4">
-        <section className="rounded-lg border border-workbench-border bg-white p-4">
+        <section className="rounded-lg border border-border bg-surface p-4">
           <h2 className="mb-3 text-sm font-semibold">
             服务边界（{preview.services.length}）
           </h2>
           {preview.services.length ? (
             <table className="w-full text-left">
-              <thead className="text-workbench-muted">
+              <thead className="text-muted-foreground">
                 <tr>
                   {['服务', '类型', '上下文', '接口', '说明'].map((label) => (
                     <th key={label} scope="col" className="pb-2 pe-3">
@@ -52,7 +52,7 @@ export function ServiceBoundaryView({
                 {preview.services.map((service) => (
                   <tr
                     key={service.id}
-                    className="border-t border-workbench-border align-top [&>td]:py-2 [&>td]:pe-3"
+                    className="border-t border-border align-top [&>td]:py-2 [&>td]:pe-3"
                   >
                     <th scope="row" className="py-2 pe-3">
                       {service.name}
@@ -71,7 +71,7 @@ export function ServiceBoundaryView({
                             <li key={route.id}>
                               <button
                                 type="button"
-                                className="text-left text-evidence-accent hover:underline"
+                                className="text-left text-primary hover:underline"
                                 onClick={() => onSelectRoute(route.id)}
                               >
                                 <code>
@@ -83,7 +83,7 @@ export function ServiceBoundaryView({
                           ))}
                         </ul>
                       </details>
-                      <code className="text-[11px] text-workbench-muted">
+                      <code className="text-[11px] text-muted-foreground">
                         {service.routePrefixes.join(' · ')}
                       </code>
                     </td>
@@ -96,12 +96,12 @@ export function ServiceBoundaryView({
             <p>尚无服务边界。</p>
           )}
         </section>
-        <section className="rounded-lg border border-workbench-border bg-white p-4">
+        <section className="rounded-lg border border-border bg-surface p-4">
           <h2 className="mb-2 text-sm font-semibold">
             跨边界关系（{preview.links.length}）
           </h2>
           {preview.links.length ? (
-            <ul className="divide-y divide-workbench-border">
+            <ul className="divide-y divide-border">
               {preview.links.map((link) => (
                 <li key={link.id} className="py-1.5">
                   {link.from} → {link.to} · {link.label} ·{' '}
@@ -113,7 +113,7 @@ export function ServiceBoundaryView({
             <p>尚无已建模的跨边界关系。</p>
           )}
         </section>
-        <section className="rounded-lg border border-workbench-border bg-white p-4">
+        <section className="rounded-lg border border-border bg-surface p-4">
           <h2 className="mb-2 text-sm font-semibold">
             尚未闭环的能力（{preview.limitations.length}）
           </h2>

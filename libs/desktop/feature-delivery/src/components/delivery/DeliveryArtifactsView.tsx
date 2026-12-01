@@ -36,7 +36,7 @@ export function DraftSyncDetails({
   return (
     <details className="min-w-0 text-xs">
       <summary className="cursor-pointer">API 草稿自动同步{label}</summary>
-      <div className="mt-1 max-h-36 overflow-auto text-workbench-label [overflow-wrap:anywhere]">
+      <div className="mt-1 max-h-36 overflow-auto text-secondary-foreground [overflow-wrap:anywhere]">
         {sync?.kind === 'failed' || sync?.kind === 'blocked' ? (
           <p>{sync.error}</p>
         ) : sync?.kind === 'synced' ? (
@@ -123,14 +123,14 @@ export function DeliveryArtifactsView({
                   <button
                     type="button"
                     aria-pressed={path !== null && item.path === artifact?.path}
-                    className="flex w-full min-w-0 flex-col gap-0.5 rounded-lg border border-workbench-border bg-white px-3 py-2 text-left hover:bg-workbench-subtle focus-visible:outline-2 focus-visible:outline-evidence-accent aria-pressed:border-evidence-accent aria-pressed:bg-evidence-active"
+                    className="flex w-full min-w-0 flex-col gap-0.5 rounded-lg border border-border bg-surface px-3 py-2 text-left hover:bg-muted focus-visible:outline-2 focus-visible:outline-primary aria-pressed:border-primary aria-pressed:bg-accent"
                     onClick={() => onSelectPath(item.path)}
                   >
                     <span className="max-w-full truncate text-xs font-semibold">
                       {artifactTitles.get(item.path) ?? item.path}
                     </span>
                     <code
-                      className="max-w-full truncate text-[11px] text-workbench-muted"
+                      className="max-w-full truncate text-[11px] text-muted-foreground"
                       title={item.path}
                     >
                       {item.path}
@@ -140,12 +140,12 @@ export function DeliveryArtifactsView({
               ))}
             </ul>
           ) : (
-            <p className="text-xs text-workbench-muted">暂无产物预览。</p>
+            <p className="text-xs text-muted-foreground">暂无产物预览。</p>
           )}
         </section>
       </aside>
-      <div className="flex min-h-0 min-w-0 flex-col overflow-clip rounded-lg border border-workbench-border bg-white">
-        <p className="border-b border-workbench-border px-4 py-2 text-[11px] text-workbench-muted">
+      <div className="flex min-h-0 min-w-0 flex-col overflow-clip rounded-lg border border-border bg-surface">
+        <p className="border-b border-border px-4 py-2 text-[11px] text-muted-foreground">
           会话基线取自打开编辑器时的模型，保存不会重置差异。这里展示完整模型的预览。磁盘上的聚合契约仅包含已同步的上下文。同步不代表授权发布。
         </p>
         {path === null && analysis ? (

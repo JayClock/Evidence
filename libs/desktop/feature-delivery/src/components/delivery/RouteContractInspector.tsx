@@ -29,9 +29,9 @@ function FieldTable({
 }) {
   return (
     <div className="min-w-0">
-      <h4 className="mb-1.5 font-semibold text-workbench-label">
+      <h4 className="mb-1.5 font-semibold text-secondary-foreground">
         {title}{' '}
-        <span className="font-normal text-workbench-muted">
+        <span className="font-normal text-muted-foreground">
           {fields.length}
         </span>
       </h4>
@@ -45,7 +45,7 @@ function FieldTable({
             <col className="w-[18%]" />
             <col />
           </colgroup>
-          <thead className="border-y border-workbench-border bg-workbench-background text-workbench-muted">
+          <thead className="border-y border-border bg-background text-muted-foreground">
             <tr>
               <th scope="col" className="p-1.5">
                 字段
@@ -58,12 +58,12 @@ function FieldTable({
             {fields.map((field) => (
               <tr
                 key={field.name}
-                className="border-b border-workbench-border align-top"
+                className="border-b border-border align-top"
               >
                 <td className="p-1.5">
                   <code className="font-semibold">{field.name}</code>
                   <span
-                    className="block text-workbench-label"
+                    className="block text-secondary-foreground"
                     title={field.meaning}
                   >
                     {field.label}
@@ -73,7 +73,7 @@ function FieldTable({
                 <td className="py-1.5">
                   {field.required ? '必填' : '可选'}
                   {field.ruleRef ? (
-                    <code className="block text-evidence-role">
+                    <code className="block text-domain-role">
                       {field.ruleRef}
                     </code>
                   ) : null}
@@ -88,7 +88,7 @@ function FieldTable({
           </tbody>
         </table>
       ) : (
-        <p className="border-s-2 border-workbench-border ps-2 text-[11px] text-workbench-muted">
+        <p className="border-s-2 border-border ps-2 text-[11px] text-muted-foreground">
           无
         </p>
       )}
@@ -110,7 +110,7 @@ function EdgeLinks({
   if (!edges.length) return null;
   return (
     <div className="flex flex-col gap-1">
-      <h4 className="text-[11px] font-medium text-workbench-muted">{label}</h4>
+      <h4 className="text-[11px] font-medium text-muted-foreground">{label}</h4>
       <ul className="flex flex-wrap gap-1.5">
         {edges.map((edge) => {
           const target = tree.byRouteId.get(edge.toRouteId)?.route;
@@ -168,9 +168,9 @@ export function RouteContractInspector({
   return (
     <section
       aria-label="契约边界审核"
-      className="flex min-w-0 flex-col gap-5 bg-white p-4 text-xs [overflow-wrap:anywhere] lg:min-h-0 lg:overflow-y-auto lg:overscroll-contain xl:p-5"
+      className="flex min-w-0 flex-col gap-5 bg-surface p-4 text-xs [overflow-wrap:anywhere] lg:min-h-0 lg:overflow-y-auto lg:overscroll-contain xl:p-5"
     >
-      <header className="flex flex-col items-start gap-2 border-b border-workbench-border pb-4">
+      <header className="flex flex-col items-start gap-2 border-b border-border pb-4">
         <div className="flex w-full flex-wrap items-center justify-between gap-2">
           <Badge
             variant="outline"
@@ -202,10 +202,10 @@ export function RouteContractInspector({
         <h2 className="text-base leading-snug font-semibold">
           {route.summary}
         </h2>
-        <code className="rounded bg-workbench-subtle px-2 py-1 text-workbench-body">
+        <code className="rounded bg-muted px-2 py-1 text-secondary-foreground">
           {route.method} {route.path}
         </code>
-        <p className="text-workbench-muted">
+        <p className="text-muted-foreground">
           {route.entityLabel} · {route.operationId}
         </p>
         {node.storyRefs.length > 0 && (
@@ -214,7 +214,7 @@ export function RouteContractInspector({
             aria-label="所属业务流"
             className="flex flex-wrap items-center gap-1.5"
           >
-            <span className="text-workbench-muted">所属业务流</span>
+            <span className="text-muted-foreground">所属业务流</span>
             {node.storyRefs.map(({ storyId, role }) => (
               <Button
                 key={`${storyId}:${role}`}
@@ -348,7 +348,7 @@ export function RouteContractInspector({
               <li key={read.id}>
                 <button
                   type="button"
-                  className="text-left text-evidence-accent hover:underline"
+                  className="text-left text-primary hover:underline"
                   onClick={() => onSelect(read.id)}
                 >
                   {read.summary} · <code>GET {read.path}</code>

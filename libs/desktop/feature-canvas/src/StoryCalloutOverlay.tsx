@@ -51,7 +51,7 @@ export function StoryCalloutOverlay({
       ref={ref}
       aria-label="当前步叙事"
       data-callout-side={placement.side}
-      className="nodrag nopan nowheel pointer-events-auto max-h-48 overflow-y-auto rounded-lg border border-workbench-border bg-evidence-panel px-3 py-2 text-xs text-workbench-body shadow-hud"
+      className="nodrag nopan nowheel pointer-events-auto max-h-48 overflow-y-auto rounded-lg border border-border bg-surface px-3 py-2 text-xs text-secondary-foreground shadow-hud"
       style={
         rect
           ? {
@@ -67,7 +67,7 @@ export function StoryCalloutOverlay({
       }
     >
       <p aria-live="polite" aria-atomic="true" className="break-words">
-        <span className="mr-1.5 font-semibold text-evidence-accent">
+        <span className="mr-1.5 font-semibold text-primary">
           #{callout.label}
         </span>
         <strong>{callout.actorLabel}</strong>

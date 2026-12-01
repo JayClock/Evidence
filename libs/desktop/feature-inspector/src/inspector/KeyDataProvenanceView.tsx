@@ -54,7 +54,7 @@ export const KeyDataProvenanceView = ({
   return (
     <div
       data-provenance-for={attribute.name}
-      className="mt-1 rounded border border-evidence-line bg-[#fbfbfc] px-2 py-1"
+      className="mt-1 rounded border border-border bg-[#fbfbfc] px-2 py-1"
     >
       <div className="flex items-center justify-between gap-2">
         <span className="text-[9px] text-[#59606c]">提供方</span>
@@ -62,8 +62,8 @@ export const KeyDataProvenanceView = ({
           className={[
             'rounded px-1 text-[8px]',
             resolved
-              ? 'bg-[#eaf3ee] text-evidence-participant'
-              : 'bg-[#fdeef2] text-evidence-evidence',
+              ? 'bg-[#eaf3ee] text-domain-participant'
+              : 'bg-[#fdeef2] text-domain-evidence',
           ].join(' ')}
         >
           {KEY_DATA_SOURCE_LABELS[source]}
@@ -84,7 +84,7 @@ export const KeyDataProvenanceView = ({
       ) : null}
 
       {entry === undefined || entry.decisionOwed ? (
-        <p className="mt-1 wrap-anywhere text-[10px] leading-snug text-evidence-evidence">
+        <p className="mt-1 wrap-anywhere text-[10px] leading-snug text-domain-evidence">
           {entity.label}.{attribute.name}{' '}
           仍待决策：金额、期限、数量与时间差需要有合同参数、前序凭证属性、派生规则或结果事实作为提供方。
         </p>

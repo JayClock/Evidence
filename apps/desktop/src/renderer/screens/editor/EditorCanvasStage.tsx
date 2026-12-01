@@ -104,7 +104,7 @@ export const EditorCanvasStage = ({
       {state.canvas.layoutError !== null ? (
         <div
           role="alert"
-          className="absolute top-24 left-5 z-40 rounded bg-white px-3 py-2 text-sm shadow"
+          className="absolute top-24 left-5 z-40 rounded bg-surface px-3 py-2 text-sm shadow"
         >
           画布布局失败：{state.canvas.layoutError}
         </div>

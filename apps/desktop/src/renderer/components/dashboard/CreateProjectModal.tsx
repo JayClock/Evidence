@@ -80,24 +80,24 @@ export const CreateProjectModal = ({
       className="fixed inset-0 z-40 flex items-center justify-center bg-[#0b1220]/40 px-6"
       role="dialog"
     >
-      <div className="w-full max-w-[560px] rounded-xl border border-evidence-line bg-white p-6 shadow-[0_24px_60px_#0f172a2e]">
-        <h2 className="text-[15px] font-semibold text-evidence-ink">
+      <div className="w-full max-w-[560px] rounded-xl border border-border bg-surface p-6 shadow-[0_24px_60px_#0f172a2e]">
+        <h2 className="text-[15px] font-semibold text-foreground">
           新建履约模型
         </h2>
-        <p className="mt-1 text-[12px] text-evidence-muted">
+        <p className="mt-1 text-[12px] text-muted-foreground">
           先选一个起点模板，模型会写入所选位置的{' '}
           <code className="text-[11px]">.evidence/model/</code>
           ，随后在建模工作台打开。
         </p>
 
         <label
-          className="mt-5 block text-[12px] font-medium text-evidence-ink"
+          className="mt-5 block text-[12px] font-medium text-foreground"
           htmlFor="create-project-name"
         >
           模型名称
         </label>
         <input
-          className="mt-1.5 w-full rounded-md border border-evidence-line px-3 py-1.5 text-[12px] text-evidence-ink outline-none focus:border-evidence-accent"
+          className="mt-1.5 w-full rounded-md border border-border px-3 py-1.5 text-[12px] text-foreground outline-none focus:border-primary"
           id="create-project-name"
           onChange={(event) => {
             setName(event.target.value);
@@ -105,7 +105,7 @@ export const CreateProjectModal = ({
           value={name}
         />
 
-        <p className="mt-4 text-[12px] font-medium text-evidence-ink">
+        <p className="mt-4 text-[12px] font-medium text-foreground">
           起点模板
         </p>
         <ul className="mt-1.5 grid grid-cols-1 gap-2">
@@ -115,8 +115,8 @@ export const CreateProjectModal = ({
                 aria-pressed={templateId === template.id}
                 className={`w-full rounded-lg border px-3 py-2 text-left transition ${
                   templateId === template.id
-                    ? 'border-evidence-accent bg-[#f2f6fb]'
-                    : 'border-evidence-line bg-white hover:border-evidence-accent'
+                    ? 'border-primary bg-[#f2f6fb]'
+                    : 'border-border bg-surface hover:border-primary'
                 }`}
                 onClick={() => {
                   setTemplateId(template.id);
@@ -124,17 +124,17 @@ export const CreateProjectModal = ({
                 type="button"
               >
                 <span className="flex items-baseline justify-between gap-3">
-                  <span className="text-[12px] font-medium text-evidence-ink">
+                  <span className="text-[12px] font-medium text-foreground">
                     {template.name}
                   </span>
-                  <span className="shrink-0 text-[10px] text-evidence-muted">
+                  <span className="shrink-0 text-[10px] text-muted-foreground">
                     {template.entityCount} 业务对象 · {template.ruleCount} 规则
                   </span>
                 </span>
-                <span className="mt-1 block text-[11px] text-evidence-muted">
+                <span className="mt-1 block text-[11px] text-muted-foreground">
                   {template.description}
                 </span>
-                <span className="mt-1 block text-[10px] text-evidence-muted">
+                <span className="mt-1 block text-[10px] text-muted-foreground">
                   {template.source}
                 </span>
               </button>
@@ -150,7 +150,7 @@ export const CreateProjectModal = ({
 
         <div className="mt-6 flex justify-end gap-2">
           <button
-            className="rounded-md border border-evidence-line px-3 py-1.5 text-[12px] text-evidence-ink hover:border-evidence-accent"
+            className="rounded-md border border-border px-3 py-1.5 text-[12px] text-foreground hover:border-primary"
             disabled={busy}
             onClick={onClose}
             type="button"
@@ -158,7 +158,7 @@ export const CreateProjectModal = ({
             取消
           </button>
           <button
-            className="rounded-md bg-evidence-accent px-3 py-1.5 text-[12px] font-medium text-white hover:bg-[#274c76] disabled:opacity-60"
+            className="rounded-md bg-primary px-3 py-1.5 text-[12px] font-medium text-white hover:bg-[#274c76] disabled:opacity-60"
             disabled={busy}
             onClick={() => void submit()}
             type="button"

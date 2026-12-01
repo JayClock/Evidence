@@ -69,7 +69,7 @@ const badgeToneClass = (tone: RailBadge['tone']): string =>
     ? 'bg-[#b42318] text-white'
     : tone === 'warning'
       ? 'bg-[#8d6200] text-white'
-      : 'bg-evidence-line text-evidence-ink';
+      : 'bg-border text-foreground';
 
 /**
  * The studio's top-level switch, in 48 pixels.
@@ -85,7 +85,7 @@ export const ActivityRail = ({
     aria-label="活动导轨"
     data-region="activity-rail"
     data-workbench-chrome=""
-    className="flex h-full w-12 shrink-0 flex-col items-center gap-1.5 border-r border-workbench-border bg-white py-2"
+    className="flex h-full w-12 shrink-0 flex-col items-center gap-1.5 border-r border-border bg-surface py-2"
   >
     <TooltipProvider>
       {RAIL_ITEMS.map((item) => {
@@ -102,13 +102,13 @@ export const ActivityRail = ({
                 aria-pressed={active}
                 data-rail-tab={item.id}
                 onClick={() => onSelect(item.id)}
-                className="relative flex size-8 shrink-0 items-center justify-center rounded-md text-workbench-muted transition-colors hover:bg-workbench-subtle hover:text-evidence-ink focus-visible:ring-2 focus-visible:ring-evidence-accent focus-visible:outline-none aria-pressed:bg-evidence-accent aria-pressed:text-white aria-pressed:hover:bg-evidence-accent-hover"
+                className="relative flex size-8 shrink-0 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:ring-2 focus-visible:ring-primary focus-visible:outline-none aria-pressed:bg-primary aria-pressed:text-white aria-pressed:hover:bg-primary-hover"
               >
                 <Icon aria-hidden="true" className="size-4" />
                 {badge === undefined ? null : badge.count === undefined ? (
                   <span
                     aria-hidden="true"
-                    className="absolute top-1.5 right-1.5 size-1.5 rounded-full bg-evidence-evidence"
+                    className="absolute top-1.5 right-1.5 size-1.5 rounded-full bg-domain-evidence"
                   />
                 ) : (
                   <span

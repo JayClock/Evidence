@@ -88,7 +88,7 @@ function ExceptionStoryInput({
   const result = extraction?.result;
   if (!aiConfigured)
     return (
-      <p className="text-evidence-muted">
+      <p className="text-muted-foreground">
         {playback.promotionRequest
           ? '尚未配置大模型，可手工填写已确认的处置约定。'
           : '尚未配置大模型，当前可查看本地判定与已有约定。'}
@@ -107,7 +107,7 @@ function ExceptionStoryInput({
         <label htmlFor={id} id={`${id}-label`} className="font-medium">
           讲出接下来的异常故事
         </label>
-        <p id={`${id}-help`} className="text-evidence-muted">
+        <p id={`${id}-help`} className="text-muted-foreground">
           现实里遇到这种情况，接下来谁会找谁、提出什么要求、凭什么确认处理完成？如果真实业务中这其实不算违约，也可以直接说明。
         </p>
         <Textarea
@@ -211,7 +211,7 @@ function TriggerVerdict({
     trigger,
   } = activeEvaluation;
   return (
-    <div className="flex flex-col items-start gap-2 border-y border-evidence-line py-3">
+    <div className="flex flex-col items-start gap-2 border-y border-border py-3">
       <ul aria-label="履约推演结论" className="flex flex-wrap gap-1.5">
         {structuralBreach && (
           <li>
@@ -352,7 +352,7 @@ export function WhatIfSection({
   return (
     <section
       aria-labelledby={headingId}
-      className="flex min-w-0 flex-col gap-3 rounded-lg border border-evidence-line bg-evidence-surface p-3 text-evidence-ink"
+      className="flex min-w-0 flex-col gap-3 rounded-lg border border-border bg-background p-3 text-foreground"
     >
       <h3 id={headingId} tabIndex={-1} ref={heading} className="font-medium">
         What-If 业务沙盘
@@ -365,7 +365,7 @@ export function WhatIfSection({
           {target ? (
             <div>
               {!target.hasTriggers && (
-                <p className="mb-2 text-evidence-muted">
+                <p className="mb-2 text-muted-foreground">
                   这项履约请求可直接讲述异常故事。
                 </p>
               )}

@@ -44,8 +44,8 @@ export const TooltipContent = ({
       data-slot="tooltip-content"
       sideOffset={sideOffset}
       className={cn(
-        'z-50 flex max-w-xs items-center gap-2 rounded border border-evidence-ink/10 bg-evidence-ink px-1.5 py-1 text-[11px] text-white shadow-hud',
-        'data-[state=delayed-open]:animate-[evidence-fade-in_100ms_ease-out]',
+        'z-50 flex max-w-xs items-center gap-2 rounded border border-foreground/10 bg-foreground px-1.5 py-1 text-[11px] text-white shadow-hud',
+        'motion-safe:data-[state=delayed-open]:animate-in motion-safe:data-[state=delayed-open]:fade-in-0 motion-safe:data-[state=delayed-open]:duration-100',
         className,
       )}
       {...props}
@@ -54,7 +54,7 @@ export const TooltipContent = ({
       {shortcut === undefined ? null : (
         <KbdChord
           chord={shortcut}
-          className="[&>kbd]:border-white/20 [&>kbd]:bg-white/10 [&>kbd]:text-white/80"
+          className="[&>kbd]:border-white/20 [&>kbd]:bg-surface/10 [&>kbd]:text-white/80"
         />
       )}
     </TooltipPrimitive.Content>

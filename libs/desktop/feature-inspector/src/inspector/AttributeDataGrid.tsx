@@ -53,7 +53,7 @@ export const AttributeDataGrid = ({
 
   return (
     <div className="flex flex-col gap-2">
-      <div className="flex flex-wrap items-center justify-between gap-1 text-[10px] text-workbench-muted">
+      <div className="flex flex-wrap items-center justify-between gap-1 text-[10px] text-muted-foreground">
         <span data-ledger-summary={entity.id}>
           核心要素 {entries.length} 项
           {decisionOwed > 0 ? ` · ${decisionOwed} 项依据待确认` : ''}
@@ -62,7 +62,7 @@ export const AttributeDataGrid = ({
           <button
             type="button"
             onClick={onOpenStudio}
-            className="rounded border border-evidence-line px-1.5 py-0.5 hover:border-evidence-accent hover:text-evidence-ink"
+            className="rounded border border-border px-1.5 py-0.5 hover:border-primary hover:text-foreground"
             title="查看核心要素台账（Alt+L）"
           >
             ⛶ 要素台账
@@ -70,12 +70,12 @@ export const AttributeDataGrid = ({
         ) : null}
       </div>
       {attributes.length === 0 ? (
-        <p className="text-workbench-muted">未声明业务属性</p>
+        <p className="text-muted-foreground">未声明业务属性</p>
       ) : (
-        <div className="overflow-hidden rounded border border-evidence-line bg-white">
+        <div className="overflow-hidden rounded border border-border bg-surface">
           <table className="w-full table-fixed border-collapse text-left text-[10px]">
             <caption className="sr-only">{entity.label}的属性清单</caption>
-            <thead className="bg-workbench-background text-workbench-label">
+            <thead className="bg-background text-secondary-foreground">
               <tr>
                 <th scope="col" className="w-[42%] px-1.5 py-1 font-medium">
                   属性名
@@ -109,10 +109,10 @@ export const AttributeDataGrid = ({
                       ref={selected ? selectedRow : undefined}
                       aria-current={selected || undefined}
                       className={cn(
-                        'border-t border-evidence-line/70 align-top',
+                        'border-t border-border/70 align-top',
                         selected
-                          ? 'bg-evidence-active'
-                          : open && 'bg-workbench-background',
+                          ? 'bg-accent'
+                          : open && 'bg-background',
                       )}
                     >
                       <th scope="row" className="px-1.5 py-1 font-normal">
@@ -128,7 +128,7 @@ export const AttributeDataGrid = ({
                               return next;
                             })
                           }
-                          className="flex min-h-6 w-full items-center gap-1 text-left text-evidence-ink hover:text-evidence-accent"
+                          className="flex min-h-6 w-full items-center gap-1 text-left text-foreground hover:text-primary"
                         >
                           <span aria-hidden="true" className="shrink-0">
                             {open ? '▼' : '▶'}
@@ -142,25 +142,25 @@ export const AttributeDataGrid = ({
                             graph={graph}
                           />
                           {timeRole !== undefined ? (
-                            <span className="text-workbench-label">
+                            <span className="text-secondary-foreground">
                               {TIME_ROLE_LABELS[timeRole]}
                             </span>
                           ) : null}
                           {derivedByRuleRef !== undefined ? (
-                            <span className="text-evidence-accent">派生</span>
+                            <span className="text-primary">派生</span>
                           ) : null}
                         </div>
                       </th>
                       <td className="px-1.5 py-1">
-                        <p className="wrap-anywhere text-workbench-body">
+                        <p className="wrap-anywhere text-secondary-foreground">
                           {label}
                         </p>
-                        <p className="wrap-anywhere text-workbench-muted">
+                        <p className="wrap-anywhere text-muted-foreground">
                           <code>{valueType ?? 'string'}</code>
                           {required === true ? ' · 必填' : ''}
                         </p>
                       </td>
-                      <td className="px-1.5 py-1 text-workbench-label">
+                      <td className="px-1.5 py-1 text-secondary-foreground">
                         {keyData === true ? '核心' : '—'}
                       </td>
                     </tr>
@@ -168,10 +168,10 @@ export const AttributeDataGrid = ({
                       <tr>
                         <td
                           colSpan={3}
-                          className="border-t border-evidence-line bg-workbench-background px-2 py-1.5"
+                          className="border-t border-border bg-background px-2 py-1.5"
                         >
                           <div className="flex flex-col gap-1">
-                            <p className="wrap-anywhere whitespace-pre-wrap text-workbench-body">
+                            <p className="wrap-anywhere whitespace-pre-wrap text-secondary-foreground">
                               {meaning}
                             </p>
                             <KeyDataProvenanceView

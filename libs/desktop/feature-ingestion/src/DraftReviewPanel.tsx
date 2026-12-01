@@ -187,11 +187,11 @@ export const DraftReviewPanel = ({
       <div className="min-h-0 overflow-y-auto overscroll-contain p-1">
         <fieldset disabled={busy} className="flex min-w-0 flex-col gap-3">
           <legend className="sr-only">草稿校对</legend>
-          <section className="flex flex-col gap-1.5 rounded-md border border-workbench-border bg-workbench-background p-3 text-xs">
+          <section className="flex flex-col gap-1.5 rounded-md border border-border bg-background p-3 text-xs">
             <h3 ref={summaryHeading} tabIndex={-1} className="font-bold">
               {reader === 'text-model' ? 'AI 提取分析就绪' : '解读草稿就绪'}
             </h3>
-            <p className="text-[11px] text-workbench-muted">
+            <p className="text-[11px] text-muted-foreground">
               {READER_LABELS[reader]}
             </p>
             <ul className="grid gap-1.5 text-[11px]">
@@ -200,7 +200,7 @@ export const DraftReviewPanel = ({
               <SummaryEntry label="权责角色" entries={draft.roles} />
               <li
                 className={
-                  pairs.length ? 'text-emerald-700' : 'text-workbench-muted'
+                  pairs.length ? 'text-emerald-700' : 'text-muted-foreground'
                 }
               >
                 {pairs.length} 组履约对
@@ -208,7 +208,7 @@ export const DraftReviewPanel = ({
               </li>
             </ul>
             {missingActions > 0 ? (
-              <p className="text-workbench-muted">
+              <p className="text-muted-foreground">
                 {missingActions} 项履约动作待明确，可展开凭证校对后补充。
               </p>
             ) : null}
@@ -231,8 +231,8 @@ export const DraftReviewPanel = ({
             </section>
           ) : null}
 
-          <details className="rounded-md border border-workbench-border p-3 text-xs">
-            <summary className="cursor-pointer font-medium text-evidence-ink">
+          <details className="rounded-md border border-border p-3 text-xs">
+            <summary className="cursor-pointer font-medium text-foreground">
               展开校对凭证与原文
             </summary>
             <div className="mt-3">
@@ -245,7 +245,7 @@ export const DraftReviewPanel = ({
               <ul className="space-y-2">
                 {evidences.map((evidence) => (
                   <li
-                    className="rounded-lg border border-evidence-line px-3 py-2"
+                    className="rounded-lg border border-border px-3 py-2"
                     key={evidence.id}
                   >
                     <div className="flex flex-wrap items-center justify-between gap-2">
@@ -257,14 +257,14 @@ export const DraftReviewPanel = ({
                           凭证名称
                         </label>
                         <input
-                          className="w-full rounded-md border border-transparent bg-transparent px-1 py-0.5 text-[12px] font-medium text-evidence-ink outline-none hover:border-evidence-line focus:border-evidence-accent"
+                          className="w-full rounded-md border border-transparent bg-transparent px-1 py-0.5 text-[12px] font-medium text-foreground outline-none hover:border-border focus:border-primary"
                           id={`label-${evidence.id}`}
                           onChange={(event) => {
                             rename(evidence.id, event.target.value);
                           }}
                           value={evidence.label}
                         />
-                        <p className="mt-0.5 text-[11px] break-words text-workbench-muted">
+                        <p className="mt-0.5 text-[11px] break-words text-muted-foreground">
                           {evidence.id} ·{' '}
                           {isMoment(evidence.kind) ? '时刻' : '时段'} ·{' '}
                           {evidence.contextRef}
@@ -278,7 +278,7 @@ export const DraftReviewPanel = ({
                           凭证类型
                         </label>
                         <select
-                          className="rounded-md border border-evidence-line px-2 py-1 text-[11px] text-evidence-ink"
+                          className="rounded-md border border-border px-2 py-1 text-[11px] text-foreground"
                           id={`kind-${evidence.id}`}
                           onChange={(event) => {
                             updateKind(
@@ -295,7 +295,7 @@ export const DraftReviewPanel = ({
                           ))}
                         </select>
                         <button
-                          className="rounded-md border border-evidence-line px-2 py-1 text-[11px] text-[#b42318] hover:border-[#b42318]"
+                          className="rounded-md border border-border px-2 py-1 text-[11px] text-[#b42318] hover:border-[#b42318]"
                           onClick={() => {
                             drop(evidence.id);
                           }}
@@ -306,10 +306,10 @@ export const DraftReviewPanel = ({
                       </div>
                     </div>
                     {evidence.kind === 'fulfillment_request' ? (
-                      <label className="mt-2 flex flex-col gap-1 text-[11px] text-evidence-ink">
+                      <label className="mt-2 flex flex-col gap-1 text-[11px] text-foreground">
                         履约动作
                         <input
-                          className="w-full rounded-md border border-evidence-line bg-transparent px-2 py-1"
+                          className="w-full rounded-md border border-border bg-transparent px-2 py-1"
                           value={evidence.fulfillmentAction ?? ''}
                           onChange={(event) =>
                             updateAction(evidence.id, event.currentTarget.value)
@@ -320,7 +320,7 @@ export const DraftReviewPanel = ({
                     ) : null}
                     {evidence.provenance === undefined ? null : (
                       <p
-                        className="mt-1.5 line-clamp-2 text-[10px] text-evidence-muted"
+                        className="mt-1.5 line-clamp-2 text-[10px] text-muted-foreground"
                         title={evidence.provenance.text}
                       >
                         原文（{evidence.provenance.locator}）：
@@ -333,10 +333,10 @@ export const DraftReviewPanel = ({
             </div>
           </details>
           <div className="grid gap-3 min-[480px]:grid-cols-[1fr_150px]">
-            <label className="flex-1 text-[11px] font-medium text-evidence-ink">
+            <label className="flex-1 text-[11px] font-medium text-foreground">
               模型名称
               <input
-                className="mt-1 w-full rounded-md border border-evidence-line px-3 py-1.5 text-[12px] font-normal outline-none focus:border-evidence-accent"
+                className="mt-1 w-full rounded-md border border-border px-3 py-1.5 text-[12px] font-normal outline-none focus:border-primary"
                 onChange={(event) => {
                   setName(event.target.value);
                 }}
@@ -356,7 +356,7 @@ export const DraftReviewPanel = ({
         </p>
       ) : null}
       {busy ? (
-        <p role="status" className="text-xs text-workbench-muted">
+        <p role="status" className="text-xs text-muted-foreground">
           正在选择位置并生成模型…
         </p>
       ) : null}
@@ -404,7 +404,7 @@ const SummaryEntry = ({
 }) => (
   <li
     className={
-      entries.length ? 'break-words text-emerald-700' : 'text-workbench-muted'
+      entries.length ? 'break-words text-emerald-700' : 'text-muted-foreground'
     }
   >
     {label}：

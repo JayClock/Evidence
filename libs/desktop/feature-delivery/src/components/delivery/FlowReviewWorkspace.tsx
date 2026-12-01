@@ -81,7 +81,7 @@ export function FlowReviewWorkspace({
         <div
           role="group"
           aria-label="审核业务流"
-          className="flex max-h-[20%] shrink-0 flex-wrap items-center gap-1.5 overflow-y-auto border-b border-workbench-border bg-white px-4 py-2"
+          className="flex max-h-[20%] shrink-0 flex-wrap items-center gap-1.5 overflow-y-auto border-b border-border bg-surface px-4 py-2"
         >
           <Button
             size="xs"
@@ -99,7 +99,7 @@ export function FlowReviewWorkspace({
               <Button
                 key={flow.storyId}
                 size="xs"
-                className="max-w-full rounded-full aria-pressed:border-evidence-accent aria-pressed:bg-evidence-active aria-pressed:font-semibold"
+                className="max-w-full rounded-full aria-pressed:border-primary aria-pressed:bg-accent aria-pressed:font-semibold"
                 variant="outline"
                 aria-pressed={active}
                 title={[
@@ -120,7 +120,7 @@ export function FlowReviewWorkspace({
         </div>
       )}
       {limitations.length ? (
-        <details className="max-h-[30%] shrink-0 overflow-auto border-b border-workbench-border bg-amber-50 px-4 py-1.5 text-xs text-amber-950">
+        <details className="max-h-[30%] shrink-0 overflow-auto border-b border-border bg-amber-50 px-4 py-1.5 text-xs text-amber-950">
           <summary className="cursor-pointer font-semibold">
             尚未闭环的能力（{limitations.length}）
           </summary>
@@ -131,7 +131,7 @@ export function FlowReviewWorkspace({
           </ul>
         </details>
       ) : null}
-      <div className="grid min-h-0 flex-1 content-start gap-px overflow-y-auto bg-workbench-border lg:grid-cols-[minmax(0,min(26%,20rem))_minmax(0,1fr)_minmax(0,min(28%,23rem))] lg:grid-rows-[minmax(0,1fr)] lg:content-stretch">
+      <div className="grid min-h-0 flex-1 content-start gap-px overflow-y-auto bg-border lg:grid-cols-[minmax(0,min(26%,20rem))_minmax(0,1fr)_minmax(0,min(28%,23rem))] lg:grid-rows-[minmax(0,1fr)] lg:content-stretch">
         <FlowSpineTree
           tree={tree}
           filter={filter}
@@ -174,7 +174,7 @@ export function FlowReviewWorkspace({
             />
           </>
         ) : (
-          <div className="bg-white p-5 text-xs text-workbench-muted lg:col-span-2">
+          <div className="bg-surface p-5 text-xs text-muted-foreground lg:col-span-2">
             {selectedStep
               ? (selectedStep.bindingError ?? '该步骤尚未绑定路由。')
               : tree.byRouteId.size

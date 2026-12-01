@@ -7,7 +7,7 @@ import {
 } from '@evidence-poc/evidence-schema';
 import type { StoryPlaybackController } from '../../state/useStoryPlayback';
 const fieldClass =
-  'w-full rounded border border-evidence-line bg-evidence-surface px-2 py-1';
+  'w-full rounded border border-border bg-background px-2 py-1';
 
 const OutcomeChoice = ({
   label,
@@ -22,7 +22,7 @@ const OutcomeChoice = ({
 }) => {
   const id = useId();
   return (
-    <label className="grid flex-1 cursor-pointer grid-cols-[auto_1fr] items-baseline gap-x-2 gap-y-1 rounded-md border border-evidence-line p-2 has-checked:border-evidence-accent">
+    <label className="grid flex-1 cursor-pointer grid-cols-[auto_1fr] items-baseline gap-x-2 gap-y-1 rounded-md border border-border p-2 has-checked:border-primary">
       <input
         type="radio"
         name="kind"
@@ -34,7 +34,7 @@ const OutcomeChoice = ({
       <span id={id} className="font-medium">
         {label}
       </span>
-      <span id={`${id}-help`} className="col-start-2 text-evidence-muted">
+      <span id={`${id}-help`} className="col-start-2 text-muted-foreground">
         {description}
       </span>
     </label>
@@ -144,7 +144,7 @@ const BreachOutcomeForm = ({
     <form
       id={formId}
       aria-labelledby={id}
-      className="flex w-full flex-col gap-2 rounded-lg border border-evidence-line p-3"
+      className="flex w-full flex-col gap-2 rounded-lg border border-border p-3"
       onFocus={() => {
         if (playback.isPlaying) playback.togglePlaying();
       }}
@@ -205,7 +205,7 @@ const BreachOutcomeForm = ({
           <p>{extractedDraft.storySummary}</p>
         </div>
       ) : (
-        <p className="text-evidence-muted">
+        <p className="text-muted-foreground">
           填写双方已确认的触发条件和处置约定。
         </p>
       )}
@@ -352,7 +352,7 @@ export const BreachOutcomeDisclosure = ({
   const id = useId();
   const [expanded, setExpanded] = useState(initiallyExpanded);
   return (
-    <div className="flex flex-col items-start gap-2 border-t border-evidence-line pt-3">
+    <div className="flex flex-col items-start gap-2 border-t border-border pt-3">
       <Button
         type="button"
         aria-expanded={expanded}

@@ -82,23 +82,23 @@ export const KeyDataLedgerSheet = ({
           }
         }}
       >
-        <header className="flex shrink-0 items-start justify-between gap-2 border-b border-evidence-line bg-workbench-background px-4 py-2">
+        <header className="flex shrink-0 items-start justify-between gap-2 border-b border-border bg-background px-4 py-2">
           <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
             <SheetTitle className="wrap-anywhere font-semibold">
               核心要素台账 · {entity.label}
             </SheetTitle>
-            <code className="wrap-anywhere text-[10px] text-workbench-muted">
+            <code className="wrap-anywhere text-[10px] text-muted-foreground">
               {entity.id}
             </code>
-            <span className="text-[11px] text-workbench-muted">
+            <span className="text-[11px] text-muted-foreground">
               {attributes.length} 个字段
             </span>
             <span
               className={cn(
                 'text-[11px]',
                 decisionOwed > 0
-                  ? 'text-evidence-evidence'
-                  : 'text-workbench-muted',
+                  ? 'text-domain-evidence'
+                  : 'text-muted-foreground',
               )}
             >
               {decisionOwed > 0
@@ -138,7 +138,7 @@ export const KeyDataLedgerSheet = ({
         >
           <table className="w-full min-w-[34rem] border-separate border-spacing-0 text-left text-[11px]">
             <caption className="sr-only">{entity.label}的全部属性</caption>
-            <thead className="sticky top-0 z-10 bg-workbench-background text-workbench-label">
+            <thead className="sticky top-0 z-10 bg-background text-secondary-foreground">
               <tr>
                 <th scope="col" className="px-3 py-2 font-medium">
                   属性标识符
@@ -179,8 +179,8 @@ export const KeyDataLedgerSheet = ({
                     data-ledger-row={attribute.name}
                     data-selected={isActive}
                     className={cn(
-                      'align-middle *:border-t *:border-evidence-line/60',
-                      isActive ? 'bg-evidence-active' : 'bg-white',
+                      'align-middle *:border-t *:border-border/60',
+                      isActive ? 'bg-accent' : 'bg-surface',
                     )}
                   >
                     <th
@@ -191,12 +191,12 @@ export const KeyDataLedgerSheet = ({
                         type="button"
                         aria-pressed={isActive}
                         onClick={() => setActive(attribute.name)}
-                        className="min-h-6 wrap-anywhere text-left font-mono font-medium text-evidence-accent hover:underline"
+                        className="min-h-6 wrap-anywhere text-left font-mono font-medium text-primary hover:underline"
                       >
                         {attribute.name}
                       </button>
                     </th>
-                    <td className="max-w-52 wrap-anywhere px-3 py-2 text-workbench-body">
+                    <td className="max-w-52 wrap-anywhere px-3 py-2 text-secondary-foreground">
                       {attribute.label}
                     </td>
                     <td className="px-3 py-2 font-mono">
@@ -208,7 +208,7 @@ export const KeyDataLedgerSheet = ({
                     <td className="px-3 py-2">
                       {attribute.keyData === true ? '核心要素' : '普通属性'}
                     </td>
-                    <td className="max-w-64 wrap-anywhere whitespace-pre-wrap px-3 py-2 font-mono text-workbench-muted">
+                    <td className="max-w-64 wrap-anywhere whitespace-pre-wrap px-3 py-2 font-mono text-muted-foreground">
                       {rule === undefined
                         ? (attribute.derivedByRuleRef ?? '—')
                         : rule.expression || '（空公式）'}

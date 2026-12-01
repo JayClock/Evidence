@@ -25,16 +25,16 @@ export const InvariantRulesSection = ({
 
   return (
     <section aria-label="业务不变量规则" className="flex flex-col gap-2">
-      <h3 className="text-[11px] font-semibold text-workbench-label">
+      <h3 className="text-[11px] font-semibold text-secondary-foreground">
         业务不变量规则（CEL）
       </h3>
       {rules.length === 0 ? (
-        <p className="text-workbench-muted">未声明不变量</p>
+        <p className="text-muted-foreground">未声明不变量</p>
       ) : null}
       {rules.map((rule) => (
         <div
           key={rule.id}
-          className="rounded-md border border-workbench-border bg-workbench-background p-2"
+          className="rounded-md border border-border bg-background p-2"
         >
           <CelRuleDetails graph={graph} entityRef={entityId} rule={rule} />
         </div>

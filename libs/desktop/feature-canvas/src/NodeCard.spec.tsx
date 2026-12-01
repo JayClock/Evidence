@@ -42,7 +42,7 @@ describe('business card summaries', () => {
       />,
     );
     const card = screen.getByRole('button', { name: /交付确认/ });
-    expect(card).toHaveClass('outline-evidence-accent');
+    expect(card).toHaveClass('outline-primary');
     expect(card).toHaveStyle({ opacity: '0.55' });
     for (const label of ['起', '终', '分叉 #1', '✕ 409'])
       expect(within(card).getByText(label)).toBeVisible();
@@ -491,7 +491,7 @@ describe('NodeCard modes', () => {
       borderColor: '#e84c6f',
       backgroundColor: '#ffe4ec',
     });
-    expect(card).toHaveClass('ring-evidence-accent');
+    expect(card).toHaveClass('ring-primary');
     expect(card.querySelector('header')).toHaveClass('text-slate-900');
     expect(
       toSerializableLayout(

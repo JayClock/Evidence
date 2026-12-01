@@ -11,7 +11,7 @@ import {
 const column = createColumnHelper<LedgerEntityRow>();
 const gateTone: Record<LedgerGate, { className: string; mark: string }> = {
   unchecked: {
-    className: 'bg-workbench-subtle text-workbench-label',
+    className: 'bg-muted text-secondary-foreground',
     mark: '—',
   },
   clear: { className: 'bg-green-50 text-green-800', mark: '✓' },
@@ -36,7 +36,7 @@ export const createLedgerColumns = (onRevealOnGraph: (id: string) => void) => [
     cell: ({ row }) => {
       const label = `${row.original.label} · ${LEDGER_CATEGORY_LABELS[row.original.category]}`;
       return (
-        <span className="text-workbench-body" title={label}>
+        <span className="text-secondary-foreground" title={label}>
           {label}
         </span>
       );
@@ -47,7 +47,7 @@ export const createLedgerColumns = (onRevealOnGraph: (id: string) => void) => [
     size: 160,
     cell: ({ row, getValue }) => (
       <code
-        className="text-[11px] text-workbench-muted"
+        className="text-[11px] text-muted-foreground"
         title={row.original.contextLabel ?? getValue() ?? undefined}
       >
         {getValue() ?? '—'}
@@ -68,10 +68,10 @@ export const createLedgerColumns = (onRevealOnGraph: (id: string) => void) => [
       const rules = getValue();
       const first = rules[0];
       if (first === undefined)
-        return <span className="text-workbench-muted">—</span>;
+        return <span className="text-muted-foreground">—</span>;
       return (
         <div
-          className="flex items-center gap-1.5 text-[11px] text-workbench-label"
+          className="flex items-center gap-1.5 text-[11px] text-secondary-foreground"
           title={rules
             .map(({ id, expression }) => `${id}: ${expression}`)
             .join('\n')}
@@ -121,7 +121,7 @@ export const createLedgerColumns = (onRevealOnGraph: (id: string) => void) => [
         type="button"
         size="xs"
         variant="secondary"
-        className="h-[26px] border-transparent bg-workbench-subtle px-2"
+        className="h-[26px] border-transparent bg-muted px-2"
         aria-label={`在画布中定位 ${row.original.label}`}
         onClick={() => onRevealOnGraph(row.original.id)}
       >

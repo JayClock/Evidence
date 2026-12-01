@@ -12,15 +12,15 @@ export const StarterTemplateCard = ({
 }: StarterTemplateCardProps) => (
   <Card asChild>
     <button
-      className="flex w-full flex-col gap-1.5 px-4 py-3.5 text-start transition-colors hover:border-evidence-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-evidence-accent"
+      className="flex w-full flex-col gap-1.5 px-4 py-3.5 text-start transition-colors hover:border-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
       onClick={onSelect}
       type="button"
     >
-      <span className="flex items-baseline gap-1.5 text-[13px] font-bold text-evidence-ink">
+      <span className="flex items-baseline gap-1.5 text-[13px] font-bold text-foreground">
         <span aria-hidden="true">{template.id === 'blank' ? '🏛' : '📦'}</span>
         {template.name}
       </span>
-      <span className="text-[11px] text-workbench-muted">
+      <span className="text-[11px] text-muted-foreground">
         {template.description}
       </span>
     </button>

@@ -91,7 +91,7 @@ function RouteExamples({
     route.examples.find((e) => e.storyId === activeStoryId) ??
     route.examples[0];
   if (!example)
-    return <p className="text-workbench-muted">该接口尚无命名场景示例。</p>;
+    return <p className="text-muted-foreground">该接口尚无命名场景示例。</p>;
   return (
     <div className="flex flex-col gap-3">
       <div className="flex min-w-0 flex-col gap-1 font-medium">
@@ -104,7 +104,7 @@ function RouteExamples({
             title={example.label}
             value={example.label}
             onChange={(e) => setChosen(e.target.value)}
-            className="min-w-0 flex-1 items-center gap-1 rounded border border-workbench-border-strong bg-white px-2 py-1.5 [appearance:base-select] focus-visible:outline-2 focus-visible:outline-evidence-accent [&::picker(select)]:[appearance:base-select] [&::picker-icon]:shrink-0"
+            className="min-w-0 flex-1 items-center gap-1 rounded border border-border-strong bg-surface px-2 py-1.5 [appearance:base-select] focus-visible:outline-2 focus-visible:outline-primary [&::picker(select)]:[appearance:base-select] [&::picker-icon]:shrink-0"
           >
             {'HTMLSelectedContentElement' in globalThis && (
               <button type="button" className="min-w-0 flex-1 text-start">
@@ -138,7 +138,7 @@ function RouteExamples({
         </div>
       </div>
       {example.description ? (
-        <p className="text-workbench-label">{example.description}</p>
+        <p className="text-secondary-foreground">{example.description}</p>
       ) : null}
       {example.requestBody ? (
         <ExampleBody
@@ -158,7 +158,7 @@ function RouteExamples({
       ) : example.expect && Object.keys(example.expect).length ? (
         <ExampleBody label="拒绝响应断言" body={example.expect} stale={stale} />
       ) : (
-        <p className="text-workbench-muted">
+        <p className="text-muted-foreground">
           预期 HTTP {example.expectedStatus}，该步骤未声明响应体。
         </p>
       )}
@@ -180,7 +180,7 @@ export function RouteEvidencePane({
   return (
     <aside
       aria-label="场景示例与变更"
-      className="min-w-0 bg-white p-3 text-xs [overflow-wrap:anywhere] lg:min-h-0 lg:overflow-y-auto lg:overscroll-contain xl:p-4"
+      className="min-w-0 bg-surface p-3 text-xs [overflow-wrap:anywhere] lg:min-h-0 lg:overflow-y-auto lg:overscroll-contain xl:p-4"
     >
       <Tabs.Root
         key={`${activeStoryId}:${activeStepId}`}
@@ -188,13 +188,13 @@ export function RouteEvidencePane({
       >
         <Tabs.List
           aria-label="接口审核证据"
-          className="mb-4 flex flex-wrap gap-1 border-b border-workbench-border"
+          className="mb-4 flex flex-wrap gap-1 border-b border-border"
         >
           {Object.entries(evidenceTabs).map(([value, label]) => (
             <Tabs.Trigger
               key={value}
               value={value}
-              className="border-b-2 border-transparent px-2 py-2 font-medium text-workbench-muted data-[state=active]:border-evidence-accent data-[state=active]:text-evidence-accent"
+              className="border-b-2 border-transparent px-2 py-2 font-medium text-muted-foreground data-[state=active]:border-primary data-[state=active]:text-primary"
             >
               {label}
             </Tabs.Trigger>
@@ -219,7 +219,7 @@ export function RouteEvidencePane({
                 {node.diffChanges.map((change, index) => (
                   <li
                     key={`${index}:${change.id}`}
-                    className="border-s-2 border-workbench-border ps-2"
+                    className="border-s-2 border-border ps-2"
                   >
                     <Badge
                       variant={
@@ -242,7 +242,7 @@ export function RouteEvidencePane({
                 ))}
               </ul>
             ) : (
-              <p className="text-workbench-muted">
+              <p className="text-muted-foreground">
                 {comparable
                   ? '该接口无契约变更。'
                   : '当前模型与会话基线无法比较。'}
@@ -275,7 +275,7 @@ export function RouteEvidencePane({
                     <code>{issue.code}</code>
                     <p>{issue.message}</p>
                     {issue.suggestion ? (
-                      <p className="mt-1 text-workbench-label">
+                      <p className="mt-1 text-secondary-foreground">
                         修复建议 · {issue.suggestion}
                       </p>
                     ) : null}
@@ -283,7 +283,7 @@ export function RouteEvidencePane({
                 ))}
               </ul>
             ) : (
-              <p className="text-workbench-muted">该接口无关联诊断。</p>
+              <p className="text-muted-foreground">该接口无关联诊断。</p>
             )}
           </section>
         </Tabs.Content>

@@ -14,10 +14,23 @@ describe('Badge', () => {
     expect(badge.tagName).toBe('SPAN');
   });
 
-  it('carries the evidence palette for an evidence marker', () => {
-    render(<Badge variant="evidence">已确认</Badge>);
-
-    expect(screen.getByText('已确认')).toHaveClass('text-evidence-evidence');
+  it.each([
+    'success',
+    'warning',
+    'info',
+    'evidence',
+    'participant',
+    'role',
+  ] as const)('uses the %s palette', (variant) => {
+    render(<Badge variant={variant}>状态</Badge>);
+    const token = ['evidence', 'participant', 'role'].includes(variant)
+      ? `domain-${variant}`
+      : variant;
+    expect(screen.getByText('状态')).toHaveClass(
+      `text-${token}`,
+      `bg-${token}-subtle`,
+      `border-${token}-border`,
+    );
   });
 });
 

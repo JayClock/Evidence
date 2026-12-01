@@ -15,7 +15,7 @@ export const Card = ({ asChild = false, className, ...props }: CardProps) => {
     <Component
       data-slot="card"
       className={cn(
-        'rounded-lg border border-workbench-border bg-evidence-panel',
+        'rounded-lg border border-border bg-surface',
         className,
       )}
       {...props}

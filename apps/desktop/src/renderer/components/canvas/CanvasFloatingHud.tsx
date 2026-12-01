@@ -41,7 +41,7 @@ export const CanvasFloatingHud = ({
     role="group"
     aria-label="画布工具"
     data-workbench-chrome=""
-    className="pointer-events-auto flex h-8 items-center gap-1 rounded-full border border-workbench-border bg-white px-2 shadow-hud"
+    className="pointer-events-auto flex h-8 items-center gap-1 rounded-full border border-border bg-surface px-2 shadow-hud"
   >
     <Button
       type="button"
@@ -79,10 +79,10 @@ export const CanvasFloatingHud = ({
       <Maximize2 aria-hidden="true" />
       适应画布
     </Button>
-    <label className="flex items-center gap-1 border-l border-workbench-border pl-2 text-[11px] text-workbench-label">
+    <label className="flex items-center gap-1 border-l border-border pl-2 text-[11px] text-secondary-foreground">
       密度
       <select
-        className="rounded bg-white focus-visible:outline-evidence-accent"
+        className="rounded bg-surface focus-visible:outline-primary"
         value={density}
         onChange={(event) =>
           onDensityChange(event.target.value as CanvasViewMode)

@@ -38,7 +38,7 @@ export const IncrementalDiffPanel = ({
       ) : (
         <p>当前模型与会话基线无法比较。</p>
       )}
-      <p className="text-evidence-muted">
+      <p className="text-muted-foreground">
         差异相对于打开编辑器时的模型；保存或刷新不确认新基线。 OpenAPI
         兼容性不代表业务规则、角色权限或履约语义兼容；这些仍需业务验收。
       </p>

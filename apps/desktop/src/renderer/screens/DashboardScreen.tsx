@@ -201,7 +201,7 @@ export const DashboardScreen = () => {
   return (
     <>
       <div
-        className="flex h-full flex-col bg-workbench-background"
+        className="flex h-full flex-col bg-background"
         data-dashboard
         inert={dashboardModalOpen || undefined}
       >
@@ -223,20 +223,20 @@ export const DashboardScreen = () => {
               >
                 <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
                   <h1
-                    className="text-lg font-bold text-evidence-ink"
+                    className="text-lg font-bold text-foreground"
                     id="recent-projects-title"
                   >
                     最近打开的项目
                   </h1>
                   {!recents.loading && !recents.error ? (
-                    <p className="text-xs text-workbench-muted">
+                    <p className="text-xs text-muted-foreground">
                       共 {projects.length} 个项目 · 由本地 .evidence/model 驱动
                     </p>
                   ) : null}
                 </div>
 
                 {recents.loading ? (
-                  <p className="text-xs text-workbench-muted" role="status">
+                  <p className="text-xs text-muted-foreground" role="status">
                     正在读取最近项目…
                   </p>
                 ) : null}
@@ -255,10 +255,10 @@ export const DashboardScreen = () => {
                 ) : null}
                 {!recents.loading && !recents.error && projects.length === 0 ? (
                   <Card className="flex flex-col gap-2 border-dashed px-6 py-8 text-center">
-                    <p className="text-sm font-semibold text-evidence-ink">
+                    <p className="text-sm font-semibold text-foreground">
                       还没有打开过模型
                     </p>
-                    <p className="text-xs text-workbench-muted">
+                    <p className="text-xs text-muted-foreground">
                       打开包含 <code>.evidence/model/</code>{' '}
                       的工作区，也可以在目标目录用模板或业务文档初始化。
                     </p>
@@ -289,7 +289,7 @@ export const DashboardScreen = () => {
                 className="flex min-w-0 flex-col gap-4"
               >
                 <h2
-                  className="text-lg font-bold text-evidence-ink"
+                  className="text-lg font-bold text-foreground"
                   id="quick-start-title"
                 >
                   快速开始与智能摄取
@@ -303,7 +303,7 @@ export const DashboardScreen = () => {
                   />
                 ))}
                 {templatesState.name === 'loading' ? (
-                  <p className="text-xs text-workbench-muted" role="status">
+                  <p className="text-xs text-muted-foreground" role="status">
                     正在读取起点模板…
                   </p>
                 ) : null}

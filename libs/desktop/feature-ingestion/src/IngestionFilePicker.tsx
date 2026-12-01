@@ -65,7 +65,7 @@ export const IngestionFilePicker = ({
         aria-labelledby={`${id}-label`}
         aria-describedby={`${id}-help`}
         data-drag-active={dragging && !disabled ? 'true' : undefined}
-        className="h-auto min-h-[110px] w-full flex-col gap-1.5 rounded-md border-[1.5px] border-dashed border-workbench-border-strong bg-workbench-background p-3 text-center text-xs font-medium whitespace-normal hover:bg-workbench-subtle data-[drag-active=true]:border-evidence-accent data-[drag-active=true]:bg-evidence-active"
+        className="h-auto min-h-[110px] w-full flex-col gap-1.5 rounded-md border-[1.5px] border-dashed border-border-strong bg-background p-3 text-center text-xs font-medium whitespace-normal hover:bg-muted data-[drag-active=true]:border-primary data-[drag-active=true]:bg-accent"
         onClick={() => picker.current?.click()}
       >
         <span id={`${id}-label`} className="inline-flex items-center gap-1.5">
@@ -74,7 +74,7 @@ export const IngestionFilePicker = ({
         </span>
         <span
           id={`${id}-help`}
-          className="text-[11px] font-normal text-workbench-muted"
+          className="text-[11px] font-normal text-muted-foreground"
         >
           Markdown、TXT、CSV、OpenAPI JSON/YAML 或 DDL SQL · UTF-8 · 最大 20 MB
         </span>

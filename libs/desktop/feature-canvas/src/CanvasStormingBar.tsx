@@ -57,8 +57,8 @@ export const CanvasStormingBar = ({
       <form
         aria-labelledby={`${id}-title`}
         className={cn(
-          'pointer-events-auto flex w-full max-w-xl flex-col gap-2 rounded-xl border border-workbench-border bg-white p-4 shadow-lg',
-          !empty && 'motion-safe:animate-[evidence-storming-in_160ms_ease-out]',
+          'pointer-events-auto flex w-full max-w-xl flex-col gap-2 rounded-xl border border-border bg-surface p-4 shadow-lg',
+          !empty && 'motion-safe:animate-in motion-safe:fade-in-0 motion-safe:slide-in-from-top-2 motion-safe:duration-150',
         )}
         onSubmit={async (event) => {
           event.preventDefault();
@@ -74,21 +74,21 @@ export const CanvasStormingBar = ({
       >
         <h2
           id={`${id}-title`}
-          className="flex items-center gap-2 text-sm font-semibold text-evidence-ink"
+          className="flex items-center gap-2 text-sm font-semibold text-foreground"
         >
           <Sparkles
-            className="size-4 text-evidence-accent"
+            className="size-4 text-primary"
             aria-hidden="true"
           />
           业务场景头脑风暴
           <kbd
             aria-hidden="true"
-            className="ml-auto text-xs font-normal text-evidence-muted"
+            className="ml-auto text-xs font-normal text-muted-foreground"
           >
             ⌘K
           </kbd>
         </h2>
-        <p id={`${id}-hint`} className="text-xs text-workbench-body">
+        <p id={`${id}-hint`} className="text-xs text-secondary-foreground">
           按 ⌘K 或在此输入业务场景、粘贴合同文本，将有依据的凭证放入对应上下文。
         </p>
         <label htmlFor={id} className="sr-only">
@@ -103,7 +103,7 @@ export const CanvasStormingBar = ({
           disabled={!aiConfigured}
           readOnly={busy}
           placeholder="例如：买家询价朝鲜蓟，摊主报价 20 元，双方达成口头协议……"
-          className="w-full resize-y rounded-md border border-workbench-border bg-workbench-background px-2.5 py-2 text-xs text-evidence-ink focus-visible:border-evidence-accent focus-visible:ring-1 focus-visible:ring-evidence-accent"
+          className="w-full resize-y rounded-md border border-border bg-background px-2.5 py-2 text-xs text-foreground focus-visible:border-primary focus-visible:ring-1 focus-visible:ring-primary"
           onChange={(event) => setDraft(event.target.value)}
           onKeyDown={(event) => {
             if (
@@ -120,12 +120,12 @@ export const CanvasStormingBar = ({
           }}
         />
         {error ? (
-          <p role="alert" className="text-xs text-workbench-body">
+          <p role="alert" className="text-xs text-secondary-foreground">
             {error}
           </p>
         ) : null}
         <div className="flex flex-wrap items-center gap-2">
-          <p role="status" className="mr-auto text-xs text-evidence-muted">
+          <p role="status" className="mr-auto text-xs text-muted-foreground">
             {busy
               ? '正在铺设业务凭证…'
               : blocked

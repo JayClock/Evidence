@@ -29,21 +29,21 @@ export const CelFormulaBar = ({
       : translateBusinessFormula(ruleExpression, candidates);
   if (attribute === null) {
     return (
-      <div className="flex h-9 items-center gap-2 border-b border-evidence-line bg-[#f6f8fa] px-3 text-[11px] text-[#6e7781]">
-        <span className="font-mono font-semibold text-evidence-muted">fx</span>
+      <div className="flex h-9 items-center gap-2 border-b border-border bg-[#f6f8fa] px-3 text-[11px] text-[#6e7781]">
+        <span className="font-mono font-semibold text-muted-foreground">fx</span>
         <span>没有可查看的属性。</span>
       </div>
     );
   }
 
   return (
-    <div className="border-b border-evidence-line bg-white">
+    <div className="border-b border-border bg-surface">
       <div className="flex items-start gap-2 px-3 py-1.5">
         <div className="flex min-w-0 max-w-[45%] items-center gap-1.5 pt-1">
-          <span className="font-mono text-[12px] font-semibold text-evidence-accent">
+          <span className="font-mono text-[12px] font-semibold text-primary">
             fx
           </span>
-          <span className="wrap-anywhere rounded bg-[#eef2f7] px-1.5 py-0.5 font-mono text-[10px] font-medium text-evidence-ink">
+          <span className="wrap-anywhere rounded bg-[#eef2f7] px-1.5 py-0.5 font-mono text-[10px] font-medium text-foreground">
             {entityLabel}.{attribute.label}
           </span>
           <span className="text-[11px] text-[#8c959f]">=</span>
@@ -70,12 +70,12 @@ export const CelFormulaBar = ({
                 </button>
               </div>
               {formula?.supported === false ? (
-                <p className="text-[11px] text-evidence-muted">
+                <p className="text-[11px] text-muted-foreground">
                   {formula.reason}
                 </p>
               ) : null}
               {!sourceMode && formula?.supported === true ? (
-                <p className="wrap-anywhere whitespace-pre-wrap rounded border border-evidence-line bg-workbench-background p-2 text-[11px]">
+                <p className="wrap-anywhere whitespace-pre-wrap rounded border border-border bg-background p-2 text-[11px]">
                   {formula.tokens.map((token) => token.label).join('')}
                 </p>
               ) : (
@@ -87,7 +87,7 @@ export const CelFormulaBar = ({
               )}
             </>
           ) : (
-            <p className="rounded border border-dashed border-evidence-line bg-[#fbfbfc] px-2 py-1 text-[10px] text-[#8c959f]">
+            <p className="rounded border border-dashed border-border bg-[#fbfbfc] px-2 py-1 text-[10px] text-[#8c959f]">
               {attribute.derivedByRuleRef === undefined
                 ? '未声明派生规则。'
                 : `派生规则未解析 · ${attribute.derivedByRuleRef}`}

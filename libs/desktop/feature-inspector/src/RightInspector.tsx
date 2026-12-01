@@ -144,14 +144,14 @@ const SelectedInspector = ({
               onClick={() => setStudioOpen(true)}
             >
               <span className="truncate">查看核心要素台账</span>
-              <kbd className="shrink-0 text-[10px] text-workbench-muted">
+              <kbd className="shrink-0 text-[10px] text-muted-foreground">
                 Alt+L
               </kbd>
             </Button>
           )
         }
       >
-        <div className="flex min-w-0 items-baseline gap-2 text-workbench-muted">
+        <div className="flex min-w-0 items-baseline gap-2 text-muted-foreground">
           <span>ID:</span>
           <code title={entity.id} className="min-w-0 truncate">
             {entity.id}
@@ -160,13 +160,13 @@ const SelectedInspector = ({
         {entity.sourceSnippet === undefined ? null : (
           <section
             aria-label="依据条款原文"
-            className="flex flex-col gap-1.5 rounded-md border border-workbench-border bg-workbench-background p-3"
+            className="flex flex-col gap-1.5 rounded-md border border-border bg-background p-3"
           >
             <h3 className="font-semibold">依据条款原文</h3>
-            <p className="text-workbench-body wrap-anywhere whitespace-pre-wrap">
+            <p className="text-secondary-foreground wrap-anywhere whitespace-pre-wrap">
               {entity.sourceSnippet.text}
             </p>
-            <p className="wrap-anywhere text-workbench-muted">
+            <p className="wrap-anywhere text-muted-foreground">
               {entity.sourceSnippet.locator ?? '未记录定位信息'}
             </p>
           </section>
@@ -199,9 +199,9 @@ const InspectorShell = ({
   footer?: React.ReactNode;
   showHeading: boolean;
 }) => (
-  <aside className="flex h-full min-h-0 w-full flex-col bg-white">
+  <aside className="flex h-full min-h-0 w-full flex-col bg-surface">
     {showHeading ? (
-      <div className="border-b border-evidence-line px-3 py-2 text-[10px] tracking-wide text-evidence-muted uppercase">
+      <div className="border-b border-border px-3 py-2 text-[10px] tracking-wide text-muted-foreground uppercase">
         检视器
       </div>
     ) : null}
@@ -209,7 +209,7 @@ const InspectorShell = ({
       {children}
     </div>
     {footer === undefined ? null : (
-      <div className="flex h-12 shrink-0 items-center border-t border-workbench-border px-4">
+      <div className="flex h-12 shrink-0 items-center border-t border-border px-4">
         {footer}
       </div>
     )}
@@ -241,7 +241,7 @@ const InspectorBody = ({
     if (properties.length === 0) return null;
     return (
       <section key={group.id} className="flex flex-col gap-2">
-        <h3 className="text-[11px] font-semibold text-workbench-label">
+        <h3 className="text-[11px] font-semibold text-secondary-foreground">
           {group.label}
         </h3>
         <dl className="flex flex-col gap-2">
@@ -267,7 +267,7 @@ const InspectorBody = ({
         ),
       ) ? (
         <section aria-label="模型属性" className="flex flex-col gap-2">
-          <h3 className="text-[11px] font-semibold text-workbench-label">
+          <h3 className="text-[11px] font-semibold text-secondary-foreground">
             业务属性与核心要素（{entity.attributes?.length ?? 0} 个字段）
           </h3>
           <AttributeDataGrid
@@ -352,12 +352,12 @@ const PropertyRow = ({
 
   return (
     <div>
-      <dt className="text-[10px] text-workbench-label">{property.label}</dt>
-      <dd className="wrap-anywhere whitespace-pre-wrap text-workbench-body">
+      <dt className="text-[10px] text-secondary-foreground">{property.label}</dt>
+      <dd className="wrap-anywhere whitespace-pre-wrap text-secondary-foreground">
         {content}
       </dd>
       {property.helper === undefined ? null : (
-        <dd className="mt-0.5 text-[9px] leading-snug text-workbench-muted">
+        <dd className="mt-0.5 text-[9px] leading-snug text-muted-foreground">
           {property.helper}
         </dd>
       )}

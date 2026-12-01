@@ -4,14 +4,6 @@ import { X } from 'lucide-react';
 
 import { cn } from '../../utils';
 
-/**
- * Modal shell.
- *
- * Radix owns focus trapping, `Escape` and the portal; this file only names the
- * chrome. The motion lives in `styles.css` keyframes because Tailwind v4 has no
- * `animate-in` utilities without the plugin, and a dialog that appears without
- * a fade reads as a layout glitch rather than a layer above the model.
- */
 export const Dialog = DialogPrimitive.Root;
 export const DialogTrigger = DialogPrimitive.Trigger;
 export const DialogPortal = DialogPrimitive.Portal;
@@ -24,9 +16,9 @@ export const DialogOverlay = ({
   <DialogPrimitive.Overlay
     data-slot="dialog-overlay"
     className={cn(
-      'fixed inset-0 z-50 bg-evidence-ink/25 backdrop-blur-[1px]',
-      'data-[state=open]:animate-[evidence-fade-in_120ms_ease-out]',
-      'data-[state=closed]:animate-[evidence-fade-out_100ms_ease-in]',
+      'fixed inset-0 z-50 bg-foreground/25 backdrop-blur-[1px]',
+      'motion-safe:data-[state=open]:animate-in motion-safe:data-[state=open]:fade-in-0 motion-safe:data-[state=open]:duration-150',
+      'motion-safe:data-[state=closed]:animate-out motion-safe:data-[state=closed]:fade-out-0 motion-safe:data-[state=closed]:duration-100',
       className,
     )}
     {...props}
@@ -50,12 +42,12 @@ export const DialogContent = ({
       data-slot="dialog-content"
       className={cn(
         fullScreen
-          ? 'fixed inset-0 z-50 bg-white outline-none'
+          ? 'fixed inset-0 z-50 bg-surface outline-none'
           : [
               'fixed top-1/2 left-1/2 z-50 w-full max-w-lg -translate-x-1/2 -translate-y-1/2',
-              'rounded-lg border border-evidence-line bg-white shadow-overlay',
-              'data-[state=open]:animate-[evidence-zoom-in_130ms_ease-out]',
-              'data-[state=closed]:animate-[evidence-zoom-out_100ms_ease-in]',
+              'rounded-lg border border-border bg-surface shadow-overlay',
+              'motion-safe:data-[state=open]:animate-in motion-safe:data-[state=open]:zoom-in-95 motion-safe:data-[state=open]:fade-in-0 motion-safe:data-[state=open]:duration-150',
+              'motion-safe:data-[state=closed]:animate-out motion-safe:data-[state=closed]:zoom-out-95 motion-safe:data-[state=closed]:fade-out-0 motion-safe:data-[state=closed]:duration-100',
             ],
         className,
       )}
@@ -65,7 +57,7 @@ export const DialogContent = ({
       {showClose ? (
         <DialogPrimitive.Close
           aria-label="关闭"
-          className="absolute top-2.5 right-2.5 rounded p-1 text-evidence-muted outline-none hover:bg-evidence-hover hover:text-evidence-ink focus-visible:ring-2 focus-visible:ring-evidence-ring"
+          className="absolute top-2.5 right-2.5 rounded p-1 text-muted-foreground outline-none hover:bg-muted hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring"
         >
           <X className="size-3.5" />
         </DialogPrimitive.Close>
@@ -92,7 +84,7 @@ export const DialogFooter = ({
   <div
     data-slot="dialog-footer"
     className={cn(
-      'flex items-center justify-end gap-1.5 border-t border-evidence-line px-4 py-2.5',
+      'flex items-center justify-end gap-1.5 border-t border-border px-4 py-2.5',
       className,
     )}
     {...props}
@@ -105,7 +97,7 @@ export const DialogTitle = ({
 }: ComponentProps<typeof DialogPrimitive.Title>) => (
   <DialogPrimitive.Title
     data-slot="dialog-title"
-    className={cn('text-[13px] font-medium text-evidence-ink', className)}
+    className={cn('text-[13px] font-medium text-foreground', className)}
     {...props}
   />
 );
@@ -116,7 +108,7 @@ export const DialogDescription = ({
 }: ComponentProps<typeof DialogPrimitive.Description>) => (
   <DialogPrimitive.Description
     data-slot="dialog-description"
-    className={cn('text-[11px] text-evidence-muted', className)}
+    className={cn('text-[11px] text-muted-foreground', className)}
     {...props}
   />
 );

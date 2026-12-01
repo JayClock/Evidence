@@ -37,7 +37,7 @@ export function FlowSequenceBadge({
           aria-label={`步骤 ${label}${folded ? '，展开上下文' : ''}`}
           aria-pressed={selected >= 0}
           disabled={!available.length}
-          className="nodrag nopan flex h-5 min-w-5 items-center justify-center whitespace-nowrap rounded-full border-2 border-white px-1 text-[10px] font-bold tabular-nums text-white shadow-sm hover:shadow-md focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-evidence-ink"
+          className="nodrag nopan flex h-5 min-w-5 items-center justify-center whitespace-nowrap rounded-full border-2 border-white px-1 text-[10px] font-bold tabular-nums text-white shadow-sm hover:shadow-md focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-foreground"
           style={{
             backgroundColor: color,
             pointerEvents: 'all',

@@ -1,4 +1,6 @@
 @import 'tailwindcss';
+@import 'tw-animate-css';
+@config '../../../../libs/desktop/ui-kit/tailwind.config.ts';
 @import 'tw-shimmer';
 
 /*
@@ -20,55 +22,45 @@
 @source '../../../../libs/desktop/feature-story/src';
 @source '../../../../libs/desktop/feature-delivery/src';
 
-@theme {
-  --color-evidence-ink: #1f2329;
-  --color-evidence-muted: #6b7280;
-  --color-evidence-line: #e5e7eb;
-  --color-evidence-surface: #f7f8fa;
-  --color-evidence-accent: #2f5d8f;
-  --color-evidence-accent-hover: #274c76;
-
-  /* Workbench design tokens (workbench.pen). */
-  --color-workbench-background: #f8fafc;
-  --color-workbench-border: #e2e8f0;
-  --color-workbench-border-strong: #cbd5e1;
-  --color-workbench-subtle: #f1f5f9;
-  --color-workbench-muted: #64748b;
-  --color-workbench-label: #475569;
-  --color-workbench-body: #334155;
-  --color-workbench-status-dot: #10b981;
-  --color-evidence-evidence: #b43656;
-  --color-evidence-participant: #3d7553;
-  --color-evidence-role: #8d6200;
-
-  /* Semantic interaction layers, so a control asks for a role, not a hex. */
-  --color-evidence-panel: #ffffff;
-  --color-evidence-hover: #f1f3f5;
-  --color-evidence-active: #e8eef6;
-  --color-evidence-border: #e2e4e8;
-  --color-evidence-ring: rgba(47, 93, 143, 0.35);
-  --color-evidence-kbd: #f3f4f6;
-
+@theme static {
+  --color-background: #f8fafc;
+  --color-surface: #ffffff;
+  --color-popover: var(--color-surface);
+  --color-card: var(--color-surface);
+  --color-foreground: #0f172a;
+  --color-card-foreground: var(--color-foreground);
+  --color-popover-foreground: var(--color-foreground);
+  --color-muted: #f1f5f9;
+  --color-secondary: var(--color-muted);
+  --color-secondary-foreground: #334155;
+  --color-muted-foreground: #64748b;
+  --color-border: #e2e8f0;
+  --color-border-strong: #cbd5e1;
+  --color-input: var(--color-border-strong);
+  --color-primary: #2f5d8f;
+  --color-primary-foreground: #fff;
+  --color-primary-hover: #274c76;
+  --color-accent: #e8eef6;
+  --color-accent-foreground: var(--color-foreground);
+  --color-ring: rgb(47 93 143 / 35%);
+  --color-destructive: #b42318;
+  --color-destructive-subtle: #fef2f2;
+  --color-destructive-border: #fecaca;
+  --color-warning: #92400e;
+  --color-warning-subtle: #fffbeb;
+  --color-warning-border: #fde68a;
+  --color-success: #166534;
+  --color-success-subtle: #ecfdf5;
+  --color-success-border: #a7f3d0;
+  --color-info: #1e40af;
+  --color-info-subtle: #eff6ff;
+  --color-info-border: #bfdbfe;
+  --color-neutral-dot: #94a3b8;
+  --color-code-surface: #1e293b;
+  --color-code-foreground: #e2e8f0;
   --shadow-overlay:
     0 10px 25px -5px rgb(0 0 0 / 0.1), 0 8px 10px -6px rgb(0 0 0 / 0.1);
   --shadow-hud: 0 4px 12px 0 rgb(0 0 0 / 0.08);
-}
-
-@theme static {
-  /* Semantic colors expected by the assistant-ui registry components. */
-  --color-background: var(--color-evidence-panel);
-  --color-foreground: var(--color-evidence-ink);
-  --color-muted: var(--color-workbench-subtle);
-  --color-muted-foreground: var(--color-workbench-muted);
-  --color-border: var(--color-workbench-border);
-  --color-input: var(--color-workbench-border-strong);
-  --color-ring: var(--color-evidence-ring);
-  --color-accent: var(--color-evidence-active);
-  --color-accent-foreground: var(--color-evidence-ink);
-  --color-primary: var(--color-evidence-accent);
-  --color-popover: var(--color-evidence-panel);
-  --color-popover-foreground: var(--color-evidence-ink);
-  --color-destructive: var(--color-evidence-evidence);
 }
 
 :root {
@@ -76,7 +68,7 @@
   font-family:
     'Inter', 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', system-ui,
     sans-serif;
-  color: var(--color-evidence-ink);
+  color: var(--color-foreground);
   background-color: transparent;
 }
 
@@ -121,147 +113,11 @@ body[data-evidence-capture='true'] [data-evidence-capture-hide] {
   display: none !important;
 }
 
-/*
- * Motion for the overlay primitives in `desktop-ui-kit`.
- *
- * Tailwind v4 dropped the `animate-in` plugins, and an overlay that appears
- * without a transition reads as a layout glitch rather than a layer above the
- * model. The component classes name these keyframes, so the vocabulary lives
- * here, next to the tokens they animate over.
- */
 @keyframes evidence-flow-travel {
   from {
     stroke-dashoffset: 20;
   }
   to {
     stroke-dashoffset: 0;
-  }
-}
-
-@keyframes evidence-fade-in {
-  from {
-    opacity: 0;
-  }
-  to {
-    opacity: 1;
-  }
-}
-
-@keyframes evidence-fade-out {
-  from {
-    opacity: 1;
-  }
-  to {
-    opacity: 0;
-  }
-}
-
-/*
- * Position comes from the `translate` utilities on the content, which v4 emits
- * as the standalone `translate` property. These keyframes therefore only scale:
- * adding `translate(-50%, -50%)` here would offset the box twice.
- */
-@keyframes evidence-zoom-in {
-  from {
-    opacity: 0;
-    transform: scale(0.97);
-  }
-  to {
-    opacity: 1;
-    transform: scale(1);
-  }
-}
-
-@keyframes evidence-zoom-out {
-  from {
-    opacity: 1;
-    transform: scale(1);
-  }
-  to {
-    opacity: 0;
-    transform: scale(0.97);
-  }
-}
-
-@keyframes evidence-slide-in-right {
-  from {
-    transform: translateX(100%);
-  }
-  to {
-    transform: translateX(0);
-  }
-}
-
-@keyframes evidence-slide-out-right {
-  from {
-    transform: translateX(0);
-  }
-  to {
-    transform: translateX(100%);
-  }
-}
-
-@keyframes evidence-slide-in-left {
-  from {
-    transform: translateX(-100%);
-  }
-  to {
-    transform: translateX(0);
-  }
-}
-
-@keyframes evidence-slide-out-left {
-  from {
-    transform: translateX(0);
-  }
-  to {
-    transform: translateX(-100%);
-  }
-}
-
-@keyframes evidence-slide-in-bottom {
-  from {
-    transform: translateY(100%);
-  }
-  to {
-    transform: translateY(0);
-  }
-}
-
-@keyframes evidence-slide-out-bottom {
-  from {
-    transform: translateY(0);
-  }
-  to {
-    transform: translateY(100%);
-  }
-}
-
-@keyframes evidence-storming-in {
-  from {
-    opacity: 0;
-    transform: translateY(-0.5rem);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0);
-  }
-}
-
-@keyframes evidence-slide-in-top {
-  from {
-    transform: translateY(-100%);
-  }
-  to {
-    transform: translateY(0);
-  }
-}
-
-@keyframes evidence-slide-out-top {
-  from {
-    transform: translateY(0);
-  }
-  to {
-    transform: translateY(-100%);
   }
 }

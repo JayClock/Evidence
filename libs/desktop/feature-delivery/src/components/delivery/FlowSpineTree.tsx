@@ -72,10 +72,10 @@ function StorySteps({ nav }: { nav: Navigation }) {
               aria-current={active ? 'step' : undefined}
               onClick={() => nav.onSelectStep(step)}
               className={cn(
-                'relative flex w-full min-w-0 flex-col items-start gap-1 overflow-hidden rounded-md border px-2.5 py-2 text-start focus-visible:outline-2 focus-visible:outline-evidence-accent',
+                'relative flex w-full min-w-0 flex-col items-start gap-1 overflow-hidden rounded-md border px-2.5 py-2 text-start focus-visible:outline-2 focus-visible:outline-primary',
                 active
-                  ? 'border-evidence-accent bg-evidence-active'
-                  : 'border-workbench-border bg-white hover:bg-workbench-subtle',
+                  ? 'border-primary bg-accent'
+                  : 'border-border bg-surface hover:bg-muted',
               )}
             >
               <SegmentLine role={step.role} />
@@ -85,7 +85,7 @@ function StorySteps({ nav }: { nav: Navigation }) {
                 </span>
                 {step.activity}《{step.workObjectLabel}》
               </span>
-              <span className="text-workbench-label">
+              <span className="text-secondary-foreground">
                 {step.actorLabel} ·{' '}
                 {step.inherited &&
                   step.role !== 'shared' &&
@@ -131,10 +131,10 @@ function SpineItem({ node, nav }: { node: FlowReviewNode; nav: Navigation }) {
           aria-current={active ? 'true' : undefined}
           onClick={() => nav.onSelect(route.id)}
           className={cn(
-            'flex w-full min-w-0 flex-col items-start gap-1 rounded-md border px-2.5 py-2 text-left focus-visible:outline-2 focus-visible:outline-evidence-accent',
+            'flex w-full min-w-0 flex-col items-start gap-1 rounded-md border px-2.5 py-2 text-left focus-visible:outline-2 focus-visible:outline-primary',
             active
-              ? 'border-evidence-accent bg-evidence-active'
-              : 'border-workbench-border bg-white hover:bg-workbench-subtle',
+              ? 'border-primary bg-accent'
+              : 'border-border bg-surface hover:bg-muted',
           )}
         >
           <span className="text-xs font-semibold">
@@ -142,7 +142,7 @@ function SpineItem({ node, nav }: { node: FlowReviewNode; nav: Navigation }) {
               ? `${route.entityLabel} · ${route.summary}`
               : route.summary}
           </span>
-          <code className="text-[11px] text-workbench-label">
+          <code className="text-[11px] text-secondary-foreground">
             {route.method} {route.path}
           </code>
           <span className="flex flex-wrap gap-1 empty:hidden">
@@ -191,12 +191,12 @@ function SpineItem({ node, nav }: { node: FlowReviewNode; nav: Navigation }) {
           </span>
         </button>
       ) : (
-        <p className="py-1 text-[11px] text-workbench-muted">{route.summary}</p>
+        <p className="py-1 text-[11px] text-muted-foreground">{route.summary}</p>
       )}
       {node.confirmations.length ||
       node.breachBranches.length ||
       reads.length ? (
-        <ul className="ms-2 mt-1 flex flex-col gap-1.5 border-s-2 border-workbench-border ps-2 empty:hidden">
+        <ul className="ms-2 mt-1 flex flex-col gap-1.5 border-s-2 border-border ps-2 empty:hidden">
           {node.confirmations.map((child) => (
             <SpineItem key={child.route.id} node={child} nav={nav} />
           ))}
@@ -241,7 +241,7 @@ function FlowSection({
   return (
     <section
       aria-labelledby={headingId}
-      className="flex flex-col gap-3 border-t border-workbench-border pt-3"
+      className="flex flex-col gap-3 border-t border-border pt-3"
     >
       <div className="flex flex-wrap items-baseline gap-2">
         <h3 id={headingId} className="text-sm font-semibold">
@@ -253,7 +253,7 @@ function FlowSection({
       </div>
       {visibleStages.map((stage) => (
         <section key={stage.key}>
-          <h4 className="mb-2 font-semibold text-workbench-label">
+          <h4 className="mb-2 font-semibold text-secondary-foreground">
             {stage.label}
           </h4>
           <ol className="flex flex-col gap-2">
@@ -264,7 +264,7 @@ function FlowSection({
         </section>
       ))}
       {!visibleStages.length ? (
-        <p className="text-workbench-muted">此合同尚无写入路由。</p>
+        <p className="text-muted-foreground">此合同尚无写入路由。</p>
       ) : null}
     </section>
   );
@@ -301,11 +301,11 @@ export function FlowSpineTree({
     <nav
       ref={navRef}
       aria-label="业务流骨架"
-      className="flex min-w-0 flex-col gap-4 bg-workbench-background p-3 text-xs [overflow-wrap:anywhere] lg:min-h-0 lg:overflow-y-auto lg:overscroll-contain"
+      className="flex min-w-0 flex-col gap-4 bg-background p-3 text-xs [overflow-wrap:anywhere] lg:min-h-0 lg:overflow-y-auto lg:overscroll-contain"
     >
       <div className="flex items-baseline justify-between gap-2">
         <h2 className="text-sm font-semibold">业务流骨架</h2>
-        <span className="text-workbench-muted">
+        <span className="text-muted-foreground">
           {result.story
             ? `${result.steps.length} / ${result.story.steps.length} 步`
             : `${tree.byRouteId.size - tree.stats.readCount} 写入 · ${tree.stats.readCount} 查询`}
@@ -330,7 +330,7 @@ export function FlowSpineTree({
           ))}
         </div>
         {!result.story && (
-          <label className="flex items-center gap-1.5 text-workbench-label">
+          <label className="flex items-center gap-1.5 text-secondary-foreground">
             <input
               type="checkbox"
               checked={nav.showReads}
@@ -368,7 +368,7 @@ export function FlowSpineTree({
           ) : null}
           {standalone.length ? (
             <details open={nav.showReads || filter !== 'all'}>
-              <summary className="cursor-pointer font-semibold text-workbench-label">
+              <summary className="cursor-pointer font-semibold text-secondary-foreground">
                 独立台账与参考查询（{standalone.length}）
               </summary>
               <ul className="mt-2 flex flex-col gap-1.5">
@@ -382,10 +382,10 @@ export function FlowSpineTree({
       )}
       {result.story ? (
         !result.steps.length && (
-          <p className="text-workbench-muted">当前筛选没有匹配的步骤。</p>
+          <p className="text-muted-foreground">当前筛选没有匹配的步骤。</p>
         )
       ) : !result.matches.size && (filter !== 'all' || !tree.flows.length) ? (
-        <p className="text-workbench-muted">
+        <p className="text-muted-foreground">
           {tree.byRouteId.size ? '当前筛选没有匹配的接口。' : '尚无投影路由。'}
         </p>
       ) : null}

@@ -19,27 +19,27 @@ export const RecentProjectCard = ({
   <Card
     className={cn(
       'flex flex-wrap items-center justify-between gap-x-4 gap-y-3 px-5 py-4',
-      isMostRecent && 'border-[1.5px] border-evidence-accent shadow-xs',
+      isMostRecent && 'border-[1.5px] border-primary shadow-xs',
     )}
   >
     <div className="flex min-w-0 flex-1 basis-48 flex-col gap-1.5">
       <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
-        <h3 className="min-w-0 text-sm font-bold wrap-anywhere text-evidence-ink">
+        <h3 className="min-w-0 text-sm font-bold wrap-anywhere text-foreground">
           {project.name}
         </h3>
         {isMostRecent ? (
-          <Badge className="rounded border-transparent bg-workbench-subtle text-evidence-ink">
+          <Badge className="rounded border-transparent bg-muted text-foreground">
             最近打开
           </Badge>
         ) : null}
       </div>
       <p
-        className="truncate text-[11px] text-workbench-muted"
+        className="truncate text-[11px] text-muted-foreground"
         title={project.rootPath}
       >
         {project.rootPath}
       </p>
-      <p className="text-[11px] text-workbench-muted">
+      <p className="text-[11px] text-muted-foreground">
         {project.entityCount} 个实体 · {project.ruleCount} 条 CEL 规则
       </p>
     </div>
@@ -48,7 +48,7 @@ export const RecentProjectCard = ({
       className={cn(
         'rounded-md px-3.5 text-xs font-medium',
         !isMostRecent &&
-          'border-workbench-border text-evidence-accent hover:bg-workbench-background',
+          'border-border text-primary hover:bg-background',
       )}
       disabled={disabled}
       loading={opening}

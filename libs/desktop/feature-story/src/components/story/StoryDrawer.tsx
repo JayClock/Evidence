@@ -24,7 +24,7 @@ interface StoryDrawerProps {
 }
 
 const tabClass =
-  'relative min-h-8 flex-1 whitespace-nowrap px-2 text-evidence-muted hover:bg-evidence-hover aria-selected:text-evidence-ink aria-selected:after:absolute aria-selected:after:inset-x-2 aria-selected:after:bottom-0 aria-selected:after:border-b-2 aria-selected:after:border-evidence-accent disabled:opacity-40';
+  'relative min-h-8 flex-1 whitespace-nowrap px-2 text-muted-foreground hover:bg-muted aria-selected:text-foreground aria-selected:after:absolute aria-selected:after:inset-x-2 aria-selected:after:bottom-0 aria-selected:after:border-b-2 aria-selected:after:border-primary disabled:opacity-40';
 
 export const StoryDrawer = ({
   playback,
@@ -61,9 +61,9 @@ export const StoryDrawer = ({
       aria-busy={playback.loading}
       inert={collapsed}
       lang="zh-CN"
-      className="flex h-full min-h-0 min-w-0 flex-col bg-evidence-panel text-[12px] text-evidence-ink"
+      className="flex h-full min-h-0 min-w-0 flex-col bg-surface text-[12px] text-foreground"
     >
-      <header className="flex min-h-11 shrink-0 flex-wrap items-center justify-between gap-2 border-b border-workbench-border bg-workbench-background px-3 py-2">
+      <header className="flex min-h-11 shrink-0 flex-wrap items-center justify-between gap-2 border-b border-border bg-background px-3 py-2">
         <div className="flex min-w-0 flex-1 flex-wrap items-center gap-2">
           <h2 className="break-words text-sm font-semibold">
             {flowTitle ?? playback.projection?.storyTitle ?? '业务故事'}
@@ -82,7 +82,7 @@ export const StoryDrawer = ({
       >
         <Tabs.List
           aria-label="故事视图"
-          className="flex shrink-0 border-b border-workbench-border px-2"
+          className="flex shrink-0 border-b border-border px-2"
         >
           <Tabs.Trigger ref={scriptTab} value="script" className={tabClass}>
             故事剧本
@@ -97,12 +97,12 @@ export const StoryDrawer = ({
         <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain">
           <div className="mx-auto flex max-w-2xl flex-col gap-3 p-3">
             {pendingPersistence ? (
-              <p className="text-workbench-muted">
+              <p className="text-muted-foreground">
                 当前故事基于尚未同步到磁盘的画布版本。
               </p>
             ) : null}
             {externalConflict ? (
-              <p role="alert" className="text-evidence-role">
+              <p role="alert" className="text-domain-role">
                 磁盘模型已变化，当前故事仍基于画布版本。可从状态栏重新加载。
               </p>
             ) : null}

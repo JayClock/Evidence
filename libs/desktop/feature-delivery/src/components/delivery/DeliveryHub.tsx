@@ -100,14 +100,14 @@ export const DeliveryHub = ({
         fullScreen
         showClose={false}
         aria-describedby={undefined}
-        className="flex min-h-0 flex-col bg-workbench-background"
+        className="flex min-h-0 flex-col bg-background"
         onCloseAutoFocus={(event) => {
           event.preventDefault();
           onRestoreFocus();
         }}
         onKeyDown={(event) => event.stopPropagation()}
       >
-        <header className="evidence-drag-region flex min-h-12 shrink-0 flex-wrap items-center justify-between gap-x-4 gap-y-1 border-b border-workbench-border bg-white py-1 pe-4 ps-[var(--evidence-traffic-light-space)]">
+        <header className="evidence-drag-region flex min-h-12 shrink-0 flex-wrap items-center justify-between gap-x-4 gap-y-1 border-b border-border bg-surface py-1 pe-4 ps-[var(--evidence-traffic-light-space)]">
           <div className="evidence-no-drag flex min-w-0 items-center gap-2 text-xs">
             <span
               className="max-w-52 truncate font-semibold"
@@ -115,7 +115,7 @@ export const DeliveryHub = ({
             >
               {projectName}
             </span>
-            <span aria-hidden="true" className="text-workbench-border-strong">
+            <span aria-hidden="true" className="text-border-strong">
               /
             </span>
             <DialogTitle className="shrink-0 text-xs">
@@ -125,7 +125,7 @@ export const DeliveryHub = ({
           <div
             role="group"
             aria-label="交付视图"
-            className="evidence-no-drag flex flex-wrap gap-1 rounded-md bg-workbench-subtle p-1"
+            className="evidence-no-drag flex flex-wrap gap-1 rounded-md bg-muted p-1"
           >
             {(Object.keys(views) as DeliveryView[]).map((key) => (
               <Button
@@ -144,7 +144,7 @@ export const DeliveryHub = ({
               className={cn(
                 'rounded-full border px-2 py-1 text-[11px]',
                 current && !externalChange
-                  ? 'border-evidence-line bg-workbench-background text-workbench-muted'
+                  ? 'border-border bg-background text-muted-foreground'
                   : 'border-amber-200 bg-amber-50 text-amber-900',
               )}
             >
@@ -155,7 +155,7 @@ export const DeliveryHub = ({
             </DialogClose>
           </div>
         </header>
-        <div className="flex shrink-0 flex-wrap items-start gap-x-4 gap-y-1 border-b border-workbench-border bg-white px-4 py-2 text-[11px]">
+        <div className="flex shrink-0 flex-wrap items-start gap-x-4 gap-y-1 border-b border-border bg-surface px-4 py-2 text-[11px]">
           <dl className="flex flex-wrap gap-3">
             <div className="flex items-center gap-1.5">
               <dt>API 草稿校验</dt>
@@ -211,7 +211,7 @@ export const DeliveryHub = ({
           />
         ) : !analysis ? (
           hub.error ? null : (
-            <p className="p-4 text-xs text-workbench-muted">
+            <p className="p-4 text-xs text-muted-foreground">
               正在生成业务流预览…
             </p>
           )

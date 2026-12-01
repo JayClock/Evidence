@@ -15,16 +15,16 @@ export const ScopeFilterControl = ({
     <div
       data-canvas-control=""
       data-evidence-capture-hide=""
-      className="absolute top-14 left-5 z-30 flex max-w-[calc(100%-48px)] items-center gap-2 rounded-md border border-evidence-line bg-white/95 px-2 py-1 text-[11px] shadow-sm"
+      className="absolute top-14 left-5 z-30 flex max-w-[calc(100%-48px)] items-center gap-2 rounded-md border border-border bg-surface/95 px-2 py-1 text-[11px] shadow-sm"
     >
-      <label htmlFor={id} className="shrink-0 text-evidence-muted">
+      <label htmlFor={id} className="shrink-0 text-muted-foreground">
         聚焦范围
       </label>
       <select
         id={id}
         value={selectedScope ?? ''}
         onChange={(event) => onScopeChange(event.target.value || null)}
-        className="min-w-0 max-w-64 rounded border border-evidence-line bg-white px-1 py-0.5 text-evidence-ink"
+        className="min-w-0 max-w-64 rounded border border-border bg-surface px-1 py-0.5 text-foreground"
       >
         <option value="">全部业务边界（全景）</option>
         {contextGroups.map((group) => (

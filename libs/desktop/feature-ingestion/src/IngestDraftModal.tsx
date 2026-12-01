@@ -218,22 +218,22 @@ export const IngestDraftModal = ({
               {fileName ? (
                 <p
                   role="status"
-                  className="mb-2 text-xs break-words text-workbench-label"
+                  className="mb-2 text-xs break-words text-secondary-foreground"
                 >
                   已载入原文：{fileName}
                 </p>
               ) : null}
-              <p className="mb-3 text-[11px] text-workbench-muted">
+              <p className="mb-3 text-[11px] text-muted-foreground">
                 文件仅载入下方供核对。OpenAPI 与 SQL 按业务文本解读，不执行
                 SQL，也不做格式校验。选择业务自然语言并读取时，原文可能发送给已配置的模型服务。
               </p>
               {aiConfigured === false ? (
-                <aside className="mb-3 rounded border border-workbench-border p-3 text-xs">
+                <aside className="mb-3 rounded border border-border p-3 text-xs">
                   未配置大模型：仍可使用离线合同、蓝图和规则解读。要启用 AI
                   文本解读，请先
                   <button
                     type="button"
-                    className="text-evidence-accent underline"
+                    className="text-primary underline"
                     onClick={onConfigureAi}
                   >
                     配置 Pi 模型
@@ -251,8 +251,8 @@ export const IngestDraftModal = ({
                     aria-pressed={kind === option.kind}
                     className={`flex-1 rounded-lg border px-3 py-2 text-left transition ${
                       kind === option.kind
-                        ? 'border-evidence-accent bg-[#f2f6fb]'
-                        : 'border-evidence-line bg-white hover:border-evidence-accent'
+                        ? 'border-primary bg-[#f2f6fb]'
+                        : 'border-border bg-surface hover:border-primary'
                     }`}
                     key={option.kind}
                     onClick={() => {
@@ -261,10 +261,10 @@ export const IngestDraftModal = ({
                     }}
                     type="button"
                   >
-                    <span className="block text-[12px] font-medium text-evidence-ink">
+                    <span className="block text-[12px] font-medium text-foreground">
                       {option.label}
                     </span>
-                    <span className="mt-0.5 block text-[11px] text-workbench-muted">
+                    <span className="mt-0.5 block text-[11px] text-muted-foreground">
                       {option.hint}
                     </span>
                   </button>
@@ -272,13 +272,13 @@ export const IngestDraftModal = ({
               </div>
 
               <label
-                className="mt-4 block text-[11px] font-medium text-evidence-ink"
+                className="mt-4 block text-[11px] font-medium text-foreground"
                 htmlFor="ingest-content"
               >
                 业务原文
               </label>
               <textarea
-                className="mt-1.5 min-h-36 w-full resize-y rounded-md border border-evidence-line px-3 py-2 font-mono text-[11px] leading-5 text-evidence-ink outline-none focus:border-evidence-accent"
+                className="mt-1.5 min-h-36 w-full resize-y rounded-md border border-border px-3 py-2 font-mono text-[11px] leading-5 text-foreground outline-none focus:border-primary"
                 id="ingest-content"
                 ref={sourceField}
                 name="content"
@@ -291,10 +291,10 @@ export const IngestDraftModal = ({
               />
 
               <div className="mt-2 flex flex-wrap items-center gap-2">
-                <span className="text-[10px] text-evidence-muted">示例：</span>
+                <span className="text-[10px] text-muted-foreground">示例：</span>
                 {PRESETS.map((preset) => (
                   <button
-                    className="rounded-md border border-evidence-line px-2 py-1 text-[10px] text-evidence-ink hover:border-evidence-accent"
+                    className="rounded-md border border-border px-2 py-1 text-[10px] text-foreground hover:border-primary"
                     key={preset.id}
                     onClick={() => {
                       setKind(
@@ -312,13 +312,13 @@ export const IngestDraftModal = ({
               </div>
 
               <label
-                className="mt-4 block text-[11px] font-medium text-evidence-ink"
+                className="mt-4 block text-[11px] font-medium text-foreground"
                 htmlFor="ingest-name"
               >
                 模型名称
               </label>
               <input
-                className="mt-1.5 w-full rounded-md border border-evidence-line px-3 py-1.5 text-[12px] text-evidence-ink outline-none focus:border-evidence-accent"
+                className="mt-1.5 w-full rounded-md border border-border px-3 py-1.5 text-[12px] text-foreground outline-none focus:border-primary"
                 id="ingest-name"
                 name="modelName"
                 onChange={(event) => {
@@ -337,7 +337,7 @@ export const IngestDraftModal = ({
             </p>
           ) : null}
           {inputBusy ? (
-            <p role="status" className="text-xs text-workbench-muted">
+            <p role="status" className="text-xs text-muted-foreground">
               {readingFile ? '正在载入本地文件…' : '正在解读业务原文…'}
             </p>
           ) : null}

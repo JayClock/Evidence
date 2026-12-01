@@ -151,7 +151,7 @@ export const CapabilityChips = ({ entity }: { entity: EntityAST }) => {
       className="mt-1 flex max-w-full flex-col gap-0.5 text-[9px]"
       style={{ color: CATEGORY_TOKENS.participant.text }}
     >
-      <span className="rounded-full border border-[#78a788] bg-white px-2 font-semibold">
+      <span className="rounded-full border border-[#78a788] bg-surface px-2 font-semibold">
         {entity.domainRole === 'calculator' ? 'ƒ 测算器' : '✓ 核验器'}
       </span>
       {(entity.attributes ?? []).slice(0, 3).map((attribute) => {
@@ -209,8 +209,8 @@ export const NodeCard = ({
   const frozen = progress === 'blocked';
   // The flow already uses box-shadow, so draw its selection outside that stroke.
   const selectionClass = flowOverlay
-    ? 'outline-2 outline-offset-2 outline-evidence-accent'
-    : 'ring-2 ring-evidence-accent ring-offset-1';
+    ? 'outline-2 outline-offset-2 outline-primary'
+    : 'ring-2 ring-primary ring-offset-1';
   const api = useLiveApi();
   const routes = api.byEntity.get(entity.id) ?? [];
   const primary = routes.find((route) => route.method === 'POST') ?? routes[0];
@@ -251,7 +251,7 @@ export const NodeCard = ({
       data-node-shape={shape}
       data-pill={pill || undefined}
       className={[
-        'absolute flex cursor-pointer flex-col border text-left shadow-sm transition-[opacity,box-shadow] duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-evidence-accent motion-reduce:transition-none',
+        'absolute flex cursor-pointer flex-col border text-left shadow-sm transition-[opacity,box-shadow] duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary motion-reduce:transition-none',
         standard ? '' : 'items-center justify-center px-3 text-center',
         selected ? selectionClass : '',
         highlighted && !selected ? 'shadow-[0_0_0_2px_#2f5d8f55]' : '',
@@ -362,7 +362,7 @@ export const NodeCard = ({
       <header
         className={
           standard
-            ? 'flex min-w-0 shrink-0 items-center justify-between gap-2 border-b border-workbench-border px-2 pt-2 pb-1 text-evidence-ink'
+            ? 'flex min-w-0 shrink-0 items-center justify-between gap-2 border-b border-border px-2 pt-2 pb-1 text-foreground'
             : 'w-full text-slate-900'
         }
       >
@@ -403,7 +403,7 @@ export const NodeCard = ({
             {remedies.length > 0 && (
               <Badge
                 variant="outline"
-                className="text-workbench-label"
+                className="text-secondary-foreground"
                 data-flow-badge="terminal-remedy"
                 title={remedies.join('、')}
               >
@@ -467,7 +467,7 @@ export const NodeCard = ({
         )}
         {standard && !virtual ? (
           <span
-            className="max-w-full truncate text-[8px] text-workbench-label"
+            className="max-w-full truncate text-[8px] text-secondary-foreground"
             title={entity.id}
           >
             {entity.id}
@@ -476,7 +476,7 @@ export const NodeCard = ({
         {api.active && entity.category === 'evidence' ? (
           <span
             data-api-route={entity.id}
-            className="mt-0.5 block max-w-full truncate rounded bg-white/70 px-1 text-[8px] text-workbench-label"
+            className="mt-0.5 block max-w-full truncate rounded bg-surface/70 px-1 text-[8px] text-secondary-foreground"
             title={
               api.stale
                 ? 'API 草稿待刷新'
@@ -525,7 +525,7 @@ export const NodeCard = ({
       {standard && !virtual ? (
         <div
           data-card-meta=""
-          className="flex shrink-0 flex-col gap-0.5 border-t border-workbench-border px-2 py-1 text-[9px] leading-tight text-workbench-label"
+          className="flex shrink-0 flex-col gap-0.5 border-t border-border px-2 py-1 text-[9px] leading-tight text-secondary-foreground"
         >
           {time !== null ? (
             <div className="truncate" title={time}>
@@ -535,7 +535,7 @@ export const NodeCard = ({
           {fields.map((field) => (
             <div
               key={field.name}
-              className="flex min-w-0 items-center gap-1 text-workbench-body"
+              className="flex min-w-0 items-center gap-1 text-secondary-foreground"
               title={`${field.label}${field.valueType === undefined ? '' : `: ${field.valueType}`}`}
             >
               <span className="truncate font-mono">
@@ -550,7 +550,7 @@ export const NodeCard = ({
                   className={
                     isKeyDataResolved(field.source)
                       ? 'shrink-0 rounded bg-emerald-50 px-1 text-emerald-800'
-                      : 'shrink-0 rounded border border-dashed border-evidence-line px-1'
+                      : 'shrink-0 rounded border border-dashed border-border px-1'
                   }
                 >
                   {KEY_DATA_SOURCE_LABELS[field.source].split('（')[0]}

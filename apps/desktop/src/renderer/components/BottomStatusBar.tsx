@@ -102,7 +102,7 @@ const SensorSummary = ({
       <button
         type="button"
         onClick={onToggle}
-        className="flex items-center gap-2 rounded border border-evidence-line px-1.5 py-0.5 hover:bg-[#f1f3f6]"
+        className="flex items-center gap-2 rounded border border-border px-1.5 py-0.5 hover:bg-[#f1f3f6]"
         title="展开检查结果"
       >
         <span className="flex items-center gap-1">
@@ -127,7 +127,7 @@ const SensorSummary = ({
         <span
           className={
             report.isStageGateReady && !stale
-              ? 'text-evidence-participant'
+              ? 'text-domain-participant'
               : 'text-[#8d6200]'
           }
         >
@@ -135,7 +135,7 @@ const SensorSummary = ({
         </span>
       </button>
       {report.apiSummary === undefined ? null : (
-        <span className="text-evidence-muted">
+        <span className="text-muted-foreground">
           API {report.apiSummary.totalRoutes} 路由 · 覆盖{' '}
           {(report.apiSummary.coverageRatio * 100).toFixed(0)}%
           {stale ? '（旧结果）' : ''}
@@ -144,7 +144,7 @@ const SensorSummary = ({
       <button
         type="button"
         onClick={onRerun}
-        className="rounded border border-evidence-line px-1.5 py-0.5 text-[10px] text-evidence-muted hover:bg-[#f1f3f6]"
+        className="rounded border border-border px-1.5 py-0.5 text-[10px] text-muted-foreground hover:bg-[#f1f3f6]"
       >
         重新检查
       </button>
@@ -170,7 +170,7 @@ export const BottomStatusBar = ({
   onReload,
   onRetryPersistence,
 }: BottomStatusBarProps) => (
-  <footer className="col-span-2 flex h-8 shrink-0 items-center justify-between gap-3 border-t border-evidence-line bg-white/85 px-3 text-[10px] text-evidence-muted">
+  <footer className="col-span-2 flex h-8 shrink-0 items-center justify-between gap-3 border-t border-border bg-surface/85 px-3 text-[10px] text-muted-foreground">
     <div className="flex min-w-0 items-center gap-3">
       <span
         title={validation.valid ? undefined : issueSummary(validation)}
@@ -200,7 +200,7 @@ export const BottomStatusBar = ({
       <button
         type="button"
         onClick={onOpenDelivery}
-        className="shrink-0 rounded border border-evidence-line px-1.5 py-0.5"
+        className="shrink-0 rounded border border-border px-1.5 py-0.5"
         title="查看 API 自动同步详情"
       >
         {deliverySync?.kind === 'synced'

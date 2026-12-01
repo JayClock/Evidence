@@ -126,7 +126,7 @@ export function FlowActiveBanner({
     >
       <div
         ref={toolbarRef}
-        className="flex max-w-full flex-wrap items-center justify-center gap-1 rounded-xl border border-workbench-border bg-evidence-panel px-2 py-1 shadow-hud"
+        className="flex max-w-full flex-wrap items-center justify-center gap-1 rounded-xl border border-border bg-surface px-2 py-1 shadow-hud"
       >
         {parent && playback && (
           <Button
@@ -161,7 +161,7 @@ export function FlowActiveBanner({
             {step.label}/{count}
           </Button>
         ) : (
-          <span className="shrink-0 text-workbench-muted tabular-nums">
+          <span className="shrink-0 text-muted-foreground tabular-nums">
             {step ? `${step.label}/${count}` : `${count} 步`}
           </span>
         )}
@@ -200,7 +200,7 @@ export function FlowActiveBanner({
           <>
             <select
               aria-label="播放速度"
-              className="rounded border border-workbench-border bg-evidence-surface px-1 py-0.5"
+              className="rounded border border-border bg-background px-1 py-0.5"
               value={playback.speed}
               onChange={(event) =>
                 playback.onSpeedChange(Number(event.currentTarget.value))
@@ -307,7 +307,7 @@ export function FlowActiveBanner({
       {dockedCallout}
       {step && !flow.activeCallout && (
         <p
-          className="max-w-full truncate rounded-md bg-evidence-panel px-2 py-1 text-workbench-body shadow-sm"
+          className="max-w-full truncate rounded-md bg-surface px-2 py-1 text-secondary-foreground shadow-sm"
           title={step.summary}
         >
           {step.summary}

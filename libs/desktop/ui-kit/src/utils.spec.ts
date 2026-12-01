@@ -10,8 +10,8 @@ describe('cn', () => {
   });
 
   it('lets the caller override a component utility', () => {
-    expect(cn('border border-evidence-line', 'border-evidence-accent')).toBe(
-      'border border-evidence-accent',
+    expect(cn('border border-border', 'border-primary')).toBe(
+      'border border-primary',
     );
   });
 });

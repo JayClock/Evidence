@@ -40,17 +40,17 @@ export const InspectorShell = ({
         event.preventDefault();
         onReturnToCanvas();
       }}
-      className="flex h-full min-h-0 flex-col bg-white"
+      className="flex h-full min-h-0 flex-col bg-surface"
     >
       <header
         data-workbench-chrome=""
-        className="flex h-11 shrink-0 items-center justify-between gap-2 border-b border-workbench-border bg-workbench-background px-3"
+        className="flex h-11 shrink-0 items-center justify-between gap-2 border-b border-border bg-background px-3"
       >
         <div className="flex min-w-0 items-center gap-2">
           <h2 id={headingId} className="truncate text-xs font-semibold">
             {title}
           </h2>
-          <span className="shrink-0 text-[10px] text-workbench-muted">
+          <span className="shrink-0 text-[10px] text-muted-foreground">
             {badge}
           </span>
         </div>

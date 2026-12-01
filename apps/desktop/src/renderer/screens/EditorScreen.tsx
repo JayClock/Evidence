@@ -165,7 +165,7 @@ const EditorWorkspace = ({
       <div
         ref={workspaceRef}
         tabIndex={-1}
-        className="flex h-full flex-col bg-evidence-surface focus:outline-none"
+        className="flex h-full flex-col bg-background focus:outline-none"
       >
         <EditorHeader
           state={state}

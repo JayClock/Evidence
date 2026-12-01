@@ -54,7 +54,7 @@ export const CommandDialog = ({
       showClose={false}
       className={cn(
         'top-[15%] max-w-[560px] translate-y-0 overflow-hidden p-0',
-        'border-evidence-border shadow-overlay',
+        'border-border shadow-overlay',
         className,
       )}
     >
@@ -72,14 +72,14 @@ export const CommandInput = ({
 }: ComponentProps<typeof CommandPrimitive.Input>) => (
   <div
     data-slot="command-input-wrapper"
-    className="flex h-9 shrink-0 items-center gap-2 border-b border-evidence-line px-3"
+    className="flex h-9 shrink-0 items-center gap-2 border-b border-border px-3"
   >
-    <Search className="size-3.5 shrink-0 text-evidence-muted" />
+    <Search className="size-3.5 shrink-0 text-muted-foreground" />
     <CommandPrimitive.Input
       data-slot="command-input"
       className={cn(
-        'h-full w-full bg-transparent text-[12px] text-evidence-ink outline-none',
-        'placeholder:text-evidence-muted disabled:opacity-50',
+        'h-full w-full bg-transparent text-[12px] text-foreground outline-none',
+        'placeholder:text-muted-foreground disabled:opacity-50',
         className,
       )}
       {...props}
@@ -108,7 +108,7 @@ export const CommandEmpty = ({
   <CommandPrimitive.Empty
     data-slot="command-empty"
     className={cn(
-      'py-6 text-center text-[11px] text-evidence-muted',
+      'py-6 text-center text-[11px] text-muted-foreground',
       className,
     )}
     {...props}
@@ -122,9 +122,9 @@ export const CommandGroup = ({
   <CommandPrimitive.Group
     data-slot="command-group"
     className={cn(
-      'overflow-hidden text-evidence-ink',
+      'overflow-hidden text-foreground',
       '[&_[cmdk-group-heading]]:px-1.5 [&_[cmdk-group-heading]]:pt-2 [&_[cmdk-group-heading]]:pb-1',
-      '[&_[cmdk-group-heading]]:text-[10px] [&_[cmdk-group-heading]]:font-medium [&_[cmdk-group-heading]]:tracking-wide [&_[cmdk-group-heading]]:text-evidence-muted [&_[cmdk-group-heading]]:uppercase',
+      '[&_[cmdk-group-heading]]:text-[10px] [&_[cmdk-group-heading]]:font-medium [&_[cmdk-group-heading]]:tracking-wide [&_[cmdk-group-heading]]:text-muted-foreground [&_[cmdk-group-heading]]:uppercase',
       className,
     )}
     {...props}
@@ -139,7 +139,7 @@ export const CommandItem = ({
     data-slot="command-item"
     className={cn(
       'flex cursor-default items-center gap-2 rounded px-1.5 py-1 text-[11px] outline-none select-none',
-      'data-[selected=true]:bg-evidence-active data-[selected=true]:text-evidence-ink',
+      'data-[selected=true]:bg-accent data-[selected=true]:text-foreground',
       'data-[disabled=true]:pointer-events-none data-[disabled=true]:opacity-40',
       className,
     )}
@@ -158,7 +158,7 @@ export const CommandSeparator = ({
 }: ComponentProps<typeof CommandPrimitive.Separator>) => (
   <CommandPrimitive.Separator
     data-slot="command-separator"
-    className={cn('my-1 h-px bg-evidence-line', className)}
+    className={cn('my-1 h-px bg-border', className)}
     {...props}
   />
 );
@@ -169,7 +169,7 @@ export const CommandLoading = ({
 }: ComponentProps<typeof CommandPrimitive.Loading>) => (
   <CommandPrimitive.Loading
     data-slot="command-loading"
-    className={cn('px-1.5 py-2 text-[11px] text-evidence-muted', className)}
+    className={cn('px-1.5 py-2 text-[11px] text-muted-foreground', className)}
     {...props}
   />
 );

@@ -101,7 +101,7 @@ export const CommandPalette = ({
                 }}
               >
                 <span className="truncate">{target.label}</span>
-                <span className="ml-auto shrink-0 text-[10px] text-evidence-muted">
+                <span className="ml-auto shrink-0 text-[10px] text-muted-foreground">
                   {target.path === undefined || target.path.length === 0
                     ? target.category
                     : `${target.path.join(' / ')} · ${target.category}`}
@@ -131,12 +131,12 @@ export const CommandPalette = ({
                   {Icon === undefined ? null : (
                     <Icon
                       aria-hidden="true"
-                      className="size-3.5 shrink-0 text-evidence-muted"
+                      className="size-3.5 shrink-0 text-muted-foreground"
                     />
                   )}
                   <span className="shrink-0">{command.title}</span>
                   {command.subtitle === undefined ? null : (
-                    <span className="truncate text-[10px] text-evidence-muted">
+                    <span className="truncate text-[10px] text-muted-foreground">
                       {command.subtitle}
                     </span>
                   )}
@@ -152,7 +152,7 @@ export const CommandPalette = ({
 
       <footer
         data-slot="command-footer"
-        className="flex h-7 shrink-0 items-center gap-3 border-t border-evidence-line px-3 text-[10px] text-evidence-muted"
+        className="flex h-7 shrink-0 items-center gap-3 border-t border-border px-3 text-[10px] text-muted-foreground"
       >
         <span>↑↓ 选择</span>
         <span>↵ 执行</span>

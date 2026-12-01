@@ -33,7 +33,11 @@ export default defineConfig({
       'src/main/**/*.spec.ts',
       'tests/**/*.spec.ts',
     ],
-    setupFiles: ['src/renderer/test-setup.ts'],
+    setupFiles: [
+      'src/renderer/test-setup.ts',
+      '../../libs/desktop/testing/vitest.setup.ts',
+    ],
+    sequence: { setupFiles: 'list' },
     reporters: ['default'],
     coverage: {
       reportsDirectory: './test-output/vitest/coverage',

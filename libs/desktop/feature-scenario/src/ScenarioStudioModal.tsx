@@ -29,7 +29,7 @@ import {
 } from '@evidence-poc/desktop-ui-kit';
 
 const fieldClass =
-  'rounded border border-evidence-line bg-white px-2 py-1 text-[12px]';
+  'rounded border border-border bg-surface px-2 py-1 text-[12px]';
 const message = (error: unknown) =>
   error instanceof Error ? error.message : String(error);
 const parseField = (value: string, type: string): unknown => {

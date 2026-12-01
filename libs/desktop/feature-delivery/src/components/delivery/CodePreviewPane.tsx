@@ -63,14 +63,14 @@ export const CodePreviewPane = ({
       aria-label="产物预览"
       className="flex min-h-0 min-w-0 flex-1 flex-col"
     >
-      <header className="flex min-h-11 shrink-0 flex-wrap items-center gap-x-3 gap-y-1 border-b border-workbench-border bg-workbench-background px-4 py-1">
+      <header className="flex min-h-11 shrink-0 flex-wrap items-center gap-x-3 gap-y-1 border-b border-border bg-background px-4 py-1">
         <h3
           className="min-w-0 truncate font-mono text-xs font-semibold"
           title={path}
         >
           {path}
         </h3>
-        <span className="rounded bg-workbench-subtle px-1.5 py-0.5 text-[10px] text-workbench-muted">
+        <span className="rounded bg-muted px-1.5 py-0.5 text-[10px] text-muted-foreground">
           {version ? `OpenAPI ${version}` : json ? 'JSON' : 'Markdown'}
         </span>
         <div className="ml-auto flex flex-wrap gap-2">
@@ -80,7 +80,7 @@ export const CodePreviewPane = ({
         </div>
       </header>
       {notice || isTruncated ? (
-        <p role="status" className="px-4 py-1 text-xs text-workbench-muted">
+        <p role="status" className="px-4 py-1 text-xs text-muted-foreground">
           {notice || '仅预览文件开头，复制仍使用完整内容。'}
         </p>
       ) : null}

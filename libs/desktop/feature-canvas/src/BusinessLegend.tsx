@@ -51,7 +51,7 @@ export const BusinessLegend = ({
       data-evidence-capture-hide=""
       aria-label="业务图例"
       className={[
-        'absolute right-4 z-30 max-w-[calc(100%-48px)] overflow-auto rounded-lg border border-evidence-line bg-white/95 text-[11px] shadow-sm',
+        'absolute right-4 z-30 max-w-[calc(100%-48px)] overflow-auto rounded-lg border border-border bg-surface/95 text-[11px] shadow-sm',
         compact ? 'top-[76px] max-h-[35%]' : 'bottom-16 max-h-[45%]',
       ].join(' ')}
     >
@@ -59,7 +59,7 @@ export const BusinessLegend = ({
         type="button"
         aria-expanded={expanded}
         aria-controls={id}
-        className="flex w-full items-center justify-between gap-4 px-3 py-2 text-evidence-muted hover:text-evidence-ink"
+        className="flex w-full items-center justify-between gap-4 px-3 py-2 text-muted-foreground hover:text-foreground"
         onClick={() => {
           const next = !expanded;
           setExpanded(next);
@@ -75,7 +75,7 @@ export const BusinessLegend = ({
       <div
         id={id}
         hidden={!expanded}
-        className="w-56 space-y-2 border-t border-evidence-line p-3"
+        className="w-56 space-y-2 border-t border-border p-3"
       >
         {Object.entries(CATEGORY_TOKENS).map(([category, token]) => (
           <div key={category} className="flex items-center gap-2">
@@ -95,7 +95,7 @@ export const BusinessLegend = ({
             </span>
           </div>
         ))}
-        <section className="space-y-1 border-t border-evidence-line pt-2 text-[10px] text-workbench-label">
+        <section className="space-y-1 border-t border-border pt-2 text-[10px] text-secondary-foreground">
           <h3 className="font-semibold">业务流高亮</h3>
           <ul className="space-y-1">
             {flowEntries.map(([role, label]) => (
@@ -134,7 +134,7 @@ export const BusinessLegend = ({
             ))}
           </ul>
         </section>
-        <div className="space-y-1 border-t border-evidence-line pt-2 text-[10px] text-evidence-muted">
+        <div className="space-y-1 border-t border-border pt-2 text-[10px] text-muted-foreground">
           <p>黄色角标显示凭证的责任角色</p>
           {[
             ['引用 references', EDGE_STYLES.stroke],

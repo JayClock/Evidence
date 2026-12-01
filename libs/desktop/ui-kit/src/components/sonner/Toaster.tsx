@@ -23,16 +23,16 @@ export const Toaster = () => (
     toastOptions={{
       classNames: {
         toast:
-          'rounded-md border border-evidence-line bg-white text-evidence-ink shadow-overlay text-[12px]',
-        description: 'text-evidence-muted text-[11px]',
+          'rounded-md border border-border bg-surface text-foreground shadow-overlay text-[12px]',
+        description: 'text-muted-foreground text-[11px]',
         actionButton:
-          'rounded border border-evidence-line bg-evidence-surface px-1.5 py-0.5 text-[11px] text-evidence-ink',
+          'rounded border border-border bg-background px-1.5 py-0.5 text-[11px] text-foreground',
         cancelButton:
-          'rounded border border-evidence-line px-1.5 py-0.5 text-[11px] text-evidence-muted',
+          'rounded border border-border px-1.5 py-0.5 text-[11px] text-muted-foreground',
         closeButton:
-          'border-evidence-line bg-white text-evidence-muted hover:text-evidence-ink',
-        error: 'border-[#fecaca]',
-        success: 'border-evidence-line',
+          'border-border bg-surface text-muted-foreground hover:text-foreground',
+        error: 'border-destructive-border',
+        success: 'border-success-border',
       },
     }}
   />

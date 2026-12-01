@@ -17,8 +17,8 @@ export const Kbd = ({
   <kbd
     data-slot="kbd"
     className={cn(
-      'inline-flex h-[18px] min-w-[18px] items-center justify-center rounded border border-evidence-line',
-      'bg-evidence-kbd px-1 font-sans text-[10px] leading-none font-medium text-evidence-muted',
+      'inline-flex h-[18px] min-w-[18px] items-center justify-center rounded border border-border',
+      'bg-muted px-1 font-sans text-[10px] leading-none font-medium text-muted-foreground',
       className,
     )}
     {...props}
