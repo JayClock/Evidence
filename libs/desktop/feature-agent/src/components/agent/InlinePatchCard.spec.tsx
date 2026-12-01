@@ -30,12 +30,53 @@ const review = (overrides: Partial<PatchReview> = {}): PatchReview => ({
   addedEdgeIds: [],
   removedEdgeIds: [],
   modifiedEdgeIds: [],
-  overlay: { marks: new Map(), edgeMarks: new Map() },
+  overlay: {
+    marks: new Map(),
+    edgeMarks: new Map(),
+    removedEdges: [],
+    contextRemovals: new Map(),
+  },
   revertable: true,
   ...overrides,
 });
 
 describe('InlinePatchCard', () => {
+  it('lists each operator in order and locates an edge from the combined review', () => {
+    const onFocusEdge = vi.fn();
+    const first = review().transactions[0];
+    render(
+      <InlinePatchCard
+        review={review({
+          transactions: [
+            first,
+            { ...first, operator: 'split_evidence_to_pair', rationale: '拆分' },
+            { ...first, operator: 'bind_party_role', rationale: '绑定采购方' },
+          ],
+          addedEdgeIds: ['edge.fulfillment'],
+          removedEdgeIds: ['edge.old'],
+        })}
+        onAccept={vi.fn()}
+        onRevert={vi.fn()}
+        onFocusEdge={onFocusEdge}
+      />,
+    );
+
+    fireEvent.click(screen.getByText('共 3 步算子变更'));
+    const steps = screen.getByText('共 3 步算子变更').closest('details')!;
+    expect(
+      [...steps.querySelectorAll('li')].map((step) => step.textContent),
+    ).toEqual([
+      expect.stringContaining('补齐退款履约现场'),
+      expect.stringContaining('拆分'),
+      expect.stringContaining('绑定采购方'),
+    ]);
+    fireEvent.click(
+      screen.getByRole('button', { name: '定位修改关系 edge.fulfillment' }),
+    );
+    expect(onFocusEdge).toHaveBeenCalledWith('edge.fulfillment');
+    expect(screen.getByText('− edge.old')).toBeVisible();
+  });
+
   it('states the rationale and how many objects moved', () => {
     render(
       <InlinePatchCard
@@ -143,7 +184,7 @@ describe('InlinePatchCard', () => {
     expect(screen.getByRole('button', { name: '撤销修改' })).toBeDisabled();
   });
 
-  it('hides revert once later edits buried the patch', () => {
+  it('hides revert when the reviewed snapshot is no longer current', () => {
     render(
       <InlinePatchCard
         review={review({ revertable: false })}
@@ -154,7 +195,7 @@ describe('InlinePatchCard', () => {
 
     expect(screen.queryByRole('button', { name: '撤销修改' })).toBeNull();
     expect(
-      screen.getByText('模型已有后续编辑，可通过撤销历史逐步回退。'),
+      screen.getByText('模型版本已变化，无法撤销本轮修改。'),
     ).toBeInTheDocument();
   });
 

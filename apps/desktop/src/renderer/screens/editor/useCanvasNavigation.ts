@@ -76,8 +76,13 @@ export const useCanvasNavigation = (
     (ref: string) => {
       const edge = state.graph.getRelationship(ref);
       for (const endpoint of edge ? [edge.sourceRef, edge.targetRef] : [ref]) {
-        const owner = hiddenOwners.get(endpoint);
-        if (owner) setContextCollapsed(owner, false);
+        if (!hiddenOwners.has(endpoint)) continue;
+        const entity = state.graph.getEntity(endpoint);
+        if (!entity) continue;
+        const owner = isContextEntity(entity) ? entity.id : contextIdOf(entity);
+        if (!owner) continue;
+        for (const context of state.graph.contextPath(owner))
+          setContextCollapsed(context.id, false);
       }
     },
     [state.graph, hiddenOwners, setContextCollapsed],
@@ -261,20 +266,14 @@ export const useCanvasNavigation = (
 
   const focusEdge = useCallback(
     (edgeId: string) => {
-      if (!state.layout.edgeById.has(edgeId)) return;
+      if (!state.graph.getRelationship(edgeId)) return;
       revealOwners(edgeId);
       if (scope !== null && !scope.edgeIds.has(edgeId)) setSelectedScope(null);
       state.session.selectEdge(edgeId);
       tokenRef.current += 1;
       setFocusRequest({ nodeId: edgeId, token: tokenRef.current });
     },
-    [
-      revealOwners,
-      scope,
-      setSelectedScope,
-      state.layout.edgeById,
-      state.session,
-    ],
+    [revealOwners, scope, setSelectedScope, state.graph, state.session],
   );
 
   const resolveIssueTarget = useCallback(

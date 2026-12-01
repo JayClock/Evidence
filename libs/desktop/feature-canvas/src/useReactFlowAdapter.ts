@@ -2,6 +2,7 @@ import { Position, type Edge, type Node, type NodeHandle } from '@xyflow/react';
 
 import type {
   CanvasViewMode,
+  CollapsedContextProjection,
   ContextScope,
   DomainGraphLayout,
   ElasticityOverlaySnapshot,
@@ -24,7 +25,7 @@ import type { ContextKind } from '@evidence-poc/evidence-schema';
 import type { SensorSeverity } from '@evidence-poc/evidence-agent-sensors/browser';
 
 import type { CardSummary } from './cardSummary';
-import type { ModelOverlay } from './canvasOverlay';
+import type { ModelOverlay, OverlayChange } from './canvasOverlay';
 import type { DiagnosticIndex } from './diagnosticIndex';
 
 /** A business object placed inside its Context, drawn by `NodeCard`. */
@@ -51,6 +52,7 @@ export interface ContextNodeData extends Record<string, unknown> {
   highlighted: boolean;
   dimmed: boolean;
   outOfScope: boolean;
+  removals?: { nodes: number; edges: number };
 }
 
 /** One routed relationship, drawn as the polyline the layout computed. */
@@ -76,6 +78,7 @@ export interface FulfillmentEdgeData extends Record<string, unknown> {
   dimmed: boolean;
   outOfScope: boolean;
   diagnosticSeverity: SensorSeverity | null;
+  reviewChange?: OverlayChange;
 }
 
 export type EntityFlowNode = Node<EntityNodeData, 'entityNode'>;
@@ -94,6 +97,7 @@ export interface ConvertLayoutInput {
   dimmed: boolean;
   scope: ContextScope | null;
   overlay: ModelOverlay | null;
+  edgeOrigins?: CollapsedContextProjection['edgeOrigins'];
   diagnostics?: DiagnosticIndex;
   summaries: ReadonlyMap<string, CardSummary>;
   hoveredEdgeId: string | null;
@@ -121,6 +125,8 @@ export const convertLayoutToReactFlow = ({
   highlightedContextIds,
   dimmed,
   scope,
+  overlay,
+  edgeOrigins,
   diagnostics,
   summaries,
   hoveredEdgeId,
@@ -171,6 +177,7 @@ export const convertLayoutToReactFlow = ({
         contextId: group.contextId,
         label: group.entity.label,
         kind: group.entity.kind,
+        removals: overlay?.contextRemovals.get(group.contextId),
         highlighted,
         dimmed: dimUnrelated && !highlighted,
         outOfScope,
@@ -257,6 +264,12 @@ export const convertLayoutToReactFlow = ({
     const relationship = graph.getRelationship(edge.relationshipId);
     const selected = selectedEdgeIdOf(selection) === edge.relationshipId;
     const severity = diagnostics?.get(edge.relationshipId)?.severity ?? null;
+    const reviewChange =
+      overlay?.edgeMarks.get(edge.relationshipId) ??
+      edgeOrigins
+        ?.get(edge.relationshipId)
+        ?.relationshipIds.map((id) => overlay?.edgeMarks.get(id))
+        .find((change) => change !== undefined);
     const incident =
       edge.sourceRef === focusNodeId || edge.targetRef === focusNodeId;
     const flowOverlay = flowHighlight?.edgeOverlays.get(edge.relationshipId);
@@ -287,7 +300,7 @@ export const convertLayoutToReactFlow = ({
       selectable: false,
       focusable: false,
       // Muted crossings must paint below the current step's white casing.
-      zIndex: activeVisit ? 6 : highlighted ? 5 : 2,
+      zIndex: activeVisit ? 6 : highlighted || reviewChange ? 5 : 2,
       data: {
         edge,
         selected,
@@ -323,6 +336,7 @@ export const convertLayoutToReactFlow = ({
         dimmed: dimUnrelated && !highlighted,
         outOfScope: scope !== null && !scope.edgeIds.has(edge.relationshipId),
         diagnosticSeverity: severity,
+        reviewChange,
       },
     });
   }

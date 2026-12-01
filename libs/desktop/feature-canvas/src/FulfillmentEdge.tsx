@@ -27,6 +27,7 @@ import {
   pointOnRoute,
 } from './edgeLabels';
 import { FlowSequenceBadge } from './FlowSequenceBadge';
+import { EdgeChangeHalo, OVERLAY_COLOR, OVERLAY_LABEL } from './canvasOverlay';
 import type { FulfillmentFlowEdge } from './useReactFlowAdapter';
 
 /**
@@ -68,6 +69,7 @@ export const FulfillmentEdge = ({ data }: EdgeProps<FulfillmentFlowEdge>) => {
     flowOverlay,
     stepMuted,
     activeVisit,
+    reviewChange,
   } = data;
 
   const origins =
@@ -159,6 +161,7 @@ export const FulfillmentEdge = ({ data }: EdgeProps<FulfillmentFlowEdge>) => {
                 : 0.16
               : 1;
   const interactive = !outOfScope;
+  const paintedStroke = reviewChange ? OVERLAY_COLOR[reviewChange] : stroke;
 
   const selectable =
     interactive && (data.modeled || !!exposedOrigin) && !flowActive;
@@ -195,7 +198,7 @@ export const FulfillmentEdge = ({ data }: EdgeProps<FulfillmentFlowEdge>) => {
       data-flow-role={direction?.role}
       data-flow-progress={progress}
       data-participant-link={sideLink}
-      opacity={opacity}
+      opacity={reviewChange ? 1 : opacity}
       tabIndex={selectable || (interactive && hiddenLabels) ? 0 : undefined}
       role={selectable ? 'button' : architectureBadge ? 'img' : undefined}
       aria-pressed={selectable ? data.selected : undefined}
@@ -235,7 +238,11 @@ export const FulfillmentEdge = ({ data }: EdgeProps<FulfillmentFlowEdge>) => {
       onBlur={() => onHoverEdge(null)}
     >
       <title>
-        {hiddenLabels ? [label, ...hiddenLabels].join(' · ') : label}
+        {[
+          label,
+          ...(hiddenLabels ?? []),
+          ...(reviewChange ? [OVERLAY_LABEL[reviewChange]] : []),
+        ].join(' · ')}
       </title>
       {selectable && (
         <polyline
@@ -291,10 +298,17 @@ export const FulfillmentEdge = ({ data }: EdgeProps<FulfillmentFlowEdge>) => {
           vectorEffect="non-scaling-stroke"
         />
       )}
+      {reviewChange && (
+        <EdgeChangeHalo
+          id={edge.relationshipId}
+          change={reviewChange}
+          path={`M ${points}`}
+        />
+      )}
       <polyline
         points={points}
         fill="none"
-        stroke={stroke}
+        stroke={paintedStroke}
         vectorEffect={flowOverlay ? 'non-scaling-stroke' : undefined}
         strokeWidth={
           data.selected && !flowActive
@@ -347,7 +361,7 @@ export const FulfillmentEdge = ({ data }: EdgeProps<FulfillmentFlowEdge>) => {
         />
       )}
       {(flowOverlay || edge.arrow) && (
-        <EndArrow points={route} color={stroke} />
+        <EndArrow points={route} color={paintedStroke} />
       )}
       {flowOverlay && badgePoint && (
         <EdgeLabelRenderer>

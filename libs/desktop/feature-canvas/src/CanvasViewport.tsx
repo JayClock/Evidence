@@ -79,7 +79,13 @@ import { useStoryCalloutPlacement } from './useStoryCalloutPlacement';
 import { ScopeFilterControl } from './ScopeFilterControl';
 import { summarizeCards } from './cardSummary';
 import { entityColor } from './colors';
-import { ChangeRing, type ModelOverlay } from './canvasOverlay';
+import {
+  ChangeRing,
+  EdgeChangeHalo,
+  edgeGuideBetween,
+  type ModelOverlay,
+  type OverlayChange,
+} from './canvasOverlay';
 import { DiagnosticMarkers } from './DiagnosticMarkers';
 import type { DiagnosticIndex } from './diagnosticIndex';
 import type { SensorIssue } from '@evidence-poc/evidence-agent-sensors/browser';
@@ -459,6 +465,7 @@ const CanvasSurface = ({
         dimmed: highlight.dimmed,
         scope,
         overlay,
+        edgeOrigins: projection?.edgeOrigins,
         summaries,
         hoveredEdgeId,
         viewMode,
@@ -475,6 +482,7 @@ const CanvasSurface = ({
       highlight,
       scope,
       overlay,
+      projection?.edgeOrigins,
       summaries,
       hoveredEdgeId,
       viewMode,
@@ -491,6 +499,36 @@ const CanvasSurface = ({
     );
     return additions.length ? [...edges, ...additions] : edges;
   }, [edges, elasticity, layout, scope, hoveredEdgeId]);
+
+  const patchEdgeGuides = useMemo(() => {
+    const guides = new Map<
+      string,
+      ReturnType<typeof edgeGuideBetween> & { change: OverlayChange }
+    >();
+    if (!overlay?.edgeMarks.size) return guides;
+    const drawn = new Set(
+      layout.edges.flatMap(({ relationshipId }) => [
+        relationshipId,
+        ...(projection?.edgeOrigins.get(relationshipId)?.relationshipIds ?? []),
+      ]),
+    );
+    const removed = new Map(
+      overlay.removedEdges.map((edge) => [edge.id, edge]),
+    );
+    const box = (id: string) =>
+      layout.nodeById.get(id)?.worldBox ??
+      layout.contextGroupById.get(id)?.worldBox;
+    for (const [id, change] of overlay.edgeMarks) {
+      if (drawn.has(id)) continue;
+      const edge = removed.get(id) ?? graph.getRelationship(id);
+      if (!edge) continue;
+      const source = box(edge.sourceRef);
+      const target = box(edge.targetRef);
+      if (source && target)
+        guides.set(id, { ...edgeGuideBetween(source, target), change });
+    }
+    return guides;
+  }, [graph, layout, overlay, projection?.edgeOrigins]);
 
   const fitArea = useMemo(
     () => flowHighlight?.bounds ?? boundsOf(layout, scope),
@@ -832,14 +870,14 @@ const CanvasSurface = ({
     }
 
     const node = layout.nodeById.get(focusRequest.nodeId);
-    const group = layout.contextGroups.find(
-      (item) => item.contextId === focusRequest.nodeId,
-    );
+    const group = layout.contextGroupById.get(focusRequest.nodeId);
     const edge = layout.edgeById.get(focusRequest.nodeId);
     const box = node?.worldBox ?? group?.worldBox;
     const point = box
       ? { x: box.x + box.width / 2, y: box.y + box.height / 2 }
-      : edge && longestSegmentMidpoint(edge.points);
+      : edge
+        ? longestSegmentMidpoint(edge.points)
+        : patchEdgeGuides.get(focusRequest.nodeId)?.point;
 
     if (point === undefined) return;
     if (edge !== undefined) setHoveredEdgeId(edge.relationshipId);
@@ -852,6 +890,7 @@ const CanvasSurface = ({
   }, [
     focusRequest,
     layout,
+    patchEdgeGuides,
     setCenter,
     getZoom,
     viewportInitialized,
@@ -933,11 +972,12 @@ const CanvasSurface = ({
       overlay === null
         ? []
         : [...overlay.marks.entries()].flatMap(([nodeId, change]) => {
-            const node = layout.nodeById.get(nodeId);
-
-            return node === undefined ? [] : [{ nodeId, change, node }];
+            const item =
+              layout.nodeById.get(nodeId) ??
+              layout.contextGroupById.get(nodeId);
+            return item === undefined ? [] : [{ nodeId, change, item }];
           }),
-    [layout.nodeById, overlay],
+    [layout.nodeById, layout.contextGroupById, overlay],
   );
 
   return (
@@ -1028,8 +1068,7 @@ const CanvasSurface = ({
             <ViewportPortal>{calloutElement}</ViewportPortal>
           )}
 
-          {/* Diagnostics and patch rings take pointer events, so they sit above
-              the notes they annotate. */}
+          {/* Review guides and diagnostics share the canvas coordinate system. */}
           <ViewportPortal>
             <div
               className="absolute"
@@ -1043,10 +1082,28 @@ const CanvasSurface = ({
                   onOpen={onOpenIssues}
                 />
               ) : null}
-              {changeRings.map(({ nodeId, change, node }) => (
+              {patchEdgeGuides.size > 0 && (
+                <svg
+                  aria-hidden="true"
+                  className="absolute left-0 top-0 size-px overflow-visible"
+                >
+                  {[...patchEdgeGuides].map(([id, { change, path }]) => (
+                    <EdgeChangeHalo
+                      key={id}
+                      id={id}
+                      change={change}
+                      path={path}
+                      guide
+                    />
+                  ))}
+                </svg>
+              )}
+              {changeRings.map(({ nodeId, change, item }) => (
                 <ChangeRing
                   key={`mark-${nodeId}`}
-                  node={node}
+                  id={nodeId}
+                  label={item.entity.label}
+                  box={item.worldBox}
                   change={change}
                 />
               ))}

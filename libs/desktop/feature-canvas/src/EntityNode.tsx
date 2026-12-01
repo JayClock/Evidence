@@ -284,6 +284,7 @@ export const ContextGroupNode = ({ data }: NodeProps<ContextFlowNode>) => {
   const tierStyle = stability && EVOLUTION_TIERS[stability.tier];
   const architecture = serviceStyle ?? tierStyle;
   const prefixes = service?.routePrefixes ?? [];
+  const removals = data.removals;
   const foldLabel =
     viewMode === 'simplified' ? '收起为合约角色' : '合约上下文角色化';
   return (
@@ -348,6 +349,20 @@ export const ContextGroupNode = ({ data }: NodeProps<ContextFlowNode>) => {
               title={service?.summary}
             >
               {serviceStyle?.label ?? stability?.label}
+            </Badge>
+          )}
+          {removals && (
+            <Badge
+              variant="outline"
+              className="border-destructive-border bg-destructive-subtle text-destructive"
+            >
+              已删除{' '}
+              {[
+                removals.nodes ? `${removals.nodes} 个对象` : '',
+                removals.edges ? `${removals.edges} 条关系` : '',
+              ]
+                .filter(Boolean)
+                .join(' · ')}
             </Badge>
           )}
         </div>

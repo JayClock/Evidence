@@ -2,6 +2,7 @@ import { Check, RotateCcw, Sparkles } from 'lucide-react';
 
 import { Badge, Button, KbdChord, cn } from '@evidence-poc/desktop-ui-kit';
 import { modelOperatorLabel } from '@evidence-poc/evidence-model-core';
+import type { ModelTransaction } from '@evidence-poc/evidence-model-core';
 import { PATCH_BUSINESS_LABELS } from '../../state/patchBusinessChanges';
 import type { PatchReview } from '../../state/usePatchReview';
 
@@ -12,6 +13,7 @@ export interface InlinePatchCardProps {
   busy?: boolean;
   focusOnMount?: boolean;
   onFocusEntity?: (entityId: string) => void;
+  onFocusEdge?: (edgeId: string) => void;
 }
 
 const Count = ({ label, count }: { label: string; count: number }) =>
@@ -28,33 +30,55 @@ const reviewOrigin = {
   mcp: { label: 'MCP 修改复核', title: 'MCP 修改已更新画布' },
 } as const;
 
+const OperatorStep = ({ transaction }: { transaction: ModelTransaction }) => {
+  const label = modelOperatorLabel(transaction.operator);
+  return (
+    <>
+      <strong>{label}</strong>
+      {transaction.rationale !== label && <> · {transaction.rationale}</>}
+    </>
+  );
+};
+
 export const InlinePatchCard = ({
   review,
   onAccept,
   onRevert,
   onFocusEntity,
+  onFocusEdge,
   busy = false,
   focusOnMount = false,
 }: InlinePatchCardProps) => {
-  const { source, operator, rationale } = review.transactions[0];
-  const origin = reviewOrigin[source];
-  const operatorLabel = modelOperatorLabel(operator);
+  const { transactions } = review;
+  const origin = reviewOrigin[transactions[0].source];
   const { addedCount, removedCount, modifiedCount, keyDataChangedCount } =
     review.counts;
   const changed =
     addedCount + removedCount + modifiedCount + keyDataChangedCount > 0;
-  const hasObjects =
-    review.addedIds.length > 0 ||
-    review.modifiedIds.length > 0 ||
-    review.removedIds.length > 0;
+  const objectGroups = [
+    {
+      kind: '对象',
+      added: review.addedIds,
+      modified: review.modifiedIds,
+      removed: review.removedIds,
+      locate: onFocusEntity,
+    },
+    {
+      kind: '关系',
+      added: review.addedEdgeIds,
+      modified: review.modifiedEdgeIds,
+      removed: review.removedEdgeIds,
+      locate: onFocusEdge,
+    },
+  ] as const;
 
   return (
     <section
       ref={focusOnMount ? focusReview : undefined}
-      tabIndex={focusOnMount ? -1 : undefined}
+      tabIndex={-1}
       aria-label={origin.label}
       data-patch-review="pending"
-      className="w-full max-w-lg rounded-lg border border-primary/40 bg-surface px-3 py-2 text-[11px] shadow-hud"
+      className="w-full max-w-lg rounded-lg border border-primary/40 bg-surface px-3 py-2 text-[11px] shadow-hud focus:outline-2 focus:outline-offset-1 focus:outline-primary"
     >
       <div className="flex items-start justify-between gap-2">
         <span className="flex min-w-0 items-center gap-1.5 font-medium text-foreground">
@@ -75,10 +99,24 @@ export const InlinePatchCard = ({
         </span>
       </div>
 
-      <p className="mt-1 leading-relaxed text-secondary-foreground select-text">
-        <strong>{operatorLabel}</strong>
-        {rationale !== operatorLabel && <> · {rationale}</>}
-      </p>
+      {transactions.length === 1 ? (
+        <p className="mt-1 leading-relaxed text-secondary-foreground select-text">
+          <OperatorStep transaction={transactions[0]} />
+        </p>
+      ) : (
+        <details className="mt-1 leading-relaxed text-secondary-foreground">
+          <summary className="cursor-pointer font-medium">
+            共 {transactions.length} 步算子变更
+          </summary>
+          <ol className="mt-1 list-decimal pl-5 select-text">
+            {transactions.map((transaction, index) => (
+              <li key={index}>
+                <OperatorStep transaction={transaction} />
+              </li>
+            ))}
+          </ol>
+        </details>
+      )}
 
       {review.businessChanges.length > 0 && (
         <div className="mt-2 flex flex-wrap gap-1" aria-label="业务变更">
@@ -90,46 +128,46 @@ export const InlinePatchCard = ({
         </div>
       )}
 
-      {hasObjects ? (
-        <ul className="mt-2 flex flex-wrap gap-1" aria-label="修改涉及的对象">
-          {review.addedIds.map((id) => (
-            <li key={`added-${id}`}>
-              <ObjectChip
-                id={id}
-                change="added"
-                onFocusEntity={onFocusEntity}
-              />
-            </li>
-          ))}
-          {review.modifiedIds.map((id) => (
-            <li key={`modified-${id}`}>
-              <ObjectChip
-                id={id}
-                change="modified"
-                onFocusEntity={onFocusEntity}
-              />
-            </li>
-          ))}
-          {review.removedIds.map((id) => (
-            <li key={`removed-${id}`}>
-              <Badge
-                variant="outline"
-                className="border-destructive-border bg-destructive-subtle text-destructive line-through"
-                title="对象已从模型移除，无法定位"
-              >
-                − {id}
-              </Badge>
-            </li>
-          ))}
-        </ul>
-      ) : null}
+      {objectGroups.map(({ kind, added, modified, removed, locate }) =>
+        added.length || modified.length || removed.length ? (
+          <ul
+            key={kind}
+            className="mt-2 flex flex-wrap gap-1"
+            aria-label={`修改涉及的${kind}`}
+          >
+            {(['added', 'modified'] as const).flatMap((change) =>
+              (change === 'added' ? added : modified).map((id) => (
+                <li key={id}>
+                  <ObjectChip
+                    id={id}
+                    change={change}
+                    kind={kind}
+                    locate={locate}
+                  />
+                </li>
+              )),
+            )}
+            {removed.map((id) => (
+              <li key={id}>
+                <Badge
+                  variant="outline"
+                  className="border-destructive-border bg-destructive-subtle text-destructive line-through"
+                  title={`${kind}已从模型移除`}
+                >
+                  − {id}
+                </Badge>
+              </li>
+            ))}
+          </ul>
+        ) : null,
+      )}
 
       <div className="mt-2 flex items-center justify-between gap-2 border-t border-border/60 pt-1.5">
         <span className="min-w-0 text-[10px] text-muted-foreground">
           {busy
             ? '等待本轮结束后复核最新修改'
             : !review.revertable
-              ? '模型已有后续编辑，可通过撤销历史逐步回退。'
+              ? '模型版本已变化，无法撤销本轮修改。'
               : null}
         </span>
         <span className="flex shrink-0 items-center gap-1.5">
@@ -171,7 +209,7 @@ export const InlinePatchCard = ({
 
 const CHIP_STYLES = {
   added: 'border-success-border bg-success-subtle text-success',
-  modified: 'border-primary/30 bg-primary/10 text-primary',
+  modified: 'border-warning/40 bg-warning/10 text-warning',
 } as const;
 
 const CHIP_MARK = { added: '+', modified: '~' } as const;
@@ -179,25 +217,30 @@ const CHIP_MARK = { added: '+', modified: '~' } as const;
 const ObjectChip = ({
   id,
   change,
-  onFocusEntity,
+  kind,
+  locate,
 }: {
   id: string;
   change: keyof typeof CHIP_STYLES;
-  onFocusEntity?: (entityId: string) => void;
-}) => (
-  <Button
-    size="xs"
-    variant="outline"
-    type="button"
-    aria-label={`定位修改对象 ${id}`}
-    onClick={() => {
-      onFocusEntity?.(id);
-    }}
-    className={cn(
-      'inline-block rounded border px-1.5 py-0.5 text-[10px] hover:brightness-95',
-      CHIP_STYLES[change],
-    )}
-  >
-    {CHIP_MARK[change]} {id}
-  </Button>
-);
+  kind: '对象' | '关系';
+  locate?: (id: string) => void;
+}) =>
+  locate ? (
+    <Button
+      size="xs"
+      variant="outline"
+      type="button"
+      aria-label={`定位修改${kind} ${id}`}
+      onClick={() => locate(id)}
+      className={cn(
+        'inline-block rounded border px-1.5 py-0.5 text-[10px] hover:brightness-95',
+        CHIP_STYLES[change],
+      )}
+    >
+      {CHIP_MARK[change]} {id}
+    </Button>
+  ) : (
+    <Badge variant="outline" className={CHIP_STYLES[change]}>
+      {CHIP_MARK[change]} {id}
+    </Badge>
+  );

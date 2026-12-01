@@ -243,6 +243,7 @@ export const EditorCanvasStage = ({
             onAccept={acceptPatch}
             onRevert={revertPatch}
             onFocusEntity={revealOnGraph}
+            onFocusEdge={focusEdge}
           />
         </div>
       )}

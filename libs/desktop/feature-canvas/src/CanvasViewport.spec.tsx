@@ -1457,10 +1457,20 @@ describe('CanvasViewport', () => {
   });
 
   it('marks the objects a pending patch touches', () => {
+    const [added, modified] = layout.edges;
+    const removed = { ...document.relationships[0], id: 'edge.removed' };
     const { container } = setup({
       overlay: {
         marks: new Map([['evidence.contract', 'modified' as const]]),
-        edgeMarks: new Map(),
+        edgeMarks: new Map([
+          [added.relationshipId, 'added'],
+          [modified.relationshipId, 'modified'],
+          [removed.id, 'removed'],
+        ]),
+        removedEdges: [removed],
+        contextRemovals: new Map([
+          ['context.procurement', { nodes: 1, edges: 1 }],
+        ]),
       },
     });
 
@@ -1469,6 +1479,20 @@ describe('CanvasViewport', () => {
         '[data-overlay-change="modified"][data-overlay-node-id="evidence.contract"]',
       ),
     ).not.toBeNull();
+    expect(
+      container.querySelector(
+        `[data-overlay-edge-id="${added.relationshipId}"]`,
+      ),
+    ).toHaveAttribute('data-overlay-change', 'added');
+    expect(
+      container.querySelector(
+        `[data-overlay-edge-id="${modified.relationshipId}"]`,
+      ),
+    ).toHaveAttribute('data-overlay-change', 'modified');
+    expect(
+      container.querySelector('[data-overlay-edge-id="edge.removed"]'),
+    ).toHaveAttribute('stroke-dasharray', '6 4');
+    expect(screen.getByText('已删除 1 个对象 · 1 条关系')).toBeVisible();
   });
 
   it('opens the findings of an annotated object', () => {
