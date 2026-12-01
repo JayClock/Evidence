@@ -75,7 +75,6 @@ export const CommandPalette = ({
       shouldFilter
     >
       <CommandInput
-        autoFocus
         aria-label="搜索命令或业务对象"
         placeholder="输入命令，或搜索业务对象…"
         value={query}

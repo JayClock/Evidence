@@ -1,4 +1,5 @@
-import { fireEvent, render, screen } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { useState } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 
 import {
@@ -34,6 +35,30 @@ const Harness = ({
 );
 
 describe('CommandDialog', () => {
+  it('releases the modal immediately on Escape and restores the opening control', async () => {
+    function Workspace() {
+      const [open, setOpen] = useState(false);
+      return (
+        <>
+          <button onClick={() => setOpen(true)}>打开命令</button>
+          <CommandDialog open={open} onOpenChange={setOpen} label="快速命令">
+            <CommandInput aria-label="搜索" />
+            <CommandList />
+          </CommandDialog>
+        </>
+      );
+    }
+    render(<Workspace />);
+    const trigger = screen.getByRole('button', { name: '打开命令' });
+    trigger.focus();
+    fireEvent.click(trigger);
+    const input = screen.getByRole('combobox', { name: '快速命令' });
+    expect(input).toHaveFocus();
+    fireEvent.keyDown(input, { key: 'Escape' });
+    expect(screen.queryByRole('dialog')).toBeNull();
+    await waitFor(() => expect(trigger).toHaveFocus());
+  });
+
   it('opens as a named modal with grouped rows and their chords', () => {
     render(<Harness />);
 

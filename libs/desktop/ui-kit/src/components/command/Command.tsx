@@ -1,6 +1,6 @@
 import { Command as CommandPrimitive } from 'cmdk';
 import { Search } from 'lucide-react';
-import type { ComponentProps } from 'react';
+import { useRef, type ComponentProps } from 'react';
 
 import { cn } from '../../utils';
 import { KbdChord } from '../badge/Kbd';
@@ -48,23 +48,46 @@ export const CommandDialog = ({
   className,
   children,
   ...props
-}: CommandDialogProps) => (
-  <Dialog open={open} onOpenChange={onOpenChange}>
-    <DialogContent
-      showClose={false}
-      className={cn(
-        'top-[15%] max-w-[560px] translate-y-0 overflow-hidden p-0',
-        'border-border shadow-overlay',
-        className,
-      )}
+}: CommandDialogProps) => {
+  const invoker = useRef<HTMLElement | null>(null);
+  const dismissed = useRef(false);
+  // A command may immediately open another surface. Release the modal on close.
+  if (!open) return null;
+  return (
+    <Dialog
+      open
+      onOpenChange={(next) => {
+        dismissed.current = !next;
+        onOpenChange(next);
+      }}
     >
-      <DialogTitle className="sr-only">{label}</DialogTitle>
-      <CommandPrimitive data-slot="command" label={label} {...props}>
-        {children}
-      </CommandPrimitive>
-    </DialogContent>
-  </Dialog>
-);
+      <DialogContent
+        showClose={false}
+        onOpenAutoFocus={() => {
+          dismissed.current = false;
+          const active = document.activeElement;
+          invoker.current = active instanceof HTMLElement ? active : null;
+        }}
+        onCloseAutoFocus={(event) => {
+          if (dismissed.current && invoker.current?.isConnected) {
+            event.preventDefault();
+            invoker.current.focus({ preventScroll: true });
+          }
+        }}
+        className={cn(
+          'top-[15%] max-w-[560px] translate-y-0 overflow-hidden p-0',
+          'border-border shadow-overlay',
+          className,
+        )}
+      >
+        <DialogTitle className="sr-only">{label}</DialogTitle>
+        <CommandPrimitive data-slot="command" label={label} {...props}>
+          {children}
+        </CommandPrimitive>
+      </DialogContent>
+    </Dialog>
+  );
+};
 
 export const CommandInput = ({
   className,
