@@ -2,6 +2,7 @@ import { useCallback, useLayoutEffect, useRef, useState } from 'react';
 import type {
   AgentPromptInput,
   AgentPromptResult,
+  McpWriteSettlement,
   PatchCommittedPayload,
   PatchTransaction,
 } from '@evidence-poc/desktop-contracts/agentIpc';
@@ -10,13 +11,15 @@ import type { ModelSession } from '@evidence-poc/evidence-model-core';
 import type { DomainModelDocument } from '@evidence-poc/evidence-schema';
 
 type LiveModelConnection = {
+  getRevision: () => number;
+  commitMcpPatch: (ticket: string) => Promise<McpWriteSettlement>;
   prompt: (
     input: AgentPromptInput,
     isCancelled?: () => boolean,
   ) => Promise<AgentPromptResult>;
 };
 
-/** Synchronize local edits, then hand exclusive write ownership to main for one turn. */
+/** Synchronize local edits before granting an external writer exclusive access. */
 export const useLiveModelBridge = (
   rootPath: string,
   session: ModelSession,
@@ -111,37 +114,58 @@ export const useLiveModelBridge = (
     });
     const unsubscribePatch = api.onPatchCommitted(receive);
     publish();
+    const withWriteLock = async <T>(
+      run: () => Promise<T>,
+    ): Promise<T | { success: false; error: string }> => {
+      if (running || fault || session.isDocumentLocked())
+        return {
+          success: false,
+          error: fault ?? '当前模型正在编辑或重新加载。',
+        };
+      running = true;
+      const unlock = session.lockDocument();
+      try {
+        await publication;
+        if (!active) return { success: false, error: '项目已切换。' };
+        if (sendError) return { success: false, error: sendError };
+        return await run();
+      } finally {
+        unlock();
+        running = false;
+      }
+    };
+    const replay = (transactions: readonly PatchTransaction[]) => {
+      for (const transaction of transactions)
+        receive({ rootPath, editorId, transaction });
+      if (!fault && pending.size) {
+        fault = '补丁事务序列不完整，请重新打开项目。';
+        setError(fault);
+      }
+    };
     connection.current = {
-      async prompt(input, isCancelled) {
-        if (running || fault || session.isDocumentLocked())
-          return {
-            success: false,
-            error: fault ?? '当前模型正在编辑或重新加载。',
-          };
-        running = true;
-        const unlock = session.lockDocument();
-        try {
-          await publication;
-          if (!active) return { success: false, error: '项目已切换。' };
+      getRevision: () => current,
+      commitMcpPatch: (ticket) =>
+        withWriteLock(async (): Promise<McpWriteSettlement> => {
+          const result = await api.commitMcpPatch({
+            rootPath,
+            editorId,
+            revision: current,
+            ticket,
+          });
+          replay(result.transaction ? [result.transaction] : []);
+          return fault ? { success: false, error: fault } : result;
+        }),
+      prompt: (input, isCancelled) =>
+        withWriteLock(async (): Promise<AgentPromptResult> => {
           if (isCancelled?.()) return { success: false, error: '访谈已取消。' };
-          if (sendError) return { success: false, error: sendError };
           const result = await api.prompt({
             ...input,
             editorId,
             revision: current,
           });
-          for (const transaction of result.transactions ?? [])
-            receive({ rootPath, editorId, transaction });
-          if (!fault && pending.size) {
-            fault = '补丁事务序列不完整，请重新打开项目。';
-            setError(fault);
-          }
+          replay(result.transactions ?? []);
           return fault ? { success: false, error: fault } : result;
-        } finally {
-          unlock();
-          running = false;
-        }
-      },
+        }),
     };
     return () => {
       active = false;
@@ -161,5 +185,17 @@ export const useLiveModelBridge = (
       },
     [],
   );
-  return { revision, error, prompt };
+  const getRevision = useCallback(
+    () => connection.current?.getRevision() ?? 0,
+    [],
+  );
+  const commitMcpPatch = useCallback(
+    async (ticket: string): Promise<McpWriteSettlement> =>
+      connection.current?.commitMcpPatch(ticket) ?? {
+        success: false,
+        error: '当前画布尚未同步。',
+      },
+    [],
+  );
+  return { revision, error, prompt, getRevision, commitMcpPatch };
 };

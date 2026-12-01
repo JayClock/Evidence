@@ -71,9 +71,13 @@ describe('startMcpBridgeRuntime', () => {
     const runtime = await startMcpBridgeRuntime({
       endpoint,
       getActiveContents: () => contents as never,
-      createHandler: ({ renderer, capture, onCall }) =>
+      applyModelPatch: async () => {
+        throw new Error('Unexpected MCP write');
+      },
+      createHandler: ({ renderer, applyModelPatch, capture, onCall }) =>
         createMcpRequestHandler({
           renderer,
+          applyModelPatch,
           capture,
           delivery: deliveryService(),
           sensors: {
@@ -107,7 +111,7 @@ describe('startMcpBridgeRuntime', () => {
       const [{ payload }] = sent;
       const request = payload as { requestId: string };
 
-      runtime.respond({
+      runtime.respond(contents as never, {
         requestId: request.requestId,
         success: true,
         result: appState,
@@ -129,9 +133,13 @@ describe('startMcpBridgeRuntime', () => {
     const runtime = await startMcpBridgeRuntime({
       endpoint,
       getActiveContents: () => contents as never,
-      createHandler: ({ renderer, capture, onCall }) =>
+      applyModelPatch: async () => {
+        throw new Error('Unexpected MCP write');
+      },
+      createHandler: ({ renderer, applyModelPatch, capture, onCall }) =>
         createMcpRequestHandler({
           renderer,
+          applyModelPatch,
           capture,
           delivery: deliveryService(),
           sensors: {
@@ -164,7 +172,7 @@ describe('startMcpBridgeRuntime', () => {
 
       const { requestId } = sent[0]!.payload as { requestId: string };
 
-      runtime.respond({
+      runtime.respond(contents as never, {
         requestId,
         success: false,
         error: { code: 'NO_SELECTION', message: '画布上没有选中的业务对象。' },
@@ -183,9 +191,13 @@ describe('startMcpBridgeRuntime', () => {
     const runtime = await startMcpBridgeRuntime({
       endpoint,
       getActiveContents: () => contents as never,
-      createHandler: ({ renderer, capture, onCall }) =>
+      applyModelPatch: async () => {
+        throw new Error('Unexpected MCP write');
+      },
+      createHandler: ({ renderer, applyModelPatch, capture, onCall }) =>
         createMcpRequestHandler({
           renderer,
+          applyModelPatch,
           capture,
           delivery: deliveryService(),
           sensors: {
@@ -218,7 +230,7 @@ describe('startMcpBridgeRuntime', () => {
         expect(sent).toHaveLength(1);
       });
 
-      runtime.respond({
+      runtime.respond(contents as never, {
         requestId: (sent[0]!.payload as { requestId: string }).requestId,
         success: true,
         result: { x: 24, y: 24, width: 320, height: 120 },
@@ -251,9 +263,13 @@ describe('startMcpBridgeRuntime', () => {
     const runtime = await startMcpBridgeRuntime({
       endpoint,
       getActiveContents: () => null,
-      createHandler: ({ renderer, capture, onCall }) =>
+      applyModelPatch: async () => {
+        throw new Error('Unexpected MCP write');
+      },
+      createHandler: ({ renderer, applyModelPatch, capture, onCall }) =>
         createMcpRequestHandler({
           renderer,
+          applyModelPatch,
           capture,
           delivery: deliveryService(),
           sensors: {
@@ -282,6 +298,71 @@ describe('startMcpBridgeRuntime', () => {
       await expect(client.getDomainModel({})).rejects.toThrowError(
         /没有打开的模型窗口/,
       );
+    } finally {
+      await runtime.dispose();
+    }
+  });
+  it('forwards a write ticket to its editor and accepts replies only from that editor', async () => {
+    const endpoint = endpointFor('write');
+    const { contents, sent } = fakeContents();
+    const { contents: other } = fakeContents();
+    const patch = {
+      operator: 'apply_model_patch' as const,
+      rationale: '修改名称',
+      patches: [
+        { op: 'replace' as const, path: '/manifest/name', value: 'new' },
+      ],
+    };
+    const writer = vi.fn<
+      Parameters<typeof startMcpBridgeRuntime>[0]['applyModelPatch']
+    >((_contents, _patch, authorize) => authorize('write-ticket'));
+    const runtime = await startMcpBridgeRuntime({
+      endpoint,
+      getActiveContents: () => contents as never,
+      applyModelPatch: writer,
+      createHandler:
+        ({ applyModelPatch }) =>
+        async (request) => {
+          if (request.method !== 'apply_model_patch')
+            throw new Error('Unexpected MCP request');
+          return applyModelPatch(request.patch);
+        },
+      publishStatus: () => undefined,
+    });
+    try {
+      const client = createEvidenceMcpBridgeClient({ endpoint });
+      const pending = client.applyModelPatch(patch);
+      await vi.waitFor(() => expect(sent).toHaveLength(1));
+      expect(writer).toHaveBeenCalledWith(
+        contents,
+        patch,
+        expect.any(Function),
+      );
+      const request = sent[0].payload as { requestId: string };
+      expect(request).toEqual({
+        requestId: expect.any(String),
+        method: 'commit_model_patch',
+        payload: 'write-ticket',
+      });
+      runtime.respond(other as never, {
+        requestId: request.requestId,
+        success: true,
+        result: 'wrong editor',
+      });
+      const result = {
+        success: true,
+        appliedCommands: [patch.operator],
+        createdIds: [],
+        revision: 2,
+        undoable: true,
+        diagnostics: [],
+      };
+      runtime.respond(contents as never, {
+        requestId: request.requestId,
+        success: true,
+        result,
+      });
+      await expect(pending).resolves.toEqual(result);
     } finally {
       await runtime.dispose();
     }

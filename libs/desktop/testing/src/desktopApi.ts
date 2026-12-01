@@ -1,4 +1,7 @@
-import { prepareCommittedTransaction } from '@evidence-poc/evidence-model-core';
+import {
+  prepareCommittedTransaction,
+  type ExternalOperatorSource,
+} from '@evidence-poc/evidence-model-core';
 import { liveDeliveryPreview } from './liveDelivery';
 import type {
   AgentEventPayload,
@@ -116,6 +119,7 @@ export interface AgentMockController {
 export interface McpMockController {
   /** Main asks the renderer to answer one tool call. */
   request: (request: McpRendererRequest) => void;
+  requestWrite: (patch: ModelPatchRequest) => void;
   /** Answers the renderer sent back, in order. */
   responses: McpRendererResponse[];
   /** Broadcasts a bridge status to the renderer. */
@@ -241,6 +245,7 @@ export const installDesktopApi = ({
   const mcpStatusListeners = new Set<(status: McpStatus) => void>();
   const mcpCaptureListeners = new Set<(active: boolean) => void>();
   const mcpResponses: McpRendererResponse[] = [];
+  const mcpWrites = new Map<string, ModelPatchRequest>();
   const captureModes: boolean[] = [];
   let mcpStatus: McpStatus = {
     listening: true,
@@ -256,6 +261,15 @@ export const installDesktopApi = ({
       for (const listener of mcpRequestListeners) {
         listener(request);
       }
+    },
+    requestWrite: (patch) => {
+      const ticket = crypto.randomUUID();
+      mcpWrites.set(ticket, patch);
+      mcpMock.request({
+        requestId: ticket,
+        method: 'commit_model_patch',
+        payload: ticket,
+      });
     },
     responses: mcpResponses,
     emitStatus: (next) => {
@@ -278,6 +292,39 @@ export const installDesktopApi = ({
     },
   };
 
+  const commitPatch = (
+    request: ModelPatchRequest,
+    source: ExternalOperatorSource,
+    focusNodeId?: string,
+  ): PatchCommittedPayload | null => {
+    if (!live) throw new Error('No live model');
+    const prepared = prepareCommittedTransaction(
+      live.document,
+      request,
+      source,
+    );
+    if (!prepared.transaction) return null;
+    const transaction = {
+      ...prepared.transaction,
+      id: `tx-${++nextPatchId}`,
+      baseRevision: live.revision,
+      revision: live.revision + 1,
+      ...(focusNodeId === undefined ? {} : { focusNodeId }),
+    };
+    live = {
+      ...live,
+      revision: transaction.revision,
+      document: prepared.document,
+    };
+    const payload = {
+      rootPath: live.rootPath,
+      editorId: live.editorId,
+      transaction,
+    };
+    agentMock.emitPatch(payload);
+    return payload;
+  };
+
   const agentMock: AgentMockController = {
     emitEvent: (event) => {
       for (const listener of eventListeners) {
@@ -296,31 +343,8 @@ export const installDesktopApi = ({
       for (const listener of patchListeners) listener(payload);
     },
     commitPatch: (request, focusNodeId) => {
-      if (!live) throw new Error('No live model');
-      const prepared = prepareCommittedTransaction(
-        live.document,
-        request,
-        'agent',
-      );
-      if (!prepared.transaction) throw new Error('Expected a model change');
-      const transaction = {
-        ...prepared.transaction,
-        id: `tx-${++nextPatchId}`,
-        baseRevision: live.revision,
-        revision: live.revision + 1,
-        ...(focusNodeId === undefined ? {} : { focusNodeId }),
-      };
-      live = {
-        ...live,
-        revision: transaction.revision,
-        document: prepared.document,
-      };
-      const payload = {
-        rootPath: live.rootPath,
-        editorId: live.editorId,
-        transaction,
-      };
-      agentMock.emitPatch(payload);
+      const payload = commitPatch(request, 'agent', focusNodeId);
+      if (!payload) throw new Error('Expected a model change');
       return payload;
     },
     canvasContexts,
@@ -422,6 +446,34 @@ export const installDesktopApi = ({
       },
     },
     agent: {
+      commitMcpPatch: async ({ ticket, rootPath, editorId, revision }) => {
+        const request = mcpWrites.get(ticket);
+        if (
+          !request ||
+          live?.rootPath !== rootPath ||
+          live.editorId !== editorId ||
+          live.revision !== revision
+        )
+          return {
+            success: false,
+            error: 'No pending MCP write for this editor revision',
+          };
+        mcpWrites.delete(ticket);
+        try {
+          const transaction = commitPatch(request, 'mcp')?.transaction;
+          return {
+            success: true,
+            transaction,
+            createdIds: transaction?.createdIds ?? [],
+            appliedCommands: transaction ? [transaction.operator] : [],
+          };
+        } catch (error) {
+          return {
+            success: false,
+            error: error instanceof Error ? error.message : String(error),
+          };
+        }
+      },
       prompt: async (input) => {
         calls.prompt.push(input);
 

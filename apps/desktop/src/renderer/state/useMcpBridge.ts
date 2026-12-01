@@ -1,16 +1,12 @@
-import { useEffect, useLayoutEffect, useRef } from 'react';
+import { useEffect, useRef } from 'react';
 
 import {
   buildKeyDataLedger,
-  prepareCommittedTransaction,
   type DomainGraph,
-  type ModelPatchRequest,
   type ModelSession,
 } from '@evidence-poc/evidence-model-core';
-import type {
-  DomainModelDocument,
-  ValidationResult,
-} from '@evidence-poc/evidence-schema';
+import type { DomainModelDocument } from '@evidence-poc/evidence-schema';
+import type { McpWriteSettlement } from '@evidence-poc/desktop-contracts/agentIpc';
 import type { SensorReport } from '@evidence-poc/evidence-agent-sensors/browser';
 
 import type { EvidenceProjectSummary } from '@evidence-poc/desktop-contracts/projects';
@@ -32,13 +28,16 @@ const VIEWPORT_INSET = 0;
 export interface McpBridgeContext {
   project: EvidenceProjectSummary;
   session: ModelSession;
+  report: SensorReport | null;
+  getRevision: () => number;
+  commitMcpPatch: (ticket: string) => Promise<McpWriteSettlement>;
+}
+
+type McpSnapshot = Pick<McpBridgeContext, 'project' | 'session' | 'report'> & {
   graph: DomainGraph;
   document: DomainModelDocument;
-  validation: ValidationResult;
-  report: SensorReport | null;
-  /** Bumped on every document change; agents use it to detect drift. */
   revision: number;
-}
+};
 
 const rectOf = (element: Element | null): CaptureRect | null => {
   if (element === null) {
@@ -55,7 +54,7 @@ const rectOf = (element: Element | null): CaptureRect | null => {
   };
 };
 
-const buildAppState = (context: McpBridgeContext) => ({
+const buildAppState = (context: McpSnapshot) => ({
   isRunning: true,
   activeProject: {
     rootPath: context.project.rootPath,
@@ -118,7 +117,7 @@ const summarize = (document: DomainModelDocument) => ({
   rules: document.rules.length,
 });
 
-const selectedEntityProjection = (context: McpBridgeContext) => {
+const selectedEntityProjection = (context: McpSnapshot) => {
   const selection = context.session.getSelection();
   if (selection.kind !== 'entities') return null;
   const { primaryId: nodeId, attributeName } = selection;
@@ -189,43 +188,48 @@ const captureRect = ({
   });
 };
 
-/**
- * Answers MCP tool calls that need the live `ModelSession`.
- *
- * External edits become committed transactions in the same session history.
- */
+/** Answers canvas reads and authorizes writes staged in the main process. */
 export const useMcpBridge = (context: McpBridgeContext): void => {
   const latest = useRef(context);
-  const revision = useRef({
-    session: context.session,
-    value: context.revision,
-  });
-  if (revision.current.session !== context.session) {
-    revision.current = { session: context.session, value: context.revision };
-  } else {
-    revision.current.value = Math.max(revision.current.value, context.revision);
-  }
   latest.current = context;
 
-  // Count synchronous transitions, not React renders: several IPC edits may
-  // arrive before React commits its next snapshot (and its revision prop).
-  useLayoutEffect(
-    () =>
-      context.session.subscribe((event) => {
-        if (event.type === 'document-changed') revision.current.value += 1;
-      }),
-    [context.session],
-  );
-
   useEffect(() => {
-    const answer = (
+    const answer = async (
       request: McpRendererRequest,
-    ): McpRendererResponse | null => {
-      const current: McpBridgeContext = {
-        ...latest.current,
-        document: latest.current.session.getDocument(),
-        graph: latest.current.session.getGraph(),
-        revision: revision.current.value,
+    ): Promise<McpRendererResponse> => {
+      const context = latest.current;
+      const { requestId } = request;
+      if (request.method === 'commit_model_patch') {
+        if (typeof request.payload !== 'string')
+          throw new Error('MCP 写入凭据无效。');
+        const { transaction: _transaction, ...result } =
+          await context.commitMcpPatch(request.payload);
+        const revision = context.getRevision();
+        const undoable = context.session.canUndo();
+        const diagnostics = result.success
+          ? context.session.validate().issues.map((issue) => ({
+              severity: 'block',
+              code: issue.code,
+              message: `${issue.path}: ${issue.message}`,
+            }))
+          : [
+              {
+                severity: 'block',
+                code: result.code ?? 'PATCH_REJECTED',
+                message: result.error,
+              },
+            ];
+        return {
+          requestId,
+          success: true,
+          result: { ...result, revision, undoable, diagnostics },
+        };
+      }
+      const current: McpSnapshot = {
+        ...context,
+        document: context.session.getDocument(),
+        graph: context.session.getGraph(),
+        revision: context.getRevision(),
       };
 
       switch (request.method) {
@@ -281,33 +285,25 @@ export const useMcpBridge = (context: McpBridgeContext): void => {
               (request.payload ?? {}) as { targetNodeId?: string },
             ),
           };
-        case 'apply_model_patch':
-          return {
-            requestId: request.requestId,
-            success: true,
-            result: applyPatch(current, request.payload),
-          };
         default:
-          return null;
+          throw new Error(`未知的 MCP 方法：${request.method}`);
       }
     };
 
     return window.evidenceAPI.mcp.onRequest((request) => {
-      const response = answer(request);
-
-      if (response === null) {
-        window.evidenceAPI.mcp.respond({
-          requestId: request.requestId,
-          success: false,
-          error: {
-            code: 'INTERNAL_ERROR',
-            message: `未知的 MCP 方法：${request.method}`,
-          },
-        });
-        return;
-      }
-
-      window.evidenceAPI.mcp.respond(response);
+      void answer(request).then(
+        (response) => window.evidenceAPI.mcp.respond(response),
+        (error: unknown) =>
+          window.evidenceAPI.mcp.respond({
+            requestId: request.requestId,
+            success: false,
+            error: {
+              code: 'INTERNAL_ERROR',
+              message:
+                error instanceof Error ? error.message : 'MCP 请求失败。',
+            },
+          }),
+      );
     });
   }, []);
 
@@ -320,55 +316,6 @@ export const useMcpBridge = (context: McpBridgeContext): void => {
   );
 };
 
-const applyPatch = (context: McpBridgeContext, payload: unknown): unknown => {
-  try {
-    if (context.session.isDocumentLocked())
-      throw new Error('AI 正在编辑模型，请先结束本轮访谈。');
-    const { transaction } = prepareCommittedTransaction(
-      context.session.getDocument(),
-      payload as ModelPatchRequest,
-      'mcp',
-    );
-    if (transaction) context.session.applyCommittedTransaction(transaction);
-    const validation = context.session.validate();
-
-    return {
-      success: true,
-      appliedCommands: transaction ? [transaction.operator] : [],
-      createdIds: transaction?.createdIds ?? [],
-      revision: context.revision + Number(transaction !== null),
-      undoable: context.session.canUndo(),
-      diagnostics: validation.valid
-        ? []
-        : validation.issues.map((issue) => ({
-            severity: 'block' as const,
-            code: String(issue.code),
-            message: `${issue.path}: ${issue.message}`,
-          })),
-    };
-  } catch (error) {
-    const message =
-      error instanceof Error ? error.message : '补丁被模型守卫拒绝。';
-
-    return {
-      success: false,
-      revision: context.revision,
-      undoable: context.session.canUndo(),
-      diagnostics: [
-        {
-          severity: 'block' as const,
-          code:
-            error !== null && typeof error === 'object' && 'code' in error
-              ? String((error as { code: unknown }).code)
-              : 'PATCH_REJECTED',
-          message,
-        },
-      ],
-      error: message,
-    };
-  }
-};
-
 /** Ledger summary reused by status surfaces outside the inspector. */
 export const keyDataSummaryOf = (document: DomainModelDocument) => {
   const ledger = buildKeyDataLedger(document);
@@ -377,14 +324,4 @@ export const keyDataSummaryOf = (document: DomainModelDocument) => {
     total: ledger.entries.length,
     decisionOwed: ledger.decisionOwed.length,
   };
-};
-
-export const useWorkspaceMcpBridge = (
-  context: Omit<McpBridgeContext, 'revision'>,
-) => {
-  const revision = useRef(0);
-  useEffect(() => {
-    revision.current += 1;
-  }, [context.document]);
-  useMcpBridge({ ...context, revision: revision.current });
 };

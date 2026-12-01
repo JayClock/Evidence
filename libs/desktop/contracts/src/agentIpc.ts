@@ -27,6 +27,7 @@ export const EVIDENCE_AGENT_IPC_CHANNELS = {
   abort: 'evidence:agent:abort',
   events: 'evidence:agent:events',
   patchCommitted: 'evidence:agent:patch-committed',
+  commitMcpPatch: 'evidence:agent:commit-mcp-patch',
   canvasContext: 'evidence:agent:canvas-context',
   triggerSensors: 'evidence:sensor:trigger',
   modelChanged: 'evidence:sensor:model-changed',
@@ -173,6 +174,21 @@ export interface PatchCommittedPayload {
   readonly transaction: PatchTransaction;
 }
 
+/** Authorizes one main-process MCP write against the locked editor revision. */
+export const McpWriteInputSchema = z
+  .object({
+    rootPath: z.string().min(1),
+    ticket: z.string().uuid(),
+    editorId: z.string().min(1).max(100),
+    revision: z.number().int().positive().safe(),
+  })
+  .strict();
+export type McpWriteInput = z.infer<typeof McpWriteInputSchema>;
+
+export type McpWriteSettlement = ModelPatchResult & {
+  transaction?: PatchTransaction;
+};
+
 /** On settlement, replay committed events if the renderer missed any live broadcasts. */
 export type AgentPromptResult = AgentActionResult & {
   transactions?: readonly PatchTransaction[];
@@ -201,6 +217,7 @@ export interface CanvasContextRegistration {
 /** The agent surface the renderer may reach. */
 export interface EvidenceAgentApi {
   prompt: (input: AgentPromptInput) => Promise<AgentPromptResult>;
+  commitMcpPatch: (input: McpWriteInput) => Promise<McpWriteSettlement>;
   steer: (input: AgentSteerInput) => Promise<AgentSteerOutcome>;
   abort: (input: AgentProjectInput) => Promise<AgentActionResult>;
   triggerSensors: (input: SensorTriggerInput) => Promise<SensorReport>;

@@ -19,7 +19,7 @@ export type McpRendererMethod =
   | 'get_app_state'
   | 'get_domain_model'
   | 'get_selected_entity'
-  | 'apply_model_patch'
+  | 'commit_model_patch'
   /** Geometry of the region to capture, computed by the renderer's layout. */
   | 'get_capture_rect';
 

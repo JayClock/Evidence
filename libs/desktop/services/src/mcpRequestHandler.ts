@@ -3,6 +3,8 @@ import type {
   EvidenceMcpAppResult,
   McpAppState,
   McpKeyDataAudit,
+  McpPatchInput,
+  McpPatchResult,
   McpScreenshot,
   McpStageGateResult,
 } from '@evidence-poc/evidence-mcp';
@@ -46,6 +48,7 @@ export type McpCaptureService = (rect: {
 
 export interface McpRequestHandlerDeps {
   renderer: McpRendererChannel;
+  applyModelPatch: (patch: McpPatchInput) => Promise<McpPatchResult>;
   sensors: McpSensorService;
   delivery: McpDeliveryService;
   capture: McpCaptureService;
@@ -69,12 +72,12 @@ const activeRoot = async (renderer: McpRendererChannel): Promise<string> => {
 /**
  * Answers one MCP request.
  *
- * Read/write calls that need the live `ModelSession` travel to the renderer;
- * only the pinned sensors and the screenshot stay in the main process. That split
- * is what keeps agent edits inside the same undo history as human edits.
+ * Read calls query the active editor. The main process commits model patches
+ * through the transaction stream shared with the desktop agent.
  */
 export const createMcpRequestHandler = ({
   renderer,
+  applyModelPatch,
   sensors,
   delivery,
   capture,
@@ -94,10 +97,7 @@ export const createMcpRequestHandler = ({
           request,
         )) as EvidenceMcpAppResult;
       case 'apply_model_patch':
-        return (await renderer(
-          request.method,
-          request.patch,
-        )) as EvidenceMcpAppResult;
+        return applyModelPatch(request.patch);
       case 'get_key_data_audit':
         return sensors.readKeyDataAudit(await activeRoot(renderer));
       case 'run_stage_gate':

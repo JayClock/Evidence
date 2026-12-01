@@ -59,6 +59,61 @@ const transaction: PatchTransaction = {
 };
 
 describe('agent transaction IPC', () => {
+  it('consumes a staged MCP write once and only from the owning editor', async () => {
+    const owner = renderer();
+    const other = renderer();
+    const binding = registerAgentIpc();
+    try {
+      invoke(channels.modelChanged, owner, initial);
+      const result = await binding.requestMcpPatch(
+        owner as never,
+        {
+          operator: 'apply_model_patch',
+          rationale: 'MCP 更新名称',
+          patches: transaction.patches,
+        },
+        async (ticket) => {
+          const input = {
+            ticket,
+            rootPath,
+            editorId: initial.editorId,
+            revision: 1,
+          };
+          expect(invoke(channels.commitMcpPatch, other, input)).toMatchObject({
+            success: false,
+          });
+          expect(
+            invoke(channels.commitMcpPatch, owner, {
+              ...input,
+              editorId: 'stale',
+            }),
+          ).toMatchObject({ success: false });
+          const committed = invoke(channels.commitMcpPatch, owner, input);
+          expect(invoke(channels.commitMcpPatch, owner, input)).toMatchObject({
+            success: false,
+          });
+          return committed;
+        },
+      );
+      expect(result).toMatchObject({
+        success: true,
+        transaction: {
+          operator: 'apply_model_patch',
+          source: 'mcp',
+          baseRevision: 1,
+          revision: 2,
+        },
+      });
+      expect(owner.send).toHaveBeenCalledExactlyOnceWith(
+        channels.patchCommitted,
+        expect.objectContaining({ rootPath, editorId: initial.editorId }),
+      );
+      expect(other.send).not.toHaveBeenCalled();
+    } finally {
+      binding.dispose();
+    }
+  });
+
   it('publishes once to the owning editor and returns committed writes even when the turn fails', async () => {
     const owner = renderer();
     const other = renderer();

@@ -7,6 +7,8 @@ import {
   type EvidenceMcpBridgeServer,
   type EvidenceMcpAppRequest,
   type EvidenceMcpAppResult,
+  type McpPatchInput,
+  type McpPatchResult,
 } from '@evidence-poc/evidence-mcp';
 
 import {
@@ -16,16 +18,25 @@ import {
   type McpStatus,
 } from '@evidence-poc/desktop-contracts/mcpIpc';
 
-import type { McpRendererChannel } from './mcpRequestHandler.js';
+import type {
+  McpRendererChannel,
+  McpRequestHandlerDeps,
+} from './mcpRequestHandler.js';
 import { imageToPng } from './mcpCapture.js';
 
 export interface McpBridgeRuntimeOptions {
   endpoint: string;
   /** The editor whose `ModelSession` answers model questions. */
   getActiveContents: () => WebContents | null;
+  applyModelPatch: (
+    contents: WebContents,
+    patch: McpPatchInput,
+    authorize: (ticket: string) => Promise<McpPatchResult>,
+  ) => Promise<McpPatchResult>;
   /** Creates the request handler, kept injectable for tests. */
   createHandler: (deps: {
     renderer: McpRendererChannel;
+    applyModelPatch: McpRequestHandlerDeps['applyModelPatch'];
     capture: (rect: {
       x: number;
       y: number;
@@ -42,7 +53,7 @@ export interface McpBridgeRuntimeOptions {
 export interface McpBridgeRuntime {
   status: () => McpStatus;
   /** Answers one renderer-bound call; called by the MCP IPC registrar. */
-  respond: (response: McpRendererResponse) => void;
+  respond: (sender: WebContents, response: McpRendererResponse) => void;
   dispose: () => Promise<void>;
 }
 
@@ -57,6 +68,7 @@ const REQUEST_TIMEOUT_MS = 15_000;
 export const startMcpBridgeRuntime = async ({
   endpoint,
   getActiveContents,
+  applyModelPatch,
   createHandler,
   publishStatus,
   registeredClients = [],
@@ -65,6 +77,7 @@ export const startMcpBridgeRuntime = async ({
   const pending = new Map<
     string,
     {
+      contents: WebContents;
       resolve: (result: unknown) => void;
       reject: (error: Error) => void;
       timer: ReturnType<typeof setTimeout>;
@@ -83,10 +96,12 @@ export const startMcpBridgeRuntime = async ({
     error,
   });
 
-  const renderer: McpRendererChannel = (method, payload) =>
+  const requestRenderer = (
+    contents: WebContents | null,
+    method: Parameters<McpRendererChannel>[0],
+    payload: unknown,
+  ) =>
     new Promise<unknown>((resolve, reject) => {
-      const contents = getActiveContents();
-
       if (contents === null || contents.isDestroyed()) {
         reject(new Error('桌面端没有打开的模型窗口，无法读取或修改当前模型。'));
         return;
@@ -99,6 +114,7 @@ export const startMcpBridgeRuntime = async ({
       }, timeoutMs);
 
       pending.set(requestId, {
+        contents,
         resolve,
         reject: (cause) => reject(cause),
         timer,
@@ -134,10 +150,13 @@ export const startMcpBridgeRuntime = async ({
     }
   };
 
-  const respond = (response: McpRendererResponse): void => {
+  const respond = (
+    sender: WebContents,
+    response: McpRendererResponse,
+  ): void => {
     const entry = pending.get(response.requestId);
 
-    if (entry === undefined) {
+    if (entry?.contents !== sender) {
       return;
     }
 
@@ -153,7 +172,23 @@ export const startMcpBridgeRuntime = async ({
   };
 
   const handler = createHandler({
-    renderer,
+    renderer: (method, payload) =>
+      requestRenderer(getActiveContents(), method, payload),
+    applyModelPatch: async (patch) => {
+      const contents = getActiveContents();
+      if (!contents || contents.isDestroyed())
+        throw new Error('桌面端没有打开的模型窗口，无法修改当前模型。');
+      return applyModelPatch(
+        contents,
+        patch,
+        (ticket) =>
+          requestRenderer(
+            contents,
+            'commit_model_patch',
+            ticket,
+          ) as Promise<McpPatchResult>,
+      );
+    },
     capture,
     onCall: () => {
       calls += 1;

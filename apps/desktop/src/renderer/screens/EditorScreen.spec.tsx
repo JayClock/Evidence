@@ -185,19 +185,21 @@ describe('EditorScreen', () => {
     );
     fireEvent.click(drawer.getByRole('button', { name: /采购履约流/ }));
     expect(screen.getByRole('group', { name: '当前业务流' })).toBeVisible();
-    act(() =>
-      api.mcpMock.request({
-        requestId: 'remove-flow',
-        method: 'apply_model_patch',
-        payload: {
-          operator: 'apply_model_patch',
-          rationale: '删除示例业务流',
-          patches: [{ op: 'remove', path: '/stories/0' }],
-        },
-      }),
-    );
+    await act(async () => {
+      api.mcpMock.requestWrite({
+        operator: 'delete_story',
+        rationale: '删除示例业务流',
+        patches: [
+          { op: 'test', path: '', value: doc },
+          { op: 'remove', path: '/stories/0' },
+        ],
+      });
+    });
     expect(await drawer.findByText('暂无业务流')).toBeVisible();
     expect(screen.queryByRole('group', { name: '当前业务流' })).toBeNull();
+    const review = screen.getByLabelText('MCP 修改复核');
+    expect(review).toHaveTextContent('删除故事');
+    fireEvent.click(within(review).getByRole('button', { name: '保留' }));
     fireEvent.keyDown(window, { key: 'z', metaKey: true });
     expect(
       await drawer.findByRole('button', { name: /采购履约流/ }),

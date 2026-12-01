@@ -218,7 +218,7 @@ export const EditorCanvasStage = ({
         >
           <InlinePatchCard
             review={patchReview.review}
-            busy={agent.running}
+            busy={agent.running || state.session.isDocumentLocked()}
             focusOnMount={patchReview.review.transaction.source === 'ui'}
             onAccept={acceptPatch}
             onRevert={revertPatch}

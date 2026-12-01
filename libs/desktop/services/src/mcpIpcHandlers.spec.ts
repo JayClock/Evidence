@@ -1,10 +1,7 @@
 import { ipcMain } from 'electron';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-import type {
-  McpRendererResponse,
-  McpStatus,
-} from '@evidence-poc/desktop-contracts/mcpIpc';
+import type { McpStatus } from '@evidence-poc/desktop-contracts/mcpIpc';
 
 import type { McpBridgeRuntime } from './mcpBridgeRuntime.js';
 
@@ -30,13 +27,9 @@ vi.mock('electron', () => ({
 
 const { registerMcpIpc } = await import('./mcpIpcHandlers.js');
 
-const runtimeOf = (
-  status: McpStatus,
-): McpBridgeRuntime & {
-  respond: (response: McpRendererResponse) => void;
-} => ({
+const runtimeOf = (status: McpStatus): McpBridgeRuntime => ({
   status: () => status,
-  respond: vi.fn<(response: McpRendererResponse) => void>(),
+  respond: vi.fn<McpBridgeRuntime['respond']>(),
   dispose: async () => undefined,
 });
 
@@ -72,12 +65,11 @@ describe('registerMcpIpc', () => {
     });
     const registration = registerMcpIpc({ ipcMain, runtime });
 
-    listeners.get('evidence:mcp:response')?.(
-      {},
-      { requestId: 'one', success: true, result: 1 },
-    );
+    const sender = {};
+    const response = { requestId: 'one', success: true, result: 1 };
+    listeners.get('evidence:mcp:response')?.({ sender }, response);
 
-    expect(runtime.respond).toHaveBeenCalledOnce();
+    expect(runtime.respond).toHaveBeenCalledExactlyOnceWith(sender, response);
 
     registration.dispose();
 

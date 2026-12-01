@@ -4,12 +4,14 @@ import {
   canvasContextFor,
   matchesCanvasFocus,
   type AgentTurnFocus,
+  type McpWriteSettlement,
   type PatchTransaction,
 } from '@evidence-poc/desktop-contracts/agentIpc';
 import {
   createDomainGraph,
   primaryNodeIdOf,
   prepareCommittedTransaction,
+  type ExternalOperatorSource,
   type ModelSelection,
 } from '@evidence-poc/evidence-model-core';
 import { validateLiveDeliveryInput } from './deliveryProjection';
@@ -69,6 +71,10 @@ export interface AgentRuntime {
     expectedRevision?: number,
     committed?: PatchTransaction[],
   ) => Promise<void>;
+  commitMcpPatch: (
+    request: ModelPatchRequest,
+    expectedRevision: number,
+  ) => McpWriteSettlement;
   steer: (text: string) => Promise<'handled' | 'queued'>;
   abort: () => Promise<void>;
   /** Explicit sensor run, returning the verdict the caller awaits. */
@@ -143,6 +149,56 @@ export const createAgentRuntime = ({
 
   const commitPatch = (
     request: ModelPatchRequest,
+    source: ExternalOperatorSource,
+  ): McpWriteSettlement => {
+    if (!live)
+      return { success: false, error: '当前画布尚未同步，未提交模型变更。' };
+    try {
+      const prepared = prepareCommittedTransaction(
+        live.document,
+        request,
+        source,
+      );
+      if (!prepared.transaction)
+        return { success: true, appliedCommands: [], createdIds: [] };
+      const transaction: PatchTransaction = {
+        ...prepared.transaction,
+        id: randomUUID(),
+        baseRevision: live.revision,
+        revision: live.revision + 1,
+        ...(activeTurn?.focusNodeId != null
+          ? { focusNodeId: activeTurn.focusNodeId }
+          : {}),
+      };
+      live = {
+        ...live,
+        revision: transaction.revision,
+        document: prepared.document,
+      };
+      latestReport = null;
+      activeTurn?.committed.push(transaction);
+      // A missed notification must not turn a committed write into a failed tool call.
+      try {
+        transport.publishPatch(transaction);
+      } catch {
+        /* replay on prompt settlement */
+      }
+      return {
+        success: true,
+        appliedCommands: [transaction.operator],
+        createdIds: transaction.createdIds,
+        transaction,
+      };
+    } catch (error) {
+      return {
+        success: false,
+        error: error instanceof Error ? error.message : '模型补丁提交失败。',
+      };
+    }
+  };
+
+  const commitAgentPatch = (
+    request: ModelPatchRequest,
     generation: number,
   ): ModelPatchResult => {
     if (
@@ -154,49 +210,11 @@ export const createAgentRuntime = ({
       return { success: false, error: '访谈已结束，未提交模型变更。' };
     if (activeTurn.readOnly)
       return { success: false, error: '体检探问只读，未提交模型变更。' };
-    if (!live)
-      return { success: false, error: '当前画布尚未同步，未提交模型变更。' };
-    try {
-      const prepared = prepareCommittedTransaction(
-        live.document,
-        request,
-        'agent',
-      );
-      if (!prepared.transaction)
-        return { success: true, appliedCommands: [], createdIds: [] };
-      const transaction: PatchTransaction = {
-        ...prepared.transaction,
-        id: randomUUID(),
-        baseRevision: live.revision,
-        revision: live.revision + 1,
-        ...(activeTurn.focusNodeId !== null
-          ? { focusNodeId: activeTurn.focusNodeId }
-          : {}),
-      };
-      live = {
-        ...live,
-        revision: transaction.revision,
-        document: prepared.document,
-      };
-      latestReport = null;
-      activeTurn.committed.push(transaction);
-      // A missed notification must not turn a committed write into a failed tool call.
-      try {
-        transport.publishPatch(transaction);
-      } catch {
-        /* replay on prompt settlement */
-      }
-      return {
-        success: true,
-        appliedCommands: [transaction.operator],
-        createdIds: transaction.createdIds,
-      };
-    } catch (error) {
-      return {
-        success: false,
-        error: error instanceof Error ? error.message : '模型补丁提交失败。',
-      };
-    }
+    const { transaction: _transaction, ...result } = commitPatch(
+      request,
+      'agent',
+    );
+    return result;
   };
 
   const runSensors = async (
@@ -276,7 +294,7 @@ export const createAgentRuntime = ({
           refreshApi: async () => {
             await runSensors();
           },
-          applyModelPatch: async (patch) => commitPatch(patch, generation),
+          applyModelPatch: async (patch) => commitAgentPatch(patch, generation),
           getCanvasContext: async () => activeTurn?.canvas ?? canvasContext,
           loadDocument,
         }),
@@ -299,6 +317,13 @@ export const createAgentRuntime = ({
   return {
     rootPath: resolvedRoot,
     modelRoot,
+    commitMcpPatch: (request, expectedRevision) => {
+      if (activeTurn)
+        return { success: false, error: 'AI 正在编辑模型，请等待本轮结束。' };
+      if (disposed || !live || live.revision !== expectedRevision)
+        return { success: false, error: '画布修订版本已变化，请重试。' };
+      return commitPatch(request, 'mcp');
+    },
     prompt: async (text, focus, expectedRevision, committed = []) => {
       if (activeTurn !== null) throw new Error('本轮访谈尚未结束。');
       if (expectedRevision !== undefined && live?.revision !== expectedRevision)

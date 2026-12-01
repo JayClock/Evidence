@@ -110,6 +110,8 @@ const api: EvidenceDesktopApi = {
   agent: {
     prompt: (input: AgentPromptInput): Promise<AgentPromptResult> =>
       ipcRenderer.invoke(EVIDENCE_AGENT_IPC_CHANNELS.prompt, input),
+    commitMcpPatch: (input) =>
+      ipcRenderer.invoke(EVIDENCE_AGENT_IPC_CHANNELS.commitMcpPatch, input),
     steer: (input: AgentSteerInput): Promise<AgentSteerOutcome> =>
       ipcRenderer.invoke(EVIDENCE_AGENT_IPC_CHANNELS.steer, input),
     abort: (input) =>

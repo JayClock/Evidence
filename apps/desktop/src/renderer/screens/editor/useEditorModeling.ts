@@ -45,11 +45,11 @@ export const useEditorModeling = (
   const stormingAdded = useRef<Set<string> | null>(null);
   const patchReview = usePatchReview(state.session, state.document);
   const { record: recordPatch } = patchReview;
-  const recordAgentPatch = useCallback(
+  const recordExternalPatch = useCallback(
     (patch: AppliedPatch) => {
       recordPatch(patch);
       const added = stormingAdded.current;
-      if (added === null) return;
+      if (added === null || patch.transaction.source !== 'agent') return;
       const before = new Set(patch.before.entities.map(({ id }) => id));
       for (const entity of patch.after.entities) {
         if (!before.has(entity.id) && isEvidenceEntity(entity))
@@ -62,7 +62,7 @@ export const useEditorModeling = (
     project.rootPath,
     state.session,
     initialDocument,
-    recordAgentPatch,
+    recordExternalPatch,
   );
   const agent = usePiConversation(
     window.evidenceAPI.agent,

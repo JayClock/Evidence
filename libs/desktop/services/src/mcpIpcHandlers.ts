@@ -25,10 +25,10 @@ export const registerMcpIpc = ({
   runtime: McpBridgeRuntime;
 }): { dispose: () => void } => {
   const listener = (
-    _event: Electron.IpcMainEvent,
+    event: Electron.IpcMainEvent,
     response: McpRendererResponse,
   ): void => {
-    runtime.respond(response);
+    runtime.respond(event.sender, response);
   };
 
   ipcMain.on(EVIDENCE_MCP_IPC_CHANNELS.response, listener);

@@ -1,10 +1,13 @@
-import { render, waitFor } from '@testing-library/react';
-import { describe, expect, it } from 'vitest';
+import { useState } from 'react';
+import type { ModelPatchRequest } from '@evidence-poc/evidence-model-core';
+import { act, render, waitFor } from '@testing-library/react';
+import { describe, expect, it, vi } from 'vitest';
 
 import { createModelSession } from '@evidence-poc/evidence-model-core';
 import type { McpRendererRequest } from '@evidence-poc/desktop-contracts/mcpIpc';
 
 import { useMcpBridge } from './useMcpBridge';
+import { useLiveModelBridge } from './useLiveModelBridge';
 import {
   healthyReport,
   installDesktopApi,
@@ -19,14 +22,14 @@ const BridgeHarness = ({
   session: ReturnType<typeof createModelSession>;
   report?: ReturnType<typeof healthyReport> | null;
 }) => {
+  const [base] = useState(session.getDocument);
+  const live = useLiveModelBridge(projectSummary().rootPath, session, base);
   useMcpBridge({
     project: projectSummary(),
     session,
-    graph: session.getGraph(),
-    document: session.getDocument(),
-    validation: session.validate(),
     report,
-    revision: 4,
+    getRevision: live.getRevision,
+    commitMcpPatch: live.commitMcpPatch,
   });
 
   return <p>bridge</p>;
@@ -39,9 +42,12 @@ const request = (
 
 const answerFor = async (
   api: ReturnType<typeof installDesktopApi>,
-  req: McpRendererRequest,
+  req: McpRendererRequest | ModelPatchRequest,
 ) => {
-  api.mcpMock.request(req);
+  await act(async () => {
+    if ('operator' in req) api.mcpMock.requestWrite(req);
+    else api.mcpMock.request(req);
+  });
 
   await waitFor(() => {
     expect(api.mcpMock.responses).toHaveLength(1);
@@ -70,7 +76,7 @@ describe('useMcpBridge', () => {
         activeProject: {
           rootPath: '/models/procurement',
           modelId: 'desktop-fixture',
-          documentRevision: 4,
+          documentRevision: 1,
         },
         sensorsSummary: { blockCount: 0, decisionOwedCount: 0 },
       },
@@ -136,27 +142,24 @@ describe('useMcpBridge', () => {
     expect(result.fulfillmentPair?.confirmations).toHaveLength(1);
   });
 
-  it('applies a patch through the session so undo still works', async () => {
+  it('replays a main-process write into session history and supports undo', async () => {
     const api = installDesktopApi();
     const session = createModelSession({ document: createDesktopFixture() });
     const before = session.getDocument();
 
     render(<BridgeHarness session={session} />);
 
-    const response = await answerFor(
-      api,
-      request('apply_model_patch', {
-        operator: 'apply_model_patch',
-        rationale: '标注请求开始时间',
-        patches: [
-          {
-            op: 'replace',
-            path: '/entities/8/attributes/0/keyData',
-            value: false,
-          },
-        ],
-      }),
-    );
+    const response = await answerFor(api, {
+      operator: 'apply_model_patch',
+      rationale: '标注请求开始时间',
+      patches: [
+        {
+          op: 'replace',
+          path: '/entities/8/attributes/0/keyData',
+          value: false,
+        },
+      ],
+    });
 
     expect(response).toMatchObject({
       success: true,
@@ -166,7 +169,9 @@ describe('useMcpBridge', () => {
       session.getGraph().attribute('evidence.request', 'started_at')?.keyData,
     ).toBe(false);
 
-    session.undo();
+    await act(async () => {
+      session.undo();
+    });
     expect(session.getDocument()).toEqual(before);
   });
 
@@ -176,14 +181,11 @@ describe('useMcpBridge', () => {
 
     render(<BridgeHarness session={session} />);
 
-    const response = await answerFor(
-      api,
-      request('apply_model_patch', {
-        operator: 'apply_model_patch',
-        rationale: '删除被引用的实体',
-        patches: [{ op: 'remove', path: '/entities/9999' }],
-      }),
-    );
+    const response = await answerFor(api, {
+      operator: 'apply_model_patch',
+      rationale: '删除被引用的实体',
+      patches: [{ op: 'remove', path: '/entities/9999' }],
+    });
 
     expect(response).toMatchObject({
       success: true,
@@ -198,16 +200,13 @@ describe('useMcpBridge', () => {
     render(<BridgeHarness session={session} />);
 
     for (const [offset, label] of ['first', 'second'].entries()) {
-      const response = await answerFor(
-        api,
-        request('apply_model_patch', {
-          operator: 'apply_model_patch',
-          rationale: label,
-          patches: [{ op: 'replace', path: '/entities/0/label', value: label }],
-        }),
-      );
+      const response = await answerFor(api, {
+        operator: 'apply_model_patch',
+        rationale: label,
+        patches: [{ op: 'replace', path: '/entities/0/label', value: label }],
+      });
       expect(response).toMatchObject({
-        result: { success: true, revision: 5 + offset },
+        result: { success: true, revision: 2 + offset },
       });
     }
     expect(await answerFor(api, request('get_domain_model'))).toMatchObject({
@@ -221,50 +220,65 @@ describe('useMcpBridge', () => {
       },
     });
     expect(await answerFor(api, request('get_app_state'))).toMatchObject({
-      result: { activeProject: { documentRevision: 6 } },
+      result: { activeProject: { documentRevision: 3 } },
     });
 
-    const tested = await answerFor(
-      api,
-      request('apply_model_patch', {
-        operator: 'apply_model_patch',
-        rationale: 'assert current identity',
-        patches: [{ op: 'test', path: '/entities/0/label', value: 'second' }],
-      }),
-    );
-    expect(tested).toMatchObject({ result: { success: true, revision: 6 } });
-    const rejected = await answerFor(
-      api,
-      request('apply_model_patch', {
-        operator: 'apply_model_patch',
-        rationale: 'stale snapshot',
-        patches: [
-          { op: 'replace', path: '/entities/0/label', value: 'must roll back' },
-          { op: 'test', path: '/entities/0/id', value: 'stale-id' },
-        ],
-      }),
-    );
-    expect(rejected).toMatchObject({ result: { success: false, revision: 6 } });
+    const tested = await answerFor(api, {
+      operator: 'apply_model_patch',
+      rationale: 'assert current identity',
+      patches: [{ op: 'test', path: '/entities/0/label', value: 'second' }],
+    });
+    expect(tested).toMatchObject({ result: { success: true, revision: 3 } });
+    const rejected = await answerFor(api, {
+      operator: 'apply_model_patch',
+      rationale: 'stale snapshot',
+      patches: [
+        { op: 'replace', path: '/entities/0/label', value: 'must roll back' },
+        { op: 'test', path: '/entities/0/id', value: 'stale-id' },
+      ],
+    });
+    expect(rejected).toMatchObject({ result: { success: false, revision: 3 } });
     expect(session.getDocument().entities[0].label).toBe('second');
   });
 
-  it('rejects unexpected fields at the renderer patch boundary', async () => {
+  it('rejects unexpected fields at the main-process patch boundary', async () => {
     const api = installDesktopApi();
     const session = createModelSession({ document: createDesktopFixture() });
     const before = session.getDocument();
     render(<BridgeHarness session={session} />);
-    const response = await answerFor(
-      api,
-      request('apply_model_patch', {
-        operator: 'apply_model_patch',
-        rationale: 'mark a draft',
-        patches: [{ op: 'replace', path: '/entities/0/label', value: 'Draft' }],
-        extra: true,
-      }),
-    );
-    expect(response).toMatchObject({ result: { success: false, revision: 4 } });
+    const response = await answerFor(api, {
+      operator: 'apply_model_patch',
+      rationale: 'mark a draft',
+      patches: [{ op: 'replace', path: '/entities/0/label', value: 'Draft' }],
+      extra: true,
+    } as ModelPatchRequest);
+    expect(response).toMatchObject({ result: { success: false, revision: 1 } });
     expect(session.getDocument()).toBe(before);
     expect(session.canUndo()).toBe(false);
+  });
+
+  it('refuses a concurrent write without asking main to consume the ticket', async () => {
+    const api = installDesktopApi();
+    const commit = vi.spyOn(api.agent, 'commitMcpPatch');
+    const session = createModelSession({ document: createDesktopFixture() });
+    render(<BridgeHarness session={session} />);
+    const unlock = session.lockDocument();
+    try {
+      const response = await answerFor(api, {
+        operator: 'apply_model_patch',
+        rationale: 'concurrent',
+        patches: [
+          { op: 'replace', path: '/entities/0/label', value: 'never applied' },
+        ],
+      });
+      expect(response).toMatchObject({
+        result: { success: false, revision: 1 },
+      });
+      expect(commit).not.toHaveBeenCalled();
+      expect(session.canUndo()).toBe(false);
+    } finally {
+      unlock();
+    }
   });
 
   it('returns null when the canvas is not laid out', async () => {

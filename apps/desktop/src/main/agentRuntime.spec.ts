@@ -16,6 +16,60 @@ import type {
 import { createAgentRuntime, type AgentRuntimeTransport } from './agentRuntime';
 import { createDesktopFixture } from '@evidence-poc/desktop-testing';
 
+it('serializes MCP commits with the live revision and an active Pi turn', async () => {
+  const fake = createFakeSession();
+  const { transport, patches } = createTransport();
+  const runtime = createAgentRuntime({
+    rootPath: '/models/procurement',
+    transport,
+    sessionFactory: () => fake.session,
+  });
+  const document = createDesktopFixture();
+  runtime.notifyModelChanged({
+    rootPath: runtime.rootPath,
+    document,
+    baseDocument: document,
+    revision: 1,
+  });
+  const request: ModelPatchRequest = {
+    operator: 'rename_entity',
+    rationale: '改名',
+    patches: [
+      { op: 'test', path: '', value: document },
+      { op: 'replace', path: '/entities/0/label', value: 'MCP 修改' },
+    ],
+  };
+  fake.session.prompt = async () => {
+    expect(runtime.commitMcpPatch(request, 1)).toMatchObject({
+      success: false,
+      error: expect.stringContaining('AI 正在编辑'),
+    });
+  };
+  try {
+    await runtime.prompt('等待', undefined, 1);
+    expect(runtime.commitMcpPatch(request, 0)).toMatchObject({
+      success: false,
+      error: expect.stringContaining('修订版本'),
+    });
+    expect(patches).toEqual([]);
+    expect(runtime.commitMcpPatch(request, 1)).toMatchObject({
+      success: true,
+      transaction: {
+        source: 'mcp',
+        operator: 'rename_entity',
+        revision: 2,
+        affectedIds: [document.entities[0].id],
+      },
+    });
+    expect(runtime.commitMcpPatch(request, 2)).toMatchObject({
+      success: false,
+    });
+    expect(patches).toHaveLength(1);
+  } finally {
+    runtime.dispose();
+  }
+});
+
 const REPORT: SensorReport = {
   timestamp: '2026-11-11T09:00:00.000Z',
   passed: true,

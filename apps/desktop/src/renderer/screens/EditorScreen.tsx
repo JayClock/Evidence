@@ -24,7 +24,7 @@ import {
   ResizablePanelGroup,
   Toaster,
 } from '@evidence-poc/desktop-ui-kit';
-import { useWorkspaceMcpBridge } from '../state/useMcpBridge';
+import { useMcpBridge } from '../state/useMcpBridge';
 import { useEditorSession } from '../state/useEditorSession';
 import { EditorCanvasStage } from './editor/EditorCanvasStage';
 import { EditorDetailsRail } from './editor/EditorDetailsRail';
@@ -98,13 +98,12 @@ const EditorWorkspace = ({
     navigation;
   const { sensors, diagnosticsStale, diagnostics, syncStatus, artifacts } =
     useEditorDiagnostics(state, liveModel.revision);
-  useWorkspaceMcpBridge({
+  useMcpBridge({
     project,
     session: state.session,
-    graph: state.graph,
-    document: state.document,
-    validation: state.validation,
     report: sensors.report,
+    getRevision: liveModel.getRevision,
+    commitMcpPatch: liveModel.commitMcpPatch,
   });
   const { commands, commandTargets, paletteOpen, setPaletteOpen } =
     useWorkspaceCommands(

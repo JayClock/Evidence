@@ -84,9 +84,20 @@ const sensors = (): McpSensorService & {
 };
 
 describe('createMcpRequestHandler', () => {
-  it('forwards renderer-bound calls verbatim', async () => {
+  it('sends reads to the editor and patches to the main-process writer', async () => {
     const seen: { method: string; payload: unknown }[] = [];
     const handler = createMcpRequestHandler({
+      applyModelPatch: async (patch) => {
+        seen.push({ method: 'main_commit', payload: patch });
+        return {
+          success: true,
+          appliedCommands: [patch.operator],
+          createdIds: [],
+          revision: 5,
+          undoable: true,
+          diagnostics: [],
+        };
+      },
       renderer: async (method, payload) => {
         seen.push({ method, payload });
 
@@ -111,7 +122,7 @@ describe('createMcpRequestHandler', () => {
 
     expect(seen.map((entry) => entry.method)).toEqual([
       'get_app_state',
-      'apply_model_patch',
+      'main_commit',
     ]);
     expect(seen[1]?.payload).toMatchObject({ rationale: '补充来源' });
   });
@@ -119,6 +130,9 @@ describe('createMcpRequestHandler', () => {
   it('runs the key data audit for the active project root', async () => {
     const service = sensors();
     const handler = createMcpRequestHandler({
+      applyModelPatch: async () => {
+        throw new Error('Unexpected MCP write');
+      },
       renderer: async () => appState(),
       delivery: deliveryService(),
       sensors: service,
@@ -133,6 +147,9 @@ describe('createMcpRequestHandler', () => {
 
   it('refuses sensor work when no project is open', async () => {
     const handler = createMcpRequestHandler({
+      applyModelPatch: async () => {
+        throw new Error('Unexpected MCP write');
+      },
       renderer: async () => ({
         ...appState(),
         activeProject: null,
@@ -151,6 +168,9 @@ describe('createMcpRequestHandler', () => {
     const captured: { x: number; y: number; width: number; height: number }[] =
       [];
     const handler = createMcpRequestHandler({
+      applyModelPatch: async () => {
+        throw new Error('Unexpected MCP write');
+      },
       renderer: async (method) =>
         method === 'get_capture_rect'
           ? { x: 24, y: 24, width: 320, height: 120 }
@@ -179,6 +199,9 @@ describe('createMcpRequestHandler', () => {
 
   it('reports an empty canvas instead of an empty image', async () => {
     const handler = createMcpRequestHandler({
+      applyModelPatch: async () => {
+        throw new Error('Unexpected MCP write');
+      },
       renderer: async () => null,
       delivery: deliveryService(),
       sensors: sensors(),
@@ -192,6 +215,9 @@ describe('createMcpRequestHandler', () => {
 
   it('rejects the removed replay method instead of returning an empty success', async () => {
     const handler = createMcpRequestHandler({
+      applyModelPatch: async () => {
+        throw new Error('Unexpected MCP write');
+      },
       renderer: async () => appState(),
       delivery: deliveryService(),
       sensors: sensors(),
@@ -206,6 +232,9 @@ describe('createMcpRequestHandler', () => {
   it('counts served calls', async () => {
     const calls: EvidenceMcpAppRequest['method'][] = [];
     const handler = createMcpRequestHandler({
+      applyModelPatch: async () => {
+        throw new Error('Unexpected MCP write');
+      },
       renderer: async () => appState(),
       delivery: deliveryService(),
       sensors: sensors(),

@@ -1,8 +1,10 @@
 import path from 'node:path';
+import { randomUUID } from 'node:crypto';
 import { ipcMain, type WebContents } from 'electron';
 import {
   EVIDENCE_AGENT_IPC_CHANNELS as channels,
   AgentTurnFocusSchema,
+  McpWriteInputSchema,
   type AgentActionResult,
   type AgentPromptInput,
   type AgentPromptResult,
@@ -10,6 +12,8 @@ import {
   type AgentSteerOutcome,
   type CanvasContextRegistration,
   type LiveModelInput,
+  type McpWriteSettlement,
+  type ModelPatchRequest,
   type PatchTransaction,
   type SensorTriggerInput,
 } from '@evidence-poc/desktop-contracts/agentIpc';
@@ -42,6 +46,10 @@ export const registerAgentIpc = ({
   sessionDirectoryFor,
 }: AgentIpcOptions = {}) => {
   const owners = new Map<string, Owner>();
+  const mcpWrites = new Map<
+    string,
+    { owner: Owner; patch: ModelPatchRequest }
+  >();
   const canonicalRoot = (rootPath: string) => {
     if (typeof rootPath !== 'string' || !path.isAbsolute(rootPath))
       throw new Error('无效的项目路径。');
@@ -116,6 +124,31 @@ export const registerAgentIpc = ({
           error: toMessage(error),
           transactions,
         };
+      }
+    },
+  );
+
+  ipcMain.handle(
+    channels.commitMcpPatch,
+    (event, value: unknown): McpWriteSettlement => {
+      try {
+        const input = McpWriteInputSchema.parse(value);
+        const pending = mcpWrites.get(input.ticket);
+        const owner = existingOwner(
+          event.sender,
+          canonicalRoot(input.rootPath),
+        );
+        if (
+          !pending ||
+          !owner ||
+          owner !== pending.owner ||
+          owner.editorId !== input.editorId
+        )
+          throw new Error('MCP 写入请求已失效或不属于当前窗口。');
+        mcpWrites.delete(input.ticket);
+        return owner.runtime.commitMcpPatch(pending.patch, input.revision);
+      } catch (error) {
+        return { success: false, error: toMessage(error) };
       }
     },
   );
@@ -196,12 +229,30 @@ export const registerAgentIpc = ({
   );
 
   return {
+    async requestMcpPatch<TResult>(
+      sender: WebContents,
+      patch: ModelPatchRequest,
+      authorize: (ticket: string) => Promise<TResult>,
+    ): Promise<TResult> {
+      const owner = [...owners.values()].find(
+        (entry) => entry.sender === sender && entry.editorId !== undefined,
+      );
+      if (!owner) throw new Error('当前画布尚未同步。');
+      const ticket = randomUUID();
+      mcpWrites.set(ticket, { owner, patch });
+      try {
+        return await authorize(ticket);
+      } finally {
+        mcpWrites.delete(ticket);
+      }
+    },
     resetModels: async () => {
       await Promise.all(
         [...owners.values()].map(({ runtime }) => runtime.resetModel()),
       );
     },
     dispose: () => {
+      mcpWrites.clear();
       for (const owner of owners.values()) owner.detach();
       for (const channel of Object.values(channels))
         ipcMain.removeHandler(channel);

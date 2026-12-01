@@ -148,9 +148,12 @@ const startApplication = async (): Promise<void> => {
 
       return active?.webContents ?? null;
     },
-    createHandler: ({ renderer, capture, onCall }) =>
+    applyModelPatch: (contents, patch, authorize) =>
+      agentIpc.requestMcpPatch(contents, patch, authorize),
+    createHandler: ({ renderer, applyModelPatch, capture, onCall }) =>
       createMcpRequestHandler({
         renderer,
+        applyModelPatch,
         capture,
         sensors: createMcpSensorService(),
         delivery: createMcpDeliveryService(),
