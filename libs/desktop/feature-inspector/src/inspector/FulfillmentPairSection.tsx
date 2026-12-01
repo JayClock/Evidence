@@ -17,7 +17,9 @@ export const FulfillmentPairSection = ({
   const pair = graph.fulfillmentPair(entity.id);
   const decisions = whatIfRulesForStep(graph, entity.id);
   const completionRules = decisions.filter(({ kind }) => kind === 'completion');
-  const confirmations = pair?.confirmations ?? [];
+  const results = pair
+    ? [...pair.confirmations, ...pair.confirmationRoles]
+    : [];
   const breachRules = decisions.filter(({ kind }) => kind === 'breach');
 
   return (
@@ -44,15 +46,17 @@ export const FulfillmentPairSection = ({
           ))
         )}
         <h4 className="font-medium text-secondary-foreground">对应完成凭证</h4>
-        {confirmations.length === 0 ? (
+        {results.length === 0 ? (
           <p className="text-muted-foreground">
             未声明结果端确认；确认凭证不是条件成立后自动生成的节点。
           </p>
         ) : (
           <ul className="flex flex-col gap-1">
-            {confirmations.map(({ id, label }) => (
+            {results.map(({ id, label, category }) => (
               <li key={id} className="wrap-anywhere text-secondary-foreground">
-                {label} · <code>{id}</code>
+                {label}
+                {category === 'role' ? '（凭证角色插槽）' : ''} ·{' '}
+                <code>{id}</code>
               </li>
             ))}
           </ul>

@@ -27,8 +27,10 @@ export interface FulfillmentPair {
   readonly contract: EvidenceEntityAST | null;
   /** The other party to the bilateral contract, opposite the request's right holder. */
   readonly obligorRoleRef?: string;
-  /** `fulfillment_confirmation` moments referencing the request. */
+  /** Same-context confirmations referencing the request directly or through another confirmation. */
   readonly confirmations: readonly EvidenceEntityAST[];
+  /** Same-context `role.evidence` sockets directly closing the request. */
+  readonly confirmationRoles: readonly RoleEntityAST[];
   /** `other_evidence` moments referencing the request or its confirmations. */
   readonly proofs: readonly EvidenceEntityAST[];
   readonly completionRules: readonly RuleAST[];
@@ -144,6 +146,51 @@ const isPrimaryReference = (edge: RelationshipAST): boolean =>
   edge.kind === 'references' &&
   (edge.flowKind === undefined || edge.flowKind === 'primary');
 
+/** Scope checks can additionally start from results named by the request's rules. */
+export function fulfillmentEndpoints(
+  graph: Pick<DomainGraph, 'getEntity' | 'incoming' | 'outgoing'>,
+  request: EvidenceEntityAST,
+  boundRefs: readonly string[] = [],
+) {
+  const confirmations = new Set<EvidenceEntityAST>();
+  const roles = new Set<RoleEntityAST>();
+  const collectIncoming = (id: string) => {
+    for (const edge of graph.incoming(id)) {
+      if (!isPrimaryReference(edge)) continue;
+      const source = graph.getEntity(edge.sourceRef);
+      if (
+        isFulfillmentConfirmation(source) &&
+        source.contextRef === request.contextRef
+      )
+        confirmations.add(source);
+    }
+  };
+  const collectRole = (target: EntityAST | undefined) => {
+    if (
+      isRoleEntity(target) &&
+      target.kind === 'evidence' &&
+      target.contextRef === request.contextRef
+    )
+      roles.add(target);
+  };
+  collectIncoming(request.id);
+  for (const edge of graph.outgoing(request.id)) {
+    if (isPrimaryReference(edge)) collectRole(graph.getEntity(edge.targetRef));
+  }
+  for (const ref of boundRefs) {
+    const target = graph.getEntity(ref);
+    if (
+      isFulfillmentConfirmation(target) &&
+      target.contextRef === request.contextRef
+    )
+      confirmations.add(target);
+    else collectRole(target);
+  }
+  // Set iteration visits newly discovered confirmations once, including in cyclic drafts.
+  for (const confirmation of confirmations) collectIncoming(confirmation.id);
+  return { confirmations: [...confirmations], confirmationRoles: [...roles] };
+}
+
 export function createDomainGraph(document: DomainModelDocument): DomainGraph {
   const entityById = new Map(
     document.entities.map((entity) => [entity.id, entity]),
@@ -163,6 +210,11 @@ export function createDomainGraph(document: DomainModelDocument): DomainGraph {
     document.relationships,
     (relationship) => relationship.targetRef,
   );
+  const adjacency = {
+    getEntity: (id: string) => entityById.get(id),
+    outgoing: (id: string) => outgoing.get(id) ?? [],
+    incoming: (id: string) => incoming.get(id) ?? [],
+  };
   const inContext = groupBy(document.entities, (entity) =>
     'contextRef' in entity ? entity.contextRef : undefined,
   );
@@ -204,29 +256,48 @@ export function createDomainGraph(document: DomainModelDocument): DomainGraph {
   const classifyConfirmation = (
     entity: EvidenceEntityAST,
   ): ClassifiedConfirmation => {
-    const requestEdges = (outgoing.get(entity.id) ?? []).filter(
-      (edge) =>
-        isPrimaryReference(edge) &&
-        isFulfillmentRequest(entityById.get(edge.targetRef)),
-    );
-    const incomingRequests = [
-      ...new Set(requestEdges.map((edge) => edge.targetRef)),
-    ]
-      .map((ref) => entityById.get(ref))
-      .filter(isFulfillmentRequest);
-    const shared =
-      incomingRequests.length > 1 ||
-      requestEdges.some(
-        (edge) =>
-          edge.targetCardinality !== undefined &&
-          edge.targetCardinality.max !== 1,
-      );
+    const requests = new Set<EvidenceEntityAST>();
+    const directRequestEdges: RelationshipAST[] = [];
+    const parentEdges: RelationshipAST[] = [];
+    const visited = new Set([entity]);
+    for (const current of visited) {
+      for (const edge of adjacency.outgoing(current.id)) {
+        if (!isPrimaryReference(edge)) continue;
+        const target = entityById.get(edge.targetRef);
+        if (
+          isFulfillmentRequest(target) &&
+          target.contextRef === entity.contextRef
+        ) {
+          requests.add(target);
+          if (current === entity) directRequestEdges.push(edge);
+        } else if (
+          isFulfillmentConfirmation(target) &&
+          target.contextRef === entity.contextRef
+        ) {
+          visited.add(target);
+          if (current === entity) parentEdges.push(edge);
+        }
+      }
+    }
+    // A direct request owns the write route even when another confirmation is its basis.
+    const direct = directRequestEdges.length > 0;
+    const edges = direct ? directRequestEdges : parentEdges;
+    const shared = direct
+      ? new Set(edges.map((edge) => edge.targetRef)).size > 1 ||
+        edges.some(
+          (edge) =>
+            edge.targetCardinality !== undefined &&
+            edge.targetCardinality.max !== 1,
+        )
+      : requests.size > 0 &&
+        (requests.size > 1 ||
+          edges.some((edge) => edge.targetCardinality?.max !== 1));
     const singleton =
-      requestEdges.length > 0 &&
-      requestEdges.every((edge) => edge.sourceCardinality?.max === 1);
+      requests.size > 0 &&
+      edges.every((edge) => edge.sourceCardinality?.max === 1);
     return {
       entity,
-      incomingRequests,
+      incomingRequests: [...requests],
       topologyKind: shared
         ? 'shared'
         : singleton
@@ -241,8 +312,9 @@ export function createDomainGraph(document: DomainModelDocument): DomainGraph {
       : undefined;
     const parties = contract?.roleRefs;
     const holder = request.responsibleRoleRef;
-    const confirmations = referencesTo(request.id).filter(
-      isFulfillmentConfirmation,
+    const { confirmations, confirmationRoles } = fulfillmentEndpoints(
+      adjacency,
+      request,
     );
     const proofSources = [request.id, ...confirmations.map(({ id }) => id)];
     const proofs = proofSources
@@ -264,6 +336,7 @@ export function createDomainGraph(document: DomainModelDocument): DomainGraph {
           ? parties.find((id) => id !== holder)
           : undefined,
       confirmations,
+      confirmationRoles,
       proofs,
       completionRules: document.rules.filter(
         (rule) => rule.kind === 'completion' && rulesBinding(rule, request.id),
@@ -320,7 +393,7 @@ export function createDomainGraph(document: DomainModelDocument): DomainGraph {
 
   return {
     document,
-    getEntity: (entityId) => entityById.get(entityId),
+    ...adjacency,
     getRule: (ruleId) => ruleById.get(ruleId),
     getRelationship: (relationshipId) => relationshipById.get(relationshipId),
     entities: () => document.entities,
@@ -329,8 +402,6 @@ export function createDomainGraph(document: DomainModelDocument): DomainGraph {
     attributesOf: (entityId) => entityById.get(entityId)?.attributes ?? [],
     attribute: (entityId, attributeName) =>
       findAttribute(entityById.get(entityId), attributeName),
-    outgoing: (objectId) => outgoing.get(objectId) ?? [],
-    incoming: (objectId) => incoming.get(objectId) ?? [],
     relatedIds: (objectId) => {
       const related = new Set<string>();
 

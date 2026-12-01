@@ -3,6 +3,36 @@ import { contractModel, link } from '../../tests/support/contractContexts.js';
 import { deriveContextMapGraph, orderContractContexts } from './contextMap.js';
 import { createDomainGraph } from './graph.js';
 
+it('counts a request closed by a local evidence socket exactly once', () => {
+  const model = contractModel('core', 'external');
+  model.entities.push({
+    type: 'entity',
+    category: 'evidence',
+    kind: 'fulfillment_request',
+    id: 'bill',
+    label: '收款',
+    contextRef: 'core',
+  });
+  const use = link('bill', 'core.socket');
+  model.relationships.push(
+    link('bill', 'external.socket'),
+    link('core.socket', 'bill'),
+    { ...use, flowKind: 'escalation' },
+  );
+  const count = () =>
+    deriveContextMapGraph(createDomainGraph(model)).clusters.find(
+      ({ id }) => id === 'core',
+    )!.counts.pairs;
+  expect(count()).toBe(0);
+  model.relationships.push(use, { ...use, id: 'duplicate' });
+  expect(
+    createDomainGraph(model)
+      .fulfillmentPair('bill')
+      ?.confirmationRoles.map(({ id }) => id),
+  ).toEqual(['core.socket']);
+  expect(count()).toBe(1);
+});
+
 it('traces both the placeholder and concrete providers of a capability', () => {
   const model = contractModel('core', 'external');
   model.entities.push({

@@ -1,6 +1,11 @@
 import { describe, expect, it } from 'vitest';
 
-import { strictValidateDomainModel } from '@evidence-poc/evidence-schema';
+import {
+  isFulfillmentConfirmation,
+  isFulfillmentRequest,
+  strictValidateDomainModel,
+} from '@evidence-poc/evidence-schema';
+import { link } from '../../tests/support/contractContexts.js';
 
 import {
   createDomainGraph,
@@ -372,6 +377,82 @@ describe('fulfillment pairs', () => {
 });
 
 describe('confirmation topology', () => {
+  it('traces shared results and proofs once without crossing contracts or exception edges', () => {
+    const model = createProcurementModel();
+    const payment = model.entities.find(isFulfillmentRequest)!;
+    const receipt = model.entities.find(isFulfillmentConfirmation)!;
+    const balance = { ...payment, id: 'request.balance' };
+    const otherReceipt = { ...receipt, id: 'confirmation.balance' };
+    const shared = { ...receipt, id: 'confirmation.posting' };
+    const foreign = {
+      ...receipt,
+      id: 'confirmation.external',
+      contextRef: 'context.external',
+    };
+    const exception = { ...receipt, id: 'confirmation.exception' };
+    model.entities.push(balance, otherReceipt, shared, foreign, exception);
+    model.relationships = model.relationships.filter(
+      ({ sourceRef }) => sourceRef !== 'evidence.bank-slip',
+    );
+    model.relationships.push(
+      link(otherReceipt.id, balance.id),
+      link(shared.id, receipt.id),
+      link(shared.id, otherReceipt.id),
+      link(receipt.id, shared.id),
+      link(foreign.id, shared.id),
+      { ...link(exception.id, shared.id), flowKind: 'escalation' },
+      link('evidence.bank-slip', shared.id),
+    );
+    const graph = createDomainGraph(model);
+    const pair = graph.fulfillmentPair(payment.id)!;
+    expect(pair.confirmations.map(({ id }) => id)).toEqual([
+      receipt.id,
+      shared.id,
+    ]);
+    expect(pair.proofs.map(({ id }) => id)).toEqual(['evidence.bank-slip']);
+    const classified = (id: string) =>
+      graph.fulfillmentConfirmations().find(({ entity }) => entity.id === id)!;
+    expect(classified(shared.id)).toMatchObject({
+      incomingRequests: [payment, balance],
+      topologyKind: 'shared',
+    });
+    expect(classified(receipt.id)).toMatchObject({
+      incomingRequests: [payment, balance],
+      topologyKind: 'exclusive_singleton',
+    });
+    expect(classified(foreign.id).incomingRequests).toEqual([]);
+    expect(classified(exception.id).incomingRequests).toEqual([]);
+  });
+
+  it.each([
+    [1, 1, 'exclusive_singleton'],
+    ['many', 1, 'exclusive_collection'],
+    [1, 'many', 'shared'],
+    [1, undefined, 'shared'],
+  ] as const)(
+    'classifies an indirect confirmation with maxima %s and %s as %s',
+    (source, target, topologyKind) => {
+      const model = createProcurementModel();
+      const receipt = model.entities.find(isFulfillmentConfirmation)!;
+      const child = { ...receipt, id: 'confirmation.item' };
+      model.entities.push(child);
+      model.relationships.push({
+        ...link(child.id, receipt.id),
+        sourceCardinality: { min: 0, max: source },
+        targetCardinality: target && { min: 1, max: target },
+      });
+      const graph = createDomainGraph(model);
+      expect(
+        graph
+          .fulfillmentConfirmations()
+          .find(({ entity }) => entity.id === child.id),
+      ).toMatchObject({
+        topologyKind,
+        incomingRequests: [{ id: 'request.payment' }],
+      });
+    },
+  );
+
   it.each([
     [1, 1, 'exclusive_singleton'],
     [3, 1, 'exclusive_collection'],

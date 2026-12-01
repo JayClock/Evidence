@@ -261,6 +261,17 @@ export const buildDeliveryRoutes = (
   const confirmationById = new Map(
     confirmations.map((entry) => [entry.entity.id, entry]),
   );
+  const ownedConfirmations = (
+    requestId: string,
+    kind: 'exclusive_collection' | 'exclusive_singleton',
+  ) =>
+    (graph.fulfillmentPair(requestId)?.confirmations ?? []).filter(({ id }) => {
+      const result = confirmationById.get(id);
+      return (
+        result?.topologyKind === kind &&
+        result.incomingRequests[0]?.id === requestId
+      );
+    });
   const roots = graph
     .entities()
     .filter(
@@ -490,10 +501,8 @@ export const buildDeliveryRoutes = (
       );
       const appended = pairs
         .filter(({ request }) => shapes.get(request.id) === 'singleton')
-        .flatMap(({ confirmations }) => confirmations)
-        .filter(
-          ({ id }) =>
-            confirmationById.get(id)?.topologyKind === 'exclusive_collection',
+        .flatMap(({ request }) =>
+          ownedConfirmations(request.id, 'exclusive_collection'),
         );
       const segments = createSegmentAllocator(
         [
@@ -816,13 +825,7 @@ export const buildDeliveryRoutes = (
     if (append && owner === parent.root)
       action = parent.appendSegments.segmentOf(id);
     if (!append) {
-      const siblings =
-        graph
-          .fulfillmentPair(request!.id)
-          ?.confirmations.filter(
-            ({ id }) =>
-              confirmationById.get(id)?.topologyKind === 'exclusive_singleton',
-          ) ?? [];
+      const siblings = ownedConfirmations(request!.id, 'exclusive_singleton');
       if (siblings.length > 1)
         action +=
           '/' +

@@ -9,11 +9,13 @@ import {
 } from '@evidence-poc/evidence-schema';
 
 import { readModelRoot } from '../../tests/support/modelRoot.js';
+import { contractModel, link } from '../../tests/support/contractContexts.js';
 import {
   ScopeSelectionError,
   completenessGaps,
   completenessFindings,
   completenessIssues,
+  fulfillmentResults,
   pairingGaps,
   referencesOf,
   readyScope,
@@ -120,6 +122,72 @@ describe('selectScope', () => {
 });
 
 describe('completenessGaps', () => {
+  it('follows primary confirmation chains from rule-bound results and accepts sockets only in the request direction', () => {
+    const model = contractModel('local', 'foreign');
+    const request: EvidenceEntityAST = {
+      type: 'entity',
+      category: 'evidence',
+      kind: 'fulfillment_request',
+      id: 'bill',
+      label: '收款',
+      contextRef: 'local',
+    };
+    const result: EvidenceEntityAST = {
+      ...request,
+      kind: 'fulfillment_confirmation',
+      id: 'receipt',
+    };
+    model.entities.push(
+      request,
+      result,
+      { ...result, id: 'posting' },
+      { ...result, id: 'external', contextRef: 'foreign' },
+    );
+    model.relationships.push(
+      link('local.socket', 'bill'),
+      link('bill', 'foreign.socket'),
+      { ...link('bill', 'local.socket'), flowKind: 'escalation' },
+      link('posting', 'receipt'),
+      link('receipt', 'posting'),
+      link('external', 'posting'),
+    );
+    expect(fulfillmentResults(model, 'bill')).toEqual({
+      confirmations: [],
+      roles: [],
+    });
+    model.relationships.push({
+      ...link('bill', 'local.socket'),
+      flowKind: 'primary',
+    });
+    model.rules.push({
+      type: 'rule',
+      kind: 'completion',
+      id: 'rule.post',
+      label: '到账',
+      description: '核对到账',
+      contextRef: 'local',
+      bindings: { bill: { ref: 'bill' }, receipt: { ref: 'receipt' } },
+      expression: 'bill != null && receipt != null',
+      resultType: 'bool',
+    });
+    expect(fulfillmentResults(model, 'bill')).toMatchObject({
+      confirmations: [{ id: 'posting' }, { id: 'receipt' }],
+      roles: [{ id: 'local.socket' }],
+    });
+    expect(
+      completenessFindings(model)
+        .filter(({ message }) => message.includes('must be associated'))
+        .map(({ entityRef }) => entityRef),
+    ).toEqual(['external']);
+    model.rules = [];
+    expect(
+      completenessFindings(model).some(
+        ({ entityRef, message }) =>
+          entityRef === 'bill' && message.includes('must be associated'),
+      ),
+    ).toBe(false);
+  });
+
   it.each(EVIDENCE_KINDS)(
     'requires each canonical time before handing off %s',
     (kind) => {

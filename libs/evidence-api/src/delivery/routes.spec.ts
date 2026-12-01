@@ -76,6 +76,41 @@ describe('buildDeliveryRoutes', () => {
     );
   });
 
+  it('keeps direct write addresses when a confirmation cites another pair as its basis', async () => {
+    const document = await model();
+    const receiptEdge = document.relationships.find(
+      ({ id }) => id === 'relation.payment-request-precedes-confirmation',
+    )!;
+    const receipt = document.entities.find(
+      ({ id }) => id === receiptEdge.sourceRef,
+    )!;
+    const bill = document.entities.find(
+      ({ id }) => id === receiptEdge.targetRef,
+    )!;
+    document.entities.push(
+      { ...receipt, id: 'confirmation.balance' },
+      { ...bill, id: 'request.balance' },
+    );
+    document.relationships.push({
+      ...receiptEdge,
+      id: 'balance-confirms',
+      sourceRef: 'confirmation.balance',
+      targetRef: 'request.balance',
+    });
+    const payments = () =>
+      buildDeliveryRoutes(document)
+        .filter(({ purpose }) => purpose === 'confirm')
+        .map(({ id, path }) => [id, path]);
+    const original = payments();
+    document.relationships.unshift({
+      ...receiptEdge,
+      id: 'balance-cites-payment',
+      sourceRef: 'confirmation.balance',
+      targetRef: receipt.id,
+    });
+    expect(payments()).toEqual(original);
+  });
+
   it('creates one shared resource and traces it from each request item', async () => {
     const routes = buildDeliveryRoutes(await sharedConfirmationModel()).filter(
       ({ entityRef }) => entityRef === 'confirmation.payment',

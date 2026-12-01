@@ -1,3 +1,8 @@
+import {
+  createDomainGraph,
+  fulfillmentEndpoints,
+  type DomainGraph,
+} from '../../model/graph.js';
 import { breachFlowGaps } from '../breachFlow.js';
 import {
   canonicalTimeAttributeName,
@@ -51,7 +56,7 @@ export const completenessFindings = (
   };
   const confirmations = new Set<string>();
 
-  const byId = new Map(model.entities.map((entity) => [entity.id, entity]));
+  const graph = createDomainGraph(model);
 
   for (const entity of model.entities) {
     if (
@@ -72,7 +77,7 @@ export const completenessFindings = (
         const context =
           entity.contextRef === undefined
             ? undefined
-            : byId.get(entity.contextRef);
+            : graph.getEntity(entity.contextRef);
         if (
           context?.category === 'context' &&
           !context.rootRefs?.includes(entity.id)
@@ -112,7 +117,7 @@ export const completenessFindings = (
       entity.kind === 'fulfillment_request' &&
       entity.contextRef !== undefined
     ) {
-      const context = byId.get(entity.contextRef);
+      const context = graph.getEntity(entity.contextRef);
       const root =
         context?.category === 'context' ? context.rootRefs?.[0] : undefined;
       if (
@@ -129,7 +134,7 @@ export const completenessFindings = (
           ': Fulfillment Request requires a direct reference to its root Contract',
         );
     }
-    const pair = fulfillmentResults(model, entity.id);
+    const pair = scopedFulfillmentResults(graph, entity.id);
 
     if (pair.confirmations.length === 0 && pair.roles.length === 0) {
       add(
@@ -174,82 +179,35 @@ export const completenessIssues = (
 export const fulfillmentResults = (
   model: DomainModelDocument,
   requestId: string,
-): { confirmations: readonly EntityAST[]; roles: readonly EntityAST[] } => {
-  const entities = new Map(
-    model.entities.map((entity) => [entity.id, entity] as const),
+): { confirmations: readonly EntityAST[]; roles: readonly EntityAST[] } =>
+  scopedFulfillmentResults(createDomainGraph(model), requestId);
+
+const scopedFulfillmentResults = (graph: DomainGraph, requestId: string) => {
+  const request = graph.getEntity(requestId);
+  if (!isFulfillmentRequest(request)) return { confirmations: [], roles: [] };
+  const boundRefs = graph
+    .rulesReferencing(requestId)
+    .filter(
+      (rule) =>
+        rule.contextRef === request.contextRef &&
+        (rule.kind === 'completion' || rule.kind === 'breach'),
+    )
+    .flatMap((rule) =>
+      Object.values(rule.bindings).flatMap((binding) =>
+        'ref' in binding ? [binding.ref] : [],
+      ),
+    );
+  const { confirmations, confirmationRoles } = fulfillmentEndpoints(
+    graph,
+    request,
+    boundRefs,
   );
-  const request = entities.get(requestId);
-
-  if (request === undefined || !('contextRef' in request)) {
-    return { confirmations: [], roles: [] };
-  }
-
-  const contextId = request.contextRef;
-  const confirmationIds = new Set<string>();
-  const roleIds = new Set<string>();
-
-  const consider = (ref: string | undefined): void => {
-    if (ref === undefined || ref === requestId) {
-      return;
-    }
-
-    const other = entities.get(ref);
-
-    if (other === undefined || !('contextRef' in other)) {
-      return;
-    }
-    if (other.contextRef !== contextId) {
-      return;
-    }
-
-    const signature = entitySignature(other);
-
-    if (signature === 'evidence.fulfillment_confirmation') {
-      confirmationIds.add(ref);
-    } else if (signature === 'role.evidence') {
-      roleIds.add(ref);
-    }
+  const byId = (a: EntityAST, b: EntityAST) =>
+    a.id < b.id ? -1 : a.id > b.id ? 1 : 0;
+  return {
+    confirmations: confirmations.sort(byId),
+    roles: confirmationRoles.sort(byId),
   };
-
-  for (const relationship of model.relationships) {
-    if (
-      relationship.kind === 'references' &&
-      relationship.targetRef === requestId
-    ) {
-      consider(relationship.sourceRef);
-    }
-  }
-
-  for (const rule of model.rules) {
-    if (rule.contextRef !== contextId) {
-      continue;
-    }
-    if (rule.kind !== 'completion' && rule.kind !== 'breach') {
-      continue;
-    }
-
-    const bindings = Object.values(rule.bindings);
-
-    if (
-      !bindings.some((binding) => 'ref' in binding && binding.ref === requestId)
-    ) {
-      continue;
-    }
-
-    bindings.forEach((binding) => {
-      if ('ref' in binding) {
-        consider(binding.ref);
-      }
-    });
-  }
-
-  const sorted = (ids: ReadonlySet<string>): EntityAST[] =>
-    [...ids]
-      .sort()
-      .map((id) => entities.get(id))
-      .filter((entity): entity is EntityAST => entity !== undefined);
-
-  return { confirmations: sorted(confirmationIds), roles: sorted(roleIds) };
 };
 
 /**

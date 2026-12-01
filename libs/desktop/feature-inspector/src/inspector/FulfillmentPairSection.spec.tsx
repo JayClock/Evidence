@@ -15,6 +15,34 @@ const setup = (document: DomainModelDocument) => {
 };
 
 describe('FulfillmentPairSection', () => {
+  it('lists an evidence socket when it is the only declared result', () => {
+    const document = createDesktopFixture();
+    document.relationships = document.relationships.filter(
+      ({ targetRef }) => targetRef !== 'evidence.request',
+    );
+    document.entities.push({
+      type: 'entity',
+      category: 'role',
+      kind: 'evidence',
+      id: 'role.receipt',
+      label: '到账确认',
+      contextRef: 'context.procurement',
+    });
+    document.relationships.push({
+      type: 'relationship',
+      id: 'relation.receipt',
+      kind: 'references',
+      label: '到账依据',
+      sourceRef: 'evidence.request',
+      targetRef: 'role.receipt',
+    });
+    const region = setup(document);
+    expect(region.getByRole('listitem')).toHaveTextContent(
+      '到账确认（凭证角色插槽）',
+    );
+    expect(region.queryByText(/未声明结果端确认/)).toBeNull();
+  });
+
   it('separates missing rules from declared confirmation evidence', () => {
     const region = setup({ ...createDesktopFixture(), rules: [] });
     expect(region.getByText('未声明完成规则')).toBeVisible();

@@ -165,7 +165,9 @@ const limitationsOf = (
   const limitations: string[] = [];
   const withoutConfirmation = graph
     .fulfillmentPairs()
-    .filter((pair) => pair.confirmations.length === 0);
+    .filter(
+      (pair) => pair.confirmations.length + pair.confirmationRoles.length === 0,
+    );
 
   for (const pair of withoutConfirmation) {
     limitations.push(`${pair.request.id} 没有履约确认，未生成确认回调接口。`);

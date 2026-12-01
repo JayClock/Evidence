@@ -213,6 +213,7 @@ export const inspectModelHealth = (graph: DomainGraph): ModelHealthReport => {
   for (const {
     request,
     confirmations,
+    confirmationRoles,
     proofs,
     breachRules,
   } of graph.fulfillmentPairs()) {
@@ -246,7 +247,10 @@ export const inspectModelHealth = (graph: DomainGraph): ModelHealthReport => {
       check('missing_breach_rule', request, !breachRules.length, story);
     for (const confirmation of confirmations)
       linkedConfirmations.add(confirmation.id);
-    if (confirmations.length > 0 && evidenceInContract(request))
+    if (
+      (confirmations.length > 0 || confirmationRoles.length > 0) &&
+      evidenceInContract(request)
+    )
       check(
         'missing_subject_matter',
         request,

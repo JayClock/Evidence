@@ -119,6 +119,19 @@ const ids = (report: ReturnType<typeof scan>) =>
   report.issues.map(({ id }) => id);
 
 describe('8X Flow health advisories', () => {
+  it('checks the subject of a socket-closed request and recognizes indirect confirmations', () => {
+    const socket = role('role.payment', 'evidence', contractContext.id);
+    const child = { ...result, id: 'confirmation.posting' };
+    const entities = [contractContext, request, socket, result, child];
+    const uses = edge(request.id, socket.id);
+    const report = ids(scan(entities, [uses]));
+    expect(report).toContain(`missing_subject_matter:${request.id}`);
+    expect(report).toContain(`unbound_role_socket:${socket.id}`);
+    expect(
+      ids(scan(entities, [uses, binding, edge(child.id, result.id)])),
+    ).not.toContain(`unpaired_fulfillment_stub:${child.id}`);
+  });
+
   it('flags a request window missing its deadline', () => {
     expect(ids(scan([{ ...request, attributes: [time('start')] }]))).toContain(
       `temporal_semantic_mismatch:${request.id}`,
