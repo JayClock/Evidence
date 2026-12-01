@@ -1,10 +1,16 @@
-import { Fragment, useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import type { EntityAST, TimeRole } from '@evidence-poc/evidence-schema';
 import {
   buildKeyDataLedger,
   type DomainGraph,
 } from '@evidence-poc/evidence-model-core';
-import { cn } from '@evidence-poc/desktop-ui-kit';
+import {
+  Button,
+  cn,
+  Collapsible,
+  CollapsibleTrigger,
+  CollapsibleContent,
+} from '@evidence-poc/desktop-ui-kit';
 import { ApiFieldBadge } from './ApiFieldBadge';
 import { DerivedRuleSection } from './DerivedRuleSection';
 import { KeyDataProvenanceView } from './KeyDataProvenanceView';
@@ -59,14 +65,16 @@ export const AttributeDataGrid = ({
           {decisionOwed > 0 ? ` · ${decisionOwed} 项依据待确认` : ''}
         </span>
         {onOpenStudio !== undefined && attributes.length > 0 ? (
-          <button
+          <Button
+            size="xs"
+            variant="outline"
             type="button"
             onClick={onOpenStudio}
             className="rounded border border-border px-1.5 py-0.5 hover:border-primary hover:text-foreground"
             title="查看核心要素台账（Alt+L）"
           >
             ⛶ 要素台账
-          </button>
+          </Button>
         ) : null}
       </div>
       {attributes.length === 0 ? (
@@ -88,53 +96,58 @@ export const AttributeDataGrid = ({
                 </th>
               </tr>
             </thead>
-            <tbody>
-              {attributes.map((attribute) => {
-                const {
-                  name,
-                  label,
-                  required,
-                  timeRole,
-                  derivedByRuleRef,
-                  keyData,
-                  meaning,
-                  valueType,
-                } = attribute;
-                const open = expanded.has(name);
-                const selected = name === selectedAttribute;
-                return (
-                  <Fragment key={name}>
+            {attributes.map((attribute) => {
+              const {
+                name,
+                label,
+                required,
+                timeRole,
+                derivedByRuleRef,
+                keyData,
+                meaning,
+                valueType,
+              } = attribute;
+              const open = expanded.has(name);
+              const selected = name === selectedAttribute;
+              return (
+                <Collapsible
+                  key={name}
+                  asChild
+                  open={open}
+                  onOpenChange={(nextOpen) =>
+                    setExpanded((current) => {
+                      const next = new Set(current);
+                      if (nextOpen) next.add(name);
+                      else next.delete(name);
+                      return next;
+                    })
+                  }
+                >
+                  <tbody>
                     <tr
                       data-attribute-name={name}
                       ref={selected ? selectedRow : undefined}
                       aria-current={selected || undefined}
                       className={cn(
                         'border-t border-border/70 align-top',
-                        selected
-                          ? 'bg-accent'
-                          : open && 'bg-background',
+                        selected ? 'bg-accent' : open && 'bg-background',
                       )}
                     >
                       <th scope="row" className="px-1.5 py-1 font-normal">
-                        <button
-                          type="button"
-                          aria-label={`${name} ${open ? '收起' : '展开'}`}
-                          aria-expanded={open}
-                          onClick={() =>
-                            setExpanded((current) => {
-                              const next = new Set(current);
-                              if (next.has(name)) next.delete(name);
-                              else next.add(name);
-                              return next;
-                            })
-                          }
-                          className="flex min-h-6 w-full items-center gap-1 text-left text-foreground hover:text-primary"
-                        >
-                          <span aria-hidden="true" className="shrink-0">
-                            {open ? '▼' : '▶'}
-                          </span>
-                          <code className="wrap-anywhere">{name}</code>
-                        </button>
+                        <CollapsibleTrigger asChild>
+                          <Button
+                            type="button"
+                            variant="ghost"
+                            size="xs"
+                            aria-label={`${name} ${open ? '收起' : '展开'}`}
+                            className="flex min-h-6 w-full items-center gap-1 text-left text-foreground hover:text-primary"
+                          >
+                            <span aria-hidden="true" className="shrink-0">
+                              {open ? '▼' : '▶'}
+                            </span>
+                            <code className="wrap-anywhere">{name}</code>
+                          </Button>
+                        </CollapsibleTrigger>
                         <div className="flex flex-wrap items-center gap-1">
                           <ApiFieldBadge
                             attribute={attribute}
@@ -164,7 +177,7 @@ export const AttributeDataGrid = ({
                         {keyData === true ? '核心' : '—'}
                       </td>
                     </tr>
-                    {open ? (
+                    <CollapsibleContent asChild>
                       <tr>
                         <td
                           colSpan={3}
@@ -188,11 +201,11 @@ export const AttributeDataGrid = ({
                           </div>
                         </td>
                       </tr>
-                    ) : null}
-                  </Fragment>
-                );
-              })}
-            </tbody>
+                    </CollapsibleContent>
+                  </tbody>
+                </Collapsible>
+              );
+            })}
           </table>
         </div>
       )}

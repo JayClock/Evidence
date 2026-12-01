@@ -94,7 +94,7 @@ describe('Pi model onboarding integration', () => {
     expect(api.story.enrichStep).toHaveBeenCalledWith(
       expect.objectContaining({ cacheOnly: true }),
     );
-    const factsOnly = screen.getByRole('checkbox', { name: '仅模型事实' });
+    const factsOnly = screen.getByRole('switch', { name: '仅模型事实' });
     fireEvent.click(factsOnly);
     expect(factsOnly).toBeChecked();
     expect(api.story.enrichStep).toHaveBeenCalledOnce();

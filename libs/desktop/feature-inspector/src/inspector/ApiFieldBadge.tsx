@@ -28,7 +28,7 @@ export const ApiFieldBadge = ({
     <span
       aria-label={`${attribute.name} API 字段：${label}`}
       title={title}
-      className={`rounded px-1 text-[8px] ${field.reason === 'derived' ? 'bg-purple-50 text-purple-700' : field.reason === 'service-time' ? 'bg-green-50 text-green-700' : 'bg-slate-100 text-slate-600'}`}
+      className={`rounded px-1 text-[8px] ${field.reason === 'derived' ? 'bg-info-subtle text-info' : field.reason === 'service-time' ? 'bg-success-subtle text-success' : 'bg-muted text-secondary-foreground'}`}
     >
       {field.reason === 'derived'
         ? '🔒 '

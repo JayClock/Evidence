@@ -1,3 +1,4 @@
+import { chooseOption } from '@evidence-poc/desktop-testing/select';
 import { useState } from 'react';
 import { fireEvent, render, screen, within } from '@testing-library/react';
 import { afterEach, expect, it, vi } from 'vitest';
@@ -53,7 +54,7 @@ it('follows each story visit to its own wire example, including equal step IDs i
   fireEvent.click(stories.getByRole('button', { name: '逾期退款' }));
   const late = within(spine.getByRole('list', { name: '逾期退款的 API 步骤' }));
   fireEvent.click(late.getByRole('button', { name: /#4/ }));
-  expect(evidence.getByRole('combobox')).toHaveValue('late#3');
+  expect(evidence.getByRole('combobox')).toHaveTextContent('late#3');
   expect(evidence.getByLabelText('HAL 响应体')).toHaveTextContent('30');
   fireEvent.click(
     within(inspector().getByRole('group', { name: '所属业务流' })).getByRole(
@@ -73,10 +74,10 @@ it('follows each story visit to its own wire example, including equal step IDs i
   expect(
     denied.getByRole('button', { name: /#4.*负向拒绝 · 409/ }),
   ).toHaveAttribute('aria-current', 'step');
-  expect(
-    evidence.getByRole('option', { name: /负向拒绝 · 409 · denied#1/ }),
-  ).toBeInTheDocument();
-  expect(evidence.getByRole('combobox')).toHaveValue('denied#1');
+  expect(evidence.getByRole('combobox')).toHaveTextContent(
+    /负向拒绝 · 409 · denied#1/,
+  );
+  expect(evidence.getByRole('combobox')).toHaveTextContent('denied#1');
   expect(
     JSON.parse(evidence.getByLabelText('拒绝响应体').textContent!),
   ).toEqual({ error: 'REFUND_CLOSED' });
@@ -84,11 +85,11 @@ it('follows each story visit to its own wire example, including equal step IDs i
     days: 0,
   });
   fireEvent.click(denied.getByRole('button', { name: /#3.*继承步/ }));
-  expect(evidence.getByRole('combobox')).toHaveValue('late#1');
-  fireEvent.click(spine.getByRole('button', { name: '仅看异常分支' }));
+  expect(evidence.getByRole('combobox')).toHaveTextContent('late#1');
+  fireEvent.click(spine.getByRole('radio', { name: '仅看异常分支' }));
   expect(denied.getAllByRole('button')).toHaveLength(1);
-  expect(evidence.getByRole('combobox')).toHaveValue('denied#1');
-  fireEvent.click(spine.getByRole('button', { name: '仅看阻断项' }));
+  expect(evidence.getByRole('combobox')).toHaveTextContent('denied#1');
+  fireEvent.click(spine.getByRole('radio', { name: '仅看阻断项' }));
   fireEvent.click(denied.getByRole('button', { name: /#5.*未绑定路由/ }));
   expect(
     screen.getByText('requires exactly one modeled POST route'),
@@ -156,7 +157,7 @@ it('reviews separate contract sections in business order and follows HAL links b
     'aria-current',
     'true',
   );
-  fireEvent.click(spine.getByRole('button', { name: '仅看阻断项' }));
+  fireEvent.click(spine.getByRole('radio', { name: '仅看阻断项' }));
   expect(trade.getByRole('button', { name: /发起退款/ })).toBeVisible();
   expect(
     spine
@@ -180,9 +181,7 @@ it('follows remedies through contract ownership, examples, field changes and HAL
   expect(inspector().getByText('GET /refund')).toBeVisible();
   fireEvent.click(inspector().getByRole('button', { name: '定位到画布实体' }));
   expect(focus).toHaveBeenCalledWith('refund');
-  fireEvent.change(evidence.getByRole('combobox', { name: '命名示例' }), {
-    target: { value: 'late#3' },
-  });
+  chooseOption(evidence.getByRole('combobox', { name: '命名示例' }), /late#3/);
   expect(
     JSON.parse(evidence.getByLabelText('HAL 响应体').textContent!),
   ).toMatchObject({ amount: 30, _links: { self: { href: '/refund' } } });
@@ -207,14 +206,14 @@ it('follows remedies through contract ownership, examples, field changes and HAL
 
 it('filters nested branches, changed operations and blockers while retaining the originating request', () => {
   const { spine, inspector } = show();
-  fireEvent.click(spine.getByRole('button', { name: '仅看异常分支' }));
+  fireEvent.click(spine.getByRole('radio', { name: '仅看异常分支' }));
   expect(spine.getByText('发起发货')).toBeVisible();
   expect(spine.queryByRole('button', { name: /发起付款/ })).toBeNull();
   fireEvent.click(spine.getByRole('button', { name: /登记仲裁移交/ }));
   expect(inspector().getByText('仲裁')).toBeVisible();
   expect(inspector().getByText('退款仍未到账')).toBeVisible();
   for (const filter of ['仅看本次变更', '仅看阻断项']) {
-    fireEvent.click(spine.getByRole('button', { name: filter }));
+    fireEvent.click(spine.getByRole('radio', { name: filter }));
     expect(spine.queryByRole('button', { name: /登记仲裁移交/ })).toBeNull();
     expect(
       inspector().getByRole('heading', { name: '发起退款' }),
@@ -224,7 +223,7 @@ it('filters nested branches, changed operations and blockers while retaining the
     inspector().getByRole('button', { name: 'POST 登记退款结果' }),
   );
   expect(
-    spine.getByRole('button', { name: '全部', pressed: true }),
+    spine.getByRole('radio', { name: '全部', checked: true }),
   ).toBeVisible();
   expect(
     inspector().getByRole('heading', { name: '登记退款结果' }),

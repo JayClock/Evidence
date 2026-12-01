@@ -22,14 +22,19 @@ import {
   type StoryStepAST,
 } from '@evidence-poc/evidence-schema';
 import {
+  SelectField,
+  SelectItem,
+  Label,
+  Input,
+  Button,
+  Checkbox,
+  Textarea,
   Dialog,
   DialogContent,
   DialogTitle,
   DialogDescription,
 } from '@evidence-poc/desktop-ui-kit';
 
-const fieldClass =
-  'rounded border border-border bg-surface px-2 py-1 text-[12px]';
 const message = (error: unknown) =>
   error instanceof Error ? error.message : String(error);
 const parseField = (value: string, type: string): unknown => {
@@ -288,14 +293,15 @@ export const ScenarioStudioModal = ({
           </DialogDescription>
         </header>
         <div className="space-y-2 border-b p-3">
-          <label>
+          <Label>
             当前场景{' '}
-            <select
+            <SelectField
+              placeholder="尚无场景，请创建"
               aria-label="当前推演场景"
-              className={fieldClass}
+              disabled={!allFlows.length}
               value={flow}
-              onChange={(e) => {
-                setFlow(e.target.value);
+              onValueChange={(nextValue) => {
+                setFlow(nextValue);
                 setPendingTitle('');
                 setInput(undefined);
                 setSelected(0);
@@ -303,64 +309,59 @@ export const ScenarioStudioModal = ({
               }}
             >
               {!allFlows.length ? (
-                <option value="">尚无场景，请创建</option>
+                <SelectItem value="">尚无场景，请创建</SelectItem>
               ) : null}
               {allFlows.map((f) => (
-                <option key={f} value={f}>
+                <SelectItem key={f} value={f}>
                   {base.stories.find((story) => story.id === f)?.title ??
                     pendingTitle}
-                </option>
+                </SelectItem>
               ))}
-            </select>
-          </label>
-          <input
+            </SelectField>
+          </Label>
+          <Input
             aria-label="新场景名称"
-            className={`${fieldClass} ml-2`}
+            className="ml-2"
             value={newName}
             onChange={(e) => setNewName(e.target.value)}
             placeholder="例如：超时未付款"
           />
-          <button
-            type="button"
-            className={`${fieldClass} ml-2`}
-            onClick={() => create(false)}
-          >
+          <Button type="button" className="ml-2" onClick={() => create(false)}>
             创建空白场景
-          </button>
-          <button
+          </Button>
+          <Button
             type="button"
-            className={`${fieldClass} ml-2`}
+            className="ml-2"
             disabled={!flows.includes(flow)}
             onClick={() => create(true)}
           >
             复制当前场景
-          </button>
-          <label className="ml-2">
+          </Button>
+          <Label className="ml-2">
             场景类型{' '}
-            <select
+            <SelectField
               aria-label="场景类型"
-              className={fieldClass}
               disabled={!items.length}
               value={story?.kind ?? 'primary'}
-              onChange={(event) => {
+              onValueChange={(nextValue) => {
                 if (story)
                   apply(flow, items, {
                     ...story,
-                    kind: event.target.value as DomainStoryAST['kind'],
+                    kind: nextValue as DomainStoryAST['kind'],
                   });
               }}
             >
               {Object.entries(STORY_KIND_LABELS).map(([id, label]) => (
-                <option
+                <SelectItem
                   key={id}
                   value={id}
                   disabled={id === 'breach_branch' && !story?.forkedFrom}
                 >
                   {label}
-                </option>
+                </SelectItem>
               ))}
-            </select>
-          </label>
+            </SelectField>
+          </Label>
         </div>
         <div className="grid min-h-0 flex-1 grid-cols-[200px_1fr_280px] overflow-auto text-[12px]">
           <aside className="space-y-2 border-r p-3">
@@ -378,37 +379,37 @@ export const ScenarioStudioModal = ({
               </details>
             )}
             {items.map((entry, i) => (
-              <button
+              <Button
                 key={entry.id}
                 type="button"
                 aria-pressed={i === selected}
-                className={`${fieldClass} block w-full text-left`}
+                className="w-full justify-start aria-pressed:bg-accent"
                 onClick={() => setSelected(i)}
               >
                 {stepLabel(entry)}
-              </button>
+              </Button>
             ))}
-            <label>
+            <Label>
               添加业务操作
-              <select
+              <SelectField
+                placeholder="选择单据"
                 aria-label="添加业务操作"
-                className={`${fieldClass} w-full`}
+                className="w-full"
                 value={entityRef}
-                onChange={(e) => setEntityRef(e.target.value)}
+                onValueChange={setEntityRef}
               >
-                <option value="">选择单据</option>
+                <SelectItem value="">选择单据</SelectItem>
                 {base.entities
                   .filter((e) => e.category === 'evidence')
                   .map((e) => (
-                    <option key={e.id} value={e.id}>
+                    <SelectItem key={e.id} value={e.id}>
                       {e.label}
-                    </option>
+                    </SelectItem>
                   ))}
-              </select>
-            </label>
-            <button
+              </SelectField>
+            </Label>
+            <Button
               type="button"
-              className={fieldClass}
               disabled={!flow || !entityRef}
               onClick={() => {
                 const chosen = routes.values.find(
@@ -436,7 +437,7 @@ export const ScenarioStudioModal = ({
               }}
             >
               添加步骤
-            </button>
+            </Button>
             {routes.error ? (
               <p role="alert">无法投影操作：{routes.error}</p>
             ) : null}
@@ -448,10 +449,9 @@ export const ScenarioStudioModal = ({
               </p>
             ) : (
               <>
-                <label className="block">
+                <Label className="block">
                   业务动作
-                  <input
-                    className={fieldClass}
+                  <Input
                     aria-label="业务动作"
                     value={item.activity}
                     onChange={(e) =>
@@ -460,34 +460,33 @@ export const ScenarioStudioModal = ({
                       })
                     }
                   />
-                </label>
-                <label className="block">
+                </Label>
+                <Label className="block">
                   承接角色
-                  <select
-                    className={fieldClass}
+                  <SelectField
+                    placeholder="无"
                     aria-label="承接角色"
                     value={item.targetActorRef ?? ''}
-                    onChange={(e) =>
+                    onValueChange={(nextValue) =>
                       patch((step) => {
-                        if (e.target.value)
-                          step.targetActorRef = e.target.value;
+                        if (nextValue) step.targetActorRef = nextValue;
                         else delete step.targetActorRef;
                       })
                     }
                   >
-                    <option value="">无</option>
+                    <SelectItem value="">无</SelectItem>
                     {roles.map((role) => (
-                      <option key={role.id} value={role.id}>
+                      <SelectItem key={role.id} value={role.id}>
                         {role.label}
-                      </option>
+                      </SelectItem>
                     ))}
-                  </select>
-                </label>
-                <label className="block">
+                  </SelectField>
+                </Label>
+                <Label className="block">
                   业务背景
-                  <textarea
+                  <Textarea
                     aria-label="业务背景"
-                    className={`${fieldClass} w-full`}
+                    className="w-full"
                     value={item.description ?? ''}
                     onChange={(e) =>
                       patch((x) => {
@@ -496,11 +495,11 @@ export const ScenarioStudioModal = ({
                       })
                     }
                   />
-                </label>
-                <label className="block">
+                </Label>
+                <Label className="block">
                   业务时刻（含时区）
-                  <input
-                    className={`${fieldClass} w-full`}
+                  <Input
+                    className="w-full"
                     aria-label="业务时刻"
                     placeholder="2026-01-01T10:00:00Z"
                     value={item.asOf ?? ''}
@@ -510,16 +509,16 @@ export const ScenarioStudioModal = ({
                       })
                     }
                   />
-                </label>
-                <label className="block">
+                </Label>
+                <Label className="block">
                   操作角色
-                  <select
-                    className={`${fieldClass} w-full`}
+                  <SelectField
+                    className="w-full"
                     aria-label="操作角色"
                     value={item.actorRef ?? ''}
-                    onChange={(e) =>
+                    onValueChange={(nextValue) =>
                       patch((x) => {
-                        x.actorRef = e.target.value;
+                        x.actorRef = nextValue;
                       })
                     }
                   >
@@ -531,17 +530,16 @@ export const ScenarioStudioModal = ({
                           : allowedCallerRoleRefs(route)),
                       ]),
                     ].map((ref) => (
-                      <option key={ref} value={ref}>
+                      <SelectItem key={ref} value={ref}>
                         {base.entities.find((e) => e.id === ref)?.label ?? ref}
-                      </option>
+                      </SelectItem>
                     ))}
-                  </select>
-                </label>
-                <label className="block">
+                  </SelectField>
+                </Label>
+                <Label className="block">
                   预期 HTTP 状态（仅声明）
-                  <input
+                  <Input
                     aria-label="预期HTTP状态"
-                    className={fieldClass}
                     type="number"
                     min="200"
                     max="599"
@@ -559,27 +557,26 @@ export const ScenarioStudioModal = ({
                       })
                     }
                   />
-                </label>
+                </Label>
                 <fieldset className="space-y-1">
                   <legend>前置凭证（明确选择，不猜测业务顺序）</legend>
                   {prerequisites.map(({ ref, label }) => (
-                    <label key={ref} className="block">
-                      <input
-                        type="checkbox"
+                    <Label key={ref} className="block">
+                      <Checkbox
                         checked={(item.basedOn ?? []).some(
                           (key) => key === ref || key === flow + '#' + ref,
                         )}
-                        onChange={(event) =>
+                        onCheckedChange={(checked) =>
                           patch((s) => {
                             s.basedOn = (s.basedOn ?? []).filter(
                               (key) => key !== ref && key !== flow + '#' + ref,
                             );
-                            if (event.target.checked) s.basedOn.push(ref);
+                            if (checked === true) s.basedOn.push(ref);
                           })
                         }
                       />{' '}
                       {label}
-                    </label>
+                    </Label>
                   ))}
                 </fieldset>
                 <table className="w-full">
@@ -611,28 +608,28 @@ export const ScenarioStudioModal = ({
                           </td>
                           <td>
                             {attribute.valueType === 'bool' ? (
-                              <select
-                                className={fieldClass}
+                              <SelectField
+                                placeholder="未填写"
                                 aria-label={attribute.label}
                                 value={value === undefined ? '' : String(value)}
-                                onChange={(e) =>
+                                onValueChange={(nextValue) =>
                                   patch((x) =>
                                     editField(
                                       x,
                                       attribute.name,
-                                      e.target.value,
+                                      nextValue,
                                       'bool',
                                     ),
                                   )
                                 }
                               >
-                                <option value="">未填写</option>
-                                <option value="true">是</option>
-                                <option value="false">否</option>
-                              </select>
+                                <SelectItem value="">未填写</SelectItem>
+                                <SelectItem value="true">是</SelectItem>
+                                <SelectItem value="false">否</SelectItem>
+                              </SelectField>
                             ) : (
-                              <input
-                                className={`${fieldClass} w-full`}
+                              <Input
+                                className="w-full"
                                 aria-label={attribute.label}
                                 value={
                                   value === undefined
@@ -654,7 +651,7 @@ export const ScenarioStudioModal = ({
                               />
                             )}
                             {problem ? (
-                              <p className="text-amber-700">{problem}</p>
+                              <p className="text-warning">{problem}</p>
                             ) : null}
                           </td>
                         </tr>
@@ -662,29 +659,23 @@ export const ScenarioStudioModal = ({
                     })}
                   </tbody>
                 </table>
-                <button
+                <Button
                   type="button"
-                  className={fieldClass}
                   disabled={!!incomplete || selected === 0}
                   onClick={() => moveStep(-1)}
                 >
                   上移一步
-                </button>
-                <button
+                </Button>
+                <Button
                   type="button"
-                  className={fieldClass}
                   disabled={!!incomplete || selected === items.length - 1}
                   onClick={() => moveStep(1)}
                 >
                   下移一步
-                </button>
-                <button
-                  type="button"
-                  className={fieldClass}
-                  onClick={removeStep}
-                >
+                </Button>
+                <Button type="button" onClick={removeStep}>
                   删除当前步骤
-                </button>
+                </Button>
               </>
             )}
           </section>
@@ -694,7 +685,7 @@ export const ScenarioStudioModal = ({
           >
             <h3 className="font-semibold">本地规则推演 · 非 HTTP 验收</h3>
             {candidate.error ? (
-              <p role="status" className="break-words text-amber-700">
+              <p role="status" className="break-words text-warning">
                 请补齐用例：{candidate.error}
               </p>
             ) : null}
@@ -705,15 +696,12 @@ export const ScenarioStudioModal = ({
               >
                 <h4>{result.ref}</h4>
                 {result.gaps.map((gap) => (
-                  <p key={gap} className="text-amber-700">
+                  <p key={gap} className="text-warning">
                     {gap}
                   </p>
                 ))}
                 {result.rules.map((r) => (
-                  <p
-                    key={r.ruleRef}
-                    className={r.error ? 'text-amber-700' : ''}
-                  >
+                  <p key={r.ruleRef} className={r.error ? 'text-warning' : ''}>
                     {r.label}：{r.error ?? JSON.stringify(r.value)}
                   </p>
                 ))}
@@ -723,17 +711,15 @@ export const ScenarioStudioModal = ({
         </div>
         <footer className="space-y-2 border-t p-3 text-[12px]">
           <div className="flex gap-2">
-            <button
+            <Button
               type="button"
-              className={fieldClass}
               disabled={!!incomplete || !candidate.model || !items.length}
               onClick={() => onPlay(flow)}
             >
               放映当前场景
-            </button>
-            <button
+            </Button>
+            <Button
               type="button"
-              className={fieldClass}
               disabled={!!incomplete || !candidate.model || !items.length}
               onClick={() => {
                 try {
@@ -751,10 +737,10 @@ export const ScenarioStudioModal = ({
               }}
             >
               检查 HTTP 验收投影
-            </button>
-            <button type="button" className={fieldClass} onClick={onClose}>
+            </Button>
+            <Button type="button" onClick={onClose}>
               关闭场景工作台
-            </button>
+            </Button>
           </div>
           {notice ? (
             <p role="status" className="break-words">

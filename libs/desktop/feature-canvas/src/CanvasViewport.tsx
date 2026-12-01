@@ -987,7 +987,7 @@ const CanvasSurface = ({
               }
               gap={grid === 'lines' ? 96 : 18}
               size={1}
-              color="#d5dae2"
+              color="var(--color-border-strong)"
             />
           )}
 
@@ -1059,10 +1059,12 @@ const CanvasSurface = ({
               nodeColor={(node) => {
                 const entity = entityOfFlowNode(node);
 
-                return entity === null ? '#cbd5e1' : entityColor(entity);
+                return entity === null
+                  ? 'var(--color-border-strong)'
+                  : entityColor(entity);
               }}
               nodeStrokeWidth={2}
-              maskColor="rgba(247, 248, 250, 0.72)"
+              maskColor="color-mix(in srgb, var(--color-background) 72%, transparent)"
             />
           ) : null}
         </ReactFlow>

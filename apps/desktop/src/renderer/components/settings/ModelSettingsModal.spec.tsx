@@ -1,3 +1,4 @@
+import { chooseOption } from '@evidence-poc/desktop-testing/select';
 import {
   fireEvent,
   render,
@@ -58,9 +59,7 @@ describe('Pi model settings', () => {
     const option = within(group).getByRole('option', { name: /Another Flash/ });
     fireEvent.click(option);
     expect(api.selectModel).not.toHaveBeenCalled();
-    fireEvent.change(screen.getByLabelText('思考级别'), {
-      target: { value: 'xhigh' },
-    });
+    chooseOption(screen.getByLabelText('思考级别'), '很高');
     fireEvent.click(screen.getByRole('button', { name: '设为默认模型' }));
     await waitFor(() => expect(onClose).toHaveBeenCalledOnce());
     expect(api.selectModel).toHaveBeenCalledExactlyOnceWith({

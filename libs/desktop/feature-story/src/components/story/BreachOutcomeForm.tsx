@@ -1,13 +1,17 @@
 import { useId, useState } from 'react';
-import { Button } from '@evidence-poc/desktop-ui-kit';
+import {
+  SelectField,
+  SelectItem,
+  Input,
+  Label,
+  Button,
+} from '@evidence-poc/desktop-ui-kit';
 import {
   TERMINAL_REMEDY_KINDS,
   TERMINAL_REMEDY_LABELS,
   type TerminalRemedyKind,
 } from '@evidence-poc/evidence-schema';
 import type { StoryPlaybackController } from '../../state/useStoryPlayback';
-const fieldClass =
-  'w-full rounded border border-border bg-background px-2 py-1';
 
 const OutcomeChoice = ({
   label,
@@ -22,7 +26,7 @@ const OutcomeChoice = ({
 }) => {
   const id = useId();
   return (
-    <label className="grid flex-1 cursor-pointer grid-cols-[auto_1fr] items-baseline gap-x-2 gap-y-1 rounded-md border border-border p-2 has-checked:border-primary">
+    <Label className="grid flex-1 cursor-pointer grid-cols-[auto_1fr] items-baseline gap-x-2 gap-y-1 rounded-md border border-border p-2 has-checked:border-primary">
       <input
         type="radio"
         name="kind"
@@ -37,7 +41,7 @@ const OutcomeChoice = ({
       <span id={`${id}-help`} className="col-start-2 text-muted-foreground">
         {description}
       </span>
-    </label>
+    </Label>
   );
 };
 
@@ -66,14 +70,13 @@ function TextField({
   const id = useId();
   return (
     <div className="flex flex-col gap-1">
-      <label htmlFor={id}>{label}</label>
-      <input
+      <Label htmlFor={id}>{label}</Label>
+      <Input
         id={id}
         name={name}
         defaultValue={initial}
         required={required}
         pattern={required ? '.*\\S.*' : undefined}
-        className={fieldClass}
       />
     </div>
   );
@@ -93,20 +96,20 @@ function RoleField({
   const id = useId();
   return (
     <div className="flex flex-col gap-1">
-      <label htmlFor={id}>{label}</label>
-      <select
+      <Label htmlFor={id}>{label}</Label>
+      <SelectField
+        placeholder="待明确"
         id={id}
         name={name}
         defaultValue={initial ?? ''}
-        className={fieldClass}
       >
-        <option value="">待明确</option>
+        <SelectItem value="">待明确</SelectItem>
         {roles.map(({ id, label }) => (
-          <option key={id} value={id}>
+          <SelectItem key={id} value={id}>
             {label}
-          </option>
+          </SelectItem>
         ))}
-      </select>
+      </SelectField>
     </div>
   );
 }
@@ -272,16 +275,16 @@ const BreachOutcomeForm = ({
           </>
         ) : (
           <>
-            <label htmlFor={id + '-remedy'}>救济方式</label>
-            <select
+            <Label htmlFor={id + '-remedy'}>救济方式</Label>
+            <SelectField
+              placeholder="选择已约定的方式"
               id={id + '-remedy'}
               name="remedy"
               value={remedy}
               required
-              className={fieldClass}
-              onChange={(event) => {
+              onValueChange={(nextValue) => {
                 const selected = TERMINAL_REMEDY_KINDS.find(
-                  (kind) => kind === event.target.value,
+                  (kind) => kind === nextValue,
                 );
                 if (!selected) return;
                 if (
@@ -296,22 +299,21 @@ const BreachOutcomeForm = ({
                 setRemedy(selected);
               }}
             >
-              <option value="" disabled>
+              <SelectItem value="" disabled>
                 选择已约定的方式
-              </option>
+              </SelectItem>
               {TERMINAL_REMEDY_KINDS.map((option) => (
-                <option key={option} value={option}>
+                <SelectItem key={option} value={option}>
                   {TERMINAL_REMEDY_LABELS[option]}
-                </option>
+                </SelectItem>
               ))}
-            </select>
-            <label htmlFor={id + '-handoff'}>移交凭证名称</label>
-            <input
+            </SelectField>
+            <Label htmlFor={id + '-handoff'}>移交凭证名称</Label>
+            <Input
               id={id + '-handoff'}
               name="handoffLabel"
               required
               pattern=".*\S.*"
-              className={fieldClass}
               value={handoffLabel}
               onChange={(event) => setHandoffLabel(event.target.value)}
             />
@@ -332,7 +334,7 @@ const BreachOutcomeForm = ({
         </Button>
       </fieldset>
       {error ? (
-        <p role="alert" className="text-red-700">
+        <p role="alert" className="text-destructive">
           {error}
         </p>
       ) : null}

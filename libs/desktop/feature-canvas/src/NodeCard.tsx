@@ -151,14 +151,14 @@ export const CapabilityChips = ({ entity }: { entity: EntityAST }) => {
       className="mt-1 flex max-w-full flex-col gap-0.5 text-[9px]"
       style={{ color: CATEGORY_TOKENS.participant.text }}
     >
-      <span className="rounded-full border border-[#78a788] bg-surface px-2 font-semibold">
+      <span className="rounded-full border border-domain-participant-border bg-surface px-2 font-semibold">
         {entity.domainRole === 'calculator' ? 'ƒ 测算器' : '✓ 核验器'}
       </span>
       {(entity.attributes ?? []).slice(0, 3).map((attribute) => {
         return (
           <span
             key={attribute.name}
-            className="truncate rounded border border-[#78a788]/50 px-1"
+            className="truncate rounded border border-domain-participant-border/50 px-1"
             title={attribute.meaning}
           >
             {attribute.label ?? attribute.name}
@@ -254,7 +254,7 @@ export const NodeCard = ({
         'absolute flex cursor-pointer flex-col border text-left shadow-sm transition-[opacity,box-shadow] duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary motion-reduce:transition-none',
         standard ? '' : 'items-center justify-center px-3 text-center',
         selected ? selectionClass : '',
-        highlighted && !selected ? 'shadow-[0_0_0_2px_#2f5d8f55]' : '',
+        highlighted && !selected ? 'ring-2 ring-ring' : '',
         dimmed ? 'opacity-20' : 'opacity-100',
       ].join(' ')}
       style={{
@@ -363,7 +363,7 @@ export const NodeCard = ({
         className={
           standard
             ? 'flex min-w-0 shrink-0 items-center justify-between gap-2 border-b border-border px-2 pt-2 pb-1 text-foreground'
-            : 'w-full text-slate-900'
+            : 'w-full text-foreground'
         }
       >
         <span
@@ -449,7 +449,7 @@ export const NodeCard = ({
             ) : null}
             {summary.partyBadge !== null ? (
               <span
-                className="min-w-0 truncate rounded border border-[#78a788] px-1"
+                className="min-w-0 truncate rounded border border-domain-participant-border px-1"
                 style={participantLabelStyle}
                 title={`当事人：${summary.partyBadge.participants
                   .map(({ label, id }) => `${label}（${id}）`)
@@ -549,7 +549,7 @@ export const NodeCard = ({
                   title={KEY_DATA_SOURCE_LABELS[field.source]}
                   className={
                     isKeyDataResolved(field.source)
-                      ? 'shrink-0 rounded bg-emerald-50 px-1 text-emerald-800'
+                      ? 'shrink-0 rounded bg-success-subtle px-1 text-success'
                       : 'shrink-0 rounded border border-dashed border-border px-1'
                   }
                 >

@@ -96,9 +96,7 @@ export const KeyDataLedgerSheet = ({
             <span
               className={cn(
                 'text-[11px]',
-                decisionOwed > 0
-                  ? 'text-domain-evidence'
-                  : 'text-muted-foreground',
+                decisionOwed > 0 ? 'text-warning' : 'text-muted-foreground',
               )}
             >
               {decisionOwed > 0
@@ -187,14 +185,16 @@ export const KeyDataLedgerSheet = ({
                       scope="row"
                       className="sticky start-0 max-w-40 bg-inherit px-3 py-2 font-normal"
                     >
-                      <button
+                      <Button
+                        variant="ghost"
+                        size="xs"
                         type="button"
                         aria-pressed={isActive}
                         onClick={() => setActive(attribute.name)}
-                        className="min-h-6 wrap-anywhere text-left font-mono font-medium text-primary hover:underline"
+                        className="h-auto min-h-6 wrap-anywhere whitespace-normal text-left font-mono font-medium text-primary hover:underline"
                       >
                         {attribute.name}
-                      </button>
+                      </Button>
                     </th>
                     <td className="max-w-52 wrap-anywhere px-3 py-2 text-secondary-foreground">
                       {attribute.label}

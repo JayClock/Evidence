@@ -1,3 +1,4 @@
+import { chooseOption } from '@evidence-poc/desktop-testing/select';
 import { describe, expect, it, vi } from 'vitest';
 import { act, fireEvent, render, screen } from '@testing-library/react';
 import { createModelSession } from '@evidence-poc/evidence-model-core';
@@ -44,9 +45,7 @@ describe('ScenarioStudioModal', () => {
       target: { value: '正常签约案例' },
     });
     fireEvent.click(screen.getByRole('button', { name: '创建空白场景' }));
-    fireEvent.change(screen.getByLabelText('添加业务操作'), {
-      target: { value: 'evidence.contract' },
-    });
+    chooseOption(screen.getByLabelText('添加业务操作'), /采购协议/);
     fireEvent.click(screen.getByRole('button', { name: '添加步骤' }));
     fireEvent.change(screen.getByLabelText('业务时刻'), {
       target: { value: '2026-01-01T00:00:00Z' },

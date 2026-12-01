@@ -38,7 +38,7 @@ export const FulfillmentGroupOverlay = ({
         <div
           key={requestId}
           data-fulfillment-group={requestId}
-          className="absolute rounded-md border border-dashed px-3 py-1 text-rose-900"
+          className="absolute rounded-md border border-dashed px-3 py-1 text-domain-evidence"
           style={{
             left: box.x,
             top: box.y,

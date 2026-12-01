@@ -8,8 +8,12 @@ import {
 
 import type { EntityAST } from '@evidence-poc/evidence-schema';
 import type { FlowNodeOverlay } from '@evidence-poc/evidence-canvas-interaction';
-import { CATEGORY_TOKENS, FLOW_HIGHLIGHT_STYLES } from '@evidence-poc/desktop-ui-kit';
+import {
+  CATEGORY_TOKENS,
+  FLOW_HIGHLIGHT_STYLES,
+} from '@evidence-poc/desktop-ui-kit';
 export {
+  EDGE_STYLES,
   CATEGORY_TOKENS,
   ROLE_BADGE_STYLE,
   FULFILLMENT_GROUP_STYLE,
@@ -18,17 +22,6 @@ export {
   flowStrokeDasharray,
 } from '@evidence-poc/desktop-ui-kit';
 export { TERMINAL_REMEDY_LABELS } from '@evidence-poc/evidence-schema';
-
-export const EDGE_STYLES = {
-  stroke: '#475569',
-  role_refs: '#94a3b8',
-  outgoing: '#2563eb',
-  incoming: '#7c3aed',
-  plays_role: '#d97706',
-  dashed: '5 4',
-  width: 1.65,
-  activeWidth: 2.6,
-} as const;
 
 export function flowNodeOpacity(
   overlay: FlowNodeOverlay | undefined,

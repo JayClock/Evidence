@@ -170,7 +170,7 @@ export const DomainLedgerTable = ({
                       ? 'bg-accent'
                       : item.index % 2 === 0
                         ? 'bg-surface'
-                        : 'bg-[#fcfcfd]',
+                        : 'bg-muted/40',
                     !selected && 'hover:bg-background',
                   )}
                   style={{ height: ROW_HEIGHT }}

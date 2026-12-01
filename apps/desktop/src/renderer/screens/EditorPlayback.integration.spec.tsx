@@ -1,3 +1,4 @@
+import { chooseOption } from '@evidence-poc/desktop-testing/select';
 import {
   act,
   fireEvent,
@@ -273,9 +274,7 @@ describe('Editor playback', () => {
       target: { value: '到期仍未交付且协商失败' },
     });
     fireEvent.click(within(form).getByRole('radio', { name: '启动终极救济' }));
-    fireEvent.change(within(form).getByLabelText('救济方式'), {
-      target: { value: 'lawsuit' },
-    });
+    chooseOption(within(form).getByLabelText('救济方式'), '诉讼');
     fireEvent.click(within(form).getByRole('button', { name: '保存救济分支' }));
     const review = await screen.findByRole('region', { name: '违约分支复核' });
     expect(review).toHaveTextContent('启动终极救济 · 到期仍未交付且协商失败');

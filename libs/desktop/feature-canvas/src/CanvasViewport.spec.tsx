@@ -1,3 +1,4 @@
+import { chooseOption } from '@evidence-poc/desktop-testing/select';
 import { useMemo, useState } from 'react';
 import {
   act,
@@ -805,9 +806,7 @@ describe('CanvasViewport', () => {
   it('dims unrelated objects when the stage is scoped to one Context', () => {
     const { container, onSelect } = setup();
 
-    fireEvent.change(screen.getByLabelText('聚焦范围'), {
-      target: { value: 'context.procurement' },
-    });
+    chooseOption(screen.getByLabelText('聚焦范围'), /商品采购/);
 
     const outside = container.querySelector(
       '[data-node-id="thing.inventory"]',
@@ -827,18 +826,14 @@ describe('CanvasViewport', () => {
     const { container } = setup();
     const before = viewportTransform(container);
 
-    fireEvent.change(screen.getByLabelText('聚焦范围'), {
-      target: { value: 'context.procurement' },
-    });
+    chooseOption(screen.getByLabelText('聚焦范围'), /商品采购/);
 
     // React Flow owns the transform; the fit maths still comes from the
     // interaction library, so a scoped stage must not keep the old framing.
     await waitFor(() => expect(viewportTransform(container)).not.toBe(before));
     const scoped = viewportTransform(container);
 
-    fireEvent.change(screen.getByLabelText('聚焦范围'), {
-      target: { value: '' },
-    });
+    chooseOption(screen.getByLabelText('聚焦范围'), '全部业务边界（全景）');
     await waitFor(() => expect(viewportTransform(container)).not.toBe(scoped));
   });
 
@@ -897,6 +892,19 @@ describe('CanvasViewport', () => {
     expect(
       container.querySelector('[data-node-id="evidence.contract"]'),
     ).toHaveAttribute('aria-pressed', 'true');
+  });
+
+  it('opens a node’s context menu and inspects the targeted entity', async () => {
+    const { container, onSelect } = setup();
+    const target = container.querySelector(
+      '[data-node-id="evidence.contract"]',
+    )!;
+    fireEvent.contextMenu(target);
+    expect(onSelect).not.toHaveBeenCalled();
+    fireEvent.click(
+      await screen.findByRole('menuitem', { name: '查看实体属性' }),
+    );
+    expect(onSelect).toHaveBeenCalledWith('evidence.contract');
   });
 
   it('selects only the activated card and clears selection on empty paper', () => {

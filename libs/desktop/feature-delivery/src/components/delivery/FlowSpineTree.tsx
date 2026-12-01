@@ -1,6 +1,8 @@
 import {
+  Checkbox,
+  ToggleGroup,
+  ToggleGroupItem,
   Badge,
-  Button,
   cn,
   FlowDot,
   FLOW_HIGHLIGHT_STYLES,
@@ -163,12 +165,18 @@ function SpineItem({ node, nav }: { node: FlowReviewNode; nav: Navigation }) {
               <Badge variant="outline">{node.attachedReads.length} GET</Badge>
             ) : null}
             {node.hasBreachCoverage === false ? (
-              <Badge variant="role">未建模异常分支</Badge>
+              <Badge variant="warning">未建模异常分支</Badge>
             ) : null}
             {node.diffBadge ? (
               <Badge
                 variant={
-                  node.diffBadge === 'breaking' ? 'evidence' : 'participant'
+                  node.diffBadge === 'breaking'
+                    ? node.diffSeverity === 'warn'
+                      ? 'warning'
+                      : 'destructive'
+                    : node.diffBadge === 'added'
+                      ? 'success'
+                      : 'info'
                 }
               >
                 {
@@ -186,12 +194,14 @@ function SpineItem({ node, nav }: { node: FlowReviewNode; nav: Navigation }) {
             {node.issueSeverity === 'block' ? (
               <Badge variant="destructive">阻断</Badge>
             ) : node.issueSeverity === 'warn' ? (
-              <Badge variant="role">警告</Badge>
+              <Badge variant="warning">警告</Badge>
             ) : null}
           </span>
         </button>
       ) : (
-        <p className="py-1 text-[11px] text-muted-foreground">{route.summary}</p>
+        <p className="py-1 text-[11px] text-muted-foreground">
+          {route.summary}
+        </p>
       )}
       {node.confirmations.length ||
       node.breachBranches.length ||
@@ -312,29 +322,26 @@ export function FlowSpineTree({
         </span>
       </div>
       <div className="flex flex-col gap-2">
-        <div
-          role="group"
+        <ToggleGroup
+          type="single"
           aria-label="筛选路由"
-          className="flex flex-wrap gap-1"
+          value={filter}
+          onValueChange={(value) => {
+            if (value) onFilter(value as FlowFilter);
+          }}
+          className="flex-wrap"
         >
           {(Object.keys(flowFilters) as FlowFilter[]).map((key) => (
-            <Button
-              key={key}
-              size="xs"
-              variant={key === filter ? 'default' : 'outline'}
-              aria-pressed={key === filter}
-              onClick={() => onFilter(key)}
-            >
+            <ToggleGroupItem key={key} value={key}>
               {flowFilters[key]}
-            </Button>
+            </ToggleGroupItem>
           ))}
-        </div>
+        </ToggleGroup>
         {!result.story && (
           <label className="flex items-center gap-1.5 text-secondary-foreground">
-            <input
-              type="checkbox"
+            <Checkbox
               checked={nav.showReads}
-              onChange={(e) => onShowReads(e.target.checked)}
+              onCheckedChange={(checked) => onShowReads(checked === true)}
             />
             显示 GET 查询
           </label>

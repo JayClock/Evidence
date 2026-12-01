@@ -17,10 +17,10 @@ const highlightJson = (source: string) => {
         key={start}
         className={
           match[2]
-            ? 'text-sky-300'
+            ? 'text-code-key'
             : match[1]
-              ? 'text-emerald-300'
-              : 'text-amber-300'
+              ? 'text-code-string'
+              : 'text-code-literal'
         }
       >
         {match[0]}
@@ -87,7 +87,7 @@ export const CodePreviewPane = ({
       <pre
         tabIndex={0}
         aria-label={`${path} 文件内容`}
-        className="min-h-0 flex-1 overflow-auto overscroll-contain bg-[#1e293b] p-4 font-mono text-xs leading-5 text-slate-200 focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-sky-300"
+        className="min-h-0 flex-1 overflow-auto overscroll-contain bg-code-surface p-4 font-mono text-xs leading-5 text-code-foreground focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-code-key"
       >
         <code>{highlighted}</code>
       </pre>

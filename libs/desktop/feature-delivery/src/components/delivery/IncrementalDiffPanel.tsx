@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { Button } from '@evidence-poc/desktop-ui-kit';
 import type { LiveDeliveryPreview } from '@evidence-poc/desktop-contracts/delivery';
 
 export const IncrementalDiffPanel = ({
@@ -42,17 +43,17 @@ export const IncrementalDiffPanel = ({
         差异相对于打开编辑器时的模型；保存或刷新不确认新基线。 OpenAPI
         兼容性不代表业务规则、角色权限或履约语义兼容；这些仍需业务验收。
       </p>
-      <button
+      <Button
+        size="xs"
         type="button"
         disabled={stale || diff === null}
         onClick={() => void copy()}
-        className="rounded border px-2 py-1 disabled:opacity-40"
       >
         复制 Markdown 变更日志
-      </button>
+      </Button>
       {copyNotice === null ? null : <p role="status">{copyNotice}</p>}
       {diff?.hasBreakingChanges ? (
-        <p role="alert" className="rounded bg-amber-50 p-2 text-amber-800">
+        <p role="alert" className="rounded bg-warning-subtle p-2 text-warning">
           检测到破坏性变更，请确认调用方方案；当前未授权发布。
         </p>
       ) : null}
@@ -85,13 +86,15 @@ export const IncrementalDiffPanel = ({
                 ] {change.id}: {change.text}
               </p>
               {route === undefined || onFocusEntity === undefined ? null : (
-                <button
+                <Button
+                  size="xs"
+                  variant="ghost"
                   type="button"
                   disabled={stale}
                   onClick={() => onFocusEntity(route.entityRef)}
                 >
                   定位模型：{route.entityRef}
-                </button>
+                </Button>
               )}
             </article>
           );

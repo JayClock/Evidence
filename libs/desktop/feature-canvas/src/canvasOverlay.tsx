@@ -14,9 +14,9 @@ export interface ModelOverlay {
 }
 
 export const OVERLAY_COLOR: Record<OverlayChange, string> = {
-  added: '#15803d',
-  removed: '#b42318',
-  modified: '#8d6200',
+  added: 'var(--color-success)',
+  removed: 'var(--color-destructive)',
+  modified: 'var(--color-warning)',
 };
 
 export const OVERLAY_LABEL: Record<OverlayChange, string> = {

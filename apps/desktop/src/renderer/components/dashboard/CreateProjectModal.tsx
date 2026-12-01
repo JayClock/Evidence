@@ -1,3 +1,11 @@
+import {
+  WorkbenchDialog,
+  Input,
+  Label,
+  Button,
+  ToggleGroup,
+  ToggleGroupItem,
+} from '@evidence-poc/desktop-ui-kit';
 import { useState } from 'react';
 
 import type {
@@ -74,99 +82,90 @@ export const CreateProjectModal = ({
   };
 
   return (
-    <div
-      aria-label="新建模型"
-      aria-modal="true"
-      className="fixed inset-0 z-40 flex items-center justify-center bg-[#0b1220]/40 px-6"
-      role="dialog"
+    <WorkbenchDialog
+      size="md"
+      title="新建履约模型"
+      description="选择起点模板和保存位置。模型将写入 .evidence/model/，随后在工作台打开。"
+      busy={busy}
+      onClose={onClose}
     >
-      <div className="w-full max-w-[560px] rounded-xl border border-border bg-surface p-6 shadow-[0_24px_60px_#0f172a2e]">
-        <h2 className="text-[15px] font-semibold text-foreground">
-          新建履约模型
-        </h2>
-        <p className="mt-1 text-[12px] text-muted-foreground">
-          先选一个起点模板，模型会写入所选位置的{' '}
-          <code className="text-[11px]">.evidence/model/</code>
-          ，随后在建模工作台打开。
-        </p>
-
-        <label
-          className="mt-5 block text-[12px] font-medium text-foreground"
-          htmlFor="create-project-name"
-        >
-          模型名称
-        </label>
-        <input
-          className="mt-1.5 w-full rounded-md border border-border px-3 py-1.5 text-[12px] text-foreground outline-none focus:border-primary"
-          id="create-project-name"
-          onChange={(event) => {
-            setName(event.target.value);
-          }}
-          value={name}
-        />
-
-        <p className="mt-4 text-[12px] font-medium text-foreground">
-          起点模板
-        </p>
-        <ul className="mt-1.5 grid grid-cols-1 gap-2">
-          {templates.map((template) => (
-            <li key={template.id}>
-              <button
-                aria-pressed={templateId === template.id}
-                className={`w-full rounded-lg border px-3 py-2 text-left transition ${
-                  templateId === template.id
-                    ? 'border-primary bg-[#f2f6fb]'
-                    : 'border-border bg-surface hover:border-primary'
-                }`}
-                onClick={() => {
-                  setTemplateId(template.id);
-                }}
-                type="button"
+      <form
+        className="flex min-h-0 flex-col gap-4 overflow-auto"
+        onSubmit={(event) => {
+          event.preventDefault();
+          if (!busy) void submit();
+        }}
+      >
+        <div className="flex flex-col gap-1.5">
+          <Label htmlFor="create-project-name">模型名称</Label>
+          <Input
+            id="create-project-name"
+            name="modelName"
+            data-dialog-autofocus=""
+            value={name}
+            disabled={busy}
+            onChange={(event) => setName(event.target.value)}
+          />
+        </div>
+        <fieldset className="min-w-0" disabled={busy}>
+          <legend
+            id="create-template-label"
+            className="mb-1.5 text-xs font-medium text-secondary-foreground"
+          >
+            起点模板
+          </legend>
+          <ToggleGroup
+            type="single"
+            orientation="vertical"
+            aria-labelledby="create-template-label"
+            disabled={busy}
+            value={templateId}
+            onValueChange={(value) => {
+              if (value) setTemplateId(value as ProjectTemplateId);
+            }}
+            className="grid w-full gap-2 bg-transparent p-0"
+          >
+            {templates.map((template) => (
+              <ToggleGroupItem
+                key={template.id}
+                value={template.id}
+                className="grid h-auto w-full justify-stretch gap-1 rounded-md border border-border px-3 py-2 text-left hover:bg-muted data-[state=on]:border-primary data-[state=on]:bg-accent"
               >
                 <span className="flex items-baseline justify-between gap-3">
-                  <span className="text-[12px] font-medium text-foreground">
+                  <span className="text-xs font-medium text-foreground">
                     {template.name}
                   </span>
                   <span className="shrink-0 text-[10px] text-muted-foreground">
                     {template.entityCount} 业务对象 · {template.ruleCount} 规则
                   </span>
                 </span>
-                <span className="mt-1 block text-[11px] text-muted-foreground">
+                <span className="text-[11px] text-secondary-foreground">
                   {template.description}
                 </span>
-                <span className="mt-1 block text-[10px] text-muted-foreground">
+                <span className="text-[10px] text-muted-foreground">
                   {template.source}
                 </span>
-              </button>
-            </li>
-          ))}
-        </ul>
-
-        {error === null ? null : (
-          <p className="mt-4 rounded-md border border-[#f3c6c6] bg-[#fdf2f2] px-3 py-2 text-[11px] whitespace-pre-wrap text-[#b42318]">
+              </ToggleGroupItem>
+            ))}
+          </ToggleGroup>
+        </fieldset>
+        {error && (
+          <p
+            role="alert"
+            className="rounded-md border border-destructive-border bg-destructive-subtle px-3 py-2 text-xs whitespace-pre-wrap text-destructive"
+          >
             {error}
           </p>
         )}
-
-        <div className="mt-6 flex justify-end gap-2">
-          <button
-            className="rounded-md border border-border px-3 py-1.5 text-[12px] text-foreground hover:border-primary"
-            disabled={busy}
-            onClick={onClose}
-            type="button"
-          >
+        <div className="flex justify-end gap-2">
+          <Button type="button" disabled={busy} onClick={onClose}>
             取消
-          </button>
-          <button
-            className="rounded-md bg-primary px-3 py-1.5 text-[12px] font-medium text-white hover:bg-[#274c76] disabled:opacity-60"
-            disabled={busy}
-            onClick={() => void submit()}
-            type="button"
-          >
+          </Button>
+          <Button type="submit" variant="default" size="md" loading={busy}>
             {busy ? '正在创建…' : '选择位置并创建'}
-          </button>
+          </Button>
         </div>
-      </div>
-    </div>
+      </form>
+    </WorkbenchDialog>
   );
 };

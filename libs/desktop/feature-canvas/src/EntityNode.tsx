@@ -1,5 +1,12 @@
 import { Handle, Position, type NodeProps } from '@xyflow/react';
-import { Button } from '@evidence-poc/desktop-ui-kit';
+import {
+  Button,
+  ContextMenu,
+  ContextMenuTrigger,
+  ContextMenuContent,
+  ContextMenuGroup,
+  ContextMenuItem,
+} from '@evidence-poc/desktop-ui-kit';
 
 import { useCanvasInteraction } from './CanvasInteractionContext';
 import { NodeCard } from './NodeCard';
@@ -107,7 +114,7 @@ export const EntityNode = ({ data }: NodeProps<EntityFlowNode>) => {
     />
   );
 
-  return (
+  const node = (
     <div
       className="relative"
       data-straddles-boundary={data.node.straddlesBoundary || undefined}
@@ -197,13 +204,31 @@ export const EntityNode = ({ data }: NodeProps<EntityFlowNode>) => {
       <EdgeHandles />
     </div>
   );
+  if (data.outOfScope || entity.id.startsWith('__collapsed_ctx:')) return node;
+  return (
+    <ContextMenu>
+      <ContextMenuTrigger asChild>{node}</ContextMenuTrigger>
+      <ContextMenuContent
+        aria-label={`${entity.label}的操作`}
+        data-evidence-capture-hide=""
+      >
+        <ContextMenuGroup>
+          <ContextMenuItem onSelect={() => onSelect(entity.id)}>
+            查看实体属性
+          </ContextMenuItem>
+          {inquiry && (
+            <ContextMenuItem
+              disabled={inquiry.busy}
+              onSelect={() => inquiry.onOpen(entity.id)}
+            >
+              澄清权责
+            </ContextMenuItem>
+          )}
+        </ContextMenuGroup>
+      </ContextMenuContent>
+    </ContextMenu>
+  );
 };
-
-const CONTEXT_FILL = {
-  contract: 'rgba(255, 255, 255, 0.85)',
-  pre_contract: 'rgba(255, 255, 255, 0.85)',
-  domain: 'rgba(240, 247, 242, 0.55)',
-} as const;
 
 /**
  * A Context boundary: the paper the notes are pinned to.
@@ -229,11 +254,17 @@ export const ContextGroupNode = ({ data }: NodeProps<ContextFlowNode>) => {
             ? FLOW_HIGHLIGHT_STYLES.dimOpacity
             : undefined,
         pointerEvents: 'none',
-        backgroundColor: CONTEXT_FILL[data.kind],
-        borderColor: data.kind === 'domain' ? '#4f8a65' : '#475569',
+        backgroundColor:
+          data.kind === 'domain'
+            ? 'color-mix(in srgb, var(--color-domain-participant-subtle) 55%, transparent)'
+            : 'color-mix(in srgb, var(--color-surface) 85%, transparent)',
+        borderColor:
+          data.kind === 'domain'
+            ? 'var(--color-domain-participant-border)'
+            : 'var(--color-secondary-foreground)',
       }}
     >
-      <div className="absolute inset-x-4 top-2 flex items-center gap-2 text-[11px] font-medium tracking-wide text-[#4b5563]">
+      <div className="absolute inset-x-4 top-2 flex items-center gap-2 text-[11px] font-medium tracking-wide text-secondary-foreground">
         <span className="truncate">{data.label}</span>
         {data.kind === 'contract' &&
           !data.outOfScope &&

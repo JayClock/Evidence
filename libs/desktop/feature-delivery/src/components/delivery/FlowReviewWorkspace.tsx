@@ -120,7 +120,7 @@ export function FlowReviewWorkspace({
         </div>
       )}
       {limitations.length ? (
-        <details className="max-h-[30%] shrink-0 overflow-auto border-b border-border bg-amber-50 px-4 py-1.5 text-xs text-amber-950">
+        <details className="max-h-[30%] shrink-0 overflow-auto border-b border-border bg-warning-subtle px-4 py-1.5 text-xs text-warning">
           <summary className="cursor-pointer font-semibold">
             尚未闭环的能力（{limitations.length}）
           </summary>

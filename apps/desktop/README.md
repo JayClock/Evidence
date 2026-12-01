@@ -24,12 +24,12 @@ nx make desktop         # installers in apps/desktop/out/make
 
 ## Editor navigation
 
-- **业务旅程** is the only canvas layout. **总台账** in the left sidebar
+- **业务旅程** is the only canvas layout. **总台账** in the header
   (Cmd/Ctrl+1) replaces it with the read-only entity ledger. Filter by category,
   entity, context, or CEL invariant; **导出 CSV** downloads all matching rows.
-  Return with **定位画布**, **总台账** again, or **Alt+1**. Use the inspector to
+  Return with **定位画布**, the **画布** view switch, or **Alt+1**. Use the inspector to
   edit fields or rules.
-- Use **Cmd/Ctrl+Shift+K** to search for commands or jump to business objects.
+- Use **Cmd/Ctrl+K** to search for commands or jump to business objects.
 - Open **业务流** (Cmd/Ctrl+3) and select a flow to see its full path on the canvas.
   Choose a numbered step or **播放模拟** to follow its actor, action and document.
   The canvas banner controls playback speed, local CEL previews and **仅模型事实**.
@@ -56,8 +56,8 @@ nx make desktop         # installers in apps/desktop/out/make
   A challenge to the rule leads back to its request on the canvas. A clarification
   keeps the story available for a follow-up. Requests with no applicable trigger
   can start directly from a story. Offline, enter the agreed outcome in the manual form.
-  Keep or revert the change in the panel. After keeping it, you can play the new
-  branch or inspect its evidence on the canvas. **Esc** reverts a pending
+  Keep or revert the change in the review bar at the bottom of the canvas. After
+  keeping it, you can play the new branch or inspect its evidence. **Esc** reverts a pending
   patch or clears flow highlighting outside an input or dialog. Opening **总台账**
   pauses playback. Returning to the canvas restores the selected step.
 - The canvas HUD controls zoom, fit and density; its **更多画布工具** contains
@@ -219,10 +219,10 @@ a library's `/browser` entry whenever a Node-only adapter exists.
   There is no box selection, including with Shift, and cards stay in the
   automatic layout.
 
-Type a business example on an empty canvas or press **Cmd/Ctrl+K** to open
+Type a business example on an empty canvas or press **Cmd/Ctrl+Shift+K** to open
 **业务场景头脑风暴** on an existing canvas. The agent places evidence cards in
 lifecycle order and the viewport frames the new cards. Command search is still
-available from the header or **Cmd/Ctrl+Shift+K**.
+available from the header or **Cmd/Ctrl+K**.
 
 Use **澄清权责** on an evidence card to establish who owes what to whom and
 which receipt confirms delivery. Follow-up answers stay pinned to that card
@@ -258,10 +258,10 @@ Canvas storming / node inquiry ──▶ agentRuntime (main) via agent:prompt
 - Key data that still owes a provider decision is a warning, not a static error,
   but it keeps `isStageGateReady` false — the model can be saved, the gate stays
   shut.
-- Modeling turns run one at a time. A node inquiry shows reasoning, tool activity
-  and its patch review on the card. Storming patches and reviews whose inquiry
-  closed are shown in a canvas banner. Keeping a patch leaves its edits in
-  place; reverting or undoing it produces another automatically synced edit.
+- Modeling turns run one at a time. A node inquiry shows reasoning and tool activity
+  on its card. Review changes from storming, node inquiries, and story branches
+  in the bar at the bottom of the canvas. **Cmd/Ctrl+Enter** keeps the edits and
+  **Cmd/Ctrl+Backspace** reverts a patch that still matches the current model.
 
 ## Key data, CEL and fulfillment editing (phase 4)
 

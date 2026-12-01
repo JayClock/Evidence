@@ -29,7 +29,7 @@ describe('business formula bar', () => {
     expect(screen.getByText(/采购合同.*单价.*×.*2/)).toBeVisible();
     expect(screen.queryByRole('combobox')).toBeNull();
     expect(screen.queryByRole('textbox')).toBeNull();
-    fireEvent.click(screen.getByRole('button', { name: 'CEL 源码' }));
+    fireEvent.click(screen.getByRole('radio', { name: 'CEL 源码' }));
     expect(
       screen.getByRole('textbox', { name: 'total 公式栏' }),
     ).toHaveTextContent(props.ruleExpression);
@@ -37,9 +37,9 @@ describe('business formula bar', () => {
   it('keeps the source editor available for advanced expressions', () => {
     render(<CelFormulaBar {...props} ruleExpression="[1].map(x, x * 2)" />);
     expect(screen.getByText(/当前以 CEL 源码展示/)).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: '业务公式' })).toBeDisabled();
-    expect(screen.getByRole('button', { name: 'CEL 源码' })).toHaveAttribute(
-      'aria-pressed',
+    expect(screen.getByRole('radio', { name: '业务公式' })).toBeDisabled();
+    expect(screen.getByRole('radio', { name: 'CEL 源码' })).toHaveAttribute(
+      'aria-checked',
       'true',
     );
   });

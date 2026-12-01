@@ -1,5 +1,12 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Button, DialogClose } from '@evidence-poc/desktop-ui-kit';
+import {
+  SelectField,
+  SelectItem,
+  Label,
+  Input,
+  Button,
+  DialogClose,
+} from '@evidence-poc/desktop-ui-kit';
 
 import type {
   ClauseAnnotation,
@@ -200,7 +207,7 @@ export const DraftReviewPanel = ({
               <SummaryEntry label="权责角色" entries={draft.roles} />
               <li
                 className={
-                  pairs.length ? 'text-emerald-700' : 'text-muted-foreground'
+                  pairs.length ? 'text-success' : 'text-muted-foreground'
                 }
               >
                 {pairs.length} 组履约对
@@ -214,14 +221,14 @@ export const DraftReviewPanel = ({
             ) : null}
           </section>
           {issues.length > 0 ? (
-            <section className="mb-4 rounded-md border border-[#f5e2b8] bg-[#fdf8ec] px-3 py-2">
-              <p className="text-[11px] font-medium text-[#8a6100]">
+            <section className="mb-4 rounded-md border border-warning-border bg-warning-subtle px-3 py-2">
+              <p className="text-[11px] font-medium text-warning">
                 读法留下了这些缺口
               </p>
               <ul className="mt-1 space-y-1">
                 {issues.map((issue) => (
                   <li
-                    className="text-[11px] leading-5 text-[#8a6100]"
+                    className="text-[11px] leading-5 text-warning"
                     key={issue}
                   >
                     · {issue}
@@ -250,13 +257,13 @@ export const DraftReviewPanel = ({
                   >
                     <div className="flex flex-wrap items-center justify-between gap-2">
                       <div className="min-w-36 flex-1">
-                        <label
+                        <Label
                           className="sr-only"
                           htmlFor={`label-${evidence.id}`}
                         >
                           凭证名称
-                        </label>
-                        <input
+                        </Label>
+                        <Input
                           className="w-full rounded-md border border-transparent bg-transparent px-1 py-0.5 text-[12px] font-medium text-foreground outline-none hover:border-border focus:border-primary"
                           id={`label-${evidence.id}`}
                           onChange={(event) => {
@@ -271,44 +278,46 @@ export const DraftReviewPanel = ({
                         </p>
                       </div>
                       <div className="flex flex-wrap items-center gap-2">
-                        <label
+                        <Label
                           className="sr-only"
                           htmlFor={`kind-${evidence.id}`}
                         >
                           凭证类型
-                        </label>
-                        <select
-                          className="rounded-md border border-border px-2 py-1 text-[11px] text-foreground"
+                        </Label>
+                        <SelectField
+                          size="xs"
+                          disabled={busy}
                           id={`kind-${evidence.id}`}
-                          onChange={(event) => {
+                          onValueChange={(nextValue) => {
                             updateKind(
                               evidence.id,
-                              event.target.value as DraftEvidence['kind'],
+                              nextValue as DraftEvidence['kind'],
                             );
                           }}
                           value={evidence.kind}
                         >
                           {KIND_CHOICES.map((choice) => (
-                            <option key={choice.kind} value={choice.kind}>
+                            <SelectItem key={choice.kind} value={choice.kind}>
                               {choice.label}
-                            </option>
+                            </SelectItem>
                           ))}
-                        </select>
-                        <button
-                          className="rounded-md border border-border px-2 py-1 text-[11px] text-[#b42318] hover:border-[#b42318]"
+                        </SelectField>
+                        <Button
+                          size="xs"
+                          variant="destructive"
                           onClick={() => {
                             drop(evidence.id);
                           }}
                           type="button"
                         >
                           移除
-                        </button>
+                        </Button>
                       </div>
                     </div>
                     {evidence.kind === 'fulfillment_request' ? (
-                      <label className="mt-2 flex flex-col gap-1 text-[11px] text-foreground">
+                      <Label className="mt-2 flex flex-col gap-1 text-[11px] text-foreground">
                         履约动作
-                        <input
+                        <Input
                           className="w-full rounded-md border border-border bg-transparent px-2 py-1"
                           value={evidence.fulfillmentAction ?? ''}
                           onChange={(event) =>
@@ -316,7 +325,7 @@ export const DraftReviewPanel = ({
                           }
                           placeholder="例如：支付首期服务费"
                         />
-                      </label>
+                      </Label>
                     ) : null}
                     {evidence.provenance === undefined ? null : (
                       <p
@@ -333,9 +342,9 @@ export const DraftReviewPanel = ({
             </div>
           </details>
           <div className="grid gap-3 min-[480px]:grid-cols-[1fr_150px]">
-            <label className="flex-1 text-[11px] font-medium text-foreground">
+            <Label className="flex-1 text-[11px] font-medium text-foreground">
               模型名称
-              <input
+              <Input
                 className="mt-1 w-full rounded-md border border-border px-3 py-1.5 text-[12px] font-normal outline-none focus:border-primary"
                 onChange={(event) => {
                   setName(event.target.value);
@@ -343,14 +352,14 @@ export const DraftReviewPanel = ({
                 name="modelName"
                 value={name}
               />
-            </label>
+            </Label>
           </div>
         </fieldset>
       </div>
       {error ? (
         <p
           role="alert"
-          className="text-xs whitespace-pre-wrap break-words text-red-700"
+          className="text-xs whitespace-pre-wrap break-words text-destructive"
         >
           {error}
         </p>
@@ -404,7 +413,7 @@ const SummaryEntry = ({
 }) => (
   <li
     className={
-      entries.length ? 'break-words text-emerald-700' : 'text-muted-foreground'
+      entries.length ? 'break-words text-success' : 'text-muted-foreground'
     }
   >
     {label}：

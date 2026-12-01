@@ -1,6 +1,11 @@
 import { useEffect, useEffectEvent, type ReactNode, type Ref } from 'react';
 import { ArrowLeft, ArrowRight, X } from 'lucide-react';
-import { Button } from '@evidence-poc/desktop-ui-kit';
+import {
+  SelectField,
+  SelectItem,
+  Switch,
+  Button,
+} from '@evidence-poc/desktop-ui-kit';
 import type {
   CameraFollowMode,
   FlowForkChip,
@@ -90,7 +95,7 @@ export function FlowActiveBanner({
     if (
       event.target instanceof Element &&
       event.target.closest(
-        'input,textarea,select,[contenteditable]:not([contenteditable="false"]),[role="dialog"],dialog,.cm-editor,[role="tablist"],[role="menu"]',
+        'input,textarea,select,[contenteditable]:not([contenteditable="false"]),[role="dialog"],dialog,.cm-editor,[role="tablist"],[role="menu"],[role="listbox"],[role="combobox"],[role="alertdialog"],[role="radiogroup"]',
       )
     )
       return;
@@ -198,27 +203,24 @@ export function FlowActiveBanner({
         </Button>
         {playback && (
           <>
-            <select
+            <SelectField
               aria-label="播放速度"
-              className="rounded border border-border bg-background px-1 py-0.5"
-              value={playback.speed}
-              onChange={(event) =>
-                playback.onSpeedChange(Number(event.currentTarget.value))
+              size="xs"
+              value={String(playback.speed)}
+              onValueChange={(nextValue) =>
+                playback.onSpeedChange(Number(nextValue))
               }
             >
               {[1, 2, 5].map((speed) => (
-                <option key={speed} value={speed}>
+                <SelectItem key={speed} value={String(speed)}>
                   {speed}×
-                </option>
+                </SelectItem>
               ))}
-            </select>
+            </SelectField>
             <label className="flex items-center gap-1 px-1">
-              <input
-                type="checkbox"
+              <Switch
                 checked={playback.skipAi}
-                onChange={(event) =>
-                  playback.onSkipAiChange(event.currentTarget.checked)
-                }
+                onCheckedChange={(checked) => playback.onSkipAiChange(checked)}
               />
               仅模型事实
             </label>
@@ -247,7 +249,7 @@ export function FlowActiveBanner({
                     key={id}
                     role="status"
                     data-triggered-rule={id}
-                    className="rounded bg-red-50 px-1.5 text-red-700"
+                    className="rounded bg-destructive-subtle px-1.5 text-destructive"
                   >
                     ⚠{' '}
                     {playback.journeyPreview?.rules.find(

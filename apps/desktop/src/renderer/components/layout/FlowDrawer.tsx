@@ -111,7 +111,7 @@ function FlowRow({
                         <small className="rounded border px-1">继承步</small>
                       )}
                       {step.breached && (
-                        <small className="rounded bg-red-50 px-1 text-red-700">
+                        <small className="rounded bg-destructive-subtle px-1 text-destructive">
                           触发违约
                         </small>
                       )}
@@ -171,7 +171,9 @@ export function FlowDrawer({ stories, ...controls }: FlowDrawerProps) {
             ))}
           </ul>
         ) : (
-          <p className="px-1.5 py-1 text-xs text-muted-foreground">暂无业务流</p>
+          <p className="px-1.5 py-1 text-xs text-muted-foreground">
+            暂无业务流
+          </p>
         )}
       </div>
     </aside>

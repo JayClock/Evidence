@@ -239,10 +239,10 @@ describe('DashboardScreen starters', () => {
 
     fireEvent.click(await screen.findByRole('button', { name: /空白模型/ }));
 
-    const dialog = screen.getByRole('dialog', { name: '新建模型' });
+    const dialog = screen.getByRole('dialog', { name: '新建履约模型' });
     expect(
-      within(dialog).getByRole('button', { name: /空白模型/ }),
-    ).toHaveAttribute('aria-pressed', 'true');
+      within(dialog).getByRole('radio', { name: /空白模型/ }),
+    ).toHaveAttribute('aria-checked', 'true');
   });
 
   it('creates a project from a starter card and opens the editor', async () => {
@@ -296,13 +296,18 @@ describe('DashboardScreen starters', () => {
     render(<DashboardScreen />);
 
     await screen.findByText('公对公商品采购履约');
-    fireEvent.click(screen.getByRole('button', { name: '新建业务模型' }));
+    const trigger = screen.getByRole('button', { name: '新建业务模型' });
+    trigger.focus();
+    fireEvent.click(trigger);
 
-    const dialog = await screen.findByRole('dialog', { name: '新建模型' });
+    const dialog = await screen.findByRole('dialog', { name: '新建履约模型' });
 
     expect(
-      within(dialog).getByRole('button', { name: /公对公商品采购履约/ }),
-    ).toHaveAttribute('aria-pressed', 'true');
+      within(dialog).getByRole('radio', { name: /公对公商品采购履约/ }),
+    ).toHaveAttribute('aria-checked', 'true');
+    expect(within(dialog).getByLabelText('模型名称')).toHaveFocus();
+    fireEvent.keyDown(document.activeElement!, { key: 'Escape' });
+    await waitFor(() => expect(trigger).toHaveFocus());
     expect(api.calls.create).toEqual([]);
   });
 
@@ -328,7 +333,7 @@ describe('DashboardScreen starters', () => {
 
     expect(await screen.findByText(/目标目录已有模型/)).toBeInTheDocument();
     expect(
-      screen.getByRole('dialog', { name: '新建模型' }),
+      screen.getByRole('dialog', { name: '新建履约模型' }),
     ).toBeInTheDocument();
   });
 

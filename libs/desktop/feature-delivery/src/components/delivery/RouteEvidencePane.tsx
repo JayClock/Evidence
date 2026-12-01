@@ -1,10 +1,14 @@
-import { createElement, useId, useState, type CSSProperties } from 'react';
-import * as Tabs from '@radix-ui/react-tabs';
+import { useId, useState } from 'react';
 import {
+  Tabs,
+  TabsList,
+  TabsTrigger,
+  TabsContent,
+  SelectField,
+  SelectItem,
   Badge,
   Button,
   FlowDot,
-  FLOW_HIGHLIGHT_STYLES,
   FLOW_KIND_SHORT_LABELS,
   FLOW_SEGMENT_LABELS,
 } from '@evidence-poc/desktop-ui-kit';
@@ -63,7 +67,7 @@ function ExampleBody({
       <pre
         aria-label={label}
         tabIndex={0}
-        className="max-h-96 overflow-auto overscroll-contain rounded-md bg-slate-800 p-3 text-[11px] leading-relaxed whitespace-pre-wrap text-slate-100"
+        className="max-h-96 overflow-auto overscroll-contain rounded-md bg-code-surface p-3 text-[11px] leading-relaxed whitespace-pre-wrap text-code-foreground"
       >
         <code>{text}</code>
       </pre>
@@ -97,44 +101,33 @@ function RouteExamples({
       <div className="flex min-w-0 flex-col gap-1 font-medium">
         <label htmlFor={pickerId}>命名示例</label>
         <div className="flex min-w-0 items-center gap-1.5">
-          <FlowDot role={exampleRole(example)} />
-          <select
+          <SelectField
+            size="xs"
             id={pickerId}
             name="scenario-example"
             title={example.label}
             value={example.label}
-            onChange={(e) => setChosen(e.target.value)}
-            className="min-w-0 flex-1 items-center gap-1 rounded border border-border-strong bg-surface px-2 py-1.5 [appearance:base-select] focus-visible:outline-2 focus-visible:outline-primary [&::picker(select)]:[appearance:base-select] [&::picker-icon]:shrink-0"
+            onValueChange={setChosen}
+            className="min-w-0 flex-1"
           >
-            {'HTMLSelectedContentElement' in globalThis && (
-              <button type="button" className="min-w-0 flex-1 text-start">
-                {createElement('selectedcontent', {
-                  className: 'block truncate',
-                })}
-              </button>
-            )}
             {route.examples.map((option) => {
               const role = exampleRole(option);
               return (
-                <option
-                  key={option.label}
-                  value={option.label}
-                  className="gap-1.5 px-2 py-1 before:size-1.5 before:shrink-0 before:rounded-full before:bg-(--flow-color) before:content-[''] checked:font-semibold"
-                  style={
-                    {
-                      '--flow-color': FLOW_HIGHLIGHT_STYLES[role],
-                    } as CSSProperties
-                  }
-                >
-                  {FLOW_KIND_SHORT_LABELS[option.storyKind]}
-                  {role === 'negative' && option.storyKind !== 'negative'
-                    ? ` · ${FLOW_SEGMENT_LABELS.negative}`
-                    : ''}{' '}
-                  · {option.expectedStatus} · {option.label}
-                </option>
+                <SelectItem key={option.label} value={option.label}>
+                  <span className="inline-flex max-w-full items-center gap-1.5">
+                    <FlowDot role={role} />
+                    <span className="truncate">
+                      {FLOW_KIND_SHORT_LABELS[option.storyKind]}
+                      {role === 'negative' && option.storyKind !== 'negative'
+                        ? ` · ${FLOW_SEGMENT_LABELS.negative}`
+                        : ''}{' '}
+                      · {option.expectedStatus} · {option.label}
+                    </span>
+                  </span>
+                </SelectItem>
               );
             })}
-          </select>
+          </SelectField>
         </div>
       </div>
       {example.description ? (
@@ -182,25 +175,23 @@ export function RouteEvidencePane({
       aria-label="场景示例与变更"
       className="min-w-0 bg-surface p-3 text-xs [overflow-wrap:anywhere] lg:min-h-0 lg:overflow-y-auto lg:overscroll-contain xl:p-4"
     >
-      <Tabs.Root
-        key={`${activeStoryId}:${activeStepId}`}
-        defaultValue="examples"
-      >
-        <Tabs.List
+      <Tabs key={`${activeStoryId}:${activeStepId}`} defaultValue="examples">
+        <TabsList
+          variant="underline"
           aria-label="接口审核证据"
           className="mb-4 flex flex-wrap gap-1 border-b border-border"
         >
           {Object.entries(evidenceTabs).map(([value, label]) => (
-            <Tabs.Trigger
+            <TabsTrigger
               key={value}
               value={value}
               className="border-b-2 border-transparent px-2 py-2 font-medium text-muted-foreground data-[state=active]:border-primary data-[state=active]:text-primary"
             >
               {label}
-            </Tabs.Trigger>
+            </TabsTrigger>
           ))}
-        </Tabs.List>
-        <Tabs.Content value="examples">
+        </TabsList>
+        <TabsContent value="examples">
           <RouteExamples
             key={node.route.id}
             route={node.route}
@@ -208,8 +199,8 @@ export function RouteEvidencePane({
             activeStoryId={activeStoryId}
             activeStepId={activeStepId}
           />
-        </Tabs.Content>
-        <Tabs.Content value="findings" className="flex flex-col gap-4">
+        </TabsContent>
+        <TabsContent value="findings" className="flex flex-col gap-4">
           <section>
             <h3 className="mb-2 font-semibold">
               契约变更（{node.diffChanges.length}）
@@ -226,8 +217,8 @@ export function RouteEvidencePane({
                         change.level === 3
                           ? 'destructive'
                           : change.level === 2
-                            ? 'role'
-                            : 'secondary'
+                            ? 'warning'
+                            : 'info'
                       }
                     >
                       {change.level === 3
@@ -262,8 +253,8 @@ export function RouteEvidencePane({
                         issue.severity === 'block'
                           ? 'destructive'
                           : issue.severity === 'warn'
-                            ? 'role'
-                            : 'secondary'
+                            ? 'warning'
+                            : 'info'
                       }
                     >
                       {
@@ -286,8 +277,8 @@ export function RouteEvidencePane({
               <p className="text-muted-foreground">该接口无关联诊断。</p>
             )}
           </section>
-        </Tabs.Content>
-      </Tabs.Root>
+        </TabsContent>
+      </Tabs>
     </aside>
   );
 }

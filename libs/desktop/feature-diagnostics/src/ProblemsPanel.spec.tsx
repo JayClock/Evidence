@@ -82,9 +82,9 @@ describe('ProblemsPanel', () => {
   it('filters to one severity at a time', () => {
     setup();
 
-    const warning = screen.getByRole('button', { name: '警告 1' });
+    const warning = screen.getByRole('radio', { name: '警告 1' });
     fireEvent.click(warning);
-    expect(warning).toHaveAttribute('aria-pressed', 'true');
+    expect(warning).toHaveAttribute('aria-checked', 'true');
 
     expect(screen.getByText('派生规则重复')).toBeInTheDocument();
     expect(screen.queryByText('采购协议缺少确认端')).toBeNull();
@@ -125,6 +125,29 @@ describe('ProblemsPanel', () => {
       'data-active',
       'false',
     );
+  });
+
+  it('opens a folded group for a new navigation target and lets the modeler fold it again', () => {
+    const props = {
+      report: report(),
+      reportStale: false,
+      reportLoading: false,
+      reportError: null,
+      canFocusIssue: () => true,
+      onFocusIssue: vi.fn(),
+      onRerun: vi.fn(),
+      onClose: vi.fn(),
+    };
+    const { rerender } = render(
+      <ProblemsPanel {...props} activeIssueId={null} />,
+    );
+    const group = () => screen.getByRole('button', { name: '警告（1）' });
+    fireEvent.click(group());
+    expect(screen.queryByText('派生规则重复')).toBeNull();
+    rerender(<ProblemsPanel {...props} activeIssueId="warn-1" />);
+    expect(screen.getByText('派生规则重复')).toBeVisible();
+    fireEvent.click(group());
+    expect(group()).toHaveAttribute('aria-expanded', 'false');
   });
 
   it('says when the verdict no longer describes the model on screen', () => {

@@ -1,3 +1,8 @@
+import {
+  Badge,
+  ToggleGroup,
+  ToggleGroupItem,
+} from '@evidence-poc/desktop-ui-kit';
 import { useState } from 'react';
 import type { AttributeAST } from '@evidence-poc/evidence-schema';
 import {
@@ -29,8 +34,10 @@ export const CelFormulaBar = ({
       : translateBusinessFormula(ruleExpression, candidates);
   if (attribute === null) {
     return (
-      <div className="flex h-9 items-center gap-2 border-b border-border bg-[#f6f8fa] px-3 text-[11px] text-[#6e7781]">
-        <span className="font-mono font-semibold text-muted-foreground">fx</span>
+      <div className="flex h-9 items-center gap-2 border-b border-border bg-muted px-3 text-[11px] text-muted-foreground">
+        <span className="font-mono font-semibold text-muted-foreground">
+          fx
+        </span>
         <span>没有可查看的属性。</span>
       </div>
     );
@@ -43,32 +50,34 @@ export const CelFormulaBar = ({
           <span className="font-mono text-[12px] font-semibold text-primary">
             fx
           </span>
-          <span className="wrap-anywhere rounded bg-[#eef2f7] px-1.5 py-0.5 font-mono text-[10px] font-medium text-foreground">
+          <Badge variant="secondary" className="wrap-anywhere font-mono">
             {entityLabel}.{attribute.label}
-          </span>
-          <span className="text-[11px] text-[#8c959f]">=</span>
+          </Badge>
+          <span className="text-[11px] text-muted-foreground">=</span>
         </div>
 
         <div className="min-w-0 flex-1">
           {ruleExpression !== null ? (
             <>
-              <div className="mb-1 flex gap-2 text-[11px]">
-                <button
-                  type="button"
-                  aria-pressed={!sourceMode && formula?.supported === true}
-                  disabled={formula?.supported !== true}
-                  onClick={() => setSourceMode(false)}
+              <ToggleGroup
+                type="single"
+                aria-label="公式视图"
+                className="mb-1"
+                value={
+                  !sourceMode && formula?.supported ? 'business' : 'source'
+                }
+                onValueChange={(value) => {
+                  if (value) setSourceMode(value === 'source');
+                }}
+              >
+                <ToggleGroupItem
+                  value="business"
+                  disabled={!formula?.supported}
                 >
                   业务公式
-                </button>
-                <button
-                  type="button"
-                  aria-pressed={sourceMode || formula?.supported !== true}
-                  onClick={() => setSourceMode(true)}
-                >
-                  CEL 源码
-                </button>
-              </div>
+                </ToggleGroupItem>
+                <ToggleGroupItem value="source">CEL 源码</ToggleGroupItem>
+              </ToggleGroup>
               {formula?.supported === false ? (
                 <p className="text-[11px] text-muted-foreground">
                   {formula.reason}
@@ -87,7 +96,7 @@ export const CelFormulaBar = ({
               )}
             </>
           ) : (
-            <p className="rounded border border-dashed border-border bg-[#fbfbfc] px-2 py-1 text-[10px] text-[#8c959f]">
+            <p className="rounded border border-dashed border-border bg-muted px-2 py-1 text-[10px] text-muted-foreground">
               {attribute.derivedByRuleRef === undefined
                 ? '未声明派生规则。'
                 : `派生规则未解析 · ${attribute.derivedByRuleRef}`}

@@ -1,3 +1,4 @@
+import { Badge } from '@evidence-poc/desktop-ui-kit';
 import {
   KEY_DATA_SOURCE_LABELS,
   type AttributeAST,
@@ -54,20 +55,13 @@ export const KeyDataProvenanceView = ({
   return (
     <div
       data-provenance-for={attribute.name}
-      className="mt-1 rounded border border-border bg-[#fbfbfc] px-2 py-1"
+      className="mt-1 rounded border border-border bg-muted px-2 py-1"
     >
       <div className="flex items-center justify-between gap-2">
-        <span className="text-[9px] text-[#59606c]">提供方</span>
-        <span
-          className={[
-            'rounded px-1 text-[8px]',
-            resolved
-              ? 'bg-[#eaf3ee] text-domain-participant'
-              : 'bg-[#fdeef2] text-domain-evidence',
-          ].join(' ')}
-        >
+        <span className="text-[9px] text-secondary-foreground">提供方</span>
+        <Badge variant={resolved ? 'success' : 'warning'}>
           {KEY_DATA_SOURCE_LABELS[source]}
-        </span>
+        </Badge>
       </div>
 
       {entry !== undefined && entry.providers.length > 0 ? (
@@ -75,7 +69,7 @@ export const KeyDataProvenanceView = ({
           {entry.providers.map((provider) => (
             <li
               key={`${attribute.name}-${provider.alias}`}
-              className="wrap-anywhere font-mono text-[8px] text-[#6b7280]"
+              className="wrap-anywhere font-mono text-[8px] text-muted-foreground"
             >
               {providerLabel(graph, provider)}
             </li>
@@ -84,7 +78,7 @@ export const KeyDataProvenanceView = ({
       ) : null}
 
       {entry === undefined || entry.decisionOwed ? (
-        <p className="mt-1 wrap-anywhere text-[10px] leading-snug text-domain-evidence">
+        <p className="mt-1 wrap-anywhere text-[10px] leading-snug text-warning">
           {entity.label}.{attribute.name}{' '}
           仍待决策：金额、期限、数量与时间差需要有合同参数、前序凭证属性、派生规则或结果事实作为提供方。
         </p>

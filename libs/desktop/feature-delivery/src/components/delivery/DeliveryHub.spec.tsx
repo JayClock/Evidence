@@ -126,7 +126,9 @@ describe('DeliveryHub', () => {
     ).toBeVisible();
     fireEvent.click(screen.getByRole('button', { name: /#4.*负向拒绝 · 409/ }));
     const jump = (target: RegExp) => {
-      fireEvent.click(screen.getByRole('button', { name: '服务边界' }));
+      fireEvent.mouseDown(screen.getByRole('tab', { name: '服务边界' }), {
+        button: 0,
+      });
       fireEvent.click(screen.getByText(`${draft.reviewRoutes.length} 条接口`));
       fireEvent.click(screen.getByRole('button', { name: target }));
     };
@@ -135,9 +137,9 @@ describe('DeliveryHub', () => {
       switcher().getByRole('button', { name: '退款窗口已关闭', pressed: true }),
     ).toBeVisible();
     expect(screen.getByRole('heading', { name: '发起退款' })).toBeVisible();
-    expect(screen.getByRole('combobox', { name: '命名示例' })).toHaveValue(
-      'denied#1',
-    );
+    expect(
+      screen.getByRole('combobox', { name: '命名示例' }),
+    ).toHaveTextContent('denied#1');
     jump(/GET \/product/);
     expect(
       switcher().getByRole('button', { name: '全量合同路由', pressed: true }),
@@ -155,7 +157,7 @@ describe('DeliveryHub', () => {
       screen.getByRole('dialog', { name: '交付与导出中枢' }),
     ).toBeVisible();
     expect(
-      screen.getByRole('button', { name: '业务流审核', pressed: true }),
+      screen.getByRole('tab', { name: '业务流审核', selected: true }),
     ).toBeVisible();
     expect(
       screen.getByRole('navigation', { name: '业务流骨架' }),
@@ -172,7 +174,10 @@ describe('DeliveryHub', () => {
     ).toBeVisible();
     expect(screen.queryByLabelText('openapi.json 文件内容')).toBeNull();
     expect(screen.queryByLabelText('交付导航')).toBeNull();
-    fireEvent.click(screen.getByRole('button', { name: '原始产物与变更日志' }));
+    fireEvent.mouseDown(
+      screen.getByRole('tab', { name: '原始产物与变更日志' }),
+      { button: 0 },
+    );
     expect(
       screen.getByRole('button', { name: /OpenAPI 契约/ }),
     ).toHaveAttribute('aria-pressed', 'true');
@@ -197,21 +202,26 @@ describe('DeliveryHub', () => {
     expect(
       screen.getByText('尚无确认。').closest('details'),
     ).not.toHaveAttribute('open');
-    fireEvent.click(screen.getByRole('button', { name: '服务边界' }));
+    fireEvent.mouseDown(screen.getByRole('tab', { name: '服务边界' }), {
+      button: 0,
+    });
     expect(screen.getByText('采购服务')).toBeVisible();
     expect(screen.getByText(/采购服务 → 结算服务.*异步结果/)).toBeVisible();
     expect(screen.getByText('尚无确认。')).toBeVisible();
     fireEvent.click(screen.getByText('2 条接口'));
     fireEvent.click(screen.getByRole('button', { name: /POST \/ship/ }));
     expect(
-      screen.getByRole('button', { name: '业务流审核', pressed: true }),
+      screen.getByRole('tab', { name: '业务流审核', selected: true }),
     ).toBeVisible();
     expect(
       within(screen.getByLabelText('契约边界审核')).getByRole('heading', {
         name: '发起发货',
       }),
     ).toBeVisible();
-    fireEvent.click(screen.getByRole('button', { name: '原始产物与变更日志' }));
+    fireEvent.mouseDown(
+      screen.getByRole('tab', { name: '原始产物与变更日志' }),
+      { button: 0 },
+    );
     fireEvent.click(screen.getByRole('button', { name: '本次增量变更' }));
     expect(screen.getByText('无契约兼容性变更')).toBeInTheDocument();
     expect(screen.getByText(/保存不会重置差异/)).toBeInTheDocument();
@@ -241,7 +251,10 @@ describe('DeliveryHub', () => {
   it('disables copy for stale snapshots', () => {
     show(controller({ stale: true, loading: true }));
     expect(screen.getByText(/上一次投影/)).toBeVisible();
-    fireEvent.click(screen.getByRole('button', { name: '原始产物与变更日志' }));
+    fireEvent.mouseDown(
+      screen.getByRole('tab', { name: '原始产物与变更日志' }),
+      { button: 0 },
+    );
     expect(screen.getByRole('button', { name: '复制代码' })).toBeDisabled();
     fireEvent.click(screen.getByRole('button', { name: '本次增量变更' }));
     expect(

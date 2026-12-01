@@ -1,3 +1,5 @@
+import { chooseOption } from '@evidence-poc/desktop-testing/select';
+import { TERMINAL_REMEDY_LABELS } from '@evidence-poc/evidence-schema';
 import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { useState } from 'react';
@@ -465,8 +467,8 @@ describe('StoryDrawer', () => {
       expect(
         form.getByText('供货方申请补验，采购方出具补验回执。'),
       ).toBeVisible();
-      expect(form.getByLabelText('补救请求方')).toHaveValue('role.supplier');
-      expect(form.getByLabelText('出具确认方')).toHaveValue('role.buyer');
+      expect(form.getByLabelText('补救请求方')).toHaveTextContent(/供应方/);
+      expect(form.getByLabelText('出具确认方')).toHaveTextContent(/采购方/);
       expect(form.getByLabelText('补救确认名称')).toHaveValue('补验回执');
       expect(form.getByLabelText('截止期限含义')).toHaveValue(
         '补验在三天内完成',
@@ -549,9 +551,7 @@ describe('StoryDrawer', () => {
         });
       } else {
         fireEvent.click(form.getByRole('radio', { name: '启动终极救济' }));
-        fireEvent.change(form.getByLabelText('救济方式'), {
-          target: { value: 'contract_termination' },
-        });
+        chooseOption(form.getByLabelText('救济方式'), '解除合同');
       }
       await act(async () =>
         fireEvent.click(form.getByRole('button', { name: /保存.*分支/ })),
@@ -651,18 +651,21 @@ describe('StoryDrawer', () => {
       ).not.toHaveTextContent('rule.late');
       const form = within(screen.getByRole('form', { name: '固化违约分支' }));
       expect(form.getByRole('radio', { name: '启动终极救济' })).toBeChecked();
-      expect(form.getByLabelText('救济方式')).toHaveValue(remedy);
+      expect(form.getByLabelText('救济方式')).toHaveTextContent(
+        TERMINAL_REMEDY_LABELS[remedy],
+      );
       expect(form.getByLabelText('移交凭证名称')).toHaveValue('争议移交单');
-      expect(form.getByLabelText('移交责任方')).toHaveValue('role.supplier');
+      expect(form.getByLabelText('移交责任方')).toHaveTextContent(/供应方/);
       const submit = form.getByRole('button', { name: '确认并固化分支' });
       expect(recordOutcome).not.toHaveBeenCalled();
       fireEvent.change(
         form.getByRole('textbox', { name: '已确认的触发条件' }),
         { target: { value: ' 到期未交付 ' } },
       );
-      fireEvent.change(form.getByRole('combobox', { name: '救济方式' }), {
-        target: { value: remedy },
-      });
+      chooseOption(
+        form.getByRole('combobox', { name: '救济方式' }),
+        TERMINAL_REMEDY_LABELS[remedy],
+      );
       // A rejected edit must keep the user's agreement available for retry.
       recordOutcome.mockImplementationOnce(() => {
         throw new Error('Invalid terminal_escalation payload');
@@ -732,9 +735,7 @@ describe('StoryDrawer', () => {
       target: { value: '未按期交付' },
     });
     fireEvent.click(form.getByRole('radio', { name: '启动终极救济' }));
-    fireEvent.change(form.getByLabelText('救济方式'), {
-      target: { value: 'arbitration' },
-    });
+    chooseOption(form.getByLabelText('救济方式'), '仲裁');
     await act(async () =>
       fireEvent.click(form.getByRole('button', { name: '保存救济分支' })),
     );

@@ -1,3 +1,4 @@
+import { Badge } from '@evidence-poc/desktop-ui-kit';
 import {
   CLAUSE_CATEGORY_HINTS,
   CLAUSE_CATEGORY_LABELS,
@@ -26,17 +27,17 @@ export const ClauseSplit = ({
   return (
     <section
       aria-label="条款分类"
-      className="rounded-md border border-border bg-[#fbfcfe] px-3 py-2"
+      className="rounded-md border border-border bg-background px-3 py-2"
     >
       <div className="flex flex-wrap items-center gap-2">
         {(['business', 'domain', 'boilerplate'] as const).map((category) => (
-          <span
-            className="rounded-full bg-[#f2f6fb] px-2 py-0.5 text-[10px] text-foreground"
+          <Badge
+            variant="outline"
             key={category}
             title={CLAUSE_CATEGORY_HINTS[category]}
           >
             {CLAUSE_CATEGORY_LABELS[category]} {counts[category]}
-          </span>
+          </Badge>
         ))}
         <span className="text-[10px] text-muted-foreground">
           业务条款落成凭证，领域条款抽成计算器，纯法务条款不进模型

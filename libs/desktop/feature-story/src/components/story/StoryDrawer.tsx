@@ -1,6 +1,12 @@
-import * as Tabs from '@radix-ui/react-tabs';
 import { useRef, type ReactNode } from 'react';
-import { Badge, Button } from '@evidence-poc/desktop-ui-kit';
+import {
+  Tabs,
+  TabsList,
+  TabsTrigger,
+  TabsContent,
+  Badge,
+  Button,
+} from '@evidence-poc/desktop-ui-kit';
 import type { StoryPlaybackController } from '../../state/useStoryPlayback';
 import { StorySandboxPane } from './StorySandboxPane';
 import { StorySceneSheet, type ClarifyStoryGap } from './StorySceneSheet';
@@ -22,9 +28,6 @@ interface StoryDrawerProps {
   onOpenBranchEntity?: (nodeId: string) => void;
   reviewPending?: boolean;
 }
-
-const tabClass =
-  'relative min-h-8 flex-1 whitespace-nowrap px-2 text-muted-foreground hover:bg-muted aria-selected:text-foreground aria-selected:after:absolute aria-selected:after:inset-x-2 aria-selected:after:bottom-0 aria-selected:after:border-b-2 aria-selected:after:border-primary disabled:opacity-40';
 
 export const StoryDrawer = ({
   playback,
@@ -75,25 +78,22 @@ export const StoryDrawer = ({
           ) : null}
         </div>
       </header>
-      <Tabs.Root
+      <Tabs
         value={view}
         onValueChange={(value) => setView(value as StoryView)}
         className="flex min-h-0 flex-1 flex-col"
       >
-        <Tabs.List
-          aria-label="故事视图"
-          className="flex shrink-0 border-b border-border px-2"
-        >
-          <Tabs.Trigger ref={scriptTab} value="script" className={tabClass}>
+        <TabsList variant="underline" aria-label="故事视图" className="px-2">
+          <TabsTrigger ref={scriptTab} value="script" className="flex-1">
             故事剧本
-          </Tabs.Trigger>
-          <Tabs.Trigger value="sandbox" ref={sandboxTab} className={tabClass}>
+          </TabsTrigger>
+          <TabsTrigger value="sandbox" ref={sandboxTab} className="flex-1">
             推演与分支
-          </Tabs.Trigger>
-          <Tabs.Trigger value="inspector" className={tabClass}>
+          </TabsTrigger>
+          <TabsTrigger value="inspector" className="flex-1">
             实体属性
-          </Tabs.Trigger>
-        </Tabs.List>
+          </TabsTrigger>
+        </TabsList>
         <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain">
           <div className="mx-auto flex max-w-2xl flex-col gap-3 p-3">
             {pendingPersistence ? (
@@ -102,14 +102,14 @@ export const StoryDrawer = ({
               </p>
             ) : null}
             {externalConflict ? (
-              <p role="alert" className="text-domain-role">
+              <p role="alert" className="text-warning">
                 磁盘模型已变化，当前故事仍基于画布版本。可从状态栏重新加载。
               </p>
             ) : null}
-            <Tabs.Content value="inspector">{inspectorContent}</Tabs.Content>
+            <TabsContent value="inspector">{inspectorContent}</TabsContent>
             {hasScenes ? (
               <>
-                <Tabs.Content value="script">
+                <TabsContent value="script">
                   {step && scene && checklist ? (
                     <StorySceneSheet
                       key={`${playback.projection?.flowId}:${step.storyId}:${step.stepId}`}
@@ -133,8 +133,8 @@ export const StoryDrawer = ({
                       从第 1 步开始
                     </Button>
                   )}
-                </Tabs.Content>
-                <Tabs.Content
+                </TabsContent>
+                <TabsContent
                   value="sandbox"
                   forceMount
                   hidden={view !== 'sandbox'}
@@ -157,12 +157,12 @@ export const StoryDrawer = ({
                       从第 1 步开始
                     </Button>
                   )}
-                </Tabs.Content>
+                </TabsContent>
               </>
             ) : null}
           </div>
         </div>
-      </Tabs.Root>
+      </Tabs>
     </section>
   );
 };

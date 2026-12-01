@@ -162,16 +162,20 @@ export const celLanguage = StreamLanguage.define(celStreamParser);
  * blocking finding.
  */
 export const celHighlightStyle = HighlightStyle.define([
-  { tag: tags.keyword, color: '#8250df', fontWeight: '600' },
-  { tag: tags.operator, color: '#b42318' },
-  { tag: tags.atom, color: '#8d6200', fontWeight: '600' },
-  { tag: tags.typeName, color: '#2f5d8f' },
-  { tag: tags.variableName, color: '#2f5d8f', fontWeight: '600' },
-  { tag: tags.propertyName, color: '#1f2329' },
-  { tag: tags.string, color: '#3d7553' },
-  { tag: tags.number, color: '#2f5d8f' },
-  { tag: tags.punctuation, color: '#6b7280' },
-  { tag: tags.invalid, color: '#b42318', textDecoration: 'underline wavy' },
+  { tag: tags.keyword, color: 'var(--color-code-keyword)', fontWeight: '600' },
+  { tag: tags.operator, color: 'var(--color-destructive)' },
+  { tag: tags.atom, color: 'var(--color-warning)', fontWeight: '600' },
+  { tag: tags.typeName, color: 'var(--color-primary)' },
+  { tag: tags.variableName, color: 'var(--color-primary)', fontWeight: '600' },
+  { tag: tags.propertyName, color: 'var(--color-foreground)' },
+  { tag: tags.string, color: 'var(--color-success)' },
+  { tag: tags.number, color: 'var(--color-primary)' },
+  { tag: tags.punctuation, color: 'var(--color-muted-foreground)' },
+  {
+    tag: tags.invalid,
+    color: 'var(--color-destructive)',
+    textDecoration: 'underline wavy',
+  },
 ]);
 
 export const celHighlighting = syntaxHighlighting(celHighlightStyle);

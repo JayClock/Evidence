@@ -14,10 +14,10 @@ const gateTone: Record<LedgerGate, { className: string; mark: string }> = {
     className: 'bg-muted text-secondary-foreground',
     mark: '—',
   },
-  clear: { className: 'bg-green-50 text-green-800', mark: '✓' },
-  info: { className: 'bg-blue-50 text-blue-800', mark: 'ℹ' },
-  warn: { className: 'bg-yellow-50 text-yellow-800', mark: '⚠' },
-  block: { className: 'bg-red-50 text-red-800', mark: '✕' },
+  clear: { className: 'bg-success-subtle text-success', mark: '✓' },
+  info: { className: 'bg-info-subtle text-info', mark: 'ℹ' },
+  warn: { className: 'bg-warning-subtle text-warning', mark: '⚠' },
+  block: { className: 'bg-destructive-subtle text-destructive', mark: '✕' },
 };
 
 export const createLedgerColumns = (onRevealOnGraph: (id: string) => void) => [

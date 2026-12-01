@@ -1,3 +1,4 @@
+import { diagnosticColor } from './diagnosticIndex';
 import { EdgeLabelRenderer, useStore, type EdgeProps } from '@xyflow/react';
 
 import { useCanvasInteraction } from './CanvasInteractionContext';
@@ -9,12 +10,6 @@ import {
 import { longestSegmentMidpoint, pointOnRoute } from './edgeLabels';
 import { FlowSequenceBadge } from './FlowSequenceBadge';
 import type { FulfillmentFlowEdge } from './useReactFlowAdapter';
-
-const DIAGNOSTIC_COLOR = {
-  block: '#b42318',
-  warn: '#8d6200',
-  info: '#2f5d8f',
-} as const;
 
 /**
  * One routed edge.
@@ -104,7 +99,7 @@ export const FulfillmentEdge = ({ data }: EdgeProps<FulfillmentFlowEdge>) => {
         <polyline
           points={points}
           fill="none"
-          stroke={DIAGNOSTIC_COLOR[diagnosticSeverity]}
+          stroke={diagnosticColor(diagnosticSeverity)}
           strokeWidth={6}
           opacity={0.35}
           data-edge-diagnostic={edge.relationshipId}
@@ -327,7 +322,7 @@ const CardinalityChip = ({
         rx={3}
         fill="white"
         fillOpacity={0.95}
-        stroke="#d0d5dd"
+        stroke="var(--color-border-strong)"
         strokeWidth={0.8}
       />
       <text
@@ -335,7 +330,7 @@ const CardinalityChip = ({
         fontSize={9}
         fontFamily="monospace"
         textAnchor="middle"
-        fill="#475467"
+        fill="var(--color-secondary-foreground)"
       >
         {text}
       </text>

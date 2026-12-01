@@ -13,10 +13,10 @@ export type DiagnosticIndex = ReadonlyMap<string, DiagnosticStatus>;
 const priority = { info: 0, warn: 1, block: 2 } as const;
 export const diagnosticColor = (severity: SensorSeverity): string =>
   severity === 'block'
-    ? '#b42318'
+    ? 'var(--color-destructive)'
     : severity === 'warn'
-      ? '#b76b00'
-      : '#2563eb';
+      ? 'var(--color-warning)'
+      : 'var(--color-info)';
 
 /** Explicit references only: a message mentioning an id is not an attachment. */
 export const createDiagnosticIndex = (

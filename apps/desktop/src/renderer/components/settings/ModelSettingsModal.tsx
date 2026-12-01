@@ -1,5 +1,8 @@
 import { useState, type SubmitEvent } from 'react';
 import {
+  SelectField,
+  SelectItem,
+  Label,
   Button,
   Command,
   CommandEmpty,
@@ -28,9 +31,6 @@ const levelLabels: Record<AiThinkingLevel, string> = {
   xhigh: '很高',
   max: '最高',
 };
-
-const selectClass =
-  'w-full rounded-md border border-border bg-background px-3 py-2 text-sm focus-visible:ring-2 focus-visible:ring-ring';
 
 export const ModelSettingsModal = ({
   api,
@@ -238,23 +238,25 @@ export const ModelSettingsModal = ({
               </Command>
             </div>
             {selected && selected.thinkingLevels.length > 1 && (
-              <label className="flex flex-col gap-1.5 text-sm">
+              <Label className="flex flex-col gap-1.5">
                 思考级别
-                <select
+                <SelectField
+                  placeholder="使用 Pi 设置"
                   name="thinkingLevel"
-                  className={selectClass}
+                  className="w-full"
+                  aria-label="思考级别"
                   disabled={busy}
                   value={level}
-                  onChange={(event) => setLevel(event.target.value)}
+                  onValueChange={setLevel}
                 >
-                  <option value="">使用 Pi 设置</option>
+                  <SelectItem value="">使用 Pi 设置</SelectItem>
                   {selected.thinkingLevels.map((option) => (
-                    <option key={option} value={option}>
+                    <SelectItem key={option} value={option}>
                       {levelLabels[option]}
-                    </option>
+                    </SelectItem>
                   ))}
-                </select>
-              </label>
+                </SelectField>
+              </Label>
             )}
             <div className="flex flex-wrap justify-end gap-2">
               <Button

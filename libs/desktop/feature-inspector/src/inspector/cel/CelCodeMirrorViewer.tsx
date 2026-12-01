@@ -11,8 +11,8 @@ import { celHighlighting, celLanguage } from './celLanguage';
 const theme = EditorView.theme({
   '&': {
     fontSize: '11px',
-    backgroundColor: '#fbfbfc',
-    border: '1px solid #e5e7eb',
+    backgroundColor: 'var(--color-muted)',
+    border: '1px solid var(--color-border)',
     borderRadius: '4px',
   },
   '.cm-scroller': {
@@ -24,7 +24,7 @@ const theme = EditorView.theme({
   },
   '.cm-content': { padding: '4px 6px' },
   '.cm-content:focus-visible': {
-    outline: '2px solid #2f5d8f',
+    outline: '2px solid var(--color-primary)',
     outlineOffset: '-2px',
   },
 });
@@ -87,7 +87,7 @@ export const CelCodeMirrorViewer = ({
     <div className="min-w-0">
       <div ref={host} className="w-full" />
       {diagnostics.length > 0 ? (
-        <ul className="mt-0.5 text-[10px] text-domain-evidence">
+        <ul className="mt-0.5 text-[10px] text-destructive">
           {diagnostics.slice(0, 3).map((diagnostic) => (
             <li key={`${diagnostic.code}-${diagnostic.offset}`}>
               {diagnostic.message}

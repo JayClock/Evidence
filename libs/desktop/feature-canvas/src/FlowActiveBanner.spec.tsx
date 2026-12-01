@@ -1,3 +1,4 @@
+import { chooseOption } from '@evidence-poc/desktop-testing/select';
 import { fireEvent, render, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import { createDesktopStoryFixture } from '@evidence-poc/desktop-testing/story';
@@ -117,10 +118,8 @@ it('coordinates simulation controls, local CEL results, parent return and docked
   );
   fireEvent.click(screen.getByRole('button', { name: '暂停播放' }));
   fireEvent.click(screen.getByRole('button', { name: '返回《主流程》' }));
-  fireEvent.change(screen.getByLabelText('播放速度'), {
-    target: { value: '5' },
-  });
-  fireEvent.click(screen.getByRole('checkbox', { name: '仅模型事实' }));
+  chooseOption(screen.getByLabelText('播放速度'), '5×');
+  fireEvent.click(screen.getByRole('switch', { name: '仅模型事实' }));
   fireEvent.click(screen.getByRole('button', { name: '重新跟随' }));
   expect(playback.onTogglePlaying).toHaveBeenCalledTimes(2);
   expect(playback.onSelectFork).toHaveBeenCalledWith(parent);

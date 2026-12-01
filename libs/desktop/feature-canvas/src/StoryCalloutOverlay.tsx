@@ -77,12 +77,12 @@ export function StoryCalloutOverlay({
       <div className="mt-1 flex flex-wrap items-center gap-1 empty:hidden">
         {callout.inherited && <span>继承步</span>}
         {callout.rejectedStatus !== undefined && (
-          <span className="text-red-700">
+          <span className="text-destructive">
             预期拒绝 {callout.rejectedStatus}
           </span>
         )}
         {callout.breached && (
-          <span className="font-semibold text-red-700">触发违约</span>
+          <span className="font-semibold text-destructive">触发违约</span>
         )}
         {callout.blocked && <span>已冻结</span>}
         {callout.canExploreStep && onExploreStep && (

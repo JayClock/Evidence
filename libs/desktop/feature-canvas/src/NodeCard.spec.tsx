@@ -492,7 +492,7 @@ describe('NodeCard modes', () => {
       backgroundColor: '#ffe4ec',
     });
     expect(card).toHaveClass('ring-primary');
-    expect(card.querySelector('header')).toHaveClass('text-slate-900');
+    expect(card.querySelector('header')).toHaveClass('text-foreground');
     expect(
       toSerializableLayout(
         computeFulfillmentLayout(graph, 'simplified'),

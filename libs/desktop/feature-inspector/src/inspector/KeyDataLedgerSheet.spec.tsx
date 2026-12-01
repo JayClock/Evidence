@@ -106,7 +106,7 @@ describe('KeyDataLedgerSheet', () => {
     const derived = screen.getByRole('button', { name: 'total_amount' });
     fireEvent.click(derived);
     expect(derived).toHaveAttribute('aria-pressed', 'true');
-    fireEvent.click(screen.getByRole('button', { name: 'CEL 源码' }));
+    fireEvent.click(screen.getByRole('radio', { name: 'CEL 源码' }));
     const viewer = screen.getByRole('textbox', { name: 'total_amount 公式栏' });
     expect(viewer).toHaveTextContent('contract.quantity * 100');
     expect(viewer).toHaveAttribute('contenteditable', 'false');

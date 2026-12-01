@@ -215,15 +215,15 @@ export const DashboardScreen = () => {
         />
 
         <main className="@container/dashboard min-h-0 flex-1 overflow-y-auto">
-          <div className="mx-auto max-w-[1440px] px-6 py-8 @min-[60rem]/dashboard:px-8 @min-[84rem]/dashboard:px-12">
-            <div className="grid max-w-[1312px] items-start gap-8 @min-[58rem]/dashboard:grid-cols-[minmax(0,820fr)_minmax(0,460fr)]">
+          <div className="mx-auto max-w-[1440px] px-6 py-6 @min-[60rem]/dashboard:px-8 @min-[84rem]/dashboard:px-12">
+            <div className="grid max-w-[1312px] items-start gap-6 @min-[58rem]/dashboard:grid-cols-[minmax(0,820fr)_minmax(0,460fr)]">
               <section
                 aria-labelledby="recent-projects-title"
                 className="flex min-w-0 flex-col gap-4"
               >
                 <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
                   <h1
-                    className="text-lg font-bold text-foreground"
+                    className="text-base font-semibold text-foreground"
                     id="recent-projects-title"
                   >
                     最近打开的项目
@@ -241,20 +241,23 @@ export const DashboardScreen = () => {
                   </p>
                 ) : null}
                 {recents.error ? (
-                  <p className="text-xs break-words text-red-700" role="alert">
+                  <p
+                    className="text-xs break-words text-destructive"
+                    role="alert"
+                  >
                     {recents.error}
                   </p>
                 ) : null}
                 {openError ? (
                   <p
-                    className="rounded-md border border-red-200 bg-red-50 px-3 py-2 text-xs whitespace-pre-wrap break-words text-red-700"
+                    className="rounded-md border border-destructive-border bg-destructive-subtle px-3 py-2 text-xs whitespace-pre-wrap break-words text-destructive"
                     role="alert"
                   >
                     {openError}
                   </p>
                 ) : null}
                 {!recents.loading && !recents.error && projects.length === 0 ? (
-                  <Card className="flex flex-col gap-2 border-dashed px-6 py-8 text-center">
+                  <Card className="flex flex-col gap-2 border-dashed px-6 py-6 text-center">
                     <p className="text-sm font-semibold text-foreground">
                       还没有打开过模型
                     </p>
@@ -289,7 +292,7 @@ export const DashboardScreen = () => {
                 className="flex min-w-0 flex-col gap-4"
               >
                 <h2
-                  className="text-lg font-bold text-foreground"
+                  className="text-base font-semibold text-foreground"
                   id="quick-start-title"
                 >
                   快速开始与智能摄取
@@ -308,7 +311,10 @@ export const DashboardScreen = () => {
                   </p>
                 ) : null}
                 {templatesState.name === 'error' ? (
-                  <p className="text-xs break-words text-red-700" role="alert">
+                  <p
+                    className="text-xs break-words text-destructive"
+                    role="alert"
+                  >
                     {templatesState.message}
                   </p>
                 ) : null}

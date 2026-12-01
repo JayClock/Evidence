@@ -1,3 +1,4 @@
+import { chooseOption } from '@evidence-poc/desktop-testing/select';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 
@@ -313,9 +314,10 @@ describe('IngestDraftModal', () => {
 
     fireEvent.click(screen.getByText('展开校对凭证与原文'));
     // One select per evidence row, in the order the reader produced them.
-    fireEvent.change(screen.getAllByLabelText('凭证类型')[0] as HTMLElement, {
-      target: { value: 'other_evidence' },
-    });
+    chooseOption(
+      screen.getAllByLabelText('凭证类型')[0] as HTMLElement,
+      '其它凭证',
+    );
     fireEvent.click(screen.getByText('选择位置并生成模型'));
 
     await waitFor(() => {

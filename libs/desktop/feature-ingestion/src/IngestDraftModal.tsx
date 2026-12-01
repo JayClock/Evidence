@@ -13,7 +13,15 @@ import type {
 } from '@evidence-poc/desktop-contracts/ingestion';
 import type { EvidenceProjectSummary } from '@evidence-poc/desktop-contracts/projects';
 
-import { Button, DialogClose, WorkbenchDialog } from '@evidence-poc/desktop-ui-kit';
+import {
+  Button,
+  DialogClose,
+  Input,
+  Label,
+  ToggleGroup,
+  ToggleGroupItem,
+  WorkbenchDialog,
+} from '@evidence-poc/desktop-ui-kit';
 import { DraftReviewPanel } from './DraftReviewPanel';
 import { IngestionFilePicker } from './IngestionFilePicker';
 import { readIngestionFile } from './readIngestionFile';
@@ -231,35 +239,35 @@ export const IngestDraftModal = ({
                 <aside className="mb-3 rounded border border-border p-3 text-xs">
                   未配置大模型：仍可使用离线合同、蓝图和规则解读。要启用 AI
                   文本解读，请先
-                  <button
+                  <Button
                     type="button"
+                    size="xs"
+                    variant="ghost"
                     className="text-primary underline"
                     onClick={onConfigureAi}
                   >
                     配置 Pi 模型
-                  </button>
+                  </Button>
                   。
                 </aside>
               ) : null}
-              <div
-                role="group"
+              <ToggleGroup
+                type="single"
                 aria-label="业务原文类型"
-                className="grid gap-2 min-[480px]:grid-cols-3"
+                disabled={inputBusy}
+                value={kind}
+                onValueChange={(value) => {
+                  if (!value) return;
+                  setKind(value as IngestionInputKind);
+                  setError(null);
+                }}
+                className="grid w-full gap-2 bg-transparent p-0 min-[480px]:grid-cols-3"
               >
                 {INPUT_KINDS.map((option) => (
-                  <button
-                    aria-pressed={kind === option.kind}
-                    className={`flex-1 rounded-lg border px-3 py-2 text-left transition ${
-                      kind === option.kind
-                        ? 'border-primary bg-[#f2f6fb]'
-                        : 'border-border bg-surface hover:border-primary'
-                    }`}
+                  <ToggleGroupItem
+                    value={option.kind}
+                    className="block h-auto rounded-lg border border-border bg-surface px-3 py-2 text-left hover:border-primary data-[state=on]:border-primary data-[state=on]:bg-accent"
                     key={option.kind}
-                    onClick={() => {
-                      setKind(option.kind);
-                      setError(null);
-                    }}
-                    type="button"
                   >
                     <span className="block text-[12px] font-medium text-foreground">
                       {option.label}
@@ -267,16 +275,13 @@ export const IngestDraftModal = ({
                     <span className="mt-0.5 block text-[11px] text-muted-foreground">
                       {option.hint}
                     </span>
-                  </button>
+                  </ToggleGroupItem>
                 ))}
-              </div>
+              </ToggleGroup>
 
-              <label
-                className="mt-4 block text-[11px] font-medium text-foreground"
-                htmlFor="ingest-content"
-              >
+              <Label className="mt-4 block" htmlFor="ingest-content">
                 业务原文
-              </label>
+              </Label>
               <textarea
                 className="mt-1.5 min-h-36 w-full resize-y rounded-md border border-border px-3 py-2 font-mono text-[11px] leading-5 text-foreground outline-none focus:border-primary"
                 id="ingest-content"
@@ -291,10 +296,13 @@ export const IngestDraftModal = ({
               />
 
               <div className="mt-2 flex flex-wrap items-center gap-2">
-                <span className="text-[10px] text-muted-foreground">示例：</span>
+                <span className="text-[10px] text-muted-foreground">
+                  示例：
+                </span>
                 {PRESETS.map((preset) => (
-                  <button
-                    className="rounded-md border border-border px-2 py-1 text-[10px] text-foreground hover:border-primary"
+                  <Button
+                    size="xs"
+                    variant="outline"
                     key={preset.id}
                     onClick={() => {
                       setKind(
@@ -307,18 +315,15 @@ export const IngestDraftModal = ({
                     type="button"
                   >
                     {preset.label}
-                  </button>
+                  </Button>
                 ))}
               </div>
 
-              <label
-                className="mt-4 block text-[11px] font-medium text-foreground"
-                htmlFor="ingest-name"
-              >
+              <Label className="mt-4 block" htmlFor="ingest-name">
                 模型名称
-              </label>
-              <input
-                className="mt-1.5 w-full rounded-md border border-border px-3 py-1.5 text-[12px] text-foreground outline-none focus:border-primary"
+              </Label>
+              <Input
+                className="mt-1.5 w-full"
                 id="ingest-name"
                 name="modelName"
                 onChange={(event) => {
@@ -331,7 +336,7 @@ export const IngestDraftModal = ({
           {error ? (
             <p
               role="alert"
-              className="text-xs whitespace-pre-wrap break-words text-red-700"
+              className="text-xs whitespace-pre-wrap break-words text-destructive"
             >
               {error}
             </p>

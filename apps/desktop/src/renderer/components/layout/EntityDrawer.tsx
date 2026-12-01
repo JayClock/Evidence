@@ -1,9 +1,21 @@
 import { useMemo } from 'react';
-import { Plus } from 'lucide-react';
+import { ChevronDown, Plus } from 'lucide-react';
 
 import type { DomainGraph } from '@evidence-poc/evidence-model-core';
 import type { EntityAST } from '@evidence-poc/evidence-schema';
-import { Button, cn } from '@evidence-poc/desktop-ui-kit';
+import {
+  Button,
+  cn,
+  ScrollArea,
+  Collapsible,
+  CollapsibleTrigger,
+  CollapsibleContent,
+  ContextMenu,
+  ContextMenuTrigger,
+  ContextMenuContent,
+  ContextMenuGroup,
+  ContextMenuItem,
+} from '@evidence-poc/desktop-ui-kit';
 
 const GROUPS = [
   { category: 'evidence', label: '核心事实 (Evidence)' },
@@ -57,7 +69,7 @@ export const EntityDrawer = ({
           铺设凭证
         </Button>
       </header>
-      <div className="min-h-0 flex-1 overflow-y-auto p-2">
+      <ScrollArea className="flex-1 p-2">
         {count === 0 ? (
           <p className="px-1.5 py-1 text-xs text-muted-foreground">
             暂无可定位的实体
@@ -68,47 +80,79 @@ export const EntityDrawer = ({
               const entities = groups[category];
               if (entities.length === 0) return null;
               return (
-                <section key={category}>
-                  <h3 className="px-1.5 py-1 text-[11px] font-medium text-muted-foreground">
-                    {label}
-                  </h3>
-                  <ul>
-                    {entities.map((entity) => {
-                      const selected = selectedNodeId === entity.id;
-                      return (
-                        <li key={entity.id}>
-                          <button
-                            type="button"
-                            aria-current={selected || undefined}
-                            title={`${entity.label} · ${entity.id}`}
-                            onClick={() => onReveal(entity.id)}
-                            className={cn(
-                              'flex min-h-7 w-full items-center gap-2 rounded px-2 text-start text-xs focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary focus-visible:outline-none',
-                              selected
-                                ? 'bg-muted font-medium text-foreground'
-                                : 'text-secondary-foreground hover:bg-background hover:text-foreground',
-                            )}
-                          >
-                            <span className="min-w-0 flex-1 truncate">
-                              {entity.label}
-                            </span>
-                            {selected ? (
-                              <span
-                                aria-hidden="true"
-                                className="size-1.5 shrink-0 rounded-full bg-primary"
-                              />
-                            ) : null}
-                          </button>
-                        </li>
-                      );
-                    })}
-                  </ul>
-                </section>
+                <Collapsible key={category} defaultOpen asChild>
+                  <section>
+                    <h3>
+                      <CollapsibleTrigger asChild>
+                        <Button
+                          type="button"
+                          variant="ghost"
+                          size="xs"
+                          className="group w-full justify-start"
+                        >
+                          <ChevronDown
+                            aria-hidden="true"
+                            className="size-3 group-data-[state=closed]:-rotate-90"
+                          />
+                          {label}
+                        </Button>
+                      </CollapsibleTrigger>
+                    </h3>
+                    <CollapsibleContent asChild>
+                      <ul>
+                        {entities.map((entity) => {
+                          const selected = selectedNodeId === entity.id;
+                          return (
+                            <li key={entity.id}>
+                              <ContextMenu>
+                                <ContextMenuTrigger asChild>
+                                  <button
+                                    type="button"
+                                    aria-current={selected || undefined}
+                                    title={`${entity.label} · ${entity.id}`}
+                                    onClick={() => onReveal(entity.id)}
+                                    className={cn(
+                                      'flex min-h-7 w-full items-center gap-2 rounded px-2 text-start text-xs focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary focus-visible:outline-none',
+                                      selected
+                                        ? 'bg-muted font-medium text-foreground'
+                                        : 'text-secondary-foreground hover:bg-background hover:text-foreground',
+                                    )}
+                                  >
+                                    <span className="min-w-0 flex-1 truncate">
+                                      {entity.label}
+                                    </span>
+                                    {selected ? (
+                                      <span
+                                        aria-hidden="true"
+                                        className="size-1.5 shrink-0 rounded-full bg-primary"
+                                      />
+                                    ) : null}
+                                  </button>
+                                </ContextMenuTrigger>
+                                <ContextMenuContent
+                                  aria-label={`${entity.label}的操作`}
+                                >
+                                  <ContextMenuGroup>
+                                    <ContextMenuItem
+                                      onSelect={() => onReveal(entity.id)}
+                                    >
+                                      在画布中定位
+                                    </ContextMenuItem>
+                                  </ContextMenuGroup>
+                                </ContextMenuContent>
+                              </ContextMenu>
+                            </li>
+                          );
+                        })}
+                      </ul>
+                    </CollapsibleContent>
+                  </section>
+                </Collapsible>
               );
             })}
           </div>
         )}
-      </div>
+      </ScrollArea>
     </aside>
   );
 };
