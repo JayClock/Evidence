@@ -3,7 +3,10 @@ import { mkdir, readFile, rename, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 
 import { serializeDomainModel } from '@evidence-poc/evidence-model-core';
+import { renderGithubWorkflows } from '@evidence-poc/evidence-acceptance';
+import { buildDeliveryTopology } from '@evidence-poc/evidence-api';
 import {
+  checkManagedFiles,
   initializeWorkspace,
   ModelSourceChangedError,
   modelDigestOf,
@@ -11,6 +14,7 @@ import {
   readModelDirectory,
   writeModelDirectory,
   workspacePaths,
+  writeManagedFiles,
 } from '@evidence-poc/evidence-model-io';
 import type { DomainModelDocument } from '@evidence-poc/evidence-schema';
 
@@ -134,7 +138,10 @@ export const createProjectStore = ({
     target: string,
     document: DomainModelDocument,
   ): Promise<CreateProjectResult> => {
+    const workflows = renderGithubWorkflows(buildDeliveryTopology(document));
+    checkManagedFiles(target, workflows, { forWrite: true });
     const { root } = await initializeWorkspace(target, document);
+    writeManagedFiles(root, workflows);
     const project = summarize(root, document, now().toISOString());
     await remember(project);
 

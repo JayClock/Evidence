@@ -1,8 +1,15 @@
-import { mkdirSync, readdirSync, readFileSync } from 'node:fs';
+import { lstatSync, mkdirSync, readdirSync, readFileSync } from 'node:fs';
 import path from 'node:path';
-import { renderDeliverables } from '@evidence-poc/evidence-acceptance';
-import { writeOutput } from '@evidence-poc/evidence-api';
-import { checkWorkspacePath } from '@evidence-poc/evidence-model-io';
+import {
+  renderDeliverables,
+  renderGithubWorkflows,
+} from '@evidence-poc/evidence-acceptance';
+import { buildDeliveryTopology, writeOutput } from '@evidence-poc/evidence-api';
+import {
+  checkManagedFiles,
+  checkWorkspacePath,
+  writeManagedFiles,
+} from '@evidence-poc/evidence-model-io';
 import { exportContexts } from './exportContexts.js';
 import type { CommandContext, CommandOptions } from '../context.js';
 import { getWorkspace, loadModel } from '../model.js';
@@ -68,6 +75,16 @@ export async function exportCommand(
   const workspace = getWorkspace(context, values);
   const watch = values.watch === true;
   const verify = values.verify === true;
+  const githubOnly = values.githubOnly === true;
+  if (
+    githubOnly &&
+    (values.github === false ||
+      values.openapi ||
+      values.tests ||
+      values.onlyUnblocked ||
+      watch)
+  )
+    throw new Error('--github-only is exclusive with other output selections');
   if (watch || values.onlyUnblocked) {
     if (values.tests || (watch && verify))
       throw new Error(
@@ -77,14 +94,39 @@ export async function exportCommand(
     return exportContexts(workspace.root, { verify, watch }, context);
   }
   const model = await loadModel(workspace.model);
-  const openapi = values.openapi === true || !values.tests;
-  const tests = values.tests === true || !values.openapi;
-  const { files, endpointCount, flowCount, stepCount } =
-    await renderDeliverables(model, { openapi, tests });
-  const { 'openapi.json': contract, ...acceptance } = files;
+  const openapi = !githubOnly && (values.openapi === true || !values.tests);
+  const tests = !githubOnly && (values.tests === true || !values.openapi);
+  if (tests)
+    checkWorkspacePath(workspace.root, workspace.acceptance, 'directory');
+  const bruno =
+    values.bruno !== false &&
+    (!verify ||
+      !tests ||
+      !lstatSync(path.join(workspace.acceptance, 'evidence-acceptance.json'), {
+        throwIfNoEntry: false,
+      }) ||
+      Boolean(
+        lstatSync(path.join(workspace.acceptance, 'bruno.json'), {
+          throwIfNoEntry: false,
+        }),
+      ));
+  const delivery = githubOnly
+    ? undefined
+    : await renderDeliverables(model, { openapi, tests, bruno });
+  const { 'openapi.json': contract, ...acceptance } = delivery?.files ?? {};
+  const workflows =
+    values.github === false
+      ? undefined
+      : renderGithubWorkflows(delivery ?? buildDeliveryTopology(model));
+  const managed =
+    workflows &&
+    checkManagedFiles(workspace.root, workflows, { forWrite: !verify });
   const outputs: [string, Record<string, string>][] = [];
   if (openapi && contract !== undefined)
-    outputs.push([workspace.release, { 'openapi.json': contract }]);
+    outputs.push([
+      workspace.release,
+      { 'openapi.json': contract, ...delivery?.serviceFiles },
+    ]);
   if (tests) outputs.push([workspace.acceptance, acceptance]);
   for (const [directory] of outputs)
     checkWorkspacePath(workspace.root, directory, 'directory');
@@ -102,6 +144,13 @@ export async function exportCommand(
         ...result.extraFiles.map((file) => `EXTRA: ${path.join(prefix, file)}`),
       ];
     });
+    const describe = (files: readonly string[], label: string) =>
+      files.map((file) => `${label}: ${path.relative(workspace.root, file)}`);
+    if (managed)
+      differences.push(
+        ...describe(managed.missing, 'MISSING'),
+        ...describe(managed.stale, 'MODIFIED'),
+      );
     if (differences.length) {
       context.stderr(differences.join('\n'));
       return 1;
@@ -116,9 +165,12 @@ export async function exportCommand(
     mkdirSync(path.dirname(directory), { recursive: true });
     writeOutput(directory, expected);
   }
-  context.stdout(
-    `OpenAPI 3.1 validation: PASSED (${endpointCount} endpoints)\nAcceptance: ${flowCount} flows, ${stepCount} steps`,
-  );
+  if (workflows) writeManagedFiles(workspace.root, workflows);
+  if (delivery)
+    context.stdout(
+      `OpenAPI 3.1 validation: PASSED (${delivery.endpointCount} endpoints)\nAcceptance: ${delivery.flowCount} flows, ${delivery.stepCount} steps`,
+    );
   for (const [directory] of outputs) context.stdout(directory);
+  if (workflows) context.stdout(workspace.workflows);
   return 0;
 }

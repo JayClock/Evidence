@@ -46,8 +46,17 @@ it('initializes an existing directory explicitly and refuses to replace it', asy
   await expect(run(['init'])).rejects.toMatchObject({
     stderr: expect.stringContaining('WORKSPACE_ALREADY_EXISTS'),
   });
-  expect(await readdir(root)).toEqual(['.evidence', 'code']);
+  expect(await readdir(root)).toEqual(['.evidence', '.github', 'code']);
   expect(await readFile(path.join(root, 'code'), 'utf8')).toBe('owner content');
+  expect(await readdir(path.join(root, '.github/workflows'))).toEqual([
+    'evidence-acceptance.yml',
+    'evidence-contract-gate.yml',
+  ]);
+});
+
+it('initializes a workspace without GitHub workflows when requested', async () => {
+  await run(['init', '--no-github']);
+  expect(await readdir(root)).toEqual(['.evidence']);
 });
 
 it('derives a checked snapshot and lineage inside .evidence from a nested cwd', async () => {

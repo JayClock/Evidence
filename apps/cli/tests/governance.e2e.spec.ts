@@ -98,15 +98,19 @@ it('selects baseline and incremental flows and records pending and unchanged DoD
   const run = (...args: string[]) =>
     invoke(['test', '--target', target, '--json', ...args]);
   try {
-    for (const [gate, flow] of [
-      ['regression', 'payment'],
-      ['dod', 'deposit'],
+    for (const [gate, flows] of [
+      ['regression', ['payment']],
+      ['dod', ['deposit', 'payment']],
     ] as const) {
       const red = await run(...gateArgs(gate), '--write-reports');
       expect(red.code, red.stderr).toBe(1);
       const { steps, selectedFlowCount } = JSON.parse(red.stdout).suites[0];
-      expect(selectedFlowCount).toBe(1);
-      expect(steps[0]).toMatchObject({ flow, status: 404, passed: false });
+      expect(selectedFlowCount).toBe(flows.length);
+      expect(
+        steps.filter((step: { skipped: boolean }) => !step.skipped),
+      ).toMatchObject(
+        flows.map((flow) => ({ flow, status: 404, passed: false })),
+      );
       expect(steps.at(-1)).toMatchObject({ skipped: true });
       expect(
         readFileSync(
@@ -178,6 +182,28 @@ it('accepts an additive deposit contract and blocks new required caller fields',
   ]);
   expect(released.code, released.stderr).toBe(0);
   expect(JSON.parse(released.stdout).hasBreakingChanges).toBe(false);
+  await writeFileSync(
+    path.join(published[1]!, '.evidence/model/model.json'),
+    '{unpublished draft',
+  );
+  const service = await invoke([
+    'diff',
+    ...published,
+    '--service',
+    'service.procurement',
+    '--format',
+    'json',
+  ]);
+  expect(service.code, service.stderr).toBe(0);
+  expect(JSON.parse(service.stdout).hasBreakingChanges).toBe(false);
+  const missing = await invoke([
+    'diff',
+    ...published,
+    '--service',
+    '../outside',
+  ]);
+  expect(missing.code).toBe(1);
+  expect(missing.stderr).toContain('Invalid service ID');
   const { document: model } = await readModelDirectory(
     path.join(current, '.evidence/model'),
   );
@@ -202,4 +228,22 @@ it('accepts an additive deposit contract and blocks new required caller fields',
   const result = await invoke(['diff', current, broken, '--format', 'json']);
   expect(result.code, result.stdout + result.stderr).toBe(1);
   expect(JSON.parse(result.stdout).hasBreakingChanges).toBe(true);
+  const exportBroken = await invoke([
+    'export',
+    '--workspace',
+    broken,
+    '--openapi',
+  ]);
+  expect(exportBroken.code, exportBroken.stderr).toBe(0);
+  const serviceBreaking = await invoke([
+    'diff',
+    published[1]!,
+    broken,
+    '--service',
+    'service.procurement',
+    '--format',
+    'json',
+  ]);
+  expect(serviceBreaking.code, serviceBreaking.stderr).toBe(1);
+  expect(JSON.parse(serviceBreaking.stdout).hasBreakingChanges).toBe(true);
 }, 30000);

@@ -49,7 +49,13 @@ export async function prepareAcceptanceOutput(
   if (matches(directory, files)) return () => undefined;
   const previous = matches(directory, {})
     ? {}
-    : renderAcceptanceSuite(await readAcceptanceSuite(directory));
+    : renderAcceptanceSuite(await readAcceptanceSuite(directory), {
+        bruno: Boolean(
+          lstatSync(path.join(directory, 'bruno.json'), {
+            throwIfNoEntry: false,
+          }),
+        ),
+      });
   return () => {
     if (matches(directory, files)) return;
     if (!matches(directory, previous))

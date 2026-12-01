@@ -1,14 +1,22 @@
+import { lstatSync } from 'node:fs';
+import path from 'node:path';
 import type { ArtifactStatus } from '@evidence-poc/desktop-contracts/delivery';
-import { renderDeliverables } from '@evidence-poc/evidence-acceptance';
+import {
+  renderDeliverables,
+  renderGithubWorkflows,
+} from '@evidence-poc/evidence-acceptance';
 import { createSensorsEngine } from '@evidence-poc/evidence-agent-sensors';
 import {
   ContextDeliveryBlockedError,
+  buildDeliveryTopology,
   planContextDelivery,
   writeContextDelivery,
 } from '@evidence-poc/evidence-api';
 import {
+  checkManagedFiles,
   checkWorkspacePath,
   openWorkspace,
+  writeManagedFiles,
 } from '@evidence-poc/evidence-model-io';
 import type { PersistedModel } from './livePersistence';
 import { prepareAcceptanceOutput } from './workspaceAcceptanceOutput';
@@ -121,6 +129,7 @@ export function createArtifactPipeline({
     };
     const acceptance = async () => {
       let files: Record<string, string> = {};
+      let workflows: Record<string, string> | undefined;
       let flows = 0;
       const hasScenarios = document.stories.length > 0;
       try {
@@ -135,13 +144,32 @@ export function createArtifactPipeline({
           return;
         }
         if (!isCurrent()) return;
+        checkWorkspacePath(workspace.root, workspace.acceptance, 'directory');
+        const existing = (name: string) =>
+          Boolean(
+            lstatSync(path.join(workspace.acceptance, name), {
+              throwIfNoEntry: false,
+            }),
+          );
+        let services;
         if (hasScenarios) {
           const rendered = await renderAcceptance(document, {
             openapi: false,
             tests: true,
+            bruno:
+              !existing('evidence-acceptance.json') || existing('bruno.json'),
           });
           files = rendered.files;
           flows = rendered.flowCount;
+          services = rendered.services;
+        }
+        const generated = renderGithubWorkflows(
+          services ? { services } : buildDeliveryTopology(document),
+        );
+        const { missing } = checkManagedFiles(workspace.root, generated);
+        if (missing.length < Object.keys(generated).length) {
+          checkManagedFiles(workspace.root, generated, { forWrite: true });
+          workflows = generated;
         }
       } catch (error) {
         update({ acceptance: { kind: 'blocked', error: message(error) } });
@@ -156,6 +184,7 @@ export function createArtifactPipeline({
         if (!(await stillOnDisk())) return;
         checkWorkspacePath(workspace.root, workspace.acceptance, 'directory');
         commit();
+        if (workflows) writeManagedFiles(workspace.root, workflows);
         update({
           acceptance: flows ? { kind: 'synced', flows } : { kind: 'empty' },
         });

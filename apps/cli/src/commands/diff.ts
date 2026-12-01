@@ -17,6 +17,7 @@ export async function diffCommand(
   const format = stringOption(options.format) ?? 'markdown';
   if (format !== 'json' && format !== 'markdown')
     throw new Error('--format must be json or markdown');
+  const service = stringOption(options.service);
   const input = (operand: string) => {
     const absolute = path.resolve(context.cwd, operand);
     return absolute.endsWith('.json') &&
@@ -25,8 +26,9 @@ export async function diffCommand(
       : openWorkspace(absolute).model;
   };
   const result = await runDiff({
-    base: input(base),
-    target: input(target),
+    base: service ? path.resolve(context.cwd, base) : input(base),
+    target: service ? path.resolve(context.cwd, target) : input(target),
+    ...(service && { service }),
     format,
   });
   if (result.error) throw new Error(result.error);

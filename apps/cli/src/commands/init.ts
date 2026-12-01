@@ -1,6 +1,12 @@
 import path from 'node:path';
 import { createEmptyDomainModel } from '@evidence-poc/evidence-schema';
-import { initializeWorkspace } from '@evidence-poc/evidence-model-io';
+import {
+  checkManagedFiles,
+  initializeWorkspace,
+  writeManagedFiles,
+} from '@evidence-poc/evidence-model-io';
+import { renderGithubWorkflows } from '@evidence-poc/evidence-acceptance';
+import { buildDeliveryTopology } from '@evidence-poc/evidence-api';
 import {
   stringOption,
   type CommandContext,
@@ -17,10 +23,14 @@ export async function initCommand(
   );
   const name =
     stringOption(options.name) ?? (path.basename(root) || 'Evidence workspace');
-  const { manifest } = await initializeWorkspace(
-    root,
-    createEmptyDomainModel({ name }),
-  );
-  context.stdout(`Initialized ${manifest}`);
+  const model = createEmptyDomainModel({ name });
+  const workflows =
+    options.github === false
+      ? undefined
+      : renderGithubWorkflows(buildDeliveryTopology(model));
+  if (workflows) checkManagedFiles(root, workflows, { forWrite: true });
+  const paths = await initializeWorkspace(root, model);
+  if (workflows) writeManagedFiles(paths.root, workflows);
+  context.stdout(`Initialized ${paths.manifest}`);
   return 0;
 }

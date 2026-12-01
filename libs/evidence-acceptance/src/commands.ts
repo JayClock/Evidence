@@ -10,11 +10,17 @@ import {
   compareOpenApiContracts,
 } from './diff/compareContracts.js';
 import { OasdiffError } from './diff/oasdiffRunner.js';
+import {
+  checkWorkspacePath,
+  openWorkspace,
+  serviceContractPath,
+} from '@evidence-poc/evidence-model-io';
 
 export interface DiffCliOptions {
   base: string;
   target: string;
   format: 'json' | 'markdown';
+  service?: string;
 }
 
 export interface CliResult {
@@ -57,8 +63,24 @@ export const runDiff = async (options: DiffCliOptions): Promise<CliResult> => {
       };
   }
   try {
-    const baseArtifact = readOpenApiArtifact(options.base);
-    const targetArtifact = readOpenApiArtifact(options.target);
+    const input = (operand: string) => {
+      if (!options.service) return operand;
+      const { root } = openWorkspace(operand);
+      const artifact = serviceContractPath(root, options.service);
+      checkWorkspacePath(root, artifact, 'file');
+      return artifact;
+    };
+    const baseArtifact = readOpenApiArtifact(input(options.base));
+    const targetArtifact = readOpenApiArtifact(input(options.target));
+    if (
+      options.service &&
+      [baseArtifact, targetArtifact].some(
+        (artifact) => artifact?.['x-evidence-service'] !== options.service,
+      )
+    )
+      throw new Error(
+        `API_SERVICE_MISMATCH: expected contracts for ${options.service}`,
+      );
     if (baseArtifact !== undefined || targetArtifact !== undefined) {
       if (baseArtifact === undefined || targetArtifact === undefined)
         throw new Error(

@@ -263,7 +263,9 @@ describe('projectStore.create', () => {
 
   it('writes a starter source tree and remembers it', async () => {
     const projectRoot = path.join(tempRoot, 'procurement-model');
-    await mkdir(projectRoot);
+    const workflows = path.join(projectRoot, '.github/workflows');
+    await mkdir(workflows, { recursive: true });
+    await writeFile(path.join(workflows, 'ci.yml'), 'user CI');
     const projectStore = store();
     const result = await projectStore.create({
       targetPath: projectRoot,
@@ -297,6 +299,15 @@ describe('projectStore.create', () => {
 
     expect(manifest.id).toBe('procurement-demo');
     expect(result.document.entities.length).toBeGreaterThan(0);
+    expect(await readFile(path.join(workflows, 'ci.yml'), 'utf8')).toBe(
+      'user CI',
+    );
+    expect(
+      await readFile(
+        path.join(workflows, 'evidence-contract-gate.yml'),
+        'utf8',
+      ),
+    ).toContain('service.procurement');
 
     const [recent] = await projectStore.listRecent();
 

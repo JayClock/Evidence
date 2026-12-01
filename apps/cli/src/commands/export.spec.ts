@@ -65,7 +65,7 @@ it('exports validated contracts and native acceptance together, deterministicall
 });
 it('selects individual artifacts without stale mixed generations or a format switch', async () => {
   expect(await dispatch(['export', '--openapi'], context())).toBe(0);
-  expect(readdirSync(paths.release)).toEqual(['openapi.json']);
+  expect(readdirSync(paths.release)).toEqual(['openapi.json', 'services']);
   expect(
     await dispatch(['export', '--tests', '--format', 'bruno'], context()),
   ).toBe(1);
@@ -184,4 +184,76 @@ it('refuses arbitrary outputs and symlinked destinations', async () => {
   expect(await dispatch(['export'], context())).toBe(1);
   expect(await dispatch(['export', '--only-unblocked'], context())).toBe(1);
   expect(readdirSync(code)).toEqual(['keep']);
+});
+
+it('manages only owned workflows, verifies their bytes and supports opting out', async () => {
+  mkdirSync(paths.workflows, { recursive: true });
+  const userFile = path.join(paths.workflows, 'release.yml');
+  const customEvidence = path.join(paths.workflows, 'evidence-custom.yml');
+  writeFileSync(userFile, 'user release');
+  writeFileSync(customEvidence, 'user evidence');
+  expect(
+    await dispatch(['export', '--no-github', '--no-bruno'], context()),
+  ).toBe(0);
+  expect(readdirSync(paths.acceptance)).toEqual(['evidence-acceptance.json']);
+  expect(readdirSync(paths.workflows).sort()).toEqual([
+    'evidence-custom.yml',
+    'release.yml',
+  ]);
+  expect(await dispatch(['export', '--github-only'], context())).toBe(0);
+  const gate = path.join(paths.workflows, 'evidence-contract-gate.yml');
+  const previous = readFileSync(gate, 'utf8');
+  expect(previous).toContain('"service.procurement"');
+  expect(
+    await dispatch(['export', '--github-only', '--verify'], context()),
+  ).toBe(0);
+  writeFileSync(gate, `${previous}\n`);
+  const messages: string[] = [];
+  const cli = {
+    ...context(),
+    stderr: (message: string) => messages.push(message),
+  };
+  expect(await dispatch(['export', '--github-only', '--verify'], cli)).toBe(1);
+  expect(messages.pop()).toBe(
+    'MODIFIED: .github/workflows/evidence-contract-gate.yml',
+  );
+  expect(await dispatch(['export', '--github-only'], context())).toBe(0);
+  expect(readFileSync(gate, 'utf8')).toBe(previous);
+  writeFileSync(gate, 'user contract gate');
+  expect(await dispatch(['export', '--github-only'], cli)).toBe(1);
+  expect(messages.pop()).toContain('WORKFLOW_NOT_MANAGED');
+  expect(readFileSync(gate, 'utf8')).toBe('user contract gate');
+  expect(readFileSync(userFile, 'utf8')).toBe('user release');
+  expect(readFileSync(customEvidence, 'utf8')).toBe('user evidence');
+  expect(
+    await dispatch(['export', '--no-github', '--no-bruno', '--verify'], cli),
+  ).toBe(0);
+  expect(await dispatch(['export', '--no-github', '--github-only'], cli)).toBe(
+    1,
+  );
+});
+
+it('refuses symlinks at every managed workflow path component', async () => {
+  const elsewhere = path.join(root, 'elsewhere');
+  mkdirSync(elsewhere);
+  writeFileSync(path.join(elsewhere, 'evidence-contract-gate.yml'), 'external');
+  const github = path.dirname(paths.workflows);
+  symlinkSync(elsewhere, github, 'junction');
+  expect(await dispatch(['export', '--github-only'], context())).toBe(1);
+  rmSync(github);
+  mkdirSync(github);
+  symlinkSync(elsewhere, paths.workflows, 'junction');
+  expect(await dispatch(['export', '--github-only'], context())).toBe(1);
+  rmSync(paths.workflows);
+  mkdirSync(paths.workflows);
+  symlinkSync(
+    path.join(elsewhere, 'evidence-contract-gate.yml'),
+    path.join(paths.workflows, 'evidence-contract-gate.yml'),
+  );
+  expect(
+    await dispatch(['export', '--github-only', '--verify'], context()),
+  ).toBe(1);
+  expect(
+    readFileSync(path.join(elsewhere, 'evidence-contract-gate.yml'), 'utf8'),
+  ).toBe('external');
 });
