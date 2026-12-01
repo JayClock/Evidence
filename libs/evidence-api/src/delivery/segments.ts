@@ -46,9 +46,12 @@ export const pluralSegmentOf = (id: string): string => {
 };
 
 /** Instance parameter names follow the business noun; contracts retain their common root key. */
-export const itemParameterOf = (id: string): string => {
-  const category = id.split('.')[0];
-  if (category === 'contract') return 'contractId';
+export const itemParameterOf = (
+  id: string,
+  style: 'default' | 'resource' = 'default',
+): string => {
+  if (style === 'default' && id.split('.')[0] === 'contract')
+    return 'contractId';
   return (rawSegmentOf(id).split('-').at(-1) ?? 'item') + 'Id';
 };
 
@@ -64,6 +67,7 @@ const identitySuffix = (id: string): string => {
 export const createSegmentAllocator = (
   ids: readonly string[],
   segmentFor: (id: string) => string = rawSegmentOf,
+  reserved: readonly string[] = [],
 ): SegmentAllocator => {
   const groups = new Map<string, Set<string>>();
   for (const id of ids) {
@@ -77,11 +81,16 @@ export const createSegmentAllocator = (
     for (const id of group)
       assignment.set(
         id,
-        group.size === 1 ? base : base + '-' + identitySuffix(id),
+        group.size === 1 && !reserved.includes(base)
+          ? base
+          : base + '-' + identitySuffix(id),
       );
   }
   // Reject even a hash collision instead of silently publishing overlapping addresses.
-  if (new Set(assignment.values()).size !== assignment.size)
+  if (
+    new Set([...assignment.values(), ...reserved]).size !==
+    assignment.size + reserved.length
+  )
     throw new Error('API segment allocation collision');
   return { segmentOf: (id) => assignment.get(id) ?? segmentFor(id) };
 };

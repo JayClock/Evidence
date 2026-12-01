@@ -49,12 +49,32 @@ const isPlayedByParty = (graph: DomainGraph, roleRef: string): boolean =>
     );
   });
 
+const partyRoles = (graph: DomainGraph, refs: Iterable<string>): string[] =>
+  [...new Set(refs)]
+    .filter((ref) => {
+      const role = graph.getEntity(ref);
+      return (
+        role?.category === 'role' &&
+        role.kind === 'party' &&
+        isPlayedByParty(graph, ref)
+      );
+    })
+    .sort();
+
 export const callerRoles = (
   graph: DomainGraph,
   route: UnaddressedRoute,
 ): string[] => {
   const entity = graph.getEntity(route.entityRef);
   const context = graph.getEntity(route.contextRef);
+  if (context?.category === 'context' && context.kind === 'domain') {
+    const actors = graph.document.stories.flatMap(({ steps }) =>
+      steps
+        .filter(({ workObjectRef }) => workObjectRef === route.entityRef)
+        .map(({ actorRef }) => actorRef),
+    );
+    return partyRoles(graph, actors);
+  }
   const contract =
     graph.rootContractOf(route.contextRef) ??
     (context?.category === 'context' && context.parentContextRef !== undefined
@@ -90,16 +110,7 @@ export const callerRoles = (
       : bound.filter(
           (ref) => ref === responsible || asyncReaders.includes(ref),
         );
-  return [...new Set(candidates)]
-    .filter((ref) => {
-      const role = graph.getEntity(ref);
-      return (
-        role?.category === 'role' &&
-        role.kind === 'party' &&
-        isPlayedByParty(graph, ref)
-      );
-    })
-    .sort();
+  return partyRoles(graph, candidates);
 };
 
 /** Grant only confirmation writes to explicitly delegated third-party systems. */

@@ -3,6 +3,11 @@ import type { DeliveryRoute } from '../delivery/routes.js';
 
 const catalog = [
   {
+    name: 'flow:registration',
+    'x-displayName': '领域资源建档',
+    description: '登记系统管理的主体与标的物。',
+  },
+  {
     name: 'flow:pre_contract',
     'x-displayName': '签约前征询与提案',
     description: '发起征询与提交方案。',
@@ -30,7 +35,7 @@ const catalog = [
   {
     name: 'flow:queries',
     'x-displayName': '台账与详情查询',
-    description: '读取凭证详情、集合与关联台账。',
+    description: '读取凭证与领域资源详情、集合及关联台账。',
   },
 ] as const;
 
@@ -48,7 +53,12 @@ export interface OpenApiTagGroup {
 const groups: OpenApiTagGroup[] = [
   {
     name: '正常业务流（Primary Flow）',
-    tags: ['flow:pre_contract', 'flow:signing', 'flow:fulfillment'],
+    tags: [
+      'flow:registration',
+      'flow:pre_contract',
+      'flow:signing',
+      'flow:fulfillment',
+    ],
   },
   {
     name: '异常处置流（Exception & Remedy Flow）',
@@ -78,6 +88,8 @@ function tagsFor(
   compensation: ReadonlySet<string>,
 ): FlowTag[] {
   switch (route.purpose) {
+    case 'register':
+      return ['flow:registration'];
     case 'open':
     case 'propose':
       return ['flow:pre_contract'];

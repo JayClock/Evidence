@@ -1,7 +1,9 @@
-import type {
-  ContextEntityAST,
-  DomainModelDocument,
-  EntityAST,
+import {
+  domainHierarchy,
+  isAttributeSourceReference,
+  type ContextEntityAST,
+  type DomainModelDocument,
+  type EntityAST,
 } from '@evidence-poc/evidence-schema';
 import {
   createDomainGraph,
@@ -26,7 +28,7 @@ import { buildDeliveryRoutes, type DeliveryRoute } from './routes.js';
  *   concurrency, no legal force until the contract is signed.
  * - `fulfillment` — the Contract Context: strict, auditable, and the only place
  *   a fulfillment pair is closed.
- * - `domain` — where a calculation or a check lives, read by the others.
+ * - `domain` — the owner of persistent domain resources.
  * - `capability` — a Contract Context that answers a socket another contract
  *   depends on, so a payment channel or a carrier can be replaced without
  *   touching the agreement that needs it.
@@ -68,7 +70,7 @@ export interface DeliveryLink {
   kind: 'signs' | 'capability' | 'reads' | 'subject';
   mode: DeliveryLinkMode;
   label: string;
-  /** Object that carries the message: a contract, a confirmation, a thing. */
+  /** Object that carries the message: a contract, a confirmation, or a domain participant. */
   viaRef: string;
 }
 
@@ -138,52 +140,16 @@ const socketSupplies = (
   return supplies;
 };
 
-/** Domain Contexts a Context's rules or references reach into. */
-const domainReads = (
-  graph: DomainGraph,
-  contextId: string,
-): { domainContextRef: string; viaRef: string }[] => {
-  const found = new Map<string, string>();
-  const domainOf = (entityId: string): string | undefined => {
-    const entity = graph.getEntity(entityId);
-
-    if (entity === undefined) {
-      return undefined;
-    }
-
-    const context = contextOf(graph, entity);
-
-    return context?.kind === 'domain' ? context.id : undefined;
-  };
-
-  const record = (ref: string) => {
-    const domainRef = domainOf(ref);
-    if (domainRef === undefined || domainRef === contextId) return;
-    const current = found.get(domainRef);
-    if (current === undefined || ref < current) found.set(domainRef, ref);
-  };
+/** Domain resources read by rules or referenced attribute sources. */
+const domainReads = (graph: DomainGraph, contextId: string): Set<string> => {
+  const refs = new Set<string>();
   for (const rule of graph.rulesInContext(contextId))
     for (const binding of Object.values(rule.bindings))
-      if ('ref' in binding && typeof binding.ref === 'string')
-        record(binding.ref);
-
-  for (const entity of graph.entitiesInContext(contextId)) {
-    for (const relationship of graph.outgoing(entity.id)) {
-      if (
-        relationship.kind !== 'references' ||
-        graph.getEntity(relationship.targetRef)?.kind === 'thing'
-      ) {
-        continue;
-      }
-
-      record(relationship.targetRef);
-    }
-  }
-
-  return [...found.entries()].map(([domainContextRef, viaRef]) => ({
-    domainContextRef,
-    viaRef,
-  }));
+      if ('ref' in binding) refs.add(binding.ref);
+  for (const entity of graph.entitiesInContext(contextId))
+    for (const { source } of entity.attributes ?? [])
+      if (isAttributeSourceReference(source)) refs.add(source.entityRef);
+  return refs;
 };
 
 const notesFor = (
@@ -195,7 +161,7 @@ const notesFor = (
     case 'channel':
       return '合同前上下文：并发高、无需强一致；签约后单向触发核心履约，不回写渠道状态。';
     case 'domain':
-      return '领域上下文：只回答计算与检查，不持有履约账本，可被多个合同上下文复用。';
+      return '领域上下文：管理持久化主体及标的物，可被多个业务上下文共享。';
     case 'capability':
       return '能力支撑上下文：以确认凭证扮演其他合同的履约能力插槽，供应商可整体替换。';
     default:
@@ -225,6 +191,18 @@ export const buildDeliveryTopology = (
     .entities()
     .filter((entity) => entity.category === 'context')
     .sort((left, right) => left.id.localeCompare(right.id));
+
+  const domainOwners = new Map(
+    routes.flatMap((route) => {
+      const entity = graph.getEntity(route.entityRef);
+      const owner = graph.getEntity(route.contextRef);
+      return entity?.category === 'participant' &&
+        owner?.category === 'context' &&
+        owner.kind === 'domain'
+        ? [[entity.id, owner.id] as const]
+        : [];
+    }),
+  );
 
   for (const context of contexts) {
     const supplied = supplies.get(context.id) ?? [];
@@ -263,7 +241,10 @@ export const buildDeliveryTopology = (
         .filter((route) => route.serviceId === serviceIdOf(context.id))
         .map((route) => route.id)
         .sort(),
-      rootRefs: [...(context.rootRefs ?? [])].sort(),
+      rootRefs: (context.kind === 'domain'
+        ? domainHierarchy(document, context).roots.map(({ id }) => id)
+        : [...(context.rootRefs ?? [])]
+      ).sort(),
       evidenceRefs: members
         .filter((entity) => entity.category === 'evidence')
         .map((entity) => entity.id)
@@ -290,40 +271,29 @@ export const buildDeliveryTopology = (
       }
     }
 
-    for (const read of domainReads(graph, context.id)) {
+    const linkDomainResource = (kind: 'reads' | 'subject', ref: string) => {
+      const domain = domainOwners.get(ref);
+      if (domain === undefined || domain === context.id) return;
       links.push({
-        id: `link.reads.${context.id}.${read.domainContextRef}`,
+        id: `link.${kind}.${context.id}.${ref}`,
         from: serviceIdOf(context.id),
-        to: serviceIdOf(read.domainContextRef),
-        kind: 'reads',
+        to: serviceIdOf(domain),
+        kind,
         mode: 'reference',
-        label: '依赖领域结论',
-        viaRef: read.viaRef,
+        label:
+          (kind === 'reads' ? '读取' : '关联') + graph.getEntity(ref)!.label,
+        viaRef: ref,
       });
-    }
-
+    };
+    for (const ref of domainReads(graph, context.id))
+      linkDomainResource('reads', ref);
     for (const entity of members) {
       if (entity.category !== 'evidence') continue;
-      for (const edge of graph.outgoing(entity.id)) {
-        const subject = graph.getEntity(edge.targetRef);
-        if (
-          edge.kind !== 'references' ||
-          subject?.category !== 'participant' ||
-          subject.kind !== 'thing'
-        )
-          continue;
-        const domain = contextOf(graph, subject);
-        if (domain?.kind !== 'domain' || domain.id === context.id) continue;
-        links.push({
-          id: `link.subject.${context.id}.${subject.id}`,
-          from: serviceIdOf(context.id),
-          to: serviceIdOf(domain.id),
-          kind: 'subject',
-          mode: 'reference',
-          label: `关联${subject.label}`,
-          viaRef: subject.id,
-        });
-      }
+      if (entity.kind === 'rfp' && entity.anchorRef !== undefined)
+        linkDomainResource('subject', entity.anchorRef);
+      for (const edge of graph.outgoing(entity.id))
+        if (edge.kind === 'references')
+          linkDomainResource('subject', edge.targetRef);
     }
 
     if (context.kind !== 'pre_contract') continue;

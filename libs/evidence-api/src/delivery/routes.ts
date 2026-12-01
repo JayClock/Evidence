@@ -2,7 +2,9 @@ import { bindStoryFlowsToRoutes, type BoundStoryFlow } from './storyBinding.js';
 import { fieldFor } from './fieldOrigin.js';
 export { fieldFor } from './fieldOrigin.js';
 import {
+  domainHierarchy,
   type DomainModelDocument,
+  type EvidenceEntityAST,
   type RuleAST,
   type StoryKind,
   type TerminalRemedyKind,
@@ -53,7 +55,7 @@ export interface DeliveryField {
 
 export type DeliveryRouteMethod = 'GET' | 'POST';
 
-/** Which business moment a route carries. */
+/** The business operation a route carries. */
 export type DeliveryRoutePurpose =
   | 'sign'
   | 'read'
@@ -62,7 +64,8 @@ export type DeliveryRoutePurpose =
   | 'open'
   | 'propose'
   | 'compensate'
-  | 'escalate';
+  | 'escalate'
+  | 'register';
 
 /** The edge is a decision branch, not an executable condition or transport. */
 export type DeliveryBreachBranch = {
@@ -272,22 +275,64 @@ export const buildDeliveryRoutes = (
         result.incomingRequests[0]?.id === requestId
       );
     });
-  const roots = graph
+  const contexts = graph
+    .entities()
+    .filter((entity) => entity.category === 'context')
+    .sort((a, b) => a.id.localeCompare(b.id));
+  const hierarchies = contexts
+    .filter(({ kind }) => kind === 'domain')
+    .map((context) => ({ context, ...domainHierarchy(document, context) }));
+  const preContractRfps = contexts
+    .filter(({ kind }) => kind === 'pre_contract')
+    .flatMap((context) =>
+      graph
+        .entitiesInContext(context.id)
+        .filter(
+          (entity): entity is EvidenceEntityAST =>
+            entity.category === 'evidence' &&
+            entity.kind === 'rfp' &&
+            (context.rootRefs === undefined ||
+              context.rootRefs.includes(entity.id)),
+        ),
+    );
+  const anchoredRfps = new Map<string, EvidenceEntityAST[]>();
+  for (const rfp of preContractRfps) {
+    if (rfp.anchorRef === undefined) continue;
+    const entries = anchoredRfps.get(rfp.anchorRef) ?? [];
+    entries.push(rfp);
+    anchoredRfps.set(rfp.anchorRef, entries);
+  }
+  const anchoredRfpRefs = new Set(
+    [...anchoredRfps.values()].flat().map(({ id }) => id),
+  );
+  const anchoredContractRefs = new Set(
+    graph.relationships().flatMap((edge) => {
+      const contract = graph.getEntity(edge.sourceRef);
+      return edge.kind === 'references' &&
+        contract?.category === 'evidence' &&
+        contract.kind === 'contract' &&
+        anchoredRfpRefs.has(answeredBy.get(edge.targetRef) ?? '')
+        ? [contract.id]
+        : [];
+    }),
+  );
+  const evidenceRoots = graph
     .entities()
     .filter(
       (entity) =>
-        (entity.category === 'evidence' &&
-          (entity.kind === 'contract' ||
-            entity.kind === 'rfp' ||
-            entity.kind === 'fulfillment_confirmation' ||
-            (entity.kind === 'proposal' && !answeredBy.has(entity.id)) ||
-            (entity.kind === 'other_evidence' &&
-              (handoffRefs.has(entity.id) ||
-                entity.attributes?.some(
-                  (field) => field.valueType === 'id',
-                ))))) ||
-        (entity.category === 'participant' && entity.kind === 'thing'),
+        entity.category === 'evidence' &&
+        (entity.kind === 'contract' ||
+          (entity.kind === 'rfp' && entity.anchorRef === undefined) ||
+          entity.kind === 'fulfillment_confirmation' ||
+          (entity.kind === 'proposal' && !answeredBy.has(entity.id)) ||
+          (entity.kind === 'other_evidence' &&
+            (handoffRefs.has(entity.id) ||
+              entity.attributes?.some((field) => field.valueType === 'id')))),
     );
+  const roots = [
+    ...evidenceRoots,
+    ...hierarchies.flatMap(({ roots }) => roots),
+  ];
   const rootSegments = createSegmentAllocator(
     roots.map((entity) => entity.id),
     pluralSegmentOf,
@@ -307,8 +352,16 @@ export const buildDeliveryRoutes = (
     itemParameter = itemParameterOf(entityRef),
   ): Address => {
     let parameter = itemParameter;
-    if (parent?.parameterEntityRefs[parameter] !== undefined)
-      parameter = operationIdFor('item', entityRef) + 'Id';
+    if (parent?.parameterEntityRefs[parameter] !== undefined) {
+      const fallback = operationIdFor('item', entityRef) + 'Id';
+      parameter = fallback;
+      for (
+        let suffix = 2;
+        Object.hasOwn(parent.parameterEntityRefs, parameter);
+        suffix++
+      )
+        parameter = fallback + suffix;
+    }
     return {
       path,
       itemPath: shape === 'singleton' ? path : path + '/{' + parameter + '}',
@@ -457,10 +510,77 @@ export const buildDeliveryRoutes = (
         listId,
       );
   };
-  const contexts = graph
-    .entities()
-    .filter((entity) => entity.category === 'context')
-    .sort((a, b) => a.id.localeCompare(b.id));
+  const topLevel = (entityRef: string, parameter?: string) =>
+    address(
+      '/' + rootSegments.segmentOf(entityRef),
+      entityRef,
+      'collection',
+      undefined,
+      parameter,
+    );
+  const contractAddresses = new Map<string, Address>();
+  const anchoredRfpAddresses = new Map<string, Address>();
+  const domainEntityAddresses = new Map<string, Address>();
+  const childSegment = (id: string, shape: Address['shape']) =>
+    shape === 'singleton' ? rawSegmentOf(id) : pluralSegmentOf(id);
+
+  // Allocate complete domain trees and their RFP entrances before walking channels.
+  for (const { context, roots, parents } of hierarchies) {
+    const childRefs = new Map<string, string[]>();
+    for (const [child, candidates] of parents) {
+      if (candidates.size !== 1) continue;
+      const [parent] = candidates;
+      const siblings = childRefs.get(parent) ?? [];
+      siblings.push(child);
+      childRefs.set(parent, siblings);
+    }
+    const pending = roots.map(({ id }) => {
+      domainEntityAddresses.set(id, topLevel(id));
+      return id;
+    });
+    for (const id of pending) {
+      const parent = domainEntityAddresses.get(id)!;
+      const participant = graph.getEntity(id);
+      if (participant?.category !== 'participant') continue;
+      reads(id, context.id, parent);
+      if (participant.lifecycle === 'creatable')
+        add(id, context.id, parent, 'register', '建档' + participant.label);
+      const anchored = (anchoredRfps.get(id) ?? []).map(({ id }) => id);
+      const children = childRefs.get(id) ?? [];
+      const shapes = new Map(
+        [...children, ...anchored].map((child) => [
+          child,
+          childShape(graph, id, child),
+        ]),
+      );
+      const segments = createSegmentAllocator([...shapes.keys()], (child) =>
+        childSegment(child, shapes.get(child)!),
+      );
+      const childAddress = (child: string) =>
+        address(
+          parent.itemPath + '/' + segments.segmentOf(child),
+          child,
+          shapes.get(child)!,
+          parent,
+        );
+      for (const child of children) {
+        domainEntityAddresses.set(child, childAddress(child));
+        pending.push(child);
+      }
+      for (const rfp of anchored)
+        anchoredRfpAddresses.set(rfp, childAddress(rfp));
+    }
+  }
+
+  for (const context of contexts) {
+    if (context.kind !== 'contract') continue;
+    const contract = graph.rootContractOf(context.id);
+    if (contract === undefined) continue;
+    const parameter = anchoredContractRefs.has(contract.id)
+      ? itemParameterOf(contract.id, 'resource')
+      : undefined;
+    contractAddresses.set(context.id, topLevel(contract.id, parameter));
+  }
   const requestAddresses = new Map<
     string,
     {
@@ -475,11 +595,7 @@ export const buildDeliveryRoutes = (
     if (context.kind === 'contract') {
       const contract = graph.rootContractOf(context.id);
       if (contract === undefined) continue;
-      const root = address(
-        '/' + rootSegments.segmentOf(contract.id),
-        contract.id,
-        'collection',
-      );
+      const root = contractAddresses.get(context.id)!;
       const contractRefs = { contractRef: contract.id };
       add(
         contract.id,
@@ -515,6 +631,7 @@ export const buildDeliveryRoutes = (
             : shapes.get(id) === 'collection'
               ? pluralSegmentOf(id)
               : rawSegmentOf(id),
+        ['confirmations', 'handoffs'],
       );
       for (const pair of pairs) {
         const shape = shapes.get(pair.request.id)!;
@@ -548,19 +665,16 @@ export const buildDeliveryRoutes = (
       const members = graph
         .entitiesInContext(context.id)
         .filter((entity) => entity.category === 'evidence');
-      const rfps = members.filter(
-        (entity) =>
-          entity.kind === 'rfp' &&
-          (context.rootRefs === undefined ||
-            context.rootRefs.includes(entity.id)),
+      const rfps = preContractRfps.filter(
+        (rfp) => rfp.contextRef === context.id,
       );
       const rfpAddresses = new Map<string, Address>();
       for (const rfp of rfps) {
-        const root = address(
-          '/' + rootSegments.segmentOf(rfp.id),
-          rfp.id,
-          'collection',
-        );
+        const root =
+          rfp.anchorRef === undefined
+            ? topLevel(rfp.id)
+            : anchoredRfpAddresses.get(rfp.id);
+        if (root === undefined) continue;
         rfpAddresses.set(rfp.id, root);
         add(
           rfp.id,
@@ -572,31 +686,31 @@ export const buildDeliveryRoutes = (
         reads(rfp.id, context.id, root);
       }
       const proposals = members.filter((entity) => entity.kind === 'proposal');
-      const segments = createSegmentAllocator(
-        proposals.map((entity) => entity.id),
+      const proposalSegments = new Map(
+        rfps.map((rfp) => [
+          rfp.id,
+          createSegmentAllocator(
+            proposals
+              .filter(({ id }) => answeredBy.get(id) === rfp.id)
+              .map(({ id }) => id),
+            (id) => childSegment(id, childShape(graph, rfp.id, id)),
+          ),
+        ]),
       );
       for (const proposal of proposals) {
         const rfpRef = answeredBy.get(proposal.id);
-        const parent = rfpAddresses.get(rfpRef ?? '');
+        const parent =
+          rfpRef === undefined ? undefined : rfpAddresses.get(rfpRef);
         if (rfpRef !== undefined && parent === undefined) continue;
-        const shape =
-          parent === undefined
-            ? 'collection'
-            : childShape(graph, rfpRef!, proposal.id);
-        const segment = segments.segmentOf(proposal.id);
         const child =
           parent === undefined
-            ? address(
-                '/' + rootSegments.segmentOf(proposal.id),
-                proposal.id,
-                shape,
-              )
+            ? topLevel(proposal.id)
             : address(
                 parent.itemPath +
                   '/' +
-                  (shape === 'collection' ? pluralSegmentOf(segment) : segment),
+                  proposalSegments.get(rfpRef!)!.segmentOf(proposal.id),
                 proposal.id,
-                shape,
+                childShape(graph, rfpRef!, proposal.id),
                 parent,
               );
         add(
@@ -612,33 +726,50 @@ export const buildDeliveryRoutes = (
                 graph.getEntity(rfpRef!)!.label,
         );
         reads(proposal.id, context.id, child);
-        for (const edge of graph
-          .outgoing(proposal.id)
-          .concat(graph.incoming(proposal.id))) {
-          if (edge.kind !== 'references' || edge.targetRef !== proposal.id)
-            continue;
-          const contract = graph.getEntity(edge.sourceRef);
-          if (
-            contract?.category !== 'evidence' ||
-            contract.kind !== 'contract' ||
-            contract.contextRef === undefined
-          )
-            continue;
-          const primary = address(
-            '/' + rootSegments.segmentOf(contract.id),
-            contract.id,
-            'collection',
-          );
+        const contracts = [
+          ...new Set(
+            graph
+              .incoming(proposal.id)
+              .filter(({ kind }) => kind === 'references')
+              .map(({ sourceRef }) => sourceRef),
+          ),
+        ].flatMap((ref) => {
+          const contract = graph.getEntity(ref);
+          return contract?.category === 'evidence' &&
+            contract.kind === 'contract' &&
+            contract.contextRef !== undefined &&
+            graph.rootContractOf(contract.contextRef)?.id === ref
+            ? [contract]
+            : [];
+        });
+        const shapes = new Map(
+          contracts.map(({ id }) => [
+            id,
+            rfpRef !== undefined && anchoredRfpRefs.has(rfpRef)
+              ? childShape(graph, proposal.id, id)
+              : ('collection' as const),
+          ]),
+        );
+        const signSegments = createSegmentAllocator(
+          contracts.map(({ id }) => id),
+          (id) =>
+            shapes.get(id) === 'singleton'
+              ? rawSegmentOf(id)
+              : rootSegments.segmentOf(id),
+        );
+        for (const contract of contracts) {
+          const owner = contract.contextRef!;
+          const primary = contractAddresses.get(owner)!;
           const sign = address(
-            child.itemPath + '/' + rootSegments.segmentOf(contract.id),
+            child.itemPath + '/' + signSegments.segmentOf(contract.id),
             contract.id,
-            'collection',
+            'singleton',
             child,
           );
           // Signing executes in the contract service while retaining the proposal URI.
           add(
             contract.id,
-            contract.contextRef,
+            owner,
             sign,
             'sign',
             '接受' + proposal.label + '并签署' + contract.label,
@@ -649,28 +780,6 @@ export const buildDeliveryRoutes = (
         }
       }
       continue;
-    }
-    for (const thing of graph
-      .entitiesInContext(context.id)
-      .filter(
-        (entity) =>
-          entity.category === 'participant' &&
-          entity.kind === 'thing' &&
-          (context.rootRefs === undefined ||
-            context.rootRefs.includes(entity.id) ||
-            graph
-              .incoming(entity.id)
-              .some(
-                (edge) =>
-                  edge.kind === 'references' &&
-                  graph.getEntity(edge.sourceRef)?.category === 'evidence',
-              )),
-      )) {
-      reads(
-        thing.id,
-        context.id,
-        address('/' + rootSegments.segmentOf(thing.id), thing.id, 'collection'),
-      );
     }
   }
   // A branch creates an instance under the breached request. Reads and result
@@ -768,19 +877,23 @@ export const buildDeliveryRoutes = (
     const refs = { confirmationRef: id };
     const segment = rootSegments.segmentOf(id);
     const parameter = operationIdFor('', rawSegmentOf(id)) + 'Id';
+    const root = contractAddresses.get(contextRef);
+    if (root === undefined) continue;
+    const contract = graph.rootContractOf(contextRef)!;
     const primary = address(
-      '/' + segment,
+      root.itemPath + '/confirmations/' + segment,
       id,
       'collection',
-      undefined,
+      root,
       parameter,
     );
+    const ownedRefs = { ...refs, contractRef: contract.id };
     const request = incomingRequests[0];
     if (topologyKind === 'shared') {
       const requestRefs = incomingRequests.map(({ id }) => id).sort();
-      add(id, contextRef, primary, 'read', '读取资源详情', refs);
+      add(id, contextRef, primary, 'read', '读取资源详情', ownedRefs);
       add(id, contextRef, primary, 'confirm', '登记' + label, {
-        ...refs,
+        ...ownedRefs,
         requestRefs,
       });
       for (const request of incomingRequests) {
@@ -814,8 +927,8 @@ export const buildDeliveryRoutes = (
       request === undefined ? undefined : requestAddresses.get(request.id);
     const exclusiveRefs =
       parent === undefined
-        ? refs
-        : { ...refs, contractRef: parent.contractRef, requestRef: request!.id };
+        ? ownedRefs
+        : { ...ownedRefs, requestRef: request!.id };
     add(id, contextRef, primary, 'read', '读取资源详情', exclusiveRefs);
     if (parent === undefined) continue;
     const append = topologyKind === 'exclusive_collection';

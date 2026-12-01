@@ -31,7 +31,9 @@ describe('buildDeliveryRoutes', () => {
     );
     expect(paymentConfirm?.requestRef).toBe('request.payment');
     expect(paymentConfirm?.serviceId).toBe('service.product-procurement');
-    expect(paymentConfirm?.itemPath).toBe('/payments/{paymentId}');
+    expect(paymentConfirm?.itemPath).toBe(
+      '/product-procurements/{contractId}/confirmations/payments/{paymentId}',
+    );
     expect(
       routes.find(({ id }) => id === 'route.read.confirmation.payment'),
     ).toMatchObject({
@@ -67,12 +69,14 @@ describe('buildDeliveryRoutes', () => {
       },
       {
         method: 'GET',
-        path: '/payments/{paymentId}',
+        path: '/product-procurements/{contractId}/confirmations/payments/{paymentId}',
         responseShape: 'item',
       },
     ]);
     expect(new Set(routes.map(({ itemPath }) => itemPath))).toEqual(
-      new Set(['/payments/{paymentId}']),
+      new Set([
+        '/product-procurements/{contractId}/confirmations/payments/{paymentId}',
+      ]),
     );
   });
 
@@ -118,7 +122,7 @@ describe('buildDeliveryRoutes', () => {
     expect(routes).toMatchObject([
       {
         method: 'POST',
-        path: '/payments',
+        path: '/product-procurements/{contractId}/confirmations/payments',
         requestRefs: ['request.payment', 'request.payment-balance'],
         fields: expect.arrayContaining([
           expect.objectContaining({ name: 'request_ids', required: true }),
@@ -136,7 +140,7 @@ describe('buildDeliveryRoutes', () => {
       },
       {
         method: 'GET',
-        path: '/payments/{paymentId}',
+        path: '/product-procurements/{contractId}/confirmations/payments/{paymentId}',
         responseShape: 'item',
       },
     ]);

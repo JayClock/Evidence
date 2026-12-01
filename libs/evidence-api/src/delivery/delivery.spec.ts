@@ -154,22 +154,12 @@ describe('buildDeliveryContract', () => {
       { id: 'service.product-catalog', routePrefixes: ['/products'] },
       {
         id: 'service.product-procurement',
-        routePrefixes: [
-          '/deliveries',
-          '/invoices',
-          '/payments',
-          '/product-inquiries',
-          '/product-procurements',
-        ],
+        routePrefixes: ['/product-inquiries', '/product-procurements'],
       },
       { id: 'service.product-sourcing', routePrefixes: ['/product-inquiries'] },
       {
         id: 'service.wechat-payment',
-        routePrefixes: [
-          '/wechat-charges',
-          '/wechat-payments-6usx9m',
-          '/wechat-payments-ewrw8v',
-        ],
+        routePrefixes: ['/wechat-payments-6usx9m'],
       },
     ]);
   });

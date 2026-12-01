@@ -27,15 +27,9 @@ describe('buildDeliveryTopology', () => {
     ]);
     expect(services.map((service) => service.routePrefixes)).toEqual([
       ['/products'],
-      [
-        '/deliveries',
-        '/invoices',
-        '/payments',
-        '/product-inquiries',
-        '/product-procurements',
-      ],
+      ['/product-inquiries', '/product-procurements'],
       ['/product-inquiries'],
-      ['/wechat-charges', '/wechat-payments-6usx9m', '/wechat-payments-ewrw8v'],
+      ['/wechat-payments-6usx9m'],
     ]);
     for (const service of services) {
       expect(service).not.toHaveProperty('lane');
@@ -93,8 +87,14 @@ it('keeps shared confirmation creation and reverse lookup with their owner', asy
   const { contract } = serviceContractsOf(delivery).find(
     ({ serviceId }) => serviceId === 'service.product-procurement',
   )!;
-  expect(contract.paths['/payments']).toHaveProperty('post');
-  expect(contract.paths['/payments/{paymentId}']).toHaveProperty('get');
+  expect(
+    contract.paths['/product-procurements/{contractId}/confirmations/payments'],
+  ).toHaveProperty('post');
+  expect(
+    contract.paths[
+      '/product-procurements/{contractId}/confirmations/payments/{paymentId}'
+    ],
+  ).toHaveProperty('get');
   expect(
     contract.paths[
       '/product-procurements/{contractId}/payment-balance/payments'

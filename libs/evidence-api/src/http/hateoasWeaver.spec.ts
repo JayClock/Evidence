@@ -208,7 +208,7 @@ it.each([false, true])(
       }
     }
     const confirm = 'route.confirm.confirmation.payment';
-    const path = '/receipts/{paymentId}';
+    const path = '/product-procurements/{contractId}/receipts/{paymentId}';
     const { projection, diagnostics } = buildProjection({
       index: loadModelFromDocument(document).index!,
       design: { routes: [{ id: 'route.read.confirmation.payment', path }] },

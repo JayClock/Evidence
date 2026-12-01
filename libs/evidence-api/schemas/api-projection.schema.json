@@ -87,7 +87,10 @@
             "type": "string"
           },
           "method": {
-            "enum": ["GET", "POST"]
+            "enum": [
+              "GET",
+              "POST"
+            ]
           },
           "path": {
             "type": "string",
@@ -110,7 +113,10 @@
             "type": "array"
           },
           "shape": {
-            "enum": ["singleton", "collection"]
+            "enum": [
+              "singleton",
+              "collection"
+            ]
           },
           "itemPath": {
             "type": "string",
@@ -130,7 +136,10 @@
             }
           },
           "exposure": {
-            "enum": ["external", "internal"]
+            "enum": [
+              "external",
+              "internal"
+            ]
           },
           "outputFields": {
             "type": "array"
@@ -139,7 +148,10 @@
             "type": "array"
           },
           "responseShape": {
-            "enum": ["item", "collection"]
+            "enum": [
+              "item",
+              "collection"
+            ]
           },
           "parameterEntityRefs": {
             "type": "object",
@@ -176,7 +188,10 @@
             "type": "string"
           },
           "method": {
-            "enum": ["GET", "POST"]
+            "enum": [
+              "GET",
+              "POST"
+            ]
           },
           "templated": {
             "type": "boolean"
@@ -190,7 +205,12 @@
       "type": "array",
       "items": {
         "type": "object",
-        "required": ["id", "contextRef", "routePrefixes", "routes"],
+        "required": [
+          "id",
+          "contextRef",
+          "routePrefixes",
+          "routes"
+        ],
         "properties": {
           "id": {
             "type": "string"
@@ -215,7 +235,9 @@
           }
         },
         "not": {
-          "required": ["lane"]
+          "required": [
+            "lane"
+          ]
         }
       }
     },
@@ -227,7 +249,12 @@
     },
     "openapi": {
       "type": "object",
-      "required": ["openapi", "info", "paths", "components"],
+      "required": [
+        "openapi",
+        "info",
+        "paths",
+        "components"
+      ],
       "properties": {
         "openapi": {
           "const": "3.1.0"
@@ -295,13 +322,21 @@
       "type": "array",
       "items": {
         "type": "object",
-        "required": ["code", "severity", "message"],
+        "required": [
+          "code",
+          "severity",
+          "message"
+        ],
         "properties": {
           "code": {
             "type": "string"
           },
           "severity": {
-            "enum": ["error", "gap", "warning"]
+            "enum": [
+              "error",
+              "gap",
+              "warning"
+            ]
           },
           "message": {
             "type": "string"
@@ -311,7 +346,9 @@
     },
     "digests": {
       "type": "object",
-      "required": ["model"],
+      "required": [
+        "model"
+      ],
       "properties": {
         "model": {
           "type": "string",
