@@ -282,6 +282,9 @@ export const buildDeliveryRoutes = (
   const hierarchies = contexts
     .filter(({ kind }) => kind === 'domain')
     .map((context) => ({ context, ...domainHierarchy(document, context) }));
+  const domainContextRefs = new Set(
+    hierarchies.map(({ context }) => context.id),
+  );
   const preContractRfps = contexts
     .filter(({ kind }) => kind === 'pre_contract')
     .flatMap((context) =>
@@ -326,6 +329,7 @@ export const buildDeliveryRoutes = (
           entity.kind === 'fulfillment_confirmation' ||
           (entity.kind === 'proposal' && !answeredBy.has(entity.id)) ||
           (entity.kind === 'other_evidence' &&
+            !domainContextRefs.has(entity.contextRef ?? '') &&
             (handoffRefs.has(entity.id) ||
               entity.attributes?.some((field) => field.valueType === 'id')))),
     );

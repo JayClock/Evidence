@@ -1,3 +1,4 @@
+import { statSync } from 'node:fs';
 import path from 'node:path';
 import { openWorkspace } from '@evidence-poc/evidence-model-io';
 import { runDiff } from '@evidence-poc/evidence-acceptance/commands';
@@ -16,9 +17,16 @@ export async function diffCommand(
   const format = stringOption(options.format) ?? 'markdown';
   if (format !== 'json' && format !== 'markdown')
     throw new Error('--format must be json or markdown');
+  const input = (operand: string) => {
+    const absolute = path.resolve(context.cwd, operand);
+    return absolute.endsWith('.json') &&
+      statSync(absolute, { throwIfNoEntry: false })?.isFile()
+      ? absolute
+      : openWorkspace(absolute).model;
+  };
   const result = await runDiff({
-    base: openWorkspace(path.resolve(context.cwd, base)).model,
-    target: openWorkspace(path.resolve(context.cwd, target)).model,
+    base: input(base),
+    target: input(target),
     format,
   });
   if (result.error) throw new Error(result.error);

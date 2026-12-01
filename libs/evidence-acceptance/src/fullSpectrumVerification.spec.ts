@@ -94,10 +94,10 @@ describe('full-spectrum model lifecycle acceptance', () => {
         ...layout.nodeById.keys(),
         ...layout.contextGroupById.keys(),
       ].sort();
-      expect(entities).toHaveLength(35);
+      expect(entities).toHaveLength(32);
       expect(entities).toEqual(model.entities.map((e) => e.id).sort());
       const modeled = layout.edges.filter((e) => e.kind !== 'role_refs');
-      expect(modeled).toHaveLength(31);
+      expect(modeled).toHaveLength(30);
       expect(
         modeled
           .map((e) => [e.relationshipId, e.kind, e.sourceRef, e.targetRef])

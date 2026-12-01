@@ -22,6 +22,8 @@ export interface AcceptanceStep {
   asOf: string;
   actingRoleRef: string;
   status: number;
+  /** Successful registration is documented as returning a canonical Location. */
+  requiresLocation?: true;
   inputs: Record<string, unknown>;
   assertions: Record<string, unknown>;
   responseSchema?: Record<string, unknown>;
@@ -248,6 +250,8 @@ function projectStory(
       asOf: test.asOf,
       actingRoleRef: test.actorRef,
       status,
+      ...(status === 201 &&
+        route.purpose === 'register' && { requiresLocation: true }),
       inputs,
       assertions,
       ...(positive
@@ -264,8 +268,6 @@ function projectStory(
     const names = [...route.path.matchAll(/\{([^{}]+)\}/g)].map(
       (match) => match[1]!,
     );
-    for (const name of Object.keys(test.pathParameters ?? {}))
-      if (!names.includes(name)) fail(ref, `unknown path parameter '${name}'`);
     for (const name of names) {
       let source = test.pathParameters?.[name];
       if (source === undefined) {

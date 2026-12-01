@@ -5,6 +5,8 @@ import {
 } from '@evidence-poc/evidence-schema';
 import { buildDeliveryRoutes } from './routes.js';
 import { buildDeliveryTopology } from './topology.js';
+import { buildDelivery } from '../projector.js';
+import { halLinksFor } from '../http/hateoasWeaver.js';
 
 const named = (id: string) => ({
   type: 'entity' as const,
@@ -275,6 +277,42 @@ it('projects explicit roots, nested collections and singletons, and registration
       }),
     ]),
   );
+  const snapshot = buildDelivery(document);
+  expect(snapshot.diagnostics).toEqual([]);
+  const links = (id: string) =>
+    halLinksFor(snapshot.hypermedia, `route.read.${id}`);
+  expect(links('party.author')).toMatchObject({
+    columns: { href: '/authors/{authorId}/columns', method: 'GET' },
+  });
+  expect(links('thing.column')).toMatchObject({
+    contents: {
+      href: '/authors/{authorId}/columns/{columnId}/contents',
+      method: 'GET',
+    },
+    license: {
+      href: '/authors/{authorId}/columns/{columnId}/license',
+      method: 'GET',
+    },
+  });
+  expect(links('thing.tag')).toMatchObject({
+    'related:party.author': { href: '/authors/{authorId}', method: 'GET' },
+  });
+  expect(links('thing.content')).toMatchObject({
+    'next:rfp.promotion': { href: `${contentPath}/promotion`, method: 'POST' },
+  });
+  expect(links('contract.order')).toMatchObject({
+    'party:party.author': { href: '/authors/{authorId}', method: 'GET' },
+  });
+  expect(
+    snapshot.openapi.paths['/authors']?.post?.responses?.['201'],
+  ).toMatchObject({
+    headers: { Location: { 'x-evidence-uri-template': '/authors/{authorId}' } },
+    content: {
+      'application/hal+json': {
+        'x-evidence-link-templates': { self: { href: '/authors/{authorId}' } },
+      },
+    },
+  });
 });
 
 it('anchors promotion but switches signing and all fulfillment operations to the order root', () => {
@@ -318,6 +356,18 @@ it('anchors promotion but switches signing and all fulfillment operations to the
   expect(fulfillment.length).toBeGreaterThan(1);
   for (const route of fulfillment)
     expect(route.path).toMatch(/^\/orders\/\{orderId\}\//);
+  const snapshot = buildDelivery(document);
+  expect(
+    snapshot.openapi.paths['/ads/{adId}/promotion/proposal/order']?.post
+      ?.responses?.['201'],
+  ).toMatchObject({
+    headers: { Location: { 'x-evidence-uri-template': '/orders/{orderId}' } },
+    content: {
+      'application/hal+json': {
+        'x-evidence-link-templates': { self: { href: '/orders/{orderId}' } },
+      },
+    },
+  });
   expect(
     routes.filter(
       ({ entityRef }) =>

@@ -22,7 +22,11 @@ type ReviewInput = Pick<
 >;
 type Change = NonNullable<ReviewInput['diff']>['changes'][number];
 type Issue = ReviewInput['issues'][number];
-export type FlowReviewStageKey = 'pre_contract' | 'signing' | 'fulfillment';
+export type FlowReviewStageKey =
+  | 'registration'
+  | 'pre_contract'
+  | 'signing'
+  | 'fulfillment';
 
 export interface FlowReviewNode {
   readonly route: DeliveryReviewRoute;
@@ -150,6 +154,7 @@ function routeFindings({ diff, issues }: ReviewInput) {
 }
 
 const stageOf = ({ purpose }: DeliveryReviewRoute): FlowReviewStageKey => {
+  if (purpose === 'register') return 'registration';
   if (purpose === 'open' || purpose === 'propose') return 'pre_contract';
   return purpose === 'sign' ? 'signing' : 'fulfillment';
 };
@@ -278,6 +283,11 @@ function buildRouteGroup(
   const grouped = groupBy(roots, (node) => stageOf(node.route));
   const preContract = grouped.get('pre_contract') ?? [];
   const stages: FlowReviewStage[] = [
+    {
+      key: 'registration',
+      label: '领域资源建档',
+      nodes: grouped.get('registration') ?? [],
+    },
     {
       key: 'pre_contract',
       label: '签约前征询与提案',

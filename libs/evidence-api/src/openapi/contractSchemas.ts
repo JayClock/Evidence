@@ -68,7 +68,11 @@ export const schemaRoutesOf = (routes: readonly DeliveryRoute[]) => {
   const items = new Map<string, DeliveryRoute>();
   const collections = new Map<string, DeliveryRoute>();
   for (const route of routes) {
-    items.set(route.entityRef, route);
+    if (
+      !items.has(route.entityRef) ||
+      route.id === `route.read.${route.entityRef}`
+    )
+      items.set(route.entityRef, route);
     if (route.responseShape === 'collection')
       collections.set(route.entityRef, route);
   }

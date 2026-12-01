@@ -45,10 +45,37 @@ describe('business flow review tree', () => {
       tree.byRouteId.size,
     );
   });
+  it('shows domain registration with its read routes in the registration stage', () => {
+    const input = flowReviewPreview();
+    const owner = {
+      contextRef: 'context.publishing',
+      contractRef: null,
+      entityRef: 'thing.column',
+    };
+    const tree = buildFlowReviewTree({
+      ...input,
+      reviewRoutes: [
+        reviewRoute('register-column', 'register', owner),
+        reviewRoute('column', 'read', owner),
+      ],
+    });
+    expect(tree.ungroupedStages).toMatchObject([
+      {
+        key: 'registration',
+        nodes: [
+          {
+            route: { id: 'register-column' },
+            attachedReads: [{ id: 'column' }],
+          },
+        ],
+      },
+    ]);
+  });
   it('orders business stages and keeps nested remedies and their results with the breached request', () => {
     const input = flowReviewPreview();
     const tree = buildFlowReviewTree(input);
     expect(tree.flows[0]!.stages.map((stage) => ids(stage.nodes))).toEqual([
+      [],
       ['rfp', 'quote'],
       ['agreement'],
       ['pay', 'ship'],
@@ -148,12 +175,13 @@ describe('business flow review tree', () => {
       {
         contextId: core.contextId,
         dependsOnContextIds: [bank.contextId],
-        stages: [['rfp', 'quote'], ['agreement'], ['pay', 'ship']],
+        stages: [[], ['rfp', 'quote'], ['agreement'], ['pay', 'ship']],
       },
       {
         contextId: bank.contextId,
         dependsOnContextIds: [],
         stages: [
+          [],
           [],
           ['a-bank', 'bank-sign'],
           ['bank-receipt', 'bank-transfer'],
@@ -200,6 +228,7 @@ describe('business flow review tree', () => {
       issues: [{ ...input.issues[0]!, targetNodeId: 'orphan-propose' }],
     });
     expect(tree.flows[0]!.stages.map(({ nodes }) => ids(nodes))).toEqual([
+      [],
       [],
       ['draft-sign'],
       [],

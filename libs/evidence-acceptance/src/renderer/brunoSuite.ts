@@ -36,6 +36,7 @@ const manifest = z.object({
                 asOf: z.string().datetime({ offset: true }),
                 actingRoleRef: z.string().min(1),
                 status: z.number().int().min(100).max(599),
+                requiresLocation: z.literal(true).optional(),
                 inputs: data,
                 assertions: data,
                 responseSchema: data.optional(),

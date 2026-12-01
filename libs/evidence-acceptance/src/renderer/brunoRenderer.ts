@@ -82,9 +82,9 @@ function checks(step: SuiteStep): string[] {
   const assertions = [`res.status: eq ${step.status}`];
   const asserted = new Set<string>();
   const tests: string[] = [];
-  if (step.status === 202) {
+  if (step.status === 202 || step.requiresLocation) {
     tests.push(
-      'test("202 requires a non-empty Location header", function () {',
+      `test("${step.status} requires a non-empty Location header", function () {`,
       '  expect(res.getHeader("location")).to.be.a("string").and.match(/\\S/);',
       '});',
     );

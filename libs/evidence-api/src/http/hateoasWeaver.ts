@@ -1,10 +1,14 @@
-import type { DomainModelDocument } from '@evidence-poc/evidence-schema';
+import {
+  domainHierarchy,
+  type DomainModelDocument,
+} from '@evidence-poc/evidence-schema';
 import type {
   DeliveryBreachBranch,
   DeliveryRoute,
 } from '../delivery/routes.js';
 import type { ApiJourneyStep } from '../types.js';
 import { allowedCallerRoleRefs } from '../delivery/addressing.js';
+import { rawSegmentOf } from '../delivery/segments.js';
 
 export interface HypermediaLink {
   sourceRouteId: string;
@@ -30,6 +34,10 @@ export const weaveHypermedia = (
     byEntity.set(route.entityRef, group);
   }
   const forEntity = (ref: string) => byEntity.get(ref) ?? [];
+  const detailOf = (ref: string) =>
+    forEntity(ref).find(
+      (route) => route.method === 'GET' && route.responseShape === 'item',
+    );
   const primaryOf = (route: DeliveryRoute) =>
     forEntity(route.entityRef).find(
       (candidate) =>
@@ -72,6 +80,61 @@ export const weaveHypermedia = (
   const entities = new Map(
     document.entities.map((entity) => [entity.id, entity]),
   );
+  const domainRoots = new Set<string>();
+  for (const context of document.entities) {
+    if (context.category !== 'context' || context.kind !== 'domain') continue;
+    const { roots, parents } = domainHierarchy(document, context);
+    for (const { id } of roots) domainRoots.add(id);
+    const children = new Map<string, { route: DeliveryRoute; rel: string }[]>();
+    for (const [child, candidates] of parents) {
+      if (candidates.size !== 1) continue;
+      const [parent] = candidates;
+      const route =
+        forEntity(child).find(
+          ({ method, responseShape }) =>
+            method === 'GET' && responseShape === 'collection',
+        ) ?? detailOf(child);
+      if (!route) continue;
+      const siblings = children.get(parent) ?? [];
+      siblings.push({ route, rel: route.collectionRel ?? rawSegmentOf(child) });
+      children.set(parent, siblings);
+    }
+    for (const [parent, siblings] of children) {
+      const source = detailOf(parent);
+      if (!source) continue;
+      for (const { route, rel } of siblings)
+        add(
+          source,
+          route,
+          siblings.some((other) => other.rel === rel && other.route !== route)
+            ? `child:${route.entityRef}`
+            : rel,
+        );
+    }
+  }
+  const linkParticipant = (dependent: string, participantRef: string) => {
+    const target = detailOf(participantRef);
+    if (!target) return;
+    const rel =
+      entities.get(participantRef)?.kind === 'party' ? 'party' : 'subject';
+    for (const source of forEntity(dependent))
+      if (source.responseShape === 'item')
+        add(source, target, `${rel}:${participantRef}`);
+  };
+  for (const entity of document.entities) {
+    if (
+      entity.category !== 'evidence' ||
+      entity.kind !== 'rfp' ||
+      entity.anchorRef === undefined
+    )
+      continue;
+    const anchor = detailOf(entity.anchorRef);
+    const open = forEntity(entity.id).find(({ purpose }) => purpose === 'open');
+    if (anchor && open) {
+      add(anchor, open, `next:${entity.id}`);
+      linkParticipant(entity.id, entity.anchorRef);
+    }
+  }
   const socketProviders = new Map<string, string[]>();
   for (const edge of document.relationships) {
     if (
@@ -93,6 +156,18 @@ export const weaveHypermedia = (
     const dependent = entities.get(edge.sourceRef);
     const prerequisite = entities.get(edge.targetRef);
     if (
+      dependent?.category === 'participant' &&
+      prerequisite?.category === 'participant' &&
+      dependent.contextRef === prerequisite.contextRef &&
+      domainRoots.has(dependent.id) &&
+      domainRoots.has(prerequisite.id)
+    ) {
+      const source = detailOf(dependent.id);
+      const target = detailOf(prerequisite.id);
+      if (source && target) add(source, target, `related:${prerequisite.id}`);
+      continue;
+    }
+    if (
       dependent?.category === 'evidence' &&
       prerequisite?.category === 'role' &&
       prerequisite.kind === 'evidence'
@@ -111,17 +186,9 @@ export const weaveHypermedia = (
     }
     if (
       dependent?.category === 'evidence' &&
-      prerequisite?.category === 'participant' &&
-      prerequisite.kind === 'thing'
+      prerequisite?.category === 'participant'
     ) {
-      const subject = forEntity(prerequisite.id).find(
-        (route) => route.method === 'GET' && route.responseShape === 'item',
-      );
-      if (subject !== undefined)
-        for (const source of forEntity(dependent.id).filter(
-          ({ responseShape }) => responseShape === 'item',
-        ))
-          add(source, subject, `subject:${prerequisite.id}`);
+      linkParticipant(dependent.id, prerequisite.id);
       continue;
     }
     if (

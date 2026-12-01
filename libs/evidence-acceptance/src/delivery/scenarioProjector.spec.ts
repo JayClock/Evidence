@@ -84,7 +84,7 @@ describe('native story acceptance projection', () => {
       status: 201,
       route: {
         purpose: 'confirm',
-        itemPath: '/payments/{paymentId}',
+        itemPath: '/agreements/{contractId}/confirmations/payments/{paymentId}',
       },
     });
     const filename = brunoRequestPath(0, 2, projection.flows[0]!.steps[2]!.ref);

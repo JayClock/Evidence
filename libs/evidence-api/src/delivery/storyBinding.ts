@@ -89,6 +89,9 @@ function bindStep(
         : 'requires exactly one modeled POST route',
     };
   const route = matches[0]!;
+  for (const name of Object.keys(step.pathParameters ?? {}))
+    if (!route.path.includes(`{${name}}`))
+      return { route: null, bindingError: `unknown path parameter '${name}'` };
   if (!allowedCallerRoleRefs(route).includes(step.actorRef))
     return {
       route: null,
