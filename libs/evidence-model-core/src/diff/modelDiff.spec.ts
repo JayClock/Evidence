@@ -64,6 +64,7 @@ describe('diffDomainModels', () => {
       id: 'context.settlement',
       category: 'context',
       kind: 'domain',
+      name: 'Settlement',
       label: '结算上下文',
       rootRefs: [],
     });
@@ -135,6 +136,20 @@ describe('diffDomainModels', () => {
         fields: ['meaning'],
       }),
     );
+  });
+
+  it('reports an English name change independently of the display label and attributes', () => {
+    const base = clone();
+    const target = clone();
+    entity(target, 'request.payment').name = 'Payment Claim';
+    const diff = diffDomainModels(base, target);
+    expect(
+      diff.entities.find(({ id }) => id === 'request.payment'),
+    ).toMatchObject({
+      changeType: 'modified',
+      fields: ['name'],
+    });
+    expect(diff.summary.modifiedCount).toBe(1);
   });
 
   it('reports a new attribute as an added row', () => {

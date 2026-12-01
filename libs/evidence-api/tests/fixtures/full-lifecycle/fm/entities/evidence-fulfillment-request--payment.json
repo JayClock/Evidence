@@ -3,6 +3,7 @@
   "id": "request.payment",
   "category": "evidence",
   "kind": "fulfillment_request",
+  "name": "Payment Request",
   "label": "支付申请",
   "contextRef": "context.product-procurement",
   "responsibleRoleRef": "role.seller",

@@ -43,14 +43,16 @@ it('checks existing children when changing the kind of their parent', () => {
       category: 'context',
       kind: 'contract',
       id: 'context.sale',
-      label: 'Sale',
+      name: 'Sale',
+      label: '销售',
     },
     {
       type: 'entity',
       category: 'context',
       kind: 'pre_contract',
       id: 'context.quote',
-      label: 'Quotation',
+      name: 'Quotation',
+      label: '报价单',
       parentContextRef: 'context.sale',
     },
   );

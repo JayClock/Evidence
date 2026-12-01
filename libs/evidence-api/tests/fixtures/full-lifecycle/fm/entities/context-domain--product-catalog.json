@@ -3,6 +3,7 @@
   "id": "context.product-catalog",
   "category": "context",
   "kind": "domain",
+  "name": "Product Catalog",
   "label": "商品目录上下文",
   "rootRefs": ["thing.product"]
 }

@@ -127,7 +127,12 @@ describe('shared Zod input contracts', () => {
     expect(tool.inputSchema).toBe(SplitEvidenceToPairInputSchema);
     const valid = {
       evidenceRef: 'evidence.refund',
-      request: { mode: 'create', id: 'request.refund', label: 'Refund' },
+      request: {
+        mode: 'create',
+        id: 'request.refund',
+        name: 'Refund',
+        label: '退款申请',
+      },
     };
     for (const input of [
       { ...valid, request: { ...valid.request, id: 'Invalid Id' } },
@@ -184,6 +189,7 @@ const procurementDocument = (): DomainModelDocument => ({
       id: 'context.procurement',
       category: 'context',
       kind: 'contract',
+      name: 'Product Procurement',
       label: '商品采购',
       rootRefs: ['contract.procurement'],
     },
@@ -192,6 +198,7 @@ const procurementDocument = (): DomainModelDocument => ({
       id: 'contract.procurement',
       category: 'evidence',
       kind: 'contract',
+      name: 'Procurement Contract',
       label: '采购合同',
       contextRef: 'context.procurement',
       roleRefs: ['role.buyer', 'role.seller'],
@@ -202,6 +209,7 @@ const procurementDocument = (): DomainModelDocument => ({
       id: 'role.buyer',
       category: 'role',
       kind: 'party',
+      name: 'Buyer',
       label: '买方',
       contextRef: 'context.procurement',
     },
@@ -210,6 +218,7 @@ const procurementDocument = (): DomainModelDocument => ({
       id: 'role.seller',
       category: 'role',
       kind: 'party',
+      name: 'Seller',
       label: '卖方',
       contextRef: 'context.procurement',
     },
@@ -338,7 +347,12 @@ describe('createEvidenceTools', () => {
     const { client, tool } = toolOf(TOOL_NAMES.splitEvidenceToPair);
     const result = await tool.run({
       evidenceRef: 'evidence.missing',
-      request: { mode: 'create', id: 'request.refund', label: '退款申请' },
+      request: {
+        mode: 'create',
+        id: 'request.refund',
+        name: 'Refund Request',
+        label: '退款申请',
+      },
     });
     expect(client.getDomainModel).toHaveBeenCalledWith({ includeRules: true });
     expect(result.isError).toBe(true);
@@ -411,7 +425,12 @@ describe('createEvidenceTools', () => {
     const { client, tool } = toolOf(TOOL_NAMES.batchAddEvidence);
     const result = await tool.run({
       evidences: [
-        { id: 'evidence.refund', stage: 'fulfillment', label: '退款确认' },
+        {
+          id: 'evidence.refund',
+          stage: 'fulfillment',
+          name: 'Refund Confirmation',
+          label: '退款确认',
+        },
       ],
     });
     expect(client.applyModelPatch).toHaveBeenCalledWith({
@@ -446,11 +465,13 @@ describe('createEvidenceTools', () => {
         kind: 'compensation_pair',
         request: {
           id: 'request.penalty',
+          name: 'Penalty Request',
           label: '违约金申请',
           responsibleRoleRef: 'role.seller',
         },
         confirmation: {
           id: 'confirmation.penalty',
+          name: 'Penalty Confirmation',
           label: '违约金确认',
           responsibleRoleRef: 'role.buyer',
         },

@@ -33,6 +33,7 @@ const field = {
 } as const;
 const payment = {
   id: 'evidence.payment',
+  name: 'Payment Confirmation',
   label: '付款确认',
   stage: 'fulfillment',
   times: [occurrence],
@@ -40,7 +41,12 @@ const payment = {
 } as const;
 const split = {
   evidenceRef: payment.id,
-  request: { mode: 'create', id: 'request.payment', label: '付款申请' },
+  request: {
+    mode: 'create',
+    id: 'request.payment',
+    name: 'Payment Request',
+    label: '付款申请',
+  },
   inputAttributes: [
     { confirmationAttribute: 'amount', requestAttribute: 'requested_amount' },
   ],
@@ -60,6 +66,7 @@ const contractContext = {
   category: 'context',
   kind: 'contract',
   id: 'context.sale',
+  name: 'Sales Agreement',
   label: '买卖合同',
 } as const;
 
@@ -77,11 +84,17 @@ describe('evidence growth', () => {
       evidences: [
         {
           id: 'evidence.rfp',
+          name: 'Inquiry',
           label: '询价',
           stage: 'rfp',
           times: [{ ...occurrence, name: 'started_at', timeRole: 'start' }],
         },
-        { id: 'evidence.quote', label: '报价', stage: 'proposal' },
+        {
+          id: 'evidence.quote',
+          name: 'Quotation',
+          label: '报价',
+          stage: 'proposal',
+        },
       ],
     });
     expect(DomainModelDocumentSchema.parse(model).entities).toEqual(
@@ -92,9 +105,15 @@ describe('evidence growth', () => {
     expect(() =>
       batchAddEvidenceMutator(model, {
         evidences: [
-          { id: 'contract.valid', label: '合约', stage: 'contract' },
+          {
+            id: 'contract.valid',
+            name: 'Agreement',
+            label: '合约',
+            stage: 'contract',
+          },
           {
             id: 'evidence.invalid',
+            name: 'Invalid Name',
             label: '无效命名',
             stage: 'contract',
             // @ts-expect-error External tool callers can supply a noncanonical name.
@@ -249,9 +268,14 @@ describe('evidence growth', () => {
       condition: '资金未能按约到账',
       outcome: {
         kind: 'compensation_pair',
-        request: { id: 'request.refund', label: '退款申请' },
+        request: {
+          id: 'request.refund',
+          name: 'Refund Request',
+          label: '退款申请',
+        },
         confirmation: {
           id: 'evidence.refund',
+          name: 'Refund Confirmation',
           label: '退款确认',
           occurrence: { label: '退款到账', meaning: '退款实际到账时间' },
         },
@@ -293,8 +317,18 @@ describe('evidence growth', () => {
     const model = seed();
     batchAddEvidenceMutator(model, {
       evidences: [
-        { id: 'evidence.delivery', label: '交货回执', stage: 'fulfillment' },
-        { id: 'evidence.quote', label: '报价', stage: 'proposal' },
+        {
+          id: 'evidence.delivery',
+          name: 'Delivery Receipt',
+          label: '交货回执',
+          stage: 'fulfillment',
+        },
+        {
+          id: 'evidence.quote',
+          name: 'Quotation',
+          label: '报价',
+          stage: 'proposal',
+        },
       ],
     });
     const session = createModelSession({
@@ -304,6 +338,7 @@ describe('evidence growth', () => {
     const request = {
       mode: 'create' as const,
       id: 'request.delivery',
+      name: 'Delivery Request',
       label: '请求交货',
     };
     const before = session.getDocument();
@@ -352,8 +387,16 @@ describe('evidence growth', () => {
           condition: '未按期到账',
           outcome: {
             kind: 'compensation_pair',
-            request: { id: 'request.refund', label: '请求退款' },
-            confirmation: { id: 'evidence.refund', label: '退款确认' },
+            request: {
+              id: 'request.refund',
+              name: 'Refund Request',
+              label: '请求退款',
+            },
+            confirmation: {
+              id: 'evidence.refund',
+              name: 'Refund Confirmation',
+              label: '退款确认',
+            },
           },
         }),
       'refund',
@@ -364,7 +407,11 @@ describe('evidence growth', () => {
       outcome: {
         kind: 'terminal_escalation' as const,
         remedyKind: 'arbitration' as const,
-        handoff: { id: 'evidence.dispute', label: '移交仲裁' },
+        handoff: {
+          id: 'evidence.dispute',
+          name: 'Arbitration Referral',
+          label: '移交仲裁',
+        },
       },
     };
     const beforeEscalation = session.getDocument();
@@ -443,8 +490,12 @@ describe('evidence growth', () => {
         condition: '超时',
         outcome: {
           kind: 'compensation_pair',
-          request: { id: 'request.refund', label: '退款' },
-          confirmation: { id: 'evidence.refund', label: '退款确认' },
+          request: { id: 'request.refund', name: 'Refund', label: '退款' },
+          confirmation: {
+            id: 'evidence.refund',
+            name: 'Refund Confirmation',
+            label: '退款确认',
+          },
         },
       }),
     ).toThrow('request.unseen');
@@ -463,7 +514,11 @@ it('commits a terminal handoff and its playable branch together', () => {
       outcome: {
         kind: 'terminal_escalation',
         remedyKind: 'arbitration',
-        handoff: { id: 'evidence.handoff', label: '仲裁移交' },
+        handoff: {
+          id: 'evidence.handoff',
+          name: 'Arbitration Referral',
+          label: '仲裁移交',
+        },
       },
     }),
   );

@@ -3,7 +3,8 @@
   "id": "contract.freight-settlement",
   "category": "evidence",
   "kind": "contract",
-  "label": "运费结算单（Freight Settlement Agreement）",
+  "name": "Freight Settlement Agreement",
+  "label": "运费结算单",
   "contextRef": "context.freight-settlement",
   "roleRefs": [
     "role.freight-payer",

@@ -3,7 +3,8 @@
   "id": "confirmation.cargo-signoff",
   "category": "evidence",
   "kind": "fulfillment_confirmation",
-  "label": "货主签收回执（Cargo Signoff）",
+  "name": "Cargo Signoff",
+  "label": "货主签收回执",
   "contextRef": "context.waybill-fulfillment",
   "responsibleRoleRef": "role.shipper",
   "attributes": [

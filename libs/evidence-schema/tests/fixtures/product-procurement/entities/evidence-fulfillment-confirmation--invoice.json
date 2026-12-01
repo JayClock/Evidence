@@ -3,6 +3,7 @@
   "id": "confirmation.invoice",
   "category": "evidence",
   "kind": "fulfillment_confirmation",
+  "name": "Invoice Issuance Confirmation",
   "label": "发票开具确认",
   "contextRef": "context.product-procurement",
   "responsibleRoleRef": "role.seller",

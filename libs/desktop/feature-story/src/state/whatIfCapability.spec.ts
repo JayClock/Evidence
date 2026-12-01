@@ -42,6 +42,7 @@ describe('What-If capability', () => {
       category: 'evidence',
       kind: 'other_evidence',
       id: 'evidence.receipt',
+      name: 'Delivery Receipt',
       label: '签收回执',
     } as const;
     model.entities.push(receipt);
@@ -106,6 +107,7 @@ describe('What-If capability', () => {
         category: 'evidence',
         kind: 'other_evidence',
         id: 'evidence.unpaired',
+        name: 'Activity Record',
         label: '过程记录',
       },
     );

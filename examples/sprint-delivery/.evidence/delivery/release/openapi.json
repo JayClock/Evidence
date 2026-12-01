@@ -454,7 +454,7 @@
       },
       "contract_sprint-plan": {
         "additionalProperties": false,
-        "description": "签署迭代计划（Sprint Plan），双方权责自此成立",
+        "description": "签署迭代计划，双方权责自此成立",
         "examples": [
           {
             "_links": {
@@ -628,7 +628,7 @@
       },
       "request_backlog": {
         "additionalProperties": false,
-        "description": "发起代办清单申请（Backlog Request），开启一个有截止时间的履约窗口",
+        "description": "发起代办清单申请，开启一个有截止时间的履约窗口",
         "examples": [
           {
             "_links": {
@@ -718,7 +718,7 @@
       },
       "request_sprint-review": {
         "additionalProperties": false,
-        "description": "发起验收评审申请（Sprint Review Request），开启一个有截止时间的履约窗口",
+        "description": "发起验收评审申请，开启一个有截止时间的履约窗口",
         "examples": [
           {
             "_links": {
@@ -1076,7 +1076,7 @@
                 }
               }
             },
-            "description": "签署迭代计划（Sprint Plan），双方权责自此成立",
+            "description": "签署迭代计划，双方权责自此成立",
             "headers": {
               "Location": {
                 "description": "新凭证地址",
@@ -1095,7 +1095,7 @@
             "description": "输入内容或业务角色不成立"
           }
         },
-        "summary": "签署迭代计划（Sprint Plan），双方权责自此成立",
+        "summary": "签署迭代计划，双方权责自此成立",
         "tags": [
           "flow:signing"
         ],
@@ -1417,7 +1417,7 @@
                 }
               }
             },
-            "description": "发起代办清单申请（Backlog Request），开启一个有截止时间的履约窗口",
+            "description": "发起代办清单申请，开启一个有截止时间的履约窗口",
             "headers": {
               "Location": {
                 "description": "新凭证地址",
@@ -1436,7 +1436,7 @@
             "description": "输入内容或业务角色不成立"
           }
         },
-        "summary": "发起代办清单申请（Backlog Request），开启一个有截止时间的履约窗口",
+        "summary": "发起代办清单申请，开启一个有截止时间的履约窗口",
         "tags": [
           "flow:fulfillment"
         ],
@@ -1561,7 +1561,7 @@
                 }
               }
             },
-            "description": "登记代办清单确认（Backlog Confirmation）",
+            "description": "登记代办清单确认",
             "headers": {
               "Location": {
                 "description": "新凭证地址",
@@ -1580,7 +1580,7 @@
             "description": "输入内容或业务角色不成立"
           }
         },
-        "summary": "登记代办清单确认（Backlog Confirmation）",
+        "summary": "登记代办清单确认",
         "tags": [
           "flow:fulfillment"
         ],
@@ -1779,7 +1779,7 @@
                 }
               }
             },
-            "description": "发起验收评审申请（Sprint Review Request），开启一个有截止时间的履约窗口",
+            "description": "发起验收评审申请，开启一个有截止时间的履约窗口",
             "headers": {
               "Location": {
                 "description": "新凭证地址",
@@ -1798,7 +1798,7 @@
             "description": "输入内容或业务角色不成立"
           }
         },
-        "summary": "发起验收评审申请（Sprint Review Request），开启一个有截止时间的履约窗口",
+        "summary": "发起验收评审申请，开启一个有截止时间的履约窗口",
         "tags": [
           "flow:fulfillment"
         ],
@@ -1930,7 +1930,7 @@
                 }
               }
             },
-            "description": "登记验收评审确认（Sprint Review Acceptance）",
+            "description": "登记验收评审确认",
             "headers": {
               "Location": {
                 "description": "新凭证地址",
@@ -1949,7 +1949,7 @@
             "description": "输入内容或业务角色不成立"
           }
         },
-        "summary": "登记验收评审确认（Sprint Review Acceptance）",
+        "summary": "登记验收评审确认",
         "tags": [
           "flow:fulfillment"
         ],
@@ -2241,7 +2241,7 @@
                 }
               }
             },
-            "description": "登记用户故事确认（User Story Confirmation）",
+            "description": "登记用户故事确认",
             "headers": {
               "Location": {
                 "description": "新凭证地址",
@@ -2260,7 +2260,7 @@
             "description": "输入内容或业务角色不成立"
           }
         },
-        "summary": "登记用户故事确认（User Story Confirmation）",
+        "summary": "登记用户故事确认",
         "tags": [
           "flow:fulfillment"
         ],

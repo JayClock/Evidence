@@ -42,14 +42,16 @@ describe('the extraction prompt', () => {
     expect(INGESTION_PROMPT).toContain('不要补一个想象中的确认');
   });
 
-  it('requires bilingual business labels and forbids metamodel names in labels', () => {
-    expect(INGESTION_PROMPT).toContain('业务中文名（English Business Name）');
-    expect(INGESTION_PROMPT).toContain('全角括号');
+  it('requires separate English business names and Chinese display labels for entities', () => {
+    expect(INGESTION_PROMPT).toContain('`name` 填英文业务名');
+    expect(INGESTION_PROMPT).toContain('`label` 填纯中文业务名');
     expect(INGESTION_PROMPT).toContain(
-      '不得包含「角色」「当事人」「上下文」「标的物」或英文「Role」「Party」「Context」「Thing」',
+      '`label` 不得包含「角色」「当事人」「上下文」「标的物」',
     );
-    expect(INGESTION_PROMPT).toContain('"label": "买方（Buyer）"');
-    expect(INGESTION_PROMPT).toContain('付款申请书（Payment Request）');
+    expect(INGESTION_PROMPT).toContain(
+      '`name` 不得包含「Role」「Party」「Context」「Thing」',
+    );
+    expect(INGESTION_PROMPT).toContain('"name": "Buyer", "label": "买方"');
   });
 
   it('requires the sentence every element was read from', () => {

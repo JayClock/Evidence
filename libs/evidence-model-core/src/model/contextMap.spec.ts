@@ -10,6 +10,7 @@ it('counts a request closed by a local evidence socket exactly once', () => {
     category: 'evidence',
     kind: 'fulfillment_request',
     id: 'bill',
+    name: 'Payment Collection',
     label: '收款',
     contextRef: 'core',
   });
@@ -40,6 +41,7 @@ it('traces both the placeholder and concrete providers of a capability', () => {
     category: 'role',
     kind: 'context',
     id: 'wallet',
+    name: 'Wallet',
     label: '钱包',
     contextRef: 'core',
   });
@@ -82,7 +84,8 @@ it('attributes an indirect domain dependency to the role reference and its bindi
       category: 'context',
       kind: 'domain',
       id: 'catalog',
-      label: 'Catalog',
+      name: 'Catalog',
+      label: '目录',
     },
     {
       type: 'entity',
@@ -91,7 +94,8 @@ it('attributes an indirect domain dependency to the role reference and its bindi
       domainRole: 'calculator',
       contextRef: 'catalog',
       id: 'calculator',
-      label: 'Calculator',
+      name: 'Calculator',
+      label: '计算器',
     },
     {
       type: 'entity',
@@ -99,7 +103,8 @@ it('attributes an indirect domain dependency to the role reference and its bindi
       kind: 'domain',
       contextRef: 'core',
       id: 'assessor',
-      label: 'Assessor',
+      name: 'Assessor',
+      label: '评估员',
     },
   );
   const use = link('core.receipt', 'assessor');
@@ -123,6 +128,7 @@ describe('orderContractContexts', () => {
       category: 'context',
       kind: 'contract',
       id: 'draft',
+      name: 'Draft Agreement',
       label: '草案',
     });
     model.manifest.entryContextRefs = ['draft', 'b'];
@@ -130,7 +136,7 @@ describe('orderContractContexts', () => {
       {
         contextId: 'b',
         contractRef: 'b.agreement',
-        label: 'b',
+        label: '合同2',
         isEntry: true,
         dependsOnContextIds: [],
       },
@@ -144,14 +150,14 @@ describe('orderContractContexts', () => {
       {
         contextId: 'a',
         contractRef: 'a.agreement',
-        label: 'a',
+        label: '合同3',
         isEntry: false,
         dependsOnContextIds: [],
       },
       {
         contextId: 'c',
         contractRef: 'c.agreement',
-        label: 'c',
+        label: '合同1',
         isEntry: false,
         dependsOnContextIds: [],
       },

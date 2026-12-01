@@ -77,6 +77,7 @@ describe('buildFmCheckReport', () => {
       id: 'role.pricing',
       category: 'role',
       kind: 'domain',
+      name: 'Discount Calculation',
       label: '折扣算法',
       contextRef: 'context.content-subscription',
     });
@@ -122,6 +123,7 @@ describe('buildFmCheckReport', () => {
       category: 'context',
       kind: 'contract',
       id: 'context.other',
+      name: 'Independent Agreement',
       label: '独立合同',
     });
     const { report } = buildFmCheckReport({

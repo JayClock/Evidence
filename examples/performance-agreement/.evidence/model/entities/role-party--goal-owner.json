@@ -3,6 +3,7 @@
   "id": "role.goal-owner",
   "category": "role",
   "kind": "party",
-  "label": "业绩负责人（Goal Owner）",
+  "name": "Goal Owner",
+  "label": "业绩负责人",
   "contextRef": "context.performance-contract"
 }

@@ -18,23 +18,32 @@ const sourcing = 'context.product-sourcing';
 const payment = 'context.wechat-payment';
 const model = () => {
   const document = baseDocument();
-  for (const kind of ['context', 'domain', 'third_party'] as const) {
+  for (const [kind, name, label] of [
+    ['context', 'Payment Service', '支付服务'],
+    ['domain', 'Price Assessment', '价格评估'],
+    ['third_party', 'Auditor', '审计员'],
+  ] as const) {
     document.entities.push({
       type: 'entity',
       category: 'role',
       kind,
       contextRef: procurement,
       id: `role.${kind.replace('_', '-')}`,
-      label: kind,
+      name,
+      label,
     });
   }
-  for (const domainRole of ['checker', 'calculator'] as const) {
+  for (const [domainRole, name, label] of [
+    ['checker', 'Product Checker', '商品校验器'],
+    ['calculator', 'Price Calculator', '价格计算器'],
+  ] as const) {
     document.entities.push({
       type: 'entity',
       category: 'participant',
       kind: 'thing',
       id: `thing.${domainRole}`,
-      label: domainRole,
+      name,
+      label,
       contextRef: catalogue,
       domainRole,
     });
@@ -102,7 +111,8 @@ describe('plays_role endpoints', () => {
       category: 'role',
       kind: 'context',
       id: 'role.external',
-      label: 'External',
+      name: 'External',
+      label: '外部业务',
       contextRef: payment,
     });
     document.relationships.push(
@@ -193,7 +203,8 @@ describe('references endpoints', () => {
         category: 'evidence',
         kind: 'other_evidence',
         id: 'draft',
-        label: 'Draft',
+        name: 'Draft',
+        label: '草稿',
       });
       reference.sourceRef = 'draft';
       expectIssue(document, 'relationship.references.crossContext');
@@ -259,7 +270,8 @@ describe('references endpoints', () => {
       category: 'context',
       kind: 'domain',
       id: 'context.catalogue',
-      label: 'Catalogue',
+      name: 'Catalogue',
+      label: '目录',
     });
     requireParticipant(document, 'thing.checker').contextRef =
       'context.catalogue';

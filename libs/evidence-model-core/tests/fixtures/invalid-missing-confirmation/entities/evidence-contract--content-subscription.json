@@ -3,6 +3,7 @@
   "id": "contract.content-subscription",
   "category": "evidence",
   "kind": "contract",
+  "name": "Content Subscription Contract",
   "label": "内容产品订阅合同",
   "contextRef": "context.content-subscription",
   "roleRefs": ["role.subscriber", "role.platform-subscription"],

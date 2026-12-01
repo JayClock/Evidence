@@ -3,7 +3,8 @@
   "id": "ctx-main-procurement",
   "category": "context",
   "kind": "contract",
-  "label": "智能装备采购（Equipment Procurement）",
+  "name": "Equipment Procurement",
+  "label": "智能装备采购",
   "rootRefs": [
     "doc-procurement-contract"
   ]

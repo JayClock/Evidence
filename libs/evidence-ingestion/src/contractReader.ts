@@ -4,7 +4,7 @@ import type {
 } from '@evidence-poc/evidence-schema';
 
 import { annotateContractClauses, domainNounOf } from './contractAnnotator.js';
-import { uniqueId } from './draftSupport.js';
+import { draftEntityName, uniqueId } from './draftSupport.js';
 import {
   draftFromBusinessText,
   type TextExtractionOptions,
@@ -135,8 +135,15 @@ export const draftFromContract = (
       continue;
     }
 
+    const id = uniqueId(
+      'thing',
+      label,
+      takenThingIds,
+      `clause-${clause.index}`,
+    );
     draft.things.push({
-      id: uniqueId('thing', label, takenThingIds, `clause-${clause.index}`),
+      id,
+      name: draftEntityName(id),
       label,
       meaning: `${clause.text}（由合约条款抽出的领域规则）`,
       contextRef: domainContextId,
@@ -159,7 +166,8 @@ export const draftFromContract = (
   if (draft.things.length > 0) {
     const domainContext = {
       id: domainContextId,
-      label: options.domainContextLabel ?? '领域上下文',
+      name: 'Business Domain',
+      label: options.domainContextLabel ?? '业务领域',
       kind: 'domain' as const,
       rootRefs: draft.things.map((thing) => thing.id),
     };

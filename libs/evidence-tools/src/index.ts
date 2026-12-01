@@ -252,7 +252,7 @@ export const createModelTools = (
       name: MODEL_TOOL_NAMES.batchAddEvidence,
       label: '铺设凭证',
       description:
-        '按邀请投标、投标、合同、履约批量写入已识别的凭证。不要求合同、角色或时标齐全，不生成样例事实。',
+        '按邀请投标、投标、合同、履约批量写入已识别的凭证。每个实体的 name 填英文业务名，label 填纯中文业务名。不要求合同、角色或时标齐全，不生成样例事实。',
       parameters: BatchAddEvidenceInputSchema,
       run: (input) =>
         runOperator('铺设业务凭证', (draft) =>

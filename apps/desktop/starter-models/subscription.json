@@ -19,7 +19,8 @@
       "id": "context.subscription",
       "category": "context",
       "kind": "contract",
-      "label": "专栏订阅（Column Subscription）",
+      "name": "Column Subscription",
+      "label": "专栏订阅",
       "rootRefs": [
         "contract.subscription"
       ]
@@ -29,7 +30,8 @@
       "id": "contract.subscription",
       "category": "evidence",
       "kind": "contract",
-      "label": "专栏订阅合同（Column Subscription Agreement）",
+      "name": "Column Subscription Agreement",
+      "label": "专栏订阅合同",
       "contextRef": "context.subscription",
       "roleRefs": [
         "role.reader",
@@ -68,7 +70,8 @@
       "id": "role.reader",
       "category": "role",
       "kind": "party",
-      "label": "订阅用户（Subscriber）",
+      "name": "Subscriber",
+      "label": "订阅用户",
       "contextRef": "context.subscription"
     },
     {
@@ -76,7 +79,8 @@
       "id": "role.publisher",
       "category": "role",
       "kind": "party",
-      "label": "专栏出版方（Publisher）",
+      "name": "Publisher",
+      "label": "专栏出版方",
       "contextRef": "context.subscription"
     },
     {
@@ -84,22 +88,25 @@
       "id": "party.reader",
       "category": "participant",
       "kind": "party",
-      "label": "订阅用户（Subscriber）"
+      "name": "Subscriber",
+      "label": "订阅用户"
     },
     {
       "type": "entity",
       "id": "party.publisher-editor",
       "category": "participant",
       "kind": "party",
-      "label": "专栏编辑（Column Editor）"
+      "name": "Column Editor",
+      "label": "专栏编辑"
     },
     {
       "type": "entity",
       "id": "request.pay-subscription",
       "category": "evidence",
       "kind": "fulfillment_request",
+      "name": "Subscription Payment Request",
+      "label": "订阅付款申请",
       "fulfillmentAction": "支付订阅费用",
-      "label": "订阅付款申请（Subscription Payment Request）",
       "contextRef": "context.subscription",
       "responsibleRoleRef": "role.publisher",
       "attributes": [
@@ -136,7 +143,8 @@
       "id": "confirmation.pay-subscription",
       "category": "evidence",
       "kind": "fulfillment_confirmation",
-      "label": "订阅付款确认（Subscription Payment Confirmation）",
+      "name": "Subscription Payment Confirmation",
+      "label": "订阅付款确认",
       "contextRef": "context.subscription",
       "responsibleRoleRef": "role.reader",
       "attributes": [
@@ -164,8 +172,9 @@
       "id": "request.content-access",
       "category": "evidence",
       "kind": "fulfillment_request",
+      "name": "Paid Content Access Request",
+      "label": "付费内容访问申请",
       "fulfillmentAction": "开放付费内容访问权限",
-      "label": "付费内容访问申请（Paid Content Access Request）",
       "contextRef": "context.subscription",
       "responsibleRoleRef": "role.reader",
       "attributes": [
@@ -194,7 +203,8 @@
       "id": "confirmation.content-unlocked",
       "category": "evidence",
       "kind": "fulfillment_confirmation",
-      "label": "付费内容放行确认（Paid Content Access Confirmation）",
+      "name": "Paid Content Access Confirmation",
+      "label": "付费内容放行确认",
       "contextRef": "context.subscription",
       "responsibleRoleRef": "role.publisher",
       "attributes": [
@@ -214,8 +224,9 @@
       "id": "request.discontinue-refund",
       "category": "evidence",
       "kind": "fulfillment_request",
+      "name": "Discontinuation Refund Request",
+      "label": "断更退款申请",
       "fulfillmentAction": "退还专栏订阅费用",
-      "label": "断更退款申请（Discontinuation Refund Request）",
       "contextRef": "context.subscription",
       "responsibleRoleRef": "role.reader",
       "attributes": [
@@ -252,7 +263,8 @@
       "id": "confirmation.refund-completed",
       "category": "evidence",
       "kind": "fulfillment_confirmation",
-      "label": "退款完成确认（Refund Completion Confirmation）",
+      "name": "Refund Completion Confirmation",
+      "label": "退款完成确认",
       "contextRef": "context.subscription",
       "responsibleRoleRef": "role.publisher",
       "attributes": [
@@ -280,7 +292,8 @@
       "id": "context.payment-support",
       "category": "context",
       "kind": "contract",
-      "label": "移动支付（Mobile Payments）",
+      "name": "Mobile Payments",
+      "label": "移动支付",
       "rootRefs": [
         "contract.payment-support"
       ]
@@ -290,7 +303,8 @@
       "id": "contract.payment-support",
       "category": "evidence",
       "kind": "contract",
-      "label": "移动支付用户协议（Mobile Payment User Agreement）",
+      "name": "Mobile Payment User Agreement",
+      "label": "移动支付用户协议",
       "contextRef": "context.payment-support",
       "roleRefs": [
         "role.payer",
@@ -313,7 +327,8 @@
       "id": "role.payer",
       "category": "role",
       "kind": "party",
-      "label": "付款用户（Payer）",
+      "name": "Payer",
+      "label": "付款用户",
       "contextRef": "context.payment-support"
     },
     {
@@ -321,7 +336,8 @@
       "id": "role.payment-provider",
       "category": "role",
       "kind": "party",
-      "label": "支付服务商（Payment Provider）",
+      "name": "Payment Provider",
+      "label": "支付服务商",
       "contextRef": "context.payment-support"
     },
     {
@@ -329,15 +345,17 @@
       "id": "party.payment-provider-operator",
       "category": "participant",
       "kind": "party",
-      "label": "支付服务商运营（Payment Operations Specialist）"
+      "name": "Payment Operations Specialist",
+      "label": "支付服务商运营"
     },
     {
       "type": "entity",
       "id": "request.charge",
       "category": "evidence",
       "kind": "fulfillment_request",
+      "name": "Charge Request",
+      "label": "扣款申请",
       "fulfillmentAction": "划转订阅款项",
-      "label": "扣款申请（Charge Request）",
       "contextRef": "context.payment-support",
       "responsibleRoleRef": "role.payment-provider",
       "attributes": [
@@ -374,7 +392,8 @@
       "id": "confirmation.charge",
       "category": "evidence",
       "kind": "fulfillment_confirmation",
-      "label": "扣款确认（Charge Confirmation）",
+      "name": "Charge Confirmation",
+      "label": "扣款确认",
       "contextRef": "context.payment-support",
       "responsibleRoleRef": "role.payer",
       "attributes": [
@@ -402,7 +421,8 @@
       "id": "context.course-catalog",
       "category": "context",
       "kind": "domain",
-      "label": "专栏目录（Column Catalog）",
+      "name": "Column Catalog",
+      "label": "专栏目录",
       "rootRefs": [
         "thing.column"
       ]
@@ -412,7 +432,8 @@
       "id": "thing.column",
       "category": "participant",
       "kind": "thing",
-      "label": "专栏（Column）",
+      "name": "Column",
+      "label": "专栏",
       "contextRef": "context.course-catalog",
       "attributes": [
         {

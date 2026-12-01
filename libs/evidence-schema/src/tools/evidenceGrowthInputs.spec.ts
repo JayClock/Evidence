@@ -11,7 +11,12 @@ const evidenceRefs = ['evidence.quote'];
 
 describe('business modeling inputs', () => {
   it('binds stub times to the evidence kind before writing a batch', () => {
-    const stub = { id: 'evidence.quote', label: '报价', stage: 'proposal' };
+    const stub = {
+      id: 'evidence.quote',
+      name: 'Quotation',
+      label: '报价',
+      stage: 'proposal',
+    };
     const start = {
       name: 'started_at',
       timeRole: 'start',
@@ -43,9 +48,14 @@ describe('business modeling inputs', () => {
       condition: '未按期支付',
       outcome: {
         kind: 'compensation_pair',
-        request: { id: 'request.refund', label: '退款请求' },
+        request: {
+          id: 'request.refund',
+          name: 'Refund Request',
+          label: '退款请求',
+        },
         confirmation: {
           id: 'confirmation.refund',
+          name: 'Refund Confirmation',
           label: '退款确认',
           occurrence: time,
         },
@@ -76,6 +86,7 @@ describe('business modeling inputs', () => {
     const thing = {
       mode: 'create',
       id: 'thing.product',
+      name: 'Product',
       label: '商品',
       domainContextRef: 'context.catalog',
     };
@@ -113,7 +124,12 @@ describe('business modeling inputs', () => {
   });
 
   it('distinguishes the contract duty from the Party playing the role', () => {
-    const role = { mode: 'create', id: 'role.buyer', label: '买家' };
+    const role = {
+      mode: 'create',
+      id: 'role.buyer',
+      name: 'Buyer',
+      label: '买家',
+    };
     const input = {
       contextRef: 'context.purchase',
       partyRole: role,

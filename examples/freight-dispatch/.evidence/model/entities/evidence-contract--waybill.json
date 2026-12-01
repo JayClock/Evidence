@@ -3,7 +3,8 @@
   "id": "contract.waybill",
   "category": "evidence",
   "kind": "contract",
-  "label": "货物运单（Waybill）",
+  "name": "Waybill",
+  "label": "货物运单",
   "contextRef": "context.waybill-fulfillment",
   "roleRefs": [
     "role.shipper",

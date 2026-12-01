@@ -84,12 +84,7 @@ describe('built evidence story binary', () => {
     ]);
     expect(
       payment?.scenes.map((scene) => scene.activity.workObject.entityLabel),
-    ).toEqual([
-      'Agreement',
-      'payment request',
-      'payment confirmation',
-      'payment confirmation',
-    ]);
+    ).toEqual(['采购协议', '货款支付申请', '货款支付确认', '货款支付确认']);
     expect(payment?.scenes[2]?.documentCard.generalAttributes).toContainEqual({
       name: 'total_amount',
       label: 'total_amount',
@@ -99,7 +94,7 @@ describe('built evidence story binary', () => {
       expect.arrayContaining([
         expect.objectContaining({
           previousStepIndex: 2,
-          workObjectLabel: 'payment request',
+          workObjectLabel: '货款支付申请',
         }),
       ]),
     );
@@ -135,14 +130,14 @@ describe('built evidence story binary', () => {
     const happyPath = await invoke([...args, '--flow', 'happy-path']);
     expect(happyPath.code, happyPath.stderr).toBe(0);
     expect(happyPath.stdout).toContain(
-      '### 1. 买方（Buyer）向卖方（Seller）发出《智能装备全球采购招标建议书（Global Procurement RFP）》',
+      '### 1. 买方向卖方发出《智能装备全球采购招标建议书》',
     );
 
     expect(happyPath.stdout).toContain(
-      '卖方（Seller）向买方（Buyer）就「支付首期生产预付款」发起《首期生产预付款支付请求',
+      '卖方向买方就「支付首期生产预付款」发起《首期生产预付款支付请求',
     );
     expect(happyPath.stdout).toContain(
-      '买方（Buyer）向卖方（Seller）就「支付首期生产预付款」出具《首期预付款到账回执登记',
+      '买方向卖方就「支付首期生产预付款」出具《首期预付款到账回执登记',
     );
 
     const all = await invoke(args);
@@ -207,9 +202,8 @@ describe('built evidence story binary', () => {
       expect(content).not.toContain('\u001b');
       if (format === 'json')
         expect(stories(content)[0]?.flowId).toBe('payment');
-      if (format === 'markdown')
-        expect(content).toContain('#### payment request');
-      if (format === 'text') expect(content).toContain('单据：payment request');
+      if (format === 'markdown') expect(content).toContain('#### 货款支付申请');
+      if (format === 'text') expect(content).toContain('单据：货款支付申请');
     },
   );
 

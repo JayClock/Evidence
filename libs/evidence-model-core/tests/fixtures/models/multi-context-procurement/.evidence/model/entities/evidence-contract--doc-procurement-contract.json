@@ -8,7 +8,8 @@
     "role-buyer",
     "role-seller"
   ],
-  "label": "高端智能装备国际采购主买卖契约（Master Equipment Procurement Agreement）",
+  "name": "Master Equipment Procurement Agreement",
+  "label": "高端智能装备国际采购主买卖契约",
   "attributes": [
     {
       "name": "contract_total_amount",

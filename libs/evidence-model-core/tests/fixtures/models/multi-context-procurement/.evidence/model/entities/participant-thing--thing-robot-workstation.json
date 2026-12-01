@@ -4,7 +4,8 @@
   "category": "participant",
   "kind": "thing",
   "contextRef": "ctx-machinery-domain",
-  "label": "机器人工作站（Robot Workstation）",
+  "name": "Robot Workstation",
+  "label": "机器人工作站",
   "attributes": [
     {
       "name": "unit_model",

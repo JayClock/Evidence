@@ -5,6 +5,7 @@ import type { LedgerEntityRow } from './entityLedgerProjection';
 
 const row: LedgerEntityRow = {
   id: 'evidence.contract',
+  name: 'Procurement Agreement',
   label: '采购, "协议"\n第二行',
   category: 'evidence',
   contextId: 'context.procurement',

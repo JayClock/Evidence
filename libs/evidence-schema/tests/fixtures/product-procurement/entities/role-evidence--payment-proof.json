@@ -3,6 +3,7 @@
   "id": "role.payment-proof",
   "category": "role",
   "kind": "evidence",
+  "name": "Payment Receipt",
   "label": "支付凭证",
   "contextRef": "context.product-procurement",
   "attributes": [

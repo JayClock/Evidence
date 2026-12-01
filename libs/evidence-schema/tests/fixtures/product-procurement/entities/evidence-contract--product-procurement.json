@@ -3,6 +3,7 @@
   "id": "contract.product-procurement",
   "category": "evidence",
   "kind": "contract",
+  "name": "Product Procurement Agreement",
   "label": "商品采购协议",
   "contextRef": "context.product-procurement",
   "roleRefs": ["role.buyer", "role.seller"],

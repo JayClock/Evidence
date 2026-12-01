@@ -3,6 +3,7 @@
   "id": "role.finance",
   "category": "role",
   "kind": "party",
-  "label": "财务结算方（Finance Controller）",
+  "name": "Finance Controller",
+  "label": "财务结算方",
   "contextRef": "context.performance"
 }

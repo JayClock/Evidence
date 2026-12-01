@@ -3,7 +3,8 @@
   "id": "confirmation.quarterly-target",
   "category": "evidence",
   "kind": "fulfillment_confirmation",
-  "label": "季度指标确认（Quarterly Target Confirmation）",
+  "name": "Quarterly Target Confirmation",
+  "label": "季度指标确认",
   "contextRef": "context.performance-contract",
   "responsibleRoleRef": "role.reviewer",
   "attributes": [

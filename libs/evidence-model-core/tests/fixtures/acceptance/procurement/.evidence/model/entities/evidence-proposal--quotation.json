@@ -4,7 +4,8 @@
   "category": "evidence",
   "kind": "proposal",
   "contextRef": "context.sourcing",
-  "label": "Quotation",
+  "name": "Quotation",
+  "label": "报价单",
   "responsibleRoleRef": "role.seller",
   "attributes": [
     {

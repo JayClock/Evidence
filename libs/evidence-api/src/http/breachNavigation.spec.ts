@@ -24,12 +24,14 @@ const modeledBranches = () => {
         kind: 'compensation_pair',
         request: {
           id: `request.${name}`,
-          label: name,
+          name,
+          label: name === 'refund' ? '退款' : '违约金',
           responsibleRoleRef: 'role.buyer',
         },
         confirmation: {
           id: `confirmation.${name}`,
-          label: name,
+          name,
+          label: name === 'refund' ? '退款' : '违约金',
           responsibleRoleRef: 'role.seller',
         },
       },
@@ -43,6 +45,7 @@ const modeledBranches = () => {
       remedyKind: 'arbitration',
       handoff: {
         id: 'evidence.handoff',
+        name: 'Legal Referral',
         label: '移交法务',
         responsibleRoleRef: 'role.buyer',
       },

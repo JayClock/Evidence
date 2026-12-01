@@ -5,7 +5,8 @@
   "kind": "rfp",
   "contextRef": "ctx-sourcing",
   "responsibleRoleRef": "role-buyer",
-  "label": "智能装备全球采购招标建议书（Global Procurement RFP）",
+  "name": "Global Procurement RFP",
+  "label": "智能装备全球采购招标建议书",
   "attributes": [
     {
       "name": "rfp_budget_ceiling",

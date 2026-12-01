@@ -3,7 +3,8 @@
   "id": "confirmation.sprint-review",
   "category": "evidence",
   "kind": "fulfillment_confirmation",
-  "label": "验收评审确认（Sprint Review Acceptance）",
+  "name": "Sprint Review Acceptance",
+  "label": "验收评审确认",
   "contextRef": "context.sprint-plan",
   "responsibleRoleRef": "role.product-owner",
   "attributes": [

@@ -3,6 +3,7 @@
   "id": "thing.content",
   "category": "participant",
   "kind": "thing",
+  "name": "Content Product",
   "label": "内容产品",
   "contextRef": "context.cms"
 }

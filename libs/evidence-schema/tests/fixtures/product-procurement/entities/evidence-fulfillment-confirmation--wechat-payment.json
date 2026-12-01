@@ -3,6 +3,7 @@
   "id": "confirmation.wechat-payment",
   "category": "evidence",
   "kind": "fulfillment_confirmation",
+  "name": "WeChat Payment Confirmation",
   "label": "微信支付确认",
   "contextRef": "context.wechat-payment",
   "responsibleRoleRef": "role.wechat-provider",

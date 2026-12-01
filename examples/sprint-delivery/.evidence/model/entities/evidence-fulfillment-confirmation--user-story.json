@@ -3,7 +3,8 @@
   "id": "confirmation.user-story",
   "category": "evidence",
   "kind": "fulfillment_confirmation",
-  "label": "用户故事确认（User Story Confirmation）",
+  "name": "User Story Confirmation",
+  "label": "用户故事确认",
   "contextRef": "context.sprint-plan",
   "responsibleRoleRef": "role.development-team",
   "attributes": [

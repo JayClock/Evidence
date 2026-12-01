@@ -3,7 +3,8 @@
   "id": "contract.sprint-plan",
   "category": "evidence",
   "kind": "contract",
-  "label": "迭代计划（Sprint Plan）",
+  "name": "Sprint Plan",
+  "label": "迭代计划",
   "contextRef": "context.sprint-plan",
   "roleRefs": [
     "role.product-owner",

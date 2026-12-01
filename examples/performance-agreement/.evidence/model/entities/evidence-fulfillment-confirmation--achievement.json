@@ -3,7 +3,8 @@
   "id": "confirmation.achievement",
   "category": "evidence",
   "kind": "fulfillment_confirmation",
-  "label": "成果验收确认（Achievement Acceptance）",
+  "name": "Achievement Acceptance",
+  "label": "成果验收确认",
   "contextRef": "context.performance-contract",
   "responsibleRoleRef": "role.reviewer",
   "attributes": [

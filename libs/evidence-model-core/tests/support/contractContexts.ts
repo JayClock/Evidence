@@ -5,14 +5,15 @@ import {
 
 export function contractModel(...ids: string[]) {
   const model = createEmptyDomainModel();
-  for (const id of ids) {
+  for (const [index, id] of ids.entries()) {
     model.entities.push(
       {
         type: 'entity',
         category: 'context',
         kind: 'contract',
         id,
-        label: id,
+        name: `Agreement ${index + 1}`,
+        label: `合同${index + 1}`,
         rootRefs: [`${id}.agreement`],
       },
       {
@@ -20,6 +21,7 @@ export function contractModel(...ids: string[]) {
         category: 'evidence',
         kind: 'contract',
         id: `${id}.agreement`,
+        name: 'Agreement',
         label: '协议',
         contextRef: id,
       },
@@ -28,6 +30,7 @@ export function contractModel(...ids: string[]) {
         category: 'evidence',
         kind: 'other_evidence',
         id: `${id}.receipt`,
+        name: 'Receipt',
         label: '凭证',
         contextRef: id,
       },
@@ -36,6 +39,7 @@ export function contractModel(...ids: string[]) {
         category: 'role',
         kind: 'evidence',
         id: `${id}.socket`,
+        name: 'Receipt Verification',
         label: '凭证插槽',
         contextRef: id,
       },

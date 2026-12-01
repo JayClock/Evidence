@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   createEmptyDomainModel,
+  EVIDENCE_KIND_LABELS,
   EVIDENCE_TIME_ATTRIBUTES,
   type EntityAST,
   type DomainStoryAST,
@@ -18,7 +19,8 @@ const evidence = (
     type: 'entity',
     category: 'evidence',
     id,
-    label: id,
+    name: kind.replaceAll('_', ' '),
+    label: EVIDENCE_KIND_LABELS[kind],
     kind,
     ...(contextRef && { contextRef }),
   }) as const;
@@ -31,7 +33,8 @@ const context = (
     type: 'entity',
     category: 'context',
     id,
-    label: id,
+    name: 'Service Agreement',
+    label: '服务协议',
     kind,
     ...(rootRefs && { rootRefs }),
   }) as const;
@@ -44,7 +47,8 @@ const role = (
     type: 'entity',
     category: 'role',
     id,
-    label: id,
+    name: 'Service Provider',
+    label: '服务方',
     kind,
     contextRef,
   }) as const;
@@ -54,7 +58,8 @@ const thing = (id: string) =>
     category: 'participant',
     kind: 'thing',
     id,
-    label: id,
+    name: 'Product',
+    label: '商品',
     contextRef: 'context.catalog',
   }) as const;
 const edge = (
@@ -233,6 +238,7 @@ describe('8X Flow health advisories', () => {
       category: 'participant',
       kind: 'party',
       id: 'party.owner',
+      name: 'Owner',
       label: '主体',
     };
     const contract = {

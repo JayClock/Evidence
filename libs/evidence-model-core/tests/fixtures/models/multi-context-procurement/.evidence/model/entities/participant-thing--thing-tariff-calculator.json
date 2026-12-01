@@ -5,7 +5,8 @@
   "kind": "thing",
   "domainRole": "calculator",
   "contextRef": "ctx-fintech-domain",
-  "label": "税费与罚息测算器（Tariff Calculator）",
+  "name": "Tariff Calculator",
+  "label": "税费与罚息测算器",
   "attributes": [
     {
       "name": "penalty_daily_rate",

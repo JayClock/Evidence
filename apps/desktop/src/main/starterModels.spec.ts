@@ -60,34 +60,37 @@ describe('starter models', () => {
   );
 
   it.each(VALID_TEMPLATES)(
-    'uses bilingual business labels throughout %s',
+    'uses English business names and Chinese display labels throughout %s',
     (templateId) => {
       const { entities } = createStarterDocument(templateId, starterContext);
 
-      for (const { id, label } of entities) {
-        expect(label, id).toMatch(
-          /^.*\p{Script=Han}.*（[A-Za-z0-9 &/\-.]+）$/u,
-        );
+      for (const { id, name, label } of entities) {
+        expect(label, id).toMatch(/\p{Script=Han}/u);
         expect(label, id).not.toMatch(
-          /角色|当事人|上下文|标的物|Role|Party|Context|Thing/iu,
+          /角色|当事人|上下文|标的物|[（(][A-Za-z]/u,
         );
+        expect(name, id).toMatch(/^[A-Za-z0-9 &/.-]+$/u);
+        expect(name, id).not.toMatch(/Role|Party|Context|Thing/iu);
       }
     },
   );
 
   it.each([
-    ['procurement', 'role.buyer', '买方（Buyer）'],
-    ['procurement', 'role.seller', '卖方（Seller）'],
-    ['subscription', 'role.reader', '订阅用户（Subscriber）'],
-    ['subscription', 'role.publisher', '专栏出版方（Publisher）'],
-    ['service_blueprint', 'role.client', '委托客户（Client）'],
-    ['service_blueprint', 'role.provider', '咨询机构（Consulting Provider）'],
+    ['procurement', 'role.buyer', 'Buyer', '买方'],
+    ['procurement', 'role.seller', 'Seller', '卖方'],
+    ['subscription', 'role.reader', 'Subscriber', '订阅用户'],
+    ['subscription', 'role.publisher', 'Publisher', '专栏出版方'],
+    ['service_blueprint', 'role.client', 'Client', '委托客户'],
+    ['service_blueprint', 'role.provider', 'Consulting Provider', '咨询机构'],
   ] as const)(
     'uses the business name in %s for %s',
-    (templateId, id, label) => {
+    (templateId, id, name, label) => {
       const { entities } = createStarterDocument(templateId, starterContext);
 
-      expect(entities.find((entity) => entity.id === id)?.label).toBe(label);
+      expect(entities.find((entity) => entity.id === id)).toMatchObject({
+        name,
+        label,
+      });
     },
   );
 

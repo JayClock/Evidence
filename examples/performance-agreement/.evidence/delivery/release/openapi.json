@@ -660,7 +660,7 @@
       },
       "contract_performance-agreement": {
         "additionalProperties": false,
-        "description": "签署年度绩效承诺书（Annual Performance Agreement），双方权责自此成立",
+        "description": "签署年度绩效承诺书，双方权责自此成立",
         "examples": [
           {
             "_links": {
@@ -891,7 +891,7 @@
       },
       "request_annual-target": {
         "additionalProperties": false,
-        "description": "发起年度指标申请（Annual Target Request），开启一个有截止时间的履约窗口",
+        "description": "发起年度指标申请，开启一个有截止时间的履约窗口",
         "examples": [
           {
             "_links": {
@@ -981,7 +981,7 @@
       },
       "request_quarter-review": {
         "additionalProperties": false,
-        "description": "发起季度复核申请（Quarterly Review Request），开启一个有截止时间的履约窗口",
+        "description": "发起季度复核申请，开启一个有截止时间的履约窗口",
         "examples": [
           {
             "_links": {
@@ -1193,7 +1193,7 @@
       },
       "request_quarterly-target": {
         "additionalProperties": false,
-        "description": "发起季度指标申请（Quarterly Target Request），开启一个有截止时间的履约窗口",
+        "description": "发起季度指标申请，开启一个有截止时间的履约窗口",
         "examples": [
           {
             "_links": {
@@ -1573,7 +1573,7 @@
                 }
               }
             },
-            "description": "登记成果验收确认（Achievement Acceptance）",
+            "description": "登记成果验收确认",
             "headers": {
               "Location": {
                 "description": "新凭证地址",
@@ -1592,7 +1592,7 @@
             "description": "输入内容或业务角色不成立"
           }
         },
-        "summary": "登记成果验收确认（Achievement Acceptance）",
+        "summary": "登记成果验收确认",
         "tags": [
           "flow:fulfillment"
         ],
@@ -2089,7 +2089,7 @@
                 }
               }
             },
-            "description": "签署年度绩效承诺书（Annual Performance Agreement），双方权责自此成立",
+            "description": "签署年度绩效承诺书，双方权责自此成立",
             "headers": {
               "Location": {
                 "description": "新凭证地址",
@@ -2108,7 +2108,7 @@
             "description": "输入内容或业务角色不成立"
           }
         },
-        "summary": "签署年度绩效承诺书（Annual Performance Agreement），双方权责自此成立",
+        "summary": "签署年度绩效承诺书，双方权责自此成立",
         "tags": [
           "flow:signing"
         ],
@@ -2447,7 +2447,7 @@
                 }
               }
             },
-            "description": "发起年度指标申请（Annual Target Request），开启一个有截止时间的履约窗口",
+            "description": "发起年度指标申请，开启一个有截止时间的履约窗口",
             "headers": {
               "Location": {
                 "description": "新凭证地址",
@@ -2466,7 +2466,7 @@
             "description": "输入内容或业务角色不成立"
           }
         },
-        "summary": "发起年度指标申请（Annual Target Request），开启一个有截止时间的履约窗口",
+        "summary": "发起年度指标申请，开启一个有截止时间的履约窗口",
         "tags": [
           "flow:fulfillment"
         ],
@@ -2700,7 +2700,7 @@
                 }
               }
             },
-            "description": "登记年度指标确认（Annual Target Confirmation）",
+            "description": "登记年度指标确认",
             "headers": {
               "Location": {
                 "description": "新凭证地址",
@@ -2719,7 +2719,7 @@
             "description": "输入内容或业务角色不成立"
           }
         },
-        "summary": "登记年度指标确认（Annual Target Confirmation）",
+        "summary": "登记年度指标确认",
         "tags": [
           "flow:fulfillment"
         ],
@@ -2949,7 +2949,7 @@
                 }
               }
             },
-            "description": "发起季度复核申请（Quarterly Review Request），开启一个有截止时间的履约窗口",
+            "description": "发起季度复核申请，开启一个有截止时间的履约窗口",
             "headers": {
               "Location": {
                 "description": "新凭证地址",
@@ -2968,7 +2968,7 @@
             "description": "输入内容或业务角色不成立"
           }
         },
-        "summary": "发起季度复核申请（Quarterly Review Request），开启一个有截止时间的履约窗口",
+        "summary": "发起季度复核申请，开启一个有截止时间的履约窗口",
         "tags": [
           "flow:fulfillment"
         ],
@@ -3196,7 +3196,7 @@
                 }
               }
             },
-            "description": "登记季度复核回执（Quarterly Review Receipt）",
+            "description": "登记季度复核回执",
             "headers": {
               "Location": {
                 "description": "新凭证地址",
@@ -3215,7 +3215,7 @@
             "description": "输入内容或业务角色不成立"
           }
         },
-        "summary": "登记季度复核回执（Quarterly Review Receipt）",
+        "summary": "登记季度复核回执",
         "tags": [
           "flow:fulfillment"
         ],
@@ -3515,7 +3515,7 @@
                 }
               }
             },
-            "description": "发起季度指标申请（Quarterly Target Request），开启一个有截止时间的履约窗口",
+            "description": "发起季度指标申请，开启一个有截止时间的履约窗口",
             "headers": {
               "Location": {
                 "description": "新凭证地址",
@@ -3534,7 +3534,7 @@
             "description": "输入内容或业务角色不成立"
           }
         },
-        "summary": "发起季度指标申请（Quarterly Target Request），开启一个有截止时间的履约窗口",
+        "summary": "发起季度指标申请，开启一个有截止时间的履约窗口",
         "tags": [
           "flow:fulfillment"
         ],
@@ -3905,7 +3905,7 @@
                 }
               }
             },
-            "description": "登记季度锁账回执（Quarter Lock Receipt）",
+            "description": "登记季度锁账回执",
             "headers": {
               "Location": {
                 "description": "新凭证地址",
@@ -3937,7 +3937,7 @@
             "description": "输入内容或业务角色不成立"
           }
         },
-        "summary": "登记季度锁账回执（Quarter Lock Receipt）",
+        "summary": "登记季度锁账回执",
         "tags": [
           "flow:fulfillment"
         ],
@@ -4076,7 +4076,7 @@
                 }
               }
             },
-            "description": "登记季度指标确认（Quarterly Target Confirmation）",
+            "description": "登记季度指标确认",
             "headers": {
               "Location": {
                 "description": "新凭证地址",
@@ -4095,7 +4095,7 @@
             "description": "输入内容或业务角色不成立"
           }
         },
-        "summary": "登记季度指标确认（Quarterly Target Confirmation）",
+        "summary": "登记季度指标确认",
         "tags": [
           "flow:fulfillment"
         ],

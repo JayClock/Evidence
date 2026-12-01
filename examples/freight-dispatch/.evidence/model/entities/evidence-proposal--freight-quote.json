@@ -3,7 +3,8 @@
   "id": "proposal.freight-quote",
   "category": "evidence",
   "kind": "proposal",
-  "label": "司机运费报价（Freight Quote）",
+  "name": "Freight Quote",
+  "label": "司机运费报价",
   "contextRef": "context.freight-matching",
   "responsibleRoleRef": "role.carrier",
   "attributes": [

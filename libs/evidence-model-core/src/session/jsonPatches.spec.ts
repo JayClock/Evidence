@@ -79,6 +79,7 @@ describe('RFC 6902 patch transactions', () => {
       id: 'party.auditor',
       category: 'participant',
       kind: 'party',
+      name: 'Auditor',
       label: '审计员',
     };
     session.applyPatchBatch([
@@ -241,11 +242,13 @@ describe('operator patch generation and preview', () => {
         contextRef: 'context.procurement',
         request: {
           id: 'request.refund',
+          name: 'Refund Request',
           label: '退款请求',
           responsibleRoleRef: 'role.buyer',
         },
         confirmation: {
           id: 'confirmation.refund',
+          name: 'Refund Confirmation',
           label: '退款确认',
           responsibleRoleRef: 'role.seller',
         },

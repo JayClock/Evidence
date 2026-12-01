@@ -41,6 +41,7 @@ describe('EditorScreen', () => {
         category: 'role',
         kind: 'context',
         id: 'role.wallet',
+        name: 'Escrow',
         label: '资金托管',
         contextRef: 'context.procurement',
       },
@@ -49,6 +50,7 @@ describe('EditorScreen', () => {
         category: 'role',
         kind: 'evidence',
         id: 'role.slip',
+        name: 'Escrow Voucher',
         label: '托管凭单',
         contextRef: 'context.procurement',
       },
@@ -254,6 +256,7 @@ describe('EditorScreen', () => {
         category: 'context',
         kind: 'contract',
         id: 'bank',
+        name: 'Escrow Agreement',
         label: '托管合同',
       },
       {
@@ -261,6 +264,7 @@ describe('EditorScreen', () => {
         category: 'evidence',
         kind: 'other_evidence',
         id: 'bank.receipt',
+        name: 'Final Payment Receipt',
         label: '尾款到账回执',
         contextRef: 'bank',
       },
@@ -810,7 +814,7 @@ describe('EditorScreen', () => {
       container.querySelector('[data-node-id="evidence.request"]'),
     ).not.toHaveAttribute('aria-disabled');
     expect(
-      screen.getByText('交付请求（Delivery Request）', { selector: 'dd' }),
+      screen.getByText('交付请求', { selector: 'dd' }),
     ).toBeInTheDocument();
   });
 
@@ -944,7 +948,7 @@ describe('EditorScreen', () => {
                   {
                     contextId: 'context.procurement',
                     contractRef: 'evidence.contract',
-                    label: '商品采购（Procurement）',
+                    label: '商品采购',
                     isEntry: true,
                     preContractContextIds: [],
                     dependsOnContextIds: [],
@@ -976,7 +980,7 @@ describe('EditorScreen', () => {
       await within(hub).findByRole('navigation', { name: '业务流骨架' }),
     ).toBeInTheDocument();
     const procurement = within(hub).getByRole('region', {
-      name: '商品采购（Procurement）',
+      name: '商品采购',
     });
     expect(
       within(procurement).getByRole('button', { name: /签署采购协议/ }),
@@ -1103,7 +1107,7 @@ describe('EditorScreen sensors', () => {
     );
 
     expect(
-      await screen.findByText('采购协议（Procurement Contract）', {
+      await screen.findByText('采购协议', {
         selector: 'dd',
       }),
     ).toBeInTheDocument();
@@ -1134,6 +1138,7 @@ describe('EditorScreen sensors', () => {
               id: 'party.auditor',
               category: 'participant',
               kind: 'party',
+              name: 'Auditor',
               label: '审计员',
             },
           },
@@ -1177,6 +1182,7 @@ describe('EditorScreen sensors', () => {
               id: 'party.auditor',
               category: 'participant',
               kind: 'party',
+              name: 'Auditor',
               label: '审计员',
             },
           },
@@ -1226,7 +1232,7 @@ describe('EditorScreen sensors', () => {
 
     // Selecting a target moves the shared selection, which the inspector reads.
     expect(
-      await screen.findByText('采购协议（Procurement Contract）', {
+      await screen.findByText('采购协议', {
         selector: 'dd',
       }),
     ).toBeInTheDocument();

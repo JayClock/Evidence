@@ -197,7 +197,8 @@ describe('Zod pipeline and diagnostic contract', () => {
         id: 'party.test',
         category: 'participant',
         kind: 'party',
-        label: 'Test',
+        name: 'Test',
+        label: '测试',
       }).success,
     ).toBe(false);
     const doc = base();

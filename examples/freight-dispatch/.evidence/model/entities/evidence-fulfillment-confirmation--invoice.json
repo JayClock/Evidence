@@ -3,7 +3,8 @@
   "id": "confirmation.invoice",
   "category": "evidence",
   "kind": "fulfillment_confirmation",
-  "label": "运费发票（Freight Invoice）",
+  "name": "Freight Invoice",
+  "label": "运费发票",
   "contextRef": "context.freight-settlement",
   "responsibleRoleRef": "role.settlement-agent",
   "attributes": [

@@ -205,7 +205,11 @@ describe('Editor playback', () => {
       outcome: {
         kind: 'terminal_escalation',
         remedyKind: 'arbitration',
-        handoff: { id: 'evidence.arbitration', label: '仲裁移交' },
+        handoff: {
+          id: 'evidence.arbitration',
+          name: 'Arbitration Referral',
+          label: '仲裁移交',
+        },
       },
     });
     const api = readyProject(document);
@@ -379,8 +383,16 @@ describe('Editor playback', () => {
       kind: 'compensation_pair',
       condition,
       storySummary: exceptionStory,
-      request: { label: '补验申请', responsibleRoleRef: 'role.supplier' },
-      confirmation: { label: '补验回执', responsibleRoleRef: 'role.buyer' },
+      request: {
+        name: 'Reinspection Request',
+        label: '补验申请',
+        responsibleRoleRef: 'role.supplier',
+      },
+      confirmation: {
+        name: 'Reinspection Receipt',
+        label: '补验回执',
+        responsibleRoleRef: 'role.buyer',
+      },
     });
     api.story.extractExceptionStory = async (input) =>
       extractExceptionStory(

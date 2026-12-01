@@ -41,7 +41,8 @@ describe('live delivery inputs', () => {
           category: 'role',
           kind: 'party',
           id: 'role.unresolved',
-          label: 'Unresolved',
+          name: 'Unresolved',
+          label: '待定业务',
           contextRef: 'context.missing',
         }),
       );

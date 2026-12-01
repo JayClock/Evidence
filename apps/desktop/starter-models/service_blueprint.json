@@ -19,7 +19,8 @@
       "id": "context.engagement",
       "category": "context",
       "kind": "contract",
-      "label": "服务委托（Service Engagement）",
+      "name": "Service Engagement",
+      "label": "服务委托",
       "rootRefs": [
         "contract.engagement"
       ]
@@ -29,7 +30,8 @@
       "id": "contract.engagement",
       "category": "evidence",
       "kind": "contract",
-      "label": "服务合同（Service Agreement）",
+      "name": "Service Agreement",
+      "label": "服务合同",
       "contextRef": "context.engagement",
       "roleRefs": [
         "role.client",
@@ -68,7 +70,8 @@
       "id": "role.client",
       "category": "role",
       "kind": "party",
-      "label": "委托客户（Client）",
+      "name": "Client",
+      "label": "委托客户",
       "contextRef": "context.engagement"
     },
     {
@@ -76,7 +79,8 @@
       "id": "role.provider",
       "category": "role",
       "kind": "party",
-      "label": "咨询机构（Consulting Provider）",
+      "name": "Consulting Provider",
+      "label": "咨询机构",
       "contextRef": "context.engagement"
     },
     {
@@ -84,21 +88,24 @@
       "id": "party.client-contact",
       "category": "participant",
       "kind": "party",
-      "label": "客户对接人（Client Contact）"
+      "name": "Client Contact",
+      "label": "客户对接人"
     },
     {
       "type": "entity",
       "id": "party.provider-owner",
       "category": "participant",
       "kind": "party",
-      "label": "服务负责人（Service Lead）"
+      "name": "Service Lead",
+      "label": "服务负责人"
     },
     {
       "type": "entity",
       "id": "context.sourcing",
       "category": "context",
       "kind": "pre_contract",
-      "label": "服务寻源（Service Sourcing）",
+      "name": "Service Sourcing",
+      "label": "服务寻源",
       "rootRefs": [
         "rfp.service-inquiry"
       ],
@@ -109,7 +116,8 @@
       "id": "rfp.service-inquiry",
       "category": "evidence",
       "kind": "rfp",
-      "label": "服务方案征询（Service RFP）",
+      "name": "Service RFP",
+      "label": "服务方案征询",
       "contextRef": "context.sourcing",
       "responsibleRoleRef": "role.client",
       "attributes": [
@@ -138,7 +146,8 @@
       "id": "proposal.service-proposal",
       "category": "evidence",
       "kind": "proposal",
-      "label": "服务方案（Service Proposal）",
+      "name": "Service Proposal",
+      "label": "服务方案",
       "contextRef": "context.sourcing",
       "responsibleRoleRef": "role.provider",
       "attributes": [
@@ -167,8 +176,9 @@
       "id": "request.service-delivery",
       "category": "evidence",
       "kind": "fulfillment_request",
+      "name": "Service Delivery Request",
+      "label": "服务交付申请",
       "fulfillmentAction": "交付约定的咨询成果",
-      "label": "服务交付申请（Service Delivery Request）",
       "contextRef": "context.engagement",
       "responsibleRoleRef": "role.client",
       "attributes": [
@@ -197,7 +207,8 @@
       "id": "confirmation.service-acceptance",
       "category": "evidence",
       "kind": "fulfillment_confirmation",
-      "label": "服务验收确认（Service Acceptance Confirmation）",
+      "name": "Service Acceptance Confirmation",
+      "label": "服务验收确认",
       "contextRef": "context.engagement",
       "responsibleRoleRef": "role.provider",
       "attributes": [
@@ -225,7 +236,8 @@
       "id": "evidence.acceptance-form",
       "category": "evidence",
       "kind": "other_evidence",
-      "label": "验收单（Acceptance Form）",
+      "name": "Acceptance Form",
+      "label": "验收单",
       "contextRef": "context.engagement",
       "responsibleRoleRef": "role.provider",
       "attributes": [
@@ -245,7 +257,8 @@
       "id": "context.service-catalog",
       "category": "context",
       "kind": "domain",
-      "label": "服务目录（Service Catalog）",
+      "name": "Service Catalog",
+      "label": "服务目录",
       "rootRefs": [
         "thing.service"
       ]
@@ -255,7 +268,8 @@
       "id": "thing.service",
       "category": "participant",
       "kind": "thing",
-      "label": "服务项（Service Item）",
+      "name": "Service Item",
+      "label": "服务项",
       "contextRef": "context.service-catalog",
       "attributes": [
         {

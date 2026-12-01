@@ -3,7 +3,8 @@
   "id": "ctx-machinery-domain",
   "category": "context",
   "kind": "domain",
-  "label": "高端装备制造（Machinery Manufacturing）",
+  "name": "Machinery Manufacturing",
+  "label": "高端装备制造",
   "rootRefs": [
     "thing-robot-workstation"
   ]

@@ -3,6 +3,7 @@
   "id": "role.reviewer",
   "category": "role",
   "kind": "party",
-  "label": "运营核查方（Performance Reviewer）",
+  "name": "Performance Reviewer",
+  "label": "运营核查方",
   "contextRef": "context.performance-contract"
 }

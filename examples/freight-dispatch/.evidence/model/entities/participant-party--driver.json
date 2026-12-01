@@ -3,5 +3,6 @@
   "id": "party.driver",
   "category": "participant",
   "kind": "party",
-  "label": "承运司机（Carrier Driver）"
+  "name": "Carrier Driver",
+  "label": "承运司机"
 }

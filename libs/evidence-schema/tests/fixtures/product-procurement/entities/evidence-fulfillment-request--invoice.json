@@ -3,6 +3,7 @@
   "id": "request.invoice",
   "category": "evidence",
   "kind": "fulfillment_request",
+  "name": "Invoice Issuance Request",
   "label": "发票开具申请",
   "contextRef": "context.product-procurement",
   "responsibleRoleRef": "role.buyer",

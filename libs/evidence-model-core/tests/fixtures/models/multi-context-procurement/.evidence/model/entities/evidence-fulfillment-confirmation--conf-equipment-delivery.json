@@ -5,7 +5,8 @@
   "kind": "fulfillment_confirmation",
   "contextRef": "ctx-main-procurement",
   "responsibleRoleRef": "role-seller",
-  "label": "国际海运多式联运提单签收确认（Multimodal Delivery Confirmation）",
+  "name": "Multimodal Delivery Confirmation",
+  "label": "国际海运多式联运提单签收确认",
   "attributes": [
     {
       "name": "port_arrival_status",

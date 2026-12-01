@@ -160,7 +160,7 @@ describe('product-procurement end to end', () => {
       session.mutate(
         (draft) =>
           updateEntityMutator(draft, contractId, {
-            label: `采购协议 v${index}（Procurement Contract）`,
+            label: `采购协议第 ${index} 版`,
           }),
         'update-entity',
       );
@@ -190,7 +190,7 @@ describe('product-procurement end to end', () => {
       session.mutate(
         (draft) =>
           updateEntityMutator(draft, contract.id, {
-            label: '采购协议（Procurement Contract, v2）',
+            label: '采购协议第二版',
           }),
         'update-entity',
       );
@@ -211,7 +211,7 @@ describe('product-procurement end to end', () => {
 
       expect(
         reparsed.document.entities.find(({ id }) => id === contract.id)?.label,
-      ).toBe('采购协议（Procurement Contract, v2）');
+      ).toBe('采购协议第二版');
       expect(strictValidateDomainModel(reparsed.document).valid).toBe(true);
     });
   });

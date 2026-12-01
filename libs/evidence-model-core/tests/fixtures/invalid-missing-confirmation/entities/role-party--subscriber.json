@@ -3,6 +3,7 @@
   "id": "role.subscriber",
   "category": "role",
   "kind": "party",
+  "name": "Subscriber",
   "label": "订阅者",
   "contextRef": "context.content-subscription"
 }

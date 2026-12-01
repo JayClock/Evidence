@@ -16,7 +16,7 @@ import {
   type TimeRole,
 } from '@evidence-poc/evidence-schema';
 
-import { evidenceIdPrefix, uniqueId } from './draftSupport.js';
+import { draftEntityName, evidenceIdPrefix, uniqueId } from './draftSupport.js';
 import { completionExpressionFor } from '@evidence-poc/evidence-cel';
 
 export interface CompileDraftOptions {
@@ -355,6 +355,7 @@ export const compileIngestionDraft = (
       id,
       category: 'context',
       kind: context.kind,
+      name: draftEntityName(id, context.name),
       label: context.label,
       ...(rootRefs.length === 0 ? {} : { rootRefs }),
       ...(parentContextRef === undefined ? {} : { parentContextRef }),
@@ -384,6 +385,7 @@ export const compileIngestionDraft = (
       id,
       category: 'role',
       kind: role.kind,
+      name: draftEntityName(id, role.name),
       label: role.label,
       contextRef,
       ...(role.provenance === undefined
@@ -420,6 +422,7 @@ export const compileIngestionDraft = (
       id,
       category: 'participant',
       kind: participant.kind,
+      name: draftEntityName(id, participant.name),
       label: participant.label,
       ...(contextRef === undefined ? {} : { contextRef }),
       ...(participant.provenance === undefined
@@ -456,6 +459,7 @@ export const compileIngestionDraft = (
       id,
       category: 'participant',
       kind: 'thing',
+      name: draftEntityName(id, thing.name),
       label: thing.label,
       contextRef,
       ...(thing.domainRole === undefined
@@ -528,6 +532,7 @@ export const compileIngestionDraft = (
       id,
       category: 'evidence',
       kind: evidence.kind,
+      name: draftEntityName(id, evidence.name),
       label: evidence.label,
       contextRef,
       ...(responsibleRoleRef === undefined ? {} : { responsibleRoleRef }),

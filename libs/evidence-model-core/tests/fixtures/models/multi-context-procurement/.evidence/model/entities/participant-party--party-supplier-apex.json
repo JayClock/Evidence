@@ -3,5 +3,6 @@
   "id": "party-supplier-apex",
   "category": "participant",
   "kind": "party",
-  "label": "顶峰高精数控（Apex Robotics）"
+  "name": "Apex Robotics",
+  "label": "顶峰高精数控"
 }

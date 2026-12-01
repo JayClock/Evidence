@@ -5,7 +5,8 @@
   "kind": "fulfillment_confirmation",
   "contextRef": "ctx-main-procurement",
   "responsibleRoleRef": "role-seller",
-  "label": "违约金抵扣与赔偿结清确认凭据（Penalty Compensation Settlement Receipt）",
+  "name": "Penalty Compensation Settlement Receipt",
+  "label": "违约金抵扣与赔偿结清确认凭据",
   "attributes": [
     {
       "name": "settled_penalty_amount",

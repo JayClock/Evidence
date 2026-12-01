@@ -3,7 +3,8 @@
   "id": "context.performance-contract",
   "category": "context",
   "kind": "contract",
-  "label": "年度与季度绩效协议（Performance Agreement）",
+  "name": "Performance Agreement",
+  "label": "年度与季度绩效协议",
   "rootRefs": [
     "contract.performance-agreement"
   ]

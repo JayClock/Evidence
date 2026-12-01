@@ -3,6 +3,7 @@
   "id": "role.wechat-user",
   "category": "role",
   "kind": "party",
+  "name": "WeChat User",
   "label": "微信用户",
   "contextRef": "context.wechat-payment"
 }

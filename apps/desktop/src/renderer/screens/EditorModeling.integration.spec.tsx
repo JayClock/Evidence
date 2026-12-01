@@ -88,10 +88,11 @@ describe('Editor modeling and patch review', () => {
     const input = screen.getByLabelText('业务场景');
     const inspector = screen.getByRole('region', { name: '对象详情' });
     expect(
-      within(inspector).getByText('采购协议（Procurement Contract）', {
+      within(inspector).getByText('采购协议', {
         selector: 'dd',
       }),
     ).toBeVisible();
+    expect(inspector).not.toHaveTextContent('Procurement Contract');
     fireEvent.change(input, { target: { value: '追补一份交接记录' } });
     fireEvent.click(screen.getByRole('button', { name: /生成业务草图/ }));
     expect(await screen.findByText(/未生成新凭证/)).toBeVisible();
@@ -198,6 +199,7 @@ describe('Editor modeling and patch review', () => {
                   category: 'evidence',
                   kind: 'other_evidence',
                   id: 'evidence.notice',
+                  name: 'Review Notice',
                   label: '复核通知',
                 },
               },
@@ -320,12 +322,16 @@ describe('Editor modeling and patch review', () => {
                 condition: '逾期未到账',
                 storySummary: '卖方提出退款请求，买方退回货款并出具退款确认。',
                 request: {
+                  name: 'Refund Request',
                   label: '退款申请书',
                   responsibleRoleRef: 'role.seller',
                   deadlineMeaning: '两天内退回货款',
                   fulfillmentAction: '退回货款',
                 },
-                confirmation: { label: '退款确认' },
+                confirmation: {
+                  name: 'Refund Confirmation',
+                  label: '退款确认',
+                },
               };
             },
           },
@@ -342,11 +348,27 @@ describe('Editor modeling and patch review', () => {
         apply('头脑风暴', (draft) =>
           batchAddEvidenceMutator(draft, {
             evidences: [
-              { id: 'evidence.enquiry', label: '询价', stage: 'rfp' },
-              { id: 'evidence.quotation', label: '报价', stage: 'proposal' },
-              { id: 'evidence.sale', label: '口头合同', stage: 'contract' },
+              {
+                id: 'evidence.enquiry',
+                name: 'Inquiry',
+                label: '询价',
+                stage: 'rfp',
+              },
+              {
+                id: 'evidence.quotation',
+                name: 'Quotation',
+                label: '报价',
+                stage: 'proposal',
+              },
+              {
+                id: 'evidence.sale',
+                name: 'Oral Agreement',
+                label: '口头合同',
+                stage: 'contract',
+              },
               {
                 id: 'evidence.payment',
+                name: 'Payment Voucher',
                 label: '付款凭证',
                 stage: 'fulfillment',
                 times: [
@@ -379,6 +401,7 @@ describe('Editor modeling and patch review', () => {
                 category: 'context',
                 kind: 'contract',
                 id: 'context.sale',
+                name: 'Oral Sales Agreement',
                 label: '口头买卖合同',
                 rootRefs: ['evidence.sale'],
               },
@@ -387,6 +410,7 @@ describe('Editor modeling and patch review', () => {
                 category: 'role',
                 kind: 'party',
                 id: 'role.seller',
+                name: 'Seller',
                 label: '卖方',
                 contextRef: 'context.sale',
               },
@@ -469,6 +493,7 @@ describe('Editor modeling and patch review', () => {
               request: {
                 mode: 'create',
                 id: 'request.payment',
+                name: 'Payment Request',
                 label: '付款申请',
                 deadlineMeaning: '应当到账的最后时刻。',
               },
@@ -616,6 +641,7 @@ describe('Editor modeling and patch review', () => {
     const after = api.calls.persistence.at(-1)!.document;
     const refund = after.entities.find(({ label }) => label === '退款请求')!;
     expect(refund).toMatchObject({
+      name: 'Refund Request',
       responsibleRoleRef: 'role.seller',
       fulfillmentAction: '退回货款',
       attributes: expect.arrayContaining([
@@ -625,6 +651,12 @@ describe('Editor modeling and patch review', () => {
         }),
       ]),
     });
+    expect(after.entities).toContainEqual(
+      expect.objectContaining({
+        name: 'Refund Confirmation',
+        label: '退款确认',
+      }),
+    );
     expect(after.relationships).toContainEqual(
       expect.objectContaining({
         flowKind: 'breach_compensation',

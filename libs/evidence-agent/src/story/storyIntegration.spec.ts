@@ -82,6 +82,7 @@ describe('M1 trace to M2 story integration', () => {
       storySummary: '业务负责人提交解约通知。',
       condition: '年内未取得收益凭证',
       remedyKind: 'contract_termination',
+      handoffName: 'Termination Notice',
       handoffLabel: '解约通知',
     };
     const generate = vi.fn().mockResolvedValue(draft);

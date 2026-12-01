@@ -28,14 +28,26 @@ const project = (graph: DomainGraph, ...ids: string[]) =>
   collapseContextProjection({ graph, collapsedContextIds: new Set(ids) });
 function model() {
   const doc = createEmptyDomainModel({ entryContextRefs: ['buyer'] });
-  for (const id of ['buyer', 'bank', 'seller']) {
+  for (const [id, name, label] of [
+    ['buyer', 'Buyer', '买方'],
+    ['bank', 'Bank', '银行'],
+    ['seller', 'Seller', '卖方'],
+  ] as const) {
     doc.entities.push(
-      { type: 'entity', category: 'context', kind: 'contract', id, label: id },
+      {
+        type: 'entity',
+        category: 'context',
+        kind: 'contract',
+        id,
+        name,
+        label,
+      },
       {
         type: 'entity',
         category: 'evidence',
         kind: 'fulfillment_request',
         id: `${id}.request`,
+        name: 'Request',
         label: '请求',
         contextRef: id,
       },
@@ -44,6 +56,7 @@ function model() {
         category: 'evidence',
         kind: 'other_evidence',
         id: `${id}.receipt`,
+        name: 'Receipt',
         label: '回执',
         contextRef: id,
       },
@@ -52,6 +65,7 @@ function model() {
         category: 'role',
         kind: 'evidence',
         id: `${id}.socket`,
+        name: 'Voucher',
         label: '凭单',
         contextRef: id,
       },
@@ -62,6 +76,7 @@ function model() {
     category: 'role',
     kind: 'context',
     id: 'custodian',
+    name: 'Escrow',
     label: '托管',
     contextRef: 'buyer',
   });
@@ -82,7 +97,7 @@ describe('collapsed context projection', () => {
     const graph = createDomainGraph(doc);
     const projected = project(graph, 'bank');
     expect(projected.placeholders.get('custodian')).toEqual([
-      { contextId: 'bank', label: 'bank', requestCount: 1 },
+      { contextId: 'bank', label: '银行', requestCount: 1 },
     ]);
     expect(projected.graph.getEntity('bank')).toBeUndefined();
     expect(projected.graph.getEntity('bank.request')).toBeUndefined();
@@ -109,6 +124,7 @@ describe('collapsed context projection', () => {
       category: 'evidence',
       kind: 'other_evidence',
       id: 'bank.slip',
+      name: 'Bank Slip',
       label: '水单',
       contextRef: 'bank',
     });
@@ -164,6 +180,7 @@ describe('collapsed context projection', () => {
         category: 'context',
         kind: 'pre_contract',
         id: 'channel',
+        name: 'Inquiry',
         label: '询价',
         parentContextRef: 'buyer',
       },
@@ -172,6 +189,7 @@ describe('collapsed context projection', () => {
         category: 'evidence',
         kind: 'rfp',
         id: 'rfp',
+        name: 'Inquiry',
         label: '询价单',
         contextRef: 'channel',
       },

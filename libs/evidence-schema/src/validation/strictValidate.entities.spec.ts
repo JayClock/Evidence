@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+  EntityASTSchema,
   EVIDENCE_KINDS,
   canonicalTimeAttributeName,
   evidenceTimeRolesOf,
@@ -19,6 +20,22 @@ import {
 } from '../../tests/support/strictValidation.js';
 
 describe('entity fields and ownership', () => {
+  const validateJson = publishedSchema('entity');
+  it.each([
+    'context.product-procurement',
+    'role.buyer',
+    'thing.product',
+    'request.payment',
+  ])('requires a top-level business name on %s in both schemas', (id) => {
+    const { name, ...rest } = requireEntity(baseDocument(), id);
+    for (const entity of [rest, { ...rest, name: '  ' }]) {
+      expect(EntityASTSchema.safeParse(entity).success).toBe(false);
+      expect(validateJson(entity)).toBe(false);
+    }
+    expect(EntityASTSchema.parse({ ...rest, name: ` ${name} ` }).name).toBe(
+      name,
+    );
+  });
   it.each([
     ['request.payment', { examples: [] }, 'entity.unknownField'],
     [
@@ -31,6 +48,7 @@ describe('entity fields and ownership', () => {
     ['request.payment', { id: 'Request.Payment' }, 'id.invalid'],
     ['role.buyer', { category: 'actor' }, 'entity.category'],
     ['contract.product-procurement', { kind: 'deal' }, 'entity.kind'],
+    ['role.seller', { name: undefined }, 'name.missing'],
     ['role.seller', { label: '' }, 'label.missing'],
     [
       'context.product-catalog',
@@ -248,7 +266,8 @@ describe('context kinds', () => {
       document.entities.push({
         type: 'entity',
         id: 'role.test',
-        label: 'Test',
+        name: 'Test',
+        label: '测试',
         category: 'role',
         kind,
         contextRef,
@@ -289,7 +308,8 @@ describe('context kinds', () => {
       kind,
       parentContextRef,
       id: 'context.child',
-      label: 'Child',
+      name: 'Child',
+      label: '子项目',
     } as const;
     document.entities.push(child);
     expect(validateJson(child)).toBe(kind === 'pre_contract');

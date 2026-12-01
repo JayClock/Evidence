@@ -4,5 +4,6 @@
   "category": "role",
   "kind": "third_party",
   "contextRef": "ctx-main-procurement",
-  "label": "第三方检验出证系统（Inspection Certificate Service）"
+  "name": "Inspection Certificate Service",
+  "label": "第三方检验出证系统"
 }

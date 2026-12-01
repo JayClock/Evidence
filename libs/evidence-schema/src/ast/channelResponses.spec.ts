@@ -11,13 +11,17 @@ const channelModel = (
   flowKind?: RelationshipFlowKind,
 ) => {
   const model = createEmptyDomainModel();
-  for (const id of ['context.web', 'context.store']) {
+  for (const [id, name, label] of [
+    ['context.web', 'Online Sales', '线上销售'],
+    ['context.store', 'Store Sales', '门店销售'],
+  ] as const) {
     model.entities.push({
       type: 'entity',
       category: 'context',
       kind: 'pre_contract',
       id,
-      label: id,
+      name,
+      label,
     });
   }
   model.entities.push(
@@ -26,6 +30,7 @@ const channelModel = (
       category: 'evidence',
       kind: 'rfp',
       id: 'rfp.order',
+      name: 'Inquiry',
       label: '询价',
       contextRef: rfpContext,
     },
@@ -34,6 +39,7 @@ const channelModel = (
       category: 'evidence',
       kind: 'proposal',
       id: 'proposal.order',
+      name: 'Quotation',
       label: '报价',
       contextRef: proposalContext,
     },

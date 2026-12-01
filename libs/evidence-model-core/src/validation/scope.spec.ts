@@ -155,6 +155,7 @@ describe('completenessGaps', () => {
       category: 'evidence',
       kind: 'fulfillment_request',
       id: 'bill',
+      name: 'Payment Collection',
       label: '收款',
       contextRef: 'local',
     };
@@ -223,7 +224,8 @@ describe('completenessGaps', () => {
         category: 'evidence',
         kind,
         id: 'evidence.test',
-        label: 'Test',
+        name: 'Test',
+        label: '测试',
         attributes: [],
       };
       model.entities.push(entity);

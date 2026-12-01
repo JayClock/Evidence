@@ -69,6 +69,7 @@ describe('computeHighlight', () => {
         category: 'role',
         kind: 'evidence',
         id: role,
+        name: 'Receipt',
         label: '回执',
         contextRef: 'context.product-procurement',
       },

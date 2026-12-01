@@ -4,5 +4,6 @@
   "category": "role",
   "kind": "party",
   "contextRef": "ctx-escrow-settlement",
-  "label": "托管结算代理人（Escrow Settlement Agent）"
+  "name": "Escrow Settlement Agent",
+  "label": "托管结算代理人"
 }

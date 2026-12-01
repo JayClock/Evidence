@@ -3,7 +3,8 @@
   "id": "confirmation.dispatch",
   "category": "evidence",
   "kind": "fulfillment_confirmation",
-  "label": "平台撮合回执（Dispatch Receipt）",
+  "name": "Dispatch Receipt",
+  "label": "平台撮合回执",
   "contextRef": "context.waybill-fulfillment",
   "responsibleRoleRef": "role.carrier",
   "callbackRoleRefs": [

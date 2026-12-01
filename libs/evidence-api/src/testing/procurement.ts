@@ -51,7 +51,8 @@ export const createProcurementBaseModel = (): DomainModelDocument => {
       id: 'context.procurement',
       category: 'context',
       kind: 'contract',
-      label: 'Procurement',
+      name: 'Procurement',
+      label: '采购',
       rootRefs: ['contract.agreement'],
     },
     {
@@ -59,17 +60,22 @@ export const createProcurementBaseModel = (): DomainModelDocument => {
       id: 'context.sourcing',
       category: 'context',
       kind: 'pre_contract',
-      label: 'Sourcing',
+      name: 'Sourcing',
+      label: '询报价',
       parentContextRef: 'context.procurement',
       rootRefs: ['rfp.inquiry'],
     },
-    ...['buyer', 'seller'].flatMap<EntityAST>((role) => [
+    ...[
+      ['buyer', '买方'],
+      ['seller', '卖方'],
+    ].flatMap<EntityAST>(([role, label]) => [
       {
         type: 'entity',
         id: `role.${role}`,
         category: 'role',
         kind: 'party',
-        label: role,
+        name: role,
+        label,
         contextRef: 'context.procurement',
       },
       {
@@ -77,7 +83,8 @@ export const createProcurementBaseModel = (): DomainModelDocument => {
         id: `party.${role}`,
         category: 'participant',
         kind: 'party',
-        label: role,
+        name: role,
+        label,
       },
     ]),
     {
@@ -86,7 +93,8 @@ export const createProcurementBaseModel = (): DomainModelDocument => {
       category: 'evidence',
       kind: 'contract',
       contextRef: 'context.procurement',
-      label: 'Agreement',
+      name: 'Agreement',
+      label: '采购协议',
       roleRefs: ['role.buyer', 'role.seller'],
       attributes: [attribute('id', 'id'), time('occurrence', 'signed_at')],
     },
@@ -96,7 +104,8 @@ export const createProcurementBaseModel = (): DomainModelDocument => {
       category: 'evidence',
       kind: 'rfp',
       contextRef: 'context.sourcing',
-      label: 'Inquiry',
+      name: 'Inquiry',
+      label: '询价单',
       responsibleRoleRef: 'role.buyer',
       attributes: [
         attribute('id', 'id'),
@@ -110,7 +119,8 @@ export const createProcurementBaseModel = (): DomainModelDocument => {
       category: 'evidence',
       kind: 'proposal',
       contextRef: 'context.sourcing',
-      label: 'Quotation',
+      name: 'Quotation',
+      label: '报价单',
       responsibleRoleRef: 'role.seller',
       attributes: [
         attribute('id', 'id'),
@@ -131,6 +141,7 @@ export const createProcurementBaseModel = (): DomainModelDocument => {
 const appendPair = (
   document: DomainModelDocument,
   name: string,
+  label: string,
   contextRef = 'context.procurement',
   contractRef = 'contract.agreement',
   requester = 'role.buyer',
@@ -143,7 +154,8 @@ const appendPair = (
       category: 'evidence',
       kind: 'fulfillment_request',
       contextRef,
-      label: `${name} request`,
+      name: `${name} request`,
+      label: `${label}申请`,
       responsibleRoleRef: requester,
       attributes: [
         attribute('id', 'id'),
@@ -157,7 +169,8 @@ const appendPair = (
       category: 'evidence',
       kind: 'fulfillment_confirmation',
       contextRef,
-      label: `${name} confirmation`,
+      name: `${name} confirmation`,
+      label: `${label}确认`,
       responsibleRoleRef: confirmer,
       attributes: [attribute('id', 'id'), time('occurrence', 'confirmed_at')],
     },
@@ -175,6 +188,7 @@ export const addPaymentFulfillment = (
   appendPair(
     document,
     'payment',
+    '货款支付',
     undefined,
     undefined,
     'role.seller',
@@ -220,15 +234,20 @@ export const addExternalPayment = (
       id: 'context.gateway',
       category: 'context',
       kind: 'contract',
-      label: 'Payment gateway',
+      name: 'Payment gateway',
+      label: '支付网关',
       rootRefs: ['contract.processing'],
     },
-    ...['payer', 'provider'].map<EntityAST>((role) => ({
+    ...[
+      ['payer', '付款方'],
+      ['provider', '支付服务商'],
+    ].map<EntityAST>(([role, label]) => ({
       type: 'entity',
       id: `role.${role}`,
       category: 'role',
       kind: 'party',
-      label: role,
+      name: role,
+      label,
       contextRef: 'context.gateway',
     })),
     {
@@ -237,7 +256,8 @@ export const addExternalPayment = (
       category: 'evidence',
       kind: 'contract',
       contextRef: 'context.gateway',
-      label: 'Processing agreement',
+      name: 'Processing agreement',
+      label: '支付处理协议',
       roleRefs: ['role.payer', 'role.provider'],
       attributes: [attribute('id', 'id'), time('occurrence', 'signed_at')],
     },
@@ -247,13 +267,15 @@ export const addExternalPayment = (
       category: 'role',
       kind: 'evidence',
       contextRef: 'context.procurement',
-      label: 'Payment proof',
+      name: 'Payment proof',
+      label: '支付凭证',
       attributes: [attribute('proof_id', 'id')],
     },
   );
   appendPair(
     document,
     'processing',
+    '支付处理',
     'context.gateway',
     'contract.processing',
     'role.payer',
@@ -276,8 +298,11 @@ export const addFulfillmentBranches = (
   base: DomainModelDocument,
 ): DomainModelDocument => {
   const document = structuredClone(base);
-  for (const name of ['invoicing', 'delivery']) {
-    appendPair(document, name);
+  for (const [name, label] of [
+    ['invoicing', '开票'],
+    ['delivery', '交货'],
+  ]) {
+    appendPair(document, name, label);
     document.relationships.push(
       reference(`request.${name}`, 'confirmation.payment'),
     );

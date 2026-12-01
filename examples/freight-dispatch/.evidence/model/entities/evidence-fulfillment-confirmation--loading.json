@@ -3,7 +3,8 @@
   "id": "confirmation.loading",
   "category": "evidence",
   "kind": "fulfillment_confirmation",
-  "label": "装货打卡凭证（Loading Receipt）",
+  "name": "Loading Receipt",
+  "label": "装货打卡凭证",
   "contextRef": "context.waybill-fulfillment",
   "responsibleRoleRef": "role.carrier",
   "attributes": [

@@ -186,9 +186,7 @@ describe('EditorScreen stage navigation', () => {
     fireEvent.click(screen.getByRole('radio', { name: '总台账' }));
     await screen.findByLabelText('业务总台账');
 
-    fireEvent.click(
-      screen.getByLabelText('在画布中定位 采购协议（Procurement Contract）'),
-    );
+    fireEvent.click(screen.getByLabelText('在画布中定位 采购协议'));
 
     await waitFor(() =>
       expect(
@@ -199,8 +197,6 @@ describe('EditorScreen stage navigation', () => {
       screen.getByRole('radio', { name: '画布', checked: true }),
     ).toBeInTheDocument();
     // The breadcrumb names the object the table was reading.
-    expect(
-      screen.getAllByText('采购协议（Procurement Contract）').length,
-    ).toBeGreaterThan(0);
+    expect(screen.getAllByText('采购协议').length).toBeGreaterThan(0);
   });
 });

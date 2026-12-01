@@ -2,7 +2,11 @@ import type { PatchTransaction } from '@evidence-poc/desktop-contracts/agentIpc'
 import { applyModelPatches } from '@evidence-poc/evidence-model-core';
 import { describe, expect, it, vi } from 'vitest';
 
-import type { EvidenceAgentSession, EvidenceAgentSessionOptions, ModelPatchRequest } from '@evidence-poc/evidence-agent';
+import type {
+  EvidenceAgentSession,
+  EvidenceAgentSessionOptions,
+  ModelPatchRequest,
+} from '@evidence-poc/evidence-agent';
 import type {
   SensorOutcome,
   SensorReport,
@@ -520,6 +524,7 @@ describe('agent patch transport', () => {
             evidences: [
               {
                 id: 'evidence.refund',
+                name: 'Refund Confirmation',
                 label: '退款确认',
                 stage: 'fulfillment',
               },
@@ -584,7 +589,12 @@ describe('agent patch transport', () => {
         (
           await registeredTool('batch_add_evidence_stubs').execute('operator', {
             evidences: [
-              { id: 'evidence.new', label: '新凭证', stage: 'fulfillment' },
+              {
+                id: 'evidence.new',
+                name: 'New Receipt',
+                label: '新凭证',
+                stage: 'fulfillment',
+              },
             ],
           })
         ).isError,
@@ -710,6 +720,7 @@ describe('agent patch transport', () => {
             evidences: [
               {
                 id: 'evidence.refund',
+                name: 'Refund Confirmation',
                 label: '退款确认',
                 stage: 'fulfillment',
               },

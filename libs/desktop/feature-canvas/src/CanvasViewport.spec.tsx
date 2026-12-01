@@ -440,6 +440,7 @@ describe('CanvasViewport', () => {
       category: 'context',
       kind: 'contract',
       id: 'bank',
+      name: 'Bank',
       label: '银行',
     });
     for (const id of ['evidence.request', 'evidence.confirmation']) {
@@ -564,6 +565,7 @@ describe('CanvasViewport', () => {
         category: 'role',
         kind: 'context',
         id: 'role.provider',
+        name: 'Escrow Service',
         label: '托管服务',
         contextRef: 'context.procurement',
       },
@@ -572,6 +574,7 @@ describe('CanvasViewport', () => {
         category: 'context',
         kind: 'contract',
         id: 'context.provider',
+        name: 'Escrow Agreement',
         label: '托管合约',
       },
     );
@@ -636,15 +639,16 @@ describe('CanvasViewport', () => {
   );
   it('shows explicit subjects, compensation and only the typed handoff as a remedy endpoint', () => {
     const model = createDesktopFixture();
-    for (const [id, label] of [
-      ['thing.goods', '采购商品'],
-      ['thing.parts', '备件'],
+    for (const [id, name, label] of [
+      ['thing.goods', 'Purchased Goods', '采购商品'],
+      ['thing.parts', 'Spare Parts', '备件'],
     ] as const) {
       identifySubjectMatterMutator(model, {
         evidenceRefs: ['evidence.confirmation'],
         subjectMatter: {
           mode: 'create',
           id,
+          name,
           label,
           domainContextRef: 'context.catalog',
         },
@@ -655,6 +659,7 @@ describe('CanvasViewport', () => {
       category: 'role',
       kind: 'evidence',
       id: 'role.delivery-socket',
+      name: 'Delivery Verification',
       label: '到货凭证能力',
       contextRef: 'context.procurement',
     });
@@ -663,8 +668,16 @@ describe('CanvasViewport', () => {
       condition: '逾期未交付',
       outcome: {
         kind: 'compensation_pair',
-        request: { id: 'request.refund', label: '退款要求' },
-        confirmation: { id: 'evidence.refund', label: '退款确认' },
+        request: {
+          id: 'request.refund',
+          name: 'Refund Request',
+          label: '退款要求',
+        },
+        confirmation: {
+          id: 'evidence.refund',
+          name: 'Refund Confirmation',
+          label: '退款确认',
+        },
       },
     });
     recordBreachOutcomeMutator(model, {
@@ -673,7 +686,11 @@ describe('CanvasViewport', () => {
       outcome: {
         kind: 'terminal_escalation',
         remedyKind: 'arbitration',
-        handoff: { id: 'evidence.dispute', label: '移交仲裁' },
+        handoff: {
+          id: 'evidence.dispute',
+          name: 'Arbitration Referral',
+          label: '移交仲裁',
+        },
       },
     });
     const modelGraph = createDomainGraph(model);
@@ -784,8 +801,8 @@ describe('CanvasViewport', () => {
     const list = () => screen.queryByRole('list', { name: '已收起的关联对象' });
 
     fireEvent.mouseEnter(line);
-    expect(list()).toHaveTextContent('交付确认（Delivery Confirmation）');
-    expect(list()).toHaveTextContent('交付请求（Delivery Request）');
+    expect(list()).toHaveTextContent('交付确认');
+    expect(list()).toHaveTextContent('交付请求');
     expectUndimmedCanvas(container);
     fireEvent.mouseLeave(line);
     expect(list()).toBeNull();
@@ -943,9 +960,9 @@ describe('CanvasViewport', () => {
     const contexts = [...container.querySelectorAll('[aria-label]')].map(
       (node) => node.getAttribute('aria-label'),
     );
-    expect(contexts.some((label) => label?.includes('（Procurement'))).toBe(
-      true,
-    );
+    expect(contexts.some((label) => label?.includes('商品采购'))).toBe(true);
+    expect(contexts.join(' ')).not.toContain('Procurement Contract');
+    expect(container).not.toHaveTextContent('Delivery Request');
   });
 
   it('dims unrelated objects when the stage is scoped to one Context', () => {

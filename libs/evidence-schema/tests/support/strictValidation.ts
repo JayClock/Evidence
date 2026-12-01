@@ -73,7 +73,8 @@ export const checkEvidenceAttributes = (
     category: 'evidence',
     kind,
     id: 'evidence.test',
-    label: 'Test',
+    name: 'Test',
+    label: '测试',
     attributes,
   };
   const result = validate({

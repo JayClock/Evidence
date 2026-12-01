@@ -5,7 +5,8 @@
   "kind": "fulfillment_confirmation",
   "contextRef": "ctx-escrow-settlement",
   "responsibleRoleRef": "role-escrow-agent",
-  "label": "托管冻结确认（Escrow Freeze Confirmation）",
+  "name": "Escrow Freeze Confirmation",
+  "label": "托管冻结确认",
   "attributes": [
     {
       "name": "frozen",

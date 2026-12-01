@@ -20,6 +20,7 @@ describe('patch business changes', () => {
       category: 'participant',
       kind: 'thing',
       id: 'thing.goods',
+      name: 'Purchased Goods',
       label: '采购商品',
       contextRef: 'context.catalog',
     });
@@ -45,7 +46,11 @@ describe('patch business changes', () => {
       outcome: {
         kind: 'terminal_escalation',
         remedyKind: 'arbitration',
-        handoff: { id: 'evidence.handoff', label: '移交仲裁' },
+        handoff: {
+          id: 'evidence.handoff',
+          name: 'Arbitration Referral',
+          label: '移交仲裁',
+        },
       },
     });
     const untyped = structuredClone(typed);

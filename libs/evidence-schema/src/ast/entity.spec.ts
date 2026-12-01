@@ -32,6 +32,7 @@ const contractContext: ContextEntityAST = {
   id: 'context.procurement',
   category: 'context',
   kind: 'contract',
+  name: 'Procurement',
   label: '采购合同上下文',
   rootRefs: ['contract.procurement'],
 };
@@ -41,6 +42,7 @@ const contract: EvidenceEntityAST = {
   id: 'contract.procurement',
   category: 'evidence',
   kind: 'contract',
+  name: 'Procurement Contract',
   label: '采购合同',
   contextRef: contractContext.id,
   roleRefs: ['role.buyer', 'role.seller'],
@@ -62,6 +64,7 @@ const paymentRequest: EvidenceEntityAST = {
   id: 'request.payment',
   category: 'evidence',
   kind: 'fulfillment_request',
+  name: 'Payment Request',
   label: '付款请求',
   contextRef: contractContext.id,
   responsibleRoleRef: 'role.seller',
@@ -72,6 +75,7 @@ const buyerRole: RoleEntityAST = {
   id: 'role.buyer',
   category: 'role',
   kind: 'party',
+  name: 'Buyer',
   label: '买方',
   contextRef: contractContext.id,
 };
@@ -81,6 +85,7 @@ const membershipCard: ParticipantEntityAST = {
   id: 'thing.membership-card',
   category: 'participant',
   kind: 'thing',
+  name: 'Membership Card',
   label: '会员卡',
   contextRef: 'context.membership',
 };
@@ -90,6 +95,7 @@ const tierCalculator: ParticipantEntityAST = {
   id: 'thing.tier-calculator',
   category: 'participant',
   kind: 'thing',
+  name: 'Membership Tier Calculator',
   label: '会员等级计算器',
   contextRef: 'context.membership',
   domainRole: 'calculator',
@@ -100,6 +106,7 @@ const buyerAgent: ParticipantEntityAST = {
   id: 'party.buyer-agent',
   category: 'participant',
   kind: 'party',
+  name: 'Purchasing Agent',
   label: '买方采购员',
 };
 

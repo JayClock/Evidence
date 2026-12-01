@@ -122,6 +122,7 @@ export interface ModelDiff {
 const ENTITY_FIELDS = [
   'category',
   'kind',
+  'name',
   'label',
   'aliases',
   'notes',

@@ -82,9 +82,8 @@ describe('RightInspector', () => {
 
   it('shows the entity name as text, not a writable field', () => {
     setup('evidence.contract').renderInspector();
-    expect(
-      screen.getByText('采购协议（Procurement Contract）', { selector: 'dd' }),
-    ).toBeVisible();
+    expect(screen.getByText('采购协议', { selector: 'dd' })).toBeVisible();
+    expect(screen.queryByText('Procurement Contract')).toBeNull();
     expect(screen.queryByRole('textbox', { name: '业务名称' })).toBeNull();
   });
 

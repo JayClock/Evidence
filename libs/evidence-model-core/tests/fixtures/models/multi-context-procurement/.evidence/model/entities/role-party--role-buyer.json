@@ -4,5 +4,6 @@
   "category": "role",
   "kind": "party",
   "contextRef": "ctx-main-procurement",
-  "label": "买方（Buyer）"
+  "name": "Buyer",
+  "label": "买方"
 }

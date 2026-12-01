@@ -44,7 +44,7 @@ describe('Zod tool registration at the Pi SDK boundary', () => {
         request: {
           type: 'object',
           additionalProperties: false,
-          required: ['id', 'label', 'responsibleRoleRef'],
+          required: ['id', 'name', 'label', 'responsibleRoleRef'],
         },
       },
     });

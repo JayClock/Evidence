@@ -413,19 +413,22 @@ describe('StoryDrawer', () => {
         condition: '到期未验收',
         storySummary: '供货方申请补验，采购方出具补验回执。',
         request: {
+          name: 'Reinspection Request',
           label: '补验请求',
           fulfillmentAction: '补做验收',
           deadlineMeaning: '补验在三天内完成',
           responsibleRoleRef: 'role.supplier',
         },
-        confirmation: { label: '补验回执', responsibleRoleRef: 'role.buyer' },
+        confirmation: {
+          name: 'Reinspection Receipt',
+          label: '补验回执',
+          responsibleRoleRef: 'role.buyer',
+        },
       });
       selectTab('推演与分支');
       fireEvent.click(screen.getByRole('button', { name: '前往「交付请求」' }));
       const card = screen.getByRole('button', { name: /^逾期未交/ });
-      expect(
-        within(card).getByText('《交付确认（Delivery Confirmation）》'),
-      ).toBeVisible();
+      expect(within(card).getByText('《交付确认》')).toBeVisible();
       fireEvent.click(card);
       expect(
         screen.getByRole('list', { name: '履约推演结论' }),
@@ -450,7 +453,7 @@ describe('StoryDrawer', () => {
         expectedItems: [
           {
             id: 'evidence.confirmation',
-            label: '交付确认（Delivery Confirmation）',
+            label: '交付确认',
             kind: 'confirmation',
           },
         ],
@@ -479,12 +482,17 @@ describe('StoryDrawer', () => {
         condition: '到期未验收',
         outcome: {
           request: {
+            name: 'Reinspection Request',
             label: '补验申请',
             fulfillmentAction: '补做验收',
             deadlineMeaning: '补验在三天内完成',
             responsibleRoleRef: 'role.supplier',
           },
-          confirmation: { label: '补验回执', responsibleRoleRef: 'role.buyer' },
+          confirmation: {
+            name: 'Reinspection Receipt',
+            label: '补验回执',
+            responsibleRoleRef: 'role.buyer',
+          },
         },
       });
       const updated = recordOutcome.mock.results[0]!
@@ -528,9 +536,7 @@ describe('StoryDrawer', () => {
       ).toHaveTextContent('第 3 幕 · 交付确认');
       expect(screen.getByRole('button', { name: /下一步/ })).toBeDisabled();
       const form = within(screen.getByRole('form', { name: '固化违约分支' }));
-      expect(
-        form.getByText('原履约请求：交付请求（Delivery Request）'),
-      ).toBeVisible();
+      expect(form.getByText('原履约请求：交付请求')).toBeVisible();
       expect(form.getByRole('radio', { name: '约定履约补救' })).toBeChecked();
       expect(form.getByRole('radio', { name: '启动终极救济' })).toBeEnabled();
       fireEvent.change(form.getByLabelText('已确认的触发条件'), {
@@ -564,13 +570,24 @@ describe('StoryDrawer', () => {
           ...(kind === 'compensation_pair'
             ? {
                 compensation: {
-                  request: { label: '补办验收请求' },
-                  confirmations: [{ label: '补办验收确认' }],
+                  request: {
+                    name: 'Compensation Request for Delivery Request',
+                    label: '补办验收请求',
+                  },
+                  confirmations: [
+                    {
+                      name: 'Compensation Confirmation for Delivery Request',
+                      label: '补办验收确认',
+                    },
+                  ],
                 },
               }
             : {
                 remedyKind: 'contract_termination',
-                handoff: { label: '解除合同移交凭证' },
+                handoff: {
+                  name: 'Contract Termination Notice',
+                  label: '解除合同移交凭证',
+                },
               }),
         },
       ]);
@@ -629,6 +646,7 @@ describe('StoryDrawer', () => {
         storySummary: '供货方移交争议。',
         condition: '逾期催付未果',
         remedyKind: remedy,
+        handoffName: 'Dispute Referral',
         handoffLabel: '争议移交单',
         responsibleRoleRef: 'role.supplier',
       });

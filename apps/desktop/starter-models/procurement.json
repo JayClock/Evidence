@@ -19,7 +19,8 @@
       "id": "context.procurement",
       "category": "context",
       "kind": "contract",
-      "label": "商品采购（Product Procurement）",
+      "name": "Product Procurement",
+      "label": "商品采购",
       "rootRefs": [
         "contract.procurement"
       ]
@@ -29,7 +30,8 @@
       "id": "contract.procurement",
       "category": "evidence",
       "kind": "contract",
-      "label": "商品采购协议（Product Procurement Agreement）",
+      "name": "Product Procurement Agreement",
+      "label": "商品采购协议",
       "contextRef": "context.procurement",
       "roleRefs": [
         "role.buyer",
@@ -68,7 +70,8 @@
       "id": "role.buyer",
       "category": "role",
       "kind": "party",
-      "label": "买方（Buyer）",
+      "name": "Buyer",
+      "label": "买方",
       "contextRef": "context.procurement"
     },
     {
@@ -76,7 +79,8 @@
       "id": "role.seller",
       "category": "role",
       "kind": "party",
-      "label": "卖方（Seller）",
+      "name": "Seller",
+      "label": "卖方",
       "contextRef": "context.procurement"
     },
     {
@@ -84,21 +88,24 @@
       "id": "party.buyer-agent",
       "category": "participant",
       "kind": "party",
-      "label": "买方采购员（Purchasing Agent）"
+      "name": "Purchasing Agent",
+      "label": "买方采购员"
     },
     {
       "type": "entity",
       "id": "party.seller-sales",
       "category": "participant",
       "kind": "party",
-      "label": "卖方销售（Sales Representative）"
+      "name": "Sales Representative",
+      "label": "卖方销售"
     },
     {
       "type": "entity",
       "id": "context.sourcing",
       "category": "context",
       "kind": "pre_contract",
-      "label": "商品询报价（Product Sourcing）",
+      "name": "Product Sourcing",
+      "label": "商品询报价",
       "rootRefs": [
         "rfp.product-inquiry"
       ],
@@ -109,7 +116,8 @@
       "id": "rfp.product-inquiry",
       "category": "evidence",
       "kind": "rfp",
-      "label": "商品询价（Product Inquiry）",
+      "name": "Product Inquiry",
+      "label": "商品询价",
       "contextRef": "context.sourcing",
       "responsibleRoleRef": "role.buyer",
       "attributes": [
@@ -146,7 +154,8 @@
       "id": "proposal.product-quotation",
       "category": "evidence",
       "kind": "proposal",
-      "label": "商品报价（Product Quotation）",
+      "name": "Product Quotation",
+      "label": "商品报价",
       "contextRef": "context.sourcing",
       "responsibleRoleRef": "role.seller",
       "attributes": [
@@ -183,8 +192,9 @@
       "id": "request.payment",
       "category": "evidence",
       "kind": "fulfillment_request",
+      "name": "Payment Request",
+      "label": "支付申请",
       "fulfillmentAction": "支付采购货款",
-      "label": "支付申请（Payment Request）",
       "contextRef": "context.procurement",
       "responsibleRoleRef": "role.seller",
       "attributes": [
@@ -221,7 +231,8 @@
       "id": "confirmation.payment",
       "category": "evidence",
       "kind": "fulfillment_confirmation",
-      "label": "支付确认（Payment Confirmation）",
+      "name": "Payment Confirmation",
+      "label": "支付确认",
       "contextRef": "context.procurement",
       "responsibleRoleRef": "role.buyer",
       "attributes": [
@@ -249,8 +260,9 @@
       "id": "request.delivery",
       "category": "evidence",
       "kind": "fulfillment_request",
+      "name": "Dispatch Request",
+      "label": "发货申请",
       "fulfillmentAction": "交付采购商品",
-      "label": "发货申请（Dispatch Request）",
       "contextRef": "context.procurement",
       "responsibleRoleRef": "role.buyer",
       "attributes": [
@@ -287,7 +299,8 @@
       "id": "confirmation.delivery",
       "category": "evidence",
       "kind": "fulfillment_confirmation",
-      "label": "发货确认（Dispatch Confirmation）",
+      "name": "Dispatch Confirmation",
+      "label": "发货确认",
       "contextRef": "context.procurement",
       "responsibleRoleRef": "role.seller",
       "attributes": [
@@ -315,7 +328,8 @@
       "id": "evidence.delivery-note",
       "category": "evidence",
       "kind": "other_evidence",
-      "label": "发货单（Dispatch Note）",
+      "name": "Dispatch Note",
+      "label": "发货单",
       "contextRef": "context.procurement",
       "responsibleRoleRef": "role.seller",
       "attributes": [
@@ -335,8 +349,9 @@
       "id": "request.invoice",
       "category": "evidence",
       "kind": "fulfillment_request",
+      "name": "Invoice Request",
+      "label": "开票申请",
       "fulfillmentAction": "开具采购发票",
-      "label": "开票申请（Invoice Request）",
       "contextRef": "context.procurement",
       "responsibleRoleRef": "role.buyer",
       "attributes": [
@@ -373,7 +388,8 @@
       "id": "confirmation.invoice",
       "category": "evidence",
       "kind": "fulfillment_confirmation",
-      "label": "开票确认（Invoice Issuance Confirmation）",
+      "name": "Invoice Issuance Confirmation",
+      "label": "开票确认",
       "contextRef": "context.procurement",
       "responsibleRoleRef": "role.seller",
       "attributes": [
@@ -401,7 +417,8 @@
       "id": "evidence.invoice",
       "category": "evidence",
       "kind": "other_evidence",
-      "label": "发票（Invoice）",
+      "name": "Invoice",
+      "label": "发票",
       "contextRef": "context.procurement",
       "responsibleRoleRef": "role.seller",
       "attributes": [
@@ -421,7 +438,8 @@
       "id": "context.catalog",
       "category": "context",
       "kind": "domain",
-      "label": "商品目录（Product Catalog）",
+      "name": "Product Catalog",
+      "label": "商品目录",
       "rootRefs": [
         "thing.product"
       ]
@@ -431,7 +449,8 @@
       "id": "thing.product",
       "category": "participant",
       "kind": "thing",
-      "label": "商品（Product）",
+      "name": "Product",
+      "label": "商品",
       "contextRef": "context.catalog",
       "attributes": [
         {

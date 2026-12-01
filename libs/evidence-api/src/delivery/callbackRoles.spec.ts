@@ -18,6 +18,7 @@ const model = (delegated: boolean) => {
     kind: 'third_party',
     id: callback,
     contextRef: payment.contextRef,
+    name: 'Payment Notifier',
     label: '到账通知方',
   });
   if (delegated) payment.callbackRoleRefs = [callback];

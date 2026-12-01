@@ -422,7 +422,7 @@ describe('story IPC', () => {
       expectedItems: [
         {
           id: 'confirmation.payment',
-          label: 'payment confirmation',
+          label: '货款支付确认',
           kind: 'confirmation',
         },
       ],

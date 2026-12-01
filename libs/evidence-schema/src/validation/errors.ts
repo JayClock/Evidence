@@ -6,6 +6,7 @@ export type ValidationCode =
   | 'collection.item'
   | 'id.invalid'
   | 'id.duplicate'
+  | 'name.missing'
   | 'label.missing'
   | 'entity.category'
   | 'entity.kind'

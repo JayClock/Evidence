@@ -5,7 +5,8 @@
   "kind": "fulfillment_confirmation",
   "contextRef": "ctx-escrow-settlement",
   "responsibleRoleRef": "role-escrow-agent",
-  "label": "托管尾款清算放款确认（Final Escrow Release Confirmation）",
+  "name": "Final Escrow Release Confirmation",
+  "label": "托管尾款清算放款确认",
   "attributes": [
     {
       "name": "released_amount",

@@ -54,6 +54,7 @@ const structuralCode = (
       return owner?.category === 'participant'
         ? 'entity.kind'
         : 'entity.domainRole.thingOnly';
+    if (field === 'name') return 'name.missing';
     if (field === 'label') return 'label.missing';
     if (field === 'contextRef') {
       if (owner?.category === 'context') return 'entity.contextRef.forbidden';

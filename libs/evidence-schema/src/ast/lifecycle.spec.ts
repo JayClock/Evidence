@@ -1,6 +1,10 @@
 import { describe, expect, it } from 'vitest';
 
-import type { ContextEntityAST, EntityAST } from './entity.js';
+import {
+  EVIDENCE_KIND_LABELS,
+  type ContextEntityAST,
+  type EntityAST,
+} from './entity.js';
 import {
   LIFECYCLE_STAGES,
   furthestLifecycleStage,
@@ -17,7 +21,8 @@ const evidence = (
   id: `evidence.${kind}`,
   category: 'evidence',
   kind,
-  label: kind,
+  name: kind.replaceAll('_', ' '),
+  label: EVIDENCE_KIND_LABELS[kind],
   contextRef: 'context.any',
 });
 
@@ -26,7 +31,8 @@ const context = (kind: ContextEntityAST['kind']): ContextEntityAST => ({
   id: `context.${kind}`,
   category: 'context',
   kind,
-  label: kind,
+  name: 'Procurement',
+  label: '采购',
 });
 
 describe('lifecycle vocabulary', () => {
@@ -76,6 +82,7 @@ describe('lifecycleStageOf', () => {
         id: 'participant.buyer',
         category: 'participant',
         kind: 'party',
+        name: 'Buyer',
         label: '买方',
       }),
     ).toBeNull();
@@ -85,7 +92,8 @@ describe('lifecycleStageOf', () => {
         id: 'role.buyer',
         category: 'role',
         kind: 'party',
-        label: '买方角色',
+        name: 'Buyer',
+        label: '买方',
         contextRef: 'context.purchase',
       }),
     ).toBeNull();

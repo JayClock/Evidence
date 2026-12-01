@@ -6,7 +6,8 @@
   "fulfillmentAction": "赔付交货逾期违约金",
   "contextRef": "ctx-main-procurement",
   "responsibleRoleRef": "role-buyer",
-  "label": "交货逾期违约赔偿与滞纳金索赔请求（Late Delivery Penalty Request）",
+  "name": "Late Delivery Penalty Request",
+  "label": "交货逾期违约赔偿与滞纳金索赔请求",
   "attributes": [
     {
       "name": "overdue_days",

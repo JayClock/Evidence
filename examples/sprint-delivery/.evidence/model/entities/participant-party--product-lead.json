@@ -3,5 +3,6 @@
   "id": "party.product-lead",
   "category": "participant",
   "kind": "party",
-  "label": "产品经理（Product Manager）"
+  "name": "Product Manager",
+  "label": "产品经理"
 }

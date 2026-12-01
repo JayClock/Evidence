@@ -3,5 +3,6 @@
   "id": "party.customer",
   "category": "participant",
   "kind": "party",
+  "name": "Customer",
   "label": "客户"
 }

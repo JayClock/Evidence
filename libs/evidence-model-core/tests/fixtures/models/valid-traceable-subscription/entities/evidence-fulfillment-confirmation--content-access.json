@@ -3,7 +3,8 @@
   "id": "confirmation.content-access",
   "category": "evidence",
   "kind": "fulfillment_confirmation",
-  "label": "付费内容访问确认（Content Access Confirmation）",
+  "name": "Content Access Confirmation",
+  "label": "付费内容访问确认",
   "contextRef": "context.content-subscription",
   "responsibleRoleRef": "role.platform-subscription",
   "attributes": [

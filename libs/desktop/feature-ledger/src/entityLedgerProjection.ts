@@ -23,6 +23,7 @@ export interface LedgerInvariant {
 
 export interface LedgerEntityRow {
   id: string;
+  name: string;
   label: string;
   category: Exclude<EntityCategory, 'context'>;
   contextId: string | null;
@@ -77,6 +78,7 @@ export const projectEntityLedger = (
     const contextId = entity.contextRef ?? null;
     rows.push({
       id: entity.id,
+      name: entity.name,
       label: entity.label,
       category: entity.category,
       contextId,
@@ -119,7 +121,9 @@ export const filterEntityLedger = (
     if (category === 'participant' && row.category === 'evidence') return false;
     return (
       needle === '' ||
-      [row.id, row.label, row.contextId, row.contextLabel].some(matches) ||
+      [row.id, row.name, row.label, row.contextId, row.contextLabel].some(
+        matches,
+      ) ||
       row.invariants.some(
         ({ id, label, expression }) =>
           matches(id) || matches(label) || matches(expression),

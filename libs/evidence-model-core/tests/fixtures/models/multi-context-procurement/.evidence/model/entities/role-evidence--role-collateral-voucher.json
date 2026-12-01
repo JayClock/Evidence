@@ -4,5 +4,6 @@
   "category": "role",
   "kind": "evidence",
   "contextRef": "ctx-escrow-settlement",
-  "label": "质押凭单（Collateral Voucher）"
+  "name": "Collateral Voucher",
+  "label": "质押凭单"
 }

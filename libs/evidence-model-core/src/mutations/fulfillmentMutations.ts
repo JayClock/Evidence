@@ -19,6 +19,7 @@ import {
 } from './guards.js';
 export interface FulfillmentMomentInput {
   id: string;
+  name: string;
   label: string;
   /** Party Role that forms the moment; must be bound by the root Contract. */
   responsibleRoleRef: string;
@@ -74,6 +75,7 @@ export const createFulfillmentPairMutator = (
     category: 'evidence',
     kind: 'fulfillment_request',
     id: input.request.id,
+    name: input.request.name,
     label: input.request.label,
     contextRef: context.id,
     responsibleRoleRef: input.request.responsibleRoleRef,
@@ -90,6 +92,7 @@ export const createFulfillmentPairMutator = (
     category: 'evidence',
     kind: 'fulfillment_confirmation',
     id: input.confirmation.id,
+    name: input.confirmation.name,
     label: input.confirmation.label,
     contextRef: context.id,
     responsibleRoleRef: input.confirmation.responsibleRoleRef,

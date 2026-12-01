@@ -4,7 +4,8 @@
   "category": "evidence",
   "kind": "rfp",
   "contextRef": "context.sourcing",
-  "label": "Inquiry",
+  "name": "Inquiry",
+  "label": "询价单",
   "responsibleRoleRef": "role.buyer",
   "attributes": [
     {

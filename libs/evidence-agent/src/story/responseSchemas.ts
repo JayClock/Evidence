@@ -27,6 +27,7 @@ export const ExceptionStoryExtractionSchema = z.discriminatedUnion('kind', [
       condition: text.max(200),
       request: z
         .object({
+          name: text.max(80),
           label: text.max(80),
           fulfillmentAction: text.max(120).optional(),
           responsibleRoleRef: text.optional(),
@@ -34,7 +35,11 @@ export const ExceptionStoryExtractionSchema = z.discriminatedUnion('kind', [
         })
         .strict(),
       confirmation: z
-        .object({ label: text.max(80), responsibleRoleRef: text.optional() })
+        .object({
+          name: text.max(80),
+          label: text.max(80),
+          responsibleRoleRef: text.optional(),
+        })
         .strict(),
     })
     .strict(),
@@ -44,6 +49,7 @@ export const ExceptionStoryExtractionSchema = z.discriminatedUnion('kind', [
       storySummary: text.max(240),
       condition: text.max(200),
       remedyKind: TerminalRemedyKindSchema,
+      handoffName: text.max(80),
       handoffLabel: text.max(80),
       responsibleRoleRef: text.optional(),
     })

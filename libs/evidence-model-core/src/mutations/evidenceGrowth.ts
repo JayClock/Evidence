@@ -43,7 +43,6 @@ import { createRelationshipMutator } from './relationshipMutations.js';
 import { promoteEvidenceToConfirmation } from './promoteEvidenceToConfirmation.js';
 import { deleteRuleMutator } from './ruleMutations.js';
 
-type Named = { id: string; label: string };
 type Time = Pick<AttributeAST, 'name' | 'label' | 'meaning'> & {
   timeRole: TimeRole;
 };
@@ -66,6 +65,7 @@ export const batchAddEvidenceMutator = (
       category: 'evidence',
       kind: item.stage === 'fulfillment' ? 'other_evidence' : item.stage,
       id: item.id,
+      name: item.name,
       label: item.label,
       stage: item.stage,
       attributes: [
@@ -103,11 +103,10 @@ const setRole = (
 
 const addRequest = (
   draft: DomainModelDocument,
-  input: Named & {
-    deadlineMeaning?: string;
-    responsibleRoleRef?: string;
-    fulfillmentAction?: string;
-  },
+  input: Extract<
+    RecordBreachOutcomeInput['outcome'],
+    { kind: 'compensation_pair' }
+  >['request'],
   contextRef?: string,
 ): EvidenceEntityAST => {
   const entity: EvidenceEntityAST = {
@@ -116,6 +115,7 @@ const addRequest = (
     kind: 'fulfillment_request',
     stage: 'fulfillment',
     id: input.id,
+    name: input.name,
     label: input.label,
     ...(input.fulfillmentAction === undefined
       ? {}
@@ -398,6 +398,7 @@ export const recordBreachOutcomeMutator = (
       category: 'evidence',
       kind: 'other_evidence',
       id: handoff.id,
+      name: handoff.name,
       label: handoff.label,
       ...(contextRef === undefined ? {} : { contextRef }),
     };
@@ -425,6 +426,7 @@ export const recordBreachOutcomeMutator = (
     kind: 'fulfillment_confirmation',
     stage: 'fulfillment',
     id: outcome.confirmation.id,
+    name: outcome.confirmation.name,
     label: outcome.confirmation.label,
     ...(contextRef === undefined ? {} : { contextRef }),
     attributes: [

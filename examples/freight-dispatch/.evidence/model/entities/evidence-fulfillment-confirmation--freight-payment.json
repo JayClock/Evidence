@@ -3,7 +3,8 @@
   "id": "confirmation.freight-payment",
   "category": "evidence",
   "kind": "fulfillment_confirmation",
-  "label": "运费支付回执（Freight Payment Receipt）",
+  "name": "Freight Payment Receipt",
+  "label": "运费支付回执",
   "contextRef": "context.freight-settlement",
   "responsibleRoleRef": "role.freight-payer",
   "attributes": [

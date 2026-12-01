@@ -15,12 +15,30 @@ const counts = new Map([
   ['freight-dispatch', 27],
   ['performance-agreement', 14],
 ]);
-const bilingual = /^(.+)（([A-Za-z0-9\s&/\-.]+)）$/u;
-const academic = /角色|当事人|上下文|标的物|Role|Party|Context|Thing/iu;
+const englishSuffix = /[（(][^()（）]*[A-Za-z][^()（）]*[)）]$/u;
 const block = (message) => {
   console.error(`BLOCKING: ${message}`);
   process.exitCode = 1;
 };
+
+function checkField(path, key, value, valid, forbidden, expected) {
+  const field = `${path}#${key}`;
+  const shown = JSON.stringify(value) ?? '<missing>';
+  if (typeof value !== 'string' || value !== value.trim() || !valid(value)) {
+    block(`${field}: expected ${expected}, got ${shown}`);
+    return;
+  }
+  const term = value.match(forbidden)?.[0];
+  if (term)
+    block(
+      `${field}: forbidden metamodel term ${JSON.stringify(term)} in ${shown}`,
+    );
+}
+
+const validLabel = (label) =>
+  /\p{Script=Han}/u.test(label) && !englishSuffix.test(label);
+const validName = (name) =>
+  /^[A-Za-z0-9 &/.-]+$/u.test(name) && /[A-Za-z]/.test(name);
 
 function check(workspace) {
   const selected = workspace === undefined ? undefined : resolve(workspace);
@@ -71,48 +89,46 @@ function check(workspace) {
 
     for (const file of files) {
       const path = join(dir, file);
-      const field = `${relative(root, path)}#label`;
-      let label;
+      const location = relative(root, path);
+      let entity;
       try {
-        label = JSON.parse(readFileSync(path, 'utf8'))?.label;
+        entity = JSON.parse(readFileSync(path, 'utf8'));
       } catch (error) {
         block(
           `${relative(root, path)}: could not read entity JSON: ${error.message}`,
         );
         continue;
       }
-      const parts = typeof label === 'string' ? label.match(bilingual) : null;
-      const value = JSON.stringify(label) ?? '<missing>';
-      if (
-        !parts ||
-        parts[0] !== label ||
-        !/\p{Script=Han}/u.test(parts[1]) ||
-        !/[A-Za-z]/.test(parts[2]) ||
-        parts[1] !== parts[1].trim() ||
-        parts[2] !== parts[2].trim() ||
-        /[\r\n\t]/.test(parts[2])
-      ) {
-        block(
-          `${field}: expected 业务中文名（English Business Name）, got ${value}`,
-        );
+      checkField(
+        location,
+        'label',
+        entity?.label,
+        validLabel,
+        /角色|当事人|上下文|标的物/u,
+        'a Chinese business label without an English suffix',
+      );
+      const name = entity?.name;
+      checkField(
+        location,
+        'name',
+        name,
+        validName,
+        /Role|Party|Context|Thing/iu,
+        'an English business name',
+      );
+      if (typeof name === 'string') {
+        const acronym = name.match(/\brfp\b/gi)?.find((word) => word !== 'RFP');
+        if (acronym)
+          warnings.push(
+            `${location}#name\t${JSON.stringify(name)}\t${acronym} → RFP`,
+          );
       }
-      const forbidden =
-        typeof label === 'string' ? label.match(academic) : null;
-      if (forbidden) {
-        block(
-          `${field}: forbidden metamodel term ${JSON.stringify(forbidden[0])} in ${value}; use 业务中文名（English Business Name）`,
-        );
-      }
-      const acronym = parts?.[2]
-        .match(/\brfp\b/gi)
-        ?.find((word) => word !== 'RFP');
-      if (acronym) warnings.push(`${field}\t${value}\t${acronym} → RFP`);
     }
   }
 
   if (warnings.length) {
     console.warn(
-      `WARNING: non-standard acronym casing\nField\tLabel\tSuggestion\n${warnings.join('\n')}`,
+      `WARNING: non-standard acronym casing\nField\tName\tSuggestion\n${warnings.join('\n')}`,
     );
   }
   if (!process.exitCode) console.log(`PASS: ${total} entities verified`);

@@ -3,7 +3,8 @@
   "id": "confirmation.revenue",
   "category": "evidence",
   "kind": "fulfillment_confirmation",
-  "label": "跨业务分成收益凭证（Shared Revenue Voucher）",
+  "name": "Shared Revenue Voucher",
+  "label": "跨业务分成收益凭证",
   "contextRef": "context.performance",
   "responsibleRoleRef": "role.finance",
   "attributes": [

@@ -3,6 +3,7 @@
   "id": "request.wechat-charge",
   "category": "evidence",
   "kind": "fulfillment_request",
+  "name": "WeChat Charge Request",
   "label": "微信支付付款请求",
   "contextRef": "context.wechat-payment",
   "responsibleRoleRef": "role.wechat-provider",

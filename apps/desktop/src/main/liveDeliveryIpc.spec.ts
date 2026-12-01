@@ -103,6 +103,7 @@ describe('live delivery IPC', () => {
         id: 'proposal.shared',
         category: 'evidence',
         kind: 'proposal',
+        name: 'Unassigned Quotation',
         label: '待归属报价',
         contextRef: 'context.ambiguous-channel',
       },

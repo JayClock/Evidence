@@ -839,7 +839,7 @@
       },
       "contract_freight-settlement": {
         "additionalProperties": false,
-        "description": "签署运费结算单（Freight Settlement Agreement），双方权责自此成立",
+        "description": "签署运费结算单，双方权责自此成立",
         "examples": [
           {
             "_links": {
@@ -1106,7 +1106,7 @@
       },
       "contract_waybill": {
         "additionalProperties": false,
-        "description": "签署货物运单（Waybill），双方权责自此成立",
+        "description": "签署货物运单，双方权责自此成立",
         "examples": [
           {
             "_links": {
@@ -1541,7 +1541,7 @@
       },
       "request_cargo-signoff": {
         "additionalProperties": false,
-        "description": "发起货物签收申请（Cargo Signoff Request），开启一个有截止时间的履约窗口",
+        "description": "发起货物签收申请，开启一个有截止时间的履约窗口",
         "examples": [
           {
             "_links": {
@@ -1623,7 +1623,7 @@
       },
       "request_dispatch": {
         "additionalProperties": false,
-        "description": "发起撮合确认申请（Dispatch Request），开启一个有截止时间的履约窗口",
+        "description": "发起撮合确认申请，开启一个有截止时间的履约窗口",
         "examples": [
           {
             "_links": {
@@ -1695,7 +1695,7 @@
       },
       "request_freight-payment": {
         "additionalProperties": false,
-        "description": "发起运费支付申请（Freight Payment Request），开启一个有截止时间的履约窗口",
+        "description": "发起运费支付申请，开启一个有截止时间的履约窗口",
         "examples": [
           {
             "_links": {
@@ -1777,7 +1777,7 @@
       },
       "request_invoice": {
         "additionalProperties": false,
-        "description": "发起运费开票申请（Invoice Request），开启一个有截止时间的履约窗口",
+        "description": "发起运费开票申请，开启一个有截止时间的履约窗口",
         "examples": [
           {
             "_links": {
@@ -1859,7 +1859,7 @@
       },
       "request_loading": {
         "additionalProperties": false,
-        "description": "发起装货申请（Loading Request），开启一个有截止时间的履约窗口",
+        "description": "发起装货申请，开启一个有截止时间的履约窗口",
         "examples": [
           {
             "_links": {
@@ -1931,7 +1931,7 @@
       },
       "request_unloading": {
         "additionalProperties": false,
-        "description": "发起卸货送达申请（Unloading Request），开启一个有截止时间的履约窗口",
+        "description": "发起卸货送达申请，开启一个有截止时间的履约窗口",
         "examples": [
           {
             "_links": {
@@ -2814,7 +2814,7 @@
                 }
               }
             },
-            "description": "签署运费结算单（Freight Settlement Agreement），双方权责自此成立",
+            "description": "签署运费结算单，双方权责自此成立",
             "headers": {
               "Location": {
                 "description": "新凭证地址",
@@ -2833,7 +2833,7 @@
             "description": "输入内容或业务角色不成立"
           }
         },
-        "summary": "签署运费结算单（Freight Settlement Agreement），双方权责自此成立",
+        "summary": "签署运费结算单，双方权责自此成立",
         "tags": [
           "flow:signing"
         ],
@@ -3211,7 +3211,7 @@
                 }
               }
             },
-            "description": "发起运费支付申请（Freight Payment Request），开启一个有截止时间的履约窗口",
+            "description": "发起运费支付申请，开启一个有截止时间的履约窗口",
             "headers": {
               "Location": {
                 "description": "新凭证地址",
@@ -3230,7 +3230,7 @@
             "description": "输入内容或业务角色不成立"
           }
         },
-        "summary": "发起运费支付申请（Freight Payment Request），开启一个有截止时间的履约窗口",
+        "summary": "发起运费支付申请，开启一个有截止时间的履约窗口",
         "tags": [
           "flow:fulfillment"
         ],
@@ -3404,7 +3404,7 @@
                 }
               }
             },
-            "description": "登记运费支付回执（Freight Payment Receipt）",
+            "description": "登记运费支付回执",
             "headers": {
               "Location": {
                 "description": "新凭证地址",
@@ -3442,7 +3442,7 @@
             "description": "输入内容或业务角色不成立"
           }
         },
-        "summary": "登记运费支付回执（Freight Payment Receipt）",
+        "summary": "登记运费支付回执",
         "tags": [
           "flow:fulfillment"
         ],
@@ -3700,7 +3700,7 @@
                 }
               }
             },
-            "description": "发起运费开票申请（Invoice Request），开启一个有截止时间的履约窗口",
+            "description": "发起运费开票申请，开启一个有截止时间的履约窗口",
             "headers": {
               "Location": {
                 "description": "新凭证地址",
@@ -3719,7 +3719,7 @@
             "description": "输入内容或业务角色不成立"
           }
         },
-        "summary": "发起运费开票申请（Invoice Request），开启一个有截止时间的履约窗口",
+        "summary": "发起运费开票申请，开启一个有截止时间的履约窗口",
         "tags": [
           "flow:fulfillment"
         ],
@@ -3888,7 +3888,7 @@
                 }
               }
             },
-            "description": "登记运费发票（Freight Invoice）",
+            "description": "登记运费发票",
             "headers": {
               "Location": {
                 "description": "新凭证地址",
@@ -3926,7 +3926,7 @@
             "description": "输入内容或业务角色不成立"
           }
         },
-        "summary": "登记运费发票（Freight Invoice）",
+        "summary": "登记运费发票",
         "tags": [
           "flow:fulfillment"
         ],
@@ -4258,7 +4258,7 @@
                 }
               }
             },
-            "description": "发起货源询价单（Load RFP），向对方征询方案",
+            "description": "发起货源询价单，向对方征询方案",
             "headers": {
               "Location": {
                 "description": "新凭证地址",
@@ -4271,7 +4271,7 @@
             }
           }
         },
-        "summary": "发起货源询价单（Load RFP），向对方征询方案",
+        "summary": "发起货源询价单，向对方征询方案",
         "tags": [
           "flow:pre_contract"
         ],
@@ -4603,7 +4603,7 @@
                 }
               }
             },
-            "description": "提交司机运费报价（Freight Quote），回应货源询价单（Load RFP）",
+            "description": "提交司机运费报价，回应货源询价单",
             "headers": {
               "Location": {
                 "description": "新凭证地址",
@@ -4622,7 +4622,7 @@
             "description": "输入内容或业务角色不成立"
           }
         },
-        "summary": "提交司机运费报价（Freight Quote），回应货源询价单（Load RFP）",
+        "summary": "提交司机运费报价，回应货源询价单",
         "tags": [
           "flow:pre_contract"
         ],
@@ -4833,7 +4833,7 @@
                 }
               }
             },
-            "description": "接受司机运费报价（Freight Quote）并签署货物运单（Waybill）",
+            "description": "接受司机运费报价并签署货物运单",
             "headers": {
               "Location": {
                 "description": "新凭证地址",
@@ -4852,7 +4852,7 @@
             "description": "输入内容或业务角色不成立"
           }
         },
-        "summary": "接受司机运费报价（Freight Quote）并签署货物运单（Waybill）",
+        "summary": "接受司机运费报价并签署货物运单",
         "tags": [
           "flow:signing"
         ],
@@ -5353,7 +5353,7 @@
                 }
               }
             },
-            "description": "签署货物运单（Waybill），双方权责自此成立",
+            "description": "签署货物运单，双方权责自此成立",
             "headers": {
               "Location": {
                 "description": "新凭证地址",
@@ -5372,7 +5372,7 @@
             "description": "输入内容或业务角色不成立"
           }
         },
-        "summary": "签署货物运单（Waybill），双方权责自此成立",
+        "summary": "签署货物运单，双方权责自此成立",
         "tags": [
           "flow:signing"
         ],
@@ -5726,7 +5726,7 @@
                 }
               }
             },
-            "description": "发起货物签收申请（Cargo Signoff Request），开启一个有截止时间的履约窗口",
+            "description": "发起货物签收申请，开启一个有截止时间的履约窗口",
             "headers": {
               "Location": {
                 "description": "新凭证地址",
@@ -5745,7 +5745,7 @@
             "description": "输入内容或业务角色不成立"
           }
         },
-        "summary": "发起货物签收申请（Cargo Signoff Request），开启一个有截止时间的履约窗口",
+        "summary": "发起货物签收申请，开启一个有截止时间的履约窗口",
         "tags": [
           "flow:fulfillment"
         ],
@@ -5913,7 +5913,7 @@
                 }
               }
             },
-            "description": "登记货主签收回执（Cargo Signoff）",
+            "description": "登记货主签收回执",
             "headers": {
               "Location": {
                 "description": "新凭证地址",
@@ -5932,7 +5932,7 @@
             "description": "输入内容或业务角色不成立"
           }
         },
-        "summary": "登记货主签收回执（Cargo Signoff）",
+        "summary": "登记货主签收回执",
         "tags": [
           "flow:fulfillment"
         ],
@@ -6131,7 +6131,7 @@
                 }
               }
             },
-            "description": "发起撮合确认申请（Dispatch Request），开启一个有截止时间的履约窗口",
+            "description": "发起撮合确认申请，开启一个有截止时间的履约窗口",
             "headers": {
               "Location": {
                 "description": "新凭证地址",
@@ -6150,7 +6150,7 @@
             "description": "输入内容或业务角色不成立"
           }
         },
-        "summary": "发起撮合确认申请（Dispatch Request），开启一个有截止时间的履约窗口",
+        "summary": "发起撮合确认申请，开启一个有截止时间的履约窗口",
         "tags": [
           "flow:fulfillment"
         ],
@@ -6287,7 +6287,7 @@
                 }
               }
             },
-            "description": "登记平台撮合回执（Dispatch Receipt）",
+            "description": "登记平台撮合回执",
             "headers": {
               "Location": {
                 "description": "新凭证地址",
@@ -6306,7 +6306,7 @@
             "description": "输入内容或业务角色不成立"
           }
         },
-        "summary": "登记平台撮合回执（Dispatch Receipt）",
+        "summary": "登记平台撮合回执",
         "tags": [
           "flow:fulfillment"
         ],
@@ -6508,7 +6508,7 @@
                 }
               }
             },
-            "description": "发起装货申请（Loading Request），开启一个有截止时间的履约窗口",
+            "description": "发起装货申请，开启一个有截止时间的履约窗口",
             "headers": {
               "Location": {
                 "description": "新凭证地址",
@@ -6527,7 +6527,7 @@
             "description": "输入内容或业务角色不成立"
           }
         },
-        "summary": "发起装货申请（Loading Request），开启一个有截止时间的履约窗口",
+        "summary": "发起装货申请，开启一个有截止时间的履约窗口",
         "tags": [
           "flow:fulfillment"
         ],
@@ -6664,7 +6664,7 @@
                 }
               }
             },
-            "description": "登记装货打卡凭证（Loading Receipt）",
+            "description": "登记装货打卡凭证",
             "headers": {
               "Location": {
                 "description": "新凭证地址",
@@ -6683,7 +6683,7 @@
             "description": "输入内容或业务角色不成立"
           }
         },
-        "summary": "登记装货打卡凭证（Loading Receipt）",
+        "summary": "登记装货打卡凭证",
         "tags": [
           "flow:fulfillment"
         ],
@@ -6882,7 +6882,7 @@
                 }
               }
             },
-            "description": "发起卸货送达申请（Unloading Request），开启一个有截止时间的履约窗口",
+            "description": "发起卸货送达申请，开启一个有截止时间的履约窗口",
             "headers": {
               "Location": {
                 "description": "新凭证地址",
@@ -6901,7 +6901,7 @@
             "description": "输入内容或业务角色不成立"
           }
         },
-        "summary": "发起卸货送达申请（Unloading Request），开启一个有截止时间的履约窗口",
+        "summary": "发起卸货送达申请，开启一个有截止时间的履约窗口",
         "tags": [
           "flow:fulfillment"
         ],
@@ -7086,7 +7086,7 @@
                 }
               }
             },
-            "description": "登记卸货送达回执（Unloading Receipt）",
+            "description": "登记卸货送达回执",
             "headers": {
               "Location": {
                 "description": "新凭证地址",
@@ -7105,7 +7105,7 @@
             "description": "输入内容或业务角色不成立"
           }
         },
-        "summary": "登记卸货送达回执（Unloading Receipt）",
+        "summary": "登记卸货送达回执",
         "tags": [
           "flow:fulfillment"
         ],

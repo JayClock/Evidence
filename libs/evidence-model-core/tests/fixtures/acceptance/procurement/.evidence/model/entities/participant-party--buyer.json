@@ -3,5 +3,6 @@
   "id": "party.buyer",
   "category": "participant",
   "kind": "party",
-  "label": "buyer"
+  "name": "Buyer",
+  "label": "买方"
 }

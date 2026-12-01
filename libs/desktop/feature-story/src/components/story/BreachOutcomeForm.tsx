@@ -56,6 +56,12 @@ function outcomeError(cause: unknown) {
 
 type OutcomeDraft = NonNullable<StoryPlaybackController['extractedDraft']>;
 
+const handoffNames: Record<TerminalRemedyKind, string> = {
+  contract_termination: 'Contract Termination Notice',
+  arbitration: 'Arbitration Referral',
+  lawsuit: 'Litigation Referral',
+};
+
 function TextField({
   label,
   name,
@@ -171,6 +177,10 @@ const BreachOutcomeForm = ({
                     remedyKind: remedy,
                     handoff: {
                       id: `evidence.handoff-${branch}`,
+                      name:
+                        terminal?.remedyKind === remedy
+                          ? terminal.handoffName
+                          : handoffNames[remedy],
                       label: value('handoffLabel'),
                       responsibleRoleRef: value('handoffRole') || undefined,
                     },
@@ -179,6 +189,9 @@ const BreachOutcomeForm = ({
                     kind: 'compensation_pair',
                     request: {
                       id: `request.compensation-${branch}`,
+                      name:
+                        pair?.request.name ??
+                        `Compensation Request for ${request.name}`,
                       label: value('requestLabel'),
                       fulfillmentAction: value('action') || undefined,
                       deadlineMeaning: value('deadline') || undefined,
@@ -186,6 +199,9 @@ const BreachOutcomeForm = ({
                     },
                     confirmation: {
                       id: `confirmation.compensation-${branch}`,
+                      name:
+                        pair?.confirmation.name ??
+                        `Compensation Confirmation for ${request.name}`,
                       label: value('confirmationLabel'),
                       responsibleRoleRef:
                         value('confirmationRole') || undefined,

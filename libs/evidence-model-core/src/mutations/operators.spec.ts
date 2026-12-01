@@ -16,6 +16,7 @@ describe('expandContextRoleOperator', () => {
   const input = {
     contextRoleId: 'wallet',
     newContextId: 'context.wallet',
+    contractName: 'Wallet Payment Agreement',
     contractLabel: '钱包支付协议',
   };
   const setup = () => {
@@ -26,6 +27,7 @@ describe('expandContextRoleOperator', () => {
         category: 'role',
         kind: 'context',
         id: 'wallet',
+        name: 'Wallet',
         label: '钱包',
         contextRef: 'context.procurement',
       },
@@ -34,6 +36,7 @@ describe('expandContextRoleOperator', () => {
         category: 'role',
         kind: 'evidence',
         id: 'voucher',
+        name: 'Payment Voucher',
         label: '付款凭证',
         contextRef: 'context.procurement',
       },
@@ -58,6 +61,8 @@ describe('expandContextRoleOperator', () => {
     );
     expect(context).toMatchObject({
       kind: 'contract',
+      name: input.contractName,
+      label: input.contractLabel,
       rootRefs: ['context.wallet.agreement'],
     });
     expect(
@@ -65,8 +70,17 @@ describe('expandContextRoleOperator', () => {
         (entity) => entity.id === 'context.wallet.agreement',
       ),
     ).toMatchObject({
+      name: input.contractName,
       roleRefs: ['context.wallet.party-a', 'context.wallet.party-b'],
     });
+    expect(
+      document.entities.filter(({ id }) =>
+        id.startsWith('context.wallet.party-'),
+      ),
+    ).toMatchObject([
+      { name: 'Party A', label: '甲方' },
+      { name: 'Party B', label: '乙方' },
+    ]);
     expect(document.relationships).toEqual(
       expect.arrayContaining([
         model.relationships.at(-1),
@@ -88,7 +102,8 @@ describe('expandContextRoleOperator', () => {
       category: 'participant',
       kind: 'party',
       id: 'context.wallet.party-b',
-      label: 'Existing',
+      name: 'Existing',
+      label: '既有经办人',
     });
     const before = structuredClone(model);
     expect(() =>
@@ -107,12 +122,14 @@ const pairIntent = (
   contextRef: 'context.procurement',
   request: {
     id: 'request.refund',
+    name: 'Refund Request',
     label: '退款申请',
     responsibleRoleRef: 'role.buyer',
     window: '3 个工作日',
   },
   confirmation: {
     id: 'confirmation.refund',
+    name: 'Refund Confirmation',
     label: '退款到账确认',
     responsibleRoleRef: 'role.seller',
   },
@@ -186,7 +203,11 @@ describe('introduceFulfillmentPair', () => {
       introduceFulfillmentPairMutator(
         draft,
         pairIntent({
-          proof: { id: 'evidence.refund-receipt', label: '退款水单' },
+          proof: {
+            id: 'evidence.refund-receipt',
+            name: 'Refund Receipt',
+            label: '退款水单',
+          },
         }),
       ),
     );
@@ -254,14 +275,16 @@ describe('roleifyConfirmation', () => {
           category: 'context',
           kind: 'contract',
           id: contextRef,
-          label: name,
+          name,
+          label: name === 'wallet' ? '钱包支付' : '信用支付',
         },
         {
           type: 'entity',
           category: 'evidence',
           kind: 'fulfillment_confirmation',
           id: `confirmation.${name}`,
-          label: name,
+          name,
+          label: name === 'wallet' ? '钱包支付' : '信用支付',
           contextRef,
         },
       );
@@ -281,6 +304,7 @@ describe('roleifyConfirmation', () => {
   const createSocket = {
     mode: 'create',
     id: roleId,
+    name: 'Payment Processing',
     label: '付款能力',
   } as const;
 
@@ -397,9 +421,14 @@ const calculatorIntent = (overrides: Record<string, unknown> = {}) => ({
       keyData: true,
     },
   },
-  context: { id: 'context.fee-rules', label: '费率规则上下文' },
+  context: {
+    id: 'context.fee-rules',
+    name: 'Service Fees',
+    label: '费率规则上下文',
+  },
   calculator: {
     id: 'thing.fee-calculator',
+    name: 'Service Fee Calculator',
     label: '服务费计算器',
     meaning: '按协议费率计算服务费',
     attributes: [
@@ -486,7 +515,11 @@ describe('isolateDomainCalculator', () => {
     const patch = runMutation(model, (draft) =>
       isolateDomainCalculatorMutator(draft, {
         ...calculatorIntent(),
-        context: { id: 'context.catalogue', label: '商品目录上下文' },
+        context: {
+          id: 'context.catalogue',
+          name: 'Product Catalog',
+          label: '商品目录上下文',
+        },
       }),
     );
 
@@ -567,7 +600,11 @@ describe('isolateDomainCalculator', () => {
       runMutation(createProcurementModel(), (draft) =>
         isolateDomainCalculatorMutator(draft, {
           ...calculatorIntent(),
-          context: { id: 'context.procurement', label: '采购上下文' },
+          context: {
+            id: 'context.procurement',
+            name: 'Procurement',
+            label: '采购上下文',
+          },
         }),
       ),
     ).toThrow('不是领域上下文');

@@ -3,7 +3,8 @@
   "id": "confirmation.content-payment",
   "category": "evidence",
   "kind": "fulfillment_confirmation",
-  "label": "内容产品付款确认（Content Payment Confirmation）",
+  "name": "Content Payment Confirmation",
+  "label": "内容产品付款确认",
   "contextRef": "context.content-subscription",
   "responsibleRoleRef": "role.subscriber",
   "attributes": [

@@ -315,6 +315,7 @@ describe('fulfillment topology', () => {
       kind: 'evidence',
       contextRef: contextId,
       id: roleId,
+      name: 'Delivery Receipt',
       label: '交付凭证',
     });
     doc.relationships = doc.relationships.filter(
@@ -388,6 +389,7 @@ describe('fulfillment topology', () => {
       category: 'context',
       kind: 'domain',
       id: 'empty',
+      name: 'Empty',
       label: '空',
     });
     doc.relationships.push({

@@ -3,7 +3,8 @@
   "id": "context.freight-settlement",
   "category": "context",
   "kind": "contract",
-  "label": "运费结算与开票（Freight Settlement）",
+  "name": "Freight Settlement",
+  "label": "运费结算与开票",
   "rootRefs": [
     "contract.freight-settlement"
   ]

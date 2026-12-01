@@ -91,6 +91,7 @@ export const identifySubjectMatterMutator = (
     createEntityMutator(draft, {
       type: 'entity',
       id: thingRef,
+      name: subjectMatter.name,
       label: subjectMatter.label,
       category: 'participant',
       kind: 'thing',
@@ -159,6 +160,7 @@ export const bindPartyRoleMutator = (
       ? {
           type: 'entity',
           id: roleRef,
+          name: partyRole.name,
           label: partyRole.label,
           category: 'role',
           kind: 'party',

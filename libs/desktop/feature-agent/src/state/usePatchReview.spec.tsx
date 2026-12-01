@@ -12,11 +12,12 @@ import { usePatchReview, type PatchReviewController } from './usePatchReview';
 import { installDesktopApi } from '@evidence-poc/desktop-testing/desktopApi';
 import { createDesktopFixture } from '@evidence-poc/desktop-testing';
 
-const participant = (id: string, label: string): EntityAST => ({
+const participant = (id: string, name: string, label: string): EntityAST => ({
   type: 'entity',
   id,
   category: 'participant',
   kind: 'party',
+  name,
   label,
 });
 
@@ -109,7 +110,7 @@ const setup = () => {
           {
             op: 'add',
             path: '/entities/-',
-            value: participant('party.witness', '见证人'),
+            value: participant('party.witness', 'Witness', '见证人'),
           },
         ]);
       });
@@ -125,7 +126,7 @@ describe('usePatchReview', () => {
   it('names what the patch added, changed and removed', () => {
     const harness = setup();
 
-    harness.apply([participant('party.auditor', '审计员')]);
+    harness.apply([participant('party.auditor', 'Auditor', '审计员')]);
 
     expect(harness.current().review).toMatchObject({
       rationale: '新增审计员',
@@ -143,7 +144,7 @@ describe('usePatchReview', () => {
   it('reverts the patch when it is still the newest edit', () => {
     const harness = setup();
 
-    harness.apply([participant('party.auditor', '审计员')]);
+    harness.apply([participant('party.auditor', 'Auditor', '审计员')]);
     harness.settle('revert');
 
     expect(harness.current().review).toBeNull();
@@ -157,7 +158,7 @@ describe('usePatchReview', () => {
   it('accepts without touching the model', () => {
     const harness = setup();
 
-    harness.apply([participant('party.auditor', '审计员')]);
+    harness.apply([participant('party.auditor', 'Auditor', '审计员')]);
     harness.settle('accept');
 
     expect(harness.current().review).toBeNull();
@@ -171,7 +172,7 @@ describe('usePatchReview', () => {
   it('refuses to revert once a later edit landed on top', () => {
     const harness = setup();
 
-    harness.apply([participant('party.auditor', '审计员')]);
+    harness.apply([participant('party.auditor', 'Auditor', '审计员')]);
     harness.editOnTop();
 
     expect(harness.current().review?.revertable).toBe(false);

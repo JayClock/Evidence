@@ -3,6 +3,7 @@
   "id": "role.carrier",
   "category": "role",
   "kind": "party",
-  "label": "承运方（Carrier）",
+  "name": "Carrier",
+  "label": "承运方",
   "contextRef": "context.waybill-fulfillment"
 }

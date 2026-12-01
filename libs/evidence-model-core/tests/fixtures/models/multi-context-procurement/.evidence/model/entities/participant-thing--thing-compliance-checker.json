@@ -5,7 +5,8 @@
   "kind": "thing",
   "domainRole": "checker",
   "contextRef": "ctx-inspection-domain",
-  "label": "合规核验器（Compliance Checker）",
+  "name": "Compliance Checker",
+  "label": "合规核验器",
   "attributes": [
     {
       "name": "iso_standard_code",

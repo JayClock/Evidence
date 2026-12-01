@@ -84,7 +84,7 @@ const LABEL_PROPERTY: InspectorPropertyDefinition = {
   field: 'label',
   label: '业务名称',
   editor: 'text',
-  helper: '使用统一语言规范名称，例如 付款请求（Payment Request）。',
+  helper: '使用纯中文业务名称，例如付款请求。',
 };
 
 const NOTES_PROPERTY: InspectorPropertyDefinition = {

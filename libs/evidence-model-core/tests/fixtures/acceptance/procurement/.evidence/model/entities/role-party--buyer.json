@@ -3,6 +3,7 @@
   "id": "role.buyer",
   "category": "role",
   "kind": "party",
-  "label": "buyer",
+  "name": "Buyer",
+  "label": "买方",
   "contextRef": "context.procurement"
 }

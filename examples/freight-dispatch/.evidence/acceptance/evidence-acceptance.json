@@ -291,7 +291,7 @@
             "ref": "on-time-settlement#waybill",
             "responseSchema": {
               "additionalProperties": false,
-              "description": "签署货物运单（Waybill），双方权责自此成立",
+              "description": "签署货物运单，双方权责自此成立",
               "examples": [
                 {
                   "_links": {
@@ -457,7 +457,7 @@
             "ref": "on-time-settlement#dispatch",
             "responseSchema": {
               "additionalProperties": false,
-              "description": "发起撮合确认申请（Dispatch Request），开启一个有截止时间的履约窗口",
+              "description": "发起撮合确认申请，开启一个有截止时间的履约窗口",
               "examples": [
                 {
                   "_links": {
@@ -642,7 +642,7 @@
             "ref": "on-time-settlement#load",
             "responseSchema": {
               "additionalProperties": false,
-              "description": "发起装货申请（Loading Request），开启一个有截止时间的履约窗口",
+              "description": "发起装货申请，开启一个有截止时间的履约窗口",
               "examples": [
                 {
                   "_links": {
@@ -827,7 +827,7 @@
             "ref": "on-time-settlement#unload",
             "responseSchema": {
               "additionalProperties": false,
-              "description": "发起卸货送达申请（Unloading Request），开启一个有截止时间的履约窗口",
+              "description": "发起卸货送达申请，开启一个有截止时间的履约窗口",
               "examples": [
                 {
                   "_links": {
@@ -1045,7 +1045,7 @@
             "ref": "late-settlement#ask-signoff",
             "responseSchema": {
               "additionalProperties": false,
-              "description": "发起货物签收申请（Cargo Signoff Request），开启一个有截止时间的履约窗口",
+              "description": "发起货物签收申请，开启一个有截止时间的履约窗口",
               "examples": [
                 {
                   "_links": {
@@ -1253,7 +1253,7 @@
             "ref": "late-settlement#settle",
             "responseSchema": {
               "additionalProperties": false,
-              "description": "签署运费结算单（Freight Settlement Agreement），双方权责自此成立",
+              "description": "签署运费结算单，双方权责自此成立",
               "examples": [
                 {
                   "_links": {
@@ -1397,7 +1397,7 @@
             "ref": "late-settlement#bill",
             "responseSchema": {
               "additionalProperties": false,
-              "description": "发起运费支付申请（Freight Payment Request），开启一个有截止时间的履约窗口",
+              "description": "发起运费支付申请，开启一个有截止时间的履约窗口",
               "examples": [
                 {
                   "_links": {
@@ -1635,7 +1635,7 @@
             "ref": "late-settlement#invoice",
             "responseSchema": {
               "additionalProperties": false,
-              "description": "发起运费开票申请（Invoice Request），开启一个有截止时间的履约窗口",
+              "description": "发起运费开票申请，开启一个有截止时间的履约窗口",
               "examples": [
                 {
                   "_links": {
@@ -2158,7 +2158,7 @@
             "ref": "on-time-settlement#waybill",
             "responseSchema": {
               "additionalProperties": false,
-              "description": "签署货物运单（Waybill），双方权责自此成立",
+              "description": "签署货物运单，双方权责自此成立",
               "examples": [
                 {
                   "_links": {
@@ -2324,7 +2324,7 @@
             "ref": "on-time-settlement#dispatch",
             "responseSchema": {
               "additionalProperties": false,
-              "description": "发起撮合确认申请（Dispatch Request），开启一个有截止时间的履约窗口",
+              "description": "发起撮合确认申请，开启一个有截止时间的履约窗口",
               "examples": [
                 {
                   "_links": {
@@ -2509,7 +2509,7 @@
             "ref": "on-time-settlement#load",
             "responseSchema": {
               "additionalProperties": false,
-              "description": "发起装货申请（Loading Request），开启一个有截止时间的履约窗口",
+              "description": "发起装货申请，开启一个有截止时间的履约窗口",
               "examples": [
                 {
                   "_links": {
@@ -2694,7 +2694,7 @@
             "ref": "on-time-settlement#unload",
             "responseSchema": {
               "additionalProperties": false,
-              "description": "发起卸货送达申请（Unloading Request），开启一个有截止时间的履约窗口",
+              "description": "发起卸货送达申请，开启一个有截止时间的履约窗口",
               "examples": [
                 {
                   "_links": {
@@ -2912,7 +2912,7 @@
             "ref": "on-time-settlement#ask-signoff",
             "responseSchema": {
               "additionalProperties": false,
-              "description": "发起货物签收申请（Cargo Signoff Request），开启一个有截止时间的履约窗口",
+              "description": "发起货物签收申请，开启一个有截止时间的履约窗口",
               "examples": [
                 {
                   "_links": {
@@ -3120,7 +3120,7 @@
             "ref": "on-time-settlement#settle",
             "responseSchema": {
               "additionalProperties": false,
-              "description": "签署运费结算单（Freight Settlement Agreement），双方权责自此成立",
+              "description": "签署运费结算单，双方权责自此成立",
               "examples": [
                 {
                   "_links": {
@@ -3264,7 +3264,7 @@
             "ref": "on-time-settlement#bill",
             "responseSchema": {
               "additionalProperties": false,
-              "description": "发起运费支付申请（Freight Payment Request），开启一个有截止时间的履约窗口",
+              "description": "发起运费支付申请，开启一个有截止时间的履约窗口",
               "examples": [
                 {
                   "_links": {
@@ -3502,7 +3502,7 @@
             "ref": "on-time-settlement#invoice",
             "responseSchema": {
               "additionalProperties": false,
-              "description": "发起运费开票申请（Invoice Request），开启一个有截止时间的履约窗口",
+              "description": "发起运费开票申请，开启一个有截止时间的履约窗口",
               "examples": [
                 {
                   "_links": {

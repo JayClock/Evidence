@@ -4,5 +4,6 @@
   "category": "role",
   "kind": "domain",
   "contextRef": "ctx-main-procurement",
-  "label": "违约金核算员（Penalty Assessor）"
+  "name": "Penalty Assessor",
+  "label": "违约金核算员"
 }

@@ -166,7 +166,8 @@ export const readIngestionDraftJson = (reply: string): DraftJsonReadResult => {
   if (!isIngestionDraftShape(draft)) {
     return {
       success: false,
-      error: '草稿结构不完整：每个元素都需要 id，且七个集合都必须存在。',
+      error:
+        '草稿结构不完整。每个元素都需要 id，每个实体还须填写英文业务名 name 和中文展示名 label。',
       issues,
     };
   }

@@ -3,6 +3,7 @@
   "id": "context.cms",
   "category": "context",
   "kind": "domain",
+  "name": "Content Management",
   "label": "内容管理领域上下文",
   "rootRefs": ["thing.content"]
 }

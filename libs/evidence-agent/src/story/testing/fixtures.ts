@@ -57,6 +57,7 @@ export const modelFixture = (): DomainModelDocument => ({
       id: 'context.purchase',
       category: 'context',
       kind: 'contract',
+      name: 'Procurement Contract',
       label: '采购合同',
     },
     {
@@ -64,6 +65,7 @@ export const modelFixture = (): DomainModelDocument => ({
       id: 'role.seller',
       category: 'role',
       kind: 'party',
+      name: 'Supplier Sales Department',
       label: '供应商销售部',
       contextRef: 'context.purchase',
     },
@@ -72,6 +74,7 @@ export const modelFixture = (): DomainModelDocument => ({
       id: 'role.buyer',
       category: 'role',
       kind: 'party',
+      name: 'Buyer Finance Department',
       label: '买方财务部',
       contextRef: 'context.purchase',
     },
@@ -80,6 +83,7 @@ export const modelFixture = (): DomainModelDocument => ({
       id: 'request.payment',
       category: 'evidence',
       kind: 'fulfillment_request',
+      name: 'Payment Request',
       label: '付款申请单',
       contextRef: 'context.purchase',
       attributes: [

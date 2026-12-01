@@ -103,6 +103,9 @@ describe('entity ledger projection', () => {
       'evidence.contract',
     ]);
     expect(
+      filterEntityLedger(rows, 'all', ' PROCUREMENT CONTRACT '),
+    ).toMatchObject([{ id: 'evidence.contract', label: '采购协议' }]);
+    expect(
       filterEntityLedger(rows, 'participant', 'context.procurement').some(
         ({ category }) => category === 'role',
       ),

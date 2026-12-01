@@ -3,5 +3,6 @@
   "id": "party.freight-platform",
   "category": "participant",
   "kind": "party",
-  "label": "货运撮合平台（Freight Platform）"
+  "name": "Freight Platform",
+  "label": "货运撮合平台"
 }

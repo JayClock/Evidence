@@ -4,7 +4,8 @@
   "category": "evidence",
   "kind": "fulfillment_request",
   "contextRef": "context.procurement",
-  "label": "deposit request",
+  "name": "Deposit Request",
+  "label": "定金支付申请",
   "responsibleRoleRef": "role.seller",
   "attributes": [
     {

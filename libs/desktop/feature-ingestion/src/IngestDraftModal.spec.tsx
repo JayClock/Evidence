@@ -15,15 +15,24 @@ const draft = (): IngestionDraft => ({
   contexts: [
     {
       id: 'context.contract',
+      name: 'Procurement',
       label: '采购协议上下文',
       kind: 'contract',
       rootRefs: ['contract.cloud'],
     },
   ],
-  participants: [{ id: 'party.buyer', label: '甲方采购方', kind: 'party' }],
+  participants: [
+    {
+      id: 'party.buyer',
+      name: 'Purchaser',
+      label: '甲方采购方',
+      kind: 'party',
+    },
+  ],
   roles: [
     {
       id: 'role.buyer',
+      name: 'Buyer',
       label: '买方',
       kind: 'party',
       contextRef: 'context.contract',
@@ -33,6 +42,7 @@ const draft = (): IngestionDraft => ({
   evidences: [
     {
       id: 'request.payment',
+      name: 'Payment Request',
       label: '支付申请',
       kind: 'fulfillment_request',
       contextRef: 'context.contract',
@@ -45,6 +55,7 @@ const draft = (): IngestionDraft => ({
     },
     {
       id: 'confirmation.payment',
+      name: 'Payment Confirmation',
       label: '支付确认',
       kind: 'fulfillment_confirmation',
       contextRef: 'context.contract',

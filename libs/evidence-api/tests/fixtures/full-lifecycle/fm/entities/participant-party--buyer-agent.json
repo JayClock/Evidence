@@ -3,5 +3,6 @@
   "id": "party.buyer-agent",
   "category": "participant",
   "kind": "party",
+  "name": "Purchasing Agent",
   "label": "甲方采购员"
 }

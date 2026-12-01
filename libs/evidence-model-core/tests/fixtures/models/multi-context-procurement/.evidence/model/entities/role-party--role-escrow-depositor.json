@@ -4,5 +4,6 @@
   "category": "role",
   "kind": "party",
   "contextRef": "ctx-escrow-settlement",
-  "label": "资金托管委托人（Escrow Depositor）"
+  "name": "Escrow Depositor",
+  "label": "资金托管委托人"
 }

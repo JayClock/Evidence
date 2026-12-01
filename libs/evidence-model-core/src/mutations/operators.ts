@@ -41,10 +41,12 @@ export function expandContextRoleOperator(
   {
     contextRoleId,
     newContextId,
+    contractName,
     contractLabel,
   }: {
     contextRoleId: string;
     newContextId: string;
+    contractName: string;
     contractLabel: string;
   },
 ): OperatorResult {
@@ -58,6 +60,8 @@ export function expandContextRoleOperator(
     )
   )
     throw new Error('该上下文角色已绑定合约。');
+  const name = contractName.trim();
+  if (!name) throw new Error('请填写合约英文业务名。');
   const label = contractLabel.trim();
   if (!label) throw new Error('请填写合约名称。');
 
@@ -74,6 +78,7 @@ export function expandContextRoleOperator(
     category: 'context',
     kind: 'contract',
     id: newContextId,
+    name,
     label,
   });
   for (const [index, id] of roleRefs.entries())
@@ -83,6 +88,7 @@ export function expandContextRoleOperator(
       kind: 'party',
       contextRef: newContextId,
       id,
+      name: index === 0 ? 'Party A' : 'Party B',
       label: index === 0 ? '甲方' : '乙方',
     });
   createContractMutator(document, {
@@ -90,6 +96,7 @@ export function expandContextRoleOperator(
     category: 'evidence',
     kind: 'contract',
     id: contractId,
+    name,
     label,
     contextRef: newContextId,
     roleRefs,
@@ -166,23 +173,14 @@ const pairInput = ({
   contractRef,
 }: {
   contextRef: string;
-  request: {
-    id: string;
-    label: string;
-    responsibleRoleRef: string;
-    window?: string;
-    fulfillmentAction?: string;
-  };
-  confirmation: {
-    id: string;
-    label: string;
-    responsibleRoleRef: string;
-  };
+  request: FulfillmentPairIntent['request'];
+  confirmation: FulfillmentPairIntent['confirmation'];
   contractRef: string | undefined;
 }): CreateFulfillmentPairInput => ({
   contextRef,
   request: {
     id: request.id,
+    name: request.name,
     label: request.label,
     responsibleRoleRef: request.responsibleRoleRef,
     attributes: [startedAt(request.window), expiredAt(request.window)],
@@ -192,6 +190,7 @@ const pairInput = ({
   },
   confirmation: {
     id: confirmation.id,
+    name: confirmation.name,
     label: confirmation.label,
     responsibleRoleRef: confirmation.responsibleRoleRef,
     attributes: [confirmedAt(confirmation.label)],
@@ -235,6 +234,7 @@ export const introduceFulfillmentPairMutator = (
       category: 'evidence',
       kind: 'other_evidence',
       id: intent.proof.id,
+      name: intent.proof.name,
       label: intent.proof.label,
       contextRef: intent.contextRef,
       responsibleRoleRef:
@@ -308,6 +308,7 @@ export const roleifyConfirmationMutator = (
       category: 'role',
       kind: 'evidence',
       id: socket.id,
+      name: socket.name,
       label: socket.label,
       contextRef: target.contextRef,
     });
@@ -404,6 +405,7 @@ export const isolateDomainCalculatorMutator = (
       category: 'context',
       kind: 'domain',
       id: intent.context.id,
+      name: intent.context.name,
       label: intent.context.label,
       rootRefs: [intent.calculator.id],
     });
@@ -428,6 +430,7 @@ export const isolateDomainCalculatorMutator = (
     category: 'participant',
     kind: 'thing',
     id: intent.calculator.id,
+    name: intent.calculator.name,
     label: intent.calculator.label,
     contextRef: intent.context.id,
     domainRole: intent.calculator.role ?? 'calculator',

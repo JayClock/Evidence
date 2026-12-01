@@ -3,5 +3,6 @@
   "id": "party.account-owner",
   "category": "participant",
   "kind": "party",
-  "label": "业务负责人（Account Owner）"
+  "name": "Account Owner",
+  "label": "业务负责人"
 }

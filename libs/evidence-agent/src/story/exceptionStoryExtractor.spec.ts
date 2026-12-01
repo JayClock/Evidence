@@ -17,18 +17,24 @@ const compensation = {
   storySummary: '卖方向买方催付，买方付款后出具补付回单。',
   condition: '到期未付款',
   request: {
+    name: 'Supplemental Payment Request',
     label: '补付请求',
     fulfillmentAction: '补足货款',
     responsibleRoleRef: 'role.seller',
     deadlineMeaning: '催付后三天内',
   },
-  confirmation: { label: '补付回单', responsibleRoleRef: 'role.buyer' },
+  confirmation: {
+    name: 'Supplemental Payment Receipt',
+    label: '补付回单',
+    responsibleRoleRef: 'role.buyer',
+  },
 };
 const escalation = {
   kind: 'terminal_escalation',
   storySummary: '卖方提交仲裁申请书。',
   condition: '催付无果',
   remedyKind: 'arbitration',
+  handoffName: 'Arbitration Application',
   handoffLabel: '仲裁申请书',
   responsibleRoleRef: 'role.seller',
 };
@@ -155,6 +161,7 @@ describe('exception story extraction', () => {
       id: 'role.outside',
       category: 'role',
       kind: 'party',
+      name: 'External Buyer',
       label: '其他合同买方',
       contextRef: 'context.catalogue',
     });
@@ -266,7 +273,11 @@ describe('exception story extraction', () => {
       outcome: {
         kind: 'terminal_escalation',
         remedyKind: 'arbitration',
-        handoff: { id: 'evidence.handoff', label: escalation.handoffLabel },
+        handoff: {
+          id: 'evidence.handoff',
+          name: escalation.handoffName,
+          label: escalation.handoffLabel,
+        },
       },
     });
     const generate = vi.fn().mockResolvedValue(escalation);

@@ -3,6 +3,7 @@
   "id": "role.freight-payer",
   "category": "role",
   "kind": "party",
-  "label": "运费支付方（Freight Payer）",
+  "name": "Freight Payer",
+  "label": "运费支付方",
   "contextRef": "context.freight-settlement"
 }

@@ -25,6 +25,7 @@ const modelWithHandoff = () => {
       category: 'evidence',
       kind: 'other_evidence',
       id: edge.sourceRef,
+      name: 'Litigation Referral',
       label: '诉讼移交记录',
     },
     {
@@ -32,6 +33,7 @@ const modelWithHandoff = () => {
       category: 'evidence',
       kind: 'fulfillment_request',
       id: edge.targetRef,
+      name: 'Refund Request',
       label: '退款请求',
     },
   );
@@ -45,7 +47,7 @@ const terminalIntent = {
   outcome: {
     kind: 'terminal_escalation',
     remedyKind: 'lawsuit',
-    handoff: { id: edge.sourceRef, label: '移交法务' },
+    handoff: { id: edge.sourceRef, name: 'Legal Referral', label: '移交法务' },
   },
 };
 

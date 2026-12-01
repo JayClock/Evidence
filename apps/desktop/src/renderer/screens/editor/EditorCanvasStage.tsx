@@ -84,6 +84,7 @@ export const EditorCanvasStage = ({
           expandContextRoleOperator(draft, {
             contextRoleId,
             newContextId,
+            contractName: role.name,
             contractLabel: role.label,
           }),
         `创建合约上下文 · ${role.label}`,

@@ -30,6 +30,7 @@ const input = (
   contextRef: 'context.procurement',
   request: {
     id: 'request.delivery',
+    name: 'Shipment Request',
     label: '发货请求',
     responsibleRoleRef: 'role.seller',
     attributes: [
@@ -55,6 +56,7 @@ const input = (
   },
   confirmation: {
     id: 'confirmation.delivery',
+    name: 'Delivery Confirmation',
     label: '收货确认',
     responsibleRoleRef: 'role.buyer',
     attributes: [

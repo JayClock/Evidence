@@ -4,7 +4,8 @@
   "category": "evidence",
   "kind": "fulfillment_confirmation",
   "contextRef": "context.procurement",
-  "label": "deposit confirmation",
+  "name": "Deposit Confirmation",
+  "label": "定金支付确认",
   "responsibleRoleRef": "role.buyer",
   "attributes": [
     {

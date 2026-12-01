@@ -3,5 +3,6 @@
   "id": "party.platform",
   "category": "participant",
   "kind": "party",
+  "name": "Content Platform Operator",
   "label": "内容平台运营方"
 }

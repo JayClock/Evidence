@@ -71,7 +71,8 @@ describe('native story acceptance projection', () => {
       category: 'role',
       kind: 'third_party',
       id: roleRef,
-      label: 'Payment notifier',
+      name: 'Payment notifier',
+      label: '支付通知方',
       contextRef: confirmation.contextRef,
     });
     confirmation.callbackRoleRefs = [roleRef];
@@ -106,11 +107,13 @@ describe('native story acceptance projection', () => {
         kind: 'compensation_pair',
         request: {
           id: 'request.penalty',
+          name: 'Penalty',
           label: '违约金',
           responsibleRoleRef: 'role.seller',
         },
         confirmation: {
           id: 'confirmation.penalty',
+          name: 'Payment Confirmation',
           label: '确认到账',
           responsibleRoleRef: 'role.buyer',
         },

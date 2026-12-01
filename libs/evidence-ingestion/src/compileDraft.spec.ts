@@ -51,6 +51,9 @@ describe('compiling a draft', () => {
 
   it('preserves the requested action through JSON reading and compilation without renaming the document', () => {
     const { parsed } = compileBlueprint();
+    parsed.draft.evidences.find(
+      ({ kind }) => kind === 'fulfillment_request',
+    )!.name = 'Procurement Payment Request';
     const read = readIngestionDraftJson(JSON.stringify(parsed.draft));
     if (!read.success) throw new Error(read.error);
     const { document } = compileIngestionDraft(read.draft, {
@@ -59,12 +62,32 @@ describe('compiling a draft', () => {
     expect(
       document.entities.find(({ kind }) => kind === 'fulfillment_request'),
     ).toMatchObject({
+      name: 'Procurement Payment Request',
       label: '支付申请单',
       fulfillmentAction: '支付采购货款',
     });
     expect(
       document.entities.find(({ kind }) => kind === 'fulfillment_confirmation'),
     ).not.toHaveProperty('fulfillmentAction');
+  });
+
+  it('uses the allocated slug for a deterministic draft with no English business term', () => {
+    const { parsed } = compileBlueprint();
+    parsed.draft.participants.push({
+      id: 'party.payment-agent',
+      name: '',
+      label: '付款经办人',
+      kind: 'party',
+    });
+    const { document } = compileIngestionDraft(parsed.draft, {
+      modelId: 'procurement',
+    });
+    expect(
+      document.entities.find(({ id }) => id === 'party.payment-agent'),
+    ).toMatchObject({
+      name: 'Payment Agent',
+      label: '付款经办人',
+    });
   });
 
   it('reports an undeclared action instead of copying the document or activity label', () => {

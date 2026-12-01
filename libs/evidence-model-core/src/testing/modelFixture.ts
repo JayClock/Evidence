@@ -23,6 +23,7 @@ const timestamp = (
 
 const context = (
   id: string,
+  name: string,
   label: string,
   kind: 'contract' | 'domain' | 'pre_contract',
   rootRefs: string[],
@@ -31,12 +32,14 @@ const context = (
   id,
   category: 'context',
   kind,
+  name,
   label,
   rootRefs,
 });
 
 const partyRole = (
   id: string,
+  name: string,
   label: string,
   contextRef: string,
 ): EntityAST => ({
@@ -44,15 +47,17 @@ const partyRole = (
   id,
   category: 'role',
   kind: 'party',
+  name,
   label,
   contextRef,
 });
 
-const party = (id: string, label: string): EntityAST => ({
+const party = (id: string, name: string, label: string): EntityAST => ({
   type: 'entity',
   id,
   category: 'participant',
   kind: 'party',
+  name,
   label,
 });
 
@@ -66,14 +71,19 @@ const party = (id: string, label: string): EntityAST => ({
  */
 export function createProcurementModel(): DomainModelDocument {
   const entities: EntityAST[] = [
-    context('context.procurement', '采购合同上下文', 'contract', [
-      'contract.procurement',
-    ]),
+    context(
+      'context.procurement',
+      'Procurement',
+      '采购合同上下文',
+      'contract',
+      ['contract.procurement'],
+    ),
     {
       type: 'entity',
       id: 'contract.procurement',
       category: 'evidence',
       kind: 'contract',
+      name: 'Procurement Contract',
       label: '采购合同',
       contextRef: 'context.procurement',
       roleRefs: ['role.buyer', 'role.seller'],
@@ -103,15 +113,16 @@ export function createProcurementModel(): DomainModelDocument {
         },
       ],
     },
-    partyRole('role.buyer', '买方', 'context.procurement'),
-    partyRole('role.seller', '卖方', 'context.procurement'),
-    party('party.buyer-agent', '买方采购员'),
-    party('party.seller-sales', '卖方销售'),
+    partyRole('role.buyer', 'Buyer', '买方', 'context.procurement'),
+    partyRole('role.seller', 'Seller', '卖方', 'context.procurement'),
+    party('party.buyer-agent', 'Purchasing Agent', '买方采购员'),
+    party('party.seller-sales', 'Sales Representative', '卖方销售'),
     {
       type: 'entity',
       id: 'request.payment',
       category: 'evidence',
       kind: 'fulfillment_request',
+      name: 'Payment Request',
       label: '付款请求',
       contextRef: 'context.procurement',
       responsibleRoleRef: 'role.seller',
@@ -143,6 +154,7 @@ export function createProcurementModel(): DomainModelDocument {
       id: 'confirmation.payment',
       category: 'evidence',
       kind: 'fulfillment_confirmation',
+      name: 'Payment Confirmation',
       label: '付款确认',
       contextRef: 'context.procurement',
       responsibleRoleRef: 'role.buyer',
@@ -169,6 +181,7 @@ export function createProcurementModel(): DomainModelDocument {
       id: 'evidence.bank-slip',
       category: 'evidence',
       kind: 'other_evidence',
+      name: 'Bank Slip',
       label: '银行回单',
       contextRef: 'context.procurement',
       responsibleRoleRef: 'role.buyer',
@@ -181,12 +194,19 @@ export function createProcurementModel(): DomainModelDocument {
         ),
       ],
     },
-    context('context.catalogue', '商品目录上下文', 'domain', ['thing.product']),
+    context(
+      'context.catalogue',
+      'Product Catalog',
+      '商品目录上下文',
+      'domain',
+      ['thing.product'],
+    ),
     {
       type: 'entity',
       id: 'thing.product',
       category: 'participant',
       kind: 'thing',
+      name: 'Product',
       label: '商品',
       contextRef: 'context.catalogue',
       attributes: [
@@ -205,6 +225,7 @@ export function createProcurementModel(): DomainModelDocument {
       id: 'thing.catalogue-checker',
       category: 'participant',
       kind: 'thing',
+      name: 'Catalog Item Checker',
       label: '目录商品校验器',
       contextRef: 'context.catalogue',
       domainRole: 'checker',
@@ -214,6 +235,7 @@ export function createProcurementModel(): DomainModelDocument {
       id: 'role.catalogue-item',
       category: 'role',
       kind: 'domain',
+      name: 'Purchased Item Verification',
       label: '采购商品校验',
       contextRef: 'context.procurement',
     },

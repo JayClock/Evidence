@@ -13,6 +13,7 @@ import {
 } from '@evidence-poc/evidence-schema';
 
 import {
+  draftEntityName,
   evidenceIdPrefix,
   mandatoryTimeAttributes,
   uniqueId,
@@ -171,18 +172,21 @@ export const assembleDraftFromRows = (
 
   const contractContext: DraftContext = {
     id: 'context.contract',
-    label: options.contractContextLabel ?? '合约上下文',
+    name: 'Main Agreement',
+    label: options.contractContextLabel ?? '主合同',
     kind: 'contract',
   };
   const preContractContext: DraftContext = {
     id: 'context.pre-contract',
-    label: options.preContractContextLabel ?? '合约前上下文',
+    name: 'Contract Negotiation',
+    label: options.preContractContextLabel ?? '签约前协商',
     kind: 'pre_contract',
     parentContextRef: contractContext.id,
   };
   const domainContext: DraftContext = {
     id: 'context.domain',
-    label: options.domainContextLabel ?? '领域上下文',
+    name: 'Business Domain',
+    label: options.domainContextLabel ?? '业务领域',
     kind: 'domain',
   };
 
@@ -208,12 +212,21 @@ export const assembleDraftFromRows = (
   const takenPartyIds = new Set<string>();
   const takenThingIds = new Set<string>();
 
-  const sides: DraftRole[] = sideLabels.map((sideLabel) => ({
-    id: uniqueId('role', sideLabel, takenRoleIds),
-    label: sideLabel,
-    kind: 'party',
-    contextRef: contractContext.id,
-  }));
+  const sides: DraftRole[] = sideLabels.map((label) => {
+    const id = uniqueId('role', label, takenRoleIds);
+    return {
+      id,
+      name:
+        label === '甲方'
+          ? 'Party A'
+          : label === '乙方'
+            ? 'Party B'
+            : draftEntityName(id),
+      label,
+      kind: 'party',
+      contextRef: contractContext.id,
+    };
+  });
   draft.roles.push(...sides);
 
   const partyByLabel = new Map<string, DraftParticipant>();
@@ -227,8 +240,10 @@ export const assembleDraftFromRows = (
       return existing;
     }
 
+    const id = uniqueId('party', partyLabel, takenPartyIds);
     const participant: DraftParticipant = {
-      id: uniqueId('party', partyLabel, takenPartyIds),
+      id,
+      name: draftEntityName(id),
       label: partyLabel,
       kind: 'party',
     };
@@ -294,6 +309,7 @@ export const assembleDraftFromRows = (
 
     const evidence: DraftEvidence = {
       id,
+      name: draftEntityName(id),
       label: row.evidence,
       kind,
       contextRef: context.id,
@@ -320,8 +336,10 @@ export const assembleDraftFromRows = (
       let thing = thingByLabel.get(row.thing);
 
       if (thing === undefined) {
+        const thingId = uniqueId('thing', row.thing, takenThingIds);
         thing = {
-          id: uniqueId('thing', row.thing, takenThingIds),
+          id: thingId,
+          name: draftEntityName(thingId),
           label: row.thing,
           meaning: `${row.thing}（业务标的物）`,
           contextRef: domainContext.id,

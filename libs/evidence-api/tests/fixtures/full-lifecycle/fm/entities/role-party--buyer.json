@@ -3,6 +3,7 @@
   "id": "role.buyer",
   "category": "role",
   "kind": "party",
+  "name": "Customer",
   "label": "客户",
   "contextRef": "context.product-procurement"
 }

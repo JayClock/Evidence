@@ -3,6 +3,7 @@
   "id": "request.content-payment",
   "category": "evidence",
   "kind": "fulfillment_request",
+  "name": "Content Payment Request",
   "label": "内容产品付款请求",
   "contextRef": "context.content-subscription",
   "responsibleRoleRef": "role.platform-subscription",

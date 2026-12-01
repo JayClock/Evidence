@@ -3,7 +3,8 @@
   "id": "confirmation.quarter-lock",
   "category": "evidence",
   "kind": "fulfillment_confirmation",
-  "label": "季度锁账回执（Quarter Lock Receipt）",
+  "name": "Quarter Lock Receipt",
+  "label": "季度锁账回执",
   "contextRef": "context.performance-contract",
   "responsibleRoleRef": "role.reviewer",
   "attributes": [

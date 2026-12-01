@@ -151,10 +151,26 @@ export const AttributeASTSchema = z
   .strict();
 export type AttributeAST = z.infer<typeof AttributeASTSchema>;
 
+/** Shared by entity documents and the operators that create them. */
+export const NamedEntitySchema = z
+  .object({
+    id: DomainIdSchema,
+    name: z
+      .string()
+      .trim()
+      .min(1)
+      .describe('English business name of the entity.'),
+    label: z
+      .string()
+      .trim()
+      .min(1)
+      .describe('Chinese business display name of the entity.'),
+  })
+  .strict();
+
 const EntityBaseSchema = z.object({
   type: z.literal('entity'),
-  id: DomainIdSchema,
-  label: z.string().min(1),
+  ...NamedEntitySchema.shape,
   aliases: z.array(z.string().min(1)).optional(),
   attributes: z.array(AttributeASTSchema).optional(),
   notes: z.string().min(1).optional(),

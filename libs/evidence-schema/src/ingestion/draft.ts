@@ -43,6 +43,7 @@ export interface IngestionDraft {
 
 export interface DraftContext {
   id: string;
+  name: string;
   label: string;
   kind: ContextKind;
   /** Set on a pre-contract context: the contract it sources. */
@@ -54,6 +55,7 @@ export interface DraftContext {
 
 export interface DraftParticipant {
   id: string;
+  name: string;
   label: string;
   /** `thing` carries a `contextRef`; `party` does not. */
   kind: 'party' | 'thing';
@@ -63,6 +65,7 @@ export interface DraftParticipant {
 
 export interface DraftRole {
   id: string;
+  name: string;
   label: string;
   kind: RoleKind;
   contextRef: string;
@@ -73,6 +76,7 @@ export interface DraftRole {
 
 export interface DraftThing {
   id: string;
+  name: string;
   label: string;
   meaning?: string;
   /** Domain context the thing belongs to; defaults to a generated one. */
@@ -94,6 +98,7 @@ export interface DraftAttribute {
 
 export interface DraftEvidence {
   id: string;
+  name: string;
   label: string;
   kind: EvidenceKind;
   contextRef: string;
@@ -206,6 +211,14 @@ const isArrayOf = <T>(
 const hasId = (value: unknown): value is { id: string } =>
   isObject(value) && isNonEmptyString(value['id']);
 
+const isNamedEntity = (
+  value: unknown,
+): value is Pick<DraftContext, 'id' | 'name' | 'label'> =>
+  isObject(value) &&
+  isNonEmptyString(value['id']) &&
+  isNonEmptyString(value['name']) &&
+  isNonEmptyString(value['label']);
+
 /**
  * Cheap shape guard for a draft a large model produced as JSON.
  *
@@ -220,11 +233,11 @@ export function isIngestionDraftShape(value: unknown): value is IngestionDraft {
 
   return (
     isNonEmptyString(value['modelName']) &&
-    isArrayOf(value['contexts'], hasId) &&
-    isArrayOf(value['participants'], hasId) &&
-    isArrayOf(value['roles'], hasId) &&
-    isArrayOf(value['things'], hasId) &&
-    isArrayOf(value['evidences'], hasId) &&
+    isArrayOf(value['contexts'], isNamedEntity) &&
+    isArrayOf(value['participants'], isNamedEntity) &&
+    isArrayOf(value['roles'], isNamedEntity) &&
+    isArrayOf(value['things'], isNamedEntity) &&
+    isArrayOf(value['evidences'], isNamedEntity) &&
     isArrayOf(value['fulfillmentPairs'], hasId) &&
     isArrayOf(value['breachCompensations'], hasId) &&
     isArrayOf(value['relationships'], hasId)

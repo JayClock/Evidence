@@ -6,7 +6,8 @@
   "fulfillmentAction": "支付首期生产预付款",
   "contextRef": "ctx-main-procurement",
   "responsibleRoleRef": "role-seller",
-  "label": "首期生产预付款支付请求（Advance Down Payment Request）",
+  "name": "Advance Down Payment Request",
+  "label": "首期生产预付款支付请求",
   "attributes": [
     {
       "name": "advance_amount",

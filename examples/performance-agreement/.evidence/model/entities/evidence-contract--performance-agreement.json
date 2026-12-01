@@ -3,7 +3,8 @@
   "id": "contract.performance-agreement",
   "category": "evidence",
   "kind": "contract",
-  "label": "年度绩效承诺书（Annual Performance Agreement）",
+  "name": "Annual Performance Agreement",
+  "label": "年度绩效承诺书",
   "contextRef": "context.performance-contract",
   "roleRefs": [
     "role.goal-owner",

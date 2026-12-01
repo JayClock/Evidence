@@ -3,7 +3,8 @@
   "id": "ctx-escrow-settlement",
   "category": "context",
   "kind": "contract",
-  "label": "资金托管监管（Escrow Custody）",
+  "name": "Escrow Custody",
+  "label": "资金托管监管",
   "rootRefs": [
     "doc-escrow-agreement"
   ]

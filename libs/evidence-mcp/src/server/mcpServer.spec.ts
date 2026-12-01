@@ -136,7 +136,12 @@ describe('createEvidenceMcpServer', () => {
 
     const pair = {
       evidenceRef: 'evidence.refund',
-      request: { mode: 'create', id: 'request.refund', label: 'Refund' },
+      request: {
+        mode: 'create',
+        id: 'request.refund',
+        name: 'Refund',
+        label: '退款申请',
+      },
     };
     for (const input of [
       { ...pair, request: { ...pair.request, id: 'Invalid Id' } },

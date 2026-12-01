@@ -17,7 +17,8 @@ model.entities.push({
   category: 'evidence',
   kind: 'fulfillment_request',
   contextRef: 'context.trade',
-  label: 'Payment',
+  name: 'Payment',
+  label: '支付申请',
   attributes: [
     {
       name: 'quantity',

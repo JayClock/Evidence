@@ -11,20 +11,26 @@ import {
   auditDomainComponentNaming,
 } from './lintRules.js';
 
-const domainRole = (id: string, label: string): EntityAST => ({
+const domainRole = (id: string, name: string, label: string): EntityAST => ({
   type: 'entity',
   id,
   category: 'role',
   kind: 'domain',
+  name,
   label,
   contextRef: 'context.pricing',
 });
 
-const calculatorThing = (id: string, label: string): EntityAST => ({
+const calculatorThing = (
+  id: string,
+  name: string,
+  label: string,
+): EntityAST => ({
   type: 'entity',
   id,
   category: 'participant',
   kind: 'thing',
+  name,
   label,
   contextRef: 'context.pricing',
   domainRole: 'calculator',
@@ -51,10 +57,18 @@ describe('auditDomainComponentNaming', () => {
     expect(
       auditDomainComponentNaming(
         modelWith([
-          domainRole('role.pricer', '折扣计价器'),
-          domainRole('role.auditor', '资格审核员'),
-          calculatorThing('thing.tier', '阶梯价计算器'),
-          calculatorThing('thing.eligibility', 'EligibilityChecker'),
+          domainRole('role.pricer', 'Discount Calculator', '折扣计价器'),
+          domainRole('role.auditor', 'Eligibility Reviewer', '资格审核员'),
+          calculatorThing(
+            'thing.tier',
+            'Tiered Price Calculator',
+            '阶梯价计算器',
+          ),
+          calculatorThing(
+            'thing.eligibility',
+            'Eligibility Checker',
+            '资格检查器',
+          ),
         ]),
       ),
     ).toEqual([]);
@@ -63,8 +77,8 @@ describe('auditDomainComponentNaming', () => {
   it('points at a component named after the work instead of the actor', () => {
     const advisories = auditDomainComponentNaming(
       modelWith([
-        domainRole('role.discount', '折扣算法'),
-        calculatorThing('thing.price', '价格计算'),
+        domainRole('role.discount', 'Discount Calculator', '折扣算法'),
+        calculatorThing('thing.price', 'Pricing Calculation', '价格计算'),
       ]),
     );
 
@@ -89,6 +103,7 @@ describe('auditDomainComponentNaming', () => {
             id: 'role.buyer',
             category: 'role',
             kind: 'party',
+            name: 'Buyer',
             label: '采购方',
             contextRef: 'context.pricing',
           },
@@ -97,6 +112,7 @@ describe('auditDomainComponentNaming', () => {
             id: 'thing.course',
             category: 'participant',
             kind: 'thing',
+            name: 'Course',
             label: '课程',
             contextRef: 'context.pricing',
           },
@@ -128,16 +144,23 @@ describe('auditContractContextConnectivity', () => {
         category: 'context',
         kind: 'domain',
         id: 'catalog',
+        name: 'Product Catalog',
         label: '商品目录',
       },
-      ...['product', 'price'].map(
-        (id) =>
+      ...(
+        [
+          ['product', 'Product', '商品'],
+          ['price', 'Price', '价格'],
+        ] as const
+      ).map(
+        ([id, name, label]) =>
           ({
             type: 'entity',
             category: 'participant',
             kind: 'thing',
             id,
-            label: id,
+            name,
+            label,
             contextRef: 'catalog',
           }) as const,
       ),
@@ -159,6 +182,7 @@ describe('auditContractContextConnectivity', () => {
         category: 'context',
         kind: 'pre_contract',
         id: 'channel',
+        name: 'Inquiry',
         label: '询价',
         parentContextRef: 'a',
       },
@@ -167,13 +191,15 @@ describe('auditContractContextConnectivity', () => {
         category: 'context',
         kind: 'domain',
         id: 'domain',
-        label: '标的物',
+        name: 'Goods',
+        label: '商品目录',
       },
       {
         type: 'entity',
         category: 'participant',
         kind: 'thing',
         id: 'product',
+        name: 'Product',
         label: '商品',
         contextRef: 'domain',
       },
@@ -188,6 +214,6 @@ describe('auditContractContextConnectivity', () => {
       ['CONTRACT_CONTEXT_ISOLATED', 'a'],
       ['CONTRACT_CONTEXT_ISOLATED', 'z'],
     ]);
-    expect(advisories[0]?.message).toContain('「a」');
+    expect(advisories[0]?.message).toContain('「合同2」');
   });
 });

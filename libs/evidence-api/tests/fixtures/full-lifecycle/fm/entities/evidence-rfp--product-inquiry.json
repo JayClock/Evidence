@@ -3,6 +3,7 @@
   "id": "rfp.product-inquiry",
   "category": "evidence",
   "kind": "rfp",
+  "name": "Product Inquiry",
   "label": "商品询价",
   "contextRef": "context.product-sourcing",
   "responsibleRoleRef": "role.buyer",

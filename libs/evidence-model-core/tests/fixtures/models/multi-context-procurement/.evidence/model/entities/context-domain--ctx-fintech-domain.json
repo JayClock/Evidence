@@ -3,7 +3,8 @@
   "id": "ctx-fintech-domain",
   "category": "context",
   "kind": "domain",
-  "label": "离岸金融清结算（Offshore FinTech）",
+  "name": "Offshore FinTech",
+  "label": "离岸金融清结算",
   "rootRefs": [
     "thing-tariff-calculator"
   ]

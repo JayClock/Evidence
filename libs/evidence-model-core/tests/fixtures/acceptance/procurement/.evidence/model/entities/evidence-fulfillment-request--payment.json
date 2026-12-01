@@ -4,7 +4,8 @@
   "category": "evidence",
   "kind": "fulfillment_request",
   "contextRef": "context.procurement",
-  "label": "payment request",
+  "name": "Payment Request",
+  "label": "货款支付申请",
   "responsibleRoleRef": "role.seller",
   "attributes": [
     {

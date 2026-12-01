@@ -3,6 +3,7 @@
   "id": "contract.wechat-payment",
   "category": "evidence",
   "kind": "contract",
+  "name": "WeChat Pay Service Agreement",
   "label": "微信支付服务协议",
   "contextRef": "context.wechat-payment",
   "roleRefs": ["role.wechat-user", "role.wechat-provider"],

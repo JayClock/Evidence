@@ -6,7 +6,8 @@
   "fulfillmentAction": "冻结托管资金",
   "contextRef": "ctx-escrow-settlement",
   "responsibleRoleRef": "role-escrow-depositor",
-  "label": "托管冻结请求（Escrow Freeze Request）",
+  "name": "Escrow Freeze Request",
+  "label": "托管冻结请求",
   "attributes": [
     {
       "name": "started_at",

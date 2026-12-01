@@ -68,10 +68,6 @@ type BoundField = {
   money?: Record<string, unknown>;
 };
 
-// Prefer the authored Chinese name over repeating its English translation on a card.
-const businessName = (label: string) =>
-  label.replace(/（[A-Za-z][^（）]*）$/u, '').trim() || label;
-
 const record = (value: unknown): value is Record<string, unknown> =>
   value !== null && typeof value === 'object' && !Array.isArray(value);
 
@@ -183,16 +179,13 @@ function deficitTrigger(
     actual && agreed
       ? `只有 ${actual}，低于约定的 ${agreed}`
       : '略低于约定金额';
-  const label = businessName(source.field.label).replace(
-    /最小(?:货币)?单位/gu,
-    '',
-  );
+  const label = source.field.label.replace(/最小(?:货币)?单位/gu, '');
   return {
     id: `${ruleId}:deficit`,
     category: 'deficit',
     targetedRuleId: ruleId,
     label: '交付未达标',
-    triggerSummary: `《${businessName(step.entityLabel)}》的「${label}」${shortfall}`,
+    triggerSummary: `《${step.entityLabel}》的「${label}」${shortfall}`,
     expectedItems: [],
     hypothesis: {
       values: {
@@ -235,7 +228,7 @@ function timeTriggers(
   const date = format.format(instant);
   const obligorLabel =
     pair.obligorRoleRef && graph.getEntity(pair.obligorRoleRef)?.label;
-  const obligor = businessName(obligorLabel ?? '义务方');
+  const obligor = obligorLabel ?? '义务方';
   const names = (items: readonly WhatIfExpectedItem[]) =>
     items.map(({ label }) => `《${label}》`).join('、');
   const card = (

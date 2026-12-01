@@ -3,7 +3,8 @@
   "id": "context.procurement",
   "category": "context",
   "kind": "contract",
-  "label": "Procurement",
+  "name": "Procurement",
+  "label": "采购",
   "rootRefs": [
     "contract.agreement"
   ]

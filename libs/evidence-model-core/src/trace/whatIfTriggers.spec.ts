@@ -210,8 +210,8 @@ describe('deterministic What-If triggers', () => {
     const graph = createDomainGraph(model);
     const confirmation = graph.getEntity('confirmation.payment')!;
     const slip = graph.getEntity('evidence.bank-slip')!;
-    confirmation.label =
-      '双方联合评审核准的用户故事交付验收凭证（Delivery Acceptance）';
+    confirmation.name = 'Delivery Acceptance';
+    confirmation.label = '双方联合评审核准的用户故事交付验收凭证';
     slip.label = '银行与结算机构共同出具的逐笔跨境支付清算回单';
     model.rules[0]!.bindings.slip = { ref: slip.id };
     const expectedItems = [

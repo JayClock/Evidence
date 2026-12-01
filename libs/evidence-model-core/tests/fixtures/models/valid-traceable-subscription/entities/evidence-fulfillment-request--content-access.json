@@ -3,7 +3,8 @@
   "id": "request.content-access",
   "category": "evidence",
   "kind": "fulfillment_request",
-  "label": "付费内容访问请求（Content Access Request）",
+  "name": "Content Access Request",
+  "label": "付费内容访问请求",
   "contextRef": "context.content-subscription",
   "responsibleRoleRef": "role.subscriber",
   "attributes": [

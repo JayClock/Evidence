@@ -3,6 +3,7 @@
   "id": "request.delivery",
   "category": "evidence",
   "kind": "fulfillment_request",
+  "name": "Shipment Request",
   "label": "发货申请",
   "contextRef": "context.product-procurement",
   "responsibleRoleRef": "role.buyer",

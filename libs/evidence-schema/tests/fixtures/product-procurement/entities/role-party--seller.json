@@ -3,6 +3,7 @@
   "id": "role.seller",
   "category": "role",
   "kind": "party",
+  "name": "Supplier",
   "label": "供应商",
   "contextRef": "context.product-procurement"
 }

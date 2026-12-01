@@ -17,6 +17,7 @@ const fixture = (): EntityAST[] => [
     category: 'context',
     kind: 'pre_contract',
     id: 'context.channel',
+    name: 'Sales Channel',
     label: '渠道',
   },
   {
@@ -24,6 +25,7 @@ const fixture = (): EntityAST[] => [
     category: 'context',
     kind: 'pre_contract',
     id: 'context.other',
+    name: 'Alternative Channel',
     label: '其他渠道',
   },
   {
@@ -31,6 +33,7 @@ const fixture = (): EntityAST[] => [
     category: 'context',
     kind: 'domain',
     id: 'context.catalog',
+    name: 'Product Catalog',
     label: '商品目录',
   },
   {
@@ -38,6 +41,7 @@ const fixture = (): EntityAST[] => [
     category: 'context',
     kind: 'contract',
     id: 'context.sale',
+    name: 'Trade',
     label: '买卖',
     rootRefs: ['contract.sale'],
   },
@@ -46,6 +50,7 @@ const fixture = (): EntityAST[] => [
     category: 'evidence',
     kind: 'contract',
     id: 'contract.sale',
+    name: 'Sales Agreement',
     label: '买卖合同',
     contextRef: 'context.sale',
   },
@@ -54,6 +59,7 @@ const fixture = (): EntityAST[] => [
     category: 'evidence',
     kind: 'rfp',
     id: 'rfp.sale',
+    name: 'Inquiry',
     label: '询价',
     contextRef: 'context.channel',
   },
@@ -62,6 +68,7 @@ const fixture = (): EntityAST[] => [
     category: 'evidence',
     kind: 'proposal',
     id: 'proposal.sale',
+    name: 'Quotation',
     label: '报价',
     contextRef: 'context.channel',
   },
@@ -70,6 +77,7 @@ const fixture = (): EntityAST[] => [
     category: 'evidence',
     kind: 'proposal',
     id: 'proposal.other',
+    name: 'Alternative Quotation',
     label: '其他报价',
     contextRef: 'context.other',
   },
@@ -78,6 +86,7 @@ const fixture = (): EntityAST[] => [
     category: 'evidence',
     kind: 'fulfillment_request',
     id: 'request.delivery',
+    name: 'Delivery Request',
     label: '请求交货',
     contextRef: 'context.sale',
   },
@@ -86,6 +95,7 @@ const fixture = (): EntityAST[] => [
     category: 'evidence',
     kind: 'fulfillment_confirmation',
     id: 'confirmation.delivery',
+    name: 'Delivery Confirmation',
     label: '交货确认',
     contextRef: 'context.sale',
   },
@@ -94,6 +104,7 @@ const fixture = (): EntityAST[] => [
     category: 'participant',
     kind: 'party',
     id: 'party.buyer',
+    name: 'Purchaser',
     label: '采购商',
   },
 ];
@@ -141,6 +152,7 @@ describe('business bindings', () => {
     const create = {
       mode: 'create' as const,
       id: 'thing.goods',
+      name: 'Product',
       label: '商品',
       domainContextRef: 'context.catalog',
     };
@@ -191,7 +203,12 @@ describe('business bindings', () => {
       (draft) =>
         bindPartyRoleMutator(draft, {
           contextRef,
-          partyRole: { mode: 'create', id: 'role.buyer', label: '买方' },
+          partyRole: {
+            mode: 'create',
+            id: 'role.buyer',
+            name: 'Buyer',
+            label: '买方',
+          },
           participantRef: 'party.buyer',
           responsibleEvidenceRefs: ['request.delivery'],
         }),
@@ -203,7 +220,12 @@ describe('business bindings', () => {
         (draft) =>
           bindPartyRoleMutator(draft, {
             contextRef,
-            partyRole: { mode: 'create', id: 'role.seller', label: '卖方' },
+            partyRole: {
+              mode: 'create',
+              id: 'role.seller',
+              name: 'Seller',
+              label: '卖方',
+            },
             responsibleEvidenceRefs: [
               'confirmation.delivery',
               'request.delivery',
@@ -217,7 +239,12 @@ describe('business bindings', () => {
       (draft) =>
         bindPartyRoleMutator(draft, {
           contextRef,
-          partyRole: { mode: 'create', id: 'role.seller', label: '卖方' },
+          partyRole: {
+            mode: 'create',
+            id: 'role.seller',
+            name: 'Seller',
+            label: '卖方',
+          },
           responsibleEvidenceRefs: ['confirmation.delivery'],
         }),
       'bind seller',
@@ -241,7 +268,12 @@ describe('business bindings', () => {
         (draft) =>
           bindPartyRoleMutator(draft, {
             contextRef,
-            partyRole: { mode: 'create', id: 'role.third', label: '第三方' },
+            partyRole: {
+              mode: 'create',
+              id: 'role.third',
+              name: 'Intermediary',
+              label: '第三方',
+            },
           }),
         'third party',
       ),

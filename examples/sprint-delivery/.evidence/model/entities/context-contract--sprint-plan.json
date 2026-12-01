@@ -3,7 +3,8 @@
   "id": "context.sprint-plan",
   "category": "context",
   "kind": "contract",
-  "label": "研发迭代交付（Sprint Delivery）",
+  "name": "Sprint Delivery",
+  "label": "研发迭代交付",
   "rootRefs": [
     "contract.sprint-plan"
   ]

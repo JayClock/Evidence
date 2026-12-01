@@ -15,6 +15,7 @@ import {
 
 const payment = {
   id: 'evidence.payment',
+  name: 'Payment Confirmation',
   label: '付款确认',
   stage: 'fulfillment',
   keyData: [
@@ -99,6 +100,7 @@ describe('shared model tool registry', () => {
             category: 'evidence',
             kind: 'fulfillment_request',
             id,
+            name: 'Payment Request',
             label: '付款请求',
           },
         },
@@ -156,6 +158,7 @@ describe('shared model tool registry', () => {
           category: 'context',
           kind: 'contract',
           id: 'context.sale',
+          name: 'Trade',
           label: '买卖',
         },
         {
@@ -163,6 +166,7 @@ describe('shared model tool registry', () => {
           category: 'context',
           kind: 'domain',
           id: 'context.catalog',
+          name: 'Catalog',
           label: '目录',
         },
         {
@@ -170,6 +174,7 @@ describe('shared model tool registry', () => {
           category: 'participant',
           kind: 'party',
           id: 'party.buyer',
+          name: 'Buyer',
           label: '买家',
         },
       );
@@ -178,8 +183,13 @@ describe('shared model tool registry', () => {
       expect((await tool(name).run(input)).isError).toBeUndefined();
     await run(names.batchAddEvidence, {
       evidences: [
-        { id: 'rfp.sale', stage: 'rfp', label: '询价' },
-        { id: 'proposal.sale', stage: 'proposal', label: '报价' },
+        { id: 'rfp.sale', stage: 'rfp', name: 'Inquiry', label: '询价' },
+        {
+          id: 'proposal.sale',
+          stage: 'proposal',
+          name: 'Quotation',
+          label: '报价',
+        },
       ],
     });
     await run(names.linkProposalToRfp, {
@@ -191,13 +201,19 @@ describe('shared model tool registry', () => {
       subjectMatter: {
         mode: 'create',
         id: 'thing.item',
+        name: 'Product',
         label: '商品',
         domainContextRef: 'context.catalog',
       },
     });
     await run(names.bindPartyRole, {
       contextRef: 'context.sale',
-      partyRole: { mode: 'create', id: 'role.buyer', label: '买方' },
+      partyRole: {
+        mode: 'create',
+        id: 'role.buyer',
+        name: 'Buyer',
+        label: '买方',
+      },
       participantRef: 'party.buyer',
     });
     const graph = createDomainGraph(session.getDocument());
@@ -223,7 +239,12 @@ describe('shared model tool registry', () => {
     await run(names.batchAddEvidence, {
       evidences: [
         payment,
-        { id: 'contract.sale', stage: 'contract', label: '买卖合同' },
+        {
+          id: 'contract.sale',
+          stage: 'contract',
+          name: 'Sales Agreement',
+          label: '买卖合同',
+        },
       ],
     });
     const entry = (attribute: string) =>
@@ -241,7 +262,12 @@ describe('shared model tool registry', () => {
     });
     await run(names.splitEvidenceToPair, {
       evidenceRef: payment.id,
-      request: { mode: 'create', id: 'request.payment', label: '付款申请' },
+      request: {
+        mode: 'create',
+        id: 'request.payment',
+        name: 'Payment Request',
+        label: '付款申请',
+      },
       inputAttributes: [
         {
           confirmationAttribute: 'amount',
@@ -276,8 +302,16 @@ describe('shared model tool registry', () => {
       condition: '超时后启动退款',
       outcome: {
         kind: 'compensation_pair',
-        request: { id: 'request.refund', label: '退款请求' },
-        confirmation: { id: 'confirmation.refund', label: '退款确认' },
+        request: {
+          id: 'request.refund',
+          name: 'Refund Request',
+          label: '退款请求',
+        },
+        confirmation: {
+          id: 'confirmation.refund',
+          name: 'Refund Confirmation',
+          label: '退款确认',
+        },
       },
     });
     await run(names.recordBreachOutcome, {
@@ -286,7 +320,11 @@ describe('shared model tool registry', () => {
       outcome: {
         kind: 'terminal_escalation',
         remedyKind: 'arbitration',
-        handoff: { id: 'evidence.handoff', label: '移交仲裁' },
+        handoff: {
+          id: 'evidence.handoff',
+          name: 'Arbitration Referral',
+          label: '移交仲裁',
+        },
       },
     });
     expect(session.getDocument().relationships).toContainEqual(
@@ -357,6 +395,7 @@ describe('shared model tool registry', () => {
         category: 'evidence',
         kind: 'fulfillment_request',
         id: 'request.delivery',
+        name: 'Delivery Request',
         label: '交货请求',
       });
     }, '已有请求');
@@ -405,6 +444,7 @@ it('applies story tools through the host patch and history boundary', async () =
         category: 'context',
         kind: 'contract',
         id: 'context.work',
+        name: 'Work',
         label: '工作',
       },
       {
@@ -412,6 +452,7 @@ it('applies story tools through the host patch and history boundary', async () =
         category: 'role',
         kind: 'party',
         id: 'role.owner',
+        name: 'Agent',
         label: '经办方',
         contextRef: 'context.work',
       },
@@ -420,6 +461,7 @@ it('applies story tools through the host patch and history boundary', async () =
         category: 'evidence',
         kind: 'other_evidence',
         id: 'evidence.receipt',
+        name: 'Receipt',
         label: '回执',
       },
     );

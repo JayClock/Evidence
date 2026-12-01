@@ -3,7 +3,8 @@
   "id": "confirmation.unloading",
   "category": "evidence",
   "kind": "fulfillment_confirmation",
-  "label": "卸货送达回执（Unloading Receipt）",
+  "name": "Unloading Receipt",
+  "label": "卸货送达回执",
   "contextRef": "context.waybill-fulfillment",
   "responsibleRoleRef": "role.carrier",
   "attributes": [

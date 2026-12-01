@@ -9,16 +9,18 @@ const pair = {
   contextRef: 'context.procurement',
   request: {
     id: 'request.refund',
-    label: 'Refund',
+    name: 'Refund',
+    label: '退款申请',
     responsibleRoleRef: 'role.buyer',
     window: '7 days',
   },
   confirmation: {
     id: 'confirmation.refund',
-    label: 'Refunded',
+    name: 'Refunded',
+    label: '退款确认',
     responsibleRoleRef: 'role.seller',
   },
-  proof: { id: 'evidence.receipt', label: 'Receipt' },
+  proof: { id: 'evidence.receipt', name: 'Receipt', label: '收据' },
 };
 const calculator = {
   host: {
@@ -30,10 +32,11 @@ const calculator = {
       valueType: 'money',
     },
   },
-  context: { id: 'context.pricing', label: 'Pricing' },
+  context: { id: 'context.pricing', name: 'Pricing', label: '计价' },
   calculator: {
     id: 'thing.calculator',
-    label: 'Calculator',
+    name: 'Calculator',
+    label: '计算器',
     role: 'calculator',
   },
   rule: {
@@ -81,7 +84,12 @@ describe('shared operator schemas', () => {
       providerConfirmationRef: 'confirmation.wallet',
     };
     for (const socket of [
-      { mode: 'create', id: 'role.payment', label: '付款能力' },
+      {
+        mode: 'create',
+        id: 'role.payment',
+        name: 'Payment Processing',
+        label: '付款能力',
+      },
       { mode: 'reuse', ref: 'role.payment' },
     ]) {
       expect(

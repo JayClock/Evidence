@@ -3,7 +3,8 @@
   "id": "context.waybill-fulfillment",
   "category": "context",
   "kind": "contract",
-  "label": "货物托运合同（Waybill Fulfillment）",
+  "name": "Waybill Fulfillment",
+  "label": "货物托运合同",
   "rootRefs": [
     "contract.waybill"
   ]

@@ -3,7 +3,8 @@
   "id": "confirmation.annual-target",
   "category": "evidence",
   "kind": "fulfillment_confirmation",
-  "label": "年度指标确认（Annual Target Confirmation）",
+  "name": "Annual Target Confirmation",
+  "label": "年度指标确认",
   "contextRef": "context.performance-contract",
   "responsibleRoleRef": "role.reviewer",
   "attributes": [

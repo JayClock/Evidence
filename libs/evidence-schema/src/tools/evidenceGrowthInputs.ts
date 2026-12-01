@@ -4,6 +4,7 @@ import {
   EVIDENCE_TIME_ATTRIBUTES,
   canonicalTimeRoleForName,
   FulfillmentActionSchema,
+  NamedEntitySchema,
   type TimeRole,
 } from '../ast/entity.js';
 import { AttributeNameSchema, DomainIdSchema } from '../ast/id.js';
@@ -12,7 +13,7 @@ import { StoryForkAnchorSchema } from '../ast/story.js';
 import { RuleBindingSchema } from '../ast/rule.js';
 import { ValueTypeSchema } from '../ast/values.js';
 
-const named = z
+const namedRule = z
   .object({ id: DomainIdSchema, label: z.string().trim().min(1) })
   .strict();
 const attribute = z
@@ -35,32 +36,28 @@ const keyData = attribute
   .extend({ valueType: ValueTypeSchema.optional() })
   .strict();
 const condition = z.string().trim().min(1);
-const confirmation = named
-  .extend({
-    responsibleRoleRef: DomainIdSchema.optional(),
-    occurrence: attribute.omit({ name: true }).optional(),
-    keyData: z
-      .array(
-        keyData.refine(
-          ({ name }) =>
-            canonicalTimeRoleForName('fulfillment_confirmation', name) ===
-            undefined,
-          { path: ['name'], message: '请通过 occurrence 声明确认时标。' },
-        ),
-      )
-      .optional(),
-  })
-  .strict();
-const request = named
-  .extend({
-    responsibleRoleRef: DomainIdSchema.optional(),
-    deadlineMeaning: condition.optional(),
-    fulfillmentAction: FulfillmentActionSchema.optional().describe(
-      '义务方应完成的业务动作，不是请求或确认单据名称。',
-    ),
-  })
-  .strict();
-const rule = named
+const confirmation = NamedEntitySchema.extend({
+  responsibleRoleRef: DomainIdSchema.optional(),
+  occurrence: attribute.omit({ name: true }).optional(),
+  keyData: z
+    .array(
+      keyData.refine(
+        ({ name }) =>
+          canonicalTimeRoleForName('fulfillment_confirmation', name) ===
+          undefined,
+        { path: ['name'], message: '请通过 occurrence 声明确认时标。' },
+      ),
+    )
+    .optional(),
+}).strict();
+const request = NamedEntitySchema.extend({
+  responsibleRoleRef: DomainIdSchema.optional(),
+  deadlineMeaning: condition.optional(),
+  fulfillmentAction: FulfillmentActionSchema.optional().describe(
+    '义务方应完成的业务动作，不是请求或确认单据名称。',
+  ),
+}).strict();
+const rule = namedRule
   .extend({
     description: condition,
     expression: condition,
@@ -68,7 +65,7 @@ const rule = named
   })
   .strict();
 
-const stub = named.extend({ keyData: z.array(keyData).optional() });
+const stub = NamedEntitySchema.extend({ keyData: z.array(keyData).optional() });
 const evidenceStub = z
   .discriminatedUnion('stage', [
     stub.extend({
@@ -151,9 +148,10 @@ export const IdentifySubjectMatterInputSchema = z
   .object({
     evidenceRefs: z.array(DomainIdSchema).min(1),
     subjectMatter: z.discriminatedUnion('mode', [
-      named
-        .extend({ mode: z.literal('create'), domainContextRef: DomainIdSchema })
-        .strict(),
+      NamedEntitySchema.extend({
+        mode: z.literal('create'),
+        domainContextRef: DomainIdSchema,
+      }).strict(),
       reuse,
     ]),
   })
@@ -163,7 +161,7 @@ export const BindPartyRoleInputSchema = z
   .object({
     contextRef: DomainIdSchema.describe('合同上下文。'),
     partyRole: z.discriminatedUnion('mode', [
-      named.extend({ mode: z.literal('create') }).strict(),
+      NamedEntitySchema.extend({ mode: z.literal('create') }).strict(),
       reuse,
     ]),
     participantRef:
@@ -210,9 +208,9 @@ export const RecordBreachOutcomeInputSchema = z
         .object({
           kind: z.literal('terminal_escalation'),
           remedyKind: TerminalRemedyKindSchema,
-          handoff: named
-            .extend({ responsibleRoleRef: DomainIdSchema.optional() })
-            .strict(),
+          handoff: NamedEntitySchema.extend({
+            responsibleRoleRef: DomainIdSchema.optional(),
+          }).strict(),
         })
         .strict(),
     ]),

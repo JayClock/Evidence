@@ -14,11 +14,13 @@ it('binds inherited calls, a breached request capture and a repeated rejection t
       kind: 'compensation_pair',
       request: {
         id: 'penalty',
+        name: 'Penalty Request',
         label: '违约金请求',
         responsibleRoleRef: requested!.actorRef,
       },
       confirmation: {
         id: 'paid',
+        name: 'Payment Confirmation',
         label: '确认到账',
         responsibleRoleRef: confirmed!.actorRef,
       },

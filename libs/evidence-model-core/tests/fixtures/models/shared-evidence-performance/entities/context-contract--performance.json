@@ -3,7 +3,8 @@
   "id": "context.performance",
   "category": "context",
   "kind": "contract",
-  "label": "业绩核销与结算（Performance Settlement）",
+  "name": "Performance Settlement",
+  "label": "业绩核销与结算",
   "rootRefs": [
     "contract.performance-agreement"
   ]

@@ -25,6 +25,7 @@ describe('FulfillmentPairSection', () => {
       category: 'role',
       kind: 'evidence',
       id: 'role.receipt',
+      name: 'Payment Confirmation',
       label: '到账确认',
       contextRef: 'context.procurement',
     });

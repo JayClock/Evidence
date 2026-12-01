@@ -3,6 +3,7 @@
   "id": "proposal.product-quotation",
   "category": "evidence",
   "kind": "proposal",
+  "name": "Product Quotation",
   "label": "商品报价",
   "contextRef": "context.product-sourcing",
   "responsibleRoleRef": "role.seller",

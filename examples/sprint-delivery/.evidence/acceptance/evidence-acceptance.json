@@ -23,7 +23,7 @@
             "ref": "complete-sprint-stories#plan",
             "responseSchema": {
               "additionalProperties": false,
-              "description": "签署迭代计划（Sprint Plan），双方权责自此成立",
+              "description": "签署迭代计划，双方权责自此成立",
               "examples": [
                 {
                   "_links": {
@@ -115,7 +115,7 @@
             "ref": "complete-sprint-stories#backlog",
             "responseSchema": {
               "additionalProperties": false,
-              "description": "发起代办清单申请（Backlog Request），开启一个有截止时间的履约窗口",
+              "description": "发起代办清单申请，开启一个有截止时间的履约窗口",
               "examples": [
                 {
                   "_links": {
@@ -548,7 +548,7 @@
             "ref": "complete-sprint-stories#review",
             "responseSchema": {
               "additionalProperties": false,
-              "description": "发起验收评审申请（Sprint Review Request），开启一个有截止时间的履约窗口",
+              "description": "发起验收评审申请，开启一个有截止时间的履约窗口",
               "examples": [
                 {
                   "_links": {

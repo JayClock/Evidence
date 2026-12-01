@@ -20,29 +20,34 @@ import {
 
 function model() {
   const doc = createEmptyDomainModel({ entryContextRefs: ['buyer'] });
-  for (const id of ['buyer', 'bank']) {
+  for (const [id, name, label] of [
+    ['buyer', 'Purchase', '采购'],
+    ['bank', 'Banking', '银行结算'],
+  ] as const) {
     doc.entities.push({
       type: 'entity',
       category: 'context',
       kind: 'contract',
       id,
-      label: id,
+      name,
+      label,
     });
   }
-  for (const id of [
-    'request',
-    'confirmation',
-    'unlinked',
-    'bank.start',
-    'bank.middle',
-    'bank.end',
-  ]) {
+  for (const [id, name, label] of [
+    ['request', 'Payment Request', '付款请求'],
+    ['confirmation', 'Payment Confirmation', '付款确认'],
+    ['unlinked', 'Receipt', '收据'],
+    ['bank.start', 'Transfer Request', '转账申请'],
+    ['bank.middle', 'Transfer Order', '转账指令'],
+    ['bank.end', 'Transfer Receipt', '转账回执'],
+  ] as const) {
     doc.entities.push({
       type: 'entity',
       category: 'evidence',
       kind: 'other_evidence',
       id,
-      label: id,
+      name,
+      label,
       contextRef: id.startsWith('bank.') ? 'bank' : 'buyer',
     });
   }
@@ -51,6 +56,7 @@ function model() {
     category: 'role',
     kind: 'party',
     id: 'role',
+    name: 'Buyer',
     label: '买方',
     contextRef: 'buyer',
   });
@@ -254,6 +260,7 @@ describe('computeFlowHighlight', () => {
               category: 'evidence',
               kind: 'contract',
               id: 'via',
+              name: 'Agreement',
               label: '协议',
               contextRef: 'buyer',
             }
@@ -262,6 +269,7 @@ describe('computeFlowHighlight', () => {
               category: 'role',
               kind: 'evidence',
               id: 'via',
+              name: 'Receipt',
               label: '凭据',
               contextRef: 'buyer',
             },
@@ -330,6 +338,7 @@ describe('computeFlowHighlight', () => {
         category: 'context',
         kind: 'contract',
         id: 'escrow',
+        name: 'Escrow',
         label: '托管',
       },
       {
@@ -337,6 +346,7 @@ describe('computeFlowHighlight', () => {
         category: 'evidence',
         kind: 'other_evidence',
         id: 'escrow.note',
+        name: 'Escrow Receipt',
         label: '托管凭证',
         contextRef: 'escrow',
       },
@@ -345,6 +355,7 @@ describe('computeFlowHighlight', () => {
         category: 'role',
         kind: 'context',
         id: 'provider',
+        name: 'Service Provider',
         label: '服务方',
         contextRef: 'buyer',
       },
@@ -380,6 +391,7 @@ describe('computeFlowHighlight', () => {
         category: 'context',
         kind: 'contract',
         id: 'seller',
+        name: 'Seller',
         label: '卖方',
       },
       {
@@ -387,6 +399,7 @@ describe('computeFlowHighlight', () => {
         category: 'evidence',
         kind: 'other_evidence',
         id: 'seller.note',
+        name: 'Seller Receipt',
         label: '卖方凭证',
         contextRef: 'seller',
       },
@@ -395,6 +408,7 @@ describe('computeFlowHighlight', () => {
         category: 'role',
         kind: 'evidence',
         id: 'bank.socket',
+        name: 'Bank Receipt',
         label: '银行凭证',
         contextRef: 'bank',
       },
@@ -429,6 +443,7 @@ describe('applySimulationToFlowHighlight', () => {
         category: 'participant',
         kind: 'party',
         id: 'firm',
+        name: 'Company',
         label: '公司',
       },
       {
@@ -437,6 +452,7 @@ describe('applySimulationToFlowHighlight', () => {
         kind: 'party',
         contextRef: 'buyer',
         id: 'seller',
+        name: 'Seller',
         label: '卖方',
       },
     );
@@ -482,7 +498,7 @@ describe('applySimulationToFlowHighlight', () => {
     expect(result.activeCallout).toMatchObject({
       action: '操作 2',
       recipientLabel: '卖方',
-      workObjectLabel: 'confirmation',
+      workObjectLabel: '付款确认',
       actorLabel: '买方',
       partyLabel: '公司',
       forks: [fork],
@@ -503,6 +519,7 @@ describe('applySimulationToFlowHighlight', () => {
       id: 'socket',
       category: 'role',
       kind: 'evidence',
+      name: 'Receipt',
       label: '凭据',
       contextRef: 'bank',
     });
@@ -534,6 +551,7 @@ describe('applySimulationToFlowHighlight', () => {
       kind: 'party',
       contextRef: 'bank',
       id: 'banker',
+      name: 'Bank',
       label: '银行',
     });
     const flow = story(doc, 'main', ['confirmation', 'bank.start']);

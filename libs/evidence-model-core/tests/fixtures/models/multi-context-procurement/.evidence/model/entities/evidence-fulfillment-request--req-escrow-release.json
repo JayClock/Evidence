@@ -6,7 +6,8 @@
   "fulfillmentAction": "释放托管尾款",
   "contextRef": "ctx-escrow-settlement",
   "responsibleRoleRef": "role-escrow-depositor",
-  "label": "验收合格后托管尾款放款请求（Final Escrow Release Request）",
+  "name": "Final Escrow Release Request",
+  "label": "验收合格后托管尾款放款请求",
   "attributes": [
     {
       "name": "release_amount",

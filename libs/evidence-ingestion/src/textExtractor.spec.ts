@@ -130,12 +130,12 @@ describe('reading a large model’s reply', () => {
 {
   "modelName": "云服务采购",
   "source": "contract",
-  "contexts": [{ "id": "context.contract", "label": "采购协议上下文", "kind": "contract", "rootRefs": ["contract.cloud"] }],
-  "participants": [{ "id": "party.buyer", "label": "甲方采购方", "kind": "party" }],
-  "roles": [{ "id": "role.buyer", "label": "买方", "kind": "party", "contextRef": "context.contract" }],
+  "contexts": [{ "id": "context.contract", "name": "Procurement", "label": "采购协议上下文", "kind": "contract", "rootRefs": ["contract.cloud"] }],
+  "participants": [{ "id": "party.buyer", "name": "Purchaser", "label": "甲方采购方", "kind": "party" }],
+  "roles": [{ "id": "role.buyer", "name": "Buyer", "label": "买方", "kind": "party", "contextRef": "context.contract" }],
   "things": [],
   "evidences": [
-    { "id": "contract.cloud", "label": "云服务采购协议", "kind": "contract", "contextRef": "context.contract", "roleRefs": ["role.buyer", "role.seller"] }
+    { "id": "contract.cloud", "name": "Cloud Procurement Agreement", "label": "云服务采购协议", "kind": "contract", "contextRef": "context.contract", "roleRefs": ["role.buyer", "role.seller"] }
   ],
   "fulfillmentPairs": [],
   "breachCompensations": [],
@@ -158,7 +158,7 @@ describe('reading a large model’s reply', () => {
 
   it('normalises the short kind names the prompt allows', () => {
     const result = readIngestionDraftJson(
-      '{"modelName":"x","evidences":[{"id":"request.pay","label":"支付申请","kind":"request","contextRef":"context.c"}]}',
+      '{"modelName":"x","evidences":[{"id":"request.pay","name":"Payment Request","label":"支付申请","kind":"request","contextRef":"context.c"}]}',
     );
 
     expect(result.success).toBe(true);
@@ -170,9 +170,26 @@ describe('reading a large model’s reply', () => {
     expect(result.draft.evidences[0]?.kind).toBe('fulfillment_request');
   });
 
+  it.each(['contexts', 'participants', 'roles', 'things', 'evidences'])(
+    'rejects a missing English name in %s before compilation',
+    (collection) => {
+      const result = readIngestionDraftJson(
+        JSON.stringify({
+          [collection]: [
+            { id: 'payment', label: '付款', attributes: [{ name: 'amount' }] },
+          ],
+        }),
+      );
+      expect(result).toMatchObject({
+        success: false,
+        error: expect.stringContaining('英文业务名 name'),
+      });
+    },
+  );
+
   it('keeps the domain role a model gave a thing', () => {
     const result = readIngestionDraftJson(
-      '{"modelName":"x","things":[{"id":"thing.tier","label":"等级计算器","contextRef":"context.domain","domainRole":"calculator"}]}',
+      '{"modelName":"x","things":[{"id":"thing.tier","name":"Tier Calculator","label":"等级计算器","contextRef":"context.domain","domainRole":"calculator"}]}',
     );
 
     expect(result.success).toBe(true);
@@ -186,7 +203,7 @@ describe('reading a large model’s reply', () => {
 
   it('drops a domain role the vocabulary does not know, and says so', () => {
     const result = readIngestionDraftJson(
-      '{"modelName":"x","things":[{"id":"thing.tier","label":"等级计算器","contextRef":"context.domain","domainRole":"pricer"}]}',
+      '{"modelName":"x","things":[{"id":"thing.tier","name":"Tier Calculator","label":"等级计算器","contextRef":"context.domain","domainRole":"pricer"}]}',
     );
 
     expect(result.success).toBe(true);
@@ -201,7 +218,7 @@ describe('reading a large model’s reply', () => {
 
   it('reports an unknown kind instead of promoting it silently', () => {
     const result = readIngestionDraftJson(
-      '{"modelName":"x","evidences":[{"id":"evidence.x","label":"收据","kind":"收据","contextRef":"context.c"}]}',
+      '{"modelName":"x","evidences":[{"id":"evidence.x","name":"Receipt","label":"收据","kind":"收据","contextRef":"context.c"}]}',
     );
 
     expect(result.success).toBe(true);

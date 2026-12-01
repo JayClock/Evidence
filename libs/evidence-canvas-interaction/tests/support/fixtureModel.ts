@@ -32,6 +32,7 @@ const timestamp = (
 
 const context = (
   id: string,
+  name: string,
   label: string,
   kind: 'contract' | 'domain' | 'pre_contract',
   rootRefs: string[],
@@ -41,30 +42,39 @@ const context = (
   id,
   category: 'context',
   kind,
+  name,
   label,
   rootRefs,
   ...(parentContextRef === undefined ? {} : { parentContextRef }),
 });
 
-const role = (id: string, label: string, contextRef: string): EntityAST => ({
+const role = (
+  id: string,
+  name: string,
+  label: string,
+  contextRef: string,
+): EntityAST => ({
   type: 'entity',
   id,
   category: 'role',
   kind: 'party',
+  name,
   label,
   contextRef,
 });
 
-const party = (id: string, label: string): EntityAST => ({
+const party = (id: string, name: string, label: string): EntityAST => ({
   type: 'entity',
   id,
   category: 'participant',
   kind: 'party',
+  name,
   label,
 });
 
 const evidence = (
   id: string,
+  name: string,
   label: string,
   kind:
     | 'contract'
@@ -79,6 +89,7 @@ const evidence = (
   id,
   category: 'evidence',
   kind,
+  name,
   label,
   contextRef,
   attributes,
@@ -150,33 +161,38 @@ export const createFixtureDocument = (): DomainModelDocument => ({
   entities: [
     context(
       'context.product-sourcing',
-      '前期采购（Product Sourcing）',
+      'Product Sourcing',
+      '前期采购',
       'pre_contract',
       ['evidence.rfp'],
       'context.product-procurement',
     ),
     context(
       'context.product-procurement',
-      '商品采购（Product Procurement）',
+      'Product Procurement',
+      '商品采购',
       'contract',
       ['evidence.procurement-contract'],
     ),
     context(
       'context.product-catalog',
-      '商品目录（Product Catalog）',
+      'Product Catalog',
+      '商品目录',
       'domain',
       ['thing.inventory'],
     ),
     evidence(
       'evidence.rfp',
-      '询价单（RFP）',
+      'RFP',
+      '询价单',
       'other_evidence',
       'context.product-sourcing',
       [timestamp('occurrence', 'created_at', '创建时间', '采购方创建')],
     ),
     evidence(
       'evidence.procurement-contract',
-      '商品采购协议（Procurement Contract）',
+      'Procurement Contract',
+      '商品采购协议',
       'contract',
       'context.product-procurement',
       [timestamp('occurrence', 'signed_at', '签署时间', '双方签署')],
@@ -184,11 +200,12 @@ export const createFixtureDocument = (): DomainModelDocument => ({
         roleRefs: ['role.buyer', 'role.supplier'],
       },
     ),
-    role('role.buyer', '采购方（Buyer）', 'context.product-procurement'),
-    role('role.supplier', '供应方（Supplier）', 'context.product-procurement'),
+    role('role.buyer', 'Buyer', '采购方', 'context.product-procurement'),
+    role('role.supplier', 'Supplier', '供应方', 'context.product-procurement'),
     evidence(
       'evidence.delivery-request',
-      '交付请求（Delivery Request）',
+      'Delivery Request',
+      '交付请求',
       'fulfillment_request',
       'context.product-procurement',
       [
@@ -210,7 +227,8 @@ export const createFixtureDocument = (): DomainModelDocument => ({
     ),
     evidence(
       'evidence.delivery-confirmation',
-      '交付确认（Delivery Confirmation）',
+      'Delivery Confirmation',
+      '交付确认',
       'fulfillment_confirmation',
       'context.product-procurement',
       [timestamp('occurrence', 'confirmed_at', '确认时间', '采购方确认')],
@@ -218,19 +236,21 @@ export const createFixtureDocument = (): DomainModelDocument => ({
     ),
     evidence(
       'evidence.delivery-note',
-      '签收单（Delivery Note）',
+      'Delivery Note',
+      '签收单',
       'other_evidence',
       'context.product-procurement',
       [timestamp('occurrence', 'created_at', '创建时间', '供应方出具')],
     ),
-    party('participant.buyer', '采购方企业（Buyer Org）'),
-    party('participant.supplier', '供应方企业（Supplier Org）'),
+    party('participant.buyer', 'Buyer Org', '采购方企业'),
+    party('participant.supplier', 'Supplier Org', '供应方企业'),
     {
       type: 'entity',
       id: 'participant.product',
       category: 'participant',
       kind: 'thing',
-      label: '商品（Product）',
+      name: 'Product',
+      label: '商品',
       contextRef: 'context.product-catalog',
     },
     {
@@ -238,7 +258,8 @@ export const createFixtureDocument = (): DomainModelDocument => ({
       id: 'thing.inventory',
       category: 'participant',
       kind: 'thing',
-      label: '库存（Inventory）',
+      name: 'Inventory',
+      label: '库存',
       contextRef: 'context.product-catalog',
       attributes: [
         {

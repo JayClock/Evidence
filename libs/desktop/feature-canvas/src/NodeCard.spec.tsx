@@ -78,7 +78,7 @@ describe('business card summaries', () => {
       target: { entityRef: request.id, attribute: 'amount' },
     });
     const summary = summarizeCards(document).get(request.id)!;
-    expect(summary.responsibility).toBe('供应方（Supplier）');
+    expect(summary.responsibility).toBe('供应方');
     expect(summary.attributes.map(({ label }) => label)).toEqual([
       '开始时间',
       '截止时间',
@@ -99,10 +99,8 @@ describe('business card summaries', () => {
     const summaries = summarizeCards(document);
 
     expect(summaries.get('evidence.request')!.partyBadge).toEqual({
-      participants: [
-        { id: 'participant.supplier', label: '供应方企业（Supplier Org）' },
-      ],
-      label: '供应方企业（Supplier Org）',
+      participants: [{ id: 'participant.supplier', label: '供应方企业' }],
+      label: '供应方企业',
       total: 1,
     });
     // A contract states both sides by its roles; a badge would name only one.
@@ -117,7 +115,8 @@ describe('business card summaries', () => {
       id: 'participant.supplier-agent',
       category: 'participant',
       kind: 'party',
-      label: '供应方代理（Supplier Agent）',
+      name: 'Supplier Agent',
+      label: '供应方代理',
     });
     document.relationships.push({
       type: 'relationship',
@@ -130,7 +129,7 @@ describe('business card summaries', () => {
 
     const badge = summarizeCards(document).get('evidence.request')!.partyBadge!;
 
-    expect(badge.label).toBe('供应方企业（Supplier Org）');
+    expect(badge.label).toBe('供应方企业');
     expect(badge.total).toBe(2);
     expect(badge.participants.map(({ id }) => id)).toEqual([
       'participant.supplier',
@@ -171,6 +170,7 @@ describe('NodeCard modes', () => {
           type: 'entity',
           category: 'evidence',
           id: 'draft',
+          name: 'Draft',
           label: '草稿',
           kind,
         }),
@@ -185,6 +185,7 @@ describe('NodeCard modes', () => {
       kind: 'other_evidence',
       stage: 'fulfillment',
       id: 'evidence.payment',
+      name: 'Payment Voucher',
       label: '付款凭证',
       attributes: [
         {
@@ -294,6 +295,7 @@ describe('NodeCard modes', () => {
       category: 'role',
       kind: 'evidence',
       id: 'socket',
+      name: 'Voucher',
       label: '凭单',
       contextRef: 'context.procurement',
     });
@@ -339,6 +341,7 @@ describe('NodeCard modes', () => {
       category: 'participant',
       kind: 'thing',
       domainRole: 'calculator',
+      name: 'Penalty Interest Calculation',
       label: '罚息测算',
       attributes: [
         {
@@ -443,10 +446,9 @@ describe('NodeCard modes', () => {
     };
     const { rerender } = render(<NodeCard {...props} viewMode="standard" />);
     const card = screen.getByRole('button', {
-      name: '交付请求（Delivery Request）（履约请求）',
+      name: '交付请求（履约请求）',
     });
-    const roleBadge =
-      within(card).getByLabelText('责任角色：供应方（Supplier）');
+    const roleBadge = within(card).getByLabelText('责任角色：供应方');
     expect(roleBadge).toHaveClass('absolute', 'right-1');
     expect(roleBadge).toHaveStyle({
       backgroundColor: '#fef3c7',
@@ -464,9 +466,9 @@ describe('NodeCard modes', () => {
     expect(interval.firstElementChild).toHaveStyle({
       backgroundColor: '#e84c6f',
     });
-    expect(
-      within(card).getByLabelText('当事人：供应方企业（Supplier Org）'),
-    ).toHaveTextContent('供应方企业（Supplier Org）');
+    expect(within(card).getByLabelText('当事人：供应方企业')).toHaveTextContent(
+      '供应方企业',
+    );
     expect(
       within(card).getByText('时间：开始时间 → 截止时间'),
     ).toBeInTheDocument();
@@ -485,12 +487,12 @@ describe('NodeCard modes', () => {
       <NodeCard {...props} node={compact} viewMode="simplified" selected />,
     );
     expect(screen.queryByText('规则 1')).toBeNull();
-    expect(
-      screen.getByLabelText('责任角色：供应方（Supplier）'),
-    ).toBeInTheDocument();
-    expect(
-      screen.getByLabelText('当事人：供应方企业（Supplier Org）'),
-    ).toHaveClass('absolute', 'bottom-1', 'left-1');
+    expect(screen.getByLabelText('责任角色：供应方')).toBeInTheDocument();
+    expect(screen.getByLabelText('当事人：供应方企业')).toHaveClass(
+      'absolute',
+      'bottom-1',
+      'left-1',
+    );
     expect(card).not.toHaveTextContent(
       /<request>|evidence\.request|started_at|expired_at|CEL/,
     );

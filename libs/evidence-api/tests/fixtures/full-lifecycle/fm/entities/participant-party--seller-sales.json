@@ -3,5 +3,6 @@
   "id": "party.seller-sales",
   "category": "participant",
   "kind": "party",
+  "name": "Sales Representative",
   "label": "乙方销售"
 }

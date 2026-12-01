@@ -15,15 +15,15 @@ const BLUEPRINT = `| 阶段 | 业务凭证 | 凭证类型 | 当事人 |
 const REPLY = `\`\`\`json
 {
   "modelName": "云服务采购",
-  "contexts": [{ "id": "context.contract", "label": "合约上下文", "kind": "contract", "rootRefs": ["contract.cloud"] }],
-  "participants": [{ "id": "party.buyer", "label": "买方", "kind": "party" }],
+  "contexts": [{ "id": "context.contract", "name": "Main Agreement", "label": "合约上下文", "kind": "contract", "rootRefs": ["contract.cloud"] }],
+  "participants": [{ "id": "party.buyer", "name": "Buyer", "label": "买方", "kind": "party" }],
   "roles": [
-    { "id": "role.buyer", "label": "买方", "kind": "party", "contextRef": "context.contract" },
-    { "id": "role.seller", "label": "卖方", "kind": "party", "contextRef": "context.contract" }
+    { "id": "role.buyer", "name": "Buyer", "label": "买方", "kind": "party", "contextRef": "context.contract" },
+    { "id": "role.seller", "name": "Seller", "label": "卖方", "kind": "party", "contextRef": "context.contract" }
   ],
   "things": [],
   "evidences": [
-    { "id": "contract.cloud", "label": "云服务采购协议", "kind": "contract", "contextRef": "context.contract", "roleRefs": ["role.buyer", "role.seller"] }
+    { "id": "contract.cloud", "name": "Cloud Procurement Agreement", "label": "云服务采购协议", "kind": "contract", "contextRef": "context.contract", "roleRefs": ["role.buyer", "role.seller"] }
   ],
   "fulfillmentPairs": [],
   "breachCompensations": [],

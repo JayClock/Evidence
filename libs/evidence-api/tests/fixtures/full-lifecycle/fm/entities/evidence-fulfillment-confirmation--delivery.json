@@ -3,6 +3,7 @@
   "id": "confirmation.delivery",
   "category": "evidence",
   "kind": "fulfillment_confirmation",
+  "name": "Shipment Confirmation",
   "label": "发货确认",
   "contextRef": "context.product-procurement",
   "responsibleRoleRef": "role.seller",

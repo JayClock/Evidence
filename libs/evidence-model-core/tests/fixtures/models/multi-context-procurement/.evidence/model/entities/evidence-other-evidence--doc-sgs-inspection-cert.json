@@ -5,7 +5,8 @@
   "kind": "other_evidence",
   "contextRef": "ctx-main-procurement",
   "responsibleRoleRef": "role-seller",
-  "label": "SGS 技术检验证书备案（Inspection Certificate Filing）",
+  "name": "SGS Inspection Certificate Filing",
+  "label": "通标技术检验证书备案",
   "attributes": [
     {
       "name": "passed_safety_checks",

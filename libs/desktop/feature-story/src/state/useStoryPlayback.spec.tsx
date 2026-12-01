@@ -574,7 +574,7 @@ describe('story playback', () => {
         expectedItems: [
           {
             id: 'evidence.confirmation',
-            label: '交付确认（Delivery Confirmation）',
+            label: '交付确认',
             kind: 'confirmation',
           },
         ],

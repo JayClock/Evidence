@@ -92,11 +92,13 @@ describe('draft mutations', () => {
         contextRef: 'context.procurement',
         request: {
           id: 'request.refund',
+          name: 'Refund Request',
           label: '退款请求',
           responsibleRoleRef: 'role.buyer',
         },
         confirmation: {
           id: 'confirmation.refund',
+          name: 'Refund Confirmation',
           label: '退款确认',
           responsibleRoleRef: 'role.seller',
         },
@@ -118,8 +120,16 @@ describe('draft mutations', () => {
     expect(() =>
       produceWithPatches(document, (draft) => {
         isolateDomainCalculatorMutator(draft, {
-          context: { id: 'context.calculation', label: '计算' },
-          calculator: { id: 'thing.calculator', label: '计算器' },
+          context: {
+            id: 'context.calculation',
+            name: 'Calculation',
+            label: '计算',
+          },
+          calculator: {
+            id: 'thing.calculator',
+            name: 'Calculator',
+            label: '计算器',
+          },
           host: {
             ref: 'contract.procurement',
             attribute: {

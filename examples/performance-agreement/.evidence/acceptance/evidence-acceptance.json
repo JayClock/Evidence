@@ -37,7 +37,7 @@
             "ref": "credit-quarter-and-year#agree",
             "responseSchema": {
               "additionalProperties": false,
-              "description": "签署年度绩效承诺书（Annual Performance Agreement），双方权责自此成立",
+              "description": "签署年度绩效承诺书，双方权责自此成立",
               "examples": [
                 {
                   "_links": {
@@ -162,7 +162,7 @@
             "ref": "credit-quarter-and-year#annual",
             "responseSchema": {
               "additionalProperties": false,
-              "description": "发起年度指标申请（Annual Target Request），开启一个有截止时间的履约窗口",
+              "description": "发起年度指标申请，开启一个有截止时间的履约窗口",
               "examples": [
                 {
                   "_links": {
@@ -280,7 +280,7 @@
             "ref": "credit-quarter-and-year#quarter",
             "responseSchema": {
               "additionalProperties": false,
-              "description": "发起季度指标申请（Quarterly Target Request），开启一个有截止时间的履约窗口",
+              "description": "发起季度指标申请，开启一个有截止时间的履约窗口",
               "examples": [
                 {
                   "_links": {
@@ -757,7 +757,7 @@
             "ref": "credit-quarter-and-year#review",
             "responseSchema": {
               "additionalProperties": false,
-              "description": "发起季度复核申请（Quarterly Review Request），开启一个有截止时间的履约窗口",
+              "description": "发起季度复核申请，开启一个有截止时间的履约窗口",
               "examples": [
                 {
                   "_links": {

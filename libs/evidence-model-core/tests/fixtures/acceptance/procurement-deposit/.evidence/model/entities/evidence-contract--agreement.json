@@ -4,7 +4,8 @@
   "category": "evidence",
   "kind": "contract",
   "contextRef": "context.procurement",
-  "label": "Agreement",
+  "name": "Agreement",
+  "label": "采购协议",
   "roleRefs": [
     "role.buyer",
     "role.seller"

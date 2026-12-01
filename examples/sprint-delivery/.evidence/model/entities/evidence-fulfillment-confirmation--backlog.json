@@ -3,7 +3,8 @@
   "id": "confirmation.backlog",
   "category": "evidence",
   "kind": "fulfillment_confirmation",
-  "label": "代办清单确认（Backlog Confirmation）",
+  "name": "Backlog Confirmation",
+  "label": "代办清单确认",
   "contextRef": "context.sprint-plan",
   "responsibleRoleRef": "role.development-team",
   "attributes": [

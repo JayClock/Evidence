@@ -96,6 +96,7 @@ describe('business topology', () => {
         id: 'rfp.purchase',
         category: 'evidence',
         kind: 'rfp',
+        name: 'Inquiry',
         label: '询价',
       },
       {
@@ -103,6 +104,7 @@ describe('business topology', () => {
         id: 'rfp.open',
         category: 'evidence',
         kind: 'rfp',
+        name: 'Open Inquiry',
         label: '待答复询价',
       },
       ...['proposal.first', 'proposal.second'].map((id) => ({
@@ -110,6 +112,7 @@ describe('business topology', () => {
         id,
         category: 'evidence' as const,
         kind: 'proposal' as const,
+        name: 'Quotation',
         label: '报价',
       })),
       {
@@ -117,6 +120,7 @@ describe('business topology', () => {
         id: 'role.payment-capability',
         category: 'role',
         kind: 'evidence',
+        name: 'Payment Processing',
         label: '付款能力',
         contextRef: 'context.procurement',
       },
@@ -154,8 +158,16 @@ describe('business topology', () => {
       condition: '未按期付款',
       outcome: {
         kind: 'compensation_pair',
-        request: { id: 'request.fee', label: '支付滞纳金' },
-        confirmation: { id: 'confirmation.fee', label: '滞纳金到账' },
+        request: {
+          id: 'request.fee',
+          name: 'Late Fee Payment',
+          label: '支付滞纳金',
+        },
+        confirmation: {
+          id: 'confirmation.fee',
+          name: 'Late Fee Receipt',
+          label: '滞纳金到账',
+        },
       },
     });
     recordBreachOutcomeMutator(model, {
@@ -164,7 +176,11 @@ describe('business topology', () => {
       outcome: {
         kind: 'terminal_escalation',
         remedyKind: 'lawsuit',
-        handoff: { id: 'evidence.handoff', label: '移交诉讼' },
+        handoff: {
+          id: 'evidence.handoff',
+          name: 'Litigation Referral',
+          label: '移交诉讼',
+        },
       },
     });
     expect(strictValidateDomainModel(model).issues).toEqual([]);

@@ -3,7 +3,7 @@
   "$id": "https://jayclock.dev/fm/v7/entity.schema.json",
   "title": "Business model entity",
   "type": "object",
-  "required": ["type", "id", "category", "label"],
+  "required": ["type", "id", "category", "name", "label"],
   "properties": {
     "type": { "const": "entity" },
     "id": { "$ref": "#/$defs/id" },
@@ -12,7 +12,18 @@
     },
     "kind": { "type": "string", "minLength": 1 },
     "stage": { "enum": ["rfp", "proposal", "contract", "fulfillment"] },
-    "label": { "type": "string", "minLength": 1 },
+    "name": {
+      "type": "string",
+      "minLength": 1,
+      "pattern": "\\S",
+      "description": "English business name of the entity."
+    },
+    "label": {
+      "type": "string",
+      "minLength": 1,
+      "pattern": "\\S",
+      "description": "Chinese business display name of the entity."
+    },
     "aliases": {
       "type": "array",
       "items": { "type": "string", "minLength": 1 },

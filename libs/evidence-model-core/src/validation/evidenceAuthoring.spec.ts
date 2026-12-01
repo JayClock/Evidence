@@ -18,16 +18,22 @@ import {
 
 const evidence = (
   kind: EvidenceEntityAST['kind'],
+  name: string,
   label: string,
 ): EvidenceEntityAST => ({
   type: 'entity',
   category: 'evidence',
   id: `evidence.${kind.replaceAll('_', '-')}`,
   kind,
+  name,
   label,
 });
 
-const receipt = evidence('fulfillment_confirmation', '付款确认');
+const receipt = evidence(
+  'fulfillment_confirmation',
+  'Payment Confirmation',
+  '付款确认',
+);
 
 const reload = (document: ReturnType<typeof createEmptyDomainModel>) =>
   parseModelSourceFiles(serializeDomainModel(document), { validate: true });
@@ -36,9 +42,9 @@ describe('evidence-first authoring', () => {
   it('persists the four lifecycle kinds and supports undo back to an empty model', () => {
     const empty = createEmptyDomainModel();
     const nodes = [
-      evidence('rfp', '询价'),
-      evidence('proposal', '报价'),
-      evidence('contract', '口头合同'),
+      evidence('rfp', 'Inquiry', '询价'),
+      evidence('proposal', 'Quotation', '报价'),
+      evidence('contract', 'Oral Agreement', '口头合同'),
       receipt,
     ];
     const session = createModelSession({
@@ -67,7 +73,7 @@ describe('evidence-first authoring', () => {
       keyData: true,
     };
     const paymentRequest = {
-      ...evidence('fulfillment_request', '收款主张'),
+      ...evidence('fulfillment_request', 'Payment Claim', '收款主张'),
       attributes: [{ ...amount, source: { kind: 'request-input' as const } }],
     };
     const session = createModelSession({
@@ -220,6 +226,7 @@ describe('evidence-first authoring', () => {
         category: 'context',
         kind: 'contract',
         id,
+        name: 'Sales',
         label: '销售',
       },
       { ...receipt, contextRef: id },

@@ -3,6 +3,7 @@
   "id": "thing.product",
   "category": "participant",
   "kind": "thing",
+  "name": "Product",
   "label": "商品",
   "contextRef": "context.product-catalog",
   "attributes": [

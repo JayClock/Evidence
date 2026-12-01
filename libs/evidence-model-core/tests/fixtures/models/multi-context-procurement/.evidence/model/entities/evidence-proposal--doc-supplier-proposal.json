@@ -5,7 +5,8 @@
   "kind": "proposal",
   "contextRef": "ctx-sourcing",
   "responsibleRoleRef": "role-seller",
-  "label": "顶峰数控智能制造装备竞标技术报价单（Apex Bid Proposal）",
+  "name": "Apex Bid Proposal",
+  "label": "顶峰数控智能制造装备竞标技术报价单",
   "attributes": [
     {
       "name": "quoted_total_price",

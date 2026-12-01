@@ -3,7 +3,8 @@
   "id": "contract.performance-agreement",
   "category": "evidence",
   "kind": "contract",
-  "label": "业绩责任与分成协议（Performance Agreement）",
+  "name": "Performance Agreement",
+  "label": "业绩责任与分成协议",
   "contextRef": "context.performance",
   "roleRefs": [
     "role.account-owner",

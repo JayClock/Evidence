@@ -3,5 +3,6 @@
   "id": "party-buyer-corp",
   "category": "participant",
   "kind": "party",
-  "label": "领航智能装备（Leadtech Corp）"
+  "name": "Leadtech Corp",
+  "label": "领航智能装备"
 }

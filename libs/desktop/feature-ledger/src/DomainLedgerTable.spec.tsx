@@ -66,8 +66,10 @@ describe('DomainLedgerTable', () => {
     ]);
     const row = rowFor('evidence.contract');
     expect(row).toHaveAttribute('data-selected', 'true');
+    expect(row).toHaveTextContent('采购协议');
+    expect(row).not.toHaveTextContent('Procurement Contract');
     expect(within(row).getByTitle('context.procurement')).toHaveTextContent(
-      '商品采购（Procurement）',
+      '商品采购',
     );
     expect(row).toHaveTextContent('1 个字段');
     expect(within(row).getByText('合同时间')).toBeVisible();
@@ -85,6 +87,9 @@ describe('DomainLedgerTable', () => {
     });
     fireEvent.click(screen.getByRole('radio', { name: '凭证 (3)' }));
     expect(screen.getAllByRole('rowheader')).toHaveLength(3);
+    fireEvent.change(search, { target: { value: 'Procurement Contract' } });
+    expect(screen.getAllByRole('rowheader')).toHaveLength(1);
+    expect(rowFor('evidence.contract')).toBeVisible();
     fireEvent.change(search, { target: { value: '合同时间' } });
     expect(screen.getAllByRole('rowheader')).toHaveLength(1);
     fireEvent.change(search, { target: { value: 'SIGNED_AT <' } });

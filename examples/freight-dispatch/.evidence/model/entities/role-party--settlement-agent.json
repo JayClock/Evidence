@@ -3,6 +3,7 @@
   "id": "role.settlement-agent",
   "category": "role",
   "kind": "party",
-  "label": "结算开票方（Settlement Agent）",
+  "name": "Settlement Agent",
+  "label": "结算开票方",
   "contextRef": "context.freight-settlement"
 }

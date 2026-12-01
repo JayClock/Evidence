@@ -3,22 +3,21 @@ import {
   AttributeASTSchema,
   DomainComponentRoleSchema,
   FulfillmentActionSchema,
+  NamedEntitySchema,
 } from '../ast/entity.js';
 import { CelVariableNameSchema, DomainIdSchema } from '../ast/id.js';
 import { RuleBindingSchema } from '../ast/rule.js';
 import { ValueTypeSchema } from '../ast/values.js';
 
 /** Operator intentions omit generated times/rules; both agent transports use these. */
-const namedObject = z
+const namedRule = z
   .object({ id: DomainIdSchema, label: z.string().min(1) })
   .strict();
-const moment = namedObject
-  .extend({
-    responsibleRoleRef: DomainIdSchema.describe(
-      '责任角色 ID，必须是根合同绑定的当事人角色。',
-    ),
-  })
-  .strict();
+const moment = NamedEntitySchema.extend({
+  responsibleRoleRef: DomainIdSchema.describe(
+    '责任角色 ID，必须是根合同绑定的当事人角色。',
+  ),
+}).strict();
 const request = moment
   .extend({
     fulfillmentAction: FulfillmentActionSchema.optional().describe(
@@ -31,12 +30,10 @@ const request = moment
       .describe('约定履约窗口，例如 7 个工作日。'),
   })
   .strict();
-const proof = namedObject
-  .extend({
-    responsibleRoleRef:
-      DomainIdSchema.optional().describe('出具证明的角色，缺省与确认方一致。'),
-  })
-  .strict();
+const proof = NamedEntitySchema.extend({
+  responsibleRoleRef:
+    DomainIdSchema.optional().describe('出具证明的角色，缺省与确认方一致。'),
+}).strict();
 
 export const FulfillmentPairIntentSchema = z
   .object({
@@ -54,7 +51,7 @@ export const RoleifyConfirmationIntentSchema = z
     providerConfirmationRef:
       DomainIdSchema.describe('另一合同中已有的履约确认。'),
     socket: z.discriminatedUnion('mode', [
-      namedObject.extend({ mode: z.literal('create') }).strict(),
+      NamedEntitySchema.extend({ mode: z.literal('create') }).strict(),
       z.object({ mode: z.literal('reuse'), ref: DomainIdSchema }).strict(),
     ]),
   })
@@ -68,15 +65,13 @@ export const DomainCalculatorIntentSchema = z
     host: z
       .object({ ref: DomainIdSchema, attribute: AttributeASTSchema })
       .strict(),
-    context: namedObject,
-    calculator: namedObject
-      .extend({
-        role: DomainComponentRoleSchema.optional(),
-        meaning: z.string().min(1).optional(),
-        attributes: z.array(AttributeASTSchema).optional(),
-      })
-      .strict(),
-    rule: namedObject
+    context: NamedEntitySchema,
+    calculator: NamedEntitySchema.extend({
+      role: DomainComponentRoleSchema.optional(),
+      meaning: z.string().min(1).optional(),
+      attributes: z.array(AttributeASTSchema).optional(),
+    }).strict(),
+    rule: namedRule
       .extend({
         description: z.string().min(1),
         expression: z

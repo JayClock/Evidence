@@ -34,7 +34,8 @@ const domainModel = (): DomainModelDocument => ({
       id: 'context.procurement',
       category: 'context',
       kind: 'contract',
-      label: '采购（Procurement）',
+      name: 'Procurement',
+      label: '采购',
       rootRefs: ['evidence.contract'],
     },
     {
@@ -42,7 +43,8 @@ const domainModel = (): DomainModelDocument => ({
       id: 'evidence.contract',
       category: 'evidence',
       kind: 'contract',
-      label: '采购协议（Procurement Contract）',
+      name: 'Procurement Contract',
+      label: '采购协议',
       contextRef: 'context.procurement',
       attributes: [
         {
@@ -158,7 +160,7 @@ describe('projectStore', () => {
       ...document,
       entities: document.entities.map((entity) =>
         entity.id === 'evidence.contract'
-          ? { ...entity, label: '采购合同（Procurement Contract）' }
+          ? { ...entity, label: '采购合同' }
           : entity,
       ),
     };
@@ -185,7 +187,7 @@ describe('projectStore', () => {
         'utf8',
       );
 
-      expect(contents).toContain('采购合同（Procurement Contract）');
+      expect(contents).toContain('采购合同');
     }
   });
 

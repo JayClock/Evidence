@@ -5,7 +5,8 @@
   "kind": "fulfillment_confirmation",
   "contextRef": "ctx-main-procurement",
   "responsibleRoleRef": "role-buyer",
-  "label": "首期预付款到账回执登记（Advance Payment Receipt Filing）",
+  "name": "Advance Payment Receipt Filing",
+  "label": "首期预付款到账回执登记",
   "attributes": [
     {
       "name": "confirmed_amount",

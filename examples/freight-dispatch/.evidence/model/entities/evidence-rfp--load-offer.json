@@ -3,7 +3,8 @@
   "id": "rfp.load-offer",
   "category": "evidence",
   "kind": "rfp",
-  "label": "货源询价单（Load RFP）",
+  "name": "Load RFP",
+  "label": "货源询价单",
   "contextRef": "context.freight-matching",
   "responsibleRoleRef": "role.shipper",
   "attributes": [

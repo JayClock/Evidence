@@ -104,6 +104,7 @@ describe('phase 3 control loop', () => {
       id: 'party.auditor',
       category: 'participant',
       kind: 'party',
+      name: 'Auditor',
       label: '审计员',
     };
 

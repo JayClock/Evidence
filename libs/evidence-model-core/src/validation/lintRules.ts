@@ -45,20 +45,6 @@ const ANTHROPOMORPHIC_SUFFIXES: readonly string[] = [
   '师',
   '官',
   '者',
-  '专员',
-  '计算器',
-  '检查器',
-  '判定器',
-  '规则器',
-  'calculator',
-  'checker',
-  'evaluator',
-  'inspector',
-  'validator',
-  'assessor',
-  'resolver',
-  'pricer',
-  'engine',
 ];
 
 /**
@@ -80,31 +66,17 @@ const IMPLEMENTATION_SUFFIXES: readonly {
   { suffix: '核算', replacement: '核算员' },
 ];
 
-/** The noun a component name is built on, with any existing suffix removed. */
-const stemOf = (label: string): string => {
-  const trimmed = label.trim();
-  const suffix = ANTHROPOMORPHIC_SUFFIXES.find(
-    (candidate) =>
-      candidate.length < trimmed.length && trimmed.endsWith(candidate),
-  );
-
-  return suffix === undefined ? trimmed : trimmed.slice(0, -suffix.length);
-};
-
 /** A rename that keeps the business noun and fixes only the tail. */
 const suggestionFor = (label: string): string => {
-  const trimmed = label.trim();
   const implementation = IMPLEMENTATION_SUFFIXES.find((candidate) =>
-    trimmed.endsWith(candidate.suffix),
+    label.endsWith(candidate.suffix),
   );
 
   if (implementation !== undefined) {
-    return `${trimmed.slice(0, -implementation.suffix.length)}${implementation.replacement}`;
+    return `${label.slice(0, -implementation.suffix.length)}${implementation.replacement}`;
   }
 
-  const stem = stemOf(trimmed);
-
-  return stem === '' ? `${trimmed}器` : `${stem}器`;
+  return `${label}器`;
 };
 
 /**
@@ -129,13 +101,7 @@ export const auditDomainComponentNaming = (
 ): ModelAdvisory[] =>
   model.entities.filter(isNamedActor).flatMap((entity) => {
     const label = entity.label.trim();
-    const lowerCase = label.toLowerCase();
-    const named = ANTHROPOMORPHIC_SUFFIXES.some(
-      (suffix) =>
-        label.endsWith(suffix) || lowerCase.endsWith(suffix.toLowerCase()),
-    );
-
-    if (named) {
+    if (ANTHROPOMORPHIC_SUFFIXES.some((suffix) => label.endsWith(suffix))) {
       return [];
     }
 

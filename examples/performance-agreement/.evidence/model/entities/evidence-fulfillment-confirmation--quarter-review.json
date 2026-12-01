@@ -3,7 +3,8 @@
   "id": "confirmation.quarter-review",
   "category": "evidence",
   "kind": "fulfillment_confirmation",
-  "label": "季度复核回执（Quarterly Review Receipt）",
+  "name": "Quarterly Review Receipt",
+  "label": "季度复核回执",
   "contextRef": "context.performance-contract",
   "responsibleRoleRef": "role.goal-owner",
   "attributes": [

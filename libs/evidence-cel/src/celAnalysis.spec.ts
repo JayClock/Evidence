@@ -5,7 +5,7 @@ import { analyzeCelExpression, type CelCandidate } from './celAnalysis.js';
 const candidates: readonly CelCandidate[] = [
   {
     alias: 'request',
-    label: '发货请求（Shipment Request）',
+    label: '发货请求',
     ref: 'evidence.request',
     attributes: [
       { name: 'quantity', label: '数量（Quantity）', valueType: 'int' },
@@ -14,7 +14,7 @@ const candidates: readonly CelCandidate[] = [
   },
   {
     alias: 'confirmations',
-    label: '交付确认（Delivery Confirmation）',
+    label: '交付确认',
     ref: 'evidence.confirmation',
     cardinality: 'many',
     attributes: [{ name: 'confirmed_at', label: '确认时间（Confirmed At）' }],

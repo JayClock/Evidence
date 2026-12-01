@@ -3,6 +3,7 @@
   "id": "context.content-subscription",
   "category": "context",
   "kind": "contract",
+  "name": "Content Subscription",
   "label": "订阅者订阅合同上下文",
   "rootRefs": ["contract.content-subscription"]
 }

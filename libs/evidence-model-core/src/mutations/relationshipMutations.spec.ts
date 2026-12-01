@@ -66,20 +66,22 @@ describe('createRelationshipMutator', () => {
       category: 'context',
       kind: 'contract',
       id: 'context.external',
-      label: 'External',
+      name: 'External',
+      label: '外部业务',
     });
-    for (const kind of [
-      'context',
-      'evidence',
-      'domain',
-      'third_party',
+    for (const [kind, name, label] of [
+      ['context', 'Payment Service', '支付服务'],
+      ['evidence', 'Payment Receipt', '付款回执'],
+      ['domain', 'Price Assessment', '价格评估'],
+      ['third_party', 'Auditor', '审计员'],
     ] as const) {
       document.entities.push({
         type: 'entity',
         category: 'role',
         kind,
         id: `role.${kind.replace('_', '-')}`,
-        label: kind,
+        name,
+        label,
         contextRef: 'context.external',
       });
     }
@@ -123,7 +125,8 @@ describe('createRelationshipMutator', () => {
       category: 'evidence',
       kind: 'other_evidence',
       id: 'evidence.external',
-      label: 'External',
+      name: 'External',
+      label: '外部业务',
       contextRef: 'context.external',
     });
     expectCode(
@@ -149,7 +152,8 @@ describe('createRelationshipMutator', () => {
         category: 'evidence',
         kind: 'other_evidence',
         id: sourceRef,
-        label: 'Proof',
+        name: 'Proof',
+        label: '证明',
         contextRef: 'context.external',
       });
       const local = relation({ kind: 'references', sourceRef, targetRef });
@@ -253,6 +257,7 @@ describe('createRelationshipMutator', () => {
       id: 'contract.other',
       category: 'evidence',
       kind: 'contract',
+      name: 'Supplemental Agreement',
       label: '补充协议',
       contextRef: 'context.procurement',
       roleRefs: ['role.buyer', 'role.seller'],

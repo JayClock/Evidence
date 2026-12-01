@@ -45,6 +45,16 @@ export const uniqueId = (
   return id;
 };
 
+/** Deterministic readers can supply a stable English name even for Chinese-only prose. */
+export const draftEntityName = (id: string, name?: string): string => {
+  if (name?.trim()) return name.trim();
+  const slug = id.slice(id.indexOf('.') + 1);
+  return (/[a-z]/i.test(slug) ? slug : id)
+    .split(/[.-]/)
+    .map((word) => word.charAt(0).toUpperCase() + word.slice(1))
+    .join(' ');
+};
+
 /**
  * Id prefix a draft evidence gets.
  *

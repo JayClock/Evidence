@@ -3,7 +3,8 @@
   "id": "context.freight-matching",
   "category": "context",
   "kind": "pre_contract",
-  "label": "货源撮合询价（Freight Matching）",
+  "name": "Freight Matching",
+  "label": "货源撮合询价",
   "parentContextRef": "context.waybill-fulfillment",
   "rootRefs": [
     "rfp.load-offer"

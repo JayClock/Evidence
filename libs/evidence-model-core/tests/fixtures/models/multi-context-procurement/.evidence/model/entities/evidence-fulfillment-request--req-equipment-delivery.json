@@ -6,7 +6,8 @@
   "fulfillmentAction": "完成整机出厂与航运交付",
   "contextRef": "ctx-main-procurement",
   "responsibleRoleRef": "role-buyer",
-  "label": "整机出厂及航运交付催告请求（Equipment Factory Dispatch Request）",
+  "name": "Equipment Factory Dispatch Request",
+  "label": "整机出厂及航运交付催告请求",
   "attributes": [
     {
       "name": "shipped_units_count",

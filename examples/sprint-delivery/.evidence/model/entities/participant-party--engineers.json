@@ -3,5 +3,6 @@
   "id": "party.engineers",
   "category": "participant",
   "kind": "party",
-  "label": "工程小组（Engineering Group）"
+  "name": "Engineering Group",
+  "label": "工程小组"
 }

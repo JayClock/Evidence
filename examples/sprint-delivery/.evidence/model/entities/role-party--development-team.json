@@ -3,6 +3,7 @@
   "id": "role.development-team",
   "category": "role",
   "kind": "party",
-  "label": "研发团队（Development Team）",
+  "name": "Development Team",
+  "label": "研发团队",
   "contextRef": "context.sprint-plan"
 }
