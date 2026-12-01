@@ -13,6 +13,7 @@ import {
   entitySignature,
   isContractContext,
   isContractEntity,
+  isFulfillmentConfirmation,
   isFulfillmentRequest,
 } from '@evidence-poc/evidence-schema';
 
@@ -185,6 +186,17 @@ export const fulfillmentResults = (
 const scopedFulfillmentResults = (graph: DomainGraph, requestId: string) => {
   const request = graph.getEntity(requestId);
   if (!isFulfillmentRequest(request)) return { confirmations: [], roles: [] };
+  // A directly cited branch receipt also satisfies scope completeness. Only primary
+  // references extend its confirmation chain or close a request through a socket.
+  const branchReceipts = graph
+    .incoming(requestId)
+    .filter(
+      (edge) =>
+        edge.kind === 'references' &&
+        (edge.flowKind ?? 'primary') !== 'primary' &&
+        isFulfillmentConfirmation(graph.getEntity(edge.sourceRef)),
+    )
+    .map((edge) => edge.sourceRef);
   const boundRefs = graph
     .rulesReferencing(requestId)
     .filter(
@@ -200,7 +212,7 @@ const scopedFulfillmentResults = (graph: DomainGraph, requestId: string) => {
   const { confirmations, confirmationRoles } = fulfillmentEndpoints(
     graph,
     request,
-    boundRefs,
+    [...branchReceipts, ...boundRefs],
   );
   const byId = (a: EntityAST, b: EntityAST) =>
     a.id < b.id ? -1 : a.id > b.id ? 1 : 0;

@@ -10,6 +10,7 @@ import {
 
 import { readModelRoot } from '../../tests/support/modelRoot.js';
 import { contractModel, link } from '../../tests/support/contractContexts.js';
+import { createProcurementModel } from '../testing/modelFixture.js';
 import {
   ScopeSelectionError,
   completenessGaps,
@@ -122,6 +123,31 @@ describe('selectScope', () => {
 });
 
 describe('completenessGaps', () => {
+  it('recognizes a direct compensation receipt without traversing a secondary exception edge', () => {
+    const model = createProcurementModel();
+    model.rules = [];
+    const receipt = model.entities.find(
+      ({ id }) => id === 'confirmation.payment',
+    )!;
+    model.entities.push(
+      { ...receipt, id: 'confirmation.posting' },
+      { ...receipt, id: 'confirmation.exception' },
+    );
+    model.relationships = [
+      {
+        ...link(receipt.id, 'request.payment'),
+        flowKind: 'breach_compensation',
+      },
+      link('confirmation.posting', receipt.id),
+      { ...link('confirmation.exception', receipt.id), flowKind: 'escalation' },
+    ];
+    expect(
+      fulfillmentResults(model, 'request.payment').confirmations.map(
+        ({ id }) => id,
+      ),
+    ).toEqual([receipt.id, 'confirmation.posting']);
+  });
+
   it('follows primary confirmation chains from rule-bound results and accepts sockets only in the request direction', () => {
     const model = contractModel('local', 'foreign');
     const request: EvidenceEntityAST = {

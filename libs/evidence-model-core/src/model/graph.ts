@@ -146,11 +146,11 @@ const isPrimaryReference = (edge: RelationshipAST): boolean =>
   edge.kind === 'references' &&
   (edge.flowKind === undefined || edge.flowKind === 'primary');
 
-/** Scope checks can additionally start from results named by the request's rules. */
+/** Scope checks can also start from explicit branch receipts and rule-bound results. */
 export function fulfillmentEndpoints(
   graph: Pick<DomainGraph, 'getEntity' | 'incoming' | 'outgoing'>,
   request: EvidenceEntityAST,
-  boundRefs: readonly string[] = [],
+  additionalRefs: readonly string[] = [],
 ) {
   const confirmations = new Set<EvidenceEntityAST>();
   const roles = new Set<RoleEntityAST>();
@@ -177,7 +177,7 @@ export function fulfillmentEndpoints(
   for (const edge of graph.outgoing(request.id)) {
     if (isPrimaryReference(edge)) collectRole(graph.getEntity(edge.targetRef));
   }
-  for (const ref of boundRefs) {
+  for (const ref of additionalRefs) {
     const target = graph.getEntity(ref);
     if (
       isFulfillmentConfirmation(target) &&
