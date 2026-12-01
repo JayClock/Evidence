@@ -1,0 +1,19 @@
+{
+  "type": "rule",
+  "id": "rule.backlog-request",
+  "kind": "derivation",
+  "label": "认领时记录清单申请编号",
+  "description": "认领时记录清单申请编号",
+  "contextRef": "context.sprint-plan",
+  "bindings": {
+    "request": {
+      "ref": "request.backlog"
+    }
+  },
+  "expression": "request.id",
+  "resultType": "id",
+  "target": {
+    "entityRef": "confirmation.backlog",
+    "attribute": "request_id"
+  }
+}

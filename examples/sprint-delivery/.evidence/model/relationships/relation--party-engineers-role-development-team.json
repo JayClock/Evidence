@@ -1,0 +1,8 @@
+{
+  "type": "relationship",
+  "id": "relation.party.engineers-role.development-team",
+  "kind": "plays_role",
+  "sourceRef": "party.engineers",
+  "targetRef": "role.development-team",
+  "label": "工程小组负责实现用户故事"
+}

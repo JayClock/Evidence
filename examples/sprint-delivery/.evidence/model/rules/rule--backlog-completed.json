@@ -1,0 +1,22 @@
+{
+  "type": "rule",
+  "id": "rule.backlog-completed",
+  "kind": "completion",
+  "label": "已认领的清单须在迭代窗口内完成足量且编号各异的用户故事",
+  "description": "已认领的清单须在迭代窗口内完成足量且编号各异的用户故事",
+  "contextRef": "context.sprint-plan",
+  "bindings": {
+    "request": {
+      "ref": "request.backlog"
+    },
+    "backlog": {
+      "ref": "confirmation.backlog"
+    },
+    "stories": {
+      "ref": "confirmation.user-story",
+      "cardinality": "many"
+    }
+  },
+  "expression": "backlog.request_id == request.id && backlog.confirmed_at >= request.started_at && cel.bind(done, stories.filter(s, s.backlog_id == backlog.id && s.confirmed_at >= backlog.confirmed_at && s.confirmed_at <= request.expired_at), done.size() >= request.required_count && done.all(s, done.exists_one(t, t.story_key == s.story_key)))",
+  "resultType": "bool"
+}

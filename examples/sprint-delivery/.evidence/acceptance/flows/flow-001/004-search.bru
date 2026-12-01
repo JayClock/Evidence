@@ -1,0 +1,37 @@
+meta {
+  name: complete-sprint-stories#search
+  type: http
+  seq: 4
+}
+
+post {
+  url: {{host}}/sprint-plans/{{capture_1_1_1}}/user-stories
+  body: json
+  auth: none
+}
+
+headers {
+  Content-Type: application/json
+  x-evidence-role: role.development-team
+  x-evidence-asof: {{asOf_4}}
+}
+
+body:json {
+  {
+    "id": "complete-sprint-stories-search",
+    "story_key": "SEARCH-12"
+  }
+}
+
+assert {
+  res.status: eq 201
+  res.body?.backlog_id: eq "complete-sprint-stories-committed"
+  res.body?.confirmed_at: eq "2026-05-09T12:00:00Z"
+  res.body?.id: eq "complete-sprint-stories-search"
+  res.body?.story_key: eq "SEARCH-12"
+}
+
+settings {
+  followRedirects: false
+  timeout: 5000
+}

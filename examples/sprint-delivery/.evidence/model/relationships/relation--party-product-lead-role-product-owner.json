@@ -1,0 +1,8 @@
+{
+  "type": "relationship",
+  "id": "relation.party.product-lead-role.product-owner",
+  "kind": "plays_role",
+  "sourceRef": "party.product-lead",
+  "targetRef": "role.product-owner",
+  "label": "产品经理负责迭代验收"
+}

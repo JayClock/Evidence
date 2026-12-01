@@ -1,0 +1,19 @@
+{
+  "type": "rule",
+  "id": "rule.story-backlog",
+  "kind": "derivation",
+  "label": "用户故事登记在已认领的清单下",
+  "description": "用户故事登记在已认领的清单下",
+  "contextRef": "context.sprint-plan",
+  "bindings": {
+    "backlog": {
+      "ref": "confirmation.backlog"
+    }
+  },
+  "expression": "backlog.id",
+  "resultType": "id",
+  "target": {
+    "entityRef": "confirmation.user-story",
+    "attribute": "backlog_id"
+  }
+}

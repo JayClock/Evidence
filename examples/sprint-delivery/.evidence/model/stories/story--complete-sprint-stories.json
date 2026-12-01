@@ -1,0 +1,129 @@
+{
+  "type": "story",
+  "id": "complete-sprint-stories",
+  "title": "一次认领清单，交付两个用户故事",
+  "kind": "primary",
+  "steps": [
+    {
+      "id": "plan",
+      "sequence": 1,
+      "actorRef": "role.product-owner",
+      "activity": "与研发团队签订迭代计划",
+      "workObjectRef": "contract.sprint-plan",
+      "targetActorRef": "role.development-team",
+      "asOf": "2026-05-04T09:00:00Z",
+      "basedOn": [],
+      "values": {
+        "id": "complete-sprint-stories-plan",
+        "sprint_code": "SPR-12",
+        "signed_at": "2026-05-04T09:00:00Z"
+      }
+    },
+    {
+      "id": "backlog",
+      "sequence": 2,
+      "actorRef": "role.product-owner",
+      "activity": "申请交付两个用户故事",
+      "workObjectRef": "request.backlog",
+      "targetActorRef": "role.development-team",
+      "asOf": "2026-05-04T10:00:00Z",
+      "basedOn": [
+        "plan"
+      ],
+      "values": {
+        "id": "complete-sprint-stories-backlog",
+        "required_count": 2,
+        "started_at": "2026-05-04T10:00:00Z",
+        "expired_at": "2026-05-18T10:00:00Z"
+      }
+    },
+    {
+      "id": "committed",
+      "sequence": 3,
+      "actorRef": "role.development-team",
+      "activity": "认领本轮代办清单",
+      "workObjectRef": "confirmation.backlog",
+      "targetActorRef": "role.product-owner",
+      "asOf": "2026-05-04T11:00:00Z",
+      "basedOn": [
+        "backlog"
+      ],
+      "values": {
+        "id": "complete-sprint-stories-committed",
+        "request_id": "complete-sprint-stories-backlog",
+        "confirmed_at": "2026-05-04T11:00:00Z"
+      }
+    },
+    {
+      "id": "search",
+      "sequence": 4,
+      "actorRef": "role.development-team",
+      "activity": "登记已完成的用户故事 SEARCH-12",
+      "workObjectRef": "confirmation.user-story",
+      "targetActorRef": "role.product-owner",
+      "asOf": "2026-05-09T12:00:00Z",
+      "basedOn": [
+        "committed"
+      ],
+      "values": {
+        "id": "complete-sprint-stories-search",
+        "story_key": "SEARCH-12",
+        "backlog_id": "complete-sprint-stories-committed",
+        "confirmed_at": "2026-05-09T12:00:00Z"
+      }
+    },
+    {
+      "id": "save",
+      "sequence": 5,
+      "actorRef": "role.development-team",
+      "activity": "登记已完成的用户故事 SAVE-08",
+      "workObjectRef": "confirmation.user-story",
+      "targetActorRef": "role.product-owner",
+      "asOf": "2026-05-13T12:00:00Z",
+      "basedOn": [
+        "committed"
+      ],
+      "values": {
+        "id": "complete-sprint-stories-save",
+        "story_key": "SAVE-08",
+        "backlog_id": "complete-sprint-stories-committed",
+        "confirmed_at": "2026-05-13T12:00:00Z"
+      }
+    },
+    {
+      "id": "review",
+      "sequence": 6,
+      "actorRef": "role.development-team",
+      "activity": "提交两个用户故事供验收",
+      "workObjectRef": "request.sprint-review",
+      "targetActorRef": "role.product-owner",
+      "asOf": "2026-05-14T10:00:00Z",
+      "basedOn": [
+        "search",
+        "save"
+      ],
+      "values": {
+        "id": "complete-sprint-stories-review",
+        "started_at": "2026-05-14T10:00:00Z",
+        "expired_at": "2026-05-15T10:00:00Z"
+      }
+    },
+    {
+      "id": "accepted",
+      "sequence": 7,
+      "actorRef": "role.product-owner",
+      "activity": "完成迭代验收",
+      "workObjectRef": "confirmation.sprint-review",
+      "targetActorRef": "role.development-team",
+      "asOf": "2026-05-14T11:00:00Z",
+      "basedOn": [
+        "review"
+      ],
+      "values": {
+        "id": "complete-sprint-stories-accepted",
+        "accepted_count": 2,
+        "confirmed_at": "2026-05-14T11:00:00Z"
+      }
+    }
+  ]
+}

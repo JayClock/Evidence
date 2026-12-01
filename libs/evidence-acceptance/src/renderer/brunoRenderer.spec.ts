@@ -141,6 +141,8 @@ it('renders deep equality, literal strings, 202 Location and exact decimal value
 it.each([
   'column-subscription',
   'commodity-rfp',
+  'home-renovation',
+  'sprint-delivery',
   'video-vip-membership',
   'freight-dispatch',
   'performance-agreement',

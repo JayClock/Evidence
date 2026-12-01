@@ -1,0 +1,19 @@
+{
+  "type": "rule",
+  "id": "rule.request.sprint-review-deadline",
+  "kind": "derivation",
+  "label": "验收评审申请自发起起 24 小时有效",
+  "description": "验收评审申请自发起起 24 小时有效",
+  "contextRef": "context.sprint-plan",
+  "bindings": {
+    "self": {
+      "ref": "request.sprint-review"
+    }
+  },
+  "expression": "self.started_at + duration(\"24h\")",
+  "resultType": "timestamp",
+  "target": {
+    "entityRef": "request.sprint-review",
+    "attribute": "expired_at"
+  }
+}

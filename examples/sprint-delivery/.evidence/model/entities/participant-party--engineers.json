@@ -1,0 +1,7 @@
+{
+  "type": "entity",
+  "id": "party.engineers",
+  "category": "participant",
+  "kind": "party",
+  "label": "工程小组（Engineering Group）"
+}

@@ -1,0 +1,16 @@
+{
+  "type": "relationship",
+  "id": "relation.confirmation.user-story-confirmation.backlog",
+  "kind": "references",
+  "sourceRef": "confirmation.user-story",
+  "targetRef": "confirmation.backlog",
+  "label": "同一份清单逐条登记用户故事",
+  "sourceCardinality": {
+    "min": 0,
+    "max": "many"
+  },
+  "targetCardinality": {
+    "min": 1,
+    "max": 1
+  }
+}

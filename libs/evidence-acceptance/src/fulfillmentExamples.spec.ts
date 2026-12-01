@@ -37,6 +37,106 @@ async function loadExample(name: string) {
 const step = (flow: AcceptanceFlow, ref: string) =>
   flow.steps.find((item) => item.ref === ref)!;
 
+it('signs the same renovation contract from a revised design, a standalone package or a direct agreement', async () => {
+  const { document, flow } = await loadExample('home-renovation');
+  const custom = flow('custom-design');
+  const proposals = custom.steps.filter(
+    ({ route }) => route.entityRef === 'proposal.design',
+  );
+  expect(proposals.map(({ inputs }) => inputs.revision)).toEqual([1, 2]);
+  expect(proposals[0]!.parameters.briefId).toBe(
+    proposals[1]!.parameters.briefId,
+  );
+  const selected = step(custom, 'custom-design#sign');
+  expect(selected.parameters.designId).toBe(
+    Object.keys(proposals[1]!.captures)[0],
+  );
+  expect(selected.inputs).toMatchObject({
+    design_brief_id: custom.steps[0]!.inputs.id,
+    selected_offer_id: proposals[1]!.inputs.id,
+  });
+  expect(document.relationships).toContainEqual(
+    expect.objectContaining({
+      sourceRef: 'contract.renovation',
+      targetRef: 'rfp.design-brief',
+    }),
+  );
+  for (const [id, path] of [
+    [
+      'custom-design',
+      '/design-briefs/{briefId}/designs/{designId}/renovations',
+    ],
+    ['standard-package', '/packages/{packageId}/renovations'],
+    ['direct-signing', '/renovations'],
+  ] as const) {
+    const journey = flow(id);
+    const sign = step(journey, `${id}#sign`);
+    expect(sign.route).toMatchObject({
+      path,
+      itemPath: '/renovations/{contractId}',
+    });
+    expect(step(journey, `${id}#started`).assertions['$["crew_code"]']).toBe(
+      'crew-07',
+    );
+    expect(journey.steps.at(-1)?.assertions['$["accepted_scope"]']).toBe(
+      sign.inputs.work_scope,
+    );
+  }
+});
+
+it('records multiple distinct user stories under one backlog and publishes its collection read', async () => {
+  const { flow, snapshot, evaluate } = await loadExample('sprint-delivery');
+  const journey = flow('complete-sprint-stories');
+  const request = step(journey, `${journey.id}#backlog`);
+  const backlog = step(journey, `${journey.id}#committed`);
+  const items = journey.steps.filter(
+    ({ route }) => route.entityRef === 'confirmation.user-story',
+  );
+  expect(items.map(({ inputs }) => inputs.story_key)).toEqual([
+    'SEARCH-12',
+    'SAVE-08',
+  ]);
+  const path = '/sprint-plans/{contractId}/user-stories';
+  expect(snapshot.openapi.paths[path]?.get).toBeDefined();
+  for (const item of items) {
+    expect(item.route).toMatchObject({
+      method: 'POST',
+      path,
+      requestRef: 'request.backlog',
+    });
+    expect(item.inputs).not.toHaveProperty('backlog_id');
+    expect(item.assertions['$["backlog_id"]']).toBe(backlog.inputs.id);
+  }
+  const stories = items.map(({ inputs, asOf }) => ({
+    ...inputs,
+    backlog_id: backlog.inputs.id,
+    confirmed_at: asOf,
+  }));
+  const completed = (receipts: typeof stories) =>
+    evaluate(
+      'rule.backlog-completed',
+      {
+        request: {
+          ...request.inputs,
+          started_at: request.asOf,
+          expired_at: request.assertions['$["expired_at"]'],
+        },
+        backlog: {
+          ...backlog.inputs,
+          request_id: request.inputs.id,
+          confirmed_at: backlog.asOf,
+        },
+        stories: receipts,
+      },
+      items[1]!.asOf,
+    );
+  expect(completed(stories)).toBe(true);
+  expect(completed([stories[0]!, stories[0]!])).toBe(false);
+  expect(
+    completed([stories[0]!, { ...stories[1]!, backlog_id: 'other-backlog' }]),
+  ).toBe(false);
+});
+
 it('credits a subscription with the originating transfer receipt and closes the unpaid window', async () => {
   const { document, flow, evaluate } = await loadExample('column-subscription');
   expect(document.relationships).toEqual(

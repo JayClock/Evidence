@@ -9,6 +9,8 @@ const entityPath = '.evidence/model/entities';
 const counts = new Map([
   ['column-subscription', 20],
   ['commodity-rfp', 13],
+  ['home-renovation', 15],
+  ['sprint-delivery', 11],
   ['video-vip-membership', 15],
   ['freight-dispatch', 27],
   ['performance-agreement', 12],

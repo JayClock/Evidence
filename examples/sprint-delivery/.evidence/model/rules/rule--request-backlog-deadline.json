@@ -1,0 +1,19 @@
+{
+  "type": "rule",
+  "id": "rule.request.backlog-deadline",
+  "kind": "derivation",
+  "label": "代办清单申请自发起起 336 小时有效",
+  "description": "代办清单申请自发起起 336 小时有效",
+  "contextRef": "context.sprint-plan",
+  "bindings": {
+    "self": {
+      "ref": "request.backlog"
+    }
+  },
+  "expression": "self.started_at + duration(\"336h\")",
+  "resultType": "timestamp",
+  "target": {
+    "entityRef": "request.backlog",
+    "attribute": "expired_at"
+  }
+}

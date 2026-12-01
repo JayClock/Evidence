@@ -1,0 +1,34 @@
+{
+  "type": "entity",
+  "id": "confirmation.sprint-review",
+  "category": "evidence",
+  "kind": "fulfillment_confirmation",
+  "label": "验收评审确认（Sprint Review Acceptance）",
+  "contextRef": "context.sprint-plan",
+  "responsibleRoleRef": "role.product-owner",
+  "attributes": [
+    {
+      "name": "id",
+      "label": "凭证编号",
+      "meaning": "凭证编号",
+      "valueType": "id",
+      "required": true
+    },
+    {
+      "name": "confirmed_at",
+      "label": "确认时间",
+      "meaning": "确认时间",
+      "valueType": "timestamp",
+      "required": true,
+      "keyData": true,
+      "timeRole": "occurrence"
+    },
+    {
+      "name": "accepted_count",
+      "label": "验收通过的故事数",
+      "meaning": "验收通过的故事数",
+      "valueType": "int",
+      "required": true
+    }
+  ]
+}

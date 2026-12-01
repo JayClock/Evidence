@@ -1,0 +1,42 @@
+{
+  "type": "entity",
+  "id": "confirmation.user-story",
+  "category": "evidence",
+  "kind": "fulfillment_confirmation",
+  "label": "用户故事确认（User Story Confirmation）",
+  "contextRef": "context.sprint-plan",
+  "responsibleRoleRef": "role.development-team",
+  "attributes": [
+    {
+      "name": "id",
+      "label": "凭证编号",
+      "meaning": "凭证编号",
+      "valueType": "id",
+      "required": true
+    },
+    {
+      "name": "confirmed_at",
+      "label": "确认时间",
+      "meaning": "确认时间",
+      "valueType": "timestamp",
+      "required": true,
+      "keyData": true,
+      "timeRole": "occurrence"
+    },
+    {
+      "name": "story_key",
+      "label": "用户故事编号",
+      "meaning": "用户故事编号",
+      "valueType": "string",
+      "required": true
+    },
+    {
+      "name": "backlog_id",
+      "label": "清单确认编号",
+      "meaning": "清单确认编号",
+      "valueType": "id",
+      "required": true,
+      "derivedByRuleRef": "rule.story-backlog"
+    }
+  ]
+}

@@ -1,0 +1,8 @@
+{
+  "type": "relationship",
+  "id": "relation.request.sprint-review-confirmation.user-story",
+  "kind": "references",
+  "sourceRef": "request.sprint-review",
+  "targetRef": "confirmation.user-story",
+  "label": "提交本轮已完成的用户故事"
+}

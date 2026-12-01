@@ -1,0 +1,35 @@
+meta {
+  name: complete-sprint-stories#committed
+  type: http
+  seq: 3
+}
+
+post {
+  url: {{host}}/sprint-plans/{{capture_1_1_1}}/backlog/confirmation
+  body: json
+  auth: none
+}
+
+headers {
+  Content-Type: application/json
+  x-evidence-role: role.development-team
+  x-evidence-asof: {{asOf_3}}
+}
+
+body:json {
+  {
+    "id": "complete-sprint-stories-committed"
+  }
+}
+
+assert {
+  res.status: eq 201
+  res.body?.confirmed_at: eq "2026-05-04T11:00:00Z"
+  res.body?.id: eq "complete-sprint-stories-committed"
+  res.body?.request_id: eq "complete-sprint-stories-backlog"
+}
+
+settings {
+  followRedirects: false
+  timeout: 5000
+}

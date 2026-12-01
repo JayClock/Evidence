@@ -1,0 +1,35 @@
+{
+  "type": "entity",
+  "id": "confirmation.backlog",
+  "category": "evidence",
+  "kind": "fulfillment_confirmation",
+  "label": "代办清单确认（Backlog Confirmation）",
+  "contextRef": "context.sprint-plan",
+  "responsibleRoleRef": "role.development-team",
+  "attributes": [
+    {
+      "name": "id",
+      "label": "凭证编号",
+      "meaning": "凭证编号",
+      "valueType": "id",
+      "required": true
+    },
+    {
+      "name": "confirmed_at",
+      "label": "确认时间",
+      "meaning": "确认时间",
+      "valueType": "timestamp",
+      "required": true,
+      "keyData": true,
+      "timeRole": "occurrence"
+    },
+    {
+      "name": "request_id",
+      "label": "清单申请编号",
+      "meaning": "清单申请编号",
+      "valueType": "id",
+      "required": true,
+      "derivedByRuleRef": "rule.backlog-request"
+    }
+  ]
+}
