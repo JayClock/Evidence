@@ -172,12 +172,15 @@ describe('EditorScreen with product-procurement', () => {
     ) as HTMLElement;
 
     fireEvent.click(contract);
-    expect(screen.getByRole('region', { name: '业务名片' })).toBeVisible();
+    expect(screen.getByRole('region', { name: '对象摘要' })).toBeVisible();
     fireEvent.click(screen.getByRole('button', { name: 'Dev Mode' }));
 
     expect(
       screen.getAllByText('contract.product-procurement').length,
     ).toBeGreaterThan(0);
+    fireEvent.mouseDown(screen.getByRole('tab', { name: '关系与接口' }), {
+      button: 0,
+    });
     expect(screen.getByText('责任锚定')).toBeInTheDocument();
   });
 });

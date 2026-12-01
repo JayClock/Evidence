@@ -145,3 +145,16 @@ body[data-evidence-capture='true'] [data-evidence-capture-hide] {
 [data-dev-mode='true'] [id='right-rail'] {
   border-inline-start: 1px solid var(--color-dev-border);
 }
+
+/* Keep the shared CEL viewer legible on the inspector's dark code surface. */
+.inspector-cel {
+  --color-muted: var(--color-code-surface);
+  --color-foreground: var(--color-code-foreground);
+  --color-secondary-foreground: var(--color-code-foreground);
+  --color-muted-foreground: var(--color-code-foreground);
+  --color-primary: var(--color-code-key);
+  --color-code-keyword: var(--color-code-key);
+  --color-success: var(--color-code-string);
+  --color-warning: var(--color-code-literal);
+  --color-destructive: var(--color-code-literal);
+}

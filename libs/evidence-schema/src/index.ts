@@ -91,6 +91,7 @@ export {
   ROLE_KIND_LABELS,
   RoleEntitySchema,
   RoleKindSchema,
+  entityKindLabel,
   entitySignature,
   findAttribute,
   isAttributeSourceReference,

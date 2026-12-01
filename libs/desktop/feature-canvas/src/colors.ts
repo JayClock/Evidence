@@ -1,11 +1,4 @@
-import {
-  CONTEXT_KIND_LABELS,
-  EVIDENCE_KIND_LABELS,
-  evidenceTimeRolesOf,
-  PARTICIPANT_KIND_LABELS,
-  ROLE_KIND_LABELS,
-} from '@evidence-poc/evidence-schema';
-
+import { evidenceTimeRolesOf } from '@evidence-poc/evidence-schema';
 import type { EntityAST } from '@evidence-poc/evidence-schema';
 import type { FlowNodeOverlay } from '@evidence-poc/evidence-canvas-interaction';
 import {
@@ -20,7 +13,10 @@ export {
   FLOW_KIND_TO_ROLE,
   flowStrokeDasharray,
 } from '@evidence-poc/desktop-ui-kit';
-export { TERMINAL_REMEDY_LABELS } from '@evidence-poc/evidence-schema';
+export {
+  entityKindLabel,
+  TERMINAL_REMEDY_LABELS,
+} from '@evidence-poc/evidence-schema';
 
 export function flowNodeOpacity(
   overlay: FlowNodeOverlay | undefined,
@@ -40,25 +36,6 @@ export const CATEGORY_COLORS = {
   participant: CATEGORY_TOKENS.participant.stroke,
   role: CATEGORY_TOKENS.role.stroke,
 } as const;
-
-/**
- * Kind of a node, in the words the model uses.
- *
- * The names come from the schema vocabulary so the canvas and the inspector
- * cannot label the same kind differently.
- */
-export const entityKindLabel = (entity: EntityAST): string => {
-  switch (entity.category) {
-    case 'evidence':
-      return EVIDENCE_KIND_LABELS[entity.kind];
-    case 'participant':
-      return PARTICIPANT_KIND_LABELS[entity.kind];
-    case 'role':
-      return ROLE_KIND_LABELS[entity.kind];
-    case 'context':
-      return CONTEXT_KIND_LABELS[entity.kind];
-  }
-};
 
 /** Type annotations used on the standard fulfillment diagram. */
 export const diagramType = (entity: EntityAST): string => {

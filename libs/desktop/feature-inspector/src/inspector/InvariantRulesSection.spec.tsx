@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react';
+import { fireEvent, render, screen } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 import { createModelSession } from '@evidence-poc/evidence-model-core';
 import { createDesktopFixture } from '@evidence-poc/desktop-testing';
@@ -48,7 +48,15 @@ const setup = () => {
     />
   );
   const view = render(inspector());
-  const select = (nodeId?: string) => view.rerender(inspector(nodeId));
+  const rules = () =>
+    fireEvent.mouseDown(screen.getByRole('tab', { name: '规则与履约' }), {
+      button: 0,
+    });
+  rules();
+  const select = (nodeId?: string) => {
+    view.rerender(inspector(nodeId));
+    rules();
+  };
   return { session, select };
 };
 
@@ -56,7 +64,9 @@ describe('entity invariants', () => {
   it('reads only bound invariants once, and shows only modeled provenance', () => {
     const { select } = setup();
     expect(screen.getAllByText(id)).toHaveLength(1);
-    expect(screen.getByText('未记录定位信息')).toBeVisible();
+    expect(screen.getByRole('blockquote')).toHaveTextContent(
+      '采购数量应为正数。',
+    );
     select('evidence.request');
     expect(screen.queryByRole('region', { name: '依据条款原文' })).toBeNull();
     expect(screen.getByText('尚未约定业务约束')).toBeVisible();

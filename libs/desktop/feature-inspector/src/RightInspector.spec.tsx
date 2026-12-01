@@ -1,5 +1,5 @@
 import { fireEvent, render, screen } from '@testing-library/react';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 
 import {
   createDomainGraph,
@@ -52,19 +52,24 @@ describe('RightInspector', () => {
       />,
     );
     expect(screen.queryByRole('region', { name: 'API 阶段门禁' })).toBeNull();
-    expect(screen.getByRole('region', { name: '模型属性' })).toBeVisible();
+    expect(screen.getByRole('region', { name: '字段清单' })).toBeVisible();
   });
 
   it('renders the registry groups and the stable id read-only', () => {
     setup('evidence.request').renderInspector();
 
-    expect(screen.getByText('基础信息')).toBeInTheDocument();
-    expect(screen.getByText('责任锚定')).toBeInTheDocument();
     expect(
-      screen.getByRole('region', { name: '模型属性' }),
-    ).toBeInTheDocument();
-    expect(screen.getByText('evidence.request')).toBeInTheDocument();
-    expect(screen.getByRole('columnheader', { name: '要素' })).toBeVisible();
+      screen.getByRole('tab', { name: '契约与字段', selected: true }),
+    ).toBeVisible();
+    expect(screen.getByRole('region', { name: '字段清单' })).toHaveTextContent(
+      '来源锁 · API',
+    );
+    expect(screen.getByText('evidence.request')).toBeVisible();
+    fireEvent.mouseDown(screen.getByRole('tab', { name: '关系与接口' }), {
+      button: 0,
+    });
+    expect(screen.getByRole('region', { name: '基础信息' })).toBeVisible();
+    expect(screen.getByRole('region', { name: '责任锚定' })).toBeVisible();
   });
 
   it('keeps business labels, commitment and deadlines while switching specifications in place', () => {
@@ -90,8 +95,16 @@ describe('RightInspector', () => {
         routes={routes}
       />
     );
-    const { rerender } = render(view(false));
-    const business = screen.getByRole('region', { name: '业务名片' });
+    const { rerender, container: business } = render(view(false));
+    expect(screen.getByRole('region', { name: '对象摘要' })).toHaveTextContent(
+      '履约请求',
+    );
+    expect(
+      screen.getByRole('region', { name: '权责与时间窗' }),
+    ).toHaveTextContent('权利方：供应方义务方：采购方');
+    expect(screen.getByText(/正常完成/)).toHaveTextContent('收到「交付确认」');
+    fireEvent.click(screen.getByRole('button', { name: '履约流向' }));
+    expect(screen.queryByText(/正常完成/)).toBeNull();
     expect(business).toHaveTextContent('交付请求');
     expect(business).toHaveTextContent('履约时限');
     expect(business).not.toHaveTextContent(
@@ -122,6 +135,9 @@ describe('RightInspector', () => {
         }}
       />,
     );
+    fireEvent.mouseDown(screen.getByRole('tab', { name: '关系与接口' }), {
+      button: 0,
+    });
     expect(screen.getByText('签署/经办角色').parentElement).toHaveTextContent(
       '关联对象缺失 · role.missing',
     );
@@ -129,7 +145,7 @@ describe('RightInspector', () => {
 
   it('shows the entity name as text, not a writable field', () => {
     setup('evidence.contract').renderInspector();
-    expect(screen.getByText('采购协议', { selector: 'dd' })).toBeVisible();
+    expect(screen.getByText('采购协议')).toBeVisible();
     expect(screen.getByText('Procurement Contract')).toBeVisible();
     expect(screen.queryByRole('textbox', { name: '业务名称' })).toBeNull();
   });
@@ -188,7 +204,7 @@ describe('RightInspector', () => {
       />,
     );
 
-    fireEvent.click(screen.getByLabelText('total_amount 展开'));
+    fireEvent.click(screen.getByLabelText('total_amount 字段详情'));
     const viewer = screen.getByRole('textbox', {
       name: '合同总额（Total Amount）的计算公式',
     });
@@ -199,6 +215,9 @@ describe('RightInspector', () => {
 
   it('shows only the declared context for a role', () => {
     setup('role.buyer').renderInspector();
+    fireEvent.mouseDown(screen.getByRole('tab', { name: '关系与接口' }), {
+      button: 0,
+    });
     expect(screen.getByText('所属上下文').parentElement).toHaveTextContent(
       'context.procurement',
     );
@@ -208,19 +227,41 @@ describe('RightInspector', () => {
 
   it('omits responsibility fields for roles', () => {
     setup('role.buyer').renderInspector();
+    fireEvent.mouseDown(screen.getByRole('tab', { name: '关系与接口' }), {
+      button: 0,
+    });
 
     expect(screen.queryByText('责任锚定')).not.toBeInTheDocument();
     expect(screen.getByText('基础信息')).toBeInTheDocument();
   });
 
-  it('opens the wide ledger sheet from the attribute grid', () => {
-    setup('evidence.contract').renderInspector();
-
-    fireEvent.click(screen.getByRole('button', { name: /^⛶ 要素台账$/ }));
-
-    expect(
-      screen.getByRole('dialog', { name: /^核心要素台账 · 采购协议/ }),
-    ).toBeInTheDocument();
+  it('copies the selected entity ID and jumps from the summary straight to its rules', async () => {
+    const writeText = vi.fn().mockResolvedValue(undefined);
+    const previous = Object.getOwnPropertyDescriptor(navigator, 'clipboard');
+    Object.defineProperty(navigator, 'clipboard', {
+      configurable: true,
+      value: { writeText },
+    });
+    try {
+      setup('evidence.request').renderInspector();
+      fireEvent.click(screen.getByRole('button', { name: '复制对象编号' }));
+      expect(await screen.findByText('已复制')).toBeVisible();
+      expect(writeText).toHaveBeenCalledWith('evidence.request');
+      const summary = screen.getByRole('button', { name: /履约与合规状态/ });
+      expect(summary).toHaveTextContent(
+        '完成规则 1 条 · 违约规则 0 条 · 不变式 0 条',
+      );
+      fireEvent.click(summary);
+      expect(
+        screen.getByRole('tab', { name: '规则与履约', selected: true }),
+      ).toHaveFocus();
+      expect(
+        screen.getByRole('region', { name: '履约结构' }),
+      ).toHaveTextContent('rule.delivery-completion');
+    } finally {
+      if (previous) Object.defineProperty(navigator, 'clipboard', previous);
+      else Reflect.deleteProperty(navigator, 'clipboard');
+    }
   });
 
   it('opens the ledger sheet from the inspector footer', () => {

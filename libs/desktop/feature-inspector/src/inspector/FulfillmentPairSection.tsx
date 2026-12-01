@@ -1,4 +1,4 @@
-import type { EvidenceEntityAST } from '@evidence-poc/evidence-schema';
+import type { EvidenceEntityAST, RuleAST } from '@evidence-poc/evidence-schema';
 import {
   whatIfRulesForStep,
   type DomainGraph,
@@ -9,13 +9,14 @@ import { CelRuleDetails } from './CelRuleDetails';
 export const FulfillmentPairSection = ({
   entity,
   graph,
+  decisions = whatIfRulesForStep(graph, entity.id),
 }: {
   entity: EvidenceEntityAST;
   graph: DomainGraph;
+  decisions?: readonly RuleAST[];
 }) => {
   if (entity.kind !== 'fulfillment_request') return null;
   const pair = graph.fulfillmentPair(entity.id);
-  const decisions = whatIfRulesForStep(graph, entity.id);
   const completionRules = decisions.filter(({ kind }) => kind === 'completion');
   const results = pair
     ? [...pair.confirmations, ...pair.confirmationRoles]

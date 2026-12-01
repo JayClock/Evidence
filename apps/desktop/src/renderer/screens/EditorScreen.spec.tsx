@@ -1167,9 +1167,9 @@ describe('EditorScreen sensors', () => {
     ).toHaveValue('采购协议');
     expect(screen.queryByLabelText('业务总台账')).toBeNull();
     expect(
-      within(screen.getByRole('region', { name: '模型属性' }))
-        .getByText('签署时间', { selector: 'p' })
-        .closest('tr'),
+      within(screen.getByRole('region', { name: '字段清单' }))
+        .getByRole('button', { name: 'signed_at 字段详情' })
+        .closest('li'),
     ).toHaveAttribute('aria-current', 'true');
   });
 

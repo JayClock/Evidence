@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import type { DomainModelDocument } from '@evidence-poc/evidence-schema';
 import { createDomainGraph } from '@evidence-poc/evidence-model-core';
 import { createDesktopFixture } from '@evidence-poc/desktop-testing';
-import { AttributeDataGrid } from './AttributeDataGrid';
+import { AttributeDataGridCard } from './AttributeDataGrid';
 
 /**
  * The shared fixture plus the two fields this file is about: a contract
@@ -55,21 +55,25 @@ const createFixture = (): DomainModelDocument => {
 const setup = (entityId: string) => {
   const graph = createDomainGraph(createFixture());
   render(
-    <AttributeDataGrid entity={graph.getEntity(entityId)!} graph={graph} />,
+    <AttributeDataGridCard entity={graph.getEntity(entityId)!} graph={graph} />,
   );
 };
 
 const expand = (attribute: string) => {
-  fireEvent.click(screen.getByRole('button', { name: `${attribute} 展开` }));
+  fireEvent.click(
+    screen.getByRole('button', { name: `${attribute} 字段详情` }),
+  );
 };
 
 describe('AttributeDataGrid', () => {
   it('shows attribute types and constraints without add, remove, or edit controls', () => {
     setup('evidence.contract');
-    const row = within(screen.getByText('签署时间').closest('tr')!);
-    expect(row.getByText('timestamp')).toBeVisible();
-    expect(row.getByText(/必填/)).toBeVisible();
-    expect(row.getByText('核心')).toBeVisible();
+    const row = within(
+      screen.getByRole('button', { name: 'signed_at 字段详情' }),
+    );
+    expect(row.getByText('signed_at: timestamp')).toBeVisible();
+    expect(row.getByText('只读')).toBeVisible();
+    expect(row.getByText('服务端派生')).toBeVisible();
     expect(
       screen.queryByRole('button', { name: /添加属性|删除属性/ }),
     ).toBeNull();
@@ -80,7 +84,9 @@ describe('AttributeDataGrid', () => {
 
   it('summarizes outstanding decisions without expanding a row', () => {
     setup('evidence.request');
-    expect(screen.getByText('核心要素 3 项 · 2 项依据待确认')).toBeVisible();
+    const row = screen.getByRole('button', { name: 'penalty_amount 字段详情' });
+    expect(row).toHaveTextContent('待确认');
+    expect(row).toHaveTextContent('可选');
   });
 
   it('shows a declared provider beneath the corresponding attribute', () => {
@@ -89,7 +95,7 @@ describe('AttributeDataGrid', () => {
     expand('signed_at');
     expect(screen.getByText('合同参数（Contract Term）')).toBeVisible();
     expect(
-      screen.getByRole('button', { name: 'signed_at 收起' }),
+      screen.getByRole('button', { name: 'signed_at 字段详情' }),
     ).toHaveAttribute('aria-expanded', 'true');
   });
 

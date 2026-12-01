@@ -211,6 +211,19 @@ export type RoleEntityAST = z.infer<typeof RoleEntitySchema>;
 export type ContextEntityAST = z.infer<typeof ContextEntitySchema>;
 export type EntityAST = z.infer<typeof EntityASTSchema>;
 
+export const entityKindLabel = (entity: EntityAST): string => {
+  switch (entity.category) {
+    case 'evidence':
+      return EVIDENCE_KIND_LABELS[entity.kind];
+    case 'participant':
+      return PARTICIPANT_KIND_LABELS[entity.kind];
+    case 'role':
+      return ROLE_KIND_LABELS[entity.kind];
+    case 'context':
+      return CONTEXT_KIND_LABELS[entity.kind];
+  }
+};
+
 export const evidenceStageOf = (entity: EvidenceEntityAST): EvidenceStage =>
   entity.stage ?? EVIDENCE_KIND_DEFINITIONS[entity.kind].stage;
 

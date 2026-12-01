@@ -178,6 +178,9 @@ describe('direct manipulation in the desktop editor', () => {
     const savedRequest = () =>
       saved().entities.find((e) => e.id === request.id)!;
     expect(savedRequest().name).toBe('Revised Delivery Request');
+    fireEvent.mouseDown(details().getByRole('tab', { name: '关系与接口' }), {
+      button: 0,
+    });
     const role = details().getByRole('combobox', { name: '签署/经办角色' });
     chooseOption(role, '采购方');
     expect(role).toHaveTextContent('供应方');
@@ -194,7 +197,10 @@ describe('direct manipulation in the desktop editor', () => {
     expect(badge).toHaveTextContent('+ 责任角色');
     chooseOption(role, '供应方');
     expect(badge).toHaveTextContent('供应方');
-    fireEvent.click(details().getByRole('button', { name: 'due_at 展开' }));
+    fireEvent.mouseDown(details().getByRole('tab', { name: '契约与字段' }), {
+      button: 0,
+    });
+    fireEvent.click(details().getByRole('button', { name: 'due_at 字段详情' }));
     fireEvent.click(details().getByRole('button', { name: '设为派生' }));
     fireEvent.change(details().getByLabelText('派生公式（CEL）'), {
       target: { value: 'self.expired_at' },

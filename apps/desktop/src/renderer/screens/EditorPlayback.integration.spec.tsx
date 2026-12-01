@@ -188,7 +188,7 @@ describe('Editor playback', () => {
     );
     expect(screen.getByText('第 2/3 步')).toBeVisible();
     fireEvent.click(screen.getByRole('button', { name: '退出业务流高亮' }));
-    expect(screen.getByRole('region', { name: '对象详情' })).toBeVisible();
+    expect(screen.getByRole('region', { name: '业务全景' })).toBeVisible();
     expect(unsubscribe).toHaveBeenCalled();
   });
 

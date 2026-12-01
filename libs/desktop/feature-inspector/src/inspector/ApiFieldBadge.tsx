@@ -1,46 +1,12 @@
-import { fieldFor } from '@evidence-poc/evidence-api/delivery';
-import type { AttributeAST } from '@evidence-poc/evidence-schema';
-import type { DomainGraph } from '@evidence-poc/evidence-model-core';
+import { Badge } from '@evidence-poc/desktop-ui-kit';
+import type { DeliveryField } from '@evidence-poc/evidence-api/delivery';
 
-export const ApiFieldBadge = ({
-  attribute,
-  entityRef,
-  graph,
-}: {
-  attribute: AttributeAST;
-  entityRef: string;
-  graph: DomainGraph;
-}) => {
-  const field = fieldFor(attribute, graph, entityRef);
+export function ApiFieldBadge({ field }: { field: DeliveryField }) {
   const label =
-    field.reason === 'derived'
-      ? '按公式计算'
-      : field.reason === 'service-time'
-        ? '自动记录时间'
-        : field.reason === 'service-value'
-          ? '服务端提供'
-          : '填写要素';
-  const title =
-    field.reason === 'derived'
-      ? (field.ruleRef && graph.getRule(field.ruleRef)?.label) ||
-        '计算规则待确认'
-      : field.reason === 'service-time'
-        ? '办理时自动记录此时刻。'
-        : field.reason === 'service-value'
-          ? '建档时由服务端填充。'
-          : '办理时按业务规则填写。';
+    field.reason !== 'caller' ? '只读' : field.required ? '必填' : '可选';
   return (
-    <span
-      aria-label={`${attribute.label}：${label}`}
-      title={title}
-      className={`rounded px-1 text-[8px] ${field.reason === 'derived' ? 'bg-info-subtle text-info' : field.reason === 'service-time' ? 'bg-success-subtle text-success' : 'bg-muted text-secondary-foreground'}`}
-    >
-      {field.reason === 'derived'
-        ? '🔒 '
-        : field.reason === 'service-time'
-          ? '◷ '
-          : ''}
+    <Badge variant="secondary" aria-label={`${field.label}：${label}`}>
       {label}
-    </span>
+    </Badge>
   );
-};
+}

@@ -731,9 +731,12 @@ describe('Editor modeling and patch review', () => {
     expect(sourcing).toBeInTheDocument();
     expect(screen.getByText('权责履约 1')).toBeInTheDocument();
     expect(
-      within(inspector).getByText('付款凭证', { selector: 'dd' }),
-    ).toBeVisible();
-    expect(within(inspector).getByText('发生时刻')).toBeVisible();
+      within(inspector).getByRole('region', { name: '工程元信息' }),
+    ).toHaveTextContent('付款凭证');
+    fireEvent.click(
+      within(inspector).getByRole('button', { name: 'confirmed_at 字段详情' }),
+    );
+    expect(within(inspector).getByText(/发生时刻/)).toBeVisible();
     expect(within(inspector).queryByLabelText('访谈内容')).toBeNull();
     expect(screen.getByLabelText('AI 修改复核')).toHaveTextContent(
       '关联履约请求与确认',

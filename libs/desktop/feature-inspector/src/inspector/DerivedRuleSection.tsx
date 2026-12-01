@@ -17,7 +17,11 @@ export const DerivedRuleSection = ({
   return (
     <div
       data-derived-rule-for={attribute.name}
-      className="rounded border border-border bg-surface p-2"
+      className={
+        rule
+          ? 'inspector-cel rounded bg-code-surface px-2.5 py-2 text-code-foreground'
+          : 'text-muted-foreground'
+      }
     >
       {rule === undefined ? (
         <p className="wrap-anywhere text-muted-foreground">
@@ -30,12 +34,17 @@ export const DerivedRuleSection = ({
           )}
         </p>
       ) : (
-        <CelRuleDetails
-          graph={graph}
-          entityRef={entity.id}
-          rule={rule}
-          ariaLabel={`${attribute.label}的计算公式`}
-        />
+        <>
+          <p className="mb-1 font-mono text-code-key">
+            ƒ {attribute.name} 派生公式 (CEL)
+          </p>
+          <CelRuleDetails
+            graph={graph}
+            entityRef={entity.id}
+            rule={rule}
+            ariaLabel={`${attribute.label}的计算公式`}
+          />
+        </>
       )}
     </div>
   );
