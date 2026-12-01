@@ -11,7 +11,7 @@ const counts = new Map([
   ['commodity-rfp', 24],
   ['home-renovation', 15],
   ['sprint-delivery', 11],
-  ['video-vip-membership', 15],
+  ['video-vip-membership', 29],
   ['freight-dispatch', 27],
   ['performance-agreement', 14],
 ]);

@@ -255,22 +255,140 @@ it('signs commodity orders directly and from a quotation while keeping the total
 });
 
 it('branches after membership activation and refunds only the original payment during the cooling period', async () => {
-  const { flow, evaluate } = await loadExample('video-vip-membership');
+  const { document, snapshot, flow, evaluate } = await loadExample(
+    'video-vip-membership',
+  );
   const purchase = flow('purchase-and-activate');
   const fork = flow('cooling-off-refund');
-  expect(fork.steps.slice(0, 5).map(({ ref }) => ref)).toEqual(
-    purchase.steps.slice(0, 5).map(({ ref }) => ref),
+  const activation = step(purchase, `${purchase.id}#activated`);
+  const prefix = purchase.steps.slice(
+    0,
+    purchase.steps.indexOf(activation) + 1,
   );
-  const payment = step(fork, 'purchase-and-activate#paid');
-  expect(payment.actingRoleRef).toBe('role.payment-channel');
   expect(
-    step(purchase, 'purchase-and-activate#activated').assertions[
-      '$["active_until"]'
-    ],
-  ).toBe('2026-07-01T10:00:00Z');
-  expect(purchase.steps.at(-1)?.assertions['$["active_until"]']).toBe(
-    '2026-07-31T10:00:00Z',
+    fork.steps
+      .filter(({ ref }) => ref.startsWith(purchase.id + '#'))
+      .map(({ ref }) => ref),
+  ).toEqual(prefix.map(({ ref }) => ref));
+  expect(document.relationships).toEqual(
+    expect.arrayContaining([
+      expect.objectContaining({
+        kind: 'references',
+        sourceRef: 'request.recharge',
+        targetRef: 'role.recharge-confirmation',
+      }),
+      expect.objectContaining({
+        kind: 'plays_role',
+        sourceRef: 'confirmation.auto-debit',
+        targetRef: 'role.recharge-confirmation',
+      }),
+      expect.objectContaining({
+        kind: 'references',
+        sourceRef: 'request.activation',
+        targetRef: 'role.entitlement-calculator',
+      }),
+      expect.objectContaining({
+        kind: 'plays_role',
+        sourceRef: 'thing.entitlement-engine',
+        targetRef: 'role.entitlement-calculator',
+      }),
+      ...['contract.membership', 'contract.auto-renewal'].map((sourceRef) =>
+        expect.objectContaining({
+          kind: 'references',
+          sourceRef,
+          targetRef: 'thing.membership-plan',
+        }),
+      ),
+    ]),
   );
+  expect(
+    snapshot.services.find(
+      ({ contextRef }) => contextRef === 'context.auto-renewal',
+    )?.supplies,
+  ).toContain('role.recharge-confirmation');
+  expect(
+    snapshot.routes.filter(
+      ({ purpose, requestRef }) =>
+        purpose === 'confirm' && requestRef === 'request.recharge',
+    ),
+  ).toEqual([]);
+  expect(
+    snapshot.limitations.some((message) =>
+      message.startsWith('request.recharge '),
+    ),
+  ).toBe(false);
+  const join = step(purchase, `${purchase.id}#join`);
+  expect(step(purchase, `${purchase.id}#terms`).inputs).toMatchObject({
+    membership_id: join.inputs.id,
+    plan_code: join.inputs.plan_code,
+  });
+  const payment = step(fork, 'purchase-and-activate#paid');
+  const nextPayment = step(purchase, `${purchase.id}#next-paid`);
+  const firstBill = step(purchase, `${purchase.id}#charge`);
+  for (const [bill, receipt] of [
+    [firstBill, payment],
+    [step(purchase, `${purchase.id}#next-charge`), nextPayment],
+  ] as const) {
+    expect(bill.route.contextRef).toBe('context.membership-service');
+    expect(receipt.route.contextRef).toBe('context.auto-renewal');
+    expect(receipt.actingRoleRef).toBe('role.payment-channel');
+    expect(receipt.assertions['$["recharge_id"]']).toBe(bill.inputs.id);
+    const posted = (recharge_id: unknown) =>
+      evaluate(
+        'rule.fee-completed',
+        {
+          payment: {
+            ...receipt.inputs,
+            recharge_id,
+            confirmed_at: receipt.asOf,
+          },
+          bill: {
+            ...bill.inputs,
+            started_at: bill.asOf,
+            expired_at: bill.assertions['$["expired_at"]'],
+          },
+          agreement: join.inputs,
+        },
+        receipt.asOf,
+      );
+    expect(posted(bill.inputs.id)).toBe(true);
+    expect(posted('another-bill')).toBe(false);
+  }
+  expect(activation.assertions['$["active_until"]']).toBe(
+    '2026-07-01T10:00:00Z',
+  );
+  expect(purchase.steps.at(-1)?.assertions).toMatchObject({
+    '$["active_until"]': '2026-07-31T10:00:00Z',
+    '$["transaction_id"]': nextPayment.inputs.transaction_id,
+    '$["paid_minor"]': nextPayment.inputs.paid_minor,
+  });
+  const authorization = step(purchase, `${purchase.id}#enabled`);
+  const closure = step(fork, `${fork.id}#stopped`);
+  expect(closure.assertions['$["authorization_id"]']).toBe(
+    authorization.inputs.id,
+  );
+  const authorized = (closures: unknown[]) =>
+    evaluate(
+      'rule.debit-authorized',
+      {
+        debit: {
+          authorization_id: authorization.inputs.id,
+          started_at: nextPayment.asOf,
+        },
+        authorization: {
+          id: authorization.inputs.id,
+          confirmed_at: authorization.asOf,
+        },
+        closures,
+      },
+      nextPayment.asOf,
+    );
+  expect(authorized([])).toBe(true);
+  expect(
+    authorized([
+      { authorization_id: authorization.inputs.id, confirmed_at: closure.asOf },
+    ]),
+  ).toBe(false);
   expect(step(fork, 'cooling-off-refund#excess-refund')).toMatchObject({
     status: 422,
     inputs: { requested_minor: 3500 },
@@ -279,21 +397,31 @@ it('branches after membership activation and refunds only the original payment d
     '$["original_transaction_id"]': payment.inputs.transaction_id,
     '$["refunded_minor"]': 3000,
   });
-  const eligible = (amount: number, started_at: string) =>
+  const eligible = (
+    amount: number,
+    started_at: string,
+    rechargeId = firstBill.inputs.id,
+  ) =>
     evaluate(
       'rule.refund-eligible',
       {
         request: {
           requested_minor: amount,
+          recharge_id: rechargeId,
           started_at,
           expired_at: '2026-06-08T09:00:00Z',
         },
-        payment: { paid_minor: 3000, confirmed_at: payment.asOf },
+        payment: {
+          paid_minor: 3000,
+          confirmed_at: payment.asOf,
+          recharge_id: firstBill.inputs.id,
+        },
       },
       started_at,
     );
   expect(eligible(3000, '2026-06-08T09:00:00Z')).toBe(true);
   expect(eligible(3001, payment.asOf)).toBe(false);
+  expect(eligible(3000, payment.asOf, 'other-charge')).toBe(false);
   expect(eligible(3000, '2026-06-08T09:00:01Z')).toBe(false);
 });
 
