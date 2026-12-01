@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { Badge } from '@evidence-poc/desktop-ui-kit';
+import { Badge, cn } from '@evidence-poc/desktop-ui-kit';
 
 import { useLiveApi } from './LiveApiContext';
 import {
@@ -331,7 +331,7 @@ export const NodeCard = ({
             {frozen && <span>已冻结</span>}
             {flowOverlay.isStart && <span>起</span>}
             {flowOverlay.isForkPoint && (
-              <span>分叉 #{flowOverlay.forkSequence}</span>
+              <span>从第 {flowOverlay.forkSequence} 步转入</span>
             )}
             {flowOverlay.isEnd && <span>终</span>}
           </span>
@@ -387,6 +387,15 @@ export const NodeCard = ({
         className={`flex min-h-0 max-w-full flex-col justify-center gap-0.5 overflow-hidden px-2 text-[9px] leading-tight ${standard ? 'flex-1' : ''}`}
       >
         <div className="flex min-w-0 max-w-full items-center gap-1 empty:hidden">
+          {summary.evidenceSocket && (
+            <Badge
+              variant="role"
+              style={roleLabelStyle}
+              data-evidence-socket=""
+            >
+              凭证角色化
+            </Badge>
+          )}
           {standard && (
             <>
               {summary.compensation && (
@@ -407,15 +416,6 @@ export const NodeCard = ({
                 >
                   救济终点 · {remedies[0]}
                   {remedies.length > 1 ? ` +${remedies.length - 1}` : ''}
-                </Badge>
-              )}
-              {summary.evidenceSocket && (
-                <Badge
-                  variant="role"
-                  style={roleLabelStyle}
-                  data-evidence-socket=""
-                >
-                  凭证角色化
                 </Badge>
               )}
               {firstSubject && (
@@ -449,7 +449,10 @@ export const NodeCard = ({
           )}
           {summary.partyBadge !== null ? (
             <span
-              className="min-w-0 truncate rounded border border-domain-participant-border px-1"
+              className={cn(
+                'min-w-0 truncate rounded border border-domain-participant-border px-1',
+                !standard && 'absolute bottom-1 left-1 max-w-1/2',
+              )}
               style={participantLabelStyle}
               title={`当事人：${summary.partyBadge.participants
                 .map(({ label, id }) =>

@@ -43,7 +43,7 @@ describe('business card summaries', () => {
     const card = screen.getByRole('button', { name: /交付确认/ });
     expect(card).toHaveClass('outline-primary');
     expect(card).toHaveStyle({ opacity: '0.55' });
-    for (const label of ['起', '终', '分叉 #1'])
+    for (const label of ['起', '终', '从第 1 步转入'])
       expect(within(card).getByText(label)).toBeVisible();
     expect(screen.getByRole('button', { name: '步骤 2' })).toBeVisible();
     expect(within(card).queryByRole('button')).toBeNull();
@@ -327,6 +327,7 @@ describe('NodeCard modes', () => {
       });
       expect(container.querySelector('[data-pill]') !== null).toBe(pill);
       expect(container.querySelector('[data-responsible-role]')).toBeNull();
+      if (id === 'socket') expect(screen.getByText('凭证角色化')).toBeVisible();
     }
   });
 
@@ -489,7 +490,7 @@ describe('NodeCard modes', () => {
     ).toBeInTheDocument();
     expect(
       screen.getByLabelText('当事人：供应方企业（Supplier Org）'),
-    ).toBeVisible();
+    ).toHaveClass('absolute', 'bottom-1', 'left-1');
     expect(card).not.toHaveTextContent(
       /<request>|evidence\.request|started_at|expired_at|CEL/,
     );

@@ -140,7 +140,7 @@ describe('EditorScreen', () => {
     ).toHaveAttribute('data-flow-role', 'shared');
     expect(
       canvas.querySelector('[data-node-id="evidence.request"]'),
-    ).toHaveTextContent('分叉 #2');
+    ).toHaveTextContent('从第 2 步转入');
     const row = drawer.getByRole('button', { name: /3.*记录逾期/ });
     fireEvent.focus(row);
     expect(
