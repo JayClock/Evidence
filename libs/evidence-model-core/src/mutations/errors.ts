@@ -1,5 +1,8 @@
 /** Stable machine-readable failure reasons for rejected commands. */
 export type MutationErrorCode =
+  | 'operator.unknown'
+  | 'operator.channelForbidden'
+  | 'operator.rejected'
   | 'id.invalid'
   | 'id.duplicate'
   | 'entity.notFound'

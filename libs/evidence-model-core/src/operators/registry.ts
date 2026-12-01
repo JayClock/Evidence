@@ -1,0 +1,477 @@
+import { z } from 'zod';
+import {
+  AssignFulfillmentContextInputSchema,
+  BatchAddEvidenceInputSchema,
+  BindKeyDataSourceInputSchema,
+  BindPartyRoleInputSchema,
+  CardinalityASTSchema,
+  DomainCalculatorIntentSchema,
+  DomainIdSchema,
+  DomainStoryASTSchema,
+  IdentifySubjectMatterInputSchema,
+  LinkProposalToRfpInputSchema,
+  RecordBreachOutcomeInputSchema,
+  RoleifyConfirmationIntentSchema,
+  SplitEvidenceToPairInputSchema,
+  StoryForkAnchorSchema,
+  StoryStepASTSchema,
+  StoryStepIdSchema,
+  type DomainModelDocument,
+} from '@evidence-poc/evidence-schema';
+import type { Draft } from 'immer';
+import {
+  bindBoundaryRoleMutator,
+  bindPartyRoleMutator,
+  identifySubjectMatterMutator,
+  linkProposalToRfpMutator,
+  rebindResponsibleRoleMutator,
+} from '../mutations/businessBindings.js';
+import {
+  deleteEntitiesMutator,
+  updateEntityMutator,
+} from '../mutations/entityMutations.js';
+import {
+  assignFulfillmentContextMutator,
+  batchAddEvidenceMutator,
+  recordBreachOutcomeMutator,
+  splitEvidenceToPairMutator,
+} from '../mutations/evidenceGrowth.js';
+import { bindKeyDataSourceMutator } from '../mutations/fieldSource.js';
+import {
+  expandContextRoleOperator,
+  isolateDomainCalculatorMutator,
+  roleifyConfirmationMutator,
+  type OperatorResult,
+} from '../mutations/operators.js';
+import {
+  deleteRelationshipMutator,
+  linkCrossContextEvidenceMutator,
+  renameRelationshipMutator,
+  updateRelationshipCardinalityMutator,
+} from '../mutations/relationshipMutations.js';
+import {
+  copyScenario,
+  createScenario,
+  createStory,
+  deleteStory,
+  forkStory,
+  removeStoryStep,
+  reorderStorySteps,
+  replaceStory,
+  upsertStoryStep,
+} from '../mutations/storyMutations.js';
+
+export type OperatorChannelScope = 'dual' | 'ai-only';
+export type OperatorSource = 'ui' | 'agent' | 'mcp';
+
+export interface ModelOperatorDefinition<
+  TName extends string = string,
+  TSchema extends z.ZodTypeAny = z.ZodTypeAny,
+  TResult extends OperatorResult = OperatorResult,
+  TChannel extends OperatorChannelScope = OperatorChannelScope,
+> {
+  readonly name: TName;
+  readonly label: string;
+  readonly description: string;
+  readonly channel: TChannel;
+  readonly inputSchema: TSchema;
+  readonly apply: (
+    draft: Draft<DomainModelDocument>,
+    input: z.output<TSchema>,
+  ) => TResult;
+  readonly summarize?: (input: z.output<TSchema>, result: TResult) => string;
+}
+
+function defineModelOperator<
+  TName extends string,
+  TSchema extends z.AnyZodObject,
+  TResult extends OperatorResult,
+  TChannel extends OperatorChannelScope,
+>(definition: ModelOperatorDefinition<TName, TSchema, TResult, TChannel>) {
+  return Object.freeze(definition);
+}
+
+const nonEmptyText = z.string().trim().min(1, '请填写业务名称。');
+const noCreatedIds: OperatorResult = { createdIds: [] };
+const storyInput = z.object({ story: DomainStoryASTSchema }).strict();
+const storyIdInput = z.object({ storyId: DomainIdSchema }).strict();
+
+const definitions = [
+  defineModelOperator({
+    name: 'rename_entity',
+    label: '修改对象业务名',
+    description: '修改指定对象的英文业务名或中文显示名，保留对象 ID。',
+    channel: 'dual',
+    inputSchema: z
+      .object({
+        entityId: DomainIdSchema,
+        field: z.enum(['name', 'label']),
+        value: nonEmptyText,
+      })
+      .strict(),
+    apply: (draft, { entityId, field, value }) => {
+      updateEntityMutator(draft, entityId, { [field]: value });
+      return noCreatedIds;
+    },
+  }),
+  defineModelOperator({
+    name: 'rename_relationship',
+    label: '修改关系名称',
+    description: '修改指定关系的业务名称，保留关系 ID 和两端对象。',
+    channel: 'dual',
+    inputSchema: z
+      .object({ relationshipId: DomainIdSchema, label: nonEmptyText })
+      .strict(),
+    apply: (draft, { relationshipId, label }) => {
+      renameRelationshipMutator(draft, relationshipId, label);
+      return noCreatedIds;
+    },
+  }),
+  defineModelOperator({
+    name: 'delete_entities',
+    label: '删除对象',
+    description:
+      '原子删除指定对象。cascade 允许清理关系和派生引用。若故事等仍依赖该对象，则拒绝删除。',
+    channel: 'dual',
+    inputSchema: z
+      .object({
+        entityIds: z.array(DomainIdSchema).min(1),
+        cascade: z.boolean().optional(),
+      })
+      .strict(),
+    apply: (draft, { entityIds, cascade }) => {
+      deleteEntitiesMutator(draft, entityIds, { cascade });
+      return noCreatedIds;
+    },
+    summarize: ({ entityIds }) =>
+      entityIds.length > 1 ? '批量删除对象' : '删除对象',
+  }),
+  defineModelOperator({
+    name: 'delete_relationship',
+    label: '删除关系',
+    description: '删除指定关系，保留两端对象。',
+    channel: 'dual',
+    inputSchema: z.object({ relationshipId: DomainIdSchema }).strict(),
+    apply: (draft, { relationshipId }) => {
+      deleteRelationshipMutator(draft, relationshipId);
+      return noCreatedIds;
+    },
+  }),
+  defineModelOperator({
+    name: 'update_relationship_cardinality',
+    label: '调整引用基数',
+    description:
+      '设置引用关系一端的数量约束，省略 cardinality 可清除该端约束。',
+    channel: 'dual',
+    inputSchema: z
+      .object({
+        relationshipId: DomainIdSchema,
+        end: z.enum(['source', 'target']),
+        cardinality: CardinalityASTSchema.optional(),
+      })
+      .strict(),
+    apply: updateRelationshipCardinalityMutator,
+  }),
+  defineModelOperator({
+    name: 'rebind_responsible_role',
+    label: '切换责任角色',
+    description:
+      '把凭证的责任角色切换至所属合同的当事人，省略 responsibleRoleRef 可清除绑定。',
+    channel: 'dual',
+    inputSchema: z
+      .object({
+        evidenceRef: DomainIdSchema,
+        responsibleRoleRef: DomainIdSchema.optional(),
+      })
+      .strict(),
+    apply: rebindResponsibleRoleMutator,
+  }),
+  defineModelOperator({
+    name: 'expand_context_role',
+    label: '创建合约上下文',
+    description:
+      '展开未绑定的上下文角色，创建合同、双方当事人和扮演关系。省略名称时沿用角色的业务名，省略 ID 时自动分配。',
+    channel: 'dual',
+    inputSchema: z
+      .object({
+        contextRoleId: DomainIdSchema,
+        newContextId: DomainIdSchema.optional(),
+        contractName: nonEmptyText.optional(),
+        contractLabel: nonEmptyText.optional(),
+      })
+      .strict(),
+    apply: expandContextRoleOperator,
+    summarize: (input) =>
+      input.contractLabel
+        ? `创建合约上下文 · ${input.contractLabel}`
+        : '创建合约上下文',
+  }),
+  defineModelOperator({
+    name: 'split_evidence_to_pair',
+    label: '从凭证形成履约对',
+    description:
+      '复用原凭证 ID 作为确认。只有业务确实有对应的履约主张时才新建或复用请求。填报项只绑定实际传递的字段，两端保持同一合同归属。',
+    channel: 'dual',
+    inputSchema: SplitEvidenceToPairInputSchema,
+    apply: splitEvidenceToPairMutator,
+    summarize: ({ evidenceRef }) => `补齐履约请求 · ${evidenceRef}`,
+  }),
+  defineModelOperator({
+    name: 'link_proposal_to_rfp',
+    label: '关联报价与询价',
+    description:
+      '记录已确认的报价响应哪张询价。两者须同属一个前期上下文或都没有归属。',
+    channel: 'dual',
+    inputSchema: LinkProposalToRfpInputSchema,
+    apply: linkProposalToRfpMutator,
+    summarize: ({ proposalRef }) => `关联报价与询价 · ${proposalRef}`,
+  }),
+  defineModelOperator({
+    name: 'identify_subject_matter',
+    label: '关联标的物',
+    description:
+      '记录凭证涉及的已确认标的物。复用已有标的物，或在已存在的领域上下文中创建。',
+    channel: 'dual',
+    inputSchema: IdentifySubjectMatterInputSchema,
+    apply: identifySubjectMatterMutator,
+  }),
+  defineModelOperator({
+    name: 'bind_party_role',
+    label: '绑定合同当事人角色',
+    description:
+      '在已存在的合同上下文中创建或复用已知的当事人角色，可关联已有参与方和本合同中由其负责的凭证。保留已有责任。',
+    channel: 'dual',
+    inputSchema: BindPartyRoleInputSchema,
+    apply: bindPartyRoleMutator,
+    summarize: ({ contextRef }) => `绑定合同当事人 · ${contextRef}`,
+  }),
+  defineModelOperator({
+    name: 'bind_boundary_role',
+    label: '绑定边界角色',
+    description: '让凭证引用同一上下文内的领域、第三方或上下文角色。',
+    channel: 'dual',
+    inputSchema: z
+      .object({
+        evidenceRef: DomainIdSchema,
+        boundaryRoleRef: DomainIdSchema,
+        label: nonEmptyText.optional(),
+      })
+      .strict(),
+    apply: bindBoundaryRoleMutator,
+  }),
+  defineModelOperator({
+    name: 'link_cross_context_evidence',
+    label: '建立跨合同直连',
+    description: '从来源凭证引用另一合同内的目标凭证，可指定两端基数。',
+    channel: 'dual',
+    inputSchema: z
+      .object({
+        sourceRef: DomainIdSchema,
+        targetRef: DomainIdSchema,
+        label: nonEmptyText.optional(),
+        sourceCardinality: CardinalityASTSchema.optional(),
+        targetCardinality: CardinalityASTSchema.optional(),
+      })
+      .strict(),
+    apply: linkCrossContextEvidenceMutator,
+  }),
+  defineModelOperator({
+    name: 'assign_fulfillment_context',
+    label: '为整组履约关联同一合同',
+    description:
+      '将请求、确认及同合同的补偿分支一并挂到已存在的合同上下文。如果凭证已归属另一合同，则拒绝这次变更。',
+    channel: 'dual',
+    inputSchema: AssignFulfillmentContextInputSchema,
+    apply: assignFulfillmentContextMutator,
+    summarize: ({ requestRef }) => `确定履约归属 · ${requestRef}`,
+  }),
+  defineModelOperator({
+    name: 'roleify_and_invert_dependency',
+    label: '反转依赖并隔离变化点',
+    description:
+      '用能力角色替换两个跨合同确认间的直连。可指定角色，或使用 auto 复用提供方已扮演的同合同角色并按需创建。',
+    channel: 'dual',
+    inputSchema: RoleifyConfirmationIntentSchema,
+    apply: roleifyConfirmationMutator,
+    summarize: ({ targetConfirmationRef, providerConfirmationRef }) =>
+      `反转依赖 · ${targetConfirmationRef} ⇢ ${providerConfirmationRef}`,
+  }),
+  defineModelOperator({
+    name: 'isolate_domain_calculator',
+    label: '抽出领域计算器',
+    description:
+      '把合同里的计价、折扣、等级、有效期或资格校验抽成领域上下文里的计算器或检查器，同时写入读取它的派生规则。',
+    channel: 'dual',
+    inputSchema: DomainCalculatorIntentSchema,
+    apply: isolateDomainCalculatorMutator,
+    summarize: ({ calculator }) => `抽出领域计算 · ${calculator.label}`,
+  }),
+  defineModelOperator({
+    name: 'bind_key_data_source',
+    label: '确定字段来源',
+    description:
+      '补充已确认的字段来源，包括本身产出、申请输入、合同参数、领域属性、前序凭证或 CEL 规则。来源未知时可清除当前决定。',
+    channel: 'dual',
+    inputSchema: BindKeyDataSourceInputSchema,
+    apply: bindKeyDataSourceMutator,
+    summarize: ({ evidenceRef, attribute }) =>
+      `追溯 ${evidenceRef}#${attribute}`,
+  }),
+  defineModelOperator({
+    name: 'record_breach_outcome',
+    label: '记录违约处理',
+    description:
+      '为已确认的触发条件记录补偿履约对或争议移交边界。原请求也可以是补偿请求。只提交有业务依据的规则。',
+    channel: 'dual',
+    inputSchema: RecordBreachOutcomeInputSchema,
+    apply: recordBreachOutcomeMutator,
+    summarize: ({ outcome, condition }) =>
+      `${outcome.kind === 'compensation_pair' ? '约定履约补救' : '启动终极救济'} · ${condition}`,
+  }),
+  defineModelOperator({
+    name: 'upsert_story_step',
+    label: '更新故事步骤',
+    description: '按故事和步骤 ID 新增或更新一个本地步骤。',
+    channel: 'dual',
+    inputSchema: storyIdInput.extend({ step: StoryStepASTSchema }),
+    apply: (draft, { storyId, step }) => {
+      upsertStoryStep(draft, storyId, step);
+      return noCreatedIds;
+    },
+  }),
+  defineModelOperator({
+    name: 'reorder_story_steps',
+    label: '调整故事步骤顺序',
+    description: '按给定顺序排列故事的全部本地步骤，保留继承步骤。',
+    channel: 'dual',
+    inputSchema: storyIdInput.extend({
+      stepIds: z.array(StoryStepIdSchema).min(1),
+    }),
+    apply: (draft, { storyId, stepIds }) => {
+      reorderStorySteps(draft, storyId, stepIds);
+      return noCreatedIds;
+    },
+  }),
+  defineModelOperator({
+    name: 'remove_story_step',
+    label: '删除故事步骤',
+    description: '删除指定本地步骤。删除最后一步时可使用 delete_story。',
+    channel: 'dual',
+    inputSchema: storyIdInput.extend({ stepId: StoryStepIdSchema }),
+    apply: (draft, { storyId, stepId }) => {
+      removeStoryStep(draft, storyId, stepId);
+      return noCreatedIds;
+    },
+  }),
+  defineModelOperator({
+    name: 'replace_story',
+    label: '更新业务场景',
+    description: '替换指定故事的业务元数据和步骤，保留故事 ID。',
+    channel: 'dual',
+    inputSchema: storyInput,
+    apply: (draft, { story }) => {
+      replaceStory(draft, story);
+      return noCreatedIds;
+    },
+  }),
+  defineModelOperator({
+    name: 'delete_story',
+    label: '删除故事',
+    description: '删除指定故事。如果仍有子故事引用，则拒绝删除。',
+    channel: 'dual',
+    inputSchema: storyIdInput,
+    apply: (draft, { storyId }) => {
+      deleteStory(draft, storyId);
+      return noCreatedIds;
+    },
+  }),
+  defineModelOperator({
+    name: 'create_scenario',
+    label: '创建验收场景',
+    description: '根据已经录入的步骤创建主履约场景，并自动分配故事 ID。',
+    channel: 'dual',
+    inputSchema: z
+      .object({
+        title: nonEmptyText,
+        steps: z.array(StoryStepASTSchema).min(1),
+      })
+      .strict(),
+    apply: (draft, { title, steps }) => {
+      const storyId = createScenario(draft, title, steps);
+      return { storyId, createdIds: [storyId] };
+    },
+  }),
+  defineModelOperator({
+    name: 'copy_scenario',
+    label: '复制验收场景',
+    description: '按新标题复制已有场景，并将本地步骤引用指向副本中的步骤。',
+    channel: 'dual',
+    inputSchema: storyIdInput.extend({ title: nonEmptyText }),
+    apply: (draft, { storyId, title }) => {
+      const copyId = copyScenario(draft, storyId, title);
+      return { storyId: copyId, createdIds: [copyId] };
+    },
+  }),
+  defineModelOperator({
+    name: 'batch_add_evidence_stubs',
+    label: '铺设凭证',
+    description:
+      '按邀请投标、投标、合同、履约批量写入已识别的凭证。每个实体的 name 填英文业务名，label 填纯中文业务名。可以先留空合同、角色或时标。',
+    channel: 'ai-only',
+    inputSchema: BatchAddEvidenceInputSchema,
+    apply: batchAddEvidenceMutator,
+  }),
+  defineModelOperator({
+    name: 'create_story',
+    label: '创建领域故事',
+    description: '将已确认的角色、动作、工作对象及事实写为一个完整故事。',
+    channel: 'ai-only',
+    inputSchema: storyInput,
+    apply: (draft, { story }) => {
+      createStory(draft, story);
+      return { createdIds: [story.id] };
+    },
+  }),
+  defineModelOperator({
+    name: 'fork_story',
+    label: '创建故事分支',
+    description: '从父故事的指定步骤继承前缀，写入分支自己的步骤。',
+    channel: 'ai-only',
+    inputSchema: DomainStoryASTSchema.innerType()
+      .omit({ type: true, kind: true })
+      .extend({ forkedFrom: StoryForkAnchorSchema }),
+    apply: (draft, input) => {
+      forkStory(draft, input);
+      return { createdIds: [input.id] };
+    },
+  }),
+] as const;
+
+type Definition = (typeof definitions)[number];
+export type ModelOperatorName = Definition['name'];
+export type DualChannelOperatorName = Extract<
+  Definition,
+  { channel: 'dual' }
+>['name'];
+
+type OperatorRegistry = { readonly [Def in Definition as Def['name']]: Def };
+export const MODEL_OPERATORS = Object.freeze(
+  Object.fromEntries(definitions.map((def) => [def.name, def])),
+) as OperatorRegistry;
+
+export type OperatorCommand<
+  TName extends ModelOperatorName = ModelOperatorName,
+> = {
+  [Name in TName]: {
+    readonly operator: Name;
+    readonly input: z.input<OperatorRegistry[Name]['inputSchema']>;
+  };
+}[TName];
+
+export type DualOperatorCommand<
+  TName extends DualChannelOperatorName = DualChannelOperatorName,
+> = OperatorCommand<TName>;
+
+export type OperatorResultFor<TName extends ModelOperatorName> = ReturnType<
+  OperatorRegistry[TName]['apply']
+>;

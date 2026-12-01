@@ -1,11 +1,13 @@
 import {
   assertValidDomainModel,
   DomainStoryASTSchema,
+  isDomainId,
   type DomainModelDocument,
   type DomainStoryAST,
   type StoryStepAST,
   type StoryForkAnchor,
 } from '@evidence-poc/evidence-schema';
+import { modelIds } from './guards.js';
 
 export function requireStory(
   model: DomainModelDocument,
@@ -109,4 +111,50 @@ export function deleteStory(draft: DomainModelDocument, storyId: string): void {
     draft,
     draft.stories.filter((story) => story.id !== storyId),
   );
+}
+
+function scenarioId(draft: DomainModelDocument, title: string): string {
+  if (draft.stories.some((story) => story.title === title))
+    throw new Error('请填写未使用的场景名称。');
+  const occupied = modelIds(draft);
+  if (isDomainId(title) && !occupied.has(title)) return title;
+  let serial = 1;
+  while (occupied.has(`story-${serial}`)) serial++;
+  return `story-${serial}`;
+}
+
+export function createScenario(
+  draft: DomainModelDocument,
+  title: string,
+  steps: StoryStepAST[],
+): string {
+  const id = scenarioId(draft, title);
+  createStory(draft, { type: 'story', kind: 'primary', id, title, steps });
+  return id;
+}
+
+export function copyScenario(
+  draft: DomainModelDocument,
+  storyId: string,
+  title: string,
+): string {
+  const source = requireStory(draft, storyId);
+  const id = scenarioId(draft, title);
+  const prefix = `${storyId}#`;
+  const localRef = (ref: string) =>
+    ref.startsWith(prefix) ? ref.slice(prefix.length) : ref;
+  const steps = source.steps.map((step) => ({
+    ...step,
+    basedOn: (step.basedOn ?? []).map(localRef),
+    ...(step.pathParameters && {
+      pathParameters: Object.fromEntries(
+        Object.entries(step.pathParameters).map(([name, capture]) => [
+          name,
+          { ...capture, stepRef: localRef(capture.stepRef) },
+        ]),
+      ),
+    }),
+  }));
+  createStory(draft, { ...source, id, title, steps });
+  return id;
 }

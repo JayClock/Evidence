@@ -14,10 +14,10 @@ import { createModelSession } from '../session/createModelSession.js';
 import {
   assignFulfillmentContextMutator,
   batchAddEvidenceMutator,
-  bindKeyDataSourceMutator,
   recordBreachOutcomeMutator,
   splitEvidenceToPairMutator,
 } from './evidenceGrowth.js';
+import { bindKeyDataSourceMutator } from './fieldSource.js';
 
 const occurrence = {
   name: 'created_at',

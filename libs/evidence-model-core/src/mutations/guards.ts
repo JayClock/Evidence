@@ -37,6 +37,16 @@ export const assertAttributeName = (name: string): void => {
   }
 };
 
+export const modelIds = (document: DomainModelDocument): Set<string> =>
+  new Set(
+    [
+      document.entities,
+      document.relationships,
+      document.rules,
+      document.stories,
+    ].flatMap((items) => items.map(({ id }) => id)),
+  );
+
 export const assertUniqueId = (
   document: DomainModelDocument,
   id: string,

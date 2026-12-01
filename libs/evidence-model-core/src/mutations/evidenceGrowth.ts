@@ -11,7 +11,6 @@ import {
   type AssignFulfillmentContextInput,
   type AttributeAST,
   type BatchAddEvidenceInput,
-  type BindKeyDataSourceInput,
   type DomainModelDocument,
   type EvidenceEntityAST,
   type RecordBreachOutcomeInput,
@@ -22,7 +21,6 @@ import {
 import { completionExpressionFor } from '@evidence-poc/evidence-cel';
 import { createDomainGraph } from '../model/graph.js';
 import { addAttributeMutator } from './attributeMutations.js';
-import { bindDerivedRuleMutator } from './derivationMutations.js';
 import { forkStory, requireStory } from './storyMutations.js';
 import { createEntityMutator } from './entityMutations.js';
 import { assertEntityEdits } from './entityEdits.js';
@@ -41,7 +39,6 @@ import {
 import type { OperatorResult } from './operators.js';
 import { createRelationshipMutator } from './relationshipMutations.js';
 import { promoteEvidenceToConfirmation } from './promoteEvidenceToConfirmation.js';
-import { deleteRuleMutator } from './ruleMutations.js';
 
 type Time = Pick<AttributeAST, 'name' | 'label' | 'meaning'> & {
   timeRole: TimeRole;
@@ -305,31 +302,6 @@ export const splitEvidenceToPairMutator = (
   attachRootContract(draft, request);
   addCompletionIfKnown(draft, request);
   return { createdIds: input.request.mode === 'create' ? [request.id] : [] };
-};
-
-export const bindKeyDataSourceMutator = (
-  draft: DomainModelDocument,
-  input: BindKeyDataSourceInput,
-): OperatorResult => {
-  const host = requireEntity(draft, input.evidenceRef);
-  if (!isEvidenceEntity(host)) throw new Error('请选择凭证上的关键数据项。');
-  const attribute = requireAttribute(host, input.attribute);
-  if (attribute.derivedByRuleRef !== undefined) {
-    deleteRuleMutator(draft, attribute.derivedByRuleRef, { cascade: true });
-  }
-  attribute.keyData = true;
-  delete attribute.source;
-  if (input.decision.kind === 'direct')
-    attribute.source = input.decision.source;
-  if (input.decision.kind === 'derived') {
-    const rule = bindDerivedRuleMutator(draft, {
-      entityRef: host.id,
-      attribute: attribute.name,
-      rule: input.decision.rule,
-    });
-    return { createdIds: [rule.id] };
-  }
-  return { createdIds: [] };
 };
 
 export const recordBreachOutcomeMutator = (

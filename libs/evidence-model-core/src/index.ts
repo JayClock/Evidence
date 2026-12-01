@@ -59,6 +59,21 @@ export {
 export * from './model/selectionContext.js';
 export * from './mutations/index.js';
 export {
+  MODEL_OPERATORS,
+  type DualChannelOperatorName,
+  type DualOperatorCommand,
+  type ModelOperatorDefinition,
+  type ModelOperatorName,
+  type OperatorChannelScope,
+  type OperatorCommand,
+  type OperatorResultFor,
+  type OperatorSource,
+} from './operators/registry.js';
+export {
+  executeOperator,
+  type OperatorExecutionResult,
+} from './operators/execute.js';
+export {
   primaryNodeIdOf,
   selectedNodeIdsOf,
   selectedEdgeIdOf,

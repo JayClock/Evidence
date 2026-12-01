@@ -188,6 +188,10 @@ export const BindKeyDataSourceInputSchema = z
           rule: rule.extend({ resultType: ValueTypeSchema }).strict(),
         })
         .strict(),
+      z
+        .object({ kind: z.literal('expression'), expression: condition })
+        .strict()
+        .describe('按当前字段推导绑定，或保留已有规则的元数据并更新公式。'),
     ]),
   })
   .strict();

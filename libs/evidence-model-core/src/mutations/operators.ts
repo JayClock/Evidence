@@ -1,5 +1,4 @@
 import {
-  RoleifyConfirmationIntentSchema,
   isFulfillmentConfirmation,
   type AttributeAST,
   type DomainModelDocument,
@@ -8,6 +7,7 @@ import {
   type FulfillmentPairIntent,
   type RoleifyConfirmationIntent,
 } from '@evidence-poc/evidence-schema';
+import { uniqueId } from '@evidence-poc/evidence-ingestion';
 
 export type {
   DomainCalculatorIntent,
@@ -27,6 +27,7 @@ import { bindDerivedRuleMutator } from './derivationMutations.js';
 import {
   assertId,
   assertUniqueId,
+  modelIds,
   requireContractContext,
   requireEntity,
 } from './guards.js';
@@ -40,16 +41,16 @@ export function expandContextRoleOperator(
   document: DomainModelDocument,
   {
     contextRoleId,
-    newContextId,
+    newContextId: requestedContextId,
     contractName,
     contractLabel,
   }: {
     contextRoleId: string;
-    newContextId: string;
-    contractName: string;
-    contractLabel: string;
+    newContextId?: string;
+    contractName?: string;
+    contractLabel?: string;
   },
-): OperatorResult {
+): OperatorResult & { contextId: string } {
   const role = requireEntity(document, contextRoleId);
   if (role.category !== 'role' || role.kind !== 'context')
     throw new Error('只能从上下文角色创建合约上下文。');
@@ -60,15 +61,34 @@ export function expandContextRoleOperator(
     )
   )
     throw new Error('该上下文角色已绑定合约。');
-  const name = contractName.trim();
+  const name = (contractName ?? role.name).trim();
   if (!name) throw new Error('请填写合约英文业务名。');
-  const label = contractLabel.trim();
+  const label = (contractLabel ?? role.label).trim();
   if (!label) throw new Error('请填写合约名称。');
 
-  const contractId = `${newContextId}.agreement`;
-  const roleRefs = [`${newContextId}.party-a`, `${newContextId}.party-b`];
-  const bindingId = `${newContextId}.plays-${role.id}`;
-  const createdIds = [newContextId, ...roleRefs, contractId, bindingId];
+  const idsFor = (id: string) =>
+    [
+      id,
+      `${id}.party-a`,
+      `${id}.party-b`,
+      `${id}.agreement`,
+      `${id}.plays-${role.id}`,
+    ] as const;
+  const allocateContextId = () => {
+    const taken = modelIds(document);
+    const contextId = uniqueId('context', role.id, taken);
+    let nextId = contextId;
+    while (
+      idsFor(nextId)
+        .slice(1)
+        .some((id) => taken.has(id))
+    )
+      nextId = uniqueId('context', role.id, taken);
+    return nextId;
+  };
+  const createdIds = idsFor(requestedContextId ?? allocateContextId());
+  const [newContextId, partyA, partyB, contractId, bindingId] = createdIds;
+  const roleRefs = [partyA, partyB];
   for (const id of createdIds) {
     assertId(id);
     assertUniqueId(document, id);
@@ -112,7 +132,7 @@ export function expandContextRoleOperator(
     targetRef: role.id,
     label: `${label}扮演${role.label}`,
   });
-  return { createdIds };
+  return { createdIds, contextId: newContextId };
 }
 
 const timestamp = (
@@ -282,8 +302,7 @@ export const roleifyConfirmationMutator = (
   document: DomainModelDocument,
   intent: RoleifyConfirmationIntent,
 ): OperatorResult => {
-  const { targetConfirmationRef, providerConfirmationRef, socket } =
-    RoleifyConfirmationIntentSchema.parse(intent);
+  const { targetConfirmationRef, providerConfirmationRef } = intent;
   const target = requireEntity(document, targetConfirmationRef);
   const provider = requireEntity(document, providerConfirmationRef);
   if (
@@ -300,6 +319,32 @@ export const roleifyConfirmationMutator = (
   requireContractContext(document, target.contextRef);
   requireContractContext(document, provider.contextRef);
 
+  const autoSocket = (): Exclude<
+    RoleifyConfirmationIntent['socket'],
+    { mode: 'auto' }
+  > => {
+    const role = document.relationships
+      .filter(
+        (edge) => edge.kind === 'plays_role' && edge.sourceRef === provider.id,
+      )
+      .map((edge) =>
+        document.entities.find((entity) => entity.id === edge.targetRef),
+      )
+      .find(
+        (entity) =>
+          entity?.category === 'role' &&
+          entity.kind === 'evidence' &&
+          entity.contextRef === target.contextRef,
+      );
+    if (role) return { mode: 'reuse', ref: role.id };
+    return {
+      mode: 'create',
+      id: uniqueId('role', provider.id, modelIds(document)),
+      name: provider.name,
+      label: provider.label,
+    };
+  };
+  const socket = intent.socket.mode === 'auto' ? autoSocket() : intent.socket;
   const socketId = socket.mode === 'create' ? socket.id : socket.ref;
   const createdIds: string[] = [];
   if (socket.mode === 'create') {

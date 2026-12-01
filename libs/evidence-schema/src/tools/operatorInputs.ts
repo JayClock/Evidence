@@ -53,6 +53,10 @@ export const RoleifyConfirmationIntentSchema = z
     socket: z.discriminatedUnion('mode', [
       NamedEntitySchema.extend({ mode: z.literal('create') }).strict(),
       z.object({ mode: z.literal('reuse'), ref: DomainIdSchema }).strict(),
+      z
+        .object({ mode: z.literal('auto') })
+        .strict()
+        .describe('复用提供方已扮演的同合同能力角色，或按需创建。'),
     ]),
   })
   .strict();
