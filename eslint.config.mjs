@@ -2,6 +2,49 @@ import nx from '@nx/eslint-plugin';
 
 // Check class fragments at their definition too, including variants passed to cn().
 const arbitraryHexColor = String.raw`/(?:[\w-]+-\[|\[[\w-]+:)[^\s\]]*#[a-fA-F0-9]{3,8}\b[^\s\]]*\]/`;
+export const desktopModelEditors = [
+  'apps/desktop/src/renderer/**/*.{ts,tsx}',
+  'libs/desktop/feature-*/src/**/*.{ts,tsx}',
+];
+export const tests = ['**/*.{spec,test}.{ts,tsx}'];
+export const privateModelImports = [
+  {
+    regex: String.raw`(?:^|/)evidence-model-core/(?:src|dist|mutations|operators)(?:/|$)`,
+    message: 'Use the public evidence-model-core package API.',
+  },
+  {
+    group: ['@evidence-poc/evidence-model-core'],
+    importNamePattern: '^(?!executeOperator$).*(?:Mutator|Operator)$',
+    allowTypeImports: true,
+    message: 'Dispatch a registered model operator.',
+  },
+];
+export const editorWriteImports = {
+  group: ['@evidence-poc/evidence-model-core'],
+  importNames: [
+    'MODEL_OPERATORS',
+    'executeOperator',
+    'prepareCommittedTransaction',
+  ],
+  message:
+    'Route editor writes through session.dispatch. The main process prepares external transactions.',
+};
+const desktopSyntax = [
+  {
+    selector:
+      'JSXOpeningElement[name.type="JSXIdentifier"][name.name="select"]',
+    message: 'Use Select from @evidence-poc/desktop-ui-kit.',
+  },
+  {
+    selector: `Literal[value=${arbitraryHexColor}], TemplateElement[value.raw=${arbitraryHexColor}]`,
+    message: 'Use a desktop theme token for Tailwind colors.',
+  },
+  {
+    selector:
+      'CallExpression[callee.type="MemberExpression"]:matches([callee.property.name=/^(mutate|applyPatchBatch)$/], [callee.property.value=/^(mutate|applyPatchBatch)$/])',
+    message: 'Use session.dispatch with a typed operator command.',
+  },
+];
 
 export default [
   ...nx.configs['flat/base'],
@@ -212,20 +255,50 @@ export default [
   {
     // Nx runs ESLint from each project, which also imports this config.
     basePath: import.meta.dirname,
+    files: desktopModelEditors,
+    rules: {
+      'no-restricted-syntax': ['error', ...desktopSyntax],
+    },
+  },
+  {
+    basePath: import.meta.dirname,
     files: [
-      'apps/desktop/src/renderer/**/*.{ts,tsx}',
-      'libs/desktop/feature-*/src/**/*.{ts,tsx}',
+      ...desktopModelEditors,
+      'libs/evidence-{agent,mcp,tools}/src/**/*.ts',
+    ],
+    rules: {
+      'no-restricted-imports': ['error', { patterns: privateModelImports }],
+    },
+  },
+  {
+    basePath: import.meta.dirname,
+    files: desktopModelEditors,
+    ignores: tests,
+    rules: {
+      'no-restricted-imports': [
+        'error',
+        {
+          patterns: [...privateModelImports, editorWriteImports],
+        },
+      ],
+    },
+  },
+  {
+    basePath: import.meta.dirname,
+    files: desktopModelEditors,
+    ignores: [
+      ...tests,
+      'apps/desktop/src/renderer/state/useLiveModelBridge.ts',
+      'apps/desktop/src/renderer/state/useEditorSession.ts',
     ],
     rules: {
       'no-restricted-syntax': [
         'error',
+        ...desktopSyntax,
         {
-          selector: 'JSXOpeningElement[name.type="JSXIdentifier"][name.name="select"]',
-          message: 'Use Select from @evidence-poc/desktop-ui-kit.',
-        },
-        {
-          selector: `Literal[value=${arbitraryHexColor}], TemplateElement[value.raw=${arbitraryHexColor}]`,
-          message: 'Use a desktop theme token for Tailwind colors.',
+          selector:
+            'CallExpression[callee.type="MemberExpression"]:matches([callee.property.name=/^(applyCommittedTransaction|reloadDocument)$/], [callee.property.value=/^(applyCommittedTransaction|reloadDocument)$/])',
+          message: 'The editor session and live model bridge adopt external documents and replay committed transactions.',
         },
       ],
     },

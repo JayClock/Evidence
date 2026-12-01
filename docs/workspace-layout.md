@@ -122,7 +122,10 @@ Tags drive `@nx/enforce-module-boundaries` in `eslint.config.mjs`:
   unsafe package roots.
 - `scope:*` records business ownership and disallows reverse edges (for example,
   acceptance may consume API projection but may not consume Agent or desktop).
-- `pnpm boundaries:drill` proves ten forbidden imports still fail lint.
+- Desktop editor features dispatch typed model operators through `ModelSession`.
+  Pi Agent and MCP use the same registry to prepare transactions for the main
+  process. ESLint restricts private mutation imports and retired write methods.
+- `pnpm boundaries:drill` verifies that forbidden imports and write calls fail lint.
 
 ## Current extraction boundaries
 

@@ -74,7 +74,6 @@ export const useEditorSession = (
   const binding = useRef({ id: persistenceId, revision: 0 });
   const submission = useRef<Promise<PersistenceResult> | undefined>(undefined);
   const loading = useRef(false);
-  const adopting = useRef(false);
   const lastEvent = useRef(0);
   const refreshStatus = useCallback(async (id: string | undefined) => {
     if (id === undefined) return;
@@ -103,7 +102,7 @@ export const useEditorSession = (
     void refreshStatus(binding.current.id);
     const offSession = session.subscribe((event) => {
       forceRender((value) => value + 1);
-      if (event.type !== 'document-changed' || adopting.current) return;
+      if (event.type !== 'document-changed' || event.action === 'reload') return;
       const current = binding.current;
       const id = current.id;
       if (id === undefined) return;
@@ -173,7 +172,6 @@ export const useEditorSession = (
       }
       binding.current = { id: result.persistenceId, revision: 0 };
       submission.current = undefined;
-      adopting.current = true;
       unlock();
       if (
         compactCanonicalJson(result.document) !==
@@ -186,7 +184,6 @@ export const useEditorSession = (
       setReloadError(errorMessage(cause));
     } finally {
       unlock();
-      adopting.current = false;
       loading.current = false;
     }
   }, [project.rootPath, refreshStatus, session]);
