@@ -192,13 +192,15 @@ pnpm evidence export --workspace examples/commodity-rfp --verify
 
 ## 📂 履约建模案例
 
-| 案例 | 建模重点 |
-| --- | --- |
-| [内容专栏订阅与第三方代付](examples/column-subscription/README.md) | 跨合同引用代付凭证，按到账时间开通权限。 |
-| [商品询价与订单签约](examples/commodity-rfp/README.md) | 直接签约与经报价签约，共用服务端总价规则。 |
-| [在线视频会员订阅服务](examples/video-vip-membership/README.md) | 支付回调、权益有效期、续期与冷静期退款。 |
-| [三方货运调度与托运履约](examples/freight-dispatch/README.md) | 从装卸货与签收追溯运费扣款、支付和发票。 |
-| [组织内部绩效协议](examples/performance-agreement/README.md) | 一笔成果核销季度和年度目标，凭复核回执锁账。 |
+| 案例 | 建模重点 | 对应中篇 |
+| --- | --- | --- |
+| [内容专栏订阅与第三方代付](examples/column-subscription/README.md) | 代付回执在订阅协议中充当到账依据，24 小时付款窗口决定能否开通。 | 案例 6，P70 凭证角色化 |
+| [商品询价与订单签约](examples/commodity-rfp/README.md) | 两条签约路径共用订单，报价、支付流水、发货单和电子发票各有来源。 | 案例 1 |
+| [家庭装修服务](examples/home-renovation/README.md) | 多轮设计、标准套餐和直接签约都通向同一份合同，随后开工、交付和验收。 | 案例 2、3 |
+| [研发敏捷迭代交付](examples/sprint-delivery/README.md) | 一份清单确认对应多份用户故事确认，可在迭代下逐条登记和查询。 | 案例 4 |
+| [组织内部绩效协议](examples/performance-agreement/README.md) | 季度与年度先各自确认指标，再共同核销一笔成果，季度凭复核回执锁账。 | 案例 5 |
+| [在线视频会员订阅与自动续费](examples/video-vip-membership/README.md) | 两份协议引用同一套餐，自动扣款回执直接满足主协议的充值申请。 | 案例 7、8，兼演示 P70 凭证角色化与 P71 共享标的物 |
+| [三方货运调度与托运履约](examples/freight-dispatch/README.md) | 结算协议直接引用托运协议的卸货与签收凭证，按实际送达时间结算。 | 案例 6，P69 时刻凭证直连 |
 
 从仓库根目录运行 `pnpm nx build cli && pnpm examples:verify`，可核对全部模型及其 OpenAPI、Bruno 产物。
 

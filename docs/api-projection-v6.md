@@ -39,6 +39,13 @@ rule as other resources: `confirmation.payment` becomes `/payments`. Clients
 should follow the `201 Location`
 header or HAL `self` instead of constructing a detail URI from the write entrance.
 
+Primary references can lead through a chain of confirmations within one Contract
+Context. A direct request reference determines the confirmation's write entrance.
+An indirect confirmation can append to a collection, as in sprint delivery, or
+serve multiple requests through one shared creation entrance, as in performance
+assessment. A request that references a local evidence role can receive its result
+from a provider in another contract. That provider owns the confirmation operation.
+
 Proposals nest under the inquiry they reference. A contract referencing a proposal
 also gets a signing operation under that proposal's primary URI, served by the
 contract service. Both signing entrances return the same new contract primary URI.
@@ -176,7 +183,7 @@ pnpm evidence export --workspace examples/commodity-rfp --verify
 pnpm examples:verify
 ```
 
-Use Node 22 as described in [ENVIRONMENT.md](../ENVIRONMENT.md). A local HTTP fixture exercises ordered Bruno captures, rejected inputs, incorrect amounts, clocks and response schemas. CI checks each teaching model in its declared contract scopes and compares the released OpenAPI document and native Bruno collection byte for byte. The five cases cover payment proof, proposal signing, renewals and refunds, freight settlement, and shared performance receipts. See the [example index](../examples/README.md).
+Use Node 22 as described in [ENVIRONMENT.md](../ENVIRONMENT.md). A local HTTP fixture exercises ordered Bruno captures, rejected inputs, incorrect amounts, clocks and response schemas. CI checks all seven teaching models in their declared contract scopes and compares each released OpenAPI document and native Bruno collection byte for byte. See the [example index](../examples/README.md).
 
 OpenWiki is maintained through the pinned OpenWiki 0.9.0 generation lifecycle or
 `.github/workflows/openwiki-update.yml`; the workflow currently requires manual

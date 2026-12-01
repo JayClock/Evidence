@@ -75,7 +75,7 @@ for what direct Bruno runs do and what `evidence test` adds.
 Generated requests use the business clock declared on each story step. `test --as-of <UTC>`
 overrides request clocks, **not the compiled expected values**. Only trusted test
 backends should consume `x-evidence-asof`; production clocks and authorization
-must not trust client headers. The runner tests start a local HTTP fixture on an ephemeral port. The [example index](examples/README.md) links the five teaching models and their exported artifacts.
+must not trust client headers. The runner tests start a local HTTP fixture on an ephemeral port. The seven teaching models and their exported artifacts are listed in the [example index](examples/README.md).
 
 API diff uses the pinned native `oasdiff` provisioned explicitly by
 `pnpm api:setup`, not by `pnpm install`. Setup downloads the official release and
