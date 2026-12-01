@@ -11,8 +11,12 @@ const row: LedgerEntityRow = {
   contextLabel: '采购',
   fieldCount: 2,
   invariants: [
-    { id: 'rule.amount', expression: 'po.amount > 0' },
-    { id: 'rule.status', expression: 'po.status == "active"' },
+    { id: 'rule.amount', label: '金额要求', expression: 'po.amount > 0' },
+    {
+      id: 'rule.status',
+      label: '生效条件',
+      expression: 'po.status == "active"',
+    },
   ],
   gate: 'unchecked',
 };

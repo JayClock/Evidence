@@ -12,10 +12,10 @@ import type { useEntityLedger } from './useEntityLedger';
 import type { LedgerCategory } from './entityLedgerProjection';
 
 const CATEGORY_OPTIONS = [
-  ['all', '全部实体'],
-  ['evidence', '核心凭证 Evidence'],
-  ['participant', '参与角色 Participant'],
-  ['thread', '履约线索 Thread'],
+  ['all', '全部要素'],
+  ['evidence', '凭证'],
+  ['participant', '参与元素与角色'],
+  ['thread', '履约线索'],
 ] as const satisfies readonly (readonly [LedgerCategory, string])[];
 const HEADER_HEIGHT = 40;
 const ROW_HEIGHT = 48;
@@ -70,13 +70,13 @@ export const DomainLedgerTable = ({
 
   return (
     <section
-      aria-label="领域模型总台账"
+      aria-label="业务总台账"
       data-region="domain-ledger"
       className="flex h-full min-h-0 w-full min-w-0 flex-col gap-4 bg-background px-4 py-6 lg:px-8"
     >
       <div className="flex shrink-0 flex-wrap items-center justify-between gap-3">
         <fieldset className="flex min-w-0 flex-wrap gap-1.5">
-          <legend className="sr-only">实体分类</legend>
+          <legend className="sr-only">业务要素分类</legend>
           {CATEGORY_OPTIONS.map(([value, label]) => (
             <label key={value} className="inline-flex cursor-pointer">
               <input
@@ -94,8 +94,8 @@ export const DomainLedgerTable = ({
         </fieldset>
         <input
           type="search"
-          aria-label="过滤实体或 CEL 规则"
-          placeholder="过滤实体或 CEL 规则..."
+          aria-label="搜索业务对象或规则"
+          placeholder="搜索业务对象或规则..."
           value={query}
           onChange={(event) => setQuery(event.target.value)}
           className="h-8 w-60 max-w-full rounded-md border border-border bg-surface px-2.5 text-[11px] text-foreground placeholder:text-muted-foreground focus-visible:border-primary focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
@@ -105,7 +105,7 @@ export const DomainLedgerTable = ({
       <div
         ref={scrollRef}
         role="region"
-        aria-label="实体表格滚动区域"
+        aria-label="业务总台账滚动区域"
         tabIndex={0}
         className="min-h-0 flex-1 overflow-auto scroll-pt-10 rounded-lg border border-border bg-surface focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
       >
@@ -114,7 +114,7 @@ export const DomainLedgerTable = ({
           className="w-full table-fixed border-separate border-spacing-0 text-left text-xs text-foreground"
           style={{ minWidth: table.getTotalSize() }}
         >
-          <caption className="sr-only">领域实体与门禁发现</caption>
+          <caption className="sr-only">业务对象与检查结果</caption>
           <colgroup>
             {leaves.map((column) => (
               <col
@@ -206,15 +206,15 @@ export const DomainLedgerTable = ({
         {rows.length === 0 ? (
           <p className="px-4 py-8 text-center text-xs text-muted-foreground">
             {category === 'thread'
-              ? '当前履约模型没有独立的 Thread 实体。'
+              ? '当前暂无独立的履约线索。'
               : query.trim() === ''
-                ? '此分类暂无实体。'
-                : '未找到匹配的实体或 CEL 规则。'}
+                ? '此分类暂无业务对象。'
+                : '未找到匹配的业务对象或规则。'}
           </p>
         ) : null}
       </div>
       <p role="status" className="sr-only">
-        {rows.length} 个匹配实体
+        {rows.length} 个匹配的业务对象
       </p>
     </section>
   );

@@ -40,7 +40,7 @@ export const RecentProjectCard = ({
         {project.rootPath}
       </p>
       <p className="text-[11px] text-muted-foreground">
-        {project.entityCount} 个实体 · {project.ruleCount} 条 CEL 规则
+        {project.entityCount} 个业务对象 · {project.ruleCount} 条业务规则
       </p>
     </div>
     <Button

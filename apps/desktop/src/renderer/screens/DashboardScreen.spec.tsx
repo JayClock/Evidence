@@ -77,9 +77,9 @@ describe('DashboardScreen', () => {
     const recents = screen.getByRole('region', { name: '最近打开的项目' });
     const cards = await within(recents).findAllByRole('listitem');
     expect(cards).toHaveLength(2);
-    expect(cards[0]).toHaveTextContent('12 个实体 · 3 条 CEL 规则');
+    expect(cards[0]).toHaveTextContent('12 个业务对象 · 3 条业务规则');
     expect(cards[0]).toHaveTextContent('最近打开');
-    expect(cards[1]).toHaveTextContent('5 个实体 · 0 条 CEL 规则');
+    expect(cards[1]).toHaveTextContent('5 个业务对象 · 0 条业务规则');
     expect(cards[1]).not.toHaveTextContent('最近打开');
     expect(within(recents).getByText(/共 2 个项目/)).toBeInTheDocument();
     const quickStart = screen.getByRole('region', {

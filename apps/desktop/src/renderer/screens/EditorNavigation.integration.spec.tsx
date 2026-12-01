@@ -46,8 +46,8 @@ describe('EditorScreen stage navigation', () => {
     expect(ledger).toHaveAttribute('aria-checked', 'false');
     fireEvent.click(ledger);
     expect(ledger).toHaveAttribute('aria-checked', 'true');
-    expect(await screen.findByLabelText('领域模型总台账')).toBeInTheDocument();
-    expect(screen.getByRole('radio', { name: '全部实体 (8)' })).toBeChecked();
+    expect(await screen.findByLabelText('业务总台账')).toBeInTheDocument();
+    expect(screen.getByRole('radio', { name: '全部要素 (8)' })).toBeChecked();
     expect(screen.getByRole('button', { name: '导出 CSV' })).toBeEnabled();
     expect(
       screen.queryByRole('complementary', { name: '业务要素目录' }),
@@ -58,7 +58,7 @@ describe('EditorScreen stage navigation', () => {
 
     fireEvent.click(screen.getByRole('radio', { name: '画布' }));
     expect(ledger).toHaveAttribute('aria-checked', 'false');
-    expect(screen.queryByLabelText('领域模型总台账')).toBeNull();
+    expect(screen.queryByLabelText('业务总台账')).toBeNull();
     expect(screen.getByLabelText('密度')).toHaveTextContent('简化图');
     expect(api.calls.persistence).toHaveLength(0);
   });
@@ -99,7 +99,7 @@ describe('EditorScreen stage navigation', () => {
 
     expect(screen.queryByLabelText('搜索业务对象')).toBeNull();
     expect(screen.queryByRole('dialog', { name: '快速命令' })).toBeNull();
-    expect(screen.queryByLabelText('领域模型总台账')).toBeNull();
+    expect(screen.queryByLabelText('业务总台账')).toBeNull();
     expect(screen.queryByLabelText('副视口')).toBeNull();
     expect(
       container.querySelectorAll('[data-region="canvas-viewport"]'),
@@ -136,7 +136,7 @@ describe('EditorScreen stage navigation', () => {
       name: '导出 CSV',
     });
     const search = screen.getByRole('searchbox', {
-      name: '过滤实体或 CEL 规则',
+      name: '搜索业务对象或规则',
     });
     fireEvent.change(search, { target: { value: 'non-existing-entity' } });
     expect(exportButton).toBeDisabled();
@@ -184,7 +184,7 @@ describe('EditorScreen stage navigation', () => {
     );
     await readyCanvas();
     fireEvent.click(screen.getByRole('radio', { name: '总台账' }));
-    await screen.findByLabelText('领域模型总台账');
+    await screen.findByLabelText('业务总台账');
 
     fireEvent.click(
       screen.getByLabelText('在画布中定位 采购协议（Procurement Contract）'),

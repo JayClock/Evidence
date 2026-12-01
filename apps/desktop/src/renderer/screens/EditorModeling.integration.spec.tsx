@@ -59,9 +59,9 @@ describe('Editor modeling and patch review', () => {
     );
     await readyCanvas();
     fireEvent.click(screen.getByRole('radio', { name: '总台账' }));
-    expect(screen.getByLabelText('领域模型总台账')).toBeInTheDocument();
+    expect(screen.getByLabelText('业务总台账')).toBeInTheDocument();
     fireEvent.keyDown(window, { key: 'k', metaKey: true, shiftKey: true });
-    expect(screen.queryByLabelText('领域模型总台账')).toBeNull();
+    expect(screen.queryByLabelText('业务总台账')).toBeNull();
     expect(screen.queryByRole('dialog', { name: '快速命令' })).toBeNull();
     const input = screen.getByLabelText('业务场景');
     expect(input).toHaveFocus();

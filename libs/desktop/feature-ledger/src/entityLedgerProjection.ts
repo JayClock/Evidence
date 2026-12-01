@@ -17,6 +17,7 @@ export const LEDGER_GATE_LABELS: Record<LedgerGate, string> = {
 
 export interface LedgerInvariant {
   id: string;
+  label: string;
   expression: string;
 }
 
@@ -58,7 +59,11 @@ export const projectEntityLedger = (
     for (const binding of Object.values(rule.bindings)) {
       if ('ref' in binding) refs.add(binding.ref);
     }
-    const invariant = { id: rule.id, expression: rule.expression };
+    const invariant = {
+      id: rule.id,
+      label: rule.label,
+      expression: rule.expression,
+    };
     for (const ref of refs) {
       const previous = byEntity.get(ref);
       if (previous === undefined) byEntity.set(ref, [invariant]);
@@ -116,7 +121,8 @@ export const filterEntityLedger = (
       needle === '' ||
       [row.id, row.label, row.contextId, row.contextLabel].some(matches) ||
       row.invariants.some(
-        ({ id, expression }) => matches(id) || matches(expression),
+        ({ id, label, expression }) =>
+          matches(id) || matches(label) || matches(expression),
       )
     );
   });

@@ -238,7 +238,7 @@ describe('EditorScreen', () => {
     const fitted = camera();
     expect(fitted).toMatch(/scale\(/);
     fireEvent.click(screen.getByRole('radio', { name: '总台账' }));
-    await screen.findByLabelText('领域模型总台账');
+    await screen.findByLabelText('业务总台账');
     fireEvent.click(rail);
     expect(
       await screen.findByRole('group', { name: '当前业务流' }),
@@ -450,7 +450,7 @@ describe('EditorScreen', () => {
     expect(world().style.transform).toContain('scale(1)');
     const ledger = screen.getByRole('radio', { name: '总台账' });
     fireEvent.click(ledger);
-    await screen.findByLabelText('领域模型总台账');
+    await screen.findByLabelText('业务总台账');
     fireEvent.click(screen.getByRole('radio', { name: '画布' }));
     await waitFor(() => expect(world().style.transform).toContain('scale(1)'));
     expect(confirmationPosition()).toBe(initialPosition);
@@ -690,9 +690,9 @@ describe('EditorScreen', () => {
     await readyCanvas();
 
     fireEvent.keyDown(window, { key: '1', metaKey: true });
-    expect(await screen.findByLabelText('领域模型总台账')).toBeInTheDocument();
+    expect(await screen.findByLabelText('业务总台账')).toBeInTheDocument();
     fireEvent.keyDown(window, { key: '1', metaKey: true });
-    expect(screen.queryByLabelText('领域模型总台账')).toBeNull();
+    expect(screen.queryByLabelText('业务总台账')).toBeNull();
 
     fireEvent.keyDown(window, { key: '2', metaKey: true });
     expect(await screen.findByLabelText('模型检查结果')).toBeInTheDocument();
@@ -1096,7 +1096,7 @@ describe('EditorScreen sensors', () => {
     fireEvent.click(screen.getByTitle('展开检查结果'));
     expect(await screen.findByLabelText('模型检查结果')).toBeInTheDocument();
     fireEvent.click(screen.getByRole('radio', { name: '总台账' }));
-    expect(screen.getByLabelText('领域模型总台账')).toBeVisible();
+    expect(screen.getByLabelText('业务总台账')).toBeVisible();
 
     fireEvent.click(
       screen.getByRole('button', { name: '定位到 采购协议缺少确认端' }),
@@ -1107,7 +1107,7 @@ describe('EditorScreen sensors', () => {
         selector: 'dd',
       }),
     ).toBeInTheDocument();
-    expect(screen.queryByLabelText('领域模型总台账')).toBeNull();
+    expect(screen.queryByLabelText('业务总台账')).toBeNull();
     expect(
       within(screen.getByRole('region', { name: '模型属性' }))
         .getByText('签署时间', { selector: 'p' })
@@ -1239,6 +1239,6 @@ describe('EditorScreen sensors', () => {
     fireEvent.click(screen.getByRole('radio', { name: '总台账' }));
     fireEvent.keyDown(window, { key: 'K', metaKey: true });
     fireEvent.click(await screen.findByRole('option', { name: /^业务旅程/ }));
-    expect(screen.queryByLabelText('领域模型总台账')).toBeNull();
+    expect(screen.queryByLabelText('业务总台账')).toBeNull();
   });
 });

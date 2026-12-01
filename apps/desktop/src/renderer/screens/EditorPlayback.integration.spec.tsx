@@ -548,7 +548,7 @@ describe('Editor playback', () => {
     expect(screen.getByRole('button', { name: '暂停播放' })).toBeVisible();
     expect(screen.getByRole('region', { name: '业务故事' })).toBeVisible();
     fireEvent.keyDown(window, { key: '1', metaKey: true });
-    expect(screen.getByLabelText('领域模型总台账')).toBeVisible();
+    expect(screen.getByLabelText('业务总台账')).toBeVisible();
     expect(screen.queryByRole('region', { name: '业务故事' })).toBeNull();
     expect(unsubscribe).toHaveBeenCalledOnce();
     fireEvent.keyDown(window, { code: 'Digit1', altKey: true });

@@ -49,26 +49,31 @@ describe('DomainLedgerTable', () => {
   afterEach(() => vi.restoreAllMocks());
   it('renders a semantic table with the seven design columns, not field editor rows', () => {
     renderLedger();
-    const table = screen.getByRole('table', { name: '领域实体与门禁发现' });
+    const table = screen.getByRole('table', { name: '业务对象与检查结果' });
     expect(table).toHaveAttribute('aria-rowcount', '9');
     expect(
       within(table)
         .getAllByRole('columnheader')
         .map((header) => header.textContent),
     ).toEqual([
-      '实体标识 (ID)',
-      '中文名称 / 分类',
-      '所属上下文 (Context)',
+      '对象编号',
+      '业务名称 / 分类',
+      '所属上下文',
       '字段数',
-      '业务不变量 (CEL 规则)',
-      '门禁状态',
+      '业务规则',
+      '检查结果',
       '操作',
     ]);
     const row = rowFor('evidence.contract');
     expect(row).toHaveAttribute('data-selected', 'true');
-    expect(row).toHaveTextContent('context.procurement');
+    expect(within(row).getByTitle('context.procurement')).toHaveTextContent(
+      '商品采购（Procurement）',
+    );
     expect(row).toHaveTextContent('1 个字段');
-    expect(row).toHaveTextContent('contract.signed_at < limit');
+    expect(within(row).getByText('合同时间')).toBeVisible();
+    expect(
+      within(row).getByTitle('合同时间：contract.signed_at < limit'),
+    ).toBeVisible();
     expect(row).toHaveTextContent('待检查');
     expect(within(table).queryByRole('textbox')).toBeNull();
   });
@@ -76,26 +81,22 @@ describe('DomainLedgerTable', () => {
   it('combines category counts and CEL filtering and explains the Thread empty state', () => {
     renderLedger();
     const search = screen.getByRole('searchbox', {
-      name: '过滤实体或 CEL 规则',
+      name: '搜索业务对象或规则',
     });
-    fireEvent.click(
-      screen.getByRole('radio', { name: '核心凭证 Evidence (3)' }),
-    );
+    fireEvent.click(screen.getByRole('radio', { name: '凭证 (3)' }));
     expect(screen.getAllByRole('rowheader')).toHaveLength(3);
+    fireEvent.change(search, { target: { value: '合同时间' } });
+    expect(screen.getAllByRole('rowheader')).toHaveLength(1);
     fireEvent.change(search, { target: { value: 'SIGNED_AT <' } });
     expect(screen.getAllByRole('rowheader')).toHaveLength(1);
     expect(rowFor('evidence.contract')).toBeInTheDocument();
-    fireEvent.click(
-      screen.getByRole('radio', { name: '参与角色 Participant (5)' }),
-    );
-    expect(screen.getByText('未找到匹配的实体或 CEL 规则。')).toBeVisible();
+    fireEvent.click(screen.getByRole('radio', { name: '参与元素与角色 (5)' }));
+    expect(screen.getByText('未找到匹配的业务对象或规则。')).toBeVisible();
     fireEvent.change(search, { target: { value: '' } });
     expect(screen.getAllByRole('rowheader')).toHaveLength(5);
-    fireEvent.click(screen.getByRole('radio', { name: '履约线索 Thread (0)' }));
-    expect(
-      screen.getByText('当前履约模型没有独立的 Thread 实体。'),
-    ).toBeVisible();
-    fireEvent.click(screen.getByRole('radio', { name: '全部实体 (8)' }));
+    fireEvent.click(screen.getByRole('radio', { name: '履约线索 (0)' }));
+    expect(screen.getByText('当前暂无独立的履约线索。')).toBeVisible();
+    fireEvent.click(screen.getByRole('radio', { name: '全部要素 (8)' }));
     expect(screen.getAllByRole('rowheader')).toHaveLength(8);
   });
 
