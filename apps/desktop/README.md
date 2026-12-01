@@ -208,15 +208,20 @@ a library's `/browser` entry whenever a Node-only adapter exists.
 - Evidence is a rectangle, participants and roles are rounded cards, text is
   horizontally centred and vertically centred as a block, responsibility is a
   corner badge fed only by `responsibleRoleRef`.
-- Hover, focus or select a request, confirmation or evidence role to highlight
-  its fulfillment chain and immediate neighbours. Other objects highlight their
-  immediate neighbours. A Context hover emphasises its subtree and internal edges.
+- In the structure view, selecting a card highlights its immediate neighbours
+  and the roles or evidence linked to it by responsibility. Requests,
+  confirmations and evidence roles also highlight their fulfillment chain
+  within the same Context.
+- Hover over an edge to thicken it and read its relationship label or list of
+  folded objects. In a business flow overview, hover over or focus a step card
+  to preview that step.
 - Edges are dashed across Context boundaries and arrowed only for
   `plays_role`; cardinality appears in standard mode.
 - Drag empty canvas with the left, middle or right mouse button to pan. Left
   drag needs no modifier; Space+left drag also works. Wheel or two-finger scroll
   pans; pinch or Ctrl/Cmd+wheel zooms at the pointer.
-- Click a card to select it, or click empty canvas to clear the selection.
+- Click a card or press Enter or Space on a focused card to select it. Click
+  empty canvas or Context paper to clear the selection.
   There is no box selection, including with Shift, and cards stay in the
   automatic layout.
 

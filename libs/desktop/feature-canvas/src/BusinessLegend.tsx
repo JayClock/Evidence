@@ -159,7 +159,7 @@ export const BusinessLegend = ({
               <span>{label}</span>
             </div>
           ))}
-          <p className="pt-1 font-medium">悬停或选中节点</p>
+          <p className="pt-1 font-medium">选中节点后的连线颜色</p>
           <div className="flex flex-wrap gap-2">
             {[
               [EDGE_STYLES.outgoing, '发出引用'],
@@ -176,6 +176,7 @@ export const BusinessLegend = ({
               </span>
             ))}
           </div>
+          <p>悬停连线可查看关系名称或已收起的关联对象</p>
           {standard ? (
             <p>1..N 表示引用两端的基数</p>
           ) : (
