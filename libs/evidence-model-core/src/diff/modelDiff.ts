@@ -126,10 +126,15 @@ const ENTITY_FIELDS = [
   'label',
   'aliases',
   'notes',
+  'sourceSnippet',
+  'stage',
   'contextRef',
   'responsibleRoleRef',
+  'fulfillmentAction',
+  'callbackRoleRefs',
   'asyncAcceptance',
   'roleRefs',
+  'domainRole',
   'parentContextRef',
   'rootRefs',
 ] as const;
@@ -143,6 +148,7 @@ const RELATIONSHIP_FIELDS = [
   'targetRef',
   'sourceCardinality',
   'targetCardinality',
+  'notes',
 ] as const;
 
 const RULE_FIELDS = [
@@ -160,9 +166,11 @@ const ATTRIBUTE_FIELDS = [
   'label',
   'meaning',
   'valueType',
+  'timeRole',
   'required',
   'keyData',
   'derivedByRuleRef',
+  'source',
   'notes',
 ] as const;
 

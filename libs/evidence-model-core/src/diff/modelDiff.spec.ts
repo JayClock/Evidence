@@ -55,6 +55,25 @@ describe('diffDomainModels', () => {
     ).toBe(true);
   });
 
+  it('marks review-relevant changes to relationship notes and fulfillment details', () => {
+    const base = clone();
+    const target = clone();
+    const [edge] = target.relationships;
+    edge.notes = '按约定时间交付';
+    const request = entity(target, 'request.payment');
+    if (request.category !== 'evidence') throw new Error('Expected evidence');
+    request.fulfillmentAction = '支付验收款';
+    const diff = diffDomainModels(base, target);
+    expect(diff.relationships.find(({ id }) => id === edge.id)).toMatchObject({
+      changeType: 'modified',
+      fields: ['notes'],
+    });
+    expect(diff.entities.find(({ id }) => id === request.id)).toMatchObject({
+      changeType: 'modified',
+      fields: ['fulfillmentAction'],
+    });
+  });
+
   it('separates Context containers from business objects', () => {
     const base = clone();
     const target = clone();
