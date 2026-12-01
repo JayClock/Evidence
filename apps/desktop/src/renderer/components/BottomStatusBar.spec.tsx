@@ -2,13 +2,15 @@ import { fireEvent, render, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 
 import type { ValidationResult } from '@evidence-poc/evidence-schema';
+import { computeFulfillmentLayout } from '@evidence-poc/evidence-canvas-interaction';
+import { createDomainGraph } from '@evidence-poc/evidence-model-core';
+import { createDesktopFixture } from '@evidence-poc/desktop-testing';
 
 import { BottomStatusBar } from './BottomStatusBar';
 import { healthyReport } from '@evidence-poc/desktop-testing/desktopApi';
 
 const layout = {
   nodes: [],
-  fulfillmentGroups: [],
   contextGroups: [],
 };
 
@@ -45,6 +47,14 @@ const renderBar = (
 };
 
 describe('BottomStatusBar sensor summary', () => {
+  it('counts a confirmed request and an open request once each', () => {
+    const doc = createDesktopFixture();
+    const request = doc.entities.find((e) => e.id === 'evidence.request')!;
+    doc.entities.push({ ...request, id: 'request.open' });
+    renderBar({ layout: computeFulfillmentLayout(createDomainGraph(doc)) });
+    expect(screen.getByText('权责履约 2')).toBeInTheDocument();
+  });
+
   it('shows automatic draft sync without implying release readiness', () => {
     const open = vi.fn();
     renderBar({

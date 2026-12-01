@@ -15,6 +15,8 @@ import {
 import {
   computeHighlight,
   computeFulfillmentLayout,
+  rectCenter,
+  rectRight,
 } from '@evidence-poc/evidence-canvas-interaction';
 import { strictValidateDomainModel } from '@evidence-poc/evidence-schema';
 
@@ -64,24 +66,29 @@ describe('product-procurement end to end', () => {
     ).length;
 
     expect(layout.contextGroups).toHaveLength(contextCount);
-    expect(layout.fulfillmentGroups.map((g) => g.requestId).sort()).toEqual(
-      graph
-        .fulfillmentPairs()
-        .map((p) => p.request.id)
+    const pairs = graph.fulfillmentPairs();
+    expect(
+      layout.nodes
+        .filter((n) => n.entity.kind === 'fulfillment_request')
+        .map((n) => n.nodeId)
         .sort(),
-    );
-    expect(layout.timelines).toEqual([]);
+    ).toEqual(pairs.map((p) => p.request.id).sort());
+    for (const { request, confirmations } of pairs) {
+      const row = layout.nodeById.get(request.id)!.worldBox;
+      for (const confirmation of confirmations) {
+        const box = layout.nodeById.get(confirmation.id)!.worldBox;
+        expect(box.x).toBeGreaterThan(rectRight(row));
+        expect(rectCenter(box).y).toBe(rectCenter(row).y);
+      }
+    }
     expect(layout.nodes.length).toBe(
       parsed.document.entities.length - contextCount,
     );
     expect(layout.fulfillmentPairs.length).toBe(
-      graph
-        .fulfillmentPairs()
-        .reduce(
-          (count, pair) =>
-            count + pair.confirmations.length + pair.proofs.length,
-          0,
-        ),
+      pairs.reduce(
+        (count, pair) => count + pair.confirmations.length + pair.proofs.length,
+        0,
+      ),
     );
     expect(
       layout.fulfillmentPairs.every((pair) => pair.points.length >= 2),

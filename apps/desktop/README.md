@@ -203,13 +203,14 @@ a library's `/browser` entry whenever a Node-only adapter exists.
 
 - Context cards are containers: nested, titled, never selectable business
   objects; empty shells are dropped before drawing.
-- One dashed boundary wraps each Request with its confirmations and proofs;
-  Request and results stay horizontally aligned.
+- Each request shares a row with its exclusive confirmations and proofs.
+  Shared results sit to the right, centred between their upstream cards.
 - Evidence is a rectangle, participants and roles are rounded cards, text is
   horizontally centred and vertically centred as a block, responsibility is a
   corner badge fed only by `responsibleRoleRef`.
-- Hover or keyboard focus highlights the object plus one hop; a Context hover
-  emphasises its subtree and only the edges fully inside it.
+- Hover, focus or select a request, confirmation or evidence role to highlight
+  its fulfillment chain and immediate neighbours. Other objects highlight their
+  immediate neighbours. A Context hover emphasises its subtree and internal edges.
 - Edges are dashed across Context boundaries and arrowed only for
   `plays_role`; cardinality appears in standard mode.
 - Drag empty canvas with the left, middle or right mouse button to pan. Left

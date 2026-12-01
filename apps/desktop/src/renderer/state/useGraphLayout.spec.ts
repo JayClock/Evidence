@@ -40,7 +40,12 @@ describe('useGraphLayout', () => {
       { initialProps },
     );
     const layout = result.current.layout;
-    expect(layout.fulfillmentGroups.length).toBeGreaterThan(0);
+    expect(layout.nodeById.get('evidence.request')?.contextId).toBe(
+      'context.procurement',
+    );
+    expect(
+      layout.contextGroupById.get('context.procurement')?.nodeIds,
+    ).toContain('evidence.confirmation');
     rerender({ ...initialProps });
     expect(result.current.layout).toBe(layout);
     expect(compute).toHaveBeenCalledOnce();

@@ -260,10 +260,7 @@ describe('Editor modeling and patch review', () => {
       <EditorScreen rootPath="/models/procurement" />,
     );
     await readyCanvas();
-    const canvas = screen.getByRole('group', {
-      name: '权责履约框',
-    });
-    expect(canvas.querySelectorAll('[data-fulfillment-group]')).toHaveLength(0);
+    expect(screen.getByText('权责履约 0')).toBeInTheDocument();
     const apply = (
       requestId: string,
       build: Parameters<typeof createModelPatch>[1],
@@ -552,9 +549,7 @@ describe('Editor modeling and patch review', () => {
     );
     expect(trace).toHaveAttribute('aria-expanded', 'true');
     expect(sourcing).toBeInTheDocument();
-    expect(
-      container.querySelector('[data-fulfillment-group="request.payment"]'),
-    ).not.toBeNull();
+    expect(screen.getByText('权责履约 1')).toBeInTheDocument();
     expect(
       within(inspector).getByText('付款凭证', { selector: 'dd' }),
     ).toBeVisible();

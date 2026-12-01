@@ -58,7 +58,7 @@ describe('EditorScreen with product-procurement', () => {
     expect(screen.getByText(/^权责履约 \d+$/)).toBeInTheDocument();
   });
 
-  it('opens the real model in simplified mode and reveals timelines when switching to standard', async () => {
+  it('shows the request window and reference cardinality when switching to standard density', async () => {
     installDesktopApi({
       openResult: {
         success: true,
@@ -82,22 +82,23 @@ describe('EditorScreen with product-procurement', () => {
     expect(
       container.querySelector('[data-canvas-mode="simplified"]'),
     ).toBeInTheDocument();
-    expect(
-      container.querySelectorAll('[data-fulfillment-group]').length,
-    ).toBeGreaterThan(0);
-    expect(container.querySelector('[data-timeline]')).toBeNull();
+    const requestWindow =
+      '[data-node-id="request.delivery"] [data-node-shape="interval"]';
+    const cardinalities =
+      '[data-edge-id="relation.delivery-request-precedes-confirmation"] [data-cardinality-end]';
+    expect(container.querySelector(requestWindow)).toBeNull();
+    expect(container.querySelectorAll(cardinalities)).toHaveLength(0);
     expect(
       container.querySelectorAll('.react-flow__node[data-id]'),
     ).toHaveLength(document.entities.length);
     fireEvent.click(screen.getByRole('button', { name: '图例说明' }));
     expect(screen.getByText('简化模式仅显示名称与责任角色角标')).toBeVisible();
     chooseOption(screen.getByLabelText('密度'), '标准图');
-    expect(container.querySelector('[data-timeline]')).toBeInTheDocument();
-    for (const node of container.querySelectorAll(
-      '[data-category="evidence"][data-node-shape="interval"]',
-    )) {
-      expect(node.querySelector('[data-node-shape="interval"]')).not.toBeNull();
-    }
+    expect(container.querySelector(requestWindow)).toHaveAttribute(
+      'data-start-attribute',
+      'started_at',
+    );
+    expect(container.querySelectorAll(cardinalities)).toHaveLength(2);
   });
 
   it('opens the inspector for a canvas node', async () => {

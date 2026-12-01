@@ -10,7 +10,10 @@ import {
   AlertDialogAction,
   Button,
 } from '@evidence-poc/desktop-ui-kit';
-import type { ValidationResult } from '@evidence-poc/evidence-schema';
+import {
+  isFulfillmentRequest,
+  type ValidationResult,
+} from '@evidence-poc/evidence-schema';
 import type { DomainGraphLayout } from '@evidence-poc/evidence-canvas-interaction';
 import type { SensorReport } from '@evidence-poc/evidence-agent-sensors/browser';
 import type {
@@ -19,10 +22,7 @@ import type {
 } from '@evidence-poc/desktop-contracts/delivery';
 
 interface BottomStatusBarProps {
-  layout: Pick<
-    DomainGraphLayout,
-    'nodes' | 'fulfillmentGroups' | 'contextGroups'
-  >;
+  layout: Pick<DomainGraphLayout, 'nodes' | 'contextGroups'>;
   validation: ValidationResult;
   /** Latest sensor verdict; null until the first run finishes. */
   report: SensorReport | null;
@@ -236,7 +236,13 @@ export const BottomStatusBar = ({
         </span>
       ) : null}
       <span>业务对象 {layout.nodes.length}</span>
-      <span>权责履约 {layout.fulfillmentGroups.length}</span>
+      <span>
+        权责履约{' '}
+        {
+          layout.nodes.filter(({ entity }) => isFulfillmentRequest(entity))
+            .length
+        }
+      </span>
       <span>上下文 {layout.contextGroups.length}</span>
     </div>
 

@@ -424,9 +424,12 @@ describe('EditorScreen', () => {
       <EditorScreen rootPath="/models/procurement" />,
     );
     await readyCanvas();
-    expect(
-      container.querySelector('[data-fulfillment-group="evidence.request"]'),
-    ).not.toBeNull();
+    const confirmationPosition = () =>
+      container.querySelector<HTMLElement>(
+        '.react-flow__node[data-id="evidence.confirmation"]',
+      )!.style.transform;
+    const initialPosition = confirmationPosition();
+    expect(initialPosition).toContain('translate(');
     const world = () =>
       container.querySelector('.react-flow__viewport') as HTMLElement;
     fireEvent.keyDown(window, { key: '0', metaKey: true });
@@ -446,9 +449,7 @@ describe('EditorScreen', () => {
     await screen.findByLabelText('领域模型总台账');
     fireEvent.click(screen.getByRole('radio', { name: '画布' }));
     await waitFor(() => expect(world().style.transform).toContain('scale(1)'));
-    expect(
-      container.querySelector('[data-fulfillment-group="evidence.request"]'),
-    ).not.toBeNull();
+    expect(confirmationPosition()).toBe(initialPosition);
     expect(
       container.querySelector('[data-node-id="evidence.request"]'),
     ).toHaveClass('ring-2');
@@ -488,7 +489,7 @@ describe('EditorScreen', () => {
     ).toBeInTheDocument();
     await waitFor(() =>
       expect(
-        container.querySelector('[data-fulfillment-group="evidence.request"]'),
+        container.querySelector('[data-node-id="evidence.request"]'),
       ).not.toBeNull(),
     );
     fireEvent.keyDown(screen.getByRole('button', { name: '更多画布工具' }), {

@@ -109,8 +109,6 @@ describe('full-spectrum model lifecycle acceptance', () => {
       expect(layout.edges.filter((e) => e.kind === 'role_refs')).toHaveLength(
         4,
       );
-      expect(layout.fulfillmentGroups).toHaveLength(5);
-      expect(layout.timelines).toHaveLength(mode === 'simplified' ? 0 : 6);
     },
   );
 
