@@ -32,7 +32,7 @@ describe('InlinePatchCard', () => {
       />,
     );
 
-    expect(screen.getByLabelText('AI 补丁复核')).toBeInTheDocument();
+    expect(screen.getByLabelText('AI 修改复核')).toBeInTheDocument();
     expect(screen.getByText('补齐退款履约现场')).toBeInTheDocument();
     expect(screen.getByText('新增 1')).toBeInTheDocument();
     expect(screen.getByText('修改 1')).toBeInTheDocument();
@@ -40,7 +40,7 @@ describe('InlinePatchCard', () => {
       'aria-keyshortcuts',
       'Meta+Enter Control+Enter',
     );
-    expect(screen.getByRole('button', { name: '撤销补丁' })).toHaveTextContent(
+    expect(screen.getByRole('button', { name: '撤销修改' })).toHaveTextContent(
       /⌫|Backspace/,
     );
   });
@@ -58,7 +58,7 @@ describe('InlinePatchCard', () => {
     );
 
     fireEvent.click(
-      screen.getByRole('button', { name: '定位补丁对象 request.payment' }),
+      screen.getByRole('button', { name: '定位修改对象 request.payment' }),
     );
 
     expect(onFocusEntity).toHaveBeenCalledWith('request.payment');
@@ -75,7 +75,7 @@ describe('InlinePatchCard', () => {
     );
 
     expect(
-      screen.queryByRole('button', { name: '定位补丁对象 party.auditor' }),
+      screen.queryByRole('button', { name: '定位修改对象 party.auditor' }),
     ).toBeNull();
     expect(screen.getByText(/party\.auditor/)).toBeInTheDocument();
   });
@@ -92,7 +92,7 @@ describe('InlinePatchCard', () => {
       />,
     );
 
-    fireEvent.click(screen.getByRole('button', { name: '撤销补丁' }));
+    fireEvent.click(screen.getByRole('button', { name: '撤销修改' }));
     fireEvent.click(screen.getByRole('button', { name: '保留' }));
 
     expect(onRevert).toHaveBeenCalledTimes(1);
@@ -124,7 +124,7 @@ describe('InlinePatchCard', () => {
     );
     expect(screen.getByLabelText('业务变更')).toHaveTextContent('记录救济终点');
     expect(screen.getByRole('button', { name: '保留' })).toBeDisabled();
-    expect(screen.getByRole('button', { name: '撤销补丁' })).toBeDisabled();
+    expect(screen.getByRole('button', { name: '撤销修改' })).toBeDisabled();
   });
 
   it('hides revert once later edits buried the patch', () => {
@@ -136,7 +136,7 @@ describe('InlinePatchCard', () => {
       />,
     );
 
-    expect(screen.queryByRole('button', { name: '撤销补丁' })).toBeNull();
+    expect(screen.queryByRole('button', { name: '撤销修改' })).toBeNull();
     expect(
       screen.getByText('模型已有后续编辑，可通过撤销历史逐步回退。'),
     ).toBeInTheDocument();
@@ -162,6 +162,6 @@ describe('InlinePatchCard', () => {
     );
 
     expect(screen.getByText('结构未变')).toBeInTheDocument();
-    expect(screen.queryByLabelText('补丁涉及的对象')).toBeNull();
+    expect(screen.queryByLabelText('修改涉及的对象')).toBeNull();
   });
 });

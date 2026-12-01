@@ -78,11 +78,11 @@ describe('Editor playback', () => {
     fireEvent.click(
       container.querySelector('[data-node-id="evidence.request"]')!,
     );
-    fireEvent.mouseDown(screen.getByRole('tab', { name: '实体属性' }), {
+    fireEvent.mouseDown(screen.getByRole('tab', { name: '对象详情' }), {
       button: 0,
     });
     expect(
-      screen.getByRole('tabpanel', { name: '实体属性' }),
+      screen.getByRole('tabpanel', { name: '对象详情' }),
     ).toHaveTextContent('交付请求');
     fireEvent.mouseDown(screen.getByRole('tab', { name: '故事剧本' }), {
       button: 0,
@@ -143,15 +143,15 @@ describe('Editor playback', () => {
         { name: '推演此步' },
       ),
     ).toBeDisabled();
-    fireEvent.click(screen.getByRole('button', { name: '从磁盘重载' }));
+    fireEvent.click(screen.getByRole('button', { name: '重新加载' }));
     fireEvent.click(
       within(screen.getByRole('alertdialog')).getByRole('button', {
         name: '取消',
       }),
     );
     expect(screen.queryByRole('alertdialog')).toBeNull();
-    fireEvent.click(screen.getByRole('button', { name: '从磁盘重载' }));
-    fireEvent.click(screen.getByRole('button', { name: '放弃编辑并重载' }));
+    fireEvent.click(screen.getByRole('button', { name: '重新加载' }));
+    fireEvent.click(screen.getByRole('button', { name: '放弃修改并重新加载' }));
     await waitFor(() =>
       expect(
         screen.getByRole('article', { name: '业务单据' }),
@@ -159,7 +159,7 @@ describe('Editor playback', () => {
     );
     expect(screen.getByText('第 2/3 步')).toBeVisible();
     fireEvent.click(screen.getByRole('button', { name: '退出业务流高亮' }));
-    expect(screen.getByRole('region', { name: '实体属性检视' })).toBeVisible();
+    expect(screen.getByRole('region', { name: '对象详情' })).toBeVisible();
     expect(unsubscribe).toHaveBeenCalled();
   });
 
@@ -259,7 +259,7 @@ describe('Editor playback', () => {
       sandbox.getByRole('button', { name: '放映约定分支「仲裁移交」' }),
     ).toBeEnabled();
     expect(
-      sandbox.getByRole('region', { name: '下游协同阻断' }),
+      sandbox.getByRole('region', { name: '受影响的后续步骤' }),
     ).toHaveTextContent('第 3 幕 · 交付确认');
     const rows = within(screen.getByRole('list', { name: '采购履约流的步骤' }));
     expect(rows.getAllByRole('button')[2]).toBeDisabled();
@@ -313,7 +313,7 @@ describe('Editor playback', () => {
         callout().getByRole('button', { name: '分支 · 诉讼移交凭证' }),
       ).toHaveAttribute('title', '到期仍未交付且协商失败'),
     );
-    fireEvent.click(within(review).getByRole('button', { name: '撤销补丁' }));
+    fireEvent.click(within(review).getByRole('button', { name: '撤销修改' }));
     await waitFor(() =>
       expect(api.calls.persistence.at(-1)?.document).toEqual(document),
     );
@@ -418,7 +418,7 @@ describe('Editor playback', () => {
         pane.getByRole('list', { name: '履约推演结论' }),
       ).toHaveTextContent(verdict);
       expect(
-        pane.getByRole('region', { name: '下游协同阻断' }),
+        pane.getByRole('region', { name: '受影响的后续步骤' }),
       ).toHaveTextContent(`第 3 幕 · ${label}`);
       expect(next).toBeDisabled();
     }
@@ -485,9 +485,9 @@ describe('Editor playback', () => {
     );
     await readyCanvas();
     const node = container.querySelector('[data-node-id="evidence.contract"]')!;
-    fireEvent.click(screen.getByRole('button', { name: '实体目录' }));
+    fireEvent.click(screen.getByRole('button', { name: '业务要素目录' }));
     fireEvent.click(node);
-    const inspector = screen.getByRole('region', { name: '实体属性检视' });
+    const inspector = screen.getByRole('region', { name: '对象详情' });
     fireEvent.keyDown(node, { key: 'i', metaKey: true });
     expect(inspector).toHaveAttribute('inert');
     fireEvent.click(screen.getByRole('button', { name: '打开快速命令' }));
@@ -502,9 +502,9 @@ describe('Editor playback', () => {
     fireEvent.keyDown(script, { key: 'Escape' });
     expect(screen.queryByRole('region', { name: '当前步叙事' })).toBeNull();
     expect(screen.queryByRole('region', { name: '业务故事' })).toBeNull();
-    expect(screen.getByRole('region', { name: '实体属性检视' })).toBeVisible();
+    expect(screen.getByRole('region', { name: '对象详情' })).toBeVisible();
     expect(
-      screen.queryByRole('complementary', { name: '实体目录' }),
+      screen.queryByRole('complementary', { name: '业务要素目录' }),
     ).toBeNull();
     expect(
       container.querySelector('[data-node-id="evidence.contract"]'),

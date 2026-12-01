@@ -268,8 +268,8 @@ function TriggerVerdict({
         </>
       )}
       {breachedStep !== undefined && (
-        <section aria-label="下游协同阻断">
-          <h4 className="font-medium">下游协同阻断</h4>
+        <section aria-label="受影响的后续步骤">
+          <h4 className="font-medium">受影响的后续步骤</h4>
           {blockedScenes.size ? (
             <ul>
               {[...blockedScenes.values()].map(({ stepIndex, activity }) => (
@@ -355,7 +355,7 @@ export function WhatIfSection({
       className="flex min-w-0 flex-col gap-3 rounded-lg border border-border bg-background p-3 text-foreground"
     >
       <h3 id={headingId} tabIndex={-1} ref={heading} className="font-medium">
-        What-If 业务沙盘
+        异常推演
       </h3>
       {capability.status === 'not_applicable' ? (
         <>
@@ -387,7 +387,7 @@ export function WhatIfSection({
         <>
           {capability.status === 'eligible' ? (
             <fieldset className="min-w-0">
-              <legend className="mb-1 font-medium">临界触发点</legend>
+              <legend className="mb-1 font-medium">违约触发条件</legend>
               <div className="flex flex-wrap gap-2">
                 {capability.triggers.map((trigger) => (
                   <TriggerCard
@@ -414,7 +414,7 @@ export function WhatIfSection({
           )}
           {playback.evaluationError && (
             <p role="alert">
-              当前示例无法计算全部判定规则，请在画布核对规则绑定和前序凭证。
+              当前示例无法计算全部判定规则，请在画布核对相关规则与前序凭证。
             </p>
           )}
           <TriggerVerdict

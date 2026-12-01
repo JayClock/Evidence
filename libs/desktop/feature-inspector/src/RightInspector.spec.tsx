@@ -1,7 +1,10 @@
 import { fireEvent, render, screen } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 
-import { createModelSession } from '@evidence-poc/evidence-model-core';
+import {
+  createDomainGraph,
+  createModelSession,
+} from '@evidence-poc/evidence-model-core';
 
 import { RightInspector } from './RightInspector';
 import { createDesktopFixture } from '@evidence-poc/desktop-testing';
@@ -30,18 +33,19 @@ describe('RightInspector', () => {
       />,
     );
     const ledger = screen.getByRole('region', { name: '核心要素台账' });
+    expect(screen.getByRole('heading', { name: '对象详情' })).toBeVisible();
     expect(ledger).toHaveTextContent('依据待确认');
     expect(ledger).toHaveTextContent('按公式计算');
     expect(
-      screen.getByRole('region', { name: '门禁健康度' }),
-    ).toHaveTextContent('未就绪 · 阻塞 2 · 警告 3');
+      screen.getByRole('region', { name: '模型合规概览' }),
+    ).toHaveTextContent('待完善 · 需处理 2 · 警告 3');
     rerender(
       <RightInspector
         graph={session.getGraph()}
         selection={{ nodeId: 'evidence.request', attributeName: null }}
       />,
     );
-    expect(screen.queryByRole('region', { name: '门禁健康度' })).toBeNull();
+    expect(screen.queryByRole('region', { name: '模型合规概览' })).toBeNull();
     expect(screen.getByRole('region', { name: '模型属性' })).toBeVisible();
   });
 
@@ -55,6 +59,25 @@ describe('RightInspector', () => {
     ).toBeInTheDocument();
     expect(screen.getByText('evidence.request')).toBeInTheDocument();
     expect(screen.getByRole('columnheader', { name: '要素' })).toBeVisible();
+  });
+
+  it('identifies a missing associated object on the selected request', () => {
+    const document = createDesktopFixture();
+    const request = document.entities.find(
+      (entity) => entity.id === 'evidence.request',
+    );
+    if (request?.category !== 'evidence')
+      throw new Error('Missing request fixture');
+    request.responsibleRoleRef = 'role.missing';
+    render(
+      <RightInspector
+        graph={createDomainGraph(document)}
+        selection={{ nodeId: request.id, attributeName: null }}
+      />,
+    );
+    expect(screen.getByText('签署/经办角色').parentElement).toHaveTextContent(
+      '关联对象缺失 · role.missing',
+    );
   });
 
   it('shows the entity name as text, not a writable field', () => {
@@ -115,7 +138,7 @@ describe('RightInspector', () => {
 
     fireEvent.click(screen.getByLabelText('total_amount 展开'));
     const viewer = screen.getByRole('textbox', {
-      name: 'total_amount CEL 表达式',
+      name: '合同总额（Total Amount）的计算公式',
     });
     expect(viewer).toHaveTextContent('contract.quantity * 100');
     expect(viewer).toHaveAttribute('contenteditable', 'false');

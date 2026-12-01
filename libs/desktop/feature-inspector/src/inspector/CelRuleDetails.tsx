@@ -7,7 +7,7 @@ export const CelRuleDetails = ({
   graph,
   entityRef,
   rule,
-  ariaLabel = `${rule.id} CEL 表达式`,
+  ariaLabel = `${rule.label}的规则公式`,
 }: {
   graph: DomainGraph;
   entityRef: string;

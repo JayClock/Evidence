@@ -111,7 +111,7 @@ describe('EditorScreen', () => {
     expect(rail).toHaveTextContent('2');
     fireEvent.click(rail);
     expect(
-      screen.queryByRole('complementary', { name: '实体目录' }),
+      screen.queryByRole('complementary', { name: '业务要素目录' }),
     ).toBeNull();
     const drawer = within(
       screen.getByRole('complementary', { name: '业务流' }),
@@ -220,10 +220,9 @@ describe('EditorScreen', () => {
     );
     await readyCanvas();
     fireEvent.click(
-      within(screen.getByRole('complementary', { name: '实体目录' })).getByRole(
-        'button',
-        { name: /库存/ },
-      ),
+      within(
+        screen.getByRole('complementary', { name: '业务要素目录' }),
+      ).getByRole('button', { name: /库存/ }),
     );
     const rail = screen.getByRole('button', { name: '业务流' });
     fireEvent.click(rail);
@@ -600,19 +599,19 @@ describe('EditorScreen', () => {
     render(<EditorScreen rootPath="/models/procurement" />);
     await readyCanvas();
 
-    expect(screen.queryByLabelText('门禁问题面板')).toBeNull();
+    expect(screen.queryByLabelText('模型检查结果')).toBeNull();
     fireEvent.keyDown(window, { code: 'KeyX', altKey: true });
     const stage = screen
       .getByLabelText('聚焦范围')
       .closest('[data-region="workspace-stage"]');
     expect(stage).toContainElement(
-      await screen.findByLabelText('门禁问题面板'),
+      await screen.findByLabelText('模型检查结果'),
     );
     expect(
-      screen.getByRole('region', { name: '实体属性检视' }),
-    ).not.toContainElement(screen.getByLabelText('门禁问题面板'));
+      screen.getByRole('region', { name: '对象详情' }),
+    ).not.toContainElement(screen.getByLabelText('模型检查结果'));
     fireEvent.keyDown(window, { code: 'KeyX', altKey: true });
-    expect(screen.queryByLabelText('门禁问题面板')).toBeNull();
+    expect(screen.queryByLabelText('模型检查结果')).toBeNull();
   });
 
   it('collapses and reopens the inspector without a tab switch', async () => {
@@ -620,9 +619,9 @@ describe('EditorScreen', () => {
     render(<EditorScreen rootPath="/models/procurement" />);
     await readyCanvas();
 
-    const pane = screen.getByRole('region', { name: '实体属性检视' });
+    const pane = screen.getByRole('region', { name: '对象详情' });
     expect(
-      within(pane).getByRole('heading', { name: '实体属性检视' }),
+      within(pane).getByRole('heading', { name: '对象详情' }),
     ).toBeVisible();
 
     fireEvent.keyDown(window, { key: 'i', metaKey: true });
@@ -643,7 +642,7 @@ describe('EditorScreen', () => {
     )!;
     fireEvent.click(node);
     act(() => node.focus());
-    const inspector = screen.getByRole('region', { name: '实体属性检视' });
+    const inspector = screen.getByRole('region', { name: '对象详情' });
     expect(within(inspector).getByText('只读')).toBeVisible();
     expect(
       inspector.querySelector(
@@ -679,7 +678,7 @@ describe('EditorScreen', () => {
       '[data-node-id="evidence.contract"]',
     )!;
     fireEvent.click(node);
-    const pane = screen.getByRole('region', { name: '实体属性检视' });
+    const pane = screen.getByRole('region', { name: '对象详情' });
     const back = within(pane).getByRole('button', { name: '返回画布' });
     back.focus();
     fireEvent.keyDown(back, { key: 'Escape' });
@@ -698,17 +697,17 @@ describe('EditorScreen', () => {
     expect(screen.queryByLabelText('领域模型总台账')).toBeNull();
 
     fireEvent.keyDown(window, { key: '2', metaKey: true });
-    expect(await screen.findByLabelText('门禁问题面板')).toBeInTheDocument();
+    expect(await screen.findByLabelText('模型检查结果')).toBeInTheDocument();
 
-    const directory = screen.getByRole('button', { name: '实体目录' });
+    const directory = screen.getByRole('button', { name: '业务要素目录' });
     expect(directory).toHaveAttribute('aria-pressed', 'true');
     fireEvent.keyDown(window, { key: '4', metaKey: true });
     expect(
-      screen.queryByRole('complementary', { name: '实体目录' }),
+      screen.queryByRole('complementary', { name: '业务要素目录' }),
     ).toBeNull();
     fireEvent.click(directory);
     expect(
-      screen.getByRole('complementary', { name: '实体目录' }),
+      screen.getByRole('complementary', { name: '业务要素目录' }),
     ).toBeVisible();
   });
 
@@ -719,14 +718,12 @@ describe('EditorScreen', () => {
     );
     await readyCanvas();
     const directory = within(
-      screen.getByRole('complementary', { name: '实体目录' }),
+      screen.getByRole('complementary', { name: '业务要素目录' }),
     );
     expect(
-      directory.getByRole('heading', { name: '实体目录 (8)' }),
+      directory.getByRole('heading', { name: '业务要素目录 (8)' }),
     ).toBeVisible();
-    expect(
-      directory.getByRole('heading', { name: '角色 (Role)' }),
-    ).toBeVisible();
+    expect(directory.getByRole('heading', { name: '角色' })).toBeVisible();
     const contract = directory.getByRole('button', { name: /采购协议/ });
     const request = directory.getByRole('button', { name: /交付请求/ });
     const contractNode = container.querySelector(
@@ -790,7 +787,7 @@ describe('EditorScreen', () => {
       expect(screen.queryByRole('dialog', { name: '快速命令' })).toBeNull(),
     );
     expect(api.calls.persistence).toHaveLength(0);
-    expect(screen.getByText('模型已写入')).toBeInTheDocument();
+    expect(screen.getByText('已保存')).toBeInTheDocument();
   });
 
   it('resets scope when quick search selects an out-of-scope object', async () => {
@@ -882,7 +879,7 @@ describe('EditorScreen', () => {
     const steps = within(
       hub.getByRole('list', { name: '拒绝付款的 API 步骤' }),
     );
-    expect(steps.getByRole('button', { name: /#1.*继承步/ })).toHaveAttribute(
+    expect(steps.getByRole('button', { name: /#1.*前置步骤/ })).toHaveAttribute(
       'aria-current',
       'step',
     );
@@ -1002,14 +999,14 @@ describe('EditorScreen', () => {
     ).toBeNull();
     fireEvent.keyDown(hub, { key: 'Escape' });
     expect(screen.queryByRole('dialog', { name: '交付与导出中枢' })).toBeNull();
-    expect(screen.getByText('模型已写入')).toBeInTheDocument();
+    expect(screen.getByText('已保存')).toBeInTheDocument();
     fireEvent.keyDown(window, { key: 'K', ctrlKey: true });
     const palette = await screen.findByRole('dialog', { name: '快速命令' });
     fireEvent.change(within(palette).getByRole('combobox'), {
       target: { value: '交付' },
     });
     fireEvent.click(
-      within(palette).getByRole('option', { name: /打开交付契约/ }),
+      within(palette).getByRole('option', { name: /打开交付中心/ }),
     );
     const reopened = await screen.findByRole('dialog', {
       name: '交付与导出中枢',
@@ -1035,9 +1032,12 @@ describe('EditorScreen', () => {
         error: '磁盘不可写。',
       }),
     );
-    expect(screen.getByText('磁盘不可写。')).toBeInTheDocument();
-    expect(screen.queryByText('模型已写入')).toBeNull();
-    fireEvent.click(screen.getByRole('button', { name: '重试同步' }));
+    expect(screen.getByText('保存失败')).toHaveAttribute(
+      'title',
+      '磁盘不可写。',
+    );
+    expect(screen.queryByText('已保存')).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: '重试保存' }));
     await waitFor(() => expect(api.calls.flushPersistence).toEqual(['editor']));
   });
 
@@ -1085,11 +1085,11 @@ describe('EditorScreen sensors', () => {
         sensors: { kind: 'checked', report },
       }),
     );
-    expect(await screen.findByText('阻塞 1')).toBeInTheDocument();
+    expect(await screen.findByText('需处理 1')).toBeInTheDocument();
     expect(api.calls.triggerSensors).toEqual([]);
 
     fireEvent.click(screen.getByTitle('展开检查结果'));
-    expect(await screen.findByLabelText('门禁问题面板')).toBeInTheDocument();
+    expect(await screen.findByLabelText('模型检查结果')).toBeInTheDocument();
     fireEvent.click(screen.getByRole('radio', { name: '总台账' }));
     expect(screen.getByLabelText('领域模型总台账')).toBeVisible();
 
@@ -1136,7 +1136,7 @@ describe('EditorScreen sensors', () => {
       }),
     );
 
-    expect(await screen.findByLabelText('AI 补丁复核')).toBeInTheDocument();
+    expect(await screen.findByLabelText('AI 修改复核')).toBeInTheDocument();
     expect(screen.getByText('新增审计员参与方')).toBeInTheDocument();
     expect(screen.getByText('新增 1')).toBeInTheDocument();
     expect(
@@ -1146,7 +1146,7 @@ describe('EditorScreen sensors', () => {
     fireEvent.keyDown(window, { key: 'Escape' });
 
     await waitFor(() => {
-      expect(screen.queryByLabelText('AI 补丁复核')).toBeNull();
+      expect(screen.queryByLabelText('AI 修改复核')).toBeNull();
     });
     expect(screen.queryByLabelText('本次补丁新增 审计员')).toBeNull();
     await waitFor(() =>
@@ -1182,7 +1182,7 @@ describe('EditorScreen sensors', () => {
     fireEvent.click(await screen.findByRole('button', { name: '保留' }));
 
     await waitFor(() => {
-      expect(screen.queryByLabelText('AI 补丁复核')).toBeNull();
+      expect(screen.queryByLabelText('AI 修改复核')).toBeNull();
     });
     expect(screen.queryByLabelText('本次补丁新增 审计员')).toBeNull();
   });

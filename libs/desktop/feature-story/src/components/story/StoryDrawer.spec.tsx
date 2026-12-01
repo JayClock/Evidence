@@ -170,14 +170,12 @@ describe('StoryDrawer', () => {
   it('keeps the current narrative, document and canvas target in sync', async () => {
     const { flow } = await setup();
     expect(screen.getByRole('tabpanel', { name: '故事剧本' })).toBeVisible();
-    expect(
-      screen.queryByRole('heading', { name: 'What-If 业务沙盘' }),
-    ).toBeNull();
+    expect(screen.queryByRole('heading', { name: '异常推演' })).toBeNull();
     expect(screen.queryByRole('form', { name: '固化违约分支' })).toBeNull();
     expect(screen.getByRole('article', { name: '本幕叙事' })).toHaveTextContent(
       '采购方签署《采购协议》。',
     );
-    expect(screen.getByText(/尚未同步到磁盘的画布版本/)).toBeInTheDocument();
+    expect(screen.getByText(/尚未保存的画布修改/)).toBeInTheDocument();
     expect(screen.getByText(/可从状态栏重新加载/)).toBeInTheDocument();
     const next = screen.getByRole('button', { name: /下一步/ });
     fireEvent.click(next);
@@ -201,11 +199,11 @@ describe('StoryDrawer', () => {
     expect(
       screen.getByRole('heading', { name: /《交付确认》.*义务方：采购方/ }),
     ).toBeVisible();
-    fireEvent.mouseDown(screen.getByRole('tab', { name: '实体属性' }), {
+    fireEvent.mouseDown(screen.getByRole('tab', { name: '对象详情' }), {
       button: 0,
     });
     expect(
-      screen.getByRole('tabpanel', { name: '实体属性' }),
+      screen.getByRole('tabpanel', { name: '对象详情' }),
     ).toHaveTextContent('采购协议属性');
   });
 
@@ -293,9 +291,7 @@ describe('StoryDrawer', () => {
       screen.queryByRole('textbox', { name: '讲出接下来的异常故事' }),
     ).toBeNull();
     fireEvent.click(screen.getByRole('button', { name: '前往「交付请求」' }));
-    expect(
-      screen.getByRole('heading', { name: 'What-If 业务沙盘' }),
-    ).toHaveFocus();
+    expect(screen.getByRole('heading', { name: '异常推演' })).toHaveFocus();
     expect(screen.getByText('第 2/3 步')).toBeVisible();
     expect(api.story.extractExceptionStory).not.toHaveBeenCalled();
   });
@@ -323,9 +319,7 @@ describe('StoryDrawer', () => {
       screen.queryByRole('textbox', { name: '讲出接下来的异常故事' }),
     ).toBeNull();
     fireEvent.click(screen.getByRole('button', { name: '前往「交付请求」' }));
-    expect(
-      screen.getByRole('heading', { name: 'What-If 业务沙盘' }),
-    ).toHaveFocus();
+    expect(screen.getByRole('heading', { name: '异常推演' })).toHaveFocus();
     expect(screen.getByText('第 2/3 步')).toBeVisible();
     expect(screen.getByRole('button', { name: /^逾期未交/ })).toBeVisible();
     expect(api.story.extractExceptionStory).not.toHaveBeenCalled();
@@ -437,7 +431,7 @@ describe('StoryDrawer', () => {
         screen.getByRole('list', { name: '履约推演结论' }),
       ).toHaveTextContent('缺少确认凭证（已逾期）');
       expect(
-        screen.getByRole('region', { name: '下游协同阻断' }),
+        screen.getByRole('region', { name: '受影响的后续步骤' }),
       ).toHaveTextContent('第 3 幕');
       expect(extract).not.toHaveBeenCalled();
       fireEvent.change(
@@ -530,7 +524,7 @@ describe('StoryDrawer', () => {
         screen.getByRole('list', { name: '履约推演结论' }),
       ).toHaveTextContent('完成落空，已逾期');
       expect(
-        screen.getByRole('region', { name: '下游协同阻断' }),
+        screen.getByRole('region', { name: '受影响的后续步骤' }),
       ).toHaveTextContent('第 3 幕 · 交付确认');
       expect(screen.getByRole('button', { name: /下一步/ })).toBeDisabled();
       const form = within(screen.getByRole('form', { name: '固化违约分支' }));
@@ -647,7 +641,7 @@ describe('StoryDrawer', () => {
       );
       expect(screen.getByText('逾期未交付 · 触发违约')).toBeVisible();
       expect(
-        screen.getByRole('region', { name: 'What-If 业务沙盘' }),
+        screen.getByRole('region', { name: '异常推演' }),
       ).not.toHaveTextContent('rule.late');
       const form = within(screen.getByRole('form', { name: '固化违约分支' }));
       expect(form.getByRole('radio', { name: '启动终极救济' })).toBeChecked();
@@ -793,7 +787,7 @@ describe('StoryDrawer', () => {
 
   it('only offers scene actions once a story has steps', async () => {
     await setup({ empty: true });
-    expect(screen.getByRole('tab', { name: '实体属性' })).toBeVisible();
+    expect(screen.getByRole('tab', { name: '对象详情' })).toBeVisible();
     expect(screen.queryByRole('article', { name: '本幕叙事' })).toBeNull();
     expect(screen.queryByRole('button', { name: '推演此步' })).toBeNull();
   });

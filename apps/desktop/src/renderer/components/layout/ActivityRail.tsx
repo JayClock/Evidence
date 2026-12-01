@@ -29,11 +29,15 @@ export interface ActivityRailProps {
 }
 
 const items = {
-  directory: { label: '实体目录', hint: '浏览并定位模型实体', icon: ListTree },
+  directory: {
+    label: '业务要素目录',
+    hint: '浏览并定位画布中的凭证、参与元素与角色',
+    icon: ListTree,
+  },
   flows: { label: '业务流', hint: '在画布上查看业务流与步骤', icon: GitBranch },
   diagnostics: {
-    label: '门禁与诊断',
-    hint: 'AST 检查、悬空引用与派生对称性',
+    label: '模型合规检查',
+    hint: '检查履约配对、时刻角色与规则一致性',
     icon: Zap,
   },
 } satisfies Record<

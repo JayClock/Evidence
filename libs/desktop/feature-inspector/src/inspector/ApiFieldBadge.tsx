@@ -14,19 +14,20 @@ export const ApiFieldBadge = ({
   const field = fieldFor(attribute, graph, entityRef);
   const label =
     field.reason === 'derived'
-      ? 'CEL Derived'
+      ? '按公式计算'
       : field.reason === 'service-time'
-        ? 'Service Timestamp'
-        : 'Input';
+        ? '自动记录时间'
+        : '填写要素';
   const title =
     field.reason === 'derived'
-      ? `${field.ruleRef ?? '未解析规则'}：${field.ruleExpression ?? '规则尚未解析，需检查；不可作为入参。'}`
+      ? (field.ruleRef && graph.getRule(field.ruleRef)?.label) ||
+        '计算规则待确认'
       : field.reason === 'service-time'
-        ? '由服务端记录，调用者不能传入；运行时仍须实现校验。'
-        : '模型字段允许作为输入；实际调用仍受路由、角色与规则限制。';
+        ? '办理时自动记录此时刻。'
+        : '办理时按业务规则填写。';
   return (
     <span
-      aria-label={`${attribute.name} API 字段：${label}`}
+      aria-label={`${attribute.label}：${label}`}
       title={title}
       className={`rounded px-1 text-[8px] ${field.reason === 'derived' ? 'bg-info-subtle text-info' : field.reason === 'service-time' ? 'bg-success-subtle text-success' : 'bg-muted text-secondary-foreground'}`}
     >

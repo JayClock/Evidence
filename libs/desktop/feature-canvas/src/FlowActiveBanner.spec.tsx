@@ -10,7 +10,7 @@ import {
   computeFlowHighlight,
   computeFulfillmentLayout,
 } from '@evidence-poc/evidence-canvas-interaction';
-import { STORY_KIND_LABELS } from '@evidence-poc/evidence-schema';
+import { FLOW_KIND_SHORT_LABELS } from '@evidence-poc/desktop-ui-kit';
 import { FlowActiveBanner } from './FlowActiveBanner';
 
 const document = createDesktopStoryFixture();
@@ -37,7 +37,7 @@ describe('FlowActiveBanner', () => {
         onClear={vi.fn()}
       />,
     );
-    expect(screen.getByTitle(STORY_KIND_LABELS[kind])).toHaveStyle({
+    expect(screen.getByTitle(FLOW_KIND_SHORT_LABELS[kind])).toHaveStyle({
       backgroundColor: color,
     });
     expect(screen.getByRole('group', { name: '当前业务流' })).toHaveTextContent(
@@ -91,7 +91,10 @@ it('coordinates simulation controls, local CEL results, parent return and docked
     journeyPreview: {
       flowKind: 'breach_compensation' as const,
       triggeredRuleIds: ['late'],
-      rules: [{ id: 'late', label: '交付逾期' }],
+      rules: [
+        { id: 'late', label: '交付逾期' },
+        { id: 'quantity', label: '交付数量', error: 'missing input' },
+      ],
     },
     onTogglePlaying: vi.fn(),
     onSpeedChange: vi.fn(),
@@ -118,14 +121,20 @@ it('coordinates simulation controls, local CEL results, parent return and docked
   fireEvent.click(screen.getByRole('button', { name: '暂停播放' }));
   fireEvent.click(screen.getByRole('button', { name: '返回《主流程》' }));
   chooseOption(screen.getByLabelText('播放速度'), '5×');
-  fireEvent.click(screen.getByRole('switch', { name: '仅模型事实' }));
+  fireEvent.click(screen.getByRole('switch', { name: '关闭 AI 旁白' }));
   fireEvent.click(screen.getByRole('button', { name: '重新跟随' }));
   expect(playback.onTogglePlaying).toHaveBeenCalledTimes(2);
   expect(playback.onSelectFork).toHaveBeenCalledWith(parent);
   expect(playback.onSpeedChange).toHaveBeenCalledWith(5);
   expect(playback.onSkipAiChange).toHaveBeenCalledWith(true);
   expect(playback.onCameraModeChange).toHaveBeenCalledWith('auto');
-  expect(screen.getByLabelText('当前旅程分支')).toHaveTextContent('本地预演');
-  expect(screen.getByRole('status')).toHaveTextContent('交付逾期');
+  expect(
+    screen.getByTitle('根据本步样例事实自动推演业务规则'),
+  ).toHaveTextContent('规则推演');
+  expect(screen.getByText(/⚠ 交付逾期/)).toHaveAttribute('role', 'status');
+  expect(screen.getByText('规则暂无法判定：交付数量')).toHaveAttribute(
+    'role',
+    'status',
+  );
   expect(screen.getByText('当前步字幕')).toBeVisible();
 });

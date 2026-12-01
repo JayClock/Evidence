@@ -66,11 +66,11 @@ export const ProblemsPanel = ({
     info: report?.infoCount ?? 0,
   };
   const status = reportLoading
-    ? '正在运行检查器…'
+    ? '正在检查…'
     : reportError !== null
       ? null
       : report === null
-        ? '尚未运行检查器'
+        ? '尚未检查'
         : reportStale
           ? '结果已过期'
           : issues.length !== 0
@@ -81,7 +81,7 @@ export const ProblemsPanel = ({
 
   return (
     <section
-      aria-label="门禁问题面板"
+      aria-label="模型检查结果"
       data-region="problems-panel"
       data-evidence-capture-hide=""
       data-workbench-chrome=""
@@ -95,7 +95,7 @@ export const ProblemsPanel = ({
       <header className="flex shrink-0 flex-wrap items-center justify-between gap-x-2 gap-y-1 border-b border-border bg-muted px-3 py-1.5">
         <h2 className="flex min-w-0 items-center gap-1.5 text-xs font-semibold text-foreground">
           <Zap aria-hidden="true" className="size-3.5 shrink-0 text-primary" />
-          门禁与诊断{report === null ? '' : `（${counts.all} 项发现）`}
+          模型合规检查{report === null ? '' : `（${counts.all} 项发现）`}
         </h2>
         <div className="flex shrink-0 items-center gap-1 [&_svg]:size-3.5">
           <Button

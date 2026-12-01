@@ -17,15 +17,15 @@ describe('ActivityRail', () => {
     expect(rail).toBeVisible();
     expect(
       within(rail).getByRole('group', { name: '左侧抽屉' }),
-    ).toContainElement(screen.getByLabelText('实体目录'));
+    ).toContainElement(screen.getByLabelText('业务要素目录'));
     expect(
       within(rail).getByRole('group', { name: '底部面板' }),
-    ).toContainElement(screen.getByLabelText('门禁与诊断'));
+    ).toContainElement(screen.getByLabelText('模型合规检查'));
     expect(
       within(rail)
         .getAllByRole('button')
         .map((button) => button.getAttribute('aria-label')),
-    ).toEqual(['实体目录', '业务流', '门禁与诊断']);
+    ).toEqual(['业务要素目录', '业务流', '模型合规检查']);
   });
 
   it('marks diagnostics independently of the directory and reports its click', () => {
@@ -38,11 +38,10 @@ describe('ActivityRail', () => {
       />,
     );
 
-    expect(screen.getByRole('button', { name: '实体目录' })).toHaveAttribute(
-      'aria-pressed',
-      'true',
-    );
-    const panel = screen.getByRole('button', { name: '门禁与诊断' });
+    expect(
+      screen.getByRole('button', { name: '业务要素目录' }),
+    ).toHaveAttribute('aria-pressed', 'true');
+    const panel = screen.getByRole('button', { name: '模型合规检查' });
     expect(panel).toHaveAttribute('aria-pressed', 'true');
     fireEvent.click(panel);
 
@@ -61,7 +60,7 @@ describe('ActivityRail', () => {
     );
 
     expect(
-      screen.getByRole('button', { name: '门禁与诊断' }),
+      screen.getByRole('button', { name: '模型合规检查' }),
     ).toHaveTextContent('3');
   });
 });

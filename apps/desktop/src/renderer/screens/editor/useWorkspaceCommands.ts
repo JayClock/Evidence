@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { ENTITY_CATEGORY_LABELS } from '@evidence-poc/evidence-schema';
+import { CATEGORY_TOKENS } from '@evidence-poc/desktop-ui-kit';
 import type { CommandTarget } from '../../components/command/CommandPalette';
 import type {
   CommandCapabilities,
@@ -49,7 +49,7 @@ export const useWorkspaceCommands = (
       state.layout.nodes.map((node) => ({
         id: node.nodeId,
         label: node.entity.label,
-        category: ENTITY_CATEGORY_LABELS[node.entity.category],
+        category: CATEGORY_TOKENS[node.entity.category].label,
         path:
           node.contextId === null
             ? []

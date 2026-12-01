@@ -80,7 +80,7 @@ describe('Pi model onboarding integration', () => {
     fireEvent.change(screen.getByLabelText('业务场景'), {
       target: { value: '澄清付款条件' },
     });
-    fireEvent.click(screen.getByRole('button', { name: /发起发散/ }));
+    fireEvent.click(screen.getByRole('button', { name: /生成业务草图/ }));
     await waitFor(() => expect(api.calls.prompt).toHaveLength(1));
     expect(api.calls.open).toHaveLength(1);
     expect(api.calls.persistence).toEqual([]);
@@ -94,7 +94,7 @@ describe('Pi model onboarding integration', () => {
     expect(api.story.enrichStep).toHaveBeenCalledWith(
       expect.objectContaining({ cacheOnly: true }),
     );
-    const factsOnly = screen.getByRole('switch', { name: '仅模型事实' });
+    const factsOnly = screen.getByRole('switch', { name: '关闭 AI 旁白' });
     fireEvent.click(factsOnly);
     expect(factsOnly).toBeChecked();
     expect(api.story.enrichStep).toHaveBeenCalledOnce();

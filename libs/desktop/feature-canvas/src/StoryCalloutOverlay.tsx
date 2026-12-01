@@ -1,5 +1,5 @@
 import { useLayoutEffect, useRef } from 'react';
-import { Button } from '@evidence-poc/desktop-ui-kit';
+import { Button, FLOW_SEGMENT_LABELS } from '@evidence-poc/desktop-ui-kit';
 import type {
   CalloutPlacementResult,
   FlowActiveCallout,
@@ -75,7 +75,7 @@ export function StoryCalloutOverlay({
         {action}
       </p>
       <div className="mt-1 flex flex-wrap items-center gap-1 empty:hidden">
-        {callout.inherited && <span>前置步骤</span>}
+        {callout.inherited && <span>{FLOW_SEGMENT_LABELS.shared}</span>}
         {callout.breached && (
           <span className="font-semibold text-destructive">触发违约</span>
         )}

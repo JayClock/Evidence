@@ -91,19 +91,19 @@ export const StoryDrawer = ({
             推演与分支
           </TabsTrigger>
           <TabsTrigger value="inspector" className="flex-1">
-            实体属性
+            对象详情
           </TabsTrigger>
         </TabsList>
         <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain">
           <div className="mx-auto flex max-w-2xl flex-col gap-3 p-3">
             {pendingPersistence ? (
               <p className="text-muted-foreground">
-                当前故事基于尚未同步到磁盘的画布版本。
+                当前故事基于尚未保存的画布修改。
               </p>
             ) : null}
             {externalConflict ? (
               <p role="alert" className="text-warning">
-                磁盘模型已变化，当前故事仍基于画布版本。可从状态栏重新加载。
+                文件已在外部更新，当前故事仍基于画布版本，可从状态栏重新加载。
               </p>
             ) : null}
             <TabsContent value="inspector">{inspectorContent}</TabsContent>

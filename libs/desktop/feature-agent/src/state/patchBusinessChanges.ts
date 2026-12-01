@@ -14,7 +14,7 @@ export const PATCH_BUSINESS_LABELS = {
   compensation: '挂载违约补偿',
   escalation: '记录争议升级',
   terminalRemedy: '记录救济终点',
-  evidenceSocket: '关联履约能力插槽',
+  evidenceSocket: '关联角色化凭证',
   story: '更新领域故事',
 } as const;
 

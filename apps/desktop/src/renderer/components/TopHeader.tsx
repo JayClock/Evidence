@@ -4,9 +4,9 @@ import { Search } from 'lucide-react';
 
 import type { DomainGraph } from '@evidence-poc/evidence-model-core';
 import type { ModelSelection } from '@evidence-poc/evidence-model-core';
-import { ENTITY_CATEGORY_LABELS } from '@evidence-poc/evidence-schema';
 import {
   Button,
+  CATEGORY_TOKENS,
   ToggleGroup,
   ToggleGroupItem,
   KbdChord,
@@ -47,7 +47,7 @@ export const TopHeader = ({
   const ledgerActive = activeView === 'ledger';
   const breadcrumb = useMemo(() => {
     if (ledgerActive) {
-      return { trail: [], name: '领域总台账 (Domain Model Ledger)' };
+      return { trail: [], name: '业务总台账' };
     }
     const nodeId = selection.nodeId;
 
@@ -66,7 +66,7 @@ export const TopHeader = ({
 
     return {
       trail: path.map((context) => context.label),
-      name: `${entity.label} (${ENTITY_CATEGORY_LABELS[entity.category]})`,
+      name: `${entity.label} (${CATEGORY_TOKENS[entity.category].label})`,
     };
   }, [graph, ledgerActive, selection.nodeId]);
 

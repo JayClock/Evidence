@@ -55,7 +55,7 @@ export const FulfillmentPairSection = ({
             {results.map(({ id, label, category }) => (
               <li key={id} className="wrap-anywhere text-secondary-foreground">
                 {label}
-                {category === 'role' ? '（凭证角色插槽）' : ''} ·{' '}
+                {category === 'role' ? '（凭证角色化）' : ''} ·{' '}
                 <code>{id}</code>
               </li>
             ))}

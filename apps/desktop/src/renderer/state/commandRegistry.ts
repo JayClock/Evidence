@@ -54,7 +54,7 @@ export const COMMAND_GROUPS: readonly {
   { id: 'model', label: '核心操作' },
   { id: 'view', label: '视图' },
   { id: 'delivery', label: '交付契约' },
-  { id: 'diagnostics', label: '门禁与诊断' },
+  { id: 'diagnostics', label: '模型合规检查' },
   { id: 'agent', label: '智能协同' },
 ];
 
@@ -112,8 +112,8 @@ export const buildCommands = (
   return [
     {
       id: 'model.flush',
-      title: '立即同步模型',
-      subtitle: '不等待自动同步的防抖时间',
+      title: '立即保存模型',
+      subtitle: '保存当前画布修改',
       category: 'model',
       shortcut: CHORDS.flush,
       icon: RefreshCw,
@@ -176,7 +176,7 @@ export const buildCommands = (
     {
       id: 'view.zoom-selection',
       title: '缩放到当前对象',
-      subtitle: '把选中的实体铺满画布',
+      subtitle: '在画布中放大选中的对象',
       category: 'view',
       shortcut: CHORDS.zoomSelection,
       icon: Search,
@@ -186,8 +186,8 @@ export const buildCommands = (
     },
     {
       id: 'view.rail-diagnostics',
-      title: '打开门禁与诊断面板',
-      subtitle: 'AST 检查、悬空引用与派生对称性',
+      title: '打开模型合规检查面板',
+      subtitle: '检查履约配对、时刻角色与规则一致性',
       category: 'view',
       shortcut: RAIL_TAB_CHORDS.diagnostics,
       icon: ShieldCheck,
@@ -206,8 +206,8 @@ export const buildCommands = (
     },
     {
       id: 'delivery.contract',
-      title: '打开交付契约（OpenAPI）',
-      subtitle: '服务边界、契约与部署草图',
+      title: '打开交付中心',
+      subtitle: '审核接口契约与验收场景',
       category: 'delivery',
       shortcut: CHORDS.delivery,
       icon: Network,
@@ -216,7 +216,7 @@ export const buildCommands = (
     },
     {
       id: 'diagnostics.problems',
-      title: '展开或收合门禁问题面板',
+      title: '展开或收合模型检查结果',
       subtitle: '按等级过滤、定位到问题对象',
       category: 'diagnostics',
       shortcut: CHORDS.problems,
@@ -226,8 +226,8 @@ export const buildCommands = (
     },
     {
       id: 'diagnostics.rerun',
-      title: '重新执行静态门禁',
-      subtitle: '重跑 AST 与传感器检查',
+      title: '重新检查模型',
+      subtitle: '检查当前模型并更新结果',
       category: 'diagnostics',
       shortcut: CHORDS.rerunSensors,
       icon: Activity,

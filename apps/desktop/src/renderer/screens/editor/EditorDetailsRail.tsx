@@ -81,7 +81,7 @@ export const EditorDetailsRail = ({
     />
   ) : (
     <InspectorShell
-      title="实体属性检视"
+      title="对象详情"
       badge="只读"
       collapsed={rightRailCollapsed}
       onReturnToCanvas={returnToCanvas}

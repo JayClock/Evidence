@@ -42,13 +42,13 @@ export function flowStrokeDasharray(
 
 export const FLOW_KIND_SHORT_LABELS = {
   primary: '主流程',
-  breach_branch: '违约分支',
+  breach_branch: '违约处置',
   negative: '负向拒绝',
 } as const satisfies Record<StoryKind, string>;
 
 export const FLOW_SEGMENT_LABELS = {
   primary: FLOW_KIND_SHORT_LABELS.primary,
-  shared: '继承步',
+  shared: '前置步骤',
   breach: FLOW_KIND_SHORT_LABELS.breach_branch,
   negative: FLOW_KIND_SHORT_LABELS.negative,
 } as const satisfies Record<keyof typeof segmentColors, string>;

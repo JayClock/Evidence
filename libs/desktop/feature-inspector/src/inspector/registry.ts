@@ -177,13 +177,11 @@ const GROUPS: Record<EntityCategory, InspectorGroupDefinition[]> = {
         LABEL_PROPERTY,
         {
           field: 'kind',
-          label: '参与者类型',
+          label: '参与元素类型',
           editor: 'select',
           options: toOptions(PARTICIPANT_KINDS, PARTICIPANT_KIND_LABELS),
         },
-        contextPicker(
-          '业务对象（thing）必须属于领域上下文；参与者（party）保持跨上下文。',
-        ),
+        contextPicker('业务对象归属一个领域上下文，当事人可以参与多个上下文。'),
       ],
     },
     {
@@ -328,7 +326,7 @@ export const INSPECTOR_RULE_FIELDS: readonly InspectorPropertyDefinition[] = [
     reference: { categories: ['context'] },
   },
   { field: 'bindings', label: '输入绑定', editor: 'reference-list' },
-  { field: 'expression', label: 'CEL 表达式', editor: 'cel-editor' },
+  { field: 'expression', label: '规则公式', editor: 'cel-editor' },
 ];
 
 export function getInspectorGroups(

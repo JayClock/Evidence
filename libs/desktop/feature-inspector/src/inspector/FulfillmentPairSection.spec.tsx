@@ -38,7 +38,7 @@ describe('FulfillmentPairSection', () => {
     });
     const region = setup(document);
     expect(region.getByRole('listitem')).toHaveTextContent(
-      '到账确认（凭证角色插槽）',
+      '到账确认（凭证角色化）',
     );
     expect(region.queryByText(/未声明结果端确认/)).toBeNull();
   });
@@ -69,10 +69,10 @@ describe('FulfillmentPairSection', () => {
     });
     const region = setup(document);
     const completion = region.getByRole('textbox', {
-      name: 'rule.delivery-completion CEL 表达式',
+      name: '交付完成（Delivery Completion）的规则公式',
     });
     const breach = region.getByRole('textbox', {
-      name: 'rule.delivery-breach CEL 表达式',
+      name: '交付逾期的规则公式',
     });
     expect(completion).toHaveTextContent(
       'confirmation.confirmed_at <= request.expired_at',
@@ -88,7 +88,7 @@ describe('FulfillmentPairSection', () => {
     rule.bindings = { receipt: { ref: 'evidence.confirmation' } };
     rule.expression = 'receipt != null';
     expect(
-      setup(document).getByRole('textbox', { name: `${rule.id} CEL 表达式` }),
+      setup(document).getByRole('textbox', { name: `${rule.label}的规则公式` }),
     ).toHaveTextContent(rule.expression);
   });
 });

@@ -41,25 +41,13 @@ interface BottomStatusBarProps {
   onRetryPersistence: () => void;
 }
 
-const issueSummary = (validation: ValidationResult): string => {
-  if (validation.valid) {
-    return 'FM 一致性检查通过';
-  }
-
-  const first = validation.issues[0];
-
-  return `${validation.issues.length} 个一致性问题${
-    first === undefined ? '' : `：${first.path} ${first.message}`
-  }`;
-};
-
 const gateLabel = (report: SensorReport): string => {
   if (report.unavailableSensors.length > 0) {
-    return '检查器不可用';
+    return '检查暂不可用';
   }
 
   if (!report.passed) {
-    return '门禁：不闭合';
+    return '待完善';
   }
 
   if (
@@ -67,8 +55,8 @@ const gateLabel = (report: SensorReport): string => {
     (report.apiSummary.uncoveredEntities.length > 0 ||
       report.apiSummary.breakingChangeCount > 0)
   )
-    return '门禁：等待 API 契约审查';
-  return report.isStageGateReady ? '门禁：可交下游' : '门禁：等待台账决议';
+    return '待审核接口';
+  return report.isStageGateReady ? '可交付' : '待确认要素';
 };
 
 const SensorSummary = ({
@@ -87,13 +75,13 @@ const SensorSummary = ({
   onRerun: () => void;
 }) => {
   if (loading && report === null) {
-    return <span>正在运行检查器…</span>;
+    return <span>正在检查…</span>;
   }
 
   if (error !== null) {
     return (
       <span className="flex items-center gap-1.5 text-destructive">
-        {error}
+        检查暂不可用
         <Button size="xs" variant="outline" type="button" onClick={onRerun}>
           重试
         </Button>
@@ -102,7 +90,7 @@ const SensorSummary = ({
   }
 
   if (report === null) {
-    return <span>尚未运行检查器</span>;
+    return <span>尚未检查</span>;
   }
 
   return (
@@ -127,7 +115,7 @@ const SensorSummary = ({
                     : 'bg-success',
             ].join(' ')}
           />
-          阻塞 {report.blockCount}
+          需处理 {report.blockCount}
         </span>
         <span className={report.warnCount > 0 ? 'text-warning' : undefined}>
           警告 {report.warnCount}
@@ -141,13 +129,6 @@ const SensorSummary = ({
           {stale ? '检查结果已过期' : gateLabel(report)}
         </span>
       </Button>
-      {report.apiSummary === undefined ? null : (
-        <span className="text-muted-foreground">
-          API {report.apiSummary.totalRoutes} 路由 · 覆盖{' '}
-          {(report.apiSummary.coverageRatio * 100).toFixed(0)}%
-          {stale ? '（旧结果）' : ''}
-        </span>
-      )}
       <Button size="xs" variant="outline" type="button" onClick={onRerun}>
         重新检查
       </Button>
@@ -176,7 +157,9 @@ export const BottomStatusBar = ({
   <footer className="col-span-2 flex h-8 shrink-0 items-center justify-between gap-3 border-t border-border bg-surface/85 px-3 text-[10px] text-muted-foreground">
     <div className="flex min-w-0 items-center gap-3 overflow-x-auto whitespace-nowrap">
       <span
-        title={validation.valid ? undefined : issueSummary(validation)}
+        title={
+          validation.valid ? '模型合规检查通过' : '请在模型合规检查中查看问题'
+        }
         data-diagnostics-open={diagnosticsOpen ? 'true' : 'false'}
       >
         <span
@@ -186,8 +169,8 @@ export const BottomStatusBar = ({
           ].join(' ')}
         />
         {validation.valid
-          ? '静态检查通过'
-          : `静态检查 ${validation.issues.length} 项`}
+          ? '基础检查通过'
+          : `基础检查发现 ${validation.issues.length} 项问题`}
       </span>
       <SensorSummary
         report={report}
@@ -202,17 +185,17 @@ export const BottomStatusBar = ({
         variant="outline"
         type="button"
         onClick={onOpenDelivery}
-        title="查看 API 自动同步详情"
+        title="查看接口交付详情"
       >
         {deliverySync?.kind === 'synced'
-          ? `API 草稿：${deliverySync.synced} 已同步${deliverySync.blocked ? ` · ${deliverySync.blocked} 阻塞` : ''}`
+          ? `接口草稿：${deliverySync.synced} 已更新${deliverySync.blocked ? ` · ${deliverySync.blocked} 待完善` : ''}`
           : deliverySync?.kind === 'failed'
-            ? 'API 同步失败'
+            ? '接口草稿更新失败'
             : deliverySync?.kind === 'blocked'
-              ? 'API 生成受阻'
+              ? '接口草稿待完善'
               : deliverySync?.kind === 'running'
-                ? 'API 草稿生成中'
-                : 'API 草稿待同步'}
+                ? '正在生成接口草稿…'
+                : '接口草稿待更新'}
       </Button>
       {acceptanceSync ? (
         <span
@@ -225,14 +208,14 @@ export const BottomStatusBar = ({
           }
         >
           {acceptanceSync.kind === 'synced'
-            ? `验收用例：${acceptanceSync.flows} 个流`
+            ? `验收场景：${acceptanceSync.flows} 个`
             : acceptanceSync.kind === 'empty'
               ? '无验收场景'
               : acceptanceSync.kind === 'failed'
-                ? '验收生成失败'
+                ? '验收场景生成失败'
                 : acceptanceSync.kind === 'blocked'
-                  ? '验收生成受阻'
-                  : '验收用例生成中'}
+                  ? '验收场景待完善'
+                  : '验收场景生成中'}
         </span>
       ) : null}
       <span>业务对象 {layout.nodes.length}</span>
@@ -261,28 +244,31 @@ export const BottomStatusBar = ({
               : undefined
         }
       >
-        {reloadError ??
-          (persistence.kind === 'persisted'
-            ? '模型已写入'
-            : persistence.kind === 'failed' || persistence.kind === 'conflict'
-              ? persistence.error
-              : '模型正在同步…')}
+        {reloadError
+          ? '重新加载失败'
+          : persistence.kind === 'persisted'
+            ? '已保存'
+            : persistence.kind === 'failed'
+              ? '保存失败'
+              : persistence.kind === 'conflict'
+                ? '文件已在外部更新'
+                : '正在保存…'}
       </span>
       {persistence.kind === 'failed' && (
         <Button size="xs" variant="ghost" onClick={onRetryPersistence}>
-          重试同步
+          重试保存
         </Button>
       )}
       {(persistence.kind === 'conflict' || persistence.kind === 'failed') && (
         <AlertDialog>
           <AlertDialogTrigger asChild>
-            <Button size="xs">从磁盘重载</Button>
+            <Button size="xs">重新加载</Button>
           </AlertDialogTrigger>
           <AlertDialogContent>
             <AlertDialogHeader>
-              <AlertDialogTitle>放弃编辑并从磁盘重载？</AlertDialogTitle>
+              <AlertDialogTitle>放弃未保存的修改并重新加载？</AlertDialogTitle>
               <AlertDialogDescription>
-                尚未写入的编辑会丢失，工作台将打开当前磁盘上的模型。
+                未保存的修改会丢失，工作台将打开文件中的最新版本。
               </AlertDialogDescription>
             </AlertDialogHeader>
             <AlertDialogFooter>
@@ -291,7 +277,7 @@ export const BottomStatusBar = ({
               </AlertDialogCancel>
               <AlertDialogAction asChild>
                 <Button variant="destructive" onClick={onReload}>
-                  放弃编辑并重载
+                  放弃修改并重新加载
                 </Button>
               </AlertDialogAction>
             </AlertDialogFooter>

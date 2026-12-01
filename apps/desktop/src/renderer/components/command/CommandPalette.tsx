@@ -20,7 +20,7 @@ export interface CommandTarget {
   /** Node id the canvas, ledger and inspector all select by. */
   id: string;
   label: string;
-  /** Category word printed after the label: 凭证 / 参与方 / 角色. */
+  /** Category printed after the object name. */
   category: string;
   /** Enclosing contexts, root first; shown as the row's trail. */
   path?: readonly string[];

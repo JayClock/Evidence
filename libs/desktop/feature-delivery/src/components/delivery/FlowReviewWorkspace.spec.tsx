@@ -84,7 +84,7 @@ it('follows each story visit to its own wire example, including equal step IDs i
   expect(JSON.parse(evidence.getByLabelText('请求体').textContent!)).toEqual({
     days: 0,
   });
-  fireEvent.click(denied.getByRole('button', { name: /#3.*继承步/ }));
+  fireEvent.click(denied.getByRole('button', { name: /#3.*前置步骤/ }));
   expect(evidence.getByRole('combobox')).toHaveTextContent('late#1');
   fireEvent.click(spine.getByRole('radio', { name: '仅看异常分支' }));
   expect(denied.getAllByRole('button')).toHaveLength(1);

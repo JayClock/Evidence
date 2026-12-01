@@ -21,7 +21,7 @@ describe('CanvasStormingBar', () => {
       screen.getByRole('form', { name: '业务场景头脑风暴' }),
     ).toBeVisible();
     expect(screen.getByLabelText('业务场景')).not.toHaveFocus();
-    expect(screen.getByRole('button', { name: /发起发散/ })).toBeDisabled();
+    expect(screen.getByRole('button', { name: /生成业务草图/ })).toBeDisabled();
   });
 
   it('focuses the input when invoked and keeps the draft when dismissed', () => {
@@ -39,6 +39,19 @@ describe('CanvasStormingBar', () => {
     expect(screen.queryByLabelText('业务场景')).toBeNull();
     rerender(<CanvasStormingBar {...bar} open focusToken={2} />);
     expect(screen.getByLabelText('业务场景')).toHaveValue('一份合同');
+  });
+
+  it('explains why a new sketch must wait for the current review', () => {
+    const bar = props();
+    render(<CanvasStormingBar {...bar} open blocked />);
+    const input = screen.getByLabelText('业务场景');
+    fireEvent.change(input, { target: { value: '采购合同' } });
+    fireEvent.keyDown(input, { key: 'Enter' });
+    expect(bar.onStorm).not.toHaveBeenCalled();
+    expect(screen.getByRole('button', { name: /生成业务草图/ })).toBeDisabled();
+    expect(screen.getByRole('status')).toHaveTextContent(
+      '请先完成当前澄清或确认待审修改。',
+    );
   });
 
   it('submits a trimmed scenario on Enter, not while composing or inserting a newline', async () => {
@@ -60,7 +73,7 @@ describe('CanvasStormingBar', () => {
     bar.onStorm.mockResolvedValueOnce(false);
     render(<CanvasStormingBar {...bar} empty />);
     const input = screen.getByLabelText('业务场景');
-    const submit = screen.getByRole('button', { name: /发起发散/ });
+    const submit = screen.getByRole('button', { name: /生成业务草图/ });
     fireEvent.change(input, { target: { value: '一份合同' } });
     fireEvent.click(submit);
     expect(input).toHaveValue('一份合同');

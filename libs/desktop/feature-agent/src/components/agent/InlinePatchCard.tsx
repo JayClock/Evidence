@@ -43,7 +43,7 @@ export const InlinePatchCard = ({
     <section
       ref={focusOnMount ? focusReview : undefined}
       tabIndex={focusOnMount ? -1 : undefined}
-      aria-label={review.source === 'story' ? '违约分支复核' : 'AI 补丁复核'}
+      aria-label={review.source === 'story' ? '违约分支复核' : 'AI 修改复核'}
       data-patch-review="pending"
       className="w-full max-w-lg rounded-lg border border-primary/40 bg-surface px-3 py-2 text-[11px] shadow-hud"
     >
@@ -52,7 +52,7 @@ export const InlinePatchCard = ({
           <Sparkles aria-hidden="true" className="h-3 w-3 text-primary" />
           {review.source === 'story'
             ? '违约分支已更新画布'
-            : 'AI 补丁已更新画布'}
+            : 'AI 修改已更新画布'}
         </span>
         <span className="flex shrink-0 items-center gap-1">
           {changed ? (
@@ -83,7 +83,7 @@ export const InlinePatchCard = ({
       )}
 
       {hasObjects ? (
-        <ul className="mt-2 flex flex-wrap gap-1" aria-label="补丁涉及的对象">
+        <ul className="mt-2 flex flex-wrap gap-1" aria-label="修改涉及的对象">
           {review.addedIds.map((id) => (
             <li key={`added-${id}`}>
               <ObjectChip
@@ -119,7 +119,7 @@ export const InlinePatchCard = ({
       <div className="mt-2 flex items-center justify-between gap-2 border-t border-border/60 pt-1.5">
         <span className="min-w-0 text-[10px] text-muted-foreground">
           {busy
-            ? '等待本轮结束后复核最新补丁'
+            ? '等待本轮结束后复核最新修改'
             : !review.revertable
               ? '模型已有后续编辑，可通过撤销历史逐步回退。'
               : null}
@@ -135,7 +135,7 @@ export const InlinePatchCard = ({
               aria-keyshortcuts="Meta+Backspace Control+Backspace"
             >
               <RotateCcw aria-hidden="true" className="size-3" />
-              撤销补丁{' '}
+              撤销修改{' '}
               <span aria-hidden="true">
                 <KbdChord chord="⌘+⌫" />
               </span>
@@ -181,7 +181,7 @@ const ObjectChip = ({
     size="xs"
     variant="outline"
     type="button"
-    aria-label={`定位补丁对象 ${id}`}
+    aria-label={`定位修改对象 ${id}`}
     onClick={() => {
       onFocusEntity?.(id);
     }}

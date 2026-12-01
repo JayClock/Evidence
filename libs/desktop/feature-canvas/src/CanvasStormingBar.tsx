@@ -124,7 +124,7 @@ export const CanvasStormingBar = ({
             {busy
               ? '正在铺设业务凭证…'
               : blocked
-                ? '请先结束当前节点问询或处理补丁。'
+                ? '请先完成当前澄清或确认待审修改。'
                 : aiConfigured
                   ? 'Enter 提交 · Shift+Enter 换行'
                   : '请先配置 AI 模型。'}
@@ -155,7 +155,7 @@ export const CanvasStormingBar = ({
             size="xs"
             disabled={!aiConfigured || busy || blocked || draft.trim() === ''}
           >
-            发起发散 <CornerDownLeft aria-hidden="true" />
+            生成业务草图 <CornerDownLeft aria-hidden="true" />
           </Button>
         </div>
       </form>

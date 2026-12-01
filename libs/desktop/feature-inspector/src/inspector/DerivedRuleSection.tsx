@@ -34,7 +34,7 @@ export const DerivedRuleSection = ({
           graph={graph}
           entityRef={entity.id}
           rule={rule}
-          ariaLabel={`${attribute.name} CEL 表达式`}
+          ariaLabel={`${attribute.label}的计算公式`}
         />
       )}
     </div>

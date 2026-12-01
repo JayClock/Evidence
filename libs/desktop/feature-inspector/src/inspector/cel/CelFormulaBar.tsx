@@ -76,7 +76,7 @@ export const CelFormulaBar = ({
                 >
                   业务公式
                 </ToggleGroupItem>
-                <ToggleGroupItem value="source">CEL 源码</ToggleGroupItem>
+                <ToggleGroupItem value="source">原始公式</ToggleGroupItem>
               </ToggleGroup>
               {formula?.supported === false ? (
                 <p className="text-[11px] text-muted-foreground">

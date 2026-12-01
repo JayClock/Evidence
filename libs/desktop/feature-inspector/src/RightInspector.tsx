@@ -2,7 +2,10 @@ import { useEffect, useMemo, useState } from 'react';
 import { Button } from '@evidence-poc/desktop-ui-kit';
 
 import type { EntityAST } from '@evidence-poc/evidence-schema';
-import { getInspectorGroups, type InspectorPropertyDefinition } from './inspector/registry.js';
+import {
+  getInspectorGroups,
+  type InspectorPropertyDefinition,
+} from './inspector/registry.js';
 import {
   buildKeyDataLedger,
   type DomainGraph,
@@ -79,13 +82,13 @@ const InspectorOverview = ({
           <dd>{ledger.derived.length}</dd>
         </dl>
       </section>
-      <section aria-label="门禁健康度" className="flex flex-col gap-2">
-        <h3 className="font-semibold">门禁健康度</h3>
+      <section aria-label="模型合规概览" className="flex flex-col gap-2">
+        <h3 className="font-semibold">模型合规概览</h3>
         {gateReport == null ? (
-          <p>等待当前模型的诊断结果。</p>
+          <p>等待模型合规检查结果。</p>
         ) : (
           <p>
-            {gateReport.isStageGateReady ? '已就绪' : '未就绪'} · 阻塞{' '}
+            {gateReport.isStageGateReady ? '可交付' : '待完善'} · 需处理{' '}
             {gateReport.blockCount} · 警告 {gateReport.warnCount}
           </p>
         )}
@@ -152,7 +155,7 @@ const SelectedInspector = ({
         }
       >
         <div className="flex min-w-0 items-baseline gap-2 text-muted-foreground">
-          <span>ID:</span>
+          <span>对象编号</span>
           <code title={entity.id} className="min-w-0 truncate">
             {entity.id}
           </code>
@@ -201,9 +204,9 @@ const InspectorShell = ({
 }) => (
   <aside className="flex h-full min-h-0 w-full flex-col bg-surface">
     {showHeading ? (
-      <div className="border-b border-border px-3 py-2 text-[10px] tracking-wide text-muted-foreground uppercase">
-        检视器
-      </div>
+      <h2 className="border-b border-border px-3 py-2 text-[10px] tracking-wide text-muted-foreground uppercase">
+        对象详情
+      </h2>
     ) : null}
     <div className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto px-4 py-3 text-xs">
       {children}
@@ -293,7 +296,7 @@ const ReferenceValue = ({ graph, id }: { graph: DomainGraph; id: string }) => {
   const target = graph.getEntity(id);
   return (
     <span>
-      {target ? <>{target.label} · </> : <span>引用未解析 · </span>}
+      {target ? <>{target.label} · </> : <span>关联对象缺失 · </span>}
       <code>{id}</code>
     </span>
   );

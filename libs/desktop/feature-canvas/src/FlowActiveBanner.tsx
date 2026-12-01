@@ -5,6 +5,7 @@ import {
   SelectItem,
   Switch,
   Button,
+  FLOW_KIND_SHORT_LABELS,
 } from '@evidence-poc/desktop-ui-kit';
 import type {
   CameraFollowMode,
@@ -12,7 +13,6 @@ import type {
   FlowHighlightResult,
 } from '@evidence-poc/evidence-canvas-interaction';
 import {
-  STORY_KIND_LABELS,
   RELATIONSHIP_FLOW_LABELS,
   type RelationshipFlowKind,
 } from '@evidence-poc/evidence-schema';
@@ -121,7 +121,7 @@ export function FlowActiveBanner({
     return () => window.removeEventListener('keydown', listener);
   }, [shortcuts]);
   const kind = flow.storyKind;
-  const kindLabel = STORY_KIND_LABELS[kind];
+  const kindLabel = FLOW_KIND_SHORT_LABELS[kind];
   return (
     <div
       role="group"
@@ -222,7 +222,7 @@ export function FlowActiveBanner({
                 checked={playback.skipAi}
                 onCheckedChange={(checked) => playback.onSkipAiChange(checked)}
               />
-              仅模型事实
+              关闭 AI 旁白
             </label>
             {playback.cameraMode === 'manual' && (
               <Button
@@ -238,11 +238,11 @@ export function FlowActiveBanner({
                 <span
                   aria-label="当前旅程分支"
                   data-journey-flow={playback.journeyPreview.flowKind}
-                  title="根据本步已展示的样例事实在本地计算 CEL 规则"
+                  title="根据本步样例事实自动推演业务规则"
                   className="rounded border px-1.5 py-0.5"
                 >
                   {RELATIONSHIP_FLOW_LABELS[playback.journeyPreview.flowKind]} ·
-                  本地预演
+                  规则推演
                 </span>
                 {playback.journeyPreview.triggeredRuleIds.map((id) => (
                   <span
@@ -254,14 +254,14 @@ export function FlowActiveBanner({
                     ⚠{' '}
                     {playback.journeyPreview?.rules.find(
                       (rule) => rule.id === id,
-                    )?.label ?? id}
+                    )?.label ?? '触发业务规则'}
                   </span>
                 ))}
                 {playback.journeyPreview.rules
                   .filter((rule) => rule.error)
                   .map((rule) => (
-                    <span key={rule.id} role="status" title={rule.error}>
-                      规则预演未知：{rule.label}
+                    <span key={rule.id} role="status">
+                      规则暂无法判定：{rule.label}
                     </span>
                   ))}
               </>

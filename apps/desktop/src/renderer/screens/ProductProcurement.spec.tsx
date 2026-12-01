@@ -54,7 +54,7 @@ describe('EditorScreen with product-procurement', () => {
     expect(container.querySelectorAll('[data-node-id]')).toHaveLength(
       document.entities.length - contextCount(),
     );
-    expect(screen.getByText('静态检查通过')).toBeInTheDocument();
+    expect(screen.getByText('基础检查通过')).toBeInTheDocument();
     expect(screen.getByText(/^权责履约 \d+$/)).toBeInTheDocument();
   });
 

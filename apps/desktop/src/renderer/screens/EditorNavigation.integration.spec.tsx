@@ -50,7 +50,7 @@ describe('EditorScreen stage navigation', () => {
     expect(screen.getByRole('radio', { name: '全部实体 (8)' })).toBeChecked();
     expect(screen.getByRole('button', { name: '导出 CSV' })).toBeEnabled();
     expect(
-      screen.queryByRole('complementary', { name: '实体目录' }),
+      screen.queryByRole('complementary', { name: '业务要素目录' }),
     ).toBeNull();
     expect(
       container.querySelector('[data-region="canvas-viewport"]'),
@@ -113,11 +113,11 @@ describe('EditorScreen stage navigation', () => {
     const ledger = screen.getByRole('radio', { name: '总台账' });
     fireEvent.click(ledger);
     fireEvent.keyDown(window, { key: '2', metaKey: true });
-    expect(await screen.findByLabelText('门禁问题面板')).toBeVisible();
+    expect(await screen.findByLabelText('模型检查结果')).toBeVisible();
     expect(ledger).toHaveAttribute('aria-checked', 'true');
     fireEvent.keyDown(window, { key: '4', metaKey: true });
     expect(
-      screen.getByRole('complementary', { name: '实体目录' }),
+      screen.getByRole('complementary', { name: '业务要素目录' }),
     ).toBeVisible();
     expect(ledger).toHaveAttribute('aria-checked', 'false');
   });
@@ -128,7 +128,7 @@ describe('EditorScreen stage navigation', () => {
     await readyCanvas();
     fireEvent.click(screen.getByRole('radio', { name: '总台账' }));
     const topBar = screen.getByRole('banner', { name: '工作台顶栏' });
-    expect(topBar).toHaveTextContent('领域总台账 (Domain Model Ledger)');
+    expect(topBar).toHaveTextContent('业务总台账');
     expect(
       within(topBar).queryByRole('button', { name: '保存模型' }),
     ).toBeNull();

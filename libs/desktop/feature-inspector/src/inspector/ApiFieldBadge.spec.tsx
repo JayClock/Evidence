@@ -17,7 +17,7 @@ it('refreshes input, derived and service-time labels using the same classifier a
   const { rerender } = render(
     <ApiFieldBadge attribute={attribute} entityRef={entityRef} graph={graph} />,
   );
-  expect(screen.getByLabelText('total API 字段：Input')).toBeInTheDocument();
+  expect(screen.getByLabelText('总额：填写要素')).toBeInTheDocument();
   document.entities
     .find((entity) => entity.id === entityRef)!
     .attributes!.push({ ...attribute, derivedByRuleRef: 'rule.total' });
@@ -40,15 +40,16 @@ it('refreshes input, derived and service-time labels using the same classifier a
       graph={createDomainGraph(document)}
     />,
   );
-  expect(screen.getByLabelText('total API 字段：CEL Derived')).toHaveAttribute(
+  expect(screen.getByLabelText('总额：按公式计算')).toHaveAttribute(
     'title',
-    'rule.total：10 * 2',
+    '总额',
   );
   rerender(
     <ApiFieldBadge
       attribute={{
         ...attribute,
         name: 'signed_at',
+        label: '签署时间',
         valueType: 'timestamp',
         timeRole: 'occurrence',
         required: true,
@@ -58,7 +59,5 @@ it('refreshes input, derived and service-time labels using the same classifier a
       graph={graph}
     />,
   );
-  expect(
-    screen.getByLabelText('signed_at API 字段：Service Timestamp'),
-  ).toBeInTheDocument();
+  expect(screen.getByLabelText('签署时间：自动记录时间')).toBeInTheDocument();
 });

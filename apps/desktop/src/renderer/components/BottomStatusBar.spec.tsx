@@ -47,6 +47,21 @@ const renderBar = (
 };
 
 describe('BottomStatusBar sensor summary', () => {
+  it('reports a pending save, model check and generated acceptance scenarios', () => {
+    renderBar({
+      persistence: { kind: 'queued' },
+      report: null,
+      sensorLoading: true,
+      acceptanceSync: { kind: 'synced', flows: 3 },
+    });
+    expect(screen.getByRole('status')).toHaveTextContent('正在保存…');
+    expect(screen.getByText('正在检查…')).toBeVisible();
+    expect(screen.getByTitle('模型合规检查通过')).toHaveTextContent(
+      '基础检查通过',
+    );
+    expect(screen.getByText('验收场景：3 个')).toBeVisible();
+  });
+
   it('counts a confirmed request and an open request once each', () => {
     const doc = createDesktopFixture();
     const request = doc.entities.find((e) => e.id === 'evidence.request')!;
@@ -68,7 +83,7 @@ describe('BottomStatusBar sensor summary', () => {
       },
     });
     fireEvent.click(
-      screen.getByRole('button', { name: 'API 草稿：2 已同步 · 1 阻塞' }),
+      screen.getByRole('button', { name: '接口草稿：2 已更新 · 1 待完善' }),
     );
     expect(open).toHaveBeenCalledOnce();
   });
@@ -78,7 +93,7 @@ describe('BottomStatusBar sensor summary', () => {
       report: healthyReport({ isStageGateReady: true }),
     });
     expect(screen.getByText('检查结果已过期')).toBeInTheDocument();
-    expect(screen.queryByText('门禁：可交下游')).toBeNull();
+    expect(screen.queryByText('可交付')).toBeNull();
   });
 
   it('distinguishes API review gaps from ledger decisions', () => {
@@ -94,8 +109,8 @@ describe('BottomStatusBar sensor summary', () => {
         },
       }),
     });
-    expect(screen.getByText('门禁：等待 API 契约审查')).toBeInTheDocument();
-    expect(screen.getByText('API 4 路由 · 覆盖 50%')).toBeInTheDocument();
+    expect(screen.getByText('待审核接口')).toBeInTheDocument();
+    expect(screen.queryByText(/路由 · 覆盖/)).toBeNull();
   });
   it('keeps the gate closed while key data still owes a decision', () => {
     renderBar({
@@ -110,7 +125,7 @@ describe('BottomStatusBar sensor summary', () => {
       }),
     });
 
-    expect(screen.getByText('门禁：等待台账决议')).toBeInTheDocument();
+    expect(screen.getByText('待确认要素')).toBeInTheDocument();
     expect(screen.getByText('警告 2')).toBeInTheDocument();
   });
 
@@ -123,8 +138,8 @@ describe('BottomStatusBar sensor summary', () => {
       }),
     });
 
-    expect(screen.getByText('检查器不可用')).toBeInTheDocument();
-    expect(screen.getByText('阻塞 2')).toBeInTheDocument();
+    expect(screen.getByText('检查暂不可用')).toBeInTheDocument();
+    expect(screen.getByText('需处理 2')).toBeInTheDocument();
   });
 
   it('opens the diagnostics drawer from the summary', () => {
@@ -146,13 +161,13 @@ describe('BottomStatusBar sensor summary', () => {
   it('shows a run failure with a retry instead of a stale verdict', () => {
     renderBar({ report: null, sensorError: '传感器引擎未能读取模型目录' });
 
-    expect(screen.getByText('传感器引擎未能读取模型目录')).toBeInTheDocument();
+    expect(screen.getByText('检查暂不可用')).toBeInTheDocument();
     expect(screen.getByText('重试')).toBeInTheDocument();
   });
 
   it('reports that the checker has not run yet', () => {
     renderBar({ report: null });
 
-    expect(screen.getByText('尚未运行检查器')).toBeInTheDocument();
+    expect(screen.getByText('尚未检查')).toBeInTheDocument();
   });
 });

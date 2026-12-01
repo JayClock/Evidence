@@ -56,7 +56,7 @@ export const translateBusinessFormula = (
 ): BusinessFormula => {
   const unsupported = {
     supported: false as const,
-    reason: '该规则包含复杂计算或未解析的属性，当前以 CEL 源码展示。',
+    reason: '该规则包含复杂计算或未解析的属性，当前以 原始公式展示。',
   };
   if (!analyzeCelExpression({ expression, candidates }).ok) return unsupported;
   const leaves: BusinessFormulaToken[] = [];

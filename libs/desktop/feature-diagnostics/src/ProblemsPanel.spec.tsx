@@ -73,7 +73,7 @@ describe('ProblemsPanel', () => {
   it('lists every finding with its severity and code', () => {
     setup();
 
-    expect(screen.getByRole('region', { name: '门禁问题面板' })).toBeVisible();
+    expect(screen.getByRole('region', { name: '模型检查结果' })).toBeVisible();
     expect(screen.getByText('采购协议缺少确认端')).toBeInTheDocument();
     expect(screen.getAllByText(/FM_SCOPE_GAP/).length).toBeGreaterThan(0);
     expect(screen.getByText('全部 3')).toBeInTheDocument();
@@ -158,7 +158,7 @@ describe('ProblemsPanel', () => {
 
   it('reports a missing run instead of pretending it passed', () => {
     const handlers = setup({ report: null, stale: true });
-    expect(screen.getByRole('status')).toHaveTextContent('尚未运行检查器');
+    expect(screen.getByRole('status')).toHaveTextContent('尚未检查');
     fireEvent.click(screen.getByRole('button', { name: '重新扫描' }));
     expect(handlers.onRerun).toHaveBeenCalledOnce();
     expect(screen.getByRole('button', { name: '收合问题面板' })).toBeVisible();
@@ -172,7 +172,7 @@ describe('ProblemsPanel', () => {
 
   it('shows loading and prevents a duplicate scan', () => {
     setup({ report: null, loading: true });
-    expect(screen.getByRole('status')).toHaveTextContent('正在运行检查器');
+    expect(screen.getByRole('status')).toHaveTextContent('正在检查');
     expect(screen.getByRole('button', { name: '重新扫描' })).toBeDisabled();
   });
 

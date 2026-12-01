@@ -13,6 +13,7 @@ import {
   FLOW_HIGHLIGHT_STYLES,
   FLOW_KIND_TO_ROLE,
   FLOW_KIND_SHORT_LABELS,
+  FLOW_SEGMENT_LABELS,
   FlowDot,
 } from '@evidence-poc/desktop-ui-kit';
 
@@ -110,7 +111,9 @@ function FlowRow({
                     </span>
                     <span className="flex flex-wrap items-center gap-1 empty:hidden">
                       {step.inherited && (
-                        <small className="rounded border px-1">前置步骤</small>
+                        <small className="rounded border px-1">
+                          {FLOW_SEGMENT_LABELS.shared}
+                        </small>
                       )}
                       {step.breached && (
                         <small className="rounded bg-destructive-subtle px-1 text-destructive">

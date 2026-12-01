@@ -9,7 +9,7 @@ import { createDesktopFixture } from '@evidence-poc/desktop-testing';
 import { RightInspector } from '../RightInspector';
 const id = 'rule.quantity-invariant';
 const expression = 'contract.quantity > 0';
-const editorLabel = `${id} CEL 表达式`;
+const editorLabel = '采购数量的规则公式';
 
 const setup = () => {
   const document = createDesktopFixture();
@@ -56,7 +56,7 @@ describe('entity invariants', () => {
     expect(screen.getByText('未记录定位信息')).toBeVisible();
     select('evidence.request');
     expect(screen.queryByRole('region', { name: '依据条款原文' })).toBeNull();
-    expect(screen.getByText('未声明不变量')).toBeVisible();
+    expect(screen.getByText('尚未约定业务约束')).toBeVisible();
   });
 
   it('shows the current expression without an editing or apply action', () => {
