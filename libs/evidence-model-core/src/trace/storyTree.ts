@@ -1,4 +1,8 @@
-import type { DomainStoryAST, StoryKind } from '@evidence-poc/evidence-schema';
+import type {
+  DomainStoryAST,
+  StoryKind,
+  StoryStepAST,
+} from '@evidence-poc/evidence-schema';
 import type { ResolvedStoryStep } from './storyResolver.js';
 
 export type FlowSegmentRole = 'shared' | 'primary' | 'breach' | 'negative';
@@ -20,6 +24,7 @@ export interface StoryTreeNode {
 
 export function groupStoryTree(
   stories: readonly DomainStoryAST[],
+  includeStep: (step: StoryStepAST) => boolean = () => true,
 ): StoryTreeNode[] {
   const byId = new Map(stories.map((story) => [story.id, story]));
   const children = new Map<string, DomainStoryAST[]>();
@@ -44,9 +49,12 @@ export function groupStoryTree(
     if (visited.has(story.id)) return [];
     visited.add(story.id);
     const local = [...story.steps].sort((a, b) => a.sequence - b.sequence);
-    const anchors = new Map(
-      local.map((s, i) => [s.id, (forkSequence ?? 0) + i + 1]),
-    );
+    let sequence = forkSequence ?? 0;
+    const anchors = new Map<string, number>();
+    for (const step of local) {
+      if (includeStep(step)) sequence++;
+      if (sequence > 0) anchors.set(step.id, sequence);
+    }
     return [
       {
         story,

@@ -119,6 +119,9 @@ export { digestOf } from './validation/modelDigest.js';
 export {
   resolveStoryTraces,
   resolveStorySteps,
+  businessStorySteps,
+  isBusinessStory,
+  isBusinessStep,
   computeStepHash,
   type ResolvedStoryStep,
 } from './trace/storyResolver.js';

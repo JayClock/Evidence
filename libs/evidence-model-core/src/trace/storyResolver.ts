@@ -3,6 +3,7 @@ import {
   storyLineageSteps,
   type DomainModelDocument,
   type DomainStoryAST,
+  type StoryKind,
   type StoryStepAST,
 } from '@evidence-poc/evidence-schema';
 import { digestOf } from '../validation/modelDigest.js';
@@ -70,6 +71,26 @@ export const resolveStorySteps = (
   storyId: string,
 ) => expand(new Map(model.stories.map((story) => [story.id, story])), storyId);
 
+export const isBusinessStory = (story: { kind: StoryKind }) =>
+  story.kind !== 'negative';
+
+export const isBusinessStep = (step: Pick<StoryStepAST, 'expectedStatus'>) =>
+  (step.expectedStatus ?? 200) < 400;
+
+/** A rejected attempt creates no evidence. Keep authored refs, but number only
+ * the steps that can be visited on the business canvas and in its script. */
+export function businessStorySteps(
+  steps: readonly ResolvedStoryStep[],
+  stories: readonly DomainStoryAST[],
+) {
+  const excluded = new Set(
+    stories.filter((s) => !isBusinessStory(s)).map((s) => s.id),
+  );
+  return steps
+    .filter((step) => isBusinessStep(step) && !excluded.has(step.storyId))
+    .map((step, i) => ({ ...step, sequence: i + 1 }));
+}
+
 const unique = (values: (string | undefined)[]): string[] =>
   [
     ...new Set(values.filter((value): value is string => value !== undefined)),
@@ -77,6 +98,7 @@ const unique = (values: (string | undefined)[]): string[] =>
 export function resolveStoryTraces(
   model: DomainModelDocument,
   report?: Pick<FmCheckReport, 'gaps'>,
+  scope: 'all' | 'business' = 'all',
 ): FlowScenarioTrace[] {
   const stories = new Map(model.stories.map((story) => [story.id, story]));
   const entities = new Map(model.entities.map((entity) => [entity.id, entity]));
@@ -85,9 +107,19 @@ export function resolveStoryTraces(
     const subject = gap.split(':', 1)[0];
     gapsBySubject.set(subject, [...(gapsBySubject.get(subject) ?? []), gap]);
   }
-  return [...stories.keys()].sort().map((flowId) => {
+  const ids = [...stories.keys()].sort();
+  const visible =
+    scope === 'business'
+      ? ids.filter((id) => isBusinessStory(stories.get(id)!))
+      : ids;
+  return visible.map((flowId) => {
     const story = stories.get(flowId)!;
-    const steps = expand(stories, flowId).map((step): FlowStepTrace => {
+    const resolved = expand(stories, flowId);
+    const visits =
+      scope === 'business'
+        ? businessStorySteps(resolved, model.stories)
+        : resolved;
+    const steps = visits.map((step): FlowStepTrace => {
       const entity = entities.get(step.workObjectRef);
       if (entity?.category !== 'evidence')
         throw new Error(
