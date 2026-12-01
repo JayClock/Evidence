@@ -1,3 +1,4 @@
+import type { InquiryFocus } from '@evidence-poc/desktop-contracts/agentIpc';
 import { useCallback } from 'react';
 import { Button } from '@evidence-poc/desktop-ui-kit';
 import {
@@ -13,15 +14,13 @@ const threadComponents = { Welcome: () => null };
 
 /** The official Thread owns chat rendering; Evidence supplies scope and actions. */
 export const EvidenceAgentThread = ({
-  nodeId,
-  canExploreVariation = false,
+  focus,
   conversation,
   reviewPending,
   aiConfigured = true,
   onConfigureAi,
 }: {
-  nodeId: string;
-  canExploreVariation?: boolean;
+  focus: InquiryFocus;
   conversation: PiConversation;
   reviewPending: boolean;
   aiConfigured?: boolean;
@@ -34,9 +33,9 @@ export const EvidenceAgentThread = ({
       const text = content
         .map((part) => (part.type === 'text' ? part.text : ''))
         .join('');
-      await submit(text, { nodeId, inquiry: 'trace' });
+      await submit(text, focus);
     },
-    [aiConfigured, reviewPending, nodeId, submit],
+    [aiConfigured, reviewPending, focus, submit],
   );
   const adapter: ExternalThreadAdapter = {
     messages,
@@ -55,7 +54,7 @@ export const EvidenceAgentThread = ({
       >
         {!aiConfigured && (
           <div className="flex shrink-0 flex-col items-start gap-2 p-3 text-xs">
-            <p>请先配置大模型，再澄清这张凭证的权责。</p>
+            <p>配置大模型后即可围绕选区提问。</p>
             <Button
               type="button"
               variant="outline"
@@ -63,24 +62,6 @@ export const EvidenceAgentThread = ({
               onClick={onConfigureAi}
             >
               配置 Pi 模型
-            </Button>
-          </div>
-        )}
-        {aiConfigured && canExploreVariation && (
-          <div className="shrink-0 px-3 pt-2">
-            <Button
-              type="button"
-              variant="outline"
-              size="xs"
-              disabled={running || reviewPending}
-              onClick={() => {
-                void submit(
-                  '请帮我识别这项履约是否存在真实的跨合同协作或可替换的确认方式。先问一个问题，不创建角色或修改模型。',
-                  { nodeId, inquiry: 'trace' },
-                );
-              }}
-            >
-              识别变化点
             </Button>
           </div>
         )}

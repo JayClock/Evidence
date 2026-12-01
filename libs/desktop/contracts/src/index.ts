@@ -1,3 +1,4 @@
+export * from './canvas.js';
 export * from './aiConfig.js';
 export * from './agentIpc.js';
 export * from './delivery.js';

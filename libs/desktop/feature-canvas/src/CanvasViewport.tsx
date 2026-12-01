@@ -43,9 +43,11 @@ import {
   type DomainGraphLayout,
   type HighlightResult,
 } from '@evidence-poc/evidence-canvas-interaction';
-import type {
-  DomainGraph,
-  ModelSelection,
+import {
+  primaryNodeIdOf,
+  selectedNodeIdsOf,
+  type DomainGraph,
+  type ModelSelection,
 } from '@evidence-poc/evidence-model-core';
 import {
   isContractContext,
@@ -57,7 +59,8 @@ import {
   CanvasInteractionProvider,
   type CanvasInteraction,
 } from './CanvasInteractionContext';
-import type { CanvasEvidenceClarification } from './EvidenceInquiryPopover';
+import type { CanvasInquiry } from './EvidenceInquiryPopover';
+import { CanvasIntentBar, type SelectionActionsProps } from './CanvasIntentBar';
 import { BusinessLegend } from './BusinessLegend';
 import {
   CanvasStormingBar,
@@ -97,14 +100,14 @@ export interface CanvasViewportMemory {
   } | null;
 }
 
-interface CanvasViewportProps {
+interface CanvasViewportProps extends SelectionActionsProps {
   /** App-owned transient camera, retained when a table/split remounts the canvas. */
   viewportMemory?: CanvasViewportMemory;
   graph: DomainGraph;
   projection?: CollapsedContextProjection;
   focusedContractId?: string;
   onFoldContext?: (id: string, collapsed: boolean) => void;
-  onCreateContext?: (roleId: string) => void;
+  onInspect?: () => void;
   layout: DomainGraphLayout;
   document: DomainModelDocument;
   viewMode: CanvasViewMode;
@@ -140,7 +143,7 @@ interface CanvasViewportProps {
   onOpenIssues?: (issues: readonly SensorIssue[]) => void;
   scope?: ContextScope | null;
   scopeGroups?: DomainGraphLayout['contextGroups'];
-  clarification?: CanvasEvidenceClarification;
+  inquiry?: CanvasInquiry;
   storming?: CanvasStormingControls;
   /** Newly grown evidence to frame once the next layout is ready. */
   frameRequest?: readonly string[] | null;
@@ -148,7 +151,8 @@ interface CanvasViewportProps {
   onScopeChange?: (contextId: string | null) => void;
   /** Report deliberate zoom, not layout fitting or navigation. */
   onUserZoom?: (zoom: number) => void;
-  onSelect: (nodeId: string) => void;
+  onSelectNode: CanvasInteraction['onSelectNode'];
+  onSelectEdge: CanvasInteraction['onSelectEdge'];
   onClearSelection: () => void;
 }
 
@@ -230,18 +234,32 @@ const entityOfFlowNode = (node: { data?: unknown }): EntityAST | null => {
 };
 
 /** The box a "zoom to selection" request should frame. */
-const selectedBox = (
-  layout: DomainGraphLayout,
-  selection: ModelSelection,
-): { x: number; y: number; width: number; height: number } | null => {
-  if (selection.nodeId === null) return null;
-
-  return (
-    layout.nodeById.get(selection.nodeId)?.worldBox ??
-    layout.contextGroups.find((group) => group.contextId === selection.nodeId)
-      ?.worldBox ??
-    null
-  );
+const nodeBox = (layout: DomainGraphLayout, id: string) =>
+  layout.nodeById.get(id)?.worldBox ??
+  layout.contextGroups.find((group) => group.contextId === id)?.worldBox;
+const selectedBox = (layout: DomainGraphLayout, selection: ModelSelection) => {
+  const points =
+    selection.kind === 'relationship'
+      ? layout.edges.find((edge) => edge.relationshipId === selection.edgeId)
+          ?.points
+      : selectedNodeIdsOf(selection).flatMap((id) => {
+          const box = nodeBox(layout, id);
+          return box
+            ? [
+                { x: box.x, y: box.y },
+                { x: box.x + box.width, y: box.y + box.height },
+              ]
+            : [];
+        });
+  if (!points?.length) return null;
+  const x = Math.min(...points.map((p) => p.x)),
+    y = Math.min(...points.map((p) => p.y));
+  return {
+    x,
+    y,
+    width: Math.max(1, ...points.map((p) => p.x - x)),
+    height: Math.max(1, ...points.map((p) => p.y - y)),
+  };
 };
 
 export const CanvasViewport = (props: CanvasViewportProps) => (
@@ -257,7 +275,9 @@ const CanvasSurface = ({
   projection,
   focusedContractId,
   onFoldContext,
-  onCreateContext,
+  onQuickMutate,
+  onDispatchIntent,
+  onInspect,
   layout,
   document,
   viewMode,
@@ -280,11 +300,13 @@ const CanvasSurface = ({
   scopeGroups = layout.contextGroups,
   onScopeChange,
   onUserZoom,
-  clarification,
+  inquiry,
+  onViewLedger,
   storming,
   frameRequest,
   onFrameComplete,
-  onSelect,
+  onSelectNode,
+  onSelectEdge,
   onClearSelection,
 }: CanvasViewportProps) => {
   const {
@@ -396,7 +418,8 @@ const CanvasSurface = ({
     [document, graph],
   );
 
-  const focusNodeId = flowHighlight ? null : selection.nodeId;
+  const primaryId = primaryNodeIdOf(selection);
+  const focusNodeId = flowHighlight ? null : primaryId;
   const displayedStep = flowHighlight?.activeCallout
     ? activeFlowStep
     : (previewFlowStep ?? activeFlowStep);
@@ -416,7 +439,7 @@ const CanvasSurface = ({
     () =>
       convertLayoutToReactFlow({
         layout,
-        document: visibleGraph.document,
+        graph,
         hiddenLabels,
         selection,
         flowHighlight,
@@ -435,7 +458,7 @@ const CanvasSurface = ({
       }),
     [
       layout,
-      visibleGraph,
+      graph,
       hiddenLabels,
       selection,
       flowHighlight,
@@ -541,8 +564,8 @@ const CanvasSurface = ({
         fitToContent();
         return;
       }
-      const inquiryId = clarification?.nodeId;
-      if (inquiryId != null) {
+      const inquiryId = inquiry?.open && primaryId;
+      if (inquiryId) {
         const oldBox = previous.layout.nodeById.get(inquiryId)?.worldBox;
         const newBox = layout.nodeById.get(inquiryId)?.worldBox;
         if (
@@ -566,11 +589,8 @@ const CanvasSurface = ({
       (viewportMemory.current.collapsedContexts ?? '[]') === collapsedContexts
     ) {
       const memory = viewportMemory.current;
-      const nodeId = selection.nodeId ?? memory.nodeId;
-      const remembered = selectedBox(layout, {
-        nodeId,
-        attributeName: null,
-      });
+      const nodeId = primaryId ?? memory.nodeId;
+      const remembered = nodeBox(layout, nodeId);
       if (remembered) {
         const offset = nodeId === memory.nodeId ? memory.offset : undefined;
         void setCenter(
@@ -588,10 +608,8 @@ const CanvasSurface = ({
         y: (viewportHeight / 2 - viewport.y) / viewport.zoom,
       };
       const nearest = nearestNodeId(previous.layout, center.x, center.y);
-      const anchorId = selection.nodeId ?? nearest;
-      const anchor = anchorId
-        ? selectedBox(layout, { nodeId: anchorId, attributeName: null })
-        : null;
+      const anchorId = primaryId ?? nearest;
+      const anchor = anchorId ? nodeBox(layout, anchorId) : null;
       if (anchor) {
         void setCenter(
           anchor.x + anchor.width / 2,
@@ -619,8 +637,8 @@ const CanvasSurface = ({
     viewportSized,
     getViewport,
     setCenter,
-    selection.nodeId,
-    clarification?.nodeId,
+    primaryId,
+    inquiry?.open,
     setViewport,
     viewportWidth,
     viewportHeight,
@@ -721,9 +739,9 @@ const CanvasSurface = ({
     const viewport = getViewport();
     const x = (viewportWidth / 2 - viewport.x) / viewport.zoom;
     const y = (viewportHeight / 2 - viewport.y) / viewport.zoom;
-    const nodeId = selection.nodeId ?? nearestNodeId(layout, x, y);
+    const nodeId = primaryId ?? nearestNodeId(layout, x, y);
     if (!nodeId) return;
-    const box = selectedBox(layout, { nodeId, attributeName: null });
+    const box = nodeBox(layout, nodeId);
     viewportMemory.current = {
       nodeId,
       zoom: resettingZoom.current ? 1 : viewport.zoom,
@@ -861,19 +879,23 @@ const CanvasSurface = ({
       onSelectFlowStep,
       onPreviewFlowStep,
       onHoverEdge: flowHighlight ? noop : setHoveredEdgeId,
-      clarification,
+      graph,
       placeholders: projection?.placeholders,
       unboundContextRoles,
       focusedContractId,
       onFoldContext: onFoldContext && foldAtButton,
-      onCreateContext,
-      onSelect,
+      onQuickMutate,
+      onDispatchIntent,
+      onInspect,
+      onSelectNode,
+      onSelectEdge,
     }),
     [
-      clarification,
+      graph,
       isPlaying,
       playback?.onSelectFork,
-      onSelect,
+      onSelectNode,
+      onSelectEdge,
       flowHighlight,
       activeFlowStep,
       onSelectFlowStep,
@@ -884,7 +906,9 @@ const CanvasSurface = ({
       focusedContractId,
       onFoldContext,
       foldAtButton,
-      onCreateContext,
+      onQuickMutate,
+      onDispatchIntent,
+      onInspect,
     ],
   );
 
@@ -924,6 +948,7 @@ const CanvasSurface = ({
           nodesDraggable={false}
           nodesConnectable={false}
           edgesFocusable={false}
+          deleteKeyCode={null}
           zIndexMode="manual"
           elementsSelectable={false}
           selectionKeyCode={null}
@@ -1034,6 +1059,16 @@ const CanvasSurface = ({
         </ReactFlow>
       </CanvasInteractionProvider>
 
+      {selection.kind !== 'none' && !flowHighlight && !storming?.open && (
+        <CanvasIntentBar
+          graph={graph}
+          selection={selection}
+          onQuickMutate={onQuickMutate}
+          onDispatchIntent={onDispatchIntent}
+          onViewLedger={onViewLedger}
+          inquiry={inquiry}
+        />
+      )}
       {flowHighlight && (
         <FlowActiveBanner
           playback={playback}
@@ -1046,7 +1081,7 @@ const CanvasSurface = ({
           previewStep={previewFlowStep}
           onSelectStep={onSelectFlowStep}
           onClear={onClearFlow}
-          shortcuts={!storming?.open && !clarification?.nodeId && !overlay}
+          shortcuts={!storming?.open && !inquiry?.open && !overlay}
         />
       )}
 

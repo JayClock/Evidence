@@ -478,7 +478,9 @@ describe('NodeCard modes', () => {
     );
     expect(card).toHaveStyle({ height: '156px', backgroundColor: '#fff1f5' });
     fireEvent.keyDown(card, { key: ' ' });
-    expect(props.onSelect).toHaveBeenCalledWith(node.nodeId);
+    expect(props.onSelect).toHaveBeenCalledWith(node.nodeId, false);
+    fireEvent.click(card, { ctrlKey: true });
+    expect(props.onSelect).toHaveBeenLastCalledWith(node.nodeId, true);
 
     const compact = computeFulfillmentLayout(graph, 'simplified').nodeById.get(
       node.nodeId,

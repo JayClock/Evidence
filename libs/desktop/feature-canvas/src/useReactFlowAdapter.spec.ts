@@ -26,8 +26,8 @@ const convert = (
 ) =>
   convertLayoutToReactFlow({
     layout,
-    document,
-    selection: { nodeId: null, attributeName: null },
+    graph,
+    selection: { kind: 'none' },
     highlightedNodeIds: new Set<string>(),
     highlightedEdgeIds: new Set<string>(),
     highlightedContextIds: new Set<string>(),
@@ -41,6 +41,38 @@ const convert = (
   });
 
 describe('convertLayoutToReactFlow', () => {
+  it('keeps layout and wiring fixed while distinguishing primary, additive and edge focus', () => {
+    const ids = ['evidence.request', 'evidence.confirmation'];
+    const { nodes } = convert({
+      selection: {
+        kind: 'entities',
+        primaryId: ids[1],
+        nodeIds: ids,
+        attributeName: null,
+      },
+    });
+    expect(
+      nodes.every(
+        (node) => node.draggable === false && node.connectable === false,
+      ),
+    ).toBe(true);
+    expect(
+      nodes
+        .filter((node) => node.data.selected)
+        .map((node) => node.id)
+        .sort(),
+    ).toEqual([...ids].sort());
+    expect(
+      nodes.filter((node) => node.data.primarySelected).map((node) => node.id),
+    ).toEqual([ids[1]]);
+    const edge = document.relationships[0];
+    const { edges } = convert({
+      selection: { kind: 'relationship', edgeId: edge.id },
+    });
+    expect(edges.filter((e) => e.data?.selected).map((e) => e.id)).toEqual([
+      edge.id,
+    ]);
+  });
   it('marks only the hovered edge and leaves the unselected canvas undimmed', () => {
     const hoveredEdgeId = 'relation.buyer-plays-role';
     const { nodes, edges } = convert({ hoveredEdgeId });
@@ -155,7 +187,10 @@ describe('convertLayoutToReactFlow', () => {
     const nestedLayout = computeFulfillmentLayout(
       createDomainGraph(nestedDocument),
     );
-    const result = convert({ document: nestedDocument, layout: nestedLayout });
+    const result = convert({
+      graph: createDomainGraph(nestedDocument),
+      layout: nestedLayout,
+    });
     const child = result.nodes.find((node) => node.id === 'context.catalog');
     const group = nestedLayout.contextGroupById.get('context.catalog');
     expect(child?.parentId).toBe('context.procurement');
@@ -253,7 +288,12 @@ describe('convertLayoutToReactFlow', () => {
     expect(signatories[0]!.zIndex).toBe(plays.zIndex);
     expect(
       convert({
-        selection: { nodeId: 'evidence.request', attributeName: null },
+        selection: {
+          kind: 'entities',
+          primaryId: 'evidence.request',
+          nodeIds: ['evidence.request'],
+          attributeName: null,
+        },
       }).edges.find((e) => e.id === 'relation.confirmation-references-request')!
         .data?.hoverRole,
     ).toBe('incoming');
@@ -279,7 +319,12 @@ describe('convertLayoutToReactFlow', () => {
 
   it('carries selection, highlights and scope into the nodes', () => {
     const { nodes } = convert({
-      selection: { nodeId: 'evidence.contract', attributeName: null },
+      selection: {
+        kind: 'entities',
+        primaryId: 'evidence.contract',
+        nodeIds: ['evidence.contract'],
+        attributeName: null,
+      },
       highlightedNodeIds: new Set(['evidence.contract']),
     });
     const selected = nodes.find(

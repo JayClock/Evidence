@@ -1,3 +1,14 @@
+import {
+  ContextMenu,
+  ContextMenuTrigger,
+  ContextMenuContent,
+  ContextMenuGroup,
+  ContextMenuItem,
+} from '@evidence-poc/desktop-ui-kit';
+import {
+  nextCardinality,
+  cardinalityLabel,
+} from '@evidence-poc/desktop-contracts/canvas';
 import { diagnosticColor } from './diagnosticIndex';
 import { EdgeLabelRenderer, useStore, type EdgeProps } from '@xyflow/react';
 
@@ -20,7 +31,17 @@ import type { FulfillmentFlowEdge } from './useReactFlowAdapter';
  * goes, React Flow decides how the viewport moves under it.
  */
 export const FulfillmentEdge = ({ data }: EdgeProps<FulfillmentFlowEdge>) => {
-  const { onHoverEdge, flowActive, isPlaying } = useCanvasInteraction();
+  const {
+    onHoverEdge,
+    flowActive,
+    isPlaying,
+    onSelectEdge,
+    onQuickMutate,
+    onDispatchIntent,
+    onInspect,
+    viewMode,
+    graph,
+  } = useCanvasInteraction();
 
   if (data === undefined) return null;
 
@@ -50,17 +71,20 @@ export const FulfillmentEdge = ({ data }: EdgeProps<FulfillmentFlowEdge>) => {
   const badgePoint = flowOverlay?.badges.length
     ? longestSegmentMidpoint(edge.points)
     : undefined;
-  const stroke = sideLink
-    ? EDGE_STYLES.plays_role
-    : progress === 'blocked'
-      ? FLOW_HIGHLIGHT_STYLES.frozenStroke
-      : direction
-        ? FLOW_HIGHLIGHT_STYLES[direction.role]
-        : hoverRole
-          ? EDGE_STYLES[hoverRole]
-          : edge.kind === 'role_refs'
-            ? EDGE_STYLES.role_refs
-            : EDGE_STYLES.stroke;
+  const stroke =
+    data.selected && !flowActive
+      ? 'var(--color-primary)'
+      : sideLink
+        ? EDGE_STYLES.plays_role
+        : progress === 'blocked'
+          ? FLOW_HIGHLIGHT_STYLES.frozenStroke
+          : direction
+            ? FLOW_HIGHLIGHT_STYLES[direction.role]
+            : hoverRole
+              ? EDGE_STYLES[hoverRole]
+              : edge.kind === 'role_refs'
+                ? EDGE_STYLES.role_refs
+                : EDGE_STYLES.stroke;
   const opacity =
     outOfScope || (flowActive && dimmed)
       ? FLOW_HIGHLIGHT_STYLES.dimOpacity
@@ -75,8 +99,23 @@ export const FulfillmentEdge = ({ data }: EdgeProps<FulfillmentFlowEdge>) => {
               : 1;
   const interactive = !outOfScope;
 
-  return (
+  const selectable = interactive && data.modeled && !flowActive;
+  const quick = selectable ? onQuickMutate : undefined;
+  const select = () => onSelectEdge(edge.relationshipId);
+  const cycle = (end: 'source' | 'target') =>
+    quick?.updateCardinality({
+      relationshipId: edge.relationshipId,
+      end,
+      cardinality: nextCardinality(
+        end === 'source'
+          ? modelEdge?.sourceCardinality
+          : modelEdge?.targetCardinality,
+      ),
+    });
+  const modelEdge = graph.getRelationship(edge.relationshipId);
+  const line = (
     <g
+      data-selected={data.selected || undefined}
       data-edge-id={edge.relationshipId}
       data-edge-kind={edge.kind}
       data-hover-role={hoverRole ?? undefined}
@@ -84,16 +123,66 @@ export const FulfillmentEdge = ({ data }: EdgeProps<FulfillmentFlowEdge>) => {
       data-flow-progress={progress}
       data-participant-link={sideLink}
       opacity={opacity}
-      tabIndex={interactive && hiddenLabels ? 0 : undefined}
+      tabIndex={selectable || (interactive && hiddenLabels) ? 0 : undefined}
+      role={selectable ? 'button' : undefined}
+      aria-pressed={selectable ? data.selected : undefined}
       aria-label={
-        hiddenLabels ? `${label}：${hiddenLabels.join('、')}` : undefined
+        hiddenLabels
+          ? `${label}：${hiddenLabels.join('、')}`
+          : `选择关系：${label}`
       }
+      className="focus-visible:outline-2 focus-visible:outline-primary"
+      onClick={
+        selectable
+          ? (event) => {
+              event.stopPropagation();
+              event.currentTarget.focus();
+              select();
+            }
+          : undefined
+      }
+      onKeyDown={
+        selectable
+          ? (event) => {
+              if (
+                event.target === event.currentTarget &&
+                (event.key === 'Enter' || event.key === ' ')
+              ) {
+                event.preventDefault();
+                select();
+              }
+            }
+          : undefined
+      }
+      onMouseEnter={() => interactive && onHoverEdge(edge.relationshipId)}
+      onMouseLeave={() => interactive && onHoverEdge(null)}
       onFocus={() => interactive && onHoverEdge(edge.relationshipId)}
       onBlur={() => onHoverEdge(null)}
     >
       <title>
         {hiddenLabels ? [label, ...hiddenLabels].join(' · ') : label}
       </title>
+      {selectable && (
+        <polyline
+          points={points}
+          fill="none"
+          stroke="transparent"
+          strokeWidth={14}
+          vectorEffect="non-scaling-stroke"
+          pointerEvents="stroke"
+          data-edge-hit={edge.relationshipId}
+        />
+      )}
+      {data.selected && !flowActive && (
+        <polyline
+          points={points}
+          fill="none"
+          stroke="var(--color-primary)"
+          strokeWidth={8}
+          opacity={0.22}
+          pointerEvents="none"
+        />
+      )}
       {diagnosticSeverity === null ? null : (
         <polyline
           points={points}
@@ -123,11 +212,13 @@ export const FulfillmentEdge = ({ data }: EdgeProps<FulfillmentFlowEdge>) => {
         stroke={stroke}
         vectorEffect={flowOverlay ? 'non-scaling-stroke' : undefined}
         strokeWidth={
-          sideLink
-            ? 1.5
-            : highlighted || hovered
-              ? EDGE_STYLES.activeWidth
-              : EDGE_STYLES.width
+          data.selected && !flowActive
+            ? 3.5
+            : sideLink
+              ? 1.5
+              : highlighted || hovered
+                ? EDGE_STYLES.activeWidth
+                : EDGE_STYLES.width
         }
         strokeDasharray={
           sideLink
@@ -150,8 +241,6 @@ export const FulfillmentEdge = ({ data }: EdgeProps<FulfillmentFlowEdge>) => {
           strokeLinejoin: 'round',
         }}
         data-edge-line={edge.relationshipId}
-        onMouseEnter={() => interactive && onHoverEdge(edge.relationshipId)}
-        onMouseLeave={() => interactive && onHoverEdge(null)}
       />
       {activeSegment && progress === 'active' && (
         <polyline
@@ -190,31 +279,30 @@ export const FulfillmentEdge = ({ data }: EdgeProps<FulfillmentFlowEdge>) => {
           </div>
         </EdgeLabelRenderer>
       )}
-      {cardinality.source === undefined && cardinality.target === undefined
-        ? null
-        : [
-            {
-              end: 'source',
-              text: formatCardinality(cardinality.source),
-              fraction: 0.25,
-            },
-            {
-              end: 'target',
-              text: formatCardinality(cardinality.target),
-              fraction: 0.75,
-            },
-          ].map(({ end, text, fraction }) =>
-            text === null ? null : (
-              <CardinalityChip
-                key={end}
-                end={end}
-                text={text}
-                point={pointOnRoute(edge.points, fraction)}
-                badgePoint={badgePoint}
-                badgeCount={flowOverlay?.badges.length ?? 0}
-              />
-            ),
-          )}
+      {(['source', 'target'] as const).map((end) => {
+        const value = cardinality[end];
+        const editable =
+          !!quick && data.canSetCardinality && viewMode !== 'simplified';
+        if (!value && !(editable && data.selected)) return null;
+        return (
+          <CardinalityChip
+            key={end}
+            end={end}
+            text={value ? cardinalityLabel(value) : '+ 基数'}
+            onCycle={
+              editable
+                ? () => {
+                    select();
+                    cycle(end);
+                  }
+                : undefined
+            }
+            point={pointOnRoute(edge.points, end === 'source' ? 0.25 : 0.75)}
+            badgePoint={badgePoint}
+            badgeCount={flowOverlay?.badges.length ?? 0}
+          />
+        );
+      })}
       {hovered && hiddenLabels ? (
         <EdgeLabelRenderer>
           <div
@@ -252,14 +340,78 @@ export const FulfillmentEdge = ({ data }: EdgeProps<FulfillmentFlowEdge>) => {
       ) : null}
     </g>
   );
+  if (!selectable || !modelEdge) return line;
+  return (
+    <ContextMenu>
+      <ContextMenuTrigger asChild onContextMenu={select}>
+        {line}
+      </ContextMenuTrigger>
+      <ContextMenuContent
+        aria-label={`${label}的操作`}
+        data-evidence-capture-hide=""
+      >
+        <ContextMenuGroup>
+          <ContextMenuItem
+            onSelect={() => {
+              select();
+              onInspect?.();
+            }}
+          >
+            查看关系详情
+          </ContextMenuItem>
+          {data.canSetCardinality &&
+            (['source', 'target'] as const).map((end) => (
+              <ContextMenuItem
+                key={end}
+                disabled={!quick}
+                onSelect={() => cycle(end)}
+              >
+                {end === 'source' ? '切换起点基数' : '切换终点基数'}
+              </ContextMenuItem>
+            ))}
+          {data.canRoleify && (
+            <ContextMenuItem
+              disabled={!quick}
+              onSelect={() =>
+                quick?.applyOperator({
+                  name: 'roleify_and_invert_dependency',
+                  targetConfirmationRef: modelEdge.sourceRef,
+                  providerConfirmationRef: modelEdge.targetRef,
+                })
+              }
+            >
+              角色化并反转依赖
+            </ContextMenuItem>
+          )}
+          <ContextMenuItem
+            disabled={!onDispatchIntent}
+            onSelect={() =>
+              onDispatchIntent?.({
+                focus: { kind: 'relationship', edgeId: modelEdge.id },
+                prompt: '请核对所选关系两端的职责和业务约束。',
+              })
+            }
+          >
+            让 AI 澄清此关系
+          </ContextMenuItem>
+        </ContextMenuGroup>
+        <ContextMenuGroup className="mt-1 border-t border-border pt-1">
+          <ContextMenuItem
+            disabled={!quick}
+            onSelect={() =>
+              quick?.deleteSelection({
+                kind: 'relationship',
+                edgeId: modelEdge.id,
+              })
+            }
+          >
+            删除关系
+          </ContextMenuItem>
+        </ContextMenuGroup>
+      </ContextMenuContent>
+    </ContextMenu>
+  );
 };
-
-const formatCardinality = (
-  value: { min: number; max: number | 'many' } | undefined,
-): string | null =>
-  value === undefined
-    ? null
-    : `${value.min}..${value.max === 'many' ? 'N' : value.max}`;
 
 const CardinalityChip = ({
   end,
@@ -267,12 +419,14 @@ const CardinalityChip = ({
   point,
   badgePoint,
   badgeCount,
+  onCycle,
 }: {
   end: string;
   text: string;
   point: { x: number; y: number };
   badgePoint?: { x: number; y: number };
   badgeCount: number;
+  onCycle?: () => void;
 }) => {
   const width = Math.max(30, text.length * 6 + 10);
   const zoom = useStore((state) => (badgePoint ? state.transform[2] : 1));
@@ -286,6 +440,26 @@ const CardinalityChip = ({
     ? badgePoint.y + (end === 'source' ? -clearance : clearance)
     : point.y;
 
+  if (onCycle)
+    return (
+      <EdgeLabelRenderer>
+        <button
+          type="button"
+          data-cardinality-end={end}
+          aria-label={`切换${end === 'source' ? '起点' : '终点'}基数：${text}`}
+          className="nodrag nopan pointer-events-auto absolute rounded border border-border bg-surface px-1 font-mono text-[9px] text-secondary-foreground hover:border-primary focus-visible:outline-2 focus-visible:outline-primary"
+          style={{
+            transform: `translate(-50%, -50%) translate(${point.x}px, ${y}px)`,
+          }}
+          onClick={(event) => {
+            event.stopPropagation();
+            onCycle();
+          }}
+        >
+          {text}
+        </button>
+      </EdgeLabelRenderer>
+    );
   return (
     <g
       data-cardinality-end={end}

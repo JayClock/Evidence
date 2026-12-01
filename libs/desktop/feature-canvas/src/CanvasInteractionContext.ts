@@ -5,7 +5,11 @@ import type {
   FlowForkChip,
   CollapsedContextProjection,
 } from '@evidence-poc/evidence-canvas-interaction';
-import type { CanvasEvidenceClarification } from './EvidenceInquiryPopover';
+import type {
+  CanvasQuickMutatorActions,
+  CanvasAiIntent,
+} from '@evidence-poc/desktop-contracts/canvas';
+import type { DomainGraph } from '@evidence-poc/evidence-model-core';
 
 export interface CanvasInteraction {
   viewMode: CanvasViewMode;
@@ -16,13 +20,16 @@ export interface CanvasInteraction {
   onSelectFlowStep: (sequence: number | null) => void;
   onPreviewFlowStep: (sequence: number | null) => void;
   onHoverEdge: (edgeId: string | null) => void;
-  clarification?: CanvasEvidenceClarification;
+  graph: DomainGraph;
+  onQuickMutate?: CanvasQuickMutatorActions;
+  onDispatchIntent?: (intent: CanvasAiIntent) => void;
+  onInspect?: () => void;
   focusedContractId?: string;
   placeholders?: CollapsedContextProjection['placeholders'];
   unboundContextRoles?: ReadonlySet<string>;
   onFoldContext?: (contextId: string, collapsed: boolean) => void;
-  onCreateContext?: (contextRoleId: string) => void;
-  onSelect: (nodeId: string) => void;
+  onSelectNode: (nodeId: string, additive: boolean) => void;
+  onSelectEdge: (edgeId: string) => void;
 }
 
 const CanvasInteractionContext = createContext<CanvasInteraction | null>(null);

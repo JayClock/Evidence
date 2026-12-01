@@ -41,9 +41,10 @@ interface NodeCardProps {
   flowOverlay?: FlowNodeOverlay;
   stepMuted?: boolean;
   sequenceBadge?: ReactNode;
-  hasClarification?: boolean;
+  primarySelected?: boolean;
+  roleControl?: ReactNode;
   virtual?: boolean;
-  onSelect: (nodeId: string) => void;
+  onSelect: (nodeId: string, additive: boolean) => void;
 }
 
 const businessTime = (entity: EntityAST): string | null => {
@@ -188,7 +189,8 @@ export const NodeCard = ({
   flowOverlay,
   stepMuted = false,
   sequenceBadge,
-  hasClarification = false,
+  primarySelected = selected,
+  roleControl,
   virtual = false,
   onSelect,
 }: NodeCardProps) => {
@@ -244,6 +246,7 @@ export const NodeCard = ({
       aria-label={`${entity.label}（${entityKindLabel(entity)}）`}
       aria-pressed={virtual ? undefined : selected}
       data-node-id={entity.id}
+      data-primary-selected={primarySelected || undefined}
       data-category={entity.category}
       data-flow-role={flowOverlay?.role}
       data-flow-progress={progress}
@@ -272,7 +275,6 @@ export const NodeCard = ({
         top: box.y,
         width: box.width,
         height: box.height,
-        paddingBottom: hasClarification ? 26 : undefined,
         borderColor: frozen ? FLOW_HIGHLIGHT_STYLES.frozenStroke : token.stroke,
         backgroundColor: standard ? token.fill : token.simplifiedFill,
         borderWidth: shape === 'moment' ? 2 : 1.5,
@@ -282,12 +284,14 @@ export const NodeCard = ({
             ? 2
             : entityRadius(entity),
       }}
-      onClick={() => interactive && onSelect(entity.id)}
+      onClick={(event) =>
+        interactive && onSelect(entity.id, event.metaKey || event.ctrlKey)
+      }
       onKeyDown={(event) => {
         if (!interactive) return;
         if (event.key === 'Enter' || event.key === ' ') {
           event.preventDefault();
-          onSelect(entity.id);
+          onSelect(entity.id, event.metaKey || event.ctrlKey);
         }
       }}
     >
@@ -336,7 +340,7 @@ export const NodeCard = ({
             {flowOverlay.isEnd && <span>终</span>}
           </span>
         )}
-      {roleBadge && (
+      {roleBadge && !roleControl && (
         <span
           data-responsible-role={summary.responsibilityRef}
           aria-label={`责任角色：${roleBadge}`}
@@ -592,19 +596,20 @@ export const NodeCard = ({
       ) : null}
     </div>
   );
-  return sequenceBadge ? (
+  return (
     <>
       {card}
-      <div
-        className="absolute -top-2 -left-2 z-2"
-        style={{
-          opacity: flowNodeOpacity(flowOverlay, stepMuted),
-        }}
-      >
-        {sequenceBadge}
-      </div>
+      {roleControl}
+      {sequenceBadge && (
+        <div
+          className="absolute -top-2 -left-2 z-2"
+          style={{
+            opacity: flowNodeOpacity(flowOverlay, stepMuted),
+          }}
+        >
+          {sequenceBadge}
+        </div>
+      )}
     </>
-  ) : (
-    card
   );
 };

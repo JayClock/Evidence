@@ -1,3 +1,4 @@
+import { useSyncExternalStore } from 'react';
 import { chooseOption } from '@evidence-poc/desktop-testing/select';
 import { useMemo, useState } from 'react';
 import {
@@ -18,6 +19,7 @@ import {
 } from '@evidence-poc/evidence-canvas-interaction';
 import {
   createDomainGraph,
+  createModelSession,
   identifySubjectMatterMutator,
   recordBreachOutcomeMutator,
   resolveStorySteps,
@@ -39,7 +41,11 @@ const setup = (
   const onSelect = vi.fn();
   const onClearSelection = vi.fn();
   const Harness = () => {
-    const [selectedId, setSelectedId] = useState<string | null>(null);
+    const [session] = useState(() => createModelSession({ document }));
+    const selection = useSyncExternalStore(
+      session.subscribe,
+      session.getSelection,
+    );
     const [scopeId, setScopeId] = useState<string | null>(null);
     const scope = useMemo(
       () => computeContextScope(layout, scopeId),
@@ -53,7 +59,7 @@ const setup = (
         scope={scope}
         onScopeChange={setScopeId}
         viewMode="standard"
-        selection={{ nodeId: selectedId, attributeName: null }}
+        selection={selection}
         focusRequest={null}
         zoomCommand={null}
         hud={(controls) => (
@@ -61,12 +67,14 @@ const setup = (
             {`缩放 ${Math.round(controls.zoom * 100)}%`}
           </button>
         )}
-        onSelect={(nodeId) => {
-          setSelectedId(nodeId);
+        onSelectEdge={session.selectEdge}
+        onSelectNode={(nodeId, additive) => {
+          if (additive) session.toggleSelectNode(nodeId);
+          else session.select(nodeId);
           onSelect(nodeId);
         }}
         onClearSelection={() => {
-          setSelectedId(null);
+          session.clearSelection();
           onClearSelection();
         }}
         {...overrides}
@@ -123,6 +131,46 @@ afterEach(() => {
 });
 
 describe('CanvasViewport', () => {
+  it('routes modified clicks and real relationship hit targets through the session', () => {
+    const dispatch = vi.fn();
+    const { container } = setup({ onDispatchIntent: dispatch });
+    const node = (id: string) =>
+      container.querySelector(`[data-node-id="${id}"]`)!;
+    fireEvent.click(node('evidence.request'));
+    fireEvent.click(node('evidence.confirmation'), { metaKey: true });
+    expect(screen.getByText('已选 2 个对象')).toBeVisible();
+    expect(node('evidence.request')).toHaveAttribute(
+      'data-primary-selected',
+      'true',
+    );
+    expect(node('evidence.confirmation')).toHaveAttribute(
+      'aria-pressed',
+      'true',
+    );
+    fireEvent.click(screen.getByRole('button', { name: '围绕所选对象提问…' }));
+    expect(dispatch).toHaveBeenCalledWith(
+      expect.objectContaining({
+        focus: {
+          kind: 'entities',
+          nodeIds: ['evidence.request', 'evidence.confirmation'],
+        },
+      }),
+    );
+    fireEvent.click(node('evidence.request'), { ctrlKey: true });
+    expect(node('evidence.confirmation')).toHaveAttribute(
+      'data-primary-selected',
+      'true',
+    );
+    const id = 'relation.confirmation-references-request';
+    const hit = container.querySelector(`[data-edge-hit="${id}"]`)!;
+    expect(hit).toHaveAttribute('stroke-width', '14');
+    fireEvent.click(hit);
+    expect(screen.getByText('已选 1 条关系')).toBeVisible();
+    fireEvent.click(screen.getByRole('button', { name: '澄清关系约束' }));
+    expect(dispatch).toHaveBeenLastCalledWith(
+      expect.objectContaining({ focus: { kind: 'relationship', edgeId: id } }),
+    );
+  });
   it('fits a flow, draws a backward reference in story order and centers only committed steps', async () => {
     vi.stubGlobal('matchMedia', () => ({ matches: true }));
     vi.spyOn(HTMLElement.prototype, 'offsetWidth', 'get').mockReturnValue(900);
@@ -155,10 +203,16 @@ describe('CanvasViewport', () => {
           graph={graph}
           layout={layout}
           viewMode="standard"
-          selection={{ nodeId: 'role.buyer', attributeName: null }}
+          selection={{
+            kind: 'entities' as const,
+            primaryId: 'role.buyer',
+            nodeIds: ['role.buyer'],
+            attributeName: null,
+          }}
           focusRequest={null}
           zoomCommand={null}
-          onSelect={vi.fn()}
+          onSelectNode={vi.fn()}
+          onSelectEdge={vi.fn()}
           onClearSelection={vi.fn()}
           flowHighlight={
             focused
@@ -334,7 +388,7 @@ describe('CanvasViewport', () => {
           graph={graph}
           document={doc}
           layout={layout}
-          selection={{ nodeId: null, attributeName: null }}
+          selection={{ kind: 'none' as const }}
           viewMode="standard"
           flowHighlight={framed}
           activeFlowStep={step}
@@ -342,7 +396,8 @@ describe('CanvasViewport', () => {
           playback={playback}
           focusRequest={null}
           zoomCommand={null}
-          onSelect={vi.fn()}
+          onSelectNode={vi.fn()}
+          onSelectEdge={vi.fn()}
           onClearSelection={vi.fn()}
         />
       );
@@ -618,7 +673,13 @@ describe('CanvasViewport', () => {
         layout: computeFulfillmentLayout(g, 'standard'),
       });
       const ref = container.querySelector('[data-edge-kind="references"]')!;
-      expect(ref.querySelectorAll('polyline')).toHaveLength(1);
+      expect(
+        ref.querySelectorAll('polyline:not([data-edge-hit])'),
+      ).toHaveLength(1);
+      expect(ref.querySelector('[data-edge-hit]')).toHaveAttribute(
+        'stroke',
+        'transparent',
+      );
       expect(ref.querySelector('[data-edge-line]')).toHaveAttribute(
         'stroke',
         '#475569',
@@ -743,7 +804,12 @@ describe('CanvasViewport', () => {
 
   it('shows a dimmed edge at full opacity for inspection without changing the selected neighbourhood', () => {
     const { container } = setup({
-      selection: { nodeId: 'evidence.request', attributeName: null },
+      selection: {
+        kind: 'entities' as const,
+        primaryId: 'evidence.request',
+        nodeIds: ['evidence.request'],
+        attributeName: null,
+      },
     });
     const edge = container.querySelector(
       '[data-edge-id="relation.buyer-plays-role"]',
@@ -901,10 +967,11 @@ describe('CanvasViewport', () => {
           )}
           viewMode="simplified"
           onFoldContext={(_id, next) => setCollapsed(next)}
-          selection={{ nodeId: null, attributeName: null }}
+          selection={{ kind: 'none' as const }}
           focusRequest={null}
           zoomCommand={null}
-          onSelect={vi.fn()}
+          onSelectNode={vi.fn()}
+          onSelectEdge={vi.fn()}
           onClearSelection={vi.fn()}
         />
       );
@@ -1013,7 +1080,12 @@ describe('CanvasViewport', () => {
   ])('pans without selecting on $gesture', async ({ button, key, code }) => {
     vi.stubGlobal('matchMedia', () => ({ matches: true }));
     const { container, onSelect, onClearSelection } = setup({
-      selection: { nodeId: 'evidence.contract', attributeName: null },
+      selection: {
+        kind: 'entities' as const,
+        primaryId: 'evidence.contract',
+        nodeIds: ['evidence.contract'],
+        attributeName: null,
+      },
     });
     const pane = container.querySelector('.react-flow__pane')!;
     const before = viewportTransform(container);
@@ -1106,10 +1178,11 @@ describe('CanvasViewport', () => {
       graph,
       layout,
       viewMode: 'standard' as const,
-      selection: { nodeId: null, attributeName: null },
+      selection: { kind: 'none' as const },
       focusRequest: null,
       zoomCommand: null,
-      onSelect: vi.fn(),
+      onSelectNode: vi.fn(),
+      onSelectEdge: vi.fn(),
       onClearSelection: vi.fn(),
       frameRequest: ['evidence.request', 'evidence.confirmation'],
       onFrameComplete,
@@ -1134,10 +1207,11 @@ describe('CanvasViewport', () => {
         graph,
         layout,
         viewMode: 'standard' as const,
-        selection: { nodeId: null, attributeName: null },
+        selection: { kind: 'none' as const },
         focusRequest: null,
         zoomCommand: null,
-        onSelect: vi.fn(),
+        onSelectNode: vi.fn(),
+        onSelectEdge: vi.fn(),
         onClearSelection: vi.fn(),
       };
       const { container, rerender } = render(<CanvasViewport {...props} />);
@@ -1182,7 +1256,7 @@ describe('CanvasViewport', () => {
         graph={graph}
         layout={layout}
         viewMode="standard"
-        selection={{ nodeId: null, attributeName: null }}
+        selection={{ kind: 'none' as const }}
         focusRequest={null}
         zoomCommand={null}
         hud={(controls) => (
@@ -1190,7 +1264,8 @@ describe('CanvasViewport', () => {
             {`底纹 ${controls.grid}`}
           </button>
         )}
-        onSelect={vi.fn()}
+        onSelectNode={vi.fn()}
+        onSelectEdge={vi.fn()}
         onClearSelection={vi.fn()}
       />
     );
@@ -1211,9 +1286,15 @@ describe('CanvasViewport', () => {
       graph,
       layout,
       viewMode: 'standard' as const,
-      selection: { nodeId: 'evidence.contract', attributeName: null },
+      selection: {
+        kind: 'entities' as const,
+        primaryId: 'evidence.contract',
+        nodeIds: ['evidence.contract'],
+        attributeName: null,
+      },
       focusRequest: null,
-      onSelect: vi.fn(),
+      onSelectNode: vi.fn(),
+      onSelectEdge: vi.fn(),
       onClearSelection: vi.fn(),
     };
     const { container, rerender } = render(
@@ -1288,10 +1369,11 @@ describe('CanvasViewport', () => {
       graph,
       layout,
       viewMode: 'standard' as const,
-      selection: { nodeId: null, attributeName: null },
+      selection: { kind: 'none' as const },
       focusRequest: null,
       zoomCommand: null,
-      onSelect: vi.fn(),
+      onSelectNode: vi.fn(),
+      onSelectEdge: vi.fn(),
       onClearSelection: vi.fn(),
     };
     const { container, rerender } = render(<CanvasViewport {...props} />);

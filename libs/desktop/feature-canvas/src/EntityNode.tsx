@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { Handle, Position, type NodeProps } from '@xyflow/react';
 import {
   Button,
@@ -10,7 +11,7 @@ import {
 
 import { useCanvasInteraction } from './CanvasInteractionContext';
 import { NodeCard } from './NodeCard';
-import { EvidenceInquiryPopover } from './EvidenceInquiryPopover';
+import { ResponsibleRoleMenu } from './CanvasIntentBar';
 import { FlowSequenceBadge } from './FlowSequenceBadge';
 import { flowNodeOpacity, FLOW_HIGHLIGHT_STYLES } from './colors';
 import type { ContextFlowNode, EntityFlowNode } from './useReactFlowAdapter';
@@ -37,11 +38,14 @@ const EdgeHandles = () => (
 export const EntityNode = ({ data }: NodeProps<EntityFlowNode>) => {
   const {
     viewMode,
-    onSelect,
-    clarification,
+    graph,
+    onSelectNode,
+    onQuickMutate,
+    onDispatchIntent,
+    onInspect,
     placeholders,
     unboundContextRoles,
-    onCreateContext,
+
     onFoldContext,
     flowActive,
     activeFlowStep,
@@ -70,13 +74,25 @@ export const EntityNode = ({ data }: NodeProps<EntityFlowNode>) => {
     ? () => onPreviewFlowStep(currentStep ?? null)
     : undefined;
   const clearPreview = canPreview ? () => onPreviewFlowStep(null) : undefined;
-  const canCreate =
-    unboundContextRoles?.has(entity.id) && onCreateContext !== undefined;
-  const hasAction = !!(collapsed?.length || canCreate);
-  const inquiry =
-    !data.outOfScope && entity.category === 'evidence'
-      ? clarification
+  const [roleOpen, setRoleOpen] = useState(false);
+  const quick = flowActive || data.outOfScope ? undefined : onQuickMutate;
+  const responsible =
+    entity.category === 'evidence' && entity.kind !== 'contract'
+      ? entity
       : undefined;
+  const roleControl =
+    quick &&
+    responsible &&
+    (data.selected || responsible.responsibleRoleRef || roleOpen) ? (
+      <ResponsibleRoleMenu
+        graph={graph}
+        evidence={responsible}
+        quick={quick}
+        badge
+        open={roleOpen}
+        onOpenChange={setRoleOpen}
+      />
+    ) : undefined;
   const card = (
     <NodeCard
       node={data.node}
@@ -104,11 +120,12 @@ export const EntityNode = ({ data }: NodeProps<EntityFlowNode>) => {
         ) : undefined
       }
       outOfScope={data.outOfScope}
-      hasClarification={inquiry !== undefined}
+      primarySelected={data.primarySelected}
+      roleControl={roleControl}
       virtual={entity.id.startsWith('__collapsed_ctx:')}
-      onSelect={(id) => {
+      onSelect={(id, additive) => {
         if (currentStep !== undefined) onSelectFlowStep(currentStep);
-        if (!id.startsWith('__collapsed_ctx:')) onSelect(id);
+        if (!id.startsWith('__collapsed_ctx:')) onSelectNode(id, additive);
       }}
     />
   );
@@ -131,21 +148,8 @@ export const EntityNode = ({ data }: NodeProps<EntityFlowNode>) => {
           clearPreview?.();
       }}
     >
-      {inquiry ? (
-        <EvidenceInquiryPopover
-          nodeId={entity.id}
-          label={entity.label}
-          width={box.width}
-          height={box.height}
-          inquiry={inquiry}
-          triggerOpacity={decorationOpacity}
-        >
-          {card}
-        </EvidenceInquiryPopover>
-      ) : (
-        card
-      )}
-      {hasAction && !data.outOfScope && (
+      {card}
+      {!!collapsed?.length && !data.outOfScope && (
         <div
           className="nodrag nopan nowheel absolute inset-x-1 bottom-full mb-1 flex max-h-8 flex-wrap gap-1 overflow-auto"
           style={{ opacity: decorationOpacity }}
@@ -171,17 +175,6 @@ export const EntityNode = ({ data }: NodeProps<EntityFlowNode>) => {
               </span>
             </Button>
           ))}
-          {canCreate && (
-            <Button
-              type="button"
-              size="xs"
-              variant="outline"
-              aria-label={`创建合约上下文：${entity.label}`}
-              onClick={() => onCreateContext(entity.id)}
-            >
-              创建合约上下文
-            </Button>
-          )}
         </div>
       )}
       {!!overlay?.forks?.length && onSelectFork && !data.outOfScope && (
@@ -213,17 +206,60 @@ export const EntityNode = ({ data }: NodeProps<EntityFlowNode>) => {
         data-evidence-capture-hide=""
       >
         <ContextMenuGroup>
-          <ContextMenuItem onSelect={() => onSelect(entity.id)}>
+          <ContextMenuItem
+            onSelect={() => {
+              onSelectNode(entity.id, false);
+              onInspect?.();
+            }}
+          >
             查看对象详情
           </ContextMenuItem>
-          {inquiry && (
+          {!flowActive && (
             <ContextMenuItem
-              disabled={inquiry.busy}
-              onSelect={() => inquiry.onOpen(entity.id)}
+              disabled={!onDispatchIntent}
+              onSelect={() =>
+                onDispatchIntent?.({
+                  focus: { kind: 'entities', nodeIds: [entity.id] },
+                })
+              }
             >
-              澄清权责
+              围绕此对象问 AI
             </ContextMenuItem>
           )}
+          {unboundContextRoles?.has(entity.id) && (
+            <ContextMenuItem
+              disabled={!quick}
+              onSelect={() => quick?.expandContextRole(entity.id)}
+            >
+              创建合约上下文
+            </ContextMenuItem>
+          )}
+          {responsible && (
+            <ContextMenuItem
+              disabled={!quick}
+              onSelect={() => {
+                onSelectNode(entity.id, false);
+                setRoleOpen(true);
+              }}
+            >
+              切换责任角色
+            </ContextMenuItem>
+          )}
+        </ContextMenuGroup>
+        <ContextMenuGroup className="mt-1 border-t border-border pt-1">
+          <ContextMenuItem
+            disabled={!quick}
+            onSelect={() =>
+              quick?.deleteSelection({
+                kind: 'entities',
+                primaryId: entity.id,
+                nodeIds: [entity.id],
+                attributeName: null,
+              })
+            }
+          >
+            删除对象
+          </ContextMenuItem>
         </ContextMenuGroup>
       </ContextMenuContent>
     </ContextMenu>

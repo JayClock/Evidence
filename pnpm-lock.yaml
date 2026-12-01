@@ -508,6 +508,9 @@ importers:
 
   libs/desktop/feature-canvas:
     dependencies:
+      '@evidence-poc/desktop-contracts':
+        specifier: workspace:*
+        version: link:../contracts
       '@evidence-poc/desktop-ui-kit':
         specifier: workspace:*
         version: link:../ui-kit
@@ -632,6 +635,9 @@ importers:
       '@codemirror/view':
         specifier: ^6.43.15
         version: 6.43.15
+      '@evidence-poc/desktop-contracts':
+        specifier: workspace:*
+        version: link:../contracts
       '@evidence-poc/desktop-ui-kit':
         specifier: workspace:*
         version: link:../ui-kit

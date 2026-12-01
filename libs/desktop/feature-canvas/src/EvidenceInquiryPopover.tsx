@@ -7,72 +7,49 @@ import {
   PopoverContent,
 } from '@evidence-poc/desktop-ui-kit';
 
-export interface CanvasEvidenceClarification {
-  nodeId: string | null;
-  busy: boolean;
-  onOpen: (nodeId: string) => void;
-  onClose: (nodeId: string) => void;
+export interface CanvasInquiry {
+  open: boolean;
+  onClose: () => void;
   content: ReactNode;
 }
 
 export const EvidenceInquiryPopover = ({
-  nodeId,
   label,
-  width,
-  height,
   inquiry,
-  triggerOpacity,
-  children,
+  onOpen,
 }: {
-  nodeId: string;
   label: string;
-  width: number;
-  height: number;
-  inquiry: CanvasEvidenceClarification;
-  triggerOpacity?: number;
-  children: ReactNode;
+  inquiry: CanvasInquiry;
+  onOpen?: () => void;
 }) => {
   const panelId = useId();
   const titleId = useId();
   const trigger = useRef<HTMLButtonElement | null>(null);
-  const active = inquiry.nodeId === nodeId;
+  const active = inquiry.open;
   return (
-    <Popover
-      open={active}
-      onOpenChange={(open) => !open && inquiry.onClose(nodeId)}
-    >
+    <Popover open={active} onOpenChange={(open) => !open && inquiry.onClose()}>
       <PopoverAnchor asChild>
-        <div className="relative" style={{ width, height }}>
-          {children}
-          <Button
-            ref={trigger}
-            type="button"
-            size="xs"
-            variant="outline"
-            aria-label={`澄清权责：${label}`}
-            aria-haspopup="dialog"
-            aria-expanded={active}
-            aria-controls={active ? panelId : undefined}
-            disabled={inquiry.busy && !active}
-            data-canvas-control=""
-            data-evidence-capture-hide=""
-            className="nodrag nopan absolute right-2 bottom-1"
-            style={{ opacity: triggerOpacity }}
-            onClick={(event) => {
-              event.stopPropagation();
-              if (active) inquiry.onClose(nodeId);
-              else inquiry.onOpen(nodeId);
-            }}
-          >
-            澄清权责
-          </Button>
-        </div>
+        <Button
+          ref={trigger}
+          type="button"
+          size="xs"
+          variant="outline"
+          aria-label={`展开 AI 问询：${label}`}
+          aria-haspopup="dialog"
+          aria-expanded={active}
+          aria-controls={active ? panelId : undefined}
+          disabled={!onOpen && !active}
+          onClick={active ? inquiry.onClose : onOpen}
+        >
+          展开 AI 问询
+        </Button>
       </PopoverAnchor>
       {active ? (
         <PopoverContent
           id={panelId}
           aria-labelledby={titleId}
-          side="right"
+          side="top"
+          align="end"
           sideOffset={12}
           collisionPadding={12}
           updatePositionStrategy="always"
@@ -111,7 +88,7 @@ export const EvidenceInquiryPopover = ({
         >
           <div className="flex shrink-0 items-center justify-between gap-2 border-b border-border px-3 py-1.5">
             <span id={titleId} className="truncate text-xs font-semibold">
-              权责与交付澄清：{label}
+              选区问询：{label}
             </span>
             <PopoverClose asChild>
               <Button type="button" variant="ghost" size="xs">
