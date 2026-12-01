@@ -7,7 +7,10 @@ import {
   within,
 } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
-import { createDesktopFixture } from '@evidence-poc/desktop-testing';
+import {
+  createDesktopArchitectureFixture,
+  createDesktopFixture,
+} from '@evidence-poc/desktop-testing';
 import { chooseOption } from '@evidence-poc/desktop-testing/select';
 import { executeOperator } from '@evidence-poc/evidence-model-core';
 import { readyCanvas, readyProject } from '../../../tests/editorScreenFixture';
@@ -19,6 +22,62 @@ const intentBar = () =>
 const details = () => within(screen.getByRole('region', { name: '对象详情' }));
 
 describe('direct manipulation in the desktop editor', () => {
+  it('locates warnings inside folded contracts and roleifies the selected dependency through the session', async () => {
+    const api = readyProject(createDesktopArchitectureFixture());
+    const { container } = render(editor);
+    await readyCanvas();
+    const frame = () =>
+      container.querySelector('[data-context-id="context.carrier"]');
+    fireEvent.click(
+      screen.getByRole('button', { name: '收起为合约角色：承运合同' }),
+    );
+    expect(frame()).toBeNull();
+    fireEvent.keyDown(window, { code: 'Digit3', altKey: true });
+    const next = screen.getByRole('button', {
+      name: '未隔离直连 2，定位下一条',
+    });
+    for (const id of ['relation.carrier-1', 'relation.carrier-2']) {
+      fireEvent.click(next);
+      expect(frame()).toBeInTheDocument();
+      expect(container.querySelector(`[data-edge-id="${id}"]`)).toHaveAttribute(
+        'aria-pressed',
+        'true',
+      );
+    }
+    expect(api.calls.persistence).toHaveLength(0);
+    fireEvent.click(
+      intentBar().getByRole('button', { name: '角色化并反转依赖' }),
+    );
+    const saved = api.calls.persistence.at(-1)?.document;
+    const socket = saved?.entities.find(
+      (entity) => entity.category === 'role' && entity.kind === 'evidence',
+    );
+    expect(socket).toMatchObject({ contextRef: 'context.procurement' });
+    expect(saved?.relationships).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({
+          kind: 'references',
+          sourceRef: 'evidence.confirmation',
+          targetRef: socket?.id,
+        }),
+        expect.objectContaining({
+          kind: 'plays_role',
+          sourceRef: 'evidence.carrier-receipt-2',
+          targetRef: socket?.id,
+        }),
+      ]),
+    );
+    expect(
+      saved?.relationships.some(({ id }) => id === 'relation.carrier-2'),
+    ).toBe(false);
+    expect(
+      screen.getByRole('button', { name: '未隔离直连 1，定位下一条' }),
+    ).toBeVisible();
+    expect(
+      container.querySelector('[data-evolution-socket]'),
+    ).toHaveTextContent('已隔离插槽');
+  });
+
   it('routes edge labels, cardinality and deletion through the same undo stack and restores the route', async () => {
     const document = createDesktopFixture();
     const modelEdge = document.relationships.find(
@@ -170,6 +229,11 @@ describe('direct manipulation in the desktop editor', () => {
       };
       const { container } = render(editor);
       await readyCanvas();
+      const viewport = container.querySelector(
+        '[data-region="canvas-viewport"]',
+      );
+      fireEvent.keyDown(window, { code: 'Digit3', altKey: true });
+      expect(viewport).toHaveAttribute('data-architecture-mode', 'evolution');
       const proposal = screen.getByRole('button', { name: /^商品报价（/ });
       fireEvent.click(proposal);
       fireEvent.click(screen.getByRole('button', { name: /^商品询价（/ }), {
@@ -230,6 +294,8 @@ describe('direct manipulation in the desktop editor', () => {
         expect(
           container.querySelector(`[data-overlay-node-id="${id}"]`),
         ).toHaveAttribute('data-overlay-change', 'modified');
+      expect(viewport).toHaveAttribute('data-architecture-mode', 'none');
+      expect(viewport).toHaveAttribute('data-architecture-suspended', 'true');
       const settle = screen.getByRole('button', { name: decision });
       expect(settle).toBeDisabled();
       await act(async () => {
@@ -245,6 +311,8 @@ describe('direct manipulation in the desktop editor', () => {
       expect(api.calls.persistence).toHaveLength(1);
       fireEvent.click(settle);
       expect(link()).toBeEnabled();
+      expect(viewport).toHaveAttribute('data-architecture-mode', 'evolution');
+      expect(viewport).not.toHaveAttribute('data-architecture-suspended');
       expect(container.querySelector('[data-overlay-node-id]')).toBeNull();
       const savedRelations = () =>
         api.calls.persistence.at(-1)!.document.relationships;

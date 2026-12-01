@@ -30,6 +30,7 @@ export const useWorkspaceCommands = (
     selectedFlowId,
     activeFlowStep,
     clearFlow,
+    setArchitectureOverlay,
     toggleRightRail,
   } = surfaces;
   const {
@@ -167,6 +168,9 @@ export const useWorkspaceCommands = (
       zoomToSelection: () => requestZoom('selection'),
       toggleRightRail,
       toggleProblems: layout.toggleProblemsPanel,
+      setArchitectureOverlay: surfaces.ledgerActive
+        ? undefined
+        : setArchitectureOverlay,
       ...(selectedFlowId && !surfaces.ledgerActive ? { clearFlow } : {}),
       ...(canKeepPatch ? { acceptPatch } : {}),
       ...(canRevertPatch ? { revertPatch } : {}),
@@ -192,6 +196,7 @@ export const useWorkspaceCommands = (
       toggleRightRail,
       surfaces.ledgerActive,
       selectedFlowId,
+      setArchitectureOverlay,
       clearFlow,
     ],
   );

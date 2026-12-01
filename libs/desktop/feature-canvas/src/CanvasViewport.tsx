@@ -344,6 +344,7 @@ const CanvasSurface = ({
   );
   const viewportWidth = useStore((state) => state.width);
   const viewportHeight = useStore((state) => state.height);
+  const narrowToolbar = hud !== undefined && viewportWidth < 560;
   const [hoveredEdgeId, setHoveredEdgeId] = useState<string | null>(null);
   const [grid, setGrid] = useState<CanvasGridStyle>('dots');
   // The radar is collapsed until asked for: a minimap over a 40-node board is
@@ -1132,7 +1133,8 @@ const CanvasSurface = ({
         aria-label={minimapOpen ? '收起画布雷达' : '展开画布雷达'}
         aria-pressed={minimapOpen}
         onClick={() => setMinimapOpen((current) => !current)}
-        className="absolute top-2 right-4 z-30 flex items-center gap-1 rounded-full border border-border bg-surface/95 px-2 py-0.5 text-[10px] text-muted-foreground shadow-sm transition-colors hover:text-foreground"
+        className="absolute right-4 z-30 flex items-center gap-1 rounded-full border border-border bg-surface/95 px-2 py-0.5 text-[10px] text-muted-foreground shadow-sm transition-colors hover:text-foreground"
+        style={{ top: narrowToolbar ? 56 : 8 }}
       >
         <Radar aria-hidden="true" className="size-3" />
         雷达
@@ -1142,7 +1144,7 @@ const CanvasSurface = ({
         <div
           data-canvas-control=""
           data-evidence-capture-hide=""
-          className="pointer-events-none absolute top-4 left-5 z-30"
+          className="pointer-events-none absolute inset-x-5 top-4 z-30 flex items-start"
         >
           {hud({
             zoom,

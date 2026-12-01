@@ -1,8 +1,8 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useEffectEvent, useState } from 'react';
 
 export type WorkspaceSurface = 'canvas' | 'ledger';
 
-export const useWorkspaceViewMode = () => {
+export const useWorkspaceViewMode = (onGraphShortcut?: () => void) => {
   const [surface, setSurface] = useState<WorkspaceSurface>('canvas');
 
   const toggleLedger = useCallback(() => {
@@ -10,6 +10,10 @@ export const useWorkspaceViewMode = () => {
   }, []);
 
   const returnToGraph = useCallback(() => setSurface('canvas'), []);
+  const returnToGraphFromShortcut = useEffectEvent(() => {
+    returnToGraph();
+    onGraphShortcut?.();
+  });
 
   useEffect(() => {
     if (surface !== 'ledger') return;
@@ -25,17 +29,17 @@ export const useWorkspaceViewMode = () => {
         event.code !== 'Digit1' ||
         (target instanceof Element &&
           target.closest(
-            'input, textarea, select, [contenteditable], [role="dialog"], [role="alertdialog"], [role="combobox"], [role="listbox"], [role="menu"]',
+            'input, textarea, select, [contenteditable], dialog, [role="dialog"], [role="alertdialog"], [role="textbox"], [role="combobox"], [role="listbox"], [role="menu"]',
           ))
       )
         return;
       event.preventDefault();
-      returnToGraph();
+      returnToGraphFromShortcut();
     };
 
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [surface, returnToGraph]);
+  }, [surface]);
 
   return { surface, setSurface, toggleLedger, returnToGraph } as const;
 };

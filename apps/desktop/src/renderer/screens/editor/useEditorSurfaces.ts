@@ -36,7 +36,9 @@ export const useEditorSurfaces = () => {
       ? 'expanded'
       : density;
   const canvasMemory = useRef<CanvasViewportMemory['current']>(null);
-  const workspaceView = useWorkspaceViewMode();
+  const workspaceView = useWorkspaceViewMode(() =>
+    setArchitectureOverlay('none'),
+  );
   const ledgerActive = workspaceView.surface === 'ledger';
   const [storyTab, setStoryTab] = useState<StoryView>('script');
   const [cameraFollowMode, setCameraFollowMode] =

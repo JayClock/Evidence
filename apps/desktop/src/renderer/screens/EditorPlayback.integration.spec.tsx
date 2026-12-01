@@ -36,6 +36,33 @@ import {
 } from '../../../tests/editorScreenFixture';
 
 describe('Editor playback', () => {
+  it('suspends architecture rendering during playback and restores the selected layer on exit', async () => {
+    const api = readyProject(createDesktopStoryFixture());
+    const { container } = render(
+      <EditorScreen rootPath="/models/procurement" />,
+    );
+    await readyCanvas();
+    const viewport = container.querySelector('[data-region="canvas-viewport"]');
+    const selector = () => screen.getByRole('combobox', { name: '图层' });
+    fireEvent.keyDown(window, { code: 'Digit2', key: '™', altKey: true });
+    expect(selector()).toHaveTextContent('弹性与服务');
+    expect(viewport).toHaveAttribute('data-architecture-mode', 'elasticity');
+    await selectCanvasFlow();
+    expect(viewport).toHaveAttribute('data-architecture-mode', 'none');
+    expect(viewport).toHaveAttribute('data-architecture-suspended', 'true');
+    expect(selector()).toHaveTextContent('弹性与服务');
+    expect(screen.queryByText('异步等待')).toBeNull();
+    fireEvent.keyDown(window, { key: 'Escape' });
+    expect(viewport).not.toHaveAttribute('data-architecture-suspended');
+    expect(viewport).toHaveAttribute('data-architecture-mode', 'elasticity');
+    expect(screen.getByText('异步等待')).toBeVisible();
+    fireEvent.keyDown(window, { code: 'Digit3', altKey: true });
+    expect(selector()).toHaveTextContent('变化与演化');
+    fireEvent.keyDown(window, { code: 'Digit1', altKey: true });
+    expect(selector()).toHaveTextContent('业务模型');
+    expect(api.calls.persistence).toHaveLength(0);
+  });
+
   it('shares the canvas, callout, role highlights and right rail across overview, stepping, sandbox and inspection', async () => {
     const doc = createDesktopStoryFixture();
     const api = readyProject(doc);

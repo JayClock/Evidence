@@ -1,4 +1,13 @@
 import { useEffect } from 'react';
+import type { CanvasArchitectureOverlayMode } from '@evidence-poc/desktop-feature-canvas';
+
+const ARCHITECTURE_SHORTCUTS: Partial<
+  Record<string, CanvasArchitectureOverlayMode>
+> = {
+  Digit1: 'none',
+  Digit2: 'elasticity',
+  Digit3: 'evolution',
+};
 
 interface ShortcutHandlers {
   undo: () => void;
@@ -27,6 +36,8 @@ interface ShortcutHandlers {
   toggleRightRail?: () => void;
   /** Slides the problems panel in or out (Alt+X). */
   toggleProblems?: () => void;
+  /** Switches the read-only architecture map layer (Alt+1/2/3). */
+  setArchitectureOverlay?: (mode: CanvasArchitectureOverlayMode) => void;
   /**
    * Settles a pending agent patch.
    *
@@ -43,7 +54,7 @@ const isEditable = (target: EventTarget | null): boolean => {
 
   return (
     element?.closest(
-      'input, textarea, select, [contenteditable="true"], [role="combobox"], [role="listbox"], [role="menu"]',
+      'input, textarea, select, [contenteditable]:not([contenteditable="false"]), [role="textbox"], [role="combobox"], [role="listbox"], [role="menu"]',
     ) != null
   );
 };
@@ -78,7 +89,7 @@ export const useEditorShortcuts = (handlers: ShortcutHandlers): void => {
       const dialog =
         event.target instanceof Element
           ? event.target.closest(
-              '[role="dialog"], [role="alertdialog"], [role="menu"], [role="listbox"]',
+              'dialog, [role="dialog"], [role="alertdialog"], [role="menu"], [role="listbox"]',
             )
           : null;
       if (
@@ -113,6 +124,19 @@ export const useEditorShortcuts = (handlers: ShortcutHandlers): void => {
       // Alt chords stay off a text field: a modeler typing a CEL expression
       // wants the character, not the panel behind it.
       if (event.altKey && !typing) {
+        const mode = ARCHITECTURE_SHORTCUTS[event.code];
+        if (
+          !mod &&
+          !event.shiftKey &&
+          dialog === null &&
+          mode &&
+          handlers.setArchitectureOverlay
+        ) {
+          event.preventDefault();
+          if (!event.repeat) handlers.setArchitectureOverlay(mode);
+          return;
+        }
+
         const altAction =
           event.code === 'KeyD'
             ? handlers.openDelivery

@@ -55,7 +55,7 @@ export const CanvasFloatingHud = ({
       role="group"
       aria-label="画布工具"
       data-workbench-chrome=""
-      className="pointer-events-auto flex h-8 items-center gap-1 rounded-full border border-border bg-surface px-2 shadow-hud"
+      className="pointer-events-auto flex h-8 min-w-0 max-w-full items-center gap-1 rounded-full border border-border bg-surface px-2 shadow-hud"
     >
       <Button
         type="button"
@@ -107,7 +107,7 @@ export const CanvasFloatingHud = ({
       </SelectField>
       <label
         htmlFor={layerId}
-        className="ml-1 text-[11px] text-secondary-foreground"
+        className="ml-1 shrink-0 text-[11px] text-secondary-foreground"
       >
         图层
       </label>

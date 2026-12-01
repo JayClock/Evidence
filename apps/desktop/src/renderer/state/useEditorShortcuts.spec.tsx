@@ -1,4 +1,4 @@
-import { fireEvent, renderHook } from '@testing-library/react';
+import { fireEvent, render, renderHook, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 
 import { useEditorShortcuts } from './useEditorShortcuts';
@@ -69,6 +69,54 @@ describe('useEditorShortcuts', () => {
 
     expect(handlers.toggleRightRail).toHaveBeenCalledTimes(2);
     expect(handlers.toggleProblems).toHaveBeenCalledTimes(1);
+  });
+
+  it('switches architecture layers with Alt+1/2/3 even when Option changes the character', () => {
+    const setArchitectureOverlay = vi.fn();
+    setup({ setArchitectureOverlay });
+    for (const [number, key] of [
+      ['1', '¡'],
+      ['2', '™'],
+      ['3', '£'],
+    ]) {
+      expect(
+        fireEvent.keyDown(window, {
+          code: `Digit${number}`,
+          key,
+          altKey: true,
+        }),
+      ).toBe(false);
+    }
+    expect(setArchitectureOverlay.mock.calls).toEqual([
+      ['none'],
+      ['elasticity'],
+      ['evolution'],
+    ]);
+  });
+
+  it('leaves layer chords alone in editors, dialogs and IME composition', () => {
+    const setArchitectureOverlay = vi.fn();
+    setup({ setArchitectureOverlay });
+    render(
+      <>
+        <input aria-label="英文业务名" />
+        <div contentEditable="plaintext-only" data-testid="plaintext" />
+        <dialog open>
+          <button type="button">弹窗按钮</button>
+        </dialog>
+      </>,
+    );
+    const event = { code: 'Digit2', altKey: true };
+    for (const target of [
+      screen.getByRole('textbox'),
+      screen.getByTestId('plaintext'),
+      screen.getByRole('button', { name: '弹窗按钮' }),
+    ])
+      expect(fireEvent.keyDown(target, event)).toBe(true);
+    fireEvent.keyDown(window, { ...event, isComposing: true });
+    fireEvent.keyDown(window, { ...event, ctrlKey: true });
+    fireEvent.keyDown(window, { ...event, repeat: true });
+    expect(setArchitectureOverlay).not.toHaveBeenCalled();
   });
 
   it('binds the two chords the floating island prints', () => {
