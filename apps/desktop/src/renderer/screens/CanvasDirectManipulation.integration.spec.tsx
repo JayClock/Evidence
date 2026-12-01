@@ -1,0 +1,290 @@
+import {
+  act,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+  within,
+} from '@testing-library/react';
+import { describe, expect, it } from 'vitest';
+import { createDesktopFixture } from '@evidence-poc/desktop-testing';
+import { chooseOption } from '@evidence-poc/desktop-testing/select';
+import {
+  batchAddEvidenceMutator,
+  createModelPatch,
+  linkProposalToRfpMutator,
+} from '@evidence-poc/evidence-model-core';
+import { readyCanvas, readyProject } from '../../../tests/editorScreenFixture';
+import { EditorScreen } from './EditorScreen';
+
+const editor = <EditorScreen rootPath="/models/procurement" />;
+const intentBar = () =>
+  within(screen.getByRole('region', { name: '选区意图' }));
+const details = () => within(screen.getByRole('region', { name: '对象详情' }));
+
+describe('direct manipulation in the desktop editor', () => {
+  it('routes edge labels, cardinality and deletion through the same undo stack and restores the route', async () => {
+    const document = createDesktopFixture();
+    const modelEdge = document.relationships.find(
+      (edge) => edge.kind === 'references',
+    )!;
+    const api = readyProject(document);
+    const { container } = render(editor);
+    await readyCanvas();
+    chooseOption(screen.getByLabelText('密度'), '标准图');
+    const edge = () =>
+      container.querySelector(`[data-edge-id="${modelEdge.id}"]`);
+    const hit = () =>
+      container.querySelector(`[data-edge-hit="${modelEdge.id}"]`)!;
+    const saved = () =>
+      api.calls.persistence
+        .at(-1)
+        ?.document.relationships.find((edge) => edge.id === modelEdge.id);
+    const route = hit().getAttribute('points');
+    fireEvent.click(hit());
+    expect(edge()).toHaveAttribute('aria-pressed', 'true');
+    const inspector = within(
+      details().getByRole('region', { name: '关系详情' }),
+    );
+    const label = inspector.getByRole('textbox', { name: '关系名称' });
+    act(() => label.focus());
+    fireEvent.keyDown(label, { key: 'Delete' });
+    fireEvent.change(label, { target: { value: '交付验收依据' } });
+    fireEvent.keyDown(label, { key: 'Enter' });
+    expect(saved()?.label).toBe('交付验收依据');
+    fireEvent.click(
+      screen.getByRole('button', { name: '切换起点基数：+ 基数' }),
+    );
+    fireEvent.click(screen.getByRole('button', { name: '切换起点基数：1..1' }));
+    expect(inspector.getByLabelText('起点基数')).toHaveTextContent('1..N');
+    chooseOption(inspector.getByLabelText('终点基数'), '0..1');
+    expect(saved()).toMatchObject({
+      sourceCardinality: { min: 1, max: 'many' },
+      targetCardinality: { min: 0, max: 1 },
+    });
+    expect(
+      screen.getByRole('button', { name: '切换终点基数：0..1' }),
+    ).toBeVisible();
+    expect(api.calls.persistence).toHaveLength(4);
+    fireEvent.keyDown(edge()!, { key: 'Backspace' });
+    expect(saved()).toBeUndefined();
+    expect(edge()).toBeNull();
+    expect(screen.queryByRole('region', { name: '关系详情' })).toBeNull();
+    fireEvent.keyDown(window, { key: 'z', metaKey: true });
+    expect(saved()?.label).toBe('交付验收依据');
+    expect(hit()).toHaveAttribute('points', route);
+    fireEvent.keyDown(window, { key: 'z', metaKey: true, shiftKey: true });
+    expect(edge()).toBeNull();
+    expect(api.calls.persistence).toHaveLength(7);
+  });
+
+  it('commits names and request-field provenance from the inspector and shares the guarded responsibility badge', async () => {
+    const document = createDesktopFixture();
+    const request = document.entities.find((e) => e.id === 'evidence.request')!;
+    request.attributes!.push({
+      name: 'due_at',
+      label: '应交时间',
+      meaning: '本次要求交付的时间',
+      valueType: 'timestamp',
+      keyData: true,
+    });
+    const api = readyProject(document);
+    render(editor);
+    await readyCanvas();
+    fireEvent.click(
+      screen.getByRole('button', { name: '交付请求（履约请求）' }),
+    );
+    const name = details().getByRole('textbox', { name: '英文业务名' });
+    fireEvent.change(name, { target: { value: 'Revised Delivery Request' } });
+    fireEvent.blur(name);
+    const saved = () => api.calls.persistence.at(-1)!.document;
+    const savedRequest = () =>
+      saved().entities.find((e) => e.id === request.id)!;
+    expect(savedRequest().name).toBe('Revised Delivery Request');
+    const role = details().getByRole('combobox', { name: '签署/经办角色' });
+    chooseOption(role, '采购方');
+    expect(role).toHaveTextContent('供应方');
+    expect(api.calls.persistence).toHaveLength(1);
+    const badge = screen.getByRole('button', {
+      name: '切换责任角色：交付请求',
+    });
+    fireEvent.keyDown(badge, { key: 'ArrowDown' });
+    fireEvent.click(screen.getByRole('menuitemradio', { name: '未绑定' }));
+    expect(role).toHaveTextContent('未绑定');
+    expect(badge).toHaveTextContent('+ 责任角色');
+    chooseOption(role, '供应方');
+    expect(badge).toHaveTextContent('供应方');
+    fireEvent.click(details().getByRole('button', { name: 'due_at 展开' }));
+    fireEvent.click(details().getByRole('button', { name: '设为派生' }));
+    fireEvent.change(details().getByLabelText('派生公式（CEL）'), {
+      target: { value: 'self.expired_at' },
+    });
+    fireEvent.click(details().getByRole('button', { name: '保存派生公式' }));
+    const derived = saved();
+    const id = savedRequest().attributes!.find(
+      (a) => a.name === 'due_at',
+    )!.derivedByRuleRef;
+    expect(derived.rules.find((r) => r.id === id)).toMatchObject({
+      expression: 'self.expired_at',
+      target: { entityRef: request.id, attribute: 'due_at' },
+    });
+    fireEvent.click(details().getByRole('button', { name: '设为入参' }));
+    expect(
+      savedRequest().attributes!.find((a) => a.name === 'due_at'),
+    ).toMatchObject({ source: { kind: 'request-input' } });
+    expect(saved().rules.some((r) => r.id === id)).toBe(false);
+    fireEvent.keyDown(window, { key: 'z', ctrlKey: true });
+    expect(saved()).toEqual(derived);
+  });
+
+  it.each(['保留', '撤销修改'])(
+    'pins a multi-selection and gates a relationship-only patch until %s',
+    async (decision) => {
+      const document = createDesktopFixture();
+      const proposalRef = 'evidence.quotation';
+      const rfpRef = 'evidence.enquiry';
+      batchAddEvidenceMutator(document, {
+        evidences: [
+          {
+            id: proposalRef,
+            name: 'Quotation',
+            label: '商品报价',
+            stage: 'proposal',
+          },
+          { id: rfpRef, name: 'Inquiry', label: '商品询价', stage: 'rfp' },
+        ],
+      });
+      const api = readyProject(document);
+      const prompt = api.agent.prompt;
+      let finish!: () => void;
+      const pendingTurn = new Promise<void>((resolve) => {
+        finish = resolve;
+      });
+      api.agent.prompt = async (input) => {
+        const result = prompt(input);
+        await pendingTurn;
+        return result;
+      };
+      const { container } = render(editor);
+      await readyCanvas();
+      const proposal = screen.getByRole('button', { name: /^商品报价（/ });
+      fireEvent.click(proposal);
+      fireEvent.click(screen.getByRole('button', { name: /^商品询价（/ }), {
+        ctrlKey: true,
+      });
+      const summary = within(
+        details().getByRole('region', { name: '多选摘要' }),
+      );
+      expect(
+        summary.getAllByRole('listitem').map((li) => li.textContent),
+      ).toEqual(['商品报价', '商品询价']);
+      expect(
+        summary.getByRole('button', { name: '关联报价与询价' }),
+      ).toBeEnabled();
+      fireEvent.click(
+        intentBar().getByRole('button', { name: '澄清报价响应条款' }),
+      );
+      await screen.findByRole('dialog', { name: '选区问询：已选 2 个对象' });
+      await waitFor(() =>
+        expect(api.calls.prompt[0]?.focus).toEqual({
+          kind: 'entities',
+          nodeIds: [proposalRef, rfpRef],
+          inquiry: 'trace',
+        }),
+      );
+      expect(api.agentMock.canvasContexts.at(-1)?.context).toMatchObject({
+        selection: {
+          kind: 'entities',
+          primaryId: proposalRef,
+          nodeIds: [proposalRef, rfpRef],
+        },
+        selectedEntities: [{ nodeId: proposalRef }, { nodeId: rfpRef }],
+      });
+      const link = () =>
+        intentBar().getByRole('button', { name: '关联报价与询价' });
+      expect(link()).toBeDisabled();
+      fireEvent.keyDown(proposal, { key: 'Delete' });
+      expect(api.calls.persistence).toHaveLength(0);
+      const { patches } = createModelPatch(document, (draft) =>
+        linkProposalToRfpMutator(draft, { proposalRef, rfpRef }),
+      );
+      act(() => {
+        api.agentMock.commitPatch({ rationale: '报价回应询价条款', patches });
+      });
+      for (const id of [proposalRef, rfpRef])
+        expect(
+          container.querySelector(`[data-overlay-node-id="${id}"]`),
+        ).toHaveAttribute('data-overlay-change', 'modified');
+      const settle = screen.getByRole('button', { name: decision });
+      expect(settle).toBeDisabled();
+      await act(async () => {
+        finish();
+      });
+      await waitFor(() => expect(settle).toBeEnabled());
+      expect(link()).toBeDisabled();
+      expect(
+        summary.getByRole('button', { name: '关联报价与询价' }),
+      ).toBeDisabled();
+      fireEvent.keyDown(proposal, { key: 'Delete' });
+      fireEvent.keyDown(window, { key: 'z', metaKey: true });
+      expect(api.calls.persistence).toHaveLength(1);
+      fireEvent.click(settle);
+      expect(link()).toBeEnabled();
+      expect(container.querySelector('[data-overlay-node-id]')).toBeNull();
+      const savedRelations = () =>
+        api.calls.persistence.at(-1)!.document.relationships;
+      if (decision === '撤销修改') {
+        expect(savedRelations()).toEqual(document.relationships);
+        fireEvent.click(
+          summary.getByRole('button', { name: '关联报价与询价' }),
+        );
+      }
+      expect(savedRelations()).toContainEqual(
+        expect.objectContaining({ sourceRef: proposalRef, targetRef: rfpRef }),
+      );
+      fireEvent.keyDown(window, { key: 'Escape' });
+      expect(screen.queryByRole('dialog', { name: /^选区问询/ })).toBeNull();
+      expect(proposal).toHaveAttribute('aria-pressed', 'true');
+      fireEvent.keyDown(proposal, { key: 'Escape' });
+      expect(screen.queryByRole('region', { name: '选区意图' })).toBeNull();
+    },
+  );
+
+  it('publishes the selected edge and sends the same edge on subsequent inquiry turns', async () => {
+    const api = readyProject();
+    render(editor);
+    await readyCanvas();
+    fireEvent.click(
+      screen.getByRole('button', { name: '选择关系：交付确认回应交付请求' }),
+    );
+    fireEvent.click(intentBar().getByRole('button', { name: '澄清关系约束' }));
+    const dialog = within(
+      await screen.findByRole('dialog', {
+        name: '选区问询：交付确认回应交付请求',
+      }),
+    );
+    const edgeId = 'relation.confirmation-references-request';
+    expect(api.agentMock.canvasContexts.at(-1)?.context).toMatchObject({
+      selection: { kind: 'relationship', edgeId },
+      selectedEntities: [],
+      selectedRelationship: {
+        edgeId,
+        sourceRef: 'evidence.confirmation',
+        targetRef: 'evidence.request',
+      },
+    });
+    fireEvent.change(dialog.getByLabelText('访谈内容'), {
+      target: { value: '再核对终点基数' },
+    });
+    await waitFor(() =>
+      expect(dialog.getByRole('button', { name: '发送' })).toBeEnabled(),
+    );
+    fireEvent.click(dialog.getByRole('button', { name: '发送' }));
+    await waitFor(() =>
+      expect(api.calls.prompt.map((turn) => turn.focus)).toEqual(
+        Array(2).fill({ kind: 'relationship', edgeId, inquiry: 'trace' }),
+      ),
+    );
+    expect(api.calls.persistence).toHaveLength(0);
+  });
+});
