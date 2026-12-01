@@ -9,10 +9,22 @@ import {
 } from './colors';
 
 const flowEntries = [
-  ['primary', '正常主流程（钴蓝实线）'],
-  ['shared', '共享前置段（灰蓝实线）'],
-  ['breach', '违约分支（深朱橙长虚线）'],
+  ['primary', '主流程（钴蓝实线）'],
+  ['shared', '前置步骤（灰蓝实线）'],
+  ['breach', '违约处置（深朱橙虚线）'],
 ] as const;
+
+const relationshipEntries = [
+  { compact: '关联', standard: '关联（有数量）', numbered: true },
+  { standard: '关联（无数量）' },
+  { compact: '扮演某角色', standard: '扮演某角色', dashed: true, arrow: true },
+  {
+    compact: '跨上下文关联',
+    standard: '跨上下文关联（有数量）',
+    dashed: true,
+    numbered: true,
+  },
+];
 
 const STORAGE_KEY = 'evidence.canvas.legend.expanded';
 const readExpanded = () => {
@@ -90,7 +102,7 @@ export const BusinessLegend = ({
             />
             <span>
               {token.label}
-              {category === 'context' ? '（容器）' : ''}
+              {category === 'context' ? '（业务上下文）' : ''}
             </span>
           </div>
         ))}
@@ -121,30 +133,43 @@ export const BusinessLegend = ({
           </ul>
         </section>
         <div className="space-y-1 border-t border-border pt-2 text-[10px] text-muted-foreground">
-          <p>黄色角标显示凭证的责任角色</p>
-          {[
-            ['引用 references', EDGE_STYLES.stroke],
-            ['签约方 roleRefs', EDGE_STYLES.role_refs],
-            ['扮演 plays_role（无基数）', EDGE_STYLES.stroke],
-          ].map(([label, color], index) => (
-            <div key={label} className="flex items-center gap-2">
-              <svg
-                aria-hidden="true"
-                width="32"
-                height="12"
-                fill="none"
-                stroke={color}
-              >
-                <path
-                  d="M0 6 H30"
-                  strokeWidth={2}
-                  strokeDasharray={index === 2 ? EDGE_STYLES.dashed : undefined}
-                />
-                {index === 2 && <path d="m24 2 6 4 -6 4" />}
-              </svg>
-              <span>{label}</span>
-            </div>
-          ))}
+          <p>绿色角标显示当事人，黄色角标显示责任角色</p>
+          {relationshipEntries.map((entry) => {
+            const label = standard ? entry.standard : entry.compact;
+            if (!label) return null;
+            const numbered = standard && entry.numbered;
+            return (
+              <div key={label} className="flex items-center gap-2">
+                <svg
+                  aria-hidden="true"
+                  width="32"
+                  height="12"
+                  fill="none"
+                  stroke={EDGE_STYLES.stroke}
+                >
+                  <path
+                    d={numbered ? 'M7 6 H24' : 'M0 6 H30'}
+                    strokeWidth={2}
+                    strokeDasharray={
+                      entry.dashed ? EDGE_STYLES.dashed : undefined
+                    }
+                  />
+                  {entry.arrow && <path d="m24 2 6 4 -6 4" />}
+                  {numbered && (
+                    <g fontSize="8" fill="currentColor" stroke="none">
+                      <text x="0" y="9">
+                        1
+                      </text>
+                      <text x="25" y="9">
+                        N
+                      </text>
+                    </g>
+                  )}
+                </svg>
+                <span>{label}</span>
+              </div>
+            );
+          })}
           <p className="pt-1 font-medium">选中节点后的连线颜色</p>
           <div className="flex flex-wrap gap-2">
             {[
@@ -163,11 +188,6 @@ export const BusinessLegend = ({
             ))}
           </div>
           <p>悬停连线可查看关系名称或已收起的关联对象</p>
-          {standard ? (
-            <p>1..N 表示引用两端的基数</p>
-          ) : (
-            <p>简化模式仅显示名称与责任角色角标</p>
-          )}
         </div>
       </div>
     </aside>

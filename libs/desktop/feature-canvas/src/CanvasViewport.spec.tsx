@@ -687,7 +687,7 @@ describe('CanvasViewport', () => {
     expect(
       card('evidence.confirmation').querySelector('[data-subject-matter]'),
     ).toHaveAttribute('title', '采购商品、备件');
-    expect(card('role.delivery-socket')).toHaveTextContent('履约能力插槽');
+    expect(card('role.delivery-socket')).toHaveTextContent('凭证角色化');
     expect(card('request.refund')).toHaveTextContent('违约补偿');
     expect(card('evidence.refund')).toHaveTextContent('违约补偿');
     expect(
@@ -894,7 +894,7 @@ describe('CanvasViewport', () => {
     };
     const { container } = render(<Harness />);
     const initial = viewportTransform(container);
-    fireEvent.click(screen.getByRole('button', { name: /收起为上下文角色/ }));
+    fireEvent.click(screen.getByRole('button', { name: /收起为合约角色/ }));
     const expand = await screen.findByRole('button', { name: /展开上下文/ });
     expect(expand.parentElement).toHaveClass('bottom-full');
     const projection = collapseContextProjection({
@@ -918,7 +918,7 @@ describe('CanvasViewport', () => {
     await waitFor(() => expect(viewportTransform(container)).toBe(initial));
     await waitFor(() =>
       expect(
-        screen.getByRole('button', { name: /收起为上下文角色/ }),
+        screen.getByRole('button', { name: /收起为合约角色/ }),
       ).toHaveFocus(),
     );
   });
@@ -1047,7 +1047,7 @@ describe('CanvasViewport', () => {
     fireEvent.contextMenu(target);
     expect(onSelect).not.toHaveBeenCalled();
     fireEvent.click(
-      await screen.findByRole('menuitem', { name: '查看实体属性' }),
+      await screen.findByRole('menuitem', { name: '查看对象详情' }),
     );
     expect(onSelect).toHaveBeenCalledWith('evidence.contract');
   });

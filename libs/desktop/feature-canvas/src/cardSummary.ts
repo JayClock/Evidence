@@ -168,7 +168,7 @@ export const summarizeCards = (
         entity.id,
         {
           responsibility:
-            ref === null ? null : (entities.get(ref)?.label ?? ref),
+            ref === null ? null : (entities.get(ref)?.label ?? null),
           responsibilityRef: ref,
           partyBadge: partyBadges.get(entity.id) ?? null,
           subjectMatters: graph

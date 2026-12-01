@@ -92,13 +92,22 @@ describe('EditorScreen with product-procurement', () => {
       container.querySelectorAll('.react-flow__node[data-id]'),
     ).toHaveLength(document.entities.length);
     fireEvent.click(screen.getByRole('button', { name: '图例说明' }));
-    expect(screen.getByText('简化模式仅显示名称与责任角色角标')).toBeVisible();
+    expect(screen.getByText('跨上下文关联')).toBeVisible();
     chooseOption(screen.getByLabelText('密度'), '标准图');
     expect(container.querySelector(requestWindow)).toHaveAttribute(
       'data-start-attribute',
       'started_at',
     );
     expect(container.querySelectorAll(cardinalities)).toHaveLength(2);
+    expect(screen.getByText('跨上下文关联（有数量）')).toBeVisible();
+    expect(container.querySelector('[data-api-route]')).toBeNull();
+    fireEvent.keyDown(screen.getByRole('button', { name: '更多画布工具' }), {
+      key: 'ArrowDown',
+    });
+    fireEvent.click(screen.getByRole('menuitem', { name: '显示关联接口' }));
+    expect(container.querySelector('[data-api-route]')).toBeInTheDocument();
+    chooseOption(screen.getByLabelText('密度'), '简化图');
+    expect(container.querySelector('[data-api-route]')).toBeNull();
   });
 
   it('opens the inspector for a canvas node', async () => {

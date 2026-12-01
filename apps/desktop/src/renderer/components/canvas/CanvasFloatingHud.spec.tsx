@@ -7,6 +7,7 @@ import { CanvasFloatingHud } from './CanvasFloatingHud';
 const setup = () => {
   const handlers = {
     onDensityChange: vi.fn(),
+    onToggleApiOverlay: vi.fn(),
     onClearSelection: vi.fn(),
     zoomIn: vi.fn(),
     zoomOut: vi.fn(),
@@ -20,6 +21,7 @@ const setup = () => {
     <CanvasFloatingHud
       {...handlers}
       density="standard"
+      apiOverlay={false}
       hasSelection
       zoom={0.75}
       grid="dots"
@@ -57,6 +59,9 @@ describe('CanvasFloatingHud', () => {
     );
     fireEvent.click(screen.getByRole('menuitemradio', { name: '网格' }));
     expect(handlers.onGridChange).toHaveBeenCalledWith('lines');
+    fireEvent.keyDown(more, { key: 'ArrowDown' });
+    fireEvent.click(screen.getByRole('menuitem', { name: '显示关联接口' }));
+    expect(handlers.onToggleApiOverlay).toHaveBeenCalledOnce();
     fireEvent.keyDown(more, { key: 'ArrowDown' });
     fireEvent.click(screen.getByRole('menuitem', { name: '清除选择' }));
     expect(handlers.onClearSelection).toHaveBeenCalled();

@@ -19,10 +19,7 @@ describe('BusinessLegend', () => {
       'aria-expanded',
       'true',
     );
-    expect(screen.getByText('扮演 plays_role（无基数）')).toBeVisible();
-    expect(screen.getByText('引用 references')).toBeVisible();
-    expect(screen.queryByText(/法定/)).toBeNull();
-    expect(screen.getByText('1..N 表示引用两端的基数')).toBeVisible();
+    expect(screen.getByText('扮演某角色')).toBeVisible();
     expect(container.firstChild).toHaveAttribute('data-evidence-capture-hide');
     unmount();
     render(<BusinessLegend />);
@@ -31,22 +28,31 @@ describe('BusinessLegend', () => {
       'true',
     );
     fireEvent.click(screen.getByRole('button', { name: '图例说明' }));
-    expect(screen.getByText('扮演 plays_role（无基数）')).not.toBeVisible();
+    expect(screen.getByText('扮演某角色')).not.toBeVisible();
   });
   it('describes only what the compact board draws', () => {
     const { rerender } = render(<BusinessLegend viewMode="simplified" />);
     fireEvent.click(screen.getByRole('button', { name: '图例说明' }));
 
-    expect(screen.getByText('简化模式仅显示名称与责任角色角标')).toBeVisible();
-    expect(screen.queryByText('1..N 表示引用两端的基数')).toBeNull();
-    for (const label of ['签约方 roleRefs', '发出引用', '收到引用', '扮演关系'])
+    for (const label of [
+      '关联',
+      '跨上下文关联',
+      '发出引用',
+      '收到引用',
+      '扮演关系',
+    ])
       expect(screen.getByText(label)).toBeVisible();
+    expect(screen.queryByText(/有数量|无数量/)).toBeNull();
 
     for (const viewMode of ['simplified', 'standard'] as const) {
       rerender(<BusinessLegend viewMode={viewMode} />);
+      expect(screen.getByText('扮演某角色')).toBeVisible();
+      expect(
+        screen.getByRole('complementary', { name: '业务图例' }),
+      ).not.toHaveTextContent(/references|roleRefs|plays_role|基数/);
       for (const [category, token] of Object.entries(CATEGORY_TOKENS)) {
         const label =
-          category === 'context' ? `${token.label}（容器）` : token.label;
+          category === 'context' ? `${token.label}（业务上下文）` : token.label;
         expect(screen.getByText(label).previousElementSibling).toHaveStyle({
           borderColor: token.stroke,
           backgroundColor:
@@ -54,6 +60,14 @@ describe('BusinessLegend', () => {
         });
       }
     }
+    for (const label of [
+      '关联（有数量）',
+      '关联（无数量）',
+      '跨上下文关联（有数量）',
+    ]) {
+      expect(screen.getByText(label)).toBeVisible();
+    }
+    expect(screen.queryByText('关联')).toBeNull();
   });
 
   it('moves above the composer in a narrow canvas', () => {
@@ -67,9 +81,9 @@ describe('BusinessLegend', () => {
     fireEvent.click(screen.getByRole('button', { name: '图例说明' }));
     expect(screen.getByRole('heading', { name: '业务流高亮' })).toBeVisible();
     for (const [role, label, dash] of [
-      ['primary', '正常主流程（钴蓝实线）', null],
-      ['shared', '共享前置段（灰蓝实线）', null],
-      ['breach', '违约分支（深朱橙长虚线）', '8 4'],
+      ['primary', '主流程（钴蓝实线）', null],
+      ['shared', '前置步骤（灰蓝实线）', null],
+      ['breach', '违约处置（深朱橙虚线）', '8 4'],
     ] as const) {
       const sample = screen.getByText(label).previousElementSibling!;
       expect(sample).toBeVisible();

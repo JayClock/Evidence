@@ -36,23 +36,25 @@ const LiveApiContext = createContext<LiveApiValue>({
 });
 
 export const LiveApiProvider = ({
+  active = true,
   analysis,
   stale,
   children,
 }: {
+  active?: boolean;
   analysis: LiveDeliveryAnalysis | null;
   stale: boolean;
   children: ReactNode;
 }) => {
   const value = useMemo(() => {
     const byEntity = new Map<string, LiveRouteBinding[]>();
-    for (const route of analysis?.bindings ?? []) {
+    for (const route of active ? (analysis?.bindings ?? []) : []) {
       const routes = byEntity.get(route.entityRef) ?? [];
       routes.push(route);
       byEntity.set(route.entityRef, routes);
     }
-    return { active: true, stale, byEntity };
-  }, [analysis, stale]);
+    return { active, stale, byEntity };
+  }, [active, analysis, stale]);
   return (
     <LiveApiContext.Provider value={value}>{children}</LiveApiContext.Provider>
   );

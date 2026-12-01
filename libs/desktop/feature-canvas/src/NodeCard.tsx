@@ -18,6 +18,7 @@ import type { CardSummary } from './cardSummary';
 
 import {
   CATEGORY_TOKENS,
+  diagramType,
   entityKindLabel,
   entityRadius,
   entityShape,
@@ -96,7 +97,7 @@ export const IntervalTaskBar = ({
       style={{ backgroundColor: `${accent}66` }}
     />
     <span className="truncate text-[8px]" style={{ color: textColor }}>
-      {window ?? '有效履行窗口'}
+      {window ?? '履行时段'}
     </span>
     <span
       className="h-[4px] flex-1 rounded-full"
@@ -222,7 +223,8 @@ export const NodeCard = ({
       (entity.category === 'role' && entity.kind !== 'evidence'));
   const roleBadge =
     entity.category === 'evidence' && entity.kind !== 'contract'
-      ? summary.responsibility
+      ? (summary.responsibility ??
+        (standard ? summary.responsibilityRef : null))
       : null;
   const expanded = viewMode === 'expanded';
   const fields = summary.attributes.slice(0, expanded ? 3 : 1);
@@ -338,7 +340,11 @@ export const NodeCard = ({
         <span
           data-responsible-role={summary.responsibilityRef}
           aria-label={`责任角色：${roleBadge}`}
-          title={`责任角色：${roleBadge}（${summary.responsibilityRef}）`}
+          title={
+            standard
+              ? `责任角色：${roleBadge}（${summary.responsibilityRef}）`
+              : `责任角色：${roleBadge}`
+          }
           className={`absolute ${flowOverlay ? '-bottom-2' : '-top-2'} right-1 z-1 max-w-[65%] truncate rounded-md border px-1.5 text-[10px] font-semibold`}
           style={{
             backgroundColor: ROLE_BADGE_STYLE.fill,
@@ -372,89 +378,94 @@ export const NodeCard = ({
             style={{ color: token.text, backgroundColor: token.fill }}
             title={`${token.label} · ${entityKindLabel(entity)}`}
           >
-            {entityKindLabel(entity)}
+            <span className="block">&lt;{diagramType(entity)}&gt;</span>
+            <span>{entityKindLabel(entity)}</span>
           </span>
         )}
       </header>
       <div
         className={`flex min-h-0 max-w-full flex-col justify-center gap-0.5 overflow-hidden px-2 text-[9px] leading-tight ${standard ? 'flex-1' : ''}`}
       >
-        {standard && (
-          <div className="flex min-w-0 items-center gap-1 empty:hidden">
-            {summary.compensation && (
-              <Badge
-                variant="role"
-                style={roleLabelStyle}
-                data-flow-badge="breach_compensation"
-              >
-                违约补偿
-              </Badge>
-            )}
-            {remedies.length > 0 && (
-              <Badge
-                variant="outline"
-                className="text-secondary-foreground"
-                data-flow-badge="terminal-remedy"
-                title={remedies.join('、')}
-              >
-                救济终点 · {remedies[0]}
-                {remedies.length > 1 ? ` +${remedies.length - 1}` : ''}
-              </Badge>
-            )}
-            {summary.evidenceSocket && (
-              <Badge
-                variant="role"
-                style={roleLabelStyle}
-                data-evidence-socket=""
-              >
-                履约能力插槽
-              </Badge>
-            )}
-            {firstSubject && (
-              <Badge
-                variant="participant"
-                style={participantLabelStyle}
-                data-subject-matter={firstSubject.id}
-                title={summary.subjectMatters
-                  .map(({ label }) => label)
-                  .join('、')}
-                className="min-w-0 shrink"
-              >
-                <span className="truncate">标的：{firstSubject.label}</span>
-                {otherSubjects.length > 0 && (
-                  <span>+{otherSubjects.length}</span>
-                )}
-              </Badge>
-            )}
-            {entity.category === 'evidence' &&
-            entity.kind === 'fulfillment_request' ? (
-              <span
-                data-rights-claim=""
-                className="min-w-0 truncate rounded px-1 text-[8px]"
-                style={roleLabelStyle}
-                title={`主张方：${summary.partyBadge?.label ?? summary.responsibility ?? '待声明'}`}
-              >
-                权利方主张
-              </span>
-            ) : null}
-            {summary.partyBadge !== null ? (
-              <span
-                className="min-w-0 truncate rounded border border-domain-participant-border px-1"
-                style={participantLabelStyle}
-                title={`当事人：${summary.partyBadge.participants
-                  .map(({ label, id }) => `${label}（${id}）`)
-                  .join('、')}`}
-                aria-label={`当事人：${summary.partyBadge.label}`}
-                data-card-party-badge=""
-              >
-                ◉ {summary.partyBadge.label}
-                {summary.partyBadge.total > 1
-                  ? ` +${summary.partyBadge.total - 1}`
-                  : ''}
-              </span>
-            ) : null}
-          </div>
-        )}
+        <div className="flex min-w-0 max-w-full items-center gap-1 empty:hidden">
+          {standard && (
+            <>
+              {summary.compensation && (
+                <Badge
+                  variant="role"
+                  style={roleLabelStyle}
+                  data-flow-badge="breach_compensation"
+                >
+                  违约补偿
+                </Badge>
+              )}
+              {remedies.length > 0 && (
+                <Badge
+                  variant="outline"
+                  className="text-secondary-foreground"
+                  data-flow-badge="terminal-remedy"
+                  title={remedies.join('、')}
+                >
+                  救济终点 · {remedies[0]}
+                  {remedies.length > 1 ? ` +${remedies.length - 1}` : ''}
+                </Badge>
+              )}
+              {summary.evidenceSocket && (
+                <Badge
+                  variant="role"
+                  style={roleLabelStyle}
+                  data-evidence-socket=""
+                >
+                  凭证角色化
+                </Badge>
+              )}
+              {firstSubject && (
+                <Badge
+                  variant="participant"
+                  style={participantLabelStyle}
+                  data-subject-matter={firstSubject.id}
+                  title={summary.subjectMatters
+                    .map(({ label }) => label)
+                    .join('、')}
+                  className="min-w-0 shrink"
+                >
+                  <span className="truncate">标的：{firstSubject.label}</span>
+                  {otherSubjects.length > 0 && (
+                    <span>+{otherSubjects.length}</span>
+                  )}
+                </Badge>
+              )}
+              {entity.category === 'evidence' &&
+              entity.kind === 'fulfillment_request' ? (
+                <span
+                  data-rights-claim=""
+                  className="min-w-0 truncate rounded px-1 text-[8px]"
+                  style={roleLabelStyle}
+                  title={`主张方：${summary.partyBadge?.label ?? summary.responsibility ?? '待声明'}`}
+                >
+                  权利方主张
+                </span>
+              ) : null}
+            </>
+          )}
+          {summary.partyBadge !== null ? (
+            <span
+              className="min-w-0 truncate rounded border border-domain-participant-border px-1"
+              style={participantLabelStyle}
+              title={`当事人：${summary.partyBadge.participants
+                .map(({ label, id }) =>
+                  standard ? `${label}（${id}）` : label,
+                )
+                .join('、')}`}
+              aria-label={`当事人：${summary.partyBadge.label}`}
+              data-card-party-badge=""
+            >
+              ◉ {summary.partyBadge.label}
+              {summary.partyBadge.total > 1
+                ? ` +${summary.partyBadge.total - 1}`
+                : ''}
+            </span>
+          ) : null}
+        </div>
         {standard && !virtual ? (
           <span
             className="max-w-full truncate text-[8px] text-secondary-foreground"
@@ -463,7 +474,7 @@ export const NodeCard = ({
             {entity.id}
           </span>
         ) : null}
-        {api.active && entity.category === 'evidence' ? (
+        {standard && api.active && entity.category === 'evidence' ? (
           <span
             data-api-route={entity.id}
             className="mt-0.5 block max-w-full truncate rounded bg-surface/70 px-1 text-[8px] text-secondary-foreground"
@@ -475,13 +486,13 @@ export const NodeCard = ({
                       (route) =>
                         `${route.exposure === 'internal' ? '内部' : '对外'} ${route.method} ${route.path}`,
                     )
-                    .join('\n') || '当前无路由覆盖，请检查履约结构。'
+                    .join('\n') || '暂未关联接口'
             }
           >
             {api.stale
               ? 'API 待刷新'
               : primary === undefined
-                ? 'No API Exposure'
+                ? '暂未关联接口'
                 : `${primary.exposure === 'internal' ? '内部 · ' : ''}${primary.method} ${primary.path}`}
             {!api.stale && routes.length > 1 ? ` +${routes.length - 1}` : ''}
           </span>
@@ -556,8 +567,8 @@ export const NodeCard = ({
               data-card-rule={rule.id}
               className="truncate font-mono text-[8px]"
               style={{ color: ROLE_BADGE_STYLE.text }}
-              title={`${rule.label} (${rule.kind})\n${rule.expression}`}
-              aria-label={`CEL ${rule.kind}：${rule.expression}`}
+              title={`${rule.label}\n${rule.expression}`}
+              aria-label={`${rule.label}的规则公式：${rule.expression}`}
             >
               ƒ {rule.expression}
             </div>

@@ -143,6 +143,10 @@ export const EditorCanvasStage = ({
             <CanvasFloatingHud
               {...controls}
               density={viewMode}
+              apiOverlay={surfaces.apiOverlay}
+              onToggleApiOverlay={() =>
+                surfaces.setApiOverlay((active) => !active)
+              }
               onOpenScenarios={onOpenScenarios}
               onDensityChange={(mode) => {
                 setDetailContext(null);

@@ -292,7 +292,7 @@ const CardinalityChip = ({
       transform={`translate(${point.x}, ${y})`}
       style={{ pointerEvents: 'none' }}
     >
-      <title>{`${end === 'source' ? '源端基数' : '目标端基数'}：${text}`}</title>
+      <title>{`${end === 'source' ? '起点数量' : '终点数量'}：${text}`}</title>
       <rect
         x={-width / 2}
         y={-8}

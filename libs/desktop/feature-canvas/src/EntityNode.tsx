@@ -214,7 +214,7 @@ export const EntityNode = ({ data }: NodeProps<EntityFlowNode>) => {
       >
         <ContextMenuGroup>
           <ContextMenuItem onSelect={() => onSelect(entity.id)}>
-            查看实体属性
+            查看对象详情
           </ContextMenuItem>
           {inquiry && (
             <ContextMenuItem
@@ -236,8 +236,10 @@ export const EntityNode = ({ data }: NodeProps<EntityFlowNode>) => {
  * The React Flow wrapper treats clicks on the paper like clicks on the pane.
  */
 export const ContextGroupNode = ({ data }: NodeProps<ContextFlowNode>) => {
-  const { focusedContractId, onFoldContext, flowActive } =
+  const { focusedContractId, onFoldContext, flowActive, viewMode } =
     useCanvasInteraction();
+  const foldLabel =
+    viewMode === 'simplified' ? '收起为合约角色' : '合约上下文角色化';
   return (
     <div
       role="group"
@@ -276,13 +278,13 @@ export const ContextGroupNode = ({ data }: NodeProps<ContextFlowNode>) => {
               className="nodrag nopan pointer-events-auto"
               data-context-toggle={data.contextId}
               aria-expanded={true}
-              aria-label={`收起为上下文角色：${data.label}`}
+              aria-label={`${foldLabel}：${data.label}`}
               onClick={(event) => {
                 event.stopPropagation();
                 onFoldContext(data.contextId, true);
               }}
             >
-              收起为 &lt;context&gt;
+              {foldLabel}
             </Button>
           )}
       </div>

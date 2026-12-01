@@ -141,7 +141,11 @@ const EditorWorkspace = ({
   ) : null;
 
   return (
-    <LiveApiProvider analysis={delivery.analysis} stale={delivery.stale}>
+    <LiveApiProvider
+      active={surfaces.apiOverlay && surfaces.viewMode !== 'simplified'}
+      analysis={delivery.analysis}
+      stale={delivery.stale}
+    >
       <div
         ref={workspaceRef}
         tabIndex={-1}

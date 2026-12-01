@@ -60,6 +60,21 @@ export const entityKindLabel = (entity: EntityAST): string => {
   }
 };
 
+/** Type annotations used on the standard fulfillment diagram. */
+export const diagramType = (entity: EntityAST): string => {
+  if (entity.category === 'evidence') {
+    switch (entity.kind) {
+      case 'fulfillment_request':
+        return 'request';
+      case 'fulfillment_confirmation':
+        return 'confirmation';
+      case 'other_evidence':
+        return 'evidence';
+    }
+  }
+  return entity.kind === 'third_party' ? '3rd system' : entity.kind;
+};
+
 export const entityColor = (entity: EntityAST): string =>
   CATEGORY_TOKENS[entity.category].stroke;
 

@@ -138,16 +138,17 @@ describe('business card summaries', () => {
     ]);
   });
 
-  it('shows the full unresolved responsibility ref rather than guessing from another field', () => {
+  it('keeps an unresolved responsibility reference separate from its business label', () => {
     const document = createDesktopFixture();
     const request = document.entities.find(
       (entity) => entity.id === 'evidence.request',
     )!;
     if (request.category === 'evidence')
       request.responsibleRoleRef = 'role.missing';
-    expect(summarizeCards(document).get(request.id)!.responsibility).toBe(
-      'role.missing',
-    );
+    expect(summarizeCards(document).get(request.id)).toMatchObject({
+      responsibility: null,
+      responsibilityRef: 'role.missing',
+    });
     expect(
       summarizeCards(document).get('evidence.contract')!.responsibility,
     ).toBeNull();
@@ -367,7 +368,7 @@ describe('NodeCard modes', () => {
     ).toHaveTextContent('日罚息');
   });
 
-  it('shows projected routes, distinguishes internal operations and hides stale bindings', () => {
+  it('shows route details only on a detailed card with its interface overlay enabled', () => {
     const document = createDesktopFixture();
     const node = computeFulfillmentLayout(
       createDomainGraph(document),
@@ -377,7 +378,7 @@ describe('NodeCard modes', () => {
       selected: false,
       dimmed: false,
       highlighted: false,
-      viewMode: 'simplified' as const,
+      viewMode: 'standard' as const,
       summary: summarizeCards(document).get(node.nodeId)!,
       onSelect: vi.fn(),
     };
@@ -400,6 +401,18 @@ describe('NodeCard modes', () => {
     );
     expect(screen.getByText('内部 · POST /test/request')).toBeInTheDocument();
     rerender(
+      <LiveApiProvider analysis={analysis} stale={false}>
+        <NodeCard {...props} viewMode="simplified" />
+      </LiveApiProvider>,
+    );
+    expect(screen.queryByText(/POST|接口|API/)).toBeNull();
+    rerender(
+      <LiveApiProvider active={false} analysis={analysis} stale={false}>
+        <NodeCard {...props} />
+      </LiveApiProvider>,
+    );
+    expect(screen.queryByText(/POST|接口|API/)).toBeNull();
+    rerender(
       <LiveApiProvider analysis={analysis} stale={true}>
         <NodeCard {...props} />
       </LiveApiProvider>,
@@ -411,7 +424,7 @@ describe('NodeCard modes', () => {
         <NodeCard {...props} />
       </LiveApiProvider>,
     );
-    expect(screen.getByText('No API Exposure')).toBeInTheDocument();
+    expect(screen.getByText('暂未关联接口')).toBeInTheDocument();
   });
   it('keeps an accessible responsibility in bounds and hides detail only in simplified mode', () => {
     const document = createDesktopFixture();
@@ -439,10 +452,11 @@ describe('NodeCard modes', () => {
       borderColor: '#d97706',
       color: '#78350f',
     });
-    expect(within(card).getByText('履约请求')).toHaveStyle({
+    expect(within(card).getByText('履约请求').parentElement).toHaveStyle({
       color: '#9f1239',
     });
     const interval = within(card).getByLabelText(/^履行时段：/);
+    expect(within(card).getByText('<request>')).toBeVisible();
     expect(within(interval).getByText('开始时间 → 截止时间')).toHaveStyle({
       color: '#9f1239',
     });
@@ -474,8 +488,16 @@ describe('NodeCard modes', () => {
       screen.getByLabelText('责任角色：供应方（Supplier）'),
     ).toBeInTheDocument();
     expect(
-      screen.queryByLabelText('当事人：供应方企业（Supplier Org）'),
-    ).toBeNull();
+      screen.getByLabelText('当事人：供应方企业（Supplier Org）'),
+    ).toBeVisible();
+    expect(card).not.toHaveTextContent(
+      /<request>|evidence\.request|started_at|expired_at|CEL/,
+    );
+    for (const hint of card.querySelectorAll('[title]')) {
+      expect(hint.getAttribute('title')).not.toMatch(
+        /role\.supplier|participant\.supplier/,
+      );
+    }
     expect(card.querySelector('[data-start-attribute]')).toBeNull();
     expect(within(card).queryByText('履约请求')).toBeNull();
     expect(card).toHaveStyle({

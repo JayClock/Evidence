@@ -136,7 +136,9 @@ describe('fulfillment topology', () => {
         4,
       );
       for (const edge of layout.edges) {
-        expect(edge.dashed).toBe(edge.kind === 'plays_role');
+        expect(edge.dashed).toBe(
+          edge.kind === 'plays_role' || edge.crossContext,
+        );
         expect(edge.arrow).toBe(edge.kind === 'plays_role');
       }
       for (const row of [

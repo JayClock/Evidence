@@ -113,7 +113,7 @@ export const layoutTreeToGraph = (
           endPoint: points.at(-1)!,
         },
         crossContext,
-        dashed: relationship.kind === 'plays_role',
+        dashed: relationship.kind === 'plays_role' || crossContext,
         arrow: relationship.kind === 'plays_role',
       },
     ];

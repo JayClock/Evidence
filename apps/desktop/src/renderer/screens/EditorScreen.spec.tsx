@@ -288,10 +288,17 @@ describe('EditorScreen', () => {
     const { container } = render(<EditorScreen rootPath="/models/fold" />);
     await readyCanvas();
     expect(
-      screen.queryByRole('button', { name: /收起为上下文角色：商品采购/ }),
+      screen.queryByRole('button', { name: /收起为合约角色：商品采购/ }),
     ).toBeNull();
     const fold = () =>
-      screen.getByRole('button', { name: '收起为上下文角色：托管合同' });
+      screen.getByRole('button', { name: '收起为合约角色：托管合同' });
+    expect(fold()).toHaveTextContent('收起为合约角色');
+    const density = screen.getByLabelText('密度');
+    chooseOption(density, '标准图');
+    expect(
+      screen.getByRole('button', { name: '合约上下文角色化：托管合同' }),
+    ).toHaveTextContent('合约上下文角色化');
+    chooseOption(density, '简化图');
     const receipt = () =>
       container.querySelector('[data-node-id="bank.receipt"]');
     fireEvent.click(fold());
@@ -320,7 +327,7 @@ describe('EditorScreen', () => {
     await waitFor(() => expect(receipt()).toBeInTheDocument());
     expect(scope).toHaveTextContent('托管合同');
     expect(
-      screen.queryByRole('button', { name: '收起为上下文角色：托管合同' }),
+      screen.queryByRole('button', { name: '收起为合约角色：托管合同' }),
     ).toBeNull();
     chooseOption(scope, '全部业务边界（全景）');
     fireEvent.click(fold());

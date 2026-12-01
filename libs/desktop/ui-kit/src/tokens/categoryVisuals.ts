@@ -13,7 +13,7 @@ export const CATEGORY_TOKENS = {
     simplifiedFill: '#ffe4ec',
     text: '#9f1239',
     radius: 2,
-    label: '业务凭证',
+    label: '凭证',
   },
   participant: {
     stroke: '#4f8a65',
@@ -21,7 +21,7 @@ export const CATEGORY_TOKENS = {
     simplifiedFill: '#e3f5e8',
     text: '#166534',
     radius: 12,
-    label: '参与者 / 标的',
+    label: '参与元素',
   },
   role: {
     stroke: '#c27b0e',
@@ -29,7 +29,7 @@ export const CATEGORY_TOKENS = {
     simplifiedFill: '#fef0c7',
     text: '#92400e',
     radius: 12,
-    label: '业务角色',
+    label: '角色',
   },
 } as const;
 

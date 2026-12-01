@@ -24,6 +24,8 @@ import {
 interface CanvasFloatingHudProps extends CanvasHudControls {
   density: CanvasViewMode;
   onDensityChange: (mode: CanvasViewMode) => void;
+  apiOverlay: boolean;
+  onToggleApiOverlay: () => void;
   onOpenScenarios: () => void;
   hasSelection: boolean;
   onClearSelection: () => void;
@@ -34,6 +36,8 @@ const zoomButtonClass = 'size-6 rounded-full p-0 [&_svg]:size-3.5';
 export const CanvasFloatingHud = ({
   density,
   onDensityChange,
+  apiOverlay,
+  onToggleApiOverlay,
   onOpenScenarios,
   hasSelection,
   onClearSelection,
@@ -127,6 +131,11 @@ export const CanvasFloatingHud = ({
         </DropdownMenuRadioGroup>
         <DropdownMenuSeparator />
         <DropdownMenuGroup>
+          {density !== 'simplified' && (
+            <DropdownMenuItem onSelect={onToggleApiOverlay}>
+              {apiOverlay ? '隐藏关联接口' : '显示关联接口'}
+            </DropdownMenuItem>
+          )}
           <DropdownMenuItem
             disabled={!hasSelection}
             onSelect={onClearSelection}
