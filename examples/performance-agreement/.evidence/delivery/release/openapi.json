@@ -1520,6 +1520,16 @@
                           "method": "POST",
                           "templated": true
                         },
+                        "request:request.annual-target": {
+                          "href": "/performance-agreements/{contractId}/annual-target",
+                          "method": "GET",
+                          "templated": true
+                        },
+                        "request:request.quarterly-target": {
+                          "href": "/performance-agreements/{contractId}/quarterly-targets/{targetId}",
+                          "method": "GET",
+                          "templated": true
+                        },
                         "self": {
                           "href": "/achievements/{achievementId}",
                           "templated": true
@@ -1544,6 +1554,16 @@
                   "next:request.quarter-review": {
                     "href": "/performance-agreements/{contractId}/quarter-reviews",
                     "method": "POST",
+                    "templated": true
+                  },
+                  "request:request.annual-target": {
+                    "href": "/performance-agreements/{contractId}/annual-target",
+                    "method": "GET",
+                    "templated": true
+                  },
+                  "request:request.quarterly-target": {
+                    "href": "/performance-agreements/{contractId}/quarterly-targets/{targetId}",
+                    "method": "GET",
                     "templated": true
                   },
                   "self": {
@@ -1638,6 +1658,16 @@
                           "method": "POST",
                           "templated": true
                         },
+                        "request:request.annual-target": {
+                          "href": "/performance-agreements/{contractId}/annual-target",
+                          "method": "GET",
+                          "templated": true
+                        },
+                        "request:request.quarterly-target": {
+                          "href": "/performance-agreements/{contractId}/quarterly-targets/{targetId}",
+                          "method": "GET",
+                          "templated": true
+                        },
                         "self": {
                           "href": "/achievements/{achievementId}",
                           "templated": true
@@ -1662,6 +1692,16 @@
                   "next:request.quarter-review": {
                     "href": "/performance-agreements/{contractId}/quarter-reviews",
                     "method": "POST",
+                    "templated": true
+                  },
+                  "request:request.annual-target": {
+                    "href": "/performance-agreements/{contractId}/annual-target",
+                    "method": "GET",
+                    "templated": true
+                  },
+                  "request:request.quarterly-target": {
+                    "href": "/performance-agreements/{contractId}/quarterly-targets/{targetId}",
+                    "method": "GET",
                     "templated": true
                   },
                   "self": {
@@ -2224,6 +2264,11 @@
                     "summary": "credit-quarter-and-year#annual",
                     "value": {
                       "_links": {
+                        "confirmations:confirmation.achievement": {
+                          "href": "/performance-agreements/{contractId}/annual-target/achievements",
+                          "method": "GET",
+                          "templated": true
+                        },
                         "next:confirmation.annual-target": {
                           "href": "/performance-agreements/{contractId}/annual-target/confirmation",
                           "method": "POST",
@@ -2245,6 +2290,11 @@
                   "$ref": "#/components/schemas/request_annual-target"
                 },
                 "x-evidence-link-templates": {
+                  "confirmations:confirmation.achievement": {
+                    "href": "/performance-agreements/{contractId}/annual-target/achievements",
+                    "method": "GET",
+                    "templated": true
+                  },
                   "next:confirmation.annual-target": {
                     "href": "/performance-agreements/{contractId}/annual-target/confirmation",
                     "method": "POST",
@@ -2354,6 +2404,11 @@
                     "summary": "credit-quarter-and-year#annual",
                     "value": {
                       "_links": {
+                        "confirmations:confirmation.achievement": {
+                          "href": "/performance-agreements/{contractId}/annual-target/achievements",
+                          "method": "GET",
+                          "templated": true
+                        },
                         "next:confirmation.annual-target": {
                           "href": "/performance-agreements/{contractId}/annual-target/confirmation",
                           "method": "POST",
@@ -2375,6 +2430,11 @@
                   "$ref": "#/components/schemas/request_annual-target"
                 },
                 "x-evidence-link-templates": {
+                  "confirmations:confirmation.achievement": {
+                    "href": "/performance-agreements/{contractId}/annual-target/achievements",
+                    "method": "GET",
+                    "templated": true
+                  },
                   "next:confirmation.annual-target": {
                     "href": "/performance-agreements/{contractId}/annual-target/confirmation",
                     "method": "POST",
@@ -3391,6 +3451,11 @@
                     "summary": "credit-quarter-and-year#quarter",
                     "value": {
                       "_links": {
+                        "confirmations:confirmation.achievement": {
+                          "href": "/performance-agreements/{contractId}/quarterly-targets/{targetId}/achievements",
+                          "method": "GET",
+                          "templated": true
+                        },
                         "next:confirmation.quarter-lock": {
                           "href": "/performance-agreements/{contractId}/quarterly-targets/{targetId}/confirmation/quarter-lock",
                           "method": "POST",
@@ -3423,6 +3488,11 @@
                   "$ref": "#/components/schemas/request_quarterly-target"
                 },
                 "x-evidence-link-templates": {
+                  "confirmations:confirmation.achievement": {
+                    "href": "/performance-agreements/{contractId}/quarterly-targets/{targetId}/achievements",
+                    "method": "GET",
+                    "templated": true
+                  },
                   "next:confirmation.quarter-lock": {
                     "href": "/performance-agreements/{contractId}/quarterly-targets/{targetId}/confirmation/quarter-lock",
                     "method": "POST",
@@ -3526,6 +3596,11 @@
                     "summary": "credit-quarter-and-year#quarter",
                     "value": {
                       "_links": {
+                        "confirmations:confirmation.achievement": {
+                          "href": "/performance-agreements/{contractId}/quarterly-targets/{targetId}/achievements",
+                          "method": "GET",
+                          "templated": true
+                        },
                         "next:confirmation.quarter-lock": {
                           "href": "/performance-agreements/{contractId}/quarterly-targets/{targetId}/confirmation/quarter-lock",
                           "method": "POST",
@@ -3558,6 +3633,11 @@
                   "$ref": "#/components/schemas/request_quarterly-target"
                 },
                 "x-evidence-link-templates": {
+                  "confirmations:confirmation.achievement": {
+                    "href": "/performance-agreements/{contractId}/quarterly-targets/{targetId}/achievements",
+                    "method": "GET",
+                    "templated": true
+                  },
                   "next:confirmation.quarter-lock": {
                     "href": "/performance-agreements/{contractId}/quarterly-targets/{targetId}/confirmation/quarter-lock",
                     "method": "POST",

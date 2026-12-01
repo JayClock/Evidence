@@ -1234,6 +1234,11 @@
                     "summary": "complete-sprint-stories#backlog",
                     "value": {
                       "_links": {
+                        "confirmations:confirmation.user-story": {
+                          "href": "/sprint-plans/{contractId}/user-stories",
+                          "method": "GET",
+                          "templated": true
+                        },
                         "next:confirmation.backlog": {
                           "href": "/sprint-plans/{contractId}/backlog/confirmation",
                           "method": "POST",
@@ -1255,6 +1260,11 @@
                   "$ref": "#/components/schemas/request_backlog"
                 },
                 "x-evidence-link-templates": {
+                  "confirmations:confirmation.user-story": {
+                    "href": "/sprint-plans/{contractId}/user-stories",
+                    "method": "GET",
+                    "templated": true
+                  },
                   "next:confirmation.backlog": {
                     "href": "/sprint-plans/{contractId}/backlog/confirmation",
                     "method": "POST",
@@ -1364,6 +1374,11 @@
                     "summary": "complete-sprint-stories#backlog",
                     "value": {
                       "_links": {
+                        "confirmations:confirmation.user-story": {
+                          "href": "/sprint-plans/{contractId}/user-stories",
+                          "method": "GET",
+                          "templated": true
+                        },
                         "next:confirmation.backlog": {
                           "href": "/sprint-plans/{contractId}/backlog/confirmation",
                           "method": "POST",
@@ -1385,6 +1400,11 @@
                   "$ref": "#/components/schemas/request_backlog"
                 },
                 "x-evidence-link-templates": {
+                  "confirmations:confirmation.user-story": {
+                    "href": "/sprint-plans/{contractId}/user-stories",
+                    "method": "GET",
+                    "templated": true
+                  },
                   "next:confirmation.backlog": {
                     "href": "/sprint-plans/{contractId}/backlog/confirmation",
                     "method": "POST",
@@ -2158,6 +2178,11 @@
                           "method": "POST",
                           "templated": true
                         },
+                        "request:request.backlog": {
+                          "href": "/sprint-plans/{contractId}/backlog",
+                          "method": "GET",
+                          "templated": true
+                        },
                         "self": {
                           "href": "/user-stories/{userStoryId}",
                           "templated": true
@@ -2176,6 +2201,11 @@
                         "next:request.sprint-review": {
                           "href": "/sprint-plans/{contractId}/sprint-review",
                           "method": "POST",
+                          "templated": true
+                        },
+                        "request:request.backlog": {
+                          "href": "/sprint-plans/{contractId}/backlog",
+                          "method": "GET",
                           "templated": true
                         },
                         "self": {
@@ -2197,6 +2227,11 @@
                   "next:request.sprint-review": {
                     "href": "/sprint-plans/{contractId}/sprint-review",
                     "method": "POST",
+                    "templated": true
+                  },
+                  "request:request.backlog": {
+                    "href": "/sprint-plans/{contractId}/backlog",
+                    "method": "GET",
                     "templated": true
                   },
                   "self": {
@@ -2366,6 +2401,11 @@
                           "method": "POST",
                           "templated": true
                         },
+                        "request:request.backlog": {
+                          "href": "/sprint-plans/{contractId}/backlog",
+                          "method": "GET",
+                          "templated": true
+                        },
                         "self": {
                           "href": "/user-stories/{userStoryId}",
                           "templated": true
@@ -2384,6 +2424,11 @@
                         "next:request.sprint-review": {
                           "href": "/sprint-plans/{contractId}/sprint-review",
                           "method": "POST",
+                          "templated": true
+                        },
+                        "request:request.backlog": {
+                          "href": "/sprint-plans/{contractId}/backlog",
+                          "method": "GET",
                           "templated": true
                         },
                         "self": {
@@ -2405,6 +2450,11 @@
                   "next:request.sprint-review": {
                     "href": "/sprint-plans/{contractId}/sprint-review",
                     "method": "POST",
+                    "templated": true
+                  },
+                  "request:request.backlog": {
+                    "href": "/sprint-plans/{contractId}/backlog",
+                    "method": "GET",
                     "templated": true
                   },
                   "self": {

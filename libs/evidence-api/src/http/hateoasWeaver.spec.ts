@@ -182,40 +182,67 @@ it('uses GET self links for every creation and signs proposals into the contract
   }
 });
 
-it('links each shared request to its own trace view and one canonical confirmation', async () => {
-  const document = await sharedConfirmationModel();
-  const confirm = 'route.confirm.confirmation.payment';
-  const path = '/receipts/{paymentId}';
-  const { projection, diagnostics } = buildProjection({
-    index: loadModelFromDocument(document).index!,
-    design: { routes: [{ id: 'route.read.confirmation.payment', path }] },
-  });
-  expect(diagnostics).toEqual([]);
-  const links = halLinksFor(projection.hypermedia, confirm);
-  expect(links.self).toMatchObject({ href: path });
-  expect(
-    operationFor(projection, confirm).responses['201']!.headers!['Location'],
-  ).toMatchObject({ 'x-evidence-uri-template': path });
-  for (const ref of ['request.payment', 'request.payment-balance']) {
-    const request = projection.routes.find(
-      ({ id }) => id === 'route.read.' + ref,
-    )!;
-    const trace = projection.routes.find(
-      ({ id }) => id === 'route.list-from-' + ref + '.confirmation.payment',
-    )!;
-    expect(links[`request:${ref}`]).toMatchObject({
-      href: request.path,
-      method: 'GET',
+it.each([false, true])(
+  'links each shared request to its trace view through direct or chained confirmations (chained: %s)',
+  async (chained) => {
+    const document = await sharedConfirmationModel();
+    if (chained) {
+      const shared = document.entities.find(
+        ({ id }) => id === 'confirmation.payment',
+      )!;
+      for (const edge of document.relationships.filter(
+        ({ sourceRef, targetRef }) =>
+          sourceRef === shared.id && targetRef.startsWith('request.'),
+      )) {
+        const parent = {
+          ...shared,
+          id: edge.targetRef.replace('request.', 'confirmation.target-'),
+        };
+        document.entities.push(parent);
+        document.relationships.push({
+          ...edge,
+          id: `${edge.id}-parent`,
+          sourceRef: parent.id,
+        });
+        edge.targetRef = parent.id;
+      }
+    }
+    const confirm = 'route.confirm.confirmation.payment';
+    const path = '/receipts/{paymentId}';
+    const { projection, diagnostics } = buildProjection({
+      index: loadModelFromDocument(document).index!,
+      design: { routes: [{ id: 'route.read.confirmation.payment', path }] },
     });
-    expect(halLinksFor(projection.hypermedia, request.id)).toMatchObject({
-      'confirmations:confirmation.payment': { href: trace.path, method: 'GET' },
-    });
-    expect(trace.itemPath).toBe(path);
-    expect(halLinksFor(projection.hypermedia, trace.id).self).toMatchObject({
-      href: trace.path,
-    });
-  }
-});
+    expect(diagnostics).toEqual([]);
+    const links = halLinksFor(projection.hypermedia, confirm);
+    expect(links.self).toMatchObject({ href: path });
+    expect(
+      operationFor(projection, confirm).responses['201']!.headers!['Location'],
+    ).toMatchObject({ 'x-evidence-uri-template': path });
+    for (const ref of ['request.payment', 'request.payment-balance']) {
+      const request = projection.routes.find(
+        ({ id }) => id === 'route.read.' + ref,
+      )!;
+      const trace = projection.routes.find(
+        ({ id }) => id === 'route.list-from-' + ref + '.confirmation.payment',
+      )!;
+      expect(links[`request:${ref}`]).toMatchObject({
+        href: request.path,
+        method: 'GET',
+      });
+      expect(halLinksFor(projection.hypermedia, request.id)).toMatchObject({
+        'confirmations:confirmation.payment': {
+          href: trace.path,
+          method: 'GET',
+        },
+      });
+      expect(trace.itemPath).toBe(path);
+      expect(halLinksFor(projection.hypermedia, trace.id).self).toMatchObject({
+        href: trace.path,
+      });
+    }
+  },
+);
 
 it('keeps creation identities synchronized when the primary GET is overridden', () => {
   const snapshot = buildProjection({

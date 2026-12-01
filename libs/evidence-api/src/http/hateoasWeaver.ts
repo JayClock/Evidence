@@ -147,41 +147,44 @@ export const weaveHypermedia = (
     }
     if (
       dependent.kind === 'fulfillment_confirmation' &&
-      prerequisite.kind === 'fulfillment_request'
+      prerequisite.kind === 'fulfillment_request' &&
+      prerequisite.asyncAcceptance === true &&
+      prerequisite.contextRef === dependent.contextRef
     ) {
-      const trace = dependentRoutes.find(
-        (route) =>
-          route.method === 'GET' &&
-          route.responseShape === 'collection' &&
-          route.requestRef === prerequisite.id,
-      );
       const request = sources.find(
         (route) => route.method === 'GET' && route.responseShape === 'item',
       );
-      if (trace !== undefined) {
-        for (const source of sources.filter(
+      const result = dependentRoutes.find(
+        (route) => route.method === 'GET' && route.path === route.itemPath,
+      );
+      if (request && result) add(request, result, `result:${dependent.id}`);
+    }
+  }
+  // Trace the projected request owners, including those reached through other confirmations.
+  for (const confirm of routes) {
+    if (confirm.purpose !== 'confirm') continue;
+    const results = forEntity(confirm.entityRef);
+    for (const ref of confirm.requestRefs ??
+      (confirm.requestRef ? [confirm.requestRef] : [])) {
+      const sources = forEntity(ref).filter(
+        (route) => route.responseShape === 'item',
+      );
+      const request = sources.find((route) => route.method === 'GET');
+      if (request) {
+        for (const source of results.filter(
           (route) => route.responseShape === 'item',
         ))
-          add(source, trace, `confirmations:${dependent.id}`);
+          add(source, request, `request:${ref}`);
       }
-      if (request !== undefined) {
-        for (const source of dependentRoutes.filter(
-          (route) => route.responseShape === 'item',
-        ))
-          add(source, request, `request:${prerequisite.id}`);
-        if (
-          prerequisite.asyncAcceptance === true &&
-          prerequisite.contextRef === dependent.contextRef
-        ) {
-          const primary = dependentRoutes.find(
-            (route) =>
-              route.method === 'GET' &&
-              route.responseShape === 'item' &&
-              route.path === route.itemPath,
-          );
-          if (primary !== undefined)
-            add(request, primary, `result:${dependent.id}`);
-        }
+      const trace = results.find(
+        (route) =>
+          route.responseShape === 'collection' &&
+          route.method === 'GET' &&
+          route.requestRef === ref,
+      );
+      if (trace) {
+        for (const source of sources)
+          add(source, trace, `confirmations:${confirm.entityRef}`);
       }
     }
   }
