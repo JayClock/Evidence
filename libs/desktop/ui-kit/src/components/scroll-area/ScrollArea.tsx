@@ -12,8 +12,14 @@ export function ScrollArea({
       className={cn('relative min-h-0 overflow-hidden', className)}
       {...props}
     >
-      <Primitive.Viewport className="size-full rounded-[inherit] outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring">
-        {children}
+      <Primitive.Viewport
+        disableImplicitContentElement
+        className="size-full rounded-[inherit] outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
+      >
+        {/* A vertical viewport must constrain long directory labels to its width. */}
+        <Primitive.Content style={{ display: 'block' }}>
+          {children}
+        </Primitive.Content>
       </Primitive.Viewport>
       <Primitive.Scrollbar
         orientation="vertical"

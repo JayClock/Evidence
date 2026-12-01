@@ -1,5 +1,5 @@
 import { render, screen } from '@testing-library/react';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 
 import { Badge } from './Badge';
 import { Kbd, KbdChord } from './Kbd';
@@ -35,10 +35,21 @@ describe('Badge', () => {
 });
 
 describe('Kbd', () => {
-  it('renders one cap per key of a chord', () => {
-    render(<KbdChord chord="⌘+Shift+K" />);
-
-    expect(screen.getAllByText(/⌘|Shift|K/)).toHaveLength(3);
+  it.each([
+    ['Macintosh', ['⌘', 'Shift', '⌫']],
+    ['Windows NT', ['Ctrl', 'Shift', 'Backspace']],
+  ])('prints the keys on a %s keyboard', (platform, keys) => {
+    const agent = vi
+      .spyOn(navigator, 'userAgent', 'get')
+      .mockReturnValue(`Mozilla/5.0 (${platform})`);
+    try {
+      const { container } = render(<KbdChord chord="⌘+Shift+⌫" />);
+      expect(
+        Array.from(container.querySelectorAll('kbd'), (key) => key.textContent),
+      ).toEqual(keys);
+    } finally {
+      agent.mockRestore();
+    }
   });
 
   it('keeps a single key as a single cap', () => {

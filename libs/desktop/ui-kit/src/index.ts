@@ -86,6 +86,7 @@ export {
 } from './tokens/flowVisuals.js';
 export { FlowDot } from './tokens/FlowDot.js';
 export {
+  EDGE_STYLES,
   CATEGORY_TOKENS,
   ROLE_BADGE_STYLE,
   FULFILLMENT_GROUP_STYLE,

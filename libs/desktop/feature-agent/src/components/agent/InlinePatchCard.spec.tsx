@@ -41,7 +41,7 @@ describe('InlinePatchCard', () => {
       'Meta+Enter Control+Enter',
     );
     expect(screen.getByRole('button', { name: '撤销补丁' })).toHaveTextContent(
-      '⌫',
+      /⌫|Backspace/,
     );
   });
 

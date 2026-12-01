@@ -1,7 +1,7 @@
 import { useEffect, useId, useRef, useState } from 'react';
 import { CornerDownLeft, Sparkles } from 'lucide-react';
 
-import { Button, cn } from '@evidence-poc/desktop-ui-kit';
+import { Button, KbdChord, cn } from '@evidence-poc/desktop-ui-kit';
 
 export interface CanvasStormingControls {
   open: boolean;
@@ -79,16 +79,12 @@ export const CanvasStormingBar = ({
         >
           <Sparkles className="size-4 text-primary" aria-hidden="true" />
           业务场景头脑风暴
-          <kbd
-            aria-hidden="true"
-            className="ml-auto text-xs font-normal text-muted-foreground"
-          >
-            ⌘⇧K
-          </kbd>
+          <span aria-hidden="true" className="ml-auto font-normal">
+            <KbdChord chord="⌘+Shift+K" />
+          </span>
         </h2>
         <p id={`${id}-hint`} className="text-xs text-secondary-foreground">
-          按 ⌘⇧K
-          或在此输入业务场景、粘贴合同文本，将有依据的凭证放入对应上下文。
+          输入业务场景或粘贴合同文本，将有依据的凭证放入对应上下文。
         </p>
         <label htmlFor={id} className="sr-only">
           业务场景

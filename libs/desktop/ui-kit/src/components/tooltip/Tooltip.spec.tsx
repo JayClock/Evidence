@@ -28,7 +28,7 @@ describe('Tooltip', () => {
 
     expect(await screen.findByRole('tooltip')).toHaveTextContent('保存到磁盘');
     // The chord is rendered one cap per key, exactly as the palette rows do.
-    expect(screen.getByRole('tooltip')).toHaveTextContent('⌘');
+    expect(screen.getByRole('tooltip')).toHaveTextContent(/Ctrl|⌘/);
     expect(screen.getByRole('tooltip')).toHaveTextContent('S');
   });
 

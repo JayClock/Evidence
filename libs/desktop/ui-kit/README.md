@@ -2,11 +2,10 @@
 
 Presentational primitives shared by the desktop renderer and its feature
 libraries: the `react-resizable-panels` wrappers, the `cn` class-name helper, the
-workspace view-mode control and the design-system layer (button, badge, key cap,
-dialog, sheet, popover, tooltip, command palette, toast).
+shared controls, menus, dialogs, key caps and domain palettes.
 
-It holds no domain logic and imports no Evidence library, so any React surface
-can compose it without pulling the model engine in.
+The domain palettes use the schema vocabulary and work across the renderer and
+canvas.
 
 ## The design-system layer
 
@@ -28,14 +27,10 @@ compressed to the desktop density below.
   height and type scale (`xs` 24px, `sm` 28px, `md` 32px, `icon` 28px). A
   modelling window packs a toolbar, two rails and a console into one screen, so a
   control is shorter than a web form's by default.
-- **Colour.** Components ask for a semantic token (`bg-evidence-surface`,
-  `text-evidence-muted`, `ring-evidence-ring`), never a hex value. The tokens are
-  declared once in the consuming app's `@theme` block
-  (`apps/desktop/src/renderer/styles.css`): a library cannot own the Tailwind
-  entry point, and duplicating the palette in two files is how they drift.
-- **Motion.** `styles.css` declares the `evidence-*` keyframes the overlay
-  components name. Tailwind v4 ships no `animate-in` plugin, and an overlay that
-  appears without a transition reads as a layout glitch rather than a layer.
+- **Colour.** Use semantic utilities such as `bg-surface`, `text-muted-foreground` and
+  `ring-ring`. The renderer defines the theme in `apps/desktop/src/renderer/styles.css`.
+  `src/tokens/categoryVisuals.ts` supplies the same domain colors to Tailwind and SVG.
+- **Motion.** Overlays use `tw-animate-css` with the user's reduced-motion preference.
 - **Icons.** `lucide-react`, the same set the app uses, so a glyph means the same
   thing in a sheet and in the header.
 
@@ -51,5 +46,5 @@ and not declared there compiles to nothing; see
 
 ### Testing
 
-`../testing/vitest.setup.ts` installs the two jsdom gaps these primitives need
-(`ResizeObserver` for `cmdk`, `scrollIntoView` for its active row).
+`../testing/vitest.setup.ts` supplies jsdom storage, pointer capture, scrolling and
+geometry for shared control tests.

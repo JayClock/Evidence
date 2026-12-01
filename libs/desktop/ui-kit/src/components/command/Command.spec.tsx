@@ -42,7 +42,7 @@ describe('CommandDialog', () => {
     ).toBeInTheDocument();
     expect(screen.getByText('核心操作')).toBeInTheDocument();
     expect(screen.getByText('保存模型源文件')).toBeInTheDocument();
-    expect(screen.getByText('⌘')).toBeInTheDocument();
+    expect(screen.getByText(/^(?:Ctrl|⌘)$/)).toBeInTheDocument();
   });
 
   it('narrows the list to what the query matches', () => {

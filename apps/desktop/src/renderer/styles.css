@@ -58,6 +58,22 @@
   --color-neutral-dot: #94a3b8;
   --color-code-surface: #1e293b;
   --color-code-foreground: #e2e8f0;
+  --color-code-key: #7dd3fc;
+  --color-code-string: #6ee7b7;
+  --color-code-literal: #fcd34d;
+  --color-code-keyword: #8250df;
+  --color-domain-context: theme(categoryVisuals.context.text);
+  --color-domain-context-subtle: theme(categoryVisuals.context.fill);
+  --color-domain-context-border: theme(categoryVisuals.context.stroke);
+  --color-domain-evidence: theme(categoryVisuals.evidence.text);
+  --color-domain-evidence-subtle: theme(categoryVisuals.evidence.fill);
+  --color-domain-evidence-border: theme(categoryVisuals.evidence.stroke);
+  --color-domain-participant: theme(categoryVisuals.participant.text);
+  --color-domain-participant-subtle: theme(categoryVisuals.participant.fill);
+  --color-domain-participant-border: theme(categoryVisuals.participant.stroke);
+  --color-domain-role: theme(categoryVisuals.role.text);
+  --color-domain-role-subtle: theme(categoryVisuals.role.fill);
+  --color-domain-role-border: theme(categoryVisuals.role.stroke);
   --shadow-overlay:
     0 10px 25px -5px rgb(0 0 0 / 0.1), 0 8px 10px -6px rgb(0 0 0 / 0.1);
   --shadow-hud: 0 4px 12px 0 rgb(0 0 0 / 0.08);

@@ -2,6 +2,16 @@ import '@testing-library/jest-dom/vitest';
 import { cleanup } from '@testing-library/react';
 import { afterEach } from 'vitest';
 
+// Node's Web Storage globals can shadow the jsdom window in Vitest workers.
+// Use the storage of this test document, including its Storage prototype.
+const testWindow = (
+  globalThis as typeof globalThis & { jsdom: { window: Window } }
+).jsdom.window;
+Object.defineProperty(globalThis, 'localStorage', {
+  configurable: true,
+  value: testWindow.localStorage,
+});
+
 /**
  * Shared jsdom setup for the desktop renderer libraries.
  *

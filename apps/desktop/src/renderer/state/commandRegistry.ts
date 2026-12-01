@@ -58,13 +58,7 @@ export const COMMAND_GROUPS: readonly {
   { id: 'agent', label: '智能协同' },
 ];
 
-/**
- * The chords this app actually binds.
- *
- * `Mod` is printed as `⌘` on every platform, matching the view-mode control that
- * already prints `⌘2`: the desktop shell ships for macOS first, and a chord the
- * UI describes wrongly is worse than one written for a single platform.
- */
+/** KbdChord translates these shortcut labels for the current desktop. */
 export const CHORDS = {
   flush: '⌘+S',
   undo: '⌘+Z',

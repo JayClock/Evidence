@@ -43,3 +43,14 @@ export const FULFILLMENT_GROUP_STYLE = {
   border: '#e5a4b4',
   fill: 'rgb(255 241 245 / 30%)',
 } as const;
+
+export const EDGE_STYLES = {
+  stroke: '#475569',
+  role_refs: '#94a3b8',
+  outgoing: '#2563eb',
+  incoming: '#7c3aed',
+  plays_role: '#d97706',
+  dashed: '5 4',
+  width: 1.65,
+  activeWidth: 2.6,
+} as const;

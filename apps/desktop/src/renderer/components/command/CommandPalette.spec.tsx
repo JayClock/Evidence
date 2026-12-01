@@ -65,7 +65,7 @@ describe('CommandPalette', () => {
     expect(screen.getByText('核心操作')).toBeInTheDocument();
     expect(screen.getByText('保存模型')).toBeInTheDocument();
     expect(screen.getByText('写回 .evidence/model 源树')).toBeInTheDocument();
-    expect(screen.getByText('⌘')).toBeInTheDocument();
+    expect(screen.getByText(/^(?:Ctrl|⌘)$/)).toBeInTheDocument();
   });
 
   it('keeps business objects out of an empty query', () => {

@@ -27,20 +27,31 @@ export const Kbd = ({
   </kbd>
 );
 
-/** Splits a chord on `+` and renders one cap per key. */
+const pcKeyLabels: Record<string, string> = {
+  '⌘': 'Ctrl',
+  '⌥': 'Alt',
+  '⇧': 'Shift',
+  '⌫': 'Backspace',
+  '↵': 'Enter',
+};
+
+/** Prints each shortcut using the keyboard labels for the current desktop. */
 export const KbdChord = ({
   chord,
   className,
 }: {
   chord: string;
   className?: string;
-}) => (
-  <span
-    data-slot="kbd-chord"
-    className={cn('flex items-center gap-0.5', className)}
-  >
-    {chord.split('+').map((key) => (
-      <Kbd key={key}>{key}</Kbd>
-    ))}
-  </span>
-);
+}) => {
+  const isMac = /Macintosh/i.test(globalThis.navigator?.userAgent ?? '');
+  return (
+    <span
+      data-slot="kbd-chord"
+      className={cn('flex items-center gap-0.5', className)}
+    >
+      {chord.split('+').map((key) => (
+        <Kbd key={key}>{isMac ? key : (pcKeyLabels[key] ?? key)}</Kbd>
+      ))}
+    </span>
+  );
+};

@@ -1,3 +1,5 @@
+import '@testing-library/jest-dom/vitest';
+
 class ResizeObserverStub {
   constructor(private readonly callback: (entries: unknown[]) => void) {}
 
