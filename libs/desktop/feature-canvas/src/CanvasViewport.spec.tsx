@@ -9,7 +9,15 @@ import {
   waitFor,
   within,
 } from '@testing-library/react';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import {
+  afterEach,
+  assert,
+  beforeEach,
+  describe,
+  expect,
+  it,
+  vi,
+} from 'vitest';
 import { getViewportForBounds } from '@xyflow/react';
 import {
   applySimulationToFlowHighlight,
@@ -154,6 +162,53 @@ afterEach(() => {
 });
 
 describe('CanvasViewport', () => {
+  it('adds both engineering intents to a confirmation with a derived field', () => {
+    const document = createDesktopFixture();
+    const id = 'evidence.confirmation';
+    const confirmation = document.entities.find((entity) => entity.id === id);
+    assert(confirmation?.attributes);
+    confirmation.attributes.push({
+      name: 'confirmed_amount',
+      label: '确认金额',
+      meaning: '按履约结果计算。',
+      valueType: 'money',
+      derivedByRuleRef: 'rule.confirmed-amount',
+    });
+    const graph = createDomainGraph(document);
+    const props = {
+      document,
+      graph,
+      layout,
+      selection: {
+        kind: 'entities',
+        primaryId: id,
+        nodeIds: [id],
+        attributeName: null,
+      } as const,
+      zoomCommand: null,
+      focusRequest: null,
+      onSelectNode: vi.fn(),
+      onSelectEdge: vi.fn(),
+      onClearSelection: vi.fn(),
+      onDispatchIntent: vi.fn(),
+    };
+    const { rerender } = render(
+      <CanvasViewport {...props} viewMode="simplified" />,
+    );
+    const intents = within(screen.getByRole('group', { name: 'AI 意图' }));
+    expect(intents.getByText('探索违约与变化点')).toBeVisible();
+    expect(intents.queryByText('补齐关键数据来源')).toBeNull();
+    expect(intents.queryByText('抽离领域计算器')).toBeNull();
+    rerender(<CanvasViewport {...props} viewMode="standard" />);
+    expect(intents.getByText('探索违约与变化点')).toBeVisible();
+    expect(intents.getByText('补齐关键数据来源')).toBeVisible();
+    fireEvent.click(intents.getByText('抽离领域计算器'));
+    expect(props.onDispatchIntent).toHaveBeenCalledWith({
+      focus: { kind: 'entities', nodeIds: [id] },
+      prompt: expect.stringContaining('派生字段'),
+    });
+  });
+
   it('paints in place and selects exposed coupling for the first intent action', () => {
     const document = createDesktopArchitectureFixture();
     const graph = createDomainGraph(document);

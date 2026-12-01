@@ -108,6 +108,15 @@ const model = () => {
     },
     {
       type: 'entity',
+      id: 'role.freight-price',
+      category: 'role',
+      kind: 'domain',
+      name: 'Freight Calculator',
+      label: '运价计算器',
+      contextRef: 'context.product-procurement',
+    },
+    {
+      type: 'entity',
       id: 'role.shipping-receipt',
       category: 'role',
       kind: 'evidence',
@@ -248,8 +257,11 @@ describe('evolution overlay', () => {
     expect(snapshot.nodes.get('evidence.shipping-receipt')?.stabilityTier).toBe(
       'volatile_edge',
     );
+    expect(snapshot.nodes.get('role.freight-price')?.isCalculator).toBe(true);
     expect(snapshot.nodes.get('role.shipping-receipt')?.isSocket).toBe(true);
     expect(snapshot.summary).toMatchObject({
+      serviceCount: 4,
+      calculatorCount: 1,
       isolatedSocketCount: 1,
       exposedCouplingCount: 1,
     });

@@ -70,6 +70,41 @@ describe('RightInspector', () => {
     expect(screen.getByRole('columnheader', { name: '要素' })).toBeVisible();
   });
 
+  it('keeps business labels, commitment and deadlines while switching specifications in place', () => {
+    const graph = createDomainGraph(createDesktopFixture());
+    const selection = {
+      kind: 'entities',
+      primaryId: 'evidence.request',
+      nodeIds: ['evidence.request'],
+      attributeName: null,
+    } as const;
+    const routes = [
+      {
+        entityRef: selection.primaryId,
+        method: 'POST',
+        path: '/delivery-requests',
+      },
+    ];
+    const view = (devMode: boolean) => (
+      <RightInspector
+        devMode={devMode}
+        graph={graph}
+        selection={selection}
+        routes={routes}
+      />
+    );
+    const { rerender } = render(view(false));
+    const business = screen.getByRole('region', { name: '业务名片' });
+    expect(business).toHaveTextContent('交付请求');
+    expect(business).toHaveTextContent('履约时限');
+    expect(business).not.toHaveTextContent(
+      /evidence\.request|Delivery Request|expired_at|POST/,
+    );
+    rerender(view(true));
+    expect(screen.getByText('POST /delivery-requests')).toBeVisible();
+    expect(screen.getByText('evidence.request')).toBeVisible();
+  });
+
   it('identifies a missing associated object on the selected request', () => {
     const document = createDesktopFixture();
     const request = document.entities.find(

@@ -24,11 +24,13 @@ nx make desktop         # installers in apps/desktop/out/make
 
 ## Editor navigation
 
-- **业务旅程** is the only canvas layout. **总台账** in the header
-  (Cmd/Ctrl+1) replaces it with the read-only entity ledger. Filter by category,
-  object, context, or business rule. **导出 CSV** downloads all matching rows.
-  Return with **定位画布**, the **画布** view switch, or **Alt+1**. Use the inspector to
-  edit fields or rules.
+- **总台账** in the header (Cmd/Ctrl+1) opens the business dictionary. Filter by
+  category, or search for an object or contract clause. Return with **定位画布**,
+  the **画布** view switch, or **Alt+1**.
+- Turn on **Dev Mode** in the header, or press **Shift+D** outside an editor or
+  dialog. The ledger gains IDs, projected routes, derived field counts and
+  diagnostics. **导出 CSV** downloads the matching rows. The workspace remembers
+  the switch across windows and restarts.
 - Use **Cmd/Ctrl+K** to search for commands or jump to business objects.
 - Open **业务流** (Cmd/Ctrl+3) and select a flow to see its full path on the canvas.
   Choose a numbered step or **播放模拟** to follow its actor, action and document.
@@ -63,13 +65,14 @@ nx make desktop         # installers in apps/desktop/out/make
   **Cmd/Ctrl+Enter** to keep the turn or **Cmd/Ctrl+Backspace** to revert it.
   **Esc** closes the active AI surface or clears flow highlighting. Opening **总台账**
   pauses playback. Returning to the canvas restores the selected step.
-- The canvas toolbar controls zoom, fit and density. **简化图** shows business
-  objects and their relationships. **标准图** adds type and quantity annotations.
-  In **标准图** and **展开图**, choose **更多画布工具** → **显示关联接口** to see routes.
+- The canvas toolbar controls zoom and fit. Business mode keeps the canvas focused on
+  Chinese business objects and relationships. Dev Mode adds the engineering overlay,
+  service boundaries, route hints, cardinality controls and engineering annotations in
+  place. Use **更多画布工具** for the canvas texture and selection controls.
 - Use **对象详情** in the right pane to inspect the selected object. **返回画布**
-  returns keyboard focus without dropping the selection. **Alt+L** opens the
-  selected entity’s field ledger. **Cmd/Ctrl+Shift+R** checks the current canvas;
-  automatic checks run after its edits reach disk.
+  returns keyboard focus without dropping the selection. In Dev Mode, **Alt+L**
+  opens the selected entity’s field ledger and **Cmd/Ctrl+Shift+R** checks the
+  current canvas. Automatic checks run after its edits reach disk.
 
 ## AI configuration
 
@@ -220,14 +223,14 @@ a library's `/browser` entry whenever a Node-only adapter exists.
   folded objects. In a business flow overview, hover over or focus a step card
   to preview that step.
 - Edges are dashed across Context boundaries and arrowed only for
-  `plays_role`; cardinality appears in standard mode.
+  `plays_role`. Dev Mode shows the cardinality at each endpoint.
 - Drag empty canvas with the left, middle or right mouse button to pan. Left
   drag needs no modifier; Space+left drag also works. Wheel or two-finger scroll
   pans; pinch or Ctrl/Cmd+wheel zooms at the pointer.
 - Click a card or press Enter or Space on a focused card to select it. Use
   **Cmd/Ctrl+click** to add or remove cards from the selection. Click a
   relationship to inspect its endpoints. Click empty canvas to clear the selection.
-- In **标准图**, click an endpoint's cardinality to cycle through its four presets.
+- In **Dev Mode**, click an endpoint's cardinality to cycle through its four presets.
   The inspector also lets you choose or clear the value. Click a responsibility
   badge to change the assigned role. **Delete** or **Backspace** on the canvas
   deletes the selection when its references allow it. **Cmd/Ctrl+Z** undoes the edit.

@@ -570,6 +570,58 @@ describe('EditorScreen', () => {
     expect(excerpt).toHaveTextContent('第 1 条');
   });
 
+  it('persists the display preference and retires nested engineering surfaces without losing the selection', async () => {
+    const api = readyProject(createDesktopStoryFixture());
+    const editor = <EditorScreen rootPath="/models/dev-mode" />;
+    const { unmount } = render(editor);
+    await readyCanvas();
+    const mode = () => screen.getByRole('button', { name: 'Dev Mode' });
+    const selected = () =>
+      screen.getByRole('button', { name: '交付请求（履约请求）' });
+    fireEvent.click(selected());
+    expect(mode()).toHaveAttribute('aria-pressed', 'false');
+    const layout = screen.getByRole('contentinfo');
+    expect(layout).not.toHaveTextContent(/基础检查|接口草稿|验收场景/);
+    fireEvent.keyDown(window, { key: '2', metaKey: true });
+    fireEvent.keyDown(window, { code: 'KeyD', altKey: true });
+    expect(screen.queryByLabelText('模型检查结果')).toBeNull();
+    expect(screen.queryByRole('dialog')).toBeNull();
+    fireEvent.keyDown(window, { key: 'K', metaKey: true });
+    const palette = await screen.findByRole('dialog', { name: '快速命令' });
+    expect(palette).not.toHaveTextContent(/打开交付中心|重新检查模型|合规检查/);
+    fireEvent.keyDown(palette, { key: 'Escape' });
+    fireEvent.click(mode());
+    expect(localStorage.getItem('evidence.workspace.devMode')).toBe('true');
+    fireEvent.keyDown(window, { key: '2', metaKey: true });
+    expect(screen.getByLabelText('模型检查结果')).toBeVisible();
+    fireEvent.click(screen.getByRole('button', { name: '打开交付中心' }));
+    fireEvent.click(screen.getByRole('button', { name: '编辑验收场景' }));
+    const scenario = screen.getByRole('dialog', { name: '编辑验收场景' });
+    fireEvent.keyDown(scenario, { key: 'D', shiftKey: true });
+    expect(
+      within(scenario).getByRole('button', { name: 'Dev Mode' }),
+    ).toHaveAttribute('aria-pressed', 'true');
+    expect(
+      document.querySelectorAll('button[aria-label="Dev Mode"]'),
+    ).toHaveLength(1);
+    fireEvent.click(mode());
+    expect(screen.queryByRole('dialog')).toBeNull();
+    expect(screen.queryByLabelText('模型检查结果')).toBeNull();
+    expect(selected()).toHaveAttribute('aria-pressed', 'true');
+    fireEvent.click(mode());
+    fireEvent.keyDown(window, { key: 'l', code: 'KeyL', altKey: true });
+    const sheet = screen.getByRole('dialog', { name: /核心要素台账/ });
+    fireEvent.click(within(sheet).getByRole('button', { name: 'Dev Mode' }));
+    expect(screen.queryByRole('dialog')).toBeNull();
+    fireEvent.click(mode());
+    expect(screen.queryByRole('dialog')).toBeNull();
+    unmount();
+    render(editor);
+    await readyCanvas();
+    expect(mode()).toHaveAttribute('aria-pressed', 'true');
+    expect(api.calls.persistence).toHaveLength(0);
+  });
+
   it('explains a missing project path instead of rendering an empty canvas', async () => {
     installDesktopApi();
 
