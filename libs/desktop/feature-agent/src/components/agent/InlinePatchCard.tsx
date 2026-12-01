@@ -1,6 +1,7 @@
 import { Check, RotateCcw, Sparkles } from 'lucide-react';
 
 import { Badge, Button, KbdChord, cn } from '@evidence-poc/desktop-ui-kit';
+import { modelOperatorLabel } from '@evidence-poc/evidence-model-core';
 import { PATCH_BUSINESS_LABELS } from '../../state/patchBusinessChanges';
 import type { PatchReview } from '../../state/usePatchReview';
 
@@ -21,6 +22,11 @@ const Count = ({ label, count }: { label: string; count: number }) =>
   ) : null;
 
 const focusReview = (section: HTMLElement | null) => section?.focus();
+const reviewOrigin = {
+  ui: { label: '违约分支复核', title: '违约分支已更新画布' },
+  agent: { label: 'AI 修改复核', title: 'AI 修改已更新画布' },
+  mcp: { label: 'MCP 修改复核', title: 'MCP 修改已更新画布' },
+} as const;
 
 export const InlinePatchCard = ({
   review,
@@ -30,6 +36,9 @@ export const InlinePatchCard = ({
   busy = false,
   focusOnMount = false,
 }: InlinePatchCardProps) => {
+  const { source, operator, rationale } = review.transaction;
+  const origin = reviewOrigin[source];
+  const operatorLabel = modelOperatorLabel(operator);
   const { addedCount, removedCount, modifiedCount, keyDataChangedCount } =
     review.counts;
   const changed =
@@ -43,16 +52,14 @@ export const InlinePatchCard = ({
     <section
       ref={focusOnMount ? focusReview : undefined}
       tabIndex={focusOnMount ? -1 : undefined}
-      aria-label={review.source === 'story' ? '违约分支复核' : 'AI 修改复核'}
+      aria-label={origin.label}
       data-patch-review="pending"
       className="w-full max-w-lg rounded-lg border border-primary/40 bg-surface px-3 py-2 text-[11px] shadow-hud"
     >
       <div className="flex items-start justify-between gap-2">
         <span className="flex min-w-0 items-center gap-1.5 font-medium text-foreground">
           <Sparkles aria-hidden="true" className="h-3 w-3 text-primary" />
-          {review.source === 'story'
-            ? '违约分支已更新画布'
-            : 'AI 修改已更新画布'}
+          {origin.title}
         </span>
         <span className="flex shrink-0 items-center gap-1">
           {changed ? (
@@ -69,7 +76,8 @@ export const InlinePatchCard = ({
       </div>
 
       <p className="mt-1 leading-relaxed text-secondary-foreground select-text">
-        {review.rationale}
+        <strong>{operatorLabel}</strong>
+        {rationale !== operatorLabel && <> · {rationale}</>}
       </p>
 
       {review.businessChanges.length > 0 && (

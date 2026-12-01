@@ -1,5 +1,4 @@
-import { runMutation } from '../testing/runMutation.js';
-import type { ModelRecipe } from '../session/types.js';
+import { runMutation, type MutationRecipe } from '../testing/runMutation.js';
 import { describe, expect, it } from 'vitest';
 
 import type { RuleAST } from '@evidence-poc/evidence-schema';
@@ -7,9 +6,9 @@ import type { RuleAST } from '@evidence-poc/evidence-schema';
 import {
   createRuleMutator,
   deleteRuleMutator,
-  ModelMutationError,
   updateRuleMutator,
-} from '../index.js';
+} from './ruleMutations.js';
+import { ModelMutationError } from '../index.js';
 import { createProcurementModel } from '../testing/modelFixture.js';
 
 const base = () => createProcurementModel();
@@ -48,8 +47,10 @@ describe('createRuleMutator', () => {
   it('appends a decision rule', () => {
     const document = base();
     const snapshot = structuredClone(document);
-    const outcome = runMutation(document, (draft: Parameters<ModelRecipe>[0]) =>
-      createRuleMutator(draft, completionRule()),
+    const outcome = runMutation(
+      document,
+      (draft: Parameters<MutationRecipe>[0]) =>
+        createRuleMutator(draft, completionRule()),
     );
 
     expect(document).toEqual(snapshot);
@@ -60,7 +61,7 @@ describe('createRuleMutator', () => {
   it('requires boolean result types for decision rules', () => {
     expectCode(
       () =>
-        runMutation(base(), (draft: Parameters<ModelRecipe>[0]) =>
+        runMutation(base(), (draft: Parameters<MutationRecipe>[0]) =>
           createRuleMutator(draft, completionRule({ resultType: 'string' })),
         ),
       'rule.context',
@@ -70,7 +71,7 @@ describe('createRuleMutator', () => {
   it('resolves the rule context', () => {
     expectCode(
       () =>
-        runMutation(base(), (draft: Parameters<ModelRecipe>[0]) =>
+        runMutation(base(), (draft: Parameters<MutationRecipe>[0]) =>
           createRuleMutator(
             draft,
             completionRule({ contextRef: 'context.ghost' }),
@@ -80,7 +81,7 @@ describe('createRuleMutator', () => {
     );
     expectCode(
       () =>
-        runMutation(base(), (draft: Parameters<ModelRecipe>[0]) =>
+        runMutation(base(), (draft: Parameters<MutationRecipe>[0]) =>
           createRuleMutator(
             draft,
             completionRule({ contextRef: 'request.payment' }),
@@ -93,7 +94,7 @@ describe('createRuleMutator', () => {
   it('rejects targets on non-derivation rules', () => {
     expectCode(
       () =>
-        runMutation(base(), (draft: Parameters<ModelRecipe>[0]) =>
+        runMutation(base(), (draft: Parameters<MutationRecipe>[0]) =>
           createRuleMutator(
             draft,
             completionRule({
@@ -111,7 +112,7 @@ describe('createRuleMutator', () => {
   it('requires derivation targets to be writable', () => {
     expectCode(
       () =>
-        runMutation(base(), (draft: Parameters<ModelRecipe>[0]) =>
+        runMutation(base(), (draft: Parameters<MutationRecipe>[0]) =>
           createRuleMutator(draft, {
             ...completionRule(),
             id: 'rule.broken-derivation',
@@ -128,7 +129,7 @@ describe('createRuleMutator', () => {
     );
     expectCode(
       () =>
-        runMutation(base(), (draft: Parameters<ModelRecipe>[0]) =>
+        runMutation(base(), (draft: Parameters<MutationRecipe>[0]) =>
           createRuleMutator(draft, {
             ...completionRule(),
             id: 'rule.missing-attribute',
@@ -142,7 +143,7 @@ describe('createRuleMutator', () => {
     );
     expectCode(
       () =>
-        runMutation(base(), (draft: Parameters<ModelRecipe>[0]) =>
+        runMutation(base(), (draft: Parameters<MutationRecipe>[0]) =>
           createRuleMutator(draft, completionRule({ resultType: 'int' })),
         ),
       'rule.context',
@@ -150,15 +151,17 @@ describe('createRuleMutator', () => {
   });
 
   it('accepts a derivation for an unwritten attribute in the same context', () => {
-    const outcome = runMutation(base(), (draft: Parameters<ModelRecipe>[0]) =>
-      createRuleMutator(draft, {
-        ...completionRule(),
-        id: 'rule.quantity-check',
-        kind: 'derivation',
-        resultType: 'int',
-        target: { entityRef: 'contract.procurement', attribute: 'quantity' },
-        expression: '1',
-      }),
+    const outcome = runMutation(
+      base(),
+      (draft: Parameters<MutationRecipe>[0]) =>
+        createRuleMutator(draft, {
+          ...completionRule(),
+          id: 'rule.quantity-check',
+          kind: 'derivation',
+          resultType: 'int',
+          target: { entityRef: 'contract.procurement', attribute: 'quantity' },
+          expression: '1',
+        }),
     );
 
     expect(outcome.document.rules).toHaveLength(3);
@@ -167,7 +170,7 @@ describe('createRuleMutator', () => {
   it('rejects unknown binding ids', () => {
     expectCode(
       () =>
-        runMutation(base(), (draft: Parameters<ModelRecipe>[0]) =>
+        runMutation(base(), (draft: Parameters<MutationRecipe>[0]) =>
           createRuleMutator(
             draft,
             completionRule({ bindings: { request: { ref: 'request.ghost' } } }),
@@ -180,7 +183,7 @@ describe('createRuleMutator', () => {
   it('rejects duplicate ids', () => {
     expectCode(
       () =>
-        runMutation(base(), (draft: Parameters<ModelRecipe>[0]) =>
+        runMutation(base(), (draft: Parameters<MutationRecipe>[0]) =>
           createRuleMutator(draft, {
             ...completionRule(),
             id: 'rule.payment-completed',
@@ -194,8 +197,10 @@ describe('createRuleMutator', () => {
 describe('deleteRuleMutator', () => {
   it('deletes an unreferenced rule and restores it on undo', () => {
     const document = base();
-    const outcome = runMutation(document, (draft: Parameters<ModelRecipe>[0]) =>
-      deleteRuleMutator(draft, 'rule.payment-completed'),
+    const outcome = runMutation(
+      document,
+      (draft: Parameters<MutationRecipe>[0]) =>
+        deleteRuleMutator(draft, 'rule.payment-completed'),
     );
 
     expect(outcome.document.rules).toHaveLength(1);
@@ -205,7 +210,7 @@ describe('deleteRuleMutator', () => {
   it('refuses to orphan an attribute derivation', () => {
     expectCode(
       () =>
-        runMutation(base(), (draft: Parameters<ModelRecipe>[0]) =>
+        runMutation(base(), (draft: Parameters<MutationRecipe>[0]) =>
           deleteRuleMutator(draft, 'rule.contract-total'),
         ),
       'rule.referenced',
@@ -214,10 +219,12 @@ describe('deleteRuleMutator', () => {
 
   it('cascades by clearing the attribute reference', () => {
     const document = base();
-    const outcome = runMutation(document, (draft: Parameters<ModelRecipe>[0]) =>
-      deleteRuleMutator(draft, 'rule.contract-total', {
-        cascade: true,
-      }),
+    const outcome = runMutation(
+      document,
+      (draft: Parameters<MutationRecipe>[0]) =>
+        deleteRuleMutator(draft, 'rule.contract-total', {
+          cascade: true,
+        }),
     );
     const contract = outcome.document.entities.find(
       (entity) => entity.id === 'contract.procurement',
@@ -234,7 +241,7 @@ describe('deleteRuleMutator', () => {
   it('rejects unknown rule ids', () => {
     expectCode(
       () =>
-        runMutation(base(), (draft: Parameters<ModelRecipe>[0]) =>
+        runMutation(base(), (draft: Parameters<MutationRecipe>[0]) =>
           deleteRuleMutator(draft, 'rule.ghost'),
         ),
       'rule.notFound',
@@ -251,7 +258,7 @@ describe('updateRuleMutator', () => {
 
     expect(contract).toBeDefined();
 
-    const outcome = runMutation(model, (draft: Parameters<ModelRecipe>[0]) =>
+    const outcome = runMutation(model, (draft: Parameters<MutationRecipe>[0]) =>
       updateRuleMutator(draft, 'rule.contract-total', {
         description: '按协议数量与最新约定单价派生协议总金额。',
         expression: 'contract.quantity * 120',
@@ -275,7 +282,7 @@ describe('updateRuleMutator', () => {
   it('keeps rule identity, kind, context and target immutable', () => {
     expectCode(
       () =>
-        runMutation(base(), (draft: Parameters<ModelRecipe>[0]) =>
+        runMutation(base(), (draft: Parameters<MutationRecipe>[0]) =>
           updateRuleMutator(draft, 'rule.contract-total', {
             contextRef: 'context.catalogue',
           }),
@@ -284,7 +291,7 @@ describe('updateRuleMutator', () => {
     );
     expectCode(
       () =>
-        runMutation(base(), (draft: Parameters<ModelRecipe>[0]) =>
+        runMutation(base(), (draft: Parameters<MutationRecipe>[0]) =>
           updateRuleMutator(draft, 'rule.contract-total', {
             kind: 'completion',
           }),
@@ -293,7 +300,7 @@ describe('updateRuleMutator', () => {
     );
     expectCode(
       () =>
-        runMutation(base(), (draft: Parameters<ModelRecipe>[0]) =>
+        runMutation(base(), (draft: Parameters<MutationRecipe>[0]) =>
           updateRuleMutator(draft, 'rule.contract-total', {
             target: {
               entityRef: 'contract.procurement',
@@ -308,14 +315,14 @@ describe('updateRuleMutator', () => {
   it('rejects unknown rules and non-boolean decisions', () => {
     expectCode(
       () =>
-        runMutation(base(), (draft: Parameters<ModelRecipe>[0]) =>
+        runMutation(base(), (draft: Parameters<MutationRecipe>[0]) =>
           updateRuleMutator(draft, 'rule.missing', {}),
         ),
       'rule.notFound',
     );
     expectCode(
       () =>
-        runMutation(base(), (draft: Parameters<ModelRecipe>[0]) =>
+        runMutation(base(), (draft: Parameters<MutationRecipe>[0]) =>
           updateRuleMutator(draft, 'rule.payment-completed', {
             resultType: 'money',
           }),

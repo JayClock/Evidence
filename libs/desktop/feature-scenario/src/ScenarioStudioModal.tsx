@@ -11,18 +11,15 @@ import {
   buildDeliveryRoutes,
 } from '@evidence-poc/evidence-api/delivery';
 import {
-  createStory,
-  replaceStory,
-  deleteStory,
-  reorderStorySteps,
-  removeStoryStep,
+  createScenarioStepDraft,
+  type DualOperatorCommand,
   resolveStorySteps,
   evaluateScenario,
   type ModelSession,
 } from '@evidence-poc/evidence-model-core';
 import { validateTypedValue } from '@evidence-poc/evidence-cel';
 import {
-  isDomainId,
+  canonicalStepRef,
   STORY_KIND_LABELS,
   type DomainStoryAST,
   type StoryStepAST,
@@ -40,6 +37,8 @@ import {
   DialogTitle,
   DialogDescription,
 } from '@evidence-poc/desktop-ui-kit';
+
+const DRAFT_SCENARIO = '$draft';
 
 const message = (error: unknown) =>
   error instanceof Error ? error.message : String(error);
@@ -175,88 +174,73 @@ export const ScenarioStudioModal = ({
     if (!value) delete values[name];
     else values[name] = parseField(value, type);
   };
-  const apply = (
-    targetFlow: string,
-    next: StoryStepAST[],
-    meta?: DomainStoryAST,
-  ) => {
+  const apply = (next: StoryStepAST[], command?: DualOperatorCommand) => {
     if (base !== session.getDocument()) return;
     setNotice('');
-    if (
-      !next.length &&
-      !base.stories.some((story) => story.id === targetFlow)
-    ) {
-      setInput(undefined);
-      return;
-    }
     try {
-      session.mutate((draft) => {
-        const existing = draft.stories.find((s) => s.id === targetFlow);
-        if (!next.length && existing) {
-          deleteStory(draft, targetFlow);
-          return;
-        }
-        const data: DomainStoryAST = {
-          type: 'story',
-          kind: 'primary',
-          title: pendingTitle || targetFlow,
-          ...(meta ?? existing),
-          id: targetFlow,
-          steps: next,
-        };
-        if (existing) replaceStory(draft, data);
-        else createStory(draft, data);
-      }, '更新业务场景');
+      if (command) session.dispatch(command);
+      else if (story) {
+        if (next.length)
+          session.dispatch({
+            operator: 'replace_story',
+            input: { story: { ...story, steps: next } },
+          });
+        else
+          session.dispatch({
+            operator: 'delete_story',
+            input: { storyId: story.id },
+          });
+      } else if (next.length && pendingTitle) {
+        const { result } = session.dispatch({
+          operator: 'create_scenario',
+          input: { title: pendingTitle, steps: next },
+        });
+        setFlow(result.storyId);
+        setPendingTitle('');
+      }
       setInput(undefined);
     } catch (error) {
-      setInput({ base, flow: targetFlow, items: next, error: message(error) });
+      setInput({ base, flow, items: next, error: message(error) });
     }
   };
   const patch = (change: (step: StoryStepAST) => void) => {
+    if (!item) return;
+    const step = structuredClone(item);
+    change(step);
+    const next = items.map((entry, i) => (i === selected ? step : entry));
     apply(
-      flow,
-      items.map((entry, i) => {
-        if (i !== selected) return entry;
-        const next = structuredClone(entry);
-        change(next);
-        return next;
-      }),
+      next,
+      story && !incomplete
+        ? { operator: 'upsert_story_step', input: { storyId: story.id, step } }
+        : undefined,
     );
   };
   const create = (clone: boolean) => {
-    const name = newName.trim();
-    if (!name || base.stories.some((s) => s.title === name)) {
+    const title = newName.trim();
+    if (!title || base.stories.some((s) => s.title === title)) {
       setNotice('请填写未使用的场景名称。');
       return;
     }
-    const occupied = new Set(
-      [
-        ...base.entities,
-        ...base.relationships,
-        ...base.rules,
-        ...base.stories,
-      ].map((item) => item.id),
-    );
-    let serial = 1;
-    let id = isDomainId(name) ? name : 'story-1';
-    while (occupied.has(id)) id = 'story-' + ++serial;
+    if (clone && story) {
+      try {
+        const { result } = session.dispatch({
+          operator: 'copy_scenario',
+          input: { storyId: story.id, title },
+        });
+        setFlow(result.storyId);
+        setPendingTitle('');
+      } catch (error) {
+        setNotice(message(error));
+        return;
+      }
+    } else {
+      setFlow(DRAFT_SCENARIO);
+      setPendingTitle(title);
+    }
     setInput(undefined);
-    setFlow(id);
-    setPendingTitle(name);
     setSelected(0);
     setNewName('');
     setNotice('');
-    if (clone && story) {
-      const copy = structuredClone(story);
-      const localRef = (ref: string) =>
-        ref.startsWith(story.id + '#') ? ref.slice(story.id.length + 1) : ref;
-      for (const step of copy.steps) {
-        step.basedOn = (step.basedOn ?? []).map(localRef);
-        for (const capture of Object.values(step.pathParameters ?? {}))
-          capture.stepRef = localRef(capture.stepRef);
-      }
-      apply(id, copy.steps, { ...copy, id, title: name });
-    }
   };
   const inherited = useMemo(
     () =>
@@ -283,10 +267,10 @@ export const ScenarioStudioModal = ({
     const order = items.map((step) => step.id);
     [order[selected], order[next]] = [order[next]!, order[selected]!];
     try {
-      session.mutate(
-        (draft) => reorderStorySteps(draft, flow, order),
-        '调整故事步骤顺序',
-      );
+      session.dispatch({
+        operator: 'reorder_story_steps',
+        input: { storyId: flow, stepIds: order },
+      });
       setSelected(next);
       setNotice('');
     } catch (error) {
@@ -295,17 +279,19 @@ export const ScenarioStudioModal = ({
   };
   const removeStep = () => {
     if (!item) return;
-    if (incomplete)
-      apply(
-        flow,
-        items.filter((step) => step.id !== item.id),
-      );
+    if (incomplete) apply(items.filter((step) => step.id !== item.id));
     else {
       try {
-        session.mutate((draft) => {
-          if (items.length === 1) deleteStory(draft, flow);
-          else removeStoryStep(draft, flow, item.id);
-        }, '删除故事步骤');
+        if (items.length === 1)
+          session.dispatch({
+            operator: 'delete_story',
+            input: { storyId: flow },
+          });
+        else
+          session.dispatch({
+            operator: 'remove_story_step',
+            input: { storyId: flow, stepId: item.id },
+          });
         setNotice('');
       } catch (error) {
         setNotice(message(error));
@@ -314,7 +300,7 @@ export const ScenarioStudioModal = ({
     }
     setSelected(Math.max(0, selected - 1));
   };
-  const allFlows = flows.includes(flow) || !flow ? flows : [...flows, flow];
+  const allFlows = pendingTitle ? [...flows, DRAFT_SCENARIO] : flows;
   return (
     <Dialog
       open
@@ -345,7 +331,7 @@ export const ScenarioStudioModal = ({
               placeholder="尚无场景，请创建"
               aria-label="当前推演场景"
               disabled={!allFlows.length}
-              value={flow}
+              value={allFlows.includes(flow) ? flow : ''}
               onValueChange={(nextValue) => {
                 setFlow(nextValue);
                 setPendingTitle('');
@@ -391,9 +377,15 @@ export const ScenarioStudioModal = ({
               value={story?.kind ?? 'primary'}
               onValueChange={(nextValue) => {
                 if (story)
-                  apply(flow, items, {
-                    ...story,
-                    kind: nextValue as DomainStoryAST['kind'],
+                  apply(items, {
+                    operator: 'replace_story',
+                    input: {
+                      story: {
+                        ...story,
+                        steps: items,
+                        kind: nextValue as DomainStoryAST['kind'],
+                      },
+                    },
                   });
               }}
             >
@@ -456,28 +448,18 @@ export const ScenarioStudioModal = ({
             </Label>
             <Button
               type="button"
-              disabled={!flow || !entityRef}
+              disabled={!(story || pendingTitle) || !entityRef}
               onClick={() => {
                 const chosen = routes.values.find(
                   (r) => r.entityRef === entityRef,
                 );
-                let serial = items.length + 1;
-                while (items.some((s) => s.id === 'step-' + serial)) serial++;
-                apply(flow, [
+                const actorRef =
+                  (chosen && allowedCallerRoleRefs(chosen)[0]) ||
+                  roles[0]?.id ||
+                  '';
+                apply([
                   ...items,
-                  {
-                    id: 'step-' + serial,
-                    sequence: (items.at(-1)?.sequence ?? 0) + 1,
-                    workObjectRef: entityRef,
-                    actorRef:
-                      (chosen && allowedCallerRoleRefs(chosen)[0]) ||
-                      roles[0]?.id ||
-                      '',
-                    activity: '记录',
-                    values: {},
-                    asOf: '',
-                    basedOn: [],
-                  },
+                  createScenarioStepDraft(items, entityRef, actorRef),
                 ]);
                 setSelected(items.length);
               }}
@@ -610,12 +592,15 @@ export const ScenarioStudioModal = ({
                     <Label key={ref} className="block">
                       <Checkbox
                         checked={(item.basedOn ?? []).some(
-                          (key) => key === ref || key === flow + '#' + ref,
+                          (key) =>
+                            key === ref || key === canonicalStepRef(flow, ref),
                         )}
                         onCheckedChange={(checked) =>
                           patch((s) => {
                             s.basedOn = (s.basedOn ?? []).filter(
-                              (key) => key !== ref && key !== flow + '#' + ref,
+                              (key) =>
+                                key !== ref &&
+                                key !== canonicalStepRef(flow, ref),
                             );
                             if (checked === true) s.basedOn.push(ref);
                           })

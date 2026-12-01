@@ -20,8 +20,7 @@ import {
 import {
   createDomainGraph,
   createModelSession,
-  identifySubjectMatterMutator,
-  recordBreachOutcomeMutator,
+  executeOperator,
   resolveStorySteps,
 } from '@evidence-poc/evidence-model-core';
 import { createDesktopFixture } from '@evidence-poc/desktop-testing';
@@ -718,21 +717,30 @@ describe('CanvasViewport', () => {
     },
   );
   it('shows explicit subjects, compensation and only the typed handoff as a remedy endpoint', () => {
-    const model = createDesktopFixture();
+    let model = createDesktopFixture();
     for (const [id, name, label] of [
       ['thing.goods', 'Purchased Goods', '采购商品'],
       ['thing.parts', 'Spare Parts', '备件'],
     ] as const) {
-      identifySubjectMatterMutator(model, {
-        evidenceRefs: ['evidence.confirmation'],
-        subjectMatter: {
-          mode: 'create',
-          id,
-          name,
-          label,
-          domainContextRef: 'context.catalog',
-        },
-      });
+      model = structuredClone(
+        executeOperator(
+          model,
+          {
+            operator: 'identify_subject_matter',
+            input: {
+              evidenceRefs: ['evidence.confirmation'],
+              subjectMatter: {
+                mode: 'create',
+                id,
+                name,
+                label,
+                domainContextRef: 'context.catalog',
+              },
+            },
+          },
+          { source: 'ui' },
+        ).document,
+      );
     }
     model.entities.push({
       type: 'entity',
@@ -743,36 +751,54 @@ describe('CanvasViewport', () => {
       label: '到货凭证能力',
       contextRef: 'context.procurement',
     });
-    recordBreachOutcomeMutator(model, {
-      requestRef: 'evidence.request',
-      condition: '逾期未交付',
-      outcome: {
-        kind: 'compensation_pair',
-        request: {
-          id: 'request.refund',
-          name: 'Refund Request',
-          label: '退款要求',
+    model = structuredClone(
+      executeOperator(
+        model,
+        {
+          operator: 'record_breach_outcome',
+          input: {
+            requestRef: 'evidence.request',
+            condition: '逾期未交付',
+            outcome: {
+              kind: 'compensation_pair',
+              request: {
+                id: 'request.refund',
+                name: 'Refund Request',
+                label: '退款要求',
+              },
+              confirmation: {
+                id: 'evidence.refund',
+                name: 'Refund Confirmation',
+                label: '退款确认',
+              },
+            },
+          },
         },
-        confirmation: {
-          id: 'evidence.refund',
-          name: 'Refund Confirmation',
-          label: '退款确认',
+        { source: 'ui' },
+      ).document,
+    );
+    model = structuredClone(
+      executeOperator(
+        model,
+        {
+          operator: 'record_breach_outcome',
+          input: {
+            requestRef: 'request.refund',
+            condition: '逾期未退款',
+            outcome: {
+              kind: 'terminal_escalation',
+              remedyKind: 'arbitration',
+              handoff: {
+                id: 'evidence.dispute',
+                name: 'Arbitration Referral',
+                label: '移交仲裁',
+              },
+            },
+          },
         },
-      },
-    });
-    recordBreachOutcomeMutator(model, {
-      requestRef: 'request.refund',
-      condition: '逾期未退款',
-      outcome: {
-        kind: 'terminal_escalation',
-        remedyKind: 'arbitration',
-        handoff: {
-          id: 'evidence.dispute',
-          name: 'Arbitration Referral',
-          label: '移交仲裁',
-        },
-      },
-    });
+        { source: 'ui' },
+      ).document,
+    );
     const modelGraph = createDomainGraph(model);
     const { container } = setup({
       document: model,

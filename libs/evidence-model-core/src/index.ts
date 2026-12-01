@@ -26,6 +26,7 @@ export {
   validateTypedValue,
 } from '@evidence-poc/evidence-cel';
 export {
+  createScenarioStepDraft,
   evaluateScenario,
   type ScenarioEvaluation,
 } from './scenario/scenarioStudio.js';
@@ -57,7 +58,11 @@ export {
 } from './model/modelHealth.js';
 
 export * from './model/selectionContext.js';
-export * from './mutations/index.js';
+export {
+  ModelMutationError,
+  type MutationErrorCode,
+} from './mutations/errors.js';
+export { responsibleRoleOptions } from './mutations/businessBindings.js';
 export {
   MODEL_OPERATORS,
   type DualChannelOperatorName,
@@ -75,6 +80,7 @@ export {
 } from './operators/execute.js';
 export {
   RAW_PATCH_OPERATOR,
+  modelOperatorLabel,
   prepareCommittedTransaction,
   type CommittedOperatorTransaction,
   type ExternalOperatorSource,
@@ -88,18 +94,8 @@ export {
   selectedNodeIdsOf,
   selectedEdgeIdOf,
 } from './session/types.js';
-export {
-  applyModelPatches,
-  createModelPatch,
-  prepareModelPatchBatch,
-  toJsonPatches,
-} from './session/jsonPatches.js';
-export type {
-  HistoryEntry,
-  ModelRecipe,
-  ModelSelection,
-  ModelSessionEvent,
-} from './session/types.js';
+export { applyModelPatches } from './session/jsonPatches.js';
+export type { ModelSelection, ModelSessionEvent } from './session/types.js';
 
 export {
   diffDomainModels,
@@ -123,10 +119,10 @@ export {
 } from './keyData/keyDataLedger.js';
 
 export {
-  ModelSessionValidationError,
   createModelSession,
   type ModelSession,
   type ModelSessionOptions,
+  type OperatorDispatchResult,
 } from './session/createModelSession.js';
 
 export {

@@ -2,8 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { createDesktopFixture } from '@evidence-poc/desktop-testing';
 import {
   diffDomainModels,
-  identifySubjectMatterMutator,
-  recordBreachOutcomeMutator,
+  executeOperator,
 } from '@evidence-poc/evidence-model-core';
 import { describeBusinessChanges } from './patchBusinessChanges';
 
@@ -24,11 +23,18 @@ describe('patch business changes', () => {
       label: '采购商品',
       contextRef: 'context.catalog',
     });
-    const after = structuredClone(before);
-    identifySubjectMatterMutator(after, {
-      evidenceRefs: ['evidence.confirmation'],
-      subjectMatter: { mode: 'reuse', ref: 'thing.goods' },
-    });
+    let after = structuredClone(before);
+    after = executeOperator(
+      after,
+      {
+        operator: 'identify_subject_matter',
+        input: {
+          evidenceRefs: ['evidence.confirmation'],
+          subjectMatter: { mode: 'reuse', ref: 'thing.goods' },
+        },
+      },
+      { source: 'ui' },
+    ).document;
     expect(describeDelta(before, after)).toEqual(['subjectMatter']);
     const renamed = structuredClone(after);
     renamed.relationships.find(
@@ -39,20 +45,27 @@ describe('patch business changes', () => {
 
   it('distinguishes an explicit remedy endpoint from an untyped escalation', () => {
     const initial = createDesktopFixture();
-    const typed = structuredClone(initial);
-    recordBreachOutcomeMutator(typed, {
-      requestRef: 'evidence.request',
-      condition: '争议经协商未解决',
-      outcome: {
-        kind: 'terminal_escalation',
-        remedyKind: 'arbitration',
-        handoff: {
-          id: 'evidence.handoff',
-          name: 'Arbitration Referral',
-          label: '移交仲裁',
+    let typed = structuredClone(initial);
+    typed = executeOperator(
+      typed,
+      {
+        operator: 'record_breach_outcome',
+        input: {
+          requestRef: 'evidence.request',
+          condition: '争议经协商未解决',
+          outcome: {
+            kind: 'terminal_escalation',
+            remedyKind: 'arbitration',
+            handoff: {
+              id: 'evidence.handoff',
+              name: 'Arbitration Referral',
+              label: '移交仲裁',
+            },
+          },
         },
       },
-    });
+      { source: 'ui' },
+    ).document;
     const untyped = structuredClone(typed);
     delete untyped.relationships.find(
       ({ flowKind }) => flowKind === 'escalation',

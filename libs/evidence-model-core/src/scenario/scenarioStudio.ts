@@ -1,4 +1,7 @@
-import type { DomainModelDocument } from '@evidence-poc/evidence-schema';
+import type {
+  DomainModelDocument,
+  StoryStepAST,
+} from '@evidence-poc/evidence-schema';
 import { resolveStorySteps } from '../trace/storyResolver.js';
 import {
   evaluateRuleOnExample,
@@ -11,6 +14,26 @@ export interface ScenarioEvaluation {
   values: Record<string, unknown>;
   rules: { ruleRef: string; label: string; value?: unknown; error?: string }[];
   gaps: string[];
+}
+
+/** Allocate a local form step. The session validates its completed fields before committing. */
+export function createScenarioStepDraft(
+  steps: readonly StoryStepAST[],
+  workObjectRef: string,
+  actorRef: string,
+): StoryStepAST {
+  let serial = steps.length + 1;
+  while (steps.some(({ id }) => id === `step-${serial}`)) serial++;
+  return {
+    id: `step-${serial}`,
+    sequence: (steps.at(-1)?.sequence ?? 0) + 1,
+    actorRef,
+    workObjectRef,
+    activity: '记录',
+    asOf: '',
+    values: {},
+    basedOn: [],
+  };
 }
 
 /** Local oracle only, not a workflow executor or proof of HTTP acceptance. */

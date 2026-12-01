@@ -3,7 +3,7 @@ import { RelationshipASTSchema } from '@evidence-poc/evidence-schema';
 import { createProcurementModel } from '../testing/modelFixture.js';
 import { breachFlowGaps } from './breachFlow.js';
 import { completenessGaps } from './scope.js';
-import { createModelSession } from '../session/createModelSession.js';
+import { runMutation } from '../testing/runMutation.js';
 import { setRelationshipFlowMutator } from '../mutations/relationshipMutations.js';
 
 describe('explicit breach paths', () => {
@@ -67,21 +67,16 @@ describe('explicit breach paths', () => {
     edge.notes = '移交争议处理专员；凭证仅证明受理，不代表法院裁定。';
     expect(breachFlowGaps(model)).toEqual([]);
   });
-  it('edits a marker through a single undoable session mutation', () => {
-    const session = createModelSession({ document: createProcurementModel() });
+  it('reverts an edited flow marker', () => {
     const id = 'relation.slip-references-request';
-    session.mutate(
-      (draft) => setRelationshipFlowMutator(draft, id, 'escalation'),
-      'set-flow',
+    const edit = runMutation(createProcurementModel(), (draft) =>
+      setRelationshipFlowMutator(draft, id, 'escalation'),
     );
     expect(
-      session.getDocument().relationships.find((item) => item.id === id)
-        ?.flowKind,
+      edit.document.relationships.find((item) => item.id === id)?.flowKind,
     ).toBe('escalation');
-    session.undo();
     expect(
-      session.getDocument().relationships.find((item) => item.id === id)
-        ?.flowKind,
+      edit.undo().relationships.find((item) => item.id === id)?.flowKind,
     ).toBeUndefined();
   });
 });

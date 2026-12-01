@@ -1,5 +1,4 @@
-import { runMutation } from '../testing/runMutation.js';
-import type { ModelRecipe } from '../session/types.js';
+import { runMutation, type MutationRecipe } from '../testing/runMutation.js';
 import { describe, expect, it } from 'vitest';
 
 import type { DomainModelDocument } from '@evidence-poc/evidence-schema';
@@ -91,7 +90,7 @@ const attributeNames = (document: DomainModelDocument): string[] =>
 
 describe('addAttributeMutator', () => {
   it('appends an attribute and undoes it', () => {
-    const command = (draft: Parameters<ModelRecipe>[0]) =>
+    const command = (draft: Parameters<MutationRecipe>[0]) =>
       addAttributeMutator(draft, 'evidence.contract', {
         name: 'delivery_days',
         label: '交付天数（Delivery Days）',
@@ -111,7 +110,7 @@ describe('addAttributeMutator', () => {
   it('inserts at the requested position', () => {
     const outcome = runMutation(
       baseDocument(),
-      (draft: Parameters<ModelRecipe>[0]) =>
+      (draft: Parameters<MutationRecipe>[0]) =>
         addAttributeMutator(
           draft,
           'evidence.contract',
@@ -134,7 +133,7 @@ describe('addAttributeMutator', () => {
 
   it('rejects a duplicate name and an empty meaning', () => {
     expect(() =>
-      runMutation(baseDocument(), (draft: Parameters<ModelRecipe>[0]) =>
+      runMutation(baseDocument(), (draft: Parameters<MutationRecipe>[0]) =>
         addAttributeMutator(draft, 'evidence.contract', {
           name: 'signed_at',
           label: '签署时间（Signed At）',
@@ -144,7 +143,7 @@ describe('addAttributeMutator', () => {
     ).toThrowError(ModelMutationError);
 
     expect(() =>
-      runMutation(baseDocument(), (draft: Parameters<ModelRecipe>[0]) =>
+      runMutation(baseDocument(), (draft: Parameters<MutationRecipe>[0]) =>
         addAttributeMutator(draft, 'evidence.contract', {
           name: 'empty_meaning',
           label: '空含义（Empty Meaning）',
@@ -159,7 +158,7 @@ describe('removeAttributeMutator', () => {
   it('drops a plain attribute', () => {
     const outcome = runMutation(
       baseDocument(),
-      (draft: Parameters<ModelRecipe>[0]) =>
+      (draft: Parameters<MutationRecipe>[0]) =>
         removeAttributeMutator(draft, 'evidence.contract', 'total_amount'),
     );
 
@@ -169,7 +168,7 @@ describe('removeAttributeMutator', () => {
   it('refuses to remove a derived attribute without cascade', () => {
     const bound = runMutation(
       baseDocument(),
-      (draft: Parameters<ModelRecipe>[0]) =>
+      (draft: Parameters<MutationRecipe>[0]) =>
         bindDerivedRuleMutator(draft, {
           entityRef: 'evidence.contract',
           attribute: 'total_amount',
@@ -185,14 +184,14 @@ describe('removeAttributeMutator', () => {
     );
 
     expect(() =>
-      runMutation(bound.document, (draft: Parameters<ModelRecipe>[0]) =>
+      runMutation(bound.document, (draft: Parameters<MutationRecipe>[0]) =>
         removeAttributeMutator(draft, 'evidence.contract', 'total_amount'),
       ),
     ).toThrowError(/is written by rule/);
 
     const removed = runMutation(
       bound.document,
-      (draft: Parameters<ModelRecipe>[0]) =>
+      (draft: Parameters<MutationRecipe>[0]) =>
         removeAttributeMutator(draft, 'evidence.contract', 'total_amount', {
           cascade: true,
         }),
@@ -211,7 +210,7 @@ describe('updateAttributeMutator', () => {
   it('patches one field and restores it on undo', () => {
     const outcome = runMutation(
       baseDocument(),
-      (draft: Parameters<ModelRecipe>[0]) =>
+      (draft: Parameters<MutationRecipe>[0]) =>
         updateAttributeMutator(draft, 'evidence.contract', 'total_amount', {
           keyData: false,
           label: '协议总额（Agreed Total）',
@@ -241,7 +240,7 @@ describe('updateAttributeMutator', () => {
   it('rejects a rename while a derivation rule writes the attribute', () => {
     const bound = runMutation(
       baseDocument(),
-      (draft: Parameters<ModelRecipe>[0]) =>
+      (draft: Parameters<MutationRecipe>[0]) =>
         bindDerivedRuleMutator(draft, {
           entityRef: 'evidence.contract',
           attribute: 'total_amount',
@@ -257,7 +256,7 @@ describe('updateAttributeMutator', () => {
     );
 
     expect(() =>
-      runMutation(bound.document, (draft: Parameters<ModelRecipe>[0]) =>
+      runMutation(bound.document, (draft: Parameters<MutationRecipe>[0]) =>
         updateAttributeMutator(draft, 'evidence.contract', 'total_amount', {
           name: 'agreed_total',
         }),

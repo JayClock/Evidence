@@ -17,10 +17,6 @@ import { requireEntity, requireAttribute, fail, modelIds } from './guards.js';
 import { deleteRuleMutator, updateRuleMutator } from './ruleMutations.js';
 import type { OperatorResult } from './operators.js';
 
-export type FieldSourceChoice =
-  | { kind: 'request-input' }
-  | { kind: 'derived'; expression: string };
-
 export function bindKeyDataSourceMutator(
   draft: DomainModelDocument,
   { evidenceRef, attribute, decision }: BindKeyDataSourceInput,
@@ -103,20 +99,4 @@ export function bindKeyDataSourceMutator(
   if (errors.length)
     fail('derivation.lineage', '派生公式未通过字段来源校验。', errors);
   return { createdIds };
-}
-
-export function setFieldSourceMutator(
-  draft: DomainModelDocument,
-  evidenceRef: string,
-  attribute: string,
-  source: FieldSourceChoice,
-) {
-  return bindKeyDataSourceMutator(draft, {
-    evidenceRef,
-    attribute,
-    decision:
-      source.kind === 'derived'
-        ? { kind: 'expression', expression: source.expression }
-        : { kind: 'direct', source },
-  });
 }

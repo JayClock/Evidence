@@ -128,12 +128,11 @@ describe('evidence growth', () => {
   it('keeps the confirmation ID and its time, links the actual request attribute, and undoes the batch together', () => {
     const session = createModelSession({
       document: seed(),
-      validateOnDispatch: true,
     });
     const before = session.getDocument();
-    session.mutate(
-      (draft) => splitEvidenceToPairMutator(draft, pairIntent()),
-      'split',
+    session.dispatch(
+      { operator: 'split_evidence_to_pair', input: pairIntent() },
+      { rationale: 'split' },
     );
     const graph = createDomainGraph(session.getDocument());
     expect(
@@ -196,14 +195,14 @@ describe('evidence growth', () => {
     model.stories.push(story);
     const session = createModelSession({
       document: model,
-      validateOnDispatch: true,
     });
-    session.mutate((draft) =>
-      splitEvidenceToPairMutator(draft, {
+    session.dispatch({
+      operator: 'split_evidence_to_pair',
+      input: {
         evidenceRef: id,
         request: { mode: 'reuse', ref: 'request.payment' },
-      }),
-    );
+      },
+    });
     const promoted = session.getDocument();
     expect(promoted.stories[0]!.steps.at(-1)!.values).toEqual({
       confirmed_at: step.asOf,
@@ -229,12 +228,12 @@ describe('evidence growth', () => {
       .attributes!.push({ ...field, name: 'confirmed_at' });
     const session = createModelSession({
       document: model,
-      validateOnDispatch: true,
     });
     expect(() =>
-      session.mutate((draft) =>
-        splitEvidenceToPairMutator(draft, pairIntent()),
-      ),
+      session.dispatch({
+        operator: 'split_evidence_to_pair',
+        input: pairIntent(),
+      }),
     ).toThrow('confirmed_at');
     expect(session.getDocument()).toBe(model);
     expect(session.canUndo()).toBe(false);
@@ -333,7 +332,6 @@ describe('evidence growth', () => {
     });
     const session = createModelSession({
       document: model,
-      validateOnDispatch: true,
     });
     const request = {
       mode: 'create' as const,
@@ -343,23 +341,27 @@ describe('evidence growth', () => {
     };
     const before = session.getDocument();
     expect(() =>
-      session.mutate(
-        (draft) =>
-          splitEvidenceToPairMutator(draft, {
+      session.dispatch(
+        {
+          operator: 'split_evidence_to_pair',
+          input: {
             evidenceRef: 'evidence.quote',
             request,
-          }),
-        'invalid promotion',
+          },
+        },
+        { rationale: 'invalid promotion' },
       ),
     ).toThrow('履约阶段');
     expect(session.getDocument()).toBe(before);
-    session.mutate(
-      (draft) =>
-        splitEvidenceToPairMutator(draft, {
+    session.dispatch(
+      {
+        operator: 'split_evidence_to_pair',
+        input: {
           evidenceRef: 'evidence.delivery',
           request,
-        }),
-      'delivery pair',
+        },
+      },
+      { rationale: 'delivery pair' },
     );
     const graph = createDomainGraph(session.getDocument());
     expect(graph.fulfillmentPair(request.id)?.confirmations).toEqual([
@@ -378,11 +380,11 @@ describe('evidence growth', () => {
     splitEvidenceToPairMutator(model, pairIntent());
     const session = createModelSession({
       document: model,
-      validateOnDispatch: true,
     });
-    session.mutate(
-      (draft) =>
-        recordBreachOutcomeMutator(draft, {
+    session.dispatch(
+      {
+        operator: 'record_breach_outcome',
+        input: {
           requestRef: split.request.id,
           condition: '未按期到账',
           outcome: {
@@ -398,8 +400,9 @@ describe('evidence growth', () => {
               label: '退款确认',
             },
           },
-        }),
-      'refund',
+        },
+      },
+      { rationale: 'refund' },
     );
     const escalation = {
       requestRef: 'request.refund',
@@ -415,9 +418,9 @@ describe('evidence growth', () => {
       },
     };
     const beforeEscalation = session.getDocument();
-    session.mutate(
-      (draft) => recordBreachOutcomeMutator(draft, escalation),
-      'escalate',
+    session.dispatch(
+      { operator: 'record_breach_outcome', input: escalation },
+      { rationale: 'escalate' },
     );
     const afterEscalation = session.getDocument();
     expect(afterEscalation.relationships).toContainEqual(
@@ -430,33 +433,39 @@ describe('evidence growth', () => {
     );
     expect(afterEscalation.rules).toEqual([]);
     expect(() =>
-      session.mutate(
-        (draft) =>
-          recordBreachOutcomeMutator(draft, {
+      session.dispatch(
+        {
+          operator: 'record_breach_outcome',
+          input: {
             ...escalation,
             condition: ' 退款逾期 ',
-          }),
-        'duplicate outcome',
+          },
+        },
+        { rationale: 'duplicate outcome' },
       ),
     ).toThrow('已有处理分支');
     expect(() =>
-      session.mutate(
-        (draft) =>
-          splitEvidenceToPairMutator(draft, {
+      session.dispatch(
+        {
+          operator: 'split_evidence_to_pair',
+          input: {
             evidenceRef: escalation.outcome.handoff.id,
             request: { mode: 'reuse', ref: escalation.requestRef },
-          }),
-        'invalid hand-off promotion',
+          },
+        },
+        { rationale: 'invalid hand-off promotion' },
       ),
     ).toThrow('争议移交');
     expect(session.getDocument()).toBe(afterEscalation);
-    session.mutate(
-      (draft) =>
-        assignFulfillmentContextMutator(draft, {
+    session.dispatch(
+      {
+        operator: 'assign_fulfillment_context',
+        input: {
           requestRef: 'request.refund',
           contextRef: contractContext.id,
-        }),
-      'anchor branch',
+        },
+      },
+      { rationale: 'anchor branch' },
     );
     expect(
       session
@@ -506,8 +515,9 @@ it('commits a terminal handoff and its playable branch together', () => {
   const model = createProcurementModel();
   model.stories.push(createPaymentStory());
   const session = createModelSession({ document: model });
-  session.mutate((d) =>
-    recordBreachOutcomeMutator(d, {
+  session.dispatch({
+    operator: 'record_breach_outcome',
+    input: {
       requestRef: 'request.payment',
       condition: '未按期支付',
       forkSource: { storyId: 'payment', stepId: 'request' },
@@ -520,8 +530,8 @@ it('commits a terminal handoff and its playable branch together', () => {
           label: '仲裁移交',
         },
       },
-    }),
-  );
+    },
+  });
   expect(session.getDocument().stories[1]).toMatchObject({
     kind: 'breach_branch',
     forkedFrom: { storyId: 'payment', stepId: 'request' },

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { recordBreachOutcomeMutator } from '@evidence-poc/evidence-model-core';
+import { executeOperator } from '@evidence-poc/evidence-model-core';
 import { projectAcceptanceTests } from './scenarioProjector.js';
 import { buildDeliveryRoutes } from '@evidence-poc/evidence-api/delivery';
 import { brunoRequestPath, renderBruno } from '../renderer/brunoRenderer.js';
@@ -98,27 +98,36 @@ describe('native story acceptance projection', () => {
     );
   });
   it('selects and binds a compensation command from the breached request example', () => {
-    const model = createAcceptanceModel();
+    let model = createAcceptanceModel();
     model.stories[0]!.steps.pop();
-    recordBreachOutcomeMutator(model, {
-      requestRef: 'request.payment',
-      condition: '未按期付款',
-      outcome: {
-        kind: 'compensation_pair',
-        request: {
-          id: 'request.penalty',
-          name: 'Penalty',
-          label: '违约金',
-          responsibleRoleRef: 'role.seller',
+    model = structuredClone(
+      executeOperator(
+        model,
+        {
+          operator: 'record_breach_outcome',
+          input: {
+            requestRef: 'request.payment',
+            condition: '未按期付款',
+            outcome: {
+              kind: 'compensation_pair',
+              request: {
+                id: 'request.penalty',
+                name: 'Penalty',
+                label: '违约金',
+                responsibleRoleRef: 'role.seller',
+              },
+              confirmation: {
+                id: 'confirmation.penalty',
+                name: 'Payment Confirmation',
+                label: '确认到账',
+                responsibleRoleRef: 'role.buyer',
+              },
+            },
+          },
         },
-        confirmation: {
-          id: 'confirmation.penalty',
-          name: 'Payment Confirmation',
-          label: '确认到账',
-          responsibleRoleRef: 'role.buyer',
-        },
-      },
-    });
+        { source: 'ui' },
+      ).document,
+    );
     const penalty = {
       id: 'claimed',
       sequence: 3,

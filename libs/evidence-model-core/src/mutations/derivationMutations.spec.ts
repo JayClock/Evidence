@@ -1,12 +1,11 @@
-import { runMutation } from '../testing/runMutation.js';
-import type { ModelRecipe } from '../session/types.js';
+import { runMutation, type MutationRecipe } from '../testing/runMutation.js';
 import { describe, expect, it } from 'vitest';
 
 import {
   bindDerivedRuleMutator,
-  ModelMutationError,
   assertMandatoryTime,
-} from '../index.js';
+} from './derivationMutations.js';
+import { ModelMutationError } from '../index.js';
 import { createProcurementModel } from '../testing/modelFixture.js';
 
 const base = () => createProcurementModel();
@@ -25,7 +24,7 @@ const expectCode = (work: () => unknown, code: string): void => {
 
 const bind =
   (attribute = 'requested_minor_units') =>
-  (draft: Parameters<ModelRecipe>[0]) =>
+  (draft: Parameters<MutationRecipe>[0]) =>
     bindDerivedRuleMutator(draft, {
       entityRef: 'request.payment',
       attribute,
@@ -82,7 +81,7 @@ describe('bindDerivedRuleMutator', () => {
 
     expectCode(
       () =>
-        runMutation(bound, (draft: Parameters<ModelRecipe>[0]) =>
+        runMutation(bound, (draft: Parameters<MutationRecipe>[0]) =>
           bindDerivedRuleMutator(draft, {
             entityRef: 'request.payment',
             attribute: 'requested_minor_units',
@@ -100,7 +99,7 @@ describe('bindDerivedRuleMutator', () => {
     );
     expectCode(
       () =>
-        runMutation(base(), (draft: Parameters<ModelRecipe>[0]) =>
+        runMutation(base(), (draft: Parameters<MutationRecipe>[0]) =>
           bindDerivedRuleMutator(draft, {
             entityRef: 'contract.procurement',
             attribute: 'total_minor_units',
@@ -128,7 +127,7 @@ describe('bindDerivedRuleMutator', () => {
   it('rejects entities without a Context', () => {
     expectCode(
       () =>
-        runMutation(base(), (draft: Parameters<ModelRecipe>[0]) =>
+        runMutation(base(), (draft: Parameters<MutationRecipe>[0]) =>
           bindDerivedRuleMutator(draft, {
             entityRef: 'party.buyer-agent',
             attribute: 'anything',

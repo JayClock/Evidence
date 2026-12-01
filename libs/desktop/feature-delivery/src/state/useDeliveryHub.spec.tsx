@@ -1,9 +1,6 @@
 import { act, renderHook } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import {
-  createModelSession,
-  updateEntityMutator,
-} from '@evidence-poc/evidence-model-core';
+import { createModelSession } from '@evidence-poc/evidence-model-core';
 import type {
   LiveDeliveryInput,
   LiveDeliveryResult,
@@ -29,9 +26,12 @@ const setup = () => {
     useDeliveryHub(api.projects, '/models/test', session, base),
   );
   const edit = (label: string) =>
-    session.mutate(
-      (draft) => updateEntityMutator(draft, 'evidence.contract', { label }),
-      'update-entity',
+    session.dispatch(
+      {
+        operator: 'rename_entity',
+        input: { entityId: 'evidence.contract', field: 'label', value: label },
+      },
+      { rationale: 'update-entity' },
     );
   return { api, base, session, request, hook, edit };
 };

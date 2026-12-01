@@ -1,10 +1,7 @@
 import type { AgentPromptResult } from '@evidence-poc/desktop-contracts/agentIpc';
 import { act, renderHook } from '@testing-library/react';
 import { expect, it, vi } from 'vitest';
-import {
-  createModelSession,
-  updateEntityMutator,
-} from '@evidence-poc/evidence-model-core';
+import { createModelSession } from '@evidence-poc/evidence-model-core';
 import { installDesktopApi } from '@evidence-poc/desktop-testing/desktopApi';
 import { createDesktopFixture } from '@evidence-poc/desktop-testing';
 import { useLiveModelBridge } from './useLiveModelBridge';
@@ -22,10 +19,12 @@ it('publishes each document transition immediately, not selection changes, and k
   act(() => session.select('evidence.contract'));
   expect(notify).toHaveBeenCalledOnce();
   act(() =>
-    session.mutate(
-      (draft) =>
-        updateEntityMutator(draft, 'evidence.contract', { label: 'new' }),
-      'update-entity',
+    session.dispatch(
+      {
+        operator: 'rename_entity',
+        input: { entityId: 'evidence.contract', field: 'label', value: 'new' },
+      },
+      { rationale: 'update-entity' },
     ),
   );
   // Human edits are published immediately; selection changes are not.
@@ -56,9 +55,10 @@ it('replays a missed commit at settlement, deduplicates broadcasts, and interlea
   const { result } = renderHook(() =>
     useLiveModelBridge('/model', session, base, review),
   );
-  const edit = (name: string) =>
-    session.mutate((draft) => {
-      draft.manifest.name = name;
+  const edit = (value: string) =>
+    session.dispatch({
+      operator: 'rename_entity',
+      input: { entityId: 'context.procurement', field: 'label', value },
     });
   act(() => edit('local'));
   const publish = api.agentMock.emitPatch;
@@ -71,16 +71,16 @@ it('replays a missed commit at settlement, deduplicates broadcasts, and interlea
     const first = api.agentMock.commitPatch({
       operator: 'apply_model_patch',
       rationale: 'first',
-      patches: [{ op: 'replace', path: '/manifest/name', value: 'agent 1' }],
+      patches: [{ op: 'replace', path: '/entities/0/label', value: 'agent 1' }],
     });
     api.agentMock.emitPatch = publish;
     const second = api.agentMock.commitPatch({
       operator: 'apply_model_patch',
       rationale: 'second',
-      patches: [{ op: 'replace', path: '/manifest/name', value: 'agent 2' }],
+      patches: [{ op: 'replace', path: '/entities/0/label', value: 'agent 2' }],
     });
     publish({ ...first, editorId: 'closed editor' });
-    expect(session.getDocument().manifest.name).toBe('local');
+    expect(session.getDocument().entities[0].label).toBe('local');
     return {
       success: false,
       error: 'provider interrupted',
@@ -95,17 +95,17 @@ it('replays a missed commit at settlement, deduplicates broadcasts, and interlea
     expect(response.success).toBe(false);
   });
   expect(review).toHaveBeenCalledTimes(2);
-  expect(session.getDocument().manifest.name).toBe('agent 2');
+  expect(session.getDocument().entities[0].label).toBe('agent 2');
   expect(result.current.revision).toBe(4);
   expect(api.calls.modelChanged).toHaveLength(2);
+  await act(async () => {
+    session.undo();
+  });
+  expect(session.getDocument().entities[0].label).toBe('agent 1');
   act(() => {
     session.undo();
   });
-  expect(session.getDocument().manifest.name).toBe('agent 1');
-  act(() => {
-    session.undo();
-  });
-  expect(session.getDocument().manifest.name).toBe('local');
+  expect(session.getDocument().entities[0].label).toBe('local');
   act(() => {
     session.undo();
   });
@@ -115,6 +115,6 @@ it('replays a missed commit at settlement, deduplicates broadcasts, and interlea
     session.redo();
     session.redo();
   });
-  expect(session.getDocument().manifest.name).toBe('agent 2');
+  expect(session.getDocument().entities[0].label).toBe('agent 2');
   expect(api.agentMock.liveModel()?.document).toEqual(session.getDocument());
 });

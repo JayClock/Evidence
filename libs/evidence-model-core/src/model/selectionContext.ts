@@ -6,6 +6,7 @@ import {
   type RelationshipAST,
 } from '@evidence-poc/evidence-schema';
 import type { DomainGraph } from './graph.js';
+import type { DualOperatorCommand } from '../operators/registry.js';
 
 export const contextIdOf = (entity: EntityAST) =>
   entity.category === 'context' ? entity.id : entity.contextRef;
@@ -33,24 +34,13 @@ export function relationshipCapabilities(
   return { isCrossContext, canRoleify, canSetCardinality };
 }
 
-export type SelectionOperator =
-  | { name: 'link_proposal_to_rfp'; proposalRef: string; rfpRef: string }
-  | {
-      name: 'identify_subject_matter';
-      evidenceRefs: string[];
-      subjectMatter: { mode: 'reuse'; ref: string };
-    }
-  | { name: 'bind_boundary_role'; evidenceRef: string; boundaryRoleRef: string }
-  | {
-      name: 'link_cross_context_evidence';
-      sourceRef: string;
-      targetRef: string;
-    }
-  | {
-      name: 'roleify_and_invert_dependency';
-      targetConfirmationRef: string;
-      providerConfirmationRef: string;
-    };
+export type SelectionOperator = DualOperatorCommand<
+  | 'link_proposal_to_rfp'
+  | 'identify_subject_matter'
+  | 'bind_boundary_role'
+  | 'link_cross_context_evidence'
+  | 'roleify_and_invert_dependency'
+>;
 
 /** Operations whose endpoints are fully identified by this ordered selection. */
 export function selectionOperators(
@@ -70,9 +60,8 @@ export function selectionOperators(
   )
     return [
       {
-        name: 'link_proposal_to_rfp',
-        proposalRef: proposal.id,
-        rfpRef: rfp.id,
+        operator: 'link_proposal_to_rfp',
+        input: { proposalRef: proposal.id, rfpRef: rfp.id },
       },
     ];
   const evidence = entities.find(isEvidenceEntity);
@@ -81,9 +70,11 @@ export function selectionOperators(
   if (other.category === 'participant' && other.kind === 'thing')
     return [
       {
-        name: 'identify_subject_matter',
-        evidenceRefs: [evidence.id],
-        subjectMatter: { mode: 'reuse', ref: other.id },
+        operator: 'identify_subject_matter',
+        input: {
+          evidenceRefs: [evidence.id],
+          subjectMatter: { mode: 'reuse', ref: other.id },
+        },
       },
     ];
   if (
@@ -93,9 +84,8 @@ export function selectionOperators(
   )
     return [
       {
-        name: 'bind_boundary_role',
-        evidenceRef: evidence.id,
-        boundaryRoleRef: other.id,
+        operator: 'bind_boundary_role',
+        input: { evidenceRef: evidence.id, boundaryRoleRef: other.id },
       },
     ];
   if (
@@ -120,9 +110,12 @@ export function selectionOperators(
     );
   const candidates: SelectionOperator[] = [
     {
-      name: 'roleify_and_invert_dependency',
-      targetConfirmationRef: existing?.sourceRef ?? first.id,
-      providerConfirmationRef: existing?.targetRef ?? second.id,
+      operator: 'roleify_and_invert_dependency',
+      input: {
+        targetConfirmationRef: existing?.sourceRef ?? first.id,
+        providerConfirmationRef: existing?.targetRef ?? second.id,
+        socket: { mode: 'auto' },
+      },
     },
   ];
   if (
@@ -133,9 +126,8 @@ export function selectionOperators(
       )
   )
     candidates.push({
-      name: 'link_cross_context_evidence',
-      sourceRef: first.id,
-      targetRef: second.id,
+      operator: 'link_cross_context_evidence',
+      input: { sourceRef: first.id, targetRef: second.id },
     });
   return candidates;
 }

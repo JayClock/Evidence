@@ -2,149 +2,120 @@ import { describe, expect, it, vi } from 'vitest';
 import {
   createModelSession,
   primaryNodeIdOf,
-  deleteRelationshipMutator,
-  ModelSessionValidationError,
-  addAttributeMutator,
-  deleteEntityMutator,
-  removeAttributeMutator,
-  updateEntityMutator,
+  prepareCommittedTransaction,
+  type ModelSession,
   type ModelSessionEvent,
+  type DualOperatorCommand,
 } from '../index.js';
 import { createProcurementModel } from '../testing/modelFixture.js';
 
-const base = () => createProcurementModel();
-const session = (options = {}) =>
-  createModelSession({ document: base(), ...options });
+const session = (historyLimit?: number) =>
+  createModelSession({ document: createProcurementModel(), historyLimit });
+const rename = (
+  subject: ModelSession,
+  value: string,
+  entityId = 'context.procurement',
+) =>
+  subject.dispatch({
+    operator: 'rename_entity',
+    input: { entityId, field: 'label', value },
+  });
+const remove = (subject: ModelSession, ...entityIds: string[]) =>
+  subject.dispatch({
+    operator: 'delete_entities',
+    input: { entityIds, cascade: true },
+  });
 
-describe('mutate', () => {
-  it('updates a document immutably, invalidates the cached graph and emits labels and affected ids', () => {
+describe('operator dispatch', () => {
+  it('updates immutably and emits semantic metadata for commit, undo and redo', () => {
     const subject = session();
     const before = subject.getDocument();
     const graph = subject.getGraph();
-    expect(subject.getGraph()).toBe(graph);
-    const listener = vi.fn();
-    subject.subscribe(listener);
-    const result = subject.mutate(
-      (draft) =>
-        updateEntityMutator(draft, 'request.payment', { label: '付款申请' }),
-      'update-entity',
+    const changes: ModelSessionEvent[] = [];
+    subject.subscribe((event) => changes.push(event));
+    const { document, transaction } = rename(
+      subject,
+      '付款申请',
+      'request.payment',
     );
-    expect(result.label).toBe('付款申请');
-    expect(
-      before.entities.find((entity) => entity.id === 'request.payment')?.label,
-    ).not.toBe('付款申请');
     expect(subject.getGraph()).not.toBe(graph);
-    expect(subject.getDocument().entities[0]).toBe(before.entities[0]);
-    expect(listener.mock.calls.map(([event]) => event)).toEqual([
-      {
-        type: 'document-changed',
-        commands: ['update-entity'],
-        affectedIds: ['request.payment'],
-      },
-      { type: 'history-changed', canUndo: true, canRedo: false },
-    ]);
-  });
-
-  it('snapshots nested draft results instead of leaking revoked proxies', () => {
-    const subject = session();
-    const result = subject.mutate((draft) => {
-      draft.entities[0].label = '新名称';
-      return { entity: draft.entities[0], entities: [draft.entities[1]] };
+    expect(subject.getDocument()).toBe(document);
+    expect(document.entities[0]).toBe(before.entities[0]);
+    expect(transaction).toMatchObject({
+      operator: 'rename_entity',
+      source: 'ui',
+      rationale: '修改对象业务名',
+      affectedIds: ['request.payment'],
+      createdIds: [],
     });
-    expect(result.entity.label).toBe('新名称');
-    expect(JSON.stringify(result)).toContain('新名称');
-  });
-
-  it('treats a closure with several writes as one undo step', () => {
-    const subject = session();
-    const before = subject.getDocument();
-    subject.mutate((draft) => {
-      updateEntityMutator(draft, 'request.payment', { label: 'A' });
-      updateEntityMutator(draft, 'confirmation.payment', { label: 'B' });
-    }, 'pair-labels');
-    const after = subject.getDocument();
     expect(subject.undo()).toBe(true);
     expect(subject.getDocument()).toStrictEqual(before);
-    expect(subject.canUndo()).toBe(false);
     expect(subject.redo()).toBe(true);
-    expect(subject.getDocument()).toStrictEqual(after);
-    expect(subject.redo()).toBe(false);
+    expect(subject.getDocument()).toStrictEqual(document);
+    expect(changes.filter(({ type }) => type === 'document-changed')).toEqual(
+      ['commit', 'undo', 'redo'].map((action) => ({
+        type: 'document-changed',
+        action,
+        transaction,
+      })),
+    );
   });
 
-  it('ignores no-ops without events, graph invalidation or redo loss', () => {
+  it('rejects server-only, invalid and guarded commands without changing state', () => {
     const subject = session();
-    subject.mutate((draft) => {
-      draft.entities[0].label = 'changed';
-    });
+    subject.select('request.payment');
+    rename(subject, 'changed');
     subject.undo();
     const before = subject.getDocument();
     const graph = subject.getGraph();
     const listener = vi.fn();
     subject.subscribe(listener);
-    expect(subject.mutate(() => 42)).toBe(42);
-    subject.mutate((draft) => {
-      draft.entities[0].label = before.entities[0].label;
-    });
+    const aiOnly = {
+      operator: 'batch_add_evidence_stubs',
+      input: { evidences: [] },
+    } as const;
+    // @ts-expect-error AI-only commands are excluded from the UI command union.
+    const forbidden: DualOperatorCommand = aiOnly;
+    expect(() => subject.dispatch(forbidden)).toThrow(
+      expect.objectContaining({ code: 'operator.channelForbidden' }),
+    );
+    expect(() => rename(subject, ' ')).toThrow('请填写业务名称');
+    expect(() => remove(subject, 'request.payment', 'role.buyer')).toThrow(
+      /referenced/,
+    );
+    expect(subject.getDocument()).toBe(before);
+    expect(subject.getGraph()).toBe(graph);
+    expect(subject.canRedo()).toBe(true);
+    expect(primaryNodeIdOf(subject.getSelection())).toBe('request.payment');
+    expect(listener).not.toHaveBeenCalled();
+  });
+
+  it('does not record no-op edits or invalidate the graph', () => {
+    const subject = session();
+    rename(subject, 'changed');
+    subject.undo();
+    const before = subject.getDocument();
+    const graph = subject.getGraph();
+    const listener = vi.fn();
+    const unsubscribe = subject.subscribe(listener);
+    expect(rename(subject, before.entities[0].label).transaction).toBeNull();
     expect(subject.getDocument()).toBe(before);
     expect(subject.getGraph()).toBe(graph);
     expect(subject.canRedo()).toBe(true);
     expect(listener).not.toHaveBeenCalled();
-  });
-
-  it('rolls back recipe exceptions without changing state, selection, history, graph or events', () => {
-    const subject = session();
-    subject.select('request.payment');
-    const before = subject.getDocument();
-    const graph = subject.getGraph();
-    const listener = vi.fn();
-    subject.subscribe(listener);
-    expect(() =>
-      subject.mutate((draft) => {
-        updateEntityMutator(draft, 'request.payment', { label: 'A' });
-        updateEntityMutator(draft, 'request.ghost', { label: 'B' });
-      }),
-    ).toThrow(/unknown entity/);
-    expect(subject.getDocument()).toBe(before);
-    expect(subject.getGraph()).toBe(graph);
-    expect(primaryNodeIdOf(subject.getSelection())).toBe('request.payment');
-    expect(subject.canUndo()).toBe(false);
-    expect(listener).not.toHaveBeenCalled();
-  });
-
-  it('unsubscribe stops notifications', () => {
-    const subject = session();
-    const listener = vi.fn();
-    const unsubscribe = subject.subscribe(listener);
     unsubscribe();
-    subject.mutate((draft) => {
-      draft.entities[0].label = 'changed';
-    });
+    rename(subject, 'new branch');
+    expect(subject.canRedo()).toBe(false);
     expect(listener).not.toHaveBeenCalled();
   });
 });
 
 describe('undo and redo', () => {
-  it('returns false on empty history and clears redo after a new edit', () => {
-    const subject = session();
+  it.each([1, 3, 100])('caps history at %i steps', (historyLimit) => {
+    const subject = session(historyLimit);
     expect(subject.undo()).toBe(false);
     expect(subject.redo()).toBe(false);
-    subject.mutate((draft) => {
-      draft.entities[0].label = 'A';
-    });
-    subject.undo();
-    subject.mutate((draft) => {
-      draft.entities[0].label = 'B';
-    });
-    expect(subject.canRedo()).toBe(false);
-  });
-
-  it.each([1, 3, 100])('caps history at %i steps', (historyLimit) => {
-    const subject = session({ historyLimit });
-    for (let i = 0; i < historyLimit + 2; i++) {
-      subject.mutate((draft) => {
-        draft.entities[0].label = String(i);
-      });
-    }
+    for (let i = 0; i < historyLimit + 2; i++) rename(subject, String(i));
     for (let i = 0; i < historyLimit; i++) expect(subject.undo()).toBe(true);
     expect(subject.getDocument().entities[0].label).toBe('1');
     expect(subject.undo()).toBe(false);
@@ -152,125 +123,58 @@ describe('undo and redo', () => {
     expect(subject.redo()).toBe(false);
   });
 
-  it('round-trips cascading deletion and reports deleted ids, not just shifted indices', () => {
+  it('round-trips cascading deletion and reports deleted IDs and affected endpoints', () => {
     const subject = session();
     const before = subject.getDocument();
-    const listener = vi.fn();
-    subject.subscribe(listener);
-    subject.mutate(
-      (draft) =>
-        deleteEntityMutator(draft, 'request.payment', { cascade: true }),
-      'delete-entity',
-    );
-    const event = listener.mock.calls[0][0] as Extract<
-      ModelSessionEvent,
-      { type: 'document-changed' }
-    >;
-    expect(event.affectedIds).toContain('request.payment');
-    expect(event.affectedIds).toContain('rule.payment-completed');
-    expect(event.affectedIds).not.toContain('thing.product');
-    const after = subject.getDocument();
+    const { transaction, document: after } = remove(subject, 'request.payment');
+    expect(transaction?.affectedIds).toContain('request.payment');
+    expect(transaction?.affectedIds).toContain('rule.payment-completed');
+    expect(transaction?.affectedIds).not.toContain('thing.product');
     subject.undo();
     expect(subject.getDocument()).toStrictEqual(before);
     subject.redo();
     expect(subject.getDocument()).toStrictEqual(after);
   });
 
-  it('round-trips absent optional fields and original attribute order', () => {
+  it('replays a committed external transaction while local writes are locked', () => {
     const subject = session();
     const before = subject.getDocument();
-    subject.mutate((draft) => {
-      updateEntityMutator(draft, 'thing.product', { notes: 'memo' });
-      addAttributeMutator(
-        draft,
-        'thing.product',
-        {
-          name: 'memo',
-          label: '备注',
-          meaning: '用户填写',
-          valueType: 'string',
-        },
-        0,
-      );
-    });
-    subject.undo();
-    expect(subject.getDocument()).toStrictEqual(before);
-  });
-});
-
-describe('static validation', () => {
-  it('rejects mutations and patch batches atomically while preserving redo', () => {
-    const subject = session({ validateOnDispatch: true });
-    subject.mutate((draft) => {
-      draft.entities[0].label = 'A';
-    });
-    subject.undo();
-    const before = subject.getDocument();
+    const { document: afterUi } = rename(subject, '新采购合同');
+    const unlock = subject.lockDocument();
+    const { transaction, document: afterMcp } = prepareCommittedTransaction(
+      afterUi,
+      {
+        operator: 'apply_model_patch',
+        rationale: '外部改名',
+        patches: [{ op: 'replace', path: '/manifest/name', value: '外部名称' }],
+      },
+      'mcp',
+    );
+    if (!transaction) throw new Error('Expected a transaction');
     const listener = vi.fn();
     subject.subscribe(listener);
-    expect(() =>
-      subject.mutate((draft) => {
-        draft.relationships[0].targetRef = 'entity.ghost';
-      }),
-    ).toThrow(ModelSessionValidationError);
-    expect(() =>
-      subject.applyPatchBatch([
-        {
-          op: 'replace',
-          path: '/relationships/0/targetRef',
-          value: 'entity.ghost',
-        },
-      ]),
-    ).toThrow(ModelSessionValidationError);
-    expect(subject.getDocument()).toBe(before);
-    expect(subject.canRedo()).toBe(true);
-    expect(listener).not.toHaveBeenCalled();
-  });
-
-  it('permits progressive edits by default and exposes their diagnostics', () => {
-    const subject = session();
-    subject.mutate((draft) => {
-      draft.relationships[0].targetRef = 'entity.ghost';
+    expect(() => rename(subject, '不能写入')).toThrow('AI 正在编辑');
+    subject.applyCommittedTransaction(transaction);
+    expect(listener.mock.calls[0][0]).toEqual({
+      type: 'document-changed',
+      action: 'commit',
+      transaction,
     });
-    expect(subject.validate().valid).toBe(false);
-    subject.undo();
-    expect(subject.validate().valid).toBe(true);
+    expect(subject.getDocument()).toEqual(afterMcp);
+    expect(subject.undo()).toBe(false);
+    unlock();
+    expect(subject.undo()).toBe(true);
+    expect(subject.getDocument()).toStrictEqual(afterUi);
+    expect(subject.undo()).toBe(true);
+    expect(subject.getDocument()).toStrictEqual(before);
+    expect(subject.redo()).toBe(true);
+    expect(subject.redo()).toBe(true);
+    expect(subject.getDocument()).toStrictEqual(afterMcp);
   });
 });
 
-describe('selection and replacement', () => {
-  it('keeps selection outside history and clears removed entities and attributes', () => {
-    const subject = session();
-    subject.select('thing.product');
-    subject.selectAttribute('contract.procurement', 'total_minor_units');
-    expect(subject.canUndo()).toBe(false);
-    subject.mutate((draft) =>
-      removeAttributeMutator(
-        draft,
-        'contract.procurement',
-        'total_minor_units',
-        { cascade: true },
-      ),
-    );
-    expect(subject.getSelection()).toEqual({
-      kind: 'entities',
-      primaryId: 'contract.procurement',
-      nodeIds: ['contract.procurement'],
-      attributeName: null,
-    });
-    subject.select('request.payment');
-    subject.mutate((draft) =>
-      deleteEntityMutator(draft, 'request.payment', { cascade: true }),
-    );
-    expect(subject.getSelection()).toEqual({
-      kind: 'none',
-    });
-    subject.undo();
-    expect(primaryNodeIdOf(subject.getSelection())).toBe(null);
-    subject.clearSelection();
-  });
-
-  it('preserves selection order, prunes a deleted primary and never restores deleted focus on undo', () => {
+describe('selection and reload', () => {
+  it('prunes the selected primary without restoring deleted focus on undo', () => {
     const subject = session();
     subject.selectNodes(
       ['thing.product', 'request.payment', 'thing.product', 'missing'],
@@ -280,9 +184,8 @@ describe('selection and replacement', () => {
       primaryId: 'request.payment',
       nodeIds: ['thing.product', 'request.payment'],
     });
-    subject.mutate((draft) =>
-      deleteEntityMutator(draft, 'request.payment', { cascade: true }),
-    );
+    expect(subject.canUndo()).toBe(false);
+    remove(subject, 'request.payment');
     expect(subject.getSelection()).toMatchObject({
       primaryId: 'thing.product',
       nodeIds: ['thing.product'],
@@ -294,39 +197,36 @@ describe('selection and replacement', () => {
     expect(subject.getSelection()).toEqual({ kind: 'none' });
   });
 
-  it('clears a selected relationship on deletion and rolls back a blocked cascade as one unit', () => {
+  it('clears a selected relationship when the operator removes it', () => {
     const subject = session();
-    const edge = subject.getDocument().relationships[0].id;
-    subject.selectEdge(edge);
+    const relationshipId = subject.getDocument().relationships[0].id;
+    subject.selectEdge(relationshipId);
     expect(subject.getSelection()).toEqual({
       kind: 'relationship',
-      edgeId: edge,
+      edgeId: relationshipId,
     });
-    const before = subject.getDocument();
-    expect(() =>
-      subject.mutate((draft) => {
-        deleteRelationshipMutator(draft, edge);
-        deleteEntityMutator(draft, 'role.buyer', { cascade: true });
-      }),
-    ).toThrow(/referenced/);
-    expect(subject.getDocument()).toBe(before);
-    expect(subject.canUndo()).toBe(false);
-    subject.mutate((draft) => deleteRelationshipMutator(draft, edge));
+    subject.dispatch({
+      operator: 'delete_relationship',
+      input: { relationshipId },
+    });
     expect(subject.getSelection()).toEqual({ kind: 'none' });
   });
 
-  it('records replacements in history unless reloading with resetHistory', () => {
+  it('adopts externally reloaded documents and discards the old history', () => {
     const subject = session();
     const before = subject.getDocument();
-    const replacement = base();
-    replacement.manifest.name = 'Replacement';
-    subject.replaceDocument(replacement);
-    expect(subject.undo()).toBe(true);
-    expect(subject.getDocument()).toStrictEqual(before);
-    expect(subject.redo()).toBe(true);
-    expect(subject.getDocument()).toStrictEqual(replacement);
-    subject.replaceDocument(before, { resetHistory: true });
+    rename(subject, 'first');
+    rename(subject, 'second');
+    subject.undo();
+    const listener = vi.fn();
+    subject.subscribe(listener);
+    subject.reloadDocument(before);
+    expect(subject.getDocument()).toBe(before);
     expect(subject.canUndo()).toBe(false);
     expect(subject.canRedo()).toBe(false);
+    expect(listener.mock.calls[0][0]).toEqual({
+      type: 'document-changed',
+      action: 'reload',
+    });
   });
 });

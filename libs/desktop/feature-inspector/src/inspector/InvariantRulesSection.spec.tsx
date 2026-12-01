@@ -1,9 +1,6 @@
 import { render, screen } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
-import {
-  createModelSession,
-  updateRuleMutator,
-} from '@evidence-poc/evidence-model-core';
+import { createModelSession } from '@evidence-poc/evidence-model-core';
 import { createDesktopFixture } from '@evidence-poc/desktop-testing';
 
 import { RightInspector } from '../RightInspector';
@@ -73,9 +70,15 @@ describe('entity invariants', () => {
       screen.queryByRole('button', { name: /编辑 CEL|应用 CEL/ }),
     ).toBeNull();
 
-    session.mutate((draft) =>
-      updateRuleMutator(draft, id, { expression: 'contract.quantity > 2' }),
-    );
+    const before = session.getDocument();
+    session.reloadDocument({
+      ...before,
+      rules: before.rules.map((rule) =>
+        rule.id === id
+          ? { ...rule, expression: 'contract.quantity > 2' }
+          : rule,
+      ),
+    });
     select();
     expect(viewer).toHaveTextContent('contract.quantity > 2');
   });

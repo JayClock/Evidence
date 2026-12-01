@@ -4,10 +4,7 @@ import type {
   FlowSimulationSnapshot,
 } from '@evidence-poc/evidence-canvas-interaction';
 import type { FlowPlaybackControls } from '@evidence-poc/desktop-feature-canvas';
-import {
-  isBusinessStory,
-  recordBreachOutcomeMutator,
-} from '@evidence-poc/evidence-model-core';
+import { isBusinessStory } from '@evidence-poc/evidence-model-core';
 import { useStoryPlayback } from '@evidence-poc/desktop-feature-story';
 import type { EditorSessionState } from '../../state/useEditorSession';
 import type { EditorSurfaces } from './useEditorSurfaces';
@@ -66,22 +63,21 @@ export const useEditorPlayback = (
       agent.running || patchReview.review || externalConflict
         ? undefined
         : (input, before) => {
+            if (patchReview.hasPending())
+              throw new Error('请先完成当前修改复核。');
             if (state.session.getDocument() !== before)
               throw new Error('模型已变化，请重新推演后再提交。');
-            const rationale = `${input.outcome.kind === 'compensation_pair' ? '约定履约补救' : '启动终极救济'} · ${input.condition}`;
-            state.session.mutate(
-              (draft) => recordBreachOutcomeMutator(draft, input),
-              rationale,
-            );
-            const after = state.session.getDocument();
-            recordPatch({
-              source: 'story',
-              rationale,
-              commands: ['record_breach_outcome'],
-              before,
-              after,
-              focusNodeId: input.requestRef,
+            const { transaction, document: after } = state.session.dispatch({
+              operator: 'record_breach_outcome',
+              input,
             });
+            if (transaction)
+              recordPatch({
+                transaction,
+                before,
+                after,
+                focusNodeId: input.requestRef,
+              });
             return after;
           },
   });

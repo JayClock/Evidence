@@ -5,11 +5,13 @@ import {
 } from '@evidence-poc/evidence-schema';
 import {
   applyModelPatches,
-  createModelPatch,
+  executeOperator,
+  prepareCommittedTransaction,
+  type ModelSession,
   createModelSession,
-  introduceFulfillmentPairMutator,
-  toJsonPatches,
 } from '../index.js';
+import { toJsonPatches } from './jsonPatches.js';
+import { runMutation } from '../testing/runMutation.js';
 import {
   createPaymentStory,
   createProcurementModel,
@@ -18,11 +20,25 @@ import {
 const base = () => createProcurementModel();
 const subject = () => createModelSession({ document: base() });
 
+const replay = (
+  session: ModelSession,
+  patches: readonly JsonPatchOperation[],
+  rationale = '测试 RFC 6902',
+) => {
+  const { transaction } = prepareCommittedTransaction(
+    session.getDocument(),
+    { operator: 'apply_model_patch', rationale, patches },
+    'agent',
+  );
+  if (transaction) session.applyCommittedTransaction(transaction);
+};
+
 describe('RFC 6902 patch transactions', () => {
   it('supports all six operations as one reversible batch', () => {
     const session = subject();
     const before = session.getDocument();
-    session.applyPatchBatch(
+    replay(
+      session,
       [
         { op: 'test', path: '/entities/0/id', value: 'context.procurement' },
         { op: 'add', path: '/entities/0/notes', value: 'added' },
@@ -47,7 +63,7 @@ describe('RFC 6902 patch transactions', () => {
   it('inserts, appends, copies and moves array entries using their evolving indices', () => {
     const session = subject();
     const before = session.getDocument();
-    session.applyPatchBatch([
+    replay(session, [
       { op: 'add', path: '/entities/0/rootRefs/0', value: 'thing.product' },
       { op: 'add', path: '/entities/0/rootRefs/-', value: 'role.buyer' },
       {
@@ -82,13 +98,11 @@ describe('RFC 6902 patch transactions', () => {
       name: 'Auditor',
       label: '审计员',
     };
-    session.applyPatchBatch([
-      { op: 'add', path: '/entities/-', value: entity },
-    ]);
+    replay(session, [{ op: 'add', path: '/entities/-', value: entity }]);
     expect(Object.isFrozen(entity)).toBe(false);
     entity.label = 'caller changed';
     expect(session.getDocument().entities.at(-1)?.label).toBe('审计员');
-    session.applyPatchBatch([
+    replay(session, [
       {
         op: 'copy',
         from: '/entities/0/rootRefs',
@@ -110,7 +124,7 @@ describe('RFC 6902 patch transactions', () => {
     const session = subject();
     const story = createPaymentStory();
     story.steps[0].values = { 'a/b~c': { '0': 'old' }, '': true };
-    session.applyPatchBatch([
+    replay(session, [
       { op: 'add', path: '/stories/-', value: story },
       {
         op: 'replace',
@@ -130,7 +144,7 @@ describe('RFC 6902 patch transactions', () => {
     const before = session.getDocument();
     const replacement = base();
     replacement.manifest.name = 'Replacement';
-    session.applyPatchBatch([
+    replay(session, [
       { op: 'replace', path: '/entities/0/label', value: 'discarded' },
       { op: 'replace', path: '', value: replacement },
       { op: 'add', path: '/readme', value: 'new root' },
@@ -145,16 +159,21 @@ describe('RFC 6902 patch transactions', () => {
 
   it('treats successful test-only and empty batches as no-ops, retaining redo and cached graph', () => {
     const session = subject();
-    session.mutate((draft) => {
-      draft.entities[0].label = 'changed';
+    session.dispatch({
+      operator: 'rename_entity',
+      input: {
+        entityId: 'context.procurement',
+        field: 'label',
+        value: 'changed',
+      },
     });
     session.undo();
     const before = session.getDocument();
     const graph = session.getGraph();
     const listener = vi.fn();
     session.subscribe(listener);
-    session.applyPatchBatch([]);
-    session.applyPatchBatch([{ op: 'test', path: '', value: before }]);
+    expect(applyModelPatches(before, [])).toBe(before);
+    replay(session, [{ op: 'test', path: '', value: before }]);
     expect(session.getDocument()).toBe(before);
     expect(session.getGraph()).toBe(graph);
     expect(session.canRedo()).toBe(true);
@@ -174,8 +193,13 @@ describe('RFC 6902 patch transactions', () => {
     'rejects invalid batches atomically: %j',
     (operation) => {
       const session = subject();
-      session.mutate((draft) => {
-        draft.entities[0].label = 'edited';
+      session.dispatch({
+        operator: 'rename_entity',
+        input: {
+          entityId: 'context.procurement',
+          field: 'label',
+          value: 'edited',
+        },
       });
       session.undo();
       const before = session.getDocument();
@@ -183,7 +207,7 @@ describe('RFC 6902 patch transactions', () => {
       const listener = vi.fn();
       session.subscribe(listener);
       expect(() =>
-        session.applyPatchBatch([
+        replay(session, [
           { op: 'replace', path: '/entities/0/label', value: 'must roll back' },
           operation,
         ]),
@@ -236,23 +260,23 @@ describe('RFC 6902 patch transactions', () => {
 describe('operator patch generation and preview', () => {
   it('generates serializable standard patches that reproduce a domain operator in a remote session', () => {
     const document = base();
+    document.entities.push({
+      type: 'entity',
+      category: 'role',
+      kind: 'context',
+      id: 'role.transport',
+      contextRef: 'context.procurement',
+      name: 'Transport',
+      label: '运输',
+    });
     const snapshot = structuredClone(document);
-    const patch = createModelPatch(document, (draft) =>
-      introduceFulfillmentPairMutator(draft, {
-        contextRef: 'context.procurement',
-        request: {
-          id: 'request.refund',
-          name: 'Refund Request',
-          label: '退款请求',
-          responsibleRoleRef: 'role.buyer',
-        },
-        confirmation: {
-          id: 'confirmation.refund',
-          name: 'Refund Confirmation',
-          label: '退款确认',
-          responsibleRoleRef: 'role.seller',
-        },
-      }),
+    const patch = executeOperator(
+      document,
+      {
+        operator: 'expand_context_role',
+        input: { contextRoleId: 'role.transport' },
+      },
+      { source: 'agent' },
     );
     expect(document).toStrictEqual(snapshot);
     expect(
@@ -261,12 +285,19 @@ describe('operator patch generation and preview', () => {
     ).toBe(true);
     const preview = applyModelPatches(document, patch.patches);
     const remote = createModelSession({ document });
-    remote.applyPatchBatch(patch.patches);
+    const { transaction } = prepareCommittedTransaction(
+      document,
+      {
+        operator: patch.operator,
+        rationale: patch.rationale,
+        patches: [{ op: 'test', path: '', value: document }, ...patch.patches],
+      },
+      'agent',
+    );
+    if (!transaction) throw new Error('Expected a transaction');
+    remote.applyCommittedTransaction(transaction);
     expect(remote.getDocument()).toStrictEqual(preview);
-    expect(patch.result.createdIds).toEqual([
-      'request.refund',
-      'confirmation.refund',
-    ]);
+    expect(transaction.createdIds).toEqual(patch.createdIds);
     remote.undo();
     expect(remote.getDocument()).toStrictEqual(snapshot);
   });
@@ -276,10 +307,10 @@ describe('operator patch generation and preview', () => {
       toJsonPatches([{ op: 'add', path: ['a/b', '~', 0], value: null }]),
     ).toEqual([{ op: 'add', path: '/a~1b/~0/0', value: null }]);
     const document = base();
-    const patch = createModelPatch(document, (draft) => ({
+    const patch = runMutation(document, (draft) => ({
       context: draft.entities[0],
     }));
     expect(patch.result.context.id).toBe('context.procurement');
-    expect(patch.patches).toEqual([]);
+    expect(patch.document).toBe(document);
   });
 });

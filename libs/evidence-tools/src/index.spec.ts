@@ -33,7 +33,6 @@ const payment = {
 const setup = (document = createEmptyDomainModel()) => {
   const session = createModelSession({
     document,
-    validateOnDispatch: true,
   });
   const loadDocument = vi.fn(async () => session.getDocument());
   const applyModelPatch = vi.fn(
@@ -44,12 +43,7 @@ const setup = (document = createEmptyDomainModel()) => {
           patch,
           'agent',
         );
-        if (transaction)
-          session.applyCommittedPatch(
-            transaction.patches,
-            transaction.inversePatches,
-            transaction.rationale,
-          );
+        if (transaction) session.applyCommittedTransaction(transaction);
         return {
           success: true,
           appliedCommands: transaction ? [transaction.operator] : [],
@@ -210,26 +204,18 @@ describe('shared model tool registry', () => {
   });
 
   it('scans the current model read-only and can recheck one finding', async () => {
-    const { session, tool, applyModelPatch } = setup();
-    const scan = tool(names.scanModelHealth);
     const id = 'request.payment';
-    session.applyPatchBatch(
-      [
-        {
-          op: 'add',
-          path: '/entities/-',
-          value: {
-            type: 'entity',
-            category: 'evidence',
-            kind: 'fulfillment_request',
-            id,
-            name: 'Payment Request',
-            label: '付款请求',
-          },
-        },
-      ],
-      '建立付款请求',
-    );
+    const document = createEmptyDomainModel();
+    document.entities.push({
+      type: 'entity',
+      category: 'evidence',
+      kind: 'fulfillment_request',
+      id,
+      name: 'Payment Request',
+      label: '付款请求',
+    });
+    const { session, tool, applyModelPatch } = setup(document);
+    const scan = tool(names.scanModelHealth);
     const result = await scan.run({ limit: 1 });
     expect(result.value).toMatchObject({
       totalIssueCount: 3,
@@ -242,7 +228,10 @@ describe('shared model tool registry', () => {
       matchedIssueCount: 1,
       issues: [{ code: 'temporal_semantic_mismatch' }],
     });
-    session.undo();
+    session.dispatch({
+      operator: 'delete_entities',
+      input: { entityIds: [id] },
+    });
     expect(
       (await scan.run({ issueId: `vacant_responsibility:${id}` })).value,
     ).toMatchObject({
@@ -273,35 +262,34 @@ describe('shared model tool registry', () => {
   });
 
   it('records channel responses and subject/party links through the shared registry', async () => {
-    const { tool, session, applyModelPatch } = setup();
-    session.mutate((draft) => {
-      draft.entities.push(
-        {
-          type: 'entity',
-          category: 'context',
-          kind: 'contract',
-          id: 'context.sale',
-          name: 'Trade',
-          label: '买卖',
-        },
-        {
-          type: 'entity',
-          category: 'context',
-          kind: 'domain',
-          id: 'context.catalog',
-          name: 'Catalog',
-          label: '目录',
-        },
-        {
-          type: 'entity',
-          category: 'participant',
-          kind: 'party',
-          id: 'party.buyer',
-          name: 'Buyer',
-          label: '买家',
-        },
-      );
-    }, '准备上下文');
+    const document = createEmptyDomainModel();
+    document.entities.push(
+      {
+        type: 'entity',
+        category: 'context',
+        kind: 'contract',
+        id: 'context.sale',
+        name: 'Trade',
+        label: '买卖',
+      },
+      {
+        type: 'entity',
+        category: 'context',
+        kind: 'domain',
+        id: 'context.catalog',
+        name: 'Catalog',
+        label: '目录',
+      },
+      {
+        type: 'entity',
+        category: 'participant',
+        kind: 'party',
+        id: 'party.buyer',
+        name: 'Buyer',
+        label: '买家',
+      },
+    );
+    const { tool, session, applyModelPatch } = setup(document);
     const run = async (name: string, input: unknown) =>
       expect((await tool(name).run(input)).isError).toBeUndefined();
     await run('batch_add_evidence_stubs', {
@@ -511,17 +499,16 @@ describe('shared model tool registry', () => {
   });
 
   it('can explore a known request before a confirmation is modeled', async () => {
-    const { tool, session, applyModelPatch } = setup();
-    session.mutate((draft) => {
-      draft.entities.push({
-        type: 'entity',
-        category: 'evidence',
-        kind: 'fulfillment_request',
-        id: 'request.delivery',
-        name: 'Delivery Request',
-        label: '交货请求',
-      });
-    }, '已有请求');
+    const document = createEmptyDomainModel();
+    document.entities.push({
+      type: 'entity',
+      category: 'evidence',
+      kind: 'fulfillment_request',
+      id: 'request.delivery',
+      name: 'Delivery Request',
+      label: '交货请求',
+    });
+    const { tool, applyModelPatch } = setup(document);
     const probe = tool(names.inspectFulfillmentRequest);
     expect(await probe.run({ requestRef: 'request.delivery' })).toMatchObject({
       value: {
@@ -536,7 +523,16 @@ describe('shared model tool registry', () => {
   });
 
   it('does not write a partially invalid batch or overwrite a stale host snapshot', async () => {
-    const { tool, session, applyModelPatch } = setup();
+    const document = createEmptyDomainModel();
+    document.entities.push({
+      type: 'entity',
+      category: 'participant',
+      kind: 'party',
+      id: 'party.existing',
+      name: 'Existing Participant',
+      label: '既有参与方',
+    });
+    const { tool, session, applyModelPatch } = setup(document);
     const refused = await tool('batch_add_evidence_stubs').run({
       evidences: [payment, payment],
     });
@@ -544,8 +540,13 @@ describe('shared model tool registry', () => {
     expect(applyModelPatch).not.toHaveBeenCalled();
     const persist = applyModelPatch.getMockImplementation()!;
     applyModelPatch.mockImplementationOnce(async (patch) => {
-      session.mutate((draft) => {
-        draft.manifest.name = '手工修改';
+      session.dispatch({
+        operator: 'rename_entity',
+        input: {
+          entityId: 'party.existing',
+          field: 'label',
+          value: '手工修改',
+        },
       });
       return persist(patch);
     });
@@ -553,42 +554,42 @@ describe('shared model tool registry', () => {
       evidences: [payment],
     });
     expect(rejected.isError).toBe(true);
-    expect(session.getDocument().entities).toEqual([]);
-    expect(session.getDocument().manifest.name).toBe('手工修改');
+    expect(session.getDocument().entities.map(({ label }) => label)).toEqual([
+      '手工修改',
+    ]);
   });
 });
 
 it('applies story tools through the host patch and history boundary', async () => {
-  const { session, tool } = setup();
-  session.mutate((d) => {
-    d.entities.push(
-      {
-        type: 'entity',
-        category: 'context',
-        kind: 'contract',
-        id: 'context.work',
-        name: 'Work',
-        label: '工作',
-      },
-      {
-        type: 'entity',
-        category: 'role',
-        kind: 'party',
-        id: 'role.owner',
-        name: 'Agent',
-        label: '经办方',
-        contextRef: 'context.work',
-      },
-      {
-        type: 'entity',
-        category: 'evidence',
-        kind: 'other_evidence',
-        id: 'evidence.receipt',
-        name: 'Receipt',
-        label: '回执',
-      },
-    );
-  });
+  const document = createEmptyDomainModel();
+  document.entities.push(
+    {
+      type: 'entity',
+      category: 'context',
+      kind: 'contract',
+      id: 'context.work',
+      name: 'Work',
+      label: '工作',
+    },
+    {
+      type: 'entity',
+      category: 'role',
+      kind: 'party',
+      id: 'role.owner',
+      name: 'Agent',
+      label: '经办方',
+      contextRef: 'context.work',
+    },
+    {
+      type: 'entity',
+      category: 'evidence',
+      kind: 'other_evidence',
+      id: 'evidence.receipt',
+      name: 'Receipt',
+      label: '回执',
+    },
+  );
+  const { session, tool } = setup(document);
   const step = {
     id: 'record',
     sequence: 1,

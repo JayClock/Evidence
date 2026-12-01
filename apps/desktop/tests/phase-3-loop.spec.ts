@@ -11,7 +11,10 @@ import {
   type EvidenceAgentSession,
   type EvidenceAgentSessionOptions,
 } from '@evidence-poc/evidence-agent';
-import { createModelSession } from '@evidence-poc/evidence-model-core';
+import {
+  MODEL_OPERATORS,
+  createModelSession,
+} from '@evidence-poc/evidence-model-core';
 import { readModelDirectory } from '@evidence-poc/evidence-model-io';
 import type { EntityAST } from '@evidence-poc/evidence-schema';
 
@@ -155,27 +158,9 @@ describe('phase 3 control loop', () => {
     expect([...tools.keys()]).toEqual([
       'inspect_context_map_topology',
       'apply_model_patch',
-      'create_story',
-      'upsert_story_step',
-      'fork_story',
-      'delete_story',
-      'batch_add_evidence_stubs',
-      'split_evidence_to_pair',
-      'link_proposal_to_rfp',
-      'identify_subject_matter',
-      'bind_party_role',
-      'expand_context_role',
-      'update_relationship_cardinality',
-      'rebind_responsible_role',
-      'link_cross_context_evidence',
-      'bind_boundary_role',
-      'bind_key_data_source',
-      'assign_fulfillment_context',
       'inspect_fulfillment_request',
-      'record_breach_outcome',
-      'roleify_and_invert_dependency',
-      'isolate_domain_calculator',
       'scan_model_health',
+      ...Object.keys(MODEL_OPERATORS),
       'get_api_diff',
       'sync_api_projection',
       'run_sensors',
@@ -197,7 +182,7 @@ describe('phase 3 control loop', () => {
     expect(applied).toHaveLength(1);
     const [tx] = applied;
     if (!tx) throw new Error('Expected a committed transaction');
-    session.applyCommittedPatch(tx.patches, tx.inversePatches, tx.rationale);
+    session.applyCommittedTransaction(tx);
     expect(
       session.getDocument().entities.some((e) => e.id === auditor.id),
     ).toBe(true);

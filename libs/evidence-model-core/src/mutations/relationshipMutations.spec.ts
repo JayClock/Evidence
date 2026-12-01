@@ -1,5 +1,4 @@
-import { runMutation } from '../testing/runMutation.js';
-import type { ModelRecipe } from '../session/types.js';
+import { runMutation, type MutationRecipe } from '../testing/runMutation.js';
 import { describe, expect, it } from 'vitest';
 
 import {
@@ -10,8 +9,8 @@ import {
 import {
   createRelationshipMutator,
   deleteRelationshipMutator,
-  ModelMutationError,
-} from '../index.js';
+} from './relationshipMutations.js';
+import { ModelMutationError } from '../index.js';
 import { createProcurementModel } from '../testing/modelFixture.js';
 
 const base = () => createProcurementModel();
@@ -44,8 +43,10 @@ describe('createRelationshipMutator', () => {
   it('appends a relationship and exposes both endpoints', () => {
     const document = base();
     const snapshot = structuredClone(document);
-    const outcome = runMutation(document, (draft: Parameters<ModelRecipe>[0]) =>
-      createRelationshipMutator(draft, relation()),
+    const outcome = runMutation(
+      document,
+      (draft: Parameters<MutationRecipe>[0]) =>
+        createRelationshipMutator(draft, relation()),
     );
 
     expect(document).toEqual(snapshot);
@@ -244,7 +245,7 @@ describe('createRelationshipMutator', () => {
 
     expectCode(
       () =>
-        runMutation(document, (draft: Parameters<ModelRecipe>[0]) =>
+        runMutation(document, (draft: Parameters<MutationRecipe>[0]) =>
           createRelationshipMutator(
             draft,
             relation({ targetRef: 'party.seller-sales' }),
@@ -265,7 +266,7 @@ describe('createRelationshipMutator', () => {
 
     expectCode(
       () =>
-        runMutation(document, (draft: Parameters<ModelRecipe>[0]) =>
+        runMutation(document, (draft: Parameters<MutationRecipe>[0]) =>
           createRelationshipMutator(draft, {
             type: 'relationship',
             id: 'relation.contract-pair',
@@ -284,7 +285,7 @@ describe('createRelationshipMutator', () => {
 
     expectCode(
       () =>
-        runMutation(document, (draft: Parameters<ModelRecipe>[0]) =>
+        runMutation(document, (draft: Parameters<MutationRecipe>[0]) =>
           createRelationshipMutator(
             draft,
             relation({ id: 'relation.contract-references-product' }),
@@ -294,7 +295,7 @@ describe('createRelationshipMutator', () => {
     );
     expectCode(
       () =>
-        runMutation(document, (draft: Parameters<ModelRecipe>[0]) =>
+        runMutation(document, (draft: Parameters<MutationRecipe>[0]) =>
           createRelationshipMutator(draft, relation({ id: 'Relation.Bad' })),
         ),
       'id.invalid',
@@ -303,8 +304,10 @@ describe('createRelationshipMutator', () => {
 
   it('is undone by its inverse', () => {
     const document = base();
-    const outcome = runMutation(document, (draft: Parameters<ModelRecipe>[0]) =>
-      createRelationshipMutator(draft, relation()),
+    const outcome = runMutation(
+      document,
+      (draft: Parameters<MutationRecipe>[0]) =>
+        createRelationshipMutator(draft, relation()),
     );
 
     expect(outcome.undo()).toEqual(document);
@@ -314,8 +317,13 @@ describe('createRelationshipMutator', () => {
 describe('deleteRelationshipMutator', () => {
   it('deletes an existing relationship and restores it on undo', () => {
     const document = base();
-    const outcome = runMutation(document, (draft: Parameters<ModelRecipe>[0]) =>
-      deleteRelationshipMutator(draft, 'relation.contract-references-product'),
+    const outcome = runMutation(
+      document,
+      (draft: Parameters<MutationRecipe>[0]) =>
+        deleteRelationshipMutator(
+          draft,
+          'relation.contract-references-product',
+        ),
     );
 
     expect(outcome.document.relationships).toHaveLength(5);
@@ -325,7 +333,7 @@ describe('deleteRelationshipMutator', () => {
   it('rejects unknown relationships', () => {
     expectCode(
       () =>
-        runMutation(base(), (draft: Parameters<ModelRecipe>[0]) =>
+        runMutation(base(), (draft: Parameters<MutationRecipe>[0]) =>
           deleteRelationshipMutator(draft, 'relation.ghost'),
         ),
       'relationship.notFound',

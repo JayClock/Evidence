@@ -4,6 +4,7 @@ import { describe, expect, it } from 'vitest';
 
 import {
   createModelSession,
+  prepareCommittedTransaction,
   type ModelSession,
 } from '@evidence-poc/evidence-model-core';
 import type { EntityAST } from '@evidence-poc/evidence-schema';
@@ -73,24 +74,23 @@ const setup = () => {
     entities: readonly EntityAST[],
     rationale = '新增审计员',
   ): void => {
-    act(() => {
-      session.applyPatchBatch(
-        entities.map((entity) => ({
-          op: 'add' as const,
+    const { transaction } = prepareCommittedTransaction(
+      before,
+      {
+        operator: 'apply_model_patch',
+        rationale,
+        patches: entities.map((entity) => ({
+          op: 'add',
           path: '/entities/-',
           value: entity,
         })),
-        `agent:${rationale}`,
-      );
-    });
-
+      },
+      'agent',
+    );
+    if (!transaction) throw new Error('Expected a transaction');
     act(() => {
-      current().record({
-        rationale,
-        commands: ['create-entity'],
-        before,
-        after: session.getDocument(),
-      });
+      session.applyCommittedTransaction(transaction);
+      current().record({ transaction, before, after: session.getDocument() });
     });
   };
 
@@ -106,13 +106,14 @@ const setup = () => {
     },
     editOnTop: () => {
       act(() => {
-        session.applyPatchBatch([
-          {
-            op: 'add',
-            path: '/entities/-',
-            value: participant('party.witness', 'Witness', '见证人'),
+        session.dispatch({
+          operator: 'rename_entity',
+          input: {
+            entityId: 'evidence.contract',
+            field: 'label',
+            value: '后续合同名称',
           },
-        ]);
+        });
       });
     },
   };
@@ -129,8 +130,11 @@ describe('usePatchReview', () => {
     harness.apply([participant('party.auditor', 'Auditor', '审计员')]);
 
     expect(harness.current().review).toMatchObject({
-      rationale: '新增审计员',
-      commands: ['create-entity'],
+      transaction: {
+        rationale: '新增审计员',
+        operator: 'apply_model_patch',
+        source: 'agent',
+      },
       addedIds: ['party.auditor'],
       removedIds: [],
       modifiedIds: [],
@@ -185,9 +189,7 @@ describe('usePatchReview', () => {
         .entities.some((entity) => entity.id === 'party.auditor'),
     ).toBe(true);
     expect(
-      harness.session
-        .getDocument()
-        .entities.some((entity) => entity.id === 'party.witness'),
-    ).toBe(true);
+      harness.session.getGraph().getEntity('evidence.contract')?.label,
+    ).toBe('后续合同名称');
   });
 });

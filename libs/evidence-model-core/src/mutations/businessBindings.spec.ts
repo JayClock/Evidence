@@ -5,11 +5,7 @@ import {
 } from '@evidence-poc/evidence-schema';
 import { createDomainGraph } from '../model/graph.js';
 import { createModelSession } from '../session/createModelSession.js';
-import {
-  bindPartyRoleMutator,
-  identifySubjectMatterMutator,
-  linkProposalToRfpMutator,
-} from './businessBindings.js';
+import {} from './businessBindings.js';
 
 const fixture = (): EntityAST[] => [
   {
@@ -112,7 +108,6 @@ const fixture = (): EntityAST[] => [
 const setup = () =>
   createModelSession({
     document: { ...createEmptyDomainModel(), entities: fixture() },
-    validateOnDispatch: true,
   });
 
 const link = { proposalRef: 'proposal.sale', rfpRef: 'rfp.sale' };
@@ -121,7 +116,10 @@ describe('business bindings', () => {
   it('links a proposal to its RFP only once, without creating a fulfillment item', () => {
     const session = setup();
     const before = session.getDocument();
-    session.mutate((draft) => linkProposalToRfpMutator(draft, link), 'link');
+    session.dispatch(
+      { operator: 'link_proposal_to_rfp', input: link },
+      { rationale: 'link' },
+    );
     const after = session.getDocument();
     expect(after.relationships).toEqual([
       expect.objectContaining({
@@ -132,16 +130,21 @@ describe('business bindings', () => {
     ]);
     expect(after.entities).toEqual(before.entities);
     expect(after.rules).toEqual([]);
-    session.mutate((draft) => linkProposalToRfpMutator(draft, link), 'repeat');
+    session.dispatch(
+      { operator: 'link_proposal_to_rfp', input: link },
+      { rationale: 'repeat' },
+    );
     expect(session.getDocument()).toBe(after);
     expect(() =>
-      session.mutate(
-        (draft) =>
-          linkProposalToRfpMutator(draft, {
+      session.dispatch(
+        {
+          operator: 'link_proposal_to_rfp',
+          input: {
             ...link,
             proposalRef: 'proposal.other',
-          }),
-        'cross channel',
+          },
+        },
+        { rationale: 'cross channel' },
       ),
     ).toThrow('前期上下文');
     expect(session.getDocument()).toBe(after);
@@ -158,31 +161,37 @@ describe('business bindings', () => {
     };
     const before = session.getDocument();
     expect(() =>
-      session.mutate(
-        (draft) =>
-          identifySubjectMatterMutator(draft, {
+      session.dispatch(
+        {
+          operator: 'identify_subject_matter',
+          input: {
             evidenceRefs: ['proposal.sale'],
             subjectMatter: { ...create, domainContextRef: 'context.missing' },
-          }),
-        'unknown domain',
+          },
+        },
+        { rationale: 'unknown domain' },
       ),
     ).toThrow('context.missing');
     expect(session.getDocument()).toBe(before);
-    session.mutate(
-      (draft) =>
-        identifySubjectMatterMutator(draft, {
+    session.dispatch(
+      {
+        operator: 'identify_subject_matter',
+        input: {
           evidenceRefs: ['proposal.sale', 'proposal.sale'],
           subjectMatter: create,
-        }),
-      'identify',
+        },
+      },
+      { rationale: 'identify' },
     );
-    session.mutate(
-      (draft) =>
-        identifySubjectMatterMutator(draft, {
+    session.dispatch(
+      {
+        operator: 'identify_subject_matter',
+        input: {
           evidenceRefs: ['proposal.sale', 'request.delivery'],
           subjectMatter: { mode: 'reuse', ref: create.id },
-        }),
-      'reuse',
+        },
+      },
+      { rationale: 'reuse' },
     );
     const graph = createDomainGraph(session.getDocument());
     expect(graph.getEntity(create.id)).toMatchObject({
@@ -199,9 +208,10 @@ describe('business bindings', () => {
     const session = setup();
     const contextRef = 'context.sale';
     const before = session.getDocument();
-    session.mutate(
-      (draft) =>
-        bindPartyRoleMutator(draft, {
+    session.dispatch(
+      {
+        operator: 'bind_party_role',
+        input: {
           contextRef,
           partyRole: {
             mode: 'create',
@@ -211,14 +221,16 @@ describe('business bindings', () => {
           },
           participantRef: 'party.buyer',
           responsibleEvidenceRefs: ['request.delivery'],
-        }),
-      'bind buyer',
+        },
+      },
+      { rationale: 'bind buyer' },
     );
     const buyer = session.getDocument();
     expect(() =>
-      session.mutate(
-        (draft) =>
-          bindPartyRoleMutator(draft, {
+      session.dispatch(
+        {
+          operator: 'bind_party_role',
+          input: {
             contextRef,
             partyRole: {
               mode: 'create',
@@ -230,14 +242,16 @@ describe('business bindings', () => {
               'confirmation.delivery',
               'request.delivery',
             ],
-          }),
-        'conflicting responsibility',
+          },
+        },
+        { rationale: 'conflicting responsibility' },
       ),
     ).toThrow('已有责任角色');
     expect(session.getDocument()).toBe(buyer);
-    session.mutate(
-      (draft) =>
-        bindPartyRoleMutator(draft, {
+    session.dispatch(
+      {
+        operator: 'bind_party_role',
+        input: {
           contextRef,
           partyRole: {
             mode: 'create',
@@ -246,8 +260,9 @@ describe('business bindings', () => {
             label: '卖方',
           },
           responsibleEvidenceRefs: ['confirmation.delivery'],
-        }),
-      'bind seller',
+        },
+      },
+      { rationale: 'bind seller' },
     );
     const graph = createDomainGraph(session.getDocument());
     expect(graph.rootContractOf(contextRef)?.roleRefs).toEqual([
@@ -264,9 +279,10 @@ describe('business bindings', () => {
       expect.objectContaining({ kind: 'plays_role', targetRef: 'role.buyer' }),
     ]);
     expect(() =>
-      session.mutate(
-        (draft) =>
-          bindPartyRoleMutator(draft, {
+      session.dispatch(
+        {
+          operator: 'bind_party_role',
+          input: {
             contextRef,
             partyRole: {
               mode: 'create',
@@ -274,8 +290,9 @@ describe('business bindings', () => {
               name: 'Intermediary',
               label: '第三方',
             },
-          }),
-        'third party',
+          },
+        },
+        { rationale: 'third party' },
       ),
     ).toThrow('已有双方');
     session.undo();

@@ -20,6 +20,11 @@ export type ModelWriteOperatorName =
   | typeof RAW_PATCH_OPERATOR;
 export type ExternalOperatorSource = Exclude<OperatorSource, 'ui'>;
 
+export const modelOperatorLabel = (operator: ModelWriteOperatorName): string =>
+  operator === RAW_PATCH_OPERATOR
+    ? '应用模型补丁'
+    : MODEL_OPERATORS[operator].label;
+
 export interface ModelTransaction<
   TSource extends OperatorSource = OperatorSource,
 > {

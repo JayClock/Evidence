@@ -1,6 +1,7 @@
 import {
+  executeOperator,
   createModelSession,
-  forkStory,
+  prepareCommittedTransaction,
   evaluateScenario,
   resolveStoryTraces,
 } from '@evidence-poc/evidence-model-core';
@@ -11,25 +12,42 @@ import { renderAcceptanceSuite } from '../renderer/brunoSuite.js';
 
 describe('scenario studio to standard acceptance', () => {
   it('round trips forked stories through traces and Bruno export', () => {
-    const session = createModelSession({ document: createAcceptanceModel() });
-    const parent = session.getDocument().stories[0]!;
-    session.mutate((d) =>
-      forkStory(d, {
-        id: 'branch',
-        title: '采购分支',
-        forkedFrom: { storyId: parent.id, stepId: 'requested' },
-        steps: [
-          {
-            ...parent.steps[2]!,
-            asOf: '2026-03-31T18:00:00+08:00',
-            basedOn: ['payment#requested'],
-            pathParameters: {
-              paymentId: { stepRef: 'payment#requested', jsonpath: '$.id' },
+    const model = createAcceptanceModel();
+    const parent = model.stories[0]!;
+    const fork = executeOperator(
+      model,
+      {
+        operator: 'fork_story',
+        input: {
+          id: 'branch',
+          title: '采购分支',
+          forkedFrom: { storyId: parent.id, stepId: 'requested' },
+          steps: [
+            {
+              ...parent.steps[2]!,
+              asOf: '2026-03-31T18:00:00+08:00',
+              basedOn: ['payment#requested'],
+              pathParameters: {
+                paymentId: { stepRef: 'payment#requested', jsonpath: '$.id' },
+              },
             },
-          },
-        ],
-      }),
+          ],
+        },
+      },
+      { source: 'agent' },
     );
+    const { transaction } = prepareCommittedTransaction(
+      model,
+      {
+        operator: fork.operator,
+        rationale: fork.rationale,
+        patches: [{ op: 'test', path: '', value: model }, ...fork.patches],
+      },
+      'agent',
+    );
+    if (!transaction) throw new Error('Expected a story fork');
+    const session = createModelSession({ document: model });
+    session.applyCommittedTransaction(transaction);
     const restored = JSON.parse(JSON.stringify(session.getDocument()));
     expect(resolveStoryTraces(restored)).toHaveLength(2);
     const oracle = evaluateScenario(restored, 'branch');

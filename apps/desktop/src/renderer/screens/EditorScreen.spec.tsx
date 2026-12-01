@@ -1145,7 +1145,9 @@ describe('EditorScreen sensors', () => {
     );
 
     expect(await screen.findByLabelText('AI 修改复核')).toBeInTheDocument();
-    expect(screen.getByText('新增审计员参与方')).toBeInTheDocument();
+    expect(screen.getByLabelText('AI 修改复核')).toHaveTextContent(
+      '新增审计员参与方',
+    );
     expect(screen.getByText('新增 1')).toBeInTheDocument();
     expect(
       await screen.findByLabelText('本次补丁新增 审计员'),

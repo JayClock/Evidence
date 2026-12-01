@@ -35,8 +35,10 @@ export function FieldSourceEditor({
           disabled={attribute.source?.kind === 'request-input'}
           onClick={() => {
             if (
-              quick.setFieldSource(entityId, attribute.name, {
-                kind: 'request-input',
+              quick.bindKeyDataSource({
+                evidenceRef: entityId,
+                attribute: attribute.name,
+                decision: { kind: 'direct', source: { kind: 'request-input' } },
               })
             )
               setEditing(false);
@@ -65,9 +67,10 @@ export function FieldSourceEditor({
             );
             if (
               typeof expression === 'string' &&
-              quick.setFieldSource(entityId, attribute.name, {
-                kind: 'derived',
-                expression,
+              quick.bindKeyDataSource({
+                evidenceRef: entityId,
+                attribute: attribute.name,
+                decision: { kind: 'expression', expression },
               })
             )
               setEditing(false);

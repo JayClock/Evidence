@@ -1,31 +1,40 @@
-import { recordBreachOutcomeMutator } from '@evidence-poc/evidence-model-core';
+import { executeOperator } from '@evidence-poc/evidence-model-core';
 import { createAcceptanceModel } from '../testing/acceptance.js';
 import { buildDeliveryRoutes } from './routes.js';
 import { bindStoryFlowsToRoutes } from './storyBinding.js';
 
 it('binds inherited calls, a breached request capture and a repeated rejection to their commands', () => {
-  const model = createAcceptanceModel();
+  let model = createAcceptanceModel();
   const primary = model.stories[0]!;
   const [signed, requested, confirmed] = primary.steps;
-  recordBreachOutcomeMutator(model, {
-    requestRef: requested!.workObjectRef,
-    condition: '逾期',
-    outcome: {
-      kind: 'compensation_pair',
-      request: {
-        id: 'penalty',
-        name: 'Penalty Request',
-        label: '违约金请求',
-        responsibleRoleRef: requested!.actorRef,
+  model = structuredClone(
+    executeOperator(
+      model,
+      {
+        operator: 'record_breach_outcome',
+        input: {
+          requestRef: requested!.workObjectRef,
+          condition: '逾期',
+          outcome: {
+            kind: 'compensation_pair',
+            request: {
+              id: 'penalty',
+              name: 'Penalty Request',
+              label: '违约金请求',
+              responsibleRoleRef: requested!.actorRef,
+            },
+            confirmation: {
+              id: 'paid',
+              name: 'Payment Confirmation',
+              label: '确认到账',
+              responsibleRoleRef: confirmed!.actorRef,
+            },
+          },
+        },
       },
-      confirmation: {
-        id: 'paid',
-        name: 'Payment Confirmation',
-        label: '确认到账',
-        responsibleRoleRef: confirmed!.actorRef,
-      },
-    },
-  });
+      { source: 'ui' },
+    ).document,
+  );
   model.stories.unshift(
     {
       ...primary,

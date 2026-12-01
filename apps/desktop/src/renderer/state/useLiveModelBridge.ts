@@ -84,11 +84,7 @@ export const useLiveModelBridge = (
           if (next.baseRevision !== current)
             throw new Error('补丁基线与画布版本不一致。');
           replaying = true;
-          session.applyCommittedPatch(
-            next.patches,
-            next.inversePatches,
-            `agent:${next.rationale}`,
-          );
+          session.applyCommittedTransaction(next);
         } catch (cause) {
           fault =
             cause instanceof Error
@@ -105,8 +101,7 @@ export const useLiveModelBridge = (
         onAppliedRef.current?.({
           before,
           after: session.getDocument(),
-          rationale: next.rationale,
-          commands: [next.operator],
+          transaction: next,
           focusNodeId: next.focusNodeId,
         });
       }

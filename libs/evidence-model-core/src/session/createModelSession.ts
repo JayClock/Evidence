@@ -1,39 +1,33 @@
-import { applyPatches, produceWithPatches } from 'immer';
+import { freeze } from 'immer';
 import {
   type DomainModelDocument,
-  type JsonPatchOperation,
   type ValidationResult,
   strictValidateDomainModel,
 } from '@evidence-poc/evidence-schema';
 import { createDomainGraph, type DomainGraph } from '../model/graph.js';
-import { applyJsonPatchMutator, applyModelPatches } from './jsonPatches.js';
-import { snapshotRecipeResult } from './recipeResult.js';
+import { ModelMutationError } from '../mutations/errors.js';
+import { executeOperator } from '../operators/execute.js';
 import type {
-  HistoryPatches,
-  HistoryEntry,
-  ModelRecipe,
-  ModelSelection,
-  ModelSessionEvent,
-} from './types.js';
+  DualChannelOperatorName,
+  DualOperatorCommand,
+  OperatorResultFor,
+} from '../operators/registry.js';
+import { applyModelPatches } from './jsonPatches.js';
+import type {
+  CommittedOperatorTransaction,
+  ModelTransaction,
+} from './transactions.js';
+import type { ModelSelection, ModelSessionEvent } from './types.js';
 
 export interface ModelSessionOptions {
   document: DomainModelDocument;
   historyLimit?: number;
-  /** Progressive editing may be incomplete; opt in to reject static FM violations. */
-  validateOnDispatch?: boolean;
 }
 
-export class ModelSessionValidationError extends Error {
-  readonly issues: readonly string[];
-  constructor(result: ValidationResult) {
-    super(
-      `mutation rejected: ${result.issues.length} static FM issue(s); first: ${result.issues[0]?.message ?? 'unknown'}`,
-    );
-    this.name = 'ModelSessionValidationError';
-    this.issues = result.issues.map(
-      (issue) => `${issue.path}: ${issue.message}`,
-    );
-  }
+export interface OperatorDispatchResult<TName extends DualChannelOperatorName> {
+  readonly result: OperatorResultFor<TName>;
+  readonly document: DomainModelDocument;
+  readonly transaction: ModelTransaction<'ui'> | null;
 }
 
 export interface ModelSession {
@@ -43,16 +37,15 @@ export interface ModelSession {
   validate(): ValidationResult;
   canUndo(): boolean;
   canRedo(): boolean;
-  mutate<TResult>(recipe: ModelRecipe<TResult>, label?: string): TResult;
-  applyPatchBatch(patches: readonly JsonPatchOperation[], label?: string): void;
+  dispatch<TName extends DualChannelOperatorName>(
+    command: DualOperatorCommand<TName>,
+    options?: { rationale?: string },
+  ): OperatorDispatchResult<TName>;
   /** Suspend local writes while an external writer owns the document. Selection remains local. */
   isDocumentLocked(): boolean;
   lockDocument(): () => void;
-  applyCommittedPatch(
-    patches: readonly JsonPatchOperation[],
-    inversePatches: readonly JsonPatchOperation[],
-    label: string,
-  ): void;
+  /** Replay an external transaction already committed against the live revision. */
+  applyCommittedTransaction(transaction: CommittedOperatorTransaction): void;
   undo(): boolean;
   redo(): boolean;
   select(nodeId: string | null): void;
@@ -61,46 +54,10 @@ export interface ModelSession {
   selectEdge(edgeId: string): void;
   selectAttribute(nodeId: string, attributeName: string | null): void;
   clearSelection(): void;
-  replaceDocument(
-    document: DomainModelDocument,
-    options?: { resetHistory?: boolean },
-  ): void;
+  /** Adopt an external snapshot and discard the previous document's history. */
+  reloadDocument(document: DomainModelDocument): void;
   subscribe(listener: (event: ModelSessionEvent) => void): () => void;
 }
-
-/** Array shifts are not changes to the shifted objects. Include deleted/renamed
- * identities from before as well as additions from after, plus edge endpoints. */
-export const extractAffectedIds = (
-  before: DomainModelDocument,
-  after: DomainModelDocument,
-): readonly string[] => {
-  const affected = new Set<string>();
-  const previous = new Map(
-    [
-      ...before.entities,
-      ...before.relationships,
-      ...before.rules,
-      ...before.stories,
-    ].map((item) => [item.id, item]),
-  );
-  const next = new Map(
-    [
-      ...after.entities,
-      ...after.relationships,
-      ...after.rules,
-      ...after.stories,
-    ].map((item) => [item.id, item]),
-  );
-  for (const [id, item] of [...previous, ...next]) {
-    if (previous.get(id) === next.get(id)) continue;
-    affected.add(id);
-    if (item.type === 'relationship') {
-      affected.add(item.sourceRef);
-      affected.add(item.targetRef);
-    }
-  }
-  return [...affected];
-};
 
 export function createModelSession(options: ModelSessionOptions): ModelSession {
   const requestedLimit = options.historyLimit ?? 100;
@@ -108,11 +65,11 @@ export function createModelSession(options: ModelSessionOptions): ModelSession {
     ? Math.max(1, Math.floor(requestedLimit))
     : 100;
   const listeners = new Set<(event: ModelSessionEvent) => void>();
-  let document = options.document;
+  let document = freeze(options.document, true);
   let graph: DomainGraph | undefined;
   let selection: ModelSelection = { kind: 'none' };
-  let undoStack: HistoryEntry[] = [];
-  let redoStack: HistoryEntry[] = [];
+  let undoStack: ModelTransaction[] = [];
+  let redoStack: ModelTransaction[] = [];
   let writeLocks = 0;
   const assertWritable = () => {
     if (writeLocks !== 0)
@@ -169,48 +126,53 @@ export function createModelSession(options: ModelSessionOptions): ModelSession {
         );
     }
   };
-  const guard = (next: DomainModelDocument): void => {
-    if (options.validateOnDispatch) {
-      const validation = strictValidateDomainModel(next);
-      if (!validation.valid) throw new ModelSessionValidationError(validation);
-    }
-  };
   const record = (
     next: DomainModelDocument,
-    entry: HistoryPatches & { label: string },
+    transaction: ModelTransaction,
   ): void => {
-    if (entry.patches.length === 0) return;
-    guard(next);
-    const affectedIds = extractAffectedIds(document, next);
-    undoStack = [...undoStack, { ...entry, affectedIds }].slice(-historyLimit);
+    undoStack.push(freeze(transaction, true));
+    if (undoStack.length > historyLimit) undoStack.shift();
     redoStack = [];
     updateDocument(next);
-    emit({ type: 'document-changed', commands: [entry.label], affectedIds });
+    emit({ type: 'document-changed', action: 'commit', transaction });
     emitHistory();
   };
-  const mutate = <TResult>(
-    recipe: ModelRecipe<TResult>,
-    label = 'mutation',
-  ): TResult => {
+  const dispatch = <TName extends DualChannelOperatorName>(
+    command: DualOperatorCommand<TName>,
+    options?: { rationale?: string },
+  ): OperatorDispatchResult<TName> => {
     assertWritable();
-    let result!: TResult;
-    const [next, patches, inverse] = produceWithPatches(document, (draft) => {
-      result = snapshotRecipeResult(recipe(draft));
-    });
-    record(next, { format: 'immer', patches, inversePatches: inverse, label });
-    return result;
+    const {
+      operator,
+      rationale,
+      result,
+      document: next,
+      patches,
+      inversePatches,
+      affectedIds,
+      createdIds,
+    } = executeOperator<TName>(document, command, { source: 'ui' });
+    if (!patches.length) return { result, document, transaction: null };
+    const transaction: ModelTransaction<'ui'> = {
+      operator,
+      source: 'ui',
+      rationale: options?.rationale?.trim() || rationale,
+      patches,
+      inversePatches,
+      affectedIds,
+      createdIds,
+    };
+    record(next, transaction);
+    return { result, document: next, transaction };
   };
   const travel = (undo: boolean): boolean => {
     if (writeLocks !== 0) return false;
     const entry = (undo ? undoStack : redoStack).at(-1);
     if (!entry) return false;
-    const next =
-      entry.format === 'immer'
-        ? applyPatches(document, undo ? entry.inversePatches : entry.patches)
-        : applyModelPatches(
-            document,
-            undo ? entry.inversePatches : entry.patches,
-          );
+    const next = applyModelPatches(
+      document,
+      undo ? entry.inversePatches : entry.patches,
+    );
     if (undo) {
       undoStack.pop();
       redoStack.push(entry);
@@ -221,8 +183,8 @@ export function createModelSession(options: ModelSessionOptions): ModelSession {
     updateDocument(next);
     emit({
       type: 'document-changed',
-      commands: [`${undo ? 'undo' : 'redo'}:${entry.label}`],
-      affectedIds: entry.affectedIds,
+      action: undo ? 'undo' : 'redo',
+      transaction: entry,
     });
     emitHistory();
     return true;
@@ -234,10 +196,7 @@ export function createModelSession(options: ModelSessionOptions): ModelSession {
     validate: () => strictValidateDomainModel(document),
     canUndo: () => undoStack.length > 0,
     canRedo: () => redoStack.length > 0,
-    mutate,
-    applyPatchBatch: (patches, label = 'batch-patches') => {
-      mutate((draft) => applyJsonPatchMutator(draft, patches), label);
-    },
+    dispatch,
     isDocumentLocked: () => writeLocks !== 0,
     lockDocument: () => {
       writeLocks++;
@@ -252,13 +211,15 @@ export function createModelSession(options: ModelSessionOptions): ModelSession {
           emit({ type: 'document-lock-changed', locked: false });
       };
     },
-    applyCommittedPatch: (patches, inversePatches, label) => {
-      const next = applyModelPatches(document, patches);
-      record(next, {
-        format: 'json',
-        ...structuredClone({ patches, inversePatches }),
-        label,
-      });
+    applyCommittedTransaction: (transaction) => {
+      if (transaction.source !== 'agent' && transaction.source !== 'mcp')
+        throw new ModelMutationError(
+          'operator.channelForbidden',
+          '仅可回放已提交的外部事务。',
+        );
+      if (!transaction.patches.length) return;
+      const next = applyModelPatches(document, transaction.patches);
+      record(next, structuredClone(transaction));
     },
     undo: () => travel(true),
     redo: () => travel(false),
@@ -280,31 +241,13 @@ export function createModelSession(options: ModelSessionOptions): ModelSession {
       ),
     selectAttribute: (id, attribute) => selectEntities([id], id, attribute),
     clearSelection: () => setSelection({ kind: 'none' }),
-    replaceDocument: (next, opts) => {
+    reloadDocument: (next) => {
       assertWritable();
-      if (opts?.resetHistory) {
-        undoStack = [];
-        redoStack = [];
-        const affectedIds = extractAffectedIds(document, next);
-        updateDocument(next);
-        emit({
-          type: 'document-changed',
-          commands: ['replace-document'],
-          affectedIds,
-        });
-        emitHistory();
-      } else {
-        const [replacement, patches, inverse] = produceWithPatches(
-          document,
-          () => next,
-        );
-        record(replacement, {
-          format: 'immer',
-          patches,
-          inversePatches: inverse,
-          label: 'replace-document',
-        });
-      }
+      undoStack = [];
+      redoStack = [];
+      updateDocument(freeze(next, true));
+      emit({ type: 'document-changed', action: 'reload' });
+      emitHistory();
     },
     subscribe: (listener) => {
       listeners.add(listener);

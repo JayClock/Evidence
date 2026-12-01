@@ -1,13 +1,11 @@
-import { runMutation } from '../testing/runMutation.js';
-import type { ModelRecipe } from '../session/types.js';
+import { runMutation, type MutationRecipe } from '../testing/runMutation.js';
 import { describe, expect, it } from 'vitest';
 
 import {
   createFulfillmentPairMutator,
-  ModelMutationError,
-  createDomainGraph,
   type CreateFulfillmentPairInput,
-} from '../index.js';
+} from './fulfillmentMutations.js';
+import { ModelMutationError, createDomainGraph } from '../index.js';
 import { createProcurementModel } from '../testing/modelFixture.js';
 
 const base = () => createProcurementModel();
@@ -79,8 +77,10 @@ describe('createFulfillmentPairMutator', () => {
   it('creates request, confirmation, references and completion rule', () => {
     const document = base();
     const snapshot = structuredClone(document);
-    const outcome = runMutation(document, (draft: Parameters<ModelRecipe>[0]) =>
-      createFulfillmentPairMutator(draft, input()),
+    const outcome = runMutation(
+      document,
+      (draft: Parameters<MutationRecipe>[0]) =>
+        createFulfillmentPairMutator(draft, input()),
     );
 
     expect(document).toEqual(snapshot);
@@ -112,8 +112,10 @@ describe('createFulfillmentPairMutator', () => {
   });
 
   it('produces a pair the graph can derive', () => {
-    const outcome = runMutation(base(), (draft: Parameters<ModelRecipe>[0]) =>
-      createFulfillmentPairMutator(draft, input()),
+    const outcome = runMutation(
+      base(),
+      (draft: Parameters<MutationRecipe>[0]) =>
+        createFulfillmentPairMutator(draft, input()),
     );
     const pair = createDomainGraph(outcome.document).fulfillmentPair(
       'request.delivery',
@@ -129,8 +131,10 @@ describe('createFulfillmentPairMutator', () => {
 
   it('undoes the whole pair in one step', () => {
     const document = base();
-    const outcome = runMutation(document, (draft: Parameters<ModelRecipe>[0]) =>
-      createFulfillmentPairMutator(draft, input()),
+    const outcome = runMutation(
+      document,
+      (draft: Parameters<MutationRecipe>[0]) =>
+        createFulfillmentPairMutator(draft, input()),
     );
 
     expect(outcome.undo()).toEqual(document);
@@ -139,7 +143,7 @@ describe('createFulfillmentPairMutator', () => {
   it('requires a Contract Context', () => {
     expectCode(
       () =>
-        runMutation(base(), (draft: Parameters<ModelRecipe>[0]) =>
+        runMutation(base(), (draft: Parameters<MutationRecipe>[0]) =>
           createFulfillmentPairMutator(
             draft,
             input({ contextRef: 'context.catalogue' }),
@@ -152,7 +156,7 @@ describe('createFulfillmentPairMutator', () => {
   it('requires responsible roles bound by the root Contract', () => {
     expectCode(
       () =>
-        runMutation(base(), (draft: Parameters<ModelRecipe>[0]) =>
+        runMutation(base(), (draft: Parameters<MutationRecipe>[0]) =>
           createFulfillmentPairMutator(
             draft,
             input({
@@ -170,7 +174,7 @@ describe('createFulfillmentPairMutator', () => {
   it('requires modeled business times', () => {
     expectCode(
       () =>
-        runMutation(base(), (draft: Parameters<ModelRecipe>[0]) =>
+        runMutation(base(), (draft: Parameters<MutationRecipe>[0]) =>
           createFulfillmentPairMutator(
             draft,
             input({
@@ -185,7 +189,7 @@ describe('createFulfillmentPairMutator', () => {
     );
     expectCode(
       () =>
-        runMutation(base(), (draft: Parameters<ModelRecipe>[0]) =>
+        runMutation(base(), (draft: Parameters<MutationRecipe>[0]) =>
           createFulfillmentPairMutator(
             draft,
             input({
@@ -200,7 +204,7 @@ describe('createFulfillmentPairMutator', () => {
   it('rejects identical request and confirmation ids', () => {
     expectCode(
       () =>
-        runMutation(base(), (draft: Parameters<ModelRecipe>[0]) =>
+        runMutation(base(), (draft: Parameters<MutationRecipe>[0]) =>
           createFulfillmentPairMutator(
             draft,
             input({
@@ -215,7 +219,7 @@ describe('createFulfillmentPairMutator', () => {
   it('rejects a pair that collides with an existing id', () => {
     expectCode(
       () =>
-        runMutation(base(), (draft: Parameters<ModelRecipe>[0]) =>
+        runMutation(base(), (draft: Parameters<MutationRecipe>[0]) =>
           createFulfillmentPairMutator(
             draft,
             input({ request: { ...input().request, id: 'request.payment' } }),
@@ -226,15 +230,17 @@ describe('createFulfillmentPairMutator', () => {
   });
 
   it('honours explicit rule and reference ids', () => {
-    const outcome = runMutation(base(), (draft: Parameters<ModelRecipe>[0]) =>
-      createFulfillmentPairMutator(
-        draft,
-        input({
-          referenceId: 'relation.custom-reference',
-          ruleId: 'rule.custom-completion',
-          completionExpression: 'confirmations.size() > 0',
-        }),
-      ),
+    const outcome = runMutation(
+      base(),
+      (draft: Parameters<MutationRecipe>[0]) =>
+        createFulfillmentPairMutator(
+          draft,
+          input({
+            referenceId: 'relation.custom-reference',
+            ruleId: 'rule.custom-completion',
+            completionExpression: 'confirmations.size() > 0',
+          }),
+        ),
     );
 
     expect(outcome.result.reference.id).toBe('relation.custom-reference');

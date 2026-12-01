@@ -104,8 +104,13 @@ describe('ScenarioStudioModal', () => {
       target: { value: 'invalid' },
     });
     act(() =>
-      props.session.mutate((d) => {
-        d.manifest.name = 'new revision';
+      props.session.dispatch({
+        operator: 'rename_entity',
+        input: {
+          entityId: 'evidence.contract',
+          field: 'label',
+          value: '新修订',
+        },
       }),
     );
     expect(screen.getByLabelText('业务时刻')).toHaveValue(

@@ -43,17 +43,6 @@ export function replaceStory(
   );
 }
 
-type StoryMeta = Pick<
-  DomainStoryAST,
-  'title' | 'kind' | 'description' | 'tags' | 'notes'
->;
-export function updateStoryMeta(
-  draft: DomainModelDocument,
-  id: string,
-  meta: Partial<StoryMeta>,
-): void {
-  replaceStory(draft, { ...requireStory(draft, id), ...meta });
-}
 export function upsertStoryStep(
   draft: DomainModelDocument,
   storyId: string,

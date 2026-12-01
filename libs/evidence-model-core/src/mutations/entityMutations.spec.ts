@@ -1,5 +1,4 @@
-import { runMutation } from '../testing/runMutation.js';
-import type { ModelRecipe } from '../session/types.js';
+import { runMutation, type MutationRecipe } from '../testing/runMutation.js';
 import { describe, expect, it } from 'vitest';
 
 import type {
@@ -12,11 +11,11 @@ import {
   createEntityMutator,
   deleteEntityMutator,
   deleteEntitiesMutator,
-  ModelMutationError,
   replaceContextRootsMutator,
   updateEntityMutator,
   entityReferences,
-} from '../index.js';
+} from './entityMutations.js';
+import { ModelMutationError } from '../index.js';
 import { createProcurementModel } from '../testing/modelFixture.js';
 
 const base = () => createProcurementModel();
@@ -51,8 +50,10 @@ describe('createEntityMutator', () => {
     const snapshot = structuredClone(document);
     const entity = newThing();
 
-    const outcome = runMutation(document, (draft: Parameters<ModelRecipe>[0]) =>
-      createEntityMutator(draft, entity),
+    const outcome = runMutation(
+      document,
+      (draft: Parameters<MutationRecipe>[0]) =>
+        createEntityMutator(draft, entity),
     );
 
     expect(document).toEqual(snapshot);
@@ -66,14 +67,14 @@ describe('createEntityMutator', () => {
 
     expectCode(
       () =>
-        runMutation(document, (draft: Parameters<ModelRecipe>[0]) =>
+        runMutation(document, (draft: Parameters<MutationRecipe>[0]) =>
           createEntityMutator(draft, { ...newThing(), id: 'Thing.Service' }),
         ),
       'id.invalid',
     );
     expectCode(
       () =>
-        runMutation(document, (draft: Parameters<ModelRecipe>[0]) =>
+        runMutation(document, (draft: Parameters<MutationRecipe>[0]) =>
           createEntityMutator(draft, { ...newThing(), id: 'thing.product' }),
         ),
       'id.duplicate',
@@ -85,7 +86,7 @@ describe('createEntityMutator', () => {
 
     expectCode(
       () =>
-        runMutation(document, (draft: Parameters<ModelRecipe>[0]) =>
+        runMutation(document, (draft: Parameters<MutationRecipe>[0]) =>
           createEntityMutator(draft, {
             type: 'entity',
             id: 'party.new-agent',
@@ -100,7 +101,7 @@ describe('createEntityMutator', () => {
     );
     expectCode(
       () =>
-        runMutation(document, (draft: Parameters<ModelRecipe>[0]) =>
+        runMutation(document, (draft: Parameters<MutationRecipe>[0]) =>
           createEntityMutator(draft, {
             ...newThing(),
             id: 'thing.raw',
@@ -116,7 +117,7 @@ describe('createEntityMutator', () => {
 
     expectCode(
       () =>
-        runMutation(document, (draft: Parameters<ModelRecipe>[0]) =>
+        runMutation(document, (draft: Parameters<MutationRecipe>[0]) =>
           createEntityMutator(draft, {
             type: 'entity',
             id: 'role.ghost',
@@ -192,7 +193,7 @@ describe('createEntityMutator', () => {
 
     expectCode(
       () =>
-        runMutation(document, (draft: Parameters<ModelRecipe>[0]) =>
+        runMutation(document, (draft: Parameters<MutationRecipe>[0]) =>
           createEntityMutator(draft, {
             type: 'entity',
             id: 'request.refund',
@@ -212,7 +213,7 @@ describe('createEntityMutator', () => {
     const document = base();
     expectCode(
       () =>
-        runMutation(document, (draft: Parameters<ModelRecipe>[0]) =>
+        runMutation(document, (draft: Parameters<MutationRecipe>[0]) =>
           createEntityMutator(draft, {
             type: 'entity',
             id: 'request.refund',
@@ -233,7 +234,7 @@ describe('createEntityMutator', () => {
 
     expectCode(
       () =>
-        runMutation(document, (draft: Parameters<ModelRecipe>[0]) =>
+        runMutation(document, (draft: Parameters<MutationRecipe>[0]) =>
           createEntityMutator(draft, {
             type: 'entity',
             id: 'contract.other',
@@ -254,7 +255,7 @@ describe('createEntityMutator', () => {
 
     expectCode(
       () =>
-        runMutation(document, (draft: Parameters<ModelRecipe>[0]) =>
+        runMutation(document, (draft: Parameters<MutationRecipe>[0]) =>
           createEntityMutator(draft, {
             type: 'entity',
             id: 'context.ghost',
@@ -271,8 +272,10 @@ describe('createEntityMutator', () => {
 
   it('is undone by its inverse', () => {
     const document = base();
-    const outcome = runMutation(document, (draft: Parameters<ModelRecipe>[0]) =>
-      createEntityMutator(draft, newThing()),
+    const outcome = runMutation(
+      document,
+      (draft: Parameters<MutationRecipe>[0]) =>
+        createEntityMutator(draft, newThing()),
     );
     const restored = { document: outcome.undo() };
 
@@ -329,8 +332,10 @@ describe('createContractMutator', () => {
 
   it('creates the contract and links it as the context root', () => {
     const document = withEmptyContext();
-    const outcome = runMutation(document, (draft: Parameters<ModelRecipe>[0]) =>
-      createContractMutator(draft, contract()),
+    const outcome = runMutation(
+      document,
+      (draft: Parameters<MutationRecipe>[0]) =>
+        createContractMutator(draft, contract()),
     );
     const context = outcome.document.entities.find(
       (entity) => entity.id === 'context.service',
@@ -352,7 +357,7 @@ describe('createContractMutator', () => {
 
     expectCode(
       () =>
-        runMutation(document, (draft: Parameters<ModelRecipe>[0]) =>
+        runMutation(document, (draft: Parameters<MutationRecipe>[0]) =>
           createContractMutator(draft, {
             ...contract(),
             id: 'contract.second',
@@ -369,7 +374,7 @@ describe('createContractMutator', () => {
 
     expectCode(
       () =>
-        runMutation(document, (draft: Parameters<ModelRecipe>[0]) =>
+        runMutation(document, (draft: Parameters<MutationRecipe>[0]) =>
           createContractMutator(draft, {
             ...contract(),
             kind: 'proposal',
@@ -381,8 +386,10 @@ describe('createContractMutator', () => {
 
   it('is undone by its inverse', () => {
     const document = withEmptyContext();
-    const outcome = runMutation(document, (draft: Parameters<ModelRecipe>[0]) =>
-      createContractMutator(draft, contract()),
+    const outcome = runMutation(
+      document,
+      (draft: Parameters<MutationRecipe>[0]) =>
+        createContractMutator(draft, contract()),
     );
 
     expect(outcome.undo()).toEqual(document);
@@ -392,10 +399,12 @@ describe('createContractMutator', () => {
 describe('updateEntityMutator', () => {
   it('patches fields and restores them on undo', () => {
     const document = base();
-    const outcome = runMutation(document, (draft: Parameters<ModelRecipe>[0]) =>
-      updateEntityMutator(draft, 'request.payment', {
-        label: '付款申请',
-      }),
+    const outcome = runMutation(
+      document,
+      (draft: Parameters<MutationRecipe>[0]) =>
+        updateEntityMutator(draft, 'request.payment', {
+          label: '付款申请',
+        }),
     );
 
     expect(
@@ -411,10 +420,12 @@ describe('updateEntityMutator', () => {
 
     document.entities[0]!.notes = '临时说明';
 
-    const outcome = runMutation(document, (draft: Parameters<ModelRecipe>[0]) =>
-      updateEntityMutator(draft, 'context.procurement', {
-        notes: undefined,
-      }),
+    const outcome = runMutation(
+      document,
+      (draft: Parameters<MutationRecipe>[0]) =>
+        updateEntityMutator(draft, 'context.procurement', {
+          notes: undefined,
+        }),
     );
 
     expect(
@@ -429,7 +440,7 @@ describe('updateEntityMutator', () => {
 
     expectCode(
       () =>
-        runMutation(document, (draft: Parameters<ModelRecipe>[0]) =>
+        runMutation(document, (draft: Parameters<MutationRecipe>[0]) =>
           updateEntityMutator(draft, 'request.payment', {
             id: 'request.other',
           } as never),
@@ -438,7 +449,7 @@ describe('updateEntityMutator', () => {
     );
     expectCode(
       () =>
-        runMutation(document, (draft: Parameters<ModelRecipe>[0]) =>
+        runMutation(document, (draft: Parameters<MutationRecipe>[0]) =>
           updateEntityMutator(draft, 'request.ghost', { label: 'x' }),
         ),
       'entity.notFound',
@@ -472,8 +483,10 @@ describe('deleteEntityMutator', () => {
 
     document.entities.push(newThing());
 
-    const outcome = runMutation(document, (draft: Parameters<ModelRecipe>[0]) =>
-      deleteEntityMutator(draft, 'thing.service'),
+    const outcome = runMutation(
+      document,
+      (draft: Parameters<MutationRecipe>[0]) =>
+        deleteEntityMutator(draft, 'thing.service'),
     );
 
     expect(
@@ -486,7 +499,7 @@ describe('deleteEntityMutator', () => {
     const document = base();
     const error = expectCode(
       () =>
-        runMutation(document, (draft: Parameters<ModelRecipe>[0]) =>
+        runMutation(document, (draft: Parameters<MutationRecipe>[0]) =>
           deleteEntityMutator(draft, 'request.payment'),
         ),
       'entity.referenced',
@@ -502,10 +515,12 @@ describe('deleteEntityMutator', () => {
 
   it('cascades removable references in one undo step', () => {
     const document = base();
-    const outcome = runMutation(document, (draft: Parameters<ModelRecipe>[0]) =>
-      deleteEntityMutator(draft, 'request.payment', {
-        cascade: true,
-      }),
+    const outcome = runMutation(
+      document,
+      (draft: Parameters<MutationRecipe>[0]) =>
+        deleteEntityMutator(draft, 'request.payment', {
+          cascade: true,
+        }),
     );
 
     expect(
@@ -526,7 +541,7 @@ describe('deleteEntityMutator', () => {
 
     expectCode(
       () =>
-        runMutation(document, (draft: Parameters<ModelRecipe>[0]) =>
+        runMutation(document, (draft: Parameters<MutationRecipe>[0]) =>
           deleteEntityMutator(draft, 'role.seller', { cascade: true }),
         ),
       'entity.referenced',
@@ -536,7 +551,7 @@ describe('deleteEntityMutator', () => {
   it('rejects unknown ids', () => {
     expectCode(
       () =>
-        runMutation(base(), (draft: Parameters<ModelRecipe>[0]) =>
+        runMutation(base(), (draft: Parameters<MutationRecipe>[0]) =>
           deleteEntityMutator(draft, 'entity.ghost'),
         ),
       'entity.notFound',
@@ -547,11 +562,13 @@ describe('deleteEntityMutator', () => {
 describe('replaceContextRootsMutator', () => {
   it('replaces roots and restores them on undo', () => {
     const document = base();
-    const outcome = runMutation(document, (draft: Parameters<ModelRecipe>[0]) =>
-      replaceContextRootsMutator(draft, 'context.catalogue', [
-        'thing.product',
-        'thing.catalogue-checker',
-      ]),
+    const outcome = runMutation(
+      document,
+      (draft: Parameters<MutationRecipe>[0]) =>
+        replaceContextRootsMutator(draft, 'context.catalogue', [
+          'thing.product',
+          'thing.catalogue-checker',
+        ]),
     );
 
     expect(
@@ -565,7 +582,7 @@ describe('replaceContextRootsMutator', () => {
   it('rejects unknown roots', () => {
     expectCode(
       () =>
-        runMutation(base(), (draft: Parameters<ModelRecipe>[0]) =>
+        runMutation(base(), (draft: Parameters<MutationRecipe>[0]) =>
           replaceContextRootsMutator(draft, 'context.catalogue', [
             'thing.ghost',
           ]),

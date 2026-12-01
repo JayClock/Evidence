@@ -401,6 +401,9 @@ importers:
       tw-shimmer:
         specifier: 0.4.14
         version: 0.4.14(tailwindcss@4.3.5)
+      zod:
+        specifier: 3.25.76
+        version: 3.25.76
     devDependencies:
       '@electron-forge/cli':
         specifier: ^7.10.2

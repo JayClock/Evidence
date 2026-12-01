@@ -3,10 +3,9 @@ import { describe, expect, it } from 'vitest';
 import { createProcurementModel } from '../testing/modelFixture.js';
 import {
   addAttributeMutator,
-  deleteEntityMutator,
   removeAttributeMutator,
-  updateEntityMutator,
-} from './index.js';
+} from './attributeMutations.js';
+import { deleteEntityMutator, updateEntityMutator } from './entityMutations.js';
 import {
   introduceFulfillmentPairMutator,
   isolateDomainCalculatorMutator,

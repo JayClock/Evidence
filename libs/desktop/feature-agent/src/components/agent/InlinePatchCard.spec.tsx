@@ -5,8 +5,15 @@ import { InlinePatchCard } from './InlinePatchCard';
 import type { PatchReview } from '../../state/usePatchReview';
 
 const review = (overrides: Partial<PatchReview> = {}): PatchReview => ({
-  rationale: '补齐退款履约现场',
-  commands: ['create-fulfillment-pair'],
+  transaction: {
+    operator: 'record_breach_outcome',
+    source: 'agent',
+    rationale: '补齐退款履约现场',
+    affectedIds: ['request.refund', 'request.payment'],
+    createdIds: ['request.refund'],
+    patches: [],
+    inversePatches: [],
+  },
   businessChanges: [],
   counts: {
     addedCount: 1,
@@ -33,7 +40,10 @@ describe('InlinePatchCard', () => {
     );
 
     expect(screen.getByLabelText('AI 修改复核')).toBeInTheDocument();
-    expect(screen.getByText('补齐退款履约现场')).toBeInTheDocument();
+    expect(screen.getByText('记录违约处理')).toBeInTheDocument();
+    expect(screen.getByLabelText('AI 修改复核')).toHaveTextContent(
+      '补齐退款履约现场',
+    );
     expect(screen.getByText('新增 1')).toBeInTheDocument();
     expect(screen.getByText('修改 1')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: '保留' })).toHaveAttribute(

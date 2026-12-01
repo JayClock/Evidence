@@ -1,9 +1,11 @@
-import type { CardinalityAST } from '@evidence-poc/evidence-schema';
 import type {
+  BindKeyDataSourceInput,
+  CardinalityAST,
+} from '@evidence-poc/evidence-schema';
+import type {
+  DualOperatorCommand,
   ModelSelection,
-  FieldSourceChoice,
   SelectionOperator,
-  UpdateRelationshipCardinalityInput,
 } from '@evidence-poc/evidence-model-core';
 import type { InquiryFocus } from './agentIpc.js';
 
@@ -15,16 +17,14 @@ export interface CanvasAiIntent {
 export interface CanvasQuickMutatorActions {
   renameEntity(id: string, field: 'name' | 'label', value: string): boolean;
   renameRelationship(id: string, label: string): boolean;
-  updateCardinality(input: UpdateRelationshipCardinalityInput): boolean;
+  updateCardinality(
+    input: DualOperatorCommand<'update_relationship_cardinality'>['input'],
+  ): boolean;
   rebindResponsibleRole(evidenceRef: string, roleRef?: string): boolean;
   expandContextRole(id: string): void;
   applyOperator(operator: SelectionOperator): void;
   deleteSelection(selection: ModelSelection): void;
-  setFieldSource(
-    evidenceRef: string,
-    attribute: string,
-    source: FieldSourceChoice,
-  ): boolean;
+  bindKeyDataSource(input: BindKeyDataSourceInput): boolean;
 }
 export const cardinalityPresets: readonly CardinalityAST[] = [
   { min: 1, max: 1 },

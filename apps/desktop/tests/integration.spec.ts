@@ -7,7 +7,6 @@ import { describe, expect, it } from 'vitest';
 import {
   createModelSession,
   primaryNodeIdOf,
-  updateEntityMutator,
 } from '@evidence-poc/evidence-model-core';
 import {
   readModelDirectory,
@@ -158,13 +157,14 @@ describe('product-procurement end to end', () => {
     )!.id;
 
     for (let index = 0; index < 50; index += 1) {
-      session.mutate(
-        (draft) =>
-          updateEntityMutator(draft, contractId, {
-            label: `采购协议第 ${index} 版`,
-          }),
-        'update-entity',
-      );
+      session.dispatch({
+        operator: 'rename_entity',
+        input: {
+          entityId: contractId,
+          field: 'label',
+          value: `采购协议第 ${index} 版`,
+        },
+      });
     }
 
     expect(session.canUndo()).toBe(true);
@@ -188,12 +188,16 @@ describe('product-procurement end to end', () => {
           entity.category === 'evidence' && entity.kind === 'contract',
       )!;
 
-      session.mutate(
-        (draft) =>
-          updateEntityMutator(draft, contract.id, {
-            label: '采购协议第二版',
-          }),
-        'update-entity',
+      session.dispatch(
+        {
+          operator: 'rename_entity',
+          input: {
+            entityId: contract.id,
+            field: 'label',
+            value: '采购协议第二版',
+          },
+        },
+        { rationale: 'update-entity' },
       );
 
       const first = await writeModelDirectory(modelRoot, session.getDocument());

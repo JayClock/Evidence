@@ -8,11 +8,11 @@ import {
 import { link } from '../../tests/support/contractContexts.js';
 
 import {
-  createDomainGraph,
   identifySubjectMatterMutator,
   linkProposalToRfpMutator,
-  recordBreachOutcomeMutator,
-} from '../index.js';
+} from '../mutations/businessBindings.js';
+import { recordBreachOutcomeMutator } from '../mutations/evidenceGrowth.js';
+import { createDomainGraph } from '../index.js';
 import { createProcurementModel } from '../testing/modelFixture.js';
 
 const graph = () => createDomainGraph(createProcurementModel());

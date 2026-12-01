@@ -1,7 +1,6 @@
 import { act, renderHook } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import { createDesktopFixture } from '@evidence-poc/desktop-testing';
-import { updateEntityMutator } from '@evidence-poc/evidence-model-core';
 import {
   installDesktopApi,
   projectSummary,
@@ -21,9 +20,16 @@ const setup = () => {
   );
   const edit = (label: string) =>
     act(() =>
-      hook.result.current.state.session.mutate(
-        (draft) => updateEntityMutator(draft, 'evidence.contract', { label }),
-        'update-entity',
+      hook.result.current.state.session.dispatch(
+        {
+          operator: 'rename_entity',
+          input: {
+            entityId: 'evidence.contract',
+            field: 'label',
+            value: label,
+          },
+        },
+        { rationale: 'update-entity' },
       ),
     );
   return { api, document, project, hook, edit };

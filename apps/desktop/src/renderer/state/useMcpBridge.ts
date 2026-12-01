@@ -192,8 +192,7 @@ const captureRect = ({
 /**
  * Answers MCP tool calls that need the live `ModelSession`.
  *
- * Every mutation goes through `session.applyPatchBatch`, so an external agent's edit is
- * one undo step the modeler can reverse with ⌘Z — exactly like a human edit.
+ * External edits become committed transactions in the same session history.
  */
 export const useMcpBridge = (context: McpBridgeContext): void => {
   const latest = useRef(context);
@@ -330,12 +329,7 @@ const applyPatch = (context: McpBridgeContext, payload: unknown): unknown => {
       payload as ModelPatchRequest,
       'mcp',
     );
-    if (transaction)
-      context.session.applyCommittedPatch(
-        transaction.patches,
-        transaction.inversePatches,
-        transaction.rationale,
-      );
+    if (transaction) context.session.applyCommittedTransaction(transaction);
     const validation = context.session.validate();
 
     return {

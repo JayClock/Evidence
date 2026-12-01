@@ -3,7 +3,6 @@ import { strictValidateDomainModel } from '@evidence-poc/evidence-schema';
 import { createProcurementModel } from '../testing/modelFixture.js';
 import { bindPartyRoleMutator } from './businessBindings.js';
 import { updateEntityMutator } from './entityMutations.js';
-import { splitEvidenceToPairMutator } from './evidenceGrowth.js';
 import { createModelSession } from '../session/createModelSession.js';
 
 it('checks existing relationships before applying an entity edit', () => {
@@ -71,12 +70,13 @@ it('rechecks an existing reference when its proof becomes a confirmation', () =>
   });
   const session = createModelSession({ document: model });
   expect(() =>
-    session.mutate((draft) =>
-      splitEvidenceToPairMutator(draft, {
+    session.dispatch({
+      operator: 'split_evidence_to_pair',
+      input: {
         evidenceRef: 'evidence.bank-slip',
         request: { mode: 'reuse', ref: 'request.payment' },
-      }),
-    ),
+      },
+    }),
   ).toThrowError(
     expect.objectContaining({
       code: 'relationship.fulfillment.sameResponsibleRole',

@@ -388,9 +388,12 @@ export const FulfillmentEdge = ({ data }: EdgeProps<FulfillmentFlowEdge>) => {
               disabled={!quick}
               onSelect={() =>
                 quick?.applyOperator({
-                  name: 'roleify_and_invert_dependency',
-                  targetConfirmationRef: modelEdge.sourceRef,
-                  providerConfirmationRef: modelEdge.targetRef,
+                  operator: 'roleify_and_invert_dependency',
+                  input: {
+                    targetConfirmationRef: modelEdge.sourceRef,
+                    providerConfirmationRef: modelEdge.targetRef,
+                    socket: { mode: 'auto' },
+                  },
                 })
               }
             >

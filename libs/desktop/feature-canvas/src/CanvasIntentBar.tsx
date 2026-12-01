@@ -83,7 +83,26 @@ export function CanvasSelectionActions({
     const caps = relationshipCapabilities(graph, edge);
     return (
       <>
-        {caps.canRoleify && ask('角色化并反转依赖', roleifyPrompt)}
+        {caps.canRoleify && (
+          <Button
+            type="button"
+            variant="outline"
+            size="xs"
+            disabled={!quick}
+            onClick={() =>
+              quick?.applyOperator({
+                operator: 'roleify_and_invert_dependency',
+                input: {
+                  targetConfirmationRef: edge.sourceRef,
+                  providerConfirmationRef: edge.targetRef,
+                  socket: { mode: 'auto' },
+                },
+              })
+            }
+          >
+            角色化并反转依赖
+          </Button>
+        )}
         {caps.canSetCardinality && (
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
@@ -122,11 +141,12 @@ export function CanvasSelectionActions({
             </DropdownMenuContent>
           </DropdownMenu>
         )}
-        {!caps.canRoleify &&
-          ask(
-            '澄清关系约束',
-            '请根据所选关系的两端、基数和业务流，与我核对关系约束。',
-          )}
+        {ask(
+          '澄清关系约束',
+          caps.canRoleify
+            ? roleifyPrompt
+            : '请根据所选关系的两端、基数和业务流，与我核对关系约束。',
+        )}
         {remove('删除关系')}
       </>
     );
@@ -144,30 +164,16 @@ export function CanvasSelectionActions({
     return (
       <>
         {candidates.map((op) => {
-          if (op.name === 'roleify_and_invert_dependency')
-            return (
-              <Button
-                key={op.name}
-                type="button"
-                variant="outline"
-                size="xs"
-                disabled={!onDispatchIntent}
-                onClick={() =>
-                  onDispatchIntent?.({ focus, prompt: roleifyPrompt })
-                }
-              >
-                角色化并反转依赖
-              </Button>
-            );
           const label = {
             link_proposal_to_rfp: '关联报价与询价',
             identify_subject_matter: '绑定为标的物',
             bind_boundary_role: '绑定边界角色',
             link_cross_context_evidence: '建立跨合同直连',
-          }[op.name];
+            roleify_and_invert_dependency: '角色化并反转依赖',
+          }[op.operator];
           return (
             <Button
-              key={op.name}
+              key={op.operator}
               type="button"
               variant="outline"
               size="xs"
@@ -178,15 +184,14 @@ export function CanvasSelectionActions({
             </Button>
           );
         })}
-        {candidates[0].name === 'link_proposal_to_rfp' &&
+        {candidates[0].operator === 'link_proposal_to_rfp' &&
           ask('澄清报价响应条款', '请核对所选报价回应这份询价的哪些条款。')}
-        {candidates[0].name === 'identify_subject_matter' &&
+        {candidates[0].operator === 'identify_subject_matter' &&
           ask('澄清标的物属性', '请核对所选凭证涉及的标的物属性。')}
-        {candidates[0].name === 'bind_boundary_role' &&
+        {candidates[0].operator === 'bind_boundary_role' &&
           ask('澄清边界职责', '请澄清所选凭证与边界角色间的职责。')}
-        {candidates.length === 1 &&
-          candidates[0].name === 'roleify_and_invert_dependency' &&
-          ask('澄清跨合同协作', '请核对所选两张确认的已有引用与协作约定。')}
+        {candidates[0].operator === 'roleify_and_invert_dependency' &&
+          ask('澄清跨合同协作', roleifyPrompt)}
       </>
     );
   }

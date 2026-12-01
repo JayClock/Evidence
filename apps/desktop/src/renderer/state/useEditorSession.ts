@@ -179,7 +179,7 @@ export const useEditorSession = (
         compactCanonicalJson(result.document) !==
         compactCanonicalJson(session.getDocument())
       )
-        session.replaceDocument(result.document, { resetHistory: true });
+        session.reloadDocument(result.document);
       setStatus({ kind: 'persisted' });
       void refreshStatus(result.persistenceId);
     } catch (cause) {

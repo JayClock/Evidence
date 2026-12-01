@@ -11,9 +11,6 @@ import {
   type DomainModelDocument,
   type JsonPatchOperation,
 } from '@evidence-poc/evidence-schema';
-import type { ModelRecipe } from './types.js';
-import { snapshotRecipeResult } from './recipeResult.js';
-
 enablePatches();
 
 /** Keep Immer paths private. Only RFC 6901 pointers cross process/tool boundaries. */
@@ -67,7 +64,7 @@ const assertLocation = (
   }
 };
 
-export const applyJsonPatchMutator = (
+const applyJsonPatchMutator = (
   draft: Draft<DomainModelDocument>,
   patches: readonly JsonPatchOperation[],
 ): void => {
@@ -141,16 +138,4 @@ export const prepareModelPatchBatch = (
     patches: toJsonPatches(patches),
     inversePatches: toJsonPatches(inversePatches),
   };
-};
-
-/** Run a domain operator locally and send only its standard patches over IPC. */
-export const createModelPatch = <TResult>(
-  document: DomainModelDocument,
-  recipe: ModelRecipe<TResult>,
-): { result: TResult; patches: JsonPatchOperation[] } => {
-  let result!: TResult;
-  const [, patches] = produceWithPatches(document, (draft) => {
-    result = snapshotRecipeResult(recipe(draft));
-  });
-  return { result, patches: toJsonPatches(patches) };
 };

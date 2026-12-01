@@ -7,14 +7,13 @@ import {
   analyzeTraceability,
   buildFmCheckReport,
   buildKeyDataLedger,
-  createEntityMutator,
-  createRelationshipMutator,
-  removeAttributeMutator,
-  updateAttributeMutator,
   createModelSession,
+  prepareCommittedTransaction,
   parseModelSourceFiles,
   serializeDomainModel,
 } from '../index.js';
+import { removeAttributeMutator } from '../mutations/attributeMutations.js';
+import { runMutation } from '../testing/runMutation.js';
 
 const evidence = (
   kind: EvidenceEntityAST['kind'],
@@ -49,11 +48,22 @@ describe('evidence-first authoring', () => {
     ];
     const session = createModelSession({
       document: empty,
-      validateOnDispatch: true,
     });
-    session.mutate((draft) =>
-      nodes.forEach((node) => createEntityMutator(draft, node)),
+    const { transaction } = prepareCommittedTransaction(
+      empty,
+      {
+        operator: 'apply_model_patch',
+        rationale: '补充已知凭证',
+        patches: nodes.map((value) => ({
+          op: 'add',
+          path: '/entities/-',
+          value,
+        })),
+      },
+      'agent',
     );
+    if (!transaction) throw new Error('Expected a transaction');
+    session.applyCommittedTransaction(transaction);
     const parsed = reload(session.getDocument());
     expect(parsed.issues).toEqual([]);
     expect(parsed.document.entities).toEqual(expect.arrayContaining(nodes));
@@ -76,35 +86,24 @@ describe('evidence-first authoring', () => {
       ...evidence('fulfillment_request', 'Payment Claim', '收款主张'),
       attributes: [{ ...amount, source: { kind: 'request-input' as const } }],
     };
-    const session = createModelSession({
-      document: createEmptyDomainModel(),
-      validateOnDispatch: true,
-    });
-    session.mutate((draft) =>
-      createEntityMutator(draft, { ...receipt, attributes: [amount] }),
+    const document = createEmptyDomainModel();
+    document.entities.push(
+      { ...receipt, attributes: [amount] },
+      paymentRequest,
     );
+    const session = createModelSession({ document });
     expect(buildKeyDataLedger(session.getDocument()).decisionOwed).toHaveLength(
       1,
     );
-
-    const before = session.getDocument();
-    session.mutate((draft) => {
-      createEntityMutator(draft, paymentRequest);
-      updateAttributeMutator(draft, receipt.id, amount.name, {
-        source: {
-          kind: 'preceding-evidence',
-          entityRef: paymentRequest.id,
-          attribute: amount.name,
-        },
-      });
-      createRelationshipMutator(draft, {
-        type: 'relationship',
-        id: 'relation.receipt-confirms-request',
-        kind: 'references',
-        label: '确认引用请求',
-        sourceRef: receipt.id,
-        targetRef: paymentRequest.id,
-      });
+    session.dispatch({
+      operator: 'split_evidence_to_pair',
+      input: {
+        evidenceRef: receipt.id,
+        request: { mode: 'reuse', ref: paymentRequest.id },
+        inputAttributes: [
+          { confirmationAttribute: amount.name, requestAttribute: amount.name },
+        ],
+      },
     });
     const after = session.getDocument();
     expect(
@@ -126,21 +125,27 @@ describe('evidence-first authoring', () => {
     ]);
     expect(reload(after).issues).toEqual([]);
     expect(() =>
-      session.mutate((draft) =>
+      runMutation(after, (draft) =>
         removeAttributeMutator(draft, paymentRequest.id, amount.name, {
           cascade: true,
         }),
       ),
     ).toThrow(/still referenced/);
-    session.mutate((draft) =>
-      updateAttributeMutator(draft, paymentRequest.id, amount.name, {
-        source: {
-          kind: 'preceding-evidence',
-          entityRef: receipt.id,
-          attribute: amount.name,
+    session.dispatch({
+      operator: 'bind_key_data_source',
+      input: {
+        evidenceRef: paymentRequest.id,
+        attribute: amount.name,
+        decision: {
+          kind: 'direct',
+          source: {
+            kind: 'preceding-evidence',
+            entityRef: receipt.id,
+            attribute: amount.name,
+          },
         },
-      }),
-    );
+      },
+    });
     const cyclic = session.getDocument();
     expect(reload(cyclic).issues).toEqual([]);
     expect(analyzeTraceability(cyclic).document.edges).toEqual([]);
@@ -161,7 +166,7 @@ describe('evidence-first authoring', () => {
     expect(session.undo()).toBe(true);
     expect(session.getDocument()).toEqual(after);
     expect(session.undo()).toBe(true);
-    expect(session.getDocument()).toEqual(before);
+    expect(session.getDocument()).toEqual(document);
   });
 
   it('saves an unresolved provider but keeps the key data item pending', () => {

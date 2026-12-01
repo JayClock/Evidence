@@ -3,16 +3,14 @@ import {
   createProcurementModel,
 } from '../testing/modelFixture.js';
 import { createModelSession } from '../session/createModelSession.js';
-import { deleteEntityMutator } from '../mutations/entityMutations.js';
+import { executeOperator } from '../operators/execute.js';
+import type { DualOperatorCommand } from '../operators/registry.js';
+import { runMutation } from '../testing/runMutation.js';
 import { removeAttributeMutator } from '../mutations/attributeMutations.js';
 import { deleteRuleMutator } from '../mutations/ruleMutations.js';
 import {
   createStory,
-  deleteStory,
   forkStory,
-  removeStoryStep,
-  reorderStorySteps,
-  updateStoryMeta,
   upsertStoryStep,
 } from '../mutations/storyMutations.js';
 import { evaluateScenario } from './scenarioStudio.js';
@@ -57,45 +55,74 @@ it('evaluates inherited facts, late confirmation, and missing or inconsistent or
   expect(evaluateScenario(model, 'absent')).toEqual([]);
 });
 it('rolls back broken dependencies and fork anchors and records edits in session history', () => {
-  const session = createModelSession({ document: createProcurementModel() }),
-    story = createPaymentStory();
-  session.mutate((d) => createStory(d, story));
-  session.mutate((d) =>
-    forkStory(d, {
-      id: 'child',
-      title: '子故事',
-      forkedFrom: {
-        storyId: story.id,
-        stepId: 'confirm',
-        triggerRuleRef: 'rule.payment-completed',
+  const document = createProcurementModel();
+  const story = createPaymentStory();
+  document.stories.push(story);
+  const fork = executeOperator(
+    document,
+    {
+      operator: 'fork_story',
+      input: {
+        id: 'child',
+        title: '子故事',
+        forkedFrom: {
+          storyId: story.id,
+          stepId: 'confirm',
+          triggerRuleRef: 'rule.payment-completed',
+        },
+        steps: [{ ...story.steps[2], basedOn: ['payment#confirm'] }],
       },
-      steps: [{ ...story.steps[2], basedOn: ['payment#confirm'] }],
-    }),
+    },
+    { source: 'agent' },
   );
-  const before = session.getDocument();
-  for (const op of [
-    (d: typeof before) => deleteStory(d, story.id),
-    (d: typeof before) => removeStoryStep(d, story.id, 'confirm'),
-    (d: typeof before) =>
-      deleteEntityMutator(d, 'confirmation.payment', { cascade: true }),
-    (d: typeof before) =>
-      removeAttributeMutator(d, 'confirmation.payment', 'paid_minor_units', {
-        cascade: true,
-      }),
-    (d: typeof before) =>
-      deleteRuleMutator(d, 'rule.payment-completed', { cascade: true }),
-    (d: typeof before) =>
-      reorderStorySteps(d, story.id, ['confirm', 'request', 'sign']),
-  ]) {
-    expect(() => session.mutate(op)).toThrow();
+  const before = fork.document;
+  const session = createModelSession({ document: before });
+  const rejected: DualOperatorCommand[] = [
+    { operator: 'delete_story', input: { storyId: story.id } },
+    {
+      operator: 'remove_story_step',
+      input: { storyId: story.id, stepId: 'confirm' },
+    },
+    {
+      operator: 'delete_entities',
+      input: { entityIds: ['confirmation.payment'], cascade: true },
+    },
+    {
+      operator: 'reorder_story_steps',
+      input: { storyId: story.id, stepIds: ['confirm', 'request', 'sign'] },
+    },
+  ];
+  for (const command of rejected) {
+    expect(() => session.dispatch(command)).toThrow();
     expect(session.getDocument()).toBe(before);
   }
-  session.mutate((d) => updateStoryMeta(d, 'child', { title: '逾期' }));
+  expect(() =>
+    runMutation(before, (draft) =>
+      removeAttributeMutator(
+        draft,
+        'confirmation.payment',
+        'paid_minor_units',
+        { cascade: true },
+      ),
+    ),
+  ).toThrow();
+  expect(() =>
+    runMutation(before, (draft) =>
+      deleteRuleMutator(draft, 'rule.payment-completed', { cascade: true }),
+    ),
+  ).toThrow();
+  session.dispatch({
+    operator: 'replace_story',
+    input: { story: { ...before.stories[1], title: '逾期' } },
+  });
   expect(session.undo()).toBe(true);
   expect(session.getDocument().stories[1].title).toBe('子故事');
   expect(session.redo()).toBe(true);
   expect(session.getDocument().stories[1].title).toBe('逾期');
-  session.mutate((d) => deleteStory(d, 'child'));
-  session.mutate((d) => removeStoryStep(d, story.id, 'confirm'));
+  session.dispatch({ operator: 'delete_story', input: { storyId: 'child' } });
+  session.dispatch({
+    operator: 'remove_story_step',
+    input: { storyId: story.id, stepId: 'confirm' },
+  });
   expect(session.getDocument().stories[0].steps).toHaveLength(2);
 });

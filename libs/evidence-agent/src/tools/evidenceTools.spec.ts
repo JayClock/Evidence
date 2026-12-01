@@ -506,10 +506,15 @@ describe('createEvidenceToolsExtension', () => {
     const tool = fake.tool(TOOL_NAMES.getCanvasFocusContext);
     const probe = (...nodeRefs: string[]) => invoke(tool, { nodeRefs });
     expect((await probe('rfp', 'proposal')).details).toMatchObject({
-      operators: [{ name: 'link_proposal_to_rfp', proposalRef: 'proposal' }],
+      operators: [
+        {
+          operator: 'link_proposal_to_rfp',
+          input: { proposalRef: 'proposal' },
+        },
+      ],
     });
     expect((await probe('thing', 'proposal')).details).toMatchObject({
-      operators: [{ name: 'identify_subject_matter' }],
+      operators: [{ operator: 'identify_subject_matter' }],
     });
     expect(
       (await probe('delivery', 'confirmation.payment')).details,
@@ -518,10 +523,13 @@ describe('createEvidenceToolsExtension', () => {
       relationships: [edge],
       operators: [
         {
-          name: 'roleify_and_invert_dependency',
-          targetConfirmationRef: edge.sourceRef,
+          operator: 'roleify_and_invert_dependency',
+          input: {
+            targetConfirmationRef: edge.sourceRef,
+            socket: { mode: 'auto' },
+          },
         },
-        { name: 'link_cross_context_evidence' },
+        { operator: 'link_cross_context_evidence' },
       ],
     });
     expect((await invoke(tool, {})).details).toMatchObject({

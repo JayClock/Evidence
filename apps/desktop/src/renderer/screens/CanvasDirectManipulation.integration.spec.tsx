@@ -9,11 +9,7 @@ import {
 import { describe, expect, it } from 'vitest';
 import { createDesktopFixture } from '@evidence-poc/desktop-testing';
 import { chooseOption } from '@evidence-poc/desktop-testing/select';
-import {
-  batchAddEvidenceMutator,
-  createModelPatch,
-  linkProposalToRfpMutator,
-} from '@evidence-poc/evidence-model-core';
+import { executeOperator } from '@evidence-poc/evidence-model-core';
 import { readyCanvas, readyProject } from '../../../tests/editorScreenFixture';
 import { EditorScreen } from './EditorScreen';
 
@@ -140,20 +136,27 @@ describe('direct manipulation in the desktop editor', () => {
   it.each(['保留', '撤销修改'])(
     'pins a multi-selection and gates a relationship-only patch until %s',
     async (decision) => {
-      const document = createDesktopFixture();
+      let document = createDesktopFixture();
       const proposalRef = 'evidence.quotation';
       const rfpRef = 'evidence.enquiry';
-      batchAddEvidenceMutator(document, {
-        evidences: [
-          {
-            id: proposalRef,
-            name: 'Quotation',
-            label: '商品报价',
-            stage: 'proposal',
+      document = executeOperator(
+        document,
+        {
+          operator: 'batch_add_evidence_stubs',
+          input: {
+            evidences: [
+              {
+                id: proposalRef,
+                name: 'Quotation',
+                label: '商品报价',
+                stage: 'proposal',
+              },
+              { id: rfpRef, name: 'Inquiry', label: '商品询价', stage: 'rfp' },
+            ],
           },
-          { id: rfpRef, name: 'Inquiry', label: '商品询价', stage: 'rfp' },
-        ],
-      });
+        },
+        { source: 'agent' },
+      ).document;
       const api = readyProject(document);
       const prompt = api.agent.prompt;
       let finish!: () => void;
@@ -205,14 +208,22 @@ describe('direct manipulation in the desktop editor', () => {
       expect(link()).toBeDisabled();
       fireEvent.keyDown(proposal, { key: 'Delete' });
       expect(api.calls.persistence).toHaveLength(0);
-      const { patches } = createModelPatch(document, (draft) =>
-        linkProposalToRfpMutator(draft, { proposalRef, rfpRef }),
+      const executed = executeOperator(
+        document,
+        {
+          operator: 'link_proposal_to_rfp',
+          input: { proposalRef, rfpRef },
+        },
+        { source: 'agent' },
       );
       act(() => {
         api.agentMock.commitPatch({
-          operator: 'apply_model_patch',
+          operator: executed.operator,
           rationale: '报价回应询价条款',
-          patches,
+          patches: [
+            { op: 'test', path: '', value: document },
+            ...executed.patches,
+          ],
         });
       });
       for (const id of [proposalRef, rfpRef])

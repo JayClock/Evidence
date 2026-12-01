@@ -4,6 +4,7 @@ import {
   diffDomainModels,
   type ModelDiff,
   type ModelSession,
+  type ModelTransaction,
 } from '@evidence-poc/evidence-model-core';
 import type { DomainModelDocument } from '@evidence-poc/evidence-schema';
 
@@ -18,9 +19,7 @@ import {
 
 /** Model snapshots around a transaction already committed by the host. */
 export interface AppliedPatch {
-  source?: 'agent' | 'story';
-  rationale: string;
-  commands: readonly string[];
+  transaction: ModelTransaction;
   focusNodeId?: string;
   before: DomainModelDocument;
   after: DomainModelDocument;
@@ -28,9 +27,7 @@ export interface AppliedPatch {
 
 /** What one applied agent patch changed, kept until the modeler decides. */
 export interface PatchReview {
-  source?: AppliedPatch['source'];
-  rationale: string;
-  commands: readonly string[];
+  transaction: ModelTransaction;
   focusNodeId?: string;
   businessChanges: readonly PatchBusinessChange[];
   counts: Pick<
@@ -131,17 +128,22 @@ export const usePatchReview = (
     }
 
     const diff = diffDomainModels(pending.before, pending.after);
+    const addedIds = idsWith(diff, 'added');
+    const removedIds = idsWith(diff, 'removed');
+    const entityIds = new Set(pending.after.entities.map(({ id }) => id));
+    const added = new Set(addedIds);
+    const affected = pending.transaction.affectedIds.filter(
+      (id) => entityIds.has(id) && !added.has(id),
+    );
 
     return {
-      source: pending.source,
-      rationale: pending.rationale,
-      commands: pending.commands,
+      transaction: pending.transaction,
       focusNodeId: pending.focusNodeId,
       businessChanges: describeBusinessChanges(diff, pending.after),
       counts: diff.summary,
-      addedIds: idsWith(diff, 'added'),
-      removedIds: idsWith(diff, 'removed'),
-      modifiedIds: idsWith(diff, 'modified'),
+      addedIds,
+      removedIds,
+      modifiedIds: [...new Set([...idsWith(diff, 'modified'), ...affected])],
       overlay: overlayFor(diff),
       revertable: document === pending.after,
     };

@@ -1,5 +1,4 @@
-import { runMutation } from '../testing/runMutation.js';
-import type { ModelRecipe } from '../session/types.js';
+import { runMutation, type MutationRecipe } from '../testing/runMutation.js';
 import { describe, expect, it } from 'vitest';
 
 import type { DomainModelDocument } from '@evidence-poc/evidence-schema';
@@ -171,7 +170,7 @@ describe('pairFulfillmentMutator', () => {
   it('creates the reference and the completion rule in one step', () => {
     const outcome = runMutation(
       document(),
-      (draft: Parameters<ModelRecipe>[0]) =>
+      (draft: Parameters<MutationRecipe>[0]) =>
         pairFulfillmentMutator(draft, {
           requestRef: 'evidence.request',
           confirmationRef: 'evidence.confirmation',
@@ -232,7 +231,7 @@ describe('pairFulfillmentMutator', () => {
     };
     const outcome = runMutation(
       withReference,
-      (draft: Parameters<ModelRecipe>[0]) =>
+      (draft: Parameters<MutationRecipe>[0]) =>
         pairFulfillmentMutator(draft, {
           requestRef: 'evidence.request',
           confirmationRef: 'evidence.confirmation',
@@ -245,7 +244,7 @@ describe('pairFulfillmentMutator', () => {
 
   it('refuses a supporting proof as the result side', () => {
     expect(() =>
-      runMutation(document(), (draft: Parameters<ModelRecipe>[0]) =>
+      runMutation(document(), (draft: Parameters<MutationRecipe>[0]) =>
         pairFulfillmentMutator(draft, {
           requestRef: 'evidence.request',
           confirmationRef: 'evidence.proof',
@@ -256,7 +255,7 @@ describe('pairFulfillmentMutator', () => {
 
   it('refuses a confirmation from another contract', () => {
     expect(() =>
-      runMutation(document(), (draft: Parameters<ModelRecipe>[0]) =>
+      runMutation(document(), (draft: Parameters<MutationRecipe>[0]) =>
         pairFulfillmentMutator(draft, {
           requestRef: 'evidence.request',
           confirmationRef: 'evidence.foreign-confirmation',
@@ -268,7 +267,7 @@ describe('pairFulfillmentMutator', () => {
   it('refuses to decide the same request twice', () => {
     const paired = runMutation(
       document(),
-      (draft: Parameters<ModelRecipe>[0]) =>
+      (draft: Parameters<MutationRecipe>[0]) =>
         pairFulfillmentMutator(draft, {
           requestRef: 'evidence.request',
           confirmationRef: 'evidence.confirmation',
@@ -276,7 +275,7 @@ describe('pairFulfillmentMutator', () => {
     );
 
     expect(() =>
-      runMutation(paired.document, (draft: Parameters<ModelRecipe>[0]) =>
+      runMutation(paired.document, (draft: Parameters<MutationRecipe>[0]) =>
         pairFulfillmentMutator(draft, {
           requestRef: 'evidence.request',
           confirmationRef: 'evidence.confirmation',
@@ -300,7 +299,7 @@ describe('bindBreachRuleMutator', () => {
   it('adds the breach condition with the request context', () => {
     const outcome = runMutation(
       document(),
-      (draft: Parameters<ModelRecipe>[0]) =>
+      (draft: Parameters<MutationRecipe>[0]) =>
         bindBreachRuleMutator(draft, {
           requestRef: 'evidence.request',
           rule: breachRule,
@@ -319,7 +318,7 @@ describe('bindBreachRuleMutator', () => {
 
   it('requires the rule to bind its request', () => {
     expect(() =>
-      runMutation(document(), (draft: Parameters<ModelRecipe>[0]) =>
+      runMutation(document(), (draft: Parameters<MutationRecipe>[0]) =>
         bindBreachRuleMutator(draft, {
           requestRef: 'evidence.request',
           rule: { ...breachRule, id: 'rule.unbound', bindings: {} },
@@ -329,15 +328,17 @@ describe('bindBreachRuleMutator', () => {
   });
 
   it('refuses a second breach rule for the same request', () => {
-    const bound = runMutation(document(), (draft: Parameters<ModelRecipe>[0]) =>
-      bindBreachRuleMutator(draft, {
-        requestRef: 'evidence.request',
-        rule: breachRule,
-      }),
+    const bound = runMutation(
+      document(),
+      (draft: Parameters<MutationRecipe>[0]) =>
+        bindBreachRuleMutator(draft, {
+          requestRef: 'evidence.request',
+          rule: breachRule,
+        }),
     );
 
     expect(() =>
-      runMutation(bound.document, (draft: Parameters<ModelRecipe>[0]) =>
+      runMutation(bound.document, (draft: Parameters<MutationRecipe>[0]) =>
         bindBreachRuleMutator(draft, {
           requestRef: 'evidence.request',
           rule: { ...breachRule, id: 'rule.request-breach-2' },

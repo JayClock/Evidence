@@ -21,7 +21,7 @@ import {
 import {
   resolveStoryTraces,
   createDomainGraph,
-  recordBreachOutcomeMutator,
+  executeOperator,
 } from '@evidence-poc/evidence-model-core';
 import { createEmptyDomainModel } from '@evidence-poc/evidence-schema';
 import { EditorScreen } from './EditorScreen';
@@ -178,7 +178,7 @@ describe('Editor playback', () => {
   );
 
   it('records and reverts a lawsuit after evaluating an overdue request offline', async () => {
-    const document = createDesktopStoryFixture();
+    let document = createDesktopStoryFixture();
     const [, requestStep, confirmationStep] = document.stories[0]!.steps;
     requestStep.values = {
       started_at: requestStep.asOf,
@@ -186,32 +186,42 @@ describe('Editor playback', () => {
     };
     confirmationStep.asOf = '2026-11-11T10:00:00Z';
     confirmationStep.values = { confirmed_at: confirmationStep.asOf };
-    recordBreachOutcomeMutator(document, {
-      requestRef: 'evidence.request',
-      forkSource: { storyId: 'procurement', stepId: requestStep.id },
-      condition: '请求过期且未交付',
-      breachRule: {
-        id: 'rule.delivery-timeout',
-        label: '未按期交付',
-        description: '未在期限内取得交付确认。',
-        bindings: {
-          request: { ref: 'evidence.request' },
-          confirmations: { ref: 'evidence.confirmation', cardinality: 'many' },
-          now: { type: 'timestamp' },
+    document = executeOperator(
+      document,
+      {
+        operator: 'record_breach_outcome',
+        input: {
+          requestRef: 'evidence.request',
+          forkSource: { storyId: 'procurement', stepId: requestStep.id },
+          condition: '请求过期且未交付',
+          breachRule: {
+            id: 'rule.delivery-timeout',
+            label: '未按期交付',
+            description: '未在期限内取得交付确认。',
+            bindings: {
+              request: { ref: 'evidence.request' },
+              confirmations: {
+                ref: 'evidence.confirmation',
+                cardinality: 'many',
+              },
+              now: { type: 'timestamp' },
+            },
+            expression:
+              'now > request.expired_at && !confirmations.exists(c, c.confirmed_at <= request.expired_at)',
+          },
+          outcome: {
+            kind: 'terminal_escalation',
+            remedyKind: 'arbitration',
+            handoff: {
+              id: 'evidence.arbitration',
+              name: 'Arbitration Referral',
+              label: '仲裁移交',
+            },
+          },
         },
-        expression:
-          'now > request.expired_at && !confirmations.exists(c, c.confirmed_at <= request.expired_at)',
       },
-      outcome: {
-        kind: 'terminal_escalation',
-        remedyKind: 'arbitration',
-        handoff: {
-          id: 'evidence.arbitration',
-          name: 'Arbitration Referral',
-          label: '仲裁移交',
-        },
-      },
-    });
+      { source: 'ui' },
+    ).document;
     const api = readyProject(document);
     api.aiConfig.getStatus = async () => ({
       isConfigured: false,

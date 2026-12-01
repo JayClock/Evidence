@@ -1,4 +1,4 @@
-import { recordBreachOutcomeMutator } from '@evidence-poc/evidence-model-core';
+import { executeOperator } from '@evidence-poc/evidence-model-core';
 import { validateProjection } from '../loader/apiLoader.js';
 import { buildDelivery } from '../projector.js';
 import { operationFor } from '../testing/contract.js';
@@ -7,7 +7,7 @@ import { halLinksFor } from './hateoasWeaver.js';
 import { resolveRuntimeHalLinks } from './runtimeLinks.js';
 
 const modeledBranches = () => {
-  const model = procurementEvolution()[3]!;
+  let model = procurementEvolution()[3]!;
   model.relationships.find(
     (edge) =>
       edge.sourceRef === 'request.delivery' &&
@@ -17,40 +17,58 @@ const modeledBranches = () => {
     ['delivery', 'refund'],
     ['refund', 'penalty'],
   ]) {
-    recordBreachOutcomeMutator(model, {
-      requestRef: `request.${original}`,
-      condition: '未按约完成',
-      outcome: {
-        kind: 'compensation_pair',
-        request: {
-          id: `request.${name}`,
-          name,
-          label: name === 'refund' ? '退款' : '违约金',
-          responsibleRoleRef: 'role.buyer',
+    model = structuredClone(
+      executeOperator(
+        model,
+        {
+          operator: 'record_breach_outcome',
+          input: {
+            requestRef: `request.${original}`,
+            condition: '未按约完成',
+            outcome: {
+              kind: 'compensation_pair',
+              request: {
+                id: `request.${name}`,
+                name,
+                label: name === 'refund' ? '退款' : '违约金',
+                responsibleRoleRef: 'role.buyer',
+              },
+              confirmation: {
+                id: `confirmation.${name}`,
+                name,
+                label: name === 'refund' ? '退款' : '违约金',
+                responsibleRoleRef: 'role.seller',
+              },
+            },
+          },
         },
-        confirmation: {
-          id: `confirmation.${name}`,
-          name,
-          label: name === 'refund' ? '退款' : '违约金',
-          responsibleRoleRef: 'role.seller',
-        },
-      },
-    });
+        { source: 'ui' },
+      ).document,
+    );
   }
-  recordBreachOutcomeMutator(model, {
-    requestRef: 'request.penalty',
-    condition: '赔付未到账，移交法务',
-    outcome: {
-      kind: 'terminal_escalation',
-      remedyKind: 'arbitration',
-      handoff: {
-        id: 'evidence.handoff',
-        name: 'Legal Referral',
-        label: '移交法务',
-        responsibleRoleRef: 'role.buyer',
+  model = structuredClone(
+    executeOperator(
+      model,
+      {
+        operator: 'record_breach_outcome',
+        input: {
+          requestRef: 'request.penalty',
+          condition: '赔付未到账，移交法务',
+          outcome: {
+            kind: 'terminal_escalation',
+            remedyKind: 'arbitration',
+            handoff: {
+              id: 'evidence.handoff',
+              name: 'Legal Referral',
+              label: '移交法务',
+              responsibleRoleRef: 'role.buyer',
+            },
+          },
+        },
       },
-    },
-  });
+      { source: 'ui' },
+    ).document,
+  );
   return buildDelivery(model);
 };
 

@@ -17,14 +17,11 @@ import {
 } from '@evidence-poc/desktop-testing/story';
 import {
   applyModelPatches,
-  assignFulfillmentContextMutator,
-  batchAddEvidenceMutator,
-  bindBreachRuleMutator,
+  executeOperator,
+  type OperatorCommand,
   resolveStoryTraces,
-  createModelPatch,
-  createStory,
-  splitEvidenceToPairMutator,
 } from '@evidence-poc/evidence-model-core';
+import type { JsonPatchOperation } from '@evidence-poc/evidence-schema';
 import { EditorScreen } from './EditorScreen';
 import {
   installDesktopApi,
@@ -276,18 +273,27 @@ describe('Editor modeling and patch review', () => {
     await readyCanvas();
     expect(screen.getByText('权责履约 0')).toBeInTheDocument();
     const apply = (
-      requestId: string,
-      build: Parameters<typeof createModelPatch>[1],
+      rationale: string,
+      edit: OperatorCommand | readonly JsonPatchOperation[],
       focusNodeId?: string,
     ) => {
-      const { patches } = createModelPatch(document, build);
-      act(() =>
-        api.agentMock.commitPatch(
-          { operator: 'apply_model_patch', rationale: requestId, patches },
-          focusNodeId,
-        ),
-      );
-      document = applyModelPatches(document, patches);
+      const request =
+        'operator' in edit
+          ? {
+              operator: edit.operator,
+              rationale,
+              patches: [
+                { op: 'test' as const, path: '', value: document },
+                ...executeOperator(document, edit, { source: 'agent' }).patches,
+              ],
+            }
+          : {
+              operator: 'apply_model_patch' as const,
+              rationale,
+              patches: edit,
+            };
+      act(() => api.agentMock.commitPatch(request, focusNodeId));
+      document = applyModelPatches(document, request.patches);
     };
     const example =
       '买家发出询价，摊主报价 20 元，双方订立口头合同，买家完成付款。';
@@ -358,8 +364,9 @@ describe('Editor modeling and patch review', () => {
         expect(input.text).toContain('batch_add_evidence_stubs');
         expect(input.text).toContain('不记录资料出处和摘录');
         expect(input.text).toContain(example);
-        apply('头脑风暴', (draft) =>
-          batchAddEvidenceMutator(draft, {
+        apply('头脑风暴', {
+          operator: 'batch_add_evidence_stubs',
+          input: {
             evidences: [
               {
                 id: 'evidence.enquiry',
@@ -402,89 +409,106 @@ describe('Editor modeling and patch review', () => {
                 ],
               },
             ],
-          }),
-        );
+          },
+        });
       } else if (input.text === scenarioFacts) {
-        apply(
-          '记录已确认的付款示例',
-          (draft) => {
-            draft.entities.push(
-              {
-                type: 'entity',
-                category: 'context',
-                kind: 'contract',
-                id: 'context.sale',
-                name: 'Oral Sales Agreement',
-                label: '口头买卖合同',
-                rootRefs: ['evidence.sale'],
-              },
-              {
-                type: 'entity',
-                category: 'role',
-                kind: 'party',
-                id: 'role.seller',
-                name: 'Seller',
-                label: '卖方',
+        const authored = structuredClone(document);
+        authored.entities.push(
+          {
+            type: 'entity',
+            category: 'context',
+            kind: 'contract',
+            id: 'context.sale',
+            name: 'Oral Sales Agreement',
+            label: '口头买卖合同',
+            rootRefs: ['evidence.sale'],
+          },
+          {
+            type: 'entity',
+            category: 'role',
+            kind: 'party',
+            id: 'role.seller',
+            name: 'Seller',
+            label: '卖方',
+            contextRef: 'context.sale',
+          },
+        );
+        authored.manifest.entryContextRefs = ['context.sale'];
+        const sale = authored.entities.find(
+          ({ id }) => id === 'evidence.sale',
+        )!;
+        if (sale.category === 'evidence') sale.contextRef = 'context.sale';
+        const assigned = structuredClone(
+          executeOperator(
+            authored,
+            {
+              operator: 'assign_fulfillment_context',
+              input: {
+                requestRef: 'request.payment',
                 contextRef: 'context.sale',
               },
-            );
-            draft.manifest.entryContextRefs = ['context.sale'];
-            const sale = draft.entities.find(
-              ({ id }) => id === 'evidence.sale',
-            )!;
-            if (sale.category === 'evidence') sale.contextRef = 'context.sale';
-            assignFulfillmentContextMutator(draft, {
-              requestRef: 'request.payment',
-              contextRef: 'context.sale',
-            });
-            bindBreachRuleMutator(draft, {
-              requestRef: 'request.payment',
-              rule: {
-                id: 'rule.payment-late',
-                label: '逾期未到账',
-                description: '截止后仍未收到付款凭证。',
-                resultType: 'bool',
-                bindings: {
-                  now: { type: 'timestamp' },
-                  request: { ref: 'request.payment' },
-                  confirmations: {
-                    ref: 'evidence.payment',
-                    cardinality: 'many',
-                  },
-                },
-                expression:
-                  'now > request.expired_at && size(confirmations) == 0',
-              },
-            });
-            createStory(draft, {
-              type: 'story',
-              id: flowId,
-              title: '买卖付款',
-              kind: 'primary',
-              steps: [
-                {
-                  id: 'sign',
-                  sequence: 1,
-                  actorRef: 'role.seller',
-                  activity: '签署',
-                  workObjectRef: sale.id,
-                  asOf: '2026-04-01T09:00:00Z',
-                  values: {},
-                  basedOn: [],
-                },
-                {
-                  id: 'request',
-                  sequence: 2,
-                  actorRef: 'role.seller',
-                  activity: '请款',
-                  workObjectRef: 'request.payment',
-                  asOf,
-                  values: { started_at: asOf, expired_at: deadline },
-                  basedOn: ['sign'],
-                },
-              ],
-            });
+            },
+            { source: 'agent' },
+          ).document,
+        );
+        assigned.rules.push({
+          type: 'rule',
+          kind: 'breach',
+          contextRef: 'context.sale',
+          id: 'rule.payment-late',
+          label: '逾期未到账',
+          description: '截止后仍未收到付款凭证。',
+          resultType: 'bool',
+          bindings: {
+            now: { type: 'timestamp' },
+            request: { ref: 'request.payment' },
+            confirmations: {
+              ref: 'evidence.payment',
+              cardinality: 'many',
+            },
           },
+          expression: 'now > request.expired_at && size(confirmations) == 0',
+        });
+        const story = executeOperator(
+          assigned,
+          {
+            operator: 'create_story',
+            input: {
+              story: {
+                type: 'story',
+                id: flowId,
+                title: '买卖付款',
+                kind: 'primary',
+                steps: [
+                  {
+                    id: 'sign',
+                    sequence: 1,
+                    actorRef: 'role.seller',
+                    activity: '签署',
+                    workObjectRef: sale.id,
+                    asOf: '2026-04-01T09:00:00Z',
+                    values: {},
+                    basedOn: [],
+                  },
+                  {
+                    id: 'request',
+                    sequence: 2,
+                    actorRef: 'role.seller',
+                    activity: '请款',
+                    workObjectRef: 'request.payment',
+                    asOf,
+                    values: { started_at: asOf, expired_at: deadline },
+                    basedOn: ['sign'],
+                  },
+                ],
+              },
+            },
+          },
+          { source: 'agent' },
+        ).document;
+        apply(
+          '记录已确认的付款示例',
+          [{ op: 'replace', path: '', value: story }],
           input.focus?.kind === 'entities' ? input.focus.nodeIds[0] : undefined,
         );
       } else if (
@@ -501,8 +525,9 @@ describe('Editor modeling and patch review', () => {
       } else if (input.text === confirmedPayment) {
         apply(
           '已确认业务事实',
-          (draft) =>
-            splitEvidenceToPairMutator(draft, {
+          {
+            operator: 'split_evidence_to_pair',
+            input: {
               evidenceRef: 'evidence.payment',
               request: {
                 mode: 'create',
@@ -517,7 +542,8 @@ describe('Editor modeling and patch review', () => {
                   requestAttribute: 'requested_amount',
                 },
               ],
-            }),
+            },
+          },
           input.focus?.kind === 'entities' ? input.focus.nodeIds[0] : undefined,
         );
       }

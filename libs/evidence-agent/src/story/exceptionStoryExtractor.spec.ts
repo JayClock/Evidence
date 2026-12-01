@@ -1,7 +1,7 @@
 import {
   buildDeterministicWhatIfTriggers,
   createDomainGraph,
-  recordBreachOutcomeMutator,
+  executeOperator,
   resolveStoryTraces,
 } from '@evidence-poc/evidence-model-core';
 import {
@@ -267,19 +267,26 @@ describe('exception story extraction', () => {
 
   it('supplies the modeled disposition and asks about a duplicate condition', async () => {
     const input = fixture();
-    recordBreachOutcomeMutator(input.model, {
-      requestRef: 'request.payment',
-      condition: escalation.condition,
-      outcome: {
-        kind: 'terminal_escalation',
-        remedyKind: 'arbitration',
-        handoff: {
-          id: 'evidence.handoff',
-          name: escalation.handoffName,
-          label: escalation.handoffLabel,
+    input.model = executeOperator(
+      input.model,
+      {
+        operator: 'record_breach_outcome',
+        input: {
+          requestRef: 'request.payment',
+          condition: escalation.condition,
+          outcome: {
+            kind: 'terminal_escalation',
+            remedyKind: 'arbitration',
+            handoff: {
+              id: 'evidence.handoff',
+              name: escalation.handoffName,
+              label: escalation.handoffLabel,
+            },
+          },
         },
       },
-    });
+      { source: 'ui' },
+    ).document;
     const generate = vi.fn().mockResolvedValue(escalation);
     expect(
       await extractExceptionStory(input, { agent: { generate } }),

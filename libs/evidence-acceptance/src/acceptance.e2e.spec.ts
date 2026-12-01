@@ -13,7 +13,7 @@ import {
   readModelDirectory,
   writeModelDirectory,
 } from '@evidence-poc/evidence-model-io';
-import { forkStory } from '@evidence-poc/evidence-model-core';
+import { executeOperator } from '@evidence-poc/evidence-model-core';
 import { exportAcceptanceTests } from './exportTests.js';
 
 const model = fileURLToPath(
@@ -106,22 +106,29 @@ describe(
       ).toMatchObject({ status: 422 });
     });
     it('runs a selected fork on a fresh service using only its own prefix captures', async () => {
-      const { document } = await readModelDirectory(model);
+      let { document } = await readModelDirectory(model);
       const parent = document.stories.find((story) => story.id === 'payment')!;
       const [agreement, request, , confirmation] = parent.steps;
-      forkStory(document, {
-        id: 'payment-review',
-        title: '复核付款',
-        forkedFrom: { storyId: parent.id, stepId: request!.id },
-        steps: [
-          {
-            ...confirmation!,
-            id: 'reviewed',
-            sequence: 1,
-            basedOn: [`${parent.id}#${request!.id}`],
+      document = executeOperator(
+        document,
+        {
+          operator: 'fork_story',
+          input: {
+            id: 'payment-review',
+            title: '复核付款',
+            forkedFrom: { storyId: parent.id, stepId: request!.id },
+            steps: [
+              {
+                ...confirmation!,
+                id: 'reviewed',
+                sequence: 1,
+                basedOn: [`${parent.id}#${request!.id}`],
+              },
+            ],
           },
-        ],
-      });
+        },
+        { source: 'agent' },
+      ).document;
       const modelDirectory = path.join(root, 'model');
       await writeModelDirectory(modelDirectory, document);
       await exportAcceptanceTests({ modelDirectory, out: suite });

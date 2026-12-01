@@ -10,10 +10,8 @@ import {
   type RecordBreachOutcomeInput,
 } from '@evidence-poc/evidence-schema';
 import {
-  applyModelPatches,
-  createModelPatch,
+  createModelSession,
   createDomainGraph,
-  recordBreachOutcomeMutator,
 } from '@evidence-poc/evidence-model-core';
 import { installDesktopApi } from '@evidence-poc/desktop-testing/desktopApi';
 import { storyFlow, storySnapshot } from '@evidence-poc/desktop-testing/story';
@@ -102,10 +100,10 @@ const setup = async ({
   const onOpenBranchEntity = vi.fn();
   const recordOutcome = vi.fn(
     (input: RecordBreachOutcomeInput, base: DomainModelDocument) => {
-      const { patches } = createModelPatch(base, (draft) =>
-        recordBreachOutcomeMutator(draft, input),
-      );
-      return applyModelPatches(base, patches);
+      return createModelSession({ document: base }).dispatch({
+        operator: 'record_breach_outcome',
+        input,
+      }).document;
     },
   );
   const Harness = () => {
