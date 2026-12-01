@@ -72,6 +72,7 @@ export const CHORDS = {
 } as const;
 
 export interface CommandCapabilities {
+  devMode: boolean;
   canUndo: boolean;
   canRedo: boolean;
   surface: WorkspaceSurface;
@@ -108,7 +109,7 @@ export const buildCommands = (
   capabilities: CommandCapabilities,
   handlers: CommandHandlers,
 ): readonly CommandItem[] => {
-  return [
+  const commands: CommandItem[] = [
     {
       id: 'model.flush',
       title: '立即保存模型',
@@ -187,7 +188,7 @@ export const buildCommands = (
       id: 'view.rail-diagnostics',
       title: '打开模型合规检查面板',
       subtitle: '检查履约配对、时刻角色与规则一致性',
-      category: 'view',
+      category: 'diagnostics',
       shortcut: RAIL_TAB_CHORDS.diagnostics,
       icon: ShieldCheck,
       keywords: ['rail', 'diagnostics', 'lint', '门禁'],
@@ -233,6 +234,11 @@ export const buildCommands = (
       perform: handlers.rerunSensors,
     },
   ];
+  return capabilities.devMode
+    ? commands
+    : commands.filter(
+        ({ category }) => category !== 'delivery' && category !== 'diagnostics',
+      );
 };
 
 /** Buckets commands by category in `COMMAND_GROUPS` order, skipping empties. */

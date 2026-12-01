@@ -6,5 +6,5 @@ edge and label geometry, category colours, card summaries and sensor-to-node
 diagnostic index.
 
 The app supplies a `DomainModelDocument`, a `DiagnosticIndex`, and the live
-delivery topology and routes. `ArchitectureOverlayProvider` projects service
+delivery topology and routes. `DevOverlayProvider` projects service
 boundaries and evolution risks onto the existing canvas geometry.

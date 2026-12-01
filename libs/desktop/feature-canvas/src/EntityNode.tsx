@@ -1,3 +1,4 @@
+import { EVOLUTION_TIER_LABELS } from '@evidence-poc/evidence-canvas-interaction';
 import { useState } from 'react';
 import { Handle, Position, type NodeProps } from '@xyflow/react';
 import {
@@ -11,8 +12,8 @@ import {
 } from '@evidence-poc/desktop-ui-kit';
 
 import { useCanvasInteraction } from './CanvasInteractionContext';
-import { useArchitectureOverlay } from './ArchitectureOverlayContext';
-import { ARCHITECTURE_SERVICES, EVOLUTION_TIERS } from './architectureStyles';
+import { useDevOverlay } from './DevOverlayContext';
+import { ARCHITECTURE_SERVICES } from './architectureStyles';
 import { NodeCard } from './NodeCard';
 import { ResponsibleRoleMenu } from './ResponsibleRoleMenu';
 import { FlowSequenceBadge } from './FlowSequenceBadge';
@@ -264,12 +265,9 @@ export const EntityNode = ({ data }: NodeProps<EntityFlowNode>) => {
 export const ContextGroupNode = ({ data }: NodeProps<ContextFlowNode>) => {
   const { focusedContractId, onFoldContext, flowActive, viewMode } =
     useCanvasInteraction();
-  const { elasticity, evolution } = useArchitectureOverlay();
-  const service = elasticity?.contexts.get(data.contextId);
-  const stability = evolution?.contexts.get(data.contextId);
-  const serviceStyle = service && ARCHITECTURE_SERVICES[service.serviceKind];
-  const tierStyle = stability && EVOLUTION_TIERS[stability.tier];
-  const architecture = serviceStyle ?? tierStyle;
+  const { snapshot } = useDevOverlay();
+  const service = snapshot?.contexts.get(data.contextId);
+  const architecture = service && ARCHITECTURE_SERVICES[service.serviceKind];
   const prefixes = service?.routePrefixes ?? [];
   const removals = data.removals;
   const foldLabel =
@@ -280,7 +278,7 @@ export const ContextGroupNode = ({ data }: NodeProps<ContextFlowNode>) => {
       aria-label={data.label}
       data-context-id={data.contextId}
       data-service-kind={service?.serviceKind}
-      data-evolution-tier={stability?.tier}
+      data-evolution-tier={service?.stabilityTier}
       className={[
         'h-full w-full rounded-lg border border-dashed transition-opacity duration-150',
         data.dimmed ? 'opacity-30' : 'opacity-100',
@@ -301,7 +299,7 @@ export const ContextGroupNode = ({ data }: NodeProps<ContextFlowNode>) => {
           (data.kind === 'domain'
             ? 'var(--color-domain-participant-border)'
             : 'var(--color-secondary-foreground)'),
-        borderStyle: serviceStyle?.borderStyle,
+        borderStyle: architecture?.borderStyle,
       }}
     >
       <div className="absolute inset-x-4 top-2 flex flex-col gap-0.5 text-[11px] font-medium tracking-wide text-secondary-foreground">
@@ -331,11 +329,17 @@ export const ContextGroupNode = ({ data }: NodeProps<ContextFlowNode>) => {
             )}
           {architecture && (
             <Badge
-              className="ml-auto"
+              className="pointer-events-auto ml-auto max-w-[65%] truncate"
               variant={architecture.variant}
-              title={service?.summary}
+              title={[
+                service && EVOLUTION_TIER_LABELS[service.stabilityTier],
+                service?.summary,
+                ...prefixes,
+              ]
+                .filter(Boolean)
+                .join(' · ')}
             >
-              {serviceStyle?.label ?? stability?.label}
+              {architecture.label} {prefixes.join(' · ')}
             </Badge>
           )}
           {removals && (
@@ -353,22 +357,6 @@ export const ContextGroupNode = ({ data }: NodeProps<ContextFlowNode>) => {
             </Badge>
           )}
         </div>
-        {prefixes.length > 0 && (
-          <div
-            className="flex min-w-0 justify-end gap-1 overflow-hidden"
-            title={prefixes.join(' · ')}
-          >
-            {prefixes.map((prefix) => (
-              <Badge
-                key={prefix}
-                variant="outline"
-                className="min-w-0 shrink font-mono"
-              >
-                <span className="truncate">{prefix}</span>
-              </Badge>
-            ))}
-          </div>
-        )}
       </div>
       <EdgeHandles />
     </div>

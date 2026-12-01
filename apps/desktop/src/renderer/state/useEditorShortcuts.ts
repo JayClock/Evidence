@@ -1,14 +1,4 @@
 import { useEffect } from 'react';
-import type { CanvasArchitectureOverlayMode } from '@evidence-poc/desktop-feature-canvas';
-
-const ARCHITECTURE_SHORTCUTS: Partial<
-  Record<string, CanvasArchitectureOverlayMode>
-> = {
-  Digit1: 'none',
-  Digit2: 'elasticity',
-  Digit3: 'evolution',
-};
-
 interface ShortcutHandlers {
   undo: () => void;
   redo: () => void;
@@ -36,8 +26,7 @@ interface ShortcutHandlers {
   toggleRightRail?: () => void;
   /** Slides the problems panel in or out (Alt+X). */
   toggleProblems?: () => void;
-  /** Switches the read-only architecture map layer (Alt+1/2/3). */
-  setArchitectureOverlay?: (mode: CanvasArchitectureOverlayMode) => void;
+  toggleDevMode?: () => void;
   /** Explicit decisions for the pending review. */
   acceptPatch?: () => void;
   revertPatch?: () => void;
@@ -116,6 +105,25 @@ export const useEditorShortcuts = (handlers: ShortcutHandlers): void => {
         }
       }
 
+      if (
+        key === 'd' &&
+        event.shiftKey &&
+        !mod &&
+        !event.altKey &&
+        !typing &&
+        !dialog &&
+        handlers.toggleDevMode &&
+        !(
+          event.target instanceof Element &&
+          event.target.closest('.cm-editor, [contenteditable]')
+        )
+      ) {
+        if (event.repeat) return;
+        event.preventDefault();
+        handlers.toggleDevMode();
+        return;
+      }
+
       if (mod && event.shiftKey) {
         const shifted = event.key.toLowerCase();
         const shiftedAction =
@@ -131,19 +139,6 @@ export const useEditorShortcuts = (handlers: ShortcutHandlers): void => {
       // Alt chords stay off a text field: a modeler typing a CEL expression
       // wants the character, not the panel behind it.
       if (event.altKey && !typing) {
-        const mode = ARCHITECTURE_SHORTCUTS[event.code];
-        if (
-          !mod &&
-          !event.shiftKey &&
-          dialog === null &&
-          mode &&
-          handlers.setArchitectureOverlay
-        ) {
-          event.preventDefault();
-          if (!event.repeat) handlers.setArchitectureOverlay(mode);
-          return;
-        }
-
         const altAction =
           event.code === 'KeyD'
             ? handlers.openDelivery

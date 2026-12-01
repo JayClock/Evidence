@@ -1,4 +1,3 @@
-import { chooseOption } from '@evidence-poc/desktop-testing/select';
 import {
   fireEvent,
   render,
@@ -36,7 +35,7 @@ describe('EditorScreen stage navigation', () => {
     );
     await readyCanvas();
 
-    chooseOption(screen.getByLabelText('密度'), '简化图');
+    expect(screen.queryByLabelText('密度')).toBeNull();
     const rail = within(screen.getByRole('navigation', { name: '活动导轨' }));
     expect(rail.queryByLabelText('总台账')).toBeNull();
     const ledger = within(
@@ -48,6 +47,8 @@ describe('EditorScreen stage navigation', () => {
     expect(ledger).toHaveAttribute('aria-checked', 'true');
     expect(await screen.findByLabelText('业务总台账')).toBeInTheDocument();
     expect(screen.getByRole('radio', { name: '全部要素 (8)' })).toBeChecked();
+    expect(screen.queryByRole('button', { name: '导出 CSV' })).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Dev Mode' }));
     expect(screen.getByRole('button', { name: '导出 CSV' })).toBeEnabled();
     expect(
       screen.queryByRole('complementary', { name: '业务要素目录' }),
@@ -59,7 +60,9 @@ describe('EditorScreen stage navigation', () => {
     fireEvent.click(screen.getByRole('radio', { name: '画布' }));
     expect(ledger).toHaveAttribute('aria-checked', 'false');
     expect(screen.queryByLabelText('业务总台账')).toBeNull();
-    expect(screen.getByLabelText('密度')).toHaveTextContent('简化图');
+    expect(
+      container.querySelector('[data-canvas-mode=standard]'),
+    ).toBeInTheDocument();
     expect(api.calls.persistence).toHaveLength(0);
   });
 
@@ -110,6 +113,7 @@ describe('EditorScreen stage navigation', () => {
     readyProject();
     render(<EditorScreen rootPath="/models/procurement" />);
     await readyCanvas();
+    fireEvent.click(screen.getByRole('button', { name: 'Dev Mode' }));
     const ledger = screen.getByRole('radio', { name: '总台账' });
     fireEvent.click(ledger);
     fireEvent.keyDown(window, { key: '2', metaKey: true });
@@ -126,6 +130,7 @@ describe('EditorScreen stage navigation', () => {
     readyProject();
     render(<EditorScreen rootPath="/models/procurement" />);
     await readyCanvas();
+    fireEvent.click(screen.getByRole('button', { name: 'Dev Mode' }));
     fireEvent.click(screen.getByRole('radio', { name: '总台账' }));
     const topBar = screen.getByRole('banner', { name: '工作台顶栏' });
     expect(topBar).toHaveTextContent('业务总台账');

@@ -8,10 +8,7 @@ export {
   type CanvasViewportMemory,
   type ZoomDirection,
 } from './CanvasViewport.js';
-export type {
-  CanvasArchitectureOverlayMode,
-  CanvasViewMode,
-} from '@evidence-poc/evidence-canvas-interaction';
+export type { CanvasViewMode } from '@evidence-poc/evidence-canvas-interaction';
 export { EntityNode, ContextGroupNode } from './EntityNode.js';
 export { FulfillmentEdge } from './FulfillmentEdge.js';
 export { NodeCard } from './NodeCard.js';
@@ -48,10 +45,10 @@ export {
   type OverlayChange,
 } from './canvasOverlay.js';
 export {
-  ArchitectureOverlayProvider,
-  useArchitectureOverlay,
-  type ArchitectureOverlayValue,
-} from './ArchitectureOverlayContext.js';
+  DevOverlayProvider,
+  useDevOverlay,
+  type DevOverlayValue,
+} from './DevOverlayContext.js';
 export {
   createDiagnosticIndex,
   diagnosticColor,

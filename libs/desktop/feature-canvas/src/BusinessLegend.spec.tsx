@@ -2,7 +2,7 @@ import { fireEvent, render, screen } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { createDomainGraph } from '@evidence-poc/evidence-model-core';
 import { createDesktopArchitectureFixture } from '@evidence-poc/desktop-testing';
-import { ArchitectureOverlayProvider } from './ArchitectureOverlayContext';
+import { DevOverlayProvider } from './DevOverlayContext';
 import { BusinessLegend } from './BusinessLegend';
 import { CATEGORY_TOKENS, FLOW_HIGHLIGHT_STYLES } from './colors';
 import { pointOnRoute } from './edgeLabels';
@@ -126,11 +126,11 @@ describe('BusinessLegend', () => {
     const onFocusEdge = vi.fn();
     const legend = <BusinessLegend onFocusEdge={onFocusEdge} />;
     const { rerender } = render(
-      <ArchitectureOverlayProvider graph={graph} mode="elasticity">
+      <DevOverlayProvider graph={graph} enabled>
         {legend}
-      </ArchitectureOverlayProvider>,
+      </DevOverlayProvider>,
     );
-    fireEvent.click(screen.getByRole('button', { name: '弹性与服务图例' }));
+    fireEvent.click(screen.getByRole('button', { name: '工程图例' }));
     for (const label of [
       '渠道服务',
       '核心履约',
@@ -142,9 +142,9 @@ describe('BusinessLegend', () => {
       expect(screen.getByText(label)).toBeVisible();
 
     rerender(
-      <ArchitectureOverlayProvider graph={graph} mode="evolution">
+      <DevOverlayProvider graph={graph} enabled>
         {legend}
-      </ArchitectureOverlayProvider>,
+      </DevOverlayProvider>,
     );
     for (const label of [
       '核心骨架',
@@ -166,9 +166,9 @@ describe('BusinessLegend', () => {
     }
 
     rerender(
-      <ArchitectureOverlayProvider graph={graph} mode="evolution" suspended>
+      <DevOverlayProvider graph={graph} enabled suspended>
         {legend}
-      </ArchitectureOverlayProvider>,
+      </DevOverlayProvider>,
     );
     expect(
       screen.getByRole('complementary', { name: '业务图例' }),

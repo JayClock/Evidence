@@ -70,7 +70,7 @@ import {
   type SelectionActionsProps,
 } from './CanvasIntentBar';
 import { BusinessLegend } from './BusinessLegend';
-import { useArchitectureOverlay } from './ArchitectureOverlayContext';
+import { useDevOverlay } from './DevOverlayContext';
 import { longestSegmentMidpoint } from './edgeLabels';
 import {
   CanvasStormingBar,
@@ -100,7 +100,7 @@ import type { SensorIssue } from '@evidence-poc/evidence-agent-sensors/browser';
 import {
   boundsOf,
   convertLayoutToReactFlow,
-  projectElasticityEdges,
+  projectDevEdges,
   type CanvasFlowEdge,
   type CanvasFlowNode,
 } from './useReactFlowAdapter';
@@ -340,7 +340,7 @@ const CanvasSurface = ({
   onFocusArchitectureEdge,
   onClearSelection,
 }: CanvasViewportProps) => {
-  const { elasticity, evolution, suspended } = useArchitectureOverlay();
+  const { snapshot, suspended } = useDevOverlay();
   const {
     fitBounds,
     setCenter,
@@ -523,15 +523,10 @@ const CanvasSurface = ({
     ],
   );
   const canvasEdges = useMemo(() => {
-    if (elasticity === null) return edges;
-    const additions = projectElasticityEdges(
-      layout,
-      elasticity,
-      scope,
-      hoveredEdgeId,
-    );
+    if (snapshot === null) return edges;
+    const additions = projectDevEdges(layout, snapshot, scope, hoveredEdgeId);
     return additions.length ? [...edges, ...additions] : edges;
-  }, [edges, elasticity, layout, scope, hoveredEdgeId]);
+  }, [edges, snapshot, layout, scope, hoveredEdgeId]);
 
   const patchEdgeGuides = useMemo(() => {
     const guides = new Map<
@@ -1053,9 +1048,7 @@ const CanvasSurface = ({
       className="relative h-full w-full min-h-0 min-w-0 flex-1 overflow-hidden bg-background"
       data-region="canvas-viewport"
       data-canvas-mode={viewMode}
-      data-architecture-mode={
-        elasticity ? 'elasticity' : evolution ? 'evolution' : 'none'
-      }
+      data-dev-overlay={snapshot !== null}
       data-architecture-suspended={suspended || undefined}
       data-flow-id={flowHighlight?.storyId}
       style={

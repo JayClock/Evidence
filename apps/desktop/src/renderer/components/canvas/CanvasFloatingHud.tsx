@@ -1,16 +1,12 @@
 import { Ellipsis, Maximize2, Minus, Plus } from 'lucide-react';
-import { useId } from 'react';
 
 import type {
-  CanvasArchitectureOverlayMode,
   CanvasGridStyle,
   CanvasHudControls,
-  CanvasViewMode,
 } from '@evidence-poc/desktop-feature-canvas';
 import {
   Button,
-  SelectField,
-  SelectItem,
+  Badge,
   DropdownMenu,
   DropdownMenuTrigger,
   DropdownMenuContent,
@@ -24,10 +20,7 @@ import {
 } from '@evidence-poc/desktop-ui-kit';
 
 interface CanvasFloatingHudProps extends CanvasHudControls {
-  density: CanvasViewMode;
-  onDensityChange: (mode: CanvasViewMode) => void;
-  architectureOverlay: CanvasArchitectureOverlayMode;
-  onArchitectureOverlayChange: (mode: CanvasArchitectureOverlayMode) => void;
+  devMode: boolean;
   hasSelection: boolean;
   onClearSelection: () => void;
 }
@@ -35,10 +28,7 @@ interface CanvasFloatingHudProps extends CanvasHudControls {
 const zoomButtonClass = 'size-6 rounded-full p-0 [&_svg]:size-3.5';
 
 export const CanvasFloatingHud = ({
-  density,
-  onDensityChange,
-  architectureOverlay,
-  onArchitectureOverlayChange,
+  devMode,
   hasSelection,
   onClearSelection,
   zoom,
@@ -49,7 +39,6 @@ export const CanvasFloatingHud = ({
   grid,
   onGridChange,
 }: CanvasFloatingHudProps) => {
-  const layerId = useId();
   return (
     <div
       role="group"
@@ -94,35 +83,7 @@ export const CanvasFloatingHud = ({
         适应画布
       </Button>
       <Separator orientation="vertical" className="mx-1 max-h-4" />
-      <span className="text-[11px] text-secondary-foreground">密度</span>
-      <SelectField
-        aria-label="密度"
-        size="xs"
-        value={density}
-        onValueChange={(value) => onDensityChange(value as CanvasViewMode)}
-      >
-        <SelectItem value="simplified">简化图</SelectItem>
-        <SelectItem value="standard">标准图</SelectItem>
-        <SelectItem value="expanded">展开图</SelectItem>
-      </SelectField>
-      <label
-        htmlFor={layerId}
-        className="ml-1 shrink-0 text-[11px] text-secondary-foreground"
-      >
-        图层
-      </label>
-      <SelectField
-        id={layerId}
-        size="xs"
-        value={architectureOverlay}
-        onValueChange={(value) =>
-          onArchitectureOverlayChange(value as CanvasArchitectureOverlayMode)
-        }
-      >
-        <SelectItem value="none">业务模型</SelectItem>
-        <SelectItem value="elasticity">弹性与服务</SelectItem>
-        <SelectItem value="evolution">变化与演化</SelectItem>
-      </SelectField>
+      {devMode && <Badge variant="info">工程透视</Badge>}
       <DropdownMenu>
         <DropdownMenuTrigger asChild>
           <Button

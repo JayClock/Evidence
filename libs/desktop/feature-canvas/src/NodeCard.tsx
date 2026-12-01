@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
 import { Badge, cn } from '@evidence-poc/desktop-ui-kit';
 
-import { useArchitectureOverlay } from './ArchitectureOverlayContext';
+import { useDevOverlay } from './DevOverlayContext';
 import { ArchitectureRoutes } from './ArchitectureRoutes';
 import { EVOLUTION_TIERS } from './architectureStyles';
 import {
@@ -190,10 +190,9 @@ export const NodeCard = ({
     : primarySelected
       ? 'ring-2 ring-primary ring-offset-1'
       : 'ring-2 ring-primary/65';
-  const { elasticity, evolution, stale } = useArchitectureOverlay();
-  const elasticNode = elasticity?.nodes.get(entity.id);
-  const evolutionNode = evolution?.nodes.get(entity.id);
-  const tier = evolutionNode && EVOLUTION_TIERS[evolutionNode.tier];
+  const { snapshot, stale } = useDevOverlay();
+  const devNode = snapshot?.nodes.get(entity.id);
+  const tier = devNode?.stabilityTier && EVOLUTION_TIERS[devNode.stabilityTier];
   const token = CATEGORY_TOKENS[entity.category];
   const time = businessTime(entity);
   const shape = entityShape(entity);
@@ -217,7 +216,7 @@ export const NodeCard = ({
   const remaining =
     summary.remainingAttributes + summary.attributes.length - fields.length;
   const baseFill = standard ? token.fill : token.simplifiedFill;
-  const socket = evolutionNode?.isSocket;
+  const socket = devNode?.isSocket;
 
   const card = (
     <div
@@ -231,7 +230,7 @@ export const NodeCard = ({
       data-category={entity.category}
       data-flow-role={flowOverlay?.role}
       data-flow-progress={progress}
-      data-evolution-tier={evolutionNode?.tier}
+      data-evolution-tier={devNode?.stabilityTier}
       data-evolution-socket={socket || undefined}
       data-participant-role={participantRole}
       data-node-shape={shape}
@@ -349,7 +348,7 @@ export const NodeCard = ({
           {roleBadge}
         </span>
       )}
-      {elasticNode?.asyncWaitPoint ? (
+      {devNode?.asyncWaitPoint || devNode?.isCalculator ? (
         <Badge
           variant="info"
           className={cn(
@@ -358,7 +357,7 @@ export const NodeCard = ({
           )}
           data-architecture-node-badge=""
         >
-          异步等待
+          {devNode.asyncWaitPoint ? '异步等待' : '计算器'}
         </Badge>
       ) : null}
       <header
@@ -393,16 +392,16 @@ export const NodeCard = ({
         className={`flex min-h-0 max-w-full flex-col justify-center gap-0.5 overflow-hidden px-2 text-[9px] leading-tight ${standard ? 'flex-1' : ''}`}
       >
         <div className="flex min-w-0 max-w-full items-center gap-1 empty:hidden">
-          {(summary.evidenceSocket || socket) && (
+          {socket && (
             <Badge
               variant={socket ? 'success' : 'role'}
               style={socket ? undefined : roleLabelStyle}
               data-evidence-socket=""
             >
-              {socket ? '已隔离插槽' : '凭证角色化'}
+              能力插槽
             </Badge>
           )}
-          {standard && (
+          {
             <>
               {summary.compensation && (
                 <Badge
@@ -452,7 +451,7 @@ export const NodeCard = ({
                 </span>
               ) : null}
             </>
-          )}
+          }
           {summary.partyBadge !== null ? (
             <span
               className={cn(
@@ -480,10 +479,10 @@ export const NodeCard = ({
             className="max-w-full truncate text-[8px] text-secondary-foreground"
             title={entity.id}
           >
-            {entity.id}
+            {entity.id} · {entity.name}
           </span>
         ) : null}
-        {standard && shape === 'interval' ? (
+        {shape === 'interval' ? (
           <IntervalTaskBar
             accent={token.stroke}
             textColor={token.text}
@@ -492,7 +491,7 @@ export const NodeCard = ({
             deadline={timeAttributeOf(entity, 'deadline')?.name}
           />
         ) : null}
-        {standard && shape === 'moment' ? (
+        {shape === 'moment' ? (
           <MomentStamp
             accent={token.stroke}
             textColor={token.text}
@@ -508,12 +507,10 @@ export const NodeCard = ({
           />
         ) : null}
       </div>
-      {elasticity && entity.category === 'evidence' ? (
+      {snapshot && entity.category === 'evidence' ? (
         <ArchitectureRoutes
-          routes={elasticNode?.routes ?? EMPTY_ROUTES}
+          routes={devNode?.routes ?? EMPTY_ROUTES}
           stale={stale}
-          compact={!standard}
-          reservePartyBadge={summary.partyBadge !== null}
         />
       ) : null}
       {standard && !virtual ? (
@@ -537,7 +534,8 @@ export const NodeCard = ({
                 {field.valueType === undefined ? '' : `: ${field.valueType}`}
                 {field.key ? ' · 核心要素' : ''}
               </span>
-              {!expanded || field.source === undefined ? null : (
+              {field.source === undefined ||
+              (!expanded && !field.derived) ? null : (
                 <span
                   data-key-data-source={field.source}
                   title={KEY_DATA_SOURCE_LABELS[field.source]}

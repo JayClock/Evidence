@@ -1,4 +1,3 @@
-import { isContextEntity } from '@evidence-poc/evidence-schema';
 import type { CanvasQuickMutatorActions } from '@evidence-poc/desktop-contracts/canvas';
 import { CanvasFloatingHud } from '../../components/canvas/CanvasFloatingHud';
 import type { ReactNode } from 'react';
@@ -7,7 +6,7 @@ import {
   InlinePatchCard,
 } from '@evidence-poc/desktop-feature-agent';
 import {
-  ArchitectureOverlayProvider,
+  DevOverlayProvider,
   CanvasViewport,
   type CanvasAiControls,
 } from '@evidence-poc/desktop-feature-canvas';
@@ -40,17 +39,7 @@ export const EditorCanvasStage = ({
   quickMutate?: CanvasQuickMutatorActions;
   problemsPanel: ReactNode;
 }) => {
-  const {
-    layout,
-    canvasStageRef,
-    canvasMemory,
-    viewMode,
-    architectureOverlay,
-    setArchitectureOverlay,
-    selectedScope,
-    setDensity,
-    setDetailContext,
-  } = surfaces;
+  const { layout, canvasStageRef, canvasMemory, viewMode, devMode } = surfaces;
   const {
     changeScope,
     scope,
@@ -165,9 +154,9 @@ export const EditorCanvasStage = ({
         </div>
       ) : null}
       <div className="relative min-h-0 flex-1">
-        <ArchitectureOverlayProvider
+        <DevOverlayProvider
           graph={state.graph}
-          mode={architectureOverlay}
+          enabled={devMode}
           suspended={
             navigation.flowHighlight !== null || patchReview.review !== null
           }
@@ -208,18 +197,12 @@ export const EditorCanvasStage = ({
             hud={(controls) => (
               <CanvasFloatingHud
                 {...controls}
-                density={viewMode}
-                architectureOverlay={architectureOverlay}
-                onArchitectureOverlayChange={setArchitectureOverlay}
-                onDensityChange={(mode) => {
-                  setDetailContext(null);
-                  setDensity(mode);
-                }}
+                devMode={devMode}
                 hasSelection={state.selection.kind !== 'none'}
                 onClearSelection={() => state.session.clearSelection()}
               />
             )}
-            diagnostics={diagnostics}
+            diagnostics={devMode ? diagnostics : undefined}
             aiSession={aiSession}
             onOpenIssues={(issues) => {
               if (issues[0] === undefined) return;
@@ -230,14 +213,6 @@ export const EditorCanvasStage = ({
             scope={scope}
             scopeGroups={state.layout.contextGroups}
             onScopeChange={changeScope}
-            onUserZoom={(zoom) => {
-              if (selectedScope === null) return;
-              const context = state.graph.getEntity(selectedScope);
-              if (!isContextEntity(context) || context.kind !== 'domain')
-                return;
-              if (zoom > 0.85) setDetailContext(selectedScope);
-              else if (zoom < 0.8) setDetailContext(null);
-            }}
             onSelectNode={(id, additive) =>
               additive
                 ? state.session.toggleSelectNode(id)
@@ -247,7 +222,7 @@ export const EditorCanvasStage = ({
             onFocusArchitectureEdge={focusEdge}
             onClearSelection={() => state.session.clearSelection()}
           />
-        </ArchitectureOverlayProvider>
+        </DevOverlayProvider>
         {problemsPanel}
       </div>
       {patchReview.review && (

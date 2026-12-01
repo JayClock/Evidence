@@ -299,12 +299,11 @@ describe('EditorScreen', () => {
     const fold = () =>
       screen.getByRole('button', { name: '收起为合约角色：托管合同' });
     expect(fold()).toHaveTextContent('收起为合约角色');
-    const density = screen.getByLabelText('密度');
-    chooseOption(density, '标准图');
+    fireEvent.click(screen.getByRole('button', { name: 'Dev Mode' }));
     expect(
       screen.getByRole('button', { name: '合约上下文角色化：托管合同' }),
     ).toHaveTextContent('合约上下文角色化');
-    chooseOption(density, '简化图');
+    fireEvent.click(screen.getByRole('button', { name: 'Dev Mode' }));
     const receipt = () =>
       container.querySelector('[data-node-id="bank.receipt"]');
     fireEvent.click(fold());
@@ -403,28 +402,32 @@ describe('EditorScreen', () => {
     );
   });
 
-  it('expands and collapses detail when zooming within a focused domain', async () => {
+  it('keeps the reading mode when zooming within a focused domain', async () => {
     preferReducedMotion();
     const api = readyProject();
     render(<EditorScreen rootPath="/models/procurement" />);
     await readyCanvas();
     const scope = screen.getByLabelText('聚焦范围');
-    const density = screen.getByLabelText('密度');
+    const toggle = screen.getByRole('button', { name: 'Dev Mode' });
     chooseOption(scope, /商品目录/);
-    expect(density).toHaveTextContent('简化图');
+    expect(toggle).toHaveAttribute('aria-pressed', 'false');
     const reset = screen.getByRole('button', { name: /当前缩放/ });
     const zoomOut = screen.getByRole('button', { name: '缩小' });
     fireEvent.click(reset);
     fireEvent.click(screen.getByRole('button', { name: '放大' }));
-    await waitFor(() => expect(density).toHaveTextContent('展开图'));
+    await waitFor(() =>
+      expect(toggle).toHaveAttribute('aria-pressed', 'false'),
+    );
 
     fireEvent.click(reset);
     await act(async () => {
       fireEvent.click(zoomOut);
     });
-    expect(density).toHaveTextContent('展开图');
+    expect(toggle).toHaveAttribute('aria-pressed', 'false');
     fireEvent.click(zoomOut);
-    await waitFor(() => expect(density).toHaveTextContent('简化图'));
+    await waitFor(() =>
+      expect(toggle).toHaveAttribute('aria-pressed', 'false'),
+    );
     expect(scope).toHaveTextContent(/商品目录/);
     expect(api.calls.persistence).toHaveLength(0);
   });
@@ -496,6 +499,7 @@ describe('EditorScreen', () => {
       <EditorScreen rootPath="/models/procurement" />,
     );
     await readyCanvas();
+    fireEvent.click(screen.getByRole('button', { name: 'Dev Mode' }));
     expect(
       screen.getByRole('radio', { name: '画布', checked: true }),
     ).toBeInTheDocument();
@@ -604,6 +608,7 @@ describe('EditorScreen', () => {
 
     render(<EditorScreen rootPath="/models/procurement" />);
     await readyCanvas();
+    fireEvent.click(screen.getByRole('button', { name: 'Dev Mode' }));
 
     expect(screen.queryByLabelText('模型检查结果')).toBeNull();
     fireEvent.keyDown(window, { code: 'KeyX', altKey: true });
@@ -693,6 +698,7 @@ describe('EditorScreen', () => {
     readyProject();
     render(<EditorScreen rootPath="/models/procurement" />);
     await readyCanvas();
+    fireEvent.click(screen.getByRole('button', { name: 'Dev Mode' }));
 
     fireEvent.keyDown(window, { key: '1', metaKey: true });
     expect(await screen.findByLabelText('业务总台账')).toBeInTheDocument();
@@ -764,7 +770,7 @@ describe('EditorScreen', () => {
     );
     await readyCanvas();
     chooseOption(screen.getByLabelText('聚焦范围'), /商品目录/);
-    chooseOption(screen.getByLabelText('密度'), '标准图');
+    fireEvent.click(screen.getByRole('button', { name: 'Dev Mode' }));
     const world = container.querySelector(
       '.react-flow__viewport',
     ) as HTMLElement;
@@ -869,6 +875,7 @@ describe('EditorScreen', () => {
     );
     render(<EditorScreen rootPath="/models/payment" />);
     await readyCanvas();
+    fireEvent.click(screen.getByRole('button', { name: 'Dev Mode' }));
     const drawer = await selectCanvasFlow(/正常付款/);
     expect(drawer.queryByRole('button', { name: /拒绝付款/ })).toBeNull();
     fireEvent.keyDown(window, { code: 'KeyD', altKey: true });
@@ -974,6 +981,7 @@ describe('EditorScreen', () => {
     render(<EditorScreen rootPath="/models/procurement" />);
 
     await readyCanvas();
+    fireEvent.click(screen.getByRole('button', { name: 'Dev Mode' }));
     fireEvent.keyDown(window, { code: 'KeyD', altKey: true });
 
     const hub = await screen.findByRole('dialog', { name: '交付与导出中枢' });
@@ -1085,6 +1093,7 @@ describe('EditorScreen sensors', () => {
     });
     render(<EditorScreen rootPath="/models/procurement" />);
     await screen.findByLabelText('聚焦范围');
+    fireEvent.click(screen.getByRole('button', { name: 'Dev Mode' }));
     act(() =>
       api.emitArtifactStatus({
         persistenceId: 'editor',
@@ -1123,6 +1132,7 @@ describe('EditorScreen sensors', () => {
 
     render(<EditorScreen rootPath="/models/procurement" />);
     await readyCanvas();
+    fireEvent.click(screen.getByRole('button', { name: 'Dev Mode' }));
 
     chooseOption(screen.getByLabelText('聚焦范围'), /商品采购/);
     act(() =>
@@ -1226,6 +1236,7 @@ describe('EditorScreen sensors', () => {
     const api = readyProject();
     render(<EditorScreen rootPath="/models/procurement" />);
     await readyCanvas();
+    fireEvent.click(screen.getByRole('button', { name: 'Dev Mode' }));
     const stageFromMcp = async (name: string) => {
       await act(async () =>
         api.mcpMock.requestWrite({

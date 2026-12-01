@@ -1,15 +1,10 @@
-import { chooseOption } from '@evidence-poc/desktop-testing/select';
 import { fireEvent, render, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 
 import { CanvasFloatingHud } from './CanvasFloatingHud';
 
-const setup = (
-  density: 'simplified' | 'standard' | 'expanded' = 'standard',
-) => {
+const setup = (devMode = false) => {
   const handlers = {
-    onDensityChange: vi.fn(),
-    onArchitectureOverlayChange: vi.fn(),
     onClearSelection: vi.fn(),
     zoomIn: vi.fn(),
     zoomOut: vi.fn(),
@@ -21,8 +16,7 @@ const setup = (
   render(
     <CanvasFloatingHud
       {...handlers}
-      density={density}
-      architectureOverlay="none"
+      devMode={devMode}
       hasSelection
       zoom={0.75}
       grid="dots"
@@ -34,13 +28,9 @@ const setup = (
 };
 
 describe('CanvasFloatingHud', () => {
-  it('keeps density and zoom in the main toolbar', () => {
+  it('keeps zoom in the main toolbar', () => {
     const handlers = setup();
-    const density = screen.getByLabelText('密度');
-    expect(density).toHaveTextContent('标准图');
-    chooseOption(density, '简化图');
-    expect(handlers.onDensityChange).toHaveBeenCalledWith('simplified');
-
+    expect(screen.queryByRole('combobox')).toBeNull();
     fireEvent.click(screen.getByRole('button', { name: '放大' }));
     fireEvent.click(screen.getByRole('button', { name: '缩小' }));
     fireEvent.click(screen.getByRole('button', { name: /75%.*重置为 100%/ }));
@@ -65,18 +55,9 @@ describe('CanvasFloatingHud', () => {
     expect(handlers.onClearSelection).toHaveBeenCalled();
   });
 
-  it.each(['simplified', 'standard', 'expanded'] as const)(
-    'shows the layer selector in %s density',
-    (density) => {
-      const handlers = setup(density);
-      const layers = screen.getByRole('combobox', { name: '图层' });
-      expect(layers).toHaveTextContent('业务模型');
-      chooseOption(layers, '弹性与服务');
-      chooseOption(layers, '变化与演化');
-      expect(handlers.onArchitectureOverlayChange.mock.calls).toEqual([
-        ['elasticity'],
-        ['evolution'],
-      ]);
-    },
-  );
+  it('indicates engineering mode in the viewport toolbar', () => {
+    setup(true);
+    expect(screen.getByText('工程透视')).toBeVisible();
+    expect(screen.queryByRole('combobox')).toBeNull();
+  });
 });

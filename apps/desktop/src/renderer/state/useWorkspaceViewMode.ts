@@ -1,11 +1,8 @@
-import { useCallback, useEffect, useEffectEvent, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 
 export type WorkspaceSurface = 'canvas' | 'ledger';
 
-export const useWorkspaceViewMode = (
-  onGraphShortcut?: () => void,
-  canEnterLedger?: () => boolean,
-) => {
+export const useWorkspaceViewMode = (canEnterLedger?: () => boolean) => {
   const [surface, setCurrentSurface] = useState<WorkspaceSurface>('canvas');
   const setSurface = useCallback(
     (next: WorkspaceSurface) => {
@@ -20,11 +17,6 @@ export const useWorkspaceViewMode = (
   }, [surface, setSurface]);
 
   const returnToGraph = useCallback(() => setCurrentSurface('canvas'), []);
-  const returnToGraphFromShortcut = useEffectEvent(() => {
-    returnToGraph();
-    onGraphShortcut?.();
-  });
-
   useEffect(() => {
     if (surface !== 'ledger') return;
     const onKeyDown = (event: KeyboardEvent) => {
@@ -44,12 +36,12 @@ export const useWorkspaceViewMode = (
       )
         return;
       event.preventDefault();
-      returnToGraphFromShortcut();
+      returnToGraph();
     };
 
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [surface]);
+  }, [surface, returnToGraph]);
 
   return { surface, setSurface, toggleLedger, returnToGraph } as const;
 };

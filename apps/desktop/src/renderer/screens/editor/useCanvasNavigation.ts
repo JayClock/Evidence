@@ -57,7 +57,6 @@ export const useCanvasNavigation = (
     previewFlowStep,
     setPreviewFlowStep,
     setContextCollapsed,
-    setDetailContext,
     workspaceView: { returnToGraph },
     setStoryTab,
   } = surfaces;
@@ -358,22 +357,9 @@ export const useCanvasNavigation = (
       state.session.clearSelection();
       setFocusRequest(null);
       setSelectedScope(contextId);
-      const context = state.graph.getEntity(contextId);
-      setDetailContext(
-        isContextEntity(context) && context.kind === 'domain'
-          ? contextId
-          : null,
-      );
       canvasStageRef.current?.focus();
     },
-    [
-      state.graph,
-      state.session,
-      revealOwners,
-      setSelectedScope,
-      setDetailContext,
-      canvasStageRef,
-    ],
+    [state.session, revealOwners, setSelectedScope, canvasStageRef],
   );
   return {
     flowHighlight,

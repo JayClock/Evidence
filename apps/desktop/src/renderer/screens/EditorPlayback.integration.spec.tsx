@@ -43,23 +43,25 @@ describe('Editor playback', () => {
     );
     await readyCanvas();
     const viewport = container.querySelector('[data-region="canvas-viewport"]');
-    const selector = () => screen.getByRole('combobox', { name: '图层' });
-    fireEvent.keyDown(window, { code: 'Digit2', key: '™', altKey: true });
-    expect(selector()).toHaveTextContent('弹性与服务');
-    expect(viewport).toHaveAttribute('data-architecture-mode', 'elasticity');
+    fireEvent.keyDown(window, { key: 'D', shiftKey: true });
+    expect(viewport).toHaveAttribute('data-dev-overlay', 'true');
     await selectCanvasFlow();
-    expect(viewport).toHaveAttribute('data-architecture-mode', 'none');
+    expect(viewport).toHaveAttribute('data-dev-overlay', 'false');
     expect(viewport).toHaveAttribute('data-architecture-suspended', 'true');
-    expect(selector()).toHaveTextContent('弹性与服务');
+    expect(screen.getByRole('button', { name: 'Dev Mode' })).toHaveAttribute(
+      'aria-pressed',
+      'true',
+    );
+    fireEvent.keyDown(window, { key: 'D', shiftKey: true });
+    expect(viewport).toHaveAttribute('data-flow-id');
+    fireEvent.keyDown(window, { key: 'D', shiftKey: true });
     expect(screen.queryByText('异步等待')).toBeNull();
     fireEvent.keyDown(window, { key: 'Escape' });
     expect(viewport).not.toHaveAttribute('data-architecture-suspended');
-    expect(viewport).toHaveAttribute('data-architecture-mode', 'elasticity');
+    expect(viewport).toHaveAttribute('data-dev-overlay', 'true');
     expect(screen.getByText('异步等待')).toBeVisible();
-    fireEvent.keyDown(window, { code: 'Digit3', altKey: true });
-    expect(selector()).toHaveTextContent('变化与演化');
-    fireEvent.keyDown(window, { code: 'Digit1', altKey: true });
-    expect(selector()).toHaveTextContent('业务模型');
+    fireEvent.keyDown(window, { key: 'D', shiftKey: true });
+    expect(viewport).toHaveAttribute('data-dev-overlay', 'false');
     expect(api.calls.persistence).toHaveLength(0);
   });
 

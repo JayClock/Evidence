@@ -17,7 +17,6 @@ import {
   computeContextScope,
   computeFlowHighlight,
   computeFulfillmentLayout,
-  type CanvasArchitectureOverlayMode,
 } from '@evidence-poc/evidence-canvas-interaction';
 import {
   createDomainGraph,
@@ -31,7 +30,7 @@ import {
 } from '@evidence-poc/desktop-testing';
 import { createDesktopStoryFixture } from '@evidence-poc/desktop-testing/story';
 import { CanvasViewport } from './CanvasViewport';
-import { ArchitectureOverlayProvider } from './ArchitectureOverlayContext';
+import { DevOverlayProvider } from './DevOverlayContext';
 import { EDGE_STYLES } from './colors';
 import { createDiagnosticIndex } from './diagnosticIndex';
 import {
@@ -171,10 +170,10 @@ describe('CanvasViewport', () => {
       bindKeyDataSource: vi.fn(),
     };
     const Harness = ({
-      mode,
+      enabled,
       suspended,
     }: {
-      mode: CanvasArchitectureOverlayMode;
+      enabled: boolean;
       suspended?: boolean;
     }) => {
       const [session] = useState(() => createModelSession({ document }));
@@ -183,9 +182,9 @@ describe('CanvasViewport', () => {
         session.getSelection,
       );
       return (
-        <ArchitectureOverlayProvider
+        <DevOverlayProvider
           graph={graph}
-          mode={mode}
+          enabled={enabled}
           suspended={suspended}
         >
           <CanvasViewport
@@ -202,10 +201,10 @@ describe('CanvasViewport', () => {
             onQuickMutate={quick}
             onDispatchIntent={dispatch}
           />
-        </ArchitectureOverlayProvider>
+        </DevOverlayProvider>
       );
     };
-    const { container, rerender } = render(<Harness mode="none" />);
+    const { container, rerender } = render(<Harness enabled={false} />);
     const geometry = () => [
       ...[...container.querySelectorAll<HTMLElement>('.react-flow__node')].map(
         (node) => node.style.transform,
@@ -216,12 +215,12 @@ describe('CanvasViewport', () => {
     ];
     const original = geometry();
     expect(original.length).toBeGreaterThan(layout.nodes.length);
-    rerender(<Harness mode="elasticity" />);
+    rerender(<Harness enabled />);
     expect(geometry()).toEqual(original);
     expect(
       screen.getByText('异步履约窗口', { selector: 'text' }),
     ).toBeVisible();
-    rerender(<Harness mode="evolution" />);
+    rerender(<Harness enabled />);
     expect(geometry()).toEqual(original);
     const warning = screen.getByRole('button', {
       name: /引用承运回执 1.*未隔离直连/,
@@ -248,12 +247,12 @@ describe('CanvasViewport', () => {
       }),
     );
     expect(quick.applyOperator).not.toHaveBeenCalled();
-    rerender(<Harness mode="evolution" suspended />);
+    rerender(<Harness enabled suspended />);
     expect(container.querySelector('[data-architecture-edge]')).toBeNull();
     expect(
       container.querySelector('[data-architecture-suspended]'),
-    ).toHaveAttribute('data-architecture-mode', 'none');
-    rerender(<Harness mode="evolution" />);
+    ).toHaveAttribute('data-dev-overlay', 'false');
+    rerender(<Harness enabled />);
     expect(roleify).toBeVisible();
   });
   it('routes modified clicks and real relationship hit targets through the session', () => {
@@ -919,7 +918,7 @@ describe('CanvasViewport', () => {
     expect(
       card('evidence.confirmation').querySelector('[data-subject-matter]'),
     ).toHaveAttribute('title', '采购商品、备件');
-    expect(card('role.delivery-socket')).toHaveTextContent('凭证角色化');
+    expect(card('role.delivery-socket')).toHaveTextContent('凭证角色');
     expect(card('request.refund')).toHaveTextContent('违约补偿');
     expect(card('evidence.refund')).toHaveTextContent('违约补偿');
     expect(
@@ -1183,7 +1182,7 @@ describe('CanvasViewport', () => {
     );
     expect(contexts.some((label) => label?.includes('商品采购'))).toBe(true);
     expect(contexts.join(' ')).not.toContain('Procurement Contract');
-    expect(container).not.toHaveTextContent('Delivery Request');
+    expect(container).toHaveTextContent('Delivery Request');
   });
 
   it('dims unrelated objects when the stage is scoped to one Context', () => {

@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useState } from 'react';
 
 const ACTIVITY_RAIL_TABS = ['diagnostics', 'flows', 'directory'] as const;
 export type ActivityRailTabId = (typeof ACTIVITY_RAIL_TABS)[number];
@@ -61,6 +61,7 @@ const isEditable = (target: EventTarget | null): boolean => {
  * what is on screen, and the screen becomes a projection of it.
  */
 export const useWorkspaceLayoutState = (
+  devMode: boolean,
   toggleLedger: () => void,
   returnToCanvas?: () => void,
   canOpenDelivery?: () => boolean,
@@ -90,24 +91,29 @@ export const useWorkspaceLayoutState = (
         return;
       }
 
+      if (!devMode) return;
       setActiveIssueId(null);
       setProblemsPanelOpen((open) => !open);
     },
-    [returnToCanvas, openLeftDrawer],
+    [returnToCanvas, openLeftDrawer, devMode],
   );
 
   const toggleProblemsPanel = useCallback(() => {
-    setProblemsPanelOpen((current) => !current);
-  }, []);
+    if (devMode) setProblemsPanelOpen((current) => !current);
+  }, [devMode]);
 
   const openProblemsPanel = useCallback(() => {
-    setProblemsPanelOpen(true);
-  }, []);
+    if (devMode) setProblemsPanelOpen(true);
+  }, [devMode]);
 
-  const openProblemsWithIssue = useCallback((issueId: string) => {
-    setProblemsPanelOpen(true);
-    setActiveIssueId(issueId);
-  }, []);
+  const openProblemsWithIssue = useCallback(
+    (issueId: string) => {
+      if (!devMode) return;
+      setProblemsPanelOpen(true);
+      setActiveIssueId(issueId);
+    },
+    [devMode],
+  );
 
   const closeProblemsPanel = useCallback(() => {
     setProblemsPanelOpen(false);
@@ -115,12 +121,19 @@ export const useWorkspaceLayoutState = (
   }, []);
 
   const openDelivery = useCallback(() => {
-    if (canOpenDelivery?.() !== false) setDeliveryOpen(true);
-  }, [canOpenDelivery]);
+    if (devMode && canOpenDelivery?.() !== false) setDeliveryOpen(true);
+  }, [devMode, canOpenDelivery]);
 
   const closeDelivery = useCallback(() => {
     setDeliveryOpen(false);
   }, []);
+
+  useLayoutEffect(() => {
+    if (!devMode) {
+      closeProblemsPanel();
+      closeDelivery();
+    }
+  }, [devMode, closeProblemsPanel, closeDelivery]);
 
   // Sidebar shortcuts must not steal a digit a text field wants.
   useEffect(() => {
@@ -148,7 +161,7 @@ export const useWorkspaceLayoutState = (
         (candidate) => RAIL_TAB_CHORDS[candidate] === `⌘+${event.key}`,
       );
 
-      if (tab === undefined) {
+      if (tab === undefined || (tab === 'diagnostics' && !devMode)) {
         return;
       }
 
@@ -159,7 +172,7 @@ export const useWorkspaceLayoutState = (
     window.addEventListener('keydown', onKeyDown);
 
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [toggleLedger, toggleRailTab]);
+  }, [devMode, toggleLedger, toggleRailTab]);
 
   return {
     activeLeftDrawer,

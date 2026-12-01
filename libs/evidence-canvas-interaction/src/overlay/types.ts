@@ -1,5 +1,3 @@
-export type CanvasArchitectureOverlayMode = 'none' | 'elasticity' | 'evolution';
-
 export type ElasticityServiceKind =
   | 'channel'
   | 'fulfillment'
@@ -41,29 +39,6 @@ export interface ArchitectureRouteBinding extends ArchitectureRoute {
   readonly entityRef: string;
 }
 
-export interface ElasticityOverlaySnapshot {
-  readonly contexts: ReadonlyMap<
-    string,
-    {
-      readonly serviceId: string;
-      readonly serviceKind: ElasticityServiceKind;
-      readonly routePrefixes: readonly string[];
-      readonly summary: string;
-    }
-  >;
-  readonly nodes: ReadonlyMap<
-    string,
-    {
-      readonly asyncWaitPoint: boolean;
-      readonly routes: readonly ArchitectureRoute[];
-    }
-  >;
-  readonly edges: ReadonlyMap<
-    string,
-    { readonly kind: ElasticityEdgeKind; readonly badge: string }
-  >;
-}
-
 export type EvolutionStabilityTier =
   | 'core_skeleton'
   | 'domain_policy'
@@ -73,30 +48,42 @@ export type EvolutionEdgeStatus =
   | 'exposed_coupling'
   | 'neutral';
 
-export interface EvolutionEdgeOverlay {
-  readonly status: EvolutionEdgeStatus;
-  readonly badge?: string;
+export interface DevEdgeOverlay {
+  readonly flowMode?: ElasticityEdgeKind;
+  readonly couplingStatus: EvolutionEdgeStatus;
+  readonly badge: string;
   readonly actionableRoleify?: {
     readonly targetConfirmationRef: string;
     readonly providerConfirmationRef: string;
   };
 }
 
-export interface EvolutionOverlaySnapshot {
+export interface DevOverlaySnapshot {
   readonly contexts: ReadonlyMap<
     string,
-    { readonly tier: EvolutionStabilityTier; readonly label: string }
+    {
+      readonly serviceId: string;
+      readonly serviceKind: ElasticityServiceKind;
+      readonly stabilityTier: EvolutionStabilityTier;
+      readonly routePrefixes: readonly string[];
+      readonly summary: string;
+    }
   >;
   readonly nodes: ReadonlyMap<
     string,
     {
-      readonly tier: EvolutionStabilityTier;
+      readonly stabilityTier?: EvolutionStabilityTier;
+      readonly asyncWaitPoint: boolean;
       readonly isSocket: boolean;
+      readonly isCalculator: boolean;
+      readonly routes: readonly ArchitectureRoute[];
     }
   >;
-  readonly edges: ReadonlyMap<string, EvolutionEdgeOverlay>;
+  readonly edges: ReadonlyMap<string, DevEdgeOverlay>;
   readonly summary: {
+    readonly serviceCount: number;
     readonly isolatedSocketCount: number;
     readonly exposedCouplingCount: number;
+    readonly calculatorCount: number;
   };
 }

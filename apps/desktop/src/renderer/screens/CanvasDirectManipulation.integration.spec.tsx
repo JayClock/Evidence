@@ -32,7 +32,7 @@ describe('direct manipulation in the desktop editor', () => {
       screen.getByRole('button', { name: '收起为合约角色：承运合同' }),
     );
     expect(frame()).toBeNull();
-    fireEvent.keyDown(window, { code: 'Digit3', altKey: true });
+    fireEvent.keyDown(window, { key: 'D', shiftKey: true });
     const next = screen.getByRole('button', {
       name: '未隔离直连 2，定位下一条',
     });
@@ -77,7 +77,7 @@ describe('direct manipulation in the desktop editor', () => {
     ).toBeVisible();
     expect(
       container.querySelector('[data-evolution-socket]'),
-    ).toHaveTextContent('已隔离插槽');
+    ).toHaveTextContent('能力插槽');
   });
 
   it('routes edge labels, cardinality and deletion through the same undo stack and restores the route', async () => {
@@ -88,7 +88,7 @@ describe('direct manipulation in the desktop editor', () => {
     const api = readyProject(document);
     const { container } = render(editor);
     await readyCanvas();
-    chooseOption(screen.getByLabelText('密度'), '标准图');
+    fireEvent.click(screen.getByRole('button', { name: 'Dev Mode' }));
     const edge = () =>
       container.querySelector(`[data-edge-id="${modelEdge.id}"]`);
     const hit = () =>
@@ -234,8 +234,8 @@ describe('direct manipulation in the desktop editor', () => {
       const viewport = container.querySelector(
         '[data-region="canvas-viewport"]',
       );
-      fireEvent.keyDown(window, { code: 'Digit3', altKey: true });
-      expect(viewport).toHaveAttribute('data-architecture-mode', 'evolution');
+      fireEvent.keyDown(window, { key: 'D', shiftKey: true });
+      expect(viewport).toHaveAttribute('data-dev-overlay', 'true');
       const proposal = screen.getByRole('button', { name: /^商品报价（/ });
       fireEvent.click(proposal);
       fireEvent.click(screen.getByRole('button', { name: /^商品询价（/ }), {
@@ -323,7 +323,7 @@ describe('direct manipulation in the desktop editor', () => {
         expect(
           container.querySelector(`[data-overlay-node-id="${id}"]`),
         ).toHaveAttribute('data-overlay-change', 'modified');
-      expect(viewport).toHaveAttribute('data-architecture-mode', 'none');
+      expect(viewport).toHaveAttribute('data-dev-overlay', 'false');
       expect(viewport).toHaveAttribute('data-architecture-suspended', 'true');
       const settle = screen.getByRole('button', { name: decision });
       expect(settle).toBeDisabled();
@@ -344,7 +344,7 @@ describe('direct manipulation in the desktop editor', () => {
         metaKey: true,
       });
       expect(link()).toBeEnabled();
-      expect(viewport).toHaveAttribute('data-architecture-mode', 'evolution');
+      expect(viewport).toHaveAttribute('data-dev-overlay', 'true');
       expect(viewport).not.toHaveAttribute('data-architecture-suspended');
       expect(container.querySelector('[data-overlay-node-id]')).toBeNull();
       const savedRelations = () =>

@@ -2,7 +2,7 @@ import { useRef } from 'react';
 import { Button } from '@evidence-poc/desktop-ui-kit';
 import {
   EVOLUTION_TIER_LABELS,
-  type EvolutionOverlaySnapshot,
+  type DevOverlaySnapshot,
 } from '@evidence-poc/evidence-canvas-interaction';
 import {
   ARCHITECTURE_SERVICES,
@@ -35,13 +35,15 @@ const stabilitySwatches = [
   },
 ];
 
-export function ArchitectureLegend({ evolution }: { evolution: boolean }) {
-  const swatches: readonly LegendSwatch[] = evolution
-    ? stabilitySwatches
-    : serviceSwatches;
-  const lines: readonly ArchitectureEdgeStyle[] = Object.values(
-    evolution ? EVOLUTION_EDGES : ELASTICITY_EDGES,
-  );
+export function ArchitectureLegend() {
+  const swatches: readonly LegendSwatch[] = [
+    ...serviceSwatches,
+    ...stabilitySwatches,
+  ];
+  const lines: readonly ArchitectureEdgeStyle[] = [
+    ...Object.values(ELASTICITY_EDGES),
+    ...Object.values(EVOLUTION_EDGES),
+  ];
   return (
     <>
       <ul className="flex flex-col gap-1">
@@ -83,7 +85,7 @@ export function EvolutionSummary({
   snapshot,
   onFocusEdge,
 }: {
-  snapshot: EvolutionOverlaySnapshot;
+  snapshot: DevOverlaySnapshot;
   onFocusEdge?: (id: string) => void;
 }) {
   const lastEdge = useRef<string | null>(null);
@@ -103,7 +105,9 @@ export function EvolutionSummary({
           className="px-1 text-warning"
           onClick={() => {
             const ids = [...snapshot.edges]
-              .filter(([, value]) => value.status === 'exposed_coupling')
+              .filter(
+                ([, value]) => value.couplingStatus === 'exposed_coupling',
+              )
               .map(([id]) => id)
               .sort();
             const previous =

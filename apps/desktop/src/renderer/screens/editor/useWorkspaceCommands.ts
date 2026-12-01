@@ -30,7 +30,8 @@ export const useWorkspaceCommands = (
     selectedFlowId,
     activeFlowStep,
     clearFlow,
-    setArchitectureOverlay,
+    devMode,
+    toggleDevMode,
     toggleRightRail,
     allowModelAction,
   } = surfaces;
@@ -65,6 +66,7 @@ export const useWorkspaceCommands = (
 
   const commandCapabilities = useMemo<CommandCapabilities>(
     () => ({
+      devMode,
       canUndo: !modelActionsBlocked && state.canUndo,
       canRedo: !modelActionsBlocked && state.canRedo,
       surface: workspaceView.surface,
@@ -74,6 +76,7 @@ export const useWorkspaceCommands = (
       hasSelection: state.selection.kind !== 'none',
     }),
     [
+      devMode,
       modelActionsBlocked,
       state.canUndo,
       state.canRedo,
@@ -158,8 +161,8 @@ export const useWorkspaceCommands = (
       openCanvasAi,
       openSelectionAi: canAskSelection ? openCanvasAi : undefined,
       closeCanvasAi: hasCanvasAi ? closeCanvasAi : undefined,
-      rerunSensors: () => void refreshSensors(),
-      openDelivery: layout.openDelivery,
+      rerunSensors: devMode ? () => void refreshSensors() : undefined,
+      openDelivery: devMode ? layout.openDelivery : undefined,
       // The canvas handles Escape for an active flow. Preserve the inspected object.
       clearSelection: () => {
         if (!selectedFlowId || surfaces.ledgerActive)
@@ -171,10 +174,8 @@ export const useWorkspaceCommands = (
       fitCanvas: () => requestZoom('fit'),
       zoomToSelection: () => requestZoom('selection'),
       toggleRightRail,
-      toggleProblems: layout.toggleProblemsPanel,
-      setArchitectureOverlay: surfaces.ledgerActive
-        ? undefined
-        : setArchitectureOverlay,
+      toggleProblems: devMode ? layout.toggleProblemsPanel : undefined,
+      toggleDevMode,
       ...(selectedFlowId && !surfaces.ledgerActive ? { clearFlow } : {}),
       ...(canKeepPatch ? { acceptPatch } : {}),
       ...(canRevertPatch ? { revertPatch } : {}),
@@ -199,7 +200,8 @@ export const useWorkspaceCommands = (
       toggleRightRail,
       surfaces.ledgerActive,
       selectedFlowId,
-      setArchitectureOverlay,
+      devMode,
+      toggleDevMode,
       clearFlow,
     ],
   );

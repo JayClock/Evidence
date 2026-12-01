@@ -4,8 +4,7 @@ import { describe, expect, it } from 'vitest';
 import { createFixtureDocument } from '../../tests/support/fixtureModel.js';
 import { pairEdgeId } from '../adapter/domainToLayoutTree.js';
 import { computeFulfillmentLayout } from '../engine/fulfillmentLayout.js';
-import { buildElasticityOverlay } from './elasticityOverlay.js';
-import { buildEvolutionOverlay } from './evolutionOverlay.js';
+import { buildDevOverlay } from './devOverlay.js';
 import type { ArchitectureTopology } from './types.js';
 
 const relationship = (
@@ -160,19 +159,19 @@ describe('elasticity overlay', () => {
       path: '/orders/{id}',
       exposure: 'internal',
     } as const;
-    const snapshot = buildElasticityOverlay(model(), topology, [
+    const snapshot = buildDevOverlay(model(), topology, [
       { entityRef: 'evidence.delivery-request', ...route },
       { entityRef: 'evidence.delivery-request', ...read },
     ]);
     for (const service of topology.services) {
-      expect(snapshot.contexts.get(service.contextRef)).toEqual({
+      expect(snapshot.contexts.get(service.contextRef)).toMatchObject({
         serviceId: service.id,
         serviceKind: service.kind,
         routePrefixes: service.routePrefixes,
         summary: service.notes,
       });
     }
-    expect(snapshot.nodes.get('evidence.delivery-request')).toEqual({
+    expect(snapshot.nodes.get('evidence.delivery-request')).toMatchObject({
       asyncWaitPoint: true,
       routes: [route, read],
     });
@@ -180,11 +179,15 @@ describe('elasticity overlay', () => {
 
   it('reuses topology modes and marks local fulfillment windows without including proofs', () => {
     const graph = model();
-    const snapshot = buildElasticityOverlay(graph, topology, []);
-    expect(snapshot.edges.get('sign')?.kind).toBe('sync_sign');
-    expect(snapshot.edges.get('play')?.kind).toBe('async_capability');
+    const snapshot = buildDevOverlay(graph, topology, []);
+    expect(snapshot.edges.get('sign')?.flowMode).toBe('sync_sign');
+    expect(snapshot.edges.get('play')).toMatchObject({
+      flowMode: 'async_capability',
+      couplingStatus: 'isolated_socket',
+      badge: '已隔离插槽',
+    });
     expect(
-      snapshot.edges.get('relation.confirmation-references-request')?.kind,
+      snapshot.edges.get('relation.confirmation-references-request')?.flowMode,
     ).toBe('async_wait');
     expect(
       snapshot.edges.get(
@@ -197,67 +200,70 @@ describe('elasticity overlay', () => {
     expect(
       snapshot.edges.get(
         pairEdgeId('evidence.delivery-request', 'evidence.quality-receipt'),
-      )?.kind,
+      )?.flowMode,
     ).toBe('async_wait');
     expect(snapshot.edges.has('relation.note-references-confirmation')).toBe(
       false,
     );
-    expect(snapshot.edges.has('direct')).toBe(false);
+    expect(snapshot.edges.get('direct')?.flowMode).toBeUndefined();
     expect(
       snapshot.edges.get('relation.request-references-product'),
-    ).toMatchObject({ kind: 'domain_read', badge: '领域对象引用' });
+    ).toMatchObject({ flowMode: 'domain_read', badge: '领域对象引用' });
 
     const layout = computeFulfillmentLayout(graph);
     expect(layout.architectureEdges).toHaveLength(1);
     for (const edge of layout.architectureEdges) {
       expect(edge.points.length).toBeGreaterThan(1);
-      expect(snapshot.edges.get(edge.relationshipId)?.kind).toBe('domain_read');
+      expect(snapshot.edges.get(edge.relationshipId)?.flowMode).toBe(
+        'domain_read',
+      );
       expect(layout.edgeById.has(edge.relationshipId)).toBe(false);
     }
-    const withoutLinks = buildElasticityOverlay(
-      graph,
-      { ...topology, links: [] },
-      [],
-    );
-    expect([...withoutLinks.edges.values()].map(({ kind }) => kind)).toEqual([
-      'async_wait',
-      'async_wait',
-    ]);
+    const withoutLinks = buildDevOverlay(graph, { ...topology, links: [] }, []);
+    expect(
+      [...withoutLinks.edges.values()].flatMap(
+        ({ flowMode }) => flowMode ?? [],
+      ),
+    ).toEqual(['async_wait', 'async_wait']);
   });
 });
 
 describe('evolution overlay', () => {
   it('groups service boundaries, participants, and sockets by stability', () => {
-    const snapshot = buildEvolutionOverlay(model(), topology.services);
-    expect([...snapshot.contexts.values()].map(({ tier }) => tier)).toEqual([
+    const snapshot = buildDevOverlay(model(), topology, []);
+    expect(
+      [...snapshot.contexts.values()].map(({ stabilityTier }) => stabilityTier),
+    ).toEqual([
       'volatile_edge',
       'core_skeleton',
       'domain_policy',
       'volatile_edge',
     ]);
     expect(snapshot.nodes.get('thing.inventory')).toMatchObject({
-      tier: 'domain_policy',
+      stabilityTier: 'domain_policy',
     });
-    expect(snapshot.nodes.get('evidence.delivery-request')?.tier).toBe(
+    expect(snapshot.nodes.get('evidence.delivery-request')?.stabilityTier).toBe(
       'core_skeleton',
     );
-    expect(snapshot.nodes.get('evidence.shipping-receipt')?.tier).toBe(
+    expect(snapshot.nodes.get('evidence.shipping-receipt')?.stabilityTier).toBe(
       'volatile_edge',
     );
     expect(snapshot.nodes.get('role.shipping-receipt')?.isSocket).toBe(true);
-    expect(snapshot.summary).toEqual({
+    expect(snapshot.summary).toMatchObject({
       isolatedSocketCount: 1,
       exposedCouplingCount: 1,
     });
   });
 
   it('points roleification from the consumer to the provider and ignores ordinary local references', () => {
-    const snapshot = buildEvolutionOverlay(model(), topology.services);
+    const snapshot = buildDevOverlay(model(), topology, []);
     for (const edgeId of ['play', 'use'])
-      expect(snapshot.edges.get(edgeId)?.status).toBe('isolated_socket');
+      expect(snapshot.edges.get(edgeId)?.couplingStatus).toBe(
+        'isolated_socket',
+      );
     expect(snapshot.edges.get('local')).toBeUndefined();
     expect(snapshot.edges.get('direct')).toMatchObject({
-      status: 'exposed_coupling',
+      couplingStatus: 'exposed_coupling',
       actionableRoleify: {
         targetConfirmationRef: 'evidence.delivery-confirmation',
         providerConfirmationRef: 'evidence.shipping-receipt',

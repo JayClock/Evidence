@@ -13,7 +13,7 @@ import { diagnosticColor } from './diagnosticIndex';
 import { EdgeLabelRenderer, useStore, type EdgeProps } from '@xyflow/react';
 
 import { useCanvasInteraction } from './CanvasInteractionContext';
-import { useArchitectureOverlay } from './ArchitectureOverlayContext';
+import { useDevOverlay } from './DevOverlayContext';
 import { ELASTICITY_EDGES, EVOLUTION_EDGES } from './architectureStyles';
 import type { Point } from '@evidence-poc/evidence-canvas-interaction';
 import {
@@ -50,7 +50,7 @@ export const FulfillmentEdge = ({ data }: EdgeProps<FulfillmentFlowEdge>) => {
     graph,
     edgeOrigins,
   } = useCanvasInteraction();
-  const { elasticity, evolution } = useArchitectureOverlay();
+  const { snapshot } = useDevOverlay();
 
   if (data === undefined) return null;
 
@@ -71,36 +71,32 @@ export const FulfillmentEdge = ({ data }: EdgeProps<FulfillmentFlowEdge>) => {
     reviewChange,
   } = data;
 
-  const origins =
-    elasticity || evolution
-      ? edgeOrigins?.get(edge.relationshipId)?.relationshipIds
-      : undefined;
-  const exposedOrigin =
-    evolution &&
-    origins?.find(
-      (id) => evolution.edges.get(id)?.status === 'exposed_coupling',
-    );
-  const evolutionEdge =
-    evolution &&
-    (evolution.edges.get(edge.relationshipId) ??
-      (exposedOrigin
-        ? evolution.edges.get(exposedOrigin)
-        : origins
-            ?.map((id) => evolution.edges.get(id))
-            .find((entry) => entry?.status === 'isolated_socket')));
-  const elasticEdge =
-    elasticity &&
-    (elasticity.edges.get(edge.relationshipId) ??
-      origins
-        ?.map((id) => elasticity.edges.get(id))
-        .find((entry) => entry !== undefined));
-  const edgeStatus = evolutionEdge?.status;
-  const architectureStyle = elasticEdge
-    ? ELASTICITY_EDGES[elasticEdge.kind]
-    : edgeStatus && edgeStatus !== 'neutral'
+  const origins = edgeOrigins?.get(edge.relationshipId)?.relationshipIds ?? [];
+  const candidates = snapshot
+    ? [edge.relationshipId, ...origins].flatMap((id) => {
+        const overlay = snapshot.edges.get(id);
+        return overlay ? [{ id, overlay }] : [];
+      })
+    : [];
+  const exposed = candidates.find(
+    ({ overlay }) => overlay.couplingStatus === 'exposed_coupling',
+  );
+  const exposedOrigin = exposed?.id;
+  const marker = (
+    exposed ??
+    candidates.find(
+      ({ overlay }) => overlay.couplingStatus === 'isolated_socket',
+    ) ??
+    candidates[0]
+  )?.overlay;
+  const edgeStatus = marker?.couplingStatus;
+  const architectureStyle =
+    edgeStatus && edgeStatus !== 'neutral'
       ? EVOLUTION_EDGES[edgeStatus]
-      : undefined;
-  const architectureBadge = elasticEdge?.badge ?? evolutionEdge?.badge;
+      : marker?.flowMode
+        ? ELASTICITY_EDGES[marker.flowMode]
+        : undefined;
+  const architectureBadge = marker?.badge;
 
   const midpoint = pointOnRoute(edge.points, 0.5);
   const direction = activeVisit ?? flowOverlay;
@@ -192,7 +188,9 @@ export const FulfillmentEdge = ({ data }: EdgeProps<FulfillmentFlowEdge>) => {
       data-selected={data.selected || undefined}
       data-edge-id={edge.relationshipId}
       data-edge-kind={edge.kind}
-      data-architecture-edge={elasticEdge?.kind ?? edgeStatus}
+      data-architecture-edge={
+        edgeStatus === 'neutral' ? marker?.flowMode : edgeStatus
+      }
       data-hover-role={hoverRole ?? undefined}
       data-flow-role={direction?.role}
       data-flow-progress={progress}
@@ -488,7 +486,8 @@ export const FulfillmentEdge = ({ data }: EdgeProps<FulfillmentFlowEdge>) => {
           >
             查看关系详情
           </ContextMenuItem>
-          {data.canSetCardinality &&
+          {viewMode !== 'simplified' &&
+            data.canSetCardinality &&
             (['source', 'target'] as const).map((end) => (
               <ContextMenuItem
                 key={end}
@@ -498,7 +497,7 @@ export const FulfillmentEdge = ({ data }: EdgeProps<FulfillmentFlowEdge>) => {
                 {end === 'source' ? '切换起点基数' : '切换终点基数'}
               </ContextMenuItem>
             ))}
-          {data.canRoleify && (
+          {viewMode !== 'simplified' && data.canRoleify && (
             <ContextMenuItem
               disabled={!quick}
               onSelect={() =>

@@ -21,6 +21,7 @@ export interface CardSummary {
     label: string;
     valueType: string | undefined;
     key: boolean;
+    derived?: boolean;
     source?: KeyDataSourceKind;
   }[];
   remainingAttributes: number;
@@ -182,6 +183,7 @@ export const summarizeCards = (
             name: attribute.name,
             label: attribute.label,
             valueType: attribute.valueType,
+            derived: !!attribute.derivedByRuleRef,
             key: attribute.keyData === true,
             ...(entity.category === 'evidence' && attribute.keyData === true
               ? { source: classifyKeyDataSource(entity, attribute) }

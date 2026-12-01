@@ -6,7 +6,7 @@ import {
 } from '@evidence-poc/evidence-canvas-interaction';
 import { createDomainGraph } from '@evidence-poc/evidence-model-core';
 import { createDesktopFixture } from '@evidence-poc/desktop-testing';
-import { ArchitectureOverlayProvider } from './ArchitectureOverlayContext';
+import { DevOverlayProvider } from './DevOverlayContext';
 import { NodeCard } from './NodeCard';
 import { CATEGORY_TOKENS, entityShape } from './colors';
 import { summarizeCards } from './cardSummary';
@@ -329,7 +329,7 @@ describe('NodeCard modes', () => {
       });
       expect(container.querySelector('[data-pill]') !== null).toBe(pill);
       expect(container.querySelector('[data-responsible-role]')).toBeNull();
-      if (id === 'socket') expect(screen.getByText('凭证角色化')).toBeVisible();
+      if (id === 'socket') expect(screen.queryByText('能力插槽')).toBeNull();
     }
   });
 
@@ -362,28 +362,11 @@ describe('NodeCard modes', () => {
       },
     ] as const;
     const { rerender } = render(
-      <ArchitectureOverlayProvider
-        graph={graph}
-        mode="elasticity"
-        routes={routes}
-      >
+      <DevOverlayProvider graph={graph} enabled routes={routes}>
         <NodeCard {...props} />
-      </ArchitectureOverlayProvider>,
+      </DevOverlayProvider>,
     );
-    expect(screen.getByRole('list', { name: '关联接口' })).toHaveTextContent(
-      '内部 · POST /test/request',
-    );
-    expect(screen.getByText('对外 · GET /test/request/{id}')).toBeVisible();
     expect(screen.getByText('异步等待')).toBeVisible();
-    rerender(
-      <ArchitectureOverlayProvider
-        graph={graph}
-        mode="elasticity"
-        routes={routes}
-      >
-        <NodeCard {...props} viewMode="simplified" />
-      </ArchitectureOverlayProvider>,
-    );
     const compactRoute = screen.getByText(
       '内部 · POST /test/request',
     ).parentElement;
@@ -394,35 +377,25 @@ describe('NodeCard modes', () => {
     );
     expect(compactRoute).toHaveTextContent('+1');
     rerender(
-      <ArchitectureOverlayProvider
-        graph={graph}
-        mode="elasticity"
-        routes={routes}
-        suspended
-      >
+      <DevOverlayProvider graph={graph} enabled routes={routes} suspended>
         <NodeCard {...props} />
-      </ArchitectureOverlayProvider>,
+      </DevOverlayProvider>,
     );
     expect(screen.queryByText(/POST|接口|API/)).toBeNull();
     expect(screen.queryByText('异步等待')).toBeNull();
     rerender(
-      <ArchitectureOverlayProvider
-        graph={graph}
-        mode="elasticity"
-        routes={routes}
-        stale
-      >
+      <DevOverlayProvider graph={graph} enabled routes={routes} stale>
         <NodeCard {...props} viewMode="expanded" />
-      </ArchitectureOverlayProvider>,
+      </DevOverlayProvider>,
     );
     expect(screen.getByText('API 待刷新')).toBeVisible();
-    expect(screen.getByText('对外 · GET /test/request/{id}')).toBeVisible();
+    expect(screen.queryByText('对外 · GET /test/request/{id}')).toBeNull();
     rerender(
-      <ArchitectureOverlayProvider graph={graph} mode="elasticity">
+      <DevOverlayProvider graph={graph} enabled>
         <NodeCard {...props} />
-      </ArchitectureOverlayProvider>,
+      </DevOverlayProvider>,
     );
-    expect(screen.getByText('暂未关联接口')).toBeInTheDocument();
+    expect(screen.queryByText(/POST|GET/)).toBeNull();
   });
   it('keeps an accessible responsibility in bounds and hides detail only in simplified mode', () => {
     const document = createDesktopFixture();
@@ -497,7 +470,7 @@ describe('NodeCard modes', () => {
         /role\.supplier|participant\.supplier/,
       );
     }
-    expect(card.querySelector('[data-start-attribute]')).toBeNull();
+    expect(within(card).getByLabelText(/^履行时段/)).toBeVisible();
     expect(within(card).queryByText('履约请求')).toBeNull();
     expect(card).toHaveStyle({
       height: '82px',

@@ -5,7 +5,7 @@ import type {
   CollapsedContextProjection,
   ContextScope,
   DomainGraphLayout,
-  ElasticityOverlaySnapshot,
+  DevOverlaySnapshot,
   FlowEdgeOverlay,
   FlowHighlightResult,
   FlowNodeOverlay,
@@ -345,9 +345,9 @@ export const convertLayoutToReactFlow = ({
 };
 
 /** View-only edges reuse routes already placed by the canonical layout. */
-export function projectElasticityEdges(
+export function projectDevEdges(
   layout: DomainGraphLayout,
-  snapshot: ElasticityOverlaySnapshot,
+  snapshot: DevOverlaySnapshot,
   scope: ContextScope | null,
   hoveredEdgeId: string | null,
 ): CanvasFlowEdge[] {

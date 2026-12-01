@@ -36,23 +36,20 @@ export type {
   RulerTickOptions,
 } from './ruler/types.js';
 export { computeFulfillmentLayout } from './engine/fulfillmentLayout.js';
-export { buildElasticityOverlay } from './overlay/elasticityOverlay.js';
 export {
-  buildEvolutionOverlay,
+  buildDevOverlay,
   EVOLUTION_TIER_LABELS,
-} from './overlay/evolutionOverlay.js';
+} from './overlay/devOverlay.js';
 export type {
   ArchitectureRoute,
   ArchitectureRouteBinding,
   ArchitectureService,
   ArchitectureTopology,
-  CanvasArchitectureOverlayMode,
+  DevOverlaySnapshot,
   ElasticityEdgeKind,
-  ElasticityOverlaySnapshot,
   ElasticityServiceKind,
-  EvolutionEdgeOverlay,
+  DevEdgeOverlay,
   EvolutionEdgeStatus,
-  EvolutionOverlaySnapshot,
   EvolutionStabilityTier,
 } from './overlay/types.js';
 export {

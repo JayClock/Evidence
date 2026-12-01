@@ -74,7 +74,7 @@ export const EVOLUTION_EDGES: Record<
   isolated_socket: {
     stroke: 'var(--color-success)',
     dash: '6 4',
-    label: '变化点已隔离',
+    label: '已隔离插槽',
   },
   exposed_coupling: { stroke: volatile.stroke, label: '未隔离直连' },
 };

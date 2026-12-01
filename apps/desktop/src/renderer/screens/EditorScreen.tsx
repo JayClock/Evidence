@@ -1,3 +1,4 @@
+import { DevModeProvider } from '../state/DevModeContext';
 import { useLayoutEffect, useState } from 'react';
 import {
   createModelSession,
@@ -43,11 +44,13 @@ import { useWorkspaceCommands } from './editor/useWorkspaceCommands';
 export const EditorScreen = ({ rootPath }: { rootPath: string }) => (
   <ProjectLoader key={rootPath} rootPath={rootPath}>
     {(project, initialDocument, persistenceId) => (
-      <EditorWorkspace
-        project={project}
-        initialDocument={initialDocument}
-        persistenceId={persistenceId}
-      />
+      <DevModeProvider>
+        <EditorWorkspace
+          project={project}
+          initialDocument={initialDocument}
+          persistenceId={persistenceId}
+        />
+      </DevModeProvider>
     )}
   </ProjectLoader>
 );
@@ -171,6 +174,7 @@ const EditorWorkspace = ({
   return (
     <div
       ref={workspaceRef}
+      data-dev-mode={surfaces.devMode}
       tabIndex={-1}
       className="flex h-full flex-col bg-background focus:outline-none"
     >

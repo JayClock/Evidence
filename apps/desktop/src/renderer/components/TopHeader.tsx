@@ -1,6 +1,7 @@
+import { useDevMode } from '../state/DevModeContext';
 import { useMemo, type ReactNode } from 'react';
 
-import { Search } from 'lucide-react';
+import { Code2, Search } from 'lucide-react';
 
 import type { DomainGraph } from '@evidence-poc/evidence-model-core';
 import type { ModelSelection } from '@evidence-poc/evidence-model-core';
@@ -44,6 +45,7 @@ export const TopHeader = ({
   ledgerExport,
   healthControl,
 }: TopHeaderProps) => {
+  const { devMode, toggleDevMode } = useDevMode();
   const ledgerActive = activeView === 'ledger';
   const breadcrumb = useMemo(() => {
     if (ledgerActive) {
@@ -141,9 +143,9 @@ export const TopHeader = ({
 
         {healthControl}
         <AiModelStatusPill />
-        <McpStatusPill />
+        {devMode && <McpStatusPill />}
 
-        {ledgerExport ? (
+        {devMode && ledgerExport ? (
           <Button
             type="button"
             disabled={!ledgerExport.enabled}
@@ -152,8 +154,35 @@ export const TopHeader = ({
             导出 CSV
           </Button>
         ) : null}
-        <Button type="button" variant="default" onClick={onOpenDelivery}>
-          打开交付中心
+        {devMode && (
+          <Button type="button" variant="default" onClick={onOpenDelivery}>
+            打开交付中心
+          </Button>
+        )}
+        <Button
+          type="button"
+          variant="outline"
+          aria-label="Dev Mode"
+          aria-pressed={devMode}
+          aria-keyshortcuts="Shift+D"
+          onClick={toggleDevMode}
+          className="gap-1.5 aria-pressed:border-dev-border aria-pressed:bg-dev-subtle aria-pressed:text-dev-accent"
+        >
+          <Code2 aria-hidden="true" /> Dev Mode
+          <span
+            aria-hidden="true"
+            className="flex h-3 w-5 items-center rounded-full bg-muted-foreground p-0.5"
+            style={
+              devMode
+                ? { backgroundColor: 'var(--color-dev-accent)' }
+                : undefined
+            }
+          >
+            <span
+              className={`size-2 rounded-full bg-surface motion-safe:transition-transform ${devMode ? 'translate-x-2' : ''}`}
+            />
+          </span>
+          <kbd aria-hidden="true">⇧D</kbd>
         </Button>
       </div>
     </header>

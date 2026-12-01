@@ -1,6 +1,6 @@
 import { useId, useState } from 'react';
 import type { CanvasViewMode } from '@evidence-poc/evidence-canvas-interaction';
-import { useArchitectureOverlay } from './ArchitectureOverlayContext';
+import { useDevOverlay } from './DevOverlayContext';
 import { ArchitectureLegend, EvolutionSummary } from './ArchitectureLegend';
 
 import {
@@ -58,12 +58,8 @@ export const BusinessLegend = ({
 }: BusinessLegendProps) => {
   const [expanded, setExpanded] = useState(readExpanded);
   const id = useId();
-  const { elasticity, evolution, stale } = useArchitectureOverlay();
-  const title = elasticity
-    ? '弹性与服务图例'
-    : evolution
-      ? '变化与演化图例'
-      : '业务图例';
+  const { snapshot, stale } = useDevOverlay();
+  const title = snapshot ? '工程图例' : '业务图例';
 
   return (
     <aside
@@ -90,13 +86,13 @@ export const BusinessLegend = ({
           }
         }}
       >
-        {elasticity || evolution ? title : '图例说明'}
+        {snapshot ? title : '图例说明'}
         <span aria-hidden="true">{expanded ? '−' : '?'}</span>
       </button>
-      {evolution ? (
-        <EvolutionSummary snapshot={evolution} onFocusEdge={onFocusEdge} />
+      {snapshot ? (
+        <EvolutionSummary snapshot={snapshot} onFocusEdge={onFocusEdge} />
       ) : null}
-      {(elasticity || evolution) && stale ? (
+      {snapshot && stale ? (
         <p className="border-t border-border px-3 py-1 text-warning">
           服务拓扑待刷新
         </p>
@@ -106,8 +102,8 @@ export const BusinessLegend = ({
         hidden={!expanded}
         className="w-56 space-y-2 border-t border-border p-3"
       >
-        {elasticity || evolution ? (
-          <ArchitectureLegend evolution={!!evolution} />
+        {snapshot ? (
+          <ArchitectureLegend />
         ) : (
           <BusinessLegendEntries standard={viewMode !== 'simplified'} />
         )}

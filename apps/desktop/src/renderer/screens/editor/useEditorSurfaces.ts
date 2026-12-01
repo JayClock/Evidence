@@ -1,3 +1,4 @@
+import { useDevMode } from '../../state/DevModeContext';
 import { useCallback, useLayoutEffect, useRef, useState } from 'react';
 import type { ImperativePanelHandle } from 'react-resizable-panels';
 import type { CameraFollowMode } from '@evidence-poc/evidence-canvas-interaction';
@@ -5,7 +6,6 @@ import type { ModelSession } from '@evidence-poc/evidence-model-core';
 import { toast } from '@evidence-poc/desktop-ui-kit';
 import type { StoryView } from '@evidence-poc/desktop-feature-story';
 import {
-  type CanvasArchitectureOverlayMode,
   type CanvasViewMode,
   type CanvasViewportMemory,
 } from '@evidence-poc/desktop-feature-canvas';
@@ -43,14 +43,11 @@ export const useEditorSurfaces = (session: ModelSession) => {
     }
     return true;
   }, [session]);
-  const [density, setDensity] = useState<CanvasViewMode>('simplified');
-  const [architectureOverlay, setArchitectureOverlay] =
-    useState<CanvasArchitectureOverlayMode>('none');
+  const { devMode, toggleDevMode } = useDevMode();
   const [selectedScope, setSelectedScope] = useState<string | null>(null);
   const [selectedFlowId, setSelectedFlowId] = useState<string | null>(null);
   const [activeFlowStep, setActiveFlowStep] = useState<number | null>(null);
   const [previewFlowStep, setPreviewFlowStep] = useState<number | null>(null);
-  const [detailContext, setDetailContext] = useState<string | null>(null);
   const [collapsedContextIds, setCollapsedContextIds] = useState<
     ReadonlySet<string>
   >(() => new Set());
@@ -63,15 +60,9 @@ export const useEditorSurfaces = (session: ModelSession) => {
       return next;
     });
   }, []);
-  const viewMode =
-    selectedScope !== null && selectedScope === detailContext
-      ? 'expanded'
-      : density;
+  const viewMode: CanvasViewMode = devMode ? 'standard' : 'simplified';
   const canvasMemory = useRef<CanvasViewportMemory['current']>(null);
-  const workspaceView = useWorkspaceViewMode(
-    () => setArchitectureOverlay('none'),
-    allowModelAction,
-  );
+  const workspaceView = useWorkspaceViewMode(allowModelAction);
   const ledgerActive = workspaceView.surface === 'ledger';
   const [storyTab, setStoryTab] = useState<StoryView>('script');
   const [cameraFollowMode, setCameraFollowMode] =
@@ -115,6 +106,7 @@ export const useEditorSurfaces = (session: ModelSession) => {
     if (selectedFlowId && !ledgerActive) expandRightRail();
   }, [selectedFlowId, ledgerActive, expandRightRail]);
   const layout = useWorkspaceLayoutState(
+    devMode,
     workspaceView.toggleLedger,
     ledgerActive ? workspaceView.returnToGraph : undefined,
     allowModelAction,
@@ -123,9 +115,8 @@ export const useEditorSurfaces = (session: ModelSession) => {
   useLayoutEffect(() => setPreviewFlowStep(null), [visibleDrawer]);
   return {
     viewMode,
-    setDensity,
-    architectureOverlay,
-    setArchitectureOverlay,
+    devMode,
+    toggleDevMode,
     selectedScope,
     setSelectedScope,
     selectedFlowId,
@@ -137,7 +128,6 @@ export const useEditorSurfaces = (session: ModelSession) => {
     setPreviewFlowStep,
     collapsedContextIds,
     setContextCollapsed,
-    setDetailContext,
     canvasMemory,
     workspaceView,
     ledgerActive,

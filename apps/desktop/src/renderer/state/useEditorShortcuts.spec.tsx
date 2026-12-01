@@ -71,32 +71,16 @@ describe('useEditorShortcuts', () => {
     expect(handlers.toggleProblems).toHaveBeenCalledTimes(1);
   });
 
-  it('switches architecture layers with Alt+1/2/3 even when Option changes the character', () => {
-    const setArchitectureOverlay = vi.fn();
-    setup({ setArchitectureOverlay });
-    for (const [number, key] of [
-      ['1', '¡'],
-      ['2', '™'],
-      ['3', '£'],
-    ]) {
-      expect(
-        fireEvent.keyDown(window, {
-          code: `Digit${number}`,
-          key,
-          altKey: true,
-        }),
-      ).toBe(false);
-    }
-    expect(setArchitectureOverlay.mock.calls).toEqual([
-      ['none'],
-      ['elasticity'],
-      ['evolution'],
-    ]);
+  it('toggles Dev Mode once on Shift+D', () => {
+    const toggleDevMode = vi.fn();
+    setup({ toggleDevMode });
+    fireEvent.keyDown(window, { key: 'D', shiftKey: true });
+    expect(toggleDevMode).toHaveBeenCalledOnce();
   });
 
   it('leaves layer chords alone in editors, dialogs and IME composition', () => {
-    const setArchitectureOverlay = vi.fn();
-    setup({ setArchitectureOverlay });
+    const toggleDevMode = vi.fn();
+    setup({ toggleDevMode });
     render(
       <>
         <input aria-label="英文业务名" />
@@ -106,7 +90,7 @@ describe('useEditorShortcuts', () => {
         </dialog>
       </>,
     );
-    const event = { code: 'Digit2', altKey: true };
+    const event = { key: 'D', shiftKey: true };
     for (const target of [
       screen.getByRole('textbox'),
       screen.getByTestId('plaintext'),
@@ -116,7 +100,7 @@ describe('useEditorShortcuts', () => {
     fireEvent.keyDown(window, { ...event, isComposing: true });
     fireEvent.keyDown(window, { ...event, ctrlKey: true });
     fireEvent.keyDown(window, { ...event, repeat: true });
-    expect(setArchitectureOverlay).not.toHaveBeenCalled();
+    expect(toggleDevMode).not.toHaveBeenCalled();
   });
 
   it('binds the two chords the floating island prints', () => {
