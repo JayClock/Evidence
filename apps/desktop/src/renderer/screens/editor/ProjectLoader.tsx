@@ -71,7 +71,7 @@ export const ProjectLoader = ({
   if (state.name === 'error') {
     return (
       <div className="flex h-full items-center justify-center bg-background px-10">
-        <p className="max-w-xl text-center text-[12px] whitespace-pre-wrap text-[#b42318]">
+        <p className="max-w-xl text-center text-[12px] whitespace-pre-wrap text-destructive">
           {state.message}
         </p>
       </div>

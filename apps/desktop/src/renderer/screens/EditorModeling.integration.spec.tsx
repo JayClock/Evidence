@@ -53,15 +53,15 @@ describe('Editor modeling and patch review', () => {
     expect(api.calls.persistence).toHaveLength(0);
   });
 
-  it('opens storming from the ledger with Cmd+K and restores canvas focus on Escape', async () => {
+  it('opens storming from the ledger with Cmd+Shift+K and restores canvas focus on Escape', async () => {
     const api = readyProject();
     const { container } = render(
       <EditorScreen rootPath="/models/procurement" />,
     );
     await readyCanvas();
-    fireEvent.click(screen.getByRole('button', { name: '总台账' }));
+    fireEvent.click(screen.getByRole('radio', { name: '总台账' }));
     expect(screen.getByLabelText('领域模型总台账')).toBeInTheDocument();
-    fireEvent.keyDown(window, { key: 'k', metaKey: true });
+    fireEvent.keyDown(window, { key: 'k', metaKey: true, shiftKey: true });
     expect(screen.queryByLabelText('领域模型总台账')).toBeNull();
     expect(screen.queryByRole('dialog', { name: '快速命令' })).toBeNull();
     const input = screen.getByLabelText('业务场景');
@@ -85,7 +85,7 @@ describe('Editor modeling and patch review', () => {
     )!;
     fireEvent.click(contract);
     contract.focus();
-    fireEvent.keyDown(contract, { key: 'k', ctrlKey: true });
+    fireEvent.keyDown(contract, { key: 'k', ctrlKey: true, shiftKey: true });
     const input = screen.getByLabelText('业务场景');
     const inspector = screen.getByRole('region', { name: '实体属性检视' });
     expect(
@@ -222,7 +222,7 @@ describe('Editor modeling and patch review', () => {
     const send = within(dialog).getByRole('button', { name: '发送' });
     await waitFor(() => expect(send).toBeEnabled());
     fireEvent.click(send);
-    const revert = await within(dialog).findByRole('button', {
+    const revert = await screen.findByRole('button', {
       name: '撤销补丁',
     });
     await waitFor(() => expect(revert).toBeEnabled());
@@ -230,10 +230,10 @@ describe('Editor modeling and patch review', () => {
       screen.getByRole('button', { name: '澄清权责：复核通知' }),
     ).toBeInTheDocument();
     fireEvent.keyDown(input, { key: 'Escape', isComposing: true });
-    expect(revert).toBeInTheDocument();
-    fireEvent.keyDown(input, { key: 'Escape' });
+    expect(revert.closest('[data-region="patch-review-bar"]')).not.toBeNull();
+    fireEvent.keyDown(revert, { key: 'Backspace', metaKey: true });
     expect(dialog).toBeInTheDocument();
-    expect(within(dialog).queryByLabelText('AI 补丁复核')).toBeNull();
+    expect(screen.queryByLabelText('AI 补丁复核')).toBeNull();
     await waitFor(() =>
       expect(
         screen.queryByRole('button', { name: '澄清权责：复核通知' }),
@@ -560,16 +560,23 @@ describe('Editor modeling and patch review', () => {
     ).toBeVisible();
     expect(within(inspector).getByText('发生时刻')).toBeVisible();
     expect(within(inspector).queryByLabelText('访谈内容')).toBeNull();
-    expect(within(sourcing).getByLabelText('AI 补丁复核')).toHaveTextContent(
+    expect(screen.getByLabelText('AI 补丁复核')).toHaveTextContent(
       '关联履约请求与确认',
     );
+    await waitFor(() =>
+      expect(screen.getByRole('button', { name: '保留' })).toBeEnabled(),
+    );
     const reply = within(sourcing).getByLabelText('访谈内容');
-    fireEvent.keyDown(reply, { key: 'Enter', isComposing: true });
-    expect(within(sourcing).getByLabelText('AI 补丁复核')).toBeInTheDocument();
-    fireEvent.keyDown(reply, { key: 'Enter' });
-    expect(within(sourcing).queryByLabelText('AI 补丁复核')).toBeNull();
+    fireEvent.keyDown(reply, {
+      key: 'Enter',
+      metaKey: true,
+      isComposing: true,
+    });
+    expect(screen.getByLabelText('AI 补丁复核')).toBeInTheDocument();
+    fireEvent.keyDown(reply, { key: 'Enter', metaKey: true });
+    expect(screen.queryByLabelText('AI 补丁复核')).toBeNull();
     await answer(sourcing, scenarioFacts);
-    const keep = await within(sourcing).findByRole('button', { name: '保留' });
+    const keep = await screen.findByRole('button', { name: '保留' });
     await waitFor(() => expect(keep).toBeEnabled());
     fireEvent.click(keep);
     fireEvent.click(within(sourcing).getByRole('button', { name: '关闭' }));
@@ -609,7 +616,7 @@ describe('Editor modeling and patch review', () => {
     });
     fireEvent.click(form.getByRole('button', { name: '确认并固化分支' }));
     const review = within(
-      await story.findByRole('region', { name: '违约分支复核' }),
+      await screen.findByRole('region', { name: '违约分支复核' }),
     );
     expect(review.getByText('挂载违约补偿')).toBeVisible();
     const after = api.calls.persistence.at(-1)!.document;
@@ -656,9 +663,9 @@ describe('Editor modeling and patch review', () => {
     fireEvent.mouseDown(story.getByRole('tab', { name: '故事剧本' }), {
       button: 0,
     });
-    expect(story.getByRole('region', { name: '违约分支复核' })).toBeVisible();
+    expect(screen.getByRole('region', { name: '违约分支复核' })).toBeVisible();
     fireEvent.click(review.getByRole('button', { name: '保留' }));
-    expect(story.queryByRole('region', { name: '违约分支复核' })).toBeNull();
+    expect(screen.queryByRole('region', { name: '违约分支复核' })).toBeNull();
     expect(
       await callout().findByRole('button', { name: '分支 · 退款请求' }),
     ).toHaveAttribute('title', '逾期未到账');

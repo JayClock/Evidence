@@ -86,7 +86,7 @@ describe('buildCommands', () => {
     expect(find('model.undo')?.disabled).toBe(false);
     expect(find('view.graph')).toBeUndefined();
     expect(find('view.journey')?.disabled).toBe(true);
-    expect(find('view.journey', { surface: 'table' })?.disabled).toBe(false);
+    expect(find('view.journey', { surface: 'ledger' })?.disabled).toBe(false);
   });
 
   it('offers simulation from the overview and keeps zoom and exit available during a step', () => {

@@ -7,10 +7,18 @@ import type {
 } from '@evidence-poc/desktop-feature-canvas';
 import {
   Button,
-  Popover,
-  PopoverClose,
-  PopoverContent,
-  PopoverTrigger,
+  SelectField,
+  SelectItem,
+  DropdownMenu,
+  DropdownMenuTrigger,
+  DropdownMenuContent,
+  DropdownMenuRadioGroup,
+  DropdownMenuRadioItem,
+  DropdownMenuGroup,
+  DropdownMenuItem,
+  DropdownMenuLabel,
+  DropdownMenuSeparator,
+  Separator,
 } from '@evidence-poc/desktop-ui-kit';
 
 interface CanvasFloatingHudProps extends CanvasHudControls {
@@ -79,22 +87,20 @@ export const CanvasFloatingHud = ({
       <Maximize2 aria-hidden="true" />
       适应画布
     </Button>
-    <label className="flex items-center gap-1 border-l border-border pl-2 text-[11px] text-secondary-foreground">
-      密度
-      <select
-        className="rounded bg-surface focus-visible:outline-primary"
-        value={density}
-        onChange={(event) =>
-          onDensityChange(event.target.value as CanvasViewMode)
-        }
-      >
-        <option value="simplified">简化图</option>
-        <option value="standard">标准图</option>
-        <option value="expanded">展开图</option>
-      </select>
-    </label>
-    <Popover>
-      <PopoverTrigger asChild>
+    <Separator orientation="vertical" className="mx-1 max-h-4" />
+    <span className="text-[11px] text-secondary-foreground">密度</span>
+    <SelectField
+      aria-label="密度"
+      size="xs"
+      value={density}
+      onValueChange={(value) => onDensityChange(value as CanvasViewMode)}
+    >
+      <SelectItem value="simplified">简化图</SelectItem>
+      <SelectItem value="standard">标准图</SelectItem>
+      <SelectItem value="expanded">展开图</SelectItem>
+    </SelectField>
+    <DropdownMenu>
+      <DropdownMenuTrigger asChild>
         <Button
           type="button"
           variant="ghost"
@@ -103,47 +109,35 @@ export const CanvasFloatingHud = ({
         >
           <Ellipsis aria-hidden="true" />
         </Button>
-      </PopoverTrigger>
-      <PopoverContent
+      </DropdownMenuTrigger>
+      <DropdownMenuContent
         data-evidence-capture-hide=""
         aria-label="更多画布工具"
-        className="flex w-44 flex-col gap-1"
+        align="end"
+        sideOffset={4}
       >
-        <label className="flex items-center justify-between gap-2 px-2 py-1 text-xs">
-          画布底纹
-          <select
-            value={grid}
-            onChange={(event) =>
-              onGridChange(event.target.value as CanvasGridStyle)
-            }
-          >
-            <option value="dots">点阵</option>
-            <option value="lines">网格</option>
-            <option value="none">无底纹</option>
-          </select>
-        </label>
-        <PopoverClose asChild>
-          <Button
-            type="button"
-            size="sm"
-            variant="ghost"
+        <DropdownMenuLabel>画布底纹</DropdownMenuLabel>
+        <DropdownMenuRadioGroup
+          value={grid}
+          onValueChange={(value) => onGridChange(value as CanvasGridStyle)}
+        >
+          <DropdownMenuRadioItem value="dots">点阵</DropdownMenuRadioItem>
+          <DropdownMenuRadioItem value="lines">网格</DropdownMenuRadioItem>
+          <DropdownMenuRadioItem value="none">无底纹</DropdownMenuRadioItem>
+        </DropdownMenuRadioGroup>
+        <DropdownMenuSeparator />
+        <DropdownMenuGroup>
+          <DropdownMenuItem
             disabled={!hasSelection}
-            onClick={onClearSelection}
+            onSelect={onClearSelection}
           >
             清除选择
-          </Button>
-        </PopoverClose>
-        <PopoverClose asChild>
-          <Button
-            type="button"
-            size="sm"
-            variant="ghost"
-            onClick={onOpenScenarios}
-          >
+          </DropdownMenuItem>
+          <DropdownMenuItem onSelect={onOpenScenarios}>
             业务场景推演
-          </Button>
-        </PopoverClose>
-      </PopoverContent>
-    </Popover>
+          </DropdownMenuItem>
+        </DropdownMenuGroup>
+      </DropdownMenuContent>
+    </DropdownMenu>
   </div>
 );

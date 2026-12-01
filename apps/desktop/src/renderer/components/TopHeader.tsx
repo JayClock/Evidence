@@ -7,7 +7,8 @@ import type { ModelSelection } from '@evidence-poc/evidence-model-core';
 import { ENTITY_CATEGORY_LABELS } from '@evidence-poc/evidence-schema';
 import {
   Button,
-  cn,
+  ToggleGroup,
+  ToggleGroupItem,
   KbdChord,
   Tooltip,
   TooltipContent,
@@ -15,38 +16,35 @@ import {
   TooltipTrigger,
 } from '@evidence-poc/desktop-ui-kit';
 
+import type { WorkspaceSurface } from '../state/useWorkspaceViewMode';
 import { CHORDS } from '../state/commandRegistry';
 import { AiModelStatusPill } from './settings/AiModelStatusPill';
 import { McpStatusPill } from './McpStatusPill';
 
 interface TopHeaderProps {
   projectName: string;
-  persistence: import('@evidence-poc/desktop-contracts/projects').PersistenceState;
+  activeView: WorkspaceSurface;
+  onViewChange: (view: WorkspaceSurface) => void;
+  onOpenDelivery: () => void;
   graph: DomainGraph;
   selection: ModelSelection;
-  /** Opens the command hub for editor actions and navigation. */
   onOpenCommandPalette: () => void;
   ledgerExport?: { enabled: boolean; onExport: () => void } | undefined;
   healthControl?: ReactNode;
 }
 
-/**
- * The window's title row.
- *
- * Shows the project, selection breadcrumb and local file sync state alongside
- * MCP status and the command hub. Search, history, delivery and other editor
- * actions are available through the command hub rather than separate buttons.
- */
 export const TopHeader = ({
   projectName,
-  persistence,
+  activeView,
+  onViewChange,
+  onOpenDelivery,
   graph,
   selection,
   onOpenCommandPalette,
   ledgerExport,
   healthControl,
 }: TopHeaderProps) => {
-  const ledgerActive = ledgerExport !== undefined;
+  const ledgerActive = activeView === 'ledger';
   const breadcrumb = useMemo(() => {
     if (ledgerActive) {
       return { trail: [], name: '领域总台账 (Domain Model Ledger)' };
@@ -101,26 +99,22 @@ export const TopHeader = ({
             <span className="truncate">{breadcrumb.name}</span>
           </span>
         ) : null}
-      </div>
-
-      {ledgerExport !== undefined ? (
-        <Button
-          type="button"
-          variant="outline"
-          className="evidence-no-drag rounded-md border-border px-2.5"
-          disabled={!ledgerExport.enabled}
-          onClick={ledgerExport.onExport}
+        <ToggleGroup
+          type="single"
+          aria-label="主视图"
+          value={activeView}
+          onValueChange={(value) => {
+            if (value === 'canvas' || value === 'ledger') onViewChange(value);
+          }}
+          className="ml-2"
         >
-          导出 CSV
-        </Button>
-      ) : null}
-      <div
-        hidden={ledgerActive}
-        className={cn(
-          'evidence-no-drag shrink-0 items-center gap-2',
-          !ledgerActive && 'flex',
-        )}
-      >
+          <ToggleGroupItem value="canvas">画布</ToggleGroupItem>
+          <ToggleGroupItem value="ledger" aria-label="总台账">
+            总台账 <KbdChord chord="⌘+1" />
+          </ToggleGroupItem>
+        </ToggleGroup>
+      </div>
+      <div className="evidence-no-drag flex shrink-0 items-center gap-2">
         <TooltipProvider>
           <Tooltip>
             <TooltipTrigger asChild>
@@ -144,15 +138,18 @@ export const TopHeader = ({
         <AiModelStatusPill />
         <McpStatusPill />
 
-        <span className="shrink-0 rounded-md border border-border px-2 py-1 text-xs text-muted-foreground">
-          {persistence.kind === 'persisted'
-            ? '模型已写入'
-            : persistence.kind === 'conflict'
-              ? '磁盘模型有变更'
-              : persistence.kind === 'failed'
-                ? '模型写入失败'
-                : '模型正在同步…'}
-        </span>
+        {ledgerExport ? (
+          <Button
+            type="button"
+            disabled={!ledgerExport.enabled}
+            onClick={ledgerExport.onExport}
+          >
+            导出 CSV
+          </Button>
+        ) : null}
+        <Button type="button" variant="default" onClick={onOpenDelivery}>
+          打开交付中心
+        </Button>
       </div>
     </header>
   );

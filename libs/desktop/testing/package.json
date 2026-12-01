@@ -31,6 +31,12 @@
       "types": "./dist/liveDelivery.d.ts",
       "import": "./dist/liveDelivery.js",
       "default": "./dist/liveDelivery.js"
+    },
+    "./select": {
+      "@evidence-poc/source": "./src/select.ts",
+      "types": "./dist/select.d.ts",
+      "import": "./dist/select.js",
+      "default": "./dist/select.js"
     }
   },
   "nx": {
@@ -46,6 +52,7 @@
     "@evidence-poc/evidence-schema": "workspace:*",
     "tslib": "^2.3.0",
     "@evidence-poc/desktop-contracts": "workspace:*",
-    "@evidence-poc/evidence-model-core": "workspace:*"
+    "@evidence-poc/evidence-model-core": "workspace:*",
+    "@testing-library/react": "16.3.0"
   }
 }

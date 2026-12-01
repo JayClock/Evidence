@@ -4,7 +4,7 @@ interface ShortcutHandlers {
   undo: () => void;
   redo: () => void;
   flush: () => void;
-  /** Opens commands and business-object search (Mod+Shift+K). */
+  /** Opens commands and business-object search (Mod+K). */
   openCommandPalette?: () => void;
   startStorming?: () => void;
   closeStorming?: () => void;
@@ -38,13 +38,12 @@ interface ShortcutHandlers {
 }
 
 const isEditable = (target: EventTarget | null): boolean => {
-  const element = target as HTMLElement | null;
+  const element = target instanceof Element ? target : null;
 
   return (
-    element?.tagName === 'INPUT' ||
-    element?.tagName === 'TEXTAREA' ||
-    element?.tagName === 'SELECT' ||
-    element?.isContentEditable === true
+    element?.closest(
+      'input, textarea, select, [contenteditable="true"], [role="combobox"], [role="listbox"], [role="menu"]',
+    ) != null
   );
 };
 
@@ -58,7 +57,11 @@ export const useEditorShortcuts = (handlers: ShortcutHandlers): void => {
       // A surface that already consumed the key owns it: Escape in the ledger
       // studio closes the studio, and must not also clear the selection the
       // inspector behind it is showing.
-      if (event.defaultPrevented || event.isComposing) {
+      if (
+        event.defaultPrevented ||
+        event.isComposing ||
+        event.keyCode === 229
+      ) {
         return;
       }
 
@@ -73,18 +76,20 @@ export const useEditorShortcuts = (handlers: ShortcutHandlers): void => {
       const key = event.key.toLowerCase();
       const dialog =
         event.target instanceof Element
-          ? event.target.closest('[role="dialog"]')
+          ? event.target.closest(
+              '[role="dialog"], [role="alertdialog"], [role="menu"], [role="listbox"]',
+            )
           : null;
       if (
         mod &&
         !event.altKey &&
         key === 'k' &&
         (dialog === null ||
-          (!event.shiftKey && dialog.hasAttribute('data-evidence-inquiry')))
+          (event.shiftKey && dialog.hasAttribute('data-evidence-inquiry')))
       ) {
         const action = event.shiftKey
-          ? handlers.openCommandPalette
-          : handlers.startStorming;
+          ? handlers.startStorming
+          : handlers.openCommandPalette;
         if (action !== undefined) {
           event.preventDefault();
           if (!event.repeat) action();
@@ -147,25 +152,9 @@ export const useEditorShortcuts = (handlers: ShortcutHandlers): void => {
         return;
       }
 
-      if (
-        event.key === 'Escape' &&
-        dialog === null &&
-        handlers.revertPatch !== undefined
-      ) {
+      if (event.key === 'Escape' && dialog === null && handlers.revertPatch) {
         event.preventDefault();
-        handlers.revertPatch();
-        return;
-      }
-
-      if (
-        mod &&
-        event.key === 'Enter' &&
-        handlers.acceptPatch !== undefined &&
-        !typing &&
-        dialog === null
-      ) {
-        event.preventDefault();
-        handlers.acceptPatch();
+        if (!event.repeat) handlers.revertPatch();
         return;
       }
 
@@ -239,8 +228,38 @@ export const useEditorShortcuts = (handlers: ShortcutHandlers): void => {
       }
     };
 
+    // Editors and chat composers consume Enter before a bubbling window listener.
+    const onReviewKey = (event: KeyboardEvent) => {
+      if (
+        event.defaultPrevented ||
+        event.isComposing ||
+        event.keyCode === 229 ||
+        event.shiftKey ||
+        event.altKey ||
+        !(event.metaKey || event.ctrlKey)
+      )
+        return;
+      const target = event.target instanceof Element ? event.target : null;
+      const overlay = target?.closest(
+        '[role="dialog"], [role="alertdialog"], [role="listbox"], [role="menu"]',
+      );
+      if (overlay && !overlay.hasAttribute('data-evidence-inquiry')) return;
+      const action =
+        event.key === 'Enter' && (!isEditable(target) || overlay)
+          ? handlers.acceptPatch
+          : event.key === 'Backspace' && !isEditable(target)
+            ? handlers.revertPatch
+            : undefined;
+      if (!action) return;
+      event.preventDefault();
+      event.stopPropagation();
+      if (!event.repeat) action();
+    };
+    window.addEventListener('keydown', onReviewKey, true);
     window.addEventListener('keydown', onKeyDown);
-
-    return () => window.removeEventListener('keydown', onKeyDown);
+    return () => {
+      window.removeEventListener('keydown', onReviewKey, true);
+      window.removeEventListener('keydown', onKeyDown);
+    };
   }, [handlers]);
 };

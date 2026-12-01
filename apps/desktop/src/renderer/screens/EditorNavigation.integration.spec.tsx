@@ -1,3 +1,4 @@
+import { chooseOption } from '@evidence-poc/desktop-testing/select';
 import {
   fireEvent,
   render,
@@ -28,22 +29,23 @@ describe('EditorScreen stage navigation', () => {
     Reflect.deleteProperty(HTMLElement.prototype, 'clientWidth');
   });
 
-  it('switches the ledger from the sidebar without keeping the canvas mounted', async () => {
+  it('switches the ledger from the header without keeping the canvas mounted', async () => {
     const api = readyProject();
     const { container } = render(
       <EditorScreen rootPath="/models/procurement" />,
     );
     await readyCanvas();
 
-    fireEvent.change(screen.getByLabelText('密度'), {
-      target: { value: 'simplified' },
-    });
+    chooseOption(screen.getByLabelText('密度'), '简化图');
     const rail = within(screen.getByRole('navigation', { name: '活动导轨' }));
-    const ledger = rail.getByRole('button', { name: '总台账' });
-    expect(screen.getAllByRole('button', { name: '总台账' })).toEqual([ledger]);
-    expect(ledger).toHaveAttribute('aria-pressed', 'false');
+    expect(rail.queryByLabelText('总台账')).toBeNull();
+    const ledger = within(
+      screen.getByRole('banner', { name: '工作台顶栏' }),
+    ).getByRole('radio', { name: '总台账' });
+    expect(screen.getAllByRole('radio', { name: '总台账' })).toEqual([ledger]);
+    expect(ledger).toHaveAttribute('aria-checked', 'false');
     fireEvent.click(ledger);
-    expect(ledger).toHaveAttribute('aria-pressed', 'true');
+    expect(ledger).toHaveAttribute('aria-checked', 'true');
     expect(await screen.findByLabelText('领域模型总台账')).toBeInTheDocument();
     expect(screen.getByRole('radio', { name: '全部实体 (8)' })).toBeChecked();
     expect(screen.getByRole('button', { name: '导出 CSV' })).toBeEnabled();
@@ -54,10 +56,10 @@ describe('EditorScreen stage navigation', () => {
       container.querySelector('[data-region="canvas-viewport"]'),
     ).toBeNull();
 
-    fireEvent.click(ledger);
-    expect(ledger).toHaveAttribute('aria-pressed', 'false');
+    fireEvent.click(screen.getByRole('radio', { name: '画布' }));
+    expect(ledger).toHaveAttribute('aria-checked', 'false');
     expect(screen.queryByLabelText('领域模型总台账')).toBeNull();
-    expect(screen.getByLabelText('密度')).toHaveValue('simplified');
+    expect(screen.getByLabelText('密度')).toHaveTextContent('简化图');
     expect(api.calls.persistence).toHaveLength(0);
   });
 
@@ -108,23 +110,23 @@ describe('EditorScreen stage navigation', () => {
     readyProject();
     render(<EditorScreen rootPath="/models/procurement" />);
     await readyCanvas();
-    const ledger = screen.getByRole('button', { name: '总台账' });
+    const ledger = screen.getByRole('radio', { name: '总台账' });
     fireEvent.click(ledger);
     fireEvent.keyDown(window, { key: '2', metaKey: true });
     expect(await screen.findByLabelText('门禁问题面板')).toBeVisible();
-    expect(ledger).toHaveAttribute('aria-pressed', 'true');
+    expect(ledger).toHaveAttribute('aria-checked', 'true');
     fireEvent.keyDown(window, { key: '4', metaKey: true });
     expect(
       screen.getByRole('complementary', { name: '实体目录' }),
     ).toBeVisible();
-    expect(ledger).toHaveAttribute('aria-pressed', 'false');
+    expect(ledger).toHaveAttribute('aria-checked', 'false');
   });
 
   it('exports just the filtered ledger rows through the top bar', async () => {
     readyProject();
     render(<EditorScreen rootPath="/models/procurement" />);
     await readyCanvas();
-    fireEvent.click(screen.getByRole('button', { name: '总台账' }));
+    fireEvent.click(screen.getByRole('radio', { name: '总台账' }));
     const topBar = screen.getByRole('banner', { name: '工作台顶栏' });
     expect(topBar).toHaveTextContent('领域总台账 (Domain Model Ledger)');
     expect(
@@ -181,7 +183,7 @@ describe('EditorScreen stage navigation', () => {
       <EditorScreen rootPath="/models/procurement" />,
     );
     await readyCanvas();
-    fireEvent.click(screen.getByRole('button', { name: '总台账' }));
+    fireEvent.click(screen.getByRole('radio', { name: '总台账' }));
     await screen.findByLabelText('领域模型总台账');
 
     fireEvent.click(
@@ -193,7 +195,9 @@ describe('EditorScreen stage navigation', () => {
         container.querySelector('[data-region="canvas-viewport"]'),
       ).not.toBeNull(),
     );
-    expect(screen.getByText('业务旅程画布')).toBeInTheDocument();
+    expect(
+      screen.getByRole('radio', { name: '画布', checked: true }),
+    ).toBeInTheDocument();
     // The breadcrumb names the object the table was reading.
     expect(
       screen.getAllByText('采购协议（Procurement Contract）').length,

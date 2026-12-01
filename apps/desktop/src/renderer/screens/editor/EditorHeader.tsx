@@ -34,39 +34,39 @@ export const EditorHeader = ({
   return (
     <TopHeader
       projectName={state.project.name}
-      persistence={state.persistence}
+      activeView={surfaces.workspaceView.surface}
+      onViewChange={surfaces.workspaceView.setSurface}
+      onOpenDelivery={surfaces.layout.openDelivery}
       graph={state.graph}
       selection={state.selection}
       onOpenCommandPalette={openCommands}
       healthControl={
-        !ledgerActive ? (
-          <ModelHealthRadar
-            graph={state.graph}
-            canLocate={(nodeId) => state.layout.nodeById.has(nodeId)}
-            inquiryBusy={agent.running || patchReview.review !== null}
-            onAction={(kind, issue) => {
-              const target =
-                kind === 'locate' ? issue.targetNodeId : issue.inquiry?.nodeId;
-              if (!target || !state.layout.nodeById.has(target)) return false;
-              if (
-                kind === 'guide' &&
-                (agent.running || patchReview.review !== null || !issue.inquiry)
-              )
-                return false;
-              canvasStageRef.current?.focus();
-              revealOnGraph(target);
-              if (kind === 'guide' && issue.inquiry?.kind === 'story') {
-                if (story.openAtEntityExample(target)) setStoryTab('sandbox');
-              } else if (kind === 'guide')
-                openInquiry(
-                  target,
-                  `请用 scan_model_health 复核体检发现项 ${issue.id}。若它仍存在，针对这项发现问我一个澄清问题；若已消失则停止。本轮不修改模型。`,
-                  true,
-                );
-              return true;
-            }}
-          />
-        ) : null
+        <ModelHealthRadar
+          graph={state.graph}
+          canLocate={(nodeId) => state.layout.nodeById.has(nodeId)}
+          inquiryBusy={agent.running || patchReview.review !== null}
+          onAction={(kind, issue) => {
+            const target =
+              kind === 'locate' ? issue.targetNodeId : issue.inquiry?.nodeId;
+            if (!target || !state.layout.nodeById.has(target)) return false;
+            if (
+              kind === 'guide' &&
+              (agent.running || patchReview.review !== null || !issue.inquiry)
+            )
+              return false;
+            canvasStageRef.current?.focus();
+            revealOnGraph(target);
+            if (kind === 'guide' && issue.inquiry?.kind === 'story') {
+              if (story.openAtEntityExample(target)) setStoryTab('sandbox');
+            } else if (kind === 'guide')
+              openInquiry(
+                target,
+                `请用 scan_model_health 复核体检发现项 ${issue.id}。若它仍存在，针对这项发现问我一个澄清问题；若已消失则停止。本轮不修改模型。`,
+                true,
+              );
+            return true;
+          }}
+        />
       }
       ledgerExport={
         ledgerActive

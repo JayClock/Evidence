@@ -1,3 +1,4 @@
+import { chooseOption } from '@evidence-poc/desktop-testing/select';
 import path from 'node:path';
 
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
@@ -90,10 +91,7 @@ describe('EditorScreen with product-procurement', () => {
     ).toHaveLength(document.entities.length);
     fireEvent.click(screen.getByRole('button', { name: '图例说明' }));
     expect(screen.getByText('简化模式仅显示名称与责任角色角标')).toBeVisible();
-    fireEvent.change(
-      screen.getByRole('option', { name: '标准图' }).closest('select')!,
-      { target: { value: 'standard' } },
-    );
+    chooseOption(screen.getByLabelText('密度'), '标准图');
     expect(container.querySelector('[data-timeline]')).toBeInTheDocument();
     for (const node of container.querySelectorAll(
       '[data-category="evidence"][data-node-shape="interval"]',

@@ -11,13 +11,13 @@ describe('useWorkspaceViewMode', () => {
     expect(fireEvent.keyDown(window, { code: 'Digit2', altKey: true })).toBe(
       true,
     );
-    expect(result.current.surface).toBe('table');
+    expect(result.current.surface).toBe('ledger');
   });
 
   it('toggles the ledger and returns to the canvas with Alt+1', () => {
     const { result } = renderHook(useWorkspaceViewMode);
     act(() => result.current.toggleLedger());
-    expect(result.current.surface).toBe('table');
+    expect(result.current.surface).toBe('ledger');
     act(() => result.current.toggleLedger());
     expect(result.current.surface).toBe('canvas');
     act(() => result.current.toggleLedger());

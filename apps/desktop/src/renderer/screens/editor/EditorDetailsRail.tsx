@@ -5,7 +5,6 @@ import type { EditorSessionState } from '../../state/useEditorSession';
 import type { EditorSurfaces } from './useEditorSurfaces';
 import type { EditorModeling } from './useEditorModeling';
 import type { StoryPlaybackController } from '@evidence-poc/desktop-feature-story';
-import type { ReactNode } from 'react';
 import type { SensorReport } from '@evidence-poc/evidence-agent-sensors/browser';
 
 export const EditorDetailsRail = ({
@@ -14,7 +13,6 @@ export const EditorDetailsRail = ({
   modeling,
   story,
   revealOnGraph,
-  review,
   gateReport,
 }: {
   state: EditorSessionState;
@@ -22,7 +20,6 @@ export const EditorDetailsRail = ({
   modeling: EditorModeling;
   story: StoryPlaybackController;
   revealOnGraph: (nodeId: string) => void;
-  review: ReactNode;
   gateReport: SensorReport | null;
 }) => {
   const {
@@ -78,7 +75,7 @@ export const EditorDetailsRail = ({
             }
       }
       playback={story}
-      review={review}
+      reviewPending={patchReview.review !== null}
       pendingPersistence={state.persistence.kind !== 'persisted'}
       externalConflict={state.persistence.kind === 'conflict'}
     />

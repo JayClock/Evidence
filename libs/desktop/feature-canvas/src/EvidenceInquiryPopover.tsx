@@ -12,8 +12,6 @@ export interface CanvasEvidenceClarification {
   busy: boolean;
   onOpen: (nodeId: string) => void;
   onClose: (nodeId: string) => void;
-  onAcceptPatch?: () => void;
-  onRevertPatch?: () => void;
   content: ReactNode;
 }
 
@@ -96,31 +94,14 @@ export const EvidenceInquiryPopover = ({
               event.preventDefault();
               return;
             }
-            if (!inquiry.onRevertPatch) return;
-            event.preventDefault();
-            if (!event.repeat) inquiry.onRevertPatch();
           }}
-          onKeyDown={(event) => {
+          onInteractOutside={(event) => {
+            // Reviewing a patch leaves the conversation available for the next question.
             if (
-              event.key !== 'Enter' ||
-              event.shiftKey ||
-              event.altKey ||
-              event.nativeEvent.isComposing ||
-              event.keyCode === 229 ||
-              !inquiry.onAcceptPatch
+              event.target instanceof Element &&
+              event.target.closest('[data-patch-review]')
             )
-              return;
-            // Keep normal Enter behavior on buttons (close, revert, locate).
-            if (
-              !(
-                event.metaKey ||
-                event.ctrlKey ||
-                event.target instanceof HTMLTextAreaElement
-              )
-            )
-              return;
-            event.preventDefault();
-            if (!event.repeat) inquiry.onAcceptPatch();
+              event.preventDefault();
           }}
           onCloseAutoFocus={(event) => {
             event.preventDefault();

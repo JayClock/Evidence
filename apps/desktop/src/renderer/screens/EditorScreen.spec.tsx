@@ -1,3 +1,4 @@
+import { chooseOption } from '@evidence-poc/desktop-testing/select';
 import {
   act,
   fireEvent,
@@ -237,7 +238,7 @@ describe('EditorScreen', () => {
         .transform;
     const fitted = camera();
     expect(fitted).toMatch(/scale\(/);
-    fireEvent.click(screen.getByRole('button', { name: '总台账' }));
+    fireEvent.click(screen.getByRole('radio', { name: '总台账' }));
     await screen.findByLabelText('领域模型总台账');
     fireEvent.click(rail);
     expect(
@@ -324,7 +325,7 @@ describe('EditorScreen', () => {
     fireEvent.change(scope, { target: { value: '' } });
     fireEvent.click(fold());
     expect(receipt()).toBeNull();
-    fireEvent.keyDown(window, { key: 'K', metaKey: true, shiftKey: true });
+    fireEvent.keyDown(window, { key: 'K', metaKey: true });
     fireEvent.change(await screen.findByLabelText('搜索命令或业务对象'), {
       target: { value: '尾款到账回执' },
     });
@@ -392,20 +393,20 @@ describe('EditorScreen', () => {
     const scope = screen.getByLabelText('聚焦范围');
     const density = screen.getByLabelText('密度');
     fireEvent.change(scope, { target: { value: 'context.catalog' } });
-    expect(density).toHaveValue('simplified');
+    expect(density).toHaveTextContent('简化图');
     const reset = screen.getByRole('button', { name: /当前缩放/ });
     const zoomOut = screen.getByRole('button', { name: '缩小' });
     fireEvent.click(reset);
     fireEvent.click(screen.getByRole('button', { name: '放大' }));
-    await waitFor(() => expect(density).toHaveValue('expanded'));
+    await waitFor(() => expect(density).toHaveTextContent('展开图'));
 
     fireEvent.click(reset);
     await act(async () => {
       fireEvent.click(zoomOut);
     });
-    expect(density).toHaveValue('expanded');
+    expect(density).toHaveTextContent('展开图');
     fireEvent.click(zoomOut);
-    await waitFor(() => expect(density).toHaveValue('simplified'));
+    await waitFor(() => expect(density).toHaveTextContent('简化图'));
     expect(scope).toHaveValue('context.catalog');
     expect(api.calls.persistence).toHaveLength(0);
   });
@@ -434,10 +435,10 @@ describe('EditorScreen', () => {
       ).toHaveClass('ring-2'),
     );
     expect(world().style.transform).toContain('scale(1)');
-    const ledger = screen.getByRole('button', { name: '总台账' });
+    const ledger = screen.getByRole('radio', { name: '总台账' });
     fireEvent.click(ledger);
     await screen.findByLabelText('领域模型总台账');
-    fireEvent.click(ledger);
+    fireEvent.click(screen.getByRole('radio', { name: '画布' }));
     await waitFor(() => expect(world().style.transform).toContain('scale(1)'));
     expect(
       container.querySelector('[data-fulfillment-group="evidence.request"]'),
@@ -476,14 +477,18 @@ describe('EditorScreen', () => {
       <EditorScreen rootPath="/models/procurement" />,
     );
     await readyCanvas();
-    expect(screen.getByText('业务旅程画布')).toBeInTheDocument();
+    expect(
+      screen.getByRole('radio', { name: '画布', checked: true }),
+    ).toBeInTheDocument();
     await waitFor(() =>
       expect(
         container.querySelector('[data-fulfillment-group="evidence.request"]'),
       ).not.toBeNull(),
     );
-    fireEvent.click(screen.getByRole('button', { name: '更多画布工具' }));
-    fireEvent.click(screen.getByRole('button', { name: '业务场景推演' }));
+    fireEvent.keyDown(screen.getByRole('button', { name: '更多画布工具' }), {
+      key: 'ArrowDown',
+    });
+    fireEvent.click(screen.getByRole('menuitem', { name: '业务场景推演' }));
     fireEvent.change(screen.getByLabelText('签署时间'), {
       target: { value: '2026-01-01T00:00:00Z' },
     });
@@ -572,7 +577,7 @@ describe('EditorScreen', () => {
       within(screen.getByRole('navigation', { name: '活动导轨' })).getAllByRole(
         'button',
       ),
-    ).toHaveLength(4);
+    ).toHaveLength(3);
     expect(screen.getByText('权责履约 1')).toBeInTheDocument();
     expect(screen.getByText('上下文 2')).toBeInTheDocument();
   });
@@ -746,9 +751,7 @@ describe('EditorScreen', () => {
     fireEvent.change(screen.getByLabelText('聚焦范围'), {
       target: { value: 'context.catalog' },
     });
-    fireEvent.change(screen.getByLabelText('密度'), {
-      target: { value: 'standard' },
-    });
+    chooseOption(screen.getByLabelText('密度'), '标准图');
     const world = container.querySelector(
       '.react-flow__viewport',
     ) as HTMLElement;
@@ -762,7 +765,7 @@ describe('EditorScreen', () => {
     );
     // Undo has no history to walk, and the hub reports that instead of the
     // header, which no longer carries a greyed-out history button.
-    fireEvent.keyDown(window, { key: 'K', metaKey: true, shiftKey: true });
+    fireEvent.keyDown(window, { key: 'K', metaKey: true });
     expect(await screen.findByRole('option', { name: /撤销/ })).toHaveAttribute(
       'aria-disabled',
       'true',
@@ -789,7 +792,7 @@ describe('EditorScreen', () => {
     expect(
       container.querySelector('[data-node-id="evidence.request"]'),
     ).toHaveAttribute('aria-disabled', 'true');
-    fireEvent.keyDown(window, { key: 'K', metaKey: true, shiftKey: true });
+    fireEvent.keyDown(window, { key: 'K', metaKey: true });
     fireEvent.change(await screen.findByLabelText('搜索命令或业务对象'), {
       target: { value: '交付请求' },
     });
@@ -982,7 +985,7 @@ describe('EditorScreen', () => {
     fireEvent.keyDown(hub, { key: 'Escape' });
     expect(screen.queryByRole('dialog', { name: '交付与导出中枢' })).toBeNull();
     expect(screen.getByText('模型已写入')).toBeInTheDocument();
-    fireEvent.keyDown(window, { key: 'K', ctrlKey: true, shiftKey: true });
+    fireEvent.keyDown(window, { key: 'K', ctrlKey: true });
     const palette = await screen.findByRole('dialog', { name: '快速命令' });
     fireEvent.change(within(palette).getByRole('combobox'), {
       target: { value: '交付' },
@@ -997,7 +1000,9 @@ describe('EditorScreen', () => {
     fireEvent.click(
       within(reopened).getByRole('button', { name: '返回工作台' }),
     );
-    expect(screen.getByText('业务旅程画布')).toBeInTheDocument();
+    expect(
+      screen.getByRole('radio', { name: '画布', checked: true }),
+    ).toBeInTheDocument();
   });
 
   it('shows a write failure and offers a retry without claiming success', async () => {
@@ -1067,7 +1072,7 @@ describe('EditorScreen sensors', () => {
 
     fireEvent.click(screen.getByTitle('展开检查结果'));
     expect(await screen.findByLabelText('门禁问题面板')).toBeInTheDocument();
-    fireEvent.click(screen.getByRole('button', { name: '总台账' }));
+    fireEvent.click(screen.getByRole('radio', { name: '总台账' }));
     expect(screen.getByLabelText('领域模型总台账')).toBeVisible();
 
     fireEvent.click(
@@ -1174,7 +1179,7 @@ describe('EditorScreen sensors', () => {
     render(<EditorScreen rootPath="/models/procurement" />);
     await readyCanvas();
 
-    fireEvent.keyDown(window, { key: 'K', metaKey: true, shiftKey: true });
+    fireEvent.keyDown(window, { key: 'K', metaKey: true });
 
     expect(
       await screen.findByRole('dialog', { name: '快速命令' }),
@@ -1194,7 +1199,7 @@ describe('EditorScreen sensors', () => {
     render(<EditorScreen rootPath="/models/procurement" />);
     await readyCanvas();
 
-    fireEvent.keyDown(window, { key: 'K', metaKey: true, shiftKey: true });
+    fireEvent.keyDown(window, { key: 'K', metaKey: true });
     fireEvent.change(await screen.findByLabelText('搜索命令或业务对象'), {
       target: { value: '采购协议' },
     });
@@ -1212,8 +1217,8 @@ describe('EditorScreen sensors', () => {
     readyProject();
     render(<EditorScreen rootPath="/models/procurement" />);
     await readyCanvas();
-    fireEvent.click(screen.getByRole('button', { name: '总台账' }));
-    fireEvent.keyDown(window, { key: 'K', metaKey: true, shiftKey: true });
+    fireEvent.click(screen.getByRole('radio', { name: '总台账' }));
+    fireEvent.keyDown(window, { key: 'K', metaKey: true });
     fireEvent.click(await screen.findByRole('option', { name: /^业务旅程/ }));
     expect(screen.queryByLabelText('领域模型总台账')).toBeNull();
   });

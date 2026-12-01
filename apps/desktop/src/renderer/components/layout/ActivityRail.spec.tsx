@@ -4,31 +4,36 @@ import { describe, expect, it, vi } from 'vitest';
 import { ActivityRail } from './ActivityRail';
 
 const closed = {
-  ledger: false,
   diagnostics: false,
   flows: false,
   directory: false,
 };
 
 describe('ActivityRail', () => {
-  it('offers every studio surface as one button', () => {
+  it('groups drawers above the diagnostics panel', () => {
     render(<ActivityRail pressed={closed} onSelect={vi.fn()} />);
 
     const rail = screen.getByRole('navigation', { name: '活动导轨' });
     expect(rail).toBeVisible();
     expect(
+      within(rail).getByRole('group', { name: '左侧抽屉' }),
+    ).toContainElement(screen.getByLabelText('实体目录'));
+    expect(
+      within(rail).getByRole('group', { name: '底部面板' }),
+    ).toContainElement(screen.getByLabelText('门禁与诊断'));
+    expect(
       within(rail)
         .getAllByRole('button')
         .map((button) => button.getAttribute('aria-label')),
-    ).toEqual(['总台账', '门禁与诊断', '业务流', '实体目录']);
+    ).toEqual(['实体目录', '业务流', '门禁与诊断']);
   });
 
-  it('marks ledger independently of the directory and reports its click', () => {
+  it('marks diagnostics independently of the directory and reports its click', () => {
     const onSelect = vi.fn();
 
     render(
       <ActivityRail
-        pressed={{ ...closed, ledger: true, directory: true }}
+        pressed={{ ...closed, diagnostics: true, directory: true }}
         onSelect={onSelect}
       />,
     );
@@ -37,11 +42,11 @@ describe('ActivityRail', () => {
       'aria-pressed',
       'true',
     );
-    const ledger = screen.getByRole('button', { name: '总台账' });
-    expect(ledger).toHaveAttribute('aria-pressed', 'true');
-    fireEvent.click(ledger);
+    const panel = screen.getByRole('button', { name: '门禁与诊断' });
+    expect(panel).toHaveAttribute('aria-pressed', 'true');
+    fireEvent.click(panel);
 
-    expect(onSelect).toHaveBeenCalledWith('ledger');
+    expect(onSelect).toHaveBeenCalledWith('diagnostics');
   });
 
   it('prints a blocking count instead of a bare dot', () => {

@@ -55,7 +55,7 @@ const setup = async () => {
 describe('Pi model onboarding integration', () => {
   it('enables canvas storming when a configured Pi model becomes available', async () => {
     const { api, publishStatus } = await setup();
-    fireEvent.keyDown(window, { key: 'k', metaKey: true });
+    fireEvent.keyDown(window, { key: 'k', metaKey: true, shiftKey: true });
     expect(screen.getByLabelText('业务场景')).toBeDisabled();
     fireEvent.click(screen.getByRole('button', { name: '配置 AI 模型' }));
     expect(await screen.findByText(/没有可用模型/)).toBeVisible();

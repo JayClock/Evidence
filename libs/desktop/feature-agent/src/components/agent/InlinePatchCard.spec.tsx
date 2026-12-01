@@ -36,9 +36,13 @@ describe('InlinePatchCard', () => {
     expect(screen.getByText('补齐退款履约现场')).toBeInTheDocument();
     expect(screen.getByText('新增 1')).toBeInTheDocument();
     expect(screen.getByText('修改 1')).toBeInTheDocument();
-    expect(
-      screen.getByText('⌘/Ctrl + Enter 保留 · Esc 撤销这次补丁'),
-    ).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: '保留' })).toHaveAttribute(
+      'aria-keyshortcuts',
+      'Meta+Enter Control+Enter',
+    );
+    expect(screen.getByRole('button', { name: '撤销补丁' })).toHaveTextContent(
+      '⌫',
+    );
   });
 
   it('pans the canvas to an object the patch touched', () => {
@@ -134,9 +138,7 @@ describe('InlinePatchCard', () => {
 
     expect(screen.queryByRole('button', { name: '撤销补丁' })).toBeNull();
     expect(
-      screen.getByText(
-        '模型之后又有改动，撤销已不可用；可在顶部按 ⌘Z 逐步回退',
-      ),
+      screen.getByText('模型已有后续编辑，可通过撤销历史逐步回退。'),
     ).toBeInTheDocument();
   });
 

@@ -1,3 +1,4 @@
+import { Badge } from '@evidence-poc/desktop-ui-kit';
 import { useEffect, useState } from 'react';
 
 import type { McpStatus } from '@evidence-poc/desktop-contracts/mcpIpc';
@@ -14,14 +15,6 @@ const statusLabel = (status: McpStatus | null): string => {
   return status.connections > 0
     ? `MCP 已连接${status.registeredClients.length > 0 ? `（${status.registeredClients.join(' / ')}）` : ''}`
     : 'MCP 待命';
-};
-
-const dotColor = (status: McpStatus | null): string => {
-  if (status === null || !status.listening) {
-    return 'bg-[#c4c9d2]';
-  }
-
-  return status.connections > 0 ? 'bg-[#2f8f5b]' : 'bg-[#b9bec7]';
 };
 
 /**
@@ -50,20 +43,21 @@ export const McpStatusPill = () => {
   }, []);
 
   return (
-    <span
+    <Badge
+      variant="outline"
       data-region="mcp-status"
       title={
         status?.endpoint === undefined || status.endpoint === null
           ? 'MCP 本地桥接尚未启动。'
           : `本地桥接：${status.endpoint}\n已服务调用：${status.calls}`
       }
-      className="flex max-w-[220px] items-center gap-1 rounded border border-border px-2 py-1 text-[11px] text-muted-foreground"
+      className="max-w-[220px]"
     >
       <span
         aria-hidden="true"
-        className={`h-1.5 w-1.5 shrink-0 rounded-full ${dotColor(status)}`}
+        className={`size-1.5 shrink-0 rounded-full ${status?.listening && status.connections > 0 ? 'bg-success' : 'bg-neutral-dot'}`}
       />
       <span className="truncate">{statusLabel(status)}</span>
-    </span>
+    </Badge>
   );
 };

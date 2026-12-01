@@ -11,8 +11,6 @@ import {
 import { ActivityRail } from '../components/layout/ActivityRail';
 import { EntityDrawer } from '../components/layout/EntityDrawer';
 import { FlowDrawer } from '../components/layout/FlowDrawer';
-import { ViewModeBar } from '../components/layout/ViewModeBar';
-import { InlinePatchCard } from '@evidence-poc/desktop-feature-agent';
 import { ScenarioStudioModal } from '@evidence-poc/desktop-feature-scenario';
 import {
   DeliveryHub,
@@ -82,9 +80,7 @@ const EditorWorkspace = ({
   );
   const { state, flush, reloadFromDisk } = session;
   const modeling = useEditorModeling(state, initialDocument, surfaces);
-  const { agent, liveModel, patchReview, startStorming, reviewInInquiry } =
-    modeling;
-  const { accept: acceptPatch, revert: revertPatch } = patchReview;
+  const { agent, liveModel, startStorming } = modeling;
   const playback = useEditorPlayback(state, surfaces, modeling);
   const { story } = playback;
   const navigation = useCanvasNavigation(state, surfaces, playback.simulation);
@@ -144,22 +140,6 @@ const EditorWorkspace = ({
     />
   ) : null;
 
-  const reviewInStory =
-    !ledgerActive &&
-    selectedFlowId !== null &&
-    patchReview.review?.source === 'story';
-  const patchCard =
-    patchReview.review && !reviewInInquiry ? (
-      <InlinePatchCard
-        review={patchReview.review}
-        focusOnMount={reviewInStory}
-        busy={agent.running}
-        onAccept={acceptPatch}
-        onRevert={revertPatch}
-        onFocusEntity={revealOnGraph}
-      />
-    ) : null;
-
   return (
     <LiveApiProvider analysis={delivery.analysis} stale={delivery.stale}>
       <div
@@ -177,8 +157,6 @@ const EditorWorkspace = ({
           openCommands={() => setPaletteOpen(true)}
         />
 
-        {!ledgerActive && <ViewModeBar />}
-
         {liveModel.error === null ? null : (
           <p role="alert">实时诊断同步失败：{liveModel.error}</p>
         )}
@@ -186,7 +164,6 @@ const EditorWorkspace = ({
         <div className="relative flex min-h-0 flex-1">
           <ActivityRail
             pressed={{
-              ledger: ledgerActive,
               diagnostics: layout.isProblemsPanelOpen,
               flows: flowsVisible,
               directory: directoryVisible,
@@ -263,10 +240,10 @@ const EditorWorkspace = ({
                       modeling={modeling}
                       playback={playback}
                       diagnostics={diagnostics}
+                      problemsPanel={problemsPanel}
                       onOpenScenarios={() => setScenarioOpen(true)}
                     />
                   ) : null}
-                  {!ledgerActive ? problemsPanel : null}
                 </div>
               </ResizablePanel>
 
@@ -290,24 +267,11 @@ const EditorWorkspace = ({
                   modeling={modeling}
                   story={story}
                   revealOnGraph={revealOnGraph}
-                  review={reviewInStory ? patchCard : null}
                   gateReport={diagnosticsStale ? null : sensors.report}
                 />
               </ResizablePanel>
             </ResizablePanelGroup>
           </div>
-
-          {!patchCard || reviewInStory ? null : (
-            <div
-              data-canvas-control=""
-              data-evidence-capture-hide=""
-              className="pointer-events-none absolute inset-x-0 bottom-4 z-40 flex justify-center px-4"
-            >
-              <div className="pointer-events-auto max-h-64 w-full max-w-lg overflow-y-auto">
-                {patchCard}
-              </div>
-            </div>
-          )}
         </div>
 
         {layout.isDeliveryOpen ? (
@@ -331,26 +295,24 @@ const EditorWorkspace = ({
           />
         ) : null}
 
-        {!ledgerActive || pendingPersistence || state.reloadError !== null ? (
-          <BottomStatusBar
-            layout={state.layout}
-            validation={state.validation}
-            report={sensors.report}
-            reportStale={diagnosticsStale}
-            sensorLoading={sensors.loading}
-            sensorError={sensors.error}
-            diagnosticsOpen={layout.isProblemsPanelOpen}
-            onToggleDiagnostics={layout.toggleProblemsPanel}
-            onRerunSensors={() => void sensors.refresh()}
-            deliverySync={syncStatus}
-            acceptanceSync={artifacts?.acceptance ?? null}
-            onOpenDelivery={layout.openDelivery}
-            persistence={persistence}
-            reloadError={state.reloadError}
-            onReload={() => void reloadFromDisk()}
-            onRetryPersistence={() => void flush()}
-          />
-        ) : null}
+        <BottomStatusBar
+          layout={state.layout}
+          validation={state.validation}
+          report={sensors.report}
+          reportStale={diagnosticsStale}
+          sensorLoading={sensors.loading}
+          sensorError={sensors.error}
+          diagnosticsOpen={layout.isProblemsPanelOpen}
+          onToggleDiagnostics={layout.toggleProblemsPanel}
+          onRerunSensors={() => void sensors.refresh()}
+          deliverySync={syncStatus}
+          acceptanceSync={artifacts?.acceptance ?? null}
+          onOpenDelivery={layout.openDelivery}
+          persistence={persistence}
+          reloadError={state.reloadError}
+          onReload={() => void reloadFromDisk()}
+          onRetryPersistence={() => void flush()}
+        />
 
         <CommandPalette
           open={paletteOpen}

@@ -1,11 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 
-const ACTIVITY_RAIL_TABS = [
-  'ledger',
-  'diagnostics',
-  'flows',
-  'directory',
-] as const;
+const ACTIVITY_RAIL_TABS = ['diagnostics', 'flows', 'directory'] as const;
 export type ActivityRailTabId = (typeof ACTIVITY_RAIL_TABS)[number];
 export type LeftDrawer = 'directory' | 'flows';
 
@@ -33,7 +28,6 @@ export type WorkspaceLayoutController = WorkspaceLayoutState &
 
 /** Chords for the sidebar controls, in rail order. */
 export const RAIL_TAB_CHORDS: Record<ActivityRailTabId, string> = {
-  ledger: '⌘+1',
   diagnostics: '⌘+2',
   flows: '⌘+3',
   directory: '⌘+4',
@@ -51,7 +45,9 @@ const isEditable = (target: EventTarget | null): boolean => {
     element.tagName === 'TEXTAREA' ||
     element.tagName === 'SELECT' ||
     element.isContentEditable === true ||
-    element.closest('.cm-editor') !== null
+    element.closest(
+      '.cm-editor, [role="dialog"], [role="alertdialog"], [role="listbox"], [role="combobox"], [role="menu"]',
+    ) !== null
   );
 };
 
@@ -87,11 +83,6 @@ export const useWorkspaceLayoutState = (
   /** Route clicks and shortcuts to the same workspace surfaces. */
   const toggleRailTab = useCallback(
     (tab: ActivityRailTabId) => {
-      if (tab === 'ledger') {
-        toggleLedger();
-        return;
-      }
-
       if (tab === 'directory' || tab === 'flows') {
         if (returnToCanvas) openLeftDrawer(tab);
         else setActiveLeftDrawer((current) => (current === tab ? null : tab));
@@ -101,7 +92,7 @@ export const useWorkspaceLayoutState = (
       setActiveIssueId(null);
       setProblemsPanelOpen((open) => !open);
     },
-    [returnToCanvas, openLeftDrawer, toggleLedger],
+    [returnToCanvas, openLeftDrawer],
   );
 
   const toggleProblemsPanel = useCallback(() => {
@@ -133,11 +124,22 @@ export const useWorkspaceLayoutState = (
   // Sidebar shortcuts must not steal a digit a text field wants.
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
-      if (event.defaultPrevented || event.altKey || event.shiftKey) {
+      if (
+        event.defaultPrevented ||
+        event.isComposing ||
+        event.altKey ||
+        event.shiftKey
+      ) {
         return;
       }
 
       if (!(event.metaKey || event.ctrlKey) || isEditable(event.target)) {
+        return;
+      }
+
+      if (event.key === '1') {
+        event.preventDefault();
+        if (!event.repeat) toggleLedger();
         return;
       }
 
@@ -156,7 +158,7 @@ export const useWorkspaceLayoutState = (
     window.addEventListener('keydown', onKeyDown);
 
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [toggleRailTab]);
+  }, [toggleLedger, toggleRailTab]);
 
   return {
     activeLeftDrawer,

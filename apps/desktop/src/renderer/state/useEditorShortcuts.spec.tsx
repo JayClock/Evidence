@@ -81,10 +81,12 @@ describe('useEditorShortcuts', () => {
     expect(handlers.fitCanvas).toHaveBeenCalledTimes(1);
   });
 
-  it('uses Mod+K for storming and Mod+Shift+K for commands', () => {
+  it('uses Mod+K for commands and Mod+Shift+K for storming', () => {
     const handlers = setup();
 
     fireEvent.keyDown(window, { key: 'k', metaKey: true });
+    expect(handlers.openCommandPalette).toHaveBeenCalledOnce();
+    expect(handlers.startStorming).not.toHaveBeenCalled();
     fireEvent.keyDown(window, { key: 'K', ctrlKey: true, shiftKey: true });
 
     expect(handlers.startStorming).toHaveBeenCalledOnce();

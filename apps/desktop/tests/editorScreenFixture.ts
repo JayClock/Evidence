@@ -15,7 +15,8 @@ export const readyProject = (document = createDesktopFixture()) =>
     },
   });
 
-export const readyCanvas = () => screen.findByText('业务旅程画布');
+export const readyCanvas = () =>
+  screen.findByRole('group', { name: '画布工具' });
 
 export const selectCanvasFlow = async (name = /采购履约流/) => {
   if (!screen.queryByRole('complementary', { name: '业务流' }))

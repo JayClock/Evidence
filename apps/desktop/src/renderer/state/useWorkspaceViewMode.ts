@@ -1,18 +1,18 @@
 import { useCallback, useEffect, useState } from 'react';
 
-export type WorkspaceSurface = 'canvas' | 'table';
+export type WorkspaceSurface = 'canvas' | 'ledger';
 
 export const useWorkspaceViewMode = () => {
   const [surface, setSurface] = useState<WorkspaceSurface>('canvas');
 
   const toggleLedger = useCallback(() => {
-    setSurface((current) => (current === 'table' ? 'canvas' : 'table'));
+    setSurface((current) => (current === 'ledger' ? 'canvas' : 'ledger'));
   }, []);
 
   const returnToGraph = useCallback(() => setSurface('canvas'), []);
 
   useEffect(() => {
-    if (surface !== 'table') return;
+    if (surface !== 'ledger') return;
     const onKeyDown = (event: KeyboardEvent) => {
       const target = event.target;
       if (
@@ -25,7 +25,7 @@ export const useWorkspaceViewMode = () => {
         event.code !== 'Digit1' ||
         (target instanceof Element &&
           target.closest(
-            'input, textarea, select, [contenteditable], [role="dialog"]',
+            'input, textarea, select, [contenteditable], [role="dialog"], [role="alertdialog"], [role="combobox"], [role="listbox"], [role="menu"]',
           ))
       )
         return;
@@ -37,5 +37,5 @@ export const useWorkspaceViewMode = () => {
     return () => window.removeEventListener('keydown', onKeyDown);
   }, [surface, returnToGraph]);
 
-  return { surface, toggleLedger, returnToGraph } as const;
+  return { surface, setSurface, toggleLedger, returnToGraph } as const;
 };

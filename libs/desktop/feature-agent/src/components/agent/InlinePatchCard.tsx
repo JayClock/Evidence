@@ -1,6 +1,6 @@
 import { Check, RotateCcw, Sparkles } from 'lucide-react';
 
-import { Badge, cn } from '@evidence-poc/desktop-ui-kit';
+import { Badge, Button, KbdChord, cn } from '@evidence-poc/desktop-ui-kit';
 import { PATCH_BUSINESS_LABELS } from '../../state/patchBusinessChanges';
 import type { PatchReview } from '../../state/usePatchReview';
 
@@ -8,32 +8,25 @@ export interface InlinePatchCardProps {
   review: PatchReview;
   onAccept: () => void;
   onRevert: () => void;
-  enterToAccept?: boolean;
   busy?: boolean;
   focusOnMount?: boolean;
-  /** Pans the canvas to an object the patch touched. */
   onFocusEntity?: (entityId: string) => void;
 }
 
 const Count = ({ label, count }: { label: string; count: number }) =>
-  count === 0 ? null : (
-    <span className="rounded bg-primary/10 px-1.5 py-0.5 text-[10px] text-primary">
+  count ? (
+    <Badge variant="info">
       {label} {count}
-    </span>
-  );
+    </Badge>
+  ) : null;
 
 const focusReview = (section: HTMLElement | null) => section?.focus();
 
-/**
- * Review of a live, undoable patch. Each touched object can be located on the
- * canvas from either the node inquiry or the workspace review banner.
- */
 export const InlinePatchCard = ({
   review,
   onAccept,
   onRevert,
   onFocusEntity,
-  enterToAccept = false,
   busy = false,
   focusOnMount = false,
 }: InlinePatchCardProps) => {
@@ -52,14 +45,11 @@ export const InlinePatchCard = ({
       tabIndex={focusOnMount ? -1 : undefined}
       aria-label={review.source === 'story' ? '违约分支复核' : 'AI 补丁复核'}
       data-patch-review="pending"
-      className="rounded-[10px] border border-primary/40 bg-surface px-3 py-2 text-[11px] shadow-[0_6px_24px_#00000010]"
+      className="w-full max-w-lg rounded-lg border border-primary/40 bg-surface px-3 py-2 text-[11px] shadow-hud"
     >
       <div className="flex items-start justify-between gap-2">
         <span className="flex min-w-0 items-center gap-1.5 font-medium text-foreground">
-          <Sparkles
-            aria-hidden="true"
-            className="h-3 w-3 text-primary"
-          />
+          <Sparkles aria-hidden="true" className="h-3 w-3 text-primary" />
           {review.source === 'story'
             ? '违约分支已更新画布'
             : 'AI 补丁已更新画布'}
@@ -73,14 +63,12 @@ export const InlinePatchCard = ({
               <Count label="核心要素" count={keyDataChangedCount} />
             </>
           ) : (
-            <span className="rounded bg-border/60 px-1.5 py-0.5 text-[10px] text-muted-foreground">
-              结构未变
-            </span>
+            <Badge>结构未变</Badge>
           )}
         </span>
       </div>
 
-      <p className="mt-1 leading-relaxed text-[#414751] select-text">
+      <p className="mt-1 leading-relaxed text-secondary-foreground select-text">
         {review.rationale}
       </p>
 
@@ -116,12 +104,13 @@ export const InlinePatchCard = ({
           ))}
           {review.removedIds.map((id) => (
             <li key={`removed-${id}`}>
-              <span
-                className="inline-block rounded border border-[#b43656]/30 bg-[#fdf3f6] px-1.5 py-0.5 text-[10px] text-[#b43656] line-through"
+              <Badge
+                variant="outline"
+                className="border-destructive-border bg-destructive-subtle text-destructive line-through"
                 title="对象已从模型移除，无法定位"
               >
                 − {id}
-              </span>
+              </Badge>
             </li>
           ))}
         </ul>
@@ -131,32 +120,41 @@ export const InlinePatchCard = ({
         <span className="min-w-0 text-[10px] text-muted-foreground">
           {busy
             ? '等待本轮结束后复核最新补丁'
-            : review.revertable
-              ? `${enterToAccept ? 'Enter' : '⌘/Ctrl + Enter'} 保留 · Esc 撤销这次补丁`
-              : '模型之后又有改动，撤销已不可用；可在顶部按 ⌘Z 逐步回退'}
+            : !review.revertable
+              ? '模型已有后续编辑，可通过撤销历史逐步回退。'
+              : null}
         </span>
-
         <span className="flex shrink-0 items-center gap-1.5">
-          {review.revertable ? (
-            <button
+          {review.revertable && (
+            <Button
               type="button"
-              onClick={onRevert}
+              size="xs"
+              variant="destructive"
               disabled={busy}
-              className="flex items-center gap-1 rounded border border-[#b42318]/40 px-2 py-1 text-[10px] text-[#b42318] hover:bg-[#b42318]/10 disabled:opacity-50"
+              onClick={onRevert}
+              aria-keyshortcuts="Meta+Backspace Control+Backspace"
             >
-              <RotateCcw aria-hidden="true" className="h-3 w-3" />
-              撤销补丁
-            </button>
-          ) : null}
-          <button
+              <RotateCcw aria-hidden="true" className="size-3" />
+              撤销补丁{' '}
+              <span aria-hidden="true">
+                <KbdChord chord="⌘+⌫" />
+              </span>
+            </Button>
+          )}
+          <Button
             type="button"
-            onClick={onAccept}
+            size="xs"
+            variant="default"
             disabled={busy}
-            className="flex items-center gap-1 rounded bg-primary px-2.5 py-1 text-[10px] text-white hover:bg-[#274c76] disabled:opacity-50"
+            onClick={onAccept}
+            aria-keyshortcuts="Meta+Enter Control+Enter"
           >
-            <Check aria-hidden="true" className="h-3 w-3" />
-            保留
-          </button>
+            <Check aria-hidden="true" className="size-3" />
+            保留{' '}
+            <span aria-hidden="true">
+              <KbdChord chord="⌘+↵" />
+            </span>
+          </Button>
         </span>
       </div>
     </section>
@@ -164,10 +162,8 @@ export const InlinePatchCard = ({
 };
 
 const CHIP_STYLES = {
-  added:
-    'border-domain-participant/30 bg-[#f1f8f4] text-domain-participant',
-  modified:
-    'border-primary/30 bg-primary/10 text-primary',
+  added: 'border-success-border bg-success-subtle text-success',
+  modified: 'border-primary/30 bg-primary/10 text-primary',
 } as const;
 
 const CHIP_MARK = { added: '+', modified: '~' } as const;
@@ -181,7 +177,9 @@ const ObjectChip = ({
   change: keyof typeof CHIP_STYLES;
   onFocusEntity?: (entityId: string) => void;
 }) => (
-  <button
+  <Button
+    size="xs"
+    variant="outline"
     type="button"
     aria-label={`定位补丁对象 ${id}`}
     onClick={() => {
@@ -193,5 +191,5 @@ const ObjectChip = ({
     )}
   >
     {CHIP_MARK[change]} {id}
-  </button>
+  </Button>
 );

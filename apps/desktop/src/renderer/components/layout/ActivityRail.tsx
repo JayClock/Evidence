@@ -1,12 +1,8 @@
-import {
-  GitBranch,
-  ListTree,
-  Table2,
-  Zap,
-  type LucideIcon,
-} from 'lucide-react';
+import { GitBranch, ListTree, Zap, type LucideIcon } from 'lucide-react';
 
 import {
+  Button,
+  Separator,
   Tooltip,
   TooltipContent,
   TooltipProvider,
@@ -32,102 +28,101 @@ export interface ActivityRailProps {
   badges?: Partial<Record<ActivityRailTabId, RailBadge>>;
 }
 
-const RAIL_ITEMS: readonly {
-  id: ActivityRailTabId;
-  label: string;
-  hint: string;
-  icon: LucideIcon;
-}[] = [
-  {
-    id: 'ledger',
-    label: '总台账',
-    hint: '打开总台账，阅读与编辑模型字段',
-    icon: Table2,
-  },
-  {
-    id: 'diagnostics',
+const items = {
+  directory: { label: '实体目录', hint: '浏览并定位模型实体', icon: ListTree },
+  flows: { label: '业务流', hint: '在画布上查看业务流与步骤', icon: GitBranch },
+  diagnostics: {
     label: '门禁与诊断',
     hint: 'AST 检查、悬空引用与派生对称性',
     icon: Zap,
   },
-  {
-    id: 'flows',
-    label: '业务流',
-    hint: '在画布上查看业务流与步骤',
-    icon: GitBranch,
-  },
-  {
-    id: 'directory',
-    label: '实体目录',
-    hint: '浏览并定位模型实体',
-    icon: ListTree,
-  },
-];
+} satisfies Record<
+  ActivityRailTabId,
+  { label: string; hint: string; icon: LucideIcon }
+>;
 
 const badgeToneClass = (tone: RailBadge['tone']): string =>
   tone === 'error'
-    ? 'bg-[#b42318] text-white'
+    ? 'bg-destructive text-white'
     : tone === 'warning'
-      ? 'bg-[#8d6200] text-white'
+      ? 'bg-warning text-white'
       : 'bg-border text-foreground';
 
-/**
- * The studio's top-level switch, in 48 pixels.
- *
- * The rail switches between canvas and ledger and opens the studio tools.
- */
 export const ActivityRail = ({
   pressed,
   onSelect,
   badges = {},
-}: ActivityRailProps) => (
-  <nav
-    aria-label="活动导轨"
-    data-region="activity-rail"
-    data-workbench-chrome=""
-    className="flex h-full w-12 shrink-0 flex-col items-center gap-1.5 border-r border-border bg-surface py-2"
-  >
-    <TooltipProvider>
-      {RAIL_ITEMS.map((item) => {
-        const Icon = item.icon;
-        const active = pressed[item.id];
-        const badge = badges[item.id];
-
-        return (
-          <Tooltip key={item.id}>
-            <TooltipTrigger asChild>
-              <button
-                type="button"
-                aria-label={item.label}
-                aria-pressed={active}
-                data-rail-tab={item.id}
-                onClick={() => onSelect(item.id)}
-                className="relative flex size-8 shrink-0 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:ring-2 focus-visible:ring-primary focus-visible:outline-none aria-pressed:bg-primary aria-pressed:text-white aria-pressed:hover:bg-primary-hover"
-              >
-                <Icon aria-hidden="true" className="size-4" />
-                {badge === undefined ? null : badge.count === undefined ? (
-                  <span
-                    aria-hidden="true"
-                    className="absolute top-1.5 right-1.5 size-1.5 rounded-full bg-domain-evidence"
-                  />
-                ) : (
-                  <span
-                    className={cn(
-                      'absolute -top-0.5 -right-0.5 min-w-4 rounded-full px-1 text-[9px] leading-4 font-medium tabular-nums',
-                      badgeToneClass(badge.tone),
-                    )}
-                  >
-                    {badge.count}
-                  </span>
+}: ActivityRailProps) => {
+  const renderItem = (id: ActivityRailTabId) => {
+    const item = items[id];
+    const Icon = item.icon;
+    const active = pressed[id];
+    const badge = badges[id];
+    return (
+      <Tooltip key={id}>
+        <TooltipTrigger asChild>
+          <Button
+            variant="ghost"
+            size="icon"
+            type="button"
+            aria-label={item.label}
+            aria-pressed={active}
+            data-rail-tab={id}
+            onClick={() => onSelect(id)}
+            className="relative flex size-8 shrink-0 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:ring-2 focus-visible:ring-primary focus-visible:outline-none aria-pressed:bg-primary aria-pressed:text-white aria-pressed:hover:bg-primary-hover"
+          >
+            <Icon aria-hidden="true" className="size-4" />
+            {badge === undefined ? null : badge.count === undefined ? (
+              <span
+                aria-hidden="true"
+                className={cn(
+                  'absolute top-1.5 right-1.5 size-1.5 rounded-full',
+                  badgeToneClass(badge.tone),
                 )}
-              </button>
-            </TooltipTrigger>
-            <TooltipContent side="right" shortcut={RAIL_TAB_CHORDS[item.id]}>
-              {item.id === 'ledger' && active ? '返回画布' : item.hint}
-            </TooltipContent>
-          </Tooltip>
-        );
-      })}
-    </TooltipProvider>
-  </nav>
-);
+              />
+            ) : (
+              <span
+                className={cn(
+                  'absolute -top-0.5 -right-0.5 min-w-4 rounded-full px-1 text-[9px] leading-4 font-medium tabular-nums',
+                  badgeToneClass(badge.tone),
+                )}
+              >
+                {badge.count}
+              </span>
+            )}
+          </Button>
+        </TooltipTrigger>
+        <TooltipContent side="right" shortcut={RAIL_TAB_CHORDS[id]}>
+          {item.hint}
+        </TooltipContent>
+      </Tooltip>
+    );
+  };
+  return (
+    <nav
+      aria-label="活动导轨"
+      data-region="activity-rail"
+      data-workbench-chrome=""
+      className="flex h-full w-12 shrink-0 flex-col items-center gap-1.5 border-r border-border bg-surface py-2"
+    >
+      <TooltipProvider>
+        <div
+          role="group"
+          aria-label="左侧抽屉"
+          className="flex flex-col items-center gap-1.5"
+        >
+          {renderItem('directory')}
+          {renderItem('flows')}
+        </div>
+        <div
+          role="group"
+          aria-label="底部面板"
+          className="mt-auto flex flex-col items-center gap-1.5"
+        >
+          <Separator />
+          {renderItem('diagnostics')}
+        </div>
+      </TooltipProvider>
+    </nav>
+  );
+};

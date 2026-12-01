@@ -148,9 +148,8 @@ export const useEditorModeling = (
     state.layout.nodeById.has(inquiry)
       ? inquiry
       : null;
-  const reviewInInquiry =
-    inquiryTarget !== null && patchReview.review?.focusNodeId === inquiryTarget;
-  const canKeepPatch = patchReview.review !== null && !agent.running;
+  const canKeepPatch =
+    !ledgerActive && patchReview.review !== null && !agent.running;
   const canRevertPatch =
     canKeepPatch && patchReview.review?.revertable === true;
   useEffect(() => {
@@ -229,7 +228,6 @@ export const useEditorModeling = (
     stormingFrame,
     clearStormingFrame,
     inquiryTarget,
-    reviewInInquiry,
     openInquiry,
     closeInquiry,
     canKeepPatch,

@@ -6,9 +6,7 @@ import {
   type ExternalThreadAdapter,
   type ThreadMessageLike,
 } from '@evidence-poc/desktop-ui-chat';
-import type { PatchReviewController } from '../../state/usePatchReview';
 import type { PiConversation } from '../../state/usePiConversation';
-import { InlinePatchCard } from './InlinePatchCard';
 
 const convertMessage = (message: ThreadMessageLike) => message;
 const threadComponents = { Welcome: () => null };
@@ -18,38 +16,34 @@ export const EvidenceAgentThread = ({
   nodeId,
   canExploreVariation = false,
   conversation,
-  patchReview,
-  onFocusEntity,
+  reviewPending,
   aiConfigured = true,
   onConfigureAi,
 }: {
   nodeId: string;
   canExploreVariation?: boolean;
   conversation: PiConversation;
-  patchReview: PatchReviewController;
-  onFocusEntity: (id: string) => void;
+  reviewPending: boolean;
   aiConfigured?: boolean;
   onConfigureAi?: () => void;
 }) => {
   const { messages, running, submit, stop, stopError } = conversation;
-  const { review } = patchReview;
-  const hasReview = review !== null;
   const onNew: ExternalThreadAdapter['onNew'] = useCallback(
     async ({ content }) => {
-      if (!aiConfigured || hasReview) return;
+      if (!aiConfigured || reviewPending) return;
       const text = content
         .map((part) => (part.type === 'text' ? part.text : ''))
         .join('');
       await submit(text, { nodeId, inquiry: 'trace' });
     },
-    [aiConfigured, hasReview, nodeId, submit],
+    [aiConfigured, reviewPending, nodeId, submit],
   );
   const adapter: ExternalThreadAdapter = {
     messages,
     convertMessage,
     isRunning: running,
     isDisabled: !aiConfigured,
-    isSendDisabled: hasReview,
+    isSendDisabled: reviewPending,
     onNew,
     onCancel: stop,
   };
@@ -78,7 +72,7 @@ export const EvidenceAgentThread = ({
               type="button"
               variant="outline"
               size="xs"
-              disabled={running || hasReview}
+              disabled={running || reviewPending}
               onClick={() => {
                 void submit(
                   '请帮我识别这项履约是否存在真实的跨合同协作或可替换的确认方式。先问一个问题，不创建角色或修改模型。',
@@ -101,18 +95,6 @@ export const EvidenceAgentThread = ({
             composerLabel="访谈内容"
             composerPlaceholder="回答业务问题，或补充已有约定"
           />
-        )}
-        {review?.focusNodeId === nodeId && (
-          <div className="max-h-[40%] shrink-0 overflow-y-auto px-3 pb-2">
-            <InlinePatchCard
-              review={review}
-              onAccept={patchReview.accept}
-              onRevert={patchReview.revert}
-              onFocusEntity={onFocusEntity}
-              busy={running}
-              enterToAccept
-            />
-          </div>
         )}
       </div>
     </ExternalThreadProvider>

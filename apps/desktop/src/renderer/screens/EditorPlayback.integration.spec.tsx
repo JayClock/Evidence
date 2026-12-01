@@ -143,6 +143,14 @@ describe('Editor playback', () => {
       ),
     ).toBeDisabled();
     fireEvent.click(screen.getByRole('button', { name: '从磁盘重载' }));
+    fireEvent.click(
+      within(screen.getByRole('alertdialog')).getByRole('button', {
+        name: '取消',
+      }),
+    );
+    expect(screen.queryByRole('alertdialog')).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: '从磁盘重载' }));
+    fireEvent.click(screen.getByRole('button', { name: '放弃编辑并重载' }));
     await waitFor(() =>
       expect(
         screen.getByRole('article', { name: '业务单据' }),
@@ -269,7 +277,7 @@ describe('Editor playback', () => {
       target: { value: 'lawsuit' },
     });
     fireEvent.click(within(form).getByRole('button', { name: '保存救济分支' }));
-    const review = await details.findByRole('region', { name: '违约分支复核' });
+    const review = await screen.findByRole('region', { name: '违约分支复核' });
     expect(review).toHaveTextContent('启动终极救济 · 到期仍未交付且协商失败');
     expect(details.queryByRole('button', { name: '定位结构画布' })).toBeNull();
     await waitFor(() => expect(api.calls.persistence).toHaveLength(1));
@@ -315,7 +323,7 @@ describe('Editor playback', () => {
         callout().queryByRole('button', { name: '分支 · 诉讼移交凭证' }),
       ).toBeNull(),
     );
-    expect(details.queryByRole('region', { name: '违约分支复核' })).toBeNull();
+    expect(screen.queryByRole('region', { name: '违约分支复核' })).toBeNull();
     fireEvent.click(
       await callout().findByRole('button', { name: '分支 · 仲裁移交' }),
     );

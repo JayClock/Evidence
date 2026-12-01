@@ -58,7 +58,8 @@ export const CanvasStormingBar = ({
         aria-labelledby={`${id}-title`}
         className={cn(
           'pointer-events-auto flex w-full max-w-xl flex-col gap-2 rounded-xl border border-border bg-surface p-4 shadow-lg',
-          !empty && 'motion-safe:animate-in motion-safe:fade-in-0 motion-safe:slide-in-from-top-2 motion-safe:duration-150',
+          !empty &&
+            'motion-safe:animate-in motion-safe:fade-in-0 motion-safe:slide-in-from-top-2 motion-safe:duration-150',
         )}
         onSubmit={async (event) => {
           event.preventDefault();
@@ -76,20 +77,18 @@ export const CanvasStormingBar = ({
           id={`${id}-title`}
           className="flex items-center gap-2 text-sm font-semibold text-foreground"
         >
-          <Sparkles
-            className="size-4 text-primary"
-            aria-hidden="true"
-          />
+          <Sparkles className="size-4 text-primary" aria-hidden="true" />
           业务场景头脑风暴
           <kbd
             aria-hidden="true"
             className="ml-auto text-xs font-normal text-muted-foreground"
           >
-            ⌘K
+            ⌘⇧K
           </kbd>
         </h2>
         <p id={`${id}-hint`} className="text-xs text-secondary-foreground">
-          按 ⌘K 或在此输入业务场景、粘贴合同文本，将有依据的凭证放入对应上下文。
+          按 ⌘⇧K
+          或在此输入业务场景、粘贴合同文本，将有依据的凭证放入对应上下文。
         </p>
         <label htmlFor={id} className="sr-only">
           业务场景

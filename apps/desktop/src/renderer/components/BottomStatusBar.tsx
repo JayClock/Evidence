@@ -1,3 +1,15 @@
+import {
+  AlertDialog,
+  AlertDialogTrigger,
+  AlertDialogContent,
+  AlertDialogHeader,
+  AlertDialogTitle,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogCancel,
+  AlertDialogAction,
+  Button,
+} from '@evidence-poc/desktop-ui-kit';
 import type { ValidationResult } from '@evidence-poc/evidence-schema';
 import type { DomainGraphLayout } from '@evidence-poc/evidence-canvas-interaction';
 import type { SensorReport } from '@evidence-poc/evidence-agent-sensors/browser';
@@ -80,15 +92,11 @@ const SensorSummary = ({
 
   if (error !== null) {
     return (
-      <span className="flex items-center gap-1.5 text-[#b42318]">
+      <span className="flex items-center gap-1.5 text-destructive">
         {error}
-        <button
-          type="button"
-          onClick={onRerun}
-          className="rounded border border-[#b42318]/40 px-1.5 py-0.5 text-[10px] hover:bg-[#b42318]/10"
-        >
+        <Button size="xs" variant="outline" type="button" onClick={onRerun}>
           重试
-        </button>
+        </Button>
       </span>
     );
   }
@@ -99,10 +107,11 @@ const SensorSummary = ({
 
   return (
     <span className="flex min-w-0 items-center gap-2">
-      <button
+      <Button
+        size="xs"
+        variant="outline"
         type="button"
         onClick={onToggle}
-        className="flex items-center gap-2 rounded border border-border px-1.5 py-0.5 hover:bg-[#f1f3f6]"
         title="展开检查结果"
       >
         <span className="flex items-center gap-1">
@@ -110,30 +119,28 @@ const SensorSummary = ({
             className={[
               'inline-block h-1.5 w-1.5 rounded-full',
               stale
-                ? 'bg-[#c4c9d2]'
+                ? 'bg-neutral-dot'
                 : report.blockCount > 0
-                  ? 'bg-[#b42318]'
+                  ? 'bg-destructive'
                   : report.warnCount > 0
-                    ? 'bg-[#8d6200]'
-                    : 'bg-[#3d7553]',
+                    ? 'bg-warning'
+                    : 'bg-success',
             ].join(' ')}
           />
           阻塞 {report.blockCount}
         </span>
-        <span className={report.warnCount > 0 ? 'text-[#8d6200]' : undefined}>
+        <span className={report.warnCount > 0 ? 'text-warning' : undefined}>
           警告 {report.warnCount}
         </span>
         <span>提示 {report.infoCount}</span>
         <span
           className={
-            report.isStageGateReady && !stale
-              ? 'text-domain-participant'
-              : 'text-[#8d6200]'
+            report.isStageGateReady && !stale ? 'text-success' : 'text-warning'
           }
         >
           {stale ? '检查结果已过期' : gateLabel(report)}
         </span>
-      </button>
+      </Button>
       {report.apiSummary === undefined ? null : (
         <span className="text-muted-foreground">
           API {report.apiSummary.totalRoutes} 路由 · 覆盖{' '}
@@ -141,13 +148,9 @@ const SensorSummary = ({
           {stale ? '（旧结果）' : ''}
         </span>
       )}
-      <button
-        type="button"
-        onClick={onRerun}
-        className="rounded border border-border px-1.5 py-0.5 text-[10px] text-muted-foreground hover:bg-[#f1f3f6]"
-      >
+      <Button size="xs" variant="outline" type="button" onClick={onRerun}>
         重新检查
-      </button>
+      </Button>
     </span>
   );
 };
@@ -171,7 +174,7 @@ export const BottomStatusBar = ({
   onRetryPersistence,
 }: BottomStatusBarProps) => (
   <footer className="col-span-2 flex h-8 shrink-0 items-center justify-between gap-3 border-t border-border bg-surface/85 px-3 text-[10px] text-muted-foreground">
-    <div className="flex min-w-0 items-center gap-3">
+    <div className="flex min-w-0 items-center gap-3 overflow-x-auto whitespace-nowrap">
       <span
         title={validation.valid ? undefined : issueSummary(validation)}
         data-diagnostics-open={diagnosticsOpen ? 'true' : 'false'}
@@ -179,7 +182,7 @@ export const BottomStatusBar = ({
         <span
           className={[
             'mr-1 inline-block h-1.5 w-1.5 rounded-full',
-            validation.valid ? 'bg-[#3d7553]' : 'bg-[#b42318]',
+            validation.valid ? 'bg-success' : 'bg-destructive',
           ].join(' ')}
         />
         {validation.valid
@@ -194,13 +197,11 @@ export const BottomStatusBar = ({
         onToggle={onToggleDiagnostics}
         onRerun={onRerunSensors}
       />
-      <span>业务对象 {layout.nodes.length}</span>
-      <span>权责履约 {layout.fulfillmentGroups.length}</span>
-      <span>上下文 {layout.contextGroups.length}</span>
-      <button
+      <Button
+        size="xs"
+        variant="outline"
         type="button"
         onClick={onOpenDelivery}
-        className="shrink-0 rounded border border-border px-1.5 py-0.5"
         title="查看 API 自动同步详情"
       >
         {deliverySync?.kind === 'synced'
@@ -212,7 +213,7 @@ export const BottomStatusBar = ({
               : deliverySync?.kind === 'running'
                 ? 'API 草稿生成中'
                 : 'API 草稿待同步'}
-      </button>
+      </Button>
       {acceptanceSync ? (
         <span
           className="shrink-0"
@@ -234,34 +235,63 @@ export const BottomStatusBar = ({
                   : '验收用例生成中'}
         </span>
       ) : null}
+      <span>业务对象 {layout.nodes.length}</span>
+      <span>权责履约 {layout.fulfillmentGroups.length}</span>
+      <span>上下文 {layout.contextGroups.length}</span>
     </div>
 
-    <div className="flex items-center gap-3">
-      <span role="status" className="text-[#8d6200]">
+    <div className="flex shrink-0 items-center gap-1.5">
+      <span
+        role="status"
+        title={
+          reloadError ??
+          ('error' in persistence ? persistence.error : undefined)
+        }
+        className={
+          reloadError || persistence.kind === 'failed'
+            ? 'text-destructive'
+            : persistence.kind === 'conflict'
+              ? 'text-warning'
+              : undefined
+        }
+      >
         {reloadError ??
-          (persistence.kind === 'failed' || persistence.kind === 'conflict'
-            ? persistence.error
-            : '')}
+          (persistence.kind === 'persisted'
+            ? '模型已写入'
+            : persistence.kind === 'failed' || persistence.kind === 'conflict'
+              ? persistence.error
+              : '模型正在同步…')}
       </span>
-      {persistence.kind === 'failed' ? (
-        <button
-          type="button"
-          className="underline"
-          onClick={onRetryPersistence}
-        >
+      {persistence.kind === 'failed' && (
+        <Button size="xs" variant="ghost" onClick={onRetryPersistence}>
           重试同步
-        </button>
-      ) : null}
-      {persistence.kind === 'conflict' || persistence.kind === 'failed' ? (
-        <button
-          type="button"
-          onClick={onReload}
-          title="采用当前磁盘模型并放弃尚未写入的编辑"
-          className="rounded border border-[#8d6200]/40 px-1.5 py-0.5 text-[10px] hover:bg-[#8d6200]/10"
-        >
-          从磁盘重载
-        </button>
-      ) : null}
+        </Button>
+      )}
+      {(persistence.kind === 'conflict' || persistence.kind === 'failed') && (
+        <AlertDialog>
+          <AlertDialogTrigger asChild>
+            <Button size="xs">从磁盘重载</Button>
+          </AlertDialogTrigger>
+          <AlertDialogContent>
+            <AlertDialogHeader>
+              <AlertDialogTitle>放弃编辑并从磁盘重载？</AlertDialogTitle>
+              <AlertDialogDescription>
+                尚未写入的编辑会丢失，工作台将打开当前磁盘上的模型。
+              </AlertDialogDescription>
+            </AlertDialogHeader>
+            <AlertDialogFooter>
+              <AlertDialogCancel asChild>
+                <Button>取消</Button>
+              </AlertDialogCancel>
+              <AlertDialogAction asChild>
+                <Button variant="destructive" onClick={onReload}>
+                  放弃编辑并重载
+                </Button>
+              </AlertDialogAction>
+            </AlertDialogFooter>
+          </AlertDialogContent>
+        </AlertDialog>
+      )}
     </div>
   </footer>
 );

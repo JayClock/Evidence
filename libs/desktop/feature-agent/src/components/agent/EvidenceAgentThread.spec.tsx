@@ -17,13 +17,7 @@ const mount = (messages: PiConversation['messages']) => {
         stop: vi.fn(),
         reset: vi.fn(),
       }}
-      patchReview={{
-        review: null,
-        record: vi.fn(),
-        accept: vi.fn(),
-        revert: vi.fn(),
-      }}
-      onFocusEntity={vi.fn()}
+      reviewPending={false}
     />,
   );
   return { view, submit };

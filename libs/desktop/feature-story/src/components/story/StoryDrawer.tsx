@@ -20,7 +20,7 @@ interface StoryDrawerProps {
   onReturnToCanvas: () => void;
   onClarifyGap?: ClarifyStoryGap;
   onOpenBranchEntity?: (nodeId: string) => void;
-  review?: ReactNode;
+  reviewPending?: boolean;
 }
 
 const tabClass =
@@ -39,7 +39,7 @@ export const StoryDrawer = ({
   onReturnToCanvas,
   onClarifyGap,
   onOpenBranchEntity,
-  review,
+  reviewPending = false,
 }: StoryDrawerProps) => {
   const sandboxTab = useRef<HTMLButtonElement>(null);
   const scriptTab = useRef<HTMLButtonElement>(null);
@@ -143,7 +143,7 @@ export const StoryDrawer = ({
                     <StorySandboxPane
                       playback={playback}
                       aiConfigured={aiConfigured}
-                      reviewPending={Boolean(review)}
+                      reviewPending={reviewPending}
                       onReturnToCanvas={onReturnToCanvas}
                       onOpenBranchEntity={onOpenBranchEntity}
                       onPlayBranch={playBranch}
@@ -160,7 +160,6 @@ export const StoryDrawer = ({
                 </Tabs.Content>
               </>
             ) : null}
-            {review}
           </div>
         </div>
       </Tabs.Root>
