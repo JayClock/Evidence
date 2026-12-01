@@ -153,6 +153,10 @@ export const useStoryPlayback = ({
   const factScene =
     step && scenes.find(({ stepIndex }) => stepIndex === step.sequence);
   const graph = loaded?.graph;
+  const sandboxRules = useMemo(
+    () => (graph && step ? whatIfRulesForStep(graph, step.entityId) : []),
+    [graph, step],
+  );
   const forksByStep = useMemo(
     () => (flow ? storyForks(flows, flow) : undefined),
     [flows, flow],
@@ -693,7 +697,7 @@ export const useStoryPlayback = ({
       if (invalidationError) setSourceRefresh((value) => value + 1);
       else setRefresh((value) => value + 1);
     },
-    sandboxRules: graph && step ? whatIfRulesForStep(graph, step.entityId) : [],
+    sandboxRules,
     whatIfCapability,
     jumpToStep,
     selectWhatIfTrigger,

@@ -1,5 +1,5 @@
 import { DevOverlayProvider } from '@evidence-poc/desktop-feature-canvas';
-import { DevModeProvider } from '../state/DevModeContext';
+import { DevModeDialogSlot, DevModeProvider } from '../state/DevModeContext';
 import { useLayoutEffect, useState } from 'react';
 import {
   createModelSession,
@@ -313,7 +313,7 @@ const EditorWorkspace = ({
               >
                 <EditorDetailsRail
                   analysis={delivery.analysis}
-                  onPlayStory={playback.openFlow}
+                  onPlayStory={playback.playCoreStory}
                   state={state}
                   surfaces={surfaces}
                   modeling={modeling}
@@ -329,6 +329,7 @@ const EditorWorkspace = ({
 
         {surfaces.devMode && layout.isDeliveryOpen && !reviewPending ? (
           <DeliveryHub
+            headerAction={<DevModeDialogSlot />}
             hub={delivery}
             initialStoryId={selectedFlowId}
             sync={syncStatus}
@@ -348,6 +349,7 @@ const EditorWorkspace = ({
             renderScenarioAction={(storyId) =>
               !modelActionsBlocked && (
                 <ScenarioStudioLauncher
+                  headerAction={<DevModeDialogSlot />}
                   session={state.session}
                   initialStoryId={storyId}
                   onPlay={(flow) => {

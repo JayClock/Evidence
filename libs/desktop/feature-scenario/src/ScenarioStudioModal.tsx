@@ -63,6 +63,7 @@ const parseField = (value: string, type: string): unknown => {
 };
 
 interface ScenarioStudioProps {
+  headerAction?: React.ReactNode;
   session: ModelSession;
   initialStoryId?: string | null;
   onPlay: (flow: string) => void;
@@ -94,6 +95,7 @@ export const ScenarioStudioLauncher = (props: ScenarioStudioProps) => {
 
 /** Structurally valid edits go straight into the model. Invalid input remains local to the form. */
 export const ScenarioStudioModal = ({
+  headerAction,
   session,
   initialStoryId,
   onClose,
@@ -318,7 +320,10 @@ export const ScenarioStudioModal = ({
         onKeyDown={(event) => event.stopPropagation()}
       >
         <header className="space-y-2 border-b p-4">
-          <DialogTitle>编辑验收场景</DialogTitle>
+          <div className="flex items-center justify-between gap-2 pr-6">
+            <DialogTitle>编辑验收场景</DialogTitle>
+            {headerAction}
+          </div>
           <DialogDescription>
             可写入的场景修改会自动同步到本地。无效输入仅留在当前表单，关闭或切换场景后不保留。推演不是
             HTTP 验收。

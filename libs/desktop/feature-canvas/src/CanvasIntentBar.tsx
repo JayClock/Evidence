@@ -26,6 +26,7 @@ import {
 import {
   evidenceStageOf,
   isEvidenceEntity,
+  type EntityAST,
 } from '@evidence-poc/evidence-schema';
 import { ResponsibleRoleMenu } from './ResponsibleRoleMenu';
 
@@ -201,6 +202,39 @@ const multiSelectionIntents: Partial<
   },
 };
 
+function businessSuggestion(
+  graph: DomainGraph,
+  entity: EntityAST,
+): IntentSuggestion | undefined {
+  if (!isEvidenceEntity(entity)) return undefined;
+  if (entity.kind === 'fulfillment_confirmation')
+    return {
+      label: '探索违约与变化点',
+      prompt: '请核对这项履约的违约约定、跨合同协作与可替换的确认方式。',
+    };
+  if (
+    entity.kind === 'other_evidence' &&
+    evidenceStageOf(entity) === 'fulfillment' &&
+    !graph
+      .outgoing(entity.id)
+      .some(
+        (edge) =>
+          edge.terminalRemedyKind ||
+          graph.getEntity(edge.targetRef)?.kind === 'fulfillment_request',
+      )
+  )
+    return {
+      label: '拆分为履约对',
+      prompt:
+        '请确认这张凭证对应的业务请求和交付事实，再用 split_evidence_to_pair 形成履约对。',
+    };
+  return {
+    label: '澄清权责与时限',
+    prompt:
+      '请先读取所选凭证，核对谁向谁主张什么、交付什么、何时算完成。本轮只提问，不修改模型。',
+  };
+}
+
 function suggestionsFor(
   graph: DomainGraph,
   focus: InquiryFocus,
@@ -227,55 +261,21 @@ function suggestionsFor(
     );
   const entity = entities[0];
   if (!entity) return [];
-  if (isEvidenceEntity(entity) && entity.kind === 'fulfillment_confirmation')
-    return [
-      {
-        label: '探索违约与变化点',
-        prompt: '请核对这项履约的违约约定、跨合同协作与可替换的确认方式。',
-      },
-      ...(devMode
-        ? [
-            {
-              label: '补齐关键数据来源',
-              prompt: '请核对这张确认中的关键字段和可验证的数据来源。',
-            },
-          ]
-        : []),
-    ];
-  if (devMode && entity.attributes?.some((attr) => attr.derivedByRuleRef))
-    return [
-      {
-        label: '抽离领域计算器',
-        prompt:
-          '请核对所选对象的派生字段、输入和计算规则。请将确认过的计算职责抽离为领域角色，记录输入、结果与推导规则。',
-      },
-    ];
-  if (!isEvidenceEntity(entity)) return [];
-  if (
-    entity.kind === 'other_evidence' &&
-    evidenceStageOf(entity) === 'fulfillment' &&
-    !graph
-      .outgoing(entity.id)
-      .some(
-        (edge) =>
-          edge.terminalRemedyKind ||
-          graph.getEntity(edge.targetRef)?.kind === 'fulfillment_request',
-      )
-  )
-    return [
-      {
-        label: '拆分为履约对',
-        prompt:
-          '请确认这张凭证对应的业务请求和交付事实，再用 split_evidence_to_pair 形成履约对。',
-      },
-    ];
-  return [
-    {
-      label: '澄清权责与时限',
+  const business = businessSuggestion(graph, entity);
+  const suggestions = business ? [business] : [];
+  if (!devMode) return suggestions;
+  if (entity.kind === 'fulfillment_confirmation')
+    suggestions.push({
+      label: '补齐关键数据来源',
+      prompt: '请核对这张确认中的关键字段和可验证的数据来源。',
+    });
+  if (entity.attributes?.some((attr) => attr.derivedByRuleRef))
+    suggestions.push({
+      label: '抽离领域计算器',
       prompt:
-        '请先读取所选凭证，核对谁向谁主张什么、交付什么、何时算完成。本轮只提问，不修改模型。',
-    },
-  ];
+        '请核对所选对象的派生字段、输入和计算规则。请将确认过的计算职责抽离为领域角色，记录输入、结果与推导规则。',
+    });
+  return suggestions;
 }
 
 export function canvasSelectionLabel(graph: DomainGraph, focus: InquiryFocus) {
@@ -350,9 +350,8 @@ export function CanvasIntentBar({
             </kbd>
           </Button>
           {onDispatchIntent &&
-            suggestionsFor(graph, focus, actions.devMode)
-              .slice(0, 2)
-              .map(({ label, prompt }) => (
+            suggestionsFor(graph, focus, actions.devMode).map(
+              ({ label, prompt }) => (
                 <Button
                   key={label}
                   type="button"
@@ -364,7 +363,8 @@ export function CanvasIntentBar({
                 >
                   {label}
                 </Button>
-              ))}
+              ),
+            )}
         </div>
       )}
     </section>

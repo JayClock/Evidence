@@ -32,6 +32,7 @@ const views = {
 type DeliveryView = keyof typeof views;
 
 export interface DeliveryHubProps {
+  headerAction?: ReactNode;
   hub: DeliveryHubController;
   initialStoryId?: string | null;
   projectName: string;
@@ -46,6 +47,7 @@ export interface DeliveryHubProps {
 }
 
 export const DeliveryHub = ({
+  headerAction,
   hub,
   initialStoryId,
   projectName,
@@ -159,6 +161,7 @@ export const DeliveryHub = ({
               <DialogClose asChild>
                 <Button>返回工作台</Button>
               </DialogClose>
+              {headerAction}
             </div>
           </header>
           <div className="flex shrink-0 flex-wrap items-start gap-x-4 gap-y-1 border-b border-border bg-surface px-4 py-2 text-[11px]">

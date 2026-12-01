@@ -1,3 +1,4 @@
+import { createPortal } from 'react-dom';
 import { useDevMode } from '../state/DevModeContext';
 import { useMemo, type ReactNode } from 'react';
 
@@ -45,7 +46,7 @@ export const TopHeader = ({
   ledgerExport,
   healthControl,
 }: TopHeaderProps) => {
-  const { devMode, toggleDevMode } = useDevMode();
+  const { devMode, toggleDevMode, dialogHeader } = useDevMode();
   const ledgerActive = activeView === 'ledger';
   const breadcrumb = useMemo(() => {
     if (ledgerActive) {
@@ -77,6 +78,31 @@ export const TopHeader = ({
     };
   }, [graph, ledgerActive, selection]);
 
+  const modeSwitch = (
+    <Button
+      type="button"
+      variant="outline"
+      aria-label="Dev Mode"
+      aria-pressed={devMode}
+      aria-keyshortcuts={dialogHeader ? undefined : 'Shift+D'}
+      onClick={toggleDevMode}
+      className="gap-1.5 aria-pressed:border-dev-border aria-pressed:bg-dev-subtle aria-pressed:text-dev-accent"
+    >
+      <Code2 aria-hidden="true" /> Dev Mode
+      <span
+        aria-hidden="true"
+        className="flex h-3 w-5 items-center rounded-full bg-muted-foreground p-0.5"
+        style={
+          devMode ? { backgroundColor: 'var(--color-dev-accent)' } : undefined
+        }
+      >
+        <span
+          className={`size-2 rounded-full bg-surface motion-safe:transition-transform ${devMode ? 'translate-x-2' : ''}`}
+        />
+      </span>
+      {!dialogHeader && <kbd aria-hidden="true">⇧D</kbd>}
+    </Button>
+  );
   return (
     <header
       data-workbench-chrome=""
@@ -143,47 +169,25 @@ export const TopHeader = ({
 
         {healthControl}
         <AiModelStatusPill />
-        {devMode && <McpStatusPill />}
-
-        {devMode && ledgerExport ? (
-          <Button
-            type="button"
-            disabled={!ledgerExport.enabled}
-            onClick={ledgerExport.onExport}
-          >
-            导出 CSV
-          </Button>
-        ) : null}
         {devMode && (
-          <Button type="button" variant="default" onClick={onOpenDelivery}>
-            打开交付中心
-          </Button>
+          <div className="flex items-center gap-2 motion-safe:animate-in motion-safe:fade-in">
+            <McpStatusPill />
+
+            {ledgerExport ? (
+              <Button
+                type="button"
+                disabled={!ledgerExport.enabled}
+                onClick={ledgerExport.onExport}
+              >
+                导出 CSV
+              </Button>
+            ) : null}
+            <Button type="button" variant="default" onClick={onOpenDelivery}>
+              打开交付中心
+            </Button>
+          </div>
         )}
-        <Button
-          type="button"
-          variant="outline"
-          aria-label="Dev Mode"
-          aria-pressed={devMode}
-          aria-keyshortcuts="Shift+D"
-          onClick={toggleDevMode}
-          className="gap-1.5 aria-pressed:border-dev-border aria-pressed:bg-dev-subtle aria-pressed:text-dev-accent"
-        >
-          <Code2 aria-hidden="true" /> Dev Mode
-          <span
-            aria-hidden="true"
-            className="flex h-3 w-5 items-center rounded-full bg-muted-foreground p-0.5"
-            style={
-              devMode
-                ? { backgroundColor: 'var(--color-dev-accent)' }
-                : undefined
-            }
-          >
-            <span
-              className={`size-2 rounded-full bg-surface motion-safe:transition-transform ${devMode ? 'translate-x-2' : ''}`}
-            />
-          </span>
-          <kbd aria-hidden="true">⇧D</kbd>
-        </Button>
+        {dialogHeader ? createPortal(modeSwitch, dialogHeader) : modeSwitch}
       </div>
     </header>
   );

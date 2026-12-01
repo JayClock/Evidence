@@ -13,6 +13,8 @@ interface DevModeState {
   devMode: boolean;
   setDevMode: (enabled: boolean) => void;
   toggleDevMode: () => void;
+  dialogHeader: HTMLSpanElement | undefined;
+  registerDialogHeader: React.RefCallback<HTMLSpanElement>;
 }
 const DevModeContext = createContext<DevModeState | null>(null);
 export function DevModeProvider({ children }: PropsWithChildren) {
@@ -43,9 +45,24 @@ export function DevModeProvider({ children }: PropsWithChildren) {
     () => setDevMode(!devMode),
     [devMode, setDevMode],
   );
+  // The active modal owns focus. Move the single switch into its header until it closes.
+  const [headers, setHeaders] = useState<readonly HTMLSpanElement[]>([]);
+  const registerDialogHeader = useCallback((host: HTMLSpanElement | null) => {
+    if (!host) return;
+    setHeaders((current) => [...current, host]);
+    return () =>
+      setHeaders((current) => current.filter((item) => item !== host));
+  }, []);
+  const dialogHeader = headers.at(-1);
   const value = useMemo(
-    () => ({ devMode, setDevMode, toggleDevMode }),
-    [devMode, setDevMode, toggleDevMode],
+    () => ({
+      devMode,
+      setDevMode,
+      toggleDevMode,
+      dialogHeader,
+      registerDialogHeader,
+    }),
+    [devMode, setDevMode, toggleDevMode, dialogHeader, registerDialogHeader],
   );
   return (
     <DevModeContext.Provider value={value}>{children}</DevModeContext.Provider>
@@ -55,4 +72,9 @@ export function useDevMode() {
   const value = useContext(DevModeContext);
   if (!value) throw new Error('DevModeProvider is required');
   return value;
+}
+
+export function DevModeDialogSlot() {
+  const { registerDialogHeader } = useDevMode();
+  return <span ref={registerDialogHeader} className="inline-flex shrink-0" />;
 }

@@ -1,3 +1,4 @@
+import { DevModeDialogSlot } from '../../state/DevModeContext';
 import type { LiveDeliveryPreview } from '@evidence-poc/desktop-contracts/delivery';
 import type { CanvasQuickMutatorActions } from '@evidence-poc/desktop-contracts/canvas';
 import {
@@ -53,6 +54,7 @@ export const EditorDetailsRail = ({
   if (ledgerActive) return null;
   const inspector = (
     <RightInspector
+      ledgerHeaderAction={<DevModeDialogSlot />}
       devMode={surfaces.devMode}
       routes={analysis?.reviewRoutes}
       exposedCouplingCount={snapshot?.summary.exposedCouplingCount}

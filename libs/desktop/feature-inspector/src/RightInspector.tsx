@@ -27,6 +27,7 @@ import { InvariantRulesSection } from './inspector/InvariantRulesSection';
 
 interface RightInspectorProps {
   devMode: boolean;
+  ledgerHeaderAction?: React.ReactNode;
   routes?: readonly { entityRef: string; method: string; path: string }[];
   exposedCouplingCount?: number;
   onOpenDelivery?: () => void;
@@ -52,6 +53,7 @@ const fieldValue = (entity: EntityAST, field: string): unknown =>
 /** Schema-driven entity inspection inside the workbench’s right pane. */
 export const RightInspector = ({
   devMode,
+  ledgerHeaderAction,
   routes,
   exposedCouplingCount,
   onOpenDelivery,
@@ -98,6 +100,7 @@ export const RightInspector = ({
           key={`${entity.id}:${devMode}`}
           devMode={devMode}
           routes={routes}
+          ledgerHeaderAction={ledgerHeaderAction}
           entity={entity}
           showHeading={showHeading}
           active={active}
@@ -210,6 +213,7 @@ const InspectorOverview = ({
 
 const SelectedInspector = ({
   devMode,
+  ledgerHeaderAction,
   routes,
   entity,
   showHeading,
@@ -337,6 +341,7 @@ const SelectedInspector = ({
       </InspectorShell>
       {devMode && active && studioOpen ? (
         <KeyDataLedgerSheet
+          headerAction={ledgerHeaderAction}
           entity={entity}
           graph={graph}
           initialAttribute={selection.attributeName}

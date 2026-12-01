@@ -146,13 +146,7 @@ interface CanvasViewportProps extends Omit<SelectionActionsProps, 'devMode'> {
    * canvas decides what "100%" or "fit" means for the current stage size.
    */
   zoomCommand: { direction: ZoomDirection; token: number } | null;
-  /**
-   * Renders the floating tool island over the canvas.
-   *
-   * The island is the app's control surface, not the canvas's: it switches the
-   * workspace between graph and ledger and speaks the app's view-mode chords, so
-   * the viewport only hands it the zoom maths it owns.
-   */
+  /** Supplies viewport controls to the workspace's floating toolbar. */
   hud?: (controls: CanvasHudControls) => ReactNode;
   /** Rings the objects a pending agent patch touches. */
   overlay?: ModelOverlay | null;
@@ -166,7 +160,6 @@ interface CanvasViewportProps extends Omit<SelectionActionsProps, 'devMode'> {
   frameRequest?: readonly string[] | null;
   onFrameComplete?: () => void;
   onScopeChange?: (contextId: string | null) => void;
-  /** Report deliberate zoom, not layout fitting or navigation. */
   onSelectNode: CanvasInteraction['onSelectNode'];
   onSelectEdge: CanvasInteraction['onSelectEdge'];
   /** Reveal an authored edge before centering it, including folded contexts. */

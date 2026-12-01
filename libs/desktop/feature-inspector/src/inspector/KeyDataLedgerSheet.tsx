@@ -17,6 +17,7 @@ import { CelFormulaBar } from './cel/CelFormulaBar';
 import { useCelRuleCandidates } from './useCelRuleCandidates';
 
 export interface KeyDataLedgerSheetProps {
+  headerAction?: React.ReactNode;
   entity: EntityAST;
   graph: DomainGraph;
   /** Attribute already selected on the canvas or in diagnostics. */
@@ -26,6 +27,7 @@ export interface KeyDataLedgerSheetProps {
 
 /** Wide, read-only view of one entity's fields and derivation rules. */
 export const KeyDataLedgerSheet = ({
+  headerAction,
   entity,
   graph,
   initialAttribute = null,
@@ -109,6 +111,7 @@ export const KeyDataLedgerSheet = ({
           <SheetDescription className="sr-only">
             只读查看属性、核心要素标记和派生公式。选择属性名称可在上方查看对应公式。
           </SheetDescription>
+          {headerAction}
           <SheetClose asChild>
             <Button
               type="button"

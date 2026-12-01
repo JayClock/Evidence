@@ -1,4 +1,4 @@
-import { useCallback, useMemo } from 'react';
+import { useCallback, useEffect, useMemo, useRef } from 'react';
 import type {
   FlowForkChip,
   FlowSimulationSnapshot,
@@ -76,13 +76,26 @@ export const useEditorPlayback = (
           },
   });
   const { openLeftDrawer } = layout;
-  const openFlow = useCallback(() => {
-    const first =
-      businessStories.find((s) => s.kind === 'primary') ?? businessStories[0];
-    if (!first || ledgerActive) return;
-    openLeftDrawer('flows');
-    selectFlow(first.id, 1);
-  }, [businessStories, ledgerActive, openLeftDrawer, selectFlow]);
+  const requestedPlayback = useRef<string | null>(null);
+  const openFlow = useCallback(
+    (autoplay = false) => {
+      const first =
+        businessStories.find((s) => s.kind === 'primary') ?? businessStories[0];
+      if (!first || ledgerActive) return;
+      requestedPlayback.current = autoplay ? first.id : null;
+      openLeftDrawer('flows');
+      selectFlow(first.id, 1);
+    },
+    [businessStories, ledgerActive, openLeftDrawer, selectFlow],
+  );
+  const { ready, error, canPlay, isPlaying, togglePlaying } = story;
+  useEffect(() => {
+    if (requestedPlayback.current !== selectedFlowId || error)
+      requestedPlayback.current = null;
+    if (!requestedPlayback.current || !ready) return;
+    requestedPlayback.current = null;
+    if (canPlay && !isPlaying) togglePlaying();
+  }, [selectedFlowId, ready, error, canPlay, isPlaying, togglePlaying]);
   const currentForks = story.stale ? undefined : story.forksByStep;
   const forksByStep = useMemo(
     () =>
@@ -196,6 +209,7 @@ export const useEditorPlayback = (
     simulation,
     chooseStep,
     openFlow,
+    playCoreStory: () => openFlow(true),
     selectFlow,
     canPlayStory,
     flowCount: businessStories.length,
