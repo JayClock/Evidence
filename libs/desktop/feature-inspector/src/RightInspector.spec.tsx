@@ -35,12 +35,10 @@ describe('RightInspector', () => {
         gateReport={{ blockCount: 2, warnCount: 3, isStageGateReady: false }}
       />,
     );
-    const ledger = screen.getByRole('region', { name: '核心要素台账' });
-    expect(ledger).toHaveTextContent('依据待确认');
-    expect(ledger).toHaveTextContent('按公式计算');
+    expect(screen.getByLabelText('工程指标')).toHaveTextContent('服务端派生');
     expect(
-      screen.getByRole('region', { name: '模型合规概览' }),
-    ).toHaveTextContent('待完善 · 需处理 2 · 警告 3');
+      screen.getByRole('region', { name: 'API 阶段门禁' }),
+    ).toHaveTextContent('BLOCK · 待完善 · 阻断 2 · 警告 3');
     rerender(
       <RightInspector
         devMode
@@ -53,7 +51,7 @@ describe('RightInspector', () => {
         }}
       />,
     );
-    expect(screen.queryByRole('region', { name: '模型合规概览' })).toBeNull();
+    expect(screen.queryByRole('region', { name: 'API 阶段门禁' })).toBeNull();
     expect(screen.getByRole('region', { name: '模型属性' })).toBeVisible();
   });
 
@@ -256,7 +254,7 @@ describe('RightInspector', () => {
     setup('evidence.missing').renderInspector();
 
     expect(
-      screen.getByText('选择画布上的业务对象查看属性。'),
+      screen.getByRole('region', { name: 'API 阶段门禁' }),
     ).toBeInTheDocument();
   });
 });

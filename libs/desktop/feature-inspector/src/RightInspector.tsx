@@ -11,9 +11,6 @@ import {
   type InspectorPropertyDefinition,
 } from './inspector/registry.js';
 import {
-  buildKeyDataLedger,
-  inspectModelHealth,
-  isBusinessStory,
   responsibleRoleOptions,
   type DomainGraph,
   type ModelSelection,
@@ -46,8 +43,9 @@ export interface RightInspectorProps {
   selectionActions?: React.ReactNode;
 }
 
-const paneClass =
-  'flex min-h-0 flex-1 flex-col gap-2.5 overflow-y-auto p-3 text-xs';
+import { BusinessOverviewPane } from './inspector/BusinessOverviewPane';
+import { DevOverviewPane } from './inspector/DevOverviewPane';
+import { footerClass, paneClass } from './inspector/InspectorCard';
 
 const fieldValue = (entity: EntityAST, field: string): unknown =>
   (entity as unknown as Record<string, unknown>)[field];
@@ -110,103 +108,16 @@ export const RightInspector = ({
         />
       );
   }
-  return (
-    <div className={paneClass}>
-      {devMode ? (
-        <>
-          <InspectorOverview graph={graph} gateReport={gateReport} />
-          {exposedCouplingCount !== undefined && (
-            <p>未隔离跨合同直连 {exposedCouplingCount}</p>
-          )}
-          {onOpenDelivery && (
-            <Button size="sm" variant="outline" onClick={onOpenDelivery}>
-              查看工程交付
-            </Button>
-          )}
-        </>
-      ) : (
-        <BusinessOverview graph={graph} onPlayStory={onPlayStory} />
-      )}
-    </div>
-  );
-};
-
-function BusinessOverview({
-  graph,
-  onPlayStory,
-}: Pick<RightInspectorProps, 'graph' | 'onPlayStory'>) {
-  const report = useMemo(() => inspectModelHealth(graph), [graph]);
-  const stories = graph.document.stories.filter(isBusinessStory);
-  return (
-    <>
-      <section>
-        <h4>合同上下文</h4>
-        <ul>
-          {graph.document.entities
-            .filter(
-              (entity) =>
-                entity.category === 'context' && entity.kind === 'contract',
-            )
-            .map((context) => (
-              <li key={context.id}>{context.label}</li>
-            ))}
-        </ul>
-      </section>
-      {!!stories.length && onPlayStory && (
-        <Button variant="outline" size="sm" onClick={() => onPlayStory?.()}>
-          放映核心故事
-        </Button>
-      )}
-      <section>
-        <h4>待澄清事项</h4>
-        {report.issues.length ? (
-          <ul className="list-disc pl-4">
-            {report.issues.map((issue) => (
-              <li key={issue.id}>{issue.question}</li>
-            ))}
-          </ul>
-        ) : (
-          <p>当前没有待澄清事项</p>
-        )}
-      </section>
-    </>
-  );
-}
-
-const InspectorOverview = ({
-  graph,
-  gateReport,
-}: Pick<RightInspectorProps, 'graph' | 'gateReport'>) => {
-  const ledger = useMemo(
-    () => buildKeyDataLedger(graph.document),
-    [graph.document],
-  );
-  return (
-    <>
-      <p>选择画布上的业务对象查看属性。</p>
-      <section aria-label="核心要素台账" className="flex flex-col gap-2">
-        <h3 className="font-semibold">核心要素台账</h3>
-        <dl className="grid grid-cols-[1fr_auto] gap-1">
-          <dt>核心要素</dt>
-          <dd>{ledger.entries.length}</dd>
-          <dt>依据待确认</dt>
-          <dd>{ledger.decisionOwed.length}</dd>
-          <dt>按公式计算</dt>
-          <dd>{ledger.derived.length}</dd>
-        </dl>
-      </section>
-      <section aria-label="模型合规概览" className="flex flex-col gap-2">
-        <h3 className="font-semibold">模型合规概览</h3>
-        {gateReport == null ? (
-          <p>等待模型合规检查结果。</p>
-        ) : (
-          <p>
-            {gateReport.isStageGateReady ? '可交付' : '待完善'} · 需处理{' '}
-            {gateReport.blockCount} · 警告 {gateReport.warnCount}
-          </p>
-        )}
-      </section>
-    </>
+  return devMode ? (
+    <DevOverviewPane
+      graph={graph}
+      routes={routes}
+      gateReport={gateReport}
+      exposedCouplingCount={exposedCouplingCount}
+      onOpenDelivery={onOpenDelivery}
+    />
+  ) : (
+    <BusinessOverviewPane graph={graph} onPlayStory={onPlayStory} />
   );
 };
 
@@ -309,7 +220,7 @@ const SelectedInspector = ({
         )}
       </div>
       {devMode && attributeCount > 0 && (
-        <footer className="shrink-0 border-t border-border bg-background p-2.5">
+        <footer className={footerClass}>
           <Button
             type="button"
             size="sm"

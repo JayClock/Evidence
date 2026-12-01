@@ -118,9 +118,7 @@ describe('direct manipulation in the desktop editor', () => {
     const route = hit().getAttribute('points');
     fireEvent.click(hit());
     expect(edge()).toHaveAttribute('aria-pressed', 'true');
-    const inspector = within(
-      details().getByRole('region', { name: '关系详情' }),
-    );
+    const inspector = within(screen.getByRole('region', { name: '关系规格' }));
     const label = inspector.getByRole('textbox', { name: '关系名称' });
     act(() => label.focus());
     fireEvent.keyDown(label, { key: 'Delete' });
@@ -141,10 +139,13 @@ describe('direct manipulation in the desktop editor', () => {
       screen.getByRole('button', { name: '切换终点基数：0..1' }),
     ).toBeVisible();
     expect(api.calls.persistence).toHaveLength(4);
-    fireEvent.keyDown(edge()!, { key: 'Backspace' });
+    fireEvent.keyDown(inspector.getByRole('button', { name: '更多操作' }), {
+      key: 'ArrowDown',
+    });
+    fireEvent.click(screen.getByRole('menuitem', { name: '删除关系' }));
     expect(saved()).toBeUndefined();
     expect(edge()).toBeNull();
-    expect(screen.queryByRole('region', { name: '关系详情' })).toBeNull();
+    expect(screen.queryByRole('region', { name: '关系规格' })).toBeNull();
     fireEvent.keyDown(window, { key: 'z', metaKey: true });
     expect(saved()?.label).toBe('交付验收依据');
     expect(hit()).toHaveAttribute('points', route);

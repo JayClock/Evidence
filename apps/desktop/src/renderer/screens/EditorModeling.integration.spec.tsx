@@ -679,9 +679,9 @@ describe('Editor modeling and patch review', () => {
     );
     expect(api.calls.persistence).toHaveLength(1);
     fireEvent.click(screen.getByRole('button', { name: 'Dev Mode' }));
-    expect(
-      within(inspector).getByRole('region', { name: '核心要素台账' }),
-    ).toHaveTextContent('依据待确认');
+    expect(within(inspector).getByLabelText('工程指标')).toHaveTextContent(
+      '服务端派生',
+    );
     const positionedX = (id: string) =>
       Number(
         (

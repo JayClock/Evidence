@@ -1,6 +1,11 @@
-import { Button, SelectField, SelectItem } from '@evidence-poc/desktop-ui-kit';
 import {
-  RELATIONSHIP_KIND_LABELS,
+  Badge,
+  Button,
+  Card,
+  SelectField,
+  SelectItem,
+} from '@evidence-poc/desktop-ui-kit';
+import {
   RELATIONSHIP_FLOW_LABELS,
   type RelationshipAST,
 } from '@evidence-poc/evidence-schema';
@@ -14,121 +19,184 @@ import {
   type CanvasQuickMutatorActions,
 } from '@evidence-poc/desktop-contracts/canvas';
 import { InlineName } from './InlineName';
+import { InspectorCard } from './InspectorCard';
 
-export function RelationshipInspector({
-  devMode,
-  graph,
-  edge,
-  quick,
-  onSelectNode,
-}: {
-  devMode: boolean;
+type EdgeProps = {
   graph: DomainGraph;
   edge: RelationshipAST;
   quick?: CanvasQuickMutatorActions;
   onSelectNode?: (id: string) => void;
-}) {
-  const { isCrossContext, canSetCardinality, canRoleify } =
-    relationshipCapabilities(graph, edge);
+};
+
+function EdgeName({ edge, quick }: Pick<EdgeProps, 'edge' | 'quick'>) {
+  return quick ? (
+    <InlineName
+      label="关系名称"
+      value={edge.label}
+      commit={(value) => quick.renameRelationship(edge.id, value)}
+    />
+  ) : (
+    <p className="font-semibold">{edge.label}</p>
+  );
+}
+
+function BusinessRelationshipPane({
+  graph,
+  edge,
+  quick,
+  onSelectNode,
+}: EdgeProps) {
+  const kind = edge.kind === 'references' ? '引用' : '扮演角色';
+  const source = graph.getEntity(edge.sourceRef);
+  const target = graph.getEntity(edge.targetRef);
   return (
-    <section className="flex flex-col gap-3" aria-label="关系详情">
-      <h3 className="font-semibold">
-        {RELATIONSHIP_KIND_LABELS[edge.kind]}
-        {isCrossContext && ' · 跨上下文'}
-      </h3>
-      <div>
-        关系名称
-        {quick ? (
-          <InlineName
-            label="关系名称"
-            value={edge.label}
-            commit={(value) => quick.renameRelationship(edge.id, value)}
-          />
-        ) : (
-          <p>{edge.label}</p>
-        )}
-      </div>
-      {(['source', 'target'] as const).map((end) => {
-        const label = end === 'source' ? '起点' : '终点';
-        const ref = end === 'source' ? edge.sourceRef : edge.targetRef;
-        const card =
-          end === 'source' ? edge.sourceCardinality : edge.targetCardinality;
-        const values =
-          card &&
-          !cardinalityPresets.some(
-            (value) => value.min === card.min && value.max === card.max,
-          )
-            ? [card, ...cardinalityPresets]
-            : cardinalityPresets;
-        return (
-          <div key={end} className="flex flex-wrap items-center gap-2">
-            <span>{label}</span>
-            <Button
-              type="button"
-              size="xs"
-              variant="outline"
-              disabled={!onSelectNode}
-              onClick={() => onSelectNode?.(ref)}
-            >
-              {graph.getEntity(ref)?.label ?? (devMode ? ref : '待明确')}
-            </Button>
-            {devMode && canSetCardinality && (
-              <>
-                <span>{label}基数</span>
-                <SelectField
-                  aria-label={`${label}基数`}
-                  size="xs"
-                  placeholder="未声明"
-                  value={card ? cardinalityLabel(card) : ''}
-                  disabled={!quick}
-                  onValueChange={(value) =>
-                    quick?.updateCardinality({
-                      relationshipId: edge.id,
-                      end,
-                      cardinality: values.find(
-                        (v) => cardinalityLabel(v) === value,
-                      ),
-                    })
-                  }
-                >
-                  <SelectItem value="">未声明</SelectItem>
-                  {values.map((value) => (
-                    <SelectItem
-                      key={cardinalityLabel(value)}
-                      value={cardinalityLabel(value)}
-                    >
-                      {cardinalityLabel(value)}
-                    </SelectItem>
-                  ))}
-                </SelectField>
-              </>
-            )}
-          </div>
-        );
-      })}
-      {devMode && (
-        <p>业务流 · {RELATIONSHIP_FLOW_LABELS[edge.flowKind ?? 'primary']}</p>
-      )}
-      {devMode && canRoleify && (
-        <Button
-          type="button"
-          variant="outline"
-          size="xs"
-          disabled={!quick}
-          onClick={() =>
-            quick?.applyOperator({
-              operator: 'roleify_and_invert_dependency',
-              input: {
-                targetConfirmationRef: edge.sourceRef,
-                providerConfirmationRef: edge.targetRef,
-                socket: { mode: 'auto' },
-              },
-            })
-          }
+    <>
+      <Card className="flex flex-col gap-2 bg-background p-2.5">
+        <Badge>{kind}</Badge>
+        <EdgeName edge={edge} quick={quick} />
+      </Card>
+      <InspectorCard title="关联对象">
+        {(
+          [
+            ['起点 →', source],
+            ['→ 终点', target],
+          ] as const
+        ).map(([label, entity]) => {
+          const context =
+            entity && entity.category !== 'context' && entity.contextRef
+              ? graph.getEntity(entity.contextRef)
+              : undefined;
+          return (
+            <div key={label} className="flex items-baseline gap-2">
+              <span className="shrink-0 text-muted-foreground">{label}</span>
+              <Button
+                size="xs"
+                variant="ghost"
+                className="h-auto min-w-0 justify-start py-1 text-left whitespace-normal"
+                disabled={!entity || !onSelectNode}
+                onClick={() => entity && onSelectNode?.(entity.id)}
+              >
+                {entity?.label ?? '关联对象待明确'}
+                {context && `（${context.label}）`}
+              </Button>
+            </div>
+          );
+        })}
+      </InspectorCard>
+      <InspectorCard title="业务说明" className="bg-background">
+        <p>
+          {edge.notes ??
+            `「${source?.label ?? '起点对象'}」${kind}「${target?.label ?? '终点对象'}」。`}
+        </p>
+      </InspectorCard>
+    </>
+  );
+}
+
+function DevRelationshipPane({ graph, edge, quick }: EdgeProps) {
+  const { canRoleify, canSetCardinality } = relationshipCapabilities(
+    graph,
+    edge,
+  );
+  const flow = edge.flowKind ?? 'primary';
+  return (
+    <>
+      <Card className="flex flex-col gap-2 bg-background p-2.5">
+        <code className="wrap-anywhere text-dev-accent">{edge.id}</code>
+        <div className="flex flex-wrap items-center gap-1">
+          <EdgeName edge={edge} quick={quick} />
+          <span>
+            · {RELATIONSHIP_FLOW_LABELS[flow]} ({flow})
+          </span>
+        </div>
+      </Card>
+      {canRoleify && (
+        <InspectorCard
+          title="未隔离跨合同直连"
+          className="border-warning-border bg-warning-subtle"
         >
-          角色化并反转依赖
-        </Button>
+          <p>两份合同的履约确认直接相连。可用凭证角色隔离对提供方的依赖。</p>
+          <Button
+            size="xs"
+            variant="outline"
+            disabled={!quick}
+            onClick={() =>
+              quick?.applyOperator({
+                operator: 'roleify_and_invert_dependency',
+                input: {
+                  targetConfirmationRef: edge.sourceRef,
+                  providerConfirmationRef: edge.targetRef,
+                  socket: { mode: 'auto' },
+                },
+              })
+            }
+          >
+            角色化并反转依赖
+          </Button>
+        </InspectorCard>
       )}
-    </section>
+      {canSetCardinality && (
+        <InspectorCard title="起终点基数">
+          <div className="grid grid-cols-2 gap-2">
+            {(['source', 'target'] as const).map((end) => {
+              const label = end === 'source' ? '起点基数' : '终点基数';
+              const card =
+                end === 'source'
+                  ? edge.sourceCardinality
+                  : edge.targetCardinality;
+              const values =
+                card &&
+                !cardinalityPresets.some(
+                  (v) => cardinalityLabel(v) === cardinalityLabel(card),
+                )
+                  ? [card, ...cardinalityPresets]
+                  : cardinalityPresets;
+              return (
+                <div key={end} className="flex min-w-0 flex-col gap-1">
+                  <span>{label}</span>
+                  <SelectField
+                    aria-label={label}
+                    size="xs"
+                    placeholder="未声明"
+                    value={card ? cardinalityLabel(card) : ''}
+                    disabled={!quick}
+                    onValueChange={(value) =>
+                      quick?.updateCardinality({
+                        relationshipId: edge.id,
+                        end,
+                        cardinality: values.find(
+                          (v) => cardinalityLabel(v) === value,
+                        ),
+                      })
+                    }
+                  >
+                    <SelectItem value="">未声明</SelectItem>
+                    {values.map((v) => (
+                      <SelectItem
+                        key={cardinalityLabel(v)}
+                        value={cardinalityLabel(v)}
+                      >
+                        {cardinalityLabel(v)}
+                      </SelectItem>
+                    ))}
+                  </SelectField>
+                </div>
+              );
+            })}
+          </div>
+        </InspectorCard>
+      )}
+    </>
+  );
+}
+
+export function RelationshipInspector({
+  devMode,
+  ...props
+}: EdgeProps & { devMode: boolean }) {
+  return devMode ? (
+    <DevRelationshipPane {...props} />
+  ) : (
+    <BusinessRelationshipPane {...props} />
   );
 }
