@@ -1,75 +1,210 @@
-import { createServer } from 'node:http';
+import { createServer, type RequestListener } from 'node:http';
 import type { AddressInfo } from 'node:net';
+
+async function listen(handler: RequestListener) {
+  const server = createServer(handler);
+  await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve));
+  return {
+    url: `http://127.0.0.1:${(server.address() as AddressInfo).port}`,
+    close() {
+      server.closeAllConnections();
+      return new Promise<void>((resolve) => server.close(() => resolve()));
+    },
+  };
+}
+
+async function payload(request: Parameters<RequestListener>[0]) {
+  const chunks: Buffer[] = [];
+  for await (const chunk of request) chunks.push(chunk);
+  return JSON.parse(Buffer.concat(chunks).toString());
+}
 
 export async function withPaymentServer<T>(
   fault: string,
-  run: (host: string) => Promise<T>,
+  run: (
+    host: string,
+    services: { sourcing: string; procurement: string },
+  ) => Promise<T>,
+  { split = false, asynchronous = false, templatedResult = false } = {},
 ): Promise<T> {
   const agreements = new Set<string>();
-  const totals = new Map<string, number>();
-  const server = createServer(async (req, res) => {
+  const inquiries = new Set<string>();
+  const payments = new Map<
+    string,
+    { value: object; total: number; result?: string }
+  >();
+  const results = new Map<string, object>();
+  let procurementUrl = '';
+  const handler: RequestListener = async (req, res) => {
+    const url = req.url!;
     const reply = (status: number, body: object) =>
       res
-        .writeHead(status, { 'content-type': 'application/json' })
+        .writeHead(status, {
+          'content-type':
+            status < 400 ? 'application/hal+json' : 'application/json',
+        })
         .end(JSON.stringify(body));
-    const created = (href: string, body: object) => {
+    const representation = (href: string, body: object, links = {}) => ({
+      ...body,
+      _links: { self: { href }, ...links },
+    });
+    const created = (href: string, body: object, links = {}, status = 201) => {
       res.setHeader('location', href);
-      reply(201, { ...body, _links: { self: { href } } });
+      reply(status, representation(href, body, links));
     };
+    if (req.method === 'GET') {
+      const payment = payments.get(url);
+      if (payment) {
+        reply(
+          200,
+          representation(url, payment.value, {
+            'next:confirmation.payment': { href: `${url}/confirmation` },
+            ...(payment.result && {
+              'result:confirmation.payment': templatedResult
+                ? {
+                    href: '/agreements/{contractId}/confirmations/payments/{paymentId}',
+                    templated: true,
+                  }
+                : { href: payment.result },
+            }),
+          }),
+        );
+      } else if (results.has(url))
+        reply(200, representation(url, results.get(url)!));
+      else reply(404, {});
+      return;
+    }
     if (req.method !== 'POST') {
       reply(404, {});
       return;
     }
-    const chunks = [];
-    for await (const chunk of req) chunks.push(chunk);
-    const body = JSON.parse(Buffer.concat(chunks).toString());
+    const body = await payload(req);
     const clock = String(req.headers['x-evidence-asof']);
-    const [, collection, agreement, payments, request, action] =
-      req.url!.split('/');
-    if (collection === 'agreements' && !agreement) {
-      agreements.add(body.id);
-      created('/agreements/' + body.id, {
-        id: body.id,
-        signed_at: fault === 'clock' ? '2000-01-01T00:00:00Z' : clock,
-        ...(fault === 'extra-field' && { extra: true }),
-      });
+    const expiry = new Date(Date.parse(clock) + 86400000)
+      .toISOString()
+      .replace('.000Z', 'Z');
+    const [, collection, agreement, action, request, suffix] = url.split('/');
+    if (collection === 'inquiries' && !agreement) {
+      inquiries.add(body.id);
+      const href = `/inquiries/${body.id}`;
+      created(
+        href,
+        { ...body, started_at: clock, expired_at: expiry },
+        {
+          'next:proposal.quotation': { href: `${href}/quotations` },
+        },
+      );
     } else if (
-      agreements.has(agreement!) &&
-      payments === 'payments' &&
+      collection === 'inquiries' &&
+      action === 'quotations' &&
+      inquiries.has(agreement!) &&
       !request
     ) {
-      totals.set(req.url + '/' + body.id, body.quantity * body.unit_price);
-      const expiry = new Date(Date.parse(clock) + 86400000)
-        .toISOString()
-        .replace('.000Z', 'Z');
-      created(req.url + '/' + body.id, {
-        ...body,
-        started_at: clock,
-        expired_at: expiry,
-      });
+      const href = `${url}/${body.id}`;
+      created(
+        href,
+        { ...body, started_at: clock, expired_at: expiry },
+        {
+          'next:contract.agreement': {
+            href: `${procurementUrl}${href}/agreements`,
+          },
+        },
+      );
     } else if (
-      action === 'confirmation' &&
-      totals.has(req.url!.slice(0, -'/confirmation'.length))
+      (collection === 'agreements' && !agreement) ||
+      url.endsWith('/agreements')
+    ) {
+      agreements.add(body.id);
+      created(
+        '/agreements/' + body.id,
+        {
+          id: body.id,
+          signed_at: fault === 'clock' ? '2000-01-01T00:00:00Z' : clock,
+          ...(fault === 'extra-field' && { extra: true }),
+        },
+        { 'next:request.payment': { href: `/agreements/${body.id}/payments` } },
+      );
+    } else if (
+      agreements.has(agreement!) &&
+      action === 'payments' &&
+      !request
+    ) {
+      const href = `${url}/${body.id}`;
+      const value = { ...body, started_at: clock, expired_at: expiry };
+      payments.set(href, { value, total: body.quantity * body.unit_price });
+      created(
+        href,
+        value,
+        { 'next:confirmation.payment': { href: `${href}/confirmation` } },
+        asynchronous ? 202 : 201,
+      );
+    } else if (
+      suffix === 'confirmation' &&
+      payments.has(url.slice(0, -'/confirmation'.length))
     ) {
       if ('total_amount' in body && fault !== 'accept-derived') {
         reply(422, { error: 'INVALID_INPUT' });
         return;
       }
-      const amount = totals.get(req.url!.slice(0, -'/confirmation'.length))!;
-      created('/payments/' + body.id, {
+      const payment = payments.get(url.slice(0, -'/confirmation'.length))!;
+      const value = {
         id: body.id,
         confirmed_at: clock,
-        total_amount: amount + (fault === 'amount' ? 1 : 0),
-      });
+        total_amount: payment.total + (fault === 'amount' ? 1 : 0),
+      };
+      const href = `/agreements/${agreement}/confirmations/payments/${body.id}`;
+      payment.result = href;
+      results.set(href, value);
+      created(href, value);
     } else reply(404, {});
-  });
-  await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve));
+  };
+  const isSourcing = (url: string) =>
+    url.startsWith('/inquiries') && !url.endsWith('/agreements');
+  const backends = [];
   try {
-    return await run(
-      'http://127.0.0.1:' + (server.address() as AddressInfo).port,
+    if (!split) {
+      const app = await listen(handler);
+      backends.push(app);
+      return await run(app.url, { sourcing: app.url, procurement: app.url });
+    }
+    const sourcing = await listen((req, res) =>
+      isSourcing(req.url!) ? handler(req, res) : res.writeHead(404).end(),
     );
+    backends.push(sourcing);
+    const procurement = await listen((req, res) =>
+      !isSourcing(req.url!) ? handler(req, res) : res.writeHead(404).end(),
+    );
+    backends.push(procurement);
+    procurementUrl = procurement.url;
+    const gateway = await listen(async (req, res) => {
+      const upstream = isSourcing(req.url!) ? sourcing.url : procurement.url;
+      const headers = new Headers();
+      for (const name of [
+        'accept',
+        'content-type',
+        'x-evidence-role',
+        'x-evidence-asof',
+      ]) {
+        const value = req.headers[name];
+        if (typeof value === 'string') headers.set(name, value);
+      }
+      const response = await fetch(upstream + req.url, {
+        method: req.method,
+        headers,
+        ...(req.method === 'POST' && {
+          body: JSON.stringify(await payload(req)),
+        }),
+      });
+      res
+        .writeHead(response.status, Object.fromEntries(response.headers))
+        .end(await response.text());
+    });
+    backends.push(gateway);
+    return await run(gateway.url, {
+      sourcing: sourcing.url,
+      procurement: procurement.url,
+    });
   } finally {
-    server.closeAllConnections();
-    await new Promise<void>((resolve) => server.close(() => resolve()));
+    await Promise.all(backends.map((server) => server.close()));
   }
 }

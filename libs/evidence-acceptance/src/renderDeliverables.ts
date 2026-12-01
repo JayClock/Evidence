@@ -3,8 +3,9 @@ import { buildDelivery } from '@evidence-poc/evidence-api';
 import { hasErrors } from '@evidence-poc/evidence-api';
 import { assertOpenApiContract } from '@evidence-poc/evidence-api';
 import { canonicalJson } from '@evidence-poc/evidence-api';
+import { serviceContractsOf } from '@evidence-poc/evidence-api';
 import { projectAcceptanceTests } from './delivery/scenarioProjector.js';
-import { renderAcceptanceSuite } from './renderer/brunoSuite.js';
+import { renderAcceptanceSuite } from './renderer/acceptanceSuite.js';
 
 async function validatedDelivery(model: DomainModelDocument) {
   const delivery = buildDelivery(model);
@@ -30,17 +31,27 @@ export async function renderDeliverables(
   options: {
     openapi: boolean;
     tests: boolean;
+    bruno?: boolean;
   },
 ) {
   const delivery = await validatedDelivery(model);
   const files: Record<string, string> = {};
-  if (options.openapi) files['openapi.json'] = canonicalJson(delivery.openapi);
+  const serviceFiles: Record<string, string> = {};
+  if (options.openapi) {
+    files['openapi.json'] = canonicalJson(delivery.openapi);
+    for (const { serviceId, contract } of serviceContractsOf(delivery))
+      serviceFiles[`services/${serviceId}/openapi.json`] =
+        canonicalJson(contract);
+  }
   const projection = options.tests
     ? projectAcceptanceTests(model, delivery.routes)
     : undefined;
-  if (projection) Object.assign(files, renderAcceptanceSuite(projection));
+  if (projection)
+    Object.assign(files, renderAcceptanceSuite(projection, options));
   return {
     files,
+    serviceFiles,
+    services: delivery.services,
     endpointCount: delivery.routes.length,
     flowCount: projection?.flows.length ?? 0,
     stepCount:

@@ -89,6 +89,13 @@ function checks(step: SuiteStep): string[] {
       '});',
     );
   }
+  for (const rel of step.requiredLinkRels) {
+    tests.push(
+      `test(${JSON.stringify(`HAL link ${rel}`)}, function () {`,
+      `  expect(res.body?._links?.[${JSON.stringify(rel)}]?.href).to.be.a("string").and.match(/\\S/);`,
+      '});',
+    );
+  }
   for (const [path, expected] of entries(step.assertions)) {
     const expression = responseExpression(path, step.ref);
     const json = literal(expected, step.ref);
@@ -175,6 +182,37 @@ export function renderBruno(
     );
     // Bru runtime variables are collection-wide; every flow owns a unique namespace.
     const variables = new Map<string, string>();
+    const addressOf = new Map(
+      flow.steps.map(({ ref }, index) => [
+        ref,
+        `address_${flowIndex + 1}_${index + 1}`,
+      ]),
+    );
+    const outgoing = new Map<string, Map<string, string>>();
+    for (const step of flow.steps) {
+      const links = [...step.requiredLinkRels];
+      if (step.requiresLocation || step.status === 202) links.push('location');
+      if (links.length)
+        outgoing.set(
+          step.ref,
+          new Map(
+            links.map((rel, index) => [
+              rel,
+              `${addressOf.get(step.ref)}_${index + 1}`,
+            ]),
+          ),
+        );
+    }
+    for (const { navigation } of flow.steps) {
+      if (navigation.kind === 'entry') continue;
+      const { fromStepRef } = navigation;
+      const key =
+        navigation.kind === 'follow-location' ? 'location' : navigation.rel;
+      const links = outgoing.get(fromStepRef) ?? new Map<string, string>();
+      if (!links.has(key))
+        links.set(key, `${addressOf.get(fromStepRef)}_${links.size + 1}`);
+      outgoing.set(fromStepRef, links);
+    }
     flow.steps.forEach((step, stepIndex) => {
       assertLiteralData(
         [
@@ -195,25 +233,74 @@ export function renderBruno(
         singleLine(step.asOf, 'clock', step.ref);
         clocks.set(step.asOf, clock);
       }
-      const route = singleLine(step.route.path, 'route path', step.ref).replace(
-        /\{([^{}]+)\}/g,
-        (_match, parameter: string) => {
-          const capture = step.parameters[parameter];
-          const variable =
-            capture === undefined ? undefined : variables.get(capture);
-          if (!variable)
-            return unsupported(
-              step.ref,
-              `missing upstream capture for '${parameter}'`,
-            );
-          return `{{${variable}}}`;
-        },
-      );
+      const { navigation } = step;
+      const route =
+        navigation.kind === 'entry'
+          ? singleLine(navigation.path, 'route path', step.ref).replace(
+              /\{([^{}]+)\}/g,
+              (_match, parameter: string) => {
+                const capture = step.parameters[parameter];
+                const variable =
+                  capture === undefined ? undefined : variables.get(capture);
+                if (!variable)
+                  return unsupported(
+                    step.ref,
+                    `missing upstream capture for '${parameter}'`,
+                  );
+                return `{{${variable}}}`;
+              },
+            )
+          : '';
+      const script: string[] = [];
+      if (navigation.kind !== 'entry') {
+        const rel =
+          navigation.kind === 'follow-location' ? 'location' : navigation.rel;
+        const variable = outgoing.get(navigation.fromStepRef)?.get(rel);
+        const base = addressOf.get(navigation.fromStepRef);
+        if (!variable || !base)
+          unsupported(step.ref, 'missing upstream link producer');
+        const parameters = Object.fromEntries(
+          entries(step.parameters).map(([name, capture]) => [
+            name,
+            variables.get(capture),
+          ]),
+        );
+        script.push(
+          `const link = bru.getVar(${JSON.stringify(variable)});`,
+          `let href = typeof link === "string" ? link : link?.href;`,
+          `if (!href) throw new Error(${JSON.stringify(`Missing ${rel} link`)});`,
+          `if (link?.templated) {`,
+          `  const parameters = ${JSON.stringify(parameters)};`,
+          '  href = href.replace(/\\{([^{}]+)\\}/g, (_, name) => {',
+          '    const value = bru.getVar(Object.hasOwn(parameters, name) ? parameters[name] : name);',
+          '    if (value == null || value === "" || value === "." || value === "..") throw new Error(`Unbound URI variable ${name}`);',
+          '    return encodeURIComponent(value);',
+          '  });',
+          '}',
+          `const base = bru.getVar(${JSON.stringify(base)});`,
+          'const [, origin, basePath = "/"] = /^(https?:\\/\\/[^/\\s?#]+)([^?#]*)/i.exec(base) ?? [];',
+          'if (!origin) throw new Error("Missing upstream request URL");',
+          'if (/^https?:\\/\\//i.test(href)) req.setUrl(href);',
+          'else if (href.startsWith("//")) req.setUrl(origin.split(":")[0] + ":" + href);',
+          'else if (href.startsWith("/")) req.setUrl(origin + href);',
+          'else if (href.startsWith("?")) req.setUrl(origin + basePath + href);',
+          'else if (/^[a-z][a-z0-9+.-]*:/i.test(href)) throw new Error("Expected an HTTP(S) link");',
+          'else req.setUrl(origin + basePath.slice(0, basePath.lastIndexOf("/") + 1) + href);',
+        );
+      }
       const captures = entries(step.captures).map(([name, path], index) => {
         const variable = `capture_${flowIndex + 1}_${stepIndex + 1}_${index + 1}`;
         variables.set(name, variable);
         return `${variable}: ${responseExpression(path, step.ref)}`;
       });
+      const linkCaptures = outgoing.get(step.ref);
+      if (linkCaptures) {
+        captures.push(`${addressOf.get(step.ref)}: req.getUrl()`);
+        for (const [rel, variable] of linkCaptures)
+          captures.push(
+            `${variable}: ${rel === 'location' ? 'res.getHeader("location")' : `res.body?._links?.[${JSON.stringify(rel)}]`}`,
+          );
+      }
       files[brunoRequestPath(flowIndex, stepIndex, step.ref)] = file(
         block('meta', [
           `name: ${singleLine(step.ref, 'step name', step.ref)}`,
@@ -222,15 +309,21 @@ export function renderBruno(
         ]),
         block(step.route.method.toLowerCase(), [
           `url: {{host}}${route}`,
-          'body: json',
+          `body: ${step.route.method === 'GET' ? 'none' : 'json'}`,
           'auth: none',
         ]),
         block('headers', [
+          'Accept: application/hal+json, application/json',
           'Content-Type: application/json',
           `x-evidence-role: ${singleLine(step.actingRoleRef, 'acting role', step.ref)}`,
           `x-evidence-asof: {{${clock}}}`,
         ]),
-        block('body:json', literal(step.inputs, step.ref, 2).split('\n')),
+        ...(step.route.method === 'GET'
+          ? []
+          : [
+              block('body:json', literal(step.inputs, step.ref, 2).split('\n')),
+            ]),
+        ...(script.length ? [block('script:pre-request', script)] : []),
         ...(captures.length ? [block('vars:post-response', captures)] : []),
         ...checks(step),
         block('settings', [

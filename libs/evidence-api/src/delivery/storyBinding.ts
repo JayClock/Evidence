@@ -86,7 +86,7 @@ function bindStep(
       route: null,
       bindingError: branches.length
         ? 'requires one breach branch identified by the breached request example'
-        : 'requires exactly one modeled POST route',
+        : `requires exactly one modeled ${step.expectedStatus === 200 ? 'GET' : 'POST'} route`,
     };
   const route = matches[0]!;
   for (const name of Object.keys(step.pathParameters ?? {}))
@@ -107,11 +107,13 @@ export function bindStoryFlowsToRoutes(
 ): BoundStoryFlow[] {
   const labels = new Map(model.entities.map(({ id, label }) => [id, label]));
   const commands = new Map<string, DeliveryRoute[]>();
+  const details = new Map<string, DeliveryRoute[]>();
   for (const route of routes) {
-    if (route.method !== 'POST') continue;
-    const group = commands.get(route.entityRef) ?? [];
+    const byEntity = route.method === 'POST' ? commands : details;
+    if (byEntity === details && route.path !== route.itemPath) continue;
+    const group = byEntity.get(route.entityRef) ?? [];
     group.push(route);
-    commands.set(route.entityRef, group);
+    byEntity.set(route.entityRef, group);
   }
   const flows: BoundStoryFlow[] = [];
   function visit({ story, forkSequence, children }: StoryTreeNode) {
@@ -141,7 +143,13 @@ export function bindStoryFlowsToRoutes(
       } = source;
       const binding = lineageError
         ? { route: null, bindingError: lineageError }
-        : bindStep(source, commands.get(workObjectRef) ?? [], preceding);
+        : bindStep(
+            source,
+            (source.expectedStatus === 200 ? details : commands).get(
+              workObjectRef,
+            ) ?? [],
+            preceding,
+          );
       preceding.set(ref, workObjectRef);
       return {
         sequence,

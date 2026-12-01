@@ -11,7 +11,7 @@ import path from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { writeModelDirectory } from '@evidence-poc/evidence-model-io';
 import { exportAcceptanceTests } from './exportTests.js';
-import { suiteManifest } from './renderer/brunoSuite.js';
+import { suiteManifest } from './renderer/acceptanceSuite.js';
 import { createAcceptanceModel } from '@evidence-poc/evidence-api/testing';
 
 let root: string, modelDirectory: string, out: string;

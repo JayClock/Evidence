@@ -93,26 +93,55 @@ export function validationSchema(value: unknown): unknown {
 /** Wire semantics only: a variable name is replaced by its producer and JSONPath. */
 export function fingerprintFlow(flow: SuiteFlow): string {
   const captures = new Map<string, { producer: number; path: string }>();
-  const steps = flow.steps.map((step, index) => {
-    const path = step.route.path.split(/\{([^{}]+)\}/g).map((part, i) => {
-      if (i % 2 === 0) return part;
-      const variable = step.parameters[part];
-      const binding =
-        variable === undefined ? undefined : captures.get(variable);
-      if (!binding)
-        throw new Error(
-          `Missing upstream capture for '${part}' in ${step.ref}`,
-        );
-      return binding;
-    });
+  const indexes = new Map(flow.steps.map(({ ref }, index) => [ref, index]));
+  for (const [producer, step] of flow.steps.entries())
     for (const [variable, path] of Object.entries(step.captures))
-      captures.set(variable, { producer: index, path });
+      captures.set(variable, { producer, path });
+  const bindings = (
+    parameters: Record<string, string> | undefined,
+    ref: string,
+  ) =>
+    Object.fromEntries(
+      Object.entries(parameters ?? {}).map(([name, variable]) => {
+        const binding = captures.get(variable);
+        if (!binding)
+          throw new Error(`Missing capture for '${name}' in ${ref}`);
+        return [name, binding];
+      }),
+    );
+  const steps = flow.steps.map((step) => {
+    const { navigation, asyncPoll } = step;
     return {
+      contextRef: step.contextRef,
+      serviceId: step.serviceId,
       method: step.route.method,
-      path,
+      path: step.route.path,
+      bindings: bindings(step.parameters, step.ref),
+      navigation:
+        navigation.kind === 'entry'
+          ? navigation
+          : {
+              ...navigation,
+              fromStepRef: indexes.get(navigation.fromStepRef),
+            },
+      dependencies: step.dependencies.map((ref) => indexes.get(ref)).sort(),
       asOf: step.asOf,
       actingRoleRef: step.actingRoleRef,
       status: step.status,
+      requiresLocation: step.requiresLocation,
+      requiredLinkRels: [...step.requiredLinkRels].sort(),
+      asyncPoll: asyncPoll && {
+        ...asyncPoll,
+        requiredLinkRels: [...asyncPoll.requiredLinkRels].sort(),
+        afterStepRef:
+          asyncPoll.afterStepRef && indexes.get(asyncPoll.afterStepRef),
+        resultParameters: bindings(asyncPoll.resultParameters, step.ref),
+        additionalResults: asyncPoll.additionalResults?.map((result) => ({
+          ...result,
+          afterStepRef: indexes.get(result.afterStepRef),
+          parameters: bindings(result.parameters, step.ref),
+        })),
+      },
       inputs: step.inputs,
       assertions: step.assertions,
       responseSchema: validationSchema(step.responseSchema),

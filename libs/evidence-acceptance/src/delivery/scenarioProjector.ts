@@ -13,17 +13,43 @@ import {
   compareText,
   componentName,
   type DeliveryRoute,
+  type HypermediaLink,
+  weaveHypermedia,
 } from '@evidence-poc/evidence-api/delivery';
 
-/** Ephemeral compiler IR, never a persisted or user-authored suite format. */
+export type StepNavigation =
+  | { kind: 'entry'; path: string }
+  | { kind: 'follow-location'; fromStepRef: string }
+  | { kind: 'follow-hal'; fromStepRef: string; rel: string };
+
+export interface AsyncPollSpec {
+  readonly maxAttempts: number;
+  readonly intervalMs: number;
+  readonly requiredLinkRels: readonly string[];
+  readonly expectedResultRel?: string;
+  readonly afterStepRef?: string;
+  readonly resultParameters?: Record<string, string>;
+  readonly additionalResults?: readonly {
+    rel: string;
+    afterStepRef: string;
+    parameters: Record<string, string>;
+  }[];
+}
+
 export interface AcceptanceStep {
   ref: string;
+  contextRef: string;
+  serviceId: string;
   route: DeliveryRoute;
+  navigation: StepNavigation;
+  dependencies: readonly string[];
   asOf: string;
   actingRoleRef: string;
   status: number;
-  /** Successful registration is documented as returning a canonical Location. */
+  /** Created and accepted resources publish a canonical Location. */
   requiresLocation?: true;
+  requiredLinkRels: readonly string[];
+  asyncPoll?: AsyncPollSpec;
   inputs: Record<string, unknown>;
   assertions: Record<string, unknown>;
   responseSchema?: Record<string, unknown>;
@@ -61,6 +87,19 @@ const fail = (ref: string, message: string): never => {
   throw new Error(`ACCEPTANCE_INVALID: ${ref}: ${message}`);
 };
 const fieldPath = (name: string): string => `$[${JSON.stringify(name)}]`;
+const requiresHal = (status: number): boolean =>
+  [200, 201, 202].includes(status);
+const linkRels = (links: readonly HypermediaLink[]): string[] => [
+  'self',
+  ...new Set(
+    links
+      .filter(
+        ({ rel, breachBranch }) =>
+          !breachBranch && /^(next|subject|party):/.test(rel),
+      )
+      .map(({ rel }) => rel),
+  ),
+];
 const stable = (value: unknown): string =>
   JSON.stringify(value, (_key, item: unknown) =>
     item !== null && typeof item === 'object' && !Array.isArray(item)
@@ -78,6 +117,19 @@ export function projectAcceptanceTests(
 ): AcceptanceProjection {
   assertValidDomainModel(model);
   const schemas = buildDeliveryContract(model, routes).components.schemas;
+  const links = new Map<string, HypermediaLink[]>();
+  for (const link of weaveHypermedia(model, routes)) {
+    const group = links.get(link.sourceRouteId) ?? [];
+    group.push(link);
+    links.set(link.sourceRouteId, group);
+  }
+  const readRoutes = new Map(
+    routes
+      .filter(
+        (route) => route.method === 'GET' && route.path === route.itemPath,
+      )
+      .map((route) => [route.entityRef, route]),
+  );
   if (!model.stories.length) fail(model.manifest.id, 'no domain stories');
   const bound = bindStoryFlowsToRoutes(model, routes);
   const selected =
@@ -88,7 +140,16 @@ export function projectAcceptanceTests(
   const tags = new Map(model.stories.map((story) => [story.id, story.tags]));
   const flows = selected
     .sort((a, b) => compareText(a.storyId, b.storyId))
-    .map((flow) => projectStory(model, flow, tags.get(flow.storyId), schemas));
+    .map((flow) =>
+      projectStory(
+        model,
+        flow,
+        tags.get(flow.storyId),
+        schemas,
+        links,
+        readRoutes,
+      ),
+    );
   return { modelId: model.manifest.id, flows };
 }
 
@@ -97,6 +158,8 @@ function projectStory(
   story: BoundStoryFlow,
   tags: readonly string[] | undefined,
   schemas: ReturnType<typeof buildDeliveryContract>['components']['schemas'],
+  links: ReadonlyMap<string, readonly HypermediaLink[]>,
+  readRoutes: ReadonlyMap<string, DeliveryRoute>,
 ): AcceptanceFlow {
   const cases = new Map<string, Case>();
   for (const {
@@ -141,8 +204,17 @@ function projectStory(
     item.dependencies.forEach(walk);
     return [...found.values()];
   };
+  const capture = (source: AcceptanceStep, path: string): string => {
+    const match = Object.entries(source.captures).find(
+      ([, value]) => value === path,
+    );
+    if (match) return match[0];
+    const variable = `capture_${flow.steps.indexOf(source) + 1}_${Object.keys(source.captures).length}`;
+    source.captures[variable] = path;
+    return variable;
+  };
   for (const item of cases.values()) {
-    const { ref, route, source: test, status } = item;
+    const { ref, route, source: test, status, dependencies } = item;
     if (!route.responses.some((response) => response.status === status))
       fail(ref, `status ${status} is not declared by ${route.id}`);
     const positive = status < 400;
@@ -217,13 +289,15 @@ function projectStory(
       }
     }
     const inputs =
-      test.inputs === undefined
-        ? Object.fromEntries(
-            route.fields
-              .filter((field) => Object.hasOwn(values, field.name))
-              .map((field) => [field.name, values[field.name]]),
-          )
-        : structuredClone(test.inputs);
+      route.method === 'GET'
+        ? {}
+        : test.inputs === undefined
+          ? Object.fromEntries(
+              route.fields
+                .filter((field) => Object.hasOwn(values, field.name))
+                .map((field) => [field.name, values[field.name]]),
+            )
+          : structuredClone(test.inputs);
     if (positive)
       for (const field of route.fields)
         if (field.required && !Object.hasOwn(inputs, field.name))
@@ -246,12 +320,18 @@ function projectStory(
     }
     const step: AcceptanceStep = {
       ref,
+      contextRef: route.contextRef,
+      serviceId: route.serviceId,
       route,
+      navigation: { kind: 'entry', path: route.path },
+      dependencies,
       asOf: test.asOf,
       actingRoleRef: test.actorRef,
       status,
-      ...(status === 201 &&
-        route.purpose === 'register' && { requiresLocation: true }),
+      ...((status === 201 || status === 202) && { requiresLocation: true }),
+      requiredLinkRels: requiresHal(status)
+        ? linkRels(links.get(route.id) ?? [])
+        : [],
       inputs,
       assertions,
       ...(positive
@@ -268,6 +348,7 @@ function projectStory(
     const names = [...route.path.matchAll(/\{([^{}]+)\}/g)].map(
       (match) => match[1]!,
     );
+    const sources = new Map<string, string>();
     for (const name of names) {
       let source = test.pathParameters?.[name];
       if (source === undefined) {
@@ -281,27 +362,118 @@ function projectStory(
             (field) => field.name === 'id',
           )
         )
-          fail(
-            ref,
-            `path parameter '${name}' needs an explicit stepRef/jsonpath source`,
-          );
+          continue;
         source = { stepRef: candidates[0]!.ref, jsonpath: '$.id' };
       }
       const producer = steps.get(source.stepRef);
       if (producer === undefined)
         fail(ref, `capture source '${source.stepRef}' is not an earlier step`);
-      const existing = Object.entries(producer!.captures).find(
-        ([, path]) => path === source!.jsonpath,
-      )?.[0];
-      const variable =
-        existing ??
-        `capture_${steps.size}_${Object.keys(producer!.captures).length}`;
-      producer!.captures[variable] = source.jsonpath;
-      step.parameters[name] = variable;
+      step.parameters[name] = capture(producer!, source.jsonpath);
+      sources.set(name, source.stepRef);
+    }
+    if (route.method === 'GET' && route.path === route.itemPath) {
+      const source = upstream
+        .map(({ ref }) => steps.get(ref))
+        .find(
+          (candidate) =>
+            candidate?.requiresLocation &&
+            candidate.route.entityRef === route.entityRef,
+        );
+      if (source)
+        step.navigation = { kind: 'follow-location', fromStepRef: source.ref };
+    } else {
+      const rel = `next:${route.entityRef}`;
+      for (const source of upstream) {
+        if (!requiresHal(source.status)) continue;
+        if (
+          names.some(
+            (name) =>
+              route.parameterEntityRefs[name] === source.route.entityRef &&
+              sources.has(name) &&
+              sources.get(name) !== source.ref,
+          )
+        )
+          continue;
+        if (
+          links
+            .get(source.route.id)
+            ?.some(
+              (link) => link.rel === rel && link.targetRouteId === route.id,
+            )
+        ) {
+          step.navigation = {
+            kind: 'follow-hal',
+            fromStepRef: source.ref,
+            rel,
+          };
+          break;
+        }
+      }
+    }
+    if (step.navigation.kind === 'entry') {
+      const unbound = names.find((name) => !sources.has(name));
+      if (unbound)
+        fail(
+          ref,
+          `path parameter '${unbound}' needs an explicit stepRef/jsonpath source`,
+        );
     }
     facts.set(ref, values);
     steps.set(ref, step);
     flow.steps.push(step);
+  }
+  for (const [index, step] of flow.steps.entries()) {
+    if (step.status !== 202) continue;
+    const read = readRoutes.get(step.route.entityRef);
+    if (!read) fail(step.ref, 'accepted request needs a detail route');
+    const detailLinks = links.get(read!.id) ?? [];
+    const results = detailLinks
+      .filter(({ rel }) => rel.startsWith('result:'))
+      .flatMap(({ rel, targetRouteId }) => {
+        const confirmation = flow.steps
+          .slice(index + 1)
+          .find(
+            (candidate) =>
+              requiresHal(candidate.status) &&
+              candidate.route.purpose === 'confirm' &&
+              readRoutes.get(candidate.route.entityRef)?.id === targetRouteId &&
+              ancestors(cases.get(candidate.ref)!).some(
+                ({ ref }) => ref === step.ref,
+              ),
+          );
+        if (!confirmation) return [];
+        const detail = readRoutes.get(confirmation.route.entityRef)!;
+        const upstream = ancestors(cases.get(confirmation.ref)!);
+        const parameters: Record<string, string> = {};
+        for (const [, name] of detail.path.matchAll(/\{([^{}]+)\}/g)) {
+          const ref = detail.parameterEntityRefs[name!];
+          if (ref === confirmation.route.entityRef)
+            parameters[name!] = capture(confirmation, '$.id');
+          else if (Object.hasOwn(confirmation.parameters, name!))
+            parameters[name!] = confirmation.parameters[name!]!;
+          else {
+            const candidates = upstream.filter(
+              (source) => source.route.entityRef === ref,
+            );
+            const source =
+              candidates.length === 1 && steps.get(candidates[0]!.ref);
+            if (source) parameters[name!] = capture(source, '$.id');
+          }
+        }
+        return [{ rel, afterStepRef: confirmation.ref, parameters }];
+      });
+    const [first, ...additionalResults] = results;
+    step.asyncPoll = {
+      maxAttempts: 20,
+      intervalMs: 250,
+      requiredLinkRels: linkRels(detailLinks),
+      ...(first && {
+        expectedResultRel: first.rel,
+        afterStepRef: first.afterStepRef,
+        resultParameters: first.parameters,
+      }),
+      ...(additionalResults.length > 0 && { additionalResults }),
+    };
   }
   return flow;
 }

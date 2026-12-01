@@ -8,7 +8,7 @@ import {
 import { buildDeliveryRoutes } from '@evidence-poc/evidence-api';
 import { projectAcceptanceTests } from './delivery/scenarioProjector.js';
 import { assertOpenApiContract } from '@evidence-poc/evidence-api';
-import { renderAcceptanceSuite } from './renderer/brunoSuite.js';
+import { renderAcceptanceSuite } from './renderer/acceptanceSuite.js';
 import { writeOutput } from '@evidence-poc/evidence-api';
 
 /** Compile the workspace’s domain stories and publish the generated collection. */

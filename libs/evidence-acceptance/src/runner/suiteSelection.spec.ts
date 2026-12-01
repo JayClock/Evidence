@@ -71,7 +71,16 @@ it('ignores mapping ordinals and documentation, but detects a changed capture pr
   changed.tags = ['dod'];
   const [first, producer, consumer] = changed.steps;
   const [variable, path] = Object.entries(producer!.captures)[0]!;
+  const oldRef = producer!.ref;
   producer!.ref = 'a different label';
+  consumer!.dependencies = consumer!.dependencies.map((ref) =>
+    ref === oldRef ? producer!.ref : ref,
+  );
+  if (
+    consumer!.navigation.kind !== 'entry' &&
+    consumer!.navigation.fromStepRef === oldRef
+  )
+    consumer!.navigation.fromStepRef = producer!.ref;
   producer!.captures = { renumbered: path };
   consumer!.parameters = Object.fromEntries(
     Object.entries(consumer!.parameters).map(([parameter, name]) => [
@@ -140,4 +149,36 @@ it('strips only schema-node annotations, not business property names and const d
   expect(
     selectAcceptanceFlows(head, { baseline: prior, gate: 'dod' }).flows,
   ).toEqual(head.flows);
+});
+
+it('compares navigation, required relations and polling settings as incremental wire semantics', () => {
+  const baseline = fixture();
+  const [first, request, confirm] = baseline.flows[0]!.steps;
+  request!.asyncPoll = {
+    maxAttempts: 4,
+    intervalMs: 20,
+    requiredLinkRels: ['self'],
+    expectedResultRel: 'result:confirmation.payment',
+    afterStepRef: confirm!.ref,
+  };
+  first!.requiredLinkRels = ['self', 'next:request.payment'];
+  const fp = fingerprintFlow(baseline.flows[0]!);
+  for (const mutate of [
+    (steps: (typeof baseline.flows)[0]['steps']) => {
+      steps[0]!.requiredLinkRels = ['self'];
+    },
+    (steps: (typeof baseline.flows)[0]['steps']) => {
+      steps[1]!.asyncPoll = { ...steps[1]!.asyncPoll!, intervalMs: 50 };
+    },
+    (steps: (typeof baseline.flows)[0]['steps']) => {
+      steps[2]!.navigation = {
+        kind: 'follow-location',
+        fromStepRef: steps[1]!.ref,
+      };
+    },
+  ]) {
+    const flow = structuredClone(baseline.flows[0]!);
+    mutate(flow.steps);
+    expect(fingerprintFlow(flow)).not.toBe(fp);
+  }
 });

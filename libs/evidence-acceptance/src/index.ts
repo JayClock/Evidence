@@ -13,12 +13,15 @@ export {
   type AcceptanceProjection,
   type AcceptanceFlow,
   type AcceptanceStep,
+  type AsyncPollSpec,
+  type StepNavigation,
 } from './delivery/scenarioProjector.js';
 export { renderBruno } from './renderer/brunoRenderer.js';
+export { renderGithubWorkflows } from './renderer/githubRenderer.js';
 export {
   readAcceptanceSuite,
   renderAcceptanceSuite,
-} from './renderer/brunoSuite.js';
+} from './renderer/acceptanceSuite.js';
 export {
   compareContracts,
   type ContractComparison,

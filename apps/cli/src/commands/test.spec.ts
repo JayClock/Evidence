@@ -28,6 +28,20 @@ beforeEach(async () => {
           steps: [
             {
               ref: 'payment',
+              contextRef: 'context.payment',
+              serviceId: 'service.payment',
+              navigation: { kind: 'entry', path: '/pay' },
+              dependencies: [],
+              requiredLinkRels: ['self'],
+              responseSchema: {
+                type: 'object',
+                required: ['amount'],
+                additionalProperties: false,
+                properties: {
+                  amount: { type: 'number' },
+                  _links: { type: 'object' },
+                },
+              },
               route: { method: 'GET', path: '/pay' },
               asOf: '2026-03-31T10:00:00Z',
               actingRoleRef: 'role.buyer',
@@ -47,6 +61,7 @@ afterEach(() => rm(root, { recursive: true, force: true }));
 
 it('prints green, red and parseable JSON, ignoring a 404 health probe', async () => {
   let amount = 500;
+  let extra = false;
   const clocks: unknown[] = [];
   const server = createServer((req, res) => {
     if (req.method === 'HEAD') {
@@ -54,8 +69,14 @@ it('prints green, red and parseable JSON, ignoring a 404 health probe', async ()
       return;
     }
     clocks.push(req.headers['x-evidence-asof']);
-    res.setHeader('content-type', 'application/json');
-    res.end(JSON.stringify({ amount }));
+    res.setHeader('content-type', 'application/hal+json');
+    res.end(
+      JSON.stringify({
+        amount,
+        _links: { self: { href: '/pay' } },
+        ...(extra && { extra }),
+      }),
+    );
   });
   await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve));
   try {
@@ -143,6 +164,20 @@ it('prints green, red and parseable JSON, ignoring a 404 health probe', async ()
       await dispatch([...args, '--filter', 'missing', '--json'], context),
     ).toBe(1);
     expect(JSON.parse(output.pop()!).error).toContain('No acceptance flows');
+    amount = 500;
+    extra = true;
+    expect(
+      await dispatch(
+        [...args, '--scope', 'context.payment', '--concurrency', '2'],
+        context,
+      ),
+    ).toBe(1);
+    expect(await dispatch([...args, '--allow-drift', '--json'], context)).toBe(
+      0,
+    );
+    expect(
+      JSON.parse(output.pop()!).suites[0].steps[0].driftIssues,
+    ).toContainEqual(expect.objectContaining({ path: '/extra' }));
   } finally {
     server.closeAllConnections();
     await new Promise<void>((resolve) => server.close(() => resolve()));
@@ -174,6 +209,9 @@ it('fails closed for unreachable targets, invalid clocks and unsupported inputs'
   for (const extra of [
     ['--as-of', '2026-02-30T00:00:00Z'],
     ['--timeout', '0'],
+    ['--concurrency', '0'],
+    ['--stub-map', '{}'],
+    ['--scope', 'context.unknown'],
     ['--unknown'],
     ['--gate', 'unknown'],
     ['--allow-pending'],

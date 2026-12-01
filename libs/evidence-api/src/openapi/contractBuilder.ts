@@ -239,8 +239,9 @@ const locationHeader = (
   accepted: boolean,
 ): HeaderObject & { 'x-evidence-uri-template': string } => ({
   ...(accepted
-    ? { description: '已受理请求的查询地址', required: true }
+    ? { description: '已受理请求的查询地址' }
     : { description: '新凭证地址' }),
+  required: true,
   schema: { type: 'string', format: 'uri-reference' },
   'x-evidence-uri-template': route.itemPath,
 });

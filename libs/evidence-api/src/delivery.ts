@@ -27,3 +27,4 @@ export {
   type RouteStoryRef,
 } from './delivery/storyBinding.js';
 export { parseResponsePath } from './http/responsePath.js';
+export { weaveHypermedia, type HypermediaLink } from './http/hateoasWeaver.js';

@@ -337,5 +337,47 @@ it('selects proposal signing from example causality and captures business-named 
   ]);
   expect(
     renderBruno(projection)[brunoRequestPath(0, 2, steps[2]!.ref)],
-  ).toContain('/quotations/');
+  ).toContain('Missing next:contract.agreement link');
+});
+
+it('compiles mandatory hypermedia, Location reads and a confirmation-bound async result', () => {
+  const model = createAcceptanceModel();
+  const request = model.entities.find(({ id }) => id === 'request.payment');
+  if (request?.category !== 'evidence') throw new Error('Missing request');
+  request.asyncAcceptance = true;
+  const original = getStep(model, request.id);
+  getStep(model).sequence += 1;
+  model.stories[0]!.steps.push({
+    ...structuredClone(original),
+    id: 'read-request',
+    sequence: 3,
+    expectedStatus: 200,
+    basedOn: ['requested'],
+  });
+  const [sign, submitted, detail, confirm] =
+    projectAcceptanceTests(model).flows[0]!.steps;
+  expect(sign).toMatchObject({
+    status: 201,
+    requiresLocation: true,
+    requiredLinkRels: ['self', 'next:request.payment'],
+  });
+  expect(submitted).toMatchObject({
+    status: 202,
+    requiresLocation: true,
+    navigation: {
+      kind: 'follow-hal',
+      fromStepRef: 'payment#signed',
+      rel: 'next:request.payment',
+    },
+    asyncPoll: {
+      expectedResultRel: 'result:confirmation.payment',
+      afterStepRef: 'payment#confirmed',
+    },
+  });
+  expect(detail).toMatchObject({
+    navigation: { kind: 'follow-location', fromStepRef: 'payment#requested' },
+    contextRef: submitted!.contextRef,
+    serviceId: submitted!.serviceId,
+  });
+  expect(confirm!.requiredLinkRels).toContain('self');
 });

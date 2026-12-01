@@ -29,5 +29,11 @@ export {
   openWorkspace,
   findWorkspace,
   initializeWorkspace,
+  serviceContractPath,
   writeWorkspaceFile,
 } from './workspace.js';
+export {
+  workflowMarker,
+  checkManagedFiles,
+  writeManagedFiles,
+} from './managedWorkflows.js';

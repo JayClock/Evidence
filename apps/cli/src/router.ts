@@ -28,6 +28,7 @@ export function createCli(context: CommandContext = defaultContext()): CAC {
   cli
     .command('init', 'Initialize .evidence in an existing directory')
     .option('--name <name>', 'Model name')
+    .option('--no-github', 'Skip generated GitHub workflows')
     .action((options: CommandOptions) => initCommand(options, context));
   cli
     .command('check', 'Static model consistency and scope checks')
@@ -60,8 +61,13 @@ export function createCli(context: CommandContext = defaultContext()): CAC {
     )
     .option('--filter <pattern>', 'Filter acceptance flows')
     .option('--tag <label>', 'Filter tags (repeatable)', { type: [] })
-    .option('--detect-drift', 'Report response contract drift')
-    .option('--strict-drift', 'Fail on response contract drift')
+    .option('--scope <contextId>', 'Test a single Context against the target')
+    .option('--stub-map <json-or-file>', 'Service IDs mapped to HTTP stub URLs')
+    .option('--concurrency <n>', 'Maximum parallel flows', { default: '4' })
+    .option(
+      '--allow-drift',
+      'Report response schema drift without failing the gate',
+    )
     .option(
       '--allow-pending',
       'Allow pending DoD results (never turn failures green)',
@@ -72,7 +78,10 @@ export function createCli(context: CommandContext = defaultContext()): CAC {
   cli
     .command('export', 'Export OpenAPI 3.1 and HTTP acceptance suites')
     .option('--openapi', 'Export only the contract')
-    .option('--tests', 'Export only the Bruno acceptance collection')
+    .option('--tests', 'Export the HTTP acceptance suite without OpenAPI')
+    .option('--no-bruno', 'Omit the Bruno debugging collection')
+    .option('--no-github', 'Skip generated GitHub workflows')
+    .option('--github-only', 'Export or verify only generated GitHub workflows')
     .option('--verify', 'Read-only exact byte verification')
     .option(
       '--only-unblocked',
@@ -83,6 +92,10 @@ export function createCli(context: CommandContext = defaultContext()): CAC {
   cli
     .command('diff <base> <target>', 'Compare contracts')
     .option('--format <format>', 'json | markdown (default: markdown)')
+    .option(
+      '--service <serviceId>',
+      'Compare a published service contract between workspaces',
+    )
     .action((base: string, target: string, options: CommandOptions) =>
       diffCommand(base, target, options, context),
     );

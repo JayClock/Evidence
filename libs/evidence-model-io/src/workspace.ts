@@ -7,6 +7,19 @@ import type { DomainModelDocument } from '@evidence-poc/evidence-schema';
 import { writeModelDirectory } from './adapters/diskAdapter.js';
 
 export const MODEL_DIRECTORY = path.join('.evidence', 'model');
+export const isManagedWorkflow = (name: string): boolean =>
+  /^evidence-[a-z0-9][a-z0-9._-]*\.yml$/i.test(name);
+
+export function serviceContractPath(root: string, serviceId: string): string {
+  if (!/^[a-z0-9][a-z0-9._-]*$/i.test(serviceId))
+    throw new Error(`Invalid service ID: ${serviceId}`);
+  return path.join(
+    workspacePaths(root).release,
+    'services',
+    serviceId,
+    'openapi.json',
+  );
+}
 
 export function workspacePaths(rootPath: string) {
   const root = path.resolve(rootPath);
@@ -27,6 +40,7 @@ export function workspacePaths(rootPath: string) {
     derived: path.join(evidence, 'derived'),
     reports: path.join(evidence, 'reports'),
     stories: path.join(evidence, 'stories'),
+    workflows: path.join(root, '.github', 'workflows'),
   };
 }
 
@@ -40,17 +54,24 @@ export function checkWorkspacePath(
   target: string,
   kind: 'file' | 'directory',
 ): void {
-  const { evidence } = workspacePaths(root);
+  const { evidence, workflows } = workspacePaths(root);
+  const workflow = path.relative(workflows, target);
   const relative = path.relative(evidence, target);
+  const managed = !workflow
+    ? kind === 'directory'
+    : kind === 'file' && isManagedWorkflow(workflow);
   if (
-    path.isAbsolute(relative) ||
-    relative === '..' ||
-    relative.startsWith(`..${path.sep}`)
+    !managed &&
+    (path.isAbsolute(relative) ||
+      relative === '..' ||
+      relative.startsWith(`..${path.sep}`))
   )
     throw new Error(
-      'WORKSPACE_UNSAFE_PATH: project files must be inside .evidence',
+      'WORKSPACE_UNSAFE_PATH: expected .evidence or a managed GitHub workflow path',
     );
-  const segments = ['.evidence', ...(relative ? relative.split(path.sep) : [])];
+  const segments = managed
+    ? ['.github', 'workflows', ...(workflow ? [workflow] : [])]
+    : ['.evidence', ...(relative ? relative.split(path.sep) : [])];
   let cursor = root;
   for (const [index, segment] of segments.entries()) {
     cursor = path.join(cursor, segment);
@@ -121,6 +142,7 @@ export async function writeWorkspaceFile(
   const temp = `${file}.tmp-${randomUUID()}`;
   try {
     await writeFile(temp, content, { flag: 'wx' });
+    checkWorkspacePath(root, file, 'file');
     await rename(temp, file);
   } finally {
     await rm(temp, { force: true });

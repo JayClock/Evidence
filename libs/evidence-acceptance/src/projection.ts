@@ -4,4 +4,6 @@ export {
   type AcceptanceProjection,
   type AcceptanceFlow,
   type AcceptanceStep,
+  type AsyncPollSpec,
+  type StepNavigation,
 } from './delivery/scenarioProjector.js';

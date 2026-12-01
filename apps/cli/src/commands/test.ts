@@ -1,4 +1,5 @@
 import path from 'node:path';
+import { readFile } from 'node:fs/promises';
 import {
   openWorkspace,
   checkWorkspacePath,
@@ -72,19 +73,40 @@ export async function testCommand(
       '--timeout must be a positive integer <= 2147483647 milliseconds',
     );
   const workspace = getWorkspace(context, values);
+  const scope = stringOption(values.scope);
+  const stubMapInput = stringOption(values.stubMap);
+  const stubMap: unknown =
+    stubMapInput === undefined
+      ? undefined
+      : JSON.parse(
+          stubMapInput.trimStart().startsWith('{')
+            ? stubMapInput
+            : await readFile(path.resolve(context.cwd, stubMapInput), 'utf8'),
+        );
+  if (
+    stubMap !== undefined &&
+    (!stubMap ||
+      typeof stubMap !== 'object' ||
+      Array.isArray(stubMap) ||
+      Object.values(stubMap).some((url) => typeof url !== 'string'))
+  )
+    throw new Error(
+      '--stub-map must be a JSON object mapping service IDs to HTTP URLs',
+    );
+  const baselineWorkspace =
+    baselinePath && openWorkspace(path.resolve(context.cwd, baselinePath));
+  const strictDrift = values.allowDrift !== true;
   const suitePath = workspace.acceptance;
   checkWorkspacePath(workspace.root, suitePath, 'directory');
-  const baseline = baselinePath
-    ? await compileAcceptanceBaseline(
-        await loadModel(
-          openWorkspace(path.resolve(context.cwd, baselinePath)).model,
-        ),
-      )
+  const baseline = baselineWorkspace
+    ? await compileAcceptanceBaseline(await loadModel(baselineWorkspace.model))
     : undefined;
   const suite = await runAcceptanceSuite({
     suitePath,
+    workspaceRoot: workspace.root,
+    ...(baselineWorkspace && { baselineWorkspaceRoot: baselineWorkspace.root }),
     targetUrl,
-    preflight: () => healthProbe(targetUrl, timeoutMs),
+    ...(!scope && { preflight: () => healthProbe(targetUrl, timeoutMs) }),
     ...(asOf === undefined ? {} : { asOf }),
     timeoutMs,
     ...(gate ? { gate: gate as AcceptanceGate } : {}),
@@ -93,8 +115,10 @@ export async function testCommand(
       ? {}
       : { filter: stringOption(values.filter)! }),
     ...(values.tag === undefined ? {} : { tags: values.tag as string[] }),
-    detectDrift: values.detectDrift === true || values.strictDrift === true,
-    strictDrift: values.strictDrift === true,
+    concurrency: Number(stringOption(values.concurrency)),
+    ...(scope && { scope }),
+    ...(stubMap && { stubMap: stubMap as Record<string, string> }),
+    strictDrift,
   });
   const report: AcceptanceReport = {
     passed: suite.passed,
@@ -107,8 +131,7 @@ export async function testCommand(
       values.allowPending === true &&
       !suite.passed &&
       !suite.steps.some(
-        (step) =>
-          step.errored || (values.strictDrift && step.driftIssues?.length),
+        (step) => step.errored || (strictDrift && step.driftIssues?.length),
       ),
   };
   if (values.writeReports) {

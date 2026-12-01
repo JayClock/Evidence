@@ -60,20 +60,23 @@ it('renders a deterministic native collection with ordered requests, tags and is
     const flowNumber = directory === 'flow-001' ? 1 : 2;
     expect(request).toMatchObject({
       vars: {
-        res: [
-          {
+        res: expect.arrayContaining([
+          expect.objectContaining({
             name: `capture_${flowNumber}_2_1`,
             value: 'res.body?.id',
             enabled: true,
-          },
-        ],
+          }),
+          expect.objectContaining({
+            value: 'res.body?._links?.["next:confirmation.payment"]',
+          }),
+        ]),
       },
     });
     expect(confirm).toMatchObject({
       meta: { name: flow.steps[2]!.ref, seq: '3' },
       http: {
         method: 'post',
-        url: `{{host}}/agreements/{{capture_${flowNumber}_1_1}}/payments/{{capture_${flowNumber}_2_1}}/confirmation`,
+        url: '{{host}}',
       },
       headers: expect.arrayContaining([
         expect.objectContaining({
