@@ -4,7 +4,11 @@ import type {
   EntityCategory,
 } from '@evidence-poc/evidence-schema';
 
-export type LedgerCategory = 'all' | 'evidence' | 'participant' | 'thread';
+export type LedgerCategory =
+  | 'all'
+  | 'evidence'
+  | 'missing_source'
+  | 'bound_route';
 export type LedgerGate = 'unchecked' | 'clear' | 'info' | 'warn' | 'block';
 
 export const LEDGER_GATE_LABELS: Record<LedgerGate, string> = {
@@ -33,6 +37,7 @@ export interface LedgerEntityRow {
   routes: string[];
   responsible: string;
   clause: string;
+  missingSource: boolean;
   invariants: readonly LedgerInvariant[];
   gate: LedgerGate;
 }
@@ -103,6 +108,7 @@ export const projectEntityLedger = (
               .filter(Boolean)
               .join('、')
           : '',
+      missingSource: !entity.sourceSnippet?.text?.trim(),
       clause: [entity.sourceSnippet?.locator, entity.sourceSnippet?.text]
         .filter(Boolean)
         .join(' · '),
@@ -124,12 +130,17 @@ export const projectEntityLedger = (
 export const countLedgerCategories = (
   rows: readonly LedgerEntityRow[],
 ): Record<LedgerCategory, number> => {
-  const counts = { all: rows.length, evidence: 0, participant: 0, thread: 0 };
+  const counts = {
+    all: rows.length,
+    evidence: 0,
+    missing_source: 0,
+    bound_route: 0,
+  };
   for (const row of rows) {
     if (row.category === 'evidence') counts.evidence += 1;
-    else counts.participant += 1;
+    if (row.missingSource) counts.missing_source += 1;
+    if (row.routes.length > 0) counts.bound_route += 1;
   }
-  // Thread is in the design, but not an FM entity category.
   return counts;
 };
 
@@ -143,9 +154,9 @@ export const filterEntityLedger = (
   const matches = (value: string | null) =>
     value?.toLowerCase().includes(needle);
   return rows.filter((row) => {
-    if (category === 'thread') return false;
+    if (category === 'missing_source' && !row.missingSource) return false;
+    if (category === 'bound_route' && row.routes.length === 0) return false;
     if (category === 'evidence' && row.category !== 'evidence') return false;
-    if (category === 'participant' && row.category === 'evidence') return false;
     if (!devMode)
       return (
         needle === '' ||
@@ -156,6 +167,7 @@ export const filterEntityLedger = (
       [row.id, row.name, row.label, row.contextId, row.contextLabel].some(
         matches,
       ) ||
+      row.routes.some(matches) ||
       row.invariants.some(
         ({ id, label, expression }) =>
           matches(id) || matches(label) || matches(expression),

@@ -24,12 +24,13 @@ nx make desktop         # installers in apps/desktop/out/make
 
 ## Editor navigation
 
-- **总台账** in the header (Cmd/Ctrl+1) opens the business dictionary. Filter by
-  category, or search for an object or contract clause. Return with **定位画布**,
+- **总台账** in the header (Cmd/Ctrl+1) opens the business dictionary. Use **全部对象**,
+  **业务凭证**, **待补齐来源** or **已绑定接口** to filter it. Each count covers
+  every object that fits that view. Search for an object or contract clause. Return with **在画布定位**,
   the **画布** view switch, or **Alt+1**.
 - Turn on **Dev Mode** in the header, or press **Shift+D** outside an editor or
   dialog. The ledger gains IDs, projected routes, derived field counts and
-  diagnostics. **导出 CSV** downloads the matching rows. The workspace remembers
+  diagnostics. Search by HTTP method and path, object ID or rule. **导出 CSV** downloads the matching rows. The workspace remembers
   the switch across windows and restarts.
 - Use **Cmd/Ctrl+K** to search for commands or jump to business objects.
 - Open **业务流** (Cmd/Ctrl+3) and select a flow to see its full path on the canvas.

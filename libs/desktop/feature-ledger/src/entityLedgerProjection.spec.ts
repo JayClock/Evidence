@@ -70,8 +70,8 @@ describe('entity ledger projection', () => {
     expect(countLedgerCategories(rows)).toEqual({
       all: 8,
       evidence: 3,
-      participant: 5,
-      thread: 0,
+      missing_source: 8,
+      bound_route: 0,
     });
   });
 
@@ -105,15 +105,44 @@ describe('entity ledger projection', () => {
     expect(
       filterEntityLedger(rows, 'all', ' PROCUREMENT CONTRACT '),
     ).toMatchObject([{ id: 'evidence.contract', label: '采购协议' }]);
+  });
+
+  it('counts overlapping governance views per object and searches bound routes only in Dev Mode', () => {
+    const model = fixture();
+    for (const entity of model.entities) {
+      entity.sourceSnippet = {
+        text: entity.id === 'evidence.request' ? '  ' : '约定条款',
+        locator: '第 1 条',
+      };
+    }
+    const rows = projectEntityLedger(model, null, [
+      { entityRef: 'evidence.request', method: 'POST', path: '/orders' },
+      { entityRef: 'evidence.request', method: 'GET', path: '/receipts' },
+    ]);
+    expect(countLedgerCategories(rows)).toEqual({
+      all: 8,
+      evidence: 3,
+      missing_source: 1,
+      bound_route: 1,
+    });
+    for (const category of [
+      'evidence',
+      'missing_source',
+      'bound_route',
+    ] as const) {
+      expect(
+        rowIds(filterEntityLedger(rows, category, ' post /ORDERS ')),
+      ).toEqual(['evidence.request']);
+    }
+    expect(rowIds(filterEntityLedger(rows, 'missing_source', ''))).toEqual([
+      'evidence.request',
+    ]);
     expect(
-      filterEntityLedger(rows, 'participant', 'context.procurement').some(
-        ({ category }) => category === 'role',
-      ),
-    ).toBe(true);
-    expect(
-      filterEntityLedger(rows, 'participant', 'evidence.contract'),
-    ).toEqual([]);
-    expect(filterEntityLedger(rows, 'thread', '')).toEqual([]);
+      rowIds(filterEntityLedger(rows, 'bound_route', '/receipts')),
+    ).toEqual(['evidence.request']);
+    expect(filterEntityLedger(rows, 'bound_route', '/receipts', false)).toEqual(
+      [],
+    );
   });
 
   it('distinguishes an unverified revision from a scan with no findings and preserves diagnostic severity', () => {

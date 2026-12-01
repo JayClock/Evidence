@@ -46,7 +46,9 @@ describe('EditorScreen stage navigation', () => {
     fireEvent.click(ledger);
     expect(ledger).toHaveAttribute('aria-checked', 'true');
     expect(await screen.findByLabelText('业务总台账')).toBeInTheDocument();
-    expect(screen.getByRole('radio', { name: '全部要素 (8)' })).toBeChecked();
+    expect(
+      screen.getByRole('tab', { name: '全部对象 (8)', selected: true }),
+    ).toBeVisible();
     expect(screen.queryByRole('button', { name: '导出 CSV' })).toBeNull();
     fireEvent.click(screen.getByRole('button', { name: 'Dev Mode' }));
     expect(screen.getByRole('button', { name: '导出 CSV' })).toBeEnabled();
@@ -141,7 +143,7 @@ describe('EditorScreen stage navigation', () => {
       name: '导出 CSV',
     });
     const search = screen.getByRole('searchbox', {
-      name: '搜索业务对象或规则',
+      name: '筛选业务对象',
     });
     fireEvent.change(search, { target: { value: 'non-existing-entity' } });
     expect(exportButton).toBeDisabled();
@@ -191,7 +193,7 @@ describe('EditorScreen stage navigation', () => {
     fireEvent.click(screen.getByRole('radio', { name: '总台账' }));
     await screen.findByLabelText('业务总台账');
 
-    fireEvent.click(screen.getByLabelText('在画布中定位 采购协议'));
+    fireEvent.click(screen.getByLabelText('在画布定位 采购协议'));
 
     await waitFor(() =>
       expect(

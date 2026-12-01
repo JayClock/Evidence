@@ -30,7 +30,7 @@ const renderLedger = (
   const Ledger = () => (
     <DomainLedgerTable
       devMode={devMode}
-      ledger={useEntityLedger(model, diagnostics, true)}
+      ledger={useEntityLedger(model, diagnostics, true, undefined, devMode)}
       selectedNodeId="evidence.contract"
       onRevealOnGraph={reveal}
     />
@@ -101,12 +101,14 @@ describe('DomainLedgerTable', () => {
       /Procurement Contract|evidence\.contract|contract.signed_at/,
     );
   });
-  it('combines category counts and CEL filtering and explains the Thread empty state', () => {
+  it('combines governance filters with search and explains an empty route view', () => {
     renderLedger();
     const search = screen.getByRole('searchbox', {
-      name: '搜索业务对象或规则',
+      name: '筛选业务对象',
     });
-    fireEvent.click(screen.getByRole('radio', { name: '凭证 (3)' }));
+    const chooseView = (name: string) =>
+      fireEvent.mouseDown(screen.getByRole('tab', { name }), { button: 0 });
+    chooseView('业务凭证 (3)');
     expect(screen.getAllByRole('rowheader')).toHaveLength(3);
     fireEvent.change(search, { target: { value: 'Procurement Contract' } });
     expect(screen.getAllByRole('rowheader')).toHaveLength(1);
@@ -116,13 +118,13 @@ describe('DomainLedgerTable', () => {
     fireEvent.change(search, { target: { value: 'SIGNED_AT <' } });
     expect(screen.getAllByRole('rowheader')).toHaveLength(1);
     expect(rowFor('evidence.contract')).toBeInTheDocument();
-    fireEvent.click(screen.getByRole('radio', { name: '参与元素与角色 (5)' }));
-    expect(screen.getByText('未找到匹配的业务对象或规则。')).toBeVisible();
+    chooseView('待补齐来源 (8)');
+    expect(rowFor('evidence.contract')).toBeVisible();
+    chooseView('已绑定接口 (0)');
+    expect(screen.getByText('未找到匹配的业务对象。')).toBeVisible();
     fireEvent.change(search, { target: { value: '' } });
-    expect(screen.getAllByRole('rowheader')).toHaveLength(5);
-    fireEvent.click(screen.getByRole('radio', { name: '履约线索 (0)' }));
-    expect(screen.getByText('当前暂无独立的履约线索。')).toBeVisible();
-    fireEvent.click(screen.getByRole('radio', { name: '全部要素 (8)' }));
+    expect(screen.getByText('当前暂无已绑定接口的业务对象。')).toBeVisible();
+    chooseView('全部对象 (8)');
     expect(screen.getAllByRole('rowheader')).toHaveLength(8);
   });
 
@@ -138,7 +140,7 @@ describe('DomainLedgerTable', () => {
     expect(rowFor('evidence.request')).toHaveTextContent('警告');
     expect(screen.getAllByText('通过')).toHaveLength(6);
     fireEvent.click(
-      within(contract).getByRole('button', { name: /在画布中定位/ }),
+      within(contract).getByRole('button', { name: /在画布定位/ }),
     );
     expect(reveal).toHaveBeenCalledExactlyOnceWith('evidence.contract');
   });

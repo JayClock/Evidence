@@ -150,10 +150,10 @@ export const createLedgerColumns = (
         size="xs"
         variant="secondary"
         className="h-[26px] border-transparent bg-muted px-2"
-        aria-label={`在画布中定位 ${row.original.label}`}
+        aria-label={`在画布定位 ${row.original.label}`}
         onClick={() => onRevealOnGraph(row.original.id)}
       >
-        定位画布
+        在画布定位
       </Button>
     ),
   }),

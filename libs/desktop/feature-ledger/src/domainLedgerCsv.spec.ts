@@ -14,6 +14,7 @@ const row: LedgerEntityRow = {
   derivedCount: 0,
   responsible: '',
   clause: '',
+  missingSource: true,
   routes: [],
   invariants: [
     { id: 'rule.amount', label: '金额要求', expression: 'po.amount > 0' },
