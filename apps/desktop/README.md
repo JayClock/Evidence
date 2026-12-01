@@ -86,13 +86,14 @@ Only providers and credentials the SDK can resolve are available; terminal-only
 environment variables must also be present in the app's environment. Evidence
 loads neither project settings nor user CLI extensions for its modeling sessions.
 
-Open **配置大模型 / AI Settings** from the AI badge, **Cmd/Ctrl+,**, or the
-editor command palette. The panel shows the effective model and groups the
-available models by provider. **设为默认模型** updates the shared Pi default;
-choosing a thinking level also updates Pi settings. **测试连通性** sends a small,
-potentially billable completion request and times out after 15 seconds. It does
-not change the model selection. Use **打开 Pi 配置目录** to locate the files and
-**重新加载 Pi 配置** after editing them or logging in from Pi.
+Open **大模型配置 (AI Model Settings)** from the AI badge, **Cmd/Ctrl+,**, or
+**配置大模型 / AI Settings** in the command palette. Models are grouped by provider.
+**当前使用** marks the effective model. The checkmark follows your pending selection.
+**测试连接** sends a small, potentially billable completion with a 15-second timeout.
+**保存并应用** sets the shared Pi default and applies an explicitly chosen thinking
+level. **取消** discards pending choices. Use **重新读取** after editing Pi settings
+or logging in. If Pi reports an error or lists no models, **打开 Pi 配置目录** opens
+the directory shown in the dialog.
 
 Selecting a model refreshes the agent and story sessions; canvas edits and undo
 history are unaffected. Desktop transcripts are stored by project under

@@ -54,13 +54,32 @@ const setup = (initial: AiConfigStatus | null = status) => {
 describe('Pi model settings', () => {
   it('groups models from Pi by provider and saves the exact provider/model pair', async () => {
     const { api, onStatus, onClose } = setup();
-    expect(screen.getByText(/当前：Gateway Flash/)).toBeVisible();
+    const dialog = screen.getByRole('dialog', {
+      name: '大模型配置 (AI Model Settings)',
+    });
+    expect(dialog).toHaveAccessibleDescription(
+      '从本地 Pi 模型目录选择并测试连接（⌘,）',
+    );
+    expect(screen.queryByText(/Pi 配置目录/)).toBeNull();
+    const active = screen.getByRole('option', { name: /Gateway Flash/ });
+    expect(active).toHaveTextContent('✓');
+    expect(active).toHaveTextContent('当前使用');
+    expect(
+      screen.getByLabelText('思考深度 (Thinking Level)'),
+    ).toHaveTextContent('低 (low)');
     const group = screen.getByRole('group', { name: 'another-gateway' });
     const option = within(group).getByRole('option', { name: /Another Flash/ });
     fireEvent.click(option);
+    expect(active).not.toHaveTextContent('✓');
+    expect(active).toHaveTextContent('当前使用');
+    expect(option).toHaveTextContent('✓');
+    expect(option).not.toHaveTextContent('当前使用');
     expect(api.selectModel).not.toHaveBeenCalled();
-    chooseOption(screen.getByLabelText('思考级别'), '很高');
-    fireEvent.click(screen.getByRole('button', { name: '设为默认模型' }));
+    chooseOption(
+      screen.getByLabelText('思考深度 (Thinking Level)'),
+      '很高 (xhigh)',
+    );
+    fireEvent.click(screen.getByRole('button', { name: '保存并应用' }));
     await waitFor(() => expect(onClose).toHaveBeenCalledOnce());
     expect(api.selectModel).toHaveBeenCalledExactlyOnceWith({
       providerId: 'another-gateway',
@@ -81,7 +100,7 @@ describe('Pi model settings', () => {
     expect(screen.queryByRole('option', { name: /Gateway Flash/ })).toBeNull();
     fireEvent.keyDown(search, { key: 'Enter' });
     expect(
-      screen.getByRole('option', { name: /Another Flash.*已选择/ }),
+      screen.getByRole('option', { name: /Another Flash.*待应用/ }),
     ).toBeVisible();
     expect(api.selectModel).not.toHaveBeenCalled();
     fireEvent.change(search, { target: { value: 'unknown' } });
@@ -94,13 +113,41 @@ describe('Pi model settings', () => {
 
   it('tests the selected model without saving a new default', async () => {
     const { api } = setup();
-    fireEvent.click(screen.getByRole('button', { name: '测试连通性' }));
+    fireEvent.click(screen.getByRole('button', { name: '测试连接' }));
     expect(await screen.findByText('连接成功 · 12 ms')).toBeVisible();
     expect(api.testConnection).toHaveBeenCalledExactlyOnceWith({
       providerId: 'local-gateway',
       modelId: 'route/flash',
     });
     expect(api.selectModel).not.toHaveBeenCalled();
+  });
+
+  it('discards pending model and thinking choices on cancel', () => {
+    const { api, onClose, onStatus } = setup();
+    fireEvent.click(screen.getByRole('option', { name: /Another Flash/ }));
+    chooseOption(
+      screen.getByLabelText('思考深度 (Thinking Level)'),
+      '很高 (xhigh)',
+    );
+    fireEvent.click(screen.getByRole('button', { name: '取消' }));
+    expect(onClose).toHaveBeenCalledOnce();
+    expect(onStatus).not.toHaveBeenCalled();
+    expect(api.selectModel).not.toHaveBeenCalled();
+  });
+
+  it('keeps the recovery path available when Pi reports an error alongside models', () => {
+    setup({ ...status, error: '目录读取失败' });
+    const recovery = within(
+      screen.getByRole('region', { name: 'Pi 配置状态' }),
+    );
+    expect(recovery.getByRole('alert')).toHaveTextContent('目录读取失败');
+    expect(recovery.getByText(/Pi 配置目录：/)).toHaveTextContent(
+      status.agentDir,
+    );
+    expect(
+      recovery.getByRole('button', { name: '打开 Pi 配置目录' }),
+    ).toBeEnabled();
+    expect(screen.getByRole('button', { name: '重新读取' })).toBeEnabled();
   });
 
   it('opens the Pi directory and refreshes available models without changing the default', async () => {
@@ -113,12 +160,10 @@ describe('Pi model settings', () => {
     api.reload = vi.fn(async () => status);
     fireEvent.click(screen.getByRole('button', { name: '打开 Pi 配置目录' }));
     await waitFor(() =>
-      expect(
-        screen.getByRole('button', { name: '重新加载 Pi 配置' }),
-      ).toBeEnabled(),
+      expect(screen.getByRole('button', { name: '重新读取' })).toBeEnabled(),
     );
     expect(api.openConfigDirectory).toHaveBeenCalledExactlyOnceWith();
-    fireEvent.click(screen.getByRole('button', { name: '重新加载 Pi 配置' }));
+    fireEvent.click(screen.getByRole('button', { name: '重新读取' }));
     expect(await screen.findByText('已重新读取 Pi 配置。')).toBeVisible();
     expect(onStatus).toHaveBeenCalledExactlyOnceWith(status);
     expect(api.selectModel).not.toHaveBeenCalled();
@@ -134,6 +179,9 @@ describe('Pi model settings', () => {
       availableModels: [],
     });
     expect(screen.getByText(/没有可用模型/)).toBeVisible();
+    expect(screen.getByRole('button', { name: '测试连接' })).toBeDisabled();
+    expect(screen.getByRole('button', { name: '保存并应用' })).toBeDisabled();
+    expect(screen.getByRole('button', { name: '取消' })).toBeEnabled();
     expect(screen.queryByRole('combobox')).not.toBeInTheDocument();
     expect(screen.queryByRole('textbox')).not.toBeInTheDocument();
   });
