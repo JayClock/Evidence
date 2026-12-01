@@ -4,7 +4,7 @@
  *
  * A lint rule that passes is not evidence: it passes just as well when its
  * tag was renamed, its constraint dropped, or the project it guards moved.
- * Each case below writes one import that a rule must refuse, runs the
+ * Each case below writes one violation that a rule must refuse, runs the
  * project's lint target uncached, and fails the drill if that lint succeeds.
  *
  * The files are temporary and removed in `finally`, so the tree is left
@@ -23,10 +23,24 @@ const ROOT = path.resolve(
 );
 
 /**
- * `project` owns `file`; `imports` is the whole body of the probe; `expects`
+ * `project` owns `file`; `body` is the whole probe; `expects`
  * is a fragment of the message that must appear in the failed lint output.
  */
 const CASES = [
+  {
+    name: 'renderer using a native select',
+    project: 'desktop',
+    file: 'apps/desktop/src/renderer/__boundary-drill.tsx',
+    body: 'export const Field = () => <select />;\n',
+    expects: 'Use Select from @evidence-poc/desktop-ui-kit',
+  },
+  {
+    name: 'feature using a hard-coded Tailwind color in a class template',
+    project: 'desktop-feature-story',
+    file: 'libs/desktop/feature-story/src/__boundary-drill.tsx',
+    body: 'export const color = (extra: string) => `${extra} hover:bg-[#fedcba]`;\n',
+    expects: 'Use a desktop theme token for Tailwind colors',
+  },
   {
     name: 'API projection reaching the acceptance runtime',
     project: 'evidence-api',
@@ -137,7 +151,7 @@ for (const drillCase of CASES) {
 
   if (!result.failed) {
     failures += 1;
-    log(`FAIL  ${drillCase.name}: the import was accepted`);
+    log(`FAIL  ${drillCase.name}: the violation was accepted`);
     continue;
   }
   if (!result.output.includes(drillCase.expects)) {

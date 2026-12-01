@@ -1,5 +1,8 @@
 import nx from '@nx/eslint-plugin';
 
+// Check class fragments at their definition too, including variants passed to cn().
+const arbitraryHexColor = String.raw`/(?:[\w-]+-\[|\[[\w-]+:)[^\s\]]*#[a-fA-F0-9]{3,8}\b[^\s\]]*\]/`;
+
 export default [
   ...nx.configs['flat/base'],
   ...nx.configs['flat/typescript'],
@@ -202,6 +205,27 @@ export default [
               notDependOnLibsWithTags: ['scope:desktop', 'layer:testing'],
             },
           ],
+        },
+      ],
+    },
+  },
+  {
+    // Nx runs ESLint from each project, which also imports this config.
+    basePath: import.meta.dirname,
+    files: [
+      'apps/desktop/src/renderer/**/*.{ts,tsx}',
+      'libs/desktop/feature-*/src/**/*.{ts,tsx}',
+    ],
+    rules: {
+      'no-restricted-syntax': [
+        'error',
+        {
+          selector: 'JSXOpeningElement[name.type="JSXIdentifier"][name.name="select"]',
+          message: 'Use Select from @evidence-poc/desktop-ui-kit.',
+        },
+        {
+          selector: `Literal[value=${arbitraryHexColor}], TemplateElement[value.raw=${arbitraryHexColor}]`,
+          message: 'Use a desktop theme token for Tailwind colors.',
         },
       ],
     },
