@@ -220,16 +220,16 @@ describe('computeFlowHighlight', () => {
     const flow = story(doc, 'denied', ['request', 'confirmation', 'unlinked'], {
       kind: 'negative',
     });
-    flow.steps[1]!.expectedStatus = 409;
-    flow.steps[2]!.expectedStatus = 422;
+    flow.steps[1].expectedStatus = 409;
+    flow.steps[2].expectedStatus = 422;
     expect(projectFlow(doc, flow)).toBeNull();
   });
 
   it('skips a rejected attempt inside a primary story and numbers its next receipt consistently', () => {
     const doc = model();
     const flow = story(doc, 'main', ['request', 'unlinked', 'confirmation']);
-    flow.steps[1]!.expectedStatus = 409;
-    flow.steps[1]!.actorRef = 'other-actor';
+    flow.steps[1].expectedStatus = 409;
+    flow.steps[1].actorRef = 'other-actor';
     const result = highlight(doc, flow);
     expect(result.nodeIds.has('unlinked')).toBe(false);
     expect(result.orderedSteps.map((s) => [s.stepId, s.sequence])).toEqual([

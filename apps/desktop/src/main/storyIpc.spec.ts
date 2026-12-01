@@ -95,13 +95,13 @@ describe('story IPC', () => {
     register({ getModelOptions, readModel });
     const window = sender();
     const document = model();
-    const primary = document.stories[0]!;
+    const primary = document.stories[0];
     document.stories.push({
       ...primary,
       id: 'denied',
       kind: 'negative',
       forkedFrom: { storyId: primary.id, stepId: 'requested' },
-      steps: [{ ...primary.steps[2]!, basedOn: ['payment#requested'] }],
+      steps: [{ ...primary.steps[2], basedOn: ['payment#requested'] }],
     });
     const input = {
       rootPath: '/models/p',

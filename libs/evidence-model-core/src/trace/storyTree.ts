@@ -42,23 +42,22 @@ export function groupStoryTree(
     (a, b) => Number(b.kind === 'primary') - Number(a.kind === 'primary'),
   );
   const visited = new Set<string>();
-  function entry(
-    story: DomainStoryAST,
-    forkSequence?: number,
-  ): StoryTreeNode[] {
+  type Anchor = { count: number; visible: boolean };
+  function entry(story: DomainStoryAST, anchor?: Anchor): StoryTreeNode[] {
     if (visited.has(story.id)) return [];
     visited.add(story.id);
     const local = [...story.steps].sort((a, b) => a.sequence - b.sequence);
-    let sequence = forkSequence ?? 0;
-    const anchors = new Map<string, number>();
+    let sequence = anchor?.count ?? 0;
+    const anchors = new Map<string, Anchor>();
     for (const step of local) {
-      if (includeStep(step)) sequence++;
-      if (sequence > 0) anchors.set(step.id, sequence);
+      const visible = includeStep(step);
+      if (visible) sequence++;
+      anchors.set(step.id, { count: sequence, visible });
     }
     return [
       {
         story,
-        forkSequence,
+        forkSequence: anchor?.visible ? anchor.count : undefined,
         children: (children.get(story.id) ?? []).flatMap((child) =>
           entry(child, anchors.get(child.forkedFrom!.stepId)),
         ),

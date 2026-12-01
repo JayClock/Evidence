@@ -1,5 +1,6 @@
 import type { DomainStoryAST } from '@evidence-poc/evidence-schema';
 import { createPaymentStory } from '../testing/modelFixture.js';
+import { isBusinessStep } from './storyResolver.js';
 import { groupStoryTree, storyStepRole } from './storyTree.js';
 
 const primary = createPaymentStory();
@@ -38,6 +39,23 @@ it('keeps each draft visible when a parent or anchor is missing or cyclic', () =
   expect(roots.map(({ story }) => story.id)).toEqual(['orphan', 'a']);
   expect(roots[1]!.children).toMatchObject([{ story: b, children: [] }]);
   expect(roots[1]!.children[0]!.forkSequence).toBeUndefined();
+});
+
+it('counts visible predecessors without marking an unrelated step as the fork', () => {
+  const parent = {
+    ...primary,
+    steps: primary.steps.map((step) =>
+      step.id === 'request' ? { ...step, expectedStatus: 422 } : step,
+    ),
+  };
+  const child = branch('child', primary.id, 'request');
+  const grandchild = branch('grandchild', child.id, 'confirm');
+  const [root] = groupStoryTree([parent, child, grandchild], isBusinessStep);
+  expect(root.children[0]).toMatchObject({
+    forkSequence: undefined,
+    children: [{ forkSequence: 2 }],
+  });
+  expect(groupStoryTree([parent, child])[0].children[0].forkSequence).toBe(2);
 });
 
 it('classifies inherited prefixes, successful setup and explicit rejections within any story', () => {

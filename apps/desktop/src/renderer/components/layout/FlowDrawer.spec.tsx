@@ -114,7 +114,7 @@ describe('FlowDrawer', () => {
     {
       stories: [
         {
-          ...createDesktopStoryFixture().stories[0]!,
+          ...createDesktopStoryFixture().stories[0],
           kind: 'negative' as const,
         },
       ],

@@ -107,13 +107,13 @@ export function resolveStoryTraces(
     const subject = gap.split(':', 1)[0];
     gapsBySubject.set(subject, [...(gapsBySubject.get(subject) ?? []), gap]);
   }
-  const ids = [...stories.keys()].sort();
+  const ordered = [...stories.values()].sort((a, b) =>
+    a.id < b.id ? -1 : a.id > b.id ? 1 : 0,
+  );
   const visible =
-    scope === 'business'
-      ? ids.filter((id) => isBusinessStory(stories.get(id)!))
-      : ids;
-  return visible.map((flowId) => {
-    const story = stories.get(flowId)!;
+    scope === 'business' ? ordered.filter(isBusinessStory) : ordered;
+  return visible.map((story) => {
+    const flowId = story.id;
     const resolved = expand(stories, flowId);
     const visits =
       scope === 'business'

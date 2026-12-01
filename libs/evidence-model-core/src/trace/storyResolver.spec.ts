@@ -12,9 +12,9 @@ import { createStory, forkStory } from '../mutations/storyMutations.js';
 it('numbers only evidence-producing visits in business stories and keeps the full acceptance trace', () => {
   const model = createProcurementModel();
   const primary = createPaymentStory();
-  const rejected = { ...primary.steps[2]!, id: 'denied', expectedStatus: 422 };
+  const rejected = { ...primary.steps[2], id: 'denied', expectedStatus: 422 };
   primary.steps.splice(2, 0, rejected);
-  primary.steps[3]!.sequence = 4;
+  primary.steps[3].sequence = 4;
   model.stories.push(
     primary,
     {
@@ -28,13 +28,13 @@ it('numbers only evidence-producing visits in business stories and keeps the ful
       ...primary,
       id: 'late',
       kind: 'breach_branch',
-      steps: [{ ...primary.steps[2]!, id: 'remedy', expectedStatus: 201 }],
+      steps: [{ ...rejected, id: 'remedy', expectedStatus: 201 }],
       forkedFrom: { storyId: primary.id, stepId: 'confirm' },
     },
   );
   const flows = resolveStoryTraces(model, undefined, 'business');
   expect(flows.map((flow) => flow.flowId)).toEqual(['late', 'payment']);
-  expect(flows[0]!.steps.map((step) => [step.stepId, step.sequence])).toEqual([
+  expect(flows[0].steps.map((step) => [step.stepId, step.sequence])).toEqual([
     ['sign', 1],
     ['request', 2],
     ['confirm', 3],
