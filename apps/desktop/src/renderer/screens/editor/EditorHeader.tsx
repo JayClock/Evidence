@@ -29,7 +29,7 @@ export const EditorHeader = ({
   openCommands: () => void;
 }) => {
   const { ledgerActive, canvasStageRef, setStoryTab } = surfaces;
-  const { agent, patchReview, openInquiry } = modeling;
+  const { modelActionsBlocked, openInquiry } = modeling;
   const { revealOnGraph } = navigation;
   return (
     <TopHeader
@@ -44,15 +44,12 @@ export const EditorHeader = ({
         <ModelHealthRadar
           graph={state.graph}
           canLocate={(nodeId) => state.layout.nodeById.has(nodeId)}
-          inquiryBusy={agent.running || patchReview.review !== null}
+          inquiryBusy={modelActionsBlocked}
           onAction={(kind, issue) => {
             const target =
               kind === 'locate' ? issue.targetNodeId : issue.inquiry?.nodeId;
             if (!target || !state.layout.nodeById.has(target)) return false;
-            if (
-              kind === 'guide' &&
-              (agent.running || patchReview.review !== null || !issue.inquiry)
-            )
+            if (kind === 'guide' && (modelActionsBlocked || !issue.inquiry))
               return false;
             canvasStageRef.current?.focus();
             revealOnGraph(target);

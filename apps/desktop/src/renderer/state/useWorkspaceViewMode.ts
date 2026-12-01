@@ -2,14 +2,24 @@ import { useCallback, useEffect, useEffectEvent, useState } from 'react';
 
 export type WorkspaceSurface = 'canvas' | 'ledger';
 
-export const useWorkspaceViewMode = (onGraphShortcut?: () => void) => {
-  const [surface, setSurface] = useState<WorkspaceSurface>('canvas');
+export const useWorkspaceViewMode = (
+  onGraphShortcut?: () => void,
+  canEnterLedger?: () => boolean,
+) => {
+  const [surface, setCurrentSurface] = useState<WorkspaceSurface>('canvas');
+  const setSurface = useCallback(
+    (next: WorkspaceSurface) => {
+      if (next === 'canvas' || canEnterLedger?.() !== false)
+        setCurrentSurface(next);
+    },
+    [canEnterLedger],
+  );
 
   const toggleLedger = useCallback(() => {
-    setSurface((current) => (current === 'ledger' ? 'canvas' : 'ledger'));
-  }, []);
+    setSurface(surface === 'ledger' ? 'canvas' : 'ledger');
+  }, [surface, setSurface]);
 
-  const returnToGraph = useCallback(() => setSurface('canvas'), []);
+  const returnToGraph = useCallback(() => setCurrentSurface('canvas'), []);
   const returnToGraphFromShortcut = useEffectEvent(() => {
     returnToGraph();
     onGraphShortcut?.();

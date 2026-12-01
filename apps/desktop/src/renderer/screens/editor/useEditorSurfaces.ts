@@ -1,6 +1,8 @@
 import { useCallback, useLayoutEffect, useRef, useState } from 'react';
 import type { ImperativePanelHandle } from 'react-resizable-panels';
 import type { CameraFollowMode } from '@evidence-poc/evidence-canvas-interaction';
+import type { ModelSession } from '@evidence-poc/evidence-model-core';
+import { toast } from '@evidence-poc/desktop-ui-kit';
 import type { StoryView } from '@evidence-poc/desktop-feature-story';
 import {
   type CanvasArchitectureOverlayMode,
@@ -10,7 +12,37 @@ import {
 import { useWorkspaceLayoutState } from '../../state/useWorkspaceLayoutState';
 import { useWorkspaceViewMode } from '../../state/useWorkspaceViewMode';
 
-export const useEditorSurfaces = () => {
+export const useEditorSurfaces = (session: ModelSession) => {
+  const canvasStageRef = useRef<HTMLDivElement>(null);
+  const allowModelAction = useCallback(() => {
+    if (session.getPendingReview()) {
+      const focusReview = () => {
+        if (!session.getPendingReview()) return;
+        const card = canvasStageRef.current?.querySelector<HTMLElement>(
+          '[data-patch-review]',
+        );
+        if (!card) return;
+        card.focus({ preventScroll: true });
+        card.scrollIntoView?.({ block: 'nearest' });
+        if (!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches)
+          card.animate?.(
+            [{ outlineOffset: '5px' }, { outlineOffset: '1px' }],
+            220,
+          );
+      };
+      focusReview();
+      if (!document.activeElement?.closest('[data-patch-review]'))
+        requestAnimationFrame(focusReview);
+      return false;
+    }
+    if (session.isDocumentLocked()) {
+      toast.info('当前模型正在更新，请等待本轮结束。', {
+        id: 'editor-model-locked',
+      });
+      return false;
+    }
+    return true;
+  }, [session]);
   const [density, setDensity] = useState<CanvasViewMode>('simplified');
   const [architectureOverlay, setArchitectureOverlay] =
     useState<CanvasArchitectureOverlayMode>('none');
@@ -36,8 +68,9 @@ export const useEditorSurfaces = () => {
       ? 'expanded'
       : density;
   const canvasMemory = useRef<CanvasViewportMemory['current']>(null);
-  const workspaceView = useWorkspaceViewMode(() =>
-    setArchitectureOverlay('none'),
+  const workspaceView = useWorkspaceViewMode(
+    () => setArchitectureOverlay('none'),
+    allowModelAction,
   );
   const ledgerActive = workspaceView.surface === 'ledger';
   const [storyTab, setStoryTab] = useState<StoryView>('script');
@@ -59,7 +92,6 @@ export const useEditorSurfaces = () => {
   }, []);
   const clearFlow = useCallback(() => selectFlow(null), [selectFlow]);
   const rightRail = useRef<ImperativePanelHandle>(null);
-  const canvasStageRef = useRef<HTMLDivElement>(null);
   const workspaceRef = useRef<HTMLDivElement>(null);
   const returnToCanvas = useCallback(() => {
     const canvas = canvasStageRef.current;
@@ -85,6 +117,7 @@ export const useEditorSurfaces = () => {
   const layout = useWorkspaceLayoutState(
     workspaceView.toggleLedger,
     ledgerActive ? workspaceView.returnToGraph : undefined,
+    allowModelAction,
   );
   const visibleDrawer = ledgerActive ? null : layout.activeLeftDrawer;
   useLayoutEffect(() => setPreviewFlowStep(null), [visibleDrawer]);
@@ -116,6 +149,7 @@ export const useEditorSurfaces = () => {
     canvasStageRef,
     workspaceRef,
     returnToCanvas,
+    allowModelAction,
     rightRailCollapsed,
     setRightRailCollapsed,
     expandRightRail,

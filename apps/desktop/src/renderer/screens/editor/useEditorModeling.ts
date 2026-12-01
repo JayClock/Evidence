@@ -129,6 +129,10 @@ export const useEditorModeling = (
   };
 
   const selection = state.selection;
+  const modelActionsBlocked =
+    agent.running ||
+    state.session.isDocumentLocked() ||
+    patchReview.review !== null;
   const inquiryFocus =
     !ledgerActive &&
     !surfaces.selectedFlowId &&
@@ -137,7 +141,10 @@ export const useEditorModeling = (
       ? inquiry
       : null;
   const canKeepPatch =
-    !ledgerActive && patchReview.review !== null && !agent.running;
+    !ledgerActive &&
+    patchReview.review !== null &&
+    !agent.running &&
+    !state.session.isDocumentLocked();
   const canRevertPatch =
     canKeepPatch && patchReview.review?.revertable === true;
   useEffect(() => {
@@ -180,13 +187,10 @@ export const useEditorModeling = (
         ...(readOnly && { readOnly: true }),
       });
   };
-  const dispatchIntent =
-    agent.running ||
-    state.session.isDocumentLocked() ||
-    patchReview.review !== null
-      ? undefined
-      : (intent: CanvasAiIntent) =>
-          openInquiry(intent.focus, intent.prompt, intent.readOnly);
+  const dispatchIntent = modelActionsBlocked
+    ? undefined
+    : (intent: CanvasAiIntent) =>
+        openInquiry(intent.focus, intent.prompt, intent.readOnly);
 
   const clearStormingFrame = useCallback(() => setStormingFrame(null), []);
 
@@ -201,6 +205,7 @@ export const useEditorModeling = (
     agent,
     liveModel,
     patchReview,
+    modelActionsBlocked,
     startStorming,
     closeStorming,
     submitStorming,

@@ -38,13 +38,7 @@ interface ShortcutHandlers {
   toggleProblems?: () => void;
   /** Switches the read-only architecture map layer (Alt+1/2/3). */
   setArchitectureOverlay?: (mode: CanvasArchitectureOverlayMode) => void;
-  /**
-   * Settles a pending agent patch.
-   *
-   * Escape and Mod+Enter belong to the review while one is open, because a
-   * half-read patch is the most urgent thing on screen; the editor's own
-   * Escape (clearing the selection) resumes once it is settled.
-   */
+  /** Explicit decisions for the pending review. */
   acceptPatch?: () => void;
   revertPatch?: () => void;
 }
@@ -183,12 +177,6 @@ export const useEditorShortcuts = (handlers: ShortcutHandlers): void => {
         return;
       }
 
-      if (event.key === 'Escape' && dialog === null && handlers.revertPatch) {
-        event.preventDefault();
-        if (!event.repeat) handlers.revertPatch();
-        return;
-      }
-
       if (typing) {
         return;
       }
@@ -278,7 +266,7 @@ export const useEditorShortcuts = (handlers: ShortcutHandlers): void => {
       const action =
         event.key === 'Enter' && (!isEditable(target) || overlay)
           ? handlers.acceptPatch
-          : event.key === 'Backspace' && !isEditable(target)
+          : event.key === 'Backspace' && (!isEditable(target) || overlay)
             ? handlers.revertPatch
             : undefined;
       if (!action) return;

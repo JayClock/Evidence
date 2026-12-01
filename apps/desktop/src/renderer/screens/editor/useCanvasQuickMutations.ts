@@ -12,16 +12,14 @@ import { ZodError } from 'zod';
 export function useCanvasQuickMutations(
   session: ModelSession,
   enabled: boolean,
-  hasPending: () => boolean,
   focusContext: (id: string) => void,
 ) {
-  const locked = session.isDocumentLocked();
   return useMemo<CanvasQuickMutatorActions | undefined>(() => {
-    if (!enabled || locked || hasPending()) return undefined;
+    if (!enabled) return undefined;
     const run = <Name extends DualChannelOperatorName>(
       command: DualOperatorCommand<Name>,
     ) => {
-      if (session.isDocumentLocked() || hasPending()) return;
+      if (session.isDocumentLocked() || session.getPendingReview()) return;
       try {
         return session.dispatch<Name>(command);
       } catch (error) {
@@ -80,5 +78,5 @@ export function useCanvasQuickMutations(
       bindKeyDataSource: (input) =>
         !!run({ operator: 'bind_key_data_source', input }),
     };
-  }, [session, enabled, locked, hasPending, focusContext]);
+  }, [session, enabled, focusContext]);
 }

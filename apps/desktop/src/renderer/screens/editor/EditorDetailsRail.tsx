@@ -37,7 +37,8 @@ export const EditorDetailsRail = ({
     rightRailCollapsed,
     returnToCanvas,
   } = surfaces;
-  const { ai, agent, patchReview, openInquiry, stormingOpen } = modeling;
+  const { ai, modelActionsBlocked, patchReview, openInquiry, stormingOpen } =
+    modeling;
   if (ledgerActive) return null;
   const inspector = (
     <RightInspector
@@ -78,7 +79,7 @@ export const EditorDetailsRail = ({
       onReturnToCanvas={returnToCanvas}
       onOpenBranchEntity={revealOnGraph}
       onClarifyGap={
-        agent.running || patchReview.review
+        modelActionsBlocked
           ? undefined
           : (nodeId, gap) => {
               revealOnGraph(nodeId);

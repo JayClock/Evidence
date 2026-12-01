@@ -1118,7 +1118,7 @@ describe('EditorScreen sensors', () => {
     ).toHaveAttribute('aria-current', 'true');
   });
 
-  it('shows what an agent patch changed and reverts it on Escape', async () => {
+  it('focuses the pending gate when leaving or saving, and reverts only on an explicit decision', async () => {
     const api = readyProject();
 
     render(<EditorScreen rootPath="/models/procurement" />);
@@ -1154,13 +1154,34 @@ describe('EditorScreen sensors', () => {
     expect(
       await screen.findByLabelText('本次补丁新增 审计员'),
     ).toBeInTheDocument();
+    const review = screen.getByLabelText('AI 修改复核');
+    const ledger = screen.getByRole('radio', { name: '总台账' });
+    const delivery = screen.getByRole('button', { name: '打开交付中心' });
+    fireEvent.click(ledger);
+    expect(ledger).toHaveAttribute('aria-checked', 'false');
+    expect(review).toHaveFocus();
+    fireEvent.keyDown(window, { key: '1', metaKey: true });
+    expect(ledger).toHaveAttribute('aria-checked', 'false');
+    fireEvent.click(delivery);
+    expect(screen.queryByRole('dialog', { name: '交付与导出中枢' })).toBeNull();
+    expect(review).toHaveFocus();
+    fireEvent.keyDown(window, { code: 'KeyD', altKey: true });
+    expect(screen.queryByRole('dialog', { name: '交付与导出中枢' })).toBeNull();
+    fireEvent.keyDown(review, { key: 'z', metaKey: true });
+    fireEvent.keyDown(review, { key: 'Z', metaKey: true, shiftKey: true });
+    fireEvent.keyDown(review, { key: 's', metaKey: true });
+    expect(api.calls.flushPersistence).toHaveLength(0);
+    expect(api.calls.persistence).toHaveLength(0);
 
     fireEvent.keyDown(window, { key: 'Escape' });
+    expect(review).toBeInTheDocument();
+    fireEvent.keyDown(review, { key: 'Backspace', metaKey: true });
 
     await waitFor(() => {
       expect(screen.queryByLabelText('AI 修改复核')).toBeNull();
     });
     expect(screen.queryByLabelText('本次补丁新增 审计员')).toBeNull();
+    expect(api.calls.persistence).toHaveLength(0);
     await waitFor(() =>
       expect(screen.getByLabelText('聚焦范围')).toHaveTextContent(/商品采购/),
     );
@@ -1199,6 +1220,39 @@ describe('EditorScreen sensors', () => {
       expect(screen.queryByLabelText('AI 修改复核')).toBeNull();
     });
     expect(screen.queryByLabelText('本次补丁新增 审计员')).toBeNull();
+  });
+
+  it('returns from an open ledger or delivery hub when MCP stages a change', async () => {
+    const api = readyProject();
+    render(<EditorScreen rootPath="/models/procurement" />);
+    await readyCanvas();
+    const stageFromMcp = async (name: string) => {
+      await act(async () =>
+        api.mcpMock.requestWrite({
+          operator: 'apply_model_patch',
+          rationale: name,
+          patches: [{ op: 'replace', path: '/manifest/name', value: name }],
+        }),
+      );
+      return screen.findByRole('region', { name: 'MCP 修改复核' });
+    };
+    fireEvent.click(screen.getByRole('radio', { name: '总台账' }));
+    expect(screen.getByLabelText('业务总台账')).toBeVisible();
+    let review = await stageFromMcp('台账期间修改');
+    expect(screen.queryByLabelText('业务总台账')).toBeNull();
+    fireEvent.click(within(review).getByRole('button', { name: '撤销修改' }));
+
+    fireEvent.click(screen.getByRole('button', { name: '打开交付中心' }));
+    const delivery = await screen.findByRole('dialog', {
+      name: '交付与导出中枢',
+    });
+    review = await stageFromMcp('交付期间修改');
+    expect(delivery).not.toBeInTheDocument();
+    fireEvent.click(within(review).getByRole('button', { name: '保留' }));
+    expect(api.calls.persistence).toHaveLength(1);
+    expect(api.calls.persistence[0]?.document.manifest.name).toBe(
+      '交付期间修改',
+    );
   });
 
   it('opens command search on Cmd+Shift+K and can launch canvas storming from it', async () => {

@@ -32,10 +32,11 @@ export const useWorkspaceCommands = (
     clearFlow,
     setArchitectureOverlay,
     toggleRightRail,
+    allowModelAction,
   } = surfaces;
   const {
     ai,
-    agent,
+    modelActionsBlocked,
     startStorming,
     closeStorming,
     closeInquiry,
@@ -65,8 +66,8 @@ export const useWorkspaceCommands = (
 
   const commandCapabilities = useMemo<CommandCapabilities>(
     () => ({
-      canUndo: !patchReview.review && !agent.running && state.canUndo,
-      canRedo: !patchReview.review && !agent.running && state.canRedo,
+      canUndo: !modelActionsBlocked && state.canUndo,
+      canRedo: !modelActionsBlocked && state.canRedo,
       surface: workspaceView.surface,
       flowActive: selectedFlowId !== null,
       simulating: activeFlowStep !== null,
@@ -74,8 +75,7 @@ export const useWorkspaceCommands = (
       hasSelection: state.selection.kind !== 'none',
     }),
     [
-      agent.running,
-      patchReview.review,
+      modelActionsBlocked,
       state.canUndo,
       state.canRedo,
       state.selection.kind,
@@ -88,12 +88,14 @@ export const useWorkspaceCommands = (
 
   const commandHandlers = useMemo<CommandHandlers>(
     () => ({
-      flush: () => void flush(),
+      flush: () => {
+        if (allowModelAction()) void flush();
+      },
       undo: () => {
-        if (!patchReview.hasPending()) state.session.undo();
+        if (allowModelAction()) state.session.undo();
       },
       redo: () => {
-        if (!patchReview.hasPending()) state.session.redo();
+        if (allowModelAction()) state.session.redo();
       },
       returnToGraph: workspaceView.returnToGraph,
       openFlow,
@@ -116,7 +118,7 @@ export const useWorkspaceCommands = (
       flush,
       refreshSensors,
       state.session,
-      patchReview.hasPending,
+      allowModelAction,
       workspaceView.returnToGraph,
     ],
   );
@@ -149,7 +151,7 @@ export const useWorkspaceCommands = (
     () => ({
       undo: commandHandlers.undo,
       redo: commandHandlers.redo,
-      flush: () => void flush(),
+      flush: commandHandlers.flush,
       openCommandPalette: () => setPaletteOpen(true),
       startStorming,
       ...(stormingOpen ? { closeStorming } : {}),
@@ -188,7 +190,7 @@ export const useWorkspaceCommands = (
       revertPatch,
       layout.openDelivery,
       layout.toggleProblemsPanel,
-      flush,
+      commandHandlers.flush,
       refreshSensors,
       state.session,
       commandHandlers.undo,

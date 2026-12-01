@@ -63,6 +63,7 @@ const isEditable = (target: EventTarget | null): boolean => {
 export const useWorkspaceLayoutState = (
   toggleLedger: () => void,
   returnToCanvas?: () => void,
+  canOpenDelivery?: () => boolean,
 ): WorkspaceLayoutController => {
   const [activeLeftDrawer, setActiveLeftDrawer] = useState<LeftDrawer | null>(
     'directory',
@@ -114,8 +115,8 @@ export const useWorkspaceLayoutState = (
   }, []);
 
   const openDelivery = useCallback(() => {
-    setDeliveryOpen(true);
-  }, []);
+    if (canOpenDelivery?.() !== false) setDeliveryOpen(true);
+  }, [canOpenDelivery]);
 
   const closeDelivery = useCallback(() => {
     setDeliveryOpen(false);

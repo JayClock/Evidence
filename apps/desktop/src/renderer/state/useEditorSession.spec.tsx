@@ -1,6 +1,7 @@
 import { act, renderHook } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import { createDesktopFixture } from '@evidence-poc/desktop-testing';
+import { createModelSession } from '@evidence-poc/evidence-model-core';
 import {
   installDesktopApi,
   projectSummary,
@@ -15,8 +16,9 @@ const setup = () => {
   const api = installDesktopApi();
   const document = createDesktopFixture();
   const project = projectSummary();
+  const session = createModelSession({ document });
   const hook = renderHook(() =>
-    useEditorSession(project, document, 'simplified', 'editor'),
+    useEditorSession(project, session, 'simplified', 'editor'),
   );
   const edit = (label: string, turnId?: string) =>
     act(() =>

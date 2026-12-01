@@ -16,7 +16,7 @@ export const useEditorPlayback = (
   modeling: EditorModeling,
 ) => {
   const { project } = state;
-  const { ai, agent, patchReview } = modeling;
+  const { ai, modelActionsBlocked } = modeling;
   const {
     ledgerActive,
     selectedFlowId,
@@ -59,11 +59,9 @@ export const useEditorPlayback = (
     onPositionChange,
     aiConfigured: ai?.aiConfigured,
     onRecordBreachOutcome:
-      agent.running || patchReview.review || externalConflict
+      modelActionsBlocked || externalConflict
         ? undefined
         : (input, before) => {
-            if (patchReview.hasPending())
-              throw new Error('请先完成当前修改复核。');
             if (state.session.getDocument() !== before)
               throw new Error('模型已变化，请重新推演后再提交。');
             return state.session.dispatch(

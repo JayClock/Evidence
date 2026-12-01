@@ -6,7 +6,10 @@ import {
   within,
 } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import type { ContextDeliveryStatus } from '@evidence-poc/desktop-contracts/delivery';
+import type {
+  ContextDeliveryStatus,
+  LiveDeliveryPreview,
+} from '@evidence-poc/desktop-contracts/delivery';
 import type { DeliveryHubController } from '../../state/useDeliveryHub';
 import {
   flowReviewPreview,
@@ -35,7 +38,7 @@ const analysis = {
       {
         id: 'service.trade',
         name: '采购服务',
-        kind: 'fulfillment' as const,
+        kind: 'fulfillment',
         contextRef: 'context.trade',
         notes: '采购履约边界',
         supplies: [],
@@ -60,7 +63,7 @@ const analysis = {
   },
   reviewRoutes: [sign, ship],
   artifacts: [openapi, topology],
-};
+} satisfies LiveDeliveryPreview;
 const controller = (
   overrides: Partial<DeliveryHubController> = {},
 ): DeliveryHubController => ({

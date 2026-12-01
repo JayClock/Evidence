@@ -1,6 +1,5 @@
 import { useCallback, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import {
-  createModelSession,
   type DomainGraph,
   type ModelSelection,
   type ModelSession,
@@ -60,14 +59,11 @@ const errorMessage = (cause: unknown) =>
 /** The session is optimistic UI state. Main owns both the debounce and disk acknowledgement. */
 export const useEditorSession = (
   project: EvidenceProjectSummary,
-  initialDocument: DomainModelDocument,
+  session: ModelSession,
   viewMode: CanvasViewMode = 'simplified',
   persistenceId?: string,
   collapsedContextIds: ReadonlySet<string> = EXPANDED,
 ): EditorSessionController => {
-  const [session] = useState(() =>
-    createModelSession({ document: initialDocument }),
-  );
   const [version, forceRender] = useState(0);
   const [status, setStatus] = useState<PersistenceState>({ kind: 'persisted' });
   const [reloadError, setReloadError] = useState<string | null>(null);

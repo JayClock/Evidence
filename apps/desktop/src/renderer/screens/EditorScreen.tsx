@@ -1,4 +1,8 @@
-import { primaryNodeIdOf } from '@evidence-poc/evidence-model-core';
+import { useLayoutEffect, useState } from 'react';
+import {
+  createModelSession,
+  primaryNodeIdOf,
+} from '@evidence-poc/evidence-model-core';
 import { useCanvasQuickMutations } from './editor/useCanvasQuickMutations';
 import { type DomainModelDocument } from '@evidence-poc/evidence-schema';
 import type { EvidenceProjectSummary } from '@evidence-poc/desktop-contracts/projects';
@@ -59,7 +63,10 @@ const EditorWorkspace = ({
   initialDocument,
   persistenceId,
 }: EditorWorkspaceProps) => {
-  const surfaces = useEditorSurfaces();
+  const [model] = useState(() =>
+    createModelSession({ document: initialDocument }),
+  );
+  const surfaces = useEditorSurfaces(model);
   const {
     ledgerActive,
     selectedFlowId,
@@ -73,24 +80,36 @@ const EditorWorkspace = ({
   } = surfaces;
   const session = useEditorSession(
     project,
-    initialDocument,
+    model,
     surfaces.viewMode,
     persistenceId,
     surfaces.collapsedContextIds,
   );
   const { state, flush, reloadFromDisk } = session;
   const modeling = useEditorModeling(state, initialDocument, surfaces);
-  const { agent, liveModel, startStorming } = modeling;
+  const { liveModel, startStorming, modelActionsBlocked, patchReview } =
+    modeling;
+  const reviewPending = patchReview.review !== null;
+  const { closeDelivery, isDeliveryOpen } = layout;
+  const { returnToGraph } = workspaceView;
+  useLayoutEffect(() => {
+    if (!reviewPending) return;
+    // An external write can stage a review while another surface is already open.
+    if (isDeliveryOpen) closeDelivery();
+    if (ledgerActive) returnToGraph();
+  }, [
+    reviewPending,
+    isDeliveryOpen,
+    closeDelivery,
+    ledgerActive,
+    returnToGraph,
+  ]);
   const playback = useEditorPlayback(state, surfaces, modeling);
   const { story } = playback;
   const navigation = useCanvasNavigation(state, surfaces, playback.simulation);
   const quickMutate = useCanvasQuickMutations(
     state.session,
-    !agent.running &&
-      !modeling.stormingOpen &&
-      !selectedFlowId &&
-      !modeling.patchReview.review,
-    modeling.patchReview.hasPending,
+    !modelActionsBlocked && !modeling.stormingOpen && !selectedFlowId,
     navigation.focusContext,
   );
   const { revealOnGraph, focusNode, focusIssue, resolveIssueTarget } =
@@ -281,7 +300,7 @@ const EditorWorkspace = ({
         </div>
       </div>
 
-      {layout.isDeliveryOpen ? (
+      {layout.isDeliveryOpen && !reviewPending ? (
         <DeliveryHub
           hub={delivery}
           initialStoryId={selectedFlowId}
@@ -300,7 +319,7 @@ const EditorWorkspace = ({
             focusNode(entityRef);
           }}
           renderScenarioAction={(storyId) =>
-            !agent.running && (
+            !modelActionsBlocked && (
               <ScenarioStudioLauncher
                 session={state.session}
                 initialStoryId={storyId}
