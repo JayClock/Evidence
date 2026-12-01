@@ -35,22 +35,81 @@ import {
 } from '../../../tests/editorScreenFixture';
 
 describe('Editor modeling and patch review', () => {
-  it('keeps a populated canvas quiet until the global AI shortcut is used', async () => {
+  it('submits directly from the populated canvas and streams a global reply above the same input', async () => {
     const api = readyProject();
+    let finish!: () => void;
+    api.agent.prompt = async (input) => {
+      api.calls.prompt.push(input);
+      api.agentMock.emitEvent({
+        type: 'assistant-message',
+        parts: [{ type: 'text', text: '正在核对付款期限' }],
+        done: false,
+      });
+      await new Promise<void>((resolve) => {
+        finish = resolve;
+      });
+      return { success: true };
+    };
     render(<EditorScreen rootPath="/models/procurement" />);
     await readyCanvas();
-    expect(screen.queryByLabelText('业务场景')).toBeNull();
-    expect(screen.queryByRole('region', { name: '选区意图' })).toBeNull();
-    expect(screen.queryByRole('button', { name: '铺设凭证' })).toBeNull();
-    fireEvent.keyDown(window, { key: 'k', metaKey: true, shiftKey: true });
-    expect(await screen.findByLabelText('业务场景')).toHaveValue('');
-    expect(screen.getByRole('form', { name: '画布 AI 命令' })).toBeVisible();
-    expect(api.calls.prompt).toEqual([]);
+    const input = screen.getByPlaceholderText(
+      '描述业务变化或提问，AI 将辅助建模…',
+    );
+    expect(input).not.toHaveFocus();
+    expect(
+      screen.queryByRole('heading', { name: '业务场景头脑风暴' }),
+    ).toBeNull();
+    expect(screen.queryByRole('form', { name: '画布 AI 命令' })).toBeNull();
+    fireEvent.keyDown(window, { key: '/' });
+    expect(input).toHaveFocus();
+    fireEvent.change(input, { target: { value: '  核对付款期限  ' } });
+    fireEvent.keyDown(input, { key: 'Enter', isComposing: true });
+    fireEvent.keyDown(input, { key: 'Enter', keyCode: 229 });
+    expect(api.calls.prompt).toHaveLength(0);
+    fireEvent.keyDown(input, { key: 'Enter' });
+    const panel = await screen.findByRole('region', { name: '画布 AI 对话' });
+    expect(await within(panel).findByText('正在核对付款期限')).toBeVisible();
+    expect(api.calls.prompt).toEqual([
+      expect.objectContaining({
+        text: '核对付款期限',
+        focus: { kind: 'canvas' },
+      }),
+    ]);
+    expect(within(panel).queryByRole('textbox')).toBeNull();
+    expect(screen.getByRole('button', { name: '停止' })).toBeEnabled();
+    await act(async () => finish());
+    expect(input).toHaveValue('');
     expect(api.calls.persistence).toHaveLength(0);
   });
 
-  it('opens storming from the ledger with Cmd+Shift+K and restores canvas focus on Escape', async () => {
+  it('stops a turn from the persistent input and keeps the draft available', async () => {
     const api = readyProject();
+    let finish!: () => void;
+    api.agent.prompt = async () => {
+      await new Promise<void>((resolve) => {
+        finish = resolve;
+      });
+      return { success: true };
+    };
+    render(<EditorScreen rootPath="/models/procurement" />);
+    await readyCanvas();
+    const input = screen.getByLabelText('业务场景');
+    fireEvent.change(input, { target: { value: '核对付款期限' } });
+    fireEvent.keyDown(input, { key: 'Enter' });
+    fireEvent.click(await screen.findByRole('button', { name: '停止' }));
+    expect(api.calls.abort).toEqual(['/models/procurement']);
+    await act(async () => finish());
+    expect(input).toHaveValue('核对付款期限');
+    expect(
+      within(screen.getByRole('form', { name: '画布意图' })).getByRole(
+        'button',
+        { name: '发送' },
+      ),
+    ).toBeEnabled();
+  });
+
+  it('returns from the ledger and focuses the canvas input with Cmd+Shift+K', async () => {
+    readyProject();
     const { container } = render(
       <EditorScreen rootPath="/models/procurement" />,
     );
@@ -58,88 +117,43 @@ describe('Editor modeling and patch review', () => {
     fireEvent.click(screen.getByRole('radio', { name: '总台账' }));
     expect(screen.getByLabelText('业务总台账')).toBeInTheDocument();
     fireEvent.keyDown(window, { key: 'k', metaKey: true, shiftKey: true });
-    expect(screen.queryByLabelText('业务总台账')).toBeNull();
-    expect(screen.queryByRole('dialog', { name: '快速命令' })).toBeNull();
     const input = screen.getByLabelText('业务场景');
     expect(input).toHaveFocus();
     fireEvent.keyDown(input, { key: 'Escape' });
-    expect(screen.queryByLabelText('业务场景')).toBeNull();
     expect(
       container.querySelector('[data-region="canvas-stage"]'),
     ).toHaveFocus();
-    expect(api.calls.prompt).toEqual([]);
+    expect(input).toBeVisible();
   });
 
-  it('keeps a failed global draft and leaves the inspected selection untouched', async () => {
+  it('keeps a failed global draft for retry and blurs it before dismissing the conversation', async () => {
     const api = readyProject();
-    const { container } = render(
-      <EditorScreen rootPath="/models/procurement" />,
-    );
-    await readyCanvas();
-    const contract = container.querySelector<HTMLElement>(
-      '[data-node-id="evidence.contract"]',
-    )!;
-    fireEvent.click(contract);
-    contract.focus();
-    api.agent.prompt = async (input) => {
-      api.calls.prompt.push(input);
-      return { success: false, error: '模型暂时不可用' };
-    };
-    fireEvent.keyDown(contract, { key: 'k', ctrlKey: true });
-    fireEvent.click(
-      await screen.findByRole('option', { name: /画布 AI 命令/ }),
-    );
-    const input = screen.getByLabelText('业务场景');
-    const inspector = screen.getByRole('region', { name: '对象详情' });
-    expect(within(inspector).getByText('采购协议')).toBeVisible();
-    expect(inspector).not.toHaveTextContent('Procurement Contract');
-    fireEvent.change(input, { target: { value: '追补一份交接记录' } });
-    fireEvent.click(screen.getByRole('button', { name: '提交画布指令' }));
-    expect(await screen.findByRole('alert')).toHaveTextContent(
-      '模型暂时不可用',
-    );
-    expect(input).toHaveValue('追补一份交接记录');
-    expect(api.calls.prompt[0]?.focus).toEqual({ kind: 'canvas' });
-    expect(api.calls.prompt[0]?.text).toBe('追补一份交接记录');
-    fireEvent.keyDown(input, { key: 'Escape' });
-    expect(contract).toHaveFocus();
-    expect(contract).toHaveAttribute('aria-pressed', 'true');
-  });
-
-  it('opens a clarification question beside the exact evidence card', async () => {
-    const api = readyProject();
+    api.agent.prompt = async () => ({
+      success: false,
+      error: '模型暂时不可用',
+    });
     render(<EditorScreen rootPath="/models/procurement" />);
     await readyCanvas();
-    fireEvent.click(
-      screen.getByRole('button', { name: '交付请求（履约请求）' }),
-    );
-    const trace = screen.getByRole('button', {
-      name: '问 AI… 交付请求',
-    });
-    fireEvent.click(screen.getByRole('button', { name: '澄清权责与时限' }));
-    const dialog = await screen.findByRole('dialog', {
-      name: /^选区问询：交付请求/,
-    });
-    expect(trace).toHaveAttribute('aria-expanded', 'true');
-    expect(within(dialog).getByLabelText('访谈内容')).toHaveFocus();
+    fireEvent.keyDown(window, { key: '/' });
+    const input = screen.getByLabelText('业务场景');
+    fireEvent.change(input, { target: { value: '追补一份交接记录' } });
+    fireEvent.click(screen.getByRole('button', { name: '发送' }));
     await waitFor(() =>
-      expect(api.calls.prompt).toEqual([
-        expect.objectContaining({
-          focus: {
-            kind: 'entities',
-            nodeIds: ['evidence.request'],
-            inquiry: 'trace',
-          },
-          text: expect.stringContaining('谁向谁主张什么'),
-        }),
-      ]),
+      expect(
+        within(screen.getByRole('form', { name: '画布意图' })).getByRole(
+          'alert',
+        ),
+      ).toHaveTextContent('模型暂时不可用'),
     );
-    fireEvent.keyDown(dialog, { key: 'Escape' });
-    await waitFor(() => expect(dialog).not.toBeInTheDocument());
-    expect(api.calls.persistence).toHaveLength(0);
+    fireEvent.keyDown(input, { key: 'Escape' });
+    expect(input).not.toHaveFocus();
+    expect(input).toHaveValue('追补一份交接记录');
+    expect(screen.getByRole('region', { name: '画布 AI 对话' })).toBeVisible();
+    fireEvent.keyDown(window, { key: 'Escape' });
+    expect(screen.queryByRole('region', { name: '画布 AI 对话' })).toBeNull();
   });
 
-  it('uses the same selection capsule for / and the AI shortcut and closes it on selection change', async () => {
+  it('sends the selected evidence directly and steps out of draft, conversation and selection with Escape', async () => {
     const api = readyProject();
     render(<EditorScreen rootPath="/models/procurement" />);
     await readyCanvas();
@@ -148,27 +162,71 @@ describe('Editor modeling and patch review', () => {
     });
     fireEvent.click(request);
     fireEvent.keyDown(request, { key: '/' });
+    const input =
+      screen.getByPlaceholderText('围绕「交付请求」提问或描述修改…');
+    expect(input).toHaveFocus();
+    expect(screen.queryByRole('dialog', { name: /^选区问询/ })).toBeNull();
+    fireEvent.change(input, { target: { value: '谁应交付？' } });
+    fireEvent.keyDown(input, { key: 'Enter' });
     const dialog = await screen.findByRole('dialog', {
       name: '选区问询：交付请求',
     });
-    const input = within(dialog).getByRole('textbox', { name: '访谈内容' });
+    expect(api.calls.prompt[0]).toMatchObject({
+      text: '谁应交付？',
+      focus: {
+        kind: 'entities',
+        nodeIds: ['evidence.request'],
+        inquiry: 'trace',
+      },
+    });
+    const reply = within(dialog).getByLabelText('访谈内容');
+    fireEvent.keyDown(reply, { key: 'K', metaKey: true, shiftKey: true });
     expect(input).toHaveFocus();
-    fireEvent.keyDown(input, { key: 'K', metaKey: true, shiftKey: true });
-    expect(screen.getByRole('dialog', { name: '选区问询：交付请求' })).toBe(
-      dialog,
-    );
-    expect(screen.queryByRole('form', { name: '画布 AI 命令' })).toBeNull();
+    await waitFor(() => expect(input).toHaveValue(''));
+    fireEvent.change(input, { target: { value: '还有哪些约定？' } });
+    fireEvent.keyDown(input, { key: 'Escape' });
+    expect(input).not.toHaveFocus();
+    expect(input).toHaveValue('还有哪些约定？');
+    expect(dialog).toBeVisible();
+    fireEvent.keyDown(window, { key: 'Escape' });
+    expect(dialog).not.toBeInTheDocument();
+    expect(request).toHaveAttribute('aria-pressed', 'true');
+    fireEvent.keyDown(request, { key: 'Escape' });
+    expect(request).toHaveAttribute('aria-pressed', 'false');
+    expect(screen.getByRole('region', { name: '画布意图栏' })).toBeVisible();
+  });
+
+  it('collapses an anchored conversation without changing selection and dismisses it on a new selection', async () => {
+    readyProject();
+    render(<EditorScreen rootPath="/models/procurement" />);
+    await readyCanvas();
+    const request = screen.getByRole('button', {
+      name: '交付请求（履约请求）',
+    });
+    fireEvent.click(request);
+    const chip = screen.getByRole('button', { name: '澄清权责与时限' });
+    fireEvent.click(chip);
+    const dialog = await screen.findByRole('dialog', {
+      name: '选区问询：交付请求',
+    });
+    fireEvent.click(screen.getByRole('button', { name: '收起对话' }));
+    expect(dialog).not.toBeInTheDocument();
+    expect(request).toHaveAttribute('aria-pressed', 'true');
+    await waitFor(() => expect(chip).toBeEnabled());
+    fireEvent.click(chip);
+    expect(
+      await screen.findByRole('dialog', { name: '选区问询：交付请求' }),
+    ).toBeVisible();
     fireEvent.click(
       screen.getByRole('button', { name: '交付确认（履约确认）' }),
     );
-    expect(dialog).not.toBeInTheDocument();
+    expect(screen.queryByRole('dialog', { name: /^选区问询/ })).toBeNull();
     expect(
-      screen.getByRole('button', { name: '问 AI… 交付确认' }),
-    ).toHaveAttribute('aria-expanded', 'false');
-    expect(api.calls.prompt).toHaveLength(0);
+      screen.getByPlaceholderText('围绕「交付确认」提问或描述修改…'),
+    ).toBeVisible();
   });
 
-  it('leaves story playback in place until the AI shortcut returns to the static canvas', async () => {
+  it('hides the input during playback and focuses it when returning to the canvas', async () => {
     const api = readyProject(createDesktopStoryFixture());
     render(<EditorScreen rootPath="/models/procurement" />);
     await readyCanvas();
@@ -176,9 +234,10 @@ describe('Editor modeling and patch review', () => {
     expect(
       await screen.findByRole('region', { name: '业务故事' }),
     ).toBeVisible();
+    expect(screen.queryByLabelText('业务场景')).toBeNull();
     fireEvent.keyDown(window, { key: 'K', metaKey: true, shiftKey: true });
     expect(screen.queryByRole('region', { name: '业务故事' })).toBeNull();
-    expect(screen.getByRole('form', { name: '画布 AI 命令' })).toBeVisible();
+    expect(screen.getByLabelText('业务场景')).toHaveFocus();
     expect(api.calls.prompt).toHaveLength(0);
   });
 
@@ -273,15 +332,13 @@ describe('Editor modeling and patch review', () => {
     fireEvent.click(
       screen.getByRole('button', { name: '交付确认（履约确认）' }),
     );
-    fireEvent.click(screen.getByRole('button', { name: '问 AI… 交付确认' }));
+    const prompt = screen.getByLabelText('业务场景');
+    fireEvent.change(prompt, { target: { value: '请补记复核通知' } });
+    fireEvent.keyDown(prompt, { key: 'Enter' });
     const dialog = await screen.findByRole('dialog', {
       name: /^选区问询：交付确认/,
     });
     const input = within(dialog).getByLabelText('访谈内容');
-    fireEvent.change(input, { target: { value: '请补记复核通知' } });
-    const send = within(dialog).getByRole('button', { name: '发送' });
-    await waitFor(() => expect(send).toBeEnabled());
-    fireEvent.click(send);
     const revert = await screen.findByRole('button', {
       name: '撤销修改',
     });
@@ -599,6 +656,8 @@ describe('Editor modeling and patch review', () => {
 
     const inspector = screen.getByRole('region', { name: '对象详情' });
     const scenario = screen.getByLabelText('业务场景');
+    fireEvent.keyDown(window, { key: '/' });
+    expect(scenario).toHaveFocus();
     expect(scenario.closest('[data-region="canvas-viewport"]')).not.toBeNull();
     expect(inspector).not.toContainElement(scenario);
     fireEvent.change(scenario, { target: { value: example } });
@@ -612,9 +671,8 @@ describe('Editor modeling and patch review', () => {
     const globalConversation = await screen.findByRole('region', {
       name: '画布 AI 对话',
     });
-    expect(
-      within(globalConversation).getByRole('button', { name: '发送' }),
-    ).toBeDisabled();
+    expect(screen.queryByLabelText('业务场景')).toBeNull();
+    expect(within(globalConversation).queryByRole('textbox')).toBeNull();
     fireEvent.click(screen.getByRole('button', { name: '保留' }));
     fireEvent.click(
       within(globalConversation).getByRole('button', { name: '关闭' }),

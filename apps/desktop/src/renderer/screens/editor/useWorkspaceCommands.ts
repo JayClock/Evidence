@@ -38,10 +38,9 @@ export const useWorkspaceCommands = (
   const {
     ai,
     modelActionsBlocked,
-    openCanvasAi,
-    openGlobal,
+    focusComposer,
     closeCanvasAi,
-    canvasAiSession,
+    threadOpen,
     patchReview,
     canKeepPatch,
     canRevertPatch,
@@ -105,14 +104,14 @@ export const useWorkspaceCommands = (
       zoomToSelection: () => requestZoom('selection'),
       openDelivery: layout.openDelivery,
       rerunSensors: () => void refreshSensors(),
-      startStorming: openGlobal,
+      startStorming: focusComposer,
       openProblems: layout.openProblemsPanel,
       toggleProblems: layout.toggleProblemsPanel,
     }),
     [
       openFlow,
       clearFlow,
-      openGlobal,
+      focusComposer,
       layout.openDelivery,
       layout.openProblemsPanel,
       layout.toggleProblemsPanel,
@@ -148,19 +147,14 @@ export const useWorkspaceCommands = (
   );
 
   const { accept: acceptPatch, revert: revertPatch } = patchReview;
-  const hasCanvasAi = canvasAiSession.kind !== 'idle';
-  const canAskSelection =
-    !surfaces.ledgerActive && state.selection.kind !== 'none';
-
   const shortcuts = useMemo(
     () => ({
       undo: commandHandlers.undo,
       redo: commandHandlers.redo,
       flush: commandHandlers.flush,
       openCommandPalette: () => setPaletteOpen(true),
-      openCanvasAi,
-      openSelectionAi: canAskSelection ? openCanvasAi : undefined,
-      closeCanvasAi: hasCanvasAi ? closeCanvasAi : undefined,
+      focusComposer,
+      closeCanvasAi: threadOpen ? closeCanvasAi : undefined,
       rerunSensors: devMode ? () => void refreshSensors() : undefined,
       openDelivery: devMode ? layout.openDelivery : undefined,
       // The canvas handles Escape for an active flow. Preserve the inspected object.
@@ -185,9 +179,8 @@ export const useWorkspaceCommands = (
       canKeepPatch,
       canRevertPatch,
       closeCanvasAi,
-      hasCanvasAi,
-      canAskSelection,
-      openCanvasAi,
+      threadOpen,
+      focusComposer,
       requestZoom,
       revertPatch,
       layout.openDelivery,

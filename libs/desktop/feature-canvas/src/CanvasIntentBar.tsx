@@ -28,6 +28,10 @@ import {
   isEvidenceEntity,
   type EntityAST,
 } from '@evidence-poc/evidence-schema';
+import {
+  CanvasPromptForm,
+  type CanvasComposerControls,
+} from './CanvasPromptForm';
 import { ResponsibleRoleMenu } from './ResponsibleRoleMenu';
 
 export interface SelectionActionsProps {
@@ -264,16 +268,16 @@ function suggestionsFor(
   const business = businessSuggestion(graph, entity);
   const suggestions = business ? [business] : [];
   if (!devMode) return suggestions;
-  if (entity.kind === 'fulfillment_confirmation')
-    suggestions.push({
-      label: '补齐关键数据来源',
-      prompt: '请核对这张确认中的关键字段和可验证的数据来源。',
-    });
   if (entity.attributes?.some((attr) => attr.derivedByRuleRef))
     suggestions.push({
       label: '抽离领域计算器',
       prompt:
         '请核对所选对象的派生字段、输入和计算规则。请将确认过的计算职责抽离为领域角色，记录输入、结果与推导规则。',
+    });
+  else if (entity.kind === 'fulfillment_confirmation')
+    suggestions.push({
+      label: '补齐关键数据来源',
+      prompt: '请核对这张确认中的关键字段和可验证的数据来源。',
     });
   return suggestions;
 }
@@ -289,84 +293,101 @@ export function canvasSelectionLabel(graph: DomainGraph, focus: InquiryFocus) {
 }
 
 export function CanvasIntentBar({
+  composer,
   onDispatchIntent,
   onCloseAi,
   panelId,
-  aiOpen = false,
   ...actions
 }: SelectionActionsProps & {
-  onDispatchIntent?: (intent: CanvasAiIntent) => void;
+  composer: CanvasComposerControls;
+  onDispatchIntent?: (intent: CanvasAiIntent) => Promise<boolean>;
   onCloseAi?: () => void;
   panelId: string;
-  aiOpen?: boolean;
 }) {
   const { selection, graph } = actions;
   const focus = focusOfSelection(selection);
-  if (!focus) return null;
-  const badge =
-    focus.kind === 'relationship'
-      ? '已选 1 条关系'
-      : focus.nodeIds.length === 1 &&
-          isEvidenceEntity(graph.getEntity(focus.nodeIds[0]))
-        ? '已选 1 张凭证'
-        : `已选 ${focus.nodeIds.length} 个对象`;
+  const suggestions =
+    focus && onDispatchIntent
+      ? suggestionsFor(graph, focus, actions.devMode).slice(0, 2)
+      : [];
   return (
     <section
-      aria-label="选区意图"
+      aria-label={focus ? '选区意图' : '画布意图栏'}
       data-canvas-control=""
+      data-canvas-ai-trigger=""
       data-evidence-capture-hide=""
-      className="absolute inset-x-2 bottom-3 z-30 mx-auto flex w-fit max-w-[calc(100%-1rem)] flex-wrap items-center justify-center gap-1.5 rounded-lg border border-border bg-surface p-1.5 shadow-sm"
+      className="pointer-events-auto shrink-0 rounded-xl border border-border-strong bg-surface px-3 py-2 shadow-hud"
     >
-      <Badge variant="outline">{badge}</Badge>
-      <div
-        role="group"
-        aria-label="直接编辑"
-        className="flex flex-wrap items-center gap-1"
-      >
-        <CanvasSelectionActions {...actions} />
-      </div>
-      {(onDispatchIntent || aiOpen) && (
-        <div
-          role="group"
-          aria-label="AI 意图"
-          className="flex flex-wrap items-center gap-1 border-s border-border ps-1.5"
-        >
-          <Button
-            type="button"
-            variant="outline"
-            size="xs"
-            data-canvas-ai-trigger=""
-            aria-label={`问 AI… ${canvasSelectionLabel(graph, focus)}`}
-            aria-haspopup="dialog"
-            aria-expanded={aiOpen}
-            aria-controls={aiOpen ? panelId : undefined}
-            aria-keyshortcuts="/"
-            className="min-w-20 justify-between bg-background text-muted-foreground"
-            onClick={aiOpen ? onCloseAi : () => onDispatchIntent?.({ focus })}
+      {focus && (
+        <div className="mb-1.5 flex flex-wrap items-center gap-1.5">
+          <Badge variant="outline">
+            {focus.kind === 'relationship'
+              ? '已选 1 条关系'
+              : focus.nodeIds.length === 1 &&
+                  isEvidenceEntity(graph.getEntity(focus.nodeIds[0]))
+                ? '已选 1 张凭证'
+                : `已选 ${focus.nodeIds.length} 个对象`}
+          </Badge>
+          <div
+            role="group"
+            aria-label="直接编辑"
+            className="flex flex-wrap items-center gap-1"
           >
-            问 AI…{' '}
-            <kbd aria-hidden="true" className="rounded bg-muted px-0.5">
-              /
-            </kbd>
-          </Button>
-          {onDispatchIntent &&
-            suggestionsFor(graph, focus, actions.devMode).map(
-              ({ label, prompt }) => (
+            <CanvasSelectionActions {...actions} />
+          </div>
+          {suggestions.length > 0 && (
+            <div
+              role="group"
+              aria-label="AI 意图"
+              className="flex flex-wrap items-center gap-1 border-s border-border ps-1.5"
+            >
+              {suggestions.map(({ label, prompt }) => (
                 <Button
                   key={label}
                   type="button"
-                  variant="ghost"
                   size="xs"
-                  data-canvas-ai-trigger=""
+                  variant="ghost"
+                  disabled={
+                    composer.blocked ||
+                    composer.busy ||
+                    composer.aiConfigured === false
+                  }
                   className="bg-primary/5 text-primary hover:bg-primary/10"
-                  onClick={() => onDispatchIntent({ focus, prompt })}
+                  onClick={() => void onDispatchIntent?.({ focus, prompt })}
                 >
                   {label}
                 </Button>
-              ),
-            )}
+              ))}
+            </div>
+          )}
         </div>
       )}
+      <CanvasPromptForm
+        {...composer}
+        blocked={composer.blocked || (!!focus && !onDispatchIntent)}
+        placeholder={
+          focus
+            ? `围绕「${canvasSelectionLabel(graph, focus)}」提问或描述修改…`
+            : '描述业务变化或提问，AI 将辅助建模…'
+        }
+        onSubmit={
+          focus && onDispatchIntent
+            ? (prompt) => onDispatchIntent({ focus, prompt })
+            : composer.onSubmit
+        }
+      >
+        {onCloseAi && (
+          <Button
+            type="button"
+            size="xs"
+            variant="ghost"
+            aria-controls={panelId}
+            onClick={onCloseAi}
+          >
+            收起对话
+          </Button>
+        )}
+      </CanvasPromptForm>
     </section>
   );
 }

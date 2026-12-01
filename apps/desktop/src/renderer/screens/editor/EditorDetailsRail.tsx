@@ -43,13 +43,8 @@ export const EditorDetailsRail = ({
     rightRailCollapsed,
     returnToCanvas,
   } = surfaces;
-  const {
-    ai,
-    modelActionsBlocked,
-    patchReview,
-    openAnchored,
-    canvasAiSession,
-  } = modeling;
+  const { ai, modelActionsBlocked, patchReview, openAnchored, threadOpen } =
+    modeling;
   const { snapshot } = useDevOverlay();
   if (ledgerActive) return null;
   const inspector = (
@@ -125,9 +120,7 @@ export const EditorDetailsRail = ({
       badge={quickMutate && state.selection.kind !== 'none' ? '' : '只读'}
       collapsed={rightRailCollapsed}
       onReturnToCanvas={returnToCanvas}
-      returnOnEscape={
-        patchReview.review === null && canvasAiSession.kind === 'idle'
-      }
+      returnOnEscape={patchReview.review === null && !threadOpen}
     >
       {inspector}
     </InspectorShell>

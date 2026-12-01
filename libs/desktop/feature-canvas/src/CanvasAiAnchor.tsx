@@ -51,8 +51,20 @@ export const CanvasAiAnchor = ({
           field.focus({ preventScroll: true });
         }}
         onEscapeKeyDown={(event) => {
-          if (event.isComposing || event.keyCode === 229)
+          if (event.isComposing || event.keyCode === 229) {
             event.preventDefault();
+            return;
+          }
+          // Radix handles Escape on document capture, ahead of the input.
+          const field = event.target;
+          if (
+            field instanceof HTMLInputElement &&
+            field.hasAttribute('data-canvas-composer') &&
+            field.value
+          ) {
+            event.preventDefault();
+            field.blur();
+          }
         }}
         onInteractOutside={(event) => {
           if (

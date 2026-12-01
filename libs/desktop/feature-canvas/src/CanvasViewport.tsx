@@ -71,10 +71,8 @@ import {
 import { CanvasScopeLegendPill } from './CanvasScopeLegendPill';
 import { useDevOverlay } from './DevOverlayContext';
 import { longestSegmentMidpoint } from './edgeLabels';
-import {
-  CanvasStormingBar,
-  type CanvasStormingControls,
-} from './CanvasStormingBar';
+import { CanvasStormingBar } from './CanvasStormingBar';
+import type { CanvasComposerControls } from './CanvasPromptForm';
 import { ContextGroupNode, EntityNode } from './EntityNode';
 import { FulfillmentEdge } from './FulfillmentEdge';
 import {
@@ -152,8 +150,9 @@ interface CanvasViewportProps extends Omit<SelectionActionsProps, 'devMode'> {
   onOpenIssues?: (issues: readonly SensorIssue[]) => void;
   scope?: ContextScope | null;
   scopeGroups?: DomainGraphLayout['contextGroups'];
+  composer: CanvasComposerControls;
   aiSession?: CanvasAiControls;
-  onDispatchIntent?: (intent: CanvasAiIntent) => void;
+  onDispatchIntent?: (intent: CanvasAiIntent) => Promise<boolean>;
   /** Newly grown evidence to frame once the next layout is ready. */
   frameRequest?: readonly string[] | null;
   onFrameComplete?: () => void;
@@ -165,17 +164,10 @@ interface CanvasViewportProps extends Omit<SelectionActionsProps, 'devMode'> {
   onClearSelection: () => void;
 }
 
-export type CanvasAiControls =
-  | ({ kind: 'global' } & CanvasStormingControls & {
-        empty: boolean;
-        content?: ReactNode;
-      })
-  | {
-      kind: 'anchored';
-      focus: InquiryFocus;
-      onClose: () => void;
-      content: ReactNode;
-    };
+export type CanvasAiControls = {
+  onClose: () => void;
+  content: ReactNode;
+} & ({ kind: 'global' } | { kind: 'anchored'; focus: InquiryFocus });
 
 export type ZoomDirection = 'in' | 'out' | 'fit' | 'reset' | 'selection';
 
@@ -320,6 +312,7 @@ const CanvasSurface = ({
   scope = null,
   scopeGroups = layout.contextGroups,
   onScopeChange,
+  composer,
   aiSession,
   onViewLedger,
   frameRequest,
@@ -346,17 +339,7 @@ const CanvasSurface = ({
   const aiPanelId = useId();
   const anchored = aiSession?.kind === 'anchored' ? aiSession : null;
   const global = aiSession?.kind === 'global' ? aiSession : null;
-  const globalThreadRef = useRef<HTMLElement>(null);
-  const globalThreadOpen = !!global?.content;
-  const globalFocusToken = global?.focusToken;
-  useEffect(() => {
-    if (!globalThreadOpen) return;
-    const panel = globalThreadRef.current;
-    if (!panel) return;
-    (
-      panel.querySelector<HTMLElement>('textarea:not([disabled])') ?? panel
-    ).focus({ preventScroll: true });
-  }, [globalThreadOpen, globalFocusToken]);
+  const empty = document.entities.length === 0;
   const stepZoom = useCallback(
     (direction: 'in' | 'out', duration: number) =>
       direction === 'in' ? zoomIn({ duration }) : zoomOut({ duration }),
@@ -1171,22 +1154,6 @@ const CanvasSurface = ({
         </ReactFlow>
       </CanvasInteractionProvider>
 
-      {selection.kind !== 'none' &&
-        !flowHighlight &&
-        !overlay &&
-        global?.focusToken === undefined && (
-          <CanvasIntentBar
-            devMode={viewMode !== 'simplified'}
-            graph={graph}
-            selection={selection}
-            onQuickMutate={onQuickMutate}
-            onDispatchIntent={onDispatchIntent}
-            onViewLedger={onViewLedger}
-            aiOpen={anchored !== null}
-            panelId={aiPanelId}
-            onCloseAi={anchored?.onClose}
-          />
-        )}
       {anchored && (
         <CanvasAiAnchor
           id={aiPanelId}
@@ -1209,35 +1176,61 @@ const CanvasSurface = ({
           previewStep={previewFlowStep}
           onSelectStep={onSelectFlowStep}
           onClear={onClearFlow}
-          shortcuts={global?.focusToken === undefined && !anchored && !overlay}
+          shortcuts={!aiSession && !overlay}
         />
       )}
 
-      {global?.content ? (
-        <section
-          ref={globalThreadRef}
-          tabIndex={-1}
-          aria-label="画布 AI 对话"
-          data-canvas-ai="global"
-          data-canvas-control=""
-          data-evidence-capture-hide=""
-          className="absolute inset-x-3 top-2 z-40 mx-auto flex h-[min(25rem,calc(100%-1rem))] max-w-md flex-col overflow-hidden rounded-lg border border-border bg-surface shadow-hud"
-        >
-          <div className="flex justify-end border-b border-border px-2 py-1">
-            <Button
-              type="button"
-              variant="ghost"
-              size="xs"
-              onClick={global.onClose}
-            >
-              关闭
-            </Button>
+      {!flowHighlight && (
+        <>
+          {empty && !overlay && !global && <CanvasStormingBar {...composer} />}
+          <div className="pointer-events-none absolute inset-x-4 bottom-4 z-30 mx-auto flex max-h-[calc(100%-5rem)] max-w-[560px] flex-col gap-3">
+            {global && (
+              <section
+                aria-label="画布 AI 对话"
+                data-canvas-ai="global"
+                data-canvas-control=""
+                data-evidence-capture-hide=""
+                className="pointer-events-auto flex h-80 min-h-0 flex-col overflow-hidden rounded-lg border border-border bg-surface shadow-hud"
+              >
+                <div className="flex justify-end border-b border-border px-2 py-1">
+                  {overlay && composer.busy && (
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="xs"
+                      onClick={composer.onStop}
+                    >
+                      停止
+                    </Button>
+                  )}
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="xs"
+                    onClick={global.onClose}
+                  >
+                    关闭
+                  </Button>
+                </div>
+                {global.content}
+              </section>
+            )}
+            {!empty && !overlay && (
+              <CanvasIntentBar
+                composer={composer}
+                devMode={viewMode !== 'simplified'}
+                graph={graph}
+                selection={selection}
+                onQuickMutate={onQuickMutate}
+                onDispatchIntent={onDispatchIntent}
+                onViewLedger={onViewLedger}
+                panelId={aiPanelId}
+                onCloseAi={anchored?.onClose}
+              />
+            )}
           </div>
-          {global.content}
-        </section>
-      ) : global ? (
-        <CanvasStormingBar {...global} />
-      ) : null}
+        </>
+      )}
 
       <div className="pointer-events-none absolute inset-x-4 top-4 z-30 flex items-start justify-between gap-2">
         <CanvasScopeLegendPill

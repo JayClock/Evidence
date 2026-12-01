@@ -52,6 +52,7 @@ export const EditorCanvasStage = ({
     agent,
     patchReview,
     canvasAiSession,
+    threadOpen,
     modelActionsBlocked,
     clearFrame,
     submitGlobal,
@@ -62,9 +63,9 @@ export const EditorCanvasStage = ({
   const { accept: acceptPatch, revert: revertPatch } = patchReview;
   const activeGlobal =
     canvasAiSession.kind === 'global' ? canvasAiSession : null;
-  const empty = state.document.entities.length === 0;
   const thread = (focus: Parameters<typeof submitCanvasAi>[1]) => (
     <EvidenceAgentThread
+      showComposer={focus.kind !== 'canvas'}
       focus={focus}
       conversation={agent}
       sendDisabled={modelActionsBlocked}
@@ -81,30 +82,11 @@ export const EditorCanvasStage = ({
       onClose: closeCanvasAi,
       content: thread(canvasAiSession.focus),
     };
-  } else if (activeGlobal || empty) {
-    const reviewingAi = patchReview.review?.transactions[0].source === 'agent';
-    const hasReply = agent.messages.some(
-      (message) => message.role === 'assistant' && message.content.length > 0,
-    );
+  } else if (activeGlobal && threadOpen) {
     aiSession = {
       kind: 'global',
-      empty: activeGlobal?.empty ?? empty,
-      focusToken: activeGlobal?.focusToken,
-      busy: activeGlobal !== null && agent.running,
-      blocked: modelActionsBlocked,
-      error: activeGlobal?.error ?? agent.stopError,
-      aiConfigured: ai?.aiConfigured,
-      onConfigureAi: ai?.openSettings,
       onClose: closeCanvasAi,
-      onSubmit: submitGlobal,
-      onStop: () => void agent.stop(),
-      content:
-        activeGlobal &&
-        (activeGlobal.showThread ||
-          reviewingAi ||
-          (hasReply && !activeGlobal.error))
-          ? thread({ kind: 'canvas' })
-          : undefined,
+      content: thread({ kind: 'canvas' }),
     };
   }
   return (
@@ -157,7 +139,7 @@ export const EditorCanvasStage = ({
           focusedContractId={focusedContractId}
           onFoldContext={foldContext}
           onQuickMutate={quickMutate}
-          onDispatchIntent={modelActionsBlocked ? undefined : openAnchored}
+          onDispatchIntent={openAnchored}
           onViewLedger={() => surfaces.workspaceView.setSurface('ledger')}
           onInspect={() => {
             surfaces.expandRightRail();
@@ -187,6 +169,17 @@ export const EditorCanvasStage = ({
             />
           )}
           diagnostics={devMode ? diagnostics : undefined}
+          composer={{
+            busy: agent.running,
+            blocked: modelActionsBlocked,
+            error:
+              (canvasAiSession.kind !== 'idle' && canvasAiSession.error) ||
+              agent.stopError,
+            aiConfigured: ai?.aiConfigured,
+            onConfigureAi: ai?.openSettings,
+            onSubmit: submitGlobal,
+            onStop: () => void agent.stop(),
+          }}
           aiSession={aiSession}
           onOpenIssues={(issues) => {
             if (issues[0] === undefined) return;

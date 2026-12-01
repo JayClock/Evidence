@@ -47,6 +47,12 @@ import {
   longestSegmentMidpoint,
 } from './edgeLabels';
 
+const composer = {
+  busy: false,
+  blocked: false,
+  onSubmit: async () => true,
+  onStop: vi.fn(),
+};
 const document = createDesktopFixture();
 const graph = createDomainGraph(document);
 const layout = computeFulfillmentLayout(graph, 'standard');
@@ -84,6 +90,7 @@ const setup = (
     );
     return (
       <CanvasViewport
+        composer={composer}
         document={document}
         graph={graph}
         layout={layout}
@@ -162,7 +169,7 @@ afterEach(() => {
 });
 
 describe('CanvasViewport', () => {
-  it('adds both engineering intents to a confirmation with a derived field', () => {
+  it('prioritizes the derived-field intent within the two-chip limit', () => {
     const document = createDesktopFixture();
     const id = 'evidence.confirmation';
     const confirmation = document.entities.find((entity) => entity.id === id);
@@ -193,15 +200,17 @@ describe('CanvasViewport', () => {
       onDispatchIntent: vi.fn(),
     };
     const { rerender } = render(
-      <CanvasViewport {...props} viewMode="simplified" />,
+      <CanvasViewport composer={composer} {...props} viewMode="simplified" />,
     );
     const intents = within(screen.getByRole('group', { name: 'AI 意图' }));
     expect(intents.getByText('探索违约与变化点')).toBeVisible();
     expect(intents.queryByText('补齐关键数据来源')).toBeNull();
     expect(intents.queryByText('抽离领域计算器')).toBeNull();
-    rerender(<CanvasViewport {...props} viewMode="standard" />);
+    rerender(
+      <CanvasViewport composer={composer} {...props} viewMode="standard" />,
+    );
     expect(intents.getByText('探索违约与变化点')).toBeVisible();
-    expect(intents.getByText('补齐关键数据来源')).toBeVisible();
+    expect(intents.getAllByRole('button')).toHaveLength(2);
     fireEvent.click(intents.getByText('抽离领域计算器'));
     expect(props.onDispatchIntent).toHaveBeenCalledWith({
       focus: { kind: 'entities', nodeIds: [id] },
@@ -243,6 +252,7 @@ describe('CanvasViewport', () => {
           suspended={suspended}
         >
           <CanvasViewport
+            composer={composer}
             document={document}
             graph={graph}
             layout={layout}
@@ -288,7 +298,7 @@ describe('CanvasViewport', () => {
       within(actions.getByRole('group', { name: 'AI 意图' })).getAllByRole(
         'button',
       ),
-    ).toHaveLength(2);
+    ).toHaveLength(1);
     expect(
       within(actions.getByRole('group', { name: '直接编辑' })).queryByText(
         '角色化并反转依赖',
@@ -326,11 +336,14 @@ describe('CanvasViewport', () => {
       'aria-pressed',
       'true',
     );
-    fireEvent.click(
-      screen.getByRole('button', { name: '问 AI… 已选 2 个对象' }),
+    const input = screen.getByPlaceholderText(
+      '围绕「已选 2 个对象」提问或描述修改…',
     );
+    fireEvent.change(input, { target: { value: '核对这两个对象' } });
+    fireEvent.keyDown(input, { key: 'Enter' });
     expect(dispatch).toHaveBeenCalledWith(
       expect.objectContaining({
+        prompt: '核对这两个对象',
         focus: {
           kind: 'entities',
           nodeIds: ['evidence.request', 'evidence.confirmation'],
@@ -380,6 +393,7 @@ describe('CanvasViewport', () => {
       const [focused, setFocused] = useState(true);
       return (
         <CanvasViewport
+          composer={composer}
           document={doc}
           graph={graph}
           layout={layout}
@@ -566,6 +580,7 @@ describe('CanvasViewport', () => {
       const [step, setStep] = useState<number | null>(null);
       return (
         <CanvasViewport
+          composer={composer}
           graph={graph}
           document={doc}
           layout={layout}
@@ -1165,6 +1180,7 @@ describe('CanvasViewport', () => {
       );
       return (
         <CanvasViewport
+          composer={composer}
           graph={graph}
           document={document}
           projection={projection}
@@ -1398,11 +1414,15 @@ describe('CanvasViewport', () => {
     const nodeById = new Map(layout.nodeById);
     nodeById.delete('evidence.confirmation');
     const { container, rerender } = render(
-      <CanvasViewport {...props} layout={{ ...layout, nodeById }} />,
+      <CanvasViewport
+        composer={composer}
+        {...props}
+        layout={{ ...layout, nodeById }}
+      />,
     );
     expect(onFrameComplete).not.toHaveBeenCalled();
     const before = viewportTransform(container);
-    rerender(<CanvasViewport {...props} />);
+    rerender(<CanvasViewport composer={composer} {...props} />);
     await waitFor(() => expect(viewportTransform(container)).not.toBe(before));
     expect(onFrameComplete).toHaveBeenCalledOnce();
   });
@@ -1422,11 +1442,17 @@ describe('CanvasViewport', () => {
         onSelectEdge: vi.fn(),
         onClearSelection: vi.fn(),
       };
-      const { container, rerender } = render(<CanvasViewport {...props} />);
+      const { container, rerender } = render(
+        <CanvasViewport composer={composer} {...props} />,
+      );
       const before = viewportTransform(container);
 
       rerender(
-        <CanvasViewport {...props} focusRequest={{ nodeId, token: 1 }} />,
+        <CanvasViewport
+          composer={composer}
+          {...props}
+          focusRequest={{ nodeId, token: 1 }}
+        />,
       );
 
       await waitFor(() =>
@@ -1439,6 +1465,23 @@ describe('CanvasViewport', () => {
         ).toHaveTextContent('采购方企业扮演采购方');
     },
   );
+
+  it('collapses inline legend entries at the canvas breakpoint while keeping both tools accessible', () => {
+    const width = vi
+      .spyOn(HTMLElement.prototype, 'offsetWidth', 'get')
+      .mockReturnValue(680);
+    setup();
+    const legend = within(
+      screen.getByRole('complementary', { name: '业务图例' }),
+    );
+    expect(legend.getByText('参与元素')).toBeVisible();
+    width.mockReturnValue(679);
+    fireEvent(window, new Event('resize'));
+    expect(legend.queryByText('参与元素')).toBeNull();
+    expect(legend.getByRole('combobox', { name: '业务边界' })).toBeVisible();
+    expect(legend.getByRole('button', { name: '图例说明' })).toBeVisible();
+    expect(screen.getByRole('button', { name: /缩放/ })).toBeVisible();
+  });
 
   it('keeps the radar collapsed until it is asked for', () => {
     setup({
@@ -1461,6 +1504,7 @@ describe('CanvasViewport', () => {
   it('lets the island change the paper the model sits on', () => {
     const Harness = () => (
       <CanvasViewport
+        composer={composer}
         document={document}
         graph={graph}
         layout={layout}
@@ -1507,12 +1551,13 @@ describe('CanvasViewport', () => {
       onClearSelection: vi.fn(),
     };
     const { container, rerender } = render(
-      <CanvasViewport {...props} zoomCommand={null} />,
+      <CanvasViewport composer={composer} {...props} zoomCommand={null} />,
     );
     const before = viewportTransform(container);
 
     rerender(
       <CanvasViewport
+        composer={composer}
         {...props}
         zoomCommand={{ direction: 'selection', token: 1 }}
       />,
@@ -1610,11 +1655,14 @@ describe('CanvasViewport', () => {
       onSelectEdge: vi.fn(),
       onClearSelection: vi.fn(),
     };
-    const { container, rerender } = render(<CanvasViewport {...props} />);
+    const { container, rerender } = render(
+      <CanvasViewport composer={composer} {...props} />,
+    );
 
     act(() => {
       rerender(
         <CanvasViewport
+          composer={composer}
           {...props}
           zoomCommand={{ direction: 'in', token: 1 }}
         />,
@@ -1624,6 +1672,7 @@ describe('CanvasViewport', () => {
 
     rerender(
       <CanvasViewport
+        composer={composer}
         {...props}
         layout={{ ...layout }}
         zoomCommand={{ direction: 'in', token: 1 }}

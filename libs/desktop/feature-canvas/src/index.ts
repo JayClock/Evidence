@@ -1,3 +1,4 @@
+export type { CanvasComposerControls } from './CanvasPromptForm.js';
 export { CanvasSelectionActions } from './CanvasIntentBar.js';
 export type { FlowPlaybackControls } from './FlowActiveBanner.js';
 export {

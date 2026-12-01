@@ -11,7 +11,7 @@ const setup = (
     redo: vi.fn(),
     flush: vi.fn(),
     openCommandPalette: vi.fn(),
-    openCanvasAi: vi.fn(),
+    focusComposer: vi.fn(),
     clearSelection: vi.fn(),
     zoomIn: vi.fn(),
     zoomOut: vi.fn(),
@@ -118,22 +118,22 @@ describe('useEditorShortcuts', () => {
 
     fireEvent.keyDown(window, { key: 'k', metaKey: true });
     expect(handlers.openCommandPalette).toHaveBeenCalledOnce();
-    expect(handlers.openCanvasAi).not.toHaveBeenCalled();
+    expect(handlers.focusComposer).not.toHaveBeenCalled();
     fireEvent.keyDown(window, { key: 'K', ctrlKey: true, shiftKey: true });
 
-    expect(handlers.openCanvasAi).toHaveBeenCalledOnce();
+    expect(handlers.focusComposer).toHaveBeenCalledOnce();
     expect(handlers.openCommandPalette).toHaveBeenCalledOnce();
   });
 
-  it('opens the selection capsule with / and leaves slash to text editors', () => {
-    const openSelectionAi = vi.fn();
-    setup({ openSelectionAi });
+  it('focuses the canvas composer with / and leaves slash to text editors', () => {
+    const focusComposer = vi.fn();
+    setup({ focusComposer });
     render(<input aria-label="名称" />);
     fireEvent.keyDown(screen.getByRole('textbox'), { key: '/' });
     fireEvent.keyDown(window, { key: '/', isComposing: true });
-    expect(openSelectionAi).not.toHaveBeenCalled();
+    expect(focusComposer).not.toHaveBeenCalled();
     fireEvent.keyDown(window, { key: '/' });
-    expect(openSelectionAi).toHaveBeenCalledOnce();
+    expect(focusComposer).toHaveBeenCalledOnce();
   });
 
   it('exposes the gate and navigation chords the palette prints', () => {

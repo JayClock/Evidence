@@ -1,6 +1,5 @@
 import {
   canvasContextFor,
-  focusOfSelection,
   matchesCanvasFocus,
   type AgentTurnFocus,
   type InquiryFocus,
@@ -24,13 +23,14 @@ export type CanvasAiMode =
   | { readonly kind: 'idle' }
   | {
       readonly kind: 'global';
-      readonly focusToken: number;
-      readonly empty: boolean;
       readonly error: string | null;
       readonly frameAddedIds: readonly string[] | null;
-      readonly showThread: boolean;
     }
-  | { readonly kind: 'anchored'; readonly focus: InquiryFocus };
+  | {
+      readonly kind: 'anchored';
+      readonly focus: InquiryFocus;
+      readonly error: string | null;
+    };
 
 const idle = { kind: 'idle' } as const;
 const canvasFocus = { kind: 'canvas' } as const;
@@ -46,6 +46,7 @@ export const useEditorModeling = (
   const {
     workspaceView: { returnToGraph },
     ledgerActive,
+    canvasStageRef,
     selectedFlowId,
     layout: { isDeliveryOpen, closeDelivery },
     clearFlow,
@@ -55,7 +56,7 @@ export const useEditorModeling = (
   } = surfaces;
   const ai = useAiConfiguration();
   const [mode, setMode] = useState<CanvasAiMode>(idle);
-  const focusToken = useRef(0);
+  const [composerFocusToken, setComposerFocusToken] = useState(0);
   const returnFocus = useRef<HTMLElement | null>(null);
   const patchReview = usePatchReview(session);
   const liveModel = useLiveModelBridge(
@@ -90,6 +91,11 @@ export const useEditorModeling = (
     !matchesCanvasFocus(mode.focus, selection) &&
     !(retainThread && anchorDeleted);
   const canvasAiSession = !allowConversation || anchorMissing ? idle : mode;
+
+  const threadOpen =
+    canvasAiSession.kind === 'anchored' ||
+    (canvasAiSession.kind === 'global' &&
+      (state.document.entities.length > 0 || retainThread));
 
   useEffect(() => {
     if (mode !== canvasAiSession) {
@@ -131,23 +137,21 @@ export const useEditorModeling = (
     returnToCanvas();
   }, [returnToCanvas]);
 
-  const openGlobal = useCallback(() => {
-    if (!canStartAiTurn()) return;
-    prepareCanvas();
-    if (mode.kind === 'global') {
-      setMode({ ...mode, focusToken: ++focusToken.current });
+  const focusComposer = useCallback(() => {
+    if (session.getPendingReview()) {
+      allowModelAction();
       return;
     }
-    reset();
-    setMode({
-      kind: 'global',
-      focusToken: ++focusToken.current,
-      empty: session.getDocument().entities.length === 0,
-      error: null,
-      frameAddedIds: null,
-      showThread: false,
-    });
-  }, [canStartAiTurn, prepareCanvas, mode, reset, session]);
+    prepareCanvas();
+    setComposerFocusToken((token) => token + 1);
+  }, [allowModelAction, prepareCanvas, session]);
+
+  useEffect(() => {
+    if (composerFocusToken)
+      canvasStageRef.current
+        ?.querySelector<HTMLElement>('[data-canvas-composer]')
+        ?.focus({ preventScroll: true });
+  }, [canvasStageRef, composerFocusToken]);
 
   const submitCanvasAi = useCallback(
     async (text: string, focus: AgentTurnFocus) => {
@@ -162,17 +166,12 @@ export const useEditorModeling = (
 
   const submitGlobal = async (text: string): Promise<boolean> => {
     if (!canStartAiTurn() || ai?.aiConfigured === false) return false;
-    const turn =
-      mode.kind === 'global'
-        ? { ...mode, error: null, frameAddedIds: null }
-        : {
-            kind: 'global' as const,
-            focusToken: ++focusToken.current,
-            empty: true,
-            error: null,
-            frameAddedIds: null,
-            showThread: false,
-          };
+    const empty = session.getDocument().entities.length === 0;
+    const turn = {
+      kind: 'global' as const,
+      error: null,
+      frameAddedIds: null,
+    };
     if (mode.kind !== 'global') {
       prepareCanvas();
       reset();
@@ -180,7 +179,7 @@ export const useEditorModeling = (
     setMode(turn);
     setSelectedScope(null);
     const result = await submitCanvasAi(
-      turn.empty ? sketchPrompt + text : text,
+      empty ? sketchPrompt + text : text,
       canvasFocus,
     );
     const pending = session.getPendingReview();
@@ -193,35 +192,38 @@ export const useEditorModeling = (
         .map(({ id }) => id) ?? [];
     const error = !result.success
       ? result.error
-      : turn.empty && added.length === 0
+      : empty && added.length === 0
         ? '未生成新凭证，请补充可识别的业务记录后再试。'
         : null;
     setMode((current) =>
-      current.kind === 'global' && current.focusToken === turn.focusToken
+      current === turn
         ? {
             ...current,
             error,
             frameAddedIds: added.length ? added : null,
-            showThread: pending !== null,
           }
         : current,
     );
     return error === null;
   };
 
-  const openAnchored = ({ focus, prompt, readOnly }: CanvasAiIntent) => {
-    if (!canStartAiTurn()) return;
+  const openAnchored = async ({
+    focus,
+    prompt,
+    readOnly,
+  }: CanvasAiIntent): Promise<boolean> => {
+    if (!canStartAiTurn()) return false;
     const graph = session.getGraph();
     if (focus.kind === 'entities') {
       if (
         !focus.nodeIds.length ||
         focus.nodeIds.some((id) => !graph.getEntity(id))
       )
-        return;
+        return false;
       if (!matchesCanvasFocus(focus, session.getSelection()))
         session.selectNodes(focus.nodeIds);
     } else {
-      if (!graph.getRelationship(focus.edgeId)) return;
+      if (!graph.getRelationship(focus.edgeId)) return false;
       session.selectEdge(focus.edgeId);
     }
     prepareCanvas();
@@ -231,20 +233,18 @@ export const useEditorModeling = (
     )
       reset();
     const pinned = { ...focus, inquiry: 'trace' as const };
-    setMode({ kind: 'anchored', focus: pinned });
-    if (prompt)
-      void submitCanvasAi(prompt, {
-        ...pinned,
-        ...(readOnly && { readOnly: true }),
-      });
-  };
-
-  const openCanvasAi = () => {
-    const focus = ledgerActive
-      ? null
-      : focusOfSelection(session.getSelection());
-    if (focus) openAnchored({ focus });
-    else openGlobal();
+    const turn = { kind: 'anchored' as const, focus: pinned, error: null };
+    setMode(turn);
+    if (!prompt) return true;
+    const result = await submitCanvasAi(prompt, {
+      ...pinned,
+      ...(readOnly && { readOnly: true }),
+    });
+    if (!result.success)
+      setMode((current) =>
+        current === turn ? { ...turn, error: result.error } : current,
+      );
+    return result.success;
   };
   const clearFrame = useCallback(
     () =>
@@ -271,8 +271,8 @@ export const useEditorModeling = (
     patchReview,
     modelActionsBlocked,
     canvasAiSession,
-    openCanvasAi,
-    openGlobal,
+    threadOpen,
+    focusComposer,
     openAnchored,
     closeCanvasAi,
     submitGlobal,

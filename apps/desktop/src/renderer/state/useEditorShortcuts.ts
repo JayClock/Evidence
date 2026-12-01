@@ -5,8 +5,7 @@ interface ShortcutHandlers {
   flush: () => void;
   /** Opens commands and business-object search (Mod+K). */
   openCommandPalette?: () => void;
-  openCanvasAi?: () => void;
-  openSelectionAi?: () => void;
+  focusComposer?: () => void;
   closeCanvasAi?: () => void;
   /** Re-runs the AST gate and the sensors. */
   rerunSensors?: () => void;
@@ -82,10 +81,10 @@ export const useEditorShortcuts = (handlers: ShortcutHandlers): void => {
         !typing &&
         dialog === null &&
         key === '/' &&
-        handlers.openSelectionAi
+        handlers.focusComposer
       ) {
         event.preventDefault();
-        if (!event.repeat) handlers.openSelectionAi();
+        if (!event.repeat) handlers.focusComposer();
         return;
       }
       if (
@@ -96,7 +95,7 @@ export const useEditorShortcuts = (handlers: ShortcutHandlers): void => {
           (event.shiftKey && dialog.hasAttribute('data-canvas-ai')))
       ) {
         const action = event.shiftKey
-          ? handlers.openCanvasAi
+          ? handlers.focusComposer
           : handlers.openCommandPalette;
         if (action !== undefined) {
           event.preventDefault();
@@ -176,6 +175,19 @@ export const useEditorShortcuts = (handlers: ShortcutHandlers): void => {
       ) {
         event.preventDefault();
         handlers.closeCanvasAi();
+        return;
+      }
+
+      if (
+        event.key === 'Escape' &&
+        event.target instanceof HTMLElement &&
+        event.target.hasAttribute('data-canvas-composer')
+      ) {
+        event.preventDefault();
+        event.target
+          .closest<HTMLElement>('[data-region="canvas-stage"]')
+          ?.focus({ preventScroll: true });
+        handlers.clearSelection();
         return;
       }
 

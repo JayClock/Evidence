@@ -80,7 +80,7 @@ describe('Pi model onboarding integration', () => {
     fireEvent.change(screen.getByLabelText('业务场景'), {
       target: { value: '澄清付款条件' },
     });
-    fireEvent.click(screen.getByRole('button', { name: '提交画布指令' }));
+    fireEvent.click(screen.getByRole('button', { name: '发送' }));
     await waitFor(() => expect(api.calls.prompt).toHaveLength(1));
     expect(api.calls.open).toHaveLength(1);
     expect(api.calls.persistence).toEqual([]);
