@@ -8,7 +8,7 @@ const examples = join(root, 'examples');
 const entityPath = '.evidence/model/entities';
 const counts = new Map([
   ['column-subscription', 20],
-  ['commodity-rfp', 13],
+  ['commodity-rfp', 24],
   ['home-renovation', 15],
   ['sprint-delivery', 11],
   ['video-vip-membership', 15],

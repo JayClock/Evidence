@@ -187,7 +187,23 @@ it('credits a subscription with the originating transfer receipt and closes the 
 });
 
 it('signs commodity orders directly and from a quotation while keeping the total server-derived', async () => {
-  const { snapshot, flow } = await loadExample('commodity-rfp');
+  const { document, snapshot, flow } = await loadExample('commodity-rfp');
+  for (const [kind, sourceRef, targetRef] of [
+    ['references', 'proposal.quotation', 'role.price-calculator'],
+    ['plays_role', 'thing.pricing-engine', 'role.price-calculator'],
+    ['references', 'confirmation.payment', 'role.payment-proof'],
+    ['plays_role', 'role.express-payment', 'role.payment-proof'],
+    ['references', 'evidence.dispatch-note', 'role.warehouse'],
+    ['references', 'evidence.electronic-invoice', 'role.tax-invoicing'],
+  ]) {
+    expect(document.relationships).toContainEqual(
+      expect.objectContaining({ kind, sourceRef, targetRef }),
+    );
+  }
+  expect(snapshot.openapi.paths['/dispatch-notes/{noteId}']?.get).toBeDefined();
+  expect(
+    snapshot.openapi.paths['/electronic-invoices/{invoiceId}']?.get,
+  ).toBeDefined();
   for (const [id, path, total] of [
     ['direct-order', '/commodity-orders', 4500],
     [
@@ -209,11 +225,27 @@ it('signs commodity orders directly and from a quotation while keeping the total
       status: 422,
       inputs: { total_amount_minor: 1 },
     });
-    expect(order.steps.at(-1)?.assertions['$["delivered_quantity"]']).toBe(
-      sign.inputs.quantity,
+    expect(step(order, `${id}#pay`).assertions['$["payment_proof_id"]']).toBe(
+      `${id}-payment-trace`,
     );
+    expect(step(order, `${id}#deliver`).assertions).toMatchObject({
+      '$["delivered_quantity"]': sign.inputs.quantity,
+      '$["dispatch_note_id"]': `${id}-dispatch-note`,
+    });
+    const issued = step(order, `${id}#issued`);
+    expect(issued.actingRoleRef).toBe('role.tax-invoicing');
+    expect(issued.inputs).not.toHaveProperty('invoiced_minor');
+    expect(issued.assertions).toMatchObject({
+      '$["invoice_number"]': `${id}-invoice`,
+      '$["invoiced_minor"]': total,
+    });
   }
   const quoted = flow('order-from-quotation');
+  expect(
+    step(quoted, 'order-from-quotation#quote').assertions[
+      '$["quoted_total_minor"]'
+    ],
+  ).toBe(15000);
   expect(
     step(quoted, 'order-from-quotation#inquire').assertions['$["expired_at"]'],
   ).toBe('2026-07-05T09:00:00Z');

@@ -28,7 +28,7 @@ function fixture(t) {
   };
   for (const [name, count] of [
     ['column-subscription', 20],
-    ['commodity-rfp', 13],
+    ['commodity-rfp', 24],
     ['home-renovation', 15],
     ['sprint-delivery', 11],
     ['video-vip-membership', 15],
@@ -50,7 +50,7 @@ test('checks all seven teaching workspaces and supports selecting a single works
   const { run } = fixture(t);
   const result = run();
   assert.equal(result.status, 0, result.stderr);
-  assert.equal(result.stdout, 'PASS: 113 entities verified\n');
+  assert.equal(result.stdout, 'PASS: 124 entities verified\n');
   assert.equal(result.stderr, '');
   const scoped = run('--workspace', 'examples/column-subscription');
   assert.equal(scoped.status, 0, scoped.stderr);
@@ -70,7 +70,7 @@ test('fails on format, forbidden terms, invalid JSON and missing entity files', 
   const { status, stdout, stderr } = run('--workspace', `examples/${name}`);
   assert.equal(status, 1);
   assert.equal(stdout, '');
-  assert.match(stderr, /expected 13 entity files, found 12/);
+  assert.match(stderr, /expected 24 entity files, found 23/);
   assert.match(stderr, /1\.json#label: expected .* "buyer"/);
   assert.match(stderr, /2\.json#label: forbidden metamodel term "角色"/);
   assert.match(stderr, /3\.json#label: forbidden metamodel term "cOnTeXt"/);
@@ -86,7 +86,7 @@ test('warns on non-standard acronym casing without blocking a valid label', (t) 
     'examples/commodity-rfp',
   );
   assert.equal(status, 0);
-  assert.equal(stdout, 'PASS: 13 entities verified\n');
+  assert.equal(stdout, 'PASS: 24 entities verified\n');
   assert.match(stderr, /WARNING: non-standard acronym casing/);
   assert.match(stderr, /1\.json#label.*rfp → RFP/);
 });
