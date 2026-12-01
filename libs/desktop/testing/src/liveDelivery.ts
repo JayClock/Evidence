@@ -233,7 +233,7 @@ export function flowReviewPreview(): LiveDeliveryPreview {
       },
       {
         storyId: 'denied',
-        title: '退款窗口已关闭',
+        title: '退款时效已过',
         kind: 'negative',
         forkedFrom: { storyId: 'late', stepId: '1' },
         forkSequence: 3,

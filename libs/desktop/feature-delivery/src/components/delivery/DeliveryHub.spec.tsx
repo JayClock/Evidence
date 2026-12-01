@@ -122,7 +122,7 @@ describe('DeliveryHub', () => {
     const switcher = () =>
       within(screen.getByRole('group', { name: '审核业务流' }));
     expect(
-      switcher().getByRole('button', { name: '退款窗口已关闭', pressed: true }),
+      switcher().getByRole('button', { name: '退款时效已过', pressed: true }),
     ).toBeVisible();
     fireEvent.click(screen.getByRole('button', { name: /#4.*负向拒绝 · 409/ }));
     const jump = (target: RegExp) => {
@@ -134,7 +134,7 @@ describe('DeliveryHub', () => {
     };
     jump(/POST \/refund\s*发起退款/);
     expect(
-      switcher().getByRole('button', { name: '退款窗口已关闭', pressed: true }),
+      switcher().getByRole('button', { name: '退款时效已过', pressed: true }),
     ).toBeVisible();
     expect(screen.getByRole('heading', { name: '发起退款' })).toBeVisible();
     expect(

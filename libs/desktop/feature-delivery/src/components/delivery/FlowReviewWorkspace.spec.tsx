@@ -59,14 +59,14 @@ it('follows each story visit to its own wire example, including equal step IDs i
   fireEvent.click(
     within(inspector().getByRole('group', { name: '所属业务流' })).getByRole(
       'button',
-      { name: /退款窗口已关闭 · 负向拒绝/ },
+      { name: /退款时效已过 · 负向拒绝/ },
     ),
   );
   expect(
-    stories.getByRole('button', { name: '退款窗口已关闭' }),
+    stories.getByRole('button', { name: '退款时效已过' }),
   ).toHaveAttribute('aria-pressed', 'true');
   const denied = within(
-    spine.getByRole('list', { name: '退款窗口已关闭的 API 步骤' }),
+    spine.getByRole('list', { name: '退款时效已过的 API 步骤' }),
   );
   expect(
     denied.getAllByRole('button').map((b) => b.textContent?.match(/#\d+/)?.[0]),
