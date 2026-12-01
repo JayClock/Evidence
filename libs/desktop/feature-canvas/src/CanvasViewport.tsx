@@ -2,7 +2,6 @@
 // travel with the component, not with the app that happens to host it.
 import '@xyflow/react/dist/style.css';
 
-import { Radar } from 'lucide-react';
 import { Button, TooltipProvider } from '@evidence-poc/desktop-ui-kit';
 
 import {
@@ -69,7 +68,7 @@ import {
   CanvasIntentBar,
   type SelectionActionsProps,
 } from './CanvasIntentBar';
-import { BusinessLegend } from './BusinessLegend';
+import { CanvasScopeLegendPill } from './CanvasScopeLegendPill';
 import { useDevOverlay } from './DevOverlayContext';
 import { longestSegmentMidpoint } from './edgeLabels';
 import {
@@ -84,7 +83,6 @@ import {
 } from './FlowActiveBanner';
 import { StoryCalloutOverlay } from './StoryCalloutOverlay';
 import { useStoryCalloutPlacement } from './useStoryCalloutPlacement';
-import { ScopeFilterControl } from './ScopeFilterControl';
 import { summarizeCards } from './cardSummary';
 import { entityColor } from './colors';
 import {
@@ -369,7 +367,6 @@ const CanvasSurface = ({
   );
   const viewportWidth = useStore((state) => state.width);
   const viewportHeight = useStore((state) => state.height);
-  const narrowToolbar = hud !== undefined && viewportWidth < 560;
   const [hoveredEdgeId, setHoveredEdgeId] = useState<string | null>(null);
   const [grid, setGrid] = useState<CanvasGridStyle>('dots');
   // The radar is collapsed until asked for: a minimap over a 40-node board is
@@ -1031,7 +1028,7 @@ const CanvasSurface = ({
   return (
     <div
       ref={canvasRef}
-      className="relative h-full w-full min-h-0 min-w-0 flex-1 overflow-hidden bg-background"
+      className="@container/canvas relative h-full w-full min-h-0 min-w-0 flex-1 overflow-hidden bg-background"
       data-region="canvas-viewport"
       data-canvas-mode={viewMode}
       data-dev-overlay={snapshot !== null}
@@ -1159,7 +1156,7 @@ const CanvasSurface = ({
               zoomable
               position="top-right"
               ariaLabel="画布雷达"
-              style={{ width: 176, height: 120, marginTop: 30 }}
+              style={{ width: 176, height: 120, marginTop: 48 }}
               nodeColor={(node) => {
                 const entity = entityOfFlowNode(node);
 
@@ -1216,19 +1213,6 @@ const CanvasSurface = ({
         />
       )}
 
-      {onScopeChange ? (
-        <ScopeFilterControl
-          contextGroups={scopeGroups}
-          selectedScope={scope?.contextId ?? null}
-          onScopeChange={onScopeChange}
-        />
-      ) : null}
-
-      <BusinessLegend
-        viewMode={viewMode}
-        onFocusEdge={onFocusArchitectureEdge}
-      />
-
       {global?.content ? (
         <section
           ref={globalThreadRef}
@@ -1255,40 +1239,35 @@ const CanvasSurface = ({
         <CanvasStormingBar {...global} />
       ) : null}
 
-      {/* The radar is a pill until it is asked for. */}
-      <button
-        type="button"
-        data-canvas-control=""
-        data-evidence-capture-hide=""
-        aria-label={minimapOpen ? '收起画布雷达' : '展开画布雷达'}
-        aria-pressed={minimapOpen}
-        onClick={() => setMinimapOpen((current) => !current)}
-        className="absolute right-4 z-30 flex items-center gap-1 rounded-full border border-border bg-surface/95 px-2 py-0.5 text-[10px] text-muted-foreground shadow-sm transition-colors hover:text-foreground"
-        style={{ top: narrowToolbar ? 56 : 8 }}
-      >
-        <Radar aria-hidden="true" className="size-3" />
-        雷达
-      </button>
-
-      {hud === undefined ? null : (
-        <div
-          data-canvas-control=""
-          data-evidence-capture-hide=""
-          className="pointer-events-none absolute inset-x-5 top-4 z-30 flex items-start"
-        >
-          {hud({
-            zoom,
-            zoomIn: () => void stepZoom('in', reducedMotion() ? 0 : 120),
-            zoomOut: () => void stepZoom('out', reducedMotion() ? 0 : 120),
-            resetZoom: () => resetZoom(reducedMotion() ? 0 : 120),
-            fitToContent,
-            grid,
-            onGridChange: setGrid,
-            minimapOpen,
-            onToggleMinimap: () => setMinimapOpen((current) => !current),
-          })}
-        </div>
-      )}
+      <div className="pointer-events-none absolute inset-x-4 top-4 z-30 flex items-start justify-between gap-2">
+        <CanvasScopeLegendPill
+          compact={viewportWidth < 680}
+          contextGroups={scopeGroups}
+          selectedScope={scope?.contextId ?? null}
+          onScopeChange={onScopeChange}
+          viewMode={viewMode}
+          onFocusEdge={onFocusArchitectureEdge}
+        />
+        {hud && (
+          <div
+            data-canvas-control=""
+            data-evidence-capture-hide=""
+            className="pointer-events-auto shrink-0"
+          >
+            {hud({
+              zoom,
+              zoomIn: () => void stepZoom('in', reducedMotion() ? 0 : 120),
+              zoomOut: () => void stepZoom('out', reducedMotion() ? 0 : 120),
+              resetZoom: () => resetZoom(reducedMotion() ? 0 : 120),
+              fitToContent,
+              grid,
+              onGridChange: setGrid,
+              minimapOpen,
+              onToggleMinimap: () => setMinimapOpen((current) => !current),
+            })}
+          </div>
+        )}
+      </div>
     </div>
   );
 };

@@ -12,9 +12,8 @@ export type { CanvasViewMode } from '@evidence-poc/evidence-canvas-interaction';
 export { EntityNode, ContextGroupNode } from './EntityNode.js';
 export { FulfillmentEdge } from './FulfillmentEdge.js';
 export { NodeCard } from './NodeCard.js';
-export { BusinessLegend } from './BusinessLegend.js';
+export { CanvasScopeLegendPill } from './CanvasScopeLegendPill.js';
 export { DiagnosticMarkers } from './DiagnosticMarkers.js';
-export { ScopeFilterControl } from './ScopeFilterControl.js';
 export {
   CATEGORY_COLORS,
   CATEGORY_TOKENS,

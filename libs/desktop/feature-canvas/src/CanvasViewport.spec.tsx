@@ -1243,7 +1243,7 @@ describe('CanvasViewport', () => {
   it('dims unrelated objects when the stage is scoped to one Context', () => {
     const { container, onSelect } = setup();
 
-    chooseOption(screen.getByLabelText('聚焦范围'), /商品采购/);
+    chooseOption(screen.getByLabelText('业务边界'), /商品采购/);
 
     const outside = container.querySelector(
       '[data-node-id="thing.inventory"]',
@@ -1263,14 +1263,14 @@ describe('CanvasViewport', () => {
     const { container } = setup();
     const before = viewportTransform(container);
 
-    chooseOption(screen.getByLabelText('聚焦范围'), /商品采购/);
+    chooseOption(screen.getByLabelText('业务边界'), /商品采购/);
 
     // React Flow owns the transform; the fit maths still comes from the
     // interaction library, so a scoped stage must not keep the old framing.
     await waitFor(() => expect(viewportTransform(container)).not.toBe(before));
     const scoped = viewportTransform(container);
 
-    chooseOption(screen.getByLabelText('聚焦范围'), '全部业务边界（全景）');
+    chooseOption(screen.getByLabelText('业务边界'), '全部');
     await waitFor(() => expect(viewportTransform(container)).not.toBe(scoped));
   });
 
@@ -1441,20 +1441,21 @@ describe('CanvasViewport', () => {
   );
 
   it('keeps the radar collapsed until it is asked for', () => {
-    setup();
-
-    expect(
-      window.document.querySelector('[data-testid="rf__minimap"]'),
-    ).toBeNull();
-
-    fireEvent.click(screen.getByRole('button', { name: '展开画布雷达' }));
-
-    expect(
-      window.document.querySelector('[data-testid="rf__minimap"]'),
-    ).not.toBeNull();
-    expect(
-      screen.getByRole('button', { name: '收起画布雷达' }),
-    ).toHaveAttribute('aria-pressed', 'true');
+    setup({
+      hud: ({ minimapOpen, onToggleMinimap }) => (
+        <button onClick={onToggleMinimap}>
+          {minimapOpen ? '收起' : '展开'}
+        </button>
+      ),
+    });
+    expect(screen.queryByTestId('rf__minimap')).toBeNull();
+    expect(screen.queryByRole('button', { name: '展开画布雷达' })).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: '展开' }));
+    expect(screen.getByTestId('rf__minimap')).toHaveStyle({
+      marginTop: '48px',
+    });
+    fireEvent.click(screen.getByRole('button', { name: '收起' }));
+    expect(screen.queryByTestId('rf__minimap')).toBeNull();
   });
 
   it('lets the island change the paper the model sits on', () => {

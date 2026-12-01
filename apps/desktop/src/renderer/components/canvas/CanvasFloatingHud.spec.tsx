@@ -3,7 +3,7 @@ import { describe, expect, it, vi } from 'vitest';
 
 import { CanvasFloatingHud } from './CanvasFloatingHud';
 
-const setup = (devMode = false) => {
+const setup = (devMode = false, minimapOpen = false) => {
   const handlers = {
     onClearSelection: vi.fn(),
     zoomIn: vi.fn(),
@@ -11,6 +11,7 @@ const setup = (devMode = false) => {
     resetZoom: vi.fn(),
     fitToContent: vi.fn(),
     onGridChange: vi.fn(),
+    onToggleMinimap: vi.fn(),
   };
 
   render(
@@ -20,8 +21,7 @@ const setup = (devMode = false) => {
       hasSelection
       zoom={0.75}
       grid="dots"
-      minimapOpen={false}
-      onToggleMinimap={vi.fn()}
+      minimapOpen={minimapOpen}
     />,
   );
   return handlers;
@@ -54,6 +54,22 @@ describe('CanvasFloatingHud', () => {
     fireEvent.click(screen.getByRole('menuitem', { name: '清除选择' }));
     expect(handlers.onClearSelection).toHaveBeenCalled();
   });
+
+  it.each([false, true])(
+    'toggles the radar from the menu when open is %s',
+    (open) => {
+      const handlers = setup(false, open);
+      fireEvent.keyDown(screen.getByRole('button', { name: '更多画布工具' }), {
+        key: 'ArrowDown',
+      });
+      fireEvent.click(
+        screen.getByRole('menuitem', {
+          name: open ? '收起画布雷达' : '展开画布雷达',
+        }),
+      );
+      expect(handlers.onToggleMinimap).toHaveBeenCalledOnce();
+    },
+  );
 
   it('indicates engineering mode in the viewport toolbar', () => {
     setup(true);

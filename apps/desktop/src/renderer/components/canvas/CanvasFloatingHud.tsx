@@ -38,6 +38,8 @@ export const CanvasFloatingHud = ({
   fitToContent,
   grid,
   onGridChange,
+  minimapOpen,
+  onToggleMinimap,
 }: CanvasFloatingHudProps) => {
   return (
     <div
@@ -80,7 +82,7 @@ export const CanvasFloatingHud = ({
         onClick={fitToContent}
       >
         <Maximize2 aria-hidden="true" />
-        适应画布
+        <span className="@max-[460px]/canvas:sr-only">适应画布</span>
       </Button>
       <Separator orientation="vertical" className="mx-1 max-h-4" />
       {devMode && <Badge variant="info">工程透视</Badge>}
@@ -112,6 +114,9 @@ export const CanvasFloatingHud = ({
           </DropdownMenuRadioGroup>
           <DropdownMenuSeparator />
           <DropdownMenuGroup>
+            <DropdownMenuItem onSelect={onToggleMinimap}>
+              {minimapOpen ? '收起画布雷达' : '展开画布雷达'}
+            </DropdownMenuItem>
             <DropdownMenuItem
               disabled={!hasSelection}
               onSelect={onClearSelection}

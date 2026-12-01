@@ -93,7 +93,9 @@ export function EvolutionSummary({
   const warningCount = `未隔离直连 ${exposedCouplingCount}`;
 
   return (
-    <div className="flex flex-wrap items-center gap-1 border-t border-border px-3 py-1 text-secondary-foreground">
+    <div className="flex shrink-0 items-center gap-1 text-secondary-foreground">
+      <span>服务 {snapshot.summary.serviceCount}</span>
+      <span aria-hidden="true">·</span>
       <span>已隔离 {isolatedSocketCount}</span>
       <span aria-hidden="true">·</span>
       {exposedCouplingCount > 0 && onFocusEdge ? (

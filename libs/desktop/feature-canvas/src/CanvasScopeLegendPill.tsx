@@ -1,5 +1,17 @@
-import { useId, useState } from 'react';
-import type { CanvasViewMode } from '@evidence-poc/evidence-canvas-interaction';
+import { useId } from 'react';
+import {
+  Button,
+  Popover,
+  PopoverContent,
+  PopoverTrigger,
+  SelectField,
+  SelectItem,
+  Separator,
+} from '@evidence-poc/desktop-ui-kit';
+import type {
+  CanvasViewMode,
+  ContextLayoutGroup,
+} from '@evidence-poc/evidence-canvas-interaction';
 import { useDevOverlay } from './DevOverlayContext';
 import { ArchitectureLegend, EvolutionSummary } from './ArchitectureLegend';
 
@@ -28,89 +40,108 @@ const relationshipEntries = [
   },
 ];
 
-const STORAGE_KEY = 'evidence.canvas.legend.expanded';
-const readExpanded = () => {
-  try {
-    return localStorage.getItem(STORAGE_KEY) === 'true';
-  } catch {
-    return false;
-  }
-};
-
-interface BusinessLegendProps {
-  compact?: boolean;
-  onFocusEdge?: (id: string) => void;
-  /**
-   * The board's reading level, not a preference of the panel itself.
-   *
-   * A workshop board and a hand-off board draw different things: the compact
-   * reading hides times, ids and cardinality, so explaining them there would
-   * describe a picture the reader cannot see.
-   */
-  viewMode?: CanvasViewMode;
-}
-
-/** Viewport furniture, not part of a captured or exported business model. */
-export const BusinessLegend = ({
+export function CanvasScopeLegendPill({
   compact = false,
   viewMode = 'simplified',
+  contextGroups = [],
+  selectedScope = null,
+  onScopeChange,
   onFocusEdge,
-}: BusinessLegendProps) => {
-  const [expanded, setExpanded] = useState(readExpanded);
+}: {
+  compact?: boolean;
+  viewMode?: CanvasViewMode;
+  contextGroups?: readonly ContextLayoutGroup[];
+  selectedScope?: string | null;
+  onScopeChange?: (id: string | null) => void;
+  onFocusEdge?: (id: string) => void;
+}) {
   const id = useId();
   const { snapshot, stale } = useDevOverlay();
   const title = snapshot ? '工程图例' : '业务图例';
-
+  const summary = snapshot && (
+    <>
+      <EvolutionSummary snapshot={snapshot} onFocusEdge={onFocusEdge} />
+      {stale && <span className="text-warning">服务拓扑待刷新</span>}
+    </>
+  );
   return (
     <aside
+      aria-label={title}
       data-canvas-control=""
       data-evidence-capture-hide=""
-      aria-label={title}
-      className={[
-        'absolute right-4 z-30 max-w-[calc(100%-48px)] overflow-auto rounded-lg border border-border bg-surface/95 text-[11px] shadow-sm',
-        compact ? 'top-[76px] max-h-[35%]' : 'bottom-16 max-h-[45%]',
-      ].join(' ')}
+      className="pointer-events-auto flex h-8 min-w-0 items-center gap-2 rounded-full border border-border bg-surface/95 px-3 text-[11px] whitespace-nowrap shadow-sm"
     >
-      <button
-        type="button"
-        aria-expanded={expanded}
-        aria-controls={id}
-        className="flex w-full items-center justify-between gap-4 px-3 py-2 text-muted-foreground hover:text-foreground"
-        onClick={() => {
-          const next = !expanded;
-          setExpanded(next);
-          try {
-            localStorage.setItem(STORAGE_KEY, String(next));
-          } catch {
-            /* Storage is optional. */
-          }
-        }}
-      >
-        {snapshot ? title : '图例说明'}
-        <span aria-hidden="true">{expanded ? '−' : '?'}</span>
-      </button>
-      {snapshot ? (
-        <EvolutionSummary snapshot={snapshot} onFocusEdge={onFocusEdge} />
-      ) : null}
-      {snapshot && stale ? (
-        <p className="border-t border-border px-3 py-1 text-warning">
-          服务拓扑待刷新
-        </p>
-      ) : null}
-      <div
-        id={id}
-        hidden={!expanded}
-        className="w-56 space-y-2 border-t border-border p-3"
-      >
-        {snapshot ? (
-          <ArchitectureLegend />
-        ) : (
-          <BusinessLegendEntries standard={viewMode !== 'simplified'} />
-        )}
-      </div>
+      {onScopeChange && (
+        <>
+          <label
+            htmlFor={id}
+            className="shrink-0 text-muted-foreground @max-[460px]/canvas:sr-only"
+          >
+            业务边界
+          </label>
+          <SelectField
+            id={id}
+            size="xs"
+            placeholder="全部"
+            value={selectedScope ?? ''}
+            onValueChange={(value) => onScopeChange(value || null)}
+            className="max-w-48"
+          >
+            <SelectItem value="">全部</SelectItem>
+            {contextGroups.map((group) => (
+              <SelectItem key={group.contextId} value={group.contextId}>
+                {'　'.repeat(group.depth)}
+                {group.entity.label}
+              </SelectItem>
+            ))}
+          </SelectField>
+          {!compact && (
+            <Separator orientation="vertical" className="max-h-3.5" />
+          )}
+        </>
+      )}
+      {!compact &&
+        (summary ??
+          (['evidence', 'participant', 'role'] as const).map((key) => (
+            <span key={key} className="inline-flex shrink-0 items-center gap-1">
+              <i
+                aria-hidden="true"
+                className="size-2 rounded-full"
+                style={{ backgroundColor: CATEGORY_TOKENS[key].stroke }}
+              />
+              {CATEGORY_TOKENS[key].label}
+            </span>
+          )))}
+      <Popover>
+        <PopoverTrigger asChild>
+          <Button
+            type="button"
+            variant="ghost"
+            size="xs"
+            aria-label={snapshot ? title : '图例说明'}
+            className="size-6 shrink-0 rounded-full p-0"
+          >
+            ?
+          </Button>
+        </PopoverTrigger>
+        <PopoverContent
+          aria-label={title}
+          data-canvas-control=""
+          data-evidence-capture-hide=""
+          collisionPadding={12}
+          className="max-h-(--radix-popover-content-available-height) w-56 space-y-2 overflow-auto text-[11px]"
+        >
+          {compact && summary}
+          {snapshot ? (
+            <ArchitectureLegend />
+          ) : (
+            <BusinessLegendEntries standard={viewMode !== 'simplified'} />
+          )}
+        </PopoverContent>
+      </Popover>
     </aside>
   );
-};
+}
 
 const BusinessLegendEntries = ({ standard }: { standard: boolean }) => (
   <>

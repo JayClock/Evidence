@@ -1,40 +1,35 @@
-import { fireEvent, render, screen } from '@testing-library/react';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { fireEvent, render, screen, within } from '@testing-library/react';
+import { describe, expect, it, vi } from 'vitest';
 import { createDomainGraph } from '@evidence-poc/evidence-model-core';
 import { createDesktopArchitectureFixture } from '@evidence-poc/desktop-testing';
 import { DevOverlayProvider } from './DevOverlayContext';
-import { BusinessLegend } from './BusinessLegend';
+import { CanvasScopeLegendPill } from './CanvasScopeLegendPill';
 import { CATEGORY_TOKENS, FLOW_HIGHLIGHT_STYLES } from './colors';
 import { pointOnRoute } from './edgeLabels';
 
-describe('BusinessLegend', () => {
-  beforeEach(() => localStorage.clear());
-  it('explains actual shapes and edges, remembers expansion, and is excluded from captures', () => {
-    const { container, unmount } = render(
-      <BusinessLegend viewMode="standard" />,
-    );
-    expect(screen.getByRole('button', { name: '图例说明' })).toHaveAttribute(
-      'aria-expanded',
-      'false',
-    );
-    fireEvent.click(screen.getByRole('button', { name: '图例说明' }));
-    expect(screen.getByRole('button', { name: '图例说明' })).toHaveAttribute(
-      'aria-expanded',
-      'true',
-    );
-    expect(screen.getByText('扮演某角色')).toBeVisible();
+describe('CanvasScopeLegendPill', () => {
+  it('opens legend details on demand and excludes both surfaces from captures', () => {
+    const { container } = render(<CanvasScopeLegendPill />);
+    const trigger = screen.getByRole('button', { name: '图例说明' });
+    expect(trigger).toHaveAttribute('aria-expanded', 'false');
+    for (const key of ['evidence', 'participant', 'role'] as const) {
+      const token = CATEGORY_TOKENS[key];
+      expect(screen.getByText(token.label).firstChild).toHaveStyle({
+        backgroundColor: token.stroke,
+      });
+    }
+    fireEvent.click(trigger);
+    const details = screen.getByRole('dialog', { name: '业务图例' });
+    expect(within(details).getByText('扮演某角色')).toBeVisible();
+    expect(details).toHaveAttribute('data-evidence-capture-hide');
     expect(container.firstChild).toHaveAttribute('data-evidence-capture-hide');
-    unmount();
-    render(<BusinessLegend />);
-    expect(screen.getByRole('button', { name: '图例说明' })).toHaveAttribute(
-      'aria-expanded',
-      'true',
-    );
-    fireEvent.click(screen.getByRole('button', { name: '图例说明' }));
-    expect(screen.getByText('扮演某角色')).not.toBeVisible();
+    fireEvent.keyDown(details, { key: 'Escape' });
+    expect(details).not.toBeInTheDocument();
   });
   it('describes only what the compact board draws', () => {
-    const { rerender } = render(<BusinessLegend viewMode="simplified" />);
+    const { rerender } = render(
+      <CanvasScopeLegendPill viewMode="simplified" />,
+    );
     fireEvent.click(screen.getByRole('button', { name: '图例说明' }));
 
     for (const label of [
@@ -48,7 +43,7 @@ describe('BusinessLegend', () => {
     expect(screen.queryByText(/有数量|无数量/)).toBeNull();
 
     for (const viewMode of ['simplified', 'standard'] as const) {
-      rerender(<BusinessLegend viewMode={viewMode} />);
+      rerender(<CanvasScopeLegendPill viewMode={viewMode} />);
       expect(screen.getByText('扮演某角色')).toBeVisible();
       expect(
         screen.getByRole('complementary', { name: '业务图例' }),
@@ -56,7 +51,10 @@ describe('BusinessLegend', () => {
       for (const [category, token] of Object.entries(CATEGORY_TOKENS)) {
         const label =
           category === 'context' ? `${token.label}（业务上下文）` : token.label;
-        expect(screen.getByText(label).previousElementSibling).toHaveStyle({
+        expect(
+          within(screen.getByRole('dialog')).getByText(label)
+            .previousElementSibling,
+        ).toHaveStyle({
           borderColor: token.stroke,
           backgroundColor:
             viewMode === 'simplified' ? token.simplifiedFill : token.fill,
@@ -73,14 +71,15 @@ describe('BusinessLegend', () => {
     expect(screen.queryByText('关联')).toBeNull();
   });
 
-  it('moves above the composer in a narrow canvas', () => {
-    const { container } = render(<BusinessLegend compact />);
-    expect(container.firstChild).toHaveClass('top-[76px]', 'max-h-[35%]');
-    expect(container.firstChild).not.toHaveClass('bottom-16');
+  it('keeps the details accessible when the narrow pill omits its summary', () => {
+    render(<CanvasScopeLegendPill compact />);
+    expect(screen.queryByText('凭证')).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: '图例说明' }));
+    expect(screen.getByText('凭证')).toBeVisible();
   });
 
   it('describes the three business flow colors and line patterns', () => {
-    render(<BusinessLegend />);
+    render(<CanvasScopeLegendPill />);
     fireEvent.click(screen.getByRole('button', { name: '图例说明' }));
     expect(screen.getByRole('heading', { name: '业务流高亮' })).toBeVisible();
     for (const [role, label, dash] of [
@@ -100,31 +99,10 @@ describe('BusinessLegend', () => {
     expect(screen.queryByText(/负向拒绝/)).toBeNull();
   });
 
-  it('works when preference storage is unavailable', () => {
-    const read = vi
-      .spyOn(Storage.prototype, 'getItem')
-      .mockImplementation(() => {
-        throw new Error('denied');
-      });
-    const write = vi
-      .spyOn(Storage.prototype, 'setItem')
-      .mockImplementation(() => {
-        throw new Error('denied');
-      });
-    render(<BusinessLegend />);
-    fireEvent.click(screen.getByRole('button', { name: '图例说明' }));
-    expect(screen.getByRole('button', { name: '图例说明' })).toHaveAttribute(
-      'aria-expanded',
-      'true',
-    );
-    read.mockRestore();
-    write.mockRestore();
-  });
-
   it('switches architecture legends and cycles the warning count in order', () => {
     const graph = createDomainGraph(createDesktopArchitectureFixture());
     const onFocusEdge = vi.fn();
-    const legend = <BusinessLegend onFocusEdge={onFocusEdge} />;
+    const legend = <CanvasScopeLegendPill onFocusEdge={onFocusEdge} />;
     const { rerender } = render(
       <DevOverlayProvider graph={graph} enabled>
         {legend}

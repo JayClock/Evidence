@@ -107,7 +107,7 @@ describe('EditorScreen', () => {
     const api = readyProject(doc);
     const { container } = render(<EditorScreen rootPath="/models/flow" />);
     await readyCanvas();
-    const scope = screen.getByLabelText('聚焦范围');
+    const scope = screen.getByLabelText('业务边界');
     chooseOption(scope, /商品目录/);
     const rail = screen.getByRole('button', { name: '业务流' });
     expect(rail).toHaveTextContent('2');
@@ -119,9 +119,7 @@ describe('EditorScreen', () => {
       screen.getByRole('complementary', { name: '业务流' }),
     );
     fireEvent.click(drawer.getByRole('button', { name: /采购履约流/ }));
-    await waitFor(() =>
-      expect(scope).toHaveTextContent('全部业务边界（全景）'),
-    );
+    await waitFor(() => expect(scope).toHaveTextContent('全部'));
     const canvas = container.querySelector<HTMLElement>(
       '[data-region="canvas-viewport"]',
     )!;
@@ -327,14 +325,14 @@ describe('EditorScreen', () => {
 
     fireEvent.click(fold());
     expect(receipt()).toBeNull();
-    const scope = screen.getByLabelText('聚焦范围');
+    const scope = screen.getByLabelText('业务边界');
     chooseOption(scope, '托管合同');
     await waitFor(() => expect(receipt()).toBeInTheDocument());
     expect(scope).toHaveTextContent('托管合同');
     expect(
       screen.queryByRole('button', { name: '收起为合约角色：托管合同' }),
     ).toBeNull();
-    chooseOption(scope, '全部业务边界（全景）');
+    chooseOption(scope, '全部');
     fireEvent.click(fold());
     expect(receipt()).toBeNull();
     fireEvent.keyDown(window, { key: 'K', metaKey: true });
@@ -361,7 +359,7 @@ describe('EditorScreen', () => {
     const binding = saved.relationships.find(
       (r) => r.targetRef === 'role.wallet',
     )!;
-    expect(screen.getByLabelText('聚焦范围')).toHaveTextContent(
+    expect(screen.getByLabelText('业务边界')).toHaveTextContent(
       saved.entities.find(({ id }) => id === binding.sourceRef)!.label,
     );
     expect(saved.relationships).toContainEqual(doc.relationships.at(-1));
@@ -397,9 +395,7 @@ describe('EditorScreen', () => {
     expect(Number.parseInt(zoom.textContent!, 10)).toBeLessThan(35);
     expect(node).toBeInTheDocument();
     expect(node).toHaveAttribute('aria-pressed', 'true');
-    expect(screen.getByLabelText('聚焦范围')).toHaveTextContent(
-      '全部业务边界（全景）',
-    );
+    expect(screen.getByLabelText('业务边界')).toHaveTextContent('全部');
   });
 
   it('keeps the reading mode when zooming within a focused domain', async () => {
@@ -407,7 +403,7 @@ describe('EditorScreen', () => {
     const api = readyProject();
     render(<EditorScreen rootPath="/models/procurement" />);
     await readyCanvas();
-    const scope = screen.getByLabelText('聚焦范围');
+    const scope = screen.getByLabelText('业务边界');
     const toggle = screen.getByRole('button', { name: 'Dev Mode' });
     chooseOption(scope, /商品目录/);
     expect(toggle).toHaveAttribute('aria-pressed', 'false');
@@ -663,7 +659,7 @@ describe('EditorScreen', () => {
     expect(screen.queryByLabelText('模型检查结果')).toBeNull();
     fireEvent.keyDown(window, { code: 'KeyX', altKey: true });
     const stage = screen
-      .getByLabelText('聚焦范围')
+      .getByLabelText('业务边界')
       .closest('[data-region="workspace-stage"]');
     expect(stage).toContainElement(
       await screen.findByLabelText('模型检查结果'),
@@ -795,16 +791,14 @@ describe('EditorScreen', () => {
       throw new Error('Expected the contract on canvas');
     fireEvent.click(contractNode);
     expect(contract).toHaveAttribute('aria-current', 'true');
-    chooseOption(screen.getByLabelText('聚焦范围'), /商品目录/);
+    chooseOption(screen.getByLabelText('业务边界'), /商品目录/);
     fireEvent.contextMenu(request);
     fireEvent.click(
       await screen.findByRole('menuitem', { name: '在画布中定位' }),
     );
     expect(request).toHaveAttribute('aria-current', 'true');
     expect(contract).not.toHaveAttribute('aria-current');
-    expect(screen.getByLabelText('聚焦范围')).toHaveTextContent(
-      '全部业务边界（全景）',
-    );
+    expect(screen.getByLabelText('业务边界')).toHaveTextContent('全部');
     expect(
       container.querySelector('[data-node-id="evidence.request"]'),
     ).toHaveClass('ring-2');
@@ -822,13 +816,13 @@ describe('EditorScreen', () => {
       <EditorScreen rootPath="/models/procurement" />,
     );
     await readyCanvas();
-    chooseOption(screen.getByLabelText('聚焦范围'), /商品目录/);
+    chooseOption(screen.getByLabelText('业务边界'), /商品目录/);
     fireEvent.click(screen.getByRole('button', { name: 'Dev Mode' }));
     const world = container.querySelector(
       '.react-flow__viewport',
     ) as HTMLElement;
     const beforeKeys = world.style.transform;
-    fireEvent.keyDown(screen.getByLabelText('聚焦范围'), { key: '+' });
+    fireEvent.keyDown(screen.getByLabelText('业务边界'), { key: '+' });
     expect(world.style.transform).toBe(beforeKeys);
     await waitFor(() =>
       expect(
@@ -858,7 +852,7 @@ describe('EditorScreen', () => {
       <EditorScreen rootPath="/models/procurement" />,
     );
     await readyCanvas();
-    chooseOption(screen.getByLabelText('聚焦范围'), /商品目录/);
+    chooseOption(screen.getByLabelText('业务边界'), /商品目录/);
     expect(
       container.querySelector('[data-node-id="evidence.request"]'),
     ).toHaveAttribute('aria-disabled', 'true');
@@ -867,9 +861,7 @@ describe('EditorScreen', () => {
       target: { value: '交付请求' },
     });
     fireEvent.click(screen.getByRole('option', { name: /交付请求/ }));
-    expect(screen.getByLabelText('聚焦范围')).toHaveTextContent(
-      '全部业务边界（全景）',
-    );
+    expect(screen.getByLabelText('业务边界')).toHaveTextContent('全部');
     expect(
       container.querySelector('[data-node-id="evidence.request"]'),
     ).not.toHaveAttribute('aria-disabled');
@@ -1145,7 +1137,7 @@ describe('EditorScreen sensors', () => {
       ],
     });
     render(<EditorScreen rootPath="/models/procurement" />);
-    await screen.findByLabelText('聚焦范围');
+    await screen.findByLabelText('业务边界');
     fireEvent.click(screen.getByRole('button', { name: 'Dev Mode' }));
     act(() =>
       api.emitArtifactStatus({
@@ -1187,7 +1179,7 @@ describe('EditorScreen sensors', () => {
     await readyCanvas();
     fireEvent.click(screen.getByRole('button', { name: 'Dev Mode' }));
 
-    chooseOption(screen.getByLabelText('聚焦范围'), /商品采购/);
+    chooseOption(screen.getByLabelText('业务边界'), /商品采购/);
     act(() =>
       api.agentMock.commitPatch({
         operator: 'apply_model_patch',
@@ -1246,7 +1238,7 @@ describe('EditorScreen sensors', () => {
     expect(screen.queryByLabelText('本次补丁新增 审计员')).toBeNull();
     expect(api.calls.persistence).toHaveLength(0);
     await waitFor(() =>
-      expect(screen.getByLabelText('聚焦范围')).toHaveTextContent(/商品采购/),
+      expect(screen.getByLabelText('业务边界')).toHaveTextContent(/商品采购/),
     );
   });
 
