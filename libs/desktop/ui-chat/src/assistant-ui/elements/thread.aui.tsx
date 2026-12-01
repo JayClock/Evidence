@@ -174,6 +174,7 @@ type ComposerLabels = {
 export type ThreadProps = ComposerLabels & {
   components?: ThreadComponents | undefined;
   autoFocus?: boolean | undefined;
+  showComposer?: boolean;
 };
 
 const EMPTY_COMPONENTS: ThreadComponents = {};
@@ -218,20 +219,30 @@ const ThreadHistorySkeleton: FC = () => (
 export const Thread: FC<ThreadProps> = ({
   components = EMPTY_COMPONENTS,
   autoFocus = true,
+  showComposer = true,
   ...composerLabels
 }) => {
   const isEmpty = useAuiState(isNewChatView);
 
   return (
     <ThreadComponentsContext.Provider value={components}>
-      <ThreadRoot isEmpty={isEmpty} autoFocus={autoFocus} {...composerLabels} />
+      <ThreadRoot
+        isEmpty={isEmpty}
+        autoFocus={autoFocus}
+        showComposer={showComposer}
+        {...composerLabels}
+      />
     </ThreadComponentsContext.Provider>
   );
 };
 
 const ThreadRoot: FC<
-  { isEmpty: boolean; autoFocus: boolean } & ComposerLabels
-> = ({ isEmpty, autoFocus, ...composerLabels }) => {
+  {
+    isEmpty: boolean;
+    autoFocus: boolean;
+    showComposer: boolean;
+  } & ComposerLabels
+> = ({ isEmpty, autoFocus, showComposer, ...composerLabels }) => {
   const { Welcome = ThreadWelcome } = useContext(ThreadComponentsContext);
 
   return (
@@ -282,11 +293,17 @@ const ThreadRoot: FC<
             )}
           >
             <ThreadScrollToBottom />
-            <ThreadFollowupSuggestions />
-            <Composer autoFocus={autoFocus} {...composerLabels} />
-            <AuiIf condition={(s) => isNewChatView(s) && s.composer.isEmpty}>
-              <ThreadSuggestions />
-            </AuiIf>
+            {showComposer && (
+              <>
+                <ThreadFollowupSuggestions />
+                <Composer autoFocus={autoFocus} {...composerLabels} />
+                <AuiIf
+                  condition={(s) => isNewChatView(s) && s.composer.isEmpty}
+                >
+                  <ThreadSuggestions />
+                </AuiIf>
+              </>
+            )}
           </ThreadPrimitive.ViewportFooter>
         </div>
       </ThreadPrimitive.Viewport>

@@ -3,7 +3,7 @@ import { describe, expect, it, vi } from 'vitest';
 import type { PiConversation } from '../../state/usePiConversation';
 import { EvidenceAgentThread } from './EvidenceAgentThread';
 
-const mount = (messages: PiConversation['messages']) => {
+const mount = (messages: PiConversation['messages'], showComposer = true) => {
   const submit = vi.fn(async () => ({ success: true as const }));
   const view = render(
     <EvidenceAgentThread
@@ -19,6 +19,7 @@ const mount = (messages: PiConversation['messages']) => {
         stop: vi.fn(),
       }}
       sendDisabled={false}
+      showComposer={showComposer}
       onSubmit={submit}
     />,
   );
@@ -26,6 +27,15 @@ const mount = (messages: PiConversation['messages']) => {
 };
 
 describe('EvidenceAgentThread', () => {
+  it('renders replies without a second input when the canvas owns the composer', () => {
+    mount(
+      [{ id: 'reply', role: 'assistant', content: '已核对付款期限' }],
+      false,
+    );
+    expect(screen.getByText('已核对付款期限')).toBeVisible();
+    expect(screen.queryByRole('textbox')).toBeNull();
+  });
+
   it('does not send while composing Chinese text', async () => {
     const { submit } = mount([]);
     const composer = screen.getByRole('textbox', { name: '访谈内容' });

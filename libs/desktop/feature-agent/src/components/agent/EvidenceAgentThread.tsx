@@ -20,6 +20,7 @@ export const EvidenceAgentThread = ({
   onSubmit,
   aiConfigured = true,
   onConfigureAi,
+  showComposer = true,
 }: {
   focus: AgentTurnFocus;
   conversation: Pick<
@@ -27,6 +28,7 @@ export const EvidenceAgentThread = ({
     'messages' | 'running' | 'stop' | 'stopError'
   >;
   sendDisabled: boolean;
+  showComposer?: boolean;
   onSubmit: (
     text: string,
     focus: AgentTurnFocus,
@@ -81,6 +83,7 @@ export const EvidenceAgentThread = ({
         {(aiConfigured || messages.length > 0) && (
           <Thread
             components={threadComponents}
+            showComposer={showComposer}
             composerLabel="访谈内容"
             composerPlaceholder="回答业务问题，或补充已有约定"
           />
