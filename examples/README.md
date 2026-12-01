@@ -12,6 +12,6 @@
 | [在线视频会员订阅与自动续费](video-vip-membership/README.md) | 谁为本期充值提供到账确认？退订后能否继续代扣？ | **P70 凭证角色化、P71 共享标的物**。会员协议和续费协议都引用 `thing.membership-plan`。自动代扣回执扮演充值确认，关闭授权后停止扣款。 |
 | [三方货运调度与托运履约](freight-dispatch/README.md) | 如何按实际卸货与签收时间结算？ | **P69 时刻凭证直连**。结算合同直接引用托运协议的卸货和签收回执，逾期分叉验证扣款、实付和票面金额。 |
 
-各目录中的 `.evidence/model/` 保存实体、关系、CEL 规则与故事。`.evidence/delivery/release/openapi.json` 和 `.evidence/acceptance/` 分别保存导出的接口契约与 Bruno 集合。在仓库根目录执行 `pnpm nx build cli` 和 `pnpm examples:verify` 可逐一核对七个案例。各案例的 README 提供故事回放和作用域核验命令。
+各目录中的 `.evidence/model/` 保存实体、关系、CEL 规则与故事。`.evidence/delivery/release/` 保存接口契约，`.evidence/acceptance/` 保存 HTTP 验收套件，`.github/workflows/` 保存受管门禁。在仓库根目录执行 `pnpm nx build cli` 和 `pnpm examples:verify` 可逐一核对七个案例。各案例的 README 提供故事回放和作用域核验命令。
 
 对接测试服务时，可用 `--filter` 单独执行一条完整故事。例如，`pnpm evidence test --workspace examples/freight-dispatch --filter late-settlement --target "$TEST_URL"` 会从询价开始重放分叉前的步骤。主故事与分叉共用前段凭证编号，分别在空的测试账本上运行即可比较两次结算结果。

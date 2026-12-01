@@ -22,6 +22,8 @@
             "captures": {
               "capture_1_0": "$.id"
             },
+            "contextRef": "context.performance-contract",
+            "dependencies": [],
             "inputs": {
               "annual_deadline": "2026-12-31T23:59:00Z",
               "fiscal_year": 2026,
@@ -33,8 +35,19 @@
                 "2026-12-31T23:59:00Z"
               ]
             },
+            "navigation": {
+              "kind": "entry",
+              "path": "/performance-agreements"
+            },
             "parameters": {},
             "ref": "credit-quarter-and-year#agree",
+            "requiredLinkRels": [
+              "self",
+              "next:request.annual-target",
+              "next:request.quarter-review",
+              "next:request.quarterly-target"
+            ],
+            "requiresLocation": true,
             "responseSchema": {
               "additionalProperties": false,
               "description": "读取资源详情",
@@ -140,6 +153,7 @@
               "method": "POST",
               "path": "/performance-agreements"
             },
+            "serviceId": "service.performance-contract",
             "status": 201
           },
           {
@@ -152,14 +166,28 @@
               "$[\"started_at\"]": "2026-01-01T10:00:00Z"
             },
             "captures": {},
+            "contextRef": "context.performance-contract",
+            "dependencies": [
+              "credit-quarter-and-year#agree"
+            ],
             "inputs": {
               "id": "credit-quarter-and-year-annual",
               "required_count": 1
+            },
+            "navigation": {
+              "fromStepRef": "credit-quarter-and-year#agree",
+              "kind": "follow-hal",
+              "rel": "next:request.annual-target"
             },
             "parameters": {
               "contractId": "capture_1_0"
             },
             "ref": "credit-quarter-and-year#annual",
+            "requiredLinkRels": [
+              "self",
+              "next:confirmation.annual-target"
+            ],
+            "requiresLocation": true,
             "responseSchema": {
               "additionalProperties": false,
               "description": "读取资源详情",
@@ -254,6 +282,7 @@
               "method": "POST",
               "path": "/performance-agreements/{contractId}/annual-target"
             },
+            "serviceId": "service.performance-contract",
             "status": 201
           },
           {
@@ -267,17 +296,33 @@
               "$[\"started_at\"]": "2026-01-01T10:00:00Z"
             },
             "captures": {
-              "capture_4_0": "$.id"
+              "capture_3_0": "$.id"
             },
+            "contextRef": "context.performance-contract",
+            "dependencies": [
+              "credit-quarter-and-year#agree"
+            ],
             "inputs": {
               "id": "credit-quarter-and-year-quarter",
               "quarter": 1,
               "required_count": 1
             },
+            "navigation": {
+              "fromStepRef": "credit-quarter-and-year#agree",
+              "kind": "follow-hal",
+              "rel": "next:request.quarterly-target"
+            },
             "parameters": {
               "contractId": "capture_1_0"
             },
             "ref": "credit-quarter-and-year#quarter",
+            "requiredLinkRels": [
+              "self",
+              "next:confirmation.quarter-lock",
+              "next:confirmation.quarterly-target",
+              "next:request.quarter-review"
+            ],
+            "requiresLocation": true,
             "responseSchema": {
               "additionalProperties": false,
               "description": "读取资源详情",
@@ -390,6 +435,7 @@
               "method": "POST",
               "path": "/performance-agreements/{contractId}/quarterly-targets"
             },
+            "serviceId": "service.performance-contract",
             "status": 201
           },
           {
@@ -401,13 +447,27 @@
               "$[\"request_id\"]": "credit-quarter-and-year-annual"
             },
             "captures": {},
+            "contextRef": "context.performance-contract",
+            "dependencies": [
+              "credit-quarter-and-year#annual"
+            ],
             "inputs": {
               "id": "credit-quarter-and-year-annual-confirmed"
+            },
+            "navigation": {
+              "fromStepRef": "credit-quarter-and-year#annual",
+              "kind": "follow-hal",
+              "rel": "next:confirmation.annual-target"
             },
             "parameters": {
               "contractId": "capture_1_0"
             },
             "ref": "credit-quarter-and-year#annual-confirmed",
+            "requiredLinkRels": [
+              "self",
+              "next:confirmation.achievement"
+            ],
+            "requiresLocation": true,
             "responseSchema": {
               "additionalProperties": false,
               "description": "读取资源详情",
@@ -483,6 +543,7 @@
               "method": "POST",
               "path": "/performance-agreements/{contractId}/annual-target/confirmation"
             },
+            "serviceId": "service.performance-contract",
             "status": 201
           },
           {
@@ -494,14 +555,28 @@
               "$[\"request_id\"]": "credit-quarter-and-year-quarter"
             },
             "captures": {},
+            "contextRef": "context.performance-contract",
+            "dependencies": [
+              "credit-quarter-and-year#quarter"
+            ],
             "inputs": {
               "id": "credit-quarter-and-year-quarter-confirmed"
             },
+            "navigation": {
+              "fromStepRef": "credit-quarter-and-year#quarter",
+              "kind": "follow-hal",
+              "rel": "next:confirmation.quarterly-target"
+            },
             "parameters": {
               "contractId": "capture_1_0",
-              "targetId": "capture_4_0"
+              "targetId": "capture_3_0"
             },
             "ref": "credit-quarter-and-year#quarter-confirmed",
+            "requiredLinkRels": [
+              "self",
+              "next:confirmation.achievement"
+            ],
+            "requiresLocation": true,
             "responseSchema": {
               "additionalProperties": false,
               "description": "读取资源详情",
@@ -577,6 +652,7 @@
               "method": "POST",
               "path": "/performance-agreements/{contractId}/quarterly-targets/{targetId}/confirmation/quarterly-target"
             },
+            "serviceId": "service.performance-contract",
             "status": 201
           },
           {
@@ -594,6 +670,11 @@
               ]
             },
             "captures": {},
+            "contextRef": "context.performance-contract",
+            "dependencies": [
+              "credit-quarter-and-year#quarter-confirmed",
+              "credit-quarter-and-year#annual-confirmed"
+            ],
             "inputs": {
               "id": "credit-quarter-and-year-achieved",
               "outcome_id": "warehouse-handover",
@@ -602,10 +683,20 @@
                 "credit-quarter-and-year-annual"
               ]
             },
+            "navigation": {
+              "fromStepRef": "credit-quarter-and-year#quarter-confirmed",
+              "kind": "follow-hal",
+              "rel": "next:confirmation.achievement"
+            },
             "parameters": {
               "contractId": "capture_1_0"
             },
             "ref": "credit-quarter-and-year#achieved",
+            "requiredLinkRels": [
+              "self",
+              "next:request.quarter-review"
+            ],
+            "requiresLocation": true,
             "responseSchema": {
               "additionalProperties": false,
               "description": "读取资源详情",
@@ -712,6 +803,7 @@
               "method": "POST",
               "path": "/performance-agreements/{contractId}/confirmations/achievements"
             },
+            "serviceId": "service.performance-contract",
             "status": 201
           },
           {
@@ -721,18 +813,30 @@
               "$.error": "REVIEW_REQUIRED"
             },
             "captures": {},
+            "contextRef": "context.performance-contract",
+            "dependencies": [
+              "credit-quarter-and-year#quarter",
+              "credit-quarter-and-year#achieved"
+            ],
             "inputs": {
               "id": "credit-quarter-and-year-unreviewed-lock"
             },
+            "navigation": {
+              "fromStepRef": "credit-quarter-and-year#quarter",
+              "kind": "follow-hal",
+              "rel": "next:confirmation.quarter-lock"
+            },
             "parameters": {
               "contractId": "capture_1_0",
-              "targetId": "capture_4_0"
+              "targetId": "capture_3_0"
             },
             "ref": "credit-quarter-and-year#unreviewed-lock",
+            "requiredLinkRels": [],
             "route": {
               "method": "POST",
               "path": "/performance-agreements/{contractId}/quarterly-targets/{targetId}/confirmation/quarter-lock"
             },
+            "serviceId": "service.performance-contract",
             "status": 409
           },
           {
@@ -748,15 +852,30 @@
             "captures": {
               "capture_8_0": "$.id"
             },
+            "contextRef": "context.performance-contract",
+            "dependencies": [
+              "credit-quarter-and-year#quarter",
+              "credit-quarter-and-year#achieved"
+            ],
             "inputs": {
               "achievement_id": "credit-quarter-and-year-achieved",
               "id": "credit-quarter-and-year-review",
               "quarter_id": "credit-quarter-and-year-quarter"
             },
+            "navigation": {
+              "fromStepRef": "credit-quarter-and-year#quarter",
+              "kind": "follow-hal",
+              "rel": "next:request.quarter-review"
+            },
             "parameters": {
               "contractId": "capture_1_0"
             },
             "ref": "credit-quarter-and-year#review",
+            "requiredLinkRels": [
+              "self",
+              "next:confirmation.quarter-review"
+            ],
+            "requiresLocation": true,
             "responseSchema": {
               "additionalProperties": false,
               "description": "读取资源详情",
@@ -849,6 +968,7 @@
               "method": "POST",
               "path": "/performance-agreements/{contractId}/quarter-reviews"
             },
+            "serviceId": "service.performance-contract",
             "status": 201
           },
           {
@@ -860,14 +980,28 @@
               "$[\"id\"]": "credit-quarter-and-year-reviewed"
             },
             "captures": {},
+            "contextRef": "context.performance-contract",
+            "dependencies": [
+              "credit-quarter-and-year#review"
+            ],
             "inputs": {
               "id": "credit-quarter-and-year-reviewed"
+            },
+            "navigation": {
+              "fromStepRef": "credit-quarter-and-year#review",
+              "kind": "follow-hal",
+              "rel": "next:confirmation.quarter-review"
             },
             "parameters": {
               "contractId": "capture_1_0",
               "reviewId": "capture_8_0"
             },
             "ref": "credit-quarter-and-year#reviewed",
+            "requiredLinkRels": [
+              "self",
+              "next:confirmation.quarter-lock"
+            ],
+            "requiresLocation": true,
             "responseSchema": {
               "additionalProperties": false,
               "description": "读取资源详情",
@@ -943,6 +1077,7 @@
               "method": "POST",
               "path": "/performance-agreements/{contractId}/quarter-reviews/{reviewId}/confirmation"
             },
+            "serviceId": "service.performance-contract",
             "status": 201
           },
           {
@@ -954,14 +1089,28 @@
               "$[\"review_id\"]": "credit-quarter-and-year-reviewed"
             },
             "captures": {},
+            "contextRef": "context.performance-contract",
+            "dependencies": [
+              "credit-quarter-and-year#quarter",
+              "credit-quarter-and-year#reviewed"
+            ],
             "inputs": {
               "id": "credit-quarter-and-year-lock"
             },
+            "navigation": {
+              "fromStepRef": "credit-quarter-and-year#quarter",
+              "kind": "follow-hal",
+              "rel": "next:confirmation.quarter-lock"
+            },
             "parameters": {
               "contractId": "capture_1_0",
-              "targetId": "capture_4_0"
+              "targetId": "capture_3_0"
             },
             "ref": "credit-quarter-and-year#lock",
+            "requiredLinkRels": [
+              "self"
+            ],
+            "requiresLocation": true,
             "responseSchema": {
               "additionalProperties": false,
               "description": "读取资源详情",
@@ -1037,6 +1186,7 @@
               "method": "POST",
               "path": "/performance-agreements/{contractId}/quarterly-targets/{targetId}/confirmation/quarter-lock"
             },
+            "serviceId": "service.performance-contract",
             "status": 201
           }
         ]
@@ -1044,5 +1194,5 @@
     ],
     "modelId": "performance-agreement"
   },
-  "version": 1
+  "version": 9
 }

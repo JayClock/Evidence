@@ -194,7 +194,7 @@ pnpm evidence export --only-unblocked --verify
 pnpm evidence export --watch
 ```
 
-Desktop sync and CLI `--watch` write the same draft paths; run only one for a workspace at a time. Full export instead writes `delivery/release/openapi.json` and `acceptance/` under `.evidence`. Draft sync is not a release compatibility gate.
+Desktop sync and CLI `--watch` write the same draft paths; run only one for a workspace at a time. Full export writes the aggregate and per-service contracts under `.evidence/delivery/release/`, the HTTP suite under `.evidence/acceptance/`, and managed workflows under `.github/workflows/`. Draft sync is not a release compatibility gate.
 
 ## API overlays
 
@@ -212,7 +212,7 @@ pnpm evidence export --workspace examples/commodity-rfp --verify
 pnpm examples:verify
 ```
 
-Use Node 22 as described in [ENVIRONMENT.md](../ENVIRONMENT.md). A local HTTP fixture exercises ordered Bruno captures, rejected inputs, incorrect amounts, clocks and response schemas. CI checks all seven teaching models in their declared contract scopes and compares each released OpenAPI document and native Bruno collection byte for byte. See the [example index](../examples/README.md).
+Use Node 22 as described in [ENVIRONMENT.md](../ENVIRONMENT.md). Local HTTP fixtures exercise HAL navigation, asynchronous results, rejected inputs, clocks and response schemas. CI verifies released OpenAPI contracts, HTTP acceptance suites and managed workflows for all seven examples. See the [example index](../examples/README.md).
 
 OpenWiki is maintained through the pinned OpenWiki 0.9.0 generation lifecycle or
 `.github/workflows/openwiki-update.yml`; the workflow currently requires manual

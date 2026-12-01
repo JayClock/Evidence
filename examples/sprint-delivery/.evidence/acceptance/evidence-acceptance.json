@@ -15,12 +15,24 @@
             "captures": {
               "capture_1_0": "$.id"
             },
+            "contextRef": "context.sprint-plan",
+            "dependencies": [],
             "inputs": {
               "id": "complete-sprint-stories-plan",
               "sprint_code": "SPR-12"
             },
+            "navigation": {
+              "kind": "entry",
+              "path": "/sprint-plans"
+            },
             "parameters": {},
             "ref": "complete-sprint-stories#plan",
+            "requiredLinkRels": [
+              "self",
+              "next:request.backlog",
+              "next:request.sprint-review"
+            ],
+            "requiresLocation": true,
             "responseSchema": {
               "additionalProperties": false,
               "description": "读取资源详情",
@@ -93,6 +105,7 @@
               "method": "POST",
               "path": "/sprint-plans"
             },
+            "serviceId": "service.sprint-plan",
             "status": 201
           },
           {
@@ -105,14 +118,28 @@
               "$[\"started_at\"]": "2026-05-04T10:00:00Z"
             },
             "captures": {},
+            "contextRef": "context.sprint-plan",
+            "dependencies": [
+              "complete-sprint-stories#plan"
+            ],
             "inputs": {
               "id": "complete-sprint-stories-backlog",
               "required_count": 2
+            },
+            "navigation": {
+              "fromStepRef": "complete-sprint-stories#plan",
+              "kind": "follow-hal",
+              "rel": "next:request.backlog"
             },
             "parameters": {
               "contractId": "capture_1_0"
             },
             "ref": "complete-sprint-stories#backlog",
+            "requiredLinkRels": [
+              "self",
+              "next:confirmation.backlog"
+            ],
+            "requiresLocation": true,
             "responseSchema": {
               "additionalProperties": false,
               "description": "读取资源详情",
@@ -207,6 +234,7 @@
               "method": "POST",
               "path": "/sprint-plans/{contractId}/backlog"
             },
+            "serviceId": "service.sprint-plan",
             "status": 201
           },
           {
@@ -218,13 +246,27 @@
               "$[\"request_id\"]": "complete-sprint-stories-backlog"
             },
             "captures": {},
+            "contextRef": "context.sprint-plan",
+            "dependencies": [
+              "complete-sprint-stories#backlog"
+            ],
             "inputs": {
               "id": "complete-sprint-stories-committed"
+            },
+            "navigation": {
+              "fromStepRef": "complete-sprint-stories#backlog",
+              "kind": "follow-hal",
+              "rel": "next:confirmation.backlog"
             },
             "parameters": {
               "contractId": "capture_1_0"
             },
             "ref": "complete-sprint-stories#committed",
+            "requiredLinkRels": [
+              "self",
+              "next:confirmation.user-story"
+            ],
+            "requiresLocation": true,
             "responseSchema": {
               "additionalProperties": false,
               "description": "读取资源详情",
@@ -300,6 +342,7 @@
               "method": "POST",
               "path": "/sprint-plans/{contractId}/backlog/confirmation"
             },
+            "serviceId": "service.sprint-plan",
             "status": 201
           },
           {
@@ -312,14 +355,28 @@
               "$[\"story_key\"]": "SEARCH-12"
             },
             "captures": {},
+            "contextRef": "context.sprint-plan",
+            "dependencies": [
+              "complete-sprint-stories#committed"
+            ],
             "inputs": {
               "id": "complete-sprint-stories-search",
               "story_key": "SEARCH-12"
+            },
+            "navigation": {
+              "fromStepRef": "complete-sprint-stories#committed",
+              "kind": "follow-hal",
+              "rel": "next:confirmation.user-story"
             },
             "parameters": {
               "contractId": "capture_1_0"
             },
             "ref": "complete-sprint-stories#search",
+            "requiredLinkRels": [
+              "self",
+              "next:request.sprint-review"
+            ],
+            "requiresLocation": true,
             "responseSchema": {
               "additionalProperties": false,
               "description": "读取资源详情",
@@ -414,6 +471,7 @@
               "method": "POST",
               "path": "/sprint-plans/{contractId}/user-stories"
             },
+            "serviceId": "service.sprint-plan",
             "status": 201
           },
           {
@@ -426,14 +484,28 @@
               "$[\"story_key\"]": "SAVE-08"
             },
             "captures": {},
+            "contextRef": "context.sprint-plan",
+            "dependencies": [
+              "complete-sprint-stories#committed"
+            ],
             "inputs": {
               "id": "complete-sprint-stories-save",
               "story_key": "SAVE-08"
+            },
+            "navigation": {
+              "fromStepRef": "complete-sprint-stories#committed",
+              "kind": "follow-hal",
+              "rel": "next:confirmation.user-story"
             },
             "parameters": {
               "contractId": "capture_1_0"
             },
             "ref": "complete-sprint-stories#save",
+            "requiredLinkRels": [
+              "self",
+              "next:request.sprint-review"
+            ],
+            "requiresLocation": true,
             "responseSchema": {
               "additionalProperties": false,
               "description": "读取资源详情",
@@ -528,6 +600,7 @@
               "method": "POST",
               "path": "/sprint-plans/{contractId}/user-stories"
             },
+            "serviceId": "service.sprint-plan",
             "status": 201
           },
           {
@@ -539,13 +612,28 @@
               "$[\"started_at\"]": "2026-05-14T10:00:00Z"
             },
             "captures": {},
+            "contextRef": "context.sprint-plan",
+            "dependencies": [
+              "complete-sprint-stories#search",
+              "complete-sprint-stories#save"
+            ],
             "inputs": {
               "id": "complete-sprint-stories-review"
+            },
+            "navigation": {
+              "fromStepRef": "complete-sprint-stories#search",
+              "kind": "follow-hal",
+              "rel": "next:request.sprint-review"
             },
             "parameters": {
               "contractId": "capture_1_0"
             },
             "ref": "complete-sprint-stories#review",
+            "requiredLinkRels": [
+              "self",
+              "next:confirmation.sprint-review"
+            ],
+            "requiresLocation": true,
             "responseSchema": {
               "additionalProperties": false,
               "description": "读取资源详情",
@@ -622,6 +710,7 @@
               "method": "POST",
               "path": "/sprint-plans/{contractId}/sprint-review"
             },
+            "serviceId": "service.sprint-plan",
             "status": 201
           },
           {
@@ -633,14 +722,27 @@
               "$[\"id\"]": "complete-sprint-stories-accepted"
             },
             "captures": {},
+            "contextRef": "context.sprint-plan",
+            "dependencies": [
+              "complete-sprint-stories#review"
+            ],
             "inputs": {
               "accepted_count": 2,
               "id": "complete-sprint-stories-accepted"
+            },
+            "navigation": {
+              "fromStepRef": "complete-sprint-stories#review",
+              "kind": "follow-hal",
+              "rel": "next:confirmation.sprint-review"
             },
             "parameters": {
               "contractId": "capture_1_0"
             },
             "ref": "complete-sprint-stories#accepted",
+            "requiredLinkRels": [
+              "self"
+            ],
+            "requiresLocation": true,
             "responseSchema": {
               "additionalProperties": false,
               "description": "读取资源详情",
@@ -723,6 +825,7 @@
               "method": "POST",
               "path": "/sprint-plans/{contractId}/sprint-review/confirmation"
             },
+            "serviceId": "service.sprint-plan",
             "status": 201
           }
         ]
@@ -730,5 +833,5 @@
     ],
     "modelId": "sprint-delivery"
   },
-  "version": 1
+  "version": 9
 }

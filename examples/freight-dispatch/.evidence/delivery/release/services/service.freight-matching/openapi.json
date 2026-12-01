@@ -1,0 +1,998 @@
+{
+  "components": {
+    "examples": {
+      "route_read_proposal_freight-quote_on-time-settlement_quote_1": {
+        "summary": "on-time-settlement#quote",
+        "value": {
+          "_links": {
+            "self": {
+              "href": "/load-offers/{offerId}/freight-quote"
+            }
+          },
+          "base_minor": 80000,
+          "deliver_by": "2026-08-03T09:00:00Z",
+          "expired_at": "2026-08-01T22:00:00Z",
+          "id": "on-time-settlement-quote",
+          "started_at": "2026-08-01T10:00:00Z",
+          "surcharge_minor": 5000
+        }
+      },
+      "route_read_rfp_load-offer_on-time-settlement_post-load_1": {
+        "summary": "on-time-settlement#post-load",
+        "value": {
+          "_links": {
+            "self": {
+              "href": "/load-offers/{offerId}"
+            }
+          },
+          "destination": "杭州",
+          "expired_at": "2026-08-02T09:00:00Z",
+          "id": "on-time-settlement-post-load",
+          "origin": "宁波",
+          "started_at": "2026-08-01T09:00:00Z"
+        }
+      }
+    },
+    "schemas": {
+      "proposal_freight-quote": {
+        "additionalProperties": false,
+        "description": "读取资源详情",
+        "examples": [
+          {
+            "_links": {
+              "self": {
+                "href": "/load-offers/{offerId}/freight-quote"
+              }
+            },
+            "base_minor": 80000,
+            "deliver_by": "2026-08-03T09:00:00Z",
+            "expired_at": "2026-08-01T22:00:00Z",
+            "id": "on-time-settlement-quote",
+            "started_at": "2026-08-01T10:00:00Z",
+            "surcharge_minor": 5000
+          }
+        ],
+        "properties": {
+          "_links": {
+            "additionalProperties": {
+              "properties": {
+                "href": {
+                  "type": "string"
+                },
+                "method": {
+                  "type": "string"
+                },
+                "templated": {
+                  "type": "boolean"
+                }
+              },
+              "required": [
+                "href"
+              ],
+              "type": "object"
+            },
+            "required": [
+              "self"
+            ],
+            "type": "object"
+          },
+          "base_minor": {
+            "anyOf": [
+              {
+                "maximum": 9007199254740991,
+                "minimum": -9007199254740991,
+                "type": "integer"
+              },
+              {
+                "pattern": "^(?:0|-?[1-9][0-9]*)$",
+                "type": "string"
+              }
+            ],
+            "description": "基础运费，单位为人民币分",
+            "x-evidence-caller-input": true,
+            "x-evidence-origin": "caller"
+          },
+          "deliver_by": {
+            "description": "约定送达时间",
+            "format": "date-time",
+            "type": "string",
+            "x-evidence-caller-input": true,
+            "x-evidence-origin": "caller"
+          },
+          "expired_at": {
+            "description": "截止时间",
+            "format": "date-time",
+            "readOnly": true,
+            "type": "string",
+            "x-evidence-caller-input": false,
+            "x-evidence-derived-by-rule": "rule.proposal.freight-quote-deadline",
+            "x-evidence-origin": "derived",
+            "x-evidence-rule": "rule.proposal.freight-quote-deadline"
+          },
+          "id": {
+            "description": "凭证编号",
+            "type": "string",
+            "x-evidence-caller-input": true,
+            "x-evidence-origin": "caller"
+          },
+          "started_at": {
+            "description": "发起时间",
+            "format": "date-time",
+            "readOnly": true,
+            "type": "string",
+            "x-evidence-caller-input": false,
+            "x-evidence-origin": "service-time"
+          },
+          "surcharge_minor": {
+            "anyOf": [
+              {
+                "maximum": 9007199254740991,
+                "minimum": -9007199254740991,
+                "type": "integer"
+              },
+              {
+                "pattern": "^(?:0|-?[1-9][0-9]*)$",
+                "type": "string"
+              }
+            ],
+            "description": "装卸附加费，单位为人民币分",
+            "x-evidence-caller-input": true,
+            "x-evidence-origin": "caller"
+          }
+        },
+        "required": [
+          "id",
+          "started_at",
+          "expired_at",
+          "base_minor",
+          "surcharge_minor",
+          "deliver_by",
+          "_links"
+        ],
+        "type": "object"
+      },
+      "rfp_load-offer": {
+        "additionalProperties": false,
+        "description": "读取资源详情",
+        "examples": [
+          {
+            "_links": {
+              "self": {
+                "href": "/load-offers/{offerId}"
+              }
+            },
+            "destination": "杭州",
+            "expired_at": "2026-08-02T09:00:00Z",
+            "id": "on-time-settlement-post-load",
+            "origin": "宁波",
+            "started_at": "2026-08-01T09:00:00Z"
+          }
+        ],
+        "properties": {
+          "_links": {
+            "additionalProperties": {
+              "properties": {
+                "href": {
+                  "type": "string"
+                },
+                "method": {
+                  "type": "string"
+                },
+                "templated": {
+                  "type": "boolean"
+                }
+              },
+              "required": [
+                "href"
+              ],
+              "type": "object"
+            },
+            "required": [
+              "self"
+            ],
+            "type": "object"
+          },
+          "destination": {
+            "description": "卸货地",
+            "type": "string",
+            "x-evidence-caller-input": true,
+            "x-evidence-origin": "caller"
+          },
+          "expired_at": {
+            "description": "截止时间",
+            "format": "date-time",
+            "readOnly": true,
+            "type": "string",
+            "x-evidence-caller-input": false,
+            "x-evidence-derived-by-rule": "rule.rfp.load-offer-deadline",
+            "x-evidence-origin": "derived",
+            "x-evidence-rule": "rule.rfp.load-offer-deadline"
+          },
+          "id": {
+            "description": "凭证编号",
+            "type": "string",
+            "x-evidence-caller-input": true,
+            "x-evidence-origin": "caller"
+          },
+          "origin": {
+            "description": "装货地",
+            "type": "string",
+            "x-evidence-caller-input": true,
+            "x-evidence-origin": "caller"
+          },
+          "started_at": {
+            "description": "发起时间",
+            "format": "date-time",
+            "readOnly": true,
+            "type": "string",
+            "x-evidence-caller-input": false,
+            "x-evidence-origin": "service-time"
+          }
+        },
+        "required": [
+          "id",
+          "started_at",
+          "expired_at",
+          "origin",
+          "destination",
+          "_links"
+        ],
+        "type": "object"
+      },
+      "rfp_load-offerCollection": {
+        "additionalProperties": false,
+        "properties": {
+          "_embedded": {
+            "additionalProperties": false,
+            "properties": {
+              "load-offers": {
+                "items": {
+                  "$ref": "#/components/schemas/rfp_load-offerSummary"
+                },
+                "type": "array"
+              }
+            },
+            "required": [
+              "load-offers"
+            ],
+            "type": "object"
+          },
+          "_links": {
+            "additionalProperties": {
+              "properties": {
+                "href": {
+                  "type": "string"
+                },
+                "method": {
+                  "type": "string"
+                },
+                "templated": {
+                  "type": "boolean"
+                }
+              },
+              "required": [
+                "href"
+              ],
+              "type": "object"
+            },
+            "required": [
+              "self"
+            ],
+            "type": "object"
+          },
+          "total": {
+            "minimum": 0,
+            "type": "integer"
+          }
+        },
+        "required": [
+          "_links",
+          "_embedded",
+          "total"
+        ],
+        "type": "object"
+      },
+      "rfp_load-offerSummary": {
+        "additionalProperties": false,
+        "properties": {
+          "_links": {
+            "additionalProperties": {
+              "properties": {
+                "href": {
+                  "type": "string"
+                },
+                "method": {
+                  "type": "string"
+                },
+                "templated": {
+                  "type": "boolean"
+                }
+              },
+              "required": [
+                "href"
+              ],
+              "type": "object"
+            },
+            "required": [
+              "self"
+            ],
+            "type": "object"
+          },
+          "destination": {
+            "description": "卸货地",
+            "type": "string",
+            "x-evidence-caller-input": true,
+            "x-evidence-origin": "caller"
+          },
+          "expired_at": {
+            "description": "截止时间",
+            "format": "date-time",
+            "readOnly": true,
+            "type": "string",
+            "x-evidence-caller-input": false,
+            "x-evidence-derived-by-rule": "rule.rfp.load-offer-deadline",
+            "x-evidence-origin": "derived",
+            "x-evidence-rule": "rule.rfp.load-offer-deadline"
+          },
+          "id": {
+            "description": "凭证编号",
+            "type": "string",
+            "x-evidence-caller-input": true,
+            "x-evidence-origin": "caller"
+          },
+          "origin": {
+            "description": "装货地",
+            "type": "string",
+            "x-evidence-caller-input": true,
+            "x-evidence-origin": "caller"
+          },
+          "started_at": {
+            "description": "发起时间",
+            "format": "date-time",
+            "readOnly": true,
+            "type": "string",
+            "x-evidence-caller-input": false,
+            "x-evidence-origin": "service-time"
+          }
+        },
+        "required": [
+          "_links",
+          "id"
+        ],
+        "type": "object"
+      }
+    }
+  },
+  "info": {
+    "description": "由履约模型直接投影的契约：业务上下文路径对应只可创建和读取的凭证，领域上下文路径对应持久化主体与标的物聚合资源。\n派生值由服务端计算，业务时间由服务端打点，调用方不能提交或回填。",
+    "title": "货源撮合询价",
+    "version": "1.0.0"
+  },
+  "openapi": "3.1.0",
+  "paths": {
+    "/load-offers": {
+      "get": {
+        "operationId": "listRfpLoadOffer",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "content": {
+              "application/hal+json": {
+                "examples": {
+                  "route_list_rfp_load-offer_on-time-settlement_post-load_1": {
+                    "summary": "on-time-settlement#post-load",
+                    "value": {
+                      "_embedded": {
+                        "load-offers": [
+                          {
+                            "_links": {
+                              "self": {
+                                "href": "/load-offers/{offerId}",
+                                "templated": true
+                              }
+                            },
+                            "destination": "杭州",
+                            "expired_at": "2026-08-02T09:00:00Z",
+                            "id": "on-time-settlement-post-load",
+                            "origin": "宁波",
+                            "started_at": "2026-08-01T09:00:00Z"
+                          }
+                        ]
+                      },
+                      "_links": {
+                        "next:proposal.freight-quote": {
+                          "href": "/load-offers/{offerId}/freight-quote",
+                          "method": "POST",
+                          "templated": true
+                        },
+                        "self": {
+                          "href": "/load-offers",
+                          "templated": false
+                        }
+                      },
+                      "total": 1
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/rfp_load-offerCollection"
+                },
+                "x-evidence-link-templates": {
+                  "next:proposal.freight-quote": {
+                    "href": "/load-offers/{offerId}/freight-quote",
+                    "method": "POST",
+                    "templated": true
+                  },
+                  "self": {
+                    "href": "/load-offers",
+                    "templated": false
+                  }
+                }
+              }
+            },
+            "description": "读取资源集合"
+          },
+          "404": {
+            "description": "资源不存在"
+          }
+        },
+        "summary": "读取资源集合",
+        "tags": [
+          "flow:queries"
+        ],
+        "x-evidence-allowed-party-roles": [
+          "role.shipper"
+        ],
+        "x-evidence-context": "context.freight-matching",
+        "x-evidence-derived": [
+          {
+            "name": "expired_at",
+            "ruleRef": "rule.rfp.load-offer-deadline"
+          }
+        ],
+        "x-evidence-entity": "rfp.load-offer",
+        "x-evidence-exposure": "external",
+        "x-evidence-purpose": "read",
+        "x-evidence-service": "service.freight-matching",
+        "x-evidence-stamped": [
+          "started_at"
+        ]
+      },
+      "post": {
+        "operationId": "openRfpLoadOffer",
+        "parameters": [],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "examples": {
+                "route_open_rfp_load-offer_on-time-settlement_post-load_1": {
+                  "summary": "on-time-settlement#post-load",
+                  "value": {
+                    "destination": "杭州",
+                    "id": "on-time-settlement-post-load",
+                    "origin": "宁波"
+                  }
+                }
+              },
+              "schema": {
+                "additionalProperties": false,
+                "properties": {
+                  "destination": {
+                    "description": "卸货地",
+                    "type": "string",
+                    "x-evidence-caller-input": true
+                  },
+                  "id": {
+                    "description": "凭证编号",
+                    "type": "string",
+                    "x-evidence-caller-input": true
+                  },
+                  "origin": {
+                    "description": "装货地",
+                    "type": "string",
+                    "x-evidence-caller-input": true
+                  }
+                },
+                "required": [
+                  "id",
+                  "origin",
+                  "destination"
+                ],
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/hal+json": {
+                "examples": {
+                  "route_open_rfp_load-offer_on-time-settlement_post-load_1": {
+                    "summary": "on-time-settlement#post-load",
+                    "value": {
+                      "_links": {
+                        "next:proposal.freight-quote": {
+                          "href": "/load-offers/{offerId}/freight-quote",
+                          "method": "POST",
+                          "templated": true
+                        },
+                        "self": {
+                          "href": "/load-offers/{offerId}",
+                          "templated": true
+                        }
+                      },
+                      "destination": "杭州",
+                      "expired_at": "2026-08-02T09:00:00Z",
+                      "id": "on-time-settlement-post-load",
+                      "origin": "宁波",
+                      "started_at": "2026-08-01T09:00:00Z"
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/rfp_load-offer"
+                },
+                "x-evidence-link-templates": {
+                  "next:proposal.freight-quote": {
+                    "href": "/load-offers/{offerId}/freight-quote",
+                    "method": "POST",
+                    "templated": true
+                  },
+                  "self": {
+                    "href": "/load-offers/{offerId}",
+                    "templated": true
+                  }
+                }
+              }
+            },
+            "description": "发起货源询价单，向对方征询方案",
+            "headers": {
+              "Location": {
+                "description": "新凭证地址",
+                "required": true,
+                "schema": {
+                  "format": "uri-reference",
+                  "type": "string"
+                },
+                "x-evidence-uri-template": "/load-offers/{offerId}"
+              }
+            }
+          }
+        },
+        "summary": "发起货源询价单，向对方征询方案",
+        "tags": [
+          "flow:pre_contract"
+        ],
+        "x-evidence-allowed-party-roles": [
+          "role.shipper"
+        ],
+        "x-evidence-context": "context.freight-matching",
+        "x-evidence-derived": [
+          {
+            "name": "expired_at",
+            "ruleRef": "rule.rfp.load-offer-deadline"
+          }
+        ],
+        "x-evidence-entity": "rfp.load-offer",
+        "x-evidence-exposure": "external",
+        "x-evidence-purpose": "open",
+        "x-evidence-service": "service.freight-matching",
+        "x-evidence-stamped": [
+          "started_at"
+        ],
+        "x-evidence-stories": [
+          {
+            "kind": "primary",
+            "role": "primary",
+            "storyId": "on-time-settlement"
+          },
+          {
+            "kind": "breach_branch",
+            "role": "shared",
+            "storyId": "late-settlement"
+          }
+        ]
+      }
+    },
+    "/load-offers/{offerId}": {
+      "get": {
+        "operationId": "readRfpLoadOffer",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "offerId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/hal+json": {
+                "examples": {
+                  "route_read_rfp_load-offer_on-time-settlement_post-load_1": {
+                    "summary": "on-time-settlement#post-load",
+                    "value": {
+                      "_links": {
+                        "next:proposal.freight-quote": {
+                          "href": "/load-offers/{offerId}/freight-quote",
+                          "method": "POST",
+                          "templated": true
+                        },
+                        "self": {
+                          "href": "/load-offers/{offerId}",
+                          "templated": true
+                        }
+                      },
+                      "destination": "杭州",
+                      "expired_at": "2026-08-02T09:00:00Z",
+                      "id": "on-time-settlement-post-load",
+                      "origin": "宁波",
+                      "started_at": "2026-08-01T09:00:00Z"
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/rfp_load-offer"
+                },
+                "x-evidence-link-templates": {
+                  "next:proposal.freight-quote": {
+                    "href": "/load-offers/{offerId}/freight-quote",
+                    "method": "POST",
+                    "templated": true
+                  },
+                  "self": {
+                    "href": "/load-offers/{offerId}",
+                    "templated": true
+                  }
+                }
+              }
+            },
+            "description": "读取资源详情"
+          },
+          "404": {
+            "description": "资源不存在"
+          }
+        },
+        "summary": "读取资源详情",
+        "tags": [
+          "flow:queries"
+        ],
+        "x-evidence-allowed-party-roles": [
+          "role.shipper"
+        ],
+        "x-evidence-context": "context.freight-matching",
+        "x-evidence-derived": [
+          {
+            "name": "expired_at",
+            "ruleRef": "rule.rfp.load-offer-deadline"
+          }
+        ],
+        "x-evidence-entity": "rfp.load-offer",
+        "x-evidence-exposure": "external",
+        "x-evidence-purpose": "read",
+        "x-evidence-service": "service.freight-matching",
+        "x-evidence-stamped": [
+          "started_at"
+        ]
+      }
+    },
+    "/load-offers/{offerId}/freight-quote": {
+      "get": {
+        "operationId": "readProposalFreightQuote",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "offerId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/hal+json": {
+                "examples": {
+                  "route_read_proposal_freight-quote_on-time-settlement_quote_1": {
+                    "summary": "on-time-settlement#quote",
+                    "value": {
+                      "_links": {
+                        "next:contract.waybill": {
+                          "href": "/load-offers/{offerId}/freight-quote/waybills",
+                          "method": "POST",
+                          "templated": true
+                        },
+                        "self": {
+                          "href": "/load-offers/{offerId}/freight-quote",
+                          "templated": true
+                        }
+                      },
+                      "base_minor": 80000,
+                      "deliver_by": "2026-08-03T09:00:00Z",
+                      "expired_at": "2026-08-01T22:00:00Z",
+                      "id": "on-time-settlement-quote",
+                      "started_at": "2026-08-01T10:00:00Z",
+                      "surcharge_minor": 5000
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/proposal_freight-quote"
+                },
+                "x-evidence-link-templates": {
+                  "next:contract.waybill": {
+                    "href": "/load-offers/{offerId}/freight-quote/waybills",
+                    "method": "POST",
+                    "templated": true
+                  },
+                  "self": {
+                    "href": "/load-offers/{offerId}/freight-quote",
+                    "templated": true
+                  }
+                }
+              }
+            },
+            "description": "读取资源详情"
+          },
+          "404": {
+            "description": "资源不存在"
+          }
+        },
+        "summary": "读取资源详情",
+        "tags": [
+          "flow:queries"
+        ],
+        "x-evidence-allowed-party-roles": [
+          "role.carrier"
+        ],
+        "x-evidence-context": "context.freight-matching",
+        "x-evidence-derived": [
+          {
+            "name": "expired_at",
+            "ruleRef": "rule.proposal.freight-quote-deadline"
+          }
+        ],
+        "x-evidence-entity": "proposal.freight-quote",
+        "x-evidence-exposure": "external",
+        "x-evidence-purpose": "read",
+        "x-evidence-service": "service.freight-matching",
+        "x-evidence-stamped": [
+          "started_at"
+        ]
+      },
+      "post": {
+        "operationId": "proposeProposalFreightQuote",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "offerId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "examples": {
+                "route_propose_proposal_freight-quote_on-time-settlement_quote_1": {
+                  "summary": "on-time-settlement#quote",
+                  "value": {
+                    "base_minor": 80000,
+                    "deliver_by": "2026-08-03T09:00:00Z",
+                    "id": "on-time-settlement-quote",
+                    "surcharge_minor": 5000
+                  }
+                }
+              },
+              "schema": {
+                "additionalProperties": false,
+                "properties": {
+                  "base_minor": {
+                    "anyOf": [
+                      {
+                        "maximum": 9007199254740991,
+                        "minimum": -9007199254740991,
+                        "type": "integer"
+                      },
+                      {
+                        "pattern": "^(?:0|-?[1-9][0-9]*)$",
+                        "type": "string"
+                      }
+                    ],
+                    "description": "基础运费，单位为人民币分",
+                    "x-evidence-caller-input": true
+                  },
+                  "deliver_by": {
+                    "description": "约定送达时间",
+                    "format": "date-time",
+                    "type": "string",
+                    "x-evidence-caller-input": true
+                  },
+                  "id": {
+                    "description": "凭证编号",
+                    "type": "string",
+                    "x-evidence-caller-input": true
+                  },
+                  "surcharge_minor": {
+                    "anyOf": [
+                      {
+                        "maximum": 9007199254740991,
+                        "minimum": -9007199254740991,
+                        "type": "integer"
+                      },
+                      {
+                        "pattern": "^(?:0|-?[1-9][0-9]*)$",
+                        "type": "string"
+                      }
+                    ],
+                    "description": "装卸附加费，单位为人民币分",
+                    "x-evidence-caller-input": true
+                  }
+                },
+                "required": [
+                  "id",
+                  "base_minor",
+                  "surcharge_minor",
+                  "deliver_by"
+                ],
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/hal+json": {
+                "examples": {
+                  "route_propose_proposal_freight-quote_on-time-settlement_quote_1": {
+                    "summary": "on-time-settlement#quote",
+                    "value": {
+                      "_links": {
+                        "next:contract.waybill": {
+                          "href": "/load-offers/{offerId}/freight-quote/waybills",
+                          "method": "POST",
+                          "templated": true
+                        },
+                        "self": {
+                          "href": "/load-offers/{offerId}/freight-quote",
+                          "templated": true
+                        }
+                      },
+                      "base_minor": 80000,
+                      "deliver_by": "2026-08-03T09:00:00Z",
+                      "expired_at": "2026-08-01T22:00:00Z",
+                      "id": "on-time-settlement-quote",
+                      "started_at": "2026-08-01T10:00:00Z",
+                      "surcharge_minor": 5000
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/proposal_freight-quote"
+                },
+                "x-evidence-link-templates": {
+                  "next:contract.waybill": {
+                    "href": "/load-offers/{offerId}/freight-quote/waybills",
+                    "method": "POST",
+                    "templated": true
+                  },
+                  "self": {
+                    "href": "/load-offers/{offerId}/freight-quote",
+                    "templated": true
+                  }
+                }
+              }
+            },
+            "description": "提交司机运费报价，回应货源询价单",
+            "headers": {
+              "Location": {
+                "description": "新凭证地址",
+                "required": true,
+                "schema": {
+                  "format": "uri-reference",
+                  "type": "string"
+                },
+                "x-evidence-uri-template": "/load-offers/{offerId}/freight-quote"
+              }
+            }
+          },
+          "409": {
+            "description": "业务窗口已关闭或资源状态冲突"
+          },
+          "422": {
+            "description": "输入内容或业务角色不成立"
+          }
+        },
+        "summary": "提交司机运费报价，回应货源询价单",
+        "tags": [
+          "flow:pre_contract"
+        ],
+        "x-evidence-allowed-party-roles": [
+          "role.carrier"
+        ],
+        "x-evidence-context": "context.freight-matching",
+        "x-evidence-derived": [
+          {
+            "name": "expired_at",
+            "ruleRef": "rule.proposal.freight-quote-deadline"
+          }
+        ],
+        "x-evidence-entity": "proposal.freight-quote",
+        "x-evidence-exposure": "external",
+        "x-evidence-purpose": "propose",
+        "x-evidence-service": "service.freight-matching",
+        "x-evidence-stamped": [
+          "started_at"
+        ],
+        "x-evidence-stories": [
+          {
+            "kind": "primary",
+            "role": "primary",
+            "storyId": "on-time-settlement"
+          },
+          {
+            "kind": "breach_branch",
+            "role": "shared",
+            "storyId": "late-settlement"
+          }
+        ]
+      }
+    }
+  },
+  "tags": [
+    {
+      "description": "发起征询与提交方案。",
+      "name": "flow:pre_contract",
+      "x-displayName": "签约前征询与提案"
+    },
+    {
+      "description": "读取凭证与领域资源详情、集合及关联台账。",
+      "name": "flow:queries",
+      "x-displayName": "台账与详情查询"
+    }
+  ],
+  "x-evidence-model": "freight-dispatch",
+  "x-evidence-model-version": "1.0.0",
+  "x-evidence-service": "service.freight-matching",
+  "x-evidence-services": [
+    {
+      "contextRef": "context.freight-matching",
+      "id": "service.freight-matching",
+      "kind": "channel",
+      "routePrefixes": [
+        "/load-offers"
+      ],
+      "routes": [
+        "route.list.rfp.load-offer",
+        "route.open.rfp.load-offer",
+        "route.propose.proposal.freight-quote",
+        "route.read.proposal.freight-quote",
+        "route.read.rfp.load-offer"
+      ]
+    }
+  ],
+  "x-tagGroups": [
+    {
+      "name": "正常业务流（Primary Flow）",
+      "tags": [
+        "flow:pre_contract"
+      ]
+    },
+    {
+      "name": "查询与台账（Queries）",
+      "tags": [
+        "flow:queries"
+      ]
+    }
+  ]
+}

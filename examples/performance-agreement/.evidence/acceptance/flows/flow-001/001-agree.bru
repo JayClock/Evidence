@@ -11,6 +11,7 @@ post {
 }
 
 headers {
+  Accept: application/hal+json, application/json
   Content-Type: application/json
   x-evidence-role: role.goal-owner
   x-evidence-asof: {{asOf}}
@@ -32,6 +33,12 @@ body:json {
 
 vars:post-response {
   capture_1_1_1: res.body?.id
+  address_1_1: req.getUrl()
+  address_1_1_1: res.body?._links?.["self"]
+  address_1_1_2: res.body?._links?.["next:request.annual-target"]
+  address_1_1_3: res.body?._links?.["next:request.quarter-review"]
+  address_1_1_4: res.body?._links?.["next:request.quarterly-target"]
+  address_1_1_5: res.getHeader("location")
 }
 
 assert {
@@ -43,6 +50,21 @@ assert {
 }
 
 tests {
+  test("201 requires a non-empty Location header", function () {
+    expect(res.getHeader("location")).to.be.a("string").and.match(/\S/);
+  });
+  test("HAL link self", function () {
+    expect(res.body?._links?.["self"]?.href).to.be.a("string").and.match(/\S/);
+  });
+  test("HAL link next:request.annual-target", function () {
+    expect(res.body?._links?.["next:request.annual-target"]?.href).to.be.a("string").and.match(/\S/);
+  });
+  test("HAL link next:request.quarter-review", function () {
+    expect(res.body?._links?.["next:request.quarter-review"]?.href).to.be.a("string").and.match(/\S/);
+  });
+  test("HAL link next:request.quarterly-target", function () {
+    expect(res.body?._links?.["next:request.quarterly-target"]?.href).to.be.a("string").and.match(/\S/);
+  });
   test("$[\"quarter_deadlines\"]", function () {
     expect(res.body?.quarter_deadlines).to.deep.equal(JSON.parse("[\"2026-03-31T23:59:00Z\",\"2026-06-30T23:59:00Z\",\"2026-09-30T23:59:00Z\",\"2026-12-31T23:59:00Z\"]"));
   });

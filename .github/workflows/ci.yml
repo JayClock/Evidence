@@ -6,65 +6,84 @@ on:
   pull_request:
     branches: [main]
 
+permissions:
+  contents: read
+
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
 
+env:
+  NX_DAEMON: 'false'
+
 jobs:
-  verify:
-    name: Lint, Test & Desktop Build Check
+  static-quality:
     runs-on: ubuntu-latest
     steps:
-      - name: Checkout repository
+      - &checkout
         uses: actions/checkout@v4
-        with:
-          fetch-depth: 0
-
-      - name: Install pnpm
+      - &pnpm
         uses: pnpm/action-setup@v4
-
-      - name: Set up Node.js
+      - &node
         uses: actions/setup-node@v4
         with:
           node-version: 22
-          cache: 'pnpm'
-
-      - name: Install dependencies (including the pinned Bruno CLI)
+          cache: pnpm
+      - &install
+        name: Install dependencies
         run: pnpm install --frozen-lockfile
-
-      - name: Check workspace Bruno CLI
-        run: pnpm --filter @evidence-poc/evidence-acceptance exec bru --version
-
-      - name: Install pinned OpenAPI comparison tool
-        run: pnpm api:setup
-
       - name: Verify module boundaries
-        # The only check that notices a deleted constraint: it writes the imports
-        # the rules must refuse and fails if a project's lint accepts one.
         run: pnpm boundaries:drill
+      - name: Lint and typecheck
+        run: pnpm nx run-many -t lint,typecheck --all
 
-      - name: Lint affected projects
-        if: github.event_name == 'pull_request'
-        run: pnpm nx affected --target=lint --base=${{ github.event.pull_request.base.sha }} --head=${{ github.event.pull_request.head.sha }}
+  unit-tests:
+    runs-on: ubuntu-latest
+    steps:
+      - *checkout
+      - *pnpm
+      - *node
+      - *install
+      - name: Install the pinned OpenAPI comparator
+        run: pnpm api:setup
+      - name: Run workspace tests
+        run: pnpm nx run-many -t test --all
 
-      - name: Lint workspace
-        if: github.event_name == 'push'
-        run: pnpm nx run-many --target=lint --all
-
-      - name: Typecheck workspace
-        run: pnpm nx run-many --target=typecheck --all
-
-      - name: Run tests
-        run: pnpm nx run-many --target=test --all
-
-      - name: Verify unified CLI entrypoint
+  examples-matrix:
+    name: Verify ${{ matrix.example }}
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        example:
+          - column-subscription
+          - commodity-rfp
+          - freight-dispatch
+          - home-renovation
+          - performance-agreement
+          - sprint-delivery
+          - video-vip-membership
+    steps:
+      - *checkout
+      - *pnpm
+      - *node
+      - *install
+      - name: Build and verify the CLI
         run: |
           pnpm nx build cli
           pnpm evidence --help
           pnpm evidence --version
+      - name: Verify model and generated artifacts
+        env:
+          EXAMPLE: ${{ matrix.example }}
+        run: pnpm examples:verify --example "$EXAMPLE"
 
-      - name: Verify fulfillment example OpenAPI and Bruno collections (read-only)
-        run: pnpm examples:verify
-
-      - name: Verify desktop build
+  desktop-build:
+    runs-on: ubuntu-latest
+    steps:
+      - *checkout
+      - *pnpm
+      - *node
+      - *install
+      - name: Build the desktop app
         run: pnpm nx build desktop

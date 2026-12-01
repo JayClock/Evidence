@@ -1,0 +1,3910 @@
+{
+  "components": {
+    "examples": {
+      "route_read_confirmation_cargo-signoff_late-settlement_signed_1": {
+        "summary": "late-settlement#signed",
+        "value": {
+          "_links": {
+            "self": {
+              "href": "/waybills/{contractId}/confirmations/cargo-signoffs/{cargoSignoffId}"
+            }
+          },
+          "confirmed_at": "2026-08-04T12:00:00Z",
+          "id": "late-settlement-signed",
+          "seal_id": "seal-381"
+        }
+      },
+      "route_read_confirmation_cargo-signoff_on-time-settlement_signed_2": {
+        "summary": "on-time-settlement#signed",
+        "value": {
+          "_links": {
+            "self": {
+              "href": "/waybills/{contractId}/confirmations/cargo-signoffs/{cargoSignoffId}"
+            }
+          },
+          "confirmed_at": "2026-08-03T02:00:00Z",
+          "id": "on-time-settlement-signed",
+          "seal_id": "seal-381"
+        }
+      },
+      "route_read_confirmation_dispatch_on-time-settlement_matched_1": {
+        "summary": "on-time-settlement#matched",
+        "value": {
+          "_links": {
+            "self": {
+              "href": "/waybills/{contractId}/confirmations/dispatches/{dispatchId}"
+            }
+          },
+          "confirmed_at": "2026-08-01T12:00:00Z",
+          "dispatch_id": "dispatch-381",
+          "id": "on-time-settlement-matched"
+        }
+      },
+      "route_read_confirmation_loading_on-time-settlement_loaded_1": {
+        "summary": "on-time-settlement#loaded",
+        "value": {
+          "_links": {
+            "self": {
+              "href": "/waybills/{contractId}/confirmations/loadings/{loadingId}"
+            }
+          },
+          "confirmed_at": "2026-08-01T14:00:00Z",
+          "id": "on-time-settlement-loaded",
+          "seal_id": "seal-381"
+        }
+      },
+      "route_read_confirmation_unloading_late-settlement_arrived_1": {
+        "summary": "late-settlement#arrived",
+        "value": {
+          "_links": {
+            "self": {
+              "href": "/waybills/{contractId}/confirmations/unloadings/{unloadingId}"
+            }
+          },
+          "confirmed_at": "2026-08-04T11:00:00Z",
+          "id": "late-settlement-arrived",
+          "late_days": 2,
+          "seal_id": "seal-381"
+        }
+      },
+      "route_read_confirmation_unloading_on-time-settlement_arrived_2": {
+        "summary": "on-time-settlement#arrived",
+        "value": {
+          "_links": {
+            "self": {
+              "href": "/waybills/{contractId}/confirmations/unloadings/{unloadingId}"
+            }
+          },
+          "confirmed_at": "2026-08-03T01:00:00Z",
+          "id": "on-time-settlement-arrived",
+          "late_days": 0,
+          "seal_id": "seal-381"
+        }
+      },
+      "route_read_contract_waybill_on-time-settlement_waybill_1": {
+        "summary": "on-time-settlement#waybill",
+        "value": {
+          "_links": {
+            "self": {
+              "href": "/waybills/{contractId}"
+            }
+          },
+          "base_minor": 80000,
+          "daily_penalty_minor": 2500,
+          "deliver_by": "2026-08-03T09:00:00Z",
+          "freight_minor": 85000,
+          "id": "on-time-settlement-waybill",
+          "signed_at": "2026-08-01T11:00:00Z",
+          "surcharge_minor": 5000
+        }
+      },
+      "route_read_request_cargo-signoff_late-settlement_ask-signoff_1": {
+        "summary": "late-settlement#ask-signoff",
+        "value": {
+          "_links": {
+            "self": {
+              "href": "/waybills/{contractId}/cargo-signoff"
+            }
+          },
+          "expired_at": "2026-08-05T11:00:00Z",
+          "id": "late-settlement-ask-signoff",
+          "started_at": "2026-08-04T11:00:00Z"
+        }
+      },
+      "route_read_request_cargo-signoff_on-time-settlement_ask-signoff_2": {
+        "summary": "on-time-settlement#ask-signoff",
+        "value": {
+          "_links": {
+            "self": {
+              "href": "/waybills/{contractId}/cargo-signoff"
+            }
+          },
+          "expired_at": "2026-08-04T01:00:00Z",
+          "id": "on-time-settlement-ask-signoff",
+          "started_at": "2026-08-03T01:00:00Z"
+        }
+      },
+      "route_read_request_dispatch_on-time-settlement_dispatch_1": {
+        "summary": "on-time-settlement#dispatch",
+        "value": {
+          "_links": {
+            "self": {
+              "href": "/waybills/{contractId}/dispatch"
+            }
+          },
+          "expired_at": "2026-08-02T12:00:00Z",
+          "id": "on-time-settlement-dispatch",
+          "started_at": "2026-08-01T12:00:00Z"
+        }
+      },
+      "route_read_request_loading_on-time-settlement_load_1": {
+        "summary": "on-time-settlement#load",
+        "value": {
+          "_links": {
+            "self": {
+              "href": "/waybills/{contractId}/loading"
+            }
+          },
+          "expired_at": "2026-08-02T13:00:00Z",
+          "id": "on-time-settlement-load",
+          "started_at": "2026-08-01T13:00:00Z"
+        }
+      },
+      "route_read_request_unloading_on-time-settlement_unload_1": {
+        "summary": "on-time-settlement#unload",
+        "value": {
+          "_links": {
+            "self": {
+              "href": "/waybills/{contractId}/unloading"
+            }
+          },
+          "expired_at": "2026-08-03T09:00:00Z",
+          "id": "on-time-settlement-unload",
+          "started_at": "2026-08-01T15:00:00Z"
+        }
+      }
+    },
+    "schemas": {
+      "confirmation_cargo-signoff": {
+        "additionalProperties": false,
+        "description": "读取资源详情",
+        "examples": [
+          {
+            "_links": {
+              "self": {
+                "href": "/waybills/{contractId}/confirmations/cargo-signoffs/{cargoSignoffId}"
+              }
+            },
+            "confirmed_at": "2026-08-04T12:00:00Z",
+            "id": "late-settlement-signed",
+            "seal_id": "seal-381"
+          },
+          {
+            "_links": {
+              "self": {
+                "href": "/waybills/{contractId}/confirmations/cargo-signoffs/{cargoSignoffId}"
+              }
+            },
+            "confirmed_at": "2026-08-03T02:00:00Z",
+            "id": "on-time-settlement-signed",
+            "seal_id": "seal-381"
+          }
+        ],
+        "properties": {
+          "_links": {
+            "additionalProperties": {
+              "properties": {
+                "href": {
+                  "type": "string"
+                },
+                "method": {
+                  "type": "string"
+                },
+                "templated": {
+                  "type": "boolean"
+                }
+              },
+              "required": [
+                "href"
+              ],
+              "type": "object"
+            },
+            "required": [
+              "self"
+            ],
+            "type": "object"
+          },
+          "confirmed_at": {
+            "description": "确认时间",
+            "format": "date-time",
+            "readOnly": true,
+            "type": "string",
+            "x-evidence-caller-input": false,
+            "x-evidence-origin": "service-time"
+          },
+          "id": {
+            "description": "凭证编号",
+            "type": "string",
+            "x-evidence-caller-input": true,
+            "x-evidence-origin": "caller"
+          },
+          "seal_id": {
+            "description": "货主签收的封签号",
+            "type": "string",
+            "x-evidence-caller-input": true,
+            "x-evidence-origin": "caller"
+          }
+        },
+        "required": [
+          "id",
+          "confirmed_at",
+          "seal_id",
+          "_links"
+        ],
+        "type": "object"
+      },
+      "confirmation_dispatch": {
+        "additionalProperties": false,
+        "description": "读取资源详情",
+        "examples": [
+          {
+            "_links": {
+              "self": {
+                "href": "/waybills/{contractId}/confirmations/dispatches/{dispatchId}"
+              }
+            },
+            "confirmed_at": "2026-08-01T12:00:00Z",
+            "dispatch_id": "dispatch-381",
+            "id": "on-time-settlement-matched"
+          }
+        ],
+        "properties": {
+          "_links": {
+            "additionalProperties": {
+              "properties": {
+                "href": {
+                  "type": "string"
+                },
+                "method": {
+                  "type": "string"
+                },
+                "templated": {
+                  "type": "boolean"
+                }
+              },
+              "required": [
+                "href"
+              ],
+              "type": "object"
+            },
+            "required": [
+              "self"
+            ],
+            "type": "object"
+          },
+          "confirmed_at": {
+            "description": "确认时间",
+            "format": "date-time",
+            "readOnly": true,
+            "type": "string",
+            "x-evidence-caller-input": false,
+            "x-evidence-origin": "service-time"
+          },
+          "dispatch_id": {
+            "description": "平台派车流水号",
+            "type": "string",
+            "x-evidence-caller-input": true,
+            "x-evidence-origin": "caller"
+          },
+          "id": {
+            "description": "凭证编号",
+            "type": "string",
+            "x-evidence-caller-input": true,
+            "x-evidence-origin": "caller"
+          }
+        },
+        "required": [
+          "id",
+          "confirmed_at",
+          "dispatch_id",
+          "_links"
+        ],
+        "type": "object"
+      },
+      "confirmation_loading": {
+        "additionalProperties": false,
+        "description": "读取资源详情",
+        "examples": [
+          {
+            "_links": {
+              "self": {
+                "href": "/waybills/{contractId}/confirmations/loadings/{loadingId}"
+              }
+            },
+            "confirmed_at": "2026-08-01T14:00:00Z",
+            "id": "on-time-settlement-loaded",
+            "seal_id": "seal-381"
+          }
+        ],
+        "properties": {
+          "_links": {
+            "additionalProperties": {
+              "properties": {
+                "href": {
+                  "type": "string"
+                },
+                "method": {
+                  "type": "string"
+                },
+                "templated": {
+                  "type": "boolean"
+                }
+              },
+              "required": [
+                "href"
+              ],
+              "type": "object"
+            },
+            "required": [
+              "self"
+            ],
+            "type": "object"
+          },
+          "confirmed_at": {
+            "description": "确认时间",
+            "format": "date-time",
+            "readOnly": true,
+            "type": "string",
+            "x-evidence-caller-input": false,
+            "x-evidence-origin": "service-time"
+          },
+          "id": {
+            "description": "凭证编号",
+            "type": "string",
+            "x-evidence-caller-input": true,
+            "x-evidence-origin": "caller"
+          },
+          "seal_id": {
+            "description": "装货封签号",
+            "type": "string",
+            "x-evidence-caller-input": true,
+            "x-evidence-origin": "caller"
+          }
+        },
+        "required": [
+          "id",
+          "confirmed_at",
+          "seal_id",
+          "_links"
+        ],
+        "type": "object"
+      },
+      "confirmation_unloading": {
+        "additionalProperties": false,
+        "description": "读取资源详情",
+        "examples": [
+          {
+            "_links": {
+              "self": {
+                "href": "/waybills/{contractId}/confirmations/unloadings/{unloadingId}"
+              }
+            },
+            "confirmed_at": "2026-08-04T11:00:00Z",
+            "id": "late-settlement-arrived",
+            "late_days": 2,
+            "seal_id": "seal-381"
+          },
+          {
+            "_links": {
+              "self": {
+                "href": "/waybills/{contractId}/confirmations/unloadings/{unloadingId}"
+              }
+            },
+            "confirmed_at": "2026-08-03T01:00:00Z",
+            "id": "on-time-settlement-arrived",
+            "late_days": 0,
+            "seal_id": "seal-381"
+          }
+        ],
+        "properties": {
+          "_links": {
+            "additionalProperties": {
+              "properties": {
+                "href": {
+                  "type": "string"
+                },
+                "method": {
+                  "type": "string"
+                },
+                "templated": {
+                  "type": "boolean"
+                }
+              },
+              "required": [
+                "href"
+              ],
+              "type": "object"
+            },
+            "required": [
+              "self"
+            ],
+            "type": "object"
+          },
+          "confirmed_at": {
+            "description": "确认时间",
+            "format": "date-time",
+            "readOnly": true,
+            "type": "string",
+            "x-evidence-caller-input": false,
+            "x-evidence-origin": "service-time"
+          },
+          "id": {
+            "description": "凭证编号",
+            "type": "string",
+            "x-evidence-caller-input": true,
+            "x-evidence-origin": "caller"
+          },
+          "late_days": {
+            "anyOf": [
+              {
+                "maximum": 9007199254740991,
+                "minimum": -9007199254740991,
+                "type": "integer"
+              },
+              {
+                "pattern": "^(?:0|-?[1-9][0-9]*)$",
+                "type": "string"
+              }
+            ],
+            "description": "逾期天数",
+            "readOnly": true,
+            "x-evidence-caller-input": false,
+            "x-evidence-derived-by-rule": "rule.late-days",
+            "x-evidence-origin": "derived",
+            "x-evidence-rule": "rule.late-days"
+          },
+          "seal_id": {
+            "description": "卸货核验的封签号",
+            "type": "string",
+            "x-evidence-caller-input": true,
+            "x-evidence-origin": "caller"
+          }
+        },
+        "required": [
+          "id",
+          "confirmed_at",
+          "seal_id",
+          "late_days",
+          "_links"
+        ],
+        "type": "object"
+      },
+      "contract_waybill": {
+        "additionalProperties": false,
+        "description": "读取资源详情",
+        "examples": [
+          {
+            "_links": {
+              "self": {
+                "href": "/waybills/{contractId}"
+              }
+            },
+            "base_minor": 80000,
+            "daily_penalty_minor": 2500,
+            "deliver_by": "2026-08-03T09:00:00Z",
+            "freight_minor": 85000,
+            "id": "on-time-settlement-waybill",
+            "signed_at": "2026-08-01T11:00:00Z",
+            "surcharge_minor": 5000
+          }
+        ],
+        "properties": {
+          "_links": {
+            "additionalProperties": {
+              "properties": {
+                "href": {
+                  "type": "string"
+                },
+                "method": {
+                  "type": "string"
+                },
+                "templated": {
+                  "type": "boolean"
+                }
+              },
+              "required": [
+                "href"
+              ],
+              "type": "object"
+            },
+            "required": [
+              "self"
+            ],
+            "type": "object"
+          },
+          "base_minor": {
+            "anyOf": [
+              {
+                "maximum": 9007199254740991,
+                "minimum": -9007199254740991,
+                "type": "integer"
+              },
+              {
+                "pattern": "^(?:0|-?[1-9][0-9]*)$",
+                "type": "string"
+              }
+            ],
+            "description": "基础运费，单位为人民币分",
+            "x-evidence-caller-input": true,
+            "x-evidence-origin": "caller"
+          },
+          "daily_penalty_minor": {
+            "anyOf": [
+              {
+                "maximum": 9007199254740991,
+                "minimum": -9007199254740991,
+                "type": "integer"
+              },
+              {
+                "pattern": "^(?:0|-?[1-9][0-9]*)$",
+                "type": "string"
+              }
+            ],
+            "description": "每逾期一天的扣款，单位为人民币分",
+            "x-evidence-caller-input": true,
+            "x-evidence-origin": "caller"
+          },
+          "deliver_by": {
+            "description": "约定送达时间",
+            "format": "date-time",
+            "type": "string",
+            "x-evidence-caller-input": true,
+            "x-evidence-origin": "caller"
+          },
+          "freight_minor": {
+            "anyOf": [
+              {
+                "maximum": 9007199254740991,
+                "minimum": -9007199254740991,
+                "type": "integer"
+              },
+              {
+                "pattern": "^(?:0|-?[1-9][0-9]*)$",
+                "type": "string"
+              }
+            ],
+            "description": "运单总运费，单位为人民币分",
+            "readOnly": true,
+            "x-evidence-caller-input": false,
+            "x-evidence-derived-by-rule": "rule.waybill-total",
+            "x-evidence-origin": "derived",
+            "x-evidence-rule": "rule.waybill-total"
+          },
+          "id": {
+            "description": "凭证编号",
+            "type": "string",
+            "x-evidence-caller-input": true,
+            "x-evidence-origin": "caller"
+          },
+          "signed_at": {
+            "description": "签订时间",
+            "format": "date-time",
+            "readOnly": true,
+            "type": "string",
+            "x-evidence-caller-input": false,
+            "x-evidence-origin": "service-time"
+          },
+          "surcharge_minor": {
+            "anyOf": [
+              {
+                "maximum": 9007199254740991,
+                "minimum": -9007199254740991,
+                "type": "integer"
+              },
+              {
+                "pattern": "^(?:0|-?[1-9][0-9]*)$",
+                "type": "string"
+              }
+            ],
+            "description": "装卸附加费，单位为人民币分",
+            "x-evidence-caller-input": true,
+            "x-evidence-origin": "caller"
+          }
+        },
+        "required": [
+          "id",
+          "signed_at",
+          "base_minor",
+          "surcharge_minor",
+          "deliver_by",
+          "daily_penalty_minor",
+          "freight_minor",
+          "_links"
+        ],
+        "type": "object"
+      },
+      "contract_waybillCollection": {
+        "additionalProperties": false,
+        "properties": {
+          "_embedded": {
+            "additionalProperties": false,
+            "properties": {
+              "waybills": {
+                "items": {
+                  "$ref": "#/components/schemas/contract_waybillSummary"
+                },
+                "type": "array"
+              }
+            },
+            "required": [
+              "waybills"
+            ],
+            "type": "object"
+          },
+          "_links": {
+            "additionalProperties": {
+              "properties": {
+                "href": {
+                  "type": "string"
+                },
+                "method": {
+                  "type": "string"
+                },
+                "templated": {
+                  "type": "boolean"
+                }
+              },
+              "required": [
+                "href"
+              ],
+              "type": "object"
+            },
+            "required": [
+              "self"
+            ],
+            "type": "object"
+          },
+          "total": {
+            "minimum": 0,
+            "type": "integer"
+          }
+        },
+        "required": [
+          "_links",
+          "_embedded",
+          "total"
+        ],
+        "type": "object"
+      },
+      "contract_waybillSummary": {
+        "additionalProperties": false,
+        "properties": {
+          "_links": {
+            "additionalProperties": {
+              "properties": {
+                "href": {
+                  "type": "string"
+                },
+                "method": {
+                  "type": "string"
+                },
+                "templated": {
+                  "type": "boolean"
+                }
+              },
+              "required": [
+                "href"
+              ],
+              "type": "object"
+            },
+            "required": [
+              "self"
+            ],
+            "type": "object"
+          },
+          "base_minor": {
+            "anyOf": [
+              {
+                "maximum": 9007199254740991,
+                "minimum": -9007199254740991,
+                "type": "integer"
+              },
+              {
+                "pattern": "^(?:0|-?[1-9][0-9]*)$",
+                "type": "string"
+              }
+            ],
+            "description": "基础运费，单位为人民币分",
+            "x-evidence-caller-input": true,
+            "x-evidence-origin": "caller"
+          },
+          "daily_penalty_minor": {
+            "anyOf": [
+              {
+                "maximum": 9007199254740991,
+                "minimum": -9007199254740991,
+                "type": "integer"
+              },
+              {
+                "pattern": "^(?:0|-?[1-9][0-9]*)$",
+                "type": "string"
+              }
+            ],
+            "description": "每逾期一天的扣款，单位为人民币分",
+            "x-evidence-caller-input": true,
+            "x-evidence-origin": "caller"
+          },
+          "deliver_by": {
+            "description": "约定送达时间",
+            "format": "date-time",
+            "type": "string",
+            "x-evidence-caller-input": true,
+            "x-evidence-origin": "caller"
+          },
+          "freight_minor": {
+            "anyOf": [
+              {
+                "maximum": 9007199254740991,
+                "minimum": -9007199254740991,
+                "type": "integer"
+              },
+              {
+                "pattern": "^(?:0|-?[1-9][0-9]*)$",
+                "type": "string"
+              }
+            ],
+            "description": "运单总运费，单位为人民币分",
+            "readOnly": true,
+            "x-evidence-caller-input": false,
+            "x-evidence-derived-by-rule": "rule.waybill-total",
+            "x-evidence-origin": "derived",
+            "x-evidence-rule": "rule.waybill-total"
+          },
+          "id": {
+            "description": "凭证编号",
+            "type": "string",
+            "x-evidence-caller-input": true,
+            "x-evidence-origin": "caller"
+          },
+          "signed_at": {
+            "description": "签订时间",
+            "format": "date-time",
+            "readOnly": true,
+            "type": "string",
+            "x-evidence-caller-input": false,
+            "x-evidence-origin": "service-time"
+          },
+          "surcharge_minor": {
+            "anyOf": [
+              {
+                "maximum": 9007199254740991,
+                "minimum": -9007199254740991,
+                "type": "integer"
+              },
+              {
+                "pattern": "^(?:0|-?[1-9][0-9]*)$",
+                "type": "string"
+              }
+            ],
+            "description": "装卸附加费，单位为人民币分",
+            "x-evidence-caller-input": true,
+            "x-evidence-origin": "caller"
+          }
+        },
+        "required": [
+          "_links",
+          "id"
+        ],
+        "type": "object"
+      },
+      "request_cargo-signoff": {
+        "additionalProperties": false,
+        "description": "读取资源详情",
+        "examples": [
+          {
+            "_links": {
+              "self": {
+                "href": "/waybills/{contractId}/cargo-signoff"
+              }
+            },
+            "expired_at": "2026-08-05T11:00:00Z",
+            "id": "late-settlement-ask-signoff",
+            "started_at": "2026-08-04T11:00:00Z"
+          },
+          {
+            "_links": {
+              "self": {
+                "href": "/waybills/{contractId}/cargo-signoff"
+              }
+            },
+            "expired_at": "2026-08-04T01:00:00Z",
+            "id": "on-time-settlement-ask-signoff",
+            "started_at": "2026-08-03T01:00:00Z"
+          }
+        ],
+        "properties": {
+          "_links": {
+            "additionalProperties": {
+              "properties": {
+                "href": {
+                  "type": "string"
+                },
+                "method": {
+                  "type": "string"
+                },
+                "templated": {
+                  "type": "boolean"
+                }
+              },
+              "required": [
+                "href"
+              ],
+              "type": "object"
+            },
+            "required": [
+              "self"
+            ],
+            "type": "object"
+          },
+          "expired_at": {
+            "description": "截止时间",
+            "format": "date-time",
+            "readOnly": true,
+            "type": "string",
+            "x-evidence-caller-input": false,
+            "x-evidence-derived-by-rule": "rule.request.cargo-signoff-deadline",
+            "x-evidence-origin": "derived",
+            "x-evidence-rule": "rule.request.cargo-signoff-deadline"
+          },
+          "id": {
+            "description": "凭证编号",
+            "type": "string",
+            "x-evidence-caller-input": true,
+            "x-evidence-origin": "caller"
+          },
+          "started_at": {
+            "description": "发起时间",
+            "format": "date-time",
+            "readOnly": true,
+            "type": "string",
+            "x-evidence-caller-input": false,
+            "x-evidence-origin": "service-time"
+          }
+        },
+        "required": [
+          "id",
+          "started_at",
+          "expired_at",
+          "_links"
+        ],
+        "type": "object"
+      },
+      "request_dispatch": {
+        "additionalProperties": false,
+        "description": "读取资源详情",
+        "examples": [
+          {
+            "_links": {
+              "self": {
+                "href": "/waybills/{contractId}/dispatch"
+              }
+            },
+            "expired_at": "2026-08-02T12:00:00Z",
+            "id": "on-time-settlement-dispatch",
+            "started_at": "2026-08-01T12:00:00Z"
+          }
+        ],
+        "properties": {
+          "_links": {
+            "additionalProperties": {
+              "properties": {
+                "href": {
+                  "type": "string"
+                },
+                "method": {
+                  "type": "string"
+                },
+                "templated": {
+                  "type": "boolean"
+                }
+              },
+              "required": [
+                "href"
+              ],
+              "type": "object"
+            },
+            "required": [
+              "self"
+            ],
+            "type": "object"
+          },
+          "expired_at": {
+            "description": "截止时间",
+            "format": "date-time",
+            "readOnly": true,
+            "type": "string",
+            "x-evidence-caller-input": false,
+            "x-evidence-derived-by-rule": "rule.request.dispatch-deadline",
+            "x-evidence-origin": "derived",
+            "x-evidence-rule": "rule.request.dispatch-deadline"
+          },
+          "id": {
+            "description": "凭证编号",
+            "type": "string",
+            "x-evidence-caller-input": true,
+            "x-evidence-origin": "caller"
+          },
+          "started_at": {
+            "description": "发起时间",
+            "format": "date-time",
+            "readOnly": true,
+            "type": "string",
+            "x-evidence-caller-input": false,
+            "x-evidence-origin": "service-time"
+          }
+        },
+        "required": [
+          "id",
+          "started_at",
+          "expired_at",
+          "_links"
+        ],
+        "type": "object"
+      },
+      "request_loading": {
+        "additionalProperties": false,
+        "description": "读取资源详情",
+        "examples": [
+          {
+            "_links": {
+              "self": {
+                "href": "/waybills/{contractId}/loading"
+              }
+            },
+            "expired_at": "2026-08-02T13:00:00Z",
+            "id": "on-time-settlement-load",
+            "started_at": "2026-08-01T13:00:00Z"
+          }
+        ],
+        "properties": {
+          "_links": {
+            "additionalProperties": {
+              "properties": {
+                "href": {
+                  "type": "string"
+                },
+                "method": {
+                  "type": "string"
+                },
+                "templated": {
+                  "type": "boolean"
+                }
+              },
+              "required": [
+                "href"
+              ],
+              "type": "object"
+            },
+            "required": [
+              "self"
+            ],
+            "type": "object"
+          },
+          "expired_at": {
+            "description": "截止时间",
+            "format": "date-time",
+            "readOnly": true,
+            "type": "string",
+            "x-evidence-caller-input": false,
+            "x-evidence-derived-by-rule": "rule.request.loading-deadline",
+            "x-evidence-origin": "derived",
+            "x-evidence-rule": "rule.request.loading-deadline"
+          },
+          "id": {
+            "description": "凭证编号",
+            "type": "string",
+            "x-evidence-caller-input": true,
+            "x-evidence-origin": "caller"
+          },
+          "started_at": {
+            "description": "发起时间",
+            "format": "date-time",
+            "readOnly": true,
+            "type": "string",
+            "x-evidence-caller-input": false,
+            "x-evidence-origin": "service-time"
+          }
+        },
+        "required": [
+          "id",
+          "started_at",
+          "expired_at",
+          "_links"
+        ],
+        "type": "object"
+      },
+      "request_unloading": {
+        "additionalProperties": false,
+        "description": "读取资源详情",
+        "examples": [
+          {
+            "_links": {
+              "self": {
+                "href": "/waybills/{contractId}/unloading"
+              }
+            },
+            "expired_at": "2026-08-03T09:00:00Z",
+            "id": "on-time-settlement-unload",
+            "started_at": "2026-08-01T15:00:00Z"
+          }
+        ],
+        "properties": {
+          "_links": {
+            "additionalProperties": {
+              "properties": {
+                "href": {
+                  "type": "string"
+                },
+                "method": {
+                  "type": "string"
+                },
+                "templated": {
+                  "type": "boolean"
+                }
+              },
+              "required": [
+                "href"
+              ],
+              "type": "object"
+            },
+            "required": [
+              "self"
+            ],
+            "type": "object"
+          },
+          "expired_at": {
+            "description": "截止时间",
+            "format": "date-time",
+            "readOnly": true,
+            "type": "string",
+            "x-evidence-caller-input": false,
+            "x-evidence-derived-by-rule": "rule.delivery-deadline",
+            "x-evidence-origin": "derived",
+            "x-evidence-rule": "rule.delivery-deadline"
+          },
+          "id": {
+            "description": "凭证编号",
+            "type": "string",
+            "x-evidence-caller-input": true,
+            "x-evidence-origin": "caller"
+          },
+          "started_at": {
+            "description": "发起时间",
+            "format": "date-time",
+            "readOnly": true,
+            "type": "string",
+            "x-evidence-caller-input": false,
+            "x-evidence-origin": "service-time"
+          }
+        },
+        "required": [
+          "id",
+          "started_at",
+          "expired_at",
+          "_links"
+        ],
+        "type": "object"
+      }
+    }
+  },
+  "info": {
+    "description": "由履约模型直接投影的契约：业务上下文路径对应只可创建和读取的凭证，领域上下文路径对应持久化主体与标的物聚合资源。\n派生值由服务端计算，业务时间由服务端打点，调用方不能提交或回填。",
+    "title": "货物托运合同",
+    "version": "1.0.0"
+  },
+  "openapi": "3.1.0",
+  "paths": {
+    "/load-offers/{offerId}/freight-quote/waybills": {
+      "post": {
+        "operationId": "sign-from-proposal.freight-quoteContractWaybill",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "offerId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "examples": {
+                "route_sign-from-proposal_freight-quote_contract_waybill_on-time-settlement_waybill_1": {
+                  "summary": "on-time-settlement#waybill",
+                  "value": {
+                    "base_minor": 80000,
+                    "daily_penalty_minor": 2500,
+                    "deliver_by": "2026-08-03T09:00:00Z",
+                    "id": "on-time-settlement-waybill",
+                    "surcharge_minor": 5000
+                  }
+                }
+              },
+              "schema": {
+                "additionalProperties": false,
+                "properties": {
+                  "base_minor": {
+                    "anyOf": [
+                      {
+                        "maximum": 9007199254740991,
+                        "minimum": -9007199254740991,
+                        "type": "integer"
+                      },
+                      {
+                        "pattern": "^(?:0|-?[1-9][0-9]*)$",
+                        "type": "string"
+                      }
+                    ],
+                    "description": "基础运费，单位为人民币分",
+                    "x-evidence-caller-input": true
+                  },
+                  "daily_penalty_minor": {
+                    "anyOf": [
+                      {
+                        "maximum": 9007199254740991,
+                        "minimum": -9007199254740991,
+                        "type": "integer"
+                      },
+                      {
+                        "pattern": "^(?:0|-?[1-9][0-9]*)$",
+                        "type": "string"
+                      }
+                    ],
+                    "description": "每逾期一天的扣款，单位为人民币分",
+                    "x-evidence-caller-input": true
+                  },
+                  "deliver_by": {
+                    "description": "约定送达时间",
+                    "format": "date-time",
+                    "type": "string",
+                    "x-evidence-caller-input": true
+                  },
+                  "id": {
+                    "description": "凭证编号",
+                    "type": "string",
+                    "x-evidence-caller-input": true
+                  },
+                  "surcharge_minor": {
+                    "anyOf": [
+                      {
+                        "maximum": 9007199254740991,
+                        "minimum": -9007199254740991,
+                        "type": "integer"
+                      },
+                      {
+                        "pattern": "^(?:0|-?[1-9][0-9]*)$",
+                        "type": "string"
+                      }
+                    ],
+                    "description": "装卸附加费，单位为人民币分",
+                    "x-evidence-caller-input": true
+                  }
+                },
+                "required": [
+                  "id",
+                  "base_minor",
+                  "surcharge_minor",
+                  "deliver_by",
+                  "daily_penalty_minor"
+                ],
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/hal+json": {
+                "examples": {
+                  "route_sign-from-proposal_freight-quote_contract_waybill_on-time-settlement_waybill_1": {
+                    "summary": "on-time-settlement#waybill",
+                    "value": {
+                      "_links": {
+                        "next:request.cargo-signoff": {
+                          "href": "/waybills/{contractId}/cargo-signoff",
+                          "method": "POST",
+                          "templated": true
+                        },
+                        "next:request.dispatch": {
+                          "href": "/waybills/{contractId}/dispatch",
+                          "method": "POST",
+                          "templated": true
+                        },
+                        "next:request.loading": {
+                          "href": "/waybills/{contractId}/loading",
+                          "method": "POST",
+                          "templated": true
+                        },
+                        "next:request.unloading": {
+                          "href": "/waybills/{contractId}/unloading",
+                          "method": "POST",
+                          "templated": true
+                        },
+                        "self": {
+                          "href": "/waybills/{contractId}",
+                          "templated": true
+                        }
+                      },
+                      "base_minor": 80000,
+                      "daily_penalty_minor": 2500,
+                      "deliver_by": "2026-08-03T09:00:00Z",
+                      "freight_minor": 85000,
+                      "id": "on-time-settlement-waybill",
+                      "signed_at": "2026-08-01T11:00:00Z",
+                      "surcharge_minor": 5000
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/contract_waybill"
+                },
+                "x-evidence-link-templates": {
+                  "next:request.cargo-signoff": {
+                    "href": "/waybills/{contractId}/cargo-signoff",
+                    "method": "POST",
+                    "templated": true
+                  },
+                  "next:request.dispatch": {
+                    "href": "/waybills/{contractId}/dispatch",
+                    "method": "POST",
+                    "templated": true
+                  },
+                  "next:request.loading": {
+                    "href": "/waybills/{contractId}/loading",
+                    "method": "POST",
+                    "templated": true
+                  },
+                  "next:request.unloading": {
+                    "href": "/waybills/{contractId}/unloading",
+                    "method": "POST",
+                    "templated": true
+                  },
+                  "self": {
+                    "href": "/waybills/{contractId}",
+                    "templated": true
+                  }
+                }
+              }
+            },
+            "description": "接受司机运费报价并签署货物运单",
+            "headers": {
+              "Location": {
+                "description": "新凭证地址",
+                "required": true,
+                "schema": {
+                  "format": "uri-reference",
+                  "type": "string"
+                },
+                "x-evidence-uri-template": "/waybills/{contractId}"
+              }
+            }
+          },
+          "409": {
+            "description": "业务窗口已关闭或资源状态冲突"
+          },
+          "422": {
+            "description": "输入内容或业务角色不成立"
+          }
+        },
+        "summary": "接受司机运费报价并签署货物运单",
+        "tags": [
+          "flow:signing"
+        ],
+        "x-evidence-allowed-party-roles": [
+          "role.carrier",
+          "role.shipper"
+        ],
+        "x-evidence-context": "context.waybill-fulfillment",
+        "x-evidence-contract": "contract.waybill",
+        "x-evidence-derived": [
+          {
+            "name": "freight_minor",
+            "ruleRef": "rule.waybill-total"
+          }
+        ],
+        "x-evidence-entity": "contract.waybill",
+        "x-evidence-exposure": "external",
+        "x-evidence-purpose": "sign",
+        "x-evidence-service": "service.waybill-fulfillment",
+        "x-evidence-stamped": [
+          "signed_at"
+        ],
+        "x-evidence-stories": [
+          {
+            "kind": "primary",
+            "role": "primary",
+            "storyId": "on-time-settlement"
+          },
+          {
+            "kind": "breach_branch",
+            "role": "shared",
+            "storyId": "late-settlement"
+          }
+        ]
+      }
+    },
+    "/waybills": {
+      "get": {
+        "operationId": "listContractWaybill",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "content": {
+              "application/hal+json": {
+                "examples": {
+                  "route_list_contract_waybill_on-time-settlement_waybill_1": {
+                    "summary": "on-time-settlement#waybill",
+                    "value": {
+                      "_embedded": {
+                        "waybills": [
+                          {
+                            "_links": {
+                              "self": {
+                                "href": "/waybills/{contractId}",
+                                "templated": true
+                              }
+                            },
+                            "base_minor": 80000,
+                            "daily_penalty_minor": 2500,
+                            "deliver_by": "2026-08-03T09:00:00Z",
+                            "freight_minor": 85000,
+                            "id": "on-time-settlement-waybill",
+                            "signed_at": "2026-08-01T11:00:00Z",
+                            "surcharge_minor": 5000
+                          }
+                        ]
+                      },
+                      "_links": {
+                        "next:request.cargo-signoff": {
+                          "href": "/waybills/{contractId}/cargo-signoff",
+                          "method": "POST",
+                          "templated": true
+                        },
+                        "next:request.dispatch": {
+                          "href": "/waybills/{contractId}/dispatch",
+                          "method": "POST",
+                          "templated": true
+                        },
+                        "next:request.loading": {
+                          "href": "/waybills/{contractId}/loading",
+                          "method": "POST",
+                          "templated": true
+                        },
+                        "next:request.unloading": {
+                          "href": "/waybills/{contractId}/unloading",
+                          "method": "POST",
+                          "templated": true
+                        },
+                        "self": {
+                          "href": "/waybills",
+                          "templated": false
+                        }
+                      },
+                      "total": 1
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/contract_waybillCollection"
+                },
+                "x-evidence-link-templates": {
+                  "next:request.cargo-signoff": {
+                    "href": "/waybills/{contractId}/cargo-signoff",
+                    "method": "POST",
+                    "templated": true
+                  },
+                  "next:request.dispatch": {
+                    "href": "/waybills/{contractId}/dispatch",
+                    "method": "POST",
+                    "templated": true
+                  },
+                  "next:request.loading": {
+                    "href": "/waybills/{contractId}/loading",
+                    "method": "POST",
+                    "templated": true
+                  },
+                  "next:request.unloading": {
+                    "href": "/waybills/{contractId}/unloading",
+                    "method": "POST",
+                    "templated": true
+                  },
+                  "self": {
+                    "href": "/waybills",
+                    "templated": false
+                  }
+                }
+              }
+            },
+            "description": "读取资源集合"
+          },
+          "404": {
+            "description": "资源不存在"
+          }
+        },
+        "summary": "读取资源集合",
+        "tags": [
+          "flow:queries"
+        ],
+        "x-evidence-allowed-party-roles": [
+          "role.carrier",
+          "role.shipper"
+        ],
+        "x-evidence-context": "context.waybill-fulfillment",
+        "x-evidence-contract": "contract.waybill",
+        "x-evidence-derived": [
+          {
+            "name": "freight_minor",
+            "ruleRef": "rule.waybill-total"
+          }
+        ],
+        "x-evidence-entity": "contract.waybill",
+        "x-evidence-exposure": "external",
+        "x-evidence-purpose": "read",
+        "x-evidence-service": "service.waybill-fulfillment",
+        "x-evidence-stamped": [
+          "signed_at"
+        ]
+      },
+      "post": {
+        "operationId": "signContractWaybill",
+        "parameters": [],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "additionalProperties": false,
+                "properties": {
+                  "base_minor": {
+                    "anyOf": [
+                      {
+                        "maximum": 9007199254740991,
+                        "minimum": -9007199254740991,
+                        "type": "integer"
+                      },
+                      {
+                        "pattern": "^(?:0|-?[1-9][0-9]*)$",
+                        "type": "string"
+                      }
+                    ],
+                    "description": "基础运费，单位为人民币分",
+                    "x-evidence-caller-input": true
+                  },
+                  "daily_penalty_minor": {
+                    "anyOf": [
+                      {
+                        "maximum": 9007199254740991,
+                        "minimum": -9007199254740991,
+                        "type": "integer"
+                      },
+                      {
+                        "pattern": "^(?:0|-?[1-9][0-9]*)$",
+                        "type": "string"
+                      }
+                    ],
+                    "description": "每逾期一天的扣款，单位为人民币分",
+                    "x-evidence-caller-input": true
+                  },
+                  "deliver_by": {
+                    "description": "约定送达时间",
+                    "format": "date-time",
+                    "type": "string",
+                    "x-evidence-caller-input": true
+                  },
+                  "id": {
+                    "description": "凭证编号",
+                    "type": "string",
+                    "x-evidence-caller-input": true
+                  },
+                  "surcharge_minor": {
+                    "anyOf": [
+                      {
+                        "maximum": 9007199254740991,
+                        "minimum": -9007199254740991,
+                        "type": "integer"
+                      },
+                      {
+                        "pattern": "^(?:0|-?[1-9][0-9]*)$",
+                        "type": "string"
+                      }
+                    ],
+                    "description": "装卸附加费，单位为人民币分",
+                    "x-evidence-caller-input": true
+                  }
+                },
+                "required": [
+                  "id",
+                  "base_minor",
+                  "surcharge_minor",
+                  "deliver_by",
+                  "daily_penalty_minor"
+                ],
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/hal+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/contract_waybill"
+                },
+                "x-evidence-link-templates": {
+                  "next:request.cargo-signoff": {
+                    "href": "/waybills/{contractId}/cargo-signoff",
+                    "method": "POST",
+                    "templated": true
+                  },
+                  "next:request.dispatch": {
+                    "href": "/waybills/{contractId}/dispatch",
+                    "method": "POST",
+                    "templated": true
+                  },
+                  "next:request.loading": {
+                    "href": "/waybills/{contractId}/loading",
+                    "method": "POST",
+                    "templated": true
+                  },
+                  "next:request.unloading": {
+                    "href": "/waybills/{contractId}/unloading",
+                    "method": "POST",
+                    "templated": true
+                  },
+                  "self": {
+                    "href": "/waybills/{contractId}",
+                    "templated": true
+                  }
+                }
+              }
+            },
+            "description": "签署货物运单，双方权责自此成立",
+            "headers": {
+              "Location": {
+                "description": "新凭证地址",
+                "required": true,
+                "schema": {
+                  "format": "uri-reference",
+                  "type": "string"
+                },
+                "x-evidence-uri-template": "/waybills/{contractId}"
+              }
+            }
+          },
+          "409": {
+            "description": "业务窗口已关闭或资源状态冲突"
+          },
+          "422": {
+            "description": "输入内容或业务角色不成立"
+          }
+        },
+        "summary": "签署货物运单，双方权责自此成立",
+        "tags": [
+          "flow:signing"
+        ],
+        "x-evidence-allowed-party-roles": [
+          "role.carrier",
+          "role.shipper"
+        ],
+        "x-evidence-context": "context.waybill-fulfillment",
+        "x-evidence-contract": "contract.waybill",
+        "x-evidence-derived": [
+          {
+            "name": "freight_minor",
+            "ruleRef": "rule.waybill-total"
+          }
+        ],
+        "x-evidence-entity": "contract.waybill",
+        "x-evidence-exposure": "external",
+        "x-evidence-purpose": "sign",
+        "x-evidence-service": "service.waybill-fulfillment",
+        "x-evidence-stamped": [
+          "signed_at"
+        ]
+      }
+    },
+    "/waybills/{contractId}": {
+      "get": {
+        "operationId": "readContractWaybill",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "contractId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/hal+json": {
+                "examples": {
+                  "route_read_contract_waybill_on-time-settlement_waybill_1": {
+                    "summary": "on-time-settlement#waybill",
+                    "value": {
+                      "_links": {
+                        "next:request.cargo-signoff": {
+                          "href": "/waybills/{contractId}/cargo-signoff",
+                          "method": "POST",
+                          "templated": true
+                        },
+                        "next:request.dispatch": {
+                          "href": "/waybills/{contractId}/dispatch",
+                          "method": "POST",
+                          "templated": true
+                        },
+                        "next:request.loading": {
+                          "href": "/waybills/{contractId}/loading",
+                          "method": "POST",
+                          "templated": true
+                        },
+                        "next:request.unloading": {
+                          "href": "/waybills/{contractId}/unloading",
+                          "method": "POST",
+                          "templated": true
+                        },
+                        "self": {
+                          "href": "/waybills/{contractId}",
+                          "templated": true
+                        }
+                      },
+                      "base_minor": 80000,
+                      "daily_penalty_minor": 2500,
+                      "deliver_by": "2026-08-03T09:00:00Z",
+                      "freight_minor": 85000,
+                      "id": "on-time-settlement-waybill",
+                      "signed_at": "2026-08-01T11:00:00Z",
+                      "surcharge_minor": 5000
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/contract_waybill"
+                },
+                "x-evidence-link-templates": {
+                  "next:request.cargo-signoff": {
+                    "href": "/waybills/{contractId}/cargo-signoff",
+                    "method": "POST",
+                    "templated": true
+                  },
+                  "next:request.dispatch": {
+                    "href": "/waybills/{contractId}/dispatch",
+                    "method": "POST",
+                    "templated": true
+                  },
+                  "next:request.loading": {
+                    "href": "/waybills/{contractId}/loading",
+                    "method": "POST",
+                    "templated": true
+                  },
+                  "next:request.unloading": {
+                    "href": "/waybills/{contractId}/unloading",
+                    "method": "POST",
+                    "templated": true
+                  },
+                  "self": {
+                    "href": "/waybills/{contractId}",
+                    "templated": true
+                  }
+                }
+              }
+            },
+            "description": "读取资源详情"
+          },
+          "404": {
+            "description": "资源不存在"
+          }
+        },
+        "summary": "读取资源详情",
+        "tags": [
+          "flow:queries"
+        ],
+        "x-evidence-allowed-party-roles": [
+          "role.carrier",
+          "role.shipper"
+        ],
+        "x-evidence-context": "context.waybill-fulfillment",
+        "x-evidence-contract": "contract.waybill",
+        "x-evidence-derived": [
+          {
+            "name": "freight_minor",
+            "ruleRef": "rule.waybill-total"
+          }
+        ],
+        "x-evidence-entity": "contract.waybill",
+        "x-evidence-exposure": "external",
+        "x-evidence-purpose": "read",
+        "x-evidence-service": "service.waybill-fulfillment",
+        "x-evidence-stamped": [
+          "signed_at"
+        ]
+      }
+    },
+    "/waybills/{contractId}/cargo-signoff": {
+      "get": {
+        "operationId": "readRequestCargoSignoff",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "contractId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/hal+json": {
+                "examples": {
+                  "route_read_request_cargo-signoff_late-settlement_ask-signoff_1": {
+                    "summary": "late-settlement#ask-signoff",
+                    "value": {
+                      "_links": {
+                        "next:confirmation.cargo-signoff": {
+                          "href": "/waybills/{contractId}/cargo-signoff/confirmation",
+                          "method": "POST",
+                          "templated": true
+                        },
+                        "self": {
+                          "href": "/waybills/{contractId}/cargo-signoff",
+                          "templated": true
+                        }
+                      },
+                      "expired_at": "2026-08-05T11:00:00Z",
+                      "id": "late-settlement-ask-signoff",
+                      "started_at": "2026-08-04T11:00:00Z"
+                    }
+                  },
+                  "route_read_request_cargo-signoff_on-time-settlement_ask-signoff_2": {
+                    "summary": "on-time-settlement#ask-signoff",
+                    "value": {
+                      "_links": {
+                        "next:confirmation.cargo-signoff": {
+                          "href": "/waybills/{contractId}/cargo-signoff/confirmation",
+                          "method": "POST",
+                          "templated": true
+                        },
+                        "self": {
+                          "href": "/waybills/{contractId}/cargo-signoff",
+                          "templated": true
+                        }
+                      },
+                      "expired_at": "2026-08-04T01:00:00Z",
+                      "id": "on-time-settlement-ask-signoff",
+                      "started_at": "2026-08-03T01:00:00Z"
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/request_cargo-signoff"
+                },
+                "x-evidence-link-templates": {
+                  "next:confirmation.cargo-signoff": {
+                    "href": "/waybills/{contractId}/cargo-signoff/confirmation",
+                    "method": "POST",
+                    "templated": true
+                  },
+                  "self": {
+                    "href": "/waybills/{contractId}/cargo-signoff",
+                    "templated": true
+                  }
+                }
+              }
+            },
+            "description": "读取资源详情"
+          },
+          "404": {
+            "description": "资源不存在"
+          }
+        },
+        "summary": "读取资源详情",
+        "tags": [
+          "flow:queries"
+        ],
+        "x-evidence-allowed-party-roles": [
+          "role.carrier"
+        ],
+        "x-evidence-context": "context.waybill-fulfillment",
+        "x-evidence-contract": "contract.waybill",
+        "x-evidence-derived": [
+          {
+            "name": "expired_at",
+            "ruleRef": "rule.request.cargo-signoff-deadline"
+          }
+        ],
+        "x-evidence-entity": "request.cargo-signoff",
+        "x-evidence-exposure": "external",
+        "x-evidence-fulfillment-request": "request.cargo-signoff",
+        "x-evidence-purpose": "read",
+        "x-evidence-service": "service.waybill-fulfillment",
+        "x-evidence-stamped": [
+          "started_at"
+        ]
+      },
+      "post": {
+        "operationId": "requestRequestCargoSignoff",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "contractId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "examples": {
+                "route_request_request_cargo-signoff_late-settlement_ask-signoff_1": {
+                  "summary": "late-settlement#ask-signoff",
+                  "value": {
+                    "id": "late-settlement-ask-signoff"
+                  }
+                },
+                "route_request_request_cargo-signoff_on-time-settlement_ask-signoff_2": {
+                  "summary": "on-time-settlement#ask-signoff",
+                  "value": {
+                    "id": "on-time-settlement-ask-signoff"
+                  }
+                }
+              },
+              "schema": {
+                "additionalProperties": false,
+                "properties": {
+                  "id": {
+                    "description": "凭证编号",
+                    "type": "string",
+                    "x-evidence-caller-input": true
+                  }
+                },
+                "required": [
+                  "id"
+                ],
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/hal+json": {
+                "examples": {
+                  "route_request_request_cargo-signoff_late-settlement_ask-signoff_1": {
+                    "summary": "late-settlement#ask-signoff",
+                    "value": {
+                      "_links": {
+                        "next:confirmation.cargo-signoff": {
+                          "href": "/waybills/{contractId}/cargo-signoff/confirmation",
+                          "method": "POST",
+                          "templated": true
+                        },
+                        "self": {
+                          "href": "/waybills/{contractId}/cargo-signoff",
+                          "templated": true
+                        }
+                      },
+                      "expired_at": "2026-08-05T11:00:00Z",
+                      "id": "late-settlement-ask-signoff",
+                      "started_at": "2026-08-04T11:00:00Z"
+                    }
+                  },
+                  "route_request_request_cargo-signoff_on-time-settlement_ask-signoff_2": {
+                    "summary": "on-time-settlement#ask-signoff",
+                    "value": {
+                      "_links": {
+                        "next:confirmation.cargo-signoff": {
+                          "href": "/waybills/{contractId}/cargo-signoff/confirmation",
+                          "method": "POST",
+                          "templated": true
+                        },
+                        "self": {
+                          "href": "/waybills/{contractId}/cargo-signoff",
+                          "templated": true
+                        }
+                      },
+                      "expired_at": "2026-08-04T01:00:00Z",
+                      "id": "on-time-settlement-ask-signoff",
+                      "started_at": "2026-08-03T01:00:00Z"
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/request_cargo-signoff"
+                },
+                "x-evidence-link-templates": {
+                  "next:confirmation.cargo-signoff": {
+                    "href": "/waybills/{contractId}/cargo-signoff/confirmation",
+                    "method": "POST",
+                    "templated": true
+                  },
+                  "self": {
+                    "href": "/waybills/{contractId}/cargo-signoff",
+                    "templated": true
+                  }
+                }
+              }
+            },
+            "description": "发起货物签收申请，开启一个有截止时间的履约窗口",
+            "headers": {
+              "Location": {
+                "description": "新凭证地址",
+                "required": true,
+                "schema": {
+                  "format": "uri-reference",
+                  "type": "string"
+                },
+                "x-evidence-uri-template": "/waybills/{contractId}/cargo-signoff"
+              }
+            }
+          },
+          "409": {
+            "description": "业务窗口已关闭或资源状态冲突"
+          },
+          "422": {
+            "description": "输入内容或业务角色不成立"
+          }
+        },
+        "summary": "发起货物签收申请，开启一个有截止时间的履约窗口",
+        "tags": [
+          "flow:fulfillment"
+        ],
+        "x-evidence-allowed-party-roles": [
+          "role.carrier"
+        ],
+        "x-evidence-context": "context.waybill-fulfillment",
+        "x-evidence-contract": "contract.waybill",
+        "x-evidence-derived": [
+          {
+            "name": "expired_at",
+            "ruleRef": "rule.request.cargo-signoff-deadline"
+          }
+        ],
+        "x-evidence-entity": "request.cargo-signoff",
+        "x-evidence-exposure": "external",
+        "x-evidence-fulfillment-request": "request.cargo-signoff",
+        "x-evidence-purpose": "request",
+        "x-evidence-service": "service.waybill-fulfillment",
+        "x-evidence-stamped": [
+          "started_at"
+        ],
+        "x-evidence-stories": [
+          {
+            "kind": "primary",
+            "role": "primary",
+            "storyId": "on-time-settlement"
+          },
+          {
+            "kind": "breach_branch",
+            "role": "breach",
+            "storyId": "late-settlement"
+          }
+        ]
+      }
+    },
+    "/waybills/{contractId}/cargo-signoff/confirmation": {
+      "post": {
+        "operationId": "confirmConfirmationCargoSignoff",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "contractId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "examples": {
+                "route_confirm_confirmation_cargo-signoff_late-settlement_signed_1": {
+                  "summary": "late-settlement#signed",
+                  "value": {
+                    "id": "late-settlement-signed",
+                    "seal_id": "seal-381"
+                  }
+                },
+                "route_confirm_confirmation_cargo-signoff_on-time-settlement_signed_2": {
+                  "summary": "on-time-settlement#signed",
+                  "value": {
+                    "id": "on-time-settlement-signed",
+                    "seal_id": "seal-381"
+                  }
+                }
+              },
+              "schema": {
+                "additionalProperties": false,
+                "properties": {
+                  "id": {
+                    "description": "凭证编号",
+                    "type": "string",
+                    "x-evidence-caller-input": true
+                  },
+                  "seal_id": {
+                    "description": "货主签收的封签号",
+                    "type": "string",
+                    "x-evidence-caller-input": true
+                  }
+                },
+                "required": [
+                  "id",
+                  "seal_id"
+                ],
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/hal+json": {
+                "examples": {
+                  "route_confirm_confirmation_cargo-signoff_late-settlement_signed_1": {
+                    "summary": "late-settlement#signed",
+                    "value": {
+                      "_links": {
+                        "next:contract.freight-settlement": {
+                          "href": "/freight-settlements",
+                          "method": "POST",
+                          "templated": false
+                        },
+                        "request:request.cargo-signoff": {
+                          "href": "/waybills/{contractId}/cargo-signoff",
+                          "method": "GET",
+                          "templated": true
+                        },
+                        "self": {
+                          "href": "/waybills/{contractId}/confirmations/cargo-signoffs/{cargoSignoffId}",
+                          "templated": true
+                        }
+                      },
+                      "confirmed_at": "2026-08-04T12:00:00Z",
+                      "id": "late-settlement-signed",
+                      "seal_id": "seal-381"
+                    }
+                  },
+                  "route_confirm_confirmation_cargo-signoff_on-time-settlement_signed_2": {
+                    "summary": "on-time-settlement#signed",
+                    "value": {
+                      "_links": {
+                        "next:contract.freight-settlement": {
+                          "href": "/freight-settlements",
+                          "method": "POST",
+                          "templated": false
+                        },
+                        "request:request.cargo-signoff": {
+                          "href": "/waybills/{contractId}/cargo-signoff",
+                          "method": "GET",
+                          "templated": true
+                        },
+                        "self": {
+                          "href": "/waybills/{contractId}/confirmations/cargo-signoffs/{cargoSignoffId}",
+                          "templated": true
+                        }
+                      },
+                      "confirmed_at": "2026-08-03T02:00:00Z",
+                      "id": "on-time-settlement-signed",
+                      "seal_id": "seal-381"
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/confirmation_cargo-signoff"
+                },
+                "x-evidence-link-templates": {
+                  "next:contract.freight-settlement": {
+                    "href": "/freight-settlements",
+                    "method": "POST",
+                    "templated": false
+                  },
+                  "request:request.cargo-signoff": {
+                    "href": "/waybills/{contractId}/cargo-signoff",
+                    "method": "GET",
+                    "templated": true
+                  },
+                  "self": {
+                    "href": "/waybills/{contractId}/confirmations/cargo-signoffs/{cargoSignoffId}",
+                    "templated": true
+                  }
+                }
+              }
+            },
+            "description": "登记货主签收回执",
+            "headers": {
+              "Location": {
+                "description": "新凭证地址",
+                "required": true,
+                "schema": {
+                  "format": "uri-reference",
+                  "type": "string"
+                },
+                "x-evidence-uri-template": "/waybills/{contractId}/confirmations/cargo-signoffs/{cargoSignoffId}"
+              }
+            }
+          },
+          "409": {
+            "description": "业务窗口已关闭或资源状态冲突"
+          },
+          "422": {
+            "description": "输入内容或业务角色不成立"
+          }
+        },
+        "summary": "登记货主签收回执",
+        "tags": [
+          "flow:fulfillment"
+        ],
+        "x-evidence-allowed-party-roles": [
+          "role.shipper"
+        ],
+        "x-evidence-context": "context.waybill-fulfillment",
+        "x-evidence-contract": "contract.waybill",
+        "x-evidence-derived": [],
+        "x-evidence-entity": "confirmation.cargo-signoff",
+        "x-evidence-exposure": "external",
+        "x-evidence-fulfillment-confirmation": "confirmation.cargo-signoff",
+        "x-evidence-fulfillment-request": "request.cargo-signoff",
+        "x-evidence-purpose": "confirm",
+        "x-evidence-service": "service.waybill-fulfillment",
+        "x-evidence-stamped": [
+          "confirmed_at"
+        ],
+        "x-evidence-stories": [
+          {
+            "kind": "primary",
+            "role": "primary",
+            "storyId": "on-time-settlement"
+          },
+          {
+            "kind": "breach_branch",
+            "role": "breach",
+            "storyId": "late-settlement"
+          }
+        ]
+      }
+    },
+    "/waybills/{contractId}/confirmations/cargo-signoffs/{cargoSignoffId}": {
+      "get": {
+        "operationId": "readConfirmationCargoSignoff",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "contractId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "cargoSignoffId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/hal+json": {
+                "examples": {
+                  "route_read_confirmation_cargo-signoff_late-settlement_signed_1": {
+                    "summary": "late-settlement#signed",
+                    "value": {
+                      "_links": {
+                        "next:contract.freight-settlement": {
+                          "href": "/freight-settlements",
+                          "method": "POST",
+                          "templated": false
+                        },
+                        "request:request.cargo-signoff": {
+                          "href": "/waybills/{contractId}/cargo-signoff",
+                          "method": "GET",
+                          "templated": true
+                        },
+                        "self": {
+                          "href": "/waybills/{contractId}/confirmations/cargo-signoffs/{cargoSignoffId}",
+                          "templated": true
+                        }
+                      },
+                      "confirmed_at": "2026-08-04T12:00:00Z",
+                      "id": "late-settlement-signed",
+                      "seal_id": "seal-381"
+                    }
+                  },
+                  "route_read_confirmation_cargo-signoff_on-time-settlement_signed_2": {
+                    "summary": "on-time-settlement#signed",
+                    "value": {
+                      "_links": {
+                        "next:contract.freight-settlement": {
+                          "href": "/freight-settlements",
+                          "method": "POST",
+                          "templated": false
+                        },
+                        "request:request.cargo-signoff": {
+                          "href": "/waybills/{contractId}/cargo-signoff",
+                          "method": "GET",
+                          "templated": true
+                        },
+                        "self": {
+                          "href": "/waybills/{contractId}/confirmations/cargo-signoffs/{cargoSignoffId}",
+                          "templated": true
+                        }
+                      },
+                      "confirmed_at": "2026-08-03T02:00:00Z",
+                      "id": "on-time-settlement-signed",
+                      "seal_id": "seal-381"
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/confirmation_cargo-signoff"
+                },
+                "x-evidence-link-templates": {
+                  "next:contract.freight-settlement": {
+                    "href": "/freight-settlements",
+                    "method": "POST",
+                    "templated": false
+                  },
+                  "request:request.cargo-signoff": {
+                    "href": "/waybills/{contractId}/cargo-signoff",
+                    "method": "GET",
+                    "templated": true
+                  },
+                  "self": {
+                    "href": "/waybills/{contractId}/confirmations/cargo-signoffs/{cargoSignoffId}",
+                    "templated": true
+                  }
+                }
+              }
+            },
+            "description": "读取资源详情"
+          },
+          "404": {
+            "description": "资源不存在"
+          }
+        },
+        "summary": "读取资源详情",
+        "tags": [
+          "flow:queries"
+        ],
+        "x-evidence-allowed-party-roles": [
+          "role.shipper"
+        ],
+        "x-evidence-context": "context.waybill-fulfillment",
+        "x-evidence-contract": "contract.waybill",
+        "x-evidence-derived": [],
+        "x-evidence-entity": "confirmation.cargo-signoff",
+        "x-evidence-exposure": "external",
+        "x-evidence-fulfillment-confirmation": "confirmation.cargo-signoff",
+        "x-evidence-fulfillment-request": "request.cargo-signoff",
+        "x-evidence-purpose": "read",
+        "x-evidence-service": "service.waybill-fulfillment",
+        "x-evidence-stamped": [
+          "confirmed_at"
+        ]
+      }
+    },
+    "/waybills/{contractId}/confirmations/dispatches/{dispatchId}": {
+      "get": {
+        "operationId": "readConfirmationDispatch",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "contractId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "dispatchId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/hal+json": {
+                "examples": {
+                  "route_read_confirmation_dispatch_on-time-settlement_matched_1": {
+                    "summary": "on-time-settlement#matched",
+                    "value": {
+                      "_links": {
+                        "next:request.loading": {
+                          "href": "/waybills/{contractId}/loading",
+                          "method": "POST",
+                          "templated": true
+                        },
+                        "request:request.dispatch": {
+                          "href": "/waybills/{contractId}/dispatch",
+                          "method": "GET",
+                          "templated": true
+                        },
+                        "self": {
+                          "href": "/waybills/{contractId}/confirmations/dispatches/{dispatchId}",
+                          "templated": true
+                        }
+                      },
+                      "confirmed_at": "2026-08-01T12:00:00Z",
+                      "dispatch_id": "dispatch-381",
+                      "id": "on-time-settlement-matched"
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/confirmation_dispatch"
+                },
+                "x-evidence-link-templates": {
+                  "next:request.loading": {
+                    "href": "/waybills/{contractId}/loading",
+                    "method": "POST",
+                    "templated": true
+                  },
+                  "request:request.dispatch": {
+                    "href": "/waybills/{contractId}/dispatch",
+                    "method": "GET",
+                    "templated": true
+                  },
+                  "self": {
+                    "href": "/waybills/{contractId}/confirmations/dispatches/{dispatchId}",
+                    "templated": true
+                  }
+                }
+              }
+            },
+            "description": "读取资源详情"
+          },
+          "404": {
+            "description": "资源不存在"
+          }
+        },
+        "summary": "读取资源详情",
+        "tags": [
+          "flow:queries"
+        ],
+        "x-evidence-allowed-party-roles": [
+          "role.carrier"
+        ],
+        "x-evidence-context": "context.waybill-fulfillment",
+        "x-evidence-contract": "contract.waybill",
+        "x-evidence-derived": [],
+        "x-evidence-entity": "confirmation.dispatch",
+        "x-evidence-exposure": "external",
+        "x-evidence-fulfillment-confirmation": "confirmation.dispatch",
+        "x-evidence-fulfillment-request": "request.dispatch",
+        "x-evidence-purpose": "read",
+        "x-evidence-service": "service.waybill-fulfillment",
+        "x-evidence-stamped": [
+          "confirmed_at"
+        ]
+      }
+    },
+    "/waybills/{contractId}/confirmations/loadings/{loadingId}": {
+      "get": {
+        "operationId": "readConfirmationLoading",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "contractId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "loadingId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/hal+json": {
+                "examples": {
+                  "route_read_confirmation_loading_on-time-settlement_loaded_1": {
+                    "summary": "on-time-settlement#loaded",
+                    "value": {
+                      "_links": {
+                        "next:request.unloading": {
+                          "href": "/waybills/{contractId}/unloading",
+                          "method": "POST",
+                          "templated": true
+                        },
+                        "request:request.loading": {
+                          "href": "/waybills/{contractId}/loading",
+                          "method": "GET",
+                          "templated": true
+                        },
+                        "self": {
+                          "href": "/waybills/{contractId}/confirmations/loadings/{loadingId}",
+                          "templated": true
+                        }
+                      },
+                      "confirmed_at": "2026-08-01T14:00:00Z",
+                      "id": "on-time-settlement-loaded",
+                      "seal_id": "seal-381"
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/confirmation_loading"
+                },
+                "x-evidence-link-templates": {
+                  "next:request.unloading": {
+                    "href": "/waybills/{contractId}/unloading",
+                    "method": "POST",
+                    "templated": true
+                  },
+                  "request:request.loading": {
+                    "href": "/waybills/{contractId}/loading",
+                    "method": "GET",
+                    "templated": true
+                  },
+                  "self": {
+                    "href": "/waybills/{contractId}/confirmations/loadings/{loadingId}",
+                    "templated": true
+                  }
+                }
+              }
+            },
+            "description": "读取资源详情"
+          },
+          "404": {
+            "description": "资源不存在"
+          }
+        },
+        "summary": "读取资源详情",
+        "tags": [
+          "flow:queries"
+        ],
+        "x-evidence-allowed-party-roles": [
+          "role.carrier"
+        ],
+        "x-evidence-context": "context.waybill-fulfillment",
+        "x-evidence-contract": "contract.waybill",
+        "x-evidence-derived": [],
+        "x-evidence-entity": "confirmation.loading",
+        "x-evidence-exposure": "external",
+        "x-evidence-fulfillment-confirmation": "confirmation.loading",
+        "x-evidence-fulfillment-request": "request.loading",
+        "x-evidence-purpose": "read",
+        "x-evidence-service": "service.waybill-fulfillment",
+        "x-evidence-stamped": [
+          "confirmed_at"
+        ]
+      }
+    },
+    "/waybills/{contractId}/confirmations/unloadings/{unloadingId}": {
+      "get": {
+        "operationId": "readConfirmationUnloading",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "contractId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "unloadingId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/hal+json": {
+                "examples": {
+                  "route_read_confirmation_unloading_late-settlement_arrived_1": {
+                    "summary": "late-settlement#arrived",
+                    "value": {
+                      "_links": {
+                        "next:contract.freight-settlement": {
+                          "href": "/freight-settlements",
+                          "method": "POST",
+                          "templated": false
+                        },
+                        "next:request.cargo-signoff": {
+                          "href": "/waybills/{contractId}/cargo-signoff",
+                          "method": "POST",
+                          "templated": true
+                        },
+                        "request:request.unloading": {
+                          "href": "/waybills/{contractId}/unloading",
+                          "method": "GET",
+                          "templated": true
+                        },
+                        "self": {
+                          "href": "/waybills/{contractId}/confirmations/unloadings/{unloadingId}",
+                          "templated": true
+                        }
+                      },
+                      "confirmed_at": "2026-08-04T11:00:00Z",
+                      "id": "late-settlement-arrived",
+                      "late_days": 2,
+                      "seal_id": "seal-381"
+                    }
+                  },
+                  "route_read_confirmation_unloading_on-time-settlement_arrived_2": {
+                    "summary": "on-time-settlement#arrived",
+                    "value": {
+                      "_links": {
+                        "next:contract.freight-settlement": {
+                          "href": "/freight-settlements",
+                          "method": "POST",
+                          "templated": false
+                        },
+                        "next:request.cargo-signoff": {
+                          "href": "/waybills/{contractId}/cargo-signoff",
+                          "method": "POST",
+                          "templated": true
+                        },
+                        "request:request.unloading": {
+                          "href": "/waybills/{contractId}/unloading",
+                          "method": "GET",
+                          "templated": true
+                        },
+                        "self": {
+                          "href": "/waybills/{contractId}/confirmations/unloadings/{unloadingId}",
+                          "templated": true
+                        }
+                      },
+                      "confirmed_at": "2026-08-03T01:00:00Z",
+                      "id": "on-time-settlement-arrived",
+                      "late_days": 0,
+                      "seal_id": "seal-381"
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/confirmation_unloading"
+                },
+                "x-evidence-link-templates": {
+                  "next:contract.freight-settlement": {
+                    "href": "/freight-settlements",
+                    "method": "POST",
+                    "templated": false
+                  },
+                  "next:request.cargo-signoff": {
+                    "href": "/waybills/{contractId}/cargo-signoff",
+                    "method": "POST",
+                    "templated": true
+                  },
+                  "request:request.unloading": {
+                    "href": "/waybills/{contractId}/unloading",
+                    "method": "GET",
+                    "templated": true
+                  },
+                  "self": {
+                    "href": "/waybills/{contractId}/confirmations/unloadings/{unloadingId}",
+                    "templated": true
+                  }
+                }
+              }
+            },
+            "description": "读取资源详情"
+          },
+          "404": {
+            "description": "资源不存在"
+          }
+        },
+        "summary": "读取资源详情",
+        "tags": [
+          "flow:queries"
+        ],
+        "x-evidence-allowed-party-roles": [
+          "role.carrier"
+        ],
+        "x-evidence-context": "context.waybill-fulfillment",
+        "x-evidence-contract": "contract.waybill",
+        "x-evidence-derived": [
+          {
+            "name": "late_days",
+            "ruleRef": "rule.late-days"
+          }
+        ],
+        "x-evidence-entity": "confirmation.unloading",
+        "x-evidence-exposure": "external",
+        "x-evidence-fulfillment-confirmation": "confirmation.unloading",
+        "x-evidence-fulfillment-request": "request.unloading",
+        "x-evidence-purpose": "read",
+        "x-evidence-service": "service.waybill-fulfillment",
+        "x-evidence-stamped": [
+          "confirmed_at"
+        ]
+      }
+    },
+    "/waybills/{contractId}/dispatch": {
+      "get": {
+        "operationId": "readRequestDispatch",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "contractId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/hal+json": {
+                "examples": {
+                  "route_read_request_dispatch_on-time-settlement_dispatch_1": {
+                    "summary": "on-time-settlement#dispatch",
+                    "value": {
+                      "_links": {
+                        "next:confirmation.dispatch": {
+                          "href": "/waybills/{contractId}/dispatch/confirmation",
+                          "method": "POST",
+                          "templated": true
+                        },
+                        "self": {
+                          "href": "/waybills/{contractId}/dispatch",
+                          "templated": true
+                        }
+                      },
+                      "expired_at": "2026-08-02T12:00:00Z",
+                      "id": "on-time-settlement-dispatch",
+                      "started_at": "2026-08-01T12:00:00Z"
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/request_dispatch"
+                },
+                "x-evidence-link-templates": {
+                  "next:confirmation.dispatch": {
+                    "href": "/waybills/{contractId}/dispatch/confirmation",
+                    "method": "POST",
+                    "templated": true
+                  },
+                  "self": {
+                    "href": "/waybills/{contractId}/dispatch",
+                    "templated": true
+                  }
+                }
+              }
+            },
+            "description": "读取资源详情"
+          },
+          "404": {
+            "description": "资源不存在"
+          }
+        },
+        "summary": "读取资源详情",
+        "tags": [
+          "flow:queries"
+        ],
+        "x-evidence-allowed-party-roles": [
+          "role.shipper"
+        ],
+        "x-evidence-context": "context.waybill-fulfillment",
+        "x-evidence-contract": "contract.waybill",
+        "x-evidence-derived": [
+          {
+            "name": "expired_at",
+            "ruleRef": "rule.request.dispatch-deadline"
+          }
+        ],
+        "x-evidence-entity": "request.dispatch",
+        "x-evidence-exposure": "external",
+        "x-evidence-fulfillment-request": "request.dispatch",
+        "x-evidence-purpose": "read",
+        "x-evidence-service": "service.waybill-fulfillment",
+        "x-evidence-stamped": [
+          "started_at"
+        ]
+      },
+      "post": {
+        "operationId": "requestRequestDispatch",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "contractId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "examples": {
+                "route_request_request_dispatch_on-time-settlement_dispatch_1": {
+                  "summary": "on-time-settlement#dispatch",
+                  "value": {
+                    "id": "on-time-settlement-dispatch"
+                  }
+                }
+              },
+              "schema": {
+                "additionalProperties": false,
+                "properties": {
+                  "id": {
+                    "description": "凭证编号",
+                    "type": "string",
+                    "x-evidence-caller-input": true
+                  }
+                },
+                "required": [
+                  "id"
+                ],
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/hal+json": {
+                "examples": {
+                  "route_request_request_dispatch_on-time-settlement_dispatch_1": {
+                    "summary": "on-time-settlement#dispatch",
+                    "value": {
+                      "_links": {
+                        "next:confirmation.dispatch": {
+                          "href": "/waybills/{contractId}/dispatch/confirmation",
+                          "method": "POST",
+                          "templated": true
+                        },
+                        "self": {
+                          "href": "/waybills/{contractId}/dispatch",
+                          "templated": true
+                        }
+                      },
+                      "expired_at": "2026-08-02T12:00:00Z",
+                      "id": "on-time-settlement-dispatch",
+                      "started_at": "2026-08-01T12:00:00Z"
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/request_dispatch"
+                },
+                "x-evidence-link-templates": {
+                  "next:confirmation.dispatch": {
+                    "href": "/waybills/{contractId}/dispatch/confirmation",
+                    "method": "POST",
+                    "templated": true
+                  },
+                  "self": {
+                    "href": "/waybills/{contractId}/dispatch",
+                    "templated": true
+                  }
+                }
+              }
+            },
+            "description": "发起撮合确认申请，开启一个有截止时间的履约窗口",
+            "headers": {
+              "Location": {
+                "description": "新凭证地址",
+                "required": true,
+                "schema": {
+                  "format": "uri-reference",
+                  "type": "string"
+                },
+                "x-evidence-uri-template": "/waybills/{contractId}/dispatch"
+              }
+            }
+          },
+          "409": {
+            "description": "业务窗口已关闭或资源状态冲突"
+          },
+          "422": {
+            "description": "输入内容或业务角色不成立"
+          }
+        },
+        "summary": "发起撮合确认申请，开启一个有截止时间的履约窗口",
+        "tags": [
+          "flow:fulfillment"
+        ],
+        "x-evidence-allowed-party-roles": [
+          "role.shipper"
+        ],
+        "x-evidence-context": "context.waybill-fulfillment",
+        "x-evidence-contract": "contract.waybill",
+        "x-evidence-derived": [
+          {
+            "name": "expired_at",
+            "ruleRef": "rule.request.dispatch-deadline"
+          }
+        ],
+        "x-evidence-entity": "request.dispatch",
+        "x-evidence-exposure": "external",
+        "x-evidence-fulfillment-request": "request.dispatch",
+        "x-evidence-purpose": "request",
+        "x-evidence-service": "service.waybill-fulfillment",
+        "x-evidence-stamped": [
+          "started_at"
+        ],
+        "x-evidence-stories": [
+          {
+            "kind": "primary",
+            "role": "primary",
+            "storyId": "on-time-settlement"
+          },
+          {
+            "kind": "breach_branch",
+            "role": "shared",
+            "storyId": "late-settlement"
+          }
+        ]
+      }
+    },
+    "/waybills/{contractId}/dispatch/confirmation": {
+      "post": {
+        "operationId": "confirmConfirmationDispatch",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "contractId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "examples": {
+                "route_confirm_confirmation_dispatch_on-time-settlement_matched_1": {
+                  "summary": "on-time-settlement#matched",
+                  "value": {
+                    "dispatch_id": "dispatch-381",
+                    "id": "on-time-settlement-matched"
+                  }
+                }
+              },
+              "schema": {
+                "additionalProperties": false,
+                "properties": {
+                  "dispatch_id": {
+                    "description": "平台派车流水号",
+                    "type": "string",
+                    "x-evidence-caller-input": true
+                  },
+                  "id": {
+                    "description": "凭证编号",
+                    "type": "string",
+                    "x-evidence-caller-input": true
+                  }
+                },
+                "required": [
+                  "id",
+                  "dispatch_id"
+                ],
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/hal+json": {
+                "examples": {
+                  "route_confirm_confirmation_dispatch_on-time-settlement_matched_1": {
+                    "summary": "on-time-settlement#matched",
+                    "value": {
+                      "_links": {
+                        "next:request.loading": {
+                          "href": "/waybills/{contractId}/loading",
+                          "method": "POST",
+                          "templated": true
+                        },
+                        "request:request.dispatch": {
+                          "href": "/waybills/{contractId}/dispatch",
+                          "method": "GET",
+                          "templated": true
+                        },
+                        "self": {
+                          "href": "/waybills/{contractId}/confirmations/dispatches/{dispatchId}",
+                          "templated": true
+                        }
+                      },
+                      "confirmed_at": "2026-08-01T12:00:00Z",
+                      "dispatch_id": "dispatch-381",
+                      "id": "on-time-settlement-matched"
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/confirmation_dispatch"
+                },
+                "x-evidence-link-templates": {
+                  "next:request.loading": {
+                    "href": "/waybills/{contractId}/loading",
+                    "method": "POST",
+                    "templated": true
+                  },
+                  "request:request.dispatch": {
+                    "href": "/waybills/{contractId}/dispatch",
+                    "method": "GET",
+                    "templated": true
+                  },
+                  "self": {
+                    "href": "/waybills/{contractId}/confirmations/dispatches/{dispatchId}",
+                    "templated": true
+                  }
+                }
+              }
+            },
+            "description": "登记平台撮合回执",
+            "headers": {
+              "Location": {
+                "description": "新凭证地址",
+                "required": true,
+                "schema": {
+                  "format": "uri-reference",
+                  "type": "string"
+                },
+                "x-evidence-uri-template": "/waybills/{contractId}/confirmations/dispatches/{dispatchId}"
+              }
+            }
+          },
+          "409": {
+            "description": "业务窗口已关闭或资源状态冲突"
+          },
+          "422": {
+            "description": "输入内容或业务角色不成立"
+          }
+        },
+        "summary": "登记平台撮合回执",
+        "tags": [
+          "flow:fulfillment"
+        ],
+        "x-evidence-allowed-callback-roles": [
+          "role.matching-service"
+        ],
+        "x-evidence-allowed-party-roles": [
+          "role.carrier"
+        ],
+        "x-evidence-context": "context.waybill-fulfillment",
+        "x-evidence-contract": "contract.waybill",
+        "x-evidence-derived": [],
+        "x-evidence-entity": "confirmation.dispatch",
+        "x-evidence-exposure": "external",
+        "x-evidence-fulfillment-confirmation": "confirmation.dispatch",
+        "x-evidence-fulfillment-request": "request.dispatch",
+        "x-evidence-purpose": "confirm",
+        "x-evidence-service": "service.waybill-fulfillment",
+        "x-evidence-stamped": [
+          "confirmed_at"
+        ],
+        "x-evidence-stories": [
+          {
+            "kind": "primary",
+            "role": "primary",
+            "storyId": "on-time-settlement"
+          },
+          {
+            "kind": "breach_branch",
+            "role": "shared",
+            "storyId": "late-settlement"
+          }
+        ]
+      }
+    },
+    "/waybills/{contractId}/loading": {
+      "get": {
+        "operationId": "readRequestLoading",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "contractId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/hal+json": {
+                "examples": {
+                  "route_read_request_loading_on-time-settlement_load_1": {
+                    "summary": "on-time-settlement#load",
+                    "value": {
+                      "_links": {
+                        "next:confirmation.loading": {
+                          "href": "/waybills/{contractId}/loading/confirmation",
+                          "method": "POST",
+                          "templated": true
+                        },
+                        "self": {
+                          "href": "/waybills/{contractId}/loading",
+                          "templated": true
+                        }
+                      },
+                      "expired_at": "2026-08-02T13:00:00Z",
+                      "id": "on-time-settlement-load",
+                      "started_at": "2026-08-01T13:00:00Z"
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/request_loading"
+                },
+                "x-evidence-link-templates": {
+                  "next:confirmation.loading": {
+                    "href": "/waybills/{contractId}/loading/confirmation",
+                    "method": "POST",
+                    "templated": true
+                  },
+                  "self": {
+                    "href": "/waybills/{contractId}/loading",
+                    "templated": true
+                  }
+                }
+              }
+            },
+            "description": "读取资源详情"
+          },
+          "404": {
+            "description": "资源不存在"
+          }
+        },
+        "summary": "读取资源详情",
+        "tags": [
+          "flow:queries"
+        ],
+        "x-evidence-allowed-party-roles": [
+          "role.shipper"
+        ],
+        "x-evidence-context": "context.waybill-fulfillment",
+        "x-evidence-contract": "contract.waybill",
+        "x-evidence-derived": [
+          {
+            "name": "expired_at",
+            "ruleRef": "rule.request.loading-deadline"
+          }
+        ],
+        "x-evidence-entity": "request.loading",
+        "x-evidence-exposure": "external",
+        "x-evidence-fulfillment-request": "request.loading",
+        "x-evidence-purpose": "read",
+        "x-evidence-service": "service.waybill-fulfillment",
+        "x-evidence-stamped": [
+          "started_at"
+        ]
+      },
+      "post": {
+        "operationId": "requestRequestLoading",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "contractId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "examples": {
+                "route_request_request_loading_on-time-settlement_load_1": {
+                  "summary": "on-time-settlement#load",
+                  "value": {
+                    "id": "on-time-settlement-load"
+                  }
+                }
+              },
+              "schema": {
+                "additionalProperties": false,
+                "properties": {
+                  "id": {
+                    "description": "凭证编号",
+                    "type": "string",
+                    "x-evidence-caller-input": true
+                  }
+                },
+                "required": [
+                  "id"
+                ],
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/hal+json": {
+                "examples": {
+                  "route_request_request_loading_on-time-settlement_load_1": {
+                    "summary": "on-time-settlement#load",
+                    "value": {
+                      "_links": {
+                        "next:confirmation.loading": {
+                          "href": "/waybills/{contractId}/loading/confirmation",
+                          "method": "POST",
+                          "templated": true
+                        },
+                        "self": {
+                          "href": "/waybills/{contractId}/loading",
+                          "templated": true
+                        }
+                      },
+                      "expired_at": "2026-08-02T13:00:00Z",
+                      "id": "on-time-settlement-load",
+                      "started_at": "2026-08-01T13:00:00Z"
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/request_loading"
+                },
+                "x-evidence-link-templates": {
+                  "next:confirmation.loading": {
+                    "href": "/waybills/{contractId}/loading/confirmation",
+                    "method": "POST",
+                    "templated": true
+                  },
+                  "self": {
+                    "href": "/waybills/{contractId}/loading",
+                    "templated": true
+                  }
+                }
+              }
+            },
+            "description": "发起装货申请，开启一个有截止时间的履约窗口",
+            "headers": {
+              "Location": {
+                "description": "新凭证地址",
+                "required": true,
+                "schema": {
+                  "format": "uri-reference",
+                  "type": "string"
+                },
+                "x-evidence-uri-template": "/waybills/{contractId}/loading"
+              }
+            }
+          },
+          "409": {
+            "description": "业务窗口已关闭或资源状态冲突"
+          },
+          "422": {
+            "description": "输入内容或业务角色不成立"
+          }
+        },
+        "summary": "发起装货申请，开启一个有截止时间的履约窗口",
+        "tags": [
+          "flow:fulfillment"
+        ],
+        "x-evidence-allowed-party-roles": [
+          "role.shipper"
+        ],
+        "x-evidence-context": "context.waybill-fulfillment",
+        "x-evidence-contract": "contract.waybill",
+        "x-evidence-derived": [
+          {
+            "name": "expired_at",
+            "ruleRef": "rule.request.loading-deadline"
+          }
+        ],
+        "x-evidence-entity": "request.loading",
+        "x-evidence-exposure": "external",
+        "x-evidence-fulfillment-request": "request.loading",
+        "x-evidence-purpose": "request",
+        "x-evidence-service": "service.waybill-fulfillment",
+        "x-evidence-stamped": [
+          "started_at"
+        ],
+        "x-evidence-stories": [
+          {
+            "kind": "primary",
+            "role": "primary",
+            "storyId": "on-time-settlement"
+          },
+          {
+            "kind": "breach_branch",
+            "role": "shared",
+            "storyId": "late-settlement"
+          }
+        ]
+      }
+    },
+    "/waybills/{contractId}/loading/confirmation": {
+      "post": {
+        "operationId": "confirmConfirmationLoading",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "contractId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "examples": {
+                "route_confirm_confirmation_loading_on-time-settlement_loaded_1": {
+                  "summary": "on-time-settlement#loaded",
+                  "value": {
+                    "id": "on-time-settlement-loaded",
+                    "seal_id": "seal-381"
+                  }
+                }
+              },
+              "schema": {
+                "additionalProperties": false,
+                "properties": {
+                  "id": {
+                    "description": "凭证编号",
+                    "type": "string",
+                    "x-evidence-caller-input": true
+                  },
+                  "seal_id": {
+                    "description": "装货封签号",
+                    "type": "string",
+                    "x-evidence-caller-input": true
+                  }
+                },
+                "required": [
+                  "id",
+                  "seal_id"
+                ],
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/hal+json": {
+                "examples": {
+                  "route_confirm_confirmation_loading_on-time-settlement_loaded_1": {
+                    "summary": "on-time-settlement#loaded",
+                    "value": {
+                      "_links": {
+                        "next:request.unloading": {
+                          "href": "/waybills/{contractId}/unloading",
+                          "method": "POST",
+                          "templated": true
+                        },
+                        "request:request.loading": {
+                          "href": "/waybills/{contractId}/loading",
+                          "method": "GET",
+                          "templated": true
+                        },
+                        "self": {
+                          "href": "/waybills/{contractId}/confirmations/loadings/{loadingId}",
+                          "templated": true
+                        }
+                      },
+                      "confirmed_at": "2026-08-01T14:00:00Z",
+                      "id": "on-time-settlement-loaded",
+                      "seal_id": "seal-381"
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/confirmation_loading"
+                },
+                "x-evidence-link-templates": {
+                  "next:request.unloading": {
+                    "href": "/waybills/{contractId}/unloading",
+                    "method": "POST",
+                    "templated": true
+                  },
+                  "request:request.loading": {
+                    "href": "/waybills/{contractId}/loading",
+                    "method": "GET",
+                    "templated": true
+                  },
+                  "self": {
+                    "href": "/waybills/{contractId}/confirmations/loadings/{loadingId}",
+                    "templated": true
+                  }
+                }
+              }
+            },
+            "description": "登记装货打卡凭证",
+            "headers": {
+              "Location": {
+                "description": "新凭证地址",
+                "required": true,
+                "schema": {
+                  "format": "uri-reference",
+                  "type": "string"
+                },
+                "x-evidence-uri-template": "/waybills/{contractId}/confirmations/loadings/{loadingId}"
+              }
+            }
+          },
+          "409": {
+            "description": "业务窗口已关闭或资源状态冲突"
+          },
+          "422": {
+            "description": "输入内容或业务角色不成立"
+          }
+        },
+        "summary": "登记装货打卡凭证",
+        "tags": [
+          "flow:fulfillment"
+        ],
+        "x-evidence-allowed-party-roles": [
+          "role.carrier"
+        ],
+        "x-evidence-context": "context.waybill-fulfillment",
+        "x-evidence-contract": "contract.waybill",
+        "x-evidence-derived": [],
+        "x-evidence-entity": "confirmation.loading",
+        "x-evidence-exposure": "external",
+        "x-evidence-fulfillment-confirmation": "confirmation.loading",
+        "x-evidence-fulfillment-request": "request.loading",
+        "x-evidence-purpose": "confirm",
+        "x-evidence-service": "service.waybill-fulfillment",
+        "x-evidence-stamped": [
+          "confirmed_at"
+        ],
+        "x-evidence-stories": [
+          {
+            "kind": "primary",
+            "role": "primary",
+            "storyId": "on-time-settlement"
+          },
+          {
+            "kind": "breach_branch",
+            "role": "shared",
+            "storyId": "late-settlement"
+          }
+        ]
+      }
+    },
+    "/waybills/{contractId}/unloading": {
+      "get": {
+        "operationId": "readRequestUnloading",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "contractId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/hal+json": {
+                "examples": {
+                  "route_read_request_unloading_on-time-settlement_unload_1": {
+                    "summary": "on-time-settlement#unload",
+                    "value": {
+                      "_links": {
+                        "next:confirmation.unloading": {
+                          "href": "/waybills/{contractId}/unloading/confirmation",
+                          "method": "POST",
+                          "templated": true
+                        },
+                        "self": {
+                          "href": "/waybills/{contractId}/unloading",
+                          "templated": true
+                        }
+                      },
+                      "expired_at": "2026-08-03T09:00:00Z",
+                      "id": "on-time-settlement-unload",
+                      "started_at": "2026-08-01T15:00:00Z"
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/request_unloading"
+                },
+                "x-evidence-link-templates": {
+                  "next:confirmation.unloading": {
+                    "href": "/waybills/{contractId}/unloading/confirmation",
+                    "method": "POST",
+                    "templated": true
+                  },
+                  "self": {
+                    "href": "/waybills/{contractId}/unloading",
+                    "templated": true
+                  }
+                }
+              }
+            },
+            "description": "读取资源详情"
+          },
+          "404": {
+            "description": "资源不存在"
+          }
+        },
+        "summary": "读取资源详情",
+        "tags": [
+          "flow:queries"
+        ],
+        "x-evidence-allowed-party-roles": [
+          "role.shipper"
+        ],
+        "x-evidence-context": "context.waybill-fulfillment",
+        "x-evidence-contract": "contract.waybill",
+        "x-evidence-derived": [
+          {
+            "name": "expired_at",
+            "ruleRef": "rule.delivery-deadline"
+          }
+        ],
+        "x-evidence-entity": "request.unloading",
+        "x-evidence-exposure": "external",
+        "x-evidence-fulfillment-request": "request.unloading",
+        "x-evidence-purpose": "read",
+        "x-evidence-service": "service.waybill-fulfillment",
+        "x-evidence-stamped": [
+          "started_at"
+        ]
+      },
+      "post": {
+        "operationId": "requestRequestUnloading",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "contractId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "examples": {
+                "route_request_request_unloading_on-time-settlement_unload_1": {
+                  "summary": "on-time-settlement#unload",
+                  "value": {
+                    "id": "on-time-settlement-unload"
+                  }
+                }
+              },
+              "schema": {
+                "additionalProperties": false,
+                "properties": {
+                  "id": {
+                    "description": "凭证编号",
+                    "type": "string",
+                    "x-evidence-caller-input": true
+                  }
+                },
+                "required": [
+                  "id"
+                ],
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/hal+json": {
+                "examples": {
+                  "route_request_request_unloading_on-time-settlement_unload_1": {
+                    "summary": "on-time-settlement#unload",
+                    "value": {
+                      "_links": {
+                        "next:confirmation.unloading": {
+                          "href": "/waybills/{contractId}/unloading/confirmation",
+                          "method": "POST",
+                          "templated": true
+                        },
+                        "self": {
+                          "href": "/waybills/{contractId}/unloading",
+                          "templated": true
+                        }
+                      },
+                      "expired_at": "2026-08-03T09:00:00Z",
+                      "id": "on-time-settlement-unload",
+                      "started_at": "2026-08-01T15:00:00Z"
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/request_unloading"
+                },
+                "x-evidence-link-templates": {
+                  "next:confirmation.unloading": {
+                    "href": "/waybills/{contractId}/unloading/confirmation",
+                    "method": "POST",
+                    "templated": true
+                  },
+                  "self": {
+                    "href": "/waybills/{contractId}/unloading",
+                    "templated": true
+                  }
+                }
+              }
+            },
+            "description": "发起卸货送达申请，开启一个有截止时间的履约窗口",
+            "headers": {
+              "Location": {
+                "description": "新凭证地址",
+                "required": true,
+                "schema": {
+                  "format": "uri-reference",
+                  "type": "string"
+                },
+                "x-evidence-uri-template": "/waybills/{contractId}/unloading"
+              }
+            }
+          },
+          "409": {
+            "description": "业务窗口已关闭或资源状态冲突"
+          },
+          "422": {
+            "description": "输入内容或业务角色不成立"
+          }
+        },
+        "summary": "发起卸货送达申请，开启一个有截止时间的履约窗口",
+        "tags": [
+          "flow:fulfillment"
+        ],
+        "x-evidence-allowed-party-roles": [
+          "role.shipper"
+        ],
+        "x-evidence-context": "context.waybill-fulfillment",
+        "x-evidence-contract": "contract.waybill",
+        "x-evidence-derived": [
+          {
+            "name": "expired_at",
+            "ruleRef": "rule.delivery-deadline"
+          }
+        ],
+        "x-evidence-entity": "request.unloading",
+        "x-evidence-exposure": "external",
+        "x-evidence-fulfillment-request": "request.unloading",
+        "x-evidence-purpose": "request",
+        "x-evidence-service": "service.waybill-fulfillment",
+        "x-evidence-stamped": [
+          "started_at"
+        ],
+        "x-evidence-stories": [
+          {
+            "kind": "primary",
+            "role": "primary",
+            "storyId": "on-time-settlement"
+          },
+          {
+            "kind": "breach_branch",
+            "role": "shared",
+            "storyId": "late-settlement"
+          }
+        ]
+      }
+    },
+    "/waybills/{contractId}/unloading/confirmation": {
+      "post": {
+        "operationId": "confirmConfirmationUnloading",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "contractId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "examples": {
+                "route_confirm_confirmation_unloading_late-settlement_arrived_1": {
+                  "summary": "late-settlement#arrived",
+                  "value": {
+                    "id": "late-settlement-arrived",
+                    "seal_id": "seal-381"
+                  }
+                },
+                "route_confirm_confirmation_unloading_on-time-settlement_arrived_2": {
+                  "summary": "on-time-settlement#arrived",
+                  "value": {
+                    "id": "on-time-settlement-arrived",
+                    "seal_id": "seal-381"
+                  }
+                }
+              },
+              "schema": {
+                "additionalProperties": false,
+                "properties": {
+                  "id": {
+                    "description": "凭证编号",
+                    "type": "string",
+                    "x-evidence-caller-input": true
+                  },
+                  "seal_id": {
+                    "description": "卸货核验的封签号",
+                    "type": "string",
+                    "x-evidence-caller-input": true
+                  }
+                },
+                "required": [
+                  "id",
+                  "seal_id"
+                ],
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/hal+json": {
+                "examples": {
+                  "route_confirm_confirmation_unloading_late-settlement_arrived_1": {
+                    "summary": "late-settlement#arrived",
+                    "value": {
+                      "_links": {
+                        "next:contract.freight-settlement": {
+                          "href": "/freight-settlements",
+                          "method": "POST",
+                          "templated": false
+                        },
+                        "next:request.cargo-signoff": {
+                          "href": "/waybills/{contractId}/cargo-signoff",
+                          "method": "POST",
+                          "templated": true
+                        },
+                        "request:request.unloading": {
+                          "href": "/waybills/{contractId}/unloading",
+                          "method": "GET",
+                          "templated": true
+                        },
+                        "self": {
+                          "href": "/waybills/{contractId}/confirmations/unloadings/{unloadingId}",
+                          "templated": true
+                        }
+                      },
+                      "confirmed_at": "2026-08-04T11:00:00Z",
+                      "id": "late-settlement-arrived",
+                      "late_days": 2,
+                      "seal_id": "seal-381"
+                    }
+                  },
+                  "route_confirm_confirmation_unloading_on-time-settlement_arrived_2": {
+                    "summary": "on-time-settlement#arrived",
+                    "value": {
+                      "_links": {
+                        "next:contract.freight-settlement": {
+                          "href": "/freight-settlements",
+                          "method": "POST",
+                          "templated": false
+                        },
+                        "next:request.cargo-signoff": {
+                          "href": "/waybills/{contractId}/cargo-signoff",
+                          "method": "POST",
+                          "templated": true
+                        },
+                        "request:request.unloading": {
+                          "href": "/waybills/{contractId}/unloading",
+                          "method": "GET",
+                          "templated": true
+                        },
+                        "self": {
+                          "href": "/waybills/{contractId}/confirmations/unloadings/{unloadingId}",
+                          "templated": true
+                        }
+                      },
+                      "confirmed_at": "2026-08-03T01:00:00Z",
+                      "id": "on-time-settlement-arrived",
+                      "late_days": 0,
+                      "seal_id": "seal-381"
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/confirmation_unloading"
+                },
+                "x-evidence-link-templates": {
+                  "next:contract.freight-settlement": {
+                    "href": "/freight-settlements",
+                    "method": "POST",
+                    "templated": false
+                  },
+                  "next:request.cargo-signoff": {
+                    "href": "/waybills/{contractId}/cargo-signoff",
+                    "method": "POST",
+                    "templated": true
+                  },
+                  "request:request.unloading": {
+                    "href": "/waybills/{contractId}/unloading",
+                    "method": "GET",
+                    "templated": true
+                  },
+                  "self": {
+                    "href": "/waybills/{contractId}/confirmations/unloadings/{unloadingId}",
+                    "templated": true
+                  }
+                }
+              }
+            },
+            "description": "登记卸货送达回执",
+            "headers": {
+              "Location": {
+                "description": "新凭证地址",
+                "required": true,
+                "schema": {
+                  "format": "uri-reference",
+                  "type": "string"
+                },
+                "x-evidence-uri-template": "/waybills/{contractId}/confirmations/unloadings/{unloadingId}"
+              }
+            }
+          },
+          "409": {
+            "description": "业务窗口已关闭或资源状态冲突"
+          },
+          "422": {
+            "description": "输入内容或业务角色不成立"
+          }
+        },
+        "summary": "登记卸货送达回执",
+        "tags": [
+          "flow:fulfillment"
+        ],
+        "x-evidence-allowed-party-roles": [
+          "role.carrier"
+        ],
+        "x-evidence-context": "context.waybill-fulfillment",
+        "x-evidence-contract": "contract.waybill",
+        "x-evidence-derived": [
+          {
+            "name": "late_days",
+            "ruleRef": "rule.late-days"
+          }
+        ],
+        "x-evidence-entity": "confirmation.unloading",
+        "x-evidence-exposure": "external",
+        "x-evidence-fulfillment-confirmation": "confirmation.unloading",
+        "x-evidence-fulfillment-request": "request.unloading",
+        "x-evidence-purpose": "confirm",
+        "x-evidence-service": "service.waybill-fulfillment",
+        "x-evidence-stamped": [
+          "confirmed_at"
+        ],
+        "x-evidence-stories": [
+          {
+            "kind": "primary",
+            "role": "primary",
+            "storyId": "on-time-settlement"
+          },
+          {
+            "kind": "breach_branch",
+            "role": "breach",
+            "storyId": "late-settlement"
+          }
+        ]
+      }
+    }
+  },
+  "tags": [
+    {
+      "description": "签署契约，确立双方权责。",
+      "name": "flow:signing",
+      "x-displayName": "契约签署"
+    },
+    {
+      "description": "发起履约请求与登记确认凭证。",
+      "name": "flow:fulfillment",
+      "x-displayName": "正常履约"
+    },
+    {
+      "description": "读取凭证与领域资源详情、集合及关联台账。",
+      "name": "flow:queries",
+      "x-displayName": "台账与详情查询"
+    }
+  ],
+  "x-evidence-model": "freight-dispatch",
+  "x-evidence-model-version": "1.0.0",
+  "x-evidence-service": "service.waybill-fulfillment",
+  "x-evidence-services": [
+    {
+      "contextRef": "context.waybill-fulfillment",
+      "id": "service.waybill-fulfillment",
+      "kind": "fulfillment",
+      "routePrefixes": [
+        "/load-offers",
+        "/waybills"
+      ],
+      "routes": [
+        "route.confirm.confirmation.cargo-signoff",
+        "route.confirm.confirmation.dispatch",
+        "route.confirm.confirmation.loading",
+        "route.confirm.confirmation.unloading",
+        "route.list.contract.waybill",
+        "route.read.confirmation.cargo-signoff",
+        "route.read.confirmation.dispatch",
+        "route.read.confirmation.loading",
+        "route.read.confirmation.unloading",
+        "route.read.contract.waybill",
+        "route.read.request.cargo-signoff",
+        "route.read.request.dispatch",
+        "route.read.request.loading",
+        "route.read.request.unloading",
+        "route.request.request.cargo-signoff",
+        "route.request.request.dispatch",
+        "route.request.request.loading",
+        "route.request.request.unloading",
+        "route.sign-from-proposal.freight-quote.contract.waybill",
+        "route.sign.contract.waybill"
+      ]
+    }
+  ],
+  "x-tagGroups": [
+    {
+      "name": "正常业务流（Primary Flow）",
+      "tags": [
+        "flow:signing",
+        "flow:fulfillment"
+      ]
+    },
+    {
+      "name": "查询与台账（Queries）",
+      "tags": [
+        "flow:queries"
+      ]
+    }
+  ]
+}

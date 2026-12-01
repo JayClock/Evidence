@@ -4,12 +4,10 @@ Nx project: `evidence-acceptance`; package: `@evidence-poc/evidence-acceptance`.
 
 Consumes [`evidence-api`](../evidence-api/README.md) projections and owns:
 
-- Compilation of top-level domain stories into a native Bruno collection.
-  Each fork runs its inherited prefix and its own steps with flow-local response captures.
-- Combined contract/test export (`renderDeliverables`) and atomic suite publishing.
-- Execution via the pinned Bruno CLI, flow selection, regression/DoD gates and
-  response-schema validation and drift reporting.
-- Native `oasdiff` comparisons of final validated OpenAPI contracts.
+- Compilation of domain stories into the HTTP acceptance manifest and a Bruno debugging collection. Each fork includes its inherited steps and owns its response captures.
+- Projection of aggregate and per-service OpenAPI contracts and managed GitHub workflows.
+- Native HTTP execution, scoped contract stubs, regression and DoD gates, and response-schema validation.
+- Native `oasdiff` comparison of published OpenAPI contracts.
 
 ## Entry points
 
@@ -20,28 +18,19 @@ Consumes [`evidence-api`](../evidence-api/README.md) projections and owns:
 | `/commands`   | Typed `runDiff` for models or OpenAPI artifacts                      |
 | `/projection` | Browser-safe acceptance compilation only                             |
 
-Use `evidence export --tests` to generate just the Bruno collection.
-`evidence test` runs the collection in the selected workspace's
-`.evidence/acceptance/` directory.
+Use `evidence export --tests` to generate the suite under `.evidence/acceptance/`. Add `--no-bruno` for a manifest-only export.
 
-The `/projection` entry may use `evidence-api/delivery` and the universal model
-engines, but must not import the Node package root, HTTP runner or native diff.
-Browser lint rules and the desktop production build exercise this boundary.
+The `/projection` entry uses `evidence-api/delivery` and the universal model engines. Browser lint rules and the desktop production build enforce this boundary.
 
-### Running the collection
+### Running acceptance
 
-A generated collection contains `bruno.json`, `environments/test.bru` and ordered
-requests grouped by flow. From the collection directory, `bru run -r --env test`
-(or Bruno Desktop) runs native HTTP checks. The renderer accepts single-node
-JSONPaths for assertions and captures; multi-node queries are rejected.
+`evidence test` reads `evidence-acceptance.json` and runs up to four flows concurrently. `--concurrency` changes the flow limit. Each flow executes in order, stops on its first failure, and generates unique IDs for records it creates. Requests carry the story clock and acting role.
 
-`evidence test` additionally reads `evidence-acceptance.json`, verifies that the
-native requests match the generated metadata, and executes the selected flows
-sequentially in Bruno's safe sandbox. The metadata supports flow-level filters,
-baseline comparison and JSON Schema 2020-12 response validation. Schema failure
-blocks by default; `--detect-drift` makes it advisory and `--strict-drift` makes
-it blocking again. Direct Bruno runs do not perform Evidence's schema validation
-or gate selection. Keep the entire generated directory under version control.
+Follow-up requests use the server's `Location` or HAL relation when the contract supplies it. Successful responses require `application/hal+json` and the projected links, and HTTP 201 and 202 require a `Location` header. For an asynchronous operation, the runner reads the accepted request and then follows the result link after its confirmation. JSON Schema 2020-12 drift fails by default. `--allow-drift` reports it without failing the schema check.
+
+`--scope <contextId>` selects the Context's steps and their prerequisites. External prerequisites go to local HTTP stubs driven by the published service contracts. `--stub-map` accepts an inline JSON object or the path to a JSON file mapping service IDs to provisioned HTTP stub base URLs. With no scope, use the same suite against a monolith or gateway.
+
+Open the `.bru` files in Bruno for interactive request debugging. The HTTP runner adds concurrent flow isolation, polling, scoped stubs, and the acceptance gates.
 
 ## Setup
 
@@ -52,9 +41,7 @@ pnpm api:setup
 
 Setup explicitly provisions pinned native `oasdiff` 1.38.0 under
 `node_modules/.cache/evidence/oasdiff`. It verifies the release archive checksum
-and executable version, and reuses a matching cached binary. It is not an install
-hook. `pnpm install` provisions the pinned `@usebruno/cli`; Evidence does not use
-a globally installed `bru`. No Go toolchain or Docker is needed. Rerun setup
+and executable version, and reuses a matching cached binary. Run setup explicitly after installing the workspace. Rerun setup
 after deleting `node_modules` or the tool cache.
 
 `EVIDENCE_OASDIFF_BIN` takes precedence. Otherwise the runner searches from the
@@ -69,7 +56,8 @@ pnpm exec nx build cli
 pnpm evidence export
 pnpm evidence export --verify
 pnpm evidence test --target http://localhost:8080 --json
-pnpm evidence diff /absolute/v1-workspace /absolute/v2-workspace --format json
+pnpm evidence test --target http://localhost:8080 --scope context.commodity-order --concurrency 4
+pnpm evidence diff /absolute/v1-workspace /absolute/v2-workspace --service service.commodity-order --format json
 ```
 
 `evidence-acceptance:export-tests` and `evidence-acceptance:diff` are uncached Nx
@@ -77,8 +65,7 @@ command targets that build the unified CLI first. `evidence-api:export-openapi`
 exports only the aggregate contract. The root shortcuts are `pnpm evidence:diff`
 and `pnpm evidence:export`.
 
-`evidence diff` compares two workspace roots and defaults to Markdown; use
-`--format json` for automation. WARN/ERR findings block the compatibility gate.
+`evidence diff` compares two workspace roots and defaults to Markdown. Use `--service` to compare a single published `services/<serviceId>/openapi.json` under each workspace's `.evidence/delivery/release/`. Use `--format json` for automation. WARN and ERR findings block the compatibility gate.
 `runDiff({ base, target, format })` takes absolute paths to two model directories
 or two OpenAPI JSON files of the same scope. To compare contracts generated with
 overlays, pass the resulting OpenAPI files. `runDiff` returns `0` (compatible),

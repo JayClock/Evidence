@@ -1,4 +1,5 @@
 import { fileURLToPath } from 'node:url';
+import path from 'node:path';
 import { expect, it } from 'vitest';
 import { buildDelivery } from '@evidence-poc/evidence-api';
 import { operationFor } from '@evidence-poc/evidence-api/testing';
@@ -9,6 +10,7 @@ import {
   type AcceptanceFlow,
 } from './delivery/scenarioProjector.js';
 import { brunoRequestPath, renderBruno } from './renderer/brunoRenderer.js';
+import { readAcceptanceSuite } from './renderer/acceptanceSuite.js';
 
 it.each([
   'column-subscription',
@@ -18,23 +20,54 @@ it.each([
   'performance-agreement',
   'sprint-delivery',
   'video-vip-membership',
-])('projects immutable evidence and zero role routes in %s', async (name) => {
-  const { document, snapshot } = await loadExample(name);
-  const entities = new Map(
-    document.entities.map((entity) => [entity.id, entity]),
-  );
-  for (const route of snapshot.routes)
-    expect(entities.get(route.entityRef)?.category).not.toBe('role');
-  expect(
-    new Set(
-      snapshot.routes
-        .filter(
-          ({ entityRef }) => entities.get(entityRef)?.category === 'evidence',
-        )
-        .map(({ method }) => method),
-    ),
-  ).toEqual(new Set(['GET', 'POST']));
-});
+])(
+  'projects immutable evidence and ships a deployment-independent v9 suite for %s',
+  async (name) => {
+    const { document, snapshot, flows } = await loadExample(name);
+    const published = await readAcceptanceSuite(
+      fileURLToPath(
+        new URL(
+          `../../../examples/${name}/.evidence/acceptance`,
+          import.meta.url,
+        ),
+      ),
+    );
+    expect(published.flows).toEqual(
+      flows.map((flow) => ({
+        ...flow,
+        steps: flow.steps.map(({ route, ...step }) => ({
+          ...step,
+          route: { method: route.method, path: route.path },
+        })),
+      })),
+    );
+    for (const { steps } of published.flows) {
+      for (const step of steps) {
+        expect(
+          snapshot.services.find(
+            ({ contextRef }) => contextRef === step.contextRef,
+          )?.id,
+        ).toBe(step.serviceId);
+        if (step.navigation.kind === 'entry')
+          expect(path.isAbsolute(step.navigation.path)).toBe(true);
+      }
+    }
+    const entities = new Map(
+      document.entities.map((entity) => [entity.id, entity]),
+    );
+    for (const route of snapshot.routes)
+      expect(entities.get(route.entityRef)?.category).not.toBe('role');
+    expect(
+      new Set(
+        snapshot.routes
+          .filter(
+            ({ entityRef }) => entities.get(entityRef)?.category === 'evidence',
+          )
+          .map(({ method }) => method),
+      ),
+    ).toEqual(new Set(['GET', 'POST']));
+  },
+);
 
 async function loadExample(name: string) {
   const { document, issues } = await readModelDirectory(
@@ -58,7 +91,7 @@ async function loadExample(name: string) {
       document.rules.find((rule) => rule.id === id)!,
       { bindings, asOf },
     );
-  return { document, snapshot, flow, evaluate };
+  return { document, snapshot, flows, flow, evaluate };
 }
 
 const step = (flow: AcceptanceFlow, ref: string) =>

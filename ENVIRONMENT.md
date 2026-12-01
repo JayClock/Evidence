@@ -1,7 +1,6 @@
 # Environment
 
-One toolchain: Node.js and pnpm. `pnpm install` installs the workspace dependencies,
-including the pinned Bruno CLI for HTTP acceptance. Run `pnpm api:setup`
+Use Node.js 22 and pnpm. `pnpm install` installs the workspace dependencies. Run `pnpm api:setup`
 separately to provision the pinned native `oasdiff` used by API compatibility
 checks and their tests. The prebuilt binary needs neither a Go toolchain nor Docker.
 
@@ -64,13 +63,15 @@ pnpm evidence test --workspace examples/commodity-rfp --target "$TEST_URL" --ver
 pnpm evidence diff ./baseline-workspace ./target-workspace --format markdown
 ```
 
-`export` validates OpenAPI 3.1 and replaces each dedicated output tree (`.evidence/delivery/release` and `.evidence/acceptance`) independently. Without `--openapi`/`--tests`, it exports both OpenAPI and a Bruno
-collection. `test` reads the workspace's `.evidence/acceptance` directory and
-uses the pinned Bruno CLI installed by pnpm. `--json` emits a machine-readable report without terminal formatting. Commit
-`bruno.json`, the generated `.bru` files and `evidence-acceptance.json` together;
-`export --verify` compares the entire generated output byte for byte without
-writing it. See [acceptance execution](libs/evidence-acceptance/README.md#running-the-collection)
-for what direct Bruno runs do and what `evidence test` adds.
+`export` writes the aggregate and per-service OpenAPI contracts under
+`.evidence/delivery/release/`, the HTTP acceptance suite under `.evidence/acceptance/`,
+and two managed workflows under `.github/workflows/`. Commit these outputs with the model.
+`export --verify` compares generated files byte for byte. Use `--github-only` to
+refresh just the workflows, `--no-github` to skip them, and `--no-bruno` to omit
+optional Bruno debugging files from the suite. The reusable acceptance workflow can be
+called after deployment with `target_url`, and optionally `scope`, `gate`, and `concurrency`.
+
+`test` runs the manifest with Node's native HTTP client. `--json` emits a machine-readable report.
 
 Generated requests use the business clock declared on each story step. `test --as-of <UTC>`
 overrides request clocks, **not the compiled expected values**. Only trusted test

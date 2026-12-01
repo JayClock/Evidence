@@ -17,13 +17,24 @@
             "captures": {
               "capture_1_0": "$.id"
             },
+            "contextRef": "context.freight-matching",
+            "dependencies": [],
             "inputs": {
               "destination": "杭州",
               "id": "on-time-settlement-post-load",
               "origin": "宁波"
             },
+            "navigation": {
+              "kind": "entry",
+              "path": "/load-offers"
+            },
             "parameters": {},
             "ref": "on-time-settlement#post-load",
+            "requiredLinkRels": [
+              "self",
+              "next:proposal.freight-quote"
+            ],
+            "requiresLocation": true,
             "responseSchema": {
               "additionalProperties": false,
               "description": "读取资源详情",
@@ -116,6 +127,7 @@
               "method": "POST",
               "path": "/load-offers"
             },
+            "serviceId": "service.freight-matching",
             "status": 201
           },
           {
@@ -130,16 +142,30 @@
               "$[\"surcharge_minor\"]": 5000
             },
             "captures": {},
+            "contextRef": "context.freight-matching",
+            "dependencies": [
+              "on-time-settlement#post-load"
+            ],
             "inputs": {
               "base_minor": 80000,
               "deliver_by": "2026-08-03T09:00:00Z",
               "id": "on-time-settlement-quote",
               "surcharge_minor": 5000
             },
+            "navigation": {
+              "fromStepRef": "on-time-settlement#post-load",
+              "kind": "follow-hal",
+              "rel": "next:proposal.freight-quote"
+            },
             "parameters": {
               "offerId": "capture_1_0"
             },
             "ref": "on-time-settlement#quote",
+            "requiredLinkRels": [
+              "self",
+              "next:contract.waybill"
+            ],
+            "requiresLocation": true,
             "responseSchema": {
               "additionalProperties": false,
               "description": "读取资源详情",
@@ -261,6 +287,7 @@
               "method": "POST",
               "path": "/load-offers/{offerId}/freight-quote"
             },
+            "serviceId": "service.freight-matching",
             "status": 201
           },
           {
@@ -278,6 +305,10 @@
             "captures": {
               "capture_3_0": "$.id"
             },
+            "contextRef": "context.waybill-fulfillment",
+            "dependencies": [
+              "on-time-settlement#quote"
+            ],
             "inputs": {
               "base_minor": 80000,
               "daily_penalty_minor": 2500,
@@ -285,10 +316,23 @@
               "id": "on-time-settlement-waybill",
               "surcharge_minor": 5000
             },
+            "navigation": {
+              "fromStepRef": "on-time-settlement#quote",
+              "kind": "follow-hal",
+              "rel": "next:contract.waybill"
+            },
             "parameters": {
               "offerId": "capture_1_0"
             },
             "ref": "on-time-settlement#waybill",
+            "requiredLinkRels": [
+              "self",
+              "next:request.cargo-signoff",
+              "next:request.dispatch",
+              "next:request.loading",
+              "next:request.unloading"
+            ],
+            "requiresLocation": true,
             "responseSchema": {
               "additionalProperties": false,
               "description": "读取资源详情",
@@ -437,6 +481,7 @@
               "method": "POST",
               "path": "/load-offers/{offerId}/freight-quote/waybills"
             },
+            "serviceId": "service.waybill-fulfillment",
             "status": 201
           },
           {
@@ -448,13 +493,27 @@
               "$[\"started_at\"]": "2026-08-01T12:00:00Z"
             },
             "captures": {},
+            "contextRef": "context.waybill-fulfillment",
+            "dependencies": [
+              "on-time-settlement#waybill"
+            ],
             "inputs": {
               "id": "on-time-settlement-dispatch"
+            },
+            "navigation": {
+              "fromStepRef": "on-time-settlement#waybill",
+              "kind": "follow-hal",
+              "rel": "next:request.dispatch"
             },
             "parameters": {
               "contractId": "capture_3_0"
             },
             "ref": "on-time-settlement#dispatch",
+            "requiredLinkRels": [
+              "self",
+              "next:confirmation.dispatch"
+            ],
+            "requiresLocation": true,
             "responseSchema": {
               "additionalProperties": false,
               "description": "读取资源详情",
@@ -531,6 +590,7 @@
               "method": "POST",
               "path": "/waybills/{contractId}/dispatch"
             },
+            "serviceId": "service.waybill-fulfillment",
             "status": 201
           },
           {
@@ -542,14 +602,28 @@
               "$[\"id\"]": "on-time-settlement-matched"
             },
             "captures": {},
+            "contextRef": "context.waybill-fulfillment",
+            "dependencies": [
+              "on-time-settlement#dispatch"
+            ],
             "inputs": {
               "dispatch_id": "dispatch-381",
               "id": "on-time-settlement-matched"
+            },
+            "navigation": {
+              "fromStepRef": "on-time-settlement#dispatch",
+              "kind": "follow-hal",
+              "rel": "next:confirmation.dispatch"
             },
             "parameters": {
               "contractId": "capture_3_0"
             },
             "ref": "on-time-settlement#matched",
+            "requiredLinkRels": [
+              "self",
+              "next:request.loading"
+            ],
+            "requiresLocation": true,
             "responseSchema": {
               "additionalProperties": false,
               "description": "读取资源详情",
@@ -622,6 +696,7 @@
               "method": "POST",
               "path": "/waybills/{contractId}/dispatch/confirmation"
             },
+            "serviceId": "service.waybill-fulfillment",
             "status": 201
           },
           {
@@ -633,13 +708,27 @@
               "$[\"started_at\"]": "2026-08-01T13:00:00Z"
             },
             "captures": {},
+            "contextRef": "context.waybill-fulfillment",
+            "dependencies": [
+              "on-time-settlement#matched"
+            ],
             "inputs": {
               "id": "on-time-settlement-load"
+            },
+            "navigation": {
+              "fromStepRef": "on-time-settlement#matched",
+              "kind": "follow-hal",
+              "rel": "next:request.loading"
             },
             "parameters": {
               "contractId": "capture_3_0"
             },
             "ref": "on-time-settlement#load",
+            "requiredLinkRels": [
+              "self",
+              "next:confirmation.loading"
+            ],
+            "requiresLocation": true,
             "responseSchema": {
               "additionalProperties": false,
               "description": "读取资源详情",
@@ -716,6 +805,7 @@
               "method": "POST",
               "path": "/waybills/{contractId}/loading"
             },
+            "serviceId": "service.waybill-fulfillment",
             "status": 201
           },
           {
@@ -727,14 +817,28 @@
               "$[\"seal_id\"]": "seal-381"
             },
             "captures": {},
+            "contextRef": "context.waybill-fulfillment",
+            "dependencies": [
+              "on-time-settlement#load"
+            ],
             "inputs": {
               "id": "on-time-settlement-loaded",
               "seal_id": "seal-381"
+            },
+            "navigation": {
+              "fromStepRef": "on-time-settlement#load",
+              "kind": "follow-hal",
+              "rel": "next:confirmation.loading"
             },
             "parameters": {
               "contractId": "capture_3_0"
             },
             "ref": "on-time-settlement#loaded",
+            "requiredLinkRels": [
+              "self",
+              "next:request.unloading"
+            ],
+            "requiresLocation": true,
             "responseSchema": {
               "additionalProperties": false,
               "description": "读取资源详情",
@@ -807,6 +911,7 @@
               "method": "POST",
               "path": "/waybills/{contractId}/loading/confirmation"
             },
+            "serviceId": "service.waybill-fulfillment",
             "status": 201
           },
           {
@@ -818,13 +923,27 @@
               "$[\"started_at\"]": "2026-08-01T15:00:00Z"
             },
             "captures": {},
+            "contextRef": "context.waybill-fulfillment",
+            "dependencies": [
+              "on-time-settlement#loaded"
+            ],
             "inputs": {
               "id": "on-time-settlement-unload"
+            },
+            "navigation": {
+              "fromStepRef": "on-time-settlement#loaded",
+              "kind": "follow-hal",
+              "rel": "next:request.unloading"
             },
             "parameters": {
               "contractId": "capture_3_0"
             },
             "ref": "on-time-settlement#unload",
+            "requiredLinkRels": [
+              "self",
+              "next:confirmation.unloading"
+            ],
+            "requiresLocation": true,
             "responseSchema": {
               "additionalProperties": false,
               "description": "读取资源详情",
@@ -901,6 +1020,7 @@
               "method": "POST",
               "path": "/waybills/{contractId}/unloading"
             },
+            "serviceId": "service.waybill-fulfillment",
             "status": 201
           },
           {
@@ -913,14 +1033,29 @@
               "$[\"seal_id\"]": "seal-381"
             },
             "captures": {},
+            "contextRef": "context.waybill-fulfillment",
+            "dependencies": [
+              "on-time-settlement#unload"
+            ],
             "inputs": {
               "id": "late-settlement-arrived",
               "seal_id": "seal-381"
+            },
+            "navigation": {
+              "fromStepRef": "on-time-settlement#unload",
+              "kind": "follow-hal",
+              "rel": "next:confirmation.unloading"
             },
             "parameters": {
               "contractId": "capture_3_0"
             },
             "ref": "late-settlement#arrived",
+            "requiredLinkRels": [
+              "self",
+              "next:contract.freight-settlement",
+              "next:request.cargo-signoff"
+            ],
+            "requiresLocation": true,
             "responseSchema": {
               "additionalProperties": false,
               "description": "读取资源详情",
@@ -1025,6 +1160,7 @@
               "method": "POST",
               "path": "/waybills/{contractId}/unloading/confirmation"
             },
+            "serviceId": "service.waybill-fulfillment",
             "status": 201
           },
           {
@@ -1036,13 +1172,27 @@
               "$[\"started_at\"]": "2026-08-04T11:00:00Z"
             },
             "captures": {},
+            "contextRef": "context.waybill-fulfillment",
+            "dependencies": [
+              "late-settlement#arrived"
+            ],
             "inputs": {
               "id": "late-settlement-ask-signoff"
+            },
+            "navigation": {
+              "fromStepRef": "late-settlement#arrived",
+              "kind": "follow-hal",
+              "rel": "next:request.cargo-signoff"
             },
             "parameters": {
               "contractId": "capture_3_0"
             },
             "ref": "late-settlement#ask-signoff",
+            "requiredLinkRels": [
+              "self",
+              "next:confirmation.cargo-signoff"
+            ],
+            "requiresLocation": true,
             "responseSchema": {
               "additionalProperties": false,
               "description": "读取资源详情",
@@ -1129,6 +1279,7 @@
               "method": "POST",
               "path": "/waybills/{contractId}/cargo-signoff"
             },
+            "serviceId": "service.waybill-fulfillment",
             "status": 201
           },
           {
@@ -1140,14 +1291,28 @@
               "$[\"seal_id\"]": "seal-381"
             },
             "captures": {},
+            "contextRef": "context.waybill-fulfillment",
+            "dependencies": [
+              "late-settlement#ask-signoff"
+            ],
             "inputs": {
               "id": "late-settlement-signed",
               "seal_id": "seal-381"
+            },
+            "navigation": {
+              "fromStepRef": "late-settlement#ask-signoff",
+              "kind": "follow-hal",
+              "rel": "next:confirmation.cargo-signoff"
             },
             "parameters": {
               "contractId": "capture_3_0"
             },
             "ref": "late-settlement#signed",
+            "requiredLinkRels": [
+              "self",
+              "next:contract.freight-settlement"
+            ],
+            "requiresLocation": true,
             "responseSchema": {
               "additionalProperties": false,
               "description": "读取资源详情",
@@ -1230,6 +1395,7 @@
               "method": "POST",
               "path": "/waybills/{contractId}/cargo-signoff/confirmation"
             },
+            "serviceId": "service.waybill-fulfillment",
             "status": 201
           },
           {
@@ -1245,12 +1411,28 @@
             "captures": {
               "capture_12_0": "$.id"
             },
+            "contextRef": "context.freight-settlement",
+            "dependencies": [
+              "late-settlement#signed",
+              "late-settlement#arrived"
+            ],
             "inputs": {
               "id": "late-settlement-settle",
               "signoff_id": "late-settlement-signed"
             },
+            "navigation": {
+              "fromStepRef": "late-settlement#signed",
+              "kind": "follow-hal",
+              "rel": "next:contract.freight-settlement"
+            },
             "parameters": {},
             "ref": "late-settlement#settle",
+            "requiredLinkRels": [
+              "self",
+              "next:request.freight-payment",
+              "next:request.invoice"
+            ],
+            "requiresLocation": true,
             "responseSchema": {
               "additionalProperties": false,
               "description": "读取资源详情",
@@ -1377,6 +1559,7 @@
               "method": "POST",
               "path": "/freight-settlements"
             },
+            "serviceId": "service.freight-settlement",
             "status": 201
           },
           {
@@ -1388,13 +1571,27 @@
               "$[\"started_at\"]": "2026-08-04T13:00:00Z"
             },
             "captures": {},
+            "contextRef": "context.freight-settlement",
+            "dependencies": [
+              "late-settlement#settle"
+            ],
             "inputs": {
               "id": "late-settlement-bill"
+            },
+            "navigation": {
+              "fromStepRef": "late-settlement#settle",
+              "kind": "follow-hal",
+              "rel": "next:request.freight-payment"
             },
             "parameters": {
               "contractId": "capture_12_0"
             },
             "ref": "late-settlement#bill",
+            "requiredLinkRels": [
+              "self",
+              "next:confirmation.freight-payment"
+            ],
+            "requiresLocation": true,
             "responseSchema": {
               "additionalProperties": false,
               "description": "读取资源详情",
@@ -1481,6 +1678,7 @@
               "method": "POST",
               "path": "/freight-settlements/{contractId}/freight-payment"
             },
+            "serviceId": "service.freight-settlement",
             "status": 201
           },
           {
@@ -1490,18 +1688,29 @@
               "$.error": "INVALID_INPUT"
             },
             "captures": {},
+            "contextRef": "context.freight-settlement",
+            "dependencies": [
+              "late-settlement#bill"
+            ],
             "inputs": {
               "id": "late-settlement-forged-payment",
               "paid_minor": 1
+            },
+            "navigation": {
+              "fromStepRef": "late-settlement#bill",
+              "kind": "follow-hal",
+              "rel": "next:confirmation.freight-payment"
             },
             "parameters": {
               "contractId": "capture_12_0"
             },
             "ref": "late-settlement#forged-payment",
+            "requiredLinkRels": [],
             "route": {
               "method": "POST",
               "path": "/freight-settlements/{contractId}/freight-payment/confirmation"
             },
+            "serviceId": "service.freight-settlement",
             "status": 422
           },
           {
@@ -1513,13 +1722,27 @@
               "$[\"paid_minor\"]": 80000
             },
             "captures": {},
+            "contextRef": "context.freight-settlement",
+            "dependencies": [
+              "late-settlement#bill"
+            ],
             "inputs": {
               "id": "late-settlement-paid"
+            },
+            "navigation": {
+              "fromStepRef": "late-settlement#bill",
+              "kind": "follow-hal",
+              "rel": "next:confirmation.freight-payment"
             },
             "parameters": {
               "contractId": "capture_12_0"
             },
             "ref": "late-settlement#paid",
+            "requiredLinkRels": [
+              "self",
+              "next:request.invoice"
+            ],
+            "requiresLocation": true,
             "responseSchema": {
               "additionalProperties": false,
               "description": "读取资源详情",
@@ -1615,6 +1838,7 @@
               "method": "POST",
               "path": "/freight-settlements/{contractId}/freight-payment/confirmation"
             },
+            "serviceId": "service.freight-settlement",
             "status": 201
           },
           {
@@ -1626,13 +1850,27 @@
               "$[\"started_at\"]": "2026-08-04T15:00:00Z"
             },
             "captures": {},
+            "contextRef": "context.freight-settlement",
+            "dependencies": [
+              "late-settlement#paid"
+            ],
             "inputs": {
               "id": "late-settlement-invoice"
+            },
+            "navigation": {
+              "fromStepRef": "late-settlement#paid",
+              "kind": "follow-hal",
+              "rel": "next:request.invoice"
             },
             "parameters": {
               "contractId": "capture_12_0"
             },
             "ref": "late-settlement#invoice",
+            "requiredLinkRels": [
+              "self",
+              "next:confirmation.invoice"
+            ],
+            "requiresLocation": true,
             "responseSchema": {
               "additionalProperties": false,
               "description": "读取资源详情",
@@ -1719,6 +1957,7 @@
               "method": "POST",
               "path": "/freight-settlements/{contractId}/invoice"
             },
+            "serviceId": "service.freight-settlement",
             "status": 201
           },
           {
@@ -1731,14 +1970,27 @@
               "$[\"invoiced_minor\"]": 80000
             },
             "captures": {},
+            "contextRef": "context.freight-settlement",
+            "dependencies": [
+              "late-settlement#invoice"
+            ],
             "inputs": {
               "id": "late-settlement-issued",
               "invoice_number": "INV-882"
+            },
+            "navigation": {
+              "fromStepRef": "late-settlement#invoice",
+              "kind": "follow-hal",
+              "rel": "next:confirmation.invoice"
             },
             "parameters": {
               "contractId": "capture_12_0"
             },
             "ref": "late-settlement#issued",
+            "requiredLinkRels": [
+              "self"
+            ],
+            "requiresLocation": true,
             "responseSchema": {
               "additionalProperties": false,
               "description": "读取资源详情",
@@ -1843,6 +2095,7 @@
               "method": "POST",
               "path": "/freight-settlements/{contractId}/invoice/confirmation"
             },
+            "serviceId": "service.freight-settlement",
             "status": 201
           },
           {
@@ -1852,18 +2105,29 @@
               "$.error": "ALREADY_INVOICED"
             },
             "captures": {},
+            "contextRef": "context.freight-settlement",
+            "dependencies": [
+              "late-settlement#issued"
+            ],
             "inputs": {
               "id": "late-settlement-duplicate-invoice",
               "invoice_number": "INV-duplicate"
+            },
+            "navigation": {
+              "fromStepRef": "late-settlement#invoice",
+              "kind": "follow-hal",
+              "rel": "next:confirmation.invoice"
             },
             "parameters": {
               "contractId": "capture_12_0"
             },
             "ref": "late-settlement#duplicate-invoice",
+            "requiredLinkRels": [],
             "route": {
               "method": "POST",
               "path": "/freight-settlements/{contractId}/invoice/confirmation"
             },
+            "serviceId": "service.freight-settlement",
             "status": 409
           }
         ]
@@ -1884,13 +2148,24 @@
             "captures": {
               "capture_1_0": "$.id"
             },
+            "contextRef": "context.freight-matching",
+            "dependencies": [],
             "inputs": {
               "destination": "杭州",
               "id": "on-time-settlement-post-load",
               "origin": "宁波"
             },
+            "navigation": {
+              "kind": "entry",
+              "path": "/load-offers"
+            },
             "parameters": {},
             "ref": "on-time-settlement#post-load",
+            "requiredLinkRels": [
+              "self",
+              "next:proposal.freight-quote"
+            ],
+            "requiresLocation": true,
             "responseSchema": {
               "additionalProperties": false,
               "description": "读取资源详情",
@@ -1983,6 +2258,7 @@
               "method": "POST",
               "path": "/load-offers"
             },
+            "serviceId": "service.freight-matching",
             "status": 201
           },
           {
@@ -1997,16 +2273,30 @@
               "$[\"surcharge_minor\"]": 5000
             },
             "captures": {},
+            "contextRef": "context.freight-matching",
+            "dependencies": [
+              "on-time-settlement#post-load"
+            ],
             "inputs": {
               "base_minor": 80000,
               "deliver_by": "2026-08-03T09:00:00Z",
               "id": "on-time-settlement-quote",
               "surcharge_minor": 5000
             },
+            "navigation": {
+              "fromStepRef": "on-time-settlement#post-load",
+              "kind": "follow-hal",
+              "rel": "next:proposal.freight-quote"
+            },
             "parameters": {
               "offerId": "capture_1_0"
             },
             "ref": "on-time-settlement#quote",
+            "requiredLinkRels": [
+              "self",
+              "next:contract.waybill"
+            ],
+            "requiresLocation": true,
             "responseSchema": {
               "additionalProperties": false,
               "description": "读取资源详情",
@@ -2128,6 +2418,7 @@
               "method": "POST",
               "path": "/load-offers/{offerId}/freight-quote"
             },
+            "serviceId": "service.freight-matching",
             "status": 201
           },
           {
@@ -2145,6 +2436,10 @@
             "captures": {
               "capture_3_0": "$.id"
             },
+            "contextRef": "context.waybill-fulfillment",
+            "dependencies": [
+              "on-time-settlement#quote"
+            ],
             "inputs": {
               "base_minor": 80000,
               "daily_penalty_minor": 2500,
@@ -2152,10 +2447,23 @@
               "id": "on-time-settlement-waybill",
               "surcharge_minor": 5000
             },
+            "navigation": {
+              "fromStepRef": "on-time-settlement#quote",
+              "kind": "follow-hal",
+              "rel": "next:contract.waybill"
+            },
             "parameters": {
               "offerId": "capture_1_0"
             },
             "ref": "on-time-settlement#waybill",
+            "requiredLinkRels": [
+              "self",
+              "next:request.cargo-signoff",
+              "next:request.dispatch",
+              "next:request.loading",
+              "next:request.unloading"
+            ],
+            "requiresLocation": true,
             "responseSchema": {
               "additionalProperties": false,
               "description": "读取资源详情",
@@ -2304,6 +2612,7 @@
               "method": "POST",
               "path": "/load-offers/{offerId}/freight-quote/waybills"
             },
+            "serviceId": "service.waybill-fulfillment",
             "status": 201
           },
           {
@@ -2315,13 +2624,27 @@
               "$[\"started_at\"]": "2026-08-01T12:00:00Z"
             },
             "captures": {},
+            "contextRef": "context.waybill-fulfillment",
+            "dependencies": [
+              "on-time-settlement#waybill"
+            ],
             "inputs": {
               "id": "on-time-settlement-dispatch"
+            },
+            "navigation": {
+              "fromStepRef": "on-time-settlement#waybill",
+              "kind": "follow-hal",
+              "rel": "next:request.dispatch"
             },
             "parameters": {
               "contractId": "capture_3_0"
             },
             "ref": "on-time-settlement#dispatch",
+            "requiredLinkRels": [
+              "self",
+              "next:confirmation.dispatch"
+            ],
+            "requiresLocation": true,
             "responseSchema": {
               "additionalProperties": false,
               "description": "读取资源详情",
@@ -2398,6 +2721,7 @@
               "method": "POST",
               "path": "/waybills/{contractId}/dispatch"
             },
+            "serviceId": "service.waybill-fulfillment",
             "status": 201
           },
           {
@@ -2409,14 +2733,28 @@
               "$[\"id\"]": "on-time-settlement-matched"
             },
             "captures": {},
+            "contextRef": "context.waybill-fulfillment",
+            "dependencies": [
+              "on-time-settlement#dispatch"
+            ],
             "inputs": {
               "dispatch_id": "dispatch-381",
               "id": "on-time-settlement-matched"
+            },
+            "navigation": {
+              "fromStepRef": "on-time-settlement#dispatch",
+              "kind": "follow-hal",
+              "rel": "next:confirmation.dispatch"
             },
             "parameters": {
               "contractId": "capture_3_0"
             },
             "ref": "on-time-settlement#matched",
+            "requiredLinkRels": [
+              "self",
+              "next:request.loading"
+            ],
+            "requiresLocation": true,
             "responseSchema": {
               "additionalProperties": false,
               "description": "读取资源详情",
@@ -2489,6 +2827,7 @@
               "method": "POST",
               "path": "/waybills/{contractId}/dispatch/confirmation"
             },
+            "serviceId": "service.waybill-fulfillment",
             "status": 201
           },
           {
@@ -2500,13 +2839,27 @@
               "$[\"started_at\"]": "2026-08-01T13:00:00Z"
             },
             "captures": {},
+            "contextRef": "context.waybill-fulfillment",
+            "dependencies": [
+              "on-time-settlement#matched"
+            ],
             "inputs": {
               "id": "on-time-settlement-load"
+            },
+            "navigation": {
+              "fromStepRef": "on-time-settlement#matched",
+              "kind": "follow-hal",
+              "rel": "next:request.loading"
             },
             "parameters": {
               "contractId": "capture_3_0"
             },
             "ref": "on-time-settlement#load",
+            "requiredLinkRels": [
+              "self",
+              "next:confirmation.loading"
+            ],
+            "requiresLocation": true,
             "responseSchema": {
               "additionalProperties": false,
               "description": "读取资源详情",
@@ -2583,6 +2936,7 @@
               "method": "POST",
               "path": "/waybills/{contractId}/loading"
             },
+            "serviceId": "service.waybill-fulfillment",
             "status": 201
           },
           {
@@ -2594,14 +2948,28 @@
               "$[\"seal_id\"]": "seal-381"
             },
             "captures": {},
+            "contextRef": "context.waybill-fulfillment",
+            "dependencies": [
+              "on-time-settlement#load"
+            ],
             "inputs": {
               "id": "on-time-settlement-loaded",
               "seal_id": "seal-381"
+            },
+            "navigation": {
+              "fromStepRef": "on-time-settlement#load",
+              "kind": "follow-hal",
+              "rel": "next:confirmation.loading"
             },
             "parameters": {
               "contractId": "capture_3_0"
             },
             "ref": "on-time-settlement#loaded",
+            "requiredLinkRels": [
+              "self",
+              "next:request.unloading"
+            ],
+            "requiresLocation": true,
             "responseSchema": {
               "additionalProperties": false,
               "description": "读取资源详情",
@@ -2674,6 +3042,7 @@
               "method": "POST",
               "path": "/waybills/{contractId}/loading/confirmation"
             },
+            "serviceId": "service.waybill-fulfillment",
             "status": 201
           },
           {
@@ -2685,13 +3054,27 @@
               "$[\"started_at\"]": "2026-08-01T15:00:00Z"
             },
             "captures": {},
+            "contextRef": "context.waybill-fulfillment",
+            "dependencies": [
+              "on-time-settlement#loaded"
+            ],
             "inputs": {
               "id": "on-time-settlement-unload"
+            },
+            "navigation": {
+              "fromStepRef": "on-time-settlement#loaded",
+              "kind": "follow-hal",
+              "rel": "next:request.unloading"
             },
             "parameters": {
               "contractId": "capture_3_0"
             },
             "ref": "on-time-settlement#unload",
+            "requiredLinkRels": [
+              "self",
+              "next:confirmation.unloading"
+            ],
+            "requiresLocation": true,
             "responseSchema": {
               "additionalProperties": false,
               "description": "读取资源详情",
@@ -2768,6 +3151,7 @@
               "method": "POST",
               "path": "/waybills/{contractId}/unloading"
             },
+            "serviceId": "service.waybill-fulfillment",
             "status": 201
           },
           {
@@ -2780,14 +3164,29 @@
               "$[\"seal_id\"]": "seal-381"
             },
             "captures": {},
+            "contextRef": "context.waybill-fulfillment",
+            "dependencies": [
+              "on-time-settlement#unload"
+            ],
             "inputs": {
               "id": "on-time-settlement-arrived",
               "seal_id": "seal-381"
+            },
+            "navigation": {
+              "fromStepRef": "on-time-settlement#unload",
+              "kind": "follow-hal",
+              "rel": "next:confirmation.unloading"
             },
             "parameters": {
               "contractId": "capture_3_0"
             },
             "ref": "on-time-settlement#arrived",
+            "requiredLinkRels": [
+              "self",
+              "next:contract.freight-settlement",
+              "next:request.cargo-signoff"
+            ],
+            "requiresLocation": true,
             "responseSchema": {
               "additionalProperties": false,
               "description": "读取资源详情",
@@ -2892,6 +3291,7 @@
               "method": "POST",
               "path": "/waybills/{contractId}/unloading/confirmation"
             },
+            "serviceId": "service.waybill-fulfillment",
             "status": 201
           },
           {
@@ -2903,13 +3303,27 @@
               "$[\"started_at\"]": "2026-08-03T01:00:00Z"
             },
             "captures": {},
+            "contextRef": "context.waybill-fulfillment",
+            "dependencies": [
+              "on-time-settlement#arrived"
+            ],
             "inputs": {
               "id": "on-time-settlement-ask-signoff"
+            },
+            "navigation": {
+              "fromStepRef": "on-time-settlement#arrived",
+              "kind": "follow-hal",
+              "rel": "next:request.cargo-signoff"
             },
             "parameters": {
               "contractId": "capture_3_0"
             },
             "ref": "on-time-settlement#ask-signoff",
+            "requiredLinkRels": [
+              "self",
+              "next:confirmation.cargo-signoff"
+            ],
+            "requiresLocation": true,
             "responseSchema": {
               "additionalProperties": false,
               "description": "读取资源详情",
@@ -2996,6 +3410,7 @@
               "method": "POST",
               "path": "/waybills/{contractId}/cargo-signoff"
             },
+            "serviceId": "service.waybill-fulfillment",
             "status": 201
           },
           {
@@ -3007,14 +3422,28 @@
               "$[\"seal_id\"]": "seal-381"
             },
             "captures": {},
+            "contextRef": "context.waybill-fulfillment",
+            "dependencies": [
+              "on-time-settlement#ask-signoff"
+            ],
             "inputs": {
               "id": "on-time-settlement-signed",
               "seal_id": "seal-381"
+            },
+            "navigation": {
+              "fromStepRef": "on-time-settlement#ask-signoff",
+              "kind": "follow-hal",
+              "rel": "next:confirmation.cargo-signoff"
             },
             "parameters": {
               "contractId": "capture_3_0"
             },
             "ref": "on-time-settlement#signed",
+            "requiredLinkRels": [
+              "self",
+              "next:contract.freight-settlement"
+            ],
+            "requiresLocation": true,
             "responseSchema": {
               "additionalProperties": false,
               "description": "读取资源详情",
@@ -3097,6 +3526,7 @@
               "method": "POST",
               "path": "/waybills/{contractId}/cargo-signoff/confirmation"
             },
+            "serviceId": "service.waybill-fulfillment",
             "status": 201
           },
           {
@@ -3112,12 +3542,28 @@
             "captures": {
               "capture_12_0": "$.id"
             },
+            "contextRef": "context.freight-settlement",
+            "dependencies": [
+              "on-time-settlement#signed",
+              "on-time-settlement#arrived"
+            ],
             "inputs": {
               "id": "on-time-settlement-settle",
               "signoff_id": "on-time-settlement-signed"
             },
+            "navigation": {
+              "fromStepRef": "on-time-settlement#signed",
+              "kind": "follow-hal",
+              "rel": "next:contract.freight-settlement"
+            },
             "parameters": {},
             "ref": "on-time-settlement#settle",
+            "requiredLinkRels": [
+              "self",
+              "next:request.freight-payment",
+              "next:request.invoice"
+            ],
+            "requiresLocation": true,
             "responseSchema": {
               "additionalProperties": false,
               "description": "读取资源详情",
@@ -3244,6 +3690,7 @@
               "method": "POST",
               "path": "/freight-settlements"
             },
+            "serviceId": "service.freight-settlement",
             "status": 201
           },
           {
@@ -3255,13 +3702,27 @@
               "$[\"started_at\"]": "2026-08-03T03:00:00Z"
             },
             "captures": {},
+            "contextRef": "context.freight-settlement",
+            "dependencies": [
+              "on-time-settlement#settle"
+            ],
             "inputs": {
               "id": "on-time-settlement-bill"
+            },
+            "navigation": {
+              "fromStepRef": "on-time-settlement#settle",
+              "kind": "follow-hal",
+              "rel": "next:request.freight-payment"
             },
             "parameters": {
               "contractId": "capture_12_0"
             },
             "ref": "on-time-settlement#bill",
+            "requiredLinkRels": [
+              "self",
+              "next:confirmation.freight-payment"
+            ],
+            "requiresLocation": true,
             "responseSchema": {
               "additionalProperties": false,
               "description": "读取资源详情",
@@ -3348,6 +3809,7 @@
               "method": "POST",
               "path": "/freight-settlements/{contractId}/freight-payment"
             },
+            "serviceId": "service.freight-settlement",
             "status": 201
           },
           {
@@ -3357,18 +3819,29 @@
               "$.error": "INVALID_INPUT"
             },
             "captures": {},
+            "contextRef": "context.freight-settlement",
+            "dependencies": [
+              "on-time-settlement#bill"
+            ],
             "inputs": {
               "id": "on-time-settlement-forged-payment",
               "paid_minor": 1
+            },
+            "navigation": {
+              "fromStepRef": "on-time-settlement#bill",
+              "kind": "follow-hal",
+              "rel": "next:confirmation.freight-payment"
             },
             "parameters": {
               "contractId": "capture_12_0"
             },
             "ref": "on-time-settlement#forged-payment",
+            "requiredLinkRels": [],
             "route": {
               "method": "POST",
               "path": "/freight-settlements/{contractId}/freight-payment/confirmation"
             },
+            "serviceId": "service.freight-settlement",
             "status": 422
           },
           {
@@ -3380,13 +3853,27 @@
               "$[\"paid_minor\"]": 85000
             },
             "captures": {},
+            "contextRef": "context.freight-settlement",
+            "dependencies": [
+              "on-time-settlement#bill"
+            ],
             "inputs": {
               "id": "on-time-settlement-paid"
+            },
+            "navigation": {
+              "fromStepRef": "on-time-settlement#bill",
+              "kind": "follow-hal",
+              "rel": "next:confirmation.freight-payment"
             },
             "parameters": {
               "contractId": "capture_12_0"
             },
             "ref": "on-time-settlement#paid",
+            "requiredLinkRels": [
+              "self",
+              "next:request.invoice"
+            ],
+            "requiresLocation": true,
             "responseSchema": {
               "additionalProperties": false,
               "description": "读取资源详情",
@@ -3482,6 +3969,7 @@
               "method": "POST",
               "path": "/freight-settlements/{contractId}/freight-payment/confirmation"
             },
+            "serviceId": "service.freight-settlement",
             "status": 201
           },
           {
@@ -3493,13 +3981,27 @@
               "$[\"started_at\"]": "2026-08-03T05:00:00Z"
             },
             "captures": {},
+            "contextRef": "context.freight-settlement",
+            "dependencies": [
+              "on-time-settlement#paid"
+            ],
             "inputs": {
               "id": "on-time-settlement-invoice"
+            },
+            "navigation": {
+              "fromStepRef": "on-time-settlement#paid",
+              "kind": "follow-hal",
+              "rel": "next:request.invoice"
             },
             "parameters": {
               "contractId": "capture_12_0"
             },
             "ref": "on-time-settlement#invoice",
+            "requiredLinkRels": [
+              "self",
+              "next:confirmation.invoice"
+            ],
+            "requiresLocation": true,
             "responseSchema": {
               "additionalProperties": false,
               "description": "读取资源详情",
@@ -3586,6 +4088,7 @@
               "method": "POST",
               "path": "/freight-settlements/{contractId}/invoice"
             },
+            "serviceId": "service.freight-settlement",
             "status": 201
           },
           {
@@ -3598,14 +4101,27 @@
               "$[\"invoiced_minor\"]": 85000
             },
             "captures": {},
+            "contextRef": "context.freight-settlement",
+            "dependencies": [
+              "on-time-settlement#invoice"
+            ],
             "inputs": {
               "id": "on-time-settlement-issued",
               "invoice_number": "INV-881"
+            },
+            "navigation": {
+              "fromStepRef": "on-time-settlement#invoice",
+              "kind": "follow-hal",
+              "rel": "next:confirmation.invoice"
             },
             "parameters": {
               "contractId": "capture_12_0"
             },
             "ref": "on-time-settlement#issued",
+            "requiredLinkRels": [
+              "self"
+            ],
+            "requiresLocation": true,
             "responseSchema": {
               "additionalProperties": false,
               "description": "读取资源详情",
@@ -3710,6 +4226,7 @@
               "method": "POST",
               "path": "/freight-settlements/{contractId}/invoice/confirmation"
             },
+            "serviceId": "service.freight-settlement",
             "status": 201
           },
           {
@@ -3719,18 +4236,29 @@
               "$.error": "ALREADY_INVOICED"
             },
             "captures": {},
+            "contextRef": "context.freight-settlement",
+            "dependencies": [
+              "on-time-settlement#issued"
+            ],
             "inputs": {
               "id": "on-time-settlement-duplicate-invoice",
               "invoice_number": "INV-duplicate"
+            },
+            "navigation": {
+              "fromStepRef": "on-time-settlement#invoice",
+              "kind": "follow-hal",
+              "rel": "next:confirmation.invoice"
             },
             "parameters": {
               "contractId": "capture_12_0"
             },
             "ref": "on-time-settlement#duplicate-invoice",
+            "requiredLinkRels": [],
             "route": {
               "method": "POST",
               "path": "/freight-settlements/{contractId}/invoice/confirmation"
             },
+            "serviceId": "service.freight-settlement",
             "status": 409
           }
         ]
@@ -3738,5 +4266,5 @@
     ],
     "modelId": "freight-dispatch"
   },
-  "version": 1
+  "version": 9
 }
