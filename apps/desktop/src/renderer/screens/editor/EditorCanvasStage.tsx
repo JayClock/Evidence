@@ -1,5 +1,5 @@
 import { isContextEntity } from '@evidence-poc/evidence-schema';
-import { expandContextRoleOperator } from '@evidence-poc/evidence-model-core';
+import type { CanvasQuickMutatorActions } from '@evidence-poc/desktop-contracts/canvas';
 import { CanvasFloatingHud } from '../../components/canvas/CanvasFloatingHud';
 import type { ReactNode } from 'react';
 import {
@@ -7,7 +7,6 @@ import {
   InlinePatchCard,
 } from '@evidence-poc/desktop-feature-agent';
 import { CanvasViewport } from '@evidence-poc/desktop-feature-canvas';
-import { toast } from '@evidence-poc/desktop-ui-kit';
 import type { EditorSessionState } from '../../state/useEditorSession';
 import type { EditorSurfaces } from './useEditorSurfaces';
 import type { EditorModeling } from './useEditorModeling';
@@ -22,6 +21,7 @@ export const EditorCanvasStage = ({
   modeling,
   playback,
   diagnostics,
+  quickMutate,
   problemsPanel,
 }: {
   state: EditorSessionState;
@@ -30,6 +30,7 @@ export const EditorCanvasStage = ({
   modeling: EditorModeling;
   playback: EditorPlayback;
   diagnostics: DiagnosticIndex;
+  quickMutate?: CanvasQuickMutatorActions;
   problemsPanel: ReactNode;
 }) => {
   const {
@@ -47,7 +48,6 @@ export const EditorCanvasStage = ({
     focusIssue,
     focusRequest,
     zoomCommand,
-    focusContext,
     foldContext,
     focusedContractId,
     revealOnGraph,
@@ -65,42 +65,42 @@ export const EditorCanvasStage = ({
     submitStorming,
     closeStorming,
     closeInquiry,
-    openInquiry,
-    inquiryTarget,
+    dispatchIntent,
+    inquiryFocus,
   } = modeling;
   const { accept: acceptPatch, revert: revertPatch } = patchReview;
-  const canMutateCanvas =
-    inquiryTarget === null &&
-    !stormingOpen &&
-    !agent.running &&
-    patchReview.review === null;
-  const createContextForRole = (contextRoleId: string) => {
-    const role = state.graph.getEntity(contextRoleId);
-    if (!role || !canMutateCanvas) return;
-    const newContextId = `context.${crypto.randomUUID()}`;
-    try {
-      state.session.mutate(
-        (draft) =>
-          expandContextRoleOperator(draft, {
-            contextRoleId,
-            newContextId,
-            contractName: role.name,
-            contractLabel: role.label,
-          }),
-        `创建合约上下文 · ${role.label}`,
-      );
-      focusContext(newContextId);
-    } catch (error) {
-      toast.error(
-        error instanceof Error ? error.message : '创建合约上下文失败',
-      );
-    }
-  };
   return (
     <div
       ref={canvasStageRef}
       data-region="canvas-stage"
       tabIndex={-1}
+      onKeyDown={(event) => {
+        if (
+          event.defaultPrevented ||
+          event.nativeEvent.isComposing ||
+          event.nativeEvent.keyCode === 229 ||
+          event.metaKey ||
+          event.ctrlKey ||
+          event.altKey ||
+          event.shiftKey ||
+          event.repeat
+        )
+          return;
+        if (event.key !== 'Delete' && event.key !== 'Backspace') return;
+        const target = event.target;
+        if (
+          !(target instanceof Element) ||
+          !event.currentTarget.contains(target) ||
+          target.closest(
+            'input, textarea, select, [contenteditable], [role="dialog"], [role="menu"], [data-canvas-control], [data-patch-review]',
+          )
+        )
+          return;
+        if (state.selection.kind !== 'none' && quickMutate) {
+          event.preventDefault();
+          quickMutate.deleteSelection(state.session.getSelection());
+        }
+      }}
       className="relative flex h-full min-h-0 flex-1 flex-col"
     >
       {state.canvas.layoutError !== null ? (
@@ -118,11 +118,13 @@ export const EditorCanvasStage = ({
           projection={state.canvas.projection}
           focusedContractId={focusedContractId}
           onFoldContext={foldContext}
-          onCreateContext={
-            canMutateCanvas && !state.session.isDocumentLocked()
-              ? createContextForRole
-              : undefined
-          }
+          onQuickMutate={quickMutate}
+          onDispatchIntent={dispatchIntent}
+          onViewLedger={() => surfaces.workspaceView.setSurface('ledger')}
+          onInspect={() => {
+            surfaces.expandRightRail();
+            surfaces.setStoryTab('inspector');
+          }}
           document={state.document}
           viewMode={viewMode}
           selection={state.selection}
@@ -150,7 +152,7 @@ export const EditorCanvasStage = ({
                 setDetailContext(null);
                 setDensity(mode);
               }}
-              hasSelection={state.selection.nodeId !== null}
+              hasSelection={state.selection.kind !== 'none'}
               onClearSelection={() => state.session.clearSelection()}
             />
           )}
@@ -168,26 +170,18 @@ export const EditorCanvasStage = ({
             onStorm: submitStorming,
             onStop: () => void agent.stop(),
           }}
-          clarification={{
-            nodeId: inquiryTarget,
-            busy: agent.running || patchReview.review !== null,
-            onOpen: openInquiry,
+          inquiry={{
+            open: inquiryFocus !== null,
             onClose: closeInquiry,
-            content:
-              inquiryTarget === null ? null : (
-                <EvidenceAgentThread
-                  key={inquiryTarget}
-                  nodeId={inquiryTarget}
-                  canExploreVariation={
-                    state.graph.getEntity(inquiryTarget)?.kind ===
-                    'fulfillment_confirmation'
-                  }
-                  conversation={agent}
-                  reviewPending={patchReview.review !== null}
-                  aiConfigured={ai?.aiConfigured}
-                  onConfigureAi={ai?.openSettings}
-                />
-              ),
+            content: inquiryFocus && (
+              <EvidenceAgentThread
+                focus={inquiryFocus}
+                conversation={agent}
+                reviewPending={patchReview.review !== null}
+                aiConfigured={ai?.aiConfigured}
+                onConfigureAi={ai?.openSettings}
+              />
+            ),
           }}
           onOpenIssues={(issues) => {
             if (issues[0] === undefined) return;
@@ -205,7 +199,12 @@ export const EditorCanvasStage = ({
             if (zoom > 0.85) setDetailContext(selectedScope);
             else if (zoom < 0.8) setDetailContext(null);
           }}
-          onSelect={(nodeId) => state.session.select(nodeId)}
+          onSelectNode={(id, additive) =>
+            additive
+              ? state.session.toggleSelectNode(id)
+              : state.session.select(id)
+          }
+          onSelectEdge={state.session.selectEdge}
           onClearSelection={() => state.session.clearSelection()}
         />
         {problemsPanel}

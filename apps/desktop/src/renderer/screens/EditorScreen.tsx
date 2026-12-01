@@ -1,3 +1,5 @@
+import { primaryNodeIdOf } from '@evidence-poc/evidence-model-core';
+import { useCanvasQuickMutations } from './editor/useCanvasQuickMutations';
 import { type DomainModelDocument } from '@evidence-poc/evidence-schema';
 import type { EvidenceProjectSummary } from '@evidence-poc/desktop-contracts/projects';
 import { BottomStatusBar } from '../components/BottomStatusBar';
@@ -83,6 +85,15 @@ const EditorWorkspace = ({
   const playback = useEditorPlayback(state, surfaces, modeling);
   const { story } = playback;
   const navigation = useCanvasNavigation(state, surfaces, playback.simulation);
+  const quickMutate = useCanvasQuickMutations(
+    state.session,
+    !agent.running &&
+      !modeling.stormingOpen &&
+      !selectedFlowId &&
+      !modeling.patchReview.review,
+    modeling.patchReview.hasPending,
+    navigation.focusContext,
+  );
   const { revealOnGraph, focusNode, focusIssue, resolveIssueTarget } =
     navigation;
   const { sensors, diagnosticsStale, diagnostics, syncStatus, artifacts } =
@@ -193,7 +204,7 @@ const EditorWorkspace = ({
           {directoryVisible ? (
             <EntityDrawer
               graph={state.graph}
-              selectedNodeId={state.selection.nodeId}
+              selectedNodeId={primaryNodeIdOf(state.selection)}
               onReveal={revealOnGraph}
               onCreate={startStorming}
             />
@@ -220,7 +231,7 @@ const EditorWorkspace = ({
               <div className="relative h-full min-h-0 w-full min-w-0">
                 <DomainLedgerTable
                   ledger={entityLedger}
-                  selectedNodeId={state.selection.nodeId}
+                  selectedNodeId={primaryNodeIdOf(state.selection)}
                   onRevealOnGraph={revealOnGraph}
                 />
                 {problemsPanel}
@@ -242,6 +253,7 @@ const EditorWorkspace = ({
                       modeling={modeling}
                       playback={playback}
                       diagnostics={diagnostics}
+                      quickMutate={quickMutate}
                       problemsPanel={problemsPanel}
                     />
                   ) : null}
@@ -267,6 +279,7 @@ const EditorWorkspace = ({
                   surfaces={surfaces}
                   modeling={modeling}
                   story={story}
+                  quickMutate={quickMutate}
                   revealOnGraph={revealOnGraph}
                   gateReport={diagnosticsStale ? null : sensors.report}
                 />

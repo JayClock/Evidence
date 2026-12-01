@@ -137,8 +137,8 @@ export function createModelSession(options: ModelSessionOptions): ModelSession {
     primary?: string,
     attributeName: string | null = null,
   ) => {
-    const nodeIds = [...new Set(ids)].filter((id) =>
-      getGraph().getEntity(id) !== undefined,
+    const nodeIds = [...new Set(ids)].filter(
+      (id) => getGraph().getEntity(id) !== undefined,
     );
     const primaryId =
       primary && nodeIds.includes(primary) ? primary : nodeIds[0];
@@ -241,11 +241,15 @@ export function createModelSession(options: ModelSessionOptions): ModelSession {
     isDocumentLocked: () => writeLocks !== 0,
     lockDocument: () => {
       writeLocks++;
+      if (writeLocks === 1)
+        emit({ type: 'document-lock-changed', locked: true });
       let held = true;
       return () => {
         if (!held) return;
         held = false;
         writeLocks--;
+        if (writeLocks === 0)
+          emit({ type: 'document-lock-changed', locked: false });
       };
     },
     applyCommittedPatch: (patches, inversePatches, label) => {

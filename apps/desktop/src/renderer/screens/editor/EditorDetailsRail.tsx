@@ -1,3 +1,8 @@
+import type { CanvasQuickMutatorActions } from '@evidence-poc/desktop-contracts/canvas';
+import {
+  CanvasSelectionActions,
+  roleifyIntent,
+} from '@evidence-poc/desktop-feature-canvas';
 import { InspectorShell } from '../../components/layout/InspectorShell';
 import { StoryDrawer } from '@evidence-poc/desktop-feature-story';
 import { RightInspector } from '@evidence-poc/desktop-feature-inspector';
@@ -14,8 +19,10 @@ export const EditorDetailsRail = ({
   story,
   revealOnGraph,
   gateReport,
+  quickMutate,
 }: {
   state: EditorSessionState;
+  quickMutate?: CanvasQuickMutatorActions;
   surfaces: EditorSurfaces;
   modeling: EditorModeling;
   story: StoryPlaybackController;
@@ -41,6 +48,20 @@ export const EditorDetailsRail = ({
         !rightRailCollapsed && (!selectedFlowId || storyTab === 'inspector')
       }
       gateReport={gateReport}
+      quickMutate={quickMutate}
+      onSelectNode={revealOnGraph}
+      onRoleify={
+        modeling.dispatchIntent &&
+        ((id) => modeling.dispatchIntent?.(roleifyIntent(id)))
+      }
+      selectionActions={
+        <CanvasSelectionActions
+          graph={state.graph}
+          selection={state.selection}
+          onQuickMutate={quickMutate}
+          onDispatchIntent={modeling.dispatchIntent}
+        />
+      }
     />
   );
   return selectedFlowId !== null ? (
@@ -62,7 +83,7 @@ export const EditorDetailsRail = ({
           : (nodeId, gap) => {
               revealOnGraph(nodeId);
               openInquiry(
-                nodeId,
+                { kind: 'entities', nodeIds: [nodeId] },
                 {
                   contract:
                     '请读取这张凭证，和我核对它属于哪份合同，确认后再补齐合同归属。',
@@ -82,7 +103,7 @@ export const EditorDetailsRail = ({
   ) : (
     <InspectorShell
       title="对象详情"
-      badge="只读"
+      badge={quickMutate && state.selection.kind !== 'none' ? '' : '只读'}
       collapsed={rightRailCollapsed}
       onReturnToCanvas={returnToCanvas}
       returnOnEscape={patchReview.review === null && !stormingOpen}

@@ -18,7 +18,11 @@ import {
   FLOW_HIGHLIGHT_STYLES,
   flowStrokeDasharray,
 } from './colors';
-import { longestSegmentMidpoint, pointOnRoute } from './edgeLabels';
+import {
+  cardinalityChipPositions,
+  longestSegmentMidpoint,
+  pointOnRoute,
+} from './edgeLabels';
 import { FlowSequenceBadge } from './FlowSequenceBadge';
 import type { FulfillmentFlowEdge } from './useReactFlowAdapter';
 
@@ -101,6 +105,16 @@ export const FulfillmentEdge = ({ data }: EdgeProps<FulfillmentFlowEdge>) => {
 
   const selectable = interactive && data.modeled && !flowActive;
   const quick = selectable ? onQuickMutate : undefined;
+  const editableCardinality =
+    !!quick && data.canSetCardinality && viewMode !== 'simplified';
+  const showUnset = editableCardinality && data.selected;
+  const cardinalityPoints =
+    cardinality.source || cardinality.target || showUnset
+      ? cardinalityChipPositions(
+          edge.points,
+          showUnset || !!(cardinality.source && cardinality.target),
+        )
+      : null;
   const select = () => onSelectEdge(edge.relationshipId);
   const cycle = (end: 'source' | 'target') =>
     quick?.updateCardinality({
@@ -279,30 +293,30 @@ export const FulfillmentEdge = ({ data }: EdgeProps<FulfillmentFlowEdge>) => {
           </div>
         </EdgeLabelRenderer>
       )}
-      {(['source', 'target'] as const).map((end) => {
-        const value = cardinality[end];
-        const editable =
-          !!quick && data.canSetCardinality && viewMode !== 'simplified';
-        if (!value && !(editable && data.selected)) return null;
-        return (
-          <CardinalityChip
-            key={end}
-            end={end}
-            text={value ? cardinalityLabel(value) : '+ 基数'}
-            onCycle={
-              editable
-                ? () => {
-                    select();
-                    cycle(end);
-                  }
-                : undefined
-            }
-            point={pointOnRoute(edge.points, end === 'source' ? 0.25 : 0.75)}
-            badgePoint={badgePoint}
-            badgeCount={flowOverlay?.badges.length ?? 0}
-          />
-        );
-      })}
+      {cardinalityPoints &&
+        (['source', 'target'] as const).map((end) => {
+          const value = cardinality[end];
+          if (!value && !showUnset) return null;
+          return (
+            <CardinalityChip
+              key={end}
+              relationshipId={edge.relationshipId}
+              end={end}
+              text={value ? cardinalityLabel(value) : '+ 基数'}
+              onCycle={
+                editableCardinality
+                  ? () => {
+                      select();
+                      cycle(end);
+                    }
+                  : undefined
+              }
+              point={cardinalityPoints[end]}
+              badgePoint={badgePoint}
+              badgeCount={flowOverlay?.badges.length ?? 0}
+            />
+          );
+        })}
       {hovered && hiddenLabels ? (
         <EdgeLabelRenderer>
           <div
@@ -414,6 +428,7 @@ export const FulfillmentEdge = ({ data }: EdgeProps<FulfillmentFlowEdge>) => {
 };
 
 const CardinalityChip = ({
+  relationshipId,
   end,
   text,
   point,
@@ -421,7 +436,8 @@ const CardinalityChip = ({
   badgeCount,
   onCycle,
 }: {
-  end: string;
+  relationshipId: string;
+  end: 'source' | 'target';
   text: string;
   point: { x: number; y: number };
   badgePoint?: { x: number; y: number };
@@ -445,9 +461,10 @@ const CardinalityChip = ({
       <EdgeLabelRenderer>
         <button
           type="button"
+          data-cardinality-edge={relationshipId}
           data-cardinality-end={end}
           aria-label={`切换${end === 'source' ? '起点' : '终点'}基数：${text}`}
-          className="nodrag nopan pointer-events-auto absolute rounded border border-border bg-surface px-1 font-mono text-[9px] text-secondary-foreground hover:border-primary focus-visible:outline-2 focus-visible:outline-primary"
+          className="nodrag nopan pointer-events-auto absolute z-[6] rounded border border-border bg-surface px-1 font-mono text-[9px] text-secondary-foreground hover:border-primary focus-visible:outline-2 focus-visible:outline-primary"
           style={{
             transform: `translate(-50%, -50%) translate(${point.x}px, ${y}px)`,
           }}
@@ -462,6 +479,7 @@ const CardinalityChip = ({
     );
   return (
     <g
+      data-cardinality-edge={relationshipId}
       data-cardinality-end={end}
       transform={`translate(${point.x}, ${y})`}
       style={{ pointerEvents: 'none' }}

@@ -350,9 +350,9 @@ describe('EditorScreen', () => {
     const doc = modelWithContextRole();
     const api = readyProject(doc);
     render(<EditorScreen rootPath="/models/expand" />);
-    const create = await screen.findByRole('button', {
-      name: '创建合约上下文：资金托管',
-    });
+    const role = await screen.findByRole('button', { name: /^资金托管（/ });
+    fireEvent.click(role);
+    const create = screen.getByRole('button', { name: '创建合约上下文' });
     fireEvent.click(create);
     await waitFor(() => expect(api.calls.persistence).toHaveLength(1));
     const saved = api.calls.persistence[0]!.document;
@@ -369,8 +369,9 @@ describe('EditorScreen', () => {
       ),
     ).toHaveLength(2);
     fireEvent.keyDown(window, { key: 'z', metaKey: true });
+    fireEvent.click(await screen.findByRole('button', { name: /^资金托管（/ }));
     expect(
-      await screen.findByRole('button', { name: '创建合约上下文：资金托管' }),
+      await screen.findByRole('button', { name: '创建合约上下文' }),
     ).toBeInTheDocument();
     expect(api.calls.persistence.at(-1)?.document).toEqual(doc);
   });
@@ -645,12 +646,9 @@ describe('EditorScreen', () => {
     fireEvent.click(node);
     act(() => node.focus());
     const inspector = screen.getByRole('region', { name: '对象详情' });
-    expect(within(inspector).getByText('只读')).toBeVisible();
     expect(
-      inspector.querySelector(
-        'input, textarea, select, [contenteditable="true"]',
-      ),
-    ).toBeNull();
+      within(inspector).getByRole('textbox', { name: '业务名称' }),
+    ).toHaveValue('采购协议');
 
     fireEvent.keyDown(node, { key: 'l', code: 'KeyL', altKey: true });
     const ledger = screen.getByRole('dialog', {
@@ -813,9 +811,9 @@ describe('EditorScreen', () => {
     expect(
       container.querySelector('[data-node-id="evidence.request"]'),
     ).not.toHaveAttribute('aria-disabled');
-    expect(
-      screen.getByText('交付请求', { selector: 'dd' }),
-    ).toBeInTheDocument();
+    expect(screen.getByRole('textbox', { name: '业务名称' })).toHaveValue(
+      '交付请求',
+    );
   });
 
   it('has no save button and offers a keyboard flush without rewriting a clean model', async () => {
@@ -1107,10 +1105,8 @@ describe('EditorScreen sensors', () => {
     );
 
     expect(
-      await screen.findByText('采购协议', {
-        selector: 'dd',
-      }),
-    ).toBeInTheDocument();
+      await screen.findByRole('textbox', { name: '业务名称' }),
+    ).toHaveValue('采购协议');
     expect(screen.queryByLabelText('业务总台账')).toBeNull();
     expect(
       within(screen.getByRole('region', { name: '模型属性' }))
@@ -1232,10 +1228,8 @@ describe('EditorScreen sensors', () => {
 
     // Selecting a target moves the shared selection, which the inspector reads.
     expect(
-      await screen.findByText('采购协议', {
-        selector: 'dd',
-      }),
-    ).toBeInTheDocument();
+      await screen.findByRole('textbox', { name: '业务名称' }),
+    ).toHaveValue('采购协议');
   });
 
   it('returns from the ledger using the journey command', async () => {

@@ -1,6 +1,10 @@
 import { useEffect, useMemo, useState } from 'react';
-import { Button } from '@evidence-poc/desktop-ui-kit';
+import { Button, SelectField, SelectItem } from '@evidence-poc/desktop-ui-kit';
 
+import type { CanvasQuickMutatorActions } from '@evidence-poc/desktop-contracts/canvas';
+import { InlineName } from './inspector/InlineName';
+import { MultiSelectionSummary } from './inspector/MultiSelectionSummary';
+import { RelationshipInspector } from './inspector/RelationshipInspector';
 import type { EntityAST } from '@evidence-poc/evidence-schema';
 import {
   getInspectorGroups,
@@ -8,6 +12,7 @@ import {
 } from './inspector/registry.js';
 import {
   buildKeyDataLedger,
+  responsibleRoleOptions,
   type DomainGraph,
   type ModelSelection,
 } from '@evidence-poc/evidence-model-core';
@@ -29,6 +34,10 @@ interface RightInspectorProps {
   } | null;
   graph: DomainGraph;
   selection: ModelSelection;
+  quickMutate?: CanvasQuickMutatorActions;
+  onSelectNode?: (id: string) => void;
+  onRoleify?: (id: string) => void;
+  selectionActions?: React.ReactNode;
 }
 
 const fieldValue = (entity: EntityAST, field: string): unknown =>
@@ -41,22 +50,55 @@ export const RightInspector = ({
   gateReport = null,
   graph,
   selection,
+  quickMutate,
+  onSelectNode,
+  onRoleify,
+  selectionActions,
 }: RightInspectorProps) => {
-  const entity =
-    selection.nodeId === null ? undefined : graph.getEntity(selection.nodeId);
-  return entity === undefined ? (
+  if (selection.kind === 'relationship') {
+    const edge = graph.getRelationship(selection.edgeId);
+    if (edge)
+      return (
+        <InspectorShell showHeading={showHeading}>
+          <RelationshipInspector
+            graph={graph}
+            edge={edge}
+            quick={quickMutate}
+            onSelectNode={onSelectNode}
+            onRoleify={onRoleify}
+          />
+        </InspectorShell>
+      );
+  }
+  if (selection.kind === 'entities') {
+    if (selection.nodeIds.length > 1)
+      return (
+        <InspectorShell showHeading={showHeading}>
+          <MultiSelectionSummary
+            graph={graph}
+            ids={selection.nodeIds}
+            actions={selectionActions}
+          />
+        </InspectorShell>
+      );
+    const entity = graph.getEntity(selection.primaryId);
+    if (entity)
+      return (
+        <SelectedInspector
+          key={entity.id}
+          entity={entity}
+          showHeading={showHeading}
+          active={active}
+          graph={graph}
+          quickMutate={quickMutate}
+          selection={selection}
+        />
+      );
+  }
+  return (
     <InspectorShell showHeading={showHeading}>
       <InspectorOverview graph={graph} gateReport={gateReport} />
     </InspectorShell>
-  ) : (
-    <SelectedInspector
-      key={entity.id}
-      entity={entity}
-      showHeading={showHeading}
-      active={active}
-      graph={graph}
-      selection={selection}
-    />
   );
 };
 
@@ -103,7 +145,9 @@ const SelectedInspector = ({
   active,
   graph,
   selection,
+  quickMutate,
 }: RightInspectorProps & {
+  selection: Extract<ModelSelection, { kind: 'entities' }>;
   entity: EntityAST;
   showHeading: boolean;
   active: boolean;
@@ -177,9 +221,20 @@ const SelectedInspector = ({
         <InspectorBody
           graph={graph}
           entity={entity}
+          quickMutate={quickMutate}
           selectedAttribute={selection.attributeName}
           onOpenStudio={() => setStudioOpen(true)}
         />
+        {quickMutate && (
+          <Button
+            type="button"
+            variant="ghost"
+            size="xs"
+            onClick={() => quickMutate.deleteSelection(selection)}
+          >
+            删除对象
+          </Button>
+        )}
       </InspectorShell>
       {active && studioOpen ? (
         <KeyDataLedgerSheet
@@ -224,7 +279,9 @@ const InspectorBody = ({
   entity,
   selectedAttribute,
   onOpenStudio,
+  quickMutate,
 }: {
+  quickMutate?: CanvasQuickMutatorActions;
   graph: DomainGraph;
   entity: EntityAST;
   selectedAttribute: string | null;
@@ -254,6 +311,7 @@ const InspectorBody = ({
               graph={graph}
               entity={entity}
               property={property}
+              quickMutate={quickMutate}
             />
           ))}
         </dl>
@@ -277,6 +335,7 @@ const InspectorBody = ({
             entity={entity}
             graph={graph}
             selectedAttribute={selectedAttribute}
+            quickMutate={quickMutate}
             onOpenStudio={onOpenStudio}
           />
         </section>
@@ -306,7 +365,9 @@ const PropertyRow = ({
   graph,
   entity,
   property,
+  quickMutate,
 }: {
+  quickMutate?: CanvasQuickMutatorActions;
   graph: DomainGraph;
   entity: EntityAST;
   property: InspectorPropertyDefinition;
@@ -353,9 +414,58 @@ const PropertyRow = ({
       return null;
   }
 
+  if (
+    quickMutate &&
+    (property.field === 'label' || property.field === 'name')
+  ) {
+    const field = property.field;
+    content = (
+      <InlineName
+        label={property.label}
+        value={entity[field]}
+        commit={(text) => quickMutate.renameEntity(entity.id, field, text)}
+      />
+    );
+  }
+  if (
+    quickMutate &&
+    property.field === 'responsibleRoleRef' &&
+    entity.category === 'evidence' &&
+    entity.kind !== 'contract'
+  ) {
+    const roles = responsibleRoleOptions(graph, entity);
+    content = (
+      <SelectField
+        aria-label={property.label}
+        placeholder="未绑定"
+        size="xs"
+        value={entity.responsibleRoleRef ?? ''}
+        disabled={!roles.length && !entity.responsibleRoleRef}
+        onValueChange={(id) =>
+          quickMutate.rebindResponsibleRole(entity.id, id || undefined)
+        }
+      >
+        <SelectItem value="">未绑定</SelectItem>
+        {entity.responsibleRoleRef &&
+          !roles.some((role) => role.id === entity.responsibleRoleRef) && (
+            <SelectItem disabled value={entity.responsibleRoleRef}>
+              {graph.getEntity(entity.responsibleRoleRef)?.label ??
+                entity.responsibleRoleRef}
+            </SelectItem>
+          )}
+        {roles.map((role) => (
+          <SelectItem key={role.id} value={role.id}>
+            {role.label}
+          </SelectItem>
+        ))}
+      </SelectField>
+    );
+  }
   return (
     <div>
-      <dt className="text-[10px] text-secondary-foreground">{property.label}</dt>
+      <dt className="text-[10px] text-secondary-foreground">
+        {property.label}
+      </dt>
       <dd className="wrap-anywhere whitespace-pre-wrap text-secondary-foreground">
         {content}
       </dd>

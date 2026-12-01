@@ -37,6 +37,8 @@ export const useWorkspaceCommands = (
     agent,
     startStorming,
     closeStorming,
+    closeInquiry,
+    inquiryFocus,
     stormingOpen,
     patchReview,
     canKeepPatch,
@@ -62,19 +64,20 @@ export const useWorkspaceCommands = (
 
   const commandCapabilities = useMemo<CommandCapabilities>(
     () => ({
-      canUndo: !agent.running && state.canUndo,
-      canRedo: !agent.running && state.canRedo,
+      canUndo: !patchReview.review && !agent.running && state.canUndo,
+      canRedo: !patchReview.review && !agent.running && state.canRedo,
       surface: workspaceView.surface,
       flowActive: selectedFlowId !== null,
       simulating: activeFlowStep !== null,
       canPlayStory,
-      hasSelection: state.selection.nodeId !== null,
+      hasSelection: state.selection.kind !== 'none',
     }),
     [
       agent.running,
+      patchReview.review,
       state.canUndo,
       state.canRedo,
-      state.selection.nodeId,
+      state.selection.kind,
       workspaceView.surface,
       selectedFlowId,
       activeFlowStep,
@@ -86,10 +89,10 @@ export const useWorkspaceCommands = (
     () => ({
       flush: () => void flush(),
       undo: () => {
-        state.session.undo();
+        if (!patchReview.hasPending()) state.session.undo();
       },
       redo: () => {
-        state.session.redo();
+        if (!patchReview.hasPending()) state.session.redo();
       },
       returnToGraph: workspaceView.returnToGraph,
       openFlow,
@@ -112,6 +115,7 @@ export const useWorkspaceCommands = (
       flush,
       refreshSensors,
       state.session,
+      patchReview.hasPending,
       workspaceView.returnToGraph,
     ],
   );
@@ -142,16 +146,13 @@ export const useWorkspaceCommands = (
 
   const shortcuts = useMemo(
     () => ({
-      undo: () => {
-        state.session.undo();
-      },
-      redo: () => {
-        state.session.redo();
-      },
+      undo: commandHandlers.undo,
+      redo: commandHandlers.redo,
       flush: () => void flush(),
       openCommandPalette: () => setPaletteOpen(true),
       startStorming,
       ...(stormingOpen ? { closeStorming } : {}),
+      ...(inquiryFocus ? { closeInquiry } : {}),
       rerunSensors: () => void refreshSensors(),
       openDelivery: layout.openDelivery,
       // The canvas handles Escape for an active flow. Preserve the inspected object.
@@ -175,6 +176,8 @@ export const useWorkspaceCommands = (
       canKeepPatch,
       canRevertPatch,
       closeStorming,
+      closeInquiry,
+      inquiryFocus,
       startStorming,
       stormingOpen,
       requestZoom,
@@ -184,6 +187,8 @@ export const useWorkspaceCommands = (
       flush,
       refreshSensors,
       state.session,
+      commandHandlers.undo,
+      commandHandlers.redo,
       toggleRightRail,
       surfaces.ledgerActive,
       selectedFlowId,

@@ -53,6 +53,7 @@ export interface PatchReview {
 
 export interface PatchReviewController {
   review: PatchReview | null;
+  hasPending: () => boolean;
   /** Records one applied patch as the pending review. */
   record: (patch: AppliedPatch) => void;
   /** Keeps the patch and closes the review. */
@@ -70,6 +71,14 @@ const overlayFor = (diff: ModelDiff): ModelOverlay => {
     }
   }
 
+  for (const edge of diff.relationships) {
+    if (edge.changeType === 'unchanged') continue;
+    for (const relationship of [edge.base, edge.target]) {
+      if (!relationship) continue;
+      for (const id of [relationship.sourceRef, relationship.targetRef])
+        if (!marks.has(id)) marks.set(id, 'modified');
+    }
+  }
   return { marks };
 };
 
@@ -138,5 +147,6 @@ export const usePatchReview = (
     };
   }, [document, pending]);
 
-  return { review, record, accept, revert };
+  const hasPending = useCallback(() => patchedRef.current !== null, []);
+  return { review, hasPending, record, accept, revert };
 };

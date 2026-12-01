@@ -49,11 +49,16 @@ export const TopHeader = ({
     if (ledgerActive) {
       return { trail: [], name: '业务总台账' };
     }
-    const nodeId = selection.nodeId;
-
-    if (nodeId === null) {
-      return null;
-    }
+    if (selection.kind === 'none') return null;
+    if (selection.kind === 'relationship')
+      return {
+        trail: [],
+        name:
+          graph.getRelationship(selection.edgeId)?.label ?? selection.edgeId,
+      };
+    if (selection.nodeIds.length > 1)
+      return { trail: [], name: `已选 ${selection.nodeIds.length} 个对象` };
+    const nodeId = selection.primaryId;
 
     const entity = graph.getEntity(nodeId);
 
@@ -68,7 +73,7 @@ export const TopHeader = ({
       trail: path.map((context) => context.label),
       name: `${entity.label} (${CATEGORY_TOKENS[entity.category].label})`,
     };
-  }, [graph, ledgerActive, selection.nodeId]);
+  }, [graph, ledgerActive, selection]);
 
   return (
     <header

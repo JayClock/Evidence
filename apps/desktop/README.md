@@ -223,19 +223,23 @@ a library's `/browser` entry whenever a Node-only adapter exists.
 - Drag empty canvas with the left, middle or right mouse button to pan. Left
   drag needs no modifier; Space+left drag also works. Wheel or two-finger scroll
   pans; pinch or Ctrl/Cmd+wheel zooms at the pointer.
-- Click a card or press Enter or Space on a focused card to select it. Click
-  empty canvas or Context paper to clear the selection.
-  There is no box selection, including with Shift, and cards stay in the
-  automatic layout.
+- Click a card or press Enter or Space on a focused card to select it. Use
+  **Cmd/Ctrl+click** to add or remove cards from the selection. Click a
+  relationship to inspect its endpoints. Click empty canvas to clear the selection.
+- In **标准图**, click an endpoint's cardinality to cycle through its four presets.
+  The inspector also lets you choose or clear the value. Click a responsibility
+  badge to change the assigned role. **Delete** or **Backspace** on the canvas
+  deletes the selection when its references allow it. **Cmd/Ctrl+Z** undoes the edit.
 
 Type a business example on an empty canvas or press **Cmd/Ctrl+Shift+K** to open
 **业务场景头脑风暴** on an existing canvas. The agent places evidence cards in
 lifecycle order and the viewport frames the new cards. Command search is still
 available from the header or **Cmd/Ctrl+K**.
 
-Use **澄清权责** on an evidence card to establish who owes what to whom and
-which receipt confirms delivery. Follow-up answers stay pinned to that card
-and can update the model. For a breach finding in **体检**, choose
+Select a card, a set of cards, or a relationship to see the available actions.
+Choose a suggested question or **展开 AI 问询** to ask your own. Follow-up
+questions carry the same selection. Review an AI change with **保留** or
+**撤销修改** before editing the model again. For a breach finding in **体检**, choose
 **在画布中推演** to open **推演与分支** at the request's declared scenario step.
 If the request has no flow example yet, use **定位** to find its card and add
 an example to a business flow to enable playback for that request.
@@ -243,7 +247,7 @@ an example to a business flow to enable playback for that request.
 ## Agent and sensors (phase 3)
 
 ```text
-Canvas storming / node inquiry ──▶ agentRuntime (main) via agent:prompt
+Canvas storming / selection inquiry ──▶ agentRuntime (main) via agent:prompt
                                     │ Pi AgentSession + built-in instructions
                                     │ custom tools: get_canvas_focus_context,
                                     │   evidence growth, apply_model_patch

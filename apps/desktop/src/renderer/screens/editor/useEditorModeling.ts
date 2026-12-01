@@ -1,3 +1,9 @@
+import {
+  canvasContextFor,
+  matchesCanvasFocus,
+  type InquiryFocus,
+} from '@evidence-poc/desktop-contracts/agentIpc';
+import type { CanvasAiIntent } from '@evidence-poc/desktop-contracts/canvas';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import {
   isEvidenceEntity,
@@ -27,7 +33,7 @@ export const useEditorModeling = (
     setSelectedScope,
   } = surfaces;
   const ai = useAiConfiguration();
-  const [inquiry, setInquiry] = useState<string | null>(null);
+  const [inquiry, setInquiry] = useState<InquiryFocus | null>(null);
   const [stormingOpen, setStormingOpen] = useState(false);
   const [stormingFocus, setStormingFocus] = useState(0);
   const [stormingBusy, setStormingBusy] = useState(false);
@@ -112,7 +118,7 @@ export const useEditorModeling = (
     const result = await agent.submit(
       '请从以下业务场景提取有依据的业务记录，按邀请投标、投标、签约、履约归类，使用 batch_add_evidence_stubs 批量铺设凭证。只写业务事实，不记录资料出处和摘录；未知留空，不强行补齐阶段。\n\n业务场景：\n' +
         text,
-      { nodeId: null },
+      { kind: 'canvas' },
     );
     stormingAdded.current = null;
     setStormingBusy(false);
@@ -140,12 +146,12 @@ export const useEditorModeling = (
     return true;
   };
 
-  const inquiryTarget =
+  const selection = state.selection;
+  const inquiryFocus =
     !ledgerActive &&
-    inquiry !== null &&
-    state.selection.nodeId === inquiry &&
-    isEvidenceEntity(state.graph.getEntity(inquiry)) &&
-    state.layout.nodeById.has(inquiry)
+    !surfaces.selectedFlowId &&
+    inquiry &&
+    matchesCanvasFocus(inquiry, selection)
       ? inquiry
       : null;
   const canKeepPatch =
@@ -153,66 +159,61 @@ export const useEditorModeling = (
   const canRevertPatch =
     canKeepPatch && patchReview.review?.revertable === true;
   useEffect(() => {
-    if (inquiry !== null && inquiryTarget === null) setInquiry(null);
-  }, [inquiry, inquiryTarget]);
+    if (inquiry !== null && inquiryFocus === null) setInquiry(null);
+  }, [inquiry, inquiryFocus]);
 
-  const closeInquiry = useCallback((nodeId: string) => {
-    setInquiry((current) => (current === nodeId ? null : current));
-  }, []);
-
+  const closeInquiry = useCallback(() => setInquiry(null), []);
   const openInquiry = (
-    nodeId: string,
-    question = '请先读这张凭证，按它所在的业务阶段，问我一个最关键的澄清问题：这张凭证回应了什么、谁向谁主张什么、交付什么或什么算完成？不要重复问已知信息，本轮只提问，不修改模型。',
+    focus: InquiryFocus,
+    prompt?: string,
     readOnly = false,
   ) => {
-    if (agent.running || patchReview.review !== null) return;
-    if (!isEvidenceEntity(state.graph.getEntity(nodeId))) return;
-    state.session.select(nodeId);
+    if (
+      agent.running ||
+      state.session.isDocumentLocked() ||
+      patchReview.hasPending()
+    )
+      return;
+    const graph = state.session.getGraph();
+    if (focus.kind === 'entities') {
+      if (
+        !focus.nodeIds.length ||
+        focus.nodeIds.some((id) => !graph.getEntity(id))
+      )
+        return;
+      if (!matchesCanvasFocus(focus, state.session.getSelection()))
+        state.session.selectNodes(focus.nodeIds);
+    } else {
+      if (!graph.getRelationship(focus.edgeId)) return;
+      state.session.selectEdge(focus.edgeId);
+    }
+    clearFlow();
     setStormingOpen(false);
-    setInquiry(nodeId);
+    const pinned = { ...focus, inquiry: 'trace' as const };
+    setInquiry(pinned);
     agent.reset();
-    if (ai?.aiConfigured === false) return;
-    void agent.submit(question, {
-      nodeId,
-      inquiry: 'trace',
-      ...(readOnly && { readOnly: true }),
-    });
+    if (prompt && ai?.aiConfigured !== false)
+      void agent.submit(prompt, {
+        ...pinned,
+        ...(readOnly && { readOnly: true }),
+      });
   };
+  const dispatchIntent =
+    agent.running ||
+    state.session.isDocumentLocked() ||
+    patchReview.review !== null
+      ? undefined
+      : (intent: CanvasAiIntent) =>
+          openInquiry(intent.focus, intent.prompt, intent.readOnly);
 
   const clearStormingFrame = useCallback(() => setStormingFrame(null), []);
 
   useEffect(() => {
-    const entity =
-      state.selection.nodeId === null
-        ? undefined
-        : state.graph.getEntity(state.selection.nodeId);
-
     void window.evidenceAPI.agent.publishCanvasContext({
       rootPath: project.rootPath,
-      context: {
-        projectRoot: project.rootPath,
-        modelId: state.document.manifest.id,
-        selection: state.selection,
-        ...(entity === undefined
-          ? {}
-          : {
-              selected: {
-                nodeId: entity.id,
-                label: entity.label,
-                kind: entity.category,
-                ...('contextRef' in entity && entity.contextRef !== undefined
-                  ? { contextRef: entity.contextRef }
-                  : {}),
-              },
-            }),
-      },
+      context: canvasContextFor(project.rootPath, state.graph, selection),
     });
-  }, [
-    project.rootPath,
-    state.selection,
-    state.graph,
-    state.document.manifest.id,
-  ]);
+  }, [project.rootPath, state.graph, selection]);
   return {
     ai,
     agent,
@@ -227,7 +228,8 @@ export const useEditorModeling = (
     stormingError,
     stormingFrame,
     clearStormingFrame,
-    inquiryTarget,
+    inquiryFocus,
+    dispatchIntent,
     openInquiry,
     closeInquiry,
     canKeepPatch,

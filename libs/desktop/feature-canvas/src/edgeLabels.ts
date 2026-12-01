@@ -65,3 +65,23 @@ export const pointOnRoute = (
   }
   return points.at(-1) ?? { x: 0, y: 0 };
 };
+
+/** Keep both end labels clickable when the route is shorter than two chips. */
+export function cardinalityChipPositions(
+  points: readonly Point[],
+  bothVisible: boolean,
+) {
+  const source = pointOnRoute(points, 0.25);
+  const target = pointOnRoute(points, 0.75);
+  if (
+    !bothVisible ||
+    Math.abs(source.x - target.x) >= 40 ||
+    Math.abs(source.y - target.y) >= 18
+  )
+    return { source, target };
+  const offset = source.y <= target.y ? -10 : 10;
+  return {
+    source: { x: source.x, y: source.y + offset },
+    target: { x: target.x, y: target.y - offset },
+  };
+}

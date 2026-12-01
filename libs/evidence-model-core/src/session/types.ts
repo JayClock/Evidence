@@ -50,5 +50,6 @@ export type ModelSessionEvent =
       commands: readonly string[];
       affectedIds: readonly string[];
     }
+  | { type: 'document-lock-changed'; locked: boolean }
   | { type: 'selection-changed'; selection: ModelSelection }
   | { type: 'history-changed'; canUndo: boolean; canRedo: boolean };

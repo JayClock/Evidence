@@ -41,7 +41,12 @@ const setup = () => {
   const inspector = (nodeId = 'evidence.contract') => (
     <RightInspector
       graph={session.getGraph()}
-      selection={{ nodeId, attributeName: null }}
+      selection={{
+        kind: 'entities',
+        primaryId: nodeId,
+        nodeIds: [nodeId],
+        attributeName: null,
+      }}
     />
   );
   const view = render(inspector());

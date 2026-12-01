@@ -92,12 +92,12 @@ describe('Editor modeling and patch review', () => {
         selector: 'dd',
       }),
     ).toBeVisible();
-    expect(inspector).not.toHaveTextContent('Procurement Contract');
+    expect(inspector).toHaveTextContent('Procurement Contract');
     fireEvent.change(input, { target: { value: '追补一份交接记录' } });
     fireEvent.click(screen.getByRole('button', { name: /生成业务草图/ }));
     expect(await screen.findByText(/未生成新凭证/)).toBeVisible();
     expect(input).toHaveValue('追补一份交接记录');
-    expect(api.calls.prompt[0]?.focus).toEqual({ nodeId: null });
+    expect(api.calls.prompt[0]?.focus).toEqual({ kind: 'canvas' });
     fireEvent.keyDown(input, { key: 'Escape' });
     expect(contract).toHaveFocus();
     expect(contract).toHaveAttribute('aria-pressed', 'true');
@@ -107,20 +107,26 @@ describe('Editor modeling and patch review', () => {
     const api = readyProject();
     render(<EditorScreen rootPath="/models/procurement" />);
     await readyCanvas();
-    const trace = await screen.findByRole('button', {
-      name: /^澄清权责：交付请求/,
+    fireEvent.click(
+      screen.getByRole('button', { name: '交付请求（履约请求）' }),
+    );
+    const trace = screen.getByRole('button', {
+      name: '展开 AI 问询：交付请求',
     });
-    trace.focus();
-    fireEvent.click(trace);
+    fireEvent.click(screen.getByRole('button', { name: '澄清权责与时限' }));
     const dialog = await screen.findByRole('dialog', {
-      name: /^权责与交付澄清：交付请求/,
+      name: /^选区问询：交付请求/,
     });
     expect(trace).toHaveAttribute('aria-expanded', 'true');
     expect(within(dialog).getByLabelText('访谈内容')).toHaveFocus();
     await waitFor(() =>
       expect(api.calls.prompt).toEqual([
         expect.objectContaining({
-          focus: { nodeId: 'evidence.request', inquiry: 'trace' },
+          focus: {
+            kind: 'entities',
+            nodeIds: ['evidence.request'],
+            inquiry: 'trace',
+          },
           text: expect.stringContaining('谁向谁主张什么'),
         }),
       ]),
@@ -171,10 +177,15 @@ describe('Editor modeling and patch review', () => {
     fireEvent.click(
       drawer.getByRole('button', { name: /引导澄清.*交付请求.*责任角色/ }),
     );
-    await screen.findByRole('dialog', { name: /权责与交付澄清：交付请求/ });
+    await screen.findByRole('dialog', { name: /选区问询：交付请求/ });
     await waitFor(() =>
       expect(api.calls.prompt[0]).toMatchObject({
-        focus: { nodeId: 'evidence.request', inquiry: 'trace', readOnly: true },
+        focus: {
+          kind: 'entities',
+          nodeIds: ['evidence.request'],
+          inquiry: 'trace',
+          readOnly: true,
+        },
         text: expect.stringContaining('vacant_responsibility:evidence.request'),
       }),
     );
@@ -205,7 +216,7 @@ describe('Editor modeling and patch review', () => {
               },
             ],
           },
-          input.focus?.nodeId ?? undefined,
+          input.focus?.kind === 'entities' ? input.focus.nodeIds[0] : undefined,
         );
       }
       return result;
@@ -213,10 +224,13 @@ describe('Editor modeling and patch review', () => {
     render(<EditorScreen rootPath="/models/procurement" />);
     await readyCanvas();
     fireEvent.click(
-      screen.getByRole('button', { name: /^澄清权责：交付确认/ }),
+      screen.getByRole('button', { name: '交付确认（履约确认）' }),
+    );
+    fireEvent.click(
+      screen.getByRole('button', { name: '展开 AI 问询：交付确认' }),
     );
     const dialog = await screen.findByRole('dialog', {
-      name: /^权责与交付澄清：交付确认/,
+      name: /^选区问询：交付确认/,
     });
     const input = within(dialog).getByLabelText('访谈内容');
     fireEvent.change(input, { target: { value: '请补记复核通知' } });
@@ -228,7 +242,7 @@ describe('Editor modeling and patch review', () => {
     });
     await waitFor(() => expect(revert).toBeEnabled());
     expect(
-      screen.getByRole('button', { name: '澄清权责：复核通知' }),
+      screen.getByRole('button', { name: /^复核通知（/ }),
     ).toBeInTheDocument();
     fireEvent.keyDown(input, { key: 'Escape', isComposing: true });
     expect(revert.closest('[data-region="patch-review-bar"]')).not.toBeNull();
@@ -236,9 +250,7 @@ describe('Editor modeling and patch review', () => {
     expect(dialog).toBeInTheDocument();
     expect(screen.queryByLabelText('AI 修改复核')).toBeNull();
     await waitFor(() =>
-      expect(
-        screen.queryByRole('button', { name: '澄清权责：复核通知' }),
-      ).toBeNull(),
+      expect(screen.queryByRole('button', { name: /^复核通知（/ })).toBeNull(),
     );
     expect(api.calls.persistence.length).toBeGreaterThan(0);
   });
@@ -341,7 +353,7 @@ describe('Editor modeling and patch review', () => {
     const prompt = api.agent.prompt;
     api.agent.prompt = async (input) => {
       const result = prompt(input);
-      if (input.focus?.nodeId === null) {
+      if (input.focus?.kind === 'canvas') {
         expect(input.text).toContain('batch_add_evidence_stubs');
         expect(input.text).toContain('不记录资料出处和摘录');
         expect(input.text).toContain(example);
@@ -472,10 +484,11 @@ describe('Editor modeling and patch review', () => {
               ],
             });
           },
-          input.focus?.nodeId ?? undefined,
+          input.focus?.kind === 'entities' ? input.focus.nodeIds[0] : undefined,
         );
       } else if (
-        input.focus?.inquiry === 'trace' &&
+        input.focus?.kind === 'entities' &&
+        input.focus.inquiry === 'trace' &&
         input.text !== confirmedPayment
       ) {
         expect(input.text).toContain('谁向谁主张什么');
@@ -504,7 +517,7 @@ describe('Editor modeling and patch review', () => {
                 },
               ],
             }),
-          input.focus?.nodeId ?? undefined,
+          input.focus?.kind === 'entities' ? input.focus.nodeIds[0] : undefined,
         );
       }
       return result;
@@ -517,7 +530,7 @@ describe('Editor modeling and patch review', () => {
     fireEvent.change(scenario, { target: { value: example } });
     fireEvent.keyDown(scenario, { key: 'Enter' });
     const trace = await screen.findByRole('button', {
-      name: '澄清权责：付款凭证',
+      name: /^付款凭证（/,
     });
     expect(screen.queryByRole('button', { name: /推演异常/ })).toBeNull();
     expect(api.calls.prompt).toHaveLength(1);
@@ -545,8 +558,9 @@ describe('Editor modeling and patch review', () => {
     }
 
     fireEvent.click(trace);
+    fireEvent.click(screen.getByRole('button', { name: '澄清权责与时限' }));
     const sourcing = await screen.findByRole('dialog', {
-      name: '权责与交付澄清：付款凭证',
+      name: '选区问询：付款凭证',
     });
     expect(
       await within(sourcing).findByText('谁向谁主张付款', {
@@ -565,13 +579,15 @@ describe('Editor modeling and patch review', () => {
     await answer(sourcing, confirmedPayment);
 
     const request = await screen.findByRole('button', {
-      name: '澄清权责：付款申请',
+      name: /^付款申请（/,
     });
     expect(request).toBeInTheDocument();
     expect(positionedX('request.payment')).toBeLessThan(
       positionedX('evidence.payment'),
     );
-    expect(trace).toHaveAttribute('aria-expanded', 'true');
+    expect(
+      screen.getByRole('button', { name: '展开 AI 问询：付款凭证' }),
+    ).toHaveAttribute('aria-expanded', 'true');
     expect(sourcing).toBeInTheDocument();
     expect(screen.getByText('权责履约 1')).toBeInTheDocument();
     expect(

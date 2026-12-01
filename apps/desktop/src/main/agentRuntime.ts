@@ -2,6 +2,7 @@ import { randomUUID } from 'node:crypto';
 import type { LiveDeliveryInput } from '@evidence-poc/desktop-contracts/delivery';
 import {
   canvasContextFor,
+  matchesCanvasFocus,
   type AgentTurnFocus,
   type PatchTransaction,
 } from '@evidence-poc/desktop-contracts/agentIpc';
@@ -88,15 +89,10 @@ function turnSelection(
   focus: AgentTurnFocus,
   published: ModelSelection,
 ): ModelSelection {
+  if (matchesCanvasFocus(focus, published)) return published;
   if (focus.kind === 'canvas') return { kind: 'none' };
   if (focus.kind === 'relationship')
     return { kind: 'relationship', edgeId: focus.edgeId };
-  if (
-    published.kind === 'entities' &&
-    focus.nodeIds.length === published.nodeIds.length &&
-    focus.nodeIds.every((id, index) => id === published.nodeIds[index])
-  )
-    return published;
   return {
     kind: 'entities',
     nodeIds: [...new Set(focus.nodeIds)],

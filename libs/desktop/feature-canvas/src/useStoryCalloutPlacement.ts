@@ -19,13 +19,11 @@ export function useStoryCalloutPlacement({
   layout,
   viewport,
   placeholders,
-  unboundContextRoles,
 }: {
   flow: FlowHighlightResult | null;
   layout: DomainGraphLayout;
   viewport: Rect & { zoom: number };
   placeholders?: CollapsedContextProjection['placeholders'];
-  unboundContextRoles: ReadonlySet<string>;
 }) {
   const callout = flow?.activeCallout;
   const anchor = callout && layout.nodeById.get(callout.workObjectNodeId);
@@ -57,7 +55,7 @@ export function useStoryCalloutPlacement({
           weight:
             role === 'actor' || role === 'recipient' ? 10 : overlay ? 4 : 0.5,
         });
-      if (placeholders?.has(nodeId) || unboundContextRoles.has(nodeId))
+      if (placeholders?.has(nodeId))
         items.push({
           rect: { ...worldBox, y: worldBox.y - 36 / zoom, height: 36 / zoom },
           weight: 10,
@@ -91,7 +89,7 @@ export function useStoryCalloutPlacement({
       });
     }
     return items;
-  }, [layout, flow, anchor, callout, zoom, placeholders, unboundContextRoles]);
+  }, [layout, flow, anchor, callout, zoom, placeholders]);
   const safe = safeViewportWorldRect(viewport);
   const extraTop = Math.max(0, 96 + toolbarHeight + 8 - 140) / zoom;
   // At distant zoom the clamped inverse scale would make the caption unreadable.
@@ -108,9 +106,7 @@ export function useStoryCalloutPlacement({
           },
           calloutWorldSize: { width: width * scale, height: height * scale },
           zoom,
-          hasTopActions:
-            !!placeholders?.has(anchor.nodeId) ||
-            unboundContextRoles.has(anchor.nodeId),
+          hasTopActions: !!placeholders?.has(anchor.nodeId),
           obstacles,
           safeViewportWorldRect: {
             ...safe,

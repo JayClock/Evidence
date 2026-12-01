@@ -11,11 +11,12 @@ import { createDesktopFixture } from '@evidence-poc/desktop-testing';
 
 const setup = (nodeId: string | null) => {
   const session = createModelSession({ document: createDesktopFixture() });
+  session.select(nodeId);
   const renderInspector = () =>
     render(
       <RightInspector
         graph={session.getGraph()}
-        selection={{ nodeId, attributeName: null }}
+        selection={session.getSelection()}
       />,
     );
 
@@ -28,7 +29,7 @@ describe('RightInspector', () => {
     const { rerender } = render(
       <RightInspector
         graph={session.getGraph()}
-        selection={{ nodeId: null, attributeName: null }}
+        selection={{ kind: 'none' }}
         gateReport={{ blockCount: 2, warnCount: 3, isStageGateReady: false }}
       />,
     );
@@ -42,7 +43,12 @@ describe('RightInspector', () => {
     rerender(
       <RightInspector
         graph={session.getGraph()}
-        selection={{ nodeId: 'evidence.request', attributeName: null }}
+        selection={{
+          kind: 'entities',
+          primaryId: 'evidence.request',
+          nodeIds: ['evidence.request'],
+          attributeName: null,
+        }}
       />,
     );
     expect(screen.queryByRole('region', { name: '模型合规概览' })).toBeNull();
@@ -72,7 +78,12 @@ describe('RightInspector', () => {
     render(
       <RightInspector
         graph={createDomainGraph(document)}
-        selection={{ nodeId: request.id, attributeName: null }}
+        selection={{
+          kind: 'entities',
+          primaryId: request.id,
+          nodeIds: [request.id],
+          attributeName: null,
+        }}
       />,
     );
     expect(screen.getByText('签署/经办角色').parentElement).toHaveTextContent(
@@ -83,7 +94,7 @@ describe('RightInspector', () => {
   it('shows the entity name as text, not a writable field', () => {
     setup('evidence.contract').renderInspector();
     expect(screen.getByText('采购协议', { selector: 'dd' })).toBeVisible();
-    expect(screen.queryByText('Procurement Contract')).toBeNull();
+    expect(screen.getByText('Procurement Contract')).toBeVisible();
     expect(screen.queryByRole('textbox', { name: '业务名称' })).toBeNull();
   });
 
@@ -131,7 +142,12 @@ describe('RightInspector', () => {
     render(
       <RightInspector
         graph={session.getGraph()}
-        selection={{ nodeId: 'evidence.contract', attributeName: null }}
+        selection={{
+          kind: 'entities',
+          primaryId: 'evidence.contract',
+          nodeIds: ['evidence.contract'],
+          attributeName: null,
+        }}
       />,
     );
 

@@ -662,7 +662,6 @@ const CanvasSurface = ({
     layout,
     viewport: { ...viewport, width: viewportWidth, height: viewportHeight },
     placeholders: projection?.placeholders,
-    unboundContextRoles,
   });
   const callout = flowHighlight?.activeCallout;
   const calloutElement = callout && (

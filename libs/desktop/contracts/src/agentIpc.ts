@@ -68,6 +68,26 @@ export const AgentTurnFocusSchema = z.discriminatedUnion('kind', [
 export type AgentTurnFocus = z.infer<typeof AgentTurnFocusSchema>;
 export type InquiryFocus = Exclude<AgentTurnFocus, { kind: 'canvas' }>;
 
+export function matchesCanvasFocus(
+  focus: AgentTurnFocus,
+  selection: ModelSelection,
+): boolean {
+  switch (focus.kind) {
+    case 'canvas':
+      return selection.kind === 'none';
+    case 'relationship':
+      return (
+        selection.kind === 'relationship' && selection.edgeId === focus.edgeId
+      );
+    case 'entities':
+      return (
+        selection.kind === 'entities' &&
+        selection.nodeIds.length === focus.nodeIds.length &&
+        focus.nodeIds.every((id, index) => id === selection.nodeIds[index])
+      );
+  }
+}
+
 export function focusOfSelection(
   selection: ModelSelection,
 ): InquiryFocus | null {

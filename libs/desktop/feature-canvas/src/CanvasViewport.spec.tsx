@@ -29,11 +29,30 @@ import { createDesktopStoryFixture } from '@evidence-poc/desktop-testing/story';
 import { CanvasViewport } from './CanvasViewport';
 import { EDGE_STYLES } from './colors';
 import { createDiagnosticIndex } from './diagnosticIndex';
-import { formatFlowSequences, longestSegmentMidpoint } from './edgeLabels';
+import {
+  cardinalityChipPositions,
+  formatFlowSequences,
+  longestSegmentMidpoint,
+} from './edgeLabels';
 
 const document = createDesktopFixture();
 const graph = createDomainGraph(document);
 const layout = computeFulfillmentLayout(graph, 'standard');
+
+it('separates both cardinality chips on short routes and leaves a single label on its line', () => {
+  const route = [
+    { x: 584, y: 374 },
+    { x: 544, y: 374 },
+  ];
+  expect(cardinalityChipPositions(route, true)).toEqual({
+    source: { x: 574, y: 364 },
+    target: { x: 554, y: 384 },
+  });
+  expect(cardinalityChipPositions(route, false).source).toEqual({
+    x: 574,
+    y: 374,
+  });
+});
 
 const setup = (
   overrides: Partial<React.ComponentProps<typeof CanvasViewport>> = {},

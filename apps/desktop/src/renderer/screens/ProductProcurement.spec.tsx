@@ -85,7 +85,7 @@ describe('EditorScreen with product-procurement', () => {
     const requestWindow =
       '[data-node-id="request.delivery"] [data-node-shape="interval"]';
     const cardinalities =
-      '[data-edge-id="relation.delivery-request-precedes-confirmation"] [data-cardinality-end]';
+      '[data-cardinality-edge="relation.delivery-request-precedes-confirmation"]';
     expect(container.querySelector(requestWindow)).toBeNull();
     expect(container.querySelectorAll(cardinalities)).toHaveLength(0);
     expect(

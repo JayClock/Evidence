@@ -87,6 +87,12 @@ const LABEL_PROPERTY: InspectorPropertyDefinition = {
   helper: '使用纯中文业务名称，例如付款请求。',
 };
 
+const NAME_PROPERTY: InspectorPropertyDefinition = {
+  field: 'name',
+  label: '英文业务名',
+  editor: 'text',
+};
+
 const NOTES_PROPERTY: InspectorPropertyDefinition = {
   field: 'notes',
   label: '备注',
@@ -122,6 +128,7 @@ const GROUPS: Record<EntityCategory, InspectorGroupDefinition[]> = {
       properties: [
         ID_PROPERTY,
         LABEL_PROPERTY,
+        NAME_PROPERTY,
         {
           field: 'kind',
           label: '凭证类型',
@@ -175,6 +182,7 @@ const GROUPS: Record<EntityCategory, InspectorGroupDefinition[]> = {
       properties: [
         ID_PROPERTY,
         LABEL_PROPERTY,
+        NAME_PROPERTY,
         {
           field: 'kind',
           label: '参与元素类型',
@@ -197,6 +205,7 @@ const GROUPS: Record<EntityCategory, InspectorGroupDefinition[]> = {
       properties: [
         ID_PROPERTY,
         LABEL_PROPERTY,
+        NAME_PROPERTY,
         {
           field: 'kind',
           label: '角色类型',
@@ -219,6 +228,7 @@ const GROUPS: Record<EntityCategory, InspectorGroupDefinition[]> = {
       properties: [
         ID_PROPERTY,
         LABEL_PROPERTY,
+        NAME_PROPERTY,
         {
           field: 'kind',
           label: '上下文类型',

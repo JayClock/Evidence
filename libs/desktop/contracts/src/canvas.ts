@@ -1,6 +1,7 @@
 import type { CardinalityAST } from '@evidence-poc/evidence-schema';
 import type {
   ModelSelection,
+  FieldSourceChoice,
   SelectionOperator,
   UpdateRelationshipCardinalityInput,
 } from '@evidence-poc/evidence-model-core';
@@ -19,7 +20,11 @@ export interface CanvasQuickMutatorActions {
   expandContextRole(id: string): void;
   applyOperator(operator: SelectionOperator): void;
   deleteSelection(selection: ModelSelection): void;
-  setRequestInput(evidenceRef: string, attribute: string): void;
+  setFieldSource(
+    evidenceRef: string,
+    attribute: string,
+    source: FieldSourceChoice,
+  ): boolean;
 }
 export const cardinalityPresets: readonly CardinalityAST[] = [
   { min: 1, max: 1 },

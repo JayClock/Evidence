@@ -1,3 +1,5 @@
+import type { CanvasQuickMutatorActions } from '@evidence-poc/desktop-contracts/canvas';
+import { FieldSourceEditor } from './FieldSourceEditor';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import type { EntityAST, TimeRole } from '@evidence-poc/evidence-schema';
 import {
@@ -18,6 +20,7 @@ import { KeyDataProvenanceView } from './KeyDataProvenanceView';
 interface AttributeDataGridProps {
   entity: EntityAST;
   graph: DomainGraph;
+  quickMutate?: CanvasQuickMutatorActions;
   onOpenStudio?: () => void;
   selectedAttribute?: string | null;
 }
@@ -33,6 +36,7 @@ export const AttributeDataGrid = ({
   entity,
   graph,
   onOpenStudio,
+  quickMutate,
   selectedAttribute = null,
 }: AttributeDataGridProps) => {
   const selectedRow = useRef<HTMLTableRowElement>(null);
@@ -193,6 +197,16 @@ export const AttributeDataGrid = ({
                               graph={graph}
                               entry={entryByAttribute.get(name)}
                             />
+                            {quickMutate &&
+                              entity.category === 'evidence' &&
+                              attribute.keyData && (
+                                <FieldSourceEditor
+                                  graph={graph}
+                                  entity={entity}
+                                  attribute={attribute}
+                                  quick={quickMutate}
+                                />
+                              )}
                             <DerivedRuleSection
                               entity={entity}
                               graph={graph}

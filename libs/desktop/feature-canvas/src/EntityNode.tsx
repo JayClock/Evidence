@@ -11,7 +11,7 @@ import {
 
 import { useCanvasInteraction } from './CanvasInteractionContext';
 import { NodeCard } from './NodeCard';
-import { ResponsibleRoleMenu } from './CanvasIntentBar';
+import { ResponsibleRoleMenu } from './ResponsibleRoleMenu';
 import { FlowSequenceBadge } from './FlowSequenceBadge';
 import { flowNodeOpacity, FLOW_HIGHLIGHT_STYLES } from './colors';
 import type { ContextFlowNode, EntityFlowNode } from './useReactFlowAdapter';

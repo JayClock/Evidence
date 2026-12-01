@@ -8,6 +8,7 @@ interface ShortcutHandlers {
   openCommandPalette?: () => void;
   startStorming?: () => void;
   closeStorming?: () => void;
+  closeInquiry?: () => void;
   /** Re-runs the AST gate and the sensors. */
   rerunSensors?: () => void;
   openDelivery?: () => void;
@@ -149,6 +150,12 @@ export const useEditorShortcuts = (handlers: ShortcutHandlers): void => {
       ) {
         event.preventDefault();
         handlers.closeStorming();
+        return;
+      }
+
+      if (event.key === 'Escape' && dialog === null && handlers.closeInquiry) {
+        event.preventDefault();
+        handlers.closeInquiry();
         return;
       }
 

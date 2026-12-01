@@ -211,7 +211,9 @@ export const NodeCard = ({
   // The flow already uses box-shadow, so draw its selection outside that stroke.
   const selectionClass = flowOverlay
     ? 'outline-2 outline-offset-2 outline-primary'
-    : 'ring-2 ring-primary ring-offset-1';
+    : primarySelected
+      ? 'ring-2 ring-primary ring-offset-1'
+      : 'ring-2 ring-primary/65';
   const api = useLiveApi();
   const routes = api.byEntity.get(entity.id) ?? [];
   const primary = routes.find((route) => route.method === 'POST') ?? routes[0];
