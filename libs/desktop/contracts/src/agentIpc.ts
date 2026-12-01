@@ -141,6 +141,7 @@ export interface AgentSteerInput extends AgentProjectInput {
 
 export interface AgentPromptInput extends AgentSteerInput {
   focus?: AgentTurnFocus;
+  turnId?: string;
   /** The editor's last published document revision. */
   revision?: number;
   editorId?: string;
@@ -163,6 +164,7 @@ export type AgentSteerOutcome =
 
 export interface PatchTransaction extends CommittedOperatorTransaction {
   readonly id: string;
+  readonly turnId: string;
   readonly baseRevision: number;
   readonly revision: number;
   readonly focusNodeId?: string;

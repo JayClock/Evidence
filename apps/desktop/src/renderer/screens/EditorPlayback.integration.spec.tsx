@@ -259,7 +259,7 @@ describe('Editor playback', () => {
       thinkingLevel: 'off',
       availableModels: [],
     });
-    api.story.load = async ({ document: model, preferredFlowId }) => {
+    api.story.load = vi.fn(async ({ document: model, preferredFlowId }) => {
       const flows = resolveStoryTraces(model!);
       const flow =
         flows.find(({ flowId }) => flowId === preferredFlowId) ?? flows[0]!;
@@ -268,7 +268,7 @@ describe('Editor playback', () => {
         snapshotId: crypto.randomUUID(),
         selected: { flow, projection: projectStoryFacts(flow, model) },
       };
-    };
+    });
     api.story.extractExceptionStory = vi.fn();
     render(
       <AiConfigurationProvider>
@@ -320,10 +320,17 @@ describe('Editor playback', () => {
     const review = await screen.findByRole('region', { name: '违约分支复核' });
     expect(review).toHaveTextContent('启动终极救济 · 到期仍未交付且协商失败');
     expect(details.queryByRole('button', { name: '定位结构画布' })).toBeNull();
-    await waitFor(() => expect(api.calls.persistence).toHaveLength(1));
-    const saved = api.calls.persistence[0]!.document;
+    const callout = () =>
+      within(screen.getByRole('region', { name: '当前步叙事' }));
+    await waitFor(() =>
+      expect(
+        callout().getByRole('button', { name: '分支 · 诉讼移交凭证' }),
+      ).toHaveAttribute('title', '到期仍未交付且协商失败'),
+    );
+    expect(api.calls.persistence).toHaveLength(0);
+    const staged = vi.mocked(api.story.load).mock.lastCall![0].document!;
     expect(
-      saved.stories.find(({ title }) => title === '诉讼移交凭证'),
+      staged.stories.find(({ title }) => title === '诉讼移交凭证'),
     ).toMatchObject({
       kind: 'breach_branch',
       forkedFrom: {
@@ -334,7 +341,7 @@ describe('Editor playback', () => {
       steps: [{ basedOn: [`procurement#${requestStep.id}`] }],
     });
     expect(
-      createDomainGraph(saved)
+      createDomainGraph(staged)
         .breachOutcomesOf('evidence.request')
         .find(
           (branch) =>
@@ -347,17 +354,8 @@ describe('Editor playback', () => {
         notes: '到期仍未交付且协商失败',
       },
     });
-    const callout = () =>
-      within(screen.getByRole('region', { name: '当前步叙事' }));
-    await waitFor(() =>
-      expect(
-        callout().getByRole('button', { name: '分支 · 诉讼移交凭证' }),
-      ).toHaveAttribute('title', '到期仍未交付且协商失败'),
-    );
     fireEvent.click(within(review).getByRole('button', { name: '撤销修改' }));
-    await waitFor(() =>
-      expect(api.calls.persistence.at(-1)?.document).toEqual(document),
-    );
+    expect(api.calls.persistence).toHaveLength(0);
     await waitFor(() =>
       expect(
         callout().queryByRole('button', { name: '分支 · 诉讼移交凭证' }),
@@ -496,6 +494,9 @@ describe('Editor playback', () => {
     expect(form.getByLabelText('已确认的触发条件')).toHaveValue(condition);
     expect(api.calls.persistence).toHaveLength(0);
     fireEvent.click(form.getByRole('button', { name: '确认并固化分支' }));
+    const review = await screen.findByRole('region', { name: '违约分支复核' });
+    expect(api.calls.persistence).toHaveLength(0);
+    fireEvent.click(within(review).getByRole('button', { name: '保留' }));
     await waitFor(() => expect(api.calls.persistence).toHaveLength(1));
     const saved = api.calls.persistence[0]!.document;
     expect(saved.rules).toEqual([]);

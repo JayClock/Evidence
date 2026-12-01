@@ -170,7 +170,8 @@ describe('useMcpBridge', () => {
     ).toBe(false);
 
     await act(async () => {
-      session.undo();
+      expect(session.acceptReview()).toBe(true);
+      expect(session.undo()).toBe(true);
     });
     expect(session.getDocument()).toEqual(before);
   });
@@ -194,21 +195,30 @@ describe('useMcpBridge', () => {
     expect(JSON.stringify(response)).toContain('out-of-bounds array index');
   });
 
-  it('answers rapid calls from the live session and advances revisions without waiting for React to render', async () => {
+  it('blocks a new MCP write while a review is pending and serves reads at the current revision', async () => {
     const api = installDesktopApi();
     const session = createModelSession({ document: createDesktopFixture() });
     render(<BridgeHarness session={session} />);
 
-    for (const [offset, label] of ['first', 'second'].entries()) {
-      const response = await answerFor(api, {
+    const rename = (label: string) =>
+      answerFor(api, {
         operator: 'apply_model_patch',
         rationale: label,
         patches: [{ op: 'replace', path: '/entities/0/label', value: label }],
       });
-      expect(response).toMatchObject({
-        result: { success: true, revision: 2 + offset },
-      });
-    }
+    expect(await rename('first')).toMatchObject({
+      result: { success: true, revision: 2 },
+    });
+    expect(await rename('blocked')).toMatchObject({
+      result: { success: false, revision: 2, error: '请先完成当前修改复核。' },
+    });
+    const firstTurn = session.getPendingReview()?.turnId;
+    expect(firstTurn).toBeTruthy();
+    act(() => expect(session.acceptReview()).toBe(true));
+    expect(await rename('second')).toMatchObject({
+      result: { success: true, revision: 4 },
+    });
+    expect(session.getPendingReview()?.turnId).not.toBe(firstTurn);
     expect(await answerFor(api, request('get_domain_model'))).toMatchObject({
       result: {
         document: {
@@ -220,15 +230,16 @@ describe('useMcpBridge', () => {
       },
     });
     expect(await answerFor(api, request('get_app_state'))).toMatchObject({
-      result: { activeProject: { documentRevision: 3 } },
+      result: { activeProject: { documentRevision: 4 } },
     });
 
+    act(() => expect(session.acceptReview()).toBe(true));
     const tested = await answerFor(api, {
       operator: 'apply_model_patch',
       rationale: 'assert current identity',
       patches: [{ op: 'test', path: '/entities/0/label', value: 'second' }],
     });
-    expect(tested).toMatchObject({ result: { success: true, revision: 3 } });
+    expect(tested).toMatchObject({ result: { success: true, revision: 5 } });
     const rejected = await answerFor(api, {
       operator: 'apply_model_patch',
       rationale: 'stale snapshot',
@@ -237,7 +248,7 @@ describe('useMcpBridge', () => {
         { op: 'test', path: '/entities/0/id', value: 'stale-id' },
       ],
     });
-    expect(rejected).toMatchObject({ result: { success: false, revision: 3 } });
+    expect(rejected).toMatchObject({ result: { success: false, revision: 5 } });
     expect(session.getDocument().entities[0].label).toBe('second');
   });
 

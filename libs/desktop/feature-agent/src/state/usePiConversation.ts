@@ -83,7 +83,7 @@ export const usePiConversation = (
         // The live-model bridge supplies editorId/revision and replays any
         // missed transactions before releasing the document write lock.
         result = await executePrompt(
-          { rootPath, text: trimmed, focus },
+          { rootPath, text: trimmed, focus, turnId: turn.id },
           () => turn.interrupted,
         );
       } catch (error) {

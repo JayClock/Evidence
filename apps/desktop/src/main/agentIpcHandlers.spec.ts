@@ -45,6 +45,7 @@ const initial: LiveModelInput = {
 };
 const transaction: PatchTransaction = {
   id: 'test-commit',
+  turnId: '88014208-7b66-4300-b372-5dffd701146f',
   baseRevision: 1,
   revision: 2,
   rationale: 'test',
@@ -121,8 +122,9 @@ describe('agent transaction IPC', () => {
       createRuntime: (options) => ({
         ...createAgentRuntime(options),
         notifyModelChanged: vi.fn(),
-        prompt: async (_text, _focus, revision, commits) => {
+        prompt: async (_text, _focus, revision, commits, turnId) => {
           expect(revision).toBe(1);
+          expect(turnId).toBe(transaction.turnId);
           if (!commits) throw new Error('No transaction collector');
           commits.push(transaction);
           options.transport.publishPatch(transaction);
@@ -140,6 +142,7 @@ describe('agent transaction IPC', () => {
         text: 'model',
         revision: 1,
         editorId: initial.editorId,
+        turnId: transaction.turnId,
       };
       await expect(
         invoke(channels.prompt, owner, { ...input, editorId: 'stale' }),

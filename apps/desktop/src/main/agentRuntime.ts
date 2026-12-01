@@ -70,6 +70,7 @@ export interface AgentRuntime {
     focus?: AgentTurnFocus,
     expectedRevision?: number,
     committed?: PatchTransaction[],
+    turnId?: string,
   ) => Promise<void>;
   commitMcpPatch: (
     request: ModelPatchRequest,
@@ -140,6 +141,7 @@ export const createAgentRuntime = ({
   };
 
   let activeTurn: {
+    id: string;
     canvas: CanvasContext;
     focusNodeId: string | null;
     readOnly: boolean;
@@ -164,6 +166,7 @@ export const createAgentRuntime = ({
       const transaction: PatchTransaction = {
         ...prepared.transaction,
         id: randomUUID(),
+        turnId: activeTurn?.id ?? randomUUID(),
         baseRevision: live.revision,
         revision: live.revision + 1,
         ...(activeTurn?.focusNodeId != null
@@ -324,7 +327,13 @@ export const createAgentRuntime = ({
         return { success: false, error: '画布修订版本已变化，请重试。' };
       return commitPatch(request, 'mcp');
     },
-    prompt: async (text, focus, expectedRevision, committed = []) => {
+    prompt: async (
+      text,
+      focus,
+      expectedRevision,
+      committed = [],
+      turnId: string = randomUUID(),
+    ) => {
       if (activeTurn !== null) throw new Error('本轮访谈尚未结束。');
       if (expectedRevision !== undefined && live?.revision !== expectedRevision)
         throw new Error('画布修订版本已变化，请重试。');
@@ -348,6 +357,7 @@ export const createAgentRuntime = ({
               };
       const inquiryFocus = focus?.kind === 'canvas' ? undefined : focus;
       const turn = {
+        id: turnId,
         canvas,
         focusNodeId: focus ? primaryNodeIdOf(selection) : null,
         readOnly: inquiryFocus?.readOnly === true,

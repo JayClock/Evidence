@@ -6,7 +6,6 @@ import type {
   PatchCommittedPayload,
   PatchTransaction,
 } from '@evidence-poc/desktop-contracts/agentIpc';
-import type { AppliedPatch } from '@evidence-poc/desktop-feature-agent';
 import type { ModelSession } from '@evidence-poc/evidence-model-core';
 import type { DomainModelDocument } from '@evidence-poc/evidence-schema';
 
@@ -24,13 +23,8 @@ export const useLiveModelBridge = (
   rootPath: string,
   session: ModelSession,
   baseDocument: DomainModelDocument,
-  onApplied?: (patch: AppliedPatch) => void,
 ) => {
   const connection = useRef<LiveModelConnection | null>(null);
-  const onAppliedRef = useRef(onApplied);
-  useLayoutEffect(() => {
-    onAppliedRef.current = onApplied;
-  }, [onApplied]);
   const [revision, setRevision] = useState(0);
   const [error, setError] = useState<string | null>(null);
   useLayoutEffect(() => {
@@ -38,14 +32,13 @@ export const useLiveModelBridge = (
     const editorId = globalThis.crypto.randomUUID();
     let current = 0;
     let active = true;
-    let replaying = false;
     let running = false;
     let fault: string | null = null;
     let sendError: string | null = null;
     let publication: Promise<void>;
     const pending = new Map<number, PatchTransaction>();
     const publish = () => {
-      if (replaying || fault) return;
+      if (fault) return;
       const sent = ++current;
       setRevision(sent);
       publication = api
@@ -82,12 +75,13 @@ export const useLiveModelBridge = (
         next;
         next = pending.get(current + 1)
       ) {
-        const before = session.getDocument();
         try {
           if (next.baseRevision !== current)
             throw new Error('补丁基线与画布版本不一致。');
-          replaying = true;
-          session.applyCommittedTransaction(next);
+          session.applyCommittedTransaction(next, {
+            turnId: next.turnId,
+            focusNodeId: next.focusNodeId,
+          });
         } catch (cause) {
           fault =
             cause instanceof Error
@@ -95,28 +89,23 @@ export const useLiveModelBridge = (
               : '无法重放已提交的模型补丁。';
           setError(fault);
           return;
-        } finally {
-          replaying = false;
         }
         current = next.revision;
         pending.delete(current);
         setRevision(current);
-        onAppliedRef.current?.({
-          before,
-          after: session.getDocument(),
-          transaction: next,
-          focusNodeId: next.focusNodeId,
-        });
       }
     };
     const unsubscribe = session.subscribe((event) => {
-      if (event.type === 'document-changed') publish();
+      if (event.type === 'document-changed' && event.action !== 'stage')
+        publish();
     });
     const unsubscribePatch = api.onPatchCommitted(receive);
     publish();
     const withWriteLock = async <T>(
       run: () => Promise<T>,
     ): Promise<T | { success: false; error: string }> => {
+      if (session.getPendingReview())
+        return { success: false, error: '请先完成当前修改复核。' };
       if (running || fault || session.isDocumentLocked())
         return {
           success: false,

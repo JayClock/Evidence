@@ -40,7 +40,8 @@ export const useDeliveryHub = (
           .deliveryLivePreview({
             rootPath,
             revision,
-            document: session.getDocument(),
+            document:
+              session.getPendingReview()?.before ?? session.getDocument(),
             baseDocument,
             ...(includeArtifacts ? { includeArtifacts: true } : {}),
           })
@@ -63,7 +64,12 @@ export const useDeliveryHub = (
       }, 150);
     };
     const unsubscribe = session.subscribe((event) => {
-      if (event.type === 'document-changed') refresh();
+      if (
+        event.type === 'document-changed' &&
+        event.action !== 'stage' &&
+        event.action !== 'revert-review'
+      )
+        refresh();
     });
     refresh();
     return () => {

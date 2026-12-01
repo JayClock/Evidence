@@ -47,13 +47,12 @@ it('publishes each document transition immediately, not selection changes, and k
   expect(notify).toHaveBeenCalledTimes(3);
 });
 
-it('replays a missed commit at settlement, deduplicates broadcasts, and interleaves agent and human history', async () => {
+it('replays missed commits once and keeps agent history as one accepted turn', async () => {
   const api = installDesktopApi();
   const base = createDesktopFixture();
   const session = createModelSession({ document: base });
-  const review = vi.fn();
   const { result } = renderHook(() =>
-    useLiveModelBridge('/model', session, base, review),
+    useLiveModelBridge('/model', session, base),
   );
   const edit = (value: string) =>
     session.dispatch({
@@ -68,17 +67,29 @@ it('replays a missed commit at settlement, deduplicates broadcasts, and interlea
     expect(() => edit('racing edit')).toThrow('AI 正在编辑');
     expect(session.undo()).toBe(false);
     api.agentMock.emitPatch = () => undefined;
-    const first = api.agentMock.commitPatch({
-      operator: 'apply_model_patch',
-      rationale: 'first',
-      patches: [{ op: 'replace', path: '/entities/0/label', value: 'agent 1' }],
-    });
+    const first = api.agentMock.commitPatch(
+      {
+        operator: 'apply_model_patch',
+        rationale: 'first',
+        patches: [
+          { op: 'replace', path: '/entities/0/label', value: 'agent 1' },
+        ],
+      },
+      undefined,
+      input.turnId,
+    );
     api.agentMock.emitPatch = publish;
-    const second = api.agentMock.commitPatch({
-      operator: 'apply_model_patch',
-      rationale: 'second',
-      patches: [{ op: 'replace', path: '/entities/0/label', value: 'agent 2' }],
-    });
+    const second = api.agentMock.commitPatch(
+      {
+        operator: 'apply_model_patch',
+        rationale: 'second',
+        patches: [
+          { op: 'replace', path: '/entities/0/label', value: 'agent 2' },
+        ],
+      },
+      undefined,
+      input.turnId,
+    );
     publish({ ...first, editorId: 'closed editor' });
     expect(session.getDocument().entities[0].label).toBe('local');
     return {
@@ -91,17 +102,18 @@ it('replays a missed commit at settlement, deduplicates broadcasts, and interlea
     const response = await result.current.prompt({
       rootPath: '/model',
       text: 'change the name',
+      turnId: crypto.randomUUID(),
     });
     expect(response.success).toBe(false);
   });
-  expect(review).toHaveBeenCalledTimes(2);
+  expect(session.getPendingReview()?.transactions).toHaveLength(2);
   expect(session.getDocument().entities[0].label).toBe('agent 2');
   expect(result.current.revision).toBe(4);
   expect(api.calls.modelChanged).toHaveLength(2);
+  expect(session.undo()).toBe(false);
   await act(async () => {
-    session.undo();
+    expect(session.acceptReview()).toBe(true);
   });
-  expect(session.getDocument().entities[0].label).toBe('agent 1');
   act(() => {
     session.undo();
   });
@@ -110,8 +122,7 @@ it('replays a missed commit at settlement, deduplicates broadcasts, and interlea
     session.undo();
   });
   expect(session.getDocument()).toEqual(base);
-  act(() => {
-    session.redo();
+  await act(async () => {
     session.redo();
     session.redo();
   });

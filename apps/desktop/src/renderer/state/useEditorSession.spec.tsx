@@ -18,7 +18,7 @@ const setup = () => {
   const hook = renderHook(() =>
     useEditorSession(project, document, 'simplified', 'editor'),
   );
-  const edit = (label: string) =>
+  const edit = (label: string, turnId?: string) =>
     act(() =>
       hook.result.current.state.session.dispatch(
         {
@@ -29,13 +29,32 @@ const setup = () => {
             value: label,
           },
         },
-        { rationale: 'update-entity' },
+        { rationale: 'update-entity', review: turnId ? { turnId } : undefined },
       ),
     );
   return { api, document, project, hook, edit };
 };
 
 describe('editor live persistence', () => {
+  it('queues only retained turns for persistence', async () => {
+    const { api, document, edit, hook } = setup();
+    const { session } = hook.result.current.state;
+    edit('待审第一步', 'rejected');
+    edit('待审第二步', 'rejected');
+    await act(async () => hook.result.current.flush());
+    expect(api.calls.flushPersistence).toHaveLength(0);
+    expect(api.calls.persistence).toHaveLength(0);
+    act(() => session.revertReview());
+    expect(session.getDocument()).toBe(document);
+    expect(api.calls.persistence).toHaveLength(0);
+
+    edit('保留第一步', 'accepted');
+    edit('保留第二步', 'accepted');
+    act(() => session.acceptReview());
+    expect(api.calls.persistence).toHaveLength(1);
+    expect(api.calls.persistence[0]?.document).toBe(session.getDocument());
+  });
+
   it('submits edits and undo/redo without a save action, not selection changes', () => {
     const { api, edit, hook } = setup();
     const { session } = hook.result.current.state;

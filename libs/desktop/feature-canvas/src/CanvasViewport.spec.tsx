@@ -1460,6 +1460,7 @@ describe('CanvasViewport', () => {
     const { container } = setup({
       overlay: {
         marks: new Map([['evidence.contract', 'modified' as const]]),
+        edgeMarks: new Map(),
       },
     });
 

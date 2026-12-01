@@ -21,10 +21,15 @@ export const selectedEdgeIdOf = (selection: ModelSelection) =>
 export type ModelSessionEvent =
   | {
       type: 'document-changed';
-      action: 'commit' | 'undo' | 'redo';
+      action: 'commit' | 'undo' | 'redo' | 'stage';
       transaction: ModelTransaction;
     }
-  | { type: 'document-changed'; action: 'reload' }
+  | {
+      type: 'document-changed';
+      action: 'commit' | 'undo' | 'redo';
+      transactions: readonly ModelTransaction[];
+    }
+  | { type: 'document-changed'; action: 'reload' | 'revert-review' }
   | { type: 'document-lock-changed'; locked: boolean }
   | { type: 'selection-changed'; selection: ModelSelection }
   | { type: 'history-changed'; canUndo: boolean; canRedo: boolean };

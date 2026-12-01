@@ -1,15 +1,13 @@
-import { render } from '@testing-library/react';
-import { act, useEffect, useState } from 'react';
-import { describe, expect, it } from 'vitest';
+import { act, renderHook } from '@testing-library/react';
+import { describe, expect, it, vi } from 'vitest';
 
 import {
   createModelSession,
   prepareCommittedTransaction,
-  type ModelSession,
 } from '@evidence-poc/evidence-model-core';
 import type { EntityAST } from '@evidence-poc/evidence-schema';
 
-import { usePatchReview, type PatchReviewController } from './usePatchReview';
+import { usePatchReview } from './usePatchReview';
 import { installDesktopApi } from '@evidence-poc/desktop-testing/desktopApi';
 import { createDesktopFixture } from '@evidence-poc/desktop-testing';
 
@@ -22,60 +20,25 @@ const participant = (id: string, name: string, label: string): EntityAST => ({
   label,
 });
 
-const ReviewHarness = ({
-  session,
-  onReady,
-}: {
-  session: ModelSession;
-  onReady: (controller: PatchReviewController) => void;
-}) => {
-  // The editor re-renders on every session event; the harness has to as well,
-  // or the hook keeps seeing a document the rest of the app already replaced.
-  const [version, bump] = useState(0);
-
-  useEffect(
-    () => session.subscribe(() => bump((value) => value + 1)),
-    [session],
-  );
-
-  const controller = usePatchReview(session, session.getDocument());
-
-  onReady(controller);
-
-  return <p>review {version}</p>;
-};
-
 const setup = () => {
   installDesktopApi();
 
-  const session = createModelSession({ document: createDesktopFixture() });
+  const session = createModelSession({
+    document: createDesktopFixture(),
+    historyLimit: 1,
+  });
   const before = session.getDocument();
-  let controller: PatchReviewController | null = null;
-
-  render(
-    <ReviewHarness
-      session={session}
-      onReady={(next) => {
-        controller = next;
-      }}
-    />,
-  );
-
-  const current = (): PatchReviewController => {
-    if (controller === null) {
-      throw new Error('the harness never rendered');
-    }
-
-    return controller;
-  };
+  const { result } = renderHook(() => usePatchReview(session));
+  const current = () => result.current;
 
   /** Applies one agent-shaped patch and records it as the pending review. */
   const apply = (
     entities: readonly EntityAST[],
     rationale = '新增审计员',
+    turnId = 'turn-1',
   ): void => {
     const { transaction } = prepareCommittedTransaction(
-      before,
+      session.getDocument(),
       {
         operator: 'apply_model_patch',
         rationale,
@@ -88,10 +51,7 @@ const setup = () => {
       'agent',
     );
     if (!transaction) throw new Error('Expected a transaction');
-    act(() => {
-      session.applyCommittedTransaction(transaction);
-      current().record({ transaction, before, after: session.getDocument() });
-    });
+    act(() => session.applyCommittedTransaction(transaction, { turnId }));
   };
 
   return {
@@ -130,11 +90,13 @@ describe('usePatchReview', () => {
     harness.apply([participant('party.auditor', 'Auditor', '审计员')]);
 
     expect(harness.current().review).toMatchObject({
-      transaction: {
-        rationale: '新增审计员',
-        operator: 'apply_model_patch',
-        source: 'agent',
-      },
+      transactions: [
+        {
+          rationale: '新增审计员',
+          operator: 'apply_model_patch',
+          source: 'agent',
+        },
+      ],
       addedIds: ['party.auditor'],
       removedIds: [],
       modifiedIds: [],
@@ -145,51 +107,73 @@ describe('usePatchReview', () => {
     );
   });
 
-  it('reverts the patch when it is still the newest edit', () => {
+  it('reverts three steps in one event to the exact pre-turn snapshot', () => {
     const harness = setup();
 
     harness.apply([participant('party.auditor', 'Auditor', '审计员')]);
+    harness.apply(
+      [participant('party.manager', 'Manager', '主管')],
+      '新增主管',
+    );
+    harness.apply([participant('party.agent', 'Agent', '代理')], '新增代理');
+    expect(harness.current().review).toMatchObject({
+      turnId: 'turn-1',
+      transactions: [
+        { rationale: '新增审计员' },
+        { rationale: '新增主管' },
+        { rationale: '新增代理' },
+      ],
+      addedIds: expect.arrayContaining([
+        'party.auditor',
+        'party.manager',
+        'party.agent',
+      ]),
+    });
+    const listener = vi.fn();
+    harness.session.subscribe(listener);
     harness.settle('revert');
 
     expect(harness.current().review).toBeNull();
-    expect(
-      harness.session
-        .getDocument()
-        .entities.some((entity) => entity.id === 'party.auditor'),
-    ).toBe(false);
+    expect(harness.session.getDocument()).toBe(harness.before);
+    expect(listener).toHaveBeenCalledExactlyOnceWith({
+      type: 'document-changed',
+      action: 'revert-review',
+    });
+    expect(harness.session.redo()).toBe(false);
   });
 
-  it('accepts without touching the model', () => {
+  it('keeps the turn as one undoable history entry without touching the model', () => {
     const harness = setup();
 
     harness.apply([participant('party.auditor', 'Auditor', '审计员')]);
+    harness.apply([participant('party.manager', 'Manager', '主管')]);
+    const after = harness.session.getDocument();
     harness.settle('accept');
 
     expect(harness.current().review).toBeNull();
-    expect(
-      harness.session
-        .getDocument()
-        .entities.some((entity) => entity.id === 'party.auditor'),
-    ).toBe(true);
+    expect(harness.session.getDocument()).toBe(after);
+    expect(harness.session.undo()).toBe(true);
+    expect(harness.session.getDocument()).toEqual(harness.before);
+    expect(harness.session.redo()).toBe(true);
+    expect(harness.session.getDocument()).toEqual(after);
   });
 
-  it('refuses to revert once a later edit landed on top', () => {
+  it('refuses an unrelated edit or turn while review is pending', () => {
     const harness = setup();
 
     harness.apply([participant('party.auditor', 'Auditor', '审计员')]);
-    harness.editOnTop();
-
-    expect(harness.current().review?.revertable).toBe(false);
-
-    harness.settle('revert');
-    expect(harness.current().review).toBeNull();
-    expect(
-      harness.session
-        .getDocument()
-        .entities.some((entity) => entity.id === 'party.auditor'),
-    ).toBe(true);
-    expect(
-      harness.session.getGraph().getEntity('evidence.contract')?.label,
-    ).toBe('后续合同名称');
+    expect(harness.editOnTop).toThrow('请先完成当前修改复核');
+    expect(() =>
+      harness.apply(
+        [participant('party.manager', 'Manager', '主管')],
+        '新回合',
+        'turn-2',
+      ),
+    ).toThrow('请先完成当前修改复核');
+    expect(harness.session.undo()).toBe(false);
+    expect(harness.current().review).toMatchObject({
+      turnId: 'turn-1',
+      addedIds: ['party.auditor'],
+    });
   });
 });

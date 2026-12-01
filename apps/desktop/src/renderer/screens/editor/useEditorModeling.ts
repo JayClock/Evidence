@@ -10,7 +10,6 @@ import {
   type DomainModelDocument,
 } from '@evidence-poc/evidence-schema';
 import {
-  type AppliedPatch,
   usePiConversation,
   usePatchReview,
 } from '@evidence-poc/desktop-feature-agent';
@@ -42,27 +41,11 @@ export const useEditorModeling = (
     null,
   );
   const stormingReturnFocus = useRef<HTMLElement | null>(null);
-  const stormingAdded = useRef<Set<string> | null>(null);
-  const patchReview = usePatchReview(state.session, state.document);
-  const { record: recordPatch } = patchReview;
-  const recordExternalPatch = useCallback(
-    (patch: AppliedPatch) => {
-      recordPatch(patch);
-      const added = stormingAdded.current;
-      if (added === null || patch.transaction.source !== 'agent') return;
-      const before = new Set(patch.before.entities.map(({ id }) => id));
-      for (const entity of patch.after.entities) {
-        if (!before.has(entity.id) && isEvidenceEntity(entity))
-          added.add(entity.id);
-      }
-    },
-    [recordPatch],
-  );
+  const patchReview = usePatchReview(state.session);
   const liveModel = useLiveModelBridge(
     project.rootPath,
     state.session,
     initialDocument,
-    recordExternalPatch,
   );
   const agent = usePiConversation(
     window.evidenceAPI.agent,
@@ -102,13 +85,11 @@ export const useEditorModeling = (
   const submitStorming = async (text: string): Promise<boolean> => {
     if (
       agent.running ||
-      stormingAdded.current !== null ||
-      patchReview.review !== null ||
+      state.session.isDocumentLocked() ||
+      patchReview.hasPending() ||
       ai?.aiConfigured === false
     )
       return false;
-    const added = new Set<string>();
-    stormingAdded.current = added;
     setStormingOpen(true);
     setStormingBusy(true);
     setStormingError(null);
@@ -120,12 +101,13 @@ export const useEditorModeling = (
         text,
       { kind: 'canvas' },
     );
-    stormingAdded.current = null;
     setStormingBusy(false);
-    const frame = state.session
-      .getDocument()
-      .entities.filter(({ id }) => added.has(id))
-      .map(({ id }) => id);
+    const pending = state.session.getPendingReview();
+    const before = new Set(pending?.before.entities.map(({ id }) => id));
+    const frame =
+      pending?.after.entities
+        .filter((entity) => isEvidenceEntity(entity) && !before.has(entity.id))
+        .map(({ id }) => id) ?? [];
     if (frame.length === 0) {
       setStormingError(
         result.success

@@ -108,6 +108,7 @@ export interface AgentMockController {
   commitPatch: (
     patch: ModelPatchRequest,
     focusNodeId?: string,
+    turnId?: string,
   ) => PatchCommittedPayload;
   emitPatch: (payload: PatchCommittedPayload) => void;
   liveModel: () => LiveModelInput | undefined;
@@ -296,6 +297,7 @@ export const installDesktopApi = ({
     request: ModelPatchRequest,
     source: ExternalOperatorSource,
     focusNodeId?: string,
+    turnId: string = crypto.randomUUID(),
   ): PatchCommittedPayload | null => {
     if (!live) throw new Error('No live model');
     const prepared = prepareCommittedTransaction(
@@ -307,6 +309,7 @@ export const installDesktopApi = ({
     const transaction = {
       ...prepared.transaction,
       id: `tx-${++nextPatchId}`,
+      turnId,
       baseRevision: live.revision,
       revision: live.revision + 1,
       ...(focusNodeId === undefined ? {} : { focusNodeId }),
@@ -342,8 +345,12 @@ export const installDesktopApi = ({
     emitPatch: (payload) => {
       for (const listener of patchListeners) listener(payload);
     },
-    commitPatch: (request, focusNodeId) => {
-      const payload = commitPatch(request, 'agent', focusNodeId);
+    commitPatch: (
+      request,
+      focusNodeId,
+      turnId = calls.prompt.at(-1)?.turnId,
+    ) => {
+      const payload = commitPatch(request, 'agent', focusNodeId, turnId);
       if (!payload) throw new Error('Expected a model change');
       return payload;
     },

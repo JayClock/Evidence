@@ -102,7 +102,13 @@ export const useEditorSession = (
     void refreshStatus(binding.current.id);
     const offSession = session.subscribe((event) => {
       forceRender((value) => value + 1);
-      if (event.type !== 'document-changed' || event.action === 'reload') return;
+      if (
+        event.type !== 'document-changed' ||
+        event.action === 'reload' ||
+        event.action === 'stage' ||
+        event.action === 'revert-review'
+      )
+        return;
       const current = binding.current;
       const id = current.id;
       if (id === undefined) return;
@@ -134,10 +140,13 @@ export const useEditorSession = (
 
   const flush = useCallback(async () => {
     const current = binding.current;
-    if (current.id === undefined || loading.current) return;
+    const blocked = () =>
+      session.isDocumentLocked() || session.getPendingReview();
+    if (current.id === undefined || loading.current || blocked()) return;
     if (
       (await submission.current)?.success === false ||
-      current !== binding.current
+      current !== binding.current ||
+      blocked()
     )
       return;
     try {
@@ -154,10 +163,15 @@ export const useEditorSession = (
       if (current === binding.current)
         setStatus({ kind: 'failed', error: errorMessage(cause) });
     }
-  }, []);
+  }, [session]);
 
   const reloadFromDisk = useCallback(async () => {
-    if (loading.current || session.isDocumentLocked()) return;
+    if (
+      loading.current ||
+      session.isDocumentLocked() ||
+      session.getPendingReview()
+    )
+      return;
     loading.current = true;
     const unlock = session.lockDocument();
     try {

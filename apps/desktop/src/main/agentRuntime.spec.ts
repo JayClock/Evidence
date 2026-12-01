@@ -636,6 +636,8 @@ describe('agent patch transport', () => {
       expect(committed).toHaveLength(2);
       expect(patches[0].focusNodeId).toBe('evidence.confirmation');
       expect(patches[1].focusNodeId).toBe('evidence.confirmation');
+      expect(patches[0].turnId).toBeTruthy();
+      expect(patches[1].turnId).toBe(patches[0].turnId);
       expect(patches[0].baseRevision).toBe(1);
       expect(patches[0].revision).toBe(2);
       expect(patches[1].baseRevision).toBe(2);

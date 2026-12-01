@@ -25,13 +25,13 @@ const setup = () => {
   const hook = renderHook(() =>
     useDeliveryHub(api.projects, '/models/test', session, base),
   );
-  const edit = (label: string) =>
+  const edit = (label: string, turnId?: string) =>
     session.dispatch(
       {
         operator: 'rename_entity',
         input: { entityId: 'evidence.contract', field: 'label', value: label },
       },
-      { rationale: 'update-entity' },
+      { rationale: 'update-entity', review: turnId ? { turnId } : undefined },
     );
   return { api, base, session, request, hook, edit };
 };
@@ -43,6 +43,19 @@ const tick = async () => {
 afterEach(() => vi.useRealTimers());
 
 describe('live delivery subscription', () => {
+  it('projects the last accepted document even when a turn stages before the preview timer fires', async () => {
+    const { base, session, request, edit } = setup();
+    act(() => edit('待审名称', 'turn'));
+    await tick();
+    expect(request).toHaveBeenCalledOnce();
+    expect(request.mock.calls[0]![0].document).toBe(base);
+
+    act(() => session.acceptReview());
+    await tick();
+    expect(request).toHaveBeenCalledTimes(2);
+    expect(request.mock.calls[1]![0].document).toBe(session.getDocument());
+  });
+
   it('uses the injected transport without a desktop global', async () => {
     const { request, hook } = setup();
     Reflect.deleteProperty(window, 'evidenceAPI');

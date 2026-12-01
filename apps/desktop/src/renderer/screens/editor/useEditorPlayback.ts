@@ -17,7 +17,6 @@ export const useEditorPlayback = (
 ) => {
   const { project } = state;
   const { ai, agent, patchReview } = modeling;
-  const { record: recordPatch } = patchReview;
   const {
     ledgerActive,
     selectedFlowId,
@@ -67,19 +66,15 @@ export const useEditorPlayback = (
               throw new Error('请先完成当前修改复核。');
             if (state.session.getDocument() !== before)
               throw new Error('模型已变化，请重新推演后再提交。');
-            const committed = state.session.dispatch({
-              operator: 'record_breach_outcome',
-              input,
-            });
-            const { transaction, document: after } = committed;
-            if (transaction)
-              recordPatch({
-                transaction,
-                before,
-                after,
-                focusNodeId: input.requestRef,
-              });
-            return committed;
+            return state.session.dispatch(
+              { operator: 'record_breach_outcome', input },
+              {
+                review: {
+                  turnId: crypto.randomUUID(),
+                  focusNodeId: input.requestRef,
+                },
+              },
+            );
           },
   });
   const { openLeftDrawer } = layout;

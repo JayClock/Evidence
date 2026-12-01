@@ -239,7 +239,7 @@ export const EditorCanvasStage = ({
           <InlinePatchCard
             review={patchReview.review}
             busy={agent.running || state.session.isDocumentLocked()}
-            focusOnMount={patchReview.review.transaction.source === 'ui'}
+            focusOnMount={patchReview.review.transactions[0].source === 'ui'}
             onAccept={acceptPatch}
             onRevert={revertPatch}
             onFocusEntity={revealOnGraph}

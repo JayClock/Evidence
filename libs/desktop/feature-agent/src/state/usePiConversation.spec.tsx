@@ -32,6 +32,7 @@ describe('usePiConversation', () => {
       {
         rootPath: root,
         text: '问题',
+        turnId: expect.any(String),
         focus: { kind: 'entities', nodeIds: ['evidence.payment'] },
       },
       expect.any(Function),

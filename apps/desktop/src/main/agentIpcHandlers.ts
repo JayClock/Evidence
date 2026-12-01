@@ -1,6 +1,7 @@
 import path from 'node:path';
 import { randomUUID } from 'node:crypto';
 import { ipcMain, type WebContents } from 'electron';
+import { z } from 'zod';
 import {
   EVIDENCE_AGENT_IPC_CHANNELS as channels,
   AgentTurnFocusSchema,
@@ -111,11 +112,13 @@ export const registerAgentIpc = ({
         )
           throw new Error('当前画布尚未同步。');
         const focus = AgentTurnFocusSchema.optional().parse(input.focus);
+        const turnId = z.string().uuid().optional().parse(input.turnId);
         await owner.runtime.prompt(
           input.text,
           focus,
           input.revision,
           transactions,
+          turnId,
         );
         return { success: true, transactions };
       } catch (error) {

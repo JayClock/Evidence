@@ -11,6 +11,7 @@ export type OverlayChange = 'added' | 'removed' | 'modified';
  */
 export interface ModelOverlay {
   marks: ReadonlyMap<string, OverlayChange>;
+  edgeMarks: ReadonlyMap<string, OverlayChange>;
 }
 
 export const OVERLAY_COLOR: Record<OverlayChange, string> = {

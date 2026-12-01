@@ -250,7 +250,7 @@ describe('Editor modeling and patch review', () => {
     await waitFor(() =>
       expect(screen.queryByRole('button', { name: /^复核通知（/ })).toBeNull(),
     );
-    expect(api.calls.persistence.length).toBeGreaterThan(0);
+    expect(api.calls.persistence).toHaveLength(0);
   });
 
   it('grows stormed evidence into a pair and records an agreed compensation from its playback step', async () => {
@@ -561,9 +561,10 @@ describe('Editor modeling and patch review', () => {
     });
     expect(screen.queryByRole('button', { name: /推演异常/ })).toBeNull();
     expect(api.calls.prompt).toHaveLength(1);
-    expect(api.calls.persistence.length).toBeGreaterThan(0);
+    expect(api.calls.persistence).toHaveLength(0);
     await waitFor(() => expect(screen.queryByLabelText('业务场景')).toBeNull());
     fireEvent.click(screen.getByRole('button', { name: '保留' }));
+    expect(api.calls.persistence).toHaveLength(1);
     expect(
       within(inspector).getByRole('region', { name: '核心要素台账' }),
     ).toHaveTextContent('依据待确认');
@@ -681,7 +682,9 @@ describe('Editor modeling and patch review', () => {
       await screen.findByRole('region', { name: '违约分支复核' }),
     );
     expect(review.getByText('挂载违约补偿')).toBeVisible();
-    const after = api.calls.persistence.at(-1)!.document;
+    expect(api.calls.persistence).toHaveLength(persistedBefore);
+    await callout().findByRole('button', { name: '分支 · 退款请求' });
+    const after = vi.mocked(api.story.load).mock.lastCall![0].document!;
     const refund = after.entities.find(({ label }) => label === '退款请求')!;
     expect(refund).toMatchObject({
       name: 'Refund Request',

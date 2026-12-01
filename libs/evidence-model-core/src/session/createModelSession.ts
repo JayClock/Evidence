@@ -30,6 +30,17 @@ export interface OperatorDispatchResult<TName extends DualChannelOperatorName> {
   readonly transaction: ModelTransaction<'ui'> | null;
 }
 
+interface ModelReviewTurn {
+  readonly turnId: string;
+  readonly focusNodeId?: string;
+}
+
+export interface PendingModelReview extends ModelReviewTurn {
+  readonly before: DomainModelDocument;
+  readonly after: DomainModelDocument;
+  readonly transactions: readonly [ModelTransaction, ...ModelTransaction[]];
+}
+
 export interface ModelSession {
   getDocument(): DomainModelDocument;
   getGraph(): DomainGraph;
@@ -39,13 +50,19 @@ export interface ModelSession {
   canRedo(): boolean;
   dispatch<TName extends DualChannelOperatorName>(
     command: DualOperatorCommand<TName>,
-    options?: { rationale?: string },
+    options?: { rationale?: string; review?: ModelReviewTurn },
   ): OperatorDispatchResult<TName>;
   /** Suspend local writes while an external writer owns the document. Selection remains local. */
   isDocumentLocked(): boolean;
   lockDocument(): () => void;
-  /** Replay an external transaction already committed against the live revision. */
-  applyCommittedTransaction(transaction: CommittedOperatorTransaction): void;
+  /** Replay an external transaction against the live revision, optionally staging it for review. */
+  applyCommittedTransaction(
+    transaction: CommittedOperatorTransaction,
+    review?: ModelReviewTurn,
+  ): void;
+  getPendingReview(): PendingModelReview | null;
+  acceptReview(): boolean;
+  revertReview(): boolean;
   undo(): boolean;
   redo(): boolean;
   select(nodeId: string | null): void;
@@ -68,12 +85,18 @@ export function createModelSession(options: ModelSessionOptions): ModelSession {
   let document = freeze(options.document, true);
   let graph: DomainGraph | undefined;
   let selection: ModelSelection = { kind: 'none' };
-  let undoStack: ModelTransaction[] = [];
-  let redoStack: ModelTransaction[] = [];
+  type HistoryEntry = PendingModelReview['transactions'];
+  let undoStack: HistoryEntry[] = [];
+  let redoStack: HistoryEntry[] = [];
+  let pendingReview: PendingModelReview | null = null;
   let writeLocks = 0;
   const assertWritable = () => {
     if (writeLocks !== 0)
       throw new Error('AI 正在编辑模型，请先结束本轮访谈。');
+  };
+  const assertReviewTurn = (turn?: ModelReviewTurn) => {
+    if (pendingReview && pendingReview.turnId !== turn?.turnId)
+      throw new Error('请先完成当前修改复核。');
   };
   const emit = (event: ModelSessionEvent): void => {
     for (const listener of listeners) listener(event);
@@ -126,22 +149,48 @@ export function createModelSession(options: ModelSessionOptions): ModelSession {
         );
     }
   };
+  const emitChange = (
+    action: 'commit' | 'undo' | 'redo',
+    entry: HistoryEntry,
+  ) => {
+    emit(
+      entry.length === 1
+        ? { type: 'document-changed', action, transaction: entry[0] }
+        : { type: 'document-changed', action, transactions: entry },
+    );
+    emitHistory();
+  };
+  const commit = (next: DomainModelDocument, entry: HistoryEntry): void => {
+    undoStack.push(entry);
+    if (undoStack.length > historyLimit) undoStack.shift();
+    redoStack = [];
+    if (next !== document) updateDocument(next);
+    emitChange('commit', entry);
+  };
   const record = (
     next: DomainModelDocument,
     transaction: ModelTransaction,
+    turn?: ModelReviewTurn,
   ): void => {
-    undoStack.push(freeze(transaction, true));
-    if (undoStack.length > historyLimit) undoStack.shift();
-    redoStack = [];
+    const entry = freeze(transaction, true);
+    if (!turn) return commit(next, [entry]);
+    const previous = pendingReview;
+    pendingReview = {
+      turnId: turn.turnId,
+      focusNodeId: previous?.focusNodeId ?? turn.focusNodeId,
+      before: previous?.before ?? document,
+      after: next,
+      transactions: previous ? [...previous.transactions, entry] : [entry],
+    };
     updateDocument(next);
-    emit({ type: 'document-changed', action: 'commit', transaction });
-    emitHistory();
+    emit({ type: 'document-changed', action: 'stage', transaction: entry });
   };
   const dispatch = <TName extends DualChannelOperatorName>(
     command: DualOperatorCommand<TName>,
-    options?: { rationale?: string },
+    options?: { rationale?: string; review?: ModelReviewTurn },
   ): OperatorDispatchResult<TName> => {
     assertWritable();
+    assertReviewTurn(options?.review);
     const {
       operator,
       rationale,
@@ -162,17 +211,20 @@ export function createModelSession(options: ModelSessionOptions): ModelSession {
       affectedIds,
       createdIds,
     };
-    record(next, transaction);
+    record(next, transaction, options?.review);
     return { result, document: next, transaction };
   };
   const travel = (undo: boolean): boolean => {
-    if (writeLocks !== 0) return false;
+    if (writeLocks !== 0 || pendingReview) return false;
     const entry = (undo ? undoStack : redoStack).at(-1);
     if (!entry) return false;
-    const next = applyModelPatches(
-      document,
-      undo ? entry.inversePatches : entry.patches,
-    );
+    let next = document;
+    for (const transaction of undo ? [...entry].reverse() : entry) {
+      next = applyModelPatches(
+        next,
+        undo ? transaction.inversePatches : transaction.patches,
+      );
+    }
     if (undo) {
       undoStack.pop();
       redoStack.push(entry);
@@ -181,12 +233,7 @@ export function createModelSession(options: ModelSessionOptions): ModelSession {
       undoStack.push(entry);
     }
     updateDocument(next);
-    emit({
-      type: 'document-changed',
-      action: undo ? 'undo' : 'redo',
-      transaction: entry,
-    });
-    emitHistory();
+    emitChange(undo ? 'undo' : 'redo', entry);
     return true;
   };
   return {
@@ -211,15 +258,42 @@ export function createModelSession(options: ModelSessionOptions): ModelSession {
           emit({ type: 'document-lock-changed', locked: false });
       };
     },
-    applyCommittedTransaction: (transaction) => {
+    applyCommittedTransaction: (transaction, review) => {
       if (transaction.source !== 'agent' && transaction.source !== 'mcp')
         throw new ModelMutationError(
           'operator.channelForbidden',
           '仅可回放已提交的外部事务。',
         );
+      assertReviewTurn(review);
       if (!transaction.patches.length) return;
       const next = applyModelPatches(document, transaction.patches);
-      record(next, structuredClone(transaction));
+      record(next, structuredClone(transaction), review);
+    },
+    getPendingReview: () => pendingReview,
+    acceptReview: () => {
+      if (
+        writeLocks !== 0 ||
+        !pendingReview ||
+        document !== pendingReview.after
+      )
+        return false;
+      const { transactions } = pendingReview;
+      pendingReview = null;
+      commit(document, transactions);
+      return true;
+    },
+    revertReview: () => {
+      if (
+        writeLocks !== 0 ||
+        !pendingReview ||
+        document !== pendingReview.after
+      )
+        return false;
+      const { before } = pendingReview;
+      pendingReview = null;
+      updateDocument(before);
+      emit({ type: 'document-changed', action: 'revert-review' });
+      return true;
     },
     undo: () => travel(true),
     redo: () => travel(false),
@@ -243,6 +317,7 @@ export function createModelSession(options: ModelSessionOptions): ModelSession {
     clearSelection: () => setSelection({ kind: 'none' }),
     reloadDocument: (next) => {
       assertWritable();
+      assertReviewTurn();
       undoStack = [];
       redoStack = [];
       updateDocument(freeze(next, true));
