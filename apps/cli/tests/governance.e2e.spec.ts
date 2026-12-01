@@ -150,7 +150,16 @@ it('accepts an additive deposit contract and blocks new required caller fields',
   ]);
   expect(compatible.code, compatible.stderr).toBe(0);
   expect(JSON.parse(compatible.stdout).hasBreakingChanges).toBe(false);
-  for (const workspace of [baseline, current]) {
+  const published = [baseline, current].map((source) => {
+    const workspace = path.join(root, path.basename(source));
+    cpSync(
+      path.join(source, '.evidence/model'),
+      path.join(workspace, '.evidence/model'),
+      { recursive: true },
+    );
+    return workspace;
+  });
+  for (const workspace of published) {
     const exported = await invoke([
       'export',
       '--workspace',
@@ -161,7 +170,7 @@ it('accepts an additive deposit contract and blocks new required caller fields',
   }
   const released = await invoke([
     'diff',
-    ...[baseline, current].map((workspace) =>
+    ...published.map((workspace) =>
       path.join(workspace, '.evidence/delivery/release/openapi.json'),
     ),
     '--format',

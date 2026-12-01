@@ -29,14 +29,7 @@ export interface ModelAdvisory {
   suggestion?: string;
 }
 
-/**
- * Endings that make a domain component read as a thing that acts.
- *
- * A domain component is not a table or a function name: it is the neutral
- * participant that prices, checks or judges on behalf of the contract. Naming it
- * after the work (`计价员`, `资格检查器`) keeps the capability a change point a
- * contract can depend on, instead of an algorithm copied into the contract.
- */
+/** Endings for roles such as 计价员 and 资格检查器. */
 const ANTHROPOMORPHIC_SUFFIXES: readonly string[] = [
   '员',
   '器',
@@ -49,7 +42,7 @@ const ANTHROPOMORPHIC_SUFFIXES: readonly string[] = [
  * Trailing words that name the work instead of the participant doing it.
  *
  * The replacement keeps the business noun and swaps the implementation word for
- * the shape of component the contract can depend on, so the suggestion reads as
+ * the role the contract can reference, so the suggestion reads as
  * a rename rather than a rewrite.
  */
 const IMPLEMENTATION_SUFFIXES: readonly {

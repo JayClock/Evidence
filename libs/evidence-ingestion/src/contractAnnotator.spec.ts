@@ -55,8 +55,8 @@ describe('reading an agreement into buckets', () => {
   });
 
   it('keeps an obligation that also contains a formula in business', () => {
-    const clause = annotateContractClauses(AGREEMENT).clauses.find((candidate) =>
-      candidate.text.includes('晋升一级'),
+    const clause = annotateContractClauses(AGREEMENT).clauses.find(
+      (candidate) => candidate.text.includes('晋升一级'),
     );
 
     // The clause is about membership tiers, but it also obliges nobody: what it
@@ -87,7 +87,8 @@ describe('reading an agreement into buckets', () => {
   });
 
   it('reports a clause it could not place instead of inventing a duty', () => {
-    const { clauses, issues } = annotateContractClauses('双方应本着诚信原则行事。');
+    const { clauses, issues } =
+      annotateContractClauses('双方应本着诚信原则行事。');
 
     expect(clauses[0]?.category).toBe('boilerplate');
     expect(issues.join(' ')).toContain('第 1 句未能归入业务或领域');
@@ -113,19 +114,19 @@ describe('reading an agreement into buckets', () => {
   });
 });
 
-describe('naming a domain component', () => {
+describe('identifying computations', () => {
   it('reads the noun a computing clause is about', () => {
     expect(domainNounOf('会员等级按累计成长值计算')).toEqual({
       label: '会员等级',
-      role: 'calculator',
+      kind: 'calculation',
     });
     expect(domainNounOf('退订需校验是否存在未完结订单')).toEqual({
       label: '资格',
-      role: 'checker',
+      kind: 'check',
     });
   });
 
-  it('refuses to name a component the clause did not describe', () => {
+  it('leaves unspecified computation targets open', () => {
     expect(domainNounOf('按约定计算')).toBeUndefined();
   });
 });

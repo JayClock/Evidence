@@ -17,14 +17,18 @@ export const ApiFieldBadge = ({
       ? '按公式计算'
       : field.reason === 'service-time'
         ? '自动记录时间'
-        : '填写要素';
+        : field.reason === 'service-value'
+          ? '服务端提供'
+          : '填写要素';
   const title =
     field.reason === 'derived'
       ? (field.ruleRef && graph.getRule(field.ruleRef)?.label) ||
         '计算规则待确认'
       : field.reason === 'service-time'
         ? '办理时自动记录此时刻。'
-        : '办理时按业务规则填写。';
+        : field.reason === 'service-value'
+          ? '建档时由服务端填充。'
+          : '办理时按业务规则填写。';
   return (
     <span
       aria-label={`${attribute.label}：${label}`}

@@ -30,6 +30,21 @@ function model(): DomainModelDocument {
       kind: 'party',
       contextRef: 'domain',
       lifecycle: 'creatable',
+      attributes: [
+        {
+          name: 'display_name',
+          label: 'Name',
+          meaning: 'Name',
+          valueType: 'string',
+        },
+        {
+          name: 'account_number',
+          label: 'Account number',
+          meaning: 'Assigned by the service',
+          valueType: 'id',
+          source: { kind: 'result-fact' },
+        },
+      ],
     },
     { ...named('party.anonymous'), category: 'participant', kind: 'party' },
     {
@@ -185,6 +200,17 @@ it('projects explicit roots, nested collections and singletons, and registration
     lifecycle: 'creatable',
   });
   link(document, 'thing.license', 'thing.column', 1);
+  document.rules.push({
+    type: 'rule',
+    id: 'rule.author-registered',
+    kind: 'precondition',
+    label: 'Author registered',
+    description: 'Check that the publication has an author account',
+    contextRef: 'contract-context',
+    bindings: { author: { ref: 'party.author' } },
+    expression: 'has(author.account_number)',
+    resultType: 'bool',
+  });
   const contentPath =
     '/authors/{authorId}/columns/{columnId}/contents/{contentId}';
   const steps = [
@@ -270,6 +296,12 @@ it('projects explicit roots, nested collections and singletons, and registration
         to: 'service.domain',
       }),
       expect.objectContaining({
+        kind: 'reads',
+        viaRef: 'party.author',
+        from: 'service.contract-context',
+        to: 'service.domain',
+      }),
+      expect.objectContaining({
         kind: 'subject',
         viaRef: 'thing.content',
         from: 'service.a-channel',
@@ -313,6 +345,24 @@ it('projects explicit roots, nested collections and singletons, and registration
       },
     },
   });
+  const registration = snapshot.openapi.paths['/authors']?.post;
+  expect(registration?.requestBody).toMatchObject({
+    content: {
+      'application/json': {
+        schema: {
+          additionalProperties: false,
+          properties: { display_name: { type: 'string' } },
+        },
+      },
+    },
+  });
+  expect(registration?.requestBody).not.toHaveProperty([
+    'content',
+    'application/json',
+    'schema',
+    'properties',
+    'account_number',
+  ]);
 });
 
 it('anchors promotion but switches signing and all fulfillment operations to the order root', () => {

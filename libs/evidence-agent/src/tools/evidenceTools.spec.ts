@@ -754,7 +754,7 @@ describe('reading business material', () => {
     expect(patches).toEqual([]);
   });
 
-  it('names the component a computing clause describes', async () => {
+  it('identifies the computation described by a clause', async () => {
     const fake = createFakePi();
     const { handlers } = createHandlers();
     createEvidenceToolsExtension(handlers)(fake.pi);
@@ -763,12 +763,12 @@ describe('reading business material', () => {
       text: '会员等级按累计成长值计算。',
     });
     const summary = result.details as {
-      clauses: { component: { label: string; role: string } | null }[];
+      clauses: { computation: { label: string; kind: string } | null }[];
     };
 
-    expect(summary.clauses[0]?.component).toEqual({
+    expect(summary.clauses[0]?.computation).toEqual({
       label: '会员等级',
-      role: 'calculator',
+      kind: 'calculation',
     });
   });
 

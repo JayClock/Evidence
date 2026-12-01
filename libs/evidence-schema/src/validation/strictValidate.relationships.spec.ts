@@ -63,6 +63,25 @@ const edge = (
 });
 
 describe('plays_role endpoints', () => {
+  it.each(['role.domain', 'role.third-party'])(
+    'forbids every entity category from playing %s',
+    (targetRef) => {
+      const document = model();
+      const players = document.entities.filter(({ id }) => id !== targetRef);
+      document.relationships.push(
+        ...players.map(({ id }) => ({
+          ...edge('plays_role', id, targetRef),
+          id: `relation.forbidden-${id}`,
+        })),
+      );
+      expect(
+        validate(document).issues.filter(
+          ({ code }) => code === 'relationship.playsRole.endpoints',
+        ),
+      ).toHaveLength(players.length);
+    },
+  );
+
   it.each([
     ['party.buyer-agent', 'role.seller', undefined],
     [

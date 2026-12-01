@@ -46,7 +46,7 @@ export type IngestDraftResult =
        * How a contract was split before it was read.
        *
        * Only the contract reader produces it: the panel shows which clauses
-       * became evidence, which became domain components and which were filtered
+       * became evidence, which describe rules and which were filtered
        * out, because a clause silently dropped is the failure mode a reviewer
        * most needs to catch.
        */

@@ -24,6 +24,12 @@ export const fieldFor = (
       ruleRef: rule?.id ?? attribute.derivedByRuleRef,
       ...(rule === undefined ? {} : { ruleExpression: rule.expression }),
     };
+  if (
+    graph.getEntity(entityRef)?.category === 'participant' &&
+    attribute.source !== undefined &&
+    attribute.source.kind !== 'request-input'
+  )
+    return { ...field, reason: 'service-value' };
   return attribute.timeRole !== undefined
     ? { ...field, reason: 'service-time' }
     : field;

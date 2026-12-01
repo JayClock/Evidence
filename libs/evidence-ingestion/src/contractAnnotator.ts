@@ -70,30 +70,23 @@ const COMPUTATION: readonly { pattern: RegExp; label: string }[] = [
   { pattern: /权重|评分|等级|成长值|积分/, label: '计量规则' },
 ];
 
-/**
- * Domain nouns a clause is about, used to name the component it becomes.
- *
- * Naming is the one place a reading has to invent, so it only invents when the
- * clause already says what it computes. Anything else is reported and left to
- * the workshop, which is what keeps 「按约定计算」 from becoming a calculator
- * called 约定.
- */
+/** Terms that identify the computation a source clause describes. */
 const DOMAIN_NOUNS: readonly {
   pattern: RegExp;
   label: string;
-  role: 'calculator' | 'checker';
+  kind: 'calculation' | 'check';
 }[] = [
-  { pattern: /等级|成长值/, label: '会员等级', role: 'calculator' },
-  { pattern: /积分/, label: '积分', role: 'calculator' },
-  { pattern: /折扣|优惠|减免|抵扣/, label: '优惠金额', role: 'calculator' },
-  { pattern: /有效期|失效|到期|顺延/, label: '有效期', role: 'calculator' },
-  { pattern: /配额|额度|上限|封顶|保底/, label: '额度', role: 'calculator' },
+  { pattern: /等级|成长值/, label: '会员等级', kind: 'calculation' },
+  { pattern: /积分/, label: '积分', kind: 'calculation' },
+  { pattern: /折扣|优惠|减免|抵扣/, label: '优惠金额', kind: 'calculation' },
+  { pattern: /有效期|失效|到期|顺延/, label: '有效期', kind: 'calculation' },
+  { pattern: /配额|额度|上限|封顶|保底/, label: '额度', kind: 'calculation' },
   {
     pattern: /费率|税率|汇率|分成比例|佣金/,
     label: '费率',
-    role: 'calculator',
+    kind: 'calculation',
   },
-  { pattern: /校验|判定|资格|退订条件/, label: '资格', role: 'checker' },
+  { pattern: /校验|判定|资格|退订条件/, label: '资格', kind: 'check' },
 ];
 
 /** Splits an agreement into the sentences a workshop can point at. */
@@ -179,22 +172,15 @@ export const annotateContractClauses = (text: string): ClauseReadingResult => {
   return { clauses, issues };
 };
 
-/**
- * Names the domain component a computing clause describes, when the clause says
- * what it computes.
- *
- * Returns `undefined` for 「按约定计算」: a workshop that names its own
- * calculators is more useful than one that guesses, and an unnamed rule stays
- * visible as a gap.
- */
+/** Identify the computation when the clause names enough of its subject. */
 export const domainNounOf = (
   clause: string,
-): { label: string; role: 'calculator' | 'checker' } | undefined => {
+): { label: string; kind: 'calculation' | 'check' } | undefined => {
   const noun = DOMAIN_NOUNS.find(({ pattern }) => pattern.test(clause));
 
   if (noun === undefined) {
     return undefined;
   }
 
-  return { label: noun.label, role: noun.role };
+  return { label: noun.label, kind: noun.kind };
 };

@@ -38,7 +38,11 @@ import {
  */
 
 /** Why an attribute is or is not part of the request body. */
-export type DeliveryFieldReason = 'caller' | 'derived' | 'service-time';
+export type DeliveryFieldReason =
+  | 'caller'
+  | 'derived'
+  | 'service-time'
+  | 'service-value';
 
 /** One attribute as the contract describes it. */
 export interface DeliveryField {
@@ -392,6 +396,9 @@ export const buildDeliveryRoutes = (
     primary?: Address,
     breachBranch?: DeliveryBreachBranch,
   ): void => {
+    const entity = graph.getEntity(entityRef);
+    if (entity?.category !== 'evidence' && entity?.category !== 'participant')
+      return;
     const classified = fieldsOf(entityRef, graph);
     if (refs.requestRefs !== undefined) {
       classified.fields = [
@@ -407,7 +414,6 @@ export const buildDeliveryRoutes = (
       ];
     }
     const reading = purpose === 'read';
-    const entity = graph.getEntity(entityRef);
     const accepted =
       (purpose === 'request' || purpose === 'compensate') &&
       entity?.category === 'evidence' &&

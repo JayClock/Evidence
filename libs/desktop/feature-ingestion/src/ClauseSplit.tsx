@@ -40,7 +40,7 @@ export const ClauseSplit = ({
           </Badge>
         ))}
         <span className="text-[10px] text-muted-foreground">
-          业务条款落成凭证，领域条款抽成计算器，纯法务条款不进模型
+          业务条款落成凭证，领域条款保留作规则依据
         </span>
       </div>
 

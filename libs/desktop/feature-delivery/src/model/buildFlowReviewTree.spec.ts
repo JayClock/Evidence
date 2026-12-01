@@ -127,7 +127,11 @@ describe('business flow review tree', () => {
         },
       ],
     });
-    expect(ids(tree.flows[0]!.stages[2]!.nodes)).toEqual(['ship', 'pay']);
+    expect(
+      ids(
+        tree.flows[0]!.stages.find(({ key }) => key === 'fulfillment')!.nodes,
+      ),
+    ).toEqual(['ship', 'pay']);
     for (const id of ['pay', 'ship'])
       expect(tree.byRouteId.get(id)?.confirmations).toContain(
         tree.byRouteId.get('shared'),
@@ -264,12 +268,11 @@ describe('business flow review tree', () => {
         reviewRoutes,
         hypermedia: edges,
       });
-      expect(ids(tree.flows[0]!.stages[2]!.nodes)).toEqual([
-        'b',
-        'c',
-        'd',
-        'a',
-      ]);
+      expect(
+        ids(
+          tree.flows[0]!.stages.find(({ key }) => key === 'fulfillment')!.nodes,
+        ),
+      ).toEqual(['b', 'c', 'd', 'a']);
     }
   });
 
@@ -382,9 +385,9 @@ describe('business flow review tree', () => {
       reviewRoutes: [b, a, orphan],
     });
     expect(tree.byRouteId.size).toBe(3);
-    expect(tree.flows[0]!.stages[2]?.nodes).toContain(
-      tree.byRouteId.get('orphan'),
-    );
+    expect(
+      tree.flows[0]!.stages.find(({ key }) => key === 'fulfillment')?.nodes,
+    ).toContain(tree.byRouteId.get('orphan'));
     expect(filterFlowSpine(tree, 'all', null).matches.size).toBe(3);
   });
 });

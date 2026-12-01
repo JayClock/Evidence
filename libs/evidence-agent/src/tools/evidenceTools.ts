@@ -358,7 +358,7 @@ export const createEvidenceToolsExtension =
       name: TOOL_NAMES.annotateContractClauses,
       label: '读一份协议的条款分类',
       description:
-        '把一份协议或用户协议原文按业务逻辑、领域逻辑、纯法务条款分成三类，并给出可以抽成领域计算器的条款。只读不写：先看清哪几句是业务，再决定建什么。',
+        '把协议原文分为业务逻辑、领域逻辑和纯法务条款，并标出可供后续编写派生规则的计算条款。',
       parameters: clauseParameters,
       execute: async (_toolCallId, params) => {
         const { clauses, issues } = annotateContractClauses(params.text);
@@ -378,7 +378,7 @@ export const createEvidenceToolsExtension =
             computesValue: clause.computesValue,
             reason: clause.reason,
             text: clause.text,
-            component: clause.computesValue
+            computation: clause.computesValue
               ? (domainNounOf(clause.text) ?? null)
               : null,
           })),
