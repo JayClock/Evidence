@@ -1,4 +1,5 @@
 import { useId } from 'react';
+import { RefreshCw } from 'lucide-react';
 import {
   Button,
   Popover,
@@ -61,7 +62,15 @@ export function CanvasScopeLegendPill({
   const summary = snapshot && (
     <>
       <EvolutionSummary snapshot={snapshot} onFocusEdge={onFocusEdge} />
-      {stale && <span className="text-warning">服务拓扑待刷新</span>}
+      {stale && (
+        <span
+          title="服务拓扑待刷新"
+          className="inline-flex items-center text-warning"
+        >
+          <RefreshCw aria-hidden="true" className="size-3" />
+          <span className="sr-only">服务拓扑待刷新</span>
+        </span>
+      )}
     </>
   );
   return (
@@ -69,7 +78,7 @@ export function CanvasScopeLegendPill({
       aria-label={title}
       data-canvas-control=""
       data-evidence-capture-hide=""
-      className="pointer-events-auto flex h-8 min-w-0 items-center gap-2 rounded-full border border-border bg-surface/95 px-3 text-[11px] whitespace-nowrap shadow-sm"
+      className="pointer-events-auto flex h-8 min-w-0 items-center gap-2 rounded-full border border-border bg-surface/95 px-3 text-[11px] whitespace-nowrap shadow-sm @max-[460px]/canvas:gap-1 @max-[460px]/canvas:px-2"
     >
       {onScopeChange && (
         <>

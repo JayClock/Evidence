@@ -46,7 +46,7 @@ export const CanvasFloatingHud = ({
       role="group"
       aria-label="画布工具"
       data-workbench-chrome=""
-      className="pointer-events-auto flex h-8 min-w-0 max-w-full items-center gap-1 rounded-full border border-border bg-surface px-2 shadow-hud"
+      className="pointer-events-auto flex h-8 min-w-0 max-w-full items-center gap-1 rounded-full border border-border bg-surface px-2 shadow-hud @max-[400px]/canvas:gap-0 @max-[400px]/canvas:px-1"
     >
       <Button
         type="button"
@@ -82,10 +82,16 @@ export const CanvasFloatingHud = ({
         onClick={fitToContent}
       >
         <Maximize2 aria-hidden="true" />
-        <span className="@max-[460px]/canvas:sr-only">适应画布</span>
+        <span className="@max-[760px]/canvas:sr-only">适应画布</span>
       </Button>
       <Separator orientation="vertical" className="mx-1 max-h-4" />
-      {devMode && <Badge variant="info">工程透视</Badge>}
+      {devMode && (
+        <Badge variant="info" title="工程透视">
+          <span>
+            工程<span className="@max-[400px]/canvas:sr-only">透视</span>
+          </span>
+        </Badge>
+      )}
       <DropdownMenu>
         <DropdownMenuTrigger asChild>
           <Button

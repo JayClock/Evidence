@@ -33,6 +33,7 @@ describe('direct manipulation in the desktop editor', () => {
     );
     expect(frame()).toBeNull();
     fireEvent.keyDown(window, { key: 'D', shiftKey: true });
+    fireEvent.click(screen.getByRole('button', { name: '工程图例' }));
     const next = screen.getByRole('button', {
       name: '未隔离直连 2，定位下一条',
     });
@@ -44,6 +45,9 @@ describe('direct manipulation in the desktop editor', () => {
         'true',
       );
     }
+    fireEvent.keyDown(screen.getByRole('dialog', { name: '工程图例' }), {
+      key: 'Escape',
+    });
     expect(api.calls.persistence).toHaveLength(0);
     const edge = container.querySelector(
       '[data-edge-id="relation.carrier-2"]',
@@ -82,6 +86,7 @@ describe('direct manipulation in the desktop editor', () => {
     expect(
       saved?.relationships.some(({ id }) => id === 'relation.carrier-2'),
     ).toBe(false);
+    fireEvent.click(screen.getByRole('button', { name: '工程图例' }));
     expect(
       screen.getByRole('button', { name: '未隔离直连 1，定位下一条' }),
     ).toBeVisible();

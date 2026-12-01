@@ -73,7 +73,7 @@ describe('CanvasFloatingHud', () => {
 
   it('indicates engineering mode in the viewport toolbar', () => {
     setup(true);
-    expect(screen.getByText('工程透视')).toBeVisible();
+    expect(screen.getByTitle('工程透视')).toHaveTextContent('工程透视');
     expect(screen.queryByRole('combobox')).toBeNull();
   });
 });
