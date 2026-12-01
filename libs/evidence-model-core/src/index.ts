@@ -74,6 +74,16 @@ export {
   type OperatorExecutionResult,
 } from './operators/execute.js';
 export {
+  RAW_PATCH_OPERATOR,
+  prepareCommittedTransaction,
+  type CommittedOperatorTransaction,
+  type ExternalOperatorSource,
+  type ModelPatchRequest,
+  type ModelPatchResult,
+  type ModelTransaction,
+  type ModelWriteOperatorName,
+} from './session/transactions.js';
+export {
   primaryNodeIdOf,
   selectedNodeIdsOf,
   selectedEdgeIdOf,

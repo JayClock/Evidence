@@ -2,10 +2,11 @@ import { useEffect, useLayoutEffect, useRef } from 'react';
 
 import {
   buildKeyDataLedger,
+  prepareCommittedTransaction,
   type DomainGraph,
+  type ModelPatchRequest,
   type ModelSession,
 } from '@evidence-poc/evidence-model-core';
-import { ModelPatchRequestSchema } from '@evidence-poc/evidence-schema';
 import type {
   DomainModelDocument,
   ValidationResult,
@@ -322,16 +323,26 @@ export const useMcpBridge = (context: McpBridgeContext): void => {
 
 const applyPatch = (context: McpBridgeContext, payload: unknown): unknown => {
   try {
-    const patch = ModelPatchRequestSchema.parse(payload);
-    const before = context.session.getDocument();
-    context.session.applyPatchBatch(patch.patches, `mcp:${patch.rationale}`);
+    if (context.session.isDocumentLocked())
+      throw new Error('AI 正在编辑模型，请先结束本轮访谈。');
+    const { transaction } = prepareCommittedTransaction(
+      context.session.getDocument(),
+      payload as ModelPatchRequest,
+      'mcp',
+    );
+    if (transaction)
+      context.session.applyCommittedPatch(
+        transaction.patches,
+        transaction.inversePatches,
+        transaction.rationale,
+      );
     const validation = context.session.validate();
 
     return {
       success: true,
-      appliedCommands: patch.patches.map((operation) => operation.op),
-      revision:
-        context.revision + Number(before !== context.session.getDocument()),
+      appliedCommands: transaction ? [transaction.operator] : [],
+      createdIds: transaction?.createdIds ?? [],
+      revision: context.revision + Number(transaction !== null),
       undoable: context.session.canUndo(),
       diagnostics: validation.valid
         ? []
@@ -347,7 +358,6 @@ const applyPatch = (context: McpBridgeContext, payload: unknown): unknown => {
 
     return {
       success: false,
-      appliedCommands: [],
       revision: context.revision,
       undoable: context.session.canUndo(),
       diagnostics: [

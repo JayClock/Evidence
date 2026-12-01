@@ -199,7 +199,8 @@ const createHandlers = (overrides: Partial<EvidenceToolsHandlers> = {}) => {
 
       return {
         success: true,
-        appliedCommands: patch.patches.map((operation) => operation.op),
+        appliedCommands: [patch.operator],
+        createdIds: [],
       } satisfies ModelPatchResult;
     },
     getCanvasContext: async () => canvasContext,
@@ -231,7 +232,7 @@ describe('shared model tool adapter', () => {
     const { handlers } = createHandlers();
     const fake = createFakePi();
     createEvidenceToolsExtension(handlers)(fake.pi);
-    for (const definition of createModelTools(handlers)) {
+    for (const definition of createModelTools(handlers, 'agent')) {
       const tool = fake.tool(definition.name);
       expect(tool.parameters).toEqual(
         zodToJsonSchema(definition.parameters, { $refStrategy: 'none' }),
@@ -329,7 +330,7 @@ describe('createEvidenceToolsExtension', () => {
     });
   });
 
-  it('applies a patch and names the command types back to the model', async () => {
+  it('identifies the JSON patch escape hatch when submitting a raw batch', async () => {
     const fake = createFakePi();
     const { handlers, patches } = createHandlers();
     createEvidenceToolsExtension(handlers)(fake.pi);
@@ -348,6 +349,7 @@ describe('createEvidenceToolsExtension', () => {
 
     expect(patches).toEqual([
       {
+        operator: 'apply_model_patch',
         rationale: '补齐退货确认端',
         patches: [
           { op: 'add', path: '/entities/-', value: { id: 'evidence.return' } },
@@ -359,9 +361,7 @@ describe('createEvidenceToolsExtension', () => {
         ],
       },
     ]);
-    expect(result.content[0]?.text).toBe(
-      '补丁已应用（add, add）：补齐退货确认端',
-    );
+    expect(result.content[0]?.text).toBe('补丁已应用：补齐退货确认端');
     expect(result.isError).toBeUndefined();
   });
 
@@ -806,7 +806,7 @@ describe('reading business material', () => {
     const { handlers, patches } = createHandlers();
     createEvidenceToolsExtension(handlers)(fake.pi);
 
-    const result = await invoke(fake.tool(TOOL_NAMES.isolateDomainCalculator), {
+    const result = await invoke(fake.tool('isolate_domain_calculator'), {
       host: {
         ref: 'request.payment',
         attribute: {

@@ -1,13 +1,11 @@
 import { z } from 'zod';
 import {
   selectedNodeIdsOf,
+  type CommittedOperatorTransaction,
   type ModelSelection,
   type DomainGraph,
 } from '@evidence-poc/evidence-model-core';
-import {
-  DomainIdSchema,
-  type JsonPatchOperation,
-} from '@evidence-poc/evidence-schema';
+import { DomainIdSchema } from '@evidence-poc/evidence-schema';
 import type { LiveDeliveryInput } from './delivery.js';
 import type {
   AgentStreamEvent,
@@ -162,14 +160,10 @@ export type AgentSteerOutcome =
   | AgentSteerResult
   | { success: false; error: string };
 
-export interface PatchTransaction {
+export interface PatchTransaction extends CommittedOperatorTransaction {
   readonly id: string;
   readonly baseRevision: number;
   readonly revision: number;
-  readonly rationale: string;
-  readonly commands: readonly string[];
-  readonly patches: readonly JsonPatchOperation[];
-  readonly inversePatches: readonly JsonPatchOperation[];
   readonly focusNodeId?: string;
 }
 

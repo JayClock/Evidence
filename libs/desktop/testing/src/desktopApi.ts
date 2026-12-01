@@ -1,4 +1,4 @@
-import { prepareModelPatchBatch } from '@evidence-poc/evidence-model-core';
+import { prepareCommittedTransaction } from '@evidence-poc/evidence-model-core';
 import { liveDeliveryPreview } from './liveDelivery';
 import type {
   AgentEventPayload,
@@ -295,17 +295,19 @@ export const installDesktopApi = ({
     emitPatch: (payload) => {
       for (const listener of patchListeners) listener(payload);
     },
-    commitPatch: ({ rationale, patches }, focusNodeId) => {
+    commitPatch: (request, focusNodeId) => {
       if (!live) throw new Error('No live model');
-      const prepared = prepareModelPatchBatch(live.document, patches);
+      const prepared = prepareCommittedTransaction(
+        live.document,
+        request,
+        'agent',
+      );
+      if (!prepared.transaction) throw new Error('Expected a model change');
       const transaction = {
+        ...prepared.transaction,
         id: `tx-${++nextPatchId}`,
         baseRevision: live.revision,
         revision: live.revision + 1,
-        rationale,
-        commands: patches.map(({ op }) => op),
-        patches: prepared.patches,
-        inversePatches: prepared.inversePatches,
         ...(focusNodeId === undefined ? {} : { focusNodeId }),
       };
       live = {

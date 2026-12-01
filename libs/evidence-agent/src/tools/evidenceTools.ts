@@ -158,7 +158,7 @@ const textResult = <T>(value: T, text: string) => ({
 export const createEvidenceToolsExtension =
   (handlers: EvidenceToolsHandlers) =>
   (pi: ExtensionAPI): void => {
-    for (const tool of createModelTools(handlers)) {
+    for (const tool of createModelTools(handlers, 'agent')) {
       registerZodTool(pi, {
         name: tool.name,
         label: tool.label,

@@ -1,3 +1,4 @@
+import { MODEL_OPERATORS } from '@evidence-poc/evidence-model-core';
 import { createModelTools } from '@evidence-poc/evidence-tools';
 import { describe, expect, it, vi } from 'vitest';
 
@@ -6,7 +7,11 @@ import {
   type DomainModelDocument,
 } from '@evidence-poc/evidence-schema';
 
-import type { EvidenceMcpAppClient } from '../types.js';
+import type {
+  EvidenceMcpAppClient,
+  McpPatchInput,
+  McpPatchResult,
+} from '../types.js';
 import {
   TOOL_NAMES,
   createEvidenceTools,
@@ -80,13 +85,16 @@ const createClient = (
     mimeType: 'image/png' as const,
     data: 'ZmFrZQ==',
   })),
-  applyModelPatch: vi.fn(async () => ({
-    success: true,
-    appliedCommands: ['update-attribute'],
-    revision: 8,
-    undoable: true,
-    diagnostics: [],
-  })),
+  applyModelPatch: vi.fn(
+    async (patch: McpPatchInput): Promise<McpPatchResult> => ({
+      success: true,
+      appliedCommands: [patch.operator],
+      createdIds: [],
+      revision: 8,
+      undoable: true,
+      diagnostics: [],
+    }),
+  ),
   runStageGate: vi.fn(async () => ({
     passed: true,
     exitCode: 0,
@@ -126,7 +134,7 @@ describe('shared Zod input contracts', () => {
   it('uses the schema object directly and rejects malformed input before any model access', async () => {
     const client = createClient();
     const tool = createEvidenceTools(client).find(
-      (tool) => tool.name === TOOL_NAMES.splitEvidenceToPair,
+      (tool) => tool.name === 'split_evidence_to_pair',
     );
     if (tool === undefined) throw new Error('expected pair tool');
     expect(tool.inputSchema).toBe(SplitEvidenceToPairInputSchema);
@@ -249,13 +257,16 @@ const toolOf = (name: string) => {
 describe('createEvidenceTools', () => {
   it('adapts every shared model tool without replacing its schema or safety annotations', () => {
     const client = createClient();
-    const registry = createModelTools({
-      loadDocument: async () =>
-        (await client.getDomainModel({ includeRules: true })).document,
-      applyModelPatch: async () => {
-        throw new Error('not invoked');
+    const registry = createModelTools(
+      {
+        loadDocument: async () =>
+          (await client.getDomainModel({ includeRules: true })).document,
+        applyModelPatch: async () => {
+          throw new Error('not invoked');
+        },
       },
-    });
+      'mcp',
+    );
     const exposed = createEvidenceTools(client);
     for (const definition of registry) {
       const tool = exposed.find(({ name }) => name === definition.name);
@@ -277,27 +288,9 @@ describe('createEvidenceTools', () => {
       TOOL_NAMES.stageGate,
       TOOL_NAMES.inspectContextMapTopology,
       TOOL_NAMES.applyModelPatch,
-      TOOL_NAMES.createStory,
-      TOOL_NAMES.upsertStoryStep,
-      TOOL_NAMES.forkStory,
-      TOOL_NAMES.deleteStory,
-      TOOL_NAMES.batchAddEvidence,
-      TOOL_NAMES.splitEvidenceToPair,
-      TOOL_NAMES.linkProposalToRfp,
-      TOOL_NAMES.identifySubjectMatter,
-      TOOL_NAMES.bindPartyRole,
-      TOOL_NAMES.expandContextRole,
-      TOOL_NAMES.updateRelationshipCardinality,
-      TOOL_NAMES.rebindResponsibleRole,
-      TOOL_NAMES.linkCrossContextEvidence,
-      TOOL_NAMES.bindBoundaryRole,
-      TOOL_NAMES.bindKeyDataSource,
-      TOOL_NAMES.assignFulfillmentContext,
       TOOL_NAMES.inspectFulfillmentRequest,
-      TOOL_NAMES.recordBreachOutcome,
-      TOOL_NAMES.roleifyAndInvertDependency,
-      TOOL_NAMES.isolateDomainCalculator,
       TOOL_NAMES.scanModelHealth,
+      ...Object.keys(MODEL_OPERATORS),
       TOOL_NAMES.deliveryTopology,
       TOOL_NAMES.openApiContract,
     ]);
@@ -336,30 +329,12 @@ describe('createEvidenceTools', () => {
 
     expect(writers.map((tool) => tool.name)).toEqual([
       TOOL_NAMES.applyModelPatch,
-      TOOL_NAMES.createStory,
-      TOOL_NAMES.upsertStoryStep,
-      TOOL_NAMES.forkStory,
-      TOOL_NAMES.deleteStory,
-      TOOL_NAMES.batchAddEvidence,
-      TOOL_NAMES.splitEvidenceToPair,
-      TOOL_NAMES.linkProposalToRfp,
-      TOOL_NAMES.identifySubjectMatter,
-      TOOL_NAMES.bindPartyRole,
-      TOOL_NAMES.expandContextRole,
-      TOOL_NAMES.updateRelationshipCardinality,
-      TOOL_NAMES.rebindResponsibleRole,
-      TOOL_NAMES.linkCrossContextEvidence,
-      TOOL_NAMES.bindBoundaryRole,
-      TOOL_NAMES.bindKeyDataSource,
-      TOOL_NAMES.assignFulfillmentContext,
-      TOOL_NAMES.recordBreachOutcome,
-      TOOL_NAMES.roleifyAndInvertDependency,
-      TOOL_NAMES.isolateDomainCalculator,
+      ...Object.keys(MODEL_OPERATORS),
     ]);
   });
 
   it('reads the model before trying to pair a missing proof', async () => {
-    const { client, tool } = toolOf(TOOL_NAMES.splitEvidenceToPair);
+    const { client, tool } = toolOf('split_evidence_to_pair');
     const result = await tool.run({
       evidenceRef: 'evidence.missing',
       request: {
@@ -399,20 +374,21 @@ describe('createEvidenceTools', () => {
 
   it('reports a rejected patch as an error result', async () => {
     const client = createClient({
-      applyModelPatch: vi.fn(async () => ({
-        success: false,
-        appliedCommands: [],
-        revision: 7,
-        undoable: false,
-        diagnostics: [
-          {
-            severity: 'block' as const,
-            code: 'attribute.duplicate',
-            message: 'duplicate',
-          },
-        ],
-        error: '静态检查拒绝',
-      })),
+      applyModelPatch: vi.fn(
+        async (): Promise<McpPatchResult> => ({
+          success: false,
+          revision: 7,
+          undoable: false,
+          diagnostics: [
+            {
+              severity: 'block' as const,
+              code: 'attribute.duplicate',
+              message: 'duplicate',
+            },
+          ],
+          error: '静态检查拒绝',
+        }),
+      ),
     });
     const tool = createEvidenceTools(client).find(
       (candidate) => candidate.name === TOOL_NAMES.applyModelPatch,
@@ -437,7 +413,15 @@ describe('createEvidenceTools', () => {
   });
 
   it('commits an evidence batch through the same channel as a command batch', async () => {
-    const { client, tool } = toolOf(TOOL_NAMES.batchAddEvidence);
+    const { client, tool } = toolOf('batch_add_evidence_stubs');
+    vi.mocked(client.applyModelPatch).mockResolvedValueOnce({
+      success: true,
+      appliedCommands: ['batch_add_evidence_stubs'],
+      createdIds: ['evidence.refund'],
+      revision: 8,
+      undoable: true,
+      diagnostics: [],
+    });
     const result = await tool.run({
       evidences: [
         {
@@ -449,7 +433,8 @@ describe('createEvidenceTools', () => {
       ],
     });
     expect(client.applyModelPatch).toHaveBeenCalledWith({
-      rationale: '铺设业务凭证',
+      operator: 'batch_add_evidence_stubs',
+      rationale: MODEL_OPERATORS.batch_add_evidence_stubs.label,
       patches: expect.arrayContaining([
         expect.objectContaining({
           op: 'add',
@@ -471,7 +456,7 @@ describe('createEvidenceTools', () => {
       })),
     });
     const tool = createEvidenceTools(client).find(
-      (candidate) => candidate.name === TOOL_NAMES.recordBreachOutcome,
+      (candidate) => candidate.name === 'record_breach_outcome',
     )!;
     const result = await tool.run({
       requestRef: 'request.unknown',

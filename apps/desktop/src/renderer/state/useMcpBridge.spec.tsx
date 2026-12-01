@@ -146,6 +146,7 @@ describe('useMcpBridge', () => {
     const response = await answerFor(
       api,
       request('apply_model_patch', {
+        operator: 'apply_model_patch',
         rationale: '标注请求开始时间',
         patches: [
           {
@@ -159,7 +160,7 @@ describe('useMcpBridge', () => {
 
     expect(response).toMatchObject({
       success: true,
-      result: { success: true, appliedCommands: ['replace'] },
+      result: { success: true, appliedCommands: ['apply_model_patch'] },
     });
     expect(
       session.getGraph().attribute('evidence.request', 'started_at')?.keyData,
@@ -178,6 +179,7 @@ describe('useMcpBridge', () => {
     const response = await answerFor(
       api,
       request('apply_model_patch', {
+        operator: 'apply_model_patch',
         rationale: '删除被引用的实体',
         patches: [{ op: 'remove', path: '/entities/9999' }],
       }),
@@ -185,7 +187,7 @@ describe('useMcpBridge', () => {
 
     expect(response).toMatchObject({
       success: true,
-      result: { success: false, appliedCommands: [] },
+      result: { success: false },
     });
     expect(JSON.stringify(response)).toContain('out-of-bounds array index');
   });
@@ -199,6 +201,7 @@ describe('useMcpBridge', () => {
       const response = await answerFor(
         api,
         request('apply_model_patch', {
+          operator: 'apply_model_patch',
           rationale: label,
           patches: [{ op: 'replace', path: '/entities/0/label', value: label }],
         }),
@@ -224,6 +227,7 @@ describe('useMcpBridge', () => {
     const tested = await answerFor(
       api,
       request('apply_model_patch', {
+        operator: 'apply_model_patch',
         rationale: 'assert current identity',
         patches: [{ op: 'test', path: '/entities/0/label', value: 'second' }],
       }),
@@ -232,6 +236,7 @@ describe('useMcpBridge', () => {
     const rejected = await answerFor(
       api,
       request('apply_model_patch', {
+        operator: 'apply_model_patch',
         rationale: 'stale snapshot',
         patches: [
           { op: 'replace', path: '/entities/0/label', value: 'must roll back' },
@@ -251,6 +256,7 @@ describe('useMcpBridge', () => {
     const response = await answerFor(
       api,
       request('apply_model_patch', {
+        operator: 'apply_model_patch',
         rationale: 'mark a draft',
         patches: [{ op: 'replace', path: '/entities/0/label', value: 'Draft' }],
         extra: true,

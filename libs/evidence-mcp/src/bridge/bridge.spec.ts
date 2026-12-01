@@ -207,6 +207,7 @@ describe('createEvidenceMcpBridgeClient', () => {
       await client.getKeyDataAudit();
       await client.getScreenshot({ targetNodeId: 'evidence.request' });
       await client.applyModelPatch({
+        operator: 'apply_model_patch',
         rationale: '测试',
         patches: [
           { op: 'replace', path: '/entities/0/label', value: 'updated' },

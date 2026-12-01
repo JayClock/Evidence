@@ -48,7 +48,10 @@ const transaction: PatchTransaction = {
   baseRevision: 1,
   revision: 2,
   rationale: 'test',
-  commands: ['replace'],
+  operator: 'apply_model_patch',
+  source: 'agent',
+  affectedIds: [],
+  createdIds: [],
   patches: [{ op: 'replace', path: '/manifest/name', value: 'new' }],
   inversePatches: [
     { op: 'replace', path: '/manifest/name', value: document.manifest.name },

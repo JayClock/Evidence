@@ -3,6 +3,8 @@ import {
   createDomainGraph,
   keyDataEntryOf,
   createModelSession,
+  prepareCommittedTransaction,
+  MODEL_OPERATORS,
 } from '@evidence-poc/evidence-model-core';
 import { createProcurementModel } from '@evidence-poc/evidence-model-core/testing';
 import { createEmptyDomainModel } from '@evidence-poc/evidence-schema';
@@ -37,17 +39,28 @@ const setup = (document = createEmptyDomainModel()) => {
   const applyModelPatch = vi.fn(
     async (patch: ModelPatchRequest): Promise<ModelPatchResult> => {
       try {
-        session.applyPatchBatch(patch.patches, patch.rationale);
+        const { transaction } = prepareCommittedTransaction(
+          session.getDocument(),
+          patch,
+          'agent',
+        );
+        if (transaction)
+          session.applyCommittedPatch(
+            transaction.patches,
+            transaction.inversePatches,
+            transaction.rationale,
+          );
         return {
           success: true,
-          appliedCommands: patch.patches.map(({ op }) => op),
+          appliedCommands: transaction ? [transaction.operator] : [],
+          createdIds: transaction?.createdIds ?? [],
         };
       } catch (error) {
         return { success: false, error: String(error) };
       }
     },
   );
-  const tools = createModelTools({ loadDocument, applyModelPatch });
+  const tools = createModelTools({ loadDocument, applyModelPatch }, 'agent');
   const tool = (name: string) =>
     tools.find((candidate) => candidate.name === name)!;
   return { session, tools, tool, loadDocument, applyModelPatch };
@@ -71,6 +84,22 @@ describe('shared model tool registry', () => {
     ).toHaveLength(3);
   });
 
+  it('publishes every registry operator exactly once with its own schema', () => {
+    const { tools } = setup();
+    const operators = tools.filter(
+      ({ name, annotations }) =>
+        name !== names.applyModelPatch && !annotations.readOnlyHint,
+    );
+    expect(operators.map(({ name }) => name)).toEqual(
+      Object.keys(MODEL_OPERATORS),
+    );
+    for (const def of Object.values(MODEL_OPERATORS)) {
+      expect(operators.find(({ name }) => name === def.name)?.parameters).toBe(
+        def.inputSchema,
+      );
+    }
+  });
+
   it('shares guarded cardinality, role and cross-contract edits with the host undo history', async () => {
     const model = createProcurementModel();
     model.entities.push({
@@ -88,9 +117,9 @@ describe('shared model tool registry', () => {
       evidenceRef: 'confirmation.payment',
       boundaryRoleRef: 'role.external',
     };
-    const binding = await run(names.bindBoundaryRole, bind);
+    const binding = await run('bind_boundary_role', bind);
     expect(binding.isError).toBeUndefined();
-    expect((await run(names.bindBoundaryRole, bind)).isError).toBeUndefined();
+    expect((await run('bind_boundary_role', bind)).isError).toBeUndefined();
     expect(applyModelPatch).toHaveBeenCalledTimes(1);
     const update = {
       relationshipId: model.relationships[0].id,
@@ -98,14 +127,14 @@ describe('shared model tool registry', () => {
       cardinality: { min: 0, max: 'many' },
     };
     await expect(
-      run(names.updateRelationshipCardinality, {
+      run('update_relationship_cardinality', {
         ...update,
         cardinality: { min: 2, max: 1 },
       }),
     ).rejects.toThrow();
     expect(
       (
-        await run(names.updateRelationshipCardinality, {
+        await run('update_relationship_cardinality', {
           ...update,
           relationshipId: 'relation.confirmation.payment-uses-role.external',
         })
@@ -113,14 +142,14 @@ describe('shared model tool registry', () => {
     ).toBe(true);
     expect(
       (
-        await run(names.updateRelationshipCardinality, {
+        await run('update_relationship_cardinality', {
           ...update,
           relationshipId: 'relation.buyer-agent-plays-buyer',
         })
       ).isError,
     ).toBe(true);
     expect(
-      (await run(names.updateRelationshipCardinality, update)).isError,
+      (await run('update_relationship_cardinality', update)).isError,
     ).toBeUndefined();
     expect(
       session.getGraph().getRelationship(update.relationshipId)
@@ -129,21 +158,21 @@ describe('shared model tool registry', () => {
     const role = { evidenceRef: 'confirmation.payment' };
     expect(
       (
-        await run(names.rebindResponsibleRole, {
+        await run('rebind_responsible_role', {
           ...role,
           responsibleRoleRef: 'role.seller',
         })
       ).isError,
     ).toBe(true);
     expect(
-      (await run(names.rebindResponsibleRole, role)).isError,
+      (await run('rebind_responsible_role', role)).isError,
     ).toBeUndefined();
     expect(session.getGraph().getEntity(role.evidenceRef)).not.toHaveProperty(
       'responsibleRoleRef',
     );
     expect(
       (
-        await run(names.expandContextRole, {
+        await run('expand_context_role', {
           contextRoleId: 'role.external',
           newContextId: 'context.carrier',
           contractName: 'Carriage',
@@ -156,12 +185,10 @@ describe('shared model tool registry', () => {
       targetRef: 'confirmation.payment',
     };
     expect(
-      (await run(names.linkCrossContextEvidence, link)).isError,
+      (await run('link_cross_context_evidence', link)).isError,
     ).toBeUndefined();
     const after = session.getDocument();
-    expect((await run(names.linkCrossContextEvidence, link)).isError).toBe(
-      true,
-    );
+    expect((await run('link_cross_context_evidence', link)).isError).toBe(true);
     expect(session.getDocument()).toBe(after);
     for (let i = 0; i < 5; i++) expect(session.undo()).toBe(true);
     expect(session.getDocument()).toEqual(model);
@@ -237,7 +264,7 @@ describe('shared model tool registry', () => {
   it('rejects material metadata in a storming batch before reading or writing', async () => {
     const { tool, loadDocument, applyModelPatch } = setup();
     await expect(
-      tool(names.batchAddEvidence).run({
+      tool('batch_add_evidence_stubs').run({
         evidences: [{ ...payment, sourceSnippet: '示例摘录' }],
       }),
     ).rejects.toThrow();
@@ -277,7 +304,7 @@ describe('shared model tool registry', () => {
     }, '准备上下文');
     const run = async (name: string, input: unknown) =>
       expect((await tool(name).run(input)).isError).toBeUndefined();
-    await run(names.batchAddEvidence, {
+    await run('batch_add_evidence_stubs', {
       evidences: [
         { id: 'rfp.sale', stage: 'rfp', name: 'Inquiry', label: '询价' },
         {
@@ -288,11 +315,11 @@ describe('shared model tool registry', () => {
         },
       ],
     });
-    await run(names.linkProposalToRfp, {
+    await run('link_proposal_to_rfp', {
       proposalRef: 'proposal.sale',
       rfpRef: 'rfp.sale',
     });
-    await run(names.identifySubjectMatter, {
+    await run('identify_subject_matter', {
       evidenceRefs: ['proposal.sale'],
       subjectMatter: {
         mode: 'create',
@@ -302,7 +329,7 @@ describe('shared model tool registry', () => {
         domainContextRef: 'context.catalog',
       },
     });
-    await run(names.bindPartyRole, {
+    await run('bind_party_role', {
       contextRef: 'context.sale',
       partyRole: {
         mode: 'create',
@@ -332,7 +359,7 @@ describe('shared model tool registry', () => {
     const { tool, session, applyModelPatch } = setup();
     const run = async (name: string, input: unknown) =>
       expect((await tool(name).run(input)).isError).toBeUndefined();
-    await run(names.batchAddEvidence, {
+    await run('batch_add_evidence_stubs', {
       evidences: [
         payment,
         {
@@ -347,7 +374,7 @@ describe('shared model tool registry', () => {
       keyDataEntryOf(session.getDocument(), payment.id, attribute);
     expect(entry('receipt_no')?.decisionOwed).toBe(true);
     expect(entry('amount')?.decisionOwed).toBe(true);
-    await run(names.bindKeyDataSource, {
+    await run('bind_key_data_source', {
       evidenceRef: payment.id,
       attribute: 'receipt_no',
       decision: { kind: 'direct', source: { kind: 'result-fact' } },
@@ -356,7 +383,7 @@ describe('shared model tool registry', () => {
       source: 'result-fact',
       decisionOwed: false,
     });
-    await run(names.splitEvidenceToPair, {
+    await run('split_evidence_to_pair', {
       evidenceRef: payment.id,
       request: {
         mode: 'create',
@@ -393,7 +420,7 @@ describe('shared model tool registry', () => {
     });
     expect(session.getDocument()).toBe(beforeProbe);
     expect(applyModelPatch).toHaveBeenCalledTimes(3);
-    await run(names.recordBreachOutcome, {
+    await run('record_breach_outcome', {
       requestRef: 'request.payment',
       condition: '超时后启动退款',
       outcome: {
@@ -410,7 +437,7 @@ describe('shared model tool registry', () => {
         },
       },
     });
-    await run(names.recordBreachOutcome, {
+    await run('record_breach_outcome', {
       requestRef: 'request.refund',
       condition: '退款仍未按约处理',
       outcome: {
@@ -510,7 +537,7 @@ describe('shared model tool registry', () => {
 
   it('does not write a partially invalid batch or overwrite a stale host snapshot', async () => {
     const { tool, session, applyModelPatch } = setup();
-    const refused = await tool(names.batchAddEvidence).run({
+    const refused = await tool('batch_add_evidence_stubs').run({
       evidences: [payment, payment],
     });
     expect(refused.isError).toBe(true);
@@ -522,7 +549,7 @@ describe('shared model tool registry', () => {
       });
       return persist(patch);
     });
-    const rejected = await tool(names.batchAddEvidence).run({
+    const rejected = await tool('batch_add_evidence_stubs').run({
       evidences: [payment],
     });
     expect(rejected.isError).toBe(true);
@@ -572,7 +599,7 @@ it('applies story tools through the host patch and history boundary', async () =
     values: {},
     basedOn: [],
   };
-  await tool(names.createStory).run({
+  await tool('create_story').run({
     story: {
       type: 'story',
       kind: 'primary',
@@ -581,11 +608,11 @@ it('applies story tools through the host patch and history boundary', async () =
       steps: [step],
     },
   });
-  await tool(names.upsertStoryStep).run({
+  await tool('upsert_story_step').run({
     storyId: 'normal',
     step: { ...step, activity: '核对' },
   });
-  await tool(names.forkStory).run({
+  await tool('fork_story').run({
     id: 'review',
     title: '复核',
     forkedFrom: { storyId: 'normal', stepId: 'record' },
@@ -595,10 +622,10 @@ it('applies story tools through the host patch and history boundary', async () =
     'normal',
     'review',
   ]);
-  expect(
-    (await tool(names.deleteStory).run({ storyId: 'normal' })).isError,
-  ).toBe(true);
-  await tool(names.deleteStory).run({ storyId: 'review' });
+  expect((await tool('delete_story').run({ storyId: 'normal' })).isError).toBe(
+    true,
+  );
+  await tool('delete_story').run({ storyId: 'review' });
   expect(session.getDocument().stories[0].steps[0].activity).toBe('核对');
   expect(session.undo()).toBe(true);
   expect(session.getDocument().stories).toHaveLength(2);

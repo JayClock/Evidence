@@ -106,7 +106,7 @@ export const useLiveModelBridge = (
           before,
           after: session.getDocument(),
           rationale: next.rationale,
-          commands: next.commands,
+          commands: [next.operator],
           focusNodeId: next.focusNodeId,
         });
       }

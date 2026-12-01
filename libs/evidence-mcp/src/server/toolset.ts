@@ -164,20 +164,14 @@ export const createEvidenceTools = (
       };
     },
   }),
-  ...createModelTools({
-    loadDocument: async () =>
-      (await client.getDomainModel({ includeRules: true })).document,
-    applyModelPatch: async (patch) => {
-      const result = await client.applyModelPatch(patch);
-      return result.success
-        ? { ...result, success: true as const }
-        : {
-            ...result,
-            success: false as const,
-            error: result.error ?? '模型补丁被拒绝。',
-          };
+  ...createModelTools(
+    {
+      loadDocument: async () =>
+        (await client.getDomainModel({ includeRules: true })).document,
+      applyModelPatch: (patch) => client.applyModelPatch(patch),
     },
-  }).map(
+    'mcp',
+  ).map(
     (tool): EvidenceTool => ({
       name: tool.name,
       title: tool.label,

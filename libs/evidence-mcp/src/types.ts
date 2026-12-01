@@ -1,8 +1,9 @@
-import type { ModelSelection } from '@evidence-poc/evidence-model-core';
 import type {
-  DomainModelDocument,
-  JsonPatchOperation,
-} from '@evidence-poc/evidence-schema';
+  ModelPatchRequest,
+  ModelPatchResult,
+  ModelSelection,
+} from '@evidence-poc/evidence-model-core';
+import type { DomainModelDocument } from '@evidence-poc/evidence-schema';
 
 /** Stable failure reasons a bridge call can report. */
 export type EvidenceMcpErrorCode =
@@ -98,19 +99,13 @@ export interface McpScreenshot {
   data: string;
 }
 
-export interface McpPatchInput {
-  rationale: string;
-  patches: readonly JsonPatchOperation[];
-}
+export type McpPatchInput = ModelPatchRequest;
 
-export interface McpPatchResult {
-  success: boolean;
-  appliedCommands: readonly string[];
+export type McpPatchResult = ModelPatchResult & {
   revision: number;
   undoable: boolean;
   diagnostics: readonly McpSensorIssue[];
-  error?: string;
-}
+};
 
 /** The services a model splits into, and what crosses their boundaries. */
 export interface McpDeliveryTopology {

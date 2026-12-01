@@ -9,10 +9,9 @@ import {
 import {
   createDomainGraph,
   primaryNodeIdOf,
-  prepareModelPatchBatch,
+  prepareCommittedTransaction,
   type ModelSelection,
 } from '@evidence-poc/evidence-model-core';
-import { ModelPatchRequestSchema } from '@evidence-poc/evidence-schema';
 import { validateLiveDeliveryInput } from './deliveryProjection';
 import path from 'node:path';
 
@@ -158,19 +157,18 @@ export const createAgentRuntime = ({
     if (!live)
       return { success: false, error: '当前画布尚未同步，未提交模型变更。' };
     try {
-      const { rationale, patches } = ModelPatchRequestSchema.parse(request);
-      const commands = patches.map(({ op }) => op);
-      const prepared = prepareModelPatchBatch(live.document, patches);
-      if (prepared.patches.length === 0)
-        return { success: true, appliedCommands: [] };
+      const prepared = prepareCommittedTransaction(
+        live.document,
+        request,
+        'agent',
+      );
+      if (!prepared.transaction)
+        return { success: true, appliedCommands: [], createdIds: [] };
       const transaction: PatchTransaction = {
+        ...prepared.transaction,
         id: randomUUID(),
         baseRevision: live.revision,
         revision: live.revision + 1,
-        rationale,
-        commands,
-        patches: prepared.patches,
-        inversePatches: prepared.inversePatches,
         ...(activeTurn.focusNodeId !== null
           ? { focusNodeId: activeTurn.focusNodeId }
           : {}),
@@ -188,7 +186,11 @@ export const createAgentRuntime = ({
       } catch {
         /* replay on prompt settlement */
       }
-      return { success: true, appliedCommands: commands };
+      return {
+        success: true,
+        appliedCommands: [transaction.operator],
+        createdIds: transaction.createdIds,
+      };
     } catch (error) {
       return {
         success: false,

@@ -56,13 +56,16 @@ const client = (): EvidenceMcpAppClient => ({
     mimeType: 'image/png' as const,
     data: 'ZmFrZQ==',
   })),
-  applyModelPatch: vi.fn(async () => ({
-    success: true,
-    appliedCommands: ['update-attribute'],
-    revision: 4,
-    undoable: true,
-    diagnostics: [],
-  })),
+  applyModelPatch: vi.fn<EvidenceMcpAppClient['applyModelPatch']>(
+    async (patch) => ({
+      success: true,
+      appliedCommands: [patch.operator],
+      createdIds: [],
+      revision: 4,
+      undoable: true,
+      diagnostics: [],
+    }),
+  ),
   runStageGate: vi.fn(async () => ({
     passed: false,
     exitCode: 1,
@@ -148,7 +151,7 @@ describe('createEvidenceMcpServer', () => {
       { ...pair, extra: true },
     ]) {
       const result = await mcp.callTool({
-        name: TOOL_NAMES.splitEvidenceToPair,
+        name: 'split_evidence_to_pair',
         arguments: input,
       });
       expect(result.isError).toBe(true);

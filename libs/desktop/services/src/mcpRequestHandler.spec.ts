@@ -101,6 +101,7 @@ describe('createMcpRequestHandler', () => {
     await handler({
       method: 'apply_model_patch',
       patch: {
+        operator: 'apply_model_patch',
         rationale: '补充来源',
         patches: [
           { op: 'replace', path: '/entities/0/label', value: 'updated' },

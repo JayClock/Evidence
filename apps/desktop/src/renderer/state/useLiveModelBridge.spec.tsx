@@ -69,11 +69,13 @@ it('replays a missed commit at settlement, deduplicates broadcasts, and interlea
     expect(session.undo()).toBe(false);
     api.agentMock.emitPatch = () => undefined;
     const first = api.agentMock.commitPatch({
+      operator: 'apply_model_patch',
       rationale: 'first',
       patches: [{ op: 'replace', path: '/manifest/name', value: 'agent 1' }],
     });
     api.agentMock.emitPatch = publish;
     const second = api.agentMock.commitPatch({
+      operator: 'apply_model_patch',
       rationale: 'second',
       patches: [{ op: 'replace', path: '/manifest/name', value: 'agent 2' }],
     });

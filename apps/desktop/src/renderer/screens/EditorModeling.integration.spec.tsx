@@ -200,6 +200,7 @@ describe('Editor modeling and patch review', () => {
       if (input.text === '请补记复核通知') {
         api.agentMock.commitPatch(
           {
+            operator: 'apply_model_patch',
             rationale: '补记复核通知',
             patches: [
               {
@@ -282,7 +283,7 @@ describe('Editor modeling and patch review', () => {
       const { patches } = createModelPatch(document, build);
       act(() =>
         api.agentMock.commitPatch(
-          { rationale: requestId, patches },
+          { operator: 'apply_model_patch', rationale: requestId, patches },
           focusNodeId,
         ),
       );

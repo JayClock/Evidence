@@ -190,6 +190,7 @@ describe('EditorScreen', () => {
         requestId: 'remove-flow',
         method: 'apply_model_patch',
         payload: {
+          operator: 'apply_model_patch',
           rationale: '删除示例业务流',
           patches: [{ op: 'remove', path: '/stories/0' }],
         },
@@ -1124,6 +1125,7 @@ describe('EditorScreen sensors', () => {
     chooseOption(screen.getByLabelText('聚焦范围'), /商品采购/);
     act(() =>
       api.agentMock.commitPatch({
+        operator: 'apply_model_patch',
         rationale: '新增审计员参与方',
         patches: [
           {
@@ -1168,6 +1170,7 @@ describe('EditorScreen sensors', () => {
 
     act(() =>
       api.agentMock.commitPatch({
+        operator: 'apply_model_patch',
         rationale: '新增审计员参与方',
         patches: [
           {

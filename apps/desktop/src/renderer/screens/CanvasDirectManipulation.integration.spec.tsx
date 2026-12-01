@@ -209,7 +209,11 @@ describe('direct manipulation in the desktop editor', () => {
         linkProposalToRfpMutator(draft, { proposalRef, rfpRef }),
       );
       act(() => {
-        api.agentMock.commitPatch({ rationale: '报价回应询价条款', patches });
+        api.agentMock.commitPatch({
+          operator: 'apply_model_patch',
+          rationale: '报价回应询价条款',
+          patches,
+        });
       });
       for (const id of [proposalRef, rfpRef])
         expect(
