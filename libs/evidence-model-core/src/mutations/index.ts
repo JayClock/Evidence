@@ -8,5 +8,6 @@ export * from './fulfillmentMutations.js';
 export * from './fulfillmentPairMutations.js';
 export * from './operators.js';
 export * from './evidenceGrowth.js';
+export * from './fieldSource.js';
 export * from './businessBindings.js';
 export * from './storyMutations.js';

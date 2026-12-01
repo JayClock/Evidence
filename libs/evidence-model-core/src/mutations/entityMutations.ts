@@ -213,36 +213,41 @@ export const entityReferences = (
   return references;
 };
 
-export const deleteEntityMutator = (
+/** Check all surviving references before deleting any member of the selection. */
+export const deleteEntitiesMutator = (
   draft: DomainModelDocument,
-  entityId: string,
+  entityIds: readonly string[],
   options: DeleteEntityOptions = {},
 ): boolean => {
-  requireEntity(draft, entityId);
-  const references = entityReferences(draft, entityId);
+  const ids = new Set(entityIds);
+  if (!ids.size) return false;
+  for (const id of ids) requireEntity(draft, id);
+  const survivors = draft.entities.filter((entity) => !ids.has(entity.id));
+  const retained = { ...draft, entities: survivors };
+  const references = [...ids].flatMap((id) => entityReferences(retained, id));
   const remaining = options.cascade
     ? references.filter((reference) => !reference.removable)
     : references;
   if (remaining.length > 0) {
     fail(
       'entity.referenced',
-      `entity '${entityId}' is still referenced.`,
-      remaining.map((reference) => reference.description),
+      `entity '${[...ids].join("', '")}' is still referenced.`,
+      [...new Set(remaining.map((reference) => reference.description))],
     );
   }
   const removedIds = new Set(references.map((reference) => reference.id));
-  draft.entities.splice(
-    draft.entities.findIndex((entity) => entity.id === entityId),
-    1,
-  );
+  draft.entities = survivors;
   if (references.length > 0) {
     draft.relationships = draft.relationships.filter(
       (relationship) => !removedIds.has(relationship.id),
     );
     // Clear derivation owners as well as the rules that referenced the entity.
     for (const entity of draft.entities) {
-      if ('rootRefs' in entity && entity.rootRefs?.includes(entityId)) {
-        entity.rootRefs = entity.rootRefs.filter((ref) => ref !== entityId);
+      if (
+        'rootRefs' in entity &&
+        entity.rootRefs?.some((ref) => ids.has(ref))
+      ) {
+        entity.rootRefs = entity.rootRefs.filter((ref) => !ids.has(ref));
       }
       for (const attribute of entity.attributes ?? []) {
         if (
@@ -256,6 +261,12 @@ export const deleteEntityMutator = (
   }
   return true;
 };
+
+export const deleteEntityMutator = (
+  draft: DomainModelDocument,
+  entityId: string,
+  options?: DeleteEntityOptions,
+) => deleteEntitiesMutator(draft, [entityId], options);
 
 export const replaceContextRootsMutator = (
   draft: DomainModelDocument,

@@ -34,6 +34,7 @@ export type MutationErrorCode =
   | 'rule.duplicate'
   | 'rule.referenced'
   | 'rule.context'
+  | 'derivation.lineage'
   | 'derivation.alreadyBound';
 
 export class ModelMutationError extends Error {

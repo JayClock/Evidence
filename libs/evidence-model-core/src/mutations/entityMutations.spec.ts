@@ -11,6 +11,7 @@ import {
   createContractMutator,
   createEntityMutator,
   deleteEntityMutator,
+  deleteEntitiesMutator,
   ModelMutationError,
   replaceContextRootsMutator,
   updateEntityMutator,
@@ -446,6 +447,26 @@ describe('updateEntityMutator', () => {
 });
 
 describe('deleteEntityMutator', () => {
+  it('checks references outside a multi-selection and deletes the selected objects in either order', () => {
+    const document = base();
+    const ids = ['role.seller', 'request.payment', 'contract.procurement'];
+    const remove = (ids: string[]) =>
+      runMutation(document, (draft) =>
+        deleteEntitiesMutator(draft, ids, { cascade: true }),
+      );
+    const blocked = expectCode(
+      () => remove(ids.slice(0, 2)),
+      'entity.referenced',
+    );
+    expect(blocked.details).toContain("entity 'contract.procurement' roleRefs");
+    const forward = remove(ids);
+    expect(
+      forward.document.entities.filter((entity) => ids.includes(entity.id)),
+    ).toEqual([]);
+    expect(remove([...ids].reverse()).document).toEqual(forward.document);
+    expect(forward.undo()).toEqual(document);
+  });
+
   it('deletes an unreferenced entity and restores it on undo', () => {
     const document = base();
 
