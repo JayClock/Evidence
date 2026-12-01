@@ -3,6 +3,7 @@ import type { ImperativePanelHandle } from 'react-resizable-panels';
 import type { CameraFollowMode } from '@evidence-poc/evidence-canvas-interaction';
 import type { StoryView } from '@evidence-poc/desktop-feature-story';
 import {
+  type CanvasArchitectureOverlayMode,
   type CanvasViewMode,
   type CanvasViewportMemory,
 } from '@evidence-poc/desktop-feature-canvas';
@@ -11,7 +12,8 @@ import { useWorkspaceViewMode } from '../../state/useWorkspaceViewMode';
 
 export const useEditorSurfaces = () => {
   const [density, setDensity] = useState<CanvasViewMode>('simplified');
-  const [apiOverlay, setApiOverlay] = useState(false);
+  const [architectureOverlay, setArchitectureOverlay] =
+    useState<CanvasArchitectureOverlayMode>('none');
   const [selectedScope, setSelectedScope] = useState<string | null>(null);
   const [selectedFlowId, setSelectedFlowId] = useState<string | null>(null);
   const [activeFlowStep, setActiveFlowStep] = useState<number | null>(null);
@@ -87,8 +89,8 @@ export const useEditorSurfaces = () => {
   return {
     viewMode,
     setDensity,
-    apiOverlay,
-    setApiOverlay,
+    architectureOverlay,
+    setArchitectureOverlay,
     selectedScope,
     setSelectedScope,
     selectedFlowId,

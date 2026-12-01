@@ -19,7 +19,6 @@ import {
 import path from 'node:path';
 
 import {
-  allowedCallerRoleRefs,
   bindStoryFlowsToRoutes,
   deliveryFilesOf,
   reviewExamplesOf,
@@ -226,14 +225,5 @@ export const livePreviewOf = async (
         ...(breachBranch ? { breachBranch } : {}),
       }),
     ),
-    bindings: routes.map((route) => ({
-      id: route.id,
-      entityRef: route.entityRef,
-      method: route.method,
-      path: route.path,
-      roleRefs: allowedCallerRoleRefs(route),
-      exposure: route.exposure,
-      fields: route.outputFields,
-    })),
   };
 };

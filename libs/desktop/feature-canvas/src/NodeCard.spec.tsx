@@ -6,7 +6,7 @@ import {
 } from '@evidence-poc/evidence-canvas-interaction';
 import { createDomainGraph } from '@evidence-poc/evidence-model-core';
 import { createDesktopFixture } from '@evidence-poc/desktop-testing';
-import { LiveApiProvider, type LiveRouteBinding } from './LiveApiContext';
+import { ArchitectureOverlayProvider } from './ArchitectureOverlayContext';
 import { NodeCard } from './NodeCard';
 import { CATEGORY_TOKENS, entityShape } from './colors';
 import { summarizeCards } from './cardSummary';
@@ -372,11 +372,11 @@ describe('NodeCard modes', () => {
     ).toHaveTextContent('日罚息');
   });
 
-  it('shows route details only on a detailed card with its interface overlay enabled', () => {
+  it('shows the route list, exposure, stale state and the wait point on the elasticity layer', () => {
     const document = createDesktopFixture();
-    const node = computeFulfillmentLayout(
-      createDomainGraph(document),
-    ).nodeById.get('evidence.request')!;
+    const graph = createDomainGraph(document);
+    const node =
+      computeFulfillmentLayout(graph).nodeById.get('evidence.request')!;
     const props = {
       node,
       selected: false,
@@ -386,47 +386,80 @@ describe('NodeCard modes', () => {
       summary: summarizeCards(document).get(node.nodeId)!,
       onSelect: vi.fn(),
     };
-    const analysis = { bindings: [] as LiveRouteBinding[] };
-    analysis.bindings = [
+    const routes = [
       {
-        id: 'route.request',
         entityRef: node.nodeId,
         method: 'POST',
         path: '/test/request',
-        roleRefs: [],
         exposure: 'internal',
-        fields: [],
       },
-    ];
+      {
+        entityRef: node.nodeId,
+        method: 'GET',
+        path: '/test/request/{id}',
+        exposure: 'external',
+      },
+    ] as const;
     const { rerender } = render(
-      <LiveApiProvider analysis={analysis} stale={false}>
+      <ArchitectureOverlayProvider
+        graph={graph}
+        mode="elasticity"
+        routes={routes}
+      >
         <NodeCard {...props} />
-      </LiveApiProvider>,
+      </ArchitectureOverlayProvider>,
     );
-    expect(screen.getByText('内部 · POST /test/request')).toBeInTheDocument();
+    expect(screen.getByRole('list', { name: '关联接口' })).toHaveTextContent(
+      '内部 · POST /test/request',
+    );
+    expect(screen.getByText('对外 · GET /test/request/{id}')).toBeVisible();
+    expect(screen.getByText('异步等待')).toBeVisible();
     rerender(
-      <LiveApiProvider analysis={analysis} stale={false}>
+      <ArchitectureOverlayProvider
+        graph={graph}
+        mode="elasticity"
+        routes={routes}
+      >
         <NodeCard {...props} viewMode="simplified" />
-      </LiveApiProvider>,
+      </ArchitectureOverlayProvider>,
+    );
+    const compactRoute = screen.getByText(
+      '内部 · POST /test/request',
+    ).parentElement;
+    expect(compactRoute).toHaveAttribute('data-architecture-routes', 'compact');
+    expect(compactRoute).toHaveAttribute(
+      'title',
+      expect.stringContaining('对外 · GET /test/request/{id}'),
+    );
+    expect(compactRoute).toHaveTextContent('+1');
+    rerender(
+      <ArchitectureOverlayProvider
+        graph={graph}
+        mode="elasticity"
+        routes={routes}
+        suspended
+      >
+        <NodeCard {...props} />
+      </ArchitectureOverlayProvider>,
     );
     expect(screen.queryByText(/POST|接口|API/)).toBeNull();
+    expect(screen.queryByText('异步等待')).toBeNull();
     rerender(
-      <LiveApiProvider active={false} analysis={analysis} stale={false}>
-        <NodeCard {...props} />
-      </LiveApiProvider>,
+      <ArchitectureOverlayProvider
+        graph={graph}
+        mode="elasticity"
+        routes={routes}
+        stale
+      >
+        <NodeCard {...props} viewMode="expanded" />
+      </ArchitectureOverlayProvider>,
     );
-    expect(screen.queryByText(/POST|接口|API/)).toBeNull();
+    expect(screen.getByText('API 待刷新')).toBeVisible();
+    expect(screen.getByText('对外 · GET /test/request/{id}')).toBeVisible();
     rerender(
-      <LiveApiProvider analysis={analysis} stale={true}>
+      <ArchitectureOverlayProvider graph={graph} mode="elasticity">
         <NodeCard {...props} />
-      </LiveApiProvider>,
-    );
-    expect(screen.getByText('API 待刷新')).toBeInTheDocument();
-    expect(screen.queryByText('内部 · POST /test/request')).toBeNull();
-    rerender(
-      <LiveApiProvider analysis={{ bindings: [] }} stale={false}>
-        <NodeCard {...props} />
-      </LiveApiProvider>,
+      </ArchitectureOverlayProvider>,
     );
     expect(screen.getByText('暂未关联接口')).toBeInTheDocument();
   });

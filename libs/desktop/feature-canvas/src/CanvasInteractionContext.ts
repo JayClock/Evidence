@@ -26,6 +26,7 @@ export interface CanvasInteraction {
   onInspect?: () => void;
   focusedContractId?: string;
   placeholders?: CollapsedContextProjection['placeholders'];
+  edgeOrigins?: CollapsedContextProjection['edgeOrigins'];
   unboundContextRoles?: ReadonlySet<string>;
   onFoldContext?: (contextId: string, collapsed: boolean) => void;
   onSelectNode: (nodeId: string, additive: boolean) => void;

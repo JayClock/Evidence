@@ -51,7 +51,6 @@ export const liveDeliveryPreview = (
     modelDigest: 'sha256:current',
   },
   issues: [],
-  bindings: [],
   contractFlows: [],
   storyFlows: [],
   reviewRoutes: [],

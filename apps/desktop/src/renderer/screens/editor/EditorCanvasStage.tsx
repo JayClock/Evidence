@@ -6,7 +6,11 @@ import {
   EvidenceAgentThread,
   InlinePatchCard,
 } from '@evidence-poc/desktop-feature-agent';
-import { CanvasViewport } from '@evidence-poc/desktop-feature-canvas';
+import {
+  ArchitectureOverlayProvider,
+  CanvasViewport,
+} from '@evidence-poc/desktop-feature-canvas';
+import type { DeliveryHubController } from '@evidence-poc/desktop-feature-delivery';
 import type { EditorSessionState } from '../../state/useEditorSession';
 import type { EditorSurfaces } from './useEditorSurfaces';
 import type { EditorModeling } from './useEditorModeling';
@@ -21,6 +25,7 @@ export const EditorCanvasStage = ({
   modeling,
   playback,
   diagnostics,
+  delivery,
   quickMutate,
   problemsPanel,
 }: {
@@ -30,6 +35,7 @@ export const EditorCanvasStage = ({
   modeling: EditorModeling;
   playback: EditorPlayback;
   diagnostics: DiagnosticIndex;
+  delivery: Pick<DeliveryHubController, 'analysis' | 'stale'>;
   quickMutate?: CanvasQuickMutatorActions;
   problemsPanel: ReactNode;
 }) => {
@@ -38,6 +44,8 @@ export const EditorCanvasStage = ({
     canvasStageRef,
     canvasMemory,
     viewMode,
+    architectureOverlay,
+    setArchitectureOverlay,
     selectedScope,
     setDensity,
     setDetailContext,
@@ -46,6 +54,7 @@ export const EditorCanvasStage = ({
     changeScope,
     scope,
     focusIssue,
+    focusEdge,
     focusRequest,
     zoomCommand,
     foldContext,
@@ -112,101 +121,112 @@ export const EditorCanvasStage = ({
         </div>
       ) : null}
       <div className="relative min-h-0 flex-1">
-        <CanvasViewport
+        <ArchitectureOverlayProvider
           graph={state.graph}
-          layout={state.canvas.layout}
-          projection={state.canvas.projection}
-          focusedContractId={focusedContractId}
-          onFoldContext={foldContext}
-          onQuickMutate={quickMutate}
-          onDispatchIntent={dispatchIntent}
-          onViewLedger={() => surfaces.workspaceView.setSurface('ledger')}
-          onInspect={() => {
-            surfaces.expandRightRail();
-            surfaces.setStoryTab('inspector');
-          }}
-          document={state.document}
-          viewMode={viewMode}
-          selection={state.selection}
-          playback={playback.controls}
-          flowHighlight={navigation.flowHighlight}
-          activeFlowStep={surfaces.activeFlowStep}
-          previewFlowStep={surfaces.previewFlowStep}
-          onSelectFlowStep={playback.chooseStep}
-          onPreviewFlowStep={surfaces.setPreviewFlowStep}
-          onClearFlow={surfaces.clearFlow}
-          focusRequest={focusRequest}
-          zoomCommand={zoomCommand}
-          viewportMemory={canvasMemory}
-          frameRequest={stormingFrame}
-          onFrameComplete={clearStormingFrame}
-          hud={(controls) => (
-            <CanvasFloatingHud
-              {...controls}
-              density={viewMode}
-              apiOverlay={surfaces.apiOverlay}
-              onToggleApiOverlay={() =>
-                surfaces.setApiOverlay((active) => !active)
-              }
-              onDensityChange={(mode) => {
-                setDetailContext(null);
-                setDensity(mode);
-              }}
-              hasSelection={state.selection.kind !== 'none'}
-              onClearSelection={() => state.session.clearSelection()}
-            />
-          )}
-          diagnostics={diagnostics}
-          storming={{
-            open: stormingOpen,
-            focusToken: stormingFocus,
-            busy: stormingBusy,
-            blocked:
-              patchReview.review !== null || (agent.running && !stormingBusy),
-            error: stormingError,
-            aiConfigured: ai?.aiConfigured,
-            onConfigureAi: ai?.openSettings,
-            onClose: closeStorming,
-            onStorm: submitStorming,
-            onStop: () => void agent.stop(),
-          }}
-          inquiry={{
-            open: inquiryFocus !== null,
-            onClose: closeInquiry,
-            content: inquiryFocus && (
-              <EvidenceAgentThread
-                focus={inquiryFocus}
-                conversation={agent}
-                reviewPending={patchReview.review !== null}
-                aiConfigured={ai?.aiConfigured}
-                onConfigureAi={ai?.openSettings}
-              />
-            ),
-          }}
-          onOpenIssues={(issues) => {
-            if (issues[0] === undefined) return;
-            layout.openProblemsWithIssue(issues[0].issueId);
-            focusIssue(issues[0]);
-          }}
-          overlay={patchReview.review?.overlay ?? null}
-          scope={scope}
-          scopeGroups={state.layout.contextGroups}
-          onScopeChange={changeScope}
-          onUserZoom={(zoom) => {
-            if (selectedScope === null) return;
-            const context = state.graph.getEntity(selectedScope);
-            if (!isContextEntity(context) || context.kind !== 'domain') return;
-            if (zoom > 0.85) setDetailContext(selectedScope);
-            else if (zoom < 0.8) setDetailContext(null);
-          }}
-          onSelectNode={(id, additive) =>
-            additive
-              ? state.session.toggleSelectNode(id)
-              : state.session.select(id)
+          mode={architectureOverlay}
+          suspended={
+            navigation.flowHighlight !== null || patchReview.review !== null
           }
-          onSelectEdge={state.session.selectEdge}
-          onClearSelection={() => state.session.clearSelection()}
-        />
+          stale={delivery.stale}
+          topology={delivery.analysis?.preview}
+          routes={delivery.analysis?.reviewRoutes}
+        >
+          <CanvasViewport
+            graph={state.graph}
+            layout={state.canvas.layout}
+            projection={state.canvas.projection}
+            focusedContractId={focusedContractId}
+            onFoldContext={foldContext}
+            onQuickMutate={quickMutate}
+            onDispatchIntent={dispatchIntent}
+            onViewLedger={() => surfaces.workspaceView.setSurface('ledger')}
+            onInspect={() => {
+              surfaces.expandRightRail();
+              surfaces.setStoryTab('inspector');
+            }}
+            document={state.document}
+            viewMode={viewMode}
+            selection={state.selection}
+            playback={playback.controls}
+            flowHighlight={navigation.flowHighlight}
+            activeFlowStep={surfaces.activeFlowStep}
+            previewFlowStep={surfaces.previewFlowStep}
+            onSelectFlowStep={playback.chooseStep}
+            onPreviewFlowStep={surfaces.setPreviewFlowStep}
+            onClearFlow={surfaces.clearFlow}
+            focusRequest={focusRequest}
+            zoomCommand={zoomCommand}
+            viewportMemory={canvasMemory}
+            frameRequest={stormingFrame}
+            onFrameComplete={clearStormingFrame}
+            hud={(controls) => (
+              <CanvasFloatingHud
+                {...controls}
+                density={viewMode}
+                architectureOverlay={architectureOverlay}
+                onArchitectureOverlayChange={setArchitectureOverlay}
+                onDensityChange={(mode) => {
+                  setDetailContext(null);
+                  setDensity(mode);
+                }}
+                hasSelection={state.selection.kind !== 'none'}
+                onClearSelection={() => state.session.clearSelection()}
+              />
+            )}
+            diagnostics={diagnostics}
+            storming={{
+              open: stormingOpen,
+              focusToken: stormingFocus,
+              busy: stormingBusy,
+              blocked:
+                patchReview.review !== null || (agent.running && !stormingBusy),
+              error: stormingError,
+              aiConfigured: ai?.aiConfigured,
+              onConfigureAi: ai?.openSettings,
+              onClose: closeStorming,
+              onStorm: submitStorming,
+              onStop: () => void agent.stop(),
+            }}
+            inquiry={{
+              open: inquiryFocus !== null,
+              onClose: closeInquiry,
+              content: inquiryFocus && (
+                <EvidenceAgentThread
+                  focus={inquiryFocus}
+                  conversation={agent}
+                  reviewPending={patchReview.review !== null}
+                  aiConfigured={ai?.aiConfigured}
+                  onConfigureAi={ai?.openSettings}
+                />
+              ),
+            }}
+            onOpenIssues={(issues) => {
+              if (issues[0] === undefined) return;
+              layout.openProblemsWithIssue(issues[0].issueId);
+              focusIssue(issues[0]);
+            }}
+            overlay={patchReview.review?.overlay ?? null}
+            scope={scope}
+            scopeGroups={state.layout.contextGroups}
+            onScopeChange={changeScope}
+            onUserZoom={(zoom) => {
+              if (selectedScope === null) return;
+              const context = state.graph.getEntity(selectedScope);
+              if (!isContextEntity(context) || context.kind !== 'domain')
+                return;
+              if (zoom > 0.85) setDetailContext(selectedScope);
+              else if (zoom < 0.8) setDetailContext(null);
+            }}
+            onSelectNode={(id, additive) =>
+              additive
+                ? state.session.toggleSelectNode(id)
+                : state.session.select(id)
+            }
+            onSelectEdge={state.session.selectEdge}
+            onFocusArchitectureEdge={focusEdge}
+            onClearSelection={() => state.session.clearSelection()}
+          />
+        </ArchitectureOverlayProvider>
         {problemsPanel}
       </div>
       {patchReview.review && (

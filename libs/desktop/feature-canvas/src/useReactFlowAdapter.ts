@@ -4,11 +4,13 @@ import type {
   CanvasViewMode,
   ContextScope,
   DomainGraphLayout,
+  ElasticityOverlaySnapshot,
   FlowEdgeOverlay,
   FlowHighlightResult,
   FlowNodeOverlay,
   LayoutEdge,
   LayoutNode,
+  Point,
 } from '@evidence-poc/evidence-canvas-interaction';
 import {
   primaryNodeIdOf,
@@ -327,6 +329,91 @@ export const convertLayoutToReactFlow = ({
 
   return { nodes, edges };
 };
+
+/** View-only edges reuse routes already placed by the canonical layout. */
+export function projectElasticityEdges(
+  layout: DomainGraphLayout,
+  snapshot: ElasticityOverlaySnapshot,
+  scope: ContextScope | null,
+  hoveredEdgeId: string | null,
+): CanvasFlowEdge[] {
+  const edges: CanvasFlowEdge[] = [];
+  const visible = (ref: string) =>
+    scope === null || scope.nodeIds.has(ref) || scope.contextIds.has(ref);
+  const append = (
+    id: string,
+    source: string,
+    target: string,
+    points: readonly Point[],
+    crossContext: boolean,
+  ) => {
+    const marker = snapshot.edges.get(id);
+    const startPoint = points[0];
+    const endPoint = points.at(-1);
+    if (
+      !marker ||
+      !visible(source) ||
+      !visible(target) ||
+      !startPoint ||
+      !endPoint
+    )
+      return;
+    edges.push({
+      id,
+      type: 'fulfillmentEdge',
+      source,
+      target,
+      sourceHandle: 'source',
+      targetHandle: 'target',
+      selectable: false,
+      focusable: false,
+      zIndex: 2,
+      data: {
+        edge: {
+          relationshipId: id,
+          sourceRef: source,
+          targetRef: target,
+          kind: 'references',
+          label: marker.badge,
+          points,
+          route: { startPoint, bendPoints: points.slice(1, -1), endPoint },
+          crossContext,
+          dashed: true,
+          arrow: false,
+        },
+        label: marker.badge,
+        modeled: false,
+        highlighted: false,
+        hovered: hoveredEdgeId === id,
+        dimmed: false,
+        outOfScope: false,
+        selected: false,
+        isCrossContext: crossContext,
+        canRoleify: false,
+        canSetCardinality: false,
+        stepMuted: false,
+        hoverRole: null,
+        cardinality: {},
+        diagnosticSeverity: null,
+      },
+    });
+  };
+  for (const {
+    relationshipId,
+    sourceRef,
+    targetRef,
+    points,
+  } of layout.architectureEdges)
+    append(relationshipId, sourceRef, targetRef, points, true);
+  for (const {
+    id,
+    requestId,
+    confirmationId,
+    points,
+  } of layout.fulfillmentPairs)
+    append(id, requestId, confirmationId, points, false);
+  return edges;
+}
 
 /**
  * The two anchors an edge can attach to.

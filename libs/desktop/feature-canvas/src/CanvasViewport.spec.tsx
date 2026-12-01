@@ -7,6 +7,7 @@ import {
   render,
   screen,
   waitFor,
+  within,
 } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { getViewportForBounds } from '@xyflow/react';
@@ -16,6 +17,7 @@ import {
   computeContextScope,
   computeFlowHighlight,
   computeFulfillmentLayout,
+  type CanvasArchitectureOverlayMode,
 } from '@evidence-poc/evidence-canvas-interaction';
 import {
   createDomainGraph,
@@ -23,9 +25,13 @@ import {
   executeOperator,
   resolveStorySteps,
 } from '@evidence-poc/evidence-model-core';
-import { createDesktopFixture } from '@evidence-poc/desktop-testing';
+import {
+  createDesktopArchitectureFixture,
+  createDesktopFixture,
+} from '@evidence-poc/desktop-testing';
 import { createDesktopStoryFixture } from '@evidence-poc/desktop-testing/story';
 import { CanvasViewport } from './CanvasViewport';
+import { ArchitectureOverlayProvider } from './ArchitectureOverlayContext';
 import { EDGE_STYLES } from './colors';
 import { createDiagnosticIndex } from './diagnosticIndex';
 import {
@@ -149,6 +155,99 @@ afterEach(() => {
 });
 
 describe('CanvasViewport', () => {
+  it('paints in place and selects exposed coupling for the first intent action', () => {
+    const document = createDesktopArchitectureFixture();
+    const graph = createDomainGraph(document);
+    const layout = computeFulfillmentLayout(graph, 'standard');
+    const applyOperator = vi.fn();
+    const quick = {
+      applyOperator,
+      renameEntity: vi.fn(),
+      renameRelationship: vi.fn(),
+      updateCardinality: vi.fn(),
+      rebindResponsibleRole: vi.fn(),
+      expandContextRole: vi.fn(),
+      deleteSelection: vi.fn(),
+      bindKeyDataSource: vi.fn(),
+    };
+    const Harness = ({
+      mode,
+      suspended,
+    }: {
+      mode: CanvasArchitectureOverlayMode;
+      suspended?: boolean;
+    }) => {
+      const [session] = useState(() => createModelSession({ document }));
+      const selection = useSyncExternalStore(
+        session.subscribe,
+        session.getSelection,
+      );
+      return (
+        <ArchitectureOverlayProvider
+          graph={graph}
+          mode={mode}
+          suspended={suspended}
+        >
+          <CanvasViewport
+            document={document}
+            graph={graph}
+            layout={layout}
+            selection={selection}
+            viewMode="standard"
+            focusRequest={null}
+            zoomCommand={null}
+            onSelectNode={session.select}
+            onSelectEdge={session.selectEdge}
+            onClearSelection={session.clearSelection}
+            onQuickMutate={quick}
+          />
+        </ArchitectureOverlayProvider>
+      );
+    };
+    const { container, rerender } = render(<Harness mode="none" />);
+    const geometry = () => [
+      ...[...container.querySelectorAll<HTMLElement>('.react-flow__node')].map(
+        (node) => node.style.transform,
+      ),
+      ...[...container.querySelectorAll('[data-edge-line]')].map((edge) =>
+        edge.getAttribute('points'),
+      ),
+    ];
+    const original = geometry();
+    expect(original.length).toBeGreaterThan(layout.nodes.length);
+    rerender(<Harness mode="elasticity" />);
+    expect(geometry()).toEqual(original);
+    expect(
+      screen.getByText('异步履约窗口', { selector: 'text' }),
+    ).toBeVisible();
+    rerender(<Harness mode="evolution" />);
+    expect(geometry()).toEqual(original);
+    const warning = screen.getByRole('button', {
+      name: /引用承运回执 1.*未隔离直连/,
+    });
+    fireEvent.click(within(warning).getByText('未隔离直连'));
+    expect(warning).toHaveAttribute('aria-pressed', 'true');
+    const actions = within(screen.getByRole('region', { name: '选区意图' }));
+    const roleify = actions.getByRole('button', { name: '角色化并反转依赖' });
+    expect(actions.getAllByRole('button')[0]).toBe(roleify);
+    expect(roleify).toHaveClass('bg-primary');
+    fireEvent.click(roleify);
+    expect(applyOperator).toHaveBeenCalledWith({
+      operator: 'roleify_and_invert_dependency',
+      input: {
+        targetConfirmationRef: 'evidence.confirmation',
+        providerConfirmationRef: 'evidence.carrier-receipt-1',
+        socket: { mode: 'auto' },
+      },
+    });
+    rerender(<Harness mode="evolution" suspended />);
+    expect(container.querySelector('[data-architecture-edge]')).toBeNull();
+    expect(
+      container.querySelector('[data-architecture-suspended]'),
+    ).toHaveAttribute('data-architecture-mode', 'none');
+    rerender(<Harness mode="evolution" />);
+    expect(roleify).toHaveClass('bg-primary');
+  });
   it('routes modified clicks and real relationship hit targets through the session', () => {
     const dispatch = vi.fn();
     const { container } = setup({ onDispatchIntent: dispatch });

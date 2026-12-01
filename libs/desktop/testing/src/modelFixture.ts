@@ -168,3 +168,38 @@ export const createDesktopFixture = (): DomainModelDocument => ({
     },
   ],
 });
+
+/** Two direct confirmations from one carrier contract for warning navigation. */
+export const createDesktopArchitectureFixture = (): DomainModelDocument => {
+  const document = createDesktopFixture();
+  document.entities.push({
+    type: 'entity',
+    category: 'context',
+    kind: 'contract',
+    id: 'context.carrier',
+    name: 'Carrier',
+    label: '承运合同',
+  });
+  for (const index of [1, 2]) {
+    const id = `evidence.carrier-receipt-${index}`;
+    document.entities.push({
+      type: 'entity',
+      category: 'evidence',
+      kind: 'fulfillment_confirmation',
+      id,
+      name: `Carrier Receipt ${index}`,
+      label: `承运回执 ${index}`,
+      contextRef: 'context.carrier',
+      attributes: [timestamp('occurrence', 'confirmed_at', '确认时间')],
+    });
+    document.relationships.push({
+      type: 'relationship',
+      kind: 'references',
+      id: `relation.carrier-${index}`,
+      label: `引用承运回执 ${index}`,
+      sourceRef: 'evidence.confirmation',
+      targetRef: id,
+    });
+  }
+  return document;
+};

@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Handle, Position, type NodeProps } from '@xyflow/react';
 import {
   Button,
+  Badge,
   ContextMenu,
   ContextMenuTrigger,
   ContextMenuContent,
@@ -10,6 +11,8 @@ import {
 } from '@evidence-poc/desktop-ui-kit';
 
 import { useCanvasInteraction } from './CanvasInteractionContext';
+import { useArchitectureOverlay } from './ArchitectureOverlayContext';
+import { ARCHITECTURE_SERVICES, EVOLUTION_TIERS } from './architectureStyles';
 import { NodeCard } from './NodeCard';
 import { ResponsibleRoleMenu } from './ResponsibleRoleMenu';
 import { FlowSequenceBadge } from './FlowSequenceBadge';
@@ -274,6 +277,13 @@ export const EntityNode = ({ data }: NodeProps<EntityFlowNode>) => {
 export const ContextGroupNode = ({ data }: NodeProps<ContextFlowNode>) => {
   const { focusedContractId, onFoldContext, flowActive, viewMode } =
     useCanvasInteraction();
+  const { elasticity, evolution } = useArchitectureOverlay();
+  const service = elasticity?.contexts.get(data.contextId);
+  const stability = evolution?.contexts.get(data.contextId);
+  const serviceStyle = service && ARCHITECTURE_SERVICES[service.serviceKind];
+  const tierStyle = stability && EVOLUTION_TIERS[stability.tier];
+  const architecture = serviceStyle ?? tierStyle;
+  const prefixes = service?.routePrefixes ?? [];
   const foldLabel =
     viewMode === 'simplified' ? '收起为合约角色' : '合约上下文角色化';
   return (
@@ -281,6 +291,8 @@ export const ContextGroupNode = ({ data }: NodeProps<ContextFlowNode>) => {
       role="group"
       aria-label={data.label}
       data-context-id={data.contextId}
+      data-service-kind={service?.serviceKind}
+      data-evolution-tier={stability?.tier}
       className={[
         'h-full w-full rounded-lg border border-dashed transition-opacity duration-150',
         data.dimmed ? 'opacity-30' : 'opacity-100',
@@ -291,38 +303,70 @@ export const ContextGroupNode = ({ data }: NodeProps<ContextFlowNode>) => {
             ? FLOW_HIGHLIGHT_STYLES.dimOpacity
             : undefined,
         pointerEvents: 'none',
-        backgroundColor:
-          data.kind === 'domain'
+        backgroundColor: architecture
+          ? `color-mix(in srgb, ${architecture.fill} 65%, var(--color-surface))`
+          : data.kind === 'domain'
             ? 'color-mix(in srgb, var(--color-domain-participant-subtle) 55%, transparent)'
             : 'color-mix(in srgb, var(--color-surface) 85%, transparent)',
         borderColor:
-          data.kind === 'domain'
+          architecture?.stroke ??
+          (data.kind === 'domain'
             ? 'var(--color-domain-participant-border)'
-            : 'var(--color-secondary-foreground)',
+            : 'var(--color-secondary-foreground)'),
+        borderStyle: serviceStyle?.borderStyle,
       }}
     >
-      <div className="absolute inset-x-4 top-2 flex items-center gap-2 text-[11px] font-medium tracking-wide text-secondary-foreground">
-        <span className="truncate">{data.label}</span>
-        {data.kind === 'contract' &&
-          !data.outOfScope &&
-          data.contextId !== focusedContractId &&
-          onFoldContext && (
-            <Button
-              type="button"
-              size="xs"
-              variant="outline"
-              className="nodrag nopan pointer-events-auto"
-              data-context-toggle={data.contextId}
-              aria-expanded={true}
-              aria-label={`${foldLabel}：${data.label}`}
-              onClick={(event) => {
-                event.stopPropagation();
-                onFoldContext(data.contextId, true);
-              }}
+      <div className="absolute inset-x-4 top-2 flex flex-col gap-0.5 text-[11px] font-medium tracking-wide text-secondary-foreground">
+        <div className="flex items-center gap-2">
+          <span className="truncate" title={data.label}>
+            {data.label}
+          </span>
+          {data.kind === 'contract' &&
+            !data.outOfScope &&
+            data.contextId !== focusedContractId &&
+            onFoldContext && (
+              <Button
+                type="button"
+                size="xs"
+                variant="outline"
+                className="nodrag nopan pointer-events-auto"
+                data-context-toggle={data.contextId}
+                aria-expanded={true}
+                aria-label={`${foldLabel}：${data.label}`}
+                onClick={(event) => {
+                  event.stopPropagation();
+                  onFoldContext(data.contextId, true);
+                }}
+              >
+                {foldLabel}
+              </Button>
+            )}
+          {architecture && (
+            <Badge
+              className="ml-auto"
+              variant={architecture.variant}
+              title={service?.summary}
             >
-              {foldLabel}
-            </Button>
+              {serviceStyle?.label ?? stability?.label}
+            </Badge>
           )}
+        </div>
+        {prefixes.length > 0 && (
+          <div
+            className="flex min-w-0 justify-end gap-1 overflow-hidden"
+            title={prefixes.join(' · ')}
+          >
+            {prefixes.map((prefix) => (
+              <Badge
+                key={prefix}
+                variant="outline"
+                className="min-w-0 shrink font-mono"
+              >
+                <span className="truncate">{prefix}</span>
+              </Badge>
+            ))}
+          </div>
+        )}
       </div>
       <EdgeHandles />
     </div>

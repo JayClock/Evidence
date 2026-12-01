@@ -520,9 +520,6 @@ importers:
       '@evidence-poc/evidence-agent-sensors':
         specifier: workspace:*
         version: link:../../evidence-agent-sensors
-      '@evidence-poc/evidence-api':
-        specifier: workspace:*
-        version: link:../../evidence-api
       '@evidence-poc/evidence-canvas-interaction':
         specifier: workspace:*
         version: link:../../evidence-canvas-interaction

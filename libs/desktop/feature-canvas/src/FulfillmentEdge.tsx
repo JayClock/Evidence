@@ -13,6 +13,9 @@ import { diagnosticColor } from './diagnosticIndex';
 import { EdgeLabelRenderer, useStore, type EdgeProps } from '@xyflow/react';
 
 import { useCanvasInteraction } from './CanvasInteractionContext';
+import { useArchitectureOverlay } from './ArchitectureOverlayContext';
+import { ELASTICITY_EDGES, EVOLUTION_EDGES } from './architectureStyles';
+import type { Point } from '@evidence-poc/evidence-canvas-interaction';
 import {
   EDGE_STYLES,
   FLOW_HIGHLIGHT_STYLES,
@@ -45,7 +48,9 @@ export const FulfillmentEdge = ({ data }: EdgeProps<FulfillmentFlowEdge>) => {
     onInspect,
     viewMode,
     graph,
+    edgeOrigins,
   } = useCanvasInteraction();
+  const { elasticity, evolution } = useArchitectureOverlay();
 
   if (data === undefined) return null;
 
@@ -65,6 +70,37 @@ export const FulfillmentEdge = ({ data }: EdgeProps<FulfillmentFlowEdge>) => {
     activeVisit,
   } = data;
 
+  const origins =
+    elasticity || evolution
+      ? edgeOrigins?.get(edge.relationshipId)?.relationshipIds
+      : undefined;
+  const exposedOrigin =
+    evolution &&
+    origins?.find(
+      (id) => evolution.edges.get(id)?.status === 'exposed_coupling',
+    );
+  const evolutionEdge =
+    evolution &&
+    (evolution.edges.get(edge.relationshipId) ??
+      (exposedOrigin
+        ? evolution.edges.get(exposedOrigin)
+        : origins
+            ?.map((id) => evolution.edges.get(id))
+            .find((entry) => entry?.status === 'isolated_socket')));
+  const elasticEdge =
+    elasticity &&
+    (elasticity.edges.get(edge.relationshipId) ??
+      origins
+        ?.map((id) => elasticity.edges.get(id))
+        .find((entry) => entry !== undefined));
+  const edgeStatus = evolutionEdge?.status;
+  const architectureStyle = elasticEdge
+    ? ELASTICITY_EDGES[elasticEdge.kind]
+    : edgeStatus && edgeStatus !== 'neutral'
+      ? EVOLUTION_EDGES[edgeStatus]
+      : undefined;
+  const architectureBadge = elasticEdge?.badge ?? evolutionEdge?.badge;
+
   const midpoint = pointOnRoute(edge.points, 0.5);
   const direction = activeVisit ?? flowOverlay;
   const sideLink = flowOverlay?.participantLink;
@@ -75,6 +111,24 @@ export const FulfillmentEdge = ({ data }: EdgeProps<FulfillmentFlowEdge>) => {
   const badgePoint = flowOverlay?.badges.length
     ? longestSegmentMidpoint(edge.points)
     : undefined;
+  const architecturePoint = architectureBadge
+    ? longestSegmentMidpoint(edge.points)
+    : undefined;
+  const badgeBounds =
+    badgePoint && flowOverlay
+      ? {
+          center: badgePoint,
+          halfWidth: 4 + 10 * flowOverlay.badges.length,
+          halfHeight: 12,
+          inverseZoom: true,
+        }
+      : architecturePoint && architectureBadge
+        ? {
+            center: architecturePoint,
+            halfWidth: architectureBadge.length * 5.5 + 7,
+            halfHeight: 9,
+          }
+        : undefined;
   const stroke =
     data.selected && !flowActive
       ? 'var(--color-primary)'
@@ -84,11 +138,12 @@ export const FulfillmentEdge = ({ data }: EdgeProps<FulfillmentFlowEdge>) => {
           ? FLOW_HIGHLIGHT_STYLES.frozenStroke
           : direction
             ? FLOW_HIGHLIGHT_STYLES[direction.role]
-            : hoverRole
-              ? EDGE_STYLES[hoverRole]
-              : edge.kind === 'role_refs'
-                ? EDGE_STYLES.role_refs
-                : EDGE_STYLES.stroke;
+            : (architectureStyle?.stroke ??
+              (hoverRole
+                ? EDGE_STYLES[hoverRole]
+                : edge.kind === 'role_refs'
+                  ? EDGE_STYLES.role_refs
+                  : EDGE_STYLES.stroke));
   const opacity =
     outOfScope || (flowActive && dimmed)
       ? FLOW_HIGHLIGHT_STYLES.dimOpacity
@@ -99,12 +154,15 @@ export const FulfillmentEdge = ({ data }: EdgeProps<FulfillmentFlowEdge>) => {
           : stepMuted
             ? FLOW_HIGHLIGHT_STYLES.flowStepDimOpacity
             : dimmed && !hovered
-              ? 0.16
+              ? architectureStyle
+                ? 0.55
+                : 0.16
               : 1;
   const interactive = !outOfScope;
 
-  const selectable = interactive && data.modeled && !flowActive;
-  const quick = selectable ? onQuickMutate : undefined;
+  const selectable =
+    interactive && (data.modeled || !!exposedOrigin) && !flowActive;
+  const quick = selectable && data.modeled ? onQuickMutate : undefined;
   const editableCardinality =
     !!quick && data.canSetCardinality && viewMode !== 'simplified';
   const showUnset = editableCardinality && data.selected;
@@ -115,7 +173,7 @@ export const FulfillmentEdge = ({ data }: EdgeProps<FulfillmentFlowEdge>) => {
           showUnset || !!(cardinality.source && cardinality.target),
         )
       : null;
-  const select = () => onSelectEdge(edge.relationshipId);
+  const select = () => onSelectEdge(exposedOrigin || edge.relationshipId);
   const cycle = (end: 'source' | 'target') =>
     quick?.updateCardinality({
       relationshipId: edge.relationshipId,
@@ -132,18 +190,21 @@ export const FulfillmentEdge = ({ data }: EdgeProps<FulfillmentFlowEdge>) => {
       data-selected={data.selected || undefined}
       data-edge-id={edge.relationshipId}
       data-edge-kind={edge.kind}
+      data-architecture-edge={elasticEdge?.kind ?? edgeStatus}
       data-hover-role={hoverRole ?? undefined}
       data-flow-role={direction?.role}
       data-flow-progress={progress}
       data-participant-link={sideLink}
       opacity={opacity}
       tabIndex={selectable || (interactive && hiddenLabels) ? 0 : undefined}
-      role={selectable ? 'button' : undefined}
+      role={selectable ? 'button' : architectureBadge ? 'img' : undefined}
       aria-pressed={selectable ? data.selected : undefined}
       aria-label={
-        hiddenLabels
-          ? `${label}：${hiddenLabels.join('、')}`
-          : `选择关系：${label}`
+        architectureBadge
+          ? `${selectable ? '选择关系：' : ''}${label}${label === architectureBadge ? '' : ` · ${architectureBadge}`}${hiddenLabels ? ` · ${hiddenLabels.join('、')}` : ''}`
+          : hiddenLabels
+            ? `${label}：${hiddenLabels.join('、')}`
+            : `选择关系：${label}`
       }
       className="focus-visible:outline-2 focus-visible:outline-primary"
       onClick={
@@ -197,6 +258,16 @@ export const FulfillmentEdge = ({ data }: EdgeProps<FulfillmentFlowEdge>) => {
           pointerEvents="none"
         />
       )}
+      {edgeStatus === 'exposed_coupling' && (
+        <polyline
+          points={points}
+          fill="none"
+          stroke={EVOLUTION_EDGES.exposed_coupling.stroke}
+          strokeWidth={7}
+          opacity={0.24}
+          pointerEvents="none"
+        />
+      )}
       {diagnosticSeverity === null ? null : (
         <polyline
           points={points}
@@ -230,7 +301,7 @@ export const FulfillmentEdge = ({ data }: EdgeProps<FulfillmentFlowEdge>) => {
             ? 3.5
             : sideLink
               ? 1.5
-              : highlighted || hovered
+              : highlighted || hovered || architectureStyle
                 ? EDGE_STYLES.activeWidth
                 : EDGE_STYLES.width
         }
@@ -245,9 +316,11 @@ export const FulfillmentEdge = ({ data }: EdgeProps<FulfillmentFlowEdge>) => {
                   ? undefined
                   : direction
                     ? flowStrokeDasharray(direction.role)
-                    : edge.dashed
-                      ? EDGE_STYLES.dashed
-                      : undefined
+                    : architectureStyle
+                      ? architectureStyle.dash
+                      : edge.dashed
+                        ? EDGE_STYLES.dashed
+                        : undefined
         }
         style={{
           pointerEvents: interactive ? 'stroke' : 'none',
@@ -293,6 +366,36 @@ export const FulfillmentEdge = ({ data }: EdgeProps<FulfillmentFlowEdge>) => {
           </div>
         </EdgeLabelRenderer>
       )}
+      {architectureBadge &&
+        architecturePoint &&
+        architectureStyle &&
+        badgeBounds && (
+          <g
+            aria-hidden="true"
+            data-architecture-edge-badge=""
+            transform={`translate(${architecturePoint.x}, ${architecturePoint.y})`}
+            pointerEvents={selectable ? 'all' : 'none'}
+          >
+            <rect
+              x={-badgeBounds.halfWidth}
+              y={-9}
+              width={badgeBounds.halfWidth * 2}
+              height={18}
+              rx={9}
+              fill="var(--color-surface)"
+              stroke={architectureStyle.stroke}
+            />
+            <text
+              y={3.5}
+              fontSize={10}
+              fontWeight={600}
+              textAnchor="middle"
+              fill={architectureStyle.stroke}
+            >
+              {architectureBadge}
+            </text>
+          </g>
+        )}
       {cardinalityPoints &&
         (['source', 'target'] as const).map((end) => {
           const value = cardinality[end];
@@ -312,8 +415,7 @@ export const FulfillmentEdge = ({ data }: EdgeProps<FulfillmentFlowEdge>) => {
                   : undefined
               }
               point={cardinalityPoints[end]}
-              badgePoint={badgePoint}
-              badgeCount={flowOverlay?.badges.length ?? 0}
+              badge={badgeBounds}
             />
           );
         })}
@@ -332,7 +434,7 @@ export const FulfillmentEdge = ({ data }: EdgeProps<FulfillmentFlowEdge>) => {
             </ul>
           </div>
         </EdgeLabelRenderer>
-      ) : hovered ? (
+      ) : hovered && !architectureBadge ? (
         <g
           transform={`translate(${midpoint.x}, ${midpoint.y - 28})`}
           data-responsibility-popover=""
@@ -435,28 +537,32 @@ const CardinalityChip = ({
   end,
   text,
   point,
-  badgePoint,
-  badgeCount,
+  badge,
   onCycle,
 }: {
   relationshipId: string;
   end: 'source' | 'target';
   text: string;
-  point: { x: number; y: number };
-  badgePoint?: { x: number; y: number };
-  badgeCount: number;
+  point: Point;
+  badge?: {
+    center: Point;
+    halfWidth: number;
+    halfHeight: number;
+    inverseZoom?: boolean;
+  };
   onCycle?: () => void;
 }) => {
   const width = Math.max(30, text.length * 6 + 10);
-  const zoom = useStore((state) => (badgePoint ? state.transform[2] : 1));
-  const clearance = 8 + 12 / zoom;
+  const zoom = useStore((state) =>
+    badge?.inverseZoom ? state.transform[2] : 1,
+  );
+  const clearance = 8 + (badge?.halfHeight ?? 0) / zoom;
   const overlapsBadge =
-    badgePoint &&
-    Math.abs(point.x - badgePoint.x) <
-      width / 2 + (4 + 10 * badgeCount) / zoom &&
-    Math.abs(point.y - badgePoint.y) < clearance;
+    badge &&
+    Math.abs(point.x - badge.center.x) < width / 2 + badge.halfWidth / zoom &&
+    Math.abs(point.y - badge.center.y) < clearance;
   const y = overlapsBadge
-    ? badgePoint.y + (end === 'source' ? -clearance : clearance)
+    ? badge.center.y + (end === 'source' ? -clearance : clearance)
     : point.y;
 
   if (onCycle)

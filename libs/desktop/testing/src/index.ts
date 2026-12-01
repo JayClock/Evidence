@@ -1,1 +1,4 @@
-export { createDesktopFixture } from './modelFixture.js';
+export {
+  createDesktopArchitectureFixture,
+  createDesktopFixture,
+} from './modelFixture.js';

@@ -1,5 +1,8 @@
 import { fireEvent, render, screen } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { createDomainGraph } from '@evidence-poc/evidence-model-core';
+import { createDesktopArchitectureFixture } from '@evidence-poc/desktop-testing';
+import { ArchitectureOverlayProvider } from './ArchitectureOverlayContext';
 import { BusinessLegend } from './BusinessLegend';
 import { CATEGORY_TOKENS, FLOW_HIGHLIGHT_STYLES } from './colors';
 import { pointOnRoute } from './edgeLabels';
@@ -116,6 +119,61 @@ describe('BusinessLegend', () => {
     );
     read.mockRestore();
     write.mockRestore();
+  });
+
+  it('switches architecture legends and cycles the warning count in order', () => {
+    const graph = createDomainGraph(createDesktopArchitectureFixture());
+    const onFocusEdge = vi.fn();
+    const legend = <BusinessLegend onFocusEdge={onFocusEdge} />;
+    const { rerender } = render(
+      <ArchitectureOverlayProvider graph={graph} mode="elasticity">
+        {legend}
+      </ArchitectureOverlayProvider>,
+    );
+    fireEvent.click(screen.getByRole('button', { name: '弹性与服务图例' }));
+    for (const label of [
+      '渠道服务',
+      '核心履约',
+      '领域服务',
+      '能力支撑',
+      '同步签约切换',
+      '异步履约窗口',
+    ])
+      expect(screen.getByText(label)).toBeVisible();
+
+    rerender(
+      <ArchitectureOverlayProvider graph={graph} mode="evolution">
+        {legend}
+      </ArchitectureOverlayProvider>,
+    );
+    for (const label of [
+      '核心骨架',
+      '策略独立演化',
+      '高频变化边界',
+      '已隔离 0',
+    ])
+      expect(screen.getByText(label)).toBeVisible();
+    const count = screen.getByRole('button', {
+      name: '未隔离直连 2，定位下一条',
+    });
+    for (const edge of [
+      'relation.carrier-1',
+      'relation.carrier-2',
+      'relation.carrier-1',
+    ]) {
+      fireEvent.click(count);
+      expect(onFocusEdge).toHaveBeenLastCalledWith(edge);
+    }
+
+    rerender(
+      <ArchitectureOverlayProvider graph={graph} mode="evolution" suspended>
+        {legend}
+      </ArchitectureOverlayProvider>,
+    );
+    expect(
+      screen.getByRole('complementary', { name: '业务图例' }),
+    ).toBeVisible();
+    expect(count).not.toBeInTheDocument();
   });
 });
 

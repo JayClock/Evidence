@@ -2,12 +2,13 @@ import { chooseOption } from '@evidence-poc/desktop-testing/select';
 import path from 'node:path';
 
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
-import { beforeAll, describe, expect, it } from 'vitest';
+import { beforeAll, describe, expect, it, vi } from 'vitest';
 
 import { readModelDirectory } from '@evidence-poc/evidence-model-io';
 import type { DomainModelDocument } from '@evidence-poc/evidence-schema';
 
 import { EditorScreen } from './EditorScreen';
+import { livePreviewOf } from '../../main/deliveryProjection';
 import {
   installDesktopApi,
   projectSummary,
@@ -100,14 +101,74 @@ describe('EditorScreen with product-procurement', () => {
     );
     expect(container.querySelectorAll(cardinalities)).toHaveLength(2);
     expect(screen.getByText('跨上下文关联（有数量）')).toBeVisible();
-    expect(container.querySelector('[data-api-route]')).toBeNull();
-    fireEvent.keyDown(screen.getByRole('button', { name: '更多画布工具' }), {
-      key: 'ArrowDown',
+  });
+
+  it('uses the live delivery projection for service boundaries, signing and compact route badges', async () => {
+    const api = installDesktopApi({
+      openResult: {
+        success: true,
+        project: projectSummary({ name: document.manifest.name }),
+        document,
+        issues: [],
+      },
     });
-    fireEvent.click(screen.getByRole('menuitem', { name: '显示关联接口' }));
-    expect(container.querySelector('[data-api-route]')).toBeInTheDocument();
-    chooseOption(screen.getByLabelText('密度'), '简化图');
-    expect(container.querySelector('[data-api-route]')).toBeNull();
+    vi.spyOn(api.projects, 'deliveryLivePreview').mockImplementation(
+      async (input) => ({
+        success: true,
+        analysis: await livePreviewOf(input),
+      }),
+    );
+    const { container } = render(
+      <EditorScreen rootPath="/models/product-procurement" />,
+    );
+    const layers = await screen.findByRole('combobox', { name: '图层' });
+    const geometry = () =>
+      [
+        ...container.querySelectorAll<HTMLElement>(
+          '.react-flow__node[data-id]',
+        ),
+      ].map((node) => [
+        node.getAttribute('data-id'),
+        node.style.transform,
+        node.style.width,
+        node.style.height,
+      ]);
+    const original = geometry();
+    const route = container
+      .querySelector(
+        '[data-edge-line="relation.delivery-request-precedes-confirmation"]',
+      )
+      ?.getAttribute('points');
+    expect(original.length).toBe(document.entities.length);
+    expect(container.querySelector('[data-architecture-routes]')).toBeNull();
+    chooseOption(layers, '弹性与服务');
+    expect(
+      container.querySelector('[data-architecture-edge="async_wait"]'),
+    ).toBeInTheDocument();
+    await waitFor(() => {
+      expect(
+        container.querySelector('[data-service-kind="channel"]'),
+      ).toBeInTheDocument();
+      expect(
+        container.querySelector('[data-architecture-edge="sync_sign"]'),
+      ).toBeInTheDocument();
+      expect(
+        container.querySelector('[data-architecture-routes="compact"]'),
+      ).toHaveTextContent(/GET|POST/);
+    });
+    expect(geometry()).toEqual(original);
+    expect(
+      container.querySelector(
+        '[data-edge-line="relation.delivery-request-precedes-confirmation"]',
+      ),
+    ).toHaveAttribute('points', route);
+    chooseOption(layers, '变化与演化');
+    expect(
+      container.querySelector('[data-evolution-tier="core_skeleton"]'),
+    ).toBeInTheDocument();
+    expect(container.querySelector('[data-architecture-routes]')).toBeNull();
+    expect(geometry()).toEqual(original);
+    expect(api.calls.persistence).toHaveLength(0);
   });
 
   it('opens the inspector for a canvas node', async () => {

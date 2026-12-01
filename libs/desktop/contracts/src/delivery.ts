@@ -4,7 +4,6 @@ import type {
   BoundStoryFlow,
   BoundStoryStep,
   DeliveryContract,
-  DeliveryField,
   DeliveryRoute,
   HypermediaLink,
 } from '@evidence-poc/evidence-api';
@@ -21,23 +20,13 @@ export interface LiveDeliveryInput {
   revision: number;
   document: DomainModelDocument;
   baseDocument: DomainModelDocument;
-  /** Serialize draft files only for the delivery workspace, not the canvas rail. */
+  /** Serialize draft files when the delivery workspace is open. */
   includeArtifacts?: boolean;
 }
 
 export interface LiveDeliveryArtifact {
   path: string;
   content: string;
-}
-
-export interface LiveRouteBinding {
-  id: string;
-  entityRef: string;
-  method: string;
-  path: string;
-  roleRefs: readonly string[];
-  exposure: 'internal' | 'external';
-  fields: readonly DeliveryField[];
 }
 
 export interface DeliveryReviewRoute extends Readonly<DeliveryRoute> {
@@ -86,8 +75,6 @@ export interface LiveDeliveryPreview {
   changeLog: string;
   apiSummary: ApiCoverageSummary;
   issues: readonly SensorIssue[];
-  /** Lightweight field/role badges consumed by the canvas. */
-  bindings: readonly LiveRouteBinding[];
   contractFlows: readonly DeliveryContractFlowMeta[];
   storyFlows: readonly DeliveryStoryFlow[];
   reviewRoutes: readonly DeliveryReviewRoute[];

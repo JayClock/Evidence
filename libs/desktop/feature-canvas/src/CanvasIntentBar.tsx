@@ -30,6 +30,7 @@ import {
 } from './EvidenceInquiryPopover';
 
 import { ResponsibleRoleMenu } from './ResponsibleRoleMenu';
+import { useArchitectureOverlay } from './ArchitectureOverlayContext';
 
 export interface SelectionActionsProps {
   graph: DomainGraph;
@@ -53,6 +54,7 @@ export function CanvasSelectionActions({
   onDispatchIntent,
   onViewLedger,
 }: SelectionActionsProps) {
+  const { evolution } = useArchitectureOverlay();
   const focus = focusOfSelection(selection);
   if (!focus) return null;
   const ask = (label: string, prompt?: string) => (
@@ -81,20 +83,23 @@ export function CanvasSelectionActions({
     const edge = graph.getRelationship(focus.edgeId);
     if (!edge) return null;
     const caps = relationshipCapabilities(graph, edge);
+    const actionable = evolution?.edges.get(edge.id)?.actionableRoleify;
     return (
       <>
         {caps.canRoleify && (
           <Button
             type="button"
-            variant="outline"
+            variant={actionable ? 'default' : 'outline'}
             size="xs"
             disabled={!quick}
             onClick={() =>
               quick?.applyOperator({
                 operator: 'roleify_and_invert_dependency',
                 input: {
-                  targetConfirmationRef: edge.sourceRef,
-                  providerConfirmationRef: edge.targetRef,
+                  ...(actionable ?? {
+                    targetConfirmationRef: edge.sourceRef,
+                    providerConfirmationRef: edge.targetRef,
+                  }),
                   socket: { mode: 'auto' },
                 },
               })

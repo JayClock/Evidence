@@ -1,0 +1,125 @@
+import { useRef } from 'react';
+import { Button } from '@evidence-poc/desktop-ui-kit';
+import {
+  EVOLUTION_TIER_LABELS,
+  type EvolutionOverlaySnapshot,
+} from '@evidence-poc/evidence-canvas-interaction';
+import {
+  ARCHITECTURE_SERVICES,
+  ELASTICITY_EDGES,
+  EVOLUTION_EDGES,
+  EVOLUTION_TIERS,
+  type ArchitectureEdgeStyle,
+} from './architectureStyles';
+
+type LegendSwatch = {
+  label: string;
+  fill: string;
+  stroke: string;
+  borderStyle?: string;
+};
+
+const serviceSwatches = Object.values(ARCHITECTURE_SERVICES);
+const stabilitySwatches = [
+  {
+    ...EVOLUTION_TIERS.core_skeleton,
+    label: EVOLUTION_TIER_LABELS.core_skeleton,
+  },
+  {
+    ...EVOLUTION_TIERS.domain_policy,
+    label: EVOLUTION_TIER_LABELS.domain_policy,
+  },
+  {
+    ...EVOLUTION_TIERS.volatile_edge,
+    label: EVOLUTION_TIER_LABELS.volatile_edge,
+  },
+];
+
+export function ArchitectureLegend({ evolution }: { evolution: boolean }) {
+  const swatches: readonly LegendSwatch[] = evolution
+    ? stabilitySwatches
+    : serviceSwatches;
+  const lines: readonly ArchitectureEdgeStyle[] = Object.values(
+    evolution ? EVOLUTION_EDGES : ELASTICITY_EDGES,
+  );
+  return (
+    <>
+      <ul className="flex flex-col gap-1">
+        {swatches.map(({ label, fill, stroke, borderStyle }) => (
+          <li key={label} className="flex items-center gap-2">
+            <span
+              aria-hidden="true"
+              className="h-3 w-5 shrink-0 rounded-sm border"
+              style={{
+                backgroundColor: fill,
+                borderColor: stroke,
+                borderStyle,
+              }}
+            />
+            {label}
+          </li>
+        ))}
+      </ul>
+      <ul className="flex flex-col gap-1 border-t border-border pt-2">
+        {lines.map(({ label, stroke, dash }) => (
+          <li key={label} className="flex items-center gap-2">
+            <svg aria-hidden="true" width="24" height="12" className="shrink-0">
+              <path
+                d="M1 6 H23"
+                stroke={stroke}
+                strokeWidth={2}
+                strokeDasharray={dash}
+              />
+            </svg>
+            {label}
+          </li>
+        ))}
+      </ul>
+    </>
+  );
+}
+
+export function EvolutionSummary({
+  snapshot,
+  onFocusEdge,
+}: {
+  snapshot: EvolutionOverlaySnapshot;
+  onFocusEdge?: (id: string) => void;
+}) {
+  const lastEdge = useRef<string | null>(null);
+  const { exposedCouplingCount, isolatedSocketCount } = snapshot.summary;
+  const warningCount = `未隔离直连 ${exposedCouplingCount}`;
+
+  return (
+    <div className="flex flex-wrap items-center gap-1 border-t border-border px-3 py-1 text-secondary-foreground">
+      <span>已隔离 {isolatedSocketCount}</span>
+      <span aria-hidden="true">·</span>
+      {exposedCouplingCount > 0 && onFocusEdge ? (
+        <Button
+          type="button"
+          variant="ghost"
+          size="xs"
+          aria-label={`${warningCount}，定位下一条`}
+          className="px-1 text-warning"
+          onClick={() => {
+            const ids = [...snapshot.edges]
+              .filter(([, value]) => value.status === 'exposed_coupling')
+              .map(([id]) => id)
+              .sort();
+            const previous =
+              lastEdge.current === null ? -1 : ids.indexOf(lastEdge.current);
+            const next = ids[(previous + 1) % ids.length];
+            if (next !== undefined) {
+              lastEdge.current = next;
+              onFocusEdge(next);
+            }
+          }}
+        >
+          {warningCount}
+        </Button>
+      ) : (
+        <span>{warningCount}</span>
+      )}
+    </div>
+  );
+}

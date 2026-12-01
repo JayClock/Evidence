@@ -1,7 +1,9 @@
 import type { ReactNode } from 'react';
 import { Badge, cn } from '@evidence-poc/desktop-ui-kit';
 
-import { useLiveApi } from './LiveApiContext';
+import { useArchitectureOverlay } from './ArchitectureOverlayContext';
+import { ArchitectureRoutes } from './ArchitectureRoutes';
+import { EVOLUTION_TIERS } from './architectureStyles';
 import {
   KEY_DATA_SOURCE_LABELS,
   evidenceTimeRolesOf,
@@ -46,6 +48,8 @@ interface NodeCardProps {
   virtual?: boolean;
   onSelect: (nodeId: string, additive: boolean) => void;
 }
+
+const EMPTY_ROUTES = [] as const;
 
 const businessTime = (entity: EntityAST): string | null => {
   if (entity.category !== 'evidence') return null;
@@ -214,9 +218,10 @@ export const NodeCard = ({
     : primarySelected
       ? 'ring-2 ring-primary ring-offset-1'
       : 'ring-2 ring-primary/65';
-  const api = useLiveApi();
-  const routes = api.byEntity.get(entity.id) ?? [];
-  const primary = routes.find((route) => route.method === 'POST') ?? routes[0];
+  const { elasticity, evolution, stale } = useArchitectureOverlay();
+  const elasticNode = elasticity?.nodes.get(entity.id);
+  const evolutionNode = evolution?.nodes.get(entity.id);
+  const tier = evolutionNode && EVOLUTION_TIERS[evolutionNode.tier];
   const token = CATEGORY_TOKENS[entity.category];
   const time = businessTime(entity);
   const shape = entityShape(entity);
@@ -239,6 +244,9 @@ export const NodeCard = ({
   );
   const remaining =
     summary.remainingAttributes + summary.attributes.length - fields.length;
+  const baseFill = standard ? token.fill : token.simplifiedFill;
+  const socket = evolutionNode?.isSocket;
+  const strategy = evolutionNode?.isCalculator;
 
   const card = (
     <div
@@ -252,6 +260,8 @@ export const NodeCard = ({
       data-category={entity.category}
       data-flow-role={flowOverlay?.role}
       data-flow-progress={progress}
+      data-evolution-tier={evolutionNode?.tier}
+      data-evolution-socket={socket || undefined}
       data-participant-role={participantRole}
       data-node-shape={shape}
       data-pill={pill || undefined}
@@ -271,15 +281,22 @@ export const NodeCard = ({
           flowColor && !frozen && progress !== 'upcoming'
             ? `0 0 0 2px ${flowColor}`
             : undefined,
-        borderStyle: frozen || progress === 'upcoming' ? 'dashed' : undefined,
+        borderStyle:
+          frozen || progress === 'upcoming' || socket ? 'dashed' : undefined,
         pointerEvents: outOfScope ? 'none' : undefined,
         left: box.x,
         top: box.y,
         width: box.width,
         height: box.height,
-        borderColor: frozen ? FLOW_HIGHLIGHT_STYLES.frozenStroke : token.stroke,
-        backgroundColor: standard ? token.fill : token.simplifiedFill,
-        borderWidth: shape === 'moment' ? 2 : 1.5,
+        borderColor: frozen
+          ? FLOW_HIGHLIGHT_STYLES.frozenStroke
+          : socket
+            ? 'var(--color-success)'
+            : (tier?.stroke ?? token.stroke),
+        backgroundColor: tier
+          ? `color-mix(in srgb, ${tier.fill} 42%, ${baseFill})`
+          : baseFill,
+        borderWidth: shape === 'moment' || socket ? 2 : 1.5,
         borderRadius: pill
           ? box.height / 2
           : entity.category === 'role' && entity.kind === 'evidence'
@@ -361,6 +378,18 @@ export const NodeCard = ({
           {roleBadge}
         </span>
       )}
+      {elasticNode?.asyncWaitPoint || strategy ? (
+        <Badge
+          variant={strategy ? 'participant' : 'info'}
+          className={cn(
+            'pointer-events-none absolute right-1 z-1',
+            roleBadge || roleControl ? '-top-6' : '-top-2',
+          )}
+          data-architecture-node-badge=""
+        >
+          {strategy ? '策略计算' : '异步等待'}
+        </Badge>
+      ) : null}
       <header
         className={
           standard
@@ -393,13 +422,13 @@ export const NodeCard = ({
         className={`flex min-h-0 max-w-full flex-col justify-center gap-0.5 overflow-hidden px-2 text-[9px] leading-tight ${standard ? 'flex-1' : ''}`}
       >
         <div className="flex min-w-0 max-w-full items-center gap-1 empty:hidden">
-          {summary.evidenceSocket && (
+          {(summary.evidenceSocket || socket) && (
             <Badge
-              variant="role"
-              style={roleLabelStyle}
+              variant={socket ? 'success' : 'role'}
+              style={socket ? undefined : roleLabelStyle}
               data-evidence-socket=""
             >
-              凭证角色化
+              {socket ? '已隔离插槽' : '凭证角色化'}
             </Badge>
           )}
           {standard && (
@@ -483,29 +512,6 @@ export const NodeCard = ({
             {entity.id}
           </span>
         ) : null}
-        {standard && api.active && entity.category === 'evidence' ? (
-          <span
-            data-api-route={entity.id}
-            className="mt-0.5 block max-w-full truncate rounded bg-surface/70 px-1 text-[8px] text-secondary-foreground"
-            title={
-              api.stale
-                ? 'API 草稿待刷新'
-                : routes
-                    .map(
-                      (route) =>
-                        `${route.exposure === 'internal' ? '内部' : '对外'} ${route.method} ${route.path}`,
-                    )
-                    .join('\n') || '暂未关联接口'
-            }
-          >
-            {api.stale
-              ? 'API 待刷新'
-              : primary === undefined
-                ? '暂未关联接口'
-                : `${primary.exposure === 'internal' ? '内部 · ' : ''}${primary.method} ${primary.path}`}
-            {!api.stale && routes.length > 1 ? ` +${routes.length - 1}` : ''}
-          </span>
-        ) : null}
         {standard && shape === 'interval' ? (
           <IntervalTaskBar
             accent={token.stroke}
@@ -532,6 +538,14 @@ export const NodeCard = ({
         ) : null}
         {standard && <CapabilityChips entity={entity} />}
       </div>
+      {elasticity && entity.category === 'evidence' ? (
+        <ArchitectureRoutes
+          routes={elasticNode?.routes ?? EMPTY_ROUTES}
+          stale={stale}
+          compact={!standard}
+          reservePartyBadge={summary.partyBadge !== null}
+        />
+      ) : null}
       {standard && !virtual ? (
         <div
           data-card-meta=""

@@ -4,10 +4,12 @@ import { describe, expect, it, vi } from 'vitest';
 
 import { CanvasFloatingHud } from './CanvasFloatingHud';
 
-const setup = () => {
+const setup = (
+  density: 'simplified' | 'standard' | 'expanded' = 'standard',
+) => {
   const handlers = {
     onDensityChange: vi.fn(),
-    onToggleApiOverlay: vi.fn(),
+    onArchitectureOverlayChange: vi.fn(),
     onClearSelection: vi.fn(),
     zoomIn: vi.fn(),
     zoomOut: vi.fn(),
@@ -19,8 +21,8 @@ const setup = () => {
   render(
     <CanvasFloatingHud
       {...handlers}
-      density="standard"
-      apiOverlay={false}
+      density={density}
+      architectureOverlay="none"
       hasSelection
       zoom={0.75}
       grid="dots"
@@ -59,10 +61,22 @@ describe('CanvasFloatingHud', () => {
     fireEvent.click(screen.getByRole('menuitemradio', { name: '网格' }));
     expect(handlers.onGridChange).toHaveBeenCalledWith('lines');
     fireEvent.keyDown(more, { key: 'ArrowDown' });
-    fireEvent.click(screen.getByRole('menuitem', { name: '显示关联接口' }));
-    expect(handlers.onToggleApiOverlay).toHaveBeenCalledOnce();
-    fireEvent.keyDown(more, { key: 'ArrowDown' });
     fireEvent.click(screen.getByRole('menuitem', { name: '清除选择' }));
     expect(handlers.onClearSelection).toHaveBeenCalled();
   });
+
+  it.each(['simplified', 'standard', 'expanded'] as const)(
+    'shows the layer selector in %s density',
+    (density) => {
+      const handlers = setup(density);
+      const layers = screen.getByRole('combobox', { name: '图层' });
+      expect(layers).toHaveTextContent('业务模型');
+      chooseOption(layers, '弹性与服务');
+      chooseOption(layers, '变化与演化');
+      expect(handlers.onArchitectureOverlayChange.mock.calls).toEqual([
+        ['elasticity'],
+        ['evolution'],
+      ]);
+    },
+  );
 });

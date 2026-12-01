@@ -1,4 +1,5 @@
 import type { DomainModelDocument } from '@evidence-poc/evidence-schema';
+import type { DeliveryLink, DeliveryService } from '@evidence-poc/evidence-api';
 
 /** A directory that owns a canonical .evidence workspace. */
 export interface EvidenceProjectSummary {
@@ -70,28 +71,12 @@ export type OpenProjectDialogResult =
   | { success: false; canceled?: false; error: string };
 
 /** One service the model splits into, as the delivery hub lists it. */
-export interface DeliveryPreviewService {
-  id: string;
-  name: string;
-  kind: 'channel' | 'fulfillment' | 'domain' | 'capability';
-  contextRef: string;
-  supplies: readonly string[];
-  consumes: readonly string[];
-  notes: string;
-  routePrefixes: readonly string[];
-  routes: readonly string[];
+export interface DeliveryPreviewService
+  extends Omit<DeliveryService, 'rootRefs' | 'evidenceRefs'> {
   routeCount: number;
 }
 
-export interface DeliveryPreviewLink {
-  id: string;
-  from: string;
-  to: string;
-  kind: string;
-  mode: string;
-  label: string;
-  viaRef: string;
-}
+export type DeliveryPreviewLink = DeliveryLink;
 
 /** What the delivery hub shows before anything is written. */
 export interface DeliveryPreview {

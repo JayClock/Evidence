@@ -259,6 +259,24 @@ export const useCanvasNavigation = (
     ],
   );
 
+  const focusEdge = useCallback(
+    (edgeId: string) => {
+      if (!state.layout.edgeById.has(edgeId)) return;
+      revealOwners(edgeId);
+      if (scope !== null && !scope.edgeIds.has(edgeId)) setSelectedScope(null);
+      state.session.selectEdge(edgeId);
+      tokenRef.current += 1;
+      setFocusRequest({ nodeId: edgeId, token: tokenRef.current });
+    },
+    [
+      revealOwners,
+      scope,
+      setSelectedScope,
+      state.layout.edgeById,
+      state.session,
+    ],
+  );
+
   const resolveIssueTarget = useCallback(
     (issue: SensorIssue) => {
       const [id, attribute] = issue.targetNodeId?.split('#') ?? [];
@@ -365,6 +383,7 @@ export const useCanvasNavigation = (
     foldContext,
     scope,
     focusNode,
+    focusEdge,
     focusIssue,
     resolveIssueTarget,
     focusRequest,

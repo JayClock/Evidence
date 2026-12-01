@@ -26,9 +26,6 @@
       "path": "../../evidence-canvas-interaction/tsconfig.lib.json"
     },
     {
-      "path": "../../evidence-api/tsconfig.lib.json"
-    },
-    {
       "path": "../../evidence-agent-sensors/tsconfig.lib.json"
     },
     {

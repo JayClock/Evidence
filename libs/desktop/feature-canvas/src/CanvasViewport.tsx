@@ -62,6 +62,8 @@ import {
 import type { CanvasInquiry } from './EvidenceInquiryPopover';
 import { CanvasIntentBar, type SelectionActionsProps } from './CanvasIntentBar';
 import { BusinessLegend } from './BusinessLegend';
+import { useArchitectureOverlay } from './ArchitectureOverlayContext';
+import { longestSegmentMidpoint } from './edgeLabels';
 import {
   CanvasStormingBar,
   type CanvasStormingControls,
@@ -84,6 +86,7 @@ import type { SensorIssue } from '@evidence-poc/evidence-agent-sensors/browser';
 import {
   boundsOf,
   convertLayoutToReactFlow,
+  projectElasticityEdges,
   type CanvasFlowEdge,
   type CanvasFlowNode,
 } from './useReactFlowAdapter';
@@ -153,6 +156,8 @@ interface CanvasViewportProps extends SelectionActionsProps {
   onUserZoom?: (zoom: number) => void;
   onSelectNode: CanvasInteraction['onSelectNode'];
   onSelectEdge: CanvasInteraction['onSelectEdge'];
+  /** Reveal an authored edge before centering it, including folded contexts. */
+  onFocusArchitectureEdge?: (id: string) => void;
   onClearSelection: () => void;
 }
 
@@ -307,8 +312,10 @@ const CanvasSurface = ({
   onFrameComplete,
   onSelectNode,
   onSelectEdge,
+  onFocusArchitectureEdge,
   onClearSelection,
 }: CanvasViewportProps) => {
+  const { elasticity, evolution, suspended } = useArchitectureOverlay();
   const {
     fitBounds,
     setCenter,
@@ -473,6 +480,16 @@ const CanvasSurface = ({
       diagnostics,
     ],
   );
+  const canvasEdges = useMemo(() => {
+    if (elasticity === null) return edges;
+    const additions = projectElasticityEdges(
+      layout,
+      elasticity,
+      scope,
+      hoveredEdgeId,
+    );
+    return additions.length ? [...edges, ...additions] : edges;
+  }, [edges, elasticity, layout, scope, hoveredEdgeId]);
 
   const fitArea = useMemo(
     () => flowHighlight?.bounds ?? boundsOf(layout, scope),
@@ -817,13 +834,11 @@ const CanvasSurface = ({
     const group = layout.contextGroups.find(
       (item) => item.contextId === focusRequest.nodeId,
     );
-    const edge = layout.edges.find(
-      (item) => item.relationshipId === focusRequest.nodeId,
-    );
+    const edge = layout.edgeById.get(focusRequest.nodeId);
     const box = node?.worldBox ?? group?.worldBox;
     const point = box
       ? { x: box.x + box.width / 2, y: box.y + box.height / 2 }
-      : edge?.points[Math.floor(edge.points.length / 2)];
+      : edge && longestSegmentMidpoint(edge.points);
 
     if (point === undefined) return;
     if (edge !== undefined) setHoveredEdgeId(edge.relationshipId);
@@ -880,6 +895,7 @@ const CanvasSurface = ({
       onHoverEdge: flowHighlight ? noop : setHoveredEdgeId,
       graph,
       placeholders: projection?.placeholders,
+      edgeOrigins: projection?.edgeOrigins,
       unboundContextRoles,
       focusedContractId,
       onFoldContext: onFoldContext && foldAtButton,
@@ -929,6 +945,10 @@ const CanvasSurface = ({
       className="relative h-full w-full min-h-0 min-w-0 flex-1 overflow-hidden bg-background"
       data-region="canvas-viewport"
       data-canvas-mode={viewMode}
+      data-architecture-mode={
+        elasticity ? 'elasticity' : evolution ? 'evolution' : 'none'
+      }
+      data-architecture-suspended={suspended || undefined}
       data-flow-id={flowHighlight?.storyId}
       style={
         flowHighlight
@@ -939,7 +959,7 @@ const CanvasSurface = ({
       <CanvasInteractionProvider value={interaction}>
         <ReactFlow<CanvasFlowNode, CanvasFlowEdge>
           nodes={nodes}
-          edges={edges}
+          edges={canvasEdges}
           nodeTypes={NODE_TYPES}
           edgeTypes={EDGE_TYPES}
           minZoom={MIN_ZOOM}
@@ -1092,7 +1112,10 @@ const CanvasSurface = ({
         />
       ) : null}
 
-      <BusinessLegend viewMode={viewMode} />
+      <BusinessLegend
+        viewMode={viewMode}
+        onFocusEdge={onFocusArchitectureEdge}
+      />
 
       {storming === undefined ? null : (
         <CanvasStormingBar
