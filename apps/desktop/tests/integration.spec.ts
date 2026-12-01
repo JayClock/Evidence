@@ -6,6 +6,7 @@ import { describe, expect, it } from 'vitest';
 
 import {
   createModelSession,
+  primaryNodeIdOf,
   updateEntityMutator,
 } from '@evidence-poc/evidence-model-core';
 import {
@@ -105,7 +106,7 @@ describe('product-procurement end to end', () => {
     const highlight = computeHighlight({
       graph,
       layout,
-      activeNodeId: session.getSelection().nodeId,
+      activeNodeId: primaryNodeIdOf(session.getSelection()),
     });
 
     expect(highlight.dimmed).toBe(true);

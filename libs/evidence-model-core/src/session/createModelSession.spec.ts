@@ -1,6 +1,8 @@
 import { describe, expect, it, vi } from 'vitest';
 import {
   createModelSession,
+  primaryNodeIdOf,
+  deleteRelationshipMutator,
   ModelSessionValidationError,
   addAttributeMutator,
   deleteEntityMutator,
@@ -104,7 +106,7 @@ describe('mutate', () => {
     ).toThrow(/unknown entity/);
     expect(subject.getDocument()).toBe(before);
     expect(subject.getGraph()).toBe(graph);
-    expect(subject.getSelection().nodeId).toBe('request.payment');
+    expect(primaryNodeIdOf(subject.getSelection())).toBe('request.payment');
     expect(subject.canUndo()).toBe(false);
     expect(listener).not.toHaveBeenCalled();
   });
@@ -251,7 +253,9 @@ describe('selection and replacement', () => {
       ),
     );
     expect(subject.getSelection()).toEqual({
-      nodeId: 'contract.procurement',
+      kind: 'entities',
+      primaryId: 'contract.procurement',
+      nodeIds: ['contract.procurement'],
       attributeName: null,
     });
     subject.select('request.payment');
@@ -259,12 +263,56 @@ describe('selection and replacement', () => {
       deleteEntityMutator(draft, 'request.payment', { cascade: true }),
     );
     expect(subject.getSelection()).toEqual({
-      nodeId: null,
-      attributeName: null,
+      kind: 'none',
     });
     subject.undo();
-    expect(subject.getSelection().nodeId).toBe(null);
+    expect(primaryNodeIdOf(subject.getSelection())).toBe(null);
     subject.clearSelection();
+  });
+
+  it('preserves selection order, prunes a deleted primary and never restores deleted focus on undo', () => {
+    const subject = session();
+    subject.selectNodes(
+      ['thing.product', 'request.payment', 'thing.product', 'missing'],
+      'request.payment',
+    );
+    expect(subject.getSelection()).toMatchObject({
+      primaryId: 'request.payment',
+      nodeIds: ['thing.product', 'request.payment'],
+    });
+    subject.mutate((draft) =>
+      deleteEntityMutator(draft, 'request.payment', { cascade: true }),
+    );
+    expect(subject.getSelection()).toMatchObject({
+      primaryId: 'thing.product',
+      nodeIds: ['thing.product'],
+    });
+    subject.undo();
+    subject.toggleSelectNode('request.payment');
+    subject.toggleSelectNode('thing.product');
+    subject.toggleSelectNode('request.payment');
+    expect(subject.getSelection()).toEqual({ kind: 'none' });
+  });
+
+  it('clears a selected relationship on deletion and rolls back a blocked cascade as one unit', () => {
+    const subject = session();
+    const edge = subject.getDocument().relationships[0].id;
+    subject.selectEdge(edge);
+    expect(subject.getSelection()).toEqual({
+      kind: 'relationship',
+      edgeId: edge,
+    });
+    const before = subject.getDocument();
+    expect(() =>
+      subject.mutate((draft) => {
+        deleteRelationshipMutator(draft, edge);
+        deleteEntityMutator(draft, 'role.buyer', { cascade: true });
+      }),
+    ).toThrow(/referenced/);
+    expect(subject.getDocument()).toBe(before);
+    expect(subject.canUndo()).toBe(false);
+    subject.mutate((draft) => deleteRelationshipMutator(draft, edge));
+    expect(subject.getSelection()).toEqual({ kind: 'none' });
   });
 
   it('records replacements in history unless reloading with resetHistory', () => {

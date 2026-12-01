@@ -71,6 +71,102 @@ describe('shared model tool registry', () => {
     ).toHaveLength(3);
   });
 
+  it('shares guarded cardinality, role and cross-contract edits with the host undo history', async () => {
+    const model = createProcurementModel();
+    model.entities.push({
+      type: 'entity',
+      category: 'role',
+      kind: 'context',
+      id: 'role.external',
+      contextRef: 'context.procurement',
+      name: 'Carrier',
+      label: '承运方',
+    });
+    const { tool, session, applyModelPatch } = setup(model);
+    const run = (name: string, input: unknown) => tool(name).run(input);
+    const bind = {
+      evidenceRef: 'confirmation.payment',
+      boundaryRoleRef: 'role.external',
+    };
+    const binding = await run(names.bindBoundaryRole, bind);
+    expect(binding.isError).toBeUndefined();
+    expect((await run(names.bindBoundaryRole, bind)).isError).toBeUndefined();
+    expect(applyModelPatch).toHaveBeenCalledTimes(1);
+    const update = {
+      relationshipId: model.relationships[0].id,
+      end: 'source',
+      cardinality: { min: 0, max: 'many' },
+    };
+    await expect(
+      run(names.updateRelationshipCardinality, {
+        ...update,
+        cardinality: { min: 2, max: 1 },
+      }),
+    ).rejects.toThrow();
+    expect(
+      (
+        await run(names.updateRelationshipCardinality, {
+          ...update,
+          relationshipId: 'relation.confirmation.payment-uses-role.external',
+        })
+      ).isError,
+    ).toBe(true);
+    expect(
+      (
+        await run(names.updateRelationshipCardinality, {
+          ...update,
+          relationshipId: 'relation.buyer-agent-plays-buyer',
+        })
+      ).isError,
+    ).toBe(true);
+    expect(
+      (await run(names.updateRelationshipCardinality, update)).isError,
+    ).toBeUndefined();
+    expect(
+      session.getGraph().getRelationship(update.relationshipId)
+        ?.sourceCardinality,
+    ).toEqual(update.cardinality);
+    const role = { evidenceRef: 'confirmation.payment' };
+    expect(
+      (
+        await run(names.rebindResponsibleRole, {
+          ...role,
+          responsibleRoleRef: 'role.seller',
+        })
+      ).isError,
+    ).toBe(true);
+    expect(
+      (await run(names.rebindResponsibleRole, role)).isError,
+    ).toBeUndefined();
+    expect(session.getGraph().getEntity(role.evidenceRef)).not.toHaveProperty(
+      'responsibleRoleRef',
+    );
+    expect(
+      (
+        await run(names.expandContextRole, {
+          contextRoleId: 'role.external',
+          newContextId: 'context.carrier',
+          contractName: 'Carriage',
+          contractLabel: '运输',
+        })
+      ).isError,
+    ).toBeUndefined();
+    const link = {
+      sourceRef: 'context.carrier.agreement',
+      targetRef: 'confirmation.payment',
+    };
+    expect(
+      (await run(names.linkCrossContextEvidence, link)).isError,
+    ).toBeUndefined();
+    const after = session.getDocument();
+    expect((await run(names.linkCrossContextEvidence, link)).isError).toBe(
+      true,
+    );
+    expect(session.getDocument()).toBe(after);
+    for (let i = 0; i < 5; i++) expect(session.undo()).toBe(true);
+    expect(session.getDocument()).toEqual(model);
+  });
+
   it('reads context dependencies from the current model without applying a patch', async () => {
     const { tool, applyModelPatch } = setup(createProcurementModel());
     const result = await tool(names.inspectContextMapTopology).run({});

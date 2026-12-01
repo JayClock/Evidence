@@ -26,10 +26,23 @@ export type ModelRecipe<TResult = void> = (
   draft: Draft<DomainModelDocument>,
 ) => TResult;
 
-export interface ModelSelection {
-  readonly nodeId: string | null;
-  readonly attributeName: string | null;
-}
+export type ModelSelection =
+  | { readonly kind: 'none' }
+  | {
+      readonly kind: 'entities';
+      readonly primaryId: string;
+      readonly nodeIds: readonly string[];
+      readonly attributeName: string | null;
+    }
+  | { readonly kind: 'relationship'; readonly edgeId: string };
+
+const noNodes: readonly string[] = [];
+export const primaryNodeIdOf = (selection: ModelSelection) =>
+  selection.kind === 'entities' ? selection.primaryId : null;
+export const selectedNodeIdsOf = (selection: ModelSelection) =>
+  selection.kind === 'entities' ? selection.nodeIds : noNodes;
+export const selectedEdgeIdOf = (selection: ModelSelection) =>
+  selection.kind === 'relationship' ? selection.edgeId : null;
 
 export type ModelSessionEvent =
   | {

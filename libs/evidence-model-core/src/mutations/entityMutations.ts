@@ -109,6 +109,12 @@ export const entityReferences = (
   entityId: string,
 ): EntityReference[] => {
   const references: EntityReference[] = [];
+  if (document.manifest.entryContextRefs.includes(entityId))
+    references.push({
+      id: document.manifest.id,
+      description: 'manifest.entryContextRefs',
+      removable: false,
+    });
   for (const relationship of document.relationships) {
     if (
       relationship.sourceRef === entityId ||
@@ -156,6 +162,15 @@ export const entityReferences = (
         removable: false,
       });
     }
+    if (
+      'callbackRoleRefs' in entity &&
+      entity.callbackRoleRefs?.includes(entityId)
+    )
+      references.push({
+        id: entity.id,
+        description: `entity '${entity.id}' callbackRoleRefs`,
+        removable: false,
+      });
     if ('rootRefs' in entity && entity.rootRefs?.includes(entityId)) {
       references.push({
         id: entity.id,

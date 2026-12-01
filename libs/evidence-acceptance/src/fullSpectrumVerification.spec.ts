@@ -2,6 +2,7 @@ import {
   buildFmCheckReport,
   resolveStoryTraces,
   createModelSession,
+  primaryNodeIdOf,
   parseModelSourceFiles,
   serializeDomainModel,
 } from '@evidence-poc/evidence-model-core';
@@ -120,7 +121,7 @@ describe('full-spectrum model lifecycle acceptance', () => {
       computeFulfillmentLayout(session.getGraph(), density);
       expect(session.canUndo()).toBe(false);
       expect(session.getDocument()).toBe(before);
-      expect(session.getSelection().nodeId).toBe('req-equipment-delivery');
+      expect(primaryNodeIdOf(session.getSelection())).toBe('req-equipment-delivery');
     }
     session.mutate((draft) => {
       draft.entities.find((e) => e.id === 'req-equipment-delivery')!.label =
@@ -135,7 +136,7 @@ describe('full-spectrum model lifecycle acceptance', () => {
     expect(layout.nodeById.get('req-equipment-delivery')?.entity.label).toBe(
       '经评审的交付窗口',
     );
-    expect(session.getSelection().nodeId).toBe('req-equipment-delivery');
+    expect(primaryNodeIdOf(session.getSelection())).toBe('req-equipment-delivery');
   });
 
   it('exports a deterministic OpenAPI contract before and after laying out the journey', async () => {

@@ -4,16 +4,19 @@ import {
   LinkProposalToRfpInputSchema,
   isEvidenceEntity,
   isParticipantEntity,
+  isPartyRole,
+  isContractContext,
   type BindPartyRoleInput,
   type DomainModelDocument,
+  type EvidenceEntityAST,
   type IdentifySubjectMatterInput,
   type LinkProposalToRfpInput,
   type RelationshipAST,
   type RoleEntityAST,
 } from '@evidence-poc/evidence-schema';
 
-import { createDomainGraph } from '../model/graph.js';
-import { createEntityMutator } from './entityMutations.js';
+import { createDomainGraph, type DomainGraph } from '../model/graph.js';
+import { createEntityMutator, updateEntityMutator } from './entityMutations.js';
 import { assertEntityEdits } from './entityEdits.js';
 import {
   requireContext,
@@ -73,6 +76,72 @@ export const linkProposalToRfpMutator = (
   });
   return { createdIds };
 };
+
+export function responsibleRoleOptions(
+  graph: DomainGraph,
+  evidence: EvidenceEntityAST,
+) {
+  if (!evidence.contextRef || evidence.kind === 'contract') return [];
+  const contract = graph
+    .contextPath(evidence.contextRef)
+    .find(isContractContext);
+  if (!contract) return [];
+  const bound = graph.rootContractOf(contract.id)?.roleRefs;
+  return graph
+    .entitiesInContext(contract.id)
+    .filter(isPartyRole)
+    .filter((role) => bound?.length !== 2 || bound.includes(role.id));
+}
+
+export function rebindResponsibleRoleMutator(
+  draft: DomainModelDocument,
+  {
+    evidenceRef,
+    responsibleRoleRef,
+  }: { evidenceRef: string; responsibleRoleRef?: string },
+) {
+  const evidence = requireEntity(draft, evidenceRef);
+  if (!isEvidenceEntity(evidence) || evidence.kind === 'contract')
+    throw new Error('请选择可绑定责任角色的业务凭证。');
+  if (
+    responsibleRoleRef !== undefined &&
+    !responsibleRoleOptions(createDomainGraph(draft), evidence).some(
+      (role) => role.id === responsibleRoleRef,
+    )
+  )
+    throw new Error('责任角色必须是所属合同上下文中的合法当事人角色。');
+  updateEntityMutator(draft, evidenceRef, { responsibleRoleRef });
+  return { createdIds: [] };
+}
+
+export function bindBoundaryRoleMutator(
+  draft: DomainModelDocument,
+  {
+    evidenceRef,
+    boundaryRoleRef,
+    label,
+  }: { evidenceRef: string; boundaryRoleRef: string; label?: string },
+) {
+  const evidence = requireEntity(draft, evidenceRef);
+  const role = requireEntity(draft, boundaryRoleRef);
+  if (
+    !isEvidenceEntity(evidence) ||
+    role.category !== 'role' ||
+    !['context', 'third_party', 'domain'].includes(role.kind) ||
+    role.contextRef !== evidence.contextRef
+  )
+    throw new Error('请选择同一上下文内的凭证和边界角色。');
+  const createdIds: string[] = [];
+  addBinding(draft, createdIds, {
+    type: 'relationship',
+    kind: 'references',
+    id: `relation.${evidenceRef}-uses-${boundaryRoleRef}`,
+    sourceRef: evidenceRef,
+    targetRef: boundaryRoleRef,
+    label: label ?? '凭证引用边界角色',
+  });
+  return { createdIds };
+}
 
 export const identifySubjectMatterMutator = (
   draft: DomainModelDocument,

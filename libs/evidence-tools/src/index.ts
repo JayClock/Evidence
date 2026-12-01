@@ -4,6 +4,7 @@ import {
   BatchAddEvidenceInputSchema,
   BindKeyDataSourceInputSchema,
   BindPartyRoleInputSchema,
+  CardinalityASTSchema,
   DomainCalculatorIntentSchema,
   DomainIdSchema,
   DomainStoryASTSchema,
@@ -25,6 +26,11 @@ import {
   batchAddEvidenceMutator,
   bindKeyDataSourceMutator,
   bindPartyRoleMutator,
+  bindBoundaryRoleMutator,
+  expandContextRoleOperator,
+  updateRelationshipCardinalityMutator,
+  rebindResponsibleRoleMutator,
+  linkCrossContextEvidenceMutator,
   createDomainGraph,
   createStory,
   upsertStoryStep,
@@ -54,6 +60,11 @@ export const MODEL_TOOL_NAMES = {
   linkProposalToRfp: 'link_proposal_to_rfp',
   identifySubjectMatter: 'identify_subject_matter',
   bindPartyRole: 'bind_party_role',
+  expandContextRole: 'expand_context_role',
+  updateRelationshipCardinality: 'update_relationship_cardinality',
+  rebindResponsibleRole: 'rebind_responsible_role',
+  linkCrossContextEvidence: 'link_cross_context_evidence',
+  bindBoundaryRole: 'bind_boundary_role',
   bindKeyDataSource: 'bind_key_data_source',
   assignFulfillmentContext: 'assign_fulfillment_context',
   inspectFulfillmentRequest: 'inspect_fulfillment_request',
@@ -301,6 +312,90 @@ export const createModelTools = (
       run: (input) =>
         runOperator(`绑定合同当事人：${input.contextRef}`, (draft) =>
           bindPartyRoleMutator(draft, input),
+        ),
+    }),
+    define({
+      name: MODEL_TOOL_NAMES.expandContextRole,
+      label: '创建合约上下文',
+      description: '展开未绑定的上下文角色，创建合同、双方当事人和扮演关系。',
+      parameters: z
+        .object({
+          contextRoleId: DomainIdSchema,
+          newContextId: DomainIdSchema,
+          contractName: z.string().trim().min(1),
+          contractLabel: z.string().trim().min(1),
+        })
+        .strict(),
+      run: (input) =>
+        runOperator('创建合约上下文', (draft) =>
+          expandContextRoleOperator(draft, input),
+        ),
+    }),
+    define({
+      name: MODEL_TOOL_NAMES.updateRelationshipCardinality,
+      label: '调整引用基数',
+      description:
+        '设置引用关系一端的数量约束，省略 cardinality 可清除该端约束。',
+      parameters: z
+        .object({
+          relationshipId: DomainIdSchema,
+          end: z.enum(['source', 'target']),
+          cardinality: CardinalityASTSchema.optional(),
+        })
+        .strict(),
+      run: (input) =>
+        runOperator('调整引用基数', (draft) =>
+          updateRelationshipCardinalityMutator(draft, input),
+        ),
+    }),
+    define({
+      name: MODEL_TOOL_NAMES.rebindResponsibleRole,
+      label: '切换责任角色',
+      description:
+        '把凭证的责任角色切换至所属合同的当事人，省略 responsibleRoleRef 可清除绑定。',
+      parameters: z
+        .object({
+          evidenceRef: DomainIdSchema,
+          responsibleRoleRef: DomainIdSchema.optional(),
+        })
+        .strict(),
+      run: (input) =>
+        runOperator('切换责任角色', (draft) =>
+          rebindResponsibleRoleMutator(draft, input),
+        ),
+    }),
+    define({
+      name: MODEL_TOOL_NAMES.linkCrossContextEvidence,
+      label: '建立跨合同直连',
+      description: '从来源凭证引用另一合同内的目标凭证，可指定两端基数。',
+      parameters: z
+        .object({
+          sourceRef: DomainIdSchema,
+          targetRef: DomainIdSchema,
+          label: z.string().trim().min(1).optional(),
+          sourceCardinality: CardinalityASTSchema.optional(),
+          targetCardinality: CardinalityASTSchema.optional(),
+        })
+        .strict(),
+      run: (input) =>
+        runOperator('建立跨合同凭证引用', (draft) =>
+          linkCrossContextEvidenceMutator(draft, input),
+        ),
+    }),
+    define({
+      name: MODEL_TOOL_NAMES.bindBoundaryRole,
+      label: '绑定边界角色',
+      description: '让凭证引用同一上下文内的领域、第三方或上下文角色。',
+      parameters: z
+        .object({
+          evidenceRef: DomainIdSchema,
+          boundaryRoleRef: DomainIdSchema,
+          label: z.string().trim().min(1).optional(),
+        })
+        .strict(),
+      run: (input) =>
+        runOperator('绑定边界角色', (draft) =>
+          bindBoundaryRoleMutator(draft, input),
         ),
     }),
     define({

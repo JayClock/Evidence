@@ -56,7 +56,13 @@ export {
   type ModelHealthReport,
 } from './model/modelHealth.js';
 
+export * from './model/selectionContext.js';
 export * from './mutations/index.js';
+export {
+  primaryNodeIdOf,
+  selectedNodeIdsOf,
+  selectedEdgeIdOf,
+} from './session/types.js';
 export {
   applyModelPatches,
   createModelPatch,
