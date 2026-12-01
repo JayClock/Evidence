@@ -167,13 +167,21 @@ const REPORT: SensorReport = {
 const canvasContext: CanvasContext = {
   projectRoot: '/project',
   modelId: 'product-procurement',
-  selection: { nodeId: 'request.payment', attributeName: 'expired_at' },
-  selected: {
-    nodeId: 'request.payment',
-    label: '支付请求',
-    kind: 'evidence',
-    contextRef: 'ctx.purchase',
+  selection: {
+    kind: 'entities' as const,
+    primaryId: 'request.payment',
+    nodeIds: ['request.payment'],
+    attributeName: 'expired_at',
   },
+  selectedEntities: [
+    {
+      nodeId: 'request.payment',
+      label: '支付请求',
+      category: 'evidence',
+      kind: 'fulfillment_request',
+      contextRef: 'ctx.purchase',
+    },
+  ],
 };
 
 const createHandlers = (overrides: Partial<EvidenceToolsHandlers> = {}) => {
@@ -396,7 +404,7 @@ describe('createEvidenceToolsExtension', () => {
     const { handlers, patches } = createHandlers({
       getCanvasContext: async () => ({
         ...canvasContext,
-        selection: { nodeId: null, attributeName: null },
+        selection: { kind: 'none' },
       }),
     });
     const fake = createFakePi();
@@ -405,12 +413,12 @@ describe('createEvidenceToolsExtension', () => {
     const evidence = current.entities.find(
       ({ category }) => category === 'evidence',
     )!;
-    const result = await invoke(fake.tool(TOOL_NAMES.getFocusedNodeContext), {
-      nodeRef: evidence.id,
+    const result = await invoke(fake.tool(TOOL_NAMES.getCanvasFocusContext), {
+      nodeRefs: [evidence.id],
     });
     expect(result.details).toMatchObject({
       entity: { id: evidence.id },
-      selection: { nodeId: null },
+      selection: { kind: 'none' },
       flowReadiness: {
         stage: 'contract',
         contract: { id: 'contract.procurement' },
@@ -419,6 +427,116 @@ describe('createEvidenceToolsExtension', () => {
       },
     });
     expect(patches).toEqual([]);
+  });
+
+  it('resolves ordered pairs and selected edges, including missing or ambiguous targets', async () => {
+    const model = createOrchestratorModel();
+    model.entities.push(
+      {
+        type: 'entity',
+        id: 'proposal',
+        name: 'Quote',
+        label: '报价',
+        category: 'evidence',
+        kind: 'proposal',
+      },
+      {
+        type: 'entity',
+        id: 'rfp',
+        name: 'Inquiry',
+        label: '询价',
+        category: 'evidence',
+        kind: 'rfp',
+      },
+      {
+        type: 'entity',
+        id: 'thing',
+        name: 'Goods',
+        label: '商品',
+        category: 'participant',
+        kind: 'thing',
+        contextRef: 'catalog',
+      },
+      {
+        type: 'entity',
+        id: 'catalog',
+        name: 'Catalog',
+        label: '目录',
+        category: 'context',
+        kind: 'domain',
+      },
+      {
+        type: 'entity',
+        id: 'carrier',
+        name: 'Carrier',
+        label: '运输',
+        category: 'context',
+        kind: 'contract',
+      },
+      {
+        type: 'entity',
+        id: 'delivery',
+        name: 'Delivery',
+        label: '签收',
+        category: 'evidence',
+        kind: 'fulfillment_confirmation',
+        contextRef: 'carrier',
+      },
+    );
+    const edge = {
+      type: 'relationship' as const,
+      id: 'external',
+      kind: 'references' as const,
+      sourceRef: 'confirmation.payment',
+      targetRef: 'delivery',
+      label: '引用签收',
+      targetCardinality: { min: 1, max: 2 },
+    };
+    model.relationships.push(edge);
+    const { handlers } = createHandlers({
+      loadDocument: async () => model,
+      getCanvasContext: async () => ({
+        ...canvasContext,
+        selection: { kind: 'relationship', edgeId: edge.id },
+        selectedEntities: [],
+      }),
+    });
+    const fake = createFakePi();
+    createEvidenceToolsExtension(handlers)(fake.pi);
+    const tool = fake.tool(TOOL_NAMES.getCanvasFocusContext);
+    const probe = (...nodeRefs: string[]) => invoke(tool, { nodeRefs });
+    expect((await probe('rfp', 'proposal')).details).toMatchObject({
+      operators: [{ name: 'link_proposal_to_rfp', proposalRef: 'proposal' }],
+    });
+    expect((await probe('thing', 'proposal')).details).toMatchObject({
+      operators: [{ name: 'identify_subject_matter' }],
+    });
+    expect(
+      (await probe('delivery', 'confirmation.payment')).details,
+    ).toMatchObject({
+      crossContract: true,
+      relationships: [edge],
+      operators: [
+        {
+          name: 'roleify_and_invert_dependency',
+          targetConfirmationRef: edge.sourceRef,
+        },
+        { name: 'link_cross_context_evidence' },
+      ],
+    });
+    expect((await invoke(tool, {})).details).toMatchObject({
+      source: { id: edge.sourceRef },
+      target: { id: edge.targetRef },
+      canRoleify: true,
+      targetCardinality: edge.targetCardinality,
+    });
+    expect((await probe('rfp', 'gone')).details).toMatchObject({
+      missing: true,
+      ref: 'gone',
+    });
+    await expect(
+      invoke(tool, { nodeRefs: ['rfp'], edgeRef: edge.id }),
+    ).rejects.toThrow();
   });
 
   it('distinguishes an unlinked proposal from an unpaired fulfillment record', async () => {
@@ -456,7 +574,9 @@ describe('createEvidenceToolsExtension', () => {
     const fake = createFakePi();
     createEvidenceToolsExtension(handlers)(fake.pi);
     const probe = (nodeRef: string) =>
-      invoke(fake.tool(TOOL_NAMES.getFocusedNodeContext), { nodeRef });
+      invoke(fake.tool(TOOL_NAMES.getCanvasFocusContext), {
+        nodeRefs: [nodeRef],
+      });
     expect((await probe('proposal.offer')).details).toMatchObject({
       flowReadiness: {
         stage: 'proposal',
@@ -563,7 +683,9 @@ describe('createEvidenceToolsExtension', () => {
     const fake = createFakePi();
     createEvidenceToolsExtension(handlers)(fake.pi);
     const probe = (nodeRef: string) =>
-      invoke(fake.tool(TOOL_NAMES.getFocusedNodeContext), { nodeRef });
+      invoke(fake.tool(TOOL_NAMES.getCanvasFocusContext), {
+        nodeRefs: [nodeRef],
+      });
     expect((await probe('confirmation.payment')).details).toMatchObject({
       flowReadiness: {
         subjectMatters: [{ id: 'thing.goods' }],

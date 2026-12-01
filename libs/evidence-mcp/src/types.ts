@@ -1,3 +1,4 @@
+import type { ModelSelection } from '@evidence-poc/evidence-model-core';
 import type {
   DomainModelDocument,
   JsonPatchOperation,
@@ -42,10 +43,7 @@ export interface McpAppState {
     modelVersion: string;
     documentRevision: number;
   } | null;
-  selection: {
-    nodeId: string | null;
-    attributeName: string | null;
-  } | null;
+  selection: ModelSelection | null;
   sensorsSummary: {
     blockCount: number;
     warnCount: number;

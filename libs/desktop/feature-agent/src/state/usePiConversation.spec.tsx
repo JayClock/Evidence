@@ -23,10 +23,17 @@ describe('usePiConversation', () => {
     );
     let pending!: Promise<AgentPromptResult>;
     act(() => {
-      pending = result.current.submit(' 问题 ', { nodeId: 'evidence.payment' });
+      pending = result.current.submit(' 问题 ', {
+        kind: 'entities',
+        nodeIds: ['evidence.payment'],
+      });
     });
     expect(execute).toHaveBeenCalledWith(
-      { rootPath: root, text: '问题', focus: { nodeId: 'evidence.payment' } },
+      {
+        rootPath: root,
+        text: '问题',
+        focus: { kind: 'entities', nodeIds: ['evidence.payment'] },
+      },
       expect.any(Function),
     );
     await act(() => result.current.stop());

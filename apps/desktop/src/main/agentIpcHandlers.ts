@@ -2,6 +2,7 @@ import path from 'node:path';
 import { ipcMain, type WebContents } from 'electron';
 import {
   EVIDENCE_AGENT_IPC_CHANNELS as channels,
+  AgentTurnFocusSchema,
   type AgentActionResult,
   type AgentPromptInput,
   type AgentPromptResult,
@@ -101,14 +102,10 @@ export const registerAgentIpc = ({
           !Number.isSafeInteger(input.revision)
         )
           throw new Error('当前画布尚未同步。');
-        if (
-          input.focus?.inquiry !== undefined &&
-          input.focus.inquiry !== 'trace'
-        )
-          throw new Error('画布访谈仅支持澄清权责。');
+        const focus = AgentTurnFocusSchema.optional().parse(input.focus);
         await owner.runtime.prompt(
           input.text,
-          input.focus,
+          focus,
           input.revision,
           transactions,
         );

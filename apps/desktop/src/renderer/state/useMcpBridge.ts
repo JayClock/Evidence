@@ -118,11 +118,9 @@ const summarize = (document: DomainModelDocument) => ({
 });
 
 const selectedEntityProjection = (context: McpBridgeContext) => {
-  const { nodeId, attributeName } = context.session.getSelection();
-
-  if (nodeId === null) {
-    return null;
-  }
+  const selection = context.session.getSelection();
+  if (selection.kind !== 'entities') return null;
+  const { primaryId: nodeId, attributeName } = selection;
 
   const entity = context.graph.getEntity(nodeId);
 

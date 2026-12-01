@@ -245,7 +245,7 @@ an example to a business flow to enable playback for that request.
 ```text
 Canvas storming / node inquiry ──▶ agentRuntime (main) via agent:prompt
                                     │ Pi AgentSession + built-in instructions
-                                    │ custom tools: get_focused_node_context,
+                                    │ custom tools: get_canvas_focus_context,
                                     │   evidence growth, apply_model_patch
                                     ▼
                 main commits an atomic PatchTransaction to its live model

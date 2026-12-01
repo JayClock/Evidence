@@ -183,7 +183,13 @@ describe('live agent analysis', () => {
     });
     const context = {
       projectRoot: '/models/procurement',
-      selection: { nodeId: 'contract', attributeName: null },
+      selection: {
+        kind: 'entities' as const,
+        primaryId: 'contract',
+        nodeIds: ['contract'],
+        attributeName: null,
+      },
+      selectedEntities: [],
     };
     runtime.setCanvasContext(context);
     await runtime.resetModel();
@@ -398,15 +404,25 @@ describe('createAgentRuntime', () => {
 
     runtime.setCanvasContext({
       projectRoot: '/models/procurement',
-      selection: { nodeId: 'request.payment', attributeName: null },
-      selected: {
-        nodeId: 'request.payment',
-        label: '支付请求',
-        kind: 'evidence',
+      selection: {
+        kind: 'entities' as const,
+        primaryId: 'request.payment',
+        nodeIds: ['request.payment'],
+        attributeName: null,
       },
+      selectedEntities: [
+        {
+          nodeId: 'request.payment',
+          label: '支付请求',
+          category: 'evidence',
+          kind: 'fulfillment_request',
+        },
+      ],
     });
 
-    expect(runtime.getCanvasContext().selected?.label).toBe('支付请求');
+    expect(runtime.getCanvasContext().selectedEntities[0]?.label).toBe(
+      '支付请求',
+    );
   });
 
   it('disposes the session and stops pending work', async () => {
@@ -455,29 +471,38 @@ describe('agent patch transport', () => {
     });
     runtime.setCanvasContext({
       projectRoot: runtime.rootPath,
-      selection: { nodeId: 'evidence.contract', attributeName: null },
-      selected: {
-        nodeId: 'evidence.contract',
-        label: '采购协议',
-        kind: 'evidence',
+      selection: {
+        kind: 'entities' as const,
+        primaryId: 'evidence.contract',
+        nodeIds: ['evidence.contract'],
+        attributeName: null,
       },
+      selectedEntities: [
+        {
+          nodeId: 'evidence.contract',
+          label: '采购协议',
+          category: 'evidence',
+          kind: 'fulfillment_request',
+        },
+      ],
     });
     fake.session.prompt = async (text) => {
       expect(text).toBe('为画布追加凭证');
-      const focus = await registeredTool('get_focused_node_context').execute(
+      const focus = await registeredTool('get_canvas_focus_context').execute(
         'read',
         {},
       );
       expect(focus.details).toMatchObject({
-        selection: { nodeId: null },
+        selection: { kind: 'none' },
         entity: null,
       });
     };
     try {
-      await runtime.prompt('为画布追加凭证', { nodeId: null });
-      expect(runtime.getCanvasContext().selection.nodeId).toBe(
-        'evidence.contract',
-      );
+      await runtime.prompt('为画布追加凭证', { kind: 'canvas' });
+      expect(runtime.getCanvasContext().selection).toMatchObject({
+        kind: 'entities',
+        nodeIds: ['evidence.contract'],
+      });
     } finally {
       runtime.dispose();
     }
@@ -505,9 +530,15 @@ describe('agent patch transport', () => {
       const apply = registeredTool('apply_model_patch');
       runtime.setCanvasContext({
         projectRoot: runtime.rootPath,
-        selection: { nodeId: 'evidence.contract', attributeName: null },
+        selection: {
+          kind: 'entities' as const,
+          primaryId: 'evidence.contract',
+          nodeIds: ['evidence.contract'],
+          attributeName: null,
+        },
+        selectedEntities: [],
       });
-      const focus = await registeredTool('get_focused_node_context').execute(
+      const focus = await registeredTool('get_canvas_focus_context').execute(
         'read',
         {},
       );
@@ -538,14 +569,15 @@ describe('agent patch transport', () => {
       await runtime.prompt(
         '打开凭证',
         {
-          nodeId: 'evidence.confirmation',
+          kind: 'entities',
+          nodeIds: ['evidence.confirmation'],
           inquiry: 'trace',
         },
         1,
         committed,
       );
-      expect(fake.prompts[0]).toContain('【凭证焦点：evidence.confirmation】');
-      expect(fake.prompts[0]).toContain('节点澄清与权责确认');
+      expect(fake.prompts[0]).toContain('【对象焦点：evidence.confirmation】');
+      expect(fake.prompts[0]).toContain('选区澄清与权责确认');
       expect(patches).toHaveLength(2);
       expect(committed).toHaveLength(2);
       expect(patches[0].focusNodeId).toBe('evidence.confirmation');
@@ -603,7 +635,12 @@ describe('agent patch transport', () => {
     try {
       await runtime.prompt(
         '复核发现项',
-        { nodeId: 'evidence.request', inquiry: 'trace', readOnly: true },
+        {
+          kind: 'entities',
+          nodeIds: ['evidence.request'],
+          inquiry: 'trace',
+          readOnly: true,
+        },
         1,
       );
       expect(patches).toEqual([]);
@@ -637,7 +674,11 @@ describe('agent patch transport', () => {
       const committed: PatchTransaction[] = [];
       await runtime.prompt(
         '修改名称',
-        { nodeId: 'evidence.confirmation', inquiry: 'trace' },
+        {
+          kind: 'entities',
+          nodeIds: ['evidence.confirmation'],
+          inquiry: 'trace',
+        },
         1,
         committed,
       );
@@ -668,7 +709,11 @@ describe('agent patch transport', () => {
       const revertCommitted: PatchTransaction[] = [];
       await runtime.prompt(
         '撤回更改',
-        { nodeId: 'evidence.confirmation', inquiry: 'trace' },
+        {
+          kind: 'entities',
+          nodeIds: ['evidence.confirmation'],
+          inquiry: 'trace',
+        },
         2,
         revertCommitted,
       );

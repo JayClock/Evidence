@@ -24,6 +24,9 @@ import {
   applyModelPatches,
   buildKeyDataLedger,
   createDomainGraph,
+  selectedNodeIdsOf,
+  selectedEdgeIdOf,
+  type ModelSelection,
 } from '@evidence-poc/evidence-model-core';
 import {
   annotateContractClauses,
@@ -31,6 +34,10 @@ import {
   parseBlueprint,
 } from '@evidence-poc/evidence-ingestion';
 import { z } from 'zod';
+import {
+  focusedMultiNodeContext,
+  focusedEdgeContext,
+} from './focusedSelectionContext.js';
 import { focusedBusinessContext } from './focusedBusinessContext.js';
 import { registerZodTool } from './registerZodTool.js';
 
@@ -59,8 +66,15 @@ const sensorParameters = z
   })
   .strict();
 const focusedParameters = z
-  .object({ nodeRef: DomainIdSchema.optional() })
-  .strict();
+  .object({
+    nodeRefs: DomainIdSchema.array().min(1).optional(),
+    edgeRef: DomainIdSchema.optional(),
+  })
+  .strict()
+  .refine(
+    (input) => !(input.edgeRef && input.nodeRefs),
+    '请指定节点集合或一条关系。',
+  );
 const clauseParameters = z
   .object({
     text: nonEmptyText('协议或合同原文，整段粘贴，不需要预先分句。'),
@@ -78,14 +92,20 @@ const blueprintParameters = z
 export interface CanvasContext {
   projectRoot: string;
   modelId?: string;
-  selection: { nodeId: string | null; attributeName: string | null };
-  /** Selected entity, already reduced to the fields a model may read. */
-  selected?: {
+  selection: ModelSelection;
+  selectedEntities: readonly {
     nodeId: string;
     label: string;
+    category: string;
     kind: string;
     contextRef?: string;
-    attributes?: readonly { name: string; meaning?: string }[];
+  }[];
+  selectedRelationship?: {
+    edgeId: string;
+    kind: string;
+    label: string;
+    sourceRef: string;
+    targetRef: string;
   };
 }
 
@@ -118,7 +138,7 @@ export const TOOL_NAMES = {
   syncApiProjection: 'sync_api_projection',
   runSensors: 'run_sensors',
   ...MODEL_TOOL_NAMES,
-  getFocusedNodeContext: 'get_focused_node_context',
+  getCanvasFocusContext: 'get_canvas_focus_context',
   annotateContractClauses: 'annotate_contract_clauses',
   readServiceBlueprint: 'read_service_blueprint',
 } as const;
@@ -237,26 +257,53 @@ export const createEvidenceToolsExtension =
     });
 
     registerZodTool(pi, {
-      name: TOOL_NAMES.getFocusedNodeContext,
-      label: '读取当前节点的业务上下文',
+      name: TOOL_NAMES.getCanvasFocusContext,
+      label: '读取画布选区的业务上下文',
       description:
-        '读取指定节点（或本轮选区）、渠道响应、合同权责、履约、标的物、违约与外部确认。返回基于现有模型的问题建议，不判定未知的业务事实。没有焦点时只返回索引。',
+        '读取本轮选区，或指定 nodeRefs / edgeRef。单节点返回深度业务诊断，多节点返回直连边、合同归属及候选算子，关系返回两端、基数与反转依赖建议。',
       parameters: focusedParameters,
-      execute: async (_id, { nodeRef }) => {
-        const canvas = await handlers.getCanvasContext();
-        const document = await handlers.loadDocument();
+      execute: async (_id, { nodeRefs, edgeRef }) => {
+        const [canvas, document] = await Promise.all([
+          handlers.getCanvasContext(),
+          handlers.loadDocument(),
+        ]);
         const graph = createDomainGraph(document);
-        const ref = nodeRef ?? canvas.selection.nodeId;
-        const entity = ref === null ? undefined : graph.getEntity(ref);
-        if (ref !== null && entity === undefined) {
-          return {
-            ...textResult(
-              { ref, missing: true },
-              `节点 ${ref} 已不存在，请重新选择。`,
-            ),
-            isError: true,
+        const edgeId =
+          edgeRef ?? (nodeRefs ? null : selectedEdgeIdOf(canvas.selection));
+        const missing = (ref: string) => ({
+          ...textResult(
+            { ref, missing: true },
+            `选区对象 ${ref} 已不存在，请重新选择。`,
+          ),
+          isError: true,
+        });
+        if (edgeId) {
+          const edge = graph.getRelationship(edgeId);
+          if (!edge) return missing(edgeId);
+          const context = {
+            selection: canvas.selection,
+            ...focusedEdgeContext(graph, edge),
           };
+          return textResult<unknown>(context, JSON.stringify(context));
         }
+        const refs = [
+          ...new Set(nodeRefs ?? selectedNodeIdsOf(canvas.selection)),
+        ];
+        const entities = [];
+        for (const id of refs) {
+          const entity = graph.getEntity(id);
+          if (!entity) return missing(id);
+          entities.push(entity);
+        }
+        if (entities.length > 1) {
+          const context = {
+            selection: canvas.selection,
+            ...focusedMultiNodeContext(graph, entities),
+          };
+          return textResult<unknown>(context, JSON.stringify(context));
+        }
+        const entity = entities[0];
+        const ref = entity?.id ?? null;
         const context = {
           selection: canvas.selection,
           entity:

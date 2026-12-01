@@ -31,7 +31,12 @@ const appState = (revision: number): McpAppState => ({
     modelVersion: '1.0.0',
     documentRevision: revision,
   },
-  selection: { nodeId: 'evidence.request', attributeName: null },
+  selection: {
+    kind: 'entities' as const,
+    primaryId: 'evidence.request',
+    nodeIds: ['evidence.request'],
+    attributeName: null,
+  },
   sensorsSummary: {
     blockCount: 0,
     warnCount: 0,

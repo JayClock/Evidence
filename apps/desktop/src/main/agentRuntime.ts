@@ -1,18 +1,32 @@
 import { randomUUID } from 'node:crypto';
 import type { LiveDeliveryInput } from '@evidence-poc/desktop-contracts/delivery';
-import type {
-  AgentTurnFocus,
-  PatchTransaction,
-} from '@evidence-poc/desktop-contracts/agentIpc';
-import { prepareModelPatchBatch } from '@evidence-poc/evidence-model-core';
 import {
-  DomainIdSchema,
-  ModelPatchRequestSchema,
-} from '@evidence-poc/evidence-schema';
+  canvasContextFor,
+  type AgentTurnFocus,
+  type PatchTransaction,
+} from '@evidence-poc/desktop-contracts/agentIpc';
+import {
+  createDomainGraph,
+  primaryNodeIdOf,
+  prepareModelPatchBatch,
+  type ModelSelection,
+} from '@evidence-poc/evidence-model-core';
+import { ModelPatchRequestSchema } from '@evidence-poc/evidence-schema';
 import { validateLiveDeliveryInput } from './deliveryProjection';
 import path from 'node:path';
 
-import { TOOL_NAMES, createEvidenceAgentSession, createEvidenceToolsExtension, type AgentStreamEvent, type CanvasContext, type EvidenceAgentSession, type EvidenceAgentSessionOptions, type EvidenceModelOptions, type ModelPatchRequest, type ModelPatchResult } from '@evidence-poc/evidence-agent';
+import {
+  TOOL_NAMES,
+  createEvidenceAgentSession,
+  createEvidenceToolsExtension,
+  type AgentStreamEvent,
+  type CanvasContext,
+  type EvidenceAgentSession,
+  type EvidenceAgentSessionOptions,
+  type EvidenceModelOptions,
+  type ModelPatchRequest,
+  type ModelPatchResult,
+} from '@evidence-poc/evidence-agent';
 import {
   createSensorsEngine,
   type SensorOutcome,
@@ -70,7 +84,26 @@ export interface AgentRuntime {
   dispose: () => void;
 }
 
-const emptySelection = { nodeId: null, attributeName: null };
+function turnSelection(
+  focus: AgentTurnFocus,
+  published: ModelSelection,
+): ModelSelection {
+  if (focus.kind === 'canvas') return { kind: 'none' };
+  if (focus.kind === 'relationship')
+    return { kind: 'relationship', edgeId: focus.edgeId };
+  if (
+    published.kind === 'entities' &&
+    focus.nodeIds.length === published.nodeIds.length &&
+    focus.nodeIds.every((id, index) => id === published.nodeIds[index])
+  )
+    return published;
+  return {
+    kind: 'entities',
+    nodeIds: [...new Set(focus.nodeIds)],
+    primaryId: focus.nodeIds[0],
+    attributeName: null,
+  };
+}
 
 /**
  * One Pi conversation, one sensor engine and one model source tree.
@@ -101,7 +134,8 @@ export const createAgentRuntime = ({
   let latestReport: SensorReport | null = null;
   let canvasContext: CanvasContext = {
     projectRoot: projectDirectory,
-    selection: emptySelection,
+    selection: { kind: 'none' },
+    selectedEntities: [],
   };
 
   let activeTurn: {
@@ -271,22 +305,29 @@ export const createAgentRuntime = ({
       if (activeTurn !== null) throw new Error('本轮访谈尚未结束。');
       if (expectedRevision !== undefined && live?.revision !== expectedRevision)
         throw new Error('画布修订版本已变化，请重试。');
-      const nodeId =
-        focus === undefined || focus.nodeId === null
-          ? null
-          : DomainIdSchema.parse(focus.nodeId);
-      const turn = {
-        canvas:
-          focus === undefined ||
-          (nodeId !== null && nodeId === canvasContext.selection.nodeId)
-            ? canvasContext
+      const selection = focus
+        ? turnSelection(focus, canvasContext.selection)
+        : canvasContext.selection;
+      const canvas =
+        selection === canvasContext.selection
+          ? canvasContext
+          : live
+            ? canvasContextFor(
+                canvasContext.projectRoot,
+                createDomainGraph(live.document),
+                selection,
+              )
             : {
                 projectRoot: canvasContext.projectRoot,
                 modelId: canvasContext.modelId,
-                selection: { nodeId, attributeName: null },
-              },
-        focusNodeId: nodeId,
-        readOnly: focus?.readOnly === true,
+                selection,
+                selectedEntities: [],
+              };
+      const inquiryFocus = focus?.kind === 'canvas' ? undefined : focus;
+      const turn = {
+        canvas,
+        focusNodeId: focus ? primaryNodeIdOf(selection) : null,
+        readOnly: inquiryFocus?.readOnly === true,
         cancelled: false,
         committed,
       };
@@ -294,11 +335,16 @@ export const createAgentRuntime = ({
       try {
         const active = await ensureSession();
         if (turn.cancelled) throw new Error('访谈已取消。');
-        const prefix = nodeId === null ? '' : `【凭证焦点：${nodeId}】\n`;
+        const prefix =
+          !focus || selection.kind === 'none'
+            ? ''
+            : selection.kind === 'relationship'
+              ? `【关系焦点：${selection.edgeId}】\n`
+              : `【对象焦点：${selection.nodeIds.join('、')}】\n`;
         const inquiry = turn.readOnly
           ? '本轮任务：只读体检探问，不提交模型变更。'
-          : focus?.inquiry === 'trace'
-            ? '本轮任务：节点澄清与权责确认。达成共识后可调用算子工具更新模型。'
+          : inquiryFocus?.inquiry === 'trace'
+            ? '本轮任务：选区澄清与权责确认。达成共识后可调用算子工具更新模型。'
             : '';
         await active.prompt(
           prefix + (inquiry === '' ? '' : `${inquiry}\n`) + text,

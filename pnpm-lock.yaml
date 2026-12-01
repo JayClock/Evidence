@@ -468,6 +468,9 @@ importers:
       tslib:
         specifier: ^2.3.0
         version: 2.9.1
+      zod:
+        specifier: 3.25.76
+        version: 3.25.76
 
   libs/desktop/feature-agent:
     dependencies:
@@ -1079,6 +1082,9 @@ importers:
 
   libs/evidence-mcp:
     dependencies:
+      '@evidence-poc/evidence-model-core':
+        specifier: workspace:*
+        version: link:../evidence-model-core
       '@evidence-poc/evidence-schema':
         specifier: workspace:*
         version: link:../evidence-schema

@@ -1,6 +1,20 @@
-import type { JsonPatchOperation } from '@evidence-poc/evidence-schema';
+import { z } from 'zod';
+import {
+  selectedNodeIdsOf,
+  type ModelSelection,
+  type DomainGraph,
+} from '@evidence-poc/evidence-model-core';
+import {
+  DomainIdSchema,
+  type JsonPatchOperation,
+} from '@evidence-poc/evidence-schema';
 import type { LiveDeliveryInput } from './delivery.js';
-import type { AgentStreamEvent, CanvasContext, ModelPatchRequest, ModelPatchResult } from '@evidence-poc/evidence-agent';
+import type {
+  AgentStreamEvent,
+  CanvasContext,
+  ModelPatchRequest,
+  ModelPatchResult,
+} from '@evidence-poc/evidence-agent';
 import type { SensorReport } from '@evidence-poc/evidence-agent-sensors';
 
 /**
@@ -30,16 +44,77 @@ export interface AgentProjectInput {
   rootPath: string;
 }
 
-/** An explicit null node starts a canvas-wide turn without inheriting selection. */
-export type AgentTurnFocus =
-  | { nodeId: null; inquiry?: never; readOnly?: never }
-  | {
-      nodeId: string;
-      /** Pins a clarification turn to this evidence. */
-      inquiry?: 'trace';
-      /** An advisory probe may read but must not commit model changes. */
-      readOnly?: true;
-    };
+const inquiryFields = {
+  inquiry: z.literal('trace').optional(),
+  readOnly: z.literal(true).optional(),
+};
+export const AgentTurnFocusSchema = z.discriminatedUnion('kind', [
+  z.object({ kind: z.literal('canvas') }).strict(),
+  z
+    .object({
+      kind: z.literal('entities'),
+      nodeIds: DomainIdSchema.array().min(1).readonly(),
+      ...inquiryFields,
+    })
+    .strict(),
+  z
+    .object({
+      kind: z.literal('relationship'),
+      edgeId: DomainIdSchema,
+      ...inquiryFields,
+    })
+    .strict(),
+]);
+export type AgentTurnFocus = z.infer<typeof AgentTurnFocusSchema>;
+export type InquiryFocus = Exclude<AgentTurnFocus, { kind: 'canvas' }>;
+
+export function focusOfSelection(
+  selection: ModelSelection,
+): InquiryFocus | null {
+  if (selection.kind === 'none') return null;
+  return selection.kind === 'relationship'
+    ? { kind: 'relationship', edgeId: selection.edgeId }
+    : { kind: 'entities', nodeIds: selection.nodeIds };
+}
+
+export function canvasContextFor(
+  projectRoot: string,
+  graph: DomainGraph,
+  selection: ModelSelection,
+): CanvasContext {
+  const edge =
+    selection.kind === 'relationship'
+      ? graph.getRelationship(selection.edgeId)
+      : undefined;
+  return {
+    projectRoot,
+    modelId: graph.document.manifest.id,
+    selection,
+    selectedEntities: selectedNodeIdsOf(selection).flatMap((id) => {
+      const entity = graph.getEntity(id);
+      return entity
+        ? [
+            {
+              nodeId: id,
+              label: entity.label,
+              category: entity.category,
+              kind: entity.kind,
+              ...('contextRef' in entity && { contextRef: entity.contextRef }),
+            },
+          ]
+        : [];
+    }),
+    ...(edge && {
+      selectedRelationship: {
+        edgeId: edge.id,
+        kind: edge.kind,
+        label: edge.label,
+        sourceRef: edge.sourceRef,
+        targetRef: edge.targetRef,
+      },
+    }),
+  };
+}
 
 export interface AgentSteerInput extends AgentProjectInput {
   text: string;
