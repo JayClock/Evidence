@@ -4,18 +4,16 @@ import {
   LinkProposalToRfpInputSchema,
   isEvidenceEntity,
   isParticipantEntity,
-  isPartyRole,
-  isContractContext,
   type BindPartyRoleInput,
   type DomainModelDocument,
-  type EvidenceEntityAST,
   type IdentifySubjectMatterInput,
   type LinkProposalToRfpInput,
   type RelationshipAST,
   type RoleEntityAST,
 } from '@evidence-poc/evidence-schema';
 
-import { createDomainGraph, type DomainGraph } from '../model/graph.js';
+import { createDomainGraph } from '../model/graph.js';
+import { responsibleRoleOptions } from '../model/selectionContext.js';
 import { createEntityMutator, updateEntityMutator } from './entityMutations.js';
 import { assertEntityEdits } from './entityEdits.js';
 import {
@@ -76,22 +74,6 @@ export const linkProposalToRfpMutator = (
   });
   return { createdIds };
 };
-
-export function responsibleRoleOptions(
-  graph: DomainGraph,
-  evidence: EvidenceEntityAST,
-) {
-  if (!evidence.contextRef || evidence.kind === 'contract') return [];
-  const contract = graph
-    .contextPath(evidence.contextRef)
-    .find(isContractContext);
-  if (!contract) return [];
-  const bound = graph.rootContractOf(contract.id)?.roleRefs;
-  return graph
-    .entitiesInContext(contract.id)
-    .filter(isPartyRole)
-    .filter((role) => bound?.length !== 2 || bound.includes(role.id));
-}
 
 export function rebindResponsibleRoleMutator(
   draft: DomainModelDocument,

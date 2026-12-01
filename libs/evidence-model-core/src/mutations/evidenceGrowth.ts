@@ -17,6 +17,7 @@ import {
   type SplitEvidenceToPairInput,
   type TimeRole,
 } from '@evidence-poc/evidence-schema';
+import { uniqueId } from '@evidence-poc/evidence-ingestion';
 
 import { completionExpressionFor } from '@evidence-poc/evidence-cel';
 import { createDomainGraph } from '../model/graph.js';
@@ -31,6 +32,7 @@ import {
   pairFulfillmentMutator,
 } from './fulfillmentPairMutations.js';
 import {
+  modelIds,
   requireAttribute,
   requireContractContext,
   requireEntity,
@@ -103,7 +105,7 @@ const addRequest = (
   input: Extract<
     RecordBreachOutcomeInput['outcome'],
     { kind: 'compensation_pair' }
-  >['request'],
+  >['request'] & { id: string },
   contextRef?: string,
 ): EvidenceEntityAST => {
   const entity: EvidenceEntityAST = {
@@ -307,7 +309,7 @@ export const splitEvidenceToPairMutator = (
 export const recordBreachOutcomeMutator = (
   draft: DomainModelDocument,
   input: RecordBreachOutcomeInput,
-): OperatorResult => {
+): OperatorResult & { outcomeRef: string } => {
   const { requestRef, condition, outcome, breachRule, forkSource } =
     RecordBreachOutcomeInputSchema.parse(input);
   const original = requireEntity(draft, requestRef);
@@ -365,11 +367,18 @@ export const recordBreachOutcomeMutator = (
         ];
   if (outcome.kind === 'terminal_escalation') {
     const { handoff } = outcome;
+    const handoffId =
+      handoff.id ??
+      uniqueId(
+        'evidence.handoff',
+        `${requestRef}-${outcome.remedyKind}`,
+        modelIds(draft),
+      );
     const evidence: EvidenceEntityAST = {
       type: 'entity',
       category: 'evidence',
       kind: 'other_evidence',
-      id: handoff.id,
+      id: handoffId,
       name: handoff.name,
       label: handoff.label,
       ...(contextRef === undefined ? {} : { contextRef }),
@@ -378,26 +387,37 @@ export const recordBreachOutcomeMutator = (
     createEntityMutator(draft, evidence);
     const edge = createRelationshipMutator(draft, {
       type: 'relationship',
-      id: `relation.${handoff.id}-escalates-${requestRef}`,
+      id: `relation.${handoffId}-escalates-${requestRef}`,
       kind: 'references',
       flowKind: 'escalation',
       terminalRemedyKind: outcome.remedyKind,
-      sourceRef: handoff.id,
+      sourceRef: handoffId,
       targetRef: requestRef,
       label: '移交争议处理',
       notes: condition,
     });
     return {
+      outcomeRef: evidence.id,
       createdIds: [...ruleIds, evidence.id, edge.id, ...createBranch(evidence)],
     };
   }
-  const request = addRequest(draft, outcome.request, contextRef);
+  const taken = modelIds(draft);
+  if (outcome.confirmation.id !== undefined) taken.add(outcome.confirmation.id);
+  const requestId =
+    outcome.request.id ?? uniqueId('request.compensation', requestRef, taken);
+  const request = addRequest(
+    draft,
+    { ...outcome.request, id: requestId },
+    contextRef,
+  );
   const confirmation: EvidenceEntityAST = {
     type: 'entity',
     category: 'evidence',
     kind: 'fulfillment_confirmation',
     stage: 'fulfillment',
-    id: outcome.confirmation.id,
+    id:
+      outcome.confirmation.id ??
+      uniqueId('confirmation.compensation', request.id, taken),
     name: outcome.confirmation.name,
     label: outcome.confirmation.label,
     ...(contextRef === undefined ? {} : { contextRef }),
@@ -436,6 +456,7 @@ export const recordBreachOutcomeMutator = (
     notes: condition,
   });
   return {
+    outcomeRef: request.id,
     createdIds: [
       ...ruleIds,
       request.id,

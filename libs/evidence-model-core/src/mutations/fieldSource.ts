@@ -2,6 +2,7 @@ import {
   analyzeCelExpression,
   bindingsForAliases,
   collectCelCandidates,
+  jsonValuesEqual,
 } from '@evidence-poc/evidence-cel';
 import { uniqueId } from '@evidence-poc/evidence-ingestion';
 import {
@@ -32,21 +33,15 @@ export function bindKeyDataSourceMutator(
   )
     throw new Error('只有履约请求上的字段可以设为入参。');
 
-  if (decision.kind !== 'expression') {
+  if (decision.kind === 'unknown' || decision.kind === 'direct') {
     if (field.derivedByRuleRef !== undefined)
       deleteRuleMutator(draft, field.derivedByRuleRef, { cascade: true });
     field.keyData = true;
-    if (decision.kind === 'direct') field.source = decision.source;
-    else delete field.source;
-    const created =
-      decision.kind === 'derived'
-        ? bindDerivedRuleMutator(draft, {
-            entityRef: evidenceRef,
-            attribute,
-            rule: decision.rule,
-          })
-        : undefined;
-    return { createdIds: created ? [created.id] : [] };
+    if (decision.kind === 'direct') {
+      if (!jsonValuesEqual(field.source, decision.source))
+        field.source = decision.source;
+    } else delete field.source;
+    return { createdIds: [] };
   }
 
   // A concise formula keeps the identity, bindings and metadata of a saved rule.
@@ -59,39 +54,51 @@ export function bindKeyDataSourceMutator(
       rule.target.attribute !== attribute)
   )
     throw new Error('已有派生规则与当前字段不匹配，请先核对来源。');
-  if (!evidence.contextRef || !field.valueType)
-    throw new Error('派生字段需要已声明的上下文和数据类型。');
-  const candidates = collectCelCandidates({
-    graph,
-    entityRef: evidenceRef,
-    ruleId: rule?.id,
-  });
-  const analysis = analyzeCelExpression({
-    expression: decision.expression,
-    candidates,
-  });
-  if (!analysis.ok)
-    throw new Error(analysis.diagnostics.map((d) => d.message).join('、'));
   // In-progress models may already owe other source decisions. Reject only errors this edit introduces.
   const existingErrors = new Set(analyzeTraceability(draft).errors);
   const createdIds: string[] = [];
+  const bindRule = (
+    input: Parameters<typeof bindDerivedRuleMutator>[1]['rule'],
+  ) => {
+    if (rule) deleteRuleMutator(draft, rule.id, { cascade: true });
+    createdIds.push(
+      bindDerivedRuleMutator(draft, {
+        entityRef: evidenceRef,
+        attribute,
+        rule: input,
+      }).id,
+    );
+  };
   field.keyData = true;
-  if (rule) {
-    updateRuleMutator(draft, rule.id, { expression: decision.expression });
+  if (decision.kind === 'derived') {
+    const { id, ...metadata } = decision.rule;
+    if (rule?.id === id) updateRuleMutator(draft, id, metadata);
+    else bindRule(decision.rule);
   } else {
-    const created = bindDerivedRuleMutator(draft, {
+    if (!evidence.contextRef || !field.valueType)
+      throw new Error('派生字段需要已声明的上下文和数据类型。');
+    const candidates = collectCelCandidates({
+      graph,
       entityRef: evidenceRef,
-      attribute,
-      rule: {
+      ruleId: rule?.id,
+    });
+    const analysis = analyzeCelExpression({
+      expression: decision.expression,
+      candidates,
+    });
+    if (!analysis.ok)
+      throw new Error(analysis.diagnostics.map((d) => d.message).join('、'));
+    if (rule)
+      updateRuleMutator(draft, rule.id, { expression: decision.expression });
+    else
+      bindRule({
         id: uniqueId(`rule.${evidenceRef}`, attribute, modelIds(draft)),
         label: `${field.label}计算`,
         description: field.meaning,
         expression: decision.expression,
         bindings: bindingsForAliases(candidates, analysis.identifiers),
         resultType: field.valueType,
-      },
-    });
-    createdIds.push(created.id);
+      });
   }
   const errors = analyzeTraceability(draft).errors.filter(
     (error) => !existingErrors.has(error),

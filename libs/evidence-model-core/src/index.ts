@@ -62,7 +62,6 @@ export {
   ModelMutationError,
   type MutationErrorCode,
 } from './mutations/errors.js';
-export { responsibleRoleOptions } from './mutations/businessBindings.js';
 export {
   MODEL_OPERATORS,
   type DualChannelOperatorName,

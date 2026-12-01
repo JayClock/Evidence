@@ -18,6 +18,7 @@ import {
   type DomainGraph,
   type FlowScenarioTrace,
   type FlowStepTrace,
+  type OperatorDispatchResult,
 } from '@evidence-poc/evidence-model-core';
 import {
   isPartyRole,
@@ -66,7 +67,7 @@ export interface StoryPlaybackOptions {
   onRecordBreachOutcome?: (
     input: RecordBreachOutcomeInput,
     base: DomainModelDocument,
-  ) => DomainModelDocument;
+  ) => OperatorDispatchResult<'record_breach_outcome'>;
 }
 
 const messageOf = (error: unknown) =>
@@ -573,7 +574,7 @@ export const useStoryPlayback = ({
   const [promoted, setPromoted] = useState<{
     document: DomainModelDocument;
     parent: string;
-    entityIds: string[];
+    outcomeRef: string;
   }>();
   const parent = step && stepRef(step);
   const promoteBreachOutcome = async (
@@ -589,20 +590,16 @@ export const useStoryPlayback = ({
     )
       throw new Error('当前步骤或推演结果已变化，请重新核对。');
     setIsPlaying(false);
-    const after = onRecordBreachOutcome(
+    const { document: after, result } = onRecordBreachOutcome(
       { ...input, forkSource: { storyId: step.storyId, stepId: step.stepId } },
       document,
     );
     if (!controlled && flow)
       setPosition({ flowId: flow.flowId, ref: parent, index });
-    const added =
-      input.outcome.kind === 'compensation_pair'
-        ? [input.outcome.request.id, input.outcome.confirmation.id]
-        : [input.outcome.handoff.id];
     setPromoted({
       document: after,
       parent,
-      entityIds: added,
+      outcomeRef: result.outcomeRef,
     });
   };
   const promotedBranch = useMemo(() => {
@@ -614,7 +611,7 @@ export const useStoryPlayback = ({
       stale
     )
       return undefined;
-    const entity = graph?.getEntity(promoted.entityIds[0]!);
+    const entity = graph?.getEntity(promoted.outcomeRef);
     if (!entity) return undefined;
     const destination =
       step &&

@@ -162,7 +162,6 @@ const BreachOutcomeForm = ({
         if (submitting) return;
         const data = new FormData(event.currentTarget);
         const value = (name: string) => String(data.get(name) ?? '').trim();
-        const branch = crypto.randomUUID();
         if (!compensation && !remedy) return;
         setError('');
         setSubmitting(true);
@@ -176,7 +175,6 @@ const BreachOutcomeForm = ({
                     kind: 'terminal_escalation',
                     remedyKind: remedy,
                     handoff: {
-                      id: `evidence.handoff-${branch}`,
                       name:
                         terminal?.remedyKind === remedy
                           ? terminal.handoffName
@@ -188,7 +186,6 @@ const BreachOutcomeForm = ({
                 : {
                     kind: 'compensation_pair',
                     request: {
-                      id: `request.compensation-${branch}`,
                       name:
                         pair?.request.name ??
                         `Compensation Request for ${request.name}`,
@@ -198,7 +195,6 @@ const BreachOutcomeForm = ({
                       responsibleRoleRef: value('requestRole') || undefined,
                     },
                     confirmation: {
-                      id: `confirmation.compensation-${branch}`,
                       name:
                         pair?.confirmation.name ??
                         `Compensation Confirmation for ${request.name}`,

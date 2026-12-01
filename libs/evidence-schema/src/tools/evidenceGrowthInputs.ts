@@ -206,13 +206,22 @@ export const RecordBreachOutcomeInputSchema = z
     }).optional(),
     outcome: z.discriminatedUnion('kind', [
       z
-        .object({ kind: z.literal('compensation_pair'), request, confirmation })
+        .object({
+          kind: z.literal('compensation_pair'),
+          request: request.extend({
+            id: DomainIdSchema.optional().describe('省略时自动分配。'),
+          }),
+          confirmation: confirmation.extend({
+            id: DomainIdSchema.optional().describe('省略时自动分配。'),
+          }),
+        })
         .strict(),
       z
         .object({
           kind: z.literal('terminal_escalation'),
           remedyKind: TerminalRemedyKindSchema,
           handoff: NamedEntitySchema.extend({
+            id: DomainIdSchema.optional().describe('省略时自动分配。'),
             responsibleRoleRef: DomainIdSchema.optional(),
           }).strict(),
         })

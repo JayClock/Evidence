@@ -67,10 +67,11 @@ export const useEditorPlayback = (
               throw new Error('请先完成当前修改复核。');
             if (state.session.getDocument() !== before)
               throw new Error('模型已变化，请重新推演后再提交。');
-            const { transaction, document: after } = state.session.dispatch({
+            const committed = state.session.dispatch({
               operator: 'record_breach_outcome',
               input,
             });
+            const { transaction, document: after } = committed;
             if (transaction)
               recordPatch({
                 transaction,
@@ -78,7 +79,7 @@ export const useEditorPlayback = (
                 after,
                 focusNodeId: input.requestRef,
               });
-            return after;
+            return committed;
           },
   });
   const { openLeftDrawer } = layout;

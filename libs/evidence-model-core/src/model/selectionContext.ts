@@ -2,7 +2,9 @@ import {
   isContractContext,
   isEvidenceEntity,
   isFulfillmentConfirmation,
+  isPartyRole,
   type EntityAST,
+  type EvidenceEntityAST,
   type RelationshipAST,
 } from '@evidence-poc/evidence-schema';
 import type { DomainGraph } from './graph.js';
@@ -10,6 +12,22 @@ import type { DualOperatorCommand } from '../operators/registry.js';
 
 export const contextIdOf = (entity: EntityAST) =>
   entity.category === 'context' ? entity.id : entity.contextRef;
+
+export function responsibleRoleOptions(
+  graph: DomainGraph,
+  evidence: EvidenceEntityAST,
+) {
+  if (!evidence.contextRef || evidence.kind === 'contract') return [];
+  const contract = graph
+    .contextPath(evidence.contextRef)
+    .find(isContractContext);
+  if (!contract) return [];
+  const bound = graph.rootContractOf(contract.id)?.roleRefs;
+  return graph
+    .entitiesInContext(contract.id)
+    .filter(isPartyRole)
+    .filter((role) => bound?.length !== 2 || bound.includes(role.id));
+}
 
 export function relationshipCapabilities(
   graph: DomainGraph,

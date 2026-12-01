@@ -87,6 +87,26 @@ describe('bind_key_data_source', () => {
         }),
       ).toThrow();
     }
+    expect(() =>
+      session.dispatch({
+        operator: 'bind_key_data_source',
+        input: {
+          evidenceRef: 'contract.procurement',
+          attribute: 'quantity',
+          decision: {
+            kind: 'derived',
+            rule: {
+              id: 'rule.cycle',
+              label: '循环公式',
+              description: '引用正在派生的字段',
+              expression: 'self.quantity',
+              bindings: { self: { ref: 'contract.procurement' } },
+              resultType: 'int',
+            },
+          },
+        },
+      }),
+    ).toThrow(expect.objectContaining({ code: 'derivation.lineage' }));
     expect(session.canUndo()).toBe(false);
     expect(session.getDocument()).toBe(document);
   });

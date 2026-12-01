@@ -11,6 +11,7 @@ import {
 } from '@evidence-poc/evidence-schema';
 import {
   createModelSession,
+  type OperatorDispatchResult,
   createDomainGraph,
 } from '@evidence-poc/evidence-model-core';
 import { installDesktopApi } from '@evidence-poc/desktop-testing/desktopApi';
@@ -103,7 +104,7 @@ const setup = async ({
       return createModelSession({ document: base }).dispatch({
         operator: 'record_breach_outcome',
         input,
-      }).document;
+      });
     },
   );
   const Harness = () => {
@@ -114,9 +115,9 @@ const setup = async ({
       rootPath: '/models/test',
       document: current,
       onRecordBreachOutcome: (input, base) => {
-        const after = recordOutcome(input, base);
-        setCurrent(after);
-        return after;
+        const committed = recordOutcome(input, base);
+        setCurrent(committed.document);
+        return committed;
       },
       enabled: true,
       aiConfigured,
@@ -493,8 +494,9 @@ describe('StoryDrawer', () => {
           },
         },
       });
-      const updated = recordOutcome.mock.results[0]!
-        .value as DomainModelDocument;
+      const committed = recordOutcome.mock.results[0]
+        ?.value as OperatorDispatchResult<'record_breach_outcome'>;
+      const updated = committed.document;
       expect(updated.stories.at(-1)?.forkedFrom?.stepId).toBe('step-2');
     },
   );
@@ -555,8 +557,9 @@ describe('StoryDrawer', () => {
         fireEvent.click(form.getByRole('button', { name: /保存.*分支/ })),
       );
       expect(recordOutcome).toHaveBeenCalledOnce();
-      const updated = recordOutcome.mock.results[0]!
-        .value as DomainModelDocument;
+      const committed = recordOutcome.mock.results[0]
+        ?.value as OperatorDispatchResult<'record_breach_outcome'>;
+      const updated = committed.document;
       expect(
         createDomainGraph(updated).breachOutcomesOf('evidence.request'),
       ).toMatchObject([
@@ -686,8 +689,9 @@ describe('StoryDrawer', () => {
         'terminal_escalation',
       );
       await act(async () => fireEvent.click(submit));
-      const updated = recordOutcome.mock.results.at(-1)!
-        .value as DomainModelDocument;
+      const committed = recordOutcome.mock.results.at(-1)
+        ?.value as OperatorDispatchResult<'record_breach_outcome'>;
+      const updated = committed.document;
       const anchor = { storyId: 'procurement', stepId: 'step-2' };
       expect(recordOutcome.mock.lastCall![0].forkSource).toEqual(anchor);
       expect(
