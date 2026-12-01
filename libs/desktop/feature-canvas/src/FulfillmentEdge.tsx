@@ -46,7 +46,6 @@ export const FulfillmentEdge = ({ data }: EdgeProps<FulfillmentFlowEdge>) => {
   const progress = flowOverlay?.progressState;
   const activeSegment = !!flowOverlay && !sideLink && !stepMuted;
   const route = direction?.reversed ? [...edge.points].reverse() : edge.points;
-  const tip = route.at(-1);
   const points = route.map((point) => `${point.x},${point.y}`).join(' ');
   const badgePoint = flowOverlay?.badges.length
     ? longestSegmentMidpoint(edge.points)
@@ -154,45 +153,25 @@ export const FulfillmentEdge = ({ data }: EdgeProps<FulfillmentFlowEdge>) => {
         onMouseEnter={() => interactive && onHoverEdge(edge.relationshipId)}
         onMouseLeave={() => interactive && onHoverEdge(null)}
       />
-      {activeSegment &&
-        progress === 'active' &&
-        direction?.role !== 'negative' && (
-          <polyline
-            aria-hidden="true"
-            points={points}
-            fill="none"
-            stroke="white"
-            strokeWidth={1.25}
-            vectorEffect="non-scaling-stroke"
-            strokeDasharray="3 17"
-            strokeLinecap="round"
-            opacity={direction?.role === 'shared' ? 0.5 : undefined}
-            className="pointer-events-none hidden motion-safe:block motion-safe:animate-[evidence-flow-travel_1s_linear_infinite]"
-            style={{
-              animationIterationCount: isPlaying ? undefined : 1,
-            }}
-          />
-        )}
-      {(flowOverlay || edge.arrow) && !direction?.blocked && (
-        <EndArrow points={route} color={stroke} />
+      {activeSegment && progress === 'active' && (
+        <polyline
+          aria-hidden="true"
+          points={points}
+          fill="none"
+          stroke="white"
+          strokeWidth={1.25}
+          vectorEffect="non-scaling-stroke"
+          strokeDasharray="3 17"
+          strokeLinecap="round"
+          opacity={direction?.role === 'shared' ? 0.5 : undefined}
+          className="pointer-events-none hidden motion-safe:block motion-safe:animate-[evidence-flow-travel_1s_linear_infinite]"
+          style={{
+            animationIterationCount: isPlaying ? undefined : 1,
+          }}
+        />
       )}
-      {tip && direction?.blocked && (
-        <g transform={`translate(${tip.x}, ${tip.y})`}>
-          <text
-            style={{ scale: 'var(--flow-inverse-zoom, 1)' }}
-            textAnchor="middle"
-            dominantBaseline="central"
-            stroke="white"
-            strokeWidth={3}
-            paintOrder="stroke"
-            fill={FLOW_HIGHLIGHT_STYLES.negative}
-            fontWeight="bold"
-            fontSize={18}
-            className="pointer-events-none"
-          >
-            ✕
-          </text>
-        </g>
+      {(flowOverlay || edge.arrow) && (
+        <EndArrow points={route} color={stroke} />
       )}
       {flowOverlay && badgePoint && (
         <EdgeLabelRenderer>

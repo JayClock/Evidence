@@ -75,7 +75,7 @@ describe('EditorScreen', () => {
     });
   };
 
-  it('reads primary, breach and rejected flows on the structural canvas, retaining focus when the drawer closes', async () => {
+  it('reads primary and breach flows on the canvas and retains focus when the drawer closes', async () => {
     preferReducedMotion();
     const doc = createDesktopStoryFixture();
     const main = doc.stories[0]!;
@@ -108,7 +108,7 @@ describe('EditorScreen', () => {
     const scope = screen.getByLabelText('聚焦范围');
     chooseOption(scope, /商品目录/);
     const rail = screen.getByRole('button', { name: '业务流' });
-    expect(rail).toHaveTextContent('3');
+    expect(rail).toHaveTextContent('2');
     fireEvent.click(rail);
     expect(
       screen.queryByRole('complementary', { name: '实体目录' }),
@@ -157,13 +157,11 @@ describe('EditorScreen', () => {
     const reopened = within(
       screen.getByRole('complementary', { name: '业务流' }),
     );
-    fireEvent.click(reopened.getByRole('button', { name: /拒绝交付/ }));
-    expect(line).toHaveAttribute('data-flow-role', 'negative');
-    expect(line).toHaveTextContent('✕');
+    expect(reopened.queryByRole('button', { name: /拒绝交付/ })).toBeNull();
     const node = canvas.querySelector(
       '[data-node-id="evidence.confirmation"]',
     )!;
-    expect(node).toHaveTextContent('409');
+    expect(node).not.toHaveTextContent('409');
     fireEvent.click(node);
     expect(banner).toHaveTextContent('3/3');
     fireEvent.keyDown(window, { key: 'Escape' });
@@ -835,7 +833,7 @@ describe('EditorScreen', () => {
     ).toBeInTheDocument();
   });
 
-  it('opens API review on the selected canvas fork and shows its modeled rejection', async () => {
+  it('opens API review on the selected business flow and can review a rejection there', async () => {
     const doc = createProcurementModel();
     const primary = createPaymentStory();
     doc.stories.push(primary);
@@ -864,14 +862,16 @@ describe('EditorScreen', () => {
     );
     render(<EditorScreen rootPath="/models/payment" />);
     await readyCanvas();
-    await selectCanvasFlow(/拒绝付款/);
+    const drawer = await selectCanvasFlow(/正常付款/);
+    expect(drawer.queryByRole('button', { name: /拒绝付款/ })).toBeNull();
     fireEvent.keyDown(window, { code: 'KeyD', altKey: true });
     const hub = within(
       await screen.findByRole('dialog', { name: '交付与导出中枢' }),
     );
     expect(
-      await hub.findByRole('button', { name: '拒绝付款', pressed: true }),
+      await hub.findByRole('button', { name: primary.title, pressed: true }),
     ).toBeVisible();
+    fireEvent.click(hub.getByRole('button', { name: '拒绝付款' }));
     const steps = within(
       hub.getByRole('list', { name: '拒绝付款的 API 步骤' }),
     );

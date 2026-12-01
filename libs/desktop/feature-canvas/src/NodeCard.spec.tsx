@@ -12,7 +12,7 @@ import { CATEGORY_TOKENS, entityShape } from './colors';
 import { summarizeCards } from './cardSummary';
 
 describe('business card summaries', () => {
-  it('displays the fork, endpoints, rejection and a separate fallback step control in compact mode', () => {
+  it('displays the fork, endpoints and a separate fallback step control in compact mode', () => {
     const doc = createDesktopFixture();
     const node = computeFulfillmentLayout(createDomainGraph(doc)).nodeById.get(
       'evidence.confirmation',
@@ -31,12 +31,11 @@ describe('business card summaries', () => {
           nodeId: node.nodeId,
           sequences: [1, 2],
           fallbackSequences: [2],
-          role: 'negative',
+          role: 'breach',
           isStart: true,
           isEnd: true,
           isForkPoint: true,
           forkSequence: 1,
-          rejectedStatus: 409,
         }}
         sequenceBadge={<button>步骤 2</button>}
       />,
@@ -44,7 +43,7 @@ describe('business card summaries', () => {
     const card = screen.getByRole('button', { name: /交付确认/ });
     expect(card).toHaveClass('outline-primary');
     expect(card).toHaveStyle({ opacity: '0.55' });
-    for (const label of ['起', '终', '分叉 #1', '✕ 409'])
+    for (const label of ['起', '终', '分叉 #1'])
       expect(within(card).getByText(label)).toBeVisible();
     expect(screen.getByRole('button', { name: '步骤 2' })).toBeVisible();
     expect(within(card).queryByRole('button')).toBeNull();

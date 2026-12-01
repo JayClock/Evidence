@@ -713,7 +713,12 @@ export const ScenarioStudioModal = ({
           <div className="flex gap-2">
             <Button
               type="button"
-              disabled={!!incomplete || !candidate.model || !items.length}
+              disabled={
+                !!incomplete ||
+                !candidate.model ||
+                !items.length ||
+                story?.kind === 'negative'
+              }
               onClick={() => onPlay(flow)}
             >
               放映当前场景

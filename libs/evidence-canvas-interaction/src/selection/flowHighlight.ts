@@ -1,5 +1,5 @@
 import {
-  storyStepRole,
+  businessStorySteps,
   type FlowSegmentRole,
   type DomainGraph,
   type ResolvedStoryStep,
@@ -22,6 +22,7 @@ import {
 } from './flowParticipants.js';
 
 export type FlowProgressState = 'completed' | 'active' | 'upcoming' | 'blocked';
+type BusinessSegmentRole = Exclude<FlowSegmentRole, 'negative'>;
 export type FlowParticipantRole =
   | 'actor'
   | 'recipient'
@@ -47,7 +48,6 @@ export interface FlowActiveCallout {
   readonly inherited: boolean;
   readonly breached: boolean;
   readonly blocked: boolean;
-  readonly rejectedStatus?: number;
   readonly canExploreStep: boolean;
   readonly collapsedActorContextId?: string;
   readonly forks: readonly FlowForkChip[];
@@ -75,20 +75,18 @@ export interface FlowStepBadge {
   actorLabel: string;
   summary: string;
   asOf: string;
-  role: FlowSegmentRole;
-  expectedStatus?: number;
+  role: BusinessSegmentRole;
 }
 
 export interface FlowEdgeOverlay {
   progressState?: FlowProgressState;
   participantLink?: 'actor_link' | 'party_link' | 'roleify_link';
   relationshipId: string;
-  /** A repeated traversal can reverse direction or end in a rejection on just one visit. */
-  badges: readonly (FlowStepBadge & { reversed: boolean; blocked: boolean })[];
-  role: FlowSegmentRole;
+  /** A repeated traversal can reverse direction on a later visit. */
+  badges: readonly (FlowStepBadge & { reversed: boolean })[];
+  role: BusinessSegmentRole;
   reversed: boolean;
   collapsedContextIds: readonly string[];
-  blocked?: boolean;
 }
 
 export interface FlowNodeOverlay {
@@ -99,18 +97,17 @@ export interface FlowNodeOverlay {
   nodeId: string;
   sequences: readonly number[];
   fallbackSequences: readonly number[];
-  role: FlowSegmentRole;
+  role: BusinessSegmentRole;
   isStart: boolean;
   isEnd: boolean;
   isForkPoint: boolean;
   forkSequence?: number;
-  rejectedStatus?: number;
 }
 
 export interface FlowHighlightResult {
   storyId: string;
   storyTitle: string;
-  storyKind: StoryKind;
+  storyKind: Exclude<StoryKind, 'negative'>;
   forkedFrom?: StoryForkAnchor;
   actorNodeIds: ReadonlySet<string>;
   stepParticipants: ReadonlyMap<number, FlowStepParticipant>;
@@ -131,11 +128,10 @@ export interface FlowHighlightResult {
   bounds: Rect | null;
 }
 
-const priority: Record<FlowSegmentRole, number> = {
+const priority: Record<BusinessSegmentRole, number> = {
   shared: 0,
   primary: 1,
   breach: 2,
-  negative: 3,
 };
 
 interface Hop {
@@ -211,7 +207,7 @@ function routeFinder(
     return [{ edge, reversed, collapsedContextIds }];
   };
 
-  return (from: string, to: string, role: FlowSegmentRole): Hop[] => {
+  return (from: string, to: string, role: BusinessSegmentRole): Hop[] => {
     if (
       from === to ||
       (owners?.has(from) && owners.get(from) === owners.get(to))
@@ -263,9 +259,14 @@ export function computeFlowHighlight({
   projection?: CollapsedContextProjection;
   story: DomainStoryAST;
   resolvedSteps: readonly ResolvedStoryStep[];
-}): FlowHighlightResult {
+}): FlowHighlightResult | null {
+  if (story.kind === 'negative') return null;
+  const visibleSteps = businessStorySteps(
+    resolvedSteps,
+    graph.document.stories,
+  );
   const findRoute = routeFinder(graph, layout, projection);
-  const steps = resolvedSteps.map((step) => {
+  const steps = visibleSteps.map((step) => {
     const actorLabel = graph.getEntity(step.actorRef)?.label ?? step.actorRef;
     const objectLabel =
       graph.getEntity(step.workObjectRef)?.label ?? step.workObjectRef;
@@ -283,8 +284,11 @@ export function computeFlowHighlight({
         actorLabel,
         summary: `${actorLabel} · ${step.activity}《${objectLabel}》`,
         asOf: step.asOf,
-        role: storyStepRole(story.kind, step),
-        expectedStatus: step.expectedStatus,
+        role: step.inherited
+          ? 'shared'
+          : story.kind === 'breach_branch'
+            ? 'breach'
+            : 'primary',
       } satisfies FlowStepBadge,
     };
   });
@@ -321,7 +325,7 @@ export function computeFlowHighlight({
     if (priority[badge.role] > priority[node.role]) node.role = badge.role;
     return node;
   }
-  function visitEdge(hop: Hop, badge: FlowStepBadge, blocked: boolean) {
+  function visitEdge(hop: Hop, badge: FlowStepBadge) {
     const id = hop.edge.relationshipId;
     let visitsOnEdge = visits.get(id);
     if (!visitsOnEdge) {
@@ -335,12 +339,11 @@ export function computeFlowHighlight({
       existing && existing.label !== badge.label
         ? String(badge.sequence)
         : badge.label;
-    if (!existing || blocked)
+    if (!existing)
       visitsOnEdge.bySequence.set(badge.sequence, {
         ...badge,
         label,
         reversed: hop.reversed,
-        blocked,
       });
     else existing.label = label;
   }
@@ -373,7 +376,7 @@ export function computeFlowHighlight({
       departures.set(previous.badge.sequence, first);
       arrivals.set(badge.sequence, last);
       for (const hop of path) {
-        visitEdge(hop, routeBadge, hop === last && badge.role === 'negative');
+        visitEdge(hop, routeBadge);
         if (hop !== last) visitNode(endOf(hop), badge);
       }
     }
@@ -412,7 +415,7 @@ export function computeFlowHighlight({
           : placeholders.get(owner);
       if (!targets.size && placeholder) targets.add(placeholder);
       if (carrier && !onEdge.has(badge.sequence)) {
-        visitEdge(carrier, badge, !!entry && badge.role === 'negative');
+        visitEdge(carrier, badge);
         onEdge.add(badge.sequence);
       }
     }
@@ -429,8 +432,6 @@ export function computeFlowHighlight({
           node.fallbackSequences.push(badge.sequence);
         if (index === 0) node.isStart = true;
         if (index === steps.length - 1) node.isEnd = true;
-        if (badge.role === 'negative')
-          node.rejectedStatus = badge.expectedStatus;
         if (
           story.forkedFrom?.storyId === source.storyId &&
           story.forkedFrom.stepId === source.id
@@ -457,17 +458,13 @@ export function computeFlowHighlight({
       (a, b) => a.sequence - b.sequence,
     );
     const dominant = badges.reduce((best, next) =>
-      priority[next.role] > priority[best.role] ||
-      (next.blocked && !best.blocked)
-        ? next
-        : best,
+      priority[next.role] > priority[best.role] ? next : best,
     );
     edges.set(id, {
       relationshipId: id,
       badges,
       role: dominant.role,
       reversed: dominant.reversed,
-      blocked: badges.some((b) => b.blocked),
       collapsedContextIds: [...owners],
     });
     for (const { x, y } of layout.edgeById.get(id)!.points)
@@ -489,7 +486,7 @@ export function computeFlowHighlight({
   const participants = collectFlowParticipants(
     graph,
     layout,
-    resolvedSteps,
+    visibleSteps,
     projection,
   );
   for (const id of participants.actorNodeIds) includeOwners(id);
@@ -604,8 +601,6 @@ export function applySimulationToFlowHighlight(
         participant.partyLinkEdgeIds.includes(id) ? 'party_link' : 'actor_link',
       );
     for (const id of participant.roleifyEdgeIds) markLink(id, 'roleify_link');
-    const rejectedStatus =
-      (step.expectedStatus ?? 0) >= 400 ? step.expectedStatus : undefined;
     activeCallout = {
       sequence: step.sequence,
       label: step.label,
@@ -619,7 +614,6 @@ export function applySimulationToFlowHighlight(
       inherited: activeStepMeta?.inherited ?? step.inherited,
       breached: step.breached,
       blocked: blockedScenes.has(step.sequence),
-      rejectedStatus,
       canExploreStep:
         !!activeStepMeta?.canExploreStep && !blockedScenes.has(step.sequence),
       collapsedActorContextId: participant.collapsedActorContextId,

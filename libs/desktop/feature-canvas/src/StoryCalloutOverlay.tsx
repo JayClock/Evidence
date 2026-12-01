@@ -45,7 +45,7 @@ export function StoryCalloutOverlay({
   const { collapsedActorContextId } = callout;
   const action =
     callout.actionPhrase ??
-    `${callout.rejectedStatus ? '尝试' : ''}${callout.recipientLabel ? '向' + callout.recipientLabel : ''}${callout.action}《${callout.workObjectLabel}》`;
+    `${callout.recipientLabel ? '向' + callout.recipientLabel : ''}${callout.action}《${callout.workObjectLabel}》`;
   return (
     <section
       ref={ref}
@@ -75,12 +75,7 @@ export function StoryCalloutOverlay({
         {action}
       </p>
       <div className="mt-1 flex flex-wrap items-center gap-1 empty:hidden">
-        {callout.inherited && <span>继承步</span>}
-        {callout.rejectedStatus !== undefined && (
-          <span className="text-destructive">
-            预期拒绝 {callout.rejectedStatus}
-          </span>
-        )}
+        {callout.inherited && <span>前置步骤</span>}
         {callout.breached && (
           <span className="font-semibold text-destructive">触发违约</span>
         )}

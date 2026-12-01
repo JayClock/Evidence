@@ -4,7 +4,10 @@ import type {
   FlowSimulationSnapshot,
 } from '@evidence-poc/evidence-canvas-interaction';
 import type { FlowPlaybackControls } from '@evidence-poc/desktop-feature-canvas';
-import { recordBreachOutcomeMutator } from '@evidence-poc/evidence-model-core';
+import {
+  isBusinessStory,
+  recordBreachOutcomeMutator,
+} from '@evidence-poc/evidence-model-core';
 import { useStoryPlayback } from '@evidence-poc/desktop-feature-story';
 import type { EditorSessionState } from '../../state/useEditorSession';
 import type { EditorSurfaces } from './useEditorSurfaces';
@@ -22,7 +25,7 @@ export const useEditorPlayback = (
     ledgerActive,
     selectedFlowId,
     activeFlowStep,
-    selectFlow,
+    selectFlow: setFlow,
     selectFlowStep,
     setStoryTab,
     expandRightRail,
@@ -30,6 +33,17 @@ export const useEditorPlayback = (
     cameraFollowMode,
     setCameraFollowMode,
   } = surfaces;
+  const businessStories = useMemo(
+    () => state.document.stories.filter(isBusinessStory),
+    [state.document.stories],
+  );
+  const selectFlow = useCallback(
+    (id: string | null, step: number | null = null) => {
+      if (businessStories.some((story) => story.id === id)) setFlow(id, step);
+      else setFlow(null);
+    },
+    [businessStories, setFlow],
+  );
   const onPositionChange = useCallback(
     (flowId: string, sequence: number) => {
       if (flowId === selectedFlowId) selectFlowStep(sequence);
@@ -38,7 +52,7 @@ export const useEditorPlayback = (
     [selectedFlowId, selectFlow, selectFlowStep],
   );
   const externalConflict = state.persistence.kind === 'conflict';
-  const canPlayStory = state.document.stories.length > 0;
+  const canPlayStory = businessStories.length > 0;
   const story = useStoryPlayback({
     api: window.evidenceAPI.story,
     rootPath: project.rootPath,
@@ -74,12 +88,11 @@ export const useEditorPlayback = (
   const { openLeftDrawer } = layout;
   const openFlow = useCallback(() => {
     const first =
-      state.document.stories.find((s) => s.kind === 'primary') ??
-      state.document.stories[0];
+      businessStories.find((s) => s.kind === 'primary') ?? businessStories[0];
     if (!first || ledgerActive) return;
     openLeftDrawer('flows');
     selectFlow(first.id, 1);
-  }, [state.document.stories, ledgerActive, openLeftDrawer, selectFlow]);
+  }, [businessStories, ledgerActive, openLeftDrawer, selectFlow]);
   const currentForks = story.stale ? undefined : story.forksByStep;
   const forksByStep = useMemo(
     () =>
@@ -187,7 +200,16 @@ export const useEditorPlayback = (
       : undefined,
     onConfigureAi: ai?.aiConfigured === false ? ai.openSettings : undefined,
   };
-  return { story, controls, simulation, chooseStep, openFlow, canPlayStory };
+  return {
+    story,
+    controls,
+    simulation,
+    chooseStep,
+    openFlow,
+    selectFlow,
+    canPlayStory,
+    flowCount: businessStories.length,
+  };
 };
 
 export type EditorPlayback = ReturnType<typeof useEditorPlayback>;

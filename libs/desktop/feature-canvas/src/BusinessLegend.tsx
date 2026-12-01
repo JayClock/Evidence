@@ -12,7 +12,6 @@ const flowEntries = [
   ['primary', '正常主流程（钴蓝实线）'],
   ['shared', '共享前置段（灰蓝实线）'],
   ['breach', '违约分支（深朱橙长虚线）'],
-  ['negative', '负向拒绝（警示红短虚线 + ✕）'],
 ] as const;
 
 const STORAGE_KEY = 'evidence.canvas.legend.expanded';
@@ -114,20 +113,7 @@ export const BusinessLegend = ({
                     strokeLinecap="round"
                     strokeDasharray={flowStrokeDasharray(role)}
                   />
-                  {role === 'negative' ? (
-                    <text
-                      x="27"
-                      y="6"
-                      textAnchor="middle"
-                      dominantBaseline="central"
-                      fill="currentColor"
-                      fontWeight="bold"
-                    >
-                      ✕
-                    </text>
-                  ) : (
-                    <path d="m24 2 7 4 -7 4z" fill="currentColor" />
-                  )}
+                  <path d="m24 2 7 4 -7 4z" fill="currentColor" />
                 </svg>
                 <span>{label}</span>
               </li>

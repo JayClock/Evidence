@@ -8,6 +8,9 @@ import {
 } from 'react';
 import {
   createDomainGraph,
+  businessStorySteps,
+  isBusinessStory,
+  isBusinessStep,
   resolveStorySteps,
   evaluateWhatIfTrigger,
   type WhatIfTriggerEvaluation,
@@ -20,6 +23,7 @@ import {
   isPartyRole,
   type DomainModelDocument,
   type RecordBreachOutcomeInput,
+  type StoryStepAST,
 } from '@evidence-poc/evidence-schema';
 import { previewJourneyStep } from './journeyPreview';
 import { sceneChecklist } from './sceneChecklist';
@@ -336,20 +340,23 @@ export const useStoryPlayback = ({
           return true;
         }
       }
+      const matchesEntity = (step: StoryStepAST) =>
+        step.workObjectRef === entityId && isBusinessStep(step);
       const hasStep = (story: DomainModelDocument['stories'][number]) =>
-        story.steps.some((s) => s.workObjectRef === entityId);
+        isBusinessStory(story) && story.steps.some(matchesEntity);
       const story =
         document.stories.find((s) => s.id === activeFlowId && hasStep(s)) ??
         document.stories.find(hasStep);
-      const selected = story?.steps.find((s) => s.workObjectRef === entityId);
+      const selected = story?.steps.find(matchesEntity);
       if (!story || !selected) return false;
       const flowId = story.id;
       setIsPlaying(false);
       if (controlled) {
         try {
-          const target = resolveStorySteps(document, flowId).find(
-            (step) => step.storyId === flowId && step.id === selected.id,
-          );
+          const target = businessStorySteps(
+            resolveStorySteps(document, flowId),
+            document.stories,
+          ).find((step) => step.storyId === flowId && step.id === selected.id);
           if (!target) return false;
           onPositionChange?.(flowId, target.sequence);
           return true;

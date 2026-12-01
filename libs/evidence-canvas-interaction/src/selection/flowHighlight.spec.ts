@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { assert, describe, expect, it } from 'vitest';
 import {
   createDomainGraph,
   resolveStorySteps,
@@ -103,7 +103,7 @@ function story(
   doc.stories.push(flow);
   return flow;
 }
-function highlight(
+function projectFlow(
   doc: DomainModelDocument,
   flow: DomainStoryAST,
   ...fold: string[]
@@ -125,6 +125,12 @@ function highlight(
     story: flow,
     resolvedSteps: resolveStorySteps(doc, flow.id),
   });
+}
+
+function highlight(...args: Parameters<typeof projectFlow>) {
+  const result = projectFlow(...args);
+  assert.isNotNull(result);
+  return result;
 }
 
 describe('computeFlowHighlight', () => {
@@ -209,27 +215,32 @@ describe('computeFlowHighlight', () => {
     });
   });
 
-  it('marks only the rejected arrival and retains a status for a rejection without an edge', () => {
+  it('excludes a negative story including its successful setup', () => {
     const doc = model();
     const flow = story(doc, 'denied', ['request', 'confirmation', 'unlinked'], {
       kind: 'negative',
     });
     flow.steps[1]!.expectedStatus = 409;
     flow.steps[2]!.expectedStatus = 422;
+    expect(projectFlow(doc, flow)).toBeNull();
+  });
+
+  it('skips a rejected attempt inside a primary story and numbers its next receipt consistently', () => {
+    const doc = model();
+    const flow = story(doc, 'main', ['request', 'unlinked', 'confirmation']);
+    flow.steps[1]!.expectedStatus = 409;
+    flow.steps[1]!.actorRef = 'other-actor';
     const result = highlight(doc, flow);
-    expect(result.orderedSteps.map((b) => b.role)).toEqual([
-      'primary',
-      'negative',
-      'negative',
+    expect(result.nodeIds.has('unlinked')).toBe(false);
+    expect(result.orderedSteps.map((s) => [s.stepId, s.sequence])).toEqual([
+      ['s1', 1],
+      ['s3', 2],
     ]);
-    expect(result.edgeOverlays.get('confirmation-request')).toMatchObject({
-      blocked: true,
-      reversed: true,
-    });
-    expect(result.nodeOverlays.get('unlinked')).toMatchObject({
-      rejectedStatus: 422,
-      fallbackSequences: [3],
-    });
+    expect([...result.stepParticipants.keys()]).toEqual([1, 2]);
+    expect(result.stepParticipants.get(2)?.actorId).toBe('role');
+    expect(
+      result.edgeOverlays.get('confirmation-request')?.badges,
+    ).toMatchObject([{ sequence: 2, role: 'primary' }]);
   });
 
   it.each(['contract', 'socket'] as const)(
@@ -262,19 +273,14 @@ describe('computeFlowHighlight', () => {
         kind === 'socket' ? 'plays_role' : 'references',
       );
       link(doc, 'unlinked', 'via');
-      const flow = story(doc, 'denied', ['request', 'unlinked'], {
-        kind: 'negative',
-      });
-      flow.steps[1]!.expectedStatus = 403;
+      const flow = story(doc, 'main', ['request', 'unlinked']);
       const result = highlight(doc, flow);
       expect(result.nodeOverlays.get('via')?.sequences).toEqual([2]);
       expect(result.edgeOverlays.get('request-via')).toMatchObject({
         reversed: false,
-        blocked: false,
       });
       expect(result.edgeOverlays.get('unlinked-via')).toMatchObject({
         reversed: true,
-        blocked: true,
       });
     },
   );

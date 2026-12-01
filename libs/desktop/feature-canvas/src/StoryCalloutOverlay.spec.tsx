@@ -54,6 +54,7 @@ describe('StoryCalloutOverlay', () => {
       expect(region).toHaveAttribute('data-callout-side', side);
       expect(region).toHaveTextContent('采购方（甲公司）向供应方提交《请求》');
       expect(region).toHaveTextContent('触发违约');
+      expect(region).toHaveTextContent('前置步骤');
       fireEvent.click(screen.getByRole('button', { name: '推演此步' }));
       fireEvent.click(screen.getByRole('button', { name: /分支 · 延期交付/ }));
       fireEvent.click(screen.getByRole('button', { name: '展开执行方上下文' }));

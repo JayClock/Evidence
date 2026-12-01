@@ -32,6 +32,13 @@ const setup = () => {
 };
 
 describe('ScenarioStudioModal', () => {
+  it('keeps rejection scenarios available for acceptance without offering business playback', () => {
+    const props = setup();
+    render(<ScenarioStudioModal {...props} />);
+    chooseOption(screen.getByLabelText('场景类型'), /负向拒绝/);
+    expect(props.session.getDocument().stories[0]?.kind).toBe('negative');
+    expect(screen.getByRole('button', { name: '放映当前场景' })).toBeDisabled();
+  });
   it('creates an empty scenario and adds a dated business operation to the session', () => {
     const session = createModelSession({ document: createDesktopFixture() });
     render(

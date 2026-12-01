@@ -108,7 +108,7 @@ describe('convertLayoutToReactFlow', () => {
       layout,
       story,
       resolvedSteps: resolveStorySteps(doc, story.id),
-    });
+    })!;
     const flowHighlight = applySimulationToFlowHighlight(flow, {
       activeStep: 1,
       blockedScenes: new Set([3]),

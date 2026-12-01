@@ -3,6 +3,8 @@ import type { DomainStoryAST } from '@evidence-poc/evidence-schema';
 import type { FlowHighlightResult } from '@evidence-poc/evidence-canvas-interaction';
 import {
   groupStoryTree,
+  isBusinessStory,
+  isBusinessStep,
   type StoryTreeNode,
 } from '@evidence-poc/evidence-model-core';
 import {
@@ -58,7 +60,7 @@ function FlowRow({
           <span className="break-words text-foreground">{story.title}</span>
           <span className="text-[10px] font-normal text-secondary-foreground">
             {FLOW_KIND_SHORT_LABELS[story.kind]}
-            {forkSequence !== undefined && ` · 自 #${forkSequence} 分叉`}
+            {forkSequence !== undefined && ` · 从第 ${forkSequence} 步转入`}
           </span>
         </span>
       </button>
@@ -108,7 +110,7 @@ function FlowRow({
                     </span>
                     <span className="flex flex-wrap items-center gap-1 empty:hidden">
                       {step.inherited && (
-                        <small className="rounded border px-1">继承步</small>
+                        <small className="rounded border px-1">前置步骤</small>
                       )}
                       {step.breached && (
                         <small className="rounded bg-destructive-subtle px-1 text-destructive">
@@ -151,7 +153,13 @@ function FlowRow({
 }
 
 export function FlowDrawer({ stories, ...controls }: FlowDrawerProps) {
-  const entries = useMemo(() => groupStoryTree(stories), [stories]);
+  const { entries, count } = useMemo(() => {
+    const visible = stories.filter(isBusinessStory);
+    return {
+      entries: groupStoryTree(visible, isBusinessStep),
+      count: visible.length,
+    };
+  }, [stories]);
   return (
     <aside
       aria-label="业务流"
@@ -160,7 +168,7 @@ export function FlowDrawer({ stories, ...controls }: FlowDrawerProps) {
     >
       <header className="flex h-9 shrink-0 items-center border-b border-border px-3">
         <h2 className="text-xs font-semibold text-foreground">
-          业务流 ({stories.length})
+          业务流 ({count})
         </h2>
       </header>
       <div className="min-h-0 flex-1 overflow-y-auto p-2">

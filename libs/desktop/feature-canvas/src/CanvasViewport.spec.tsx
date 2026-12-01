@@ -129,8 +129,6 @@ describe('CanvasViewport', () => {
     vi.spyOn(HTMLElement.prototype, 'offsetHeight', 'get').mockReturnValue(600);
     const doc = createDesktopStoryFixture();
     const story = doc.stories[0]!;
-    story.kind = 'negative';
-    story.steps[2]!.expectedStatus = 409;
     doc.relationships.push({
       type: 'relationship',
       kind: 'references',
@@ -146,7 +144,7 @@ describe('CanvasViewport', () => {
       layout,
       story,
       resolvedSteps: resolveStorySteps(doc, story.id),
-    });
+    })!;
     const Harness = () => {
       const [active, setActive] = useState<number | null>(null);
       const [preview, setPreview] = useState<number | null>(null);
@@ -202,8 +200,8 @@ describe('CanvasViewport', () => {
         .map((p) => `${p.x},${p.y}`)
         .join(' '),
     );
-    expect(line).toHaveAttribute('stroke', '#dc2626');
-    expect(line).toHaveAttribute('stroke-dasharray', '4 4');
+    expect(line).toHaveAttribute('stroke', '#2563eb');
+    expect(line).not.toHaveAttribute('stroke-dasharray');
     const halo = line.previousElementSibling!;
     expect(halo.tagName).toBe('polyline');
     expect(halo).toHaveAttribute('points', line.getAttribute('points'));
@@ -212,11 +210,9 @@ describe('CanvasViewport', () => {
     expect(halo).toHaveAttribute('vector-effect', 'non-scaling-stroke');
     expect(halo).not.toHaveAttribute('stroke-dasharray');
     expect(halo).toHaveAttribute('pointer-events', 'none');
-    const stop = edge.querySelector('text')!;
-    expect(stop).toHaveTextContent('✕');
-    expect(stop.parentElement).toHaveAttribute(
-      'transform',
-      `translate(${route[0]!.x}, ${route[0]!.y})`,
+    expect(edge.querySelector('[data-edge-arrow]')).toHaveAttribute(
+      'fill',
+      '#2563eb',
     );
     const primary = container.querySelector(
       '[data-edge-id="request-contract"]',
@@ -237,7 +233,7 @@ describe('CanvasViewport', () => {
       container.querySelector('[data-node-id="thing.inventory"]'),
     ).toHaveStyle({ opacity: '0.15' });
     const badge = screen.getByRole('button', { name: '步骤 3' });
-    expect(badge).toHaveStyle({ backgroundColor: '#dc2626' });
+    expect(badge).toHaveStyle({ backgroundColor: '#2563eb' });
     expect(
       Number(
         container
@@ -274,7 +270,7 @@ describe('CanvasViewport', () => {
     fireEvent.mouseLeave(badge);
     expect(
       screen.getByRole('region', { name: '当前步叙事' }),
-    ).toHaveTextContent('预期拒绝 409');
+    ).toHaveTextContent(/确认《交付确认/);
     expect(
       container.querySelector('[data-participant-role="actor"]'),
     ).toHaveTextContent('执行方');
@@ -304,7 +300,7 @@ describe('CanvasViewport', () => {
       layout,
       story,
       resolvedSteps: resolveStorySteps(doc, story.id),
-    });
+    })!;
     const box = layout.nodeById.get(flow.orderedSteps[0]!.nodeId!)!.worldBox;
     const framed = {
       ...flow,

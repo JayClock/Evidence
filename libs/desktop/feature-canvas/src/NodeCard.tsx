@@ -312,13 +312,12 @@ export const NodeCard = ({
           flowOverlay.breached ||
           flowOverlay.isStart ||
           flowOverlay.isEnd ||
-          flowOverlay.isForkPoint ||
-          flowOverlay.rejectedStatus !== undefined) && (
+          flowOverlay.isForkPoint) && (
           <span
             className="absolute -top-2 right-1 z-1 flex gap-1 rounded-full border border-white px-1.5 text-[10px] font-semibold text-white"
             style={{
               backgroundColor: flowOverlay.breached
-                ? FLOW_HIGHLIGHT_STYLES.negative
+                ? FLOW_HIGHLIGHT_STYLES.breach
                 : frozen
                   ? FLOW_HIGHLIGHT_STYLES.frozenStroke
                   : flowColor,
@@ -331,9 +330,6 @@ export const NodeCard = ({
             {flowOverlay.isStart && <span>起</span>}
             {flowOverlay.isForkPoint && (
               <span>分叉 #{flowOverlay.forkSequence}</span>
-            )}
-            {flowOverlay.rejectedStatus !== undefined && (
-              <span>✕ {flowOverlay.rejectedStatus}</span>
             )}
             {flowOverlay.isEnd && <span>终</span>}
           </span>

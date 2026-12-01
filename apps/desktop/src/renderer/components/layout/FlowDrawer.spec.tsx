@@ -61,12 +61,15 @@ describe('FlowDrawer', () => {
     const root = screen.getByRole('complementary', { name: '业务流' });
     const buttons = within(root).getAllByRole('button');
     expect(buttons[0]).toHaveTextContent(main.title);
-    expect(buttons.at(-1)).toHaveTextContent('独立拒绝');
+    expect(buttons).toHaveLength(2);
+    expect(
+      within(root).getByRole('heading', { name: '业务流 (2)' }),
+    ).toBeVisible();
+    expect(within(root).queryByText(negative.title)).toBeNull();
+    expect(within(root).queryByText(separate.title)).toBeNull();
     for (const [name, role] of [
       [main.title, 'primary'],
       [branch.title, 'breach'],
-      [negative.title, 'negative'],
-      [separate.title, 'negative'],
     ] as const) {
       const button = within(root).getByRole('button', {
         name: new RegExp(name),
@@ -77,13 +80,7 @@ describe('FlowDrawer', () => {
     }
     const branchButton = within(
       screen.getByRole('list', { name: `${main.title}的分支` }),
-    ).getByRole('button', { name: /逾期交货.*自 #2 分叉/ });
-    expect(
-      within(screen.getByRole('list', { name: '逾期交货的分支' })).getByRole(
-        'button',
-        { name: /拒绝赔付.*自 #3 分叉/ },
-      ),
-    ).toBeVisible();
+    ).getByRole('button', { name: /逾期交货.*从第 2 步转入/ });
     fireEvent.click(branchButton);
     expect(onSelectFlow).toHaveBeenCalledWith('late');
     rerender(<FlowDrawer {...props} flow={flow} activeStep={3} />);
@@ -91,6 +88,7 @@ describe('FlowDrawer', () => {
       screen.getByRole('list', { name: '逾期交货的步骤' }),
     ).getAllByRole('button');
     expect(rows).toHaveLength(3);
+    expect(rows[1]).toHaveTextContent('前置步骤');
     expect(rows[2]).toHaveAttribute('aria-current', 'step');
     for (const [index, role] of (
       ['shared', 'shared', 'breach'] as const
@@ -111,43 +109,20 @@ describe('FlowDrawer', () => {
     expect(onSelectFlow).toHaveBeenLastCalledWith(null);
   });
 
-  it('marks the rejected step separately from earlier steps of a negative story', () => {
-    const doc = createDesktopStoryFixture();
-    const story = doc.stories[0]!;
-    story.kind = 'negative';
-    story.steps[2]!.expectedStatus = 409;
-    const graph = createDomainGraph(doc);
-    const flow = computeFlowHighlight({
-      graph,
-      layout: computeFulfillmentLayout(graph),
-      story,
-      resolvedSteps: resolveStorySteps(doc, story.id),
-    });
+  it.each([
+    { stories: [] },
+    {
+      stories: [
+        {
+          ...createDesktopStoryFixture().stories[0]!,
+          kind: 'negative' as const,
+        },
+      ],
+    },
+  ])('has an empty state without business stories', ({ stories }) => {
     render(
       <FlowDrawer
-        stories={doc.stories}
-        flow={flow}
-        activeStep={3}
-        onSelectFlow={vi.fn()}
-        onSelectStep={vi.fn()}
-        onPreviewStep={vi.fn()}
-      />,
-    );
-    const steps = within(
-      screen.getByRole('list', { name: `${story.title}的步骤` }),
-    );
-    expect(steps.getByText('2')).toHaveStyle({
-      color: FLOW_HIGHLIGHT_STYLES.primary,
-    });
-    expect(steps.getByText('3')).toHaveStyle({
-      color: FLOW_HIGHLIGHT_STYLES.negative,
-    });
-  });
-
-  it('has an empty state for a project without stories', () => {
-    render(
-      <FlowDrawer
-        stories={[]}
+        stories={stories}
         flow={null}
         activeStep={null}
         onSelectFlow={vi.fn()}

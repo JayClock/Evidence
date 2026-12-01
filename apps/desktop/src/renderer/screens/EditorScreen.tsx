@@ -170,7 +170,7 @@ const EditorWorkspace = ({
             }}
             onSelect={layout.toggleRailTab}
             badges={{
-              flows: { count: state.document.stories.length },
+              flows: { count: playback.flowCount },
               ...(sensors.report === null || diagnosticsStale
                 ? {}
                 : {
@@ -202,7 +202,7 @@ const EditorWorkspace = ({
               stories={state.document.stories}
               flow={navigation.flowHighlight}
               activeStep={surfaces.activeFlowStep}
-              onSelectFlow={surfaces.selectFlow}
+              onSelectFlow={playback.selectFlow}
               canPlay={playback.controls.canPlay && !story.isPlaying}
               onPlay={story.togglePlaying}
               onSelectStep={playback.chooseStep}
@@ -326,7 +326,7 @@ const EditorWorkspace = ({
             session={state.session}
             onClose={() => setScenarioOpen(false)}
             onPlay={(flow) => {
-              surfaces.selectFlow(flow, 1);
+              playback.selectFlow(flow, 1);
               layout.openLeftDrawer('flows');
               story.setSkipAi(true);
               workspaceView.returnToGraph();

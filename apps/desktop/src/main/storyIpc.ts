@@ -169,7 +169,7 @@ export const registerStoryIpc = ({
       input.document ?? (await readModel(input.rootPath)),
     );
     const { report } = buildFmCheckReport({ model });
-    return { model, flows: resolveStoryTraces(model, report) };
+    return { model, flows: resolveStoryTraces(model, report, 'business') };
   };
 
   const loadFlow = async (input: StoryExtractExceptionInput) => {

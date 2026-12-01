@@ -336,7 +336,7 @@ describe('Editor playback', () => {
     });
     expect(
       screen.getByRole('list', { name: '仲裁移交的步骤' }),
-    ).toHaveTextContent('继承步');
+    ).toHaveTextContent('前置步骤');
     fireEvent.click(parent);
     expect(
       screen.getByRole('region', { name: '当前步叙事' }),

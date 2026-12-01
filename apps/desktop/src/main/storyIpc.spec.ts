@@ -95,20 +95,36 @@ describe('story IPC', () => {
     register({ getModelOptions, readModel });
     const window = sender();
     const document = model();
+    const primary = document.stories[0]!;
+    document.stories.push({
+      ...primary,
+      id: 'denied',
+      kind: 'negative',
+      forkedFrom: { storyId: primary.id, stepId: 'requested' },
+      steps: [{ ...primary.steps[2]!, basedOn: ['payment#requested'] }],
+    });
     const input = {
       rootPath: '/models/p',
       document,
-      preferredFlowId: 'disappeared',
+      preferredFlowId: 'denied',
     };
     const first = await invoke<StorySnapshot>(
       STORY_IPC_CHANNELS.LOAD,
       input,
       window,
     );
-    expect(first.flows.map(({ flowId }) => flowId)).toEqual(
-      resolveStoryTraces(document).map(({ flowId }) => flowId),
-    );
-    expect(first.selected?.flow.flowId).toBe(first.flows[0]?.flowId);
+    expect(first.flows.map(({ flowId }) => flowId)).toEqual([primary.id]);
+    expect(first.selected?.flow.flowId).toBe(primary.id);
+    expect(
+      first.selected?.projection.scenes.map(({ stepId, stepIndex }) => [
+        stepId,
+        stepIndex,
+      ]),
+    ).toEqual([
+      ['signed', 1],
+      ['requested', 2],
+      ['confirmed', 3],
+    ]);
     document.stories
       .flatMap((story) => story.steps)
       .find(

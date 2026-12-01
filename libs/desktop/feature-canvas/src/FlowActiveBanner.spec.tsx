@@ -21,13 +21,12 @@ const flow = computeFlowHighlight({
   layout: computeFulfillmentLayout(graph),
   story,
   resolvedSteps: resolveStorySteps(document, story.id),
-});
+})!;
 
 describe('FlowActiveBanner', () => {
   it.each([
     ['primary', '#2563eb'],
     ['breach_branch', '#c2410c'],
-    ['negative', '#dc2626'],
   ] as const)('names and colors a %s flow', (kind, color) => {
     render(
       <FlowActiveBanner
