@@ -23,7 +23,6 @@ export const EditorCanvasStage = ({
   playback,
   diagnostics,
   problemsPanel,
-  onOpenScenarios,
 }: {
   state: EditorSessionState;
   surfaces: EditorSurfaces;
@@ -32,7 +31,6 @@ export const EditorCanvasStage = ({
   playback: EditorPlayback;
   diagnostics: DiagnosticIndex;
   problemsPanel: ReactNode;
-  onOpenScenarios: () => void;
 }) => {
   const {
     layout,
@@ -147,7 +145,6 @@ export const EditorCanvasStage = ({
               onToggleApiOverlay={() =>
                 surfaces.setApiOverlay((active) => !active)
               }
-              onOpenScenarios={onOpenScenarios}
               onDensityChange={(mode) => {
                 setDetailContext(null);
                 setDensity(mode);

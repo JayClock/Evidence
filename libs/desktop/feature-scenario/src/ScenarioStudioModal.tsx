@@ -1,5 +1,11 @@
 import { projectAcceptanceTests } from '@evidence-poc/evidence-acceptance/projection';
-import { useCallback, useMemo, useState, useSyncExternalStore } from 'react';
+import {
+  useCallback,
+  useMemo,
+  useRef,
+  useState,
+  useSyncExternalStore,
+} from 'react';
 import {
   allowedCallerRoleRefs,
   buildDeliveryRoutes,
@@ -57,15 +63,46 @@ const parseField = (value: string, type: string): unknown => {
   return value;
 };
 
+interface ScenarioStudioProps {
+  session: ModelSession;
+  initialStoryId?: string | null;
+  onPlay: (flow: string) => void;
+}
+
+export const ScenarioStudioLauncher = (props: ScenarioStudioProps) => {
+  const [open, setOpen] = useState(false);
+  const trigger = useRef<HTMLButtonElement>(null);
+  return (
+    <>
+      <Button
+        ref={trigger}
+        aria-haspopup="dialog"
+        aria-expanded={open}
+        onClick={() => setOpen(true)}
+      >
+        编辑验收场景
+      </Button>
+      {open && (
+        <ScenarioStudioModal
+          {...props}
+          onClose={() => setOpen(false)}
+          onRestoreFocus={() => trigger.current?.focus()}
+        />
+      )}
+    </>
+  );
+};
+
 /** Structurally valid edits go straight into the model. Invalid input remains local to the form. */
 export const ScenarioStudioModal = ({
   session,
+  initialStoryId,
   onClose,
   onPlay,
-}: {
-  session: ModelSession;
+  onRestoreFocus,
+}: ScenarioStudioProps & {
   onClose: () => void;
-  onPlay: (flow: string) => void;
+  onRestoreFocus?: () => void;
 }) => {
   const subscribe = useCallback(
     (notify: () => void) =>
@@ -76,7 +113,11 @@ export const ScenarioStudioModal = ({
   );
   const base = useSyncExternalStore(subscribe, session.getDocument);
   const flows = useMemo(() => base.stories.map((s) => s.id).sort(), [base]);
-  const [flow, setFlow] = useState(flows[0] ?? '');
+  const [flow, setFlow] = useState(() =>
+    initialStoryId && flows.includes(initialStoryId)
+      ? initialStoryId
+      : (flows[0] ?? ''),
+  );
   const [pendingTitle, setPendingTitle] = useState('');
   const story = base.stories.find((s) => s.id === flow);
   const [input, setInput] = useState<{
@@ -283,10 +324,15 @@ export const ScenarioStudioModal = ({
     >
       <DialogContent
         className="flex max-h-[90vh] max-w-5xl flex-col overflow-hidden"
+        onCloseAutoFocus={(event) => {
+          if (!onRestoreFocus) return;
+          event.preventDefault();
+          onRestoreFocus();
+        }}
         onKeyDown={(event) => event.stopPropagation()}
       >
         <header className="space-y-2 border-b p-4">
-          <DialogTitle>业务场景推演</DialogTitle>
+          <DialogTitle>编辑验收场景</DialogTitle>
           <DialogDescription>
             可写入的场景修改会自动同步到本地。无效输入仅留在当前表单，关闭或切换场景后不保留。推演不是
             HTTP 验收。

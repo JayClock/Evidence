@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import {
   Tabs,
   TabsList,
@@ -39,6 +39,7 @@ export interface DeliveryHubProps {
   externalChange: boolean;
   sync?: ContextDeliveryStatus | null;
   acceptance?: AcceptanceSyncStatus | null;
+  renderScenarioAction?: (storyId: string | null) => ReactNode;
   onFocusEntity?: (entityRef: string) => void;
   onClose: () => void;
   onRestoreFocus: () => void;
@@ -52,6 +53,7 @@ export const DeliveryHub = ({
   externalChange,
   sync,
   acceptance,
+  renderScenarioAction,
   onClose,
   onFocusEntity,
   onRestoreFocus,
@@ -153,6 +155,7 @@ export const DeliveryHub = ({
               >
                 {status}
               </span>
+              {renderScenarioAction?.(activeStoryId)}
               <DialogClose asChild>
                 <Button>返回工作台</Button>
               </DialogClose>

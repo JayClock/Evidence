@@ -496,10 +496,8 @@ describe('EditorScreen', () => {
         container.querySelector('[data-node-id="evidence.request"]'),
       ).not.toBeNull(),
     );
-    fireEvent.keyDown(screen.getByRole('button', { name: '更多画布工具' }), {
-      key: 'ArrowDown',
-    });
-    fireEvent.click(screen.getByRole('menuitem', { name: '业务场景推演' }));
+    fireEvent.click(screen.getByRole('button', { name: '打开交付中心' }));
+    fireEvent.click(screen.getByRole('button', { name: '编辑验收场景' }));
     fireEvent.change(screen.getByLabelText('签署时间'), {
       target: { value: '2026-01-01T00:00:00Z' },
     });
@@ -515,7 +513,7 @@ describe('EditorScreen', () => {
         expect.objectContaining({ preferredFlowId: 'signing' }),
       ),
     );
-    expect(screen.queryByRole('dialog', { name: '业务场景推演' })).toBeNull();
+    expect(screen.queryByRole('dialog')).toBeNull();
     expect(
       container.querySelector('[data-region="canvas-viewport"]'),
     ).toHaveAttribute('data-flow-id', 'signing');
@@ -888,6 +886,13 @@ describe('EditorScreen', () => {
       'denied#confirm',
     );
     expect(hub.getByLabelText('拒绝响应体')).toHaveTextContent('INVALID_INPUT');
+    const edit = hub.getByRole('button', { name: '编辑验收场景' });
+    fireEvent.click(edit);
+    const editor = within(screen.getByRole('dialog', { name: '编辑验收场景' }));
+    expect(editor.getByLabelText('当前推演场景')).toHaveTextContent('拒绝付款');
+    expect(editor.getByRole('button', { name: '放映当前场景' })).toBeDisabled();
+    fireEvent.click(editor.getByRole('button', { name: '关闭场景工作台' }));
+    await waitFor(() => expect(edit).toHaveFocus());
   });
 
   it('opens the delivery hub from its chord', async () => {

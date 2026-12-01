@@ -1,4 +1,3 @@
-import { useState } from 'react';
 import { type DomainModelDocument } from '@evidence-poc/evidence-schema';
 import type { EvidenceProjectSummary } from '@evidence-poc/desktop-contracts/projects';
 import { BottomStatusBar } from '../components/BottomStatusBar';
@@ -11,7 +10,7 @@ import {
 import { ActivityRail } from '../components/layout/ActivityRail';
 import { EntityDrawer } from '../components/layout/EntityDrawer';
 import { FlowDrawer } from '../components/layout/FlowDrawer';
-import { ScenarioStudioModal } from '@evidence-poc/desktop-feature-scenario';
+import { ScenarioStudioLauncher } from '@evidence-poc/desktop-feature-scenario';
 import {
   DeliveryHub,
   useDeliveryHub,
@@ -105,7 +104,6 @@ const EditorWorkspace = ({
       navigation.requestZoom,
       sensors,
     );
-  const [scenarioOpen, setScenarioOpen] = useState(false);
   const { persistence } = state;
   const pendingPersistence = persistence.kind !== 'persisted';
   const externalConflict = persistence.kind === 'conflict';
@@ -245,7 +243,6 @@ const EditorWorkspace = ({
                       playback={playback}
                       diagnostics={diagnostics}
                       problemsPanel={problemsPanel}
-                      onOpenScenarios={() => setScenarioOpen(true)}
                     />
                   ) : null}
                 </div>
@@ -296,6 +293,21 @@ const EditorWorkspace = ({
               workspaceView.returnToGraph();
               focusNode(entityRef);
             }}
+            renderScenarioAction={(storyId) =>
+              !agent.running && (
+                <ScenarioStudioLauncher
+                  session={state.session}
+                  initialStoryId={storyId}
+                  onPlay={(flow) => {
+                    layout.closeDelivery();
+                    workspaceView.returnToGraph();
+                    playback.selectFlow(flow, 1);
+                    layout.openLeftDrawer('flows');
+                    story.setSkipAi(true);
+                  }}
+                />
+              )
+            }
           />
         ) : null}
 
@@ -325,19 +337,6 @@ const EditorWorkspace = ({
           targets={commandTargets}
           onFocusTarget={focusNode}
         />
-        {scenarioOpen && !agent.running ? (
-          <ScenarioStudioModal
-            session={state.session}
-            onClose={() => setScenarioOpen(false)}
-            onPlay={(flow) => {
-              playback.selectFlow(flow, 1);
-              layout.openLeftDrawer('flows');
-              story.setSkipAi(true);
-              workspaceView.returnToGraph();
-              setScenarioOpen(false);
-            }}
-          />
-        ) : null}
         <Toaster />
       </div>
     </LiveApiProvider>

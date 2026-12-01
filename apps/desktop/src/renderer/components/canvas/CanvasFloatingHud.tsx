@@ -26,7 +26,6 @@ interface CanvasFloatingHudProps extends CanvasHudControls {
   onDensityChange: (mode: CanvasViewMode) => void;
   apiOverlay: boolean;
   onToggleApiOverlay: () => void;
-  onOpenScenarios: () => void;
   hasSelection: boolean;
   onClearSelection: () => void;
 }
@@ -38,7 +37,6 @@ export const CanvasFloatingHud = ({
   onDensityChange,
   apiOverlay,
   onToggleApiOverlay,
-  onOpenScenarios,
   hasSelection,
   onClearSelection,
   zoom,
@@ -141,9 +139,6 @@ export const CanvasFloatingHud = ({
             onSelect={onClearSelection}
           >
             清除选择
-          </DropdownMenuItem>
-          <DropdownMenuItem onSelect={onOpenScenarios}>
-            业务场景推演
           </DropdownMenuItem>
         </DropdownMenuGroup>
       </DropdownMenuContent>

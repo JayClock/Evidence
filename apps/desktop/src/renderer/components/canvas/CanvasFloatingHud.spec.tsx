@@ -14,7 +14,6 @@ const setup = () => {
     resetZoom: vi.fn(),
     fitToContent: vi.fn(),
     onGridChange: vi.fn(),
-    onOpenScenarios: vi.fn(),
   };
 
   render(
@@ -65,8 +64,5 @@ describe('CanvasFloatingHud', () => {
     fireEvent.keyDown(more, { key: 'ArrowDown' });
     fireEvent.click(screen.getByRole('menuitem', { name: '清除选择' }));
     expect(handlers.onClearSelection).toHaveBeenCalled();
-    fireEvent.keyDown(more, { key: 'ArrowDown' });
-    fireEvent.click(screen.getByRole('menuitem', { name: '业务场景推演' }));
-    expect(handlers.onOpenScenarios).toHaveBeenCalled();
   });
 });

@@ -26,24 +26,26 @@ nx make desktop         # installers in apps/desktop/out/make
 
 - **业务旅程** is the only canvas layout. **总台账** in the header
   (Cmd/Ctrl+1) replaces it with the read-only entity ledger. Filter by category,
-  entity, context, or CEL invariant; **导出 CSV** downloads all matching rows.
+  object, context, or business rule. **导出 CSV** downloads all matching rows.
   Return with **定位画布**, the **画布** view switch, or **Alt+1**. Use the inspector to
   edit fields or rules.
 - Use **Cmd/Ctrl+K** to search for commands or jump to business objects.
 - Open **业务流** (Cmd/Ctrl+3) and select a flow to see its full path on the canvas.
   Choose a numbered step or **播放模拟** to follow its actor, action and document.
-  The canvas banner controls playback speed, local CEL previews and **仅模型事实**.
+  The banner shows **规则推演** and offers playback speed and **关闭 AI 旁白**.
+  The canvas plays the primary flow and breach remedies. Rejected requests and
+  their HTTP examples are available in **打开交付中心** under **业务流审核**.
   Drag during playback to take over the camera. **重新跟随** resumes tracking.
   Click the step counter to return to the full flow.
   Follow a branch at its source step and use the banner to return to the parent.
-  The right pane has **故事剧本**, **推演与分支** and **实体属性**. In the script,
+  The right pane has **故事剧本**, **推演与分支** and **对象详情**. In the script,
   **本步注解** shows who owes what and how completion is decided. Open
   **单据归档与字段依据** to inspect the sources.
 - What-If runs in **推演与分支** on fulfillment request (`fulfillment_request`)
   steps. In **本步注解**, choose **推演此步** to explore the current request.
   On a confirmation or supporting evidence step, **前往** takes you back to the
   corresponding request when it appears in the story. A request deadline and
-  outstanding evidence open **逾期未交** in **临界触发点**. An outstanding
+  outstanding evidence open **逾期未交** in **违约触发条件**. An outstanding
   confirmation also opens **超期确认**.
   Each card names the expected confirmations and supporting evidence. The sandbox
   evaluates these timing failures locally, alongside any CEL decisions and
@@ -60,9 +62,10 @@ nx make desktop         # installers in apps/desktop/out/make
   keeping it, you can play the new branch or inspect its evidence. **Esc** reverts a pending
   patch or clears flow highlighting outside an input or dialog. Opening **总台账**
   pauses playback. Returning to the canvas restores the selected step.
-- The canvas HUD controls zoom, fit and density; its **更多画布工具** contains
-  grid and scenario actions.
-- Use **实体属性检查** in the right pane to edit the selected object. **返回画布**
+- The canvas toolbar controls zoom, fit and density. **简化图** shows business
+  objects and their relationships. **标准图** adds type and quantity annotations.
+  In **标准图** and **展开图**, choose **更多画布工具** → **显示关联接口** to see routes.
+- Use **对象详情** in the right pane to inspect the selected object. **返回画布**
   returns keyboard focus without dropping the selection. **Alt+L** opens the
   selected entity’s field ledger. **Cmd/Ctrl+Shift+R** checks the current canvas;
   automatic checks run after its edits reach disk.
@@ -189,7 +192,7 @@ a library's `/browser` entry whenever a Node-only adapter exists.
 - Writes use temporary files and per-file atomic replacement, not a transaction
   over the whole model tree. Unchanged file bytes stay unchanged. Disk digests
   distinguish self-writes from external changes. The status bar reports
-  conflicts without interrupting typing; writes pause until **从磁盘重载** adopts
+  conflicts without interrupting typing. Writes pause until **重新加载** adopts
   the external version and discards queued local edits.
 - Unfinished CEL in a structurally valid model can be written. Failed diagnostics
   or blocked API/acceptance projections do not roll back that model. Blocked
@@ -280,7 +283,8 @@ Canvas storming / node inquiry ──▶ agentRuntime (main) via agent:prompt
   from the model, so it cannot drift from the ledger.
 - CEL invariants are displayed in the inspector. The sensor engine reports
   syntax and reference problems independently of model persistence.
-- **业务场景推演** applies structurally valid edits directly to the model. Invalid
+- In the delivery center, **编辑验收场景** opens the selected review scenario and
+  applies structurally valid edits directly to the model. Invalid
   form input (such as an incomplete timestamp) is kept in the form only, and
   does not prevent closing or switching scenarios.
 - A `fulfillment_request` exposes its completion condition, the confirmation that
