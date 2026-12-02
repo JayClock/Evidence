@@ -174,6 +174,17 @@ export const compileIngestionDraft = (
   const writableEvidence = new Set(
     draft.evidences.map((evidence) => evidence.id),
   );
+  const rfpRefs = new Set(
+    draft.evidences.filter(({ kind }) => kind === 'rfp').map(({ id }) => id),
+  );
+  const rfpResponses = new Set(
+    draft.relationships
+      .filter(
+        ({ kind, targetRef }) =>
+          kind === 'references' && rfpRefs.has(targetRef),
+      )
+      .map(({ sourceRef }) => sourceRef),
+  );
 
   const dropped = new Set<string>();
 
@@ -291,17 +302,26 @@ export const compileIngestionDraft = (
         continue;
       }
 
-      if (
-        evidence.anchorRef !== undefined &&
-        (evidence.kind !== 'rfp' ||
-          !writableDomainParticipant.has(evidence.anchorRef))
-      ) {
-        writableEvidence.delete(evidence.id);
-        drop(
-          evidence.id,
-          `凭证「${evidence.label}」的锚定对象必须是已落地的领域参与方，已跳过。`,
-        );
-        continue;
+      if (evidence.anchorRef !== undefined) {
+        if (evidence.kind === 'proposal' && rfpResponses.has(evidence.id)) {
+          writableEvidence.delete(evidence.id);
+          drop(
+            evidence.id,
+            `方案「${evidence.label}」已回应征询，不能同时声明 anchorRef，方案已跳过。`,
+          );
+          continue;
+        }
+        if (
+          (evidence.kind !== 'rfp' && evidence.kind !== 'proposal') ||
+          !writableDomainParticipant.has(evidence.anchorRef)
+        ) {
+          writableEvidence.delete(evidence.id);
+          drop(
+            evidence.id,
+            `凭证「${evidence.label}」已跳过。只有征询或独立要约可声明 anchorRef，且必须指向已落地的领域参与方。`,
+          );
+          continue;
+        }
       }
 
       if (evidence.kind === 'contract') {

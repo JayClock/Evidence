@@ -102,7 +102,7 @@ export interface DraftEvidence {
   label: string;
   kind: EvidenceKind;
   contextRef: string;
-  /** Domain resource that owns an RFP entrance. */
+  /** Domain participant hosting an RFP or a standalone Proposal. */
   anchorRef?: string;
   /** Signing or delivering role; required for every non-contract evidence. */
   responsibleRoleRef?: string;

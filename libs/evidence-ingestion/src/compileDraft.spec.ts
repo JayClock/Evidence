@@ -227,6 +227,65 @@ describe('compiling a draft', () => {
     expect(compiled.issues).toEqual([]);
   });
 
+  it.each(['thing', 'party'] as const)(
+    'compiles a standalone proposal anchored to a domain %s',
+    (kind) => {
+      const {
+        parsed: { draft },
+      } = compileBlueprint();
+      const [thing] = draft.things;
+      const proposal = draft.evidences.find(({ kind }) => kind === 'proposal');
+      const rfp = draft.evidences.find(({ kind }) => kind === 'rfp');
+      const anchor = kind === 'thing' ? thing : draft.participants[0];
+      if (!thing || !proposal || !rfp || !anchor)
+        throw new Error('Missing pre-contract anchor fixture');
+      anchor.contextRef = thing.contextRef;
+      proposal.anchorRef = anchor.id;
+      draft.relationships = draft.relationships.filter(
+        ({ kind, sourceRef, targetRef }) =>
+          kind !== 'references' ||
+          sourceRef !== proposal.id ||
+          targetRef !== rfp.id,
+      );
+
+      const { document, issues, writtenIds } = compileIngestionDraft(draft, {
+        modelId: 'procurement',
+      });
+      expect(issues).toEqual([]);
+      expect(
+        document.entities.find(({ id }) => id === writtenIds[proposal.id]),
+      ).toMatchObject({ anchorRef: writtenIds[anchor.id] });
+      expect(strictValidateDomainModel(document).issues).toEqual([]);
+    },
+  );
+
+  it('drops an anchored proposal that answers an RFP and reports the conflict', () => {
+    const {
+      parsed: { draft },
+    } = compileBlueprint();
+    const [thing] = draft.things;
+    const proposal = draft.evidences.find(({ kind }) => kind === 'proposal');
+    const rfp = draft.evidences.find(({ kind }) => kind === 'rfp');
+    const channel = draft.contexts.find(({ kind }) => kind === 'pre_contract');
+    if (!thing || !proposal || !rfp || !channel)
+      throw new Error('Missing pre-contract anchor fixture');
+    channel.rootRefs = [rfp.id];
+    proposal.anchorRef = thing.id;
+
+    const { document, issues, droppedIds, writtenIds } = compileIngestionDraft(
+      draft,
+      { modelId: 'procurement' },
+    );
+    expect(writtenIds[proposal.id]).toBeUndefined();
+    expect(writtenIds[rfp.id]).toBeDefined();
+    expect(droppedIds).toContain(proposal.id);
+    expect(issues).toContainEqual({
+      draftId: proposal.id,
+      message: expect.stringContaining('已回应征询，不能同时声明 anchorRef'),
+    });
+    expect(strictValidateDomainModel(document).issues).toEqual([]);
+  });
+
   it('keeps the explicit plays_role edge when the role also names its player', () => {
     const { parsed } = compileBlueprint();
     const edge = parsed.draft.relationships.find(
