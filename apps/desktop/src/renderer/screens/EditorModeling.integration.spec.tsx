@@ -170,6 +170,14 @@ describe('Editor modeling and patch review', () => {
     ]);
     expect(within(panel).queryByRole('textbox')).toBeNull();
     expect(within(panel).getByRole('button', { name: '停止' })).toBeEnabled();
+    expect(
+      within(screen.getByRole('form', { name: '画布意图' })).getByRole(
+        'button',
+        {
+          name: '停止',
+        },
+      ),
+    ).toBeEnabled();
     await act(async () => finish());
     expect(input).toHaveValue('');
     expect(api.calls.persistence).toHaveLength(0);

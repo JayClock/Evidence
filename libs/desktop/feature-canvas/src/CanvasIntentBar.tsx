@@ -496,7 +496,6 @@ export function CanvasIntentBar({
           onDispatchIntent?.({ focus: focus ?? canvasFocus, prompt }) ??
           Promise.resolve(false)
         }
-        onStop={threadOpen ? undefined : composer.onStop}
       />
     </section>
   );

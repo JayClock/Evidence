@@ -198,6 +198,9 @@ describe('CanvasViewport', () => {
     expect(input).toHaveAttribute('rows', '3');
     expect(input).not.toHaveFocus();
     const generate = screen.getByRole('button', { name: '生成业务草图' });
+    expect(generate.parentElement).toHaveTextContent(
+      'Enter 提交 · Shift+Enter 换行',
+    );
     fireEvent.change(input, { target: { value: '  采购订单\n分批验收  ' } });
     fireEvent.keyDown(input, { key: 'Enter', isComposing: true });
     fireEvent.keyDown(input, { key: 'Enter', shiftKey: true });
@@ -210,6 +213,47 @@ describe('CanvasViewport', () => {
     expect(input).toHaveValue('  采购订单\n分批验收  ');
     fireEvent.click(generate);
     await waitFor(() => expect(input).toHaveValue(''));
+  });
+
+  it('places the engine and round send action below the textarea and allows Shift+Enter', async () => {
+    const onDispatchIntent = vi.fn(async () => true);
+    setup({
+      composer: {
+        ...composer,
+        engineControl: <button type="button">deepseek-chat · 低思考</button>,
+      },
+      onDispatchIntent,
+    });
+    const form = screen.getByRole('form', { name: '画布意图' });
+    const input = within(form).getByRole('textbox', { name: '业务场景' });
+    const send = within(form).getByRole('button', { name: '发送' });
+    const engine = within(form).getByRole('button', {
+      name: 'deepseek-chat · 低思考',
+    });
+    expect(input).toHaveAttribute('rows', '1');
+    expect(input.nextElementSibling).toBe(send.parentElement);
+    expect(send.parentElement).toContainElement(engine);
+    expect(send).toHaveAttribute('title', '发送');
+    expect(send).toHaveClass('rounded-full');
+    expect(send.textContent).toBe('');
+    expect(send).toBeDisabled();
+    expect(within(form).queryByRole('button', { name: /附件/ })).toBeNull();
+
+    fireEvent.change(input, { target: { value: '核对付款' } });
+    expect(fireEvent.keyDown(input, { key: 'Enter', shiftKey: true })).toBe(
+      true,
+    );
+    expect(onDispatchIntent).not.toHaveBeenCalled();
+    fireEvent.change(input, { target: { value: '核对付款\n以及验收' } });
+    input.focus();
+    fireEvent.keyDown(input, { key: 'Escape' });
+    expect(input).not.toHaveFocus();
+    expect(input).toHaveValue('核对付款\n以及验收');
+    await act(async () => fireEvent.click(send));
+    expect(onDispatchIntent).toHaveBeenCalledExactlyOnceWith({
+      focus: { kind: 'canvas' },
+      prompt: '核对付款\n以及验收',
+    });
   });
 
   it('toggles one dock above the same composer and keeps canvas selection actions available', () => {

@@ -1,5 +1,5 @@
 import { useId, useState, type KeyboardEvent, type ReactNode } from 'react';
-import { Sparkles } from 'lucide-react';
+import { ArrowUp } from 'lucide-react';
 import { Button, cn } from '@evidence-poc/desktop-ui-kit';
 
 export interface CanvasComposerControls {
@@ -21,9 +21,8 @@ export function CanvasPromptForm({
   onStop,
   multiline = false,
   placeholder,
-}: Omit<CanvasComposerControls, 'onStop'> & {
+}: CanvasComposerControls & {
   onSubmit: (text: string) => Promise<boolean>;
-  onStop?: () => void;
   multiline?: boolean;
   placeholder: string;
 }) {
@@ -34,23 +33,22 @@ export function CanvasPromptForm({
     error || (blocked && !busy ? '请先完成当前澄清或确认待审修改。' : null);
   const readOnly = blocked && !busy;
   const onKeyDown = (event: KeyboardEvent<HTMLTextAreaElement>) => {
-    if (event.nativeEvent.isComposing || event.keyCode === 229) return;
+    if (event.nativeEvent.isComposing || event.nativeEvent.keyCode === 229)
+      return;
     if (event.key === 'Escape' && draft) {
       event.preventDefault();
       event.currentTarget.blur();
       return;
     }
-    if (event.key !== 'Enter') return;
-    const modified =
-      event.shiftKey || event.altKey || event.metaKey || event.ctrlKey;
-    if (multiline && modified) return;
+    if (event.key !== 'Enter' || event.shiftKey) return;
+    if (event.altKey || event.metaKey || event.ctrlKey) return;
     event.preventDefault();
-    if (!modified) event.currentTarget.form?.requestSubmit();
+    event.currentTarget.form?.requestSubmit();
   };
   return (
     <form
       aria-label="画布意图"
-      className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-2"
+      className="flex flex-col gap-1.5"
       onSubmit={async (event) => {
         event.preventDefault();
         const text = draft.trim();
@@ -59,61 +57,63 @@ export function CanvasPromptForm({
           setDraft((current) => (current === draft ? '' : current));
       }}
     >
-      <div
+      <label htmlFor={id} className="sr-only">
+        业务场景
+      </label>
+      <textarea
+        id={id}
+        data-canvas-composer=""
+        aria-keyshortcuts="/ Meta+Shift+K Control+Shift+K"
+        aria-describedby={hint ? hintId : undefined}
+        rows={multiline ? 3 : 1}
+        value={draft}
+        placeholder={placeholder}
+        readOnly={readOnly}
+        enterKeyHint="send"
+        onFocus={onFocus}
+        onKeyDown={onKeyDown}
+        onChange={(event) => setDraft(event.target.value)}
         className={cn(
-          'flex min-w-0 items-center gap-2',
-          multiline && 'col-span-full',
+          'field-sizing-content max-h-28 w-full resize-none rounded-md px-2 py-1.5 text-xs focus-visible:outline-primary',
+          multiline
+            ? 'min-h-19 border border-border bg-background'
+            : 'bg-transparent',
         )}
-      >
-        {!multiline && (
-          <Sparkles
-            aria-hidden="true"
-            className="size-4 shrink-0 text-primary"
-          />
-        )}
-        <label htmlFor={id} className="sr-only">
-          业务场景
-        </label>
-        <textarea
-          id={id}
-          data-canvas-composer=""
-          aria-keyshortcuts="/ Meta+Shift+K Control+Shift+K"
-          aria-describedby={hint ? hintId : undefined}
-          rows={multiline ? 3 : 1}
-          value={draft}
-          placeholder={placeholder}
-          readOnly={readOnly}
-          enterKeyHint="send"
-          onFocus={onFocus}
-          onKeyDown={onKeyDown}
-          onChange={(event) => setDraft(event.target.value)}
-          className={cn(
-            'min-w-0 flex-1 resize-none rounded-md px-2 py-1.5 text-xs focus-visible:outline-primary',
-            multiline
-              ? 'min-h-19 border border-border bg-background'
-              : 'bg-transparent',
+      />
+      <div className="flex flex-wrap items-center gap-2">
+        <div className="flex min-w-0 flex-wrap items-center gap-2">
+          {engineControl}
+          {multiline && (
+            <p className="text-xs text-muted-foreground">
+              {busy ? '正在铺设业务凭证…' : 'Enter 提交 · Shift+Enter 换行'}
+            </p>
           )}
-        />
-      </div>
-      {multiline && (
-        <p className="text-xs text-muted-foreground">
-          {busy ? '正在铺设业务凭证…' : 'Enter 提交 · Shift+Enter 换行'}
-        </p>
-      )}
-      <div className="flex items-center justify-end gap-2">
-        {engineControl}
-        {busy && onStop ? (
-          <Button type="button" size="xs" variant="outline" onClick={onStop}>
+        </div>
+        {busy ? (
+          <Button
+            type="button"
+            size="xs"
+            variant="outline"
+            className="ms-auto"
+            onClick={onStop}
+          >
             停止
           </Button>
         ) : (
           <Button
             type="submit"
             variant="default"
-            size="xs"
+            size={multiline ? 'xs' : 'icon-xs'}
+            className={cn('ms-auto', !multiline && 'rounded-full')}
+            aria-label={multiline ? undefined : '发送'}
+            title={multiline ? undefined : '发送'}
             disabled={blocked || busy || !draft.trim()}
           >
-            {multiline ? '生成业务草图' : '发送'}
+            {multiline ? (
+              '生成业务草图'
+            ) : (
+              <ArrowUp aria-hidden="true" className="size-3.5" />
+            )}
           </Button>
         )}
       </div>
@@ -124,8 +124,8 @@ export function CanvasPromptForm({
           title={hint}
           className={
             error
-              ? 'col-span-full truncate text-xs text-destructive'
-              : 'col-span-full truncate text-xs text-muted-foreground'
+              ? 'truncate text-xs text-destructive'
+              : 'truncate text-xs text-muted-foreground'
           }
         >
           {hint}
