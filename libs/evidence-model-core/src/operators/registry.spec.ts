@@ -62,9 +62,9 @@ describe('atomic model operator registry', () => {
         { source: 'ui' },
       );
     expect(() => execute('   ')).toThrow(ZodError);
-    expect(() => execute('请付款', 'request.missing')).toThrow(
-      expect.objectContaining({ code: 'entity.notFound' }),
-    );
+    expect(() =>
+      execute('请付款', '01000014-0000-5000-8000-000000000000'),
+    ).toThrow(expect.objectContaining({ code: 'entity.notFound' }));
     const result = execute('  请付款  ');
     expect(result).toMatchObject({
       operator: 'rename_entity',
@@ -86,7 +86,7 @@ describe('atomic model operator registry', () => {
     );
   });
 
-  it('allocates a deterministic context ID and avoids IDs reserved by generated components', () => {
+  it('allocates stable context keys and avoids keys reserved by generated components', () => {
     const document = createProcurementModel();
     document.entities.push(
       {
@@ -115,8 +115,14 @@ describe('atomic model operator registry', () => {
     } as const;
     const first = executeOperator(document, command, { source: 'ui' });
     const second = executeOperator(document, command, { source: 'agent' });
-    expect(first.result.contextId).toBe('context.role-transport-2');
-    expect(first).toEqual(second);
+    expect(
+      first.createdEntities.find(({ id }) => id === first.result.contextId)
+        ?.key,
+    ).toBe('context.role-transport-2');
+    expect(first.result.contextId).not.toBe(second.result.contextId);
+    expect(first.createdEntities.map(({ key }) => key)).toEqual(
+      second.createdEntities.map(({ key }) => key),
+    );
     expect(first.createdIds).toHaveLength(5);
   });
 });

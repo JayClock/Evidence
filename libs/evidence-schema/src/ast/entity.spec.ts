@@ -46,7 +46,10 @@ const contract: EvidenceEntityAST = {
   name: 'Procurement Contract',
   label: '采购合同',
   contextRef: contractContext.id,
-  roleRefs: ['60db6e9d-fb72-5844-a565-ecfdfeabe61b', '49cf3b57-b5d5-5982-a5a6-dda759fc3da4'],
+  roleRefs: [
+    '60db6e9d-fb72-5844-a565-ecfdfeabe61b',
+    '49cf3b57-b5d5-5982-a5a6-dda759fc3da4',
+  ],
   attributes: [
     {
       name: 'signed_at',
@@ -96,7 +99,7 @@ const buyerAgent: ParticipantEntityAST = {
 describe('entity signatures', () => {
   it('builds category.kind signatures', () => {
     expect(entitySignature(contractContext)).toBe('context.contract');
-    expect(entitySignature(contract)).toBe('35f8cb1d-50ea-5a11-a3d0-20b967bfd12a');
+    expect(entitySignature(contract)).toBe('evidence.contract');
     expect(entitySignature(paymentRequest)).toBe(
       'evidence.fulfillment_request',
     );
@@ -125,7 +128,10 @@ describe('entity signatures', () => {
   });
 
   it('recognises a participant Party Role in a pre-contract context', () => {
-    const role = { ...buyerRole, contextRef: 'cf6547c6-f88b-5758-ae52-96ef96eaccc6' };
+    const role = {
+      ...buyerRole,
+      contextRef: 'cf6547c6-f88b-5758-ae52-96ef96eaccc6',
+    };
 
     expect(isPartyRole(role)).toBe(true);
     expect(entityKindLabel(role)).toBe('参与方角色');

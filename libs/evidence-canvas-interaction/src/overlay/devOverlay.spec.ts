@@ -42,7 +42,7 @@ const topology: ArchitectureTopology = {
       mode: 'sync',
       from: 'channel',
       to: 'fulfillment',
-      viaRef: 'evidence.procurement-contract',
+      viaRef: '4eb82518-e7e4-562a-a62b-694d6ed9f940',
     },
     {
       kind: 'capability',
@@ -134,7 +134,7 @@ const model = () => {
   document.relationships.push(
     relationship(
       'sign',
-      'evidence.procurement-contract',
+      '4eb82518-e7e4-562a-a62b-694d6ed9f940',
       '00dc400a-d9d0-52e8-a2e1-b978b9db7aed',
     ),
     relationship(
@@ -145,18 +145,18 @@ const model = () => {
     ),
     relationship(
       'use',
-      'evidence.delivery-confirmation',
+      '6b402d90-a772-5e64-a301-e5b2404b8ef3',
       'ef3dca89-56fa-54a2-a869-df494e0b765f',
     ),
     relationship(
       'direct',
-      'evidence.delivery-confirmation',
+      '6b402d90-a772-5e64-a301-e5b2404b8ef3',
       '21d30197-ad8b-5800-ac38-afff772ef7cd',
     ),
     relationship(
       'local',
       '2f30f364-5469-5057-a91a-b686f293ad62',
-      'evidence.delivery-confirmation',
+      '6b402d90-a772-5e64-a301-e5b2404b8ef3',
     ),
   );
   const [rule] = document.rules;
@@ -190,7 +190,9 @@ describe('elasticity overlay', () => {
         summary: service.notes,
       });
     }
-    expect(snapshot.nodes.get('evidence.delivery-request')).toMatchObject({
+    expect(
+      snapshot.nodes.get('6ac6863c-9d02-5af7-a463-9c4021c495f4'),
+    ).toMatchObject({
       asyncWaitPoint: true,
       routes: [route, read],
     });
@@ -211,15 +213,15 @@ describe('elasticity overlay', () => {
     expect(
       snapshot.edges.get(
         pairEdgeId(
-          'evidence.delivery-request',
-          'evidence.delivery-confirmation',
+          '6ac6863c-9d02-5af7-a463-9c4021c495f4',
+          '6b402d90-a772-5e64-a301-e5b2404b8ef3',
         ),
       ),
     ).toBeUndefined();
     expect(
       snapshot.edges.get(
         pairEdgeId(
-          'evidence.delivery-request',
+          '6ac6863c-9d02-5af7-a463-9c4021c495f4',
           '2f30f364-5469-5057-a91a-b686f293ad62',
         ),
       )?.flowMode,
@@ -266,9 +268,9 @@ describe('evolution overlay', () => {
     ).toMatchObject({
       stabilityTier: 'domain_policy',
     });
-    expect(snapshot.nodes.get('evidence.delivery-request')?.stabilityTier).toBe(
-      'core_skeleton',
-    );
+    expect(
+      snapshot.nodes.get('6ac6863c-9d02-5af7-a463-9c4021c495f4')?.stabilityTier,
+    ).toBe('core_skeleton');
     expect(
       snapshot.nodes.get('21d30197-ad8b-5800-ac38-afff772ef7cd')?.stabilityTier,
     ).toBe('volatile_edge');

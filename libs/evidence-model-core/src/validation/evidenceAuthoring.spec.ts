@@ -22,7 +22,7 @@ const evidence = (
 ): EvidenceEntityAST => ({
   type: 'entity',
   category: 'evidence',
-  id: `evidence.${kind.replaceAll('_', '-')}`,
+  id: globalThis.crypto.randomUUID(),
   key: `evidence.${kind.replaceAll('_', '-')}`,
   kind,
   name,
@@ -50,16 +50,17 @@ describe('evidence-first authoring', () => {
     const session = createModelSession({
       document: empty,
     });
+    const command = {
+      operator: 'create_entities' as const,
+      input: { entities: nodes.map(({ id: _, ...entity }) => entity) },
+    };
     const { transaction } = prepareCommittedTransaction(
       empty,
       {
-        operator: 'apply_model_patch',
+        operator: command.operator,
+        command,
         rationale: '补充已知凭证',
-        patches: nodes.map((value) => ({
-          op: 'add',
-          path: '/entities/-',
-          value,
-        })),
+        patches: [{ op: 'test', path: '', value: empty }],
       },
       'agent',
     );
@@ -67,7 +68,11 @@ describe('evidence-first authoring', () => {
     session.applyCommittedTransaction(transaction);
     const parsed = reload(session.getDocument());
     expect(parsed.issues).toEqual([]);
-    expect(parsed.document.entities).toEqual(expect.arrayContaining(nodes));
+    expect(parsed.document.entities).toEqual(
+      expect.arrayContaining(
+        nodes.map(({ key, kind }) => expect.objectContaining({ key, kind })),
+      ),
+    );
     expect(parsed.document.manifest.entryContextRefs).toEqual([]);
     expect(session.undo()).toBe(true);
     expect(session.getDocument()).toEqual(empty);
@@ -232,7 +237,7 @@ describe('evidence-first authoring', () => {
         category: 'context',
         kind: 'contract',
         id,
-        key: id,
+        key: 'context.sales',
         name: 'Sales',
         label: '销售',
       },

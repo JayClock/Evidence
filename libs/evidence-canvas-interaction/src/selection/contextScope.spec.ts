@@ -21,8 +21,8 @@ describe('computeContextScope', () => {
       'b42f9151-623d-5450-b4a0-8d9713d923bf',
     )!;
     expect([...scope.subtreeContextIds].sort()).toEqual([
-      'b42f9151-623d-5450-b4a0-8d9713d923bf',
       '35c9520e-e827-5d80-9f42-d2a4e1ad217f',
+      'b42f9151-623d-5450-b4a0-8d9713d923bf',
     ]);
     expect(scope.nodeIds.has('bab41fd4-d764-53a0-a8a0-5c0daca7879c')).toBe(
       true,
@@ -54,12 +54,14 @@ describe('computeContextScope', () => {
     expect(
       scope.subtreeContextIds.has('b42f9151-623d-5450-b4a0-8d9713d923bf'),
     ).toBe(false);
-    expect(scope.nodeIds.has('evidence.procurement-contract')).toBe(false);
+    expect(scope.nodeIds.has('4eb82518-e7e4-562a-a62b-694d6ed9f940')).toBe(
+      false,
+    );
   });
   it('includes responsibility-only neighbours without inventing edges', () => {
     const document = createFixtureDocument();
     const inquiry = document.entities.find(
-      (entity) => entity.id === 'evidence.rfp',
+      (entity) => entity.id === 'c9cbf8ff-62f8-579e-a7cb-78fd6930cd79',
     )!;
     if (inquiry.category === 'evidence')
       inquiry.responsibleRoleRef = '9e7cfa2e-e7ed-5fc0-8b6a-750c12ec6634';
@@ -103,7 +105,7 @@ describe('computeContextScope', () => {
     expect(scope.edgeIds.has('unrelated')).toBe(false);
   });
   it('returns null for cleared, missing and non-Context ids', () => {
-    for (const id of [null, 'deleted', 'evidence.delivery-request'])
+    for (const id of [null, 'deleted', '6ac6863c-9d02-5af7-a463-9c4021c495f4'])
       expect(computeContextScope(layout, id)).toBeNull();
   });
 });

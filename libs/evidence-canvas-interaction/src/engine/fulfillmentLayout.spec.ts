@@ -56,9 +56,9 @@ describe('fulfillment topology', () => {
       const layout = computeFulfillmentLayout(graph, mode);
       const context = (id: string) => layout.contextGroupById.get(id)!.worldBox;
       const node = (id: string) => layout.nodeById.get(id)!.worldBox;
-      const channel = context('ctx-sourcing');
-      const main = context('ctx-main-procurement');
-      const bank = context('ctx-escrow-settlement');
+      const channel = context('0af03ba9-e29b-5f67-b4b7-36f434f17a5c');
+      const main = context('a61db0cc-296c-553a-8614-66972d4c340a');
+      const bank = context('361a1a86-fd12-54ab-94b2-31aba914b6e7');
       expect(rectRight(channel)).toBeLessThan(main.x);
       expect(rectRight(main)).toBeLessThan(bank.x);
       expect(main.y).toBe(bank.y);
@@ -71,21 +71,23 @@ describe('fulfillment topology', () => {
           (c) => c.worldBox.y > Math.max(rectBottom(main), rectBottom(bank)),
         ),
       ).toBe(true);
-      const top = node('party-buyer-corp');
-      const bottom = node('party-supplier-apex');
+      const top = node('53399625-f37d-5aaf-a4fe-01ff55635f6c');
+      const bottom = node('5c25be2a-e787-564d-98e0-cbc6ad654b6a');
       expect(rectBottom(top)).toBeLessThan(main.y);
       expect(bottom.y).toBeGreaterThan(rectBottom(main));
-      expect(rectCenter(bottom).x).toBe(rectCenter(node('role-seller')).x);
+      expect(rectCenter(bottom).x).toBe(
+        rectCenter(node('cc200709-d1f7-567e-b2c6-1f37e64be6fe')).x,
+      );
       expect(rectCenter(top).x).toBe(
-        (rectCenter(node('role-buyer')).x +
-          rectCenter(node('role-escrow-depositor')).x) /
+        (rectCenter(node('b56e5141-d902-5a05-a3f8-c809ad9b0c88')).x +
+          rectCenter(node('2acaf861-6307-539c-983a-3c7704345c3a')).x) /
           2,
       );
       for (const [id, side] of [
-        ['role-escrow-custody', 'right'],
-        ['role-collateral-voucher', 'left'],
-        ['role-clearing-engine', 'bottom'],
-        ['role-technical-inspector', 'bottom'],
+        ['96254122-7a47-55f3-988a-ea59058a9ef8', 'right'],
+        ['2948f16a-e867-5918-8953-f33479fd795e', 'left'],
+        ['b960a758-93f4-564c-bcdc-453180463cc0', 'bottom'],
+        ['6e8e4c02-d565-5017-924a-489c12e30653', 'bottom'],
       ] as const) {
         const placed = layout.nodeById.get(id)!;
         expect(placed.straddlesBoundary).toBe(true);
@@ -142,15 +144,27 @@ describe('fulfillment topology', () => {
         expect(edge.arrow).toBe(edge.kind === 'plays_role');
       }
       for (const row of [
-        ['req-advance-payment', 'conf-advance-payment'],
         [
-          'req-equipment-delivery',
-          'conf-equipment-delivery',
-          'doc-sgs-inspection-cert',
+          'b851034d-a82f-5901-b364-25158d819df6',
+          '2494b2a8-bbed-5cff-805e-016471be8400',
         ],
-        ['req-breach-penalty', 'conf-breach-settlement'],
-        ['req-escrow-freeze', 'conf-escrow-freeze'],
-        ['req-escrow-release', 'conf-escrow-release'],
+        [
+          '71b1c7b5-ecf9-58b5-bad3-6e3593bb3f7d',
+          '51f1ebfe-e665-56b2-8099-f86eaa23bf53',
+          '58e3b3d7-1505-556a-b5f1-fd1b86e5d899',
+        ],
+        [
+          'e0525193-1cd8-5e45-bb4b-2e1ccd5814c5',
+          'ab4beebf-056e-5ae7-861a-4c1cc86e7eaf',
+        ],
+        [
+          '32b3582c-a7d1-550b-9161-da2a03f4647a',
+          'c692afc5-959d-54f3-abb7-4fbbce248213',
+        ],
+        [
+          '64406d9e-7a06-5a59-8317-c95c75e1096c',
+          '771bdaaa-13ed-5bf4-bad4-5e4f05a713db',
+        ],
       ])
         expectRow(layout, ...row);
     },
@@ -172,7 +186,7 @@ describe('fulfillment topology', () => {
   it('keeps successive exclusive confirmations and their proof on the request row', () => {
     const doc = createFixtureDocument();
     const first = doc.entities.find(
-      (e) => e.id === 'evidence.delivery-confirmation',
+      (e) => e.id === '6b402d90-a772-5e64-a301-e5b2404b8ef3',
     )!;
     const second = { ...first, id: 'e29538a9-84a8-5333-ab61-23bc77d7665c' };
     doc.entities.push(second);
@@ -183,7 +197,7 @@ describe('fulfillment topology', () => {
     const layout = computeFulfillmentLayout(createDomainGraph(doc));
     expectRow(
       layout,
-      'evidence.delivery-request',
+      '6ac6863c-9d02-5af7-a463-9c4021c495f4',
       first.id,
       second.id,
       '5f4b9e51-5c38-5657-ac39-e7af452ad0e4',
@@ -193,7 +207,7 @@ describe('fulfillment topology', () => {
   it('centres a directly shared confirmation between its requests, even with an open request', () => {
     const doc = createFixtureDocument();
     const request = doc.entities.find(
-      (e) => e.id === 'evidence.delivery-request',
+      (e) => e.id === '6ac6863c-9d02-5af7-a463-9c4021c495f4',
     )!;
     doc.entities.push(
       { ...request, id: '5e3bc1db-47fd-5d64-a134-d97689a17011' },
@@ -201,7 +215,7 @@ describe('fulfillment topology', () => {
     );
     doc.relationships.push({
       ...doc.relationships.find(
-        (r) => r.sourceRef === 'evidence.delivery-confirmation',
+        (r) => r.sourceRef === '6b402d90-a772-5e64-a301-e5b2404b8ef3',
       )!,
       id: 'shared',
       targetRef: '5e3bc1db-47fd-5d64-a134-d97689a17011',
@@ -209,9 +223,9 @@ describe('fulfillment topology', () => {
     const layout = computeFulfillmentLayout(createDomainGraph(doc));
     const box = (id: string) => layout.nodeById.get(id)!.worldBox;
     const first = box(request.id);
-    const second = box('request.second');
-    const open = box('request.open');
-    const shared = box('evidence.delivery-confirmation');
+    const second = box('5e3bc1db-47fd-5d64-a134-d97689a17011');
+    const open = box('40bdc987-1022-5641-a23e-c8c95c5a61b9');
+    const shared = box('6b402d90-a772-5e64-a301-e5b2404b8ef3');
     expect(open.x).toBe(first.x);
     expect(new Set([open.y, first.y, second.y]).size).toBe(3);
     expect(shared.x).toBeGreaterThan(
@@ -222,12 +236,12 @@ describe('fulfillment topology', () => {
     );
     expectRow(
       layout,
-      'evidence.delivery-confirmation',
+      '6b402d90-a772-5e64-a301-e5b2404b8ef3',
       '5f4b9e51-5c38-5657-ac39-e7af452ad0e4',
     );
     expect(
       layout.fulfillmentPairs.filter(
-        (p) => p.confirmationId === 'evidence.delivery-confirmation',
+        (p) => p.confirmationId === '6b402d90-a772-5e64-a301-e5b2404b8ef3',
       ),
     ).toHaveLength(2);
   });
@@ -235,10 +249,10 @@ describe('fulfillment topology', () => {
   it('places shared follow-ups by hop, avoiding collisions before centring their proofs', () => {
     const doc = createFixtureDocument();
     const request = doc.entities.find(
-      (e) => e.id === 'evidence.delivery-request',
+      (e) => e.id === '6ac6863c-9d02-5af7-a463-9c4021c495f4',
     )!;
     const first = doc.entities.find(
-      (e) => e.id === 'evidence.delivery-confirmation',
+      (e) => e.id === '6b402d90-a772-5e64-a301-e5b2404b8ef3',
     )!;
     const second = { ...first, id: 'b9748120-e64f-574b-a62f-cfe8ad1b903a' };
     const reviews = ['review.interim', 'review.final'];
@@ -249,19 +263,19 @@ describe('fulfillment topology', () => {
       { ...first, id: '14b11eba-0a08-540f-abb8-ec963bc5f380' },
     );
     doc.relationships.push(
-      reference(second.id, 'request.second'),
+      reference(second.id, '5e3bc1db-47fd-5d64-a134-d97689a17011'),
       ...reviews.flatMap((id) => [
         reference(id, first.id),
         reference(id, second.id),
-        reference('review.accepted', id),
+        reference('14b11eba-0a08-540f-abb8-ec963bc5f380', id),
       ]),
     );
     doc.relationships.find(
       (r) => r.sourceRef === '5f4b9e51-5c38-5657-ac39-e7af452ad0e4',
-    )!.targetRef = 'review.accepted';
+    )!.targetRef = '14b11eba-0a08-540f-abb8-ec963bc5f380';
     const layout = computeFulfillmentLayout(createDomainGraph(doc));
     expectRow(layout, request.id, first.id);
-    expectRow(layout, 'request.second', second.id);
+    expectRow(layout, '5e3bc1db-47fd-5d64-a134-d97689a17011', second.id);
     const box = (id: string) => layout.nodeById.get(id)!.worldBox;
     const [upper, lower] = reviews.map(box).sort((a, b) => a.y - b.y) as [
       Rect,
@@ -276,19 +290,19 @@ describe('fulfillment topology', () => {
     );
     expect(lower.x).toBe(upper.x);
     expect(lower.y).toBeGreaterThanOrEqual(rectBottom(upper) + gap);
-    const accepted = box('review.accepted');
+    const accepted = box('14b11eba-0a08-540f-abb8-ec963bc5f380');
     expect(accepted.x).toBeGreaterThan(rectRight(lower));
     expect(rectCenter(accepted).y).toBe(
       (rectCenter(upper).y + rectCenter(lower).y) / 2,
     );
     expectRow(
       layout,
-      'review.accepted',
+      '14b11eba-0a08-540f-abb8-ec963bc5f380',
       '5f4b9e51-5c38-5657-ac39-e7af452ad0e4',
     );
     for (const id of [
       ...reviews,
-      'review.accepted',
+      '14b11eba-0a08-540f-abb8-ec963bc5f380',
       '5f4b9e51-5c38-5657-ac39-e7af452ad0e4',
     ]) {
       expect(layout.nodes.filter((n) => n.nodeId === id)).toHaveLength(1);
@@ -313,7 +327,7 @@ describe('fulfillment topology', () => {
     const doc = createFixtureDocument();
     const contextId = 'b42f9151-623d-5450-b4a0-8d9713d923bf';
     const roleId = 'role.delivery-receipt';
-    const requestId = 'evidence.delivery-request';
+    const requestId = '6ac6863c-9d02-5af7-a463-9c4021c495f4';
     doc.entities.push({
       type: 'entity',
       category: 'role',
@@ -325,7 +339,7 @@ describe('fulfillment topology', () => {
       label: '交付凭证',
     });
     doc.relationships = doc.relationships.filter(
-      (r) => r.sourceRef !== 'evidence.delivery-confirmation',
+      (r) => r.sourceRef !== '6b402d90-a772-5e64-a301-e5b2404b8ef3',
     );
     const edge = reference(requestId, roleId);
     doc.relationships.push(edge);
@@ -364,7 +378,7 @@ describe('fulfillment topology', () => {
     channel.parentContextRef = agreement.id;
     agreement.roleRefs = [
       agreement.id,
-      'evidence.delivery-request',
+      '6ac6863c-9d02-5af7-a463-9c4021c495f4',
       ...(agreement.roleRefs ?? []),
       'd3b950a6-2c37-5e79-ab67-bf0d3bcf8f05',
     ];
@@ -379,8 +393,8 @@ describe('fulfillment topology', () => {
     );
     expectRow(
       layout,
-      'evidence.delivery-request',
-      'evidence.delivery-confirmation',
+      '6ac6863c-9d02-5af7-a463-9c4021c495f4',
+      '6b402d90-a772-5e64-a301-e5b2404b8ef3',
       '5f4b9e51-5c38-5657-ac39-e7af452ad0e4',
     );
     expect(layout.edges).toEqual(clean.edges);

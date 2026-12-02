@@ -425,7 +425,9 @@ describe('deterministic What-If triggers', () => {
         ...rule,
         bindings: { contract: { ref: 'bec92c11-2455-5e8f-a8c0-07e6e3759259' } },
       }),
-    ).toThrow("requires one 'contract.procurement' example, found 0");
+    ).toThrow(
+      "requires one 'bec92c11-2455-5e8f-a8c0-07e6e3759259' example, found 0",
+    );
   });
 
   it.each([

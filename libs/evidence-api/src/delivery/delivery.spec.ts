@@ -81,7 +81,7 @@ describe('buildDeliveryContract', () => {
       { storyId: 'quote', stepId: 'accept', expectedStatus: 201 },
     ]);
     const schema = buildDeliveryContract(model, routes).components.schemas[
-      componentName(signed.workObjectRef)
+      componentName('contract.agreement')
     ];
     expect(schema).toMatchObject({
       examples: [{ id: signed.values.id }, { id: 'via-proposal' }],
@@ -160,19 +160,19 @@ describe('buildDeliveryContract', () => {
       })),
     ).toEqual([
       {
-        id: 'e46e0281-fc9a-5cb5-a99b-57ad1d69e527',
+        id: 'service.product-catalog',
         routePrefixes: ['/products'],
       },
       {
-        id: '78233f5a-9804-55bd-adb1-5c0ec9d6d310',
+        id: 'service.product-procurement',
         routePrefixes: ['/product-inquiries', '/product-procurements'],
       },
       {
-        id: '253e5fb4-8fdd-552e-a3a9-0154a81df193',
+        id: 'service.product-sourcing',
         routePrefixes: ['/product-inquiries'],
       },
       {
-        id: '123b0225-2048-5f35-aa45-88fd837983c5',
+        id: 'service.wechat-payment',
         routePrefixes: ['/wechat-payments-6usx9m'],
       },
     ]);
@@ -318,7 +318,7 @@ describe('buildDelivery', () => {
     const bundle = buildDelivery(openEndedModel());
     const report = bundle.limitations.join('\n');
 
-    expect(bundle.schemaVersion).toBe('9.0');
+    expect(bundle.schemaVersion).toBe('10.0');
     expect(bundle.modelId).toBe('open-ended');
     expect(report).toContain('request.delivery 没有履约确认');
     expect(report).toContain('派生属性 total_amount');

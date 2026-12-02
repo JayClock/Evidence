@@ -195,7 +195,7 @@ it('syncs and verifies context API drafts without replacing the directory as a t
   expect(await dispatch(verify, context())).toBe(0);
   const artifact = path.join(
     out,
-    'services/context.product-procurement/openapi.json',
+    'services/b42f9151-623d-5450-b4a0-8d9713d923bf/openapi.json',
   );
   expect(readFileSync(artifact, 'utf8')).toContain('/product-procurements');
   const rulesDir = path.join(fm, 'rules');

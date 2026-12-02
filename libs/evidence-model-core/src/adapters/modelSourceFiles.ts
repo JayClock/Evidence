@@ -1,5 +1,7 @@
 import {
   FM_SCHEMA_VERSION,
+  EntityIdSchema,
+  EntityKeySchema,
   createEmptyDomainModel,
   type DomainModelDocument,
   type DomainModelManifest,
@@ -233,6 +235,7 @@ export function parseModelSourceFiles(
   const document = createEmptyDomainModel();
   let manifest: DomainModelManifest | undefined;
   const seenIds = new Map<string, string>();
+  const seenKeys = new Map<string, string>();
 
   for (const file of files) {
     const path = normalizePath(file.path);
@@ -274,9 +277,33 @@ export function parseModelSourceFiles(
     }
 
     switch (parsed['type']) {
-      case 'entity':
+      case 'entity': {
+        const key = EntityKeySchema.safeParse(parsed['key']);
+        if (!EntityIdSchema.safeParse(id).success)
+          issues.push({
+            path,
+            code: 'id.invalid',
+            message: 'Entity id must be a lowercase UUID.',
+          });
+        if (!key.success) {
+          issues.push({
+            path,
+            code: 'entity.shape',
+            message: 'Entity key must be a valid business key.',
+          });
+        } else {
+          const previous = seenKeys.get(key.data);
+          if (previous !== undefined)
+            issues.push({
+              path,
+              code: 'key.duplicate',
+              message: `duplicate entity key '${key.data}' also defined in ${previous}.`,
+            });
+          else seenKeys.set(key.data, path);
+        }
         document.entities.push(parsed as unknown as EntityAST);
         break;
+      }
       case 'relationship':
         document.relationships.push(parsed as unknown as RelationshipAST);
         break;

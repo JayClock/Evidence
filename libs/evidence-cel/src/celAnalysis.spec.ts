@@ -6,7 +6,7 @@ const candidates: readonly CelCandidate[] = [
   {
     alias: 'request',
     label: '发货请求',
-    ref: 'evidence.request',
+    ref: '9f790b4d-f91f-59f1-afa0-5408679f49dd',
     attributes: [
       { name: 'quantity', label: '数量（Quantity）', valueType: 'int' },
       { name: 'expired_at', label: '失效时间（Expired At）' },
@@ -15,7 +15,7 @@ const candidates: readonly CelCandidate[] = [
   {
     alias: 'confirmations',
     label: '交付确认',
-    ref: 'evidence.confirmation',
+    ref: '6f95bdde-3c9e-530c-a110-0eb3b699638a',
     cardinality: 'many',
     attributes: [{ name: 'confirmed_at', label: '确认时间（Confirmed At）' }],
   },
@@ -175,7 +175,7 @@ describe('analyzeCelExpression', () => {
         candidates: [
           {
             alias: 'empty',
-            ref: 'evidence.empty',
+            ref: '55bb3a5f-b258-56d8-af3b-a0c001cd9653',
             label: 'Empty',
             attributes: [],
           },

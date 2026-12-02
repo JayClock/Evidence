@@ -78,9 +78,9 @@ describe('writeModelDirectory', () => {
         {
           id: 'pay',
           sequence: 1,
-          actorRef: 'role.buyer',
+          actorRef: '60db6e9d-fb72-5844-a565-ecfdfeabe61b',
           activity: '申请',
-          workObjectRef: 'request.payment',
+          workObjectRef: '186b3e07-8be8-5cea-ad93-f899c416d066',
           asOf: '2026-03-31T10:00:00Z',
           basedOn: [],
           values: {},
@@ -132,8 +132,9 @@ describe('writeModelDirectory', () => {
 
     const edited = createProcurementModel();
 
-    edited.entities.find((entity) => entity.id === 'request.payment')!.label =
-      '付款申请';
+    edited.entities.find(
+      (entity) => entity.id === '186b3e07-8be8-5cea-ad93-f899c416d066',
+    )!.label = '付款申请';
 
     const result = await writeModelDirectory(root, edited);
 
@@ -158,12 +159,12 @@ describe('writeModelDirectory', () => {
     const reduced = createProcurementModel();
 
     reduced.entities = reduced.entities.filter(
-      (entity) => entity.id !== 'party.seller-sales',
+      (entity) => entity.id !== '3c0e5263-42ec-5f9e-aeb0-40fcae87db65',
     );
     reduced.relationships = reduced.relationships.filter(
       (relationship) =>
-        relationship.sourceRef !== 'party.seller-sales' &&
-        relationship.targetRef !== 'party.seller-sales',
+        relationship.sourceRef !== '3c0e5263-42ec-5f9e-aeb0-40fcae87db65' &&
+        relationship.targetRef !== '3c0e5263-42ec-5f9e-aeb0-40fcae87db65',
     );
 
     const result = await writeModelDirectory(root, reduced);
@@ -181,12 +182,12 @@ describe('writeModelDirectory', () => {
     const reduced = createProcurementModel();
 
     reduced.entities = reduced.entities.filter(
-      (entity) => entity.id !== 'party.seller-sales',
+      (entity) => entity.id !== '3c0e5263-42ec-5f9e-aeb0-40fcae87db65',
     );
     reduced.relationships = reduced.relationships.filter(
       (relationship) =>
-        relationship.sourceRef !== 'party.seller-sales' &&
-        relationship.targetRef !== 'party.seller-sales',
+        relationship.sourceRef !== '3c0e5263-42ec-5f9e-aeb0-40fcae87db65' &&
+        relationship.targetRef !== '3c0e5263-42ec-5f9e-aeb0-40fcae87db65',
     );
 
     const result = await writeModelDirectory(root, reduced);

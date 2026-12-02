@@ -82,7 +82,7 @@ it('watches a saved model and repairs a partial gateway without touching blocked
   const gateway = path.join(root, '.evidence/delivery/openapi.json');
   const local = path.join(
     root,
-    '.evidence/delivery/services/context.product-procurement/openapi.json',
+    '.evidence/delivery/services/b42f9151-623d-5450-b4a0-8d9713d923bf/openapi.json',
   );
   const child = spawn(process.execPath, [cli, 'export', '--watch'], {
     cwd: root,

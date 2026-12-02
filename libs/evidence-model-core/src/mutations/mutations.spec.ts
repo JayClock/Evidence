@@ -112,8 +112,8 @@ describe('draft mutations', () => {
         },
       });
       expect(result.createdIds).toEqual([
-        'f9f41bf8-f86a-5593-aeac-d8c16650fff5',
-        '49b445a7-fc01-56f0-b2d6-226a311e953f',
+        draft.entities.find(({ key }) => key === 'request.refund')!.id,
+        draft.entities.find(({ key }) => key === 'confirmation.refund')!.id,
       ]);
     });
     expect(

@@ -80,7 +80,7 @@ describe('buildFmCheckReport', () => {
       kind: 'domain',
       name: 'Discount Calculation',
       label: '折扣算法',
-      contextRef: '0491fad7-3412-5f55-a158-8d04feada51b',
+      contextRef: '96f16a76-8ee3-583d-a94a-b482dd97066e',
     });
 
     const { report } = buildFmCheckReport({ model });
@@ -96,19 +96,19 @@ describe('buildFmCheckReport', () => {
 
   it('reports scope completeness against the pinned digest and summary', async () => {
     const { report } = await check('valid-traceable-subscription', {
-      scopeRefs: ['0491fad7-3412-5f55-a158-8d04feada51b'],
+      scopeRefs: ['96f16a76-8ee3-583d-a94a-b482dd97066e'],
     });
 
-    // Pinned values for `--scope context.content-subscription`: the digest and
+    // Pinned values for `--scope 96f16a76-8ee3-583d-a94a-b482dd97066e`: the digest and
     // the summary are report contract, so they must not drift.
     expect(report).toMatchObject({
       valid: true,
       consistent: true,
       complete: true,
-      scopeRefs: ['0491fad7-3412-5f55-a158-8d04feada51b'],
+      scopeRefs: ['96f16a76-8ee3-583d-a94a-b482dd97066e'],
       contextRefs: [
-        'c9b10ed5-47eb-5045-bdf7-2c93e0a08f48',
-        '0491fad7-3412-5f55-a158-8d04feada51b',
+        '96f16a76-8ee3-583d-a94a-b482dd97066e',
+        'e1a5b7f7-6f7a-5fd6-b3e6-87641c3a971a',
       ],
       gaps: [],
       testExampleCount: 0,
@@ -133,7 +133,7 @@ describe('buildFmCheckReport', () => {
     });
     const { report } = buildFmCheckReport({
       model,
-      scopeRefs: ['0491fad7-3412-5f55-a158-8d04feada51b'],
+      scopeRefs: ['96f16a76-8ee3-583d-a94a-b482dd97066e'],
     });
     expect(report).toMatchObject({
       checkVersion: 6,
@@ -142,22 +142,22 @@ describe('buildFmCheckReport', () => {
       complete: true,
       errors: [],
       gaps: [],
-      advisories: [
-        {
+      advisories: expect.arrayContaining([
+        expect.objectContaining({
           code: 'CONTRACT_CONTEXT_ISOLATED',
-          entityId: '0491fad7-3412-5f55-a158-8d04feada51b',
-        },
-        {
+          entityId: '96f16a76-8ee3-583d-a94a-b482dd97066e',
+        }),
+        expect.objectContaining({
           code: 'CONTRACT_CONTEXT_ISOLATED',
           entityId: '11dbb0c9-49b5-5d7f-a78b-1d32cdd0fbe5',
-        },
-      ],
+        }),
+      ]),
     });
   });
 
   it('marks the conclusion stale when the sources change during the check', async () => {
     const { report } = await check('valid-traceable-subscription', {
-      scopeRefs: ['0491fad7-3412-5f55-a158-8d04feada51b'],
+      scopeRefs: ['96f16a76-8ee3-583d-a94a-b482dd97066e'],
       currentDigest: () => 'sha256:changed',
     });
 
@@ -170,12 +170,12 @@ describe('buildFmCheckReport', () => {
 
   it('refuses a scope that is not an independent Context', async () => {
     const { report } = await check('valid-traceable-subscription', {
-      scopeRefs: ['e876e26e-25ef-5088-93cf-2723526560f9'],
+      scopeRefs: ['b86e524f-0b1c-5b11-869f-565831880bf2'],
     });
 
     expect(report.valid).toBe(false);
     expect(report.errors).toEqual([
-      "scope 'request.content-payment' must be an independent Context, not a fulfillment slice",
+      "scope 'b86e524f-0b1c-5b11-869f-565831880bf2' must be an independent Context, not a fulfillment slice",
     ]);
     expect(report.contextRefs).toEqual([]);
   });
@@ -187,8 +187,8 @@ describe('buildFmCheckReport', () => {
 
     expect(report.consistent).toBe(true);
     expect(report.gaps).toEqual([
-      'request.content-payment: must be associated with at least one Fulfillment Confirmation or Evidence Role',
-      "context.content-subscription: primary Fulfillments must cover both Contract Parties; Party Role 'role.subscriber' is not the right holder of any Fulfillment Request",
+      'e876e26e-25ef-5088-93cf-2723526560f9: must be associated with at least one Fulfillment Confirmation or Evidence Role',
+      "0491fad7-3412-5f55-a158-8d04feada51b: primary Fulfillments must cover both Contract Parties; Party Role 'a7b5a275-e3f0-523b-a4ce-e01b673d5f57' is not the right holder of any Fulfillment Request",
     ]);
     expect(report.valid).toBe(true);
     expect(report).not.toHaveProperty('simulationPassed');
@@ -224,11 +224,11 @@ describe('analyzeTraceability', () => {
     expect(errors).toEqual([]);
     const paths = document.nodes.map((node) => node.path);
 
-    expect(paths).toContain('e876e26e-25ef-5088-93cf-2723526560f9#expired_at');
+    expect(paths).toContain('b86e524f-0b1c-5b11-869f-565831880bf2#expired_at');
     expect(
       document.nodes.find(
         (node) =>
-          node.path === 'e876e26e-25ef-5088-93cf-2723526560f9#expired_at',
+          node.path === 'b86e524f-0b1c-5b11-869f-565831880bf2#expired_at',
       ),
     ).toMatchObject({
       origin: 'derived',
@@ -237,8 +237,8 @@ describe('analyzeTraceability', () => {
     expect(document.edges).toEqual(
       expect.arrayContaining([
         {
-          source: 'd2b05d89-6262-5d0b-8be7-a9e61cf6600b#price_minor_units',
-          target: 'e876e26e-25ef-5088-93cf-2723526560f9#requested_minor_units',
+          source: '684e5969-7fb9-5fed-8a33-9ce5a354c6f9#price_minor_units',
+          target: 'b86e524f-0b1c-5b11-869f-565831880bf2#requested_minor_units',
           ruleRef: 'rule.payment-request-amount',
         },
       ]),
@@ -285,7 +285,7 @@ describe('analyzeTraceability', () => {
     expect(analyzeTraceability(broken).errors).toEqual(
       expect.arrayContaining([
         expect.stringContaining(
-          "reads unknown attribute 'confirmation.content-payment#unknown_attribute'",
+          "reads unknown attribute '4f2ce309-e2dd-56e1-b0d9-e62da83c69bb#unknown_attribute'",
         ),
       ]),
     );

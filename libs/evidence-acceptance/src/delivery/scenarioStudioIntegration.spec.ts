@@ -1,5 +1,4 @@
 import {
-  executeOperator,
   createModelSession,
   prepareCommittedTransaction,
   evaluateScenario,
@@ -14,34 +13,31 @@ describe('scenario studio to standard acceptance', () => {
   it('round trips forked stories through traces and Bruno export', () => {
     const model = createAcceptanceModel();
     const parent = model.stories[0]!;
-    const fork = executeOperator(
-      model,
-      {
-        operator: 'fork_story',
-        input: {
-          id: 'branch',
-          title: '采购分支',
-          forkedFrom: { storyId: parent.id, stepId: 'requested' },
-          steps: [
-            {
-              ...parent.steps[2]!,
-              asOf: '2026-03-31T18:00:00+08:00',
-              basedOn: ['payment#requested'],
-              pathParameters: {
-                paymentId: { stepRef: 'payment#requested', jsonpath: '$.id' },
-              },
+    const fork = {
+      operator: 'fork_story' as const,
+      input: {
+        id: 'branch',
+        title: '采购分支',
+        forkedFrom: { storyId: parent.id, stepId: 'requested' },
+        steps: [
+          {
+            ...parent.steps[2]!,
+            asOf: '2026-03-31T18:00:00+08:00',
+            basedOn: ['payment#requested'],
+            pathParameters: {
+              paymentId: { stepRef: 'payment#requested', jsonpath: '$.id' },
             },
-          ],
-        },
+          },
+        ],
       },
-      { source: 'agent' },
-    );
+    };
     const { transaction } = prepareCommittedTransaction(
       model,
       {
         operator: fork.operator,
-        rationale: fork.rationale,
-        patches: [{ op: 'test', path: '', value: model }, ...fork.patches],
+        rationale: '创建故事分支',
+        command: fork,
+        patches: [{ op: 'test', path: '', value: model }],
       },
       'agent',
     );

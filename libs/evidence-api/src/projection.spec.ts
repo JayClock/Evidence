@@ -55,7 +55,7 @@ describe('model-driven snapshots', () => {
       index: loadModelFromDocument(document).index!,
     }).projection;
     expect(memory).toEqual(projected);
-    expect(memory.schemaVersion).toBe('9.0');
+    expect(memory.schemaVersion).toBe('10.0');
     expect(memory.mode).toBe('draft');
     expect(memory.routes.length).toBeGreaterThan(0);
     expect(memory.journeys.length).toBeGreaterThan(0);
@@ -188,7 +188,7 @@ describe('model-driven snapshots', () => {
         journeys: [
           {
             id: 'start',
-            roleRef: '60db6e9d-fb72-5844-a565-ecfdfeabe61b',
+            roleRef: route.allowedPartyRoleRefs[0],
             routeId: route.id,
           },
         ],
@@ -198,7 +198,7 @@ describe('model-driven snapshots', () => {
     expect(next.projection.journeys).toEqual([
       {
         id: 'start',
-        roleRef: '60db6e9d-fb72-5844-a565-ecfdfeabe61b',
+        roleRef: route.allowedPartyRoleRefs[0],
         routeId: route.id,
         path: route.path,
         method: route.method,
@@ -212,7 +212,7 @@ describe('model-driven snapshots', () => {
         journeys: [
           {
             id: 'start',
-            roleRef: '60db6e9d-fb72-5844-a565-ecfdfeabe61b',
+            roleRef: route.allowedPartyRoleRefs[0],
             routeId: route.id,
             nextPossibleSteps: ['missing'],
           },

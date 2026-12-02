@@ -55,19 +55,37 @@ describe('modelSourcePaths', () => {
       (entity) => entity.id === 'e4a0b7ea-fa3d-5340-a4f8-70167c8f9337',
     )!;
     const paths = modelSourcePaths([
-      { ...template, id: '736618e5-a218-5a22-ad61-4dda16a34fa0' },
-      { ...template, id: '084f6dc2-2a01-5bfb-ae3c-082fc906aa41' },
+      {
+        ...template,
+        id: '736618e5-a218-5a22-ad61-4dda16a34fa0',
+        key: 'thing.a-b',
+      },
+      {
+        ...template,
+        id: '084f6dc2-2a01-5bfb-ae3c-082fc906aa41',
+        key: 'thing.a.b',
+      },
     ]);
 
-    expect(paths.get('thing.a-b')).toBe('entities/participant-thing--a-b.json');
-    expect(paths.get('thing.a.b')).toBe(
+    expect(paths.get('736618e5-a218-5a22-ad61-4dda16a34fa0')).toBe(
+      'entities/participant-thing--a-b.json',
+    );
+    expect(paths.get('084f6dc2-2a01-5bfb-ae3c-082fc906aa41')).toBe(
       'entities/participant-thing--a-b-2.json',
     );
     expect(
       modelSourcePaths([
-        { ...template, id: '084f6dc2-2a01-5bfb-ae3c-082fc906aa41' },
-        { ...template, id: '736618e5-a218-5a22-ad61-4dda16a34fa0' },
-      ]).get('thing.a-b'),
+        {
+          ...template,
+          id: '084f6dc2-2a01-5bfb-ae3c-082fc906aa41',
+          key: 'thing.a.b',
+        },
+        {
+          ...template,
+          id: '736618e5-a218-5a22-ad61-4dda16a34fa0',
+          key: 'thing.a-b',
+        },
+      ]).get('736618e5-a218-5a22-ad61-4dda16a34fa0'),
     ).toBe('entities/participant-thing--a-b.json');
   });
 });
@@ -153,7 +171,7 @@ describe('parseModelSourceFiles', () => {
     );
     files[0]!.content = JSON.stringify({
       ...model.manifest,
-      schemaVersion: '6.0',
+      schemaVersion: '8.0',
     });
     expect(parseModelSourceFiles(files).issues[0]?.code).toBe(
       'model.schema-version',
@@ -203,10 +221,48 @@ describe('parseModelSourceFiles', () => {
 
     expect(parsed.issues.map((issue) => issue.message)).toEqual(
       expect.arrayContaining([
-        expect.stringContaining("duplicate id 'context.procurement'"),
+        expect.stringContaining(
+          `duplicate id '${JSON.parse(files[1]!.content).id}'`,
+        ),
         expect.stringContaining('unsupported document type "scenario"'),
       ]),
     );
+  });
+
+  it('checks v9 entity identity even without full document validation', () => {
+    const files = serializeDomainModel(createProcurementModel());
+    const entity = JSON.parse(files[1]!.content);
+    const { issues } = parseModelSourceFiles([
+      ...files,
+      {
+        path: 'entities/duplicate-key.json',
+        content: JSON.stringify({
+          ...entity,
+          id: '01234567-0000-5000-8000-000000000000',
+        }),
+      },
+      {
+        path: 'entities/invalid-id.json',
+        content: JSON.stringify({
+          ...entity,
+          id: 'legacy.entity',
+          key: 'example.other',
+        }),
+      },
+      {
+        path: 'entities/missing-key.json',
+        content: JSON.stringify({
+          ...entity,
+          id: '01234567-0000-5000-8000-000000000001',
+          key: undefined,
+        }),
+      },
+    ]);
+    expect(issues.map(({ path, code }) => [path, code])).toEqual([
+      ['entities/duplicate-key.json', 'key.duplicate'],
+      ['entities/invalid-id.json', 'id.invalid'],
+      ['entities/missing-key.json', 'entity.shape'],
+    ]);
   });
 
   it('ignores non-source trees and non-JSON files', () => {

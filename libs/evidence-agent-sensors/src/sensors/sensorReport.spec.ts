@@ -75,7 +75,10 @@ describe('fmCheckIssues', () => {
     const report = buildSensorReport({
       fmCheck: {
         valid: true,
-        advisories: ['context.one', 'context.two'].map((entityId) => ({
+        advisories: [
+          'd1d45954-c6c7-5def-a4f4-dd2b434390af',
+          '1c914bcd-53a7-5df1-a915-ed35ac7499ee',
+        ].map((entityId) => ({
           code: 'CONTRACT_CONTEXT_ISOLATED',
           entityId,
           message: '合同上下文「采购」缺少协作关系。',
@@ -130,7 +133,7 @@ describe('keyDataSummaryOf', () => {
     expect(issues[0]?.targetNodeId).toBe(
       '186b3e07-8be8-5cea-ad93-f899c416d066#requested_minor_units',
     );
-    expect(issues[0]?.contextRef).toBe('ctx.purchase');
+    expect(issues[0]?.contextRef).toBe('417a5fe1-fa4f-553e-ad26-2fc054d04171');
   });
 
   it('reports a resolved ledger as info', () => {

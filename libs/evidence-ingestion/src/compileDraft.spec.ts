@@ -80,14 +80,20 @@ describe('compiling a draft', () => {
       label: '付款经办人',
       kind: 'party',
     });
-    const { document, writtenIds } = compileIngestionDraft(parsed.draft, {
-      modelId: 'procurement',
-    });
+    const { document, writtenIds, createdEntities } = compileIngestionDraft(
+      parsed.draft,
+      {
+        modelId: 'procurement',
+      },
+    );
     const id = writtenIds['party.payment-agent'];
-    expect(id).toMatch(/^[a-f0-9-]{36}$/);
-    expect(
-      document.entities.find((entity) => entity.id === id),
-    ).toMatchObject({
+    expect(id).toMatch(
+      /^[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/,
+    );
+    expect(createdEntities).toEqual(
+      document.entities.map(({ id, key }) => ({ id, key })),
+    );
+    expect(document.entities.find((entity) => entity.id === id)).toMatchObject({
       key: expect.stringMatching(/^party\./),
       name: expect.any(String),
       label: '付款经办人',
@@ -405,7 +411,9 @@ describe('compiling a draft', () => {
     expect(droppedIds).toEqual(['relation.duplicate', 'relation.inspector']);
     expect(issues.map(({ draftId }) => draftId)).toContain('role.inspector');
     expect(
-      document.entities.some((entity) => entity.category === 'role' && entity.kind === 'third_party'),
+      document.entities.some(
+        (entity) => entity.category === 'role' && entity.kind === 'third_party',
+      ),
     ).toBe(true);
     expect(strictValidateDomainModel(document).issues).toEqual([]);
   });

@@ -16,10 +16,10 @@ it('counts a request closed by a local evidence socket exactly once', () => {
     label: '收款',
     contextRef: 'core',
   });
-  const use = link('bill', 'core.socket');
+  const use = link('9c203eeb-aa55-5e88-a93f-c7e2d7c19537', 'core.socket');
   model.relationships.push(
-    link('bill', 'external.socket'),
-    link('core.socket', 'bill'),
+    link('9c203eeb-aa55-5e88-a93f-c7e2d7c19537', 'external.socket'),
+    link('core.socket', '9c203eeb-aa55-5e88-a93f-c7e2d7c19537'),
     { ...use, flowKind: 'escalation' },
   );
   const count = () =>
@@ -30,7 +30,7 @@ it('counts a request closed by a local evidence socket exactly once', () => {
   model.relationships.push(use, { ...use, id: 'duplicate' });
   expect(
     createDomainGraph(model)
-      .fulfillmentPair('bill')
+      .fulfillmentPair('9c203eeb-aa55-5e88-a93f-c7e2d7c19537')
       ?.confirmationRoles.map(({ id }) => id),
   ).toEqual(['core.socket']);
   expect(count()).toBe(1);
@@ -49,20 +49,28 @@ it('traces both the placeholder and concrete providers of a capability', () => {
     contextRef: 'core',
   });
   const use = link('core.receipt', 'core.socket');
-  const placeholder = link('wallet', 'core.socket', 'plays_role');
-  const binding = link('external', 'wallet', 'plays_role');
+  const placeholder = link(
+    'b85bb6c6-d335-525b-a02c-d6a55a2a595d',
+    'core.socket',
+    'plays_role',
+  );
+  const binding = link(
+    'external',
+    'b85bb6c6-d335-525b-a02c-d6a55a2a595d',
+    'plays_role',
+  );
   const concrete = link('external.receipt', 'core.socket', 'plays_role');
   const map = () => deriveContextMapGraph(createDomainGraph(model));
   model.relationships.push(use, placeholder);
   expect(map().clusters[0]?.sockets[0]).toMatchObject({
     providerRefs: [],
-    placeholderContextRoleRefs: ['wallet'],
+    placeholderContextRoleRefs: ['b85bb6c6-d335-525b-a02c-d6a55a2a595d'],
   });
   expect(map().edges).toEqual([]);
   model.relationships.push(binding, concrete);
   expect(map().clusters[0]?.sockets[0]).toMatchObject({
     providerRefs: ['external.receipt'],
-    placeholderContextRoleRefs: ['wallet'],
+    placeholderContextRoleRefs: ['b85bb6c6-d335-525b-a02c-d6a55a2a595d'],
   });
   expect(map().edges).toMatchObject([
     {
@@ -112,8 +120,11 @@ it('attributes a domain dependency to the referenced persistent resource', () =>
     name: 'Inventory',
     label: '库存',
   });
-  const use = link('core.receipt', 'inventory');
-  model.relationships.push(use, link('core.receipt', 'assessor'));
+  const use = link('core.receipt', '09866280-8d46-59ab-a7ee-5ddc1849a9f6');
+  model.relationships.push(
+    use,
+    link('core.receipt', '8084a3cd-f2aa-5340-a1f4-578fef5023ca'),
+  );
   expect(deriveContextMapGraph(createDomainGraph(model)).edges).toMatchObject([
     {
       kind: 'domain',
@@ -220,7 +231,10 @@ describe('orderContractContexts', () => {
       name: 'Draft Agreement',
       label: '草案',
     });
-    model.manifest.entryContextRefs = ['draft', 'b'];
+    model.manifest.entryContextRefs = [
+      '0151f678-7d58-54de-aa51-4765f84d66f8',
+      'b',
+    ];
     expect(orderContractContexts(createDomainGraph(model))).toEqual([
       {
         contextId: 'b',

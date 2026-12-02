@@ -145,7 +145,8 @@ describe('M1 trace to M2 story integration', () => {
         .flatMap((s) => s.steps)
         .find(
           (step) =>
-            step.workObjectRef === '186b3e07-8be8-5cea-ad93-f899c416d066',
+            step.workObjectRef ===
+            model.entities.find(({ key }) => key === 'request.payment')!.id,
         )!.values.quantity = 12;
       const nextReport = buildFmCheckReport({ model }).report;
       for (const flow of resolveStoryTraces(model, nextReport))
@@ -157,8 +158,10 @@ describe('M1 trace to M2 story integration', () => {
   it('runs native derivations and a deadline decision on a real declared payment trace', async () => {
     const model = await acceptanceModel('procurement');
     const request = model.entities.find(
-      ({ id }) => id === '186b3e07-8be8-5cea-ad93-f899c416d066',
+      ({ key }) => key === 'request.payment',
     )!;
+    if (request.category !== 'evidence')
+      throw new Error('Missing payment request');
     const total = {
       name: 'requested_total',
       label: '请求总额',
@@ -178,10 +181,10 @@ describe('M1 trace to M2 story integration', () => {
       kind: 'breach',
       label: '付款逾期',
       description: '有应付货款的请求已超过约定时限',
-      contextRef: 'e0d0675e-06b3-5915-af89-0107287723fe',
+      contextRef: request.contextRef!,
       bindings: {
         asOf: { type: 'timestamp' },
-        request: { ref: '186b3e07-8be8-5cea-ad93-f899c416d066' },
+        request: { ref: request.id },
       },
       expression: 'asOf > request.expired_at && request.requested_total > 0.0',
       resultType: 'bool',

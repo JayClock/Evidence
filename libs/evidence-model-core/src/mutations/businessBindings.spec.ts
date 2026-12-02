@@ -248,7 +248,7 @@ describe('business bindings', () => {
         },
         { rationale: 'unknown domain' },
       ),
-    ).toThrow('context.missing');
+    ).toThrow('ed58c726-317a-593b-a779-8271b19edba4');
     expect(session.getDocument()).toBe(before);
     session.dispatch(
       {

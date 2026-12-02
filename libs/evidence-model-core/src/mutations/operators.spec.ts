@@ -155,14 +155,15 @@ describe('introduceFulfillmentPair', () => {
     );
     const { document } = patch;
 
-    expect(patch.result.createdIds).toEqual([
-      'f9f41bf8-f86a-5593-aeac-d8c16650fff5',
-      '49b445a7-fc01-56f0-b2d6-226a311e953f',
-    ]);
+    const request = document.entities.find(
+      ({ key }) => key === intent.request.key,
+    )!;
+    const confirmation = document.entities.find(
+      ({ key }) => key === intent.confirmation.key,
+    )!;
+    expect(patch.result.createdIds).toEqual([request.id, confirmation.id]);
     expect(
-      document.entities.find(
-        (entity) => entity.id === 'f9f41bf8-f86a-5593-aeac-d8c16650fff5',
-      ),
+      document.entities.find((entity) => entity.key === 'request.refund'),
     ).toMatchObject({
       category: 'evidence',
       kind: 'fulfillment_request',
@@ -170,9 +171,7 @@ describe('introduceFulfillmentPair', () => {
       responsibleRoleRef: '60db6e9d-fb72-5844-a565-ecfdfeabe61b',
     });
     expect(
-      document.entities.find(
-        (entity) => entity.id === '49b445a7-fc01-56f0-b2d6-226a311e953f',
-      ),
+      document.entities.find((entity) => entity.key === 'confirmation.refund'),
     ).toMatchObject({
       kind: 'fulfillment_confirmation',
       responsibleRoleRef: '49cf3b57-b5d5-5982-a5a6-dda759fc3da4',
@@ -180,7 +179,7 @@ describe('introduceFulfillmentPair', () => {
     expect(
       document.relationships.some(
         (relationship) =>
-          relationship.sourceRef === 'f9f41bf8-f86a-5593-aeac-d8c16650fff5' &&
+          relationship.sourceRef === request.id &&
           relationship.targetRef === 'bec92c11-2455-5e8f-a8c0-07e6e3759259',
       ),
     ).toBe(true);
@@ -189,9 +188,7 @@ describe('introduceFulfillmentPair', () => {
         (rule) =>
           rule.kind === 'completion' &&
           Object.values(rule.bindings).some(
-            (binding) =>
-              'ref' in binding &&
-              binding.ref === 'f9f41bf8-f86a-5593-aeac-d8c16650fff5',
+            (binding) => 'ref' in binding && binding.ref === request.id,
           ),
       ),
     ).toBe(true);
@@ -203,12 +200,12 @@ describe('introduceFulfillmentPair', () => {
     );
     expect(
       patch.document.entities
-        .find((entity) => entity.id === 'f9f41bf8-f86a-5593-aeac-d8c16650fff5')
+        .find((entity) => entity.key === 'request.refund')
         ?.attributes?.map((item) => item.name),
     ).toEqual(['started_at', 'expired_at']);
     expect(
       patch.document.entities
-        .find((entity) => entity.id === '49b445a7-fc01-56f0-b2d6-226a311e953f')
+        .find((entity) => entity.key === 'confirmation.refund')
         ?.attributes?.map((item) => item.name),
     ).toEqual(['confirmed_at']);
   });
@@ -229,14 +226,16 @@ describe('introduceFulfillmentPair', () => {
     );
     const { document } = patch;
 
+    const ref = (entityKey: string) =>
+      document.entities.find(({ key }) => key === entityKey)!.id;
     expect(patch.result.createdIds).toEqual([
-      'evidence.refund-receipt',
-      'f9f41bf8-f86a-5593-aeac-d8c16650fff5',
-      '49b445a7-fc01-56f0-b2d6-226a311e953f',
+      ref('evidence.refund-receipt'),
+      ref('request.refund'),
+      ref('confirmation.refund'),
     ]);
     expect(
       document.entities.find(
-        (entity) => entity.id === 'evidence.refund-receipt',
+        (entity) => entity.key === 'evidence.refund-receipt',
       ),
     ).toMatchObject({
       kind: 'other_evidence',
@@ -245,8 +244,8 @@ describe('introduceFulfillmentPair', () => {
     expect(
       document.relationships.some(
         (relationship) =>
-          relationship.sourceRef === '49b445a7-fc01-56f0-b2d6-226a311e953f' &&
-          relationship.targetRef === 'evidence.refund-receipt',
+          relationship.sourceRef === ref('confirmation.refund') &&
+          relationship.targetRef === ref('evidence.refund-receipt'),
       ),
     ).toBe(true);
   });
@@ -259,7 +258,7 @@ describe('introduceFulfillmentPair', () => {
           pairIntent({ contextRef: 'b9193565-6893-5c07-a6e2-61ba18b089a5' }),
         ),
       ),
-    ).toThrow("未知的上下文 'context.unknown'");
+    ).toThrow("未知的上下文 'b9193565-6893-5c07-a6e2-61ba18b089a5'");
   });
 
   it('rejects a context with no single root contract atomically', () => {

@@ -100,8 +100,16 @@ describe('buildDeliveryRoutes', () => {
       ({ id }) => id === receiptEdge.targetRef,
     )!;
     document.entities.push(
-      { ...receipt, id: 'c64bb05e-1a77-52b2-ae50-f71360180270' },
-      { ...bill, id: 'ef5537a1-4e07-580c-a85f-d2e4a1889fc8' },
+      {
+        ...receipt,
+        id: 'c64bb05e-1a77-52b2-ae50-f71360180270',
+        key: 'confirmation.balance',
+      },
+      {
+        ...bill,
+        id: 'ef5537a1-4e07-580c-a85f-d2e4a1889fc8',
+        key: 'request.balance',
+      },
     );
     document.relationships.push({
       ...receiptEdge,
@@ -133,7 +141,7 @@ describe('buildDeliveryRoutes', () => {
         path: '/product-procurements/{contractId}/confirmations/payments',
         requestRefs: [
           '05d382d1-d743-5da3-8985-3f8277790a2c',
-          'request.payment-balance',
+          '01000012-0000-5000-8000-000000000000',
         ],
         fields: expect.arrayContaining([
           expect.objectContaining({ name: 'request_ids', required: true }),

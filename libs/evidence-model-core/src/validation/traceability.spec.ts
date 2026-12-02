@@ -36,12 +36,22 @@ describe('native CEL attribute lineage', () => {
     const result = extract(`confirmations.filter(c, c.amount > 0).map(c,
       proofs.exists(p, p.number == c.number), c).all(c, c.amount == request.amount)`);
     expect(result.errors).toEqual([]);
-    expect(result.accesses).toEqual([
-      access('462c8452-5d3d-53b2-a9a6-e4450c3c83f1', 'amount', 'confirmations'),
-      access('462c8452-5d3d-53b2-a9a6-e4450c3c83f1', 'number', 'confirmations'),
-      access('45a622c1-3197-5480-a625-065b11b5859a', 'number', 'proofs'),
-      access('186b3e07-8be8-5cea-ad93-f899c416d066', 'amount', 'request'),
-    ]);
+    expect(new Set(result.accesses)).toEqual(
+      new Set([
+        access(
+          '462c8452-5d3d-53b2-a9a6-e4450c3c83f1',
+          'amount',
+          'confirmations',
+        ),
+        access(
+          '462c8452-5d3d-53b2-a9a6-e4450c3c83f1',
+          'number',
+          'confirmations',
+        ),
+        access('45a622c1-3197-5480-a625-065b11b5859a', 'number', 'proofs'),
+        access('186b3e07-8be8-5cea-ad93-f899c416d066', 'amount', 'request'),
+      ]),
+    );
   });
 
   it('retains each macro scope when local names shadow business aliases', () => {
@@ -49,11 +59,21 @@ describe('native CEL attribute lineage', () => {
       proofs.exists(request, request.proof_number != "") && request.number != "")
       && request.amount > 0`);
     expect(result.errors).toEqual([]);
-    expect(result.accesses).toEqual([
-      access('462c8452-5d3d-53b2-a9a6-e4450c3c83f1', 'number', 'confirmations'),
-      access('45a622c1-3197-5480-a625-065b11b5859a', 'proof_number', 'proofs'),
-      access('186b3e07-8be8-5cea-ad93-f899c416d066', 'amount', 'request'),
-    ]);
+    expect(new Set(result.accesses)).toEqual(
+      new Set([
+        access(
+          '462c8452-5d3d-53b2-a9a6-e4450c3c83f1',
+          'number',
+          'confirmations',
+        ),
+        access(
+          '45a622c1-3197-5480-a625-065b11b5859a',
+          'proof_number',
+          'proofs',
+        ),
+        access('186b3e07-8be8-5cea-ad93-f899c416d066', 'amount', 'request'),
+      ]),
+    );
   });
 
   it('does not mistake unknown collection locals or transformed values for entities', () => {
@@ -64,9 +84,15 @@ describe('native CEL attribute lineage', () => {
       'confirmations.map(c, c.amount).all(request, request.imaginary > 0)',
     );
     expect(result.errors).toEqual([]);
-    expect(result.accesses).toEqual([
-      access('462c8452-5d3d-53b2-a9a6-e4450c3c83f1', 'amount', 'confirmations'),
-    ]);
+    expect(new Set(result.accesses)).toEqual(
+      new Set([
+        access(
+          '462c8452-5d3d-53b2-a9a6-e4450c3c83f1',
+          'amount',
+          'confirmations',
+        ),
+      ]),
+    );
   });
 
   it('traces static indexes, nested maps, lists, unary and conditional nodes', () => {
@@ -74,10 +100,12 @@ describe('native CEL attribute lineage', () => {
       '!false ? [{"value": -request["amount"]}][0].value > request.amount : has(request.number)',
     );
     expect(result.errors).toEqual([]);
-    expect(result.accesses).toEqual([
-      access('186b3e07-8be8-5cea-ad93-f899c416d066', 'amount', 'request'),
-      access('186b3e07-8be8-5cea-ad93-f899c416d066', 'number', 'request'),
-    ]);
+    expect(new Set(result.accesses)).toEqual(
+      new Set([
+        access('186b3e07-8be8-5cea-ad93-f899c416d066', 'amount', 'request'),
+        access('186b3e07-8be8-5cea-ad93-f899c416d066', 'number', 'request'),
+      ]),
+    );
   });
 
   it('keeps collection and dynamic-index modeling checks', () => {
@@ -98,17 +126,21 @@ describe('native CEL attribute lineage', () => {
   it('does not require many cardinality for a modeled list attribute', () => {
     const result = extract('request.items.all(item, item > 0)');
     expect(result.errors).toEqual([]);
-    expect(result.accesses).toEqual([
-      access('186b3e07-8be8-5cea-ad93-f899c416d066', 'items', 'request'),
-    ]);
+    expect(new Set(result.accesses)).toEqual(
+      new Set([
+        access('186b3e07-8be8-5cea-ad93-f899c416d066', 'items', 'request'),
+      ]),
+    );
   });
 
   it('traces cel.bind aliases without treating the binder as a business input', () => {
     const result = extract('cel.bind(r, request, r.amount > 0)');
     expect(result.errors).toEqual([]);
-    expect(result.accesses).toEqual([
-      access('186b3e07-8be8-5cea-ad93-f899c416d066', 'amount', 'request'),
-    ]);
+    expect(new Set(result.accesses)).toEqual(
+      new Set([
+        access('186b3e07-8be8-5cea-ad93-f899c416d066', 'amount', 'request'),
+      ]),
+    );
   });
 
   it('leaves native parse failures to syntax diagnostics', () => {

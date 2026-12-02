@@ -138,14 +138,9 @@ describe('bind_key_data_source', () => {
   it('allocates the same available rule ID when an edit is undone and repeated', () => {
     const document = createProcurementModel();
     const stem = 'rule.request.payment.requested-minor-units';
-    document.entities.push({
-      type: 'entity',
-      category: 'participant',
-      kind: 'party',
+    document.rules.push({
+      ...document.rules.find(({ kind }) => kind === 'completion')!,
       id: stem,
-      key: stem,
-      name: 'Existing ID',
-      label: '既有对象',
     });
     const session = createModelSession({ document });
     const apply = () =>

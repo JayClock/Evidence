@@ -38,10 +38,10 @@ describe('context delivery', () => {
         issues,
       ]),
     ).toEqual([
-      [catalog, 'ready', []],
-      [procurement, 'ready', []],
       [sourcing, 'ready', []],
+      [procurement, 'ready', []],
       [payment, 'ready', []],
+      [catalog, 'ready', []],
     ]);
     const rule = model.rules.find(
       ({ contextRef }) => contextRef === procurement,

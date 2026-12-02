@@ -163,7 +163,7 @@ describe('business topology', () => {
     identifySubjectMatterMutator(model, {
       evidenceRefs: [
         '186b3e07-8be8-5cea-ad93-f899c416d066',
-        '988e81b6-e784-5002-ae75-5186651a38ef',
+        '01000001-0000-5000-8000-000000000000',
       ],
       subjectMatter: {
         mode: 'reuse',
@@ -189,7 +189,9 @@ describe('business topology', () => {
       subject.fulfillmentPair('a5c727c8-3bcf-540a-ae11-385f72d6d3d6'),
     ).toBeUndefined();
     expect(
-      subject.subjectMattersOf('proposal.first').map(({ id }) => id),
+      subject
+        .subjectMattersOf('01000001-0000-5000-8000-000000000000')
+        .map(({ id }) => id),
     ).toEqual(['e4a0b7ea-fa3d-5340-a4f8-70167c8f9337']);
     expect(
       subject
@@ -222,8 +224,10 @@ describe('business topology', () => {
         },
       },
     });
+    const ref = (entityKey: string) =>
+      model.entities.find(({ key }) => key === entityKey)!.id;
     recordBreachOutcomeMutator(model, {
-      requestRef: 'f3cc444d-af0f-52f3-a355-74a033ae5d79',
+      requestRef: ref('request.fee'),
       condition: '滞纳金逾期',
       outcome: {
         kind: 'terminal_escalation',
@@ -247,11 +251,11 @@ describe('business topology', () => {
             kind: 'compensation_pair',
             compensation: expect.objectContaining({
               request: expect.objectContaining({
-                id: 'f3cc444d-af0f-52f3-a355-74a033ae5d79',
+                id: ref('request.fee'),
               }),
               confirmations: [
                 expect.objectContaining({
-                  id: 'ce0ebffa-755d-5386-a300-08b249d2022c',
+                  id: ref('confirmation.fee'),
                 }),
               ],
               proofs: [],
@@ -260,19 +264,19 @@ describe('business topology', () => {
         ],
       },
       {
-        requestId: 'request.fee',
+        requestId: ref('request.fee'),
         branches: [
           expect.objectContaining({
             kind: 'terminal_escalation',
             remedyKind: 'lawsuit',
             handoff: expect.objectContaining({
-              id: '1bc5264d-d2f2-5ef5-ac18-304e9ee476fc',
+              id: ref('evidence.handoff'),
             }),
           }),
         ],
       },
     ]);
-    expect(subject.breachChainsOf('evidence.handoff')).toEqual([]);
+    expect(subject.breachChainsOf(ref('evidence.handoff'))).toEqual([]);
 
     const cyclic = createDomainGraph({
       ...model,
@@ -284,7 +288,7 @@ describe('business topology', () => {
           kind: 'references',
           flowKind: 'breach_compensation',
           sourceRef: '186b3e07-8be8-5cea-ad93-f899c416d066',
-          targetRef: 'f3cc444d-af0f-52f3-a355-74a033ae5d79',
+          targetRef: ref('request.fee'),
           label: '循环补偿',
         },
       ],
@@ -293,7 +297,7 @@ describe('business topology', () => {
       cyclic
         .breachChainsOf('186b3e07-8be8-5cea-ad93-f899c416d066')
         .map(({ requestId }) => requestId),
-    ).toEqual(['186b3e07-8be8-5cea-ad93-f899c416d066', 'request.fee']);
+    ).toEqual(['186b3e07-8be8-5cea-ad93-f899c416d066', ref('request.fee')]);
   });
 });
 
@@ -640,7 +644,7 @@ describe('confirmation topology', () => {
     expect(confirmation?.topologyKind).toBe('shared');
     expect(confirmation?.incomingRequests.map(({ id }) => id)).toEqual([
       '186b3e07-8be8-5cea-ad93-f899c416d066',
-      'request.balance',
+      'ef5537a1-4e07-580c-a85f-d2e4a1889fc8',
     ]);
     expect(
       subject.fulfillmentPair('186b3e07-8be8-5cea-ad93-f899c416d066')

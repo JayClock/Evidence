@@ -56,7 +56,7 @@ describe('model hand-off report v6', () => {
         values: { contextRef: 'context.unrelated' },
         inputs: { contractRef: 'contract.foreign' },
       }),
-    ]).toEqual(['context.owner']);
+    ]).toEqual(['273f45e2-368e-5c4d-a68b-589428ed9214']);
   });
 });
 
@@ -90,8 +90,8 @@ describe('selectScope', () => {
     // The requested scope resolves to two Contexts: the Domain Context the
     // contract depends on comes along.
     expect(contextIds).toEqual([
-      'e1a5b7f7-6f7a-5fd6-b3e6-87641c3a971a',
       '96f16a76-8ee3-583d-a94a-b482dd97066e',
+      'e1a5b7f7-6f7a-5fd6-b3e6-87641c3a971a',
     ]);
     expect(scoped.manifest.entryContextRefs).toEqual([
       '96f16a76-8ee3-583d-a94a-b482dd97066e',
@@ -145,15 +145,18 @@ describe('completenessGaps', () => {
         ...link(receipt.id, '186b3e07-8be8-5cea-ad93-f899c416d066'),
         flowKind: 'breach_compensation',
       },
-      link('confirmation.posting', receipt.id),
-      { ...link('confirmation.exception', receipt.id), flowKind: 'escalation' },
+      link('ccc27bf1-719b-5649-a106-b4000f5f7cb9', receipt.id),
+      {
+        ...link('66b7d037-dbde-5406-afdf-83a5815ae157', receipt.id),
+        flowKind: 'escalation',
+      },
     ];
     expect(
       fulfillmentResults(
         model,
         '186b3e07-8be8-5cea-ad93-f899c416d066',
       ).confirmations.map(({ id }) => id),
-    ).toEqual([receipt.id, 'confirmation.posting']);
+    ).toEqual([receipt.id, 'ccc27bf1-719b-5649-a106-b4000f5f7cb9']);
   });
 
   it('follows primary confirmation chains from rule-bound results and accepts sockets only in the request direction', () => {
@@ -180,19 +183,19 @@ describe('completenessGaps', () => {
       { ...result, id: 'external', contextRef: 'foreign' },
     );
     model.relationships.push(
-      link('local.socket', 'bill'),
-      link('bill', 'foreign.socket'),
-      { ...link('bill', 'local.socket'), flowKind: 'escalation' },
+      link('local.socket', request.id),
+      link(request.id, 'foreign.socket'),
+      { ...link(request.id, 'local.socket'), flowKind: 'escalation' },
       link('posting', 'receipt'),
       link('receipt', 'posting'),
       link('external', 'posting'),
     );
-    expect(fulfillmentResults(model, 'bill')).toEqual({
+    expect(fulfillmentResults(model, request.id)).toEqual({
       confirmations: [],
       roles: [],
     });
     model.relationships.push({
-      ...link('bill', 'local.socket'),
+      ...link(request.id, 'local.socket'),
       flowKind: 'primary',
     });
     model.rules.push({
@@ -209,9 +212,9 @@ describe('completenessGaps', () => {
       expression: 'bill != null && receipt != null',
       resultType: 'bool',
     });
-    expect(fulfillmentResults(model, 'bill')).toMatchObject({
+    expect(fulfillmentResults(model, request.id)).toMatchObject({
       confirmations: [{ id: 'posting' }, { id: 'receipt' }],
-      roles: [{ id: '8f65b303-4802-511d-a853-265b043fe589' }],
+      roles: [{ id: 'local.socket' }],
     });
     expect(
       completenessFindings(model)
@@ -222,7 +225,7 @@ describe('completenessGaps', () => {
     expect(
       completenessFindings(model).some(
         ({ entityRef, message }) =>
-          entityRef === 'bill' && message.includes('must be associated'),
+          entityRef === request.id && message.includes('must be associated'),
       ),
     ).toBe(false);
   });

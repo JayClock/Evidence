@@ -246,7 +246,9 @@ describe('computeFlowHighlight', () => {
       ['s3', 2],
     ]);
     expect([...result.stepParticipants.keys()]).toEqual([1, 2]);
-    expect(result.stepParticipants.get(2)?.actorId).toBe('role');
+    expect(result.stepParticipants.get(2)?.actorId).toBe(
+      '0dc43dae-9d64-5a47-a45a-83ae2520b774',
+    );
     expect(
       result.edgeOverlays.get('confirmation-request')?.badges,
     ).toMatchObject([{ sequence: 2, role: 'primary' }]);
@@ -282,17 +284,26 @@ describe('computeFlowHighlight', () => {
       link(
         doc,
         'request',
-        'via',
+        'caf84736-0f5a-55a1-a829-5faac8eb83cd',
         kind === 'socket' ? 'plays_role' : 'references',
       );
-      link(doc, 'unlinked', 'via');
+      link(doc, 'unlinked', 'caf84736-0f5a-55a1-a829-5faac8eb83cd');
       const flow = story(doc, 'main', ['request', 'unlinked']);
       const result = highlight(doc, flow);
-      expect(result.nodeOverlays.get('via')?.sequences).toEqual([2]);
-      expect(result.edgeOverlays.get('request-via')).toMatchObject({
+      expect(
+        result.nodeOverlays.get('caf84736-0f5a-55a1-a829-5faac8eb83cd')
+          ?.sequences,
+      ).toEqual([2]);
+      expect(
+        result.edgeOverlays.get('request-caf84736-0f5a-55a1-a829-5faac8eb83cd'),
+      ).toMatchObject({
         reversed: false,
       });
-      expect(result.edgeOverlays.get('unlinked-via')).toMatchObject({
+      expect(
+        result.edgeOverlays.get(
+          'unlinked-caf84736-0f5a-55a1-a829-5faac8eb83cd',
+        ),
+      ).toMatchObject({
         reversed: true,
       });
     },
@@ -368,13 +379,23 @@ describe('computeFlowHighlight', () => {
         contextRef: 'buyer',
       },
     );
-    link(doc, 'bank', 'provider', 'plays_role');
-    link(doc, 'escrow', 'provider', 'plays_role');
+    link(doc, 'bank', 'c9c27140-6e3d-5edb-aa0f-993bd010311d', 'plays_role');
+    link(
+      doc,
+      '70f14054-70ba-51c7-a526-dc4e9e482830',
+      'c9c27140-6e3d-5edb-aa0f-993bd010311d',
+      'plays_role',
+    );
     link(doc, 'c44f106f-21c2-591c-a4ec-c9cdb4f8c97c', 'confirmation');
     const flow = story(doc, 'main', ['confirmation', 'bank.start']);
-    const result = highlight(doc, flow, 'bank', 'escrow');
+    const result = highlight(
+      doc,
+      flow,
+      'bank',
+      '70f14054-70ba-51c7-a526-dc4e9e482830',
+    );
     expect(result.orderedSteps[1]).toMatchObject({
-      nodeId: 'provider',
+      nodeId: 'c9c27140-6e3d-5edb-aa0f-993bd010311d',
       collapsedContextId: 'bank',
     });
     expect([...result.edgeOverlays.values()]).toMatchObject([
@@ -421,7 +442,7 @@ describe('computeFlowHighlight', () => {
         key: 'bank.socket',
         name: 'Bank Receipt',
         label: '银行凭证',
-        contextRef: '43c9fe2c-cf53-5cc3-ae8d-3957647a3d98',
+        contextRef: 'bank',
       },
     );
     link(doc, 'request', '8ad98c01-4ee6-5d16-a8e1-9647d81364f0');
@@ -477,34 +498,59 @@ describe('applySimulationToFlowHighlight', () => {
         label: '卖方',
       },
     );
-    link(doc, 'firm', 'role', 'plays_role');
-    link(doc, 'confirmation', 'seller');
+    link(
+      doc,
+      'b5cccfe9-f19e-5916-aaf8-2c447f2b717c',
+      '0dc43dae-9d64-5a47-a45a-83ae2520b774',
+      'plays_role',
+    );
+    link(doc, 'confirmation', 'df1357d6-6fcc-5719-a86c-df9c373e0c77');
     const flow = story(doc, 'main', [
       'request',
       'confirmation',
       'bank.start',
       'unlinked',
     ]);
-    flow.steps[1]!.targetActorRef = 'seller';
+    flow.steps[1]!.targetActorRef = 'df1357d6-6fcc-5719-a86c-df9c373e0c77';
     const base = highlight(doc, flow);
     const result = applySimulationToFlowHighlight(base, simulation);
-    expect(base.actorNodeIds).toEqual(new Set(['role', 'seller', 'firm']));
+    expect(base.actorNodeIds).toEqual(
+      new Set([
+        '0dc43dae-9d64-5a47-a45a-83ae2520b774',
+        'df1357d6-6fcc-5719-a86c-df9c373e0c77',
+        'b5cccfe9-f19e-5916-aaf8-2c447f2b717c',
+      ]),
+    );
     expect(base.activeCallout).toBeNull();
-    expect(result.nodeIds.has('role')).toBe(false);
-    expect(result.nodeOverlays.get('role')).toMatchObject({
+    expect(result.nodeIds.has('0dc43dae-9d64-5a47-a45a-83ae2520b774')).toBe(
+      false,
+    );
+    expect(
+      result.nodeOverlays.get('0dc43dae-9d64-5a47-a45a-83ae2520b774'),
+    ).toMatchObject({
       participantRole: 'actor',
       sequences: [],
     });
-    expect(result.nodeOverlays.get('seller')?.participantRole).toBe(
-      'recipient',
-    );
-    expect(result.nodeOverlays.get('firm')?.participantRole).toBe('party');
-    expect(result.edgeOverlays.get('firm-role')).toMatchObject({
+    expect(
+      result.nodeOverlays.get('df1357d6-6fcc-5719-a86c-df9c373e0c77')
+        ?.participantRole,
+    ).toBe('recipient');
+    expect(
+      result.nodeOverlays.get('b5cccfe9-f19e-5916-aaf8-2c447f2b717c')
+        ?.participantRole,
+    ).toBe('party');
+    expect(
+      result.edgeOverlays.get(
+        'b5cccfe9-f19e-5916-aaf8-2c447f2b717c-0dc43dae-9d64-5a47-a45a-83ae2520b774',
+      ),
+    ).toMatchObject({
       participantLink: 'party_link',
       badges: [],
     });
     expect(
-      result.edgeOverlays.get('confirmation-seller')?.participantLink,
+      result.edgeOverlays.get(
+        'confirmation-df1357d6-6fcc-5719-a86c-df9c373e0c77',
+      )?.participantLink,
     ).toBe('actor_link');
     expect(result.orderedSteps.map((s) => s.progressState)).toEqual([
       'completed',
@@ -530,7 +576,8 @@ describe('applySimulationToFlowHighlight', () => {
       applySimulationToFlowHighlight(base, {
         ...simulation,
         activeStep: 1,
-      }).nodeOverlays.get('seller')?.participantRole,
+      }).nodeOverlays.get('df1357d6-6fcc-5719-a86c-df9c373e0c77')
+        ?.participantRole,
     ).toBe('flow_member');
   });
   it('lights the visible evidence-role bridge for both ends and preserves numbered shared edges', () => {
@@ -543,22 +590,24 @@ describe('applySimulationToFlowHighlight', () => {
       kind: 'evidence',
       name: 'Receipt',
       label: '凭据',
-      contextRef: '43c9fe2c-cf53-5cc3-ae8d-3957647a3d98',
+      contextRef: 'bank',
     });
-    link(doc, 'request', 'socket', 'plays_role');
-    link(doc, 'bank.end', 'socket');
+    link(doc, 'request', 'e4e42632-5491-5201-aaff-61901468ecc3', 'plays_role');
+    link(doc, 'bank.end', 'e4e42632-5491-5201-aaff-61901468ecc3');
     const flow = story(doc, 'bridge', ['request', 'bank.end', 'request']);
     const base = highlight(doc, flow);
     for (const sequence of [1, 2])
       expect(base.stepParticipants.get(sequence)?.roleifyEdgeIds).toEqual([
-        'request-socket',
+        'request-e4e42632-5491-5201-aaff-61901468ecc3',
       ]);
     expect(base.stepParticipants.get(3)?.roleifyEdgeIds).toEqual([]);
     const result = applySimulationToFlowHighlight(base, {
       ...simulation,
       blockedScenes: new Set([3]),
     });
-    expect(result.edgeOverlays.get('request-socket')).toMatchObject({
+    expect(
+      result.edgeOverlays.get('request-e4e42632-5491-5201-aaff-61901468ecc3'),
+    ).toMatchObject({
       participantLink: 'roleify_link',
       progressState: 'active',
       badges: [{ sequence: 2 }, { sequence: 3 }],
@@ -571,14 +620,14 @@ describe('applySimulationToFlowHighlight', () => {
       type: 'entity',
       category: 'role',
       kind: 'party',
-      contextRef: '43c9fe2c-cf53-5cc3-ae8d-3957647a3d98',
+      contextRef: 'bank',
       id: '68cdde53-4ac4-5a21-a9b9-265d7e8eb67f',
       key: 'banker',
       name: 'Bank',
       label: '银行',
     });
     const flow = story(doc, 'main', ['confirmation', 'bank.start']);
-    flow.steps[1]!.actorRef = 'banker';
+    flow.steps[1]!.actorRef = '68cdde53-4ac4-5a21-a9b9-265d7e8eb67f';
     const result = applySimulationToFlowHighlight(
       highlight(doc, flow, 'bank'),
       simulation,

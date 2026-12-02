@@ -97,7 +97,10 @@ export const collectCelCandidates = ({
 
   // Contract parameters and sibling evidence in the same Context are the two
   // other legal sources, so they are offered by name instead of by free text.
-  for (const sibling of graph.entitiesInContext(contextRef)) {
+  const siblings = [...graph.entitiesInContext(contextRef)].sort((a, b) =>
+    a.key.localeCompare(b.key),
+  );
+  for (const sibling of siblings) {
     // Only objects that carry values are legal derivation sources: Contexts are
     // boundaries and Roles describe responsibility, not data.
     if (
@@ -107,7 +110,7 @@ export const collectCelCandidates = ({
       continue;
     }
 
-    const alias = aliasFor(sibling.id, sibling.category);
+    const alias = aliasFor(sibling.key, sibling.category);
 
     if (aliasesTaken(candidates).has(alias)) {
       continue;
@@ -128,10 +131,8 @@ const aliasesTaken = (candidates: readonly CelCandidate[]): Set<string> =>
   new Set(candidates.map((candidate) => candidate.alias));
 
 /** Turns `evidence.contract` into the CEL-safe alias `contract`. */
-export const aliasFor = (entityId: string, category: string): string => {
-  const head = entityId.includes('.')
-    ? (entityId.split('.').at(-1) ?? entityId)
-    : entityId;
+export const aliasFor = (entityKey: string, category: string): string => {
+  const head = entityKey.split('.').at(-1) ?? entityKey;
   const normalized = head.replace(/[^A-Za-z0-9_]/g, '_');
 
   return /^[A-Za-z_]/.test(normalized)

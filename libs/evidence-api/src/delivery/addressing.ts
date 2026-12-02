@@ -68,7 +68,9 @@ const partyRoles = (
         isPlayedByParty(graph, ref)
       );
     })
-    .sort();
+    .sort((a, b) =>
+      graph.getEntity(a)!.key.localeCompare(graph.getEntity(b)!.key),
+    );
 
 export const callerRoles = (
   graph: DomainGraph,
@@ -132,7 +134,9 @@ export const callbackRoles = (
         role.contextRef === entity.contextRef
       );
     })
-    .sort();
+    .sort((a, b) =>
+      graph.getEntity(a)!.key.localeCompare(graph.getEntity(b)!.key),
+    );
 };
 
 export const allowedCallerRoleRefs = (

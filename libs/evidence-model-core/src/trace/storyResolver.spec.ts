@@ -47,14 +47,14 @@ it('numbers successful visits in business stories and keeps the full acceptance 
   );
 });
 
-it('preserves the fingerprints of existing evidence steps', () => {
+it('pins the fingerprints of v9 evidence steps', () => {
   const model = createProcurementModel();
   model.stories.push(createPaymentStory());
   const [flow] = resolveStoryTraces(model);
   expect(flow.steps.map(({ stepHash }) => stepHash)).toEqual([
-    'sha256:307602109b7a5123ec188744bc0805c7285a6ac70679518cedbe30c05a65c6a1',
-    'sha256:c15b1cfb3b249ed638910aecfa3fd4ea08dd53ee45d397261622ea932477598e',
-    'sha256:116bd348201884ba74c819e16264930638fc7b0f168c02fead262b8a72f4c677',
+    'sha256:63098248a968c79b3258a0752723f29c2835556b0655ca5b230e4554a736c6c7',
+    'sha256:2be6e78afe60f515b77a227722a0b4ea9a4ae81faee7bbdb2e349a83a64ad382',
+    'sha256:389e58011b2b66946243fd3ffa2cdf4ad28052ffefc8a64b36f24a8e498f0330',
   ]);
 });
 
@@ -62,12 +62,12 @@ it.each(['party', 'thing'] as const)(
   'resolves a creatable Domain %s without assigning an evidence responsibility',
   (kind) => {
     const model = createProcurementModel();
-    const workObjectRef = `${kind}.catalogue-entry`;
+    const workObjectRef = '42987ca3-9222-558d-a18b-3ba1f14b7967';
     const contextRef = '2da449be-a588-5bae-a003-e992e75c00de';
     model.entities.push({
       type: 'entity',
       id: workObjectRef,
-      key: workObjectRef,
+      key: `${kind}.catalogue-entry`,
       name: 'Catalogue Entry',
       label: '目录条目',
       category: 'participant',
@@ -126,7 +126,7 @@ it('rejects a readonly Domain participant in an unvalidated story', () => {
     ],
   });
   expect(() => resolveStoryTraces(model)).toThrow(
-    "Unknown work object 'thing.catalogue-entry' at 'payment#sign'",
+    "Unknown work object '42987ca3-9222-558d-a18b-3ba1f14b7967' at 'payment#sign'",
   );
 });
 
@@ -154,10 +154,10 @@ it('expands nested forks through their exact anchor, including local ID reuse', 
     ['grandchild#confirm', 4, false],
   ]);
   const trace = resolveStoryTraces(model, {
-    gaps: ['request.payment: missing confirmation'],
+    gaps: ['186b3e07-8be8-5cea-ad93-f899c416d066: missing confirmation'],
   }).find((s) => s.flowId === 'grandchild')!;
   expect(trace.steps[1].gaps).toEqual([
-    'request.payment: missing confirmation',
+    '186b3e07-8be8-5cea-ad93-f899c416d066: missing confirmation',
   ]);
   expect(trace.steps[1]).toMatchObject({
     actorRef: '49cf3b57-b5d5-5982-a5a6-dda759fc3da4',

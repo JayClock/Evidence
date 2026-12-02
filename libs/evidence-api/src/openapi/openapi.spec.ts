@@ -449,7 +449,7 @@ it('publishes distinct HAL collection schemas with linked summaries', () => {
   expect(summary.required).toEqual(['_links', 'id']);
   expect(summary.properties!.signed_at).toMatchObject({ readOnly: true });
   expect(summary.additionalProperties).toBe(false);
-  expect(snapshot.schemaVersion).toBe('9.0');
+  expect(snapshot.schemaVersion).toBe('10.0');
   expect(snapshot.openapi.info.version).toBe(snapshot.modelVersion);
 });
 
@@ -468,7 +468,7 @@ it.each(['hal', 'hal-forms'] as const)(
     expect(Object.keys(content)).toEqual([HYPERMEDIA_MEDIA_TYPES[format]]);
     const media = content[HYPERMEDIA_MEDIA_TYPES[format]]!;
     const schema = compileSchema(
-      itemResponseSchemaOf(openapi, '186b3e07-8be8-5cea-ad93-f899c416d066'),
+      itemResponseSchemaOf(openapi, 'request.payment'),
     );
     const { value } = Object.values(media.examples!)[0] as {
       value: Record<string, unknown> & { _links: Record<string, unknown> };
@@ -516,10 +516,10 @@ it.each(['hal', 'hal-forms'] as const)(
   },
 );
 
-it('registers schemas even when an entity ID would shadow an object prototype key', () => {
+it('registers schemas even when an entity key would shadow an object prototype key', () => {
   const model = stages[1]!;
   const snapshot = buildDelivery(model);
-  const entityRef = 'constructor';
+  const entityKey = 'constructor';
   const route = snapshot.routes.find(
     ({ id }) => id === 'route.read.99473381-f84a-57cd-a9e8-8d41c8866698',
   );
@@ -527,13 +527,11 @@ it('registers schemas even when an entity ID would shadow an object prototype ke
   const contract = buildDeliveryContract(model, [
     {
       ...route,
-      id: `route.read.${entityRef}`,
-      entityRef,
-      responses: [{ status: 200, description: route.summary, entityRef }],
+      entityKey,
     },
   ]);
   expect(
-    Object.hasOwn(contract.components.schemas, componentName(entityRef)),
+    Object.hasOwn(contract.components.schemas, componentName(entityKey)),
   ).toBe(true);
   expect(contractProblems(contract)).toEqual([]);
 });
@@ -541,14 +539,14 @@ it('registers schemas even when an entity ID would shadow an object prototype ke
 it('preserves shared-confirmation input constraints and async acceptance headers', async () => {
   const model = await sharedConfirmationModel();
   const request = model.entities.find(
-    ({ id }) => id === '186b3e07-8be8-5cea-ad93-f899c416d066',
+    ({ id }) => id === '05d382d1-d743-5da3-8985-3f8277790a2c',
   );
   if (request?.category !== 'evidence') throw new Error('Missing request');
   request.asyncAcceptance = true;
   const snapshot = buildDelivery(model);
   const confirm = operationFor(
     snapshot,
-    'route.confirm.462c8452-5d3d-53b2-a9a6-e4450c3c83f1',
+    'route.confirm.3625d3a3-dedc-5dee-86b0-05af5d63dac2',
   );
   const input = confirm.requestBody!.content['application/json']!.schema;
   expect(input.required).toContain('request_ids');
@@ -559,7 +557,7 @@ it('preserves shared-confirmation input constraints and async acceptance headers
 
   const submit = operationFor(
     snapshot,
-    'route.request.186b3e07-8be8-5cea-ad93-f899c416d066',
+    'route.request.05d382d1-d743-5da3-8985-3f8277790a2c',
   );
   expect(submit.responses['201']).toBeUndefined();
   expect(submit.responses['202']?.headers?.['Location']).toMatchObject({

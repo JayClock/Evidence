@@ -5,7 +5,6 @@ import {
 } from '@evidence-poc/evidence-schema';
 import {
   applyModelPatches,
-  executeOperator,
   prepareCommittedTransaction,
   type ModelSession,
   createModelSession,
@@ -102,19 +101,18 @@ describe('RFC 6902 patch transactions', () => {
 
   it('copies objects by value, without aliasing future writes or freezing caller input', () => {
     const session = subject();
-    const entity = {
-      type: 'entity',
-      id: '0ae78c96-d610-5aa6-ae5c-c8c617c77701',
-      key: 'party.auditor',
-      category: 'participant',
-      kind: 'party',
-      name: 'Auditor',
-      label: '审计员',
-    };
-    replay(session, [{ op: 'add', path: '/entities/-', value: entity }]);
-    expect(Object.isFrozen(entity)).toBe(false);
-    entity.label = 'caller changed';
-    expect(session.getDocument().entities.at(-1)?.label).toBe('审计员');
+    const attribute = { name: 'note', label: '备注', meaning: '合同备注' };
+    const index = session
+      .getDocument()
+      .entities.findIndex(({ key }) => key === 'contract.procurement');
+    replay(session, [
+      { op: 'add', path: `/entities/${index}/attributes/-`, value: attribute },
+    ]);
+    expect(Object.isFrozen(attribute)).toBe(false);
+    attribute.label = 'caller changed';
+    expect(
+      session.getDocument().entities[index]?.attributes?.at(-1)?.label,
+    ).toBe('备注');
     replay(session, [
       {
         op: 'copy',
@@ -284,34 +282,31 @@ describe('operator patch generation and preview', () => {
       label: '运输',
     });
     const snapshot = structuredClone(document);
-    const patch = executeOperator(
-      document,
-      {
-        operator: 'expand_context_role',
-        input: { contextRoleId: '61f19fc7-93fd-5f3f-a798-970e803cfc60' },
-      },
-      { source: 'agent' },
-    );
-    expect(document).toStrictEqual(snapshot);
-    expect(
-      JsonPatchSchema.safeParse(JSON.parse(JSON.stringify(patch.patches)))
-        .success,
-    ).toBe(true);
-    const preview = applyModelPatches(document, patch.patches);
+    const command = {
+      operator: 'expand_context_role',
+      input: { contextRoleId: '61f19fc7-93fd-5f3f-a798-970e803cfc60' },
+    } as const;
     const remote = createModelSession({ document });
     const { transaction } = prepareCommittedTransaction(
       document,
       {
-        operator: patch.operator,
-        rationale: patch.rationale,
-        patches: [{ op: 'test', path: '', value: document }, ...patch.patches],
+        operator: command.operator,
+        command,
+        rationale: '展开角色',
+        patches: [{ op: 'test', path: '', value: document }],
       },
       'agent',
     );
     if (!transaction) throw new Error('Expected a transaction');
+    expect(document).toStrictEqual(snapshot);
+    expect(
+      JsonPatchSchema.safeParse(JSON.parse(JSON.stringify(transaction.patches)))
+        .success,
+    ).toBe(true);
+    const preview = applyModelPatches(document, transaction.patches);
     remote.applyCommittedTransaction(transaction);
     expect(remote.getDocument()).toStrictEqual(preview);
-    expect(transaction.createdIds).toEqual(patch.createdIds);
+    expect(transaction.createdEntities).toHaveLength(4);
     remote.undo();
     expect(remote.getDocument()).toStrictEqual(snapshot);
   });

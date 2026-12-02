@@ -204,7 +204,7 @@ const limitationsOf = (
     );
 
   for (const pair of withoutConfirmation) {
-    limitations.push(`${pair.request.id} 没有履约确认，未生成确认回调接口。`);
+    limitations.push(`${pair.request.key} 没有履约确认，未生成确认回调接口。`);
   }
 
   const derived = routes.flatMap((route) => route.derived);

@@ -267,7 +267,7 @@ describe('diagnostics', () => {
       code: 'X',
       severity: 'error',
       message: 'broken',
-      targetRef: '1e8f3487-5a7f-52cb-a657-ebec1ce8dc6c',
+      targetRef: 'resource.a',
       location: null,
       relatedRefs: [],
     });

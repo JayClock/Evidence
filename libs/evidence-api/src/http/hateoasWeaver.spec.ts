@@ -16,7 +16,7 @@ import { sharedConfirmationModel } from '../testing/fulfillment.js';
 it('keeps branch links, HAL responses and journeys consistent without imposing a sequence', () => {
   const document = procurementEvolution()[3]!;
   const snapshot = buildDelivery(document);
-  const paymentId = 'route.confirm.3625d3a3-dedc-5dee-86b0-05af5d63dac2';
+  const paymentId = 'route.confirm.462c8452-5d3d-53b2-a9a6-e4450c3c83f1';
   const links = linksFor(snapshot, paymentId);
   expect(Object.keys(links).sort()).toEqual([
     'curies',
@@ -52,8 +52,8 @@ it('keeps branch links, HAL responses and journeys consistent without imposing a
   const reversed = structuredClone(document);
   const edge = reversed.relationships.find(
     (edge) =>
-      edge.sourceRef === '3010ffdf-64e4-54fa-92fc-6a66f945b326' &&
-      edge.targetRef === '3625d3a3-dedc-5dee-86b0-05af5d63dac2',
+      edge.sourceRef === '56f272c4-3923-57fe-a3a8-63d6189daea8' &&
+      edge.targetRef === '462c8452-5d3d-53b2-a9a6-e4450c3c83f1',
   )!;
   [edge.sourceRef, edge.targetRef] = [edge.targetRef, edge.sourceRef];
   const changed = buildDelivery(reversed);
@@ -61,14 +61,14 @@ it('keeps branch links, HAL responses and journeys consistent without imposing a
     'ev:request-delivery',
   );
   expect(
-    linksFor(changed, 'route.request.3010ffdf-64e4-54fa-92fc-6a66f945b326'),
+    linksFor(changed, 'route.request.56f272c4-3923-57fe-a3a8-63d6189daea8'),
   ).toHaveProperty('ev:confirm-payment');
   // A cycle is a valid graph of possibilities; it must terminate deterministically.
   reversed.relationships.push({
     ...edge,
     id: 'relation.cycle',
-    sourceRef: '3010ffdf-64e4-54fa-92fc-6a66f945b326',
-    targetRef: '3625d3a3-dedc-5dee-86b0-05af5d63dac2',
+    sourceRef: '56f272c4-3923-57fe-a3a8-63d6189daea8',
+    targetRef: '462c8452-5d3d-53b2-a9a6-e4450c3c83f1',
   });
   const cyclic = buildDelivery(reversed);
   expect(cyclic.journeys).toEqual(buildDelivery(reversed).journeys);
@@ -197,11 +197,16 @@ it.each([false, true])(
       )!;
       for (const edge of document.relationships.filter(
         ({ sourceRef, targetRef }) =>
-          sourceRef === shared.id && targetRef.startsWith('request.'),
+          sourceRef === shared.id &&
+          document.entities.some(
+            ({ id, kind }) =>
+              id === targetRef && kind === 'fulfillment_request',
+          ),
       )) {
         const parent = {
           ...shared,
-          id: edge.targetRef.replace('request.', 'confirmation.target-'),
+          id: globalThis.crypto.randomUUID(),
+          key: `confirmation.target-${document.entities.find(({ id }) => id === edge.targetRef)!.key}`,
         };
         document.entities.push(parent);
         document.relationships.push({
@@ -230,16 +235,21 @@ it.each([false, true])(
     ).toMatchObject({ 'x-evidence-uri-template': path });
     for (const ref of [
       '05d382d1-d743-5da3-8985-3f8277790a2c',
-      'request.payment-balance',
+      '01000012-0000-5000-8000-000000000000',
     ]) {
       const request = projection.routes.find(
         ({ id }) => id === 'route.read.' + ref,
       )!;
       const trace = projection.routes.find(
-        ({ id }) => id === 'route.list-from-' + ref + '.confirmation.payment',
+        ({ id }) =>
+          id ===
+          'route.list-from-' + ref + '.3625d3a3-dedc-5dee-86b0-05af5d63dac2',
       )!;
       expect(links['ev:request']).toContainEqual(
-        expect.objectContaining({ href: request.path, name: ref }),
+        expect.objectContaining({
+          href: request.path,
+          name: request.entityKey,
+        }),
       );
       expect(linksFor(projection, request.id)).toMatchObject({
         'ev:confirmations': [
@@ -294,20 +304,15 @@ it('tracks routine local results and keeps cross-contract socket relations stabl
     name: 'confirmation.payment',
   });
   expect(linksFor(snapshot, confirm)[capability]).toEqual([
-    expect.objectContaining({ name: providerRef }),
+    expect.objectContaining({ name: 'confirmation.wechat-payment' }),
   ]);
 
   const renamed = {
     ...document,
     entities: document.entities.map((entity) =>
       entity.id === providerRef
-        ? { ...entity, id: 'c70bfbb5-970a-535a-a0f3-506714378ed3' }
+        ? { ...entity, key: 'confirmation.replacement' }
         : entity,
-    ),
-    relationships: document.relationships.map((edge) =>
-      edge.sourceRef === providerRef
-        ? { ...edge, sourceRef: 'c70bfbb5-970a-535a-a0f3-506714378ed3' }
-        : edge,
     ),
   };
   expect(linksFor(buildDelivery(renamed), confirm)[capability]).toEqual([
@@ -333,7 +338,7 @@ it('tracks routine local results and keeps cross-contract socket relations stabl
   ).toMatchObject([
     { name: 'confirmation.payment' },
     { name: 'confirmation.wechat-charge' },
-    { name: providerRef },
+    { name: 'confirmation.wechat-payment' },
   ]);
   for (const format of ['hal', 'hal-forms'] as const) {
     const actual = resolveRuntimeHypermedia({
@@ -342,7 +347,7 @@ it('tracks routine local results and keeps cross-contract socket relations stabl
       routeId: request,
       format,
       decideLink: (link) =>
-        link.name === providerRef
+        link.name === 'confirmation.wechat-payment'
           ? {
               available: true,
               parameters: {
@@ -357,7 +362,7 @@ it('tracks routine local results and keeps cross-contract socket relations stabl
     expect(actual._links['ev:result']).toEqual([
       {
         href: expect.stringMatching(/wechat%2F1.*paid%2F1$/),
-        name: providerRef,
+        name: 'confirmation.wechat-payment',
       },
     ]);
     expect(actual._links.curies).toEqual([EVIDENCE_CURIE]);

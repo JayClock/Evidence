@@ -57,7 +57,10 @@ function model() {
         type: 'entity',
         category: 'evidence',
         kind: 'other_evidence',
-        id: `${id}.receipt`,
+        id:
+          id === 'bank'
+            ? '073ca38f-11e4-5b94-a582-729c8cfea130'
+            : `${id}.receipt`,
         key: `${id}.receipt`,
         name: 'Receipt',
         label: '回执',
@@ -86,8 +89,13 @@ function model() {
     contextRef: 'buyer',
   });
   doc.relationships.push(
-    link('bound', 'plays_role', 'bank', 'custodian'),
-    link('placeholder', 'plays_role', 'custodian', 'buyer.socket'),
+    link('bound', 'plays_role', 'bank', 'b4dbd04b-5c0d-5298-a16b-b7f8c3b43567'),
+    link(
+      'placeholder',
+      'plays_role',
+      'b4dbd04b-5c0d-5298-a16b-b7f8c3b43567',
+      'buyer.socket',
+    ),
     link(
       'receipt',
       'plays_role',
@@ -116,9 +124,11 @@ describe('collapsed context projection', () => {
     const before = structuredClone(doc);
     const graph = createDomainGraph(doc);
     const projected = project(graph, 'bank');
-    expect(projected.placeholders.get('custodian')).toEqual([
+    expect(
+      projected.placeholders.get('b4dbd04b-5c0d-5298-a16b-b7f8c3b43567'),
+    ).toEqual([
       {
-        contextId: '43c9fe2c-cf53-5cc3-ae8d-3957647a3d98',
+        contextId: 'bank',
         label: '银行',
         requestCount: 1,
       },
@@ -151,7 +161,7 @@ describe('collapsed context projection', () => {
       key: 'bank.slip',
       name: 'Bank Slip',
       label: '水单',
-      contextRef: '43c9fe2c-cf53-5cc3-ae8d-3957647a3d98',
+      contextRef: 'bank',
     });
     doc.relationships.push(
       link(
@@ -183,7 +193,7 @@ describe('collapsed context projection', () => {
       expect(projection.graph.getEntity(id)).toMatchObject({
         category: 'role',
         kind: 'context',
-        contextRef: 'df1357d6-6fcc-5719-a86c-df9c373e0c77',
+        contextRef: 'seller',
       });
       const refs = projection.graph.outgoing('seller.request');
       expect(refs).toHaveLength(2);
@@ -242,7 +252,9 @@ describe('collapsed context projection', () => {
     const graph = createDomainGraph(doc);
     expect(project(graph, 'channel', 'rfp', 'absent').graph).toBe(graph);
     const projection = project(graph, 'buyer', 'bank', 'seller');
-    expect(projection.hiddenOwners.get('rfp')).toBe('buyer');
+    expect(
+      projection.hiddenOwners.get('db5fb09e-9249-5ca1-a1e5-9110bef369b0'),
+    ).toBe('buyer');
     const layout = computeFulfillmentLayout(
       projection.graph,
       'standard',
@@ -274,18 +286,23 @@ describe('collapsed context projection', () => {
         })),
       ).document,
     );
-    const bank = project(graph, 'ctx-escrow-settlement');
-    expect(bank.graph.outgoing('conf-equipment-delivery')).toContainEqual(
+    const bank = project(graph, '361a1a86-fd12-54ab-94b2-31aba914b6e7');
+    expect(
+      bank.graph.outgoing('51f1ebfe-e665-56b2-8099-f86eaa23bf53'),
+    ).toContainEqual(
       expect.objectContaining({
         kind: 'plays_role',
         targetRef: '96254122-7a47-55f3-988a-ea59058a9ef8',
       }),
     );
-    const core = project(graph, 'ctx-main-procurement');
-    expect(core.graph.incoming('role-collateral-voucher')).toContainEqual(
+    const core = project(graph, 'a61db0cc-296c-553a-8614-66972d4c340a');
+    expect(
+      core.graph.incoming('2948f16a-e867-5918-8953-f33479fd795e'),
+    ).toContainEqual(
       expect.objectContaining({
         kind: 'plays_role',
-        sourceRef: '__collapsed_ctx:ctx-escrow-settlement:ctx-main-procurement',
+        sourceRef:
+          '__collapsed_ctx:361a1a86-fd12-54ab-94b2-31aba914b6e7:a61db0cc-296c-553a-8614-66972d4c340a',
       }),
     );
     for (const p of [bank, core]) {

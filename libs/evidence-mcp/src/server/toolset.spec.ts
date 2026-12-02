@@ -1,4 +1,7 @@
-import { MODEL_OPERATORS } from '@evidence-poc/evidence-model-core';
+import {
+  MODEL_OPERATORS,
+  prepareCommittedTransaction,
+} from '@evidence-poc/evidence-model-core';
 import { createProcurementModel } from '@evidence-poc/evidence-model-core/testing';
 import { createModelTools } from '@evidence-poc/evidence-tools';
 import { describe, expect, it, vi } from 'vitest';
@@ -335,15 +338,13 @@ describe('createEvidenceTools', () => {
 
   it('adapts every shared model tool without replacing its schema or safety annotations', () => {
     const client = createClient();
-    const registry = createModelTools(
-      {
-        loadDocument: async () =>
-          (await client.getDomainModel({ includeRules: true })).document,
-        applyModelPatch: async () => {
-          throw new Error('not invoked');
-        },
+    const registry = createModelTools({
+      loadDocument: async () =>
+        (await client.getDomainModel({ includeRules: true })).document,
+      applyModelPatch: async () => {
+        throw new Error('not invoked');
       },
-    );
+    });
     const exposed = createEvidenceTools(client);
     for (const definition of registry) {
       const tool = exposed.find(({ name }) => name === definition.name);
@@ -418,6 +419,25 @@ describe('createEvidenceTools', () => {
 
   it('reads the model before trying to pair a missing proof', async () => {
     const { client, tool } = toolOf('split_evidence_to_pair');
+    vi.mocked(client.applyModelPatch).mockImplementationOnce(
+      async (request) => {
+        const { document } = await client.getDomainModel({
+          includeRules: true,
+        });
+        try {
+          prepareCommittedTransaction(document, request, 'mcp');
+          throw new Error('expected refusal');
+        } catch (error) {
+          return {
+            success: false,
+            error: String(error),
+            revision: 7,
+            undoable: false,
+            diagnostics: [],
+          };
+        }
+      },
+    );
     const result = await tool.run({
       evidenceRef: '326376e9-a4e1-581a-a905-cb31080d3f47',
       request: {
@@ -429,8 +449,8 @@ describe('createEvidenceTools', () => {
     });
     expect(client.getDomainModel).toHaveBeenCalledWith({ includeRules: true });
     expect(result.isError).toBe(true);
-    expect(result.text).toContain('evidence.missing');
-    expect(client.applyModelPatch).not.toHaveBeenCalled();
+    expect(result.text).toContain('326376e9-a4e1-581a-a905-cb31080d3f47');
+    expect(client.applyModelPatch).toHaveBeenCalledOnce();
   });
 
   it('forwards the domain model filter', async () => {
@@ -504,7 +524,9 @@ describe('createEvidenceTools', () => {
       success: true,
       appliedCommands: ['batch_add_evidence_stubs'],
       createdIds: ['01000006-0000-4000-8000-000000000000'],
-      createdEntities: [{ id: '01000006-0000-4000-8000-000000000000', key: 'evidence.refund' }],
+      createdEntities: [
+        { id: '01000006-0000-4000-8000-000000000000', key: 'evidence.refund' },
+      ],
       revision: 8,
       undoable: true,
       diagnostics: [],
@@ -520,24 +542,32 @@ describe('createEvidenceTools', () => {
       ],
     });
     expect(client.applyModelPatch).toHaveBeenCalledWith(
-      {
+      expect.objectContaining({
         operator: 'batch_add_evidence_stubs',
         rationale: MODEL_OPERATORS.batch_add_evidence_stubs.label,
-        patches: expect.arrayContaining([
-          expect.objectContaining({
-            op: 'add',
-            value: expect.objectContaining({
-              id: '367801a6-62a9-50b5-a9f7-104ef020d9b7',
-            }),
-          }),
-        ]),
-      },
+        patches: [{ op: 'test', path: '', value: expect.any(Object) }],
+        command: {
+          operator: 'batch_add_evidence_stubs',
+          input: {
+            evidences: [
+              {
+                key: 'evidence.refund',
+                stage: 'fulfillment',
+                name: 'Refund Confirmation',
+                label: '退款确认',
+              },
+            ],
+          },
+        },
+      }),
       expect.objectContaining({ name: 'batch_add_evidence_stubs' }),
     );
     expect(result.isError).toBeUndefined();
     expect(JSON.parse(result.text)).toMatchObject({
       createdIds: ['01000006-0000-4000-8000-000000000000'],
-      createdEntities: [{ id: '01000006-0000-4000-8000-000000000000', key: 'evidence.refund' }],
+      createdEntities: [
+        { id: '01000006-0000-4000-8000-000000000000', key: 'evidence.refund' },
+      ],
     });
   });
 
@@ -551,6 +581,25 @@ describe('createEvidenceTools', () => {
     const tool = createEvidenceTools(client).find(
       (candidate) => candidate.name === 'record_breach_outcome',
     )!;
+    vi.mocked(client.applyModelPatch).mockImplementationOnce(
+      async (request) => {
+        const { document } = await client.getDomainModel({
+          includeRules: true,
+        });
+        try {
+          prepareCommittedTransaction(document, request, 'mcp');
+          throw new Error('expected refusal');
+        } catch (error) {
+          return {
+            success: false,
+            error: String(error),
+            revision: 7,
+            undoable: false,
+            diagnostics: [],
+          };
+        }
+      },
+    );
     const result = await tool.run({
       requestRef: '7f5fc217-c7e6-5190-a8f2-e1c297f3da5a',
       condition: '根本不存在',
@@ -572,7 +621,7 @@ describe('createEvidenceTools', () => {
     });
 
     expect(result.isError).toBe(true);
-    expect(result.text).toContain('request.unknown');
-    expect(client.applyModelPatch).not.toHaveBeenCalled();
+    expect(result.text).toContain('7f5fc217-c7e6-5190-a8f2-e1c297f3da5a');
+    expect(client.applyModelPatch).toHaveBeenCalledOnce();
   });
 });

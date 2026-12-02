@@ -13,10 +13,11 @@ const model = createEmptyDomainModel({
 });
 model.entities.push({
   type: 'entity',
-  id: 'request.payment',
+  id: '186b3e07-8be8-5cea-ad93-f899c416d066',
+  key: 'request.payment',
   category: 'evidence',
   kind: 'fulfillment_request',
-  contextRef: 'context.trade',
+  contextRef: '5dd237a9-522f-5abd-aa26-5faf5610fba9',
   name: 'Payment',
   label: '支付申请',
   attributes: [
@@ -47,8 +48,8 @@ const rule: RuleAST = {
   kind: 'derivation',
   label: 'Amount',
   description: 'Amount',
-  contextRef: 'context.trade',
-  bindings: { request: { ref: 'request.payment' } },
+  contextRef: '5dd237a9-522f-5abd-aa26-5faf5610fba9',
+  bindings: { request: { ref: '186b3e07-8be8-5cea-ad93-f899c416d066' } },
   expression: 'double(request.quantity) * request.unit_price',
   resultType: 'decimal',
 };
@@ -70,7 +71,7 @@ describe('transient example oracle', () => {
       ...rule,
       kind: 'breach',
       bindings: {
-        request: { ref: 'request.payment' },
+        request: { ref: '186b3e07-8be8-5cea-ad93-f899c416d066' },
         now: { type: 'timestamp' },
       },
       expression: 'now > request.expired_at',
@@ -96,7 +97,10 @@ describe('transient example oracle', () => {
         {
           ...rule,
           bindings: {
-            requests: { ref: 'request.payment', cardinality: 'many' },
+            requests: {
+              ref: '186b3e07-8be8-5cea-ad93-f899c416d066',
+              cardinality: 'many',
+            },
           },
           expression: 'size(requests)',
           resultType: 'int',
@@ -220,7 +224,12 @@ describe('transient example oracle', () => {
       model,
       {
         ...rule,
-        bindings: { requests: { ref: 'request.payment', cardinality: 'many' } },
+        bindings: {
+          requests: {
+            ref: '186b3e07-8be8-5cea-ad93-f899c416d066',
+            cardinality: 'many',
+          },
+        },
         expression: 'requests.map(r, {"quantity": r.quantity})',
         resultType: 'list',
       },

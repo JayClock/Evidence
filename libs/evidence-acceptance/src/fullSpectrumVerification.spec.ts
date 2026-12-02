@@ -42,23 +42,23 @@ describe('full-spectrum model lifecycle acceptance', () => {
     }
     expect(
       flows.find((f) => f.flowId === 'happy-path')!.steps.at(-1)?.entityId,
-    ).toBe('conf-escrow-release');
+    ).toBe('771bdaaa-13ed-5bf4-bad4-5e4f05a713db');
     expect(
       flows.find((f) => f.flowId === 'defect-escalation')!.steps.at(-1)
         ?.entityId,
-    ).toBe('conf-escrow-freeze');
+    ).toBe('c692afc5-959d-54f3-abb7-4fbbce248213');
   });
 
   it('evaluates every CEL kind using actual scenario data and modeled capability parameters', () => {
     const model = fullSpectrumModel();
     for (const flow of resolveStoryTraces(model)) {
       const values = new Map(flow.steps.map((s) => [s.entityId, s.values]));
-      expect(values.get('doc-procurement-contract')?.penalty_daily_rate).toBe(
-        0.0005,
-      );
-      expect(values.get('doc-sgs-inspection-cert')?.iso_standard_code).toBe(
-        'ISO-10218',
-      );
+      expect(
+        values.get('c3745721-6290-50f0-9f79-e429d096c364')?.penalty_daily_rate,
+      ).toBe(0.0005);
+      expect(
+        values.get('58e3b3d7-1505-556a-b5f1-fd1b86e5d899')?.iso_standard_code,
+      ).toBe('ISO-10218');
       for (const rule of model.rules) {
         const bindings = Object.fromEntries(
           Object.entries(rule.bindings).flatMap(([alias, binding]) =>
@@ -115,20 +115,20 @@ describe('full-spectrum model lifecycle acceptance', () => {
 
   it('does not create history or lose selection when changing density, including undo and redo', () => {
     const session = createModelSession({ document: fullSpectrumModel() });
-    session.select('req-equipment-delivery');
+    session.select('71b1c7b5-ecf9-58b5-bad3-6e3593bb3f7d');
     const before = session.getDocument();
     for (const density of ['simplified', 'standard'] as const) {
       computeFulfillmentLayout(session.getGraph(), density);
       expect(session.canUndo()).toBe(false);
       expect(session.getDocument()).toBe(before);
       expect(primaryNodeIdOf(session.getSelection())).toBe(
-        'req-equipment-delivery',
+        '71b1c7b5-ecf9-58b5-bad3-6e3593bb3f7d',
       );
     }
     session.dispatch({
       operator: 'rename_entity',
       input: {
-        entityId: 'req-equipment-delivery',
+        entityId: '71b1c7b5-ecf9-58b5-bad3-6e3593bb3f7d',
         field: 'label',
         value: '经评审的交付窗口',
       },
@@ -139,11 +139,11 @@ describe('full-spectrum model lifecycle acceptance', () => {
     expect(session.redo()).toBe(true);
     expect(session.getDocument()).toEqual(changed);
     const layout = computeFulfillmentLayout(session.getGraph());
-    expect(layout.nodeById.get('req-equipment-delivery')?.entity.label).toBe(
-      '经评审的交付窗口',
-    );
+    expect(
+      layout.nodeById.get('71b1c7b5-ecf9-58b5-bad3-6e3593bb3f7d')?.entity.label,
+    ).toBe('经评审的交付窗口');
     expect(primaryNodeIdOf(session.getSelection())).toBe(
-      'req-equipment-delivery',
+      '71b1c7b5-ecf9-58b5-bad3-6e3593bb3f7d',
     );
   });
 

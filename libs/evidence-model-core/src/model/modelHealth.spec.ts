@@ -207,7 +207,9 @@ describe('8X Flow health advisories', () => {
     ];
     const findings = ids(scan(chain, edges));
     expect(findings).not.toContain('dead_end_request:request.work');
-    expect(findings).toContain('unhedged_breach_chain:request.compensation');
+    expect(findings).toContain(
+      'unhedged_breach_chain:03f0f473-b8f8-5527-a109-5596eb59911d',
+    );
     const closed = scan(
       chain,
       [
@@ -274,7 +276,7 @@ describe('8X Flow health advisories', () => {
     expect(ids(scan(entities, edges))).toEqual([
       'dead_end_request:request.work',
       'vacant_responsibility:confirmation.unbound',
-      'unbound_party_role:role.owner',
+      'unbound_party_role:ad5393f6-2fd7-5e92-a918-b24b938e4023',
       'unpaired_fulfillment_stub:confirmation.unbound',
       'missing_story_step:confirmation.unbound',
       'missing_story_step:confirmation.work',
@@ -289,7 +291,7 @@ describe('8X Flow health advisories', () => {
           edge(party.id, owner.id, { kind: 'plays_role' }),
         ]),
       ),
-    ).not.toContain('unbound_party_role:role.owner');
+    ).not.toContain('unbound_party_role:ad5393f6-2fd7-5e92-a918-b24b938e4023');
   });
 
   it('accepts a subject on a proof and flags unused things', () => {

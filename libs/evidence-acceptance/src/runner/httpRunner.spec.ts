@@ -565,6 +565,8 @@ it('follows a named HAL-FORMS result across contract-backed dependency stubs', a
   );
   if (request?.category !== 'evidence') throw new Error('Missing request');
   request.asyncAcceptance = true;
+  const ref = (entityKey: string) =>
+    model.entities.find(({ key }) => key === entityKey)!.id;
   const socket = model.relationships.find(
     ({ sourceRef, targetRef }) =>
       sourceRef === '462c8452-5d3d-53b2-a9a6-e4450c3c83f1' &&
@@ -581,8 +583,8 @@ it('follows a named HAL-FORMS result across contract-backed dependency stubs', a
       kind: 'plays_role',
       id: `relation.plays-${role}`,
       label: '扮演',
-      sourceRef: `party.${participant}`,
-      targetRef: `role.${role}`,
+      sourceRef: ref(`party.${participant}`),
+      targetRef: ref(`role.${role}`),
     });
   }
   const steps = model.stories[0]!.steps;
@@ -592,7 +594,7 @@ it('follows a named HAL-FORMS result across contract-backed dependency stubs', a
       id: 'processor-signed',
       sequence: 3,
       workObjectRef: '23a5c81c-6ae7-5832-a638-1219f271fbd6',
-      actorRef: '880c556f-172d-593f-b719-f77459c7b92b',
+      actorRef: ref('role.payer'),
       activity: '签署处理合同',
       asOf: EXAMPLE_AS_OF,
       basedOn: ['requested'],
@@ -602,7 +604,7 @@ it('follows a named HAL-FORMS result across contract-backed dependency stubs', a
       id: 'processor-requested',
       sequence: 4,
       workObjectRef: 'ed1199bb-9d5c-5e58-a186-84737014abc5',
-      actorRef: '880c556f-172d-593f-b719-f77459c7b92b',
+      actorRef: ref('role.payer'),
       activity: '发起处理',
       asOf: EXAMPLE_AS_OF,
       basedOn: ['processor-signed'],

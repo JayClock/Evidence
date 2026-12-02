@@ -175,28 +175,28 @@ it.each(['hal', 'hal-forms'] as const)(
     const { document } = await readModelDirectory(model);
     const [story] = document.stories;
     const request = document.entities.find(
-      ({ id }) => id === '186b3e07-8be8-5cea-ad93-f899c416d066',
+      ({ id }) => id === 'aff208af-3f58-5cc1-8fa6-56c6ab47c338',
     );
     if (request?.category !== 'evidence') throw new Error('Missing request');
     request.asyncAcceptance = true;
     document.relationships.find(
       ({ sourceRef, targetRef }) =>
-        sourceRef === '0d26abae-2c9c-5122-a989-fc0c6f98f345' &&
-        targetRef === '453022f2-8c60-5ac9-aec0-e31038c1d46d',
+        sourceRef === '61cc152a-7cfe-57ec-8c7c-b8e09b22707e' &&
+        targetRef === 'ed7c77a1-dbb8-5462-8851-451e6cb24b07',
     )!.sourceCardinality = { min: 0, max: 'many' };
     for (const step of story!.steps) step.sequence += 2;
     story!.steps[0]!.basedOn = ['offered'];
     for (const [id, workObjectRef, actorRef, parent] of [
       [
         'opened',
-        '453022f2-8c60-5ac9-aec0-e31038c1d46d',
-        '2a8d52bd-3a76-5cfc-add2-03ddf66ada86',
+        'ed7c77a1-dbb8-5462-8851-451e6cb24b07',
+        '986bcdc0-f51d-533f-9459-786c2c857b0b',
         undefined,
       ],
       [
         'offered',
-        '0d26abae-2c9c-5122-a989-fc0c6f98f345',
-        '7e73a427-cd5d-5a78-a3de-b2b6ca276977',
+        '61cc152a-7cfe-57ec-8c7c-b8e09b22707e',
+        '33e90670-3390-56f3-bfa9-775e1bd5086d',
         'opened',
       ],
     ] as const) {
@@ -281,13 +281,13 @@ it.each(['hal', 'hal-forms'] as const)(
     await withPaymentServer(
       'none',
       (_host, services) =>
-        verify(services.procurement, 'e0d0675e-06b3-5915-af89-0107287723fe'),
+        verify(services.procurement, '49eed369-c00a-5d32-a50b-e138642ff58b'),
       { split: true, asynchronous: true, hypermediaFormat },
     );
     await withPaymentServer(
       'none',
       (_host, services) =>
-        verify(services.procurement, 'e0d0675e-06b3-5915-af89-0107287723fe', {
+        verify(services.procurement, '49eed369-c00a-5d32-a50b-e138642ff58b', {
           'service.sourcing': services.sourcing,
         }),
       { split: true, asynchronous: true, hypermediaFormat },
@@ -298,7 +298,7 @@ it.each(['hal', 'hal-forms'] as const)(
         const sliced = await runAcceptanceSuite({
           ...options,
           targetUrl: services.sourcing,
-          scope: 'cf6547c6-f88b-5758-ae52-96ef96eaccc6',
+          scope: '7729f3f7-03ac-55fe-afff-acf04129682d',
         });
         expect(sliced.passed, JSON.stringify(sliced)).toBe(true);
         expect(sliced.steps.map(({ name }) => name)).toEqual([

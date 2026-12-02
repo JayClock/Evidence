@@ -258,9 +258,12 @@ export function orderContractContexts(
   }
 
   const entries = new Set(graph.document.manifest.entryContextRefs);
+  const byBusinessKey = (a: string, b: string) =>
+    compare(graph.getEntity(a)!.key, graph.getEntity(b)!.key);
   const ordered = stableTopologicalOrder(
     providers,
-    (a, b) => Number(entries.has(b)) - Number(entries.has(a)) || compare(a, b),
+    (a, b) =>
+      Number(entries.has(b)) - Number(entries.has(a)) || byBusinessKey(a, b),
   );
   return ordered.map((contextId) => ({
     contextId,

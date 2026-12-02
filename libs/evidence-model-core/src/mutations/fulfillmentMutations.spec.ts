@@ -84,12 +84,12 @@ describe('createFulfillmentPairMutator', () => {
     );
 
     expect(document).toEqual(snapshot);
-    expect(outcome.document.entities.map((entity) => entity.id)).toEqual(
-      expect.arrayContaining([
-        '56f272c4-3923-57fe-a3a8-63d6189daea8',
-        'f47d193f-141d-5413-adf7-cf08099cc721',
-      ]),
+    expect(outcome.document.entities).toContainEqual(outcome.result.request);
+    expect(outcome.document.entities).toContainEqual(
+      outcome.result.confirmation,
     );
+    expect(outcome.result.request.key).toBe('request.delivery');
+    expect(outcome.result.confirmation.key).toBe('confirmation.delivery');
     expect(
       outcome.document.relationships.map((relation) => relation.id),
     ).toEqual(
@@ -105,11 +105,11 @@ describe('createFulfillmentPairMutator', () => {
     });
     expect(outcome.result.rule.target).toBeUndefined();
     expect(outcome.result.reference).toMatchObject({
-      sourceRef: 'f47d193f-141d-5413-adf7-cf08099cc721',
-      targetRef: '56f272c4-3923-57fe-a3a8-63d6189daea8',
+      sourceRef: outcome.result.confirmation.id,
+      targetRef: outcome.result.request.id,
     });
     expect(outcome.result.contractReference).toMatchObject({
-      sourceRef: '56f272c4-3923-57fe-a3a8-63d6189daea8',
+      sourceRef: outcome.result.request.id,
       targetRef: 'bec92c11-2455-5e8f-a8c0-07e6e3759259',
     });
   });
@@ -121,11 +121,11 @@ describe('createFulfillmentPairMutator', () => {
         createFulfillmentPairMutator(draft, input()),
     );
     const pair = createDomainGraph(outcome.document).fulfillmentPair(
-      '56f272c4-3923-57fe-a3a8-63d6189daea8',
+      outcome.result.request.id,
     );
 
     expect(pair?.confirmations.map((item) => item.id)).toEqual([
-      'f47d193f-141d-5413-adf7-cf08099cc721',
+      outcome.result.confirmation.id,
     ]);
     expect(pair?.completionRules.map((rule) => rule.id)).toEqual([
       'rule.request.delivery-completed',
@@ -204,7 +204,7 @@ describe('createFulfillmentPairMutator', () => {
     );
   });
 
-  it('rejects identical request and confirmation ids', () => {
+  it('rejects identical request and confirmation keys', () => {
     expectCode(
       () =>
         runMutation(base(), (draft: Parameters<MutationRecipe>[0]) =>
@@ -218,11 +218,11 @@ describe('createFulfillmentPairMutator', () => {
             }),
           ),
         ),
-      'id.duplicate',
+      'key.duplicate',
     );
   });
 
-  it('rejects a pair that collides with an existing id', () => {
+  it('rejects a pair that collides with an existing key', () => {
     expectCode(
       () =>
         runMutation(base(), (draft: Parameters<MutationRecipe>[0]) =>
@@ -231,12 +231,12 @@ describe('createFulfillmentPairMutator', () => {
             input({
               request: {
                 ...input().request,
-                key: '186b3e07-8be8-5cea-ad93-f899c416d066',
+                key: 'request.payment',
               },
             }),
           ),
         ),
-      'id.duplicate',
+      'key.duplicate',
     );
   });
 

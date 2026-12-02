@@ -40,7 +40,7 @@ const context = (
 ): EntityAST => ({
   type: 'entity',
   id,
-  key: id,
+  key: fixtureKey(id),
   category: 'context',
   kind,
   name,
@@ -57,7 +57,7 @@ const role = (
 ): EntityAST => ({
   type: 'entity',
   id,
-  key: id,
+  key: fixtureKey(id),
   category: 'role',
   kind: 'party',
   name,
@@ -68,7 +68,7 @@ const role = (
 const party = (id: string, name: string, label: string): EntityAST => ({
   type: 'entity',
   id,
-  key: id,
+  key: fixtureKey(id),
   category: 'participant',
   kind: 'party',
   name,
@@ -90,7 +90,7 @@ const evidence = (
 ): EntityAST => ({
   type: 'entity',
   id,
-  key: id,
+  key: fixtureKey(id),
   category: 'evidence',
   kind,
   name,
@@ -152,6 +152,22 @@ const completion: RuleAST = {
  * Two nested Contexts, one free party pair, one Fulfillment pair with a proof,
  * a cross-Context reference and explicit responsibility fields.
  */
+const businessKeys = new Map([
+  ['35c9520e-e827-5d80-9f42-d2a4e1ad217f', 'context.product-sourcing'],
+  ['b42f9151-623d-5450-b4a0-8d9713d923bf', 'context.product-procurement'],
+  ['f1ce3090-1166-55d6-ab37-36bcecda11bd', 'context.product-catalog'],
+  ['9e7cfa2e-e7ed-5fc0-8b6a-750c12ec6634', 'role.buyer'],
+  ['d3b950a6-2c37-5e79-ab67-bf0d3bcf8f05', 'role.supplier'],
+  ['bab41fd4-d764-53a0-a8a0-5c0daca7879c', 'party.buyer-org'],
+  ['0ed8853d-b4f8-5770-ae29-f472dc7e7ef6', 'party.supplier-org'],
+  ['5f4b9e51-5c38-5657-ac39-e7af452ad0e4', 'evidence.delivery-note'],
+  ['c9cbf8ff-62f8-579e-a7cb-78fd6930cd79', 'evidence.rfp'],
+  ['4eb82518-e7e4-562a-a62b-694d6ed9f940', 'evidence.procurement-contract'],
+  ['6ac6863c-9d02-5af7-a463-9c4021c495f4', 'evidence.delivery-request'],
+  ['6b402d90-a772-5e64-a301-e5b2404b8ef3', 'evidence.delivery-confirmation'],
+]);
+const fixtureKey = (id: string) => businessKeys.get(id)!;
+
 export const createFixtureDocument = (): DomainModelDocument => ({
   manifest: {
     type: 'fm_model',
@@ -168,7 +184,7 @@ export const createFixtureDocument = (): DomainModelDocument => ({
       'Product Sourcing',
       '前期采购',
       'pre_contract',
-      ['evidence.rfp'],
+      ['c9cbf8ff-62f8-579e-a7cb-78fd6930cd79'],
       'b42f9151-623d-5450-b4a0-8d9713d923bf',
     ),
     context(
@@ -176,7 +192,7 @@ export const createFixtureDocument = (): DomainModelDocument => ({
       'Product Procurement',
       '商品采购',
       'contract',
-      ['evidence.procurement-contract'],
+      ['4eb82518-e7e4-562a-a62b-694d6ed9f940'],
     ),
     context(
       'f1ce3090-1166-55d6-ab37-36bcecda11bd',
@@ -186,7 +202,7 @@ export const createFixtureDocument = (): DomainModelDocument => ({
       ['5afa0590-beb3-53e9-a423-4578e2f61936'],
     ),
     evidence(
-      'evidence.rfp',
+      'c9cbf8ff-62f8-579e-a7cb-78fd6930cd79',
       'RFP',
       '询价单',
       'other_evidence',
@@ -194,7 +210,7 @@ export const createFixtureDocument = (): DomainModelDocument => ({
       [timestamp('occurrence', 'created_at', '创建时间', '采购方创建')],
     ),
     evidence(
-      'evidence.procurement-contract',
+      '4eb82518-e7e4-562a-a62b-694d6ed9f940',
       'Procurement Contract',
       '商品采购协议',
       'contract',
@@ -220,7 +236,7 @@ export const createFixtureDocument = (): DomainModelDocument => ({
       'b42f9151-623d-5450-b4a0-8d9713d923bf',
     ),
     evidence(
-      'evidence.delivery-request',
+      '6ac6863c-9d02-5af7-a463-9c4021c495f4',
       'Delivery Request',
       '交付请求',
       'fulfillment_request',
@@ -243,7 +259,7 @@ export const createFixtureDocument = (): DomainModelDocument => ({
       },
     ),
     evidence(
-      'evidence.delivery-confirmation',
+      '6b402d90-a772-5e64-a301-e5b2404b8ef3',
       'Delivery Confirmation',
       '交付确认',
       'fulfillment_confirmation',
@@ -311,21 +327,21 @@ export const createFixtureDocument = (): DomainModelDocument => ({
     relationship(
       'relation.confirmation-references-request',
       'references',
-      'evidence.delivery-confirmation',
-      'evidence.delivery-request',
+      '6b402d90-a772-5e64-a301-e5b2404b8ef3',
+      '6ac6863c-9d02-5af7-a463-9c4021c495f4',
       '交付确认回应交付请求',
     ),
     relationship(
       'relation.note-references-confirmation',
       'references',
       '5f4b9e51-5c38-5657-ac39-e7af452ad0e4',
-      'evidence.delivery-confirmation',
+      '6b402d90-a772-5e64-a301-e5b2404b8ef3',
       '签收单证明交付确认',
     ),
     relationship(
       'relation.request-references-product',
       'references',
-      'evidence.delivery-request',
+      '6ac6863c-9d02-5af7-a463-9c4021c495f4',
       'd1c8d619-49b7-5bbf-ab3e-c51a2d6f9182',
       '交付请求指向商品',
     ),

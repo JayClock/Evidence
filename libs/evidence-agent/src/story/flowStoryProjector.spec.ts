@@ -45,7 +45,9 @@ const confirmation = stepFixture({
 
 const modelFixture = () => {
   const model = baseModelFixture();
-  const context = model.entities.find(({ id }) => id === 'context.purchase');
+  const context = model.entities.find(
+    ({ id }) => id === 'e4da4781-12ac-5618-ac4f-252f75a69e78',
+  );
   if (context?.category !== 'context') throw new Error('Missing context');
   context.rootRefs = [contract.entityId];
   const payment = model.entities.find(isFulfillmentRequest)!;
@@ -57,6 +59,7 @@ const modelFixture = () => {
       category: 'evidence',
       kind: 'contract',
       id: contract.entityId,
+      key: 'contract.purchase',
       name: 'Procurement Agreement',
       label: contract.entityLabel,
       contextRef: context.id,
@@ -70,6 +73,7 @@ const modelFixture = () => {
       category: 'evidence',
       kind: 'fulfillment_confirmation',
       id: confirmation.entityId,
+      key: 'confirmation.payment',
       name: 'Payment Confirmation',
       label: confirmation.entityLabel,
       contextRef: context.id,

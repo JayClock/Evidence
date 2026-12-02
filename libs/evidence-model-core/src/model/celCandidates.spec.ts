@@ -161,6 +161,25 @@ describe('collectCelCandidates', () => {
   });
 });
 
+it('selects the same business key for colliding CEL aliases regardless of UUID or input order', () => {
+  const model = document();
+  const contract = model.entities.find(
+    ({ key }) => key === 'evidence.contract',
+  )!;
+  model.entities.unshift({
+    ...contract,
+    key: 'other.contract',
+    id: '01000008-0000-5000-8000-000000000000',
+  });
+  const candidates = collectCelCandidates({
+    graph: createDomainGraph(model),
+    entityRef: model.entities.find(({ key }) => key === 'evidence.request')!.id,
+  });
+  expect(candidates.filter(({ alias }) => alias === 'contract')).toMatchObject([
+    { ref: contract.id },
+  ]);
+});
+
 describe('bindingsForAliases', () => {
   it('turns picked aliases into rule bindings', () => {
     const graph = createDomainGraph(document());
@@ -187,10 +206,8 @@ describe('bindingsForAliases', () => {
 });
 
 describe('aliasFor', () => {
-  it('keeps a CEL-safe alias from the last id segment', () => {
-    expect(aliasFor('35f8cb1d-50ea-5a11-a3d0-20b967bfd12a', 'evidence')).toBe(
-      'contract',
-    );
+  it('keeps a CEL-safe alias from the last business key segment', () => {
+    expect(aliasFor('evidence.contract', 'evidence')).toBe('contract');
     expect(aliasFor('evidence.request-1', 'evidence')).toBe('request_1');
   });
 });

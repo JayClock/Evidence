@@ -71,17 +71,37 @@ describe('createRelationshipMutator', () => {
       name: 'External',
       label: '外部业务',
     });
-    for (const [kind, name, label] of [
-      ['context', 'Payment Service', '支付服务'],
-      ['evidence', 'Payment Receipt', '付款回执'],
-      ['domain', 'Price Assessment', '价格评估'],
-      ['third_party', 'Auditor', '审计员'],
+    for (const [kind, id, name, label] of [
+      [
+        'context',
+        '46b48f6f-299f-52d9-ad14-0bf3e7ad8920',
+        'Payment Service',
+        '支付服务',
+      ],
+      [
+        'evidence',
+        '6ef9a49d-4165-5160-a93a-ed633ab6861b',
+        'Payment Receipt',
+        '付款回执',
+      ],
+      [
+        'domain',
+        'c6e7bb36-c4fd-5986-ae85-8355c4dee6da',
+        'Price Assessment',
+        '价格评估',
+      ],
+      [
+        'third_party',
+        '52190296-b9b6-5036-a1cb-35c869bc98ef',
+        'Auditor',
+        '审计员',
+      ],
     ] as const) {
       document.entities.push({
         type: 'entity',
         category: 'role',
         kind,
-        id: `role.${kind.replace('_', '-')}`,
+        id,
         key: `role.${kind.replace('_', '-')}`,
         name,
         label,
@@ -96,9 +116,18 @@ describe('createRelationshipMutator', () => {
       '3c0e5263-42ec-5f9e-aeb0-40fcae87db65',
       '49cf3b57-b5d5-5982-a5a6-dda759fc3da4',
     ],
-    ['e0d0675e-06b3-5915-af89-0107287723fe', 'role.context'],
-    ['bec92c11-2455-5e8f-a8c0-07e6e3759259', 'role.evidence'],
-    ['role.context', 'role.evidence'],
+    [
+      'e0d0675e-06b3-5915-af89-0107287723fe',
+      '46b48f6f-299f-52d9-ad14-0bf3e7ad8920',
+    ],
+    [
+      'bec92c11-2455-5e8f-a8c0-07e6e3759259',
+      '6ef9a49d-4165-5160-a93a-ed633ab6861b',
+    ],
+    [
+      '46b48f6f-299f-52d9-ad14-0bf3e7ad8920',
+      '6ef9a49d-4165-5160-a93a-ed633ab6861b',
+    ],
   ])('creates a valid play from %s to %s', (sourceRef, targetRef) => {
     const document = withExternalContract();
     createRelationshipMutator(document, relation({ sourceRef, targetRef }));
@@ -106,8 +135,14 @@ describe('createRelationshipMutator', () => {
   });
 
   it.each([
-    ['3c0e5263-42ec-5f9e-aeb0-40fcae87db65', 'role.third-party'],
-    ['e4a0b7ea-fa3d-5340-a4f8-70167c8f9337', 'role.domain'],
+    [
+      '3c0e5263-42ec-5f9e-aeb0-40fcae87db65',
+      '52190296-b9b6-5036-a1cb-35c869bc98ef',
+    ],
+    [
+      'e4a0b7ea-fa3d-5340-a4f8-70167c8f9337',
+      'c6e7bb36-c4fd-5986-ae85-8355c4dee6da',
+    ],
     [
       'e4a0b7ea-fa3d-5340-a4f8-70167c8f9337',
       '60db6e9d-fb72-5844-a565-ecfdfeabe61b',
@@ -116,9 +151,18 @@ describe('createRelationshipMutator', () => {
       '3c0e5263-42ec-5f9e-aeb0-40fcae87db65',
       '8ead6d7f-c79a-5a54-ae0e-b14395796aeb',
     ],
-    ['24beecf4-e24d-5406-ad02-f2ba6cfb70b4', 'role.context'],
-    ['2da449be-a588-5bae-a003-e992e75c00de', 'role.context'],
-    ['186b3e07-8be8-5cea-ad93-f899c416d066', 'role.evidence'],
+    [
+      '24beecf4-e24d-5406-ad02-f2ba6cfb70b4',
+      '46b48f6f-299f-52d9-ad14-0bf3e7ad8920',
+    ],
+    [
+      '2da449be-a588-5bae-a003-e992e75c00de',
+      '46b48f6f-299f-52d9-ad14-0bf3e7ad8920',
+    ],
+    [
+      '186b3e07-8be8-5cea-ad93-f899c416d066',
+      '6ef9a49d-4165-5160-a93a-ed633ab6861b',
+    ],
   ])('refuses %s playing %s before insertion', (sourceRef, targetRef) => {
     const document = withExternalContract();
     expectCode(
@@ -154,7 +198,11 @@ describe('createRelationshipMutator', () => {
     );
   });
 
-  it.each(['role.context', 'role.domain', 'role.third-party'])(
+  it.each([
+    '46b48f6f-299f-52d9-ad14-0bf3e7ad8920',
+    'c6e7bb36-c4fd-5986-ae85-8355c4dee6da',
+    '52190296-b9b6-5036-a1cb-35c869bc98ef',
+  ])(
     'guards scope and cardinality before inserting a reference to %s',
     (targetRef) => {
       const document = withExternalContract();
@@ -164,7 +212,7 @@ describe('createRelationshipMutator', () => {
         category: 'evidence',
         kind: 'other_evidence',
         id: sourceRef,
-        key: sourceRef,
+        key: 'evidence.external',
         name: 'Proof',
         label: '证明',
         contextRef: '24beecf4-e24d-5406-ad02-f2ba6cfb70b4',

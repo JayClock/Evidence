@@ -15,11 +15,12 @@ const model = () => {
   const document = loadFixtureModel();
   const role = (
     id: string,
+    key: string,
     kind: RoleEntityAST['kind'],
     contextRef: string,
   ): RoleEntityAST => ({
     type: 'entity',
-  key: 'role.test',
+    key,
     category: 'role',
     id,
     kind,
@@ -28,9 +29,24 @@ const model = () => {
     label: '代理人',
   });
   document.entities.push(
-    role('role.delegate', 'third_party', 'b42f9151-623d-5450-b4a0-8d9713d923bf'),
-    role('role.foreign-delegate', 'third_party', 'c5bedf93-d5a9-597b-83b4-dd0597ac2c92'),
-    role('role.unbound', 'party', 'b42f9151-623d-5450-b4a0-8d9713d923bf'),
+    role(
+      '94b558a1-71c6-5952-a99e-bc351ff4ce78',
+      'role.delegate',
+      'third_party',
+      'b42f9151-623d-5450-b4a0-8d9713d923bf',
+    ),
+    role(
+      '01000010-0000-5000-8000-000000000000',
+      'role.foreign-delegate',
+      'third_party',
+      'c5bedf93-d5a9-597b-83b4-dd0597ac2c92',
+    ),
+    role(
+      '1f39a463-23a9-5c9c-a875-adba13196308',
+      'role.unbound',
+      'party',
+      'b42f9151-623d-5450-b4a0-8d9713d923bf',
+    ),
   );
   return document;
 };
@@ -62,7 +78,12 @@ const cases: Case[] = [
   ],
   [
     '3625d3a3-dedc-5dee-86b0-05af5d63dac2',
-    { callbackRoleRefs: ['94b558a1-71c6-5952-a99e-bc351ff4ce78', '94b558a1-71c6-5952-a99e-bc351ff4ce78'] },
+    {
+      callbackRoleRefs: [
+        '94b558a1-71c6-5952-a99e-bc351ff4ce78',
+        '94b558a1-71c6-5952-a99e-bc351ff4ce78',
+      ],
+    },
     'entity.shape',
     ['callbackRoleRefs', 1],
   ],
@@ -128,19 +149,35 @@ const cases: Case[] = [
   ],
   [
     '25cc1ca8-aa76-5b05-9b4f-cc85b10747f4',
-    { roleRefs: ['9e7cfa2e-e7ed-5fc0-8b6a-750c12ec6634', '22667a55-c54f-56d5-a518-5e0c4b24d730', '1f39a463-23a9-5c9c-a875-adba13196308'] },
+    {
+      roleRefs: [
+        '9e7cfa2e-e7ed-5fc0-8b6a-750c12ec6634',
+        '22667a55-c54f-56d5-a518-5e0c4b24d730',
+        '1f39a463-23a9-5c9c-a875-adba13196308',
+      ],
+    },
     'entity.roleRefs.count',
     ['roleRefs'],
   ],
   [
     '25cc1ca8-aa76-5b05-9b4f-cc85b10747f4',
-    { roleRefs: ['9e7cfa2e-e7ed-5fc0-8b6a-750c12ec6634', '9e7cfa2e-e7ed-5fc0-8b6a-750c12ec6634'] },
+    {
+      roleRefs: [
+        '9e7cfa2e-e7ed-5fc0-8b6a-750c12ec6634',
+        '9e7cfa2e-e7ed-5fc0-8b6a-750c12ec6634',
+      ],
+    },
     'entity.roleRefs.count',
     ['roleRefs'],
   ],
   [
     '25cc1ca8-aa76-5b05-9b4f-cc85b10747f4',
-    { roleRefs: ['9e7cfa2e-e7ed-5fc0-8b6a-750c12ec6634', '60634e6a-d225-5aea-a71b-b25b6a6e7f63'] },
+    {
+      roleRefs: [
+        '9e7cfa2e-e7ed-5fc0-8b6a-750c12ec6634',
+        '60634e6a-d225-5aea-a71b-b25b6a6e7f63',
+      ],
+    },
     'entity.roleRefs.foreign',
     ['roleRefs'],
   ],

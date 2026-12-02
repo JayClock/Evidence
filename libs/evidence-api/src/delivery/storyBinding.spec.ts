@@ -44,7 +44,8 @@ it('binds inherited calls, a breached request capture and a repeated rejection t
       steps: [
         {
           ...requested!,
-          workObjectRef: 'penalty',
+          workObjectRef: model.entities.find(({ key }) => key === 'penalty')!
+            .id,
           basedOn: [],
           pathParameters: {
             paymentId: { stepRef: 'payment#requested', jsonpath: '$.id' },
@@ -125,12 +126,12 @@ it('selects the proposal from the signing dependency and binds each call to its 
     {
       route: null,
       bindingError:
-        "role 'role.seller' cannot call route.propose.proposal.quotation",
+        "role '49cf3b57-b5d5-5982-a5a6-dda759fc3da4' cannot call route.propose.0d26abae-2c9c-5122-a989-fc0c6f98f345",
     },
     {
       route: null,
       bindingError:
-        "role 'role.inquirer' cannot call route.sign-from-proposal.quotation.contract.agreement",
+        "role '2a8d52bd-3a76-5cfc-add2-03ddf66ada86' cannot call route.sign-from-0d26abae-2c9c-5122-a989-fc0c6f98f345.99473381-f84a-57cd-a9e8-8d41c8866698",
     },
     { route: { id: 'route.sign.99473381-f84a-57cd-a9e8-8d41c8866698' } },
   ]);
@@ -156,7 +157,10 @@ it('keeps gaps for missing routes, ambiguous commands, unauthorized callers and 
   expect(main!.steps.map((s) => [s.route, s.bindingError])).toEqual([
     [null, 'requires exactly one modeled POST route'],
     [null, 'requires exactly one modeled POST route'],
-    [null, "role 'role.seller' cannot call route.confirm.confirmation.payment"],
+    [
+      null,
+      "role '49cf3b57-b5d5-5982-a5a6-dda759fc3da4' cannot call route.confirm.462c8452-5d3d-53b2-a9a6-e4450c3c83f1",
+    ],
   ]);
   expect(draft!.steps[0]).toMatchObject({
     ref: '0151f678-7d58-54de-aa51-4765f84d66f8#signed',

@@ -47,7 +47,7 @@ describe('explicit breach paths', () => {
     });
     expect(breachFlowGaps(model)).toEqual([]);
     expect(completenessGaps(model, []).join()).toContain(
-      'request.compensation: must be associated',
+      '03f0f473-b8f8-5527-a109-5596eb59911d: must be associated',
     );
     model.relationships.push({
       ...model.relationships.at(-1)!,

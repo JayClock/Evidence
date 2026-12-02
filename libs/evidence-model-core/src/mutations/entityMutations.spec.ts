@@ -585,10 +585,11 @@ describe('structural entity edits', () => {
     'keeps a %s eligible while a story uses it as a work object',
     (kind, patch) => {
       const document = base();
-      const id = `${kind}.service`;
+      const id = '01000013-0000-5000-8000-000000000000';
       createEntityMutator(document, {
         ...newThing(),
         id,
+        key: `${kind}.service`,
         kind,
         lifecycle: 'creatable',
       });
@@ -638,7 +639,9 @@ describe('deleteEntityMutator', () => {
       () => remove(ids.slice(0, 2)),
       'entity.referenced',
     );
-    expect(blocked.details).toContain("entity 'contract.procurement' roleRefs");
+    expect(blocked.details).toContain(
+      "entity 'bec92c11-2455-5e8f-a8c0-07e6e3759259' roleRefs",
+    );
     const forward = remove(ids);
     expect(
       forward.document.entities.filter((entity) => ids.includes(entity.id)),

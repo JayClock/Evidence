@@ -95,7 +95,7 @@ describe('native story acceptance projection', () => {
 
     getStep(model, '186b3e07-8be8-5cea-ad93-f899c416d066').actorRef = roleRef;
     expect(() => projectAcceptanceTests(model)).toThrow(
-      'cannot call route.request.request.payment',
+      'cannot call route.request.186b3e07-8be8-5cea-ad93-f899c416d066',
     );
   });
   it('selects and binds a compensation command from the breached request example', () => {
@@ -134,7 +134,9 @@ describe('native story acceptance projection', () => {
       sequence: 3,
       actorRef: '49cf3b57-b5d5-5982-a5a6-dda759fc3da4',
       activity: '索赔',
-      workObjectRef: '850eb9a8-774d-519a-ac8b-1cdb31028eb2',
+      workObjectRef: model.entities.find(
+        ({ key }) => key === 'request.penalty',
+      )!.id,
       asOf: '2026-04-02T10:00:00Z',
       basedOn: ['requested'],
       values: { started_at: '2026-04-02T10:00:00Z' },

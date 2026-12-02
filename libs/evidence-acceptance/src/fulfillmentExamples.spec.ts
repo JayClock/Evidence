@@ -286,12 +286,12 @@ it('signs commodity orders directly and from a quotation while keeping the total
     [
       'references',
       'bbe6000e-09f7-5523-bd9c-5882059d572f',
-      '797a9303-c00e-5ed3-a409-40b147f9393f',
+      'a9bf96aa-e093-5739-9b85-a667a2946092',
     ],
     [
       'plays_role',
       '36e49d3e-6388-5e75-81b7-79a716a9d589',
-      '797a9303-c00e-5ed3-a409-40b147f9393f',
+      'a9bf96aa-e093-5739-9b85-a667a2946092',
     ],
     [
       'references',
@@ -629,8 +629,8 @@ it('aggregates distinct outcomes per target and locks the quarter with its own r
       .map(({ targetRef }) => targetRef)
       .sort(),
   ).toEqual([
-    'fed64d3b-b48c-5e9c-8b95-7383e0981360',
     '60166131-ac92-54a2-a968-47d514c7fdd8',
+    'fed64d3b-b48c-5e9c-8b95-7383e0981360',
   ]);
   const fact = {
     ...receipt.inputs,
@@ -660,7 +660,7 @@ it('aggregates distinct outcomes per target and locks the quarter with its own r
     };
     const completed = (other: Record<string, unknown>) =>
       evaluate(
-        `rule.${target.route.entityRef}-completed`,
+        `rule.${document.entities.find(({ id }) => id === target.route.entityRef)!.key}-completed`,
         {
           goal,
           confirmed: {

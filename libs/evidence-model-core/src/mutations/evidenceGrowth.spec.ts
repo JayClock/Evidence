@@ -538,7 +538,7 @@ describe('evidence growth', () => {
           },
         },
       }),
-    ).toThrow('request.unseen');
+    ).toThrow('366bd5b0-6d8c-56cf-a473-4fbd2da5ace2');
   });
 });
 

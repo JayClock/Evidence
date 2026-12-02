@@ -37,6 +37,7 @@ export interface CompileDraftResult {
   document: DomainModelDocument;
   /** Draft id to the entity id that was written, for the review panel. */
   writtenIds: Readonly<Record<string, string>>;
+  createdEntities: readonly Pick<EntityAST, 'id' | 'key'>[];
   /** Draft ids that could not be written; each has an issue explaining why. */
   droppedIds: readonly string[];
   issues: readonly CompileIssue[];
@@ -104,7 +105,7 @@ export const compileIngestionDraft = (
   const droppedIds: string[] = [];
   const allocate = entityAllocator();
   const identities = new Map<string, ReturnType<typeof allocate>>();
-  const writtenIds: Record<string, string> = {};
+  const writtenIds: Record<string, string> = Object.create(null);
   const businessName = (entity: { id: string; name?: string; label: string }) =>
     entity.name?.trim() || entity.label;
   const register = (
@@ -820,5 +821,11 @@ export const compileIngestionDraft = (
     stories: [],
   };
 
-  return { document, writtenIds, droppedIds, issues };
+  return {
+    document,
+    writtenIds,
+    createdEntities: entities.map(({ id, key }) => ({ id, key })),
+    droppedIds,
+    issues,
+  };
 };

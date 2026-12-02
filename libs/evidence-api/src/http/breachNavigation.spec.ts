@@ -23,7 +23,9 @@ const modeledBranches = () => {
         {
           operator: 'record_breach_outcome',
           input: {
-            requestRef: model.entities.find(({ key }) => key === `request.${original}`)!.id,
+            requestRef: model.entities.find(
+              ({ key }) => key === `request.${original}`,
+            )!.id,
             condition: '未按约完成',
             outcome: {
               kind: 'compensation_pair',
@@ -52,7 +54,9 @@ const modeledBranches = () => {
       {
         operator: 'record_breach_outcome',
         input: {
-          requestRef: model.entities.find(({ key }) => key === 'request.penalty')!.id,
+          requestRef: model.entities.find(
+            ({ key }) => key === 'request.penalty',
+          )!.id,
           condition: '赔付未到账，移交法务',
           outcome: {
             kind: 'terminal_escalation',
@@ -75,6 +79,8 @@ const modeledBranches = () => {
 it('projects each confirmed branch once and records legal hand-off rather than filing a case', () => {
   const snapshot = modeledBranches();
   const { routes, affordances } = snapshot;
+  const ref = (key: string) =>
+    routes.find(({ entityKey }) => entityKey === key)!.entityRef;
   const branchFor = (ref: string) =>
     routes.find((route) => route.breachBranch?.breachedRequestRef === ref)!;
   const refund = branchFor('56f272c4-3923-57fe-a3a8-63d6189daea8');
@@ -87,22 +93,21 @@ it('projects each confirmed branch once and records legal hand-off rather than f
   expect(
     routes.filter(
       ({ entityRef, method }) =>
-        entityRef === 'f9f41bf8-f86a-5593-aeac-d8c16650fff5' &&
-        method === 'POST',
+        entityRef === ref('request.refund') && method === 'POST',
     ),
   ).toEqual([refund]);
-  const penalty = branchFor('f9f41bf8-f86a-5593-aeac-d8c16650fff5');
-  const escalation = branchFor('request.penalty');
+  const penalty = branchFor(ref('request.refund'));
+  const escalation = branchFor(ref('request.penalty'));
   for (const id of [
     refund.id,
     penalty.id,
-    'route.confirm.49b445a7-fc01-56f0-b2d6-226a311e953f',
+    `route.confirm.${ref('confirmation.refund')}`,
   ])
     expect(operationFor(snapshot, id)).toMatchObject({
       tags: ['flow:breach_compensation'],
     });
   expect(
-    operationFor(snapshot, 'route.read.f9f41bf8-f86a-5593-aeac-d8c16650fff5'),
+    operationFor(snapshot, `route.read.${ref('request.refund')}`),
   ).toMatchObject({
     tags: ['flow:queries'],
   });
@@ -114,7 +119,7 @@ it('projects each confirmed branch once and records legal hand-off rather than f
   expect(escalation).toMatchObject({
     purpose: 'escalate',
     serviceId: refund.serviceId,
-    entityRef: '1bc5264d-d2f2-5ef5-ac18-304e9ee476fc',
+    entityRef: ref('evidence.handoff'),
   });
   expect(escalation.path).toContain('/handoffs/');
   expect(escalation.path).not.toContain('/arbitration');
@@ -140,7 +145,7 @@ it('projects each confirmed branch once and records legal hand-off rather than f
       routeId === 'route.request.56f272c4-3923-57fe-a3a8-63d6189daea8',
   )!;
   expect(deliveryStep.nextPossibleSteps).toContain(
-    `step.${refund.id}.role.buyer`,
+    `step.${refund.id}.${refund.allowedPartyRoleRefs[0]}`,
   );
   expect(validateProjection(snapshot)).toEqual([]);
 });

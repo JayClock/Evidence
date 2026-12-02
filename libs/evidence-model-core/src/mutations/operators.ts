@@ -25,6 +25,7 @@ import { createRelationshipMutator } from './relationshipMutations.js';
 import {
   assertId,
   assertUniqueId,
+  modelIds,
   requireContractContext,
   requireEntity,
 } from './guards.js';
@@ -69,10 +70,14 @@ export function expandContextRoleOperator(
     `${key}.party-b`,
     `${key}.agreement`,
   ];
+  const bindingIdFor = (contextKey: string) =>
+    `${contextKey}.plays-${role.key}`;
   const allocateContextKey = () => {
     const taken = modelEntityKeys(document);
+    const ids = modelIds(document);
     let key = uniqueEntityKey('context', role.key, taken);
     while (
+      ids.has(bindingIdFor(key)) ||
       keysFor(key)
         .slice(1)
         .some((value) => taken.has(value))
@@ -87,7 +92,7 @@ export function expandContextRoleOperator(
   );
   const newContextId = context!.id;
   const roleRefs = [partyA!.id, partyB!.id];
-  const bindingId = `${contextKey}.plays-${role.key}`;
+  const bindingId = bindingIdFor(contextKey);
   assertId(bindingId);
   assertUniqueId(document, bindingId);
   createEntityMutator(document, {

@@ -13,9 +13,9 @@ import {
 
 describe('id grammar', () => {
   it.each([
-    '05d382d1-d743-5da3-8985-3f8277790a2c',
+    'request.payment',
     'b42f9151-623d-5450-b4a0-8d9713d923bf',
-    '9e7cfa2e-e7ed-5fc0-8b6a-750c12ec6634',
+    'role.buyer',
     'contract',
     'a1',
     'a.b.c-1',
@@ -39,7 +39,7 @@ describe('id grammar', () => {
   it('rejects non-string ids', () => {
     expect(isDomainId(undefined)).toBe(false);
     expect(isDomainId(42)).toBe(false);
-    expect(isDomainId({ id: '05d382d1-d743-5da3-8985-3f8277790a2c' })).toBe(false);
+    expect(isDomainId({ id: 'request.payment' })).toBe(false);
   });
 
   it.each(['confirmed_at', 'total_minor_units', 'name', 'a1_b2'])(
@@ -50,12 +50,15 @@ describe('id grammar', () => {
     },
   );
 
-  it.each(['confirmedAt', 'Confirmed_at', 'confirmedat_', '_confirmed_at', 'a.b'])(
-    'rejects %s as an attribute name',
-    (value) => {
-      expect(isAttributeName(value)).toBe(false);
-    },
-  );
+  it.each([
+    'confirmedAt',
+    'Confirmed_at',
+    'confirmedat_',
+    '_confirmed_at',
+    'a.b',
+  ])('rejects %s as an attribute name', (value) => {
+    expect(isAttributeName(value)).toBe(false);
+  });
 
   it('accepts semantic versions with prerelease metadata', () => {
     expect(isModelVersion('1.0.0')).toBe(true);
