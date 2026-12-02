@@ -5,8 +5,12 @@ description: 外部 IDE 和 CLI Agent 如何经本地 socket 访问桌面实时�
 tags: [mcp, desktop, bridge, ipc, agent, security]
 verified:
   - by: openwiki/0.9.0
-    at: 2026-11-27T13:29:03.591Z
+    at: 2026-12-02T14:37:16.944Z
 sources:
+  - id: openwiki-source-97029bfc63aaa8f0d97e713c
+    resource: repo://apps/cli/src/commands/test.ts
+  - id: openwiki-source-55138c775f581f8c989ca7dc
+    resource: repo://apps/desktop/src/main/agentRuntime.ts
   - id: openwiki-source-5d33672c45ec58cd29dce507
     resource: repo://apps/desktop/src/main/main.ts
   - id: openwiki-source-96631daa0b2c8e332a97ecb3
@@ -41,6 +45,8 @@ sources:
     resource: repo://libs/desktop/services/src/mcpSensorService.ts
   - id: openwiki-source-57110244e247dc01b14ea0b1
     resource: repo://libs/desktop/services/src/readDelivery.ts
+  - id: openwiki-source-cfb863e81258afec257b30c8
+    resource: repo://libs/evidence-acceptance/src/runner/acceptanceRunner.ts
   - id: openwiki-source-2da2689c8b8685a06790cacd
     resource: repo://libs/evidence-agent-sensors/src/sensors/sensorReport.ts
   - id: openwiki-source-761175c9daae6ba4b731889e
@@ -57,28 +63,29 @@ sources:
     resource: repo://libs/evidence-mcp/src/server/toolset.ts
   - id: openwiki-source-f3dd6cff8734842de5630223
     resource: repo://libs/evidence-tools/src/index.ts
-generated: { by: "pi", at: "2026-11-27T13:29:03.591Z" }
+generated: { by: "pi", at: "2026-12-02T14:37:16.944Z" }
 ---
 
 # MCP 工具与桌面桥
 
-`evidence-mcp` 把协议工具与传输分开：stdio 进程定义可调用的行为，桌面主进程与 `libs/desktop/services` 负责路由与服务，渲染进程持有实时 `ModelSession`。模型读取/修改面向内存；传感器与交付面向保存后的模型，不能用后者证明未保存编辑已通过检查。
+`evidence-mcp` 把协议工具与传输分开：stdio 进程定义可调用的行为，桌面主进程与 `libs/desktop/services` 负责路由与服务，渲染进程持有 `ModelSession`；主进程维护实时文档镜像并受控提交 MCP 补丁。交付基于已保存的模型；不要以交付结果证明未保存编辑已通过检查。
 
 ## 启动与工具面
 
 桌面可执行文件带 `--mcp-stdio` 时只启动 stdio 服务，不打开窗口、不读取项目存储，也不注册客户端；它仍需要另一个运行中的桌面宿主。启动失败写 stderr 并退出 1。`runEvidenceMcpStdio` 用桥客户端连接 `McpServer`，stdin 结束即结束；服务器把工具异常包装成错误结果。
 
-当前注册 **25 个工具**：13 个只读，12 个写工具。
+服务端注册只读查询及共享模型工具；只有写工具带 destructive 标记。
 
 | 所有者 | 工具 |
 | --- | --- |
-| 渲染会话 | `get_app_state`、`get_domain_model`、`get_selected_entity`、`apply_model_patch` |
+| 渲染会话 | `get_app_state`、`get_domain_model`、`get_selected_entity`（ACP 的模型与选区读取优先使用宿主镜像） |
+| 主进程写事务 | `apply_model_patch` 与共享领域写算子 |
 | 主进程/services 传感器 | `get_key_data_audit`、`run_stage_gate` |
 | 主进程/services 交付服务 | `get_delivery_topology`、`export_openapi_contract` |
 | 截图协作 | `get_canvas_screenshot` |
 | 共享领域工具 | 建模原型、Context 关系、健康检查、What-If，以及凭证、配对、责任和例外处理算子 |
 
-通用补丁工具和领域工具由 `evidence-tools` 的统一 registry 提供，Pi 和 MCP 共用 schema、描述与执行路径；其中写工具标为非幂等（idempotentHint=false），并标为 `readOnlyHint: false`、`destructiveHint: true`。所有工具先用实际 Zod schema 解析输入，未知字段或畸形参数不会进入模型访问。未知方法返回 `UNSUPPORTED_METHOD`。验收来自实体 `examples[].test`：用 `evidence export --tests` 导出 Bruno 集合，再以 `evidence test` 对真实后端执行，而不是在 MCP 中回放。
+通用补丁工具和领域工具由 `evidence-tools` 的统一 registry 提供，Pi 和 MCP 共用 schema、描述与执行路径；其中写工具标为非幂等（idempotentHint=false），并标为 `readOnlyHint: false`、`destructiveHint: true`。所有工具先用实际 Zod schema 解析输入，未知字段或畸形参数不会进入模型访问。未知方法返回 `UNSUPPORTED_METHOD`。验收来自领域 Story：`evidence export --tests` 生成 HTTP manifest（可附 Bruno 调试集合），`evidence test` 用 Node 对真实后端执行；MCP 不回放验收。
 
 `SERVER_INSTRUCTIONS` 要求先读应用状态、再读选区或模型；先铺设凭证并澄清来源，在有真实请求和确认时配对，在合约内确定归属；假设只做模拟，确定的补偿才建模。其他变更走 `{ rationale, patches }`，禁止直接写 `.evidence/model`。位置索引编辑应先 `test` 预期对象 ID，避免过期快照改错对象；改后复查台账和阶段门禁。
 
@@ -88,7 +95,7 @@ generated: { by: "pi", at: "2026-11-27T13:29:03.591Z" }
 
 共享 registry 通过宿主端口先 `getDomainModel({ includeRules: true })`，在本地用 `createModelPatch` 运行 guarded draft mutator，再把生成的标准 JSON Patch 交给 `applyModelPatch`；算子拒绝时不发送任何写入。
 
-渲染端解析 `ModelPatchRequestSchema`，调用一次 `session.applyPatchBatch(patches, label)`，整批成功只形成一个撤销步骤；中途 `test`、路径或结构检查失败则不提交。随后执行 `session.validate()`：严格 FM 诊断会返回 blocking diagnostics，但默认的渐进式会话不会因此回滚已接受的补丁。失败结果保留原 revision，成功只有文档引用真正改变才递增 revision；桥读取当前 session，连续调用不必等待 React 重渲染。
+主进程在批准后以镜像 revision 为前置条件，准备并提交整个补丁；过期、取消、只读或补丁校验失败不提交。有效变更产生一个 revision 和 `PatchTransaction`，发给 renderer 纳入撤销历史。严格 FM 诊断不撤回事务。ACP 写调用消费与工具输入匹配的一次批准；外部 CLI 未先请求权限时，宿主会补做授权。
 
 参见 `apps/desktop/src/renderer/state/useMcpBridge.ts` 与[模型会话](../model/commands-and-session.md)。
 
@@ -96,13 +103,13 @@ generated: { by: "pi", at: "2026-11-27T13:29:03.591Z" }
 
 端点取 Electron `userData` 路径的短哈希：Unix 临时目录中的 `evidence-mcp-<digest>.sock`，Windows 为命名管道。隔离以 userData 为准，不应把它理解为网络身份认证。
 
-Unix 启动前清理旧 socket，监听后收紧权限到 `0600`，关闭后删除；命名管道跳过文件处理。每条连接一问一答，换行分隔 JSON、用请求 ID 关联，消息上限 64 MiB。解析失败、缺 ID、超限和 socket 错误都返回结构化失败。没有 token、没有 TCP 端口：同一 OS 用户的其他进程仍可连接。
+Unix 启动前清理旧 socket，监听后收紧权限到 `0600`，关闭后删除；命名管道跳过文件处理。每条连接一问一答，换行分隔 JSON、用请求 ID 关联，消息上限 64 MiB。解析失败、缺 ID、超限和 socket 错误都返回结构化失败。不监听 TCP；普通本地 MCP 客户端无需会话令牌。ACP 携带的会话令牌绑定所属窗口，过期或目标窗口不可用时拒绝，不回落到其他窗口。
 
-客户端每次调用新建 socket，10 秒超时；主进程为 renderer 调用分配 UUID、维护 pending map，15 秒超时。因此无响应通常先在客户端表现为 `RENDERER_UNAVAILABLE`，不会误作空模型。
+客户端每次调用新建 socket，普通调用默认 10 秒超时，带会话令牌的调用默认 90 秒；主进程的 renderer 请求另有 15 秒超时及 UUID 关联。普通客户端可先返回 `RENDERER_UNAVAILABLE`；ACP 有更长的时间等待用户批准。
 
 ## 路由与已保存结果
 
-`createMcpRequestHandler`（位于 `libs/desktop/services`）将实时会话方法转发 renderer。传感器和交付先用 `get_app_state` 查询 active project root；没有项目就抛 `NO_ACTIVE_PROJECT`。MCP 选择的是 `listEditorWindows()` 返回的首个窗口（Map 插入顺序），不是当前焦点窗口；截图测量和模型访问共用这个 WebContents。
+`createMcpRequestHandler`（位于 `libs/desktop/services`）把未被宿主镜像处理的会话查询转发给 renderer，把补丁转给主进程写入端口。fallback 传感器和交付用 `get_app_state` 查询项目根；没有项目就抛 `NO_ACTIVE_PROJECT`。无会话令牌的 MCP 请求选择 `listEditorWindows()` 的第一个窗口，而不是当前焦点窗口。
 
 - 传感器服务按 root 缓存；无法读取时台账为 `producedBy: unavailable`，门禁为 `passed: false`、退出码 1，不能显示空绿灯。MCP 台账的 `derived` 当前固定为空，不能代表完整派生明细。
 - 交付服务复用 `readDelivery`（`loadModel` + `buildProjection`），统计各服务路由，返回 routePrefixes、精确 routes、OpenAPI、pathCount 和 limitations。读取或投影失败传播为工具错误，而不是部分契约。
@@ -126,7 +133,7 @@ renderer 测量可见画布或目标节点裁剪矩形；无布局/节点在屏�
 | bridge 启动失败 | stderr 记录，桌面继续但没有 MCP |
 | 模型/门禁不可用 | 显式 unavailable 或失败 |
 
-`libs/evidence-mcp/src/bridge/bridge.spec.ts` 覆盖真实 socket 往返、0600、超时和端点复用；`toolset.spec.ts` 覆盖输入先验拒绝、25 个工具及其中十二个写工具、PNG、算子提交与拒绝。`libs/desktop/services` 的 `mcpBridgeRuntime.spec.ts` 验证调用计数、renderer 错误、截图恢复和无窗口；`mcpRequestHandler.spec.ts` 验证路由、active root、空截图、未知方法和计数。传感器、交付及客户端注册各有独立测试。
+`libs/evidence-mcp/src/bridge/bridge.spec.ts` 覆盖真实 socket 往返、0600、超时和端点复用；`toolset.spec.ts` 覆盖畸形输入拒绝、共享工具及写标记、PNG、算子提交与拒绝。`libs/desktop/services` 的 `mcpBridgeRuntime.spec.ts` 验证调用计数、renderer 错误、截图恢复和无窗口；`mcpRequestHandler.spec.ts` 验证路由、active root、空截图、未知方法和计数。传感器、交付及客户端注册各有独立测试。
 
 ## 相关页面
 

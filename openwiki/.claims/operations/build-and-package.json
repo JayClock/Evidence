@@ -1,18 +1,18 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:3c0ed05e91e8f37765dd9693f437352d01cb610c8023367a6f23b01eaefeea5d",
+  "pageVersion": "sha256:ec4c138f61b9194cea4ef329c6248a89799e8838c23e13ebd9cbf09f80039b01",
   "claims": [
     {
       "id": "claim_567a05d269c14d5e97a102d43a9b3bcf",
-      "statement": "工作区工具链为 Node/pnpm；pnpm install 安装固定 Bruno CLI，API 比较及测试另需显式 api:setup 安装原生 oasdiff。",
+      "statement": "Node/pnpm 为唯一框架工具链；验收用原生 HTTP，API 比较和相应测试单独准备 pin 的 oasdiff。",
       "evidence": [
         {
-          "resource": "repo://ENVIRONMENT.md",
-          "version": "repo-file-v1:sha256:958191ae932f93cd455a2eb06391dad16f42e2273b8408e51aba7f845c6acf07"
+          "resource": "repo://ENVIRONMENT.md#L1-L25",
+          "version": "repo-lines-v1:sha256:c3ce49a920dee2e37980aafa37278c416525c279e429d8e83cd4cc82f6c6b48b:eyJzZWxlY3RlZExpbmVDb3VudCI6MjUsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijg0YTM0YjQ4MjUwODI1MDhjM2YzYmRhNzM1MmZjMTBjYTBiNzRmMjk3ZWE3MjgzNWUyYWU5YjI2ZTY0NDkwYjciLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImIyMWMxY2I3YWM5Y2M5ODRiZTgxODVkMmVlYWZlNzZkOGFkOGRiNTY5NjVkMDk0YWRkZWZiYjlhZmIzNThkNDkiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjowLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImQxYjc5ZDAyMjBlN2FiNDJjYzk0NDdhZmY0MTM5NDRmZjg2MWEyM2Y1NDJjNDJjNmRiZDgzN2I2YTEyYjdiOWEifQ"
         },
         {
-          "resource": "repo://libs/evidence-acceptance/package.json",
-          "version": "repo-file-v1:sha256:b8320a3654e7f9d80e389ba31def30f6a912824c7d04d623d9b8489761f5e2f7"
+          "resource": "repo://ENVIRONMENT.md#L65-L90",
+          "version": "repo-lines-v1:sha256:f80e5be50213e91018821f3b4dfa88674ae929e6535c5cb6db028dc7c68688bf:eyJzZWxlY3RlZExpbmVDb3VudCI6MjYsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQ3YzA2YzU2MWQ1YzMyNzM0MzY4NTI2OGE0NmIzMzkxZjM5OThlZWU4OTBkMmJlNTFmMGQyMWNjNGE1M2FlNmQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjliNzYzMGI2OGVkMGU0YmIyN2JmMmYyZjQ4NjM4ZTk2NTYzMjU0OTllM2M4MGJmNjU0ZTgyYWU4YTBkMTM1ZGMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjJlODE4Y2RkZmQzMzUzZDJkMGI3MTU2ODgwNTUzOTMzNGMyNWE0YTg2NDdjYTU5NDk0ZWFhNGMxN2JlNjU3ZTIiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjBiNWMzZDVlODVjOWIyOWU2OGE0NWJjOWEyMGU5N2U5YWZlNTk0MWU4MWJkYTZkNGJkNzIyODEyZjhhYzg2NGQifQ"
         }
       ]
     },
@@ -22,7 +22,7 @@
       "evidence": [
         {
           "resource": "repo://pnpm-workspace.yaml",
-          "version": "repo-file-v1:sha256:4d013ba818fcaeddb3c991f66061ba5c4c1ee198dd792444ea120dc1e4ae5bc3"
+          "version": "repo-file-v1:sha256:5c94e8a224a9610ae31ef12b985576a1b5ea95d5bbc04657dc022be91b26f5f0"
         }
       ]
     },
@@ -42,7 +42,7 @@
       "evidence": [
         {
           "resource": "repo://libs/evidence-model-core/package.json",
-          "version": "repo-file-v1:sha256:475792a753e2df22951d854601c8bcda0c24921d8ae1637415e3127b2fe08cfd"
+          "version": "repo-file-v1:sha256:31784f38e010779282aa05bcf9fb7bff0339f74266f529448b714f59f7d80675"
         },
         {
           "resource": "repo://tsconfig.base.json",
@@ -56,7 +56,7 @@
       "evidence": [
         {
           "resource": "repo://apps/desktop/vitest.config.mts",
-          "version": "repo-file-v1:sha256:9ef7099f8d73124acc5ccd82ede873d034a7700d7f0ce432e17f57510d9dd00e"
+          "version": "repo-file-v1:sha256:ffea6f7fa24dfa2759f22dd053616919bee4c7e061c7f22135ea8c2adf727c94"
         },
         {
           "resource": "repo://libs/evidence-model-core/vitest.config.mts",
@@ -74,7 +74,7 @@
       "evidence": [
         {
           "resource": "repo://eslint.config.mjs",
-          "version": "repo-file-v1:sha256:042980a9908b852c07d867288208bc929b5901d2be4eb093529bcffcf39376c9"
+          "version": "repo-file-v1:sha256:c5b9ab25bc23b0380a99f478ffb73910fc474bf5cf8cc7b4e8042d1f4d4a38d6"
         }
       ]
     },
@@ -90,11 +90,11 @@
     },
     {
       "id": "claim_66e690a6fe8143baaf7529a4b3aea689",
-      "statement": "Forge packages with asar enabled, Vite entries for main, preload and the main_window renderer, Squirrel/ZIP/RPM/DEB makers, and macOS signing/notarization only when APPLE_ID is set.",
+      "statement": "Forge 使用 asar、main/headless/preload/renderer 入口和 Squirrel/ZIP/RPM/DEB；APPLE_ID 启用 macOS 签名和 notarize。",
       "evidence": [
         {
           "resource": "repo://apps/desktop/forge.config.mjs",
-          "version": "repo-file-v1:sha256:70437df91a41a5320fa00f28325baecbd63c9c3878de0b0cc72fdd164fbbea4e"
+          "version": "repo-file-v1:sha256:8d37cc85f475f0a2b594da113cb9246ac2294a5538aa01327ccc0e074581ede7"
         }
       ]
     },
@@ -128,11 +128,11 @@
       "evidence": [
         {
           "resource": "repo://package.json",
-          "version": "repo-file-v1:sha256:8e27e6991e9b87d3a10bb0b56103966a3d60a554c8a1002c4722da7b09ec4a6c"
+          "version": "repo-file-v1:sha256:20ceae52718af78507df7417d004c1e1a2678cdd774041716ec9d66b1daca99e"
         },
         {
           "resource": "repo://pnpm-workspace.yaml",
-          "version": "repo-file-v1:sha256:4d013ba818fcaeddb3c991f66061ba5c4c1ee198dd792444ea120dc1e4ae5bc3"
+          "version": "repo-file-v1:sha256:5c94e8a224a9610ae31ef12b985576a1b5ea95d5bbc04657dc022be91b26f5f0"
         }
       ]
     },
@@ -146,7 +146,7 @@
         },
         {
           "resource": "repo://docs/workspace-layout.md",
-          "version": "repo-file-v1:sha256:f68bd16841d07cc7f054d3fa54d7957e92e725f181290353122010be8816514a"
+          "version": "repo-file-v1:sha256:2ce050ac505b32e8c12365e978a72bb5fb2a8e351b2c95ded84dc668b8555d04"
         }
       ]
     },
@@ -160,11 +160,11 @@
         },
         {
           "resource": "repo://eslint.config.mjs",
-          "version": "repo-file-v1:sha256:042980a9908b852c07d867288208bc929b5901d2be4eb093529bcffcf39376c9"
+          "version": "repo-file-v1:sha256:c5b9ab25bc23b0380a99f478ffb73910fc474bf5cf8cc7b4e8042d1f4d4a38d6"
         },
         {
           "resource": "repo://libs/evidence-agent/package.json",
-          "version": "repo-file-v1:sha256:dfed7046a0b01cadf8606d9ef0bb7f06b23d7cfa2a7acbb43b4b6d78784097df"
+          "version": "repo-file-v1:sha256:4cb552e72376b78309458b0c4ea265f3fd1650567297ccc20e24cdd309839c6d"
         }
       ]
     },
@@ -174,7 +174,7 @@
       "evidence": [
         {
           "resource": "repo://docs/workspace-layout.md",
-          "version": "repo-file-v1:sha256:f68bd16841d07cc7f054d3fa54d7957e92e725f181290353122010be8816514a"
+          "version": "repo-file-v1:sha256:2ce050ac505b32e8c12365e978a72bb5fb2a8e351b2c95ded84dc668b8555d04"
         },
         {
           "resource": "repo://libs/evidence-api/eslint.config.mjs",
@@ -204,11 +204,11 @@
     },
     {
       "id": "claim_7fe3832f553e4c3e92c53a1d0bb10889",
-      "statement": "Forge asar=true，使用 main/preload/main_window Vite entry；签名/notarize 仅 APPLE_ID 存在启用，Squirrel/ZIP/RPM/DEB makers，无旧 workbench extraResource。",
+      "statement": "Forge postPackage 校验 asar 中应用/无窗口入口、starter 模板与 libavoid WASM 内容。",
       "evidence": [
         {
-          "resource": "repo://apps/desktop/forge.config.mjs",
-          "version": "repo-file-v1:sha256:70437df91a41a5320fa00f28325baecbd63c9c3878de0b0cc72fdd164fbbea4e"
+          "resource": "repo://apps/desktop/forge.config.mjs#L35-L75",
+          "version": "repo-lines-v1:sha256:2f8faf0b9d377facc3343178480fe833f0375192204eb2b066b5b272215da24a:eyJzZWxlY3RlZExpbmVDb3VudCI6NDEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjM5OTdhM2M0MTUwMTAyYTdkYTk4ZDg0NmQyNTQ3YzQzNDZiMTFhMjMyNzkxY2IzYTY2Njk5OGZlZjA3M2U4YmIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjU1YjU1ZTY5N2ViNDY1NGNlODFlYTE1OWE5Y2E2MjI0YjhlOWVlNjg4NGVkYTJjY2Q3MDk1NzE5NjU3NzIwYWYiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjIzYmFmODk0MWNhYTBkZGMxYzMxMzMwYWNiYTk2ZWRmZGM5MjBjZDE5MjU1MDhkZjYwYmM1MDBmMjQ1YWVmMmEiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImY2ZDdhMjg4YWI0ZjE5MzE4ZmY4MmZmNzE1NzQ1YjY1MmM5ZWRhMTY5NDdlNmVmOGVmZDZhNGZmNDU1MTc0OTcifQ"
         }
       ]
     },
@@ -236,7 +236,7 @@
         },
         {
           "resource": "repo://package.json",
-          "version": "repo-file-v1:sha256:8e27e6991e9b87d3a10bb0b56103966a3d60a554c8a1002c4722da7b09ec4a6c"
+          "version": "repo-file-v1:sha256:20ceae52718af78507df7417d004c1e1a2678cdd774041716ec9d66b1daca99e"
         }
       ]
     },
@@ -250,7 +250,7 @@
         },
         {
           "resource": "repo://tools/eslint/browser-platform.mjs",
-          "version": "repo-file-v1:sha256:1609f1f42274f78cf855cf94351541b1bc9d2cbf3ee38c6738e36869d299ac7f"
+          "version": "repo-file-v1:sha256:e222f999d418d87a58fe07457e42b4ca666c204abe39c54a51cda2467a53f9fb"
         }
       ]
     },
@@ -266,21 +266,21 @@
     },
     {
       "id": "claim_3a7bc94101324d1b902dcdd7db624d7e",
-      "statement": "boundaries:drill 植入七种禁止 import 并执行 uncached lint/核对消息，finally 清 probe，覆盖 projection/acceptance、browser runtime/builtin、tools/SDK 与 scope 反向边。",
+      "statement": "boundaries:drill 逐个植入违规导入、写入 API 或 UI 用法，运行 uncached lint 并检查指定错误，最后清 probe。",
       "evidence": [
         {
           "resource": "repo://tools/workspace-rules/boundary-drill.mjs",
-          "version": "repo-file-v1:sha256:44636012da3674946ad8327e86b365afb203654413d6503e2ca2a9df418f0907"
+          "version": "repo-file-v1:sha256:f54d6dee7a38f3b18074c51c7a37c7af29e386d6912a897bd2fe646b72445d98"
         }
       ]
     },
     {
       "id": "claim_f81a981b7cd042da8cdb894cc1fe3f61",
-      "statement": "CI 用 Node 22 冻结安装并查验工作区 Bruno CLI，显式准备 oasdiff 与独立 Fastify，再运行原生测试、边界验证、lint/typecheck/test、CLI 检查、示例只读核验和桌面构建。",
+      "statement": "CI 使用 Node 22 冻结依赖安装，在独立 job 执行架构边界、lint/typecheck、显式 oasdiff setup 后的测试、示例校验和桌面打包。",
       "evidence": [
         {
           "resource": "repo://.github/workflows/ci.yml",
-          "version": "repo-file-v1:sha256:3c6460388d810d40ec85ae619b919bc7d73e7458b32e4a84b190efe0bee3cf8f"
+          "version": "repo-file-v1:sha256:fd56298b5c7290a2ad6caec74d17c22a1fddaa17e1a2d59dbef40fa081845bd0"
         }
       ]
     },
@@ -304,13 +304,13 @@
         },
         {
           "resource": "repo://AGENTS.md",
-          "version": "repo-file-v1:sha256:285207093780af1f6bd8b1971f24af26774959c5097cc48d0c4654b9da4450c2"
+          "version": "repo-file-v1:sha256:88f839da8deaf8d4ca90da8211e12c9198ee57c819ddcbc0735f9484e9224b45"
         }
       ]
     }
   ],
   "verification": {
     "by": "openwiki/0.9.0",
-    "at": "2026-11-27T13:29:03.591Z"
+    "at": "2026-12-02T14:10:14.441Z"
   }
 }

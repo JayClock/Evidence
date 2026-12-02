@@ -5,22 +5,24 @@ description: 编辑器如何通过左侧导轨切换台账、打开诊断与对�
 tags: [desktop, workspace, ledger, delivery, shortcuts]
 verified:
   - by: openwiki/0.9.0
-    at: 2026-11-27T13:29:03.591Z
+    at: 2026-12-02T14:10:14.441Z
 sources:
+  - id: openwiki-source-50653d85dd136bcea03c759a
+    resource: repo://apps/desktop/README.md
   - id: openwiki-source-2ff5ad29deef1166ab3731d6
     resource: repo://apps/desktop/src/renderer/components/canvas/CanvasFloatingHud.tsx
-  - id: openwiki-source-c6160e86e9fe73aae407ea29
-    resource: repo://apps/desktop/src/renderer/components/command/CommandPalette.tsx
   - id: openwiki-source-29f60f1a4fe3d6d3c2e49178
     resource: repo://apps/desktop/src/renderer/components/layout/ActivityRail.tsx
+  - id: openwiki-source-8e48283f038c8d59905f24b7
+    resource: repo://apps/desktop/src/renderer/screens/editor/useCanvasNavigation.ts
+  - id: openwiki-source-119225238141237a7ade4a1f
+    resource: repo://apps/desktop/src/renderer/screens/editor/useEditorModeling.ts
   - id: openwiki-source-74158507676a0014907d29c4
     resource: repo://apps/desktop/src/renderer/screens/EditorScreen.spec.tsx
   - id: openwiki-source-9459ee1a8fc917f2d94619ce
     resource: repo://apps/desktop/src/renderer/screens/EditorScreen.tsx
   - id: openwiki-source-febf1dc4c40bace9f81ae6c9
     resource: repo://apps/desktop/src/renderer/state/commandRegistry.ts
-  - id: openwiki-source-d4fc84c37b0edfd16ffd121b
-    resource: repo://apps/desktop/src/renderer/state/useCommandRegistry.ts
   - id: openwiki-source-bb6258935fdbbe2efa81dede
     resource: repo://apps/desktop/src/renderer/state/useEditorShortcuts.spec.tsx
   - id: openwiki-source-e4eff0404180d86ccc5c9300
@@ -29,54 +31,31 @@ sources:
     resource: repo://apps/desktop/src/renderer/state/useWorkspaceLayoutState.ts
   - id: openwiki-source-cd0c9b3dd84e3af20289b703
     resource: repo://apps/desktop/src/renderer/state/useWorkspaceViewMode.ts
-  - id: openwiki-source-294ae639434a4e29c9572cbc
-    resource: repo://libs/desktop/feature-inspector/src/inspector/KeyDataLedgerSheet.tsx
   - id: openwiki-source-329e2fdd1b963b693d975c9a
     resource: repo://libs/desktop/feature-inspector/src/RightInspector.tsx
   - id: openwiki-source-42551ef7554748ac06244f9a
     resource: repo://libs/desktop/feature-ledger/src/useEntityLedger.ts
   - id: openwiki-source-245f4a200cbde2a0d89ec4b6
     resource: repo://libs/desktop/feature-story/src/state/useStoryPlayback.ts
-generated: { by: "pi", at: "2026-11-27T13:29:03.591Z" }
+generated: { by: "pi", at: "2026-12-02T14:10:14.441Z" }
 ---
 
 # 工作区、台账与交付
 
-`EditorWorkspace` 组合顶部栏、放映工具栏、左侧活动导轨、可调整宽度的中央工作区与右侧检查器、底部状态栏。界面的展开、布局和阅读模式不写入模型，也不进入撤销历史。
+EditorWorkspace 把画布或总台账放在中央，右侧为可折叠检查器或剧情详情；状态栏显示持久化与诊断。宽度通过 react-resizable-panels 保存。选择对象、切换视图和播放不写入模型。
 
-## 左侧三个入口
+## 业务模式与工程模式
 
-| 快捷键 | 入口 | 行为 |
-| --- | --- | --- |
-| Mod+1 | 实体表 | 在中央区域切换表格与画布；返回时恢复上次图形布局。 |
-| Mod+2 | 门禁与诊断 | 展开或关闭底部问题面板，按严重性筛选并定位目标。 |
-| Mod+4 | 对象目录 | 展示模型对象，可定位并从目录打开全局 Storming。 |
+默认以业务对象和业务关系为主。页眉 Dev Mode（Shift+D）加入工程图层、服务边界、接口和诊断信息，切换跨窗口保留。Mod+1 打开总台账；导轨 Mod+2/3/4 分别对应问题、业务流和对象目录，问题区受工程模式约束。总台账与画布共用会话，支持过滤和搜索；Dev Mode 加入 ID、路由和规则等列，CSV 只导出查询结果。台账定位返回画布；问题定位可选择属性或移动到 Context/关系。
 
-诊断徽标汇总阻塞和警告。AI 建模不再占独立抽屉；全局 Storming 铺设凭证，卡片原位 Inquiry 追溯来源、模拟 What-If 并在确认后继续建模；右侧检查器只检查所选对象。
+## 业务流与 What-If
 
-## 画布、台账与对象定位
+业务流可选整条路径或按步骤播放；右侧切换剧情演进和节点详情。用户拖动可接管镜头，随后恢复跟随。台账暂停播放，返回恢复选中的步骤。What-If 在当前履约请求上查看到期、凭证与 CEL 检查，属于模型推演而不是 HTTP 验收。继续与 AI 探讨沿用该步骤的焦点和分叉位置，批准后的草稿在同一线程审查。
 
-默认画布模式为业务旅程，Alt+1 和 Alt+2 切换旅程与拓扑。浮动工具条管理缩放、适配、卡片密度、网格、小地图和选区；创建入口独立。中央区域和检查器宽度由 `react-resizable-panels` 保存，检查器可折叠。检查器字段台账 Sheet 是编辑入口；中央实体表投影同一会话，只读、可筛选，CSV 导出仅包含当前筛选结果。
+## 交付与命令
 
-台账的定位动作切回画布并聚焦对应节点。问题面板的定位还可指定实体属性或图中的上下文、关系；编辑器负责协调选区、范围过滤和画布定位。顶部放映工具栏支持业务流播放及按需打开的剧情详情。
+工程模式的交付中心以领域资源和交易流程组织操作，支持查看接口与差异和复制 OpenAPI。预览不写盘；独立工作流处理保存产物和人工发布。工程诊断不复用过期的画布结果。Mod+K 搜命令和对象，Mod+I 或 Mod+反斜杠折叠检查器；工程模式下 Alt+L 打开所选对象的字段台账。已消费的键不重复处理；Esc 先关活动 AI 面板，再清流程焦点或选区。待审轮用 Mod+Enter 保留或 Mod+Backspace 撤回，待授权时优先处理授权。
 
-## 交付与诊断
+验证可从 ActivityRail、useWorkspaceLayoutState 和 EditorScreen 集成测试入手。
 
-Alt+D 或命令面板打开全窗交付 Hub。默认展示可写出的产物文件；契约全览和增量视图展示当前内存快照与项目打开时基线的交付投影和 API 差异；过期的预览不能导出，草稿导出不等于发布批准。底部问题面板也可通过 Alt+X 或状态栏打开。画布不会把上一修订的诊断标到当前模型对象上。
-
-## 命令与按键归属
-
-Mod 在 macOS 为 ⌘，处理程序也接受 Ctrl。Mod+Shift+K 打开命令面板，Mod+K 打开画布 Storming，Mod+I 或 Mod+反斜杠折叠或恢复右侧检查器。画布支持 Mod+0 重设缩放、Shift+1 适配模型、Shift+2 聚焦当前选区。
-
-已处理的按键不会重复派发；导轨快捷键不抢输入框焦点。字段台账消费 Escape，不清选区。编辑器先处理已打开的 Storming，再处理待审补丁的 Escape；Mod+Enter 接受补丁但不抢文本输入。其余 Escape 可退出放映或清理选区。命令面板复用同一组操作处理程序，在执行前关闭，避免对话框相互抢焦点。
-
-## 验证入口
-
-`ActivityRail.spec.tsx` 固定三个入口及顺序，`useWorkspaceLayoutState.spec.ts` 验证快捷键、目录、诊断和交付状态。`EditorScreen.spec.tsx` 联测实体表定位和 CSV、诊断、画布 Storming、卡片 Inquiry、放映和补丁复核。
-
-## 相关页面
-
-- [渲染会话、异步布局与实时同步](./renderer-state.md)
-- [业务泳道画布与属性检查器](./canvas-and-inspector.md)
-- [交付路由、快照与契约差异](../contracts/delivery-routes-and-diff.md)
-- [资料摄取与补丁审查](./ingestion-and-patch-review.md)
+相关：[画布](./canvas-and-inspector.md) · [渲染会话](./renderer-state.md) · [交付路由](../contracts/delivery-routes-and-diff.md) · [对话内审查](./ingestion-and-patch-review.md)

@@ -1,11 +1,11 @@
 ---
 type: contract
 title: API 聚合根契约与 HAL 投影
-description: 模型与可选 overlay 如何投影 draft API snapshot、OpenAPI 3.1、服务与超媒体，以及内联 examples 如何编译成标准 HTTP 验收。
+description: 从 FM v8 模型和可选覆盖生成 OpenAPI 3.1、稳定业务 URI、strict HAL/HAL-FORMS、服务拓扑与限制。
 tags: [api, projection, openapi, overlay, diagnostics, cli, contract]
 verified:
   - by: openwiki/0.9.0
-    at: 2026-11-27T13:29:03.591Z
+    at: 2026-12-02T14:37:16.944Z
 sources:
   - id: openwiki-source-0665c978968bd863d445c79a
     resource: repo://apps/cli/src/commands/export.ts
@@ -31,8 +31,6 @@ sources:
     resource: repo://libs/evidence-api/src/delivery/modelDelivery.ts
   - id: openwiki-source-cd086b179a9af7a48561ba25
     resource: repo://libs/evidence-api/src/delivery/routes.ts
-  - id: openwiki-source-9e4629be8b18a94ae1ff1f90
-    resource: repo://libs/evidence-api/src/delivery/segments.ts
   - id: openwiki-source-db628d3d14b8f1801370c287
     resource: repo://libs/evidence-api/src/delivery/topology.ts
   - id: openwiki-source-e7b8e25706f35341e5dd6899
@@ -61,12 +59,12 @@ sources:
     resource: repo://libs/evidence-api/src/schemas/apiSchema.ts
   - id: openwiki-source-b6b6c0e38c718ba7eef29b0f
     resource: repo://libs/evidence-api/src/testing/openapi.ts
-generated: { by: "pi", at: "2026-11-27T13:29:03.591Z" }
+generated: { by: "pi", at: "2026-12-02T14:37:16.944Z" }
 ---
 
 # API 聚合根契约与 HAL 投影
 
-`evidence-api` 读取内存 FM 文档或模型目录，加可选 JSON overlay，产生 `EvidenceApiSnapshot`：routes、hypermedia、journeys、services、links、limitations、诊断及 OpenAPI。snapshot 固定 schemaVersion=7.0、mode=draft；投影是可审查的设计产物，不宣称发布就绪。
+`evidence-api` 读取内存 FM 文档或模型目录，加可选 JSON overlay，产生 `EvidenceApiSnapshot`：routes、hypermedia、journeys、services、links、limitations、诊断及 OpenAPI。snapshot 固定 schemaVersion=9.0、mode=draft；投影是可审查的设计产物，不宣称发布就绪。
 
 ## 输入、索引与证据
 
@@ -80,17 +78,17 @@ generated: { by: "pi", at: "2026-11-27T13:29:03.591Z" }
 
 公共 URI 从具名业务聚合根开始，不加 Context/lane 前缀：`/product-inquiries/{inquiryId}`、`/product-procurements/{contractId}`。方案嵌套在征询之下；从方案签约和直接签约都返回新合同主 URI。每一个创建入口都有对应的实体 GET，集合创建也有集合 GET。
 
-references 无论箭头方向均读取 child endpoint 基数；普通子资源全部明确 max=1 才采用单例路径。履约确认的动作入口由拓扑决定：单份、可追加或共享确认的 POST 可以不同，但主 GET 都使用全局确认资源 URI。领域 thing 根以及具备可寻址标识和上下文的独立 other_evidence 有只读集合/主 GET；未归属上下文的凭证不生成公共路由。根名在全局分配，子段在兄弟资源间分配，真实冲突用稳定身份后缀消歧，不受无关角色和 Context 重命名影响。
+references 无论箭头方向均读取 child endpoint 基数；普通子资源全部明确 max=1 才采用单例路径。履约确认的动作入口由拓扑决定：单份、可追加或共享确认的 POST 可以不同，但主 GET 都使用全局确认资源 URI。领域 Thing 与声明本域 contextRef 的 Party 都可以是 Domain 资源，默认只读，creatable 增加注册 POST；全局 Party 无资源路线。独立且带可寻址 ID 的 other_evidence 可有只读集合与主 GET；未归属上下文的凭证不生成公共路由。RFP 或独立提案可通过 anchorRef 从 Domain 资源下进入；响应 RFP 的提案使用 references 嵌套，不再另设 anchorRef。根名在全局分配，子段在兄弟资源间分配，真实冲突用稳定身份后缀消歧，不受无关角色和 Context 重命名影响。
 
 服务仍由 Context 划分，但用 routePrefixes 和精确 route IDs 表达所有权；proposal 下的签约入口由合同服务处理。最终路由用于生成 topology、聚合 OpenAPI 和各服务的独立视图。拓扑只描述逻辑归属，不生成运行时部署配置。
 
 ## Overlay 与投影顺序
 
-Overlay 是严格 JSON：schemaVersion=6.0、id、routes(id/path/summary)、journeys(id/roleRef/routeId/nextPossibleSteps)。不接受 YAML、重复键（含嵌套/转义）、非 JSON 数值、非对象、重复 section ID 或未知字段。缺省值只在校验后补齐；programmatic overlay 走同一 loader。嵌入 schema 文本须与随包文件字节一致，manifest 记录 schema digest。
+Overlay 是严格 JSON：schemaVersion=6.0、id、hypermediaFormat、routes(id/path/summary)、journeys(id/roleRef/routeId/nextPossibleSteps)。不接受 YAML、重复键（含嵌套/转义）、非 JSON 数值、非对象、重复 section ID 或未知字段。缺省值只在校验后补齐；programmatic overlay 走同一 loader。嵌入 schema 文本须与随包文件字节一致，manifest 记录 schema digest。
 
 `buildProjection` 顺序固定：
 
-1. 对四部分文档执行 strictValidateDomainModel，失败为 FM_INVALID error，但仍返回可显示的草稿。
+1. 对整个模型文档执行 strictValidateDomainModel，失败为 FM_INVALID error，但仍返回可显示的草稿。
 2. buildModelDelivery 生成模型基线，解析 overlay；loader 有诊断时整体放弃 overlay，不做部分接受。
 3. 按 route id 覆盖现有 path/summary；未知 ID、改变参数名、空段/坏括号、method/path pattern 碰撞各有明确 error，不能凭 overlay 新增业务接口。
 4. 校验 journey 的调用方在路由允许的当事人或回调角色中，nextPossibleSteps 必须解析到既有 step。
@@ -99,7 +97,7 @@ Overlay 是严格 JSON：schemaVersion=6.0、id、routes(id/path/summary)、jour
 
 ## 超媒体不是虚构执行顺序
 
-超媒体连接表示系统当前知道的可能后续，并不保证运行时环境已具备条件；创建与异步受理的 self 与 Location 始终指向主资源 GET。集合是独立 HAL 视图，内嵌 item 链接。
+超媒体连接表示可能后续，不保证运行时有资格执行。两种格式共享相同的操作、角色、服务及旅程；默认 HAL 在 `_links["ev:<actionKey>"]` 暴露 POST 目标，HAL-FORMS 使用 `_templates` 描述 POST 方法、目标和输入，同时 `_links` 只用于 GET 导航。创建与异步受理的 self 和 Location 指向主 GET；集合在 `_embedded` 包含可跟随的条目摘要。请求可用 `ev:result` 追溯本地或跨合约的结果；条件补偿动作必须经运行时资格与 URI 绑定，不出现在普通响应样例中。
 
 ## 严格契约与字段边界
 
@@ -108,5 +106,5 @@ POST 请求只收 caller 字段且 `additionalProperties=false`；`derived` 与 
 ## 相关页面
 
 - [交付路由、快照与契约差异](./delivery-routes-and-diff.md)
-- [FM v6 语言与严格契约](../language/fm-dsl.md)
+- [FM v8 语言与严格契约](../language/fm-dsl.md)
 - [统一 CLI 与双门禁验收工作流](../workflows/cli-governance.md)

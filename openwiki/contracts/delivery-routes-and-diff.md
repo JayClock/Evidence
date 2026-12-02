@@ -5,28 +5,24 @@ description: 业务聚合根如何成为 URI、Context 如何成为服务，字�
 tags: [delivery, topology, routing, openapi, field-origin, api-diff, breaking-changes, desktop]
 verified:
   - by: openwiki/0.9.0
-    at: 2026-11-27T13:29:03.591Z
+    at: 2026-12-02T14:10:14.441Z
 sources:
   - id: openwiki-source-19442573d926816973f7a35a
     resource: repo://apps/cli/src/commands/diff.ts
-  - id: openwiki-source-69d58f985d20203ea0c2f899
-    resource: repo://apps/cli/src/router.ts
   - id: openwiki-source-8a985fe113b4313884662500
     resource: repo://apps/desktop/src/main/artifactPipeline.ts
-  - id: openwiki-source-c8d6c908e749a45544b1e625
-    resource: repo://apps/desktop/src/main/deliveryIpc.ts
   - id: openwiki-source-fc371e1f84c3b5d478075b07
     resource: repo://apps/desktop/src/main/deliveryProjection.ts
   - id: openwiki-source-eb64da3d440064cfd8e29c7a
     resource: repo://docs/api-projection-v6.md
-  - id: openwiki-source-bf747dad922ce4438e285478
-    resource: repo://libs/desktop/feature-canvas/src/LiveApiContext.tsx
   - id: openwiki-source-71d7e1232409d0d4ee39377c
     resource: repo://libs/desktop/feature-delivery/src/components/delivery/DeliveryHub.tsx
   - id: openwiki-source-32df59b611c02b85d275991a
     resource: repo://libs/desktop/feature-delivery/src/state/useDeliveryHub.ts
   - id: openwiki-source-da7d9ed7229ea1d3aab94a15
     resource: repo://libs/desktop/services/src/mcpDeliveryService.ts
+  - id: openwiki-source-57110244e247dc01b14ea0b1
+    resource: repo://libs/desktop/services/src/readDelivery.ts
   - id: openwiki-source-00036286abae2d8c898e2cef
     resource: repo://libs/evidence-acceptance/src/commands.ts
   - id: openwiki-source-d0f0c50af79c1c9e74ccaeb4
@@ -49,9 +45,7 @@ sources:
     resource: repo://libs/evidence-api/src/delivery/segments.ts
   - id: openwiki-source-db628d3d14b8f1801370c287
     resource: repo://libs/evidence-api/src/delivery/topology.ts
-  - id: openwiki-source-aac6631a251b846350b2d550
-    resource: repo://libs/evidence-mcp/src/server/toolset.ts
-generated: { by: "pi", at: "2026-11-27T13:29:03.591Z" }
+generated: { by: "pi", at: "2026-12-02T14:10:14.441Z" }
 ---
 
 # 交付路由、快照与契约差异
@@ -66,19 +60,19 @@ buildDeliveryTopology 每个 Context 一个 service，而非每表一个服务�
 - fulfillment 持有合同履约账；domain 回答计算/检查，不持履约账。
 - capability 用独立合同支持支付/物流等可替换能力。
 
-跨 context 的 evidence plays_role 定义供应方 supplies、消费方 consumes 和 capability async link，确认在供应方自己的时钟形成回调。Domain 被规则 binding/ref 或 references 读取时为 reads/sync；pre_contract 到 parent contract 为 signs/sync。links 按 ID 去重排序，services 按 context 排序；替换能力提供方不应改变 core paths。
+跨 context 的 evidence plays_role 定义供应方 supplies、消费方 consumes 和 capability async link，确认在供应方自己的时钟形成回调。Domain 的规则依赖投影为 reads/reference，anchorRef 或凭证 references 关联领域资源产生 subject/reference；有实际签约路径时 channel 到签约服务产生 signs/sync。capability 的 async 表示独立产出，不声明 webhook。links 按 ID 去重排序，services 按 context 排序；替换能力提供方不应改变 core paths。
 
 OpenAPI 的 `x-evidence-services` 使用同一逻辑服务归属；拓扑不规定容器、网关或传输。
 
 ## HTTP 寻址与角色
 
-routes 从业务聚合根生成，Context 不加公共前缀：合同 /product-procurements、征询 /product-inquiries、领域事实 /products。履约项嵌在合同主 URI 下；proposal 按 references 嵌在征询下，方案成单与直接签约均返回合同主 URI。每个创建实体都有主 GET，集合有 list GET；具有 modeled id 和上下文归属的独立 other_evidence 提供顶层只读查询；未归属凭证不投影。
+routes 从业务聚合根生成，Context 不加公共前缀：合同 /product-procurements、征询 /product-inquiries、领域事实 /products。履约项嵌在合同主 URI 下；应征提案按 references 嵌在征询下；RFP 或独立提案可锚定 Domain 资源。Domain Thing 和本域 Party 默认只读，creatable 增加注册。方案成单与直接签约均返回合同主 URI。每个创建实体都有主 GET，集合有 list GET；具有 modeled id 和上下文归属的独立 other_evidence 提供顶层只读查询；未归属凭证不投影。
 
 segment allocator 在全局业务根与局部兄弟资源命名空间分配，真实冲突用稳定身份后缀，不受无关角色和 Context 重命名影响；operationId 为稳定 camelCase。itemPath 指实体主 GET，集合 self 指集合 GET；parameterEntityRefs 显式标明模板参数属于哪个实体。
 
 `childShape` 不依赖 references 箭头方向，读取 child endpoint 的 cardinality；只有所有已发现 max=1 才 singleton，未知不推断唯一。最终寻址使用业务名词，如单例 /payment 与集合 /payments/{paymentId}；仅集合增加实例参数，确认同样有主 GET。
 
-callerRoles 从根合同角色筛出具有真实 participant.party 扮演者的 role.party，通常按 responsibleRoleRef 收窄；异步请求方可读取关联的同上下文确认，但不因此获得写权限。仅确认写操作接受明确声明、同上下文且有真实扮演者的第三方 callback 角色。无获准角色仍保留 internal 路由；模型角色线索不是运行时授权实现。
+合同 GET 面向两侧已绑定且被扮演的 Party Role；履约和违约 POST 由绑定的 responsibleRoleRef 写入，签约未声明责任时允许合同两侧。征询或提案使用其 Pre-contract 内被扮演的角色，GET 不借用父合同角色，POST 在声明本地责任时进一步收窄；嵌套签约仍使用合同当事人。仅确认写接受明确声明的第三方回调角色。Domain 操作按故事行动者授权；无获准角色保留 internal 路由，后端仍须实现实例访问控制。
 
 启用 `asyncAcceptance` 的请求响应为 202，Location 指向可查询的请求 URI；共享确认的 POST 接收非空、唯一的 `request_ids`。
 
@@ -100,7 +94,7 @@ OasdiffRunner 固定版本 1.38.0：binary precedence 为显式 options、EVIDEN
 
 ## 桌面与外部边界
 
-主进程的自动草稿写出仅依赖通过源摘要复核的磁盘修订。实时预览从编辑文档与基线计算摘要、契约差异、覆盖率及绑定；live bindings 经 provider 供画布，MCP topology/OpenAPI 则从 saved readDelivery 读取相同领域边界。
+主进程的自动草稿写出仅依赖通过源摘要复核的磁盘修订。实时预览从编辑文档与基线计算契约变化；待审改动不进入交付预览。工作台按 Domain 资源和交易流程浏览接口，可复制 OpenAPI，预览不写文件。MCP topology/OpenAPI 从 saved readDelivery 读取模型。CLI diff 可比较两个工作区，也接受直接指定的 OpenAPI JSON 默认输出 Markdown；库报告区分通过、破坏性变更和错误。
 
 ## 相关页面
 

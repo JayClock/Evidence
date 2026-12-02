@@ -5,7 +5,7 @@ description: 两个应用宿主与二十六个共享库如何围绕 FM 文档协
 tags: [architecture, workspace, dependencies, nx, data-flow, monorepo]
 verified:
   - by: openwiki/0.9.0
-    at: 2026-11-27T13:29:03.591Z
+    at: 2026-12-02T14:10:14.441Z
 sources:
   - id: openwiki-source-8037e2358a2c4f9b2c722a11
     resource: repo://AGENTS.md
@@ -55,16 +55,20 @@ sources:
     resource: repo://libs/evidence-api/src/adapter/modelAdapter.ts
   - id: openwiki-source-7dad3c227e7d6e118c34b56a
     resource: repo://libs/evidence-api/src/projector.ts
-  - id: openwiki-source-abc633034c7c8d642614f964
-    resource: repo://libs/evidence-canvas-interaction/src/engine/swimlaneLayout.ts
+  - id: openwiki-source-66c9e1fc070aed34ca49ed14
+    resource: repo://libs/evidence-canvas-interaction/src/engine/fulfillmentLayout.ts
+  - id: openwiki-source-065718490e2f843a8295e5de
+    resource: repo://libs/evidence-canvas-interaction/src/engine/libavoidRouter.ts
+  - id: openwiki-source-cb1945d6c831d6c6dd88fe51
+    resource: repo://libs/evidence-cel/package.json
   - id: openwiki-source-7c4f607b2d42287b8ffedc0c
     resource: repo://libs/evidence-model-core/package.json
-  - id: openwiki-source-bcadd1e63a7d140ce717e9ea
-    resource: repo://libs/evidence-model-io/package.json
   - id: openwiki-source-2c4cbeffd18cdc1b75d15ef4
     resource: repo://libs/evidence-model-io/src/adapters/diskAdapter.ts
   - id: openwiki-source-4fa503355d9f3a8084bea718
     resource: repo://libs/evidence-model-io/src/adapters/modelRoot.ts
+  - id: openwiki-source-21b499e8212285cd43a44d96
+    resource: repo://libs/evidence-model-io/src/index.ts
   - id: openwiki-source-e399a918ad3d695b7f506627
     resource: repo://libs/evidence-model-io/src/workspace.ts
   - id: openwiki-source-dd948eb74e58734da3b37ea9
@@ -81,25 +85,25 @@ sources:
     resource: repo://tsconfig.base.json
   - id: openwiki-source-98d5ddb014a0fd4d678f6f2a
     resource: repo://tsconfig.json
-generated: { by: "pi", at: "2026-11-27T13:29:03.591Z" }
+generated: { by: "pi", at: "2026-12-02T14:10:14.441Z" }
 ---
 
 # 系统架构与依赖边界
 
-Evidence 的真相源是 `DomainModelDocument`：manifest、entities、relationships、rules。桌面实时编辑与磁盘模型是同一契约的不同时间快照，而不是两套领域语言。当前 workspace 有 **apps/desktop 和 apps/cli 两个应用**，十二个 evidence 库和十四个 desktop 库。
+Evidence 的真相源是 `DomainModelDocument`：manifest、entities、relationships、rules、stories。桌面实时编辑与磁盘模型是同一契约的不同时间快照，而不是两套领域语言。当前 workspace 有 **apps/desktop 和 apps/cli 两个应用**，十二个 evidence 库和十四个 desktop 库。
 
 ## 责任与依赖方向
 
 | 层 | 所有者及关键机制 |
 | --- | --- |
-| schema/universal | evidence-schema：Zod FM v6 AST、语法与跨对象 refinement、稳定 FM 诊断、工具输入、canonical JSON；依赖 zod、fast-json-stable-stringify、tslib，不依赖工作区上层 |
-| domain/universal | model-core：图、guarded draft mutations、Immer 会话/历史、RFC 6902、原生 cel-js、追溯和静态 FM 检查；同步 SHA-256 使用 noble/hashes |
+| schema/universal | evidence-schema：Zod FM AST、语法与跨对象 refinement、稳定 FM 诊断、工具输入、canonical JSON；依赖 zod、fast-json-stable-stringify、tslib，不依赖工作区上层 |
+| domain/universal | model-core：图、guarded draft mutations、Immer 会话/历史、RFC 6902、通过 evidence-cel 调用 cel-js、追溯和静态 FM 检查；同步 SHA-256 使用 noble/hashes |
 | domain/universal | canvas-interaction：无 DOM 的业务泳道布局、模型适配、可序列化几何和作用域，不持有 DOM/React Flow 视口 |
 | io/node | model-io：目录工作区发现、源文件读写与字节摘要 |
 | projection | evidence-api：模型与可选 overlay → 业务路由、HAL、服务、OpenAPI、部署；不依赖 acceptance |
-| projection/node | acceptance：消费 API，编译内联样例、导出 Bruno 集合、运行 HTTP 验收、drift 和原生 oasdiff |
-| domain/universal | evidence-tools：Pi/MCP 共用的 guarded patch/recipe registry |
-| orchestration/node | agent：Pi session、提示词、Zod 工具；browser 子入口提供纯数据合同 |
+| projection/node | acceptance：消费 API，编译领域故事、导出 Bruno 调试集合、运行原生 Node HTTP 验收、drift 和原生 oasdiff |
+| domain/universal | evidence-tools：MCP 暴露给内置与外部 ACP Agent 的 guarded patch/算子 registry |
+| orchestration/node | agent：ACP 客户端、Pi Harness、提示词及无状态补全；browser 子入口提供浏览器可用合同 |
 | orchestration/node | evidence-agent-sensors：原生传感器、sensorReport 折叠诊断与阶段门禁 |
 | orchestration/node | mcp：外部工具与本地桥，不依赖 agent 或 visualization；二者在桌面宿主相遇 |
 | desktop/services | desktop/services：主进程桥接服务、MCP 请求分发、readDelivery 与模型源读取 |
@@ -119,13 +123,13 @@ ESLint 同时约束 type、layer、platform、scope：universal 只能引用 uni
 ## 从建模到交付
 
 1. model-io 加载工作区的 `.evidence/model/`，core 将源文件解析为领域文档。只有约定的文件参与源读取。
-2. renderer ModelSession 用 `mutate(recipe)` 或 `applyPatchBatch` 原子变更，维护选择、撤销/重做与惰性图；MCP 补丁直接作用于 renderer 会话；Pi Agent 补丁由主进程原子提交给唯一 editor owner，renderer 重放并并入同一撤销历史。
+2. renderer ModelSession 用 `dispatch` 执行已注册的类型化算子，维护选择、撤销/重做与惰性图；所有 MCP 写入由主进程原子提交，renderer 重放事务并入同一撤销历史。
 3. 主进程与 services 传感器计算关键数据追溯、FM 静态门禁与 API 差异；渲染端 ProblemsPanel 区分机器检查和业务批准。
 4. CLI 和主进程交付服务调用 `evidence-api` 生成 OpenAPI 3.1 规格，调用 `evidence-acceptance` 导出 Bruno 并对真实后端服务执行双门禁验收。
 
 ## 相关页面
 
 - [快速开始与任务导航](../quickstart.md)
-- [FM v6 语言与严格契约](../language/fm-dsl.md)
+- [FM 语言与严格契约](../language/fm-dsl.md)
 - [桌面宿主与项目生命周期](../desktop/app-shell.md)
 - [统一 CLI 与双门禁验收工作流](../workflows/cli-governance.md)

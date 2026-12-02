@@ -5,7 +5,7 @@ description: 目录工作区发现、模型源树语法、读写与字节摘要�
 tags: [workspace, files, serialization, digest, model-io, cli]
 verified:
   - by: openwiki/0.9.0
-    at: 2026-11-27T13:29:03.591Z
+    at: 2026-12-02T14:10:14.441Z
 sources:
   - id: openwiki-source-52a825b501b0001cef1b2ecc
     resource: repo://apps/cli/src/commands/check.ts
@@ -39,12 +39,12 @@ sources:
     resource: repo://libs/evidence-model-io/src/workspace.ts
   - id: openwiki-source-52858d6130375e8776a048e7
     resource: repo://libs/evidence-schema/src/ast/document.ts
-generated: { by: "pi", at: "2026-11-27T13:29:03.591Z" }
+generated: { by: "pi", at: "2026-12-02T14:10:14.441Z" }
 ---
 
 # 模型工作区与源文件
 
-领域模型以工作区内的 `.evidence/model/` 为源：`model.json` 加上 `entities/`、`relationships/`、`rules/` 三类 JSON 文件。实体样例、来源与业务时间随对应对象保存；Bruno 与交付文件是派生产物。`model-core` 负责纯解析、文件命名和序列化，`model-io` 负责 Node 磁盘操作。core 的纯度测试验证浏览器构建无需 Node builtins，测试有自己的文件读取适配。
+领域模型以工作区内的 `.evidence/model/` 为源：`model.json` 加上 `entities/`、`relationships/`、`rules/`、`stories/` 四类 JSON 文件。来源与业务时间随对象保存，验收步骤保存在 Story；Bruno 与交付文件是派生产物。`model-core` 负责纯解析、文件命名和序列化，`model-io` 负责 Node 磁盘操作。core 的纯度测试验证浏览器构建无需 Node builtins，测试有自己的文件读取适配。
 
 ## 定位与初始化
 
@@ -52,13 +52,13 @@ CLI 默认从当前目录向上寻找最近的 `.evidence`，不跨 Git 边界�
 
 ## 解析、命名与写入
 
-实体文件名采用 category-kind--slug，关系与规则分别采用 relation--slug 和 rule--slug，冲突由稳定后缀消歧。先输出 manifest，再按类和路径排序；JSON 两空格缩进，末尾换行，可选按键排序。解析器以路径诊断报告坏 JSON、无效类型、重复 ID、缺 manifest 和空模型；manifest 版本必须为 6.0，不匹配标记 `model.schema-version`。开启 validate 可追加 strict 语义检查。
+实体文件名采用 category-kind--slug，关系、规则和故事分别采用 relation--slug、rule--slug 和 story--slug，冲突由稳定后缀消歧。先输出 manifest，再按类和路径排序；JSON 两空格缩进，末尾换行，可选按键排序。解析器以路径诊断报告坏 JSON、无效类型、重复 ID、缺 manifest 和空模型；manifest 版本必须为 8.0，不匹配标记 `model.schema-version`。开启 validate 可追加 strict 语义检查。
 
-`writeModelDirectory` 只管理清单和三类源树。相同字节不重写，改变的文件用同目录临时文件和 rename 逐个替换；不再属于文档的受管 JSON 会删除，其他目录不受影响。写入报告 written/unchanged/removed。`expectedFiles` 可为当前内容提供乐观并发检查；这不是多文件事务。
+`writeModelDirectory` 只管理清单和四类源树。相同字节不重写，改变的文件用同目录临时文件和 rename 逐个替换；不再属于文档的受管 JSON 会删除，其他目录不受影响。写入报告 written/unchanged/removed。`expectedFiles` 可为当前内容提供乐观并发检查；这不是多文件事务。
 
 ## 读取范围与摘要
 
-`readModelDirectory` 读取清单及三类模型源树。`readModelRoot` 读取检查使用的受管源文件，也包含根 README；忽略其它目录和生成物，缺目录返回空输入，由 parser 报告。`modelDigestOf` 按路径排序，把 path → sha256(bytes) 映射再计算 SHA-256；路径或字节变化会改变摘要，搬动工作区不会。
+`readModelDirectory` 读取清单及四类模型源树。`readModelRoot` 读取检查使用的受管源文件，也包含根 README；忽略其它目录和生成物，缺目录返回空输入，由 parser 报告。`modelDigestOf` 按路径排序，把 path → sha256(bytes) 映射再计算 SHA-256；路径或字节变化会改变摘要，搬动工作区不会。
 
 磁盘检查可复查来源摘要；API 的 `loadModel` 在读取前后确认来源没有变化。桌面以目录读取结果的摘要校验写入，并用 watcher 区分自身提交和外部编辑。外部更改暂停待写，显式从磁盘重载才替换当前模型，不自动合并。
 
@@ -68,7 +68,7 @@ CLI 默认从当前目录向上寻找最近的 `.evidence`，不跨 Git 边界�
 
 ## 相关页面
 
-- [FM v6 语言与严格契约](../language/fm-dsl.md)
+- [FM v8 语言与严格契约](../language/fm-dsl.md)
 - [桌面宿主与项目生命周期](../desktop/app-shell.md)
 - [受控模型变更、会话与历史](./commands-and-session.md)
 - [统一 CLI 与双门禁验收工作流](../workflows/cli-governance.md)

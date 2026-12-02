@@ -1,14 +1,14 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:b91099813f09c414a66dcd61e76eb32262a2f6476b5ad71c4db4dd5e416aa1f3",
+  "pageVersion": "sha256:000539b2deb3e1db6d9955a0ad2bd2e3c065b1c92654c021cbcc27cacbd29581",
   "claims": [
     {
       "id": "claim_a007c15b40764a179f770eb7c0348624",
-      "statement": "传感器共享模型、内联 examples 和原始字节摘要；磁盘来源可二次摘要检测变化且拒绝直接 bundle 路径，不再加载独立 validation suite。",
+      "statement": "传感器共享同次读取的模型、stories 和文件字节摘要；磁盘来源支持二次摘要检测漂移，不接受直接 bundle 路径。",
       "evidence": [
         {
           "resource": "repo://libs/evidence-agent-sensors/src/sensors/native/modelSources.ts",
-          "version": "repo-file-v1:sha256:c99ce23aa11c82eaf4ff08ecf778f03fb73d9bd4b657e7f05627b25d081d6cf0"
+          "version": "repo-file-v1:sha256:76389b263437da1df60d9beaa2af04b06e22c006020d66ea708bc39739fa0a81"
         }
       ]
     },
@@ -18,7 +18,7 @@
       "evidence": [
         {
           "resource": "repo://libs/evidence-agent-sensors/src/sensors/sensorReport.ts",
-          "version": "repo-file-v1:sha256:cf70e77f2f70ddf2461ef059201ca979d6775854559cdff6a28b00bc65a31bc8"
+          "version": "repo-file-v1:sha256:103e8251d325df8525e5a5faa767f64f0fefffdb200a269af91c77c9c3541e4c"
         }
       ]
     },
@@ -28,7 +28,7 @@
       "evidence": [
         {
           "resource": "repo://libs/evidence-agent-sensors/src/sensors/sensorReport.ts",
-          "version": "repo-file-v1:sha256:cf70e77f2f70ddf2461ef059201ca979d6775854559cdff6a28b00bc65a31bc8"
+          "version": "repo-file-v1:sha256:103e8251d325df8525e5a5faa767f64f0fefffdb200a269af91c77c9c3541e4c"
         }
       ]
     },
@@ -38,7 +38,7 @@
       "evidence": [
         {
           "resource": "repo://libs/evidence-agent-sensors/src/sensors/sensorReport.ts",
-          "version": "repo-file-v1:sha256:cf70e77f2f70ddf2461ef059201ca979d6775854559cdff6a28b00bc65a31bc8"
+          "version": "repo-file-v1:sha256:103e8251d325df8525e5a5faa767f64f0fefffdb200a269af91c77c9c3541e4c"
         }
       ]
     },
@@ -48,15 +48,15 @@
       "evidence": [
         {
           "resource": "repo://apps/desktop/src/renderer/components/BottomStatusBar.tsx",
-          "version": "repo-file-v1:sha256:74abc7689db8081f826074bf7f2bc08aca81106cbf46a7ceb73afa9e629751c8"
+          "version": "repo-file-v1:sha256:08f6762cafd802cd94872c793fad0dbc5cc8fe0a88d21aeeb4482d4232605aad"
         },
         {
           "resource": "repo://libs/evidence-agent-sensors/src/sensors/native/nativeSensors.ts",
-          "version": "repo-file-v1:sha256:7997867c745c3d5d552220d41afb9505b17ecdbb1e03c6a6bad524f277b9c67c"
+          "version": "repo-file-v1:sha256:44b5c1627346b879b4f7daa60d4c7aabf4c394d2a12e4ee5191a6990fc10d3a5"
         },
         {
           "resource": "repo://libs/evidence-agent-sensors/src/sensors/sensorReport.ts",
-          "version": "repo-file-v1:sha256:cf70e77f2f70ddf2461ef059201ca979d6775854559cdff6a28b00bc65a31bc8"
+          "version": "repo-file-v1:sha256:103e8251d325df8525e5a5faa767f64f0fefffdb200a269af91c77c9c3541e4c"
         }
       ]
     },
@@ -94,7 +94,7 @@
         },
         {
           "resource": "repo://libs/evidence-agent-sensors/src/sensors/sensorReport.spec.ts",
-          "version": "repo-file-v1:sha256:80c1aa9b811321a634d7968654881adf1cfa549eb25f6fdd64fcf6cf2fd2e8dc"
+          "version": "repo-file-v1:sha256:60d0e496d99bb596e428f818dcc6d58e0b9a66e88188010ec49bea373bf3bb3e"
         },
         {
           "resource": "repo://libs/evidence-agent-sensors/src/sensors/sensorsEngine.spec.ts",
@@ -104,11 +104,23 @@
     },
     {
       "id": "claim_10193f9fa05d426797e9395ebd61dbdc",
-      "statement": "SensorIssue 以 source:code:message 标识，来源为 FM 检查、关键数据、API 或阶段门禁；可携带目标对象、上下文与建议。",
+      "statement": "SensorIssue 以 source:code:identity 标识，identity 默认是 message；孤立合约提示使用实体 ID，API 差异可附 method/path。",
       "evidence": [
         {
-          "resource": "repo://libs/evidence-agent-sensors/src/sensors/sensorReport.ts",
-          "version": "repo-file-v1:sha256:cf70e77f2f70ddf2461ef059201ca979d6775854559cdff6a28b00bc65a31bc8"
+          "resource": "repo://libs/evidence-agent-sensors/src/sensors/native/nativeApiSensor.ts",
+          "version": "repo-file-v1:sha256:2f1f0f6a34a9a452b3367e2180d8a1afc4e4f4796540caaaed0e8d4dda7de91e"
+        },
+        {
+          "resource": "repo://libs/evidence-agent-sensors/src/sensors/sensorReport.ts#L14-L25",
+          "version": "repo-lines-v1:sha256:43730ea48e81d5a9b76a0f13e4c5c8031fb4c85503809c41c2e68d6f322d2c39:eyJzZWxlY3RlZExpbmVDb3VudCI6MTIsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijg3ZmYwNjBkNTc2NWMzZGE0NmYxMDc3ODI0NDY1NTE0MjA3OTlhYWZkODk1ZDlkOTI0MTk0MGU4NTU5ZjhkYzkiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjEyYTQ0Mjc0YzBjNGI4NzRkMjVkM2Y3YWNkNDRkMjM3YzhkZmQ0OTU0ZjM4YjI2OTVkNGZiZjEzNGU4ZjIxNmMiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjNmY2YwZjk2YzBlYmFlNzEyMmU3OGFiM2ZlNzA5MTM1YmVjMzgzYmFjNWYxYzA4MDZkNTA4YTdmOTA4M2NiNTYifQ"
+        },
+        {
+          "resource": "repo://libs/evidence-agent-sensors/src/sensors/sensorReport.ts#L190-L217",
+          "version": "repo-lines-v1:sha256:a22ecadf3958844cdd5e9e93fcf8ead88d5840e75ff9f0cee96e1814c3e54915:eyJzZWxlY3RlZExpbmVDb3VudCI6MjgsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImE1NGRiOGZmYmVlNWZlMjA3NGM1NDJiNzNkNjA4NTdiYTI1Y2M2MWMwMmM1OTI3Njg4ZDBhYWY3NzVmNmQ2MzUiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjhhZWMxNTA2MTUwN2FhZTgxZjE5ZTMyYTc1YjBjMTU2NWY5ODhlYmQ0YmE5YTQwODY2Mjg5ZmYzMDMyMWI4YjYiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImExNDUxZTExY2NmZDE5ZGNmZGVhNDJiNzI1NjcxOWZiNzI0N2FhM2RlYjQzOGMyNWYwZjIzZTI3ZWFjMjU0NGUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjE0MGIyMDJkZjM1ODAyMDJmYzUxZDA3ZDdhOGU1MDQ5OTMzOGQyNDM1ZjljYWNjMDVmOWQ4MzcyOGI3OThhODUifQ"
+        },
+        {
+          "resource": "repo://libs/evidence-agent-sensors/src/sensors/sensorReport.ts#L81-L94",
+          "version": "repo-lines-v1:sha256:ebbb4de14569075299b48243f30d6a9ed88526f94761c2d8e4052b3333a59753:eyJzZWxlY3RlZExpbmVDb3VudCI6MTQsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjU4ZGE0YTE3Y2EyNTk5ODk4NjVmYmZkNzhjZTkwOWZjMGM0YTBkYWJmMDQzODA2Y2M3OGU4YmM2ZDE2MzEzZGQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImY2ZjViNDBiMTU4NDU3ZDE3ODY0ZjIxNzkwNzg2ZGQ1YTJlY2RiNjRiNjZhNjUxZjc4OGQ0ZTI1Y2QzMzAzZDIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImU4MmUzYjdiYmYyNjBhZDllMDM5MTA2MmRhY2E5NGFjNjRhNTFiNjQ5NmExYjE0Y2Y2Nzk0NDBjZGZjNjFlMmUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6Ijk3MTVjNjRjOWI4NGY3NWMzNzJiMWE0NmUxMzc0MTg3ZGRhMWQ2YmFjZmNkY2YwMmRmNjFhMGQxMmZiYjIyNmEifQ"
         }
       ]
     },
@@ -118,7 +130,7 @@
       "evidence": [
         {
           "resource": "repo://libs/evidence-agent-sensors/src/sensors/native/modelSources.ts",
-          "version": "repo-file-v1:sha256:c99ce23aa11c82eaf4ff08ecf778f03fb73d9bd4b657e7f05627b25d081d6cf0"
+          "version": "repo-file-v1:sha256:76389b263437da1df60d9beaa2af04b06e22c006020d66ea708bc39739fa0a81"
         }
       ]
     },
@@ -128,7 +140,7 @@
       "evidence": [
         {
           "resource": "repo://libs/evidence-agent-sensors/src/sensors/native/nativeApiSensor.ts",
-          "version": "repo-file-v1:sha256:ff7d0e15ed3c38c2d2c5879afff0fd2b2c3d24d8437ae45caf48bdf8a7a3d0a6"
+          "version": "repo-file-v1:sha256:2f1f0f6a34a9a452b3367e2180d8a1afc4e4f4796540caaaed0e8d4dda7de91e"
         }
       ]
     },
@@ -138,7 +150,7 @@
       "evidence": [
         {
           "resource": "repo://libs/evidence-agent-sensors/src/sensors/native/nativeSensors.ts",
-          "version": "repo-file-v1:sha256:7997867c745c3d5d552220d41afb9505b17ecdbb1e03c6a6bad524f277b9c67c"
+          "version": "repo-file-v1:sha256:44b5c1627346b879b4f7daa60d4c7aabf4c394d2a12e4ee5191a6990fc10d3a5"
         }
       ]
     },
@@ -158,26 +170,18 @@
     },
     {
       "id": "claim_0f33d0bb7b854d189078e317af1bdd9d",
-      "statement": "The desktop collapses a burst of model edits into one sensor run with an 800 ms debounce that swallows run rejections, and the runtime publishes a verdict only when no newer run started and the captured live snapshot is still current, stamping documentRevision so an obsolete run never overwrites a newer verdict.",
+      "statement": "运行时只发布未被后续请求取代、且捕获镜像仍有效的结果，报告带 documentRevision。",
       "evidence": [
         {
-          "resource": "repo://apps/desktop/src/main/agentRuntime.spec.ts",
-          "version": "repo-file-v1:sha256:d793fb9ccaa38ae99eef94fd9b87a223ab7c26d22bb48b72ef275f791795efc7"
-        },
-        {
-          "resource": "repo://apps/desktop/src/main/agentRuntime.ts",
-          "version": "repo-file-v1:sha256:a074724b42fb59b6a96a3beec91c705711065f4a49828fde42fe5af161a0e5dc"
+          "resource": "repo://apps/desktop/src/main/agentRuntime.ts#L403-L428",
+          "version": "repo-lines-v1:sha256:52f6be35015639d15887d67923f56664d9e42e60ff9de910436fd7e2d408983f:eyJzZWxlY3RlZExpbmVDb3VudCI6MjYsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjMxNmQzZWJlZWMxY2ZjZDdkZGNlYjRjMTA1NTRkZDg3NWYwZWU4NDZiZTdjNWRlZDliNDc4MDQ5YTQ4NmJjYzAiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQyYTJjYjI1YTEyMmI0NDIyMWE2MjM0ZWM2NjBhN2I1ZmI3ZjliZGU3YjNiOWUyYjNjNTU5YTBkOTZmYWM3MzkiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjNhMGI5MDNhY2JlMmExNmI0YmU4MDYxYTZlMzc5NjdmZThkNWYwNzkzNTc1NGRlMWNlZTkwNGFiMmI1ZmI0ZTIiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjRkNjljZDIwZjBlZDM3YzgzM2IzNjkyODhiOGM1ZDQwNzBlMGQxZDA0ZDI2MDJjOWM1MDgyNmVmYjYyNzVmZjgifQ"
         }
       ]
     },
     {
       "id": "claim_35db9263580d401c8a9c64cd25a9ee51",
-      "statement": "useSensorsState 订阅按根路径过滤的报告推送，初始化先读取 latestReport，无缓存时才触发检查。",
+      "statement": "useSensorsState 订阅按项目根过滤的报告，并读取最新缓存；只有显式 refresh 才主动触发画布检查。",
       "evidence": [
-        {
-          "resource": "repo://apps/desktop/src/main/agentIpcHandlers.ts",
-          "version": "repo-file-v1:sha256:28a527072c08ab37c74d226740137db3bc4bdea351bee0c4e5af8c975cdac349"
-        },
         {
           "resource": "repo://apps/desktop/src/renderer/state/useSensorsState.ts",
           "version": "repo-file-v1:sha256:f066a0d21f5ea7dd77c4f70a4dcd40675ecf05c2b58833e1ff3d3d01c6d40b8f"
@@ -190,37 +194,37 @@
       "evidence": [
         {
           "resource": "repo://libs/desktop/feature-canvas/src/diagnosticIndex.spec.tsx",
-          "version": "repo-file-v1:sha256:be8b0ccb647d0af7fb011460286164787d027dc00f0205556b0e220ebba607c9"
+          "version": "repo-file-v1:sha256:17c35478ad989206a33b3804b88e93751e758b21fd95b1147f69abd2b291f054"
         },
         {
           "resource": "repo://libs/desktop/feature-canvas/src/diagnosticIndex.ts",
-          "version": "repo-file-v1:sha256:3955f83f362c619ea4f2b5907de41acd0a5e26274f5aabfc60260017af96baec"
+          "version": "repo-file-v1:sha256:ad62184618b9214c82a3d9d4424ab5885125adaad33b62c2a24565d1d0c48e93"
         }
       ]
     },
     {
       "id": "claim_318d845b299a4fa995d5fd05598842a5",
-      "statement": "ProblemsPanel 支持停靠与悬浮、严重级筛选和报告计数，标记过期和当前行，仅在可定位时显示定位动作，并区分机器检查和业务批准。",
+      "statement": "ProblemsPanel 提供严重级筛选、分组、计数、过期和活动项提示；仅对可定位项展示定位，区分机器检查与业务批准。",
       "evidence": [
         {
           "resource": "repo://libs/desktop/feature-diagnostics/src/ProblemsPanel.tsx",
-          "version": "repo-file-v1:sha256:24197d0b715224c494c6d47d2c836a6b03d08cbbb7f4220bece2e6fa84287abe"
+          "version": "repo-file-v1:sha256:30a09d828833277812cd6c4545caceb30478f11a93b90d93b879b36a4da46f17"
         }
       ]
     },
     {
       "id": "claim_152b0c1ac16a4f2f91c1fc727f432376",
-      "statement": "画布诊断只接受与 live revision 相符且同步无加载或错误的报告；保存后触发重新检查。",
+      "statement": "画布优先用匹配 live revision 的手动检查，否则使用当前已保存修订的流水线报告；加载或失败时不画诊断。",
       "evidence": [
         {
-          "resource": "repo://apps/desktop/src/renderer/screens/EditorScreen.tsx",
-          "version": "repo-file-v1:sha256:cbd74a7c505e3a389f0a9ab70ed72c729d197c03ded6309a36fb95bb4ca1ac1f"
+          "resource": "repo://apps/desktop/src/renderer/screens/editor/useEditorDiagnostics.ts",
+          "version": "repo-file-v1:sha256:4ecb6b2e6de271421ff613801ab0078c62a5e93dc7c33a3f35fdf0674ab0e6b3"
         }
       ]
     }
   ],
   "verification": {
     "by": "openwiki/0.9.0",
-    "at": "2026-11-27T13:29:03.591Z"
+    "at": "2026-12-02T14:10:14.441Z"
   }
 }

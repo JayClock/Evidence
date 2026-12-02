@@ -1,38 +1,38 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:96ee115eb134f9201316f868a12eb64ad75574e572d64241707508c2b92b4914",
+  "pageVersion": "sha256:eb6114c82342cc153becbc35fbcc92f295c98d4d7cdc807275544070853ea9ea",
   "claims": [
     {
       "id": "claim_fe4254228849474d93ef6b6f97e17914",
-      "statement": "EditorWorkspace 组合顶部栏、放映工具栏、左侧导轨、可选抽屉、可调宽度的中央区和检查器以及底部状态栏。",
+      "statement": "工作台组合页眉、活动导轨、中央画布或台账、可调宽的检查器及底部状态。",
       "evidence": [
         {
           "resource": "repo://apps/desktop/src/renderer/screens/EditorScreen.tsx",
-          "version": "repo-file-v1:sha256:cbd74a7c505e3a389f0a9ab70ed72c729d197c03ded6309a36fb95bb4ca1ac1f"
+          "version": "repo-file-v1:sha256:09c522f2fca32eb3a91514673cb6030bcd258c4bf183e2ad490c017aaddf5d7b"
         }
       ]
     },
     {
       "id": "claim_5df9886436df48dda695b88b300f9219",
-      "statement": "左导轨由实体表、门禁诊断、对象目录构成；诊断汇总阻塞和警告，AI 改由画布入口。",
+      "statement": "导轨包含问题、业务流、对象目录；总台账在页眉，AI 在画布。",
       "evidence": [
         {
           "resource": "repo://apps/desktop/src/renderer/components/layout/ActivityRail.tsx",
-          "version": "repo-file-v1:sha256:204b7e193c4098b1e42e7c7b470e0484a159e26ffc452c947413d0a912f11111"
+          "version": "repo-file-v1:sha256:bb05ec83d12bfaf1a35c21d7f49a01e8b255cdebdc82a1850930b611be565f08"
         },
         {
           "resource": "repo://apps/desktop/src/renderer/screens/EditorScreen.tsx",
-          "version": "repo-file-v1:sha256:cbd74a7c505e3a389f0a9ab70ed72c729d197c03ded6309a36fb95bb4ca1ac1f"
+          "version": "repo-file-v1:sha256:09c522f2fca32eb3a91514673cb6030bcd258c4bf183e2ad490c017aaddf5d7b"
         }
       ]
     },
     {
       "id": "claim_bf34cd44b44944d6b6c41bba1b7b5bdb",
-      "statement": "导轨在中央切换实体表与画布、切换底部问题面板、打开对象目录。",
+      "statement": "布局控制器管理问题面板、业务流与对象目录，诊断需工程模式。",
       "evidence": [
         {
           "resource": "repo://apps/desktop/src/renderer/state/useWorkspaceLayoutState.ts",
-          "version": "repo-file-v1:sha256:32adc879bfff70ff5d0008170141d40a6e03bd88b25cdbf44bf941f7cb288c74"
+          "version": "repo-file-v1:sha256:6d741fb5fad520d108e9346e7b6cd5988e96aa9e005aa0b078d0093c81d0517d"
         }
       ]
     },
@@ -42,25 +42,25 @@
       "evidence": [
         {
           "resource": "repo://apps/desktop/src/renderer/screens/EditorScreen.tsx",
-          "version": "repo-file-v1:sha256:cbd74a7c505e3a389f0a9ab70ed72c729d197c03ded6309a36fb95bb4ca1ac1f"
+          "version": "repo-file-v1:sha256:09c522f2fca32eb3a91514673cb6030bcd258c4bf183e2ad490c017aaddf5d7b"
         },
         {
           "resource": "repo://apps/desktop/src/renderer/state/useWorkspaceLayoutState.ts",
-          "version": "repo-file-v1:sha256:32adc879bfff70ff5d0008170141d40a6e03bd88b25cdbf44bf941f7cb288c74"
+          "version": "repo-file-v1:sha256:6d741fb5fad520d108e9346e7b6cd5988e96aa9e005aa0b078d0093c81d0517d"
         }
       ]
     },
     {
       "id": "claim_a54fca44918a4474acb53d7cee66da6b",
-      "statement": "中央工作区支持旅程、拓扑、放映和总台账，台账关闭后恢复上次图形布局。",
+      "statement": "中央视图在画布和总台账间切换；画布播放保留当前流程与步骤。",
       "evidence": [
         {
-          "resource": "repo://apps/desktop/src/renderer/screens/EditorScreen.tsx",
-          "version": "repo-file-v1:sha256:cbd74a7c505e3a389f0a9ab70ed72c729d197c03ded6309a36fb95bb4ca1ac1f"
+          "resource": "repo://apps/desktop/README.md#L25-L70",
+          "version": "repo-lines-v1:sha256:0ea00c4514d27474031148cb7ae829e2d3f5dcf4836962380bce6e396822d8cf:eyJzZWxlY3RlZExpbmVDb3VudCI6NDYsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjYxNWRhYzNjNTJhMDUxOTRjYTU0MjA5ZmRmMmMxYjcyMWVmZGZlNTVkNDExMjZhZDhiZmEzMmYwZjUwZTU0N2MiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQ2YzZjNzJkMjU0NTcwZWJjMGRmYjBmNWQ5MzUyYmY1NDZhOWI1NWY4NTNkODg4MWEwMTExMjZiMGIzODYwOGYiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImVmY2ZlYTE1YWM5ZWVmM2M0MGExN2UyNmVhNDlhODYwYTE3ODM3YjM4ODZiZDViYmZlMjkyMTg4ZDA2NDdjMjgiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImQyYTEzYTNmMzFmNmE0YTMxZDFiNjhkNTRmY2E2ODJjYjkwOGY1ZmZmYTE2ODVmOTc4OTQzZWE4YmE3YjkxZmIifQ"
         },
         {
           "resource": "repo://apps/desktop/src/renderer/state/useWorkspaceViewMode.ts",
-          "version": "repo-file-v1:sha256:63a681bc1bb057908a9fa5eddc66f639487d9d7f0a3a26e110bb52480b977d78"
+          "version": "repo-file-v1:sha256:9f407287a823842b703e6de5437b8e972272f7b285c7965389d60acaa9e630d7"
         }
       ]
     },
@@ -70,39 +70,39 @@
       "evidence": [
         {
           "resource": "repo://apps/desktop/src/renderer/screens/EditorScreen.tsx",
-          "version": "repo-file-v1:sha256:cbd74a7c505e3a389f0a9ab70ed72c729d197c03ded6309a36fb95bb4ca1ac1f"
+          "version": "repo-file-v1:sha256:09c522f2fca32eb3a91514673cb6030bcd258c4bf183e2ad490c017aaddf5d7b"
         }
       ]
     },
     {
       "id": "claim_aaa80f100cdc4ca6848c8b0e01f74ac6",
-      "statement": "命令面板和导轨分别使用 CHORDS 和 RAIL_TAB_CHORDS 显示键帽；导轨仅 Mod+1/2/4。",
+      "statement": "RAIL_TAB_CHORDS 定义导轨 Mod+2/3/4；命令注册表保存命令键帽。",
       "evidence": [
         {
-          "resource": "repo://apps/desktop/src/renderer/components/canvas/CanvasFloatingHud.tsx",
-          "version": "repo-file-v1:sha256:6dbbe6aa1f6375603364de67897acf0aba46cb809c4eebbfe3a61af4f907218f"
-        },
-        {
           "resource": "repo://apps/desktop/src/renderer/state/commandRegistry.ts",
-          "version": "repo-file-v1:sha256:54f757b683d115eafbefdbaa68840722c8c92fa5b266ba356275f81a257770e4"
+          "version": "repo-file-v1:sha256:1d43100c1ef708426480cdfd393a577651d6eefa04d025935cb47aab7d5e8dc9"
         },
         {
-          "resource": "repo://apps/desktop/src/renderer/state/useWorkspaceLayoutState.ts",
-          "version": "repo-file-v1:sha256:32adc879bfff70ff5d0008170141d40a6e03bd88b25cdbf44bf941f7cb288c74"
+          "resource": "repo://apps/desktop/src/renderer/state/useWorkspaceLayoutState.ts#L28-L34",
+          "version": "repo-lines-v1:sha256:267924569c72baf9b7ef586def39275c29d5bdb1eeea6144fa2295582dbb70b8:eyJzZWxlY3RlZExpbmVDb3VudCI6NywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMDFiYTQ3MTljODBiNmZlOTExYjA5MWE3YzA1MTI0YjY0ZWVlY2U5NjRlMDljMDU4ZWY4Zjk4MDVkYWNhNTQ2YiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiYWExZDFhNjMzOTAyMjljNzk4MzQ3ZTgzYTA0MDU0NDFjOTQwMDAzNTI4NGFkMTY4YzFiZjZjZGYxZDcwYTM3MCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNmRhNjhjZjIxYWZhNDIwZjgzYmE5MDRlN2ZjMzM0NDA1Zjg0ZmQ0NWI0ZjVlNTk5YTIzNTRjNjllNjA5ZGZjMyIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiOTMyMmI3NzdmNzgwMTBlY2IxZDVmNjM1ZWU3YmNhMDliZmNlZTdkNWVmYWU1ZWRmMDdlODNkNzMxYmM4NjQxYiJ9"
         }
       ]
     },
     {
       "id": "claim_f3b61d523e1748d0b87a3da94fade9b8",
-      "statement": "Mod+1/2/4 用于导轨，Alt+1/2 切换两种图形布局；已消费事件不重复派发。",
+      "statement": "总台账使用 Mod+1，导轨使用 Mod+2/3/4；已处理事件不重复派发。",
       "evidence": [
         {
+          "resource": "repo://apps/desktop/README.md#L25-L40",
+          "version": "repo-lines-v1:sha256:d080e09ef4c82fa24386ca3c53f81229f3b6a1e82b51ff0a4dc8c58b7dcf9ec4:eyJzZWxlY3RlZExpbmVDb3VudCI6MTYsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjYxNWRhYzNjNTJhMDUxOTRjYTU0MjA5ZmRmMmMxYjcyMWVmZGZlNTVkNDExMjZhZDhiZmEzMmYwZjUwZTU0N2MiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjY3NDdlYzM3NmFlZjEzMzMzOTg5YjMxM2QwOTQ1MGRkZTdmODEyYzE2YTg1YmVhMmI0OGVkM2E2YTIzMWFmZDMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImVmY2ZlYTE1YWM5ZWVmM2M0MGExN2UyNmVhNDlhODYwYTE3ODM3YjM4ODZiZDViYmZlMjkyMTg4ZDA2NDdjMjgiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImJlNDBhMTkzNTY1ODliZWJmODg4Yzg4ZmExZjI3M2VhMjEwNzg1YWZlZGFmZTNmMmFkNmNmYzY1NWEwMDkyYzIifQ"
+        },
+        {
           "resource": "repo://apps/desktop/src/renderer/state/useEditorShortcuts.ts",
-          "version": "repo-file-v1:sha256:958bfac8b5e6b443528b7dfae0e19e364aaea17582af8383724d9f276dbcc600"
+          "version": "repo-file-v1:sha256:0be3b3a0511474a255f8e4f3c70e1e343badc3d703f29dc7b3887f6ac7a4472b"
         },
         {
           "resource": "repo://apps/desktop/src/renderer/state/useWorkspaceLayoutState.ts",
-          "version": "repo-file-v1:sha256:32adc879bfff70ff5d0008170141d40a6e03bd88b25cdbf44bf941f7cb288c74"
+          "version": "repo-file-v1:sha256:6d741fb5fad520d108e9346e7b6cd5988e96aa9e005aa0b078d0093c81d0517d"
         }
       ]
     },
@@ -112,49 +112,39 @@
       "evidence": [
         {
           "resource": "repo://apps/desktop/src/renderer/state/useEditorShortcuts.spec.tsx",
-          "version": "repo-file-v1:sha256:6df36994175a23b6847aa06a124af5477bce79a9a19c7c87829e41c490dc9337"
+          "version": "repo-file-v1:sha256:5c16d364bbdffbf05172088226529f3619d402a7668145f29a0c2cdab2570833"
         },
         {
           "resource": "repo://apps/desktop/src/renderer/state/useEditorShortcuts.ts",
-          "version": "repo-file-v1:sha256:958bfac8b5e6b443528b7dfae0e19e364aaea17582af8383724d9f276dbcc600"
+          "version": "repo-file-v1:sha256:0be3b3a0511474a255f8e4f3c70e1e343badc3d703f29dc7b3887f6ac7a4472b"
         }
       ]
     },
     {
       "id": "claim_d6dbff505bc4446f93a0490e4d3e2712",
-      "statement": "编辑器 Escape 先由开放的 Storming 处理，再由待审补丁处理；Mod+Enter 仅在有审阅且不处于输入或对话框时接受。",
+      "statement": "Esc 关闭活动 AI 表面；待审轮保留/撤回分别用 Mod+Enter/Backspace，权限请求优先。",
       "evidence": [
         {
-          "resource": "repo://apps/desktop/src/renderer/screens/EditorScreen.tsx",
-          "version": "repo-file-v1:sha256:cbd74a7c505e3a389f0a9ab70ed72c729d197c03ded6309a36fb95bb4ca1ac1f"
+          "resource": "repo://apps/desktop/README.md#L54-L66",
+          "version": "repo-lines-v1:sha256:d5c1614c0c1f9365260ee80c0e61987649760a0943dad7dd11cac97333a4db3d:eyJzZWxlY3RlZExpbmVDb3VudCI6MTMsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjIzN2FhMWUyNTI3MWNhOTNkMzBkOTMyMmUzNmZmM2IzMzQ4NjkyZDQxYzFiZDJmOTE2NzJjMTc5YzQzYThkMmQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImFmMTI0ZTViZWY0MjkxYjhlYmU4ZmM0NjAzNzNiNGNlZjk5NWQ0NDc5MTk5MDMyNjJiN2FhZmY0MDNmZTlkOTYiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImJiMjFkZDRhNmFkNGE3OTM3NTAwYWFjNzE4ZGNjNjY1NmQyYjdiYTE1YjI3MGI2ZjQzNjY3ZGIwYjEwZTBhYTQiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImMwYjQxMTU0OGZmMmU1Y2EwMzUwNGNjYzQ3NjJjZTczODkyYjA4ODhlYWEyZDcwNDg3Y2YxMmZkYThiNTMxNDMifQ"
+        },
+        {
+          "resource": "repo://apps/desktop/src/renderer/screens/editor/useEditorModeling.ts#L111-L132",
+          "version": "repo-lines-v1:sha256:263a57a7f177672a7758211472d3eebba5292142d57d4ed00abea57055c18161:eyJzZWxlY3RlZExpbmVDb3VudCI6MjIsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjljOTAyZWYxMWEwYjAwZGI3NzQ5ZWZjNGJiMDQ5ZTkzOTIyYjFiMWJjMzg4ODQ4ZTI0ZGNiZjE4ZjVkZjZiOTYiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjY3YjI1MDgxMmMxOTQwNzExMjJmMTU0MDUyY2E5MzQ1NDM5Y2Q3MWQzNGE0MTU5ZmE5MmI2MzZmOTEwYjZiYmQiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjdhY2M4OWZlMmQ3YWE2ZDkxZDA1MjBmOTVmYjA4NTgxYTFlYjUzYjM3YzJiZmU2MzZkNzBiMTc3MDU5MWNhYzIifQ"
         },
         {
           "resource": "repo://apps/desktop/src/renderer/state/useEditorShortcuts.ts",
-          "version": "repo-file-v1:sha256:958bfac8b5e6b443528b7dfae0e19e364aaea17582af8383724d9f276dbcc600"
+          "version": "repo-file-v1:sha256:0be3b3a0511474a255f8e4f3c70e1e343badc3d703f29dc7b3887f6ac7a4472b"
         }
       ]
     },
     {
       "id": "claim_a63f96e260324419bfbbe1de451a7a5b",
-      "statement": "无待审补丁时，Escape 优先退出正在播放的业务流，否则清理画布选区。",
+      "statement": "没有活动 AI 表面时 Esc 清流程或选区；字段输入拥有自己的 Esc。",
       "evidence": [
         {
-          "resource": "repo://apps/desktop/src/renderer/state/useEditorShortcuts.spec.tsx",
-          "version": "repo-file-v1:sha256:6df36994175a23b6847aa06a124af5477bce79a9a19c7c87829e41c490dc9337"
-        },
-        {
-          "resource": "repo://apps/desktop/src/renderer/state/useEditorShortcuts.ts",
-          "version": "repo-file-v1:sha256:958bfac8b5e6b443528b7dfae0e19e364aaea17582af8383724d9f276dbcc600"
-        }
-      ]
-    },
-    {
-      "id": "claim_3532595ee80542f5ac05f675d47a6126",
-      "statement": "检查器字段台账以 capture Escape 关闭自己并阻止传播，不清除画布选区。",
-      "evidence": [
-        {
-          "resource": "repo://libs/desktop/feature-inspector/src/inspector/KeyDataLedgerSheet.tsx",
-          "version": "repo-file-v1:sha256:0871883c3ccb630a308267b1348e657d7e1c5f1001c0018a2cc91925338ec58a"
+          "resource": "repo://apps/desktop/src/renderer/state/useEditorShortcuts.ts#L164-L186",
+          "version": "repo-lines-v1:sha256:0e45f6a67c813c21b74a3f42cdfe57041a944dd749e26ec589d1eb82c3d05933:eyJzZWxlY3RlZExpbmVDb3VudCI6MjMsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjlhMGZjZThlYWRkN2JiNGU0NDA4NDM1ZWEyNDc2OWRhYTBmNWJiNTYxM2ZmZjZhY2ZhNDhhOWY2NDJhYTdmMTMiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAyYjQwNWJhMWE0ZGQyMmNiZDc3OTBjMDczNzJlNDI3YThhMzk0OTJiZmU3NDIyMGQ4MWFiYTIxOWQ3MTZmNGMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjAxMzQxZDBjNTg4MmU5MWE2NmM2MGNiODYwMjBiMjQ3ZjBhZmMzMzZjZGY3NmMwYWUxOGJjZDIwYWM4ZmUxZDUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjVmMWVmYjc2OGUzNDNjZDI4OTQwZDg3YzRiNDc2OGMwMzczZTYzYjA5NzcxZGYzM2E2YzE4YjkzOTE2YjBlN2QifQ"
         }
       ]
     },
@@ -164,53 +154,35 @@
       "evidence": [
         {
           "resource": "repo://apps/desktop/src/renderer/screens/EditorScreen.spec.tsx",
-          "version": "repo-file-v1:sha256:1ad0dde17ee386f308f4246f45554820a2dad8206f0f3b7fda526ebc2a1d9cd5"
+          "version": "repo-file-v1:sha256:70aed92f225e8f9ac7b64b820577825d77f8675b42b2fb3a96a740c1e4f92b45"
         },
         {
           "resource": "repo://apps/desktop/src/renderer/screens/EditorScreen.tsx",
-          "version": "repo-file-v1:sha256:cbd74a7c505e3a389f0a9ab70ed72c729d197c03ded6309a36fb95bb4ca1ac1f"
+          "version": "repo-file-v1:sha256:09c522f2fca32eb3a91514673cb6030bcd258c4bf183e2ad490c017aaddf5d7b"
         }
       ]
     },
     {
       "id": "claim_dabb9ae838fe4d2296e20463d82dd3c2",
-      "statement": "问题定位可选中实体属性并平移画布；上下文或关系指向图形几何对象，不伪造实体选区。",
+      "statement": "问题定位可以选择实体属性，或定位 Context 和关系。",
       "evidence": [
         {
-          "resource": "repo://apps/desktop/src/renderer/screens/EditorScreen.tsx",
-          "version": "repo-file-v1:sha256:cbd74a7c505e3a389f0a9ab70ed72c729d197c03ded6309a36fb95bb4ca1ac1f"
-        }
-      ]
-    },
-    {
-      "id": "claim_ffbf6555c99f496f8c8883bb4eb723f5",
-      "statement": "The command palette is an index over existing behaviour: buildCommands is a pure function of CommandCapabilities and the same handlers the chord table and header call, disabled rows remain with an explanatory reason, object targets appear only once the query is non-empty, and a chosen row closes the palette before performing its action so a native save dialog is not left behind a focus trap.",
-      "evidence": [
-        {
-          "resource": "repo://apps/desktop/src/renderer/components/command/CommandPalette.tsx",
-          "version": "repo-file-v1:sha256:95042298e2599834b97688ba8871955778d112059842979c39c0fcc66fa611fa"
-        },
-        {
-          "resource": "repo://apps/desktop/src/renderer/state/commandRegistry.ts",
-          "version": "repo-file-v1:sha256:54f757b683d115eafbefdbaa68840722c8c92fa5b266ba356275f81a257770e4"
-        },
-        {
-          "resource": "repo://apps/desktop/src/renderer/state/useCommandRegistry.ts",
-          "version": "repo-file-v1:sha256:a425b8d4429cd463bc93d01d385344f39552580805692f4e4f446d7fdcbfd20e"
+          "resource": "repo://apps/desktop/src/renderer/screens/editor/useCanvasNavigation.ts#L298-L348",
+          "version": "repo-lines-v1:sha256:bebb16b3e8187e1f36ace3992b72bc917d9b923a1136b67c8665472465cc4e47:eyJzZWxlY3RlZExpbmVDb3VudCI6NTEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQyYTJjYjI1YTEyMmI0NDIyMWE2MjM0ZWM2NjBhN2I1ZmI3ZjliZGU3YjNiOWUyYjNjNTU5YTBkOTZmYWM3MzkiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImIyYmYzZjZkYzY0ZTAyMzg0OGJhYTIyNDRjYTFlZTc5YjI2OWMxYzYwNjM1ODQxNDQ2MmFkMDViMTdlNDA3NDkiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImQ2MDNhNmIzNzIwYWIxODcwZDg2YjhiZWU0MThlMjkwYjI5MmViZjg5YjczMDU0NjkxMGRjMDU0N2JhMzFkOWEiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjJiY2FjMjU1YzJkYmJiNmJkYWQ3YTVlZGU3ODgwNTQwNzM2ZDZkYjE2YjBlYTkwZmFiYzgyYmZiZmU2YWI0NDUifQ"
         }
       ]
     },
     {
       "id": "claim_1293ea70857245f99cb59a987829ab47",
-      "statement": "浮动工具条管理缩放、适配、密度、网格、小地图及选区；创建走独立 Storming。",
+      "statement": "画布工具栏处理缩放、适配与画布纹理；画布 AI 会话是建模入口。",
       "evidence": [
         {
-          "resource": "repo://apps/desktop/src/renderer/components/canvas/CanvasFloatingHud.tsx",
-          "version": "repo-file-v1:sha256:6dbbe6aa1f6375603364de67897acf0aba46cb809c4eebbfe3a61af4f907218f"
+          "resource": "repo://apps/desktop/README.md#L53-L77",
+          "version": "repo-lines-v1:sha256:3fab7efe7d872eef1386845bf12757a67a72721c690dfc26b80f88f26cdcbc81:eyJzZWxlY3RlZExpbmVDb3VudCI6MjUsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImQ0YzM5YTZjNzNmMWQ2NTk3Y2UzNzJiODQ1NzZlYjU3YzZhYjBiMGU4MzQ4YmU3ZDM0Mjg3ODZmZTZmNjNhZDEiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjczMTI1YWQ0MTA1MGQzZDA1NWY3NGQ4NWFlNTUwZDI1Y2EwZGMwMjM1MzkwNGY2OGY2ZjU2MmE2YzZjNjZmMTEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjY3ZTY3MTcyMTBlZDRjM2E1ODkxNzExMmY4YTg5NmYwZWY3YTFmOGYwNWY2ZDRlM2MxODQ4MzcyNGY5Mjk4NTQiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjYzNjhmMDQzMzkzZjQyYjcyYmY3ZGUwMjk4NDRkYWRiYmIxNDZlMGUyN2ZiYmIzYWQwNjgyNjU5NjA0YmQ1MDMifQ"
         },
         {
-          "resource": "repo://apps/desktop/src/renderer/screens/EditorScreen.tsx",
-          "version": "repo-file-v1:sha256:cbd74a7c505e3a389f0a9ab70ed72c729d197c03ded6309a36fb95bb4ca1ac1f"
+          "resource": "repo://apps/desktop/src/renderer/components/canvas/CanvasFloatingHud.tsx",
+          "version": "repo-file-v1:sha256:8dbd7f5bc9eead7c28b4fadb55fbe8b6ee6162562589936e2c6c4e3cc1273fd6"
         }
       ]
     },
@@ -220,7 +192,7 @@
       "evidence": [
         {
           "resource": "repo://apps/desktop/src/renderer/screens/EditorScreen.tsx",
-          "version": "repo-file-v1:sha256:cbd74a7c505e3a389f0a9ab70ed72c729d197c03ded6309a36fb95bb4ca1ac1f"
+          "version": "repo-file-v1:sha256:09c522f2fca32eb3a91514673cb6030bcd258c4bf183e2ad490c017aaddf5d7b"
         }
       ]
     },
@@ -230,7 +202,7 @@
       "evidence": [
         {
           "resource": "repo://libs/desktop/feature-inspector/src/RightInspector.tsx",
-          "version": "repo-file-v1:sha256:cef4241fd8ca1806e2560864ee5d6af9968d8275a3ef3f05d002ca0965802000"
+          "version": "repo-file-v1:sha256:ba836ac80868ff61faaa3f11c6ff006194879f9f5034d8e964ad87cb08af17cc"
         }
       ]
     },
@@ -240,31 +212,31 @@
       "evidence": [
         {
           "resource": "repo://apps/desktop/src/renderer/screens/EditorScreen.tsx",
-          "version": "repo-file-v1:sha256:cbd74a7c505e3a389f0a9ab70ed72c729d197c03ded6309a36fb95bb4ca1ac1f"
+          "version": "repo-file-v1:sha256:09c522f2fca32eb3a91514673cb6030bcd258c4bf183e2ad490c017aaddf5d7b"
         },
         {
           "resource": "repo://libs/desktop/feature-story/src/state/useStoryPlayback.ts",
-          "version": "repo-file-v1:sha256:a829ea0052be6a0224330dac61053e8d5ba0e46c967898299c2f15c5be616c80"
+          "version": "repo-file-v1:sha256:d325930582d99a9d4bef700352f5a9db6482d2bae1542627716a34a80f193cb2"
         }
       ]
     },
     {
       "id": "claim_18d514e762bc4775ad4808bf78ddd2a1",
-      "statement": "中央实体表只读投影 live 模型，按类别与查询过滤，CSV 输出当前筛选结果。",
+      "statement": "总台账投影当前会话，支持过滤与查询；工程模式的 CSV 导出当前结果。",
       "evidence": [
         {
-          "resource": "repo://apps/desktop/src/renderer/screens/EditorScreen.tsx",
-          "version": "repo-file-v1:sha256:cbd74a7c505e3a389f0a9ab70ed72c729d197c03ded6309a36fb95bb4ca1ac1f"
+          "resource": "repo://apps/desktop/README.md#L25-L36",
+          "version": "repo-lines-v1:sha256:0bb5f6d1369ffe638ab5bb675584b099d7b7f31e9a962fb2e9a9e66f7479a209:eyJzZWxlY3RlZExpbmVDb3VudCI6MTIsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjYxNWRhYzNjNTJhMDUxOTRjYTU0MjA5ZmRmMmMxYjcyMWVmZGZlNTVkNDExMjZhZDhiZmEzMmYwZjUwZTU0N2MiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjEyYzVmMGM5ZjVmZDA5NzRjMDA2OGY0NDIyYTUxODZlMjU4NDY5YWMzMjdiZjlmZDg0ZWE1MjhjYWM0MmRiMzgiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImVmY2ZlYTE1YWM5ZWVmM2M0MGExN2UyNmVhNDlhODYwYTE3ODM3YjM4ODZiZDViYmZlMjkyMTg4ZDA2NDdjMjgiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjFmNWViOGIwYzY0YjFjNGM1Zjk1NDNiYjc4ZmE4YTQ1NjYwYTc1MTJmY2NjOGRkOTI3OTY0YjFjOGE3NmFjYTQifQ"
         },
         {
           "resource": "repo://libs/desktop/feature-ledger/src/useEntityLedger.ts",
-          "version": "repo-file-v1:sha256:b061e51c26580d5d3844ad97151db2c10058c71330a746afe636025fc0132093"
+          "version": "repo-file-v1:sha256:cddf32e22ccb399d94617c6b48d2a4b0d4ac40b8a0ba9abad688bd16a76d085b"
         }
       ]
     }
   ],
   "verification": {
     "by": "openwiki/0.9.0",
-    "at": "2026-11-27T13:29:03.591Z"
+    "at": "2026-12-02T14:10:14.441Z"
   }
 }

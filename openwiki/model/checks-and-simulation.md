@@ -1,11 +1,11 @@
 ---
 type: pipeline
 title: 静态门禁、CEL 与样例求值
-description: FM check v6 如何分开一致性与scope完整性，native cel-js如何分析/求值，以及内联样例oracle和真实HTTP验收之间的不可替代边界。
+description: FM v8 模型的静态报告 v6 如何区分一致性与范围完整性，以及原生 CEL、Story 求值、What-If 与真实 HTTP 之间的边界。
 tags: [validation, check, cel, examples, traceability]
 verified:
   - by: openwiki/0.9.0
-    at: 2026-11-27T13:29:03.591Z
+    at: 2026-12-02T14:37:16.944Z
 sources:
   - id: openwiki-source-52a825b501b0001cef1b2ecc
     resource: repo://apps/cli/src/commands/check.ts
@@ -13,20 +13,24 @@ sources:
     resource: repo://apps/cli/src/commands/model.ts
   - id: openwiki-source-69d58f985d20203ea0c2f899
     resource: repo://apps/cli/src/router.ts
+  - id: openwiki-source-55138c775f581f8c989ca7dc
+    resource: repo://apps/desktop/src/main/agentRuntime.ts
   - id: openwiki-source-8a985fe113b4313884662500
     resource: repo://apps/desktop/src/main/artifactPipeline.ts
   - id: openwiki-source-694f14a9d64dcf9f23bb8a3b
     resource: repo://apps/desktop/src/renderer/state/useSensorsState.ts
   - id: openwiki-source-74d7b554a01c3f371dc93772
     resource: repo://libs/desktop/feature-story/src/state/journeyPreview.ts
+  - id: openwiki-source-245f4a200cbde2a0d89ec4b6
+    resource: repo://libs/desktop/feature-story/src/state/useStoryPlayback.ts
+  - id: openwiki-source-4f4956186309f29a9271894d
+    resource: repo://libs/evidence-acceptance/src/renderDeliverables.ts
   - id: openwiki-source-2da2689c8b8685a06790cacd
     resource: repo://libs/evidence-agent-sensors/src/sensors/sensorReport.ts
   - id: openwiki-source-cf9d5eba427ed358972cd1da
     resource: repo://libs/evidence-cel/src/transientSandbox.ts
-  - id: openwiki-source-7f610f2a7e2a332dd6249f23
-    resource: repo://libs/evidence-model-core/src/scenario/scenarioStudio.ts
-  - id: openwiki-source-39aee7c17098a6b50b3614f9
-    resource: repo://libs/evidence-model-core/src/trace/flowAggregator.ts
+  - id: openwiki-source-f201ffc0ff01adb8f2133181
+    resource: repo://libs/evidence-model-core/src/trace/storyResolver.ts
   - id: openwiki-source-1375ef32da94e5a47494a6c0
     resource: repo://libs/evidence-model-core/src/validation/breachFlow.ts
   - id: openwiki-source-9008514a60858ff717f539ab
@@ -37,14 +41,12 @@ sources:
     resource: repo://libs/evidence-model-core/src/validation/scope.ts
   - id: openwiki-source-58cc0dc028651165d939cdea
     resource: repo://libs/evidence-schema/src/ast/documentSemantics.ts
-  - id: openwiki-source-f3dd6cff8734842de5630223
-    resource: repo://libs/evidence-tools/src/index.ts
-generated: { by: "pi", at: "2026-11-27T13:29:03.591Z" }
+generated: { by: "pi", at: "2026-12-02T14:10:14.441Z" }
 ---
 
 # 静态门禁、CEL 与样例求值
 
-静态 FM v6 检查、CEL 样例求值、只读 What-If 和真实 HTTP 验收各自回答不同问题。
+FM v8 源模型的静态检查（报告 v6）、CEL 样例求值、只读 What-If 和真实 HTTP 验收各自回答不同问题。
 
 ## FM check v6只证明静态事实
 
@@ -52,7 +54,7 @@ buildFmCheckReport同步聚合sourceIssues、strictValidateDomainModel的path/me
 
 currentDigest回调与输入digest比较，变化附Model inputs changed during validation，inputChanged=true、consistent=false。consistent=无静态错误且未变化；complete无scope为null，有scope为gaps为空且consistent；valid=无errors且complete!==false。所以无scope时有gaps仍可valid，不能把一致性当完整交付。
 
-报告checkVersion=6，包含scopeRefs/contextRefs/gaps/errors、modelDigest/modelValidated/inputChanged、**testExampleCount（声明数量，不是执行数）**和humanConfirmation=not-asserted-by-machine。advisories始终针对提交模型，名称建议如ROLE_DOMAIN_NAME_NOT_ANTHROPOMORPHIC不影响consistent/complete/valid。
+报告checkVersion=6，包含scopeRefs/contextRefs/gaps/errors、modelDigest/modelValidated/inputChanged、**testExampleCount（故事步骤的声明数量，不是执行数）**和humanConfirmation=not-asserted-by-machine。advisories始终针对提交模型，角色名称建议或孤立合同提示不影响consistent/complete/valid。
 
 ## Scope是交付单位
 
@@ -78,11 +80,11 @@ evaluateRuleOnExample（位于 `libs/evidence-cel`）无Node I/O，不读环境�
 
 按模型属性类型转换独立clone的输入，compile/evaluate后celValueToJson，再验证resultType与JSON可表示性；拒绝undefined/non-finite/private runtime泄漏，失败保留rule ID与cause。它是**编译期预期生成器，不是backend simulator**。
 
-evidence-acceptance projector 从 examples[].test解析flow依赖，先清asserted derived值、用upstream facts求规则，再对显式期望核对，冲突拒绝而非覆盖；`evidence test` 调用 Bruno 在真实后端检查状态与业务字段，再用响应做 Schema 校验；生成集合本身不是执行证据。int64/uint64精确string可保留到OpenAPI/测试literal，避免舍入制造伪绿。
+evidence-acceptance 从领域 Story 解析步骤依赖，以前置业务事实求值并核对显式期望；`evidence test` 使用 Node 原生 HTTP 在真实后端检查状态与业务字段，再用响应做 Schema 校验；生成集合本身不是执行证据。int64/uint64精确string可保留到OpenAPI/测试literal，避免舍入制造伪绿。
 
 ## 故事与本地预演
 
-scenarioStudio 编辑的是实体 `examples[].test` 中的 flow。flowAggregator 按显式 basedOn 与时点构造只读轨迹，供故事投影。桌面 journey preview 仅对当前可见前缀与唯一非 test 示例求规则，缺绑定保持未知，求值错误可见；它不执行 HTTP，也不形成持久化 replay 结论。卡片 What-If 是基于当前履约对的只读假设评估；补偿只有另行确认并建模才会写入。
+Story Resolver 解析 `.evidence/model/stories/` 声明的流程及分支依赖（包括 Domain 注册），供 CLI 叙事、桌面播放和验收编译消费。桌面 journey preview 只对故事前缀求值，缺绑定不当作通过；它不执行 HTTP，也不形成持久化 replay 结论。卡片 What-If 是基于当前履约对的只读假设评估；补偿只有另行确认并建模才会写入。
 
 ## CLI和桌面当前入口
 
@@ -98,6 +100,6 @@ fmCheck/scope specs保护v6字段、null complete、digest变化、独立边界�
 
 ## 相关页面
 
-- [FM v6 语言与严格契约](../language/fm-dsl.md)
+- [FM v8 语言与严格契约](../language/fm-dsl.md)
 - [受控模型变更、会话与历史](./commands-and-session.md)
 - [测试边界与验证策略](../testing/verification-strategy.md)

@@ -1,22 +1,26 @@
 ---
 type: architecture
-title: 渲染会话、异步布局与实时同步
-description: 一个编辑窗口如何保持单一 ModelSession、异步 ELK 几何、递增实时 revision、跨面板定位，以及 Agent/MCP/交付/传感器的竞态隔离。
+title: 渲染会话、布局与实时同步
+description: 一个编辑窗口如何保持单一 ModelSession、同步几何、递增的实时镜像和持久化版本，以及如何隔离写入、交付与诊断的竞态。
 tags: [desktop, renderer, state, model-session, ipc, mcp, react]
 verified:
   - by: openwiki/0.9.0
-    at: 2026-11-27T13:29:03.591Z
+    at: 2026-12-02T14:37:16.944Z
 sources:
   - id: openwiki-source-55138c775f581f8c989ca7dc
     resource: repo://apps/desktop/src/main/agentRuntime.ts
+  - id: openwiki-source-8e48283f038c8d59905f24b7
+    resource: repo://apps/desktop/src/renderer/screens/editor/useCanvasNavigation.ts
+  - id: openwiki-source-6a569b2430203dde1ec18e6b
+    resource: repo://apps/desktop/src/renderer/screens/editor/useEditorDiagnostics.ts
+  - id: openwiki-source-03ac6156bb86191812bfc284
+    resource: repo://apps/desktop/src/renderer/screens/editor/useEditorPlayback.ts
   - id: openwiki-source-9459ee1a8fc917f2d94619ce
     resource: repo://apps/desktop/src/renderer/screens/EditorScreen.tsx
   - id: openwiki-source-febf1dc4c40bace9f81ae6c9
     resource: repo://apps/desktop/src/renderer/state/commandRegistry.ts
   - id: openwiki-source-691a65e70d0a88e8032e0166
     resource: repo://apps/desktop/src/renderer/state/mcpCapture.ts
-  - id: openwiki-source-d4fc84c37b0edfd16ffd121b
-    resource: repo://apps/desktop/src/renderer/state/useCommandRegistry.ts
   - id: openwiki-source-f0f06a0981a7ca97c510b44d
     resource: repo://apps/desktop/src/renderer/state/useEditorSession.ts
   - id: openwiki-source-50f41d92dd610018f85692d8
@@ -29,18 +33,14 @@ sources:
     resource: repo://apps/desktop/src/renderer/state/useSensorsState.ts
   - id: openwiki-source-5c9b3359cf58a8175a7e8c84
     resource: repo://apps/desktop/src/renderer/state/useWorkspaceLayoutState.ts
-  - id: openwiki-source-4390945ee74c598cb51e8f18
-    resource: repo://apps/desktop/src/renderer/state/useWorkspaceViewMode.spec.tsx
   - id: openwiki-source-cd0c9b3dd84e3af20289b703
     resource: repo://apps/desktop/src/renderer/state/useWorkspaceViewMode.ts
   - id: openwiki-source-55662d405492cfd3a6e7e1bd
     resource: repo://libs/desktop/contracts/src/delivery.ts
+  - id: openwiki-source-dbcb6fd8115f60f51fbc6d88
+    resource: repo://libs/desktop/feature-agent/src/state/useAgentConversation.ts
   - id: openwiki-source-0c662531e68a2db936eccc7f
     resource: repo://libs/desktop/feature-agent/src/state/usePatchReview.ts
-  - id: openwiki-source-7a0b15a3630b87606c30c54f
-    resource: repo://libs/desktop/feature-agent/src/state/usePiConversation.ts
-  - id: openwiki-source-effa8775635d4ee2d4bfa795
-    resource: repo://libs/desktop/feature-delivery/src/state/useDeliveryHub.spec.tsx
   - id: openwiki-source-32df59b611c02b85d275991a
     resource: repo://libs/desktop/feature-delivery/src/state/useDeliveryHub.ts
   - id: openwiki-source-245f4a200cbde2a0d89ec4b6
@@ -49,57 +49,29 @@ sources:
     resource: repo://libs/desktop/services/src/mcpBridgeRuntime.ts
   - id: openwiki-source-29536c90f762c67d4e41b9c9
     resource: repo://libs/desktop/testing/src/desktopApi.ts
-generated: { by: "pi", at: "2026-11-27T13:29:03.591Z" }
+  - id: openwiki-source-b4abb2821db0f045818014a1
+    resource: repo://libs/evidence-model-core/src/session/createModelSession.ts
+generated: { by: "pi", at: "2026-12-02T14:10:14.441Z" }
 ---
 
-# 渲染会话、异步布局与实时同步
+# 渲染会话、布局与实时同步
 
-EditorWorkspace 组合 controllers 而非复制模型：useEditorSession 持会话；focus/view/layout hooks 持意图与 chrome；bridges 发布实时模型、接受补丁和消费主进程结果。useEditorShortcuts 不持业务状态，只绑定同一 handler table。
+EditorWorkspace 持有一份 ModelSession，业务图与编辑历史不因切换视图而分叉。useEditorSession 在 layout effect 订阅会话与持久化状态；useGraphLayout 以 graph/viewMode 缓存同步布局，失败给空几何和错误。React Flow 只负责呈现与视口，选择和回放不重新计算几何。
 
-## 单会话与异步几何
+## 写入、持久化与基线
 
-useEditorSession 在 ref 创建一份 ModelSession，layout effect 在 paint 前订阅所有 session 事件，避免首个 Agent/MCP 写入漏更新。readState 同步读取 document/graph/selection/history/validation；**布局不在 readState 同步重建**，交 useGraphLayout(graph,viewMode,layoutMode) 等待 topology ELK 或业务 swimlane。
+本地模型变更加入主进程的持久化队列。入队使用 persistenceId 与本地写入 revision，暂存或撤回审查不会入队。冲突不覆盖文件；明确重载时锁会话，请求 discard-pending，内容相同则不替换文档，待审或正在改动不能重载。打开时的 initialDocument 仍是实时桥和交付比较基线，保存不是接受基线。
 
-useGraphLayout 为每次 effect 建 cancellation 标记，只有未清理的请求能发布结果；result 的 graph 引用、viewMode 与 layoutMode 还须等于当前输入。新图/密度立即返回 EMPTY_LAYOUT、layoutPending=true，而不是绘制旧模型几何；失败返回空布局和 layoutError。迟到旧成功/失败均不能污染新结果，unmount 使回调失效。
+## 实时桥、工具与审查
 
-任何 document-changed 置 dirty，selection/history 也刷新快照但不凭空编辑。save 读取当前 session document 发 projects.save，失败保留 dirty 并显 saveError，成功记录 savedAt，且保存期间没有新编辑才清 dirty；reload 显式 projects.open 并 replaceDocument(resetHistory=true)，清错误/外部提示。磁盘 watcher 先标 externalChangeAt。显式 reload 可替换文档；story invalidation 的 reloadFromDiskIfClean 只有读前读后都无编辑才自动更新，相等内容不重置历史，避免自身保存通知抹掉 undo。
+useLiveModelBridge 为编辑器分配 editorId；首次挂载与本地文档变更发布递增快照，纯选区和重放不发布。提示前等待当前镜像；主进程拒绝错项目，忽略旧 revision，新版本清最新报告。镜像 revision、持久化 revision 与交付请求代号分别由各消费者维护。
 
-Inspector、键盘、MCP 编辑及已提交 Agent 事务共享会话历史；baseline 是 initialDocument，保存不接受变更、不重置 baseline。
+已提交事务通过广播与提示回执到达：按 owner 过滤、按 revision 去重并依序重放 applyCommittedTransaction；有缺口或基线不符则报错。按轮写入 pending review；保留并入历史，撤回还原前快照。普通 MCP 查询从会话取当前图，渲染端只协助读/截图或转交写入票据，主进程负责 commit。截图矩形为 viewport/stage/target 交集，无可见区域返回 null；主进程在 capture 前后切换模式。
 
-## 对象定位
+## 交付、诊断与对话
 
-台账和画布共用会话选区。台账的定位按钮切回画布并聚焦对应对象；统一的定位函数会清理阻挡目标对象的范围过滤。
+交付预览 150 ms 防抖，拒绝旧代或版本不匹配的响应；待审阶段使用轮前快照，预览始终只读。诊断优先匹配实时 revision 的显式检查，否则取与保存版本绑定的流水线报告；加载、失败或无有效结果不画诊断。镜像上的运行时报告不会覆盖较新修订。
 
-## 实时发布与写流所有权
+useAgentConversation 追踪线程摘要、事件与授权；根路径切换清理状态，结束时合并回执遗漏事件。story feature 提供故事、播放和求值数据，编辑器协调流程选区、What-If 与镜头。台账和画布共享选择，定位可以切回画布并清掉阻挡目标的范围。工程模式下才开放台账、问题与交付等工程动作；命令可用性和键帽由命令注册表提供。视图不是模型写入。
 
-useLiveModelBridge 注册独立 editorId，mount 和本地 document-changed（非 selection）递增 revision 并发布当前与基线文档。发起 prompt 前锁定本地编辑并等待最新发布；发布失败阻止写轮。重放主进程事务时不回发镜像，主进程已持有新 revision。
-
-main agentRuntime 接受同 root 且更高 revision 的 mirror，工具/传感器优先读它；新 revision 清 latestReport 并重启 debounce，first baseline 保留。sensor run 以 sequence+captured live snapshot 防过期发布，报告带 documentRevision；editor 在 report missing/loading/error、live bridge error 或 revision 不等时不给 canvas diagnostics。
-
-live bridge revision、editor 的 MCP revisionRef、delivery generation 各守自己的消费者，不把三个数字当全局一致事务时钟。
-
-## Agent、MCP 与 review
-
-主进程解析并提交真实变更，推送及提示回执共用一条事务序列。Renderer 按 root/editorId 过滤、按 revision 去重、缓冲并顺序重放；基线不符或回执后仍有缺口则报告同步失败。每个成功重放用 forward/inverse patch 形成一条历史，再据前后文档建立 review；失败和 no-op 不产生虚假修改。usePatchReview 用引用判断 after 是否仍在屏，最新才 undo，一旦后续编辑发生只关闭 review，accept 永不再写模型。
-
-MCP 常驻 onRequest 订阅，但每次请求**直接从 session 取 document/graph**，不是只信 render 更新的 ref；layout-effect session 订阅同步递增 revision，prop 只以 max 对齐，同一 React commit 前连续补丁仍正确。支持 state/model/selection/captureRect/patch，未知方法 INTERNAL_ERROR，无选区 NO_SELECTION。
-
-MCP RFC 6902 batch 以 mcp:rationale 一步历史，失败保持 revision；成功仅真实变更增加 revision，之后 validate 诊断是 block 但默认不自动回滚。截图 renderer 只计算 viewport/stage/target 交集、整数像素和 inset=0，无布局返回 null；main capturePage 前后 finally 切 capture-mode。
-
-## 交付、传感器与对话结果
-
-useDeliveryHub 在整个 editor 生命周期订阅，150ms debounce；新 change 立即使旧 generation 失效，包括下一请求尚在 debounce 时。主进程 reply revision 须匹配，失败清 analysis/error/stale；accepted input+analysis 才能 export，携 expectedModelDigest，busy/stale/block 时不写。打开 hub 不重新定义 baseline 或另订阅模型。
-
-useSensorsState 先 latestReport，只有空才触发 fresh，push 按 root 过滤；refresh 绕 debounce。usePiConversation 分开累计文本和思考，并用最终助理消息校正，保留每类字符；按 toolCallId 跟踪活动，结束清 running，根路径切换重置。提交期间防止重复 prompt。story playback 按启用状态接收 debounced 快照，管理故事播放/What-If 与画布 focus；保存来源 invalidation 通过 clean reload 保护新编辑。各 controller 都不成为第二模型源。
-
-## Chrome 与命令能力
-
-`useWorkspaceLayoutState` 管理对象目录、问题面板和交付 Hub。Mod+1、Mod+2、Mod+4 分别切换实体表、诊断和目录；无独立 Copilot 导轨，导轨快捷键尊重输入焦点与已处理事件。
-
-`useWorkspaceViewMode` 默认业务旅程，Alt+1/2 切换旅程与拓扑。台账替换中央画布；返回时恢复上次图形布局。两种图形布局、台账和放映都不写入模型或撤销历史。
-
-## 相关页面
-
-- [桌面宿主与项目生命周期](./app-shell.md)
-- [业务泳道画布与属性检查器](./canvas-and-inspector.md)
-- [受控模型变更、会话与历史](../model/commands-and-session.md)
+相关：[桌面宿主](./app-shell.md) · [画布与检查器](./canvas-and-inspector.md) · [模型会话](../model/commands-and-session.md)

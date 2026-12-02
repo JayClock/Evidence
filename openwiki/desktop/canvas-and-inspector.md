@@ -1,12 +1,16 @@
 ---
 type: frontend
 title: 业务泳道画布与属性检查器
-description: 业务泳道布局与折线如何映射到 React Flow，以及模型检查器、来源台账与原生 CEL 诊断的职责。
+description: 业务泳道的上下文几何和 libavoid 路由、React Flow 视口、签约角色对齐、诊断和检查器。
 tags: [canvas, layout, swimlane, react-flow, inspector, cel, renderer]
 verified:
   - by: openwiki/0.9.0
-    at: 2026-11-27T13:29:03.591Z
+    at: 2026-12-02T14:37:16.944Z
 sources:
+  - id: openwiki-source-50653d85dd136bcea03c759a
+    resource: repo://apps/desktop/README.md
+  - id: openwiki-source-bcda79c0fdad4cd5c098911b
+    resource: repo://apps/desktop/src/renderer/screens/editor/useCanvasQuickMutations.ts
   - id: openwiki-source-9459ee1a8fc917f2d94619ce
     resource: repo://apps/desktop/src/renderer/screens/EditorScreen.tsx
   - id: openwiki-source-f0f06a0981a7ca97c510b44d
@@ -25,16 +29,12 @@ sources:
     resource: repo://libs/desktop/feature-canvas/src/NodeCard.tsx
   - id: openwiki-source-6d874554d1c41740fadb809b
     resource: repo://libs/desktop/feature-canvas/src/useReactFlowAdapter.ts
-  - id: openwiki-source-000b39f31699cab4b8d68ff9
-    resource: repo://libs/desktop/feature-inspector/src/inspector/AttributeDataGrid.tsx
   - id: openwiki-source-124f96739a75992558c391b8
     resource: repo://libs/desktop/feature-inspector/src/inspector/cel/CelCodeMirrorViewer.tsx
   - id: openwiki-source-273fd33d16f085d84b7c9c4c
     resource: repo://libs/desktop/feature-inspector/src/inspector/cel/CelFormulaBar.tsx
   - id: openwiki-source-2705304ded6d7ebcd7c41094
     resource: repo://libs/desktop/feature-inspector/src/inspector/FulfillmentPairSection.tsx
-  - id: openwiki-source-ddaef9de67392784ccbcf1b5
-    resource: repo://libs/desktop/feature-inspector/src/inspector/groups.ts
   - id: openwiki-source-294ae639434a4e29c9572cbc
     resource: repo://libs/desktop/feature-inspector/src/inspector/KeyDataLedgerSheet.tsx
   - id: openwiki-source-907db0a62784e18d1d287ccf
@@ -45,23 +45,25 @@ sources:
     resource: repo://libs/evidence-api/src/delivery/fieldOrigin.ts
   - id: openwiki-source-9ee70d5240554c9ba831c12f
     resource: repo://libs/evidence-canvas-interaction/src/adapter/domainToLayoutTree.ts
-  - id: openwiki-source-d84c8b850a9cea851ace93a0
-    resource: repo://libs/evidence-canvas-interaction/src/adapter/layoutTreeToGraph.spec.ts
   - id: openwiki-source-83718bb983fce0c284abb003
     resource: repo://libs/evidence-canvas-interaction/src/adapter/layoutTreeToGraph.ts
-  - id: openwiki-source-8519befa14872dae2b942568
-    resource: repo://libs/evidence-canvas-interaction/src/engine/swimlaneLayout.spec.ts
-  - id: openwiki-source-abc633034c7c8d642614f964
-    resource: repo://libs/evidence-canvas-interaction/src/engine/swimlaneLayout.ts
+  - id: openwiki-source-933a43e088b5330b0086d177
+    resource: repo://libs/evidence-canvas-interaction/src/engine/fulfillmentLayout.spec.ts
+  - id: openwiki-source-66c9e1fc070aed34ca49ed14
+    resource: repo://libs/evidence-canvas-interaction/src/engine/fulfillmentLayout.ts
+  - id: openwiki-source-7df3ae17b1f14e113dbe0f71
+    resource: repo://libs/evidence-canvas-interaction/src/engine/libavoidRouter.spec.ts
   - id: openwiki-source-0ae760ad3a5c96a106b90cc0
     resource: repo://libs/evidence-canvas-interaction/src/layout/serializable.ts
   - id: openwiki-source-3b8cee887561dc24e2e125cf
     resource: repo://libs/evidence-canvas-interaction/src/ruler/math.ts
   - id: openwiki-source-8d0ffb3d7528805a524ee47f
     resource: repo://libs/evidence-canvas-interaction/src/selection/contextScope.ts
+  - id: openwiki-source-24dbd55c2289a899a8324ace
+    resource: repo://libs/evidence-canvas-interaction/src/selection/hoverHighlight.spec.ts
   - id: openwiki-source-40ed2cf21089af3de30a0699
     resource: repo://libs/evidence-canvas-interaction/src/selection/hoverHighlight.ts
-generated: { by: "pi", at: "2026-11-27T13:29:03.591Z" }
+generated: { by: "pi", at: "2026-12-02T14:37:16.944Z" }
 ---
 
 # 业务泳道画布与属性检查器
@@ -70,9 +72,9 @@ generated: { by: "pi", at: "2026-11-27T13:29:03.591Z" }
 
 ## 业务泳道布局
 
-`computeSwimlaneLayout` 构造 Context 层级树，沿邀请投标、投标、合同签约、履约履行四阶段布置。Context 随其中凭证跨越相应阶段；因果引用影响排序。布局不依赖 DOM，`useGraphLayout` 按图和卡片密度计算，选择和回放变动不要求重排。
+`computeFulfillmentLayout` 用上下文业务带放置结构节点，将履约请求与结果分组，再用 libavoid 的一个路由事务选择折线。签约角色与其扮演者对齐；画布的流程、耦合等视图是几何上的投影。布局不依赖 DOM，`useGraphLayout` 按模型、显示模式和占位符计算。
 
-卡片按 simplified 220×82、standard 220×156、expanded 240×200 固定。适配器按 contextRef/parentContextRef 嵌套，保留空 Context 并拒绝父级循环。布局对象保留本地坐标和世界坐标，折线在展平时累加容器偏移；布局边缺路线会报错。
+普通卡片宽 220，simplified 高 82、其他模式高 156；角色/参与者使用紧凑卡。适配器按 contextRef/parentContextRef 嵌套，保留空 Context 并拒绝父级循环。布局对象保留本地坐标和世界坐标，折线在展平时累加容器偏移；布局边缺路线会报错。
 
 跨 Context 或 plays_role 用虚线，plays_role 有箭头。责任线来自显式 roleRefs 和 responsibleRoleRef。`toSerializableLayout` 提供不携领域对象与 Map 的几何表示。
 
@@ -96,12 +98,12 @@ DiagnosticIndex 只用已知 target（#前实体/关系）或真实 Context fall
 
 ## 声明式 Inspector 与事务
 
-Inspector registry 声明 general/责任/attributes，fulfillment/rules 是专用 section；每字段给 editor/options/reference/helper。reference 约束 category/kind/sameContext，责任 picker 只供同合同 party role，单引用允许“未声明”。ID 只读，text/select/boolean/reference/attribute-table 等控件由注册信息驱动。
+右侧检查器按业务视图与工程视图区分对象、关系、全局概览和多选；履约区展示已声明的完成凭证及规则，不自己推导后续行动。结构修改与 CEL 修订通过画布 AI 意图发起，保留的直接小操作走类型化会话命令，而不是检查器直接写图。
 
 关键数据台账用公式栏显示当前字段的派生表达式；CEL 查看器使用模型候选对象运行原生分析，并将诊断与表达式一并展示。
 
 ## 相关页面
 
-- [渲染会话、异步布局与实时同步](./renderer-state.md)
+- [渲染会话、布局与实时同步](./renderer-state.md)
 - [工作区、台账与交付](./workspace-surfaces.md)
 - [关键数据、派生与来源追溯](../language/key-data-and-provenance.md)

@@ -1,84 +1,92 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:12a76303d7808ef68563a961a3b27abb905f6b71b1efee9a441ad053b3daff53",
+  "pageVersion": "sha256:3d64a4a93f9fcbc025c5218711c8ad2399ddf8d18856545636a5088be4191123",
   "claims": [
     {
       "id": "claim_c08824c2d15442f09d8d2d854923d444",
-      "statement": "会话懒加载 Pi SDK，使用原生 SessionManager 和 session runtime 管理历史、会话替换及事件绑定。",
+      "statement": "内置 ACP Harness 按需加载 Pi SDK，以 SessionManager 创建或重开工作区的会话，恢复时重放历史。",
       "evidence": [
         {
-          "resource": "repo://libs/evidence-agent/src/session/evidenceAgentSession.ts#L116-L145",
-          "version": "repo-lines-v1:sha256:57e42b05400a9e92f8dcd7cdb8602333e556aad9332e117cee3cbb9ee2e231d7:eyJzZWxlY3RlZExpbmVDb3VudCI6MzAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImE2MDQ4NWI1ZTNmNTdkMzUzMGY1ODkzMWJkMWEzYzkxOTczYjllZDYwYzU0ZDdkYzcyYjFkNmQyYzExNjI1MWQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImEzMTY4OTE4ZmZmMDY2MDJkMTRmODI1M2Y2OWIwZjZlYWI2ZGE4ZWM1YWJjMTBjNDA0NzMyMGE4N2MzNjJlMDQiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImJjOWMzZmRhYWI1OWM4NmNiMzQ4NmZiMDE0Zjk0NDQ4NGRiZTg0MjdhOGRlMWZkYjYxOGZjNjM1ZDFmNjdjYmUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjUxZTM3MjVkYTAwMmI0NmVkOGI0ZGU4ODAwM2FkOTcxMGRjYWYxOGQ1N2M0NzAxZGMzYmVmZjBiMmM1Y2IxM2YifQ"
-        },
-        {
-          "resource": "repo://libs/evidence-agent/src/session/evidenceAgentSession.ts#L45-L103",
-          "version": "repo-lines-v1:sha256:557e0853db2bdc7dc13eb1c70534468d22ab7f8699b84596cb356745e6c93c50:eyJzZWxlY3RlZExpbmVDb3VudCI6NTksImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjIyZWU2ZTcxZjE4ZjEzZTAyNTAyODc3OGJjYzVjYjYzNjI2YWE4YTg5OGZmOGU4OTBjZjI3N2JhMmE1ZmJkNjUiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijk1ZWYwMWJjMDhkYmMzYjYzZTRlNzVlYTNkMjZhNWI5NDE4OTE4NzdlMjdhZDg5MTMyOWM4NDExZDdkOGRjNGQiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImVjZmQ0NzU1ZWNlMDM5MWJiMjRlNGQ3Nzk4YWMyOTdlODA1MjE3MzZhMjdhZDlhNWQ1MTgwNzI1YjNjZjcyNWYiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjUzZWMzNGJiOGU1Yzk1YjA2MGU5NDg3M2ZlNzRkNDNiNmIyMDViNWJkNThmOThlMmE5NTI2NWQxODkxODAxY2QifQ"
+          "resource": "repo://libs/evidence-agent/src/harness/piAcpHarnessAgent.ts#L95-L192",
+          "version": "repo-lines-v1:sha256:c8ebd8986e0204caa816103def33269844a781216e8459d4cfcd74defe2f6d69:eyJzZWxlY3RlZExpbmVDb3VudCI6OTgsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjliNjJmNjBkODU5MGE1NzljZjQ2ZjhkNjczNzhjNGM1NzJiOTYyY2VjY2RiOTBjN2E1ZjdiNDJiOTYwNzgyYTQiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjcwMDQ3YTc3YjI0M2RiOTcwZjI2NGM3ZjAwYzc1N2Q2NWU1ZDY0OTU2YzhkNzBmNjdjOWY3ZWFkZWVmMzMyZDgiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImJkMzQzMDQ1NGZiMmFhMGJkMWU3ZjkwNmRiMTFlNTcwYzIzYzkwODdhM2JlZDAyZDAzMTU0OTczNWI1Zjg5ZmUifQ"
         }
       ]
     },
     {
       "id": "claim_6c45899054904d579b4d219a2de4f071",
-      "statement": "createEvidenceAgentSession initializes lazily on the first start, prompt or steer call, shares one in-flight start promise between concurrent callers, resets that promise after a failure so a retry is possible, and dispose unsubscribes from Pi, disposes the SDK session and clears the session, the start promise and every listener.",
+      "statement": "桌面首次提示连接 ACP 并复用会话；切换配置或取消时清理旧客户端，包括还在打开的客户端。",
       "evidence": [
         {
-          "resource": "repo://libs/evidence-agent/src/session/evidenceAgentSession.spec.ts",
-          "version": "repo-file-v1:sha256:a2afe2f314be078f4daefb2142fe0f56a72bc5ae7a2288cd4d99ba4f9ae951ea"
+          "resource": "repo://apps/desktop/src/main/agentRuntime.spec.ts#L116-L155",
+          "version": "repo-lines-v1:sha256:71fcc92a32128de4045daf5eff380bfcd05fa0cbc33a0d7d1d124ac36d9198a8:eyJzZWxlY3RlZExpbmVDb3VudCI6NDAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQ0NDg3MjNjZWZkZGIyN2I0ZGVlMjYzZDg2ZjM4YzAxOTE5NjVkMGU1MWJjMDU1MmE3ODkwOWQ2ZGM0ZWVhNmMiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjgxNjBjZTIyZTlmMmNhYTkwODAzZDJiZjBjOTMwYmNlMGFlNjFiZWNhODY1N2U0OTQyOGFiM2JkNTk1NTU4N2QiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjBmMTIzZGY5ZjBlN2MzZTg3NThhYjIxYWE2NDZjZTlmM2JiMGY5ZDA1NDEwYjlhMTllODdhYTQzNzUwNTFkZWYifQ"
         },
         {
-          "resource": "repo://libs/evidence-agent/src/session/evidenceAgentSession.ts",
-          "version": "repo-file-v1:sha256:04ab934603d2e2111730125f95ca1edb02b49916a53d0b033d61872fc4303785"
+          "resource": "repo://apps/desktop/src/main/agentRuntime.spec.ts#L276-L319",
+          "version": "repo-lines-v1:sha256:c6d7a379978cae7304f8a48b68c9c2c87fda017e4173e9d61e7e1e71fea55084:eyJzZWxlY3RlZExpbmVDb3VudCI6NDQsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjgzMmUyZTc1MGZmOGFkNGQ3M2NjYmY1OTE3YTIzZDJhZWU4YzA0ZWIzMGVlODljYjEyYmNmNzdjZjQzOGUxNGMiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImFmNGQ1NTYwYjNkZDY0OThhMjhhNmYwZmY3YzFjNWRhNjIyNWU3OGRlZTZkN2ExNDRlOTE2MWQ5ZTlkYWU4NTEiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImU3ZmYzYzg1MmJkZGNkYjIwMTIyYTk5ODNlODIwOWU2NDI2YzNmOWRlNzBkZDMyY2ZjMTI5NDdhNGFkYjNmNmYifQ"
+        },
+        {
+          "resource": "repo://apps/desktop/src/main/agentRuntime.ts#L512-L612",
+          "version": "repo-lines-v1:sha256:5cbbc4e486dae4cadf9c9836911a31e89361a25cf0112a55beb9f4f2f88b2bf5:eyJzZWxlY3RlZExpbmVDb3VudCI6MTAxLCJmaXJzdFNlbGVjdGVkTGluZUhhc2giOiIyZjU4ZjZhOGM3YzVlM2U0NmUwYmViYzY4MjhiNzVjN2Q1NzVlMDgzZDczZTU5ZTA0MzFhZWFjYjE0MzkxMzNiIiwibGFzdFNlbGVjdGVkTGluZUhhc2giOiI0Zjc1YmUxNDhkNTdlYzI5ZDEzM2YzY2VjNGNkZTI0NWJhYmM1NDczZWZmNWJjZDdiYTkzMzYxYWVjN2ZmYTg1IiwicHJlY2VkaW5nQ29udGV4dExpbmVDb3VudCI6MywicHJlY2VkaW5nQ29udGV4dEhhc2giOiIxMmFmNDg1MWIzNGI5M2YzNGM0OTNkMTRhN2RjMDcxYWU4M2ZlODEwMTFmZWYzMGNmNGQzNjJiMDMzMTQ5NTE5IiwiZm9sbG93aW5nQ29udGV4dExpbmVDb3VudCI6MywiZm9sbG93aW5nQ29udGV4dEhhc2giOiJhM2FhZDE4ZTQ5YTRkZDZjZmEyMTBlNTYwYTI3MTA1MmQwY2U2ZjUyMmU5MGU2NTZiZTcwNzlmYWM4MThlZjY2In0"
         }
       ]
     },
     {
       "id": "claim_ecec14c98a7d4a95998a36375a07ab24",
-      "statement": "桌面以随包建模指令替换 Pi 的默认系统提示词，禁用 skills、扩展、提示模板、主题和上下文文件自动发现。",
+      "statement": "内置 Harness 替换 Pi system prompt 并关闭 skills、扩展、提示模板、主题和上下文的自动加载。",
       "evidence": [
         {
-          "resource": "repo://libs/evidence-agent/src/session/evidenceAgentSession.ts#L68-L96",
-          "version": "repo-lines-v1:sha256:839b57aa83e407ba15a7f96854c4f49a4128cae9c15faf916453e85ce533655f:eyJzZWxlY3RlZExpbmVDb3VudCI6MjksImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImM2Njc0NDFlZGZkMDVjZjJiOTQwNzA1YTEwMDlkYmVjZTc4ZTFjNzIwNjVlMWVlNjI5MGY3MzdhNDljNDNhMjEiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImI3ODg3MjNlZDhkOGEzNjczMWY2MzUwMDkyMDg5NjdlMGUzZWM2ZDFjM2Y3NzgwYWNlMTYzNTcwMzFiZDExZWYiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjE2MmE5MjBiNzEzMjhjNzVmNGNiNmQ4YzVlZjdlOWQ2YjI5M2Y3YTY5NTQwOTg4ZjUwZmJjODc2NjhhNTU0YmIiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjBlY2U1YzAyNmNiMmI5OGFjN2U0M2QyNWM3Yjk5Y2I2ZTNjYmNmMmYzNTZjMWZhNzkwMjRlYjIxYTg2NzY3ZWMifQ"
+          "resource": "repo://libs/evidence-agent/src/harness/piAcpHarnessAgent.ts#L141-L164",
+          "version": "repo-lines-v1:sha256:b0f24b2226e0eba42751790b21d44a0529427751ab03c6abde0326eb498f85a8:eyJzZWxlY3RlZExpbmVDb3VudCI6MjQsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQ4ZDBkZWIxMDYyOTUyYWM1ZjdlMjRiOGE3YmQ3YTQzNTI1MjIzYTg3ZDBjM2RkOGEzZTEwZjQzYjIxNWM4YWUiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImQ4ZjJmMGE5MDNhZDFjM2FlYzY5NmMyODM2MGEzZjgzOGY2YmQ5NzMzMTU1OWJkNzJjOGI2YzA3ZTYzNjJjY2YiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjM1YzI2MWU0YWJjMjgwOGJhNTUxNmI0Mzg0YTc0YmU0Y2FhNWM4NDI2ZjVkOTBiM2NiNGU0ODZiNDRiMmY3YWEiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjZmYjcwNDMwNDhhMTdlYmQwZGNkNTdmZWJkZDA2NTk5YmIwNjkzOGI0Yzc0MDgyMmYzMmMyYWZmNzJmMWU3OGQifQ"
         }
       ]
     },
     {
       "id": "claim_2d6860d6fe654a589d6198343db08a79",
-      "statement": "Pi 事件投影为文本增量、思考增量、最终消息、工具起止、settled 和错误；Renderer 使用最终助理消息校准增量，不将底层 agent_end 视为结束。",
+      "statement": "ACP 更新转成文本、思考和工具事件；提示结束时桌面重放遗漏的事件。",
       "evidence": [
         {
-          "resource": "repo://libs/desktop/feature-agent/src/state/usePiConversation.ts",
-          "version": "repo-file-v1:sha256:40cf84cc56cb6ca349b62f790675a08a1118666c92eb8059fbafb9ecf459fb9d"
+          "resource": "repo://apps/desktop/src/main/agentEventReplay.ts",
+          "version": "repo-file-v1:sha256:9def7b71a8a63f23a06b5c31e90358c128a526e0e1a9726d8173d41dc0583006"
         },
         {
-          "resource": "repo://libs/evidence-agent/src/session/streamEvents.ts",
-          "version": "repo-file-v1:sha256:1938d6375161e3893b8e0b73103c1b2ac3a9b93de7271a84fe88e6f3bec343d3"
+          "resource": "repo://libs/desktop/feature-agent/src/state/useAgentConversation.ts#L134-L144",
+          "version": "repo-lines-v1:sha256:d24e20656ac914a1f711f00b2dda901a2c860c5ef3d525751295fdc7b87a5867:eyJzZWxlY3RlZExpbmVDb3VudCI6MTEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImNiMzdmNTM5OGFkOTNkMmM4OTkxNzhhNjM5ZTliYTM0ZWFhYWNlYjlkMDgxMzU3MWJlODMyMDQyZjA5NGIxZTkiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImZlOTNhOWVlNGRkZjVhNTA2OTNkYjc5ZTExODAwNGY1OWVmM2ZiNWQ3ZTZmM2MxMDYyMmQwYjQ3NmNjOGRmMDQiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjQ2ZjIxNDM5M2I0MWQ4YzNlZDAyNDE1NThlY2RjYzU4ZDA1ZWQxOTA1MDEyMTZmMWY3ZDQ3OTZkNTE4NzQxOWQiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjJhYzIwZTYzMjdjNzgzMTU4YjVmNDNiN2UwZjU3ZGMxNDdlMTQ5MWIwZDc5ZjBmMDY0MWI4ZDYxZmY4NDkyMzgifQ"
+        },
+        {
+          "resource": "repo://libs/evidence-agent/src/client/streamEvents.ts",
+          "version": "repo-file-v1:sha256:056a825b4790a8c6192fdd15370937672c6f6204ed2f9752ba43efc2483e33ab"
         }
       ]
     },
     {
       "id": "claim_c363ef088ee1465fa193078d7226998a",
-      "statement": "Pi 注册 15 项工具，其中八项写工具与只读 What-If 模拟来自 evidence-tools 的共享 registry。",
+      "statement": "内置 Pi 只选择由 ACP 客户端声明的 MCP 工具，不注册另一套写工具。",
       "evidence": [
         {
-          "resource": "repo://libs/evidence-agent/src/tools/evidenceTools.ts",
-          "version": "repo-file-v1:sha256:a129cdf6d37056af382d5a9a5e46d0cce90d8bebae8a8d833923268121965a65"
+          "resource": "repo://libs/evidence-agent/src/harness/mcpToPiTools.ts",
+          "version": "repo-file-v1:sha256:74f44b3fbf467a00a0bd2c900a04eee3ee3b92a926eacaa6e811dedb0428c72e"
         },
         {
-          "resource": "repo://libs/evidence-tools/src/index.ts",
-          "version": "repo-file-v1:sha256:11c035328e17ef44294c1a5bd25a9e265b0641177dd1565efc0126a25af12be3"
+          "resource": "repo://libs/evidence-agent/src/harness/piAcpHarnessAgent.ts#L131-L166",
+          "version": "repo-lines-v1:sha256:9bfa02d437459af8b0167ca8e969e5a351b040dd13ed0f38db3c3f42477d7664:eyJzZWxlY3RlZExpbmVDb3VudCI6MzYsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjlmNWE2MjZhMDU4YmZkNzNkYmZhMjQ0MjY3ODM5MzAxYmYxOTZkOWI4MDNkNjc0ZmNlODExNTQ1YjliNTkxN2EiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjljMmI3NjQ3YTFjYmE3NjY5YWQzODhhOGQ0MTQzN2JiMmU1MTgxZmZhNWRkODY4Yzc5OTM0ODM1ZGZmMjJlMzkiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjNkOGUxNDhiY2RkNjcyMzNkZTUyNmYwNTdmNGQ1MjBlY2EzZjg3YjI1ODg2MDE3MjQ4MjYyNjU2ZjAyNDJkYjQiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjEzN2E2YzQ2NThjZWEzNjNiNzA5ODE0ZDNiOTc4MGNmZmQ1MGRlNDFhY2ZiZjRkNmVkZGU4OWQ5YzE3MzNlNDcifQ"
         }
       ]
     },
     {
       "id": "claim_db69c799ccb4421cb2fb6d179c3a9cca",
-      "statement": "工具 Zod 校验 RFC 6902 请求，成功列出 op，主进程写入拒绝转 isError，不接受 typed commands。",
+      "statement": "MCP 的共享工具校验入参，由宿主提交 guarded JSON Patch，拒绝不产生事务。",
       "evidence": [
         {
-          "resource": "repo://libs/evidence-agent/src/tools/evidenceTools.ts",
-          "version": "repo-file-v1:sha256:a129cdf6d37056af382d5a9a5e46d0cce90d8bebae8a8d833923268121965a65"
+          "resource": "repo://apps/desktop/src/main/agentRuntime.ts#L264-L325",
+          "version": "repo-lines-v1:sha256:d2b69f1c0c0895dbf50472632833eab02febe0081731fa93fdab447d136b5287:eyJzZWxlY3RlZExpbmVDb3VudCI6NjIsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImY4NWVmNGRkN2Y1NjI4OWYwYjc4ZTAyZWExMDU5M2FkNzU4MzNiYzQ0ZjkwMjExZGVkNjliZGNjOTRlMDI2ODgiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQ4OTNmNDBlMzc4MWViODk2YzgyZDA0NmEwODA2N2ExMWUzNWNkZjJmMWRmYWYyNmZlYTkwYjhkYjY2NzY0MTMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjAzNTlkZDRkNTMzNTVmMTQzNGI2ODIzOWJkYWU3Mjc0ZjkxNTJjNmJlOWUxODczNDMyOTk1MDEwYjZkZWRhOGEiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImE2YzljOGUxY2ViY2JhNjZkMTljZTAwNWRhMTgwOGY4NzhmNjIxZjA3YTJiMjU0NTU3YTQ4ZTA4ZTY5ZjI1MmMifQ"
+        },
+        {
+          "resource": "repo://libs/evidence-mcp/src/server/toolset.ts",
+          "version": "repo-file-v1:sha256:afadf8c27e774d2d77243d51808aef8f8f55bdc9b585e4d2213752a06a181ef7"
         },
         {
           "resource": "repo://libs/evidence-tools/src/index.ts",
-          "version": "repo-file-v1:sha256:11c035328e17ef44294c1a5bd25a9e265b0641177dd1565efc0126a25af12be3"
+          "version": "repo-file-v1:sha256:0a527dc52f2fe937953ba3431a72c59ac20e901ab9c2b8070da6597f0feee0c9"
         }
       ]
     },
@@ -88,191 +96,125 @@
       "evidence": [
         {
           "resource": "repo://apps/desktop/src/main/agentIpcHandlers.ts",
-          "version": "repo-file-v1:sha256:28a527072c08ab37c74d226740137db3bc4bdea351bee0c4e5af8c975cdac349"
+          "version": "repo-file-v1:sha256:901be46f20e01b8a5a36a3e098176fb951d164b3e2b7f26a53a943c985ad8f4c"
         },
         {
           "resource": "repo://apps/desktop/src/main/agentRuntime.ts",
-          "version": "repo-file-v1:sha256:a074724b42fb59b6a96a3beec91c705711065f4a49828fde42fe5af161a0e5dc"
-        }
-      ]
-    },
-    {
-      "id": "claim_2f1faac34e554d9cb07725bb24b68d89",
-      "statement": "The desktop agent runtime resolves the model root and project directory from the project's source form, creates one session with a single extension factory on the first prompt, and debounces background sensor runs (800 ms by default) so a burst of model edits produces one verdict.",
-      "evidence": [
-        {
-          "resource": "repo://apps/desktop/src/main/agentRuntime.spec.ts",
-          "version": "repo-file-v1:sha256:d793fb9ccaa38ae99eef94fd9b87a223ab7c26d22bb48b72ef275f791795efc7"
-        },
-        {
-          "resource": "repo://apps/desktop/src/main/agentRuntime.ts",
-          "version": "repo-file-v1:sha256:a074724b42fb59b6a96a3beec91c705711065f4a49828fde42fe5af161a0e5dc"
+          "version": "repo-file-v1:sha256:e660733549b38243ac86111b2ed4f4ecd827f4b89a9d5b1936adf74c49bb8c73"
         }
       ]
     },
     {
       "id": "claim_a00f178f22ab41f8b37508008fa87d9e",
-      "statement": "Agent 写流按规范化项目路径独占 renderer owner；其他窗口被拒绝，owner 销毁时释放 runtime；Pi transcript 存储在 desktop userData 下按项目哈希隔离的目录。",
+      "statement": "规范化项目仅有一个写流 owner，销毁窗口释放 runtime；桌面按项目隔离会话目录。",
       "evidence": [
         {
-          "resource": "repo://apps/desktop/src/main/agentIpcHandlers.ts",
-          "version": "repo-file-v1:sha256:28a527072c08ab37c74d226740137db3bc4bdea351bee0c4e5af8c975cdac349"
+          "resource": "repo://apps/desktop/src/main/agentIpcHandlers.ts#L53-L116",
+          "version": "repo-lines-v1:sha256:164405232e5f3ce164ec17a931418515236be512078b68ff669a7a51123c140c:eyJzZWxlY3RlZExpbmVDb3VudCI6NjQsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImNlOTRiMDgzMTIzNWM2NWY2MWYzNjlmOTQ0YzkyZDAyOGU2NGYwOTE1OGExYWMxNWM1YTRjNDYyOGZmMTkyY2IiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjYxOTIyNTlhYjNlMTE0YjQxZDAwOWM3MDJkMmQ3Njg1YTI0MWM4M2Q1YjJjMzhmNmM2NWMzZmUzNjFiOTEwZTgiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImM0MTMxYjRiNzI1Zjk4NDE4OTM3ZDQ2ODgzZjUyYzExMjVkNWRkZDI3MGZhZmUzNTc1OWZjZWJmZjAwYzIzYTYiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjVlOWVhNWQwYzVhMDk2YWI3NzhhZTkxMGU4YjBkNzQ0M2YzYTkxYWE4MzQxMTBjYzJiMjI4OGM3NGJkM2ZiOGQifQ"
         },
         {
-          "resource": "repo://apps/desktop/src/main/main.ts",
-          "version": "repo-file-v1:sha256:cf2b9dc0a837b6dacfdd3fea52ff1e7fea4c3ea8987840978dc8d63e194137d3"
+          "resource": "repo://apps/desktop/src/main/main.ts#L115-L133",
+          "version": "repo-lines-v1:sha256:1b536d0275e703ad16c2e62fd814b456d506e82ba69ea0c1bbd7ad856f11beb6:eyJzZWxlY3RlZExpbmVDb3VudCI6MTksImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImE3YzllMmQ2M2MyNDRjMzliYmIyOTJlNzJlODllMGMyZWExOTM0ODZhNDFkNTkxNDBlZGVlNGM2ODEzZGFkNWEiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjYwMjE0ODExNTY5YTVjMmQxMjJhMGQzNjQzMWI0MDU0MTQ1ODg4YWYyNjM5Yjg0OGY5ZTA5NjNiZmM4ZDU0N2QiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjIzMWVmZWE2NmRjMzZiZmVlM2FhMmU0YTNiYjk0NDJiMjZmNDE0Zjk1MjNjMjA2ZDA3OTg4N2NmODI3MjdhZmMifQ"
         }
       ]
     },
     {
       "id": "claim_88c89c313a15435eb01ed72dbc0fcc18",
-      "statement": "测试验证补丁提交不等待 renderer 确认、只发布真实改动，以及拒绝会转为工具错误。",
+      "statement": "桌面测试覆盖只让拥有者提交一次、发布无需 renderer 确认、轮次失败仍返回已提交事务。",
       "evidence": [
         {
-          "resource": "repo://apps/desktop/src/main/agentRuntime.spec.ts#L675-L734",
-          "version": "repo-lines-v1:sha256:7c2def36b4c7d5fdf3cb39d59d0b81977f984551df8d65f31eeb443962ec9f5e:eyJzZWxlY3RlZExpbmVDb3VudCI6NjAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjEyZWEyMWQ2Njk4MGIwYjNiYWI0YTRlZThhZTljMDQ5OTVkMGQxOWI5Yzg1ODc1MWNjNTIxYmI4N2Y2ZWE3YjAiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjIzZThiNTUxNzkzYzdhMjdkZTQzYzk0ZDIyNTJiODA5ZDJjNjU1YzZlZGJlOTVhMTNmZjYwNDNlNTY4MzU1NTQiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImEzMGM1OGE5MTcwNWFhODYzZTdmZDIzOTJkZGE0ZGNhYzM0YjQwODQ0ZjQ2NzgxZGNjOWI2M2VlYTM3ZmRjMmUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImMwMDU1ODYzMDJhYWZlZTliMDhjZGMwNWFlYzA1YjgzMDM2NDIxNTAwMTMwZGNiZjRkYzhhNTA5MGVlOTdmOTkifQ"
-        },
-        {
-          "resource": "repo://libs/evidence-agent/src/tools/evidenceTools.spec.ts#L349-L368",
-          "version": "repo-lines-v1:sha256:a6e4aa99c2f1fcff7968ab206ede6249a40ef31fb0990ef38eeef9794ab50227:eyJzZWxlY3RlZExpbmVDb3VudCI6MjAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjA3ODY5YWE1ZGExZjE1NmY3MmU4ZTE3ZjQ3NzQ1NDgwMGVhN2U1MmU4YmE3NmI4YzU5OWY2YzBkNmI1ZjE1YzMiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjNhM2U0NmY5NDI3NmI2ZjZmNGVkMWYwMmFmNzhiZWY2YTJlZTFjNDM5ZGQ1NTg0Yjk3Mzk0ODMxMzIxNGQyYjciLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImRlZjc0OWRkMDRiM2M3ODRjYzA3NjI2MGVjNjg5YzgyYjVlODUzZjc2YTk4NzQ3NjRiNWFmNTI0NTVhNDBmYTIiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjYwNjg0ZTU3YzQ5ZDFmN2FmNmU4MTk2OWY1NGRmMjUxNGQwNjU1MjBmZDg2NmE0YTBiM2RiZWMyMGYzOWEyYzMifQ"
+          "resource": "repo://apps/desktop/src/main/agentIpcHandlers.spec.ts#L64-L177",
+          "version": "repo-lines-v1:sha256:c7f84d1bb6c65d4a2af37ff26447f24fdd93571d055797714b36ac3175d22f61:eyJzZWxlY3RlZExpbmVDb3VudCI6MTE0LCJmaXJzdFNlbGVjdGVkTGluZUhhc2giOiJlYzQyMDI1NjE4MTBiNmYyMjY3NmM1ZTI0ZjA4MDNmN2VlNGRmNjQ4MDMwMmIxNWRmYTgzNDU5Yjk5ZDUwNWE3IiwibGFzdFNlbGVjdGVkTGluZUhhc2giOiIwMWJhNDcxOWM4MGI2ZmU5MTFiMDkxYTdjMDUxMjRiNjRlZWVjZTk2NGUwOWMwNThlZjhmOTgwNWRhY2E1NDZiIiwicHJlY2VkaW5nQ29udGV4dExpbmVDb3VudCI6MywicHJlY2VkaW5nQ29udGV4dEhhc2giOiJjNjE0ZTE4MTkwZjIwNjRiNmJkMWVhMzY2MGU1NTZlNWQ1MzU4NmFlNjE0MWMxZDk5Njc3NDYyMDRmOWNkODBkIiwiZm9sbG93aW5nQ29udGV4dExpbmVDb3VudCI6MywiZm9sbG93aW5nQ29udGV4dEhhc2giOiI4MDBmMmU3ZTJjZjhhZDk2OGE0NzdmYThlZTNiZGM3MzU4ZTJlZjc2Y2NhNGU2ZThmMGY5MjlmYTJjMTJmZDg4In0"
         }
       ]
     },
     {
       "id": "claim_49ff2d4e333a40ab9eea401475035fbd",
-      "statement": "evidence-agent 提供建模会话、提示词、工具与传感器；browser 入口隔离 Node 会话运行时。",
+      "statement": "evidence-agent Node 入口提供 ACP 客户端、Harness 和补全；browser 入口不加载这些运行时。",
       "evidence": [
         {
           "resource": "repo://libs/evidence-agent/src/browser.ts",
-          "version": "repo-file-v1:sha256:e9754372688b58abb9160b98403e808b4df2afe8e6fe59abe9f255b21e5db42a"
+          "version": "repo-file-v1:sha256:ff1f2e0f689958b6bcda84cf87c279dfcf5215b6af09a54f96821a127ae920e0"
         },
         {
           "resource": "repo://libs/evidence-agent/src/index.ts",
-          "version": "repo-file-v1:sha256:0fa614c4b9e295743b196e9be94143e7c698a1623e5749a1fbcfbdb5ab2c4f6a"
-        }
-      ]
-    },
-    {
-      "id": "claim_bca487b3011e4ab6b17a483faa73cd6d",
-      "statement": "run_sensors 文本返回紧凑门禁投影，details 保存完整报告。",
-      "evidence": [
-        {
-          "resource": "repo://libs/evidence-agent/src/tools/evidenceTools.ts#L212-L237",
-          "version": "repo-lines-v1:sha256:59ba367492d8d50cb96b8daedd4f0e4551602cbde74394b09960e0abd79476e3:eyJzZWxlY3RlZExpbmVDb3VudCI6MjYsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImFhMTE1MzA4NDRkN2I2ZDFjMTA4MmEwYjgxOWNiZmRiM2I5YTM2MWRmOGY1YzM2MmEyNDE3YzU1OTA3MzdlODgiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjIyZDExY2FmNDNlOTdlZjM2OWU2YmVlZDFhMjY4YmQwNTgzOGYyOWI5ZGQyNTRiZjY5YmE2NDg4NDE0NzIzNGEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImQ3ODdmZWI4MDg4MDI2OGEzYjBmMjViMTBjMzczNDFiNjMzMDM2ZGQ0NDMxNzRhZDBiNzg4NjcwOWNmOTI4MjAiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjgxY2VkYmVlMmMxZWRlYTA3MTUzYWFlZTQyNDU5MGMwNWNkZjQ0OGYxY2ZmNjY0OGViZjkyOTA0ZGQwMjY2NzgifQ"
-        }
-      ]
-    },
-    {
-      "id": "claim_094006429bc04368ad055fb2ce0df204",
-      "statement": "get_api_diff 只在副本试算 proposedPatches，sync_api_projection 只刷新诊断不改模型或发布基线。",
-      "evidence": [
-        {
-          "resource": "repo://libs/evidence-agent/src/tools/evidenceTools.ts#L165-L210",
-          "version": "repo-lines-v1:sha256:08ba2556110686b30df626028a39831108b9b429d88f79926d16cde41fdd4add:eyJzZWxlY3RlZExpbmVDb3VudCI6NDYsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImRjMzljZWNiZjhlYzNkNWRlMGI4MzZmOWE0YzlkYTcyNzRhNDcxYWE1Y2IwMzk1ZWU0YjE0MGU2ZTFkY2FkZDciLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjlkNDQxMjlhOTI3MDM4YWQ4YjQxZWJiOTJkODE1MTk2ZDMwMGY4YmYzNTZmMWRlMWFlZDMxMTRhZDUyOWM4YmUiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImQ0NGMyOTgwMTE3MDRlOWU3ODVlNmI3MjAzMjIzZGVkMWYyMjQwOTMxYTI0NGZhYjQ2ZDIxYjhhOGViMGRhNzAiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImU0NmZiNTRmZmI3YTk1M2E3YWYzMzYzMWM0NGRjNzg2ZDY2YjViMzNhMzQzMGM5Y2NhMmZkODU4YzI3OGVlOTEifQ"
-        }
-      ]
-    },
-    {
-      "id": "claim_f077cf92950c452684783726d4f9ff42",
-      "statement": "协议和蓝图读取工具只读，蓝图不能解析返回 isError 而非空成功。",
-      "evidence": [
-        {
-          "resource": "repo://libs/evidence-agent/src/tools/evidenceTools.ts",
-          "version": "repo-file-v1:sha256:a129cdf6d37056af382d5a9a5e46d0cce90d8bebae8a8d833923268121965a65"
-        }
-      ]
-    },
-    {
-      "id": "claim_6bc288e3369341adaadc93465cfdc458",
-      "statement": "The same session factory serves a second harness consumer: ingestion runs one turn with a custom single instruction and noTools: 'all' in a scratch directory, folds the text stream into one reply, enforces a 120 s timeout and disposes the session, so a reading turn cannot grow .evidence files.",
-      "evidence": [
-        {
-          "resource": "repo://apps/desktop/src/main/ingestionModelReader.spec.ts",
-          "version": "repo-file-v1:sha256:783960e141299f78559267c29afeab9f889ec9138032a25cec609dcbe62fa09f"
-        },
-        {
-          "resource": "repo://apps/desktop/src/main/ingestionModelReader.ts",
-          "version": "repo-file-v1:sha256:80322877f68dce209eac5074b69cc2d686ea8558cb2ae82aa36fac0958b4d96a"
+          "version": "repo-file-v1:sha256:25676755d72b37e16529e04c6b5a69d40ad7c4c5c8ac49e3741dd031b193dd78"
         }
       ]
     },
     {
       "id": "claim_d72e07677ea6457b877140782664c851",
-      "statement": "模型镜像拒绝外部项目或旧 revision，保留首个基线并重新 debounce；报告标记当前 revision，过时 run 不发布。",
+      "statement": "模型镜像拒绝其他项目、忽略旧 revision、保留首个基线；新版本使旧传感器结果失效。",
       "evidence": [
         {
-          "resource": "repo://apps/desktop/src/main/agentRuntime.ts",
-          "version": "repo-file-v1:sha256:a074724b42fb59b6a96a3beec91c705711065f4a49828fde42fe5af161a0e5dc"
+          "resource": "repo://apps/desktop/src/main/agentRuntime.ts#L403-L428",
+          "version": "repo-lines-v1:sha256:52f6be35015639d15887d67923f56664d9e42e60ff9de910436fd7e2d408983f:eyJzZWxlY3RlZExpbmVDb3VudCI6MjYsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjMxNmQzZWJlZWMxY2ZjZDdkZGNlYjRjMTA1NTRkZDg3NWYwZWU4NDZiZTdjNWRlZDliNDc4MDQ5YTQ4NmJjYzAiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQyYTJjYjI1YTEyMmI0NDIyMWE2MjM0ZWM2NjBhN2I1ZmI3ZjliZGU3YjNiOWUyYjNjNTU5YTBkOTZmYWM3MzkiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjNhMGI5MDNhY2JlMmExNmI0YmU4MDYxYTZlMzc5NjdmZThkNWYwNzkzNTc1NGRlMWNlZTkwNGFiMmI1ZmI0ZTIiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjRkNjljZDIwZjBlZDM3YzgzM2IzNjkyODhiOGM1ZDQwNzBlMGQxZDA0ZDI2MDJjOWM1MDgyNmVmYjYyNzVmZjgifQ"
+        },
+        {
+          "resource": "repo://apps/desktop/src/main/agentRuntime.ts#L715-L735",
+          "version": "repo-lines-v1:sha256:da197aa3d99cb33cda635a3584003cb7d308600fb662fd217883c7fb23161ac9:eyJzZWxlY3RlZExpbmVDb3VudCI6MjEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImZlOWVjYWQyODJkOTI1Mjg1YzE2OThlNDZlMDA4OTVlNjcyNmVjNDEwNjUzNjVlOWJhODU0MzEwMTkzMmIxNGQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjJjZmI5MGJjNzkzZWQ2MDViMTgyZGIxYTQyNDk5MjlhNDEzODMyYzEyNGUxOWZkYjM1NDI5MjRlOTIzMGNkYTkiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImZjMTVkZDU4NWQ4NWRkYmQ2NTQzNmQzYTQxYTU4MzM3YzEwOTlmZDIxZDU4ZjEzMmI1NWVjMjI2ZDE1ZDliNjYiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImVjMDY2Y2JkMTU0Y2RkYjg2MTM0ZjM1N2VkNGQ5OWM3NDE0MjVkZjVjMTE2Y2QzN2FkNzBmODMwNGIyMzcxNGYifQ"
         }
       ]
     },
     {
       "id": "claim_7e0636194b294a168abf14b7ffd9e8d7",
-      "statement": "建模从画布全局 Storming 或节点 Inquiry 进入；前者不继承节点焦点，后者带明确焦点。",
+      "statement": "全局与对象访谈在提示时固定 focus，What-If 以实时故事模型构造提示。",
       "evidence": [
         {
-          "resource": "repo://apps/desktop/src/main/agentRuntime.spec.ts",
-          "version": "repo-file-v1:sha256:d793fb9ccaa38ae99eef94fd9b87a223ab7c26d22bb48b72ef275f791795efc7"
+          "resource": "repo://apps/desktop/src/main/agentRuntime.ts#L629-L664",
+          "version": "repo-lines-v1:sha256:e55d59239168ee58e4bbdf3c959f2c13c1dc909ad25a43b450b55bf8b39c5c42:eyJzZWxlY3RlZExpbmVDb3VudCI6MzYsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImEyNDFkNTE1YmZjNTcxYzgzMTI3NzgzZmJlN2I5MGYwNTdiNTQ4YmUxN2I3MGMxMGEzNmJjN2Q3ODA0ZTMwNmQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjJmOTNiYmE1NzczMDIzODY3OWEyZTk4YjlkNGM5MjI2ZTQyOTAwOTc3ZTRmNzRkZTEzM2NkMThkOTZmZGFiZmUiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjdkY2FjM2Y2MGZkZGU2Y2ZkYzhjOTVhMWY2MDk2YzU0NTk1YTE5NmJlZGNmODdhOWFjZGYxZWExNDYwODVmMzIiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImRjYjJkZWUwZmEyNWYwYmY0NjI2NjZkMDdjN2NiZDBjOTM1MDI1ZWU4ZGQ4MWYyMzE1ZjRmZDFlYWJiYWRkNGMifQ"
         },
         {
-          "resource": "repo://apps/desktop/src/renderer/screens/EditorScreen.tsx",
-          "version": "repo-file-v1:sha256:cbd74a7c505e3a389f0a9ab70ed72c729d197c03ded6309a36fb95bb4ca1ac1f"
+          "resource": "repo://apps/desktop/src/renderer/screens/editor/useEditorModeling.ts",
+          "version": "repo-file-v1:sha256:ab5b20beb50f9e83346d1ae4df1852de6687bcd5fa7f159489129c490cbd6ffe"
         }
       ]
     },
     {
       "id": "claim_a46f75cd65c14ae49ad1a1e6407dfcf3",
-      "statement": "An applied agent patch becomes a review: usePatchReview diffs the before and after snapshots, builds a canvas overlay of changed ids, and offers a one-step revert only while the patched document is still the one on screen.",
+      "statement": "renderer 按轮聚合变更，为会话内审查卡提供节点和边的位置，并使用 ModelSession 的撤销历史。",
       "evidence": [
         {
-          "resource": "repo://apps/desktop/src/renderer/screens/EditorScreen.tsx",
-          "version": "repo-file-v1:sha256:cbd74a7c505e3a389f0a9ab70ed72c729d197c03ded6309a36fb95bb4ca1ac1f"
+          "resource": "repo://apps/desktop/src/renderer/screens/editor/useEditorModeling.ts",
+          "version": "repo-file-v1:sha256:ab5b20beb50f9e83346d1ae4df1852de6687bcd5fa7f159489129c490cbd6ffe"
         },
         {
           "resource": "repo://libs/desktop/feature-agent/src/state/usePatchReview.ts",
-          "version": "repo-file-v1:sha256:d1aeb89ea4e4c8e3875acaf73e540a45b7a7334f204fffcdbc577303cce7bbbd"
+          "version": "repo-file-v1:sha256:2461bd2496d3e5f8a903c96de3a4188b7078ebcaaeb17cc12fd7e28c0ac6d734"
         }
       ]
     },
     {
       "id": "claim_04223c7b4d6743528f71dc1d66d87064",
-      "statement": "默认禁用 Pi 内置工具，桌面注入应用工具扩展而非开放直接写文件的内置工具。",
+      "statement": "内置 Pi 禁用内置工具，只连接宿主注入的 MCP 工具。",
       "evidence": [
         {
-          "resource": "repo://apps/desktop/src/main/agentRuntime.ts#L223-L252",
-          "version": "repo-lines-v1:sha256:9b4d675a66a789fcc45783f3470a02a5d4b4b0e0e5d492c0f9333f22d1c03c02:eyJzZWxlY3RlZExpbmVDb3VudCI6MzAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImZlODk2MWVmNzg2ZDRlZGUxNTQwZTdiMWE4ZDkwN2Y5N2E1OTFlMzY3MjJhNWFhN2NlMGY4NGMwNDI5MGU0NWYiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjIyZDExY2FmNDNlOTdlZjM2OWU2YmVlZDFhMjY4YmQwNTgzOGYyOWI5ZGQyNTRiZjY5YmE2NDg4NDE0NzIzNGEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImNmZDM3YTliNWRlMmM2Yzk2OTg2ZjE4NjEyN2JjZTZhYzM2NThlOTg5NjA2ZWM5ZDAwYWFlMmY2ODMwYjhkMDIiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImJkMmI0ZDAxYmNkNTI2Y2EzMDE1ZDljNDcwNTI2NjEzMDc0NzZlYzIyZTg5YzE0MDkzODE3NzUyODc2MTVjMmQifQ"
+          "resource": "repo://apps/desktop/src/main/agentRuntime.ts#L520-L539",
+          "version": "repo-lines-v1:sha256:642f48956815f80d781112bb326da2922fb96d495bf1ec3222948a5a338c13bb:eyJzZWxlY3RlZExpbmVDb3VudCI6MjAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijk3YzJmNjI0Y2U2MjhiMWZlN2E5ZWJiM2IwMWVkYjI1NjNiNjY2Njk5NGEwNGE4M2E3NjRhNjcwODc0ZTI3ZDQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjcxN2FmMTEwMWM5N2I3YzJmNTI1NDA3ODJlNjM0Y2M0NDQwZjBlOTcwMzQxZTUyZjk3NTIzMTFkNzhiN2Q3ZDAiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImJjMTYyZGEwMWUwYWY5NjA2NjgxZDU0M2Q1OGFmZjJkYjk2MDkxOTJmYjY4OTVjZDU0ZmM1OTRmNTZiNjhlYmYiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6Ijk4MmMyOTQ2OTUzZjg0ZmQ5YTY4NjUwZTdkMDEzZDJlY2EwNjBmNTMxOTgxNGQ2Mjk4NzQ5Mjk1MTU3NjZmZjAifQ"
         },
         {
-          "resource": "repo://libs/evidence-agent/src/session/evidenceAgentSession.ts#L73-L97",
-          "version": "repo-lines-v1:sha256:6f4efcc56a65fba9157d9180e70dd0715dcff318cb9b3143d6f7076be1a772d4:eyJzZWxlY3RlZExpbmVDb3VudCI6MjUsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijg0YzdlNzczNzFkOWVmNDJiMmNiNDQzYTc0ZjZhZmNiM2NhNDUyNThlMjkwOTA4OGFmMTA1MmM3MTYyNDkxOTIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImZhM2E5MjcxMWU0NDJjYjhkYWU3MDI5OTQ3ZGU2ZWFhMjllOTU3OTFlMDdjOTFlNTI0MTJjN2RkOGJmMzM1MzciLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjhjNTkyNjE3YzMwNWUwY2ZiZWM2NjJiMjA3ODhiMjU5ZWIxZGQ4ZDJkMzMxNTU2MTIyMmU2YTgzYTA5ZDEyMmUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImMzZTg1MjllY2JjMWQ3ZDFjZmZjMTdlMjVlZjhiNjY0NTcyY2ExMmQwMjNlYWVmMmFhOTRkYjNmZmE3MTgwNzAifQ"
+          "resource": "repo://libs/evidence-agent/src/harness/piAcpHarnessAgent.ts#L131-L166",
+          "version": "repo-lines-v1:sha256:9bfa02d437459af8b0167ca8e969e5a351b040dd13ed0f38db3c3f42477d7664:eyJzZWxlY3RlZExpbmVDb3VudCI6MzYsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjlmNWE2MjZhMDU4YmZkNzNkYmZhMjQ0MjY3ODM5MzAxYmYxOTZkOWI4MDNkNjc0ZmNlODExNTQ1YjliNTkxN2EiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjljMmI3NjQ3YTFjYmE3NjY5YWQzODhhOGQ0MTQzN2JiMmU1MTgxZmZhNWRkODY4Yzc5OTM0ODM1ZGZmMjJlMzkiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjNkOGUxNDhiY2RkNjcyMzNkZTUyNmYwNTdmNGQ1MjBlY2EzZjg3YjI1ODg2MDE3MjQ4MjYyNjU2ZjAyNDJkYjQiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjEzN2E2YzQ2NThjZWEzNjNiNzA5ODE0ZDNiOTc4MGNmZmQ1MGRlNDFhY2ZiZjRkNmVkZGU4OWQ5YzE3MzNlNDcifQ"
         }
       ]
     },
     {
       "id": "claim_e35c5e733fd74d12a9a7c1d31d36bf8d",
-      "statement": "桌面与 Pi CLI 共用 agentDir 的凭据、模型和设置；选择或重载配置重置模型会话，保留现有项目 transcript 路径。",
+      "statement": "主进程选择内置或外部 CLI；替换 ACP 连接时可按相同 Agent 标识或命令指纹找到之前保存的会话 ID。",
       "evidence": [
         {
-          "resource": "repo://apps/desktop/src/main/agentRuntime.ts",
-          "version": "repo-file-v1:sha256:a074724b42fb59b6a96a3beec91c705711065f4a49828fde42fe5af161a0e5dc"
+          "resource": "repo://apps/desktop/src/main/agentRuntime.ts#L540-L612",
+          "version": "repo-lines-v1:sha256:540b2f8977e00fb00775145f2e7b5296c0bb75090c28fbc6220e4c5f06c5866e:eyJzZWxlY3RlZExpbmVDb3VudCI6NzMsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQ4OTNmNDBlMzc4MWViODk2YzgyZDA0NmEwODA2N2ExMWUzNWNkZjJmMWRmYWYyNmZlYTkwYjhkYjY2NzY0MTMiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjRmNzViZTE0OGQ1N2VjMjlkMTMzZjNjZWM0Y2RlMjQ1YmFiYzU0NzNlZmY1YmNkN2JhOTMzNjFhZWM3ZmZhODUiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjQxYWY1MGFhOTVhNTZiNjAxZDFlYjJjNTVmODMxMWZlYmI2NDVmY2RiYTlkMmNjNDAwMDNkZDQyYjA2YzViNDEiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImEzYWFkMThlNDlhNGRkNmNmYTIxMGU1NjBhMjcxMDUyZDBjZTZmNTIyZTkwZTY1NmJlNzA3OWZhYzgxOGVmNjYifQ"
         },
         {
-          "resource": "repo://apps/desktop/src/main/ai/aiConfigIpc.ts",
-          "version": "repo-file-v1:sha256:91e00f6e4f4395ab4f3b3c58e93bd24b7b0467a2c9f9968d52f2ebe3223b4eea"
-        },
-        {
-          "resource": "repo://apps/desktop/src/main/ai/aiConfigService.ts",
-          "version": "repo-file-v1:sha256:4ee2da8b57c7b1a9dab450723caaedb5f19a24549fe7b37a2ec4edf19895cbe9"
-        },
-        {
-          "resource": "repo://apps/desktop/src/main/main.ts",
-          "version": "repo-file-v1:sha256:cf2b9dc0a837b6dacfdd3fea52ff1e7fea4c3ea8987840978dc8d63e194137d3"
+          "resource": "repo://apps/desktop/src/main/ai/aiConfigService.ts#L489-L535",
+          "version": "repo-lines-v1:sha256:d0b422e621dba7de9c7d4cbe1ec478a76f9eda99e1428df320b4b5daf5f75830:eyJzZWxlY3RlZExpbmVDb3VudCI6NDcsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjUyNDIwZDI2NjE0NWIzZDU1YTdlMTIwNDdmM2MzMTgzNTE2NGQ4YTM4MzEzNzcyMDQ4MWQ4Mjg3YWM2ZGM4NzkiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjI3ZTU3ODhkNWQ5ZDczZDI0YTgxZGJjMGE1YTc0YmZhODJjOWMzYjNhZjk5ZTUyYWY3OTZlOTBiNDY4YThhM2QiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjVlMTJiNjExODk0M2UzMGMwMDY4MzNlNzgxNjMwYTUzYjMyZjQxN2VmNWY5Nzk1YzNmMTJmMzMwODAyNGM1ZDkiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImEwYzFjM2NlNjA5NzFlYmMxMmI4OWVmYzU3MGZlZjEyYTk4Yzg0MzUwMzdlMTNkM2E1MjRjNGIwM2U4MWIzNWMifQ"
         }
       ]
     }
   ],
   "verification": {
     "by": "openwiki/0.9.0",
-    "at": "2026-11-27T13:29:03.591Z"
+    "at": "2026-12-02T14:37:16.944Z"
   }
 }

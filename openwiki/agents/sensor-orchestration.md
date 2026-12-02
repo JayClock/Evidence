@@ -5,18 +5,14 @@ description: 共享 SensorReport 如何承载 FM 静态检查、关键数据和 
 tags: [sensors, stage-gate, diagnostics]
 verified:
   - by: openwiki/0.9.0
-    at: 2026-11-27T13:29:03.591Z
+    at: 2026-12-02T14:10:14.441Z
 sources:
-  - id: openwiki-source-f85ce0e3a462797434d822a8
-    resource: repo://apps/desktop/src/main/agentIpcHandlers.ts
-  - id: openwiki-source-fe198b09c0b1eeb6a6ebe4d9
-    resource: repo://apps/desktop/src/main/agentRuntime.spec.ts
   - id: openwiki-source-55138c775f581f8c989ca7dc
     resource: repo://apps/desktop/src/main/agentRuntime.ts
   - id: openwiki-source-34616781ee43c94607ccca92
     resource: repo://apps/desktop/src/renderer/components/BottomStatusBar.tsx
-  - id: openwiki-source-9459ee1a8fc917f2d94619ce
-    resource: repo://apps/desktop/src/renderer/screens/EditorScreen.tsx
+  - id: openwiki-source-6a569b2430203dde1ec18e6b
+    resource: repo://apps/desktop/src/renderer/screens/editor/useEditorDiagnostics.ts
   - id: openwiki-source-694f14a9d64dcf9f23bb8a3b
     resource: repo://apps/desktop/src/renderer/state/useSensorsState.ts
   - id: openwiki-source-62334b24779c75966cac5f92
@@ -43,7 +39,7 @@ sources:
     resource: repo://libs/evidence-agent-sensors/src/sensors/sensorsEngine.spec.ts
   - id: openwiki-source-6f04de9cd5b37856e059a081
     resource: repo://libs/evidence-agent-sensors/src/sensors/sensorsEngine.ts
-generated: { by: "pi", at: "2026-11-27T13:29:03.591Z" }
+generated: { by: "pi", at: "2026-12-02T14:10:14.441Z" }
 ---
 
 # 原生传感器与阶段门禁
@@ -52,9 +48,9 @@ generated: { by: "pi", at: "2026-11-27T13:29:03.591Z" }
 
 ## 一份输入与报告协议
 
-磁盘路径经 `loadModelSources` 读模型和原始文件字节，形成 sourceIssues、sha256 digest 与 rereadDigest；各传感器共享这份模型和内联 examples，不再加载 Scenario/Instance suite。FM check 默认再次读取摘要以检测输入漂移。直接的 `*.evidence.json` 路径被 native sensors 拒绝，宿主须按源格式适配。内存 document 则以 JSON 摘要和恒定 rereadDigest 建立固定快照，不会产生磁盘 FM_INPUT_CHANGED。engine 的 RunSensorsInput 不提供跳过二次读取选项。
+磁盘路径经 `loadModelSources` 读模型和原始文件字节，形成 sourceIssues、sha256 digest 与 rereadDigest；各传感器共享这份模型及模型中的 stories，不另读 Scenario/Instance suite。FM check 默认再次读取摘要以检测输入漂移。直接的 `*.evidence.json` 路径被 native sensors 拒绝，宿主须按源格式适配。内存 document 则以 JSON 摘要和恒定 rereadDigest 建立固定快照，不会产生磁盘 FM_INPUT_CHANGED。engine 的 RunSensorsInput 不提供跳过二次读取选项。
 
-SensorIssue 有四类 source（check_fm、audit_key_data、audit_api、stage_gate），severity=block/warn/info，稳定 code，以及可选 targetNodeId、contextRef、suggestion。通用 issue helper 用 source:code:message 形成身份；重写消息就是新身份。finalizeSensorReport 用 Map 按 issueId 去重（同 ID 后值覆盖、保留键顺序），重新计数；passed 和 canPreviewApi 仅表示 blockCount=0。不可用传感器必须产生 blocking SENSOR_UNAVAILABLE。
+SensorIssue 有四类 source（check_fm、audit_key_data、audit_api、stage_gate），severity=block/warn/info，稳定 code，以及可选 targetNodeId、contextRef、suggestion。通用 issue helper 用 source:code:identity 形成身份；默认 identity 为消息，孤立合约提示则使用实体 ID。API 差异可携带 method/path，便于定位被删除的操作。finalizeSensorReport 用 Map 按 issueId 去重（同 ID 后值覆盖、保留键顺序），重新计数；passed 和 canPreviewApi 仅表示 blockCount=0。不可用传感器必须产生 blocking SENSOR_UNAVAILABLE。
 
 关键数据待决是 warn/KEY_DATA_DECISION_OWED，定位 entity#attribute。最多输出 40 条，summary 仍统计全量；无待决输出 info/KEY_DATA_RESOLVED（包括空台账）。resolvedCount=max(0,total-owed)。
 
@@ -75,11 +71,11 @@ engine 的 target 仅 api，每次都跑 fresh sensors，并使用 release 模�
 
 ## 诊断如何到达界面
 
-主进程 runtime 默认 800ms debounce 合并编辑；捕获 live snapshot、run sequence 和 documentRevision，晚到旧结果丢弃。debouncer 捕获 run 拒绝，通过注入 onError 处理。useSensorsState 先查 latestReport，无结果才触发 fresh run，再订阅按 root 过滤的 push；refresh 立即重查，保存后也重查。
+主进程 runtime 捕获 live snapshot、run sequence 和 documentRevision，只发布仍有效的报告。useSensorsState 订阅按 root 过滤的 push，并读取缓存；没有缓存不会自动启动内存检查，refresh 才显式触发。保存后的自动检查由磁盘产物流水线执行。
 
-editor 在 loading/error、live bridge 错误或 report revision 不等于当前 revision 时，给画布空报告，防旧诊断污染。`createDiagnosticIndex` 仅接受明确引用：targetNodeId 的 # 前缀须存在，否则 contextRef 必须真是 context；不从消息猜 ID。每节点去重并取最高 severity。
+editor 优先消费匹配 live revision 的手动报告，否则使用当前已保存修订对应的流水线报告；无报告、加载中或出错不画诊断。`createDiagnosticIndex` 仅接受明确引用：targetNodeId 的 # 前缀须存在，否则 contextRef 必须真是 context；不从消息猜 ID。每节点去重并取最高 severity。
 
-ProblemsPanel（位于 `libs/desktop/feature-diagnostics`）以悬浮或停靠布局展示严重级别筛选、报告计数、过期标记、active row、code/target/建议；仅对可定位的行展示定位动作。filterIssues 在组件外可独立测试。定位支持 entity#attribute、context 或关系。空状态明确“机器检查不等于业务批准”。旧 reviewPreview/离线审查入口已移除。
+ProblemsPanel（位于 `libs/desktop/feature-diagnostics`）按严重级分组，展示筛选、报告计数、过期标记、active row、code/target/建议；仅对可定位的行展示定位动作。filterIssues 在组件外可独立测试。定位支持 entity#attribute、context 或关系。空状态明确“机器检查不等于业务批准”。旧 reviewPreview/离线审查入口已移除。
 
 ## 验证与邻接
 

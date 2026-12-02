@@ -1,36 +1,32 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:f5d7e7e57ea1513d8f1014f9339c9c170d1e872e34b769f08d059fd17cf2e8cb",
+  "pageVersion": "sha256:fffcb9cc761b9033734cfbe1567fcef2f0462a6714e16d0abac2e1e2a19757aa",
   "claims": [
     {
       "id": "claim_16f83966cd85429c854a0516c9100549",
-      "statement": "FM v6 文档由严格 manifest、实体、关系和规则及可选 readme 组成；磁盘使用工作区模型源文件树。",
+      "statement": "FM v8 文档含严格 manifest、实体、关系、规则及 stories，按磁盘源树保存。",
       "evidence": [
         {
-          "resource": "repo://libs/evidence-model-io/src/adapters/modelRoot.ts",
-          "version": "repo-file-v1:sha256:4359bcc56b904e373e69d7eb925b259f6049af3b2ea0fc27dbdce6716ac79b28"
-        },
-        {
-          "resource": "repo://libs/evidence-model-io/src/workspace.ts",
-          "version": "repo-file-v1:sha256:038a55dd5a2af71ac32eed5f2c5bfaa445ba6a4ff6eb5d6a9dbb79f1843d0939"
+          "resource": "repo://libs/evidence-model-io/src/adapters/diskAdapter.ts",
+          "version": "repo-file-v1:sha256:9855061186ee20fa0001d2647962221d14800f3f717277f0cb97e44f83ac8f97"
         },
         {
           "resource": "repo://libs/evidence-schema/src/ast/document.ts",
-          "version": "repo-file-v1:sha256:83ad812514f0b60c00cf089890de7e9c00669a462d412835afdcba5fd12e9ee7"
+          "version": "repo-file-v1:sha256:0f64d62aec99e424b5fd20c6ac022d0e325842f53aa3bbf2c686942ebf5857c1"
         }
       ]
     },
     {
       "id": "claim_1730ce1342df4ffbaa93e0f6eb6daa61",
-      "statement": "ID 全局唯一，重复不覆盖首个对象索引；ID、属性、版本和 alias 分别校验各自语法。",
+      "statement": "ID 在实体、关系、规则和故事间全局唯一；重复不替代首个索引。",
       "evidence": [
         {
           "resource": "repo://libs/evidence-schema/src/ast/documentSemantics.ts",
-          "version": "repo-file-v1:sha256:80a9fa1390c0a955579da5dd4cab6a7156436a81226b3a7565a5782c67d47efa"
+          "version": "repo-file-v1:sha256:4e79c7e28f226abb76ae2468d2440f1a96f232ca804a18c1afa408e14e8a4c3c"
         },
         {
           "resource": "repo://libs/evidence-schema/src/ast/id.ts",
-          "version": "repo-file-v1:sha256:bf50b9842181399cddd0bac116557497359c2b50c92d14fe9e8cbf0519e5f202"
+          "version": "repo-file-v1:sha256:48444fcb8604ca05b3b72c58a6c431c3dead03e01a29336baa88598c858256a6"
         }
       ]
     },
@@ -40,7 +36,7 @@
       "evidence": [
         {
           "resource": "repo://libs/evidence-schema/src/ast/values.ts",
-          "version": "repo-file-v1:sha256:d1c2a31e5ac817e34767fd9ee36d9607f6035e361ebff091f39c5d1f1fd20006"
+          "version": "repo-file-v1:sha256:f9c3d6fb377661bbf21201010e0db5cb14fd69732c8c1d064a1ca72ccceeef6a"
         }
       ]
     },
@@ -50,49 +46,45 @@
       "evidence": [
         {
           "resource": "repo://libs/evidence-schema/src/ast/entity.ts",
-          "version": "repo-file-v1:sha256:906fb9e4eadc1ecf2749fbe4a00fbf11a44ea86822390ddbb93c084445e6f399"
+          "version": "repo-file-v1:sha256:0b171c080c31b387e3bea848707942113e985639c99aeb067866b0143a999afe"
         }
       ]
     },
     {
       "id": "claim_6ea62c75e2dd422699dbb65659f6f01d",
-      "statement": "FM v6 用显式 timeRole 定义业务时标；已声明时标唯一并匹配凭证形状，且是 required keyData timestamp，缺失另作为完整性缺口。",
+      "statement": "业务 timeRole 唯一且匹配凭证形状和标准字段名，须为 required keyData timestamp。",
       "evidence": [
         {
           "resource": "repo://libs/evidence-model-core/src/validation/scope.ts",
-          "version": "repo-file-v1:sha256:3d5028b40d543657d79de4e0942189b9da7b551a1296efea91f3c65eb9288b53"
+          "version": "repo-file-v1:sha256:6d4f56c9c91090cad7ce338013707b787e4bc7c7cc7045458e9f9235c3217f69"
         },
         {
-          "resource": "repo://libs/evidence-schema/src/ast/documentSemantics.ts",
-          "version": "repo-file-v1:sha256:80a9fa1390c0a955579da5dd4cab6a7156436a81226b3a7565a5782c67d47efa"
+          "resource": "repo://libs/evidence-schema/src/ast/semantics/attributeSemantics.ts",
+          "version": "repo-file-v1:sha256:2b8be39aa3a642683738fc280ae84261aa72879684fb8120881e7e024a23bc1b"
         }
       ]
     },
     {
       "id": "claim_4fe5551de0bf438fa88c0529eca0dda7",
-      "statement": "凭证允许先不指定归属与责任；声明的责任角色须符合合同边界，合同允许暂缺角色但不能声明重复或超过两位 Party Role。",
+      "statement": "责任 Party Role 必须属于凭证自身 Context；合约不能重复绑定或绑定超过两位。",
       "evidence": [
         {
-          "resource": "repo://libs/evidence-schema/src/ast/documentSemantics.ts",
-          "version": "repo-file-v1:sha256:80a9fa1390c0a955579da5dd4cab6a7156436a81226b3a7565a5782c67d47efa"
-        },
-        {
-          "resource": "repo://libs/evidence-schema/src/ast/entity.ts",
-          "version": "repo-file-v1:sha256:906fb9e4eadc1ecf2749fbe4a00fbf11a44ea86822390ddbb93c084445e6f399"
+          "resource": "repo://libs/evidence-schema/src/ast/semantics/evidenceSemantics.ts#L23-L114",
+          "version": "repo-lines-v1:sha256:146a70486f7d2fcc1a0cc5d893e9c5fcfa14ce663d4e2808a92aa6b3fcaeaa6d:eyJzZWxlY3RlZExpbmVDb3VudCI6OTIsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjNkY2NhZTc1YTEwYzRjM2E5YWM5Y2JiNDJjMmZmMzYyMThkZmVmN2I2NGI4ZDdhNzY0YTdlODAwNDM2YTg3YWIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImFhMWQxYTYzMzkwMjI5Yzc5ODM0N2U4M2EwNDA1NDQxYzk0MDAwMzUyODRhZDE2OGMxYmY2Y2RmMWQ3MGEzNzAiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImQwMzE0YjJhZDg2ZDliMTM3YjZkNWQyZjA5OTJmZDc5MmZiMzcyMGEzNjU5YjU0MTlmYWYzODRjZmY2MzM4ZTkiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjVkMTJlMGVhNmViYjI3M2Q0YjAyNzE2ZWYxY2JiMjk5MDBhMjZhOTAzMzVkYjNhZmQ1YzcxODkwYjkxZWUwNjkifQ"
         }
       ]
     },
     {
       "id": "claim_60c9eb67fbb74ba08b43b04ce3c034ee",
-      "statement": "party 不带 contextRef，thing 必须属于 domain Context，Role 不携凭证责任字段。",
+      "statement": "Thing 必属 Domain，带 contextRef 的 Party 也必属 Domain；仅 Domain 参与者可声明 lifecycle。",
       "evidence": [
         {
-          "resource": "repo://libs/evidence-schema/src/ast/documentSemantics.ts",
-          "version": "repo-file-v1:sha256:80a9fa1390c0a955579da5dd4cab6a7156436a81226b3a7565a5782c67d47efa"
+          "resource": "repo://libs/evidence-schema/src/ast/entity.ts#L180-L201",
+          "version": "repo-lines-v1:sha256:4831434d3320ede2cb6eaaa0b82ec8f8a48df40908ec9eda6061e6e30b03f50e:eyJzZWxlY3RlZExpbmVDb3VudCI6MjIsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjE2MGNjNDFlZjAyMjhiNjY1MWI5NzA1Yzk1MDA0MzM5MzM3NTFhZjkzYmU5ZWZhYjk4YWM5NDNiMDdkMDNjYmMiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImQ3NmY0NGE2NjBiMGY2NmE2ODE2ZjE4MGE4YWU2ZTFhNjRjZmE3ZTdmNTYwY2VlYmJiZjUxZWQwY2U0YjY3MWUiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjNlMTA3YmI5YTk5MmMyODEzNjhlODM2ZmY3OGU4OWJkYjU0ODc0MTA4ZTFkMjg1OTkxNmVhZmViZGUwOGU3Y2IiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImExNjU0Y2FhYWMxYTI0YWE5OWY2N2VjYmQ0MzcxYTYyZTAxYjVhOWJlNmRkMmZiOTlkMjYwNzVmYmY4MDcwZjIifQ"
         },
         {
-          "resource": "repo://libs/evidence-schema/src/ast/entity.ts",
-          "version": "repo-file-v1:sha256:906fb9e4eadc1ecf2749fbe4a00fbf11a44ea86822390ddbb93c084445e6f399"
+          "resource": "repo://libs/evidence-schema/src/ast/semantics/entitySemantics.ts#L114-L178",
+          "version": "repo-lines-v1:sha256:6f201df7cae58e5769b679dccce71608240b7c3979df31bbd5353f7246261841:eyJzZWxlY3RlZExpbmVDb3VudCI6NjUsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjI3ZTU3ODhkNWQ5ZDczZDI0YTgxZGJjMGE1YTc0YmZhODJjOWMzYjNhZjk5ZTUyYWY3OTZlOTBiNDY4YThhM2QiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjFlNzVjNzBkOTQ2MzYyNWUxMDc5ZmQ4ZmM4ZWU2MmFkMmU5MmM0MmJlYWFiZmQ4NWI3OGQ4ZTBhNDk3OWI5NGEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjIzNzAzNGE2NWMwMTVmZTNjMjc0OTQ0ZTQ2M2EwMmU5MTJkMmRlYTk4ZTc3NjZkNjM4NWRlZDQyZTMwZDk0MDYiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6Ijc2YjIxYThjZjlkZGJhZGYwZDBjZTIzNjRiN2VhMzNhYTNiODc2OTVjOWZiMjg5YWRjZWNkODJjOTFmZGM1NjMifQ"
         }
       ]
     },
@@ -102,7 +94,7 @@
       "evidence": [
         {
           "resource": "repo://libs/evidence-schema/src/ast/documentSemantics.ts",
-          "version": "repo-file-v1:sha256:80a9fa1390c0a955579da5dd4cab6a7156436a81226b3a7565a5782c67d47efa"
+          "version": "repo-file-v1:sha256:4e79c7e28f226abb76ae2468d2440f1a96f232ca804a18c1afa408e14e8a4c3c"
         }
       ]
     },
@@ -112,17 +104,17 @@
       "evidence": [
         {
           "resource": "repo://libs/evidence-schema/src/ast/documentSemantics.ts",
-          "version": "repo-file-v1:sha256:80a9fa1390c0a955579da5dd4cab6a7156436a81226b3a7565a5782c67d47efa"
+          "version": "repo-file-v1:sha256:4e79c7e28f226abb76ae2468d2440f1a96f232ca804a18c1afa408e14e8a4c3c"
         }
       ]
     },
     {
       "id": "claim_07bd643773de492e8201395d3f95f3e7",
-      "statement": "跨归属 references 允许合同引用其前合同 proposal，或凭证引用外部领域事实/确认；确认和请求及违约补偿需同归属或均未归属。",
+      "statement": "跨界 references 使用端点白名单，Domain 参与者可作外部事实；履约对及补偿不得跨合约配对。",
       "evidence": [
         {
-          "resource": "repo://libs/evidence-schema/src/ast/documentSemantics.ts",
-          "version": "repo-file-v1:sha256:80a9fa1390c0a955579da5dd4cab6a7156436a81226b3a7565a5782c67d47efa"
+          "resource": "repo://libs/evidence-schema/src/ast/semantics/relationshipSemantics.ts",
+          "version": "repo-file-v1:sha256:d1f5ce74385304bb09a9bdc5bd84c7e7f4a577f48a4d0896249b8f9ea36261fd"
         }
       ]
     },
@@ -132,7 +124,7 @@
       "evidence": [
         {
           "resource": "repo://libs/evidence-schema/src/ast/documentSemantics.ts",
-          "version": "repo-file-v1:sha256:80a9fa1390c0a955579da5dd4cab6a7156436a81226b3a7565a5782c67d47efa"
+          "version": "repo-file-v1:sha256:4e79c7e28f226abb76ae2468d2440f1a96f232ca804a18c1afa408e14e8a4c3c"
         },
         {
           "resource": "repo://libs/evidence-schema/src/ast/rule.ts",
@@ -146,7 +138,7 @@
       "evidence": [
         {
           "resource": "repo://libs/evidence-schema/src/ast/documentSemantics.ts",
-          "version": "repo-file-v1:sha256:80a9fa1390c0a955579da5dd4cab6a7156436a81226b3a7565a5782c67d47efa"
+          "version": "repo-file-v1:sha256:4e79c7e28f226abb76ae2468d2440f1a96f232ca804a18c1afa408e14e8a4c3c"
         }
       ]
     },
@@ -156,7 +148,7 @@
       "evidence": [
         {
           "resource": "repo://libs/evidence-schema/src/ast/documentSemantics.ts",
-          "version": "repo-file-v1:sha256:80a9fa1390c0a955579da5dd4cab6a7156436a81226b3a7565a5782c67d47efa"
+          "version": "repo-file-v1:sha256:4e79c7e28f226abb76ae2468d2440f1a96f232ca804a18c1afa408e14e8a4c3c"
         },
         {
           "resource": "repo://libs/evidence-schema/src/validation/strictValidate.ts",
@@ -170,7 +162,7 @@
       "evidence": [
         {
           "resource": "repo://libs/evidence-schema/src/ast/entity.ts",
-          "version": "repo-file-v1:sha256:906fb9e4eadc1ecf2749fbe4a00fbf11a44ea86822390ddbb93c084445e6f399"
+          "version": "repo-file-v1:sha256:0b171c080c31b387e3bea848707942113e985639c99aeb067866b0143a999afe"
         },
         {
           "resource": "repo://libs/evidence-schema/src/vocabulary.ts",
@@ -184,11 +176,11 @@
       "evidence": [
         {
           "resource": "repo://libs/evidence-schema/package.json",
-          "version": "repo-file-v1:sha256:ef19a3757c95964c33a66bf94a5eed20805737c6acbd4f3ea2f267ff98c6bcd0"
+          "version": "repo-file-v1:sha256:c3a430e8cc1266f49c699a9069006181c1501f51723e1a70c8948d649c1f73ab"
         },
         {
           "resource": "repo://libs/evidence-schema/src/ast/document.ts",
-          "version": "repo-file-v1:sha256:83ad812514f0b60c00cf089890de7e9c00669a462d412835afdcba5fd12e9ee7"
+          "version": "repo-file-v1:sha256:0f64d62aec99e424b5fd20c6ac022d0e325842f53aa3bbf2c686942ebf5857c1"
         },
         {
           "resource": "repo://libs/evidence-schema/src/validation/strictValidate.ts",
@@ -202,39 +194,21 @@
       "evidence": [
         {
           "resource": "repo://libs/evidence-schema/src/ast/entity.ts",
-          "version": "repo-file-v1:sha256:906fb9e4eadc1ecf2749fbe4a00fbf11a44ea86822390ddbb93c084445e6f399"
+          "version": "repo-file-v1:sha256:0b171c080c31b387e3bea848707942113e985639c99aeb067866b0143a999afe"
         },
         {
           "resource": "repo://libs/evidence-schema/src/validation/mapZodIssues.ts",
-          "version": "repo-file-v1:sha256:06cffdc2a94b2790af7d5aff5b4c6259ec3f06bc5589fe60e692980439e1c162"
+          "version": "repo-file-v1:sha256:0d30a3cf21ffbbe5c725f00404d5d611b663e2e1d33dfa472a3971d1f68fb613"
         }
       ]
     },
     {
       "id": "claim_48e94fa33150434d9113e0cdcfc48be7",
-      "statement": "仅participant.thing可声明calculator/checker domainRole，Party该字段拒绝。",
+      "statement": "RFP 与独立提案可锚定 Domain 参与者；应征提案不可再锚定。",
       "evidence": [
         {
-          "resource": "repo://libs/evidence-schema/src/ast/documentSemantics.ts",
-          "version": "repo-file-v1:sha256:80a9fa1390c0a955579da5dd4cab6a7156436a81226b3a7565a5782c67d47efa"
-        },
-        {
-          "resource": "repo://libs/evidence-schema/src/ast/entity.ts",
-          "version": "repo-file-v1:sha256:906fb9e4eadc1ecf2749fbe4a00fbf11a44ea86822390ddbb93c084445e6f399"
-        }
-      ]
-    },
-    {
-      "id": "claim_975f763ed21c4ea9a45c85428551a6c2",
-      "statement": "业务泳道按邀请投标、投标、合同签约、履约履行四阶段安排对象；显式阶段受凭证 kind 约束。",
-      "evidence": [
-        {
-          "resource": "repo://libs/evidence-canvas-interaction/src/engine/journeyStages.ts",
-          "version": "repo-file-v1:sha256:aaef60540269c77de28b47dceeb7fd3597ea76cfe9e11ffe3e1edd43154bf8ac"
-        },
-        {
-          "resource": "repo://libs/evidence-schema/src/ast/documentSemantics.ts",
-          "version": "repo-file-v1:sha256:80a9fa1390c0a955579da5dd4cab6a7156436a81226b3a7565a5782c67d47efa"
+          "resource": "repo://libs/evidence-schema/src/ast/semantics/evidenceSemantics.ts#L117-L161",
+          "version": "repo-lines-v1:sha256:b208336c68b35fe3b54000d6d190f67da4218f90783efdf2e39fe9ee97bad81f:eyJzZWxlY3RlZExpbmVDb3VudCI6NDUsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjRkOWU0MDQ5YzJkOTY0YmEwNjJhZDVkNjFhZjI5MjRiMTZiNmU2MTQ3ZjI5M2VjMTUyMmNiZWI3NDEwYmI2N2EiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImIwYjkxZjkzODI5MTY5MDc3MzA1MTczY2VkMGFiMzY1YTRjYWQ0ZTNjM2M4Njc3M2Q0MWJhNDdkNmZlM2Q1NGMiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6Ijc4MDZjMjc2MGE2NGFmYTZiNTYyNGQ5OTFhNjU5OWU1ZDI3NDU0Y2YwOTg1YjlmNDE1ZDNhNDI5NGU2MTMwMDAifQ"
         }
       ]
     },
@@ -248,11 +222,11 @@
         },
         {
           "resource": "repo://libs/evidence-schema/src/ast/document.ts",
-          "version": "repo-file-v1:sha256:83ad812514f0b60c00cf089890de7e9c00669a462d412835afdcba5fd12e9ee7"
+          "version": "repo-file-v1:sha256:0f64d62aec99e424b5fd20c6ac022d0e325842f53aa3bbf2c686942ebf5857c1"
         },
         {
           "resource": "repo://libs/evidence-schema/src/ast/entity.ts",
-          "version": "repo-file-v1:sha256:906fb9e4eadc1ecf2749fbe4a00fbf11a44ea86822390ddbb93c084445e6f399"
+          "version": "repo-file-v1:sha256:0b171c080c31b387e3bea848707942113e985639c99aeb067866b0143a999afe"
         },
         {
           "resource": "repo://libs/evidence-schema/src/ast/provenance.ts",
@@ -270,15 +244,15 @@
         },
         {
           "resource": "repo://apps/desktop/src/main/projectIpc.ts",
-          "version": "repo-file-v1:sha256:ea7c8bcefa9469f1a7d34a729454867ffe3de7572437154ff4a6c811cc202f7b"
+          "version": "repo-file-v1:sha256:183f86aaff12a8135bfd6fee0bba01c10251386550290caa95c442080745bf2c"
         },
         {
           "resource": "repo://libs/evidence-model-core/src/session/createModelSession.ts",
-          "version": "repo-file-v1:sha256:824d920d74f771213dfdc78830c6aca2853b5fabed62fec94a2c67e8efe0a5f1"
+          "version": "repo-file-v1:sha256:fee2ca63c8cc9547842d9d74282d19b1d9b4a02077a89d1d2cf73018c355cc67"
         },
         {
           "resource": "repo://libs/evidence-model-core/src/validation/fmCheck.ts",
-          "version": "repo-file-v1:sha256:506b801fdb331f194490609c91fbfd4ade4fbe0756b9037d24064ef7a1550791"
+          "version": "repo-file-v1:sha256:43c9c104db4031cfb17fe9d11e8472876300c607039a7bc7ea027800f44e9654"
         }
       ]
     },
@@ -288,7 +262,7 @@
       "evidence": [
         {
           "resource": "repo://libs/evidence-schema/src/validation/mapZodIssues.ts",
-          "version": "repo-file-v1:sha256:06cffdc2a94b2790af7d5aff5b4c6259ec3f06bc5589fe60e692980439e1c162"
+          "version": "repo-file-v1:sha256:0d30a3cf21ffbbe5c725f00404d5d611b663e2e1d33dfa472a3971d1f68fb613"
         },
         {
           "resource": "repo://libs/evidence-schema/src/validation/strictValidate.ts",
@@ -302,11 +276,11 @@
       "evidence": [
         {
           "resource": "repo://libs/evidence-schema/src/ast/documentSemantics.ts",
-          "version": "repo-file-v1:sha256:80a9fa1390c0a955579da5dd4cab6a7156436a81226b3a7565a5782c67d47efa"
+          "version": "repo-file-v1:sha256:4e79c7e28f226abb76ae2468d2440f1a96f232ca804a18c1afa408e14e8a4c3c"
         },
         {
           "resource": "repo://libs/evidence-schema/src/ast/entity.ts",
-          "version": "repo-file-v1:sha256:906fb9e4eadc1ecf2749fbe4a00fbf11a44ea86822390ddbb93c084445e6f399"
+          "version": "repo-file-v1:sha256:0b171c080c31b387e3bea848707942113e985639c99aeb067866b0143a999afe"
         }
       ]
     },
@@ -320,27 +294,41 @@
         },
         {
           "resource": "repo://libs/evidence-schema/src/ast/relationship.ts",
-          "version": "repo-file-v1:sha256:f369f56422fbc7023ea3c0198ff0360675f9c0cb49027bb7421b40fec30a3e91"
+          "version": "repo-file-v1:sha256:aef012773ccaae5d0613bf43ad07226d756c6a6e77bcb698b118aadf73aad6d3"
         }
       ]
     },
     {
       "id": "claim_7d4d4e19b2fd416981fdc1a3ee108cf5",
-      "statement": "固定凭证种类的显式 stage 必须匹配 kind；四阶段词表统一阅读顺序。",
+      "statement": "显式业务 stage 必须匹配凭证种类。",
       "evidence": [
         {
-          "resource": "repo://libs/evidence-schema/src/ast/documentSemantics.ts",
-          "version": "repo-file-v1:sha256:80a9fa1390c0a955579da5dd4cab6a7156436a81226b3a7565a5782c67d47efa"
+          "resource": "repo://libs/evidence-schema/src/ast/entity.ts#L34-L70",
+          "version": "repo-lines-v1:sha256:742670997f02b3a7bf88a50db04c1ebcdc09fee0dad76fbbe7c947198acf64bb:eyJzZWxlY3RlZExpbmVDb3VudCI6MzcsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjRlNjZiZjgxOTVhN2M2ZmQ2NDk5MjQ2NWE4ZDg2ZGI1YzJjYTVkNWJiMTNiNWI4ZGE4ZDNkMDkwNDIxYjNkYjgiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjJhYjg2OTM4NWM1ZGIwYzZhMzkyZGYzMmQ3NTllNjRmMzZkMTllMzMxYjM4OGQwNTZiNDNlNTNjMWVlMzUyNzkiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6Ijc2YjU5NWI2Yzk4NWM0ZjdhYWUyNTRmMzgwMThmZjg2NzZhYTg5MWY0NmUwNDRmY2IzMWQ1ZDNiNDAxZTMwZWYiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjNlZDRkNzEyMWUzNDgwZTIxOTFjOTI1YjY2ZjJjMmRmY2EwNWIwYTQ2OTYzNTg4OTQ3YWE4OWNhNzY3YzNmNTcifQ"
         },
         {
-          "resource": "repo://libs/evidence-schema/src/ast/lifecycle.ts",
-          "version": "repo-file-v1:sha256:576c8b790ed2de2749b1e6499456e48a50760618013330f2eaff482d76c8eb72"
+          "resource": "repo://libs/evidence-schema/src/ast/semantics/entitySemantics.ts#L240-L260",
+          "version": "repo-lines-v1:sha256:fd05334d086f575f31044d9ccd3897a3c2196f6d67446c77ca803972e16a74ba:eyJzZWxlY3RlZExpbmVDb3VudCI6MjEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjY1NWFhY2RmZTlhZTU0NWVkMTIwMjljNmU1MjQ5NTc2NjE4MDg4YmMwYzY4NjY0MjY1NGIxNzMzZGUyNGRhN2YiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjZhYmUwZmQxZTgwZmE1MzAxMjFjYjNkN2E2ODQ4YTUwM2I0NTc4NGQ5MWRhMjdmODVlMGRjNDkzZWQxYjk0YmUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6Ijg3N2YxNmMxNjU0NjRhMTBlYzI4NzExZWRjY2Q2MWUwMTI2ODM2MDhjN2YyZWMwNTJhYWI3YzMwZjViODI2MDQifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_d4e81fc4ed6e428085d653157242d51e",
+      "statement": "故事步骤声明行动者、工作对象与依赖，inputs 覆盖只允许明确 >=400 的预期。",
+      "evidence": [
+        {
+          "resource": "repo://libs/evidence-schema/src/ast/story.ts#L56-L105",
+          "version": "repo-lines-v1:sha256:09b984bf14f6a08c03618a3e592c531f1916618cb67ba302781c397320b52390:eyJzZWxlY3RlZExpbmVDb3VudCI6NTAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjNhM2U0NmY5NDI3NmI2ZjZmNGVkMWYwMmFmNzhiZWY2YTJlZTFjNDM5ZGQ1NTg0Yjk3Mzk0ODMxMzIxNGQyYjciLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjUyZWIzYTAyZTVhZTRjMTNjNjQ1MmQ2M2VmYjZmOTAxNzgyM2EyYjMwNTlkMDdjMDNkOTk3ODQ2YjY3ZTY0OTEiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6Ijk0ZTcyNDEwMTNkYjA2NTk0MzI1M2Y3ODczZGIzNjRhNjE1NjFkNTRmYWM1NTNjMzc3ZTgwNmQ3ODIxODQ1YzAifQ"
+        },
+        {
+          "resource": "repo://libs/evidence-schema/src/ast/storySemantics.ts",
+          "version": "repo-file-v1:sha256:59353076fee6f024bb4b843331c832e3cdffe1e1cb26c879f72ff4f8ffd16241"
         }
       ]
     }
   ],
   "verification": {
     "by": "openwiki/0.9.0",
-    "at": "2026-11-27T13:29:03.591Z"
+    "at": "2026-12-02T14:37:16.944Z"
   }
 }

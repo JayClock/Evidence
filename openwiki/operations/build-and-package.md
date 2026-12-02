@@ -5,7 +5,7 @@ description: Node/pnpm/Nx工具链、显式oasdiff准备、source条件与层边
 tags: [build, packaging, nx, pnpm, eslint, boundaries, electron-forge, ci, openwiki]
 verified:
   - by: openwiki/0.9.0
-    at: 2026-11-27T13:29:03.591Z
+    at: 2026-12-02T14:10:14.441Z
 sources:
   - id: openwiki-source-164e2da859b5277df81c7d94
     resource: repo://.github/workflows/ci.yml
@@ -35,8 +35,6 @@ sources:
     resource: repo://eslint.config.mjs
   - id: openwiki-source-089e2bd2aace21171ae406bc
     resource: repo://libs/desktop/feature-canvas/eslint.config.mjs
-  - id: openwiki-source-3487fdf20c88f517d0a744eb
-    resource: repo://libs/evidence-acceptance/package.json
   - id: openwiki-source-100de7a731086244071952a9
     resource: repo://libs/evidence-agent/package.json
   - id: openwiki-source-6c0fdf3558dd7a2667c2fc40
@@ -59,12 +57,12 @@ sources:
     resource: repo://tools/workspace-rules/boundary-drill.mjs
   - id: openwiki-source-df1e4d0dc0a35c64fd0e652b
     resource: repo://tsconfig.base.json
-generated: { by: "pi", at: "2026-11-27T13:29:03.591Z" }
+generated: { by: "pi", at: "2026-12-02T14:10:14.441Z" }
 ---
 
 # 构建、打包与维护
 
-开发工具链为 Node.js 22、pnpm 12.16.1，一份 workspace lockfile、一个 Nx 图。`pnpm install` 安装 HTTP 验收用的固定 Bruno CLI，无需全局 `bru`；API compatibility/tests 之前仍需单独执行 `pnpm api:setup` 安装固定原生 oasdiff。多语言后端示例不是框架运行时依赖。
+开发工具链为 Node.js 22、pnpm 12.16.1，一份 workspace lockfile、一个 Nx 图。HTTP 验收使用 Node 原生 HTTP，Bruno 是可选的调试产物；API compatibility/tests 之前仍需单独执行 `pnpm api:setup` 安装固定原生 oasdiff。多语言后端示例不是框架运行时依赖。
 
 ## Workspace与解析边界
 
@@ -82,7 +80,7 @@ Nx plugins从tsconfig/eslint/Vite/Vitest推build/typecheck/lint/test及per-file 
 2. enforce-module-boundaries以type/layer/platform/surface/scope约束：lib不import app，universal只universal，browser只browser/universal/browser-safe；api 不可反依 acceptance，shared tools 不依 SDK adapter，agent 不依 mcp，evidence不依desktop/testing。
 3. browser-platform ESLint额外拒node:* /fs/path等和Node包root，只允许api/delivery、acceptance/projection、agent/browser 纯表面；新browser项目须导入规则，只有tag不够。core purity bundle也防Node泄漏。
 
-boundaries:drill临时植入domain→projection、browser→Node projection、browser→builtin、agent→mcp，加上 API→acceptance、browser→acceptance runtime、tools→SDK adapter，共七种禁止 import，uncached lint必须以期望消息失败，finally清probe；它证明约束存在，而非只证明合法代码过lint。生成wiki期间不运行会临时改源码的drill。
+boundaries:drill 临时植入反向依赖、browser 导入 Node、上下文越界、组件绕过写入 API 等违规样例；uncached lint 必须以期望消息失败，finally 清 probe；它证明约束存在，而非只证明合法代码过lint。生成wiki期间不运行会临时改源码的drill。
 
 ## 固定oasdiff的安装/运行
 
@@ -96,7 +94,7 @@ runner优先显式binary/EVIDENCE_OASDIFF_BIN，再以**已安装包位置**上�
 
 build 直接 electron-forge package，输出.vite/out，不等全部lib build因Vite读src；package是依build的noop alias；make依build运行Forge make写out/make；start=Forge start，typecheck先^build再app/spec两tsc。
 
-Forge 使用 asar 打包；Vite分别main/preload/main_window。APPLE_ID存在才sign/notarize，无凭据可本地打包；makers为Windows Squirrel、mac ZIP、LinuxRPM/DEB。无skill tree/virtualenv，项目不会覆盖随包指令。
+Forge 使用 asar 打包；Vite 分别打包 main、headless、preload 和 main_window；postPackage 校验 asar 中入口、starter models 与 renderer 的 libavoid WASM 字节。APPLE_ID存在才sign/notarize，无凭据可本地打包；makers为Windows Squirrel、mac ZIP、LinuxRPM/DEB。无skill tree/virtualenv，项目不会覆盖随包指令。
 
 ## 相关页面
 

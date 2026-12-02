@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:db7f27a9668a97f285cf18b80808d59bf0717121b3c2ccba6d79378affd7e13e",
+  "pageVersion": "sha256:f13a451ce8bb1ae9a9051ba1e05709489348473e8fb51e23f0181080a069dfa6",
   "claims": [
     {
       "id": "claim_d69b4a3b54db4f69a4cfa0a7b8a8e9d4",
@@ -8,7 +8,7 @@
       "evidence": [
         {
           "resource": "repo://libs/evidence-model-core/src/session/createModelSession.ts",
-          "version": "repo-file-v1:sha256:824d920d74f771213dfdc78830c6aca2853b5fabed62fec94a2c67e8efe0a5f1"
+          "version": "repo-file-v1:sha256:fee2ca63c8cc9547842d9d74282d19b1d9b4a02077a89d1d2cf73018c355cc67"
         }
       ]
     },
@@ -18,17 +18,21 @@
       "evidence": [
         {
           "resource": "repo://libs/evidence-model-core/src/mutations/errors.ts",
-          "version": "repo-file-v1:sha256:757bcd6b92b7e5618274f34076f565ffa167028beece6bcb005965c1a31efb3a"
+          "version": "repo-file-v1:sha256:6109e168dff14d2fc550826ece1e336903784e9d153d6725b50ad8ad1545ee52"
         }
       ]
     },
     {
       "id": "claim_31fa8b3be48c461a87c6ac22a9fff26f",
-      "statement": "mutator guards执行ID/引用/Context/root/责任与角色红线，但原始JSON Patch不自动调用所有领域mutator。",
+      "statement": "实体放置守卫复用 schema，原始补丁不调用领域算子。",
       "evidence": [
         {
           "resource": "repo://libs/evidence-model-core/src/mutations/guards.ts",
-          "version": "repo-file-v1:sha256:ac7686aafafd2a6a7db3870783af2c1c3ac254883ef93aab5e3ac27558ab5e44"
+          "version": "repo-file-v1:sha256:1d81b8db1d6e64779b8da5277702fb10d9096b47325cfded6a9d09ed2a49ebb2"
+        },
+        {
+          "resource": "repo://libs/evidence-model-core/src/session/transactions.ts",
+          "version": "repo-file-v1:sha256:f80ba4247a9b598a4b9dfdcacb292a2cd9b4479a0b960fa01f9bb85bba542f6c"
         }
       ]
     },
@@ -38,7 +42,7 @@
       "evidence": [
         {
           "resource": "repo://libs/evidence-model-core/src/mutations/derivationMutations.ts",
-          "version": "repo-file-v1:sha256:0640d853d291ded4ee7a61c32c608ac1da7c51b94132682f7b09923c92b7df0d"
+          "version": "repo-file-v1:sha256:c1939783f85e1904085ea12f3591a8deeecac9c68d1c4e2a06e86f413c6fb8b1"
         }
       ]
     },
@@ -48,15 +52,15 @@
       "evidence": [
         {
           "resource": "repo://libs/evidence-model-core/src/mutations/attributeMutations.ts",
-          "version": "repo-file-v1:sha256:e43b6ed525c530ca2afedc5ff7da21dde24cc0521ca0763a1899fec6722db752"
+          "version": "repo-file-v1:sha256:7ae8ef46efd2904e993bf852bc45f0e5167cbce9b00853c19ba912bd6223e76a"
         },
         {
           "resource": "repo://libs/evidence-model-core/src/mutations/entityMutations.ts",
-          "version": "repo-file-v1:sha256:b09aa7ba6d15e3e77ff9390507f46eb2e16cd3a8671b42c75d1fba65a556c9f9"
+          "version": "repo-file-v1:sha256:bbcd3d6d6b028346b9e48d24e97b1860eafb531a200821b814612b2174be2125"
         },
         {
           "resource": "repo://libs/evidence-model-core/src/mutations/ruleMutations.ts",
-          "version": "repo-file-v1:sha256:6ac0956e0afe9717d0b372b87eb116f7f8a3a7660fef36329f20a581d5e152e8"
+          "version": "repo-file-v1:sha256:d64117c47a91799a19d3fa97278c3f4ad18bf7830b32c43825e11d808997efcf"
         }
       ]
     },
@@ -66,25 +70,29 @@
       "evidence": [
         {
           "resource": "repo://libs/evidence-model-core/src/mutations/derivationMutations.ts",
-          "version": "repo-file-v1:sha256:0640d853d291ded4ee7a61c32c608ac1da7c51b94132682f7b09923c92b7df0d"
+          "version": "repo-file-v1:sha256:c1939783f85e1904085ea12f3591a8deeecac9c68d1c4e2a06e86f413c6fb8b1"
         },
         {
           "resource": "repo://libs/evidence-model-core/src/mutations/entityMutations.ts",
-          "version": "repo-file-v1:sha256:b09aa7ba6d15e3e77ff9390507f46eb2e16cd3a8671b42c75d1fba65a556c9f9"
+          "version": "repo-file-v1:sha256:bbcd3d6d6b028346b9e48d24e97b1860eafb531a200821b814612b2174be2125"
         },
         {
           "resource": "repo://libs/evidence-model-core/src/mutations/fulfillmentMutations.ts",
-          "version": "repo-file-v1:sha256:cdfa6e9b86e9d6e37ed5c068879f62683a090908706f6fc3c4982bfcea6c7656"
+          "version": "repo-file-v1:sha256:fde1fcb4ad244be55c5511550852f6a4ef8478a359d1fd62c16390ea72c954bf"
         }
       ]
     },
     {
       "id": "claim_e3f0904e962b4b85b02c6701f4c89cc5",
-      "statement": "同一 recipe 的多个 mutator 原子提交；异常不 record，无 patch 不清 redo 或发布文档变更。",
+      "statement": "算子在隔离 Immer 草稿执行，失败或空补丁不登记。",
       "evidence": [
         {
-          "resource": "repo://libs/evidence-model-core/src/session/createModelSession.ts",
-          "version": "repo-file-v1:sha256:824d920d74f771213dfdc78830c6aca2853b5fabed62fec94a2c67e8efe0a5f1"
+          "resource": "repo://libs/evidence-model-core/src/operators/execute.ts",
+          "version": "repo-file-v1:sha256:17a77688793affcc65c826aed0e9fcf89057b411dbf8e4d41c927f67b56cd02d"
+        },
+        {
+          "resource": "repo://libs/evidence-model-core/src/session/createModelSession.ts#L188-L215",
+          "version": "repo-lines-v1:sha256:76ca4225b574ce8a69cd0a4405a16dd98eec3c87d27dabaf9e25abcbba22388e:eyJzZWxlY3RlZExpbmVDb3VudCI6MjgsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjJiMzEwZmI0MjdiZjk5MmE0OWUzYTcwOGU3MDgyNmY3N2RkN2EzMTdmNjVhM2RiNzdlYTNkZjI1N2YzOWJiNGIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijk1YjkzZDFkMjYwMzE3ZGU3MzUwMzFkYTg5YTVhYjAwMGNhMDAyNGI0Yjc2MDhmYWViNDc5ZDJiZGNmYjEwMDciLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjMzM2MyOWM0MGRmODUyYzc0YzkwMjMwM2FhY2VkNDY2MzAwNGFiMjgyYjAzMDgzYWQ1ZDZjZTYxYTM0M2JlMjMiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjViN2RhY2Y4YTk3NDgxNWY3MjkzMDJkNDM3N2NiMzhiYTM4Njk4MTIyZDRkOWNhNzg5NmVjZmViZjA5ZWU5ZDcifQ"
         }
       ]
     },
@@ -94,7 +102,7 @@
       "evidence": [
         {
           "resource": "repo://libs/evidence-model-core/src/mutations/entityMutations.ts",
-          "version": "repo-file-v1:sha256:b09aa7ba6d15e3e77ff9390507f46eb2e16cd3a8671b42c75d1fba65a556c9f9"
+          "version": "repo-file-v1:sha256:bbcd3d6d6b028346b9e48d24e97b1860eafb531a200821b814612b2174be2125"
         }
       ]
     },
@@ -104,7 +112,7 @@
       "evidence": [
         {
           "resource": "repo://libs/evidence-model-core/src/mutations/attributeMutations.ts",
-          "version": "repo-file-v1:sha256:e43b6ed525c530ca2afedc5ff7da21dde24cc0521ca0763a1899fec6722db752"
+          "version": "repo-file-v1:sha256:7ae8ef46efd2904e993bf852bc45f0e5167cbce9b00853c19ba912bd6223e76a"
         }
       ]
     },
@@ -114,31 +122,39 @@
       "evidence": [
         {
           "resource": "repo://libs/evidence-model-core/src/session/jsonPatches.ts",
-          "version": "repo-file-v1:sha256:507bf3e4f63fedb1df07bd4597c2fc20a8ad73fc5e568fd3997da3d910fd6f90"
+          "version": "repo-file-v1:sha256:45fcc3e4df90c5a67338f3d954c354e4fdfbd6ce3d1abaf4aaa341c8ccd1dd55"
         },
         {
           "resource": "repo://libs/evidence-schema/src/ast/jsonPatch.ts",
-          "version": "repo-file-v1:sha256:1f050a5dcc853edcfe7f04e3cef740f3d06d6eed149932e5a0af4d9ef7d48ed8"
+          "version": "repo-file-v1:sha256:b6fc4662df529e49e7c48bf8e03f05cc10e2af9221117ed75bf5cd3a4d37793d"
         }
       ]
     },
     {
       "id": "claim_c2122fa4bf1b49db991ad993366f3097",
-      "statement": "可选 validateOnDispatch 严格校验，默认关闭；失败不提交，成功先改文档与历史再通知。",
+      "statement": "有名外部算子首条 test 比较完整基线，提交前严格解析结果。",
       "evidence": [
         {
-          "resource": "repo://libs/evidence-model-core/src/session/createModelSession.ts",
-          "version": "repo-file-v1:sha256:824d920d74f771213dfdc78830c6aca2853b5fabed62fec94a2c67e8efe0a5f1"
+          "resource": "repo://libs/evidence-model-core/src/session/transactions.ts#L68-L100",
+          "version": "repo-lines-v1:sha256:18823774e03ac943e3a672ebcf185e2afc1268a2802086d1347a1885fabc3472:eyJzZWxlY3RlZExpbmVDb3VudCI6MzMsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjczNDM2ODk2M2I2ZjA3NDRiMzA1YTY3YTdiNmRiMTA2YTY4ODYzZGE1NDVhZTZmYzRjNTYxNTY3MTZkODg1ZWMiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQxMmNhMzQ1Y2NmNzViZjljMDgwNmJjZTY5NWJlOGRlODA4Yjc5OTg0MjUxYTdhNTRkMjAyY2Y2MTAxZGQ0NTEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjAzYmUyNjFiNzA1OTRlNGQzNGVkYmE1MWZhMTg1ZjRmODQyODJlMmMyNjdhYThlMTYwMDkzNjU0NTYxN2M4ZTYiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjowLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUifQ"
         }
       ]
     },
     {
       "id": "claim_416e70df503341bab0e244df0bb5f8f5",
-      "statement": "历史默认100、undo/redo应用已存patch，new edit清redo，replace默认走record/gate，resetHistory直接替换并清历史。",
+      "statement": "历史默认 100，撤销重做使用保存的补丁，reloadDocument 清历史。",
       "evidence": [
         {
-          "resource": "repo://libs/evidence-model-core/src/session/createModelSession.ts",
-          "version": "repo-file-v1:sha256:824d920d74f771213dfdc78830c6aca2853b5fabed62fec94a2c67e8efe0a5f1"
+          "resource": "repo://libs/evidence-model-core/src/session/createModelSession.ts#L218-L239",
+          "version": "repo-lines-v1:sha256:59466555f07df09167c7df2f68d6b091a41c3984929ae48a1b5659ff69806ddf:eyJzZWxlY3RlZExpbmVDb3VudCI6MjIsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAwOTQ4MzBmN2M2YWMwZGQyYzFjZDYwZWJlY2EyYTJiNmY5YmMzNGUzZmQ0NzUxNTMzOGZkYmM0YjQ0OWEzM2UiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjA5NWZhMGYxMTE3YjVlYTQwNDM0MTQwZGRlMWEzNDBjNzIwZGRiZjMyNjIxMmUxOTE4MzhkNGIxNTZkMzE2YmMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImZkOWQyMjE1MjViMjc5MWM5NmY1M2ZhZjMwYTVkOTM5NGE5ZWJjNzNkNTI4NzBjYTEzODk5NThkMTA2MTU4Y2YiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjZlMDNiY2Y3ZGYwMmE0ZGMzNDExYzc1M2Y5YTA1ZWZiMjM0YTdhMDk4ZGMyYzQxZmM5NzA2YTlkZjc2NWQ0NmMifQ"
+        },
+        {
+          "resource": "repo://libs/evidence-model-core/src/session/createModelSession.ts#L318-L327",
+          "version": "repo-lines-v1:sha256:06a426d49b6755c9a70403bd18fe0b25c20896169c923976f95674aa9317ab50:eyJzZWxlY3RlZExpbmVDb3VudCI6MTAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjlhYzYyODI2ZDY1MmE2MTk1ZjA5OGZiZjg2OTNjZTQzNTk4NWVkNjQzOTAyODQyMzI4OGU3M2I0ZGQwMDk3OWUiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjMwZDFhOGU5Y2M3Yzc1MDAyNDdiZGJlYTQ0OTA1MTFkNTk2ZjI2NThlNzQ0NTMxYTYwNGQ4Mzc4Yzk1YTA4NTMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImU4MTE5MDMwNGFiMzFkOTZiZmVjNmZhZmQ4MGQ1MTIwNTBjN2NmYzdlYTg5NDc0MmRjMjU2YWQxNTQ0MGMxZTEiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjZmYWYxNWQzNjk2ZDQ5ODc3NzJjYmU5MmQ4ODczODkzNDc2MzRjNThiZmYzM2U5MjgxNjY0ZmNmYjRmMGZkNTUifQ"
+        },
+        {
+          "resource": "repo://libs/evidence-model-core/src/session/createModelSession.ts#L78-L87",
+          "version": "repo-lines-v1:sha256:1a724866ce2749e8857b50a8014d51d804c92614c89854ea8c87369c3ae32cb5:eyJzZWxlY3RlZExpbmVDb3VudCI6MTAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImViNjAxY2E0YWE5MzIxNzNmMTkyNTdkYWI5NWVjY2I3ODUyNzA4NWJiNzMyYjMzZDQxZmM1NjhmOWIwYTQ2NzUiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjRlZDhmYzAwNzY1ODI3YWM3MDE5Yjk2YzgyNjQzZGU3MzkxMWM5YWI0NThmZTUyNDg2Mzc1ZmNiYTY4NmQ2ZDIiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6Ijk0ZjIyMDU2ZmM4NTBlNWFmZWZjYjgwOGM1ZTYzYmVjYjNkMWRkZjc4YmQ1MDQzN2QwYmIxNjA0NjQzODM4YWYifQ"
         }
       ]
     },
@@ -148,7 +164,7 @@
       "evidence": [
         {
           "resource": "repo://libs/evidence-model-core/src/session/createModelSession.ts",
-          "version": "repo-file-v1:sha256:824d920d74f771213dfdc78830c6aca2853b5fabed62fec94a2c67e8efe0a5f1"
+          "version": "repo-file-v1:sha256:fee2ca63c8cc9547842d9d74282d19b1d9b4a02077a89d1d2cf73018c355cc67"
         }
       ]
     },
@@ -158,7 +174,7 @@
       "evidence": [
         {
           "resource": "repo://libs/evidence-model-core/src/model/graph.ts",
-          "version": "repo-file-v1:sha256:4bbe1cd9fcc7c45cf544b545cdff8e239b36097b59f7def26db7ee9f3e1a19ae"
+          "version": "repo-file-v1:sha256:ad415767ea54f15d04a9a8c0e47278929b842b7941139fc9a424e56c7cbc2587"
         }
       ]
     },
@@ -168,17 +184,21 @@
       "evidence": [
         {
           "resource": "repo://libs/evidence-model-core/src/session/createModelSession.ts",
-          "version": "repo-file-v1:sha256:824d920d74f771213dfdc78830c6aca2853b5fabed62fec94a2c67e8efe0a5f1"
+          "version": "repo-file-v1:sha256:fee2ca63c8cc9547842d9d74282d19b1d9b4a02077a89d1d2cf73018c355cc67"
         }
       ]
     },
     {
       "id": "claim_964a7495664743bebb52492d1c960405",
-      "statement": "document/history/selection三事件同步发送，doc先history，commands字段现在为事务label，undo/redo加前缀。",
+      "statement": "普通 commit 发文档与历史通知，stage 和 revert-review 有独立事件。",
       "evidence": [
         {
-          "resource": "repo://libs/evidence-model-core/src/session/createModelSession.ts",
-          "version": "repo-file-v1:sha256:824d920d74f771213dfdc78830c6aca2853b5fabed62fec94a2c67e8efe0a5f1"
+          "resource": "repo://libs/evidence-model-core/src/session/createModelSession.ts#L152-L186",
+          "version": "repo-lines-v1:sha256:c98858c897947277bad2bcfa97e6f4a9c95c6054e6dba93fca1993e839d2b9eb:eyJzZWxlY3RlZExpbmVDb3VudCI6MzUsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjUzZjMwMTc5OWFkZjA5ODVmNDEwYzUyZDUxMzExZTBiNzU4YzcwYTAwNzJhMTg0MjM1YjI3YjVhODYyZTE2YTQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImE0ZTM5ZWVlODU2M2I1ZDdhOGY3ZGVhMWJjMTBjMDFhZDRkNDdhNjZiZWFhZGEzOWFmOTk4NDRiYmE1ZTVhNzkiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjhlZWFlNDA3OGZkZGU0ZDBhY2JiMmZiNzM5YjIzZTUzZDEyODkwYzY4YzI0MjIzNGNkNmE1N2ZkYWY1Nzg0MTIiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjhkOWQ2MWIzNTExODU3ZTg3YjIzYmIzN2ZiZDhiOTVjN2ExODM1NTdmOGZmMjc0NDk4NWM2ZTBiYTk3ZTExNWYifQ"
+        },
+        {
+          "resource": "repo://libs/evidence-model-core/src/session/createModelSession.ts#L284-L300",
+          "version": "repo-lines-v1:sha256:d7f614b3ee4458968c17967b7bd8144bf623e3385dd5158723754d4894e04568:eyJzZWxlY3RlZExpbmVDb3VudCI6MTcsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjFmMGNkYjk3MmE3YmZiN2VkMjQ2ZjlmZjY3MjM4NWU1NWY0OTY4ZmMxMTA0M2RjNWI2ODRkNTFkZmEzMWRiY2IiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjMyY2QyYjNiZDg4MGM3N2RhNjQ1MTI2M2ZjZWE2ZjkyMGNhODkxYzM1ZTBhOTMwYjg0ZDhjY2U4YzdmYTg1M2YiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6Ijc5MzYyYWI1YTQzZjE4Mzk0YjY4ZGM3ZDY4ZjYxNmRlODVkMjZjZjhhMDI3YTVkMGE4MDIzODNjMGY5MmFjM2UiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjE0NDRkYzk2MjdkNTE4YTlmMjBkNjZiMzNhNmZhYzgyYjRjZTEyNWQzYzJmZThlOGIxZjRmYjRiOTcyY2E0NzMifQ"
         }
       ]
     },
@@ -188,7 +208,7 @@
       "evidence": [
         {
           "resource": "repo://libs/evidence-model-core/src/session/createModelSession.ts",
-          "version": "repo-file-v1:sha256:824d920d74f771213dfdc78830c6aca2853b5fabed62fec94a2c67e8efe0a5f1"
+          "version": "repo-file-v1:sha256:fee2ca63c8cc9547842d9d74282d19b1d9b4a02077a89d1d2cf73018c355cc67"
         }
       ]
     },
@@ -198,7 +218,7 @@
       "evidence": [
         {
           "resource": "repo://libs/evidence-model-core/src/session/createModelSession.ts",
-          "version": "repo-file-v1:sha256:824d920d74f771213dfdc78830c6aca2853b5fabed62fec94a2c67e8efe0a5f1"
+          "version": "repo-file-v1:sha256:fee2ca63c8cc9547842d9d74282d19b1d9b4a02077a89d1d2cf73018c355cc67"
         }
       ]
     },
@@ -208,39 +228,39 @@
       "evidence": [
         {
           "resource": "repo://libs/evidence-model-core/src/mutations/relationshipMutations.ts",
-          "version": "repo-file-v1:sha256:9d8071f092dc8f363b9d632700c03026e9b57c25d6bdca3ca4392f1157e18048"
+          "version": "repo-file-v1:sha256:c814988cef455859b923a529bf709929dc40750ed8e6b46a230ff8ebb10e2bad"
         }
       ]
     },
     {
       "id": "claim_bbe4908a1d184e16bb9f250ee7862632",
-      "statement": "desktop默认不启严格静态gate，允许渐进不完整模型；undo/redo/resetHistory不重验，普通replace走record仍受可选gate。",
+      "statement": "草图可暂不完整，UI 经 dual 算子守卫；历史不重跑算子。",
       "evidence": [
         {
-          "resource": "repo://apps/desktop/src/renderer/state/useEditorSession.ts",
-          "version": "repo-file-v1:sha256:d7c29147764ee409a89a91c044ba4ab13a0dfdb207f22370253cb88197178e28"
+          "resource": "repo://libs/evidence-model-core/src/operators/execute.ts",
+          "version": "repo-file-v1:sha256:17a77688793affcc65c826aed0e9fcf89057b411dbf8e4d41c927f67b56cd02d"
         },
         {
-          "resource": "repo://libs/evidence-model-core/src/session/createModelSession.ts",
-          "version": "repo-file-v1:sha256:824d920d74f771213dfdc78830c6aca2853b5fabed62fec94a2c67e8efe0a5f1"
+          "resource": "repo://libs/evidence-model-core/src/session/createModelSession.ts#L188-L239",
+          "version": "repo-lines-v1:sha256:ea90cef140ecc61ccb45a6cd587a3f0b27b74e9b1dc7e69198f14971ae641c51:eyJzZWxlY3RlZExpbmVDb3VudCI6NTIsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjJiMzEwZmI0MjdiZjk5MmE0OWUzYTcwOGU3MDgyNmY3N2RkN2EzMTdmNjVhM2RiNzdlYTNkZjI1N2YzOWJiNGIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjA5NWZhMGYxMTE3YjVlYTQwNDM0MTQwZGRlMWEzNDBjNzIwZGRiZjMyNjIxMmUxOTE4MzhkNGIxNTZkMzE2YmMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjMzM2MyOWM0MGRmODUyYzc0YzkwMjMwM2FhY2VkNDY2MzAwNGFiMjgyYjAzMDgzYWQ1ZDZjZTYxYTM0M2JlMjMiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjZlMDNiY2Y3ZGYwMmE0ZGMzNDExYzc1M2Y5YTA1ZWZiMjM0YTdhMDk4ZGMyYzQxZmM5NzA2YTlkZjc2NWQ0NmMifQ"
         }
       ]
     },
     {
       "id": "claim_e9f207ee1c4a41bebb06c36dac8e7799",
-      "statement": "MCP 在 renderer applyPatchBatch，Pi 主进程原子提交、renderer applyCommittedPatch 重放；共享历史，只在真变更后建立 Agent 审阅。",
+      "statement": "MCP 在主进程提交，renderer 以 applyCommittedTransaction 重放并按轮审查。",
       "evidence": [
         {
-          "resource": "repo://apps/desktop/src/main/agentRuntime.ts",
-          "version": "repo-file-v1:sha256:a074724b42fb59b6a96a3beec91c705711065f4a49828fde42fe5af161a0e5dc"
+          "resource": "repo://apps/desktop/src/main/agentRuntime.ts#L264-L325",
+          "version": "repo-lines-v1:sha256:d2b69f1c0c0895dbf50472632833eab02febe0081731fa93fdab447d136b5287:eyJzZWxlY3RlZExpbmVDb3VudCI6NjIsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImY4NWVmNGRkN2Y1NjI4OWYwYjc4ZTAyZWExMDU5M2FkNzU4MzNiYzQ0ZjkwMjExZGVkNjliZGNjOTRlMDI2ODgiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQ4OTNmNDBlMzc4MWViODk2YzgyZDA0NmEwODA2N2ExMWUzNWNkZjJmMWRmYWYyNmZlYTkwYjhkYjY2NzY0MTMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjAzNTlkZDRkNTMzNTVmMTQzNGI2ODIzOWJkYWU3Mjc0ZjkxNTJjNmJlOWUxODczNDMyOTk1MDEwYjZkZWRhOGEiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImE2YzljOGUxY2ViY2JhNjZkMTljZTAwNWRhMTgwOGY4NzhmNjIxZjA3YTJiMjU0NTU3YTQ4ZTA4ZTY5ZjI1MmMifQ"
         },
         {
           "resource": "repo://apps/desktop/src/renderer/state/useLiveModelBridge.ts",
-          "version": "repo-file-v1:sha256:eb3397acf8f3508aeea5928a1479cbe43c5be57d0069dccb01b246f6e5268dc0"
+          "version": "repo-file-v1:sha256:e49cb883cc1ae68da29d4452f25d4828d2b11bfaf0c09105fc0ac557715a724a"
         },
         {
-          "resource": "repo://apps/desktop/src/renderer/state/useMcpBridge.ts",
-          "version": "repo-file-v1:sha256:9763749d2ad3c054e5b6b212ce604d621abf69b01274fcf01bb2e3b7b79c7a77"
+          "resource": "repo://libs/evidence-model-core/src/session/createModelSession.ts#L261-L305",
+          "version": "repo-lines-v1:sha256:525585746a801cf43923ac356ea53dd0678b1b4bc47f0574435f8924b26255f5:eyJzZWxlY3RlZExpbmVDb3VudCI6NDUsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjhmM2EzM2QzY2U2M2ZiODhmYWEyNDI2ZDU3ZWQzM2E4MDE3MTk0NjMzZjExOTM3YTQ2NjlmNjA4NmYzZjgzNmIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjYxYWMyODc3OTM0MjEyMDA0ZDNlOGU2MjAzZTdlYTcxMWUzY2UxNDJlMDRhNDBkNGYwZDJkYThlNDBiMDY2ZjkiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImEzOTNlYWM0MDRjOGYwM2Y2OTJmMjQyZmU5OGVmZjU1N2JkZjkxZTgzMTQ4ZjE4ZjM2ZTU1YmVjMzlmNTFlMTEiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjZhMzAzMjM1YTNlNzcxMThjYzY0NGZkNmZkMmNiMzIwZjczNWFhMWFlMzlmZGYxMjAzNzg3ODA4ZmFkMDIwNzYifQ"
         }
       ]
     },
@@ -250,7 +270,7 @@
       "evidence": [
         {
           "resource": "repo://apps/desktop/src/renderer/state/useLiveModelBridge.ts",
-          "version": "repo-file-v1:sha256:eb3397acf8f3508aeea5928a1479cbe43c5be57d0069dccb01b246f6e5268dc0"
+          "version": "repo-file-v1:sha256:e49cb883cc1ae68da29d4452f25d4828d2b11bfaf0c09105fc0ac557715a724a"
         }
       ]
     },
@@ -260,25 +280,29 @@
       "evidence": [
         {
           "resource": "repo://apps/desktop/src/main/agentRuntime.ts",
-          "version": "repo-file-v1:sha256:a074724b42fb59b6a96a3beec91c705711065f4a49828fde42fe5af161a0e5dc"
+          "version": "repo-file-v1:sha256:e660733549b38243ac86111b2ed4f4ecd827f4b89a9d5b1936adf74c49bb8c73"
         },
         {
           "resource": "repo://apps/desktop/src/renderer/state/useLiveModelBridge.ts",
-          "version": "repo-file-v1:sha256:eb3397acf8f3508aeea5928a1479cbe43c5be57d0069dccb01b246f6e5268dc0"
+          "version": "repo-file-v1:sha256:e49cb883cc1ae68da29d4452f25d4828d2b11bfaf0c09105fc0ac557715a724a"
         }
       ]
     },
     {
       "id": "claim_a2b41247066745c99d93a73beefa940b",
-      "statement": "diffDomainModels is a read-only comparison producing added, removed and modified entities, relationships and rules (with Contexts reported separately) plus key-data entries whose provider decision changed, and it is consumed rather than applied — patch review builds its id lists and canvas overlay from it and reverts via session.undo() only while the patched document is still the newest edit.",
+      "statement": "diffDomainModels 比较实体、关系、规则和关键数据；审查用差异定位，用轮前快照撤回。",
       "evidence": [
         {
           "resource": "repo://libs/desktop/feature-agent/src/state/usePatchReview.ts",
-          "version": "repo-file-v1:sha256:d1aeb89ea4e4c8e3875acaf73e540a45b7a7334f204fffcdbc577303cce7bbbd"
+          "version": "repo-file-v1:sha256:2461bd2496d3e5f8a903c96de3a4188b7078ebcaaeb17cc12fd7e28c0ac6d734"
         },
         {
           "resource": "repo://libs/evidence-model-core/src/diff/modelDiff.ts",
-          "version": "repo-file-v1:sha256:5699a93d61cddc01aa5fd68c058c49e37a55b6a35222a4b15fe3e5f2fbc73c5b"
+          "version": "repo-file-v1:sha256:f33975175bd352ab7f1be949e5f4290d374837d83211facf2832509b5ba81f9f"
+        },
+        {
+          "resource": "repo://libs/evidence-model-core/src/session/createModelSession.ts#L284-L300",
+          "version": "repo-lines-v1:sha256:d7f614b3ee4458968c17967b7bd8144bf623e3385dd5158723754d4894e04568:eyJzZWxlY3RlZExpbmVDb3VudCI6MTcsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjFmMGNkYjk3MmE3YmZiN2VkMjQ2ZjlmZjY3MjM4NWU1NWY0OTY4ZmMxMTA0M2RjNWI2ODRkNTFkZmEzMWRiY2IiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjMyY2QyYjNiZDg4MGM3N2RhNjQ1MTI2M2ZjZWE2ZjkyMGNhODkxYzM1ZTBhOTMwYjg0ZDhjY2U4YzdmYTg1M2YiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6Ijc5MzYyYWI1YTQzZjE4Mzk0YjY4ZGM3ZDY4ZjYxNmRlODVkMjZjZjhhMDI3YTVkMGE4MDIzODNjMGY5MmFjM2UiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjE0NDRkYzk2MjdkNTE4YTlmMjBkNjZiMzNhNmZhYzgyYjRjZTEyNWQzYzJmZThlOGIxZjRmYjRiOTcyY2E0NzMifQ"
         }
       ]
     },
@@ -288,17 +312,7 @@
       "evidence": [
         {
           "resource": "repo://libs/evidence-tools/src/index.ts",
-          "version": "repo-file-v1:sha256:11c035328e17ef44294c1a5bd25a9e265b0641177dd1565efc0126a25af12be3"
-        }
-      ]
-    },
-    {
-      "id": "claim_54ff020b789049379e09c3686c3d1fb4",
-      "statement": "摄取将已审查草稿编译为领域文档并交给工作区初始化，无法得到实体时拒绝写入。",
-      "evidence": [
-        {
-          "resource": "repo://apps/desktop/src/main/ingestionIpc.ts",
-          "version": "repo-file-v1:sha256:817406481d561e13a072db824a7da4910ef2ee69c59560a724d4f36d4a19da82"
+          "version": "repo-file-v1:sha256:0a527dc52f2fe937953ba3431a72c59ac20e901ab9c2b8070da6597f0feee0c9"
         }
       ]
     },
@@ -318,7 +332,7 @@
       "evidence": [
         {
           "resource": "repo://libs/evidence-model-core/src/mutations/evidenceGrowth.ts",
-          "version": "repo-file-v1:sha256:77290c69881c6a81a50691e327d7b0fc3285f8d38e7cdb23c93d08c27e6ad1fe"
+          "version": "repo-file-v1:sha256:c8e0746e990a8d626af3d9813f6bfb5be35ec16c6ab67ff5862e5c23b480e692"
         }
       ]
     },
@@ -328,13 +342,31 @@
       "evidence": [
         {
           "resource": "repo://apps/desktop/src/main/artifactPipeline.ts",
-          "version": "repo-file-v1:sha256:a7c3c50c909300b602a8d8dc0c624205ba7a26d2995fb61b276aebee3ab358b1"
+          "version": "repo-file-v1:sha256:2eecb21112c3e1c278d82b87a23742e5ef8bc73a4e4df9ce54fec486b784bcd8"
+        }
+      ]
+    },
+    {
+      "id": "claim_125a86961f7942c59cc3f1a6ce085fd1",
+      "statement": "UI 只可 dispatch dual 算子，执行器拒绝 AI-only 从 UI 调用，MCP 工具来自同一 registry。",
+      "evidence": [
+        {
+          "resource": "repo://libs/evidence-model-core/src/operators/execute.ts",
+          "version": "repo-file-v1:sha256:17a77688793affcc65c826aed0e9fcf89057b411dbf8e4d41c927f67b56cd02d"
+        },
+        {
+          "resource": "repo://libs/evidence-model-core/src/operators/registry.ts",
+          "version": "repo-file-v1:sha256:e5aa05223ef41e549174abed2b0416489643f3c34de461f3773742d572fa96d5"
+        },
+        {
+          "resource": "repo://libs/evidence-tools/src/index.ts",
+          "version": "repo-file-v1:sha256:0a527dc52f2fe937953ba3431a72c59ac20e901ab9c2b8070da6597f0feee0c9"
         }
       ]
     }
   ],
   "verification": {
     "by": "openwiki/0.9.0",
-    "at": "2026-11-27T13:29:03.591Z"
+    "at": "2026-12-02T14:37:16.944Z"
   }
 }

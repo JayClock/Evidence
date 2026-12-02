@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:15235512ecdbbaa95f054a56eab622db3e4b8c707ea9d6bcfe96037b6b07cf01",
+  "pageVersion": "sha256:eb85faea09d5abab1252809329a5c1e6bde961f6556582f5f5708d467c10d0e8",
   "claims": [
     {
       "id": "claim_164af37c15bd455a9db772d5a23f1eed",
@@ -8,21 +8,21 @@
       "evidence": [
         {
           "resource": "repo://docs/workspace-layout.md",
-          "version": "repo-file-v1:sha256:f68bd16841d07cc7f054d3fa54d7957e92e725f181290353122010be8816514a"
+          "version": "repo-file-v1:sha256:2ce050ac505b32e8c12365e978a72bb5fb2a8e351b2c95ded84dc668b8555d04"
         },
         {
           "resource": "repo://tsconfig.json",
-          "version": "repo-file-v1:sha256:a5d993f399e263ff54f37ecd403817c47fdec144362bd7251c2ef4a29c013100"
+          "version": "repo-file-v1:sha256:01de8217d08e05dbc17c1479beeb1b8102c946cd73d3cfb8119ef340cb0f7501"
         }
       ]
     },
     {
       "id": "claim_c552dd1e7d5d4dd7bc923d8dc22b8a96",
-      "statement": "schema 使用 Zod 定义 FM v6 语法和语义检查，严格验证类型及跨对象引用。",
+      "statement": "schema 以 Zod 定义含 stories 的 FM 文档，并执行严格校验。",
       "evidence": [
         {
           "resource": "repo://libs/evidence-schema/src/ast/document.ts",
-          "version": "repo-file-v1:sha256:83ad812514f0b60c00cf089890de7e9c00669a462d412835afdcba5fd12e9ee7"
+          "version": "repo-file-v1:sha256:0f64d62aec99e424b5fd20c6ac022d0e325842f53aa3bbf2c686942ebf5857c1"
         },
         {
           "resource": "repo://libs/evidence-schema/src/validation/strictValidate.ts",
@@ -32,21 +32,25 @@
     },
     {
       "id": "claim_7a69b77ead874995aa5e45fc419a0560",
-      "statement": "universal model-core 使用 cel-js、Immer、JSON Patch 与 noble 哈希；model-io 负责磁盘 I/O。",
+      "statement": "model-core 通过 evidence-cel 使用 CEL，以 Immer、JSON Patch 和 noble 哈希支撑领域行为；磁盘 I/O 属 model-io。",
       "evidence": [
         {
-          "resource": "repo://libs/evidence-model-core/package.json",
-          "version": "repo-file-v1:sha256:475792a753e2df22951d854601c8bcda0c24921d8ae1637415e3127b2fe08cfd"
+          "resource": "repo://libs/evidence-cel/package.json",
+          "version": "repo-file-v1:sha256:141a8ee0afa8427f7faf6153580c92586eca055e076e66074f03e3e3b9ab27e2"
         },
         {
-          "resource": "repo://libs/evidence-model-io/package.json",
-          "version": "repo-file-v1:sha256:6dea97a8217c03b62cbda0428b828bdfa9a5a42e847ef49dcc5c6acbd2aa34ac"
+          "resource": "repo://libs/evidence-model-core/package.json",
+          "version": "repo-file-v1:sha256:31784f38e010779282aa05bcf9fb7bff0339f74266f529448b714f59f7d80675"
+        },
+        {
+          "resource": "repo://libs/evidence-model-io/src/index.ts",
+          "version": "repo-file-v1:sha256:872a604a18116ee2e6815783d7147acedd47f7bc01048600d3a563ea7cfd4424"
         }
       ]
     },
     {
       "id": "claim_dc7d5d240e3e463a9fb5828e53267277",
-      "statement": "API 投影将模型和可选 overlay 转为草稿契约；不合格或过期的固定检查报告会产生明确 gap 诊断。",
+      "statement": "API 投影生成模型与 overlay 的草稿契约，已保存报告仅在符合当前模型和 scope 时被采信。",
       "evidence": [
         {
           "resource": "repo://libs/evidence-api/src/adapter/modelAdapter.ts",
@@ -54,7 +58,7 @@
         },
         {
           "resource": "repo://libs/evidence-api/src/projector.ts",
-          "version": "repo-file-v1:sha256:1bef1b68f4d75d6fa9a0d55812c4b9d58a5392bc061f127c4ee8ec6fcb353511"
+          "version": "repo-file-v1:sha256:e4011aa0e6601a9dbf9100f0fd188a6530261e5669d5381284fc077a7519837d"
         }
       ]
     },
@@ -64,25 +68,21 @@
       "evidence": [
         {
           "resource": "repo://apps/desktop/src/main/main.ts",
-          "version": "repo-file-v1:sha256:cf2b9dc0a837b6dacfdd3fea52ff1e7fea4c3ea8987840978dc8d63e194137d3"
+          "version": "repo-file-v1:sha256:32202b9885d7a4f25ff67eac2f915da35ce427672eee23831a1033be2f9803a0"
         },
         {
           "resource": "repo://apps/desktop/src/renderer/state/useEditorSession.ts",
-          "version": "repo-file-v1:sha256:d7c29147764ee409a89a91c044ba4ab13a0dfdb207f22370253cb88197178e28"
+          "version": "repo-file-v1:sha256:df4980ccf817df87bfe9129071ad27a44180e7def5907014cb67b044b8b691e5"
         }
       ]
     },
     {
       "id": "claim_7f449bd660de4e96a278997d25dd8fa0",
-      "statement": "Node/pnpm 是开发工具链；pnpm 安装固定 Bruno CLI 执行 HTTP 验收，API 比较另需显式准备固定原生 oasdiff，无需 Go/Docker。",
+      "statement": "HTTP 验收由 Node 执行，Bruno 为调试输出；API 比较显式准备固定原生 oasdiff，无需 Go/Docker。",
       "evidence": [
         {
-          "resource": "repo://ENVIRONMENT.md",
-          "version": "repo-file-v1:sha256:958191ae932f93cd455a2eb06391dad16f42e2273b8408e51aba7f845c6acf07"
-        },
-        {
-          "resource": "repo://libs/evidence-acceptance/package.json",
-          "version": "repo-file-v1:sha256:b8320a3654e7f9d80e389ba31def30f6a912824c7d04d623d9b8489761f5e2f7"
+          "resource": "repo://ENVIRONMENT.md#L52-L85",
+          "version": "repo-lines-v1:sha256:7a7b66f0f3a72b00535526a9b9dacde018b4ef3f484145b0d8d2de020cc460ba:eyJzZWxlY3RlZExpbmVDb3VudCI6MzQsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImNmYjRmOTU1NjQ4YjNjMDE1NTZhODc3ZDVkN2FlNjkzNTU0NzZlYWJhOGQxM2EwZDNhY2I0YTgxZTYzZDg0NTYiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjRmM2QzNjA0YmFlOTNmZDM3ZDc1ZmUzNjFhYTI2ZDVlNDEyZjgyMDljNTM4NjFhYTkyMmIxZTdhNjBmOGUxNzQiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjE2ZmJmZGNlZWM5MWUwMmVlNTYwMjQxNzNiMjUzNmQzYTFhMzY0NzRhNTMzZDY4ZmFhZjU2MmUzMzUwMTJhYzIiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjA3MzFmMzI4YTZiM2U0OTAwMjg2YjlkMTUwNmU5ZmVlYmFhYzNmOTI1ODQ3ZWE1MjFjNTllZGYxNGFkY2MzNWYifQ"
         }
       ]
     },
@@ -92,7 +92,7 @@
       "evidence": [
         {
           "resource": "repo://AGENTS.md",
-          "version": "repo-file-v1:sha256:285207093780af1f6bd8b1971f24af26774959c5097cc48d0c4654b9da4450c2"
+          "version": "repo-file-v1:sha256:88f839da8deaf8d4ca90da8211e12c9198ee57c819ddcbc0735f9484e9224b45"
         },
         {
           "resource": "repo://apps/desktop/vite.main.config.mjs",
@@ -100,11 +100,11 @@
         },
         {
           "resource": "repo://apps/desktop/vitest.config.mts",
-          "version": "repo-file-v1:sha256:9ef7099f8d73124acc5ccd82ede873d034a7700d7f0ce432e17f57510d9dd00e"
+          "version": "repo-file-v1:sha256:ffea6f7fa24dfa2759f22dd053616919bee4c7e061c7f22135ea8c2adf727c94"
         },
         {
           "resource": "repo://libs/evidence-schema/package.json",
-          "version": "repo-file-v1:sha256:ef19a3757c95964c33a66bf94a5eed20805737c6acbd4f3ea2f267ff98c6bcd0"
+          "version": "repo-file-v1:sha256:c3a430e8cc1266f49c699a9069006181c1501f51723e1a70c8948d649c1f73ab"
         },
         {
           "resource": "repo://tsconfig.base.json",
@@ -118,21 +118,21 @@
       "evidence": [
         {
           "resource": "repo://eslint.config.mjs",
-          "version": "repo-file-v1:sha256:042980a9908b852c07d867288208bc929b5901d2be4eb093529bcffcf39376c9"
+          "version": "repo-file-v1:sha256:c5b9ab25bc23b0380a99f478ffb73910fc474bf5cf8cc7b4e8042d1f4d4a38d6"
         }
       ]
     },
     {
       "id": "claim_20a6a831dc0a4586bed3b34fd284f59f",
-      "statement": "universal 仅依赖 universal；browser 只可引用 browser/universal 或 browser-safe 表面且禁 Electron/MCP/Pi SDK；scope 阻止 acceptance 反向依赖 Agent/MCP/desktop，七条边界故障演练验证禁入。",
+      "statement": "ESLint 按 platform/scope 限制依赖，也禁止 UI 直接调用私有写入口；边界演练验证这些约束。",
       "evidence": [
         {
           "resource": "repo://eslint.config.mjs",
-          "version": "repo-file-v1:sha256:042980a9908b852c07d867288208bc929b5901d2be4eb093529bcffcf39376c9"
+          "version": "repo-file-v1:sha256:c5b9ab25bc23b0380a99f478ffb73910fc474bf5cf8cc7b4e8042d1f4d4a38d6"
         },
         {
           "resource": "repo://tools/workspace-rules/boundary-drill.mjs",
-          "version": "repo-file-v1:sha256:44636012da3674946ad8327e86b365afb203654413d6503e2ca2a9df418f0907"
+          "version": "repo-file-v1:sha256:f54d6dee7a38f3b18074c51c7a37c7af29e386d6912a897bd2fe646b72445d98"
         }
       ]
     },
@@ -142,7 +142,7 @@
       "evidence": [
         {
           "resource": "repo://libs/evidence-model-io/src/adapters/diskAdapter.ts",
-          "version": "repo-file-v1:sha256:832c5dea99b9e511e2398b777a7f2744817d273c5b33094e45307bc8376b5b64"
+          "version": "repo-file-v1:sha256:9855061186ee20fa0001d2647962221d14800f3f717277f0cb97e44f83ac8f97"
         },
         {
           "resource": "repo://libs/evidence-model-io/src/adapters/modelRoot.ts",
@@ -150,39 +150,39 @@
         },
         {
           "resource": "repo://libs/evidence-model-io/src/workspace.ts",
-          "version": "repo-file-v1:sha256:038a55dd5a2af71ac32eed5f2c5bfaa445ba6a4ff6eb5d6a9dbb79f1843d0939"
+          "version": "repo-file-v1:sha256:002f2bd61668d11494b2ddf01a44e50e1e1d6164dc79aca55f406adc4d1368d4"
         }
       ]
     },
     {
       "id": "claim_28b90e8c55c84621a47ef78b7e9cde9f",
-      "statement": "evidence-agent 汇总会话、提示词、工具和传感器；browser 子入口向 renderer 提供数据契约。",
+      "statement": "agent 提供 ACP 客户端、Pi Harness 和补全；browser 子入口不加载这些 Node 运行时。",
       "evidence": [
         {
           "resource": "repo://libs/evidence-agent/src/browser.ts",
-          "version": "repo-file-v1:sha256:e9754372688b58abb9160b98403e808b4df2afe8e6fe59abe9f255b21e5db42a"
+          "version": "repo-file-v1:sha256:ff1f2e0f689958b6bcda84cf87c279dfcf5215b6af09a54f96821a127ae920e0"
         },
         {
           "resource": "repo://libs/evidence-agent/src/index.ts",
-          "version": "repo-file-v1:sha256:0fa614c4b9e295743b196e9be94143e7c698a1623e5749a1fbcfbdb5ab2c4f6a"
+          "version": "repo-file-v1:sha256:25676755d72b37e16529e04c6b5a69d40ad7c4c5c8ac49e3741dd031b193dd78"
         }
       ]
     },
     {
       "id": "claim_8b07171bc0ec434fa67b0e33c141d860",
-      "statement": "MCP 补丁直接写入 renderer 会话，Pi 补丁由主进程原子提交并由 renderer 重放，共用编辑历史；MCP 传感器、交付与截图由主进程处理。",
+      "statement": "所有 MCP 写入由主进程原子提交，renderer 重放并纳入本地历史；传感器、交付和截图由宿主处理。",
       "evidence": [
         {
-          "resource": "repo://apps/desktop/src/main/agentRuntime.ts",
-          "version": "repo-file-v1:sha256:a074724b42fb59b6a96a3beec91c705711065f4a49828fde42fe5af161a0e5dc"
+          "resource": "repo://apps/desktop/src/main/agentRuntime.ts#L264-L325",
+          "version": "repo-lines-v1:sha256:d2b69f1c0c0895dbf50472632833eab02febe0081731fa93fdab447d136b5287:eyJzZWxlY3RlZExpbmVDb3VudCI6NjIsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImY4NWVmNGRkN2Y1NjI4OWYwYjc4ZTAyZWExMDU5M2FkNzU4MzNiYzQ0ZjkwMjExZGVkNjliZGNjOTRlMDI2ODgiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQ4OTNmNDBlMzc4MWViODk2YzgyZDA0NmEwODA2N2ExMWUzNWNkZjJmMWRmYWYyNmZlYTkwYjhkYjY2NzY0MTMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjAzNTlkZDRkNTMzNTVmMTQzNGI2ODIzOWJkYWU3Mjc0ZjkxNTJjNmJlOWUxODczNDMyOTk1MDEwYjZkZWRhOGEiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImE2YzljOGUxY2ViY2JhNjZkMTljZTAwNWRhMTgwOGY4NzhmNjIxZjA3YTJiMjU0NTU3YTQ4ZTA4ZTY5ZjI1MmMifQ"
         },
         {
           "resource": "repo://apps/desktop/src/renderer/state/useLiveModelBridge.ts",
-          "version": "repo-file-v1:sha256:eb3397acf8f3508aeea5928a1479cbe43c5be57d0069dccb01b246f6e5268dc0"
+          "version": "repo-file-v1:sha256:e49cb883cc1ae68da29d4452f25d4828d2b11bfaf0c09105fc0ac557715a724a"
         },
         {
           "resource": "repo://libs/desktop/services/src/mcpRequestHandler.ts",
-          "version": "repo-file-v1:sha256:c9fa660d16ab89bf1c4d8b429ab05145e0bbce520bbae460005047d4ea15942a"
+          "version": "repo-file-v1:sha256:4e016d0ea3bf36928960066a9960413fcf342103c4127eee99530acad1f5e1c1"
         }
       ]
     },
@@ -192,7 +192,7 @@
       "evidence": [
         {
           "resource": "repo://apps/desktop/src/main/main.ts",
-          "version": "repo-file-v1:sha256:cf2b9dc0a837b6dacfdd3fea52ff1e7fea4c3ea8987840978dc8d63e194137d3"
+          "version": "repo-file-v1:sha256:32202b9885d7a4f25ff67eac2f915da35ce427672eee23831a1033be2f9803a0"
         }
       ]
     },
@@ -220,21 +220,21 @@
         },
         {
           "resource": "repo://tsconfig.json",
-          "version": "repo-file-v1:sha256:a5d993f399e263ff54f37ecd403817c47fdec144362bd7251c2ef4a29c013100"
+          "version": "repo-file-v1:sha256:01de8217d08e05dbc17c1479beeb1b8102c946cd73d3cfb8119ef340cb0f7501"
         }
       ]
     },
     {
       "id": "claim_83c0be99eab24e48b0f1b8adbb84f856",
-      "statement": "evidence-api 不加载 HTTP runner 或原生 diff；evidence-acceptance 以单向依赖消费投影，browser 仅可用 /projection；共享模型写工具在 universal evidence-tools。",
+      "statement": "acceptance 单向消费 API，浏览器使用安全导出；evidence-tools 独立承载共享模型写入定义。",
       "evidence": [
         {
-          "resource": "repo://docs/workspace-layout.md",
-          "version": "repo-file-v1:sha256:f68bd16841d07cc7f054d3fa54d7957e92e725f181290353122010be8816514a"
+          "resource": "repo://docs/workspace-layout.md#L130-L168",
+          "version": "repo-lines-v1:sha256:b7d60afa420e764cd233f02b7fe2327b20c6d1b4d83febdba2a1108492228212:eyJzZWxlY3RlZExpbmVDb3VudCI6MzksImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjFkNWEyMTRkMjQxMTQ2OGU3NWUxNWFlNDY5ODRjODU0YThlMWU2MzA2NTQyY2FlMTVkNDViZmZhYjBkYmY4MTgiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjM3ZGFjZTVmY2JmZjdjMDA3M2YyOWM1NjFlZWQ5NmVmZjhkZmMyMTAxYWVlNzgzNjMxYzE1MDM2ODE5ZTgyMjciLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjFiOGMxZDI4Y2ZlMzZhZTc0Mzg0ODRkYmEyYmQyMDRjN2U4YzNlODYwM2I0NTBkZjU3MTUzNjJmN2YzY2JjZmUifQ"
         },
         {
           "resource": "repo://libs/evidence-acceptance/package.json",
-          "version": "repo-file-v1:sha256:b8320a3654e7f9d80e389ba31def30f6a912824c7d04d623d9b8489761f5e2f7"
+          "version": "repo-file-v1:sha256:2523e08af0489516e9db57490f07d1b80d5d0c2bd63841e11029c2017d06d7be"
         },
         {
           "resource": "repo://libs/evidence-tools/package.json",
@@ -248,7 +248,7 @@
       "evidence": [
         {
           "resource": "repo://apps/cli/src/commands/diff.ts",
-          "version": "repo-file-v1:sha256:130c9058626016c4a88fb3b74b1fca43ccf75ef12e09ce8d0354e7eb7dd967f8"
+          "version": "repo-file-v1:sha256:ca2ec50b2c25a8f8ee447a5a99c9e2776b93cec28b9f756eb9bcb69733f55184"
         },
         {
           "resource": "repo://apps/cli/src/model.ts",
@@ -256,7 +256,7 @@
         },
         {
           "resource": "repo://apps/cli/src/router.ts",
-          "version": "repo-file-v1:sha256:19eb4c44fe7bb5c21edd795d6c14b40e914c11ed1eb0c246d4d60bb3f6a83dfe"
+          "version": "repo-file-v1:sha256:96153d8fcf95364c0946e9ed16012d854d26458a6a441c48fb63e40a81eea18b"
         }
       ]
     },
@@ -266,27 +266,31 @@
       "evidence": [
         {
           "resource": "repo://apps/desktop/src/main/artifactPipeline.ts",
-          "version": "repo-file-v1:sha256:a7c3c50c909300b602a8d8dc0c624205ba7a26d2995fb61b276aebee3ab358b1"
+          "version": "repo-file-v1:sha256:2eecb21112c3e1c278d82b87a23742e5ef8bc73a4e4df9ce54fec486b784bcd8"
         },
         {
           "resource": "repo://apps/desktop/src/main/deliveryProjection.ts",
-          "version": "repo-file-v1:sha256:137519b639f5f0422a71757d1cd865ceabdb0334948f5cbfea7c1fe5e7b3f5a8"
+          "version": "repo-file-v1:sha256:0d47b635566395c196ffe3840596512c484ef873a449202e2484064bbe9b7bfc"
         }
       ]
     },
     {
       "id": "claim_b790c81102d44887b92fa158a3d24508",
-      "statement": "canvas-interaction 根据领域图计算业务泳道几何，不依赖 DOM 或 React Flow。",
+      "statement": "canvas-interaction 按模型布置泳道几何，不依赖 DOM 或 React Flow；连线交给 libavoid。",
       "evidence": [
         {
-          "resource": "repo://libs/evidence-canvas-interaction/src/engine/swimlaneLayout.ts",
-          "version": "repo-file-v1:sha256:e19942a874330d3bae3ff867683b311c1519152178ee64fc3b39dedd9927d8a3"
+          "resource": "repo://libs/evidence-canvas-interaction/src/engine/fulfillmentLayout.ts",
+          "version": "repo-file-v1:sha256:86293b18dc5c2f7d5a2de8118ce2ba0ab9eb5a4b52a5fd5bef8060d92b320389"
+        },
+        {
+          "resource": "repo://libs/evidence-canvas-interaction/src/engine/libavoidRouter.ts",
+          "version": "repo-file-v1:sha256:2d7996bad4e1d158bad47d5e8c508a63520eb96e3cd3e5a77be7cce31e167f2a"
         }
       ]
     }
   ],
   "verification": {
     "by": "openwiki/0.9.0",
-    "at": "2026-11-27T13:29:03.591Z"
+    "at": "2026-12-02T14:10:14.441Z"
   }
 }

@@ -1,28 +1,24 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:8740fa36fb65aa159e55169bdfabc2a5e668e982f830831933b7c763d5dd4016",
+  "pageVersion": "sha256:f0e3b1818391bbacce7d605cab48a533051ba46a729433d6ae0f5190786223d1",
   "claims": [
     {
       "id": "claim_268478c2f76e469a8fa21a385f68eec1",
-      "statement": "同步 computeSwimlaneLayout 在四个业务阶段内安排凭证及其 Context，不依赖 DOM。",
+      "statement": "computeFulfillmentLayout 使用上下文带和请求结果分组排布，然后用 libavoid 路由，不依赖 DOM。",
       "evidence": [
         {
-          "resource": "repo://apps/desktop/src/renderer/state/useGraphLayout.ts",
-          "version": "repo-file-v1:sha256:fdae7258d2473e485c73be276cfeb01bd522975e69948497752deda535adc18e"
-        },
-        {
-          "resource": "repo://libs/evidence-canvas-interaction/src/engine/swimlaneLayout.ts",
-          "version": "repo-file-v1:sha256:e19942a874330d3bae3ff867683b311c1519152178ee64fc3b39dedd9927d8a3"
+          "resource": "repo://libs/evidence-canvas-interaction/src/engine/fulfillmentLayout.ts",
+          "version": "repo-file-v1:sha256:86293b18dc5c2f7d5a2de8118ce2ba0ab9eb5a4b52a5fd5bef8060d92b320389"
         }
       ]
     },
     {
       "id": "claim_77512ae7b4f448a38fc27b6428a4ee6a",
-      "statement": "卡片大小按 simplified220×82、standard220×156、expanded240×200 固定。",
+      "statement": "布局普通卡宽 220，高度按显示模式为 82 或 156；Party Role 和参与者等用紧凑尺寸。",
       "evidence": [
         {
-          "resource": "repo://libs/evidence-canvas-interaction/src/adapter/domainToLayoutTree.ts",
-          "version": "repo-file-v1:sha256:61cb1ab332a0f1f2cee50d8425af5719cd61a52ec6a32ac8ebe93130c6b17a8b"
+          "resource": "repo://libs/evidence-canvas-interaction/src/adapter/domainToLayoutTree.ts#L12-L25",
+          "version": "repo-lines-v1:sha256:9967eced1453cce2183c6ea89f82ce675f1b4fc00436fc39303c2bfdaf79e2b1:eyJzZWxlY3RlZExpbmVDb3VudCI6MTQsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImFhMWQxYTYzMzkwMjI5Yzc5ODM0N2U4M2EwNDA1NDQxYzk0MDAwMzUyODRhZDE2OGMxYmY2Y2RmMWQ3MGEzNzAiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImI5NTViYWJiNGVhY2I3NTIwOWZhMWQ4ODI4ZjZiZGMyMDFjMzI5YTJhZGU5ZTVkYWY2ZWJkOTQ4ZjM3MWU2NDYiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjcxYTU2YWI1ZWU2YzBhZGI2NGUyOWY5YWUwNDQwOWQwZGE0MDZiYTNkN2ZiMzAyNGVkNTM1ZTVlY2MyNDkwZTgifQ"
         }
       ]
     },
@@ -32,7 +28,7 @@
       "evidence": [
         {
           "resource": "repo://libs/evidence-canvas-interaction/src/adapter/domainToLayoutTree.ts",
-          "version": "repo-file-v1:sha256:61cb1ab332a0f1f2cee50d8425af5719cd61a52ec6a32ac8ebe93130c6b17a8b"
+          "version": "repo-file-v1:sha256:00e9133ac84518eaf770ee97781519ee185d48bca08fa330dcb310ccd058f493"
         }
       ]
     },
@@ -42,7 +38,7 @@
       "evidence": [
         {
           "resource": "repo://libs/evidence-canvas-interaction/src/adapter/layoutTreeToGraph.ts",
-          "version": "repo-file-v1:sha256:e7b43953e502e0aecefe3e2b881bc6d052b246e9f88ce058709eae3d5aa955af"
+          "version": "repo-file-v1:sha256:07e27135d139fdea23675d1082e92cfadd6604642f88f58df0aa1d112d72fcab"
         }
       ]
     },
@@ -51,7 +47,7 @@
       "statement": "展平布局时将本地折线换算为世界坐标，缺路线的布局边会报错。",
       "evidence": [
         {
-          "resource": "repo://libs/evidence-canvas-interaction/src/adapter/layoutTreeToGraph.ts#L16-L47",
+          "resource": "repo://libs/evidence-canvas-interaction/src/adapter/layoutTreeToGraph.ts#L22-L53",
           "version": "repo-lines-v1:sha256:6ff3c8c56a2edbb14e68ad7c43246eef5844b72581c99b6d260c260c5cd12282:eyJzZWxlY3RlZExpbmVDb3VudCI6MzIsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjBmOTZkNmQ2NzkxM2RmYzhlZjU2ZmU4ZjQ0YTE1YjY1YWM5NjNjNzE1NzE2NjZiNDhjNzYyNjg0YWRlMjk1MjkiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImUxZmIzYzkwYjI0N2U4MWE2M2UyYjllMGEzNDViMjM5YjViMmY1MjBiNTMwOTQwMWI5ZDA3NDgyYmIzN2Q1YzAiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjY0ZjhjZWVjZTMwOTc3YWUwNDQ3MWJiMmY0NmVkNzdmMjBhYzA5Mzk1MGM5ZDQ1MDBjZmRkM2U3OWQxYmI0Y2IiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImEzNGMzYjU4OWEzMmNkMTNiZmU3MzJmMjNkMjllM2VhNDQ3YzAyZTA3MGZkYTM4NDc2NjgyNDA4NTA4NDdiYTIifQ"
         }
       ]
@@ -68,11 +64,15 @@
     },
     {
       "id": "claim_3d28ec9036684befb8e4272729017e20",
-      "statement": "Highlighting never expands past one hop: a node highlights itself, formal neighbours, touching edges, its context chain and responsibility badges; an edge highlights both endpoints; a context highlights its subtree and only internal edges; unknown ids return an empty undimmed result.",
+      "statement": "未知 hover ID 不会压暗画布；节点高亮限定明确关联和责任，Context 选择限定子树及内部边。",
       "evidence": [
         {
-          "resource": "repo://libs/evidence-canvas-interaction/src/selection/hoverHighlight.ts#L50-L196",
-          "version": "repo-lines-v1:sha256:4d2edd40833fc40a29a1ff2e97aa1cd14423d8f93a2105559db60c6168c6ac45:eyJzZWxlY3RlZExpbmVDb3VudCI6MTQ3LCJmaXJzdFNlbGVjdGVkTGluZUhhc2giOiI4ZGVmMTQ1MTM5NjFiYTIxYTFhNzQ4ZTA2YTVkMjQzMDMwYzQzOWJhYzIzNTFmNDRmMGRkZTQ5MmY0ZDU1NGM5IiwibGFzdFNlbGVjdGVkTGluZUhhc2giOiJhYTFkMWE2MzM5MDIyOWM3OTgzNDdlODNhMDQwNTQ0MWM5NDAwMDM1Mjg0YWQxNjhjMWJmNmNkZjFkNzBhMzcwIiwicHJlY2VkaW5nQ29udGV4dExpbmVDb3VudCI6MywicHJlY2VkaW5nQ29udGV4dEhhc2giOiI3NzllN2NjOTg5NjZiYmI1NDgxNzQ2MGY5MGIyY2UwMGIwMWExOGEyNzM2NmM4OGUzZTNkZDZhOTY1NDU5YWYzIiwiZm9sbG93aW5nQ29udGV4dExpbmVDb3VudCI6MywiZm9sbG93aW5nQ29udGV4dEhhc2giOiI4N2VjN2IyMGJhNDE1ZjBjY2FkYmQ3NmVjYmZlNGIwZWM4ZWQ4MTg2NTI5NTk4ZGEyNjM4OTQxY2Q3NGM5MDQ0In0"
+          "resource": "repo://libs/evidence-canvas-interaction/src/selection/hoverHighlight.spec.ts",
+          "version": "repo-file-v1:sha256:fc0dbb4238f0a18245a0bf8cca07c863f4e7ddfa1e5b324391f4859d2a9c287f"
+        },
+        {
+          "resource": "repo://libs/evidence-canvas-interaction/src/selection/hoverHighlight.ts",
+          "version": "repo-file-v1:sha256:09fcafc941ff6c65aae656a73507b64310cc58abef38b9fbcbba51271376c253"
         }
       ]
     },
@@ -82,49 +82,45 @@
       "evidence": [
         {
           "resource": "repo://apps/desktop/src/renderer/state/useEditorSession.ts",
-          "version": "repo-file-v1:sha256:d7c29147764ee409a89a91c044ba4ab13a0dfdb207f22370253cb88197178e28"
+          "version": "repo-file-v1:sha256:df4980ccf817df87bfe9129071ad27a44180e7def5907014cb67b044b8b691e5"
         },
         {
           "resource": "repo://apps/desktop/src/renderer/state/useGraphLayout.ts",
-          "version": "repo-file-v1:sha256:fdae7258d2473e485c73be276cfeb01bd522975e69948497752deda535adc18e"
+          "version": "repo-file-v1:sha256:4f983e48bc502fb508ee7936a78cf6af3c1d6f302c04da237f559f6e87be71fa"
         }
       ]
     },
     {
       "id": "claim_7196e81329cf4d7195992e8661d968ae",
-      "statement": "检查器按声明式字段与约束渲染表单；履约与规则使用专门区域。",
+      "statement": "Inspector 根据当前选区及工程模式选择业务/工程详细页或多选、关系与全局概览。",
       "evidence": [
         {
           "resource": "repo://libs/desktop/feature-inspector/src/RightInspector.tsx",
-          "version": "repo-file-v1:sha256:cef4241fd8ca1806e2560864ee5d6af9968d8275a3ef3f05d002ca0965802000"
-        },
-        {
-          "resource": "repo://libs/desktop/feature-inspector/src/inspector/groups.ts",
-          "version": "repo-file-v1:sha256:2242c20d82eb48712fc80074f9702c57f6e6b7ac7072d525df8483e61fab8d3e"
+          "version": "repo-file-v1:sha256:ba836ac80868ff61faaa3f11c6ff006194879f9f5034d8e964ad87cb08af17cc"
         }
       ]
     },
     {
       "id": "claim_c3efdc30d35541c8a66a6cdc1c98af0c",
-      "statement": "泳道与适配器测试覆盖 Context、业务阶段、折线路由和几何一致性。",
+      "statement": "布局和路由测试验证上下文几何、配对、签约角色对齐与 libavoid 折线。",
       "evidence": [
         {
-          "resource": "repo://libs/evidence-canvas-interaction/src/adapter/layoutTreeToGraph.spec.ts",
-          "version": "repo-file-v1:sha256:ae16a0e14e3d77a2c5aebda5980f4bf94bc8355e28e15972acb77b24c17fff12"
+          "resource": "repo://libs/evidence-canvas-interaction/src/engine/fulfillmentLayout.spec.ts",
+          "version": "repo-file-v1:sha256:6f92e2d86c38e3c31cc6e4dd6004229cf7dafeffccccb8e93898a02bea2efb1b"
         },
         {
-          "resource": "repo://libs/evidence-canvas-interaction/src/engine/swimlaneLayout.spec.ts",
-          "version": "repo-file-v1:sha256:ff019f7d772d62acd8221c25a1bfcf8134b4b6afb0ef1ca444d50924d324fb0d"
+          "resource": "repo://libs/evidence-canvas-interaction/src/engine/libavoidRouter.spec.ts",
+          "version": "repo-file-v1:sha256:0fa58a4bf591d6a5ae6712573463cf728a49304bce5c5c662e198695c4d574bc"
         }
       ]
     },
     {
       "id": "claim_ae1bbcb5fab54e25a5a85227a554de0d",
-      "statement": "序列化仅导出命名几何/ID/ELK routed edges/fulfillmentPairs，不含实体或 Map。",
+      "statement": "序列化输出命名几何、关系连线与履约配对，不含领域实体或 Map。",
       "evidence": [
         {
           "resource": "repo://libs/evidence-canvas-interaction/src/layout/serializable.ts",
-          "version": "repo-file-v1:sha256:a502d8c31e09c8cc6ff79a6ab902bba4354bc8408d085859cfc8e49ed144b996"
+          "version": "repo-file-v1:sha256:a79b6183de6b81ccf08b1346001d0578f08e4741ceb401828b8ffbca03fa781e"
         }
       ]
     },
@@ -134,7 +130,7 @@
       "evidence": [
         {
           "resource": "repo://libs/desktop/feature-canvas/src/CanvasViewport.tsx",
-          "version": "repo-file-v1:sha256:7651374e92be4e5490975e1b70d2174cd30d03e26e8c3ec69b237caa1eefd898"
+          "version": "repo-file-v1:sha256:faf62d00ce6758a195753d4c6b269f84149f2c1844b05d5e45bfcd63d5ade6e5"
         }
       ]
     },
@@ -144,7 +140,7 @@
       "evidence": [
         {
           "resource": "repo://libs/desktop/feature-canvas/src/useReactFlowAdapter.ts",
-          "version": "repo-file-v1:sha256:f3153c43e8404235cbd5fe8cb3d09d8134db086ff9cd8696fe460868d4d32473"
+          "version": "repo-file-v1:sha256:eb1749a06a1b887661779c174c33f77a86ab059b101b9ef8f39630db26494851"
         }
       ]
     },
@@ -154,7 +150,7 @@
       "evidence": [
         {
           "resource": "repo://libs/desktop/feature-canvas/src/CanvasViewport.tsx",
-          "version": "repo-file-v1:sha256:7651374e92be4e5490975e1b70d2174cd30d03e26e8c3ec69b237caa1eefd898"
+          "version": "repo-file-v1:sha256:faf62d00ce6758a195753d4c6b269f84149f2c1844b05d5e45bfcd63d5ade6e5"
         }
       ]
     },
@@ -164,11 +160,11 @@
       "evidence": [
         {
           "resource": "repo://apps/desktop/src/renderer/screens/EditorScreen.tsx",
-          "version": "repo-file-v1:sha256:cbd74a7c505e3a389f0a9ab70ed72c729d197c03ded6309a36fb95bb4ca1ac1f"
+          "version": "repo-file-v1:sha256:09c522f2fca32eb3a91514673cb6030bcd258c4bf183e2ad490c017aaddf5d7b"
         },
         {
           "resource": "repo://libs/desktop/feature-canvas/src/CanvasViewport.tsx",
-          "version": "repo-file-v1:sha256:7651374e92be4e5490975e1b70d2174cd30d03e26e8c3ec69b237caa1eefd898"
+          "version": "repo-file-v1:sha256:faf62d00ce6758a195753d4c6b269f84149f2c1844b05d5e45bfcd63d5ade6e5"
         }
       ]
     },
@@ -178,11 +174,11 @@
       "evidence": [
         {
           "resource": "repo://libs/desktop/feature-canvas/src/NodeCard.tsx",
-          "version": "repo-file-v1:sha256:e6e1fdfffeba09137e24378b56726cf1723553b8446d45344e111967e5685f03"
+          "version": "repo-file-v1:sha256:8ab739dd22dd2c9eb85534684194d3b93e31f56cbc248481ec77ed2d9d5dbc4d"
         },
         {
           "resource": "repo://libs/desktop/feature-canvas/src/useReactFlowAdapter.ts",
-          "version": "repo-file-v1:sha256:f3153c43e8404235cbd5fe8cb3d09d8134db086ff9cd8696fe460868d4d32473"
+          "version": "repo-file-v1:sha256:eb1749a06a1b887661779c174c33f77a86ab059b101b9ef8f39630db26494851"
         }
       ]
     },
@@ -192,25 +188,25 @@
       "evidence": [
         {
           "resource": "repo://libs/desktop/feature-canvas/src/FulfillmentEdge.tsx",
-          "version": "repo-file-v1:sha256:a5464d23ae110cafeded5e1ce2046954b63c92d599d62be6b3ccc3aa75cf57ee"
+          "version": "repo-file-v1:sha256:52f4fe1c811903c89ef0e603d91a91d65ab2c02f9683fd5e0d396426dcb8a7b9"
         },
         {
           "resource": "repo://libs/desktop/feature-canvas/src/useReactFlowAdapter.ts",
-          "version": "repo-file-v1:sha256:f3153c43e8404235cbd5fe8cb3d09d8134db086ff9cd8696fe460868d4d32473"
+          "version": "repo-file-v1:sha256:eb1749a06a1b887661779c174c33f77a86ab059b101b9ef8f39630db26494851"
         }
       ]
     },
     {
       "id": "claim_6291e37ad5d649f98244be5ff44d14a7",
-      "statement": "createDiagnosticIndex attaches a sensor issue only by explicit reference — a targetNodeId trimmed at # naming a known entity or relationship, else a contextRef naming a real Context — collapses duplicate issue ids and keeps the highest severity per object, and DiagnosticMarkers renders each bucket as an outline plus count badge that hands its issues to the app and skips out-of-scope ids.",
+      "statement": "诊断用显式实体或关系引用（属性 # 前缀）或有效 Context，按 issueId 去重和保留最高级别，画布跳过 scope 外标记。",
       "evidence": [
         {
-          "resource": "repo://libs/desktop/feature-canvas/src/DiagnosticMarkers.tsx#L7-L79",
-          "version": "repo-lines-v1:sha256:9166f47b42f95f4b6a6330d686c0ab3a166c7847ee8ab3f79e97062c426d1c63:eyJzZWxlY3RlZExpbmVDb3VudCI6NzMsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjYyMTZiNWFmODZkM2UxYmM1NDEzNjUyZmU4NDRkN2ExYmIzYjE3NmRjZjUyMjBiYTFlNDhmYWJhMmFkOWZiNTgiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQ5OTY3ZWMxZWQzODM2ZjhlYjE3YWZmMTcyYjViZmVmN2RlNjA0ODVhNDM5YzZjYTExYzU5MWUxNzU1NzM5YWUiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjZlYzNhMmEwMGNhZTA0NGRmZDNiNWVjYTk5NWZlNmMxNzE2YWFhYTdhM2NlN2M1ZTEwMjU3M2JmNGI0NzEwYjkiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjowLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUifQ"
+          "resource": "repo://libs/desktop/feature-canvas/src/DiagnosticMarkers.tsx",
+          "version": "repo-file-v1:sha256:ee1dccb78c52e99c4b66854a9452f0a91dc26a18dfbe1eeeada7671b37b744bc"
         },
         {
-          "resource": "repo://libs/desktop/feature-canvas/src/diagnosticIndex.ts#L18-L56",
-          "version": "repo-lines-v1:sha256:e2a1fbbc4b67a4e2b0fed53b0d936db066301f57bd58bdf695ef2eacef9fc224:eyJzZWxlY3RlZExpbmVDb3VudCI6MzksImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjEzMjQ0MDI0MDM0ZTRhOGU4ZTQ5Y2ZkY2RhZDgwNDIxMzM3ZmE2MDlhNjY1ZmM0MTk1YmNkNjRlYWJhNjAzNzMiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImFhMWQxYTYzMzkwMjI5Yzc5ODM0N2U4M2EwNDA1NDQxYzk0MDAwMzUyODRhZDE2OGMxYmY2Y2RmMWQ3MGEzNzAiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjkxYTA4ZDcyOTdjYmIxODdlZGJlZDk2N2Q2MDM1ZWY1NjE2ZTQzYTM3YTljMzI2NjcyYjI5YTUwYmJjOTc3YWUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjowLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUifQ"
+          "resource": "repo://libs/desktop/feature-canvas/src/diagnosticIndex.ts",
+          "version": "repo-file-v1:sha256:ad62184618b9214c82a3d9d4424ab5885125adaad33b62c2a24565d1d0c48e93"
         }
       ]
     },
@@ -219,22 +215,26 @@
       "statement": "computeContextScope is a mask over the canonical placement rather than a second layout: it records the selected Context subtree, the owned objects plus explicit one-hop neighbours, the frames needed to read them with ancestors added as frames only, the touching relationships, and bounds that exclude unrelated ancestor space.",
       "evidence": [
         {
-          "resource": "repo://libs/evidence-canvas-interaction/src/selection/contextScope.ts#L17-L100",
-          "version": "repo-lines-v1:sha256:ab782cbc858f6cd8cd4d1c9abe6e4ea4525e971941208749bb867aab7ba1c165:eyJzZWxlY3RlZExpbmVDb3VudCI6ODQsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjUyMzJiZWVlYTQ4ZmUzNDIxNzFjOTMxMzU3ZThkYmQ4N2Y3Y2Y4ODUwODZkNzVhZTM3MWVjYTk5MGVmMzhkNmUiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImFhMWQxYTYzMzkwMjI5Yzc5ODM0N2U4M2EwNDA1NDQxYzk0MDAwMzUyODRhZDE2OGMxYmY2Y2RmMWQ3MGEzNzAiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImZlOTFjYzIwMjZjMjJmM2MzY2FiYmI2YTAyZWZiZTljNzg1NmVmNGViN2QyMGMxODhjMzcyYTcwMjIwN2IwZTciLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjowLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUifQ"
+          "resource": "repo://libs/evidence-canvas-interaction/src/selection/contextScope.ts#L17-L98",
+          "version": "repo-lines-v1:sha256:5e8668437fc59d7f161e571bd29dd49b922781bf08c6f317d72fe48cb22cff2a:eyJzZWxlY3RlZExpbmVDb3VudCI6ODIsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjUyMzJiZWVlYTQ4ZmUzNDIxNzFjOTMxMzU3ZThkYmQ4N2Y3Y2Y4ODUwODZkNzVhZTM3MWVjYTk5MGVmMzhkNmUiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImFhMWQxYTYzMzkwMjI5Yzc5ODM0N2U4M2EwNDA1NDQxYzk0MDAwMzUyODRhZDE2OGMxYmY2Y2RmMWQ3MGEzNzAiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImZlOTFjYzIwMjZjMjJmM2MzY2FiYmI2YTAyZWZiZTljNzg1NmVmNGViN2QyMGMxODhjMzcyYTcwMjIwN2IwZTciLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjowLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUifQ"
         }
       ]
     },
     {
       "id": "claim_23d1dab008b84952b36535f0dba10cee",
-      "statement": "Inspector 的属性、规则和履约区域使用 guarded 修改，并通过同一会话提供撤销。",
+      "statement": "履约区域只展示已声明条件与结果；结构和 CEL 变更通过画布 AI 的意图流，保留的快捷变更走类型化 dispatch。",
       "evidence": [
         {
-          "resource": "repo://libs/desktop/feature-inspector/src/inspector/AttributeDataGrid.tsx",
-          "version": "repo-file-v1:sha256:37bf5c022f972857a34aa3ae212f780bf162ed1c70607f25664d896d8d1ee5c2"
+          "resource": "repo://apps/desktop/README.md",
+          "version": "repo-file-v1:sha256:be3a6c9033a7d36441da156d503e95037ffe8eb30144b659dcbf96204b2f095b"
+        },
+        {
+          "resource": "repo://apps/desktop/src/renderer/screens/editor/useCanvasQuickMutations.ts",
+          "version": "repo-file-v1:sha256:e1cf10abddba3ab7308df9fa10bc36069564584df3766786e8f5e64234cb6fdc"
         },
         {
           "resource": "repo://libs/desktop/feature-inspector/src/inspector/FulfillmentPairSection.tsx",
-          "version": "repo-file-v1:sha256:fd93603422f90be58ce0a1ce8edcc8ebb30796b8d0ee88b6a71238fc3daa8f8f"
+          "version": "repo-file-v1:sha256:a6fc2f969b0341e3485e5ba9afbebbf552d6f2ed32c1def7b8aab993ce93c983"
         }
       ]
     },
@@ -244,11 +244,11 @@
       "evidence": [
         {
           "resource": "repo://libs/desktop/feature-inspector/src/inspector/KeyDataProvenanceView.tsx",
-          "version": "repo-file-v1:sha256:a6326bc9983ac4a18e7f13416cd34c2d0ca8f38ef0528fdd9f9a7b7f414e4a6a"
+          "version": "repo-file-v1:sha256:574b91e544af208ffc8570228c4b706203ff06219a3c897e604cd1129b9fa16a"
         },
         {
           "resource": "repo://libs/evidence-api/src/delivery/fieldOrigin.ts",
-          "version": "repo-file-v1:sha256:8b72ac85064b326fba3be45b97f7dee65f2daa0150012c3a71848e34b4df6509"
+          "version": "repo-file-v1:sha256:932aaa5261cbdeb6cf835537e5fbeaf6c44a6d9b61f56b935e7b858e6fc15b79"
         }
       ]
     },
@@ -258,11 +258,11 @@
       "evidence": [
         {
           "resource": "repo://libs/desktop/feature-inspector/src/inspector/KeyDataLedgerSheet.tsx",
-          "version": "repo-file-v1:sha256:0871883c3ccb630a308267b1348e657d7e1c5f1001c0018a2cc91925338ec58a"
+          "version": "repo-file-v1:sha256:0f2646b20498969e7096829247ea9475379061d4e0eeb9f4592d120eead7bd2c"
         },
         {
           "resource": "repo://libs/desktop/feature-inspector/src/inspector/cel/CelFormulaBar.tsx",
-          "version": "repo-file-v1:sha256:be83ec0dd738da8f0ce068f92798b2a5e76a51ad674fdb2475fbea3d39b8730d"
+          "version": "repo-file-v1:sha256:20483ef16f15079980e5ac0b51af83bad052a0d102106ac0194ddb043e30e32c"
         }
       ]
     },
@@ -272,13 +272,13 @@
       "evidence": [
         {
           "resource": "repo://libs/desktop/feature-inspector/src/inspector/cel/CelCodeMirrorViewer.tsx",
-          "version": "repo-file-v1:sha256:089b570a9945004cbc672d9d008aaf29ce3d44e7a2ba048868d0aee0b2b77881"
+          "version": "repo-file-v1:sha256:d57ee1414da21324151dcf697a318ccd18237c13916defac7aee4472d2991881"
         }
       ]
     }
   ],
   "verification": {
     "by": "openwiki/0.9.0",
-    "at": "2026-11-27T13:29:03.591Z"
+    "at": "2026-12-02T14:37:16.944Z"
   }
 }

@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:5da39e04e52015e1036ca49baa89f0d08416c54eea050eff7eb1ce47cef7d85c",
+  "pageVersion": "sha256:45b169155d32254c15ada761caad1370904a5488229788aac8ac244a580acf0b",
   "claims": [
     {
       "id": "claim_43d00c9569fe434d960f89fac57a8acd",
@@ -12,7 +12,7 @@
         },
         {
           "resource": "repo://apps/desktop/vitest.config.mts",
-          "version": "repo-file-v1:sha256:9ef7099f8d73124acc5ccd82ede873d034a7700d7f0ce432e17f57510d9dd00e"
+          "version": "repo-file-v1:sha256:ffea6f7fa24dfa2759f22dd053616919bee4c7e061c7f22135ea8c2adf727c94"
         },
         {
           "resource": "repo://nx.json",
@@ -26,19 +26,19 @@
     },
     {
       "id": "claim_3b74ee517c6c4d9c9f81fbdee3d87f17",
-      "statement": "会话与桌面测试通过假 Pi 和注入的主进程依赖隔离模型服务与窗口；renderer 用 scripted desktop API 夹具。",
+      "statement": "ACP 客户端与 Pi Harness 测试用本地子进程隔离依赖；renderer 用 scripted API，桌面组合测试注入 ACP 客户端。",
       "evidence": [
         {
-          "resource": "repo://apps/desktop/src/main/agentRuntime.spec.ts",
-          "version": "repo-file-v1:sha256:d793fb9ccaa38ae99eef94fd9b87a223ab7c26d22bb48b72ef275f791795efc7"
+          "resource": "repo://apps/desktop/tests/phase-3-loop.spec.ts",
+          "version": "repo-file-v1:sha256:a247dfc92bd2f4784077036b77708527c4e01ff538c7cc7b18cc2f822681d141"
         },
         {
-          "resource": "repo://libs/desktop/testing/src/desktopApi.ts",
-          "version": "repo-file-v1:sha256:f7f38d1a89864d0fa9d5756b668a77fa805212644c5efdb8474890c667e2cd94"
+          "resource": "repo://libs/evidence-agent/src/client/acpAgentSession.spec.ts",
+          "version": "repo-file-v1:sha256:27ce24c7a500c449b64d436e30c174879d6089ed41edb15fb00a4d7fe76f1713"
         },
         {
-          "resource": "repo://libs/evidence-agent/src/session/evidenceAgentSession.spec.ts",
-          "version": "repo-file-v1:sha256:a2afe2f314be078f4daefb2142fe0f56a72bc5ae7a2288cd4d99ba4f9ae951ea"
+          "resource": "repo://libs/evidence-agent/src/harness/piAcpHarnessAgent.spec.ts",
+          "version": "repo-file-v1:sha256:85627b6158197902f589e9cff9b49f4db5ef3b3fc2d7c19e9067d2bc308c11c9"
         }
       ]
     },
@@ -48,17 +48,21 @@
       "evidence": [
         {
           "resource": "repo://libs/evidence-model-core/tests/fixtures/README.md",
-          "version": "repo-file-v1:sha256:33ec982be19f29b488a8a3f43066cdb09f12c7b149383edc1e51f5ed91c0fe2e"
+          "version": "repo-file-v1:sha256:b98d0f4f172579fe708721a929be3bc4b247d41495f2bc39b8170ebd0c7befd2"
         }
       ]
     },
     {
       "id": "claim_eb318bc76ccc4f1d96d471ebb4806089",
-      "statement": "subscription fixture 是两派生链一待决的静态模型；可执行验收示例在 examples/b2b-escrow，独立 Fastify 需独立 frozen install/build。",
+      "statement": "静态模型与验收样例使用不同 fixture；HTTP 测试启动本地服务并在临时端口运行。",
       "evidence": [
         {
+          "resource": "repo://ENVIRONMENT.md#L71-L102",
+          "version": "repo-lines-v1:sha256:a3ebea8ff5f780a6c2d62bcfd316915f6d1ecd8afc8338ed66a31c05ba2920f4:eyJzZWxlY3RlZExpbmVDb3VudCI6MzIsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjA1NDYzMmM3YzhiYTNhYzg1MGI3NWU3Nzk1NDg5ZTI2MTk3NTRiY2RkYTU0MmUzNmYyOTU0MmIwN2FjNmRmMzMiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQyN2JiNWY4M2Y2NDAxOTJkYjMxYzQ4ZDIxNzNiMGZjYjZiM2EwYjNlOTliOWYwZTFmODdlNmNhZTE5MzFlOTAiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImMxNmU1MDA2ODFkYzc5NzljMGEwMDc4NWU1ZDAzZDMyNzVjNzhkZWMyNjRiZmMxNjYyOGUwNDQ3ZGJhNTM0ODgiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjEyNTcxYjc0MWI4NjU4YWM2MGMzZTEzMWVlOWU4ZjczYTg3YjllNGE2MjIzMjFhYTZmOWZiNWE1ZThjY2FmZWYifQ"
+        },
+        {
           "resource": "repo://libs/evidence-model-core/tests/fixtures/README.md",
-          "version": "repo-file-v1:sha256:33ec982be19f29b488a8a3f43066cdb09f12c7b149383edc1e51f5ed91c0fe2e"
+          "version": "repo-file-v1:sha256:b98d0f4f172579fe708721a929be3bc4b247d41495f2bc39b8170ebd0c7befd2"
         }
       ]
     },
@@ -68,7 +72,7 @@
       "evidence": [
         {
           "resource": "repo://apps/desktop/tests/integration.spec.ts",
-          "version": "repo-file-v1:sha256:d232ecaad58c468259ed5309afdb2be38ad34a6cc51240bea31f45fbc3da935d"
+          "version": "repo-file-v1:sha256:b4da21d27cbe1142ef519a7e5dc9000729c523e668404092bbf00a2c458332ec"
         }
       ]
     },
@@ -78,31 +82,31 @@
       "evidence": [
         {
           "resource": "repo://apps/desktop/tests/integration.spec.ts",
-          "version": "repo-file-v1:sha256:d232ecaad58c468259ed5309afdb2be38ad34a6cc51240bea31f45fbc3da935d"
+          "version": "repo-file-v1:sha256:b4da21d27cbe1142ef519a7e5dc9000729c523e668404092bbf00a2c458332ec"
         }
       ]
     },
     {
       "id": "claim_6ee9f065dd9f48d78f5e88f9d40dc0c5",
-      "statement": "桌面组合回路验证真实 runtime 加假 Pi：主进程提交补丁后由真实 Renderer ModelSession 重放并可撤销。",
+      "statement": "桌面组合测试注入 ACP 客户端，验证主进程批准提交后真实 ModelSession 重放并撤销。",
       "evidence": [
         {
-          "resource": "repo://apps/desktop/tests/phase-3-loop.spec.ts",
-          "version": "repo-file-v1:sha256:0045999d1287695f70f098a10fd2003eb2857d905ca7c03ad6c6630f5a00535e"
+          "resource": "repo://apps/desktop/tests/phase-3-loop.spec.ts#L83-L185",
+          "version": "repo-lines-v1:sha256:4f61b60f88f9d6a29008cb145415c111f36a4bd9fe9163fe29ccafa692f701b8:eyJzZWxlY3RlZExpbmVDb3VudCI6MTAzLCJmaXJzdFNlbGVjdGVkTGluZUhhc2giOiI0NGFiOWUyM2QyY2QzMTBhMTYyY2E5NDViMDQ3NmViZWI3OTAzYmY3MzYxNjU2MzUxODUyYTE4NmMxZmJmZGU1IiwibGFzdFNlbGVjdGVkTGluZUhhc2giOiI4OWMwNDMxNmYxMDY3YTU1ZDFhYzc1ZjQ1Y2U3MTVkNzMyNzFmMjNjNjY4OGM0YTE0ZGE5ZjdhMTgxZjQ0NGZkIiwicHJlY2VkaW5nQ29udGV4dExpbmVDb3VudCI6MywicHJlY2VkaW5nQ29udGV4dEhhc2giOiJlYjFlYTE1YTBmN2IxZDc3NDFjMDkyZGU4MDJkMzlmZGE0NDM0ZWNmMDVmOTQzNThjNmYzNjljYTkxMTZlMjJmIiwiZm9sbG93aW5nQ29udGV4dExpbmVDb3VudCI6MywiZm9sbG93aW5nQ29udGV4dEhhc2giOiI3NDA1Njk4MzE3YzEwODFhNjlkNjk4YTIwMGEyZGYzYTc1NjExNmY2MDBiMzdjNmRmYTM2MTc5ODFlMzE2ZDg5In0"
         }
       ]
     },
     {
       "id": "claim_2116fbaf41cd494ba8dea82f3a19b295",
-      "statement": "phase-3-loop 覆盖进程内静态传感器；renderer 测试通过 scripted desktop API 隔离 Electron。",
+      "statement": "桌面组合测试分别覆盖 ACP 写入及原生传感器；renderer 使用 scripted desktop API 隔离 Electron。",
       "evidence": [
         {
           "resource": "repo://apps/desktop/tests/phase-3-loop.spec.ts",
-          "version": "repo-file-v1:sha256:0045999d1287695f70f098a10fd2003eb2857d905ca7c03ad6c6630f5a00535e"
+          "version": "repo-file-v1:sha256:a247dfc92bd2f4784077036b77708527c4e01ff538c7cc7b18cc2f822681d141"
         },
         {
           "resource": "repo://libs/desktop/testing/src/desktopApi.ts",
-          "version": "repo-file-v1:sha256:f7f38d1a89864d0fa9d5756b668a77fa805212644c5efdb8474890c667e2cd94"
+          "version": "repo-file-v1:sha256:6702885724e16195692bbc36742d83b8052b8ad73441e012e1909dbc533efa3c"
         }
       ]
     },
@@ -112,7 +116,7 @@
       "evidence": [
         {
           "resource": "repo://libs/evidence-api/package.json",
-          "version": "repo-file-v1:sha256:4855ff68d8e98373591771319c14889c7df6e8014c3943cfefafa0a1d55d8265"
+          "version": "repo-file-v1:sha256:768d7fe1fbf79da8acd69f85070e1d5c8fb9cb86a602560d2403acfe827d1077"
         },
         {
           "resource": "repo://libs/evidence-api/src/testing/fixtures.ts",
@@ -126,11 +130,11 @@
       "evidence": [
         {
           "resource": "repo://libs/evidence-model-core/src/validation/fmCheck.spec.ts",
-          "version": "repo-file-v1:sha256:c9114fe0173505ea22f1d9fbaa28324b458f214615fc16c5f28b7ddcabe3a788"
+          "version": "repo-file-v1:sha256:c52fad388d07fe7abcbb4c58b4a9838bef3fac7b1a63d28d447b34537a3ab53d"
         },
         {
           "resource": "repo://libs/evidence-model-core/src/validation/modelDigest.spec.ts",
-          "version": "repo-file-v1:sha256:091f25768ecc617d67038172e105e4c0234ef16261c77d4e9ce99b5c59e5fa85"
+          "version": "repo-file-v1:sha256:5e3ea90fc2f8065548ebf0602650991ea0b915610974c19d6f98b81327ccb3f2"
         }
       ]
     },
@@ -140,37 +144,37 @@
       "evidence": [
         {
           "resource": "repo://libs/evidence-acceptance/README.md",
-          "version": "repo-file-v1:sha256:0ecd2de6539efc7d249dd573168a03b7684f67972fab5d5e83b3158a5cdea861"
+          "version": "repo-file-v1:sha256:43ea81aa2a1b49c891031d513e1a8d4b79e3fabb65db1b3e11f9470df325940d"
         },
         {
           "resource": "repo://libs/evidence-api/src/delivery/routes.spec.ts",
-          "version": "repo-file-v1:sha256:730528d06b4f87ec0cbde9d00b0b315ec8cea4b563c3c0c04008406ff049ea73"
+          "version": "repo-file-v1:sha256:5da243d3e30e2734a972227806cad3ea9b9e3dee64434364fd7625716d626ed1"
         },
         {
           "resource": "repo://libs/evidence-api/src/openapi/openapi.spec.ts",
-          "version": "repo-file-v1:sha256:1333320b1426713be756d6946abc5bca825b9dd69b03ef2b62050fc994de8418"
+          "version": "repo-file-v1:sha256:d77a26b3f8fdc83d8052287b6e05373cef73db8a2e223f6365e03ce040ab9c63"
         },
         {
           "resource": "repo://tools/workspace-rules/boundary-drill.mjs",
-          "version": "repo-file-v1:sha256:44636012da3674946ad8327e86b365afb203654413d6503e2ca2a9df418f0907"
+          "version": "repo-file-v1:sha256:f54d6dee7a38f3b18074c51c7a37c7af29e386d6912a897bd2fe646b72445d98"
         }
       ]
     },
     {
       "id": "claim_763d7f2d33f1425c9fc023a66a14149f",
-      "statement": "CI 安装固定 Bruno CLI，显式安装并测试独立 Fastify；真实 HTTP 验收与故障注入通过 Bruno 检验服务实现，而非只验证编译出的期望。",
+      "statement": "端到端验收使用原生 Node HTTP 请求真实本地后端；CI 另逐例核验已生成样例。",
       "evidence": [
         {
           "resource": "repo://.github/workflows/ci.yml",
-          "version": "repo-file-v1:sha256:3c6460388d810d40ec85ae619b919bc7d73e7458b32e4a84b190efe0bee3cf8f"
+          "version": "repo-file-v1:sha256:fd56298b5c7290a2ad6caec74d17c22a1fddaa17e1a2d59dbef40fa081845bd0"
         },
         {
-          "resource": "repo://examples/b2b-escrow/implementations/ts-fastify/test/app.test.mjs",
-          "version": "repo-file-v1:sha256:2616dcc283939fbc9c8737cdd114a1e8d1a4228eb1ffe5a419a7e0e8589c9d65"
+          "resource": "repo://ENVIRONMENT.md#L68-L81",
+          "version": "repo-lines-v1:sha256:cb64a72d61a02246890557606006b386c0000dfd82c14ad295d53b8b9928537a:eyJzZWxlY3RlZExpbmVDb3VudCI6MTQsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQ1ZGIxMWQ5NDlkZDk5NTQ0ZWM2ZGU1MjY0NmQ3YjdiZjc1MTliYTkzZGJjZTdlZjc5MTUxN2M5ZjBmMWU3YWMiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImRmOGFmOTA1YWE1ODY1ZjAxNjQ3ZmU5MGZmY2ZhYTkxZTMyOTk4ZWI1NmZkMGYyYmYxMTU0NzNjYWIzMmQ3ODMiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjAxZTQ1YjU3ZDcwNTQwZjA2NjQzMzVmOWU2MDBlNWE3MWRkODY1YjU5MGNmZjE0MzI2MWYwMDI4OGQ1NTk0MDkifQ"
         },
         {
           "resource": "repo://libs/evidence-acceptance/src/acceptance.e2e.spec.ts",
-          "version": "repo-file-v1:sha256:21ba76ff654eb023d103eb8be9d053bff2662bfd231201f3271f3f88c3c31a20"
+          "version": "repo-file-v1:sha256:e5b2661f0108b47aef177ec39505b34bb17f3549a09982716a239685d8633204"
         }
       ]
     },
@@ -180,7 +184,7 @@
       "evidence": [
         {
           "resource": "repo://apps/desktop/src/main/projectIpc.spec.ts",
-          "version": "repo-file-v1:sha256:0c7ba6a263eedabd956c84791dcafcb110d32be715633c2aa3051f503d3d98cf"
+          "version": "repo-file-v1:sha256:f9792cfc71ed266feb5e089e63f55db25b43e735b7ff6266ea0731c30236f82d"
         },
         {
           "resource": "repo://libs/evidence-model-io/src/workspace.spec.ts",
@@ -191,6 +195,6 @@
   ],
   "verification": {
     "by": "openwiki/0.9.0",
-    "at": "2026-11-27T13:29:03.591Z"
+    "at": "2026-12-02T14:10:14.441Z"
   }
 }

@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:658ccf5d5d478b5eb5940cca514a18e8147f37dbc39f290571949fd65454a53c",
+  "pageVersion": "sha256:fb1cacf84e8cd4e355919dc60805074b09c55f222455636a768db207ff4173ce",
   "claims": [
     {
       "id": "claim_2e23d63c615949bcbde260388194c88b",
@@ -12,7 +12,7 @@
         },
         {
           "resource": "repo://apps/cli/src/router.ts",
-          "version": "repo-file-v1:sha256:19eb4c44fe7bb5c21edd795d6c14b40e914c11ed1eb0c246d4d60bb3f6a83dfe"
+          "version": "repo-file-v1:sha256:96153d8fcf95364c0946e9ed16012d854d26458a6a441c48fb63e40a81eea18b"
         }
       ]
     },
@@ -22,81 +22,85 @@
       "evidence": [
         {
           "resource": "repo://apps/cli/src/commands/export.spec.ts",
-          "version": "repo-file-v1:sha256:65e994f65b1f607085381478e6c6b75177acb4ef6830ee70e01a26645397046d"
+          "version": "repo-file-v1:sha256:c69604f4113ea59607b4a067c9e0b5a7ba4437306bbfeedb7f592f86deda011a"
         },
         {
           "resource": "repo://apps/cli/src/commands/export.ts",
-          "version": "repo-file-v1:sha256:32df4e8247099e505690be374c35fb5aed1fcf88427d886361323cc1d4e5d4f4"
+          "version": "repo-file-v1:sha256:55cc2c6051d9647209b277cb022961b1df7a1214c265625f2b141621d276d89f"
         }
       ]
     },
     {
       "id": "claim_0c31c496b0264958b6bba762706e9d5f",
-      "statement": "test 读取工作区 .evidence/acceptance，校验原生文件与元数据，探活后使用 Bruno safe sandbox 执行选中的完整 flow。",
+      "statement": "test 读取验收 manifest 并用 Node 原生 HTTP 执行；全局探活，scope 可绑定外部服务 stub。",
       "evidence": [
         {
           "resource": "repo://apps/cli/src/commands/test.ts",
-          "version": "repo-file-v1:sha256:80620bbe61a4450b690f2ead91d85764b387a2d65e1a69c95ed8a51b5c8dd792"
+          "version": "repo-file-v1:sha256:9bb27ea5a57b4613c93523925218f01c57dffbbfcbd872463f08c0979ce927bb"
         },
         {
-          "resource": "repo://libs/evidence-acceptance/src/runner/acceptanceRunner.ts",
-          "version": "repo-file-v1:sha256:c41faaaba4842dd6ac5e0581de59106bd79d22dffd216a9d8d71bccee4c0da20"
+          "resource": "repo://libs/evidence-acceptance/src/runner/acceptanceRunner.ts#L106-L198",
+          "version": "repo-lines-v1:sha256:dfa50bb96fa3334a37959ad8ce55ad9835f392912c8d9a39caac559f4864a95c:eyJzZWxlY3RlZExpbmVDb3VudCI6OTMsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjU4YzM3YTVlNWUyMzFlMWVlMTY1MGMwZDk1ZDJlNjQ1YzExYWU4MDI2NzQ2ZDI3OGM4NDQ0N2Y1ZDg3YjUwMjYiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQyYTJjYjI1YTEyMmI0NDIyMWE2MjM0ZWM2NjBhN2I1ZmI3ZjliZGU3YjNiOWUyYjNjNTU5YTBkOTZmYWM3MzkiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImRhZTU2NDFlNTBiMTI4Y2Q3YmIyNmZkODNiNDBmOTRlMjc5ODAzNGY4NzVjNGQ3NTY5NjhkMmQxOTUwNmQ1MTUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjoxLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjQxMmNhMzQ1Y2NmNzViZjljMDgwNmJjZTY5NWJlOGRlODA4Yjc5OTg0MjUxYTdhNTRkMjAyY2Y2MTAxZGQ0NTEifQ"
         }
       ]
     },
     {
       "id": "claim_68565561aeb9463081c5f044c647732a",
-      "statement": "有baseline时regression执行基线全部flows，DoD执行当前新增/语义变化flow；filter/tag仅选完整flow，通常空选择失败，唯无filter/tag且无增量DoD显式empty成功。",
+      "statement": "有基线时 regression 跑全部基线流程，DoD 跑新增或语义变化流程；filter/tag 不破坏流程依赖，scope 可切片；无增量 DoD 可显式空成功。",
       "evidence": [
         {
           "resource": "repo://libs/evidence-acceptance/src/runner/acceptanceRunner.ts",
-          "version": "repo-file-v1:sha256:c41faaaba4842dd6ac5e0581de59106bd79d22dffd216a9d8d71bccee4c0da20"
+          "version": "repo-file-v1:sha256:1edc67c2b40019cd668afa7c9dcc213b19a3b1caaf361e564f1e3a455b05bd06"
         },
         {
           "resource": "repo://libs/evidence-acceptance/src/runner/suiteSelection.ts",
-          "version": "repo-file-v1:sha256:bbecf07fc2af5d0ecf43697a5526359242798b35716474c64635febc418a3505"
+          "version": "repo-file-v1:sha256:be02d521b7e069306615eb5b5da2069709ea63f1f416b6c00e86346eb8068215"
         }
       ]
     },
     {
       "id": "claim_0e618b469ed4421c960bf34fa0627233",
-      "statement": "DoD 可以显式报告 pending，但不能豁免执行错误或 strict drift；write-reports 从单次执行写工作区 JSON/Markdown/JUnit 报告。",
+      "statement": "仅 DoD 可标 pending，执行失败或未豁免的漂移不能放行；同一结果可写三种报告。",
       "evidence": [
         {
           "resource": "repo://apps/cli/src/commands/test.ts",
-          "version": "repo-file-v1:sha256:80620bbe61a4450b690f2ead91d85764b387a2d65e1a69c95ed8a51b5c8dd792"
+          "version": "repo-file-v1:sha256:9bb27ea5a57b4613c93523925218f01c57dffbbfcbd872463f08c0979ce927bb"
         },
         {
           "resource": "repo://apps/cli/tests/governance.e2e.spec.ts",
-          "version": "repo-file-v1:sha256:b6a48ab2a4f5eddefdfe4588e76e6f77ebd494ef442c5c9bcaea084b53b6395b"
+          "version": "repo-file-v1:sha256:c95f9ba64f82a4698f6f0661c79ddf5f9c99dea08fc24165c2d14a01feb222d5"
         }
       ]
     },
     {
       "id": "claim_68574727728f47958d25f816d7a81856",
-      "statement": "HTTP 响应以 AJV 2020-12 校验，不改 payload 或取远端引用；默认漂移阻断，detect 设为建议，strict 保持阻断，均不覆盖失败的 Bruno 业务断言。",
+      "statement": "HTTP runner 校验真实响应 schema，默认漂移阻断，--allow-drift 可改为报告但不覆盖业务失败。",
       "evidence": [
         {
-          "resource": "repo://libs/evidence-acceptance/src/runner/acceptanceRunner.ts",
-          "version": "repo-file-v1:sha256:c41faaaba4842dd6ac5e0581de59106bd79d22dffd216a9d8d71bccee4c0da20"
+          "resource": "repo://apps/cli/src/commands/test.ts",
+          "version": "repo-file-v1:sha256:9bb27ea5a57b4613c93523925218f01c57dffbbfcbd872463f08c0979ce927bb"
         },
         {
           "resource": "repo://libs/evidence-acceptance/src/runner/driftInspector.ts",
           "version": "repo-file-v1:sha256:9bf9439ab951662c35f2136456aa7c9d237af58e42d3b49bfbc65161c10d0791"
+        },
+        {
+          "resource": "repo://libs/evidence-acceptance/src/runner/httpRunner.ts",
+          "version": "repo-file-v1:sha256:1245124c70cf7f4a80f8d999e63bb71076ad784d24ed7bb7b0b93d8ec4046aeb"
         }
       ]
     },
     {
       "id": "claim_a7c29cac5a0d4549a5aae8a070ff6728",
-      "statement": "Governance CI 从不可变 Git 基线比较最终契约并只读核验产物；四种实现使用锁定的 Bruno CLI 分别验证 conformance、严格 regression 和 DoD，保留报告；GitLab 模板为 Fastify 参考。",
+      "statement": "生成的合同 workflow 只读审查产物，比较 PR 基线服务契约并检查删除，验收 workflow 接收部署地址及可选 scope/stub。",
       "evidence": [
         {
-          "resource": "repo://.github/workflows/evidence-governance.yml",
-          "version": "repo-file-v1:sha256:46c51d853135581544270eb2a1fc7d9817803d97f1c524bb84b9a163a28e1396"
+          "resource": "repo://libs/evidence-acceptance/src/renderer/githubRenderer.ts",
+          "version": "repo-file-v1:sha256:d4ca78e62966072fedb50473d2bc0fcb54a5a4aa54610be10c9ba3f9938c78a0"
         },
         {
           "resource": "repo://templates/ci/evidence-ci.gitlab-ci.yml",
-          "version": "repo-file-v1:sha256:0d1e243f44bacf6a690a279bc871ce4ea563e5f550c5c393f09bd83bd43b3fb2"
+          "version": "repo-file-v1:sha256:4adf779afd8d6ba62daa8088cb43bcb1a2d981784e0fa8bfdf0febbb233ab8c2"
         }
       ]
     },
@@ -106,15 +110,15 @@
       "evidence": [
         {
           "resource": "repo://.github/workflows/ci.yml",
-          "version": "repo-file-v1:sha256:3c6460388d810d40ec85ae619b919bc7d73e7458b32e4a84b190efe0bee3cf8f"
+          "version": "repo-file-v1:sha256:fd56298b5c7290a2ad6caec74d17c22a1fddaa17e1a2d59dbef40fa081845bd0"
         },
         {
           "resource": "repo://package.json",
-          "version": "repo-file-v1:sha256:8e27e6991e9b87d3a10bb0b56103966a3d60a554c8a1002c4722da7b09ec4a6c"
+          "version": "repo-file-v1:sha256:20ceae52718af78507df7417d004c1e1a2678cdd774041716ec9d66b1daca99e"
         },
         {
           "resource": "repo://tools/verify-fulfillment-examples.mjs",
-          "version": "repo-file-v1:sha256:e80e7f8b427ed7619f648369b73863f9702141728b2f3bc6f92f28559c9a7fb6"
+          "version": "repo-file-v1:sha256:cdbdbbf429470eccc67eb8822d673b755e094d46535da0363f7091eee6fef9c8"
         }
       ]
     },
@@ -124,11 +128,11 @@
       "evidence": [
         {
           "resource": "repo://apps/cli/src/commands/story.ts",
-          "version": "repo-file-v1:sha256:e067bf994537ca37c36c4eb862d93637988098a1e81e8d553e4e3795f847b957"
+          "version": "repo-file-v1:sha256:1c135092042fc9dee61b77f0aa611876b4f05672586854f9414650479f055db7"
         },
         {
           "resource": "repo://libs/evidence-agent/src/story/flowStoryProjector.ts",
-          "version": "repo-file-v1:sha256:dcfe0d211ab5bf76881269fcae140157eb6385b2ae7aea9e8cd78584a496d54a"
+          "version": "repo-file-v1:sha256:6924847cf36c1f85cd9c2a3d9ca49b80064e9fe6c930df54d8dc8930b49503e6"
         }
       ]
     },
@@ -138,11 +142,11 @@
       "evidence": [
         {
           "resource": "repo://libs/evidence-agent/src/story/flowStoryProjector.ts",
-          "version": "repo-file-v1:sha256:dcfe0d211ab5bf76881269fcae140157eb6385b2ae7aea9e8cd78584a496d54a"
+          "version": "repo-file-v1:sha256:6924847cf36c1f85cd9c2a3d9ca49b80064e9fe6c930df54d8dc8930b49503e6"
         },
         {
           "resource": "repo://libs/evidence-agent/src/story/storyContinuity.ts",
-          "version": "repo-file-v1:sha256:94ca3ce36fc5e330de82e7beaaa62a72ec65e7752577cc94b4807bbfcb83120d"
+          "version": "repo-file-v1:sha256:047a56829a76f0906b0fa443f2306c2eb06e2d8d97a95c5e6e99c2030030f0df"
         }
       ]
     },
@@ -152,11 +156,11 @@
       "evidence": [
         {
           "resource": "repo://apps/desktop/src/main/storyIpc.ts",
-          "version": "repo-file-v1:sha256:a718fe986e66e5d2f9130e81f904027d1465424f074ffcae7405855459173f98"
+          "version": "repo-file-v1:sha256:3f0affe8052795f84e7a12a4ecb3adf8d8abcd2db21e807952afc7c115b53370"
         },
         {
           "resource": "repo://libs/desktop/feature-story/src/state/useStoryNarration.ts",
-          "version": "repo-file-v1:sha256:e392813fa428325041a54386e4d6cf1a999e14c21a0abafdcbcacfbda8d60bc2"
+          "version": "repo-file-v1:sha256:5eccfc1d0d1660a20a9c8fae8eab32532bf7b06c978094d1f8c9a5157e421e98"
         }
       ]
     },
@@ -166,21 +170,35 @@
       "evidence": [
         {
           "resource": "repo://apps/desktop/src/main/storyIpc.ts",
-          "version": "repo-file-v1:sha256:a718fe986e66e5d2f9130e81f904027d1465424f074ffcae7405855459173f98"
+          "version": "repo-file-v1:sha256:3f0affe8052795f84e7a12a4ecb3adf8d8abcd2db21e807952afc7c115b53370"
         },
         {
           "resource": "repo://libs/desktop/feature-story/src/state/useStoryPlayback.spec.tsx",
-          "version": "repo-file-v1:sha256:4086d252e774387cb7fcee4fb3a81dd84c2b124fa79caebcf8116ff11827e198"
+          "version": "repo-file-v1:sha256:68fac78d7a0794b8705fce1a25e9be80ce752da5533e4fa5918782d86e45c6c4"
         },
         {
           "resource": "repo://libs/evidence-agent/src/story/storyNarrator.ts",
-          "version": "repo-file-v1:sha256:ec12764bb6a571d94615f9c28dfc880d08134a1b7dae0bb74e210be6542e17cf"
+          "version": "repo-file-v1:sha256:b072e451233d6ad1ac97ed11aadb99c9dbe1ec1455fda0211ad316d6c55cbf57"
+        }
+      ]
+    },
+    {
+      "id": "claim_d89119d25c134f68a2af1b270164cc7a",
+      "statement": "export 的 hypermedia 格式同时用于 OpenAPI 和验收，可省略 Bruno 调试输出；verify 必须使用一致格式。",
+      "evidence": [
+        {
+          "resource": "repo://apps/cli/src/commands/export.ts",
+          "version": "repo-file-v1:sha256:55cc2c6051d9647209b277cb022961b1df7a1214c265625f2b141621d276d89f"
+        },
+        {
+          "resource": "repo://apps/cli/src/router.ts#L77-L94",
+          "version": "repo-lines-v1:sha256:8caaa8e8b391737481ab76e20ba15881ec1575eef1d351842c6ec4af2519fbec:eyJzZWxlY3RlZExpbmVDb3VudCI6MTgsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAwMWU1ZDcyMGIyYzYzYTU1MTRkYjRhN2MxNzkyYThiMzMxYzg2OTBjZjFkNDU3YjA5NmE1NzhkMzcwNjlmNTAiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAwZjM1NmI2YjZiYzM5ZmQzNTYzMjhjMjkwYTFhMTg4NGQyNTViZTk4NzlkMjU2MjI4OTZjZTYzZDQwODZkOWYiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjI1OGM2MTNkZTE1ZTc2MjhiNjQ3ODhmN2VmNWY1YmU3NzYyMDkzNWE1OTg4ZTljMzYyNTkyOTIxNjkwYTMxODgiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6Ijk1MzNmZTYwMDUzNzk0MzRmNTVhNmYzZTA2N2RmMTI5YjE2OWUwODgxMWNhOTVlODU2YTg3MzQ4MDk2ODA2YzMifQ"
         }
       ]
     }
   ],
   "verification": {
     "by": "openwiki/0.9.0",
-    "at": "2026-11-27T13:29:03.591Z"
+    "at": "2026-12-02T14:37:16.944Z"
   }
 }

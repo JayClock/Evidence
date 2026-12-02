@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:aa9000c199877025908c957aa7df6e860b1499dd9ffc263c2d38efe1ee02b287",
+  "pageVersion": "sha256:0c39293a1cbe939b34bf985721a8c1d743e5c12b525e8a490cba4d241790f9b0",
   "claims": [
     {
       "id": "claim_5a482b78f8f34865acfedfb1f251ddba",
@@ -8,11 +8,11 @@
       "evidence": [
         {
           "resource": "repo://libs/evidence-api/src/delivery/modelDelivery.ts",
-          "version": "repo-file-v1:sha256:1818aa6a2dfa5b4f54fe1582c264350c412097b368a2641e5ed49f3ca7167740"
+          "version": "repo-file-v1:sha256:7de14262acca6b617cdb65d7f55a4bd5ca4e073e9f38a23a6d2daba7cffe5630"
         },
         {
           "resource": "repo://libs/evidence-api/src/delivery/topology.ts",
-          "version": "repo-file-v1:sha256:3b01bcc3d0fe3cb0b132299df5bd219138039d74e41d874e33a5af1085cdad33"
+          "version": "repo-file-v1:sha256:f4467c6f7176634221a160986f814796cb8e8f133a5af02fec3676d7d7cc9763"
         }
       ]
     },
@@ -22,31 +22,31 @@
       "evidence": [
         {
           "resource": "repo://libs/evidence-api/src/delivery/topology.ts",
-          "version": "repo-file-v1:sha256:3b01bcc3d0fe3cb0b132299df5bd219138039d74e41d874e33a5af1085cdad33"
+          "version": "repo-file-v1:sha256:f4467c6f7176634221a160986f814796cb8e8f133a5af02fec3676d7d7cc9763"
         }
       ]
     },
     {
       "id": "claim_3e2fcec783ed4b27a76d7a7fd8b21872",
-      "statement": "Capability sockets are never declared twice: a `plays_role` relationship whose target is a `role` of kind `evidence` in a different Context makes the player's Context the supplier, filling `supplies` on the supplier, `consumes` on the consumer, and emitting a `link.capability.*` link with `mode: 'async'` because the confirmation arrives from the supplier's own clock as a callback.",
+      "statement": "跨 Context plays_role 把 evidence-role socket 的供应者和消费者连成 capability/async；这个标签不声明 webhook。",
       "evidence": [
         {
-          "resource": "repo://libs/evidence-api/src/delivery/topology.ts",
-          "version": "repo-file-v1:sha256:3b01bcc3d0fe3cb0b132299df5bd219138039d74e41d874e33a5af1085cdad33"
+          "resource": "repo://libs/evidence-api/src/delivery/topology.ts#L235-L271",
+          "version": "repo-lines-v1:sha256:2226ba63dbc70e3644c34a56fd3a9cde6b3be346e989e1a06fb2810084545e73:eyJzZWxlY3RlZExpbmVDb3VudCI6MzcsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImI3MDUyZDE5ODcwMmNhZTQ1Yzg0ZWM0YmNiNWFhYWE5NmU3ZDY3N2NiNjM5ZWIxZTZjMjhmZWVkYjI5ZWEyYmMiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjliNjJmNjBkODU5MGE1NzljZjQ2ZjhkNjczNzhjNGM1NzJiOTYyY2VjY2RiOTBjN2E1ZjdiNDJiOTYwNzgyYTQiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjEzNzlmNTAwNDFkNGMzNmNmZjY5MGM4NTcxODUzMmYzOTQxZjk1Mjc3YWM2NWNmZWQ5MmUwODdkNTcxNGE0MGQiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjBiZmY1ZTVkZjFkOGIzZWJkMGI3MDA4OWNlNzU0MjI4Y2UzMDlkYmI5YjIxYzM1MTU2NWIyZjk4ZjMxNTQwNjgifQ"
+        },
+        {
+          "resource": "repo://libs/evidence-api/src/delivery/topology.ts#L94-L140",
+          "version": "repo-lines-v1:sha256:3535417bd16cbefb9d493dd6cac4aa26962e5ae970a9c627802bf63cc58f4c9f:eyJzZWxlY3RlZExpbmVDb3VudCI6NDcsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjhiNGM4NDFkZDU1Y2QxMzZlNWViZTYxZGI3ZTc4NmVhZTY2OTU1MjhkMTU4Njg4YTk1YzVmNjcwYmRmMzc4NjQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjgzZTllZGVlODM0MGFmMmRiMTI0NTY0ZDY5ZGFhMzc5ZmFiNTY1ZGM5NjhmMGRmY2ZmMzNlN2YzZTk5ODcwMWIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjVlZWNhOWFmY2U1ZjIwMzVkOTdjYjgwNGEwNjI4MmE0YTEyMjM5ZWM1YTI0YWJiNmFlZmVlNzAzZTQ4YjhjODIiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImE1NjYxZTM5OTgxNTMwZjhhMWUzMDEzYjQzZjZjMDdhN2FiZGY3ZGI3M2E5NjA4MDFlNDkzYjhiNTdiMjA2NTMifQ"
         }
       ]
     },
     {
       "id": "claim_26a6bba00e0044f0927f3040d96a4ead",
-      "statement": "`reads` links (sync) are derived from rule bindings that reference a Domain Context and from `references` relationships reaching into one, while a `signs` link (sync) runs from a `pre_contract` Context to its `parentContextRef`, labelled with that Context's root contract.",
+      "statement": "Domain 规则读和业务 subject 分别投影为 reads/reference 与 subject/reference；channel 实际签约路由投影 signs/sync。",
       "evidence": [
         {
-          "resource": "repo://libs/evidence-api/src/delivery/topology.ts#L142-L182",
-          "version": "repo-lines-v1:sha256:5ac87537d9c99c55a157f8d982bdc5bf9af485d5a58504d33390630aa469aa47:eyJzZWxlY3RlZExpbmVDb3VudCI6NDEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImU4NDI5MzRiNTNlM2M1YTYyZjcxMWU5NDViMTk1Njk4ZGNlNzdkNThhZjZmMzliNmZkMTMyM2JkN2ZhZDFmYWUiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjY1MjA1MTRmZjNkNDhkY2QzMDE4OGUzZmQ4OThhYmYzZDIzN2U4ZjY0ZTM0MDNmMWE4ZDA0YzYzYTcxMWJmZjkiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImU3MmFiYjg1Yzg5ZjY2NzAzMmZkNjcyNjlkYjgwOTBkYjdhOGY2MDIzMGQyNzJjODM5NjY4MDUzMDFjZTVlZGQifQ"
-        },
-        {
-          "resource": "repo://libs/evidence-api/src/delivery/topology.ts#L297-L366",
-          "version": "repo-lines-v1:sha256:cf12b305706aa0a921aed2b40554522895c1f65d186bd33708d7502348dfa92f:eyJzZWxlY3RlZExpbmVDb3VudCI6NzAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImZiNTJkOTVkNTQ2MDVkZmE1ZmIxMzZkOWZhYTNjNTc2ZjFkZjllY2Y2ZGMzNDU3Njc0YmY5NTM3ZTk5YjQ0ZGMiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImFhMWQxYTYzMzkwMjI5Yzc5ODM0N2U4M2EwNDA1NDQxYzk0MDAwMzUyODRhZDE2OGMxYmY2Y2RmMWQ3MGEzNzAiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjZhNWI3NTk1NGE3MDEwODFmOWJhMjI2ODNiODY4ZTNkOTJlMTRjNDY0ODRmMTA2YTFjMWJhYWZhMDc5M2JkNmUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjowLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUifQ"
+          "resource": "repo://libs/evidence-api/src/delivery/topology.ts#L274-L333",
+          "version": "repo-lines-v1:sha256:5adc05eb6dbd8ce43de302f67094a5f74123f9aea7795b10fb74ad80db99cf14:eyJzZWxlY3RlZExpbmVDb3VudCI6NjAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjY1MWViZTZjYTQ0MDdkZWI0MTkyNmViOTE2YjA2Njg1ZDA2ZWY2Y2FhNTI0M2MzMTJhZDRhOGI1YWY0ZTUyYzkiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjA5NWZhMGYxMTE3YjVlYTQwNDM0MTQwZGRlMWEzNDBjNzIwZGRiZjMyNjIxMmUxOTE4MzhkNGIxNTZkMzE2YmMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjA0YjlhMGIxNmI5OTEwYmFhNWQwYTRkY2FmZjhhNjBjNDI5NjMzYmYyYWUzY2JhY2M4MjAyOTA3NTgwZDEwY2EiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImQ2NWE4NzNiNDVlMzFjODE1N2U1NjQ1NWQxYjNhNzY1YTYyZGFlZmQ3ZGJkZDNmZGQwZGYxZWIzMWY1YWM1Y2MifQ"
         }
       ]
     },
@@ -56,21 +56,21 @@
       "evidence": [
         {
           "resource": "repo://libs/evidence-api/src/delivery/routes.ts",
-          "version": "repo-file-v1:sha256:a22d24bdc3d56a2bfe4dd83fd915be9f7d3ef1c31122ba4268a1910763f4280c"
+          "version": "repo-file-v1:sha256:9da8dfcc7b4c264877cfeb644ac54422490c33b9c2c3dee17f60f7ca5a245d94"
         }
       ]
     },
     {
       "id": "claim_e3a4221b6e4b4fe0810db699154f2e50",
-      "statement": "征询是业务根，proposal 可按 references 嵌套；domain thing 根只读，具有标识和上下文归属的独立 other_evidence 可平铺只读。",
+      "statement": "预合约入口可锚在本域资源；应征提案通过 references 嵌套；Domain Thing 与本域 Party 默认只读但可声明创设。",
       "evidence": [
         {
-          "resource": "repo://docs/api-projection-v6.md",
-          "version": "repo-file-v1:sha256:36f80360098ae62fcd624bb1692dbd272956263b3c205566144e419080604cfc"
+          "resource": "repo://docs/api-projection-v6.md#L21-L62",
+          "version": "repo-lines-v1:sha256:228d2090739389e20187591ced685f2c263b9f80d6283311394b724158fb7f8a:eyJzZWxlY3RlZExpbmVDb3VudCI6NDIsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQ3NmY2MzViYTZkMzk4NmM2ZWFlZWRhNmIzMjNjYzY1NjEyZjhmZDY0OTBkOTliMDVlYmNlMDMwZTg2YzRlOTAiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImUxYzU5ZTZjZDg4NWNjYmJhYWY5ZGFlNTY4ZWM2Mjg0MzdkMzkyYjA5MmYxN2IzZmNiNDNhNzIxYTZhMGFiMmEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6Ijk5OGRmYzNkN2U4ZmQ4ZWQ0MzkwZTBlM2Q2YzJiNGViMTU2YzllODJhNTM1YTY0MWIzZTk2NDJiMjM2NjA1OTgiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjFiMTI3YmE2NWFkYzJkYzQxZTNhNDg1ZjBmNGRiMTNkYzc5MzlkZDllMTQ3NzczYWFhYmQ5NjE2ZDBmZmFhNzEifQ"
         },
         {
           "resource": "repo://libs/evidence-api/src/delivery/routes.ts",
-          "version": "repo-file-v1:sha256:a22d24bdc3d56a2bfe4dd83fd915be9f7d3ef1c31122ba4268a1910763f4280c"
+          "version": "repo-file-v1:sha256:9da8dfcc7b4c264877cfeb644ac54422490c33b9c2c3dee17f60f7ca5a245d94"
         }
       ]
     },
@@ -80,7 +80,7 @@
       "evidence": [
         {
           "resource": "repo://libs/evidence-api/src/delivery/segments.ts",
-          "version": "repo-file-v1:sha256:e808f502adfbb6925a43bafa29a6f2d82f704605aa43ffeeff09cf6ff1548e90"
+          "version": "repo-file-v1:sha256:4131a906cf13261dc581a7ea9a9f7d5dffd0aeac7e4397be6753f6b7e3cec89b"
         }
       ]
     },
@@ -90,25 +90,25 @@
       "evidence": [
         {
           "resource": "repo://libs/evidence-api/src/delivery/addressing.ts",
-          "version": "repo-file-v1:sha256:42783e1143b4ec5f42ad2a88a30aaf073e0e12fe2672932e106eff911570abe3"
+          "version": "repo-file-v1:sha256:027d640d500e1f5b59f90f8f2711d607b798a75924a13ac6375f1dbb3adccf84"
         },
         {
           "resource": "repo://libs/evidence-api/src/delivery/routes.ts",
-          "version": "repo-file-v1:sha256:a22d24bdc3d56a2bfe4dd83fd915be9f7d3ef1c31122ba4268a1910763f4280c"
+          "version": "repo-file-v1:sha256:9da8dfcc7b4c264877cfeb644ac54422490c33b9c2c3dee17f60f7ca5a245d94"
         }
       ]
     },
     {
       "id": "claim_e33a40d5bc75461489d0aa269af21bab",
-      "statement": "callerRoles 以真实扮演者和责任限制访问；异步请求方只额外获得关联的同上下文确认读取权限，显式第三方回调角色仅被授予确认写入。无允许角色时保留 internal 路由。",
+      "statement": "合同读允许双方、履约写限制责任角色；预合约读写使用本渠道角色，嵌套签约仍按合同角色，Domain 操作用故事行动者。",
       "evidence": [
         {
-          "resource": "repo://docs/api-projection-v6.md",
-          "version": "repo-file-v1:sha256:36f80360098ae62fcd624bb1692dbd272956263b3c205566144e419080604cfc"
+          "resource": "repo://docs/api-projection-v6.md#L142-L173",
+          "version": "repo-lines-v1:sha256:4b90e1aeb0058c288d47a0b568bdf4337c7d8ba7b23e0da03e127a363efc657d:eyJzZWxlY3RlZExpbmVDb3VudCI6MzIsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImY2NzJlMTI1YWVhMjZhMGQxMWNiN2EwMzkyZDJmZDY0ZWVkOGFkNDc2ZjRkZTc3NzMyOTZlMGQ1MjVjODNlODciLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjFkYzUxNWQ1YjZiYzkyOGE2Y2YwNWE0Y2EwZjc0YzIzNzE3YTdiNWJkOGM3MzU0MDYwNDQ4MjBkMTE0MTRlNjMiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImIxZWVhZGU2ZTk2YjZhOTBmODBhNTg4YjU3OTczYzNlNWYwNTNjMWUxMjQzOTM3OWRjN2E0MjQ4OTFkMzVjNTIifQ"
         },
         {
           "resource": "repo://libs/evidence-api/src/delivery/routes.ts",
-          "version": "repo-file-v1:sha256:a22d24bdc3d56a2bfe4dd83fd915be9f7d3ef1c31122ba4268a1910763f4280c"
+          "version": "repo-file-v1:sha256:9da8dfcc7b4c264877cfeb644ac54422490c33b9c2c3dee17f60f7ca5a245d94"
         }
       ]
     },
@@ -118,7 +118,7 @@
       "evidence": [
         {
           "resource": "repo://libs/evidence-api/src/delivery/fieldOrigin.ts",
-          "version": "repo-file-v1:sha256:8b72ac85064b326fba3be45b97f7dee65f2daa0150012c3a71848e34b4df6509"
+          "version": "repo-file-v1:sha256:932aaa5261cbdeb6cf835537e5fbeaf6c44a6d9b61f56b935e7b858e6fc15b79"
         }
       ]
     },
@@ -128,7 +128,7 @@
       "evidence": [
         {
           "resource": "repo://libs/evidence-api/src/delivery/modelDelivery.ts",
-          "version": "repo-file-v1:sha256:1818aa6a2dfa5b4f54fe1582c264350c412097b368a2641e5ed49f3ca7167740"
+          "version": "repo-file-v1:sha256:7de14262acca6b617cdb65d7f55a4bd5ca4e073e9f38a23a6d2daba7cffe5630"
         }
       ]
     },
@@ -138,7 +138,7 @@
       "evidence": [
         {
           "resource": "repo://libs/evidence-api/src/delivery/files.ts",
-          "version": "repo-file-v1:sha256:03038177b1aed3ea1126d138883226eede9040b81662cb9a411bb51730180469"
+          "version": "repo-file-v1:sha256:73c9f5b83ab03406861109aa48997b33d5dd5d3da7b51d53007c20088e03f421"
         }
       ]
     },
@@ -148,7 +148,7 @@
       "evidence": [
         {
           "resource": "repo://libs/evidence-acceptance/src/diff/compareContracts.ts",
-          "version": "repo-file-v1:sha256:d9f53d32b0ee4ce0481a57148ed3d34ce8ac9e208509cd75afb12bf9ad3e8e2e"
+          "version": "repo-file-v1:sha256:0d6c8e9007eda77a6e0f00a1a195422dbc25bdf0087e39ba20e4c31149a612e6"
         },
         {
           "resource": "repo://libs/evidence-acceptance/src/diff/oasdiffRunner.ts",
@@ -158,33 +158,29 @@
     },
     {
       "id": "claim_fede28319cd2440593e2301f785af7b1",
-      "statement": "CLI 只读比较两个工作区，默认 Markdown；库 runDiff 也接受成品 OpenAPI JSON，可用 0/1/2 区分通过、破坏性变更和错误。",
+      "statement": "CLI diff 默认 Markdown，支持工作区或 JSON 契约路径；库用不同结果码区分通过、破坏性变更和执行失败。",
       "evidence": [
         {
           "resource": "repo://apps/cli/src/commands/diff.ts",
-          "version": "repo-file-v1:sha256:130c9058626016c4a88fb3b74b1fca43ccf75ef12e09ce8d0354e7eb7dd967f8"
-        },
-        {
-          "resource": "repo://apps/cli/src/router.ts",
-          "version": "repo-file-v1:sha256:19eb4c44fe7bb5c21edd795d6c14b40e914c11ed1eb0c246d4d60bb3f6a83dfe"
+          "version": "repo-file-v1:sha256:ca2ec50b2c25a8f8ee447a5a99c9e2776b93cec28b9f756eb9bcb69733f55184"
         },
         {
           "resource": "repo://libs/evidence-acceptance/src/commands.ts",
-          "version": "repo-file-v1:sha256:46603d7c46ea311b78fc1bf57739767fa2459413dd25d7f4d3f33834d3805718"
+          "version": "repo-file-v1:sha256:914b36d906d4dee3fb18ab9c4c125df35b5808d9c09244329832f689e15831cb"
         }
       ]
     },
     {
       "id": "claim_0ae58825767948c882c80995a01b0689",
-      "statement": "实时预览从编辑文档与基线计算摘要、契约差异、覆盖率及绑定；IPC 不触发文件写入。",
+      "statement": "桌面 live preview 从编辑文档与基线计算交付和契约差异；预览不写入磁盘。",
       "evidence": [
         {
-          "resource": "repo://apps/desktop/src/main/deliveryIpc.ts",
-          "version": "repo-file-v1:sha256:9c449861361498b10224dee3cf8dbf1fe31d16c932a9b0fda7f3aa7a314d39b0"
+          "resource": "repo://apps/desktop/src/main/deliveryProjection.ts",
+          "version": "repo-file-v1:sha256:0d47b635566395c196ffe3840596512c484ef873a449202e2484064bbe9b7bfc"
         },
         {
-          "resource": "repo://apps/desktop/src/main/deliveryProjection.ts",
-          "version": "repo-file-v1:sha256:137519b639f5f0422a71757d1cd865ceabdb0334948f5cbfea7c1fe5e7b3f5a8"
+          "resource": "repo://libs/desktop/feature-delivery/src/state/useDeliveryHub.ts",
+          "version": "repo-file-v1:sha256:6b47fd476640cd5f73a7189103df5aac22ad24f60046b1067bbb027dffa0643f"
         }
       ]
     },
@@ -194,21 +190,21 @@
       "evidence": [
         {
           "resource": "repo://libs/desktop/feature-delivery/src/state/useDeliveryHub.ts",
-          "version": "repo-file-v1:sha256:56f6841acfe929b48397d7ede6f2cf4cb23b93a48bdb6538acc3f278cd422f15"
+          "version": "repo-file-v1:sha256:6b47fd476640cd5f73a7189103df5aac22ad24f60046b1067bbb027dffa0643f"
         }
       ]
     },
     {
       "id": "claim_1e68d04deabb4989950b04aff1c17cf3",
-      "statement": "DeliveryHub 提供产物、契约及增量视图；预览不触发导出。",
+      "statement": "交付面按接口归属组织导航，提供复制 OpenAPI 和状态，而只读预览不会触发导出。",
       "evidence": [
         {
-          "resource": "repo://apps/desktop/src/main/deliveryIpc.ts",
-          "version": "repo-file-v1:sha256:9c449861361498b10224dee3cf8dbf1fe31d16c932a9b0fda7f3aa7a314d39b0"
+          "resource": "repo://libs/desktop/feature-delivery/src/components/delivery/DeliveryHub.tsx",
+          "version": "repo-file-v1:sha256:abe53bfbc350113843aac6a13fb7054fd6b204f075a05e1c6e089c597a4e501a"
         },
         {
-          "resource": "repo://libs/desktop/feature-delivery/src/components/delivery/DeliveryHub.tsx",
-          "version": "repo-file-v1:sha256:351c43d73101b52d982bf254d89ac880aec195f55029d39c11ec13be15af0f8e"
+          "resource": "repo://libs/desktop/feature-delivery/src/state/useDeliveryHub.ts",
+          "version": "repo-file-v1:sha256:6b47fd476640cd5f73a7189103df5aac22ad24f60046b1067bbb027dffa0643f"
         }
       ]
     },
@@ -218,25 +214,21 @@
       "evidence": [
         {
           "resource": "repo://libs/evidence-agent-sensors/src/sensors/native/nativeApiSensor.ts",
-          "version": "repo-file-v1:sha256:ff7d0e15ed3c38c2d2c5879afff0fd2b2c3d24d8437ae45caf48bdf8a7a3d0a6"
+          "version": "repo-file-v1:sha256:2f1f0f6a34a9a452b3367e2180d8a1afc4e4f4796540caaaed0e8d4dda7de91e"
         }
       ]
     },
     {
       "id": "claim_1bee82d9bee44b17b1bc8045d8b107b3",
-      "statement": "live bindings 经 provider 供画布，MCP topology/OpenAPI 则从 saved readDelivery 读取相同领域边界。",
+      "statement": "外部 MCP 交付从 saved readDelivery 获得工作区拓扑和 OpenAPI，不用编辑器未保存的实时预览。",
       "evidence": [
-        {
-          "resource": "repo://libs/desktop/feature-canvas/src/LiveApiContext.tsx",
-          "version": "repo-file-v1:sha256:2de6bb448970d7d41005581ac7e0cecf6e20f82183522227b9a66d40f0b0c31e"
-        },
         {
           "resource": "repo://libs/desktop/services/src/mcpDeliveryService.ts",
           "version": "repo-file-v1:sha256:458e6f6e9f2fa55cfbc040ce7e2798b9510172b3b7d959f811f4ddf20c0cb930"
         },
         {
-          "resource": "repo://libs/evidence-mcp/src/server/toolset.ts",
-          "version": "repo-file-v1:sha256:45dad420f47600bbcedee94491579274596de2d5962c7c73621c45eb8dc08fda"
+          "resource": "repo://libs/desktop/services/src/readDelivery.ts",
+          "version": "repo-file-v1:sha256:39afd163ea4251708ec63f48af7e0a1c6df748ac95f776cf5bcd1042a30f8224"
         }
       ]
     },
@@ -246,15 +238,15 @@
       "evidence": [
         {
           "resource": "repo://docs/api-projection-v6.md",
-          "version": "repo-file-v1:sha256:36f80360098ae62fcd624bb1692dbd272956263b3c205566144e419080604cfc"
+          "version": "repo-file-v1:sha256:ce456dc728055a473cc063916f69be822e132ff3b05c808618dc8c55c68e5284"
         },
         {
           "resource": "repo://libs/evidence-api/src/delivery/modelDelivery.ts",
-          "version": "repo-file-v1:sha256:1818aa6a2dfa5b4f54fe1582c264350c412097b368a2641e5ed49f3ca7167740"
+          "version": "repo-file-v1:sha256:7de14262acca6b617cdb65d7f55a4bd5ca4e073e9f38a23a6d2daba7cffe5630"
         },
         {
           "resource": "repo://libs/evidence-api/src/delivery/routes.ts",
-          "version": "repo-file-v1:sha256:a22d24bdc3d56a2bfe4dd83fd915be9f7d3ef1c31122ba4268a1910763f4280c"
+          "version": "repo-file-v1:sha256:9da8dfcc7b4c264877cfeb644ac54422490c33b9c2c3dee17f60f7ca5a245d94"
         }
       ]
     },
@@ -264,13 +256,13 @@
       "evidence": [
         {
           "resource": "repo://apps/desktop/src/main/artifactPipeline.ts",
-          "version": "repo-file-v1:sha256:a7c3c50c909300b602a8d8dc0c624205ba7a26d2995fb61b276aebee3ab358b1"
+          "version": "repo-file-v1:sha256:2eecb21112c3e1c278d82b87a23742e5ef8bc73a4e4df9ce54fec486b784bcd8"
         }
       ]
     }
   ],
   "verification": {
     "by": "openwiki/0.9.0",
-    "at": "2026-11-27T13:29:03.591Z"
+    "at": "2026-12-02T14:10:14.441Z"
   }
 }

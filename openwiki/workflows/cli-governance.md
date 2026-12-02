@@ -1,16 +1,14 @@
 ---
 type: workflow
 title: 统一 CLI 与双门禁验收工作流
-description: evidence 如何从 FM 模型导出 OpenAPI 与 Bruno 集合，对真实服务执行 Regression 和 DoD，并验证生成产物、响应漂移和契约兼容性。
+description: 如何通过 CLI 将模型和 Story 导出为 HAL/HAL-FORMS、OpenAPI 和原生 HTTP 验收套件，并使用 Regression、DoD 与服务契约门禁。
 tags: [cli, acceptance, governance, bruno, oasdiff, drift, ci]
 verified:
   - by: openwiki/0.9.0
-    at: 2026-11-27T13:29:03.591Z
+    at: 2026-12-02T14:37:16.944Z
 sources:
   - id: openwiki-source-164e2da859b5277df81c7d94
     resource: repo://.github/workflows/ci.yml
-  - id: openwiki-source-17a7254439d5e92a919764bb
-    resource: repo://.github/workflows/evidence-governance.yml
   - id: openwiki-source-fd189a15e19db91275487e84
     resource: repo://apps/cli/src/commands/export.spec.ts
   - id: openwiki-source-0665c978968bd863d445c79a
@@ -31,10 +29,14 @@ sources:
     resource: repo://libs/desktop/feature-story/src/state/useStoryNarration.ts
   - id: openwiki-source-43eb7034377ae7c409649f49
     resource: repo://libs/desktop/feature-story/src/state/useStoryPlayback.spec.tsx
+  - id: openwiki-source-5b1e821988cb8bec7b0ad433
+    resource: repo://libs/evidence-acceptance/src/renderer/githubRenderer.ts
   - id: openwiki-source-cfb863e81258afec257b30c8
     resource: repo://libs/evidence-acceptance/src/runner/acceptanceRunner.ts
   - id: openwiki-source-706dba0858eef2721b63a216
     resource: repo://libs/evidence-acceptance/src/runner/driftInspector.ts
+  - id: openwiki-source-1164bba3f35a63816bbf039c
+    resource: repo://libs/evidence-acceptance/src/runner/httpRunner.ts
   - id: openwiki-source-a2d80ddb56c0c51c2eb2ba47
     resource: repo://libs/evidence-acceptance/src/runner/suiteSelection.ts
   - id: openwiki-source-ece7f3389ee03e6d65881863
@@ -49,102 +51,42 @@ sources:
     resource: repo://templates/ci/evidence-ci.gitlab-ci.yml
   - id: openwiki-source-7c69eb298e88106dc73939dd
     resource: repo://tools/verify-fulfillment-examples.mjs
-generated: { by: "pi", at: "2026-11-25T01:33:08.568Z" }
+generated: { by: "pi", at: "2026-12-02T14:10:14.441Z" }
 ---
 
 # 统一 CLI 与双门禁验收工作流
 
-apps/cli是cac应用，库拥有执行逻辑。静态check、契约兼容和真实HTTP验收是三件不同事；任何一层通过不能替另外一层背书。开发先安装并build：
+静态检查、可发布契约比较和真实 HTTP 验收是三件不同的事。CLI 用 cac 挂载共享库，不重复实现领域校验。先安装依赖、构建 CLI；需要比较 API 时另外运行 `pnpm api:setup`。
+
+## 从模型到可审查产物
+
+`evidence` 从当前目录向上发现工作区，或接受 `--workspace`；`diff` 接受两条工作区或契约路径，`--service` 限定已发布服务。以下命令可使用仓库示例，不需要启动后端：
 
 ```bash
-pnpm install
-pnpm api:setup
 pnpm exec nx build cli
-pnpm evidence --help
+pnpm evidence check --workspace examples/commodity-rfp --json
+pnpm evidence story --workspace examples/commodity-rfp --flow order-from-quotation --no-ai
+pnpm evidence export --workspace examples/commodity-rfp --verify
 ```
 
-## 一入口与共享执行层
+静态报告 v6 的 testExampleCount 计领域故事步骤，不计执行。`story --no-ai` 按声明的 basedOn 和业务时点投影叙事；有 AI 时 CLI 逐步润色，人工解释优先；桌面在当前步骤就绪后最多预取下一步，并按步骤事实及前情核对缓存。
 
-CLI 从当前目录发现工作区，或用 `--workspace <dir>` 显式指定。`diff` 使用两个工作区根作为位置参数。路径按调用者 cwd 解析，未知选项和多余参数报错，`--scope` 与 `--tag` 可重复。JSON 模式输出机器可读错误，其他模式将错误写到 stderr。
+export 默认生成 OpenAPI 3.1、服务契约与 Story 编译的验收 manifest，并可附生成 Bruno 调试集合与受管 GitHub workflows。`--openapi` 或 `--tests` 限定产物；`--no-bruno` 省略调试集合，`--hypermedia hal-forms` 切换默认 HAL。成功编译后用同级暂存目录替换 release 和 acceptance 树。`--verify` 使用同样格式只比较精确字节，报告缺失、改动或额外文件，不写入或跟随输出里的符号链接。`--only-unblocked` / `--watch` 是按 Context 同步草稿，不表示发布。
 
-## 业务故事：同一事实投影，两种生成节奏
-
-`evidence story --no-ai --format markdown` 从声明的示例 flow 离线生成故事板。投影按因果顺序解析 `basedOn`，把经办方、活动、单据和有据可查的接收方组织成领域故事；单据明细按核心商业要素和归档要素分组。业务时点保留示例声明的时区，预期不予受理的示例不写成已交付。业务故事不执行后端，也不替代 HTTP 验收。
+## 对真实后端执行验收
 
 ```bash
-pnpm evidence story --workspace examples/full-spectrum-procurement --flow happy-path --no-ai
+pnpm evidence test --workspace examples/commodity-rfp --target "$TEST_URL" --json
 ```
 
-CLI 启用 AI 时逐步等待润色结果，并把已生成草稿和已确认业务解释串行传给后续步骤。人工解释优先，润色只更新标题和正文。Markdown 与纯文本按故事章节展示交接；`--format json` 提供结构化结果，`--export` 写入 `.evidence/stories/story.*`。
+TEST_URL 应是实现该契约的测试后端。test 读取验收 manifest，用 Node 原生 HTTP 执行步骤、捕获模型驱动的地址和实例数据，并按响应契约校验 Schema；不执行仓库中的 Bruno 脚本。全局模式先 HEAD 探活，限定 `--scope` 时可以让外部服务使用 stub map 或契约 stub。`--as-of` 只替换请求测试时钟，不重新编译期望，也不能用作生产可信时钟。
 
-桌面在读取快照时不调用模型；[回放控制器](../desktop/renderer-state.md)先显示确定性事实，再发起当前游标的单步请求。当前故事就绪或已有人工解释后，最多预取紧邻的下一步；游标命中在途预取时复用该请求。退出、改用仅事实模式或换快照会取消过时请求。草稿缓存同时匹配本步事实与前情，修改前序解释后不会复用基于旧前情的草稿。
+Regression 与 DoD 有基线时分别执行基线场景和当前新增或语义变化的场景；没有基线按标签选择。`--filter` / `--tag` 选择整体流程；显式 scope 可切片。只有基线 DoD 无筛选且没有增量时才可返回空成功（未执行）。默认 Schema 漂移阻断，`--allow-drift` 只把漂移降成报告，不豁免业务断言。`--allow-pending` 仅限 DoD，不能覆盖执行错误或未豁免的漂移，pending 仍是 passed=false。`--write-reports` 从同次执行写 JSON/Markdown/JUnit。
 
-## 从模型到产物
+## CI 与兼容基线
 
-模型从工作区的 `.evidence/model` 读取。`check` 输出静态 FM v6，`testExampleCount` 是声明数。`compile` 与 `lineage` 校验后写固定派生目录。`pnpm examples:verify` 只读核验履约示例的已提交产物。
+输出的合同 workflow 执行 check 和 export --verify；PR 检出 base SHA，对各已发布服务调用 oasdiff、检查删除的服务契约。生成的另一份工作流由调用者传入已部署 URL，也可传 scope、gate、并发和 stub map。框架仓库 CI 只读校验教学样例，不为后端伪造绿灯。GitLab 契约验证模板在 templates/ci。
 
-```bash
-pnpm evidence check --workspace examples/b2b-escrow --json
-pnpm evidence export --workspace examples/b2b-escrow
-pnpm evidence export --workspace examples/b2b-escrow --verify
-```
+代表测试：CLI export 的先算后写与精确字节，suiteSelection 的双门禁与空 DoD，HTTP runner 在本地测试后端的失败传播，githubRenderer 的可复用工作流和服务矩阵。
 
-`export` 默认同时生成 OpenAPI 3.1 和 Bruno 集合，`--openapi` / `--tests` 可选择子集。`renderDeliverables` 先检查投影错误和 OpenAPI，再将 `examples[].test` 编译成 `bruno.json`、按 flow 分组的 `.bru` 文件及 `evidence-acceptance.json`。全部成功前**不写任何文件**。发布契约与测试集分别写 `.evidence/delivery/release` 和 `.evidence/acceptance`，校验工作区路径后以同级暂存目录分别替换；不要在那里放手写文件。草稿选项 `--only-unblocked` 和 `--watch` 处理业务 Context，不是全量发布。
-
---verify走同一内存编译，但只比现有树**精确bytes**，不写/不创建目录、不跟内部symlink。缺失MISSING、改动MODIFIED、额外EXTRA分列，symlink按stale处理，失败退出1并给重新export建议；生成+commit应是开发动作，CI只verify，避免CI替模型作者悄修产物。
-
-## 对真实后端执行标准HTTP
-
-```bash
-pnpm example:setup
-node examples/b2b-escrow/implementations/ts-fastify/dist/server.js --test-mode --port 8085
-# 另一个终端
-pnpm evidence test --target http://127.0.0.1:8085 --workspace examples/b2b-escrow --verbose
-```
-
-`test` 读取选定工作区的 `.evidence/acceptance`。Evidence 读取并校验验收元数据，确认它与原生集合文件一致，再把选中的 flow 渲染到临时目录，逐个用固定 Bruno CLI 的 safe sandbox 执行；不执行集合里手改的脚本。直接用 Bruno 打开集合可调试原生 HTTP 请求和断言，但不执行 Evidence 门禁或响应 Schema 校验。
-
-运行 HTTP 测试前做 HEAD 探活（404/405 等任意响应都证明可达，不跟重定向，也不用 POST 改状态）。`--target` 必须为合法 HTTP(S) URL，`--timeout` 是正整数且不超过 2147483647ms。Evidence 把 Bruno 报告归一化为逐步状态、断言、错误和耗时；缺失或不一致的结果不会算作通过。
-
-模型examples里的asOf编译出请求clock和派生期望。test --as-of必须UTC，**只改请求x-evidence-asof，不重编期望值**，可能故意制造时间漂移失败。此header只供可信测试backend，生产授权/时钟不得信客户端。生成的 Bruno 断言保留内联 oracle 的 int/uint 精确十进制字符串，不经 Number 舍入。
-
-## Regression与DoD是两套验收集合
-
-```bash
-pnpm evidence diff examples/b2b-escrow/baseline-v1 examples/b2b-escrow --format markdown
-pnpm evidence test --target http://127.0.0.1:8085 --workspace examples/b2b-escrow \
-  --gate regression --baseline-workspace examples/b2b-escrow/baseline-v1 --strict-drift --write-reports
-pnpm evidence test --target http://127.0.0.1:8085 --workspace examples/b2b-escrow \
-  --gate dod --baseline-workspace examples/b2b-escrow/baseline-v1 --strict-drift --write-reports
-```
-
-`--baseline-workspace` 需配合 `--gate`。基线由原模型重新编译为中立验收投影，而不是拿当前集合作替代。
-
-- regression+baseline：**执行baseline全部flows**，保护旧合同，不是当前flows里“没改动”的子集。
-- DoD + baseline：执行当前新增或语义变化的 flow，按 ID 对齐，重复 ID 拒绝。指纹基于中立投影，规范化捕获引用，保留步骤、时钟、状态、断言和 Schema 验证语义；生成文件名、捕获变量名或 Schema 文档注解变更不会凭空制造增量。
-- 无baseline：只选显式regression/dod tags，不能自动推测基线。
-- filter按name substring或*? glob、重复tag要求全部命中，始终选**完整flow**保留上游捕获，不切散依赖steps。
-
-通常空筛选失败，**唯一显式空成功例外**：baseline存在的DoD、没有filter/tag、当前与基线无增量，返回selectedFlowCount0和emptyReason，表示无需增量而非后端已经跑过。不能把它统计为已执行全绿。
-
-## Pending不把红灯涂绿
-
---allow-pending只用于DoD；若断言失败但没有step execution error，也没有strict-drift发现，报告passed=false、pending=true，终端黄色/进度仍保留失败，可退出0供探索。HTTP连接/运行错误或strict drift不能豁免；regression不可用。严格CI不传该参数，因此未完成DoD真实失败。
-
-默认traffic-light适合人，--verbose保留失败详情，NO_COLOR关闭色。--json、--report markdown|junit互斥；--write-reports 将同一执行报告的 JSON/Markdown/XML 写到 .evidence/reports（名为gate或acceptance），不是为了多格式重跑SUT。退出passed/pending0，其他1。
-
-## HTTP 响应结构检查
-
-Evidence 用 AJV 2020-12 和 formats 检查**本次 HTTP 响应**，不修改 payload 或加载远端引用。默认 Schema 失败会阻断；`--detect-drift` 将漂移设为建议并列出带 RFC 6901 路径的问题，`--strict-drift` 仍阻断。Bruno 的其他业务断言不受影响。Schema 声明开放的对象不会因出现额外字段自动失败。
-
-## 契约gate与CI基线纪律
-
-diff比较最终valid OpenAPI，固定oasdiff1.38.0，level≥2 breaking；默认 Markdown，可选 JSON；破坏性变更或输入/工具错误均使 CLI 非零退出。api:setup显式准备cache，compare绝不联网下载，无tool/版本错失败闭合并保stdout/stderr。
-
-Evidence Governance先check→export --verify→从 PR base 或 push before 的 Git SHA 提取工作区基线→diff；base commit/path不存在只允许明确bootstrap策略，git show失败不能退HEAD。契约卫生成功后按 golang-gin/java-spring/python-fastapi/ts-fastify 四种独立实现矩阵，make prepare 跑各自 native tests，再跑预期红绿 conformance，随后 strict regression 和 DoD；上传 native/conformance/各 gate 的 JSON/MD/JUnit 与 backend log。这些外部实现工具链由对应 matrix job 单独安装，仓库 TypeScript 开发与 Fastify 验证仍只需 Node/pnpm。验收作业从工作区锁文件安装并查验 Bruno CLI，不使用全局 `bru`。GitLab 模板以独立 Fastify 复用严格门禁，见 `templates/ci`。
-
-## 代表测试与边界
-
-router/commands specs保护cac严格参数与cwd；export specs保护both-before-write/atomic/verify missing-stale-extra/symlinks；runner/suiteSelection保护官方执行、完整flow/基线语义/空DoD；governance/cli e2e对独立 Fastify/fault 后端验证兼容、旧回归/新DoD、pending与strict drift，不靠mock SUT推断业务成功。
-
-相关：[快速开始](../quickstart.md) · [API投影](../contracts/api-projection.md) · [交付差异](../contracts/delivery-routes-and-diff.md) · [测试地图](../testing/verification-strategy.md)
+相关：[快速开始](../quickstart.md) · [API 投影](../contracts/api-projection.md) · [契约差异](../contracts/delivery-routes-and-diff.md) · [测试地图](../testing/verification-strategy.md)

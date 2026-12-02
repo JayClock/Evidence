@@ -1,3 +1,3 @@
 # 文件
 
-- [统一 CLI 与双门禁验收工作流](cli-governance.md) - evidence 如何从 FM 模型导出 OpenAPI 与 Bruno 集合，对真实服务执行 Regression 和 DoD，并验证生成产物、响应漂移和契约兼容性。
+- [统一 CLI 与双门禁验收工作流](cli-governance.md) - 如何通过 CLI 将模型和 Story 导出为 HAL/HAL-FORMS、OpenAPI 和原生 HTTP 验收套件，并使用 Regression、DoD 与服务契约门禁。

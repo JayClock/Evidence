@@ -1,14 +1,14 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:036e5b10f2f984b3e5395c0753f9fba67b01ca596b3901ac7114a744614bff6a",
+  "pageVersion": "sha256:342d4cf06dc14def82029b4dc9f022565b54a5a098bf9d536ce61dfcef61cebe",
   "claims": [
     {
       "id": "claim_4260686904514941808ef785c7ef5562",
-      "statement": "v6 check 聚合源问题、strict/lineage、scope 完整性、摘要和 advisories；testExampleCount 是声明数量而非执行结果。",
+      "statement": "v6 报告聚合静态校验、lineage、scope、摘要和 advisories；testExampleCount 统计声明的故事步骤而非执行。",
       "evidence": [
         {
           "resource": "repo://libs/evidence-model-core/src/validation/fmCheck.ts",
-          "version": "repo-file-v1:sha256:506b801fdb331f194490609c91fbfd4ade4fbe0756b9037d24064ef7a1550791"
+          "version": "repo-file-v1:sha256:43c9c104db4031cfb17fe9d11e8472876300c607039a7bc7ea027800f44e9654"
         }
       ]
     },
@@ -18,7 +18,7 @@
       "evidence": [
         {
           "resource": "repo://libs/evidence-model-core/src/validation/fmCheck.ts",
-          "version": "repo-file-v1:sha256:506b801fdb331f194490609c91fbfd4ade4fbe0756b9037d24064ef7a1550791"
+          "version": "repo-file-v1:sha256:43c9c104db4031cfb17fe9d11e8472876300c607039a7bc7ea027800f44e9654"
         }
       ]
     },
@@ -28,7 +28,7 @@
       "evidence": [
         {
           "resource": "repo://libs/evidence-model-core/src/validation/fmCheck.ts",
-          "version": "repo-file-v1:sha256:506b801fdb331f194490609c91fbfd4ade4fbe0756b9037d24064ef7a1550791"
+          "version": "repo-file-v1:sha256:43c9c104db4031cfb17fe9d11e8472876300c607039a7bc7ea027800f44e9654"
         }
       ]
     },
@@ -38,7 +38,7 @@
       "evidence": [
         {
           "resource": "repo://libs/evidence-model-core/src/validation/scope.ts",
-          "version": "repo-file-v1:sha256:3d5028b40d543657d79de4e0942189b9da7b551a1296efea91f3c65eb9288b53"
+          "version": "repo-file-v1:sha256:6d4f56c9c91090cad7ce338013707b787e4bc7c7cc7045458e9f9235c3217f69"
         }
       ]
     },
@@ -48,7 +48,7 @@
       "evidence": [
         {
           "resource": "repo://libs/evidence-model-core/src/validation/scope.ts",
-          "version": "repo-file-v1:sha256:3d5028b40d543657d79de4e0942189b9da7b551a1296efea91f3c65eb9288b53"
+          "version": "repo-file-v1:sha256:6d4f56c9c91090cad7ce338013707b787e4bc7c7cc7045458e9f9235c3217f69"
         }
       ]
     },
@@ -58,7 +58,7 @@
       "evidence": [
         {
           "resource": "repo://libs/evidence-cel/src/transientSandbox.ts",
-          "version": "repo-file-v1:sha256:287c50b385053fb621cd879d2a3ae691db84d5533b9b3d34b3e6bbefd8796884"
+          "version": "repo-file-v1:sha256:60bc42d43fd4f962da9ec0688c978bece4a37452aa04953298c66df9794919da"
         }
       ]
     },
@@ -68,7 +68,7 @@
       "evidence": [
         {
           "resource": "repo://libs/evidence-model-core/src/validation/scope.ts",
-          "version": "repo-file-v1:sha256:3d5028b40d543657d79de4e0942189b9da7b551a1296efea91f3c65eb9288b53"
+          "version": "repo-file-v1:sha256:6d4f56c9c91090cad7ce338013707b787e4bc7c7cc7045458e9f9235c3217f69"
         }
       ]
     },
@@ -82,21 +82,21 @@
         },
         {
           "resource": "repo://apps/cli/src/router.ts",
-          "version": "repo-file-v1:sha256:19eb4c44fe7bb5c21edd795d6c14b40e914c11ed1eb0c246d4d60bb3f6a83dfe"
+          "version": "repo-file-v1:sha256:96153d8fcf95364c0946e9ed16012d854d26458a6a441c48fb63e40a81eea18b"
         }
       ]
     },
     {
       "id": "claim_3bd253f859c64a069b89082f0f31908a",
-      "statement": "Lint rules only advise: auditDomainComponentNaming reports a domain component whose label states the work instead of the actor as a ROLE_DOMAIN_NAME_NOT_ANTHROPOMORPHIC advisory with a suggested rename, carried in the report's separate advisories field for the submitted model and never affecting consistent, valid or complete.",
+      "statement": "名称与合约连通性提示列于独立 advisories，不参与 consistent、complete 或 valid 判定。",
       "evidence": [
         {
-          "resource": "repo://libs/evidence-model-core/src/validation/fmCheck.ts",
-          "version": "repo-file-v1:sha256:506b801fdb331f194490609c91fbfd4ade4fbe0756b9037d24064ef7a1550791"
+          "resource": "repo://libs/evidence-model-core/src/validation/fmCheck.ts#L71-L110",
+          "version": "repo-lines-v1:sha256:a569235abd19051ccda0b0b3aebd2f5f742c605a0082b3dc82d10dfaf65fe798:eyJzZWxlY3RlZExpbmVDb3VudCI6NDAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImE5ODZhMTc5NGMzMDEzZWY5YjUwMTM1Zjc2NWU5NWM4NDBhMzc0MjljNThiY2ViMzFhOGVkOGY4NTNlOWU0OTciLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImFhMWQxYTYzMzkwMjI5Yzc5ODM0N2U4M2EwNDA1NDQxYzk0MDAwMzUyODRhZDE2OGMxYmY2Y2RmMWQ3MGEzNzAiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjllYmRjYzJlMmRlZTNlZmM0ZGZlYzU2NTE3OWEwZGExZjIwMTI2N2RmNDk5Njg4NzMyYWE0ZTczYzA3ZDA0M2UiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjowLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUifQ"
         },
         {
-          "resource": "repo://libs/evidence-model-core/src/validation/lintRules.ts",
-          "version": "repo-file-v1:sha256:4be58aef1f73be0e15f11d601f4a3163c2c7f44cbcf42cb67f649d07e94b99d0"
+          "resource": "repo://libs/evidence-model-core/src/validation/lintRules.ts#L80-L138",
+          "version": "repo-lines-v1:sha256:70d70d49d2a52a1b776858028a39cc20477228ed8a2aab1e0b14266af6af474d:eyJzZWxlY3RlZExpbmVDb3VudCI6NTksImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQ2NmFlNTQ1MWFkNGM3NzZkYTdjNzcxOGIyNGJhNGQ0MDUwZWQyZGZkYmE5NDUyZDMwMmIyODIwMTFjMjRhZGIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjJjNzQ2ZWEyODM0MTgzOTIzYjViNGIxY2EwOThmMmM0MWE1NWMyY2NkNGVkZWRiZjMyZWM1OTQ1MWUxYWE5NzgiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImJiMWYyNjljOWU5MmY4ZTRlZmY0MGZlNzliM2E3YjFkMGQ1ODFkMDBmMzU5OTdkZGE2YWNlMDgyYmY3ZWFmOWUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjoxLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjQxMmNhMzQ1Y2NmNzViZjljMDgwNmJjZTY5NWJlOGRlODA4Yjc5OTg0MjUxYTdhNTRkMjAyY2Y2MTAxZGQ0NTEifQ"
         }
       ]
     },
@@ -106,7 +106,7 @@
       "evidence": [
         {
           "resource": "repo://libs/evidence-agent-sensors/src/sensors/sensorReport.ts",
-          "version": "repo-file-v1:sha256:cf70e77f2f70ddf2461ef059201ca979d6775854559cdff6a28b00bc65a31bc8"
+          "version": "repo-file-v1:sha256:103e8251d325df8525e5a5faa767f64f0fefffdb200a269af91c77c9c3541e4c"
         }
       ]
     },
@@ -122,19 +122,19 @@
     },
     {
       "id": "claim_0d862b3a6ec34d158415621b8ef2be5f",
-      "statement": "当前 scenarioStudio 将流程保存为实体 examples[].test；flowAggregator 产生只读故事轨迹，journey preview 只读可见前缀且不代表 HTTP 验收。",
+      "statement": "解析显式领域 Story 的轨迹供叙事或验收投影；桌面预演以故事前缀只读求值，不等于 HTTP 验收。",
       "evidence": [
         {
           "resource": "repo://libs/desktop/feature-story/src/state/journeyPreview.ts",
-          "version": "repo-file-v1:sha256:07b450b33304ec238a6a23e146a0718f6cf79dc9664a2e9546c9b7ed49eed849"
+          "version": "repo-file-v1:sha256:5b321d31f268438249bf6c361b32976e63eb35c0d45581427e297f1bcd38931a"
         },
         {
-          "resource": "repo://libs/evidence-model-core/src/scenario/scenarioStudio.ts",
-          "version": "repo-file-v1:sha256:f35845446b83e0107933bafa9627e4d9a469070081b18983470755f1a8ddaf3d"
+          "resource": "repo://libs/evidence-acceptance/src/renderDeliverables.ts",
+          "version": "repo-file-v1:sha256:99da7ddcf8152425178cb22676d131e26169023cba4026810e08dbc7a6bcb98b"
         },
         {
-          "resource": "repo://libs/evidence-model-core/src/trace/flowAggregator.ts",
-          "version": "repo-file-v1:sha256:2df335a09f2c5d56e58dfcc6a8535fc14b8db9926b7db40d8e67e01478775e8a"
+          "resource": "repo://libs/evidence-model-core/src/trace/storyResolver.ts",
+          "version": "repo-file-v1:sha256:ad2d4ae7103f71952b8e03e643105a1257d72541d46c2872d80a434af4423953"
         }
       ]
     },
@@ -148,21 +148,25 @@
         },
         {
           "resource": "repo://libs/evidence-model-core/src/validation/scope.ts",
-          "version": "repo-file-v1:sha256:3d5028b40d543657d79de4e0942189b9da7b551a1296efea91f3c65eb9288b53"
+          "version": "repo-file-v1:sha256:6d4f56c9c91090cad7ce338013707b787e4bc7c7cc7045458e9f9235c3217f69"
         },
         {
           "resource": "repo://libs/evidence-schema/src/ast/documentSemantics.ts",
-          "version": "repo-file-v1:sha256:80a9fa1390c0a955579da5dd4cab6a7156436a81226b3a7565a5782c67d47efa"
+          "version": "repo-file-v1:sha256:4e79c7e28f226abb76ae2468d2440f1a96f232ca804a18c1afa408e14e8a4c3c"
         }
       ]
     },
     {
       "id": "claim_9b1387f5de6748ad822f4572ed6f71b5",
-      "statement": "What-If 模拟读取现有履约事实、评估假设而不写补丁；实际补偿另用写工具。",
+      "statement": "What-If 从当前履约事实和故事步骤评估触发，不写补丁；确认后才走授权写入。",
       "evidence": [
         {
-          "resource": "repo://libs/evidence-tools/src/index.ts",
-          "version": "repo-file-v1:sha256:11c035328e17ef44294c1a5bd25a9e265b0641177dd1565efc0126a25af12be3"
+          "resource": "repo://apps/desktop/src/main/agentRuntime.ts#L264-L283",
+          "version": "repo-lines-v1:sha256:fa4e15dd3a38c868096bfb67d71ccc5408b9c7caebe4da92029ed10ce3724522:eyJzZWxlY3RlZExpbmVDb3VudCI6MjAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImY4NWVmNGRkN2Y1NjI4OWYwYjc4ZTAyZWExMDU5M2FkNzU4MzNiYzQ0ZjkwMjExZGVkNjliZGNjOTRlMDI2ODgiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjZiNDkyYjM4ZjliNTBjZDUyZDJhYjI1NDIyNjg3MWFlNWUyZjRjNzNjNjcyZmNjMmFiYjZjM2RmZWNlYzIyMmIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjAzNTlkZDRkNTMzNTVmMTQzNGI2ODIzOWJkYWU3Mjc0ZjkxNTJjNmJlOWUxODczNDMyOTk1MDEwYjZkZWRhOGEiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImVjNDBmNzkzMTNhY2IwZDkwNjE1MDFhYmNlYzMzODBjOGRkZTdhNjRmOTc3Y2VmMzZmMzUxZTgwMzQ0MmY0MWUifQ"
+        },
+        {
+          "resource": "repo://libs/desktop/feature-story/src/state/useStoryPlayback.ts#L375-L425",
+          "version": "repo-lines-v1:sha256:c924546fc9f4a83ff95b8e24a71e32e5107811de82ecd0625c916fa9c787faba:eyJzZWxlY3RlZExpbmVDb3VudCI6NTEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImUxMTU1YzVhNGZmNjEyZjM5YzA1M2EwNzcyYzZjYzBiN2E2YTFmMTg5ZGM1N2JlY2UzYzQyNmM1MWQ3Njc5ZTciLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijk1ZWYwMWJjMDhkYmMzYjYzZTRlNzVlYTNkMjZhNWI5NDE4OTE4NzdlMjdhZDg5MTMyOWM4NDExZDdkOGRjNGQiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjFjZWIzMTY2NzNkNWY5YjcyNjMwMzI4MGI3MGYxYmNiN2Y3YjdhZTI4NTFlNzFiZjRiZWY5MGMxNzdmMDAyYWQiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjZiZGZmYTg3MzE2N2MzM2JiMjQ3MjQxZmI5Mzk2NjQzZDBlODc1YWZmNDM1Nzc3N2JmMzNjN2E1MGZlMjk5YjYifQ"
         }
       ]
     },
@@ -172,7 +176,7 @@
       "evidence": [
         {
           "resource": "repo://apps/desktop/src/main/artifactPipeline.ts",
-          "version": "repo-file-v1:sha256:a7c3c50c909300b602a8d8dc0c624205ba7a26d2995fb61b276aebee3ab358b1"
+          "version": "repo-file-v1:sha256:2eecb21112c3e1c278d82b87a23742e5ef8bc73a4e4df9ce54fec486b784bcd8"
         },
         {
           "resource": "repo://apps/desktop/src/renderer/state/useSensorsState.ts",
@@ -183,6 +187,6 @@
   ],
   "verification": {
     "by": "openwiki/0.9.0",
-    "at": "2026-11-27T13:29:03.591Z"
+    "at": "2026-12-02T14:37:16.944Z"
   }
 }

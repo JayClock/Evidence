@@ -1,84 +1,18 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:2633365ade03e5e453b4d242b387bfd7111e6d0d3548d1f65a6ba3af8fbb404f",
+  "pageVersion": "sha256:c6ad2952673aa1064f07307d4b5bf8a7e6fe1a7464e4e6cf47929ae29ec6e6b4",
   "claims": [
     {
       "id": "claim_71a034064f924c369c99bf50d91bde55",
-      "statement": "Ingestion accepts three input kinds over the draft and compile IPC channels handled in the main process: contract and blueprint are read deterministically without calling the configured model, text prefers the model when a generator is configured, and every result names the reader (contract, blueprint, text-rules or text-model) that produced the draft.",
+      "statement": "桌面导入创建空白工作区，把原文交给普通画布会话，不再调用单独编译 IPC。",
       "evidence": [
         {
-          "resource": "repo://apps/desktop/src/main/ingestionIpc.ts",
-          "version": "repo-file-v1:sha256:817406481d561e13a072db824a7da4910ef2ee69c59560a724d4f36d4a19da82"
+          "resource": "repo://apps/desktop/src/preload/index.ts",
+          "version": "repo-file-v1:sha256:0a2db9945f65d4ae662643e4a6c9ee091f365ab64f3f53968763614528312219"
         },
         {
-          "resource": "repo://libs/desktop/contracts/src/ingestion.ts",
-          "version": "repo-file-v1:sha256:ad9f8d712b5410cbb252390c2c78b25d2bdc5ad024045f6c52d11b6d83b6cbbe"
-        },
-        {
-          "resource": "repo://libs/desktop/contracts/src/ipc.ts",
-          "version": "repo-file-v1:sha256:252cc521e2b9788c412911bc7fb15f9bd08374a47ee6b92c2ad493b14262a836"
-        }
-      ]
-    },
-    {
-      "id": "claim_de32043f34a24f13abf30ac01f2cbc18",
-      "statement": "The model ingestion reader starts a session in a fresh temporary project with noTools 'all', assembles the reply from text deltas, rethrows a recorded agent error after the turn, bounds the call with a 120 second timeout, and removes the temporary directory it created.",
-      "evidence": [
-        {
-          "resource": "repo://apps/desktop/src/main/ingestionModelReader.ts",
-          "version": "repo-file-v1:sha256:80322877f68dce209eac5074b69cc2d686ea8558cb2ae82aa36fac0958b4d96a"
-        }
-      ]
-    },
-    {
-      "id": "claim_1c1a5ca3d52e4aa88d961f0038efdab9",
-      "statement": "The ingestion prompt encodes a seven-step reading discipline — split the document into business, domain and legal clauses, find the contract, split the pre-contract context, pair request spans with confirmation instants, read a breach as a new fulfillment pair, separate the thing into the domain context, and extract computed values as calculator or checker things — plus hard constraints against inventing facts, missing provenance, rewriting a legal clause into an obligation, more than two contract roles, using a span as a confirmation, and any output other than JSON.",
-      "evidence": [
-        {
-          "resource": "repo://libs/evidence-agent/src/prompts/ingestion.ts",
-          "version": "repo-file-v1:sha256:4b3a62a34cd65fdc9d9705b8cc52f26cee8fbaa9244d138f395e52e79c330d9e"
-        }
-      ]
-    },
-    {
-      "id": "claim_40d3015713f445599528f6d9d6f3ee8f",
-      "statement": "When the configured model returns an unreadable reply or its call throws, readDraft falls back to the local text-rules reader, labels the result reader 'text-rules', and prepends an issue explaining the fallback instead of returning an empty draft.",
-      "evidence": [
-        {
-          "resource": "repo://apps/desktop/src/main/ingestionIpc.ts",
-          "version": "repo-file-v1:sha256:817406481d561e13a072db824a7da4910ef2ee69c59560a724d4f36d4a19da82"
-        }
-      ]
-    },
-    {
-      "id": "claim_1712e5e04880440c8feb99da7165e8e2",
-      "statement": "A model reply is repaired when JSON arrives in a code fence or prose, when a collection is missing, when short evidence kind names are used, when an evidence kind is unrecognised (kept as other_evidence) or when a domainRole is outside the vocabulary (dropped), and each of those repairs is reported; a reply with no JSON, unparseable JSON or a collection whose items lack ids is refused with an error instead.",
-      "evidence": [
-        {
-          "resource": "repo://libs/evidence-ingestion/src/readDraftJson.ts",
-          "version": "repo-file-v1:sha256:e92f5f661d61108efdd5ac9f550c6a8a8f27694a19e6162b0d5bb56be75ab2cc"
-        },
-        {
-          "resource": "repo://libs/evidence-ingestion/src/textExtractor.spec.ts",
-          "version": "repo-file-v1:sha256:1d9c1f2134f519c2e150863742515ff242e5c44fe45a2bf183e4f36c5c5cfb56"
-        }
-      ]
-    },
-    {
-      "id": "claim_c2cf79d186e24ba496230632028ef2b3",
-      "statement": "The blueprint reader accepts Markdown or CSV tables with stage, activity, evidence, kind, party, thing and system columns matched by alias containment, infers evidence kind and contract side from names, keeps duplicate document names as separate evidences, and reports an unconfirmed request instead of inventing a partner.",
-      "evidence": [
-        {
-          "resource": "repo://libs/evidence-ingestion/src/blueprintParser.spec.ts",
-          "version": "repo-file-v1:sha256:3736aa2c20542819b0e4dd73bcea97d8cbae4664906e53a3f0983dd8b6968118"
-        },
-        {
-          "resource": "repo://libs/evidence-ingestion/src/blueprintParser.ts",
-          "version": "repo-file-v1:sha256:f51582262c1c06f84f9b599c07fcc2fb375aca27f6c673d07522927b2005d5d6"
-        },
-        {
-          "resource": "repo://libs/evidence-ingestion/src/draftAssembly.ts",
-          "version": "repo-file-v1:sha256:0757dfe7d670e4518566a196bb64accf63e71f81bcdf3accaa5fe8bbcbda4d76"
+          "resource": "repo://libs/desktop/feature-ingestion/src/IngestDraftModal.tsx#L75-L123",
+          "version": "repo-lines-v1:sha256:31ac1a18cda95c6ce8236f52683410d1aec4e492edcf0ea38c421f6cf2a7ca5d:eyJzZWxlY3RlZExpbmVDb3VudCI6NDksImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImQ1YjY3ZWU4ZTcwNTczNGQ4ZGY0YTQ5OTU3MzA1YmViZTYyOWQ2OGY4OTNkZjgzMTIxZGQ2YjNmYWYyNDIxMjciLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjM1OWYyOWM4MzM1MWE5YTlhZDU0ZTFlMzY4OTJkZTMxNmU0ZWYwNjlkZDI1MTNhMzE0ZGI0NTMyMTMxNzFlNDQiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImIyNzBkYTAyZmQzNjI0OTI2NTgxNDUwZmUzNmM3ZWVhMmI5MDEwYjE4MDBiMmQ3ZDczZGYxODRjOWE0YzI1OTMifQ"
         }
       ]
     },
@@ -88,189 +22,113 @@
       "evidence": [
         {
           "resource": "repo://libs/evidence-ingestion/src/compileDraft.ts",
-          "version": "repo-file-v1:sha256:bc2840f9a86d09dd17f75be52c0de5d582c6e3b3210af93e2e07a27bcca04a5a"
+          "version": "repo-file-v1:sha256:806c72f11877572ea641b44135d1e7cfdd0d02711539ea40579c165e69fa844a"
         },
         {
           "resource": "repo://libs/evidence-ingestion/src/draftSupport.ts",
-          "version": "repo-file-v1:sha256:480e22d84e2997abee00ee59c0d75821b1f93a4a5bae55f93bab78e7dc060f8e"
-        }
-      ]
-    },
-    {
-      "id": "claim_058b7492097648948a7e3ce57cef57ae",
-      "statement": "编译仅为可写且同合约内的请求与确认生成完成规则；需要有效引用及请求起止、确认时标，否则跳过并报告。",
-      "evidence": [
-        {
-          "resource": "repo://libs/evidence-ingestion/src/compileDraft.ts",
-          "version": "repo-file-v1:sha256:bc2840f9a86d09dd17f75be52c0de5d582c6e3b3210af93e2e07a27bcca04a5a"
+          "version": "repo-file-v1:sha256:8f3d8608378abc9ef42c02aff9b04ee69de0b938504a5357bbc51862f62be0f5"
         }
       ]
     },
     {
       "id": "claim_63f3d9d4c63a48cd878f435fe5b53179",
-      "statement": "编译采用用户填写的名称，拒绝零实体；成功通过 project store 写入，返回诊断与草稿布局，并打开 editor。",
+      "statement": "初始原文在新窗口一次性交付；画布在就绪后起草，已有对象则保留草稿待人核对。",
       "evidence": [
         {
-          "resource": "repo://apps/desktop/src/main/ingestionIpc.ts",
-          "version": "repo-file-v1:sha256:817406481d561e13a072db824a7da4910ef2ee69c59560a724d4f36d4a19da82"
+          "resource": "repo://apps/desktop/src/main/windows.ts#L62-L116",
+          "version": "repo-lines-v1:sha256:8f74a80ee591228816d29d494258c4db8df279a99067862532da7f4bb42c03ab:eyJzZWxlY3RlZExpbmVDb3VudCI6NTUsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImRkNzgxMjg1ZTNiNzdjYmJkOTcyZWM5ZjZlYWVlMTI0NTk4MTAzZWQwNGRjZjY1N2MyZjk1NmRjNDJkNjgzN2QiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImRkNzg1ZGIzMTlhZDQ3Njk0MTMwMjY1NmY0N2EzNzFkNWM3MThlNzI2NzUzZDBkYjIxN2EyZDY2ODg5NmI5ZTUiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjcyYWU0YjhlYzQ0ZmU0Y2I1YjdmNWFlN2I3ZTc4YzQ3NjNlNjA5ZGY0NDY4N2Y0YWUyMWZjZWM0OTFmNTBiYWUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImEyNmRjY2YwMWY3NGRlODAxYTllYjMyZmUxMWY3MGQ5Y2E3YmZkOTA0Mzg3NzBjNjg0Nzc5MzdiNjhkMWY1NjIifQ"
+        },
+        {
+          "resource": "repo://apps/desktop/src/renderer/screens/editor/useEditorModeling.ts#L278-L310",
+          "version": "repo-lines-v1:sha256:1213ed426d48874805c01a2af4f54131fd9d4b99ab5b1b240fec8ebc763d48a8:eyJzZWxlY3RlZExpbmVDb3VudCI6MzMsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjNiODJkZjcwZTg5ZTYxNTAwNzlmYWJkZjJhMmQzNTkxNTQ3NDZhZjg5NDVhYTRhMWRjYjg1ZjNkYjliZjk0ZjMiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImYwZWY2MTQ1ZTYxZjkyMWMxZjkwOTI4M2ZiODc3YTM4YzljNWMxMDVlYWVkMjY4NTQ4N2FjYzk1NmIwZGJhNzciLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImIwNGJkZThmMDEwNTZkODU4N2RlOGNlNWExNzEyNjZiNjJiNjhmZjc2ZTdlNmU2OTdlZjNlYWY4NDk5YjY4NzYiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjkxNGY3NjBkMjVlZTk2ZjFmODAzNmVmODRkZTBmYjA1NGUzNmE5ZmJjNGU2NjM2NDA3ZDg5ZDk0NzE0NDkwNGIifQ"
         }
       ]
     },
     {
       "id": "claim_ea3f7f9f9d534616ae7ececd7e456dc7",
-      "statement": "只有主进程提交的实际变更经重放才能形成 review，记录 op/rationale、contexts/entities diff 和无 ghost overlay。",
+      "statement": "实际已提交的补丁经重放纳入待审轮；审查对比实体、关系、上下文，并投影撤除位置。",
       "evidence": [
         {
-          "resource": "repo://apps/desktop/src/main/agentRuntime.ts",
-          "version": "repo-file-v1:sha256:a074724b42fb59b6a96a3beec91c705711065f4a49828fde42fe5af161a0e5dc"
-        },
-        {
           "resource": "repo://apps/desktop/src/renderer/state/useLiveModelBridge.ts",
-          "version": "repo-file-v1:sha256:eb3397acf8f3508aeea5928a1479cbe43c5be57d0069dccb01b246f6e5268dc0"
+          "version": "repo-file-v1:sha256:e49cb883cc1ae68da29d4452f25d4828d2b11bfaf0c09105fc0ac557715a724a"
         },
         {
           "resource": "repo://libs/desktop/feature-agent/src/state/usePatchReview.ts",
-          "version": "repo-file-v1:sha256:d1aeb89ea4e4c8e3875acaf73e540a45b7a7334f204fffcdbc577303cce7bbbd"
+          "version": "repo-file-v1:sha256:2461bd2496d3e5f8a903c96de3a4188b7078ebcaaeb17cc12fd7e28c0ac6d734"
         }
       ]
     },
     {
       "id": "claim_051c0489925e47079159ce52509a374c",
-      "statement": "Revert calls session.undo only while the on-screen document is still identical to the patched document; after a later edit or patch the review closes without undoing, the revert button is not rendered, and the card tells the modeler to use the normal undo history, while accept always clears the review without touching the model.",
+      "statement": "保留和撤回要求当前文档仍是待审 after；保留登记历史，撤回恢复 before。",
       "evidence": [
         {
-          "resource": "repo://libs/desktop/feature-agent/src/components/agent/InlinePatchCard.tsx",
-          "version": "repo-file-v1:sha256:d8ecffd4a7b24db69788e38884192dd2200c801971a82ce90022758873fb2897"
+          "resource": "repo://libs/desktop/feature-agent/src/state/usePatchReview.ts",
+          "version": "repo-file-v1:sha256:2461bd2496d3e5f8a903c96de3a4188b7078ebcaaeb17cc12fd7e28c0ac6d734"
         },
         {
-          "resource": "repo://libs/desktop/feature-agent/src/state/usePatchReview.ts",
-          "version": "repo-file-v1:sha256:d1aeb89ea4e4c8e3875acaf73e540a45b7a7334f204fffcdbc577303cce7bbbd"
+          "resource": "repo://libs/evidence-model-core/src/session/createModelSession.ts#L261-L302",
+          "version": "repo-lines-v1:sha256:bfb9024cab54bfd9ff700baa6f49ab55fc4f5a9d8d15a8c48efa4a995595fd55:eyJzZWxlY3RlZExpbmVDb3VudCI6NDIsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjhmM2EzM2QzY2U2M2ZiODhmYWEyNDI2ZDU3ZWQzM2E4MDE3MTk0NjMzZjExOTM3YTQ2NjlmNjA4NmYzZjgzNmIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjkzM2ZkY2IxM2M0YzE3ODJlYTIwOTIwNjkyY2U0YjJiZGU0M2M0OThjODdkNjY2M2Y5MmQ4NzA3ZWFkOTc1ZjMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImEzOTNlYWM0MDRjOGYwM2Y2OTJmMjQyZmU5OGVmZjU1N2JkZjkxZTgzMTQ4ZjE4ZjM2ZTU1YmVjMzlmNTFlMTEiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjM2OTZhYjgxMzJjMTY2NzQ0MWI4MzU0MTU5ZTk1ODk0YjZjNTY5ZTM0NzAzYWUwN2JiNWZlMmVmYWE5NmMzYTcifQ"
         }
       ]
     },
     {
       "id": "claim_ad5d2f544faf4ed8ac3ea016f7d0fbbb",
-      "statement": "测试覆盖编译/传递 drops、patch overlay、保留、最新撤销、后续编辑保护及 Escape。",
+      "statement": "示例测试覆盖导入取消与重试、审查差异、补丁历史及权限优先级。",
       "evidence": [
         {
           "resource": "repo://apps/desktop/src/renderer/screens/EditorScreen.spec.tsx",
-          "version": "repo-file-v1:sha256:1ad0dde17ee386f308f4246f45554820a2dad8206f0f3b7fda526ebc2a1d9cd5"
+          "version": "repo-file-v1:sha256:70aed92f225e8f9ac7b64b820577825d77f8675b42b2fb3a96a740c1e4f92b45"
         },
         {
           "resource": "repo://libs/desktop/feature-agent/src/state/usePatchReview.spec.tsx",
-          "version": "repo-file-v1:sha256:7cfba9509d5de386016da530c064dabf45fca5d88cbdb57d724d29b640eeddec"
+          "version": "repo-file-v1:sha256:c2e837a7ff6e2a02a6d5ced7d8459c911dcaa64aeab8398076f749e8bcd38d59"
         },
         {
-          "resource": "repo://libs/evidence-ingestion/src/compileDraft.spec.ts",
-          "version": "repo-file-v1:sha256:11c344f202f6ba3f3e3b6403480ce934e8f41431f42d06fbe09809043b53ae90"
-        }
-      ]
-    },
-    {
-      "id": "claim_32f11a646cdd4f5292b01b3f8a0c3677",
-      "statement": "Contract annotation files each sentence into exactly one bucket in a fixed order — risk allocation and procedure first, then a business action verb, then a computation — and reports rather than resolves an unclassifiable clause or a clause that is both procedural and obligatory.",
-      "evidence": [
-        {
-          "resource": "repo://libs/evidence-ingestion/src/contractAnnotator.spec.ts",
-          "version": "repo-file-v1:sha256:1d888c2982f1989af56805149f2c0249de5328293b2c2d3642f073cf29877dc1"
-        },
-        {
-          "resource": "repo://libs/evidence-ingestion/src/contractAnnotator.ts",
-          "version": "repo-file-v1:sha256:8be64b599b89346c22a3e73de5eb28087b64490b9e6fd44a77f09d9ff276bd43"
-        }
-      ]
-    },
-    {
-      "id": "claim_374d07a329e04b008eb3809caaf3d87f",
-      "statement": "The contract reader feeds only the business clauses to the offline row reader, turns computing clauses into calculator or checker things rooted in a domain context it writes itself, deduplicates them by label so one noun yields one component, keeps each clause as the component's provenance, and reports a formula it cannot name instead of inventing a calculator.",
-      "evidence": [
-        {
-          "resource": "repo://libs/evidence-ingestion/src/contractReader.spec.ts",
-          "version": "repo-file-v1:sha256:d4756280d31d5f70baab52c5f27403f39fac3ddce45e368d496418a041e8c97b"
-        },
-        {
-          "resource": "repo://libs/evidence-ingestion/src/contractReader.ts",
-          "version": "repo-file-v1:sha256:396ae6c4600f7cc9421e50cf84808bde655cae8139b6b8042ce9ea72491f318a"
-        }
-      ]
-    },
-    {
-      "id": "claim_06ccfeb6e8394f538c3a4e8375049a0f",
-      "statement": "IngestionDraft is the single half-way shape every reader writes — a manifest name, a source and eight arrays of elements with provisional ids and optional provenance — and isIngestionDraftShape guards only those containers and ids so a draft with a wrong optional field still reaches the review panel.",
-      "evidence": [
-        {
-          "resource": "repo://libs/evidence-schema/src/ingestion/draft.ts",
-          "version": "repo-file-v1:sha256:ddf5f7126d2983727279d3f4f00de3aa500f0bdaea492b8f854f9eb7a8ee85b7"
-        }
-      ]
-    },
-    {
-      "id": "claim_42c5e699ba9d4d16826b1993c5024044",
-      "statement": "摄取审阅展示 reader、实体及履约对计数、缺口和条款，可改 label/kind 或移除凭证；选择目标并提交之前不写模型。",
-      "evidence": [
-        {
-          "resource": "repo://libs/desktop/feature-ingestion/src/DraftReviewPanel.tsx",
-          "version": "repo-file-v1:sha256:157a3f31416f29d17951efe3208776a672d11b126e98917d3e3be3d5a18eb057"
+          "resource": "repo://libs/desktop/feature-ingestion/src/IngestDraftModal.spec.tsx",
+          "version": "repo-file-v1:sha256:5c9048ccb7cc6fde46bcee639aa9139891c31c1cdcdd6a5e2ade8ae492d1ddfc"
         }
       ]
     },
     {
       "id": "claim_50f141481470424fbd4ba8529a125b4a",
-      "statement": "renderer 合并已提交事务推送和 prompt 回执，去重并按 revision 重放，通过 applyCommittedPatch 并入人类编辑的撤销历史。",
+      "statement": "renderer 合并广播和 prompt 回执，按 revision 重放 applyCommittedTransaction，按轮暂存。",
       "evidence": [
         {
           "resource": "repo://apps/desktop/src/renderer/state/useLiveModelBridge.ts",
-          "version": "repo-file-v1:sha256:eb3397acf8f3508aeea5928a1479cbe43c5be57d0069dccb01b246f6e5268dc0"
+          "version": "repo-file-v1:sha256:e49cb883cc1ae68da29d4452f25d4828d2b11bfaf0c09105fc0ac557715a724a"
         },
         {
-          "resource": "repo://libs/evidence-model-core/src/session/createModelSession.ts",
-          "version": "repo-file-v1:sha256:824d920d74f771213dfdc78830c6aca2853b5fabed62fec94a2c67e8efe0a5f1"
+          "resource": "repo://libs/evidence-model-core/src/session/createModelSession.ts#L261-L273",
+          "version": "repo-lines-v1:sha256:dd01831f36e6817bb76ed55b2d72d4731170487e71c58a466d2a6f7a365719b3:eyJzZWxlY3RlZExpbmVDb3VudCI6MTMsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjhmM2EzM2QzY2U2M2ZiODhmYWEyNDI2ZDU3ZWQzM2E4MDE3MTk0NjMzZjExOTM3YTQ2NjlmNjA4NmYzZjgzNmIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjdhZmQyNGY5YTAxMDhlZWQ1NmFlOGZhZmZlYjdlZDY1ZjhhOTZjZWYwMzU5N2YxMDc0MDFlYjgxY2U3YjNiOGIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImEzOTNlYWM0MDRjOGYwM2Y2OTJmMjQyZmU5OGVmZjU1N2JkZjkxZTgzMTQ4ZjE4ZjM2ZTU1YmVjMzlmNTFlMTEiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjE0ZjNjOTAwODQ4ZjZlMjg0Nzk5MzBlMWFlNjJmZmQ3NTUwNjA1ZWZlN2NjNzNmMjkwMTg5MjZlMzVlMDYwZjQifQ"
         }
       ]
     },
     {
       "id": "claim_67ac2cf3a26c41b6b7678dca377b1d80",
-      "statement": "undo 应用 Immer inverse patches；review 只在当前与 after 同引用时 undo，否则保留后续工作只关闭。",
+      "statement": "撤回审查恢复轮前文档，不是先做普通 undo；普通历史不处理仍 pending 的轮。",
       "evidence": [
         {
-          "resource": "repo://libs/desktop/feature-agent/src/state/usePatchReview.ts",
-          "version": "repo-file-v1:sha256:d1aeb89ea4e4c8e3875acaf73e540a45b7a7334f204fffcdbc577303cce7bbbd"
+          "resource": "repo://libs/evidence-model-core/src/session/createModelSession.ts#L218-L234",
+          "version": "repo-lines-v1:sha256:7b9630844d78a51434c918da3cded95eb435eac555c708cd33d49ade10d8f019:eyJzZWxlY3RlZExpbmVDb3VudCI6MTcsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAwOTQ4MzBmN2M2YWMwZGQyYzFjZDYwZWJlY2EyYTJiNmY5YmMzNGUzZmQ0NzUxNTMzOGZkYmM0YjQ0OWEzM2UiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQ4OTNmNDBlMzc4MWViODk2YzgyZDA0NmEwODA2N2ExMWUzNWNkZjJmMWRmYWYyNmZlYTkwYjhkYjY2NzY0MTMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImZkOWQyMjE1MjViMjc5MWM5NmY1M2ZhZjMwYTVkOTM5NGE5ZWJjNzNkNTI4NzBjYTEzODk5NThkMTA2MTU4Y2YiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImZhYzk1MmQyZDg2NTI3NzNjMGMwMzg0YTgwNDZjODBmZTVmZDczZWY4NjYzNGQ0M2Y1ZDM4MDhmNTE0YWZiNjIifQ"
         },
         {
-          "resource": "repo://libs/evidence-model-core/src/session/createModelSession.ts",
-          "version": "repo-file-v1:sha256:824d920d74f771213dfdc78830c6aca2853b5fabed62fec94a2c67e8efe0a5f1"
+          "resource": "repo://libs/evidence-model-core/src/session/createModelSession.ts#L272-L305",
+          "version": "repo-lines-v1:sha256:366f1eda2db5ea7845fade5c32b630ac7f787dfb719e58618838424f087e5106:eyJzZWxlY3RlZExpbmVDb3VudCI6MzQsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImJjZjI5MTJmMzhlZmUxYWM0ZmNkMWU5NmE0YzMwNmQzNzA1YjJjZjU3NmU2NzBhOTBhNTMyOGMzZTU3ZDFhYTUiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjYxYWMyODc3OTM0MjEyMDA0ZDNlOGU2MjAzZTdlYTcxMWUzY2UxNDJlMDRhNDBkNGYwZDJkYThlNDBiMDY2ZjkiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjU1NDczY2E1NTI0OWI4NzgzYjRmMzJmZGY3MjI3MzVmMDVmY2Y2NzA5NDE1NWEyYTk3YmFkN2VlMTQzOTE1NTQiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjZhMzAzMjM1YTNlNzcxMThjYzY0NGZkNmZkMmNiMzIwZjczNWFhMWFlMzlmZGYxMjAzNzg3ODA4ZmFkMDIwNzYifQ"
         }
       ]
     },
     {
       "id": "claim_f0985afd2f9b4bfbbcacb9003b89377d",
-      "statement": "仅存在 pending review 时由 editor shortcut 接管 Escape/Mod+Enter；Escape 的回退先于普通 typing guard，接受不修改模型。",
+      "statement": "存在权限请求时禁用建模审查快捷键；未运行且存在未锁定的待审轮时可保留或撤回。",
       "evidence": [
         {
-          "resource": "repo://apps/desktop/src/renderer/screens/EditorScreen.tsx",
-          "version": "repo-file-v1:sha256:cbd74a7c505e3a389f0a9ab70ed72c729d197c03ded6309a36fb95bb4ca1ac1f"
+          "resource": "repo://apps/desktop/src/renderer/screens/editor/useEditorModeling.ts#L111-L132",
+          "version": "repo-lines-v1:sha256:263a57a7f177672a7758211472d3eebba5292142d57d4ed00abea57055c18161:eyJzZWxlY3RlZExpbmVDb3VudCI6MjIsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjljOTAyZWYxMWEwYjAwZGI3NzQ5ZWZjNGJiMDQ5ZTkzOTIyYjFiMWJjMzg4ODQ4ZTI0ZGNiZjE4ZjVkZjZiOTYiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjY3YjI1MDgxMmMxOTQwNzExMjJmMTU0MDUyY2E5MzQ1NDM5Y2Q3MWQzNGE0MTU5ZmE5MmI2MzZmOTEwYjZiYmQiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjdhY2M4OWZlMmQ3YWE2ZDkxZDA1MjBmOTVmYjA4NTgxYTFlYjUzYjM3YzJiZmU2MzZkNzBiMTc3MDU5MWNhYzIifQ"
         },
         {
-          "resource": "repo://apps/desktop/src/renderer/state/useEditorShortcuts.ts",
-          "version": "repo-file-v1:sha256:958bfac8b5e6b443528b7dfae0e19e364aaea17582af8383724d9f276dbcc600"
-        }
-      ]
-    },
-    {
-      "id": "claim_0e2d724226744df8bb04eda2a33ec71a",
-      "statement": "协议 reader 保存 sourceDocument 全文与条款字符范围；对象仅在唯一精确匹配时关联 clauseIndex/provenance，编译器将文档持久化为 manifest.sourceDocument、元素来源持久化为 entity.sourceSnippet。",
-      "evidence": [
-        {
-          "resource": "repo://libs/evidence-ingestion/src/compileDraft.ts",
-          "version": "repo-file-v1:sha256:bc2840f9a86d09dd17f75be52c0de5d582c6e3b3210af93e2e07a27bcca04a5a"
-        },
-        {
-          "resource": "repo://libs/evidence-ingestion/src/contractAnnotator.ts",
-          "version": "repo-file-v1:sha256:8be64b599b89346c22a3e73de5eb28087b64490b9e6fd44a77f09d9ff276bd43"
-        },
-        {
-          "resource": "repo://libs/evidence-ingestion/src/contractReader.ts",
-          "version": "repo-file-v1:sha256:396ae6c4600f7cc9421e50cf84808bde655cae8139b6b8042ce9ea72491f318a"
+          "resource": "repo://apps/desktop/src/renderer/screens/editor/useEditorModeling.ts#L316-L353",
+          "version": "repo-lines-v1:sha256:44c58927c9168d362111c092e3ad6098b161b9512a7766809ac591f83c8f1421:eyJzZWxlY3RlZExpbmVDb3VudCI6MzgsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjE3ZTkzYTBkNmMzNzE1NGM2OGExMjJiYjkyM2I1NGY2NmVlNWNiODM0NDliOWViNGIyZDQxMjg4MGJiY2NjMjAiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjNmYjg3ZmI3YTdmZDBmNzJiOGFiOGZlZjg3MDIyYWNjMDJiOTU4ZDllZDczZWJmYzZiNDkzYWVhYWFlZDNkMTUiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImFhOTlmNmJjODY1ZGU5MTVlNGQ3OThiMjVhNjJiNWFmYmQxMzJlNzE3NmY5MzYxZmYxOGJlZmZlNjhmMTMxMzEiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjM0YTc2MDI3ZDY4ZTM2ZDRiYTczYmE0ZTJkNzRjNTczMjJjMTQwMWZjZTg0NzNhOWJjMWUxZWEyNmI3ZmQ2NjAifQ"
         }
       ]
     },
@@ -280,13 +138,13 @@
       "evidence": [
         {
           "resource": "repo://libs/desktop/feature-ingestion/src/IngestDraftModal.tsx",
-          "version": "repo-file-v1:sha256:61ed460ca679fc45faa5152e3b8b8abdd063f11a6a0d121573590b311f27f673"
+          "version": "repo-file-v1:sha256:557614fc164fadbfc2a0c7837fd3bd59dc26891ef28270dbc1426f5d69f75a48"
         }
       ]
     }
   ],
   "verification": {
     "by": "openwiki/0.9.0",
-    "at": "2026-11-27T13:29:03.591Z"
+    "at": "2026-12-02T14:37:16.944Z"
   }
 }

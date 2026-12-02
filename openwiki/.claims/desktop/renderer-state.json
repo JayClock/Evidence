@@ -1,38 +1,42 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:5d9258f969cc1b22734198932369ba6386067c01d48c3dba070fc45f39b365ed",
+  "pageVersion": "sha256:252ad8fb60bc71b45085c447115328e566d2dce9beef435db4dbcadc1eaf40bb",
   "claims": [
     {
       "id": "claim_5bc15eddd9434496a5f9aae91810a602",
-      "statement": "editor 每窗一个 ModelSession，事件同步取快照但 layout 独立 async ELK，旧 graph/mode 结果不发布，新输入 pending 返回空布局，失败显 layoutError。",
+      "statement": "每窗一个 ModelSession；useGraphLayout 基于 graph/viewMode 缓存同步几何，失败返回空布局和错误。",
       "evidence": [
         {
+          "resource": "repo://apps/desktop/src/renderer/screens/EditorScreen.tsx#L63-L103",
+          "version": "repo-lines-v1:sha256:29dd712abccb5edd51db1f4e4e99407eac17a6ff3d35f4c2b9a23bdc2aa33797:eyJzZWxlY3RlZExpbmVDb3VudCI6NDEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjBjZWU5ZTVlZTcxNGFkZDg4MDk0NWQ0YmYyMzAxNzI5ZjNjNWY3MGIwMzljMDNiYTE2OTJhYzZiYTk5OGVmZGEiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImNiMWI2N2Q0Yjg1MjQzZGRlZTY3OWJhYTZjNThmNjI5OTdlYzE0ZjA2MTUwNTZmZTVhZjFlZDNjMzIyODdiOGEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjYwZDc1YWNhNzkyMzUzNzBlOTY4OThkNGMyY2UxYzgwNzRhOTI5MDdkYTVkODZmN2RhYzQ2ZDQ2YzMyNzBkYjQiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjZmMGJkYjA5YzhmYjgyZGQ4OTk2Y2JiOGMzMWVhYzc5MGExZDUzOTQxNmJkOThmYTEzMDBmNjE1MDZlY2EyYjUifQ"
+        },
+        {
           "resource": "repo://apps/desktop/src/renderer/state/useEditorSession.ts",
-          "version": "repo-file-v1:sha256:d7c29147764ee409a89a91c044ba4ab13a0dfdb207f22370253cb88197178e28"
+          "version": "repo-file-v1:sha256:df4980ccf817df87bfe9129071ad27a44180e7def5907014cb67b044b8b691e5"
         },
         {
           "resource": "repo://apps/desktop/src/renderer/state/useGraphLayout.ts",
-          "version": "repo-file-v1:sha256:fdae7258d2473e485c73be276cfeb01bd522975e69948497752deda535adc18e"
+          "version": "repo-file-v1:sha256:4f983e48bc502fb508ee7936a78cf6af3c1d6f302c04da237f559f6e87be71fa"
         }
       ]
     },
     {
       "id": "claim_03f30b4d9b7447d4b67ef0c6933bae79",
-      "statement": "The session subscription is registered in a `useLayoutEffect`, so it exists before paint and before an incoming agent patch or MCP call can dispatch, and the same effect subscribes to `projects.onChanged` to record an external-change mark instead of replacing the canvas.",
+      "statement": "layout effect 在绘制之前订阅 session 与该版本的持久化状态，清理时取消订阅。",
       "evidence": [
         {
-          "resource": "repo://apps/desktop/src/renderer/state/useEditorSession.ts",
-          "version": "repo-file-v1:sha256:d7c29147764ee409a89a91c044ba4ab13a0dfdb207f22370253cb88197178e28"
+          "resource": "repo://apps/desktop/src/renderer/state/useEditorSession.ts#L89-L137",
+          "version": "repo-lines-v1:sha256:8eb2bf62939ac01288e03fd0f4089964be2d22a742932fa4f3ef8a9ab83696ac:eyJzZWxlY3RlZExpbmVDb3VudCI6NDksImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImQ0NjU0MjAzODVkYTAzZGZhYWEzNzUwZTliZjUzMDhhOTkyYjNlNWM0NDQ4ZjM1ZGZhZTg1NWExMTkwN2M3NjQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjU5ZjBhN2ZlZTMzMzIwOGU1ZmFiZTU1OWIyNzk3NzQ1MTc4M2FhYTcyYjA1ZjhhYTY4MmZjNmUzNDQ0NzYzZDMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImJkNzBkMjZjZTkwZmI0NWRhODRlMzQwYmMwMDE2M2JjNjZjZjQ2NTc1ZGY4NzFmNzNiNTY0MTk5YzY1OGI4NTAiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjZkZDRkM2U1ZGU5ZDgxNjhiZmMzOThhNTUyZTQzZWQyNmQ4NTAyMWEyYzkwYzlhMzQ2M2UyOGE3NWNhNzYwODgifQ"
         }
       ]
     },
     {
       "id": "claim_2295b69ab1a6404c85cff48a12c4f94b",
-      "statement": "save 成功且期间未编辑才清 dirty；显式 reload 重置历史；reloadFromDiskIfClean 读前后均检查无编辑，并在内容相等时保留历史。",
+      "statement": "待审或锁定时不重载；明确重载请求 discard-pending，并跳过内容相同的文档替换。",
       "evidence": [
         {
-          "resource": "repo://apps/desktop/src/renderer/state/useEditorSession.ts",
-          "version": "repo-file-v1:sha256:d7c29147764ee409a89a91c044ba4ab13a0dfdb207f22370253cb88197178e28"
+          "resource": "repo://apps/desktop/src/renderer/state/useEditorSession.ts#L139-L200",
+          "version": "repo-lines-v1:sha256:a56919d3ab3389e386e429670aa0521688aa3dbd5bc2801deb31174453dc47f3:eyJzZWxlY3RlZExpbmVDb3VudCI6NjIsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjU2N2FhODk0ZGQ0YzU2ZjI1MmYzMTFlODMyMjgxZmY5MjI1MjFlZjIxNmI4MzAwZWZiOWM0MTU0YmVkMWQ3Y2IiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjFiMjE5NjlmODdkODlhYjgzOTMwNTMyNjQzYzdmMmY3YWE0YjgzZDE3YmQyZDE5NTAzMDdmOWVjNWYxMWJlZGEiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjgyZTRiZjI0MTVhNDEzODZlOGIwNjIyNDM4YjlkNGMxZDJmMzljZmZkZWFkODhiZThjMmE5MWY1NmRkZmRlNTgifQ"
         }
       ]
     },
@@ -42,11 +46,11 @@
       "evidence": [
         {
           "resource": "repo://apps/desktop/src/renderer/screens/EditorScreen.tsx",
-          "version": "repo-file-v1:sha256:cbd74a7c505e3a389f0a9ab70ed72c729d197c03ded6309a36fb95bb4ca1ac1f"
+          "version": "repo-file-v1:sha256:09c522f2fca32eb3a91514673cb6030bcd258c4bf183e2ad490c017aaddf5d7b"
         },
         {
           "resource": "repo://libs/desktop/contracts/src/delivery.ts",
-          "version": "repo-file-v1:sha256:2832a58f7d3a4726490d0adb6f47551a5cae1ba1212e71220b38ccac097be879"
+          "version": "repo-file-v1:sha256:a5edf1120ded2b28d8f82ba50041455cb2fbd76eb8fc9b093d6c9f38e57d0ff5"
         }
       ]
     },
@@ -56,67 +60,79 @@
       "evidence": [
         {
           "resource": "repo://apps/desktop/src/renderer/state/useLiveModelBridge.ts",
-          "version": "repo-file-v1:sha256:eb3397acf8f3508aeea5928a1479cbe43c5be57d0069dccb01b246f6e5268dc0"
+          "version": "repo-file-v1:sha256:e49cb883cc1ae68da29d4452f25d4828d2b11bfaf0c09105fc0ac557715a724a"
         }
       ]
     },
     {
       "id": "claim_85d7f6b6ec8e4f8a9b19481a9f50f58e",
-      "statement": "主进程以最新 live 镜像供工具与传感器读取，拒绝旧 revision，新 revision 清理缓存并重启 debounce。",
+      "statement": "主进程以最新镜像供工具和传感器使用，拒绝其他项目、忽略旧版本，新版本清缓存。",
       "evidence": [
         {
-          "resource": "repo://apps/desktop/src/main/agentRuntime.ts",
-          "version": "repo-file-v1:sha256:a074724b42fb59b6a96a3beec91c705711065f4a49828fde42fe5af161a0e5dc"
+          "resource": "repo://apps/desktop/src/main/agentRuntime.ts#L403-L480",
+          "version": "repo-lines-v1:sha256:06b1ddd95ee350b7366d8d0ea43c13518838a06dd38d810e464ad2371ae6bbf4:eyJzZWxlY3RlZExpbmVDb3VudCI6NzgsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjMxNmQzZWJlZWMxY2ZjZDdkZGNlYjRjMTA1NTRkZDg3NWYwZWU4NDZiZTdjNWRlZDliNDc4MDQ5YTQ4NmJjYzAiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImI5ZTdmNzRhMjk5NzM0MGI1NmI3YTg3YWI2M2JiZTRjNGRkZTQyYjM2NTRjNDczNTBiYzU5NThmMjMzMzkyODAiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjNhMGI5MDNhY2JlMmExNmI0YmU4MDYxYTZlMzc5NjdmZThkNWYwNzkzNTc1NGRlMWNlZTkwNGFiMmI1ZmI0ZTIiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjQ5Y2Y1Mjg2MjAwY2Y2MzMwOGVmNWYxMDNlOTNhMDNhNjExNzk3N2FkYTI4NmNjZTcyZDY2MDgzNjVhNzUxMTgifQ"
+        },
+        {
+          "resource": "repo://apps/desktop/src/main/agentRuntime.ts#L715-L726",
+          "version": "repo-lines-v1:sha256:7c69be86108dc046dd74d2139758bd31ac8ab4d3532c73039da43e84c7008b5d:eyJzZWxlY3RlZExpbmVDb3VudCI6MTIsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImZlOWVjYWQyODJkOTI1Mjg1YzE2OThlNDZlMDA4OTVlNjcyNmVjNDEwNjUzNjVlOWJhODU0MzEwMTkzMmIxNGQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjFmMGNkYjk3MmE3YmZiN2VkMjQ2ZjlmZjY3MjM4NWU1NWY0OTY4ZmMxMTA0M2RjNWI2ODRkNTFkZmEzMWRiY2IiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImZjMTVkZDU4NWQ4NWRkYmQ2NTQzNmQzYTQxYTU4MzM3YzEwOTlmZDIxZDU4ZjEzMmI1NWVjMjI2ZDE1ZDliNjYiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImYyYTQzNGI2MTAyMDJjNjUzODMzMDhjMDkxNWFmMmYwMWM0ZjJjOGZiN2YyYWExMDczMDY1MjU5ZjZjN2RjYjkifQ"
         }
       ]
     },
     {
       "id": "claim_70652be346d84dad9eb79f875c7d61e0",
-      "statement": "加载、同步错误或 revision 不匹配时不给画布诊断，防止旧报告落在当前模型。",
+      "statement": "优先使用匹配实时 revision 的报告，否则从当前已保存版本的流水线取报告；无有效报告、加载或错误时不画诊断。",
       "evidence": [
         {
-          "resource": "repo://apps/desktop/src/renderer/screens/EditorScreen.tsx",
-          "version": "repo-file-v1:sha256:cbd74a7c505e3a389f0a9ab70ed72c729d197c03ded6309a36fb95bb4ca1ac1f"
+          "resource": "repo://apps/desktop/src/renderer/screens/editor/useEditorDiagnostics.ts",
+          "version": "repo-file-v1:sha256:4ecb6b2e6de271421ff613801ab0078c62a5e93dc7c33a3f35fdf0674ab0e6b3"
         }
       ]
     },
     {
       "id": "claim_9a4224022ff047a8a60603867c140b03",
-      "statement": "Renderer 重放已提交事务，用 editorId/revision 去重、按序 applyCommittedPatch 并记录 before/after；缺口或基线不符报告同步错误。",
+      "statement": "Renderer 按 editorId/revision 过滤并重放 applyCommittedTransaction；缺口或基线不符为同步失败。",
       "evidence": [
         {
           "resource": "repo://apps/desktop/src/renderer/state/useLiveModelBridge.ts",
-          "version": "repo-file-v1:sha256:eb3397acf8f3508aeea5928a1479cbe43c5be57d0069dccb01b246f6e5268dc0"
+          "version": "repo-file-v1:sha256:e49cb883cc1ae68da29d4452f25d4828d2b11bfaf0c09105fc0ac557715a724a"
         }
       ]
     },
     {
       "id": "claim_1b9a08fd21fd481b8c51c631cc64d58f",
-      "statement": "`usePatchReview` offers revert only while the on-screen document is still the patched one by object identity (`session.getDocument() === patched.after`), so a later human edit or newer patch disables revert; `accept` clears the review without touching the model.",
+      "statement": "会话按轮暂存；引用仍匹配 after 时可将轮并入历史或恢复 before。",
       "evidence": [
         {
           "resource": "repo://libs/desktop/feature-agent/src/state/usePatchReview.ts",
-          "version": "repo-file-v1:sha256:d1aeb89ea4e4c8e3875acaf73e540a45b7a7334f204fffcdbc577303cce7bbbd"
+          "version": "repo-file-v1:sha256:2461bd2496d3e5f8a903c96de3a4188b7078ebcaaeb17cc12fd7e28c0ac6d734"
+        },
+        {
+          "resource": "repo://libs/evidence-model-core/src/session/createModelSession.ts#L261-L305",
+          "version": "repo-lines-v1:sha256:525585746a801cf43923ac356ea53dd0678b1b4bc47f0574435f8924b26255f5:eyJzZWxlY3RlZExpbmVDb3VudCI6NDUsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjhmM2EzM2QzY2U2M2ZiODhmYWEyNDI2ZDU3ZWQzM2E4MDE3MTk0NjMzZjExOTM3YTQ2NjlmNjA4NmYzZjgzNmIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjYxYWMyODc3OTM0MjEyMDA0ZDNlOGU2MjAzZTdlYTcxMWUzY2UxNDJlMDRhNDBkNGYwZDJkYThlNDBiMDY2ZjkiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImEzOTNlYWM0MDRjOGYwM2Y2OTJmMjQyZmU5OGVmZjU1N2JkZjkxZTgzMTQ4ZjE4ZjM2ZTU1YmVjMzlmNTFlMTEiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjZhMzAzMjM1YTNlNzcxMThjYzY0NGZkNmZkMmNiMzIwZjczNWFhMWFlMzlmZGYxMjAzNzg3ODA4ZmFkMDIwNzYifQ"
         }
       ]
     },
     {
       "id": "claim_90cea94cc0554b7996f9813087c59844",
-      "statement": "MCP 单订阅每次直接从 session 取最新 doc/graph，session 事件同步计 revision，支持五 renderer 方法并显式拒绝未知方法。",
+      "statement": "renderer MCP 从当前会话读取状态、模型、选区并计算截图裁剪；写入协作只转交主进程票据。",
       "evidence": [
         {
-          "resource": "repo://apps/desktop/src/renderer/state/useMcpBridge.ts",
-          "version": "repo-file-v1:sha256:9763749d2ad3c054e5b6b212ce604d621abf69b01274fcf01bb2e3b7b79c7a77"
+          "resource": "repo://apps/desktop/src/renderer/state/useMcpBridge.ts#L147-L260",
+          "version": "repo-lines-v1:sha256:c0eeb73a7474cc7fae5d3c1a12de8fd609be558b34385910da389bdb18e7966b:eyJzZWxlY3RlZExpbmVDb3VudCI6MTE0LCJmaXJzdFNlbGVjdGVkTGluZUhhc2giOiI2ZTQxMmFlNTA0NDBkN2MwMGE1OWY0YjQ1Mjk1ZjgxMjE5ZTQ2ZDM2MmFkYmFmOTI4ZGI0YjhhNjViMWJhZWU1IiwibGFzdFNlbGVjdGVkTGluZUhhc2giOiI3OTU5ZjM0NTAyYjA1ZDJiZWQyMzg1NWIxMTQ1Zjc1NDI0ZDlmMzQ5NjBmZDUxM2IzOTFmZmJlY2QxNzUxYWY1IiwicHJlY2VkaW5nQ29udGV4dExpbmVDb3VudCI6MywicHJlY2VkaW5nQ29udGV4dEhhc2giOiJiNmQwYzIxZWM2ZTc4NzdkZDE5ODE0ZDY5YTI5ZDllOGI5YTcyYTY1NTk1OGM0YzkwZjZiMTljZDRiMWE3ZDZjIiwiZm9sbG93aW5nQ29udGV4dExpbmVDb3VudCI6MywiZm9sbG93aW5nQ29udGV4dEhhc2giOiI1NzNlZjk1YjY2NDU5OTU0YWY1ZWUyODQwNTdhM2Q4ODVlMmEzZTc4MjhmMDAxYzA3NzU0MGVkNDlmOTNhM2JhIn0"
         }
       ]
     },
     {
       "id": "claim_2ff77d1721f34dd1a97480866a086ea1",
-      "statement": "MCP 一次 applyPatchBatch 原子应用 RFC 6902，真变更才增 revision，之后校验返回 block 诊断而默认不回滚。",
+      "statement": "MCP 补丁在主进程按 revision 守卫提交，真实变更才增加 revision，严格诊断不撤销事务。",
       "evidence": [
         {
-          "resource": "repo://apps/desktop/src/renderer/state/useMcpBridge.ts",
-          "version": "repo-file-v1:sha256:9763749d2ad3c054e5b6b212ce604d621abf69b01274fcf01bb2e3b7b79c7a77"
+          "resource": "repo://apps/desktop/src/main/agentRuntime.ts#L264-L325",
+          "version": "repo-lines-v1:sha256:d2b69f1c0c0895dbf50472632833eab02febe0081731fa93fdab447d136b5287:eyJzZWxlY3RlZExpbmVDb3VudCI6NjIsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImY4NWVmNGRkN2Y1NjI4OWYwYjc4ZTAyZWExMDU5M2FkNzU4MzNiYzQ0ZjkwMjExZGVkNjliZGNjOTRlMDI2ODgiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQ4OTNmNDBlMzc4MWViODk2YzgyZDA0NmEwODA2N2ExMWUzNWNkZjJmMWRmYWYyNmZlYTkwYjhkYjY2NzY0MTMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjAzNTlkZDRkNTMzNTVmMTQzNGI2ODIzOWJkYWU3Mjc0ZjkxNTJjNmJlOWUxODczNDMyOTk1MDEwYjZkZWRhOGEiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImE2YzljOGUxY2ViY2JhNjZkMTljZTAwNWRhMTgwOGY4NzhmNjIxZjA3YTJiMjU0NTU3YTQ4ZTA4ZTY5ZjI1MmMifQ"
+        },
+        {
+          "resource": "repo://apps/desktop/src/main/agentRuntime.ts#L379-L398",
+          "version": "repo-lines-v1:sha256:229623795005c979f105a7b7af2f73d99cc8e9dcd1ea64d8c0e0a7eff69797c8:eyJzZWxlY3RlZExpbmVDb3VudCI6MjAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjZhM2UxYjMwY2UwNWE4ZmFlYzRlYjkxNDgzMTlmN2M4M2UyMDE5Yzg5MTRiMWNiYzFiZDAxMjEwM2IwZjRiYmMiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQyYTJjYjI1YTEyMmI0NDIyMWE2MjM0ZWM2NjBhN2I1ZmI3ZjliZGU3YjNiOWUyYjNjNTU5YTBkOTZmYWM3MzkiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImY0YTA1YjhhYzlkOGE1ZjE1N2FkZjhlODczODNlZjJhNTkwZjk1ZjAyNTYxNGRmMWYyMmU2ZjY5MjZlMGM0YzAiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjE4YmE5YTY0YWY0M2FhMmFkMTAzNmIzZTU3ZTE0Y2NmMzAyNzMxODdmMTM2MDFiMDgwNjcyNTRjNjlhYjVhZjgifQ"
         }
       ]
     },
@@ -130,25 +146,21 @@
         },
         {
           "resource": "repo://apps/desktop/src/renderer/state/useMcpBridge.ts",
-          "version": "repo-file-v1:sha256:9763749d2ad3c054e5b6b212ce604d621abf69b01274fcf01bb2e3b7b79c7a77"
+          "version": "repo-file-v1:sha256:00026a9cca652b44d8ae96f59903a715b373d4b4503c24b0cace95df518aada0"
         },
         {
           "resource": "repo://libs/desktop/services/src/mcpBridgeRuntime.ts",
-          "version": "repo-file-v1:sha256:72311da822d5831d1433e390e3c49632f2806050cbfaf95624233f25423f80dc"
+          "version": "repo-file-v1:sha256:db8e34ca81e4323efe6076597be674fee6f4de39cab40ba8026ea305f314f6e9"
         }
       ]
     },
     {
       "id": "claim_24a8361f3efb484c8f9428af98a4352b",
-      "statement": "`useDeliveryHub` keeps one session subscription for the editor's lifetime, debounces 150 ms, drops replies from a superseded generation and rejects an `analysis.revision` that does not match the request, leaves `stale` true and clears `analysis` on failure, and exports the retained accepted input plus its `expectedModelDigest` so exactly the previewed revision is written.",
+      "statement": "交付预览防抖 150ms，拒绝旧代响应和 revision 不一致；待审时使用轮前快照，不执行写出。",
       "evidence": [
         {
-          "resource": "repo://libs/desktop/feature-delivery/src/state/useDeliveryHub.spec.tsx",
-          "version": "repo-file-v1:sha256:d301bda1ebf08178618c4ec9e9acde122947d7f0a35e7640b6f9650d244cff53"
-        },
-        {
           "resource": "repo://libs/desktop/feature-delivery/src/state/useDeliveryHub.ts",
-          "version": "repo-file-v1:sha256:56f6841acfe929b48397d7ede6f2cf4cb23b93a48bdb6538acc3f278cd422f15"
+          "version": "repo-file-v1:sha256:6b47fd476640cd5f73a7189103df5aac22ad24f60046b1067bbb027dffa0643f"
         }
       ]
     },
@@ -164,49 +176,45 @@
     },
     {
       "id": "claim_a95d922f47f34c84ba1c9ecb464fbb4c",
-      "statement": "usePiConversation 处理文本与思考及最终消息校准，保留 toolCallId 状态；根切换重置，运行中阻止重复 prompt。",
+      "statement": "useAgentConversation 根变化时重置对话与权限；收集 ACP 事件并在提示完成时合并回执。",
       "evidence": [
         {
-          "resource": "repo://libs/desktop/feature-agent/src/state/usePiConversation.ts",
-          "version": "repo-file-v1:sha256:40cf84cc56cb6ca349b62f790675a08a1118666c92eb8059fbafb9ecf459fb9d"
+          "resource": "repo://libs/desktop/feature-agent/src/state/useAgentConversation.ts",
+          "version": "repo-file-v1:sha256:c392dea9ee5fa302791eb5c6291e591424c9c8650f425db624ebd79993cddd8a"
         }
       ]
     },
     {
       "id": "claim_6fb3931eb4c94d9ea257ecaafb875bd0",
-      "statement": "布局控制器管理目录、诊断与交付状态；Mod+1/2/4 对应实体表、诊断、目录，没有 Copilot tab。",
+      "statement": "布局控制器管理目录、诊断、交付；工程动作受 Dev Mode 约束。",
       "evidence": [
         {
           "resource": "repo://apps/desktop/src/renderer/state/useWorkspaceLayoutState.ts",
-          "version": "repo-file-v1:sha256:32adc879bfff70ff5d0008170141d40a6e03bd88b25cdbf44bf941f7cb288c74"
+          "version": "repo-file-v1:sha256:6d741fb5fad520d108e9346e7b6cd5988e96aa9e005aa0b078d0093c81d0517d"
         }
       ]
     },
     {
       "id": "claim_9d334888860a455dbd10865cf9098b9d",
-      "statement": "工作区默认业务旅程，Alt+1/2 切换两种图形布局，台账返回时恢复上次图形布局；视图不写入模型。",
+      "statement": "台账与画布切换不变更模型；定位可以回画布并清除遮挡目标的范围。",
       "evidence": [
         {
-          "resource": "repo://apps/desktop/src/renderer/state/useWorkspaceViewMode.spec.tsx",
-          "version": "repo-file-v1:sha256:b80dfe907aa0c11acb8f8b35391c12ba39aaf5675e5eb811b8394a6cf4586106"
+          "resource": "repo://apps/desktop/src/renderer/screens/editor/useCanvasNavigation.ts",
+          "version": "repo-file-v1:sha256:e511a0f11e9239c3ad9aa1ec9ae671a0f6db6986f725665e40b19bd817287f07"
         },
         {
           "resource": "repo://apps/desktop/src/renderer/state/useWorkspaceViewMode.ts",
-          "version": "repo-file-v1:sha256:63a681bc1bb057908a9fa5eddc66f639487d9d7f0a3a26e110bb52480b977d78"
+          "version": "repo-file-v1:sha256:9f407287a823842b703e6de5437b8e972272f7b285c7965389d60acaa9e630d7"
         }
       ]
     },
     {
       "id": "claim_a63e3ce8b3764cf9997189e6cd6ca0f4",
-      "statement": "`buildCommands` is a pure function of `CommandCapabilities` and `CommandHandlers` that keeps disabled rows with an explanatory reason, `CHORDS` is the single source of the printed key caps, `groupCommands` buckets rows by category, and `useCommandRegistry` memoizes the builder on the two caller-memoized objects so the palette cannot resort mid-typing.",
+      "statement": "命令表按当前工作台能力和 handler 生成动作及快捷键展示。",
       "evidence": [
         {
           "resource": "repo://apps/desktop/src/renderer/state/commandRegistry.ts",
-          "version": "repo-file-v1:sha256:54f757b683d115eafbefdbaa68840722c8c92fa5b266ba356275f81a257770e4"
-        },
-        {
-          "resource": "repo://apps/desktop/src/renderer/state/useCommandRegistry.ts",
-          "version": "repo-file-v1:sha256:a425b8d4429cd463bc93d01d385344f39552580805692f4e4f446d7fdcbfd20e"
+          "version": "repo-file-v1:sha256:1d43100c1ef708426480cdfd393a577651d6eefa04d025935cb47aab7d5e8dc9"
         }
       ]
     },
@@ -216,31 +224,27 @@
       "evidence": [
         {
           "resource": "repo://libs/desktop/testing/src/desktopApi.ts",
-          "version": "repo-file-v1:sha256:f7f38d1a89864d0fa9d5756b668a77fa805212644c5efdb8474890c667e2cd94"
+          "version": "repo-file-v1:sha256:6702885724e16195692bbc36742d83b8052b8ad73441e012e1909dbc533efa3c"
         }
       ]
     },
     {
       "id": "claim_05ced4f9244f430ea0e45197a444639c",
-      "statement": "story feature 通过注入窄 API port 管理 debounced snapshots、播放/focus 与 What-If；app 协调视图与安全的 saved-source reload。",
+      "statement": "故事由 feature 控制播放，编辑器协调 What-If 与画布聚焦。",
       "evidence": [
         {
-          "resource": "repo://apps/desktop/src/renderer/screens/EditorScreen.tsx",
-          "version": "repo-file-v1:sha256:cbd74a7c505e3a389f0a9ab70ed72c729d197c03ded6309a36fb95bb4ca1ac1f"
-        },
-        {
-          "resource": "repo://apps/desktop/src/renderer/state/useEditorSession.ts",
-          "version": "repo-file-v1:sha256:d7c29147764ee409a89a91c044ba4ab13a0dfdb207f22370253cb88197178e28"
+          "resource": "repo://apps/desktop/src/renderer/screens/editor/useEditorPlayback.ts",
+          "version": "repo-file-v1:sha256:bd076f758bdc3f91bd90c4c07bd6344a68d5d61ad2e18ea45ea9dd53477fcc77"
         },
         {
           "resource": "repo://libs/desktop/feature-story/src/state/useStoryPlayback.ts",
-          "version": "repo-file-v1:sha256:a829ea0052be6a0224330dac61053e8d5ba0e46c967898299c2f15c5be616c80"
+          "version": "repo-file-v1:sha256:d325930582d99a9d4bef700352f5a9db6482d2bae1542627716a34a80f193cb2"
         }
       ]
     }
   ],
   "verification": {
     "by": "openwiki/0.9.0",
-    "at": "2026-11-27T13:29:03.591Z"
+    "at": "2026-12-02T14:37:16.944Z"
   }
 }
