@@ -72,7 +72,9 @@ export const EditorCanvasStage = ({
         conversation={agent}
         resolveFocusLabel={(focus) => canvasFocusLabel(state.graph, focus)}
         onSelectFocus={(focus) => {
-          if (focus.kind !== 'canvas') focusInquiry(focus);
+          if (focus.kind === 'what_if')
+            focusInquiry({ kind: 'entities', nodeIds: [focus.entityId] });
+          else if (focus.kind !== 'canvas') focusInquiry(focus);
         }}
         aiConfigured={ai?.aiConfigured}
         onConfigureAi={ai?.openSettings}

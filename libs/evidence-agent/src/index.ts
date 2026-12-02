@@ -16,6 +16,10 @@ export {
 } from './story/storyNarrator.js';
 export { extractExceptionStory } from './story/exceptionStoryExtractor.js';
 export {
+  buildWhatIfFocusContext,
+  type WhatIfFocusContext,
+} from './story/whatIfFocusContext.js';
+export {
   describeStoryExpectation,
   storyHistoryItem,
 } from './story/storyContinuity.js';

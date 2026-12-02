@@ -144,6 +144,10 @@ export const useEditorModeling = (
         return false;
       if (!matchesCanvasFocus(focus, session.getSelection()))
         session.selectNodes(focus.nodeIds);
+    } else if (focus.kind === 'what_if') {
+      if (!graph.getEntity(focus.entityId)) return false;
+      if (!matchesCanvasFocus(focus, session.getSelection()))
+        session.select(focus.entityId);
     } else if (focus.kind === 'relationship') {
       if (!graph.getRelationship(focus.edgeId)) return false;
       if (!matchesCanvasFocus(focus, session.getSelection()))
@@ -170,7 +174,7 @@ export const useEditorModeling = (
     const sketch =
       focus.kind === 'canvas' && graph.document.entities.length === 0;
     const turnFocus =
-      focus.kind === 'canvas'
+      focus.kind === 'canvas' || focus.kind === 'what_if'
         ? focus
         : {
             ...focus,

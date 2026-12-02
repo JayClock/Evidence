@@ -47,6 +47,22 @@ const inquiryFields = {
   inquiry: z.literal('trace').optional(),
   readOnly: z.literal(true).optional(),
 };
+export const WhatIfFocusSchema = z
+  .object({
+    kind: z.literal('what_if'),
+    flowId: DomainIdSchema,
+    storyId: DomainIdSchema,
+    stepId: DomainIdSchema,
+    entityId: DomainIdSchema,
+    triggerSummary: z.string().min(1).max(500).optional(),
+    triggerKind: z
+      .enum(['missing_confirmation', 'late_confirmation', 'deficit'])
+      .optional(),
+    targetedRuleId: DomainIdSchema.optional(),
+  })
+  .strict();
+export type WhatIfFocus = z.infer<typeof WhatIfFocusSchema>;
+
 export const AgentTurnFocusSchema = z.discriminatedUnion('kind', [
   z.object({ kind: z.literal('canvas') }).strict(),
   z
@@ -63,9 +79,13 @@ export const AgentTurnFocusSchema = z.discriminatedUnion('kind', [
       ...inquiryFields,
     })
     .strict(),
+  WhatIfFocusSchema,
 ]);
 export type AgentTurnFocus = z.infer<typeof AgentTurnFocusSchema>;
-export type InquiryFocus = Exclude<AgentTurnFocus, { kind: 'canvas' }>;
+export type InquiryFocus = Extract<
+  AgentTurnFocus,
+  { kind: 'entities' | 'relationship' }
+>;
 
 export function matchesCanvasFocus(
   focus: AgentTurnFocus,
@@ -83,6 +103,11 @@ export function matchesCanvasFocus(
         selection.kind === 'entities' &&
         selection.nodeIds.length === focus.nodeIds.length &&
         focus.nodeIds.every((id, index) => id === selection.nodeIds[index])
+      );
+    case 'what_if':
+      return (
+        selection.kind === 'entities' &&
+        selection.nodeIds.includes(focus.entityId)
       );
   }
 }

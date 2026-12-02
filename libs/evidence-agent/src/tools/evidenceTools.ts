@@ -40,6 +40,7 @@ import {
 } from './focusedSelectionContext.js';
 import { focusedBusinessContext } from './focusedBusinessContext.js';
 import { registerZodTool } from './registerZodTool.js';
+import type { WhatIfFocusContext } from '../story/whatIfFocusContext.js';
 
 import {
   checkNativeApiSensor,
@@ -120,6 +121,8 @@ export interface EvidenceToolsHandlers {
   applyModelPatch: (patch: ModelPatchRequest) => Promise<ModelPatchResult>;
   /** Reads the current selection from the canvas. */
   getCanvasContext: () => Promise<CanvasContext>;
+  /** The verified story hypothesis pinned to the current interview turn. */
+  getWhatIfContext?: () => WhatIfFocusContext | undefined;
   /**
    * Reads the model the operators resolve references against.
    *
@@ -168,6 +171,23 @@ export const createEvidenceToolsExtension =
           ? 'parallel'
           : 'sequential',
         execute: async (_id, input) => {
+          const whatIf = handlers.getWhatIfContext?.();
+          if (
+            tool.name === TOOL_NAMES.record_breach_outcome &&
+            whatIf &&
+            input.requestRef === whatIf.request.id
+          ) {
+            const anchor = input.forkSource;
+            if (
+              anchor &&
+              (anchor.storyId !== whatIf.forkSource.storyId ||
+                anchor.stepId !== whatIf.forkSource.stepId)
+            ) {
+              const error = '违约分支的起点与当前推演步骤不一致。';
+              return { ...textResult({ error }, error), isError: true };
+            }
+            input = { ...input, forkSource: whatIf.forkSource };
+          }
           const result = await tool.run(input);
           return {
             ...textResult(result.value, result.text),
@@ -260,7 +280,7 @@ export const createEvidenceToolsExtension =
       name: TOOL_NAMES.getCanvasFocusContext,
       label: '读取画布选区的业务上下文',
       description:
-        '读取本轮选区，或指定 nodeRefs / edgeRef。单节点返回深度业务诊断，多节点返回直连边、合同归属及候选算子，关系返回两端、基数与反转依赖建议。',
+        '读取本轮选区，或指定 nodeRefs / edgeRef。单节点返回深度业务诊断，多节点返回直连边、合同归属及候选算子，关系返回两端、基数与反转依赖建议。异常推演返回当前请求的触发情境、判定及故事分支起点。',
       parameters: focusedParameters,
       execute: async (_id, { nodeRefs, edgeRef }) => {
         const [canvas, document] = await Promise.all([
@@ -304,8 +324,10 @@ export const createEvidenceToolsExtension =
         }
         const entity = entities[0];
         const ref = entity?.id ?? null;
+        const whatIf = handlers.getWhatIfContext?.();
         const context = {
           selection: canvas.selection,
+          ...(whatIf?.request.id === ref && { whatIf }),
           entity:
             entity === undefined
               ? null

@@ -18,6 +18,7 @@ import { validateLiveDeliveryInput } from './deliveryProjection';
 import path from 'node:path';
 
 import {
+  buildWhatIfFocusContext,
   TOOL_NAMES,
   createEvidenceAgentSession,
   createEvidenceToolsExtension,
@@ -28,7 +29,9 @@ import {
   type EvidenceModelOptions,
   type ModelPatchRequest,
   type ModelPatchResult,
+  type WhatIfFocusContext,
 } from '@evidence-poc/evidence-agent';
+import { compactCanonicalJson } from '@evidence-poc/evidence-schema';
 import {
   createSensorsEngine,
   type SensorOutcome,
@@ -95,6 +98,13 @@ function turnSelection(
   focus: AgentTurnFocus,
   published: ModelSelection,
 ): ModelSelection {
+  if (focus.kind === 'what_if')
+    return {
+      kind: 'entities',
+      nodeIds: [focus.entityId],
+      primaryId: focus.entityId,
+      attributeName: null,
+    };
   if (matchesCanvasFocus(focus, published)) return published;
   if (focus.kind === 'canvas') return { kind: 'none' };
   if (focus.kind === 'relationship')
@@ -145,6 +155,7 @@ export const createAgentRuntime = ({
     canvas: CanvasContext;
     focusNodeId: string | null;
     readOnly: boolean;
+    whatIf?: WhatIfFocusContext;
     cancelled: boolean;
     committed: PatchTransaction[];
   } | null = null;
@@ -299,6 +310,7 @@ export const createAgentRuntime = ({
           },
           applyModelPatch: async (patch) => commitAgentPatch(patch, generation),
           getCanvasContext: async () => activeTurn?.canvas ?? canvasContext,
+          getWhatIfContext: () => activeTurn?.whatIf,
           loadDocument,
         }),
       ],
@@ -337,30 +349,37 @@ export const createAgentRuntime = ({
       if (activeTurn !== null) throw new Error('本轮访谈尚未结束。');
       if (expectedRevision !== undefined && live?.revision !== expectedRevision)
         throw new Error('画布修订版本已变化，请重试。');
+      const graph = live && createDomainGraph(live.document);
+      if (focus?.kind === 'what_if' && !graph)
+        throw new Error('当前画布尚未同步，请重新选择推演步骤。');
+      const whatIf =
+        focus?.kind === 'what_if' && graph
+          ? buildWhatIfFocusContext(graph, focus)
+          : undefined;
       const selection = focus
         ? turnSelection(focus, canvasContext.selection)
         : canvasContext.selection;
       const canvas =
         selection === canvasContext.selection
           ? canvasContext
-          : live
-            ? canvasContextFor(
-                canvasContext.projectRoot,
-                createDomainGraph(live.document),
-                selection,
-              )
+          : graph
+            ? canvasContextFor(canvasContext.projectRoot, graph, selection)
             : {
                 projectRoot: canvasContext.projectRoot,
                 modelId: canvasContext.modelId,
                 selection,
                 selectedEntities: [],
               };
-      const inquiryFocus = focus?.kind === 'canvas' ? undefined : focus;
+      const inquiryFocus =
+        focus?.kind === 'entities' || focus?.kind === 'relationship'
+          ? focus
+          : undefined;
       const turn = {
         id: turnId,
         canvas,
         focusNodeId: focus ? primaryNodeIdOf(selection) : null,
         readOnly: inquiryFocus?.readOnly === true,
+        whatIf,
         cancelled: false,
         committed,
       };
@@ -374,11 +393,13 @@ export const createAgentRuntime = ({
             : selection.kind === 'relationship'
               ? `【关系焦点：${selection.edgeId}】\n`
               : `【对象焦点：${selection.nodeIds.join('、')}】\n`;
-        const inquiry = turn.readOnly
-          ? '本轮任务：只读体检探问，不提交模型变更。'
-          : inquiryFocus?.inquiry === 'trace'
-            ? '本轮任务：选区澄清与权责确认。达成共识后可调用算子工具更新模型。'
-            : '';
+        const inquiry = whatIf
+          ? `本轮任务：异常探问。以下上下文是当前画布的业务材料与本地假设判定。遵循异常探问流程，信息不足时继续追问；质疑原规则时核对业务依据，确认并授权后修订规则。确认触发条件及处置方式并获授权后，调用 record_breach_outcome，传入 requestRef 与 forkSource。\n${compactCanonicalJson(whatIf)}`
+          : turn.readOnly
+            ? '本轮任务：只读体检探问，不提交模型变更。'
+            : inquiryFocus?.inquiry === 'trace'
+              ? '本轮任务：选区澄清与权责确认。达成共识后可调用算子工具更新模型。'
+              : '';
         await active.prompt(
           prefix + (inquiry === '' ? '' : `${inquiry}\n`) + text,
         );

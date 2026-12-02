@@ -1,5 +1,9 @@
 import type { PatchTransaction } from '@evidence-poc/desktop-contracts/agentIpc';
-import { applyModelPatches } from '@evidence-poc/evidence-model-core';
+import {
+  applyModelPatches,
+  createDomainGraph,
+} from '@evidence-poc/evidence-model-core';
+import { createDesktopStoryFixture } from '@evidence-poc/desktop-testing/story';
 import { describe, expect, it, vi } from 'vitest';
 
 import type {
@@ -512,6 +516,137 @@ const registeredTool = (name: string) => {
 };
 
 describe('agent patch transport', () => {
+  it('continues a What-If interview with a verified verdict and commits a fork at the focused story step', async () => {
+    const { transport, patches } = createTransport();
+    const fake = createFakeSession();
+    const runtime = runtimeWith({ transport, fake });
+    const document = createDesktopStoryFixture();
+    const [sign, request, confirmation] = document.stories[0]!.steps;
+    sign.values = { signed_at: sign.asOf };
+    request.values = {
+      started_at: request.asOf,
+      expired_at: '2026-11-11T09:00:00Z',
+    };
+    confirmation.values = { confirmed_at: confirmation.asOf };
+    const focus = {
+      kind: 'what_if' as const,
+      flowId: 'procurement',
+      storyId: 'procurement',
+      stepId: request.id,
+      entityId: request.workObjectRef,
+      triggerKind: 'missing_confirmation' as const,
+    };
+    const expected = {
+      request: { id: focus.entityId, label: '交付请求' },
+      flow: { id: focus.flowId, title: '采购履约流', step: 2 },
+      forkSource: { storyId: focus.storyId, stepId: focus.stepId },
+      verdict: {
+        breached: true,
+        structuralBreach: { kind: focus.triggerKind },
+        completionGap: { ruleId: 'rule.delivery-completion' },
+      },
+      blockedSteps: [{ sequence: 3, entityId: confirmation.workObjectRef }],
+      contractContext: {
+        contractTitle: '采购协议',
+        availableRoles: expect.arrayContaining([
+          { id: 'role.buyer', label: '采购方' },
+        ]),
+      },
+    };
+    runtime.notifyModelChanged({
+      rootPath: runtime.rootPath,
+      revision: 1,
+      document,
+      baseDocument: document,
+    });
+    runtime.setCanvasContext({
+      projectRoot: runtime.rootPath,
+      selection: {
+        kind: 'entities',
+        nodeIds: ['evidence.contract', focus.entityId],
+        primaryId: 'evidence.contract',
+        attributeName: null,
+      },
+      selectedEntities: [],
+    });
+    fake.session.prompt = async (text) => {
+      fake.prompts.push(text);
+      expect(text).toContain('异常探问');
+      expect(text).toContain('record_breach_outcome');
+      expect(
+        JSON.parse(text.split('\n').find((line) => line.startsWith('{'))!),
+      ).toMatchObject(expected);
+      const context = await registeredTool('get_canvas_focus_context').execute(
+        'read',
+        {},
+      );
+      expect(context.details).toMatchObject({
+        selection: {
+          kind: 'entities',
+          nodeIds: [focus.entityId],
+          primaryId: focus.entityId,
+        },
+        entity: { id: focus.entityId },
+        whatIf: expected,
+      });
+      if (fake.prompts.length === 1) return;
+      const tool = registeredTool('record_breach_outcome');
+      const outcome = {
+        requestRef: focus.entityId,
+        condition: '到期未取得交付确认',
+        outcome: {
+          kind: 'compensation_pair',
+          request: { name: 'Reinspection Request', label: '补验申请' },
+          confirmation: { name: 'Reinspection Receipt', label: '补验回执' },
+        },
+      };
+      expect(
+        await tool.execute('wrong-fork', {
+          ...outcome,
+          forkSource: { storyId: focus.storyId, stepId: sign.id },
+        }),
+      ).toMatchObject({ isError: true });
+      expect((await tool.execute('record', outcome)).isError).toBeUndefined();
+    };
+    try {
+      await expect(
+        runtime.prompt('旧情境', { ...focus, triggerSummary: '旧情境' }, 1),
+      ).rejects.toThrow('触发情境已变化');
+      expect(fake.starts).toBe(0);
+      await runtime.prompt('如果逾期，需要补验。', focus, 1);
+      expect(patches).toHaveLength(0);
+      await runtime.prompt(
+        '确认由采购方补验，并出具补验回执，请记录。',
+        focus,
+        1,
+      );
+      expect(fake.starts).toBe(1);
+      expect(fake.prompts).toHaveLength(2);
+      expect(patches).toHaveLength(1);
+      expect(patches[0]).toMatchObject({
+        operator: 'record_breach_outcome',
+        focusNodeId: focus.entityId,
+        baseRevision: 1,
+        revision: 2,
+      });
+      const after = applyModelPatches(document, patches[0]!.patches);
+      expect(after.stories.at(-1)).toMatchObject({
+        kind: 'breach_branch',
+        forkedFrom: expected.forkSource,
+      });
+      expect(
+        createDomainGraph(after).breachOutcomesOf(focus.entityId),
+      ).toMatchObject([
+        {
+          kind: 'compensation_pair',
+          compensation: { request: { label: '补验申请' } },
+        },
+      ]);
+    } finally {
+      runtime.dispose();
+    }
+  });
+
   it('keeps a canvas-wide turn independent of the selected evidence', async () => {
     const { transport } = createTransport();
     const fake = createFakeSession();

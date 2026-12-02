@@ -20,6 +20,8 @@ const defaultFocusLabel = (focus: AgentTurnFocus) => {
       return '全局画布';
     case 'relationship':
       return focus.edgeId;
+    case 'what_if':
+      return `异常推演 · ${focus.entityId}`;
     case 'entities':
       return focus.nodeIds.length === 1
         ? focus.nodeIds[0]
@@ -53,7 +55,9 @@ export const EvidenceAgentThread = ({
       const focus = focusByMessageId.get(messageId);
       if (!focus) return null;
       const label = resolveFocusLabel(focus);
-      const readOnly = focus.kind !== 'canvas' && focus.readOnly === true;
+      const readOnly =
+        (focus.kind === 'entities' || focus.kind === 'relationship') &&
+        focus.readOnly === true;
       const caption = readOnly ? `只读体检 · ${label}` : label;
       const variant = readOnly
         ? 'warning'

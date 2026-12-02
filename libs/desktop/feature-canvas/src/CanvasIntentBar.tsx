@@ -301,6 +301,8 @@ function suggestionsFor(
 
 export function canvasFocusLabel(graph: DomainGraph, focus: AgentTurnFocus) {
   if (focus.kind === 'canvas') return '全局画布';
+  if (focus.kind === 'what_if')
+    return `异常推演 · ${graph.getEntity(focus.entityId)?.label ?? focus.entityId}`;
   if (focus.kind === 'relationship')
     return graph.getRelationship(focus.edgeId)?.label ?? focus.edgeId;
   return focus.nodeIds.length === 1

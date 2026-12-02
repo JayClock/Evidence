@@ -1,0 +1,173 @@
+import {
+  buildDeterministicWhatIfTriggers,
+  createDomainGraph,
+  executeOperator,
+  resolveStoryTraces,
+} from '@evidence-poc/evidence-model-core';
+import {
+  createPaymentStory,
+  createProcurementModel,
+} from '@evidence-poc/evidence-model-core/testing';
+import { describe, expect, it } from 'vitest';
+import { buildWhatIfFocusContext } from './whatIfFocusContext.js';
+
+const focus = {
+  flowId: 'payment',
+  storyId: 'payment',
+  stepId: 'request',
+  entityId: 'request.payment',
+};
+
+function fixture() {
+  const model = createProcurementModel();
+  model.stories.push(createPaymentStory());
+  return model;
+}
+
+describe('What-If focus context', () => {
+  it.each(['missing_confirmation', 'late_confirmation'] as const)(
+    'reconstructs %s without a decision rule',
+    (category) => {
+      const document = fixture();
+      document.rules = [];
+      const graph = createDomainGraph(document);
+      const receipt = graph.fulfillmentPair(focus.entityId)!.confirmations[0]!;
+      receipt.label = '买方财务与供应商共同签章的货款支付最终确认凭证';
+      const flow = resolveStoryTraces(document)[0]!;
+      const step = flow.steps.find(({ stepId }) => stepId === focus.stepId)!;
+      const trigger = buildDeterministicWhatIfTriggers(
+        graph,
+        flow.steps,
+        step,
+      ).find((item) => item.category === category)!;
+      const before = structuredClone(document);
+      const context = buildWhatIfFocusContext(graph, {
+        ...focus,
+        triggerKind: category,
+        triggerSummary: trigger.triggerSummary,
+      });
+      expect(context).toMatchObject({
+        forkSource: { storyId: focus.storyId, stepId: focus.stepId },
+        triggerSummary: trigger.triggerSummary,
+        triggerKind: category,
+        verdict: {
+          breached: true,
+          ruleOutcomes: [],
+          structuralBreach: {
+            kind: category,
+            deadline: step.values.expired_at,
+            expectedItems: [
+              { id: receipt.id, label: receipt.label, kind: 'confirmation' },
+            ],
+          },
+        },
+        blockedSteps: [{ entityId: receipt.id, entityLabel: receipt.label }],
+        contractContext: {
+          contractTitle: '采购合同',
+          rightHolder: '卖方',
+          obligor: '买方',
+          availableRoles: [
+            { id: 'role.buyer', label: '买方' },
+            { id: 'role.seller', label: '卖方' },
+          ],
+        },
+      });
+      expect(document).toEqual(before);
+    },
+  );
+
+  it('retains the verified structural verdict when a decision lacks a later receipt', () => {
+    const model = fixture();
+    const rule = model.rules[0]!;
+    const acceptanceId = 'confirmation.acceptance';
+    model.entities.push({
+      ...model.entities.find(({ id }) => id === 'confirmation.payment')!,
+      id: acceptanceId,
+    });
+    rule.bindings.acceptance = { ref: acceptanceId };
+    rule.expression = 'acceptance.confirmed_at <= request.expired_at';
+    expect(
+      buildWhatIfFocusContext(createDomainGraph(model), {
+        ...focus,
+        triggerKind: 'missing_confirmation',
+      }).verdict,
+    ).toMatchObject({
+      breached: true,
+      structuralBreach: { kind: 'missing_confirmation' },
+      ruleOutcomes: [],
+      unevaluatedRules: [
+        { ruleId: rule.id, reason: expect.stringContaining(acceptanceId) },
+      ],
+    });
+  });
+
+  it('uses the signed term and supplies existing remedies without inventing a hypothesis', () => {
+    let model = fixture();
+    model.entities
+      .find(({ id }) => id === focus.entityId)!
+      .attributes!.push({
+        name: 'agreed_quantity',
+        label: '采购数量',
+        meaning: '合同约定数量',
+        valueType: 'int',
+        source: {
+          kind: 'contract-term',
+          entityRef: 'contract.procurement',
+          attribute: 'quantity',
+        },
+      });
+    model.stories[0]!.steps.find(
+      ({ id }) => id === focus.stepId,
+    )!.values.agreed_quantity = 3;
+    model = executeOperator(
+      model,
+      {
+        operator: 'record_breach_outcome',
+        input: {
+          requestRef: focus.entityId,
+          condition: '催付无果',
+          outcome: {
+            kind: 'terminal_escalation',
+            remedyKind: 'arbitration',
+            handoff: {
+              name: 'Arbitration Application',
+              label: '仲裁申请书',
+            },
+          },
+        },
+      },
+      { source: 'ui' },
+    ).document;
+    const context = buildWhatIfFocusContext(createDomainGraph(model), focus);
+    expect(context.verdict).toBeUndefined();
+    expect(context.contractContext).toMatchObject({
+      contractTerms: [{ label: '采购数量', value: '2' }],
+      modeledBreachOutcomes: [
+        {
+          kind: 'terminal_escalation',
+          condition: '催付无果',
+          remedyKind: 'arbitration',
+          handoffTitle: '仲裁申请书',
+        },
+      ],
+    });
+  });
+
+  it.each([
+    [{ flowId: 'gone' }, '业务流'],
+    [{ stepId: 'confirm' }, '履约请求'],
+    [{ entityId: 'contract.procurement' }, '履约请求'],
+    [{ targetedRuleId: 'rule.foreign' }, '目标规则'],
+    [
+      { triggerKind: 'late_confirmation' as const, triggerSummary: '过期情境' },
+      '触发情境',
+    ],
+  ])('rejects stale or mismatched focus %j', (override, error) => {
+    expect(() =>
+      buildWhatIfFocusContext(createDomainGraph(fixture()), {
+        ...focus,
+        ...override,
+      }),
+    ).toThrow(error);
+  });
+});
