@@ -1,6 +1,8 @@
 import { jsonValuesEqual } from '@evidence-poc/evidence-cel';
 import type { DomainModelDocument } from '@evidence-poc/evidence-schema';
 
+import type { EntityIdentity } from '../mutations/entityMutations.js';
+
 const objectsById = (document: DomainModelDocument) =>
   new Map(
     [
@@ -33,5 +35,9 @@ export function documentChanges(
       }
     }
   }
-  return { affectedIds: [...affectedIds], createdIds };
+  const newIds = new Set(createdIds);
+  const createdEntities: EntityIdentity[] = after.entities
+    .filter(({ id }) => newIds.has(id))
+    .map(({ id, key }) => ({ id, key }));
+  return { affectedIds: [...affectedIds], createdIds, createdEntities };
 }

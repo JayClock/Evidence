@@ -26,7 +26,7 @@ const setup = () => {
         {
           operator: 'rename_entity',
           input: {
-            entityId: 'evidence.contract',
+            entityId: '35f8cb1d-50ea-5a11-a3d0-20b967bfd12a',
             field: 'label',
             value: label,
           },
@@ -60,7 +60,7 @@ describe('editor live persistence', () => {
   it('submits edits and undo/redo without a save action, not selection changes', () => {
     const { api, edit, hook } = setup();
     const { session } = hook.result.current.state;
-    act(() => session.select('evidence.contract'));
+    act(() => session.select('35f8cb1d-50ea-5a11-a3d0-20b967bfd12a'));
     expect(api.calls.persistence).toHaveLength(0);
     edit('同步修改');
     act(() => session.undo());

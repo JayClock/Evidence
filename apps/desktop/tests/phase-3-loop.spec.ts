@@ -53,16 +53,20 @@ const sensorReport = (): SensorReport => ({
       severity: 'warn',
       source: 'audit_key_data',
       code: 'KEY_DATA_DECISION_OWED',
-      message: 'request.payment#requested_minor_units 尚未给出提供方结论',
-      targetNodeId: 'request.payment#requested_minor_units',
-      contextRef: 'context.product-procurement',
+      message:
+        '05d382d1-d743-5da3-8985-3f8277790a2c#requested_minor_units 尚未给出提供方结论',
+      targetNodeId:
+        '05d382d1-d743-5da3-8985-3f8277790a2c#requested_minor_units',
+      contextRef: 'b42f9151-623d-5450-b4a0-8d9713d923bf',
     },
   ],
   keyDataSummary: {
     totalItems: 2,
     resolvedCount: 1,
     decisionOwedCount: 1,
-    unresolvedItems: [{ path: 'request.payment#requested_minor_units' }],
+    unresolvedItems: [
+      { path: '05d382d1-d743-5da3-8985-3f8277790a2c#requested_minor_units' },
+    ],
   },
   isStageGateReady: false,
   unavailableSensors: [],
@@ -92,7 +96,8 @@ describe('phase 3 control loop', () => {
     let captured: AcpAgentSessionOptions | null = null;
     const auditor: EntityAST = {
       type: 'entity',
-      id: 'party.auditor',
+      id: '0ae78c96-d610-5aa6-ae5c-c8c617c77701',
+      key: 'party.auditor',
       category: 'participant',
       kind: 'party',
       name: 'Auditor',
@@ -127,7 +132,9 @@ describe('phase 3 control loop', () => {
       },
     });
 
-    const outcome = await runtime.runSensors(['context.product-procurement']);
+    const outcome = await runtime.runSensors([
+      'b42f9151-623d-5450-b4a0-8d9713d923bf',
+    ]);
 
     expect(outcome.report.blockCount).toBe(0);
     expect(outcome.report.isStageGateReady).toBe(false);

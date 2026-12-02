@@ -40,7 +40,11 @@ describe('RFC 6902 patch transactions', () => {
     replay(
       session,
       [
-        { op: 'test', path: '/entities/0/id', value: 'context.procurement' },
+        {
+          op: 'test',
+          path: '/entities/0/id',
+          value: 'e0d0675e-06b3-5915-af89-0107287723fe',
+        },
         { op: 'add', path: '/entities/0/notes', value: 'added' },
         { op: 'replace', path: '/entities/0/notes', value: 'replaced' },
         { op: 'copy', from: '/entities/0/notes', path: '/entities/1/notes' },
@@ -64,8 +68,16 @@ describe('RFC 6902 patch transactions', () => {
     const session = subject();
     const before = session.getDocument();
     replay(session, [
-      { op: 'add', path: '/entities/0/rootRefs/0', value: 'thing.product' },
-      { op: 'add', path: '/entities/0/rootRefs/-', value: 'role.buyer' },
+      {
+        op: 'add',
+        path: '/entities/0/rootRefs/0',
+        value: 'e4a0b7ea-fa3d-5340-a4f8-70167c8f9337',
+      },
+      {
+        op: 'add',
+        path: '/entities/0/rootRefs/-',
+        value: '60db6e9d-fb72-5844-a565-ecfdfeabe61b',
+      },
       {
         op: 'copy',
         from: '/entities/0/rootRefs/0',
@@ -79,10 +91,10 @@ describe('RFC 6902 patch transactions', () => {
     ]);
     const context = session.getDocument().entities[0];
     expect(context.category === 'context' && context.rootRefs).toEqual([
-      'thing.product',
-      'contract.procurement',
-      'role.buyer',
-      'thing.product',
+      'e4a0b7ea-fa3d-5340-a4f8-70167c8f9337',
+      'bec92c11-2455-5e8f-a8c0-07e6e3759259',
+      '60db6e9d-fb72-5844-a565-ecfdfeabe61b',
+      'e4a0b7ea-fa3d-5340-a4f8-70167c8f9337',
     ]);
     session.undo();
     expect(session.getDocument()).toStrictEqual(before);
@@ -92,7 +104,8 @@ describe('RFC 6902 patch transactions', () => {
     const session = subject();
     const entity = {
       type: 'entity',
-      id: 'party.auditor',
+      id: '0ae78c96-d610-5aa6-ae5c-c8c617c77701',
+      key: 'party.auditor',
       category: 'participant',
       kind: 'party',
       name: 'Auditor',
@@ -111,12 +124,12 @@ describe('RFC 6902 patch transactions', () => {
       {
         op: 'replace',
         path: '/manifest/entryContextRefs/0',
-        value: 'context.catalogue',
+        value: '2da449be-a588-5bae-a003-e992e75c00de',
       },
     ]);
     const context = session.getDocument().entities[0];
     expect(context.category === 'context' && context.rootRefs).toEqual([
-      'contract.procurement',
+      'bec92c11-2455-5e8f-a8c0-07e6e3759259',
     ]);
   });
 
@@ -162,7 +175,7 @@ describe('RFC 6902 patch transactions', () => {
     session.dispatch({
       operator: 'rename_entity',
       input: {
-        entityId: 'context.procurement',
+        entityId: 'e0d0675e-06b3-5915-af89-0107287723fe',
         field: 'label',
         value: 'changed',
       },
@@ -196,7 +209,7 @@ describe('RFC 6902 patch transactions', () => {
       session.dispatch({
         operator: 'rename_entity',
         input: {
-          entityId: 'context.procurement',
+          entityId: 'e0d0675e-06b3-5915-af89-0107287723fe',
           field: 'label',
           value: 'edited',
         },
@@ -228,7 +241,7 @@ describe('RFC 6902 patch transactions', () => {
           {
             op: 'test',
             path: `/entities/${index}/id`,
-            value: 'context.procurement',
+            value: 'e0d0675e-06b3-5915-af89-0107287723fe',
           },
         ]),
       ).toThrow();
@@ -264,8 +277,9 @@ describe('operator patch generation and preview', () => {
       type: 'entity',
       category: 'role',
       kind: 'context',
-      id: 'role.transport',
-      contextRef: 'context.procurement',
+      id: '61f19fc7-93fd-5f3f-a798-970e803cfc60',
+      key: 'role.transport',
+      contextRef: 'e0d0675e-06b3-5915-af89-0107287723fe',
       name: 'Transport',
       label: '运输',
     });
@@ -274,7 +288,7 @@ describe('operator patch generation and preview', () => {
       document,
       {
         operator: 'expand_context_role',
-        input: { contextRoleId: 'role.transport' },
+        input: { contextRoleId: '61f19fc7-93fd-5f3f-a798-970e803cfc60' },
       },
       { source: 'agent' },
     );
@@ -310,7 +324,9 @@ describe('operator patch generation and preview', () => {
     const patch = runMutation(document, (draft) => ({
       context: draft.entities[0],
     }));
-    expect(patch.result.context.id).toBe('context.procurement');
+    expect(patch.result.context.id).toBe(
+      'e0d0675e-06b3-5915-af89-0107287723fe',
+    );
     expect(patch.document).toBe(document);
   });
 });

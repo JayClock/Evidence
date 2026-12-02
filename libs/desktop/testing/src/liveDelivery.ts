@@ -67,6 +67,8 @@ export function reviewRoute(
   return {
     id,
     operationId: id,
+    namingId: id,
+    entityKey: 'evidence.review',
     purpose,
     entityRef: id,
     entityLabel: id,

@@ -188,11 +188,13 @@ describe('ACP editor runtime', () => {
       await expect(approval).resolves.toEqual({
         outcome: { outcome: 'selected', optionId: 'once' },
       });
-      expect(
-        await runtime.requestSessionPatch(patch, token(), tool),
-      ).toMatchObject({ success: true, revision: 2, undoable: true });
+      expect(await runtime.requestSessionPatch(patch, token())).toMatchObject({
+        success: true,
+        revision: 2,
+        undoable: true,
+      });
       expect(permissions).toHaveLength(1);
-      const repeat = runtime.requestSessionPatch(patch, token(), tool);
+      const repeat = runtime.requestSessionPatch(patch, token());
       expect(permissions).toHaveLength(2);
       expect(permissions[1].title).toBe('应用模型补丁');
       runtime.resolvePermission(permissions[1].requestId, 'reject_once');
@@ -241,9 +243,7 @@ describe('ACP editor runtime', () => {
   it('denies writes during a read-only inquiry and when a pending approval is cancelled', async () => {
     const { runtime, fake, sessions, token, permissions } = setup();
     fake.prompt.mockImplementationOnce(async () => {
-      expect(
-        await runtime.requestSessionPatch(patch, token(), tool),
-      ).toMatchObject({
+      expect(await runtime.requestSessionPatch(patch, token())).toMatchObject({
         success: false,
         error: expect.stringContaining('只读'),
       });

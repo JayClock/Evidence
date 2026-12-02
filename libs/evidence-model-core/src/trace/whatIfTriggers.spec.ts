@@ -12,13 +12,13 @@ import { createWhatIfScenario } from './whatIfScenario.js';
 const step: FlowStepTrace = {
   sequence: 1,
   stepHash: 'first',
-  entityId: 'request.payment',
+  entityId: '186b3e07-8be8-5cea-ad93-f899c416d066',
   entityKind: 'fulfillment_request',
   entityLabel: '付款请求',
   storyId: 'payment',
   stepId: 'pay',
   inherited: false,
-  actorRef: 'role.buyer',
+  actorRef: '60db6e9d-fb72-5844-a565-ecfdfeabe61b',
   activity: '发起',
   asOf: '2026-12-31T00:30:00+08:00',
   basedOn: [],
@@ -79,11 +79,14 @@ describe('deterministic What-If triggers', () => {
       ...completion,
       id: 'rule.bank-slip',
       kind: 'breach',
-      bindings: { slip: { ref: 'evidence.bank-slip' } },
+      bindings: { slip: { ref: 'bf5e7bcd-5fd6-53e1-af74-aacade851f6a' } },
       expression: 'slip == null',
     });
     completion.bindings = {
-      receipts: { ref: 'confirmation.payment', cardinality: 'many' },
+      receipts: {
+        ref: '462c8452-5d3d-53b2-a9a6-e4450c3c83f1',
+        cardinality: 'many',
+      },
     };
     completion.expression = 'receipts.exists(r, r.paid_minor_units > 0)';
     const graph = createDomainGraph(model);
@@ -96,14 +99,16 @@ describe('deterministic What-If triggers', () => {
       whatIfRulesForStep(graph, step.entityId, [
         {
           ...completion,
-          bindings: { contract: { ref: 'contract.procurement' } },
+          bindings: {
+            contract: { ref: 'bec92c11-2455-5e8f-a8c0-07e6e3759259' },
+          },
         },
       ]),
     ).toEqual([]);
     for (const [entityId, entityKind] of [
-      ['confirmation.payment', 'fulfillment_confirmation'],
-      ['evidence.bank-slip', 'other_evidence'],
-      ['contract.procurement', 'contract'],
+      ['462c8452-5d3d-53b2-a9a6-e4450c3c83f1', 'fulfillment_confirmation'],
+      ['bf5e7bcd-5fd6-53e1-af74-aacade851f6a', 'other_evidence'],
+      ['bec92c11-2455-5e8f-a8c0-07e6e3759259', 'contract'],
     ] as const) {
       expect(whatIfDecisionRules(graph, entityId)).toEqual([]);
       expect(whatIfRulesForStep(graph, entityId, decisions)).toEqual([]);
@@ -156,7 +161,11 @@ describe('deterministic What-If triggers', () => {
     graph.fulfillmentPair(step.entityId)!.request.fulfillmentAction =
       '支付货款';
     const expectedItems = [
-      { id: 'confirmation.payment', label: '付款确认', kind: 'confirmation' },
+      {
+        id: '462c8452-5d3d-53b2-a9a6-e4450c3c83f1',
+        label: '付款确认',
+        kind: 'confirmation',
+      },
     ];
     const triggers = buildDeterministicWhatIfTriggers(graph, [step], step);
     expect(triggers.map(({ category }) => category)).toEqual([
@@ -208,8 +217,10 @@ describe('deterministic What-If triggers', () => {
   it('retains full confirmation and bound proof names and excludes evidence already in the causal history', () => {
     const model = createProcurementModel();
     const graph = createDomainGraph(model);
-    const confirmation = graph.getEntity('confirmation.payment')!;
-    const slip = graph.getEntity('evidence.bank-slip')!;
+    const confirmation = graph.getEntity(
+      '462c8452-5d3d-53b2-a9a6-e4450c3c83f1',
+    )!;
+    const slip = graph.getEntity('bf5e7bcd-5fd6-53e1-af74-aacade851f6a')!;
     confirmation.name = 'Delivery Acceptance';
     confirmation.label = '双方联合评审核准的用户故事交付验收凭证';
     slip.label = '银行与结算机构共同出具的逐笔跨境支付清算回单';
@@ -279,7 +290,7 @@ describe('deterministic What-If triggers', () => {
     const later = {
       ...step,
       sequence: 2,
-      entityId: 'confirmation.payment',
+      entityId: '462c8452-5d3d-53b2-a9a6-e4450c3c83f1',
       entityKind: 'fulfillment_confirmation' as const,
       stepId: 'paid',
       values: { confirmed_at: step.asOf, paid_minor_units: 100 },
@@ -377,7 +388,7 @@ describe('deterministic What-If triggers', () => {
     const later: FlowStepTrace = {
       ...step,
       sequence: 2,
-      entityId: 'confirmation.payment',
+      entityId: '462c8452-5d3d-53b2-a9a6-e4450c3c83f1',
       entityKind: 'fulfillment_confirmation',
       entityLabel: '付款确认',
       stepId: 'confirm',
@@ -390,7 +401,7 @@ describe('deterministic What-If triggers', () => {
       ...graph.rules()[0]!,
       bindings: {
         receipt: { ref: later.entityId },
-        slip: { ref: 'evidence.bank-slip' },
+        slip: { ref: 'bf5e7bcd-5fd6-53e1-af74-aacade851f6a' },
         request: { ref: step.entityId },
       },
     };
@@ -412,7 +423,7 @@ describe('deterministic What-If triggers', () => {
     expect(() =>
       trial.bindingsOf({
         ...rule,
-        bindings: { contract: { ref: 'contract.procurement' } },
+        bindings: { contract: { ref: 'bec92c11-2455-5e8f-a8c0-07e6e3759259' } },
       }),
     ).toThrow("requires one 'contract.procurement' example, found 0");
   });

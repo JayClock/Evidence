@@ -16,12 +16,12 @@ const invariant: RuleAST = {
   id: 'rule.contract-date',
   label: '合同时间',
   description: '检查签署时间',
-  contextRef: 'context.procurement',
+  contextRef: 'e0d0675e-06b3-5915-af89-0107287723fe',
   resultType: 'bool',
   bindings: {
-    contract: { ref: 'evidence.contract' },
-    copy: { ref: 'evidence.contract' },
-    request: { ref: 'evidence.request' },
+    contract: { ref: '35f8cb1d-50ea-5a11-a3d0-20b967bfd12a' },
+    copy: { ref: '35f8cb1d-50ea-5a11-a3d0-20b967bfd12a' },
+    request: { ref: '9f790b4d-f91f-59f1-afa0-5408679f49dd' },
     limit: { type: 'timestamp' },
   },
   expression: 'contract.signed_at < limit',
@@ -55,8 +55,8 @@ describe('entity ledger projection', () => {
     );
     expect(rows).toContainEqual(
       expect.objectContaining({
-        id: 'evidence.contract',
-        contextId: 'context.procurement',
+        id: '35f8cb1d-50ea-5a11-a3d0-20b967bfd12a',
+        contextId: 'e0d0675e-06b3-5915-af89-0107287723fe',
         fieldCount: 1,
       }),
     );
@@ -79,11 +79,12 @@ describe('entity ledger projection', () => {
     const rows = projectEntityLedger(fixture(), null);
     expect(
       rows
-        .find(({ id }) => id === 'evidence.contract')
+        .find(({ id }) => id === '35f8cb1d-50ea-5a11-a3d0-20b967bfd12a')
         ?.invariants.map(({ id }) => id),
     ).toEqual(['rule.contract-date', 'rule.second']);
     expect(
-      rows.find(({ id }) => id === 'evidence.request')?.invariants,
+      rows.find(({ id }) => id === '9f790b4d-f91f-59f1-afa0-5408679f49dd')
+        ?.invariants,
     ).toHaveLength(2);
     expect(
       rows.find(({ category }) => category === 'participant')?.invariants,
@@ -94,30 +95,46 @@ describe('entity ledger projection', () => {
     const rows = projectEntityLedger(fixture(), null);
     expect(
       rowIds(filterEntityLedger(rows, 'evidence', ' STARTED_AT < ')),
-    ).toEqual(['evidence.contract', 'evidence.request']);
+    ).toEqual([
+      '35f8cb1d-50ea-5a11-a3d0-20b967bfd12a',
+      '9f790b4d-f91f-59f1-afa0-5408679f49dd',
+    ]);
     expect(rowIds(filterEntityLedger(rows, 'all', 'rule.second'))).toEqual([
-      'evidence.contract',
-      'evidence.request',
+      '35f8cb1d-50ea-5a11-a3d0-20b967bfd12a',
+      '9f790b4d-f91f-59f1-afa0-5408679f49dd',
     ]);
     expect(rowIds(filterEntityLedger(rows, 'all', ' 采购协议 '))).toEqual([
-      'evidence.contract',
+      '35f8cb1d-50ea-5a11-a3d0-20b967bfd12a',
     ]);
     expect(
       filterEntityLedger(rows, 'all', ' PROCUREMENT CONTRACT '),
-    ).toMatchObject([{ id: 'evidence.contract', label: '采购协议' }]);
+    ).toMatchObject([
+      { id: '35f8cb1d-50ea-5a11-a3d0-20b967bfd12a', label: '采购协议' },
+    ]);
   });
 
   it('counts overlapping governance views per object and searches bound routes only in Dev Mode', () => {
     const model = fixture();
     for (const entity of model.entities) {
       entity.sourceSnippet = {
-        text: entity.id === 'evidence.request' ? '  ' : '约定条款',
+        text:
+          entity.id === '9f790b4d-f91f-59f1-afa0-5408679f49dd'
+            ? '  '
+            : '约定条款',
         locator: '第 1 条',
       };
     }
     const rows = projectEntityLedger(model, null, [
-      { entityRef: 'evidence.request', method: 'POST', path: '/orders' },
-      { entityRef: 'evidence.request', method: 'GET', path: '/receipts' },
+      {
+        entityRef: '9f790b4d-f91f-59f1-afa0-5408679f49dd',
+        method: 'POST',
+        path: '/orders',
+      },
+      {
+        entityRef: '9f790b4d-f91f-59f1-afa0-5408679f49dd',
+        method: 'GET',
+        path: '/receipts',
+      },
     ]);
     expect(countLedgerCategories(rows)).toEqual({
       all: 8,
@@ -132,14 +149,14 @@ describe('entity ledger projection', () => {
     ] as const) {
       expect(
         rowIds(filterEntityLedger(rows, category, ' post /ORDERS ')),
-      ).toEqual(['evidence.request']);
+      ).toEqual(['9f790b4d-f91f-59f1-afa0-5408679f49dd']);
     }
     expect(rowIds(filterEntityLedger(rows, 'missing_source', ''))).toEqual([
-      'evidence.request',
+      '9f790b4d-f91f-59f1-afa0-5408679f49dd',
     ]);
     expect(
       rowIds(filterEntityLedger(rows, 'bound_route', '/receipts')),
-    ).toEqual(['evidence.request']);
+    ).toEqual(['9f790b4d-f91f-59f1-afa0-5408679f49dd']);
     expect(filterEntityLedger(rows, 'bound_route', '/receipts', false)).toEqual(
       [],
     );
@@ -153,14 +170,29 @@ describe('entity ledger projection', () => {
       ),
     ).toBe(true);
     const diagnostics: DiagnosticIndex = new Map([
-      ['evidence.contract', { severity: 'block', issues: [] }],
-      ['evidence.request', { severity: 'warn', issues: [] }],
-      ['context.procurement', { severity: 'block', issues: [] }],
+      [
+        '35f8cb1d-50ea-5a11-a3d0-20b967bfd12a',
+        { severity: 'block', issues: [] },
+      ],
+      [
+        '9f790b4d-f91f-59f1-afa0-5408679f49dd',
+        { severity: 'warn', issues: [] },
+      ],
+      [
+        'e0d0675e-06b3-5915-af89-0107287723fe',
+        { severity: 'block', issues: [] },
+      ],
     ]);
     expect(projectEntityLedger(model, diagnostics)).toEqual(
       expect.arrayContaining([
-        expect.objectContaining({ id: 'evidence.contract', gate: 'block' }),
-        expect.objectContaining({ id: 'evidence.request', gate: 'warn' }),
+        expect.objectContaining({
+          id: '35f8cb1d-50ea-5a11-a3d0-20b967bfd12a',
+          gate: 'block',
+        }),
+        expect.objectContaining({
+          id: '9f790b4d-f91f-59f1-afa0-5408679f49dd',
+          gate: 'warn',
+        }),
         expect.objectContaining({ category: 'participant', gate: 'clear' }),
       ]),
     );

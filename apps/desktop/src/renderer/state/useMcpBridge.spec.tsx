@@ -91,7 +91,9 @@ describe('useMcpBridge', () => {
 
     const response = await answerFor(
       api,
-      request('get_domain_model', { contextRef: 'context.catalog' }),
+      request('get_domain_model', {
+        contextRef: 'c972e527-0f1b-5bbd-a650-05566aeecf0b',
+      }),
     );
 
     expect(response).toMatchObject({ success: true });
@@ -100,8 +102,8 @@ describe('useMcpBridge', () => {
     ).result;
 
     expect(result.document.entities.map((entity) => entity.id)).toEqual([
-      'context.catalog',
-      'thing.inventory',
+      'c972e527-0f1b-5bbd-a650-05566aeecf0b',
+      '5afa0590-beb3-53e9-a423-4578e2f61936',
     ]);
   });
 
@@ -123,7 +125,7 @@ describe('useMcpBridge', () => {
     const api = installDesktopApi();
     const session = createModelSession({ document: createDesktopFixture() });
 
-    session.select('evidence.request');
+    session.select('9f790b4d-f91f-59f1-afa0-5408679f49dd');
     render(<BridgeHarness session={session} />);
 
     const response = await answerFor(api, request('get_selected_entity'));
@@ -137,8 +139,8 @@ describe('useMcpBridge', () => {
       }
     ).result;
 
-    expect(result.entity.id).toBe('evidence.request');
-    expect(result.context.id).toBe('context.procurement');
+    expect(result.entity.id).toBe('9f790b4d-f91f-59f1-afa0-5408679f49dd');
+    expect(result.context.id).toBe('e0d0675e-06b3-5915-af89-0107287723fe');
     expect(result.fulfillmentPair?.confirmations).toHaveLength(1);
   });
 
@@ -166,7 +168,10 @@ describe('useMcpBridge', () => {
       result: { success: true, appliedCommands: ['apply_model_patch'] },
     });
     expect(
-      session.getGraph().attribute('evidence.request', 'started_at')?.keyData,
+      session
+        .getGraph()
+        .attribute('9f790b4d-f91f-59f1-afa0-5408679f49dd', 'started_at')
+        ?.keyData,
     ).toBe(false);
 
     await act(async () => {

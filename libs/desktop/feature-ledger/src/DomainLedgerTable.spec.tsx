@@ -13,9 +13,9 @@ model.rules.push({
   label: '合同时间',
   description: '合同签署先于请求',
   kind: 'invariant',
-  contextRef: 'context.procurement',
+  contextRef: 'e0d0675e-06b3-5915-af89-0107287723fe',
   bindings: {
-    contract: { ref: 'evidence.contract' },
+    contract: { ref: '35f8cb1d-50ea-5a11-a3d0-20b967bfd12a' },
     limit: { type: 'timestamp' },
   },
   expression: 'contract.signed_at < limit',
@@ -31,7 +31,7 @@ const renderLedger = (
     <DomainLedgerTable
       devMode={devMode}
       ledger={useEntityLedger(model, diagnostics, true, undefined, devMode)}
-      selectedNodeId="evidence.contract"
+      selectedNodeId="35f8cb1d-50ea-5a11-a3d0-20b967bfd12a"
       onRevealOnGraph={reveal}
     />
   );
@@ -73,13 +73,13 @@ describe('DomainLedgerTable', () => {
       '检查结果',
       '操作',
     ]);
-    const row = rowFor('evidence.contract');
+    const row = rowFor('35f8cb1d-50ea-5a11-a3d0-20b967bfd12a');
     expect(row).toHaveAttribute('data-selected', 'true');
     expect(row).toHaveTextContent('采购协议');
     expect(row).toHaveTextContent('Procurement Contract');
-    expect(within(row).getByTitle('context.procurement')).toHaveTextContent(
-      '商品采购',
-    );
+    expect(
+      within(row).getByTitle('e0d0675e-06b3-5915-af89-0107287723fe'),
+    ).toHaveTextContent('商品采购');
     expect(row).toHaveTextContent('1 个字段');
     expect(within(row).getByText('合同时间')).toBeVisible();
     expect(
@@ -112,14 +112,14 @@ describe('DomainLedgerTable', () => {
     expect(screen.getAllByRole('rowheader')).toHaveLength(3);
     fireEvent.change(search, { target: { value: 'Procurement Contract' } });
     expect(screen.getAllByRole('rowheader')).toHaveLength(1);
-    expect(rowFor('evidence.contract')).toBeVisible();
+    expect(rowFor('35f8cb1d-50ea-5a11-a3d0-20b967bfd12a')).toBeVisible();
     fireEvent.change(search, { target: { value: '合同时间' } });
     expect(screen.getAllByRole('rowheader')).toHaveLength(1);
     fireEvent.change(search, { target: { value: 'SIGNED_AT <' } });
     expect(screen.getAllByRole('rowheader')).toHaveLength(1);
-    expect(rowFor('evidence.contract')).toBeInTheDocument();
+    expect(rowFor('35f8cb1d-50ea-5a11-a3d0-20b967bfd12a')).toBeInTheDocument();
     chooseView('待补齐来源 (8)');
-    expect(rowFor('evidence.contract')).toBeVisible();
+    expect(rowFor('35f8cb1d-50ea-5a11-a3d0-20b967bfd12a')).toBeVisible();
     chooseView('已绑定接口 (0)');
     expect(screen.getByText('未找到匹配的业务对象。')).toBeVisible();
     fireEvent.change(search, { target: { value: '' } });
@@ -131,17 +131,27 @@ describe('DomainLedgerTable', () => {
   it('renders current diagnostics and sends the entity ID to the graph', () => {
     const reveal = renderLedger(
       new Map([
-        ['evidence.request', { severity: 'warn', issues: [] }],
-        ['evidence.contract', { severity: 'block', issues: [] }],
+        [
+          '9f790b4d-f91f-59f1-afa0-5408679f49dd',
+          { severity: 'warn', issues: [] },
+        ],
+        [
+          '35f8cb1d-50ea-5a11-a3d0-20b967bfd12a',
+          { severity: 'block', issues: [] },
+        ],
       ]),
     );
-    const contract = rowFor('evidence.contract');
+    const contract = rowFor('35f8cb1d-50ea-5a11-a3d0-20b967bfd12a');
     expect(contract).toHaveTextContent('阻断');
-    expect(rowFor('evidence.request')).toHaveTextContent('警告');
+    expect(rowFor('9f790b4d-f91f-59f1-afa0-5408679f49dd')).toHaveTextContent(
+      '警告',
+    );
     expect(screen.getAllByText('通过')).toHaveLength(6);
     fireEvent.click(
       within(contract).getByRole('button', { name: /在画布定位/ }),
     );
-    expect(reveal).toHaveBeenCalledExactlyOnceWith('evidence.contract');
+    expect(reveal).toHaveBeenCalledExactlyOnceWith(
+      '35f8cb1d-50ea-5a11-a3d0-20b967bfd12a',
+    );
   });
 });

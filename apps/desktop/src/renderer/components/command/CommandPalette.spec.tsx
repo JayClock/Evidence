@@ -7,7 +7,7 @@ import type { CommandItem } from '../../state/commandRegistry';
 
 const commands: readonly CommandItem[] = [
   {
-    id: 'model.save',
+    id: '74adce6c-ee56-5704-ad3e-9e51306f8f84',
     title: '保存模型',
     subtitle: '保存当前画布修改',
     category: 'model',
@@ -17,7 +17,7 @@ const commands: readonly CommandItem[] = [
     perform: () => undefined,
   },
   {
-    id: 'model.redo',
+    id: '50cc2f27-2bd5-5c7b-a3c5-d2cc32ca8fcb',
     title: '重做',
     category: 'model',
     icon: ShieldCheck,
@@ -25,7 +25,7 @@ const commands: readonly CommandItem[] = [
     perform: () => undefined,
   },
   {
-    id: 'model.storming',
+    id: '6d2432ee-5c00-5b9e-a168-c08148ada3a3',
     title: '铺设业务凭证',
     category: 'model',
     perform: () => undefined,
@@ -45,7 +45,7 @@ const Harness = ({
     commands={commands}
     targets={[
       {
-        id: 'evidence.contract',
+        id: '35f8cb1d-50ea-5a11-a3d0-20b967bfd12a',
         label: '采购合同',
         category: '凭证',
         path: ['采购上下文'],
@@ -118,7 +118,9 @@ describe('CommandPalette', () => {
     fireEvent.click(screen.getByRole('option', { name: /采购合同/ }));
 
     await waitFor(() =>
-      expect(onFocusTarget).toHaveBeenCalledWith('evidence.contract'),
+      expect(onFocusTarget).toHaveBeenCalledWith(
+        '35f8cb1d-50ea-5a11-a3d0-20b967bfd12a',
+      ),
     );
   });
 

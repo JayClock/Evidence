@@ -12,7 +12,8 @@ const withPublisher = (contextRef?: string) => {
     type: 'entity',
     category: 'participant',
     kind: 'party',
-    id: 'party.publisher',
+    id: '13dc0364-ba36-50cb-a3cc-8a207f944d61',
+    key: 'party.publisher',
     name: 'Publisher',
     label: '出版方',
     contextRef,
@@ -30,7 +31,7 @@ const withPublisher = (contextRef?: string) => {
 };
 const publisherPrice = {
   kind: 'domain-source',
-  entityRef: 'party.publisher',
+  entityRef: '13dc0364-ba36-50cb-a3cc-8a207f944d61',
   attribute: 'price',
 } as const;
 
@@ -42,7 +43,7 @@ describe('bind_key_data_source', () => {
     [
       {
         kind: 'contract-term',
-        entityRef: 'confirmation.payment',
+        entityRef: '462c8452-5d3d-53b2-a9a6-e4450c3c83f1',
         attribute: 'paid_minor_units',
       },
       'not a valid contract-term provider',
@@ -50,7 +51,7 @@ describe('bind_key_data_source', () => {
     [
       {
         kind: 'preceding-evidence',
-        entityRef: 'contract.procurement',
+        entityRef: 'bec92c11-2455-5e8f-a8c0-07e6e3759259',
         attribute: 'quantity',
       },
       'not a valid preceding-evidence provider',
@@ -58,7 +59,7 @@ describe('bind_key_data_source', () => {
     [
       {
         kind: 'preceding-evidence',
-        entityRef: 'confirmation.payment',
+        entityRef: '462c8452-5d3d-53b2-a9a6-e4450c3c83f1',
         attribute: 'missing',
       },
       'Unknown source attribute',
@@ -66,7 +67,7 @@ describe('bind_key_data_source', () => {
     [
       {
         kind: 'domain-source',
-        entityRef: 'thing.product',
+        entityRef: 'e4a0b7ea-fa3d-5340-a4f8-70167c8f9337',
         attribute: 'product_code',
       },
       'same value type',
@@ -78,7 +79,7 @@ describe('bind_key_data_source', () => {
       const before = structuredClone(document);
       expect(() =>
         bindKeyDataSourceMutator(document, {
-          evidenceRef: 'contract.procurement',
+          evidenceRef: 'bec92c11-2455-5e8f-a8c0-07e6e3759259',
           attribute: 'total_minor_units',
           decision: { kind: 'direct', source },
         }),
@@ -93,12 +94,12 @@ describe('bind_key_data_source', () => {
   );
 
   it('accepts a Domain Party provider and resolves it in the ledger and lineage', () => {
-    const document = withPublisher('context.catalogue');
+    const document = withPublisher('2da449be-a588-5bae-a003-e992e75c00de');
     const session = createModelSession({ document });
     session.dispatch({
       operator: 'bind_key_data_source',
       input: {
-        evidenceRef: 'contract.procurement',
+        evidenceRef: 'bec92c11-2455-5e8f-a8c0-07e6e3759259',
         attribute: 'total_minor_units',
         decision: { kind: 'direct', source: publisherPrice },
       },
@@ -108,23 +109,27 @@ describe('bind_key_data_source', () => {
     expect(buildKeyDataLedger(edited).entries).toEqual(
       expect.arrayContaining([
         expect.objectContaining({
-          entityRef: 'party.publisher',
+          entityRef: '13dc0364-ba36-50cb-a3cc-8a207f944d61',
           attribute: 'price',
           source: 'domain-source',
         }),
         expect.objectContaining({
-          entityRef: 'contract.procurement',
+          entityRef: 'bec92c11-2455-5e8f-a8c0-07e6e3759259',
           attribute: 'total_minor_units',
           source: 'domain-source',
           providers: [
-            { alias: 'price', ref: 'party.publisher', attribute: 'price' },
+            {
+              alias: 'price',
+              ref: '13dc0364-ba36-50cb-a3cc-8a207f944d61',
+              attribute: 'price',
+            },
           ],
         }),
       ]),
     );
     expect(analyzeTraceability(edited).document.edges).toContainEqual({
-      source: 'party.publisher#price',
-      target: 'contract.procurement#total_minor_units',
+      source: '13dc0364-ba36-50cb-a3cc-8a207f944d61#price',
+      target: 'bec92c11-2455-5e8f-a8c0-07e6e3759259#total_minor_units',
       sourceKind: 'domain-source',
     });
     expect(session.undo()).toBe(true);
@@ -138,6 +143,7 @@ describe('bind_key_data_source', () => {
       category: 'participant',
       kind: 'party',
       id: stem,
+      key: stem,
       name: 'Existing ID',
       label: '既有对象',
     });
@@ -146,7 +152,7 @@ describe('bind_key_data_source', () => {
       session.dispatch({
         operator: 'bind_key_data_source',
         input: {
-          evidenceRef: 'request.payment',
+          evidenceRef: '186b3e07-8be8-5cea-ad93-f899c416d066',
           attribute: 'requested_minor_units',
           decision: { kind: 'expression', expression: 'procurement.quantity' },
         },
@@ -167,7 +173,7 @@ describe('bind_key_data_source', () => {
     if (!rule) throw new Error('Missing contract rule');
     rule.notes = '保留既有约定';
     rule.bindings.payments = {
-      ref: 'confirmation.payment',
+      ref: '462c8452-5d3d-53b2-a9a6-e4450c3c83f1',
       cardinality: 'many',
     };
     const session = createModelSession({ document });
@@ -176,7 +182,7 @@ describe('bind_key_data_source', () => {
     session.dispatch({
       operator: 'bind_key_data_source',
       input: {
-        evidenceRef: 'contract.procurement',
+        evidenceRef: 'bec92c11-2455-5e8f-a8c0-07e6e3759259',
         attribute: 'total_minor_units',
         decision: { kind: 'expression', expression },
       },
@@ -197,7 +203,7 @@ describe('bind_key_data_source', () => {
         session.dispatch({
           operator: 'bind_key_data_source',
           input: {
-            evidenceRef: 'contract.procurement',
+            evidenceRef: 'bec92c11-2455-5e8f-a8c0-07e6e3759259',
             attribute: 'quantity',
             decision: { kind: 'expression', expression },
           },
@@ -208,7 +214,7 @@ describe('bind_key_data_source', () => {
       session.dispatch({
         operator: 'bind_key_data_source',
         input: {
-          evidenceRef: 'contract.procurement',
+          evidenceRef: 'bec92c11-2455-5e8f-a8c0-07e6e3759259',
           attribute: 'quantity',
           decision: {
             kind: 'derived',
@@ -217,7 +223,9 @@ describe('bind_key_data_source', () => {
               label: '循环公式',
               description: '引用正在派生的字段',
               expression: 'self.quantity',
-              bindings: { self: { ref: 'contract.procurement' } },
+              bindings: {
+                self: { ref: 'bec92c11-2455-5e8f-a8c0-07e6e3759259' },
+              },
               resultType: 'int',
             },
           },

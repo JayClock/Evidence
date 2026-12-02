@@ -54,6 +54,7 @@ const transaction: PatchTransaction = {
   source: 'agent',
   affectedIds: [],
   createdIds: [],
+  createdEntities: [],
   patches: [{ op: 'replace', path: '/manifest/name', value: 'new' }],
   inversePatches: [
     { op: 'replace', path: '/manifest/name', value: document.manifest.name },
@@ -154,7 +155,10 @@ describe('agent transaction IPC', () => {
       await expect(
         invoke(channels.prompt, owner, {
           ...input,
-          focus: { nodeId: 'evidence.request', inquiry: 'what-if' },
+          focus: {
+            nodeId: '9f790b4d-f91f-59f1-afa0-5408679f49dd',
+            inquiry: 'what-if',
+          },
         }),
       ).resolves.toMatchObject({ success: false, transactions: [] });
       expect(owner.send).not.toHaveBeenCalled();

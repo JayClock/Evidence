@@ -4,7 +4,11 @@ import {
   MODEL_TOOL_NAMES,
 } from '@evidence-poc/evidence-tools';
 import { z } from 'zod';
-import { DomainIdSchema, JsonPatchSchema } from '@evidence-poc/evidence-schema';
+import {
+  DomainIdSchema,
+  EntityIdSchema,
+  JsonPatchSchema,
+} from '@evidence-poc/evidence-schema';
 import {
   annotateContractClauses,
   domainNounOf,
@@ -102,7 +106,7 @@ export const createEvidenceTools = (
     inputSchema: z
       .object({
         contextRef:
-          DomainIdSchema.optional().describe('可选：只返回该上下文内的对象。'),
+          EntityIdSchema.optional().describe('可选：只返回该上下文内的对象。'),
         includeRules: z
           .boolean()
           .optional()
@@ -147,7 +151,7 @@ export const createEvidenceTools = (
       '按 1:1 渲染当前画布或指定对象并返回 PNG，用于视觉审查模型拓扑与排版。截图不含编辑器辅助线。',
     inputSchema: z
       .object({
-        targetNodeId: DomainIdSchema.optional().describe(
+        targetNodeId: EntityIdSchema.optional().describe(
           '可选：目标对象 ID，缺省为当前选区或整个画布。',
         ),
       })
@@ -183,7 +187,7 @@ export const createEvidenceTools = (
       '读取本轮选区，或指定 nodeRefs / edgeRef。返回业务上下文、关系、候选算子和异常推演情境。',
     inputSchema: z
       .object({
-        nodeRefs: DomainIdSchema.array().min(1).optional(),
+        nodeRefs: EntityIdSchema.array().min(1).optional(),
         edgeRef: DomainIdSchema.optional(),
       })
       .strict(),
@@ -208,7 +212,7 @@ export const createEvidenceTools = (
     title: '运行质量传感器',
     description:
       '运行一致性和关键数据传感器，返回阻塞与警告项。提交模型修改后用它核对结果。',
-    inputSchema: z.object({ scope: DomainIdSchema.optional() }).strict(),
+    inputSchema: z.object({ scope: EntityIdSchema.optional() }).strict(),
     annotations: READ_ONLY,
     run: async (input) =>
       json(
@@ -338,32 +342,12 @@ export const createEvidenceTools = (
       return json(summary);
     },
   }),
-  ...createModelTools(
-    {
-      loadDocument: async () =>
-        (await client.getDomainModel({ includeRules: true })).document,
-      applyModelPatch: (patch) => client.applyModelPatch(patch),
-      applyToolPatch: (patch, tool) => client.applyModelPatch(patch, tool),
-      async prepareOperator(command) {
-        if (command.operator !== 'record_breach_outcome') return command;
-        const { whatIf } = await client.getAppState();
-        if (!whatIf || command.input.requestRef !== whatIf.request.id)
-          return command;
-        const { forkSource } = command.input;
-        if (
-          forkSource &&
-          (forkSource.storyId !== whatIf.forkSource.storyId ||
-            forkSource.stepId !== whatIf.forkSource.stepId)
-        )
-          throw new Error('违约分支的起点与当前推演步骤不一致。');
-        return {
-          ...command,
-          input: { ...command.input, forkSource: whatIf.forkSource },
-        };
-      },
-    },
-    'mcp',
-  ).map(
+  ...createModelTools({
+    loadDocument: async () =>
+      (await client.getDomainModel({ includeRules: true })).document,
+    applyModelPatch: (patch) => client.applyModelPatch(patch),
+    applyToolPatch: (patch, tool) => client.applyModelPatch(patch, tool),
+  }).map(
     (tool): EvidenceTool => ({
       name: tool.name,
       title: tool.label,
@@ -422,4 +406,4 @@ export const createEvidenceTools = (
 export const evidenceToolNames: readonly string[] = Object.values(TOOL_NAMES);
 
 export const SERVER_INSTRUCTIONS =
-  'Read get_app_state, then get_selected_entity or get_domain_model. inspect_context_map_topology is read-only and reports business dependencies, not deployment. Every new entity needs an English business name in name and a Chinese display name in label. Start with known business records using batch_add_evidence_stubs; do not store material citations or excerpts in the model or patch rationale. Clarify who claims what, who must deliver, and what confirms it. Use link_proposal_to_rfp for confirmed channel responses, not fulfillment. Bind inquiry and proposal responsibilities to Party Roles in their own channel with bind_party_role. Use split_evidence_to_pair for a real request and confirmation, assign_fulfillment_context for their shared contract, bind_party_role for known responsibilities, and identify_subject_matter for the object of the agreement. Use bind_key_data_source as optional enrichment, not a prerequisite. inspect_fulfillment_request is read-only. With authorization, use record_breach_outcome only for a confirmed outcome; examine compensation as its own obligation and never invent a remedy. Use roleify_and_invert_dependency only for a confirmed variation point between real confirmations in distinct contracts. For other authorized edits use apply_model_patch with RFC 6902 operations and RFC 6901 pointers. Guard positional edits with test operations. The modeler can undo each write batch; never edit .evidence/model directly. An incomplete graph can be saved. Check get_key_data_audit and run_stage_gate before API delivery; view get_delivery_topology or export_openapi_contract to inspect delivery. Run exported Bruno acceptance cases on a real backend with evidence test.';
+  'Read get_app_state, then get_selected_entity or get_domain_model. inspect_context_map_topology is read-only and reports business dependencies, not deployment. When creating entities, provide an English business name in name, a Chinese display name in label, and a unique business key in key. Never supply an entity ID at creation. Reuse and references use the UUID in createdEntities or the model, not the key. Start with known business records using batch_add_evidence_stubs; do not store material citations or excerpts in the model or patch rationale. Clarify who claims what, who must deliver, and what confirms it. Use link_proposal_to_rfp for confirmed channel responses, not fulfillment. Bind inquiry and proposal responsibilities to Party Roles in their own channel with bind_party_role. Use split_evidence_to_pair for a real request and confirmation, assign_fulfillment_context for their shared contract, bind_party_role for known responsibilities, and identify_subject_matter for the object of the agreement. Use bind_key_data_source as optional enrichment, not a prerequisite. inspect_fulfillment_request is read-only. With authorization, use record_breach_outcome only for a confirmed outcome; examine compensation as its own obligation and never invent a remedy. Use roleify_and_invert_dependency only for a confirmed variation point between real confirmations in distinct contracts. Use create_entities or a more specific typed operator to create entities, and delete_entities to remove them. For other authorized edits use apply_model_patch with RFC 6902 operations and RFC 6901 pointers. A patch cannot change entity IDs or keys. Guard positional edits with test operations. The modeler can undo each write batch; never edit .evidence/model directly. An incomplete graph can be saved. Check get_key_data_audit and run_stage_gate before API delivery; view get_delivery_topology or export_openapi_contract to inspect delivery. Run exported Bruno acceptance cases on a real backend with evidence test.';

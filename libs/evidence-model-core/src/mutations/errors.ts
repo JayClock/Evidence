@@ -8,6 +8,7 @@ export type MutationErrorCode =
   | 'operator.rejected'
   | 'id.invalid'
   | 'id.duplicate'
+  | 'key.duplicate'
   | 'entity.notFound'
   | 'entity.immutableField'
   | 'entity.referenced'

@@ -184,12 +184,7 @@ const startApplication = async (): Promise<void> => {
     applyModelPatch: (contents, patch, authorize, context) =>
       context?.sessionToken === undefined
         ? agentIpc.requestMcpPatch(contents, patch, authorize)
-        : agentIpc.requestSessionPatch(
-            contents,
-            patch,
-            context.sessionToken,
-            context.tool,
-          ),
+        : agentIpc.requestSessionPatch(contents, patch, context.sessionToken),
     createHandler: ({
       contents,
       context,

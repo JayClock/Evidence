@@ -17,6 +17,7 @@ import {
   applyModelPatches,
   createDomainGraph,
   MODEL_OPERATORS,
+  ModelMutationError,
   modelOperatorLabel,
   primaryNodeIdOf,
   prepareCommittedTransaction,
@@ -284,13 +285,41 @@ export const createAgentRuntime = ({
     if (disposed || !live || live.revision !== expectedRevision)
       return { success: false, error: '画布修订版本已变化，请重试。' };
     try {
+      const command = request.command;
+      const whatIf = turn?.whatIf;
+      if (
+        command?.operator === 'record_breach_outcome' &&
+        whatIf &&
+        command.input?.requestRef === whatIf.request.id
+      ) {
+        const { forkSource } = command.input;
+        if (
+          forkSource &&
+          (forkSource.storyId !== whatIf.forkSource.storyId ||
+            forkSource.stepId !== whatIf.forkSource.stepId)
+        )
+          throw new Error('违约分支的起点与当前推演步骤不一致。');
+        request = {
+          ...request,
+          command: {
+            ...command,
+            input: { ...command.input, forkSource: whatIf.forkSource },
+          },
+        };
+      }
       const prepared = prepareCommittedTransaction(
         live.document,
         request,
         turn ? 'agent' : 'mcp',
       );
       if (!prepared.transaction)
-        return { success: true, appliedCommands: [], createdIds: [] };
+        return {
+          success: true,
+          appliedCommands: [],
+          createdIds: [],
+          createdEntities: [],
+          operatorResult: prepared.operatorResult,
+        };
       const transaction: PatchTransaction = {
         ...prepared.transaction,
         id: randomUUID(),
@@ -315,12 +344,15 @@ export const createAgentRuntime = ({
         success: true,
         appliedCommands: [transaction.operator],
         createdIds: transaction.createdIds,
+        createdEntities: transaction.createdEntities,
+        operatorResult: prepared.operatorResult,
         transaction,
       };
     } catch (error) {
       return {
         success: false,
         error: error instanceof Error ? error.message : '模型补丁提交失败。',
+        ...(error instanceof ModelMutationError && { code: error.code }),
       };
     }
   };
@@ -328,7 +360,6 @@ export const createAgentRuntime = ({
   const requestSessionPatch = async (
     patch: ModelPatchRequest,
     sessionToken: string,
-    tool?: McpToolInvocation,
   ): Promise<McpPatchResult> => {
     const turn = activeTurn;
     const snapshot = live;
@@ -347,10 +378,13 @@ export const createAgentRuntime = ({
     )
       return reject('ACP 访谈已结束或取消，未提交模型变更。');
     if (turn.readOnly) return reject('体检探问只读，未提交模型变更。');
-    const key =
-      tool && writeName(tool.name) === patch.operator
-        ? approvalKey(tool)
-        : undefined;
+    const approvalInput = patch.command?.input ?? {
+      rationale: patch.rationale,
+      patches: patch.patches,
+    };
+    // The approval is for the actual command being committed, not the
+    // untrusted transport's display metadata.
+    const key = approvalKey({ name: patch.operator, input: approvalInput });
     const grants = key ? (turn.approvedWrites.get(key) ?? 0) : 0;
     if (key && grants) {
       if (grants === 1) turn.approvedWrites.delete(key);
@@ -365,10 +399,7 @@ export const createAgentRuntime = ({
           title: modelOperatorLabel(patch.operator),
           kind: 'edit',
           modelChange: true,
-          input: tool?.input ?? {
-            rationale: patch.rationale,
-            patches: patch.patches,
-          },
+          input: approvalInput,
           options: modelWriteOptions,
         },
         45_000,

@@ -123,6 +123,7 @@ export function collapseContextProjection({
         category: 'role',
         kind: 'context',
         id,
+        key: graph.getEntity(contextId)!.key,
         name: graph.getEntity(contextId)!.name,
         label: summary.label,
         contextRef: host ?? contextId,

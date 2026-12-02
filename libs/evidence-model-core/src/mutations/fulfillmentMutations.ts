@@ -8,7 +8,11 @@ import {
 import { completionExpressionFor } from '@evidence-poc/evidence-cel';
 
 import { assertMandatoryTime } from './derivationMutations.js';
-import { createEntityMutator } from './entityMutations.js';
+import {
+  allocateEntityIdentities,
+  createEntityMutator,
+  type EntityIdentity,
+} from './entityMutations.js';
 import { createRelationshipMutator } from './relationshipMutations.js';
 import { createRuleMutator } from './ruleMutations.js';
 import {
@@ -18,7 +22,7 @@ import {
   requireRootContract,
 } from './guards.js';
 export interface FulfillmentMomentInput {
-  id: string;
+  key: string;
   name: string;
   label: string;
   /** Party Role that forms the moment; must be bound by the root Contract. */
@@ -52,6 +56,10 @@ export interface FulfillmentPairResult {
 export const createFulfillmentPairMutator = (
   draft: DomainModelDocument,
   input: CreateFulfillmentPairInput,
+  identities = allocateEntityIdentities(draft, [
+    input.request.key,
+    input.confirmation.key,
+  ]) as readonly EntityIdentity[],
 ): FulfillmentPairResult => {
   const context = requireContractContext(draft, input.contextRef);
   const rootContract = requireRootContract(draft, context.id);
@@ -66,15 +74,13 @@ export const createFulfillmentPairMutator = (
     input.confirmation.responsibleRoleRef,
   );
 
-  if (input.request.id === input.confirmation.id) {
-    fail('id.duplicate', 'request and confirmation must have distinct ids.');
-  }
+  const [requestIdentity, confirmationIdentity] = identities;
 
   const request: EvidenceEntityAST = {
     type: 'entity',
     category: 'evidence',
     kind: 'fulfillment_request',
-    id: input.request.id,
+    ...requestIdentity!,
     name: input.request.name,
     label: input.request.label,
     contextRef: context.id,
@@ -91,7 +97,7 @@ export const createFulfillmentPairMutator = (
     type: 'entity',
     category: 'evidence',
     kind: 'fulfillment_confirmation',
-    id: input.confirmation.id,
+    ...confirmationIdentity!,
     name: input.confirmation.name,
     label: input.confirmation.label,
     contextRef: context.id,
@@ -107,7 +113,7 @@ export const createFulfillmentPairMutator = (
 
   const reference: RelationshipAST = {
     type: 'relationship',
-    id: input.referenceId ?? `relation.${request.id}-confirmed-by`,
+    id: input.referenceId ?? `relation.${request.key}-confirmed-by`,
     kind: 'references',
     sourceRef: confirmation.id,
     targetRef: request.id,
@@ -138,7 +144,7 @@ export const createFulfillmentPairMutator = (
     );
   const rule: RuleAST = {
     type: 'rule',
-    id: input.ruleId ?? `rule.${request.id}-completed`,
+    id: input.ruleId ?? `rule.${request.key}-completed`,
     kind: 'completion',
     label: `${request.label}完成判断`,
     description: `${confirmation.label}在请求有效期内形成时，${request.label}履约完成。`,

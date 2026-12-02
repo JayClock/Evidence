@@ -24,10 +24,10 @@ const relationship = (
 const topology: ArchitectureTopology = {
   services: (
     [
-      ['context.product-sourcing', 'channel', '/inquiries'],
-      ['context.product-procurement', 'fulfillment', '/orders'],
-      ['context.product-catalog', 'domain', '/catalog'],
-      ['context.shipping', 'capability', '/shipments'],
+      ['35c9520e-e827-5d80-9f42-d2a4e1ad217f', 'channel', '/inquiries'],
+      ['b42f9151-623d-5450-b4a0-8d9713d923bf', 'fulfillment', '/orders'],
+      ['f1ce3090-1166-55d6-ab37-36bcecda11bd', 'domain', '/catalog'],
+      ['7cbb4d78-3140-532e-a348-6f826d124514', 'capability', '/shipments'],
     ] as const
   ).map(([contextRef, kind, route]) => ({
     id: kind,
@@ -49,21 +49,21 @@ const topology: ArchitectureTopology = {
       mode: 'async',
       from: 'capability',
       to: 'fulfillment',
-      viaRef: 'role.shipping-receipt',
+      viaRef: 'ef3dca89-56fa-54a2-a869-df494e0b765f',
     },
     {
       kind: 'reads',
       mode: 'reference',
       from: 'fulfillment',
       to: 'domain',
-      viaRef: 'thing.inventory',
+      viaRef: '5afa0590-beb3-53e9-a423-4578e2f61936',
     },
     {
       kind: 'subject',
       mode: 'reference',
       from: 'fulfillment',
       to: 'domain',
-      viaRef: 'participant.product',
+      viaRef: 'd1c8d619-49b7-5bbf-ab3e-c51a2d6f9182',
     },
   ],
 };
@@ -73,7 +73,8 @@ const model = () => {
   document.entities.push(
     {
       type: 'entity',
-      id: 'context.shipping',
+      id: '7cbb4d78-3140-532e-a348-6f826d124514',
+      key: 'context.shipping',
       category: 'context',
       kind: 'contract',
       name: 'Shipping',
@@ -81,78 +82,87 @@ const model = () => {
     },
     {
       type: 'entity',
-      id: 'evidence.quote',
+      id: '00dc400a-d9d0-52e8-a2e1-b978b9db7aed',
+      key: 'evidence.quote',
       category: 'evidence',
       kind: 'proposal',
       name: 'Quote',
       label: '报价',
-      contextRef: 'context.product-sourcing',
+      contextRef: '35c9520e-e827-5d80-9f42-d2a4e1ad217f',
     },
     {
       type: 'entity',
-      id: 'evidence.shipping-receipt',
+      id: '21d30197-ad8b-5800-ac38-afff772ef7cd',
+      key: 'evidence.shipping-receipt',
       category: 'evidence',
       kind: 'fulfillment_confirmation',
       name: 'Shipping Receipt',
       label: '运输确认',
-      contextRef: 'context.shipping',
+      contextRef: '7cbb4d78-3140-532e-a348-6f826d124514',
     },
     {
       type: 'entity',
-      id: 'evidence.quality-receipt',
+      id: '2f30f364-5469-5057-a91a-b686f293ad62',
+      key: 'evidence.quality-receipt',
       category: 'evidence',
       kind: 'fulfillment_confirmation',
       name: 'Quality Receipt',
       label: '质量确认',
-      contextRef: 'context.product-procurement',
+      contextRef: 'b42f9151-623d-5450-b4a0-8d9713d923bf',
     },
     {
       type: 'entity',
-      id: 'role.freight-price',
+      id: '6c23946e-a2fe-538b-aca3-49264ff12d19',
+      key: 'role.freight-price',
       category: 'role',
       kind: 'domain',
       name: 'Freight Calculator',
       label: '运价计算器',
-      contextRef: 'context.product-procurement',
+      contextRef: 'b42f9151-623d-5450-b4a0-8d9713d923bf',
     },
     {
       type: 'entity',
-      id: 'role.shipping-receipt',
+      id: 'ef3dca89-56fa-54a2-a869-df494e0b765f',
+      key: 'role.shipping-receipt',
       category: 'role',
       kind: 'evidence',
       name: 'Shipping Receipt Role',
       label: '运输确认角色',
-      contextRef: 'context.product-procurement',
+      contextRef: 'b42f9151-623d-5450-b4a0-8d9713d923bf',
     },
   );
   document.relationships.push(
-    relationship('sign', 'evidence.procurement-contract', 'evidence.quote'),
+    relationship(
+      'sign',
+      'evidence.procurement-contract',
+      '00dc400a-d9d0-52e8-a2e1-b978b9db7aed',
+    ),
     relationship(
       'play',
-      'evidence.shipping-receipt',
-      'role.shipping-receipt',
+      '21d30197-ad8b-5800-ac38-afff772ef7cd',
+      'ef3dca89-56fa-54a2-a869-df494e0b765f',
       'plays_role',
     ),
     relationship(
       'use',
       'evidence.delivery-confirmation',
-      'role.shipping-receipt',
+      'ef3dca89-56fa-54a2-a869-df494e0b765f',
     ),
     relationship(
       'direct',
       'evidence.delivery-confirmation',
-      'evidence.shipping-receipt',
+      '21d30197-ad8b-5800-ac38-afff772ef7cd',
     ),
     relationship(
       'local',
-      'evidence.quality-receipt',
+      '2f30f364-5469-5057-a91a-b686f293ad62',
       'evidence.delivery-confirmation',
     ),
   );
   const [rule] = document.rules;
   if (!rule) throw new Error('Expected the fixture derivation rule');
-  rule.bindings.inventory = { ref: 'thing.inventory' };
-  rule.bindings.duplicate = { ref: 'thing.inventory' };
+  rule.bindings.inventory = { ref: '5afa0590-beb3-53e9-a423-4578e2f61936' };
+  rule.bindings.duplicate = { ref: '5afa0590-beb3-53e9-a423-4578e2f61936' };
   return createDomainGraph(document);
 };
 
@@ -169,8 +179,8 @@ describe('elasticity overlay', () => {
       exposure: 'internal',
     } as const;
     const snapshot = buildDevOverlay(model(), topology, [
-      { entityRef: 'evidence.delivery-request', ...route },
-      { entityRef: 'evidence.delivery-request', ...read },
+      { entityRef: '6ac6863c-9d02-5af7-a463-9c4021c495f4', ...route },
+      { entityRef: '6ac6863c-9d02-5af7-a463-9c4021c495f4', ...read },
     ]);
     for (const service of topology.services) {
       expect(snapshot.contexts.get(service.contextRef)).toMatchObject({
@@ -208,7 +218,10 @@ describe('elasticity overlay', () => {
     ).toBeUndefined();
     expect(
       snapshot.edges.get(
-        pairEdgeId('evidence.delivery-request', 'evidence.quality-receipt'),
+        pairEdgeId(
+          'evidence.delivery-request',
+          '2f30f364-5469-5057-a91a-b686f293ad62',
+        ),
       )?.flowMode,
     ).toBe('async_wait');
     expect(snapshot.edges.has('relation.note-references-confirmation')).toBe(
@@ -248,17 +261,23 @@ describe('evolution overlay', () => {
       'domain_policy',
       'volatile_edge',
     ]);
-    expect(snapshot.nodes.get('thing.inventory')).toMatchObject({
+    expect(
+      snapshot.nodes.get('5afa0590-beb3-53e9-a423-4578e2f61936'),
+    ).toMatchObject({
       stabilityTier: 'domain_policy',
     });
     expect(snapshot.nodes.get('evidence.delivery-request')?.stabilityTier).toBe(
       'core_skeleton',
     );
-    expect(snapshot.nodes.get('evidence.shipping-receipt')?.stabilityTier).toBe(
-      'volatile_edge',
-    );
-    expect(snapshot.nodes.get('role.freight-price')?.isCalculator).toBe(true);
-    expect(snapshot.nodes.get('role.shipping-receipt')?.isSocket).toBe(true);
+    expect(
+      snapshot.nodes.get('21d30197-ad8b-5800-ac38-afff772ef7cd')?.stabilityTier,
+    ).toBe('volatile_edge');
+    expect(
+      snapshot.nodes.get('6c23946e-a2fe-538b-aca3-49264ff12d19')?.isCalculator,
+    ).toBe(true);
+    expect(
+      snapshot.nodes.get('ef3dca89-56fa-54a2-a869-df494e0b765f')?.isSocket,
+    ).toBe(true);
     expect(snapshot.summary).toMatchObject({
       serviceCount: 4,
       calculatorCount: 1,
@@ -277,8 +296,8 @@ describe('evolution overlay', () => {
     expect(snapshot.edges.get('direct')).toMatchObject({
       couplingStatus: 'exposed_coupling',
       actionableRoleify: {
-        targetConfirmationRef: 'evidence.delivery-confirmation',
-        providerConfirmationRef: 'evidence.shipping-receipt',
+        targetConfirmationRef: '6b402d90-a772-5e64-a301-e5b2404b8ef3',
+        providerConfirmationRef: '21d30197-ad8b-5800-ac38-afff772ef7cd',
       },
     });
   });

@@ -25,12 +25,12 @@ const client = (): EvidenceMcpAppClient => ({
     document: {
       manifest: {
         type: 'fm_model' as const,
-        schemaVersion: '8.0' as const,
+        schemaVersion: '9.0' as const,
         id: 'product-procurement',
         name: '商品采购（Product Procurement）',
         version: '1.0.0',
         ruleLanguage: 'CEL' as const,
-        entryContextRefs: ['context.procurement'],
+        entryContextRefs: ['e0d0675e-06b3-5915-af89-0107287723fe'],
       },
       entities: [],
       relationships: [],
@@ -62,6 +62,7 @@ const client = (): EvidenceMcpAppClient => ({
       success: true,
       appliedCommands: [patch.operator],
       createdIds: [],
+      createdEntities: [],
       revision: 4,
       undoable: true,
       diagnostics: [],
@@ -139,10 +140,10 @@ describe('createEvidenceMcpServer', () => {
     await mcp.connect(clientTransport);
 
     const pair = {
-      evidenceRef: 'evidence.refund',
+      evidenceRef: '367801a6-62a9-50b5-a9f7-104ef020d9b7',
       request: {
         mode: 'create',
-        id: 'request.refund',
+        key: 'request.refund',
         name: 'Refund',
         label: '退款申请',
       },
@@ -194,7 +195,7 @@ describe('createEvidenceMcpServer', () => {
 
     const result = await mcp.callTool({
       name: TOOL_NAMES.domainModel,
-      arguments: { contextRef: 'context.procurement' },
+      arguments: { contextRef: 'e0d0675e-06b3-5915-af89-0107287723fe' },
     });
     const [content] = result.content as { type: string; text: string }[];
 

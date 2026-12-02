@@ -13,8 +13,8 @@ import { createProcurementModel } from '../testing/modelFixture.js';
 
 describe('expandContextRoleOperator', () => {
   const input = {
-    contextRoleId: 'wallet',
-    newContextId: 'context.wallet',
+    contextRoleId: 'b85bb6c6-d335-525b-a02c-d6a55a2a595d',
+    newContextKey: 'context.wallet',
     contractName: 'Wallet Payment Agreement',
     contractLabel: '钱包支付协议',
   };
@@ -25,27 +25,29 @@ describe('expandContextRoleOperator', () => {
         type: 'entity',
         category: 'role',
         kind: 'context',
-        id: 'wallet',
+        id: 'b85bb6c6-d335-525b-a02c-d6a55a2a595d',
+        key: 'wallet',
         name: 'Wallet',
         label: '钱包',
-        contextRef: 'context.procurement',
+        contextRef: 'e0d0675e-06b3-5915-af89-0107287723fe',
       },
       {
         type: 'entity',
         category: 'role',
         kind: 'evidence',
-        id: 'voucher',
+        id: '221b4c0c-95bd-5223-ae30-916c53e2b7ec',
+        key: 'voucher',
         name: 'Payment Voucher',
         label: '付款凭证',
-        contextRef: 'context.procurement',
+        contextRef: 'e0d0675e-06b3-5915-af89-0107287723fe',
       },
     );
     model.relationships.push({
       type: 'relationship',
       kind: 'plays_role',
-      id: 'wallet.voucher',
-      sourceRef: 'wallet',
-      targetRef: 'voucher',
+      id: 'relation.provides-voucher',
+      sourceRef: 'b85bb6c6-d335-525b-a02c-d6a55a2a595d',
+      targetRef: '221b4c0c-95bd-5223-ae30-916c53e2b7ec',
       label: '提供付款凭证',
     });
     return model;
@@ -56,25 +58,30 @@ describe('expandContextRoleOperator', () => {
       expandContextRoleOperator(draft, input),
     );
     const context = document.entities.find(
-      (entity) => entity.id === input.newContextId,
+      (entity) => entity.key === input.newContextKey,
     );
     expect(context).toMatchObject({
       kind: 'contract',
       name: input.contractName,
       label: input.contractLabel,
-      rootRefs: ['context.wallet.agreement'],
+      rootRefs: [
+        document.entities.find(({ key }) => key === 'context.wallet.agreement')!
+          .id,
+      ],
     });
     expect(
       document.entities.find(
-        (entity) => entity.id === 'context.wallet.agreement',
+        (entity) => entity.key === 'context.wallet.agreement',
       ),
     ).toMatchObject({
       name: input.contractName,
-      roleRefs: ['context.wallet.party-a', 'context.wallet.party-b'],
+      roleRefs: document.entities
+        .filter(({ key }) => key.startsWith('context.wallet.party-'))
+        .map(({ id }) => id),
     });
     expect(
-      document.entities.filter(({ id }) =>
-        id.startsWith('context.wallet.party-'),
+      document.entities.filter(({ key }) =>
+        key.startsWith('context.wallet.party-'),
       ),
     ).toMatchObject([
       { name: 'Party A', label: '甲方' },
@@ -85,8 +92,8 @@ describe('expandContextRoleOperator', () => {
         model.relationships.at(-1),
         expect.objectContaining({
           kind: 'plays_role',
-          sourceRef: input.newContextId,
-          targetRef: 'wallet',
+          sourceRef: context!.id,
+          targetRef: 'b85bb6c6-d335-525b-a02c-d6a55a2a595d',
         }),
       ]),
     );
@@ -100,13 +107,17 @@ describe('expandContextRoleOperator', () => {
       type: 'entity',
       category: 'participant',
       kind: 'party',
-      id: 'context.wallet.party-b',
+      id: 'b1a389a4-7ee9-55e5-a173-a9d69ec7ba68',
+      key: 'context.wallet.party-b',
       name: 'Existing',
       label: '既有经办人',
     });
     const before = structuredClone(model);
     expect(() =>
-      expandContextRoleOperator(model, { ...input, contextRoleId: 'voucher' }),
+      expandContextRoleOperator(model, {
+        ...input,
+        contextRoleId: '221b4c0c-95bd-5223-ae30-916c53e2b7ec',
+      }),
     ).toThrow('上下文角色');
     expect(() => expandContextRoleOperator(model, input)).toThrow(
       'already used',
@@ -118,19 +129,19 @@ describe('expandContextRoleOperator', () => {
 const pairIntent = (
   overrides: Partial<FulfillmentPairIntent> = {},
 ): FulfillmentPairIntent => ({
-  contextRef: 'context.procurement',
+  contextRef: 'e0d0675e-06b3-5915-af89-0107287723fe',
   request: {
-    id: 'request.refund',
+    key: 'request.refund',
     name: 'Refund Request',
     label: '退款申请',
-    responsibleRoleRef: 'role.buyer',
+    responsibleRoleRef: '60db6e9d-fb72-5844-a565-ecfdfeabe61b',
     window: '3 个工作日',
   },
   confirmation: {
-    id: 'confirmation.refund',
+    key: 'confirmation.refund',
     name: 'Refund Confirmation',
     label: '退款到账确认',
-    responsibleRoleRef: 'role.seller',
+    responsibleRoleRef: '49cf3b57-b5d5-5982-a5a6-dda759fc3da4',
   },
   ...overrides,
 });
@@ -145,28 +156,32 @@ describe('introduceFulfillmentPair', () => {
     const { document } = patch;
 
     expect(patch.result.createdIds).toEqual([
-      'request.refund',
-      'confirmation.refund',
+      'f9f41bf8-f86a-5593-aeac-d8c16650fff5',
+      '49b445a7-fc01-56f0-b2d6-226a311e953f',
     ]);
     expect(
-      document.entities.find((entity) => entity.id === 'request.refund'),
+      document.entities.find(
+        (entity) => entity.id === 'f9f41bf8-f86a-5593-aeac-d8c16650fff5',
+      ),
     ).toMatchObject({
       category: 'evidence',
       kind: 'fulfillment_request',
-      contextRef: 'context.procurement',
-      responsibleRoleRef: 'role.buyer',
+      contextRef: 'e0d0675e-06b3-5915-af89-0107287723fe',
+      responsibleRoleRef: '60db6e9d-fb72-5844-a565-ecfdfeabe61b',
     });
     expect(
-      document.entities.find((entity) => entity.id === 'confirmation.refund'),
+      document.entities.find(
+        (entity) => entity.id === '49b445a7-fc01-56f0-b2d6-226a311e953f',
+      ),
     ).toMatchObject({
       kind: 'fulfillment_confirmation',
-      responsibleRoleRef: 'role.seller',
+      responsibleRoleRef: '49cf3b57-b5d5-5982-a5a6-dda759fc3da4',
     });
     expect(
       document.relationships.some(
         (relationship) =>
-          relationship.sourceRef === 'request.refund' &&
-          relationship.targetRef === 'contract.procurement',
+          relationship.sourceRef === 'f9f41bf8-f86a-5593-aeac-d8c16650fff5' &&
+          relationship.targetRef === 'bec92c11-2455-5e8f-a8c0-07e6e3759259',
       ),
     ).toBe(true);
     expect(
@@ -174,7 +189,9 @@ describe('introduceFulfillmentPair', () => {
         (rule) =>
           rule.kind === 'completion' &&
           Object.values(rule.bindings).some(
-            (binding) => 'ref' in binding && binding.ref === 'request.refund',
+            (binding) =>
+              'ref' in binding &&
+              binding.ref === 'f9f41bf8-f86a-5593-aeac-d8c16650fff5',
           ),
       ),
     ).toBe(true);
@@ -186,12 +203,12 @@ describe('introduceFulfillmentPair', () => {
     );
     expect(
       patch.document.entities
-        .find((entity) => entity.id === 'request.refund')
+        .find((entity) => entity.id === 'f9f41bf8-f86a-5593-aeac-d8c16650fff5')
         ?.attributes?.map((item) => item.name),
     ).toEqual(['started_at', 'expired_at']);
     expect(
       patch.document.entities
-        .find((entity) => entity.id === 'confirmation.refund')
+        .find((entity) => entity.id === '49b445a7-fc01-56f0-b2d6-226a311e953f')
         ?.attributes?.map((item) => item.name),
     ).toEqual(['confirmed_at']);
   });
@@ -203,7 +220,7 @@ describe('introduceFulfillmentPair', () => {
         draft,
         pairIntent({
           proof: {
-            id: 'evidence.refund-receipt',
+            key: 'evidence.refund-receipt',
             name: 'Refund Receipt',
             label: '退款水单',
           },
@@ -214,8 +231,8 @@ describe('introduceFulfillmentPair', () => {
 
     expect(patch.result.createdIds).toEqual([
       'evidence.refund-receipt',
-      'request.refund',
-      'confirmation.refund',
+      'f9f41bf8-f86a-5593-aeac-d8c16650fff5',
+      '49b445a7-fc01-56f0-b2d6-226a311e953f',
     ]);
     expect(
       document.entities.find(
@@ -223,12 +240,12 @@ describe('introduceFulfillmentPair', () => {
       ),
     ).toMatchObject({
       kind: 'other_evidence',
-      responsibleRoleRef: 'role.seller',
+      responsibleRoleRef: '49cf3b57-b5d5-5982-a5a6-dda759fc3da4',
     });
     expect(
       document.relationships.some(
         (relationship) =>
-          relationship.sourceRef === 'confirmation.refund' &&
+          relationship.sourceRef === '49b445a7-fc01-56f0-b2d6-226a311e953f' &&
           relationship.targetRef === 'evidence.refund-receipt',
       ),
     ).toBe(true);
@@ -239,7 +256,7 @@ describe('introduceFulfillmentPair', () => {
       runMutation(createProcurementModel(), (draft) =>
         introduceFulfillmentPairMutator(
           draft,
-          pairIntent({ contextRef: 'context.unknown' }),
+          pairIntent({ contextRef: 'b9193565-6893-5c07-a6e2-61ba18b089a5' }),
         ),
       ),
     ).toThrow("未知的上下文 'context.unknown'");
@@ -250,7 +267,7 @@ describe('introduceFulfillmentPair', () => {
     const detached = {
       ...model,
       entities: model.entities.map((entity) =>
-        entity.id === 'context.procurement'
+        entity.id === 'e0d0675e-06b3-5915-af89-0107287723fe'
           ? { ...entity, rootRefs: [] }
           : entity,
       ),
@@ -266,14 +283,25 @@ describe('introduceFulfillmentPair', () => {
 describe('roleifyConfirmation', () => {
   const setup = () => {
     const model = createProcurementModel();
-    for (const name of ['wallet', 'credit']) {
-      const contextRef = `context.${name}`;
+    for (const [name, contextRef, confirmationRef] of [
+      [
+        'wallet',
+        'e1e846e6-0f12-57c9-aa74-c616b8dddf1e',
+        'b81ef2d8-0abd-54a7-a0d8-71f63d05e09a',
+      ],
+      [
+        'credit',
+        '4713fa01-a011-5afa-abf7-35b867158524',
+        '580e4062-c2df-53c9-acaa-b0ff97d0ecf6',
+      ],
+    ]) {
       model.entities.push(
         {
           type: 'entity',
           category: 'context',
           kind: 'contract',
           id: contextRef,
+          key: `context.${name}`,
           name,
           label: name === 'wallet' ? '钱包支付' : '信用支付',
         },
@@ -281,7 +309,8 @@ describe('roleifyConfirmation', () => {
           type: 'entity',
           category: 'evidence',
           kind: 'fulfillment_confirmation',
-          id: `confirmation.${name}`,
+          id: confirmationRef,
+          key: `confirmation.${name}`,
           name,
           label: name === 'wallet' ? '钱包支付' : '信用支付',
           contextRef,
@@ -291,18 +320,17 @@ describe('roleifyConfirmation', () => {
         type: 'relationship',
         kind: 'references',
         id: `relation.payment-uses-${name}`,
-        sourceRef: 'confirmation.payment',
-        targetRef: `confirmation.${name}`,
+        sourceRef: '462c8452-5d3d-53b2-a9a6-e4450c3c83f1',
+        targetRef: confirmationRef,
         label: name,
       });
     }
     return model;
   };
-  const targetConfirmationRef = 'confirmation.payment';
-  const roleId = 'role.payment-capability';
+  const targetConfirmationRef = '462c8452-5d3d-53b2-a9a6-e4450c3c83f1';
   const createSocket = {
     mode: 'create',
-    id: roleId,
+    key: 'role.payment-capability',
     name: 'Payment Processing',
     label: '付款能力',
   } as const;
@@ -312,17 +340,20 @@ describe('roleifyConfirmation', () => {
     const patch = runMutation(model, (draft) =>
       roleifyConfirmationMutator(draft, {
         targetConfirmationRef,
-        providerConfirmationRef: 'confirmation.wallet',
+        providerConfirmationRef: 'b81ef2d8-0abd-54a7-a0d8-71f63d05e09a',
         socket: createSocket,
       }),
     );
+    const roleId = patch.document.entities.find(
+      ({ key }) => key === createSocket.key,
+    )!.id;
     expect(patch.document.entities).toHaveLength(model.entities.length + 1);
     expect(
       patch.document.entities.find(({ id }) => id === roleId),
     ).toMatchObject({
       category: 'role',
       kind: 'evidence',
-      contextRef: 'context.procurement',
+      contextRef: 'e0d0675e-06b3-5915-af89-0107287723fe',
     });
     expect(patch.document.relationships).toEqual(
       expect.arrayContaining([
@@ -333,7 +364,7 @@ describe('roleifyConfirmation', () => {
         }),
         expect.objectContaining({
           kind: 'plays_role',
-          sourceRef: 'confirmation.wallet',
+          sourceRef: 'b81ef2d8-0abd-54a7-a0d8-71f63d05e09a',
           targetRef: roleId,
         }),
         expect.objectContaining({ id: 'relation.payment-uses-credit' }),
@@ -352,15 +383,21 @@ describe('roleifyConfirmation', () => {
     const patch = runMutation(setup(), (draft) => {
       roleifyConfirmationMutator(draft, {
         targetConfirmationRef,
-        providerConfirmationRef: 'confirmation.wallet',
+        providerConfirmationRef: 'b81ef2d8-0abd-54a7-a0d8-71f63d05e09a',
         socket: createSocket,
       });
       return roleifyConfirmationMutator(draft, {
         targetConfirmationRef,
-        providerConfirmationRef: 'confirmation.credit',
-        socket: { mode: 'reuse', ref: roleId },
+        providerConfirmationRef: '580e4062-c2df-53c9-acaa-b0ff97d0ecf6',
+        socket: {
+          mode: 'reuse',
+          ref: draft.entities.find(({ key }) => key === createSocket.key)!.id,
+        },
       });
     });
+    const roleId = patch.document.entities.find(
+      ({ key }) => key === createSocket.key,
+    )!.id;
     const links = patch.document.relationships.filter(
       ({ targetRef }) => targetRef === roleId,
     );
@@ -369,13 +406,16 @@ describe('roleifyConfirmation', () => {
       links
         .filter(({ kind }) => kind === 'plays_role')
         .map(({ sourceRef }) => sourceRef),
-    ).toEqual(['confirmation.wallet', 'confirmation.credit']);
+    ).toEqual([
+      'b81ef2d8-0abd-54a7-a0d8-71f63d05e09a',
+      '580e4062-c2df-53c9-acaa-b0ff97d0ecf6',
+    ]);
   });
 
   it('is a no-op when the same confirmed provider already plays the socket', () => {
     const intent = {
       targetConfirmationRef,
-      providerConfirmationRef: 'confirmation.wallet',
+      providerConfirmationRef: 'b81ef2d8-0abd-54a7-a0d8-71f63d05e09a',
     };
     const first = runMutation(setup(), (draft) =>
       roleifyConfirmationMutator(draft, { ...intent, socket: createSocket }),
@@ -383,7 +423,12 @@ describe('roleifyConfirmation', () => {
     const second = runMutation(first.document, (draft) =>
       roleifyConfirmationMutator(draft, {
         ...intent,
-        socket: { mode: 'reuse', ref: roleId },
+        socket: {
+          mode: 'reuse',
+          ref: first.document.entities.find(
+            ({ key }) => key === createSocket.key,
+          )!.id,
+        },
       }),
     );
     expect(second.result.createdIds).toEqual([]);
@@ -392,8 +437,8 @@ describe('roleifyConfirmation', () => {
   });
 
   it.each([
-    ['request.payment', '需要两张真实的履约确认'],
-    ['confirmation.payment', '不同的合同上下文'],
+    ['186b3e07-8be8-5cea-ad93-f899c416d066', '需要两张真实的履约确认'],
+    ['462c8452-5d3d-53b2-a9a6-e4450c3c83f1', '不同的合同上下文'],
     ['confirmation.absent', 'confirmation.absent'],
   ])('rejects an invalid provider (%s)', (providerConfirmationRef, message) => {
     expect(() =>

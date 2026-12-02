@@ -26,13 +26,13 @@ const bind =
   (attribute = 'requested_minor_units') =>
   (draft: Parameters<MutationRecipe>[0]) =>
     bindDerivedRuleMutator(draft, {
-      entityRef: 'request.payment',
+      entityRef: '186b3e07-8be8-5cea-ad93-f899c416d066',
       attribute,
       rule: {
         id: 'rule.requested-amount-derived',
         label: '请求金额派生',
         description: '按协议数量与约定单价派生请求金额。',
-        bindings: { contract: { ref: 'contract.procurement' } },
+        bindings: { contract: { ref: 'bec92c11-2455-5e8f-a8c0-07e6e3759259' } },
         expression: 'contract.quantity * 100',
         resultType: 'int',
       },
@@ -44,7 +44,7 @@ describe('bindDerivedRuleMutator', () => {
     const snapshot = structuredClone(document);
     const outcome = runMutation(document, bind());
     const request = outcome.document.entities.find(
-      (entity) => entity.id === 'request.payment',
+      (entity) => entity.id === '186b3e07-8be8-5cea-ad93-f899c416d066',
     );
     const rule = outcome.document.rules.find(
       (candidate) => candidate.id === 'rule.requested-amount-derived',
@@ -58,14 +58,17 @@ describe('bindDerivedRuleMutator', () => {
     ).toBe('rule.requested-amount-derived');
     expect(rule).toMatchObject({
       kind: 'derivation',
-      contextRef: 'context.procurement',
+      contextRef: 'e0d0675e-06b3-5915-af89-0107287723fe',
       target: {
-        entityRef: 'request.payment',
+        entityRef: '186b3e07-8be8-5cea-ad93-f899c416d066',
         attribute: 'requested_minor_units',
       },
     });
     expect(new Set(outcome.affectedIds)).toEqual(
-      new Set(['rule.requested-amount-derived', 'request.payment']),
+      new Set([
+        'rule.requested-amount-derived',
+        '186b3e07-8be8-5cea-ad93-f899c416d066',
+      ]),
     );
   });
 
@@ -83,13 +86,15 @@ describe('bindDerivedRuleMutator', () => {
       () =>
         runMutation(bound, (draft: Parameters<MutationRecipe>[0]) =>
           bindDerivedRuleMutator(draft, {
-            entityRef: 'request.payment',
+            entityRef: '186b3e07-8be8-5cea-ad93-f899c416d066',
             attribute: 'requested_minor_units',
             rule: {
               id: 'rule.requested-amount-again',
               label: '重复派生',
               description: '重复派生同一字段。',
-              bindings: { contract: { ref: 'contract.procurement' } },
+              bindings: {
+                contract: { ref: 'bec92c11-2455-5e8f-a8c0-07e6e3759259' },
+              },
               expression: '1',
               resultType: 'int',
             },
@@ -101,13 +106,15 @@ describe('bindDerivedRuleMutator', () => {
       () =>
         runMutation(base(), (draft: Parameters<MutationRecipe>[0]) =>
           bindDerivedRuleMutator(draft, {
-            entityRef: 'contract.procurement',
+            entityRef: 'bec92c11-2455-5e8f-a8c0-07e6e3759259',
             attribute: 'total_minor_units',
             rule: {
               id: 'rule.total-again',
               label: '重复派生',
               description: '重复派生同一字段。',
-              bindings: { contract: { ref: 'contract.procurement' } },
+              bindings: {
+                contract: { ref: 'bec92c11-2455-5e8f-a8c0-07e6e3759259' },
+              },
               expression: '1',
               resultType: 'int',
             },
@@ -129,7 +136,7 @@ describe('bindDerivedRuleMutator', () => {
       () =>
         runMutation(base(), (draft: Parameters<MutationRecipe>[0]) =>
           bindDerivedRuleMutator(draft, {
-            entityRef: 'party.buyer-agent',
+            entityRef: 'b6bc06b8-5048-5f7f-ab34-71835b442704',
             attribute: 'anything',
             rule: {
               id: 'rule.party-derived',
@@ -150,7 +157,7 @@ describe('assertMandatoryTime', () => {
   it('accepts a required keyData timestamp', () => {
     expect(() =>
       assertMandatoryTime('confirmation', {
-        id: 'confirmation.payment',
+        id: '462c8452-5d3d-53b2-a9a6-e4450c3c83f1',
         attributes: [
           {
             name: 'confirmed_at',
@@ -170,7 +177,7 @@ describe('assertMandatoryTime', () => {
     expectCode(
       () =>
         assertMandatoryTime('request', {
-          id: 'request.payment',
+          id: '186b3e07-8be8-5cea-ad93-f899c416d066',
           attributes: [],
         }),
       'attribute.time.missing',
@@ -178,7 +185,7 @@ describe('assertMandatoryTime', () => {
     expectCode(
       () =>
         assertMandatoryTime('request', {
-          id: 'request.payment',
+          id: '186b3e07-8be8-5cea-ad93-f899c416d066',
           attributes: [
             {
               name: 'started_at',

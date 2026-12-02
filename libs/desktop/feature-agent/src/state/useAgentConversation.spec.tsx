@@ -65,7 +65,7 @@ describe('useAgentConversation', () => {
     act(() => {
       pending = result.current.submit(' 问题 ', {
         kind: 'entities',
-        nodeIds: ['evidence.payment'],
+        nodeIds: ['b3fddea5-e2d7-5daf-a560-1fd47ec02a27'],
       });
     });
     expect(execute).toHaveBeenCalledWith(
@@ -73,7 +73,10 @@ describe('useAgentConversation', () => {
         rootPath: root,
         text: '问题',
         turnId: expect.any(String),
-        focus: { kind: 'entities', nodeIds: ['evidence.payment'] },
+        focus: {
+          kind: 'entities',
+          nodeIds: ['b3fddea5-e2d7-5daf-a560-1fd47ec02a27'],
+        },
       },
       expect.any(Function),
     );

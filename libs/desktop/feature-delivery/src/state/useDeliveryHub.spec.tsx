@@ -29,7 +29,11 @@ const setup = () => {
     session.dispatch(
       {
         operator: 'rename_entity',
-        input: { entityId: 'evidence.contract', field: 'label', value: label },
+        input: {
+          entityId: '35f8cb1d-50ea-5a11-a3d0-20b967bfd12a',
+          field: 'label',
+          value: label,
+        },
       },
       { rationale: 'update-entity', review: turnId ? { turnId } : undefined },
     );
@@ -75,7 +79,7 @@ describe('live delivery subscription', () => {
     await tick();
     expect(request).toHaveBeenCalledOnce();
     expect(request.mock.calls[0]![0].baseDocument).toBe(base);
-    act(() => session.select('evidence.contract'));
+    act(() => session.select('35f8cb1d-50ea-5a11-a3d0-20b967bfd12a'));
     await tick();
     expect(request).toHaveBeenCalledOnce();
     act(() => session.undo());

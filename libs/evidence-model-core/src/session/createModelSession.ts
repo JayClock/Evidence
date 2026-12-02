@@ -200,6 +200,7 @@ export function createModelSession(options: ModelSessionOptions): ModelSession {
       inversePatches,
       affectedIds,
       createdIds,
+      createdEntities,
     } = executeOperator<TName>(document, command, { source: 'ui' });
     if (!patches.length) return { result, document, transaction: null };
     const transaction: ModelTransaction<'ui'> = {
@@ -210,6 +211,7 @@ export function createModelSession(options: ModelSessionOptions): ModelSession {
       inversePatches,
       affectedIds,
       createdIds,
+      createdEntities,
     };
     record(next, transaction, options?.review);
     return { result, document: next, transaction };

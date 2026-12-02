@@ -7,7 +7,7 @@ const tool = (toolCallId: string) =>
     type: 'tool-call',
     toolCallId,
     toolName: 'run_sensors',
-    input: { scope: 'context.sales' },
+    input: { scope: '05310dfc-5ec1-5b30-a90f-da60ce735658' },
   }) as const;
 
 describe('AgentTurnMessages', () => {

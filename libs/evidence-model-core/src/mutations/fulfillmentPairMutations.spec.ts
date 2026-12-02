@@ -13,26 +13,28 @@ import {
 const document = (): DomainModelDocument => ({
   manifest: {
     type: 'fm_model',
-    schemaVersion: '8.0',
+    schemaVersion: '9.0',
     id: 'fulfillment-pair',
     name: '履约配对夹具（Fulfillment Pair Fixture）',
     version: '1.0.0',
     ruleLanguage: 'CEL',
-    entryContextRefs: ['context.procurement'],
+    entryContextRefs: ['e0d0675e-06b3-5915-af89-0107287723fe'],
   },
   entities: [
     {
       type: 'entity',
-      id: 'context.procurement',
+      id: 'e0d0675e-06b3-5915-af89-0107287723fe',
+      key: 'context.procurement',
       category: 'context',
       kind: 'contract',
       name: 'Procurement',
       label: '商品采购',
-      rootRefs: ['evidence.contract'],
+      rootRefs: ['35f8cb1d-50ea-5a11-a3d0-20b967bfd12a'],
     },
     {
       type: 'entity',
-      id: 'context.logistics',
+      id: 'f6e671fd-cfba-57c1-a24f-ab9d0a98c154',
+      key: 'context.logistics',
       category: 'context',
       kind: 'contract',
       name: 'Logistics',
@@ -41,23 +43,28 @@ const document = (): DomainModelDocument => ({
     },
     {
       type: 'entity',
-      id: 'evidence.contract',
+      id: '35f8cb1d-50ea-5a11-a3d0-20b967bfd12a',
+      key: 'evidence.contract',
       category: 'evidence',
       kind: 'contract',
       name: 'Procurement Contract',
       label: '采购协议',
-      contextRef: 'context.procurement',
-      roleRefs: ['role.buyer', 'role.supplier'],
+      contextRef: 'e0d0675e-06b3-5915-af89-0107287723fe',
+      roleRefs: [
+        '60db6e9d-fb72-5844-a565-ecfdfeabe61b',
+        'd3b950a6-2c37-5e79-ab67-bf0d3bcf8f05',
+      ],
     },
     {
       type: 'entity',
-      id: 'evidence.request',
+      id: '9f790b4d-f91f-59f1-afa0-5408679f49dd',
+      key: 'evidence.request',
       category: 'evidence',
       kind: 'fulfillment_request',
       name: 'Delivery Request',
       label: '交付请求',
-      contextRef: 'context.procurement',
-      responsibleRoleRef: 'role.supplier',
+      contextRef: 'e0d0675e-06b3-5915-af89-0107287723fe',
+      responsibleRoleRef: 'd3b950a6-2c37-5e79-ab67-bf0d3bcf8f05',
       attributes: [
         {
           name: 'started_at',
@@ -81,13 +88,14 @@ const document = (): DomainModelDocument => ({
     },
     {
       type: 'entity',
-      id: 'evidence.confirmation',
+      id: '6f95bdde-3c9e-530c-a110-0eb3b699638a',
+      key: 'evidence.confirmation',
       category: 'evidence',
       kind: 'fulfillment_confirmation',
       name: 'Delivery Confirmation',
       label: '交付确认',
-      contextRef: 'context.procurement',
-      responsibleRoleRef: 'role.buyer',
+      contextRef: 'e0d0675e-06b3-5915-af89-0107287723fe',
+      responsibleRoleRef: '60db6e9d-fb72-5844-a565-ecfdfeabe61b',
       attributes: [
         {
           name: 'confirmed_at',
@@ -102,13 +110,14 @@ const document = (): DomainModelDocument => ({
     },
     {
       type: 'entity',
-      id: 'evidence.foreign-confirmation',
+      id: '4fc2e9a3-c6fa-5a31-a6a7-5d968d41205b',
+      key: 'evidence.foreign-confirmation',
       category: 'evidence',
       kind: 'fulfillment_confirmation',
       name: 'Foreign Confirmation',
       label: '外部确认',
-      contextRef: 'context.logistics',
-      responsibleRoleRef: 'role.buyer',
+      contextRef: 'f6e671fd-cfba-57c1-a24f-ab9d0a98c154',
+      responsibleRoleRef: '60db6e9d-fb72-5844-a565-ecfdfeabe61b',
       attributes: [
         {
           name: 'confirmed_at',
@@ -123,13 +132,14 @@ const document = (): DomainModelDocument => ({
     },
     {
       type: 'entity',
-      id: 'evidence.proof',
+      id: '45a622c1-3197-5480-a625-065b11b5859a',
+      key: 'evidence.proof',
       category: 'evidence',
       kind: 'other_evidence',
       name: 'Shipping Document',
       label: '物流单据',
-      contextRef: 'context.procurement',
-      responsibleRoleRef: 'role.supplier',
+      contextRef: 'e0d0675e-06b3-5915-af89-0107287723fe',
+      responsibleRoleRef: 'd3b950a6-2c37-5e79-ab67-bf0d3bcf8f05',
       attributes: [
         {
           name: 'created_at',
@@ -144,21 +154,23 @@ const document = (): DomainModelDocument => ({
     },
     {
       type: 'entity',
-      id: 'role.buyer',
+      id: '60db6e9d-fb72-5844-a565-ecfdfeabe61b',
+      key: 'role.buyer',
       category: 'role',
       kind: 'party',
       name: 'Buyer',
       label: '采购方',
-      contextRef: 'context.procurement',
+      contextRef: 'e0d0675e-06b3-5915-af89-0107287723fe',
     },
     {
       type: 'entity',
-      id: 'role.supplier',
+      id: 'd3b950a6-2c37-5e79-ab67-bf0d3bcf8f05',
+      key: 'role.supplier',
       category: 'role',
       kind: 'party',
       name: 'Supplier',
       label: '供应方',
-      contextRef: 'context.procurement',
+      contextRef: 'e0d0675e-06b3-5915-af89-0107287723fe',
     },
   ],
   stories: [],
@@ -172,8 +184,8 @@ describe('pairFulfillmentMutator', () => {
       document(),
       (draft: Parameters<MutationRecipe>[0]) =>
         pairFulfillmentMutator(draft, {
-          requestRef: 'evidence.request',
-          confirmationRef: 'evidence.confirmation',
+          requestRef: '9f790b4d-f91f-59f1-afa0-5408679f49dd',
+          confirmationRef: '6f95bdde-3c9e-530c-a110-0eb3b699638a',
         }),
     );
 
@@ -183,16 +195,20 @@ describe('pairFulfillmentMutator', () => {
       kind: 'completion',
       expression:
         'confirmations.exists(c, c.confirmed_at >= request.started_at && c.confirmed_at <= request.expired_at)',
-      contextRef: 'context.procurement',
+      contextRef: 'e0d0675e-06b3-5915-af89-0107287723fe',
       resultType: 'bool',
       bindings: {
-        request: { ref: 'evidence.request' },
-        confirmations: { ref: 'evidence.confirmation', cardinality: 'many' },
+        request: { ref: '9f790b4d-f91f-59f1-afa0-5408679f49dd' },
+        confirmations: {
+          ref: '6f95bdde-3c9e-530c-a110-0eb3b699638a',
+          cardinality: 'many',
+        },
       },
     });
-    expect(completionRuleOf(outcome.document, 'evidence.request')?.id).toBe(
-      'rule.evidence.request-completed',
-    );
+    expect(
+      completionRuleOf(outcome.document, '9f790b4d-f91f-59f1-afa0-5408679f49dd')
+        ?.id,
+    ).toBe('rule.evidence.request-completed');
 
     const restored = outcome.undo();
 
@@ -202,13 +218,15 @@ describe('pairFulfillmentMutator', () => {
 
   it('rejects a renamed deadline before linking the pair or creating its default rule', () => {
     const model = document();
-    const request = model.entities.find(({ id }) => id === 'evidence.request')!;
+    const request = model.entities.find(
+      ({ id }) => id === '9f790b4d-f91f-59f1-afa0-5408679f49dd',
+    )!;
     request.attributes!.find(({ timeRole }) => timeRole === 'deadline')!.name =
       'due_by';
     expect(() =>
       pairFulfillmentMutator(model, {
-        requestRef: 'evidence.request',
-        confirmationRef: 'evidence.confirmation',
+        requestRef: '9f790b4d-f91f-59f1-afa0-5408679f49dd',
+        confirmationRef: '6f95bdde-3c9e-530c-a110-0eb3b699638a',
       }),
     ).toThrow('expired_at');
     expect(model.relationships).toEqual([]);
@@ -223,8 +241,8 @@ describe('pairFulfillmentMutator', () => {
           type: 'relationship',
           id: 'relation.confirmation-references-request',
           kind: 'references',
-          sourceRef: 'evidence.confirmation',
-          targetRef: 'evidence.request',
+          sourceRef: '6f95bdde-3c9e-530c-a110-0eb3b699638a',
+          targetRef: '9f790b4d-f91f-59f1-afa0-5408679f49dd',
           label: '交付确认回应交付请求',
         },
       ],
@@ -233,8 +251,8 @@ describe('pairFulfillmentMutator', () => {
       withReference,
       (draft: Parameters<MutationRecipe>[0]) =>
         pairFulfillmentMutator(draft, {
-          requestRef: 'evidence.request',
-          confirmationRef: 'evidence.confirmation',
+          requestRef: '9f790b4d-f91f-59f1-afa0-5408679f49dd',
+          confirmationRef: '6f95bdde-3c9e-530c-a110-0eb3b699638a',
         }),
     );
 
@@ -246,8 +264,8 @@ describe('pairFulfillmentMutator', () => {
     expect(() =>
       runMutation(document(), (draft: Parameters<MutationRecipe>[0]) =>
         pairFulfillmentMutator(draft, {
-          requestRef: 'evidence.request',
-          confirmationRef: 'evidence.proof',
+          requestRef: '9f790b4d-f91f-59f1-afa0-5408679f49dd',
+          confirmationRef: '45a622c1-3197-5480-a625-065b11b5859a',
         }),
       ),
     ).toThrowError(/not a fulfillment confirmation/);
@@ -257,8 +275,8 @@ describe('pairFulfillmentMutator', () => {
     expect(() =>
       runMutation(document(), (draft: Parameters<MutationRecipe>[0]) =>
         pairFulfillmentMutator(draft, {
-          requestRef: 'evidence.request',
-          confirmationRef: 'evidence.foreign-confirmation',
+          requestRef: '9f790b4d-f91f-59f1-afa0-5408679f49dd',
+          confirmationRef: '4fc2e9a3-c6fa-5a31-a6a7-5d968d41205b',
         }),
       ),
     ).toThrowError(/same Contract Context/);
@@ -269,16 +287,16 @@ describe('pairFulfillmentMutator', () => {
       document(),
       (draft: Parameters<MutationRecipe>[0]) =>
         pairFulfillmentMutator(draft, {
-          requestRef: 'evidence.request',
-          confirmationRef: 'evidence.confirmation',
+          requestRef: '9f790b4d-f91f-59f1-afa0-5408679f49dd',
+          confirmationRef: '6f95bdde-3c9e-530c-a110-0eb3b699638a',
         }),
     );
 
     expect(() =>
       runMutation(paired.document, (draft: Parameters<MutationRecipe>[0]) =>
         pairFulfillmentMutator(draft, {
-          requestRef: 'evidence.request',
-          confirmationRef: 'evidence.confirmation',
+          requestRef: '9f790b4d-f91f-59f1-afa0-5408679f49dd',
+          confirmationRef: '6f95bdde-3c9e-530c-a110-0eb3b699638a',
         }),
       ),
     ).toThrowError(/already decided by rule/);
@@ -290,7 +308,7 @@ describe('bindBreachRuleMutator', () => {
     id: 'rule.request-breach',
     label: '超期未交付（Late Delivery）',
     description: '请求失效前没有任何交付确认形成。',
-    bindings: { request: { ref: 'evidence.request' } },
+    bindings: { request: { ref: '9f790b4d-f91f-59f1-afa0-5408679f49dd' } },
     expression:
       '!confirmations.exists(c, c.confirmed_at <= request.expired_at)',
     resultType: 'bool' as const,
@@ -301,17 +319,20 @@ describe('bindBreachRuleMutator', () => {
       document(),
       (draft: Parameters<MutationRecipe>[0]) =>
         bindBreachRuleMutator(draft, {
-          requestRef: 'evidence.request',
+          requestRef: '9f790b4d-f91f-59f1-afa0-5408679f49dd',
           rule: breachRule,
         }),
     );
 
-    const rule = breachRuleOf(outcome.document, 'evidence.request');
+    const rule = breachRuleOf(
+      outcome.document,
+      '9f790b4d-f91f-59f1-afa0-5408679f49dd',
+    );
 
     expect(rule).toMatchObject({
       id: 'rule.request-breach',
       kind: 'breach',
-      contextRef: 'context.procurement',
+      contextRef: 'e0d0675e-06b3-5915-af89-0107287723fe',
     });
     expect(rule?.target).toBeUndefined();
   });
@@ -320,7 +341,7 @@ describe('bindBreachRuleMutator', () => {
     expect(() =>
       runMutation(document(), (draft: Parameters<MutationRecipe>[0]) =>
         bindBreachRuleMutator(draft, {
-          requestRef: 'evidence.request',
+          requestRef: '9f790b4d-f91f-59f1-afa0-5408679f49dd',
           rule: { ...breachRule, id: 'rule.unbound', bindings: {} },
         }),
       ),
@@ -332,7 +353,7 @@ describe('bindBreachRuleMutator', () => {
       document(),
       (draft: Parameters<MutationRecipe>[0]) =>
         bindBreachRuleMutator(draft, {
-          requestRef: 'evidence.request',
+          requestRef: '9f790b4d-f91f-59f1-afa0-5408679f49dd',
           rule: breachRule,
         }),
     );
@@ -340,7 +361,7 @@ describe('bindBreachRuleMutator', () => {
     expect(() =>
       runMutation(bound.document, (draft: Parameters<MutationRecipe>[0]) =>
         bindBreachRuleMutator(draft, {
-          requestRef: 'evidence.request',
+          requestRef: '9f790b4d-f91f-59f1-afa0-5408679f49dd',
           rule: { ...breachRule, id: 'rule.request-breach-2' },
         }),
       ),

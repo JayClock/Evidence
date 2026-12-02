@@ -32,7 +32,7 @@ const field = {
   valueType: 'int',
 } as const;
 const payment = {
-  id: 'evidence.payment',
+  key: 'evidence.payment',
   name: 'Payment Confirmation',
   label: '付款确认',
   stage: 'fulfillment',
@@ -40,10 +40,9 @@ const payment = {
   keyData: [field],
 } as const;
 const split = {
-  evidenceRef: payment.id,
   request: {
     mode: 'create',
-    id: 'request.payment',
+    key: 'request.payment',
     name: 'Payment Request',
     label: '付款申请',
   },
@@ -51,8 +50,11 @@ const split = {
     { confirmationAttribute: 'amount', requestAttribute: 'requested_amount' },
   ],
 } as const;
-const pairIntent = () => ({
+const ref = (model: DomainModelDocument, entityKey: string) =>
+  model.entities.find(({ key }) => key === entityKey)!.id;
+const pairIntent = (model: DomainModelDocument) => ({
   ...split,
+  evidenceRef: ref(model, payment.key),
   inputAttributes: [...split.inputAttributes],
 });
 const storm = (draft: DomainModelDocument) =>
@@ -65,7 +67,8 @@ const contractContext = {
   type: 'entity',
   category: 'context',
   kind: 'contract',
-  id: 'context.sale',
+  id: 'ff25865e-e1a6-5c54-a4cc-c05b7753a3de',
+  key: 'context.sale',
   name: 'Sales Agreement',
   label: '买卖合同',
 } as const;
@@ -83,14 +86,14 @@ describe('evidence growth', () => {
     batchAddEvidenceMutator(model, {
       evidences: [
         {
-          id: 'evidence.rfp',
+          key: 'evidence.rfp',
           name: 'Inquiry',
           label: '询价',
           stage: 'rfp',
           times: [{ ...occurrence, name: 'started_at', timeRole: 'start' }],
         },
         {
-          id: 'evidence.quote',
+          key: 'evidence.quote',
           name: 'Quotation',
           label: '报价',
           stage: 'proposal',
@@ -106,13 +109,13 @@ describe('evidence growth', () => {
       batchAddEvidenceMutator(model, {
         evidences: [
           {
-            id: 'contract.valid',
+            key: 'contract.valid',
             name: 'Agreement',
             label: '合约',
             stage: 'contract',
           },
           {
-            id: 'evidence.invalid',
+            key: 'evidence.invalid',
             name: 'Invalid Name',
             label: '无效命名',
             stage: 'contract',
@@ -126,41 +129,48 @@ describe('evidence growth', () => {
   });
 
   it('keeps the confirmation ID and its time, links the actual request attribute, and undoes the batch together', () => {
-    const session = createModelSession({
-      document: seed(),
-    });
+    const model = seed();
+    const session = createModelSession({ document: model });
     const before = session.getDocument();
     session.dispatch(
-      { operator: 'split_evidence_to_pair', input: pairIntent() },
+      { operator: 'split_evidence_to_pair', input: pairIntent(model) },
       { rationale: 'split' },
     );
-    const graph = createDomainGraph(session.getDocument());
+    const after = session.getDocument();
+    const graph = createDomainGraph(after);
     expect(
       graph
-        .fulfillmentPair(split.request.id)
+        .fulfillmentPair(ref(after, split.request.key))
         ?.confirmations.map(({ id }) => id),
-    ).toEqual([payment.id]);
-    expect(graph.attribute(payment.id, 'confirmed_at')).toMatchObject({
+    ).toEqual([ref(model, payment.key)]);
+    expect(
+      graph.attribute(ref(model, payment.key), 'confirmed_at'),
+    ).toMatchObject({
       ...occurrence,
       name: 'confirmed_at',
     });
-    expect(graph.attribute(payment.id, 'created_at')).toBeUndefined();
-    expect(graph.attribute(payment.id, 'amount')?.source).toEqual({
+    expect(
+      graph.attribute(ref(model, payment.key), 'created_at'),
+    ).toBeUndefined();
+    expect(graph.attribute(ref(model, payment.key), 'amount')?.source).toEqual({
       kind: 'preceding-evidence',
-      entityRef: split.request.id,
+      entityRef: ref(after, split.request.key),
       attribute: 'requested_amount',
     });
     expect(
-      graph.attribute(split.request.id, 'requested_amount')?.source,
+      graph.attribute(ref(after, split.request.key), 'requested_amount')
+        ?.source,
     ).toEqual({ kind: 'request-input' });
-    expect(graph.attribute(split.request.id, 'expired_at')).toBeUndefined();
+    expect(
+      graph.attribute(ref(after, split.request.key), 'expired_at'),
+    ).toBeUndefined();
     session.undo();
     expect(session.getDocument()).toEqual(before);
   });
 
   it('keeps story values, field sources and scoped CEL reads attached to a promoted fact', () => {
     const model = createProcurementModel();
-    const id = 'evidence.bank-slip';
+    const id = 'bf5e7bcd-5fd6-53e1-af74-aacade851f6a';
     const graph = createDomainGraph(model);
     const stamp = graph.attribute(id, 'created_at')!;
     stamp.derivedByRuleRef = 'rule.slip-time';
@@ -171,7 +181,7 @@ describe('evidence growth', () => {
       expression: 'contract.signed_at',
       target: { entityRef: id, attribute: stamp.name },
     });
-    graph.getEntity('confirmation.payment')!.attributes!.push({
+    graph.getEntity('462c8452-5d3d-53b2-a9a6-e4450c3c83f1')!.attributes!.push({
       ...stamp,
       name: 'bank_time',
       derivedByRuleRef: undefined,
@@ -200,7 +210,7 @@ describe('evidence growth', () => {
       operator: 'split_evidence_to_pair',
       input: {
         evidenceRef: id,
-        request: { mode: 'reuse', ref: 'request.payment' },
+        request: { mode: 'reuse', ref: '186b3e07-8be8-5cea-ad93-f899c416d066' },
       },
     });
     const promoted = session.getDocument();
@@ -215,7 +225,9 @@ describe('evidence growth', () => {
       `slips.exists(s, "confirmed_at" in s && s.confirmed_at == s["confirmed_at"] && s.confirmed_at == other.created_at && 'created_at' in other)`,
     );
     expect(
-      session.getGraph().attribute('confirmation.payment', 'bank_time')?.source,
+      session
+        .getGraph()
+        .attribute('462c8452-5d3d-53b2-a9a6-e4450c3c83f1', 'bank_time')?.source,
     ).toMatchObject({ entityRef: id, attribute: 'confirmed_at' });
     session.undo();
     expect(session.getDocument()).toEqual(model);
@@ -224,7 +236,7 @@ describe('evidence growth', () => {
   it('preserves a draft when a business field already occupies the confirmation time name', () => {
     const model = seed();
     createDomainGraph(model)
-      .getEntity(payment.id)!
+      .getEntity(ref(model, payment.key))!
       .attributes!.push({ ...field, name: 'confirmed_at' });
     const session = createModelSession({
       document: model,
@@ -232,7 +244,7 @@ describe('evidence growth', () => {
     expect(() =>
       session.dispatch({
         operator: 'split_evidence_to_pair',
-        input: pairIntent(),
+        input: pairIntent(model),
       }),
     ).toThrow('confirmed_at');
     expect(session.getDocument()).toBe(model);
@@ -241,39 +253,49 @@ describe('evidence growth', () => {
 
   it('rejects foreign and half-assigned pairs, but accepts provenance across contracts', () => {
     const model = seed();
-    splitEvidenceToPairMutator(model, pairIntent());
-    model.entities.push({ ...contractContext, id: 'context.other' });
-    const request = model.entities.find(({ id }) => id === split.request.id)!;
-    const confirmation = model.entities.find(({ id }) => id === payment.id)!;
+    splitEvidenceToPairMutator(model, pairIntent(model));
+    model.entities.push({
+      ...contractContext,
+      id: '11dbb0c9-49b5-5d7f-a78b-1d32cdd0fbe5',
+      key: 'context.other',
+    });
+    const request = model.entities.find(
+      ({ id }) => id === ref(model, split.request.key),
+    )!;
+    const confirmation = model.entities.find(
+      ({ id }) => id === ref(model, payment.key),
+    )!;
     Object.assign(request, { contextRef: contractContext.id });
     expect(() => DomainModelDocumentSchema.parse(model)).toThrow('must share');
-    Object.assign(confirmation, { contextRef: 'context.other' });
+    Object.assign(confirmation, {
+      contextRef: '11dbb0c9-49b5-5d7f-a78b-1d32cdd0fbe5',
+    });
     expect(() => DomainModelDocumentSchema.parse(model)).toThrow('must share');
     model.relationships = [];
     expect(DomainModelDocumentSchema.safeParse(model).success).toBe(true);
     expect(() =>
       splitEvidenceToPairMutator(model, {
-        evidenceRef: payment.id,
-        request: { mode: 'reuse', ref: split.request.id },
+        evidenceRef: ref(model, payment.key),
+        request: { mode: 'reuse', ref: ref(model, split.request.key) },
       }),
     ).toThrow('不能跨合同');
   });
 
   it('anchors the entire pair and its compensation together without inventing an executable breach rule', () => {
     const model = seed();
-    splitEvidenceToPairMutator(model, pairIntent());
+    splitEvidenceToPairMutator(model, pairIntent(model));
     recordBreachOutcomeMutator(model, {
-      requestRef: split.request.id,
+      requestRef: ref(model, split.request.key),
       condition: '资金未能按约到账',
       outcome: {
         kind: 'compensation_pair',
         request: {
-          id: 'request.refund',
+          key: 'request.refund',
           name: 'Refund Request',
           label: '退款申请',
         },
         confirmation: {
-          id: 'evidence.refund',
+          key: 'evidence.refund',
           name: 'Refund Confirmation',
           label: '退款确认',
           occurrence: { label: '退款到账', meaning: '退款实际到账时间' },
@@ -282,7 +304,10 @@ describe('evidence growth', () => {
     });
     expect(model.rules).toEqual([]);
     expect(
-      createDomainGraph(model).attribute('evidence.refund', 'confirmed_at'),
+      createDomainGraph(model).attribute(
+        ref(model, 'evidence.refund'),
+        'confirmed_at',
+      ),
     ).toEqual({
       name: 'confirmed_at',
       label: '退款到账',
@@ -296,12 +321,12 @@ describe('evidence growth', () => {
     expect(model.relationships).toContainEqual(
       expect.objectContaining({
         flowKind: 'breach_compensation',
-        sourceRef: 'request.refund',
-        targetRef: split.request.id,
+        sourceRef: ref(model, 'request.refund'),
+        targetRef: ref(model, split.request.key),
       }),
     );
     assignFulfillmentContextMutator(model, {
-      requestRef: split.request.id,
+      requestRef: ref(model, split.request.key),
       contextRef: contractContext.id,
     });
     expect(
@@ -317,13 +342,13 @@ describe('evidence growth', () => {
     batchAddEvidenceMutator(model, {
       evidences: [
         {
-          id: 'evidence.delivery',
+          key: 'evidence.delivery',
           name: 'Delivery Receipt',
           label: '交货回执',
           stage: 'fulfillment',
         },
         {
-          id: 'evidence.quote',
+          key: 'evidence.quote',
           name: 'Quotation',
           label: '报价',
           stage: 'proposal',
@@ -335,7 +360,7 @@ describe('evidence growth', () => {
     });
     const request = {
       mode: 'create' as const,
-      id: 'request.delivery',
+      key: 'request.delivery',
       name: 'Delivery Request',
       label: '请求交货',
     };
@@ -345,7 +370,7 @@ describe('evidence growth', () => {
         {
           operator: 'split_evidence_to_pair',
           input: {
-            evidenceRef: 'evidence.quote',
+            evidenceRef: ref(model, 'evidence.quote'),
             request,
           },
         },
@@ -357,27 +382,32 @@ describe('evidence growth', () => {
       {
         operator: 'split_evidence_to_pair',
         input: {
-          evidenceRef: 'evidence.delivery',
+          evidenceRef: ref(model, 'evidence.delivery'),
           request,
         },
       },
       { rationale: 'delivery pair' },
     );
     const graph = createDomainGraph(session.getDocument());
-    expect(graph.fulfillmentPair(request.id)?.confirmations).toEqual([
+    expect(
+      graph.fulfillmentPair(ref(session.getDocument(), request.key))
+        ?.confirmations,
+    ).toEqual([
       expect.objectContaining({
-        id: 'evidence.delivery',
+        id: ref(model, 'evidence.delivery'),
         kind: 'fulfillment_confirmation',
         attributes: [],
       }),
     ]);
-    expect(graph.attribute(request.id, 'expired_at')).toBeUndefined();
+    expect(
+      graph.attribute(ref(session.getDocument(), request.key), 'expired_at'),
+    ).toBeUndefined();
     expect(session.getDocument().rules).toEqual([]);
   });
 
   it('extends compensation one step at a time and closes a branch with a hand-off', () => {
     const model = seed();
-    splitEvidenceToPairMutator(model, pairIntent());
+    splitEvidenceToPairMutator(model, pairIntent(model));
     const session = createModelSession({
       document: model,
     });
@@ -385,17 +415,17 @@ describe('evidence growth', () => {
       {
         operator: 'record_breach_outcome',
         input: {
-          requestRef: split.request.id,
+          requestRef: ref(model, split.request.key),
           condition: '未按期到账',
           outcome: {
             kind: 'compensation_pair',
             request: {
-              id: 'request.refund',
+              key: 'request.refund',
               name: 'Refund Request',
               label: '请求退款',
             },
             confirmation: {
-              id: 'evidence.refund',
+              key: 'evidence.refund',
               name: 'Refund Confirmation',
               label: '退款确认',
             },
@@ -405,13 +435,13 @@ describe('evidence growth', () => {
       { rationale: 'refund' },
     );
     const escalation = {
-      requestRef: 'request.refund',
+      requestRef: ref(session.getDocument(), 'request.refund'),
       condition: '退款逾期',
       outcome: {
         kind: 'terminal_escalation' as const,
         remedyKind: 'arbitration' as const,
         handoff: {
-          id: 'evidence.dispute',
+          key: 'evidence.dispute',
           name: 'Arbitration Referral',
           label: '移交仲裁',
         },
@@ -425,7 +455,7 @@ describe('evidence growth', () => {
     const afterEscalation = session.getDocument();
     expect(afterEscalation.relationships).toContainEqual(
       expect.objectContaining({
-        sourceRef: escalation.outcome.handoff.id,
+        sourceRef: ref(afterEscalation, escalation.outcome.handoff.key),
         targetRef: escalation.requestRef,
         flowKind: 'escalation',
         terminalRemedyKind: 'arbitration',
@@ -449,7 +479,7 @@ describe('evidence growth', () => {
         {
           operator: 'split_evidence_to_pair',
           input: {
-            evidenceRef: escalation.outcome.handoff.id,
+            evidenceRef: ref(afterEscalation, escalation.outcome.handoff.key),
             request: { mode: 'reuse', ref: escalation.requestRef },
           },
         },
@@ -461,7 +491,7 @@ describe('evidence growth', () => {
       {
         operator: 'assign_fulfillment_context',
         input: {
-          requestRef: 'request.refund',
+          requestRef: ref(session.getDocument(), 'request.refund'),
           contextRef: contractContext.id,
         },
       },
@@ -481,27 +511,28 @@ describe('evidence growth', () => {
   it('leaves missing sources undecided and does not treat a hypothesis as a fact', () => {
     const model = seed();
     bindKeyDataSourceMutator(model, {
-      evidenceRef: payment.id,
+      evidenceRef: ref(model, payment.key),
       attribute: 'amount',
       decision: { kind: 'direct', source: { kind: 'result-fact' } },
     });
     bindKeyDataSourceMutator(model, {
-      evidenceRef: payment.id,
+      evidenceRef: ref(model, payment.key),
       attribute: 'amount',
       decision: { kind: 'unknown' },
     });
     expect(
-      createDomainGraph(model).attribute(payment.id, 'amount')?.source,
+      createDomainGraph(model).attribute(ref(model, payment.key), 'amount')
+        ?.source,
     ).toBeUndefined();
     expect(() =>
       recordBreachOutcomeMutator(model, {
-        requestRef: 'request.unseen',
+        requestRef: '366bd5b0-6d8c-56cf-a473-4fbd2da5ace2',
         condition: '超时',
         outcome: {
           kind: 'compensation_pair',
-          request: { id: 'request.refund', name: 'Refund', label: '退款' },
+          request: { key: 'request.refund', name: 'Refund', label: '退款' },
           confirmation: {
-            id: 'evidence.refund',
+            key: 'evidence.refund',
             name: 'Refund Confirmation',
             label: '退款确认',
           },
@@ -518,14 +549,14 @@ it('commits a terminal handoff and its playable branch together', () => {
   session.dispatch({
     operator: 'record_breach_outcome',
     input: {
-      requestRef: 'request.payment',
+      requestRef: '186b3e07-8be8-5cea-ad93-f899c416d066',
       condition: '未按期支付',
       forkSource: { storyId: 'payment', stepId: 'request' },
       outcome: {
         kind: 'terminal_escalation',
         remedyKind: 'arbitration',
         handoff: {
-          id: 'evidence.handoff',
+          key: 'evidence.handoff',
           name: 'Arbitration Referral',
           label: '仲裁移交',
         },
@@ -536,7 +567,10 @@ it('commits a terminal handoff and its playable branch together', () => {
     kind: 'breach_branch',
     forkedFrom: { storyId: 'payment', stepId: 'request' },
     steps: [
-      { workObjectRef: 'evidence.handoff', basedOn: ['payment#request'] },
+      {
+        workObjectRef: ref(session.getDocument(), 'evidence.handoff'),
+        basedOn: ['payment#request'],
+      },
     ],
   });
   expect(session.undo()).toBe(true);

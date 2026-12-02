@@ -202,7 +202,7 @@ it('reviews separate contract sections in business order and follows HAL links b
     contractFlows: [
       ...preview.contractFlows,
       {
-        contextId: 'context.lease',
+        contextId: '70f69b30-a97d-58ed-aa20-54a86b540d1c',
         contractRef: null,
         label: '租赁合同',
         isEntry: false,
@@ -213,7 +213,7 @@ it('reviews separate contract sections in business order and follows HAL links b
     reviewRoutes: [
       ...preview.reviewRoutes,
       reviewRoute('draft-quote', 'propose', {
-        contextRef: 'context.unassigned',
+        contextRef: '31d092fb-2fab-56e0-afe3-1db56080ce2d',
         contractRef: null,
         summary: '提交待归属报价',
       }),
@@ -274,7 +274,9 @@ it('follows remedies through contract ownership, examples, field changes and HAL
     expect(inspector().getByRole('table', { name: group })).toBeVisible();
   expect(inspector().getByText('rule.amount')).toBeVisible();
   expect(inspector().getByText('days * 10')).toBeVisible();
-  expect(inspector().getByText('role.bank')).toBeVisible();
+  expect(
+    inspector().getByText('fc3f3ef8-0ae9-517f-ad40-15bbb38f156d'),
+  ).toBeVisible();
   expect(inspector().getByText('202')).toBeVisible();
   expect(inspector().getByText('GET /refund')).toBeVisible();
   fireEvent.click(inspector().getByRole('button', { name: '定位到画布实体' }));

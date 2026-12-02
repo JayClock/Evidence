@@ -33,8 +33,8 @@ const relation = (
   type: 'relationship',
   id: 'relation.seller-plays-seller',
   kind: 'plays_role',
-  sourceRef: 'party.seller-sales',
-  targetRef: 'role.seller',
+  sourceRef: '3c0e5263-42ec-5f9e-aeb0-40fcae87db65',
+  targetRef: '49cf3b57-b5d5-5982-a5a6-dda759fc3da4',
   label: '卖方销售扮演卖方',
   ...overrides,
 });
@@ -54,8 +54,8 @@ describe('createRelationshipMutator', () => {
     expect(new Set(outcome.affectedIds)).toEqual(
       new Set([
         'relation.seller-plays-seller',
-        'party.seller-sales',
-        'role.seller',
+        '3c0e5263-42ec-5f9e-aeb0-40fcae87db65',
+        '49cf3b57-b5d5-5982-a5a6-dda759fc3da4',
       ]),
     );
   });
@@ -66,7 +66,8 @@ describe('createRelationshipMutator', () => {
       type: 'entity',
       category: 'context',
       kind: 'contract',
-      id: 'context.external',
+      id: '24beecf4-e24d-5406-ad02-f2ba6cfb70b4',
+      key: 'context.external',
       name: 'External',
       label: '外部业务',
     });
@@ -81,18 +82,22 @@ describe('createRelationshipMutator', () => {
         category: 'role',
         kind,
         id: `role.${kind.replace('_', '-')}`,
+        key: `role.${kind.replace('_', '-')}`,
         name,
         label,
-        contextRef: 'context.external',
+        contextRef: '24beecf4-e24d-5406-ad02-f2ba6cfb70b4',
       });
     }
     return document;
   };
 
   it.each([
-    ['party.seller-sales', 'role.seller'],
-    ['context.procurement', 'role.context'],
-    ['contract.procurement', 'role.evidence'],
+    [
+      '3c0e5263-42ec-5f9e-aeb0-40fcae87db65',
+      '49cf3b57-b5d5-5982-a5a6-dda759fc3da4',
+    ],
+    ['e0d0675e-06b3-5915-af89-0107287723fe', 'role.context'],
+    ['bec92c11-2455-5e8f-a8c0-07e6e3759259', 'role.evidence'],
     ['role.context', 'role.evidence'],
   ])('creates a valid play from %s to %s', (sourceRef, targetRef) => {
     const document = withExternalContract();
@@ -101,13 +106,19 @@ describe('createRelationshipMutator', () => {
   });
 
   it.each([
-    ['party.seller-sales', 'role.third-party'],
-    ['thing.product', 'role.domain'],
-    ['thing.product', 'role.buyer'],
-    ['party.seller-sales', 'role.catalogue-item'],
-    ['context.external', 'role.context'],
-    ['context.catalogue', 'role.context'],
-    ['request.payment', 'role.evidence'],
+    ['3c0e5263-42ec-5f9e-aeb0-40fcae87db65', 'role.third-party'],
+    ['e4a0b7ea-fa3d-5340-a4f8-70167c8f9337', 'role.domain'],
+    [
+      'e4a0b7ea-fa3d-5340-a4f8-70167c8f9337',
+      '60db6e9d-fb72-5844-a565-ecfdfeabe61b',
+    ],
+    [
+      '3c0e5263-42ec-5f9e-aeb0-40fcae87db65',
+      '8ead6d7f-c79a-5a54-ae0e-b14395796aeb',
+    ],
+    ['24beecf4-e24d-5406-ad02-f2ba6cfb70b4', 'role.context'],
+    ['2da449be-a588-5bae-a003-e992e75c00de', 'role.context'],
+    ['186b3e07-8be8-5cea-ad93-f899c416d066', 'role.evidence'],
   ])('refuses %s playing %s before insertion', (sourceRef, targetRef) => {
     const document = withExternalContract();
     expectCode(
@@ -124,18 +135,19 @@ describe('createRelationshipMutator', () => {
       type: 'entity',
       category: 'evidence',
       kind: 'other_evidence',
-      id: 'evidence.external',
+      id: 'db628d19-e533-5309-aae4-030c8e6d2864',
+      key: 'evidence.external',
       name: 'External',
       label: '外部业务',
-      contextRef: 'context.external',
+      contextRef: '24beecf4-e24d-5406-ad02-f2ba6cfb70b4',
     });
     expectCode(
       () =>
         createRelationshipMutator(
           document,
           relation({
-            sourceRef: 'evidence.external',
-            targetRef: 'role.evidence',
+            sourceRef: 'db628d19-e533-5309-aae4-030c8e6d2864',
+            targetRef: '6ef9a49d-4165-5160-a93a-ed633ab6861b',
           }),
         ),
       'relationship.endpoint',
@@ -146,22 +158,23 @@ describe('createRelationshipMutator', () => {
     'guards scope and cardinality before inserting a reference to %s',
     (targetRef) => {
       const document = withExternalContract();
-      const sourceRef = 'evidence.external';
+      const sourceRef = 'db628d19-e533-5309-aae4-030c8e6d2864';
       document.entities.push({
         type: 'entity',
         category: 'evidence',
         kind: 'other_evidence',
         id: sourceRef,
+        key: sourceRef,
         name: 'Proof',
         label: '证明',
-        contextRef: 'context.external',
+        contextRef: '24beecf4-e24d-5406-ad02-f2ba6cfb70b4',
       });
       const local = relation({ kind: 'references', sourceRef, targetRef });
       expectCode(
         () =>
           createRelationshipMutator(document, {
             ...local,
-            sourceRef: 'request.payment',
+            sourceRef: '186b3e07-8be8-5cea-ad93-f899c416d066',
           }),
         'relationship.references.crossContext',
       );
@@ -187,7 +200,10 @@ describe('createRelationshipMutator', () => {
     [{ flowKind: 'breach_compensation' }, 'relationship.flowKind'],
     [{ flowKind: 'escalation' }, 'relationship.flowKind'],
     [
-      { sourceRef: 'party.buyer-agent', targetRef: 'role.buyer' },
+      {
+        sourceRef: 'b6bc06b8-5048-5f7f-ab34-71835b442704',
+        targetRef: '60db6e9d-fb72-5844-a565-ecfdfeabe61b',
+      },
       'relationship.playsRole.duplicate',
     ],
   ] as const)(
@@ -207,34 +223,36 @@ describe('createRelationshipMutator', () => {
     const reference = (sourceRef: string, targetRef: string) =>
       relation({ kind: 'references', sourceRef, targetRef });
     for (const sourceRef of [
-      'party.buyer-agent',
-      'role.buyer',
-      'context.procurement',
+      'b6bc06b8-5048-5f7f-ab34-71835b442704',
+      '60db6e9d-fb72-5844-a565-ecfdfeabe61b',
+      'e0d0675e-06b3-5915-af89-0107287723fe',
     ]) {
       expectCode(
         () =>
           createRelationshipMutator(
             document,
-            reference(sourceRef, 'request.payment'),
+            reference(sourceRef, '186b3e07-8be8-5cea-ad93-f899c416d066'),
           ),
         'relationship.endpoint',
       );
     }
-    const request = document.entities.find((e) => e.id === 'request.payment')!;
+    const request = document.entities.find(
+      (e) => e.id === '186b3e07-8be8-5cea-ad93-f899c416d066',
+    )!;
     if (request.category !== 'evidence') throw new Error('Missing request');
-    request.responsibleRoleRef = 'role.buyer';
+    request.responsibleRoleRef = '60db6e9d-fb72-5844-a565-ecfdfeabe61b';
     expectCode(
       () =>
         createRelationshipMutator(
           document,
-          reference('confirmation.payment', request.id),
+          reference('462c8452-5d3d-53b2-a9a6-e4450c3c83f1', request.id),
         ),
       'relationship.fulfillment.sameResponsibleRole',
     );
     delete request.responsibleRoleRef;
     createRelationshipMutator(
       document,
-      reference('confirmation.payment', request.id),
+      reference('462c8452-5d3d-53b2-a9a6-e4450c3c83f1', request.id),
     );
     expect(strictValidateDomainModel(document).issues).toEqual([]);
   });
@@ -247,20 +265,24 @@ describe('createRelationshipMutator', () => {
         runMutation(document, (draft: Parameters<MutationRecipe>[0]) =>
           createRelationshipMutator(
             draft,
-            relation({ targetRef: 'party.seller-sales' }),
+            relation({ targetRef: '3c0e5263-42ec-5f9e-aeb0-40fcae87db65' }),
           ),
         ),
       'relationship.self',
     );
     document.entities.push({
       type: 'entity',
-      id: 'contract.other',
+      id: '19f37f52-8b5c-585f-ad6f-7c7adc6b3fcc',
+      key: 'contract.other',
       category: 'evidence',
       kind: 'contract',
       name: 'Supplemental Agreement',
       label: '补充协议',
-      contextRef: 'context.procurement',
-      roleRefs: ['role.buyer', 'role.seller'],
+      contextRef: 'e0d0675e-06b3-5915-af89-0107287723fe',
+      roleRefs: [
+        '60db6e9d-fb72-5844-a565-ecfdfeabe61b',
+        '49cf3b57-b5d5-5982-a5a6-dda759fc3da4',
+      ],
     });
 
     expectCode(
@@ -270,8 +292,8 @@ describe('createRelationshipMutator', () => {
             type: 'relationship',
             id: 'relation.contract-pair',
             kind: 'references',
-            sourceRef: 'contract.procurement',
-            targetRef: 'contract.other',
+            sourceRef: 'bec92c11-2455-5e8f-a8c0-07e6e3759259',
+            targetRef: '19f37f52-8b5c-585f-ad6f-7c7adc6b3fcc',
             label: '错误连接',
           }),
         ),

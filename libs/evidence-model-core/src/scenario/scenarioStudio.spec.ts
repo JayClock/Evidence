@@ -62,7 +62,7 @@ it.each(['basedOn', 'pathParameters'] as const)(
     const model = createProcurementModel();
     const product = model.entities
       .filter(isParticipantEntity)
-      .find(({ id }) => id === 'thing.product')!;
+      .find(({ id }) => id === 'e4a0b7ea-fa3d-5340-a4f8-70167c8f9337')!;
     product.lifecycle = 'creatable';
     product.attributes!.push({
       name: 'unit_price_minor_units',
@@ -154,7 +154,10 @@ it('rolls back broken dependencies and fork anchors and records edits in session
     },
     {
       operator: 'delete_entities',
-      input: { entityIds: ['confirmation.payment'], cascade: true },
+      input: {
+        entityIds: ['462c8452-5d3d-53b2-a9a6-e4450c3c83f1'],
+        cascade: true,
+      },
     },
     {
       operator: 'reorder_story_steps',
@@ -169,7 +172,7 @@ it('rolls back broken dependencies and fork anchors and records edits in session
     runMutation(before, (draft) =>
       removeAttributeMutator(
         draft,
-        'confirmation.payment',
+        '462c8452-5d3d-53b2-a9a6-e4450c3c83f1',
         'paid_minor_units',
         { cascade: true },
       ),

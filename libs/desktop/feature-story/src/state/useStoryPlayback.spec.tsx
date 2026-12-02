@@ -327,9 +327,11 @@ describe('story playback', () => {
     const { hook, load, tick } = setup();
     load.mockResolvedValue(storySnapshot([]));
     await tick();
-    expect(hook.result.current.openAtEntityExample('evidence.request')).toBe(
-      false,
-    );
+    expect(
+      hook.result.current.openAtEntityExample(
+        '9f790b4d-f91f-59f1-afa0-5408679f49dd',
+      ),
+    ).toBe(false);
     expect(hook.result.current).toMatchObject({
       ready: false,
       canPlay: false,
@@ -445,7 +447,9 @@ describe('story playback', () => {
     );
     await tick();
     expect(load).toHaveBeenCalledTimes(2);
-    expect(hook.result.current.step?.entityId).toBe('evidence.request');
+    expect(hook.result.current.step?.entityId).toBe(
+      '9f790b4d-f91f-59f1-afa0-5408679f49dd',
+    );
     expect(hook.result.current.currentStepSequence).toBe(3);
     hook.unmount();
     expect(listeners.size).toBe(0);
@@ -542,7 +546,7 @@ describe('story playback', () => {
           flowId: flow.flowId,
           storyId: flow.steps[1]!.storyId,
           stepId: flow.steps[1]!.stepId,
-          entityId: 'evidence.request',
+          entityId: '9f790b4d-f91f-59f1-afa0-5408679f49dd',
           triggerKind: trigger.category,
           triggerSummary: trigger.triggerSummary,
         },

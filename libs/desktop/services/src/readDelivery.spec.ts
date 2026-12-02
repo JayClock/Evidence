@@ -40,10 +40,11 @@ describe('live delivery inputs', () => {
           type: 'entity',
           category: 'role',
           kind: 'party',
-          id: 'role.unresolved',
+          id: '1fab3ec6-a7f3-50c1-a2d5-041657b0c8a0',
+          key: 'role.unresolved',
           name: 'Unresolved',
           label: '待定业务',
-          contextRef: 'context.missing',
+          contextRef: 'ed58c726-317a-593b-a779-8271b19edba4',
         }),
       );
       await expect(readDelivery(directory)).rejects.toThrow();

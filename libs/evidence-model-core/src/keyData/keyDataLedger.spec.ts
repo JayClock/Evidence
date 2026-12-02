@@ -7,32 +7,37 @@ import { buildKeyDataLedger, keyDataEntryOf } from './keyDataLedger.js';
 const document = (): DomainModelDocument => ({
   manifest: {
     type: 'fm_model',
-    schemaVersion: '8.0',
+    schemaVersion: '9.0',
     id: 'key-data-ledger',
     name: '关键数据夹具（Key Data Fixture）',
     version: '1.0.0',
     ruleLanguage: 'CEL',
-    entryContextRefs: ['context.procurement'],
+    entryContextRefs: ['e0d0675e-06b3-5915-af89-0107287723fe'],
   },
   entities: [
     {
       type: 'entity',
-      id: 'context.procurement',
+      id: 'e0d0675e-06b3-5915-af89-0107287723fe',
+      key: 'context.procurement',
       category: 'context',
       kind: 'contract',
       name: 'Procurement',
       label: '商品采购',
-      rootRefs: ['evidence.contract'],
+      rootRefs: ['35f8cb1d-50ea-5a11-a3d0-20b967bfd12a'],
     },
     {
       type: 'entity',
-      id: 'evidence.contract',
+      id: '35f8cb1d-50ea-5a11-a3d0-20b967bfd12a',
+      key: 'evidence.contract',
       category: 'evidence',
       kind: 'contract',
       name: 'Procurement Contract',
       label: '采购协议',
-      contextRef: 'context.procurement',
-      roleRefs: ['role.buyer', 'role.supplier'],
+      contextRef: 'e0d0675e-06b3-5915-af89-0107287723fe',
+      roleRefs: [
+        '60db6e9d-fb72-5844-a565-ecfdfeabe61b',
+        'd3b950a6-2c37-5e79-ab67-bf0d3bcf8f05',
+      ],
       attributes: [
         {
           name: 'unit_price',
@@ -45,13 +50,14 @@ const document = (): DomainModelDocument => ({
     },
     {
       type: 'entity',
-      id: 'evidence.request',
+      id: '9f790b4d-f91f-59f1-afa0-5408679f49dd',
+      key: 'evidence.request',
       category: 'evidence',
       kind: 'fulfillment_request',
       name: 'Shipment Request',
       label: '发货请求',
-      contextRef: 'context.procurement',
-      responsibleRoleRef: 'role.buyer',
+      contextRef: 'e0d0675e-06b3-5915-af89-0107287723fe',
+      responsibleRoleRef: '60db6e9d-fb72-5844-a565-ecfdfeabe61b',
       attributes: [
         {
           name: 'delivery_address',
@@ -80,21 +86,23 @@ const document = (): DomainModelDocument => ({
     },
     {
       type: 'entity',
-      id: 'role.buyer',
+      id: '60db6e9d-fb72-5844-a565-ecfdfeabe61b',
+      key: 'role.buyer',
       category: 'role',
       kind: 'party',
       name: 'Buyer',
       label: '采购方',
-      contextRef: 'context.procurement',
+      contextRef: 'e0d0675e-06b3-5915-af89-0107287723fe',
     },
     {
       type: 'entity',
-      id: 'role.supplier',
+      id: 'd3b950a6-2c37-5e79-ab67-bf0d3bcf8f05',
+      key: 'role.supplier',
       category: 'role',
       kind: 'party',
       name: 'Supplier',
       label: '供应方',
-      contextRef: 'context.procurement',
+      contextRef: 'e0d0675e-06b3-5915-af89-0107287723fe',
     },
   ],
   stories: [],
@@ -106,15 +114,18 @@ const document = (): DomainModelDocument => ({
       kind: 'derivation',
       label: '请求金额派生',
       description: '请求数量乘以合同单价。',
-      contextRef: 'context.procurement',
+      contextRef: 'e0d0675e-06b3-5915-af89-0107287723fe',
       bindings: {
-        request: { ref: 'evidence.request' },
-        contract: { ref: 'evidence.contract' },
+        request: { ref: '9f790b4d-f91f-59f1-afa0-5408679f49dd' },
+        contract: { ref: '35f8cb1d-50ea-5a11-a3d0-20b967bfd12a' },
         tax_rate: { type: 'decimal' },
       },
       expression: 'request.quantity * contract.unit_price',
       resultType: 'money',
-      target: { entityRef: 'evidence.request', attribute: 'quantity' },
+      target: {
+        entityRef: '9f790b4d-f91f-59f1-afa0-5408679f49dd',
+        attribute: 'quantity',
+      },
     },
   ],
 });
@@ -147,8 +158,8 @@ describe('buildKeyDataLedger', () => {
 
     expect(derived.ruleRef).toBe('rule.request-total');
     expect(derived.providers).toEqual([
-      { alias: 'request', ref: 'evidence.request' },
-      { alias: 'contract', ref: 'evidence.contract' },
+      { alias: 'request', ref: '9f790b4d-f91f-59f1-afa0-5408679f49dd' },
+      { alias: 'contract', ref: '35f8cb1d-50ea-5a11-a3d0-20b967bfd12a' },
       { alias: 'tax_rate', ref: '', valueType: 'decimal' },
     ]);
   });
@@ -160,10 +171,18 @@ describe('buildKeyDataLedger', () => {
       ledger.entries.every((entry) => entry.attribute !== 'signed_at'),
     ).toBe(true);
     expect(
-      keyDataEntryOf(document(), 'evidence.contract', 'unit_price')?.source,
+      keyDataEntryOf(
+        document(),
+        '35f8cb1d-50ea-5a11-a3d0-20b967bfd12a',
+        'unit_price',
+      )?.source,
     ).toBe('contract-term');
     expect(
-      keyDataEntryOf(document(), 'evidence.contract', 'missing'),
+      keyDataEntryOf(
+        document(),
+        '35f8cb1d-50ea-5a11-a3d0-20b967bfd12a',
+        'missing',
+      ),
     ).toBeUndefined();
   });
 });

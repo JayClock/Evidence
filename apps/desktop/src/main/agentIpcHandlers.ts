@@ -22,7 +22,6 @@ import type {
   EvidenceMcpAppRequest,
   McpBridgeContext,
   McpPatchResult,
-  McpToolInvocation,
 } from '@evidence-poc/evidence-mcp';
 import {
   createAgentRuntime,
@@ -279,12 +278,11 @@ export const registerAgentIpc = ({
       sender: WebContents,
       patch: ModelPatchRequest,
       sessionToken: string,
-      tool?: McpToolInvocation,
     ): Promise<McpPatchResult> {
       const owner = editorFor(sender);
       if (!owner || !owner.runtime.ownsToken(sessionToken))
         throw new Error('ACP 会话已失效。');
-      return owner.runtime.requestSessionPatch(patch, sessionToken, tool);
+      return owner.runtime.requestSessionPatch(patch, sessionToken);
     },
     async requestMcpPatch<TResult>(
       sender: WebContents,

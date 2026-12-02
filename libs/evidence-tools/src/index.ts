@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import {
-  DomainIdSchema,
+  EntityIdSchema,
   DomainModelValidationError,
   ModelPatchRequestSchema,
   timeAttributeOf,
@@ -12,9 +12,7 @@ import {
   RAW_PATCH_OPERATOR,
   createDomainGraph,
   deriveContextMapGraph,
-  executeOperator,
   inspectModelHealth,
-  type ExternalOperatorSource,
   type ModelOperatorName,
   type ModelPatchRequest,
   type ModelPatchResult,
@@ -66,7 +64,6 @@ export interface ModelToolPorts {
     request: ModelPatchRequest,
     tool: ModelToolInvocation,
   ) => Promise<ModelPatchResult>;
-  prepareOperator?: (command: OperatorCommand) => Promise<OperatorCommand>;
 }
 export interface ModelToolResult {
   text: string;
@@ -101,7 +98,6 @@ const define = <Schema extends z.AnyZodObject>(
 /** A shared registry of model operations; no Pi, MCP, Node or renderer imports. */
 export const createModelTools = (
   ports: ModelToolPorts,
-  source: ExternalOperatorSource,
 ): readonly ModelTool[] => {
   const applyPatch = (request: ModelPatchRequest, input: unknown) =>
     ports.applyToolPatch
@@ -118,37 +114,24 @@ export const createModelTools = (
           const document = await ports.loadDocument();
           // The tool validated this payload against the definition for its name.
           const command = { operator: def.name, input } as OperatorCommand;
-          const prepared = ports.prepareOperator
-            ? await ports.prepareOperator(command)
-            : command;
-          const executed = executeOperator(document, prepared, { source });
-          if (!executed.patches.length) {
-            return {
-              text: '模型已经包含这些内容。',
-              value: { createdIds: [] },
-            };
-          }
           const result = await applyPatch(
             {
-              operator: executed.operator,
-              rationale: executed.rationale,
-              patches: [
-                { op: 'test', path: '', value: document },
-                ...executed.patches,
-              ],
+              operator: def.name,
+              rationale: def.label,
+              command,
+              patches: [{ op: 'test', path: '', value: document }],
             },
             input,
           );
-          return result.success
-            ? {
-                text: ['已写入模型。', ...result.createdIds].join(' '),
-                value: { ...executed.result, ...result },
-              }
-            : {
-                text: `补丁被拒绝：${result.error}`,
-                value: result,
-                isError: true,
-              };
+          if (!result.success)
+            return {
+              text: `补丁被拒绝：${result.error}`,
+              value: result,
+              isError: true,
+            };
+          const { operatorResult, ...commit } = result;
+          const value = { ...operatorResult, ...commit };
+          return { text: JSON.stringify(value, null, 2), value };
         } catch (error) {
           const message = error instanceof Error ? error.message : '未知原因';
           const issue =
@@ -193,7 +176,7 @@ export const createModelTools = (
       name: MODEL_TOOL_NAMES.applyModelPatch,
       label: '应用模型补丁',
       description:
-        '把 RFC 6902 JSON Patch 提交给桌面端内存模型，path/from 使用 JSON Pointer（如 /entities/0/label）；支持 add/remove/replace/move/copy/test，整批原子应用且用户可按 Cmd+Z 撤销。不要直接改 .evidence/model 文件。',
+        '把 RFC 6902 JSON Patch 提交给桌面端内存模型，path/from 使用 JSON Pointer（如 /entities/0/label）；支持 add/remove/replace/move/copy/test，整批原子应用且用户可按 Cmd+Z 撤销。不能增删实体或修改 id/key；请使用类型化算子。不要直接改 .evidence/model 文件。',
       parameters: ModelPatchRequestSchema,
       run: async (input) => {
         const result = await applyPatch(
@@ -221,7 +204,7 @@ export const createModelTools = (
       description:
         '只读查看履约请求（可尚未配对）的时限、已建确认和多级处置分支。',
       readOnly: true,
-      parameters: z.object({ requestRef: DomainIdSchema }).strict(),
+      parameters: z.object({ requestRef: EntityIdSchema }).strict(),
       run: async ({ requestRef }) => {
         const model = await ports.loadDocument();
         const graph = createDomainGraph(model);

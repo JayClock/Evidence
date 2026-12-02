@@ -140,10 +140,14 @@ describe('Editor playback', () => {
     const callout = within(screen.getByRole('region', { name: '当前步叙事' }));
     expect(callout.getByRole('button', { name: '推演此步' })).toBeEnabled();
     expect(
-      container.querySelector('[data-node-id="role.supplier"]'),
+      container.querySelector(
+        '[data-node-id="d3b950a6-2c37-5e79-ab67-bf0d3bcf8f05"]',
+      ),
     ).toHaveAttribute('data-participant-role', 'actor');
     expect(
-      container.querySelector('[data-node-id="role.buyer"]'),
+      container.querySelector(
+        '[data-node-id="60db6e9d-fb72-5844-a565-ecfdfeabe61b"]',
+      ),
     ).toHaveAttribute('data-participant-role', 'recipient');
     fireEvent.click(callout.getByRole('button', { name: '推演此步' }));
     expect(
@@ -152,7 +156,9 @@ describe('Editor playback', () => {
     expect(screen.getByRole('tabpanel', { name: '剧情演进' })).toBeVisible();
     expect(screen.getByRole('button', { name: '自动播放' })).toBeEnabled();
     fireEvent.click(
-      container.querySelector('[data-node-id="evidence.request"]')!,
+      container.querySelector(
+        '[data-node-id="9f790b4d-f91f-59f1-afa0-5408679f49dd"]',
+      )!,
     );
     fireEvent.mouseDown(screen.getByRole('tab', { name: '节点详情' }), {
       button: 0,
@@ -196,8 +202,9 @@ describe('Editor playback', () => {
     await screen.findByRole('article', { name: '业务单据' });
     fireEvent.click(screen.getByRole('button', { name: '下一步' }));
     const document = createDesktopStoryFixture();
-    document.entities.find((e) => e.id === 'evidence.request')!.label =
-      '外部更新交付请求';
+    document.entities.find(
+      (e) => e.id === '9f790b4d-f91f-59f1-afa0-5408679f49dd',
+    )!.label = '外部更新交付请求';
     api.projects.open = vi.fn(async () => ({
       success: true as const,
       project: projectSummary(),
@@ -267,7 +274,7 @@ describe('Editor playback', () => {
       {
         operator: 'record_breach_outcome',
         input: {
-          requestRef: 'evidence.request',
+          requestRef: '9f790b4d-f91f-59f1-afa0-5408679f49dd',
           forkSource: { storyId: 'procurement', stepId: requestStep.id },
           condition: '请求过期且未交付',
           breachRule: {
@@ -275,9 +282,9 @@ describe('Editor playback', () => {
             label: '未按期交付',
             description: '未在期限内取得交付确认。',
             bindings: {
-              request: { ref: 'evidence.request' },
+              request: { ref: '9f790b4d-f91f-59f1-afa0-5408679f49dd' },
               confirmations: {
-                ref: 'evidence.confirmation',
+                ref: '6f95bdde-3c9e-530c-a110-0eb3b699638a',
                 cardinality: 'many',
               },
               now: { type: 'timestamp' },
@@ -289,7 +296,7 @@ describe('Editor playback', () => {
             kind: 'terminal_escalation',
             remedyKind: 'arbitration',
             handoff: {
-              id: 'evidence.arbitration',
+              key: 'evidence.arbitration',
               name: 'Arbitration Referral',
               label: '仲裁移交',
             },
@@ -440,12 +447,12 @@ describe('Editor playback', () => {
                 request: {
                   name: 'Reinspection Request',
                   label: '补验申请',
-                  responsibleRoleRef: 'role.supplier',
+                  responsibleRoleRef: 'd3b950a6-2c37-5e79-ab67-bf0d3bcf8f05',
                 },
                 confirmation: {
                   name: 'Reinspection Receipt',
                   label: '补验回执',
-                  responsibleRoleRef: 'role.buyer',
+                  responsibleRoleRef: '60db6e9d-fb72-5844-a565-ecfdfeabe61b',
                 },
               },
             },
@@ -684,7 +691,9 @@ describe('Editor playback', () => {
       <EditorScreen rootPath="/models/procurement" />,
     );
     await readyCanvas();
-    const node = container.querySelector('[data-node-id="evidence.contract"]')!;
+    const node = container.querySelector(
+      '[data-node-id="35f8cb1d-50ea-5a11-a3d0-20b967bfd12a"]',
+    )!;
     fireEvent.click(screen.getByRole('button', { name: '业务要素目录' }));
     fireEvent.click(node);
     const inspector = screen.getByRole('region', { name: '对象详情' });
@@ -707,7 +716,9 @@ describe('Editor playback', () => {
       screen.queryByRole('complementary', { name: '业务要素目录' }),
     ).toBeNull();
     expect(
-      container.querySelector('[data-node-id="evidence.contract"]'),
+      container.querySelector(
+        '[data-node-id="35f8cb1d-50ea-5a11-a3d0-20b967bfd12a"]',
+      ),
     ).toHaveAttribute('aria-pressed', 'true');
     expect(screen.getByRole('complementary', { name: '业务流' })).toBeVisible();
     expect(api.calls.persistence).toHaveLength(0);

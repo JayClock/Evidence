@@ -9,6 +9,7 @@ import {
 } from '@evidence-poc/evidence-model-core';
 import {
   DomainIdSchema,
+  EntityIdSchema,
   StoryStepIdSchema,
 } from '@evidence-poc/evidence-schema';
 import type { LiveDeliveryInput } from './delivery.js';
@@ -54,7 +55,7 @@ export const WhatIfFocusSchema = z
     flowId: DomainIdSchema,
     storyId: DomainIdSchema,
     stepId: StoryStepIdSchema,
-    entityId: DomainIdSchema,
+    entityId: EntityIdSchema,
     triggerSummary: z.string().min(1).max(500).optional(),
     triggerKind: z
       .enum(['missing_confirmation', 'late_confirmation', 'deficit'])
@@ -69,7 +70,7 @@ export const AgentTurnFocusSchema = z.discriminatedUnion('kind', [
   z
     .object({
       kind: z.literal('entities'),
-      nodeIds: DomainIdSchema.array().min(1).readonly(),
+      nodeIds: EntityIdSchema.array().min(1).readonly(),
       ...inquiryFields,
     })
     .strict(),

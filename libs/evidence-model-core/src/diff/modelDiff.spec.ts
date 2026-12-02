@@ -60,7 +60,7 @@ describe('diffDomainModels', () => {
     const target = clone();
     const [edge] = target.relationships;
     edge.notes = '按约定时间交付';
-    const request = entity(target, 'request.payment');
+    const request = entity(target, '186b3e07-8be8-5cea-ad93-f899c416d066');
     if (request.category !== 'evidence') throw new Error('Expected evidence');
     request.fulfillmentAction = '支付验收款';
     const diff = diffDomainModels(base, target);
@@ -80,7 +80,8 @@ describe('diffDomainModels', () => {
 
     target.entities.push({
       type: 'entity',
-      id: 'context.settlement',
+      id: '5fa7ba04-3d8d-5360-a11e-29790cc44c39',
+      key: 'context.settlement',
       category: 'context',
       kind: 'domain',
       name: 'Settlement',
@@ -90,13 +91,16 @@ describe('diffDomainModels', () => {
 
     const diff = diffDomainModels(base, target);
 
-    expect(diff.entities.some((item) => item.id === 'context.settlement')).toBe(
-      false,
-    );
+    expect(
+      diff.entities.some(
+        (item) => item.id === '5fa7ba04-3d8d-5360-a11e-29790cc44c39',
+      ),
+    ).toBe(false);
     expect(diff.contexts).toHaveLength(3);
     expect(
-      diff.contexts.find((item) => item.id === 'context.settlement')
-        ?.changeType,
+      diff.contexts.find(
+        (item) => item.id === '5fa7ba04-3d8d-5360-a11e-29790cc44c39',
+      )?.changeType,
     ).toBe('added');
     expect(diff.summary.addedCount).toBe(1);
   });
@@ -106,15 +110,15 @@ describe('diffDomainModels', () => {
     const target = clone();
 
     target.entities = target.entities.filter(
-      (item) => item.id !== 'evidence.bank-slip',
+      (item) => item.id !== 'bf5e7bcd-5fd6-53e1-af74-aacade851f6a',
     );
     target.relationships = target.relationships.filter(
-      (item) => item.sourceRef !== 'evidence.bank-slip',
+      (item) => item.sourceRef !== 'bf5e7bcd-5fd6-53e1-af74-aacade851f6a',
     );
 
     const diff = diffDomainModels(base, target);
     const removed = diff.entities.find(
-      (item) => item.id === 'evidence.bank-slip',
+      (item) => item.id === 'bf5e7bcd-5fd6-53e1-af74-aacade851f6a',
     );
 
     expect(removed?.changeType).toBe('removed');
@@ -130,7 +134,7 @@ describe('diffDomainModels', () => {
   it('lists the attribute rows that changed', () => {
     const base = clone();
     const target = clone();
-    const request = entity(target, 'request.payment');
+    const request = entity(target, '186b3e07-8be8-5cea-ad93-f899c416d066');
 
     request.attributes = (request.attributes ?? []).map((attribute) =>
       attribute.name === 'requested_minor_units'
@@ -140,7 +144,7 @@ describe('diffDomainModels', () => {
 
     const diff = diffDomainModels(base, target);
     const entityDiff = diff.entities.find(
-      (item) => item.id === 'request.payment',
+      (item) => item.id === '186b3e07-8be8-5cea-ad93-f899c416d066',
     );
 
     expect(entityDiff?.changeType).toBe('modified');
@@ -160,10 +164,13 @@ describe('diffDomainModels', () => {
   it('reports an English name change independently of the display label and attributes', () => {
     const base = clone();
     const target = clone();
-    entity(target, 'request.payment').name = 'Payment Claim';
+    entity(target, '186b3e07-8be8-5cea-ad93-f899c416d066').name =
+      'Payment Claim';
     const diff = diffDomainModels(base, target);
     expect(
-      diff.entities.find(({ id }) => id === 'request.payment'),
+      diff.entities.find(
+        ({ id }) => id === '186b3e07-8be8-5cea-ad93-f899c416d066',
+      ),
     ).toMatchObject({
       changeType: 'modified',
       fields: ['name'],
@@ -175,7 +182,7 @@ describe('diffDomainModels', () => {
     const base = clone();
     const target = clone();
 
-    entity(target, 'contract.procurement').attributes?.push({
+    entity(target, 'bec92c11-2455-5e8f-a8c0-07e6e3759259').attributes?.push({
       name: 'settlement_days',
       label: '账期天数',
       meaning: '合同约定的付款账期天数',
@@ -185,7 +192,7 @@ describe('diffDomainModels', () => {
 
     const diff = diffDomainModels(base, target);
     const rows = diff.entities.find(
-      (item) => item.id === 'contract.procurement',
+      (item) => item.id === 'bec92c11-2455-5e8f-a8c0-07e6e3759259',
     )?.attributeDiffs;
 
     expect(rows?.find((item) => item.name === 'settlement_days')).toEqual(
@@ -222,7 +229,7 @@ describe('diffDomainModels', () => {
   it('shows a decision that a branch resolved with a derivation rule', () => {
     const base = clone();
     const target = clone();
-    const request = entity(target, 'request.payment');
+    const request = entity(target, '186b3e07-8be8-5cea-ad93-f899c416d066');
 
     request.attributes = (request.attributes ?? []).map((attribute) =>
       attribute.name === 'requested_minor_units'
@@ -233,7 +240,7 @@ describe('diffDomainModels', () => {
     const diff = diffDomainModels(base, target);
     const requested = diff.keyData.find(
       (item) =>
-        item.entityRef === 'request.payment' &&
+        item.entityRef === '186b3e07-8be8-5cea-ad93-f899c416d066' &&
         item.attribute === 'requested_minor_units',
     );
 
@@ -259,7 +266,7 @@ describe('diffDomainModels', () => {
     const base = clone();
     const target = clone();
 
-    entity(target, 'request.payment').attributes?.push({
+    entity(target, '186b3e07-8be8-5cea-ad93-f899c416d066').attributes?.push({
       name: 'late_fee_minor_units',
       label: '逾期违约金',
       meaning: '逾期未付款时请求方另行主张的违约金',

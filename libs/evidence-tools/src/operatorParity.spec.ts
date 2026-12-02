@@ -21,6 +21,7 @@ import { createModelTools } from './index.js';
 const story = createPaymentStory();
 const [sign] = story.steps;
 const missing = 'missing.object';
+const missingEntity = '00000000-0000-5000-8000-000000000000';
 const clearance = {
   name: 'Dispute Referral',
   label: '争议移交',
@@ -32,7 +33,8 @@ const model = () => {
       type: 'entity',
       category: 'context',
       kind: 'contract',
-      id: 'context.external',
+      id: '24beecf4-e24d-5406-ad02-f2ba6cfb70b4',
+      key: 'context.external',
       name: 'External Contract',
       label: '外部合同',
     },
@@ -40,25 +42,28 @@ const model = () => {
       type: 'entity',
       category: 'role',
       kind: 'context',
-      id: 'role.external',
+      id: '9ce2f0cb-5932-53e8-a16c-2e86f467edc5',
+      key: 'role.external',
       name: 'External Provider',
       label: '外部提供方',
-      contextRef: 'context.procurement',
+      contextRef: 'e0d0675e-06b3-5915-af89-0107287723fe',
     },
     {
       type: 'entity',
       category: 'evidence',
       kind: 'fulfillment_confirmation',
-      id: 'confirmation.external',
+      id: '45437ec2-ab14-5fbe-ae72-9e9a3c284e7d',
+      key: 'confirmation.external',
       name: 'External Confirmation',
       label: '外部确认',
-      contextRef: 'context.external',
+      contextRef: '24beecf4-e24d-5406-ad02-f2ba6cfb70b4',
     },
     {
       type: 'entity',
       category: 'evidence',
       kind: 'fulfillment_request',
-      id: 'request.free',
+      id: '55be199f-b3f2-5cb1-a3d2-8937cd0a379f',
+      key: 'request.free',
       name: 'Free Request',
       label: '待归属请求',
     },
@@ -66,7 +71,8 @@ const model = () => {
       type: 'entity',
       category: 'evidence',
       kind: 'fulfillment_confirmation',
-      id: 'confirmation.free',
+      id: 'bf570b50-6e77-5318-a563-72fe486848e3',
+      key: 'confirmation.free',
       name: 'Free Confirmation',
       label: '待归属确认',
     },
@@ -74,7 +80,8 @@ const model = () => {
       type: 'entity',
       category: 'evidence',
       kind: 'other_evidence',
-      id: 'evidence.unpaired',
+      id: '571f0949-717e-5d83-a24b-14ebd8328cee',
+      key: 'evidence.unpaired',
       name: 'Unpaired Evidence',
       label: '待配对凭证',
     },
@@ -82,7 +89,8 @@ const model = () => {
       type: 'entity',
       category: 'evidence',
       kind: 'rfp',
-      id: 'rfp.sale',
+      id: '21028d3e-6700-5dec-a2eb-d50e7d7383d0',
+      key: 'rfp.sale',
       name: 'Sales Request',
       label: '购货询价',
     },
@@ -90,7 +98,8 @@ const model = () => {
       type: 'entity',
       category: 'evidence',
       kind: 'proposal',
-      id: 'proposal.sale',
+      id: 'f4e052b8-0f1c-5416-a2b8-73ae9ce5c8cc',
+      key: 'proposal.sale',
       name: 'Sales Proposal',
       label: '购货报价',
     },
@@ -100,16 +109,16 @@ const model = () => {
       type: 'relationship',
       kind: 'references',
       id: 'relation.external',
-      sourceRef: 'confirmation.payment',
-      targetRef: 'confirmation.external',
+      sourceRef: '462c8452-5d3d-53b2-a9a6-e4450c3c83f1',
+      targetRef: '45437ec2-ab14-5fbe-ae72-9e9a3c284e7d',
       label: '跨合同引用',
     },
     {
       type: 'relationship',
       kind: 'references',
       id: 'relation.unassigned',
-      sourceRef: 'confirmation.free',
-      targetRef: 'request.free',
+      sourceRef: 'bf570b50-6e77-5318-a563-72fe486848e3',
+      targetRef: '55be199f-b3f2-5cb1-a3d2-8937cd0a379f',
       label: '待归属履约对',
     },
   );
@@ -133,13 +142,39 @@ type ParityCases = {
 };
 
 const cases = {
+  create_entities: {
+    valid: {
+      entities: [
+        {
+          type: 'entity',
+          category: 'participant',
+          kind: 'party',
+          key: 'party.new',
+          name: 'New',
+          label: '新经办方',
+        },
+      ],
+    },
+    invalid: {
+      entities: [
+        {
+          type: 'entity',
+          category: 'participant',
+          kind: 'party',
+          key: 'party.buyer-agent',
+          name: 'Buyer',
+          label: '采购方',
+        },
+      ],
+    },
+  },
   rename_entity: {
     valid: {
-      entityId: 'request.payment',
+      entityId: '186b3e07-8be8-5cea-ad93-f899c416d066',
       field: 'label',
       value: '  新付款请求  ',
     },
-    invalid: { entityId: missing, field: 'label', value: '不存在' },
+    invalid: { entityId: missingEntity, field: 'label', value: '不存在' },
   },
   rename_relationship: {
     valid: { relationshipId: 'relation.external', label: '外部支持' },
@@ -147,10 +182,19 @@ const cases = {
   },
   delete_entities: {
     valid: {
-      entityIds: ['party.buyer-agent', 'party.seller-sales'],
+      entityIds: [
+        'b6bc06b8-5048-5f7f-ab34-71835b442704',
+        '3c0e5263-42ec-5f9e-aeb0-40fcae87db65',
+      ],
       cascade: true,
     },
-    invalid: { entityIds: ['role.buyer', 'party.seller-sales'], cascade: true },
+    invalid: {
+      entityIds: [
+        '60db6e9d-fb72-5844-a565-ecfdfeabe61b',
+        '3c0e5263-42ec-5f9e-aeb0-40fcae87db65',
+      ],
+      cascade: true,
+    },
   },
   delete_relationship: {
     valid: { relationshipId: 'relation.external' },
@@ -169,104 +213,122 @@ const cases = {
     },
   },
   rebind_responsible_role: {
-    valid: { evidenceRef: 'confirmation.payment' },
+    valid: { evidenceRef: '462c8452-5d3d-53b2-a9a6-e4450c3c83f1' },
     invalid: {
-      evidenceRef: 'confirmation.payment',
-      responsibleRoleRef: 'role.external',
+      evidenceRef: '462c8452-5d3d-53b2-a9a6-e4450c3c83f1',
+      responsibleRoleRef: '9ce2f0cb-5932-53e8-a16c-2e86f467edc5',
     },
   },
   expand_context_role: {
-    valid: { contextRoleId: 'role.external' },
-    invalid: { contextRoleId: 'role.buyer' },
+    valid: { contextRoleId: '9ce2f0cb-5932-53e8-a16c-2e86f467edc5' },
+    invalid: { contextRoleId: '60db6e9d-fb72-5844-a565-ecfdfeabe61b' },
   },
   split_evidence_to_pair: {
     valid: {
-      evidenceRef: 'evidence.unpaired',
+      evidenceRef: '571f0949-717e-5d83-a24b-14ebd8328cee',
       request: {
         mode: 'create',
-        id: 'request.new',
+        key: 'request.new',
         name: 'New Request',
         label: '新请求',
       },
     },
     invalid: {
-      evidenceRef: 'proposal.sale',
-      request: { mode: 'reuse', ref: 'request.free' },
+      evidenceRef: 'f4e052b8-0f1c-5416-a2b8-73ae9ce5c8cc',
+      request: { mode: 'reuse', ref: '55be199f-b3f2-5cb1-a3d2-8937cd0a379f' },
     },
   },
   link_proposal_to_rfp: {
-    valid: { proposalRef: 'proposal.sale', rfpRef: 'rfp.sale' },
-    invalid: { proposalRef: 'proposal.sale', rfpRef: 'contract.procurement' },
+    valid: {
+      proposalRef: 'f4e052b8-0f1c-5416-a2b8-73ae9ce5c8cc',
+      rfpRef: '21028d3e-6700-5dec-a2eb-d50e7d7383d0',
+    },
+    invalid: {
+      proposalRef: 'f4e052b8-0f1c-5416-a2b8-73ae9ce5c8cc',
+      rfpRef: 'bec92c11-2455-5e8f-a8c0-07e6e3759259',
+    },
   },
   identify_subject_matter: {
     valid: {
-      evidenceRefs: ['proposal.sale'],
-      subjectMatter: { mode: 'reuse', ref: 'thing.product' },
+      evidenceRefs: ['f4e052b8-0f1c-5416-a2b8-73ae9ce5c8cc'],
+      subjectMatter: {
+        mode: 'reuse',
+        ref: 'e4a0b7ea-fa3d-5340-a4f8-70167c8f9337',
+      },
     },
     invalid: {
-      evidenceRefs: ['proposal.sale'],
-      subjectMatter: { mode: 'reuse', ref: 'role.buyer' },
+      evidenceRefs: ['f4e052b8-0f1c-5416-a2b8-73ae9ce5c8cc'],
+      subjectMatter: {
+        mode: 'reuse',
+        ref: '60db6e9d-fb72-5844-a565-ecfdfeabe61b',
+      },
     },
   },
   bind_party_role: {
     valid: {
-      contextRef: 'context.external',
+      contextRef: '24beecf4-e24d-5406-ad02-f2ba6cfb70b4',
       partyRole: {
         mode: 'create',
-        id: 'role.outside',
+        key: 'role.outside',
         name: 'Outside Party',
         label: '外部当事人',
       },
     },
     invalid: {
-      contextRef: 'context.external',
-      partyRole: { mode: 'reuse', ref: 'role.seller' },
+      contextRef: '24beecf4-e24d-5406-ad02-f2ba6cfb70b4',
+      partyRole: { mode: 'reuse', ref: '49cf3b57-b5d5-5982-a5a6-dda759fc3da4' },
     },
   },
   bind_boundary_role: {
     valid: {
-      evidenceRef: 'confirmation.payment',
-      boundaryRoleRef: 'role.external',
+      evidenceRef: '462c8452-5d3d-53b2-a9a6-e4450c3c83f1',
+      boundaryRoleRef: '9ce2f0cb-5932-53e8-a16c-2e86f467edc5',
     },
     invalid: {
-      evidenceRef: 'confirmation.external',
-      boundaryRoleRef: 'role.external',
+      evidenceRef: '45437ec2-ab14-5fbe-ae72-9e9a3c284e7d',
+      boundaryRoleRef: '9ce2f0cb-5932-53e8-a16c-2e86f467edc5',
     },
   },
   link_cross_context_evidence: {
     valid: {
-      sourceRef: 'confirmation.external',
-      targetRef: 'confirmation.payment',
+      sourceRef: '45437ec2-ab14-5fbe-ae72-9e9a3c284e7d',
+      targetRef: '462c8452-5d3d-53b2-a9a6-e4450c3c83f1',
     },
     invalid: {
-      sourceRef: 'confirmation.payment',
-      targetRef: 'request.payment',
+      sourceRef: '462c8452-5d3d-53b2-a9a6-e4450c3c83f1',
+      targetRef: '186b3e07-8be8-5cea-ad93-f899c416d066',
     },
   },
   assign_fulfillment_context: {
-    valid: { requestRef: 'request.free', contextRef: 'context.external' },
-    invalid: { requestRef: 'request.payment', contextRef: 'context.external' },
+    valid: {
+      requestRef: '55be199f-b3f2-5cb1-a3d2-8937cd0a379f',
+      contextRef: '24beecf4-e24d-5406-ad02-f2ba6cfb70b4',
+    },
+    invalid: {
+      requestRef: '186b3e07-8be8-5cea-ad93-f899c416d066',
+      contextRef: '24beecf4-e24d-5406-ad02-f2ba6cfb70b4',
+    },
   },
   roleify_and_invert_dependency: {
     valid: {
-      targetConfirmationRef: 'confirmation.payment',
-      providerConfirmationRef: 'confirmation.external',
+      targetConfirmationRef: '462c8452-5d3d-53b2-a9a6-e4450c3c83f1',
+      providerConfirmationRef: '45437ec2-ab14-5fbe-ae72-9e9a3c284e7d',
       socket: { mode: 'auto' },
     },
     invalid: {
-      targetConfirmationRef: 'confirmation.payment',
-      providerConfirmationRef: 'request.payment',
+      targetConfirmationRef: '462c8452-5d3d-53b2-a9a6-e4450c3c83f1',
+      providerConfirmationRef: '186b3e07-8be8-5cea-ad93-f899c416d066',
       socket: { mode: 'auto' },
     },
   },
   bind_key_data_source: {
     valid: {
-      evidenceRef: 'request.payment',
+      evidenceRef: '186b3e07-8be8-5cea-ad93-f899c416d066',
       attribute: 'requested_minor_units',
       decision: { kind: 'expression', expression: 'procurement.quantity' },
     },
     invalid: {
-      evidenceRef: 'request.payment',
+      evidenceRef: '186b3e07-8be8-5cea-ad93-f899c416d066',
       attribute: 'requested_minor_units',
       decision: {
         kind: 'expression',
@@ -276,7 +338,7 @@ const cases = {
   },
   record_breach_outcome: {
     valid: {
-      requestRef: 'request.payment',
+      requestRef: '186b3e07-8be8-5cea-ad93-f899c416d066',
       condition: '付款逾期',
       outcome: {
         kind: 'terminal_escalation',
@@ -285,7 +347,7 @@ const cases = {
       },
     },
     invalid: {
-      requestRef: 'confirmation.payment',
+      requestRef: '462c8452-5d3d-53b2-a9a6-e4450c3c83f1',
       condition: '付款逾期',
       outcome: {
         kind: 'terminal_escalation',
@@ -296,7 +358,7 @@ const cases = {
   },
   upsert_story_step: {
     valid: { storyId: story.id, step: { ...sign, activity: '复核签署' } },
-    invalid: { storyId: story.id, step: { ...sign, actorRef: missing } },
+    invalid: { storyId: story.id, step: { ...sign, actorRef: missingEntity } },
   },
   reorder_story_steps: {
     valid: { storyId: 'signing', stepIds: ['second-sign', 'sign'] },
@@ -347,19 +409,32 @@ it('auto roleification reuses the provider role on repeated calls', async () => 
     operator: 'roleify_and_invert_dependency',
     input,
   });
-  expect(transaction?.createdIds).toContain('role.confirmation-external');
+  expect(transaction?.createdEntities).toEqual([
+    { key: 'role.confirmation-external', id: expect.any(String) },
+  ]);
   const after = session.getDocument();
-  const applyModelPatch = vi.fn();
-  const tools = createModelTools(
-    { loadDocument: async () => after, applyModelPatch },
-    'mcp',
+  const applyModelPatch = vi.fn(
+    async (request: ModelPatchRequest): Promise<ModelPatchResult> => {
+      const committed = prepareCommittedTransaction(after, request, 'mcp');
+      expect(committed.transaction).toBeNull();
+      return {
+        success: true,
+        appliedCommands: [],
+        createdIds: [],
+        createdEntities: [],
+      };
+    },
   );
+  const tools = createModelTools({
+    loadDocument: async () => after,
+    applyModelPatch,
+  });
   const tool = tools.find(
     ({ name }) => name === 'roleify_and_invert_dependency',
   );
   if (!tool) throw new Error('Missing roleification tool');
   expect(await tool.run(input)).toMatchObject({ value: { createdIds: [] } });
-  expect(applyModelPatch).not.toHaveBeenCalled();
+  expect(applyModelPatch).toHaveBeenCalledOnce();
   expect(session.getDocument()).toBe(after);
 });
 
@@ -377,32 +452,40 @@ describe.each(['agent', 'mcp'] satisfies ExternalOperatorSource[])(
         const loadDocument = vi.fn(async () => external.getDocument());
         const applyModelPatch = vi.fn(
           (patch: ModelPatchRequest): Promise<ModelPatchResult> => {
-            const { transaction } = prepareCommittedTransaction(
-              external.getDocument(),
-              patch,
-              source,
-            );
-            if (!transaction)
-              throw new Error('The valid case must change the model');
-            external.applyCommittedTransaction(transaction);
-            expect(transaction).toMatchObject({
-              operator,
-              source,
-              rationale: uiTransaction?.rationale,
-              affectedIds: uiTransaction?.affectedIds,
-              createdIds: uiTransaction?.createdIds,
-            });
-            return Promise.resolve({
-              success: true,
-              appliedCommands: [transaction.operator],
-              createdIds: transaction.createdIds,
-            });
+            try {
+              const { transaction } = prepareCommittedTransaction(
+                external.getDocument(),
+                patch,
+                source,
+              );
+              if (!transaction)
+                throw new Error('The valid case must change the model');
+              external.applyCommittedTransaction(transaction);
+              expect(transaction).toMatchObject({
+                operator,
+                source,
+                rationale: uiTransaction?.rationale,
+                affectedIds: uiTransaction?.affectedIds,
+                createdIds: uiTransaction?.createdIds,
+              });
+              return Promise.resolve({
+                success: true,
+                appliedCommands: [transaction.operator],
+                createdIds: transaction.createdIds,
+                createdEntities: transaction.createdEntities,
+              });
+            } catch (error) {
+              return Promise.resolve({
+                success: false,
+                error: String(error),
+                code: errorCodeOf(error),
+              });
+            }
           },
         );
-        const tool = createModelTools(
-          { loadDocument, applyModelPatch },
-          source,
-        ).find(({ name }) => name === operator);
+        const tool = createModelTools({ loadDocument, applyModelPatch }).find(
+          ({ name }) => name === operator,
+        );
         if (!tool) throw new Error(`Missing tool ${operator}`);
 
         const malformed = { unexpected: true };
@@ -431,25 +514,33 @@ describe.each(['agent', 'mcp'] satisfies ExternalOperatorSource[])(
           isError: true,
           value: { code },
         });
-        expect(applyModelPatch).not.toHaveBeenCalled();
+        applyModelPatch.mockClear();
         expect(ui.canUndo()).toBe(false);
         expect(external.canUndo()).toBe(false);
 
+        let sequence = 0;
+        const uuid = vi
+          .spyOn(globalThis.crypto, 'randomUUID')
+          .mockImplementation(
+            () =>
+              `10000000-0000-4000-8000-${String(++sequence).padStart(12, '0')}`,
+          );
         const { transaction: uiTransaction } = ui.dispatch({
           operator,
           input: input.valid,
         } as DualOperatorCommand);
         expect(uiTransaction).not.toBeNull();
-        expect(await tool.run(input.valid)).toMatchObject({
+        sequence = 0;
+        const result = await tool
+          .run(input.valid)
+          .finally(() => uuid.mockRestore());
+        expect(result).toMatchObject({
           value: { success: true },
         });
         expect(applyModelPatch).toHaveBeenCalledExactlyOnceWith(
           expect.objectContaining({
             operator,
-            patches: [
-              { op: 'test', path: '', value: base },
-              ...uiTransaction!.patches,
-            ],
+            patches: [{ op: 'test', path: '', value: base }],
           }),
         );
         expect(JSON.stringify(ui.getDocument())).toBe(

@@ -10,7 +10,7 @@ describe('relationship flow inspection', () => {
     const document = createDesktopFixture();
     const edge = document.relationships.find(
       (edge) =>
-        edge.sourceRef === 'evidence.confirmation' &&
+        edge.sourceRef === '6f95bdde-3c9e-530c-a110-0eb3b699638a' &&
         edge.kind === 'references',
     )!;
     document.relationships = document.relationships.map((item) =>

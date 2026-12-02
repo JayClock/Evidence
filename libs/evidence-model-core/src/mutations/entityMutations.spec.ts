@@ -37,12 +37,13 @@ const expectCode = (work: () => unknown, code: string): ModelMutationError => {
 
 const newThing = (): ParticipantEntityAST => ({
   type: 'entity',
-  id: 'thing.service',
+  id: '094c7bd8-de9c-515b-ada3-eb86de03238a',
+  key: 'thing.service',
   category: 'participant',
   kind: 'thing',
   name: 'Service',
   label: '服务',
-  contextRef: 'context.catalogue',
+  contextRef: '2da449be-a588-5bae-a003-e992e75c00de',
 });
 
 describe('createEntityMutator', () => {
@@ -59,7 +60,9 @@ describe('createEntityMutator', () => {
 
     expect(document).toEqual(snapshot);
     expect(outcome.document.entities.at(-1)).toEqual(entity);
-    expect(new Set(outcome.affectedIds)).toEqual(new Set(['thing.service']));
+    expect(new Set(outcome.affectedIds)).toEqual(
+      new Set(['094c7bd8-de9c-515b-ada3-eb86de03238a']),
+    );
     expect(outcome.result).toEqual(entity);
   });
 
@@ -76,7 +79,10 @@ describe('createEntityMutator', () => {
     expectCode(
       () =>
         runMutation(document, (draft: Parameters<MutationRecipe>[0]) =>
-          createEntityMutator(draft, { ...newThing(), id: 'thing.product' }),
+          createEntityMutator(draft, {
+            ...newThing(),
+            id: 'e4a0b7ea-fa3d-5340-a4f8-70167c8f9337',
+          }),
         ),
       'id.duplicate',
     );
@@ -90,12 +96,13 @@ describe('createEntityMutator', () => {
         runMutation(document, (draft: Parameters<MutationRecipe>[0]) =>
           createEntityMutator(draft, {
             type: 'entity',
-            id: 'party.new-agent',
+            id: '719a64dc-b5b6-5224-ae92-6e03c2f9020a',
+            key: 'party.new-agent',
             category: 'participant',
             kind: 'party',
             name: 'New Agent',
             label: '新经办人',
-            contextRef: 'context.procurement',
+            contextRef: 'e0d0675e-06b3-5915-af89-0107287723fe',
           }),
         ),
       'entity.participantParty.contextKind',
@@ -105,8 +112,8 @@ describe('createEntityMutator', () => {
         runMutation(document, (draft: Parameters<MutationRecipe>[0]) =>
           createEntityMutator(draft, {
             ...newThing(),
-            id: 'thing.raw',
-            contextRef: 'context.procurement',
+            id: 'cd8940cb-c4f8-58c1-a73f-26764383a2f5',
+            contextRef: 'e0d0675e-06b3-5915-af89-0107287723fe',
           }),
         ),
       'entity.evidenceContext.kind',
@@ -121,12 +128,13 @@ describe('createEntityMutator', () => {
         runMutation(document, (draft: Parameters<MutationRecipe>[0]) =>
           createEntityMutator(draft, {
             type: 'entity',
-            id: 'role.ghost',
+            id: '89f48eae-6dca-5d23-a96f-229fbd56c693',
+            key: 'role.ghost',
             category: 'role',
             kind: 'party',
             name: 'External Agent',
             label: '外部角色',
-            contextRef: 'context.ghost',
+            contextRef: 'acd2ee6c-2204-50f3-a963-f78059981f7e',
           }),
         ),
       'entity.contextRef.unresolved',
@@ -141,35 +149,44 @@ describe('createEntityMutator', () => {
         type: 'entity',
         category: 'context',
         kind: 'pre_contract',
-        id: 'context.pre',
+        id: '1620437f-3b17-5792-a2c1-b37e26e6c2b7',
+        key: 'context.pre',
         name: 'Pre-contract',
         label: '签约前协商',
-        parentContextRef: 'context.procurement',
+        parentContextRef: 'e0d0675e-06b3-5915-af89-0107287723fe',
       });
       const insert = (contextRef: string) =>
         createEntityMutator(document, {
           type: 'entity',
           category: 'role',
           kind,
-          id: 'role.new',
+          id: 'b0a9c2ec-b8f9-57e9-aa31-ea00c5fc2e75',
+          key: 'role.new',
           name: 'Role',
           label: '经办人',
           contextRef,
         });
-      expectCode(() => insert('context.catalogue'), 'entity.roleContext.kind');
+      expectCode(
+        () => insert('2da449be-a588-5bae-a003-e992e75c00de'),
+        'entity.roleContext.kind',
+      );
       if (kind === 'party' || kind === 'domain')
-        expect(insert('context.pre')).toMatchObject({
-          contextRef: 'context.pre',
+        expect(insert('1620437f-3b17-5792-a2c1-b37e26e6c2b7')).toMatchObject({
+          contextRef: '1620437f-3b17-5792-a2c1-b37e26e6c2b7',
         });
-      else expectCode(() => insert('context.pre'), 'entity.roleContext.kind');
+      else
+        expectCode(
+          () => insert('1620437f-3b17-5792-a2c1-b37e26e6c2b7'),
+          'entity.roleContext.kind',
+        );
     },
   );
 
   it.each([
-    ['contract', 'context.procurement'],
-    ['domain', 'context.procurement'],
-    ['pre_contract', 'context.catalogue'],
-    ['pre_contract', 'role.buyer'],
+    ['contract', 'e0d0675e-06b3-5915-af89-0107287723fe'],
+    ['domain', 'e0d0675e-06b3-5915-af89-0107287723fe'],
+    ['pre_contract', '2da449be-a588-5bae-a003-e992e75c00de'],
+    ['pre_contract', '60db6e9d-fb72-5844-a565-ecfdfeabe61b'],
   ] as const)(
     'refuses a %s Context with parent %s',
     (kind, parentContextRef) => {
@@ -179,7 +196,8 @@ describe('createEntityMutator', () => {
             type: 'entity',
             category: 'context',
             kind,
-            id: 'context.new',
+            id: 'ca5aa320-b406-5f37-a834-d7f7280638b1',
+            key: 'context.new',
             name: 'Context',
             label: '新业务',
             parentContextRef,
@@ -197,13 +215,14 @@ describe('createEntityMutator', () => {
         runMutation(document, (draft: Parameters<MutationRecipe>[0]) =>
           createEntityMutator(draft, {
             type: 'entity',
-            id: 'request.refund',
+            id: 'f9f41bf8-f86a-5593-aeac-d8c16650fff5',
+            key: 'request.refund',
             category: 'evidence',
             kind: 'fulfillment_request',
             name: 'Refund Request',
             label: '退款请求',
-            contextRef: 'context.catalogue',
-            responsibleRoleRef: 'role.buyer',
+            contextRef: '2da449be-a588-5bae-a003-e992e75c00de',
+            responsibleRoleRef: '60db6e9d-fb72-5844-a565-ecfdfeabe61b',
           }),
         ),
       'entity.evidenceContext.kind',
@@ -217,13 +236,14 @@ describe('createEntityMutator', () => {
         runMutation(document, (draft: Parameters<MutationRecipe>[0]) =>
           createEntityMutator(draft, {
             type: 'entity',
-            id: 'request.refund',
+            id: 'f9f41bf8-f86a-5593-aeac-d8c16650fff5',
+            key: 'request.refund',
             category: 'evidence',
             kind: 'fulfillment_request',
             name: 'Refund Request',
             label: '退款请求',
-            contextRef: 'context.procurement',
-            responsibleRoleRef: 'role.catalogue-item',
+            contextRef: 'e0d0675e-06b3-5915-af89-0107287723fe',
+            responsibleRoleRef: '8ead6d7f-c79a-5a54-ae0e-b14395796aeb',
           }),
         ),
       'entity.responsibleRole.notPartyRole',
@@ -238,13 +258,14 @@ describe('createEntityMutator', () => {
         runMutation(document, (draft: Parameters<MutationRecipe>[0]) =>
           createEntityMutator(draft, {
             type: 'entity',
-            id: 'contract.other',
+            id: '19f37f52-8b5c-585f-ad6f-7c7adc6b3fcc',
+            key: 'contract.other',
             category: 'evidence',
             kind: 'contract',
             name: 'Supplemental Agreement',
             label: '补充协议',
-            contextRef: 'context.procurement',
-            roleRefs: ['role.catalogue-item'],
+            contextRef: 'e0d0675e-06b3-5915-af89-0107287723fe',
+            roleRefs: ['8ead6d7f-c79a-5a54-ae0e-b14395796aeb'],
           }),
         ),
       'entity.roleRefs.notPartyRole',
@@ -259,12 +280,13 @@ describe('createEntityMutator', () => {
         runMutation(document, (draft: Parameters<MutationRecipe>[0]) =>
           createEntityMutator(draft, {
             type: 'entity',
-            id: 'context.channel',
+            id: '10532f4a-f1bf-519a-a378-462613b6b837',
+            key: 'context.channel',
             category: 'context',
             kind: 'pre_contract',
             name: 'Missing Agreement',
             label: '幽灵上下文',
-            parentContextRef: 'context.ghost',
+            parentContextRef: 'acd2ee6c-2204-50f3-a963-f78059981f7e',
           }),
         ),
       'entity.contextRef.unresolved',
@@ -287,13 +309,17 @@ describe('createEntityMutator', () => {
 describe('createContractMutator', () => {
   const contract = (): EvidenceEntityAST => ({
     type: 'entity',
-    id: 'contract.service',
+    id: '3277188e-978d-540b-a536-b24016afcca1',
+    key: 'contract.service',
     category: 'evidence',
     kind: 'contract',
     name: 'Service Agreement',
     label: '服务协议',
-    contextRef: 'context.service',
-    roleRefs: ['role.client', 'role.provider'],
+    contextRef: 'fdfe31ce-416b-50dc-a37b-4574c6e2a899',
+    roleRefs: [
+      '16a0e5e5-fc93-54b1-a501-3a914658d222',
+      'c6ae2ccd-a2e5-5341-af93-fbe1e4d272c6',
+    ],
   });
 
   const withEmptyContext = () => {
@@ -302,7 +328,8 @@ describe('createContractMutator', () => {
     document.entities.push(
       {
         type: 'entity',
-        id: 'context.service',
+        id: 'fdfe31ce-416b-50dc-a37b-4574c6e2a899',
+        key: 'context.service',
         category: 'context',
         kind: 'contract',
         name: 'Service Engagement',
@@ -310,21 +337,23 @@ describe('createContractMutator', () => {
       },
       {
         type: 'entity',
-        id: 'role.client',
+        id: '16a0e5e5-fc93-54b1-a501-3a914658d222',
+        key: 'role.client',
         category: 'role',
         kind: 'party',
         name: 'Client',
         label: '委托方',
-        contextRef: 'context.service',
+        contextRef: 'fdfe31ce-416b-50dc-a37b-4574c6e2a899',
       },
       {
         type: 'entity',
-        id: 'role.provider',
+        id: 'c6ae2ccd-a2e5-5341-af93-fbe1e4d272c6',
+        key: 'role.provider',
         category: 'role',
         kind: 'party',
         name: 'Service Provider',
         label: '服务方',
-        contextRef: 'context.service',
+        contextRef: 'fdfe31ce-416b-50dc-a37b-4574c6e2a899',
       },
     );
 
@@ -339,17 +368,22 @@ describe('createContractMutator', () => {
         createContractMutator(draft, contract()),
     );
     const context = outcome.document.entities.find(
-      (entity) => entity.id === 'context.service',
+      (entity) => entity.id === 'fdfe31ce-416b-50dc-a37b-4574c6e2a899',
     );
 
     expect(
       outcome.document.entities.some(
-        (entity) => entity.id === 'contract.service',
+        (entity) => entity.id === '3277188e-978d-540b-a536-b24016afcca1',
       ),
     ).toBe(true);
-    expect(context).toMatchObject({ rootRefs: ['contract.service'] });
+    expect(context).toMatchObject({
+      rootRefs: ['3277188e-978d-540b-a536-b24016afcca1'],
+    });
     expect(new Set(outcome.affectedIds)).toEqual(
-      new Set(['contract.service', 'context.service']),
+      new Set([
+        '3277188e-978d-540b-a536-b24016afcca1',
+        'fdfe31ce-416b-50dc-a37b-4574c6e2a899',
+      ]),
     );
   });
 
@@ -361,9 +395,12 @@ describe('createContractMutator', () => {
         runMutation(document, (draft: Parameters<MutationRecipe>[0]) =>
           createContractMutator(draft, {
             ...contract(),
-            id: 'contract.second',
-            contextRef: 'context.procurement',
-            roleRefs: ['role.buyer', 'role.seller'],
+            id: '7be8e1cc-fa73-59c1-a7b0-19fd9bb7b39c',
+            contextRef: 'e0d0675e-06b3-5915-af89-0107287723fe',
+            roleRefs: [
+              '60db6e9d-fb72-5844-a565-ecfdfeabe61b',
+              '49cf3b57-b5d5-5982-a5a6-dda759fc3da4',
+            ],
           }),
         ),
       'context.rootMissing',
@@ -403,14 +440,14 @@ describe('updateEntityMutator', () => {
     const outcome = runMutation(
       document,
       (draft: Parameters<MutationRecipe>[0]) =>
-        updateEntityMutator(draft, 'request.payment', {
+        updateEntityMutator(draft, '186b3e07-8be8-5cea-ad93-f899c416d066', {
           label: '付款申请',
         }),
     );
 
     expect(
       outcome.document.entities.find(
-        (entity) => entity.id === 'request.payment',
+        (entity) => entity.id === '186b3e07-8be8-5cea-ad93-f899c416d066',
       )?.label,
     ).toBe('付款申请');
     expect(outcome.undo()).toEqual(document);
@@ -424,7 +461,7 @@ describe('updateEntityMutator', () => {
     const outcome = runMutation(
       document,
       (draft: Parameters<MutationRecipe>[0]) =>
-        updateEntityMutator(draft, 'context.procurement', {
+        updateEntityMutator(draft, 'e0d0675e-06b3-5915-af89-0107287723fe', {
           notes: undefined,
         }),
     );
@@ -442,8 +479,8 @@ describe('updateEntityMutator', () => {
     expectCode(
       () =>
         runMutation(document, (draft: Parameters<MutationRecipe>[0]) =>
-          updateEntityMutator(draft, 'request.payment', {
-            id: 'request.other',
+          updateEntityMutator(draft, '186b3e07-8be8-5cea-ad93-f899c416d066', {
+            id: '79a88328-8cad-5e1a-a802-cf143b046813',
           } as never),
         ),
       'entity.immutableField',
@@ -461,17 +498,38 @@ describe('updateEntityMutator', () => {
 describe('structural entity edits', () => {
   it.each([
     [
-      'confirmation.payment',
-      { callbackRoleRefs: ['role.buyer'] },
+      '462c8452-5d3d-53b2-a9a6-e4450c3c83f1',
+      { callbackRoleRefs: ['60db6e9d-fb72-5844-a565-ecfdfeabe61b'] },
       'entity.shape',
     ],
-    ['confirmation.payment', { callbackRoleRefs: [] }, 'entity.shape'],
-    ['confirmation.payment', { asyncAcceptance: true }, 'entity.shape'],
-    ['confirmation.payment', { fulfillmentAction: 'Pay' }, 'entity.shape'],
-    ['request.payment', { fulfillmentAction: '   ' }, 'entity.shape'],
     [
-      'contract.procurement',
-      { roleRefs: ['role.buyer', 'role.buyer'] },
+      '462c8452-5d3d-53b2-a9a6-e4450c3c83f1',
+      { callbackRoleRefs: [] },
+      'entity.shape',
+    ],
+    [
+      '462c8452-5d3d-53b2-a9a6-e4450c3c83f1',
+      { asyncAcceptance: true },
+      'entity.shape',
+    ],
+    [
+      '462c8452-5d3d-53b2-a9a6-e4450c3c83f1',
+      { fulfillmentAction: 'Pay' },
+      'entity.shape',
+    ],
+    [
+      '186b3e07-8be8-5cea-ad93-f899c416d066',
+      { fulfillmentAction: '   ' },
+      'entity.shape',
+    ],
+    [
+      'bec92c11-2455-5e8f-a8c0-07e6e3759259',
+      {
+        roleRefs: [
+          '60db6e9d-fb72-5844-a565-ecfdfeabe61b',
+          '60db6e9d-fb72-5844-a565-ecfdfeabe61b',
+        ],
+      },
       'entity.roleRefs.count',
     ],
   ] satisfies [string, Partial<EvidenceEntityAST>, string][])(
@@ -490,21 +548,32 @@ describe('structural entity edits', () => {
       type: 'entity',
       category: 'role',
       kind: 'third_party',
-      id: 'role.bank',
+      id: 'fc3f3ef8-0ae9-517f-ad40-15bbb38f156d',
+      key: 'role.bank',
       name: 'Bank',
       label: '银行',
-      contextRef: 'context.procurement',
+      contextRef: 'e0d0675e-06b3-5915-af89-0107287723fe',
     });
     const request = {
       asyncAcceptance: true,
       fulfillmentAction: 'Pay',
     } as const;
-    const confirmation = { callbackRoleRefs: ['role.bank'] };
+    const confirmation = {
+      callbackRoleRefs: ['fc3f3ef8-0ae9-517f-ad40-15bbb38f156d'],
+    };
     expect(
-      updateEntityMutator(document, 'request.payment', request),
+      updateEntityMutator(
+        document,
+        '186b3e07-8be8-5cea-ad93-f899c416d066',
+        request,
+      ),
     ).toMatchObject(request);
     expect(
-      updateEntityMutator(document, 'confirmation.payment', confirmation),
+      updateEntityMutator(
+        document,
+        '462c8452-5d3d-53b2-a9a6-e4450c3c83f1',
+        confirmation,
+      ),
     ).toMatchObject(confirmation);
     expect(strictValidateDomainModel(document).issues).toEqual([]);
   });
@@ -532,7 +601,7 @@ describe('structural entity edits', () => {
           {
             id: 'create',
             sequence: 1,
-            actorRef: 'role.seller',
+            actorRef: '49cf3b57-b5d5-5982-a5a6-dda759fc3da4',
             activity: '创建',
             workObjectRef: id,
             asOf: '2026-01-01T00:00:00Z',
@@ -556,7 +625,11 @@ describe('structural entity edits', () => {
 describe('deleteEntityMutator', () => {
   it('checks references outside a multi-selection and deletes the selected objects in either order', () => {
     const document = base();
-    const ids = ['role.seller', 'request.payment', 'contract.procurement'];
+    const ids = [
+      '49cf3b57-b5d5-5982-a5a6-dda759fc3da4',
+      '186b3e07-8be8-5cea-ad93-f899c416d066',
+      'bec92c11-2455-5e8f-a8c0-07e6e3759259',
+    ];
     const remove = (ids: string[]) =>
       runMutation(document, (draft) =>
         deleteEntitiesMutator(draft, ids, { cascade: true }),
@@ -582,11 +655,13 @@ describe('deleteEntityMutator', () => {
     const outcome = runMutation(
       document,
       (draft: Parameters<MutationRecipe>[0]) =>
-        deleteEntityMutator(draft, 'thing.service'),
+        deleteEntityMutator(draft, '094c7bd8-de9c-515b-ada3-eb86de03238a'),
     );
 
     expect(
-      outcome.document.entities.some((entity) => entity.id === 'thing.service'),
+      outcome.document.entities.some(
+        (entity) => entity.id === '094c7bd8-de9c-515b-ada3-eb86de03238a',
+      ),
     ).toBe(false);
     expect(outcome.undo()).toEqual(document);
   });
@@ -596,7 +671,7 @@ describe('deleteEntityMutator', () => {
     const error = expectCode(
       () =>
         runMutation(document, (draft: Parameters<MutationRecipe>[0]) =>
-          deleteEntityMutator(draft, 'request.payment'),
+          deleteEntityMutator(draft, '186b3e07-8be8-5cea-ad93-f899c416d066'),
         ),
       'entity.referenced',
     );
@@ -605,7 +680,7 @@ describe('deleteEntityMutator', () => {
       'relation.confirmation-references-request',
     );
     expect(
-      entityReferences(document, 'request.payment').length,
+      entityReferences(document, '186b3e07-8be8-5cea-ad93-f899c416d066').length,
     ).toBeGreaterThan(0);
   });
 
@@ -614,14 +689,15 @@ describe('deleteEntityMutator', () => {
     const outcome = runMutation(
       document,
       (draft: Parameters<MutationRecipe>[0]) =>
-        deleteEntityMutator(draft, 'request.payment', {
+        deleteEntityMutator(draft, '186b3e07-8be8-5cea-ad93-f899c416d066', {
           cascade: true,
         }),
     );
 
     expect(
       outcome.document.relationships.some(
-        (relationship) => relationship.targetRef === 'request.payment',
+        (relationship) =>
+          relationship.targetRef === '186b3e07-8be8-5cea-ad93-f899c416d066',
       ),
     ).toBe(false);
     expect(
@@ -638,7 +714,9 @@ describe('deleteEntityMutator', () => {
     expectCode(
       () =>
         runMutation(document, (draft: Parameters<MutationRecipe>[0]) =>
-          deleteEntityMutator(draft, 'role.seller', { cascade: true }),
+          deleteEntityMutator(draft, '49cf3b57-b5d5-5982-a5a6-dda759fc3da4', {
+            cascade: true,
+          }),
         ),
       'entity.referenced',
     );
@@ -661,16 +739,18 @@ describe('replaceContextRootsMutator', () => {
     const outcome = runMutation(
       document,
       (draft: Parameters<MutationRecipe>[0]) =>
-        replaceContextRootsMutator(draft, 'context.catalogue', [
-          'thing.product',
-        ]),
+        replaceContextRootsMutator(
+          draft,
+          '2da449be-a588-5bae-a003-e992e75c00de',
+          ['e4a0b7ea-fa3d-5340-a4f8-70167c8f9337'],
+        ),
     );
 
     expect(
       outcome.document.entities.find(
-        (entity) => entity.id === 'context.catalogue',
+        (entity) => entity.id === '2da449be-a588-5bae-a003-e992e75c00de',
       ),
-    ).toMatchObject({ rootRefs: ['thing.product'] });
+    ).toMatchObject({ rootRefs: ['e4a0b7ea-fa3d-5340-a4f8-70167c8f9337'] });
     expect(outcome.undo()).toEqual(document);
   });
 
@@ -678,9 +758,11 @@ describe('replaceContextRootsMutator', () => {
     expectCode(
       () =>
         runMutation(base(), (draft: Parameters<MutationRecipe>[0]) =>
-          replaceContextRootsMutator(draft, 'context.catalogue', [
-            'thing.ghost',
-          ]),
+          replaceContextRootsMutator(
+            draft,
+            '2da449be-a588-5bae-a003-e992e75c00de',
+            ['thing.ghost'],
+          ),
         ),
       'entity.notFound',
     );

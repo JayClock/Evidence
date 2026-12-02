@@ -17,13 +17,18 @@ import {
   type SplitEvidenceToPairInput,
   type TimeRole,
 } from '@evidence-poc/evidence-schema';
-import { uniqueId } from '@evidence-poc/evidence-ingestion';
 
 import { completionExpressionFor } from '@evidence-poc/evidence-cel';
 import { createDomainGraph } from '../model/graph.js';
 import { addAttributeMutator } from './attributeMutations.js';
 import { forkStory, requireStory } from './storyMutations.js';
-import { createEntityMutator } from './entityMutations.js';
+import {
+  allocateEntityIdentities,
+  createEntityMutator,
+  modelEntityKeys,
+  uniqueEntityKey,
+  type EntityIdentity,
+} from './entityMutations.js';
 import { assertEntityEdits } from './entityEdits.js';
 import {
   bindBreachRuleMutator,
@@ -32,7 +37,6 @@ import {
   pairFulfillmentMutator,
 } from './fulfillmentPairMutations.js';
 import {
-  modelIds,
   requireAttribute,
   requireContractContext,
   requireEntity,
@@ -58,12 +62,16 @@ export const batchAddEvidenceMutator = (
   input: BatchAddEvidenceInput,
 ): OperatorResult => {
   const { evidences } = BatchAddEvidenceInputSchema.parse(input);
-  for (const item of evidences) {
+  const identities = allocateEntityIdentities(
+    draft,
+    evidences.map(({ key }) => key),
+  );
+  for (const [index, item] of evidences.entries()) {
     createEntityMutator(draft, {
       type: 'entity',
       category: 'evidence',
       kind: item.stage === 'fulfillment' ? 'other_evidence' : item.stage,
-      id: item.id,
+      ...identities[index]!,
       name: item.name,
       label: item.label,
       stage: item.stage,
@@ -73,7 +81,7 @@ export const batchAddEvidenceMutator = (
       ],
     });
   }
-  return { createdIds: evidences.map(({ id }) => id) };
+  return { createdIds: identities.map(({ id }) => id) };
 };
 
 const setRole = (
@@ -105,7 +113,8 @@ const addRequest = (
   input: Extract<
     RecordBreachOutcomeInput['outcome'],
     { kind: 'compensation_pair' }
-  >['request'] & { id: string },
+  >['request'],
+  identity: EntityIdentity,
   contextRef?: string,
 ): EvidenceEntityAST => {
   const entity: EvidenceEntityAST = {
@@ -113,7 +122,7 @@ const addRequest = (
     category: 'evidence',
     kind: 'fulfillment_request',
     stage: 'fulfillment',
-    id: input.id,
+    ...identity,
     name: input.name,
     label: input.label,
     ...(input.fulfillmentAction === undefined
@@ -154,12 +163,11 @@ const attachRootContract = (
 ) => {
   if (request.contextRef === undefined) return;
   const context = requireContractContext(draft, request.contextRef);
-  const root = context.rootRefs?.[0];
-  if (
-    root === undefined ||
-    !isContractEntity(draft.entities.find(({ id }) => id === root))
-  )
-    return;
+  const contract = draft.entities.find(
+    ({ id }) => id === context.rootRefs?.[0],
+  );
+  if (!isContractEntity(contract)) return;
+  const root = contract.id;
   if (
     draft.relationships.some(
       (edge) =>
@@ -171,7 +179,7 @@ const attachRootContract = (
     return;
   createRelationshipMutator(draft, {
     type: 'relationship',
-    id: `relation.${request.id}-uses-${root}`,
+    id: `relation.${request.key}-uses-${contract.key}`,
     kind: 'references',
     sourceRef: request.id,
     targetRef: root,
@@ -224,7 +232,12 @@ export const splitEvidenceToPairMutator = (
     requireContractContext(draft, confirmation.contextRef);
   const request =
     input.request.mode === 'create'
-      ? addRequest(draft, input.request, confirmation.contextRef)
+      ? addRequest(
+          draft,
+          input.request,
+          allocateEntityIdentities(draft, [input.request.key])[0]!,
+          confirmation.contextRef,
+        )
       : requireEntity(draft, input.request.ref);
   if (!isFulfillmentRequest(request))
     throw new Error('只能复用已存在的履约请求。');
@@ -332,7 +345,7 @@ export const recordBreachOutcomeMutator = (
       (step) => step.id === forkSource.stepId,
     );
     if (!anchor) throw new Error(`Unknown fork anchor '${forkSource.stepId}'`);
-    const id = `${forkSource.storyId}.${evidence.id}`;
+    const id = `${forkSource.storyId}.${evidence.key}`;
     forkStory(draft, {
       id,
       title: evidence.label,
@@ -367,18 +380,19 @@ export const recordBreachOutcomeMutator = (
         ];
   if (outcome.kind === 'terminal_escalation') {
     const { handoff } = outcome;
-    const handoffId =
-      handoff.id ??
-      uniqueId(
+    const key =
+      handoff.key ??
+      uniqueEntityKey(
         'evidence.handoff',
-        `${requestRef}-${outcome.remedyKind}`,
-        modelIds(draft),
+        `${original.key}-${outcome.remedyKind}`,
+        modelEntityKeys(draft),
       );
+    const [identity] = allocateEntityIdentities(draft, [key]);
     const evidence: EvidenceEntityAST = {
       type: 'entity',
       category: 'evidence',
       kind: 'other_evidence',
-      id: handoffId,
+      ...identity!,
       name: handoff.name,
       label: handoff.label,
       ...(contextRef === undefined ? {} : { contextRef }),
@@ -387,11 +401,11 @@ export const recordBreachOutcomeMutator = (
     createEntityMutator(draft, evidence);
     const edge = createRelationshipMutator(draft, {
       type: 'relationship',
-      id: `relation.${handoffId}-escalates-${requestRef}`,
+      id: `relation.${evidence.key}-escalates-${original.key}`,
       kind: 'references',
       flowKind: 'escalation',
       terminalRemedyKind: outcome.remedyKind,
-      sourceRef: handoffId,
+      sourceRef: evidence.id,
       targetRef: requestRef,
       label: '移交争议处理',
       notes: condition,
@@ -401,13 +415,24 @@ export const recordBreachOutcomeMutator = (
       createdIds: [...ruleIds, evidence.id, edge.id, ...createBranch(evidence)],
     };
   }
-  const taken = modelIds(draft);
-  if (outcome.confirmation.id !== undefined) taken.add(outcome.confirmation.id);
-  const requestId =
-    outcome.request.id ?? uniqueId('request.compensation', requestRef, taken);
+  const taken = modelEntityKeys(draft);
+  if (outcome.confirmation.key !== undefined)
+    taken.add(outcome.confirmation.key);
+  const requestKey =
+    outcome.request.key ??
+    uniqueEntityKey('request.compensation', original.key, taken);
+  taken.add(requestKey);
+  const confirmationKey =
+    outcome.confirmation.key ??
+    uniqueEntityKey('confirmation.compensation', requestKey, taken);
+  const [requestIdentity, confirmationIdentity] = allocateEntityIdentities(
+    draft,
+    [requestKey, confirmationKey],
+  );
   const request = addRequest(
     draft,
-    { ...outcome.request, id: requestId },
+    outcome.request,
+    requestIdentity!,
     contextRef,
   );
   const confirmation: EvidenceEntityAST = {
@@ -415,9 +440,7 @@ export const recordBreachOutcomeMutator = (
     category: 'evidence',
     kind: 'fulfillment_confirmation',
     stage: 'fulfillment',
-    id:
-      outcome.confirmation.id ??
-      uniqueId('confirmation.compensation', request.id, taken),
+    ...confirmationIdentity!,
     name: outcome.confirmation.name,
     label: outcome.confirmation.label,
     ...(contextRef === undefined ? {} : { contextRef }),
@@ -447,7 +470,7 @@ export const recordBreachOutcomeMutator = (
   addCompletionIfKnown(draft, request);
   const edge = createRelationshipMutator(draft, {
     type: 'relationship',
-    id: `relation.${request.id}-compensates-${requestRef}`,
+    id: `relation.${request.key}-compensates-${original.key}`,
     kind: 'references',
     flowKind: 'breach_compensation',
     sourceRef: request.id,

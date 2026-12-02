@@ -29,6 +29,7 @@ function model() {
       category: 'context',
       kind: 'contract',
       id,
+      key: id,
       name,
       label,
     });
@@ -46,6 +47,7 @@ function model() {
       category: 'evidence',
       kind: 'other_evidence',
       id,
+      key: id,
       name,
       label,
       contextRef: id.startsWith('bank.') ? 'bank' : 'buyer',
@@ -55,7 +57,8 @@ function model() {
     type: 'entity',
     category: 'role',
     kind: 'party',
-    id: 'role',
+    id: '0dc43dae-9d64-5a47-a45a-83ae2520b774',
+    key: 'role',
     name: 'Buyer',
     label: '买方',
     contextRef: 'buyer',
@@ -90,7 +93,7 @@ function story(
     (workObjectRef, i): StoryStepAST => ({
       id: `s${i + 1}`,
       sequence: i + 1,
-      actorRef: 'role',
+      actorRef: '0dc43dae-9d64-5a47-a45a-83ae2520b774',
       activity: `操作 ${i + 1}`,
       asOf: '2026-11-11T08:00:00Z',
       workObjectRef,
@@ -259,7 +262,8 @@ describe('computeFlowHighlight', () => {
               type: 'entity',
               category: 'evidence',
               kind: 'contract',
-              id: 'via',
+              id: 'caf84736-0f5a-55a1-a829-5faac8eb83cd',
+              key: 'via',
               name: 'Agreement',
               label: '协议',
               contextRef: 'buyer',
@@ -268,7 +272,8 @@ describe('computeFlowHighlight', () => {
               type: 'entity',
               category: 'role',
               kind: 'evidence',
-              id: 'via',
+              id: 'caf84736-0f5a-55a1-a829-5faac8eb83cd',
+              key: 'via',
               name: 'Receipt',
               label: '凭据',
               contextRef: 'buyer',
@@ -337,7 +342,8 @@ describe('computeFlowHighlight', () => {
         type: 'entity',
         category: 'context',
         kind: 'contract',
-        id: 'escrow',
+        id: '70f14054-70ba-51c7-a526-dc4e9e482830',
+        key: 'escrow',
         name: 'Escrow',
         label: '托管',
       },
@@ -345,16 +351,18 @@ describe('computeFlowHighlight', () => {
         type: 'entity',
         category: 'evidence',
         kind: 'other_evidence',
-        id: 'escrow.note',
+        id: 'c44f106f-21c2-591c-a4ec-c9cdb4f8c97c',
+        key: 'escrow.note',
         name: 'Escrow Receipt',
         label: '托管凭证',
-        contextRef: 'escrow',
+        contextRef: '70f14054-70ba-51c7-a526-dc4e9e482830',
       },
       {
         type: 'entity',
         category: 'role',
         kind: 'context',
-        id: 'provider',
+        id: 'c9c27140-6e3d-5edb-aa0f-993bd010311d',
+        key: 'provider',
         name: 'Service Provider',
         label: '服务方',
         contextRef: 'buyer',
@@ -362,7 +370,7 @@ describe('computeFlowHighlight', () => {
     );
     link(doc, 'bank', 'provider', 'plays_role');
     link(doc, 'escrow', 'provider', 'plays_role');
-    link(doc, 'escrow.note', 'confirmation');
+    link(doc, 'c44f106f-21c2-591c-a4ec-c9cdb4f8c97c', 'confirmation');
     const flow = story(doc, 'main', ['confirmation', 'bank.start']);
     const result = highlight(doc, flow, 'bank', 'escrow');
     expect(result.orderedSteps[1]).toMatchObject({
@@ -390,7 +398,8 @@ describe('computeFlowHighlight', () => {
         type: 'entity',
         category: 'context',
         kind: 'contract',
-        id: 'seller',
+        id: 'df1357d6-6fcc-5719-a86c-df9c373e0c77',
+        key: 'seller',
         name: 'Seller',
         label: '卖方',
       },
@@ -398,30 +407,40 @@ describe('computeFlowHighlight', () => {
         type: 'entity',
         category: 'evidence',
         kind: 'other_evidence',
-        id: 'seller.note',
+        id: '6e64b58d-382f-5604-a540-2a655134b143',
+        key: 'seller.note',
         name: 'Seller Receipt',
         label: '卖方凭证',
-        contextRef: 'seller',
+        contextRef: 'df1357d6-6fcc-5719-a86c-df9c373e0c77',
       },
       {
         type: 'entity',
         category: 'role',
         kind: 'evidence',
-        id: 'bank.socket',
+        id: '8ad98c01-4ee6-5d16-a8e1-9647d81364f0',
+        key: 'bank.socket',
         name: 'Bank Receipt',
         label: '银行凭证',
-        contextRef: 'bank',
+        contextRef: '43c9fe2c-cf53-5cc3-ae8d-3957647a3d98',
       },
     );
-    link(doc, 'request', 'bank.socket');
-    link(doc, 'seller.note', 'bank.socket');
-    const flow = story(doc, 'main', ['request', 'seller.note']);
+    link(doc, 'request', '8ad98c01-4ee6-5d16-a8e1-9647d81364f0');
+    link(
+      doc,
+      '6e64b58d-382f-5604-a540-2a655134b143',
+      '8ad98c01-4ee6-5d16-a8e1-9647d81364f0',
+    );
+    const flow = story(doc, 'main', [
+      'request',
+      '6e64b58d-382f-5604-a540-2a655134b143',
+    ]);
     expect(highlight(doc, flow).edgeIds.size).toBe(2);
     const folded = highlight(doc, flow, 'bank');
     expect(folded.edgeIds.size).toBe(0);
-    expect(folded.nodeOverlays.get('seller.note')?.fallbackSequences).toEqual([
-      2,
-    ]);
+    expect(
+      folded.nodeOverlays.get('6e64b58d-382f-5604-a540-2a655134b143')
+        ?.fallbackSequences,
+    ).toEqual([2]);
   });
 });
 
@@ -442,7 +461,8 @@ describe('applySimulationToFlowHighlight', () => {
         type: 'entity',
         category: 'participant',
         kind: 'party',
-        id: 'firm',
+        id: 'b5cccfe9-f19e-5916-aaf8-2c447f2b717c',
+        key: 'firm',
         name: 'Company',
         label: '公司',
       },
@@ -451,7 +471,8 @@ describe('applySimulationToFlowHighlight', () => {
         category: 'role',
         kind: 'party',
         contextRef: 'buyer',
-        id: 'seller',
+        id: 'df1357d6-6fcc-5719-a86c-df9c373e0c77',
+        key: 'seller',
         name: 'Seller',
         label: '卖方',
       },
@@ -516,12 +537,13 @@ describe('applySimulationToFlowHighlight', () => {
     const doc = model();
     doc.entities.push({
       type: 'entity',
-      id: 'socket',
+      id: 'e4e42632-5491-5201-aaff-61901468ecc3',
+      key: 'socket',
       category: 'role',
       kind: 'evidence',
       name: 'Receipt',
       label: '凭据',
-      contextRef: 'bank',
+      contextRef: '43c9fe2c-cf53-5cc3-ae8d-3957647a3d98',
     });
     link(doc, 'request', 'socket', 'plays_role');
     link(doc, 'bank.end', 'socket');
@@ -549,8 +571,9 @@ describe('applySimulationToFlowHighlight', () => {
       type: 'entity',
       category: 'role',
       kind: 'party',
-      contextRef: 'bank',
-      id: 'banker',
+      contextRef: '43c9fe2c-cf53-5cc3-ae8d-3957647a3d98',
+      id: '68cdde53-4ac4-5a21-a9b9-265d7e8eb67f',
+      key: 'banker',
       name: 'Bank',
       label: '银行',
     });

@@ -19,6 +19,7 @@ const evidence = (
     type: 'entity',
     category: 'evidence',
     id,
+    key: id,
     name: kind.replaceAll('_', ' '),
     label: EVIDENCE_KIND_LABELS[kind],
     kind,
@@ -33,6 +34,7 @@ const context = (
     type: 'entity',
     category: 'context',
     id,
+    key: id,
     name: 'Service Agreement',
     label: '服务协议',
     kind,
@@ -47,6 +49,7 @@ const role = (
     type: 'entity',
     category: 'role',
     id,
+    key: id,
     name: 'Service Provider',
     label: '服务方',
     kind,
@@ -58,9 +61,10 @@ const thing = (id: string) =>
     category: 'participant',
     kind: 'thing',
     id,
+    key: id,
     name: 'Product',
     label: '商品',
-    contextRef: 'context.catalog',
+    contextRef: 'c972e527-0f1b-5bbd-a650-05566aeecf0b',
   }) as const;
 const edge = (
   sourceRef: string,
@@ -103,7 +107,7 @@ const scan = (
 
 const request = {
   ...evidence('request.work', 'fulfillment_request', 'context.contract'),
-  responsibleRoleRef: 'role.owner',
+  responsibleRoleRef: 'ad5393f6-2fd7-5e92-a918-b24b938e4023',
   attributes: [time('start'), time('deadline')],
 };
 const result = {
@@ -112,7 +116,7 @@ const result = {
     'fulfillment_confirmation',
     'context.contract',
   ),
-  responsibleRoleRef: 'role.worker',
+  responsibleRoleRef: '0daf1e87-9acc-54b2-a897-59214486c87b',
   attributes: [time('occurrence')],
 };
 const contractContext = context('context.contract', 'contract', [
@@ -126,7 +130,7 @@ const ids = (report: ReturnType<typeof scan>) =>
 describe('8X Flow health advisories', () => {
   it('checks the subject of a socket-closed request and recognizes indirect confirmations', () => {
     const socket = role('role.payment', 'evidence', contractContext.id);
-    const child = { ...result, id: 'confirmation.posting' };
+    const child = { ...result, id: 'ccc27bf1-719b-5649-a106-b4000f5f7cb9' };
     const entities = [contractContext, request, socket, result, child];
     const uses = edge(request.id, socket.id);
     const report = ids(scan(entities, [uses]));
@@ -163,7 +167,7 @@ describe('8X Flow health advisories', () => {
   });
 
   it('detects a missing timeout outcome even when a normal confirmation exists, and a later open compensation', () => {
-    const comp = { ...request, id: 'request.compensation' };
+    const comp = { ...request, id: '03f0f473-b8f8-5527-a109-5596eb59911d' };
     const handoff = evidence(
       'evidence.handoff',
       'other_evidence',
@@ -180,7 +184,7 @@ describe('8X Flow health advisories', () => {
           {
             id: 'start',
             sequence: 1,
-            actorRef: 'role.owner',
+            actorRef: 'ad5393f6-2fd7-5e92-a918-b24b938e4023',
             activity: '发起',
             workObjectRef: request.id,
             asOf: '2026-01-01T00:00:00Z',
@@ -232,12 +236,17 @@ describe('8X Flow health advisories', () => {
   });
 
   it('finds party, responsibility, time and pairing gaps without treating auxiliary proof as a confirmation', () => {
-    const owner = role('role.owner', 'party', contractContext.id);
+    const owner = role(
+      'ad5393f6-2fd7-5e92-a918-b24b938e4023',
+      'party',
+      contractContext.id,
+    );
     const party: EntityAST = {
       type: 'entity',
       category: 'participant',
       kind: 'party',
-      id: 'party.owner',
+      id: 'b01ec539-89bb-5fc7-ad16-39f9d13cd446',
+      key: 'party.owner',
       name: 'Owner',
       label: '主体',
     };
@@ -247,7 +256,7 @@ describe('8X Flow health advisories', () => {
     };
     const draft = evidence('confirmation.unbound', 'fulfillment_confirmation');
     const proof = evidence(
-      'evidence.proof',
+      '45a622c1-3197-5480-a625-065b11b5859a',
       'other_evidence',
       contractContext.id,
     );
@@ -285,11 +294,11 @@ describe('8X Flow health advisories', () => {
 
   it('accepts a subject on a proof and flags unused things', () => {
     const proof = evidence(
-      'evidence.proof',
+      '45a622c1-3197-5480-a625-065b11b5859a',
       'other_evidence',
       contractContext.id,
     );
-    const goods = thing('thing.goods');
+    const goods = thing('9d4a111b-128b-52ff-a841-6314c3f7b64b');
     const unused = thing('thing.unused');
     const entities = [request, result, proof, goods, unused, contractContext];
     const report = scan(entities, [
@@ -314,7 +323,7 @@ describe('8X Flow health advisories', () => {
     const support = context('context.support', 'contract');
     const receipt = {
       ...result,
-      id: 'confirmation.receipt',
+      id: '57fafbe5-ba31-5170-a074-f0a49c5c4a0a',
       contextRef: support.id,
     };
     const socket = role('role.payment', 'evidence', contractContext.id);

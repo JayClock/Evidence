@@ -488,6 +488,7 @@ export const installDesktopApi = ({
             success: true,
             transaction,
             createdIds: transaction?.createdIds ?? [],
+            createdEntities: transaction?.createdEntities ?? [],
             appliedCommands: transaction ? [transaction.operator] : [],
           };
         } catch (error) {

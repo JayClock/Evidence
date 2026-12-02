@@ -69,8 +69,8 @@ describe('RightInspector', () => {
         graph={session.getGraph()}
         selection={{
           kind: 'entities',
-          primaryId: 'evidence.request',
-          nodeIds: ['evidence.request'],
+          primaryId: '9f790b4d-f91f-59f1-afa0-5408679f49dd',
+          nodeIds: ['9f790b4d-f91f-59f1-afa0-5408679f49dd'],
           attributeName: null,
         }}
       />,
@@ -80,7 +80,7 @@ describe('RightInspector', () => {
   });
 
   it('renders the registry groups and the stable id read-only', () => {
-    setup('evidence.request').renderInspector();
+    setup('9f790b4d-f91f-59f1-afa0-5408679f49dd').renderInspector();
 
     expect(
       screen.getByRole('tab', { name: '契约与字段', selected: true }),
@@ -88,7 +88,9 @@ describe('RightInspector', () => {
     expect(screen.getByRole('region', { name: '字段清单' })).toHaveTextContent(
       '来源锁 · API',
     );
-    expect(screen.getByText('evidence.request')).toBeVisible();
+    expect(
+      screen.getByText('9f790b4d-f91f-59f1-afa0-5408679f49dd'),
+    ).toBeVisible();
     fireEvent.mouseDown(screen.getByRole('tab', { name: '关系与接口' }), {
       button: 0,
     });
@@ -100,8 +102,8 @@ describe('RightInspector', () => {
     const graph = createDomainGraph(createDesktopFixture());
     const selection = {
       kind: 'entities',
-      primaryId: 'evidence.request',
-      nodeIds: ['evidence.request'],
+      primaryId: '9f790b4d-f91f-59f1-afa0-5408679f49dd',
+      nodeIds: ['9f790b4d-f91f-59f1-afa0-5408679f49dd'],
       attributeName: null,
     } as const;
     const routes = [
@@ -136,13 +138,15 @@ describe('RightInspector', () => {
     );
     rerender(view(true));
     expect(screen.getByText('POST /delivery-requests')).toBeVisible();
-    expect(screen.getByText('evidence.request')).toBeVisible();
+    expect(
+      screen.getByText('9f790b4d-f91f-59f1-afa0-5408679f49dd'),
+    ).toBeVisible();
   });
 
   it('identifies a missing associated object on the selected request', () => {
     const document = createDesktopFixture();
     const request = document.entities.find(
-      (entity) => entity.id === 'evidence.request',
+      (entity) => entity.id === '9f790b4d-f91f-59f1-afa0-5408679f49dd',
     );
     if (request?.category !== 'evidence')
       throw new Error('Missing request fixture');
@@ -168,7 +172,7 @@ describe('RightInspector', () => {
   });
 
   it('shows the entity name as text, not a writable field', () => {
-    setup('evidence.contract').renderInspector();
+    setup('35f8cb1d-50ea-5a11-a3d0-20b967bfd12a').renderInspector();
     expect(screen.getByText('采购协议')).toBeVisible();
     expect(screen.getByText('Procurement Contract')).toBeVisible();
     expect(screen.queryByRole('textbox', { name: '业务名称' })).toBeNull();
@@ -178,7 +182,8 @@ describe('RightInspector', () => {
     const onDispatchIntent = vi.fn(async () => true);
     const fixture = createDesktopFixture();
     fixture.entities = fixture.entities.map((entity) =>
-      entity.id === 'evidence.contract' && entity.category === 'evidence'
+      entity.id === '35f8cb1d-50ea-5a11-a3d0-20b967bfd12a' &&
+      entity.category === 'evidence'
         ? {
             ...entity,
             attributes: [
@@ -203,12 +208,12 @@ describe('RightInspector', () => {
         kind: 'derivation',
         label: '合同总额派生',
         description: '按数量与单价派生合同总额。',
-        contextRef: 'context.procurement',
-        bindings: { contract: { ref: 'evidence.contract' } },
+        contextRef: 'e0d0675e-06b3-5915-af89-0107287723fe',
+        bindings: { contract: { ref: '35f8cb1d-50ea-5a11-a3d0-20b967bfd12a' } },
         expression: 'contract.quantity * 100',
         resultType: 'money',
         target: {
-          entityRef: 'evidence.contract',
+          entityRef: '35f8cb1d-50ea-5a11-a3d0-20b967bfd12a',
           attribute: 'total_amount',
         },
       },
@@ -223,8 +228,8 @@ describe('RightInspector', () => {
         onDispatchIntent={onDispatchIntent}
         selection={{
           kind: 'entities',
-          primaryId: 'evidence.contract',
-          nodeIds: ['evidence.contract'],
+          primaryId: '35f8cb1d-50ea-5a11-a3d0-20b967bfd12a',
+          nodeIds: ['35f8cb1d-50ea-5a11-a3d0-20b967bfd12a'],
           attributeName: null,
         }}
       />,
@@ -238,7 +243,10 @@ describe('RightInspector', () => {
     expect(viewer).toHaveAttribute('contenteditable', 'false');
     fireEvent.click(screen.getByRole('button', { name: 'AI 编辑派生公式' }));
     expect(onDispatchIntent).toHaveBeenCalledExactlyOnceWith({
-      focus: { kind: 'entities', nodeIds: ['evidence.contract'] },
+      focus: {
+        kind: 'entities',
+        nodeIds: ['35f8cb1d-50ea-5a11-a3d0-20b967bfd12a'],
+      },
       prompt: expect.stringMatching(/total_amount.*contract\.quantity \* 100/),
     });
     expect(screen.queryByRole('button', { name: '保存派生公式' })).toBeNull();
@@ -246,19 +254,21 @@ describe('RightInspector', () => {
   });
 
   it('shows only the declared context for a role', () => {
-    setup('role.buyer').renderInspector();
+    setup('60db6e9d-fb72-5844-a565-ecfdfeabe61b').renderInspector();
     fireEvent.mouseDown(screen.getByRole('tab', { name: '关系与接口' }), {
       button: 0,
     });
     expect(screen.getByText('所属上下文').parentElement).toHaveTextContent(
-      'context.procurement',
+      'e0d0675e-06b3-5915-af89-0107287723fe',
     );
-    expect(screen.queryByText('context.catalog')).toBeNull();
+    expect(
+      screen.queryByText('c972e527-0f1b-5bbd-a650-05566aeecf0b'),
+    ).toBeNull();
     expect(screen.queryByRole('combobox', { name: '所属上下文' })).toBeNull();
   });
 
   it('omits responsibility fields for roles', () => {
-    setup('role.buyer').renderInspector();
+    setup('60db6e9d-fb72-5844-a565-ecfdfeabe61b').renderInspector();
     fireEvent.mouseDown(screen.getByRole('tab', { name: '关系与接口' }), {
       button: 0,
     });
@@ -275,10 +285,12 @@ describe('RightInspector', () => {
       value: { writeText },
     });
     try {
-      setup('evidence.request').renderInspector();
+      setup('9f790b4d-f91f-59f1-afa0-5408679f49dd').renderInspector();
       fireEvent.click(screen.getByRole('button', { name: '复制对象编号' }));
       expect(await screen.findByText('已复制')).toBeVisible();
-      expect(writeText).toHaveBeenCalledWith('evidence.request');
+      expect(writeText).toHaveBeenCalledWith(
+        '9f790b4d-f91f-59f1-afa0-5408679f49dd',
+      );
       const summary = screen.getByRole('button', { name: /履约与合规状态/ });
       expect(summary).toHaveTextContent(
         '完成规则 1 条 · 违约规则 0 条 · 不变式 0 条',
@@ -297,7 +309,7 @@ describe('RightInspector', () => {
   });
 
   it('opens the ledger sheet from the inspector footer', () => {
-    setup('evidence.contract').renderInspector();
+    setup('35f8cb1d-50ea-5a11-a3d0-20b967bfd12a').renderInspector();
 
     fireEvent.click(screen.getByRole('button', { name: /查看核心要素台账/ }));
 
@@ -307,7 +319,7 @@ describe('RightInspector', () => {
   });
 
   it('opens the ledger sheet with Alt+L', () => {
-    setup('evidence.contract').renderInspector();
+    setup('35f8cb1d-50ea-5a11-a3d0-20b967bfd12a').renderInspector();
 
     render(<input aria-label="其他面板输入" />);
     fireEvent.keyDown(screen.getByLabelText('其他面板输入'), {

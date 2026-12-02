@@ -31,10 +31,13 @@ const completionRule = (overrides: Partial<RuleAST> = {}): RuleAST => ({
   kind: 'breach',
   label: '付款违约判断',
   description: '付款截止时间已过且没有有效付款确认时，付款违约。',
-  contextRef: 'context.procurement',
+  contextRef: 'e0d0675e-06b3-5915-af89-0107287723fe',
   bindings: {
-    request: { ref: 'request.payment' },
-    confirmations: { ref: 'confirmation.payment', cardinality: 'many' },
+    request: { ref: '186b3e07-8be8-5cea-ad93-f899c416d066' },
+    confirmations: {
+      ref: '462c8452-5d3d-53b2-a9a6-e4450c3c83f1',
+      cardinality: 'many',
+    },
     now: { type: 'timestamp' },
   },
   expression:
@@ -74,7 +77,9 @@ describe('createRuleMutator', () => {
         runMutation(base(), (draft: Parameters<MutationRecipe>[0]) =>
           createRuleMutator(
             draft,
-            completionRule({ contextRef: 'context.ghost' }),
+            completionRule({
+              contextRef: 'acd2ee6c-2204-50f3-a963-f78059981f7e',
+            }),
           ),
         ),
       'entity.notFound',
@@ -84,7 +89,9 @@ describe('createRuleMutator', () => {
         runMutation(base(), (draft: Parameters<MutationRecipe>[0]) =>
           createRuleMutator(
             draft,
-            completionRule({ contextRef: 'request.payment' }),
+            completionRule({
+              contextRef: '186b3e07-8be8-5cea-ad93-f899c416d066',
+            }),
           ),
         ),
       'rule.context',
@@ -99,7 +106,7 @@ describe('createRuleMutator', () => {
             draft,
             completionRule({
               target: {
-                entityRef: 'request.payment',
+                entityRef: '186b3e07-8be8-5cea-ad93-f899c416d066',
                 attribute: 'requested_minor_units',
               },
             }),
@@ -119,7 +126,7 @@ describe('createRuleMutator', () => {
             kind: 'derivation',
             resultType: 'int',
             target: {
-              entityRef: 'contract.procurement',
+              entityRef: 'bec92c11-2455-5e8f-a8c0-07e6e3759259',
               attribute: 'total_minor_units',
             },
             expression: '1',
@@ -135,7 +142,10 @@ describe('createRuleMutator', () => {
             id: 'rule.missing-attribute',
             kind: 'derivation',
             resultType: 'int',
-            target: { entityRef: 'contract.procurement', attribute: 'ghost' },
+            target: {
+              entityRef: 'bec92c11-2455-5e8f-a8c0-07e6e3759259',
+              attribute: 'ghost',
+            },
             expression: '1',
           }),
         ),
@@ -159,7 +169,10 @@ describe('createRuleMutator', () => {
           id: 'rule.quantity-check',
           kind: 'derivation',
           resultType: 'int',
-          target: { entityRef: 'contract.procurement', attribute: 'quantity' },
+          target: {
+            entityRef: 'bec92c11-2455-5e8f-a8c0-07e6e3759259',
+            attribute: 'quantity',
+          },
           expression: '1',
         }),
     );
@@ -173,7 +186,11 @@ describe('createRuleMutator', () => {
         runMutation(base(), (draft: Parameters<MutationRecipe>[0]) =>
           createRuleMutator(
             draft,
-            completionRule({ bindings: { request: { ref: 'request.ghost' } } }),
+            completionRule({
+              bindings: {
+                request: { ref: '47b85f53-19f5-51ef-a78a-c0fe1d5e2cda' },
+              },
+            }),
           ),
         ),
       'rule.context',
@@ -227,7 +244,7 @@ describe('deleteRuleMutator', () => {
         }),
     );
     const contract = outcome.document.entities.find(
-      (entity) => entity.id === 'contract.procurement',
+      (entity) => entity.id === 'bec92c11-2455-5e8f-a8c0-07e6e3759259',
     );
     const total = contract?.attributes?.find(
       (attribute) => attribute.name === 'total_minor_units',
@@ -253,7 +270,7 @@ describe('updateRuleMutator', () => {
   it('edits the expression and description of a saved rule', () => {
     const model = base();
     const contract = model.entities.find(
-      ({ id }) => id === 'contract.procurement',
+      ({ id }) => id === 'bec92c11-2455-5e8f-a8c0-07e6e3759259',
     );
 
     expect(contract).toBeDefined();
@@ -271,7 +288,9 @@ describe('updateRuleMutator', () => {
         ?.description,
     ).toBe('按协议数量与最新约定单价派生协议总金额。');
     expect(
-      outcome.document.entities.find(({ id }) => id === 'contract.procurement'),
+      outcome.document.entities.find(
+        ({ id }) => id === 'bec92c11-2455-5e8f-a8c0-07e6e3759259',
+      ),
     ).toEqual(contract);
 
     const restored = { document: outcome.undo() };
@@ -284,7 +303,7 @@ describe('updateRuleMutator', () => {
       () =>
         runMutation(base(), (draft: Parameters<MutationRecipe>[0]) =>
           updateRuleMutator(draft, 'rule.contract-total', {
-            contextRef: 'context.catalogue',
+            contextRef: '2da449be-a588-5bae-a003-e992e75c00de',
           }),
         ),
       'rule.context',
@@ -303,7 +322,7 @@ describe('updateRuleMutator', () => {
         runMutation(base(), (draft: Parameters<MutationRecipe>[0]) =>
           updateRuleMutator(draft, 'rule.contract-total', {
             target: {
-              entityRef: 'contract.procurement',
+              entityRef: 'bec92c11-2455-5e8f-a8c0-07e6e3759259',
               attribute: 'quantity',
             },
           }),

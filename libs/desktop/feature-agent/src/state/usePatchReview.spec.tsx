@@ -69,7 +69,7 @@ const setup = () => {
         session.dispatch({
           operator: 'rename_entity',
           input: {
-            entityId: 'evidence.contract',
+            entityId: '35f8cb1d-50ea-5a11-a3d0-20b967bfd12a',
             field: 'label',
             value: '后续合同名称',
           },
@@ -87,7 +87,9 @@ describe('usePatchReview', () => {
   it('names what the patch added, changed and removed', () => {
     const harness = setup();
 
-    harness.apply([participant('party.auditor', 'Auditor', '审计员')]);
+    harness.apply([
+      participant('0ae78c96-d610-5aa6-ae5c-c8c617c77701', 'Auditor', '审计员'),
+    ]);
 
     expect(harness.current().review).toMatchObject({
       transactions: [
@@ -97,20 +99,24 @@ describe('usePatchReview', () => {
           source: 'agent',
         },
       ],
-      addedIds: ['party.auditor'],
+      addedIds: ['0ae78c96-d610-5aa6-ae5c-c8c617c77701'],
       removedIds: [],
       modifiedIds: [],
       revertable: true,
     });
-    expect(harness.current().review?.overlay.marks.get('party.auditor')).toBe(
-      'added',
-    );
+    expect(
+      harness
+        .current()
+        .review?.overlay.marks.get('0ae78c96-d610-5aa6-ae5c-c8c617c77701'),
+    ).toBe('added');
   });
 
   it('reverts three steps in one event to the exact pre-turn snapshot', () => {
     const harness = setup();
 
-    harness.apply([participant('party.auditor', 'Auditor', '审计员')]);
+    harness.apply([
+      participant('0ae78c96-d610-5aa6-ae5c-c8c617c77701', 'Auditor', '审计员'),
+    ]);
     harness.apply(
       [participant('party.manager', 'Manager', '主管')],
       '新增主管',
@@ -124,7 +130,7 @@ describe('usePatchReview', () => {
         { rationale: '新增代理' },
       ],
       addedIds: expect.arrayContaining([
-        'party.auditor',
+        '0ae78c96-d610-5aa6-ae5c-c8c617c77701',
         'party.manager',
         'party.agent',
       ]),
@@ -145,7 +151,9 @@ describe('usePatchReview', () => {
   it('keeps the turn as one undoable history entry without touching the model', () => {
     const harness = setup();
 
-    harness.apply([participant('party.auditor', 'Auditor', '审计员')]);
+    harness.apply([
+      participant('0ae78c96-d610-5aa6-ae5c-c8c617c77701', 'Auditor', '审计员'),
+    ]);
     harness.apply([participant('party.manager', 'Manager', '主管')]);
     const after = harness.session.getDocument();
     harness.settle('accept');
@@ -161,7 +169,9 @@ describe('usePatchReview', () => {
   it('refuses an unrelated edit or turn while review is pending', () => {
     const harness = setup();
 
-    harness.apply([participant('party.auditor', 'Auditor', '审计员')]);
+    harness.apply([
+      participant('0ae78c96-d610-5aa6-ae5c-c8c617c77701', 'Auditor', '审计员'),
+    ]);
     expect(harness.editOnTop).toThrow('请先完成当前修改复核');
     expect(() =>
       harness.apply(
@@ -173,7 +183,7 @@ describe('usePatchReview', () => {
     expect(harness.session.undo()).toBe(false);
     expect(harness.current().review).toMatchObject({
       turnId: 'turn-1',
-      addedIds: ['party.auditor'],
+      addedIds: ['0ae78c96-d610-5aa6-ae5c-c8c617c77701'],
     });
   });
 });

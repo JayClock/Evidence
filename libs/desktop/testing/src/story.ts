@@ -10,13 +10,21 @@ export const storyFlow = (flowId = 'procurement'): FlowScenarioTrace => ({
   flowTitle: flowId === 'procurement' ? '采购履约流' : flowId,
   kind: 'primary',
   traceDigest: 'trace-1',
-  involvedContextRefs: ['context.procurement'],
-  involvedRoleRefs: ['role.buyer'],
+  involvedContextRefs: ['e0d0675e-06b3-5915-af89-0107287723fe'],
+  involvedRoleRefs: ['60db6e9d-fb72-5844-a565-ecfdfeabe61b'],
   steps: (
     [
-      ['evidence.contract', '采购协议', 'contract'],
-      ['evidence.request', '交付请求', 'fulfillment_request'],
-      ['evidence.confirmation', '交付确认', 'fulfillment_confirmation'],
+      ['35f8cb1d-50ea-5a11-a3d0-20b967bfd12a', '采购协议', 'contract'],
+      [
+        '9f790b4d-f91f-59f1-afa0-5408679f49dd',
+        '交付请求',
+        'fulfillment_request',
+      ],
+      [
+        '6f95bdde-3c9e-530c-a110-0eb3b699638a',
+        '交付确认',
+        'fulfillment_confirmation',
+      ],
     ] as const
   ).map(([entityId, entityLabel, entityKind], index) => ({
     entityId,
@@ -28,8 +36,14 @@ export const storyFlow = (flowId = 'procurement'): FlowScenarioTrace => ({
     stepId: `step-${index + 1}`,
     inherited: false,
     activity: ['签署', '发起', '确认'][index]!,
-    actorRef: index === 1 ? 'role.supplier' : 'role.buyer',
-    targetActorRef: index === 1 ? 'role.buyer' : 'role.supplier',
+    actorRef:
+      index === 1
+        ? 'd3b950a6-2c37-5e79-ab67-bf0d3bcf8f05'
+        : '60db6e9d-fb72-5844-a565-ecfdfeabe61b',
+    targetActorRef:
+      index === 1
+        ? '60db6e9d-fb72-5844-a565-ecfdfeabe61b'
+        : 'd3b950a6-2c37-5e79-ab67-bf0d3bcf8f05',
     asOf: '2026-11-11T08:00:00Z',
     values: { amount: 500 },
     gaps: index === 1 ? ['待补确认责任'] : [],
@@ -89,13 +103,25 @@ const storyResult = (flow = storyFlow()): StoryProjectResult => ({
             : undefined;
       const actor =
         step.entityKind === 'fulfillment_request'
-          ? { roleId: 'role.supplier', roleLabel: '供货方' }
-          : { roleId: 'role.buyer', roleLabel: '采购方' };
+          ? {
+              roleId: 'd3b950a6-2c37-5e79-ab67-bf0d3bcf8f05',
+              roleLabel: '供货方',
+            }
+          : {
+              roleId: '60db6e9d-fb72-5844-a565-ecfdfeabe61b',
+              roleLabel: '采购方',
+            };
       const request = flow.steps.find(
         ({ entityKind }) => entityKind === 'fulfillment_request',
       );
-      const holder = { roleId: 'role.supplier', roleLabel: '供货方' };
-      const obligor = { roleId: 'role.buyer', roleLabel: '采购方' };
+      const holder = {
+        roleId: 'd3b950a6-2c37-5e79-ab67-bf0d3bcf8f05',
+        roleLabel: '供货方',
+      };
+      const obligor = {
+        roleId: '60db6e9d-fb72-5844-a565-ecfdfeabe61b',
+        roleLabel: '采购方',
+      };
       const fulfillment =
         phase && request
           ? ({
@@ -135,7 +161,12 @@ const storyResult = (flow = storyFlow()): StoryProjectResult => ({
             entityKind: step.entityKind,
           },
           ...(phase === 'request'
-            ? { recipient: { roleId: 'role.buyer', roleLabel: '采购方' } }
+            ? {
+                recipient: {
+                  roleId: '60db6e9d-fb72-5844-a565-ecfdfeabe61b',
+                  roleLabel: '采购方',
+                },
+              }
             : {}),
         },
         prerequisites:

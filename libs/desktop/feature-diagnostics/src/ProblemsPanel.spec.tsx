@@ -27,7 +27,7 @@ const report = () =>
         issueId: 'block-1',
         severity: 'block',
         message: '采购协议缺少确认端',
-        targetNodeId: 'evidence.contract#signed_at',
+        targetNodeId: '35f8cb1d-50ea-5a11-a3d0-20b967bfd12a#signed_at',
         suggestion: '补齐履约配对。',
       }),
       issue({ issueId: 'warn-1', severity: 'warn', message: '派生规则重复' }),

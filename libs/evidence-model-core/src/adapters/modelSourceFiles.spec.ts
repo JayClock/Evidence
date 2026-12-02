@@ -32,11 +32,13 @@ describe('modelSourcePaths', () => {
       ...model.rules,
     ]);
 
-    expect(paths.get('contract.procurement')).toBe(
+    expect(paths.get('bec92c11-2455-5e8f-a8c0-07e6e3759259')).toBe(
       'entities/evidence-contract--procurement.json',
     );
-    expect(paths.get('role.buyer')).toBe('entities/role-party--buyer.json');
-    expect(paths.get('thing.product')).toBe(
+    expect(paths.get('60db6e9d-fb72-5844-a565-ecfdfeabe61b')).toBe(
+      'entities/role-party--buyer.json',
+    );
+    expect(paths.get('e4a0b7ea-fa3d-5340-a4f8-70167c8f9337')).toBe(
       'entities/participant-thing--product.json',
     );
     expect(paths.get('relation.request-references-contract')).toBe(
@@ -50,11 +52,11 @@ describe('modelSourcePaths', () => {
   it('disambiguates colliding slugs deterministically', () => {
     const base = createProcurementModel();
     const template = base.entities.find(
-      (entity) => entity.id === 'thing.product',
+      (entity) => entity.id === 'e4a0b7ea-fa3d-5340-a4f8-70167c8f9337',
     )!;
     const paths = modelSourcePaths([
-      { ...template, id: 'thing.a-b' },
-      { ...template, id: 'thing.a.b' },
+      { ...template, id: '736618e5-a218-5a22-ad61-4dda16a34fa0' },
+      { ...template, id: '084f6dc2-2a01-5bfb-ae3c-082fc906aa41' },
     ]);
 
     expect(paths.get('thing.a-b')).toBe('entities/participant-thing--a-b.json');
@@ -63,8 +65,8 @@ describe('modelSourcePaths', () => {
     );
     expect(
       modelSourcePaths([
-        { ...template, id: 'thing.a.b' },
-        { ...template, id: 'thing.a-b' },
+        { ...template, id: '084f6dc2-2a01-5bfb-ae3c-082fc906aa41' },
+        { ...template, id: '736618e5-a218-5a22-ad61-4dda16a34fa0' },
       ]).get('thing.a-b'),
     ).toBe('entities/participant-thing--a-b.json');
   });
@@ -134,9 +136,9 @@ describe('parseModelSourceFiles', () => {
         {
           id: 'pay',
           sequence: 1,
-          actorRef: 'role.buyer',
+          actorRef: '60db6e9d-fb72-5844-a565-ecfdfeabe61b',
           activity: '申请',
-          workObjectRef: 'request.payment',
+          workObjectRef: '186b3e07-8be8-5cea-ad93-f899c416d066',
           asOf: '2026-03-31T10:00:00Z',
           basedOn: [],
           values: {},
@@ -229,7 +231,7 @@ describe('parseModelSourceFiles', () => {
     const model = createProcurementModel();
 
     model.entities = model.entities.filter(
-      (entity) => entity.id !== 'request.payment',
+      (entity) => entity.id !== '186b3e07-8be8-5cea-ad93-f899c416d066',
     );
 
     const parsed = parseModelSourceFiles(serializeDomainModel(model), {

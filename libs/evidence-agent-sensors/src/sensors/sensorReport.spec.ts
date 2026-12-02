@@ -54,7 +54,7 @@ describe('fmCheckIssues', () => {
       advisories: [
         {
           code: 'ROLE_DOMAIN_NAME_NOT_ANTHROPOMORPHIC',
-          entityId: 'role.pricing',
+          entityId: 'ac90415c-97ba-5cad-a166-e371c4a0d3c4',
           message: '领域组件「折扣算法」建议改名。',
           suggestion: '折扣计算器',
         },
@@ -65,7 +65,7 @@ describe('fmCheckIssues', () => {
     expect(issues[0]).toMatchObject({
       severity: 'warn',
       code: 'ROLE_DOMAIN_NAME_NOT_ANTHROPOMORPHIC',
-      targetNodeId: 'role.pricing',
+      targetNodeId: 'ac90415c-97ba-5cad-a166-e371c4a0d3c4',
     });
     expect(issues[0]?.suggestion).toContain('折扣计算器');
   });
@@ -87,8 +87,16 @@ describe('fmCheckIssues', () => {
       (issue) => issue.code === 'CONTRACT_CONTEXT_ISOLATED',
     );
     expect(warnings).toMatchObject([
-      { targetNodeId: 'context.one', severity: 'warn', suggestion },
-      { targetNodeId: 'context.two', severity: 'warn', suggestion },
+      {
+        targetNodeId: 'd1d45954-c6c7-5def-a4f4-dd2b434390af',
+        severity: 'warn',
+        suggestion,
+      },
+      {
+        targetNodeId: '1c914bcd-53a7-5df1-a915-ed35ac7499ee',
+        severity: 'warn',
+        suggestion,
+      },
     ]);
     expect(report.blockCount).toBe(0);
   });
@@ -100,10 +108,10 @@ describe('keyDataSummaryOf', () => {
       keyDataCount: 60,
       needsDecision: [
         {
-          path: 'request.payment#requested_minor_units',
-          contextRef: 'ctx.purchase',
+          path: '186b3e07-8be8-5cea-ad93-f899c416d066#requested_minor_units',
+          contextRef: '417a5fe1-fa4f-553e-ad26-2fc054d04171',
         },
-        { path: 'request.delivery#expired_at' },
+        { path: '56f272c4-3923-57fe-a3a8-63d6189daea8#expired_at' },
       ],
     });
 
@@ -112,15 +120,15 @@ describe('keyDataSummaryOf', () => {
     expect(summary.resolvedCount).toBe(58);
     expect(summary.unresolvedItems).toEqual([
       {
-        path: 'request.payment#requested_minor_units',
-        contextRef: 'ctx.purchase',
+        path: '186b3e07-8be8-5cea-ad93-f899c416d066#requested_minor_units',
+        contextRef: '417a5fe1-fa4f-553e-ad26-2fc054d04171',
       },
-      { path: 'request.delivery#expired_at' },
+      { path: '56f272c4-3923-57fe-a3a8-63d6189daea8#expired_at' },
     ]);
     expect(issues).toHaveLength(2);
     expect(issues[0]?.severity).toBe('warn');
     expect(issues[0]?.targetNodeId).toBe(
-      'request.payment#requested_minor_units',
+      '186b3e07-8be8-5cea-ad93-f899c416d066#requested_minor_units',
     );
     expect(issues[0]?.contextRef).toBe('ctx.purchase');
   });
@@ -144,12 +152,14 @@ describe('buildSensorReport', () => {
       fmCheck: { valid: true, errors: [], gaps: [] },
       keyData: {
         keyDataCount: 10,
-        needsDecision: [{ path: 'request.payment#expired_at' }],
+        needsDecision: [
+          { path: '186b3e07-8be8-5cea-ad93-f899c416d066#expired_at' },
+        ],
       },
       stageGate: {
         target: 'api',
         passed: true,
-        scopeRefs: ['ctx.purchase'],
+        scopeRefs: ['417a5fe1-fa4f-553e-ad26-2fc054d04171'],
         errors: [],
       },
       now: () => new Date('2026-11-11T08:00:00.000Z'),
@@ -234,12 +244,12 @@ describe('stageGateSummaryOf', () => {
       stageGateSummaryOf({
         target: 'api',
         passed: true,
-        scopeRefs: ['ctx.purchase'],
+        scopeRefs: ['417a5fe1-fa4f-553e-ad26-2fc054d04171'],
       }),
     ).toEqual({
       target: 'api',
       passed: true,
-      scopeRefs: ['ctx.purchase'],
+      scopeRefs: ['417a5fe1-fa4f-553e-ad26-2fc054d04171'],
       errors: [],
     });
   });

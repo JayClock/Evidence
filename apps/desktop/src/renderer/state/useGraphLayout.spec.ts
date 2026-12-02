@@ -40,12 +40,13 @@ describe('useGraphLayout', () => {
       { initialProps },
     );
     const layout = result.current.layout;
-    expect(layout.nodeById.get('evidence.request')?.contextId).toBe(
-      'context.procurement',
-    );
     expect(
-      layout.contextGroupById.get('context.procurement')?.nodeIds,
-    ).toContain('evidence.confirmation');
+      layout.nodeById.get('9f790b4d-f91f-59f1-afa0-5408679f49dd')?.contextId,
+    ).toBe('e0d0675e-06b3-5915-af89-0107287723fe');
+    expect(
+      layout.contextGroupById.get('e0d0675e-06b3-5915-af89-0107287723fe')
+        ?.nodeIds,
+    ).toContain('6f95bdde-3c9e-530c-a110-0eb3b699638a');
     rerender({ ...initialProps });
     expect(result.current.layout).toBe(layout);
     expect(compute).toHaveBeenCalledOnce();

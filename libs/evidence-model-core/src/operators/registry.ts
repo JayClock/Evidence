@@ -6,6 +6,9 @@ import {
   BindPartyRoleInputSchema,
   CardinalityASTSchema,
   DomainIdSchema,
+  EntityIdSchema,
+  EntityKeySchema,
+  EntityCreationSchema,
   DomainStoryASTSchema,
   IdentifySubjectMatterInputSchema,
   LinkProposalToRfpInputSchema,
@@ -26,6 +29,8 @@ import {
   rebindResponsibleRoleMutator,
 } from '../mutations/businessBindings.js';
 import {
+  allocateEntityIdentities,
+  createEntityMutator,
   deleteEntitiesMutator,
   updateEntityMutator,
 } from '../mutations/entityMutations.js';
@@ -96,13 +101,33 @@ const storyIdInput = z.object({ storyId: DomainIdSchema }).strict();
 
 const definitions = [
   defineModelOperator({
+    name: 'create_entities',
+    label: '创建业务对象',
+    description:
+      '批量创建业务对象。提供唯一业务键 key，不提供 id。引用只使用已存在对象的 ID。',
+    channel: 'dual',
+    inputSchema: z
+      .object({ entities: z.array(EntityCreationSchema).min(1) })
+      .strict(),
+    apply: (draft, { entities }) => {
+      const identities = allocateEntityIdentities(
+        draft,
+        entities.map(({ key }) => key),
+      );
+      entities.forEach((entity, index) =>
+        createEntityMutator(draft, { ...entity, ...identities[index]! }),
+      );
+      return { createdIds: identities.map(({ id }) => id) };
+    },
+  }),
+  defineModelOperator({
     name: 'rename_entity',
     label: '修改对象业务名',
     description: '修改指定对象的英文业务名或中文显示名，保留对象 ID。',
     channel: 'dual',
     inputSchema: z
       .object({
-        entityId: DomainIdSchema,
+        entityId: EntityIdSchema,
         field: z.enum(['name', 'label']),
         value: nonEmptyText,
       })
@@ -133,7 +158,7 @@ const definitions = [
     channel: 'dual',
     inputSchema: z
       .object({
-        entityIds: z.array(DomainIdSchema).min(1),
+        entityIds: z.array(EntityIdSchema).min(1),
         cascade: z.boolean().optional(),
       })
       .strict(),
@@ -178,8 +203,8 @@ const definitions = [
     channel: 'dual',
     inputSchema: z
       .object({
-        evidenceRef: DomainIdSchema,
-        responsibleRoleRef: DomainIdSchema.optional(),
+        evidenceRef: EntityIdSchema,
+        responsibleRoleRef: EntityIdSchema.optional(),
       })
       .strict(),
     apply: rebindResponsibleRoleMutator,
@@ -188,12 +213,12 @@ const definitions = [
     name: 'expand_context_role',
     label: '创建合约上下文',
     description:
-      '展开未绑定的上下文角色，创建合同、双方当事人和扮演关系。省略名称时沿用角色的业务名，省略 ID 时自动分配。',
+      '展开未绑定的上下文角色，创建合同、双方当事人和扮演关系。省略名称时沿用角色的业务名，省略 key 时自动分配业务键。',
     channel: 'dual',
     inputSchema: z
       .object({
-        contextRoleId: DomainIdSchema,
-        newContextId: DomainIdSchema.optional(),
+        contextRoleId: EntityIdSchema,
+        newContextKey: EntityKeySchema.optional(),
         contractName: nonEmptyText.optional(),
         contractLabel: nonEmptyText.optional(),
       })
@@ -250,8 +275,8 @@ const definitions = [
     channel: 'dual',
     inputSchema: z
       .object({
-        evidenceRef: DomainIdSchema,
-        boundaryRoleRef: DomainIdSchema,
+        evidenceRef: EntityIdSchema,
+        boundaryRoleRef: EntityIdSchema,
         label: nonEmptyText.optional(),
       })
       .strict(),
@@ -264,8 +289,8 @@ const definitions = [
     channel: 'dual',
     inputSchema: z
       .object({
-        sourceRef: DomainIdSchema,
-        targetRef: DomainIdSchema,
+        sourceRef: EntityIdSchema,
+        targetRef: EntityIdSchema,
         label: nonEmptyText.optional(),
         sourceCardinality: CardinalityASTSchema.optional(),
         targetCardinality: CardinalityASTSchema.optional(),
@@ -404,7 +429,7 @@ const definitions = [
     name: 'batch_add_evidence_stubs',
     label: '铺设凭证',
     description:
-      '按邀请投标、投标、合同、履约批量写入已识别的凭证。每个实体的 name 填英文业务名，label 填纯中文业务名。可以先留空合同、角色或时标。',
+      '按邀请投标、投标、合同、履约批量写入已识别的凭证。传 key，不传 id。每个实体的 name 填英文业务名，label 填纯中文业务名。可以先留空合同、角色或时标。',
     channel: 'ai-only',
     inputSchema: BatchAddEvidenceInputSchema,
     apply: batchAddEvidenceMutator,

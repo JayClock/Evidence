@@ -138,7 +138,7 @@ export function linkCrossContextEvidenceMutator(
   const edge = createRelationshipMutator(draft, {
     type: 'relationship',
     kind: 'references',
-    id: `relation.${source.id}-references-${target.id}`,
+    id: `relation.${source.key}-references-${target.key}`,
     ...input,
     label: input.label ?? '跨合同凭证引用',
   });

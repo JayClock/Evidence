@@ -29,12 +29,14 @@ describe('lookups', () => {
   it('resolves entities, rules and relationships', () => {
     const subject = graph();
 
-    expect(subject.getEntity('request.payment')?.label).toBe('付款请求');
+    expect(
+      subject.getEntity('186b3e07-8be8-5cea-ad93-f899c416d066')?.label,
+    ).toBe('付款请求');
     expect(subject.getRule('rule.payment-completed')?.kind).toBe('completion');
     expect(
       subject.getRelationship('relation.confirmation-references-request')
         ?.sourceRef,
-    ).toBe('confirmation.payment');
+    ).toBe('462c8452-5d3d-53b2-a9a6-e4450c3c83f1');
     expect(subject.getEntity('request.ghost')).toBeUndefined();
     expect(subject.getRule('rule.ghost')).toBeUndefined();
     expect(subject.getRelationship('relation.ghost')).toBeUndefined();
@@ -43,11 +45,18 @@ describe('lookups', () => {
   it('returns attributes by name', () => {
     const subject = graph();
 
-    expect(subject.attributesOf('request.payment')).toHaveLength(3);
     expect(
-      subject.attribute('request.payment', 'requested_minor_units')?.valueType,
+      subject.attributesOf('186b3e07-8be8-5cea-ad93-f899c416d066'),
+    ).toHaveLength(3);
+    expect(
+      subject.attribute(
+        '186b3e07-8be8-5cea-ad93-f899c416d066',
+        'requested_minor_units',
+      )?.valueType,
     ).toBe('int');
-    expect(subject.attribute('request.payment', 'Requested')).toBeUndefined();
+    expect(
+      subject.attribute('186b3e07-8be8-5cea-ad93-f899c416d066', 'Requested'),
+    ).toBeUndefined();
     expect(subject.attributesOf('entity.ghost')).toEqual([]);
   });
 
@@ -65,9 +74,15 @@ describe('relationship index', () => {
     const subject = graph();
 
     expect(
-      subject.outgoing('confirmation.payment').map((item) => item.id),
+      subject
+        .outgoing('462c8452-5d3d-53b2-a9a6-e4450c3c83f1')
+        .map((item) => item.id),
     ).toEqual(['relation.confirmation-references-request']);
-    expect(subject.incoming('request.payment').map((item) => item.id)).toEqual([
+    expect(
+      subject
+        .incoming('186b3e07-8be8-5cea-ad93-f899c416d066')
+        .map((item) => item.id),
+    ).toEqual([
       'relation.confirmation-references-request',
       'relation.slip-references-request',
     ]);
@@ -78,12 +93,16 @@ describe('relationship index', () => {
   it('computes one-hop neighbours without duplicates', () => {
     const subject = graph();
 
-    expect([...subject.relatedIds('request.payment')].sort()).toEqual([
-      'confirmation.payment',
-      'contract.procurement',
-      'evidence.bank-slip',
+    expect(
+      [...subject.relatedIds('186b3e07-8be8-5cea-ad93-f899c416d066')].sort(),
+    ).toEqual([
+      '462c8452-5d3d-53b2-a9a6-e4450c3c83f1',
+      'bec92c11-2455-5e8f-a8c0-07e6e3759259',
+      'bf5e7bcd-5fd6-53e1-af74-aacade851f6a',
     ]);
-    expect(subject.relatedIds('role.seller')).toEqual([]);
+    expect(subject.relatedIds('49cf3b57-b5d5-5982-a5a6-dda759fc3da4')).toEqual(
+      [],
+    );
   });
 });
 
@@ -93,7 +112,8 @@ describe('business topology', () => {
     model.entities.push(
       {
         type: 'entity',
-        id: 'rfp.purchase',
+        id: 'a5c727c8-3bcf-540a-ae11-385f72d6d3d6',
+        key: 'rfp.purchase',
         category: 'evidence',
         kind: 'rfp',
         name: 'Inquiry',
@@ -101,15 +121,20 @@ describe('business topology', () => {
       },
       {
         type: 'entity',
-        id: 'rfp.open',
+        id: '1faa906c-0ea5-5f51-ad87-0f0bcb4c5d82',
+        key: 'rfp.open',
         category: 'evidence',
         kind: 'rfp',
         name: 'Open Inquiry',
         label: '待答复询价',
       },
-      ...['proposal.first', 'proposal.second'].map((id) => ({
+      ...[
+        ['proposal.first', '01000001-0000-5000-8000-000000000000'],
+        ['proposal.second', '01000002-0000-5000-8000-000000000000'],
+      ].map(([key, id]) => ({
         type: 'entity' as const,
         id,
+        key,
         category: 'evidence' as const,
         kind: 'proposal' as const,
         name: 'Quotation',
@@ -117,20 +142,33 @@ describe('business topology', () => {
       })),
       {
         type: 'entity',
-        id: 'role.payment-capability',
+        id: '852fe2aa-0e98-5a2f-a322-4ef416c7e542',
+        key: 'role.payment-capability',
         category: 'role',
         kind: 'evidence',
         name: 'Payment Processing',
         label: '付款能力',
-        contextRef: 'context.procurement',
+        contextRef: 'e0d0675e-06b3-5915-af89-0107287723fe',
       },
     );
-    for (const proposalRef of ['proposal.first', 'proposal.second']) {
-      linkProposalToRfpMutator(model, { proposalRef, rfpRef: 'rfp.purchase' });
+    for (const proposalRef of [
+      '01000001-0000-5000-8000-000000000000',
+      '01000002-0000-5000-8000-000000000000',
+    ]) {
+      linkProposalToRfpMutator(model, {
+        proposalRef,
+        rfpRef: 'a5c727c8-3bcf-540a-ae11-385f72d6d3d6',
+      });
     }
     identifySubjectMatterMutator(model, {
-      evidenceRefs: ['request.payment', 'proposal.first'],
-      subjectMatter: { mode: 'reuse', ref: 'thing.product' },
+      evidenceRefs: [
+        '186b3e07-8be8-5cea-ad93-f899c416d066',
+        '988e81b6-e784-5002-ae75-5186651a38ef',
+      ],
+      subjectMatter: {
+        mode: 'reuse',
+        ref: 'e4a0b7ea-fa3d-5340-a4f8-70167c8f9337',
+      },
     });
     expect(strictValidateDomainModel(model).issues).toEqual([]);
     const subject = createDomainGraph(model);
@@ -138,46 +176,60 @@ describe('business topology', () => {
       subject
         .preContractPairs()
         .map(({ rfp, proposals }) => [rfp.id, proposals.map(({ id }) => id)]),
-    ).toEqual([['rfp.purchase', ['proposal.first', 'proposal.second']]]);
-    expect(subject.fulfillmentPair('rfp.purchase')).toBeUndefined();
+    ).toEqual([
+      [
+        'a5c727c8-3bcf-540a-ae11-385f72d6d3d6',
+        [
+          '01000001-0000-5000-8000-000000000000',
+          '01000002-0000-5000-8000-000000000000',
+        ],
+      ],
+    ]);
+    expect(
+      subject.fulfillmentPair('a5c727c8-3bcf-540a-ae11-385f72d6d3d6'),
+    ).toBeUndefined();
     expect(
       subject.subjectMattersOf('proposal.first').map(({ id }) => id),
-    ).toEqual(['thing.product']);
+    ).toEqual(['e4a0b7ea-fa3d-5340-a4f8-70167c8f9337']);
     expect(
-      subject.subjectMattersOf('request.payment').map(({ id }) => id),
-    ).toEqual(['thing.product']);
+      subject
+        .subjectMattersOf('186b3e07-8be8-5cea-ad93-f899c416d066')
+        .map(({ id }) => id),
+    ).toEqual(['e4a0b7ea-fa3d-5340-a4f8-70167c8f9337']);
     expect(
-      subject.socketRolesInContext('context.procurement').map(({ id }) => id),
-    ).toEqual(['role.payment-capability']);
+      subject
+        .socketRolesInContext('e0d0675e-06b3-5915-af89-0107287723fe')
+        .map(({ id }) => id),
+    ).toEqual(['852fe2aa-0e98-5a2f-a322-4ef416c7e542']);
   });
 
   it('walks compensation to an explicit terminal outcome without counting hand-off as proof', () => {
     const model = createProcurementModel();
     recordBreachOutcomeMutator(model, {
-      requestRef: 'request.payment',
+      requestRef: '186b3e07-8be8-5cea-ad93-f899c416d066',
       condition: '未按期付款',
       outcome: {
         kind: 'compensation_pair',
         request: {
-          id: 'request.fee',
+          key: 'request.fee',
           name: 'Late Fee Payment',
           label: '支付滞纳金',
         },
         confirmation: {
-          id: 'confirmation.fee',
+          key: 'confirmation.fee',
           name: 'Late Fee Receipt',
           label: '滞纳金到账',
         },
       },
     });
     recordBreachOutcomeMutator(model, {
-      requestRef: 'request.fee',
+      requestRef: 'f3cc444d-af0f-52f3-a355-74a033ae5d79',
       condition: '滞纳金逾期',
       outcome: {
         kind: 'terminal_escalation',
         remedyKind: 'lawsuit',
         handoff: {
-          id: 'evidence.handoff',
+          key: 'evidence.handoff',
           name: 'Litigation Referral',
           label: '移交诉讼',
         },
@@ -185,16 +237,22 @@ describe('business topology', () => {
     });
     expect(strictValidateDomainModel(model).issues).toEqual([]);
     const subject = createDomainGraph(model);
-    expect(subject.breachChainsOf('request.payment')).toEqual([
+    expect(
+      subject.breachChainsOf('186b3e07-8be8-5cea-ad93-f899c416d066'),
+    ).toEqual([
       {
-        requestId: 'request.payment',
+        requestId: '186b3e07-8be8-5cea-ad93-f899c416d066',
         branches: [
           expect.objectContaining({
             kind: 'compensation_pair',
             compensation: expect.objectContaining({
-              request: expect.objectContaining({ id: 'request.fee' }),
+              request: expect.objectContaining({
+                id: 'f3cc444d-af0f-52f3-a355-74a033ae5d79',
+              }),
               confirmations: [
-                expect.objectContaining({ id: 'confirmation.fee' }),
+                expect.objectContaining({
+                  id: 'ce0ebffa-755d-5386-a300-08b249d2022c',
+                }),
               ],
               proofs: [],
             }),
@@ -207,7 +265,9 @@ describe('business topology', () => {
           expect.objectContaining({
             kind: 'terminal_escalation',
             remedyKind: 'lawsuit',
-            handoff: expect.objectContaining({ id: 'evidence.handoff' }),
+            handoff: expect.objectContaining({
+              id: '1bc5264d-d2f2-5ef5-ac18-304e9ee476fc',
+            }),
           }),
         ],
       },
@@ -223,17 +283,17 @@ describe('business topology', () => {
           id: 'relation.cyclic-compensation',
           kind: 'references',
           flowKind: 'breach_compensation',
-          sourceRef: 'request.payment',
-          targetRef: 'request.fee',
+          sourceRef: '186b3e07-8be8-5cea-ad93-f899c416d066',
+          targetRef: 'f3cc444d-af0f-52f3-a355-74a033ae5d79',
           label: '循环补偿',
         },
       ],
     });
     expect(
       cyclic
-        .breachChainsOf('request.payment')
+        .breachChainsOf('186b3e07-8be8-5cea-ad93-f899c416d066')
         .map(({ requestId }) => requestId),
-    ).toEqual(['request.payment', 'request.fee']);
+    ).toEqual(['186b3e07-8be8-5cea-ad93-f899c416d066', 'request.fee']);
   });
 });
 
@@ -243,16 +303,16 @@ describe('context structure', () => {
 
     expect(
       subject
-        .entitiesInContext('context.procurement')
+        .entitiesInContext('e0d0675e-06b3-5915-af89-0107287723fe')
         .map((entity) => entity.id),
     ).toEqual([
-      'contract.procurement',
-      'role.buyer',
-      'role.seller',
-      'request.payment',
-      'confirmation.payment',
-      'evidence.bank-slip',
-      'role.catalogue-item',
+      'bec92c11-2455-5e8f-a8c0-07e6e3759259',
+      '60db6e9d-fb72-5844-a565-ecfdfeabe61b',
+      '49cf3b57-b5d5-5982-a5a6-dda759fc3da4',
+      '186b3e07-8be8-5cea-ad93-f899c416d066',
+      '462c8452-5d3d-53b2-a9a6-e4450c3c83f1',
+      'bf5e7bcd-5fd6-53e1-af74-aacade851f6a',
+      '8ead6d7f-c79a-5a54-ae0e-b14395796aeb',
     ]);
     expect(subject.entitiesInContext('context.unknown')).toEqual([]);
   });
@@ -260,51 +320,67 @@ describe('context structure', () => {
   it('keeps child contexts separate', () => {
     const subject = graph();
 
-    expect(subject.childContexts('context.procurement')).toEqual([]);
-    expect(subject.childContexts('context.catalogue')).toEqual([]);
+    expect(
+      subject.childContexts('e0d0675e-06b3-5915-af89-0107287723fe'),
+    ).toEqual([]);
+    expect(
+      subject.childContexts('2da449be-a588-5bae-a003-e992e75c00de'),
+    ).toEqual([]);
   });
 
   it('builds a cycle-safe context path', () => {
     const model = createProcurementModel();
 
-    (model.entities.find((entity) => entity.id === 'context.catalogue') as
-      | { parentContextRef?: string }
-      | undefined)!.parentContextRef = 'context.procurement';
+    (model.entities.find(
+      (entity) => entity.id === '2da449be-a588-5bae-a003-e992e75c00de',
+    ) as { parentContextRef?: string } | undefined)!.parentContextRef =
+      'e0d0675e-06b3-5915-af89-0107287723fe';
 
     const subject = createDomainGraph(model);
 
     expect(
-      subject.contextPath('context.catalogue').map((item) => item.id),
-    ).toEqual(['context.procurement', 'context.catalogue']);
+      subject
+        .contextPath('2da449be-a588-5bae-a003-e992e75c00de')
+        .map((item) => item.id),
+    ).toEqual([
+      'e0d0675e-06b3-5915-af89-0107287723fe',
+      '2da449be-a588-5bae-a003-e992e75c00de',
+    ]);
     expect(
-      subject.childContexts('context.procurement').map((item) => item.id),
-    ).toEqual(['context.catalogue']);
+      subject
+        .childContexts('e0d0675e-06b3-5915-af89-0107287723fe')
+        .map((item) => item.id),
+    ).toEqual(['2da449be-a588-5bae-a003-e992e75c00de']);
   });
 
   it('breaks parent cycles', () => {
     const model = createProcurementModel();
     const procurement = model.entities.find(
-      (entity) => entity.id === 'context.procurement',
+      (entity) => entity.id === 'e0d0675e-06b3-5915-af89-0107287723fe',
     ) as { parentContextRef?: string };
     const catalogue = model.entities.find(
-      (entity) => entity.id === 'context.catalogue',
+      (entity) => entity.id === '2da449be-a588-5bae-a003-e992e75c00de',
     ) as { parentContextRef?: string };
 
-    procurement.parentContextRef = 'context.catalogue';
-    catalogue.parentContextRef = 'context.procurement';
+    procurement.parentContextRef = '2da449be-a588-5bae-a003-e992e75c00de';
+    catalogue.parentContextRef = 'e0d0675e-06b3-5915-af89-0107287723fe';
 
     expect(
-      createDomainGraph(model).contextPath('context.procurement').length,
+      createDomainGraph(model).contextPath(
+        'e0d0675e-06b3-5915-af89-0107287723fe',
+      ).length,
     ).toBeLessThanOrEqual(2);
   });
 
   it('resolves the root contract of a context', () => {
     const subject = graph();
 
-    expect(subject.rootContractOf('context.procurement')?.id).toBe(
-      'contract.procurement',
-    );
-    expect(subject.rootContractOf('context.catalogue')).toBeUndefined();
+    expect(
+      subject.rootContractOf('e0d0675e-06b3-5915-af89-0107287723fe')?.id,
+    ).toBe('bec92c11-2455-5e8f-a8c0-07e6e3759259');
+    expect(
+      subject.rootContractOf('2da449be-a588-5bae-a003-e992e75c00de'),
+    ).toBeUndefined();
     expect(subject.rootContractOf('context.ghost')).toBeUndefined();
   });
 });
@@ -314,31 +390,45 @@ describe('rules', () => {
     const subject = graph();
 
     expect(
-      subject.rulesInContext('context.procurement').map((rule) => rule.id),
+      subject
+        .rulesInContext('e0d0675e-06b3-5915-af89-0107287723fe')
+        .map((rule) => rule.id),
     ).toEqual(['rule.payment-completed', 'rule.contract-total']);
-    expect(subject.rulesInContext('context.catalogue')).toEqual([]);
+    expect(
+      subject.rulesInContext('2da449be-a588-5bae-a003-e992e75c00de'),
+    ).toEqual([]);
   });
 
   it('finds rules that bind an object', () => {
     const subject = graph();
 
     expect(
-      subject.rulesReferencing('request.payment').map((rule) => rule.id),
+      subject
+        .rulesReferencing('186b3e07-8be8-5cea-ad93-f899c416d066')
+        .map((rule) => rule.id),
     ).toEqual(['rule.payment-completed']);
-    expect(subject.rulesReferencing('party.seller-sales')).toEqual([]);
+    expect(
+      subject.rulesReferencing('3c0e5263-42ec-5f9e-aeb0-40fcae87db65'),
+    ).toEqual([]);
   });
 
   it('resolves the derivation rule of an attribute', () => {
     const subject = graph();
 
     expect(
-      subject.derivationRule('contract.procurement', 'total_minor_units')?.id,
+      subject.derivationRule(
+        'bec92c11-2455-5e8f-a8c0-07e6e3759259',
+        'total_minor_units',
+      )?.id,
     ).toBe('rule.contract-total');
     expect(
-      subject.derivationRule('contract.procurement', 'quantity'),
+      subject.derivationRule(
+        'bec92c11-2455-5e8f-a8c0-07e6e3759259',
+        'quantity',
+      ),
     ).toBeUndefined();
     expect(
-      subject.derivationRule('contract.procurement', 'missing'),
+      subject.derivationRule('bec92c11-2455-5e8f-a8c0-07e6e3759259', 'missing'),
     ).toBeUndefined();
   });
 });
@@ -346,14 +436,18 @@ describe('rules', () => {
 describe('fulfillment pairs', () => {
   it('derives request, confirmation, proof and rules', () => {
     const subject = graph();
-    const pair = subject.fulfillmentPair('request.payment');
+    const pair = subject.fulfillmentPair(
+      '186b3e07-8be8-5cea-ad93-f899c416d066',
+    );
 
-    expect(pair?.request.id).toBe('request.payment');
-    expect(pair?.contract?.id).toBe('contract.procurement');
+    expect(pair?.request.id).toBe('186b3e07-8be8-5cea-ad93-f899c416d066');
+    expect(pair?.contract?.id).toBe('bec92c11-2455-5e8f-a8c0-07e6e3759259');
     expect(pair?.confirmations.map((item) => item.id)).toEqual([
-      'confirmation.payment',
+      '462c8452-5d3d-53b2-a9a6-e4450c3c83f1',
     ]);
-    expect(pair?.proofs.map((item) => item.id)).toEqual(['evidence.bank-slip']);
+    expect(pair?.proofs.map((item) => item.id)).toEqual([
+      'bf5e7bcd-5fd6-53e1-af74-aacade851f6a',
+    ]);
     expect(pair?.completionRules.map((rule) => rule.id)).toEqual([
       'rule.payment-completed',
     ]);
@@ -364,24 +458,29 @@ describe('fulfillment pairs', () => {
     const model = createProcurementModel();
 
     model.relationships = model.relationships.filter(
-      (relationship) => relationship.targetRef !== 'request.payment',
+      (relationship) =>
+        relationship.targetRef !== '186b3e07-8be8-5cea-ad93-f899c416d066',
     );
     model.rules = model.rules.filter((rule) => rule.kind !== 'completion');
 
-    const pair = createDomainGraph(model).fulfillmentPair('request.payment');
+    const pair = createDomainGraph(model).fulfillmentPair(
+      '186b3e07-8be8-5cea-ad93-f899c416d066',
+    );
 
     expect(pair?.confirmations).toEqual([]);
     expect(pair?.proofs).toEqual([]);
     expect(pair?.completionRules).toEqual([]);
-    expect(pair?.contract?.id).toBe('contract.procurement');
+    expect(pair?.contract?.id).toBe('bec92c11-2455-5e8f-a8c0-07e6e3759259');
   });
 
   it('only models requests as pairs', () => {
     const subject = graph();
 
-    expect(subject.fulfillmentPair('confirmation.payment')).toBeUndefined();
+    expect(
+      subject.fulfillmentPair('462c8452-5d3d-53b2-a9a6-e4450c3c83f1'),
+    ).toBeUndefined();
     expect(subject.fulfillmentPairs().map((pair) => pair.request.id)).toEqual([
-      'request.payment',
+      '186b3e07-8be8-5cea-ad93-f899c416d066',
     ]);
   });
 
@@ -397,18 +496,24 @@ describe('confirmation topology', () => {
     const model = createProcurementModel();
     const payment = model.entities.find(isFulfillmentRequest)!;
     const receipt = model.entities.find(isFulfillmentConfirmation)!;
-    const balance = { ...payment, id: 'request.balance' };
-    const otherReceipt = { ...receipt, id: 'confirmation.balance' };
-    const shared = { ...receipt, id: 'confirmation.posting' };
+    const balance = { ...payment, id: 'ef5537a1-4e07-580c-a85f-d2e4a1889fc8' };
+    const otherReceipt = {
+      ...receipt,
+      id: 'c64bb05e-1a77-52b2-ae50-f71360180270',
+    };
+    const shared = { ...receipt, id: 'ccc27bf1-719b-5649-a106-b4000f5f7cb9' };
     const foreign = {
       ...receipt,
-      id: 'confirmation.external',
-      contextRef: 'context.external',
+      id: '45437ec2-ab14-5fbe-ae72-9e9a3c284e7d',
+      contextRef: '24beecf4-e24d-5406-ad02-f2ba6cfb70b4',
     };
-    const exception = { ...receipt, id: 'confirmation.exception' };
+    const exception = {
+      ...receipt,
+      id: '66b7d037-dbde-5406-afdf-83a5815ae157',
+    };
     model.entities.push(balance, otherReceipt, shared, foreign, exception);
     model.relationships = model.relationships.filter(
-      ({ sourceRef }) => sourceRef !== 'evidence.bank-slip',
+      ({ sourceRef }) => sourceRef !== 'bf5e7bcd-5fd6-53e1-af74-aacade851f6a',
     );
     model.relationships.push(
       link(otherReceipt.id, balance.id),
@@ -417,7 +522,7 @@ describe('confirmation topology', () => {
       link(receipt.id, shared.id),
       link(foreign.id, shared.id),
       { ...link(exception.id, shared.id), flowKind: 'escalation' },
-      link('evidence.bank-slip', shared.id),
+      link('bf5e7bcd-5fd6-53e1-af74-aacade851f6a', shared.id),
     );
     const graph = createDomainGraph(model);
     const pair = graph.fulfillmentPair(payment.id)!;
@@ -425,7 +530,9 @@ describe('confirmation topology', () => {
       receipt.id,
       shared.id,
     ]);
-    expect(pair.proofs.map(({ id }) => id)).toEqual(['evidence.bank-slip']);
+    expect(pair.proofs.map(({ id }) => id)).toEqual([
+      'bf5e7bcd-5fd6-53e1-af74-aacade851f6a',
+    ]);
     const classified = (id: string) =>
       graph.fulfillmentConfirmations().find(({ entity }) => entity.id === id)!;
     expect(classified(shared.id)).toMatchObject({
@@ -450,7 +557,7 @@ describe('confirmation topology', () => {
     (source, target, topologyKind) => {
       const model = createProcurementModel();
       const receipt = model.entities.find(isFulfillmentConfirmation)!;
-      const child = { ...receipt, id: 'confirmation.item' };
+      const child = { ...receipt, id: '0101e689-7df0-5038-ab52-27de37347c8b' };
       model.entities.push(child);
       model.relationships.push({
         ...link(child.id, receipt.id),
@@ -464,7 +571,7 @@ describe('confirmation topology', () => {
           .find(({ entity }) => entity.id === child.id),
       ).toMatchObject({
         topologyKind,
-        incomingRequests: [{ id: 'request.payment' }],
+        incomingRequests: [{ id: '186b3e07-8be8-5cea-ad93-f899c416d066' }],
       });
     },
   );
@@ -479,7 +586,7 @@ describe('confirmation topology', () => {
     (confirmationMax, requestMax, topologyKind) => {
       const document = createProcurementModel();
       const edge = document.relationships.find(
-        ({ sourceRef }) => sourceRef === 'confirmation.payment',
+        ({ sourceRef }) => sourceRef === '462c8452-5d3d-53b2-a9a6-e4450c3c83f1',
       )!;
       edge.sourceCardinality =
         confirmationMax === undefined
@@ -490,9 +597,13 @@ describe('confirmation topology', () => {
 
       expect(subject.fulfillmentConfirmations()).toEqual([
         expect.objectContaining({
-          entity: expect.objectContaining({ id: 'confirmation.payment' }),
+          entity: expect.objectContaining({
+            id: '462c8452-5d3d-53b2-a9a6-e4450c3c83f1',
+          }),
           incomingRequests: [
-            expect.objectContaining({ id: 'request.payment' }),
+            expect.objectContaining({
+              id: '186b3e07-8be8-5cea-ad93-f899c416d066',
+            }),
           ],
           topologyKind,
         }),
@@ -506,18 +617,21 @@ describe('confirmation topology', () => {
   it('groups distinct requests and ignores duplicate references', () => {
     const document = createProcurementModel();
     const payment = document.entities.find(
-      ({ id }) => id === 'request.payment',
+      ({ id }) => id === '186b3e07-8be8-5cea-ad93-f899c416d066',
     )!;
     const edge = document.relationships.find(
-      ({ sourceRef }) => sourceRef === 'confirmation.payment',
+      ({ sourceRef }) => sourceRef === '462c8452-5d3d-53b2-a9a6-e4450c3c83f1',
     )!;
-    document.entities.push({ ...payment, id: 'request.balance' });
+    document.entities.push({
+      ...payment,
+      id: 'ef5537a1-4e07-580c-a85f-d2e4a1889fc8',
+    });
     document.relationships.push(
       { ...edge, id: 'relation.payment-duplicate' },
       {
         ...edge,
         id: 'relation.confirmation-references-balance',
-        targetRef: 'request.balance',
+        targetRef: 'ef5537a1-4e07-580c-a85f-d2e4a1889fc8',
       },
     );
     const subject = createDomainGraph(document);
@@ -525,11 +639,12 @@ describe('confirmation topology', () => {
     const [confirmation] = subject.fulfillmentConfirmations();
     expect(confirmation?.topologyKind).toBe('shared');
     expect(confirmation?.incomingRequests.map(({ id }) => id)).toEqual([
-      'request.payment',
+      '186b3e07-8be8-5cea-ad93-f899c416d066',
       'request.balance',
     ]);
     expect(
-      subject.fulfillmentPair('request.payment')?.confirmations,
+      subject.fulfillmentPair('186b3e07-8be8-5cea-ad93-f899c416d066')
+        ?.confirmations,
     ).toHaveLength(1);
   });
 });

@@ -128,7 +128,7 @@ describe('story IPC', () => {
     document.stories
       .flatMap((story) => story.steps)
       .find(
-        (step) => step.workObjectRef === 'request.payment',
+        (step) => step.workObjectRef === '186b3e07-8be8-5cea-ad93-f899c416d066',
       )!.values.quantity = 12;
     const second = await invoke<StorySnapshot>(
       STORY_IPC_CHANNELS.LOAD,
@@ -185,7 +185,7 @@ describe('story IPC', () => {
     document.stories
       .flatMap((story) => story.steps)
       .find(
-        (step) => step.workObjectRef === 'contract.agreement',
+        (step) => step.workObjectRef === '99473381-f84a-57cd-a9e8-8d41c8866698',
       )!.description = '新合同账期为五天。';
     const baseline = await invoke<StorySnapshot>(
       STORY_IPC_CHANNELS.LOAD,
@@ -255,7 +255,9 @@ describe('story IPC', () => {
     const document = model();
     const contract = document.stories
       .flatMap((story) => story.steps)
-      .find((step) => step.workObjectRef === 'contract.agreement')!;
+      .find(
+        (step) => step.workObjectRef === '99473381-f84a-57cd-a9e8-8d41c8866698',
+      )!;
     contract.description = '旧的账期。';
     await initializeWorkspace(rootPath, document);
     const cache = createStoryNarrationCache()(rootPath);

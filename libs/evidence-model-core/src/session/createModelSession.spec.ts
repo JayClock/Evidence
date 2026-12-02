@@ -14,7 +14,7 @@ const session = (historyLimit?: number) =>
 const rename = (
   subject: ModelSession,
   value: string,
-  entityId = 'context.procurement',
+  entityId = 'e0d0675e-06b3-5915-af89-0107287723fe',
 ) =>
   subject.dispatch({
     operator: 'rename_entity',
@@ -36,7 +36,7 @@ describe('operator dispatch', () => {
     const { document, transaction } = rename(
       subject,
       '付款申请',
-      'request.payment',
+      '186b3e07-8be8-5cea-ad93-f899c416d066',
     );
     expect(subject.getGraph()).not.toBe(graph);
     expect(subject.getDocument()).toBe(document);
@@ -45,7 +45,7 @@ describe('operator dispatch', () => {
       operator: 'rename_entity',
       source: 'ui',
       rationale: '修改对象业务名',
-      affectedIds: ['request.payment'],
+      affectedIds: ['186b3e07-8be8-5cea-ad93-f899c416d066'],
       createdIds: [],
     });
     expect(subject.undo()).toBe(true);
@@ -63,7 +63,7 @@ describe('operator dispatch', () => {
 
   it('rejects server-only, invalid and guarded commands without changing state', () => {
     const subject = session();
-    subject.select('request.payment');
+    subject.select('186b3e07-8be8-5cea-ad93-f899c416d066');
     rename(subject, 'changed');
     subject.undo();
     const before = subject.getDocument();
@@ -80,13 +80,19 @@ describe('operator dispatch', () => {
       expect.objectContaining({ code: 'operator.channelForbidden' }),
     );
     expect(() => rename(subject, ' ')).toThrow('请填写业务名称');
-    expect(() => remove(subject, 'request.payment', 'role.buyer')).toThrow(
-      /referenced/,
-    );
+    expect(() =>
+      remove(
+        subject,
+        '186b3e07-8be8-5cea-ad93-f899c416d066',
+        '60db6e9d-fb72-5844-a565-ecfdfeabe61b',
+      ),
+    ).toThrow(/referenced/);
     expect(subject.getDocument()).toBe(before);
     expect(subject.getGraph()).toBe(graph);
     expect(subject.canRedo()).toBe(true);
-    expect(primaryNodeIdOf(subject.getSelection())).toBe('request.payment');
+    expect(primaryNodeIdOf(subject.getSelection())).toBe(
+      '186b3e07-8be8-5cea-ad93-f899c416d066',
+    );
     expect(listener).not.toHaveBeenCalled();
   });
 
@@ -126,10 +132,17 @@ describe('undo and redo', () => {
   it('round-trips cascading deletion and reports deleted IDs and affected endpoints', () => {
     const subject = session();
     const before = subject.getDocument();
-    const { transaction, document: after } = remove(subject, 'request.payment');
-    expect(transaction?.affectedIds).toContain('request.payment');
+    const { transaction, document: after } = remove(
+      subject,
+      '186b3e07-8be8-5cea-ad93-f899c416d066',
+    );
+    expect(transaction?.affectedIds).toContain(
+      '186b3e07-8be8-5cea-ad93-f899c416d066',
+    );
     expect(transaction?.affectedIds).toContain('rule.payment-completed');
-    expect(transaction?.affectedIds).not.toContain('thing.product');
+    expect(transaction?.affectedIds).not.toContain(
+      'e4a0b7ea-fa3d-5340-a4f8-70167c8f9337',
+    );
     subject.undo();
     expect(subject.getDocument()).toStrictEqual(before);
     subject.redo();
@@ -177,23 +190,31 @@ describe('selection and reload', () => {
   it('prunes the selected primary without restoring deleted focus on undo', () => {
     const subject = session();
     subject.selectNodes(
-      ['thing.product', 'request.payment', 'thing.product', 'missing'],
-      'request.payment',
+      [
+        'e4a0b7ea-fa3d-5340-a4f8-70167c8f9337',
+        '186b3e07-8be8-5cea-ad93-f899c416d066',
+        'e4a0b7ea-fa3d-5340-a4f8-70167c8f9337',
+        'missing',
+      ],
+      '186b3e07-8be8-5cea-ad93-f899c416d066',
     );
     expect(subject.getSelection()).toMatchObject({
-      primaryId: 'request.payment',
-      nodeIds: ['thing.product', 'request.payment'],
+      primaryId: '186b3e07-8be8-5cea-ad93-f899c416d066',
+      nodeIds: [
+        'e4a0b7ea-fa3d-5340-a4f8-70167c8f9337',
+        '186b3e07-8be8-5cea-ad93-f899c416d066',
+      ],
     });
     expect(subject.canUndo()).toBe(false);
-    remove(subject, 'request.payment');
+    remove(subject, '186b3e07-8be8-5cea-ad93-f899c416d066');
     expect(subject.getSelection()).toMatchObject({
-      primaryId: 'thing.product',
-      nodeIds: ['thing.product'],
+      primaryId: 'e4a0b7ea-fa3d-5340-a4f8-70167c8f9337',
+      nodeIds: ['e4a0b7ea-fa3d-5340-a4f8-70167c8f9337'],
     });
     subject.undo();
-    subject.toggleSelectNode('request.payment');
-    subject.toggleSelectNode('thing.product');
-    subject.toggleSelectNode('request.payment');
+    subject.toggleSelectNode('186b3e07-8be8-5cea-ad93-f899c416d066');
+    subject.toggleSelectNode('e4a0b7ea-fa3d-5340-a4f8-70167c8f9337');
+    subject.toggleSelectNode('186b3e07-8be8-5cea-ad93-f899c416d066');
     expect(subject.getSelection()).toEqual({ kind: 'none' });
   });
 

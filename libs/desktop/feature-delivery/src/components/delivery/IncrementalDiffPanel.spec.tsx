@@ -21,7 +21,7 @@ const analysis = () => {
   ];
   value.reviewRoutes = [
     reviewRoute('route.contract', 'sign', {
-      entityRef: 'evidence.contract',
+      entityRef: '35f8cb1d-50ea-5a11-a3d0-20b967bfd12a',
       path: '/contract',
     }),
   ];
@@ -43,7 +43,9 @@ it('shows native contract findings and model navigation', () => {
   fireEvent.click(
     screen.getByRole('button', { name: '定位模型：evidence.contract' }),
   );
-  expect(onFocusEntity).toHaveBeenCalledWith('evidence.contract');
+  expect(onFocusEntity).toHaveBeenCalledWith(
+    '35f8cb1d-50ea-5a11-a3d0-20b967bfd12a',
+  );
 });
 
 it('copies the exact change log and disables stale actions', async () => {

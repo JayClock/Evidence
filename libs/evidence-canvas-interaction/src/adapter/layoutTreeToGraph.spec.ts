@@ -12,28 +12,28 @@ const rootOf = (): LayoutTreeNode => ({
   height: 600,
   children: [
     {
-      id: 'context.product-sourcing',
+      id: '35c9520e-e827-5d80-9f42-d2a4e1ad217f',
       x: 20,
       y: 30,
       width: 700,
       height: 500,
       children: [
         {
-          id: 'context.product-procurement',
+          id: 'b42f9151-623d-5450-b4a0-8d9713d923bf',
           x: 40,
           y: 60,
           width: 600,
           height: 400,
           children: [
             {
-              id: 'evidence.delivery-request',
+              id: '6ac6863c-9d02-5af7-a463-9c4021c495f4',
               x: 10,
               y: 20,
               width: 100,
               height: 60,
             },
             {
-              id: 'evidence.delivery-confirmation',
+              id: '6b402d90-a772-5e64-a301-e5b2404b8ef3',
               x: 200,
               y: 20,
               width: 100,
@@ -43,8 +43,8 @@ const rootOf = (): LayoutTreeNode => ({
           edges: [
             {
               id: relationshipEdgeId(relationshipId),
-              sourceId: 'evidence.delivery-confirmation',
-              targetId: 'evidence.delivery-request',
+              sourceId: '6b402d90-a772-5e64-a301-e5b2404b8ef3',
+              targetId: '6ac6863c-9d02-5af7-a463-9c4021c495f4',
               points: [
                 { x: 200, y: 50 },
                 { x: 150, y: 50 },
@@ -65,15 +65,15 @@ describe('journey tree extraction', () => {
     expect(result.nodeById.get('evidence.delivery-request')).toMatchObject({
       box: { x: 10, y: 20 },
       worldBox: { x: 70, y: 110 },
-      contextId: 'context.product-procurement',
+      contextId: 'b42f9151-623d-5450-b4a0-8d9713d923bf',
     });
     expect(
-      result.contextGroupById.get('context.product-procurement'),
+      result.contextGroupById.get('b42f9151-623d-5450-b4a0-8d9713d923bf'),
     ).toMatchObject({
       box: { x: 40, y: 60 },
       worldBox: { x: 60, y: 90 },
       depth: 1,
-      parentContextId: 'context.product-sourcing',
+      parentContextId: '35c9520e-e827-5d80-9f42-d2a4e1ad217f',
     });
     expect(result.edgeById.get(relationshipId)?.points).toEqual([
       { x: 260, y: 140 },

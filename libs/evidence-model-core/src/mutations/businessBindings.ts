@@ -16,7 +16,11 @@ import {
 
 import { createDomainGraph } from '../model/graph.js';
 import { responsibleRoleOptions } from '../model/selectionContext.js';
-import { createEntityMutator, updateEntityMutator } from './entityMutations.js';
+import {
+  allocateEntityIdentities,
+  createEntityMutator,
+  updateEntityMutator,
+} from './entityMutations.js';
 import { assertEntityEdits } from './entityEdits.js';
 import {
   assertEntityPlacement,
@@ -74,7 +78,7 @@ export const linkProposalToRfpMutator = (
   const createdIds: string[] = [];
   addBinding(draft, createdIds, {
     type: 'relationship',
-    id: `relation.${proposalRef}-responds-${rfpRef}`,
+    id: `relation.${proposal.key}-responds-${rfp.key}`,
     kind: 'references',
     sourceRef: proposalRef,
     targetRef: rfpRef,
@@ -125,7 +129,7 @@ export function bindBoundaryRoleMutator(
   addBinding(draft, createdIds, {
     type: 'relationship',
     kind: 'references',
-    id: `relation.${evidenceRef}-uses-${boundaryRoleRef}`,
+    id: `relation.${evidence.key}-uses-${role.key}`,
     sourceRef: evidenceRef,
     targetRef: boundaryRoleRef,
     label: label ?? '凭证引用边界角色',
@@ -144,31 +148,28 @@ export const identifySubjectMatterMutator = (
       throw new Error(`${ref} 不是业务凭证。`);
   }
   const createdIds: string[] = [];
-  const thingRef =
-    subjectMatter.mode === 'create' ? subjectMatter.id : subjectMatter.ref;
-  if (subjectMatter.mode === 'create') {
-    createEntityMutator(draft, {
-      type: 'entity',
-      id: thingRef,
-      name: subjectMatter.name,
-      label: subjectMatter.label,
-      category: 'participant',
-      kind: 'thing',
-      contextRef: subjectMatter.domainContextRef,
-    });
-    createdIds.push(thingRef);
-  } else {
-    const thing = requireEntity(draft, thingRef);
-    if (!isParticipantEntity(thing) || thing.kind !== 'thing')
-      throw new Error(`${thingRef} 不是业务标的物。`);
-  }
+  const thing =
+    subjectMatter.mode === 'create'
+      ? createEntityMutator(draft, {
+          type: 'entity',
+          ...allocateEntityIdentities(draft, [subjectMatter.key])[0]!,
+          name: subjectMatter.name,
+          label: subjectMatter.label,
+          category: 'participant',
+          kind: 'thing',
+          contextRef: subjectMatter.domainContextRef,
+        })
+      : requireEntity(draft, subjectMatter.ref);
+  if (!isParticipantEntity(thing) || thing.kind !== 'thing')
+    throw new Error(`${thing.id} 不是业务标的物。`);
+  if (subjectMatter.mode === 'create') createdIds.push(thing.id);
   for (const ref of new Set(evidenceRefs)) {
     addBinding(draft, createdIds, {
       type: 'relationship',
-      id: `relation.${ref}-concerns-${thingRef}`,
+      id: `relation.${requireEntity(draft, ref).key}-concerns-${thing.key}`,
       kind: 'references',
       sourceRef: ref,
-      targetRef: thingRef,
+      targetRef: thing.id,
       label: '凭证涉及标的物',
     });
   }
@@ -183,7 +184,11 @@ export const bindPartyRoleMutator = (
   const { contextRef, partyRole, participantRef, responsibleEvidenceRefs } =
     BindPartyRoleInputSchema.parse(input);
   const context = requireContext(draft, contextRef);
-  const roleRef = partyRole.mode === 'create' ? partyRole.id : partyRole.ref;
+  const identity =
+    partyRole.mode === 'create'
+      ? allocateEntityIdentities(draft, [partyRole.key])[0]!
+      : undefined;
+  const roleRef = partyRole.mode === 'reuse' ? partyRole.ref : identity!.id;
   if (partyRole.mode === 'reuse') {
     const role = requirePartyRole(draft, roleRef);
     if (role.contextRef !== contextRef)
@@ -221,7 +226,7 @@ export const bindPartyRoleMutator = (
     partyRole.mode === 'create'
       ? {
           type: 'entity',
-          id: roleRef,
+          ...identity!,
           name: partyRole.name,
           label: partyRole.label,
           category: 'role',
@@ -249,7 +254,7 @@ export const bindPartyRoleMutator = (
   if (participantRef !== undefined) {
     addBinding(draft, createdIds, {
       type: 'relationship',
-      id: `relation.${participantRef}-plays-${roleRef}`,
+      id: `relation.${requireEntity(draft, participantRef).key}-plays-${requireEntity(draft, roleRef).key}`,
       kind: 'plays_role',
       sourceRef: participantRef,
       targetRef: roleRef,

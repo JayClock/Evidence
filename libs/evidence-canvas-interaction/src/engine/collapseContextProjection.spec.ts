@@ -39,6 +39,7 @@ function model() {
         category: 'context',
         kind: 'contract',
         id,
+        key: id,
         name,
         label,
       },
@@ -47,6 +48,7 @@ function model() {
         category: 'evidence',
         kind: 'fulfillment_request',
         id: `${id}.request`,
+        key: `${id}.request`,
         name: 'Request',
         label: '请求',
         contextRef: id,
@@ -56,6 +58,7 @@ function model() {
         category: 'evidence',
         kind: 'other_evidence',
         id: `${id}.receipt`,
+        key: `${id}.receipt`,
         name: 'Receipt',
         label: '回执',
         contextRef: id,
@@ -65,6 +68,7 @@ function model() {
         category: 'role',
         kind: 'evidence',
         id: `${id}.socket`,
+        key: `${id}.socket`,
         name: 'Voucher',
         label: '凭单',
         contextRef: id,
@@ -75,7 +79,8 @@ function model() {
     type: 'entity',
     category: 'role',
     kind: 'context',
-    id: 'custodian',
+    id: 'b4dbd04b-5c0d-5298-a16b-b7f8c3b43567',
+    key: 'custodian',
     name: 'Escrow',
     label: '托管',
     contextRef: 'buyer',
@@ -83,9 +88,24 @@ function model() {
   doc.relationships.push(
     link('bound', 'plays_role', 'bank', 'custodian'),
     link('placeholder', 'plays_role', 'custodian', 'buyer.socket'),
-    link('receipt', 'plays_role', 'bank.receipt', 'buyer.socket'),
-    link('internal', 'references', 'bank.receipt', 'bank.request'),
-    link('direct', 'references', 'buyer.request', 'bank.receipt'),
+    link(
+      'receipt',
+      'plays_role',
+      '073ca38f-11e4-5b94-a582-729c8cfea130',
+      'buyer.socket',
+    ),
+    link(
+      'internal',
+      'references',
+      '073ca38f-11e4-5b94-a582-729c8cfea130',
+      'bank.request',
+    ),
+    link(
+      'direct',
+      'references',
+      'buyer.request',
+      '073ca38f-11e4-5b94-a582-729c8cfea130',
+    ),
   );
   return doc;
 }
@@ -97,21 +117,25 @@ describe('collapsed context projection', () => {
     const graph = createDomainGraph(doc);
     const projected = project(graph, 'bank');
     expect(projected.placeholders.get('custodian')).toEqual([
-      { contextId: 'bank', label: '银行', requestCount: 1 },
+      {
+        contextId: '43c9fe2c-cf53-5cc3-ae8d-3957647a3d98',
+        label: '银行',
+        requestCount: 1,
+      },
     ]);
     expect(projected.graph.getEntity('bank')).toBeUndefined();
     expect(projected.graph.getEntity('bank.request')).toBeUndefined();
     expect(projected.graph.getRelationship('internal')).toBeUndefined();
     const plays = projected.graph.incoming('buyer.socket');
     expect(plays).toMatchObject([
-      { sourceRef: 'custodian', kind: 'plays_role' },
+      { sourceRef: 'b4dbd04b-5c0d-5298-a16b-b7f8c3b43567', kind: 'plays_role' },
     ]);
     expect(projected.edgeOrigins.get(plays[0]!.id)).toEqual({
       relationshipIds: ['placeholder', 'receipt'],
-      hiddenEntityRefs: ['bank.receipt'],
+      hiddenEntityRefs: ['073ca38f-11e4-5b94-a582-729c8cfea130'],
     });
     expect(projected.graph.outgoing('buyer.request')).toMatchObject([
-      { targetRef: 'custodian', kind: 'references' },
+      { targetRef: 'b4dbd04b-5c0d-5298-a16b-b7f8c3b43567', kind: 'references' },
     ]);
     expect(project(graph).graph).toBe(graph);
     expect(doc).toEqual(before);
@@ -123,16 +147,32 @@ describe('collapsed context projection', () => {
       type: 'entity',
       category: 'evidence',
       kind: 'other_evidence',
-      id: 'bank.slip',
+      id: '1abd80cc-3759-55b4-a4f4-3566aca3488b',
+      key: 'bank.slip',
       name: 'Bank Slip',
       label: '水单',
-      contextRef: 'bank',
+      contextRef: '43c9fe2c-cf53-5cc3-ae8d-3957647a3d98',
     });
     doc.relationships.push(
-      link('r1', 'references', 'seller.request', 'bank.slip'),
-      link('r2', 'references', 'seller.request', 'bank.receipt'),
+      link(
+        'r1',
+        'references',
+        'seller.request',
+        '1abd80cc-3759-55b4-a4f4-3566aca3488b',
+      ),
+      link(
+        'r2',
+        'references',
+        'seller.request',
+        '073ca38f-11e4-5b94-a582-729c8cfea130',
+      ),
       {
-        ...link('r3', 'references', 'seller.request', 'bank.slip'),
+        ...link(
+          'r3',
+          'references',
+          'seller.request',
+          '1abd80cc-3759-55b4-a4f4-3566aca3488b',
+        ),
         flowKind: 'escalation',
       },
       link('reverse', 'references', 'bank.request', 'seller.receipt'),
@@ -143,7 +183,7 @@ describe('collapsed context projection', () => {
       expect(projection.graph.getEntity(id)).toMatchObject({
         category: 'role',
         kind: 'context',
-        contextRef: 'seller',
+        contextRef: 'df1357d6-6fcc-5719-a86c-df9c373e0c77',
       });
       const refs = projection.graph.outgoing('seller.request');
       expect(refs).toHaveLength(2);
@@ -151,7 +191,10 @@ describe('collapsed context projection', () => {
       const primary = refs.find((edge) => edge.flowKind === 'primary')!;
       expect(projection.edgeOrigins.get(primary.id)).toEqual({
         relationshipIds: ['r1', 'r2'],
-        hiddenEntityRefs: ['bank.receipt', 'bank.slip'],
+        hiddenEntityRefs: [
+          '073ca38f-11e4-5b94-a582-729c8cfea130',
+          '1abd80cc-3759-55b4-a4f4-3566aca3488b',
+        ],
       });
       expect(projection.graph.incoming('seller.receipt')).toMatchObject([
         { sourceRef: id },
@@ -179,7 +222,8 @@ describe('collapsed context projection', () => {
         type: 'entity',
         category: 'context',
         kind: 'pre_contract',
-        id: 'channel',
+        id: '996d1987-b6dd-59bd-a595-5b2cdb1a123a',
+        key: 'channel',
         name: 'Inquiry',
         label: '询价',
         parentContextRef: 'buyer',
@@ -188,10 +232,11 @@ describe('collapsed context projection', () => {
         type: 'entity',
         category: 'evidence',
         kind: 'rfp',
-        id: 'rfp',
+        id: 'db5fb09e-9249-5ca1-a1e5-9110bef369b0',
+        key: 'rfp',
         name: 'Inquiry',
         label: '询价单',
-        contextRef: 'channel',
+        contextRef: '996d1987-b6dd-59bd-a595-5b2cdb1a123a',
       },
     );
     const graph = createDomainGraph(doc);
@@ -233,7 +278,7 @@ describe('collapsed context projection', () => {
     expect(bank.graph.outgoing('conf-equipment-delivery')).toContainEqual(
       expect.objectContaining({
         kind: 'plays_role',
-        targetRef: 'role-escrow-custody',
+        targetRef: '96254122-7a47-55f3-988a-ea59058a9ef8',
       }),
     );
     const core = project(graph, 'ctx-main-procurement');

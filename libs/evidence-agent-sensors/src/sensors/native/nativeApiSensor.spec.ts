@@ -21,7 +21,7 @@ describe('API sensor', () => {
   it('carries derived-to-input drift from unsaved models through draft and release diagnostics', async () => {
     const baseDocument = await model();
     baseDocument.entities
-      .find((entity) => entity.id === 'confirmation.payment')!
+      .find((entity) => entity.id === '3625d3a3-dedc-5dee-86b0-05af5d63dac2')!
       .attributes!.push({
         name: 'total_amount',
         label: 'Total amount',
@@ -36,18 +36,21 @@ describe('API sensor', () => {
       kind: 'derivation',
       label: 'Total amount',
       description: 'Calculate amount',
-      contextRef: 'context.product-procurement',
+      contextRef: 'b42f9151-623d-5450-b4a0-8d9713d923bf',
       expression: '42.0',
       bindings: {},
       resultType: 'decimal',
-      target: { entityRef: 'confirmation.payment', attribute: 'total_amount' },
+      target: {
+        entityRef: '3625d3a3-dedc-5dee-86b0-05af5d63dac2',
+        attribute: 'total_amount',
+      },
     });
     const currentDocument = structuredClone(baseDocument);
     currentDocument.rules = currentDocument.rules.filter(
       (rule) => rule.id !== 'rule.total-amount',
     );
     delete currentDocument.entities
-      .find((entity) => entity.id === 'confirmation.payment')!
+      .find((entity) => entity.id === '3625d3a3-dedc-5dee-86b0-05af5d63dac2')!
       .attributes!.find((field) => field.name === 'total_amount')!
       .derivedByRuleRef;
     const original = JSON.stringify([baseDocument, currentDocument]);
@@ -88,18 +91,19 @@ describe('API sensor', () => {
     const before = await model();
     const after = structuredClone(before);
     after.entities = after.entities.filter(
-      (entity) => entity.id !== 'confirmation.payment',
+      (entity) => entity.id !== '3625d3a3-dedc-5dee-86b0-05af5d63dac2',
     );
     after.relationships = after.relationships.filter(
       (edge) =>
-        edge.sourceRef !== 'confirmation.payment' &&
-        edge.targetRef !== 'confirmation.payment',
+        edge.sourceRef !== '3625d3a3-dedc-5dee-86b0-05af5d63dac2' &&
+        edge.targetRef !== '3625d3a3-dedc-5dee-86b0-05af5d63dac2',
     );
     after.rules = after.rules.filter(
       (rule) =>
         !Object.values(rule.bindings).some(
           (binding) =>
-            'ref' in binding && binding.ref === 'confirmation.payment',
+            'ref' in binding &&
+            binding.ref === '3625d3a3-dedc-5dee-86b0-05af5d63dac2',
         ),
     );
     const draft = await checkNativeApiSensor({
@@ -115,7 +119,7 @@ describe('API sensor', () => {
       expect.objectContaining({
         code: 'API_BREAKING_CHANGE',
         severity: 'warn',
-        targetNodeId: 'confirmation.payment',
+        targetNodeId: '3625d3a3-dedc-5dee-86b0-05af5d63dac2',
         apiOperation: {
           method: 'GET',
           path: '/product-procurements/{contractId}/confirmations/payments/{paymentId}',

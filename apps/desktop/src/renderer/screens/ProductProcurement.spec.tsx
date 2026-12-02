@@ -163,12 +163,12 @@ describe('EditorScreen with product-procurement', () => {
     await waitFor(() =>
       expect(
         container.querySelector(
-          '[data-node-id="contract.product-procurement"]',
+          '[data-node-id="25cc1ca8-aa76-5b05-9b4f-cc85b10747f4"]',
         ),
       ).not.toBeNull(),
     );
     const contract = container.querySelector(
-      '[data-node-id="contract.product-procurement"]',
+      '[data-node-id="25cc1ca8-aa76-5b05-9b4f-cc85b10747f4"]',
     ) as HTMLElement;
 
     fireEvent.click(contract);
@@ -176,7 +176,7 @@ describe('EditorScreen with product-procurement', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Dev Mode' }));
 
     expect(
-      screen.getAllByText('contract.product-procurement').length,
+      screen.getAllByText('25cc1ca8-aa76-5b05-9b4f-cc85b10747f4').length,
     ).toBeGreaterThan(0);
     fireEvent.mouseDown(screen.getByRole('tab', { name: '关系与接口' }), {
       button: 0,

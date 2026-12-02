@@ -42,7 +42,10 @@ const convert = (
 
 describe('convertLayoutToReactFlow', () => {
   it('keeps layout and wiring fixed while distinguishing primary, additive and edge focus', () => {
-    const ids = ['evidence.request', 'evidence.confirmation'];
+    const ids = [
+      '9f790b4d-f91f-59f1-afa0-5408679f49dd',
+      '6f95bdde-3c9e-530c-a110-0eb3b699638a',
+    ];
     const { nodes } = convert({
       selection: {
         kind: 'entities',
@@ -96,8 +99,8 @@ describe('convertLayoutToReactFlow', () => {
     const result = convert({
       flowHighlight,
       activeFlowStep: 1,
-      focusNodeId: 'role.buyer',
-      highlightedNodeIds: new Set(['role.buyer']),
+      focusNodeId: '60db6e9d-fb72-5844-a565-ecfdfeabe61b',
+      highlightedNodeIds: new Set(['60db6e9d-fb72-5844-a565-ecfdfeabe61b']),
       hoveredEdgeId: 'relation.buyer-plays-role',
     });
     const muted = result.edges.find(
@@ -123,14 +126,17 @@ describe('convertLayoutToReactFlow', () => {
       data: { hoverRole: null, hovered: false, dimmed: true, stepMuted: false },
     });
     expect(
-      result.nodes.find((n) => n.id === 'evidence.contract')?.data,
+      result.nodes.find((n) => n.id === '35f8cb1d-50ea-5a11-a3d0-20b967bfd12a')
+        ?.data,
     ).toMatchObject({ stepMuted: false, flowOverlay: { isStart: true } });
     expect(
-      result.nodes.find((n) => n.id === 'evidence.request')?.data,
+      result.nodes.find((n) => n.id === '9f790b4d-f91f-59f1-afa0-5408679f49dd')
+        ?.data,
     ).toMatchObject({ stepMuted: true, dimmed: false });
-    expect(result.nodes.find((n) => n.id === 'role.buyer')?.data).toMatchObject(
-      { highlighted: false, dimmed: true },
-    );
+    expect(
+      result.nodes.find((n) => n.id === '60db6e9d-fb72-5844-a565-ecfdfeabe61b')
+        ?.data,
+    ).toMatchObject({ highlighted: false, dimmed: true });
   });
   it('keeps current side roles lit and carries temporal progress independently of selection', () => {
     const doc = createDesktopStoryFixture();
@@ -149,13 +155,16 @@ describe('convertLayoutToReactFlow', () => {
       forksByStep: new Map(),
     });
     const { edges, nodes } = convert({ flowHighlight, activeFlowStep: 1 });
-    expect(nodes.find((n) => n.id === 'role.buyer')?.data).toMatchObject({
+    expect(
+      nodes.find((n) => n.id === '60db6e9d-fb72-5844-a565-ecfdfeabe61b')?.data,
+    ).toMatchObject({
       stepMuted: false,
       dimmed: false,
       flowOverlay: { participantRole: 'actor' },
     });
     expect(
-      nodes.find((n) => n.id === 'evidence.request')?.data.flowOverlay,
+      nodes.find((n) => n.id === '9f790b4d-f91f-59f1-afa0-5408679f49dd')?.data
+        .flowOverlay,
     ).toMatchObject({ progressState: 'upcoming' });
     expect(
       edges.find((e) => e.id === 'relation.buyer-plays-role')?.data,
@@ -171,18 +180,18 @@ describe('convertLayoutToReactFlow', () => {
   it('adopts nested Contexts and binds relationships whose endpoint is a Context', () => {
     const nestedDocument = createDesktopFixture();
     const context = nestedDocument.entities.find(
-      (entity) => entity.id === 'context.catalog',
+      (entity) => entity.id === 'c972e527-0f1b-5bbd-a650-05566aeecf0b',
     );
     if (context?.category !== 'context')
       throw new Error('fixture missing Context');
-    context.parentContextRef = 'context.procurement';
+    context.parentContextRef = 'e0d0675e-06b3-5915-af89-0107287723fe';
     nestedDocument.relationships.push({
       type: 'relationship',
       id: 'relation.context-link',
       kind: 'references',
       label: 'Context reference',
-      sourceRef: 'context.catalog',
-      targetRef: 'evidence.contract',
+      sourceRef: 'c972e527-0f1b-5bbd-a650-05566aeecf0b',
+      targetRef: '35f8cb1d-50ea-5a11-a3d0-20b967bfd12a',
     });
     const nestedLayout = computeFulfillmentLayout(
       createDomainGraph(nestedDocument),
@@ -191,18 +200,26 @@ describe('convertLayoutToReactFlow', () => {
       graph: createDomainGraph(nestedDocument),
       layout: nestedLayout,
     });
-    const child = result.nodes.find((node) => node.id === 'context.catalog');
-    const group = nestedLayout.contextGroupById.get('context.catalog');
-    expect(child?.parentId).toBe('context.procurement');
+    const child = result.nodes.find(
+      (node) => node.id === 'c972e527-0f1b-5bbd-a650-05566aeecf0b',
+    );
+    const group = nestedLayout.contextGroupById.get(
+      'c972e527-0f1b-5bbd-a650-05566aeecf0b',
+    );
+    expect(child?.parentId).toBe('e0d0675e-06b3-5915-af89-0107287723fe');
     expect(child?.position).toEqual({ x: group?.box.x, y: group?.box.y });
     expect(
-      result.nodes.findIndex((node) => node.id === 'context.procurement'),
+      result.nodes.findIndex(
+        (node) => node.id === 'e0d0675e-06b3-5915-af89-0107287723fe',
+      ),
     ).toBeLessThan(
-      result.nodes.findIndex((node) => node.id === 'context.catalog'),
+      result.nodes.findIndex(
+        (node) => node.id === 'c972e527-0f1b-5bbd-a650-05566aeecf0b',
+      ),
     );
     expect(
       result.edges.find((edge) => edge.id === 'relation.context-link')?.source,
-    ).toBe('context.catalog');
+    ).toBe('c972e527-0f1b-5bbd-a650-05566aeecf0b');
   });
 
   it('lists every Context before the notes pinned to it', () => {
@@ -220,9 +237,9 @@ describe('convertLayoutToReactFlow', () => {
 
   it('uses journey local positions directly and keeps free nodes absolute', () => {
     const { nodes } = convert();
-    const placed = layout.nodeById.get('evidence.contract')!;
+    const placed = layout.nodeById.get('35f8cb1d-50ea-5a11-a3d0-20b967bfd12a')!;
     const node = nodes.find(
-      (candidate) => candidate.id === 'evidence.contract',
+      (candidate) => candidate.id === '35f8cb1d-50ea-5a11-a3d0-20b967bfd12a',
     )!;
 
     expect(node.parentId).toBe(placed.contextId);
@@ -246,7 +263,7 @@ describe('convertLayoutToReactFlow', () => {
   it('draws the card at its own origin so the wrapper owns the geometry', () => {
     const { nodes } = convert();
     const node = nodes.find(
-      (candidate) => candidate.id === 'evidence.contract',
+      (candidate) => candidate.id === '35f8cb1d-50ea-5a11-a3d0-20b967bfd12a',
     )!;
     const data = node.data as { node: { box: { x: number; y: number } } };
 
@@ -272,11 +289,19 @@ describe('convertLayoutToReactFlow', () => {
   });
 
   it('projects the contract signatories and raises only the focused relationships', () => {
-    const { edges } = convert({ focusNodeId: 'role.buyer' });
+    const { edges } = convert({
+      focusNodeId: '60db6e9d-fb72-5844-a565-ecfdfeabe61b',
+    });
     const signatories = edges.filter((e) => e.data?.edge.kind === 'role_refs');
     expect(signatories.map((e) => [e.source, e.target])).toEqual([
-      ['evidence.contract', 'role.buyer'],
-      ['evidence.contract', 'role.supplier'],
+      [
+        '35f8cb1d-50ea-5a11-a3d0-20b967bfd12a',
+        '60db6e9d-fb72-5844-a565-ecfdfeabe61b',
+      ],
+      [
+        '35f8cb1d-50ea-5a11-a3d0-20b967bfd12a',
+        'd3b950a6-2c37-5e79-ab67-bf0d3bcf8f05',
+      ],
     ]);
     expect(signatories[0]!.data?.edge).toMatchObject({
       arrow: false,
@@ -290,8 +315,8 @@ describe('convertLayoutToReactFlow', () => {
       convert({
         selection: {
           kind: 'entities',
-          primaryId: 'evidence.request',
-          nodeIds: ['evidence.request'],
+          primaryId: '9f790b4d-f91f-59f1-afa0-5408679f49dd',
+          nodeIds: ['9f790b4d-f91f-59f1-afa0-5408679f49dd'],
           attributeName: null,
         },
       }).edges.find((e) => e.id === 'relation.confirmation-references-request')!
@@ -307,7 +332,7 @@ describe('convertLayoutToReactFlow', () => {
         {
           ...layout.edges[0]!,
           relationshipId: 'relation.ghost',
-          sourceRef: 'participant.ghost',
+          sourceRef: '123d058d-1428-51c7-ad2a-d7cd4585d3c7',
         },
       ],
       edgeById: layout.edgeById,
@@ -321,17 +346,17 @@ describe('convertLayoutToReactFlow', () => {
     const { nodes } = convert({
       selection: {
         kind: 'entities',
-        primaryId: 'evidence.contract',
-        nodeIds: ['evidence.contract'],
+        primaryId: '35f8cb1d-50ea-5a11-a3d0-20b967bfd12a',
+        nodeIds: ['35f8cb1d-50ea-5a11-a3d0-20b967bfd12a'],
         attributeName: null,
       },
-      highlightedNodeIds: new Set(['evidence.contract']),
+      highlightedNodeIds: new Set(['35f8cb1d-50ea-5a11-a3d0-20b967bfd12a']),
     });
     const selected = nodes.find(
-      (candidate) => candidate.id === 'evidence.contract',
+      (candidate) => candidate.id === '35f8cb1d-50ea-5a11-a3d0-20b967bfd12a',
     )!;
     const other = nodes.find(
-      (candidate) => candidate.id === 'evidence.request',
+      (candidate) => candidate.id === '9f790b4d-f91f-59f1-afa0-5408679f49dd',
     )!;
 
     expect(selected.data).toMatchObject({ selected: true, highlighted: true });
@@ -346,7 +371,7 @@ describe('convertLayoutToReactFlow', () => {
   it('declares the anchors so an edge can render before anything is measured', () => {
     const { nodes } = convert();
     const node = nodes.find(
-      (candidate) => candidate.id === 'evidence.contract',
+      (candidate) => candidate.id === '35f8cb1d-50ea-5a11-a3d0-20b967bfd12a',
     )!;
 
     expect(node.initialWidth).toBeGreaterThan(0);
@@ -358,14 +383,21 @@ describe('convertLayoutToReactFlow', () => {
 
   it('dims the parts of the model outside the focused Context', () => {
     const { nodes } = convert({
-      scope: computeContextScope(layout, 'context.catalog'),
+      scope: computeContextScope(
+        layout,
+        'c972e527-0f1b-5bbd-a650-05566aeecf0b',
+      ),
     });
 
     expect(
-      nodes.find((candidate) => candidate.id === 'evidence.contract')!.data,
+      nodes.find(
+        (candidate) => candidate.id === '35f8cb1d-50ea-5a11-a3d0-20b967bfd12a',
+      )!.data,
     ).toMatchObject({ outOfScope: true });
     expect(
-      nodes.find((candidate) => candidate.id === 'thing.inventory')!.data,
+      nodes.find(
+        (candidate) => candidate.id === '5afa0590-beb3-53e9-a423-4578e2f61936',
+      )!.data,
     ).toMatchObject({ outOfScope: false });
   });
 

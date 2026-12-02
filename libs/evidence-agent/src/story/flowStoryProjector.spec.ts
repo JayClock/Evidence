@@ -33,14 +33,14 @@ const request = stepFixture({
 });
 const confirmation = stepFixture({
   sequence: 3,
-  entityId: 'confirmation.payment',
+  entityId: '462c8452-5d3d-53b2-a9a6-e4450c3c83f1',
   entityKind: 'fulfillment_confirmation',
   entityLabel: '支付确认单',
   basedOn: ['purchase#request'],
   stepId: 'confirm',
   activity: '记录',
-  targetActorRef: 'role.seller',
-  actorRef: 'role.buyer',
+  targetActorRef: '49cf3b57-b5d5-5982-a5a6-dda759fc3da4',
+  actorRef: '60db6e9d-fb72-5844-a565-ecfdfeabe61b',
 });
 
 const modelFixture = () => {
@@ -49,7 +49,7 @@ const modelFixture = () => {
   if (context?.category !== 'context') throw new Error('Missing context');
   context.rootRefs = [contract.entityId];
   const payment = model.entities.find(isFulfillmentRequest)!;
-  payment.responsibleRoleRef = 'role.seller';
+  payment.responsibleRoleRef = '49cf3b57-b5d5-5982-a5a6-dda759fc3da4';
   payment.fulfillmentAction = '支付采购货款';
   model.entities.push(
     {
@@ -60,7 +60,10 @@ const modelFixture = () => {
       name: 'Procurement Agreement',
       label: contract.entityLabel,
       contextRef: context.id,
-      roleRefs: ['role.buyer', 'role.seller'],
+      roleRefs: [
+        '60db6e9d-fb72-5844-a565-ecfdfeabe61b',
+        '49cf3b57-b5d5-5982-a5a6-dda759fc3da4',
+      ],
     },
     {
       type: 'entity',
@@ -70,7 +73,7 @@ const modelFixture = () => {
       name: 'Payment Confirmation',
       label: confirmation.entityLabel,
       contextRef: context.id,
-      responsibleRoleRef: 'role.buyer',
+      responsibleRoleRef: '60db6e9d-fb72-5844-a565-ecfdfeabe61b',
     },
   );
   model.relationships.push({
@@ -86,7 +89,9 @@ const modelFixture = () => {
 
 it('projects a deterministic DST handoff from both dependency forms, with localized business data', () => {
   const model = modelFixture();
-  const payment = model.entities.find(({ id }) => id === 'request.payment')!;
+  const payment = model.entities.find(
+    ({ id }) => id === '186b3e07-8be8-5cea-ad93-f899c416d066',
+  )!;
   payment.attributes![0]!.valueType = 'money';
   payment.attributes!.push({
     name: 'expired_at',
@@ -165,7 +170,9 @@ it('surfaces a missing confirmation without assigning an unmodeled party or dead
     flowFixture([stepFixture({ gaps: ['unpaired_request'] })]),
     { ...modelFixture(), relationships: [] },
   ).scenes[0]!;
-  expect(scene.activity.recipient?.roleId).toBe('role.buyer');
+  expect(scene.activity.recipient?.roleId).toBe(
+    '60db6e9d-fb72-5844-a565-ecfdfeabe61b',
+  );
   expect(scene.expectation).toEqual({
     assignedToRoleLabel: '责任方待明确',
     expectedWorkObject: '配套确认单据',
@@ -178,7 +185,7 @@ it('keeps the obligation on the contract even when a different actor records the
     flowFixture([
       contract,
       request,
-      { ...confirmation, actorRef: 'role.seller' },
+      { ...confirmation, actorRef: '49cf3b57-b5d5-5982-a5a6-dda759fc3da4' },
     ]),
     modelFixture(),
   ).scenes[2]!;
@@ -186,7 +193,7 @@ it('keeps the obligation on the contract even when a different actor records the
     {
       stepIndex: 2,
       action: '支付采购货款',
-      obligor: { roleId: 'role.buyer' },
+      obligor: { roleId: '60db6e9d-fb72-5844-a565-ecfdfeabe61b' },
     },
   ]);
   expect(scene.narrative.headline).toContain('记录《支付确认单》');

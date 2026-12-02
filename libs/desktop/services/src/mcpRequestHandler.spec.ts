@@ -41,8 +41,8 @@ const appState = (): McpAppState => ({
   },
   selection: {
     kind: 'entities' as const,
-    primaryId: 'evidence.request',
-    nodeIds: ['evidence.request'],
+    primaryId: '9f790b4d-f91f-59f1-afa0-5408679f49dd',
+    nodeIds: ['9f790b4d-f91f-59f1-afa0-5408679f49dd'],
     attributeName: null,
   },
   sensorsSummary: null,
@@ -186,12 +186,12 @@ describe('createMcpRequestHandler', () => {
 
     const result = await handler({
       method: 'get_canvas_screenshot',
-      targetNodeId: 'evidence.request',
+      targetNodeId: '9f790b4d-f91f-59f1-afa0-5408679f49dd',
     });
 
     expect(captured).toEqual([{ x: 24, y: 24, width: 320, height: 120 }]);
     expect(result).toMatchObject({
-      nodeId: 'evidence.request',
+      nodeId: '9f790b4d-f91f-59f1-afa0-5408679f49dd',
       mimeType: 'image/png',
       data: 'ZmFrZQ==',
     });

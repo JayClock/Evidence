@@ -23,6 +23,7 @@ const evidence = (
   type: 'entity',
   category: 'evidence',
   id: `evidence.${kind.replaceAll('_', '-')}`,
+  key: `evidence.${kind.replaceAll('_', '-')}`,
   kind,
   name,
   label,
@@ -181,7 +182,7 @@ describe('evidence-first authoring', () => {
           keyData: true,
           source: {
             kind: 'contract-term',
-            entityRef: 'contract.pending',
+            entityRef: '466e6e8f-0007-5214-a897-687916a996d8',
             attribute: 'price',
           },
         },
@@ -224,13 +225,14 @@ describe('evidence-first authoring', () => {
 
   it('reports missing responsibility and time as scope gaps, not graph errors', () => {
     const model = createEmptyDomainModel();
-    const id = 'context.sales';
+    const id = '05310dfc-5ec1-5b30-a90f-da60ce735658';
     model.entities.push(
       {
         type: 'entity',
         category: 'context',
         kind: 'contract',
         id,
+        key: id,
         name: 'Sales',
         label: '销售',
       },

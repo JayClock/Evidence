@@ -284,8 +284,8 @@ describe('CanvasViewport', () => {
           viewMode="standard"
           selection={{
             kind: 'entities',
-            nodeIds: ['evidence.request'],
-            primaryId: 'evidence.request',
+            nodeIds: ['9f790b4d-f91f-59f1-afa0-5408679f49dd'],
+            primaryId: '9f790b4d-f91f-59f1-afa0-5408679f49dd',
             attributeName: null,
           }}
           focusRequest={null}
@@ -424,7 +424,7 @@ describe('CanvasViewport', () => {
       flowId: story.id,
       storyId: story.id,
       stepId: 'step-2',
-      entityId: 'evidence.request',
+      entityId: '9f790b4d-f91f-59f1-afa0-5408679f49dd',
       triggerKind: 'missing_confirmation',
       triggerSummary: '到期仍未出具交付确认',
     };
@@ -448,8 +448,8 @@ describe('CanvasViewport', () => {
           viewMode="standard"
           selection={{
             kind: 'entities',
-            nodeIds: ['evidence.request'],
-            primaryId: 'evidence.request',
+            nodeIds: ['9f790b4d-f91f-59f1-afa0-5408679f49dd'],
+            primaryId: '9f790b4d-f91f-59f1-afa0-5408679f49dd',
             attributeName: null,
           }}
           flowHighlight={flow}
@@ -495,14 +495,17 @@ describe('CanvasViewport', () => {
     expect(dock).toHaveTextContent('当前焦点 · 交付请求');
     await act(async () => fireEvent.keyDown(input, { key: 'Enter' }));
     expect(onDispatchIntent).toHaveBeenLastCalledWith({
-      focus: { kind: 'entities', nodeIds: ['evidence.request'] },
+      focus: {
+        kind: 'entities',
+        nodeIds: ['9f790b4d-f91f-59f1-afa0-5408679f49dd'],
+      },
       prompt: '实际约定允许展期',
     });
   });
 
   it('prioritizes the derived-field intent within the two-chip limit', () => {
     const document = createDesktopFixture();
-    const id = 'evidence.confirmation';
+    const id = '6f95bdde-3c9e-530c-a110-0eb3b699638a';
     const confirmation = document.entities.find((entity) => entity.id === id);
     assert(confirmation?.attributes);
     confirmation.attributes.push({
@@ -656,21 +659,26 @@ describe('CanvasViewport', () => {
     });
     const node = (id: string) =>
       container.querySelector(`[data-node-id="${id}"]`)!;
-    fireEvent.click(node('evidence.request'));
-    fireEvent.click(node('evidence.confirmation'), { metaKey: true });
+    fireEvent.click(node('9f790b4d-f91f-59f1-afa0-5408679f49dd'));
+    fireEvent.click(node('6f95bdde-3c9e-530c-a110-0eb3b699638a'), {
+      metaKey: true,
+    });
     expect(screen.getByText('已选 2 个对象')).toBeVisible();
-    expect(node('evidence.request')).toHaveAttribute(
+    expect(node('9f790b4d-f91f-59f1-afa0-5408679f49dd')).toHaveAttribute(
       'data-primary-selected',
       'true',
     );
-    expect(node('evidence.confirmation')).toHaveAttribute(
+    expect(node('6f95bdde-3c9e-530c-a110-0eb3b699638a')).toHaveAttribute(
       'aria-pressed',
       'true',
     );
     const direct = within(screen.getByRole('group', { name: '直接编辑' }));
     expect(direct.getAllByRole('button')).toHaveLength(1);
     fireEvent.click(direct.getByRole('button', { name: '批量删除' }));
-    const nodeIds = ['evidence.request', 'evidence.confirmation'];
+    const nodeIds = [
+      '9f790b4d-f91f-59f1-afa0-5408679f49dd',
+      '6f95bdde-3c9e-530c-a110-0eb3b699638a',
+    ];
     expect(quick.deleteSelection).toHaveBeenCalledWith(
       expect.objectContaining({ kind: 'entities', nodeIds }),
     );
@@ -688,8 +696,10 @@ describe('CanvasViewport', () => {
         focus: { kind: 'entities', nodeIds },
       }),
     );
-    fireEvent.click(node('evidence.request'), { ctrlKey: true });
-    expect(node('evidence.confirmation')).toHaveAttribute(
+    fireEvent.click(node('9f790b4d-f91f-59f1-afa0-5408679f49dd'), {
+      ctrlKey: true,
+    });
+    expect(node('6f95bdde-3c9e-530c-a110-0eb3b699638a')).toHaveAttribute(
       'data-primary-selected',
       'true',
     );
@@ -717,8 +727,8 @@ describe('CanvasViewport', () => {
       type: 'relationship',
       kind: 'references',
       id: 'request-contract',
-      sourceRef: 'evidence.request',
-      targetRef: 'evidence.contract',
+      sourceRef: '9f790b4d-f91f-59f1-afa0-5408679f49dd',
+      targetRef: '35f8cb1d-50ea-5a11-a3d0-20b967bfd12a',
       label: '依据采购协议',
     });
     const graph = createDomainGraph(doc);
@@ -742,8 +752,8 @@ describe('CanvasViewport', () => {
           viewMode="standard"
           selection={{
             kind: 'entities' as const,
-            primaryId: 'role.buyer',
-            nodeIds: ['role.buyer'],
+            primaryId: '60db6e9d-fb72-5844-a565-ecfdfeabe61b',
+            nodeIds: ['60db6e9d-fb72-5844-a565-ecfdfeabe61b'],
             attributeName: null,
           }}
           focusRequest={null}
@@ -821,7 +831,9 @@ describe('CanvasViewport', () => {
     );
     expect(container.querySelector('[data-hover-role]')).toBeNull();
     expect(
-      container.querySelector('[data-node-id="thing.inventory"]'),
+      container.querySelector(
+        '[data-node-id="5afa0590-beb3-53e9-a423-4578e2f61936"]',
+      ),
     ).toHaveStyle({ opacity: '0.15' });
     const badge = screen.getByRole('button', { name: '步骤 3' });
     expect(badge).toHaveStyle({ backgroundColor: '#2563eb' });
@@ -844,7 +856,7 @@ describe('CanvasViewport', () => {
     expect(edge.querySelector('[data-responsibility-popover]')).toBeNull();
     fireEvent.mouseLeave(line);
     const requestCard = container.querySelector(
-      '[data-node-id="evidence.request"]',
+      '[data-node-id="9f790b4d-f91f-59f1-afa0-5408679f49dd"]',
     )!;
     fireEvent.mouseEnter(requestCard);
     expect(screen.getByText('2/3')).toBeVisible();
@@ -866,7 +878,9 @@ describe('CanvasViewport', () => {
       container.querySelector('[data-participant-role="actor"]'),
     ).toHaveTextContent('执行方');
     expect(
-      container.querySelector('[data-node-id="evidence.contract"]'),
+      container.querySelector(
+        '[data-node-id="35f8cb1d-50ea-5a11-a3d0-20b967bfd12a"]',
+      ),
     ).toHaveStyle({ opacity: '0.65' });
     expect(primary).toHaveAttribute('opacity', '0.65');
     expect(primary.querySelector('polyline[stroke="white"]')).toBeNull();
@@ -1032,11 +1046,15 @@ describe('CanvasViewport', () => {
       type: 'entity',
       category: 'context',
       kind: 'contract',
-      id: 'bank',
+      id: '43c9fe2c-cf53-5cc3-ae8d-3957647a3d98',
+      key: 'bank',
       name: 'Bank',
       label: '银行',
     });
-    for (const id of ['evidence.request', 'evidence.confirmation']) {
+    for (const id of [
+      '9f790b4d-f91f-59f1-afa0-5408679f49dd',
+      '6f95bdde-3c9e-530c-a110-0eb3b699638a',
+    ]) {
       const node = doc.entities.find((e) => e.id === id)!;
       if (node.category === 'evidence') node.contextRef = 'bank';
     }
@@ -1045,8 +1063,8 @@ describe('CanvasViewport', () => {
       kind: 'references',
       id: 'request-contract',
       label: '依据采购协议',
-      sourceRef: 'evidence.request',
-      targetRef: 'evidence.contract',
+      sourceRef: '9f790b4d-f91f-59f1-afa0-5408679f49dd',
+      targetRef: '35f8cb1d-50ea-5a11-a3d0-20b967bfd12a',
     });
     const graph = createDomainGraph(doc);
     const projection = collapseContextProjection({
@@ -1157,26 +1175,28 @@ describe('CanvasViewport', () => {
         type: 'entity',
         category: 'role',
         kind: 'context',
-        id: 'role.provider',
+        id: 'c6ae2ccd-a2e5-5341-af93-fbe1e4d272c6',
+        key: 'role.provider',
         name: 'Escrow Service',
         label: '托管服务',
-        contextRef: 'context.procurement',
+        contextRef: 'e0d0675e-06b3-5915-af89-0107287723fe',
       },
       {
         type: 'entity',
         category: 'context',
         kind: 'contract',
-        id: 'context.provider',
+        id: '7568ab6f-d30c-5a56-af6c-f8b79cae2fc5',
+        key: 'context.provider',
         name: 'Escrow Agreement',
         label: '托管合约',
       },
     );
     doc.relationships.push({
       type: 'relationship',
-      id: 'provider.plays',
+      id: 'fd90e542-cb0a-51cd-a2bf-31c76e9dae07',
       kind: 'plays_role',
-      sourceRef: 'context.provider',
-      targetRef: 'role.provider',
+      sourceRef: '7568ab6f-d30c-5a56-af6c-f8b79cae2fc5',
+      targetRef: 'c6ae2ccd-a2e5-5341-af93-fbe1e4d272c6',
       label: '扮演托管服务',
     });
     const graph = createDomainGraph(doc);
@@ -1186,7 +1206,9 @@ describe('CanvasViewport', () => {
       layout: computeFulfillmentLayout(graph, 'standard'),
     });
     expect(
-      container.querySelector('[data-context-id="context.provider"] .source'),
+      container.querySelector(
+        '[data-context-id="7568ab6f-d30c-5a56-af6c-f8b79cae2fc5"] .source',
+      ),
     ).toBeInTheDocument();
     expect(
       container.querySelector(
@@ -1239,7 +1261,7 @@ describe('CanvasViewport', () => {
   it('shows explicit subjects, compensation and only the typed handoff as a remedy endpoint', () => {
     let model = createDesktopFixture();
     for (const [id, name, label] of [
-      ['thing.goods', 'Purchased Goods', '采购商品'],
+      ['9d4a111b-128b-52ff-a841-6314c3f7b64b', 'Purchased Goods', '采购商品'],
       ['thing.parts', 'Spare Parts', '备件'],
     ] as const) {
       model = structuredClone(
@@ -1248,13 +1270,13 @@ describe('CanvasViewport', () => {
           {
             operator: 'identify_subject_matter',
             input: {
-              evidenceRefs: ['evidence.confirmation'],
+              evidenceRefs: ['6f95bdde-3c9e-530c-a110-0eb3b699638a'],
               subjectMatter: {
                 mode: 'create',
                 id,
                 name,
                 label,
-                domainContextRef: 'context.catalog',
+                domainContextRef: 'c972e527-0f1b-5bbd-a650-05566aeecf0b',
               },
             },
           },
@@ -1266,10 +1288,11 @@ describe('CanvasViewport', () => {
       type: 'entity',
       category: 'role',
       kind: 'evidence',
-      id: 'role.delivery-socket',
+      id: '07244739-3135-5902-a45e-8469104982b4',
+      key: 'role.delivery-socket',
       name: 'Delivery Verification',
       label: '到货凭证能力',
-      contextRef: 'context.procurement',
+      contextRef: 'e0d0675e-06b3-5915-af89-0107287723fe',
     });
     model = structuredClone(
       executeOperator(
@@ -1277,17 +1300,17 @@ describe('CanvasViewport', () => {
         {
           operator: 'record_breach_outcome',
           input: {
-            requestRef: 'evidence.request',
+            requestRef: '9f790b4d-f91f-59f1-afa0-5408679f49dd',
             condition: '逾期未交付',
             outcome: {
               kind: 'compensation_pair',
               request: {
-                id: 'request.refund',
+                key: 'request.refund',
                 name: 'Refund Request',
                 label: '退款要求',
               },
               confirmation: {
-                id: 'evidence.refund',
+                key: 'evidence.refund',
                 name: 'Refund Confirmation',
                 label: '退款确认',
               },
@@ -1303,13 +1326,13 @@ describe('CanvasViewport', () => {
         {
           operator: 'record_breach_outcome',
           input: {
-            requestRef: 'request.refund',
+            requestRef: 'f9f41bf8-f86a-5593-aeac-d8c16650fff5',
             condition: '逾期未退款',
             outcome: {
               kind: 'terminal_escalation',
               remedyKind: 'arbitration',
               handoff: {
-                id: 'evidence.dispute',
+                key: 'evidence.dispute',
                 name: 'Arbitration Referral',
                 label: '移交仲裁',
               },
@@ -1328,18 +1351,26 @@ describe('CanvasViewport', () => {
     const card = (id: string) =>
       container.querySelector(`[data-node-id="${id}"]`)!;
     expect(
-      card('evidence.confirmation').querySelector('[data-subject-matter]'),
+      card('6f95bdde-3c9e-530c-a110-0eb3b699638a').querySelector(
+        '[data-subject-matter]',
+      ),
     ).toHaveAttribute('title', '采购商品、备件');
-    expect(card('role.delivery-socket')).toHaveTextContent('凭证角色');
-    expect(card('request.refund')).toHaveTextContent('违约补偿');
+    expect(card('07244739-3135-5902-a45e-8469104982b4')).toHaveTextContent(
+      '凭证角色',
+    );
+    expect(card('f9f41bf8-f86a-5593-aeac-d8c16650fff5')).toHaveTextContent(
+      '违约补偿',
+    );
     expect(card('evidence.refund')).toHaveTextContent('违约补偿');
     expect(
-      card('request.refund').querySelector(
+      card('f9f41bf8-f86a-5593-aeac-d8c16650fff5').querySelector(
         '[data-flow-badge="terminal-remedy"]',
       ),
     ).toBeNull();
     expect(
-      card('evidence.request').querySelector('[data-flow-badge]'),
+      card('9f790b4d-f91f-59f1-afa0-5408679f49dd').querySelector(
+        '[data-flow-badge]',
+      ),
     ).toBeNull();
     expect(card('evidence.dispute')).toHaveTextContent('救济终点 · 仲裁');
   });
@@ -1371,8 +1402,8 @@ describe('CanvasViewport', () => {
     const { container } = setup({
       selection: {
         kind: 'entities' as const,
-        primaryId: 'evidence.request',
-        nodeIds: ['evidence.request'],
+        primaryId: '9f790b4d-f91f-59f1-afa0-5408679f49dd',
+        nodeIds: ['9f790b4d-f91f-59f1-afa0-5408679f49dd'],
         attributeName: null,
       },
     });
@@ -1387,9 +1418,11 @@ describe('CanvasViewport', () => {
     expect(
       edge.querySelector('[data-responsibility-popover]'),
     ).toHaveTextContent('采购方企业扮演采购方');
-    expect(container.querySelector('[data-node-id="role.buyer"]')).toHaveClass(
-      'opacity-20',
-    );
+    expect(
+      container.querySelector(
+        '[data-node-id="60db6e9d-fb72-5844-a565-ecfdfeabe61b"]',
+      ),
+    ).toHaveClass('opacity-20');
     expect(
       container.querySelector(
         '[data-edge-line="relation.confirmation-references-request"]',
@@ -1403,19 +1436,22 @@ describe('CanvasViewport', () => {
 
   it('reveals the source list of a folded edge on hover or keyboard focus', () => {
     const model = createDesktopFixture();
-    for (const sourceRef of ['evidence.request', 'evidence.confirmation'])
+    for (const sourceRef of [
+      '9f790b4d-f91f-59f1-afa0-5408679f49dd',
+      '6f95bdde-3c9e-530c-a110-0eb3b699638a',
+    ])
       model.relationships.push({
         type: 'relationship',
         kind: 'references',
         id: `${sourceRef}-inventory`,
         sourceRef,
-        targetRef: 'thing.inventory',
+        targetRef: '5afa0590-beb3-53e9-a423-4578e2f61936',
         label: '引用库存',
       });
     const graph = createDomainGraph(model);
     const projection = collapseContextProjection({
       graph,
-      collapsedContextIds: new Set(['context.procurement']),
+      collapsedContextIds: new Set(['e0d0675e-06b3-5915-af89-0107287723fe']),
     });
     const { container } = setup({
       document: model,
@@ -1446,7 +1482,9 @@ describe('CanvasViewport', () => {
   it('leaves the unselected canvas undimmed while crossing a card or context paper', () => {
     const onPreviewFlowStep = vi.fn();
     const { container, onSelect } = setup({ onPreviewFlowStep });
-    const card = container.querySelector('[data-node-id="evidence.request"]')!;
+    const card = container.querySelector(
+      '[data-node-id="9f790b4d-f91f-59f1-afa0-5408679f49dd"]',
+    )!;
     const paper = container.querySelector('.react-flow__node-contextGroup')!;
 
     for (const target of [card, paper]) {
@@ -1464,9 +1502,9 @@ describe('CanvasViewport', () => {
     const { container } = setup({ viewMode: 'simplified' });
     const card = (id: string) =>
       container.querySelector(`[data-node-id="${id}"]`)!;
-    const request = card('evidence.request');
-    const confirmation = card('evidence.confirmation');
-    const buyer = card('role.buyer');
+    const request = card('9f790b4d-f91f-59f1-afa0-5408679f49dd');
+    const confirmation = card('6f95bdde-3c9e-530c-a110-0eb3b699638a');
+    const buyer = card('60db6e9d-fb72-5844-a565-ecfdfeabe61b');
     const ref = container.querySelector('[data-edge-kind="references"]')!;
     const refLine = ref.querySelector('[data-edge-line]')!;
     const paper = container.querySelector('.react-flow__node-contextGroup')!;
@@ -1476,7 +1514,9 @@ describe('CanvasViewport', () => {
     for (const target of [confirmation, paper]) {
       fireEvent.mouseEnter(target);
       expect(confirmation).toHaveClass('opacity-100', 'ring-2');
-      expect(card('thing.inventory')).toHaveClass('opacity-20');
+      expect(card('5afa0590-beb3-53e9-a423-4578e2f61936')).toHaveClass(
+        'opacity-20',
+      );
       expect(refLine).toHaveAttribute('stroke', EDGE_STYLES.incoming);
       fireEvent.mouseLeave(target);
     }
@@ -1515,7 +1555,7 @@ describe('CanvasViewport', () => {
           collapseContextProjection({
             graph,
             collapsedContextIds: new Set(
-              collapsed ? ['context.procurement'] : [],
+              collapsed ? ['e0d0675e-06b3-5915-af89-0107287723fe'] : [],
             ),
           }),
         [collapsed],
@@ -1549,7 +1589,7 @@ describe('CanvasViewport', () => {
     expect(expand.parentElement).toHaveClass('bottom-full');
     const projection = collapseContextProjection({
       graph,
-      collapsedContextIds: new Set(['context.procurement']),
+      collapsedContextIds: new Set(['e0d0675e-06b3-5915-af89-0107287723fe']),
     });
     const bounds = computeFulfillmentLayout(
       projection.graph,
@@ -1577,7 +1617,9 @@ describe('CanvasViewport', () => {
     const { container } = setup();
 
     expect(
-      container.querySelector('[data-node-id="evidence.contract"]'),
+      container.querySelector(
+        '[data-node-id="35f8cb1d-50ea-5a11-a3d0-20b967bfd12a"]',
+      ),
     ).not.toBeNull();
     expect(
       container.querySelector('[data-node-id="participant.buyer"]'),
@@ -1588,7 +1630,9 @@ describe('CanvasViewport', () => {
       ),
     ).not.toBeNull();
     expect(
-      container.querySelector('[data-node-id="evidence.request"]'),
+      container.querySelector(
+        '[data-node-id="9f790b4d-f91f-59f1-afa0-5408679f49dd"]',
+      ),
     ).toBeInTheDocument();
     const contexts = [...container.querySelectorAll('[aria-label]')].map(
       (node) => node.getAttribute('aria-label'),
@@ -1604,7 +1648,7 @@ describe('CanvasViewport', () => {
     chooseOption(screen.getByLabelText('业务边界'), /商品采购/);
 
     const outside = container.querySelector(
-      '[data-node-id="thing.inventory"]',
+      '[data-node-id="5afa0590-beb3-53e9-a423-4578e2f61936"]',
     )!;
     expect(outside).toHaveStyle({ opacity: '0.15', pointerEvents: 'none' });
     expect(outside).toHaveAttribute('tabindex', '-1');
@@ -1648,8 +1692,8 @@ describe('CanvasViewport', () => {
     const { container, onSelect, onClearSelection } = setup({
       selection: {
         kind: 'entities' as const,
-        primaryId: 'evidence.contract',
-        nodeIds: ['evidence.contract'],
+        primaryId: '35f8cb1d-50ea-5a11-a3d0-20b967bfd12a',
+        nodeIds: ['35f8cb1d-50ea-5a11-a3d0-20b967bfd12a'],
         attributeName: null,
       },
     });
@@ -1690,35 +1734,45 @@ describe('CanvasViewport', () => {
     expect(onSelect).not.toHaveBeenCalled();
     expect(onClearSelection).not.toHaveBeenCalled();
     expect(
-      container.querySelector('[data-node-id="evidence.contract"]'),
+      container.querySelector(
+        '[data-node-id="35f8cb1d-50ea-5a11-a3d0-20b967bfd12a"]',
+      ),
     ).toHaveAttribute('aria-pressed', 'true');
   });
 
   it('opens a node’s context menu and inspects the targeted entity', async () => {
     const { container, onSelect } = setup();
     const target = container.querySelector(
-      '[data-node-id="evidence.contract"]',
+      '[data-node-id="35f8cb1d-50ea-5a11-a3d0-20b967bfd12a"]',
     )!;
     fireEvent.contextMenu(target);
     expect(onSelect).not.toHaveBeenCalled();
     fireEvent.click(
       await screen.findByRole('menuitem', { name: '查看对象详情' }),
     );
-    expect(onSelect).toHaveBeenCalledWith('evidence.contract');
+    expect(onSelect).toHaveBeenCalledWith(
+      '35f8cb1d-50ea-5a11-a3d0-20b967bfd12a',
+    );
   });
 
   it('selects only the activated card and clears selection on empty paper', () => {
     const { container, onSelect, onClearSelection } = setup();
-    const card = container.querySelector('[data-node-id="evidence.contract"]')!;
+    const card = container.querySelector(
+      '[data-node-id="35f8cb1d-50ea-5a11-a3d0-20b967bfd12a"]',
+    )!;
 
     fireEvent.click(card);
-    expect(onSelect).toHaveBeenCalledExactlyOnceWith('evidence.contract');
+    expect(onSelect).toHaveBeenCalledExactlyOnceWith(
+      '35f8cb1d-50ea-5a11-a3d0-20b967bfd12a',
+    );
     expect(onClearSelection).not.toHaveBeenCalled();
 
     for (const key of ['Enter', ' ']) {
       onSelect.mockClear();
       fireEvent.keyDown(card, { key });
-      expect(onSelect).toHaveBeenCalledExactlyOnceWith('evidence.contract');
+      expect(onSelect).toHaveBeenCalledExactlyOnceWith(
+        '35f8cb1d-50ea-5a11-a3d0-20b967bfd12a',
+      );
     }
 
     fireEvent.click(container.querySelector('.react-flow__pane')!);
@@ -1750,11 +1804,14 @@ describe('CanvasViewport', () => {
       onSelectNode: vi.fn(),
       onSelectEdge: vi.fn(),
       onClearSelection: vi.fn(),
-      frameRequest: ['evidence.request', 'evidence.confirmation'],
+      frameRequest: [
+        '9f790b4d-f91f-59f1-afa0-5408679f49dd',
+        '6f95bdde-3c9e-530c-a110-0eb3b699638a',
+      ],
       onFrameComplete,
     };
     const nodeById = new Map(layout.nodeById);
-    nodeById.delete('evidence.confirmation');
+    nodeById.delete('6f95bdde-3c9e-530c-a110-0eb3b699638a');
     const { container, rerender } = render(
       <CanvasViewport
         composer={composer}
@@ -1769,7 +1826,11 @@ describe('CanvasViewport', () => {
     expect(onFrameComplete).toHaveBeenCalledOnce();
   });
 
-  it.each(['evidence.request', 'context.catalog', 'relation.buyer-plays-role'])(
+  it.each([
+    '9f790b4d-f91f-59f1-afa0-5408679f49dd',
+    'c972e527-0f1b-5bbd-a650-05566aeecf0b',
+    'relation.buyer-plays-role',
+  ])(
     'centres the sidebar target %s without dimming the canvas',
     async (nodeId) => {
       const props = {
@@ -1812,7 +1873,10 @@ describe('CanvasViewport', () => {
     vi.stubGlobal('matchMedia', () => ({ matches: true }));
     vi.spyOn(HTMLElement.prototype, 'offsetWidth', 'get').mockReturnValue(900);
     vi.spyOn(HTMLElement.prototype, 'offsetHeight', 'get').mockReturnValue(600);
-    const nodeIds = ['evidence.request', 'evidence.confirmation'];
+    const nodeIds = [
+      '9f790b4d-f91f-59f1-afa0-5408679f49dd',
+      '6f95bdde-3c9e-530c-a110-0eb3b699638a',
+    ];
     const bounds = boundsOfRects(
       nodeIds.map((id) => {
         const node = layout.nodeById.get(id);
@@ -1946,8 +2010,8 @@ describe('CanvasViewport', () => {
       viewMode: 'standard' as const,
       selection: {
         kind: 'entities' as const,
-        primaryId: 'evidence.contract',
-        nodeIds: ['evidence.contract'],
+        primaryId: '35f8cb1d-50ea-5a11-a3d0-20b967bfd12a',
+        nodeIds: ['35f8cb1d-50ea-5a11-a3d0-20b967bfd12a'],
         attributeName: null,
       },
       focusRequest: null,
@@ -1973,10 +2037,15 @@ describe('CanvasViewport', () => {
 
   it('marks the objects a pending patch touches', () => {
     const [added, modified] = layout.edges;
-    const removed = { ...document.relationships[0], id: 'edge.removed' };
+    const removed = {
+      ...document.relationships[0],
+      id: '654e09fd-1913-53a5-a064-895d0cd7702a',
+    };
     const { container } = setup({
       overlay: {
-        marks: new Map([['evidence.contract', 'modified' as const]]),
+        marks: new Map([
+          ['35f8cb1d-50ea-5a11-a3d0-20b967bfd12a', 'modified' as const],
+        ]),
         edgeMarks: new Map([
           [added.relationshipId, 'added'],
           [modified.relationshipId, 'modified'],
@@ -1984,14 +2053,14 @@ describe('CanvasViewport', () => {
         ]),
         removedEdges: [removed],
         contextRemovals: new Map([
-          ['context.procurement', { nodes: 1, edges: 1 }],
+          ['e0d0675e-06b3-5915-af89-0107287723fe', { nodes: 1, edges: 1 }],
         ]),
       },
     });
 
     expect(
       container.querySelector(
-        '[data-overlay-change="modified"][data-overlay-node-id="evidence.contract"]',
+        '[data-overlay-change="modified"][data-overlay-node-id="35f8cb1d-50ea-5a11-a3d0-20b967bfd12a"]',
       ),
     ).not.toBeNull();
     expect(
@@ -2026,7 +2095,7 @@ describe('CanvasViewport', () => {
             source: 'check_fm',
             code: 'FM_TEST',
             message: '缺少责任人',
-            targetNodeId: 'evidence.contract',
+            targetNodeId: '35f8cb1d-50ea-5a11-a3d0-20b967bfd12a',
           },
         ],
         keyDataSummary: {

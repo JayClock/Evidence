@@ -8,12 +8,18 @@ const extract = (expression: string) =>
     kind: 'invariant',
     label: 'Trace',
     description: 'Trace',
-    contextRef: 'context.trade',
+    contextRef: '5dd237a9-522f-5abd-aa26-5faf5610fba9',
     resultType: 'bool',
     bindings: {
-      request: { ref: 'request.payment' },
-      confirmations: { ref: 'confirmation.payment', cardinality: 'many' },
-      proofs: { ref: 'evidence.proof', cardinality: 'many' },
+      request: { ref: '186b3e07-8be8-5cea-ad93-f899c416d066' },
+      confirmations: {
+        ref: '462c8452-5d3d-53b2-a9a6-e4450c3c83f1',
+        cardinality: 'many',
+      },
+      proofs: {
+        ref: '45a622c1-3197-5480-a625-065b11b5859a',
+        cardinality: 'many',
+      },
       key: { type: 'string' },
     },
     expression,
@@ -31,10 +37,10 @@ describe('native CEL attribute lineage', () => {
       proofs.exists(p, p.number == c.number), c).all(c, c.amount == request.amount)`);
     expect(result.errors).toEqual([]);
     expect(result.accesses).toEqual([
-      access('confirmation.payment', 'amount', 'confirmations'),
-      access('confirmation.payment', 'number', 'confirmations'),
-      access('evidence.proof', 'number', 'proofs'),
-      access('request.payment', 'amount', 'request'),
+      access('462c8452-5d3d-53b2-a9a6-e4450c3c83f1', 'amount', 'confirmations'),
+      access('462c8452-5d3d-53b2-a9a6-e4450c3c83f1', 'number', 'confirmations'),
+      access('45a622c1-3197-5480-a625-065b11b5859a', 'number', 'proofs'),
+      access('186b3e07-8be8-5cea-ad93-f899c416d066', 'amount', 'request'),
     ]);
   });
 
@@ -44,9 +50,9 @@ describe('native CEL attribute lineage', () => {
       && request.amount > 0`);
     expect(result.errors).toEqual([]);
     expect(result.accesses).toEqual([
-      access('confirmation.payment', 'number', 'confirmations'),
-      access('evidence.proof', 'proof_number', 'proofs'),
-      access('request.payment', 'amount', 'request'),
+      access('462c8452-5d3d-53b2-a9a6-e4450c3c83f1', 'number', 'confirmations'),
+      access('45a622c1-3197-5480-a625-065b11b5859a', 'proof_number', 'proofs'),
+      access('186b3e07-8be8-5cea-ad93-f899c416d066', 'amount', 'request'),
     ]);
   });
 
@@ -59,7 +65,7 @@ describe('native CEL attribute lineage', () => {
     );
     expect(result.errors).toEqual([]);
     expect(result.accesses).toEqual([
-      access('confirmation.payment', 'amount', 'confirmations'),
+      access('462c8452-5d3d-53b2-a9a6-e4450c3c83f1', 'amount', 'confirmations'),
     ]);
   });
 
@@ -69,8 +75,8 @@ describe('native CEL attribute lineage', () => {
     );
     expect(result.errors).toEqual([]);
     expect(result.accesses).toEqual([
-      access('request.payment', 'amount', 'request'),
-      access('request.payment', 'number', 'request'),
+      access('186b3e07-8be8-5cea-ad93-f899c416d066', 'amount', 'request'),
+      access('186b3e07-8be8-5cea-ad93-f899c416d066', 'number', 'request'),
     ]);
   });
 
@@ -93,7 +99,7 @@ describe('native CEL attribute lineage', () => {
     const result = extract('request.items.all(item, item > 0)');
     expect(result.errors).toEqual([]);
     expect(result.accesses).toEqual([
-      access('request.payment', 'items', 'request'),
+      access('186b3e07-8be8-5cea-ad93-f899c416d066', 'items', 'request'),
     ]);
   });
 
@@ -101,7 +107,7 @@ describe('native CEL attribute lineage', () => {
     const result = extract('cel.bind(r, request, r.amount > 0)');
     expect(result.errors).toEqual([]);
     expect(result.accesses).toEqual([
-      access('request.payment', 'amount', 'request'),
+      access('186b3e07-8be8-5cea-ad93-f899c416d066', 'amount', 'request'),
     ]);
   });
 

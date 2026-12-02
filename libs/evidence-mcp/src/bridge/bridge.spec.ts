@@ -34,8 +34,8 @@ const appState = (revision: number): McpAppState => ({
   },
   selection: {
     kind: 'entities' as const,
-    primaryId: 'evidence.request',
-    nodeIds: ['evidence.request'],
+    primaryId: '9f790b4d-f91f-59f1-afa0-5408679f49dd',
+    nodeIds: ['9f790b4d-f91f-59f1-afa0-5408679f49dd'],
     attributeName: null,
   },
   sensorsSummary: {
@@ -226,10 +226,14 @@ describe('createEvidenceMcpBridgeClient', () => {
         endpoint,
       });
 
-      await client.getDomainModel({ contextRef: 'context.procurement' });
+      await client.getDomainModel({
+        contextRef: 'e0d0675e-06b3-5915-af89-0107287723fe',
+      });
       await client.getSelectedEntity();
       await client.getKeyDataAudit();
-      await client.getScreenshot({ targetNodeId: 'evidence.request' });
+      await client.getScreenshot({
+        targetNodeId: '9f790b4d-f91f-59f1-afa0-5408679f49dd',
+      });
       await client.applyModelPatch({
         operator: 'apply_model_patch',
         rationale: '测试',

@@ -69,7 +69,7 @@ const setup = async ({
   const document = empty ? createEmptyDomainModel() : model;
   if (unassignedConfirmation) {
     const confirmation = document.entities.find(
-      ({ id }) => id === 'evidence.confirmation',
+      ({ id }) => id === '6f95bdde-3c9e-530c-a110-0eb3b699638a',
     );
     if (confirmation?.category === 'evidence') delete confirmation.contextRef;
   }
@@ -81,7 +81,7 @@ const setup = async ({
       label: '逾期未交付',
       kind: 'breach',
       bindings: {
-        request: { ref: 'evidence.request' },
+        request: { ref: '9f790b4d-f91f-59f1-afa0-5408679f49dd' },
         now: { type: 'timestamp' },
       },
       expression: 'now > request.expired_at',
@@ -277,7 +277,7 @@ describe('StoryDrawer', () => {
       flowId: 'procurement',
       storyId: 'procurement',
       stepId: 'step-2',
-      entityId: 'evidence.request',
+      entityId: '9f790b4d-f91f-59f1-afa0-5408679f49dd',
       triggerKind: 'late_confirmation',
       triggerSummary: expect.any(String),
     });
@@ -314,8 +314,8 @@ describe('StoryDrawer', () => {
     fireEvent.click(checklist.getByRole('button', { name: '补齐合同归属' }));
     fireEvent.click(checklist.getByRole('button', { name: '补齐完成规则' }));
     expect(onClarifyGap.mock.calls).toEqual([
-      ['evidence.confirmation', 'contract'],
-      ['evidence.request', 'completion'],
+      ['6f95bdde-3c9e-530c-a110-0eb3b699638a', 'contract'],
+      ['9f790b4d-f91f-59f1-afa0-5408679f49dd', 'completion'],
     ]);
   });
 
@@ -335,7 +335,7 @@ describe('StoryDrawer', () => {
         category: 'participant',
         kind,
         lifecycle: 'creatable',
-        contextRef: 'context.catalog',
+        contextRef: 'c972e527-0f1b-5bbd-a650-05566aeecf0b',
       });
       const [story] = model.stories;
       story.steps[0] = {
@@ -448,7 +448,7 @@ describe('StoryDrawer', () => {
       flowId: 'procurement',
       storyId: 'procurement',
       stepId: 'step-2',
-      entityId: 'evidence.request',
+      entityId: '9f790b4d-f91f-59f1-afa0-5408679f49dd',
     });
   });
 
@@ -475,7 +475,7 @@ describe('StoryDrawer', () => {
   it('shows the structural breach and identifies a rule the current facts cannot decide', async () => {
     const model = createDesktopStoryFixture();
     const rule = model.rules[0]!;
-    rule.bindings.contract = { ref: 'evidence.contract' };
+    rule.bindings.contract = { ref: '35f8cb1d-50ea-5a11-a3d0-20b967bfd12a' };
     rule.expression = 'contract.signed_at <= request.expired_at';
     await setup({ model, aiConfigured: false });
     fireEvent.click(screen.getByRole('button', { name: /下一步/ }));
@@ -494,7 +494,7 @@ describe('StoryDrawer', () => {
       {
         operator: 'record_breach_outcome',
         input: {
-          requestRef: 'evidence.request',
+          requestRef: '9f790b4d-f91f-59f1-afa0-5408679f49dd',
           condition: '未按期交付',
           outcome: {
             kind: 'terminal_escalation',

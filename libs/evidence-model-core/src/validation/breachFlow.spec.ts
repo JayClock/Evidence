@@ -29,18 +29,18 @@ describe('explicit breach paths', () => {
   it('checks compensation closure and cycles without guessing legal outcomes', () => {
     const model = createProcurementModel();
     const original = model.entities.find(
-      (item) => item.id === 'request.payment',
+      (item) => item.id === '186b3e07-8be8-5cea-ad93-f899c416d066',
     )!;
     model.entities.push({
       ...original,
-      id: 'request.compensation',
+      id: '03f0f473-b8f8-5527-a109-5596eb59911d',
       label: '违约补偿',
     });
     model.relationships.push({
       type: 'relationship',
       id: 'relation.compensation',
       kind: 'references',
-      sourceRef: 'request.compensation',
+      sourceRef: '03f0f473-b8f8-5527-a109-5596eb59911d',
       targetRef: original.id,
       label: '补偿原请求',
       flowKind: 'breach_compensation',
@@ -53,14 +53,14 @@ describe('explicit breach paths', () => {
       ...model.relationships.at(-1)!,
       id: 'relation.cycle',
       sourceRef: original.id,
-      targetRef: 'request.compensation',
+      targetRef: '03f0f473-b8f8-5527-a109-5596eb59911d',
     });
     expect(breachFlowGaps(model).join()).toContain('cyclic');
   });
   it('requires an accountable escalation record with a named endpoint', () => {
     const model = createProcurementModel();
     const edge = model.relationships.find(
-      (item) => item.sourceRef === 'evidence.bank-slip',
+      (item) => item.sourceRef === 'bf5e7bcd-5fd6-53e1-af74-aacade851f6a',
     )!;
     edge.flowKind = 'escalation';
     expect(breachFlowGaps(model).join()).toContain('hand-off endpoint');

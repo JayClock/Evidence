@@ -14,7 +14,8 @@ const createFixture = (): DomainModelDocument => {
   return {
     ...document,
     entities: document.entities.map((entity) =>
-      entity.id === 'evidence.contract' && entity.category === 'evidence'
+      entity.id === '35f8cb1d-50ea-5a11-a3d0-20b967bfd12a' &&
+      entity.category === 'evidence'
         ? {
             ...entity,
             attributes: [
@@ -39,12 +40,12 @@ const createFixture = (): DomainModelDocument => {
         kind: 'derivation',
         label: '合同总额派生',
         description: '按数量与单价派生合同总额。',
-        contextRef: 'context.procurement',
-        bindings: { contract: { ref: 'evidence.contract' } },
+        contextRef: 'e0d0675e-06b3-5915-af89-0107287723fe',
+        bindings: { contract: { ref: '35f8cb1d-50ea-5a11-a3d0-20b967bfd12a' } },
         expression: 'contract.quantity * 100',
         resultType: 'money',
         target: {
-          entityRef: 'evidence.contract',
+          entityRef: '35f8cb1d-50ea-5a11-a3d0-20b967bfd12a',
           attribute: 'total_amount',
         },
       },
@@ -53,7 +54,7 @@ const createFixture = (): DomainModelDocument => {
 };
 
 const setup = (
-  entityId = 'evidence.contract',
+  entityId = '35f8cb1d-50ea-5a11-a3d0-20b967bfd12a',
   initialAttribute: string | null = null,
 ) => {
   const graph = createDomainGraph(createFixture());
@@ -87,7 +88,7 @@ describe('KeyDataLedgerSheet', () => {
   });
 
   it('states how many decisions a request still owes', () => {
-    setup('evidence.request');
+    setup('9f790b4d-f91f-59f1-afa0-5408679f49dd');
 
     // `started_at` is a request formation input; `expired_at` still owes its
     // provider, and the header must say so before anyone reads a single row.
@@ -95,7 +96,7 @@ describe('KeyDataLedgerSheet', () => {
   });
 
   it('distinguishes an unmarked ledger from a reviewed one', () => {
-    setup('context.catalog');
+    setup('c972e527-0f1b-5bbd-a650-05566aeecf0b');
 
     expect(screen.getByText('未标记核心要素')).toBeVisible();
     expect(screen.queryByText('无待确认项')).not.toBeInTheDocument();
@@ -117,7 +118,7 @@ describe('KeyDataLedgerSheet', () => {
   });
 
   it('opens on the attribute the modeler was inspecting', () => {
-    setup('evidence.contract', 'total_amount');
+    setup('35f8cb1d-50ea-5a11-a3d0-20b967bfd12a', 'total_amount');
 
     expect(
       document.querySelector('[data-ledger-row="total_amount"]'),

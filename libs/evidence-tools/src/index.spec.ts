@@ -5,6 +5,7 @@ import {
   createModelSession,
   prepareCommittedTransaction,
   MODEL_OPERATORS,
+  ModelMutationError,
 } from '@evidence-poc/evidence-model-core';
 import { createProcurementModel } from '@evidence-poc/evidence-model-core/testing';
 import { createEmptyDomainModel } from '@evidence-poc/evidence-schema';
@@ -16,7 +17,7 @@ import {
 } from './index.js';
 
 const payment = {
-  id: 'evidence.payment',
+  key: 'evidence.payment',
   name: 'Payment Confirmation',
   label: '付款确认',
   stage: 'fulfillment',
@@ -38,7 +39,7 @@ const setup = (document = createEmptyDomainModel()) => {
   const applyModelPatch = vi.fn(
     async (patch: ModelPatchRequest): Promise<ModelPatchResult> => {
       try {
-        const { transaction } = prepareCommittedTransaction(
+        const { transaction, operatorResult } = prepareCommittedTransaction(
           session.getDocument(),
           patch,
           'agent',
@@ -48,13 +49,15 @@ const setup = (document = createEmptyDomainModel()) => {
           success: true,
           appliedCommands: transaction ? [transaction.operator] : [],
           createdIds: transaction?.createdIds ?? [],
+          createdEntities: transaction?.createdEntities ?? [],
+          operatorResult,
         };
       } catch (error) {
-        return { success: false, error: String(error) };
+        return { success: false, error: String(error), ...(error instanceof ModelMutationError && { code: error.code }) };
       }
     },
   );
-  const tools = createModelTools({ loadDocument, applyModelPatch }, 'agent');
+  const tools = createModelTools({ loadDocument, applyModelPatch });
   const tool = (name: string) =>
     tools.find((candidate) => candidate.name === name)!;
   return { session, tools, tool, loadDocument, applyModelPatch };
@@ -100,21 +103,22 @@ describe('shared model tool registry', () => {
       type: 'entity',
       category: 'role',
       kind: 'context',
-      id: 'role.external',
-      contextRef: 'context.procurement',
+      id: '9ce2f0cb-5932-53e8-a16c-2e86f467edc5',
+      key: 'role.external',
+      contextRef: 'e0d0675e-06b3-5915-af89-0107287723fe',
       name: 'Carrier',
       label: '承运方',
     });
     const { tool, session, applyModelPatch } = setup(model);
     const run = (name: string, input: unknown) => tool(name).run(input);
     const bind = {
-      evidenceRef: 'confirmation.payment',
-      boundaryRoleRef: 'role.external',
+      evidenceRef: '462c8452-5d3d-53b2-a9a6-e4450c3c83f1',
+      boundaryRoleRef: '9ce2f0cb-5932-53e8-a16c-2e86f467edc5',
     };
     const binding = await run('bind_boundary_role', bind);
     expect(binding.isError).toBeUndefined();
     expect((await run('bind_boundary_role', bind)).isError).toBeUndefined();
-    expect(applyModelPatch).toHaveBeenCalledTimes(1);
+    expect(applyModelPatch).toHaveBeenCalledTimes(2);
     const update = {
       relationshipId: model.relationships[0].id,
       end: 'source',
@@ -149,12 +153,12 @@ describe('shared model tool registry', () => {
       session.getGraph().getRelationship(update.relationshipId)
         ?.sourceCardinality,
     ).toEqual(update.cardinality);
-    const role = { evidenceRef: 'confirmation.payment' };
+    const role = { evidenceRef: '462c8452-5d3d-53b2-a9a6-e4450c3c83f1' };
     expect(
       (
         await run('rebind_responsible_role', {
           ...role,
-          responsibleRoleRef: 'role.seller',
+          responsibleRoleRef: '49cf3b57-b5d5-5982-a5a6-dda759fc3da4',
         })
       ).isError,
     ).toBe(true);
@@ -167,16 +171,16 @@ describe('shared model tool registry', () => {
     expect(
       (
         await run('expand_context_role', {
-          contextRoleId: 'role.external',
-          newContextId: 'context.carrier',
+          contextRoleId: '9ce2f0cb-5932-53e8-a16c-2e86f467edc5',
+          newContextKey: 'context.carrier',
           contractName: 'Carriage',
           contractLabel: '运输',
         })
       ).isError,
     ).toBeUndefined();
     const link = {
-      sourceRef: 'context.carrier.agreement',
-      targetRef: 'confirmation.payment',
+      sourceRef: session.getDocument().entities.find(({ key }) => key === 'context.carrier.agreement')!.id,
+      targetRef: '462c8452-5d3d-53b2-a9a6-e4450c3c83f1',
     };
     expect(
       (await run('link_cross_context_evidence', link)).isError,
@@ -195,8 +199,8 @@ describe('shared model tool registry', () => {
       edges: [
         {
           kind: 'domain',
-          sourceRef: 'context.procurement',
-          targetRef: 'context.catalogue',
+          sourceRef: 'e0d0675e-06b3-5915-af89-0107287723fe',
+          targetRef: '2da449be-a588-5bae-a003-e992e75c00de',
         },
       ],
     });
@@ -204,13 +208,14 @@ describe('shared model tool registry', () => {
   });
 
   it('scans the current model read-only and can recheck one finding', async () => {
-    const id = 'request.payment';
+    const id = '186b3e07-8be8-5cea-ad93-f899c416d066';
     const document = createEmptyDomainModel();
     document.entities.push({
       type: 'entity',
       category: 'evidence',
       kind: 'fulfillment_request',
       id,
+      key: 'request.payment',
       name: 'Payment Request',
       label: '付款请求',
     });
@@ -268,7 +273,8 @@ describe('shared model tool registry', () => {
         type: 'entity',
         category: 'context',
         kind: 'contract',
-        id: 'context.sale',
+        id: 'ff25865e-e1a6-5c54-a4cc-c05b7753a3de',
+        key: 'context.sale',
         name: 'Trade',
         label: '买卖',
       },
@@ -276,7 +282,8 @@ describe('shared model tool registry', () => {
         type: 'entity',
         category: 'context',
         kind: 'domain',
-        id: 'context.catalog',
+        id: 'c972e527-0f1b-5bbd-a650-05566aeecf0b',
+        key: 'context.catalog',
         name: 'Catalog',
         label: '目录',
       },
@@ -284,19 +291,21 @@ describe('shared model tool registry', () => {
         type: 'entity',
         category: 'participant',
         kind: 'party',
-        id: 'party.buyer',
+        id: '6d883862-990a-5d25-a119-dd0e9f740605',
+        key: 'party.buyer',
         name: 'Buyer',
         label: '买家',
       },
     );
     const { tool, session, applyModelPatch } = setup(document);
+    const ref = (entityKey: string) => session.getDocument().entities.find(({ key }) => key === entityKey)!.id;
     const run = async (name: string, input: unknown) =>
       expect((await tool(name).run(input)).isError).toBeUndefined();
     await run('batch_add_evidence_stubs', {
       evidences: [
-        { id: 'rfp.sale', stage: 'rfp', name: 'Inquiry', label: '询价' },
+        { key: 'rfp.sale', stage: 'rfp', name: 'Inquiry', label: '询价' },
         {
-          id: 'proposal.sale',
+          key: 'proposal.sale',
           stage: 'proposal',
           name: 'Quotation',
           label: '报价',
@@ -304,54 +313,64 @@ describe('shared model tool registry', () => {
       ],
     });
     await run('link_proposal_to_rfp', {
-      proposalRef: 'proposal.sale',
-      rfpRef: 'rfp.sale',
+      proposalRef: ref('proposal.sale'),
+      rfpRef: ref('rfp.sale'),
     });
     await run('identify_subject_matter', {
-      evidenceRefs: ['proposal.sale'],
+      evidenceRefs: [ref('proposal.sale')],
       subjectMatter: {
         mode: 'create',
-        id: 'thing.item',
+        key: 'thing.item',
         name: 'Product',
         label: '商品',
-        domainContextRef: 'context.catalog',
+        domainContextRef: 'c972e527-0f1b-5bbd-a650-05566aeecf0b',
       },
     });
     await run('bind_party_role', {
-      contextRef: 'context.sale',
+      contextRef: 'ff25865e-e1a6-5c54-a4cc-c05b7753a3de',
       partyRole: {
         mode: 'create',
-        id: 'role.buyer',
+        key: 'role.buyer',
         name: 'Buyer',
         label: '买方',
       },
-      participantRef: 'party.buyer',
+      participantRef: '6d883862-990a-5d25-a119-dd0e9f740605',
     });
     const graph = createDomainGraph(session.getDocument());
-    expect(graph.preContractPairs()[0]?.proposals[0]?.id).toBe('proposal.sale');
-    expect(graph.fulfillmentPairs()).toEqual([]);
-    expect(graph.subjectMattersOf('proposal.sale')[0]?.contextRef).toBe(
-      'context.catalog',
+    expect(graph.preContractPairs()[0]?.proposals[0]?.id).toBe(
+      ref('proposal.sale'),
     );
-    expect(graph.outgoing('party.buyer')).toMatchObject([
-      { kind: 'plays_role', targetRef: 'role.buyer' },
+    expect(graph.fulfillmentPairs()).toEqual([]);
+    expect(
+      graph.subjectMattersOf(ref('proposal.sale'))[0]
+        ?.contextRef,
+    ).toBe('c972e527-0f1b-5bbd-a650-05566aeecf0b');
+    expect(
+      graph.outgoing('6d883862-990a-5d25-a119-dd0e9f740605'),
+    ).toMatchObject([
+      { kind: 'plays_role', targetRef: ref('role.buyer') },
     ]);
     expect(applyModelPatch).toHaveBeenCalledTimes(4);
     expect(session.undo()).toBe(true);
     expect(
-      session.getDocument().entities.some(({ id }) => id === 'role.buyer'),
+      session
+        .getDocument()
+        .entities.some(
+          ({ key }) => key === 'role.buyer',
+        ),
     ).toBe(false);
   });
 
   it('grows the same graph through storming, source decisions, pairing and confirmed compensation', async () => {
     const { tool, session, applyModelPatch } = setup();
+    const ref = (entityKey: string) => session.getDocument().entities.find(({ key }) => key === entityKey)!.id;
     const run = async (name: string, input: unknown) =>
       expect((await tool(name).run(input)).isError).toBeUndefined();
     await run('batch_add_evidence_stubs', {
       evidences: [
         payment,
         {
-          id: 'contract.sale',
+          key: 'contract.sale',
           stage: 'contract',
           name: 'Sales Agreement',
           label: '买卖合同',
@@ -359,11 +378,11 @@ describe('shared model tool registry', () => {
       ],
     });
     const entry = (attribute: string) =>
-      keyDataEntryOf(session.getDocument(), payment.id, attribute);
+      keyDataEntryOf(session.getDocument(), ref(payment.key), attribute);
     expect(entry('receipt_no')?.decisionOwed).toBe(true);
     expect(entry('amount')?.decisionOwed).toBe(true);
     await run('bind_key_data_source', {
-      evidenceRef: payment.id,
+      evidenceRef: ref(payment.key),
       attribute: 'receipt_no',
       decision: { kind: 'direct', source: { kind: 'result-fact' } },
     });
@@ -372,10 +391,10 @@ describe('shared model tool registry', () => {
       decisionOwed: false,
     });
     await run('split_evidence_to_pair', {
-      evidenceRef: payment.id,
+      evidenceRef: ref(payment.key),
       request: {
         mode: 'create',
-        id: 'request.payment',
+        key: 'request.payment',
         name: 'Payment Request',
         label: '付款申请',
       },
@@ -391,48 +410,48 @@ describe('shared model tool registry', () => {
       decisionOwed: false,
       providers: [
         expect.objectContaining({
-          ref: 'request.payment',
+          ref: ref('request.payment'),
           attribute: 'requested_amount',
         }),
       ],
     });
     const beforeProbe = session.getDocument();
     const inspection = await tool(names.inspectFulfillmentRequest).run({
-      requestRef: 'request.payment',
+      requestRef: ref('request.payment'),
     });
     expect(inspection.value).toMatchObject({
-      requestRef: 'request.payment',
+      requestRef: ref('request.payment'),
       confirmations: expect.arrayContaining([
-        expect.objectContaining({ id: payment.id }),
+        expect.objectContaining({ id: ref(payment.key) }),
       ]),
     });
     expect(session.getDocument()).toBe(beforeProbe);
     expect(applyModelPatch).toHaveBeenCalledTimes(3);
     await run('record_breach_outcome', {
-      requestRef: 'request.payment',
+      requestRef: ref('request.payment'),
       condition: '超时后启动退款',
       outcome: {
         kind: 'compensation_pair',
         request: {
-          id: 'request.refund',
+          key: 'request.refund',
           name: 'Refund Request',
           label: '退款请求',
         },
         confirmation: {
-          id: 'confirmation.refund',
+          key: 'confirmation.refund',
           name: 'Refund Confirmation',
           label: '退款确认',
         },
       },
     });
     await run('record_breach_outcome', {
-      requestRef: 'request.refund',
+      requestRef: ref('request.refund'),
       condition: '退款仍未按约处理',
       outcome: {
         kind: 'terminal_escalation',
         remedyKind: 'arbitration',
         handoff: {
-          id: 'evidence.handoff',
+          key: 'evidence.handoff',
           name: 'Arbitration Referral',
           label: '移交仲裁',
         },
@@ -442,8 +461,8 @@ describe('shared model tool registry', () => {
       expect.objectContaining({
         flowKind: 'escalation',
         terminalRemedyKind: 'arbitration',
-        sourceRef: 'evidence.handoff',
-        targetRef: 'request.refund',
+        sourceRef: ref('evidence.handoff'),
+        targetRef: ref('request.refund'),
       }),
     );
     expect(
@@ -455,34 +474,38 @@ describe('shared model tool registry', () => {
       session.getDocument().rules.filter(({ kind }) => kind === 'breach'),
     ).toEqual([]);
     expect(
-      createDomainGraph(session.getDocument()).fulfillmentPair('request.refund')
-        ?.confirmations[0]?.id,
-    ).toBe('confirmation.refund');
+      createDomainGraph(session.getDocument()).fulfillmentPair(
+        ref('request.refund'),
+      )?.confirmations[0]?.id,
+    ).toBe(ref('confirmation.refund'));
     expect(session.getDocument().relationships).toContainEqual(
       expect.objectContaining({
         flowKind: 'breach_compensation',
-        targetRef: 'request.payment',
+        targetRef: ref('request.payment'),
       }),
     );
     const afterRemedy = session.getDocument();
     const probe = await tool(names.inspectFulfillmentRequest).run({
-      requestRef: 'request.payment',
+      requestRef: ref('request.payment'),
     });
     expect(probe.value).toMatchObject({
       breachChain: [
         {
-          requestRef: 'request.payment',
+          requestRef: ref('request.payment'),
           branches: [
-            { kind: 'compensation_pair', requestRef: 'request.refund' },
+            {
+              kind: 'compensation_pair',
+              requestRef: ref('request.refund'),
+            },
           ],
         },
         {
-          requestRef: 'request.refund',
+          requestRef: ref('request.refund'),
           branches: [
             {
               kind: 'terminal_escalation',
               remedyKind: 'arbitration',
-              handoffRef: 'evidence.handoff',
+              handoffRef: ref('evidence.handoff'),
             },
           ],
         },
@@ -504,19 +527,26 @@ describe('shared model tool registry', () => {
       type: 'entity',
       category: 'evidence',
       kind: 'fulfillment_request',
-      id: 'request.delivery',
+      id: '56f272c4-3923-57fe-a3a8-63d6189daea8',
+      key: 'request.delivery',
       name: 'Delivery Request',
       label: '交货请求',
     });
     const { tool, applyModelPatch } = setup(document);
     const probe = tool(names.inspectFulfillmentRequest);
-    expect(await probe.run({ requestRef: 'request.delivery' })).toMatchObject({
+    expect(
+      await probe.run({ requestRef: '56f272c4-3923-57fe-a3a8-63d6189daea8' }),
+    ).toMatchObject({
       value: {
         confirmations: [],
-        breachChain: [{ requestRef: 'request.delivery', branches: [] }],
+        breachChain: [
+          { requestRef: '56f272c4-3923-57fe-a3a8-63d6189daea8', branches: [] },
+        ],
       },
     });
-    expect(await probe.run({ requestRef: 'request.missing' })).toMatchObject({
+    expect(
+      await probe.run({ requestRef: '7b54a208-824a-5f9c-a069-e2b21285b79a' }),
+    ).toMatchObject({
       isError: true,
     });
     expect(applyModelPatch).not.toHaveBeenCalled();
@@ -528,7 +558,8 @@ describe('shared model tool registry', () => {
       type: 'entity',
       category: 'participant',
       kind: 'party',
-      id: 'party.existing',
+      id: 'ff3ebc1f-7233-5868-af8b-e3a4276e9569',
+      key: 'party.existing',
       name: 'Existing Participant',
       label: '既有参与方',
     });
@@ -537,13 +568,13 @@ describe('shared model tool registry', () => {
       evidences: [payment, payment],
     });
     expect(refused.isError).toBe(true);
-    expect(applyModelPatch).not.toHaveBeenCalled();
+    expect(session.getDocument()).toEqual(document);
     const persist = applyModelPatch.getMockImplementation()!;
     applyModelPatch.mockImplementationOnce(async (patch) => {
       session.dispatch({
         operator: 'rename_entity',
         input: {
-          entityId: 'party.existing',
+          entityId: 'ff3ebc1f-7233-5868-af8b-e3a4276e9569',
           field: 'label',
           value: '手工修改',
         },
@@ -567,7 +598,8 @@ it('applies story tools through the host patch and history boundary', async () =
       type: 'entity',
       category: 'context',
       kind: 'contract',
-      id: 'context.work',
+      id: '5e286d70-dd98-5604-a5ba-485d0a9c3c71',
+      key: 'context.work',
       name: 'Work',
       label: '工作',
     },
@@ -575,16 +607,18 @@ it('applies story tools through the host patch and history boundary', async () =
       type: 'entity',
       category: 'role',
       kind: 'party',
-      id: 'role.owner',
+      id: 'ad5393f6-2fd7-5e92-a918-b24b938e4023',
+      key: 'role.owner',
       name: 'Agent',
       label: '经办方',
-      contextRef: 'context.work',
+      contextRef: '5e286d70-dd98-5604-a5ba-485d0a9c3c71',
     },
     {
       type: 'entity',
       category: 'evidence',
       kind: 'other_evidence',
-      id: 'evidence.receipt',
+      id: '3a2ccaef-70d9-5956-a018-34b3cf78a9ff',
+      key: 'evidence.receipt',
       name: 'Receipt',
       label: '回执',
     },
@@ -594,8 +628,8 @@ it('applies story tools through the host patch and history boundary', async () =
     id: 'record',
     sequence: 1,
     activity: '登记',
-    workObjectRef: 'evidence.receipt',
-    actorRef: 'role.owner',
+    workObjectRef: '3a2ccaef-70d9-5956-a018-34b3cf78a9ff',
+    actorRef: 'ad5393f6-2fd7-5e92-a918-b24b938e4023',
     asOf: '2026-01-01T00:00:00Z',
     values: {},
     basedOn: [],

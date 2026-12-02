@@ -16,13 +16,17 @@ it('publishes each document transition immediately, not selection changes, and k
     useLiveModelBridge('/model', session, base),
   );
   expect(notify).toHaveBeenCalledOnce();
-  act(() => session.select('evidence.contract'));
+  act(() => session.select('35f8cb1d-50ea-5a11-a3d0-20b967bfd12a'));
   expect(notify).toHaveBeenCalledOnce();
   act(() =>
     session.dispatch(
       {
         operator: 'rename_entity',
-        input: { entityId: 'evidence.contract', field: 'label', value: 'new' },
+        input: {
+          entityId: '35f8cb1d-50ea-5a11-a3d0-20b967bfd12a',
+          field: 'label',
+          value: 'new',
+        },
       },
       { rationale: 'update-entity' },
     ),
@@ -57,7 +61,11 @@ it('replays missed commits once and keeps agent history as one accepted turn', a
   const edit = (value: string) =>
     session.dispatch({
       operator: 'rename_entity',
-      input: { entityId: 'context.procurement', field: 'label', value },
+      input: {
+        entityId: 'e0d0675e-06b3-5915-af89-0107287723fe',
+        field: 'label',
+        value,
+      },
     });
   act(() => edit('local'));
   const publish = api.agentMock.emitPatch;

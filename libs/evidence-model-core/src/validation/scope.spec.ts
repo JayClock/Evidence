@@ -39,7 +39,7 @@ describe('model hand-off report v6', () => {
     const { document } = await load('valid-traceable-subscription');
     const { report } = buildFmCheckReport({
       model: document,
-      scopeRefs: ['context.content-subscription'],
+      scopeRefs: ['96f16a76-8ee3-583d-a94a-b482dd97066e'],
     });
     expect(report.valid).toBe(true);
     expect(report.checkVersion).toBe(6);
@@ -52,7 +52,7 @@ describe('model hand-off report v6', () => {
   it('never treats test example refs or raw input Ref keys as model scope edges', () => {
     expect([
       ...referencesOf({
-        contextRef: 'context.owner',
+        contextRef: '273f45e2-368e-5c4d-a68b-589428ed9214',
         values: { contextRef: 'context.unrelated' },
         inputs: { contractRef: 'contract.foreign' },
       }),
@@ -79,7 +79,9 @@ describe('referencesOf', () => {
 describe('selectScope', () => {
   it('keeps the selected Contract Context and what it really needs', async () => {
     const { document } = await load('valid-traceable-subscription');
-    const scoped = selectScope(document, ['context.content-subscription']);
+    const scoped = selectScope(document, [
+      '96f16a76-8ee3-583d-a94a-b482dd97066e',
+    ]);
     const contextIds = scoped.entities
       .filter((entity) => entity.category === 'context')
       .map((entity) => entity.id)
@@ -87,9 +89,12 @@ describe('selectScope', () => {
 
     // The requested scope resolves to two Contexts: the Domain Context the
     // contract depends on comes along.
-    expect(contextIds).toEqual(['context.cms', 'context.content-subscription']);
+    expect(contextIds).toEqual([
+      'e1a5b7f7-6f7a-5fd6-b3e6-87641c3a971a',
+      '96f16a76-8ee3-583d-a94a-b482dd97066e',
+    ]);
     expect(scoped.manifest.entryContextRefs).toEqual([
-      'context.content-subscription',
+      '96f16a76-8ee3-583d-a94a-b482dd97066e',
     ]);
     expect(scoped.entities.every((entity) => entity.id.startsWith(''))).toBe(
       true,
@@ -102,18 +107,20 @@ describe('selectScope', () => {
     expect(() => selectScope(document, [])).toThrow(ScopeSelectionError);
     expect(() =>
       selectScope(document, [
-        'context.content-subscription',
-        'context.content-subscription',
+        '96f16a76-8ee3-583d-a94a-b482dd97066e',
+        '96f16a76-8ee3-583d-a94a-b482dd97066e',
       ]),
     ).toThrow(/distinct/);
-    expect(() => selectScope(document, ['request.content-payment'])).toThrow(
-      /must be an independent Context/,
-    );
+    expect(() =>
+      selectScope(document, ['b86e524f-0b1c-5b11-869f-565831880bf2']),
+    ).toThrow(/must be an independent Context/);
   });
 
   it('drops objects outside the scope', async () => {
     const { document } = await load('valid-traceable-subscription');
-    const scoped = selectScope(document, ['context.content-subscription']);
+    const scoped = selectScope(document, [
+      '96f16a76-8ee3-583d-a94a-b482dd97066e',
+    ]);
 
     expect(scoped.rules.map((rule) => rule.id)).toEqual(
       expect.arrayContaining(['rule.content-payment-completed']),
@@ -127,24 +134,25 @@ describe('completenessGaps', () => {
     const model = createProcurementModel();
     model.rules = [];
     const receipt = model.entities.find(
-      ({ id }) => id === 'confirmation.payment',
+      ({ id }) => id === '462c8452-5d3d-53b2-a9a6-e4450c3c83f1',
     )!;
     model.entities.push(
-      { ...receipt, id: 'confirmation.posting' },
-      { ...receipt, id: 'confirmation.exception' },
+      { ...receipt, id: 'ccc27bf1-719b-5649-a106-b4000f5f7cb9' },
+      { ...receipt, id: '66b7d037-dbde-5406-afdf-83a5815ae157' },
     );
     model.relationships = [
       {
-        ...link(receipt.id, 'request.payment'),
+        ...link(receipt.id, '186b3e07-8be8-5cea-ad93-f899c416d066'),
         flowKind: 'breach_compensation',
       },
       link('confirmation.posting', receipt.id),
       { ...link('confirmation.exception', receipt.id), flowKind: 'escalation' },
     ];
     expect(
-      fulfillmentResults(model, 'request.payment').confirmations.map(
-        ({ id }) => id,
-      ),
+      fulfillmentResults(
+        model,
+        '186b3e07-8be8-5cea-ad93-f899c416d066',
+      ).confirmations.map(({ id }) => id),
     ).toEqual([receipt.id, 'confirmation.posting']);
   });
 
@@ -154,7 +162,8 @@ describe('completenessGaps', () => {
       type: 'entity',
       category: 'evidence',
       kind: 'fulfillment_request',
-      id: 'bill',
+      id: '9c203eeb-aa55-5e88-a93f-c7e2d7c19537',
+      key: 'bill',
       name: 'Payment Collection',
       label: '收款',
       contextRef: 'local',
@@ -193,13 +202,16 @@ describe('completenessGaps', () => {
       label: '到账',
       description: '核对到账',
       contextRef: 'local',
-      bindings: { bill: { ref: 'bill' }, receipt: { ref: 'receipt' } },
+      bindings: {
+        bill: { ref: '9c203eeb-aa55-5e88-a93f-c7e2d7c19537' },
+        receipt: { ref: 'receipt' },
+      },
       expression: 'bill != null && receipt != null',
       resultType: 'bool',
     });
     expect(fulfillmentResults(model, 'bill')).toMatchObject({
       confirmations: [{ id: 'posting' }, { id: 'receipt' }],
-      roles: [{ id: 'local.socket' }],
+      roles: [{ id: '8f65b303-4802-511d-a853-265b043fe589' }],
     });
     expect(
       completenessFindings(model)
@@ -223,7 +235,8 @@ describe('completenessGaps', () => {
         type: 'entity',
         category: 'evidence',
         kind,
-        id: 'evidence.test',
+        id: 'c9cfedf7-fbe5-5670-a2c7-5055f660708e',
+        key: 'evidence.test',
         name: 'Test',
         label: '测试',
         attributes: [],

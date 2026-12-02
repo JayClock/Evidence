@@ -41,7 +41,8 @@ describe('What-If capability', () => {
       type: 'entity',
       category: 'evidence',
       kind: 'other_evidence',
-      id: 'evidence.receipt',
+      id: '3a2ccaef-70d9-5956-a018-34b3cf78a9ff',
+      key: 'evidence.receipt',
       name: 'Delivery Receipt',
       label: '签收回执',
     } as const;
@@ -101,12 +102,13 @@ describe('What-If capability', () => {
     const model = createDesktopFixture();
     const request = model.entities.find(isFulfillmentRequest)!;
     model.entities.push(
-      { ...request, id: 'request.unruled' },
+      { ...request, id: '0e7c0dc0-d929-55f5-a676-a08e743fc9e3' },
       {
         type: 'entity',
         category: 'evidence',
         kind: 'other_evidence',
-        id: 'evidence.unpaired',
+        id: '571f0949-717e-5d83-a24b-14ebd8328cee',
+        key: 'evidence.unpaired',
         name: 'Activity Record',
         label: '过程记录',
       },
@@ -123,7 +125,7 @@ describe('What-If capability', () => {
     const proof = {
       ...steps[2]!,
       entityKind: 'other_evidence' as const,
-      entityId: 'evidence.unpaired',
+      entityId: '571f0949-717e-5d83-a24b-14ebd8328cee',
       basedOn: [],
       sequence: 5,
     };
@@ -222,7 +224,9 @@ describe('What-If capability', () => {
 
   it('does not count rules on the contract or offer a dead jump without another step', () => {
     const model = createDesktopFixture();
-    model.rules[0]!.bindings = { contract: { ref: 'evidence.contract' } };
+    model.rules[0]!.bindings = {
+      contract: { ref: '35f8cb1d-50ea-5a11-a3d0-20b967bfd12a' },
+    };
     const graph = createDomainGraph(model);
     expect(evaluateWhatIfCapability(graph, steps, steps[0]!)).toEqual({
       status: 'not_applicable',

@@ -120,6 +120,7 @@ export interface ModelDiff {
 
 /** Fields compared per object kind; everything else is copied through. */
 const ENTITY_FIELDS = [
+  'key',
   'category',
   'kind',
   'name',

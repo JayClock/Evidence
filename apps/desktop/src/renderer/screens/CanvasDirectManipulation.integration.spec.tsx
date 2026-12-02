@@ -81,11 +81,11 @@ describe('direct manipulation in the desktop editor', () => {
       {
         operator: 'roleify_and_invert_dependency',
         input: {
-          targetConfirmationRef: 'evidence.confirmation',
-          providerConfirmationRef: 'evidence.carrier-receipt-2',
+          targetConfirmationRef: '6f95bdde-3c9e-530c-a110-0eb3b699638a',
+          providerConfirmationRef: '2351bd27-7519-5fc5-a12c-0407bc2b51ca',
           socket: {
             mode: 'create',
-            id: 'role.carrier-proof',
+            key: 'role.carrier-proof',
             name: 'Carrier Proof',
             label: '承运凭证',
           },
@@ -120,19 +120,19 @@ describe('direct manipulation in the desktop editor', () => {
       (entity) => entity.category === 'role' && entity.kind === 'evidence',
     );
     expect(socket).toMatchObject({
-      contextRef: 'context.procurement',
+      contextRef: 'e0d0675e-06b3-5915-af89-0107287723fe',
       label: '承运凭证',
     });
     expect(saved?.relationships).toEqual(
       expect.arrayContaining([
         expect.objectContaining({
           kind: 'references',
-          sourceRef: 'evidence.confirmation',
+          sourceRef: '6f95bdde-3c9e-530c-a110-0eb3b699638a',
           targetRef: socket?.id,
         }),
         expect.objectContaining({
           kind: 'plays_role',
-          sourceRef: 'evidence.carrier-receipt-2',
+          sourceRef: '2351bd27-7519-5fc5-a12c-0407bc2b51ca',
           targetRef: socket?.id,
         }),
       ]),
@@ -244,7 +244,9 @@ describe('direct manipulation in the desktop editor', () => {
 
   it('commits names and request-field provenance from the inspector and shares the guarded responsibility badge', async () => {
     const fixture = createDesktopFixture();
-    const request = fixture.entities.find((e) => e.id === 'evidence.request')!;
+    const request = fixture.entities.find(
+      (e) => e.id === '9f790b4d-f91f-59f1-afa0-5408679f49dd',
+    )!;
     request.attributes!.push({
       name: 'due_at',
       label: '应交时间',
@@ -329,26 +331,31 @@ describe('direct manipulation in the desktop editor', () => {
     'pins a multi-selection and reviews all three operator steps before %s',
     async (decision) => {
       let document = createDesktopFixture();
-      const proposalRef = 'evidence.quotation';
-      const rfpRef = 'evidence.enquiry';
-      document = executeOperator(
+      const initial = executeOperator(
         document,
         {
           operator: 'batch_add_evidence_stubs',
           input: {
             evidences: [
               {
-                id: proposalRef,
+                key: 'evidence.quotation',
                 name: 'Quotation',
                 label: '商品报价',
                 stage: 'proposal',
               },
-              { id: rfpRef, name: 'Inquiry', label: '商品询价', stage: 'rfp' },
+              {
+                key: 'evidence.enquiry',
+                name: 'Inquiry',
+                label: '商品询价',
+                stage: 'rfp',
+              },
             ],
           },
         },
         { source: 'agent' },
-      ).document;
+      );
+      document = initial.document;
+      const [proposalRef, rfpRef] = initial.createdEntities.map(({ id }) => id);
       const api = readyProject(document);
       const prompt = api.agent.prompt;
       let finish!: () => void;
@@ -528,8 +535,8 @@ describe('direct manipulation in the desktop editor', () => {
       selectedEntities: [],
       selectedRelationship: {
         edgeId,
-        sourceRef: 'evidence.confirmation',
-        targetRef: 'evidence.request',
+        sourceRef: '6f95bdde-3c9e-530c-a110-0eb3b699638a',
+        targetRef: '9f790b4d-f91f-59f1-afa0-5408679f49dd',
       },
     });
     const form = within(screen.getByRole('form', { name: '画布意图' }));

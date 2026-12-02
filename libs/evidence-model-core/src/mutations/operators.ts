@@ -6,7 +6,6 @@ import {
   type FulfillmentPairIntent,
   type RoleifyConfirmationIntent,
 } from '@evidence-poc/evidence-schema';
-import { uniqueId } from '@evidence-poc/evidence-ingestion';
 
 export type {
   FulfillmentPairIntent,
@@ -16,14 +15,16 @@ export type {
 import type { CreateFulfillmentPairInput } from './fulfillmentMutations.js';
 import { createFulfillmentPairMutator } from './fulfillmentMutations.js';
 import {
+  allocateEntityIdentities,
   createContractMutator,
   createEntityMutator,
+  modelEntityKeys,
+  uniqueEntityKey,
 } from './entityMutations.js';
 import { createRelationshipMutator } from './relationshipMutations.js';
 import {
   assertId,
   assertUniqueId,
-  modelIds,
   requireContractContext,
   requireEntity,
 } from './guards.js';
@@ -37,12 +38,12 @@ export function expandContextRoleOperator(
   document: DomainModelDocument,
   {
     contextRoleId,
-    newContextId: requestedContextId,
+    newContextKey: requestedContextKey,
     contractName,
     contractLabel,
   }: {
     contextRoleId: string;
-    newContextId?: string;
+    newContextKey?: string;
     contractName?: string;
     contractLabel?: string;
   },
@@ -62,48 +63,48 @@ export function expandContextRoleOperator(
   const label = (contractLabel ?? role.label).trim();
   if (!label) throw new Error('请填写合约名称。');
 
-  const idsFor = (id: string) =>
-    [
-      id,
-      `${id}.party-a`,
-      `${id}.party-b`,
-      `${id}.agreement`,
-      `${id}.plays-${role.id}`,
-    ] as const;
-  const allocateContextId = () => {
-    const taken = modelIds(document);
-    const contextId = uniqueId('context', role.id, taken);
-    let nextId = contextId;
+  const keysFor = (key: string) => [
+    key,
+    `${key}.party-a`,
+    `${key}.party-b`,
+    `${key}.agreement`,
+  ];
+  const allocateContextKey = () => {
+    const taken = modelEntityKeys(document);
+    let key = uniqueEntityKey('context', role.key, taken);
     while (
-      idsFor(nextId)
+      keysFor(key)
         .slice(1)
-        .some((id) => taken.has(id))
+        .some((value) => taken.has(value))
     )
-      nextId = uniqueId('context', role.id, taken);
-    return nextId;
+      key = uniqueEntityKey('context', role.key, taken);
+    return key;
   };
-  const createdIds = idsFor(requestedContextId ?? allocateContextId());
-  const [newContextId, partyA, partyB, contractId, bindingId] = createdIds;
-  const roleRefs = [partyA, partyB];
-  for (const id of createdIds) {
-    assertId(id);
-    assertUniqueId(document, id);
-  }
+  const contextKey = requestedContextKey ?? allocateContextKey();
+  const [context, partyA, partyB, contract] = allocateEntityIdentities(
+    document,
+    keysFor(contextKey),
+  );
+  const newContextId = context!.id;
+  const roleRefs = [partyA!.id, partyB!.id];
+  const bindingId = `${contextKey}.plays-${role.key}`;
+  assertId(bindingId);
+  assertUniqueId(document, bindingId);
   createEntityMutator(document, {
     type: 'entity',
     category: 'context',
     kind: 'contract',
-    id: newContextId,
+    ...context!,
     name,
     label,
   });
-  for (const [index, id] of roleRefs.entries())
+  for (const [index, identity] of [partyA!, partyB!].entries())
     createEntityMutator(document, {
       type: 'entity',
       category: 'role',
       kind: 'party',
       contextRef: newContextId,
-      id,
+      ...identity,
       name: index === 0 ? 'Party A' : 'Party B',
       label: index === 0 ? '甲方' : '乙方',
     });
@@ -111,7 +112,7 @@ export function expandContextRoleOperator(
     type: 'entity',
     category: 'evidence',
     kind: 'contract',
-    id: contractId,
+    ...contract!,
     name,
     label,
     contextRef: newContextId,
@@ -128,7 +129,10 @@ export function expandContextRoleOperator(
     targetRef: role.id,
     label: `${label}扮演${role.label}`,
   });
-  return { createdIds, contextId: newContextId };
+  return {
+    createdIds: [newContextId, ...roleRefs, contract!.id, bindingId],
+    contextId: newContextId,
+  };
 }
 
 const timestamp = (
@@ -195,7 +199,7 @@ const pairInput = ({
 }): CreateFulfillmentPairInput => ({
   contextRef,
   request: {
-    id: request.id,
+    key: request.key,
     name: request.name,
     label: request.label,
     responsibleRoleRef: request.responsibleRoleRef,
@@ -205,7 +209,7 @@ const pairInput = ({
       : { fulfillmentAction: request.fulfillmentAction }),
   },
   confirmation: {
-    id: confirmation.id,
+    key: confirmation.key,
     name: confirmation.name,
     label: confirmation.label,
     responsibleRoleRef: confirmation.responsibleRoleRef,
@@ -213,7 +217,7 @@ const pairInput = ({
   },
   ...(contractRef === undefined
     ? {}
-    : { contractReferenceId: `relation.${request.id}-references-contract` }),
+    : { contractReferenceId: `relation.${request.key}-references-contract` }),
 });
 
 const rootContractOf = (
@@ -244,12 +248,19 @@ export const introduceFulfillmentPairMutator = (
 ): OperatorResult => {
   const rootContract = rootContractOf(document, intent.contextRef);
 
+  const [requestIdentity, confirmationIdentity, proofIdentity] =
+    allocateEntityIdentities(document, [
+      intent.request.key,
+      intent.confirmation.key,
+      ...(intent.proof ? [intent.proof.key] : []),
+    ]);
+  let proof: EvidenceEntityAST | undefined;
   if (intent.proof !== undefined) {
-    const proof: EvidenceEntityAST = {
+    proof = {
       type: 'entity',
       category: 'evidence',
       kind: 'other_evidence',
-      id: intent.proof.id,
+      ...proofIdentity!,
       name: intent.proof.name,
       label: intent.proof.label,
       contextRef: intent.contextRef,
@@ -262,7 +273,7 @@ export const introduceFulfillmentPairMutator = (
     createEntityMutator(document, proof);
   }
 
-  createFulfillmentPairMutator(
+  const pair = createFulfillmentPairMutator(
     document,
     pairInput({
       contextRef: intent.contextRef,
@@ -270,15 +281,16 @@ export const introduceFulfillmentPairMutator = (
       confirmation: intent.confirmation,
       contractRef: rootContract?.id,
     }),
+    [requestIdentity!, confirmationIdentity!],
   );
 
-  if (intent.proof !== undefined) {
+  if (proof !== undefined) {
     createRelationshipMutator(document, {
       type: 'relationship',
-      id: `relation.${intent.confirmation.id}-uses-${intent.proof.id}`,
+      id: `relation.${pair.confirmation.key}-uses-${proof.key}`,
       kind: 'references',
-      sourceRef: intent.confirmation.id,
-      targetRef: intent.proof.id,
+      sourceRef: pair.confirmation.id,
+      targetRef: proof.id,
       label: '确认引用履约证明',
       sourceCardinality: { min: 1, max: 1 },
       targetCardinality: { min: 1, max: 1 },
@@ -287,9 +299,9 @@ export const introduceFulfillmentPairMutator = (
 
   return {
     createdIds: [
-      ...(intent.proof === undefined ? [] : [intent.proof.id]),
-      intent.request.id,
-      intent.confirmation.id,
+      ...(proof === undefined ? [] : [proof.id]),
+      pair.request.id,
+      pair.confirmation.id,
     ],
   };
 };
@@ -335,20 +347,24 @@ export const roleifyConfirmationMutator = (
     if (role) return { mode: 'reuse', ref: role.id };
     return {
       mode: 'create',
-      id: uniqueId('role', provider.id, modelIds(document)),
+      key: uniqueEntityKey('role', provider.key, modelEntityKeys(document)),
       name: provider.name,
       label: provider.label,
     };
   };
   const socket = intent.socket.mode === 'auto' ? autoSocket() : intent.socket;
-  const socketId = socket.mode === 'create' ? socket.id : socket.ref;
+  const identity =
+    socket.mode === 'create'
+      ? allocateEntityIdentities(document, [socket.key])[0]!
+      : undefined;
+  const socketId = socket.mode === 'reuse' ? socket.ref : identity!.id;
   const createdIds: string[] = [];
   if (socket.mode === 'create') {
     createEntityMutator(document, {
       type: 'entity',
       category: 'role',
       kind: 'evidence',
-      id: socket.id,
+      ...identity!,
       name: socket.name,
       label: socket.label,
       contextRef: target.contextRef,
@@ -381,7 +397,7 @@ export const roleifyConfirmationMutator = (
       return;
     const edge = createRelationshipMutator(document, {
       type: 'relationship',
-      id: `relation.${sourceRef}-${kind === 'references' ? 'uses' : 'plays'}-${socketId}`,
+      id: `relation.${requireEntity(document, sourceRef).key}-${kind === 'references' ? 'uses' : 'plays'}-${requireEntity(document, socketId).key}`,
       kind,
       sourceRef,
       targetRef: socketId,

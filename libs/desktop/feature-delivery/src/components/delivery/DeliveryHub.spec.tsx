@@ -30,10 +30,10 @@ const analysis = {
     ...base.preview,
     services: [
       {
-        id: 'service.trade',
+        id: 'c66639b0-cd9a-51de-a4e8-26e22a069374',
         name: '采购服务',
         kind: 'fulfillment',
-        contextRef: 'context.trade',
+        contextRef: '5dd237a9-522f-5abd-aa26-5faf5610fba9',
         notes: '采购履约边界',
         supplies: [],
         consumes: [],
@@ -117,9 +117,9 @@ describe('DeliveryHub', () => {
       screen.getByRole('button', { name: /提交房屋装修报价/ }),
     ).toHaveTextContent('锚定 · 房屋');
     fireEvent.click(screen.getByText('3 条接口'));
-    expect(
-      screen.getByRole('button', { name: /建档房屋/ }),
-    ).toHaveTextContent('建档');
+    expect(screen.getByRole('button', { name: /建档房屋/ })).toHaveTextContent(
+      '建档',
+    );
     const route = screen.getByRole('button', {
       name: /GET \/houses\/\{houseId\}/,
     });
@@ -283,7 +283,7 @@ describe('DeliveryHub', () => {
       blocked: 1,
       contexts: [
         {
-          contextId: 'context.arbitration',
+          contextId: 'd70b315b-9ff9-589f-ad0c-ec71e93d3215',
           status: 'blocked',
           issues: ['规则未闭环'],
         },

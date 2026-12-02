@@ -17,8 +17,11 @@ const review = (overrides: Partial<PatchReview> = {}): PatchReview => ({
       operator: 'record_breach_outcome',
       source: 'agent',
       rationale: '补齐退款履约现场',
-      affectedIds: ['request.refund', 'request.payment'],
-      createdIds: ['request.refund'],
+      affectedIds: [
+        'f9f41bf8-f86a-5593-aeac-d8c16650fff5',
+        '186b3e07-8be8-5cea-ad93-f899c416d066',
+      ],
+      createdIds: ['f9f41bf8-f86a-5593-aeac-d8c16650fff5'],
       patches: [],
       inversePatches: [],
     },
@@ -30,13 +33,16 @@ const review = (overrides: Partial<PatchReview> = {}): PatchReview => ({
     removedCount: 0,
     keyDataChangedCount: 0,
   },
-  addedIds: ['request.refund'],
+  addedIds: ['f9f41bf8-f86a-5593-aeac-d8c16650fff5'],
   removedIds: [],
-  modifiedIds: ['request.payment'],
+  modifiedIds: ['186b3e07-8be8-5cea-ad93-f899c416d066'],
   addedEdgeIds: [],
   removedEdgeIds: [],
   modifiedEdgeIds: [],
-  changedNodeIds: ['request.refund', 'request.payment'],
+  changedNodeIds: [
+    'f9f41bf8-f86a-5593-aeac-d8c16650fff5',
+    '186b3e07-8be8-5cea-ad93-f899c416d066',
+  ],
   labels: new Map(),
   removedLocations: new Map(),
   overlay: {
@@ -65,7 +71,9 @@ describe('InlinePatchCard', () => {
           ],
           addedEdgeIds: ['edge.fulfillment'],
           removedEdgeIds: ['edge.old'],
-          removedLocations: new Map([['edge.old', 'context.procurement']]),
+          removedLocations: new Map([
+            ['edge.old', 'e0d0675e-06b3-5915-af89-0107287723fe'],
+          ]),
         })}
         onAccept={vi.fn()}
         onRevert={vi.fn()}
@@ -91,7 +99,9 @@ describe('InlinePatchCard', () => {
     fireEvent.click(
       screen.getByRole('button', { name: '定位已删除关系 edge.old 的原位置' }),
     );
-    expect(onFocusEntity).toHaveBeenCalledWith('context.procurement');
+    expect(onFocusEntity).toHaveBeenCalledWith(
+      'e0d0675e-06b3-5915-af89-0107287723fe',
+    );
   });
 
   it('states the rationale and how many objects moved', () => {
@@ -164,14 +174,19 @@ describe('InlinePatchCard', () => {
       screen.getByRole('button', { name: '定位修改对象 request.payment' }),
     );
 
-    expect(onFocusEntity).toHaveBeenCalledWith('request.payment');
+    expect(onFocusEntity).toHaveBeenCalledWith(
+      '186b3e07-8be8-5cea-ad93-f899c416d066',
+    );
   });
 
   it('does not offer to locate an object it just removed', () => {
     render(
       <InlinePatchCard
         devMode
-        review={review({ removedIds: ['party.auditor'], addedIds: [] })}
+        review={review({
+          removedIds: ['0ae78c96-d610-5aa6-ae5c-c8c617c77701'],
+          addedIds: [],
+        })}
         onAccept={() => undefined}
         onRevert={() => undefined}
         onFocusEntity={() => undefined}

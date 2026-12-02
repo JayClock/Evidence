@@ -48,7 +48,10 @@ describe('atomic model operator registry', () => {
 
   it('validates command input, runs guards and materializes a reversible RFC 6902 transaction', () => {
     const document = createProcurementModel();
-    const input = { entityId: 'request.payment', field: 'label' } as const;
+    const input = {
+      entityId: '186b3e07-8be8-5cea-ad93-f899c416d066',
+      field: 'label',
+    } as const;
     const execute = (value: string, entityId: string = input.entityId) =>
       executeOperator(
         document,
@@ -65,7 +68,7 @@ describe('atomic model operator registry', () => {
     const result = execute('  请付款  ');
     expect(result).toMatchObject({
       operator: 'rename_entity',
-      affectedIds: ['request.payment'],
+      affectedIds: ['186b3e07-8be8-5cea-ad93-f899c416d066'],
       createdIds: [],
     });
     expect(result.patches).toEqual([
@@ -90,8 +93,9 @@ describe('atomic model operator registry', () => {
         type: 'entity',
         category: 'role',
         kind: 'context',
-        id: 'role.transport',
-        contextRef: 'context.procurement',
+        id: '61f19fc7-93fd-5f3f-a798-970e803cfc60',
+        key: 'role.transport',
+        contextRef: 'e0d0675e-06b3-5915-af89-0107287723fe',
         name: 'Transport',
         label: '运输',
       },
@@ -99,14 +103,15 @@ describe('atomic model operator registry', () => {
         type: 'entity',
         category: 'participant',
         kind: 'party',
-        id: 'context.role-transport.party-a',
+        id: '29e1e428-6f27-528b-aae3-1a265da04a74',
+        key: 'context.role-transport.party-a',
         name: 'Existing object',
         label: '既有对象',
       },
     );
     const command = {
       operator: 'expand_context_role',
-      input: { contextRoleId: 'role.transport' },
+      input: { contextRoleId: '61f19fc7-93fd-5f3f-a798-970e803cfc60' },
     } as const;
     const first = executeOperator(document, command, { source: 'ui' });
     const second = executeOperator(document, command, { source: 'agent' });

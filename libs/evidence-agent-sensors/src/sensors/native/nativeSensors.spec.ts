@@ -41,7 +41,7 @@ describe('runNativeFmCheck', () => {
   it('matches the pinned report for the golden fixture', async () => {
     const sources = await loadModelSources(golden);
     const { report } = await runNativeFmCheck(sources, {
-      scopeRefs: ['context.content-subscription'],
+      scopeRefs: ['96f16a76-8ee3-583d-a94a-b482dd97066e'],
     });
 
     expect(report).toMatchObject({
@@ -79,27 +79,27 @@ describe('runNativeKeyDataAudit', () => {
       },
       needsDecision: [
         {
-          contextRef: 'context.content-subscription',
+          contextRef: '96f16a76-8ee3-583d-a94a-b482dd97066e',
           meaning: '订阅期内的访问时段截止时间',
-          path: 'request.content-access#expired_at',
+          path: 'f45d9ede-da69-50d9-82be-d21d4b6e70e7#expired_at',
           valueType: 'timestamp',
         },
       ],
       derived: [
         {
-          path: 'request.content-payment#currency',
+          path: 'b86e524f-0b1c-5b11-869f-565831880bf2#currency',
           ruleRef: 'rule.payment-request-currency',
-          sources: ['contract.content-subscription#currency'],
+          sources: ['684e5969-7fb9-5fed-8a33-9ce5a354c6f9#currency'],
         },
         {
-          path: 'request.content-payment#expired_at',
+          path: 'b86e524f-0b1c-5b11-869f-565831880bf2#expired_at',
           ruleRef: 'rule.payment-deadline',
-          sources: ['request.content-payment#started_at'],
+          sources: ['b86e524f-0b1c-5b11-869f-565831880bf2#started_at'],
         },
         {
-          path: 'request.content-payment#requested_minor_units',
+          path: 'b86e524f-0b1c-5b11-869f-565831880bf2#requested_minor_units',
           ruleRef: 'rule.payment-request-amount',
-          sources: ['contract.content-subscription#price_minor_units'],
+          sources: ['684e5969-7fb9-5fed-8a33-9ce5a354c6f9#price_minor_units'],
         },
       ],
       note: 'needsDecision 是待决清单，不是错误：每项须给出提供方结论（合同参数、前序凭证属性或请求形成事实），或补派生规则。',
@@ -108,7 +108,7 @@ describe('runNativeKeyDataAudit', () => {
 });
 
 describe('checkNativeStageGate', () => {
-  const scopes = ['context.content-subscription'];
+  const scopes = ['96f16a76-8ee3-583d-a94a-b482dd97066e'];
 
   it('opens for a checked scope the saved report covers', async () => {
     const sources = await loadModelSources(golden);
@@ -177,7 +177,7 @@ describe('runNativeSensors', () => {
   it('folds every native report into one verdict', async () => {
     const outcome = await runNativeSensors({
       modelRoot: golden,
-      scopeRefs: ['context.content-subscription'],
+      scopeRefs: ['96f16a76-8ee3-583d-a94a-b482dd97066e'],
     });
 
     expect(outcome.report.passed).toBe(true);

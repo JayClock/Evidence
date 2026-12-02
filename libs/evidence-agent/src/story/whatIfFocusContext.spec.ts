@@ -15,7 +15,7 @@ const focus = {
   flowId: 'payment',
   storyId: 'payment',
   stepId: 'request',
-  entityId: 'request.payment',
+  entityId: '186b3e07-8be8-5cea-ad93-f899c416d066',
 };
 
 function fixture() {
@@ -35,28 +35,31 @@ describe('What-If focus context', () => {
           type: 'entity',
           category: 'context',
           kind: 'pre_contract',
-          id: 'context.sourcing',
+          id: 'cf6547c6-f88b-5758-ae52-96ef96eaccc6',
+          key: 'context.sourcing',
           name: 'Sourcing',
           label: '询报价',
-          parentContextRef: 'context.procurement',
+          parentContextRef: 'e0d0675e-06b3-5915-af89-0107287723fe',
         },
         {
           type: 'entity',
           category: 'role',
           kind: 'party',
-          id: 'role.inquirer',
+          id: '2a8d52bd-3a76-5cfc-add2-03ddf66ada86',
+          key: 'role.inquirer',
           name: 'Inquirer',
           label: '询价方',
-          contextRef: 'context.sourcing',
+          contextRef: 'cf6547c6-f88b-5758-ae52-96ef96eaccc6',
         },
         {
           type: 'entity',
           category: 'role',
           kind: 'party',
-          id: 'role.observer',
+          id: 'ac028bd8-9ce4-5925-a8c2-1651da0f3e8b',
+          key: 'role.observer',
           name: 'Observer',
           label: '见证方',
-          contextRef: 'context.procurement',
+          contextRef: 'e0d0675e-06b3-5915-af89-0107287723fe',
         },
       );
       const graph = createDomainGraph(document);
@@ -96,8 +99,8 @@ describe('What-If focus context', () => {
           rightHolder: '卖方',
           obligor: '买方',
           availableRoles: [
-            { id: 'role.buyer', label: '买方' },
-            { id: 'role.seller', label: '卖方' },
+            { id: '60db6e9d-fb72-5844-a565-ecfdfeabe61b', label: '买方' },
+            { id: '49cf3b57-b5d5-5982-a5a6-dda759fc3da4', label: '卖方' },
           ],
         },
       });
@@ -110,7 +113,9 @@ describe('What-If focus context', () => {
     const rule = model.rules[0]!;
     const acceptanceId = 'confirmation.acceptance';
     model.entities.push({
-      ...model.entities.find(({ id }) => id === 'confirmation.payment')!,
+      ...model.entities.find(
+        ({ id }) => id === '462c8452-5d3d-53b2-a9a6-e4450c3c83f1',
+      )!,
       id: acceptanceId,
     });
     rule.bindings.acceptance = { ref: acceptanceId };
@@ -141,7 +146,7 @@ describe('What-If focus context', () => {
         valueType: 'int',
         source: {
           kind: 'contract-term',
-          entityRef: 'contract.procurement',
+          entityRef: 'bec92c11-2455-5e8f-a8c0-07e6e3759259',
           attribute: 'quantity',
         },
       });
@@ -185,7 +190,7 @@ describe('What-If focus context', () => {
   it.each([
     [{ flowId: 'gone' }, '业务流'],
     [{ stepId: 'confirm' }, '履约请求'],
-    [{ entityId: 'contract.procurement' }, '履约请求'],
+    [{ entityId: 'bec92c11-2455-5e8f-a8c0-07e6e3759259' }, '履约请求'],
     [{ targetedRuleId: 'rule.foreign' }, '目标规则'],
     [
       { triggerKind: 'late_confirmation' as const, triggerSummary: '过期情境' },

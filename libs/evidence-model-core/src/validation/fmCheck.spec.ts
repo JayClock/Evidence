@@ -74,12 +74,13 @@ describe('buildFmCheckReport', () => {
 
     model.entities.push({
       type: 'entity',
-      id: 'role.pricing',
+      id: 'ac90415c-97ba-5cad-a166-e371c4a0d3c4',
+      key: 'role.pricing',
       category: 'role',
       kind: 'domain',
       name: 'Discount Calculation',
       label: '折扣算法',
-      contextRef: 'context.content-subscription',
+      contextRef: '0491fad7-3412-5f55-a158-8d04feada51b',
     });
 
     const { report } = buildFmCheckReport({ model });
@@ -88,14 +89,14 @@ describe('buildFmCheckReport', () => {
     expect(report.advisories).toEqual([
       expect.objectContaining({
         code: 'ROLE_DOMAIN_NAME_NOT_ANTHROPOMORPHIC',
-        entityId: 'role.pricing',
+        entityId: 'ac90415c-97ba-5cad-a166-e371c4a0d3c4',
       }),
     ]);
   });
 
   it('reports scope completeness against the pinned digest and summary', async () => {
     const { report } = await check('valid-traceable-subscription', {
-      scopeRefs: ['context.content-subscription'],
+      scopeRefs: ['0491fad7-3412-5f55-a158-8d04feada51b'],
     });
 
     // Pinned values for `--scope context.content-subscription`: the digest and
@@ -104,8 +105,11 @@ describe('buildFmCheckReport', () => {
       valid: true,
       consistent: true,
       complete: true,
-      scopeRefs: ['context.content-subscription'],
-      contextRefs: ['context.cms', 'context.content-subscription'],
+      scopeRefs: ['0491fad7-3412-5f55-a158-8d04feada51b'],
+      contextRefs: [
+        'c9b10ed5-47eb-5045-bdf7-2c93e0a08f48',
+        '0491fad7-3412-5f55-a158-8d04feada51b',
+      ],
       gaps: [],
       testExampleCount: 0,
       errors: [],
@@ -122,13 +126,14 @@ describe('buildFmCheckReport', () => {
       type: 'entity',
       category: 'context',
       kind: 'contract',
-      id: 'context.other',
+      id: '11dbb0c9-49b5-5d7f-a78b-1d32cdd0fbe5',
+      key: 'context.other',
       name: 'Independent Agreement',
       label: '独立合同',
     });
     const { report } = buildFmCheckReport({
       model,
-      scopeRefs: ['context.content-subscription'],
+      scopeRefs: ['0491fad7-3412-5f55-a158-8d04feada51b'],
     });
     expect(report).toMatchObject({
       checkVersion: 6,
@@ -140,16 +145,19 @@ describe('buildFmCheckReport', () => {
       advisories: [
         {
           code: 'CONTRACT_CONTEXT_ISOLATED',
-          entityId: 'context.content-subscription',
+          entityId: '0491fad7-3412-5f55-a158-8d04feada51b',
         },
-        { code: 'CONTRACT_CONTEXT_ISOLATED', entityId: 'context.other' },
+        {
+          code: 'CONTRACT_CONTEXT_ISOLATED',
+          entityId: '11dbb0c9-49b5-5d7f-a78b-1d32cdd0fbe5',
+        },
       ],
     });
   });
 
   it('marks the conclusion stale when the sources change during the check', async () => {
     const { report } = await check('valid-traceable-subscription', {
-      scopeRefs: ['context.content-subscription'],
+      scopeRefs: ['0491fad7-3412-5f55-a158-8d04feada51b'],
       currentDigest: () => 'sha256:changed',
     });
 
@@ -162,7 +170,7 @@ describe('buildFmCheckReport', () => {
 
   it('refuses a scope that is not an independent Context', async () => {
     const { report } = await check('valid-traceable-subscription', {
-      scopeRefs: ['request.content-payment'],
+      scopeRefs: ['e876e26e-25ef-5088-93cf-2723526560f9'],
     });
 
     expect(report.valid).toBe(false);
@@ -216,10 +224,11 @@ describe('analyzeTraceability', () => {
     expect(errors).toEqual([]);
     const paths = document.nodes.map((node) => node.path);
 
-    expect(paths).toContain('request.content-payment#expired_at');
+    expect(paths).toContain('e876e26e-25ef-5088-93cf-2723526560f9#expired_at');
     expect(
       document.nodes.find(
-        (node) => node.path === 'request.content-payment#expired_at',
+        (node) =>
+          node.path === 'e876e26e-25ef-5088-93cf-2723526560f9#expired_at',
       ),
     ).toMatchObject({
       origin: 'derived',
@@ -228,8 +237,8 @@ describe('analyzeTraceability', () => {
     expect(document.edges).toEqual(
       expect.arrayContaining([
         {
-          source: 'contract.content-subscription#price_minor_units',
-          target: 'request.content-payment#requested_minor_units',
+          source: 'd2b05d89-6262-5d0b-8be7-a9e61cf6600b#price_minor_units',
+          target: 'e876e26e-25ef-5088-93cf-2723526560f9#requested_minor_units',
           ruleRef: 'rule.payment-request-amount',
         },
       ]),

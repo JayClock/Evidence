@@ -4,11 +4,11 @@ import { downloadLedgerCsv, serializeLedgerCsv } from './domainLedgerCsv';
 import type { LedgerEntityRow } from './entityLedgerProjection';
 
 const row: LedgerEntityRow = {
-  id: 'evidence.contract',
+  id: '35f8cb1d-50ea-5a11-a3d0-20b967bfd12a',
   name: 'Procurement Agreement',
   label: '采购, "协议"\n第二行',
   category: 'evidence',
-  contextId: 'context.procurement',
+  contextId: 'e0d0675e-06b3-5915-af89-0107287723fe',
   contextLabel: '采购',
   fieldCount: 2,
   derivedCount: 0,

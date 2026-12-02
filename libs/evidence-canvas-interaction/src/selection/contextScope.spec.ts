@@ -16,15 +16,26 @@ const { layout } = createFixtureModel();
 describe('computeContextScope', () => {
   it('includes descendants and one-hop neighbours without mutating the layout', () => {
     const before = JSON.stringify(toSerializableLayout(layout));
-    const scope = computeContextScope(layout, 'context.product-procurement')!;
+    const scope = computeContextScope(
+      layout,
+      'b42f9151-623d-5450-b4a0-8d9713d923bf',
+    )!;
     expect([...scope.subtreeContextIds].sort()).toEqual([
-      'context.product-procurement',
-      'context.product-sourcing',
+      'b42f9151-623d-5450-b4a0-8d9713d923bf',
+      '35c9520e-e827-5d80-9f42-d2a4e1ad217f',
     ]);
-    expect(scope.nodeIds.has('participant.buyer')).toBe(true);
-    expect(scope.nodeIds.has('participant.product')).toBe(true);
-    expect(scope.nodeIds.has('thing.inventory')).toBe(false);
-    expect(scope.contextIds.has('context.product-catalog')).toBe(true);
+    expect(scope.nodeIds.has('bab41fd4-d764-53a0-a8a0-5c0daca7879c')).toBe(
+      true,
+    );
+    expect(scope.nodeIds.has('d1c8d619-49b7-5bbf-ab3e-c51a2d6f9182')).toBe(
+      true,
+    );
+    expect(scope.nodeIds.has('5afa0590-beb3-53e9-a423-4578e2f61936')).toBe(
+      false,
+    );
+    expect(scope.contextIds.has('f1ce3090-1166-55d6-ab37-36bcecda11bd')).toBe(
+      true,
+    );
     expect(scope.edgeIds.has('relation.request-references-product')).toBe(true);
     for (const id of scope.nodeIds)
       expect(
@@ -33,11 +44,16 @@ describe('computeContextScope', () => {
     expect(JSON.stringify(toSerializableLayout(layout))).toBe(before);
   });
   it('does not pull a parent Context’s objects into a child scope', () => {
-    const scope = computeContextScope(layout, 'context.product-sourcing')!;
-    expect(scope.contextIds.has('context.product-procurement')).toBe(true);
-    expect(scope.subtreeContextIds.has('context.product-procurement')).toBe(
-      false,
+    const scope = computeContextScope(
+      layout,
+      '35c9520e-e827-5d80-9f42-d2a4e1ad217f',
+    )!;
+    expect(scope.contextIds.has('b42f9151-623d-5450-b4a0-8d9713d923bf')).toBe(
+      true,
     );
+    expect(
+      scope.subtreeContextIds.has('b42f9151-623d-5450-b4a0-8d9713d923bf'),
+    ).toBe(false);
     expect(scope.nodeIds.has('evidence.procurement-contract')).toBe(false);
   });
   it('includes responsibility-only neighbours without inventing edges', () => {
@@ -46,12 +62,14 @@ describe('computeContextScope', () => {
       (entity) => entity.id === 'evidence.rfp',
     )!;
     if (inquiry.category === 'evidence')
-      inquiry.responsibleRoleRef = 'role.buyer';
+      inquiry.responsibleRoleRef = '9e7cfa2e-e7ed-5fc0-8b6a-750c12ec6634';
     const scope = computeContextScope(
       computeFulfillmentLayout(createDomainGraph(document)),
-      'context.product-sourcing',
+      '35c9520e-e827-5d80-9f42-d2a4e1ad217f',
     )!;
-    expect(scope.nodeIds.has('role.buyer')).toBe(true);
+    expect(scope.nodeIds.has('9e7cfa2e-e7ed-5fc0-8b6a-750c12ec6634')).toBe(
+      true,
+    );
     expect(scope.edgeIds.size).toBe(0);
   });
   it('excludes unrelated edges between neighbours', () => {
@@ -60,24 +78,28 @@ describe('computeContextScope', () => {
       type: 'relationship',
       kind: 'references',
       id: 'relation.check-inventory',
-      sourceRef: 'evidence.delivery-request',
-      targetRef: 'thing.inventory',
+      sourceRef: '6ac6863c-9d02-5af7-a463-9c4021c495f4',
+      targetRef: '5afa0590-beb3-53e9-a423-4578e2f61936',
       label: '核对库存',
     });
     document.relationships.push({
       type: 'relationship',
       id: 'unrelated',
       kind: 'references',
-      sourceRef: 'thing.inventory',
-      targetRef: 'participant.product',
+      sourceRef: '5afa0590-beb3-53e9-a423-4578e2f61936',
+      targetRef: 'd1c8d619-49b7-5bbf-ab3e-c51a2d6f9182',
       label: '外部关系',
     });
     const scope = computeContextScope(
       computeFulfillmentLayout(createDomainGraph(document)),
-      'context.product-procurement',
+      'b42f9151-623d-5450-b4a0-8d9713d923bf',
     )!;
-    expect(scope.nodeIds.has('thing.inventory')).toBe(true);
-    expect(scope.nodeIds.has('participant.product')).toBe(true);
+    expect(scope.nodeIds.has('5afa0590-beb3-53e9-a423-4578e2f61936')).toBe(
+      true,
+    );
+    expect(scope.nodeIds.has('d1c8d619-49b7-5bbf-ab3e-c51a2d6f9182')).toBe(
+      true,
+    );
     expect(scope.edgeIds.has('unrelated')).toBe(false);
   });
   it('returns null for cleared, missing and non-Context ids', () => {

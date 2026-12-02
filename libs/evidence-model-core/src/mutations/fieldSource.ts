@@ -103,7 +103,7 @@ export function bindKeyDataSourceMutator(
       updateRuleMutator(draft, rule.id, { expression: decision.expression });
     else
       bindRule({
-        id: uniqueId(`rule.${evidenceRef}`, attribute, modelIds(draft)),
+        id: uniqueId(`rule.${evidence.key}`, attribute, modelIds(draft)),
         label: `${field.label}计算`,
         description: field.meaning,
         expression: decision.expression,

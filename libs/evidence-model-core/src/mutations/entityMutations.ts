@@ -1,15 +1,20 @@
 import {
+  EntityKeySchema,
   isAttributeSourceReference,
+  type EntityId,
+  type EntityKey,
   type ContextEntityAST,
   type DomainModelDocument,
   type EntityAST,
   type EvidenceEntityAST,
 } from '@evidence-poc/evidence-schema';
 
+import { uniqueId } from '@evidence-poc/evidence-ingestion';
 import { assertEntityEdits } from './entityEdits.js';
 import {
   assertEntityInsertable,
   fail,
+  modelIds,
   requireContext,
   requireEntity,
 } from './guards.js';
@@ -24,6 +29,45 @@ export const assignFields = <T extends object>(
     if (value === undefined) delete target[key];
     else target[key] = value;
   }
+};
+
+export interface EntityIdentity {
+  readonly id: EntityId;
+  readonly key: EntityKey;
+}
+
+export const modelEntityKeys = (
+  document: DomainModelDocument,
+): Set<EntityKey> => new Set(document.entities.map(({ key }) => key));
+
+export const uniqueEntityKey = (
+  prefix: string,
+  businessName: string,
+  taken: Set<EntityKey>,
+): EntityKey => uniqueId(prefix, businessName, taken);
+
+/** Reserve the entire batch before any relationships or references are built. */
+export const allocateEntityIdentities = (
+  document: DomainModelDocument,
+  requestedKeys: readonly EntityKey[],
+): EntityIdentity[] => {
+  const keys = modelEntityKeys(document);
+  const ids = modelIds(document);
+  return requestedKeys.map((requestedKey) => {
+    const key = EntityKeySchema.parse(requestedKey);
+    if (keys.has(key))
+      fail('key.duplicate', `entity key '${key}' is already used.`);
+    keys.add(key);
+    // A collision never makes an existing identity available for reuse.
+    for (let attempt = 0; attempt < 16; attempt++) {
+      const id = globalThis.crypto.randomUUID();
+      if (!ids.has(id)) {
+        ids.add(id);
+        return { id, key };
+      }
+    }
+    return fail('id.duplicate', 'Could not allocate a fresh entity ID.');
+  });
 };
 
 export const createEntityMutator = (
@@ -82,10 +126,15 @@ export const updateEntityMutator = (
   patch: Readonly<Partial<EntityAST>>,
 ): EntityAST => {
   const entity = requireEntity(draft, entityId);
-  if ('id' in patch || 'category' in patch || 'type' in patch) {
+  if (
+    'id' in patch ||
+    'key' in patch ||
+    'category' in patch ||
+    'type' in patch
+  ) {
     fail(
       'entity.immutableField',
-      'id, type and category are immutable once the object is saved.',
+      'id, key, type and category are immutable once the object is saved.',
     );
   }
   if (STRUCTURAL_ENTITY_FIELDS.some((field) => Object.hasOwn(patch, field))) {

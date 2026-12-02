@@ -1,4 +1,6 @@
 import {
+  EntityIdSchema,
+  EntityKeySchema,
   type AttributeAST,
   type ContextEntityAST,
   type DomainModelDocument,
@@ -172,8 +174,12 @@ export const assertEntityInsertable = (
   document: DomainModelDocument,
   entity: EntityAST,
 ): void => {
-  assertId(entity.id);
+  if (!EntityIdSchema.safeParse(entity.id).success)
+    fail('id.invalid', `'${entity.id}' must be a lowercase UUID.`);
+  EntityKeySchema.parse(entity.key);
   assertUniqueId(document, entity.id);
+  if (document.entities.some(({ key }) => key === entity.key))
+    fail('key.duplicate', `entity key '${entity.key}' is already used.`);
   assertEntityPlacement(document, entity);
 };
 

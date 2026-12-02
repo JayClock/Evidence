@@ -35,8 +35,8 @@ const createClient = (
     },
     selection: {
       kind: 'entities' as const,
-      primaryId: 'evidence.request',
-      nodeIds: ['evidence.request'],
+      primaryId: '9f790b4d-f91f-59f1-afa0-5408679f49dd',
+      nodeIds: ['9f790b4d-f91f-59f1-afa0-5408679f49dd'],
       attributeName: null,
     },
     sensorsSummary: {
@@ -51,7 +51,7 @@ const createClient = (
     document: {
       manifest: {
         type: 'fm_model' as const,
-        schemaVersion: '8.0' as const,
+        schemaVersion: '9.0' as const,
         id: 'product-procurement',
         name: '商品采购（Product Procurement）',
         version: '1.0.0',
@@ -66,8 +66,8 @@ const createClient = (
     summary: { contracts: 1, fulfillments: 1, entities: 0, rules: 0 },
   })),
   getSelectedEntity: vi.fn(async () => ({
-    entity: { id: 'evidence.request' },
-    context: { id: 'context.procurement' },
+    entity: { id: '9f790b4d-f91f-59f1-afa0-5408679f49dd' },
+    context: { id: 'e0d0675e-06b3-5915-af89-0107287723fe' },
     incomingRelations: [],
     outgoingRelations: [],
     derivationRules: [],
@@ -82,7 +82,7 @@ const createClient = (
     note: 'needsDecision 是待决清单。',
   })),
   getScreenshot: vi.fn(async () => ({
-    nodeId: 'evidence.request',
+    nodeId: '9f790b4d-f91f-59f1-afa0-5408679f49dd',
     width: 320,
     height: 120,
     mimeType: 'image/png' as const,
@@ -93,6 +93,7 @@ const createClient = (
       success: true,
       appliedCommands: [patch.operator],
       createdIds: [],
+      createdEntities: [],
       revision: 8,
       undoable: true,
       diagnostics: [],
@@ -109,15 +110,15 @@ const createClient = (
     modelVersion: '1.0.0',
     services: [
       {
-        id: 'service.procurement',
+        id: 'b9f55ac3-a99f-5094-adb1-c06d8b3ffc2b',
         name: '采购',
         kind: 'fulfillment' as const,
-        contextRef: 'context.procurement',
+        contextRef: 'e0d0675e-06b3-5915-af89-0107287723fe',
         supplies: [],
         consumes: [],
         routeCount: 1,
         routePrefixes: ['/product-procurements'],
-        routes: ['route.sign.contract.product-procurement'],
+        routes: ['route.sign.25cc1ca8-aa76-5b05-9b4f-cc85b10747f4'],
       },
     ],
     links: [],
@@ -142,10 +143,10 @@ describe('shared Zod input contracts', () => {
     if (tool === undefined) throw new Error('expected pair tool');
     expect(tool.inputSchema).toBe(SplitEvidenceToPairInputSchema);
     const valid = {
-      evidenceRef: 'evidence.refund',
+      evidenceRef: '367801a6-62a9-50b5-a9f7-104ef020d9b7',
       request: {
         mode: 'create',
-        id: 'request.refund',
+        key: 'request.refund',
         name: 'Refund',
         label: '退款申请',
       },
@@ -192,51 +193,58 @@ const momentTime = (name: string) => ({
 const procurementDocument = (): DomainModelDocument => ({
   manifest: {
     type: 'fm_model',
-    schemaVersion: '8.0',
+    schemaVersion: '9.0',
     id: 'product-procurement',
     name: '商品采购（Product Procurement）',
     version: '1.0.0',
     ruleLanguage: 'CEL',
-    entryContextRefs: ['context.procurement'],
+    entryContextRefs: ['e0d0675e-06b3-5915-af89-0107287723fe'],
   },
   entities: [
     {
       type: 'entity',
-      id: 'context.procurement',
+      id: 'e0d0675e-06b3-5915-af89-0107287723fe',
+      key: 'context.procurement',
       category: 'context',
       kind: 'contract',
       name: 'Product Procurement',
       label: '商品采购',
-      rootRefs: ['contract.procurement'],
+      rootRefs: ['bec92c11-2455-5e8f-a8c0-07e6e3759259'],
     },
     {
       type: 'entity',
-      id: 'contract.procurement',
+      id: 'bec92c11-2455-5e8f-a8c0-07e6e3759259',
+      key: 'contract.procurement',
       category: 'evidence',
       kind: 'contract',
       name: 'Procurement Contract',
       label: '采购合同',
-      contextRef: 'context.procurement',
-      roleRefs: ['role.buyer', 'role.seller'],
+      contextRef: 'e0d0675e-06b3-5915-af89-0107287723fe',
+      roleRefs: [
+        '60db6e9d-fb72-5844-a565-ecfdfeabe61b',
+        '49cf3b57-b5d5-5982-a5a6-dda759fc3da4',
+      ],
       attributes: [momentTime('signed_at')],
     },
     {
       type: 'entity',
-      id: 'role.buyer',
+      id: '60db6e9d-fb72-5844-a565-ecfdfeabe61b',
+      key: 'role.buyer',
       category: 'role',
       kind: 'party',
       name: 'Buyer',
       label: '买方',
-      contextRef: 'context.procurement',
+      contextRef: 'e0d0675e-06b3-5915-af89-0107287723fe',
     },
     {
       type: 'entity',
-      id: 'role.seller',
+      id: '49cf3b57-b5d5-5982-a5a6-dda759fc3da4',
+      key: 'role.seller',
       category: 'role',
       kind: 'party',
       name: 'Seller',
       label: '卖方',
-      contextRef: 'context.procurement',
+      contextRef: 'e0d0675e-06b3-5915-af89-0107287723fe',
     },
   ],
   relationships: [],
@@ -265,29 +273,32 @@ describe('createEvidenceTools', () => {
         type: 'entity',
         category: 'context',
         kind: 'pre_contract',
-        id: 'context.sourcing',
+        id: 'cf6547c6-f88b-5758-ae52-96ef96eaccc6',
+        key: 'context.sourcing',
         name: 'Sourcing',
         label: '询报价',
-        parentContextRef: 'context.procurement',
+        parentContextRef: 'e0d0675e-06b3-5915-af89-0107287723fe',
       },
       {
         type: 'entity',
         category: 'role',
         kind: 'party',
-        id: 'role.inquirer',
+        id: '2a8d52bd-3a76-5cfc-add2-03ddf66ada86',
+        key: 'role.inquirer',
         name: 'Inquirer',
         label: '询价方',
-        contextRef: 'context.sourcing',
+        contextRef: 'cf6547c6-f88b-5758-ae52-96ef96eaccc6',
       },
       {
         type: 'entity',
         category: 'evidence',
         kind: 'rfp',
-        id: 'rfp.product',
+        id: 'ce4af3b3-730e-5a01-a94d-21bb82fe405c',
+        key: 'rfp.product',
         name: 'Inquiry',
         label: '询价',
-        contextRef: 'context.sourcing',
-        responsibleRoleRef: 'role.inquirer',
+        contextRef: 'cf6547c6-f88b-5758-ae52-96ef96eaccc6',
+        responsibleRoleRef: '2a8d52bd-3a76-5cfc-add2-03ddf66ada86',
       },
     );
     document.relationships.push({
@@ -295,22 +306,30 @@ describe('createEvidenceTools', () => {
       kind: 'plays_role',
       id: 'relation.plays-inquirer',
       label: '扮演询价方',
-      sourceRef: 'party.buyer-agent',
-      targetRef: 'role.inquirer',
+      sourceRef: 'c24c6de2-36a0-59cd-9dc1-a4871d5c3eec',
+      targetRef: '2a8d52bd-3a76-5cfc-add2-03ddf66ada86',
     });
     const focus = (ref: string) =>
       canvasFocus(document, { kind: 'none' }, { nodeRefs: [ref] }).value;
 
-    expect(focus('rfp.product')).toMatchObject({
+    expect(focus('ce4af3b3-730e-5a01-a94d-21bb82fe405c')).toMatchObject({
       flowReadiness: {
         contract: null,
         parties: [
-          { id: 'role.inquirer', participantRefs: ['party.buyer-agent'] },
+          {
+            id: '2a8d52bd-3a76-5cfc-add2-03ddf66ada86',
+            participantRefs: ['c24c6de2-36a0-59cd-9dc1-a4871d5c3eec'],
+          },
         ],
       },
     });
-    expect(focus('contract.procurement')).toMatchObject({
-      flowReadiness: { parties: [{ id: 'role.buyer' }, { id: 'role.seller' }] },
+    expect(focus('bec92c11-2455-5e8f-a8c0-07e6e3759259')).toMatchObject({
+      flowReadiness: {
+        parties: [
+          { id: '60db6e9d-fb72-5844-a565-ecfdfeabe61b' },
+          { id: '49cf3b57-b5d5-5982-a5a6-dda759fc3da4' },
+        ],
+      },
     });
   });
 
@@ -324,7 +343,6 @@ describe('createEvidenceTools', () => {
           throw new Error('not invoked');
         },
       },
-      'mcp',
     );
     const exposed = createEvidenceTools(client);
     for (const definition of registry) {
@@ -378,7 +396,7 @@ describe('createEvidenceTools', () => {
       services: [
         {
           routePrefixes: ['/product-procurements'],
-          routes: ['route.sign.contract.product-procurement'],
+          routes: ['route.sign.25cc1ca8-aa76-5b05-9b4f-cc85b10747f4'],
         },
       ],
     });
@@ -401,10 +419,10 @@ describe('createEvidenceTools', () => {
   it('reads the model before trying to pair a missing proof', async () => {
     const { client, tool } = toolOf('split_evidence_to_pair');
     const result = await tool.run({
-      evidenceRef: 'evidence.missing',
+      evidenceRef: '326376e9-a4e1-581a-a905-cb31080d3f47',
       request: {
         mode: 'create',
-        id: 'request.refund',
+        key: 'request.refund',
         name: 'Refund Request',
         label: '退款申请',
       },
@@ -418,10 +436,13 @@ describe('createEvidenceTools', () => {
   it('forwards the domain model filter', async () => {
     const { client, tool } = toolOf(TOOL_NAMES.domainModel);
 
-    await tool.run({ contextRef: 'context.procurement', includeRules: false });
+    await tool.run({
+      contextRef: 'e0d0675e-06b3-5915-af89-0107287723fe',
+      includeRules: false,
+    });
 
     expect(client.getDomainModel).toHaveBeenCalledWith({
-      contextRef: 'context.procurement',
+      contextRef: 'e0d0675e-06b3-5915-af89-0107287723fe',
       includeRules: false,
     });
   });
@@ -482,7 +503,8 @@ describe('createEvidenceTools', () => {
     vi.mocked(client.applyModelPatch).mockResolvedValueOnce({
       success: true,
       appliedCommands: ['batch_add_evidence_stubs'],
-      createdIds: ['evidence.refund'],
+      createdIds: ['01000006-0000-4000-8000-000000000000'],
+      createdEntities: [{ id: '01000006-0000-4000-8000-000000000000', key: 'evidence.refund' }],
       revision: 8,
       undoable: true,
       diagnostics: [],
@@ -490,7 +512,7 @@ describe('createEvidenceTools', () => {
     const result = await tool.run({
       evidences: [
         {
-          id: 'evidence.refund',
+          key: 'evidence.refund',
           stage: 'fulfillment',
           name: 'Refund Confirmation',
           label: '退款确认',
@@ -504,7 +526,9 @@ describe('createEvidenceTools', () => {
         patches: expect.arrayContaining([
           expect.objectContaining({
             op: 'add',
-            value: expect.objectContaining({ id: 'evidence.refund' }),
+            value: expect.objectContaining({
+              id: '367801a6-62a9-50b5-a9f7-104ef020d9b7',
+            }),
           }),
         ]),
       },
@@ -512,7 +536,8 @@ describe('createEvidenceTools', () => {
     );
     expect(result.isError).toBeUndefined();
     expect(JSON.parse(result.text)).toMatchObject({
-      createdIds: ['evidence.refund'],
+      createdIds: ['01000006-0000-4000-8000-000000000000'],
+      createdEntities: [{ id: '01000006-0000-4000-8000-000000000000', key: 'evidence.refund' }],
     });
   });
 
@@ -527,21 +552,21 @@ describe('createEvidenceTools', () => {
       (candidate) => candidate.name === 'record_breach_outcome',
     )!;
     const result = await tool.run({
-      requestRef: 'request.unknown',
+      requestRef: '7f5fc217-c7e6-5190-a8f2-e1c297f3da5a',
       condition: '根本不存在',
       outcome: {
         kind: 'compensation_pair',
         request: {
-          id: 'request.penalty',
+          key: 'request.penalty',
           name: 'Penalty Request',
           label: '违约金申请',
-          responsibleRoleRef: 'role.seller',
+          responsibleRoleRef: '49cf3b57-b5d5-5982-a5a6-dda759fc3da4',
         },
         confirmation: {
-          id: 'confirmation.penalty',
+          key: 'confirmation.penalty',
           name: 'Penalty Confirmation',
           label: '违约金确认',
-          responsibleRoleRef: 'role.buyer',
+          responsibleRoleRef: '60db6e9d-fb72-5844-a565-ecfdfeabe61b',
         },
       },
     });

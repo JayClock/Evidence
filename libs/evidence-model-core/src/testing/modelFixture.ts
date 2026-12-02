@@ -23,6 +23,7 @@ const timestamp = (
 
 const context = (
   id: string,
+  key: string,
   name: string,
   label: string,
   kind: 'contract' | 'domain' | 'pre_contract',
@@ -30,6 +31,7 @@ const context = (
 ): EntityAST => ({
   type: 'entity',
   id,
+  key,
   category: 'context',
   kind,
   name,
@@ -39,12 +41,14 @@ const context = (
 
 const partyRole = (
   id: string,
+  key: string,
   name: string,
   label: string,
   contextRef: string,
 ): EntityAST => ({
   type: 'entity',
   id,
+  key,
   category: 'role',
   kind: 'party',
   name,
@@ -52,9 +56,15 @@ const partyRole = (
   contextRef,
 });
 
-const party = (id: string, name: string, label: string): EntityAST => ({
+const party = (
+  id: string,
+  key: string,
+  name: string,
+  label: string,
+): EntityAST => ({
   type: 'entity',
   id,
+  key,
   category: 'participant',
   kind: 'party',
   name,
@@ -72,21 +82,26 @@ const party = (id: string, name: string, label: string): EntityAST => ({
 export function createProcurementModel(): DomainModelDocument {
   const entities: EntityAST[] = [
     context(
+      'e0d0675e-06b3-5915-af89-0107287723fe',
       'context.procurement',
       'Procurement',
       '采购合同上下文',
       'contract',
-      ['contract.procurement'],
+      ['bec92c11-2455-5e8f-a8c0-07e6e3759259'],
     ),
     {
       type: 'entity',
-      id: 'contract.procurement',
+      id: 'bec92c11-2455-5e8f-a8c0-07e6e3759259',
+      key: 'contract.procurement',
       category: 'evidence',
       kind: 'contract',
       name: 'Procurement Contract',
       label: '采购合同',
-      contextRef: 'context.procurement',
-      roleRefs: ['role.buyer', 'role.seller'],
+      contextRef: 'e0d0675e-06b3-5915-af89-0107287723fe',
+      roleRefs: [
+        '60db6e9d-fb72-5844-a565-ecfdfeabe61b',
+        '49cf3b57-b5d5-5982-a5a6-dda759fc3da4',
+      ],
       attributes: [
         timestamp(
           'occurrence',
@@ -113,19 +128,42 @@ export function createProcurementModel(): DomainModelDocument {
         },
       ],
     },
-    partyRole('role.buyer', 'Buyer', '买方', 'context.procurement'),
-    partyRole('role.seller', 'Seller', '卖方', 'context.procurement'),
-    party('party.buyer-agent', 'Purchasing Agent', '买方采购员'),
-    party('party.seller-sales', 'Sales Representative', '卖方销售'),
+    partyRole(
+      '60db6e9d-fb72-5844-a565-ecfdfeabe61b',
+      'role.buyer',
+      'Buyer',
+      '买方',
+      'e0d0675e-06b3-5915-af89-0107287723fe',
+    ),
+    partyRole(
+      '49cf3b57-b5d5-5982-a5a6-dda759fc3da4',
+      'role.seller',
+      'Seller',
+      '卖方',
+      'e0d0675e-06b3-5915-af89-0107287723fe',
+    ),
+    party(
+      'b6bc06b8-5048-5f7f-ab34-71835b442704',
+      'party.buyer-agent',
+      'Purchasing Agent',
+      '买方采购员',
+    ),
+    party(
+      '3c0e5263-42ec-5f9e-aeb0-40fcae87db65',
+      'party.seller-sales',
+      'Sales Representative',
+      '卖方销售',
+    ),
     {
       type: 'entity',
-      id: 'request.payment',
+      id: '186b3e07-8be8-5cea-ad93-f899c416d066',
+      key: 'request.payment',
       category: 'evidence',
       kind: 'fulfillment_request',
       name: 'Payment Request',
       label: '付款请求',
-      contextRef: 'context.procurement',
-      responsibleRoleRef: 'role.seller',
+      contextRef: 'e0d0675e-06b3-5915-af89-0107287723fe',
+      responsibleRoleRef: '49cf3b57-b5d5-5982-a5a6-dda759fc3da4',
       attributes: [
         timestamp(
           'start',
@@ -151,13 +189,14 @@ export function createProcurementModel(): DomainModelDocument {
     },
     {
       type: 'entity',
-      id: 'confirmation.payment',
+      id: '462c8452-5d3d-53b2-a9a6-e4450c3c83f1',
+      key: 'confirmation.payment',
       category: 'evidence',
       kind: 'fulfillment_confirmation',
       name: 'Payment Confirmation',
       label: '付款确认',
-      contextRef: 'context.procurement',
-      responsibleRoleRef: 'role.buyer',
+      contextRef: 'e0d0675e-06b3-5915-af89-0107287723fe',
+      responsibleRoleRef: '60db6e9d-fb72-5844-a565-ecfdfeabe61b',
       attributes: [
         timestamp(
           'occurrence',
@@ -178,13 +217,14 @@ export function createProcurementModel(): DomainModelDocument {
     },
     {
       type: 'entity',
-      id: 'evidence.bank-slip',
+      id: 'bf5e7bcd-5fd6-53e1-af74-aacade851f6a',
+      key: 'evidence.bank-slip',
       category: 'evidence',
       kind: 'other_evidence',
       name: 'Bank Slip',
       label: '银行回单',
-      contextRef: 'context.procurement',
-      responsibleRoleRef: 'role.buyer',
+      contextRef: 'e0d0675e-06b3-5915-af89-0107287723fe',
+      responsibleRoleRef: '60db6e9d-fb72-5844-a565-ecfdfeabe61b',
       attributes: [
         timestamp(
           'occurrence',
@@ -195,20 +235,22 @@ export function createProcurementModel(): DomainModelDocument {
       ],
     },
     context(
+      '2da449be-a588-5bae-a003-e992e75c00de',
       'context.catalogue',
       'Product Catalog',
       '商品目录上下文',
       'domain',
-      ['thing.product'],
+      ['e4a0b7ea-fa3d-5340-a4f8-70167c8f9337'],
     ),
     {
       type: 'entity',
-      id: 'thing.product',
+      id: 'e4a0b7ea-fa3d-5340-a4f8-70167c8f9337',
+      key: 'thing.product',
       category: 'participant',
       kind: 'thing',
       name: 'Product',
       label: '商品',
-      contextRef: 'context.catalogue',
+      contextRef: '2da449be-a588-5bae-a003-e992e75c00de',
       attributes: [
         {
           name: 'product_code',
@@ -222,12 +264,13 @@ export function createProcurementModel(): DomainModelDocument {
     },
     {
       type: 'entity',
-      id: 'role.catalogue-item',
+      id: '8ead6d7f-c79a-5a54-ae0e-b14395796aeb',
+      key: 'role.catalogue-item',
       category: 'role',
       kind: 'domain',
       name: 'Purchased Item Verification',
       label: '采购商品校验',
-      contextRef: 'context.procurement',
+      contextRef: 'e0d0675e-06b3-5915-af89-0107287723fe',
     },
   ];
 
@@ -236,8 +279,8 @@ export function createProcurementModel(): DomainModelDocument {
       type: 'relationship',
       id: 'relation.request-references-contract',
       kind: 'references',
-      sourceRef: 'request.payment',
-      targetRef: 'contract.procurement',
+      sourceRef: '186b3e07-8be8-5cea-ad93-f899c416d066',
+      targetRef: 'bec92c11-2455-5e8f-a8c0-07e6e3759259',
       label: '请求引用形成依据',
       sourceCardinality: { min: 1, max: 1 },
       targetCardinality: { min: 1, max: 1 },
@@ -246,8 +289,8 @@ export function createProcurementModel(): DomainModelDocument {
       type: 'relationship',
       id: 'relation.confirmation-references-request',
       kind: 'references',
-      sourceRef: 'confirmation.payment',
-      targetRef: 'request.payment',
+      sourceRef: '462c8452-5d3d-53b2-a9a6-e4450c3c83f1',
+      targetRef: '186b3e07-8be8-5cea-ad93-f899c416d066',
       label: '确认引用所属请求',
       sourceCardinality: { min: 1, max: 1 },
       targetCardinality: { min: 1, max: 1 },
@@ -256,24 +299,24 @@ export function createProcurementModel(): DomainModelDocument {
       type: 'relationship',
       id: 'relation.slip-references-request',
       kind: 'references',
-      sourceRef: 'evidence.bank-slip',
-      targetRef: 'request.payment',
+      sourceRef: 'bf5e7bcd-5fd6-53e1-af74-aacade851f6a',
+      targetRef: '186b3e07-8be8-5cea-ad93-f899c416d066',
       label: '回单引用所属请求',
     },
     {
       type: 'relationship',
       id: 'relation.contract-references-product',
       kind: 'references',
-      sourceRef: 'contract.procurement',
-      targetRef: 'thing.product',
+      sourceRef: 'bec92c11-2455-5e8f-a8c0-07e6e3759259',
+      targetRef: 'e4a0b7ea-fa3d-5340-a4f8-70167c8f9337',
       label: '合同引用采购对象',
     },
     {
       type: 'relationship',
       id: 'relation.buyer-agent-plays-buyer',
       kind: 'plays_role',
-      sourceRef: 'party.buyer-agent',
-      targetRef: 'role.buyer',
+      sourceRef: 'b6bc06b8-5048-5f7f-ab34-71835b442704',
+      targetRef: '60db6e9d-fb72-5844-a565-ecfdfeabe61b',
       label: '经办买方角色',
     },
   ];
@@ -286,10 +329,13 @@ export function createProcurementModel(): DomainModelDocument {
       label: '付款履约完成判断',
       description:
         '同一付款请求存在有效期内的付款确认，且确认金额与请求金额一致时，付款履约完成。',
-      contextRef: 'context.procurement',
+      contextRef: 'e0d0675e-06b3-5915-af89-0107287723fe',
       bindings: {
-        request: { ref: 'request.payment' },
-        confirmations: { ref: 'confirmation.payment', cardinality: 'many' },
+        request: { ref: '186b3e07-8be8-5cea-ad93-f899c416d066' },
+        confirmations: {
+          ref: '462c8452-5d3d-53b2-a9a6-e4450c3c83f1',
+          cardinality: 'many',
+        },
       },
       expression:
         'confirmations.exists(c, c.confirmed_at >= request.started_at && c.confirmed_at <= request.expired_at && c.paid_minor_units == request.requested_minor_units)',
@@ -301,12 +347,12 @@ export function createProcurementModel(): DomainModelDocument {
       kind: 'derivation',
       label: '协议总金额派生',
       description: '按协议数量与约定单价派生协议总金额。',
-      contextRef: 'context.procurement',
-      bindings: { contract: { ref: 'contract.procurement' } },
+      contextRef: 'e0d0675e-06b3-5915-af89-0107287723fe',
+      bindings: { contract: { ref: 'bec92c11-2455-5e8f-a8c0-07e6e3759259' } },
       expression: 'contract.quantity * 100',
       resultType: 'int',
       target: {
-        entityRef: 'contract.procurement',
+        entityRef: 'bec92c11-2455-5e8f-a8c0-07e6e3759259',
         attribute: 'total_minor_units',
       },
     },
@@ -315,12 +361,15 @@ export function createProcurementModel(): DomainModelDocument {
   return {
     manifest: {
       type: 'fm_model',
-      schemaVersion: '8.0',
+      schemaVersion: '9.0',
       id: 'procurement-core',
       name: '采购履约核心模型',
       version: '1.0.0',
       ruleLanguage: 'CEL',
-      entryContextRefs: ['context.procurement', 'context.catalogue'],
+      entryContextRefs: [
+        'e0d0675e-06b3-5915-af89-0107287723fe',
+        '2da449be-a588-5bae-a003-e992e75c00de',
+      ],
     },
     entities,
     relationships,
@@ -340,10 +389,10 @@ export function createPaymentStory(): import('@evidence-poc/evidence-schema').Do
       {
         id: 'sign',
         sequence: 1,
-        actorRef: 'role.buyer',
-        targetActorRef: 'role.seller',
+        actorRef: '60db6e9d-fb72-5844-a565-ecfdfeabe61b',
+        targetActorRef: '49cf3b57-b5d5-5982-a5a6-dda759fc3da4',
         activity: '签署',
-        workObjectRef: 'contract.procurement',
+        workObjectRef: 'bec92c11-2455-5e8f-a8c0-07e6e3759259',
         asOf,
         basedOn: [],
         values: { quantity: 2, signed_at: asOf },
@@ -351,10 +400,10 @@ export function createPaymentStory(): import('@evidence-poc/evidence-schema').Do
       {
         id: 'request',
         sequence: 2,
-        actorRef: 'role.seller',
-        targetActorRef: 'role.buyer',
+        actorRef: '49cf3b57-b5d5-5982-a5a6-dda759fc3da4',
+        targetActorRef: '60db6e9d-fb72-5844-a565-ecfdfeabe61b',
         activity: '发起',
-        workObjectRef: 'request.payment',
+        workObjectRef: '186b3e07-8be8-5cea-ad93-f899c416d066',
         asOf,
         basedOn: ['sign'],
         values: {
@@ -366,10 +415,10 @@ export function createPaymentStory(): import('@evidence-poc/evidence-schema').Do
       {
         id: 'confirm',
         sequence: 3,
-        actorRef: 'role.buyer',
-        targetActorRef: 'role.seller',
+        actorRef: '60db6e9d-fb72-5844-a565-ecfdfeabe61b',
+        targetActorRef: '49cf3b57-b5d5-5982-a5a6-dda759fc3da4',
         activity: '确认',
-        workObjectRef: 'confirmation.payment',
+        workObjectRef: '462c8452-5d3d-53b2-a9a6-e4450c3c83f1',
         asOf: '2026-01-01T00:30:00Z',
         basedOn: ['request'],
         values: { confirmed_at: '2026-01-01T00:30:00Z', paid_minor_units: 200 },

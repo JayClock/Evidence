@@ -8,7 +8,7 @@ import { FulfillmentPairSection } from './FulfillmentPairSection';
 
 const setup = (document: DomainModelDocument) => {
   const graph = createDomainGraph(document);
-  const entity = graph.getEntity('evidence.request');
+  const entity = graph.getEntity('9f790b4d-f91f-59f1-afa0-5408679f49dd');
   if (!isEvidenceEntity(entity)) throw new Error('Missing request fixture');
   render(<FulfillmentPairSection entity={entity} graph={graph} />);
   return within(screen.getByRole('region', { name: '履约结构' }));
@@ -18,24 +18,25 @@ describe('FulfillmentPairSection', () => {
   it('lists an evidence socket when it is the only declared result', () => {
     const document = createDesktopFixture();
     document.relationships = document.relationships.filter(
-      ({ targetRef }) => targetRef !== 'evidence.request',
+      ({ targetRef }) => targetRef !== '9f790b4d-f91f-59f1-afa0-5408679f49dd',
     );
     document.entities.push({
       type: 'entity',
       category: 'role',
       kind: 'evidence',
-      id: 'role.receipt',
+      id: '77c39b00-c635-5e6f-aa78-f8a9bedaa92d',
+      key: 'role.receipt',
       name: 'Payment Confirmation',
       label: '到账确认',
-      contextRef: 'context.procurement',
+      contextRef: 'e0d0675e-06b3-5915-af89-0107287723fe',
     });
     document.relationships.push({
       type: 'relationship',
       id: 'relation.receipt',
       kind: 'references',
       label: '到账依据',
-      sourceRef: 'evidence.request',
-      targetRef: 'role.receipt',
+      sourceRef: '9f790b4d-f91f-59f1-afa0-5408679f49dd',
+      targetRef: '77c39b00-c635-5e6f-aa78-f8a9bedaa92d',
     });
     const region = setup(document);
     expect(region.getByRole('listitem')).toHaveTextContent(
@@ -48,7 +49,9 @@ describe('FulfillmentPairSection', () => {
     const region = setup({ ...createDesktopFixture(), rules: [] });
     expect(region.getByText('未声明完成规则')).toBeVisible();
     expect(region.getByText('未声明违约规则')).toBeVisible();
-    expect(region.getByText('evidence.confirmation')).toBeVisible();
+    expect(
+      region.getByText('6f95bdde-3c9e-530c-a110-0eb3b699638a'),
+    ).toBeVisible();
     expect(region.queryByRole('button')).toBeNull();
   });
 
@@ -60,9 +63,9 @@ describe('FulfillmentPairSection', () => {
       kind: 'breach',
       label: '交付逾期',
       description: '请求超过约定的时间。',
-      contextRef: 'context.procurement',
+      contextRef: 'e0d0675e-06b3-5915-af89-0107287723fe',
       bindings: {
-        request: { ref: 'evidence.request' },
+        request: { ref: '9f790b4d-f91f-59f1-afa0-5408679f49dd' },
         now: { type: 'timestamp' },
       },
       expression: 'now > request.expired_at',
@@ -86,7 +89,9 @@ describe('FulfillmentPairSection', () => {
   it('shows the receipt-only rule that playback sends back for review', () => {
     const document = createDesktopFixture();
     const rule = document.rules[0]!;
-    rule.bindings = { receipt: { ref: 'evidence.confirmation' } };
+    rule.bindings = {
+      receipt: { ref: '6f95bdde-3c9e-530c-a110-0eb3b699638a' },
+    };
     rule.expression = 'receipt != null';
     expect(
       setup(document).getByRole('textbox', { name: `${rule.label}的规则公式` }),

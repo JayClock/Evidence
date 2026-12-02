@@ -63,10 +63,11 @@ it.each(['party', 'thing'] as const)(
   (kind) => {
     const model = createProcurementModel();
     const workObjectRef = `${kind}.catalogue-entry`;
-    const contextRef = 'context.catalogue';
+    const contextRef = '2da449be-a588-5bae-a003-e992e75c00de';
     model.entities.push({
       type: 'entity',
       id: workObjectRef,
+      key: workObjectRef,
       name: 'Catalogue Entry',
       label: '目录条目',
       category: 'participant',
@@ -81,7 +82,7 @@ it.each(['party', 'thing'] as const)(
         {
           id: 'register',
           sequence: 1,
-          actorRef: 'role.seller',
+          actorRef: '49cf3b57-b5d5-5982-a5a6-dda759fc3da4',
           activity: '登记',
           workObjectRef,
           asOf: story.steps[0].asOf,
@@ -106,17 +107,23 @@ it('rejects a readonly Domain participant in an unvalidated story', () => {
   const story = createPaymentStory();
   model.entities.push({
     type: 'entity',
-    id: 'thing.catalogue-entry',
+    id: '42987ca3-9222-558d-a18b-3ba1f14b7967',
+    key: 'thing.catalogue-entry',
     name: 'Catalogue Entry',
     label: '目录条目',
     category: 'participant',
     kind: 'thing',
     lifecycle: 'readonly',
-    contextRef: 'context.catalogue',
+    contextRef: '2da449be-a588-5bae-a003-e992e75c00de',
   });
   model.stories.push({
     ...story,
-    steps: [{ ...story.steps[0], workObjectRef: 'thing.catalogue-entry' }],
+    steps: [
+      {
+        ...story.steps[0],
+        workObjectRef: '42987ca3-9222-558d-a18b-3ba1f14b7967',
+      },
+    ],
   });
   expect(() => resolveStoryTraces(model)).toThrow(
     "Unknown work object 'thing.catalogue-entry' at 'payment#sign'",
@@ -153,9 +160,9 @@ it('expands nested forks through their exact anchor, including local ID reuse', 
     'request.payment: missing confirmation',
   ]);
   expect(trace.steps[1]).toMatchObject({
-    actorRef: 'role.seller',
+    actorRef: '49cf3b57-b5d5-5982-a5a6-dda759fc3da4',
     activity: '发起',
-    targetActorRef: 'role.buyer',
+    targetActorRef: '60db6e9d-fb72-5844-a565-ecfdfeabe61b',
   });
   const step = trace.steps[1];
   expect(computeStepHash({ ...step, activity: '撤回' })).not.toBe(

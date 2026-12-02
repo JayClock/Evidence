@@ -56,7 +56,7 @@ describe('live delivery IPC', () => {
     ]);
     const value = await input();
     value.document.entities.find(
-      (entity) => entity.id === 'contract.product-procurement',
+      (entity) => entity.id === '25cc1ca8-aa76-5b05-9b4f-cc85b10747f4',
     )!.label = '新合同';
     const result = await invoke(value);
     expect(result).toMatchObject({
@@ -67,17 +67,17 @@ describe('live delivery IPC', () => {
         diff: expect.any(Object),
         contractFlows: [
           {
-            contextId: 'context.product-procurement',
+            contextId: 'b42f9151-623d-5450-b4a0-8d9713d923bf',
             label: '商品采购协议上下文',
-            contractRef: 'contract.product-procurement',
+            contractRef: '25cc1ca8-aa76-5b05-9b4f-cc85b10747f4',
             isEntry: true,
-            dependsOnContextIds: ['context.wechat-payment'],
-            preContractContextIds: ['context.product-sourcing'],
+            dependsOnContextIds: ['c5bedf93-d5a9-597b-83b4-dd0597ac2c92'],
+            preContractContextIds: ['35c9520e-e827-5d80-9f42-d2a4e1ad217f'],
           },
           {
-            contextId: 'context.wechat-payment',
+            contextId: 'c5bedf93-d5a9-597b-83b4-dd0597ac2c92',
             label: '微信支付服务',
-            contractRef: 'contract.wechat-payment',
+            contractRef: '42d11755-4444-59b1-b58b-9d3dc0e957f1',
             isEntry: false,
             dependsOnContextIds: [],
             preContractContextIds: [],
@@ -87,7 +87,7 @@ describe('live delivery IPC', () => {
           expect.objectContaining({
             purpose: 'sign',
             entityLabel: '新合同',
-            entityRef: 'contract.product-procurement',
+            entityRef: '25cc1ca8-aa76-5b05-9b4f-cc85b10747f4',
           }),
         ]),
       },
@@ -103,44 +103,44 @@ describe('live delivery IPC', () => {
       analysis: {
         domainContexts: [
           {
-            contextId: 'context.publishing',
+            contextId: '6e1f3e1e-7d22-5574-8628-0357373a9129',
             resources: [
               {
-                entityRef: 'party.publisher',
+                entityRef: 'd1dfec0f-1d89-57cd-9799-61bd6e13c9e0',
                 entityKind: 'party',
                 parentEntityRef: null,
                 relatedEntityRefs: [],
               },
               {
-                entityRef: 'thing.chapter',
-                parentEntityRef: 'thing.column',
+                entityRef: '1cf8db91-ce91-5b3e-9972-f491fb8b9e31',
+                parentEntityRef: '0e43e05e-5301-50e7-b5d0-71023d7ae18a',
                 relatedEntityRefs: [],
               },
               {
-                entityRef: 'thing.column',
-                parentEntityRef: 'party.publisher',
+                entityRef: '0e43e05e-5301-50e7-b5d0-71023d7ae18a',
+                parentEntityRef: 'd1dfec0f-1d89-57cd-9799-61bd6e13c9e0',
                 relatedEntityRefs: [],
               },
               {
-                entityRef: 'thing.topic',
+                entityRef: '58c06595-1b31-5eb1-bbfa-655ee648ec13',
                 entityKind: 'thing',
                 parentEntityRef: null,
-                relatedEntityRefs: ['party.publisher'],
+                relatedEntityRefs: ['d1dfec0f-1d89-57cd-9799-61bd6e13c9e0'],
               },
             ],
           },
         ],
         reviewRoutes: expect.arrayContaining([
           expect.objectContaining({
-            entityRef: 'thing.chapter',
+            entityRef: '1cf8db91-ce91-5b3e-9972-f491fb8b9e31',
             purpose: 'register',
-            contextRef: 'context.publishing',
+            contextRef: '6e1f3e1e-7d22-5574-8628-0357373a9129',
             path: '/publishers/{publisherId}/columns/{columnId}/chapters',
           }),
           expect.objectContaining({
-            entityRef: 'thing.topic',
+            entityRef: '58c06595-1b31-5eb1-bbfa-655ee648ec13',
             purpose: 'read',
-            contextRef: 'context.publishing',
+            contextRef: '6e1f3e1e-7d22-5574-8628-0357373a9129',
             path: '/topics',
           }),
         ]),
@@ -152,7 +152,7 @@ describe('live delivery IPC', () => {
     registerDeliveryIpc();
     const value = await exampleInput('home-renovation');
     const domain = value.document.entities.find(
-      ({ id }) => id === 'context.property',
+      ({ id }) => id === 'ae9b898f-3ce9-5244-824f-c7964bb23a20',
     );
     if (domain?.category !== 'context')
       throw new Error('Missing property context');
@@ -163,10 +163,10 @@ describe('live delivery IPC', () => {
       analysis: {
         domainContexts: [
           {
-            contextId: 'context.property',
+            contextId: 'ae9b898f-3ce9-5244-824f-c7964bb23a20',
             resources: expect.arrayContaining([
               expect.objectContaining({
-                entityRef: 'thing.house',
+                entityRef: 'e0458137-66bc-5901-adc7-e5ac3b0d7013',
                 parentEntityRef: null,
               }),
             ]),
@@ -174,20 +174,20 @@ describe('live delivery IPC', () => {
         ],
         contractFlows: expect.arrayContaining([
           expect.objectContaining({
-            contextId: 'context.renovation-service',
+            contextId: 'fc2f0a19-d344-5226-a893-fb0f0bf1bb36',
             preContractContextIds: expect.arrayContaining([
-              'context.custom-design-bidding',
+              '2a3e46fc-218f-5121-a7ee-1b61ccf06970',
             ]),
           }),
         ]),
         reviewRoutes: expect.arrayContaining([
           expect.objectContaining({
-            entityRef: 'rfp.design-brief',
+            entityRef: 'cac2a808-316a-5b13-a943-8b414b06b0f9',
             evidenceKind: 'rfp',
             purpose: 'open',
-            anchorEntityRef: 'thing.house',
+            anchorEntityRef: 'e0458137-66bc-5901-adc7-e5ac3b0d7013',
             anchorEntityLabel: '房屋',
-            contextRef: 'context.custom-design-bidding',
+            contextRef: '2a3e46fc-218f-5121-a7ee-1b61ccf06970',
           }),
         ]),
       },
@@ -199,18 +199,19 @@ describe('live delivery IPC', () => {
     const value = await exampleInput('home-renovation');
     const document = structuredClone(value.document);
     const channel = document.entities.find(
-      ({ id }) => id === 'context.package-offering',
+      ({ id }) => id === '40767036-68bf-5239-9f63-6e1e6300cd07',
     );
     if (channel?.category !== 'context')
       throw new Error('Missing offer channel');
-    const proposalRef = 'proposal.house-estimate';
-    const anchorRef = 'thing.house';
+    const proposalRef = 'e11bb97d-7a12-5354-ab8d-727e861be4dc';
+    const anchorRef = 'e0458137-66bc-5901-adc7-e5ac3b0d7013';
     channel.rootRefs = [...(channel.rootRefs ?? []), proposalRef];
     document.entities.push({
       type: 'entity',
       category: 'evidence',
       kind: 'proposal',
       id: proposalRef,
+      key: 'proposal.house-estimate',
       name: 'House Estimate',
       label: '房屋装修报价',
       contextRef: channel.id,
@@ -246,7 +247,7 @@ describe('live delivery IPC', () => {
     registerDeliveryIpc();
     const value = await input();
     const channel = value.document.entities.find(
-      (entity) => entity.id === 'context.product-sourcing',
+      (entity) => entity.id === '35c9520e-e827-5d80-9f42-d2a4e1ad217f',
     );
     if (channel?.category !== 'context')
       throw new Error('Missing signing channel');
@@ -254,23 +255,24 @@ describe('live delivery IPC', () => {
     value.document.entities.push(
       {
         ...channel,
-        id: 'context.other-channel',
-        parentContextRef: 'context.wechat-payment',
+        id: '6da5c9a1-9297-5e9b-a02b-91db35638fc6',
+        parentContextRef: 'c5bedf93-d5a9-597b-83b4-dd0597ac2c92',
       },
-      { ...channel, id: 'context.ambiguous-channel' },
+      { ...channel, id: 'd311101c-873a-5243-a9a3-b6ebd7eed531' },
       {
         type: 'entity',
-        id: 'proposal.shared',
+        id: '8119d32f-3a96-5243-af04-730c9b1667fe',
+        key: 'proposal.shared',
         category: 'evidence',
         kind: 'proposal',
         name: 'Unassigned Quotation',
         label: '待归属报价',
-        contextRef: 'context.ambiguous-channel',
+        contextRef: 'd311101c-873a-5243-a9a3-b6ebd7eed531',
       },
     );
     for (const contract of [
-      'contract.product-procurement',
-      'contract.wechat-payment',
+      '25cc1ca8-aa76-5b05-9b4f-cc85b10747f4',
+      '42d11755-4444-59b1-b58b-9d3dc0e957f1',
     ]) {
       value.document.relationships.push({
         type: 'relationship',
@@ -278,7 +280,7 @@ describe('live delivery IPC', () => {
         kind: 'references',
         label: '引用报价',
         sourceRef: contract,
-        targetRef: 'proposal.shared',
+        targetRef: '8119d32f-3a96-5243-af04-730c9b1667fe',
       });
     }
     expect(await invoke(value)).toMatchObject({
@@ -286,11 +288,11 @@ describe('live delivery IPC', () => {
       analysis: {
         contractFlows: [
           {
-            contextId: 'context.product-procurement',
-            preContractContextIds: ['context.product-sourcing'],
+            contextId: 'b42f9151-623d-5450-b4a0-8d9713d923bf',
+            preContractContextIds: ['35c9520e-e827-5d80-9f42-d2a4e1ad217f'],
           },
           {
-            contextId: 'context.wechat-payment',
+            contextId: 'c5bedf93-d5a9-597b-83b4-dd0597ac2c92',
             preContractContextIds: ['context.other-channel'],
           },
         ],
@@ -306,7 +308,8 @@ describe('live delivery IPC', () => {
         '../../../../libs/evidence-model-core/tests/fixtures/models/multi-context-procurement/.evidence/model',
       ),
     );
-    const id = 'route.branch-rel-breach-claims-overdue.req-breach-penalty';
+    const id =
+      'route.branch-rel-breach-claims-overdue.e0525193-1cd8-5e45-bb4b-2e1ccd5814c5';
     const branch = {
       relationshipRef: 'rel-breach-claims-overdue',
       breachedRequestRef: 'req-equipment-delivery',
@@ -388,7 +391,7 @@ describe('live delivery IPC', () => {
         ]),
         hypermedia: expect.arrayContaining([
           expect.objectContaining({
-            fromRouteId: 'route.read.req-equipment-delivery',
+            fromRouteId: 'route.read.71b1c7b5-ecf9-58b5-bad3-6e3593bb3f7d',
             toRouteId: id,
             rel: 'ev:compensate-req-breach-penalty',
             method: 'POST',

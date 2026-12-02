@@ -48,7 +48,7 @@ describe('M1 trace to M2 story integration', () => {
     const graph = createDomainGraph(model);
     const flow = resolveStoryTraces(model)[0]!;
     const request = flow.steps.find(
-      (step) => step.entityId === 'request.annual-target',
+      (step) => step.entityId === '843d459b-881c-55cf-9078-a96c455a4ffd',
     )!;
     const triggers = buildDeterministicWhatIfTriggers(
       graph,
@@ -108,9 +108,11 @@ describe('M1 trace to M2 story integration', () => {
       const model = await acceptanceModel(name);
       const { report } = buildFmCheckReport({ model });
       const flows = resolveStoryTraces(model, report);
-      const complete = vi.fn().mockResolvedValue(
-        JSON.stringify({ headline: '核对业务凭证', prose: '核对业务凭证。' }),
-      );
+      const complete = vi
+        .fn()
+        .mockResolvedValue(
+          JSON.stringify({ headline: '核对业务凭证', prose: '核对业务凭证。' }),
+        );
       const projector = createFlowStoryProjector({
         completer: { complete, reset: vi.fn() },
       });
@@ -142,7 +144,8 @@ describe('M1 trace to M2 story integration', () => {
       model.stories
         .flatMap((s) => s.steps)
         .find(
-          (step) => step.workObjectRef === 'request.payment',
+          (step) =>
+            step.workObjectRef === '186b3e07-8be8-5cea-ad93-f899c416d066',
         )!.values.quantity = 12;
       const nextReport = buildFmCheckReport({ model }).report;
       for (const flow of resolveStoryTraces(model, nextReport))
@@ -153,7 +156,9 @@ describe('M1 trace to M2 story integration', () => {
 
   it('runs native derivations and a deadline decision on a real declared payment trace', async () => {
     const model = await acceptanceModel('procurement');
-    const request = model.entities.find(({ id }) => id === 'request.payment')!;
+    const request = model.entities.find(
+      ({ id }) => id === '186b3e07-8be8-5cea-ad93-f899c416d066',
+    )!;
     const total = {
       name: 'requested_total',
       label: '请求总额',
@@ -173,10 +178,10 @@ describe('M1 trace to M2 story integration', () => {
       kind: 'breach',
       label: '付款逾期',
       description: '有应付货款的请求已超过约定时限',
-      contextRef: 'context.procurement',
+      contextRef: 'e0d0675e-06b3-5915-af89-0107287723fe',
       bindings: {
         asOf: { type: 'timestamp' },
-        request: { ref: 'request.payment' },
+        request: { ref: '186b3e07-8be8-5cea-ad93-f899c416d066' },
       },
       expression: 'asOf > request.expired_at && request.requested_total > 0.0',
       resultType: 'bool',

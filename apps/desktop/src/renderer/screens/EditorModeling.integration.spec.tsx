@@ -62,7 +62,7 @@ describe('Editor modeling and patch review', () => {
         input: {
           evidences: [
             {
-              id: 'evidence.activation',
+              key: 'evidence.activation',
               name: 'Activation Receipt',
               label: '开通确认函',
               stage: 'fulfillment',
@@ -554,7 +554,7 @@ describe('Editor modeling and patch review', () => {
       text: '谁应交付？',
       focus: {
         kind: 'entities',
-        nodeIds: ['evidence.request'],
+        nodeIds: ['9f790b4d-f91f-59f1-afa0-5408679f49dd'],
         inquiry: 'trace',
       },
     });
@@ -628,7 +628,11 @@ describe('Editor modeling and patch review', () => {
     expect(confirmation).toHaveAttribute('aria-pressed', 'false');
     expect(api.calls.prompt.map(({ focus }) => focus)).toEqual([
       { kind: 'canvas' },
-      { kind: 'entities', nodeIds: ['evidence.request'], inquiry: 'trace' },
+      {
+        kind: 'entities',
+        nodeIds: ['9f790b4d-f91f-59f1-afa0-5408679f49dd'],
+        inquiry: 'trace',
+      },
     ]);
 
     fireEvent.click(screen.getByRole('button', { name: '收起对话' }));
@@ -717,7 +721,7 @@ describe('Editor modeling and patch review', () => {
         text: expect.stringContaining('补齐完成规则'),
         focus: {
           kind: 'entities',
-          nodeIds: ['evidence.request'],
+          nodeIds: ['9f790b4d-f91f-59f1-afa0-5408679f49dd'],
           inquiry: 'trace',
         },
       }),
@@ -727,7 +731,7 @@ describe('Editor modeling and patch review', () => {
   it('opens the affected playback step from a breach finding and keeps ordinary clarification read-only', async () => {
     const document = createDesktopStoryFixture();
     const request = document.entities.find(
-      ({ id }) => id === 'evidence.request',
+      ({ id }) => id === '9f790b4d-f91f-59f1-afa0-5408679f49dd',
     )!;
     if ('responsibleRoleRef' in request) delete request.responsibleRoleRef;
     const api = readyProject(document);
@@ -773,7 +777,7 @@ describe('Editor modeling and patch review', () => {
       expect(api.calls.prompt[0]).toMatchObject({
         focus: {
           kind: 'entities',
-          nodeIds: ['evidence.request'],
+          nodeIds: ['9f790b4d-f91f-59f1-afa0-5408679f49dd'],
           readOnly: true,
         },
         text: expect.stringContaining('vacant_responsibility:evidence.request'),
@@ -805,7 +809,8 @@ describe('Editor modeling and patch review', () => {
                   type: 'entity',
                   category: 'evidence',
                   kind: 'other_evidence',
-                  id: 'evidence.notice',
+                  id: '3218fb93-dcb9-5b1e-a331-d09aa1f07c32',
+                  key: 'evidence.notice',
                   name: 'Review Notice',
                   label: '复核通知',
                 },
@@ -885,7 +890,10 @@ describe('Editor modeling and patch review', () => {
 
   it('locates the changed objects and relation from their separate, accepted assistant replies', async () => {
     const model = createDesktopFixture();
-    const nodeIds = ['evidence.request', 'evidence.confirmation'];
+    const nodeIds = [
+      '9f790b4d-f91f-59f1-afa0-5408679f49dd',
+      '6f95bdde-3c9e-530c-a110-0eb3b699638a',
+    ];
     const edgeId = 'relation.confirmation-references-request';
     const edgeIndex = model.relationships.findIndex(({ id }) => id === edgeId);
     const api = readyProject(model);
@@ -1060,7 +1068,7 @@ describe('Editor modeling and patch review', () => {
           flowId,
           storyId: flowId,
           stepId: 'request',
-          entityId: 'request.payment',
+          entityId: '186b3e07-8be8-5cea-ad93-f899c416d066',
           triggerKind: 'missing_confirmation',
           targetedRuleId: 'rule.payment-late',
         });
@@ -1080,7 +1088,7 @@ describe('Editor modeling and patch review', () => {
                 request: {
                   name: 'Refund Request',
                   label: '退款请求',
-                  responsibleRoleRef: 'role.seller',
+                  responsibleRoleRef: '49cf3b57-b5d5-5982-a5a6-dda759fc3da4',
                   deadlineMeaning: '两天内退回货款',
                   fulfillmentAction: '退回货款',
                 },
@@ -1102,25 +1110,25 @@ describe('Editor modeling and patch review', () => {
           input: {
             evidences: [
               {
-                id: 'evidence.enquiry',
+                key: 'evidence.enquiry',
                 name: 'Inquiry',
                 label: '询价',
                 stage: 'rfp',
               },
               {
-                id: 'evidence.quotation',
+                key: 'evidence.quotation',
                 name: 'Quotation',
                 label: '报价',
                 stage: 'proposal',
               },
               {
-                id: 'evidence.sale',
+                key: 'evidence.sale',
                 name: 'Oral Agreement',
                 label: '口头合同',
                 stage: 'contract',
               },
               {
-                id: 'evidence.payment',
+                key: 'evidence.payment',
                 name: 'Payment Voucher',
                 label: '付款凭证',
                 stage: 'fulfillment',
@@ -1151,34 +1159,39 @@ describe('Editor modeling and patch review', () => {
             type: 'entity',
             category: 'context',
             kind: 'contract',
-            id: 'context.sale',
+            id: 'ff25865e-e1a6-5c54-a4cc-c05b7753a3de',
+            key: 'context.sale',
             name: 'Oral Sales Agreement',
             label: '口头买卖合同',
-            rootRefs: ['evidence.sale'],
+            rootRefs: ['9b5c1696-54ed-5b9b-af17-21e40f40ad68'],
           },
           {
             type: 'entity',
             category: 'role',
             kind: 'party',
-            id: 'role.seller',
+            id: '49cf3b57-b5d5-5982-a5a6-dda759fc3da4',
+            key: 'role.seller',
             name: 'Seller',
             label: '卖方',
-            contextRef: 'context.sale',
+            contextRef: 'ff25865e-e1a6-5c54-a4cc-c05b7753a3de',
           },
         );
-        authored.manifest.entryContextRefs = ['context.sale'];
+        authored.manifest.entryContextRefs = [
+          'ff25865e-e1a6-5c54-a4cc-c05b7753a3de',
+        ];
         const sale = authored.entities.find(
           ({ id }) => id === 'evidence.sale',
         )!;
-        if (sale.category === 'evidence') sale.contextRef = 'context.sale';
+        if (sale.category === 'evidence')
+          sale.contextRef = 'ff25865e-e1a6-5c54-a4cc-c05b7753a3de';
         const assigned = structuredClone(
           executeOperator(
             authored,
             {
               operator: 'assign_fulfillment_context',
               input: {
-                requestRef: 'request.payment',
-                contextRef: 'context.sale',
+                requestRef: '186b3e07-8be8-5cea-ad93-f899c416d066',
+                contextRef: 'ff25865e-e1a6-5c54-a4cc-c05b7753a3de',
               },
             },
             { source: 'agent' },
@@ -1187,16 +1200,16 @@ describe('Editor modeling and patch review', () => {
         assigned.rules.push({
           type: 'rule',
           kind: 'breach',
-          contextRef: 'context.sale',
+          contextRef: 'ff25865e-e1a6-5c54-a4cc-c05b7753a3de',
           id: 'rule.payment-late',
           label: '逾期未到账',
           description: '截止后仍未收到付款凭证。',
           resultType: 'bool',
           bindings: {
             now: { type: 'timestamp' },
-            request: { ref: 'request.payment' },
+            request: { ref: '186b3e07-8be8-5cea-ad93-f899c416d066' },
             confirmations: {
-              ref: 'evidence.payment',
+              ref: 'b3fddea5-e2d7-5daf-a560-1fd47ec02a27',
               cardinality: 'many',
             },
           },
@@ -1216,7 +1229,7 @@ describe('Editor modeling and patch review', () => {
                   {
                     id: 'sign',
                     sequence: 1,
-                    actorRef: 'role.seller',
+                    actorRef: '49cf3b57-b5d5-5982-a5a6-dda759fc3da4',
                     activity: '签署',
                     workObjectRef: sale.id,
                     asOf: '2026-04-01T09:00:00Z',
@@ -1226,9 +1239,9 @@ describe('Editor modeling and patch review', () => {
                   {
                     id: 'request',
                     sequence: 2,
-                    actorRef: 'role.seller',
+                    actorRef: '49cf3b57-b5d5-5982-a5a6-dda759fc3da4',
                     activity: '请款',
-                    workObjectRef: 'request.payment',
+                    workObjectRef: '186b3e07-8be8-5cea-ad93-f899c416d066',
                     asOf,
                     values: { started_at: asOf, expired_at: deadline },
                     basedOn: ['sign'],
@@ -1261,10 +1274,10 @@ describe('Editor modeling and patch review', () => {
           {
             operator: 'split_evidence_to_pair',
             input: {
-              evidenceRef: 'evidence.payment',
+              evidenceRef: 'b3fddea5-e2d7-5daf-a560-1fd47ec02a27',
               request: {
                 mode: 'create',
-                id: 'request.payment',
+                key: 'request.payment',
                 name: 'Payment Request',
                 label: '付款申请',
                 deadlineMeaning: '应当到账的最后时刻。',
@@ -1324,7 +1337,7 @@ describe('Editor modeling and patch review', () => {
       'evidence.enquiry',
       'evidence.quotation',
       'evidence.sale',
-      'evidence.payment',
+      'b3fddea5-e2d7-5daf-a560-1fd47ec02a27',
     ]) {
       expect(
         container.querySelector(`[data-node-id="${id}"]`),
@@ -1360,8 +1373,8 @@ describe('Editor modeling and patch review', () => {
       name: /^付款申请（/,
     });
     expect(request).toBeInTheDocument();
-    expect(positionedX('request.payment')).toBeLessThan(
-      positionedX('evidence.payment'),
+    expect(positionedX('186b3e07-8be8-5cea-ad93-f899c416d066')).toBeLessThan(
+      positionedX('b3fddea5-e2d7-5daf-a560-1fd47ec02a27'),
     );
     expect(screen.getByRole('region', { name: '选区意图' })).toBeVisible();
     expect(sourcing).toBeInTheDocument();
@@ -1435,7 +1448,7 @@ describe('Editor modeling and patch review', () => {
     const refund = after.entities.find(({ label }) => label === '退款请求')!;
     expect(refund).toMatchObject({
       name: 'Refund Request',
-      responsibleRoleRef: 'role.seller',
+      responsibleRoleRef: '49cf3b57-b5d5-5982-a5a6-dda759fc3da4',
       fulfillmentAction: '退回货款',
       attributes: expect.arrayContaining([
         expect.objectContaining({
@@ -1454,7 +1467,7 @@ describe('Editor modeling and patch review', () => {
       expect.objectContaining({
         flowKind: 'breach_compensation',
         sourceRef: refund.id,
-        targetRef: 'request.payment',
+        targetRef: '186b3e07-8be8-5cea-ad93-f899c416d066',
         notes: '逾期未到账',
       }),
     );

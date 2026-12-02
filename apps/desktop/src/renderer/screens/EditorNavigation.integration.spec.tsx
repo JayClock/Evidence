@@ -147,7 +147,9 @@ describe('EditorScreen stage navigation', () => {
     });
     fireEvent.change(search, { target: { value: 'non-existing-entity' } });
     expect(exportButton).toBeDisabled();
-    fireEvent.change(search, { target: { value: 'evidence.request' } });
+    fireEvent.change(search, {
+      target: { value: '9f790b4d-f91f-59f1-afa0-5408679f49dd' },
+    });
 
     const blobs: Blob[] = [];
     const createObjectURL = vi.fn((blob: Blob) => {

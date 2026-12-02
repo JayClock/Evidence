@@ -60,8 +60,8 @@ describe('business flow review tree', () => {
       contractWriteCount: 9,
     });
     expect(domain.roots.map(({ entityRef }) => entityRef)).toEqual([
-      'party.publisher',
-      'thing.topic',
+      '13dc0364-ba36-50cb-a3cc-8a207f944d61',
+      '58c06595-1b31-5eb1-bbfa-655ee648ec13',
     ]);
     const [publisher, topic] = domain.roots;
     const column = publisher!.children[0]!;
@@ -74,9 +74,11 @@ describe('business flow review tree', () => {
       primaryRoute: { route: { id: 'chapter', method: 'GET' } },
     });
     expect(column.children.map(({ entityRef }) => entityRef)).toEqual([
-      'thing.chapter',
+      '1cf8db91-ce91-5b3e-9972-f491fb8b9e31',
     ]);
-    expect(topic?.relatedEntityRefs).toEqual(['party.publisher']);
+    expect(topic?.relatedEntityRefs).toEqual([
+      '13dc0364-ba36-50cb-a3cc-8a207f944d61',
+    ]);
     expect(filterFlowSpine(tree, 'domain', null).matches).toEqual(
       new Set(tree.domainNodeByRouteId.keys()),
     );
@@ -251,7 +253,7 @@ describe('business flow review tree', () => {
     const input = flowReviewPreview();
     const draft = {
       ...input.contractFlows[0]!,
-      contextId: 'draft',
+      contextId: '0151f678-7d58-54de-aa51-4765f84d66f8',
       contractRef: null,
       preContractContextIds: [],
     };
@@ -263,7 +265,7 @@ describe('business flow review tree', () => {
         ...input.preview,
         services: [
           {
-            id: 'service.orphan-channel',
+            id: '35fef3f1-d91c-52bf-a1df-10ae85c7ccdb',
             contextRef: owner.contextRef,
             name: '待关联签约的渠道',
             kind: 'channel',
@@ -277,7 +279,10 @@ describe('business flow review tree', () => {
         ],
       },
       reviewRoutes: [
-        reviewRoute('draft-sign', 'sign', { ...owner, contextRef: 'draft' }),
+        reviewRoute('draft-sign', 'sign', {
+          ...owner,
+          contextRef: '0151f678-7d58-54de-aa51-4765f84d66f8',
+        }),
         reviewRoute('orphan-propose', 'propose', owner),
         reviewRoute('orphan-rfp', 'open', owner),
         reviewRoute('ship', 'request', {

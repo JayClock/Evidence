@@ -11,7 +11,7 @@ const editorLabel = '采购数量的规则公式';
 const setup = () => {
   const document = createDesktopFixture();
   const contract = document.entities.find(
-    (entity) => entity.id === 'evidence.contract',
+    (entity) => entity.id === '35f8cb1d-50ea-5a11-a3d0-20b967bfd12a',
   )!;
   contract.sourceSnippet = { text: '采购数量应为正数。' };
   contract.attributes!.push({
@@ -26,16 +26,16 @@ const setup = () => {
     kind: 'invariant',
     label: '采购数量',
     description: '采购数量应为正数。',
-    contextRef: 'context.procurement',
+    contextRef: 'e0d0675e-06b3-5915-af89-0107287723fe',
     resultType: 'bool',
     expression,
     bindings: {
-      contract: { ref: 'evidence.contract' },
-      otherAlias: { ref: 'evidence.contract' },
+      contract: { ref: '35f8cb1d-50ea-5a11-a3d0-20b967bfd12a' },
+      otherAlias: { ref: '35f8cb1d-50ea-5a11-a3d0-20b967bfd12a' },
     },
   });
   const session = createModelSession({ document });
-  const inspector = (nodeId = 'evidence.contract') => (
+  const inspector = (nodeId = '35f8cb1d-50ea-5a11-a3d0-20b967bfd12a') => (
     <RightInspector
       devMode
       graph={session.getGraph()}
@@ -67,7 +67,7 @@ describe('entity invariants', () => {
     expect(screen.getByRole('blockquote')).toHaveTextContent(
       '采购数量应为正数。',
     );
-    select('evidence.request');
+    select('9f790b4d-f91f-59f1-afa0-5408679f49dd');
     expect(screen.queryByRole('region', { name: '依据条款原文' })).toBeNull();
     expect(screen.getByText('尚未约定业务约束')).toBeVisible();
   });

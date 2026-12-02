@@ -15,7 +15,7 @@ const createFixture = (): DomainModelDocument => {
   return {
     ...document,
     entities: document.entities.map((entity) => {
-      if (entity.id === 'evidence.contract') {
+      if (entity.id === '35f8cb1d-50ea-5a11-a3d0-20b967bfd12a') {
         return {
           ...entity,
           attributes: [
@@ -31,7 +31,7 @@ const createFixture = (): DomainModelDocument => {
         };
       }
 
-      if (entity.id === 'evidence.request') {
+      if (entity.id === '9f790b4d-f91f-59f1-afa0-5408679f49dd') {
         return {
           ...entity,
           attributes: [
@@ -77,7 +77,7 @@ const expand = (attribute: string) => {
 
 describe('AttributeDataGrid', () => {
   it('shows attribute types and constraints without add, remove, or edit controls', () => {
-    setup('evidence.contract');
+    setup('35f8cb1d-50ea-5a11-a3d0-20b967bfd12a');
     const row = within(
       screen.getByRole('button', { name: 'signed_at 字段详情' }),
     );
@@ -93,14 +93,14 @@ describe('AttributeDataGrid', () => {
   });
 
   it('summarizes outstanding decisions without expanding a row', () => {
-    setup('evidence.request');
+    setup('9f790b4d-f91f-59f1-afa0-5408679f49dd');
     const row = screen.getByRole('button', { name: 'penalty_amount 字段详情' });
     expect(row).toHaveTextContent('待确认');
     expect(row).toHaveTextContent('可选');
   });
 
   it('shows a declared provider beneath the corresponding attribute', () => {
-    setup('evidence.contract');
+    setup('35f8cb1d-50ea-5a11-a3d0-20b967bfd12a');
     expect(screen.queryByText('合同参数（Contract Term）')).toBeNull();
     expand('signed_at');
     expect(screen.getByText('合同参数（Contract Term）')).toBeVisible();
@@ -110,7 +110,7 @@ describe('AttributeDataGrid', () => {
   });
 
   it('shows an unresolved provider without offering to bind or clear it', () => {
-    setup('evidence.request');
+    setup('9f790b4d-f91f-59f1-afa0-5408679f49dd');
     expand('penalty_amount');
     expect(screen.getByText(/penalty_amount.*仍待决策/)).toBeVisible();
     expect(screen.getByText('未声明派生规则')).toBeVisible();
@@ -129,16 +129,22 @@ describe('AttributeDataGrid', () => {
       lockRequestInput: vi.fn(() => true),
     };
     const onDispatchIntent = vi.fn(async () => true);
-    setup('evidence.request', { quickMutate, onDispatchIntent });
+    setup('9f790b4d-f91f-59f1-afa0-5408679f49dd', {
+      quickMutate,
+      onDispatchIntent,
+    });
     expand('penalty_amount');
     fireEvent.click(screen.getByRole('button', { name: '设为入参' }));
     expect(quickMutate.lockRequestInput).toHaveBeenCalledExactlyOnceWith(
-      'evidence.request',
+      '9f790b4d-f91f-59f1-afa0-5408679f49dd',
       'penalty_amount',
     );
     fireEvent.click(screen.getByRole('button', { name: 'AI 设为派生' }));
     expect(onDispatchIntent).toHaveBeenCalledExactlyOnceWith({
-      focus: { kind: 'entities', nodeIds: ['evidence.request'] },
+      focus: {
+        kind: 'entities',
+        nodeIds: ['9f790b4d-f91f-59f1-afa0-5408679f49dd'],
+      },
       prompt: expect.stringMatching(/交付请求.*penalty_amount.*业务计算依据/),
     });
     expect(screen.queryByRole('textbox')).toBeNull();

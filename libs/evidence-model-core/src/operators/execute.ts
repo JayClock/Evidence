@@ -6,6 +6,7 @@ import {
   type DomainModelDocument,
   type JsonPatchOperation,
 } from '@evidence-poc/evidence-schema';
+import type { EntityIdentity } from '../mutations/entityMutations.js';
 import { ModelMutationError } from '../mutations/errors.js';
 import type { OperatorResult } from '../mutations/operators.js';
 import { documentChanges } from '../session/documentChanges.js';
@@ -32,6 +33,7 @@ export interface OperatorExecutionResult<
   readonly inversePatches: readonly JsonPatchOperation[];
   readonly affectedIds: readonly string[];
   readonly createdIds: readonly string[];
+  readonly createdEntities: readonly EntityIdentity[];
 }
 
 export function executeOperator<TName extends ModelOperatorName>(

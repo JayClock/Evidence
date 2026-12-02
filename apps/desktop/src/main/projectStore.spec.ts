@@ -26,26 +26,28 @@ const domainModel = (): DomainModelDocument => ({
   ...createEmptyDomainModel({
     id: 'desktop-project',
     name: '桌面端项目（Desktop Project）',
-    entryContextRefs: ['context.procurement'],
+    entryContextRefs: ['e0d0675e-06b3-5915-af89-0107287723fe'],
   }),
   entities: [
     {
       type: 'entity',
-      id: 'context.procurement',
+      id: 'e0d0675e-06b3-5915-af89-0107287723fe',
+      key: 'context.procurement',
       category: 'context',
       kind: 'contract',
       name: 'Procurement',
       label: '采购',
-      rootRefs: ['evidence.contract'],
+      rootRefs: ['35f8cb1d-50ea-5a11-a3d0-20b967bfd12a'],
     },
     {
       type: 'entity',
-      id: 'evidence.contract',
+      id: '35f8cb1d-50ea-5a11-a3d0-20b967bfd12a',
+      key: 'evidence.contract',
       category: 'evidence',
       kind: 'contract',
       name: 'Procurement Contract',
       label: '采购协议',
-      contextRef: 'context.procurement',
+      contextRef: 'e0d0675e-06b3-5915-af89-0107287723fe',
       attributes: [
         {
           name: 'signed_at',
@@ -159,7 +161,7 @@ describe('projectStore', () => {
     const renamed: DomainModelDocument = {
       ...document,
       entities: document.entities.map((entity) =>
-        entity.id === 'evidence.contract'
+        entity.id === '35f8cb1d-50ea-5a11-a3d0-20b967bfd12a'
           ? { ...entity, label: '采购合同' }
           : entity,
       ),

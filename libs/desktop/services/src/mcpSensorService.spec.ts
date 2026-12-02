@@ -32,7 +32,9 @@ describe('createMcpSensorService', () => {
           keyData: {
             keyDataCount: 5,
             counts: { 'contract-term': 2, 'needs-decision': 1 },
-            needsDecision: [{ path: 'evidence.request#penalty_amount' }],
+            needsDecision: [
+              { path: '9f790b4d-f91f-59f1-afa0-5408679f49dd#penalty_amount' },
+            ],
             note: '待决清单',
           },
         }) as never,

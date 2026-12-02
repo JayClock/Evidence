@@ -74,7 +74,7 @@ describe('EvidenceAgentThread', () => {
     const canvas: AgentTurnFocus = { kind: 'canvas' };
     const health: AgentTurnFocus = {
       kind: 'entities',
-      nodeIds: ['evidence.request'],
+      nodeIds: ['9f790b4d-f91f-59f1-afa0-5408679f49dd'],
       readOnly: true,
     };
     const onSelectFocus = vi.fn();

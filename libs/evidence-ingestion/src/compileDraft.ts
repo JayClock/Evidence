@@ -1,8 +1,8 @@
 import {
+  FM_SCHEMA_VERSION,
   FulfillmentActionSchema,
   isAllowedPlaysRoleEndpoints,
   isAllowedRoleContext,
-  isDomainId,
   type AttributeAST,
   type ContextEntityAST,
   type DomainModelDocument,
@@ -44,27 +44,19 @@ export interface CompileDraftResult {
 
 const DEFAULT_VERSION = '0.1.0';
 
-const idAllocator = () => {
-  const taken = new Set<string>();
-
-  return {
-    /** Keeps a valid draft id, otherwise mints one from the label. */
-    allocate(
-      preferred: string | undefined,
-      prefix: string,
-      label: string,
-    ): string {
-      if (
-        preferred !== undefined &&
-        isDomainId(preferred) &&
-        !taken.has(preferred)
-      ) {
-        taken.add(preferred);
-        return preferred;
+const entityAllocator = () => {
+  const keys = new Set<string>();
+  const ids = new Set<string>();
+  return (prefix: string, name: string) => {
+    const key = uniqueId(prefix, name, keys);
+    for (let attempt = 0; attempt < 16; attempt++) {
+      const id = globalThis.crypto.randomUUID();
+      if (!ids.has(id)) {
+        ids.add(id);
+        return { id, key };
       }
-
-      return uniqueId(prefix, label, taken);
-    },
+    }
+    throw new Error('Could not allocate a fresh entity ID.');
   };
 };
 
@@ -110,51 +102,28 @@ export const compileIngestionDraft = (
 ): CompileDraftResult => {
   const issues: CompileIssue[] = [];
   const droppedIds: string[] = [];
-  const allocate = idAllocator();
-
-  const contextIds = new Map<string, string>();
-  const roleIds = new Map<string, string>();
-  const partyIds = new Map<string, string>();
-  const thingIds = new Map<string, string>();
-  const evidenceIds = new Map<string, string>();
+  const allocate = entityAllocator();
+  const identities = new Map<string, ReturnType<typeof allocate>>();
   const writtenIds: Record<string, string> = {};
-
-  for (const context of draft.contexts) {
-    contextIds.set(
-      context.id,
-      allocate.allocate(context.id, 'context', context.label),
-    );
-  }
-
-  for (const role of draft.roles) {
-    roleIds.set(role.id, allocate.allocate(role.id, 'role', role.label));
-  }
-
-  for (const participant of draft.participants) {
-    partyIds.set(
-      participant.id,
-      allocate.allocate(
-        participant.id,
-        participant.kind === 'thing' ? 'thing' : 'party',
-        participant.label,
-      ),
-    );
-  }
-
-  for (const thing of draft.things) {
-    thingIds.set(thing.id, allocate.allocate(thing.id, 'thing', thing.label));
-  }
-
-  for (const evidence of draft.evidences) {
-    evidenceIds.set(
-      evidence.id,
-      allocate.allocate(
-        evidence.id,
-        evidenceIdPrefix(evidence.kind),
-        evidence.label,
-      ),
-    );
-  }
+  const businessName = (entity: { id: string; name?: string; label: string }) =>
+    entity.name?.trim() || entity.label;
+  const register = (
+    entity: { id: string; name?: string; label: string },
+    prefix: string,
+  ) => {
+    if (identities.has(entity.id))
+      throw new Error(`Duplicate draft entity reference '${entity.id}'.`);
+    identities.set(entity.id, allocate(prefix, businessName(entity)));
+  };
+  for (const context of draft.contexts) register(context, 'context');
+  for (const role of draft.roles) register(role, 'role');
+  for (const participant of draft.participants)
+    register(participant, participant.kind === 'thing' ? 'thing' : 'party');
+  for (const thing of draft.things) register(thing, 'thing');
+  for (const evidence of draft.evidences)
+    register(evidence, evidenceIdPrefix(evidence.kind));
+  const idOf = (draftRef: string) => identities.get(draftRef)?.id;
+  const keyOf = (draftRef: string) => identities.get(draftRef)!.key;
 
   // Writability is one fixpoint over four sets, because every one of them can
   // invalidate another: a contract roots its context, that context owns the
@@ -386,7 +355,7 @@ export const compileIngestionDraft = (
       continue;
     }
 
-    const id = contextIds.get(context.id);
+    const id = idOf(context.id);
 
     if (id === undefined) {
       continue;
@@ -398,25 +367,21 @@ export const compileIngestionDraft = (
           ? writableDomainParticipant.has(rootRef)
           : writableEvidence.has(rootRef),
       )
-      .map(
-        (rootRef) =>
-          evidenceIds.get(rootRef) ??
-          thingIds.get(rootRef) ??
-          partyIds.get(rootRef),
-      )
-      .filter((ref): ref is string => ref !== undefined);
+      .map((rootRef) => idOf(rootRef))
+      .filter((ref) => ref !== undefined);
 
     const parentContextRef =
       context.parentContextRef === undefined
         ? undefined
-        : contextIds.get(context.parentContextRef);
+        : idOf(context.parentContextRef);
 
     const entity: ContextEntityAST = {
       type: 'entity',
       id,
+      key: keyOf(context.id),
       category: 'context',
       kind: context.kind,
-      name: draftEntityName(id, context.name),
+      name: draftEntityName(keyOf(context.id), context.name),
       label: context.label,
       ...(rootRefs.length === 0 ? {} : { rootRefs }),
       ...(parentContextRef === undefined ? {} : { parentContextRef }),
@@ -434,8 +399,8 @@ export const compileIngestionDraft = (
       continue;
     }
 
-    const id = roleIds.get(role.id);
-    const contextRef = contextIds.get(role.contextRef);
+    const id = idOf(role.id);
+    const contextRef = idOf(role.contextRef);
 
     if (id === undefined || contextRef === undefined) {
       continue;
@@ -444,9 +409,10 @@ export const compileIngestionDraft = (
     const entity: RoleEntityAST = {
       type: 'entity',
       id,
+      key: keyOf(role.id),
       category: 'role',
       kind: role.kind,
-      name: draftEntityName(id, role.name),
+      name: draftEntityName(keyOf(role.id), role.name),
       label: role.label,
       contextRef,
       ...(role.provenance === undefined
@@ -459,11 +425,11 @@ export const compileIngestionDraft = (
   }
 
   for (const participant of draft.participants) {
-    const id = partyIds.get(participant.id);
+    const id = idOf(participant.id);
     const contextRef =
       participant.contextRef === undefined
         ? undefined
-        : contextIds.get(participant.contextRef);
+        : idOf(participant.contextRef);
 
     if (id === undefined) {
       continue;
@@ -479,9 +445,10 @@ export const compileIngestionDraft = (
     const entity: ParticipantEntityAST = {
       type: 'entity',
       id,
+      key: keyOf(participant.id),
       category: 'participant',
       kind: participant.kind,
-      name: draftEntityName(id, participant.name),
+      name: draftEntityName(keyOf(participant.id), participant.name),
       label: participant.label,
       ...(contextRef === undefined ? {} : { contextRef }),
       ...(contextRef === undefined || participant.lifecycle === undefined
@@ -497,11 +464,9 @@ export const compileIngestionDraft = (
   }
 
   for (const thing of draft.things) {
-    const id = thingIds.get(thing.id);
+    const id = idOf(thing.id);
     const contextRef =
-      thing.contextRef === undefined
-        ? undefined
-        : contextIds.get(thing.contextRef);
+      thing.contextRef === undefined ? undefined : idOf(thing.contextRef);
 
     if (id === undefined) {
       continue;
@@ -514,9 +479,10 @@ export const compileIngestionDraft = (
     const entity: ParticipantEntityAST = {
       type: 'entity',
       id,
+      key: keyOf(thing.id),
       category: 'participant',
       kind: 'thing',
-      name: draftEntityName(id, thing.name),
+      name: draftEntityName(keyOf(thing.id), thing.name),
       label: thing.label,
       contextRef,
       ...(thing.lifecycle === undefined ? {} : { lifecycle: thing.lifecycle }),
@@ -546,8 +512,8 @@ export const compileIngestionDraft = (
       continue;
     }
 
-    const id = evidenceIds.get(evidence.id);
-    const contextRef = contextIds.get(evidence.contextRef);
+    const id = idOf(evidence.id);
+    const contextRef = idOf(evidence.contextRef);
 
     if (id === undefined || contextRef === undefined) {
       continue;
@@ -556,14 +522,14 @@ export const compileIngestionDraft = (
     const roleRefs =
       evidence.kind === 'contract'
         ? (evidence.roleRefs ?? [])
-            .map((ref) => roleIds.get(ref))
-            .filter((ref): ref is string => ref !== undefined)
+            .map((ref) => idOf(ref))
+            .filter((ref) => ref !== undefined)
         : undefined;
 
     const responsibleRoleRef =
       evidence.responsibleRoleRef === undefined
         ? undefined
-        : roleIds.get(evidence.responsibleRoleRef);
+        : idOf(evidence.responsibleRoleRef);
 
     const action = FulfillmentActionSchema.safeParse(
       evidence.fulfillmentAction,
@@ -589,9 +555,10 @@ export const compileIngestionDraft = (
     const entity: EvidenceEntityAST = {
       type: 'entity',
       id,
+      key: keyOf(evidence.id),
       category: 'evidence',
       kind: evidence.kind,
-      name: draftEntityName(id, evidence.name),
+      name: draftEntityName(keyOf(evidence.id), evidence.name),
       label: evidence.label,
       contextRef,
       ...(responsibleRoleRef === undefined ? {} : { responsibleRoleRef }),
@@ -615,8 +582,8 @@ export const compileIngestionDraft = (
   const contextOf = new Map<string, string>();
 
   for (const evidence of draft.evidences) {
-    const id = evidenceIds.get(evidence.id);
-    const contextRef = contextIds.get(evidence.contextRef);
+    const id = idOf(evidence.id);
+    const contextRef = idOf(evidence.contextRef);
 
     if (id !== undefined && contextRef !== undefined) {
       contextOf.set(evidence.id, contextRef);
@@ -706,7 +673,7 @@ export const compileIngestionDraft = (
       type: 'relationship',
       id: uniqueId(
         'relation',
-        `${player.id}-plays-${target.id}`,
+        `${player.key}-plays-${target.key}`,
         relationshipIds,
       ),
       kind: 'plays_role',
@@ -720,8 +687,8 @@ export const compileIngestionDraft = (
   const ruleIds = new Set<string>();
 
   for (const pair of draft.fulfillmentPairs) {
-    const requestRef = evidenceIds.get(pair.requestRef);
-    const confirmationRef = evidenceIds.get(pair.confirmationRef);
+    const requestRef = idOf(pair.requestRef);
+    const confirmationRef = idOf(pair.confirmationRef);
 
     if (
       requestRef === undefined ||
@@ -764,7 +731,7 @@ export const compileIngestionDraft = (
         type: 'relationship',
         id: uniqueId(
           'relation',
-          `${confirmationRef}-references-${requestRef}`,
+          `${keyOf(pair.confirmationRef)}-references-${keyOf(pair.requestRef)}`,
           relationshipIds,
         ),
         kind: 'references',
@@ -796,7 +763,11 @@ export const compileIngestionDraft = (
       });
       continue;
     }
-    const ruleId = uniqueId('rule', `${requestRef}-completed`, ruleIds);
+    const ruleId = uniqueId(
+      'rule',
+      `${keyOf(pair.requestRef)}-completed`,
+      ruleIds,
+    );
     const rule: RuleAST = {
       type: 'rule',
       id: ruleId,
@@ -824,13 +795,13 @@ export const compileIngestionDraft = (
             context.parentContextRef === undefined)) &&
         writableContext.has(context.id),
     )
-    .map((context) => contextIds.get(context.id))
-    .filter((ref): ref is string => ref !== undefined);
+    .map((context) => idOf(context.id))
+    .filter((ref) => ref !== undefined);
 
   const document: DomainModelDocument = {
     manifest: {
       type: 'fm_model',
-      schemaVersion: '8.0',
+      schemaVersion: FM_SCHEMA_VERSION,
       id: options.modelId,
       name: draft.modelName,
       version: options.modelVersion ?? DEFAULT_VERSION,

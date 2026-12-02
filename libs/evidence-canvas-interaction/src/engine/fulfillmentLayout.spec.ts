@@ -174,10 +174,10 @@ describe('fulfillment topology', () => {
     const first = doc.entities.find(
       (e) => e.id === 'evidence.delivery-confirmation',
     )!;
-    const second = { ...first, id: 'confirmation.acceptance' };
+    const second = { ...first, id: 'e29538a9-84a8-5333-ab61-23bc77d7665c' };
     doc.entities.push(second);
     doc.relationships.find(
-      (r) => r.sourceRef === 'evidence.delivery-note',
+      (r) => r.sourceRef === '5f4b9e51-5c38-5657-ac39-e7af452ad0e4',
     )!.targetRef = second.id;
     doc.relationships.push(reference(second.id, first.id));
     const layout = computeFulfillmentLayout(createDomainGraph(doc));
@@ -186,7 +186,7 @@ describe('fulfillment topology', () => {
       'evidence.delivery-request',
       first.id,
       second.id,
-      'evidence.delivery-note',
+      '5f4b9e51-5c38-5657-ac39-e7af452ad0e4',
     );
   });
 
@@ -196,15 +196,15 @@ describe('fulfillment topology', () => {
       (e) => e.id === 'evidence.delivery-request',
     )!;
     doc.entities.push(
-      { ...request, id: 'request.second' },
-      { ...request, id: 'request.open' },
+      { ...request, id: '5e3bc1db-47fd-5d64-a134-d97689a17011' },
+      { ...request, id: '40bdc987-1022-5641-a23e-c8c95c5a61b9' },
     );
     doc.relationships.push({
       ...doc.relationships.find(
         (r) => r.sourceRef === 'evidence.delivery-confirmation',
       )!,
       id: 'shared',
-      targetRef: 'request.second',
+      targetRef: '5e3bc1db-47fd-5d64-a134-d97689a17011',
     });
     const layout = computeFulfillmentLayout(createDomainGraph(doc));
     const box = (id: string) => layout.nodeById.get(id)!.worldBox;
@@ -223,7 +223,7 @@ describe('fulfillment topology', () => {
     expectRow(
       layout,
       'evidence.delivery-confirmation',
-      'evidence.delivery-note',
+      '5f4b9e51-5c38-5657-ac39-e7af452ad0e4',
     );
     expect(
       layout.fulfillmentPairs.filter(
@@ -240,13 +240,13 @@ describe('fulfillment topology', () => {
     const first = doc.entities.find(
       (e) => e.id === 'evidence.delivery-confirmation',
     )!;
-    const second = { ...first, id: 'confirmation.second' };
+    const second = { ...first, id: 'b9748120-e64f-574b-a62f-cfe8ad1b903a' };
     const reviews = ['review.interim', 'review.final'];
     doc.entities.push(
-      { ...request, id: 'request.second' },
+      { ...request, id: '5e3bc1db-47fd-5d64-a134-d97689a17011' },
       second,
       ...reviews.map((id) => ({ ...first, id })),
-      { ...first, id: 'review.accepted' },
+      { ...first, id: '14b11eba-0a08-540f-abb8-ec963bc5f380' },
     );
     doc.relationships.push(
       reference(second.id, 'request.second'),
@@ -257,7 +257,7 @@ describe('fulfillment topology', () => {
       ]),
     );
     doc.relationships.find(
-      (r) => r.sourceRef === 'evidence.delivery-note',
+      (r) => r.sourceRef === '5f4b9e51-5c38-5657-ac39-e7af452ad0e4',
     )!.targetRef = 'review.accepted';
     const layout = computeFulfillmentLayout(createDomainGraph(doc));
     expectRow(layout, request.id, first.id);
@@ -281,16 +281,21 @@ describe('fulfillment topology', () => {
     expect(rectCenter(accepted).y).toBe(
       (rectCenter(upper).y + rectCenter(lower).y) / 2,
     );
-    expectRow(layout, 'review.accepted', 'evidence.delivery-note');
+    expectRow(
+      layout,
+      'review.accepted',
+      '5f4b9e51-5c38-5657-ac39-e7af452ad0e4',
+    );
     for (const id of [
       ...reviews,
       'review.accepted',
-      'evidence.delivery-note',
+      '5f4b9e51-5c38-5657-ac39-e7af452ad0e4',
     ]) {
       expect(layout.nodes.filter((n) => n.nodeId === id)).toHaveLength(1);
       expect(
         rectContainsRect(
-          layout.contextGroupById.get('context.product-procurement')!.worldBox,
+          layout.contextGroupById.get('b42f9151-623d-5450-b4a0-8d9713d923bf')!
+            .worldBox,
           box(id),
         ),
       ).toBe(true);
@@ -306,7 +311,7 @@ describe('fulfillment topology', () => {
 
   it('routes a request directly to its evidence role on the contract boundary', () => {
     const doc = createFixtureDocument();
-    const contextId = 'context.product-procurement';
+    const contextId = 'b42f9151-623d-5450-b4a0-8d9713d923bf';
     const roleId = 'role.delivery-receipt';
     const requestId = 'evidence.delivery-request';
     doc.entities.push({
@@ -315,6 +320,7 @@ describe('fulfillment topology', () => {
       kind: 'evidence',
       contextRef: contextId,
       id: roleId,
+      key: roleId,
       name: 'Delivery Receipt',
       label: '交付凭证',
     });
@@ -360,7 +366,7 @@ describe('fulfillment topology', () => {
       agreement.id,
       'evidence.delivery-request',
       ...(agreement.roleRefs ?? []),
-      'role.supplier',
+      'd3b950a6-2c37-5e79-ab67-bf0d3bcf8f05',
     ];
     const layout = computeFulfillmentLayout(createDomainGraph(doc), 'standard');
     const placed = layout.contextGroupById.get(channel.id)!;
@@ -375,7 +381,7 @@ describe('fulfillment topology', () => {
       layout,
       'evidence.delivery-request',
       'evidence.delivery-confirmation',
-      'evidence.delivery-note',
+      '5f4b9e51-5c38-5657-ac39-e7af452ad0e4',
     );
     expect(layout.edges).toEqual(clean.edges);
     expect(layout.responsibilityLinks).toEqual(clean.responsibilityLinks);
@@ -388,7 +394,8 @@ describe('fulfillment topology', () => {
       type: 'entity',
       category: 'context',
       kind: 'domain',
-      id: 'empty',
+      id: 'abd88864-9827-5370-a984-026bdeebbd06',
+      key: 'empty',
       name: 'Empty',
       label: '空',
     });

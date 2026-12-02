@@ -65,8 +65,13 @@ describe('BottomStatusBar sensor summary', () => {
 
   it('counts a confirmed request and an open request once each', () => {
     const doc = createDesktopFixture();
-    const request = doc.entities.find((e) => e.id === 'evidence.request')!;
-    doc.entities.push({ ...request, id: 'request.open' });
+    const request = doc.entities.find(
+      (e) => e.id === '9f790b4d-f91f-59f1-afa0-5408679f49dd',
+    )!;
+    doc.entities.push({
+      ...request,
+      id: '40bdc987-1022-5641-a23e-c8c95c5a61b9',
+    });
     renderBar({ layout: computeFulfillmentLayout(createDomainGraph(doc)) });
     expect(screen.getByText('权责履约 2')).toBeInTheDocument();
   });

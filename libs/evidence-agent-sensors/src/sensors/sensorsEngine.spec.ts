@@ -21,7 +21,7 @@ describe('createSensorsEngine', () => {
 
     const outcome = await engine.runFullSensors({
       modelRoot: goldenModel,
-      scopeRefs: ['context.content-subscription'],
+      scopeRefs: ['96f16a76-8ee3-583d-a94a-b482dd97066e'],
     });
 
     expect(outcome.report.timestamp).toBe('2026-11-11T09:00:00.000Z');
@@ -48,7 +48,7 @@ describe('createSensorsEngine', () => {
     const gate = await engine.checkStageGate({
       target: 'api',
       modelRoot: goldenModel,
-      scopeRefs: ['context.content-subscription'],
+      scopeRefs: ['96f16a76-8ee3-583d-a94a-b482dd97066e'],
       baseDocument: baseline,
     });
     expect(gate.passed).toBe(false);
@@ -57,12 +57,12 @@ describe('createSensorsEngine', () => {
     ).toBe(true);
     const checked = await engine.runFullSensors({
       modelRoot: goldenModel,
-      scopeRefs: ['context.content-subscription'],
+      scopeRefs: ['96f16a76-8ee3-583d-a94a-b482dd97066e'],
     });
     const stale = await engine.checkStageGate({
       target: 'api',
       modelRoot: goldenModel,
-      scopeRefs: ['context.content-subscription'],
+      scopeRefs: ['96f16a76-8ee3-583d-a94a-b482dd97066e'],
       fmCheck: { ...checked.fmCheck!, modelDigest: 'old' },
     });
     expect(stale.passed).toBe(false);
@@ -73,7 +73,7 @@ describe('createSensorsEngine', () => {
     const engine = createSensorsEngine();
     const input = {
       modelRoot: goldenModel,
-      scopeRefs: ['context.content-subscription'],
+      scopeRefs: ['96f16a76-8ee3-583d-a94a-b482dd97066e'],
     };
     const apiGate = await engine.checkStageGate({ ...input, target: 'api' });
     expect(apiGate.passed).toBe(false);

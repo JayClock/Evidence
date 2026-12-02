@@ -14,32 +14,37 @@ import { ModelMutationError } from './errors.js';
 const baseDocument = (): DomainModelDocument => ({
   manifest: {
     type: 'fm_model',
-    schemaVersion: '8.0',
+    schemaVersion: '9.0',
     id: 'attribute-commands',
     name: '属性命令夹具（Attribute Commands Fixture）',
     version: '1.0.0',
     ruleLanguage: 'CEL',
-    entryContextRefs: ['context.procurement'],
+    entryContextRefs: ['e0d0675e-06b3-5915-af89-0107287723fe'],
   },
   entities: [
     {
       type: 'entity',
-      id: 'context.procurement',
+      id: 'e0d0675e-06b3-5915-af89-0107287723fe',
+      key: 'context.procurement',
       category: 'context',
       kind: 'contract',
       name: 'Procurement',
       label: '商品采购',
-      rootRefs: ['evidence.contract'],
+      rootRefs: ['35f8cb1d-50ea-5a11-a3d0-20b967bfd12a'],
     },
     {
       type: 'entity',
-      id: 'evidence.contract',
+      id: '35f8cb1d-50ea-5a11-a3d0-20b967bfd12a',
+      key: 'evidence.contract',
       category: 'evidence',
       kind: 'contract',
       name: 'Procurement Contract',
       label: '采购协议',
-      contextRef: 'context.procurement',
-      roleRefs: ['role.buyer', 'role.supplier'],
+      contextRef: 'e0d0675e-06b3-5915-af89-0107287723fe',
+      roleRefs: [
+        '60db6e9d-fb72-5844-a565-ecfdfeabe61b',
+        'd3b950a6-2c37-5e79-ab67-bf0d3bcf8f05',
+      ],
       attributes: [
         {
           name: 'signed_at',
@@ -61,21 +66,23 @@ const baseDocument = (): DomainModelDocument => ({
     },
     {
       type: 'entity',
-      id: 'role.buyer',
+      id: '60db6e9d-fb72-5844-a565-ecfdfeabe61b',
+      key: 'role.buyer',
       category: 'role',
       kind: 'party',
       name: 'Buyer',
       label: '采购方',
-      contextRef: 'context.procurement',
+      contextRef: 'e0d0675e-06b3-5915-af89-0107287723fe',
     },
     {
       type: 'entity',
-      id: 'role.supplier',
+      id: 'd3b950a6-2c37-5e79-ab67-bf0d3bcf8f05',
+      key: 'role.supplier',
       category: 'role',
       kind: 'party',
       name: 'Supplier',
       label: '供应方',
-      contextRef: 'context.procurement',
+      contextRef: 'e0d0675e-06b3-5915-af89-0107287723fe',
     },
   ],
   stories: [],
@@ -85,13 +92,13 @@ const baseDocument = (): DomainModelDocument => ({
 
 const attributeNames = (document: DomainModelDocument): string[] =>
   document.entities
-    .find((entity) => entity.id === 'evidence.contract')!
+    .find((entity) => entity.id === '35f8cb1d-50ea-5a11-a3d0-20b967bfd12a')!
     .attributes!.map((attribute) => attribute.name);
 
 describe('addAttributeMutator', () => {
   it('appends an attribute and undoes it', () => {
     const command = (draft: Parameters<MutationRecipe>[0]) =>
-      addAttributeMutator(draft, 'evidence.contract', {
+      addAttributeMutator(draft, '35f8cb1d-50ea-5a11-a3d0-20b967bfd12a', {
         name: 'delivery_days',
         label: '交付天数（Delivery Days）',
         meaning: '合同约定交付期限。',
@@ -113,7 +120,7 @@ describe('addAttributeMutator', () => {
       (draft: Parameters<MutationRecipe>[0]) =>
         addAttributeMutator(
           draft,
-          'evidence.contract',
+          '35f8cb1d-50ea-5a11-a3d0-20b967bfd12a',
           {
             name: 'currency',
             label: '币种（Currency）',
@@ -134,7 +141,7 @@ describe('addAttributeMutator', () => {
   it('rejects a duplicate name and an empty meaning', () => {
     expect(() =>
       runMutation(baseDocument(), (draft: Parameters<MutationRecipe>[0]) =>
-        addAttributeMutator(draft, 'evidence.contract', {
+        addAttributeMutator(draft, '35f8cb1d-50ea-5a11-a3d0-20b967bfd12a', {
           name: 'signed_at',
           label: '签署时间（Signed At）',
           meaning: '重复定义。',
@@ -144,7 +151,7 @@ describe('addAttributeMutator', () => {
 
     expect(() =>
       runMutation(baseDocument(), (draft: Parameters<MutationRecipe>[0]) =>
-        addAttributeMutator(draft, 'evidence.contract', {
+        addAttributeMutator(draft, '35f8cb1d-50ea-5a11-a3d0-20b967bfd12a', {
           name: 'empty_meaning',
           label: '空含义（Empty Meaning）',
           meaning: '   ',
@@ -159,7 +166,11 @@ describe('removeAttributeMutator', () => {
     const outcome = runMutation(
       baseDocument(),
       (draft: Parameters<MutationRecipe>[0]) =>
-        removeAttributeMutator(draft, 'evidence.contract', 'total_amount'),
+        removeAttributeMutator(
+          draft,
+          '35f8cb1d-50ea-5a11-a3d0-20b967bfd12a',
+          'total_amount',
+        ),
     );
 
     expect(attributeNames(outcome.document)).toEqual(['signed_at']);
@@ -170,13 +181,15 @@ describe('removeAttributeMutator', () => {
       baseDocument(),
       (draft: Parameters<MutationRecipe>[0]) =>
         bindDerivedRuleMutator(draft, {
-          entityRef: 'evidence.contract',
+          entityRef: '35f8cb1d-50ea-5a11-a3d0-20b967bfd12a',
           attribute: 'total_amount',
           rule: {
             id: 'rule.contract-total',
             label: '合同总额派生',
             description: '按合同参数派生。',
-            bindings: { contract: { ref: 'evidence.contract' } },
+            bindings: {
+              contract: { ref: '35f8cb1d-50ea-5a11-a3d0-20b967bfd12a' },
+            },
             expression: 'contract.signed_at != null',
             resultType: 'money',
           },
@@ -185,16 +198,25 @@ describe('removeAttributeMutator', () => {
 
     expect(() =>
       runMutation(bound.document, (draft: Parameters<MutationRecipe>[0]) =>
-        removeAttributeMutator(draft, 'evidence.contract', 'total_amount'),
+        removeAttributeMutator(
+          draft,
+          '35f8cb1d-50ea-5a11-a3d0-20b967bfd12a',
+          'total_amount',
+        ),
       ),
     ).toThrowError(/is written by rule/);
 
     const removed = runMutation(
       bound.document,
       (draft: Parameters<MutationRecipe>[0]) =>
-        removeAttributeMutator(draft, 'evidence.contract', 'total_amount', {
-          cascade: true,
-        }),
+        removeAttributeMutator(
+          draft,
+          '35f8cb1d-50ea-5a11-a3d0-20b967bfd12a',
+          'total_amount',
+          {
+            cascade: true,
+          },
+        ),
     );
 
     expect(attributeNames(removed.document)).toEqual(['signed_at']);
@@ -211,13 +233,18 @@ describe('updateAttributeMutator', () => {
     const outcome = runMutation(
       baseDocument(),
       (draft: Parameters<MutationRecipe>[0]) =>
-        updateAttributeMutator(draft, 'evidence.contract', 'total_amount', {
-          keyData: false,
-          label: '协议总额（Agreed Total）',
-        }),
+        updateAttributeMutator(
+          draft,
+          '35f8cb1d-50ea-5a11-a3d0-20b967bfd12a',
+          'total_amount',
+          {
+            keyData: false,
+            label: '协议总额（Agreed Total）',
+          },
+        ),
     );
     const updated = outcome.document.entities.find(
-      (entity) => entity.id === 'evidence.contract',
+      (entity) => entity.id === '35f8cb1d-50ea-5a11-a3d0-20b967bfd12a',
     )!;
 
     expect(updated.attributes?.[1]).toMatchObject({
@@ -228,7 +255,7 @@ describe('updateAttributeMutator', () => {
 
     const restored = outcome.undo();
     const original = restored.entities.find(
-      (entity) => entity.id === 'evidence.contract',
+      (entity) => entity.id === '35f8cb1d-50ea-5a11-a3d0-20b967bfd12a',
     )!;
 
     expect(original.attributes?.[1]).toMatchObject({
@@ -242,13 +269,15 @@ describe('updateAttributeMutator', () => {
       baseDocument(),
       (draft: Parameters<MutationRecipe>[0]) =>
         bindDerivedRuleMutator(draft, {
-          entityRef: 'evidence.contract',
+          entityRef: '35f8cb1d-50ea-5a11-a3d0-20b967bfd12a',
           attribute: 'total_amount',
           rule: {
             id: 'rule.contract-total',
             label: '合同总额派生',
             description: '按合同参数派生。',
-            bindings: { contract: { ref: 'evidence.contract' } },
+            bindings: {
+              contract: { ref: '35f8cb1d-50ea-5a11-a3d0-20b967bfd12a' },
+            },
             expression: 'contract.signed_at != null',
             resultType: 'money',
           },
@@ -257,9 +286,14 @@ describe('updateAttributeMutator', () => {
 
     expect(() =>
       runMutation(bound.document, (draft: Parameters<MutationRecipe>[0]) =>
-        updateAttributeMutator(draft, 'evidence.contract', 'total_amount', {
-          name: 'agreed_total',
-        }),
+        updateAttributeMutator(
+          draft,
+          '35f8cb1d-50ea-5a11-a3d0-20b967bfd12a',
+          'total_amount',
+          {
+            name: 'agreed_total',
+          },
+        ),
       ),
     ).toThrowError(/cannot be renamed/);
   });

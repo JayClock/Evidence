@@ -36,27 +36,29 @@ describe('EditorScreen', () => {
         type: 'entity',
         category: 'role',
         kind: 'context',
-        id: 'role.wallet',
+        id: '52274570-9aa7-51d2-a06f-fa67cf76de6f',
+        key: 'role.wallet',
         name: 'Escrow',
         label: '资金托管',
-        contextRef: 'context.procurement',
+        contextRef: 'e0d0675e-06b3-5915-af89-0107287723fe',
       },
       {
         type: 'entity',
         category: 'role',
         kind: 'evidence',
-        id: 'role.slip',
+        id: 'e301632c-e502-525c-a955-e1bacf79d50e',
+        key: 'role.slip',
         name: 'Escrow Voucher',
         label: '托管凭单',
-        contextRef: 'context.procurement',
+        contextRef: 'e0d0675e-06b3-5915-af89-0107287723fe',
       },
     );
     doc.relationships.push({
       type: 'relationship',
-      id: 'wallet.slip',
+      id: '832f872c-3ff4-5930-ad4d-8f13212ad877',
       kind: 'plays_role',
-      sourceRef: 'role.wallet',
-      targetRef: 'role.slip',
+      sourceRef: '52274570-9aa7-51d2-a06f-fa67cf76de6f',
+      targetRef: 'e301632c-e502-525c-a955-e1bacf79d50e',
       label: '提供托管凭单',
     });
     return doc;
@@ -82,8 +84,8 @@ describe('EditorScreen', () => {
       kind: 'references',
       id: 'request-contract',
       label: '依据采购协议',
-      sourceRef: 'evidence.request',
-      targetRef: 'evidence.contract',
+      sourceRef: '9f790b4d-f91f-59f1-afa0-5408679f49dd',
+      targetRef: '35f8cb1d-50ea-5a11-a3d0-20b967bfd12a',
     });
     const branch = {
       ...main,
@@ -135,7 +137,9 @@ describe('EditorScreen', () => {
       canvas.querySelector('[data-edge-id="request-contract"]'),
     ).toHaveAttribute('data-flow-role', 'shared');
     expect(
-      canvas.querySelector('[data-node-id="evidence.request"]'),
+      canvas.querySelector(
+        '[data-node-id="9f790b4d-f91f-59f1-afa0-5408679f49dd"]',
+      ),
     ).toHaveTextContent('从第 2 步转入');
     const row = drawer.getByRole('button', { name: /3.*记录逾期/ });
     fireEvent.focus(row);
@@ -155,7 +159,7 @@ describe('EditorScreen', () => {
     );
     expect(reopened.queryByRole('button', { name: /拒绝交付/ })).toBeNull();
     const node = canvas.querySelector(
-      '[data-node-id="evidence.confirmation"]',
+      '[data-node-id="6f95bdde-3c9e-530c-a110-0eb3b699638a"]',
     )!;
     expect(node).not.toHaveTextContent('409');
     fireEvent.click(node);
@@ -252,7 +256,8 @@ describe('EditorScreen', () => {
         type: 'entity',
         category: 'context',
         kind: 'contract',
-        id: 'bank',
+        id: '43c9fe2c-cf53-5cc3-ae8d-3957647a3d98',
+        key: 'bank',
         name: 'Escrow Agreement',
         label: '托管合同',
       },
@@ -260,27 +265,28 @@ describe('EditorScreen', () => {
         type: 'entity',
         category: 'evidence',
         kind: 'other_evidence',
-        id: 'bank.receipt',
+        id: '073ca38f-11e4-5b94-a582-729c8cfea130',
+        key: 'bank.receipt',
         name: 'Final Payment Receipt',
         label: '尾款到账回执',
-        contextRef: 'bank',
+        contextRef: '43c9fe2c-cf53-5cc3-ae8d-3957647a3d98',
       },
     );
     doc.relationships.push(
       {
         type: 'relationship',
-        id: 'bank.plays',
+        id: '6232c517-b11c-5025-a724-2067a5c8e3a1',
         kind: 'plays_role',
-        sourceRef: 'bank',
-        targetRef: 'role.wallet',
+        sourceRef: '43c9fe2c-cf53-5cc3-ae8d-3957647a3d98',
+        targetRef: '52274570-9aa7-51d2-a06f-fa67cf76de6f',
         label: '资金托管',
       },
       {
         type: 'relationship',
-        id: 'receipt.plays',
+        id: '1974b4d6-78f0-57cf-af41-d4925476e813',
         kind: 'plays_role',
-        sourceRef: 'bank.receipt',
-        targetRef: 'role.slip',
+        sourceRef: '073ca38f-11e4-5b94-a582-729c8cfea130',
+        targetRef: 'e301632c-e502-525c-a955-e1bacf79d50e',
         label: '凭单',
       },
     );
@@ -299,7 +305,9 @@ describe('EditorScreen', () => {
     ).toHaveTextContent('合约上下文角色化');
     fireEvent.click(screen.getByRole('button', { name: 'Dev Mode' }));
     const receipt = () =>
-      container.querySelector('[data-node-id="bank.receipt"]');
+      container.querySelector(
+        '[data-node-id="073ca38f-11e4-5b94-a582-729c8cfea130"]',
+      );
     fireEvent.click(fold());
     const expand = await screen.findByRole('button', {
       name: '展开上下文：托管合同，0 项履约',
@@ -352,7 +360,11 @@ describe('EditorScreen', () => {
     fireEvent.click(intents.getByRole('button', { name: '展开合约上下文' }));
     await waitFor(() =>
       expect(api.calls.prompt[0]).toMatchObject({
-        focus: { kind: 'entities', nodeIds: ['role.wallet'], inquiry: 'trace' },
+        focus: {
+          kind: 'entities',
+          nodeIds: ['52274570-9aa7-51d2-a06f-fa67cf76de6f'],
+          inquiry: 'trace',
+        },
         text: expect.stringContaining('外部协作约定'),
       }),
     );
@@ -372,7 +384,9 @@ describe('EditorScreen', () => {
       <EditorScreen rootPath="/models/procurement" />,
     );
     await readyCanvas();
-    const node = container.querySelector('[data-node-id="evidence.request"]')!;
+    const node = container.querySelector(
+      '[data-node-id="9f790b4d-f91f-59f1-afa0-5408679f49dd"]',
+    )!;
     fireEvent.click(node);
     const zoom = screen.getByRole('button', { name: /当前缩放/ });
     fireEvent.click(zoom);
@@ -426,7 +440,7 @@ describe('EditorScreen', () => {
     await readyCanvas();
     const confirmationPosition = () =>
       container.querySelector<HTMLElement>(
-        '.react-flow__node[data-id="evidence.confirmation"]',
+        '.react-flow__node[data-id="6f95bdde-3c9e-530c-a110-0eb3b699638a"]',
       )!.style.transform;
     const initialPosition = confirmationPosition();
     expect(initialPosition).toContain('translate(');
@@ -435,12 +449,16 @@ describe('EditorScreen', () => {
     fireEvent.keyDown(window, { key: '0', metaKey: true });
     await waitFor(() => expect(world().style.transform).toContain('scale(1)'));
     fireEvent.click(
-      container.querySelector('[data-node-id="evidence.request"]')!,
+      container.querySelector(
+        '[data-node-id="9f790b4d-f91f-59f1-afa0-5408679f49dd"]',
+      )!,
     );
     expect(screen.queryByRole('button', { name: /拓扑图/ })).toBeNull();
     await waitFor(() =>
       expect(
-        container.querySelector('[data-node-id="evidence.request"]'),
+        container.querySelector(
+          '[data-node-id="9f790b4d-f91f-59f1-afa0-5408679f49dd"]',
+        ),
       ).toHaveClass('ring-2'),
     );
     expect(world().style.transform).toContain('scale(1)');
@@ -451,7 +469,9 @@ describe('EditorScreen', () => {
     await waitFor(() => expect(world().style.transform).toContain('scale(1)'));
     expect(confirmationPosition()).toBe(initialPosition);
     expect(
-      container.querySelector('[data-node-id="evidence.request"]'),
+      container.querySelector(
+        '[data-node-id="9f790b4d-f91f-59f1-afa0-5408679f49dd"]',
+      ),
     ).toHaveClass('ring-2');
     expect(api.calls.persistence).toHaveLength(0);
   });
@@ -484,7 +504,7 @@ describe('EditorScreen', () => {
   it('shows the selected object’s source excerpt in the inspector', async () => {
     const document = createDesktopFixture();
     document.entities.find(
-      (entity) => entity.id === 'evidence.request',
+      (entity) => entity.id === '9f790b4d-f91f-59f1-afa0-5408679f49dd',
     )!.sourceSnippet = {
       text: '交货条款',
       source: 'contract',
@@ -503,7 +523,9 @@ describe('EditorScreen', () => {
     );
     await readyCanvas();
     fireEvent.click(
-      container.querySelector('[data-node-id="evidence.request"]')!,
+      container.querySelector(
+        '[data-node-id="9f790b4d-f91f-59f1-afa0-5408679f49dd"]',
+      )!,
     );
     const excerpt = await screen.findByLabelText('依据条款原文');
     expect(excerpt).toHaveTextContent('交货条款');
@@ -578,7 +600,9 @@ describe('EditorScreen', () => {
 
     expect(await readyCanvas()).toBeInTheDocument();
     expect(
-      container.querySelector('[data-node-id="evidence.contract"]'),
+      container.querySelector(
+        '[data-node-id="35f8cb1d-50ea-5a11-a3d0-20b967bfd12a"]',
+      ),
     ).not.toBeNull();
     expect(screen.getByText('业务对象 8')).toBeInTheDocument();
     expect(screen.getByText('业务全景')).toBeInTheDocument();
@@ -642,7 +666,7 @@ describe('EditorScreen', () => {
     );
     await readyCanvas();
     const node = container.querySelector<HTMLElement>(
-      '[data-node-id="evidence.contract"]',
+      '[data-node-id="35f8cb1d-50ea-5a11-a3d0-20b967bfd12a"]',
     )!;
     fireEvent.click(node);
     act(() => node.focus());
@@ -679,7 +703,7 @@ describe('EditorScreen', () => {
     );
     await readyCanvas();
     const node = container.querySelector<HTMLElement>(
-      '[data-node-id="evidence.contract"]',
+      '[data-node-id="35f8cb1d-50ea-5a11-a3d0-20b967bfd12a"]',
     )!;
     fireEvent.click(node);
     const pane = screen.getByRole('region', { name: '对象详情' });
@@ -732,7 +756,7 @@ describe('EditorScreen', () => {
     const contract = directory.getByRole('button', { name: /采购协议/ });
     const request = directory.getByRole('button', { name: /交付请求/ });
     const contractNode = container.querySelector(
-      '[data-node-id="evidence.contract"]',
+      '[data-node-id="35f8cb1d-50ea-5a11-a3d0-20b967bfd12a"]',
     );
     if (contractNode === null)
       throw new Error('Expected the contract on canvas');
@@ -747,7 +771,9 @@ describe('EditorScreen', () => {
     expect(contract).not.toHaveAttribute('aria-current');
     expect(screen.getByLabelText('业务边界')).toHaveTextContent('全部');
     expect(
-      container.querySelector('[data-node-id="evidence.request"]'),
+      container.querySelector(
+        '[data-node-id="9f790b4d-f91f-59f1-afa0-5408679f49dd"]',
+      ),
     ).toHaveClass('ring-2');
     expect(
       within(screen.getByRole('banner', { name: '工作台顶栏' })).getByText(
@@ -801,7 +827,9 @@ describe('EditorScreen', () => {
     await readyCanvas();
     chooseOption(screen.getByLabelText('业务边界'), /商品目录/);
     expect(
-      container.querySelector('[data-node-id="evidence.request"]'),
+      container.querySelector(
+        '[data-node-id="9f790b4d-f91f-59f1-afa0-5408679f49dd"]',
+      ),
     ).toHaveAttribute('aria-disabled', 'true');
     fireEvent.keyDown(window, { key: 'K', metaKey: true });
     fireEvent.change(await screen.findByLabelText('搜索命令或业务对象'), {
@@ -810,7 +838,9 @@ describe('EditorScreen', () => {
     fireEvent.click(screen.getByRole('option', { name: /交付请求/ }));
     expect(screen.getByLabelText('业务边界')).toHaveTextContent('全部');
     expect(
-      container.querySelector('[data-node-id="evidence.request"]'),
+      container.querySelector(
+        '[data-node-id="9f790b4d-f91f-59f1-afa0-5408679f49dd"]',
+      ),
     ).not.toHaveAttribute('aria-disabled');
     expect(screen.getByRole('textbox', { name: '业务名称' })).toHaveValue(
       '交付请求',
@@ -917,10 +947,10 @@ describe('EditorScreen', () => {
           modelVersion: '1.0.0',
           services: [
             {
-              id: 'service.procurement',
+              id: 'b9f55ac3-a99f-5094-adb1-c06d8b3ffc2b',
               name: '商品采购',
               kind: 'fulfillment',
-              contextRef: 'context.procurement',
+              contextRef: 'e0d0675e-06b3-5915-af89-0107287723fe',
               supplies: [],
               consumes: [],
               notes: '合同上下文。',
@@ -948,8 +978,8 @@ describe('EditorScreen', () => {
                 ...result.analysis,
                 contractFlows: [
                   {
-                    contextId: 'context.procurement',
-                    contractRef: 'evidence.contract',
+                    contextId: 'e0d0675e-06b3-5915-af89-0107287723fe',
+                    contractRef: '35f8cb1d-50ea-5a11-a3d0-20b967bfd12a',
                     label: '商品采购',
                     isEntry: true,
                     preContractContextIds: [],
@@ -957,13 +987,17 @@ describe('EditorScreen', () => {
                   },
                 ],
                 reviewRoutes: [
-                  reviewRoute('route.sign.evidence.contract', 'sign', {
-                    entityRef: 'evidence.contract',
-                    contextRef: 'context.procurement',
-                    contractRef: 'evidence.contract',
-                    serviceId: 'service.procurement',
-                    summary: '签署采购协议',
-                  }),
+                  reviewRoute(
+                    'route.sign.35f8cb1d-50ea-5a11-a3d0-20b967bfd12a',
+                    'sign',
+                    {
+                      entityRef: '35f8cb1d-50ea-5a11-a3d0-20b967bfd12a',
+                      contextRef: 'e0d0675e-06b3-5915-af89-0107287723fe',
+                      contractRef: '35f8cb1d-50ea-5a11-a3d0-20b967bfd12a',
+                      serviceId: 'service.procurement',
+                      summary: '签署采购协议',
+                    },
+                  ),
                 ],
               },
             }
@@ -1077,7 +1111,7 @@ describe('EditorScreen sensors', () => {
           source: 'check_fm',
           code: 'FM_INCONSISTENT',
           message: '采购协议缺少确认端',
-          targetNodeId: 'evidence.contract#signed_at',
+          targetNodeId: '35f8cb1d-50ea-5a11-a3d0-20b967bfd12a#signed_at',
           suggestion: '补齐履约配对。',
         },
       ],
@@ -1136,7 +1170,8 @@ describe('EditorScreen sensors', () => {
             path: '/entities/-',
             value: {
               type: 'entity',
-              id: 'party.auditor',
+              id: '0ae78c96-d610-5aa6-ae5c-c8c617c77701',
+              key: 'party.auditor',
               category: 'participant',
               kind: 'party',
               name: 'Auditor',
@@ -1205,7 +1240,8 @@ describe('EditorScreen sensors', () => {
               path: '/entities/-',
               value: {
                 type: 'entity',
-                id: 'party.auditor',
+                id: '0ae78c96-d610-5aa6-ae5c-c8c617c77701',
+                key: 'party.auditor',
                 category: 'participant',
                 kind: 'party',
                 name: 'Auditor',

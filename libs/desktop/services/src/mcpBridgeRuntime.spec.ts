@@ -277,7 +277,7 @@ describe('startMcpBridgeRuntime', () => {
     try {
       const client = createEvidenceMcpBridgeClient({ endpoint });
       const pending = client.getScreenshot({
-        targetNodeId: 'evidence.request',
+        targetNodeId: '9f790b4d-f91f-59f1-afa0-5408679f49dd',
       });
 
       await vi.waitFor(() => {
@@ -291,7 +291,7 @@ describe('startMcpBridgeRuntime', () => {
       });
 
       await expect(pending).resolves.toMatchObject({
-        nodeId: 'evidence.request',
+        nodeId: '9f790b4d-f91f-59f1-afa0-5408679f49dd',
         width: 320,
         height: 120,
       });

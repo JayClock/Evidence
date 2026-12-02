@@ -15,7 +15,7 @@ describe('business card summaries', () => {
   it('displays the fork, endpoints and a separate fallback step control in compact mode', () => {
     const doc = createDesktopFixture();
     const node = computeFulfillmentLayout(createDomainGraph(doc)).nodeById.get(
-      'evidence.confirmation',
+      '6f95bdde-3c9e-530c-a110-0eb3b699638a',
     )!;
     render(
       <NodeCard
@@ -51,7 +51,7 @@ describe('business card summaries', () => {
   it('uses the declared role, key-data first and distinct explicit rules', () => {
     const document = createDesktopFixture();
     const request = document.entities.find(
-      (entity) => entity.id === 'evidence.request',
+      (entity) => entity.id === '9f790b4d-f91f-59f1-afa0-5408679f49dd',
     )!;
     request.attributes!.push(
       { name: 'note', label: '备注', meaning: '补充说明', valueType: 'string' },
@@ -90,7 +90,8 @@ describe('business card summaries', () => {
       '金额派生',
     ]);
     expect(
-      summarizeCards(document).get('participant.buyer')!.responsibility,
+      summarizeCards(document).get('bab41fd4-d764-53a0-a8a0-5c0daca7879c')!
+        .responsibility,
     ).toBeNull();
   });
 
@@ -98,21 +99,30 @@ describe('business card summaries', () => {
     const document = createDesktopFixture();
     const summaries = summarizeCards(document);
 
-    expect(summaries.get('evidence.request')!.partyBadge).toEqual({
-      participants: [{ id: 'participant.supplier', label: '供应方企业' }],
+    expect(
+      summaries.get('9f790b4d-f91f-59f1-afa0-5408679f49dd')!.partyBadge,
+    ).toEqual({
+      participants: [
+        { id: '0ed8853d-b4f8-5770-ae29-f472dc7e7ef6', label: '供应方企业' },
+      ],
       label: '供应方企业',
       total: 1,
     });
     // A contract states both sides by its roles; a badge would name only one.
-    expect(summaries.get('evidence.contract')!.partyBadge).toBeNull();
-    expect(summaries.get('participant.buyer')!.partyBadge).toBeNull();
+    expect(
+      summaries.get('35f8cb1d-50ea-5a11-a3d0-20b967bfd12a')!.partyBadge,
+    ).toBeNull();
+    expect(
+      summaries.get('bab41fd4-d764-53a0-a8a0-5c0daca7879c')!.partyBadge,
+    ).toBeNull();
   });
 
   it('counts extra players instead of hiding them', () => {
     const document = createDesktopFixture();
     document.entities.push({
       type: 'entity',
-      id: 'participant.supplier-agent',
+      id: '4bc01c2e-8eb0-5d0d-a1ba-2cba03019aa0',
+      key: 'participant.supplier-agent',
       category: 'participant',
       kind: 'party',
       name: 'Supplier Agent',
@@ -122,25 +132,27 @@ describe('business card summaries', () => {
       type: 'relationship',
       id: 'relation.agent-plays-supplier',
       kind: 'plays_role',
-      sourceRef: 'participant.supplier-agent',
-      targetRef: 'role.supplier',
+      sourceRef: '4bc01c2e-8eb0-5d0d-a1ba-2cba03019aa0',
+      targetRef: 'd3b950a6-2c37-5e79-ab67-bf0d3bcf8f05',
       label: '供应方代理扮演供应方',
     });
 
-    const badge = summarizeCards(document).get('evidence.request')!.partyBadge!;
+    const badge = summarizeCards(document).get(
+      '9f790b4d-f91f-59f1-afa0-5408679f49dd',
+    )!.partyBadge!;
 
     expect(badge.label).toBe('供应方企业');
     expect(badge.total).toBe(2);
     expect(badge.participants.map(({ id }) => id)).toEqual([
-      'participant.supplier',
-      'participant.supplier-agent',
+      '0ed8853d-b4f8-5770-ae29-f472dc7e7ef6',
+      '4bc01c2e-8eb0-5d0d-a1ba-2cba03019aa0',
     ]);
   });
 
   it('keeps an unresolved responsibility reference separate from its business label', () => {
     const document = createDesktopFixture();
     const request = document.entities.find(
-      (entity) => entity.id === 'evidence.request',
+      (entity) => entity.id === '9f790b4d-f91f-59f1-afa0-5408679f49dd',
     )!;
     if (request.category === 'evidence')
       request.responsibleRoleRef = 'role.missing';
@@ -149,7 +161,8 @@ describe('business card summaries', () => {
       responsibilityRef: 'role.missing',
     });
     expect(
-      summarizeCards(document).get('evidence.contract')!.responsibility,
+      summarizeCards(document).get('35f8cb1d-50ea-5a11-a3d0-20b967bfd12a')!
+        .responsibility,
     ).toBeNull();
   });
 });
@@ -169,7 +182,8 @@ describe('NodeCard modes', () => {
         entityShape({
           type: 'entity',
           category: 'evidence',
-          id: 'draft',
+          id: '0151f678-7d58-54de-aa51-4765f84d66f8',
+          key: 'draft',
           name: 'Draft',
           label: '草稿',
           kind,
@@ -184,7 +198,8 @@ describe('NodeCard modes', () => {
       category: 'evidence',
       kind: 'other_evidence',
       stage: 'fulfillment',
-      id: 'evidence.payment',
+      id: 'b3fddea5-e2d7-5daf-a560-1fd47ec02a27',
+      key: 'evidence.payment',
       name: 'Payment Voucher',
       label: '付款凭证',
       attributes: [
@@ -238,8 +253,8 @@ describe('NodeCard modes', () => {
     const { container, rerender } = render(
       <NodeCard
         {...props}
-        node={layout.nodeById.get('evidence.request')!}
-        summary={summaries.get('evidence.request')!}
+        node={layout.nodeById.get('9f790b4d-f91f-59f1-afa0-5408679f49dd')!}
+        summary={summaries.get('9f790b4d-f91f-59f1-afa0-5408679f49dd')!}
       />,
     );
     expect(
@@ -258,8 +273,8 @@ describe('NodeCard modes', () => {
     rerender(
       <NodeCard
         {...props}
-        node={layout.nodeById.get('evidence.confirmation')!}
-        summary={summaries.get('evidence.confirmation')!}
+        node={layout.nodeById.get('6f95bdde-3c9e-530c-a110-0eb3b699638a')!}
+        summary={summaries.get('6f95bdde-3c9e-530c-a110-0eb3b699638a')!}
       />,
     );
     const stamp = screen.getByLabelText(/^盖章确认：/);
@@ -277,10 +292,11 @@ describe('NodeCard modes', () => {
       type: 'entity',
       category: 'role',
       kind: 'evidence',
-      id: 'socket',
+      id: 'e4e42632-5491-5201-aaff-61901468ecc3',
+      key: 'socket',
       name: 'Voucher',
       label: '凭单',
-      contextRef: 'context.procurement',
+      contextRef: 'e0d0675e-06b3-5915-af89-0107287723fe',
     });
     const layout = computeFulfillmentLayout(
       createDomainGraph(doc),
@@ -296,10 +312,10 @@ describe('NodeCard modes', () => {
     };
     const { container, rerender } = render(<></>);
     for (const [id, pill] of [
-      ['participant.buyer', true],
-      ['role.supplier', true],
+      ['bab41fd4-d764-53a0-a8a0-5c0daca7879c', true],
+      ['d3b950a6-2c37-5e79-ab67-bf0d3bcf8f05', true],
       ['socket', false],
-      ['evidence.contract', false],
+      ['35f8cb1d-50ea-5a11-a3d0-20b967bfd12a', false],
     ] as const) {
       const node = layout.nodeById.get(id)!;
       const token = CATEGORY_TOKENS[node.entity.category];
@@ -319,8 +335,9 @@ describe('NodeCard modes', () => {
   it('shows the route list, exposure, stale state and the wait point on the elasticity layer', () => {
     const document = createDesktopFixture();
     const graph = createDomainGraph(document);
-    const node =
-      computeFulfillmentLayout(graph).nodeById.get('evidence.request')!;
+    const node = computeFulfillmentLayout(graph).nodeById.get(
+      '9f790b4d-f91f-59f1-afa0-5408679f49dd',
+    )!;
     const props = {
       node,
       selected: false,
@@ -384,7 +401,7 @@ describe('NodeCard modes', () => {
     const document = createDesktopFixture();
     const graph = createDomainGraph(document);
     const node = computeFulfillmentLayout(graph, 'standard').nodeById.get(
-      'evidence.request',
+      '9f790b4d-f91f-59f1-afa0-5408679f49dd',
     )!;
     const props = {
       node,

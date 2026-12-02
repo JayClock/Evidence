@@ -108,7 +108,7 @@ export const linkFulfillmentConfirmationMutator = (
     type: 'relationship',
     id:
       options?.referenceId ??
-      `relation.${confirmation.id}-references-${request.id}`,
+      `relation.${confirmation.key}-references-${request.key}`,
     kind: 'references',
     sourceRef: confirmation.id,
     targetRef: request.id,
@@ -162,7 +162,7 @@ export const pairFulfillmentMutator = (
     );
   const rule: RuleAST = {
     type: 'rule',
-    id: input.ruleId ?? `rule.${request.id}-completed`,
+    id: input.ruleId ?? `rule.${request.key}-completed`,
     kind: 'completion',
     label: input.label ?? `${request.label}完成判断`,
     description:
