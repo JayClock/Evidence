@@ -2,6 +2,7 @@ import type {
   DomainModelDocument,
   StoryForkAnchor,
   StoryKind,
+  StoryWorkObjectKind,
   TerminalRemedyKind,
 } from '@evidence-poc/evidence-schema';
 import type {
@@ -40,7 +41,7 @@ export interface DomainActivity {
   readonly workObject: {
     readonly entityId: string;
     readonly entityLabel: string;
-    readonly entityKind: string;
+    readonly entityKind: StoryWorkObjectKind;
     readonly referenceCode?: string;
   };
   readonly recipient?: StoryRole;

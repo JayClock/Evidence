@@ -1,5 +1,6 @@
 import {
   canonicalStepRef,
+  isStoryWorkObject,
   storyLineageSteps,
   type DomainModelDocument,
   type DomainStoryAST,
@@ -77,7 +78,7 @@ export const isBusinessStory = (story: { kind: StoryKind }) =>
 export const isBusinessStep = (step: Pick<StoryStepAST, 'expectedStatus'>) =>
   (step.expectedStatus ?? 200) < 400;
 
-/** A rejected attempt creates no evidence. Keep authored refs, but number only
+/** A rejected attempt creates no business facts. Keep authored refs, but number only
  * the steps that can be visited on the business canvas and in its script. */
 export function businessStorySteps(
   steps: readonly ResolvedStoryStep[],
@@ -121,7 +122,7 @@ export function resolveStoryTraces(
         : resolved;
     const steps = visits.map((step): FlowStepTrace => {
       const entity = entities.get(step.workObjectRef);
-      if (entity?.category !== 'evidence')
+      if (!isStoryWorkObject(entity, entities))
         throw new Error(
           `Unknown work object '${step.workObjectRef}' at '${step.ref}'`,
         );
@@ -151,7 +152,10 @@ export function resolveStoryTraces(
         stepHash: computeStepHash(input),
         entityLabel: entity.label,
         contextRef: entity.contextRef,
-        responsibleRoleRef: entity.responsibleRoleRef,
+        responsibleRoleRef:
+          entity.category === 'evidence'
+            ? entity.responsibleRoleRef
+            : undefined,
         description: step.description,
         gaps: unique(subjects.flatMap((key) => gapsBySubject.get(key) ?? [])),
       };

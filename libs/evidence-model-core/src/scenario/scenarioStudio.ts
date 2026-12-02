@@ -1,6 +1,7 @@
-import type {
-  DomainModelDocument,
-  StoryStepAST,
+import {
+  isStoryWorkObject,
+  type DomainModelDocument,
+  type StoryStepAST,
 } from '@evidence-poc/evidence-schema';
 import { resolveStorySteps } from '../trace/storyResolver.js';
 import {
@@ -43,6 +44,7 @@ export const evaluateScenario = (
 ): readonly ScenarioEvaluation[] => {
   if (!model.stories.some((story) => story.id === flowId)) return [];
   const steps = resolveStorySteps(model, flowId);
+  const entities = new Map(model.entities.map((entity) => [entity.id, entity]));
   const facts = new Map<
     string,
     { entityRef: string; values: Record<string, unknown> }
@@ -51,8 +53,8 @@ export const evaluateScenario = (
   const results: ScenarioEvaluation[] = [];
   for (const step of steps) {
     const ref = step.ref;
-    const entity = model.entities.find((e) => e.id === step.workObjectRef);
-    if (entity?.category !== 'evidence')
+    const entity = entities.get(step.workObjectRef);
+    if (!isStoryWorkObject(entity, entities))
       throw new Error(`Unknown work object at '${ref}'`);
     const negative = (step.expectedStatus ?? 201) >= 400;
     const deps = new Set<string>();
@@ -103,7 +105,7 @@ export const evaluateScenario = (
         else {
           if (sources.length !== 1)
             throw new Error(
-              `【${model.entities.find((e) => e.id === binding.ref)?.label ?? binding.ref}】需要一个明确的前置用例，当前为 ${sources.length} 个。`,
+              `【${entities.get(binding.ref)?.label ?? binding.ref}】需要一个明确的前置用例，当前为 ${sources.length} 个。`,
             );
           bindings[alias] = sources[0];
         }

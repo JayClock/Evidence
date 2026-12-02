@@ -1,3 +1,4 @@
+import { isParticipantEntity } from '@evidence-poc/evidence-schema';
 import {
   createPaymentStory,
   createProcurementModel,
@@ -54,6 +55,74 @@ it('evaluates inherited facts, late confirmation, and missing or inconsistent or
   expect(evaluateScenario(model, 'late')[0].gaps.join()).toContain('采购数量');
   expect(evaluateScenario(model, 'absent')).toEqual([]);
 });
+
+it.each(['basedOn', 'pathParameters'] as const)(
+  'passes registration facts to dependent evidence through %s',
+  (dependency) => {
+    const model = createProcurementModel();
+    const product = model.entities
+      .filter(isParticipantEntity)
+      .find(({ id }) => id === 'thing.product')!;
+    product.lifecycle = 'creatable';
+    product.attributes!.push({
+      name: 'unit_price_minor_units',
+      label: '商品单价',
+      meaning: '商品单价的最小货币单位整数金额',
+      valueType: 'int',
+      required: true,
+    });
+    const total = model.rules.find(({ id }) => id === 'rule.contract-total')!;
+    total.bindings.product = { ref: product.id };
+    total.expression = 'contract.quantity * product.unit_price_minor_units';
+
+    const story = createPaymentStory();
+    const [sign] = story.steps;
+    createStory(model, {
+      ...story,
+      steps: [
+        {
+          id: 'register',
+          sequence: 1,
+          workObjectRef: product.id,
+          actorRef: sign.actorRef,
+          activity: '登记',
+          asOf: sign.asOf,
+          basedOn: [],
+          values: { product_code: 'P-001', unit_price_minor_units: 125 },
+        },
+        {
+          ...sign,
+          sequence: 2,
+          ...(dependency === 'basedOn'
+            ? { basedOn: ['register'] }
+            : {
+                pathParameters: {
+                  productId: { stepRef: 'register', jsonpath: '$.id' },
+                },
+              }),
+        },
+      ],
+    });
+    const [registration, contract] = evaluateScenario(model, story.id);
+    expect(registration).toMatchObject({
+      ref: 'payment#register',
+      values: { product_code: 'P-001', unit_price_minor_units: 125 },
+      gaps: [],
+    });
+    expect(contract).toMatchObject({
+      ref: 'payment#sign',
+      values: { total_minor_units: 250 },
+      rules: [{ ruleRef: total.id, value: 250 }],
+      gaps: [],
+    });
+
+    product.lifecycle = 'readonly';
+    expect(() => evaluateScenario(model, story.id)).toThrow(
+      "Unknown work object at 'payment#register'",
+    );
+  },
+);
+
 it('rolls back broken dependencies and fork anchors and records edits in session history', () => {
   const document = createProcurementModel();
   const story = createPaymentStory();

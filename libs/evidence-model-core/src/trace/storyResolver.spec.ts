@@ -9,7 +9,7 @@ import {
 } from './storyResolver.js';
 import { createStory, forkStory } from '../mutations/storyMutations.js';
 
-it('numbers only evidence-producing visits in business stories and keeps the full acceptance trace', () => {
+it('numbers successful visits in business stories and keeps the full acceptance trace', () => {
   const model = createProcurementModel();
   const primary = createPaymentStory();
   const rejected = { ...primary.steps[2], id: 'denied', expectedStatus: 422 };
@@ -44,6 +44,82 @@ it('numbers only evidence-producing visits in business stories and keeps the ful
   expect(all.map((flow) => flow.flowId)).toContain('rejection');
   expect(all.find((flow) => flow.flowId === 'payment')?.steps[2]).toMatchObject(
     { stepId: 'denied', expectedStatus: 422, sequence: 3 },
+  );
+});
+
+it('preserves the fingerprints of existing evidence steps', () => {
+  const model = createProcurementModel();
+  model.stories.push(createPaymentStory());
+  const [flow] = resolveStoryTraces(model);
+  expect(flow.steps.map(({ stepHash }) => stepHash)).toEqual([
+    'sha256:307602109b7a5123ec188744bc0805c7285a6ac70679518cedbe30c05a65c6a1',
+    'sha256:c15b1cfb3b249ed638910aecfa3fd4ea08dd53ee45d397261622ea932477598e',
+    'sha256:116bd348201884ba74c819e16264930638fc7b0f168c02fead262b8a72f4c677',
+  ]);
+});
+
+it.each(['party', 'thing'] as const)(
+  'resolves a creatable Domain %s without assigning an evidence responsibility',
+  (kind) => {
+    const model = createProcurementModel();
+    const workObjectRef = `${kind}.catalogue-entry`;
+    const contextRef = 'context.catalogue';
+    model.entities.push({
+      type: 'entity',
+      id: workObjectRef,
+      name: 'Catalogue Entry',
+      label: '目录条目',
+      category: 'participant',
+      kind,
+      lifecycle: 'creatable',
+      contextRef,
+    });
+    const story = createPaymentStory();
+    createStory(model, {
+      ...story,
+      steps: [
+        {
+          id: 'register',
+          sequence: 1,
+          actorRef: 'role.seller',
+          activity: '登记',
+          workObjectRef,
+          asOf: story.steps[0].asOf,
+          basedOn: [],
+          values: {},
+        },
+      ],
+    });
+    const [trace] = resolveStoryTraces(model, undefined, 'business');
+    expect(trace.involvedContextRefs).toEqual([contextRef]);
+    expect(trace.steps[0]).toMatchObject({
+      entityId: workObjectRef,
+      entityKind: kind,
+      contextRef,
+      responsibleRoleRef: undefined,
+    });
+  },
+);
+
+it('rejects a readonly Domain participant in an unvalidated story', () => {
+  const model = createProcurementModel();
+  const story = createPaymentStory();
+  model.entities.push({
+    type: 'entity',
+    id: 'thing.catalogue-entry',
+    name: 'Catalogue Entry',
+    label: '目录条目',
+    category: 'participant',
+    kind: 'thing',
+    lifecycle: 'readonly',
+    contextRef: 'context.catalogue',
+  });
+  model.stories.push({
+    ...story,
+    steps: [{ ...story.steps[0], workObjectRef: 'thing.catalogue-entry' }],
+  });
+  expect(() => resolveStoryTraces(model)).toThrow(
+    "Unknown work object 'thing.catalogue-entry' at 'payment#sign'",
   );
 });
 
