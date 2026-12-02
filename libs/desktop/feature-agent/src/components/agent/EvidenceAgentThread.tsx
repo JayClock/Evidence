@@ -66,12 +66,17 @@ export const EvidenceAgentThread = ({
     Welcome: noWelcome,
     renderAssistantMessageFooter: (messageId) =>
       messageId === assistantId && permissions?.length && resolvePermission ? (
-        <div className="my-2 flex flex-col gap-2" aria-label="待审批工具">
-          {permissions.map((request) => (
+        <div
+          className="my-2 flex flex-col gap-2"
+          role="group"
+          aria-label="待审批请求"
+        >
+          {permissions.map((request, index) => (
             <AgentPermissionCard
               key={request.requestId}
               request={request}
               resolve={resolvePermission}
+              shortcutEnabled={index === 0}
             />
           ))}
         </div>

@@ -177,6 +177,7 @@ describe('ACP editor runtime', () => {
         rootPath,
         sessionId: 'session',
         title: '更新名称',
+        modelChange: true,
       });
       expect(
         runtime.resolvePermission(permissions[0].requestId, 'allow_once'),
@@ -193,6 +194,7 @@ describe('ACP editor runtime', () => {
       expect(permissions).toHaveLength(1);
       const repeat = runtime.requestSessionPatch(patch, token(), tool);
       expect(permissions).toHaveLength(2);
+      expect(permissions[1].title).toBe('应用模型补丁');
       runtime.resolvePermission(permissions[1].requestId, 'reject_once');
       expect(await repeat).toMatchObject({ success: false });
     });

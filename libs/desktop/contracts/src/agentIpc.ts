@@ -202,6 +202,8 @@ export interface AgentPermissionRequest extends AgentProjectInput {
   toolCallId: string;
   title: string;
   kind?: string;
+  /** False for assistant permissions unrelated to a write to the canvas model. */
+  modelChange?: boolean;
   input?: unknown;
   options: readonly { optionId: string; kind: string; name: string }[];
 }

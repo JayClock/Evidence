@@ -17,12 +17,14 @@ import {
   applyModelPatches,
   createDomainGraph,
   MODEL_OPERATORS,
+  modelOperatorLabel,
   primaryNodeIdOf,
   prepareCommittedTransaction,
   RAW_PATCH_OPERATOR,
   selectedEntityDetails,
   type ModelPatchRequest,
   type ModelSelection,
+  type ModelWriteOperatorName,
 } from '@evidence-poc/evidence-model-core';
 import {
   buildWhatIfFocusContext,
@@ -112,7 +114,7 @@ type Turn = {
 const cancelled: AcpPermissionResponse = { outcome: { outcome: 'cancelled' } };
 const writeName = (name: string) => name.split(/__|\//).at(-1) ?? '';
 const evidenceTools = new Set<string>(Object.values(TOOL_NAMES));
-const isModelWrite = (name: string) =>
+const isModelWrite = (name: string): name is ModelWriteOperatorName =>
   name === RAW_PATCH_OPERATOR || Object.hasOwn(MODEL_OPERATORS, name);
 const approvalKey = ({ name, input }: McpToolInvocation) =>
   compactCanonicalJson([writeName(name), input ?? {}]);
@@ -222,8 +224,9 @@ export const createAgentRuntime = ({
     )
       return cancelled;
     const name = writeName(toolCall.name ?? toolCall.title ?? '');
+    const modelChange = isModelWrite(name);
     const readOnly =
-      !isModelWrite(name) &&
+      !modelChange &&
       (toolCall.kind === 'read' ||
         toolCall.kind === 'search' ||
         ((!toolCall.kind || toolCall.kind === 'other') &&
@@ -233,19 +236,25 @@ export const createAgentRuntime = ({
     );
     let outcome: AgentPermissionOutcome = 'reject_once';
     if (readOnly) outcome = 'allow_once';
-    else if (!turn.readOnly && available.length)
+    else if (!turn.readOnly && available.length) {
+      const title = toolCall.title?.trim();
       outcome = await ask(turn, {
         sessionId,
         toolCallId: toolCall.toolCallId,
-        title: toolCall.title ?? toolCall.name ?? '工具调用',
+        title:
+          modelChange && (!title || writeName(title) === name)
+            ? modelOperatorLabel(name)
+            : title || toolCall.name || '工具调用',
         kind: toolCall.kind ?? undefined,
+        modelChange,
         input: toolCall.rawInput,
         options: available,
       });
+    }
     if (turn.controller.signal.aborted) return cancelled;
     const option = available.find(({ kind }) => kind === outcome);
     if (!option) return cancelled;
-    if (outcome === 'allow_once' && isModelWrite(name)) {
+    if (outcome === 'allow_once' && modelChange) {
       const key = approvalKey({ name, input: toolCall.rawInput });
       turn.approvedWrites.set(key, (turn.approvedWrites.get(key) ?? 0) + 1);
     }
@@ -353,8 +362,9 @@ export const createAgentRuntime = ({
         {
           sessionId: session?.client.getSessionId() ?? '',
           toolCallId: randomUUID(),
-          title: patch.operator,
+          title: modelOperatorLabel(patch.operator),
           kind: 'edit',
+          modelChange: true,
           input: tool?.input ?? {
             rationale: patch.rationale,
             patches: patch.patches,

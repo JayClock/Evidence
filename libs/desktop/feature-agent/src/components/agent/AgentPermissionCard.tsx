@@ -1,29 +1,60 @@
-import { useId, useState } from 'react';
-import { Button } from '@evidence-poc/desktop-ui-kit';
+import { useEffect, useEffectEvent, useId, useRef, useState } from 'react';
+import { ShieldAlert } from 'lucide-react';
+import { Button, KbdChord } from '@evidence-poc/desktop-ui-kit';
 import type {
   AgentPermissionOutcome,
   AgentPermissionRequest,
 } from '@evidence-poc/desktop-contracts/agentIpc';
 
+const summaryFields = [
+  'rationale',
+  'summary',
+  'label',
+  'description',
+  'entityLabel',
+  'title',
+] as const;
+
+const summarizeInput = (input: unknown) => {
+  if (!input || typeof input !== 'object') return;
+  const fields = input as Partial<
+    Record<(typeof summaryFields)[number], unknown>
+  >;
+  for (const field of summaryFields) {
+    const value = fields[field];
+    if (typeof value === 'string' && value.trim())
+      return value.trim().replace(/\s+/g, ' ');
+  }
+};
+
+const shortcutTargets =
+  'input, textarea, select, [contenteditable]:not([contenteditable="false"]), [role="textbox"], [role="combobox"], [role="listbox"], [role="menu"], [data-patch-review]';
+const openDialogs =
+  ':is(dialog[open], [role="dialog"], [role="alertdialog"]):not([hidden], [data-state="closed"])';
+
 export const AgentPermissionCard = ({
   request,
   resolve,
+  shortcutEnabled,
 }: {
   request: AgentPermissionRequest;
   resolve: (id: string, outcome: AgentPermissionOutcome) => Promise<void>;
+  shortcutEnabled: boolean;
 }) => {
   const heading = useId();
   const [pending, setPending] = useState(false);
+  const submitting = useRef(false);
   const [error, setError] = useState('');
   const input =
-    request.input === undefined
-      ? undefined
-      : typeof request.input === 'string'
-        ? request.input
-        : JSON.stringify(request.input, null, 2);
-  const summary =
-    input && input.length > 1600 ? `${input.slice(0, 1600)}…` : input;
+    typeof request.input === 'string'
+      ? request.input
+      : JSON.stringify(request.input, null, 2);
+  const summary = summarizeInput(request.input);
+  const modelChange = request.modelChange !== false;
+  const canAllow = request.options.some(({ kind }) => kind === 'allow_once');
   const choose = async (outcome: AgentPermissionOutcome) => {
+    if (submitting.current) return;
+    submitting.current = true;
     setPending(true);
     setError('');
     try {
@@ -31,9 +62,44 @@ export const AgentPermissionCard = ({
     } catch {
       setError('无法提交审批，请重试。');
     } finally {
+      submitting.current = false;
       setPending(false);
     }
   };
+
+  const chooseWithShortcut = useEffectEvent((event: KeyboardEvent) => {
+    if (
+      event.defaultPrevented ||
+      event.repeat ||
+      event.isComposing ||
+      event.keyCode === 229 ||
+      event.altKey ||
+      event.shiftKey ||
+      !(event.metaKey || event.ctrlKey)
+    )
+      return;
+    const outcome =
+      event.key === 'Backspace'
+        ? 'reject_once'
+        : event.key === 'Enter' && canAllow
+          ? 'allow_once'
+          : null;
+    if (!outcome) return;
+    const target =
+      event.target instanceof Element ? event.target : document.activeElement;
+    if (target?.closest(shortcutTargets) || document.querySelector(openDialogs))
+      return;
+
+    event.preventDefault();
+    void choose(outcome);
+  });
+  useEffect(() => {
+    if (!shortcutEnabled || pending) return;
+    const onKeyDown = (event: KeyboardEvent) => chooseWithShortcut(event);
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [shortcutEnabled, pending]);
+
   return (
     <section
       aria-labelledby={heading}
@@ -41,21 +107,37 @@ export const AgentPermissionCard = ({
     >
       <h3
         id={heading}
-        className="break-all text-xs font-semibold"
+        className="flex items-start gap-1.5 text-xs font-semibold"
         aria-live="polite"
       >
-        工具审批 · {request.title}
+        <ShieldAlert
+          aria-hidden="true"
+          className="size-4 shrink-0 text-warning"
+        />
+        <span className="min-w-0 wrap-break-word">
+          {modelChange ? '待审批模型修改' : '待审批助手操作'} · {request.title}
+        </span>
       </h3>
       {summary ? (
-        <pre className="max-h-24 overflow-auto text-xs break-all whitespace-pre-wrap">
+        <p className="line-clamp-2 text-xs wrap-break-word text-secondary-foreground">
           {summary}
-        </pre>
+        </p>
       ) : null}
-      {summary !== input ? (
+      {input ? (
         <details className="text-xs">
-          <summary className="cursor-pointer">查看完整参数</summary>
-          <pre className="mt-1 max-h-40 overflow-auto break-all whitespace-pre-wrap">
-            {input}
+          <summary
+            id={`${heading}-parameters`}
+            className="w-fit cursor-pointer rounded text-muted-foreground focus-visible:outline-ring"
+          >
+            查看调用参数
+          </summary>
+          <pre
+            role="region"
+            aria-labelledby={`${heading}-parameters`}
+            tabIndex={0}
+            className="mt-1 max-h-40 overflow-auto rounded bg-surface p-2 break-all whitespace-pre-wrap focus-visible:outline-ring"
+          >
+            <code>{input}</code>
           </pre>
         </details>
       ) : null}
@@ -64,24 +146,41 @@ export const AgentPermissionCard = ({
           {error}
         </p>
       ) : null}
-      <div className="flex justify-end gap-2">
+      <div className="flex flex-wrap justify-end gap-2">
         <Button
           type="button"
           variant="outline"
           size="sm"
           disabled={pending}
+          aria-keyshortcuts={
+            shortcutEnabled ? 'Meta+Backspace Control+Backspace' : undefined
+          }
           onClick={() => void choose('reject_once')}
         >
           拒绝
+          {shortcutEnabled ? (
+            <span aria-hidden="true">
+              <KbdChord chord="⌘+⌫" />
+            </span>
+          ) : null}
         </Button>
-        {request.options.some(({ kind }) => kind === 'allow_once') ? (
+        {canAllow ? (
           <Button
             type="button"
+            variant="default"
             size="sm"
             disabled={pending}
+            aria-keyshortcuts={
+              shortcutEnabled ? 'Meta+Enter Control+Enter' : undefined
+            }
             onClick={() => void choose('allow_once')}
           >
-            允许本次
+            {modelChange ? '允许并应用' : '允许运行'}
+            {shortcutEnabled ? (
+              <span aria-hidden="true">
+                <KbdChord chord="⌘+↵" />
+              </span>
+            ) : null}
           </Button>
         ) : null}
       </div>

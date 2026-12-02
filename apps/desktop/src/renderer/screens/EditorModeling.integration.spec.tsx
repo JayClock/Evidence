@@ -110,14 +110,20 @@ describe('Editor modeling and patch review', () => {
     fireEvent.change(input, { target: { value: '更新名称' } });
     fireEvent.keyDown(input, { key: 'Enter' });
     const dock = await screen.findByRole('region', { name: '画布 AI 对话' });
-    fireEvent.click(
-      await within(dock).findByRole('button', { name: '允许本次' }),
-    );
+    const approve = await within(dock).findByRole('button', {
+      name: '允许并应用',
+    });
+    fireEvent.keyDown(input, { key: 'Enter', ctrlKey: true });
+    expect(api.calls.permissions).toEqual([]);
+    fireEvent.keyDown(approve, { key: 'Enter', ctrlKey: true });
     expect(await within(dock).findByText('已修改模型名称。')).toBeVisible();
     expect(api.calls.permissions).toEqual([
       { rootPath: '/models/procurement', requestId, outcome: 'allow_once' },
     ]);
-    expect(screen.getByRole('button', { name: '保留' })).toBeEnabled();
+    const keep = screen.getByRole('button', { name: '保留' });
+    expect(keep).toBeEnabled();
+    fireEvent.keyDown(keep, { key: 'Enter', ctrlKey: true });
+    expect(screen.queryByRole('region', { name: 'AI 修改复核' })).toBeNull();
   });
 
   it('submits directly from the populated canvas and streams a global reply above the same input', async () => {
