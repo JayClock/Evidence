@@ -9,11 +9,12 @@ import {
   KbdChord,
   cn,
 } from '@evidence-poc/desktop-ui-kit';
-import { ChevronDown, ChevronUp, Sparkles } from 'lucide-react';
+import { ChevronDown, ChevronUp, Sparkles, X } from 'lucide-react';
 import {
   focusOfSelection,
   type AgentTurnFocus,
   type InquiryFocus,
+  type WhatIfFocus,
 } from '@evidence-poc/desktop-contracts/agentIpc';
 import {
   nextCardinality,
@@ -220,6 +221,23 @@ const entitySuggestion: IntentSuggestion = {
   label: '澄清对象职责',
   prompt: '请读取所选对象，与我核对它在业务中的职责和关联。',
 };
+const whatIfSuggestions: readonly IntentSuggestion[] = [
+  {
+    label: '补齐违约补救分支',
+    prompt:
+      '请和我核对当前异常发生后谁向谁提出补救要求、如何确认完成，达成共识后再固化违约分支。',
+  },
+  {
+    label: '质疑当前判定规则',
+    prompt:
+      '请和我核对当前判定是否符合双方实际约定。先澄清放行依据与确认凭据，获授权后再修订规则。',
+  },
+];
+const whatIfTriggerLabels = {
+  missing_confirmation: '逾期未交',
+  late_confirmation: '超期确认',
+  deficit: '交付缺额',
+} satisfies Record<NonNullable<WhatIfFocus['triggerKind']>, string>;
 
 function businessSuggestion(
   graph: DomainGraph,
@@ -301,8 +319,11 @@ function suggestionsFor(
 
 export function canvasFocusLabel(graph: DomainGraph, focus: AgentTurnFocus) {
   if (focus.kind === 'canvas') return '全局画布';
-  if (focus.kind === 'what_if')
-    return `异常推演 · ${graph.getEntity(focus.entityId)?.label ?? focus.entityId}`;
+  if (focus.kind === 'what_if') {
+    const label = graph.getEntity(focus.entityId)?.label ?? focus.entityId;
+    const trigger = focus.triggerKind && whatIfTriggerLabels[focus.triggerKind];
+    return `异常推演 · ${label}${trigger ? `（${trigger}）` : ''}`;
+  }
   if (focus.kind === 'relationship')
     return graph.getRelationship(focus.edgeId)?.label ?? focus.edgeId;
   return focus.nodeIds.length === 1
@@ -319,6 +340,8 @@ export function CanvasIntentBar({
   threadOpen = false,
   hasMessages = false,
   onToggleThread,
+  activeWhatIfFocus,
+  onDismissWhatIfFocus,
   panelId,
   ...actions
 }: SelectionActionsProps & {
@@ -328,19 +351,25 @@ export function CanvasIntentBar({
   threadOpen?: boolean;
   hasMessages?: boolean;
   onToggleThread?: () => void;
+  activeWhatIfFocus?: WhatIfFocus | null;
+  onDismissWhatIfFocus?: (focus: WhatIfFocus) => void;
   panelId: string;
 }) {
   const { selection, graph } = actions;
-  const focus = focusOfSelection(selection);
+  const focus = activeWhatIfFocus ?? focusOfSelection(selection);
   const label = canvasFocusLabel(graph, focus ?? canvasFocus);
   const focusChipLabel =
-    focus && (focus.kind === 'relationship' || focus.nodeIds.length === 1)
+    focus &&
+    (focus.kind === 'relationship' ||
+      (focus.kind === 'entities' && focus.nodeIds.length === 1))
       ? `已选 · ${label}`
       : label;
   const multiline = empty && !hasMessages;
   const suggestions =
     focus && onDispatchIntent
-      ? suggestionsFor(graph, focus, actions.devMode).slice(0, 2)
+      ? focus.kind === 'what_if'
+        ? whatIfSuggestions
+        : suggestionsFor(graph, focus, actions.devMode).slice(0, 2)
       : [];
   return (
     <section
@@ -367,13 +396,36 @@ export function CanvasIntentBar({
         <div className="mb-1.5 flex items-start gap-2">
           <div className="flex min-w-0 flex-1 flex-wrap items-center gap-1.5">
             <Badge
-              variant={focus ? 'info' : 'businessMode'}
+              variant={
+                focus?.kind === 'what_if'
+                  ? 'warning'
+                  : focus
+                    ? 'info'
+                    : 'businessMode'
+              }
               className="max-w-full"
-              title={focusChipLabel}
+              title={activeWhatIfFocus?.triggerSummary ?? focusChipLabel}
             >
               <span className="truncate">{focusChipLabel}</span>
+              {activeWhatIfFocus && onDismissWhatIfFocus && (
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="icon-xs"
+                  aria-label="移除异常推演焦点"
+                  onClick={(event) => {
+                    event.currentTarget
+                      .closest('[data-canvas-control]')
+                      ?.querySelector<HTMLElement>('[data-canvas-composer]')
+                      ?.focus({ preventScroll: true });
+                    onDismissWhatIfFocus(activeWhatIfFocus);
+                  }}
+                >
+                  <X aria-hidden="true" className="size-3" />
+                </Button>
+              )}
             </Badge>
-            {focus && (
+            {focus && focus.kind !== 'what_if' && (
               <div
                 role="group"
                 aria-label="直接编辑"
@@ -407,25 +459,26 @@ export function CanvasIntentBar({
               </div>
             )}
           </div>
-          {hasMessages && onToggleThread && (
-            <Button
-              type="button"
-              size="xs"
-              variant="ghost"
-              className={threadOpen ? 'bg-muted' : 'bg-accent text-primary'}
-              aria-controls={panelId}
-              aria-expanded={threadOpen}
-              data-canvas-thread-toggle=""
-              onClick={onToggleThread}
-            >
-              {threadOpen ? (
-                <ChevronDown aria-hidden />
-              ) : (
-                <ChevronUp aria-hidden />
-              )}
-              {threadOpen ? '收起对话' : '展开对话'}
-            </Button>
-          )}
+          {(hasMessages || threadOpen || activeWhatIfFocus) &&
+            onToggleThread && (
+              <Button
+                type="button"
+                size="xs"
+                variant="ghost"
+                className={threadOpen ? 'bg-muted' : 'bg-accent text-primary'}
+                aria-controls={panelId}
+                aria-expanded={threadOpen}
+                data-canvas-thread-toggle=""
+                onClick={onToggleThread}
+              >
+                {threadOpen ? (
+                  <ChevronDown aria-hidden />
+                ) : (
+                  <ChevronUp aria-hidden />
+                )}
+                {threadOpen ? '收起对话' : '展开对话'}
+              </Button>
+            )}
         </div>
       )}
       <CanvasPromptForm
@@ -435,11 +488,13 @@ export function CanvasIntentBar({
         placeholder={
           multiline
             ? '输入业务流程、核心单据或角色，例如：采购订单分批收货与对账…'
-            : focus
-              ? focus.kind === 'entities' && focus.nodeIds.length > 1
-                ? `围绕${label}继续提问…`
-                : `围绕「${label}」提问或描述修改…`
-              : '描述业务变化或提问，AI 将辅助建模…'
+            : focus?.kind === 'what_if'
+              ? '讲出接下来的异常故事，或说明为何不算违约…'
+              : focus
+                ? focus.kind === 'entities' && focus.nodeIds.length > 1
+                  ? `围绕${label}继续提问…`
+                  : `围绕「${label}」提问或描述修改…`
+                : '描述业务变化或提问，AI 将辅助建模…'
         }
         onSubmit={(prompt) =>
           onDispatchIntent?.({ focus: focus ?? canvasFocus, prompt }) ??

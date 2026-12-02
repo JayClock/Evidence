@@ -38,6 +38,7 @@ import {
   createDesktopFixture,
 } from '@evidence-poc/desktop-testing';
 import { createDesktopStoryFixture } from '@evidence-poc/desktop-testing/story';
+import type { WhatIfFocus } from '@evidence-poc/desktop-contracts/agentIpc';
 import { CanvasViewport } from './CanvasViewport';
 import { DevOverlayProvider } from './DevOverlayContext';
 import { EDGE_STYLES } from './colors';
@@ -260,6 +261,98 @@ describe('CanvasViewport', () => {
     expect(dock).not.toBeVisible();
     expect(toggle).toHaveAttribute('aria-expanded', 'false');
     expect(input).toBeVisible();
+  });
+
+  it('keeps the flow banner and one composer available with a dismissible What-If focus', async () => {
+    const doc = createDesktopStoryFixture();
+    const story = doc.stories[0]!;
+    const graph = createDomainGraph(doc);
+    const layout = computeFulfillmentLayout(graph, 'standard');
+    const flow = computeFlowHighlight({
+      graph,
+      layout,
+      story,
+      resolvedSteps: resolveStorySteps(doc, story.id),
+    })!;
+    const focus: WhatIfFocus = {
+      kind: 'what_if',
+      flowId: story.id,
+      storyId: story.id,
+      stepId: 'step-2',
+      entityId: 'evidence.request',
+      triggerKind: 'missing_confirmation',
+      triggerSummary: '到期仍未出具交付确认',
+    };
+    const onDispatchIntent = vi.fn(async () => true);
+    const Harness = () => {
+      const [open, setOpen] = useState(false);
+      const [whatIf, setWhatIf] = useState<WhatIfFocus | null>(focus);
+      return (
+        <CanvasViewport
+          aiSession={{
+            open,
+            hasMessages: true,
+            onOpen: () => setOpen(true),
+            onClose: () => setOpen(false),
+            content: <p>需要谁确认补救完成？</p>,
+          }}
+          composer={composer}
+          document={doc}
+          graph={graph}
+          layout={layout}
+          viewMode="standard"
+          selection={{
+            kind: 'entities',
+            nodeIds: ['evidence.request'],
+            primaryId: 'evidence.request',
+            attributeName: null,
+          }}
+          flowHighlight={flow}
+          activeFlowStep={2}
+          activeWhatIfFocus={whatIf}
+          onDismissWhatIfFocus={() => setWhatIf(null)}
+          onDispatchIntent={onDispatchIntent}
+          focusRequest={null}
+          zoomCommand={null}
+          onSelectEdge={vi.fn()}
+          onSelectNode={vi.fn()}
+          onClearSelection={vi.fn()}
+        />
+      );
+    };
+    render(<Harness />);
+    const banner = screen.getByRole('group', { name: '当前业务流' });
+    const input = screen.getByRole('textbox', { name: '业务场景' });
+    const bar = within(screen.getByRole('region', { name: '选区意图' }));
+    expect(bar.getByText('异常推演 · 交付请求（逾期未交）')).toBeVisible();
+    expect(input).toHaveAttribute(
+      'placeholder',
+      '讲出接下来的异常故事，或说明为何不算违约…',
+    );
+    expect(bar.queryByRole('group', { name: '直接编辑' })).toBeNull();
+    fireEvent.click(bar.getByRole('button', { name: '质疑当前判定规则' }));
+    expect(onDispatchIntent).toHaveBeenCalledExactlyOnceWith({
+      focus,
+      prompt: expect.stringContaining('放行依据'),
+    });
+    fireEvent.change(input, { target: { value: '实际约定允许展期' } });
+    fireEvent.click(bar.getByRole('button', { name: '展开对话' }));
+    const dock = screen.getByRole('region', { name: '画布 AI 对话' });
+    expect(dock).toHaveTextContent(
+      '当前焦点 · 异常推演 · 交付请求（逾期未交）',
+    );
+    expect(banner).toBeVisible();
+    expect(screen.getAllByRole('textbox')).toEqual([input]);
+    expect(input).toHaveValue('实际约定允许展期');
+    fireEvent.click(bar.getByRole('button', { name: '移除异常推演焦点' }));
+    expect(input).toHaveFocus();
+    expect(bar.getByText('已选 · 交付请求')).toBeVisible();
+    expect(dock).toHaveTextContent('当前焦点 · 交付请求');
+    await act(async () => fireEvent.keyDown(input, { key: 'Enter' }));
+    expect(onDispatchIntent).toHaveBeenLastCalledWith({
+      focus: { kind: 'entities', nodeIds: ['evidence.request'] },
+      prompt: '实际约定允许展期',
+    });
   });
 
   it('prioritizes the derived-field intent within the two-chip limit', () => {

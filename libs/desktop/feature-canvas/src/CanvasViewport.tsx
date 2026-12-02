@@ -62,7 +62,10 @@ import {
   type DomainModelDocument,
   type EntityAST,
 } from '@evidence-poc/evidence-schema';
-import { focusOfSelection } from '@evidence-poc/desktop-contracts/agentIpc';
+import {
+  focusOfSelection,
+  type WhatIfFocus,
+} from '@evidence-poc/desktop-contracts/agentIpc';
 import type { CanvasAiIntent } from '@evidence-poc/desktop-contracts/canvas';
 
 import {
@@ -132,6 +135,8 @@ interface CanvasViewportProps extends Omit<SelectionActionsProps, 'devMode'> {
   selection: ModelSelection;
   flowHighlight?: FlowHighlightResult | null;
   playback?: FlowPlaybackControls;
+  activeWhatIfFocus?: WhatIfFocus | null;
+  onDismissWhatIfFocus?: (focus: WhatIfFocus) => void;
   activeFlowStep?: number | null;
   previewFlowStep?: number | null;
   onSelectFlowStep?: (sequence: number | null) => void;
@@ -311,6 +316,8 @@ const CanvasSurface = ({
   selection,
   flowHighlight = null,
   playback,
+  activeWhatIfFocus,
+  onDismissWhatIfFocus,
   activeFlowStep = null,
   previewFlowStep = null,
   onSelectFlowStep = noop,
@@ -354,7 +361,7 @@ const CanvasSurface = ({
   const empty = document.entities.length === 0;
   const threadOpen = aiSession?.open ?? false;
   const centeredComposer = empty && !overlay && !threadOpen;
-  const focus = focusOfSelection(selection);
+  const focus = activeWhatIfFocus ?? focusOfSelection(selection);
   const stepZoom = useCallback(
     (direction: 'in' | 'out', duration: number) =>
       direction === 'in' ? zoomIn({ duration }) : zoomOut({ duration }),
@@ -723,7 +730,7 @@ const CanvasSurface = ({
     ? layout.nodeById.get(stepTarget)?.worldBox
     : undefined;
   const {
-    placement,
+    placement: worldPlacement,
     scale,
     width: calloutWidth,
     setHeight: setCalloutHeight,
@@ -734,6 +741,10 @@ const CanvasSurface = ({
     viewport: { ...viewport, width: viewportWidth, height: viewportHeight },
     placeholders: projection?.placeholders,
   });
+  // The active scene remains reachable when the conversation occupies the lower canvas.
+  const placement = threadOpen
+    ? { side: 'docked' as const, rect: null, score: 0 }
+    : worldPlacement;
   const callout = flowHighlight?.activeCallout;
   const calloutElement = callout && (
     <StoryCalloutOverlay
@@ -1176,29 +1187,38 @@ const CanvasSurface = ({
         </ReactFlow>
       </CanvasInteractionProvider>
 
-      {flowHighlight && (
-        <FlowActiveBanner
-          playback={playback}
-          toolbarRef={toolbarRef}
-          dockedCallout={
-            placement.side === 'docked' ? calloutElement : undefined
-          }
-          flow={flowHighlight}
-          activeStep={activeFlowStep}
-          previewStep={previewFlowStep}
-          onSelectStep={onSelectFlowStep}
-          onClear={onClearFlow}
-          shortcuts={!threadOpen && !overlay}
-        />
-      )}
-
-      {!flowHighlight && (
+      <div
+        className={cn(
+          'pointer-events-none absolute z-30 flex flex-col gap-2 motion-safe:transition-[bottom,translate] motion-safe:duration-200',
+          flowHighlight
+            ? 'inset-x-2 top-24 bottom-4'
+            : cn(
+                'inset-x-4 max-h-[calc(100%-5rem)]',
+                centeredComposer
+                  ? 'bottom-1/2 translate-y-1/2'
+                  : 'bottom-4 translate-y-0',
+              ),
+        )}
+      >
+        {flowHighlight && (
+          <FlowActiveBanner
+            playback={playback}
+            toolbarRef={toolbarRef}
+            dockedCallout={
+              placement.side === 'docked' ? calloutElement : undefined
+            }
+            flow={flowHighlight}
+            activeStep={activeFlowStep}
+            previewStep={previewFlowStep}
+            onSelectStep={onSelectFlowStep}
+            onClear={onClearFlow}
+            shortcuts={!threadOpen && !overlay}
+          />
+        )}
         <div
           className={cn(
-            'pointer-events-none absolute inset-x-4 z-30 mx-auto flex max-h-[calc(100%-5rem)] max-w-[600px] flex-col gap-2 motion-safe:transition-[bottom,translate] motion-safe:duration-200',
-            centeredComposer
-              ? 'bottom-1/2 translate-y-1/2'
-              : 'bottom-4 translate-y-0',
+            'mx-auto mt-auto flex min-h-0 w-full max-w-[600px] flex-col gap-2',
+            flowHighlight && 'px-2',
           )}
         >
           {aiSession && (
@@ -1220,7 +1240,13 @@ const CanvasSurface = ({
                 <div className="flex min-w-0 flex-wrap items-center gap-2">
                   <h2 className="text-xs font-semibold">画布 AI 对话</h2>
                   <Badge
-                    variant={focus ? 'info' : 'businessMode'}
+                    variant={
+                      focus?.kind === 'what_if'
+                        ? 'warning'
+                        : focus
+                          ? 'info'
+                          : 'businessMode'
+                    }
                     className="max-w-full"
                   >
                     <span className="truncate">
@@ -1295,10 +1321,12 @@ const CanvasSurface = ({
               hasMessages={aiSession?.hasMessages}
               panelId={aiPanelId}
               onToggleThread={toggleThread}
+              activeWhatIfFocus={activeWhatIfFocus}
+              onDismissWhatIfFocus={onDismissWhatIfFocus}
             />
           </div>
         </div>
-      )}
+      </div>
 
       <div className="pointer-events-none absolute inset-x-4 top-4 z-30 flex items-start justify-between gap-2">
         <CanvasScopeLegendPill

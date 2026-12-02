@@ -107,6 +107,13 @@ export const EditorDetailsRail = ({
       collapsed={rightRailCollapsed}
       onReturnToCanvas={returnToCanvas}
       onOpenBranchEntity={revealOnGraph}
+      onDiscussWhatIf={
+        modelActionsBlocked
+          ? undefined
+          : (focus) => {
+              void dispatchIntent({ focus });
+            }
+      }
       onClarifyGap={
         modelActionsBlocked
           ? undefined

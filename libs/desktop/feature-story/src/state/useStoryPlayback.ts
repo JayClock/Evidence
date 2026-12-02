@@ -1,11 +1,4 @@
-import {
-  useCallback,
-  useEffect,
-  useLayoutEffect,
-  useMemo,
-  useRef,
-  useState,
-} from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   createDomainGraph,
   businessStorySteps,
@@ -35,10 +28,8 @@ import {
   evaluateWhatIfCapability,
   hasWhatIfBreach,
 } from './whatIfCapability';
-import type {
-  StoryScene,
-  ExceptionStoryExtractionResult,
-} from '@evidence-poc/evidence-agent/browser';
+import type { StoryScene } from '@evidence-poc/evidence-agent/browser';
+import type { WhatIfFocus } from '@evidence-poc/desktop-contracts/agentIpc';
 import type {
   EvidenceStoryApi,
   StorySnapshot,
@@ -388,56 +379,21 @@ export const useStoryPlayback = ({
   );
 
   const sandboxKey = useMemo(() => ({}), [requestKey, step]);
-  const extractionKey = useMemo(
-    () => ({}),
-    [sandboxKey, aiConfigured, narrationGeneration],
-  );
-  const currentKey = useRef<object | null>(null);
-  const pendingExtraction = useRef<object | null>(null);
-  useLayoutEffect(() => {
-    currentKey.current = extractionKey;
-    return () => {
-      currentKey.current = null;
-      pendingExtraction.current = null;
-    };
-  }, [extractionKey]);
   const [trial, setTrial] = useState<{
     key: object;
     evaluation?: WhatIfTriggerEvaluation;
     error?: string;
   }>();
-  const [extractionState, setExtraction] = useState<{
-    key: object;
-    loading: boolean;
-    result?: ExceptionStoryExtractionResult;
-    error?: string;
-  }>();
   const activeTrial = trial?.key === sandboxKey ? trial : undefined;
   const activeEvaluation = activeTrial?.evaluation;
-  const extraction =
-    extractionState?.key === extractionKey ? extractionState : undefined;
-  const clearExtraction = useCallback(() => {
-    pendingExtraction.current = null;
-    setExtraction(undefined);
-  }, []);
-  const resetSceneTrial = useCallback(() => {
-    setTrial(undefined);
-    clearExtraction();
-  }, [clearExtraction]);
+  const resetSceneTrial = useCallback(() => setTrial(undefined), []);
   const selectWhatIfTrigger = (trigger: WhatIfTrigger) => {
-    if (
-      !ready ||
-      !graph ||
-      whatIfCapability?.status !== 'eligible' ||
-      currentKey.current !== extractionKey
-    )
-      return;
+    if (!ready || !graph || whatIfCapability?.status !== 'eligible') return;
     const selected = whatIfCapability.triggers.find(
       ({ id }) => id === trigger.id,
     );
     if (!selected || selected === activeEvaluation?.trigger) return;
     setIsPlaying(false);
-    clearExtraction();
     try {
       setTrial({
         key: sandboxKey,
@@ -451,51 +407,27 @@ export const useStoryPlayback = ({
   const breachedStep = hasSandboxBreach ? step?.sequence : undefined;
   const canTellException =
     hasSandboxBreach || whatIfCapability?.status === 'story_only';
-  const extractExceptionStory = async (storyText: string) => {
-    const exceptionStory = storyText.trim();
-    if (
-      !ready ||
-      !aiConfigured ||
-      !canTellException ||
-      !exceptionStory ||
-      currentKey.current !== extractionKey ||
-      pendingExtraction.current
-    )
-      return;
-    setIsPlaying(false);
-    const job = {};
-    pendingExtraction.current = job;
-    setExtraction({ key: extractionKey, loading: true });
-    const active = () =>
-      currentKey.current === extractionKey && pendingExtraction.current === job;
-    try {
-      const result = await api.extractExceptionStory({
-        rootPath,
-        document,
-        flowId: flow.flowId,
-        currentStep: { storyId: step.storyId, stepId: step.stepId },
-        stepHash: step.stepHash,
-        exceptionStory,
-        ...(activeEvaluation && {
-          triggerSummary: activeEvaluation.trigger.triggerSummary,
-          triggerKind: activeEvaluation.trigger.category,
-          expectedItems: activeEvaluation.trigger.expectedItems,
-          targetedRuleId: activeEvaluation.trigger.targetedRuleId,
+  const activeWhatIfFocus = useMemo<WhatIfFocus | null>(() => {
+    if (!ready || !canTellException) return null;
+    const trigger = activeEvaluation?.trigger;
+    return {
+      kind: 'what_if',
+      flowId: flow.flowId,
+      storyId: step.storyId,
+      stepId: step.stepId,
+      entityId: step.entityId,
+      ...(trigger && {
+        triggerKind: trigger.category,
+        // The main process can reconstruct long summaries from the trigger kind.
+        ...(trigger.triggerSummary.length <= 500 && {
+          triggerSummary: trigger.triggerSummary,
         }),
-      });
-      if (active())
-        setExtraction({ key: extractionKey, loading: false, result });
-    } catch (cause) {
-      if (active())
-        setExtraction({
-          key: extractionKey,
-          loading: false,
-          error: messageOf(cause),
-        });
-    } finally {
-      if (active()) pendingExtraction.current = null;
-    }
-  };
+        ...(trigger.targetedRuleId && {
+          targetedRuleId: trigger.targetedRuleId,
+        }),
+      }),
+    };
+  }, [ready, canTellException, flow, step, activeEvaluation]);
   const blockedScenes = useMemo(
     () => blockedStoryScenes(scenes, breachedStep),
     [scenes, breachedStep],
@@ -557,21 +489,8 @@ export const useStoryPlayback = ({
         : [],
     [activeEvaluation, graph, flows, step],
   );
-  const challengedRuleLabel =
-    extraction?.result?.kind === 'rule_challenge' &&
-    extraction.result.targetRuleId
-      ? graph?.getRule(extraction.result.targetRuleId)?.label
-      : undefined;
-  const extractedDraft =
-    extraction?.result?.kind === 'compensation_pair' ||
-    extraction?.result?.kind === 'terminal_escalation'
-      ? extraction.result
-      : undefined;
   const promotionRequest =
-    onRecordBreachOutcome &&
-    !step?.inherited &&
-    canTellException &&
-    (!extraction?.result || extractedDraft)
+    onRecordBreachOutcome && !step?.inherited && canTellException
       ? request
       : undefined;
 
@@ -588,9 +507,9 @@ export const useStoryPlayback = ({
     if (
       !onRecordBreachOutcome ||
       !parent ||
+      !ready ||
       !step ||
       step.inherited ||
-      currentKey.current !== extractionKey ||
       promotionRequest?.id !== input.requestRef
     )
       throw new Error('当前步骤或推演结果已变化，请重新核对。');
@@ -703,15 +622,11 @@ export const useStoryPlayback = ({
     selectWhatIfTrigger,
     activeEvaluation,
     evaluationError: activeTrial?.error,
-    extraction,
-    extractedDraft,
     canTellException,
-    extractExceptionStory,
-    clearExtraction,
+    activeWhatIfFocus,
     promotionRequest,
     availableRoles,
     modeledOutcomes,
-    challengedRuleLabel,
     hasSandboxBreach,
     breachedStep,
     blockedScenes,

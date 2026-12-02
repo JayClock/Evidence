@@ -60,7 +60,10 @@ export const EditorCanvasStage = ({
     dispatchIntent,
     openCanvasAi,
     closeCanvasAi,
+    dismissedWhatIfFocus,
+    dismissWhatIfFocus,
   } = modeling;
+  const whatIfFocus = playback.story.activeWhatIfFocus;
   const { accept: acceptPatch, revert: revertPatch } = patchReview;
   const aiSession: CanvasAiControls = {
     open: threadOpen,
@@ -131,7 +134,10 @@ export const EditorCanvasStage = ({
           focusedContractId={focusedContractId}
           onFoldContext={foldContext}
           onQuickMutate={quickMutate}
-          onDispatchIntent={dispatchIntent}
+          onDispatchIntent={(intent) => {
+            playback.story.pause();
+            return dispatchIntent(intent);
+          }}
           onViewLedger={() => surfaces.workspaceView.setSurface('ledger')}
           onInspect={() => {
             surfaces.expandRightRail();
@@ -141,6 +147,10 @@ export const EditorCanvasStage = ({
           viewMode={viewMode}
           selection={state.selection}
           playback={playback.controls}
+          activeWhatIfFocus={
+            whatIfFocus === dismissedWhatIfFocus ? null : whatIfFocus
+          }
+          onDismissWhatIfFocus={dismissWhatIfFocus}
           flowHighlight={navigation.flowHighlight}
           activeFlowStep={surfaces.activeFlowStep}
           previewFlowStep={surfaces.previewFlowStep}
@@ -168,6 +178,7 @@ export const EditorCanvasStage = ({
             aiConfigured: ai?.aiConfigured,
             onConfigureAi: ai?.openSettings,
             onStop: () => void agent.stop(),
+            onFocus: playback.story.pause,
           }}
           aiSession={aiSession}
           onOpenIssues={(issues) => {

@@ -8,7 +8,6 @@ import type {
   StoryLoadInput,
   StorySnapshot,
 } from '@evidence-poc/desktop-contracts/story';
-import type { ExceptionStoryExtractionResult } from '@evidence-poc/evidence-agent/browser';
 import type { DomainModelDocument } from '@evidence-poc/evidence-schema';
 import { installDesktopApi } from '@evidence-poc/desktop-testing/desktopApi';
 import { storyFlow, storySnapshot } from '@evidence-poc/desktop-testing/story';
@@ -48,7 +47,6 @@ const setup = (enabled = true) => {
       listeners.add(listener);
       return () => listeners.delete(listener);
     },
-    extractExceptionStory: vi.fn(),
   });
   const onInvalidated = vi.fn(async () => undefined);
   const invalidate = (rootPath = '/models/test', kind?: 'narration') =>
@@ -479,54 +477,34 @@ describe('story playback', () => {
     expect(enrichStep).not.toHaveBeenCalled();
   });
 
-  it('discards extractions after navigation and resets a disappeared flow', async () => {
-    const { hook, api, flow, load, tick } = setup();
+  it('scopes story-only discussion to the current request and resets a disappeared flow', async () => {
+    const { hook, flow, load, tick } = setup();
     hook.rerender({
       document: { ...createDesktopFixture(), rules: [] },
       enabled: true,
     });
     await tick();
-    let finish!: (result: ExceptionStoryExtractionResult) => void;
-    api.story.extractExceptionStory = vi.fn(
-      () =>
-        new Promise<ExceptionStoryExtractionResult>((resolve) => {
-          finish = resolve;
-        }),
-    );
-    act(() => {
-      void hook.result.current.extractExceptionStory('请款');
-    });
-    expect(api.story.extractExceptionStory).not.toHaveBeenCalled();
+    expect(hook.result.current.activeWhatIfFocus).toBeNull();
     act(() => hook.result.current.jumpToStep(2));
-    act(() => {
-      void hook.result.current.extractExceptionStory('卖方催付');
+    expect(hook.result.current.activeWhatIfFocus).toEqual({
+      kind: 'what_if',
+      flowId: flow.flowId,
+      storyId: flow.steps[1]!.storyId,
+      stepId: flow.steps[1]!.stepId,
+      entityId: flow.steps[1]!.entityId,
     });
-    expect(hook.result.current.extraction?.loading).toBe(true);
     act(() => hook.result.current.next());
-    await act(async () =>
-      finish({
-        kind: 'needs_clarification',
-        missingPoints: ['确认凭据'],
-        followUpPrompt: '谁签收？',
-      }),
-    );
-    expect(hook.result.current.extraction).toBeUndefined();
-    expect(api.story.extractExceptionStory).toHaveBeenCalledWith(
-      expect.objectContaining({
-        stepHash: 'step-1',
-        document: expect.any(Object),
-      }),
-    );
-    const fallback = { ...flow, flowId: '新业务流', flowTitle: '新业务流' };
+    expect(hook.result.current.activeWhatIfFocus).toBeNull();
+    const fallback = { ...flow, flowId: 'new-flow', flowTitle: '新业务流' };
     load.mockResolvedValue(storySnapshot([fallback]));
     act(() => hook.result.current.retry());
     await tick();
-    expect(hook.result.current.activeFlowId).toBe('新业务流');
+    expect(hook.result.current.activeFlowId).toBe('new-flow');
     expect(hook.result.current.currentStepSequence).toBe(1);
   });
 
-  it('stops autoplay, freezes dependent scenes and extracts from a native late confirmation', async () => {
-    const { hook, api, load, flow, tick } = setup();
+  it('freezes dependent scenes and updates the focused native breach as triggers change', async () => {
+    const { hook, load, flow, tick } = setup();
     hook.rerender({
       document: { ...createDesktopFixture(), rules: [] },
       enabled: true,
@@ -550,69 +528,50 @@ describe('story playback', () => {
     const capability = hook.result.current.whatIfCapability;
     if (capability?.status !== 'eligible')
       throw new Error('Expected eligible request');
-    const trigger = capability.triggers.find(
-      ({ category }) => category === 'late_confirmation',
-    )!;
-    act(() => hook.result.current.selectWhatIfTrigger(trigger));
-    expect(hook.result.current).toMatchObject({
-      currentStepSequence: 2,
-      hasSandboxBreach: true,
-      breachedStep: 2,
-      isPlaying: false,
-      canNext: false,
-    });
+    expect(hook.result.current.activeWhatIfFocus).toBeNull();
+    for (const trigger of capability.triggers) {
+      act(() => hook.result.current.selectWhatIfTrigger(trigger));
+      expect(hook.result.current).toMatchObject({
+        currentStepSequence: 2,
+        hasSandboxBreach: true,
+        breachedStep: 2,
+        isPlaying: false,
+        canNext: false,
+        activeWhatIfFocus: {
+          kind: 'what_if',
+          flowId: flow.flowId,
+          storyId: flow.steps[1]!.storyId,
+          stepId: flow.steps[1]!.stepId,
+          entityId: 'evidence.request',
+          triggerKind: trigger.category,
+          triggerSummary: trigger.triggerSummary,
+        },
+      });
+    }
     act(() => hook.result.current.jumpToStep(3));
     expect(hook.result.current.currentStepSequence).toBe(2);
-    expect(api.story.extractExceptionStory).not.toHaveBeenCalled();
-    await act(async () =>
-      hook.result.current.extractExceptionStory('超期签收后，采购方安排补验。'),
-    );
-    expect(api.story.extractExceptionStory).toHaveBeenCalledWith(
-      expect.objectContaining({
-        triggerKind: 'late_confirmation',
-        triggerSummary: trigger.triggerSummary,
-        expectedItems: [
-          {
-            id: 'evidence.confirmation',
-            label: '交付确认',
-            kind: 'confirmation',
-          },
-        ],
-      }),
-    );
     act(() => hook.result.current.resetSceneTrial());
     expect(hook.result.current.canNext).toBe(true);
+    expect(hook.result.current.activeWhatIfFocus).toBeNull();
   });
 
-  it('discards a pending draft when clearing and extracting again on the same step', async () => {
-    const { hook, api, tick } = setup();
+  it('clears the focus while refreshing a revised snapshot and keeps story-only focus available offline', async () => {
+    const { hook, tick } = setup();
     const document = createDesktopFixture();
     document.rules = [];
     hook.rerender({ document, enabled: true });
     await tick();
     act(() => hook.result.current.jumpToStep(2));
-    const resolve: ((result: ExceptionStoryExtractionResult) => void)[] = [];
-    api.story.extractExceptionStory = vi.fn(
-      () =>
-        new Promise<ExceptionStoryExtractionResult>((done) =>
-          resolve.push(done),
-        ),
-    );
-    act(() => {
-      void hook.result.current.extractExceptionStory('第一段');
-      hook.result.current.resetSceneTrial();
-      void hook.result.current.extractExceptionStory('第二段');
+    const focus = hook.result.current.activeWhatIfFocus;
+    expect(focus?.kind).toBe('what_if');
+    hook.rerender({
+      document: structuredClone(document),
+      enabled: true,
+      aiConfigured: false,
     });
-    const result = (
-      followUpPrompt: string,
-    ): ExceptionStoryExtractionResult => ({
-      kind: 'needs_clarification',
-      missingPoints: ['确认凭据'],
-      followUpPrompt,
-    });
-    await act(async () => resolve[0]!(result('旧回复')));
-    expect(hook.result.current.extraction?.loading).toBe(true);
-    await act(async () => resolve[1]!(result('新回复')));
-    expect(hook.result.current.extraction?.result).toEqual(result('新回复'));
+    expect(hook.result.current.activeWhatIfFocus).toBeNull();
+    await tick();
+    expect(hook.result.current.activeWhatIfFocus).toEqual(focus);
+    expect(hook.result.current.activeWhatIfFocus).not.toBe(focus);
   });
 });

@@ -54,8 +54,6 @@ function outcomeError(cause: unknown) {
   return '分支未能保存，请复核触发条件和处置约定后重试。';
 }
 
-type OutcomeDraft = NonNullable<StoryPlaybackController['extractedDraft']>;
-
 const handoffNames: Record<TerminalRemedyKind, string> = {
   contract_termination: 'Contract Termination Notice',
   arbitration: 'Arbitration Referral',
@@ -65,12 +63,10 @@ const handoffNames: Record<TerminalRemedyKind, string> = {
 function TextField({
   label,
   name,
-  initial,
   required = false,
 }: {
   label: string;
   name: string;
-  initial?: string;
   required?: boolean;
 }) {
   const id = useId();
@@ -80,7 +76,6 @@ function TextField({
       <Input
         id={id}
         name={name}
-        defaultValue={initial}
         required={required}
         pattern={required ? '.*\\S.*' : undefined}
       />
@@ -91,24 +86,17 @@ function TextField({
 function RoleField({
   label,
   name,
-  initial,
   roles,
 }: {
   label: string;
   name: string;
-  initial?: string;
   roles: StoryPlaybackController['availableRoles'];
 }) {
   const id = useId();
   return (
     <div className="flex flex-col gap-1">
       <Label htmlFor={id}>{label}</Label>
-      <SelectField
-        placeholder="待明确"
-        id={id}
-        name={name}
-        defaultValue={initial ?? ''}
-      >
+      <SelectField placeholder="待明确" id={id} name={name} defaultValue="">
         <SelectItem value="">待明确</SelectItem>
         {roles.map(({ id, label }) => (
           <SelectItem key={id} value={id}>
@@ -123,24 +111,14 @@ function RoleField({
 const BreachOutcomeForm = ({
   formId,
   playback,
-  extractedDraft,
 }: {
   formId: string;
-  extractedDraft?: OutcomeDraft;
   playback: StoryPlaybackController;
 }) => {
   const id = useId();
-  const pair =
-    extractedDraft?.kind === 'compensation_pair' ? extractedDraft : undefined;
-  const terminal =
-    extractedDraft?.kind === 'terminal_escalation' ? extractedDraft : undefined;
-  const [compensation, setCompensation] = useState(!terminal);
-  const [remedy, setRemedy] = useState<TerminalRemedyKind | ''>(
-    terminal?.remedyKind ?? '',
-  );
-  const [handoffLabel, setHandoffLabel] = useState(
-    terminal?.handoffLabel ?? '',
-  );
+  const [compensation, setCompensation] = useState(true);
+  const [remedy, setRemedy] = useState<TerminalRemedyKind | ''>('');
+  const [handoffLabel, setHandoffLabel] = useState('');
   const [error, setError] = useState('');
   const [submitting, setSubmitting] = useState(false);
   const request = playback.promotionRequest;
@@ -175,10 +153,7 @@ const BreachOutcomeForm = ({
                     kind: 'terminal_escalation',
                     remedyKind: remedy,
                     handoff: {
-                      name:
-                        terminal?.remedyKind === remedy
-                          ? terminal.handoffName
-                          : handoffNames[remedy],
+                      name: handoffNames[remedy],
                       label: value('handoffLabel'),
                       responsibleRoleRef: value('handoffRole') || undefined,
                     },
@@ -186,18 +161,14 @@ const BreachOutcomeForm = ({
                 : {
                     kind: 'compensation_pair',
                     request: {
-                      name:
-                        pair?.request.name ??
-                        `Compensation Request for ${request.name}`,
+                      name: `Compensation Request for ${request.name}`,
                       label: value('requestLabel'),
                       fulfillmentAction: value('action') || undefined,
                       deadlineMeaning: value('deadline') || undefined,
                       responsibleRoleRef: value('requestRole') || undefined,
                     },
                     confirmation: {
-                      name:
-                        pair?.confirmation.name ??
-                        `Compensation Confirmation for ${request.name}`,
+                      name: `Compensation Confirmation for ${request.name}`,
                       label: value('confirmationLabel'),
                       responsibleRoleRef:
                         value('confirmationRole') || undefined,
@@ -214,25 +185,13 @@ const BreachOutcomeForm = ({
       <h3 id={id} className="font-medium">
         固化违约分支
       </h3>
-      {extractedDraft ? (
-        <div>
-          <h4 className="font-medium">AI 对故事的理解</h4>
-          <p>{extractedDraft.storySummary}</p>
-        </div>
-      ) : (
-        <p className="text-muted-foreground">
-          填写双方已确认的触发条件和处置约定。
-        </p>
-      )}
+      <p className="text-muted-foreground">
+        填写双方已确认的触发条件和处置约定。
+      </p>
       <fieldset disabled={submitting} className="flex min-w-0 flex-col gap-2">
         <legend className="sr-only">处置约定</legend>
         <p>原履约请求：{request.label}</p>
-        <TextField
-          name="condition"
-          label="已确认的触发条件"
-          initial={extractedDraft?.condition}
-          required
-        />
+        <TextField name="condition" label="已确认的触发条件" required />
         <fieldset className="flex min-w-0 flex-col gap-2">
           <legend className="mb-1">处置方式</legend>
           <OutcomeChoice
@@ -250,38 +209,18 @@ const BreachOutcomeForm = ({
         </fieldset>
         {compensation ? (
           <>
-            <TextField
-              name="requestLabel"
-              label="补救请求名称"
-              initial={pair?.request.label}
-              required
-            />
+            <TextField name="requestLabel" label="补救请求名称" required />
             <RoleField
               name="requestRole"
               label="补救请求方"
-              initial={pair?.request.responsibleRoleRef}
               roles={playback.availableRoles}
             />
-            <TextField
-              name="action"
-              label="约定履约动作"
-              initial={pair?.request.fulfillmentAction}
-            />
-            <TextField
-              name="deadline"
-              label="截止期限含义"
-              initial={pair?.request.deadlineMeaning}
-            />
-            <TextField
-              name="confirmationLabel"
-              label="补救确认名称"
-              initial={pair?.confirmation.label}
-              required
-            />
+            <TextField name="action" label="约定履约动作" />
+            <TextField name="deadline" label="截止期限含义" />
+            <TextField name="confirmationLabel" label="补救确认名称" required />
             <RoleField
               name="confirmationRole"
               label="出具确认方"
-              initial={pair?.confirmation.responsibleRoleRef}
               roles={playback.availableRoles}
             />
           </>
@@ -332,17 +271,12 @@ const BreachOutcomeForm = ({
             <RoleField
               name="handoffRole"
               label="移交责任方"
-              initial={terminal?.responsibleRoleRef}
               roles={playback.availableRoles}
             />
           </>
         )}
         <Button type="submit" variant="default" className="self-start">
-          {extractedDraft
-            ? '确认并固化分支'
-            : compensation
-              ? '保存补救分支'
-              : '保存救济分支'}
+          {compensation ? '保存补救分支' : '保存救济分支'}
         </Button>
       </fieldset>
       {error ? (
@@ -357,11 +291,9 @@ const BreachOutcomeForm = ({
 export const BreachOutcomeDisclosure = ({
   playback,
   initiallyExpanded,
-  extractedDraft,
 }: {
   playback: StoryPlaybackController;
   initiallyExpanded: boolean;
-  extractedDraft?: OutcomeDraft;
 }) => {
   const id = useId();
   const [expanded, setExpanded] = useState(initiallyExpanded);
@@ -376,18 +308,10 @@ export const BreachOutcomeDisclosure = ({
           setExpanded(!expanded);
         }}
       >
-        {expanded
-          ? '收起分支表单'
-          : extractedDraft
-            ? '展开草案复核'
-            : '手工填写处置约定'}
+        {expanded ? '收起分支表单' : '手工填写处置约定'}
       </Button>
       <div id={id} hidden={!expanded} className="w-full">
-        <BreachOutcomeForm
-          formId={`${id}-form`}
-          playback={playback}
-          extractedDraft={extractedDraft}
-        />
+        <BreachOutcomeForm formId={`${id}-form`} playback={playback} />
       </div>
     </div>
   );

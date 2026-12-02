@@ -127,7 +127,7 @@ export function FlowActiveBanner({
       role="group"
       aria-label="当前业务流"
       data-canvas-control=""
-      className="pointer-events-none absolute inset-x-2 top-24 z-30 flex flex-col items-center gap-1 text-xs [&>*]:pointer-events-auto"
+      className="pointer-events-none flex shrink-0 flex-col items-center gap-1 text-xs [&>*]:pointer-events-auto"
     >
       <div
         ref={toolbarRef}

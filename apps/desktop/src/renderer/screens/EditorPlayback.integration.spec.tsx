@@ -8,11 +8,7 @@ import {
   within,
 } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
-import {
-  extractExceptionStory,
-  projectStoryFacts,
-  type StoryAgent,
-} from '@evidence-poc/evidence-agent';
+import { projectStoryFacts } from '@evidence-poc/evidence-agent';
 import type { StoryInvalidatedEvent } from '@evidence-poc/desktop-contracts/story';
 import {
   createDesktopStoryFixture,
@@ -320,7 +316,6 @@ describe('Editor playback', () => {
         selected: { flow, projection: projectStoryFacts(flow, model) },
       };
     });
-    api.story.extractExceptionStory = vi.fn();
     render(
       <AiConfigurationProvider>
         <EditorScreen rootPath="/models/procurement" />
@@ -335,7 +330,10 @@ describe('Editor playback', () => {
     const details = within(screen.getByRole('region', { name: '业务故事' }));
     const sandbox = within(details.getByRole('tabpanel', { name: '剧情演进' }));
     fireEvent.click(sandbox.getByRole('button', { name: /^逾期未交/ }));
-    expect(api.story.extractExceptionStory).not.toHaveBeenCalled();
+    expect(api.calls.prompt).toHaveLength(0);
+    expect(
+      sandbox.queryByRole('button', { name: '与 AI 探讨异常处置' }),
+    ).toBeNull();
     expect(
       sandbox.getByRole('list', { name: '履约推演结论' }),
     ).toHaveTextContent('未按期交付 · 触发违约');
@@ -433,7 +431,7 @@ describe('Editor playback', () => {
     ).toHaveAttribute('aria-current', 'step');
   });
 
-  it('promotes a compensation pair from a late confirmation with no decision rules', async () => {
+  it('continues a multi-turn What-If interview and reviews a compensation fork in playback', async () => {
     const document = createDesktopStoryFixture();
     document.rules = [];
     const [, request, receipt] = document.stories[0]!.steps;
@@ -444,11 +442,10 @@ describe('Editor playback', () => {
     const label = '双方逐项复核后共同签署的用户故事交付验收凭证';
     document.entities.find(({ id }) => id === receipt.workObjectRef)!.label =
       label;
-    const expectedItems = [
-      { id: receipt.workObjectRef, label, kind: 'confirmation' },
-    ];
     const condition = `超期后才出具《${label}》`;
-    const exceptionStory = '供应方申请补验，由采购方复核并出具补验回执。';
+    const exceptionStory = '供应方申请补验。';
+    const confirmedStory = '由采购方复核并出具补验回执，确认这个处置，请记录。';
+    const followUp = '由谁复核，凭什么确认补验完成？';
     const api = readyProject(document);
     api.story.load = async ({ document: model, preferredFlowId }) => {
       const flows = resolveStoryTraces(model!);
@@ -460,32 +457,66 @@ describe('Editor playback', () => {
         selected: { flow, projection: projectStoryFacts(flow, model) },
       };
     };
-    const generate = vi.fn<StoryAgent['generate']>().mockResolvedValue({
-      kind: 'compensation_pair',
-      condition,
-      storySummary: exceptionStory,
-      request: {
-        name: 'Reinspection Request',
-        label: '补验申请',
-        responsibleRoleRef: 'role.supplier',
-      },
-      confirmation: {
-        name: 'Reinspection Receipt',
-        label: '补验回执',
-        responsibleRoleRef: 'role.buyer',
-      },
-    });
-    api.story.extractExceptionStory = async (input) =>
-      extractExceptionStory(
-        {
-          ...input,
-          model: input.document!,
-          flow: resolveStoryTraces(input.document!).find(
-            ({ flowId }) => flowId === input.flowId,
-          )!,
-        },
-        { agent: { generate } },
-      );
+    const prompt = api.agent.prompt;
+    api.agent.prompt = async (input) => {
+      const result = await prompt(input);
+      expect(input.focus).toMatchObject({
+        kind: 'what_if',
+        flowId: 'procurement',
+        storyId: 'procurement',
+        stepId: request.id,
+        entityId: request.workObjectRef,
+        triggerKind: 'late_confirmation',
+      });
+      if (input.text === exceptionStory) {
+        api.agentMock.emitEvent({
+          type: 'assistant-message',
+          parts: [{ type: 'text', text: followUp }],
+          done: true,
+        });
+      } else {
+        expect(input.text).toBe(confirmedStory);
+        const { patches, rationale } = executeOperator(
+          document,
+          {
+            operator: 'record_breach_outcome',
+            input: {
+              requestRef: request.workObjectRef,
+              condition,
+              forkSource: { storyId: 'procurement', stepId: request.id },
+              outcome: {
+                kind: 'compensation_pair',
+                request: {
+                  name: 'Reinspection Request',
+                  label: '补验申请',
+                  responsibleRoleRef: 'role.supplier',
+                },
+                confirmation: {
+                  name: 'Reinspection Receipt',
+                  label: '补验回执',
+                  responsibleRoleRef: 'role.buyer',
+                },
+              },
+            },
+          },
+          { source: 'agent' },
+        );
+        api.agentMock.commitPatch(
+          {
+            operator: 'record_breach_outcome',
+            rationale,
+            patches: [{ op: 'test', path: '', value: document }, ...patches],
+          },
+          request.workObjectRef,
+        );
+        api.agentMock.emitEvent({
+          type: 'assistant-message',
+          parts: [{ type: 'text', text: '已生成补验分支，请复核。' }],
+          done: true,
+        });
+      }
+      return result;
+    };
     render(
       <AiConfigurationProvider>
         <EditorScreen rootPath="/models/procurement" />
@@ -512,33 +543,39 @@ describe('Editor playback', () => {
       ).toHaveTextContent(`第 3 幕 · ${label}`);
       expect(next).toBeDisabled();
     }
-    expect(generate).not.toHaveBeenCalled();
-    fireEvent.change(
-      pane.getByRole('textbox', { name: '讲出接下来的异常故事' }),
-      { target: { value: exceptionStory } },
+    expect(api.calls.prompt).toHaveLength(0);
+    expect(pane.queryByRole('form', { name: '固化违约分支' })).toBeNull();
+    fireEvent.click(pane.getByRole('button', { name: '与 AI 探讨异常处置' }));
+    const input = screen.getByRole('textbox', { name: '业务场景' });
+    expect(input).toHaveFocus();
+    expect(input).toHaveAttribute(
+      'placeholder',
+      '讲出接下来的异常故事，或说明为何不算违约…',
     );
-    fireEvent.click(pane.getByRole('button', { name: '提取履约结构' }));
-    const form = within(
-      await pane.findByRole('form', { name: '固化违约分支' }),
+    const dock = screen.getByRole('region', { name: '画布 AI 对话' });
+    const send = (text: string) => {
+      fireEvent.change(input, { target: { value: text } });
+      fireEvent.keyDown(input, { key: 'Enter' });
+    };
+    send(exceptionStory);
+    await waitFor(() => expect(dock).toHaveTextContent(followUp));
+    await waitFor(() => expect(input).toHaveValue(''));
+    expect(api.calls.persistence).toHaveLength(0);
+    expect(pane.getByRole('button', { name: /^超期确认/ })).toHaveAttribute(
+      'aria-pressed',
+      'true',
     );
-    expect(JSON.parse(generate.mock.calls[0]![0].userPrompt)).toMatchObject({
-      triggerKind: 'late_confirmation',
-      expectedItems,
-      rules: [],
-      verdict: {
-        breached: true,
-        structuralBreach: {
-          kind: 'late_confirmation',
-          deadline,
-          expectedItems,
-        },
-      },
-    });
-    expect(form.getByLabelText('已确认的触发条件')).toHaveValue(condition);
+    send(confirmedStory);
+    const review = await screen.findByRole('region', { name: 'AI 修改复核' });
+    expect(dock).toHaveTextContent(exceptionStory);
+    expect(dock).toHaveTextContent(confirmedStory);
+    expect(dock).toHaveTextContent(followUp);
+    expect(review).toBeVisible();
+    expect(api.calls.prompt).toHaveLength(2);
+    expect(api.calls.prompt[1]?.focus).toEqual(api.calls.prompt[0]?.focus);
     expect(api.calls.persistence).toHaveLength(0);
-    fireEvent.click(form.getByRole('button', { name: '确认并固化分支' }));
-    const review = await screen.findByRole('region', { name: '违约分支复核' });
-    expect(api.calls.persistence).toHaveLength(0);
+    expect(screen.getByRole('region', { name: '业务故事' })).toBeVisible();
+    expect(screen.getByText('第 2 / 3 步')).toBeVisible();
     fireEvent.click(within(review).getByRole('button', { name: '保留' }));
     await waitFor(() => expect(api.calls.persistence).toHaveLength(1));
     const saved = api.calls.persistence[0]!.document;
@@ -564,6 +601,16 @@ describe('Editor playback', () => {
         },
       },
     ]);
+    expect(
+      await pane.findByRole('button', {
+        name: '切换至违约处置分支「补验申请」',
+      }),
+    ).toBeEnabled();
+    expect(
+      await within(
+        screen.getByRole('region', { name: '当前步叙事' }),
+      ).findByRole('button', { name: '分支 · 补验申请' }),
+    ).toBeEnabled();
     fireEvent.click(await pane.findByRole('button', { name: /^超期确认/ }));
     expect(
       pane.getByRole('region', { name: '合同已有处置约定' }),

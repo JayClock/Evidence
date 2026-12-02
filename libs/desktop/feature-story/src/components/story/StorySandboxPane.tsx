@@ -1,5 +1,6 @@
 import { useEffect, useId, useRef, type RefObject } from 'react';
 import { Button } from '@evidence-poc/desktop-ui-kit';
+import type { WhatIfFocus } from '@evidence-poc/desktop-contracts/agentIpc';
 import type { StoryPlaybackController } from '../../state/useStoryPlayback';
 import { WhatIfSection } from './WhatIfSection';
 import { BreachOutcomeDisclosure } from './BreachOutcomeForm';
@@ -12,6 +13,7 @@ export const StorySandboxPane = ({
   onOpenBranchEntity,
   onReturnToCanvas,
   onPlayBranch,
+  onDiscussWhatIf,
 }: {
   headingRef: RefObject<HTMLHeadingElement | null>;
   playback: StoryPlaybackController;
@@ -20,8 +22,9 @@ export const StorySandboxPane = ({
   onOpenBranchEntity?: (nodeId: string) => void;
   onReturnToCanvas: () => void;
   onPlayBranch: StoryPlaybackController['selectFlow'];
+  onDiscussWhatIf?: (focus: WhatIfFocus) => void;
 }) => {
-  const { promotedBranch, step, extractedDraft } = playback;
+  const { promotedBranch, step } = playback;
   const branchFlow = promotedBranch?.flow;
   const capability = playback.whatIfCapability;
   const sequence = step?.sequence;
@@ -49,13 +52,7 @@ export const StorySandboxPane = ({
   );
   const canShowPromoted =
     !reviewPending && promotedBranch && (branchFlow || onOpenBranchEntity);
-  if (
-    !hasTrial &&
-    !availableForks.length &&
-    !canShowPromoted &&
-    !extractedDraft
-  )
-    return null;
+  if (!hasTrial && !availableForks.length && !canShowPromoted) return null;
   return (
     <section
       aria-labelledby={headingId}
@@ -77,6 +74,7 @@ export const StorySandboxPane = ({
           }}
           playback={playback}
           aiConfigured={aiConfigured}
+          onDiscussWhatIf={reviewPending ? undefined : onDiscussWhatIf}
           onPlayBranch={onPlayBranch}
           onOpenEntity={reviewPending ? undefined : onOpenBranchEntity}
           onReviewRules={
@@ -103,25 +101,12 @@ export const StorySandboxPane = ({
             : `${flow.flowTitle} →`}
         </Button>
       ))}
-      {playback.promotionRequest &&
-      !reviewPending &&
-      !playback.extraction?.loading ? (
+      {playback.promotionRequest && !reviewPending && (
         <BreachOutcomeDisclosure
-          key={`${playback.snapshotId}:${step?.storyId}:${step?.stepId}:${playback.activeEvaluation?.trigger.id ?? ''}:${extractedDraft?.kind ?? 'manual'}:${aiConfigured}`}
+          key={`${playback.snapshotId}:${step?.storyId}:${step?.stepId}:${playback.activeEvaluation?.trigger.id ?? ''}:${aiConfigured}`}
           playback={playback}
-          extractedDraft={extractedDraft}
-          initiallyExpanded={!!extractedDraft || !aiConfigured}
+          initiallyExpanded={!aiConfigured}
         />
-      ) : (
-        extractedDraft && (
-          <div>
-            <h4 className="font-medium">AI 对故事的理解</h4>
-            <p>{extractedDraft.storySummary}</p>
-            {step?.inherited && (
-              <p>此幕继承自原故事，可在原故事的履约请求上固化分支。</p>
-            )}
-          </div>
-        )
       )}
       {canShowPromoted ? (
         <>

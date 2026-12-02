@@ -1,6 +1,7 @@
 import {
   canvasContextFor,
   matchesCanvasFocus,
+  type WhatIfFocus,
 } from '@evidence-poc/desktop-contracts/agentIpc';
 import type { CanvasAiIntent } from '@evidence-poc/desktop-contracts/canvas';
 import { useCallback, useEffect, useRef, useState } from 'react';
@@ -52,6 +53,8 @@ export const useEditorModeling = (
   const [dock, setDock] = useState(closedDock);
   const focusNextDock = useRef(false);
   const [composerFocusToken, setComposerFocusToken] = useState(0);
+  const [dismissedWhatIfFocus, setDismissedWhatIfFocus] =
+    useState<WhatIfFocus | null>(null);
   const patchReview = usePatchReview(session);
   const liveModel = useLiveModelBridge(
     project.rootPath,
@@ -67,8 +70,7 @@ export const useEditorModeling = (
   const reviewPending = patchReview.review !== null;
   const modelActionsBlocked =
     running || session.isDocumentLocked() || reviewPending;
-  const allowConversation =
-    !ledgerActive && !isDeliveryOpen && selectedFlowId === null;
+  const allowConversation = !ledgerActive && !isDeliveryOpen;
   const threadOpen = allowConversation && dock.open;
 
   useEffect(() => {
@@ -85,18 +87,21 @@ export const useEditorModeling = (
       ?.focus();
   }, [canvasStageRef, threadOpen]);
 
-  const prepareCanvas = useCallback(() => {
-    if (selectedFlowId !== null) clearFlow();
-    if (isDeliveryOpen) closeDelivery();
-    if (ledgerActive) returnToGraph();
-  }, [
-    clearFlow,
-    closeDelivery,
-    isDeliveryOpen,
-    ledgerActive,
-    returnToGraph,
-    selectedFlowId,
-  ]);
+  const prepareCanvas = useCallback(
+    (keepFlow = false) => {
+      if (!keepFlow && selectedFlowId !== null) clearFlow();
+      if (isDeliveryOpen) closeDelivery();
+      if (ledgerActive) returnToGraph();
+    },
+    [
+      clearFlow,
+      closeDelivery,
+      isDeliveryOpen,
+      ledgerActive,
+      returnToGraph,
+      selectedFlowId,
+    ],
+  );
 
   const openCanvasAi = useCallback(() => {
     setDock((current) => (current.open ? current : { ...current, open: true }));
@@ -118,7 +123,7 @@ export const useEditorModeling = (
       allowModelAction();
       return;
     }
-    prepareCanvas();
+    prepareCanvas(true);
     setComposerFocusToken((token) => token + 1);
   }, [allowModelAction, prepareCanvas, session]);
 
@@ -148,6 +153,7 @@ export const useEditorModeling = (
       if (!graph.getEntity(focus.entityId)) return false;
       if (!matchesCanvasFocus(focus, session.getSelection()))
         session.select(focus.entityId);
+      setDismissedWhatIfFocus(null);
     } else if (focus.kind === 'relationship') {
       if (!graph.getRelationship(focus.edgeId)) return false;
       if (!matchesCanvasFocus(focus, session.getSelection()))
@@ -158,15 +164,18 @@ export const useEditorModeling = (
     }
     const active = document.activeElement;
     if (
+      focus.kind !== 'what_if' &&
       !threadOpen &&
       (!allowConversation ||
         !(active?.isConnected && canvasStageRef.current?.contains(active)))
     )
       focusNextDock.current = true;
-    prepareCanvas();
+    prepareCanvas(focus.kind === 'what_if');
     const text = prompt?.trim();
     if (!text || ai?.aiConfigured === false) {
       openCanvasAi();
+      if (focus.kind === 'what_if' && !text)
+        setComposerFocusToken((token) => token + 1);
       return !text;
     }
 
@@ -227,6 +236,8 @@ export const useEditorModeling = (
     modelActionsBlocked,
     dock,
     threadOpen,
+    dismissedWhatIfFocus,
+    dismissWhatIfFocus: setDismissedWhatIfFocus,
     focusComposer,
     dispatchIntent,
     openCanvasAi,

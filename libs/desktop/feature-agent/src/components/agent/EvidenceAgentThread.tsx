@@ -59,11 +59,12 @@ export const EvidenceAgentThread = ({
         (focus.kind === 'entities' || focus.kind === 'relationship') &&
         focus.readOnly === true;
       const caption = readOnly ? `只读体检 · ${label}` : label;
-      const variant = readOnly
-        ? 'warning'
-        : focus.kind === 'canvas'
-          ? 'businessMode'
-          : 'info';
+      const variant =
+        readOnly || focus.kind === 'what_if'
+          ? 'warning'
+          : focus.kind === 'canvas'
+            ? 'businessMode'
+            : 'info';
       return focus.kind !== 'canvas' && onSelectFocus ? (
         <button
           type="button"

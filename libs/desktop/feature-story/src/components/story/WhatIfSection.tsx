@@ -1,5 +1,6 @@
-import { useId, useState } from 'react';
-import { Badge, Button, Textarea } from '@evidence-poc/desktop-ui-kit';
+import { useId } from 'react';
+import { Badge, Button } from '@evidence-poc/desktop-ui-kit';
+import type { WhatIfFocus } from '@evidence-poc/desktop-contracts/agentIpc';
 import type {
   WhatIfExpectedItem,
   WhatIfTrigger,
@@ -27,6 +28,7 @@ const categories: Record<WhatIfTriggerCategory, string> = {
 type SandboxProps = {
   playback: StoryPlaybackController;
   onReviewRules?: () => void;
+  onDiscussWhatIf?: (focus: WhatIfFocus) => void;
 };
 
 function ExpectedItems({ items }: { items: readonly WhatIfExpectedItem[] }) {
@@ -76,120 +78,6 @@ function TriggerCard({
       </span>
       <ExpectedItems items={trigger.expectedItems} />
     </Button>
-  );
-}
-
-function ExceptionStoryInput({
-  playback,
-  aiConfigured,
-  onReviewRules,
-}: SandboxProps & { aiConfigured: boolean }) {
-  const id = useId();
-  const [story, setStory] = useState('');
-  const { extraction } = playback;
-  const result = extraction?.result;
-  if (!aiConfigured)
-    return (
-      <p className="text-muted-foreground">
-        {playback.promotionRequest
-          ? '尚未配置大模型，可手工填写已确认的处置约定。'
-          : '尚未配置大模型，当前可查看本地判定与已有约定。'}
-      </p>
-    );
-  return (
-    <>
-      <form
-        aria-labelledby={`${id}-label`}
-        className="flex flex-col gap-2"
-        onSubmit={(event) => {
-          event.preventDefault();
-          void playback.extractExceptionStory(story);
-        }}
-      >
-        <label htmlFor={id} id={`${id}-label`} className="font-medium">
-          讲出接下来的异常故事
-        </label>
-        <p id={`${id}-help`} className="text-muted-foreground">
-          现实里遇到这种情况，接下来谁会找谁、提出什么要求、凭什么确认处理完成？如果真实业务中这其实不算违约，也可以直接说明。
-        </p>
-        <Textarea
-          id={id}
-          aria-describedby={`${id}-help`}
-          name="exceptionStory"
-          required
-          maxLength={4000}
-          rows={3}
-          value={story}
-          onFocus={() => {
-            if (playback.isPlaying) playback.togglePlaying();
-          }}
-          onChange={(event) => {
-            setStory(event.target.value);
-            if (result?.kind !== 'needs_clarification')
-              playback.clearExtraction();
-          }}
-        />
-        <Button
-          className="self-start"
-          type="submit"
-          variant="default"
-          loading={extraction?.loading}
-          disabled={extraction?.loading || !story.trim()}
-        >
-          提取履约结构
-        </Button>
-      </form>
-      {extraction?.error && (
-        <p role="alert" className="text-destructive">
-          {extraction.error.includes('已变化')
-            ? '业务步骤或规则已变化，请刷新放映后重试。'
-            : '未能提取履约结构。故事已保留，可重新提取。'}
-        </p>
-      )}
-      {result?.kind === 'needs_clarification' && (
-        <section aria-label="待补充的业务要素" className="flex flex-col gap-1">
-          <h4 className="font-medium">请补充故事</h4>
-          <ul className="list-disc ps-4">
-            {result.missingPoints.map((point, i) => (
-              <li key={i}>{point}</li>
-            ))}
-          </ul>
-          <p role="status">{result.followUpPrompt}</p>
-        </section>
-      )}
-      {result?.kind === 'rule_challenge' && (
-        <section
-          aria-label="原规则修正建议"
-          className="flex flex-col items-start gap-2"
-        >
-          <h4 className="font-medium">原规则修正建议</h4>
-          <p>{result.storySummary}</p>
-          <dl className="grid gap-1">
-            {playback.challengedRuleLabel && (
-              <>
-                <dt>涉及规则</dt>
-                <dd>{playback.challengedRuleLabel}</dd>
-              </>
-            )}
-            <dt>业务理由</dt>
-            <dd>{result.rationale}</dd>
-            <dt>建议达成条件</dt>
-            <dd>{result.suggestedCondition}</dd>
-            {result.missingEvidenceHint && (
-              <>
-                <dt>待核对的凭证</dt>
-                <dd>{result.missingEvidenceHint}</dd>
-              </>
-            )}
-          </dl>
-          {onReviewRules && (
-            <Button type="button" onClick={onReviewRules}>
-              前往画布核对规则
-            </Button>
-          )}
-        </section>
-      )}
-    </>
   );
 }
 
@@ -330,6 +218,7 @@ export function WhatIfSection({
   playback,
   aiConfigured,
   onReviewRules,
+  onDiscussWhatIf,
   onOpenEntity,
   onPlayBranch,
   onJumpToRequest,
@@ -339,7 +228,12 @@ export function WhatIfSection({
   onOpenEntity?: (id: string) => void;
   onPlayBranch: StoryPlaybackController['selectFlow'];
 }) {
-  const { whatIfCapability: capability, step, activeEvaluation } = playback;
+  const {
+    whatIfCapability: capability,
+    step,
+    activeEvaluation,
+    activeWhatIfFocus,
+  } = playback;
   if (!capability || !step) return null;
   if (capability.status === 'not_applicable') {
     const target = capability.target;
@@ -379,15 +273,12 @@ export function WhatIfSection({
         </fieldset>
       ) : (
         <div className="flex flex-col items-start gap-2">
-          <p>
-            当前履约请求未设截止期限或判定规则，可直接描述异常后的处置故事。
-          </p>
-          {onReviewRules &&
-            playback.extraction?.result?.kind !== 'rule_challenge' && (
-              <Button type="button" size="xs" onClick={onReviewRules}>
-                在画布查看履约请求
-              </Button>
-            )}
+          <p>当前履约请求暂无可计算的触发情境，可直接描述异常后的处置故事。</p>
+          {onReviewRules && (
+            <Button type="button" size="xs" onClick={onReviewRules}>
+              在画布查看履约请求
+            </Button>
+          )}
         </div>
       )}
       {playback.evaluationError && (
@@ -400,14 +291,30 @@ export function WhatIfSection({
         onPlayBranch={onPlayBranch}
         onOpenEntity={onOpenEntity}
       />
-      {playback.canTellException && (
-        <ExceptionStoryInput
-          key={`${playback.snapshotId}:${step.storyId}:${step.stepId}:${activeEvaluation?.trigger.id ?? ''}`}
-          playback={playback}
-          aiConfigured={aiConfigured}
-          onReviewRules={onReviewRules}
-        />
-      )}
+      {activeWhatIfFocus &&
+        (aiConfigured ? (
+          <div className="flex flex-col items-start gap-2">
+            <p className="text-muted-foreground">
+              在画布 AI 对话中讲述异常后的处置，或核对原规则的业务依据。
+            </p>
+            <Button
+              type="button"
+              disabled={!onDiscussWhatIf}
+              onClick={() => {
+                playback.pause();
+                onDiscussWhatIf?.(activeWhatIfFocus);
+              }}
+            >
+              与 AI 探讨异常处置
+            </Button>
+          </div>
+        ) : (
+          <p className="text-muted-foreground">
+            {playback.promotionRequest
+              ? '尚未配置大模型，可在下方手工填写已确认的处置约定。'
+              : '尚未配置大模型，当前可查看本地判定与已有约定。'}
+          </p>
+        ))}
     </>
   );
 }

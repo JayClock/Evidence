@@ -1,4 +1,5 @@
 import type { DeliveryStoryStepBinding } from '@evidence-poc/desktop-contracts/delivery';
+import type { WhatIfFocus } from '@evidence-poc/desktop-contracts/agentIpc';
 import { useEffect, useRef, type ReactNode } from 'react';
 import {
   Tabs,
@@ -31,6 +32,7 @@ interface StoryDrawerProps {
   onReturnToCanvas: () => void;
   onClarifyGap?: ClarifyStoryGap;
   onOpenBranchEntity?: (nodeId: string) => void;
+  onDiscussWhatIf?: (focus: WhatIfFocus) => void;
   reviewPending?: boolean;
 }
 
@@ -51,6 +53,7 @@ export const StoryDrawer = ({
   onReturnToCanvas,
   onClarifyGap,
   onOpenBranchEntity,
+  onDiscussWhatIf,
   reviewPending = false,
 }: StoryDrawerProps) => {
   const evolutionTab = useRef<HTMLButtonElement>(null);
@@ -166,6 +169,7 @@ export const StoryDrawer = ({
                     reviewPending={reviewPending}
                     onReturnToCanvas={onReturnToCanvas}
                     onOpenBranchEntity={onOpenBranchEntity}
+                    onDiscussWhatIf={onDiscussWhatIf}
                     onPlayBranch={playBranch}
                   />
                   {devMode && (

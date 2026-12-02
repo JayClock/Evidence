@@ -9,6 +9,7 @@ export interface CanvasComposerControls {
   aiConfigured?: boolean;
   onConfigureAi?: () => void;
   onStop: () => void;
+  onFocus?: () => void;
 }
 
 export function CanvasPromptForm({
@@ -17,6 +18,7 @@ export function CanvasPromptForm({
   error,
   aiConfigured = true,
   onConfigureAi,
+  onFocus,
   onSubmit,
   onStop,
   multiline = false,
@@ -84,6 +86,7 @@ export function CanvasPromptForm({
           placeholder={placeholder}
           readOnly={readOnly}
           enterKeyHint="send"
+          onFocus={onFocus}
           onKeyDown={onKeyDown}
           onChange={(event) => setDraft(event.target.value)}
           className={cn(

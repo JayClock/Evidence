@@ -7,10 +7,7 @@ import {
   within,
 } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
-import {
-  projectStoryFacts,
-  extractExceptionStory,
-} from '@evidence-poc/evidence-agent';
+import { projectStoryFacts } from '@evidence-poc/evidence-agent';
 import {
   createDesktopStoryFixture,
   storySnapshot,
@@ -278,18 +275,21 @@ describe('Editor modeling and patch review', () => {
     ).toHaveTextContent('谁应交付？');
   });
 
-  it('hides the input during playback and focuses it when returning to the canvas', async () => {
+  it('keeps the one composer available and keyboard reachable throughout playback', async () => {
     const api = readyProject(createDesktopStoryFixture());
     render(<EditorScreen rootPath="/models/procurement" />);
     await readyCanvas();
+    const input = screen.getByRole('textbox', { name: '业务场景' });
     await startCanvasSimulation();
     expect(
       await screen.findByRole('region', { name: '业务故事' }),
     ).toBeVisible();
-    expect(screen.queryByRole('textbox', { name: '业务场景' })).toBeNull();
+    expect(screen.getAllByRole('textbox', { name: '业务场景' })).toEqual([
+      input,
+    ]);
     fireEvent.keyDown(window, { key: 'K', metaKey: true, shiftKey: true });
-    expect(screen.queryByRole('region', { name: '业务故事' })).toBeNull();
-    expect(screen.getByLabelText('业务场景')).toHaveFocus();
+    expect(screen.getByRole('region', { name: '业务故事' })).toBeVisible();
+    expect(input).toHaveFocus();
     expect(api.calls.prompt).toHaveLength(0);
   });
 
@@ -313,7 +313,9 @@ describe('Editor modeling and patch review', () => {
     const story = within(
       await screen.findByRole('region', { name: '业务故事' }),
     );
-    expect(screen.queryByRole('region', { name: '画布 AI 对话' })).toBeNull();
+    expect(
+      screen.getByRole('region', { name: '画布 AI 对话' }),
+    ).toHaveTextContent('先核对采购履约流');
     fireEvent.click(screen.getByRole('button', { name: '下一步' }));
     const clarify = await story.findByRole('button', { name: '补齐完成规则' });
     await waitFor(() => expect(clarify).toBeEnabled());
@@ -519,34 +521,36 @@ describe('Editor modeling and patch review', () => {
       };
     });
     const exceptionStory =
-      '逾期未到账时，卖方提出退款请求，买方两天内退回货款，以退款确认收尾。';
-    api.story.extractExceptionStory = vi.fn(async (input) =>
-      extractExceptionStory(
-        {
-          model: input.document!,
-          flow: resolveStoryTraces(input.document!)[0]!,
-          currentStep: input.currentStep,
-          triggerSummary: input.triggerSummary,
-          triggerKind: input.triggerKind,
-          expectedItems: input.expectedItems,
-          targetedRuleId: input.targetedRuleId,
-          exceptionStory: input.exceptionStory,
-        },
-        {
-          agent: {
-            generate: async ({ userPrompt }) => {
-              expect(JSON.parse(userPrompt)).toMatchObject({
-                exceptionStory,
-                triggerKind: 'missing_confirmation',
-                targetedRuleId: 'rule.payment-late',
-              });
-              return {
+      '双方确认逾期未到账时，卖方提出退款请求，买方两天内退回货款，以退款确认收尾。请固化。';
+    const prompt = api.agent.prompt;
+    api.agent.prompt = async (input) => {
+      const result = prompt(input);
+      if (input.focus?.kind === 'what_if') {
+        expect(input.text).toBe(exceptionStory);
+        expect(input.focus).toMatchObject({
+          flowId,
+          storyId: flowId,
+          stepId: 'request',
+          entityId: 'request.payment',
+          triggerKind: 'missing_confirmation',
+          targetedRuleId: 'rule.payment-late',
+        });
+        apply(
+          '记录已确认的退款处置',
+          {
+            operator: 'record_breach_outcome',
+            input: {
+              requestRef: input.focus.entityId,
+              forkSource: {
+                storyId: input.focus.storyId,
+                stepId: input.focus.stepId,
+              },
+              condition: '逾期未到账',
+              outcome: {
                 kind: 'compensation_pair',
-                condition: '逾期未到账',
-                storySummary: '卖方提出退款请求，买方退回货款并出具退款确认。',
                 request: {
                   name: 'Refund Request',
-                  label: '退款申请书',
+                  label: '退款请求',
                   responsibleRoleRef: 'role.seller',
                   deadlineMeaning: '两天内退回货款',
                   fulfillmentAction: '退回货款',
@@ -555,16 +559,12 @@ describe('Editor modeling and patch review', () => {
                   name: 'Refund Confirmation',
                   label: '退款确认',
                 },
-              };
+              },
             },
           },
-        },
-      ),
-    );
-    const prompt = api.agent.prompt;
-    api.agent.prompt = async (input) => {
-      const result = prompt(input);
-      if (input.focus?.kind === 'canvas') {
+          input.focus.entityId,
+        );
+      } else if (input.focus?.kind === 'canvas') {
         expect(input.text).toContain('batch_add_evidence_stubs');
         expect(input.text).toContain('不记录资料出处和摘录');
         expect(input.text).toContain(example);
@@ -886,25 +886,16 @@ describe('Editor modeling and patch review', () => {
     fireEvent.click(story.getByRole('button', { name: '推演此步' }));
     fireEvent.click(story.getByRole('button', { name: /^逾期未交/ }));
     expect(story.getByText('逾期未到账 · 触发违约')).toBeVisible();
-    expect(api.story.extractExceptionStory).not.toHaveBeenCalled();
+    expect(api.calls.prompt).toHaveLength(4);
     const persistedBefore = api.calls.persistence.length;
-    fireEvent.change(
-      story.getByRole('textbox', { name: '讲出接下来的异常故事' }),
-      { target: { value: exceptionStory } },
-    );
-    fireEvent.click(story.getByRole('button', { name: '提取履约结构' }));
-    const form = within(
-      await story.findByRole('form', { name: '固化违约分支' }),
-    );
-    expect(form.getByLabelText('补救请求名称')).toHaveValue('退款申请书');
-    expect(form.getByLabelText('补救确认名称')).toHaveValue('退款确认');
-    expect(api.calls.persistence).toHaveLength(persistedBefore);
-    fireEvent.change(form.getByLabelText('补救请求名称'), {
-      target: { value: '退款请求' },
-    });
-    fireEvent.click(form.getByRole('button', { name: '确认并固化分支' }));
+    const beforeBreach = document;
+    fireEvent.click(story.getByRole('button', { name: '与 AI 探讨异常处置' }));
+    const dock = screen.getByRole('region', { name: '画布 AI 对话' });
+    expect(dock).toHaveTextContent(example);
+    expect(dock).toHaveTextContent(confirmedPayment);
+    await answer(exceptionStory);
     const review = within(
-      await screen.findByRole('region', { name: '违约分支复核' }),
+      await screen.findByRole('region', { name: 'AI 修改复核' }),
     );
     expect(review.getByText('挂载违约补偿')).toBeVisible();
     expect(api.calls.persistence).toHaveLength(persistedBefore);
@@ -936,9 +927,9 @@ describe('Editor modeling and patch review', () => {
         notes: '逾期未到账',
       }),
     );
-    expect(after.rules).toEqual(document.rules);
+    expect(after.rules).toEqual(beforeBreach.rules);
     expect(after.stories).toEqual([
-      ...document.stories,
+      ...beforeBreach.stories,
       expect.objectContaining({
         kind: 'breach_branch',
         forkedFrom: expect.objectContaining({
@@ -955,37 +946,38 @@ describe('Editor modeling and patch review', () => {
       container.querySelector('[data-region="canvas-viewport"]'),
     ).toBeVisible();
     expect(
-      story.queryByRole('button', { name: '在画布查看「退款请求」' }),
+      story.queryByRole('button', { name: '切换至违约处置分支「退款请求」' }),
     ).toBeNull();
-    fireEvent.mouseDown(story.getByRole('tab', { name: '剧情演进' }), {
-      button: 0,
-    });
-    expect(screen.getByRole('region', { name: '违约分支复核' })).toBeVisible();
+    expect(screen.getByRole('region', { name: 'AI 修改复核' })).toBeVisible();
     fireEvent.click(review.getByRole('button', { name: '保留' }));
-    expect(screen.queryByRole('region', { name: '违约分支复核' })).toBeNull();
+    expect(screen.queryByRole('region', { name: 'AI 修改复核' })).toBeNull();
     expect(
       await callout().findByRole('button', { name: '分支 · 退款请求' }),
     ).toHaveAttribute('title', '逾期未到账');
-    fireEvent.click(
-      story.getByRole('button', { name: '在画布查看「退款请求」' }),
-    );
+    const branch = await story.findByRole('button', {
+      name: '切换至违约处置分支「退款请求」',
+    });
+    fireEvent.click(branch);
     expect(
-      screen.getByRole('tab', { name: '节点详情', selected: true }),
+      await story.findByRole('heading', { name: '退款请求' }),
     ).toBeVisible();
-    expect(
-      container.querySelector(`[data-node-id="${refund.id}"]`),
-    ).toHaveAttribute('aria-pressed', 'true');
-    expect(api.calls.prompt).toHaveLength(4);
+    fireEvent.click(
+      await screen.findByRole('button', { name: '返回《买卖付款》' }),
+    );
+    await waitFor(() =>
+      expect(
+        screen.getByRole('region', { name: '当前步叙事' }),
+      ).toHaveTextContent('付款申请'),
+    );
+    expect(api.calls.prompt).toHaveLength(5);
     fireEvent.keyDown(window, { key: 'z', metaKey: true });
     await waitFor(() =>
-      expect(api.calls.persistence.at(-1)?.document).toEqual(document),
+      expect(api.calls.persistence.at(-1)?.document).toEqual(beforeBreach),
     );
     expect(await screen.findByText('第 2 / 2 步')).toBeVisible();
-    fireEvent.mouseDown(screen.getByRole('tab', { name: '剧情演进' }), {
-      button: 0,
-    });
     expect(
-      screen.queryByRole('button', { name: '在画布查看「退款请求」' }),
+      story.queryByRole('button', { name: '切换至违约处置分支「退款请求」' }),
     ).toBeNull();
+    expect(dock).toHaveTextContent(exceptionStory);
   });
 });
