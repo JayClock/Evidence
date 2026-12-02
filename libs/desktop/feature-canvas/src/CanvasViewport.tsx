@@ -9,7 +9,7 @@ import {
   TooltipProvider,
   cn,
 } from '@evidence-poc/desktop-ui-kit';
-import { ChevronDown } from 'lucide-react';
+import { Bot, ChevronDown, SlidersHorizontal, Trash2 } from 'lucide-react';
 
 import {
   useCallback,
@@ -185,6 +185,8 @@ export interface CanvasAiControls {
   hasMessages: boolean;
   onOpen: () => void;
   onClose: () => void;
+  onClear?: () => void;
+  onOpenSettings?: () => void;
   content: ReactNode;
 }
 
@@ -1236,23 +1238,24 @@ const CanvasSurface = ({
                 threadOpen && 'flex',
               )}
             >
-              <div className="flex shrink-0 items-center justify-between gap-2 border-b border-border bg-background px-3 py-2">
+              <div className="flex shrink-0 flex-wrap items-center justify-between gap-2 border-b border-border bg-background px-3 py-2">
                 <div className="flex min-w-0 flex-wrap items-center gap-2">
-                  <h2 className="text-xs font-semibold">画布 AI 对话</h2>
-                  <Badge
-                    variant={
-                      focus?.kind === 'what_if'
-                        ? 'warning'
-                        : focus
-                          ? 'info'
-                          : 'businessMode'
-                    }
-                    className="max-w-full"
-                  >
-                    <span className="truncate">
-                      {`当前焦点 · ${canvasFocusLabel(graph, focus ?? { kind: 'canvas' })}`}
-                    </span>
-                  </Badge>
+                  <h2 className="flex items-center gap-1.5 text-xs font-semibold">
+                    <Bot aria-hidden="true" className="size-4 text-primary" />
+                    画布 AI 对话
+                  </h2>
+                  {focus && focus.kind !== 'canvas' ? (
+                    <Badge
+                      variant={focus.kind === 'what_if' ? 'warning' : 'info'}
+                      className="max-w-full"
+                    >
+                      <span className="truncate">
+                        当前焦点 · {canvasFocusLabel(graph, focus)}
+                      </span>
+                    </Badge>
+                  ) : (
+                    <Badge variant="businessMode">单线程 · 绑定画布</Badge>
+                  )}
                   {composer.busy && (
                     <span
                       role="status"
@@ -1262,7 +1265,7 @@ const CanvasSurface = ({
                     </span>
                   )}
                 </div>
-                <div className="flex shrink-0 items-center gap-1">
+                <div className="ms-auto flex max-w-full flex-wrap items-center justify-end gap-1">
                   {composer.busy && (
                     <Button
                       type="button"
@@ -1274,6 +1277,35 @@ const CanvasSurface = ({
                       停止
                     </Button>
                   )}
+                  {aiSession.onClear ? (
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="xs"
+                      disabled={composer.busy || !aiSession.hasMessages}
+                      onClick={() => {
+                        dockRef.current?.focus();
+                        aiSession.onClear?.();
+                      }}
+                    >
+                      <Trash2 aria-hidden="true" className="size-3.5" />
+                      清空会话
+                    </Button>
+                  ) : null}
+                  {aiSession.onOpenSettings ? (
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="xs"
+                      onClick={aiSession.onOpenSettings}
+                    >
+                      <SlidersHorizontal
+                        aria-hidden="true"
+                        className="size-3.5"
+                      />
+                      配置模型
+                    </Button>
+                  ) : null}
                   <Button
                     type="button"
                     variant="ghost"

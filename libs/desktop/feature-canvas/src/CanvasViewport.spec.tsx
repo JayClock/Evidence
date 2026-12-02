@@ -253,6 +253,8 @@ describe('CanvasViewport', () => {
     const dock = screen.getByRole('region', { name: '画布 AI 对话' });
     expect(dock).toHaveAttribute('data-canvas-ai', 'dock');
     expect(dock).toHaveFocus();
+    expect(within(dock).getByText('当前焦点 · 交付请求')).toBeVisible();
+    expect(within(dock).queryByRole('button', { name: '清空会话' })).toBeNull();
     expect(within(dock).getByText('已核对交付期限。')).toBeVisible();
     expect(toggle).toHaveAttribute('aria-expanded', 'true');
     expect(screen.getAllByRole('textbox')).toEqual([input]);
@@ -261,6 +263,66 @@ describe('CanvasViewport', () => {
     expect(dock).not.toBeVisible();
     expect(toggle).toHaveAttribute('aria-expanded', 'false');
     expect(input).toBeVisible();
+  });
+
+  it('opens AI settings from the dock and clears only an idle conversation with messages', () => {
+    const onClear = vi.fn();
+    const onOpenSettings = vi.fn();
+    const aiSession = {
+      open: true,
+      hasMessages: true,
+      onOpen: vi.fn(),
+      onClose: vi.fn(),
+      onClear,
+      onOpenSettings,
+      content: null,
+    };
+    const props = {
+      document,
+      graph,
+      layout,
+      viewMode: 'standard' as const,
+      selection: { kind: 'none' as const },
+      focusRequest: null,
+      zoomCommand: null,
+      onSelectEdge: vi.fn(),
+      onSelectNode: vi.fn(),
+      onClearSelection: vi.fn(),
+    };
+    const { rerender } = render(
+      <CanvasViewport
+        {...props}
+        composer={{ ...composer, busy: true }}
+        aiSession={aiSession}
+      />,
+    );
+    const dock = screen.getByRole('region', { name: '画布 AI 对话' });
+    const controls = within(dock);
+    expect(controls.getByText('单线程 · 绑定画布')).toBeVisible();
+    expect(controls.getByRole('status')).toHaveTextContent('思考中…');
+    const clear = controls.getByRole('button', { name: '清空会话' });
+    expect(clear).toBeDisabled();
+    fireEvent.click(clear);
+    expect(onClear).not.toHaveBeenCalled();
+    fireEvent.click(controls.getByRole('button', { name: '配置模型' }));
+    expect(onOpenSettings).toHaveBeenCalledOnce();
+
+    rerender(
+      <CanvasViewport {...props} composer={composer} aiSession={aiSession} />,
+    );
+    expect(clear).toBeEnabled();
+    fireEvent.click(clear);
+    expect(onClear).toHaveBeenCalledOnce();
+    expect(dock).toHaveFocus();
+
+    rerender(
+      <CanvasViewport
+        {...props}
+        composer={composer}
+        aiSession={{ ...aiSession, hasMessages: false }}
+      />,
+    );
+    expect(clear).toBeDisabled();
   });
 
   it('keeps the flow banner and one composer available with a dismissible What-If focus', async () => {

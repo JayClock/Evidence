@@ -21,6 +21,7 @@ import {
 import type { JsonPatchOperation } from '@evidence-poc/evidence-schema';
 import { EditorScreen } from './EditorScreen';
 import {
+  aiConfigStatus,
   installDesktopApi,
   projectSummary,
 } from '@evidence-poc/desktop-testing/desktopApi';
@@ -30,6 +31,7 @@ import {
   readyProject,
   startCanvasSimulation,
 } from '../../../tests/editorScreenFixture';
+import { AiConfigurationProvider } from '../state/AiConfiguration';
 
 describe('Editor modeling and patch review', () => {
   it('keeps the streamed reply after approving a tool and reviewing its committed patch', async () => {
@@ -164,6 +166,78 @@ describe('Editor modeling and patch review', () => {
     expect(within(panel).getByRole('button', { name: '停止' })).toBeEnabled();
     await act(async () => finish());
     expect(input).toHaveValue('');
+    expect(api.calls.persistence).toHaveLength(0);
+  });
+
+  it('shows the configured model and CLI, opens settings from the dock, and clears messages without losing the selection', async () => {
+    const api = readyProject();
+    const builtin = aiConfigStatus({
+      activeModelName: 'deepseek-chat',
+      thinkingLevel: 'low',
+    });
+    const configuration = {
+      ...builtin,
+      agents: [
+        ...builtin.agents,
+        {
+          id: 'codex',
+          name: 'Codex CLI',
+          kind: 'external' as const,
+          detected: true,
+          supportsMcpPassthrough: true,
+        },
+      ],
+    };
+    api.aiConfig.getStatus = async () => configuration;
+    api.aiConfig.selectAgent = vi.fn(async ({ agentId }) => ({
+      ...configuration,
+      activeAgentId: agentId,
+    }));
+    render(
+      <AiConfigurationProvider>
+        <EditorScreen rootPath="/models/procurement" />
+      </AiConfigurationProvider>,
+    );
+    await readyCanvas();
+    const model = await screen.findByRole('button', {
+      name: '切换对话引擎 · deepseek-chat · 低思考',
+    });
+    expect(model).toHaveTextContent('deepseek-chat · 低思考');
+    fireEvent.keyDown(model, { key: 'Enter' });
+    expect(screen.getByRole('menuitem', { name: '配置模型…' })).toBeVisible();
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Codex CLI' }));
+    expect(
+      await screen.findByRole('button', {
+        name: '切换对话引擎 · CLI · Codex CLI',
+      }),
+    ).toBeVisible();
+
+    fireEvent.click(
+      screen.getByRole('button', { name: '交付请求（履约请求）' }),
+    );
+    const input = screen.getByLabelText('业务场景');
+    fireEvent.change(input, { target: { value: '核对交付期限' } });
+    fireEvent.keyDown(input, { key: 'Enter' });
+    const dock = await screen.findByRole('region', { name: '画布 AI 对话' });
+    expect(within(dock).getByText('核对交付期限')).toBeVisible();
+    const clear = within(dock).getByRole('button', { name: '清空会话' });
+    await waitFor(() => expect(clear).toBeEnabled());
+    fireEvent.click(within(dock).getByRole('button', { name: '配置模型' }));
+    const settings = screen.getByRole('dialog', { name: 'AI 模型与服务配置' });
+    expect(
+      within(settings).getByRole('tab', { name: '本地 CLI 助手' }),
+    ).toHaveAttribute('aria-selected', 'true');
+    fireEvent.click(within(settings).getByRole('button', { name: '取消' }));
+
+    fireEvent.click(clear);
+    expect(clear).toBeDisabled();
+    expect(dock).toBeVisible();
+    expect(within(dock).queryByText('核对交付期限')).toBeNull();
+    expect(within(dock).getByText('当前焦点 · 交付请求')).toBeVisible();
+    expect(input).toHaveAttribute(
+      'placeholder',
+      '围绕「交付请求」提问或描述修改…',
+    );
     expect(api.calls.persistence).toHaveLength(0);
   });
 
