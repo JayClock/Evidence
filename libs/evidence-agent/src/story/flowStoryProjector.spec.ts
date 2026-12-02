@@ -12,6 +12,7 @@ import {
 } from './testing/fixtures.js';
 
 const draft = { headline: '提交付款申请', prose: '供应商提交了付款申请。' };
+const reply = JSON.stringify(draft);
 const contract = stepFixture({
   entityId: 'contract.purchase',
   entityKind: 'contract',
@@ -235,21 +236,24 @@ it('keeps a rejected confirmation as an attempt, not a result', () => {
 it('accumulates authored explanations and generated drafts in strict order', async () => {
   const authored = { ...contract, description: '合同约定分两次支付。' };
   const flow = flowFixture([authored, request, confirmation]);
-  const calls: { prompt: string; finish: (value: unknown) => void }[] = [];
-  const generate = vi.fn(
+  const calls: { prompt: string; finish: (value: string) => void }[] = [];
+  const complete = vi.fn(
     ({ userPrompt }: { userPrompt: string }) =>
-      new Promise((finish) => calls.push({ prompt: userPrompt, finish })),
+      new Promise<string>((finish) => {
+        calls.push({ prompt: userPrompt, finish });
+      }),
   );
+  const completer = { complete, reset: vi.fn() };
   const offline = await createFlowStoryProjector({
     skipAi: true,
-    agent: { generate },
+    completer,
   }).project(flow);
   expect(offline.scenes[0]?.narrative).toMatchObject({
     status: 'authored',
     prose: authored.description,
   });
-  expect(generate).not.toHaveBeenCalled();
-  const pending = createFlowStoryProjector({ agent: { generate } }).project(
+  expect(complete).not.toHaveBeenCalled();
+  const pending = createFlowStoryProjector({ completer }).project(
     flow,
     modelFixture(),
   );
@@ -258,7 +262,10 @@ it('accumulates authored explanations and generated drafts in strict order', asy
     storyHistory: [{ stepIndex: 1, summary: authored.description }],
     currentActivity: { stepIndex: 2, recipient: '买方财务部' },
   });
-  calls[0]!.finish(draft);
+  expect(complete).toHaveBeenLastCalledWith(
+    expect.objectContaining({ maxTokens: 384, reasoning: 'off' }),
+  );
+  calls[0]!.finish(reply);
   await vi.waitFor(() => expect(calls).toHaveLength(2));
   expect(JSON.parse(calls[1]!.prompt)).toMatchObject({
     storyHistory: [
@@ -270,7 +277,7 @@ it('accumulates authored explanations and generated drafts in strict order', asy
       },
     ],
   });
-  calls[1]!.finish(draft);
+  calls[1]!.finish(reply);
   expect(
     (await pending).scenes.map(({ narrative }) => narrative.status),
   ).toEqual(['authored', 'ready', 'ready']);
@@ -281,11 +288,13 @@ it('keys drafts by story history and local facts, and validates model output', a
   const history = [
     { stepIndex: 1, headline: '签署采购合同', summary: '账期为十天' },
   ];
-  const generate = vi
+  const complete = vi
     .fn()
-    .mockResolvedValueOnce({ ...draft, documentCard: {} })
-    .mockResolvedValue(draft);
-  const narrator = createStoryNarrator({ agent: { generate } });
+    .mockResolvedValueOnce(JSON.stringify({ ...draft, documentCard: {} }))
+    .mockResolvedValue(reply);
+  const narrator = createStoryNarrator({
+    completer: { complete, reset: vi.fn() },
+  });
   await expect(
     narrator.enrichStep(scene, history, { flowId: 'purchase' }),
   ).rejects.toThrow();
@@ -316,15 +325,17 @@ it('keys drafts by story history and local facts, and validates model output', a
   ).resolves.toMatchObject({
     cached: false,
   });
-  expect(generate).toHaveBeenCalledTimes(3);
+  expect(complete).toHaveBeenCalledTimes(3);
 });
 
 it('reads only matching narration drafts and leaves authored scenes alone', async () => {
   const flow = flowFixture();
   const scene = projectStoryFacts(flow, baseModelFixture()).scenes[0]!;
   const options = { flowId: flow.flowId };
-  const generate = vi.fn().mockResolvedValue(draft);
-  const narrator = createStoryNarrator({ agent: { generate } });
+  const complete = vi.fn().mockResolvedValue(reply);
+  const narrator = createStoryNarrator({
+    completer: { complete, reset: vi.fn() },
+  });
   expect((await narrator.enrichStep(scene, [], options))?.narrative.prose).toBe(
     draft.prose,
   );
@@ -345,9 +356,10 @@ it('reads only matching narration drafts and leaves authored scenes alone', asyn
       prose: '双方核准的业务说明。',
     },
   };
-  const reply = await narrator.enrichStep(authored, [], options);
-  expect(reply).toBeUndefined();
-  expect(generate).toHaveBeenCalledOnce();
+  await expect(
+    narrator.enrichStep(authored, [], options),
+  ).resolves.toBeUndefined();
+  expect(complete).toHaveBeenCalledOnce();
 });
 
 it.each(['cancel', 'timeout'])(
@@ -359,19 +371,19 @@ it.each(['cancel', 'timeout'])(
       .spyOn(AbortSignal, 'timeout')
       .mockReturnValueOnce(timeout.signal);
     try {
-      let finish!: (value: unknown) => void;
-      const generate = vi
+      let finish!: (value: string) => void;
+      const complete = vi
         .fn()
         .mockImplementationOnce(
           () =>
-            new Promise((resolve) => {
+            new Promise<string>((resolve) => {
               finish = resolve;
             }),
         )
-        .mockResolvedValue(draft);
+        .mockResolvedValue(reply);
       const write = vi.fn(async () => undefined);
       const narrator = createStoryNarrator({
-        agent: { generate },
+        completer: { complete, reset: vi.fn() },
         store: { read: async () => new Map(), write },
       });
       const scene = projectStoryFacts(flowFixture()).scenes[0]!;
@@ -379,12 +391,12 @@ it.each(['cancel', 'timeout'])(
         flowId: 'purchase',
         signal: controller.signal,
       });
-      await vi.waitFor(() => expect(generate).toHaveBeenCalledOnce());
+      await vi.waitFor(() => expect(complete).toHaveBeenCalledOnce());
       const stop = mode === 'timeout' ? timeout : controller;
       const error = new Error(mode);
       stop.abort(error);
       await expect(pending).rejects.toBe(error);
-      finish(draft);
+      finish(reply);
       await expect(
         narrator.enrichStep(scene, [], { flowId: 'purchase', cacheOnly: true }),
       ).resolves.toBeUndefined();

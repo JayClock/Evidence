@@ -11,6 +11,7 @@ import {
   timeAttributeOf,
   type DomainModelDocument,
 } from '@evidence-poc/evidence-schema';
+import type { StatelessCompleter } from '../completion/statelessCompleter.js';
 import {
   describeStoryExpectation,
   storyHistoryItem,
@@ -26,7 +27,6 @@ import type {
   DomainActivity,
   StoryFulfillmentRequest,
   NextStepExpectation,
-  StoryAgent,
   StoryScene,
   StoryStepHistoryItem,
 } from './types.js';
@@ -311,7 +311,7 @@ export const projectStoryFacts = (
 
 export interface FlowStoryProjectorOptions {
   readonly skipAi?: boolean;
-  readonly agent?: StoryAgent;
+  readonly completer?: StatelessCompleter;
 }
 
 export interface FlowStoryProjector {

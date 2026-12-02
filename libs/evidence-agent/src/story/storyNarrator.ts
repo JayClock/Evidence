@@ -1,10 +1,13 @@
 import { createHash } from 'node:crypto';
 import { compactCanonicalJson } from '@evidence-poc/evidence-schema';
+import {
+  abortable,
+  createStatelessCompleter,
+  type StatelessCompleter,
+} from '../completion/statelessCompleter.js';
 import { DST_CHAINED_STORY_PROMPT } from './prompts.js';
 import { NarrationSchema, responseObject } from './responseSchemas.js';
-import { abortable, createStoryAgent } from './storyAgent.js';
 import type {
-  StoryAgent,
   StoryNarrativeText,
   StoryScene,
   StoryStepHistoryItem,
@@ -24,10 +27,10 @@ export interface StoryNarrationStore {
 
 /** Enrich one scene, preserving authored prose and the exact causal context. */
 export const createStoryNarrator = ({
-  agent = createStoryAgent(),
+  completer = createStatelessCompleter(),
   store,
 }: {
-  agent?: StoryAgent;
+  completer?: StatelessCompleter;
   store?: StoryNarrationStore;
 } = {}) => {
   const cache = new Map<string, StoryDraft>();
@@ -111,19 +114,22 @@ export const createStoryNarrator = ({
         return { ...saved, cached: true };
       }
       if (options.cacheOnly) return undefined;
-      const narrative = await abortable(signal, async () => {
-        const response = await agent.generate({
+      const response = await abortable(signal, () =>
+        completer.complete({
           systemPrompt: DST_CHAINED_STORY_PROMPT,
           userPrompt,
           signal,
-          purpose: 'narration',
-        });
-        signal.throwIfAborted();
-        const draft = NarrationSchema.parse(responseObject(response));
-        return { ...draft, headline: scene.narrative.headline };
-      });
+          maxTokens: 384,
+          reasoning: 'off',
+        }),
+      );
       signal.throwIfAborted();
-      const draft = { narrative };
+      const draft = {
+        narrative: {
+          ...NarrationSchema.parse(responseObject(response)),
+          headline: scene.narrative.headline,
+        },
+      };
       remember(key, draft);
       if (store)
         void store.write(new Map([[key, draft]])).catch(() => undefined);

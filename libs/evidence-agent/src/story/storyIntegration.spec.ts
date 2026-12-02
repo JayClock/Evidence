@@ -108,11 +108,12 @@ describe('M1 trace to M2 story integration', () => {
       const model = await acceptanceModel(name);
       const { report } = buildFmCheckReport({ model });
       const flows = resolveStoryTraces(model, report);
-      const generate = vi.fn().mockResolvedValue({
-        headline: '核对业务凭证',
-        prose: '核对业务凭证。',
+      const complete = vi.fn().mockResolvedValue(
+        JSON.stringify({ headline: '核对业务凭证', prose: '核对业务凭证。' }),
+      );
+      const projector = createFlowStoryProjector({
+        completer: { complete, reset: vi.fn() },
       });
-      const projector = createFlowStoryProjector({ agent: { generate } });
       for (const flow of flows) {
         const projection = await projector.project(flow, model);
         expect(projection.scenes).toHaveLength(flow.steps.length);
@@ -134,7 +135,7 @@ describe('M1 trace to M2 story integration', () => {
           );
         }
       }
-      const initialCalls = generate.mock.calls.length;
+      const initialCalls = complete.mock.calls.length;
       expect(initialCalls).toBe(
         flows.reduce((count, flow) => count + flow.steps.length, 0),
       );
@@ -146,7 +147,7 @@ describe('M1 trace to M2 story integration', () => {
       const nextReport = buildFmCheckReport({ model }).report;
       for (const flow of resolveStoryTraces(model, nextReport))
         await projector.project(flow, model);
-      expect(generate).toHaveBeenCalledTimes(initialCalls + 1);
+      expect(complete).toHaveBeenCalledTimes(initialCalls + 1);
     },
   );
 

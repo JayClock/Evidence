@@ -1,3 +1,11 @@
+export {
+  abortable,
+  createStatelessCompleter,
+  type StatelessCompleter,
+  type StatelessCompleterOptions,
+  type StatelessCompletionRequest,
+} from './completion/statelessCompleter.js';
+
 // ─── Incremental business story projection ─────────────────────────────────
 export {
   createFlowStoryProjector,
@@ -5,10 +13,6 @@ export {
   type FlowStoryProjector,
   type FlowStoryProjectorOptions,
 } from './story/flowStoryProjector.js';
-export {
-  createStoryAgent,
-  type StoryAgentOptions,
-} from './story/storyAgent.js';
 export {
   createStoryNarrator,
   type StoryDraft,
@@ -31,7 +35,6 @@ export type {
   StoryFulfillmentRequest,
   DomainActivity,
   NextStepExpectation,
-  StoryAgent,
   StoryNarrativeText,
   StoryScene,
   StoryStepHistoryItem,

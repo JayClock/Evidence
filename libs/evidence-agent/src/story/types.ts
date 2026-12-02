@@ -103,16 +103,6 @@ export interface BusinessStoryProjection {
   readonly scenes: readonly StoryScene[];
 }
 
-/** A narrow, injectable LLM boundary. Every response is runtime-validated. */
-export interface StoryAgent {
-  generate(request: {
-    readonly systemPrompt: string;
-    readonly userPrompt: string;
-    readonly signal?: AbortSignal;
-    readonly purpose?: 'narration';
-  }): Promise<unknown>;
-}
-
 export type { WhatIfTriggerEvaluation } from '@evidence-poc/evidence-model-core';
 
 export interface WhatIfContractContext {

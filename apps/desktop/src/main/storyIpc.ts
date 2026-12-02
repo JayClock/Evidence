@@ -3,11 +3,11 @@ import { randomUUID } from 'node:crypto';
 
 import { ipcMain, type WebContents } from 'electron';
 import {
-  createStoryAgent,
+  createStatelessCompleter,
   createStoryNarrator,
   projectStoryFacts,
   storyHistoryItem,
-  type StoryAgent,
+  type StatelessCompleter,
   type StoryStepHistoryItem,
   type EvidenceModelOptions,
 } from '@evidence-poc/evidence-agent';
@@ -38,7 +38,7 @@ import { createStoryNarrationCache } from './storyNarrationCache';
 
 export interface StoryIpcOptions {
   readModel?: (rootPath: string) => Promise<DomainModelDocument>;
-  createAgent?: typeof createStoryAgent;
+  completer?: StatelessCompleter;
   getModelOptions?: () => Promise<EvidenceModelOptions>;
   ownsProject?: (sender: WebContents, rootPath: string) => boolean;
 }
@@ -108,8 +108,8 @@ const historyFor = (
 
 export const registerStoryIpc = ({
   readModel = readSavedModel,
-  createAgent = createStoryAgent,
   getModelOptions,
+  completer = createStatelessCompleter({ getModelOptions }),
   ownsProject = () => true,
 }: StoryIpcOptions = {}) => {
   const windows = new Map<WebContents, WindowStory>();
@@ -118,23 +118,6 @@ export const registerStoryIpc = ({
     const pending = state.pending;
     delete state.pending;
     pending?.controller.abort();
-  };
-
-  const lazyAgent = (): StoryAgent => {
-    let agent: Promise<StoryAgent> | undefined;
-    return {
-      async generate(request) {
-        agent ??= Promise.resolve()
-          .then(async () => createAgent(await getModelOptions?.()))
-          .catch((error: unknown) => {
-            agent = undefined;
-            throw error;
-          });
-        const active = await agent;
-        request.signal?.throwIfAborted();
-        return active.generate(request);
-      },
-    };
   };
 
   const load = async (input: StoryModelInput) => {
@@ -248,7 +231,7 @@ export const registerStoryIpc = ({
       try {
         const narrator = (state.narrator ??= createStoryNarrator({
           store: storeFor(state.rootPath),
-          agent: lazyAgent(),
+          completer,
         }));
         const result = await narrator.enrichStep(scene, history, {
           flowId: flow.flowId,
@@ -288,6 +271,7 @@ export const registerStoryIpc = ({
 
   return {
     resetModels: () => {
+      completer.reset();
       for (const [sender, state] of windows) {
         stop(state);
         delete state.narrator;

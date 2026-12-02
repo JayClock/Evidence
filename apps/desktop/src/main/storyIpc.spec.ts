@@ -3,6 +3,7 @@ import os from 'node:os';
 import path from 'node:path';
 
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import type { StatelessCompletionRequest } from '@evidence-poc/evidence-agent';
 import { resolveStoryTraces } from '@evidence-poc/evidence-model-core';
 import {
   initializeWorkspace,
@@ -50,6 +51,7 @@ const invoke = <T = unknown>(
   window = sender(),
 ) => electron.handlers.get(channel)!({ sender: window }, input) as Promise<T>;
 const draft = { headline: '核对付款', prose: '根据采购协议核对付款。' };
+const reply = JSON.stringify(draft);
 const request = (
   snapshot: StorySnapshot,
   index = 0,
@@ -171,8 +173,10 @@ describe('story IPC', () => {
   });
 
   it('enriches exactly the requested step with its verified history', async () => {
-    const generate = vi.fn(async (_request: { userPrompt: string }) => draft);
-    const ipc = register({ createAgent: () => ({ generate }) });
+    const complete = vi.fn(
+      async (_request: StatelessCompletionRequest) => reply,
+    );
+    const ipc = register({ completer: { complete, reset: vi.fn() } });
     const window = sender();
     const document = model();
     document.stories
@@ -185,7 +189,7 @@ describe('story IPC', () => {
       { rootPath: '/models/p', document },
       window,
     );
-    expect(generate).not.toHaveBeenCalled();
+    expect(complete).not.toHaveBeenCalled();
     const input = request(baseline, 2);
     await expect(
       enrich(
@@ -230,8 +234,8 @@ describe('story IPC', () => {
       },
       cached: false,
     });
-    expect(generate).toHaveBeenCalledOnce();
-    expect(JSON.parse(generate.mock.calls[0]![0].userPrompt)).toMatchObject({
+    expect(complete).toHaveBeenCalledOnce();
+    expect(JSON.parse(complete.mock.calls[0]![0].userPrompt)).toMatchObject({
       storyHistory: [
         { stepIndex: 1, summary: '新合同账期为五天。' },
         { stepIndex: 2, summary: '前序草稿' },
@@ -257,15 +261,15 @@ describe('story IPC', () => {
       vi.waitFor(async () =>
         expect((await cache.read(signal)).size).toBe(size),
       );
-    const generate = vi.fn(async () => draft);
-    const getModelOptions = vi.fn(async () => ({}));
+    const complete = vi.fn(async () => reply);
+    const completer = { complete, reset: vi.fn() };
     const load = (window: ReturnType<typeof sender>) =>
       invoke<StorySnapshot>(
         STORY_IPC_CHANNELS.LOAD,
         { rootPath, document },
         window,
       );
-    let ipc = register({ getModelOptions, createAgent: () => ({ generate }) });
+    let ipc = register({ completer });
     try {
       const before = sender();
       const initial = await load(before);
@@ -275,9 +279,8 @@ describe('story IPC', () => {
       });
       await waitForEntries(1);
       ipc.dispose();
-      generate.mockClear();
-      getModelOptions.mockClear();
-      ipc = register({ getModelOptions, createAgent: () => ({ generate }) });
+      complete.mockClear();
+      ipc = register({ completer });
       const after = sender();
       const restored = await load(after);
       await expect(
@@ -289,12 +292,11 @@ describe('story IPC', () => {
       await expect(
         enrich({ ...changed, cacheOnly: true }, after),
       ).resolves.toBeNull();
-      expect(getModelOptions).not.toHaveBeenCalled();
-      expect(generate).not.toHaveBeenCalled();
+      expect(complete).not.toHaveBeenCalled();
       await expect(enrich(changed, after)).resolves.toMatchObject({
         cached: false,
       });
-      expect(generate).toHaveBeenCalledOnce();
+      expect(complete).toHaveBeenCalledOnce();
       // The original cache file already exists. Wait for the new history key
       // to be persisted before removing the workspace.
       await waitForEntries(2);
@@ -330,15 +332,14 @@ describe('story IPC', () => {
   });
 
   it('cancels only the active request and drops late results after reset, load, or destruction', async () => {
-    const started: { signal: AbortSignal; finish: (value: unknown) => void }[] =
+    const started: { signal: AbortSignal; finish: (value: string) => void }[] =
       [];
-    const createAgent = vi.fn(() => ({
-      generate: ({ signal }: { signal?: AbortSignal }) => {
-        if (!signal) throw new Error('Expected abort propagation');
-        return new Promise((finish) => started.push({ signal, finish }));
-      },
-    }));
-    const ipc = register({ createAgent });
+    const complete = ({ signal }: StatelessCompletionRequest) => {
+      if (!signal) throw new Error('Expected abort propagation');
+      return new Promise<string>((finish) => started.push({ signal, finish }));
+    };
+    const reset = vi.fn();
+    const ipc = register({ completer: { complete, reset } });
     const window = sender();
     const rootPath = '/models/p';
     const load = () =>
@@ -359,6 +360,7 @@ describe('story IPC', () => {
     const c = enrich(request(snapshot), window);
     await vi.waitFor(() => expect(started).toHaveLength(3));
     ipc.resetModels();
+    expect(reset).toHaveBeenCalledOnce();
     await expect(c).resolves.toBeNull();
     expect(window.send).toHaveBeenCalledWith(STORY_IPC_CHANNELS.INVALIDATED, {
       rootPath,
@@ -373,16 +375,15 @@ describe('story IPC', () => {
     window.once.mock.calls[0]![1]();
     await expect(e).resolves.toBeNull();
     expect(started.every(({ signal }) => signal.aborted)).toBe(true);
-    started.forEach(({ finish }) => finish(draft));
-    expect(createAgent).toHaveBeenCalledTimes(2);
+    started.forEach(({ finish }) => finish(reply));
     ipc.dispose();
   });
 
   it('rejects invalid story requests and foreign workspaces without invoking narration', async () => {
-    const createAgent = vi.fn();
+    const complete = vi.fn();
     const readModel = vi.fn(async () => model());
     const binding = register({
-      createAgent,
+      completer: { complete, reset: vi.fn() },
       readModel,
       ownsProject: (_, root) => root === '/p',
     });
@@ -396,7 +397,7 @@ describe('story IPC', () => {
       invoke(STORY_IPC_CHANNELS.ENRICH_STEP, { stepIndex: 0 }),
     ).rejects.toThrow('无效的业务故事步骤请求');
     expect(readModel).not.toHaveBeenCalled();
-    expect(createAgent).not.toHaveBeenCalled();
+    expect(complete).not.toHaveBeenCalled();
     expect([...electron.handlers.keys()]).toEqual([
       STORY_IPC_CHANNELS.LOAD,
       STORY_IPC_CHANNELS.ENRICH_STEP,

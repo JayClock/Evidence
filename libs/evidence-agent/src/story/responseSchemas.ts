@@ -1,12 +1,10 @@
 import { z } from 'zod';
 
-/** Accept an injected object or a model's JSON text, never executable content. */
-export const responseObject = (value: unknown): unknown => {
-  if (typeof value !== 'string') return value;
-  return JSON.parse(
+/** Parse a model's JSON response, including a surrounding code fence. */
+export const responseObject = (value: string): unknown =>
+  JSON.parse(
     value.trim().replace(/^```(?:json)?\s*([\s\S]*?)\s*```$/u, '$1'),
   );
-};
 
 const text = z.string().trim().min(1);
 
