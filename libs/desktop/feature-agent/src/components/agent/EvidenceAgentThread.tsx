@@ -1,5 +1,5 @@
 import type { AgentTurnFocus } from '@evidence-poc/desktop-contracts/agentIpc';
-import { ArrowUpRight } from 'lucide-react';
+import { ArrowUpRight, Crosshair } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { Badge, Button, badgeVariants, cn } from '@evidence-poc/desktop-ui-kit';
 import {
@@ -39,6 +39,8 @@ export interface EvidenceAgentThreadProps {
     Partial<Pick<AgentConversation, 'permissions' | 'resolvePermission'>>;
   pendingPatch?: ReactNode;
   pendingPatchMessageId?: string;
+  canLocateMessage?: (messageId: string) => boolean;
+  onLocateMessage?: (messageId: string) => void;
   resolveFocusLabel?: (focus: AgentTurnFocus) => string;
   onSelectFocus?: (focus: AgentTurnFocus) => void;
   aiConfigured?: boolean;
@@ -51,6 +53,8 @@ export const EvidenceAgentThread = ({
   conversation,
   pendingPatch,
   pendingPatchMessageId,
+  canLocateMessage,
+  onLocateMessage,
   resolveFocusLabel = defaultFocusLabel,
   onSelectFocus,
   aiConfigured = true,
@@ -73,6 +77,19 @@ export const EvidenceAgentThread = ({
     : undefined;
   const components: ThreadComponents = {
     Welcome: noWelcome,
+    renderAssistantActionBarExtra: (messageId) =>
+      onLocateMessage && canLocateMessage?.(messageId) ? (
+        <Button
+          type="button"
+          size="xs"
+          variant="ghost"
+          className="text-primary"
+          onClick={() => onLocateMessage(messageId)}
+        >
+          <Crosshair aria-hidden="true" className="size-3.5" />
+          定位变更
+        </Button>
+      ) : null,
     renderAssistantMessageFooter: (messageId) => (
       <>
         {messageId === assistantId &&

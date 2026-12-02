@@ -35,6 +35,8 @@ export interface PatchReview {
   readonly addedEdgeIds: readonly string[];
   readonly removedEdgeIds: readonly string[];
   readonly modifiedEdgeIds: readonly string[];
+  /** Net added and modified entities, independent of canvas highlight marks. */
+  readonly changedNodeIds: readonly string[];
   readonly labels: ReadonlyMap<string, string>;
   readonly removedLocations: ReadonlyMap<string, string>;
   /** Rings the canvas draws so the change is visible where it happened. */
@@ -45,7 +47,7 @@ export interface PatchReview {
 export interface PatchReviewController {
   review: PatchReview | null;
   /** Commits the turn to history and closes the review. */
-  accept: () => void;
+  accept: () => boolean;
   /** Restores the snapshot from before the turn. */
   revert: () => void;
 }
@@ -166,6 +168,12 @@ export const usePatchReview = (
       addedEdgeIds: idsWith(overlay.edgeMarks, 'added'),
       removedEdgeIds: idsWith(overlay.edgeMarks, 'removed'),
       modifiedEdgeIds: idsWith(overlay.edgeMarks, 'modified'),
+      changedNodeIds: [...diff.contexts, ...diff.entities]
+        .filter(
+          ({ changeType }) =>
+            changeType === 'added' || changeType === 'modified',
+        )
+        .map(({ id }) => id),
       removedLocations,
       overlay,
       revertable: session.getDocument() === pending.after,

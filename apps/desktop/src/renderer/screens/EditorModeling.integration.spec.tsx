@@ -652,14 +652,119 @@ describe('Editor modeling and patch review', () => {
     reopenedChip.focus();
     fireEvent.keyDown(reopenedChip, { key: 'Escape', isComposing: true });
     expect(dock).toBeVisible();
+    await within(dock).findByRole('button', { name: '定位变更' });
     fireEvent.keyDown(reopenedChip, { key: 'Backspace', metaKey: true });
     expect(dock).toBeInTheDocument();
     expect(screen.queryByLabelText('AI 修改复核')).toBeNull();
+    expect(within(dock).queryByRole('button', { name: '定位变更' })).toBeNull();
     expect(prompt).not.toHaveAttribute('readonly');
     await waitFor(() =>
       expect(screen.queryByRole('button', { name: /^复核通知（/ })).toBeNull(),
     );
     expect(api.calls.persistence).toHaveLength(0);
+  });
+
+  it('locates the changed objects and relation from their separate, accepted assistant replies', async () => {
+    const model = createDesktopFixture();
+    const nodeIds = ['evidence.request', 'evidence.confirmation'];
+    const edgeId = 'relation.confirmation-references-request';
+    const edgeIndex = model.relationships.findIndex(({ id }) => id === edgeId);
+    const api = readyProject(model);
+    const submit = api.agent.prompt;
+    api.agent.prompt = async (input) => {
+      const result = await submit(input);
+      const updates: JsonPatchOperation[] =
+        input.text === '核对无误'
+          ? []
+          : input.text === '修订两个对象'
+            ? nodeIds.map((id) => {
+                const index = model.entities.findIndex(
+                  (entity) => entity.id === id,
+                );
+                return {
+                  op: 'replace',
+                  path: `/entities/${index}/label`,
+                  value: `已修订${model.entities[index].label}`,
+                };
+              })
+            : [
+                {
+                  op: 'replace',
+                  path: `/relationships/${edgeIndex}/label`,
+                  value: '交付复核关系',
+                },
+              ];
+      if (updates.length) {
+        api.agentMock.commitPatch(
+          {
+            operator: 'apply_model_patch',
+            rationale: input.text,
+            patches: updates,
+          },
+          undefined,
+          input.turnId,
+        );
+      }
+      return {
+        ...result,
+        events: [
+          {
+            type: 'assistant-message',
+            parts: [{ type: 'text', text: `回复：${input.text}` }],
+            done: true,
+          },
+        ],
+      };
+    };
+    const { container } = render(
+      <EditorScreen rootPath="/models/procurement" />,
+    );
+    await readyCanvas();
+    const input = screen.getByRole('textbox', { name: '业务场景' });
+    const send = async (value: string) => {
+      fireEvent.change(input, { target: { value } });
+      fireEvent.keyDown(input, { key: 'Enter' });
+      return within(
+        await screen.findByRole('region', { name: '画布 AI 对话' }),
+      );
+    };
+    const keep = async () => {
+      const button = await screen.findByRole('button', { name: '保留修改' });
+      await waitFor(() => expect(button).toBeEnabled());
+      fireEvent.click(button);
+    };
+    const thread = await send('修订两个对象');
+    await keep();
+    await send('修订连线');
+    await keep();
+    await send('核对无误');
+
+    const message = async (text: string) => {
+      const reply = await thread.findByText(`回复：${text}`);
+      return within(reply.closest<HTMLElement>('[data-role="assistant"]')!);
+    };
+    const noChange = await message('核对无误');
+    const locateNodes = await (
+      await message('修订两个对象')
+    ).findByRole('button', { name: '定位变更' });
+    const locateEdge = (await message('修订连线')).getByRole('button', {
+      name: '定位变更',
+    });
+    expect(noChange.queryByRole('button', { name: '定位变更' })).toBeNull();
+
+    fireEvent.click(locateEdge);
+    expect(
+      container.querySelector(`[data-edge-id="${edgeId}"]`),
+    ).toHaveAttribute('aria-pressed', 'true');
+    fireEvent.click(locateNodes);
+    for (const id of nodeIds) {
+      expect(container.querySelector(`[data-node-id="${id}"]`)).toHaveAttribute(
+        'aria-pressed',
+        'true',
+      );
+    }
+    fireEvent.click(thread.getByRole('button', { name: '清空会话' }));
+    expect(thread.queryByRole('button', { name: '定位变更' })).toBeNull();
   });
 
   it('grows stormed evidence into a pair and records an agreed compensation from its playback step', async () => {

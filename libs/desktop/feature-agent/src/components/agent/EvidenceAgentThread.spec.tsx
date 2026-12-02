@@ -118,6 +118,30 @@ describe('EvidenceAgentThread', () => {
     expect(onSelectFocus).toHaveBeenCalledExactlyOnceWith(health);
   });
 
+  it('locates only assistant messages with surviving model changes', () => {
+    const onLocateMessage = vi.fn();
+    render(
+      <EvidenceAgentThread
+        conversation={{
+          ...runningConversation([], undefined),
+          running: false,
+          messages: [
+            { id: 'change', role: 'assistant', content: '已更新交付期限' },
+            { id: 'answer', role: 'assistant', content: '这是交付期限' },
+          ],
+        }}
+        canLocateMessage={(id) => id === 'change'}
+        onLocateMessage={onLocateMessage}
+      />,
+    );
+    const locate = screen.getByRole('button', { name: '定位变更' });
+    expect(locate.closest('[data-role="assistant"]')).toHaveTextContent(
+      '已更新交付期限',
+    );
+    fireEvent.click(locate);
+    expect(onLocateMessage).toHaveBeenCalledExactlyOnceWith('change');
+  });
+
   it('shows the business summary and lets the user inspect the full parameters before approving', async () => {
     const resolvePermission = vi.fn(async () => undefined);
     render(

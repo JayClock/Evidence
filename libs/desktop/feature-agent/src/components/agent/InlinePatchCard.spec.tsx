@@ -36,6 +36,7 @@ const review = (overrides: Partial<PatchReview> = {}): PatchReview => ({
   addedEdgeIds: [],
   removedEdgeIds: [],
   modifiedEdgeIds: [],
+  changedNodeIds: ['request.refund', 'request.payment'],
   labels: new Map(),
   removedLocations: new Map(),
   overlay: {

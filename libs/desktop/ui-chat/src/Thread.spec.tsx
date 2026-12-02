@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from '@testing-library/react';
+import { fireEvent, render, screen, within } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import {
   Thread,
@@ -20,6 +20,44 @@ const mount = (messages: ThreadMessageLike[]) =>
   );
 
 describe('Thread', () => {
+  it('exposes localized tooltips and custom actions on their assistant reply', () => {
+    const action = vi.fn();
+    render(
+      <ExternalThreadProvider
+        adapter={{
+          messages: [
+            { id: 'edited', role: 'assistant', content: '已更新交付请求' },
+            { id: 'read-only', role: 'assistant', content: '已完成核对' },
+          ],
+          convertMessage: (message: ThreadMessageLike) => message,
+          onNew: vi.fn(),
+        }}
+      >
+        <Thread
+          showComposer={false}
+          components={{
+            renderAssistantActionBarExtra: (messageId) =>
+              messageId === 'edited' ? (
+                <button type="button" onClick={() => action(messageId)}>
+                  消息操作
+                </button>
+              ) : null,
+          }}
+        />
+      </ExternalThreadProvider>,
+    );
+    const button = screen.getByRole('button', { name: '消息操作' });
+    const message = button.closest<HTMLElement>('[data-role="assistant"]')!;
+    expect(message).toHaveTextContent('已更新交付请求');
+    expect(within(message).getByRole('button', { name: '复制' })).toBeVisible();
+    expect(
+      screen.getByRole('button', { name: '回到底部' }),
+    ).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /Refresh|More/ })).toBeNull();
+    fireEvent.click(button);
+    expect(action).toHaveBeenCalledExactlyOnceWith('edited');
+  });
+
   it('renders Markdown and official reasoning/tool disclosures without activating model HTML or URLs', async () => {
     const view = mount([
       { id: 'user', role: 'user', content: '来源是？' },

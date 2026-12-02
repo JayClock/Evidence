@@ -8,6 +8,7 @@ import {
   useCallback,
   useEffect,
   useLayoutEffect,
+  useMemo,
   useRef,
   useState,
 } from 'react';
@@ -28,6 +29,11 @@ export interface CanvasAiDockState {
   readonly open: boolean;
   readonly error: string | null;
   readonly frameAddedIds: readonly string[] | null;
+}
+
+interface ChangedTargets {
+  readonly nodeIds: readonly string[];
+  readonly edgeIds: readonly string[];
 }
 
 const closedDock: CanvasAiDockState = {
@@ -62,7 +68,10 @@ export const useEditorModeling = (
   const [composerFocusToken, setComposerFocusToken] = useState(0);
   const [dismissedWhatIfFocus, setDismissedWhatIfFocus] =
     useState<WhatIfFocus | null>(null);
-  const patchReview = usePatchReview(session);
+  const { review, accept, revert } = usePatchReview(session);
+  const [acceptedTargetsByMessageId, setAcceptedTargetsByMessageId] = useState(
+    () => new Map<string, ChangedTargets>(),
+  );
   const liveModel = useLiveModelBridge(
     project.rootPath,
     session,
@@ -73,13 +82,44 @@ export const useEditorModeling = (
     project.rootPath,
     liveModel.prompt,
   );
-  const { running, submit } = agent;
-  const reviewPending = patchReview.review !== null;
+  const { reset, running, submit } = agent;
+  const reviewPending = review !== null;
   // The agent's IPC turn ID is also its assistant message ID.
   const pendingPatchMessageId =
-    patchReview.review?.transactions[0].source === 'agent'
-      ? patchReview.review.turnId
-      : undefined;
+    review?.transactions[0].source === 'agent' ? review.turnId : undefined;
+  const pendingTargets = useMemo(() => {
+    if (!review || pendingPatchMessageId === undefined) return null;
+    return {
+      nodeIds: review.changedNodeIds,
+      edgeIds: [...review.addedEdgeIds, ...review.modifiedEdgeIds],
+    };
+  }, [review, pendingPatchMessageId]);
+  const changedTargetsByMessageId = useMemo(
+    () =>
+      pendingPatchMessageId && pendingTargets
+        ? new Map(acceptedTargetsByMessageId).set(
+            pendingPatchMessageId,
+            pendingTargets,
+          )
+        : acceptedTargetsByMessageId,
+    [acceptedTargetsByMessageId, pendingPatchMessageId, pendingTargets],
+  );
+  const acceptPatch = useCallback(() => {
+    if (accept() && pendingPatchMessageId && pendingTargets) {
+      setAcceptedTargetsByMessageId((current) =>
+        new Map(current).set(pendingPatchMessageId, pendingTargets),
+      );
+    }
+  }, [accept, pendingPatchMessageId, pendingTargets]);
+  const resetConversation = useCallback(() => {
+    if (
+      running ||
+      session.getPendingReview()?.transactions[0].source === 'agent'
+    )
+      return;
+    reset();
+    setAcceptedTargetsByMessageId(new Map());
+  }, [reset, running, session]);
   const reviewShortcutsEnabled = agent.permissions.length === 0;
   const modelActionsBlocked =
     running || session.isDocumentLocked() || reviewPending;
@@ -254,10 +294,11 @@ export const useEditorModeling = (
 
   return {
     ai,
-    agent,
+    agent: { ...agent, reset: resetConversation },
     liveModel,
-    patchReview,
+    patchReview: { review, accept: acceptPatch, revert },
     pendingPatchMessageId,
+    changedTargetsByMessageId,
     reviewShortcutsEnabled,
     modelActionsBlocked,
     dock,
@@ -270,7 +311,7 @@ export const useEditorModeling = (
     closeCanvasAi,
     clearFrame,
     canKeepPatch,
-    canRevertPatch: canKeepPatch && patchReview.review?.revertable === true,
+    canRevertPatch: canKeepPatch && review?.revertable === true,
   };
 };
 

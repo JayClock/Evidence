@@ -1,4 +1,5 @@
 import type { CanvasQuickMutatorActions } from '@evidence-poc/desktop-contracts/canvas';
+import type { InquiryFocus } from '@evidence-poc/desktop-contracts/agentIpc';
 import { AgentSwitch } from '../../components/settings/AgentSwitch';
 import { CanvasFloatingHud } from '../../components/canvas/CanvasFloatingHud';
 import type { ReactNode } from 'react';
@@ -55,6 +56,7 @@ export const EditorCanvasStage = ({
     agent,
     patchReview,
     pendingPatchMessageId,
+    changedTargetsByMessageId,
     reviewShortcutsEnabled,
     dock,
     threadOpen,
@@ -69,6 +71,16 @@ export const EditorCanvasStage = ({
   const whatIfFocus = playback.story.activeWhatIfFocus;
   const { review, accept: acceptPatch, revert: revertPatch } = patchReview;
   const isAgentPatch = review?.transactions[0].source === 'agent';
+  const focusForMessage = (messageId: string): InquiryFocus | undefined => {
+    const targets = changedTargetsByMessageId.get(messageId);
+    if (!targets) return;
+    const nodeIds = targets.nodeIds.filter((id) => state.graph.getEntity(id));
+    if (nodeIds.length > 0) return { kind: 'entities', nodeIds };
+    const edgeId = targets.edgeIds.find((id) =>
+      state.graph.getRelationship(id),
+    );
+    return edgeId ? { kind: 'relationship', edgeId } : undefined;
+  };
   const reviewCard = review ? (
     <InlinePatchCard
       devMode={devMode}
@@ -96,6 +108,13 @@ export const EditorCanvasStage = ({
         conversation={agent}
         pendingPatch={isAgentPatch ? reviewCard : null}
         pendingPatchMessageId={pendingPatchMessageId}
+        canLocateMessage={(messageId) =>
+          focusForMessage(messageId) !== undefined
+        }
+        onLocateMessage={(messageId) => {
+          const focus = focusForMessage(messageId);
+          if (focus) focusInquiry(focus);
+        }}
         resolveFocusLabel={(focus) => canvasFocusLabel(state.graph, focus)}
         onSelectFocus={(focus) => {
           if (focus.kind === 'what_if')
