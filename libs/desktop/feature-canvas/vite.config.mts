@@ -17,7 +17,10 @@ export default defineConfig(() => ({
     watch: false,
     globals: true,
     environment: 'jsdom',
-    setupFiles: ['../testing/vitest.setup.ts'],
+    setupFiles: [
+      '../testing/vitest.setup.ts',
+      '../../evidence-canvas-interaction/tests/setupRouting.ts',
+    ],
     include: ['src/**/*.{test,spec}.{js,mjs,cjs,ts,mts,cts,jsx,tsx}'],
     reporters: ['default'],
     coverage: {

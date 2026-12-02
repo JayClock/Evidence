@@ -8,6 +8,10 @@ packages:
 # therefore requires a hoisted linker.
 nodeLinker: hoisted
 
+# Post-0.5.0 upstream fixes for strict CSP and the exported WASM asset (#45, #44).
+overrides:
+  libavoid-js: https://codeload.github.com/Aksem/libavoid-js/tar.gz/ffbcb73f25c3dedb9f0b4c2c2f26fd96d4c48b74
+
 # @electron/node-gyp reaches us as a git dependency of electron-winstaller.
 blockExoticSubdeps: false
 

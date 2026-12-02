@@ -11,6 +11,7 @@ import { defineConfig } from 'vite';
  */
 export default defineConfig({
   plugins: [react(), tailwindcss()],
+  optimizeDeps: { exclude: ['libavoid-js'] },
   resolve: {
     // Override Forge's default so linked workspace packages stay source, not optimized deps.
     preserveSymlinks: false,

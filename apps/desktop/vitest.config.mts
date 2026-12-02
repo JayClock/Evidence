@@ -34,6 +34,7 @@ export default defineConfig({
       'tests/**/*.spec.ts',
     ],
     setupFiles: [
+      '../../libs/evidence-canvas-interaction/tests/setupRouting.ts',
       'src/renderer/test-setup.ts',
       '../../libs/desktop/testing/vitest.setup.ts',
     ],

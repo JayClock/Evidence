@@ -37,6 +37,11 @@ export type {
 } from './ruler/types.js';
 export { computeFulfillmentLayout } from './engine/fulfillmentLayout.js';
 export {
+  CanvasRoutingRuntimeNotInitializedError,
+  initCanvasRoutingRuntime,
+  isCanvasRoutingRuntimeReady,
+} from './engine/routerRuntime.js';
+export {
   buildDevOverlay,
   EVOLUTION_TIER_LABELS,
 } from './overlay/devOverlay.js';
