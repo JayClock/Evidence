@@ -3,6 +3,7 @@ import { mkdir } from 'node:fs/promises';
 import {
   clampThinkingLevel,
   getSupportedThinkingLevels,
+  type Tool,
 } from '@earendil-works/pi-ai';
 import { findEnvKeys } from '@earendil-works/pi-ai/compat';
 import type {
@@ -166,6 +167,17 @@ function connectionError(message: string) {
   return '连接失败，请检查模型、端点和网络。';
 }
 
+const connectionProbe: Tool = {
+  name: 'evidence_connection_test',
+  description: 'Report that the model connection test passed.',
+  parameters: {
+    type: 'object',
+    properties: { status: { type: 'string', enum: ['ok'] } },
+    required: ['status'],
+    additionalProperties: false,
+  },
+};
+
 export interface AgentLaunchSelection {
   agentId: string;
   launch: AcpLaunchSpec;
@@ -298,11 +310,11 @@ export class AiConfigService {
     const errors: string[] = [];
     const [config, builtin, customEnv] = await Promise.all([
       this.readAgents().catch(() => {
-        errors.push('无法读取 ACP 配置。');
+        errors.push('无法读取本地 CLI 助手配置。');
         return { activeAgentId: BUILTIN_AGENT_ID };
       }),
       this.load().catch(() => {
-        errors.push('无法读取 Pi 配置，请检查配置文件与权限。');
+        errors.push('无法读取模型服务配置，请检查配置文件与权限。');
         return undefined;
       }),
       this.credentials
@@ -541,7 +553,7 @@ export class AiConfigService {
           : profilesFor(await this.readAgents()).find(
               ({ id, kind }) => id === agentId && kind === 'external',
             );
-      if (!agent) return { success: false, error: '请选择外部 ACP Agent。' };
+      if (!agent) return { success: false, error: '请选择本地 CLI 助手。' };
       const env =
         agentId === CUSTOM_AGENT_ID
           ? (profile?.env ?? (await this.customEnv()))
@@ -560,7 +572,7 @@ export class AiConfigService {
     } catch {
       return {
         success: false,
-        error: 'ACP 握手失败，请确认命令支持 ACP v1，并在对应 CLI 中登录。',
+        error: '无法连接本地 CLI 助手，请检查启动命令与登录状态。',
       };
     }
   }
@@ -629,16 +641,33 @@ export class AiConfigService {
           model,
           {
             messages: [
-              { role: 'user', content: 'Reply OK.', timestamp: Date.now() },
+              {
+                role: 'user',
+                content: `Call ${connectionProbe.name} with status "ok".`,
+                timestamp: Date.now(),
+              },
             ],
+            tools: [connectionProbe],
           },
-          { maxTokens: 8, signal },
+          { maxTokens: 128, signal },
         ),
       );
-      if (response.stopReason !== 'stop' && response.stopReason !== 'length')
+      if (response.stopReason !== 'toolUse' && response.stopReason !== 'stop')
         return {
           success: false,
           error: connectionError(response.errorMessage ?? ''),
+        };
+      if (
+        !response.content.some(
+          (part) =>
+            part.type === 'toolCall' &&
+            part.name === connectionProbe.name &&
+            part.arguments.status === 'ok',
+        )
+      )
+        return {
+          success: false,
+          error: '模型已响应，但未完成工具调用。请检查模型和端点的兼容性。',
         };
       return { success: true, latencyMs: Date.now() - started };
     } catch (error) {

@@ -44,7 +44,7 @@ describe('DashboardScreen', () => {
     const trigger = screen.getByRole('button', { name: '配置内置模型' });
     trigger.focus();
     fireEvent.click(trigger);
-    const settings = screen.getByRole('dialog', { name: /AI Model Settings/ });
+    const settings = screen.getByRole('dialog', { name: 'AI 模型与服务配置' });
     expect(
       screen.queryByRole('dialog', { name: /Smart Ingestion/ }),
     ).toBeNull();
@@ -215,7 +215,7 @@ describe('DashboardScreen', () => {
       await screen.findByRole('button', { name: '配置大模型：Flash Gateway' }),
     );
     expect(
-      await screen.findByRole('dialog', { name: /AI Model Settings/ }),
+      await screen.findByRole('dialog', { name: 'AI 模型与服务配置' }),
     ).toBeInTheDocument();
   });
 });

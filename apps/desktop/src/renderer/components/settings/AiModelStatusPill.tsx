@@ -19,7 +19,7 @@ export const AiModelStatusPill = ({
         ? 'AI · 配置异常'
         : ai.aiConfigured
           ? active?.kind === 'external'
-            ? `ACP · ${active.name}`
+            ? `CLI · ${active.name}`
             : (ai.status.activeModelName ?? ai.status.activeModelId)
           : 'AI · 未配置';
 

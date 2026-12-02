@@ -1,4 +1,5 @@
-import { useId, useState } from 'react';
+import { useEffect, useId, useState } from 'react';
+import { Eye, EyeOff, FlaskConical, Plus } from 'lucide-react';
 import {
   Button,
   Command,
@@ -10,6 +11,8 @@ import {
   Label,
   SelectField,
   SelectItem,
+  ToggleGroup,
+  ToggleGroupItem,
   cn,
 } from '@evidence-poc/desktop-ui-kit';
 import {
@@ -18,23 +21,12 @@ import {
   type CustomProviderEndpoint,
 } from '@evidence-poc/desktop-contracts/aiConfig';
 import { CustomEndpointFields } from './CustomEndpointFields';
+import {
+  aiProviderLabel,
+  connectionTestFeedback,
+  thinkingLevelLabels,
+} from './aiSettingsCopy';
 import type { AiSettingsTabProps } from './ModelSettingsModal';
-
-const providerLabels: Record<string, string> = {
-  anthropic: 'Anthropic',
-  openai: 'OpenAI',
-  google: 'Google',
-  deepseek: 'DeepSeek',
-};
-const levelLabels: Record<AiThinkingLevel, string> = {
-  off: '关闭',
-  minimal: '极低',
-  low: '低',
-  medium: '中',
-  high: '高',
-  xhigh: '很高',
-  max: '最高',
-};
 
 export const BuiltinModelSettings = ({
   api,
@@ -42,6 +34,8 @@ export const BuiltinModelSettings = ({
   onStatus,
   pending,
   run,
+  formId,
+  onCanApplyChange,
 }: AiSettingsTabProps) => {
   const id = useId();
   const [provider, setProvider] = useState<string>();
@@ -49,37 +43,51 @@ export const BuiltinModelSettings = ({
   const [level, setLevel] = useState<AiThinkingLevel>();
   const [query, setQuery] = useState('');
   const [keyDrafts, setKeyDrafts] = useState<Record<string, string>>({});
+  const [showKey, setShowKey] = useState(false);
   const [endpointKey, setEndpointKey] = useState('');
   const [endpointDraft, setEndpointDraft] =
     useState<CustomProviderEndpoint | null>(null);
-  if (!status) return <p className="text-sm">正在读取内置模型配置…</p>;
+  const providerId = provider ?? status?.activeProviderId ?? 'openai';
+  const models =
+    status?.availableModels.filter(({ provider }) => provider === providerId) ??
+    [];
+  const activeModelId =
+    status?.activeProviderId === providerId ? status.activeModelId : null;
+  const model =
+    models.find(({ id }) => id === pickedModel) ??
+    models.find(({ id }) => id === activeModelId);
+  const canApply = Boolean(model) && !endpointDraft;
+  useEffect(() => onCanApplyChange(canApply), [canApply, onCanApplyChange]);
+
+  if (!status) return <p className="text-sm">正在读取模型服务配置…</p>;
   const providerOptions = status.providerCredentials;
-  const providerId = provider ?? status.activeProviderId ?? 'openai';
   const credentials = providerOptions.find(
     (entry) => entry.providerId === providerId,
   );
   const endpoint = status.customEndpoints.find(({ id }) => id === providerId);
-  const models = status.availableModels.filter(
-    ({ provider }) => provider === providerId,
-  );
-  const activeModelId =
-    status.activeProviderId === providerId ? status.activeModelId : null;
-  const model =
-    models.find(({ id }) => id === pickedModel) ??
-    models.find(({ id }) => id === activeModelId);
+  const preferredLevel =
+    level ?? (model?.id === activeModelId ? status.thinkingLevel : 'off');
+  const thinkingLevel = model?.thinkingLevels.includes(preferredLevel)
+    ? preferredLevel
+    : model?.thinkingLevels[0];
   const keyDraft = keyDrafts[providerId] ?? '';
   const busy = pending !== null;
-  const selectProvider = (next: string) => {
+  const selectProvider = (next: string | undefined) => {
     setProvider(next);
     setPickedModel(undefined);
     setLevel(undefined);
     setQuery('');
+    setShowKey(false);
   };
   const saveKey = (apiKey: string | null) =>
     void run('key', async () => {
       onStatus(await api.saveProviderKey({ providerId, apiKey }));
       setKeyDrafts((current) => ({ ...current, [providerId]: '' }));
-      return apiKey === null ? '已清除保存的 API Key。' : '已保存 API Key。';
+      setShowKey(false);
+      return {
+        tone: 'success',
+        title: apiKey === null ? '已清除保存的 API Key。' : '已保存 API Key。',
+      };
     });
   const test = (
     modelId: string,
@@ -94,12 +102,40 @@ export const BuiltinModelSettings = ({
         apiKey: draftKey || keyDrafts[providerId] || undefined,
         endpoint: draft,
       });
-      return result.success
-        ? `连接成功 · ${result.latencyMs ?? 0} ms`
-        : (result.error ?? '连接失败。');
+      return connectionTestFeedback(
+        result,
+        `已验证 ${modelId} 流式响应与工具调用链路可用。`,
+      );
     });
   return (
-    <div className="flex flex-col gap-4 px-1 py-1">
+    <form
+      id={formId}
+      method="post"
+      className="flex flex-col gap-4 p-1"
+      onSubmit={(event) => {
+        event.preventDefault();
+        if (busy || !canApply || !model) return;
+        void run('apply', async () => {
+          if (keyDraft.trim()) {
+            onStatus(
+              await api.saveProviderKey({ providerId, apiKey: keyDraft }),
+            );
+            setKeyDrafts((current) => ({ ...current, [providerId]: '' }));
+            setShowKey(false);
+          }
+          const next = await api.selectModel({
+            providerId,
+            modelId: model.id,
+            thinkingLevel:
+              model.thinkingLevels.length > 1 ? thinkingLevel : undefined,
+          });
+          onStatus(next);
+          if (next.activeAgentId !== BUILTIN_AGENT_ID)
+            onStatus(await api.selectAgent({ agentId: BUILTIN_AGENT_ID }));
+          return { tone: 'success', title: '已应用默认模型。' };
+        });
+      }}
+    >
       {status.builtinConfigured ? null : (
         <p className="text-sm text-muted-foreground">
           没有可用模型。请输入提供商 API Key，或添加本地端点。
@@ -118,10 +154,7 @@ export const BuiltinModelSettings = ({
         >
           {providerOptions.map(({ providerId }) => (
             <SelectItem key={providerId} value={providerId}>
-              {status.customEndpoints.find(({ id }) => id === providerId)
-                ?.name ??
-                providerLabels[providerId] ??
-                providerId}
+              {aiProviderLabel(providerId, status.customEndpoints)}
             </SelectItem>
           ))}
         </SelectField>
@@ -139,26 +172,51 @@ export const BuiltinModelSettings = ({
             : ' 系统密钥环不可用，密钥仅在本次运行中生效。'}
         </p>
         <div className="flex flex-wrap gap-2">
-          <Input
-            id={`${id}-key`}
-            className="min-w-36 flex-1"
-            type="password"
-            autoComplete="off"
-            spellCheck={false}
-            aria-describedby={`${id}-key-hint`}
-            value={keyDraft}
-            placeholder={
-              credentials?.hasStoredKey
-                ? status.credentialsPersisted
-                  ? '已加密保存，留空则保持不变'
-                  : '已保存在本次会话'
-                : '输入 API Key'
-            }
-            disabled={busy || !credentials}
-            onChange={(event) =>
-              setKeyDrafts({ ...keyDrafts, [providerId]: event.target.value })
-            }
-          />
+          <div className="relative min-w-36 flex-1">
+            <Input
+              id={`${id}-key`}
+              name="apiKey"
+              className="w-full pe-8"
+              type={showKey ? 'text' : 'password'}
+              autoComplete="off"
+              autoCorrect="off"
+              autoCapitalize="none"
+              spellCheck={false}
+              aria-describedby={`${id}-key-hint`}
+              value={keyDraft}
+              placeholder={
+                credentials?.hasStoredKey
+                  ? status.credentialsPersisted
+                    ? '已加密保存，留空则保持不变'
+                    : '已保存在本次会话'
+                  : '输入 API Key'
+              }
+              disabled={busy || !credentials}
+              onChange={(event) => {
+                const value = event.target.value;
+                setKeyDrafts((current) => ({
+                  ...current,
+                  [providerId]: value,
+                }));
+              }}
+            />
+            <Button
+              type="button"
+              variant="ghost"
+              size="icon-xs"
+              className="absolute end-0.5 top-0.5"
+              disabled={busy || !credentials}
+              aria-label={showKey ? '隐藏 API Key' : '显示 API Key'}
+              aria-controls={`${id}-key`}
+              onClick={() => setShowKey((visible) => !visible)}
+            >
+              {showKey ? (
+                <EyeOff aria-hidden="true" className="size-3.5" />
+              ) : (
+                <Eye aria-hidden="true" className="size-3.5" />
+              )}
+            </Button>
+          </div>
           <Button
             type="button"
             variant="outline"
@@ -174,11 +232,81 @@ export const BuiltinModelSettings = ({
               disabled={busy}
               onClick={() => saveKey(null)}
             >
-              清除密钥
+              清除
             </Button>
           ) : null}
         </div>
       </div>
+      {models.length ? (
+        <div className="flex flex-col gap-2">
+          <Label htmlFor={`${id}-model`}>默认模型</Label>
+          <Command label="搜索模型" className="rounded-md border border-border">
+            <CommandInput
+              id={`${id}-model`}
+              aria-label="搜索模型"
+              placeholder="搜索模型名称或 ID…"
+              autoCorrect="off"
+              autoCapitalize="none"
+              spellCheck={false}
+              value={query}
+              onValueChange={setQuery}
+              disabled={busy}
+            />
+            <CommandList label="模型目录" className="max-h-36">
+              <CommandEmpty>没有匹配的模型</CommandEmpty>
+              {models.map((entry) => (
+                <CommandItem
+                  key={entry.id}
+                  value={entry.id}
+                  keywords={[entry.name]}
+                  aria-current={entry.id === activeModelId ? 'true' : undefined}
+                  className={cn(entry.id === model?.id && 'bg-accent')}
+                  disabled={busy}
+                  onSelect={() => {
+                    setPickedModel(entry.id);
+                    setLevel(undefined);
+                  }}
+                >
+                  <span className="truncate">{entry.name}</span>
+                  {entry.id === model?.id ? (
+                    <span className="ms-auto shrink-0 text-primary">
+                      {entry.id === activeModelId ? '当前模型' : '待应用'}
+                    </span>
+                  ) : null}
+                </CommandItem>
+              ))}
+            </CommandList>
+          </Command>
+        </div>
+      ) : null}
+      {model && model.thinkingLevels.length > 1 ? (
+        <div className="flex flex-wrap items-center gap-2">
+          <span id={`${id}-thinking`} className="text-xs font-medium">
+            思考深度
+          </span>
+          <ToggleGroup
+            type="single"
+            orientation="horizontal"
+            role="radiogroup"
+            aria-labelledby={`${id}-thinking`}
+            className="max-w-full flex-wrap"
+            value={thinkingLevel}
+            disabled={busy}
+            onValueChange={(value) => {
+              const next = model.thinkingLevels.find(
+                (level) => value === level,
+              );
+              if (next) setLevel(next);
+            }}
+          >
+            {model.thinkingLevels.map((option) => (
+              <ToggleGroupItem key={option} value={option} type="button">
+                {thinkingLevelLabels[option]}
+              </ToggleGroupItem>
+            ))}
+          </ToggleGroup>
+        </div>
+      ) : null}
       {endpointDraft ? (
         <CustomEndpointFields
           draft={endpointDraft}
@@ -211,161 +339,72 @@ export const BuiltinModelSettings = ({
               selectProvider(endpointDraft.id.trim());
               setEndpointDraft(null);
               setEndpointKey('');
-              return '已保存自定义端点。';
+              return { tone: 'success', title: '已保存自定义端点。' };
             })
           }
         />
       ) : (
-        <div className="flex flex-wrap items-center gap-2">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div className="flex flex-wrap items-center gap-2">
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              disabled={busy}
+              onClick={() =>
+                setEndpointDraft({
+                  id: '',
+                  name: '',
+                  baseURL: '',
+                  api: 'openai-completions',
+                  modelIds: [],
+                })
+              }
+            >
+              <Plus aria-hidden="true" className="size-3.5" />
+              添加自定义端点
+            </Button>
+            {endpoint ? (
+              <>
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  disabled={busy}
+                  onClick={() => setEndpointDraft(endpoint)}
+                >
+                  编辑端点
+                </Button>
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="sm"
+                  disabled={busy}
+                  onClick={() =>
+                    void run('delete', async () => {
+                      onStatus(await api.deleteCustomEndpoint(providerId));
+                      selectProvider(undefined);
+                      return { tone: 'success', title: '已删除自定义端点。' };
+                    })
+                  }
+                >
+                  移除端点
+                </Button>
+              </>
+            ) : null}
+          </div>
           <Button
             type="button"
             variant="outline"
-            size="sm"
-            disabled={busy}
-            onClick={() =>
-              setEndpointDraft({
-                id: '',
-                name: '',
-                baseURL: '',
-                api: 'openai-completions',
-                modelIds: [],
-              })
-            }
+            disabled={busy || !model}
+            loading={pending === 'test'}
+            onClick={() => model && test(model.id, providerId)}
           >
-            添加自定义端点
+            <FlaskConical aria-hidden="true" className="size-3.5" />
+            测试连接
           </Button>
-          {endpoint ? (
-            <>
-              <Button
-                type="button"
-                variant="outline"
-                size="sm"
-                disabled={busy}
-                onClick={() => setEndpointDraft(endpoint)}
-              >
-                编辑端点
-              </Button>
-              <Button
-                type="button"
-                variant="ghost"
-                size="sm"
-                disabled={busy}
-                onClick={() =>
-                  void run('delete', async () => {
-                    onStatus(await api.deleteCustomEndpoint(providerId));
-                    setProvider(undefined);
-                    setPickedModel(undefined);
-                    return '已删除自定义端点。';
-                  })
-                }
-              >
-                移除端点
-              </Button>
-            </>
-          ) : null}
         </div>
       )}
-      {models.length ? (
-        <div className="flex flex-col gap-2">
-          <Label htmlFor={`${id}-model`}>模型</Label>
-          <Command label="搜索模型" className="rounded-md border border-border">
-            <CommandInput
-              id={`${id}-model`}
-              aria-label="搜索模型"
-              placeholder="搜索模型名称或 ID…"
-              autoCorrect="off"
-              autoCapitalize="none"
-              spellCheck={false}
-              value={query}
-              onValueChange={setQuery}
-              disabled={busy}
-            />
-            <CommandList label="Pi 模型目录" className="max-h-36">
-              <CommandEmpty>没有匹配的模型</CommandEmpty>
-              {models.map((entry) => (
-                <CommandItem
-                  key={entry.id}
-                  value={entry.id}
-                  keywords={[entry.name]}
-                  aria-current={entry.id === activeModelId ? 'true' : undefined}
-                  className={cn(entry.id === model?.id && 'bg-accent')}
-                  disabled={busy}
-                  onSelect={() => {
-                    setPickedModel(entry.id);
-                    setLevel(undefined);
-                  }}
-                >
-                  <span className="truncate">{entry.name}</span>
-                  {entry.id === model?.id ? (
-                    <span className="ms-auto shrink-0 text-primary">
-                      {entry.id === activeModelId ? '当前模型' : '待应用'}
-                    </span>
-                  ) : null}
-                </CommandItem>
-              ))}
-            </CommandList>
-          </Command>
-        </div>
-      ) : null}
-      {model && model.thinkingLevels.length > 1 ? (
-        <div className="flex flex-wrap items-center gap-2">
-          <Label htmlFor={`${id}-thinking`}>思考深度</Label>
-          <SelectField
-            id={`${id}-thinking`}
-            className="w-32"
-            value={
-              level ??
-              (model.id === activeModelId ? status.thinkingLevel : 'off')
-            }
-            disabled={busy}
-            onValueChange={(value) =>
-              setLevel(model.thinkingLevels.find((level) => value === level))
-            }
-          >
-            {model.thinkingLevels.map((option) => (
-              <SelectItem key={option} value={option}>
-                {levelLabels[option]}
-              </SelectItem>
-            ))}
-          </SelectField>
-        </div>
-      ) : null}
-      <div className="flex flex-wrap justify-end gap-2">
-        <Button
-          type="button"
-          variant="outline"
-          disabled={busy || !model}
-          onClick={() => model && test(model.id, providerId)}
-        >
-          测试连接
-        </Button>
-        <Button
-          type="button"
-          disabled={busy || !model}
-          onClick={() =>
-            model &&
-            void run('apply', async () => {
-              if (keyDraft.trim()) {
-                onStatus(
-                  await api.saveProviderKey({ providerId, apiKey: keyDraft }),
-                );
-                setKeyDrafts((current) => ({ ...current, [providerId]: '' }));
-              }
-              const next = await api.selectModel({
-                providerId,
-                modelId: model.id,
-                thinkingLevel: level,
-              });
-              onStatus(next);
-              if (next.activeAgentId !== BUILTIN_AGENT_ID)
-                onStatus(await api.selectAgent({ agentId: BUILTIN_AGENT_ID }));
-              return '已应用内置模型。';
-            })
-          }
-        >
-          保存并应用
-        </Button>
-      </div>
-    </div>
+    </form>
   );
 };

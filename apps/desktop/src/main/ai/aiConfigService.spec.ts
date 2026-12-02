@@ -190,9 +190,10 @@ describe('managed Evidence AI configuration', () => {
     });
   });
 
-  it('tests an unsaved endpoint and key and translates authentication, model and timeout errors', async () => {
+  it('tests streaming tool calling on an unsaved endpoint and translates connection failures', async () => {
     const received = vi.fn();
     let code = 200;
+    let replyWithTool = true;
     const server = createServer(async (req, res) => {
       let body = '';
       for await (const chunk of req) body += chunk.toString();
@@ -205,10 +206,29 @@ describe('managed Evidence AI configuration', () => {
       res.writeHead(200, { 'Content-Type': 'text/event-stream' });
       const event = (delta: object, finish_reason: string | null) =>
         `data: ${JSON.stringify({ id: 'test', model: modelId, choices: [{ index: 0, delta, finish_reason }] })}\n\n`;
+      const toolCall = (args: string, first = false) =>
+        event(
+          {
+            tool_calls: [
+              {
+                index: 0,
+                ...(first ? { id: 'call_probe', type: 'function' } : {}),
+                function: {
+                  ...(first ? { name: 'evidence_connection_test' } : {}),
+                  arguments: args,
+                },
+              },
+            ],
+          },
+          null,
+        );
       res.end(
-        event({ role: 'assistant', content: 'OK' }, null) +
-          event({}, 'stop') +
-          'data: [DONE]\n\n',
+        (replyWithTool
+          ? toolCall('{"status":', true) +
+            toolCall('"ok"}') +
+            event({}, 'tool_calls')
+          : event({ role: 'assistant', content: 'OK' }, null) +
+            event({}, 'stop')) + 'data: [DONE]\n\n',
       );
     });
     await new Promise<void>((resolve) =>
@@ -229,10 +249,25 @@ describe('managed Evidence AI configuration', () => {
       });
       expect(received).toHaveBeenCalledWith(
         `Bearer ${key}`,
-        expect.objectContaining({ model: modelId }),
+        expect.objectContaining({
+          model: modelId,
+          stream: true,
+          tools: [
+            expect.objectContaining({
+              function: expect.objectContaining({
+                name: 'evidence_connection_test',
+              }),
+            }),
+          ],
+        }),
       );
       await expect(read('models.json')).rejects.toMatchObject({
         code: 'ENOENT',
+      });
+      replyWithTool = false;
+      expect(await service.testConnection(draft)).toMatchObject({
+        success: false,
+        error: expect.stringContaining('未完成工具调用'),
       });
       code = 401;
       expect((await service.testConnection(draft)).error).toContain('认证失败');

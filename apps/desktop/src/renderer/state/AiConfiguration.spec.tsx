@@ -41,7 +41,7 @@ describe('AI application shell', () => {
     expect(await screen.findByText('needs setup')).toBeInTheDocument();
     fireEvent.keyDown(window, { key: ',', ctrlKey: true });
     expect(
-      screen.getByRole('dialog', { name: /AI Model Settings/ }),
+      screen.getByRole('dialog', { name: 'AI 模型与服务配置' }),
     ).toBeVisible();
     fireEvent.keyDown(screen.getByRole('dialog'), { key: 'Escape' });
     act(() =>

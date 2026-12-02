@@ -40,7 +40,7 @@ export const registerAiConfigIpc = (
     AI.selectModel,
     update(
       (input) => service.selectModel(input),
-      '无法保存 Pi 模型选择，请检查模型和 API Key。',
+      '无法保存模型选择，请检查模型和 API Key。',
     ),
   );
   ipcMain.handle(
@@ -68,7 +68,7 @@ export const registerAiConfigIpc = (
     AI.selectAgent,
     update(
       (input) => service.selectAgent(input),
-      '无法应用 ACP Agent，请检查命令与配置。',
+      '无法启用本地 CLI 助手，请检查命令与配置。',
     ),
   );
   ipcMain.handle(AI.testConnection, (_event, request: unknown) =>

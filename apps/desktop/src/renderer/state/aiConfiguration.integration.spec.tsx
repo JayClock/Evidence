@@ -53,8 +53,8 @@ const setup = async () => {
   return { api, publishStatus };
 };
 
-describe('Pi model onboarding integration', () => {
-  it('enables canvas storming when a configured Pi model becomes available', async () => {
+describe('AI model onboarding integration', () => {
+  it('enables canvas storming when a configured model becomes available', async () => {
     const { api, publishStatus } = await setup();
     fireEvent.keyDown(window, { key: 'k', metaKey: true, shiftKey: true });
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
@@ -105,8 +105,12 @@ describe('Pi model onboarding integration', () => {
     expect(api.story.enrichStep).toHaveBeenCalledOnce();
     fireEvent.click(screen.getByRole('button', { name: '配置旁白模型' }));
     expect(
-      screen.getByRole('dialog', { name: /AI Model Settings/ }),
+      screen.getByRole('dialog', { name: 'AI 模型与服务配置' }),
     ).toBeVisible();
+    expect(screen.getByRole('tab', { name: '模型服务' })).toHaveAttribute(
+      'aria-selected',
+      'true',
+    );
     expect(api.calls.prompt).toEqual([]);
   });
   it('exposes model settings through the command palette', async () => {
@@ -116,6 +120,6 @@ describe('Pi model onboarding integration', () => {
       target: { value: 'AI Settings' },
     });
     fireEvent.click(await screen.findByRole('option', { name: /配置大模型/ }));
-    expect(screen.getByRole('dialog')).toHaveTextContent('当前对话引擎');
+    expect(screen.getByRole('dialog')).toHaveTextContent('当前生效：尚未配置');
   });
 });

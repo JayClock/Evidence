@@ -102,7 +102,7 @@ describe('AI configuration IPC', () => {
     registerAiConfigIpc(service, reset);
     await expect(
       electron.handlers.get(AI.selectModel)?.({}, {}),
-    ).rejects.toThrow('无法保存 Pi 模型选择');
+    ).rejects.toThrow('无法保存模型选择');
     expect(reset).not.toHaveBeenCalled();
   });
 });

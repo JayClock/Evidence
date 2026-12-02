@@ -79,20 +79,20 @@ nx make desktop         # installers in apps/desktop/out/make
 
 ## AI configuration
 
-Open **大模型配置 (AI Model Settings)** from the AI badge, **Cmd/Ctrl+,**, or the
-command palette. The current interview engine is also available beside the
-canvas input.
+Open **AI 模型与服务配置** from the AI badge, **Cmd/Ctrl+,**, or the command
+palette. The engine and thinking level appear beside the canvas input.
 
-- **内置 Pi** manages provider API keys, custom endpoints, models and thinking
+- **模型服务** manages provider API keys, custom endpoints, models and thinking
   levels. Evidence keeps its Pi configuration in `userData/pi-agent` and uses
   Electron `safeStorage` for saved keys. If the system keyring is unavailable,
   keys stay in memory until the app exits. Supported provider environment
   variables can also supply credentials. **测试连接** exercises the current draft
-  with a small completion before saving it. Local endpoints such as Ollama can
-  be used without entering a key.
-- **外部 Agent · ACP** detects `claude-agent-acp`, `codex-acp`, and `opencode acp`.
-  Install and authenticate the matching CLI on the machine. Use **测试 ACP 握手**
-  to verify protocol v1, or supply a custom executable and its arguments.
+  with a streaming tool call before **保存并应用**. Local endpoints such as
+  Ollama can be used without entering a key.
+- **本地 CLI 助手** detects `claude-agent-acp`, `codex-acp`, and `opencode acp`.
+  Install and authenticate the matching CLI on the machine. Use **测试连接** to
+  verify the connection, then **启用** a preset from its row. To apply a custom
+  executable and arguments, use **保存并应用** in the dialog footer.
   A successful handshake checks the protocol. Provider authentication is checked
   when the agent starts its session or first uses its model.
 - AI story narration and AI text ingestion use the built-in model configuration.
