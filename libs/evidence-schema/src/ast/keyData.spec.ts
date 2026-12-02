@@ -41,6 +41,18 @@ describe('classifyKeyDataSource', () => {
     ).toBe('negotiation-source');
   });
 
+  it('classifies a Domain Party, but not a global Party, as a domain source', () => {
+    const party = { category: 'participant', kind: 'party' } as const;
+    const attribute = { name: 'publisher_code' };
+    expect(
+      classifyKeyDataSource(
+        { ...party, contextRef: 'context.catalog' },
+        attribute,
+      ),
+    ).toBe('domain-source');
+    expect(classifyKeyDataSource(party, attribute)).toBe('other');
+  });
+
   it('does not assume all confirmation data is observed', () => {
     expect(
       classifyKeyDataSource(

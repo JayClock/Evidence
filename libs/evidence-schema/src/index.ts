@@ -178,6 +178,7 @@ export {
   type RelationshipKind,
 } from './ast/relationship.js';
 
+export { isDomainParticipant } from './ast/semantics/domainParticipant.js';
 export {
   isAllowedRoleContext,
   isAllowedParentContext,

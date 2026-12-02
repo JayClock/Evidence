@@ -5,6 +5,7 @@ import type {
   ParticipantEntityAST,
   ParticipantKind,
 } from '../entity.js';
+import { isDomainParticipant } from './domainParticipant.js';
 
 export type StoryWorkObjectEntity =
   | EvidenceEntityAST
@@ -16,17 +17,10 @@ export function isStoryWorkObject(
   entity: EntityAST | undefined,
   entities: ReadonlyMap<string, EntityAST>,
 ): entity is StoryWorkObjectEntity {
-  if (!entity) return false;
-  if (entity.category === 'evidence') return true;
-  if (
-    entity.category !== 'participant' ||
-    entity.lifecycle !== 'creatable' ||
-    entity.contextRef === undefined
-  )
-    return false;
-
-  const owner = entities.get(entity.contextRef);
-  return owner?.category === 'context' && owner.kind === 'domain';
+  return (
+    entity?.category === 'evidence' ||
+    (isDomainParticipant(entity, entities) && entity.lifecycle === 'creatable')
+  );
 }
 
 export function listStoryWorkObjects(
