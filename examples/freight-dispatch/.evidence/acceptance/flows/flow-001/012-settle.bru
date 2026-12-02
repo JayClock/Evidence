@@ -25,10 +25,12 @@ body:json {
 }
 
 script:pre-request {
-  const link = bru.getVar("address_1_11_2");
-  let href = typeof link === "string" ? link : link?.href;
-  if (!href) throw new Error("Missing next:contract.freight-settlement link");
-  if (link?.templated) {
+  const value = bru.getVar("address_1_11_1");
+  const link = (Array.isArray(value) ? value : [value]).find(entry => typeof entry?.href === "string");
+  const templated = link?.templated === true;
+  let href = link?.href;
+  if (typeof href !== "string" || !href) throw new Error("Missing ev:sign-freight-settlement target");
+  if (templated) {
     const parameters = {};
     href = href.replace(/\{([^{}]+)\}/g, (_, name) => {
       const value = bru.getVar(Object.hasOwn(parameters, name) ? parameters[name] : name);
@@ -50,10 +52,7 @@ script:pre-request {
 vars:post-response {
   capture_1_12_1: res.body?.id
   address_1_12: req.getUrl()
-  address_1_12_1: res.body?._links?.["self"]
-  address_1_12_2: res.body?._links?.["next:request.freight-payment"]
-  address_1_12_3: res.body?._links?.["next:request.invoice"]
-  address_1_12_4: res.getHeader("location")
+  address_1_12_1: res.body?._links?.["ev:request-freight-payment"]
 }
 
 assert {
@@ -66,17 +65,27 @@ assert {
 }
 
 tests {
+  test("Response media type", function () {
+    expect(res.getHeader("content-type")?.split(";")[0]?.trim().toLowerCase()).to.equal("application/hal+json");
+  });
   test("201 requires a non-empty Location header", function () {
     expect(res.getHeader("location")).to.be.a("string").and.match(/\S/);
   });
   test("HAL link self", function () {
-    expect(res.body?._links?.["self"]?.href).to.be.a("string").and.match(/\S/);
+    const value = res.body?._links?.["self"];
+    expect((Array.isArray(value) ? value : [value]).some(link => typeof link?.href === "string" && /\S/.test(link.href))).to.equal(true);
   });
-  test("HAL link next:request.freight-payment", function () {
-    expect(res.body?._links?.["next:request.freight-payment"]?.href).to.be.a("string").and.match(/\S/);
+  test("HAL link curies", function () {
+    const value = res.body?._links?.["curies"];
+    expect(Array.isArray(value) && value.some(link => link?.name === "ev" && link?.href === "https://evidence.local/rels/{rel}" && link.templated === true)).to.equal(true);
   });
-  test("HAL link next:request.invoice", function () {
-    expect(res.body?._links?.["next:request.invoice"]?.href).to.be.a("string").and.match(/\S/);
+  test("HAL link ev:request-freight-payment", function () {
+    const value = res.body?._links?.["ev:request-freight-payment"];
+    expect((Array.isArray(value) ? value : [value]).some(link => typeof link?.href === "string" && /\S/.test(link.href))).to.equal(true);
+  });
+  test("HAL link ev:request-invoice", function () {
+    const value = res.body?._links?.["ev:request-invoice"];
+    expect((Array.isArray(value) ? value : [value]).some(link => typeof link?.href === "string" && /\S/.test(link.href))).to.equal(true);
   });
 }
 

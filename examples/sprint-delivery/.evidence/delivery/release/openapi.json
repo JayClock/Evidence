@@ -5,8 +5,16 @@
         "summary": "complete-sprint-stories#committed",
         "value": {
           "_links": {
+            "curies": [
+              {
+                "href": "https://evidence.local/rels/{rel}",
+                "name": "ev",
+                "templated": true
+              }
+            ],
             "self": {
-              "href": "/sprint-plans/{contractId}/confirmations/backlogs/{backlogId}"
+              "href": "/sprint-plans/{contractId}/confirmations/backlogs/{backlogId}",
+              "templated": true
             }
           },
           "confirmed_at": "2026-05-04T11:00:00Z",
@@ -18,8 +26,16 @@
         "summary": "complete-sprint-stories#accepted",
         "value": {
           "_links": {
+            "curies": [
+              {
+                "href": "https://evidence.local/rels/{rel}",
+                "name": "ev",
+                "templated": true
+              }
+            ],
             "self": {
-              "href": "/sprint-plans/{contractId}/confirmations/sprint-reviews/{sprintReviewId}"
+              "href": "/sprint-plans/{contractId}/confirmations/sprint-reviews/{sprintReviewId}",
+              "templated": true
             }
           },
           "accepted_count": 2,
@@ -31,8 +47,16 @@
         "summary": "complete-sprint-stories#save",
         "value": {
           "_links": {
+            "curies": [
+              {
+                "href": "https://evidence.local/rels/{rel}",
+                "name": "ev",
+                "templated": true
+              }
+            ],
             "self": {
-              "href": "/sprint-plans/{contractId}/confirmations/user-stories/{userStoryId}"
+              "href": "/sprint-plans/{contractId}/confirmations/user-stories/{userStoryId}",
+              "templated": true
             }
           },
           "backlog_id": "complete-sprint-stories-committed",
@@ -45,8 +69,16 @@
         "summary": "complete-sprint-stories#search",
         "value": {
           "_links": {
+            "curies": [
+              {
+                "href": "https://evidence.local/rels/{rel}",
+                "name": "ev",
+                "templated": true
+              }
+            ],
             "self": {
-              "href": "/sprint-plans/{contractId}/confirmations/user-stories/{userStoryId}"
+              "href": "/sprint-plans/{contractId}/confirmations/user-stories/{userStoryId}",
+              "templated": true
             }
           },
           "backlog_id": "complete-sprint-stories-committed",
@@ -59,8 +91,16 @@
         "summary": "complete-sprint-stories#plan",
         "value": {
           "_links": {
+            "curies": [
+              {
+                "href": "https://evidence.local/rels/{rel}",
+                "name": "ev",
+                "templated": true
+              }
+            ],
             "self": {
-              "href": "/sprint-plans/{contractId}"
+              "href": "/sprint-plans/{contractId}",
+              "templated": true
             }
           },
           "id": "complete-sprint-stories-plan",
@@ -72,8 +112,16 @@
         "summary": "complete-sprint-stories#backlog",
         "value": {
           "_links": {
+            "curies": [
+              {
+                "href": "https://evidence.local/rels/{rel}",
+                "name": "ev",
+                "templated": true
+              }
+            ],
             "self": {
-              "href": "/sprint-plans/{contractId}/backlog"
+              "href": "/sprint-plans/{contractId}/backlog",
+              "templated": true
             }
           },
           "expired_at": "2026-05-18T10:00:00Z",
@@ -86,8 +134,16 @@
         "summary": "complete-sprint-stories#review",
         "value": {
           "_links": {
+            "curies": [
+              {
+                "href": "https://evidence.local/rels/{rel}",
+                "name": "ev",
+                "templated": true
+              }
+            ],
             "self": {
-              "href": "/sprint-plans/{contractId}/sprint-review"
+              "href": "/sprint-plans/{contractId}/sprint-review",
+              "templated": true
             }
           },
           "expired_at": "2026-05-15T10:00:00Z",
@@ -97,14 +153,120 @@
       }
     },
     "schemas": {
+      "HALLink": {
+        "additionalProperties": false,
+        "properties": {
+          "deprecation": {
+            "type": "string"
+          },
+          "href": {
+            "type": "string"
+          },
+          "hreflang": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "profile": {
+            "type": "string"
+          },
+          "templated": {
+            "type": "boolean"
+          },
+          "title": {
+            "type": "string"
+          },
+          "type": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "href"
+        ],
+        "type": "object"
+      },
+      "HALLinks": {
+        "additionalProperties": {
+          "anyOf": [
+            {
+              "$ref": "#/components/schemas/HALLink"
+            },
+            {
+              "items": {
+                "$ref": "#/components/schemas/HALLink"
+              },
+              "type": "array"
+            }
+          ]
+        },
+        "properties": {
+          "curies": {
+            "items": {
+              "additionalProperties": false,
+              "properties": {
+                "deprecation": {
+                  "type": "string"
+                },
+                "href": {
+                  "type": "string"
+                },
+                "hreflang": {
+                  "type": "string"
+                },
+                "name": {
+                  "type": "string"
+                },
+                "profile": {
+                  "type": "string"
+                },
+                "templated": {
+                  "enum": [
+                    true
+                  ],
+                  "type": "boolean"
+                },
+                "title": {
+                  "type": "string"
+                },
+                "type": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "href",
+                "templated",
+                "name"
+              ],
+              "type": "object"
+            },
+            "type": "array"
+          },
+          "self": {
+            "$ref": "#/components/schemas/HALLink"
+          }
+        },
+        "required": [
+          "self"
+        ],
+        "type": "object"
+      },
       "confirmation_backlog": {
         "additionalProperties": false,
         "description": "读取资源详情",
         "examples": [
           {
             "_links": {
+              "curies": [
+                {
+                  "href": "https://evidence.local/rels/{rel}",
+                  "name": "ev",
+                  "templated": true
+                }
+              ],
               "self": {
-                "href": "/sprint-plans/{contractId}/confirmations/backlogs/{backlogId}"
+                "href": "/sprint-plans/{contractId}/confirmations/backlogs/{backlogId}",
+                "templated": true
               }
             },
             "confirmed_at": "2026-05-04T11:00:00Z",
@@ -114,27 +276,7 @@
         ],
         "properties": {
           "_links": {
-            "additionalProperties": {
-              "properties": {
-                "href": {
-                  "type": "string"
-                },
-                "method": {
-                  "type": "string"
-                },
-                "templated": {
-                  "type": "boolean"
-                }
-              },
-              "required": [
-                "href"
-              ],
-              "type": "object"
-            },
-            "required": [
-              "self"
-            ],
-            "type": "object"
+            "$ref": "#/components/schemas/HALLinks"
           },
           "confirmed_at": {
             "description": "确认时间",
@@ -174,8 +316,16 @@
         "examples": [
           {
             "_links": {
+              "curies": [
+                {
+                  "href": "https://evidence.local/rels/{rel}",
+                  "name": "ev",
+                  "templated": true
+                }
+              ],
               "self": {
-                "href": "/sprint-plans/{contractId}/confirmations/sprint-reviews/{sprintReviewId}"
+                "href": "/sprint-plans/{contractId}/confirmations/sprint-reviews/{sprintReviewId}",
+                "templated": true
               }
             },
             "accepted_count": 2,
@@ -185,27 +335,7 @@
         ],
         "properties": {
           "_links": {
-            "additionalProperties": {
-              "properties": {
-                "href": {
-                  "type": "string"
-                },
-                "method": {
-                  "type": "string"
-                },
-                "templated": {
-                  "type": "boolean"
-                }
-              },
-              "required": [
-                "href"
-              ],
-              "type": "object"
-            },
-            "required": [
-              "self"
-            ],
-            "type": "object"
+            "$ref": "#/components/schemas/HALLinks"
           },
           "accepted_count": {
             "anyOf": [
@@ -252,8 +382,16 @@
         "examples": [
           {
             "_links": {
+              "curies": [
+                {
+                  "href": "https://evidence.local/rels/{rel}",
+                  "name": "ev",
+                  "templated": true
+                }
+              ],
               "self": {
-                "href": "/sprint-plans/{contractId}/confirmations/user-stories/{userStoryId}"
+                "href": "/sprint-plans/{contractId}/confirmations/user-stories/{userStoryId}",
+                "templated": true
               }
             },
             "backlog_id": "complete-sprint-stories-committed",
@@ -263,8 +401,16 @@
           },
           {
             "_links": {
+              "curies": [
+                {
+                  "href": "https://evidence.local/rels/{rel}",
+                  "name": "ev",
+                  "templated": true
+                }
+              ],
               "self": {
-                "href": "/sprint-plans/{contractId}/confirmations/user-stories/{userStoryId}"
+                "href": "/sprint-plans/{contractId}/confirmations/user-stories/{userStoryId}",
+                "templated": true
               }
             },
             "backlog_id": "complete-sprint-stories-committed",
@@ -275,27 +421,7 @@
         ],
         "properties": {
           "_links": {
-            "additionalProperties": {
-              "properties": {
-                "href": {
-                  "type": "string"
-                },
-                "method": {
-                  "type": "string"
-                },
-                "templated": {
-                  "type": "boolean"
-                }
-              },
-              "required": [
-                "href"
-              ],
-              "type": "object"
-            },
-            "required": [
-              "self"
-            ],
-            "type": "object"
+            "$ref": "#/components/schemas/HALLinks"
           },
           "backlog_id": {
             "description": "清单确认编号",
@@ -342,7 +468,7 @@
           "_embedded": {
             "additionalProperties": false,
             "properties": {
-              "user-stories": {
+              "ev:user-stories": {
                 "items": {
                   "$ref": "#/components/schemas/confirmation_user-storySummary"
                 },
@@ -350,32 +476,12 @@
               }
             },
             "required": [
-              "user-stories"
+              "ev:user-stories"
             ],
             "type": "object"
           },
           "_links": {
-            "additionalProperties": {
-              "properties": {
-                "href": {
-                  "type": "string"
-                },
-                "method": {
-                  "type": "string"
-                },
-                "templated": {
-                  "type": "boolean"
-                }
-              },
-              "required": [
-                "href"
-              ],
-              "type": "object"
-            },
-            "required": [
-              "self"
-            ],
-            "type": "object"
+            "$ref": "#/components/schemas/HALLinks"
           },
           "total": {
             "minimum": 0,
@@ -393,27 +499,7 @@
         "additionalProperties": false,
         "properties": {
           "_links": {
-            "additionalProperties": {
-              "properties": {
-                "href": {
-                  "type": "string"
-                },
-                "method": {
-                  "type": "string"
-                },
-                "templated": {
-                  "type": "boolean"
-                }
-              },
-              "required": [
-                "href"
-              ],
-              "type": "object"
-            },
-            "required": [
-              "self"
-            ],
-            "type": "object"
+            "$ref": "#/components/schemas/HALLinks"
           },
           "backlog_id": {
             "description": "清单确认编号",
@@ -458,8 +544,16 @@
         "examples": [
           {
             "_links": {
+              "curies": [
+                {
+                  "href": "https://evidence.local/rels/{rel}",
+                  "name": "ev",
+                  "templated": true
+                }
+              ],
               "self": {
-                "href": "/sprint-plans/{contractId}"
+                "href": "/sprint-plans/{contractId}",
+                "templated": true
               }
             },
             "id": "complete-sprint-stories-plan",
@@ -469,27 +563,7 @@
         ],
         "properties": {
           "_links": {
-            "additionalProperties": {
-              "properties": {
-                "href": {
-                  "type": "string"
-                },
-                "method": {
-                  "type": "string"
-                },
-                "templated": {
-                  "type": "boolean"
-                }
-              },
-              "required": [
-                "href"
-              ],
-              "type": "object"
-            },
-            "required": [
-              "self"
-            ],
-            "type": "object"
+            "$ref": "#/components/schemas/HALLinks"
           },
           "id": {
             "description": "凭证编号",
@@ -526,7 +600,7 @@
           "_embedded": {
             "additionalProperties": false,
             "properties": {
-              "sprint-plans": {
+              "ev:sprint-plans": {
                 "items": {
                   "$ref": "#/components/schemas/contract_sprint-planSummary"
                 },
@@ -534,32 +608,12 @@
               }
             },
             "required": [
-              "sprint-plans"
+              "ev:sprint-plans"
             ],
             "type": "object"
           },
           "_links": {
-            "additionalProperties": {
-              "properties": {
-                "href": {
-                  "type": "string"
-                },
-                "method": {
-                  "type": "string"
-                },
-                "templated": {
-                  "type": "boolean"
-                }
-              },
-              "required": [
-                "href"
-              ],
-              "type": "object"
-            },
-            "required": [
-              "self"
-            ],
-            "type": "object"
+            "$ref": "#/components/schemas/HALLinks"
           },
           "total": {
             "minimum": 0,
@@ -577,27 +631,7 @@
         "additionalProperties": false,
         "properties": {
           "_links": {
-            "additionalProperties": {
-              "properties": {
-                "href": {
-                  "type": "string"
-                },
-                "method": {
-                  "type": "string"
-                },
-                "templated": {
-                  "type": "boolean"
-                }
-              },
-              "required": [
-                "href"
-              ],
-              "type": "object"
-            },
-            "required": [
-              "self"
-            ],
-            "type": "object"
+            "$ref": "#/components/schemas/HALLinks"
           },
           "id": {
             "description": "凭证编号",
@@ -632,8 +666,16 @@
         "examples": [
           {
             "_links": {
+              "curies": [
+                {
+                  "href": "https://evidence.local/rels/{rel}",
+                  "name": "ev",
+                  "templated": true
+                }
+              ],
               "self": {
-                "href": "/sprint-plans/{contractId}/backlog"
+                "href": "/sprint-plans/{contractId}/backlog",
+                "templated": true
               }
             },
             "expired_at": "2026-05-18T10:00:00Z",
@@ -644,27 +686,7 @@
         ],
         "properties": {
           "_links": {
-            "additionalProperties": {
-              "properties": {
-                "href": {
-                  "type": "string"
-                },
-                "method": {
-                  "type": "string"
-                },
-                "templated": {
-                  "type": "boolean"
-                }
-              },
-              "required": [
-                "href"
-              ],
-              "type": "object"
-            },
-            "required": [
-              "self"
-            ],
-            "type": "object"
+            "$ref": "#/components/schemas/HALLinks"
           },
           "expired_at": {
             "description": "截止时间",
@@ -722,8 +744,16 @@
         "examples": [
           {
             "_links": {
+              "curies": [
+                {
+                  "href": "https://evidence.local/rels/{rel}",
+                  "name": "ev",
+                  "templated": true
+                }
+              ],
               "self": {
-                "href": "/sprint-plans/{contractId}/sprint-review"
+                "href": "/sprint-plans/{contractId}/sprint-review",
+                "templated": true
               }
             },
             "expired_at": "2026-05-15T10:00:00Z",
@@ -733,27 +763,7 @@
         ],
         "properties": {
           "_links": {
-            "additionalProperties": {
-              "properties": {
-                "href": {
-                  "type": "string"
-                },
-                "method": {
-                  "type": "string"
-                },
-                "templated": {
-                  "type": "boolean"
-                }
-              },
-              "required": [
-                "href"
-              ],
-              "type": "object"
-            },
-            "required": [
-              "self"
-            ],
-            "type": "object"
+            "$ref": "#/components/schemas/HALLinks"
           },
           "expired_at": {
             "description": "截止时间",
@@ -810,9 +820,16 @@
                     "summary": "complete-sprint-stories#plan",
                     "value": {
                       "_embedded": {
-                        "sprint-plans": [
+                        "ev:sprint-plans": [
                           {
                             "_links": {
+                              "curies": [
+                                {
+                                  "href": "https://evidence.local/rels/{rel}",
+                                  "name": "ev",
+                                  "templated": true
+                                }
+                              ],
                               "self": {
                                 "href": "/sprint-plans/{contractId}",
                                 "templated": true
@@ -825,19 +842,23 @@
                         ]
                       },
                       "_links": {
-                        "next:request.backlog": {
+                        "curies": [
+                          {
+                            "href": "https://evidence.local/rels/{rel}",
+                            "name": "ev",
+                            "templated": true
+                          }
+                        ],
+                        "ev:request-backlog": {
                           "href": "/sprint-plans/{contractId}/backlog",
-                          "method": "POST",
                           "templated": true
                         },
-                        "next:request.sprint-review": {
+                        "ev:request-sprint-review": {
                           "href": "/sprint-plans/{contractId}/sprint-review",
-                          "method": "POST",
                           "templated": true
                         },
                         "self": {
-                          "href": "/sprint-plans",
-                          "templated": false
+                          "href": "/sprint-plans"
                         }
                       },
                       "total": 1
@@ -848,19 +869,23 @@
                   "$ref": "#/components/schemas/contract_sprint-planCollection"
                 },
                 "x-evidence-link-templates": {
-                  "next:request.backlog": {
+                  "curies": [
+                    {
+                      "href": "https://evidence.local/rels/{rel}",
+                      "name": "ev",
+                      "templated": true
+                    }
+                  ],
+                  "ev:request-backlog": {
                     "href": "/sprint-plans/{contractId}/backlog",
-                    "method": "POST",
                     "templated": true
                   },
-                  "next:request.sprint-review": {
+                  "ev:request-sprint-review": {
                     "href": "/sprint-plans/{contractId}/sprint-review",
-                    "method": "POST",
                     "templated": true
                   },
                   "self": {
-                    "href": "/sprint-plans",
-                    "templated": false
+                    "href": "/sprint-plans"
                   }
                 }
               }
@@ -938,14 +963,19 @@
                     "summary": "complete-sprint-stories#plan",
                     "value": {
                       "_links": {
-                        "next:request.backlog": {
+                        "curies": [
+                          {
+                            "href": "https://evidence.local/rels/{rel}",
+                            "name": "ev",
+                            "templated": true
+                          }
+                        ],
+                        "ev:request-backlog": {
                           "href": "/sprint-plans/{contractId}/backlog",
-                          "method": "POST",
                           "templated": true
                         },
-                        "next:request.sprint-review": {
+                        "ev:request-sprint-review": {
                           "href": "/sprint-plans/{contractId}/sprint-review",
-                          "method": "POST",
                           "templated": true
                         },
                         "self": {
@@ -963,14 +993,19 @@
                   "$ref": "#/components/schemas/contract_sprint-plan"
                 },
                 "x-evidence-link-templates": {
-                  "next:request.backlog": {
+                  "curies": [
+                    {
+                      "href": "https://evidence.local/rels/{rel}",
+                      "name": "ev",
+                      "templated": true
+                    }
+                  ],
+                  "ev:request-backlog": {
                     "href": "/sprint-plans/{contractId}/backlog",
-                    "method": "POST",
                     "templated": true
                   },
-                  "next:request.sprint-review": {
+                  "ev:request-sprint-review": {
                     "href": "/sprint-plans/{contractId}/sprint-review",
-                    "method": "POST",
                     "templated": true
                   },
                   "self": {
@@ -1049,14 +1084,19 @@
                     "summary": "complete-sprint-stories#plan",
                     "value": {
                       "_links": {
-                        "next:request.backlog": {
+                        "curies": [
+                          {
+                            "href": "https://evidence.local/rels/{rel}",
+                            "name": "ev",
+                            "templated": true
+                          }
+                        ],
+                        "ev:request-backlog": {
                           "href": "/sprint-plans/{contractId}/backlog",
-                          "method": "POST",
                           "templated": true
                         },
-                        "next:request.sprint-review": {
+                        "ev:request-sprint-review": {
                           "href": "/sprint-plans/{contractId}/sprint-review",
-                          "method": "POST",
                           "templated": true
                         },
                         "self": {
@@ -1074,14 +1114,19 @@
                   "$ref": "#/components/schemas/contract_sprint-plan"
                 },
                 "x-evidence-link-templates": {
-                  "next:request.backlog": {
+                  "curies": [
+                    {
+                      "href": "https://evidence.local/rels/{rel}",
+                      "name": "ev",
+                      "templated": true
+                    }
+                  ],
+                  "ev:request-backlog": {
                     "href": "/sprint-plans/{contractId}/backlog",
-                    "method": "POST",
                     "templated": true
                   },
-                  "next:request.sprint-review": {
+                  "ev:request-sprint-review": {
                     "href": "/sprint-plans/{contractId}/sprint-review",
-                    "method": "POST",
                     "templated": true
                   },
                   "self": {
@@ -1139,16 +1184,36 @@
                     "summary": "complete-sprint-stories#backlog",
                     "value": {
                       "_links": {
-                        "confirmations:confirmation.user-story": {
-                          "href": "/sprint-plans/{contractId}/user-stories",
-                          "method": "GET",
-                          "templated": true
-                        },
-                        "next:confirmation.backlog": {
+                        "curies": [
+                          {
+                            "href": "https://evidence.local/rels/{rel}",
+                            "name": "ev",
+                            "templated": true
+                          }
+                        ],
+                        "ev:confirm-backlog": {
                           "href": "/sprint-plans/{contractId}/backlog/confirmation",
-                          "method": "POST",
                           "templated": true
                         },
+                        "ev:confirmations": [
+                          {
+                            "href": "/sprint-plans/{contractId}/user-stories",
+                            "name": "confirmation.user-story",
+                            "templated": true
+                          }
+                        ],
+                        "ev:result": [
+                          {
+                            "href": "/sprint-plans/{contractId}/confirmations/backlogs/{backlogId}",
+                            "name": "confirmation.backlog",
+                            "templated": true
+                          },
+                          {
+                            "href": "/sprint-plans/{contractId}/confirmations/user-stories/{userStoryId}",
+                            "name": "confirmation.user-story",
+                            "templated": true
+                          }
+                        ],
                         "self": {
                           "href": "/sprint-plans/{contractId}/backlog",
                           "templated": true
@@ -1165,16 +1230,36 @@
                   "$ref": "#/components/schemas/request_backlog"
                 },
                 "x-evidence-link-templates": {
-                  "confirmations:confirmation.user-story": {
-                    "href": "/sprint-plans/{contractId}/user-stories",
-                    "method": "GET",
-                    "templated": true
-                  },
-                  "next:confirmation.backlog": {
+                  "curies": [
+                    {
+                      "href": "https://evidence.local/rels/{rel}",
+                      "name": "ev",
+                      "templated": true
+                    }
+                  ],
+                  "ev:confirm-backlog": {
                     "href": "/sprint-plans/{contractId}/backlog/confirmation",
-                    "method": "POST",
                     "templated": true
                   },
+                  "ev:confirmations": [
+                    {
+                      "href": "/sprint-plans/{contractId}/user-stories",
+                      "name": "confirmation.user-story",
+                      "templated": true
+                    }
+                  ],
+                  "ev:result": [
+                    {
+                      "href": "/sprint-plans/{contractId}/confirmations/backlogs/{backlogId}",
+                      "name": "confirmation.backlog",
+                      "templated": true
+                    },
+                    {
+                      "href": "/sprint-plans/{contractId}/confirmations/user-stories/{userStoryId}",
+                      "name": "confirmation.user-story",
+                      "templated": true
+                    }
+                  ],
                   "self": {
                     "href": "/sprint-plans/{contractId}/backlog",
                     "templated": true
@@ -1193,6 +1278,7 @@
           "flow:queries"
         ],
         "x-evidence-allowed-party-roles": [
+          "role.development-team",
           "role.product-owner"
         ],
         "x-evidence-context": "context.sprint-plan",
@@ -1279,16 +1365,24 @@
                     "summary": "complete-sprint-stories#backlog",
                     "value": {
                       "_links": {
-                        "confirmations:confirmation.user-story": {
-                          "href": "/sprint-plans/{contractId}/user-stories",
-                          "method": "GET",
-                          "templated": true
-                        },
-                        "next:confirmation.backlog": {
+                        "curies": [
+                          {
+                            "href": "https://evidence.local/rels/{rel}",
+                            "name": "ev",
+                            "templated": true
+                          }
+                        ],
+                        "ev:confirm-backlog": {
                           "href": "/sprint-plans/{contractId}/backlog/confirmation",
-                          "method": "POST",
                           "templated": true
                         },
+                        "ev:confirmations": [
+                          {
+                            "href": "/sprint-plans/{contractId}/user-stories",
+                            "name": "confirmation.user-story",
+                            "templated": true
+                          }
+                        ],
                         "self": {
                           "href": "/sprint-plans/{contractId}/backlog",
                           "templated": true
@@ -1305,16 +1399,24 @@
                   "$ref": "#/components/schemas/request_backlog"
                 },
                 "x-evidence-link-templates": {
-                  "confirmations:confirmation.user-story": {
-                    "href": "/sprint-plans/{contractId}/user-stories",
-                    "method": "GET",
-                    "templated": true
-                  },
-                  "next:confirmation.backlog": {
+                  "curies": [
+                    {
+                      "href": "https://evidence.local/rels/{rel}",
+                      "name": "ev",
+                      "templated": true
+                    }
+                  ],
+                  "ev:confirm-backlog": {
                     "href": "/sprint-plans/{contractId}/backlog/confirmation",
-                    "method": "POST",
                     "templated": true
                   },
+                  "ev:confirmations": [
+                    {
+                      "href": "/sprint-plans/{contractId}/user-stories",
+                      "name": "confirmation.user-story",
+                      "templated": true
+                    }
+                  ],
                   "self": {
                     "href": "/sprint-plans/{contractId}/backlog",
                     "templated": true
@@ -1425,16 +1527,24 @@
                     "summary": "complete-sprint-stories#committed",
                     "value": {
                       "_links": {
-                        "next:confirmation.user-story": {
+                        "curies": [
+                          {
+                            "href": "https://evidence.local/rels/{rel}",
+                            "name": "ev",
+                            "templated": true
+                          }
+                        ],
+                        "ev:confirm-user-story": {
                           "href": "/sprint-plans/{contractId}/user-stories",
-                          "method": "POST",
                           "templated": true
                         },
-                        "request:request.backlog": {
-                          "href": "/sprint-plans/{contractId}/backlog",
-                          "method": "GET",
-                          "templated": true
-                        },
+                        "ev:request": [
+                          {
+                            "href": "/sprint-plans/{contractId}/backlog",
+                            "name": "request.backlog",
+                            "templated": true
+                          }
+                        ],
                         "self": {
                           "href": "/sprint-plans/{contractId}/confirmations/backlogs/{backlogId}",
                           "templated": true
@@ -1450,16 +1560,24 @@
                   "$ref": "#/components/schemas/confirmation_backlog"
                 },
                 "x-evidence-link-templates": {
-                  "next:confirmation.user-story": {
+                  "curies": [
+                    {
+                      "href": "https://evidence.local/rels/{rel}",
+                      "name": "ev",
+                      "templated": true
+                    }
+                  ],
+                  "ev:confirm-user-story": {
                     "href": "/sprint-plans/{contractId}/user-stories",
-                    "method": "POST",
                     "templated": true
                   },
-                  "request:request.backlog": {
-                    "href": "/sprint-plans/{contractId}/backlog",
-                    "method": "GET",
-                    "templated": true
-                  },
+                  "ev:request": [
+                    {
+                      "href": "/sprint-plans/{contractId}/backlog",
+                      "name": "request.backlog",
+                      "templated": true
+                    }
+                  ],
                   "self": {
                     "href": "/sprint-plans/{contractId}/confirmations/backlogs/{backlogId}",
                     "templated": true
@@ -1550,16 +1668,24 @@
                     "summary": "complete-sprint-stories#committed",
                     "value": {
                       "_links": {
-                        "next:confirmation.user-story": {
+                        "curies": [
+                          {
+                            "href": "https://evidence.local/rels/{rel}",
+                            "name": "ev",
+                            "templated": true
+                          }
+                        ],
+                        "ev:confirm-user-story": {
                           "href": "/sprint-plans/{contractId}/user-stories",
-                          "method": "POST",
                           "templated": true
                         },
-                        "request:request.backlog": {
-                          "href": "/sprint-plans/{contractId}/backlog",
-                          "method": "GET",
-                          "templated": true
-                        },
+                        "ev:request": [
+                          {
+                            "href": "/sprint-plans/{contractId}/backlog",
+                            "name": "request.backlog",
+                            "templated": true
+                          }
+                        ],
                         "self": {
                           "href": "/sprint-plans/{contractId}/confirmations/backlogs/{backlogId}",
                           "templated": true
@@ -1575,16 +1701,24 @@
                   "$ref": "#/components/schemas/confirmation_backlog"
                 },
                 "x-evidence-link-templates": {
-                  "next:confirmation.user-story": {
+                  "curies": [
+                    {
+                      "href": "https://evidence.local/rels/{rel}",
+                      "name": "ev",
+                      "templated": true
+                    }
+                  ],
+                  "ev:confirm-user-story": {
                     "href": "/sprint-plans/{contractId}/user-stories",
-                    "method": "POST",
                     "templated": true
                   },
-                  "request:request.backlog": {
-                    "href": "/sprint-plans/{contractId}/backlog",
-                    "method": "GET",
-                    "templated": true
-                  },
+                  "ev:request": [
+                    {
+                      "href": "/sprint-plans/{contractId}/backlog",
+                      "name": "request.backlog",
+                      "templated": true
+                    }
+                  ],
                   "self": {
                     "href": "/sprint-plans/{contractId}/confirmations/backlogs/{backlogId}",
                     "templated": true
@@ -1603,7 +1737,8 @@
           "flow:queries"
         ],
         "x-evidence-allowed-party-roles": [
-          "role.development-team"
+          "role.development-team",
+          "role.product-owner"
         ],
         "x-evidence-context": "context.sprint-plan",
         "x-evidence-contract": "contract.sprint-plan",
@@ -1654,11 +1789,20 @@
                     "summary": "complete-sprint-stories#accepted",
                     "value": {
                       "_links": {
-                        "request:request.sprint-review": {
-                          "href": "/sprint-plans/{contractId}/sprint-review",
-                          "method": "GET",
-                          "templated": true
-                        },
+                        "curies": [
+                          {
+                            "href": "https://evidence.local/rels/{rel}",
+                            "name": "ev",
+                            "templated": true
+                          }
+                        ],
+                        "ev:request": [
+                          {
+                            "href": "/sprint-plans/{contractId}/sprint-review",
+                            "name": "request.sprint-review",
+                            "templated": true
+                          }
+                        ],
                         "self": {
                           "href": "/sprint-plans/{contractId}/confirmations/sprint-reviews/{sprintReviewId}",
                           "templated": true
@@ -1674,11 +1818,20 @@
                   "$ref": "#/components/schemas/confirmation_sprint-review"
                 },
                 "x-evidence-link-templates": {
-                  "request:request.sprint-review": {
-                    "href": "/sprint-plans/{contractId}/sprint-review",
-                    "method": "GET",
-                    "templated": true
-                  },
+                  "curies": [
+                    {
+                      "href": "https://evidence.local/rels/{rel}",
+                      "name": "ev",
+                      "templated": true
+                    }
+                  ],
+                  "ev:request": [
+                    {
+                      "href": "/sprint-plans/{contractId}/sprint-review",
+                      "name": "request.sprint-review",
+                      "templated": true
+                    }
+                  ],
                   "self": {
                     "href": "/sprint-plans/{contractId}/confirmations/sprint-reviews/{sprintReviewId}",
                     "templated": true
@@ -1697,6 +1850,7 @@
           "flow:queries"
         ],
         "x-evidence-allowed-party-roles": [
+          "role.development-team",
           "role.product-owner"
         ],
         "x-evidence-context": "context.sprint-plan",
@@ -1743,14 +1897,22 @@
                     "summary": "complete-sprint-stories#save",
                     "value": {
                       "_links": {
-                        "next:request.sprint-review": {
+                        "curies": [
+                          {
+                            "href": "https://evidence.local/rels/{rel}",
+                            "name": "ev",
+                            "templated": true
+                          }
+                        ],
+                        "ev:request": [
+                          {
+                            "href": "/sprint-plans/{contractId}/backlog",
+                            "name": "request.backlog",
+                            "templated": true
+                          }
+                        ],
+                        "ev:request-sprint-review": {
                           "href": "/sprint-plans/{contractId}/sprint-review",
-                          "method": "POST",
-                          "templated": true
-                        },
-                        "request:request.backlog": {
-                          "href": "/sprint-plans/{contractId}/backlog",
-                          "method": "GET",
                           "templated": true
                         },
                         "self": {
@@ -1768,14 +1930,22 @@
                     "summary": "complete-sprint-stories#search",
                     "value": {
                       "_links": {
-                        "next:request.sprint-review": {
+                        "curies": [
+                          {
+                            "href": "https://evidence.local/rels/{rel}",
+                            "name": "ev",
+                            "templated": true
+                          }
+                        ],
+                        "ev:request": [
+                          {
+                            "href": "/sprint-plans/{contractId}/backlog",
+                            "name": "request.backlog",
+                            "templated": true
+                          }
+                        ],
+                        "ev:request-sprint-review": {
                           "href": "/sprint-plans/{contractId}/sprint-review",
-                          "method": "POST",
-                          "templated": true
-                        },
-                        "request:request.backlog": {
-                          "href": "/sprint-plans/{contractId}/backlog",
-                          "method": "GET",
                           "templated": true
                         },
                         "self": {
@@ -1794,14 +1964,22 @@
                   "$ref": "#/components/schemas/confirmation_user-story"
                 },
                 "x-evidence-link-templates": {
-                  "next:request.sprint-review": {
+                  "curies": [
+                    {
+                      "href": "https://evidence.local/rels/{rel}",
+                      "name": "ev",
+                      "templated": true
+                    }
+                  ],
+                  "ev:request": [
+                    {
+                      "href": "/sprint-plans/{contractId}/backlog",
+                      "name": "request.backlog",
+                      "templated": true
+                    }
+                  ],
+                  "ev:request-sprint-review": {
                     "href": "/sprint-plans/{contractId}/sprint-review",
-                    "method": "POST",
-                    "templated": true
-                  },
-                  "request:request.backlog": {
-                    "href": "/sprint-plans/{contractId}/backlog",
-                    "method": "GET",
                     "templated": true
                   },
                   "self": {
@@ -1822,7 +2000,8 @@
           "flow:queries"
         ],
         "x-evidence-allowed-party-roles": [
-          "role.development-team"
+          "role.development-team",
+          "role.product-owner"
         ],
         "x-evidence-context": "context.sprint-plan",
         "x-evidence-contract": "contract.sprint-plan",
@@ -1865,9 +2044,20 @@
                     "summary": "complete-sprint-stories#review",
                     "value": {
                       "_links": {
-                        "next:confirmation.sprint-review": {
+                        "curies": [
+                          {
+                            "href": "https://evidence.local/rels/{rel}",
+                            "name": "ev",
+                            "templated": true
+                          }
+                        ],
+                        "ev:confirm-sprint-review": {
                           "href": "/sprint-plans/{contractId}/sprint-review/confirmation",
-                          "method": "POST",
+                          "templated": true
+                        },
+                        "ev:result": {
+                          "href": "/sprint-plans/{contractId}/confirmations/sprint-reviews/{sprintReviewId}",
+                          "name": "confirmation.sprint-review",
                           "templated": true
                         },
                         "self": {
@@ -1885,9 +2075,20 @@
                   "$ref": "#/components/schemas/request_sprint-review"
                 },
                 "x-evidence-link-templates": {
-                  "next:confirmation.sprint-review": {
+                  "curies": [
+                    {
+                      "href": "https://evidence.local/rels/{rel}",
+                      "name": "ev",
+                      "templated": true
+                    }
+                  ],
+                  "ev:confirm-sprint-review": {
                     "href": "/sprint-plans/{contractId}/sprint-review/confirmation",
-                    "method": "POST",
+                    "templated": true
+                  },
+                  "ev:result": {
+                    "href": "/sprint-plans/{contractId}/confirmations/sprint-reviews/{sprintReviewId}",
+                    "name": "confirmation.sprint-review",
                     "templated": true
                   },
                   "self": {
@@ -1908,7 +2109,8 @@
           "flow:queries"
         ],
         "x-evidence-allowed-party-roles": [
-          "role.development-team"
+          "role.development-team",
+          "role.product-owner"
         ],
         "x-evidence-context": "context.sprint-plan",
         "x-evidence-contract": "contract.sprint-plan",
@@ -1977,9 +2179,15 @@
                     "summary": "complete-sprint-stories#review",
                     "value": {
                       "_links": {
-                        "next:confirmation.sprint-review": {
+                        "curies": [
+                          {
+                            "href": "https://evidence.local/rels/{rel}",
+                            "name": "ev",
+                            "templated": true
+                          }
+                        ],
+                        "ev:confirm-sprint-review": {
                           "href": "/sprint-plans/{contractId}/sprint-review/confirmation",
-                          "method": "POST",
                           "templated": true
                         },
                         "self": {
@@ -1997,9 +2205,15 @@
                   "$ref": "#/components/schemas/request_sprint-review"
                 },
                 "x-evidence-link-templates": {
-                  "next:confirmation.sprint-review": {
+                  "curies": [
+                    {
+                      "href": "https://evidence.local/rels/{rel}",
+                      "name": "ev",
+                      "templated": true
+                    }
+                  ],
+                  "ev:confirm-sprint-review": {
                     "href": "/sprint-plans/{contractId}/sprint-review/confirmation",
-                    "method": "POST",
                     "templated": true
                   },
                   "self": {
@@ -2129,11 +2343,20 @@
                     "summary": "complete-sprint-stories#accepted",
                     "value": {
                       "_links": {
-                        "request:request.sprint-review": {
-                          "href": "/sprint-plans/{contractId}/sprint-review",
-                          "method": "GET",
-                          "templated": true
-                        },
+                        "curies": [
+                          {
+                            "href": "https://evidence.local/rels/{rel}",
+                            "name": "ev",
+                            "templated": true
+                          }
+                        ],
+                        "ev:request": [
+                          {
+                            "href": "/sprint-plans/{contractId}/sprint-review",
+                            "name": "request.sprint-review",
+                            "templated": true
+                          }
+                        ],
                         "self": {
                           "href": "/sprint-plans/{contractId}/confirmations/sprint-reviews/{sprintReviewId}",
                           "templated": true
@@ -2149,11 +2372,20 @@
                   "$ref": "#/components/schemas/confirmation_sprint-review"
                 },
                 "x-evidence-link-templates": {
-                  "request:request.sprint-review": {
-                    "href": "/sprint-plans/{contractId}/sprint-review",
-                    "method": "GET",
-                    "templated": true
-                  },
+                  "curies": [
+                    {
+                      "href": "https://evidence.local/rels/{rel}",
+                      "name": "ev",
+                      "templated": true
+                    }
+                  ],
+                  "ev:request": [
+                    {
+                      "href": "/sprint-plans/{contractId}/sprint-review",
+                      "name": "request.sprint-review",
+                      "templated": true
+                    }
+                  ],
                   "self": {
                     "href": "/sprint-plans/{contractId}/confirmations/sprint-reviews/{sprintReviewId}",
                     "templated": true
@@ -2231,9 +2463,16 @@
                     "summary": "complete-sprint-stories#save",
                     "value": {
                       "_embedded": {
-                        "user-stories": [
+                        "ev:user-stories": [
                           {
                             "_links": {
+                              "curies": [
+                                {
+                                  "href": "https://evidence.local/rels/{rel}",
+                                  "name": "ev",
+                                  "templated": true
+                                }
+                              ],
                               "self": {
                                 "href": "/sprint-plans/{contractId}/confirmations/user-stories/{userStoryId}",
                                 "templated": true
@@ -2247,9 +2486,15 @@
                         ]
                       },
                       "_links": {
-                        "next:request.sprint-review": {
+                        "curies": [
+                          {
+                            "href": "https://evidence.local/rels/{rel}",
+                            "name": "ev",
+                            "templated": true
+                          }
+                        ],
+                        "ev:request-sprint-review": {
                           "href": "/sprint-plans/{contractId}/sprint-review",
-                          "method": "POST",
                           "templated": true
                         },
                         "self": {
@@ -2264,9 +2509,16 @@
                     "summary": "complete-sprint-stories#search",
                     "value": {
                       "_embedded": {
-                        "user-stories": [
+                        "ev:user-stories": [
                           {
                             "_links": {
+                              "curies": [
+                                {
+                                  "href": "https://evidence.local/rels/{rel}",
+                                  "name": "ev",
+                                  "templated": true
+                                }
+                              ],
                               "self": {
                                 "href": "/sprint-plans/{contractId}/confirmations/user-stories/{userStoryId}",
                                 "templated": true
@@ -2280,9 +2532,15 @@
                         ]
                       },
                       "_links": {
-                        "next:request.sprint-review": {
+                        "curies": [
+                          {
+                            "href": "https://evidence.local/rels/{rel}",
+                            "name": "ev",
+                            "templated": true
+                          }
+                        ],
+                        "ev:request-sprint-review": {
                           "href": "/sprint-plans/{contractId}/sprint-review",
-                          "method": "POST",
                           "templated": true
                         },
                         "self": {
@@ -2298,9 +2556,15 @@
                   "$ref": "#/components/schemas/confirmation_user-storyCollection"
                 },
                 "x-evidence-link-templates": {
-                  "next:request.sprint-review": {
+                  "curies": [
+                    {
+                      "href": "https://evidence.local/rels/{rel}",
+                      "name": "ev",
+                      "templated": true
+                    }
+                  ],
+                  "ev:request-sprint-review": {
                     "href": "/sprint-plans/{contractId}/sprint-review",
-                    "method": "POST",
                     "templated": true
                   },
                   "self": {
@@ -2321,7 +2585,8 @@
           "flow:queries"
         ],
         "x-evidence-allowed-party-roles": [
-          "role.development-team"
+          "role.development-team",
+          "role.product-owner"
         ],
         "x-evidence-context": "context.sprint-plan",
         "x-evidence-contract": "contract.sprint-plan",
@@ -2405,14 +2670,22 @@
                     "summary": "complete-sprint-stories#save",
                     "value": {
                       "_links": {
-                        "next:request.sprint-review": {
+                        "curies": [
+                          {
+                            "href": "https://evidence.local/rels/{rel}",
+                            "name": "ev",
+                            "templated": true
+                          }
+                        ],
+                        "ev:request": [
+                          {
+                            "href": "/sprint-plans/{contractId}/backlog",
+                            "name": "request.backlog",
+                            "templated": true
+                          }
+                        ],
+                        "ev:request-sprint-review": {
                           "href": "/sprint-plans/{contractId}/sprint-review",
-                          "method": "POST",
-                          "templated": true
-                        },
-                        "request:request.backlog": {
-                          "href": "/sprint-plans/{contractId}/backlog",
-                          "method": "GET",
                           "templated": true
                         },
                         "self": {
@@ -2430,14 +2703,22 @@
                     "summary": "complete-sprint-stories#search",
                     "value": {
                       "_links": {
-                        "next:request.sprint-review": {
+                        "curies": [
+                          {
+                            "href": "https://evidence.local/rels/{rel}",
+                            "name": "ev",
+                            "templated": true
+                          }
+                        ],
+                        "ev:request": [
+                          {
+                            "href": "/sprint-plans/{contractId}/backlog",
+                            "name": "request.backlog",
+                            "templated": true
+                          }
+                        ],
+                        "ev:request-sprint-review": {
                           "href": "/sprint-plans/{contractId}/sprint-review",
-                          "method": "POST",
-                          "templated": true
-                        },
-                        "request:request.backlog": {
-                          "href": "/sprint-plans/{contractId}/backlog",
-                          "method": "GET",
                           "templated": true
                         },
                         "self": {
@@ -2456,14 +2737,22 @@
                   "$ref": "#/components/schemas/confirmation_user-story"
                 },
                 "x-evidence-link-templates": {
-                  "next:request.sprint-review": {
+                  "curies": [
+                    {
+                      "href": "https://evidence.local/rels/{rel}",
+                      "name": "ev",
+                      "templated": true
+                    }
+                  ],
+                  "ev:request": [
+                    {
+                      "href": "/sprint-plans/{contractId}/backlog",
+                      "name": "request.backlog",
+                      "templated": true
+                    }
+                  ],
+                  "ev:request-sprint-review": {
                     "href": "/sprint-plans/{contractId}/sprint-review",
-                    "method": "POST",
-                    "templated": true
-                  },
-                  "request:request.backlog": {
-                    "href": "/sprint-plans/{contractId}/backlog",
-                    "method": "GET",
                     "templated": true
                   },
                   "self": {
@@ -2544,6 +2833,7 @@
       "x-displayName": "台账与详情查询"
     }
   ],
+  "x-evidence-hypermedia-format": "hal",
   "x-evidence-model": "sprint-delivery",
   "x-evidence-model-version": "1.0.0",
   "x-evidence-services": [

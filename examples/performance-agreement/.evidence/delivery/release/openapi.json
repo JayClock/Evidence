@@ -5,8 +5,16 @@
         "summary": "credit-quarter-and-year#achieved",
         "value": {
           "_links": {
+            "curies": [
+              {
+                "href": "https://evidence.local/rels/{rel}",
+                "name": "ev",
+                "templated": true
+              }
+            ],
             "self": {
-              "href": "/performance-agreements/{contractId}/confirmations/achievements/{achievementId}"
+              "href": "/performance-agreements/{contractId}/confirmations/achievements/{achievementId}",
+              "templated": true
             }
           },
           "annual_confirmation_id": "credit-quarter-and-year-annual-confirmed",
@@ -24,8 +32,16 @@
         "summary": "credit-quarter-and-year#annual-confirmed",
         "value": {
           "_links": {
+            "curies": [
+              {
+                "href": "https://evidence.local/rels/{rel}",
+                "name": "ev",
+                "templated": true
+              }
+            ],
             "self": {
-              "href": "/performance-agreements/{contractId}/confirmations/annual-targets/{annualTargetId}"
+              "href": "/performance-agreements/{contractId}/confirmations/annual-targets/{annualTargetId}",
+              "templated": true
             }
           },
           "confirmed_at": "2026-01-02T09:00:00Z",
@@ -37,8 +53,16 @@
         "summary": "credit-quarter-and-year#lock",
         "value": {
           "_links": {
+            "curies": [
+              {
+                "href": "https://evidence.local/rels/{rel}",
+                "name": "ev",
+                "templated": true
+              }
+            ],
             "self": {
-              "href": "/performance-agreements/{contractId}/confirmations/quarter-locks/{quarterLockId}"
+              "href": "/performance-agreements/{contractId}/confirmations/quarter-locks/{quarterLockId}",
+              "templated": true
             }
           },
           "confirmed_at": "2026-03-30T09:00:00Z",
@@ -50,8 +74,16 @@
         "summary": "credit-quarter-and-year#reviewed",
         "value": {
           "_links": {
+            "curies": [
+              {
+                "href": "https://evidence.local/rels/{rel}",
+                "name": "ev",
+                "templated": true
+              }
+            ],
             "self": {
-              "href": "/performance-agreements/{contractId}/confirmations/quarter-reviews/{quarterReviewId}"
+              "href": "/performance-agreements/{contractId}/confirmations/quarter-reviews/{quarterReviewId}",
+              "templated": true
             }
           },
           "achievement_id": "credit-quarter-and-year-achieved",
@@ -63,8 +95,16 @@
         "summary": "credit-quarter-and-year#quarter-confirmed",
         "value": {
           "_links": {
+            "curies": [
+              {
+                "href": "https://evidence.local/rels/{rel}",
+                "name": "ev",
+                "templated": true
+              }
+            ],
             "self": {
-              "href": "/performance-agreements/{contractId}/confirmations/quarterly-targets/{quarterlyTargetId}"
+              "href": "/performance-agreements/{contractId}/confirmations/quarterly-targets/{quarterlyTargetId}",
+              "templated": true
             }
           },
           "confirmed_at": "2026-01-02T09:00:00Z",
@@ -76,8 +116,16 @@
         "summary": "credit-quarter-and-year#agree",
         "value": {
           "_links": {
+            "curies": [
+              {
+                "href": "https://evidence.local/rels/{rel}",
+                "name": "ev",
+                "templated": true
+              }
+            ],
             "self": {
-              "href": "/performance-agreements/{contractId}"
+              "href": "/performance-agreements/{contractId}",
+              "templated": true
             }
           },
           "annual_deadline": "2026-12-31T23:59:00Z",
@@ -96,8 +144,16 @@
         "summary": "credit-quarter-and-year#annual",
         "value": {
           "_links": {
+            "curies": [
+              {
+                "href": "https://evidence.local/rels/{rel}",
+                "name": "ev",
+                "templated": true
+              }
+            ],
             "self": {
-              "href": "/performance-agreements/{contractId}/annual-target"
+              "href": "/performance-agreements/{contractId}/annual-target",
+              "templated": true
             }
           },
           "expired_at": "2026-12-31T23:59:00Z",
@@ -110,8 +166,16 @@
         "summary": "credit-quarter-and-year#review",
         "value": {
           "_links": {
+            "curies": [
+              {
+                "href": "https://evidence.local/rels/{rel}",
+                "name": "ev",
+                "templated": true
+              }
+            ],
             "self": {
-              "href": "/performance-agreements/{contractId}/quarter-reviews/{reviewId}"
+              "href": "/performance-agreements/{contractId}/quarter-reviews/{reviewId}",
+              "templated": true
             }
           },
           "achievement_id": "credit-quarter-and-year-achieved",
@@ -125,8 +189,16 @@
         "summary": "credit-quarter-and-year#quarter",
         "value": {
           "_links": {
+            "curies": [
+              {
+                "href": "https://evidence.local/rels/{rel}",
+                "name": "ev",
+                "templated": true
+              }
+            ],
             "self": {
-              "href": "/performance-agreements/{contractId}/quarterly-targets/{targetId}"
+              "href": "/performance-agreements/{contractId}/quarterly-targets/{targetId}",
+              "templated": true
             }
           },
           "expired_at": "2026-03-31T23:59:00Z",
@@ -138,14 +210,120 @@
       }
     },
     "schemas": {
+      "HALLink": {
+        "additionalProperties": false,
+        "properties": {
+          "deprecation": {
+            "type": "string"
+          },
+          "href": {
+            "type": "string"
+          },
+          "hreflang": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "profile": {
+            "type": "string"
+          },
+          "templated": {
+            "type": "boolean"
+          },
+          "title": {
+            "type": "string"
+          },
+          "type": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "href"
+        ],
+        "type": "object"
+      },
+      "HALLinks": {
+        "additionalProperties": {
+          "anyOf": [
+            {
+              "$ref": "#/components/schemas/HALLink"
+            },
+            {
+              "items": {
+                "$ref": "#/components/schemas/HALLink"
+              },
+              "type": "array"
+            }
+          ]
+        },
+        "properties": {
+          "curies": {
+            "items": {
+              "additionalProperties": false,
+              "properties": {
+                "deprecation": {
+                  "type": "string"
+                },
+                "href": {
+                  "type": "string"
+                },
+                "hreflang": {
+                  "type": "string"
+                },
+                "name": {
+                  "type": "string"
+                },
+                "profile": {
+                  "type": "string"
+                },
+                "templated": {
+                  "enum": [
+                    true
+                  ],
+                  "type": "boolean"
+                },
+                "title": {
+                  "type": "string"
+                },
+                "type": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "href",
+                "templated",
+                "name"
+              ],
+              "type": "object"
+            },
+            "type": "array"
+          },
+          "self": {
+            "$ref": "#/components/schemas/HALLink"
+          }
+        },
+        "required": [
+          "self"
+        ],
+        "type": "object"
+      },
       "confirmation_achievement": {
         "additionalProperties": false,
         "description": "读取资源详情",
         "examples": [
           {
             "_links": {
+              "curies": [
+                {
+                  "href": "https://evidence.local/rels/{rel}",
+                  "name": "ev",
+                  "templated": true
+                }
+              ],
               "self": {
-                "href": "/performance-agreements/{contractId}/confirmations/achievements/{achievementId}"
+                "href": "/performance-agreements/{contractId}/confirmations/achievements/{achievementId}",
+                "templated": true
               }
             },
             "annual_confirmation_id": "credit-quarter-and-year-annual-confirmed",
@@ -161,27 +339,7 @@
         ],
         "properties": {
           "_links": {
-            "additionalProperties": {
-              "properties": {
-                "href": {
-                  "type": "string"
-                },
-                "method": {
-                  "type": "string"
-                },
-                "templated": {
-                  "type": "boolean"
-                }
-              },
-              "required": [
-                "href"
-              ],
-              "type": "object"
-            },
-            "required": [
-              "self"
-            ],
-            "type": "object"
+            "$ref": "#/components/schemas/HALLinks"
           },
           "annual_confirmation_id": {
             "description": "年度指标确认编号",
@@ -246,7 +404,7 @@
           "_embedded": {
             "additionalProperties": false,
             "properties": {
-              "achievements": {
+              "ev:achievements": {
                 "items": {
                   "$ref": "#/components/schemas/confirmation_achievementSummary"
                 },
@@ -254,32 +412,12 @@
               }
             },
             "required": [
-              "achievements"
+              "ev:achievements"
             ],
             "type": "object"
           },
           "_links": {
-            "additionalProperties": {
-              "properties": {
-                "href": {
-                  "type": "string"
-                },
-                "method": {
-                  "type": "string"
-                },
-                "templated": {
-                  "type": "boolean"
-                }
-              },
-              "required": [
-                "href"
-              ],
-              "type": "object"
-            },
-            "required": [
-              "self"
-            ],
-            "type": "object"
+            "$ref": "#/components/schemas/HALLinks"
           },
           "total": {
             "minimum": 0,
@@ -297,27 +435,7 @@
         "additionalProperties": false,
         "properties": {
           "_links": {
-            "additionalProperties": {
-              "properties": {
-                "href": {
-                  "type": "string"
-                },
-                "method": {
-                  "type": "string"
-                },
-                "templated": {
-                  "type": "boolean"
-                }
-              },
-              "required": [
-                "href"
-              ],
-              "type": "object"
-            },
-            "required": [
-              "self"
-            ],
-            "type": "object"
+            "$ref": "#/components/schemas/HALLinks"
           },
           "annual_confirmation_id": {
             "description": "年度指标确认编号",
@@ -380,8 +498,16 @@
         "examples": [
           {
             "_links": {
+              "curies": [
+                {
+                  "href": "https://evidence.local/rels/{rel}",
+                  "name": "ev",
+                  "templated": true
+                }
+              ],
               "self": {
-                "href": "/performance-agreements/{contractId}/confirmations/annual-targets/{annualTargetId}"
+                "href": "/performance-agreements/{contractId}/confirmations/annual-targets/{annualTargetId}",
+                "templated": true
               }
             },
             "confirmed_at": "2026-01-02T09:00:00Z",
@@ -391,27 +517,7 @@
         ],
         "properties": {
           "_links": {
-            "additionalProperties": {
-              "properties": {
-                "href": {
-                  "type": "string"
-                },
-                "method": {
-                  "type": "string"
-                },
-                "templated": {
-                  "type": "boolean"
-                }
-              },
-              "required": [
-                "href"
-              ],
-              "type": "object"
-            },
-            "required": [
-              "self"
-            ],
-            "type": "object"
+            "$ref": "#/components/schemas/HALLinks"
           },
           "confirmed_at": {
             "description": "确认时间",
@@ -451,8 +557,16 @@
         "examples": [
           {
             "_links": {
+              "curies": [
+                {
+                  "href": "https://evidence.local/rels/{rel}",
+                  "name": "ev",
+                  "templated": true
+                }
+              ],
               "self": {
-                "href": "/performance-agreements/{contractId}/confirmations/quarter-locks/{quarterLockId}"
+                "href": "/performance-agreements/{contractId}/confirmations/quarter-locks/{quarterLockId}",
+                "templated": true
               }
             },
             "confirmed_at": "2026-03-30T09:00:00Z",
@@ -462,27 +576,7 @@
         ],
         "properties": {
           "_links": {
-            "additionalProperties": {
-              "properties": {
-                "href": {
-                  "type": "string"
-                },
-                "method": {
-                  "type": "string"
-                },
-                "templated": {
-                  "type": "boolean"
-                }
-              },
-              "required": [
-                "href"
-              ],
-              "type": "object"
-            },
-            "required": [
-              "self"
-            ],
-            "type": "object"
+            "$ref": "#/components/schemas/HALLinks"
           },
           "confirmed_at": {
             "description": "确认时间",
@@ -522,8 +616,16 @@
         "examples": [
           {
             "_links": {
+              "curies": [
+                {
+                  "href": "https://evidence.local/rels/{rel}",
+                  "name": "ev",
+                  "templated": true
+                }
+              ],
               "self": {
-                "href": "/performance-agreements/{contractId}/confirmations/quarter-reviews/{quarterReviewId}"
+                "href": "/performance-agreements/{contractId}/confirmations/quarter-reviews/{quarterReviewId}",
+                "templated": true
               }
             },
             "achievement_id": "credit-quarter-and-year-achieved",
@@ -533,27 +635,7 @@
         ],
         "properties": {
           "_links": {
-            "additionalProperties": {
-              "properties": {
-                "href": {
-                  "type": "string"
-                },
-                "method": {
-                  "type": "string"
-                },
-                "templated": {
-                  "type": "boolean"
-                }
-              },
-              "required": [
-                "href"
-              ],
-              "type": "object"
-            },
-            "required": [
-              "self"
-            ],
-            "type": "object"
+            "$ref": "#/components/schemas/HALLinks"
           },
           "achievement_id": {
             "description": "已核验的成果凭证编号",
@@ -593,8 +675,16 @@
         "examples": [
           {
             "_links": {
+              "curies": [
+                {
+                  "href": "https://evidence.local/rels/{rel}",
+                  "name": "ev",
+                  "templated": true
+                }
+              ],
               "self": {
-                "href": "/performance-agreements/{contractId}/confirmations/quarterly-targets/{quarterlyTargetId}"
+                "href": "/performance-agreements/{contractId}/confirmations/quarterly-targets/{quarterlyTargetId}",
+                "templated": true
               }
             },
             "confirmed_at": "2026-01-02T09:00:00Z",
@@ -604,27 +694,7 @@
         ],
         "properties": {
           "_links": {
-            "additionalProperties": {
-              "properties": {
-                "href": {
-                  "type": "string"
-                },
-                "method": {
-                  "type": "string"
-                },
-                "templated": {
-                  "type": "boolean"
-                }
-              },
-              "required": [
-                "href"
-              ],
-              "type": "object"
-            },
-            "required": [
-              "self"
-            ],
-            "type": "object"
+            "$ref": "#/components/schemas/HALLinks"
           },
           "confirmed_at": {
             "description": "确认时间",
@@ -664,8 +734,16 @@
         "examples": [
           {
             "_links": {
+              "curies": [
+                {
+                  "href": "https://evidence.local/rels/{rel}",
+                  "name": "ev",
+                  "templated": true
+                }
+              ],
               "self": {
-                "href": "/performance-agreements/{contractId}"
+                "href": "/performance-agreements/{contractId}",
+                "templated": true
               }
             },
             "annual_deadline": "2026-12-31T23:59:00Z",
@@ -682,27 +760,7 @@
         ],
         "properties": {
           "_links": {
-            "additionalProperties": {
-              "properties": {
-                "href": {
-                  "type": "string"
-                },
-                "method": {
-                  "type": "string"
-                },
-                "templated": {
-                  "type": "boolean"
-                }
-              },
-              "required": [
-                "href"
-              ],
-              "type": "object"
-            },
-            "required": [
-              "self"
-            ],
-            "type": "object"
+            "$ref": "#/components/schemas/HALLinks"
           },
           "annual_deadline": {
             "description": "年度截止时间",
@@ -765,7 +823,7 @@
           "_embedded": {
             "additionalProperties": false,
             "properties": {
-              "performance-agreements": {
+              "ev:performance-agreements": {
                 "items": {
                   "$ref": "#/components/schemas/contract_performance-agreementSummary"
                 },
@@ -773,32 +831,12 @@
               }
             },
             "required": [
-              "performance-agreements"
+              "ev:performance-agreements"
             ],
             "type": "object"
           },
           "_links": {
-            "additionalProperties": {
-              "properties": {
-                "href": {
-                  "type": "string"
-                },
-                "method": {
-                  "type": "string"
-                },
-                "templated": {
-                  "type": "boolean"
-                }
-              },
-              "required": [
-                "href"
-              ],
-              "type": "object"
-            },
-            "required": [
-              "self"
-            ],
-            "type": "object"
+            "$ref": "#/components/schemas/HALLinks"
           },
           "total": {
             "minimum": 0,
@@ -816,27 +854,7 @@
         "additionalProperties": false,
         "properties": {
           "_links": {
-            "additionalProperties": {
-              "properties": {
-                "href": {
-                  "type": "string"
-                },
-                "method": {
-                  "type": "string"
-                },
-                "templated": {
-                  "type": "boolean"
-                }
-              },
-              "required": [
-                "href"
-              ],
-              "type": "object"
-            },
-            "required": [
-              "self"
-            ],
-            "type": "object"
+            "$ref": "#/components/schemas/HALLinks"
           },
           "annual_deadline": {
             "description": "年度截止时间",
@@ -895,8 +913,16 @@
         "examples": [
           {
             "_links": {
+              "curies": [
+                {
+                  "href": "https://evidence.local/rels/{rel}",
+                  "name": "ev",
+                  "templated": true
+                }
+              ],
               "self": {
-                "href": "/performance-agreements/{contractId}/annual-target"
+                "href": "/performance-agreements/{contractId}/annual-target",
+                "templated": true
               }
             },
             "expired_at": "2026-12-31T23:59:00Z",
@@ -907,27 +933,7 @@
         ],
         "properties": {
           "_links": {
-            "additionalProperties": {
-              "properties": {
-                "href": {
-                  "type": "string"
-                },
-                "method": {
-                  "type": "string"
-                },
-                "templated": {
-                  "type": "boolean"
-                }
-              },
-              "required": [
-                "href"
-              ],
-              "type": "object"
-            },
-            "required": [
-              "self"
-            ],
-            "type": "object"
+            "$ref": "#/components/schemas/HALLinks"
           },
           "expired_at": {
             "description": "截止时间",
@@ -985,8 +991,16 @@
         "examples": [
           {
             "_links": {
+              "curies": [
+                {
+                  "href": "https://evidence.local/rels/{rel}",
+                  "name": "ev",
+                  "templated": true
+                }
+              ],
               "self": {
-                "href": "/performance-agreements/{contractId}/quarter-reviews/{reviewId}"
+                "href": "/performance-agreements/{contractId}/quarter-reviews/{reviewId}",
+                "templated": true
               }
             },
             "achievement_id": "credit-quarter-and-year-achieved",
@@ -998,27 +1012,7 @@
         ],
         "properties": {
           "_links": {
-            "additionalProperties": {
-              "properties": {
-                "href": {
-                  "type": "string"
-                },
-                "method": {
-                  "type": "string"
-                },
-                "templated": {
-                  "type": "boolean"
-                }
-              },
-              "required": [
-                "href"
-              ],
-              "type": "object"
-            },
-            "required": [
-              "self"
-            ],
-            "type": "object"
+            "$ref": "#/components/schemas/HALLinks"
           },
           "achievement_id": {
             "description": "送审的成果凭证编号",
@@ -1073,7 +1067,7 @@
           "_embedded": {
             "additionalProperties": false,
             "properties": {
-              "quarter-reviews": {
+              "ev:quarter-reviews": {
                 "items": {
                   "$ref": "#/components/schemas/request_quarter-reviewSummary"
                 },
@@ -1081,32 +1075,12 @@
               }
             },
             "required": [
-              "quarter-reviews"
+              "ev:quarter-reviews"
             ],
             "type": "object"
           },
           "_links": {
-            "additionalProperties": {
-              "properties": {
-                "href": {
-                  "type": "string"
-                },
-                "method": {
-                  "type": "string"
-                },
-                "templated": {
-                  "type": "boolean"
-                }
-              },
-              "required": [
-                "href"
-              ],
-              "type": "object"
-            },
-            "required": [
-              "self"
-            ],
-            "type": "object"
+            "$ref": "#/components/schemas/HALLinks"
           },
           "total": {
             "minimum": 0,
@@ -1124,27 +1098,7 @@
         "additionalProperties": false,
         "properties": {
           "_links": {
-            "additionalProperties": {
-              "properties": {
-                "href": {
-                  "type": "string"
-                },
-                "method": {
-                  "type": "string"
-                },
-                "templated": {
-                  "type": "boolean"
-                }
-              },
-              "required": [
-                "href"
-              ],
-              "type": "object"
-            },
-            "required": [
-              "self"
-            ],
-            "type": "object"
+            "$ref": "#/components/schemas/HALLinks"
           },
           "achievement_id": {
             "description": "送审的成果凭证编号",
@@ -1197,8 +1151,16 @@
         "examples": [
           {
             "_links": {
+              "curies": [
+                {
+                  "href": "https://evidence.local/rels/{rel}",
+                  "name": "ev",
+                  "templated": true
+                }
+              ],
               "self": {
-                "href": "/performance-agreements/{contractId}/quarterly-targets/{targetId}"
+                "href": "/performance-agreements/{contractId}/quarterly-targets/{targetId}",
+                "templated": true
               }
             },
             "expired_at": "2026-03-31T23:59:00Z",
@@ -1210,27 +1172,7 @@
         ],
         "properties": {
           "_links": {
-            "additionalProperties": {
-              "properties": {
-                "href": {
-                  "type": "string"
-                },
-                "method": {
-                  "type": "string"
-                },
-                "templated": {
-                  "type": "boolean"
-                }
-              },
-              "required": [
-                "href"
-              ],
-              "type": "object"
-            },
-            "required": [
-              "self"
-            ],
-            "type": "object"
+            "$ref": "#/components/schemas/HALLinks"
           },
           "expired_at": {
             "description": "截止时间",
@@ -1305,7 +1247,7 @@
           "_embedded": {
             "additionalProperties": false,
             "properties": {
-              "quarterly-targets": {
+              "ev:quarterly-targets": {
                 "items": {
                   "$ref": "#/components/schemas/request_quarterly-targetSummary"
                 },
@@ -1313,32 +1255,12 @@
               }
             },
             "required": [
-              "quarterly-targets"
+              "ev:quarterly-targets"
             ],
             "type": "object"
           },
           "_links": {
-            "additionalProperties": {
-              "properties": {
-                "href": {
-                  "type": "string"
-                },
-                "method": {
-                  "type": "string"
-                },
-                "templated": {
-                  "type": "boolean"
-                }
-              },
-              "required": [
-                "href"
-              ],
-              "type": "object"
-            },
-            "required": [
-              "self"
-            ],
-            "type": "object"
+            "$ref": "#/components/schemas/HALLinks"
           },
           "total": {
             "minimum": 0,
@@ -1356,27 +1278,7 @@
         "additionalProperties": false,
         "properties": {
           "_links": {
-            "additionalProperties": {
-              "properties": {
-                "href": {
-                  "type": "string"
-                },
-                "method": {
-                  "type": "string"
-                },
-                "templated": {
-                  "type": "boolean"
-                }
-              },
-              "required": [
-                "href"
-              ],
-              "type": "object"
-            },
-            "required": [
-              "self"
-            ],
-            "type": "object"
+            "$ref": "#/components/schemas/HALLinks"
           },
           "expired_at": {
             "description": "截止时间",
@@ -1463,9 +1365,16 @@
                     "summary": "credit-quarter-and-year#agree",
                     "value": {
                       "_embedded": {
-                        "performance-agreements": [
+                        "ev:performance-agreements": [
                           {
                             "_links": {
+                              "curies": [
+                                {
+                                  "href": "https://evidence.local/rels/{rel}",
+                                  "name": "ev",
+                                  "templated": true
+                                }
+                              ],
                               "self": {
                                 "href": "/performance-agreements/{contractId}",
                                 "templated": true
@@ -1485,24 +1394,27 @@
                         ]
                       },
                       "_links": {
-                        "next:request.annual-target": {
+                        "curies": [
+                          {
+                            "href": "https://evidence.local/rels/{rel}",
+                            "name": "ev",
+                            "templated": true
+                          }
+                        ],
+                        "ev:request-annual-target": {
                           "href": "/performance-agreements/{contractId}/annual-target",
-                          "method": "POST",
                           "templated": true
                         },
-                        "next:request.quarter-review": {
+                        "ev:request-quarter-review": {
                           "href": "/performance-agreements/{contractId}/quarter-reviews",
-                          "method": "POST",
                           "templated": true
                         },
-                        "next:request.quarterly-target": {
+                        "ev:request-quarterly-target": {
                           "href": "/performance-agreements/{contractId}/quarterly-targets",
-                          "method": "POST",
                           "templated": true
                         },
                         "self": {
-                          "href": "/performance-agreements",
-                          "templated": false
+                          "href": "/performance-agreements"
                         }
                       },
                       "total": 1
@@ -1513,24 +1425,27 @@
                   "$ref": "#/components/schemas/contract_performance-agreementCollection"
                 },
                 "x-evidence-link-templates": {
-                  "next:request.annual-target": {
+                  "curies": [
+                    {
+                      "href": "https://evidence.local/rels/{rel}",
+                      "name": "ev",
+                      "templated": true
+                    }
+                  ],
+                  "ev:request-annual-target": {
                     "href": "/performance-agreements/{contractId}/annual-target",
-                    "method": "POST",
                     "templated": true
                   },
-                  "next:request.quarter-review": {
+                  "ev:request-quarter-review": {
                     "href": "/performance-agreements/{contractId}/quarter-reviews",
-                    "method": "POST",
                     "templated": true
                   },
-                  "next:request.quarterly-target": {
+                  "ev:request-quarterly-target": {
                     "href": "/performance-agreements/{contractId}/quarterly-targets",
-                    "method": "POST",
                     "templated": true
                   },
                   "self": {
-                    "href": "/performance-agreements",
-                    "templated": false
+                    "href": "/performance-agreements"
                   }
                 }
               }
@@ -1639,19 +1554,23 @@
                     "summary": "credit-quarter-and-year#agree",
                     "value": {
                       "_links": {
-                        "next:request.annual-target": {
+                        "curies": [
+                          {
+                            "href": "https://evidence.local/rels/{rel}",
+                            "name": "ev",
+                            "templated": true
+                          }
+                        ],
+                        "ev:request-annual-target": {
                           "href": "/performance-agreements/{contractId}/annual-target",
-                          "method": "POST",
                           "templated": true
                         },
-                        "next:request.quarter-review": {
+                        "ev:request-quarter-review": {
                           "href": "/performance-agreements/{contractId}/quarter-reviews",
-                          "method": "POST",
                           "templated": true
                         },
-                        "next:request.quarterly-target": {
+                        "ev:request-quarterly-target": {
                           "href": "/performance-agreements/{contractId}/quarterly-targets",
-                          "method": "POST",
                           "templated": true
                         },
                         "self": {
@@ -1676,19 +1595,23 @@
                   "$ref": "#/components/schemas/contract_performance-agreement"
                 },
                 "x-evidence-link-templates": {
-                  "next:request.annual-target": {
+                  "curies": [
+                    {
+                      "href": "https://evidence.local/rels/{rel}",
+                      "name": "ev",
+                      "templated": true
+                    }
+                  ],
+                  "ev:request-annual-target": {
                     "href": "/performance-agreements/{contractId}/annual-target",
-                    "method": "POST",
                     "templated": true
                   },
-                  "next:request.quarter-review": {
+                  "ev:request-quarter-review": {
                     "href": "/performance-agreements/{contractId}/quarter-reviews",
-                    "method": "POST",
                     "templated": true
                   },
-                  "next:request.quarterly-target": {
+                  "ev:request-quarterly-target": {
                     "href": "/performance-agreements/{contractId}/quarterly-targets",
-                    "method": "POST",
                     "templated": true
                   },
                   "self": {
@@ -1767,19 +1690,23 @@
                     "summary": "credit-quarter-and-year#agree",
                     "value": {
                       "_links": {
-                        "next:request.annual-target": {
+                        "curies": [
+                          {
+                            "href": "https://evidence.local/rels/{rel}",
+                            "name": "ev",
+                            "templated": true
+                          }
+                        ],
+                        "ev:request-annual-target": {
                           "href": "/performance-agreements/{contractId}/annual-target",
-                          "method": "POST",
                           "templated": true
                         },
-                        "next:request.quarter-review": {
+                        "ev:request-quarter-review": {
                           "href": "/performance-agreements/{contractId}/quarter-reviews",
-                          "method": "POST",
                           "templated": true
                         },
-                        "next:request.quarterly-target": {
+                        "ev:request-quarterly-target": {
                           "href": "/performance-agreements/{contractId}/quarterly-targets",
-                          "method": "POST",
                           "templated": true
                         },
                         "self": {
@@ -1804,19 +1731,23 @@
                   "$ref": "#/components/schemas/contract_performance-agreement"
                 },
                 "x-evidence-link-templates": {
-                  "next:request.annual-target": {
+                  "curies": [
+                    {
+                      "href": "https://evidence.local/rels/{rel}",
+                      "name": "ev",
+                      "templated": true
+                    }
+                  ],
+                  "ev:request-annual-target": {
                     "href": "/performance-agreements/{contractId}/annual-target",
-                    "method": "POST",
                     "templated": true
                   },
-                  "next:request.quarter-review": {
+                  "ev:request-quarter-review": {
                     "href": "/performance-agreements/{contractId}/quarter-reviews",
-                    "method": "POST",
                     "templated": true
                   },
-                  "next:request.quarterly-target": {
+                  "ev:request-quarterly-target": {
                     "href": "/performance-agreements/{contractId}/quarterly-targets",
-                    "method": "POST",
                     "templated": true
                   },
                   "self": {
@@ -1874,16 +1805,36 @@
                     "summary": "credit-quarter-and-year#annual",
                     "value": {
                       "_links": {
-                        "confirmations:confirmation.achievement": {
-                          "href": "/performance-agreements/{contractId}/annual-target/achievements",
-                          "method": "GET",
-                          "templated": true
-                        },
-                        "next:confirmation.annual-target": {
+                        "curies": [
+                          {
+                            "href": "https://evidence.local/rels/{rel}",
+                            "name": "ev",
+                            "templated": true
+                          }
+                        ],
+                        "ev:confirm-annual-target": {
                           "href": "/performance-agreements/{contractId}/annual-target/confirmation",
-                          "method": "POST",
                           "templated": true
                         },
+                        "ev:confirmations": [
+                          {
+                            "href": "/performance-agreements/{contractId}/annual-target/achievements",
+                            "name": "confirmation.achievement",
+                            "templated": true
+                          }
+                        ],
+                        "ev:result": [
+                          {
+                            "href": "/performance-agreements/{contractId}/confirmations/achievements/{achievementId}",
+                            "name": "confirmation.achievement",
+                            "templated": true
+                          },
+                          {
+                            "href": "/performance-agreements/{contractId}/confirmations/annual-targets/{annualTargetId}",
+                            "name": "confirmation.annual-target",
+                            "templated": true
+                          }
+                        ],
                         "self": {
                           "href": "/performance-agreements/{contractId}/annual-target",
                           "templated": true
@@ -1900,16 +1851,36 @@
                   "$ref": "#/components/schemas/request_annual-target"
                 },
                 "x-evidence-link-templates": {
-                  "confirmations:confirmation.achievement": {
-                    "href": "/performance-agreements/{contractId}/annual-target/achievements",
-                    "method": "GET",
-                    "templated": true
-                  },
-                  "next:confirmation.annual-target": {
+                  "curies": [
+                    {
+                      "href": "https://evidence.local/rels/{rel}",
+                      "name": "ev",
+                      "templated": true
+                    }
+                  ],
+                  "ev:confirm-annual-target": {
                     "href": "/performance-agreements/{contractId}/annual-target/confirmation",
-                    "method": "POST",
                     "templated": true
                   },
+                  "ev:confirmations": [
+                    {
+                      "href": "/performance-agreements/{contractId}/annual-target/achievements",
+                      "name": "confirmation.achievement",
+                      "templated": true
+                    }
+                  ],
+                  "ev:result": [
+                    {
+                      "href": "/performance-agreements/{contractId}/confirmations/achievements/{achievementId}",
+                      "name": "confirmation.achievement",
+                      "templated": true
+                    },
+                    {
+                      "href": "/performance-agreements/{contractId}/confirmations/annual-targets/{annualTargetId}",
+                      "name": "confirmation.annual-target",
+                      "templated": true
+                    }
+                  ],
                   "self": {
                     "href": "/performance-agreements/{contractId}/annual-target",
                     "templated": true
@@ -1928,7 +1899,8 @@
           "flow:queries"
         ],
         "x-evidence-allowed-party-roles": [
-          "role.goal-owner"
+          "role.goal-owner",
+          "role.reviewer"
         ],
         "x-evidence-context": "context.performance-contract",
         "x-evidence-contract": "contract.performance-agreement",
@@ -2014,16 +1986,24 @@
                     "summary": "credit-quarter-and-year#annual",
                     "value": {
                       "_links": {
-                        "confirmations:confirmation.achievement": {
-                          "href": "/performance-agreements/{contractId}/annual-target/achievements",
-                          "method": "GET",
-                          "templated": true
-                        },
-                        "next:confirmation.annual-target": {
+                        "curies": [
+                          {
+                            "href": "https://evidence.local/rels/{rel}",
+                            "name": "ev",
+                            "templated": true
+                          }
+                        ],
+                        "ev:confirm-annual-target": {
                           "href": "/performance-agreements/{contractId}/annual-target/confirmation",
-                          "method": "POST",
                           "templated": true
                         },
+                        "ev:confirmations": [
+                          {
+                            "href": "/performance-agreements/{contractId}/annual-target/achievements",
+                            "name": "confirmation.achievement",
+                            "templated": true
+                          }
+                        ],
                         "self": {
                           "href": "/performance-agreements/{contractId}/annual-target",
                           "templated": true
@@ -2040,16 +2020,24 @@
                   "$ref": "#/components/schemas/request_annual-target"
                 },
                 "x-evidence-link-templates": {
-                  "confirmations:confirmation.achievement": {
-                    "href": "/performance-agreements/{contractId}/annual-target/achievements",
-                    "method": "GET",
-                    "templated": true
-                  },
-                  "next:confirmation.annual-target": {
+                  "curies": [
+                    {
+                      "href": "https://evidence.local/rels/{rel}",
+                      "name": "ev",
+                      "templated": true
+                    }
+                  ],
+                  "ev:confirm-annual-target": {
                     "href": "/performance-agreements/{contractId}/annual-target/confirmation",
-                    "method": "POST",
                     "templated": true
                   },
+                  "ev:confirmations": [
+                    {
+                      "href": "/performance-agreements/{contractId}/annual-target/achievements",
+                      "name": "confirmation.achievement",
+                      "templated": true
+                    }
+                  ],
                   "self": {
                     "href": "/performance-agreements/{contractId}/annual-target",
                     "templated": true
@@ -2131,9 +2119,16 @@
                     "summary": "credit-quarter-and-year#achieved",
                     "value": {
                       "_embedded": {
-                        "achievements": [
+                        "ev:achievements": [
                           {
                             "_links": {
+                              "curies": [
+                                {
+                                  "href": "https://evidence.local/rels/{rel}",
+                                  "name": "ev",
+                                  "templated": true
+                                }
+                              ],
                               "self": {
                                 "href": "/performance-agreements/{contractId}/confirmations/achievements/{achievementId}",
                                 "templated": true
@@ -2152,9 +2147,15 @@
                         ]
                       },
                       "_links": {
-                        "next:request.quarter-review": {
+                        "curies": [
+                          {
+                            "href": "https://evidence.local/rels/{rel}",
+                            "name": "ev",
+                            "templated": true
+                          }
+                        ],
+                        "ev:request-quarter-review": {
                           "href": "/performance-agreements/{contractId}/quarter-reviews",
-                          "method": "POST",
                           "templated": true
                         },
                         "self": {
@@ -2170,9 +2171,15 @@
                   "$ref": "#/components/schemas/confirmation_achievementCollection"
                 },
                 "x-evidence-link-templates": {
-                  "next:request.quarter-review": {
+                  "curies": [
+                    {
+                      "href": "https://evidence.local/rels/{rel}",
+                      "name": "ev",
+                      "templated": true
+                    }
+                  ],
+                  "ev:request-quarter-review": {
                     "href": "/performance-agreements/{contractId}/quarter-reviews",
-                    "method": "POST",
                     "templated": true
                   },
                   "self": {
@@ -2193,6 +2200,7 @@
           "flow:queries"
         ],
         "x-evidence-allowed-party-roles": [
+          "role.goal-owner",
           "role.reviewer"
         ],
         "x-evidence-context": "context.performance-contract",
@@ -2269,16 +2277,24 @@
                     "summary": "credit-quarter-and-year#annual-confirmed",
                     "value": {
                       "_links": {
-                        "next:confirmation.achievement": {
+                        "curies": [
+                          {
+                            "href": "https://evidence.local/rels/{rel}",
+                            "name": "ev",
+                            "templated": true
+                          }
+                        ],
+                        "ev:confirm-achievement": {
                           "href": "/performance-agreements/{contractId}/confirmations/achievements",
-                          "method": "POST",
                           "templated": true
                         },
-                        "request:request.annual-target": {
-                          "href": "/performance-agreements/{contractId}/annual-target",
-                          "method": "GET",
-                          "templated": true
-                        },
+                        "ev:request": [
+                          {
+                            "href": "/performance-agreements/{contractId}/annual-target",
+                            "name": "request.annual-target",
+                            "templated": true
+                          }
+                        ],
                         "self": {
                           "href": "/performance-agreements/{contractId}/confirmations/annual-targets/{annualTargetId}",
                           "templated": true
@@ -2294,16 +2310,24 @@
                   "$ref": "#/components/schemas/confirmation_annual-target"
                 },
                 "x-evidence-link-templates": {
-                  "next:confirmation.achievement": {
+                  "curies": [
+                    {
+                      "href": "https://evidence.local/rels/{rel}",
+                      "name": "ev",
+                      "templated": true
+                    }
+                  ],
+                  "ev:confirm-achievement": {
                     "href": "/performance-agreements/{contractId}/confirmations/achievements",
-                    "method": "POST",
                     "templated": true
                   },
-                  "request:request.annual-target": {
-                    "href": "/performance-agreements/{contractId}/annual-target",
-                    "method": "GET",
-                    "templated": true
-                  },
+                  "ev:request": [
+                    {
+                      "href": "/performance-agreements/{contractId}/annual-target",
+                      "name": "request.annual-target",
+                      "templated": true
+                    }
+                  ],
                   "self": {
                     "href": "/performance-agreements/{contractId}/confirmations/annual-targets/{annualTargetId}",
                     "templated": true
@@ -2438,19 +2462,27 @@
                     "summary": "credit-quarter-and-year#achieved",
                     "value": {
                       "_links": {
-                        "next:request.quarter-review": {
+                        "curies": [
+                          {
+                            "href": "https://evidence.local/rels/{rel}",
+                            "name": "ev",
+                            "templated": true
+                          }
+                        ],
+                        "ev:request": [
+                          {
+                            "href": "/performance-agreements/{contractId}/annual-target",
+                            "name": "request.annual-target",
+                            "templated": true
+                          },
+                          {
+                            "href": "/performance-agreements/{contractId}/quarterly-targets/{targetId}",
+                            "name": "request.quarterly-target",
+                            "templated": true
+                          }
+                        ],
+                        "ev:request-quarter-review": {
                           "href": "/performance-agreements/{contractId}/quarter-reviews",
-                          "method": "POST",
-                          "templated": true
-                        },
-                        "request:request.annual-target": {
-                          "href": "/performance-agreements/{contractId}/annual-target",
-                          "method": "GET",
-                          "templated": true
-                        },
-                        "request:request.quarterly-target": {
-                          "href": "/performance-agreements/{contractId}/quarterly-targets/{targetId}",
-                          "method": "GET",
                           "templated": true
                         },
                         "self": {
@@ -2474,19 +2506,27 @@
                   "$ref": "#/components/schemas/confirmation_achievement"
                 },
                 "x-evidence-link-templates": {
-                  "next:request.quarter-review": {
+                  "curies": [
+                    {
+                      "href": "https://evidence.local/rels/{rel}",
+                      "name": "ev",
+                      "templated": true
+                    }
+                  ],
+                  "ev:request": [
+                    {
+                      "href": "/performance-agreements/{contractId}/annual-target",
+                      "name": "request.annual-target",
+                      "templated": true
+                    },
+                    {
+                      "href": "/performance-agreements/{contractId}/quarterly-targets/{targetId}",
+                      "name": "request.quarterly-target",
+                      "templated": true
+                    }
+                  ],
+                  "ev:request-quarter-review": {
                     "href": "/performance-agreements/{contractId}/quarter-reviews",
-                    "method": "POST",
-                    "templated": true
-                  },
-                  "request:request.annual-target": {
-                    "href": "/performance-agreements/{contractId}/annual-target",
-                    "method": "GET",
-                    "templated": true
-                  },
-                  "request:request.quarterly-target": {
-                    "href": "/performance-agreements/{contractId}/quarterly-targets/{targetId}",
-                    "method": "GET",
                     "templated": true
                   },
                   "self": {
@@ -2586,19 +2626,27 @@
                     "summary": "credit-quarter-and-year#achieved",
                     "value": {
                       "_links": {
-                        "next:request.quarter-review": {
+                        "curies": [
+                          {
+                            "href": "https://evidence.local/rels/{rel}",
+                            "name": "ev",
+                            "templated": true
+                          }
+                        ],
+                        "ev:request": [
+                          {
+                            "href": "/performance-agreements/{contractId}/annual-target",
+                            "name": "request.annual-target",
+                            "templated": true
+                          },
+                          {
+                            "href": "/performance-agreements/{contractId}/quarterly-targets/{targetId}",
+                            "name": "request.quarterly-target",
+                            "templated": true
+                          }
+                        ],
+                        "ev:request-quarter-review": {
                           "href": "/performance-agreements/{contractId}/quarter-reviews",
-                          "method": "POST",
-                          "templated": true
-                        },
-                        "request:request.annual-target": {
-                          "href": "/performance-agreements/{contractId}/annual-target",
-                          "method": "GET",
-                          "templated": true
-                        },
-                        "request:request.quarterly-target": {
-                          "href": "/performance-agreements/{contractId}/quarterly-targets/{targetId}",
-                          "method": "GET",
                           "templated": true
                         },
                         "self": {
@@ -2622,19 +2670,27 @@
                   "$ref": "#/components/schemas/confirmation_achievement"
                 },
                 "x-evidence-link-templates": {
-                  "next:request.quarter-review": {
+                  "curies": [
+                    {
+                      "href": "https://evidence.local/rels/{rel}",
+                      "name": "ev",
+                      "templated": true
+                    }
+                  ],
+                  "ev:request": [
+                    {
+                      "href": "/performance-agreements/{contractId}/annual-target",
+                      "name": "request.annual-target",
+                      "templated": true
+                    },
+                    {
+                      "href": "/performance-agreements/{contractId}/quarterly-targets/{targetId}",
+                      "name": "request.quarterly-target",
+                      "templated": true
+                    }
+                  ],
+                  "ev:request-quarter-review": {
                     "href": "/performance-agreements/{contractId}/quarter-reviews",
-                    "method": "POST",
-                    "templated": true
-                  },
-                  "request:request.annual-target": {
-                    "href": "/performance-agreements/{contractId}/annual-target",
-                    "method": "GET",
-                    "templated": true
-                  },
-                  "request:request.quarterly-target": {
-                    "href": "/performance-agreements/{contractId}/quarterly-targets/{targetId}",
-                    "method": "GET",
                     "templated": true
                   },
                   "self": {
@@ -2655,6 +2711,7 @@
           "flow:queries"
         ],
         "x-evidence-allowed-party-roles": [
+          "role.goal-owner",
           "role.reviewer"
         ],
         "x-evidence-context": "context.performance-contract",
@@ -2709,16 +2766,24 @@
                     "summary": "credit-quarter-and-year#annual-confirmed",
                     "value": {
                       "_links": {
-                        "next:confirmation.achievement": {
+                        "curies": [
+                          {
+                            "href": "https://evidence.local/rels/{rel}",
+                            "name": "ev",
+                            "templated": true
+                          }
+                        ],
+                        "ev:confirm-achievement": {
                           "href": "/performance-agreements/{contractId}/confirmations/achievements",
-                          "method": "POST",
                           "templated": true
                         },
-                        "request:request.annual-target": {
-                          "href": "/performance-agreements/{contractId}/annual-target",
-                          "method": "GET",
-                          "templated": true
-                        },
+                        "ev:request": [
+                          {
+                            "href": "/performance-agreements/{contractId}/annual-target",
+                            "name": "request.annual-target",
+                            "templated": true
+                          }
+                        ],
                         "self": {
                           "href": "/performance-agreements/{contractId}/confirmations/annual-targets/{annualTargetId}",
                           "templated": true
@@ -2734,16 +2799,24 @@
                   "$ref": "#/components/schemas/confirmation_annual-target"
                 },
                 "x-evidence-link-templates": {
-                  "next:confirmation.achievement": {
+                  "curies": [
+                    {
+                      "href": "https://evidence.local/rels/{rel}",
+                      "name": "ev",
+                      "templated": true
+                    }
+                  ],
+                  "ev:confirm-achievement": {
                     "href": "/performance-agreements/{contractId}/confirmations/achievements",
-                    "method": "POST",
                     "templated": true
                   },
-                  "request:request.annual-target": {
-                    "href": "/performance-agreements/{contractId}/annual-target",
-                    "method": "GET",
-                    "templated": true
-                  },
+                  "ev:request": [
+                    {
+                      "href": "/performance-agreements/{contractId}/annual-target",
+                      "name": "request.annual-target",
+                      "templated": true
+                    }
+                  ],
                   "self": {
                     "href": "/performance-agreements/{contractId}/confirmations/annual-targets/{annualTargetId}",
                     "templated": true
@@ -2762,6 +2835,7 @@
           "flow:queries"
         ],
         "x-evidence-allowed-party-roles": [
+          "role.goal-owner",
           "role.reviewer"
         ],
         "x-evidence-context": "context.performance-contract",
@@ -2813,11 +2887,20 @@
                     "summary": "credit-quarter-and-year#lock",
                     "value": {
                       "_links": {
-                        "request:request.quarterly-target": {
-                          "href": "/performance-agreements/{contractId}/quarterly-targets/{targetId}",
-                          "method": "GET",
-                          "templated": true
-                        },
+                        "curies": [
+                          {
+                            "href": "https://evidence.local/rels/{rel}",
+                            "name": "ev",
+                            "templated": true
+                          }
+                        ],
+                        "ev:request": [
+                          {
+                            "href": "/performance-agreements/{contractId}/quarterly-targets/{targetId}",
+                            "name": "request.quarterly-target",
+                            "templated": true
+                          }
+                        ],
                         "self": {
                           "href": "/performance-agreements/{contractId}/confirmations/quarter-locks/{quarterLockId}",
                           "templated": true
@@ -2833,11 +2916,20 @@
                   "$ref": "#/components/schemas/confirmation_quarter-lock"
                 },
                 "x-evidence-link-templates": {
-                  "request:request.quarterly-target": {
-                    "href": "/performance-agreements/{contractId}/quarterly-targets/{targetId}",
-                    "method": "GET",
-                    "templated": true
-                  },
+                  "curies": [
+                    {
+                      "href": "https://evidence.local/rels/{rel}",
+                      "name": "ev",
+                      "templated": true
+                    }
+                  ],
+                  "ev:request": [
+                    {
+                      "href": "/performance-agreements/{contractId}/quarterly-targets/{targetId}",
+                      "name": "request.quarterly-target",
+                      "templated": true
+                    }
+                  ],
                   "self": {
                     "href": "/performance-agreements/{contractId}/confirmations/quarter-locks/{quarterLockId}",
                     "templated": true
@@ -2856,6 +2948,7 @@
           "flow:queries"
         ],
         "x-evidence-allowed-party-roles": [
+          "role.goal-owner",
           "role.reviewer"
         ],
         "x-evidence-context": "context.performance-contract",
@@ -2907,16 +3000,24 @@
                     "summary": "credit-quarter-and-year#reviewed",
                     "value": {
                       "_links": {
-                        "next:confirmation.quarter-lock": {
+                        "curies": [
+                          {
+                            "href": "https://evidence.local/rels/{rel}",
+                            "name": "ev",
+                            "templated": true
+                          }
+                        ],
+                        "ev:confirm-quarter-lock": {
                           "href": "/performance-agreements/{contractId}/quarterly-targets/{targetId}/confirmation/quarter-lock",
-                          "method": "POST",
                           "templated": true
                         },
-                        "request:request.quarter-review": {
-                          "href": "/performance-agreements/{contractId}/quarter-reviews/{reviewId}",
-                          "method": "GET",
-                          "templated": true
-                        },
+                        "ev:request": [
+                          {
+                            "href": "/performance-agreements/{contractId}/quarter-reviews/{reviewId}",
+                            "name": "request.quarter-review",
+                            "templated": true
+                          }
+                        ],
                         "self": {
                           "href": "/performance-agreements/{contractId}/confirmations/quarter-reviews/{quarterReviewId}",
                           "templated": true
@@ -2932,16 +3033,24 @@
                   "$ref": "#/components/schemas/confirmation_quarter-review"
                 },
                 "x-evidence-link-templates": {
-                  "next:confirmation.quarter-lock": {
+                  "curies": [
+                    {
+                      "href": "https://evidence.local/rels/{rel}",
+                      "name": "ev",
+                      "templated": true
+                    }
+                  ],
+                  "ev:confirm-quarter-lock": {
                     "href": "/performance-agreements/{contractId}/quarterly-targets/{targetId}/confirmation/quarter-lock",
-                    "method": "POST",
                     "templated": true
                   },
-                  "request:request.quarter-review": {
-                    "href": "/performance-agreements/{contractId}/quarter-reviews/{reviewId}",
-                    "method": "GET",
-                    "templated": true
-                  },
+                  "ev:request": [
+                    {
+                      "href": "/performance-agreements/{contractId}/quarter-reviews/{reviewId}",
+                      "name": "request.quarter-review",
+                      "templated": true
+                    }
+                  ],
                   "self": {
                     "href": "/performance-agreements/{contractId}/confirmations/quarter-reviews/{quarterReviewId}",
                     "templated": true
@@ -2960,7 +3069,8 @@
           "flow:queries"
         ],
         "x-evidence-allowed-party-roles": [
-          "role.goal-owner"
+          "role.goal-owner",
+          "role.reviewer"
         ],
         "x-evidence-context": "context.performance-contract",
         "x-evidence-contract": "contract.performance-agreement",
@@ -3011,16 +3121,24 @@
                     "summary": "credit-quarter-and-year#quarter-confirmed",
                     "value": {
                       "_links": {
-                        "next:confirmation.achievement": {
+                        "curies": [
+                          {
+                            "href": "https://evidence.local/rels/{rel}",
+                            "name": "ev",
+                            "templated": true
+                          }
+                        ],
+                        "ev:confirm-achievement": {
                           "href": "/performance-agreements/{contractId}/confirmations/achievements",
-                          "method": "POST",
                           "templated": true
                         },
-                        "request:request.quarterly-target": {
-                          "href": "/performance-agreements/{contractId}/quarterly-targets/{targetId}",
-                          "method": "GET",
-                          "templated": true
-                        },
+                        "ev:request": [
+                          {
+                            "href": "/performance-agreements/{contractId}/quarterly-targets/{targetId}",
+                            "name": "request.quarterly-target",
+                            "templated": true
+                          }
+                        ],
                         "self": {
                           "href": "/performance-agreements/{contractId}/confirmations/quarterly-targets/{quarterlyTargetId}",
                           "templated": true
@@ -3036,16 +3154,24 @@
                   "$ref": "#/components/schemas/confirmation_quarterly-target"
                 },
                 "x-evidence-link-templates": {
-                  "next:confirmation.achievement": {
+                  "curies": [
+                    {
+                      "href": "https://evidence.local/rels/{rel}",
+                      "name": "ev",
+                      "templated": true
+                    }
+                  ],
+                  "ev:confirm-achievement": {
                     "href": "/performance-agreements/{contractId}/confirmations/achievements",
-                    "method": "POST",
                     "templated": true
                   },
-                  "request:request.quarterly-target": {
-                    "href": "/performance-agreements/{contractId}/quarterly-targets/{targetId}",
-                    "method": "GET",
-                    "templated": true
-                  },
+                  "ev:request": [
+                    {
+                      "href": "/performance-agreements/{contractId}/quarterly-targets/{targetId}",
+                      "name": "request.quarterly-target",
+                      "templated": true
+                    }
+                  ],
                   "self": {
                     "href": "/performance-agreements/{contractId}/confirmations/quarterly-targets/{quarterlyTargetId}",
                     "templated": true
@@ -3064,6 +3190,7 @@
           "flow:queries"
         ],
         "x-evidence-allowed-party-roles": [
+          "role.goal-owner",
           "role.reviewer"
         ],
         "x-evidence-context": "context.performance-contract",
@@ -3107,9 +3234,16 @@
                     "summary": "credit-quarter-and-year#review",
                     "value": {
                       "_embedded": {
-                        "quarter-reviews": [
+                        "ev:quarter-reviews": [
                           {
                             "_links": {
+                              "curies": [
+                                {
+                                  "href": "https://evidence.local/rels/{rel}",
+                                  "name": "ev",
+                                  "templated": true
+                                }
+                              ],
                               "self": {
                                 "href": "/performance-agreements/{contractId}/quarter-reviews/{reviewId}",
                                 "templated": true
@@ -3124,9 +3258,15 @@
                         ]
                       },
                       "_links": {
-                        "next:confirmation.quarter-review": {
+                        "curies": [
+                          {
+                            "href": "https://evidence.local/rels/{rel}",
+                            "name": "ev",
+                            "templated": true
+                          }
+                        ],
+                        "ev:confirm-quarter-review": {
                           "href": "/performance-agreements/{contractId}/quarter-reviews/{reviewId}/confirmation",
-                          "method": "POST",
                           "templated": true
                         },
                         "self": {
@@ -3142,9 +3282,15 @@
                   "$ref": "#/components/schemas/request_quarter-reviewCollection"
                 },
                 "x-evidence-link-templates": {
-                  "next:confirmation.quarter-review": {
+                  "curies": [
+                    {
+                      "href": "https://evidence.local/rels/{rel}",
+                      "name": "ev",
+                      "templated": true
+                    }
+                  ],
+                  "ev:confirm-quarter-review": {
                     "href": "/performance-agreements/{contractId}/quarter-reviews/{reviewId}/confirmation",
-                    "method": "POST",
                     "templated": true
                   },
                   "self": {
@@ -3165,6 +3311,7 @@
           "flow:queries"
         ],
         "x-evidence-allowed-party-roles": [
+          "role.goal-owner",
           "role.reviewer"
         ],
         "x-evidence-context": "context.performance-contract",
@@ -3248,9 +3395,15 @@
                     "summary": "credit-quarter-and-year#review",
                     "value": {
                       "_links": {
-                        "next:confirmation.quarter-review": {
+                        "curies": [
+                          {
+                            "href": "https://evidence.local/rels/{rel}",
+                            "name": "ev",
+                            "templated": true
+                          }
+                        ],
+                        "ev:confirm-quarter-review": {
                           "href": "/performance-agreements/{contractId}/quarter-reviews/{reviewId}/confirmation",
-                          "method": "POST",
                           "templated": true
                         },
                         "self": {
@@ -3270,9 +3423,15 @@
                   "$ref": "#/components/schemas/request_quarter-review"
                 },
                 "x-evidence-link-templates": {
-                  "next:confirmation.quarter-review": {
+                  "curies": [
+                    {
+                      "href": "https://evidence.local/rels/{rel}",
+                      "name": "ev",
+                      "templated": true
+                    }
+                  ],
+                  "ev:confirm-quarter-review": {
                     "href": "/performance-agreements/{contractId}/quarter-reviews/{reviewId}/confirmation",
-                    "method": "POST",
                     "templated": true
                   },
                   "self": {
@@ -3364,11 +3523,29 @@
                     "summary": "credit-quarter-and-year#review",
                     "value": {
                       "_links": {
-                        "next:confirmation.quarter-review": {
+                        "curies": [
+                          {
+                            "href": "https://evidence.local/rels/{rel}",
+                            "name": "ev",
+                            "templated": true
+                          }
+                        ],
+                        "ev:confirm-quarter-review": {
                           "href": "/performance-agreements/{contractId}/quarter-reviews/{reviewId}/confirmation",
-                          "method": "POST",
                           "templated": true
                         },
+                        "ev:result": [
+                          {
+                            "href": "/performance-agreements/{contractId}/confirmations/quarter-locks/{quarterLockId}",
+                            "name": "confirmation.quarter-lock",
+                            "templated": true
+                          },
+                          {
+                            "href": "/performance-agreements/{contractId}/confirmations/quarter-reviews/{quarterReviewId}",
+                            "name": "confirmation.quarter-review",
+                            "templated": true
+                          }
+                        ],
                         "self": {
                           "href": "/performance-agreements/{contractId}/quarter-reviews/{reviewId}",
                           "templated": true
@@ -3386,11 +3563,29 @@
                   "$ref": "#/components/schemas/request_quarter-review"
                 },
                 "x-evidence-link-templates": {
-                  "next:confirmation.quarter-review": {
+                  "curies": [
+                    {
+                      "href": "https://evidence.local/rels/{rel}",
+                      "name": "ev",
+                      "templated": true
+                    }
+                  ],
+                  "ev:confirm-quarter-review": {
                     "href": "/performance-agreements/{contractId}/quarter-reviews/{reviewId}/confirmation",
-                    "method": "POST",
                     "templated": true
                   },
+                  "ev:result": [
+                    {
+                      "href": "/performance-agreements/{contractId}/confirmations/quarter-locks/{quarterLockId}",
+                      "name": "confirmation.quarter-lock",
+                      "templated": true
+                    },
+                    {
+                      "href": "/performance-agreements/{contractId}/confirmations/quarter-reviews/{quarterReviewId}",
+                      "name": "confirmation.quarter-review",
+                      "templated": true
+                    }
+                  ],
                   "self": {
                     "href": "/performance-agreements/{contractId}/quarter-reviews/{reviewId}",
                     "templated": true
@@ -3409,6 +3604,7 @@
           "flow:queries"
         ],
         "x-evidence-allowed-party-roles": [
+          "role.goal-owner",
           "role.reviewer"
         ],
         "x-evidence-context": "context.performance-contract",
@@ -3488,16 +3684,24 @@
                     "summary": "credit-quarter-and-year#reviewed",
                     "value": {
                       "_links": {
-                        "next:confirmation.quarter-lock": {
+                        "curies": [
+                          {
+                            "href": "https://evidence.local/rels/{rel}",
+                            "name": "ev",
+                            "templated": true
+                          }
+                        ],
+                        "ev:confirm-quarter-lock": {
                           "href": "/performance-agreements/{contractId}/quarterly-targets/{targetId}/confirmation/quarter-lock",
-                          "method": "POST",
                           "templated": true
                         },
-                        "request:request.quarter-review": {
-                          "href": "/performance-agreements/{contractId}/quarter-reviews/{reviewId}",
-                          "method": "GET",
-                          "templated": true
-                        },
+                        "ev:request": [
+                          {
+                            "href": "/performance-agreements/{contractId}/quarter-reviews/{reviewId}",
+                            "name": "request.quarter-review",
+                            "templated": true
+                          }
+                        ],
                         "self": {
                           "href": "/performance-agreements/{contractId}/confirmations/quarter-reviews/{quarterReviewId}",
                           "templated": true
@@ -3513,16 +3717,24 @@
                   "$ref": "#/components/schemas/confirmation_quarter-review"
                 },
                 "x-evidence-link-templates": {
-                  "next:confirmation.quarter-lock": {
+                  "curies": [
+                    {
+                      "href": "https://evidence.local/rels/{rel}",
+                      "name": "ev",
+                      "templated": true
+                    }
+                  ],
+                  "ev:confirm-quarter-lock": {
                     "href": "/performance-agreements/{contractId}/quarterly-targets/{targetId}/confirmation/quarter-lock",
-                    "method": "POST",
                     "templated": true
                   },
-                  "request:request.quarter-review": {
-                    "href": "/performance-agreements/{contractId}/quarter-reviews/{reviewId}",
-                    "method": "GET",
-                    "templated": true
-                  },
+                  "ev:request": [
+                    {
+                      "href": "/performance-agreements/{contractId}/quarter-reviews/{reviewId}",
+                      "name": "request.quarter-review",
+                      "templated": true
+                    }
+                  ],
                   "self": {
                     "href": "/performance-agreements/{contractId}/confirmations/quarter-reviews/{quarterReviewId}",
                     "templated": true
@@ -3605,9 +3817,16 @@
                     "summary": "credit-quarter-and-year#quarter",
                     "value": {
                       "_embedded": {
-                        "quarterly-targets": [
+                        "ev:quarterly-targets": [
                           {
                             "_links": {
+                              "curies": [
+                                {
+                                  "href": "https://evidence.local/rels/{rel}",
+                                  "name": "ev",
+                                  "templated": true
+                                }
+                              ],
                               "self": {
                                 "href": "/performance-agreements/{contractId}/quarterly-targets/{targetId}",
                                 "templated": true
@@ -3622,19 +3841,23 @@
                         ]
                       },
                       "_links": {
-                        "next:confirmation.quarter-lock": {
+                        "curies": [
+                          {
+                            "href": "https://evidence.local/rels/{rel}",
+                            "name": "ev",
+                            "templated": true
+                          }
+                        ],
+                        "ev:confirm-quarter-lock": {
                           "href": "/performance-agreements/{contractId}/quarterly-targets/{targetId}/confirmation/quarter-lock",
-                          "method": "POST",
                           "templated": true
                         },
-                        "next:confirmation.quarterly-target": {
+                        "ev:confirm-quarterly-target": {
                           "href": "/performance-agreements/{contractId}/quarterly-targets/{targetId}/confirmation/quarterly-target",
-                          "method": "POST",
                           "templated": true
                         },
-                        "next:request.quarter-review": {
+                        "ev:request-quarter-review": {
                           "href": "/performance-agreements/{contractId}/quarter-reviews",
-                          "method": "POST",
                           "templated": true
                         },
                         "self": {
@@ -3650,19 +3873,23 @@
                   "$ref": "#/components/schemas/request_quarterly-targetCollection"
                 },
                 "x-evidence-link-templates": {
-                  "next:confirmation.quarter-lock": {
+                  "curies": [
+                    {
+                      "href": "https://evidence.local/rels/{rel}",
+                      "name": "ev",
+                      "templated": true
+                    }
+                  ],
+                  "ev:confirm-quarter-lock": {
                     "href": "/performance-agreements/{contractId}/quarterly-targets/{targetId}/confirmation/quarter-lock",
-                    "method": "POST",
                     "templated": true
                   },
-                  "next:confirmation.quarterly-target": {
+                  "ev:confirm-quarterly-target": {
                     "href": "/performance-agreements/{contractId}/quarterly-targets/{targetId}/confirmation/quarterly-target",
-                    "method": "POST",
                     "templated": true
                   },
-                  "next:request.quarter-review": {
+                  "ev:request-quarter-review": {
                     "href": "/performance-agreements/{contractId}/quarter-reviews",
-                    "method": "POST",
                     "templated": true
                   },
                   "self": {
@@ -3683,7 +3910,8 @@
           "flow:queries"
         ],
         "x-evidence-allowed-party-roles": [
-          "role.goal-owner"
+          "role.goal-owner",
+          "role.reviewer"
         ],
         "x-evidence-context": "context.performance-contract",
         "x-evidence-contract": "contract.performance-agreement",
@@ -3786,24 +4014,30 @@
                     "summary": "credit-quarter-and-year#quarter",
                     "value": {
                       "_links": {
-                        "confirmations:confirmation.achievement": {
-                          "href": "/performance-agreements/{contractId}/quarterly-targets/{targetId}/achievements",
-                          "method": "GET",
-                          "templated": true
-                        },
-                        "next:confirmation.quarter-lock": {
+                        "curies": [
+                          {
+                            "href": "https://evidence.local/rels/{rel}",
+                            "name": "ev",
+                            "templated": true
+                          }
+                        ],
+                        "ev:confirm-quarter-lock": {
                           "href": "/performance-agreements/{contractId}/quarterly-targets/{targetId}/confirmation/quarter-lock",
-                          "method": "POST",
                           "templated": true
                         },
-                        "next:confirmation.quarterly-target": {
+                        "ev:confirm-quarterly-target": {
                           "href": "/performance-agreements/{contractId}/quarterly-targets/{targetId}/confirmation/quarterly-target",
-                          "method": "POST",
                           "templated": true
                         },
-                        "next:request.quarter-review": {
+                        "ev:confirmations": [
+                          {
+                            "href": "/performance-agreements/{contractId}/quarterly-targets/{targetId}/achievements",
+                            "name": "confirmation.achievement",
+                            "templated": true
+                          }
+                        ],
+                        "ev:request-quarter-review": {
                           "href": "/performance-agreements/{contractId}/quarter-reviews",
-                          "method": "POST",
                           "templated": true
                         },
                         "self": {
@@ -3823,24 +4057,30 @@
                   "$ref": "#/components/schemas/request_quarterly-target"
                 },
                 "x-evidence-link-templates": {
-                  "confirmations:confirmation.achievement": {
-                    "href": "/performance-agreements/{contractId}/quarterly-targets/{targetId}/achievements",
-                    "method": "GET",
-                    "templated": true
-                  },
-                  "next:confirmation.quarter-lock": {
+                  "curies": [
+                    {
+                      "href": "https://evidence.local/rels/{rel}",
+                      "name": "ev",
+                      "templated": true
+                    }
+                  ],
+                  "ev:confirm-quarter-lock": {
                     "href": "/performance-agreements/{contractId}/quarterly-targets/{targetId}/confirmation/quarter-lock",
-                    "method": "POST",
                     "templated": true
                   },
-                  "next:confirmation.quarterly-target": {
+                  "ev:confirm-quarterly-target": {
                     "href": "/performance-agreements/{contractId}/quarterly-targets/{targetId}/confirmation/quarterly-target",
-                    "method": "POST",
                     "templated": true
                   },
-                  "next:request.quarter-review": {
+                  "ev:confirmations": [
+                    {
+                      "href": "/performance-agreements/{contractId}/quarterly-targets/{targetId}/achievements",
+                      "name": "confirmation.achievement",
+                      "templated": true
+                    }
+                  ],
+                  "ev:request-quarter-review": {
                     "href": "/performance-agreements/{contractId}/quarter-reviews",
-                    "method": "POST",
                     "templated": true
                   },
                   "self": {
@@ -3932,26 +4172,49 @@
                     "summary": "credit-quarter-and-year#quarter",
                     "value": {
                       "_links": {
-                        "confirmations:confirmation.achievement": {
-                          "href": "/performance-agreements/{contractId}/quarterly-targets/{targetId}/achievements",
-                          "method": "GET",
-                          "templated": true
-                        },
-                        "next:confirmation.quarter-lock": {
+                        "curies": [
+                          {
+                            "href": "https://evidence.local/rels/{rel}",
+                            "name": "ev",
+                            "templated": true
+                          }
+                        ],
+                        "ev:confirm-quarter-lock": {
                           "href": "/performance-agreements/{contractId}/quarterly-targets/{targetId}/confirmation/quarter-lock",
-                          "method": "POST",
                           "templated": true
                         },
-                        "next:confirmation.quarterly-target": {
+                        "ev:confirm-quarterly-target": {
                           "href": "/performance-agreements/{contractId}/quarterly-targets/{targetId}/confirmation/quarterly-target",
-                          "method": "POST",
                           "templated": true
                         },
-                        "next:request.quarter-review": {
+                        "ev:confirmations": [
+                          {
+                            "href": "/performance-agreements/{contractId}/quarterly-targets/{targetId}/achievements",
+                            "name": "confirmation.achievement",
+                            "templated": true
+                          }
+                        ],
+                        "ev:request-quarter-review": {
                           "href": "/performance-agreements/{contractId}/quarter-reviews",
-                          "method": "POST",
                           "templated": true
                         },
+                        "ev:result": [
+                          {
+                            "href": "/performance-agreements/{contractId}/confirmations/achievements/{achievementId}",
+                            "name": "confirmation.achievement",
+                            "templated": true
+                          },
+                          {
+                            "href": "/performance-agreements/{contractId}/confirmations/quarter-locks/{quarterLockId}",
+                            "name": "confirmation.quarter-lock",
+                            "templated": true
+                          },
+                          {
+                            "href": "/performance-agreements/{contractId}/confirmations/quarterly-targets/{quarterlyTargetId}",
+                            "name": "confirmation.quarterly-target",
+                            "templated": true
+                          }
+                        ],
                         "self": {
                           "href": "/performance-agreements/{contractId}/quarterly-targets/{targetId}",
                           "templated": true
@@ -3969,26 +4232,49 @@
                   "$ref": "#/components/schemas/request_quarterly-target"
                 },
                 "x-evidence-link-templates": {
-                  "confirmations:confirmation.achievement": {
-                    "href": "/performance-agreements/{contractId}/quarterly-targets/{targetId}/achievements",
-                    "method": "GET",
-                    "templated": true
-                  },
-                  "next:confirmation.quarter-lock": {
+                  "curies": [
+                    {
+                      "href": "https://evidence.local/rels/{rel}",
+                      "name": "ev",
+                      "templated": true
+                    }
+                  ],
+                  "ev:confirm-quarter-lock": {
                     "href": "/performance-agreements/{contractId}/quarterly-targets/{targetId}/confirmation/quarter-lock",
-                    "method": "POST",
                     "templated": true
                   },
-                  "next:confirmation.quarterly-target": {
+                  "ev:confirm-quarterly-target": {
                     "href": "/performance-agreements/{contractId}/quarterly-targets/{targetId}/confirmation/quarterly-target",
-                    "method": "POST",
                     "templated": true
                   },
-                  "next:request.quarter-review": {
+                  "ev:confirmations": [
+                    {
+                      "href": "/performance-agreements/{contractId}/quarterly-targets/{targetId}/achievements",
+                      "name": "confirmation.achievement",
+                      "templated": true
+                    }
+                  ],
+                  "ev:request-quarter-review": {
                     "href": "/performance-agreements/{contractId}/quarter-reviews",
-                    "method": "POST",
                     "templated": true
                   },
+                  "ev:result": [
+                    {
+                      "href": "/performance-agreements/{contractId}/confirmations/achievements/{achievementId}",
+                      "name": "confirmation.achievement",
+                      "templated": true
+                    },
+                    {
+                      "href": "/performance-agreements/{contractId}/confirmations/quarter-locks/{quarterLockId}",
+                      "name": "confirmation.quarter-lock",
+                      "templated": true
+                    },
+                    {
+                      "href": "/performance-agreements/{contractId}/confirmations/quarterly-targets/{quarterlyTargetId}",
+                      "name": "confirmation.quarterly-target",
+                      "templated": true
+                    }
+                  ],
                   "self": {
                     "href": "/performance-agreements/{contractId}/quarterly-targets/{targetId}",
                     "templated": true
@@ -4007,7 +4293,8 @@
           "flow:queries"
         ],
         "x-evidence-allowed-party-roles": [
-          "role.goal-owner"
+          "role.goal-owner",
+          "role.reviewer"
         ],
         "x-evidence-context": "context.performance-contract",
         "x-evidence-contract": "contract.performance-agreement",
@@ -4057,9 +4344,16 @@
                     "summary": "credit-quarter-and-year#achieved",
                     "value": {
                       "_embedded": {
-                        "achievements": [
+                        "ev:achievements": [
                           {
                             "_links": {
+                              "curies": [
+                                {
+                                  "href": "https://evidence.local/rels/{rel}",
+                                  "name": "ev",
+                                  "templated": true
+                                }
+                              ],
                               "self": {
                                 "href": "/performance-agreements/{contractId}/confirmations/achievements/{achievementId}",
                                 "templated": true
@@ -4078,9 +4372,15 @@
                         ]
                       },
                       "_links": {
-                        "next:request.quarter-review": {
+                        "curies": [
+                          {
+                            "href": "https://evidence.local/rels/{rel}",
+                            "name": "ev",
+                            "templated": true
+                          }
+                        ],
+                        "ev:request-quarter-review": {
                           "href": "/performance-agreements/{contractId}/quarter-reviews",
-                          "method": "POST",
                           "templated": true
                         },
                         "self": {
@@ -4096,9 +4396,15 @@
                   "$ref": "#/components/schemas/confirmation_achievementCollection"
                 },
                 "x-evidence-link-templates": {
-                  "next:request.quarter-review": {
+                  "curies": [
+                    {
+                      "href": "https://evidence.local/rels/{rel}",
+                      "name": "ev",
+                      "templated": true
+                    }
+                  ],
+                  "ev:request-quarter-review": {
                     "href": "/performance-agreements/{contractId}/quarter-reviews",
-                    "method": "POST",
                     "templated": true
                   },
                   "self": {
@@ -4119,6 +4425,7 @@
           "flow:queries"
         ],
         "x-evidence-allowed-party-roles": [
+          "role.goal-owner",
           "role.reviewer"
         ],
         "x-evidence-context": "context.performance-contract",
@@ -4209,11 +4516,20 @@
                     "summary": "credit-quarter-and-year#lock",
                     "value": {
                       "_links": {
-                        "request:request.quarterly-target": {
-                          "href": "/performance-agreements/{contractId}/quarterly-targets/{targetId}",
-                          "method": "GET",
-                          "templated": true
-                        },
+                        "curies": [
+                          {
+                            "href": "https://evidence.local/rels/{rel}",
+                            "name": "ev",
+                            "templated": true
+                          }
+                        ],
+                        "ev:request": [
+                          {
+                            "href": "/performance-agreements/{contractId}/quarterly-targets/{targetId}",
+                            "name": "request.quarterly-target",
+                            "templated": true
+                          }
+                        ],
                         "self": {
                           "href": "/performance-agreements/{contractId}/confirmations/quarter-locks/{quarterLockId}",
                           "templated": true
@@ -4229,11 +4545,20 @@
                   "$ref": "#/components/schemas/confirmation_quarter-lock"
                 },
                 "x-evidence-link-templates": {
-                  "request:request.quarterly-target": {
-                    "href": "/performance-agreements/{contractId}/quarterly-targets/{targetId}",
-                    "method": "GET",
-                    "templated": true
-                  },
+                  "curies": [
+                    {
+                      "href": "https://evidence.local/rels/{rel}",
+                      "name": "ev",
+                      "templated": true
+                    }
+                  ],
+                  "ev:request": [
+                    {
+                      "href": "/performance-agreements/{contractId}/quarterly-targets/{targetId}",
+                      "name": "request.quarterly-target",
+                      "templated": true
+                    }
+                  ],
                   "self": {
                     "href": "/performance-agreements/{contractId}/confirmations/quarter-locks/{quarterLockId}",
                     "templated": true
@@ -4371,16 +4696,24 @@
                     "summary": "credit-quarter-and-year#quarter-confirmed",
                     "value": {
                       "_links": {
-                        "next:confirmation.achievement": {
+                        "curies": [
+                          {
+                            "href": "https://evidence.local/rels/{rel}",
+                            "name": "ev",
+                            "templated": true
+                          }
+                        ],
+                        "ev:confirm-achievement": {
                           "href": "/performance-agreements/{contractId}/confirmations/achievements",
-                          "method": "POST",
                           "templated": true
                         },
-                        "request:request.quarterly-target": {
-                          "href": "/performance-agreements/{contractId}/quarterly-targets/{targetId}",
-                          "method": "GET",
-                          "templated": true
-                        },
+                        "ev:request": [
+                          {
+                            "href": "/performance-agreements/{contractId}/quarterly-targets/{targetId}",
+                            "name": "request.quarterly-target",
+                            "templated": true
+                          }
+                        ],
                         "self": {
                           "href": "/performance-agreements/{contractId}/confirmations/quarterly-targets/{quarterlyTargetId}",
                           "templated": true
@@ -4396,16 +4729,24 @@
                   "$ref": "#/components/schemas/confirmation_quarterly-target"
                 },
                 "x-evidence-link-templates": {
-                  "next:confirmation.achievement": {
+                  "curies": [
+                    {
+                      "href": "https://evidence.local/rels/{rel}",
+                      "name": "ev",
+                      "templated": true
+                    }
+                  ],
+                  "ev:confirm-achievement": {
                     "href": "/performance-agreements/{contractId}/confirmations/achievements",
-                    "method": "POST",
                     "templated": true
                   },
-                  "request:request.quarterly-target": {
-                    "href": "/performance-agreements/{contractId}/quarterly-targets/{targetId}",
-                    "method": "GET",
-                    "templated": true
-                  },
+                  "ev:request": [
+                    {
+                      "href": "/performance-agreements/{contractId}/quarterly-targets/{targetId}",
+                      "name": "request.quarterly-target",
+                      "templated": true
+                    }
+                  ],
                   "self": {
                     "href": "/performance-agreements/{contractId}/confirmations/quarterly-targets/{quarterlyTargetId}",
                     "templated": true
@@ -4484,6 +4825,7 @@
       "x-displayName": "台账与详情查询"
     }
   ],
+  "x-evidence-hypermedia-format": "hal",
   "x-evidence-model": "performance-agreement",
   "x-evidence-model-version": "1.0.0",
   "x-evidence-services": [

@@ -5,8 +5,16 @@
         "summary": "on-time-settlement#quote",
         "value": {
           "_links": {
+            "curies": [
+              {
+                "href": "https://evidence.local/rels/{rel}",
+                "name": "ev",
+                "templated": true
+              }
+            ],
             "self": {
-              "href": "/load-offers/{offerId}/freight-quote"
+              "href": "/load-offers/{offerId}/freight-quote",
+              "templated": true
             }
           },
           "base_minor": 80000,
@@ -21,8 +29,16 @@
         "summary": "on-time-settlement#post-load",
         "value": {
           "_links": {
+            "curies": [
+              {
+                "href": "https://evidence.local/rels/{rel}",
+                "name": "ev",
+                "templated": true
+              }
+            ],
             "self": {
-              "href": "/load-offers/{offerId}"
+              "href": "/load-offers/{offerId}",
+              "templated": true
             }
           },
           "destination": "杭州",
@@ -34,14 +50,120 @@
       }
     },
     "schemas": {
+      "HALLink": {
+        "additionalProperties": false,
+        "properties": {
+          "deprecation": {
+            "type": "string"
+          },
+          "href": {
+            "type": "string"
+          },
+          "hreflang": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "profile": {
+            "type": "string"
+          },
+          "templated": {
+            "type": "boolean"
+          },
+          "title": {
+            "type": "string"
+          },
+          "type": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "href"
+        ],
+        "type": "object"
+      },
+      "HALLinks": {
+        "additionalProperties": {
+          "anyOf": [
+            {
+              "$ref": "#/components/schemas/HALLink"
+            },
+            {
+              "items": {
+                "$ref": "#/components/schemas/HALLink"
+              },
+              "type": "array"
+            }
+          ]
+        },
+        "properties": {
+          "curies": {
+            "items": {
+              "additionalProperties": false,
+              "properties": {
+                "deprecation": {
+                  "type": "string"
+                },
+                "href": {
+                  "type": "string"
+                },
+                "hreflang": {
+                  "type": "string"
+                },
+                "name": {
+                  "type": "string"
+                },
+                "profile": {
+                  "type": "string"
+                },
+                "templated": {
+                  "enum": [
+                    true
+                  ],
+                  "type": "boolean"
+                },
+                "title": {
+                  "type": "string"
+                },
+                "type": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "href",
+                "templated",
+                "name"
+              ],
+              "type": "object"
+            },
+            "type": "array"
+          },
+          "self": {
+            "$ref": "#/components/schemas/HALLink"
+          }
+        },
+        "required": [
+          "self"
+        ],
+        "type": "object"
+      },
       "proposal_freight-quote": {
         "additionalProperties": false,
         "description": "读取资源详情",
         "examples": [
           {
             "_links": {
+              "curies": [
+                {
+                  "href": "https://evidence.local/rels/{rel}",
+                  "name": "ev",
+                  "templated": true
+                }
+              ],
               "self": {
-                "href": "/load-offers/{offerId}/freight-quote"
+                "href": "/load-offers/{offerId}/freight-quote",
+                "templated": true
               }
             },
             "base_minor": 80000,
@@ -54,27 +176,7 @@
         ],
         "properties": {
           "_links": {
-            "additionalProperties": {
-              "properties": {
-                "href": {
-                  "type": "string"
-                },
-                "method": {
-                  "type": "string"
-                },
-                "templated": {
-                  "type": "boolean"
-                }
-              },
-              "required": [
-                "href"
-              ],
-              "type": "object"
-            },
-            "required": [
-              "self"
-            ],
-            "type": "object"
+            "$ref": "#/components/schemas/HALLinks"
           },
           "base_minor": {
             "anyOf": [
@@ -157,8 +259,16 @@
         "examples": [
           {
             "_links": {
+              "curies": [
+                {
+                  "href": "https://evidence.local/rels/{rel}",
+                  "name": "ev",
+                  "templated": true
+                }
+              ],
               "self": {
-                "href": "/load-offers/{offerId}"
+                "href": "/load-offers/{offerId}",
+                "templated": true
               }
             },
             "destination": "杭州",
@@ -170,27 +280,7 @@
         ],
         "properties": {
           "_links": {
-            "additionalProperties": {
-              "properties": {
-                "href": {
-                  "type": "string"
-                },
-                "method": {
-                  "type": "string"
-                },
-                "templated": {
-                  "type": "boolean"
-                }
-              },
-              "required": [
-                "href"
-              ],
-              "type": "object"
-            },
-            "required": [
-              "self"
-            ],
-            "type": "object"
+            "$ref": "#/components/schemas/HALLinks"
           },
           "destination": {
             "description": "卸货地",
@@ -245,7 +335,7 @@
           "_embedded": {
             "additionalProperties": false,
             "properties": {
-              "load-offers": {
+              "ev:load-offers": {
                 "items": {
                   "$ref": "#/components/schemas/rfp_load-offerSummary"
                 },
@@ -253,32 +343,12 @@
               }
             },
             "required": [
-              "load-offers"
+              "ev:load-offers"
             ],
             "type": "object"
           },
           "_links": {
-            "additionalProperties": {
-              "properties": {
-                "href": {
-                  "type": "string"
-                },
-                "method": {
-                  "type": "string"
-                },
-                "templated": {
-                  "type": "boolean"
-                }
-              },
-              "required": [
-                "href"
-              ],
-              "type": "object"
-            },
-            "required": [
-              "self"
-            ],
-            "type": "object"
+            "$ref": "#/components/schemas/HALLinks"
           },
           "total": {
             "minimum": 0,
@@ -296,27 +366,7 @@
         "additionalProperties": false,
         "properties": {
           "_links": {
-            "additionalProperties": {
-              "properties": {
-                "href": {
-                  "type": "string"
-                },
-                "method": {
-                  "type": "string"
-                },
-                "templated": {
-                  "type": "boolean"
-                }
-              },
-              "required": [
-                "href"
-              ],
-              "type": "object"
-            },
-            "required": [
-              "self"
-            ],
-            "type": "object"
+            "$ref": "#/components/schemas/HALLinks"
           },
           "destination": {
             "description": "卸货地",
@@ -383,9 +433,16 @@
                     "summary": "on-time-settlement#post-load",
                     "value": {
                       "_embedded": {
-                        "load-offers": [
+                        "ev:load-offers": [
                           {
                             "_links": {
+                              "curies": [
+                                {
+                                  "href": "https://evidence.local/rels/{rel}",
+                                  "name": "ev",
+                                  "templated": true
+                                }
+                              ],
                               "self": {
                                 "href": "/load-offers/{offerId}",
                                 "templated": true
@@ -400,14 +457,19 @@
                         ]
                       },
                       "_links": {
-                        "next:proposal.freight-quote": {
+                        "curies": [
+                          {
+                            "href": "https://evidence.local/rels/{rel}",
+                            "name": "ev",
+                            "templated": true
+                          }
+                        ],
+                        "ev:propose-freight-quote": {
                           "href": "/load-offers/{offerId}/freight-quote",
-                          "method": "POST",
                           "templated": true
                         },
                         "self": {
-                          "href": "/load-offers",
-                          "templated": false
+                          "href": "/load-offers"
                         }
                       },
                       "total": 1
@@ -418,14 +480,19 @@
                   "$ref": "#/components/schemas/rfp_load-offerCollection"
                 },
                 "x-evidence-link-templates": {
-                  "next:proposal.freight-quote": {
+                  "curies": [
+                    {
+                      "href": "https://evidence.local/rels/{rel}",
+                      "name": "ev",
+                      "templated": true
+                    }
+                  ],
+                  "ev:propose-freight-quote": {
                     "href": "/load-offers/{offerId}/freight-quote",
-                    "method": "POST",
                     "templated": true
                   },
                   "self": {
-                    "href": "/load-offers",
-                    "templated": false
+                    "href": "/load-offers"
                   }
                 }
               }
@@ -441,6 +508,7 @@
           "flow:queries"
         ],
         "x-evidence-allowed-party-roles": [
+          "role.carrier",
           "role.shipper"
         ],
         "x-evidence-context": "context.freight-matching",
@@ -513,9 +581,15 @@
                     "summary": "on-time-settlement#post-load",
                     "value": {
                       "_links": {
-                        "next:proposal.freight-quote": {
+                        "curies": [
+                          {
+                            "href": "https://evidence.local/rels/{rel}",
+                            "name": "ev",
+                            "templated": true
+                          }
+                        ],
+                        "ev:propose-freight-quote": {
                           "href": "/load-offers/{offerId}/freight-quote",
-                          "method": "POST",
                           "templated": true
                         },
                         "self": {
@@ -535,9 +609,15 @@
                   "$ref": "#/components/schemas/rfp_load-offer"
                 },
                 "x-evidence-link-templates": {
-                  "next:proposal.freight-quote": {
+                  "curies": [
+                    {
+                      "href": "https://evidence.local/rels/{rel}",
+                      "name": "ev",
+                      "templated": true
+                    }
+                  ],
+                  "ev:propose-freight-quote": {
                     "href": "/load-offers/{offerId}/freight-quote",
-                    "method": "POST",
                     "templated": true
                   },
                   "self": {
@@ -618,9 +698,15 @@
                     "summary": "on-time-settlement#post-load",
                     "value": {
                       "_links": {
-                        "next:proposal.freight-quote": {
+                        "curies": [
+                          {
+                            "href": "https://evidence.local/rels/{rel}",
+                            "name": "ev",
+                            "templated": true
+                          }
+                        ],
+                        "ev:propose-freight-quote": {
                           "href": "/load-offers/{offerId}/freight-quote",
-                          "method": "POST",
                           "templated": true
                         },
                         "self": {
@@ -640,9 +726,15 @@
                   "$ref": "#/components/schemas/rfp_load-offer"
                 },
                 "x-evidence-link-templates": {
-                  "next:proposal.freight-quote": {
+                  "curies": [
+                    {
+                      "href": "https://evidence.local/rels/{rel}",
+                      "name": "ev",
+                      "templated": true
+                    }
+                  ],
+                  "ev:propose-freight-quote": {
                     "href": "/load-offers/{offerId}/freight-quote",
-                    "method": "POST",
                     "templated": true
                   },
                   "self": {
@@ -663,6 +755,7 @@
           "flow:queries"
         ],
         "x-evidence-allowed-party-roles": [
+          "role.carrier",
           "role.shipper"
         ],
         "x-evidence-context": "context.freight-matching",
@@ -703,9 +796,15 @@
                     "summary": "on-time-settlement#quote",
                     "value": {
                       "_links": {
-                        "next:contract.waybill": {
+                        "curies": [
+                          {
+                            "href": "https://evidence.local/rels/{rel}",
+                            "name": "ev",
+                            "templated": true
+                          }
+                        ],
+                        "ev:sign-waybill": {
                           "href": "/load-offers/{offerId}/freight-quote/waybills",
-                          "method": "POST",
                           "templated": true
                         },
                         "self": {
@@ -726,9 +825,15 @@
                   "$ref": "#/components/schemas/proposal_freight-quote"
                 },
                 "x-evidence-link-templates": {
-                  "next:contract.waybill": {
+                  "curies": [
+                    {
+                      "href": "https://evidence.local/rels/{rel}",
+                      "name": "ev",
+                      "templated": true
+                    }
+                  ],
+                  "ev:sign-waybill": {
                     "href": "/load-offers/{offerId}/freight-quote/waybills",
-                    "method": "POST",
                     "templated": true
                   },
                   "self": {
@@ -749,7 +854,8 @@
           "flow:queries"
         ],
         "x-evidence-allowed-party-roles": [
-          "role.carrier"
+          "role.carrier",
+          "role.shipper"
         ],
         "x-evidence-context": "context.freight-matching",
         "x-evidence-derived": [
@@ -858,9 +964,15 @@
                     "summary": "on-time-settlement#quote",
                     "value": {
                       "_links": {
-                        "next:contract.waybill": {
+                        "curies": [
+                          {
+                            "href": "https://evidence.local/rels/{rel}",
+                            "name": "ev",
+                            "templated": true
+                          }
+                        ],
+                        "ev:sign-waybill": {
                           "href": "/load-offers/{offerId}/freight-quote/waybills",
-                          "method": "POST",
                           "templated": true
                         },
                         "self": {
@@ -881,9 +993,15 @@
                   "$ref": "#/components/schemas/proposal_freight-quote"
                 },
                 "x-evidence-link-templates": {
-                  "next:contract.waybill": {
+                  "curies": [
+                    {
+                      "href": "https://evidence.local/rels/{rel}",
+                      "name": "ev",
+                      "templated": true
+                    }
+                  ],
+                  "ev:sign-waybill": {
                     "href": "/load-offers/{offerId}/freight-quote/waybills",
-                    "method": "POST",
                     "templated": true
                   },
                   "self": {
@@ -961,6 +1079,7 @@
       "x-displayName": "台账与详情查询"
     }
   ],
+  "x-evidence-hypermedia-format": "hal",
   "x-evidence-model": "freight-dispatch",
   "x-evidence-model-version": "1.0.0",
   "x-evidence-service": "service.freight-matching",

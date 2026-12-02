@@ -43,19 +43,130 @@
             "ref": "credit-quarter-and-year#agree",
             "requiredLinkRels": [
               "self",
-              "next:request.annual-target",
-              "next:request.quarter-review",
-              "next:request.quarterly-target"
+              "curies",
+              "ev:request-annual-target",
+              "ev:request-quarter-review",
+              "ev:request-quarterly-target"
             ],
             "requiresLocation": true,
             "responseSchema": {
               "additionalProperties": false,
+              "components": {
+                "schemas": {
+                  "HALLink": {
+                    "additionalProperties": false,
+                    "properties": {
+                      "deprecation": {
+                        "type": "string"
+                      },
+                      "href": {
+                        "type": "string"
+                      },
+                      "hreflang": {
+                        "type": "string"
+                      },
+                      "name": {
+                        "type": "string"
+                      },
+                      "profile": {
+                        "type": "string"
+                      },
+                      "templated": {
+                        "type": "boolean"
+                      },
+                      "title": {
+                        "type": "string"
+                      },
+                      "type": {
+                        "type": "string"
+                      }
+                    },
+                    "required": [
+                      "href"
+                    ],
+                    "type": "object"
+                  },
+                  "HALLinks": {
+                    "additionalProperties": {
+                      "anyOf": [
+                        {
+                          "$ref": "#/components/schemas/HALLink"
+                        },
+                        {
+                          "items": {
+                            "$ref": "#/components/schemas/HALLink"
+                          },
+                          "type": "array"
+                        }
+                      ]
+                    },
+                    "properties": {
+                      "curies": {
+                        "items": {
+                          "additionalProperties": false,
+                          "properties": {
+                            "deprecation": {
+                              "type": "string"
+                            },
+                            "href": {
+                              "type": "string"
+                            },
+                            "hreflang": {
+                              "type": "string"
+                            },
+                            "name": {
+                              "type": "string"
+                            },
+                            "profile": {
+                              "type": "string"
+                            },
+                            "templated": {
+                              "enum": [
+                                true
+                              ],
+                              "type": "boolean"
+                            },
+                            "title": {
+                              "type": "string"
+                            },
+                            "type": {
+                              "type": "string"
+                            }
+                          },
+                          "required": [
+                            "href",
+                            "templated",
+                            "name"
+                          ],
+                          "type": "object"
+                        },
+                        "type": "array"
+                      },
+                      "self": {
+                        "$ref": "#/components/schemas/HALLink"
+                      }
+                    },
+                    "required": [
+                      "self"
+                    ],
+                    "type": "object"
+                  }
+                }
+              },
               "description": "读取资源详情",
               "examples": [
                 {
                   "_links": {
+                    "curies": [
+                      {
+                        "href": "https://evidence.local/rels/{rel}",
+                        "name": "ev",
+                        "templated": true
+                      }
+                    ],
                     "self": {
-                      "href": "/performance-agreements/{contractId}"
+                      "href": "/performance-agreements/{contractId}",
+                      "templated": true
                     }
                   },
                   "annual_deadline": "2026-12-31T23:59:00Z",
@@ -72,27 +183,7 @@
               ],
               "properties": {
                 "_links": {
-                  "additionalProperties": {
-                    "properties": {
-                      "href": {
-                        "type": "string"
-                      },
-                      "method": {
-                        "type": "string"
-                      },
-                      "templated": {
-                        "type": "boolean"
-                      }
-                    },
-                    "required": [
-                      "href"
-                    ],
-                    "type": "object"
-                  },
-                  "required": [
-                    "self"
-                  ],
-                  "type": "object"
+                  "$ref": "#/components/schemas/HALLinks"
                 },
                 "annual_deadline": {
                   "description": "年度截止时间",
@@ -177,7 +268,7 @@
             "navigation": {
               "fromStepRef": "credit-quarter-and-year#agree",
               "kind": "follow-hal",
-              "rel": "next:request.annual-target"
+              "rel": "ev:request-annual-target"
             },
             "parameters": {
               "contractId": "capture_1_0"
@@ -185,17 +276,128 @@
             "ref": "credit-quarter-and-year#annual",
             "requiredLinkRels": [
               "self",
-              "next:confirmation.annual-target"
+              "curies",
+              "ev:confirm-annual-target"
             ],
             "requiresLocation": true,
             "responseSchema": {
               "additionalProperties": false,
+              "components": {
+                "schemas": {
+                  "HALLink": {
+                    "additionalProperties": false,
+                    "properties": {
+                      "deprecation": {
+                        "type": "string"
+                      },
+                      "href": {
+                        "type": "string"
+                      },
+                      "hreflang": {
+                        "type": "string"
+                      },
+                      "name": {
+                        "type": "string"
+                      },
+                      "profile": {
+                        "type": "string"
+                      },
+                      "templated": {
+                        "type": "boolean"
+                      },
+                      "title": {
+                        "type": "string"
+                      },
+                      "type": {
+                        "type": "string"
+                      }
+                    },
+                    "required": [
+                      "href"
+                    ],
+                    "type": "object"
+                  },
+                  "HALLinks": {
+                    "additionalProperties": {
+                      "anyOf": [
+                        {
+                          "$ref": "#/components/schemas/HALLink"
+                        },
+                        {
+                          "items": {
+                            "$ref": "#/components/schemas/HALLink"
+                          },
+                          "type": "array"
+                        }
+                      ]
+                    },
+                    "properties": {
+                      "curies": {
+                        "items": {
+                          "additionalProperties": false,
+                          "properties": {
+                            "deprecation": {
+                              "type": "string"
+                            },
+                            "href": {
+                              "type": "string"
+                            },
+                            "hreflang": {
+                              "type": "string"
+                            },
+                            "name": {
+                              "type": "string"
+                            },
+                            "profile": {
+                              "type": "string"
+                            },
+                            "templated": {
+                              "enum": [
+                                true
+                              ],
+                              "type": "boolean"
+                            },
+                            "title": {
+                              "type": "string"
+                            },
+                            "type": {
+                              "type": "string"
+                            }
+                          },
+                          "required": [
+                            "href",
+                            "templated",
+                            "name"
+                          ],
+                          "type": "object"
+                        },
+                        "type": "array"
+                      },
+                      "self": {
+                        "$ref": "#/components/schemas/HALLink"
+                      }
+                    },
+                    "required": [
+                      "self"
+                    ],
+                    "type": "object"
+                  }
+                }
+              },
               "description": "读取资源详情",
               "examples": [
                 {
                   "_links": {
+                    "curies": [
+                      {
+                        "href": "https://evidence.local/rels/{rel}",
+                        "name": "ev",
+                        "templated": true
+                      }
+                    ],
                     "self": {
-                      "href": "/performance-agreements/{contractId}/annual-target"
+                      "href": "/performance-agreements/{contractId}/annual-target",
+                      "templated": true
                     }
                   },
                   "expired_at": "2026-12-31T23:59:00Z",
@@ -206,27 +408,7 @@
               ],
               "properties": {
                 "_links": {
-                  "additionalProperties": {
-                    "properties": {
-                      "href": {
-                        "type": "string"
-                      },
-                      "method": {
-                        "type": "string"
-                      },
-                      "templated": {
-                        "type": "boolean"
-                      }
-                    },
-                    "required": [
-                      "href"
-                    ],
-                    "type": "object"
-                  },
-                  "required": [
-                    "self"
-                  ],
-                  "type": "object"
+                  "$ref": "#/components/schemas/HALLinks"
                 },
                 "expired_at": {
                   "description": "截止时间",
@@ -310,7 +492,7 @@
             "navigation": {
               "fromStepRef": "credit-quarter-and-year#agree",
               "kind": "follow-hal",
-              "rel": "next:request.quarterly-target"
+              "rel": "ev:request-quarterly-target"
             },
             "parameters": {
               "contractId": "capture_1_0"
@@ -318,19 +500,130 @@
             "ref": "credit-quarter-and-year#quarter",
             "requiredLinkRels": [
               "self",
-              "next:confirmation.quarter-lock",
-              "next:confirmation.quarterly-target",
-              "next:request.quarter-review"
+              "curies",
+              "ev:confirm-quarter-lock",
+              "ev:confirm-quarterly-target",
+              "ev:request-quarter-review"
             ],
             "requiresLocation": true,
             "responseSchema": {
               "additionalProperties": false,
+              "components": {
+                "schemas": {
+                  "HALLink": {
+                    "additionalProperties": false,
+                    "properties": {
+                      "deprecation": {
+                        "type": "string"
+                      },
+                      "href": {
+                        "type": "string"
+                      },
+                      "hreflang": {
+                        "type": "string"
+                      },
+                      "name": {
+                        "type": "string"
+                      },
+                      "profile": {
+                        "type": "string"
+                      },
+                      "templated": {
+                        "type": "boolean"
+                      },
+                      "title": {
+                        "type": "string"
+                      },
+                      "type": {
+                        "type": "string"
+                      }
+                    },
+                    "required": [
+                      "href"
+                    ],
+                    "type": "object"
+                  },
+                  "HALLinks": {
+                    "additionalProperties": {
+                      "anyOf": [
+                        {
+                          "$ref": "#/components/schemas/HALLink"
+                        },
+                        {
+                          "items": {
+                            "$ref": "#/components/schemas/HALLink"
+                          },
+                          "type": "array"
+                        }
+                      ]
+                    },
+                    "properties": {
+                      "curies": {
+                        "items": {
+                          "additionalProperties": false,
+                          "properties": {
+                            "deprecation": {
+                              "type": "string"
+                            },
+                            "href": {
+                              "type": "string"
+                            },
+                            "hreflang": {
+                              "type": "string"
+                            },
+                            "name": {
+                              "type": "string"
+                            },
+                            "profile": {
+                              "type": "string"
+                            },
+                            "templated": {
+                              "enum": [
+                                true
+                              ],
+                              "type": "boolean"
+                            },
+                            "title": {
+                              "type": "string"
+                            },
+                            "type": {
+                              "type": "string"
+                            }
+                          },
+                          "required": [
+                            "href",
+                            "templated",
+                            "name"
+                          ],
+                          "type": "object"
+                        },
+                        "type": "array"
+                      },
+                      "self": {
+                        "$ref": "#/components/schemas/HALLink"
+                      }
+                    },
+                    "required": [
+                      "self"
+                    ],
+                    "type": "object"
+                  }
+                }
+              },
               "description": "读取资源详情",
               "examples": [
                 {
                   "_links": {
+                    "curies": [
+                      {
+                        "href": "https://evidence.local/rels/{rel}",
+                        "name": "ev",
+                        "templated": true
+                      }
+                    ],
                     "self": {
-                      "href": "/performance-agreements/{contractId}/quarterly-targets/{targetId}"
+                      "href": "/performance-agreements/{contractId}/quarterly-targets/{targetId}",
+                      "templated": true
                     }
                   },
                   "expired_at": "2026-03-31T23:59:00Z",
@@ -342,27 +635,7 @@
               ],
               "properties": {
                 "_links": {
-                  "additionalProperties": {
-                    "properties": {
-                      "href": {
-                        "type": "string"
-                      },
-                      "method": {
-                        "type": "string"
-                      },
-                      "templated": {
-                        "type": "boolean"
-                      }
-                    },
-                    "required": [
-                      "href"
-                    ],
-                    "type": "object"
-                  },
-                  "required": [
-                    "self"
-                  ],
-                  "type": "object"
+                  "$ref": "#/components/schemas/HALLinks"
                 },
                 "expired_at": {
                   "description": "截止时间",
@@ -457,7 +730,7 @@
             "navigation": {
               "fromStepRef": "credit-quarter-and-year#annual",
               "kind": "follow-hal",
-              "rel": "next:confirmation.annual-target"
+              "rel": "ev:confirm-annual-target"
             },
             "parameters": {
               "contractId": "capture_1_0"
@@ -465,17 +738,128 @@
             "ref": "credit-quarter-and-year#annual-confirmed",
             "requiredLinkRels": [
               "self",
-              "next:confirmation.achievement"
+              "curies",
+              "ev:confirm-achievement"
             ],
             "requiresLocation": true,
             "responseSchema": {
               "additionalProperties": false,
+              "components": {
+                "schemas": {
+                  "HALLink": {
+                    "additionalProperties": false,
+                    "properties": {
+                      "deprecation": {
+                        "type": "string"
+                      },
+                      "href": {
+                        "type": "string"
+                      },
+                      "hreflang": {
+                        "type": "string"
+                      },
+                      "name": {
+                        "type": "string"
+                      },
+                      "profile": {
+                        "type": "string"
+                      },
+                      "templated": {
+                        "type": "boolean"
+                      },
+                      "title": {
+                        "type": "string"
+                      },
+                      "type": {
+                        "type": "string"
+                      }
+                    },
+                    "required": [
+                      "href"
+                    ],
+                    "type": "object"
+                  },
+                  "HALLinks": {
+                    "additionalProperties": {
+                      "anyOf": [
+                        {
+                          "$ref": "#/components/schemas/HALLink"
+                        },
+                        {
+                          "items": {
+                            "$ref": "#/components/schemas/HALLink"
+                          },
+                          "type": "array"
+                        }
+                      ]
+                    },
+                    "properties": {
+                      "curies": {
+                        "items": {
+                          "additionalProperties": false,
+                          "properties": {
+                            "deprecation": {
+                              "type": "string"
+                            },
+                            "href": {
+                              "type": "string"
+                            },
+                            "hreflang": {
+                              "type": "string"
+                            },
+                            "name": {
+                              "type": "string"
+                            },
+                            "profile": {
+                              "type": "string"
+                            },
+                            "templated": {
+                              "enum": [
+                                true
+                              ],
+                              "type": "boolean"
+                            },
+                            "title": {
+                              "type": "string"
+                            },
+                            "type": {
+                              "type": "string"
+                            }
+                          },
+                          "required": [
+                            "href",
+                            "templated",
+                            "name"
+                          ],
+                          "type": "object"
+                        },
+                        "type": "array"
+                      },
+                      "self": {
+                        "$ref": "#/components/schemas/HALLink"
+                      }
+                    },
+                    "required": [
+                      "self"
+                    ],
+                    "type": "object"
+                  }
+                }
+              },
               "description": "读取资源详情",
               "examples": [
                 {
                   "_links": {
+                    "curies": [
+                      {
+                        "href": "https://evidence.local/rels/{rel}",
+                        "name": "ev",
+                        "templated": true
+                      }
+                    ],
                     "self": {
-                      "href": "/performance-agreements/{contractId}/confirmations/annual-targets/{annualTargetId}"
+                      "href": "/performance-agreements/{contractId}/confirmations/annual-targets/{annualTargetId}",
+                      "templated": true
                     }
                   },
                   "confirmed_at": "2026-01-02T09:00:00Z",
@@ -485,27 +869,7 @@
               ],
               "properties": {
                 "_links": {
-                  "additionalProperties": {
-                    "properties": {
-                      "href": {
-                        "type": "string"
-                      },
-                      "method": {
-                        "type": "string"
-                      },
-                      "templated": {
-                        "type": "boolean"
-                      }
-                    },
-                    "required": [
-                      "href"
-                    ],
-                    "type": "object"
-                  },
-                  "required": [
-                    "self"
-                  ],
-                  "type": "object"
+                  "$ref": "#/components/schemas/HALLinks"
                 },
                 "confirmed_at": {
                   "description": "确认时间",
@@ -565,7 +929,7 @@
             "navigation": {
               "fromStepRef": "credit-quarter-and-year#quarter",
               "kind": "follow-hal",
-              "rel": "next:confirmation.quarterly-target"
+              "rel": "ev:confirm-quarterly-target"
             },
             "parameters": {
               "contractId": "capture_1_0",
@@ -574,17 +938,128 @@
             "ref": "credit-quarter-and-year#quarter-confirmed",
             "requiredLinkRels": [
               "self",
-              "next:confirmation.achievement"
+              "curies",
+              "ev:confirm-achievement"
             ],
             "requiresLocation": true,
             "responseSchema": {
               "additionalProperties": false,
+              "components": {
+                "schemas": {
+                  "HALLink": {
+                    "additionalProperties": false,
+                    "properties": {
+                      "deprecation": {
+                        "type": "string"
+                      },
+                      "href": {
+                        "type": "string"
+                      },
+                      "hreflang": {
+                        "type": "string"
+                      },
+                      "name": {
+                        "type": "string"
+                      },
+                      "profile": {
+                        "type": "string"
+                      },
+                      "templated": {
+                        "type": "boolean"
+                      },
+                      "title": {
+                        "type": "string"
+                      },
+                      "type": {
+                        "type": "string"
+                      }
+                    },
+                    "required": [
+                      "href"
+                    ],
+                    "type": "object"
+                  },
+                  "HALLinks": {
+                    "additionalProperties": {
+                      "anyOf": [
+                        {
+                          "$ref": "#/components/schemas/HALLink"
+                        },
+                        {
+                          "items": {
+                            "$ref": "#/components/schemas/HALLink"
+                          },
+                          "type": "array"
+                        }
+                      ]
+                    },
+                    "properties": {
+                      "curies": {
+                        "items": {
+                          "additionalProperties": false,
+                          "properties": {
+                            "deprecation": {
+                              "type": "string"
+                            },
+                            "href": {
+                              "type": "string"
+                            },
+                            "hreflang": {
+                              "type": "string"
+                            },
+                            "name": {
+                              "type": "string"
+                            },
+                            "profile": {
+                              "type": "string"
+                            },
+                            "templated": {
+                              "enum": [
+                                true
+                              ],
+                              "type": "boolean"
+                            },
+                            "title": {
+                              "type": "string"
+                            },
+                            "type": {
+                              "type": "string"
+                            }
+                          },
+                          "required": [
+                            "href",
+                            "templated",
+                            "name"
+                          ],
+                          "type": "object"
+                        },
+                        "type": "array"
+                      },
+                      "self": {
+                        "$ref": "#/components/schemas/HALLink"
+                      }
+                    },
+                    "required": [
+                      "self"
+                    ],
+                    "type": "object"
+                  }
+                }
+              },
               "description": "读取资源详情",
               "examples": [
                 {
                   "_links": {
+                    "curies": [
+                      {
+                        "href": "https://evidence.local/rels/{rel}",
+                        "name": "ev",
+                        "templated": true
+                      }
+                    ],
                     "self": {
-                      "href": "/performance-agreements/{contractId}/confirmations/quarterly-targets/{quarterlyTargetId}"
+                      "href": "/performance-agreements/{contractId}/confirmations/quarterly-targets/{quarterlyTargetId}",
+                      "templated": true
                     }
                   },
                   "confirmed_at": "2026-01-02T09:00:00Z",
@@ -594,27 +1069,7 @@
               ],
               "properties": {
                 "_links": {
-                  "additionalProperties": {
-                    "properties": {
-                      "href": {
-                        "type": "string"
-                      },
-                      "method": {
-                        "type": "string"
-                      },
-                      "templated": {
-                        "type": "boolean"
-                      }
-                    },
-                    "required": [
-                      "href"
-                    ],
-                    "type": "object"
-                  },
-                  "required": [
-                    "self"
-                  ],
-                  "type": "object"
+                  "$ref": "#/components/schemas/HALLinks"
                 },
                 "confirmed_at": {
                   "description": "确认时间",
@@ -686,7 +1141,7 @@
             "navigation": {
               "fromStepRef": "credit-quarter-and-year#quarter-confirmed",
               "kind": "follow-hal",
-              "rel": "next:confirmation.achievement"
+              "rel": "ev:confirm-achievement"
             },
             "parameters": {
               "contractId": "capture_1_0"
@@ -694,17 +1149,128 @@
             "ref": "credit-quarter-and-year#achieved",
             "requiredLinkRels": [
               "self",
-              "next:request.quarter-review"
+              "curies",
+              "ev:request-quarter-review"
             ],
             "requiresLocation": true,
             "responseSchema": {
               "additionalProperties": false,
+              "components": {
+                "schemas": {
+                  "HALLink": {
+                    "additionalProperties": false,
+                    "properties": {
+                      "deprecation": {
+                        "type": "string"
+                      },
+                      "href": {
+                        "type": "string"
+                      },
+                      "hreflang": {
+                        "type": "string"
+                      },
+                      "name": {
+                        "type": "string"
+                      },
+                      "profile": {
+                        "type": "string"
+                      },
+                      "templated": {
+                        "type": "boolean"
+                      },
+                      "title": {
+                        "type": "string"
+                      },
+                      "type": {
+                        "type": "string"
+                      }
+                    },
+                    "required": [
+                      "href"
+                    ],
+                    "type": "object"
+                  },
+                  "HALLinks": {
+                    "additionalProperties": {
+                      "anyOf": [
+                        {
+                          "$ref": "#/components/schemas/HALLink"
+                        },
+                        {
+                          "items": {
+                            "$ref": "#/components/schemas/HALLink"
+                          },
+                          "type": "array"
+                        }
+                      ]
+                    },
+                    "properties": {
+                      "curies": {
+                        "items": {
+                          "additionalProperties": false,
+                          "properties": {
+                            "deprecation": {
+                              "type": "string"
+                            },
+                            "href": {
+                              "type": "string"
+                            },
+                            "hreflang": {
+                              "type": "string"
+                            },
+                            "name": {
+                              "type": "string"
+                            },
+                            "profile": {
+                              "type": "string"
+                            },
+                            "templated": {
+                              "enum": [
+                                true
+                              ],
+                              "type": "boolean"
+                            },
+                            "title": {
+                              "type": "string"
+                            },
+                            "type": {
+                              "type": "string"
+                            }
+                          },
+                          "required": [
+                            "href",
+                            "templated",
+                            "name"
+                          ],
+                          "type": "object"
+                        },
+                        "type": "array"
+                      },
+                      "self": {
+                        "$ref": "#/components/schemas/HALLink"
+                      }
+                    },
+                    "required": [
+                      "self"
+                    ],
+                    "type": "object"
+                  }
+                }
+              },
               "description": "读取资源详情",
               "examples": [
                 {
                   "_links": {
+                    "curies": [
+                      {
+                        "href": "https://evidence.local/rels/{rel}",
+                        "name": "ev",
+                        "templated": true
+                      }
+                    ],
                     "self": {
-                      "href": "/performance-agreements/{contractId}/confirmations/achievements/{achievementId}"
+                      "href": "/performance-agreements/{contractId}/confirmations/achievements/{achievementId}",
+                      "templated": true
                     }
                   },
                   "annual_confirmation_id": "credit-quarter-and-year-annual-confirmed",
@@ -720,27 +1286,7 @@
               ],
               "properties": {
                 "_links": {
-                  "additionalProperties": {
-                    "properties": {
-                      "href": {
-                        "type": "string"
-                      },
-                      "method": {
-                        "type": "string"
-                      },
-                      "templated": {
-                        "type": "boolean"
-                      }
-                    },
-                    "required": [
-                      "href"
-                    ],
-                    "type": "object"
-                  },
-                  "required": [
-                    "self"
-                  ],
-                  "type": "object"
+                  "$ref": "#/components/schemas/HALLinks"
                 },
                 "annual_confirmation_id": {
                   "description": "年度指标确认编号",
@@ -824,7 +1370,7 @@
             "navigation": {
               "fromStepRef": "credit-quarter-and-year#quarter",
               "kind": "follow-hal",
-              "rel": "next:confirmation.quarter-lock"
+              "rel": "ev:confirm-quarter-lock"
             },
             "parameters": {
               "contractId": "capture_1_0",
@@ -865,7 +1411,7 @@
             "navigation": {
               "fromStepRef": "credit-quarter-and-year#quarter",
               "kind": "follow-hal",
-              "rel": "next:request.quarter-review"
+              "rel": "ev:request-quarter-review"
             },
             "parameters": {
               "contractId": "capture_1_0"
@@ -873,17 +1419,128 @@
             "ref": "credit-quarter-and-year#review",
             "requiredLinkRels": [
               "self",
-              "next:confirmation.quarter-review"
+              "curies",
+              "ev:confirm-quarter-review"
             ],
             "requiresLocation": true,
             "responseSchema": {
               "additionalProperties": false,
+              "components": {
+                "schemas": {
+                  "HALLink": {
+                    "additionalProperties": false,
+                    "properties": {
+                      "deprecation": {
+                        "type": "string"
+                      },
+                      "href": {
+                        "type": "string"
+                      },
+                      "hreflang": {
+                        "type": "string"
+                      },
+                      "name": {
+                        "type": "string"
+                      },
+                      "profile": {
+                        "type": "string"
+                      },
+                      "templated": {
+                        "type": "boolean"
+                      },
+                      "title": {
+                        "type": "string"
+                      },
+                      "type": {
+                        "type": "string"
+                      }
+                    },
+                    "required": [
+                      "href"
+                    ],
+                    "type": "object"
+                  },
+                  "HALLinks": {
+                    "additionalProperties": {
+                      "anyOf": [
+                        {
+                          "$ref": "#/components/schemas/HALLink"
+                        },
+                        {
+                          "items": {
+                            "$ref": "#/components/schemas/HALLink"
+                          },
+                          "type": "array"
+                        }
+                      ]
+                    },
+                    "properties": {
+                      "curies": {
+                        "items": {
+                          "additionalProperties": false,
+                          "properties": {
+                            "deprecation": {
+                              "type": "string"
+                            },
+                            "href": {
+                              "type": "string"
+                            },
+                            "hreflang": {
+                              "type": "string"
+                            },
+                            "name": {
+                              "type": "string"
+                            },
+                            "profile": {
+                              "type": "string"
+                            },
+                            "templated": {
+                              "enum": [
+                                true
+                              ],
+                              "type": "boolean"
+                            },
+                            "title": {
+                              "type": "string"
+                            },
+                            "type": {
+                              "type": "string"
+                            }
+                          },
+                          "required": [
+                            "href",
+                            "templated",
+                            "name"
+                          ],
+                          "type": "object"
+                        },
+                        "type": "array"
+                      },
+                      "self": {
+                        "$ref": "#/components/schemas/HALLink"
+                      }
+                    },
+                    "required": [
+                      "self"
+                    ],
+                    "type": "object"
+                  }
+                }
+              },
               "description": "读取资源详情",
               "examples": [
                 {
                   "_links": {
+                    "curies": [
+                      {
+                        "href": "https://evidence.local/rels/{rel}",
+                        "name": "ev",
+                        "templated": true
+                      }
+                    ],
                     "self": {
-                      "href": "/performance-agreements/{contractId}/quarter-reviews/{reviewId}"
+                      "href": "/performance-agreements/{contractId}/quarter-reviews/{reviewId}",
+                      "templated": true
                     }
                   },
                   "achievement_id": "credit-quarter-and-year-achieved",
@@ -895,27 +1552,7 @@
               ],
               "properties": {
                 "_links": {
-                  "additionalProperties": {
-                    "properties": {
-                      "href": {
-                        "type": "string"
-                      },
-                      "method": {
-                        "type": "string"
-                      },
-                      "templated": {
-                        "type": "boolean"
-                      }
-                    },
-                    "required": [
-                      "href"
-                    ],
-                    "type": "object"
-                  },
-                  "required": [
-                    "self"
-                  ],
-                  "type": "object"
+                  "$ref": "#/components/schemas/HALLinks"
                 },
                 "achievement_id": {
                   "description": "送审的成果凭证编号",
@@ -990,7 +1627,7 @@
             "navigation": {
               "fromStepRef": "credit-quarter-and-year#review",
               "kind": "follow-hal",
-              "rel": "next:confirmation.quarter-review"
+              "rel": "ev:confirm-quarter-review"
             },
             "parameters": {
               "contractId": "capture_1_0",
@@ -999,17 +1636,128 @@
             "ref": "credit-quarter-and-year#reviewed",
             "requiredLinkRels": [
               "self",
-              "next:confirmation.quarter-lock"
+              "curies",
+              "ev:confirm-quarter-lock"
             ],
             "requiresLocation": true,
             "responseSchema": {
               "additionalProperties": false,
+              "components": {
+                "schemas": {
+                  "HALLink": {
+                    "additionalProperties": false,
+                    "properties": {
+                      "deprecation": {
+                        "type": "string"
+                      },
+                      "href": {
+                        "type": "string"
+                      },
+                      "hreflang": {
+                        "type": "string"
+                      },
+                      "name": {
+                        "type": "string"
+                      },
+                      "profile": {
+                        "type": "string"
+                      },
+                      "templated": {
+                        "type": "boolean"
+                      },
+                      "title": {
+                        "type": "string"
+                      },
+                      "type": {
+                        "type": "string"
+                      }
+                    },
+                    "required": [
+                      "href"
+                    ],
+                    "type": "object"
+                  },
+                  "HALLinks": {
+                    "additionalProperties": {
+                      "anyOf": [
+                        {
+                          "$ref": "#/components/schemas/HALLink"
+                        },
+                        {
+                          "items": {
+                            "$ref": "#/components/schemas/HALLink"
+                          },
+                          "type": "array"
+                        }
+                      ]
+                    },
+                    "properties": {
+                      "curies": {
+                        "items": {
+                          "additionalProperties": false,
+                          "properties": {
+                            "deprecation": {
+                              "type": "string"
+                            },
+                            "href": {
+                              "type": "string"
+                            },
+                            "hreflang": {
+                              "type": "string"
+                            },
+                            "name": {
+                              "type": "string"
+                            },
+                            "profile": {
+                              "type": "string"
+                            },
+                            "templated": {
+                              "enum": [
+                                true
+                              ],
+                              "type": "boolean"
+                            },
+                            "title": {
+                              "type": "string"
+                            },
+                            "type": {
+                              "type": "string"
+                            }
+                          },
+                          "required": [
+                            "href",
+                            "templated",
+                            "name"
+                          ],
+                          "type": "object"
+                        },
+                        "type": "array"
+                      },
+                      "self": {
+                        "$ref": "#/components/schemas/HALLink"
+                      }
+                    },
+                    "required": [
+                      "self"
+                    ],
+                    "type": "object"
+                  }
+                }
+              },
               "description": "读取资源详情",
               "examples": [
                 {
                   "_links": {
+                    "curies": [
+                      {
+                        "href": "https://evidence.local/rels/{rel}",
+                        "name": "ev",
+                        "templated": true
+                      }
+                    ],
                     "self": {
-                      "href": "/performance-agreements/{contractId}/confirmations/quarter-reviews/{quarterReviewId}"
+                      "href": "/performance-agreements/{contractId}/confirmations/quarter-reviews/{quarterReviewId}",
+                      "templated": true
                     }
                   },
                   "achievement_id": "credit-quarter-and-year-achieved",
@@ -1019,27 +1767,7 @@
               ],
               "properties": {
                 "_links": {
-                  "additionalProperties": {
-                    "properties": {
-                      "href": {
-                        "type": "string"
-                      },
-                      "method": {
-                        "type": "string"
-                      },
-                      "templated": {
-                        "type": "boolean"
-                      }
-                    },
-                    "required": [
-                      "href"
-                    ],
-                    "type": "object"
-                  },
-                  "required": [
-                    "self"
-                  ],
-                  "type": "object"
+                  "$ref": "#/components/schemas/HALLinks"
                 },
                 "achievement_id": {
                   "description": "已核验的成果凭证编号",
@@ -1100,7 +1828,7 @@
             "navigation": {
               "fromStepRef": "credit-quarter-and-year#quarter",
               "kind": "follow-hal",
-              "rel": "next:confirmation.quarter-lock"
+              "rel": "ev:confirm-quarter-lock"
             },
             "parameters": {
               "contractId": "capture_1_0",
@@ -1108,17 +1836,128 @@
             },
             "ref": "credit-quarter-and-year#lock",
             "requiredLinkRels": [
-              "self"
+              "self",
+              "curies"
             ],
             "requiresLocation": true,
             "responseSchema": {
               "additionalProperties": false,
+              "components": {
+                "schemas": {
+                  "HALLink": {
+                    "additionalProperties": false,
+                    "properties": {
+                      "deprecation": {
+                        "type": "string"
+                      },
+                      "href": {
+                        "type": "string"
+                      },
+                      "hreflang": {
+                        "type": "string"
+                      },
+                      "name": {
+                        "type": "string"
+                      },
+                      "profile": {
+                        "type": "string"
+                      },
+                      "templated": {
+                        "type": "boolean"
+                      },
+                      "title": {
+                        "type": "string"
+                      },
+                      "type": {
+                        "type": "string"
+                      }
+                    },
+                    "required": [
+                      "href"
+                    ],
+                    "type": "object"
+                  },
+                  "HALLinks": {
+                    "additionalProperties": {
+                      "anyOf": [
+                        {
+                          "$ref": "#/components/schemas/HALLink"
+                        },
+                        {
+                          "items": {
+                            "$ref": "#/components/schemas/HALLink"
+                          },
+                          "type": "array"
+                        }
+                      ]
+                    },
+                    "properties": {
+                      "curies": {
+                        "items": {
+                          "additionalProperties": false,
+                          "properties": {
+                            "deprecation": {
+                              "type": "string"
+                            },
+                            "href": {
+                              "type": "string"
+                            },
+                            "hreflang": {
+                              "type": "string"
+                            },
+                            "name": {
+                              "type": "string"
+                            },
+                            "profile": {
+                              "type": "string"
+                            },
+                            "templated": {
+                              "enum": [
+                                true
+                              ],
+                              "type": "boolean"
+                            },
+                            "title": {
+                              "type": "string"
+                            },
+                            "type": {
+                              "type": "string"
+                            }
+                          },
+                          "required": [
+                            "href",
+                            "templated",
+                            "name"
+                          ],
+                          "type": "object"
+                        },
+                        "type": "array"
+                      },
+                      "self": {
+                        "$ref": "#/components/schemas/HALLink"
+                      }
+                    },
+                    "required": [
+                      "self"
+                    ],
+                    "type": "object"
+                  }
+                }
+              },
               "description": "读取资源详情",
               "examples": [
                 {
                   "_links": {
+                    "curies": [
+                      {
+                        "href": "https://evidence.local/rels/{rel}",
+                        "name": "ev",
+                        "templated": true
+                      }
+                    ],
                     "self": {
-                      "href": "/performance-agreements/{contractId}/confirmations/quarter-locks/{quarterLockId}"
+                      "href": "/performance-agreements/{contractId}/confirmations/quarter-locks/{quarterLockId}",
+                      "templated": true
                     }
                   },
                   "confirmed_at": "2026-03-30T09:00:00Z",
@@ -1128,27 +1967,7 @@
               ],
               "properties": {
                 "_links": {
-                  "additionalProperties": {
-                    "properties": {
-                      "href": {
-                        "type": "string"
-                      },
-                      "method": {
-                        "type": "string"
-                      },
-                      "templated": {
-                        "type": "boolean"
-                      }
-                    },
-                    "required": [
-                      "href"
-                    ],
-                    "type": "object"
-                  },
-                  "required": [
-                    "self"
-                  ],
-                  "type": "object"
+                  "$ref": "#/components/schemas/HALLinks"
                 },
                 "confirmed_at": {
                   "description": "确认时间",
@@ -1192,7 +2011,8 @@
         ]
       }
     ],
+    "hypermediaFormat": "hal",
     "modelId": "performance-agreement"
   },
-  "version": 9
+  "version": 10
 }

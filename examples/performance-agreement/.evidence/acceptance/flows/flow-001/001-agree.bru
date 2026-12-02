@@ -34,11 +34,8 @@ body:json {
 vars:post-response {
   capture_1_1_1: res.body?.id
   address_1_1: req.getUrl()
-  address_1_1_1: res.body?._links?.["self"]
-  address_1_1_2: res.body?._links?.["next:request.annual-target"]
-  address_1_1_3: res.body?._links?.["next:request.quarter-review"]
-  address_1_1_4: res.body?._links?.["next:request.quarterly-target"]
-  address_1_1_5: res.getHeader("location")
+  address_1_1_1: res.body?._links?.["ev:request-annual-target"]
+  address_1_1_2: res.body?._links?.["ev:request-quarterly-target"]
 }
 
 assert {
@@ -50,20 +47,31 @@ assert {
 }
 
 tests {
+  test("Response media type", function () {
+    expect(res.getHeader("content-type")?.split(";")[0]?.trim().toLowerCase()).to.equal("application/hal+json");
+  });
   test("201 requires a non-empty Location header", function () {
     expect(res.getHeader("location")).to.be.a("string").and.match(/\S/);
   });
   test("HAL link self", function () {
-    expect(res.body?._links?.["self"]?.href).to.be.a("string").and.match(/\S/);
+    const value = res.body?._links?.["self"];
+    expect((Array.isArray(value) ? value : [value]).some(link => typeof link?.href === "string" && /\S/.test(link.href))).to.equal(true);
   });
-  test("HAL link next:request.annual-target", function () {
-    expect(res.body?._links?.["next:request.annual-target"]?.href).to.be.a("string").and.match(/\S/);
+  test("HAL link curies", function () {
+    const value = res.body?._links?.["curies"];
+    expect(Array.isArray(value) && value.some(link => link?.name === "ev" && link?.href === "https://evidence.local/rels/{rel}" && link.templated === true)).to.equal(true);
   });
-  test("HAL link next:request.quarter-review", function () {
-    expect(res.body?._links?.["next:request.quarter-review"]?.href).to.be.a("string").and.match(/\S/);
+  test("HAL link ev:request-annual-target", function () {
+    const value = res.body?._links?.["ev:request-annual-target"];
+    expect((Array.isArray(value) ? value : [value]).some(link => typeof link?.href === "string" && /\S/.test(link.href))).to.equal(true);
   });
-  test("HAL link next:request.quarterly-target", function () {
-    expect(res.body?._links?.["next:request.quarterly-target"]?.href).to.be.a("string").and.match(/\S/);
+  test("HAL link ev:request-quarter-review", function () {
+    const value = res.body?._links?.["ev:request-quarter-review"];
+    expect((Array.isArray(value) ? value : [value]).some(link => typeof link?.href === "string" && /\S/.test(link.href))).to.equal(true);
+  });
+  test("HAL link ev:request-quarterly-target", function () {
+    const value = res.body?._links?.["ev:request-quarterly-target"];
+    expect((Array.isArray(value) ? value : [value]).some(link => typeof link?.href === "string" && /\S/.test(link.href))).to.equal(true);
   });
   test("$[\"quarter_deadlines\"]", function () {
     expect(res.body?.quarter_deadlines).to.deep.equal(JSON.parse("[\"2026-03-31T23:59:00Z\",\"2026-06-30T23:59:00Z\",\"2026-09-30T23:59:00Z\",\"2026-12-31T23:59:00Z\"]"));

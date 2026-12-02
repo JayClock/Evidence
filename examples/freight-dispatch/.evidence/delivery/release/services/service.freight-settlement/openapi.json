@@ -5,8 +5,16 @@
         "summary": "late-settlement#paid",
         "value": {
           "_links": {
+            "curies": [
+              {
+                "href": "https://evidence.local/rels/{rel}",
+                "name": "ev",
+                "templated": true
+              }
+            ],
             "self": {
-              "href": "/freight-settlements/{contractId}/confirmations/freight-payments/{freightPaymentId}"
+              "href": "/freight-settlements/{contractId}/confirmations/freight-payments/{freightPaymentId}",
+              "templated": true
             }
           },
           "confirmed_at": "2026-08-04T14:00:00Z",
@@ -18,8 +26,16 @@
         "summary": "on-time-settlement#paid",
         "value": {
           "_links": {
+            "curies": [
+              {
+                "href": "https://evidence.local/rels/{rel}",
+                "name": "ev",
+                "templated": true
+              }
+            ],
             "self": {
-              "href": "/freight-settlements/{contractId}/confirmations/freight-payments/{freightPaymentId}"
+              "href": "/freight-settlements/{contractId}/confirmations/freight-payments/{freightPaymentId}",
+              "templated": true
             }
           },
           "confirmed_at": "2026-08-03T04:00:00Z",
@@ -31,8 +47,16 @@
         "summary": "late-settlement#issued",
         "value": {
           "_links": {
+            "curies": [
+              {
+                "href": "https://evidence.local/rels/{rel}",
+                "name": "ev",
+                "templated": true
+              }
+            ],
             "self": {
-              "href": "/freight-settlements/{contractId}/confirmations/invoices/{invoiceId}"
+              "href": "/freight-settlements/{contractId}/confirmations/invoices/{invoiceId}",
+              "templated": true
             }
           },
           "confirmed_at": "2026-08-04T16:00:00Z",
@@ -45,8 +69,16 @@
         "summary": "on-time-settlement#issued",
         "value": {
           "_links": {
+            "curies": [
+              {
+                "href": "https://evidence.local/rels/{rel}",
+                "name": "ev",
+                "templated": true
+              }
+            ],
             "self": {
-              "href": "/freight-settlements/{contractId}/confirmations/invoices/{invoiceId}"
+              "href": "/freight-settlements/{contractId}/confirmations/invoices/{invoiceId}",
+              "templated": true
             }
           },
           "confirmed_at": "2026-08-03T06:00:00Z",
@@ -59,8 +91,16 @@
         "summary": "late-settlement#settle",
         "value": {
           "_links": {
+            "curies": [
+              {
+                "href": "https://evidence.local/rels/{rel}",
+                "name": "ev",
+                "templated": true
+              }
+            ],
             "self": {
-              "href": "/freight-settlements/{contractId}"
+              "href": "/freight-settlements/{contractId}",
+              "templated": true
             }
           },
           "id": "late-settlement-settle",
@@ -74,8 +114,16 @@
         "summary": "on-time-settlement#settle",
         "value": {
           "_links": {
+            "curies": [
+              {
+                "href": "https://evidence.local/rels/{rel}",
+                "name": "ev",
+                "templated": true
+              }
+            ],
             "self": {
-              "href": "/freight-settlements/{contractId}"
+              "href": "/freight-settlements/{contractId}",
+              "templated": true
             }
           },
           "id": "on-time-settlement-settle",
@@ -89,8 +137,16 @@
         "summary": "late-settlement#bill",
         "value": {
           "_links": {
+            "curies": [
+              {
+                "href": "https://evidence.local/rels/{rel}",
+                "name": "ev",
+                "templated": true
+              }
+            ],
             "self": {
-              "href": "/freight-settlements/{contractId}/freight-payment"
+              "href": "/freight-settlements/{contractId}/freight-payment",
+              "templated": true
             }
           },
           "expired_at": "2026-08-05T13:00:00Z",
@@ -102,8 +158,16 @@
         "summary": "on-time-settlement#bill",
         "value": {
           "_links": {
+            "curies": [
+              {
+                "href": "https://evidence.local/rels/{rel}",
+                "name": "ev",
+                "templated": true
+              }
+            ],
             "self": {
-              "href": "/freight-settlements/{contractId}/freight-payment"
+              "href": "/freight-settlements/{contractId}/freight-payment",
+              "templated": true
             }
           },
           "expired_at": "2026-08-04T03:00:00Z",
@@ -115,8 +179,16 @@
         "summary": "late-settlement#invoice",
         "value": {
           "_links": {
+            "curies": [
+              {
+                "href": "https://evidence.local/rels/{rel}",
+                "name": "ev",
+                "templated": true
+              }
+            ],
             "self": {
-              "href": "/freight-settlements/{contractId}/invoice"
+              "href": "/freight-settlements/{contractId}/invoice",
+              "templated": true
             }
           },
           "expired_at": "2026-08-06T15:00:00Z",
@@ -128,8 +200,16 @@
         "summary": "on-time-settlement#invoice",
         "value": {
           "_links": {
+            "curies": [
+              {
+                "href": "https://evidence.local/rels/{rel}",
+                "name": "ev",
+                "templated": true
+              }
+            ],
             "self": {
-              "href": "/freight-settlements/{contractId}/invoice"
+              "href": "/freight-settlements/{contractId}/invoice",
+              "templated": true
             }
           },
           "expired_at": "2026-08-05T05:00:00Z",
@@ -139,14 +219,120 @@
       }
     },
     "schemas": {
+      "HALLink": {
+        "additionalProperties": false,
+        "properties": {
+          "deprecation": {
+            "type": "string"
+          },
+          "href": {
+            "type": "string"
+          },
+          "hreflang": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "profile": {
+            "type": "string"
+          },
+          "templated": {
+            "type": "boolean"
+          },
+          "title": {
+            "type": "string"
+          },
+          "type": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "href"
+        ],
+        "type": "object"
+      },
+      "HALLinks": {
+        "additionalProperties": {
+          "anyOf": [
+            {
+              "$ref": "#/components/schemas/HALLink"
+            },
+            {
+              "items": {
+                "$ref": "#/components/schemas/HALLink"
+              },
+              "type": "array"
+            }
+          ]
+        },
+        "properties": {
+          "curies": {
+            "items": {
+              "additionalProperties": false,
+              "properties": {
+                "deprecation": {
+                  "type": "string"
+                },
+                "href": {
+                  "type": "string"
+                },
+                "hreflang": {
+                  "type": "string"
+                },
+                "name": {
+                  "type": "string"
+                },
+                "profile": {
+                  "type": "string"
+                },
+                "templated": {
+                  "enum": [
+                    true
+                  ],
+                  "type": "boolean"
+                },
+                "title": {
+                  "type": "string"
+                },
+                "type": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "href",
+                "templated",
+                "name"
+              ],
+              "type": "object"
+            },
+            "type": "array"
+          },
+          "self": {
+            "$ref": "#/components/schemas/HALLink"
+          }
+        },
+        "required": [
+          "self"
+        ],
+        "type": "object"
+      },
       "confirmation_freight-payment": {
         "additionalProperties": false,
         "description": "读取资源详情",
         "examples": [
           {
             "_links": {
+              "curies": [
+                {
+                  "href": "https://evidence.local/rels/{rel}",
+                  "name": "ev",
+                  "templated": true
+                }
+              ],
               "self": {
-                "href": "/freight-settlements/{contractId}/confirmations/freight-payments/{freightPaymentId}"
+                "href": "/freight-settlements/{contractId}/confirmations/freight-payments/{freightPaymentId}",
+                "templated": true
               }
             },
             "confirmed_at": "2026-08-04T14:00:00Z",
@@ -155,8 +341,16 @@
           },
           {
             "_links": {
+              "curies": [
+                {
+                  "href": "https://evidence.local/rels/{rel}",
+                  "name": "ev",
+                  "templated": true
+                }
+              ],
               "self": {
-                "href": "/freight-settlements/{contractId}/confirmations/freight-payments/{freightPaymentId}"
+                "href": "/freight-settlements/{contractId}/confirmations/freight-payments/{freightPaymentId}",
+                "templated": true
               }
             },
             "confirmed_at": "2026-08-03T04:00:00Z",
@@ -166,27 +360,7 @@
         ],
         "properties": {
           "_links": {
-            "additionalProperties": {
-              "properties": {
-                "href": {
-                  "type": "string"
-                },
-                "method": {
-                  "type": "string"
-                },
-                "templated": {
-                  "type": "boolean"
-                }
-              },
-              "required": [
-                "href"
-              ],
-              "type": "object"
-            },
-            "required": [
-              "self"
-            ],
-            "type": "object"
+            "$ref": "#/components/schemas/HALLinks"
           },
           "confirmed_at": {
             "description": "确认时间",
@@ -236,8 +410,16 @@
         "examples": [
           {
             "_links": {
+              "curies": [
+                {
+                  "href": "https://evidence.local/rels/{rel}",
+                  "name": "ev",
+                  "templated": true
+                }
+              ],
               "self": {
-                "href": "/freight-settlements/{contractId}/confirmations/invoices/{invoiceId}"
+                "href": "/freight-settlements/{contractId}/confirmations/invoices/{invoiceId}",
+                "templated": true
               }
             },
             "confirmed_at": "2026-08-04T16:00:00Z",
@@ -247,8 +429,16 @@
           },
           {
             "_links": {
+              "curies": [
+                {
+                  "href": "https://evidence.local/rels/{rel}",
+                  "name": "ev",
+                  "templated": true
+                }
+              ],
               "self": {
-                "href": "/freight-settlements/{contractId}/confirmations/invoices/{invoiceId}"
+                "href": "/freight-settlements/{contractId}/confirmations/invoices/{invoiceId}",
+                "templated": true
               }
             },
             "confirmed_at": "2026-08-03T06:00:00Z",
@@ -259,27 +449,7 @@
         ],
         "properties": {
           "_links": {
-            "additionalProperties": {
-              "properties": {
-                "href": {
-                  "type": "string"
-                },
-                "method": {
-                  "type": "string"
-                },
-                "templated": {
-                  "type": "boolean"
-                }
-              },
-              "required": [
-                "href"
-              ],
-              "type": "object"
-            },
-            "required": [
-              "self"
-            ],
-            "type": "object"
+            "$ref": "#/components/schemas/HALLinks"
           },
           "confirmed_at": {
             "description": "确认时间",
@@ -336,8 +506,16 @@
         "examples": [
           {
             "_links": {
+              "curies": [
+                {
+                  "href": "https://evidence.local/rels/{rel}",
+                  "name": "ev",
+                  "templated": true
+                }
+              ],
               "self": {
-                "href": "/freight-settlements/{contractId}"
+                "href": "/freight-settlements/{contractId}",
+                "templated": true
               }
             },
             "id": "late-settlement-settle",
@@ -348,8 +526,16 @@
           },
           {
             "_links": {
+              "curies": [
+                {
+                  "href": "https://evidence.local/rels/{rel}",
+                  "name": "ev",
+                  "templated": true
+                }
+              ],
               "self": {
-                "href": "/freight-settlements/{contractId}"
+                "href": "/freight-settlements/{contractId}",
+                "templated": true
               }
             },
             "id": "on-time-settlement-settle",
@@ -361,27 +547,7 @@
         ],
         "properties": {
           "_links": {
-            "additionalProperties": {
-              "properties": {
-                "href": {
-                  "type": "string"
-                },
-                "method": {
-                  "type": "string"
-                },
-                "templated": {
-                  "type": "boolean"
-                }
-              },
-              "required": [
-                "href"
-              ],
-              "type": "object"
-            },
-            "required": [
-              "self"
-            ],
-            "type": "object"
+            "$ref": "#/components/schemas/HALLinks"
           },
           "id": {
             "description": "凭证编号",
@@ -458,7 +624,7 @@
           "_embedded": {
             "additionalProperties": false,
             "properties": {
-              "freight-settlements": {
+              "ev:freight-settlements": {
                 "items": {
                   "$ref": "#/components/schemas/contract_freight-settlementSummary"
                 },
@@ -466,32 +632,12 @@
               }
             },
             "required": [
-              "freight-settlements"
+              "ev:freight-settlements"
             ],
             "type": "object"
           },
           "_links": {
-            "additionalProperties": {
-              "properties": {
-                "href": {
-                  "type": "string"
-                },
-                "method": {
-                  "type": "string"
-                },
-                "templated": {
-                  "type": "boolean"
-                }
-              },
-              "required": [
-                "href"
-              ],
-              "type": "object"
-            },
-            "required": [
-              "self"
-            ],
-            "type": "object"
+            "$ref": "#/components/schemas/HALLinks"
           },
           "total": {
             "minimum": 0,
@@ -509,27 +655,7 @@
         "additionalProperties": false,
         "properties": {
           "_links": {
-            "additionalProperties": {
-              "properties": {
-                "href": {
-                  "type": "string"
-                },
-                "method": {
-                  "type": "string"
-                },
-                "templated": {
-                  "type": "boolean"
-                }
-              },
-              "required": [
-                "href"
-              ],
-              "type": "object"
-            },
-            "required": [
-              "self"
-            ],
-            "type": "object"
+            "$ref": "#/components/schemas/HALLinks"
           },
           "id": {
             "description": "凭证编号",
@@ -603,8 +729,16 @@
         "examples": [
           {
             "_links": {
+              "curies": [
+                {
+                  "href": "https://evidence.local/rels/{rel}",
+                  "name": "ev",
+                  "templated": true
+                }
+              ],
               "self": {
-                "href": "/freight-settlements/{contractId}/freight-payment"
+                "href": "/freight-settlements/{contractId}/freight-payment",
+                "templated": true
               }
             },
             "expired_at": "2026-08-05T13:00:00Z",
@@ -613,8 +747,16 @@
           },
           {
             "_links": {
+              "curies": [
+                {
+                  "href": "https://evidence.local/rels/{rel}",
+                  "name": "ev",
+                  "templated": true
+                }
+              ],
               "self": {
-                "href": "/freight-settlements/{contractId}/freight-payment"
+                "href": "/freight-settlements/{contractId}/freight-payment",
+                "templated": true
               }
             },
             "expired_at": "2026-08-04T03:00:00Z",
@@ -624,27 +766,7 @@
         ],
         "properties": {
           "_links": {
-            "additionalProperties": {
-              "properties": {
-                "href": {
-                  "type": "string"
-                },
-                "method": {
-                  "type": "string"
-                },
-                "templated": {
-                  "type": "boolean"
-                }
-              },
-              "required": [
-                "href"
-              ],
-              "type": "object"
-            },
-            "required": [
-              "self"
-            ],
-            "type": "object"
+            "$ref": "#/components/schemas/HALLinks"
           },
           "expired_at": {
             "description": "截止时间",
@@ -685,8 +807,16 @@
         "examples": [
           {
             "_links": {
+              "curies": [
+                {
+                  "href": "https://evidence.local/rels/{rel}",
+                  "name": "ev",
+                  "templated": true
+                }
+              ],
               "self": {
-                "href": "/freight-settlements/{contractId}/invoice"
+                "href": "/freight-settlements/{contractId}/invoice",
+                "templated": true
               }
             },
             "expired_at": "2026-08-06T15:00:00Z",
@@ -695,8 +825,16 @@
           },
           {
             "_links": {
+              "curies": [
+                {
+                  "href": "https://evidence.local/rels/{rel}",
+                  "name": "ev",
+                  "templated": true
+                }
+              ],
               "self": {
-                "href": "/freight-settlements/{contractId}/invoice"
+                "href": "/freight-settlements/{contractId}/invoice",
+                "templated": true
               }
             },
             "expired_at": "2026-08-05T05:00:00Z",
@@ -706,27 +844,7 @@
         ],
         "properties": {
           "_links": {
-            "additionalProperties": {
-              "properties": {
-                "href": {
-                  "type": "string"
-                },
-                "method": {
-                  "type": "string"
-                },
-                "templated": {
-                  "type": "boolean"
-                }
-              },
-              "required": [
-                "href"
-              ],
-              "type": "object"
-            },
-            "required": [
-              "self"
-            ],
-            "type": "object"
+            "$ref": "#/components/schemas/HALLinks"
           },
           "expired_at": {
             "description": "截止时间",
@@ -783,9 +901,16 @@
                     "summary": "late-settlement#settle",
                     "value": {
                       "_embedded": {
-                        "freight-settlements": [
+                        "ev:freight-settlements": [
                           {
                             "_links": {
+                              "curies": [
+                                {
+                                  "href": "https://evidence.local/rels/{rel}",
+                                  "name": "ev",
+                                  "templated": true
+                                }
+                              ],
                               "self": {
                                 "href": "/freight-settlements/{contractId}",
                                 "templated": true
@@ -800,19 +925,23 @@
                         ]
                       },
                       "_links": {
-                        "next:request.freight-payment": {
+                        "curies": [
+                          {
+                            "href": "https://evidence.local/rels/{rel}",
+                            "name": "ev",
+                            "templated": true
+                          }
+                        ],
+                        "ev:request-freight-payment": {
                           "href": "/freight-settlements/{contractId}/freight-payment",
-                          "method": "POST",
                           "templated": true
                         },
-                        "next:request.invoice": {
+                        "ev:request-invoice": {
                           "href": "/freight-settlements/{contractId}/invoice",
-                          "method": "POST",
                           "templated": true
                         },
                         "self": {
-                          "href": "/freight-settlements",
-                          "templated": false
+                          "href": "/freight-settlements"
                         }
                       },
                       "total": 1
@@ -822,9 +951,16 @@
                     "summary": "on-time-settlement#settle",
                     "value": {
                       "_embedded": {
-                        "freight-settlements": [
+                        "ev:freight-settlements": [
                           {
                             "_links": {
+                              "curies": [
+                                {
+                                  "href": "https://evidence.local/rels/{rel}",
+                                  "name": "ev",
+                                  "templated": true
+                                }
+                              ],
                               "self": {
                                 "href": "/freight-settlements/{contractId}",
                                 "templated": true
@@ -839,19 +975,23 @@
                         ]
                       },
                       "_links": {
-                        "next:request.freight-payment": {
+                        "curies": [
+                          {
+                            "href": "https://evidence.local/rels/{rel}",
+                            "name": "ev",
+                            "templated": true
+                          }
+                        ],
+                        "ev:request-freight-payment": {
                           "href": "/freight-settlements/{contractId}/freight-payment",
-                          "method": "POST",
                           "templated": true
                         },
-                        "next:request.invoice": {
+                        "ev:request-invoice": {
                           "href": "/freight-settlements/{contractId}/invoice",
-                          "method": "POST",
                           "templated": true
                         },
                         "self": {
-                          "href": "/freight-settlements",
-                          "templated": false
+                          "href": "/freight-settlements"
                         }
                       },
                       "total": 1
@@ -862,19 +1002,23 @@
                   "$ref": "#/components/schemas/contract_freight-settlementCollection"
                 },
                 "x-evidence-link-templates": {
-                  "next:request.freight-payment": {
+                  "curies": [
+                    {
+                      "href": "https://evidence.local/rels/{rel}",
+                      "name": "ev",
+                      "templated": true
+                    }
+                  ],
+                  "ev:request-freight-payment": {
                     "href": "/freight-settlements/{contractId}/freight-payment",
-                    "method": "POST",
                     "templated": true
                   },
-                  "next:request.invoice": {
+                  "ev:request-invoice": {
                     "href": "/freight-settlements/{contractId}/invoice",
-                    "method": "POST",
                     "templated": true
                   },
                   "self": {
-                    "href": "/freight-settlements",
-                    "templated": false
+                    "href": "/freight-settlements"
                   }
                 }
               }
@@ -968,14 +1112,19 @@
                     "summary": "late-settlement#settle",
                     "value": {
                       "_links": {
-                        "next:request.freight-payment": {
+                        "curies": [
+                          {
+                            "href": "https://evidence.local/rels/{rel}",
+                            "name": "ev",
+                            "templated": true
+                          }
+                        ],
+                        "ev:request-freight-payment": {
                           "href": "/freight-settlements/{contractId}/freight-payment",
-                          "method": "POST",
                           "templated": true
                         },
-                        "next:request.invoice": {
+                        "ev:request-invoice": {
                           "href": "/freight-settlements/{contractId}/invoice",
-                          "method": "POST",
                           "templated": true
                         },
                         "self": {
@@ -994,14 +1143,19 @@
                     "summary": "on-time-settlement#settle",
                     "value": {
                       "_links": {
-                        "next:request.freight-payment": {
+                        "curies": [
+                          {
+                            "href": "https://evidence.local/rels/{rel}",
+                            "name": "ev",
+                            "templated": true
+                          }
+                        ],
+                        "ev:request-freight-payment": {
                           "href": "/freight-settlements/{contractId}/freight-payment",
-                          "method": "POST",
                           "templated": true
                         },
-                        "next:request.invoice": {
+                        "ev:request-invoice": {
                           "href": "/freight-settlements/{contractId}/invoice",
-                          "method": "POST",
                           "templated": true
                         },
                         "self": {
@@ -1021,14 +1175,19 @@
                   "$ref": "#/components/schemas/contract_freight-settlement"
                 },
                 "x-evidence-link-templates": {
-                  "next:request.freight-payment": {
+                  "curies": [
+                    {
+                      "href": "https://evidence.local/rels/{rel}",
+                      "name": "ev",
+                      "templated": true
+                    }
+                  ],
+                  "ev:request-freight-payment": {
                     "href": "/freight-settlements/{contractId}/freight-payment",
-                    "method": "POST",
                     "templated": true
                   },
-                  "next:request.invoice": {
+                  "ev:request-invoice": {
                     "href": "/freight-settlements/{contractId}/invoice",
-                    "method": "POST",
                     "templated": true
                   },
                   "self": {
@@ -1121,14 +1280,19 @@
                     "summary": "late-settlement#settle",
                     "value": {
                       "_links": {
-                        "next:request.freight-payment": {
+                        "curies": [
+                          {
+                            "href": "https://evidence.local/rels/{rel}",
+                            "name": "ev",
+                            "templated": true
+                          }
+                        ],
+                        "ev:request-freight-payment": {
                           "href": "/freight-settlements/{contractId}/freight-payment",
-                          "method": "POST",
                           "templated": true
                         },
-                        "next:request.invoice": {
+                        "ev:request-invoice": {
                           "href": "/freight-settlements/{contractId}/invoice",
-                          "method": "POST",
                           "templated": true
                         },
                         "self": {
@@ -1147,14 +1311,19 @@
                     "summary": "on-time-settlement#settle",
                     "value": {
                       "_links": {
-                        "next:request.freight-payment": {
+                        "curies": [
+                          {
+                            "href": "https://evidence.local/rels/{rel}",
+                            "name": "ev",
+                            "templated": true
+                          }
+                        ],
+                        "ev:request-freight-payment": {
                           "href": "/freight-settlements/{contractId}/freight-payment",
-                          "method": "POST",
                           "templated": true
                         },
-                        "next:request.invoice": {
+                        "ev:request-invoice": {
                           "href": "/freight-settlements/{contractId}/invoice",
-                          "method": "POST",
                           "templated": true
                         },
                         "self": {
@@ -1174,14 +1343,19 @@
                   "$ref": "#/components/schemas/contract_freight-settlement"
                 },
                 "x-evidence-link-templates": {
-                  "next:request.freight-payment": {
+                  "curies": [
+                    {
+                      "href": "https://evidence.local/rels/{rel}",
+                      "name": "ev",
+                      "templated": true
+                    }
+                  ],
+                  "ev:request-freight-payment": {
                     "href": "/freight-settlements/{contractId}/freight-payment",
-                    "method": "POST",
                     "templated": true
                   },
-                  "next:request.invoice": {
+                  "ev:request-invoice": {
                     "href": "/freight-settlements/{contractId}/invoice",
-                    "method": "POST",
                     "templated": true
                   },
                   "self": {
@@ -1256,14 +1430,22 @@
                     "summary": "late-settlement#paid",
                     "value": {
                       "_links": {
-                        "next:request.invoice": {
+                        "curies": [
+                          {
+                            "href": "https://evidence.local/rels/{rel}",
+                            "name": "ev",
+                            "templated": true
+                          }
+                        ],
+                        "ev:request": [
+                          {
+                            "href": "/freight-settlements/{contractId}/freight-payment",
+                            "name": "request.freight-payment",
+                            "templated": true
+                          }
+                        ],
+                        "ev:request-invoice": {
                           "href": "/freight-settlements/{contractId}/invoice",
-                          "method": "POST",
-                          "templated": true
-                        },
-                        "request:request.freight-payment": {
-                          "href": "/freight-settlements/{contractId}/freight-payment",
-                          "method": "GET",
                           "templated": true
                         },
                         "self": {
@@ -1280,14 +1462,22 @@
                     "summary": "on-time-settlement#paid",
                     "value": {
                       "_links": {
-                        "next:request.invoice": {
+                        "curies": [
+                          {
+                            "href": "https://evidence.local/rels/{rel}",
+                            "name": "ev",
+                            "templated": true
+                          }
+                        ],
+                        "ev:request": [
+                          {
+                            "href": "/freight-settlements/{contractId}/freight-payment",
+                            "name": "request.freight-payment",
+                            "templated": true
+                          }
+                        ],
+                        "ev:request-invoice": {
                           "href": "/freight-settlements/{contractId}/invoice",
-                          "method": "POST",
-                          "templated": true
-                        },
-                        "request:request.freight-payment": {
-                          "href": "/freight-settlements/{contractId}/freight-payment",
-                          "method": "GET",
                           "templated": true
                         },
                         "self": {
@@ -1305,14 +1495,22 @@
                   "$ref": "#/components/schemas/confirmation_freight-payment"
                 },
                 "x-evidence-link-templates": {
-                  "next:request.invoice": {
+                  "curies": [
+                    {
+                      "href": "https://evidence.local/rels/{rel}",
+                      "name": "ev",
+                      "templated": true
+                    }
+                  ],
+                  "ev:request": [
+                    {
+                      "href": "/freight-settlements/{contractId}/freight-payment",
+                      "name": "request.freight-payment",
+                      "templated": true
+                    }
+                  ],
+                  "ev:request-invoice": {
                     "href": "/freight-settlements/{contractId}/invoice",
-                    "method": "POST",
-                    "templated": true
-                  },
-                  "request:request.freight-payment": {
-                    "href": "/freight-settlements/{contractId}/freight-payment",
-                    "method": "GET",
                     "templated": true
                   },
                   "self": {
@@ -1333,7 +1531,8 @@
           "flow:queries"
         ],
         "x-evidence-allowed-party-roles": [
-          "role.freight-payer"
+          "role.freight-payer",
+          "role.settlement-agent"
         ],
         "x-evidence-context": "context.freight-settlement",
         "x-evidence-contract": "contract.freight-settlement",
@@ -1384,11 +1583,20 @@
                     "summary": "late-settlement#issued",
                     "value": {
                       "_links": {
-                        "request:request.invoice": {
-                          "href": "/freight-settlements/{contractId}/invoice",
-                          "method": "GET",
-                          "templated": true
-                        },
+                        "curies": [
+                          {
+                            "href": "https://evidence.local/rels/{rel}",
+                            "name": "ev",
+                            "templated": true
+                          }
+                        ],
+                        "ev:request": [
+                          {
+                            "href": "/freight-settlements/{contractId}/invoice",
+                            "name": "request.invoice",
+                            "templated": true
+                          }
+                        ],
                         "self": {
                           "href": "/freight-settlements/{contractId}/confirmations/invoices/{invoiceId}",
                           "templated": true
@@ -1404,11 +1612,20 @@
                     "summary": "on-time-settlement#issued",
                     "value": {
                       "_links": {
-                        "request:request.invoice": {
-                          "href": "/freight-settlements/{contractId}/invoice",
-                          "method": "GET",
-                          "templated": true
-                        },
+                        "curies": [
+                          {
+                            "href": "https://evidence.local/rels/{rel}",
+                            "name": "ev",
+                            "templated": true
+                          }
+                        ],
+                        "ev:request": [
+                          {
+                            "href": "/freight-settlements/{contractId}/invoice",
+                            "name": "request.invoice",
+                            "templated": true
+                          }
+                        ],
                         "self": {
                           "href": "/freight-settlements/{contractId}/confirmations/invoices/{invoiceId}",
                           "templated": true
@@ -1425,11 +1642,20 @@
                   "$ref": "#/components/schemas/confirmation_invoice"
                 },
                 "x-evidence-link-templates": {
-                  "request:request.invoice": {
-                    "href": "/freight-settlements/{contractId}/invoice",
-                    "method": "GET",
-                    "templated": true
-                  },
+                  "curies": [
+                    {
+                      "href": "https://evidence.local/rels/{rel}",
+                      "name": "ev",
+                      "templated": true
+                    }
+                  ],
+                  "ev:request": [
+                    {
+                      "href": "/freight-settlements/{contractId}/invoice",
+                      "name": "request.invoice",
+                      "templated": true
+                    }
+                  ],
                   "self": {
                     "href": "/freight-settlements/{contractId}/confirmations/invoices/{invoiceId}",
                     "templated": true
@@ -1448,6 +1674,7 @@
           "flow:queries"
         ],
         "x-evidence-allowed-party-roles": [
+          "role.freight-payer",
           "role.settlement-agent"
         ],
         "x-evidence-context": "context.freight-settlement",
@@ -1491,9 +1718,20 @@
                     "summary": "late-settlement#bill",
                     "value": {
                       "_links": {
-                        "next:confirmation.freight-payment": {
+                        "curies": [
+                          {
+                            "href": "https://evidence.local/rels/{rel}",
+                            "name": "ev",
+                            "templated": true
+                          }
+                        ],
+                        "ev:confirm-freight-payment": {
                           "href": "/freight-settlements/{contractId}/freight-payment/confirmation",
-                          "method": "POST",
+                          "templated": true
+                        },
+                        "ev:result": {
+                          "href": "/freight-settlements/{contractId}/confirmations/freight-payments/{freightPaymentId}",
+                          "name": "confirmation.freight-payment",
                           "templated": true
                         },
                         "self": {
@@ -1510,9 +1748,20 @@
                     "summary": "on-time-settlement#bill",
                     "value": {
                       "_links": {
-                        "next:confirmation.freight-payment": {
+                        "curies": [
+                          {
+                            "href": "https://evidence.local/rels/{rel}",
+                            "name": "ev",
+                            "templated": true
+                          }
+                        ],
+                        "ev:confirm-freight-payment": {
                           "href": "/freight-settlements/{contractId}/freight-payment/confirmation",
-                          "method": "POST",
+                          "templated": true
+                        },
+                        "ev:result": {
+                          "href": "/freight-settlements/{contractId}/confirmations/freight-payments/{freightPaymentId}",
+                          "name": "confirmation.freight-payment",
                           "templated": true
                         },
                         "self": {
@@ -1530,9 +1779,20 @@
                   "$ref": "#/components/schemas/request_freight-payment"
                 },
                 "x-evidence-link-templates": {
-                  "next:confirmation.freight-payment": {
+                  "curies": [
+                    {
+                      "href": "https://evidence.local/rels/{rel}",
+                      "name": "ev",
+                      "templated": true
+                    }
+                  ],
+                  "ev:confirm-freight-payment": {
                     "href": "/freight-settlements/{contractId}/freight-payment/confirmation",
-                    "method": "POST",
+                    "templated": true
+                  },
+                  "ev:result": {
+                    "href": "/freight-settlements/{contractId}/confirmations/freight-payments/{freightPaymentId}",
+                    "name": "confirmation.freight-payment",
                     "templated": true
                   },
                   "self": {
@@ -1553,6 +1813,7 @@
           "flow:queries"
         ],
         "x-evidence-allowed-party-roles": [
+          "role.freight-payer",
           "role.settlement-agent"
         ],
         "x-evidence-context": "context.freight-settlement",
@@ -1628,9 +1889,15 @@
                     "summary": "late-settlement#bill",
                     "value": {
                       "_links": {
-                        "next:confirmation.freight-payment": {
+                        "curies": [
+                          {
+                            "href": "https://evidence.local/rels/{rel}",
+                            "name": "ev",
+                            "templated": true
+                          }
+                        ],
+                        "ev:confirm-freight-payment": {
                           "href": "/freight-settlements/{contractId}/freight-payment/confirmation",
-                          "method": "POST",
                           "templated": true
                         },
                         "self": {
@@ -1647,9 +1914,15 @@
                     "summary": "on-time-settlement#bill",
                     "value": {
                       "_links": {
-                        "next:confirmation.freight-payment": {
+                        "curies": [
+                          {
+                            "href": "https://evidence.local/rels/{rel}",
+                            "name": "ev",
+                            "templated": true
+                          }
+                        ],
+                        "ev:confirm-freight-payment": {
                           "href": "/freight-settlements/{contractId}/freight-payment/confirmation",
-                          "method": "POST",
                           "templated": true
                         },
                         "self": {
@@ -1667,9 +1940,15 @@
                   "$ref": "#/components/schemas/request_freight-payment"
                 },
                 "x-evidence-link-templates": {
-                  "next:confirmation.freight-payment": {
+                  "curies": [
+                    {
+                      "href": "https://evidence.local/rels/{rel}",
+                      "name": "ev",
+                      "templated": true
+                    }
+                  ],
+                  "ev:confirm-freight-payment": {
                     "href": "/freight-settlements/{contractId}/freight-payment/confirmation",
-                    "method": "POST",
                     "templated": true
                   },
                   "self": {
@@ -1807,14 +2086,22 @@
                     "summary": "late-settlement#paid",
                     "value": {
                       "_links": {
-                        "next:request.invoice": {
+                        "curies": [
+                          {
+                            "href": "https://evidence.local/rels/{rel}",
+                            "name": "ev",
+                            "templated": true
+                          }
+                        ],
+                        "ev:request": [
+                          {
+                            "href": "/freight-settlements/{contractId}/freight-payment",
+                            "name": "request.freight-payment",
+                            "templated": true
+                          }
+                        ],
+                        "ev:request-invoice": {
                           "href": "/freight-settlements/{contractId}/invoice",
-                          "method": "POST",
-                          "templated": true
-                        },
-                        "request:request.freight-payment": {
-                          "href": "/freight-settlements/{contractId}/freight-payment",
-                          "method": "GET",
                           "templated": true
                         },
                         "self": {
@@ -1831,14 +2118,22 @@
                     "summary": "on-time-settlement#paid",
                     "value": {
                       "_links": {
-                        "next:request.invoice": {
+                        "curies": [
+                          {
+                            "href": "https://evidence.local/rels/{rel}",
+                            "name": "ev",
+                            "templated": true
+                          }
+                        ],
+                        "ev:request": [
+                          {
+                            "href": "/freight-settlements/{contractId}/freight-payment",
+                            "name": "request.freight-payment",
+                            "templated": true
+                          }
+                        ],
+                        "ev:request-invoice": {
                           "href": "/freight-settlements/{contractId}/invoice",
-                          "method": "POST",
-                          "templated": true
-                        },
-                        "request:request.freight-payment": {
-                          "href": "/freight-settlements/{contractId}/freight-payment",
-                          "method": "GET",
                           "templated": true
                         },
                         "self": {
@@ -1856,14 +2151,22 @@
                   "$ref": "#/components/schemas/confirmation_freight-payment"
                 },
                 "x-evidence-link-templates": {
-                  "next:request.invoice": {
+                  "curies": [
+                    {
+                      "href": "https://evidence.local/rels/{rel}",
+                      "name": "ev",
+                      "templated": true
+                    }
+                  ],
+                  "ev:request": [
+                    {
+                      "href": "/freight-settlements/{contractId}/freight-payment",
+                      "name": "request.freight-payment",
+                      "templated": true
+                    }
+                  ],
+                  "ev:request-invoice": {
                     "href": "/freight-settlements/{contractId}/invoice",
-                    "method": "POST",
-                    "templated": true
-                  },
-                  "request:request.freight-payment": {
-                    "href": "/freight-settlements/{contractId}/freight-payment",
-                    "method": "GET",
                     "templated": true
                   },
                   "self": {
@@ -1982,9 +2285,20 @@
                     "summary": "late-settlement#invoice",
                     "value": {
                       "_links": {
-                        "next:confirmation.invoice": {
+                        "curies": [
+                          {
+                            "href": "https://evidence.local/rels/{rel}",
+                            "name": "ev",
+                            "templated": true
+                          }
+                        ],
+                        "ev:confirm-invoice": {
                           "href": "/freight-settlements/{contractId}/invoice/confirmation",
-                          "method": "POST",
+                          "templated": true
+                        },
+                        "ev:result": {
+                          "href": "/freight-settlements/{contractId}/confirmations/invoices/{invoiceId}",
+                          "name": "confirmation.invoice",
                           "templated": true
                         },
                         "self": {
@@ -2001,9 +2315,20 @@
                     "summary": "on-time-settlement#invoice",
                     "value": {
                       "_links": {
-                        "next:confirmation.invoice": {
+                        "curies": [
+                          {
+                            "href": "https://evidence.local/rels/{rel}",
+                            "name": "ev",
+                            "templated": true
+                          }
+                        ],
+                        "ev:confirm-invoice": {
                           "href": "/freight-settlements/{contractId}/invoice/confirmation",
-                          "method": "POST",
+                          "templated": true
+                        },
+                        "ev:result": {
+                          "href": "/freight-settlements/{contractId}/confirmations/invoices/{invoiceId}",
+                          "name": "confirmation.invoice",
                           "templated": true
                         },
                         "self": {
@@ -2021,9 +2346,20 @@
                   "$ref": "#/components/schemas/request_invoice"
                 },
                 "x-evidence-link-templates": {
-                  "next:confirmation.invoice": {
+                  "curies": [
+                    {
+                      "href": "https://evidence.local/rels/{rel}",
+                      "name": "ev",
+                      "templated": true
+                    }
+                  ],
+                  "ev:confirm-invoice": {
                     "href": "/freight-settlements/{contractId}/invoice/confirmation",
-                    "method": "POST",
+                    "templated": true
+                  },
+                  "ev:result": {
+                    "href": "/freight-settlements/{contractId}/confirmations/invoices/{invoiceId}",
+                    "name": "confirmation.invoice",
                     "templated": true
                   },
                   "self": {
@@ -2044,7 +2380,8 @@
           "flow:queries"
         ],
         "x-evidence-allowed-party-roles": [
-          "role.freight-payer"
+          "role.freight-payer",
+          "role.settlement-agent"
         ],
         "x-evidence-context": "context.freight-settlement",
         "x-evidence-contract": "contract.freight-settlement",
@@ -2119,9 +2456,15 @@
                     "summary": "late-settlement#invoice",
                     "value": {
                       "_links": {
-                        "next:confirmation.invoice": {
+                        "curies": [
+                          {
+                            "href": "https://evidence.local/rels/{rel}",
+                            "name": "ev",
+                            "templated": true
+                          }
+                        ],
+                        "ev:confirm-invoice": {
                           "href": "/freight-settlements/{contractId}/invoice/confirmation",
-                          "method": "POST",
                           "templated": true
                         },
                         "self": {
@@ -2138,9 +2481,15 @@
                     "summary": "on-time-settlement#invoice",
                     "value": {
                       "_links": {
-                        "next:confirmation.invoice": {
+                        "curies": [
+                          {
+                            "href": "https://evidence.local/rels/{rel}",
+                            "name": "ev",
+                            "templated": true
+                          }
+                        ],
+                        "ev:confirm-invoice": {
                           "href": "/freight-settlements/{contractId}/invoice/confirmation",
-                          "method": "POST",
                           "templated": true
                         },
                         "self": {
@@ -2158,9 +2507,15 @@
                   "$ref": "#/components/schemas/request_invoice"
                 },
                 "x-evidence-link-templates": {
-                  "next:confirmation.invoice": {
+                  "curies": [
+                    {
+                      "href": "https://evidence.local/rels/{rel}",
+                      "name": "ev",
+                      "templated": true
+                    }
+                  ],
+                  "ev:confirm-invoice": {
                     "href": "/freight-settlements/{contractId}/invoice/confirmation",
-                    "method": "POST",
                     "templated": true
                   },
                   "self": {
@@ -2306,11 +2661,20 @@
                     "summary": "late-settlement#issued",
                     "value": {
                       "_links": {
-                        "request:request.invoice": {
-                          "href": "/freight-settlements/{contractId}/invoice",
-                          "method": "GET",
-                          "templated": true
-                        },
+                        "curies": [
+                          {
+                            "href": "https://evidence.local/rels/{rel}",
+                            "name": "ev",
+                            "templated": true
+                          }
+                        ],
+                        "ev:request": [
+                          {
+                            "href": "/freight-settlements/{contractId}/invoice",
+                            "name": "request.invoice",
+                            "templated": true
+                          }
+                        ],
                         "self": {
                           "href": "/freight-settlements/{contractId}/confirmations/invoices/{invoiceId}",
                           "templated": true
@@ -2326,11 +2690,20 @@
                     "summary": "on-time-settlement#issued",
                     "value": {
                       "_links": {
-                        "request:request.invoice": {
-                          "href": "/freight-settlements/{contractId}/invoice",
-                          "method": "GET",
-                          "templated": true
-                        },
+                        "curies": [
+                          {
+                            "href": "https://evidence.local/rels/{rel}",
+                            "name": "ev",
+                            "templated": true
+                          }
+                        ],
+                        "ev:request": [
+                          {
+                            "href": "/freight-settlements/{contractId}/invoice",
+                            "name": "request.invoice",
+                            "templated": true
+                          }
+                        ],
                         "self": {
                           "href": "/freight-settlements/{contractId}/confirmations/invoices/{invoiceId}",
                           "templated": true
@@ -2347,11 +2720,20 @@
                   "$ref": "#/components/schemas/confirmation_invoice"
                 },
                 "x-evidence-link-templates": {
-                  "request:request.invoice": {
-                    "href": "/freight-settlements/{contractId}/invoice",
-                    "method": "GET",
-                    "templated": true
-                  },
+                  "curies": [
+                    {
+                      "href": "https://evidence.local/rels/{rel}",
+                      "name": "ev",
+                      "templated": true
+                    }
+                  ],
+                  "ev:request": [
+                    {
+                      "href": "/freight-settlements/{contractId}/invoice",
+                      "name": "request.invoice",
+                      "templated": true
+                    }
+                  ],
                   "self": {
                     "href": "/freight-settlements/{contractId}/confirmations/invoices/{invoiceId}",
                     "templated": true
@@ -2464,6 +2846,7 @@
       "x-displayName": "台账与详情查询"
     }
   ],
+  "x-evidence-hypermedia-format": "hal",
   "x-evidence-model": "freight-dispatch",
   "x-evidence-model-version": "1.0.0",
   "x-evidence-service": "service.freight-settlement",
