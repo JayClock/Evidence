@@ -289,7 +289,7 @@ export const buildDeliveryRoutes = (
   const domainContextRefs = new Set(
     hierarchies.map(({ context }) => context.id),
   );
-  const preContractRfps = contexts
+  const preContractEntries = contexts
     .filter(({ kind }) => kind === 'pre_contract')
     .flatMap((context) =>
       graph
@@ -297,28 +297,31 @@ export const buildDeliveryRoutes = (
         .filter(
           (entity): entity is EvidenceEntityAST =>
             entity.category === 'evidence' &&
-            entity.kind === 'rfp' &&
+            (entity.kind === 'rfp' ||
+              (entity.kind === 'proposal' && !answeredBy.has(entity.id))) &&
             (context.rootRefs === undefined ||
               context.rootRefs.includes(entity.id)),
         ),
     );
-  const anchoredRfps = new Map<string, EvidenceEntityAST[]>();
-  for (const rfp of preContractRfps) {
-    if (rfp.anchorRef === undefined) continue;
-    const entries = anchoredRfps.get(rfp.anchorRef) ?? [];
-    entries.push(rfp);
-    anchoredRfps.set(rfp.anchorRef, entries);
+  const anchoredEntries = new Map<string, EvidenceEntityAST[]>();
+  const anchoredEntryRefs = new Set<string>();
+  for (const entry of preContractEntries) {
+    if (entry.anchorRef === undefined) continue;
+    const entries = anchoredEntries.get(entry.anchorRef) ?? [];
+    entries.push(entry);
+    anchoredEntries.set(entry.anchorRef, entries);
+    anchoredEntryRefs.add(entry.id);
   }
-  const anchoredRfpRefs = new Set(
-    [...anchoredRfps.values()].flat().map(({ id }) => id),
-  );
+  const usesDomainAnchor = (ref: string) =>
+    anchoredEntryRefs.has(ref) ||
+    anchoredEntryRefs.has(answeredBy.get(ref) ?? '');
   const anchoredContractRefs = new Set(
     graph.relationships().flatMap((edge) => {
       const contract = graph.getEntity(edge.sourceRef);
       return edge.kind === 'references' &&
         contract?.category === 'evidence' &&
         contract.kind === 'contract' &&
-        anchoredRfpRefs.has(answeredBy.get(edge.targetRef) ?? '')
+        usesDomainAnchor(edge.targetRef)
         ? [contract.id]
         : [];
     }),
@@ -331,7 +334,9 @@ export const buildDeliveryRoutes = (
         (entity.kind === 'contract' ||
           (entity.kind === 'rfp' && entity.anchorRef === undefined) ||
           entity.kind === 'fulfillment_confirmation' ||
-          (entity.kind === 'proposal' && !answeredBy.has(entity.id)) ||
+          (entity.kind === 'proposal' &&
+            !answeredBy.has(entity.id) &&
+            entity.anchorRef === undefined) ||
           (entity.kind === 'other_evidence' &&
             !domainContextRefs.has(entity.contextRef ?? '') &&
             (handoffRefs.has(entity.id) ||
@@ -529,12 +534,16 @@ export const buildDeliveryRoutes = (
       parameter,
     );
   const contractAddresses = new Map<string, Address>();
-  const anchoredRfpAddresses = new Map<string, Address>();
+  const anchoredEntryAddresses = new Map<string, Address>();
   const domainEntityAddresses = new Map<string, Address>();
   const childSegment = (id: string, shape: Address['shape']) =>
     shape === 'singleton' ? rawSegmentOf(id) : pluralSegmentOf(id);
+  const entryAddress = (entry: EvidenceEntityAST) =>
+    entry.anchorRef === undefined
+      ? topLevel(entry.id)
+      : anchoredEntryAddresses.get(entry.id);
 
-  // Allocate complete domain trees and their RFP entrances before walking channels.
+  // Allocate complete domain trees and their pre-contract entrances before walking channels.
   for (const { context, roots, parents } of hierarchies) {
     const childRefs = new Map<string, string[]>();
     for (const [child, candidates] of parents) {
@@ -555,7 +564,7 @@ export const buildDeliveryRoutes = (
       reads(id, context.id, parent);
       if (participant.lifecycle === 'creatable')
         add(id, context.id, parent, 'register', '建档' + participant.label);
-      const anchored = (anchoredRfps.get(id) ?? []).map(({ id }) => id);
+      const anchored = (anchoredEntries.get(id) ?? []).map(({ id }) => id);
       const children = childRefs.get(id) ?? [];
       const shapes = new Map(
         [...children, ...anchored].map((child) => [
@@ -577,8 +586,8 @@ export const buildDeliveryRoutes = (
         domainEntityAddresses.set(child, childAddress(child));
         pending.push(child);
       }
-      for (const rfp of anchored)
-        anchoredRfpAddresses.set(rfp, childAddress(rfp));
+      for (const entry of anchored)
+        anchoredEntryAddresses.set(entry, childAddress(entry));
     }
   }
 
@@ -675,15 +684,12 @@ export const buildDeliveryRoutes = (
       const members = graph
         .entitiesInContext(context.id)
         .filter((entity) => entity.category === 'evidence');
-      const rfps = preContractRfps.filter(
-        (rfp) => rfp.contextRef === context.id,
+      const rfps = preContractEntries.filter(
+        (entry) => entry.kind === 'rfp' && entry.contextRef === context.id,
       );
       const rfpAddresses = new Map<string, Address>();
       for (const rfp of rfps) {
-        const root =
-          rfp.anchorRef === undefined
-            ? topLevel(rfp.id)
-            : anchoredRfpAddresses.get(rfp.id);
+        const root = entryAddress(rfp);
         if (root === undefined) continue;
         rfpAddresses.set(rfp.id, root);
         add(
@@ -714,7 +720,7 @@ export const buildDeliveryRoutes = (
         if (rfpRef !== undefined && parent === undefined) continue;
         const child =
           parent === undefined
-            ? topLevel(proposal.id)
+            ? entryAddress(proposal)
             : address(
                 parent.itemPath +
                   '/' +
@@ -723,6 +729,7 @@ export const buildDeliveryRoutes = (
                 childShape(graph, rfpRef!, proposal.id),
                 parent,
               );
+        if (child === undefined) continue;
         add(
           proposal.id,
           context.id,
@@ -755,7 +762,7 @@ export const buildDeliveryRoutes = (
         const shapes = new Map(
           contracts.map(({ id }) => [
             id,
-            rfpRef !== undefined && anchoredRfpRefs.has(rfpRef)
+            usesDomainAnchor(proposal.id)
               ? childShape(graph, proposal.id, id)
               : ('collection' as const),
           ]),

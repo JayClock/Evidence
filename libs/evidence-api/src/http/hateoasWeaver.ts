@@ -124,14 +124,17 @@ export const weaveHypermedia = (
   for (const entity of document.entities) {
     if (
       entity.category !== 'evidence' ||
-      entity.kind !== 'rfp' ||
+      (entity.kind !== 'rfp' && entity.kind !== 'proposal') ||
       entity.anchorRef === undefined
     )
       continue;
     const anchor = detailOf(entity.anchorRef);
-    const open = forEntity(entity.id).find(({ purpose }) => purpose === 'open');
-    if (anchor && open) {
-      add(anchor, open, `next:${entity.id}`);
+    const entryPurpose = entity.kind === 'rfp' ? 'open' : 'propose';
+    const entry = forEntity(entity.id).find(
+      ({ purpose }) => purpose === entryPurpose,
+    );
+    if (anchor && entry) {
+      add(anchor, entry, `next:${entity.id}`);
       linkParticipant(entity.id, entity.anchorRef);
     }
   }

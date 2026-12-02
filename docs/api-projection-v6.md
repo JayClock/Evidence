@@ -43,16 +43,24 @@ and inquiry steps in an acceptance story.
 
 ### Pre-contract entrances and fulfillment
 
-An RFP with `anchorRef` opens under the addressed Domain participant's detail
-URI. It can target a root or a nested Thing. The anchor detail advertises the
-`next:<rfpRef>` POST. Open and multi-subject RFPs use top-level collections by
-omitting `anchorRef`.
+An RFP or a standalone proposal can use `anchorRef` to open under the detail URI
+of a Thing or Party resource in a Domain Context. The anchor detail advertises
+the entrance POST as `next:<entityRef>`. The entrance detail links back with
+`subject:<thingRef>` or `party:<partyRef>`. The `references` cardinality at the
+entrance determines whether the address is a singleton such as
+`/novels/{novelId}/adaptation-proposal` or a collection such as
+`/novels/{novelId}/adaptation-proposals`. When the Pre-contract Context declares
+`rootRefs`, include the anchored entrance there to expose it. Open and
+multi-subject entrances use top-level collections by omitting `anchorRef`.
 
-Proposals nest under the RFP they reference. A contract referencing a proposal
-also gets a signing operation under that proposal's detail URI, served by the
-contract service. For an anchored RFP, `/ads/{adId}/promotion/proposal/order`
-can return `201 Location: /orders/{orderId}` and the same HAL `self`. Direct
-signing and all proposal entrances share that contract's primary URI.
+A proposal that answers an RFP nests under that RFP through its `references`
+edge and must omit `anchorRef`. A contract that references a proposal gets a
+signing POST under the proposal's detail URI. The contract service owns that
+operation. For example, `/novels/{novelId}/adaptation-proposals/{proposalId}/contracts`
+returns `201` with `Location: /contracts/{contractId}` and the same HAL `self`
+URI. An anchored RFP can lead to `/ads/{adId}/promotion/proposal/order` with
+`Location: /orders/{orderId}`. Direct signing and all proposal entrances share
+the contract's primary URI.
 
 Fulfillment operations use the contract item URI as their root. Confirmation
 creation depends on the relationship topology:

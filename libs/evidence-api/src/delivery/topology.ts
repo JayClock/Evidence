@@ -289,7 +289,10 @@ export const buildDeliveryTopology = (
       linkDomainResource('reads', ref);
     for (const entity of members) {
       if (entity.category !== 'evidence') continue;
-      if (entity.kind === 'rfp' && entity.anchorRef !== undefined)
+      if (
+        (entity.kind === 'rfp' || entity.kind === 'proposal') &&
+        entity.anchorRef !== undefined
+      )
         linkDomainResource('subject', entity.anchorRef);
       for (const edge of graph.outgoing(entity.id))
         if (edge.kind === 'references')

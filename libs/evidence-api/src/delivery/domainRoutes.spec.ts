@@ -7,6 +7,7 @@ import { buildDeliveryRoutes } from './routes.js';
 import { buildDeliveryTopology } from './topology.js';
 import { buildDelivery } from '../projector.js';
 import { halLinksFor } from '../http/hateoasWeaver.js';
+import { renderOutputs } from '../renderer/outputRenderer.js';
 
 const named = (id: string) => ({
   type: 'entity' as const,
@@ -187,6 +188,63 @@ function promotion(document: DomainModelDocument, anchorRef: string) {
   link(document, 'contract.order', 'party.author', 1);
   link(document, 'request.payment', 'contract.order', 1);
   link(document, 'confirmation.payment', 'request.payment', 1);
+}
+
+const proposalRef = 'proposal.adaptation-proposal';
+
+function adaptation(anchorRef: string, max?: 1 | 'many') {
+  const document = createEmptyDomainModel();
+  document.entities.push(
+    { ...named('context.catalog'), category: 'context', kind: 'domain' },
+    {
+      ...named(anchorRef),
+      category: 'participant',
+      kind: anchorRef === 'party.author' ? 'party' : 'thing',
+      contextRef: 'context.catalog',
+    },
+    {
+      ...named('context.offers'),
+      category: 'context',
+      kind: 'pre_contract',
+      parentContextRef: 'context.adaptation',
+    },
+    {
+      ...named(proposalRef),
+      category: 'evidence',
+      kind: 'proposal',
+      contextRef: 'context.offers',
+      anchorRef,
+    },
+    {
+      ...named('context.adaptation'),
+      category: 'context',
+      kind: 'contract',
+      rootRefs: ['contract.contract'],
+    },
+    {
+      ...named('contract.contract'),
+      category: 'evidence',
+      kind: 'contract',
+      contextRef: 'context.adaptation',
+    },
+    {
+      ...named('request.payment'),
+      category: 'evidence',
+      kind: 'fulfillment_request',
+      contextRef: 'context.adaptation',
+    },
+    {
+      ...named('confirmation.payment'),
+      category: 'evidence',
+      kind: 'fulfillment_confirmation',
+      contextRef: 'context.adaptation',
+    },
+  );
+  if (max !== undefined) link(document, proposalRef, anchorRef, max);
+  link(document, 'contract.contract', proposalRef, max);
+  link(document, 'request.payment', 'contract.contract', 1);
+  link(document, 'confirmation.payment', 'request.payment', 1);
+  return document;
 }
 
 it('projects explicit roots, nested collections and singletons, and registration exposure', () => {
@@ -435,4 +493,129 @@ it('anchors promotion but switches signing and all fulfillment operations to the
         .map(({ method }) => method),
     ),
   ).toEqual(new Set(['GET', 'POST']));
+});
+
+it.each([
+  {
+    shape: 'singleton',
+    max: 1,
+    anchorRef: 'thing.novel',
+    anchorPath: '/novels/{novelId}',
+    reverseRel: 'subject:thing.novel',
+    proposalSuffix: '/adaptation-proposal',
+    detailSuffix: '',
+    signingSuffix: '/contract',
+  },
+  {
+    shape: 'collection',
+    max: 'many',
+    anchorRef: 'thing.novel',
+    anchorPath: '/novels/{novelId}',
+    reverseRel: 'subject:thing.novel',
+    proposalSuffix: '/adaptation-proposals',
+    detailSuffix: '/{proposalId}',
+    signingSuffix: '/contracts',
+  },
+  {
+    shape: 'collection',
+    max: undefined,
+    anchorRef: 'party.author',
+    anchorPath: '/authors/{authorId}',
+    reverseRel: 'party:party.author',
+    proposalSuffix: '/adaptation-proposals',
+    detailSuffix: '/{proposalId}',
+    signingSuffix: '/contracts',
+  },
+] as const)('projects a $shape Proposal anchored to $anchorRef', (example) => {
+  const { shape, max, anchorRef, anchorPath, reverseRel } = example;
+  const snapshot = buildDelivery(adaptation(anchorRef, max));
+  expect(snapshot.diagnostics).toEqual([]);
+
+  const path = anchorPath + example.proposalSuffix;
+  const itemPath = path + example.detailSuffix;
+  const signPath = itemPath + example.signingSuffix;
+  const post = snapshot.openapi.paths[path]?.post;
+  expect(post).toMatchObject({
+    'x-evidence-purpose': 'propose',
+    'x-evidence-service': 'service.offers',
+  });
+  expect(snapshot.openapi.paths[itemPath]?.get).toBeDefined();
+  expect(
+    snapshot.routes.find(({ id }) => id === `route.list.${proposalRef}`)?.path,
+  ).toBe(shape === 'collection' ? path : undefined);
+  const links = (id: string) =>
+    halLinksFor(snapshot.hypermedia, `route.read.${id}`);
+  expect(links(anchorRef)).toMatchObject({
+    [`next:${proposalRef}`]: { href: path, method: 'POST' },
+  });
+  expect(links(proposalRef)).toMatchObject({
+    [reverseRel]: { href: anchorPath, method: 'GET' },
+    'next:contract.contract': { href: signPath, method: 'POST' },
+  });
+
+  const contractPath = '/contracts/{contractId}';
+  const sign = snapshot.openapi.paths[signPath]?.post;
+  expect(sign).toMatchObject({
+    'x-evidence-purpose': 'sign',
+    'x-evidence-service': 'service.adaptation',
+    responses: {
+      '201': {
+        headers: { Location: { 'x-evidence-uri-template': contractPath } },
+        content: {
+          'application/hal+json': {
+            'x-evidence-link-templates': { self: { href: contractPath } },
+          },
+        },
+      },
+    },
+  });
+  expect(snapshot.openapi.paths[contractPath]?.get).toBeDefined();
+  const fulfillment = snapshot.routes.filter(({ entityRef }) =>
+    ['request.payment', 'confirmation.payment'].includes(entityRef),
+  );
+  expect(fulfillment.length).toBeGreaterThan(1);
+  for (const route of fulfillment) {
+    expect(route.path.startsWith(`${contractPath}/`)).toBe(true);
+  }
+
+  const outputs = renderOutputs(snapshot);
+  expect(JSON.parse(outputs['topology.json'])).toMatchObject({
+    links: expect.arrayContaining([
+      expect.objectContaining({
+        kind: 'subject',
+        viaRef: anchorRef,
+        from: 'service.offers',
+        to: 'service.catalog',
+      }),
+    ]),
+  });
+  const contractService = JSON.parse(
+    outputs['services/service.adaptation/openapi.json'],
+  );
+  expect(contractService.paths[signPath]?.post).toEqual(sign);
+});
+
+it('allocates declared anchored Proposals outside the top-level namespace', () => {
+  const document = adaptation('thing.novel');
+  const channel = document.entities.find(({ id }) => id === 'context.offers');
+  if (channel?.category !== 'context') throw new Error('missing channel');
+  const topLevelRef = 'proposal.standard.adaptation-proposal';
+  document.entities.push({
+    ...named(topLevelRef),
+    category: 'evidence',
+    kind: 'proposal',
+    contextRef: channel.id,
+  });
+  channel.rootRefs = [proposalRef, topLevelRef];
+  const proposals = () =>
+    buildDeliveryRoutes(document, new Set([channel.id]))
+      .filter(({ purpose }) => purpose === 'propose')
+      .map(({ entityRef, path }) => [entityRef, path]);
+  expect(proposals()).toEqual([
+    [proposalRef, '/novels/{novelId}/adaptation-proposals'],
+    [topLevelRef, '/adaptation-proposals'],
+  ]);
+
+  channel.rootRefs = [topLevelRef];
+  expect(proposals()).toEqual([[topLevelRef, '/adaptation-proposals']]);
 });
