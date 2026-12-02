@@ -465,8 +465,10 @@ describe('structural entity edits', () => {
       { callbackRoleRefs: ['role.buyer'] },
       'entity.shape',
     ],
+    ['confirmation.payment', { callbackRoleRefs: [] }, 'entity.shape'],
     ['confirmation.payment', { asyncAcceptance: true }, 'entity.shape'],
     ['confirmation.payment', { fulfillmentAction: 'Pay' }, 'entity.shape'],
+    ['request.payment', { fulfillmentAction: '   ' }, 'entity.shape'],
     [
       'contract.procurement',
       { roleRefs: ['role.buyer', 'role.buyer'] },

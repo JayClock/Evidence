@@ -3,6 +3,7 @@ import type { EntityPlacementCode } from '../../validation/errors.js';
 import type { DomainModelDocument } from '../document.js';
 import {
   EVIDENCE_KIND_DEFINITIONS,
+  EvidenceEntitySchema,
   isContextEntity,
   isContractContext,
   isContractEntity,
@@ -47,11 +48,33 @@ export type ReportPlacementIssue = (
   message: string,
 ) => void;
 
-/** Check typed entity placement without parsing the document or mutating it. */
+const FulfillmentMetadataSchema = EvidenceEntitySchema.pick({
+  fulfillmentAction: true,
+  asyncAcceptance: true,
+  callbackRoleRefs: true,
+});
+
+/** Check entity placement without parsing the document or mutating it. */
 export function entityPlacementIssues(
   document: DomainModelDocument,
   entity: EntityAST,
 ): EntityPlacementIssue[] {
+  // A mutation preview has not passed the AST parser like document validation has.
+  if (entity.category === 'evidence') {
+    const { fulfillmentAction, asyncAcceptance, callbackRoleRefs } = entity;
+    const parsed = FulfillmentMetadataSchema.safeParse({
+      fulfillmentAction,
+      asyncAcceptance,
+      callbackRoleRefs,
+    });
+    if (!parsed.success)
+      return parsed.error.issues.map(({ path, message }) => ({
+        code: 'entity.shape',
+        path,
+        message,
+      }));
+  }
+
   const entities = new Map(document.entities.map((item) => [item.id, item]));
   entities.set(entity.id, entity);
   return collectPlacementIssues(entity, entities, document.relationships);

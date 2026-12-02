@@ -67,13 +67,31 @@ const cases: Case[] = [
   ],
   [
     'confirmation.payment',
+    { callbackRoleRefs: [] },
+    'entity.shape',
+    ['callbackRoleRefs'],
+  ],
+  [
+    'confirmation.payment',
     { asyncAcceptance: true },
+    'entity.shape',
+    ['asyncAcceptance'],
+  ],
+  [
+    'request.payment',
+    { asyncAcceptance: false as never },
     'entity.shape',
     ['asyncAcceptance'],
   ],
   [
     'confirmation.payment',
     { fulfillmentAction: 'Pay' },
+    'entity.shape',
+    ['fulfillmentAction'],
+  ],
+  [
+    'request.payment',
+    { fulfillmentAction: '   ' },
     'entity.shape',
     ['fulfillmentAction'],
   ],
