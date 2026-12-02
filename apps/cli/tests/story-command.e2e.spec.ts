@@ -18,6 +18,10 @@ import {
   readModelDirectory,
   writeModelDirectory,
 } from '@evidence-poc/evidence-model-io';
+import {
+  evaluateScenario,
+  resolveStoryTraces,
+} from '@evidence-poc/evidence-model-core';
 import type { DomainModelDocument } from '@evidence-poc/evidence-schema';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
@@ -120,6 +124,73 @@ describe('built evidence story binary', () => {
     expect(fromTree.stdout).not.toContain('request.payment#requested');
     expect(fromTree.stdout).not.toContain('\u001b');
   });
+
+  it.each([
+    {
+      workspace: 'home-renovation',
+      flowId: 'custom-design',
+      registrations: [['register-house', 'thing.house', 'thing', 'house-18']],
+    },
+    {
+      workspace: 'column-subscription',
+      flowId: 'subscribe-and-open',
+      registrations: [
+        ['register-publisher', 'party.publisher', 'party', 'publisher-main'],
+        ['register-column', 'thing.column', 'thing', 'column-history'],
+        ['register-chapter', 'thing.chapter', 'thing', 'chapter-history-01'],
+      ],
+    },
+  ])(
+    'keeps registration steps in $workspace traces, previews and CLI stories',
+    async ({ workspace, flowId, registrations }) => {
+      const example = path.join(repo, 'examples', workspace);
+      const { document } = await readModelDirectory(
+        path.join(example, '.evidence/model'),
+      );
+      const flow = resolveStoryTraces(document).find(
+        (trace) => trace.flowId === flowId,
+      );
+      const preview = evaluateScenario(document, flowId);
+
+      const result = await invoke([
+        '--workspace',
+        example,
+        '--no-ai',
+        '--format',
+        'json',
+      ]);
+      expect(result.code, result.stderr).toBe(0);
+      const story = stories(result.stdout).find(
+        (projection) => projection.flowId === flowId,
+      );
+      expect(story?.scenes.map(({ stepId }) => stepId)).toEqual(
+        flow?.steps.map(({ stepId }) => stepId),
+      );
+      expect(preview.map(({ ref }) => ref)).toEqual(
+        flow?.steps.map(({ storyId, stepId }) => `${storyId}#${stepId}`),
+      );
+
+      for (const [stepId, entityId, entityKind, id] of registrations) {
+        expect(
+          flow?.steps.find((step) => step.stepId === stepId),
+        ).toMatchObject({
+          entityId,
+          entityKind,
+          responsibleRoleRef: undefined,
+        });
+        expect(
+          preview.find(({ ref }) => ref === `${flowId}#${stepId}`),
+        ).toMatchObject({
+          values: { id },
+          gaps: [],
+        });
+        expect(
+          story?.scenes.find((scene) => scene.stepId === stepId)?.activity
+            .workObject,
+        ).toMatchObject({ entityId, entityKind });
+      }
+    },
+  );
 
   it('projects the procurement gold model with business labels and matches its committed story', async () => {
     const workspace = path.join(
