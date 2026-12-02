@@ -1,24 +1,25 @@
 import type { RefinementCtx } from 'zod';
+import type { EntityPlacementCode } from '../../validation/errors.js';
 import type { DomainModelDocument } from '../document.js';
 import {
   EVIDENCE_KIND_DEFINITIONS,
   isContextEntity,
   isContractContext,
+  isContractEntity,
   type ContextEntityAST,
   type EntityAST,
   type RoleEntityAST,
 } from '../entity.js';
+import type { RelationshipAST } from '../relationship.js';
 import { validateAttributes } from './attributeSemantics.js';
-import { validateEvidenceEntity } from './evidenceSemantics.js';
+import { isDomainParticipant } from './domainParticipant.js';
+import { checkEvidencePlacement } from './evidenceSemantics.js';
 import {
   addIssue,
-  contextOf,
   entityOf,
   entityPath,
   ownerContextOf,
-  signatureOf,
   type ModelIndex,
-  type Path,
 } from './modelIndex.js';
 
 export const isAllowedRoleContext = (
@@ -33,50 +34,153 @@ export const isAllowedParentContext = (
   parent: EntityAST | undefined,
 ): boolean => child.kind === 'pre_contract' && isContractContext(parent);
 
-const validateContextEntity = (
+export interface EntityPlacementIssue {
+  readonly code: EntityPlacementCode;
+  /** Path relative to the entity, so document validation can retain exact locations. */
+  readonly path: readonly (string | number)[];
+  readonly message: string;
+}
+
+export type ReportPlacementIssue = (
+  code: EntityPlacementCode,
+  path: EntityPlacementIssue['path'],
+  message: string,
+) => void;
+
+/** Check typed entity placement without parsing the document or mutating it. */
+export function entityPlacementIssues(
+  document: DomainModelDocument,
+  entity: EntityAST,
+): EntityPlacementIssue[] {
+  const entities = new Map(document.entities.map((item) => [item.id, item]));
+  entities.set(entity.id, entity);
+  return collectPlacementIssues(entity, entities, document.relationships);
+}
+
+function collectPlacementIssues(
+  entity: EntityAST,
+  entities: ReadonlyMap<string, EntityAST>,
+  relationships: readonly RelationshipAST[],
+): EntityPlacementIssue[] {
+  const issues: EntityPlacementIssue[] = [];
+  const report: ReportPlacementIssue = (code, path, message) =>
+    issues.push({ code, path, message });
+  if (entity.category === 'context') {
+    if (entity.parentContextRef !== undefined) {
+      const parent = entities.get(entity.parentContextRef);
+      if (parent === undefined) {
+        report(
+          'entity.contextRef.unresolved',
+          ['parentContextRef'],
+          `unknown parentContextRef '${entity.parentContextRef}'.`,
+        );
+      }
+      if (
+        (parent !== undefined || entity.kind !== 'pre_contract') &&
+        !isAllowedParentContext(entity, parent)
+      ) {
+        report(
+          'entity.parentContextRef.kind',
+          ['parentContextRef'],
+          'Only a Pre-contract Context may declare a parent, which must be a Contract Context.',
+        );
+      }
+    }
+    return issues;
+  }
+
+  const owner =
+    entity.contextRef === undefined
+      ? undefined
+      : entities.get(entity.contextRef);
+  const context = isContextEntity(owner) ? owner : undefined;
+  const needsContext =
+    entity.category === 'role' ||
+    (entity.category === 'participant' && entity.kind === 'thing');
+  if (entity.contextRef === undefined) {
+    if (needsContext) {
+      report(
+        'entity.contextRef.missing',
+        ['contextRef'],
+        `${entity.category} requires contextRef.`,
+      );
+    }
+  } else if (owner === undefined) {
+    report(
+      'entity.contextRef.unresolved',
+      ['contextRef'],
+      `unknown contextRef '${entity.contextRef}'.`,
+    );
+  } else if (context === undefined) {
+    report(
+      'entity.contextRef.notContext',
+      ['contextRef'],
+      `contextRef '${entity.contextRef}' must reference a Context.`,
+    );
+  }
+
+  switch (entity.category) {
+    case 'role':
+      if (context !== undefined && !isAllowedRoleContext(entity, context)) {
+        report(
+          'entity.roleContext.kind',
+          ['contextRef'],
+          `A ${entity.kind} Role cannot belong to a ${context.kind} Context.`,
+        );
+      }
+      break;
+    case 'participant': {
+      const inDomain = isDomainParticipant(entity, entities);
+      if (context !== undefined && !inDomain) {
+        if (entity.kind === 'party') {
+          report(
+            'entity.participantParty.contextKind',
+            ['contextRef'],
+            'A Participant Party with contextRef must belong to a Domain Context.',
+          );
+        } else {
+          report(
+            'entity.evidenceContext.kind',
+            ['contextRef'],
+            'Participant Thing must belong to a Domain Context.',
+          );
+        }
+      }
+      if (entity.lifecycle !== undefined && !inDomain) {
+        report(
+          'entity.participant.lifecycleWithoutContext',
+          ['lifecycle'],
+          'Only participants in a Domain Context may declare a lifecycle.',
+        );
+      }
+      break;
+    }
+    case 'evidence':
+      checkEvidencePlacement(entity, context, entities, relationships, report);
+      break;
+  }
+  return issues;
+}
+
+const validateContextRoots = (
   entity: ContextEntityAST,
   position: number,
   index: ModelIndex,
   ctx: RefinementCtx,
 ): void => {
-  const path = ['entities', position] as Path;
-  if (entity.parentContextRef !== undefined) {
-    const parent = entityOf(index, entity.parentContextRef);
-    if (parent === undefined) {
-      addIssue(
-        ctx,
-        'entity.contextRef.unresolved',
-        [...path, 'parentContextRef'],
-        `unknown parentContextRef '${entity.parentContextRef}'.`,
-        entity.id,
-      );
-    }
-    if (
-      (parent !== undefined || entity.kind !== 'pre_contract') &&
-      !isAllowedParentContext(entity, parent)
-    ) {
-      addIssue(
-        ctx,
-        'entity.parentContextRef.kind',
-        [...path, 'parentContextRef'],
-        'Only a Pre-contract Context may declare a parent, which must be a Contract Context.',
-        entity.id,
-      );
-    }
-  }
-
   const roots = entity.rootRefs;
   if (!roots?.length) return;
+  const path = ['entities', position, 'rootRefs'];
 
   if (entity.kind === 'contract') {
-    const contractRoots = roots.filter(
-      (ref) => signatureOf(entityOf(index, ref)) === 'evidence.contract',
+    const contractRoots = roots.filter((ref) =>
+      isContractEntity(entityOf(index, ref)),
     );
     if (roots.length !== 1 || contractRoots.length !== 1) {
       addIssue(
         ctx,
         'entity.contextRoots.contractCount',
-        [...path, 'rootRefs'],
+        path,
         'Contract Context must have exactly one root Contract.',
         entity.id,
       );
@@ -89,7 +193,7 @@ const validateContextEntity = (
       addIssue(
         ctx,
         'relationship.endpoint.unresolved',
-        [...path, 'rootRefs'],
+        path,
         `rootRefs contains unknown id '${ref}'.`,
         entity.id,
       );
@@ -97,7 +201,7 @@ const validateContextEntity = (
       addIssue(
         ctx,
         'entity.contextRoots.foreign',
-        [...path, 'rootRefs'],
+        path,
         `root '${ref}' must belong to this Context.`,
         entity.id,
       );
@@ -110,6 +214,9 @@ export const validateEntities = (
   index: ModelIndex,
   ctx: RefinementCtx,
 ): void => {
+  const entities = new Map(
+    [...index.entities].map(([id, { value }]) => [id, value]),
+  );
   for (const [position, entity] of document.entities.entries()) {
     validateAttributes(entity, position, index, ctx);
     if (
@@ -127,137 +234,15 @@ export const validateEntities = (
       );
     }
 
-    if (entity.category === 'context') {
-      validateContextEntity(entity, position, index, ctx);
-      continue;
+    for (const { code, path, message } of collectPlacementIssues(
+      entity,
+      entities,
+      document.relationships,
+    )) {
+      addIssue(ctx, code, ['entities', position, ...path], message, entity.id);
     }
-
-    const path = ['entities', position] as Path;
-    const context = contextOf(index, entity);
-    const needsContext =
-      entity.category === 'role' ||
-      (entity.category === 'participant' && entity.kind === 'thing');
-
-    if (needsContext && entity.contextRef === undefined) {
-      addIssue(
-        ctx,
-        'entity.contextRef.missing',
-        [...path, 'contextRef'],
-        `${entity.category} requires contextRef.`,
-        entity.id,
-      );
-    } else if (
-      entity.contextRef !== undefined &&
-      entityOf(index, entity.contextRef) === undefined
-    ) {
-      addIssue(
-        ctx,
-        'entity.contextRef.unresolved',
-        [...path, 'contextRef'],
-        `unknown contextRef '${entity.contextRef}'.`,
-        entity.id,
-      );
-    } else if (entity.contextRef !== undefined && context === undefined) {
-      addIssue(
-        ctx,
-        'entity.contextRef.notContext',
-        [...path, 'contextRef'],
-        `contextRef '${entity.contextRef}' must reference a Context.`,
-        entity.id,
-      );
-    }
-
-    if (
-      entity.category === 'role' &&
-      context !== undefined &&
-      !isAllowedRoleContext(entity, context)
-    ) {
-      addIssue(
-        ctx,
-        'entity.roleContext.kind',
-        [...path, 'contextRef'],
-        `A ${entity.kind} Role cannot belong to a ${context.kind} Context.`,
-        entity.id,
-      );
-    }
-    if (
-      entity.category === 'participant' &&
-      entity.kind === 'party' &&
-      context !== undefined &&
-      context.kind !== 'domain'
-    ) {
-      addIssue(
-        ctx,
-        'entity.participantParty.contextKind',
-        [...path, 'contextRef'],
-        'A Participant Party with contextRef must belong to a Domain Context.',
-        entity.id,
-      );
-    }
-    if (
-      entity.category === 'participant' &&
-      entity.lifecycle !== undefined &&
-      context?.kind !== 'domain'
-    ) {
-      addIssue(
-        ctx,
-        'entity.participant.lifecycleWithoutContext',
-        [...path, 'lifecycle'],
-        'Only participants in a Domain Context may declare a lifecycle.',
-        entity.id,
-      );
-    }
-
-    if (entity.category === 'evidence') {
-      if (entity.anchorRef !== undefined) {
-        const anchor = entityOf(index, entity.anchorRef);
-        if (
-          (entity.kind !== 'rfp' && entity.kind !== 'proposal') ||
-          anchor?.category !== 'participant' ||
-          contextOf(index, anchor)?.kind !== 'domain'
-        ) {
-          addIssue(
-            ctx,
-            'entity.preContract.anchorRef.kind',
-            [...path, 'anchorRef'],
-            'anchorRef requires an RFP or a Proposal and must target a participant in a Domain Context.',
-            entity.id,
-          );
-        }
-        if (
-          entity.kind === 'proposal' &&
-          document.relationships.some(
-            (edge) =>
-              edge.kind === 'references' &&
-              edge.sourceRef === entity.id &&
-              signatureOf(entityOf(index, edge.targetRef)) === 'evidence.rfp',
-          )
-        ) {
-          addIssue(
-            ctx,
-            'entity.proposal.anchorRef.conflictWithRfp',
-            [...path, 'anchorRef'],
-            'A Proposal that answers an RFP cannot declare anchorRef.',
-            entity.id,
-          );
-        }
-      }
-      validateEvidenceEntity(entity, position, context, index, ctx);
-    }
-    if (
-      entity.category === 'participant' &&
-      entity.kind === 'thing' &&
-      context !== undefined &&
-      context.kind !== 'domain'
-    ) {
-      addIssue(
-        ctx,
-        'entity.evidenceContext.kind',
-        [...path, 'contextRef'],
-        'Participant Thing must belong to a Domain Context.',
-        entity.id,
-      );
-    }
+    if (entity.category === 'context')
+      validateContextRoots(entity, position, index, ctx);
   }
 
   for (const [entityId, indexed] of index.entities) {

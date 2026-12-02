@@ -1,10 +1,5 @@
 import type { RefinementCtx } from 'zod';
-import {
-  isContextEntity,
-  type ContextEntityAST,
-  type EntityAST,
-  type EvidenceEntityAST,
-} from '../entity.js';
+import type { EntityAST } from '../entity.js';
 import type { RuleAST } from '../rule.js';
 import type { ValidationCode } from '../../validation/errors.js';
 
@@ -46,33 +41,7 @@ export const entityOf = (
 ): EntityAST | undefined =>
   ref === undefined ? undefined : index.entities.get(ref)?.value;
 
-export const signatureOf = (entity: EntityAST | undefined): string =>
-  entity === undefined ? '' : `${entity.category}.${entity.kind}`;
-
 export const ownerContextOf = (
   entity: EntityAST | undefined,
 ): string | undefined =>
   entity?.category === 'context' ? entity.id : entity?.contextRef;
-
-export const contextOf = (
-  index: ModelIndex,
-  entity: EntityAST,
-): ContextEntityAST | undefined => {
-  const ref = entity.category === 'context' ? undefined : entity.contextRef;
-  const context = entityOf(index, ref);
-  return isContextEntity(context) ? context : undefined;
-};
-
-export const rootContractOf = (
-  context: ContextEntityAST | undefined,
-  index: ModelIndex,
-): EvidenceEntityAST | undefined => {
-  if (context?.kind !== 'contract') return undefined;
-
-  const roots = context.rootRefs ?? [];
-  if (roots.length !== 1) return undefined;
-  const root = entityOf(index, roots[0]);
-  return root?.category === 'evidence' && root.kind === 'contract'
-    ? root
-    : undefined;
-};

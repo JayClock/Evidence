@@ -180,8 +180,10 @@ export {
 
 export { isDomainParticipant } from './ast/semantics/domainParticipant.js';
 export {
+  entityPlacementIssues,
   isAllowedRoleContext,
   isAllowedParentContext,
+  type EntityPlacementIssue,
 } from './ast/semantics/entitySemantics.js';
 export {
   isAllowedPlaysRoleEndpoints,

@@ -4,8 +4,7 @@ import {
   type DomainModelDocument,
   type EntityAST,
   type EvidenceEntityAST,
-  isAllowedParentContext,
-  isAllowedRoleContext,
+  entityPlacementIssues,
   isAttributeName,
   isContextEntity,
   isContractEntity,
@@ -168,14 +167,6 @@ export const requireAttribute = (
   );
 };
 
-const CONTEXT_KIND_BY_EVIDENCE: Record<string, string> = {
-  rfp: 'pre_contract',
-  proposal: 'pre_contract',
-  contract: 'contract',
-  fulfillment_request: 'contract',
-  fulfillment_confirmation: 'contract',
-};
-
 /** Category-specific guards that keep an inserted object well formed. */
 export const assertEntityInsertable = (
   document: DomainModelDocument,
@@ -190,125 +181,8 @@ export const assertEntityPlacement = (
   document: DomainModelDocument,
   entity: EntityAST,
 ): void => {
-  switch (entity.category) {
-    case 'context':
-      if (entity.parentContextRef !== undefined) {
-        const parent = requireEntity(document, entity.parentContextRef);
-        if (!isAllowedParentContext(entity, parent))
-          fail(
-            'entity.parentContextRef.kind',
-            'Only a Pre-contract Context may declare a Contract Context as its parent.',
-          );
-      }
-
-      return;
-
-    case 'participant':
-      if (entity.contextRef === undefined) {
-        if (entity.kind === 'thing' || entity.lifecycle !== undefined)
-          fail(
-            'participant.contextRef',
-            'A Thing or a participant with a lifecycle requires a Domain Context.',
-          );
-        return;
-      }
-      if (requireContext(document, entity.contextRef).kind !== 'domain')
-        fail(
-          'context.notDomain',
-          'A participant resource must belong to a Domain Context.',
-        );
-      return;
-
-    case 'role':
-      if (
-        !isAllowedRoleContext(
-          entity,
-          requireContext(document, entity.contextRef),
-        )
-      )
-        fail(
-          'entity.roleContext.kind',
-          `Context '${entity.contextRef}' cannot own a ${entity.kind} Role.`,
-        );
-
-      return;
-
-    case 'evidence':
-      assertEvidenceInsertable(document, entity);
-
-      return;
-  }
-};
-
-const assertEvidenceInsertable = (
-  document: DomainModelDocument,
-  entity: EvidenceEntityAST,
-): void => {
-  const context =
-    entity.contextRef === undefined
-      ? undefined
-      : requireContext(document, entity.contextRef);
-  const expectedKind = CONTEXT_KIND_BY_EVIDENCE[entity.kind];
-
-  if (
-    expectedKind !== undefined &&
-    context !== undefined &&
-    context.kind !== expectedKind
-  ) {
-    fail(
-      'context.responsibility',
-      `${entity.kind} must belong to a ${expectedKind} Context.`,
-    );
-  }
-
-  if (entity.anchorRef !== undefined) {
-    const anchor = document.entities.find(({ id }) => id === entity.anchorRef);
-    if (
-      (entity.kind !== 'rfp' && entity.kind !== 'proposal') ||
-      anchor?.category !== 'participant' ||
-      !document.entities.some(
-        (candidate) =>
-          isContextEntity(candidate) &&
-          candidate.kind === 'domain' &&
-          candidate.id === anchor.contextRef,
-      )
-    )
-      fail(
-        'entity.preContract.anchorRef.kind',
-        'anchorRef requires an RFP or a Proposal and must target a participant in a Domain Context.',
-      );
-    if (
-      entity.kind === 'proposal' &&
-      document.relationships.some(
-        (edge) =>
-          edge.kind === 'references' &&
-          edge.sourceRef === entity.id &&
-          document.entities.some(
-            (target) =>
-              target.id === edge.targetRef &&
-              isEvidenceEntity(target) &&
-              target.kind === 'rfp',
-          ),
-      )
-    )
-      fail(
-        'entity.proposal.anchorRef.conflictWithRfp',
-        'A Proposal that answers an RFP cannot declare anchorRef.',
-      );
-  }
-
-  if (entity.kind === 'contract') {
-    const roleRefs = entity.roleRefs ?? [];
-
-    for (const roleRef of roleRefs) {
-      requirePartyRole(document, roleRef);
-    }
-
-    return;
-  }
-
-  if (entity.responsibleRoleRef !== undefined)
-    requirePartyRole(document, entity.responsibleRoleRef);
+  const [issue] = entityPlacementIssues(document, entity);
+  if (issue) fail(issue.code, issue.message);
 };
 
 export const isEvidenceWithContract = (

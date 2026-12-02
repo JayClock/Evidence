@@ -1,9 +1,10 @@
 import { runMutation, type MutationRecipe } from '../testing/runMutation.js';
 import { describe, expect, it } from 'vitest';
 
-import type {
-  EvidenceEntityAST,
-  ParticipantEntityAST,
+import {
+  strictValidateDomainModel,
+  type EvidenceEntityAST,
+  type ParticipantEntityAST,
 } from '@evidence-poc/evidence-schema';
 
 import {
@@ -97,7 +98,7 @@ describe('createEntityMutator', () => {
             contextRef: 'context.procurement',
           }),
         ),
-      'context.notDomain',
+      'entity.participantParty.contextKind',
     );
     expectCode(
       () =>
@@ -108,7 +109,7 @@ describe('createEntityMutator', () => {
             contextRef: 'context.procurement',
           }),
         ),
-      'context.notDomain',
+      'entity.evidenceContext.kind',
     );
   });
 
@@ -128,7 +129,7 @@ describe('createEntityMutator', () => {
             contextRef: 'context.ghost',
           }),
         ),
-      'entity.notFound',
+      'entity.contextRef.unresolved',
     );
   });
 
@@ -205,7 +206,7 @@ describe('createEntityMutator', () => {
             responsibleRoleRef: 'role.buyer',
           }),
         ),
-      'context.responsibility',
+      'entity.evidenceContext.kind',
     );
   });
 
@@ -225,7 +226,7 @@ describe('createEntityMutator', () => {
             responsibleRoleRef: 'role.catalogue-item',
           }),
         ),
-      'role.notParty',
+      'entity.responsibleRole.notPartyRole',
     );
   });
 
@@ -246,7 +247,7 @@ describe('createEntityMutator', () => {
             roleRefs: ['role.catalogue-item'],
           }),
         ),
-      'role.notParty',
+      'entity.roleRefs.notPartyRole',
     );
   });
 
@@ -258,15 +259,15 @@ describe('createEntityMutator', () => {
         runMutation(document, (draft: Parameters<MutationRecipe>[0]) =>
           createEntityMutator(draft, {
             type: 'entity',
-            id: 'context.ghost',
+            id: 'context.channel',
             category: 'context',
-            kind: 'domain',
+            kind: 'pre_contract',
             name: 'Missing Agreement',
             label: '幽灵上下文',
             parentContextRef: 'context.ghost',
           }),
         ),
-      'entity.notFound',
+      'entity.contextRef.unresolved',
     );
   });
 
@@ -455,6 +456,99 @@ describe('updateEntityMutator', () => {
       'entity.notFound',
     );
   });
+});
+
+describe('structural entity edits', () => {
+  it.each([
+    [
+      'confirmation.payment',
+      { callbackRoleRefs: ['role.buyer'] },
+      'entity.shape',
+    ],
+    ['confirmation.payment', { asyncAcceptance: true }, 'entity.shape'],
+    ['confirmation.payment', { fulfillmentAction: 'Pay' }, 'entity.shape'],
+    [
+      'contract.procurement',
+      { roleRefs: ['role.buyer', 'role.buyer'] },
+      'entity.roleRefs.count',
+    ],
+  ] satisfies [string, Partial<EvidenceEntityAST>, string][])(
+    'rejects invalid %s fields %j before mutating the entity',
+    (id, patch, code) => {
+      const document = base();
+      const before = structuredClone(document);
+      expectCode(() => updateEntityMutator(document, id, patch), code);
+      expect(document).toEqual(before);
+    },
+  );
+
+  it('accepts valid request metadata and callback delegates', () => {
+    const document = base();
+    createEntityMutator(document, {
+      type: 'entity',
+      category: 'role',
+      kind: 'third_party',
+      id: 'role.bank',
+      name: 'Bank',
+      label: '银行',
+      contextRef: 'context.procurement',
+    });
+    const request = {
+      asyncAcceptance: true,
+      fulfillmentAction: 'Pay',
+    } as const;
+    const confirmation = { callbackRoleRefs: ['role.bank'] };
+    expect(
+      updateEntityMutator(document, 'request.payment', request),
+    ).toMatchObject(request);
+    expect(
+      updateEntityMutator(document, 'confirmation.payment', confirmation),
+    ).toMatchObject(confirmation);
+    expect(strictValidateDomainModel(document).issues).toEqual([]);
+  });
+
+  it.each([
+    ['thing', { lifecycle: 'readonly' }],
+    ['party', { lifecycle: undefined, contextRef: undefined }],
+  ] satisfies [ParticipantEntityAST['kind'], Partial<ParticipantEntityAST>][])(
+    'keeps a %s eligible while a story uses it as a work object',
+    (kind, patch) => {
+      const document = base();
+      const id = `${kind}.service`;
+      createEntityMutator(document, {
+        ...newThing(),
+        id,
+        kind,
+        lifecycle: 'creatable',
+      });
+      document.stories.push({
+        type: 'story',
+        id: 'service',
+        title: '创建服务',
+        kind: 'primary',
+        steps: [
+          {
+            id: 'create',
+            sequence: 1,
+            actorRef: 'role.seller',
+            activity: '创建',
+            workObjectRef: id,
+            asOf: '2026-01-01T00:00:00Z',
+            basedOn: [],
+            values: {},
+          },
+        ],
+      });
+      expect(strictValidateDomainModel(document).issues).toEqual([]);
+      const before = structuredClone(document);
+      const error = expectCode(
+        () => updateEntityMutator(document, id, patch),
+        'entity.referenced',
+      );
+      expect(error.message).toContain('service#create');
+      expect(document).toEqual(before);
+    },
+  );
 });
 
 describe('deleteEntityMutator', () => {

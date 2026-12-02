@@ -1,5 +1,8 @@
+import type { EntityPlacementIssue } from '@evidence-poc/evidence-schema';
+
 /** Stable machine-readable failure reasons for rejected commands. */
 export type MutationErrorCode =
+  | EntityPlacementIssue['code']
   | 'operator.unknown'
   | 'operator.channelForbidden'
   | 'operator.rejected'
@@ -7,24 +10,18 @@ export type MutationErrorCode =
   | 'id.duplicate'
   | 'entity.notFound'
   | 'entity.immutableField'
-  | 'entity.roleContext.kind'
-  | 'entity.preContract.anchorRef.kind'
-  | 'entity.proposal.anchorRef.conflictWithRfp'
-  | 'entity.parentContextRef.kind'
   | 'entity.referenced'
   | 'attribute.notFound'
   | 'attribute.duplicate'
   | 'attribute.referenced'
   | 'attribute.time.missing'
   | 'context.notFound'
-  | 'context.notDomain'
   | 'context.notContract'
   | 'context.responsibility'
   | 'context.rootNotAllowed'
   | 'context.rootMissing'
   | 'role.notParty'
   | 'role.notBound'
-  | 'participant.contextRef'
   | 'relationship.notFound'
   | 'relationship.endpoint'
   | 'relationship.shape'

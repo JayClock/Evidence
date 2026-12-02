@@ -63,6 +63,19 @@ export const createContractMutator = (
   return entity;
 };
 
+const STRUCTURAL_ENTITY_FIELDS = [
+  'kind',
+  'contextRef',
+  'parentContextRef',
+  'lifecycle',
+  'anchorRef',
+  'responsibleRoleRef',
+  'roleRefs',
+  'callbackRoleRefs',
+  'asyncAcceptance',
+  'fulfillmentAction',
+] as const;
+
 export const updateEntityMutator = (
   draft: DomainModelDocument,
   entityId: string,
@@ -75,16 +88,7 @@ export const updateEntityMutator = (
       'id, type and category are immutable once the object is saved.',
     );
   }
-  if (
-    [
-      'kind',
-      'contextRef',
-      'parentContextRef',
-      'lifecycle',
-      'anchorRef',
-      'responsibleRoleRef',
-    ].some((field) => Object.hasOwn(patch, field))
-  ) {
+  if (STRUCTURAL_ENTITY_FIELDS.some((field) => Object.hasOwn(patch, field))) {
     const next = { ...entity };
     assignFields(next, patch);
     assertEntityEdits(draft, [next]);

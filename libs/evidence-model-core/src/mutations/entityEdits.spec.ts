@@ -2,7 +2,7 @@ import { expect, it } from 'vitest';
 import { strictValidateDomainModel } from '@evidence-poc/evidence-schema';
 import { createProcurementModel } from '../testing/modelFixture.js';
 import { bindPartyRoleMutator } from './businessBindings.js';
-import { updateEntityMutator } from './entityMutations.js';
+import { createEntityMutator, updateEntityMutator } from './entityMutations.js';
 import { createModelSession } from '../session/createModelSession.js';
 
 it('checks existing relationships before applying an entity edit', () => {
@@ -56,6 +56,71 @@ it('checks existing children when changing the kind of their parent', () => {
     expect.objectContaining({ code: 'entity.parentContextRef.kind' }),
   );
   expect(strictValidateDomainModel(model).issues).toEqual([]);
+});
+
+it('rechecks responsibility in the pre-contract channel when the parent root roles change', () => {
+  const model = createProcurementModel();
+  updateEntityMutator(model, 'request.payment', {
+    responsibleRoleRef: undefined,
+  });
+  createEntityMutator(model, {
+    type: 'entity',
+    category: 'role',
+    kind: 'party',
+    id: 'role.agent',
+    name: 'Agent',
+    label: '委托代理人',
+    contextRef: 'context.procurement',
+  });
+  createEntityMutator(model, {
+    type: 'entity',
+    category: 'context',
+    kind: 'pre_contract',
+    id: 'context.inquiry',
+    name: 'Inquiry',
+    label: '询价上下文',
+    parentContextRef: 'context.procurement',
+  });
+  createEntityMutator(model, {
+    type: 'entity',
+    category: 'evidence',
+    kind: 'rfp',
+    id: 'rfp.inquiry',
+    name: 'Inquiry',
+    label: '询价',
+    contextRef: 'context.inquiry',
+    responsibleRoleRef: 'role.seller',
+  });
+  const before = structuredClone(model);
+  expect(() =>
+    updateEntityMutator(model, 'contract.procurement', {
+      roleRefs: ['role.buyer', 'role.agent'],
+    }),
+  ).toThrowError(
+    expect.objectContaining({ code: 'entity.responsibleRole.foreign' }),
+  );
+  expect(model).toEqual(before);
+});
+
+it('rechecks an existing confirmation when a callback role changes kind', () => {
+  const model = createProcurementModel();
+  createEntityMutator(model, {
+    type: 'entity',
+    category: 'role',
+    kind: 'third_party',
+    id: 'role.bank',
+    name: 'Bank',
+    label: '银行',
+    contextRef: 'context.procurement',
+  });
+  updateEntityMutator(model, 'confirmation.payment', {
+    callbackRoleRefs: ['role.bank'],
+  });
+  const before = structuredClone(model);
+  expect(() =>
+    updateEntityMutator(model, 'role.bank', { kind: 'domain' }),
+  ).toThrowError(expect.objectContaining({ code: 'entity.shape' }));
+  expect(model).toEqual(before);
 });
 
 it('rechecks an existing reference when its proof becomes a confirmation', () => {

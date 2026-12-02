@@ -1,231 +1,211 @@
-import type { RefinementCtx } from 'zod';
-import type { ContextEntityAST, EvidenceEntityAST } from '../entity.js';
 import {
-  addIssue,
-  entityOf,
-  ownerContextOf,
-  rootContractOf,
-  signatureOf,
-  type ModelIndex,
-  type Path,
-} from './modelIndex.js';
+  isContractContext,
+  isContractEntity,
+  isPartyRole,
+  type ContextEntityAST,
+  type ContextKind,
+  type EntityAST,
+  type EvidenceEntityAST,
+  type EvidenceKind,
+} from '../entity.js';
+import type { RelationshipAST } from '../relationship.js';
+import { isDomainParticipant } from './domainParticipant.js';
+import type { ReportPlacementIssue } from './entitySemantics.js';
 
-const validateEvidenceResponsibility = (
+const expectedContextKind = {
+  contract: 'contract',
+  fulfillment_request: 'contract',
+  fulfillment_confirmation: 'contract',
+  rfp: 'pre_contract',
+  proposal: 'pre_contract',
+  other_evidence: undefined,
+} satisfies Record<EvidenceKind, ContextKind | undefined>;
+
+const checkEvidenceResponsibility = (
   entity: EvidenceEntityAST,
-  position: number,
   context: ContextEntityAST | undefined,
-  index: ModelIndex,
-  ctx: RefinementCtx,
+  entities: ReadonlyMap<string, EntityAST>,
+  report: ReportPlacementIssue,
 ): void => {
-  const path = ['entities', position, 'responsibleRoleRef'] as Path;
-  if (entity.responsibleRoleRef === undefined) return;
+  const ref = entity.responsibleRoleRef;
+  if (ref === undefined) return;
 
-  const role = entityOf(index, entity.responsibleRoleRef);
+  const path = ['responsibleRoleRef'];
+  const role = entities.get(ref);
   if (role === undefined) {
-    addIssue(
-      ctx,
+    report(
       'entity.responsibleRole.unresolved',
       path,
-      `unknown responsibleRoleRef '${entity.responsibleRoleRef}'.`,
-      entity.id,
+      `unknown responsibleRoleRef '${ref}'.`,
     );
     return;
   }
-  if (signatureOf(role) !== 'role.party') {
-    addIssue(
-      ctx,
+  if (!isPartyRole(role)) {
+    report(
       'entity.responsibleRole.notPartyRole',
       path,
-      `responsibleRoleRef '${entity.responsibleRoleRef}' must reference a Party Role.`,
-      entity.id,
+      `responsibleRoleRef '${ref}' must reference a Party Role.`,
     );
     return;
   }
 
-  const parent = entityOf(index, context?.parentContextRef);
+  const parentRef = context?.parentContextRef;
+  const parent = parentRef === undefined ? undefined : entities.get(parentRef);
   const owner =
-    context?.kind === 'pre_contract' &&
-    parent?.category === 'context' &&
-    parent.kind === 'contract'
+    context?.kind === 'pre_contract' && isContractContext(parent)
       ? parent
       : context;
   const expectedContext = owner?.id ?? entity.contextRef;
-  if (
-    expectedContext !== undefined &&
-    ownerContextOf(role) !== expectedContext
-  ) {
-    addIssue(
-      ctx,
+  if (expectedContext !== undefined && role.contextRef !== expectedContext) {
+    report(
       'entity.responsibleRole.foreign',
       path,
-      `responsible Role '${entity.responsibleRoleRef}' must belong to Context '${String(expectedContext)}'.`,
-      entity.id,
+      `responsible Role '${ref}' must belong to Context '${expectedContext}'.`,
     );
     return;
   }
 
-  const contract = rootContractOf(owner, index);
+  if (owner?.kind !== 'contract' || owner.rootRefs?.length !== 1) return;
+  const contract = entities.get(owner.rootRefs[0]!);
   if (
-    owner?.kind === 'contract' &&
-    contract?.roleRefs?.length === 2 &&
-    !contract.roleRefs.includes(entity.responsibleRoleRef)
+    isContractEntity(contract) &&
+    contract.roleRefs?.length === 2 &&
+    !contract.roleRefs.includes(ref)
   ) {
-    addIssue(
-      ctx,
+    report(
       'entity.responsibleRole.foreign',
       path,
-      `responsible Role '${entity.responsibleRoleRef}' must be bound by Contract '${contract.id}'.`,
-      entity.id,
+      `responsible Role '${ref}' must be bound by Contract '${contract.id}'.`,
     );
   }
 };
 
-const validateContractEntity = (
+const checkContractRoles = (
   entity: EvidenceEntityAST,
-  position: number,
-  context: ContextEntityAST | undefined,
-  index: ModelIndex,
-  ctx: RefinementCtx,
+  entities: ReadonlyMap<string, EntityAST>,
+  report: ReportPlacementIssue,
 ): void => {
-  const path = ['entities', position] as Path;
-  if (context !== undefined && context.kind !== 'contract') {
-    addIssue(
-      ctx,
-      'entity.evidenceContext.kind',
-      [...path, 'contextRef'],
-      'Contract must belong to a Contract Context.',
-      entity.id,
-    );
-  }
   const roleRefs = entity.roleRefs;
   if (roleRefs === undefined) return;
+  const path = ['roleRefs'];
   if (new Set(roleRefs).size !== roleRefs.length || roleRefs.length > 2) {
-    addIssue(
-      ctx,
+    report(
       'entity.roleRefs.count',
-      [...path, 'roleRefs'],
+      path,
       'A Contract cannot declare duplicate Party Roles or more than two.',
-      entity.id,
     );
   }
   for (const ref of roleRefs) {
-    const role = entityOf(index, ref);
+    const role = entities.get(ref);
     if (role === undefined) {
-      addIssue(
-        ctx,
-        'entity.roleRefs.unresolved',
-        [...path, 'roleRefs'],
-        `unknown roleRef '${ref}'.`,
-        entity.id,
-      );
-    } else if (signatureOf(role) !== 'role.party') {
-      addIssue(
-        ctx,
+      report('entity.roleRefs.unresolved', path, `unknown roleRef '${ref}'.`);
+    } else if (!isPartyRole(role)) {
+      report(
         'entity.roleRefs.notPartyRole',
-        [...path, 'roleRefs'],
+        path,
         `roleRef '${ref}' must reference a Party Role.`,
-        entity.id,
       );
     } else if (
       entity.contextRef !== undefined &&
-      ownerContextOf(role) !== entity.contextRef
+      role.contextRef !== entity.contextRef
     ) {
-      addIssue(
-        ctx,
+      report(
         'entity.roleRefs.foreign',
-        [...path, 'roleRefs'],
+        path,
         `Party Role '${ref}' must belong to the Contract Context.`,
-        entity.id,
       );
     }
   }
 };
 
-export const validateEvidenceEntity = (
+export function checkEvidencePlacement(
   entity: EvidenceEntityAST,
-  position: number,
   context: ContextEntityAST | undefined,
-  index: ModelIndex,
-  ctx: RefinementCtx,
-): void => {
-  const path: Path = ['entities', position];
+  entities: ReadonlyMap<string, EntityAST>,
+  relationships: readonly RelationshipAST[],
+  report: ReportPlacementIssue,
+): void {
+  const kind = expectedContextKind[entity.kind];
+  if (context !== undefined && kind !== undefined && context.kind !== kind) {
+    const evidenceName = entity.kind === 'contract' ? 'Contract' : entity.kind;
+    const contextName = kind === 'contract' ? 'Contract' : 'Pre-contract';
+    report(
+      'entity.evidenceContext.kind',
+      ['contextRef'],
+      `${evidenceName} must belong to a ${contextName} Context.`,
+    );
+  }
+
+  if (entity.anchorRef !== undefined) {
+    if (
+      (entity.kind !== 'rfp' && entity.kind !== 'proposal') ||
+      !isDomainParticipant(entities.get(entity.anchorRef), entities)
+    ) {
+      report(
+        'entity.preContract.anchorRef.kind',
+        ['anchorRef'],
+        'anchorRef requires an RFP or a Proposal and must target a participant in a Domain Context.',
+      );
+    }
+    if (
+      entity.kind === 'proposal' &&
+      relationships.some((edge) => {
+        if (edge.kind !== 'references' || edge.sourceRef !== entity.id)
+          return false;
+        const target = entities.get(edge.targetRef);
+        return target?.category === 'evidence' && target.kind === 'rfp';
+      })
+    ) {
+      report(
+        'entity.proposal.anchorRef.conflictWithRfp',
+        ['anchorRef'],
+        'A Proposal that answers an RFP cannot declare anchorRef.',
+      );
+    }
+  }
+
   if (
     entity.fulfillmentAction !== undefined &&
     entity.kind !== 'fulfillment_request'
   ) {
-    addIssue(
-      ctx,
+    report(
       'entity.shape',
-      [...path, 'fulfillmentAction'],
+      ['fulfillmentAction'],
       'Only a fulfillment request may declare a fulfillment action.',
-      entity.id,
     );
   }
   if (
     entity.asyncAcceptance === true &&
     entity.kind !== 'fulfillment_request'
   ) {
-    addIssue(
-      ctx,
+    report(
       'entity.shape',
-      [...path, 'asyncAcceptance'],
+      ['asyncAcceptance'],
       'Only a fulfillment request may be accepted for asynchronous processing.',
-      entity.id,
     );
   }
   if (entity.callbackRoleRefs !== undefined) {
     const seen = new Set<string>();
     for (const [i, ref] of entity.callbackRoleRefs.entries()) {
-      const role = entityOf(index, ref);
+      const role = entities.get(ref);
       if (
         entity.kind !== 'fulfillment_confirmation' ||
-        signatureOf(role) !== 'role.third_party' ||
+        role?.category !== 'role' ||
+        role.kind !== 'third_party' ||
         (entity.contextRef !== undefined &&
-          ownerContextOf(role) !== entity.contextRef) ||
+          role.contextRef !== entity.contextRef) ||
         seen.has(ref)
       ) {
-        addIssue(
-          ctx,
+        report(
           'entity.shape',
-          [...path, 'callbackRoleRefs', i],
+          ['callbackRoleRefs', i],
           'Callback roles are unique third-party roles in the confirmation Context.',
-          entity.id,
         );
       }
       seen.add(ref);
     }
   }
 
-  if (entity.kind === 'contract') {
-    validateContractEntity(entity, position, context, index, ctx);
-    return;
-  }
-  validateEvidenceResponsibility(entity, position, context, index, ctx);
-  if (
-    (entity.kind === 'fulfillment_request' ||
-      entity.kind === 'fulfillment_confirmation') &&
-    context !== undefined &&
-    context.kind !== 'contract'
-  ) {
-    addIssue(
-      ctx,
-      'entity.evidenceContext.kind',
-      [...path, 'contextRef'],
-      `${entity.kind} must belong to a Contract Context.`,
-      entity.id,
-    );
-  }
-  if (
-    (entity.kind === 'rfp' || entity.kind === 'proposal') &&
-    context !== undefined &&
-    context.kind !== 'pre_contract'
-  ) {
-    addIssue(
-      ctx,
-      'entity.evidenceContext.kind',
-      [...path, 'contextRef'],
-      `${entity.kind} must belong to a Pre-contract Context.`,
-      entity.id,
-    );
-  }
-};
+  if (entity.kind === 'contract') checkContractRoles(entity, entities, report);
+  else checkEvidenceResponsibility(entity, context, entities, report);
+}
