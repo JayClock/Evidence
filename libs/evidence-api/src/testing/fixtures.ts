@@ -45,7 +45,7 @@ export const fullLifecycleIndex = async (): Promise<ModelIndex> => {
   if (cachedIndex === undefined) {
     const { modelRoot } = fullLifecycle();
     const check = await checkReportFor(modelRoot, [
-      'context.product-procurement',
+      'b42f9151-623d-5450-b4a0-8d9713d923bf',
     ]);
     const { index, diagnostics } = await loadModel(modelRoot, check);
 

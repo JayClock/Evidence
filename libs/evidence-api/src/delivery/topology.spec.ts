@@ -54,7 +54,7 @@ describe('buildDeliveryTopology', () => {
     const capability = links.filter((link) => link.kind === 'capability');
 
     expect(wechat?.kind).toBe('capability');
-    expect(wechat?.supplies).toEqual(['role.payment-proof']);
+    expect(wechat?.supplies).toEqual(['0085166c-6073-5b8f-9d86-fbe31383b602']);
     expect(capability).toHaveLength(1);
     expect(capability[0]?.to).toBe('service.product-procurement');
     expect(capability[0]?.mode).toBe('async');
@@ -66,7 +66,7 @@ describe('buildDeliveryTopology', () => {
 
     expect(signs?.from).toBe('service.product-sourcing');
     expect(signs?.to).toBe('service.product-procurement');
-    expect(signs?.viaRef).toBe('contract.product-procurement');
+    expect(signs?.viaRef).toBe('25cc1ca8-aa76-5b05-9b4f-cc85b10747f4');
   });
 
   it('links a contract to the domain Context it reads', async () => {

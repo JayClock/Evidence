@@ -16,7 +16,7 @@ import { sharedConfirmationModel } from '../testing/fulfillment.js';
 it('keeps branch links, HAL responses and journeys consistent without imposing a sequence', () => {
   const document = procurementEvolution()[3]!;
   const snapshot = buildDelivery(document);
-  const paymentId = 'route.confirm.confirmation.payment';
+  const paymentId = 'route.confirm.3625d3a3-dedc-5dee-86b0-05af5d63dac2';
   const links = linksFor(snapshot, paymentId);
   expect(Object.keys(links).sort()).toEqual([
     'curies',
@@ -52,23 +52,23 @@ it('keeps branch links, HAL responses and journeys consistent without imposing a
   const reversed = structuredClone(document);
   const edge = reversed.relationships.find(
     (edge) =>
-      edge.sourceRef === 'request.delivery' &&
-      edge.targetRef === 'confirmation.payment',
+      edge.sourceRef === '3010ffdf-64e4-54fa-92fc-6a66f945b326' &&
+      edge.targetRef === '3625d3a3-dedc-5dee-86b0-05af5d63dac2',
   )!;
   [edge.sourceRef, edge.targetRef] = [edge.targetRef, edge.sourceRef];
   const changed = buildDelivery(reversed);
   expect(linksFor(changed, paymentId)).not.toHaveProperty(
     'ev:request-delivery',
   );
-  expect(linksFor(changed, 'route.request.request.delivery')).toHaveProperty(
-    'ev:confirm-payment',
-  );
+  expect(
+    linksFor(changed, 'route.request.3010ffdf-64e4-54fa-92fc-6a66f945b326'),
+  ).toHaveProperty('ev:confirm-payment');
   // A cycle is a valid graph of possibilities; it must terminate deterministically.
   reversed.relationships.push({
     ...edge,
     id: 'relation.cycle',
-    sourceRef: 'request.delivery',
-    targetRef: 'confirmation.payment',
+    sourceRef: '3010ffdf-64e4-54fa-92fc-6a66f945b326',
+    targetRef: '3625d3a3-dedc-5dee-86b0-05af5d63dac2',
   });
   const cyclic = buildDelivery(reversed);
   expect(cyclic.journeys).toEqual(buildDelivery(reversed).journeys);
@@ -82,32 +82,33 @@ it('moves possible navigation and journeys when a prerequisite changes', async (
     ...document,
     relationships: document.relationships.map((edge) =>
       edge.id === 'relation.contract-precedes-delivery-request'
-        ? { ...edge, targetRef: 'confirmation.payment' }
+        ? { ...edge, targetRef: '3625d3a3-dedc-5dee-86b0-05af5d63dac2' }
         : edge,
     ),
   };
   const after = buildDelivery(changed);
-  const target = 'route.request.request.delivery';
+  const target = 'route.request.3010ffdf-64e4-54fa-92fc-6a66f945b326';
   expect(before.affordances).toContainEqual(
     expect.objectContaining({
-      sourceRouteId: 'route.sign.contract.product-procurement',
+      sourceRouteId: 'route.sign.25cc1ca8-aa76-5b05-9b4f-cc85b10747f4',
       targetRouteId: target,
     }),
   );
   expect(after.affordances).not.toContainEqual(
     expect.objectContaining({
-      sourceRouteId: 'route.sign.contract.product-procurement',
+      sourceRouteId: 'route.sign.25cc1ca8-aa76-5b05-9b4f-cc85b10747f4',
       targetRouteId: target,
     }),
   );
   expect(after.affordances).toContainEqual(
     expect.objectContaining({
-      sourceRouteId: 'route.confirm.confirmation.payment',
+      sourceRouteId: 'route.confirm.3625d3a3-dedc-5dee-86b0-05af5d63dac2',
       targetRouteId: target,
     }),
   );
   const payment = after.journeys.find(
-    (step) => step.routeId === 'route.confirm.confirmation.payment',
+    (step) =>
+      step.routeId === 'route.confirm.3625d3a3-dedc-5dee-86b0-05af5d63dac2',
   )!;
   const delivery = after.journeys.find((step) => step.routeId === target)!;
   expect(payment.nextPossibleSteps).toContain(delivery.id);
@@ -117,7 +118,7 @@ it('moves possible navigation and journeys when a prerequisite changes', async (
     expect.arrayContaining([
       expect.objectContaining({
         rel: 'ev:capability-payment-proof',
-        targetRouteId: 'route.read.confirmation.wechat-payment',
+        targetRouteId: 'route.read.dd19c516-4b69-5212-b87e-d89177192dff',
         cardinality: 'many',
         name: 'confirmation.wechat-payment',
       }),
@@ -135,14 +136,14 @@ it('uses final overlay paths, keeps templates explicit, and never fabricates lin
     design: {
       routes: [
         {
-          id: 'route.request.request.delivery',
+          id: 'route.request.3010ffdf-64e4-54fa-92fc-6a66f945b326',
           path: '/custom/{contractId}/delivery/request',
         },
       ],
     },
   }).projection;
   expect(
-    linksFor(result, 'route.sign.contract.product-procurement'),
+    linksFor(result, 'route.sign.25cc1ca8-aa76-5b05-9b4f-cc85b10747f4'),
   ).toMatchObject({
     'ev:request-delivery': {
       href: '/custom/{contractId}/delivery/request',
@@ -165,7 +166,7 @@ it('uses GET self links for every creation and signs proposals into the contract
     route.id.startsWith('route.sign-from-'),
   )!;
   const proposal = snapshot.routes.find(
-    (route) => route.id === 'route.read.proposal.quotation',
+    (route) => route.id === 'route.read.0d26abae-2c9c-5122-a989-fc0c6f98f345',
   )!;
   expect(linksFor(snapshot, proposal.id)['ev:sign-agreement']).toMatchObject({
     href: sign.path,
@@ -192,7 +193,7 @@ it.each([false, true])(
     const document = await sharedConfirmationModel();
     if (chained) {
       const shared = document.entities.find(
-        ({ id }) => id === 'confirmation.payment',
+        ({ id }) => id === '3625d3a3-dedc-5dee-86b0-05af5d63dac2',
       )!;
       for (const edge of document.relationships.filter(
         ({ sourceRef, targetRef }) =>
@@ -211,11 +212,15 @@ it.each([false, true])(
         edge.targetRef = parent.id;
       }
     }
-    const confirm = 'route.confirm.confirmation.payment';
+    const confirm = 'route.confirm.3625d3a3-dedc-5dee-86b0-05af5d63dac2';
     const path = '/product-procurements/{contractId}/receipts/{paymentId}';
     const { projection, diagnostics } = buildProjection({
       index: loadModelFromDocument(document).index!,
-      design: { routes: [{ id: 'route.read.confirmation.payment', path }] },
+      design: {
+        routes: [
+          { id: 'route.read.3625d3a3-dedc-5dee-86b0-05af5d63dac2', path },
+        ],
+      },
     });
     expect(diagnostics).toEqual([]);
     const links = linksFor(projection, confirm);
@@ -223,7 +228,10 @@ it.each([false, true])(
     expect(
       operationFor(projection, confirm).responses['201']!.headers!['Location'],
     ).toMatchObject({ 'x-evidence-uri-template': path });
-    for (const ref of ['request.payment', 'request.payment-balance']) {
+    for (const ref of [
+      '05d382d1-d743-5da3-8985-3f8277790a2c',
+      'request.payment-balance',
+    ]) {
       const request = projection.routes.find(
         ({ id }) => id === 'route.read.' + ref,
       )!;
@@ -251,14 +259,18 @@ it('keeps creation identities synchronized when the primary GET is overridden', 
     index: loadModelFromDocument(procurementEvolution()[1]!).index!,
     design: {
       routes: [
-        { id: 'route.read.contract.agreement', path: '/signed/{contractId}' },
+        {
+          id: 'route.read.99473381-f84a-57cd-a9e8-8d41c8866698',
+          path: '/signed/{contractId}',
+        },
       ],
     },
   }).projection;
   expect(snapshot.diagnostics).toEqual([]);
   for (const sign of snapshot.routes.filter(
     (route) =>
-      route.entityRef === 'contract.agreement' && route.method === 'POST',
+      route.entityRef === '99473381-f84a-57cd-a9e8-8d41c8866698' &&
+      route.method === 'POST',
   )) {
     expect(sign.itemPath).toBe('/signed/{contractId}');
     expect(linksFor(snapshot, sign.id).self).toMatchObject({
@@ -270,10 +282,10 @@ it('keeps creation identities synchronized when the primary GET is overridden', 
 it('tracks routine local results and keeps cross-contract socket relations stable across provider changes', async () => {
   const document = (await readModelRoot(`${API_FIXTURES}full-lifecycle/fm`))
     .document;
-  const request = 'route.read.request.payment';
-  const confirm = 'route.read.confirmation.payment';
+  const request = 'route.read.05d382d1-d743-5da3-8985-3f8277790a2c';
+  const confirm = 'route.read.3625d3a3-dedc-5dee-86b0-05af5d63dac2';
   const capability = 'ev:capability-payment-proof';
-  const providerRef = 'confirmation.wechat-payment';
+  const providerRef = 'dd19c516-4b69-5212-b87e-d89177192dff';
   const providerEdge = document.relationships.find(
     ({ sourceRef, kind }) => sourceRef === providerRef && kind === 'plays_role',
   )!;
@@ -289,12 +301,12 @@ it('tracks routine local results and keeps cross-contract socket relations stabl
     ...document,
     entities: document.entities.map((entity) =>
       entity.id === providerRef
-        ? { ...entity, id: 'confirmation.replacement' }
+        ? { ...entity, id: 'c70bfbb5-970a-535a-a0f3-506714378ed3' }
         : entity,
     ),
     relationships: document.relationships.map((edge) =>
       edge.sourceRef === providerRef
-        ? { ...edge, sourceRef: 'confirmation.replacement' }
+        ? { ...edge, sourceRef: 'c70bfbb5-970a-535a-a0f3-506714378ed3' }
         : edge,
     ),
   };
@@ -305,14 +317,14 @@ it('tracks routine local results and keeps cross-contract socket relations stabl
   document.relationships.push({
     ...providerEdge,
     id: 'relation.second-provider',
-    sourceRef: 'confirmation.wechat-charge',
+    sourceRef: 'a54db83c-8750-5627-bcbb-7910bf5a54cf',
   });
   document.relationships.push({
     type: 'relationship',
     kind: 'references',
     id: 'relation.request-uses-proof',
     label: '请求引用支付凭证角色',
-    sourceRef: 'request.payment',
+    sourceRef: '05d382d1-d743-5da3-8985-3f8277790a2c',
     targetRef: providerEdge.targetRef,
   });
   const { hypermedia, affordances } = buildDelivery(document);

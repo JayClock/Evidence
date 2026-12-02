@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://evidence.local/api-snapshot/v9/api-projection.schema.json",
+  "$id": "https://evidence.local/api-snapshot/v10/api-projection.schema.json",
   "type": "object",
   "$defs": {
     "hypermediaFormat": { "enum": ["hal", "hal-forms"] },
@@ -41,7 +41,7 @@
   ],
   "properties": {
     "schemaVersion": {
-      "const": "9.0"
+      "const": "10.0"
     },
     "apiId": {
       "type": "string",
@@ -66,6 +66,8 @@
         "required": [
           "id",
           "operationId",
+          "namingId",
+          "entityKey",
           "method",
           "path",
           "entityRef",
@@ -86,14 +88,13 @@
           "id": {
             "type": "string"
           },
+          "namingId": { "type": "string" },
+          "entityKey": { "type": "string" },
           "operationId": {
             "type": "string"
           },
           "method": {
-            "enum": [
-              "GET",
-              "POST"
-            ]
+            "enum": ["GET", "POST"]
           },
           "path": {
             "type": "string",
@@ -116,10 +117,7 @@
             "type": "array"
           },
           "shape": {
-            "enum": [
-              "singleton",
-              "collection"
-            ]
+            "enum": ["singleton", "collection"]
           },
           "itemPath": {
             "type": "string",
@@ -139,10 +137,7 @@
             }
           },
           "exposure": {
-            "enum": [
-              "external",
-              "internal"
-            ]
+            "enum": ["external", "internal"]
           },
           "outputFields": {
             "type": "array"
@@ -151,10 +146,7 @@
             "type": "array"
           },
           "responseShape": {
-            "enum": [
-              "item",
-              "collection"
-            ]
+            "enum": ["item", "collection"]
           },
           "parameterEntityRefs": {
             "type": "object",
@@ -206,8 +198,14 @@
       "items": {
         "type": "object",
         "required": [
-          "sourceRouteId", "targetRouteId", "rel", "templateKey", "title",
-          "target", "contentType", "properties"
+          "sourceRouteId",
+          "targetRouteId",
+          "rel",
+          "templateKey",
+          "title",
+          "target",
+          "contentType",
+          "properties"
         ],
         "properties": {
           "sourceRouteId": { "type": "string" },
@@ -240,12 +238,7 @@
       "type": "array",
       "items": {
         "type": "object",
-        "required": [
-          "id",
-          "contextRef",
-          "routePrefixes",
-          "routes"
-        ],
+        "required": ["id", "contextRef", "routePrefixes", "routes"],
         "properties": {
           "id": {
             "type": "string"
@@ -270,9 +263,7 @@
           }
         },
         "not": {
-          "required": [
-            "lane"
-          ]
+          "required": ["lane"]
         }
       }
     },
@@ -359,21 +350,13 @@
       "type": "array",
       "items": {
         "type": "object",
-        "required": [
-          "code",
-          "severity",
-          "message"
-        ],
+        "required": ["code", "severity", "message"],
         "properties": {
           "code": {
             "type": "string"
           },
           "severity": {
-            "enum": [
-              "error",
-              "gap",
-              "warning"
-            ]
+            "enum": ["error", "gap", "warning"]
           },
           "message": {
             "type": "string"
@@ -383,9 +366,7 @@
     },
     "digests": {
       "type": "object",
-      "required": [
-        "model"
-      ],
+      "required": ["model"],
       "properties": {
         "model": {
           "type": "string",

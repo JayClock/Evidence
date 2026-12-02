@@ -14,8 +14,8 @@ export const createAcceptanceModel = (): DomainModelDocument => {
   // Several requests can belong to one agreement: the confirmation must capture requestId.
   model.relationships.find(
     (edge) =>
-      edge.sourceRef === 'request.payment' &&
-      edge.targetRef === 'contract.agreement',
+      edge.sourceRef === '186b3e07-8be8-5cea-ad93-f899c416d066' &&
+      edge.targetRef === '99473381-f84a-57cd-a9e8-8d41c8866698',
   )!.sourceCardinality = { min: 0, max: 'many' };
   const step = (
     id: string,
@@ -41,16 +41,23 @@ export const createAcceptanceModel = (): DomainModelDocument => {
     kind: 'primary',
     title: '采购付款',
     steps: [
-      step('signed', 1, 'role.buyer', '签署', 'contract.agreement', {
-        id: 'agreement-001',
-        signed_at: EXAMPLE_AS_OF,
-      }),
+      step(
+        'signed',
+        1,
+        '60db6e9d-fb72-5844-a565-ecfdfeabe61b',
+        '签署',
+        '99473381-f84a-57cd-a9e8-8d41c8866698',
+        {
+          id: 'agreement-001',
+          signed_at: EXAMPLE_AS_OF,
+        },
+      ),
       step(
         'requested',
         2,
-        'role.seller',
+        '49cf3b57-b5d5-5982-a5a6-dda759fc3da4',
         '发起',
-        'request.payment',
+        '186b3e07-8be8-5cea-ad93-f899c416d066',
         {
           id: 'request-001',
           quantity: 10,
@@ -63,9 +70,9 @@ export const createAcceptanceModel = (): DomainModelDocument => {
       step(
         'confirmed',
         3,
-        'role.buyer',
+        '60db6e9d-fb72-5844-a565-ecfdfeabe61b',
         '确认',
-        'confirmation.payment',
+        '462c8452-5d3d-53b2-a9a6-e4450c3c83f1',
         {
           id: 'confirmation-001',
           total_amount: 500,

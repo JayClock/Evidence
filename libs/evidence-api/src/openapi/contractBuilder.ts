@@ -117,7 +117,7 @@ type ResponseConfig = Pick<ResponseObject, 'description' | 'headers'> & {
 };
 
 const exampleKey = (route: DeliveryRoute, label: string, position: number) =>
-  `${componentName(route.id)}_${componentName(label)}_${position + 1}`;
+  `${componentName(route.namingId)}_${componentName(label)}_${position + 1}`;
 
 type ExampleValue = DeliveryRoute['examples'][number]['value'];
 

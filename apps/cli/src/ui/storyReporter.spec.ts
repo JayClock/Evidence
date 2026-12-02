@@ -24,7 +24,7 @@ const stories: BusinessStoryProjection[] = [
           recipient: { roleId: 'buyer', roleLabel: '买方' },
           actionPhrase: '提交《付款申请》',
           workObject: {
-            entityId: 'request.payment',
+            entityId: '186b3e07-8be8-5cea-ad93-f899c416d066',
             entityLabel: '付款申请',
             entityKind: 'fulfillment_request',
           },

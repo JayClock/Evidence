@@ -1,13 +1,13 @@
-# API delivery (FM v8, projection v9)
+# API delivery (FM v9, projection v10)
 
-FM source documents use schema version 8.0. API snapshots and their export
-manifests use 9.0. Generated HTTP acceptance suites use version 10.
+FM source documents use schema version 9.0. API snapshots and their export
+manifests use 10.0. Generated HTTP acceptance suites use version 10.
 The generated contract uses OpenAPI 3.1 with the business model's version in
 `info.version` and `x-evidence-model-version`.
 
 ## Business resource addresses
 
-Public paths start at the aggregate's business noun, derived from its entity ID.
+Public paths start at the aggregate's business noun, derived from its business key. Entity UUIDs remain internal references.
 A Context supplies a logical service owner, never a deployment-specific URI prefix.
 
 | Resource               | Creation                            | Primary GET                                         |
@@ -105,10 +105,10 @@ acceptance responses identify the canonical GET through `Location` and
 `_links.self`. Collection GETs return linked summaries in
 `_embedded["ev:<collection>"]` and a nonnegative `total`.
 
-| Format | Success media type | POST discovery |
-| --- | --- | --- |
-| `hal` (default) | `application/hal+json` | `_links["ev:<actionKey>"].href` identifies the target. The OpenAPI operation supplies the method and input schema. |
-| `hal-forms` | `application/prs.hal-forms+json` | `_templates["<actionKey>"]` supplies the `POST` method, `target`, JSON `contentType` and caller-owned `properties`. The `_links` map contains GET navigation. |
+| Format          | Success media type               | POST discovery                                                                                                                                                |
+| --------------- | -------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `hal` (default) | `application/hal+json`           | `_links["ev:<actionKey>"].href` identifies the target. The OpenAPI operation supplies the method and input schema.                                            |
+| `hal-forms`     | `application/prs.hal-forms+json` | `_templates["<actionKey>"]` supplies the `POST` method, `target`, JSON `contentType` and caller-owned `properties`. The `_links` map contains GET navigation. |
 
 The action key combines the operation purpose and evidence segment, for example
 `confirm-payment`. When keys collide on a resource, the projector adds a

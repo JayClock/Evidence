@@ -33,14 +33,14 @@ function request(overrides: Partial<SuiteStep> = {}): SuiteStep {
   const route = overrides.route ?? { method: 'POST', path: '/receipts' };
   return {
     ref: 'receipt',
-    contextRef: 'context.payment',
+    contextRef: '417445ab-176c-529b-ac0c-1ec41ff4104d',
     serviceId: 'service.payment',
     navigation: { kind: 'entry', path: route.path },
     dependencies: [],
     requiredLinkRels: ['self'],
     route,
     asOf: '2026-01-01T00:00:00Z',
-    actingRoleRef: 'role.buyer',
+    actingRoleRef: '60db6e9d-fb72-5844-a565-ecfdfeabe61b',
     status: 200,
     inputs: {},
     assertions: {},
@@ -560,13 +560,15 @@ it.each(['hal', 'hal-forms'] as const)(
 
 it('follows a named HAL-FORMS result across contract-backed dependency stubs', async () => {
   const model = addExternalPayment(createAcceptanceModel());
-  const request = model.entities.find(({ id }) => id === 'request.payment');
+  const request = model.entities.find(
+    ({ id }) => id === '186b3e07-8be8-5cea-ad93-f899c416d066',
+  );
   if (request?.category !== 'evidence') throw new Error('Missing request');
   request.asyncAcceptance = true;
   const socket = model.relationships.find(
     ({ sourceRef, targetRef }) =>
-      sourceRef === 'confirmation.payment' &&
-      targetRef === 'role.payment-proof',
+      sourceRef === '462c8452-5d3d-53b2-a9a6-e4450c3c83f1' &&
+      targetRef === 'bc3872e8-2438-5923-a566-88f5bc9a3c3e',
   );
   if (!socket) throw new Error('Missing payment socket');
   socket.sourceRef = request.id;
@@ -589,8 +591,8 @@ it('follows a named HAL-FORMS result across contract-backed dependency stubs', a
     {
       id: 'processor-signed',
       sequence: 3,
-      workObjectRef: 'contract.processing',
-      actorRef: 'role.payer',
+      workObjectRef: '23a5c81c-6ae7-5832-a638-1219f271fbd6',
+      actorRef: '880c556f-172d-593f-b719-f77459c7b92b',
       activity: '签署处理合同',
       asOf: EXAMPLE_AS_OF,
       basedOn: ['requested'],
@@ -599,8 +601,8 @@ it('follows a named HAL-FORMS result across contract-backed dependency stubs', a
     {
       id: 'processor-requested',
       sequence: 4,
-      workObjectRef: 'request.processing',
-      actorRef: 'role.payer',
+      workObjectRef: 'ed1199bb-9d5c-5e58-a186-84737014abc5',
+      actorRef: '880c556f-172d-593f-b719-f77459c7b92b',
       activity: '发起处理',
       asOf: EXAMPLE_AS_OF,
       basedOn: ['processor-signed'],
@@ -613,8 +615,8 @@ it('follows a named HAL-FORMS result across contract-backed dependency stubs', a
     {
       id: 'processor-confirmed',
       sequence: 5,
-      workObjectRef: 'confirmation.processing',
-      actorRef: 'role.provider',
+      workObjectRef: 'fa6ea9e9-8698-539d-a3c9-1a66c355a3f3',
+      actorRef: 'c6ae2ccd-a2e5-5341-af93-fbe1e4d272c6',
       activity: '确认处理',
       asOf: EXAMPLE_AS_OF,
       basedOn: ['processor-requested'],
@@ -651,7 +653,10 @@ it('follows a named HAL-FORMS result across contract-backed dependency stubs', a
     expect(
       flows[0]?.steps.find(({ status }) => status === 202)?.asyncPoll?.results,
     ).toMatchObject([
-      { name: 'confirmation.processing', readerRoleRef: 'role.provider' },
+      {
+        name: 'confirmation.processing',
+        readerRoleRef: 'c6ae2ccd-a2e5-5341-af93-fbe1e4d272c6',
+      },
     ]);
     const stubContracts = await loadStubContracts(
       workspace.root,
@@ -661,7 +666,7 @@ it('follows a named HAL-FORMS result across contract-backed dependency stubs', a
     );
     const result = await runHttpFlows(flows, {
       targetUrl: 'http://127.0.0.1:1',
-      scope: 'context.test',
+      scope: '1d788a85-ea7f-5199-a5d8-369d77e25050',
       stubMap: new Map(),
       stubContracts,
       hypermediaFormat,

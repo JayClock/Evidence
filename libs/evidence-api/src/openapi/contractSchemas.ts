@@ -6,7 +6,7 @@ import { componentName } from '../delivery/schemaName.js';
 import { halSelf, type HypermediaFormat } from '../http/hypermedia.js';
 import { valueSchemaFor, z } from './zodSchemas.js';
 
-// Uppercase names cannot collide with components derived from FM IDs.
+// Uppercase names cannot collide with components derived from FM business keys.
 export const hypermediaSchemaNames = [
   'HALLink',
   'HALLinks',
@@ -107,9 +107,10 @@ export const schemaRoutesOf = (routes: readonly DeliveryRoute[]) => {
   return { items, collections };
 };
 
-export const collectionName = (ref: string) =>
-  `${componentName(ref)}Collection`;
-export const summaryName = (ref: string) => `${componentName(ref)}Summary`;
+export const collectionName = (entityKey: string) =>
+  `${componentName(entityKey)}Collection`;
+export const summaryName = (entityKey: string) =>
+  `${componentName(entityKey)}Summary`;
 
 export const collectionRelOf = (route: DeliveryRoute): string => {
   if (route.collectionRel === undefined)
@@ -179,7 +180,10 @@ export const registerSchemas = (
               })),
             }),
       });
-    itemSchemas.set(ref, registry.register(componentName(ref), item));
+    itemSchemas.set(
+      ref,
+      registry.register(componentName(route.entityKey), item),
+    );
 
     const collectionRoute = collections.get(ref);
     if (!collectionRoute) continue;
@@ -196,7 +200,7 @@ export const registerSchemas = (
       ]),
     );
     const summary = registry.register(
-      summaryName(ref),
+      summaryName(route.entityKey),
       z.object({ ...hypermediaShape, ...summaryShape }).strict(),
     );
     const collection = z
@@ -208,7 +212,7 @@ export const registerSchemas = (
       .strict();
     collectionSchemas.set(
       ref,
-      registry.register(collectionName(ref), collection),
+      registry.register(collectionName(route.entityKey), collection),
     );
   }
   return (

@@ -1,5 +1,5 @@
 import {
-  DomainIdSchema,
+  EntityIdSchema,
   DomainModelDocumentSyntaxSchema,
   EntityASTSchema,
   RelationshipASTSchema,
@@ -41,6 +41,12 @@ export function contextModelOf(input: DomainModelDocument) {
   });
   if (new Set(ids).size !== ids.length)
     throw new Error('FM_INVALID: duplicate model IDs');
+  const keys = input.entities.flatMap((item) => {
+    const key = stringOf(recordOf(item)?.['key']);
+    return key === undefined ? [] : [key];
+  });
+  if (new Set(keys).size !== keys.length)
+    throw new Error('FM_INVALID: duplicate entity business keys');
   const contexts = new Map<string, Diagnostic[]>();
   const rawOwners = new Map<string, string>();
   for (const item of input.entities) {
@@ -49,7 +55,7 @@ export function contextModelOf(input: DomainModelDocument) {
     if (id === undefined) continue;
     if (
       entity?.['category'] === 'context' &&
-      DomainIdSchema.safeParse(id).success
+      EntityIdSchema.safeParse(id).success
     ) {
       contexts.set(id, []);
       rawOwners.set(id, id);

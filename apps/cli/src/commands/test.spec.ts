@@ -29,7 +29,7 @@ beforeEach(async () => {
           steps: [
             {
               ref: 'payment',
-              contextRef: 'context.payment',
+              contextRef: '417445ab-176c-529b-ac0c-1ec41ff4104d',
               serviceId: 'service.payment',
               navigation: { kind: 'entry', path: '/pay' },
               dependencies: [],
@@ -45,7 +45,7 @@ beforeEach(async () => {
               },
               route: { method: 'GET', path: '/pay' },
               asOf: '2026-03-31T10:00:00Z',
-              actingRoleRef: 'role.buyer',
+              actingRoleRef: '60db6e9d-fb72-5844-a565-ecfdfeabe61b',
               status: 200,
               inputs: {},
               assertions: { '$.amount': 500 },

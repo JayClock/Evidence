@@ -2,10 +2,10 @@ import { describe, expect, it } from 'vitest';
 import { fullLifecycleIndex } from '../testing/fixtures.js';
 import { planContextDelivery } from './contextDelivery.js';
 
-const catalog = 'context.product-catalog';
-const sourcing = 'context.product-sourcing';
-const payment = 'context.wechat-payment';
-const procurement = 'context.product-procurement';
+const catalog = 'f1ce3090-1166-55d6-ab37-36bcecda11bd';
+const sourcing = '35c9520e-e827-5d80-9f42-d2a4e1ad217f';
+const payment = 'c5bedf93-d5a9-597b-83b4-dd0597ac2c92';
+const procurement = 'b42f9151-623d-5450-b4a0-8d9713d923bf';
 const fixture = async () =>
   structuredClone((await fullLifecycleIndex()).document);
 

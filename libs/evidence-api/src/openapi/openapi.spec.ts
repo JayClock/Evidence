@@ -39,7 +39,7 @@ const addSample = (
       {
         id,
         sequence: 1,
-        actorRef: 'role.buyer',
+        actorRef: '60db6e9d-fb72-5844-a565-ecfdfeabe61b',
         activity: '记录',
         workObjectRef,
         description,
@@ -220,7 +220,8 @@ describe('OpenAPI consumer contract', () => {
     const document = structuredClone(stages[3]!);
     const baseline = buildDelivery(document);
     const route = baseline.routes.find(
-      (item) => item.id === 'route.confirm.confirmation.payment',
+      (item) =>
+        item.id === 'route.confirm.462c8452-5d3d-53b2-a9a6-e4450c3c83f1',
     )!;
     const values = Object.fromEntries(
       route.outputFields.map((field) => [
@@ -288,7 +289,12 @@ describe('OpenAPI consumer contract', () => {
     },
   ])('rejects invalid example facts: $label', (example) => {
     const document = structuredClone(stages[3]!);
-    addSample(document, 'confirmation.payment', example.label, example.value);
+    addSample(
+      document,
+      '462c8452-5d3d-53b2-a9a6-e4450c3c83f1',
+      example.label,
+      example.value,
+    );
     expect(buildDelivery(document).diagnostics).toContainEqual(
       expect.objectContaining({ code: 'API_EXAMPLE_INVALID' }),
     );
@@ -411,12 +417,15 @@ describe('OpenAPI consumer contract', () => {
 
 it('publishes distinct HAL collection schemas with linked summaries', () => {
   const model = structuredClone(stages[1]!);
-  addSample(model, 'contract.agreement', 'signed', {
+  addSample(model, '99473381-f84a-57cd-a9e8-8d41c8866698', 'signed', {
     id: 'a',
     signed_at: '2026-01-01T00:00:00Z',
   });
   const snapshot = buildDelivery(model);
-  const operation = operationFor(snapshot, 'route.list.contract.agreement');
+  const operation = operationFor(
+    snapshot,
+    'route.list.99473381-f84a-57cd-a9e8-8d41c8866698',
+  );
   const media = operation.responses['200']!.content!['application/hal+json']!;
   const schema = resolveSchema(snapshot.openapi, media.schema);
   expect(schema.required).toEqual(['_links', '_embedded', 'total']);
@@ -451,12 +460,15 @@ it.each(['hal', 'hal-forms'] as const)(
     const { openapi } = snapshot;
     expect(openapi['x-evidence-hypermedia-format']).toBe(format);
     await assertOpenApiContract(openapi);
-    const request = operationFor(snapshot, 'route.read.request.payment');
+    const request = operationFor(
+      snapshot,
+      'route.read.186b3e07-8be8-5cea-ad93-f899c416d066',
+    );
     const content = request.responses['200']!.content!;
     expect(Object.keys(content)).toEqual([HYPERMEDIA_MEDIA_TYPES[format]]);
     const media = content[HYPERMEDIA_MEDIA_TYPES[format]]!;
     const schema = compileSchema(
-      itemResponseSchemaOf(openapi, 'request.payment'),
+      itemResponseSchemaOf(openapi, '186b3e07-8be8-5cea-ad93-f899c416d066'),
     );
     const { value } = Object.values(media.examples!)[0] as {
       value: Record<string, unknown> & { _links: Record<string, unknown> };
@@ -509,7 +521,7 @@ it('registers schemas even when an entity ID would shadow an object prototype ke
   const snapshot = buildDelivery(model);
   const entityRef = 'constructor';
   const route = snapshot.routes.find(
-    ({ id }) => id === 'route.read.contract.agreement',
+    ({ id }) => id === 'route.read.99473381-f84a-57cd-a9e8-8d41c8866698',
   );
   if (!route) throw new Error('Missing item route');
   const contract = buildDeliveryContract(model, [
@@ -528,11 +540,16 @@ it('registers schemas even when an entity ID would shadow an object prototype ke
 
 it('preserves shared-confirmation input constraints and async acceptance headers', async () => {
   const model = await sharedConfirmationModel();
-  const request = model.entities.find(({ id }) => id === 'request.payment');
+  const request = model.entities.find(
+    ({ id }) => id === '186b3e07-8be8-5cea-ad93-f899c416d066',
+  );
   if (request?.category !== 'evidence') throw new Error('Missing request');
   request.asyncAcceptance = true;
   const snapshot = buildDelivery(model);
-  const confirm = operationFor(snapshot, 'route.confirm.confirmation.payment');
+  const confirm = operationFor(
+    snapshot,
+    'route.confirm.462c8452-5d3d-53b2-a9a6-e4450c3c83f1',
+  );
   const input = confirm.requestBody!.content['application/json']!.schema;
   expect(input.required).toContain('request_ids');
   const { validate } = compileSchema(input.properties!.request_ids);
@@ -540,7 +557,10 @@ it('preserves shared-confirmation input constraints and async acceptance headers
   for (const rejected of [[], [''], ['request-1', 'request-1']])
     expect(validate(rejected)).toBe(false);
 
-  const submit = operationFor(snapshot, 'route.request.request.payment');
+  const submit = operationFor(
+    snapshot,
+    'route.request.186b3e07-8be8-5cea-ad93-f899c416d066',
+  );
   expect(submit.responses['201']).toBeUndefined();
   expect(submit.responses['202']?.headers?.['Location']).toMatchObject({
     required: true,

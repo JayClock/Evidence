@@ -39,7 +39,7 @@ it('updates ready outputs, retains blocked bytes, and restores the complete gate
   );
   const before = readFileSync(procurement);
   const rule = model.rules.find(
-    ({ contextRef }) => contextRef === 'context.product-procurement',
+    ({ contextRef }) => contextRef === 'b42f9151-623d-5450-b4a0-8d9713d923bf',
   )!;
   const expression = rule.expression;
   rule.expression = '(';

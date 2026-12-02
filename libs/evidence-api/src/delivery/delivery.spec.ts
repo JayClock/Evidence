@@ -38,8 +38,8 @@ describe('buildDeliveryContract', () => {
         {
           ...signed,
           id: 'offer',
-          workObjectRef: 'proposal.quotation',
-          actorRef: 'role.quoter',
+          workObjectRef: '0d26abae-2c9c-5122-a989-fc0c6f98f345',
+          actorRef: '676e68c5-dc75-5cbd-a85f-2328158acb85',
         },
         {
           ...signed,
@@ -59,13 +59,17 @@ describe('buildDeliveryContract', () => {
     });
     const routes = buildDeliveryRoutes(model);
     expect(
-      routes.find((r) => r.id === 'route.sign.contract.agreement')!.examples,
+      routes.find(
+        (r) => r.id === 'route.sign.99473381-f84a-57cd-a9e8-8d41c8866698',
+      )!.examples,
     ).toMatchObject([
       { storyId: 'payment', stepId: 'signed', expectedStatus: 201 },
     ]);
     expect(
       routes.find(
-        (r) => r.id === 'route.sign-from-proposal.quotation.contract.agreement',
+        (r) =>
+          r.id ===
+          'route.sign-from-0d26abae-2c9c-5122-a989-fc0c6f98f345.99473381-f84a-57cd-a9e8-8d41c8866698',
       )!.examples,
     ).toMatchObject([
       {
@@ -89,7 +93,9 @@ describe('buildDeliveryContract', () => {
 
     expect(sign['operationId']).toBe('signContractProductProcurement');
     expect(sign['tags']).toEqual(['flow:signing']);
-    expect(sign['x-evidence-context']).toBe('context.product-procurement');
+    expect(sign['x-evidence-context']).toBe(
+      'b42f9151-623d-5450-b4a0-8d9713d923bf',
+    );
     expect(sign['x-evidence-service']).toBe('service.product-procurement');
     const used = new Set(
       Object.values(contract.paths).flatMap((entry) =>
@@ -126,7 +132,9 @@ describe('buildDeliveryContract', () => {
 
     expect(names).not.toContain('confirmed_at');
     expect(confirm['x-evidence-stamped']).toContain('confirmed_at');
-    expect(confirm['x-evidence-fulfillment-request']).toBe('request.payment');
+    expect(confirm['x-evidence-fulfillment-request']).toBe(
+      '05d382d1-d743-5da3-8985-3f8277790a2c',
+    );
   });
 
   it('declares a conflict for a request whose window already closed', async () => {
@@ -151,14 +159,20 @@ describe('buildDeliveryContract', () => {
         routePrefixes,
       })),
     ).toEqual([
-      { id: 'service.product-catalog', routePrefixes: ['/products'] },
       {
-        id: 'service.product-procurement',
+        id: 'e46e0281-fc9a-5cb5-a99b-57ad1d69e527',
+        routePrefixes: ['/products'],
+      },
+      {
+        id: '78233f5a-9804-55bd-adb1-5c0ec9d6d310',
         routePrefixes: ['/product-inquiries', '/product-procurements'],
       },
-      { id: 'service.product-sourcing', routePrefixes: ['/product-inquiries'] },
       {
-        id: 'service.wechat-payment',
+        id: '253e5fb4-8fdd-552e-a3a9-0154a81df193',
+        routePrefixes: ['/product-inquiries'],
+      },
+      {
+        id: '123b0225-2048-5f35-aa45-88fd837983c5',
         routePrefixes: ['/wechat-payments-6usx9m'],
       },
     ]);
@@ -169,32 +183,37 @@ describe('buildDeliveryContract', () => {
 const openEndedModel = (): DomainModelDocument => ({
   manifest: {
     type: 'fm_model',
-    schemaVersion: '8.0',
+    schemaVersion: '9.0',
     id: 'open-ended',
     name: '未闭合模型',
     version: '1.0.0',
     ruleLanguage: 'CEL',
-    entryContextRefs: ['context.procurement'],
+    entryContextRefs: ['e0d0675e-06b3-5915-af89-0107287723fe'],
   },
   entities: [
     {
       type: 'entity',
-      id: 'context.procurement',
+      id: 'e0d0675e-06b3-5915-af89-0107287723fe',
+      key: 'context.procurement',
       category: 'context',
       kind: 'contract',
       name: 'Procurement',
       label: '采购',
-      rootRefs: ['contract.procurement'],
+      rootRefs: ['bec92c11-2455-5e8f-a8c0-07e6e3759259'],
     },
     {
       type: 'entity',
-      id: 'contract.procurement',
+      id: 'bec92c11-2455-5e8f-a8c0-07e6e3759259',
+      key: 'contract.procurement',
       category: 'evidence',
       kind: 'contract',
       name: 'Agreement',
       label: '采购协议',
-      contextRef: 'context.procurement',
-      roleRefs: ['role.buyer', 'role.seller'],
+      contextRef: 'e0d0675e-06b3-5915-af89-0107287723fe',
+      roleRefs: [
+        '60db6e9d-fb72-5844-a565-ecfdfeabe61b',
+        '49cf3b57-b5d5-5982-a5a6-dda759fc3da4',
+      ],
       attributes: [
         {
           name: 'signed_at',
@@ -225,31 +244,34 @@ const openEndedModel = (): DomainModelDocument => ({
     },
     {
       type: 'entity',
-      id: 'role.buyer',
+      id: '60db6e9d-fb72-5844-a565-ecfdfeabe61b',
+      key: 'role.buyer',
       category: 'role',
       kind: 'party',
       name: 'Buyer',
       label: '采购方',
-      contextRef: 'context.procurement',
+      contextRef: 'e0d0675e-06b3-5915-af89-0107287723fe',
     },
     {
       type: 'entity',
-      id: 'role.seller',
+      id: '49cf3b57-b5d5-5982-a5a6-dda759fc3da4',
+      key: 'role.seller',
       category: 'role',
       kind: 'party',
       name: 'Supplier',
       label: '供应方',
-      contextRef: 'context.procurement',
+      contextRef: 'e0d0675e-06b3-5915-af89-0107287723fe',
     },
     {
       type: 'entity',
-      id: 'request.delivery',
+      id: '56f272c4-3923-57fe-a3a8-63d6189daea8',
+      key: 'request.delivery',
       category: 'evidence',
       kind: 'fulfillment_request',
       name: 'Delivery Request',
       label: '交付请求',
-      contextRef: 'context.procurement',
-      responsibleRoleRef: 'role.seller',
+      contextRef: 'e0d0675e-06b3-5915-af89-0107287723fe',
+      responsibleRoleRef: '49cf3b57-b5d5-5982-a5a6-dda759fc3da4',
       attributes: [
         {
           name: 'started_at',
@@ -279,11 +301,14 @@ const openEndedModel = (): DomainModelDocument => ({
       kind: 'derivation',
       label: '总额计算',
       description: '总额由合同数量与单价算出。',
-      contextRef: 'context.procurement',
-      bindings: { contract: { ref: 'contract.procurement' } },
+      contextRef: 'e0d0675e-06b3-5915-af89-0107287723fe',
+      bindings: { contract: { ref: 'bec92c11-2455-5e8f-a8c0-07e6e3759259' } },
       expression: 'contract.quantity * 10',
       resultType: 'decimal',
-      target: { entityRef: 'contract.procurement', attribute: 'total_amount' },
+      target: {
+        entityRef: 'bec92c11-2455-5e8f-a8c0-07e6e3759259',
+        attribute: 'total_amount',
+      },
     },
   ],
 });

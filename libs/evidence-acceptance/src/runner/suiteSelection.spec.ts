@@ -163,7 +163,7 @@ it('compares navigation, required relations and polling settings as incremental 
         name: 'confirmation.payment',
         afterStepRef: confirm!.ref,
         parameters: {},
-        readerRoleRef: 'role.seller',
+        readerRoleRef: '49cf3b57-b5d5-5982-a5a6-dda759fc3da4',
       },
     ],
   };

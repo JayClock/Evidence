@@ -106,7 +106,7 @@ it('detects forbidden caller values when a field becomes derived', async () => {
   const caller = structuredClone(derived);
   caller.rules = caller.rules.filter((rule) => rule.id !== 'rule.total-amount');
   delete caller.entities
-    .find((entity) => entity.id === 'confirmation.payment')!
+    .find((entity) => entity.id === '462c8452-5d3d-53b2-a9a6-e4450c3c83f1')!
     .attributes!.find((field) => field.name === 'total_amount')!
     .derivedByRuleRef;
   const comparison = await compareContracts(
@@ -157,7 +157,10 @@ it('uses the final overlay paths rather than the unmodified model surface', asyn
     index,
     design: {
       routes: [
-        { id: 'route.sign.contract.agreement', path: '/signed-agreements' },
+        {
+          id: 'route.sign.99473381-f84a-57cd-a9e8-8d41c8866698',
+          path: '/signed-agreements',
+        },
       ],
     },
   }).projection;

@@ -4,12 +4,14 @@ import { validateProjection } from '../loader/apiLoader.js';
 import { buildDelivery, buildProjection } from '../projector.js';
 import { operationFor } from '../testing/contract.js';
 
-const callback = 'role.payment-gateway';
-const confirm = 'route.confirm.confirmation.payment';
+const callback = '01000005-0000-5000-8000-000000000000';
+const confirm = 'route.confirm.462c8452-5d3d-53b2-a9a6-e4450c3c83f1';
 
 const model = (delegated: boolean) => {
   const doc = createAcceptanceModel();
-  const payment = doc.entities.find(({ id }) => id === 'confirmation.payment');
+  const payment = doc.entities.find(
+    ({ id }) => id === '462c8452-5d3d-53b2-a9a6-e4450c3c83f1',
+  );
   if (payment?.category !== 'evidence' || payment.contextRef === undefined)
     throw new Error('Missing payment Context');
   doc.entities.push({
@@ -17,6 +19,7 @@ const model = (delegated: boolean) => {
     category: 'role',
     kind: 'third_party',
     id: callback,
+    key: 'role.callback',
     contextRef: payment.contextRef,
     name: 'Payment Notifier',
     label: '到账通知方',
@@ -31,7 +34,7 @@ it('delegates only the confirmation write to the named third-party system', () =
   expect(snapshot.diagnostics).toEqual([]);
   expect(validateProjection(snapshot)).toEqual([]);
   expect(snapshot.routes.find(({ id }) => id === confirm)).toMatchObject({
-    allowedPartyRoleRefs: ['role.buyer'],
+    allowedPartyRoleRefs: ['60db6e9d-fb72-5844-a565-ecfdfeabe61b'],
     allowedCallbackRoleRefs: [callback],
     exposure: 'external',
   });
@@ -74,15 +77,18 @@ it('keeps an explicit callback grant separate from party read and write access',
     exposure: 'external',
   });
   const read = routes.find(
-    ({ id }) => id === 'route.read.confirmation.payment',
+    ({ id }) => id === 'route.read.462c8452-5d3d-53b2-a9a6-e4450c3c83f1',
   );
-  expect(read?.allowedPartyRoleRefs).toEqual(['role.buyer', 'role.seller']);
+  expect(read?.allowedPartyRoleRefs).toEqual([
+    '60db6e9d-fb72-5844-a565-ecfdfeabe61b',
+    '49cf3b57-b5d5-5982-a5a6-dda759fc3da4',
+  ]);
   expect(read?.allowedCallbackRoleRefs).toBeUndefined();
 });
 
 it('rejects delegation to an arbitrary role and does not grant it', () => {
   const { doc, payment } = model(true);
-  payment.callbackRoleRefs = ['role.seller'];
+  payment.callbackRoleRefs = ['49cf3b57-b5d5-5982-a5a6-dda759fc3da4'];
   const snapshot = buildDelivery(doc);
   expect(snapshot.diagnostics).toContainEqual(
     expect.objectContaining({

@@ -10,7 +10,7 @@ import {
 
 const getStep = (
   model: ReturnType<typeof createAcceptanceModel>,
-  entity = 'confirmation.payment',
+  entity = '462c8452-5d3d-53b2-a9a6-e4450c3c83f1',
 ) => model.stories[0]!.steps.find((step) => step.workObjectRef === entity)!;
 
 describe('native story acceptance projection', () => {
@@ -58,19 +58,20 @@ describe('native story acceptance projection', () => {
   it('projects a delegated callback without giving it the request action', () => {
     const model = createAcceptanceModel();
     const confirmation = model.entities.find(
-      ({ id }) => id === 'confirmation.payment',
+      ({ id }) => id === '462c8452-5d3d-53b2-a9a6-e4450c3c83f1',
     );
     if (
       confirmation?.category !== 'evidence' ||
       confirmation.contextRef === undefined
     )
       throw new Error('Missing confirmation or context');
-    const roleRef = 'role.payment-gateway';
+    const roleRef = '91bd5913-eb02-59f1-a771-53f2e45951c4';
     model.entities.push({
       type: 'entity',
       category: 'role',
       kind: 'third_party',
       id: roleRef,
+      key: 'role.gateway',
       name: 'Payment notifier',
       label: '支付通知方',
       contextRef: confirmation.contextRef,
@@ -92,7 +93,7 @@ describe('native story acceptance projection', () => {
       `x-evidence-role: ${roleRef}`,
     );
 
-    getStep(model, 'request.payment').actorRef = roleRef;
+    getStep(model, '186b3e07-8be8-5cea-ad93-f899c416d066').actorRef = roleRef;
     expect(() => projectAcceptanceTests(model)).toThrow(
       'cannot call route.request.request.payment',
     );
@@ -106,21 +107,21 @@ describe('native story acceptance projection', () => {
         {
           operator: 'record_breach_outcome',
           input: {
-            requestRef: 'request.payment',
+            requestRef: '186b3e07-8be8-5cea-ad93-f899c416d066',
             condition: '未按期付款',
             outcome: {
               kind: 'compensation_pair',
               request: {
-                id: 'request.penalty',
+                key: 'request.penalty',
                 name: 'Penalty',
                 label: '违约金',
-                responsibleRoleRef: 'role.seller',
+                responsibleRoleRef: '49cf3b57-b5d5-5982-a5a6-dda759fc3da4',
               },
               confirmation: {
-                id: 'confirmation.penalty',
+                key: 'confirmation.penalty',
                 name: 'Payment Confirmation',
                 label: '确认到账',
-                responsibleRoleRef: 'role.buyer',
+                responsibleRoleRef: '60db6e9d-fb72-5844-a565-ecfdfeabe61b',
               },
             },
           },
@@ -131,9 +132,9 @@ describe('native story acceptance projection', () => {
     const penalty = {
       id: 'claimed',
       sequence: 3,
-      actorRef: 'role.seller',
+      actorRef: '49cf3b57-b5d5-5982-a5a6-dda759fc3da4',
       activity: '索赔',
-      workObjectRef: 'request.penalty',
+      workObjectRef: '850eb9a8-774d-519a-ac8b-1cdb31028eb2',
       asOf: '2026-04-02T10:00:00Z',
       basedOn: ['requested'],
       values: { started_at: '2026-04-02T10:00:00Z' },
@@ -142,7 +143,7 @@ describe('native story acceptance projection', () => {
     const { steps } = projectAcceptanceTests(model).flows[0]!;
     const claim = steps.find(({ route }) => route.purpose === 'compensate')!;
     const original = steps.find(
-      ({ route }) => route.entityRef === 'request.payment',
+      ({ route }) => route.entityRef === '186b3e07-8be8-5cea-ad93-f899c416d066',
     )!;
     expect(claim.route.path).toContain(
       '/payments/{paymentId}/compensations/penalty',
@@ -186,7 +187,7 @@ describe('native story acceptance projection', () => {
     [
       'cycle',
       (model: ReturnType<typeof createAcceptanceModel>) =>
-        Object.assign(getStep(model, 'contract.agreement'), {
+        Object.assign(getStep(model, '99473381-f84a-57cd-a9e8-8d41c8866698'), {
           basedOn: ['confirmed'],
         }),
       'preceding',
@@ -201,7 +202,7 @@ describe('native story acceptance projection', () => {
       'wrong role',
       (model: ReturnType<typeof createAcceptanceModel>) =>
         Object.assign(getStep(model), {
-          actorRef: 'role.seller',
+          actorRef: '49cf3b57-b5d5-5982-a5a6-dda759fc3da4',
         }),
       'cannot call',
     ],
@@ -234,7 +235,8 @@ describe('native story acceptance projection', () => {
     [
       'invalid raw input',
       (model: ReturnType<typeof createAcceptanceModel>) => {
-        delete getStep(model, 'request.payment').values.quantity;
+        delete getStep(model, '186b3e07-8be8-5cea-ad93-f899c416d066').values
+          .quantity;
       },
       'missing required input',
     ],
@@ -246,7 +248,7 @@ describe('native story acceptance projection', () => {
   it('refuses ambiguous rule bindings', () => {
     const model = createAcceptanceModel();
     model.stories[0]!.steps.push({
-      ...getStep(model, 'request.payment'),
+      ...getStep(model, '186b3e07-8be8-5cea-ad93-f899c416d066'),
       id: 'another',
       sequence: 3,
     });
@@ -279,7 +281,9 @@ describe('native story acceptance projection', () => {
     model.stories.push({
       ...model.stories[0]!,
       id: 'other',
-      steps: [structuredClone(getStep(model, 'contract.agreement'))],
+      steps: [
+        structuredClone(getStep(model, '99473381-f84a-57cd-a9e8-8d41c8866698')),
+      ],
     });
     const projection = projectAcceptanceTests(model);
     expect(projection.flows.map((flow) => flow.steps.length).sort()).toEqual([
@@ -295,13 +299,23 @@ it('selects proposal signing from example causality and captures business-named 
   const model = createAcceptanceModel();
   model.relationships.find(
     (edge) =>
-      edge.sourceRef === 'proposal.quotation' &&
-      edge.targetRef === 'rfp.inquiry',
+      edge.sourceRef === '0d26abae-2c9c-5122-a989-fc0c6f98f345' &&
+      edge.targetRef === '453022f2-8c60-5ac9-aec0-e31038c1d46d',
   )!.sourceCardinality = { min: 0, max: 'many' };
   for (const step of model.stories[0]!.steps) step.sequence += 2;
   for (const [entityRef, label, role, parent] of [
-    ['rfp.inquiry', 'opened', 'role.inquirer', undefined],
-    ['proposal.quotation', 'offered', 'role.quoter', 'opened'],
+    [
+      '453022f2-8c60-5ac9-aec0-e31038c1d46d',
+      'opened',
+      '2a8d52bd-3a76-5cfc-add2-03ddf66ada86',
+      undefined,
+    ],
+    [
+      '0d26abae-2c9c-5122-a989-fc0c6f98f345',
+      'offered',
+      '7e73a427-cd5d-5a78-a3de-b2b6ca276977',
+      'opened',
+    ],
   ] as const) {
     model.stories[0]!.steps.push({
       id: label,
@@ -318,7 +332,7 @@ it('selects proposal signing from example causality and captures business-named 
       },
     });
   }
-  getStep(model, 'contract.agreement').basedOn = ['offered'];
+  getStep(model, '99473381-f84a-57cd-a9e8-8d41c8866698').basedOn = ['offered'];
   const projection = projectAcceptanceTests(model);
   const steps = projection.flows[0]!.steps;
   expect(steps.map((step) => step.route.purpose)).toEqual([
@@ -342,7 +356,9 @@ it('selects proposal signing from example causality and captures business-named 
 
 it('compiles mandatory hypermedia, Location reads and a confirmation-bound async result', () => {
   const model = createAcceptanceModel();
-  const request = model.entities.find(({ id }) => id === 'request.payment');
+  const request = model.entities.find(
+    ({ id }) => id === '186b3e07-8be8-5cea-ad93-f899c416d066',
+  );
   if (request?.category !== 'evidence') throw new Error('Missing request');
   request.asyncAcceptance = true;
   const original = getStep(model, request.id);
@@ -374,7 +390,7 @@ it('compiles mandatory hypermedia, Location reads and a confirmation-bound async
         {
           name: 'confirmation.payment',
           afterStepRef: 'payment#confirmed',
-          readerRoleRef: 'role.seller',
+          readerRoleRef: '49cf3b57-b5d5-5982-a5a6-dda759fc3da4',
         },
       ],
     },

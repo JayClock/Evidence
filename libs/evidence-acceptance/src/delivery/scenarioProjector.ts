@@ -377,7 +377,7 @@ function projectStory(
       assertions,
       ...(positive
         ? {
-            responseSchema: itemResponseSchemaOf(contract, route.entityRef),
+            responseSchema: itemResponseSchemaOf(contract, route.entityKey),
           }
         : {}),
       parameters: {},

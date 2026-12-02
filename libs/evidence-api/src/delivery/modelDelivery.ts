@@ -53,16 +53,17 @@ const hypermediaSchemasOf = ({ components: { schemas } }: DeliveryContract) =>
 /** An item schema with the local OpenAPI references needed to validate it in isolation. */
 export function itemResponseSchemaOf(
   contract: DeliveryContract,
-  entityRef: string,
+  entityKey: string,
 ): Record<string, unknown> {
-  const schema = contract.components.schemas[componentName(entityRef)];
-  if (!schema) throw new Error(`API item schema missing: ${entityRef}`);
+  const schema = contract.components.schemas[componentName(entityKey)];
+  if (!schema) throw new Error(`API item schema missing: ${entityKey}`);
   return { ...schema, components: { schemas: hypermediaSchemasOf(contract) } };
 }
 
 const serviceSchemasOf = (
   openapi: DeliveryContract,
   owned: readonly DeliveryRoute[],
+  keys: ReadonlyMap<string, string>,
 ) => {
   const schemas: DeliveryContract['components']['schemas'] =
     hypermediaSchemasOf(openapi);
@@ -73,19 +74,20 @@ const serviceSchemasOf = (
       description === undefined ? schema : { ...schema, description };
   };
   const { items, collections } = schemaRoutesOf(owned);
-  for (const [ref, route] of items) include(componentName(ref), route.summary);
-  const includeCollection = (ref: string) => {
-    include(collectionName(ref));
-    include(summaryName(ref)); // The only nested named component of a collection.
+  for (const route of items.values())
+    include(componentName(route.entityKey), route.summary);
+  const includeCollection = (entityKey: string) => {
+    include(collectionName(entityKey));
+    include(summaryName(entityKey)); // The only nested named component of a collection.
   };
-  for (const ref of collections.keys()) includeCollection(ref);
+  for (const route of collections.values()) includeCollection(route.entityKey);
   for (const route of owned) {
     for (const { status, entityRef } of route.responses) {
       if (status < 200 || status >= 300 || entityRef === undefined) continue;
       if (route.responseShape === 'collection' && !collections.has(entityRef))
-        includeCollection(entityRef);
+        includeCollection(keys.get(entityRef)!);
       else if (route.responseShape === 'item' && !items.has(entityRef))
-        include(componentName(entityRef));
+        include(componentName(keys.get(entityRef)!));
     }
   }
   return schemas;
@@ -103,6 +105,9 @@ export const serviceContractsOf = ({
     owned.push(route);
     routesByService.set(route.serviceId, owned);
   }
+  const keys = new Map(
+    routes.map(({ entityRef, entityKey }) => [entityRef, entityKey]),
+  );
   return services.flatMap((service) => {
     const owned = routesByService.get(service.id);
     if (owned === undefined) return [];
@@ -128,7 +133,7 @@ export const serviceContractsOf = ({
       ),
       paths,
       components: {
-        schemas: serviceSchemasOf(openapi, owned),
+        schemas: serviceSchemasOf(openapi, owned, keys),
         examples: examplesForSchemas(owned),
       },
     };
@@ -148,7 +153,7 @@ export const validateDeliveryExamples = (
     );
     if (!facts.length) continue;
     const schema = compileSchema(
-      itemResponseSchemaOf(contract, route.entityRef),
+      itemResponseSchemaOf(contract, route.entityKey),
     );
     for (const example of facts) {
       if (

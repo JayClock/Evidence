@@ -1,7 +1,7 @@
 /** Embedded contract; keep its bytes synchronized with schemas/api-projection.schema.json. */
 export const API_PROJECTION_SCHEMA_TEXT = String.raw`{
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://evidence.local/api-snapshot/v9/api-projection.schema.json",
+  "$id": "https://evidence.local/api-snapshot/v10/api-projection.schema.json",
   "type": "object",
   "$defs": {
     "hypermediaFormat": { "enum": ["hal", "hal-forms"] },
@@ -42,7 +42,7 @@ export const API_PROJECTION_SCHEMA_TEXT = String.raw`{
   ],
   "properties": {
     "schemaVersion": {
-      "const": "9.0"
+      "const": "10.0"
     },
     "apiId": {
       "type": "string",
@@ -67,6 +67,8 @@ export const API_PROJECTION_SCHEMA_TEXT = String.raw`{
         "required": [
           "id",
           "operationId",
+          "namingId",
+          "entityKey",
           "method",
           "path",
           "entityRef",
@@ -87,6 +89,8 @@ export const API_PROJECTION_SCHEMA_TEXT = String.raw`{
           "id": {
             "type": "string"
           },
+          "namingId": { "type": "string" },
+          "entityKey": { "type": "string" },
           "operationId": {
             "type": "string"
           },

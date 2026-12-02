@@ -1,7 +1,7 @@
 /**
- * Turning business ids into URL segments.
+ * Turning business keys into URL segments.
  *
- * A business id is dotted (`request.payment`), and a URL segment cannot be. The
+ * A business key can be dotted (`request.payment`), and a URL segment cannot be. The
  * last dotted part is the business name the modeler already uses, so folding it
  * into a path keeps the address readable: `/procurements/{contractId}/payment`.
  */
@@ -11,10 +11,9 @@ export interface SegmentAllocator {
   segmentOf(id: string): string;
 }
 
-/** The last dotted part of an id, lower-cased and safe inside a path. */
-export const rawSegmentOf = (id: string): string => {
-  const parts = id.split('.');
-  const last = parts[parts.length - 1] ?? id;
+/** The last dotted part of a business key, lower-cased and safe inside a path. */
+export const rawSegmentOf = (entityKey: string): string => {
+  const last = entityKey.split('.').at(-1) ?? entityKey;
   const folded = last
     .replace(/[^A-Za-z0-9]+/g, '-')
     .replace(/^-+|-+$/g, '')
@@ -24,8 +23,8 @@ export const rawSegmentOf = (id: string): string => {
 };
 
 /** English business nouns keep their model spelling, with only the final word pluralized. */
-export const pluralSegmentOf = (id: string): string => {
-  const segment = rawSegmentOf(id);
+export const pluralSegmentOf = (entityKey: string): string => {
+  const segment = rawSegmentOf(entityKey);
   const irregular: Record<string, string> = {
     person: 'people',
     child: 'children',
@@ -47,53 +46,76 @@ export const pluralSegmentOf = (id: string): string => {
 
 /** Instance parameter names follow the business noun; contracts retain their common root key. */
 export const itemParameterOf = (
-  id: string,
-  style: 'default' | 'resource' = 'default',
+  entityKey: string,
+  style: 'contract' | 'resource' = 'resource',
 ): string => {
-  if (style === 'default' && id.split('.')[0] === 'contract')
-    return 'contractId';
-  return (rawSegmentOf(id).split('-').at(-1) ?? 'item') + 'Id';
+  if (style === 'contract') return 'contractId';
+  return (rawSegmentOf(entityKey).split('-').at(-1) ?? 'item') + 'Id';
 };
 
-/** A deterministic suffix depends on identity, never enumeration order or a counter. */
-const identitySuffix = (id: string): string => {
+/** A deterministic suffix depends on the stable seed, never enumeration order or a counter. */
+const stableSuffix = (seed: string): string => {
   let hash = 2166136261;
-  for (const character of id)
+  for (const character of seed)
     hash = Math.imul(hash ^ character.charCodeAt(0), 16777619);
   return (hash >>> 0).toString(36);
 };
 
-/** Allocate within one real URI namespace; callers pass roots or siblings, never metamodel categories. */
+interface SegmentCandidate {
+  id: string;
+  base: string;
+  seed: string;
+}
+
+/** Allocate within one URI namespace. Index IDs are never used as naming seeds. */
 export const createSegmentAllocator = (
-  ids: readonly string[],
-  segmentFor: (id: string) => string = rawSegmentOf,
+  candidates: readonly SegmentCandidate[],
   reserved: readonly string[] = [],
 ): SegmentAllocator => {
-  const groups = new Map<string, Set<string>>();
-  for (const id of ids) {
-    const base = segmentFor(id);
-    const group = groups.get(base) ?? new Set<string>();
-    group.add(id);
+  const groups = new Map<string, Map<string, string>>();
+  for (const { id, base, seed } of candidates) {
+    const group = groups.get(base) ?? new Map<string, string>();
+    group.set(id, seed);
     groups.set(base, group);
   }
   const assignment = new Map<string, string>();
   for (const [base, group] of groups) {
-    for (const id of group)
+    for (const [id, seed] of group)
       assignment.set(
         id,
         group.size === 1 && !reserved.includes(base)
           ? base
-          : base + '-' + identitySuffix(id),
+          : base + '-' + stableSuffix(seed),
       );
   }
-  // Reject even a hash collision instead of silently publishing overlapping addresses.
   if (
     new Set([...assignment.values(), ...reserved]).size !==
     assignment.size + reserved.length
   )
     throw new Error('API segment allocation collision');
-  return { segmentOf: (id) => assignment.get(id) ?? segmentFor(id) };
+  return {
+    segmentOf: (id) => {
+      const segment = assignment.get(id);
+      if (segment === undefined)
+        throw new Error(`No API segment allocated for '${id}'.`);
+      return segment;
+    },
+  };
 };
+
+export const createEntitySegmentAllocator = (
+  refs: readonly string[],
+  keyOf: (ref: string) => string,
+  segmentFor: (key: string, ref: string) => string = rawSegmentOf,
+  reserved?: readonly string[],
+): SegmentAllocator =>
+  createSegmentAllocator(
+    refs.map((id) => {
+      const key = keyOf(id);
+      return { id, base: segmentFor(key, id), seed: key };
+    }),
+    reserved,
+  );
 
 /**
  * The one service a Context becomes.
@@ -102,14 +124,15 @@ export const createSegmentAllocator = (
  * change, so the service id is derived from it rather than assigned by hand: two
  * runs of the projector name the same services.
  */
-export const serviceIdOf = (contextRef: string): string =>
-  `service.${contextRef.replace(/^context\./, '')}`;
+export const serviceIdOf = (contextKey: string): string =>
+  `service.${contextKey.replace(/^context\./, '')}`;
 
 /** `signContractProductProcurement` — an operation id OpenAPI can key on. */
-export const operationIdFor = (verb: string, id: string): string => {
-  const words = `${verb} ${id.replaceAll('.', ' ').replaceAll('-', ' ')}`
-    .split(/\s+/)
-    .filter((word) => word !== '');
+export const operationIdFor = (verb: string, businessName: string): string => {
+  const words =
+    `${verb} ${businessName.replaceAll('.', ' ').replaceAll('-', ' ')}`
+      .split(/\s+/)
+      .filter((word) => word !== '');
 
   return words
     .map((word, index) =>

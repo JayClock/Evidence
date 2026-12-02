@@ -7,6 +7,7 @@ import type { ApiJourneyStep } from '../types.js';
 import { allowedCallerRoleRefs } from '../delivery/addressing.js';
 import {
   createSegmentAllocator,
+  createEntitySegmentAllocator,
   pluralSegmentOf,
   rawSegmentOf,
 } from '../delivery/segments.js';
@@ -28,20 +29,13 @@ const propertyTypes: Partial<Record<string, HalFormsProperty['type']>> = {
   date: 'date',
 };
 
-const compareEdges = (
-  a: HypermediaLink | HypermediaAffordance,
-  b: HypermediaLink | HypermediaAffordance,
-) =>
-  a.sourceRouteId.localeCompare(b.sourceRouteId) ||
-  a.rel.localeCompare(b.rel) ||
-  a.targetRouteId.localeCompare(b.targetRouteId);
-
 /** References describe possible navigation, never runtime readiness or permissions. */
 export const weaveHypermedia = (
   document: DomainModelDocument,
   routes: readonly DeliveryRoute[],
 ): HypermediaGraph => {
   const graph = createDomainGraph(document);
+  const keyOf = (ref: string) => graph.getEntity(ref)!.key;
   const links = new Map<string, HypermediaLink>();
   const actions = new Map<string, Map<string, DeliveryRoute>>();
   const byEntity = new Map<string, DeliveryRoute[]>();
@@ -109,10 +103,13 @@ export const weaveHypermedia = (
     for (const [parent, siblings] of children) {
       const source = detailOf(parent);
       if (!source) continue;
-      const segments = createSegmentAllocator([...siblings.keys()], (ref) =>
-        siblings.get(ref)?.responseShape === 'collection'
-          ? pluralSegmentOf(ref)
-          : rawSegmentOf(ref),
+      const segments = createEntitySegmentAllocator(
+        [...siblings.keys()],
+        keyOf,
+        (key, ref) =>
+          siblings.get(ref)?.responseShape === 'collection'
+            ? pluralSegmentOf(key)
+            : rawSegmentOf(key),
       );
       for (const [ref, route] of siblings)
         addLink(source, route, `ev:child-${segments.segmentOf(ref)}`, 'single');
@@ -126,7 +123,7 @@ export const weaveHypermedia = (
         ? 'ev:party'
         : 'ev:subject';
     for (const source of itemsOf(dependent))
-      addLink(source, target, rel, 'many', participantRef);
+      addLink(source, target, rel, 'many', target.entityKey);
   };
   for (const entity of document.entities) {
     if (
@@ -143,12 +140,13 @@ export const weaveHypermedia = (
     if (anchor && entry) addAction(anchor, entry);
     linkParticipant(entity.id, entity.anchorRef);
   }
-  const socketSegments = createSegmentAllocator(
+  const socketSegments = createEntitySegmentAllocator(
     document.entities.flatMap((entity) =>
       entity.category === 'role' && entity.kind === 'evidence'
         ? [entity.id]
         : [],
     ),
+    keyOf,
   );
   const providersOf = (socket: string) =>
     graph.incoming(socket).flatMap((edge) => {
@@ -180,7 +178,7 @@ export const weaveHypermedia = (
       const source = detailOf(dependent.id);
       const target = detailOf(prerequisite.id);
       if (source && target)
-        addLink(source, target, 'ev:related', 'many', prerequisite.id);
+        addLink(source, target, 'ev:related', 'many', prerequisite.key);
       continue;
     }
     if (dependent?.category !== 'evidence') continue;
@@ -193,7 +191,7 @@ export const weaveHypermedia = (
               target,
               `ev:capability-${socketSegments.segmentOf(prerequisite.id)}`,
               'many',
-              target.entityRef,
+              target.entityKey,
             );
       continue;
     }
@@ -238,11 +236,11 @@ export const weaveHypermedia = (
     for (const confirmation of confirmations) {
       const target = detailOf(confirmation.id);
       if (target)
-        addLink(source, target, 'ev:result', cardinality, target.entityRef);
+        addLink(source, target, 'ev:result', cardinality, target.entityKey);
     }
     for (const role of confirmationRoles)
       for (const target of providersOf(role.id))
-        addLink(source, target, 'ev:result', 'many', target.entityRef);
+        addLink(source, target, 'ev:result', 'many', target.entityKey);
   }
   // Trace the projected request owners, including those reached through other confirmations.
   for (const confirm of routes) {
@@ -253,22 +251,25 @@ export const weaveHypermedia = (
       const request = detailOf(ref);
       if (request)
         for (const source of results)
-          addLink(source, request, 'ev:request', 'many', ref);
+          addLink(source, request, 'ev:request', 'many', request.entityKey);
       const trace = forEntity(confirm.entityRef).find(
         (route) =>
           route.responseShape === 'collection' && route.requestRef === ref,
       );
       if (trace)
         for (const source of itemsOf(ref))
-          addLink(source, trace, 'ev:confirmations', 'many', confirm.entityRef);
+          addLink(source, trace, 'ev:confirmations', 'many', confirm.entityKey);
     }
   }
   const affordances: HypermediaAffordance[] = [];
   for (const [sourceRouteId, targets] of actions) {
-    const keys = createSegmentAllocator([...targets.keys()], (id) => {
-      const { purpose, entityRef } = targets.get(id)!;
-      return `${purpose}-${rawSegmentOf(entityRef)}`;
-    });
+    const keys = createSegmentAllocator(
+      [...targets.values()].map((route) => ({
+        id: route.id,
+        base: `${route.purpose}-${rawSegmentOf(route.entityKey)}`,
+        seed: route.namingId,
+      })),
+    );
     for (const target of targets.values()) {
       const templateKey = keys.segmentOf(target.id);
       affordances.push({
@@ -298,6 +299,18 @@ export const weaveHypermedia = (
       });
     }
   }
+  const routeNames = new Map(routes.map(({ id, namingId }) => [id, namingId]));
+  const compareEdges = (
+    a: HypermediaLink | HypermediaAffordance,
+    b: HypermediaLink | HypermediaAffordance,
+  ) =>
+    routeNames
+      .get(a.sourceRouteId)!
+      .localeCompare(routeNames.get(b.sourceRouteId)!) ||
+    a.rel.localeCompare(b.rel) ||
+    routeNames
+      .get(a.targetRouteId)!
+      .localeCompare(routeNames.get(b.targetRouteId)!);
   return {
     links: [...links.values()].sort(compareEdges),
     affordances: affordances.sort(compareEdges),

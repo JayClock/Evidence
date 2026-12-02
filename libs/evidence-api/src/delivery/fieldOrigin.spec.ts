@@ -7,7 +7,7 @@ it('classifies fields without needing a projection or filesystem', () => {
   const graph = createDomainGraph({
     manifest: {
       type: 'fm_model',
-      schemaVersion: '8.0',
+      schemaVersion: '9.0',
       id: 'test',
       name: 'test',
       version: '1',
@@ -25,12 +25,14 @@ it('classifies fields without needing a projection or filesystem', () => {
     meaning: '金额',
     valueType: 'decimal' as const,
   };
-  expect(fieldFor(field, graph, 'evidence.test').reason).toBe('caller');
+  expect(
+    fieldFor(field, graph, 'c9cfedf7-fbe5-5670-a2c7-5055f660708e').reason,
+  ).toBe('caller');
   expect(
     fieldFor(
       { ...field, name: 'observed_at', valueType: 'timestamp' },
       graph,
-      'evidence.test',
+      'c9cfedf7-fbe5-5670-a2c7-5055f660708e',
     ).reason,
   ).toBe('caller');
   expect(
@@ -44,7 +46,7 @@ it('classifies fields without needing a projection or filesystem', () => {
         keyData: true,
       },
       graph,
-      'evidence.test',
+      'c9cfedf7-fbe5-5670-a2c7-5055f660708e',
     ).reason,
   ).toBe('service-time');
   // A dangling derivation never accidentally becomes caller input.
@@ -52,7 +54,7 @@ it('classifies fields without needing a projection or filesystem', () => {
     fieldFor(
       { ...field, derivedByRuleRef: 'rule.missing' },
       graph,
-      'evidence.test',
+      'c9cfedf7-fbe5-5670-a2c7-5055f660708e',
     ),
   ).toMatchObject({ reason: 'derived', ruleRef: 'rule.missing' });
 });

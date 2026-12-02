@@ -70,7 +70,7 @@ it('watches a saved model and repairs a partial gateway without touching blocked
     .find(
       (file) =>
         JSON.parse(readFileSync(file, 'utf8')).contextRef ===
-        'context.product-procurement',
+        'b42f9151-623d-5450-b4a0-8d9713d923bf',
     );
   if (!rulePath) throw new Error('Missing procurement rule in the fixture');
   const original = readFileSync(rulePath, 'utf8');

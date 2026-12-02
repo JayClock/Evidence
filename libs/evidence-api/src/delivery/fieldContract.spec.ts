@@ -7,7 +7,7 @@ import { buildDeliveryRoutes } from './routes.js';
 it('projects money as the same minor-unit object accepted by FM and native CEL', async () => {
   const { document } = await readModelRoot(`${API_FIXTURES}full-lifecycle/fm`);
   const entity = document.entities.find(
-    (item) => item.id === 'contract.product-procurement',
+    (item) => item.id === '25cc1ca8-aa76-5b05-9b4f-cc85b10747f4',
   )!;
   entity.attributes!.push({
     name: 'total_money',
@@ -37,7 +37,7 @@ it('projects money as the same minor-unit object accepted by FM and native CEL',
 it('keeps complete response schemas even when GET follows POST and marks server-owned values read-only', async () => {
   const { document } = await readModelRoot(`${API_FIXTURES}full-lifecycle/fm`);
   const entity = document.entities.find(
-    (item) => item.id === 'contract.product-procurement',
+    (item) => item.id === '25cc1ca8-aa76-5b05-9b4f-cc85b10747f4',
   )!;
   entity.attributes!.push({
     name: 'total',
@@ -51,7 +51,7 @@ it('keeps complete response schemas even when GET follows POST and marks server-
     type: 'rule',
     id: 'rule.total',
     kind: 'derivation',
-    contextRef: 'context.product-procurement',
+    contextRef: 'b42f9151-623d-5450-b4a0-8d9713d923bf',
     label: '总额',
     description: '数量计算',
     bindings: { contract: { ref: entity.id } },

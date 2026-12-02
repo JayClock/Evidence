@@ -190,7 +190,7 @@ export const buildDeliveryTopology = (
   const contexts = graph
     .entities()
     .filter((entity) => entity.category === 'context')
-    .sort((left, right) => left.id.localeCompare(right.id));
+    .sort((left, right) => left.key.localeCompare(right.key));
 
   const domainOwners = new Map(
     routes.flatMap((route) => {
@@ -226,19 +226,19 @@ export const buildDeliveryTopology = (
       .sort();
 
     services.push({
-      id: serviceIdOf(context.id),
+      id: serviceIdOf(context.key),
       name: context.label,
       kind,
       contextRef: context.id,
       routePrefixes: [
         ...new Set(
           routes
-            .filter((route) => route.serviceId === serviceIdOf(context.id))
+            .filter((route) => route.serviceId === serviceIdOf(context.key))
             .map((route) => '/' + route.path.split('/')[1]),
         ),
       ].sort(),
       routes: routes
-        .filter((route) => route.serviceId === serviceIdOf(context.id))
+        .filter((route) => route.serviceId === serviceIdOf(context.key))
         .map((route) => route.id)
         .sort(),
       rootRefs: (context.kind === 'domain'
@@ -260,8 +260,8 @@ export const buildDeliveryTopology = (
 
         links.push({
           id: `link.capability.${context.id}.${entry.socketRef}`,
-          from: serviceIdOf(context.id),
-          to: serviceIdOf(entry.consumerContextRef),
+          from: serviceIdOf(context.key),
+          to: serviceIdOf(graph.getEntity(entry.consumerContextRef)!.key),
           kind: 'capability',
           // Independent production of a result is not a webhook declaration.
           mode: 'async',
@@ -276,8 +276,8 @@ export const buildDeliveryTopology = (
       if (domain === undefined || domain === context.id) return;
       links.push({
         id: `link.${kind}.${context.id}.${ref}`,
-        from: serviceIdOf(context.id),
-        to: serviceIdOf(domain),
+        from: serviceIdOf(context.key),
+        to: serviceIdOf(graph.getEntity(domain)!.key),
         kind,
         mode: 'reference',
         label:
@@ -317,7 +317,7 @@ export const buildDeliveryTopology = (
         if (signing === undefined) continue;
         links.push({
           id: `link.signs.${context.id}.${contract.contextRef}`,
-          from: serviceIdOf(context.id),
+          from: serviceIdOf(context.key),
           to: signing.serviceId,
           kind: 'signs',
           mode: 'sync',

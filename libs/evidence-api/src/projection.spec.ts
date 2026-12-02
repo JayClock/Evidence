@@ -16,7 +16,7 @@ describe('model-driven snapshots', () => {
     const design = {
       routes: [
         {
-          id: 'route.confirm.confirmation.payment',
+          id: 'route.confirm.462c8452-5d3d-53b2-a9a6-e4450c3c83f1',
           path: '/payments/{contractId}/receipt',
           summary: 'Payment receipt',
         },
@@ -185,14 +185,20 @@ describe('model-driven snapshots', () => {
     const next = buildProjection({
       index,
       design: {
-        journeys: [{ id: 'start', roleRef: 'role.buyer', routeId: route.id }],
+        journeys: [
+          {
+            id: 'start',
+            roleRef: '60db6e9d-fb72-5844-a565-ecfdfeabe61b',
+            routeId: route.id,
+          },
+        ],
       },
     });
     expect(next.diagnostics).toEqual([]);
     expect(next.projection.journeys).toEqual([
       {
         id: 'start',
-        roleRef: 'role.buyer',
+        roleRef: '60db6e9d-fb72-5844-a565-ecfdfeabe61b',
         routeId: route.id,
         path: route.path,
         method: route.method,
@@ -206,7 +212,7 @@ describe('model-driven snapshots', () => {
         journeys: [
           {
             id: 'start',
-            roleRef: 'role.buyer',
+            roleRef: '60db6e9d-fb72-5844-a565-ecfdfeabe61b',
             routeId: route.id,
             nextPossibleSteps: ['missing'],
           },

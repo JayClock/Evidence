@@ -1,3 +1,4 @@
+import { EntityIdSchema } from '@evidence-poc/evidence-schema';
 import { buildFmCheckReport } from '@evidence-poc/evidence-model-core';
 import {
   stringOption,
@@ -12,7 +13,7 @@ export async function checkCommand(
 ): Promise<number> {
   const model = await loadModel(getWorkspace(context, values).model);
   const scopeRefs = values.scope as string[] | undefined;
-  scopeRefs?.forEach(stringOption);
+  scopeRefs?.forEach((ref) => EntityIdSchema.parse(stringOption(ref)));
   const { report } = buildFmCheckReport({
     model,
     ...(scopeRefs ? { scopeRefs } : {}),

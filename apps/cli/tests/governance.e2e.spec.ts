@@ -208,7 +208,8 @@ it('accepts an additive deposit contract and blocks new required caller fields',
     path.join(current, '.evidence/model'),
   );
   const confirmation = model.entities.find(
-    (entity: { id: string }) => entity.id === 'confirmation.payment',
+    (entity: { id: string }) =>
+      entity.id === '462c8452-5d3d-53b2-a9a6-e4450c3c83f1',
   );
   if (!confirmation?.attributes) throw new Error('missing attributes');
   confirmation.attributes.push({

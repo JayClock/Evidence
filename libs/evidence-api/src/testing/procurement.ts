@@ -6,6 +6,37 @@ import {
   type RelationshipAST,
 } from '@evidence-poc/evidence-schema';
 
+const identity = (key: string) => ({ id: fixtureIds[key]!, key });
+const fixtureIds: Record<string, string> = {
+  'role.buyer': '60db6e9d-fb72-5844-a565-ecfdfeabe61b',
+  'role.seller': '49cf3b57-b5d5-5982-a5a6-dda759fc3da4',
+  'role.inquirer': '2a8d52bd-3a76-5cfc-add2-03ddf66ada86',
+  'role.quoter': '7e73a427-cd5d-5a78-a3de-b2b6ca276977',
+  'role.payer': '805f695c-fcc5-508c-aff5-b8e2386dc46a',
+  'role.provider': 'c6ae2ccd-a2e5-5341-af93-fbe1e4d272c6',
+  'party.buyer': '6d883862-990a-5d25-a119-dd0e9f740605',
+  'party.seller': '237b31e4-6264-5f7a-a01d-620ede3a6956',
+  'request.payment': '186b3e07-8be8-5cea-ad93-f899c416d066',
+  'request.invoicing': 'd6fd763e-0886-5d2c-ab48-df33ec2c70bc',
+  'request.delivery': '56f272c4-3923-57fe-a3a8-63d6189daea8',
+  'request.processing': 'ed1199bb-9d5c-5e58-a186-84737014abc5',
+  'confirmation.payment': '462c8452-5d3d-53b2-a9a6-e4450c3c83f1',
+  'confirmation.invoicing': '5b71b7ef-e457-5069-ac78-91e18fe8a4ff',
+  'confirmation.delivery': 'f47d193f-141d-5413-adf7-cf08099cc721',
+  'confirmation.processing': 'fa6ea9e9-8698-539d-a3c9-1a66c355a3f3',
+  'context.procurement': 'e0d0675e-06b3-5915-af89-0107287723fe',
+  'context.sourcing': 'cf6547c6-f88b-5758-ae52-96ef96eaccc6',
+  'contract.agreement': '99473381-f84a-57cd-a9e8-8d41c8866698',
+  'rfp.inquiry': '453022f2-8c60-5ac9-aec0-e31038c1d46d',
+  'proposal.quotation': '0d26abae-2c9c-5122-a989-fc0c6f98f345',
+  'context.gateway': 'f0d73432-0237-5bba-aa6f-addf51374c87',
+  'contract.processing': '23a5c81c-6ae7-5832-a638-1219f271fbd6',
+  'role.payment-proof': 'bc3872e8-2438-5923-a566-88f5bc9a3c3e',
+};
+const fixtureKeys = new Map(
+  Object.entries(fixtureIds).map(([key, id]) => [id, key]),
+);
+
 const attribute = (
   name: string,
   valueType: AttributeAST['valueType'] = 'string',
@@ -26,7 +57,7 @@ const reference = (
   kind: RelationshipAST['kind'] = 'references',
 ): RelationshipAST => ({
   type: 'relationship',
-  id: `relation.${sourceRef}-${targetRef}`,
+  id: `relation.${fixtureKeys.get(sourceRef)}-${fixtureKeys.get(targetRef)}`,
   kind,
   sourceRef,
   targetRef,
@@ -43,27 +74,32 @@ export const createProcurementBaseModel = (): DomainModelDocument => {
     id: 'procurement-evolution',
     name: 'Procurement evolution',
     version: '1.0.0',
-    entryContextRefs: ['context.sourcing', 'context.procurement'],
+    entryContextRefs: [
+      'cf6547c6-f88b-5758-ae52-96ef96eaccc6',
+      'e0d0675e-06b3-5915-af89-0107287723fe',
+    ],
   });
   document.entities = [
     {
       type: 'entity',
-      id: 'context.procurement',
+      id: 'e0d0675e-06b3-5915-af89-0107287723fe',
+      key: 'context.procurement',
       category: 'context',
       kind: 'contract',
       name: 'Procurement',
       label: '采购',
-      rootRefs: ['contract.agreement'],
+      rootRefs: ['99473381-f84a-57cd-a9e8-8d41c8866698'],
     },
     {
       type: 'entity',
-      id: 'context.sourcing',
+      id: 'cf6547c6-f88b-5758-ae52-96ef96eaccc6',
+      key: 'context.sourcing',
       category: 'context',
       kind: 'pre_contract',
       name: 'Sourcing',
       label: '询报价',
-      parentContextRef: 'context.procurement',
-      rootRefs: ['rfp.inquiry'],
+      parentContextRef: 'e0d0675e-06b3-5915-af89-0107287723fe',
+      rootRefs: ['453022f2-8c60-5ac9-aec0-e31038c1d46d'],
     },
     ...[
       ['buyer', '买方', 'inquirer', '询价方'],
@@ -71,25 +107,25 @@ export const createProcurementBaseModel = (): DomainModelDocument => {
     ].flatMap<EntityAST>(([role, label, channelRole, channelLabel]) => [
       {
         type: 'entity',
-        id: `role.${role}`,
+        ...identity(`role.${role}`),
         category: 'role',
         kind: 'party',
         name: role,
         label,
-        contextRef: 'context.procurement',
+        contextRef: 'e0d0675e-06b3-5915-af89-0107287723fe',
       },
       {
         type: 'entity',
-        id: `role.${channelRole}`,
+        ...identity(`role.${channelRole}`),
         category: 'role',
         kind: 'party',
         name: channelRole,
         label: channelLabel,
-        contextRef: 'context.sourcing',
+        contextRef: 'cf6547c6-f88b-5758-ae52-96ef96eaccc6',
       },
       {
         type: 'entity',
-        id: `party.${role}`,
+        ...identity(`party.${role}`),
         category: 'participant',
         kind: 'party',
         name: role,
@@ -98,24 +134,29 @@ export const createProcurementBaseModel = (): DomainModelDocument => {
     ]),
     {
       type: 'entity',
-      id: 'contract.agreement',
+      id: '99473381-f84a-57cd-a9e8-8d41c8866698',
+      key: 'contract.agreement',
       category: 'evidence',
       kind: 'contract',
-      contextRef: 'context.procurement',
+      contextRef: 'e0d0675e-06b3-5915-af89-0107287723fe',
       name: 'Agreement',
       label: '采购协议',
-      roleRefs: ['role.buyer', 'role.seller'],
+      roleRefs: [
+        '60db6e9d-fb72-5844-a565-ecfdfeabe61b',
+        '49cf3b57-b5d5-5982-a5a6-dda759fc3da4',
+      ],
       attributes: [attribute('id', 'id'), time('occurrence', 'signed_at')],
     },
     {
       type: 'entity',
-      id: 'rfp.inquiry',
+      id: '453022f2-8c60-5ac9-aec0-e31038c1d46d',
+      key: 'rfp.inquiry',
       category: 'evidence',
       kind: 'rfp',
-      contextRef: 'context.sourcing',
+      contextRef: 'cf6547c6-f88b-5758-ae52-96ef96eaccc6',
       name: 'Inquiry',
       label: '询价单',
-      responsibleRoleRef: 'role.inquirer',
+      responsibleRoleRef: '2a8d52bd-3a76-5cfc-add2-03ddf66ada86',
       attributes: [
         attribute('id', 'id'),
         time('start', 'started_at'),
@@ -124,13 +165,14 @@ export const createProcurementBaseModel = (): DomainModelDocument => {
     },
     {
       type: 'entity',
-      id: 'proposal.quotation',
+      id: '0d26abae-2c9c-5122-a989-fc0c6f98f345',
+      key: 'proposal.quotation',
       category: 'evidence',
       kind: 'proposal',
-      contextRef: 'context.sourcing',
+      contextRef: 'cf6547c6-f88b-5758-ae52-96ef96eaccc6',
       name: 'Quotation',
       label: '报价单',
-      responsibleRoleRef: 'role.quoter',
+      responsibleRoleRef: '7e73a427-cd5d-5a78-a3de-b2b6ca276977',
       attributes: [
         attribute('id', 'id'),
         time('start', 'started_at'),
@@ -139,12 +181,34 @@ export const createProcurementBaseModel = (): DomainModelDocument => {
     },
   ];
   document.relationships = [
-    reference('party.buyer', 'role.buyer', 'plays_role'),
-    reference('party.seller', 'role.seller', 'plays_role'),
-    reference('party.buyer', 'role.inquirer', 'plays_role'),
-    reference('party.seller', 'role.quoter', 'plays_role'),
-    reference('proposal.quotation', 'rfp.inquiry'),
-    reference('contract.agreement', 'proposal.quotation'),
+    reference(
+      '6d883862-990a-5d25-a119-dd0e9f740605',
+      '60db6e9d-fb72-5844-a565-ecfdfeabe61b',
+      'plays_role',
+    ),
+    reference(
+      '237b31e4-6264-5f7a-a01d-620ede3a6956',
+      '49cf3b57-b5d5-5982-a5a6-dda759fc3da4',
+      'plays_role',
+    ),
+    reference(
+      '6d883862-990a-5d25-a119-dd0e9f740605',
+      '2a8d52bd-3a76-5cfc-add2-03ddf66ada86',
+      'plays_role',
+    ),
+    reference(
+      '237b31e4-6264-5f7a-a01d-620ede3a6956',
+      '7e73a427-cd5d-5a78-a3de-b2b6ca276977',
+      'plays_role',
+    ),
+    reference(
+      '0d26abae-2c9c-5122-a989-fc0c6f98f345',
+      '453022f2-8c60-5ac9-aec0-e31038c1d46d',
+    ),
+    reference(
+      '99473381-f84a-57cd-a9e8-8d41c8866698',
+      '0d26abae-2c9c-5122-a989-fc0c6f98f345',
+    ),
   ];
   return document;
 };
@@ -153,15 +217,15 @@ const appendPair = (
   document: DomainModelDocument,
   name: string,
   label: string,
-  contextRef = 'context.procurement',
-  contractRef = 'contract.agreement',
-  requester = 'role.buyer',
-  confirmer = 'role.seller',
+  contextRef = 'e0d0675e-06b3-5915-af89-0107287723fe',
+  contractRef = '99473381-f84a-57cd-a9e8-8d41c8866698',
+  requester = '60db6e9d-fb72-5844-a565-ecfdfeabe61b',
+  confirmer = '49cf3b57-b5d5-5982-a5a6-dda759fc3da4',
 ): void => {
   document.entities.push(
     {
       type: 'entity',
-      id: `request.${name}`,
+      ...identity(`request.${name}`),
       category: 'evidence',
       kind: 'fulfillment_request',
       contextRef,
@@ -176,7 +240,7 @@ const appendPair = (
     },
     {
       type: 'entity',
-      id: `confirmation.${name}`,
+      ...identity(`confirmation.${name}`),
       category: 'evidence',
       kind: 'fulfillment_confirmation',
       contextRef,
@@ -187,8 +251,11 @@ const appendPair = (
     },
   );
   document.relationships.push(
-    reference(`request.${name}`, contractRef),
-    reference(`confirmation.${name}`, `request.${name}`),
+    reference(identity(`request.${name}`).id, contractRef),
+    reference(
+      identity(`confirmation.${name}`).id,
+      identity(`request.${name}`).id,
+    ),
   );
 };
 
@@ -202,17 +269,17 @@ export const addPaymentFulfillment = (
     '货款支付',
     undefined,
     undefined,
-    'role.seller',
-    'role.buyer',
+    '49cf3b57-b5d5-5982-a5a6-dda759fc3da4',
+    '60db6e9d-fb72-5844-a565-ecfdfeabe61b',
   );
   document.entities
-    .find((entity) => entity.id === 'request.payment')!
+    .find((entity) => entity.id === '186b3e07-8be8-5cea-ad93-f899c416d066')!
     .attributes!.push(
       attribute('quantity', 'int'),
       attribute('unit_price', 'decimal'),
     );
   document.entities
-    .find((entity) => entity.id === 'confirmation.payment')!
+    .find((entity) => entity.id === '462c8452-5d3d-53b2-a9a6-e4450c3c83f1')!
     .attributes!.push(
       {
         ...attribute('total_amount', 'decimal'),
@@ -226,11 +293,14 @@ export const addPaymentFulfillment = (
     kind: 'derivation',
     label: 'Total amount',
     description: 'Calculate the confirmed amount',
-    contextRef: 'context.procurement',
-    bindings: { request: { ref: 'request.payment' } },
+    contextRef: 'e0d0675e-06b3-5915-af89-0107287723fe',
+    bindings: { request: { ref: '186b3e07-8be8-5cea-ad93-f899c416d066' } },
     expression: 'double(request.quantity) * request.unit_price',
     resultType: 'decimal',
-    target: { entityRef: 'confirmation.payment', attribute: 'total_amount' },
+    target: {
+      entityRef: '462c8452-5d3d-53b2-a9a6-e4450c3c83f1',
+      attribute: 'total_amount',
+    },
   });
   return document;
 };
@@ -242,42 +312,48 @@ export const addExternalPayment = (
   document.entities.push(
     {
       type: 'entity',
-      id: 'context.gateway',
+      id: 'f0d73432-0237-5bba-aa6f-addf51374c87',
+      key: 'context.gateway',
       category: 'context',
       kind: 'contract',
       name: 'Payment gateway',
       label: '支付网关',
-      rootRefs: ['contract.processing'],
+      rootRefs: ['23a5c81c-6ae7-5832-a638-1219f271fbd6'],
     },
     ...[
       ['payer', '付款方'],
       ['provider', '支付服务商'],
     ].map<EntityAST>(([role, label]) => ({
       type: 'entity',
-      id: `role.${role}`,
+      ...identity(`role.${role}`),
       category: 'role',
       kind: 'party',
       name: role,
       label,
-      contextRef: 'context.gateway',
+      contextRef: 'f0d73432-0237-5bba-aa6f-addf51374c87',
     })),
     {
       type: 'entity',
-      id: 'contract.processing',
+      id: '23a5c81c-6ae7-5832-a638-1219f271fbd6',
+      key: 'contract.processing',
       category: 'evidence',
       kind: 'contract',
-      contextRef: 'context.gateway',
+      contextRef: 'f0d73432-0237-5bba-aa6f-addf51374c87',
       name: 'Processing agreement',
       label: '支付处理协议',
-      roleRefs: ['role.payer', 'role.provider'],
+      roleRefs: [
+        '805f695c-fcc5-508c-aff5-b8e2386dc46a',
+        'c6ae2ccd-a2e5-5341-af93-fbe1e4d272c6',
+      ],
       attributes: [attribute('id', 'id'), time('occurrence', 'signed_at')],
     },
     {
       type: 'entity',
-      id: 'role.payment-proof',
+      id: 'bc3872e8-2438-5923-a566-88f5bc9a3c3e',
+      key: 'role.payment-proof',
       category: 'role',
       kind: 'evidence',
-      contextRef: 'context.procurement',
+      contextRef: 'e0d0675e-06b3-5915-af89-0107287723fe',
       name: 'Payment proof',
       label: '支付凭证',
       attributes: [attribute('proof_id', 'id')],
@@ -287,20 +363,27 @@ export const addExternalPayment = (
     document,
     'processing',
     '支付处理',
-    'context.gateway',
-    'contract.processing',
-    'role.payer',
-    'role.provider',
+    'f0d73432-0237-5bba-aa6f-addf51374c87',
+    '23a5c81c-6ae7-5832-a638-1219f271fbd6',
+    '805f695c-fcc5-508c-aff5-b8e2386dc46a',
+    'c6ae2ccd-a2e5-5341-af93-fbe1e4d272c6',
   );
   document.entities
-    .find((entity) => entity.id === 'confirmation.processing')!
+    .find((entity) => entity.id === 'fa6ea9e9-8698-539d-a3c9-1a66c355a3f3')!
     .attributes!.push(attribute('proof_id', 'id'));
   document.entities
-    .find((entity) => entity.id === 'confirmation.payment')!
+    .find((entity) => entity.id === '462c8452-5d3d-53b2-a9a6-e4450c3c83f1')!
     .attributes!.push(attribute('proof_id', 'id'));
   document.relationships.push(
-    reference('confirmation.processing', 'role.payment-proof', 'plays_role'),
-    reference('confirmation.payment', 'role.payment-proof'),
+    reference(
+      'fa6ea9e9-8698-539d-a3c9-1a66c355a3f3',
+      'bc3872e8-2438-5923-a566-88f5bc9a3c3e',
+      'plays_role',
+    ),
+    reference(
+      '462c8452-5d3d-53b2-a9a6-e4450c3c83f1',
+      'bc3872e8-2438-5923-a566-88f5bc9a3c3e',
+    ),
   );
   return document;
 };
@@ -315,7 +398,10 @@ export const addFulfillmentBranches = (
   ]) {
     appendPair(document, name, label);
     document.relationships.push(
-      reference(`request.${name}`, 'confirmation.payment'),
+      reference(
+        identity(`request.${name}`).id,
+        '462c8452-5d3d-53b2-a9a6-e4450c3c83f1',
+      ),
     );
   }
   return document;
@@ -329,7 +415,7 @@ export const introduceContractDrift = (
     (rule) => rule.id !== 'rule.total-amount',
   );
   const confirmation = document.entities.find(
-    (entity) => entity.id === 'confirmation.payment',
+    (entity) => entity.id === '462c8452-5d3d-53b2-a9a6-e4450c3c83f1',
   )!;
   delete confirmation.attributes!.find(
     (field) => field.name === 'total_amount',
@@ -337,12 +423,12 @@ export const introduceContractDrift = (
   confirmation.attributes!.find((field) => field.name === 'note')!.required =
     true;
   document.entities = document.entities.filter(
-    (entity) => entity.id !== 'confirmation.delivery',
+    (entity) => entity.id !== 'f47d193f-141d-5413-adf7-cf08099cc721',
   );
   document.relationships = document.relationships.filter(
     (edge) =>
-      edge.sourceRef !== 'confirmation.delivery' &&
-      edge.targetRef !== 'confirmation.delivery',
+      edge.sourceRef !== 'f47d193f-141d-5413-adf7-cf08099cc721' &&
+      edge.targetRef !== 'f47d193f-141d-5413-adf7-cf08099cc721',
   );
   return document;
 };

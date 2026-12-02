@@ -48,10 +48,10 @@ describe('exportAcceptanceTests', () => {
     async (type, quantity, expected) => {
       const model = createAcceptanceModel();
       const request = model.entities.find(
-        (entity) => entity.id === 'request.payment',
+        (entity) => entity.id === '186b3e07-8be8-5cea-ad93-f899c416d066',
       );
       const confirmation = model.entities.find(
-        (entity) => entity.id === 'confirmation.payment',
+        (entity) => entity.id === '462c8452-5d3d-53b2-a9a6-e4450c3c83f1',
       );
       const quantityField = request?.attributes?.find(
         (attribute) => attribute.name === 'quantity',

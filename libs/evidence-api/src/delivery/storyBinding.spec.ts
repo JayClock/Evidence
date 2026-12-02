@@ -18,13 +18,13 @@ it('binds inherited calls, a breached request capture and a repeated rejection t
           outcome: {
             kind: 'compensation_pair',
             request: {
-              id: 'penalty',
+              key: 'penalty',
               name: 'Penalty Request',
               label: '违约金请求',
               responsibleRoleRef: requested!.actorRef,
             },
             confirmation: {
-              id: 'paid',
+              key: 'paid',
               name: 'Payment Confirmation',
               label: '确认到账',
               responsibleRoleRef: confirmed!.actorRef,
@@ -77,7 +77,9 @@ it('binds inherited calls, a breached request capture and a repeated rejection t
         role: 'breach',
         route: {
           purpose: 'compensate',
-          breachBranch: { breachedRequestRef: 'request.payment' },
+          breachBranch: {
+            breachedRequestRef: '186b3e07-8be8-5cea-ad93-f899c416d066',
+          },
         },
       },
     ],
@@ -99,8 +101,8 @@ it('selects the proposal from the signing dependency and binds each call to its 
       ...signed,
       sequence: 1,
       id: 'offer',
-      workObjectRef: 'proposal.quotation',
-      actorRef: 'role.quoter',
+      workObjectRef: '0d26abae-2c9c-5122-a989-fc0c6f98f345',
+      actorRef: '7e73a427-cd5d-5a78-a3de-b2b6ca276977',
     },
     { ...signed, sequence: 2, basedOn: ['offer'] },
     { ...signed, sequence: 3, id: 'direct' },
@@ -110,13 +112,13 @@ it('selects the proposal from the signing dependency and binds each call to its 
       ({ route }) => route?.id,
     ),
   ).toEqual([
-    'route.propose.proposal.quotation',
-    'route.sign-from-proposal.quotation.contract.agreement',
-    'route.sign.contract.agreement',
+    'route.propose.0d26abae-2c9c-5122-a989-fc0c6f98f345',
+    'route.sign-from-0d26abae-2c9c-5122-a989-fc0c6f98f345.99473381-f84a-57cd-a9e8-8d41c8866698',
+    'route.sign.99473381-f84a-57cd-a9e8-8d41c8866698',
   ]);
 
-  story.steps[0]!.actorRef = 'role.seller';
-  story.steps[1]!.actorRef = 'role.inquirer';
+  story.steps[0]!.actorRef = '49cf3b57-b5d5-5982-a5a6-dda759fc3da4';
+  story.steps[1]!.actorRef = '2a8d52bd-3a76-5cfc-add2-03ddf66ada86';
   expect(
     bindStoryFlowsToRoutes(model, buildDeliveryRoutes(model))[0]!.steps,
   ).toMatchObject([
@@ -130,24 +132,24 @@ it('selects the proposal from the signing dependency and binds each call to its 
       bindingError:
         "role 'role.inquirer' cannot call route.sign-from-proposal.quotation.contract.agreement",
     },
-    { route: { id: 'route.sign.contract.agreement' } },
+    { route: { id: 'route.sign.99473381-f84a-57cd-a9e8-8d41c8866698' } },
   ]);
 });
 
 it('keeps gaps for missing routes, ambiguous commands, unauthorized callers and broken draft lineage', () => {
   const model = createAcceptanceModel();
   const story = model.stories[0]!;
-  story.steps[2]!.actorRef = 'role.seller';
+  story.steps[2]!.actorRef = '49cf3b57-b5d5-5982-a5a6-dda759fc3da4';
   const routes = buildDeliveryRoutes(model).filter(
     (route) => route.purpose !== 'request',
   );
   const sign = routes.find(
-    (route) => route.id === 'route.sign.contract.agreement',
+    (route) => route.id === 'route.sign.99473381-f84a-57cd-a9e8-8d41c8866698',
   )!;
   routes.push({ ...sign, id: 'ambiguous' });
   model.stories.push({
     ...story,
-    id: 'draft',
+    id: '0151f678-7d58-54de-aa51-4765f84d66f8',
     forkedFrom: { storyId: 'absent', stepId: 'signed' },
   });
   const [main, draft] = bindStoryFlowsToRoutes(model, routes);
@@ -157,7 +159,7 @@ it('keeps gaps for missing routes, ambiguous commands, unauthorized callers and 
     [null, "role 'role.seller' cannot call route.confirm.confirmation.payment"],
   ]);
   expect(draft!.steps[0]).toMatchObject({
-    ref: 'draft#signed',
+    ref: '0151f678-7d58-54de-aa51-4765f84d66f8#signed',
     route: null,
     bindingError: "unknown story 'absent'",
   });

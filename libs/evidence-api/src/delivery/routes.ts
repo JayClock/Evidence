@@ -22,6 +22,7 @@ import {
 } from './addressing.js';
 import {
   createSegmentAllocator,
+  createEntitySegmentAllocator,
   operationIdFor,
   pluralSegmentOf,
   itemParameterOf,
@@ -104,6 +105,9 @@ export const SHARED_REQUEST_IDS = 'request_ids';
 
 export interface DeliveryRoute {
   id: string;
+  /** Stable business naming input; never used to resolve a reference. */
+  namingId: string;
+  entityKey: string;
   operationId: string;
   method: DeliveryRouteMethod;
   path: string;
@@ -282,7 +286,7 @@ export const buildDeliveryRoutes = (
   const contexts = graph
     .entities()
     .filter((entity) => entity.category === 'context')
-    .sort((a, b) => a.id.localeCompare(b.id));
+    .sort((a, b) => a.key.localeCompare(b.key));
   const hierarchies = contexts
     .filter(({ kind }) => kind === 'domain')
     .map((context) => ({ context, ...domainHierarchy(document, context) }));
@@ -346,8 +350,14 @@ export const buildDeliveryRoutes = (
     ...evidenceRoots,
     ...hierarchies.flatMap(({ roots }) => roots),
   ];
-  const rootSegments = createSegmentAllocator(
-    roots.map((entity) => entity.id),
+  const keyOf = (ref: string) => graph.getEntity(ref)!.key;
+  const entitySegments = (
+    refs: readonly string[],
+    segmentFor?: (key: string, ref: string) => string,
+    reserved?: readonly string[],
+  ) => createEntitySegmentAllocator(refs, keyOf, segmentFor, reserved);
+  const rootSegments = entitySegments(
+    roots.map(({ id }) => id),
     pluralSegmentOf,
   );
   const routes: DeliveryRoute[] = [];
@@ -362,11 +372,17 @@ export const buildDeliveryRoutes = (
     entityRef: string,
     shape: DeliveryRoute['shape'],
     parent?: Address,
-    itemParameter = itemParameterOf(entityRef),
+    itemParameter = itemParameterOf(
+      keyOf(entityRef),
+      graph.getEntity(entityRef)?.kind === 'contract' &&
+        graph.getEntity(entityRef)?.category === 'evidence'
+        ? 'contract'
+        : 'resource',
+    ),
   ): Address => {
     let parameter = itemParameter;
     if (parent?.parameterEntityRefs[parameter] !== undefined) {
-      const fallback = operationIdFor('item', entityRef) + 'Id';
+      const fallback = operationIdFor('item', keyOf(entityRef)) + 'Id';
       parameter = fallback;
       for (
         let suffix = 2;
@@ -397,7 +413,7 @@ export const buildDeliveryRoutes = (
       requestRefs?: readonly string[];
       confirmationRef?: string;
     } = {},
-    suffix?: string,
+    suffix?: string | { identity: string; name: string },
     primary?: Address,
     breachBranch?: DeliveryBreachBranch,
   ): void => {
@@ -425,14 +441,19 @@ export const buildDeliveryRoutes = (
       entity.asyncAcceptance === true;
     const collectionRead = reading && suffix !== undefined;
     const item = primary ?? location;
+    const identity =
+      typeof suffix === 'object' ? suffix.identity : (suffix ?? purpose);
+    const name = typeof suffix === 'object' ? suffix.name : (suffix ?? purpose);
     const route: UnaddressedRoute = {
-      id: 'route.' + (suffix ?? purpose) + '.' + entityRef,
-      operationId: operationIdFor(suffix ?? purpose, entityRef),
+      id: 'route.' + identity + '.' + entityRef,
+      namingId: 'route.' + name + '.' + entity.key,
+      entityKey: entity.key,
+      operationId: operationIdFor(name, entity.key),
       method: reading ? 'GET' : 'POST',
       path: reading && !collectionRead ? location.itemPath : location.path,
       purpose,
       ...(breachBranch === undefined ? {} : { breachBranch }),
-      serviceId: serviceIdOf(contextRef),
+      serviceId: serviceIdOf(keyOf(contextRef)),
       contextRef,
       entityRef,
       contractRef: refs.contractRef ?? null,
@@ -470,7 +491,7 @@ export const buildDeliveryRoutes = (
       itemPath: item.itemPath,
       responseShape: collectionRead ? 'collection' : 'item',
       ...(collectionRead
-        ? { collectionRel: `ev:${pluralSegmentOf(entityRef)}` }
+        ? { collectionRel: `ev:${pluralSegmentOf(entity.key)}` }
         : {}),
       parameterEntityRefs: {
         ...item.parameterEntityRefs,
@@ -538,8 +559,10 @@ export const buildDeliveryRoutes = (
   const contractAddresses = new Map<string, Address>();
   const anchoredEntryAddresses = new Map<string, Address>();
   const domainEntityAddresses = new Map<string, Address>();
-  const childSegment = (id: string, shape: Address['shape']) =>
-    shape === 'singleton' ? rawSegmentOf(id) : pluralSegmentOf(id);
+  const childSegment = (entityKey: string, shape: Address['shape']) =>
+    shape === 'singleton'
+      ? rawSegmentOf(entityKey)
+      : pluralSegmentOf(entityKey);
   const entryAddress = (entry: EvidenceEntityAST) =>
     entry.anchorRef === undefined
       ? topLevel(entry.id)
@@ -574,8 +597,8 @@ export const buildDeliveryRoutes = (
           childShape(graph, id, child),
         ]),
       );
-      const segments = createSegmentAllocator([...shapes.keys()], (child) =>
-        childSegment(child, shapes.get(child)!),
+      const segments = entitySegments([...shapes.keys()], (key, child) =>
+        childSegment(key, shapes.get(child)!),
       );
       const childAddress = (child: string) =>
         address(
@@ -598,7 +621,7 @@ export const buildDeliveryRoutes = (
     const contract = graph.rootContractOf(context.id);
     if (contract === undefined) continue;
     const parameter = anchoredContractRefs.has(contract.id)
-      ? itemParameterOf(contract.id, 'resource')
+      ? itemParameterOf(contract.key, 'resource')
       : undefined;
     contractAddresses.set(context.id, topLevel(contract.id, parameter));
   }
@@ -641,17 +664,15 @@ export const buildDeliveryRoutes = (
         .flatMap(({ request }) =>
           ownedConfirmations(request.id, 'exclusive_collection'),
         );
-      const segments = createSegmentAllocator(
+      const segments = entitySegments(
         [
           ...pairs.map(({ request }) => request.id),
           ...appended.map(({ id }) => id),
         ],
-        (id) =>
+        (key, id) =>
           confirmationById.has(id)
             ? rootSegments.segmentOf(id)
-            : shapes.get(id) === 'collection'
-              ? pluralSegmentOf(id)
-              : rawSegmentOf(id),
+            : childSegment(key, shapes.get(id)!),
         ['confirmations', 'handoffs'],
       );
       for (const pair of pairs) {
@@ -707,11 +728,11 @@ export const buildDeliveryRoutes = (
       const proposalSegments = new Map(
         rfps.map((rfp) => [
           rfp.id,
-          createSegmentAllocator(
+          entitySegments(
             proposals
               .filter(({ id }) => answeredBy.get(id) === rfp.id)
               .map(({ id }) => id),
-            (id) => childSegment(id, childShape(graph, rfp.id, id)),
+            (key, id) => childSegment(key, childShape(graph, rfp.id, id)),
           ),
         ]),
       );
@@ -769,11 +790,11 @@ export const buildDeliveryRoutes = (
               : ('collection' as const),
           ]),
         );
-        const signSegments = createSegmentAllocator(
+        const signSegments = entitySegments(
           contracts.map(({ id }) => id),
-          (id) =>
+          (key, id) =>
             shapes.get(id) === 'singleton'
-              ? rawSegmentOf(id)
+              ? rawSegmentOf(key)
               : rootSegments.segmentOf(id),
         );
         for (const contract of contracts) {
@@ -793,7 +814,10 @@ export const buildDeliveryRoutes = (
             'sign',
             '接受' + proposal.label + '并签署' + contract.label,
             { contractRef: contract.id },
-            'sign-from-' + proposal.id,
+            {
+              identity: 'sign-from-' + proposal.id,
+              name: 'sign-from-' + proposal.key,
+            },
             primary,
           );
         }
@@ -815,12 +839,15 @@ export const buildDeliveryRoutes = (
   }
   const branchSegments = new Map<string, string>();
   for (const siblings of siblingsByParent.values()) {
-    const refs = new Map(siblings.map(({ edge }) => [edge.id, edge.sourceRef]));
-    const segments = createSegmentAllocator([...refs.keys()], (edgeId) =>
-      rawSegmentOf(refs.get(edgeId) ?? edgeId),
+    const segments = createSegmentAllocator(
+      siblings.map(({ edge }) => ({
+        id: edge.id,
+        base: rawSegmentOf(keyOf(edge.sourceRef)),
+        seed: edge.id,
+      })),
     );
-    for (const edgeId of refs.keys())
-      branchSegments.set(edgeId, segments.segmentOf(edgeId));
+    for (const { edge } of siblings)
+      branchSegments.set(edge.id, segments.segmentOf(edge.id));
   }
   const handoffAddresses = new Map<string, Address>();
   for (const branch of [...branches].sort((a, b) =>
@@ -891,11 +918,11 @@ export const buildDeliveryRoutes = (
     );
   }
   for (const { entity, incomingRequests, topologyKind } of confirmations) {
-    const { id, contextRef, label } = entity;
+    const { id, key, contextRef, label } = entity;
     if (contextRef === undefined) continue;
     const refs = { confirmationRef: id };
     const segment = rootSegments.segmentOf(id);
-    const parameter = operationIdFor('', rawSegmentOf(id)) + 'Id';
+    const parameter = operationIdFor('', rawSegmentOf(key)) + 'Id';
     const root = contractAddresses.get(contextRef);
     if (root === undefined) continue;
     const contract = graph.rootContractOf(contextRef)!;
@@ -909,7 +936,9 @@ export const buildDeliveryRoutes = (
     const ownedRefs = { ...refs, contractRef: contract.id };
     const request = incomingRequests[0];
     if (topologyKind === 'shared') {
-      const requestRefs = incomingRequests.map(({ id }) => id).sort();
+      const requestRefs = [...incomingRequests]
+        .sort((a, b) => a.key.localeCompare(b.key))
+        .map(({ id }) => id);
       add(id, contextRef, primary, 'read', '读取资源详情', ownedRefs);
       add(id, contextRef, primary, 'confirm', '登记' + label, {
         ...ownedRefs,
@@ -936,7 +965,10 @@ export const buildDeliveryRoutes = (
             contractRef: parent.contractRef,
             requestRef: request.id,
           },
-          'list-from-' + request.id,
+          {
+            identity: 'list-from-' + request.id,
+            name: 'list-from-' + request.key,
+          },
           primary,
         );
       }
@@ -960,8 +992,7 @@ export const buildDeliveryRoutes = (
       const siblings = ownedConfirmations(request!.id, 'exclusive_singleton');
       if (siblings.length > 1)
         action +=
-          '/' +
-          createSegmentAllocator(siblings.map(({ id }) => id)).segmentOf(id);
+          '/' + entitySegments(siblings.map(({ id }) => id)).segmentOf(id);
     }
     const entrance = address(
       owner.itemPath + '/' + action,
@@ -1022,4 +1053,5 @@ export const buildDeliveryRoutes = (
 };
 
 export const compareRoutes = (a: DeliveryRoute, b: DeliveryRoute): number =>
-  a.contextRef.localeCompare(b.contextRef) || a.id.localeCompare(b.id);
+  a.serviceId.localeCompare(b.serviceId) ||
+  a.namingId.localeCompare(b.namingId);

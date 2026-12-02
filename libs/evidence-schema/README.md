@@ -1,6 +1,6 @@
 # evidence-schema
 
-Typed contracts for Fulfillment Modeling (FM) v8 sources, shared by the desktop
+Typed contracts for Fulfillment Modeling (FM) v9 sources, shared by the desktop
 client, the model core and the MCP tools.
 
 - `ast/` — entity, relationship, rule, story and document types with narrow guards,

@@ -121,7 +121,9 @@ describe('built evidence story binary', () => {
     expect(fromTree.stdout).toContain('### 1.');
     expect(fromTree.stdout).toContain('承接第 2 步');
     expect(fromTree.stdout).toContain('业务归档要素');
-    expect(fromTree.stdout).not.toContain('request.payment#requested');
+    expect(fromTree.stdout).not.toContain(
+      '186b3e07-8be8-5cea-ad93-f899c416d066#requested',
+    );
     expect(fromTree.stdout).not.toContain('\u001b');
   });
 
@@ -129,15 +131,37 @@ describe('built evidence story binary', () => {
     {
       workspace: 'home-renovation',
       flowId: 'custom-design',
-      registrations: [['register-house', 'thing.house', 'thing', 'house-18']],
+      registrations: [
+        [
+          'register-house',
+          'e0458137-66bc-5901-adc7-e5ac3b0d7013',
+          'thing',
+          'house-18',
+        ],
+      ],
     },
     {
       workspace: 'column-subscription',
       flowId: 'subscribe-and-open',
       registrations: [
-        ['register-publisher', 'party.publisher', 'party', 'publisher-main'],
-        ['register-column', 'thing.column', 'thing', 'column-history'],
-        ['register-chapter', 'thing.chapter', 'thing', 'chapter-history-01'],
+        [
+          'register-publisher',
+          'd1dfec0f-1d89-57cd-9799-61bd6e13c9e0',
+          'party',
+          'publisher-main',
+        ],
+        [
+          'register-column',
+          '0e43e05e-5301-50e7-b5d0-71023d7ae18a',
+          'thing',
+          'column-history',
+        ],
+        [
+          'register-chapter',
+          '1cf8db91-ce91-5b3e-9972-f491fb8b9e31',
+          'thing',
+          'chapter-history-01',
+        ],
       ],
     },
   ])(
@@ -292,7 +316,9 @@ describe('built evidence story binary', () => {
     expect(shortText.stdout).toContain('total_amount：500');
     expect(shortText.stdout).toContain('承接第 2 步');
     expect(shortText.stdout).toContain('协同闭环待补');
-    expect(shortText.stdout).not.toContain('request.payment#requested');
+    expect(shortText.stdout).not.toContain(
+      '186b3e07-8be8-5cea-ad93-f899c416d066#requested',
+    );
     expect(shortText.stdout.length).toBeLessThan(fullText.stdout.length);
     expect(shortText.stdout).not.toContain('┌');
     expect(fullText.stdout).not.toContain('\u001b');

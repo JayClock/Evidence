@@ -14,7 +14,9 @@ export const sharedConfirmationModel = async () => {
   paymentRequest.sourceCardinality = { min: 0, max: 'many' };
   const balance = 'request.payment-balance';
   document.entities.push({
-    ...document.entities.find(({ id }) => id === 'request.payment')!,
+    ...document.entities.find(
+      ({ id }) => id === '05d382d1-d743-5da3-8985-3f8277790a2c',
+    )!,
     id: balance,
     label: '尾款请求',
   });

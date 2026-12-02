@@ -204,7 +204,7 @@ it('syncs and verifies context API drafts without replacing the directory as a t
     .find(
       (file) =>
         JSON.parse(readFileSync(file, 'utf8')).contextRef ===
-        'context.product-procurement',
+        'b42f9151-623d-5450-b4a0-8d9713d923bf',
     )!;
   const rule = JSON.parse(readFileSync(rulePath, 'utf8'));
   writeFileSync(rulePath, JSON.stringify({ ...rule, expression: '(' }));

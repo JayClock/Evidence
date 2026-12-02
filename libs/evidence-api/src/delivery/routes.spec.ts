@@ -16,10 +16,12 @@ describe('buildDeliveryRoutes', () => {
   it('gives every fulfillment pair a request route and one confirm route per confirmation', async () => {
     const routes = buildDeliveryRoutes(await model());
     const paymentRequest = routes.find(
-      (route) => route.id === 'route.request.request.payment',
+      (route) =>
+        route.id === 'route.request.05d382d1-d743-5da3-8985-3f8277790a2c',
     );
     const paymentConfirm = routes.find(
-      (route) => route.id === 'route.confirm.confirmation.payment',
+      (route) =>
+        route.id === 'route.confirm.3625d3a3-dedc-5dee-86b0-05af5d63dac2',
     );
 
     expect(paymentRequest?.method).toBe('POST');
@@ -29,17 +31,23 @@ describe('buildDeliveryRoutes', () => {
     expect(paymentConfirm?.path).toBe(
       '/product-procurements/{contractId}/payment/confirmation',
     );
-    expect(paymentConfirm?.requestRef).toBe('request.payment');
+    expect(paymentConfirm?.requestRef).toBe(
+      '05d382d1-d743-5da3-8985-3f8277790a2c',
+    );
     expect(paymentConfirm?.serviceId).toBe('service.product-procurement');
     expect(paymentConfirm?.itemPath).toBe(
       '/product-procurements/{contractId}/confirmations/payments/{paymentId}',
     );
     expect(
-      routes.find(({ id }) => id === 'route.read.confirmation.payment'),
+      routes.find(
+        ({ id }) => id === 'route.read.3625d3a3-dedc-5dee-86b0-05af5d63dac2',
+      ),
     ).toMatchObject({
       path: paymentConfirm?.itemPath,
       method: 'GET',
-      parameterEntityRefs: { paymentId: 'confirmation.payment' },
+      parameterEntityRefs: {
+        paymentId: '3625d3a3-dedc-5dee-86b0-05af5d63dac2',
+      },
     });
     expect(
       routes.some(
@@ -55,7 +63,7 @@ describe('buildDeliveryRoutes', () => {
     )!;
     edge.sourceCardinality = { min: 0, max: 'many' };
     const routes = buildDeliveryRoutes(document).filter(
-      ({ entityRef }) => entityRef === 'confirmation.payment',
+      ({ entityRef }) => entityRef === '3625d3a3-dedc-5dee-86b0-05af5d63dac2',
     );
     expect(routes).toMatchObject([
       {
@@ -92,14 +100,14 @@ describe('buildDeliveryRoutes', () => {
       ({ id }) => id === receiptEdge.targetRef,
     )!;
     document.entities.push(
-      { ...receipt, id: 'confirmation.balance' },
-      { ...bill, id: 'request.balance' },
+      { ...receipt, id: 'c64bb05e-1a77-52b2-ae50-f71360180270' },
+      { ...bill, id: 'ef5537a1-4e07-580c-a85f-d2e4a1889fc8' },
     );
     document.relationships.push({
       ...receiptEdge,
       id: 'balance-confirms',
-      sourceRef: 'confirmation.balance',
-      targetRef: 'request.balance',
+      sourceRef: 'c64bb05e-1a77-52b2-ae50-f71360180270',
+      targetRef: 'ef5537a1-4e07-580c-a85f-d2e4a1889fc8',
     });
     const payments = () =>
       buildDeliveryRoutes(document)
@@ -109,7 +117,7 @@ describe('buildDeliveryRoutes', () => {
     document.relationships.unshift({
       ...receiptEdge,
       id: 'balance-cites-payment',
-      sourceRef: 'confirmation.balance',
+      sourceRef: 'c64bb05e-1a77-52b2-ae50-f71360180270',
       targetRef: receipt.id,
     });
     expect(payments()).toEqual(original);
@@ -117,13 +125,16 @@ describe('buildDeliveryRoutes', () => {
 
   it('creates one shared resource and traces it from each request item', async () => {
     const routes = buildDeliveryRoutes(await sharedConfirmationModel()).filter(
-      ({ entityRef }) => entityRef === 'confirmation.payment',
+      ({ entityRef }) => entityRef === '3625d3a3-dedc-5dee-86b0-05af5d63dac2',
     );
     expect(routes).toMatchObject([
       {
         method: 'POST',
         path: '/product-procurements/{contractId}/confirmations/payments',
-        requestRefs: ['request.payment', 'request.payment-balance'],
+        requestRefs: [
+          '05d382d1-d743-5da3-8985-3f8277790a2c',
+          'request.payment-balance',
+        ],
         fields: expect.arrayContaining([
           expect.objectContaining({ name: 'request_ids', required: true }),
         ]),
@@ -160,31 +171,34 @@ describe('buildDeliveryRoutes', () => {
     async (asyncAcceptance) => {
       const document = await sharedConfirmationModel();
       const request = document.entities.find(
-        ({ id }) => id === 'request.payment',
+        ({ id }) => id === '05d382d1-d743-5da3-8985-3f8277790a2c',
       )!;
       if (request.category !== 'evidence')
         throw new Error('Expected a request');
       if (asyncAcceptance) request.asyncAcceptance = true;
       const routes = buildDeliveryRoutes(document);
       const payment = routes.filter(({ entityRef }) =>
-        ['request.payment', 'confirmation.payment'].includes(entityRef),
+        [
+          '05d382d1-d743-5da3-8985-3f8277790a2c',
+          '3625d3a3-dedc-5dee-86b0-05af5d63dac2',
+        ].includes(entityRef),
       );
       expect(
         payment.some(({ responseShape }) => responseShape === 'collection'),
       ).toBe(true);
       for (const route of payment.filter(({ method }) => method === 'GET'))
         expect(route.allowedPartyRoleRefs).toEqual([
-          'role.buyer',
-          'role.seller',
+          '9e7cfa2e-e7ed-5fc0-8b6a-750c12ec6634',
+          '22667a55-c54f-56d5-a518-5e0c4b24d730',
         ]);
       expect(
         payment.find(({ purpose }) => purpose === 'request')
           ?.allowedPartyRoleRefs,
-      ).toEqual(['role.seller']);
+      ).toEqual(['22667a55-c54f-56d5-a518-5e0c4b24d730']);
       expect(
         payment.find(({ purpose }) => purpose === 'confirm')
           ?.allowedPartyRoleRefs,
-      ).toEqual(['role.buyer']);
+      ).toEqual(['9e7cfa2e-e7ed-5fc0-8b6a-750c12ec6634']);
     },
   );
 
@@ -193,36 +207,43 @@ describe('buildDeliveryRoutes', () => {
     for (const entity of document.entities) {
       if (
         entity.category === 'evidence' &&
-        ['request.payment', 'confirmation.payment'].includes(entity.id)
+        [
+          '05d382d1-d743-5da3-8985-3f8277790a2c',
+          '3625d3a3-dedc-5dee-86b0-05af5d63dac2',
+        ].includes(entity.id)
       )
         delete entity.responsibleRoleRef;
     }
     const routes = buildDeliveryRoutes(document);
     for (const id of [
-      'route.request.request.payment',
-      'route.confirm.confirmation.payment',
+      'route.request.05d382d1-d743-5da3-8985-3f8277790a2c',
+      'route.confirm.3625d3a3-dedc-5dee-86b0-05af5d63dac2',
     ])
       expect(routes.find((route) => route.id === id)).toMatchObject({
         allowedPartyRoleRefs: [],
         exposure: 'internal',
       });
     expect(
-      routes.find(({ id }) => id === 'route.sign.contract.product-procurement')
-        ?.allowedPartyRoleRefs,
-    ).toEqual(['role.buyer', 'role.seller']);
+      routes.find(
+        ({ id }) => id === 'route.sign.25cc1ca8-aa76-5b05-9b4f-cc85b10747f4',
+      )?.allowedPartyRoleRefs,
+    ).toEqual([
+      '9e7cfa2e-e7ed-5fc0-8b6a-750c12ec6634',
+      '22667a55-c54f-56d5-a518-5e0c4b24d730',
+    ]);
   });
 
   it('uses only local played Party Roles for an open channel', async () => {
     const routes = buildDeliveryRoutes(await model());
     const channel = routes.filter(
-      (route) => route.contextRef === 'context.product-sourcing',
+      (route) => route.contextRef === '35c9520e-e827-5d80-9f42-d2a4e1ad217f',
     );
     expect(channel.find(({ purpose }) => purpose === 'open')).toMatchObject({
       path: '/product-inquiries',
-      allowedPartyRoleRefs: ['role.inquirer'],
+      allowedPartyRoleRefs: ['27e04af5-c639-590b-b968-20a97d292cbf'],
     });
     expect(channel.find(({ purpose }) => purpose === 'propose')).toMatchObject({
-      allowedPartyRoleRefs: ['role.quoter'],
+      allowedPartyRoleRefs: ['676e68c5-dc75-5cbd-a85f-2328158acb85'],
     });
     expect(
       channel.every(
@@ -231,18 +252,18 @@ describe('buildDeliveryRoutes', () => {
     ).toBe(true);
     for (const route of channel.filter(({ method }) => method === 'GET'))
       expect(route.allowedPartyRoleRefs).toEqual([
-        'role.inquirer',
-        'role.quoter',
+        '27e04af5-c639-590b-b968-20a97d292cbf',
+        '676e68c5-dc75-5cbd-a85f-2328158acb85',
       ]);
   });
 
   it('authorizes a standalone channel with no parent and excludes unplayed roles', async () => {
     const document = await model();
     const channel = document.entities.find(
-      ({ id }) => id === 'context.product-sourcing',
+      ({ id }) => id === '35c9520e-e827-5d80-9f42-d2a4e1ad217f',
     );
     const rfp = document.entities.find(
-      ({ id }) => id === 'rfp.product-inquiry',
+      ({ id }) => id === '95232770-9aee-515f-aaef-2b64df229d8a',
     );
     if (channel?.category !== 'context' || rfp?.category !== 'evidence')
       throw new Error('Missing channel or RFP');
@@ -251,27 +272,34 @@ describe('buildDeliveryRoutes', () => {
     document.relationships = document.relationships.filter(
       ({ id, targetRef }) =>
         id !== 'relation.quotation-precedes-procurement' &&
-        targetRef !== 'role.quoter',
+        targetRef !== '676e68c5-dc75-5cbd-a85f-2328158acb85',
     );
     const routes = buildDeliveryRoutes(document);
-    const route = (purpose: string) => routes.find((r) => r.purpose === purpose);
-    expect(route('open')?.allowedPartyRoleRefs).toEqual(['role.inquirer']);
+    const route = (purpose: string) =>
+      routes.find((r) => r.purpose === purpose);
+    expect(route('open')?.allowedPartyRoleRefs).toEqual([
+      '27e04af5-c639-590b-b968-20a97d292cbf',
+    ]);
     expect(route('propose')).toMatchObject({
       allowedPartyRoleRefs: [],
       exposure: 'internal',
     });
     expect(
-      routes.find(({ id }) => id === 'route.read.rfp.product-inquiry'),
-    ).toMatchObject({ allowedPartyRoleRefs: ['role.inquirer'] });
+      routes.find(
+        ({ id }) => id === 'route.read.95232770-9aee-515f-aaef-2b64df229d8a',
+      ),
+    ).toMatchObject({
+      allowedPartyRoleRefs: ['27e04af5-c639-590b-b968-20a97d292cbf'],
+    });
   });
 
   it('keeps a draft channel write internal if it still cites a parent role', async () => {
     const document = await model();
     const rfp = document.entities.find(
-      ({ id }) => id === 'rfp.product-inquiry',
+      ({ id }) => id === '95232770-9aee-515f-aaef-2b64df229d8a',
     );
     if (rfp?.category !== 'evidence') throw new Error('Missing RFP');
-    rfp.responsibleRoleRef = 'role.buyer';
+    rfp.responsibleRoleRef = '9e7cfa2e-e7ed-5fc0-8b6a-750c12ec6634';
 
     expect(
       buildDeliveryRoutes(document).find(({ purpose }) => purpose === 'open'),
@@ -283,7 +311,7 @@ describe('buildDeliveryRoutes', () => {
 
   it('reads a domain Context instead of writing it', async () => {
     const routes = buildDeliveryRoutes(await model()).filter(
-      (route) => route.contextRef === 'context.product-catalog',
+      (route) => route.contextRef === 'f1ce3090-1166-55d6-ab37-36bcecda11bd',
     );
 
     expect(routes.length).toBeGreaterThan(0);
@@ -329,20 +357,26 @@ describe('buildDeliveryRoutes', () => {
     };
     const routes = buildDeliveryRoutes(changed);
     expect(
-      routes.find((route) => route.id === 'route.request.request.payment'),
+      routes.find(
+        (route) =>
+          route.id === 'route.request.05d382d1-d743-5da3-8985-3f8277790a2c',
+      ),
     ).toMatchObject({
       shape: 'collection',
       itemPath: '/product-procurements/{contractId}/payments/{paymentId}',
-      allowedPartyRoleRefs: ['role.seller'],
+      allowedPartyRoleRefs: ['22667a55-c54f-56d5-a518-5e0c4b24d730'],
       exposure: 'external',
     });
     expect(
-      routes.find((route) => route.id === 'route.confirm.confirmation.payment')
-        ?.path,
+      routes.find(
+        (route) =>
+          route.id === 'route.confirm.3625d3a3-dedc-5dee-86b0-05af5d63dac2',
+      )?.path,
     ).toContain('/payments/{paymentId}/confirmation');
     expect(
       routes.find(
-        (route) => route.id === 'route.request.request.wechat-payment',
+        (route) =>
+          route.id === 'route.request.f01916ea-c3a2-51fb-8918-d65f17272676',
       ),
     ).toMatchObject({
       allowedPartyRoleRefs: [],
@@ -360,7 +394,8 @@ describe('buildDeliveryRoutes', () => {
     };
     expect(
       buildDeliveryRoutes(reversed).find(
-        (route) => route.id === 'route.request.request.payment',
+        (route) =>
+          route.id === 'route.request.05d382d1-d743-5da3-8985-3f8277790a2c',
       )?.shape,
     ).toBe('collection');
   });
@@ -380,13 +415,16 @@ describe('buildDeliveryRoutes', () => {
     const sign = routes.find(
       (route) =>
         route.id ===
-        'route.sign-from-proposal.product-quotation.contract.product-procurement',
+        'route.sign-from-d1a05da0-3a76-5036-bd46-4532ecee98e7.25cc1ca8-aa76-5b05-9b4f-cc85b10747f4',
     );
     expect(sign).toMatchObject({
       path: '/product-inquiries/{inquiryId}/product-quotation/product-procurements',
       itemPath: '/product-procurements/{contractId}',
       serviceId: 'service.product-procurement',
-      allowedPartyRoleRefs: ['role.buyer', 'role.seller'],
+      allowedPartyRoleRefs: [
+        '9e7cfa2e-e7ed-5fc0-8b6a-750c12ec6634',
+        '22667a55-c54f-56d5-a518-5e0c4b24d730',
+      ],
     });
   });
 
@@ -399,19 +437,23 @@ describe('buildDeliveryRoutes', () => {
     const original = buildDeliveryRoutes(document);
     const moved = JSON.parse(
       JSON.stringify(document).replaceAll(
-        'context.product-procurement',
+        'b42f9151-623d-5450-b4a0-8d9713d923bf',
         'context.new-deployment',
       ),
     );
     expect(paths(buildDeliveryRoutes(moved))).toEqual(paths(original));
     expect(
       paths(
-        buildDeliveryRoutes(document, new Set(['context.product-procurement'])),
+        buildDeliveryRoutes(
+          document,
+          new Set(['b42f9151-623d-5450-b4a0-8d9713d923bf']),
+        ),
       ),
     ).toEqual(
       paths(
         original.filter(
-          (route) => route.contextRef === 'context.product-procurement',
+          (route) =>
+            route.contextRef === 'b42f9151-623d-5450-b4a0-8d9713d923bf',
         ),
       ),
     );
@@ -420,7 +462,8 @@ describe('buildDeliveryRoutes', () => {
   it('states the derivations a service owns instead of exposing them as inputs', async () => {
     const routes = buildDeliveryRoutes(await model());
     const confirm = routes.find(
-      (route) => route.id === 'route.confirm.confirmation.delivery',
+      (route) =>
+        route.id === 'route.confirm.f168846a-200b-52a5-b6dd-4eee78db1d3b',
     );
 
     for (const field of [

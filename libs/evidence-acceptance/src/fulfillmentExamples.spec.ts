@@ -106,7 +106,7 @@ it('signs the same renovation contract from a revised design, a standalone packa
   expect(house.route).toMatchObject({ purpose: 'register', path: '/houses' });
   expect(house.captures[brief.parameters.houseId!]).toBe('$.id');
   const proposals = custom.steps.filter(
-    ({ route }) => route.entityRef === 'proposal.design',
+    ({ route }) => route.entityRef === '60761307-7ffd-5309-b368-86b574eaf818',
   );
   expect(proposals.map(({ inputs }) => inputs.revision)).toEqual([1, 2]);
   expect(proposals[0]!.parameters.briefId).toBe(
@@ -124,8 +124,8 @@ it('signs the same renovation contract from a revised design, a standalone packa
   });
   expect(document.relationships).toContainEqual(
     expect.objectContaining({
-      sourceRef: 'contract.renovation',
-      targetRef: 'rfp.design-brief',
+      sourceRef: 'e6be410d-cc32-5ea6-9173-bde42eec7935',
+      targetRef: 'cac2a808-316a-5b13-a943-8b414b06b0f9',
     }),
   );
   for (const [id, path] of [
@@ -157,7 +157,7 @@ it('records multiple distinct user stories under one backlog and publishes its c
   const request = step(journey, `${journey.id}#backlog`);
   const backlog = step(journey, `${journey.id}#committed`);
   const items = journey.steps.filter(
-    ({ route }) => route.entityRef === 'confirmation.user-story',
+    ({ route }) => route.entityRef === '4bd11717-b411-5def-9ecf-edaeb99ebafe',
   );
   expect(items.map(({ inputs }) => inputs.story_key)).toEqual([
     'SEARCH-12',
@@ -169,7 +169,7 @@ it('records multiple distinct user stories under one backlog and publishes its c
     expect(item.route).toMatchObject({
       method: 'POST',
       path,
-      requestRef: 'request.backlog',
+      requestRef: '87334273-f3cc-5d16-98ea-a9010014d457',
     });
     expect(item.inputs).not.toHaveProperty('backlog_id');
     expect(item.assertions['$["backlog_id"]']).toBe(backlog.inputs.id);
@@ -210,13 +210,13 @@ it('registers the publishing aggregate before crediting the originating transfer
     expect.arrayContaining([
       expect.objectContaining({
         kind: 'plays_role',
-        sourceRef: 'confirmation.transfer',
-        targetRef: 'role.payment-proof',
+        sourceRef: 'a610bd19-2d1f-5054-8911-8edd4572337f',
+        targetRef: '797a9303-c00e-5ed3-a409-40b147f9393f',
       }),
       expect.objectContaining({
         kind: 'references',
-        sourceRef: 'confirmation.subscription-payment',
-        targetRef: 'role.payment-proof',
+        sourceRef: '7b1dff83-be05-5a2d-a2a7-732b34b52992',
+        targetRef: '797a9303-c00e-5ed3-a409-40b147f9393f',
       }),
     ]),
   );
@@ -241,14 +241,18 @@ it('registers the publishing aggregate before crediting the originating transfer
   );
   const transfer = step(paid, 'subscribe-and-open#transfer');
   const posting = step(paid, 'subscribe-and-open#post');
-  expect(transfer.route.contextRef).toBe('context.third-party-payment');
-  expect(posting.route.contextRef).toBe('context.content-subscription');
+  expect(transfer.route.contextRef).toBe(
+    '85fe38d7-592d-58c1-b742-015d970fd273',
+  );
+  expect(posting.route.contextRef).toBe('3cfa87d0-ea5c-5e09-8f99-f72ccd3f5bc6');
   expect(posting.assertions).toMatchObject({
     '$["receipt_id"]': transfer.inputs.id,
     '$["paid_minor"]': 3900,
   });
   expect(posting.inputs).not.toHaveProperty('paid_minor');
-  expect(paid.steps.at(-1)?.route.entityRef).toBe('confirmation.access');
+  expect(paid.steps.at(-1)?.route.entityRef).toBe(
+    'afbb9745-6e02-5c5f-aeee-9dde7d8063e9',
+  );
   const overdue = flow('unpaid-at-deadline');
   expect(overdue.steps.at(-1)).toMatchObject({
     status: 409,
@@ -274,11 +278,31 @@ it('registers the publishing aggregate before crediting the originating transfer
 it('signs commodity orders directly and from a quotation while keeping the total server-derived', async () => {
   const { document, snapshot, flow } = await loadExample('commodity-rfp');
   for (const [kind, sourceRef, targetRef] of [
-    ['references', 'proposal.quotation', 'role.price-calculator'],
-    ['references', 'confirmation.payment', 'role.payment-proof'],
-    ['plays_role', 'role.express-payment', 'role.payment-proof'],
-    ['references', 'evidence.dispatch-note', 'role.warehouse'],
-    ['references', 'evidence.electronic-invoice', 'role.tax-invoicing'],
+    [
+      'references',
+      '96dffcf3-4679-57fa-b68e-fb7b80619f3d',
+      '01627e19-0787-5fac-bfa8-13a251d8c045',
+    ],
+    [
+      'references',
+      'bbe6000e-09f7-5523-bd9c-5882059d572f',
+      '797a9303-c00e-5ed3-a409-40b147f9393f',
+    ],
+    [
+      'plays_role',
+      '36e49d3e-6388-5e75-81b7-79a716a9d589',
+      '797a9303-c00e-5ed3-a409-40b147f9393f',
+    ],
+    [
+      'references',
+      '097a0739-31bf-554a-8d62-8b3013fdd667',
+      '281dcc88-8da1-5e5d-a4e1-ab5145229dd1',
+    ],
+    [
+      'references',
+      '571aa01c-46b4-5710-8171-3fc0b9dce2c3',
+      '942e3e12-91ff-5c99-8a5d-9e7ca9e33d77',
+    ],
   ]) {
     expect(document.relationships).toContainEqual(
       expect.objectContaining({ kind, sourceRef, targetRef }),
@@ -317,7 +341,7 @@ it('signs commodity orders directly and from a quotation while keeping the total
       '$["dispatch_note_id"]': `${id}-dispatch-note`,
     });
     const issued = step(order, `${id}#issued`);
-    expect(issued.actingRoleRef).toBe('role.tax-invoicing');
+    expect(issued.actingRoleRef).toBe('942e3e12-91ff-5c99-8a5d-9e7ca9e33d77');
     expect(issued.inputs).not.toHaveProperty('invoiced_minor');
     expect(issued.assertions).toMatchObject({
       '$["invoice_number"]': `${id}-invoice`,
@@ -358,37 +382,41 @@ it('branches after membership activation and refunds only the original payment d
     expect.arrayContaining([
       expect.objectContaining({
         kind: 'references',
-        sourceRef: 'request.recharge',
-        targetRef: 'role.recharge-confirmation',
+        sourceRef: '9e14a0e1-fc58-5680-839b-bee1cb5ef3f8',
+        targetRef: '5a519521-61de-5f6d-8198-97ac3ef6ab99',
       }),
       expect.objectContaining({
         kind: 'plays_role',
-        sourceRef: 'confirmation.auto-debit',
-        targetRef: 'role.recharge-confirmation',
+        sourceRef: '89f27bf7-47a6-595b-b50a-8ece8b1cc9ed',
+        targetRef: '5a519521-61de-5f6d-8198-97ac3ef6ab99',
       }),
       expect.objectContaining({
         kind: 'references',
-        sourceRef: 'request.activation',
-        targetRef: 'role.entitlement-calculator',
+        sourceRef: '58ebb49b-dda6-5595-a446-ed3aeea11b78',
+        targetRef: '4652a63a-89c6-5332-a361-c951013bf257',
       }),
-      ...['contract.membership', 'contract.auto-renewal'].map((sourceRef) =>
+      ...[
+        'f753be58-567e-55d6-b7de-2596b50e712b',
+        '685bbe02-6128-5e1d-bf7a-1ac562607671',
+      ].map((sourceRef) =>
         expect.objectContaining({
           kind: 'references',
           sourceRef,
-          targetRef: 'thing.membership-plan',
+          targetRef: 'e86428e5-8084-5692-a860-5032b2d808a2',
         }),
       ),
     ]),
   );
   expect(
     snapshot.services.find(
-      ({ contextRef }) => contextRef === 'context.auto-renewal',
+      ({ contextRef }) => contextRef === '42eeb3c9-671f-57ec-8d84-75873a4801bb',
     )?.supplies,
-  ).toContain('role.recharge-confirmation');
+  ).toContain('5a519521-61de-5f6d-8198-97ac3ef6ab99');
   expect(
     snapshot.routes.filter(
       ({ purpose, requestRef }) =>
-        purpose === 'confirm' && requestRef === 'request.recharge',
+        purpose === 'confirm' &&
+        requestRef === '9e14a0e1-fc58-5680-839b-bee1cb5ef3f8',
     ),
   ).toEqual([]);
   expect(
@@ -408,9 +436,11 @@ it('branches after membership activation and refunds only the original payment d
     [firstBill, payment],
     [step(purchase, `${purchase.id}#next-charge`), nextPayment],
   ] as const) {
-    expect(bill.route.contextRef).toBe('context.membership-service');
-    expect(receipt.route.contextRef).toBe('context.auto-renewal');
-    expect(receipt.actingRoleRef).toBe('role.payment-channel');
+    expect(bill.route.contextRef).toBe('4bedbc80-0c2a-5cdd-83ba-79a773c95fbb');
+    expect(receipt.route.contextRef).toBe(
+      '42eeb3c9-671f-57ec-8d84-75873a4801bb',
+    );
+    expect(receipt.actingRoleRef).toBe('acd5f879-abfa-5b3e-a716-fd82f0f42158');
     expect(receipt.assertions['$["recharge_id"]']).toBe(bill.inputs.id);
     const posted = (recharge_id: unknown) =>
       evaluate(
@@ -522,7 +552,7 @@ it('carries actual unloading time through signoff, settlement and invoicing in b
   ] as const) {
     const journey = flow(id);
     expect(step(journey, 'on-time-settlement#matched').actingRoleRef).toBe(
-      'role.matching-service',
+      'aef1158a-db1d-5eee-baea-614152695b54',
     );
     expect(step(journey, `${id}#arrived`).assertions['$["late_days"]']).toBe(
       days,
@@ -563,7 +593,7 @@ it('aggregates distinct outcomes per target and locks the quarter with its own r
   );
   const journey = flow('credit-quarter-and-year');
   const receipts = journey.steps.filter(
-    ({ route }) => route.entityRef === 'confirmation.achievement',
+    ({ route }) => route.entityRef === '9c9ffc88-9178-535c-8a57-455e218ad34b',
   );
   expect(receipts).toHaveLength(1);
   const receipt = receipts[0]!;
@@ -593,10 +623,15 @@ it('aggregates distinct outcomes per target and locks the quarter with its own r
   const confirmedYear = step(journey, `${journey.id}#annual-confirmed`);
   expect(
     document.relationships
-      .filter(({ sourceRef }) => sourceRef === 'confirmation.achievement')
+      .filter(
+        ({ sourceRef }) => sourceRef === '9c9ffc88-9178-535c-8a57-455e218ad34b',
+      )
       .map(({ targetRef }) => targetRef)
       .sort(),
-  ).toEqual(['confirmation.annual-target', 'confirmation.quarterly-target']);
+  ).toEqual([
+    'fed64d3b-b48c-5e9c-8b95-7383e0981360',
+    '60166131-ac92-54a2-a968-47d514c7fdd8',
+  ]);
   const fact = {
     ...receipt.inputs,
     confirmed_at: receipt.asOf,

@@ -162,11 +162,15 @@ describe('loadDesign', () => {
         journeys: [
           {
             id: 'start',
-            roleRef: 'role.a',
+            roleRef: 'cbcec937-9f22-5ca7-a25c-fd75582be777',
             routeId: 'route.a',
             nextPossibleSteps: ['finish'],
           },
-          { id: 'finish', roleRef: 'role.a', routeId: 'route.b' },
+          {
+            id: 'finish',
+            roleRef: 'cbcec937-9f22-5ca7-a25c-fd75582be777',
+            routeId: 'route.b',
+          },
         ],
       }),
     );
@@ -263,7 +267,7 @@ describe('diagnostics', () => {
       code: 'X',
       severity: 'error',
       message: 'broken',
-      targetRef: 'resource.a',
+      targetRef: '1e8f3487-5a7f-52cb-a657-ebec1ce8dc6c',
       location: null,
       relatedRefs: [],
     });
