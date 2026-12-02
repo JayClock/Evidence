@@ -407,7 +407,9 @@ describe('Editor playback', () => {
     );
     expect(screen.queryByRole('region', { name: '违约分支复核' })).toBeNull();
     fireEvent.click(
-      await callout().findByRole('button', { name: '分支 · 仲裁移交' }),
+      await waitFor(() =>
+        callout().getByRole('button', { name: '分支 · 仲裁移交' }),
+      ),
     );
     await waitFor(() =>
       expect(
