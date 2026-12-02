@@ -195,8 +195,25 @@ describe('Editor modeling and patch review', () => {
     expect(screen.getByRole('region', { name: '画布意图栏' })).toBeVisible();
   });
 
-  it('preserves global and selected turns through focus changes, collapse and a visit to the ledger', async () => {
+  it('preserves global and selected turns through focus changes and visits to other surfaces', async () => {
     const api = readyProject();
+    const prompt = api.agent.prompt;
+    api.agent.prompt = (input) => {
+      api.agentMock.emitEvent({
+        type: 'assistant-message',
+        parts: [
+          {
+            type: 'text',
+            text:
+              input.focus?.kind === 'canvas'
+                ? '已核对业务全景'
+                : '供货方负责交付',
+          },
+        ],
+        done: true,
+      });
+      return prompt(input);
+    };
     render(<EditorScreen rootPath="/models/procurement" />);
     await readyCanvas();
     const request = screen.getByRole('button', {
@@ -243,7 +260,22 @@ describe('Editor modeling and patch review', () => {
     fireEvent.click(screen.getByRole('button', { name: '展开对话' }));
     const reopened = screen.getByRole('region', { name: '画布 AI 对话' });
     expect(reopened).toHaveTextContent('核对业务全景');
+    expect(reopened).toHaveTextContent('已核对业务全景');
     expect(reopened).toHaveTextContent('谁应交付？');
+    expect(reopened).toHaveTextContent('供货方负责交付');
+
+    fireEvent.click(screen.getByRole('button', { name: 'Dev Mode' }));
+    fireEvent.keyDown(window, { code: 'KeyD', altKey: true });
+    const delivery = await screen.findByRole('dialog', {
+      name: '交付与导出中枢',
+    });
+    expect(reopened).not.toBeVisible();
+    fireEvent.keyDown(delivery, { key: 'Escape' });
+    await waitFor(() => expect(delivery).not.toBeInTheDocument());
+    fireEvent.click(screen.getByRole('button', { name: '展开对话' }));
+    expect(
+      screen.getByRole('region', { name: '画布 AI 对话' }),
+    ).toHaveTextContent('谁应交付？');
   });
 
   it('hides the input during playback and focuses it when returning to the canvas', async () => {
@@ -402,7 +434,6 @@ describe('Editor modeling and patch review', () => {
     fireEvent.change(prompt, { target: { value: '请补记复核通知' } });
     fireEvent.keyDown(prompt, { key: 'Enter' });
     const dock = await screen.findByRole('region', { name: '画布 AI 对话' });
-    const focusChip = within(dock).getByRole('button', { name: '交付确认' });
     const revert = await screen.findByRole('button', {
       name: '撤销修改',
     });
@@ -410,10 +441,14 @@ describe('Editor modeling and patch review', () => {
     expect(
       screen.getByRole('button', { name: /^复核通知（/ }),
     ).toBeInTheDocument();
-    focusChip.focus();
-    fireEvent.keyDown(focusChip, { key: 'Escape', isComposing: true });
+    fireEvent.click(within(dock).getByRole('button', { name: '收起' }));
+    expect(dock).not.toBeVisible();
+    fireEvent.click(screen.getByRole('button', { name: '展开对话' }));
+    const reopenedChip = within(dock).getByRole('button', { name: '交付确认' });
+    reopenedChip.focus();
+    fireEvent.keyDown(reopenedChip, { key: 'Escape', isComposing: true });
     expect(revert.closest('[data-region="patch-review-bar"]')).not.toBeNull();
-    fireEvent.keyDown(focusChip, { key: 'Backspace', metaKey: true });
+    fireEvent.keyDown(reopenedChip, { key: 'Backspace', metaKey: true });
     expect(dock).toBeInTheDocument();
     expect(screen.queryByLabelText('AI 修改复核')).toBeNull();
     await waitFor(() =>

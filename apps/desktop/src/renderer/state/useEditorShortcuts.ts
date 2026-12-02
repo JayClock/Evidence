@@ -163,6 +163,7 @@ export const useEditorShortcuts = (handlers: ShortcutHandlers): void => {
 
       if (event.key === 'Escape' && dialog === null) {
         // A draft consumes Escape in the composer before it reaches this handler.
+        if (event.repeat) return;
         if (handlers.closeCanvasAi) {
           event.preventDefault();
           handlers.closeCanvasAi();

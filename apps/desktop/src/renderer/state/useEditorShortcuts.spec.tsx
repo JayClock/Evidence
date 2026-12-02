@@ -55,6 +55,7 @@ describe('useEditorShortcuts', () => {
     render(<button type="button">历史焦点</button>);
 
     fireEvent.keyDown(screen.getByRole('button'), { key: 'Escape' });
+    fireEvent.keyDown(window, { key: 'Escape', repeat: true });
 
     expect(closeCanvasAi).toHaveBeenCalledOnce();
     expect(handlers.clearSelection).not.toHaveBeenCalled();

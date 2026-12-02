@@ -182,6 +182,7 @@ const EMPTY_COMPONENTS: ThreadComponents = {};
 
 const ThreadComponentsContext =
   createContext<ThreadComponents>(EMPTY_COMPONENTS);
+const ThreadComposerContext = createContext(true);
 
 // Startup exposes a loading placeholder thread; treat it as a new chat so
 // the composer mounts centered. Loads after startup keep the docked layout.
@@ -227,12 +228,14 @@ export const Thread: FC<ThreadProps> = ({
 
   return (
     <ThreadComponentsContext.Provider value={components}>
-      <ThreadRoot
-        isEmpty={isEmpty}
-        autoFocus={autoFocus}
-        showComposer={showComposer}
-        {...composerLabels}
-      />
+      <ThreadComposerContext.Provider value={showComposer}>
+        <ThreadRoot
+          isEmpty={isEmpty}
+          autoFocus={autoFocus}
+          showComposer={showComposer}
+          {...composerLabels}
+        />
+      </ThreadComposerContext.Provider>
     </ThreadComponentsContext.Provider>
   );
 };
@@ -248,7 +251,10 @@ const ThreadRoot: FC<
 
   return (
     <ThreadPrimitive.Root
-      className="aui-root aui-thread-root bg-background @container flex min-h-0 flex-1 flex-col"
+      className={cn(
+        'aui-root aui-thread-root @container flex min-h-0 flex-1 flex-col',
+        showComposer ? 'bg-background' : 'bg-surface',
+      )}
       style={{
         ['--thread-max-width' as string]: '44rem',
         ['--composer-bg' as string]:
@@ -258,13 +264,14 @@ const ThreadRoot: FC<
       }}
     >
       <ThreadPrimitive.Viewport
-        turnAnchor="top"
+        turnAnchor={showComposer ? 'top' : 'bottom'}
         data-slot="aui_thread-viewport"
         className="relative flex min-h-0 flex-1 flex-col overflow-auto overscroll-contain scroll-smooth"
       >
         <div
           className={cn(
-            'mx-auto flex w-full max-w-(--thread-max-width) flex-1 flex-col px-4 pt-4',
+            'mx-auto flex w-full max-w-(--thread-max-width) flex-1 flex-col px-4',
+            showComposer ? 'pt-4' : 'pt-3',
             isEmpty && 'justify-center',
           )}
         >
@@ -279,7 +286,10 @@ const ThreadRoot: FC<
 
           <div
             data-slot="aui_message-group"
-            className="mb-14 flex flex-col gap-y-6 empty:hidden"
+            className={cn(
+              'flex flex-col empty:hidden',
+              showComposer ? 'mb-14 gap-y-6' : 'mb-3 gap-y-3',
+            )}
           >
             <ThreadPrimitive.Messages>
               {() => <ThreadMessage />}
@@ -288,7 +298,8 @@ const ThreadRoot: FC<
 
           <ThreadPrimitive.ViewportFooter
             className={cn(
-              'aui-thread-viewport-footer bg-background flex flex-col gap-4 overflow-visible pb-4 md:pb-6',
+              'aui-thread-viewport-footer flex flex-col overflow-visible',
+              showComposer && 'bg-background gap-4 pb-4 md:pb-6',
               !isEmpty &&
                 'sticky bottom-0 mt-auto rounded-t-(--composer-radius)',
             )}
@@ -315,11 +326,12 @@ const ThreadRoot: FC<
 const ThreadMessage: FC = () => {
   const { AssistantMessage: AssistantMessageComponent = AssistantMessage } =
     useContext(ThreadComponentsContext);
+  const showComposer = useContext(ThreadComposerContext);
   const role = useAuiState((s) => s.message.role);
   const isEditing = useAuiState((s) => s.message.composer.isEditing);
   const isSpoken = useAuiState((s) => s.message.metadata.modality === 'voice');
 
-  if (isEditing) return <EditComposer />;
+  if (showComposer && isEditing) return <EditComposer />;
   if (isSpoken) return <SpokenMessage />;
   if (role === 'user') return <UserMessage />;
   return <AssistantMessageComponent />;
@@ -730,17 +742,21 @@ const AssistantMessage: FC = () => {
     ToolFallback: ToolFallbackComponent = ToolFallback,
     TaskGroup: TaskGroupComponent,
   } = useContext(ThreadComponentsContext);
+  const showComposer = useContext(ThreadComposerContext);
   const groupBy = TaskGroupComponent ? taskAwareGroupBy : messageGroupBy;
 
   const ACTION_BAR_PT = 'pt-1.5';
   // Keep the action bar inside the contained root's paint box, then cancel its reserved space in flow.
-  const ACTION_BAR_HEIGHT = `min-h-7.5 ${ACTION_BAR_PT}`;
+  const ACTION_BAR_HEIGHT = `${showComposer ? 'min-h-7.5' : 'min-h-6'} ${ACTION_BAR_PT}`;
 
   return (
     <MessagePrimitive.Root
       data-slot="aui_assistant-message-root"
       data-role="assistant"
-      className="fade-in slide-in-from-bottom-1 animate-in relative -mb-7.5 pb-7.5 duration-150 [contain-intrinsic-size:auto_200px] [content-visibility:auto]"
+      className={cn(
+        'fade-in slide-in-from-bottom-1 animate-in relative duration-150 [contain-intrinsic-size:auto_200px] [content-visibility:auto]',
+        showComposer ? '-mb-7.5 pb-7.5' : '-mb-6 pb-6',
+      )}
     >
       <div
         data-slot="aui_assistant-message-content"
@@ -817,7 +833,7 @@ const AssistantMessage: FC = () => {
         data-slot="aui_assistant-message-footer"
         className={cn('ms-2 flex items-center', ACTION_BAR_HEIGHT)}
       >
-        <BranchPicker />
+        {showComposer && <BranchPicker />}
         <AssistantActionBar />
       </div>
     </MessagePrimitive.Root>
@@ -825,6 +841,7 @@ const AssistantMessage: FC = () => {
 };
 
 const AssistantActionBar: FC = () => {
+  const showComposer = useContext(ThreadComposerContext);
   return (
     <ActionBarPrimitive.Root
       hideWhenRunning
@@ -859,11 +876,13 @@ const AssistantActionBar: FC = () => {
           </TooltipIconButton>
         </ActionBarPrimitive.FeedbackNegative>
       </AuiIf>
-      <ActionBarPrimitive.Reload asChild>
-        <TooltipIconButton tooltip="Refresh">
-          <RefreshCwIcon />
-        </TooltipIconButton>
-      </ActionBarPrimitive.Reload>
+      {showComposer && (
+        <ActionBarPrimitive.Reload asChild>
+          <TooltipIconButton tooltip="Refresh">
+            <RefreshCwIcon />
+          </TooltipIconButton>
+        </ActionBarPrimitive.Reload>
+      )}
       <ActionBarMorePrimitive.Root>
         <ActionBarMorePrimitive.Trigger asChild>
           <TooltipIconButton
@@ -923,7 +942,9 @@ const UserImagePart: ImageMessagePartComponent = (part) => (
 
 const UserMessage: FC = () => {
   const { renderUserMessageHeader } = useContext(ThreadComponentsContext);
+  const showComposer = useContext(ThreadComposerContext);
   const messageId = useAuiState((s) => s.message.id);
+  const header = renderUserMessageHeader?.(messageId);
   return (
     <MessagePrimitive.Root
       data-slot="aui_user-message-root"
@@ -932,22 +953,33 @@ const UserMessage: FC = () => {
     >
       <UserMessageAttachments />
 
-      {renderUserMessageHeader?.(messageId)}
       <div className="aui-user-message-content-wrapper relative col-start-2 min-w-0">
+        {header && (
+          <div
+            data-slot="aui_user-message-header"
+            className="mb-1 flex justify-end"
+          >
+            {header}
+          </div>
+        )}
         <div className="aui-user-message-content peer bg-muted text-foreground rounded-(--composer-radius) px-4 py-2 wrap-break-word empty:hidden">
           <MessagePrimitive.Parts
             components={{ File: UserFilePart, Image: UserImagePart }}
           />
         </div>
-        <div className="aui-user-action-bar-wrapper absolute start-0 top-1/2 -translate-x-full -translate-y-1/2 pe-2 peer-empty:hidden rtl:translate-x-full">
-          <UserActionBar />
-        </div>
+        {showComposer && (
+          <div className="aui-user-action-bar-wrapper absolute start-0 top-1/2 -translate-x-full -translate-y-1/2 pe-2 peer-empty:hidden rtl:translate-x-full">
+            <UserActionBar />
+          </div>
+        )}
       </div>
 
-      <BranchPicker
-        data-slot="aui_user-branch-picker"
-        className="col-span-full col-start-1 -me-1 justify-end"
-      />
+      {showComposer && (
+        <BranchPicker
+          data-slot="aui_user-branch-picker"
+          className="col-span-full col-start-1 -me-1 justify-end"
+        />
+      )}
     </MessagePrimitive.Root>
   );
 };

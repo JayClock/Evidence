@@ -65,7 +65,7 @@ export const EvidenceAgentThread = ({
           type="button"
           className={cn(
             badgeVariants({ variant }),
-            'max-w-full cursor-pointer justify-self-end hover:underline focus-visible:outline-ring',
+            'max-w-full cursor-pointer hover:underline focus-visible:outline-ring',
           )}
           onClick={() => onSelectFocus(focus)}
         >
@@ -73,7 +73,7 @@ export const EvidenceAgentThread = ({
           <ArrowUpRight className="size-3 shrink-0" aria-hidden />
         </button>
       ) : (
-        <Badge variant={variant} className="max-w-full justify-self-end">
+        <Badge variant={variant} className="max-w-full">
           <span className="truncate">{caption}</span>
         </Badge>
       );
@@ -92,7 +92,7 @@ export const EvidenceAgentThread = ({
   return (
     <ExternalThreadProvider adapter={adapter}>
       <div
-        className="flex min-h-0 flex-1 flex-col text-sm [&_.aui-thread-root]:bg-surface [&_.aui-user-message-content]:bg-accent [&_.aui-user-message-content]:px-3"
+        className="flex min-h-0 flex-1 flex-col text-sm [&_.aui-user-message-content]:bg-accent [&_.aui-user-message-content]:px-3"
         data-evidence-agent-thread=""
       >
         {!aiConfigured && (

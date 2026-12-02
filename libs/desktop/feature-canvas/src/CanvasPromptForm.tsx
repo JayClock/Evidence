@@ -87,10 +87,10 @@ export function CanvasPromptForm({
           onKeyDown={onKeyDown}
           onChange={(event) => setDraft(event.target.value)}
           className={cn(
-            'min-w-0 flex-1 rounded-md px-2 py-1.5 text-xs focus-visible:outline-primary',
+            'min-w-0 flex-1 resize-none rounded-md px-2 py-1.5 text-xs focus-visible:outline-primary',
             multiline
-              ? 'resize-y border border-border bg-background'
-              : 'resize-none bg-transparent',
+              ? 'min-h-19 border border-border bg-background'
+              : 'bg-transparent',
           )}
         />
       </div>

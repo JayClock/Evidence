@@ -36,6 +36,8 @@ describe('EvidenceAgentThread', () => {
     );
     expect(screen.getByText('已核对付款期限')).toBeVisible();
     expect(screen.queryByRole('textbox')).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Edit' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Refresh' })).toBeNull();
     expect(screen.queryByRole('button', { name: '全局画布' })).toBeNull();
     expect(
       screen.getByText('全局画布').closest('[data-role="user"]'),
@@ -44,6 +46,8 @@ describe('EvidenceAgentThread', () => {
     expect(chip.closest('[data-role="user"]')).toHaveTextContent(
       '缺少哪些前置条件？',
     );
+    const header = chip.closest('[data-slot="aui_user-message-header"]');
+    expect(header?.nextElementSibling).toHaveTextContent('缺少哪些前置条件？');
     fireEvent.click(chip);
     expect(onSelectFocus).toHaveBeenCalledExactlyOnceWith(health);
   });

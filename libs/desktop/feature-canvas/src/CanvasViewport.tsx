@@ -169,10 +169,11 @@ interface CanvasViewportProps extends Omit<SelectionActionsProps, 'devMode'> {
   onClearSelection: () => void;
 }
 
-export type CanvasFocusRequest = { token: number; aboveAiDock?: boolean } & (
-  | { nodeId: string }
-  | { nodeIds: readonly string[] }
-);
+export type CanvasFocusRequest = {
+  token: number;
+  /** Centre within the unobscured canvas when the dock is open. */
+  aboveAiDock?: boolean;
+} & ({ nodeId: string } | { nodeIds: readonly string[] });
 
 export interface CanvasAiControls {
   open: boolean;
@@ -374,12 +375,29 @@ const CanvasSurface = ({
   const canvasRef = useRef<HTMLDivElement>(null);
   const dockRef = useRef<HTMLElement>(null);
   const focusDockOnOpen = useRef(false);
+  const toggleThread =
+    aiSession &&
+    (() => {
+      if (threadOpen) aiSession.onClose();
+      else {
+        focusDockOnOpen.current = true;
+        aiSession.onOpen();
+      }
+    });
   useEffect(() => {
     if (threadOpen && focusDockOnOpen.current) {
       focusDockOnOpen.current = false;
       dockRef.current?.focus();
     }
   }, [threadOpen]);
+  const getVisibleHeight = useCallback(() => {
+    const canvas = canvasRef.current;
+    const dock = dockRef.current;
+    if (!threadOpen || !canvas || !dock) return viewportHeight;
+    const dockTop =
+      dock.getBoundingClientRect().top - canvas.getBoundingClientRect().top;
+    return dockTop > 0 ? Math.min(dockTop, viewportHeight) : viewportHeight;
+  }, [threadOpen, viewportHeight]);
   const foldTrigger = useRef<string | null>(null);
   const collapsedContexts = useMemo(
     () =>
@@ -866,14 +884,9 @@ const CanvasSurface = ({
       return;
     }
 
-    const canvas = canvasRef.current;
-    const dock = dockRef.current;
-    const dockTop =
-      focusRequest.aboveAiDock && threadOpen && canvas && dock
-        ? dock.getBoundingClientRect().top - canvas.getBoundingClientRect().top
-        : 0;
-    const visibleHeight =
-      dockTop > 0 ? Math.min(dockTop, viewportHeight) : viewportHeight;
+    const visibleHeight = focusRequest.aboveAiDock
+      ? getVisibleHeight()
+      : viewportHeight;
     const duration = reducedMotion() ? 0 : 250;
 
     if ('nodeIds' in focusRequest) {
@@ -926,7 +939,7 @@ const CanvasSurface = ({
     setCenter,
     setViewport,
     getZoom,
-    threadOpen,
+    getVisibleHeight,
     viewportHeight,
     viewportWidth,
     viewportInitialized,
@@ -936,27 +949,30 @@ const CanvasSurface = ({
   useEffect(() => {
     if (!frameRequest?.length || !viewportInitialized || !viewportSized) return;
     const boxes = frameRequest.map((id) => layout.nodeById.get(id)?.worldBox);
-    if (boxes.some((box) => box === undefined)) return;
-    const nodes = boxes.filter((box) => box !== undefined);
-    const x = Math.min(...nodes.map((box) => box.x));
-    const y = Math.min(...nodes.map((box) => box.y));
-    void fitBounds(
-      {
-        x,
-        y,
-        width: Math.max(...nodes.map((box) => box.x + box.width)) - x,
-        height: Math.max(...nodes.map((box) => box.y + box.height)) - y,
-      },
-      { padding: 0.22, duration: reducedMotion() ? 0 : 250 },
+    if (!boxes.every((box) => box !== undefined)) return;
+    const bounds = boundsOfRects(boxes);
+    if (bounds === null) return;
+    void setViewport(
+      getViewportForBounds(
+        bounds,
+        viewportWidth,
+        getVisibleHeight(),
+        MIN_ZOOM,
+        MAX_ZOOM,
+        0.22,
+      ),
+      { duration: reducedMotion() ? 0 : 250 },
     );
     onFrameComplete?.();
   }, [
-    fitBounds,
     frameRequest,
+    getVisibleHeight,
     layout,
     onFrameComplete,
+    setViewport,
     viewportInitialized,
     viewportSized,
+    viewportWidth,
   ]);
 
   const interaction = useMemo<CanvasInteraction>(
@@ -1250,6 +1266,21 @@ const CanvasSurface = ({
               {threadOpen && aiSession.content}
             </section>
           )}
+          {overlay !== null && !threadOpen && aiSession?.hasMessages && (
+            <Button
+              type="button"
+              variant="outline"
+              size="xs"
+              className="pointer-events-auto self-end bg-surface shadow-hud"
+              aria-controls={aiPanelId}
+              aria-expanded={false}
+              data-canvas-control=""
+              data-evidence-capture-hide=""
+              onClick={toggleThread}
+            >
+              展开对话
+            </Button>
+          )}
           <div hidden={overlay !== null} className="shrink-0">
             <CanvasIntentBar
               composer={composer}
@@ -1263,16 +1294,7 @@ const CanvasSurface = ({
               threadOpen={threadOpen}
               hasMessages={aiSession?.hasMessages}
               panelId={aiPanelId}
-              onToggleThread={
-                aiSession &&
-                (() => {
-                  if (threadOpen) aiSession.onClose();
-                  else {
-                    focusDockOnOpen.current = true;
-                    aiSession.onOpen();
-                  }
-                })
-              }
+              onToggleThread={toggleThread}
             />
           </div>
         </div>
