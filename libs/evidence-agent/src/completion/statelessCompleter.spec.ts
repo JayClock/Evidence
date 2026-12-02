@@ -1,6 +1,6 @@
 import type { ModelRuntime } from '@earendil-works/pi-coding-agent';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import type { EvidenceModelOptions } from '../session/evidenceAgentSession.js';
+import type { EvidenceModelOptions } from './modelOptions.js';
 import { createStatelessCompleter } from './statelessCompleter.js';
 
 const sdk = vi.hoisted(() => ({
@@ -8,9 +8,8 @@ const sdk = vi.hoisted(() => ({
   createSettings: vi.fn(),
 }));
 vi.mock('@earendil-works/pi-coding-agent', () => ({
-  getAgentDir: () => '/pi/agent',
   ModelRuntime: { create: sdk.createRuntime },
-  SettingsManager: { create: sdk.createSettings },
+  SettingsManager: { create: sdk.createSettings, inMemory: sdk.createSettings },
 }));
 
 const model = { provider: 'deepseek', id: 'private-model' } as Parameters<
@@ -122,18 +121,20 @@ describe('stateless completion', () => {
     });
   });
 
-  it('lazily resolves the CLI model from global Pi settings, without project discovery', async () => {
-    const completer = createStatelessCompleter();
+  it('lazily resolves the CLI model from an explicit isolated directory', async () => {
+    const completer = createStatelessCompleter({
+      agentDir: '/evidence/pi-agent',
+    });
     expect(sdk.createRuntime).not.toHaveBeenCalled();
     await completer.complete(request);
     expect(sdk.createSettings).toHaveBeenCalledWith(
       process.cwd(),
-      '/pi/agent',
+      '/evidence/pi-agent',
       { projectTrusted: false },
     );
     expect(sdk.createRuntime).toHaveBeenCalledWith({
-      authPath: '/pi/agent/auth.json',
-      modelsPath: '/pi/agent/models.json',
+      credentials: expect.anything(),
+      modelsPath: '/evidence/pi-agent/models.json',
       allowModelNetwork: false,
     });
     expect(completeSimple).toHaveBeenCalledWith(model, expect.anything(), {

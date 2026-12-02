@@ -3,20 +3,13 @@ import type {
   AgentSession,
   AgentSessionRuntime,
   InlineExtension,
-  ModelRuntime,
-  SettingsManager,
   ToolDefinition,
 } from '@earendil-works/pi-coding-agent';
 
 import { EVIDENCE_INSTRUCTIONS } from '../prompts/index.js';
 import { type AgentStreamEvent, projectSessionEvent } from './streamEvents.js';
 
-export interface EvidenceModelOptions {
-  agentDir?: string;
-  modelRuntime?: ModelRuntime;
-  model?: Parameters<ModelRuntime['completeSimple']>[0];
-  thinkingLevel?: Parameters<SettingsManager['setDefaultThinkingLevel']>[0];
-}
+import type { EvidenceModelOptions } from '../completion/modelOptions.js';
 
 export interface EvidenceAgentSessionOptions extends EvidenceModelOptions {
   projectRoot: string;

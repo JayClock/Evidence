@@ -1,0 +1,402 @@
+import { randomUUID } from 'node:crypto';
+import { lstat } from 'node:fs/promises';
+import path from 'node:path';
+import {
+  agent,
+  PROTOCOL_VERSION,
+  RequestError,
+  type AgentContext,
+  type ContentBlock,
+  type LoadSessionRequest,
+  type NewSessionRequest,
+  type SessionUpdate,
+  type StopReason,
+  type SystemPrompt,
+} from '@agentclientprotocol/sdk';
+import type {
+  AgentSessionEvent,
+  AgentSessionRuntime,
+} from '@earendil-works/pi-coding-agent';
+import type { EvidenceModelOptions } from '../completion/modelOptions.js';
+import { EVIDENCE_SYSTEM_PROMPT } from '../prompts/index.js';
+import { connectMcpTools } from './mcpToPiTools.js';
+
+type Publish = (update: SessionUpdate) => Promise<void>;
+type ModelOptions = Required<
+  Pick<EvidenceModelOptions, 'agentDir' | 'modelRuntime'>
+> &
+  EvidenceModelOptions;
+
+const systemPromptFor = (prompt?: SystemPrompt | null): string => {
+  if (!prompt) return EVIDENCE_SYSTEM_PROMPT;
+  if (
+    !['override', 'append'].includes(prompt.mode) ||
+    !prompt.content.length ||
+    prompt.content.some((block) => block.type !== 'text')
+  ) {
+    throw new RequestError(-32602, 'Unsupported system prompt.');
+  }
+  const blocks = prompt.content.flatMap((block) =>
+    block.type === 'text' ? [block.text] : [],
+  );
+  if (prompt.mode === 'append') blocks.unshift(EVIDENCE_SYSTEM_PROMPT);
+  return blocks.join('\n\n');
+};
+
+const chunk = (
+  sessionUpdate:
+    | 'user_message_chunk'
+    | 'agent_message_chunk'
+    | 'agent_thought_chunk',
+  text: string,
+  messageId: string,
+): SessionUpdate => ({
+  sessionUpdate,
+  content: { type: 'text', text },
+  messageId,
+});
+
+type Session = {
+  runtime: AgentSessionRuntime;
+  closeTools: () => Promise<void>;
+  turn?: { cancelled: boolean; done?: Promise<unknown> };
+};
+
+/** Expose Pi's session runtime and MCP tools through the stable ACP v1 bindings. */
+export const createPiAcpHarnessAgent = ({
+  getModelOptions,
+  sessionDirectory,
+}: {
+  getModelOptions: () => Promise<ModelOptions>;
+  sessionDirectory: string;
+}) => {
+  const sessions = new Map<string, Session>();
+  let closing = false;
+  const cancel = async (entry: Session) => {
+    if (!entry.turn) return;
+    entry.turn.cancelled = true;
+    await entry.runtime.session.abort();
+  };
+  const closeSession = async (entry: Session) => {
+    try {
+      await cancel(entry);
+      await entry.turn?.done?.catch(() => undefined);
+      await entry.runtime.dispose();
+    } finally {
+      await entry.closeTools();
+    }
+  };
+  const close = async () => {
+    closing = true;
+    const pending = [...sessions.values()];
+    sessions.clear();
+    await Promise.allSettled(pending.map(closeSession));
+  };
+
+  const open = async (
+    request: NewSessionRequest | LoadSessionRequest,
+    client: AgentContext,
+    signal: AbortSignal,
+  ) => {
+    const { cwd } = request;
+    if (!path.isAbsolute(cwd))
+      throw new RequestError(-32602, 'cwd must be absolute.');
+    const systemPrompt = systemPromptFor(request.systemPrompt);
+    const { agentDir, modelRuntime, model, thinkingLevel } =
+      await getModelOptions();
+    const sdk = await import('@earendil-works/pi-coding-agent');
+    let sessionManager;
+    if ('sessionId' in request) {
+      const entries = await sdk.SessionManager.list(
+        cwd,
+        sessionDirectory,
+        undefined,
+        signal,
+      );
+      const entry = entries.find(
+        ({ id, cwd: savedCwd }) => id === request.sessionId && savedCwd === cwd,
+      );
+      if (!entry || !(await lstat(entry.path).catch(() => undefined))?.isFile())
+        throw new RequestError(-32002, 'Session not found in this workspace.');
+      if (sessions.has(entry.id))
+        throw new RequestError(-32602, 'Session already loaded.');
+      sessionManager = sdk.SessionManager.open(
+        entry.path,
+        sessionDirectory,
+        cwd,
+      );
+    } else {
+      sessionManager = sdk.SessionManager.create(cwd, sessionDirectory);
+    }
+    const sessionId = sessionManager.getSessionId();
+    const mcp = await connectMcpTools({
+      servers: request.mcpServers,
+      cwd,
+      client,
+      sessionId,
+      signal,
+    });
+    let runtime: AgentSessionRuntime | undefined;
+    try {
+      runtime = await sdk.createAgentSessionRuntime(
+        async ({ sessionManager }) => {
+          const services = await sdk.createAgentSessionServices({
+            cwd,
+            agentDir,
+            modelRuntime,
+            settingsManager: sdk.SettingsManager.inMemory(),
+            resourceLoaderOptions: {
+              noSkills: true,
+              noExtensions: true,
+              noPromptTemplates: true,
+              noThemes: true,
+              noContextFiles: true,
+              systemPromptOverride: () => systemPrompt,
+              appendSystemPromptOverride: () => [],
+            },
+          });
+          return {
+            ...(await sdk.createAgentSessionFromServices({
+              services,
+              sessionManager,
+              model,
+              thinkingLevel,
+              noTools: 'builtin',
+              customTools: mcp.tools,
+              // Only the client-supplied MCP tools may be selected, including on resume.
+              tools: mcp.tools.map(({ name }) => name),
+            })),
+            services,
+            diagnostics: services.diagnostics,
+          };
+        },
+        { cwd, agentDir, sessionManager },
+      );
+      await runtime.session.bindExtensions({});
+      signal.throwIfAborted();
+      if (closing || sessions.has(sessionId))
+        throw new Error('ACP 会话已关闭或已被加载。');
+      const entry: Session = { runtime, closeTools: mcp.close };
+      sessions.set(sessionId, entry);
+      if ('sessionId' in request) {
+        try {
+          await replay(
+            entry,
+            (update) => client.notify('session/update', { sessionId, update }),
+            signal,
+          );
+        } catch (error) {
+          sessions.delete(sessionId);
+          throw error;
+        }
+      }
+      return { sessionId };
+    } catch (error) {
+      (await runtime?.dispose().finally(mcp.close)) ?? (await mcp.close());
+      throw error;
+    }
+  };
+
+  const app = agent({ name: 'Evidence built-in Pi' })
+    .onRequest('initialize', () => ({
+      protocolVersion: PROTOCOL_VERSION,
+      agentInfo: {
+        name: 'evidence-pi',
+        title: 'Evidence · Pi',
+        version: '0.0.1',
+      },
+      agentCapabilities: {
+        loadSession: true,
+        mcpCapabilities: { http: false, sse: false },
+        sessionCapabilities: {
+          close: {},
+          systemPrompt: { mode: { override: {} } },
+        },
+      },
+    }))
+    .onRequest('session/new', ({ params, client, signal }) =>
+      open(params, client, signal),
+    )
+    .onRequest('session/load', async ({ params, client, signal }) => {
+      await open(params, client, signal);
+    })
+    .onRequest('session/close', async ({ params }) => {
+      const entry = sessions.get(params.sessionId);
+      if (entry) {
+        sessions.delete(params.sessionId);
+        await closeSession(entry);
+      }
+    })
+    .onNotification('session/cancel', async ({ params }) => {
+      const entry = sessions.get(params.sessionId);
+      if (entry) await cancel(entry);
+    })
+    .onRequest('session/prompt', async ({ params, client, signal }) => {
+      const { sessionId, prompt } = params;
+      const entry = sessions.get(sessionId);
+      if (!entry) throw new RequestError(-32002, 'Session not found.');
+      if (entry.turn)
+        throw new RequestError(-32602, 'A turn is already running.');
+      const text = prompt.map(promptText).join('\n');
+      if (!text.trim()) throw new RequestError(-32602, 'The prompt is empty.');
+      const { session } = entry.runtime;
+      const turn: NonNullable<Session['turn']> = { cancelled: false };
+      entry.turn = turn;
+      const cancelTurn = () => {
+        void cancel(entry).catch(() => undefined);
+      };
+      signal.addEventListener('abort', cancelTurn, { once: true });
+      let publishQueue = Promise.resolve();
+      const unsubscribe = session.subscribe(
+        projectPiUpdates((update) => {
+          publishQueue = publishQueue.then(() =>
+            client.notify('session/update', { sessionId, update }),
+          );
+          void publishQueue.catch(cancelTurn);
+        }),
+      );
+      try {
+        signal.throwIfAborted();
+        turn.done = session.prompt(text, { expandPromptTemplates: false });
+        await turn.done;
+        await publishQueue;
+        if (turn.cancelled) return { stopReason: 'cancelled' };
+        const last = [...session.messages]
+          .reverse()
+          .find((message) => message.role === 'assistant');
+        if (last?.stopReason === 'error')
+          throw new Error('模型请求失败，请检查模型连接。');
+        const stopReason: StopReason =
+          last?.stopReason === 'length'
+            ? 'max_tokens'
+            : last?.stopReason === 'aborted'
+              ? 'cancelled'
+              : 'end_turn';
+        return { stopReason };
+      } catch (error) {
+        if (turn.cancelled) return { stopReason: 'cancelled' };
+        if (error instanceof RequestError) throw error;
+        throw new RequestError(-32603, '模型请求失败，请检查模型连接。');
+      } finally {
+        unsubscribe();
+        signal.removeEventListener('abort', cancelTurn);
+        entry.turn = undefined;
+      }
+    });
+  return { app, close };
+};
+
+function promptText(block: ContentBlock): string {
+  if (block.type === 'text') return block.text;
+  if (block.type === 'resource_link')
+    return `${block.title ?? block.name}: ${block.uri}`;
+  throw new RequestError(-32602, 'Unsupported prompt content.');
+}
+
+function projectPiUpdates(publish: (update: SessionUpdate) => void) {
+  let messageId = randomUUID();
+  const tools = new Set<string>();
+  return (event: AgentSessionEvent) => {
+    switch (event.type) {
+      case 'message_start':
+        if (event.message.role === 'assistant') messageId = randomUUID();
+        break;
+      case 'message_update': {
+        const delta = event.assistantMessageEvent;
+        if (delta.type === 'text_delta')
+          publish(chunk('agent_message_chunk', delta.delta, messageId));
+        if (delta.type === 'thinking_delta') {
+          const thought = delta.partial.content[delta.contentIndex];
+          if (thought?.type === 'thinking' && !thought.redacted)
+            publish(chunk('agent_thought_chunk', delta.delta, messageId));
+        }
+        break;
+      }
+      case 'tool_execution_start':
+        tools.add(event.toolCallId);
+        publish({
+          sessionUpdate: 'tool_call',
+          toolCallId: event.toolCallId,
+          name: event.toolName,
+          title: event.toolName,
+          status: 'in_progress',
+          rawInput: event.args,
+        });
+        break;
+      case 'tool_execution_update':
+        if (tools.has(event.toolCallId))
+          publish({
+            sessionUpdate: 'tool_call_update',
+            toolCallId: event.toolCallId,
+            rawOutput: safeToolOutput(event.partialResult),
+          });
+        break;
+      case 'tool_execution_end':
+        publish({
+          sessionUpdate: 'tool_call_update',
+          toolCallId: event.toolCallId,
+          name: event.toolName,
+          status:
+            event.isError || event.result?.isError === true
+              ? 'failed'
+              : 'completed',
+          rawOutput: safeToolOutput(event.result),
+        });
+        break;
+    }
+  };
+}
+
+const safeToolOutput = (
+  result: { content?: { type: string; text?: string }[] } | undefined,
+) =>
+  result?.content
+    ?.flatMap((item) =>
+      item.type === 'text' && item.text !== undefined ? [item.text] : [],
+    )
+    .join('\n');
+
+async function replay(
+  { runtime }: Session,
+  publish: Publish,
+  signal: AbortSignal,
+) {
+  for (const entry of runtime.session.sessionManager.getBranch()) {
+    signal.throwIfAborted();
+    if (entry.type !== 'message') continue;
+    const { message, id } = entry;
+    if (message.role === 'user') {
+      const text =
+        typeof message.content === 'string'
+          ? message.content
+          : message.content
+              .flatMap((part) => (part.type === 'text' ? [part.text] : []))
+              .join('\n');
+      if (text) await publish(chunk('user_message_chunk', text, id));
+    } else if (message.role === 'assistant') {
+      for (const part of message.content) {
+        if (part.type === 'text')
+          await publish(chunk('agent_message_chunk', part.text, id));
+        if (part.type === 'thinking' && !part.redacted)
+          await publish(chunk('agent_thought_chunk', part.thinking, id));
+        if (part.type === 'toolCall')
+          await publish({
+            sessionUpdate: 'tool_call',
+            toolCallId: part.id,
+            title: part.name,
+            name: part.name,
+            rawInput: part.arguments,
+            status: 'pending',
+          });
+      }
+    } else if (message.role === 'toolResult') {
+      await publish({
+        sessionUpdate: 'tool_call_update',
+        toolCallId: message.toolCallId,
+        name: message.toolName,
+        status: message.isError ? 'failed' : 'completed',
+        rawOutput: safeToolOutput(message),
+      });
+    }
+  }
+}

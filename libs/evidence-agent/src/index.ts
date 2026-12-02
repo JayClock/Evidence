@@ -1,4 +1,8 @@
 export {
+  PI_AGENT_DIR_ENV,
+  type EvidenceModelOptions,
+} from './completion/modelOptions.js';
+export {
   abortable,
   createStatelessCompleter,
   type StatelessCompleter,
@@ -61,7 +65,6 @@ export {
   openEvidenceSessionRuntime,
   type EvidenceAgentSession,
   type EvidenceAgentSessionOptions,
-  type EvidenceModelOptions,
 } from './session/evidenceAgentSession.js';
 
 export {
@@ -83,3 +86,25 @@ export {
 
 // Compatibility for Node callers that consume the agent and its sensors together.
 export * from '@evidence-poc/evidence-agent-sensors';
+
+export {
+  createAcpAgentSession,
+  testAcpHandshake,
+  type AcpAgentSession,
+  type AcpAgentSessionOptions,
+  type AcpLaunchSpec,
+} from './client/acpAgentSession.js';
+export { createAcpEventProjector } from './client/streamEvents.js';
+export {
+  runBuiltinPiAcpStdio,
+  type BuiltinPiLaunchConfig,
+} from './harness/stdioEntry.js';
+export {
+  AI_HARNESS_CONFIG_ENV,
+  createIsolatedPiModelRuntime,
+} from './completion/modelOptions.js';
+export type {
+  McpServerStdio as AcpMcpServer,
+  RequestPermissionRequest as AcpPermissionRequest,
+  RequestPermissionResponse as AcpPermissionResponse,
+} from '@agentclientprotocol/sdk';

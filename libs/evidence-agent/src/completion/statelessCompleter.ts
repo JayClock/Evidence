@@ -1,5 +1,8 @@
-import path from 'node:path';
-import type { EvidenceModelOptions } from '../session/evidenceAgentSession.js';
+import {
+  createIsolatedPiModelRuntime,
+  PI_AGENT_DIR_ENV,
+  type EvidenceModelOptions,
+} from './modelOptions.js';
 
 export interface StatelessCompletionRequest {
   readonly systemPrompt: string;
@@ -28,22 +31,13 @@ const resolveModel = async (options: StatelessCompleterOptions) => {
   const { modelRuntime, model, thinkingLevel } = modelOptions;
   if (modelRuntime && model) return { modelRuntime, model, thinkingLevel };
 
-  // Standalone callers (including the CLI) use Pi's global selection and
-  // credentials, but never load working-copy instructions or extensions.
-  const { getAgentDir, ModelRuntime, SettingsManager } = await import(
-    '@earendil-works/pi-coding-agent'
-  );
-  const agentDir = modelOptions.agentDir ?? getAgentDir();
-  const settings = SettingsManager.create(process.cwd(), agentDir, {
-    projectTrusted: false,
-  });
+  const { SettingsManager } = await import('@earendil-works/pi-coding-agent');
+  const agentDir = modelOptions.agentDir ?? process.env[PI_AGENT_DIR_ENV];
+  const settings = agentDir
+    ? SettingsManager.create(process.cwd(), agentDir, { projectTrusted: false })
+    : SettingsManager.inMemory();
   const runtime =
-    modelRuntime ??
-    (await ModelRuntime.create({
-      authPath: path.join(agentDir, 'auth.json'),
-      modelsPath: path.join(agentDir, 'models.json'),
-      allowModelNetwork: false,
-    }));
+    modelRuntime ?? (await createIsolatedPiModelRuntime(agentDir));
   const provider = settings.getDefaultProvider();
   const id = settings.getDefaultModel();
   const available = model ? [] : await runtime.getAvailable();

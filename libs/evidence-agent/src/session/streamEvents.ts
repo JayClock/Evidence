@@ -1,31 +1,9 @@
 import type { AgentSessionEvent } from '@earendil-works/pi-coding-agent';
-
-type AssistantPart =
-  | { type: 'text' | 'reasoning'; text: string }
-  | { type: 'tool-call'; toolCallId: string; toolName: string; input: unknown };
-
-/** Browser-safe snapshots without provider metadata or redacted reasoning. */
-export type AgentStreamEvent =
-  | {
-      type: 'assistant-message';
-      parts: readonly AssistantPart[];
-      done: boolean;
-    }
-  | {
-      type: 'tool-call-started';
-      toolCallId: string;
-      toolName: string;
-      input: unknown;
-    }
-  | {
-      type: 'tool-call-completed';
-      toolCallId: string;
-      toolName: string;
-      output: unknown;
-      isError: boolean;
-    }
-  | { type: 'agent-settled'; aborted: boolean }
-  | { type: 'agent-error'; message: string };
+import type {
+  AgentStreamEvent,
+  AssistantPart,
+} from '../client/streamEvents.js';
+export type { AgentStreamEvent } from '../client/streamEvents.js';
 
 /** Project Pi's snapshots rather than rebuilding text from deltas in the UI. */
 export const projectSessionEvent = (

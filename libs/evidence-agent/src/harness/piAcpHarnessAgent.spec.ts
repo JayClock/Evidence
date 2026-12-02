@@ -1,0 +1,225 @@
+import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
+import { createServer } from 'node:http';
+import type { AddressInfo } from 'node:net';
+import { tmpdir } from 'node:os';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import {
+  client,
+  type SessionUpdate,
+  type NewSessionRequest,
+} from '@agentclientprotocol/sdk';
+import { expect, it, vi } from 'vitest';
+import { createIsolatedPiModelRuntime } from '../completion/modelOptions.js';
+import { createPiAcpHarnessAgent } from './piAcpHarnessAgent.js';
+
+it('negotiates, runs gated MCP tools with Pi, cancels and replays the transcript', async () => {
+  const directory = await mkdtemp(path.join(tmpdir(), 'evidence-acp-'));
+  const log = path.join(directory, 'calls');
+  const requested = vi.fn();
+  let readyToCancel = () => undefined as void;
+  const waiting = new Promise<void>((resolve) => {
+    readyToCancel = resolve;
+  });
+  let call = 0;
+  const provider = createServer(async (req, res) => {
+    let body = '';
+    for await (const chunk of req) body += chunk.toString();
+    requested(JSON.parse(body));
+    const round = ++call;
+    if (round === 5) {
+      readyToCancel();
+      return;
+    }
+    const event = (delta: object, finish_reason: string | null) =>
+      `data: ${JSON.stringify({ id: 'completion', model: 'local', choices: [{ index: 0, delta, finish_reason }] })}\n\n`;
+    res.writeHead(200, { 'Content-Type': 'text/event-stream' });
+    res.write(
+      event({ role: 'assistant', reasoning_content: 'Check canvas. ' }, null),
+    );
+    if (round % 2 === 1) {
+      res.write(
+        event(
+          {
+            tool_calls: [
+              {
+                index: 0,
+                id: `call_${round}`,
+                type: 'function',
+                function: { name: 'update_canvas', arguments: '{}' },
+              },
+            ],
+          },
+          null,
+        ),
+      );
+    } else res.write(event({ content: 'Finished.' }, null));
+    res.end(
+      event({}, round % 2 === 1 ? 'tool_calls' : 'stop') + 'data: [DONE]\n\n',
+    );
+  });
+  await new Promise<void>((resolve) =>
+    provider.listen(0, '127.0.0.1', resolve),
+  );
+  const { port } = provider.address() as AddressInfo;
+  await writeFile(
+    path.join(directory, 'models.json'),
+    JSON.stringify({
+      providers: {
+        fixture: {
+          api: 'openai-completions',
+          baseUrl: `http://127.0.0.1:${port}/v1`,
+          models: [{ id: 'local', reasoning: true }],
+        },
+      },
+    }),
+  );
+  const modelRuntime = await createIsolatedPiModelRuntime(directory, {
+    fixture: 'fixture-key',
+  });
+  const harness = createPiAcpHarnessAgent({
+    sessionDirectory: path.join(directory, 'sessions'),
+    getModelOptions: async () => ({
+      agentDir: directory,
+      modelRuntime,
+      model: modelRuntime.getModel('fixture', 'local'),
+    }),
+  });
+  const updates: SessionUpdate[] = [];
+  const approval = vi
+    .fn()
+    .mockReturnValueOnce('reject_once')
+    .mockReturnValueOnce('allow_once');
+  const connection = client()
+    .onNotification('session/update', ({ params }) => {
+      updates.push(params.update);
+    })
+    .onRequest('session/request_permission', ({ params }) => ({
+      outcome: { outcome: 'selected', optionId: approval(params) },
+    }))
+    .connect(harness.app);
+  const { agent } = connection;
+  try {
+    expect(
+      await agent.request('initialize', { protocolVersion: 1 }),
+    ).toMatchObject({
+      protocolVersion: 1,
+      agentCapabilities: {
+        loadSession: true,
+        mcpCapabilities: { http: false, sse: false },
+        sessionCapabilities: { systemPrompt: { mode: { override: {} } } },
+      },
+    });
+    const config: NewSessionRequest = {
+      cwd: directory,
+      systemPrompt: {
+        mode: 'override',
+        content: [
+          { type: 'text' as const, text: 'Evidence fixture instructions' },
+        ],
+      },
+      mcpServers: [
+        {
+          name: 'canvas',
+          command: process.execPath,
+          args: [
+            fileURLToPath(new URL('./fixtures/mcp.mjs', import.meta.url)),
+            log,
+          ],
+          env: [],
+        },
+      ],
+    };
+    await expect(
+      agent.request('session/new', {
+        ...config,
+        mcpServers: [...config.mcpServers, ...config.mcpServers],
+      }),
+    ).rejects.toMatchObject({ code: -32602 });
+    await expect(
+      agent.request('session/new', {
+        ...config,
+        systemPrompt: {
+          content: [{ type: 'text', text: 'valid content' }],
+          mode: 'unknown',
+        },
+      }),
+    ).rejects.toMatchObject({ code: -32602 });
+    const { sessionId } = await agent.request('session/new', config);
+    const prompt = (text: string) =>
+      agent.request('session/prompt', {
+        sessionId,
+        prompt: [{ type: 'text', text }],
+      });
+    expect(await prompt('decline a write')).toMatchObject({
+      stopReason: 'end_turn',
+    });
+    await expect(readFile(log, 'utf8')).rejects.toMatchObject({
+      code: 'ENOENT',
+    });
+    expect(await prompt('approve a write')).toMatchObject({
+      stopReason: 'end_turn',
+    });
+    expect(await readFile(log, 'utf8')).toBe('committed\n');
+    expect(updates).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({
+          sessionUpdate: 'agent_thought_chunk',
+          content: { type: 'text', text: 'Check canvas. ' },
+        }),
+        expect.objectContaining({
+          sessionUpdate: 'agent_message_chunk',
+          content: { type: 'text', text: 'Finished.' },
+        }),
+        expect.objectContaining({
+          sessionUpdate: 'tool_call',
+          toolCallId: 'call_1',
+        }),
+        expect.objectContaining({
+          sessionUpdate: 'tool_call_update',
+          toolCallId: 'call_1',
+          status: 'failed',
+        }),
+        expect.objectContaining({
+          sessionUpdate: 'tool_call_update',
+          toolCallId: 'call_3',
+          status: 'completed',
+        }),
+      ]),
+    );
+    expect(approval).toHaveBeenCalledTimes(2);
+    expect(requested.mock.calls[0][0].messages[0].content).toContain(
+      'Evidence fixture instructions',
+    );
+    expect(
+      requested.mock.calls[0][0].tools.map(
+        ({ function: { name } }: { function: { name: string } }) => name,
+      ),
+    ).toEqual(['update_canvas', 'read_canvas']);
+    const pending = prompt('cancel this turn');
+    await waiting;
+    await agent.notify('session/cancel', { sessionId });
+    await expect(pending).resolves.toMatchObject({ stopReason: 'cancelled' });
+    await agent.request('session/close', { sessionId });
+    updates.length = 0;
+    await agent.request('session/load', { ...config, sessionId });
+    expect(updates).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({
+          sessionUpdate: 'user_message_chunk',
+          content: { type: 'text', text: 'decline a write' },
+        }),
+        expect.objectContaining({
+          sessionUpdate: 'agent_message_chunk',
+          content: { type: 'text', text: 'Finished.' },
+        }),
+      ]),
+    );
+  } finally {
+    connection.close();
+    await harness.close();
+    provider.closeAllConnections();
+    await new Promise<void>((resolve) => provider.close(() => resolve()));
+    await rm(directory, { recursive: true, force: true });
+  }
+}, 15_000);

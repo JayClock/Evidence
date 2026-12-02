@@ -37,12 +37,15 @@
     }
   },
   "dependencies": {
+    "@agentclientprotocol/sdk": "2.12.0",
+    "@earendil-works/pi-ai": "1.5.2",
     "@earendil-works/pi-coding-agent": "^1.5.2",
     "@evidence-poc/evidence-agent-sensors": "workspace:*",
     "@evidence-poc/evidence-ingestion": "workspace:*",
     "@evidence-poc/evidence-model-core": "workspace:*",
     "@evidence-poc/evidence-schema": "workspace:*",
     "@evidence-poc/evidence-tools": "workspace:*",
+    "@modelcontextprotocol/sdk": "1.32.2",
     "tslib": "^2.3.0",
     "zod": "3.25.76",
     "zod-to-json-schema": "3.25.2"
