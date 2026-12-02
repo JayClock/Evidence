@@ -901,13 +901,13 @@
           "flow:queries"
         ],
         "x-evidence-allowed-party-roles": [
-          "role.development-team",
-          "role.product-owner"
+          "6d80047d-f18e-5648-8a0e-ed97af2a7ca5",
+          "72f5ec6e-678d-5ec2-b2a5-74d1260cf7db"
         ],
-        "x-evidence-context": "context.sprint-plan",
-        "x-evidence-contract": "contract.sprint-plan",
+        "x-evidence-context": "0e734d86-6623-589b-8f66-9e064000d5e0",
+        "x-evidence-contract": "add8c65a-297f-5e90-9c89-b9ee9a2df439",
         "x-evidence-derived": [],
-        "x-evidence-entity": "contract.sprint-plan",
+        "x-evidence-entity": "add8c65a-297f-5e90-9c89-b9ee9a2df439",
         "x-evidence-exposure": "external",
         "x-evidence-purpose": "read",
         "x-evidence-service": "service.sprint-plan",
@@ -1040,13 +1040,13 @@
           "flow:signing"
         ],
         "x-evidence-allowed-party-roles": [
-          "role.development-team",
-          "role.product-owner"
+          "6d80047d-f18e-5648-8a0e-ed97af2a7ca5",
+          "72f5ec6e-678d-5ec2-b2a5-74d1260cf7db"
         ],
-        "x-evidence-context": "context.sprint-plan",
-        "x-evidence-contract": "contract.sprint-plan",
+        "x-evidence-context": "0e734d86-6623-589b-8f66-9e064000d5e0",
+        "x-evidence-contract": "add8c65a-297f-5e90-9c89-b9ee9a2df439",
         "x-evidence-derived": [],
-        "x-evidence-entity": "contract.sprint-plan",
+        "x-evidence-entity": "add8c65a-297f-5e90-9c89-b9ee9a2df439",
         "x-evidence-exposure": "external",
         "x-evidence-purpose": "sign",
         "x-evidence-service": "service.sprint-plan",
@@ -1147,13 +1147,13 @@
           "flow:queries"
         ],
         "x-evidence-allowed-party-roles": [
-          "role.development-team",
-          "role.product-owner"
+          "6d80047d-f18e-5648-8a0e-ed97af2a7ca5",
+          "72f5ec6e-678d-5ec2-b2a5-74d1260cf7db"
         ],
-        "x-evidence-context": "context.sprint-plan",
-        "x-evidence-contract": "contract.sprint-plan",
+        "x-evidence-context": "0e734d86-6623-589b-8f66-9e064000d5e0",
+        "x-evidence-contract": "add8c65a-297f-5e90-9c89-b9ee9a2df439",
         "x-evidence-derived": [],
-        "x-evidence-entity": "contract.sprint-plan",
+        "x-evidence-entity": "add8c65a-297f-5e90-9c89-b9ee9a2df439",
         "x-evidence-exposure": "external",
         "x-evidence-purpose": "read",
         "x-evidence-service": "service.sprint-plan",
@@ -1278,20 +1278,20 @@
           "flow:queries"
         ],
         "x-evidence-allowed-party-roles": [
-          "role.development-team",
-          "role.product-owner"
+          "6d80047d-f18e-5648-8a0e-ed97af2a7ca5",
+          "72f5ec6e-678d-5ec2-b2a5-74d1260cf7db"
         ],
-        "x-evidence-context": "context.sprint-plan",
-        "x-evidence-contract": "contract.sprint-plan",
+        "x-evidence-context": "0e734d86-6623-589b-8f66-9e064000d5e0",
+        "x-evidence-contract": "add8c65a-297f-5e90-9c89-b9ee9a2df439",
         "x-evidence-derived": [
           {
             "name": "expired_at",
             "ruleRef": "rule.request.backlog-deadline"
           }
         ],
-        "x-evidence-entity": "request.backlog",
+        "x-evidence-entity": "87334273-f3cc-5d16-98ea-a9010014d457",
         "x-evidence-exposure": "external",
-        "x-evidence-fulfillment-request": "request.backlog",
+        "x-evidence-fulfillment-request": "87334273-f3cc-5d16-98ea-a9010014d457",
         "x-evidence-purpose": "read",
         "x-evidence-service": "service.sprint-plan",
         "x-evidence-stamped": [
@@ -1449,19 +1449,19 @@
           "flow:fulfillment"
         ],
         "x-evidence-allowed-party-roles": [
-          "role.product-owner"
+          "72f5ec6e-678d-5ec2-b2a5-74d1260cf7db"
         ],
-        "x-evidence-context": "context.sprint-plan",
-        "x-evidence-contract": "contract.sprint-plan",
+        "x-evidence-context": "0e734d86-6623-589b-8f66-9e064000d5e0",
+        "x-evidence-contract": "add8c65a-297f-5e90-9c89-b9ee9a2df439",
         "x-evidence-derived": [
           {
             "name": "expired_at",
             "ruleRef": "rule.request.backlog-deadline"
           }
         ],
-        "x-evidence-entity": "request.backlog",
+        "x-evidence-entity": "87334273-f3cc-5d16-98ea-a9010014d457",
         "x-evidence-exposure": "external",
-        "x-evidence-fulfillment-request": "request.backlog",
+        "x-evidence-fulfillment-request": "87334273-f3cc-5d16-98ea-a9010014d457",
         "x-evidence-purpose": "request",
         "x-evidence-service": "service.sprint-plan",
         "x-evidence-stamped": [
@@ -1610,20 +1610,20 @@
           "flow:fulfillment"
         ],
         "x-evidence-allowed-party-roles": [
-          "role.development-team"
+          "6d80047d-f18e-5648-8a0e-ed97af2a7ca5"
         ],
-        "x-evidence-context": "context.sprint-plan",
-        "x-evidence-contract": "contract.sprint-plan",
+        "x-evidence-context": "0e734d86-6623-589b-8f66-9e064000d5e0",
+        "x-evidence-contract": "add8c65a-297f-5e90-9c89-b9ee9a2df439",
         "x-evidence-derived": [
           {
             "name": "request_id",
             "ruleRef": "rule.backlog-request"
           }
         ],
-        "x-evidence-entity": "confirmation.backlog",
+        "x-evidence-entity": "6532d0a5-1f5c-5ff1-b883-99ae4fccd044",
         "x-evidence-exposure": "external",
-        "x-evidence-fulfillment-confirmation": "confirmation.backlog",
-        "x-evidence-fulfillment-request": "request.backlog",
+        "x-evidence-fulfillment-confirmation": "6532d0a5-1f5c-5ff1-b883-99ae4fccd044",
+        "x-evidence-fulfillment-request": "87334273-f3cc-5d16-98ea-a9010014d457",
         "x-evidence-purpose": "confirm",
         "x-evidence-service": "service.sprint-plan",
         "x-evidence-stamped": [
@@ -1737,21 +1737,21 @@
           "flow:queries"
         ],
         "x-evidence-allowed-party-roles": [
-          "role.development-team",
-          "role.product-owner"
+          "6d80047d-f18e-5648-8a0e-ed97af2a7ca5",
+          "72f5ec6e-678d-5ec2-b2a5-74d1260cf7db"
         ],
-        "x-evidence-context": "context.sprint-plan",
-        "x-evidence-contract": "contract.sprint-plan",
+        "x-evidence-context": "0e734d86-6623-589b-8f66-9e064000d5e0",
+        "x-evidence-contract": "add8c65a-297f-5e90-9c89-b9ee9a2df439",
         "x-evidence-derived": [
           {
             "name": "request_id",
             "ruleRef": "rule.backlog-request"
           }
         ],
-        "x-evidence-entity": "confirmation.backlog",
+        "x-evidence-entity": "6532d0a5-1f5c-5ff1-b883-99ae4fccd044",
         "x-evidence-exposure": "external",
-        "x-evidence-fulfillment-confirmation": "confirmation.backlog",
-        "x-evidence-fulfillment-request": "request.backlog",
+        "x-evidence-fulfillment-confirmation": "6532d0a5-1f5c-5ff1-b883-99ae4fccd044",
+        "x-evidence-fulfillment-request": "87334273-f3cc-5d16-98ea-a9010014d457",
         "x-evidence-purpose": "read",
         "x-evidence-service": "service.sprint-plan",
         "x-evidence-stamped": [
@@ -1850,16 +1850,16 @@
           "flow:queries"
         ],
         "x-evidence-allowed-party-roles": [
-          "role.development-team",
-          "role.product-owner"
+          "6d80047d-f18e-5648-8a0e-ed97af2a7ca5",
+          "72f5ec6e-678d-5ec2-b2a5-74d1260cf7db"
         ],
-        "x-evidence-context": "context.sprint-plan",
-        "x-evidence-contract": "contract.sprint-plan",
+        "x-evidence-context": "0e734d86-6623-589b-8f66-9e064000d5e0",
+        "x-evidence-contract": "add8c65a-297f-5e90-9c89-b9ee9a2df439",
         "x-evidence-derived": [],
-        "x-evidence-entity": "confirmation.sprint-review",
+        "x-evidence-entity": "5e4ad518-150f-5d1b-a9d7-4b40b596b95f",
         "x-evidence-exposure": "external",
-        "x-evidence-fulfillment-confirmation": "confirmation.sprint-review",
-        "x-evidence-fulfillment-request": "request.sprint-review",
+        "x-evidence-fulfillment-confirmation": "5e4ad518-150f-5d1b-a9d7-4b40b596b95f",
+        "x-evidence-fulfillment-request": "b62ac868-edc7-5dd9-a788-711fdf29b5b6",
         "x-evidence-purpose": "read",
         "x-evidence-service": "service.sprint-plan",
         "x-evidence-stamped": [
@@ -2000,21 +2000,21 @@
           "flow:queries"
         ],
         "x-evidence-allowed-party-roles": [
-          "role.development-team",
-          "role.product-owner"
+          "6d80047d-f18e-5648-8a0e-ed97af2a7ca5",
+          "72f5ec6e-678d-5ec2-b2a5-74d1260cf7db"
         ],
-        "x-evidence-context": "context.sprint-plan",
-        "x-evidence-contract": "contract.sprint-plan",
+        "x-evidence-context": "0e734d86-6623-589b-8f66-9e064000d5e0",
+        "x-evidence-contract": "add8c65a-297f-5e90-9c89-b9ee9a2df439",
         "x-evidence-derived": [
           {
             "name": "backlog_id",
             "ruleRef": "rule.story-backlog"
           }
         ],
-        "x-evidence-entity": "confirmation.user-story",
+        "x-evidence-entity": "4bd11717-b411-5def-9ecf-edaeb99ebafe",
         "x-evidence-exposure": "external",
-        "x-evidence-fulfillment-confirmation": "confirmation.user-story",
-        "x-evidence-fulfillment-request": "request.backlog",
+        "x-evidence-fulfillment-confirmation": "4bd11717-b411-5def-9ecf-edaeb99ebafe",
+        "x-evidence-fulfillment-request": "87334273-f3cc-5d16-98ea-a9010014d457",
         "x-evidence-purpose": "read",
         "x-evidence-service": "service.sprint-plan",
         "x-evidence-stamped": [
@@ -2109,20 +2109,20 @@
           "flow:queries"
         ],
         "x-evidence-allowed-party-roles": [
-          "role.development-team",
-          "role.product-owner"
+          "6d80047d-f18e-5648-8a0e-ed97af2a7ca5",
+          "72f5ec6e-678d-5ec2-b2a5-74d1260cf7db"
         ],
-        "x-evidence-context": "context.sprint-plan",
-        "x-evidence-contract": "contract.sprint-plan",
+        "x-evidence-context": "0e734d86-6623-589b-8f66-9e064000d5e0",
+        "x-evidence-contract": "add8c65a-297f-5e90-9c89-b9ee9a2df439",
         "x-evidence-derived": [
           {
             "name": "expired_at",
             "ruleRef": "rule.request.sprint-review-deadline"
           }
         ],
-        "x-evidence-entity": "request.sprint-review",
+        "x-evidence-entity": "b62ac868-edc7-5dd9-a788-711fdf29b5b6",
         "x-evidence-exposure": "external",
-        "x-evidence-fulfillment-request": "request.sprint-review",
+        "x-evidence-fulfillment-request": "b62ac868-edc7-5dd9-a788-711fdf29b5b6",
         "x-evidence-purpose": "read",
         "x-evidence-service": "service.sprint-plan",
         "x-evidence-stamped": [
@@ -2248,19 +2248,19 @@
           "flow:fulfillment"
         ],
         "x-evidence-allowed-party-roles": [
-          "role.development-team"
+          "6d80047d-f18e-5648-8a0e-ed97af2a7ca5"
         ],
-        "x-evidence-context": "context.sprint-plan",
-        "x-evidence-contract": "contract.sprint-plan",
+        "x-evidence-context": "0e734d86-6623-589b-8f66-9e064000d5e0",
+        "x-evidence-contract": "add8c65a-297f-5e90-9c89-b9ee9a2df439",
         "x-evidence-derived": [
           {
             "name": "expired_at",
             "ruleRef": "rule.request.sprint-review-deadline"
           }
         ],
-        "x-evidence-entity": "request.sprint-review",
+        "x-evidence-entity": "b62ac868-edc7-5dd9-a788-711fdf29b5b6",
         "x-evidence-exposure": "external",
-        "x-evidence-fulfillment-request": "request.sprint-review",
+        "x-evidence-fulfillment-request": "b62ac868-edc7-5dd9-a788-711fdf29b5b6",
         "x-evidence-purpose": "request",
         "x-evidence-service": "service.sprint-plan",
         "x-evidence-stamped": [
@@ -2418,15 +2418,15 @@
           "flow:fulfillment"
         ],
         "x-evidence-allowed-party-roles": [
-          "role.product-owner"
+          "72f5ec6e-678d-5ec2-b2a5-74d1260cf7db"
         ],
-        "x-evidence-context": "context.sprint-plan",
-        "x-evidence-contract": "contract.sprint-plan",
+        "x-evidence-context": "0e734d86-6623-589b-8f66-9e064000d5e0",
+        "x-evidence-contract": "add8c65a-297f-5e90-9c89-b9ee9a2df439",
         "x-evidence-derived": [],
-        "x-evidence-entity": "confirmation.sprint-review",
+        "x-evidence-entity": "5e4ad518-150f-5d1b-a9d7-4b40b596b95f",
         "x-evidence-exposure": "external",
-        "x-evidence-fulfillment-confirmation": "confirmation.sprint-review",
-        "x-evidence-fulfillment-request": "request.sprint-review",
+        "x-evidence-fulfillment-confirmation": "5e4ad518-150f-5d1b-a9d7-4b40b596b95f",
+        "x-evidence-fulfillment-request": "b62ac868-edc7-5dd9-a788-711fdf29b5b6",
         "x-evidence-purpose": "confirm",
         "x-evidence-service": "service.sprint-plan",
         "x-evidence-stamped": [
@@ -2585,21 +2585,21 @@
           "flow:queries"
         ],
         "x-evidence-allowed-party-roles": [
-          "role.development-team",
-          "role.product-owner"
+          "6d80047d-f18e-5648-8a0e-ed97af2a7ca5",
+          "72f5ec6e-678d-5ec2-b2a5-74d1260cf7db"
         ],
-        "x-evidence-context": "context.sprint-plan",
-        "x-evidence-contract": "contract.sprint-plan",
+        "x-evidence-context": "0e734d86-6623-589b-8f66-9e064000d5e0",
+        "x-evidence-contract": "add8c65a-297f-5e90-9c89-b9ee9a2df439",
         "x-evidence-derived": [
           {
             "name": "backlog_id",
             "ruleRef": "rule.story-backlog"
           }
         ],
-        "x-evidence-entity": "confirmation.user-story",
+        "x-evidence-entity": "4bd11717-b411-5def-9ecf-edaeb99ebafe",
         "x-evidence-exposure": "external",
-        "x-evidence-fulfillment-confirmation": "confirmation.user-story",
-        "x-evidence-fulfillment-request": "request.backlog",
+        "x-evidence-fulfillment-confirmation": "4bd11717-b411-5def-9ecf-edaeb99ebafe",
+        "x-evidence-fulfillment-request": "87334273-f3cc-5d16-98ea-a9010014d457",
         "x-evidence-purpose": "read",
         "x-evidence-service": "service.sprint-plan",
         "x-evidence-stamped": [
@@ -2787,20 +2787,20 @@
           "flow:fulfillment"
         ],
         "x-evidence-allowed-party-roles": [
-          "role.development-team"
+          "6d80047d-f18e-5648-8a0e-ed97af2a7ca5"
         ],
-        "x-evidence-context": "context.sprint-plan",
-        "x-evidence-contract": "contract.sprint-plan",
+        "x-evidence-context": "0e734d86-6623-589b-8f66-9e064000d5e0",
+        "x-evidence-contract": "add8c65a-297f-5e90-9c89-b9ee9a2df439",
         "x-evidence-derived": [
           {
             "name": "backlog_id",
             "ruleRef": "rule.story-backlog"
           }
         ],
-        "x-evidence-entity": "confirmation.user-story",
+        "x-evidence-entity": "4bd11717-b411-5def-9ecf-edaeb99ebafe",
         "x-evidence-exposure": "external",
-        "x-evidence-fulfillment-confirmation": "confirmation.user-story",
-        "x-evidence-fulfillment-request": "request.backlog",
+        "x-evidence-fulfillment-confirmation": "4bd11717-b411-5def-9ecf-edaeb99ebafe",
+        "x-evidence-fulfillment-request": "87334273-f3cc-5d16-98ea-a9010014d457",
         "x-evidence-purpose": "confirm",
         "x-evidence-service": "service.sprint-plan",
         "x-evidence-stamped": [
@@ -2839,27 +2839,27 @@
   "x-evidence-service": "service.sprint-plan",
   "x-evidence-services": [
     {
-      "contextRef": "context.sprint-plan",
+      "contextRef": "0e734d86-6623-589b-8f66-9e064000d5e0",
       "id": "service.sprint-plan",
       "kind": "fulfillment",
       "routePrefixes": [
         "/sprint-plans"
       ],
       "routes": [
-        "route.confirm.confirmation.backlog",
-        "route.confirm.confirmation.sprint-review",
-        "route.confirm.confirmation.user-story",
-        "route.list.confirmation.user-story",
-        "route.list.contract.sprint-plan",
-        "route.read.confirmation.backlog",
-        "route.read.confirmation.sprint-review",
-        "route.read.confirmation.user-story",
-        "route.read.contract.sprint-plan",
-        "route.read.request.backlog",
-        "route.read.request.sprint-review",
-        "route.request.request.backlog",
-        "route.request.request.sprint-review",
-        "route.sign.contract.sprint-plan"
+        "route.confirm.4bd11717-b411-5def-9ecf-edaeb99ebafe",
+        "route.confirm.5e4ad518-150f-5d1b-a9d7-4b40b596b95f",
+        "route.confirm.6532d0a5-1f5c-5ff1-b883-99ae4fccd044",
+        "route.list.4bd11717-b411-5def-9ecf-edaeb99ebafe",
+        "route.list.add8c65a-297f-5e90-9c89-b9ee9a2df439",
+        "route.read.4bd11717-b411-5def-9ecf-edaeb99ebafe",
+        "route.read.5e4ad518-150f-5d1b-a9d7-4b40b596b95f",
+        "route.read.6532d0a5-1f5c-5ff1-b883-99ae4fccd044",
+        "route.read.87334273-f3cc-5d16-98ea-a9010014d457",
+        "route.read.add8c65a-297f-5e90-9c89-b9ee9a2df439",
+        "route.read.b62ac868-edc7-5dd9-a788-711fdf29b5b6",
+        "route.request.87334273-f3cc-5d16-98ea-a9010014d457",
+        "route.request.b62ac868-edc7-5dd9-a788-711fdf29b5b6",
+        "route.sign.add8c65a-297f-5e90-9c89-b9ee9a2df439"
       ]
     }
   ],

@@ -508,17 +508,17 @@
           "flow:queries"
         ],
         "x-evidence-allowed-party-roles": [
-          "role.freight-bidder",
-          "role.freight-shipper"
+          "9bfdd829-3221-5ac9-9792-868e13a5c3c5",
+          "f73c533f-d10a-5c68-a6f0-5ff04dbe1276"
         ],
-        "x-evidence-context": "context.freight-matching",
+        "x-evidence-context": "b2b61a5c-8988-595a-8ce7-9a393eb19e48",
         "x-evidence-derived": [
           {
             "name": "expired_at",
             "ruleRef": "rule.rfp.load-offer-deadline"
           }
         ],
-        "x-evidence-entity": "rfp.load-offer",
+        "x-evidence-entity": "bfc51985-7014-55f1-bc0c-b0c7a40126b1",
         "x-evidence-exposure": "external",
         "x-evidence-purpose": "read",
         "x-evidence-service": "service.freight-matching",
@@ -646,16 +646,16 @@
           "flow:pre_contract"
         ],
         "x-evidence-allowed-party-roles": [
-          "role.freight-shipper"
+          "9bfdd829-3221-5ac9-9792-868e13a5c3c5"
         ],
-        "x-evidence-context": "context.freight-matching",
+        "x-evidence-context": "b2b61a5c-8988-595a-8ce7-9a393eb19e48",
         "x-evidence-derived": [
           {
             "name": "expired_at",
             "ruleRef": "rule.rfp.load-offer-deadline"
           }
         ],
-        "x-evidence-entity": "rfp.load-offer",
+        "x-evidence-entity": "bfc51985-7014-55f1-bc0c-b0c7a40126b1",
         "x-evidence-exposure": "external",
         "x-evidence-purpose": "open",
         "x-evidence-service": "service.freight-matching",
@@ -755,17 +755,17 @@
           "flow:queries"
         ],
         "x-evidence-allowed-party-roles": [
-          "role.freight-bidder",
-          "role.freight-shipper"
+          "9bfdd829-3221-5ac9-9792-868e13a5c3c5",
+          "f73c533f-d10a-5c68-a6f0-5ff04dbe1276"
         ],
-        "x-evidence-context": "context.freight-matching",
+        "x-evidence-context": "b2b61a5c-8988-595a-8ce7-9a393eb19e48",
         "x-evidence-derived": [
           {
             "name": "expired_at",
             "ruleRef": "rule.rfp.load-offer-deadline"
           }
         ],
-        "x-evidence-entity": "rfp.load-offer",
+        "x-evidence-entity": "bfc51985-7014-55f1-bc0c-b0c7a40126b1",
         "x-evidence-exposure": "external",
         "x-evidence-purpose": "read",
         "x-evidence-service": "service.freight-matching",
@@ -854,17 +854,17 @@
           "flow:queries"
         ],
         "x-evidence-allowed-party-roles": [
-          "role.freight-bidder",
-          "role.freight-shipper"
+          "9bfdd829-3221-5ac9-9792-868e13a5c3c5",
+          "f73c533f-d10a-5c68-a6f0-5ff04dbe1276"
         ],
-        "x-evidence-context": "context.freight-matching",
+        "x-evidence-context": "b2b61a5c-8988-595a-8ce7-9a393eb19e48",
         "x-evidence-derived": [
           {
             "name": "expired_at",
             "ruleRef": "rule.proposal.freight-quote-deadline"
           }
         ],
-        "x-evidence-entity": "proposal.freight-quote",
+        "x-evidence-entity": "f8ad0bcf-e6c0-52c7-9ad6-be40f2e40d2b",
         "x-evidence-exposure": "external",
         "x-evidence-purpose": "read",
         "x-evidence-service": "service.freight-matching",
@@ -1036,16 +1036,16 @@
           "flow:pre_contract"
         ],
         "x-evidence-allowed-party-roles": [
-          "role.freight-bidder"
+          "f73c533f-d10a-5c68-a6f0-5ff04dbe1276"
         ],
-        "x-evidence-context": "context.freight-matching",
+        "x-evidence-context": "b2b61a5c-8988-595a-8ce7-9a393eb19e48",
         "x-evidence-derived": [
           {
             "name": "expired_at",
             "ruleRef": "rule.proposal.freight-quote-deadline"
           }
         ],
-        "x-evidence-entity": "proposal.freight-quote",
+        "x-evidence-entity": "f8ad0bcf-e6c0-52c7-9ad6-be40f2e40d2b",
         "x-evidence-exposure": "external",
         "x-evidence-purpose": "propose",
         "x-evidence-service": "service.freight-matching",
@@ -1085,18 +1085,18 @@
   "x-evidence-service": "service.freight-matching",
   "x-evidence-services": [
     {
-      "contextRef": "context.freight-matching",
+      "contextRef": "b2b61a5c-8988-595a-8ce7-9a393eb19e48",
       "id": "service.freight-matching",
       "kind": "channel",
       "routePrefixes": [
         "/load-offers"
       ],
       "routes": [
-        "route.list.rfp.load-offer",
-        "route.open.rfp.load-offer",
-        "route.propose.proposal.freight-quote",
-        "route.read.proposal.freight-quote",
-        "route.read.rfp.load-offer"
+        "route.list.bfc51985-7014-55f1-bc0c-b0c7a40126b1",
+        "route.open.bfc51985-7014-55f1-bc0c-b0c7a40126b1",
+        "route.propose.f8ad0bcf-e6c0-52c7-9ad6-be40f2e40d2b",
+        "route.read.bfc51985-7014-55f1-bc0c-b0c7a40126b1",
+        "route.read.f8ad0bcf-e6c0-52c7-9ad6-be40f2e40d2b"
       ]
     }
   ],

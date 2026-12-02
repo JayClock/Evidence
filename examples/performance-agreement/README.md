@@ -2,10 +2,10 @@
 
 同一个项目交接成果，怎样同时计入季度和年度考核，还能查明季度是谁核准锁账的？业务部门将一个年度交接目标排入第一季度。运营核查组分别签认年度和季度指标，再把同一份成果验收确认关联到这两张指标确认。
 
-| 年度与季度绩效协议中的参与方 | 权责与凭证 |
-| --- | --- |
-| 业务负责人 | 签署年度目标，发起年度和季度指标申请，核对送审成果并签发季度复核回执。 |
-| 运营核查组 | 登记已验收成果，申请复核，在复核完成后确认季度锁账。 |
+| 年度与季度绩效协议中的参与方 | 权责与凭证                                                             |
+| ---------------------------- | ---------------------------------------------------------------------- |
+| 业务负责人                   | 签署年度目标，发起年度和季度指标申请，核对送审成果并签发季度复核回执。 |
+| 运营核查组                   | 登记已验收成果，申请复核，在复核完成后确认季度锁账。                   |
 
 ## 故事演练
 
@@ -18,7 +18,7 @@
 
 ```sh
 pnpm nx build cli
-pnpm evidence check --workspace examples/performance-agreement --scope context.performance-contract
+pnpm evidence check --workspace examples/performance-agreement --scope 74f8c0ab-3650-5e30-9442-246de9b6f9d3
 pnpm evidence story --workspace examples/performance-agreement --flow credit-quarter-and-year --no-ai
 pnpm evidence export --workspace examples/performance-agreement --verify
 ```

@@ -5,7 +5,7 @@
         "id": "credit-quarter-and-year",
         "steps": [
           {
-            "actingRoleRef": "role.goal-owner",
+            "actingRoleRef": "f5cc0474-23e9-582d-92ba-5c00167d61ef",
             "asOf": "2026-01-01T09:00:00Z",
             "assertions": {
               "$[\"annual_deadline\"]": "2026-12-31T23:59:00Z",
@@ -22,7 +22,7 @@
             "captures": {
               "capture_1_0": "$.id"
             },
-            "contextRef": "context.performance-contract",
+            "contextRef": "74f8c0ab-3650-5e30-9442-246de9b6f9d3",
             "dependencies": [],
             "inputs": {
               "annual_deadline": "2026-12-31T23:59:00Z",
@@ -248,7 +248,7 @@
             "status": 201
           },
           {
-            "actingRoleRef": "role.goal-owner",
+            "actingRoleRef": "f5cc0474-23e9-582d-92ba-5c00167d61ef",
             "asOf": "2026-01-01T10:00:00Z",
             "assertions": {
               "$[\"expired_at\"]": "2026-12-31T23:59:00Z",
@@ -257,7 +257,7 @@
               "$[\"started_at\"]": "2026-01-01T10:00:00Z"
             },
             "captures": {},
-            "contextRef": "context.performance-contract",
+            "contextRef": "74f8c0ab-3650-5e30-9442-246de9b6f9d3",
             "dependencies": [
               "credit-quarter-and-year#agree"
             ],
@@ -468,7 +468,7 @@
             "status": 201
           },
           {
-            "actingRoleRef": "role.goal-owner",
+            "actingRoleRef": "f5cc0474-23e9-582d-92ba-5c00167d61ef",
             "asOf": "2026-01-01T10:00:00Z",
             "assertions": {
               "$[\"expired_at\"]": "2026-03-31T23:59:00Z",
@@ -480,7 +480,7 @@
             "captures": {
               "capture_3_0": "$.id"
             },
-            "contextRef": "context.performance-contract",
+            "contextRef": "74f8c0ab-3650-5e30-9442-246de9b6f9d3",
             "dependencies": [
               "credit-quarter-and-year#agree"
             ],
@@ -712,7 +712,7 @@
             "status": 201
           },
           {
-            "actingRoleRef": "role.reviewer",
+            "actingRoleRef": "f3d051e1-89c9-5d27-929c-aa59a7d6b877",
             "asOf": "2026-01-02T09:00:00Z",
             "assertions": {
               "$[\"confirmed_at\"]": "2026-01-02T09:00:00Z",
@@ -720,7 +720,7 @@
               "$[\"request_id\"]": "credit-quarter-and-year-annual"
             },
             "captures": {},
-            "contextRef": "context.performance-contract",
+            "contextRef": "74f8c0ab-3650-5e30-9442-246de9b6f9d3",
             "dependencies": [
               "credit-quarter-and-year#annual"
             ],
@@ -911,7 +911,7 @@
             "status": 201
           },
           {
-            "actingRoleRef": "role.reviewer",
+            "actingRoleRef": "f3d051e1-89c9-5d27-929c-aa59a7d6b877",
             "asOf": "2026-01-02T09:00:00Z",
             "assertions": {
               "$[\"confirmed_at\"]": "2026-01-02T09:00:00Z",
@@ -919,7 +919,7 @@
               "$[\"request_id\"]": "credit-quarter-and-year-quarter"
             },
             "captures": {},
-            "contextRef": "context.performance-contract",
+            "contextRef": "74f8c0ab-3650-5e30-9442-246de9b6f9d3",
             "dependencies": [
               "credit-quarter-and-year#quarter"
             ],
@@ -1111,7 +1111,7 @@
             "status": 201
           },
           {
-            "actingRoleRef": "role.reviewer",
+            "actingRoleRef": "f3d051e1-89c9-5d27-929c-aa59a7d6b877",
             "asOf": "2026-03-25T09:00:00Z",
             "assertions": {
               "$[\"annual_confirmation_id\"]": "credit-quarter-and-year-annual-confirmed",
@@ -1125,7 +1125,7 @@
               ]
             },
             "captures": {},
-            "contextRef": "context.performance-contract",
+            "contextRef": "74f8c0ab-3650-5e30-9442-246de9b6f9d3",
             "dependencies": [
               "credit-quarter-and-year#quarter-confirmed",
               "credit-quarter-and-year#annual-confirmed"
@@ -1353,13 +1353,13 @@
             "status": 201
           },
           {
-            "actingRoleRef": "role.reviewer",
+            "actingRoleRef": "f3d051e1-89c9-5d27-929c-aa59a7d6b877",
             "asOf": "2026-03-26T09:00:00Z",
             "assertions": {
               "$.error": "REVIEW_REQUIRED"
             },
             "captures": {},
-            "contextRef": "context.performance-contract",
+            "contextRef": "74f8c0ab-3650-5e30-9442-246de9b6f9d3",
             "dependencies": [
               "credit-quarter-and-year#quarter",
               "credit-quarter-and-year#achieved"
@@ -1386,7 +1386,7 @@
             "status": 409
           },
           {
-            "actingRoleRef": "role.reviewer",
+            "actingRoleRef": "f3d051e1-89c9-5d27-929c-aa59a7d6b877",
             "asOf": "2026-03-28T09:00:00Z",
             "assertions": {
               "$[\"achievement_id\"]": "credit-quarter-and-year-achieved",
@@ -1398,7 +1398,7 @@
             "captures": {
               "capture_8_0": "$.id"
             },
-            "contextRef": "context.performance-contract",
+            "contextRef": "74f8c0ab-3650-5e30-9442-246de9b6f9d3",
             "dependencies": [
               "credit-quarter-and-year#quarter",
               "credit-quarter-and-year#achieved"
@@ -1609,7 +1609,7 @@
             "status": 201
           },
           {
-            "actingRoleRef": "role.goal-owner",
+            "actingRoleRef": "f5cc0474-23e9-582d-92ba-5c00167d61ef",
             "asOf": "2026-03-29T09:00:00Z",
             "assertions": {
               "$[\"achievement_id\"]": "credit-quarter-and-year-achieved",
@@ -1617,7 +1617,7 @@
               "$[\"id\"]": "credit-quarter-and-year-reviewed"
             },
             "captures": {},
-            "contextRef": "context.performance-contract",
+            "contextRef": "74f8c0ab-3650-5e30-9442-246de9b6f9d3",
             "dependencies": [
               "credit-quarter-and-year#review"
             ],
@@ -1809,7 +1809,7 @@
             "status": 201
           },
           {
-            "actingRoleRef": "role.reviewer",
+            "actingRoleRef": "f3d051e1-89c9-5d27-929c-aa59a7d6b877",
             "asOf": "2026-03-30T09:00:00Z",
             "assertions": {
               "$[\"confirmed_at\"]": "2026-03-30T09:00:00Z",
@@ -1817,7 +1817,7 @@
               "$[\"review_id\"]": "credit-quarter-and-year-reviewed"
             },
             "captures": {},
-            "contextRef": "context.performance-contract",
+            "contextRef": "74f8c0ab-3650-5e30-9442-246de9b6f9d3",
             "dependencies": [
               "credit-quarter-and-year#quarter",
               "credit-quarter-and-year#reviewed"

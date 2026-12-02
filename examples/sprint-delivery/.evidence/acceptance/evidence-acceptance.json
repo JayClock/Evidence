@@ -5,7 +5,7 @@
         "id": "complete-sprint-stories",
         "steps": [
           {
-            "actingRoleRef": "role.product-owner",
+            "actingRoleRef": "72f5ec6e-678d-5ec2-b2a5-74d1260cf7db",
             "asOf": "2026-05-04T09:00:00Z",
             "assertions": {
               "$[\"id\"]": "complete-sprint-stories-plan",
@@ -15,7 +15,7 @@
             "captures": {
               "capture_1_0": "$.id"
             },
-            "contextRef": "context.sprint-plan",
+            "contextRef": "0e734d86-6623-589b-8f66-9e064000d5e0",
             "dependencies": [],
             "inputs": {
               "id": "complete-sprint-stories-plan",
@@ -200,7 +200,7 @@
             "status": 201
           },
           {
-            "actingRoleRef": "role.product-owner",
+            "actingRoleRef": "72f5ec6e-678d-5ec2-b2a5-74d1260cf7db",
             "asOf": "2026-05-04T10:00:00Z",
             "assertions": {
               "$[\"expired_at\"]": "2026-05-18T10:00:00Z",
@@ -209,7 +209,7 @@
               "$[\"started_at\"]": "2026-05-04T10:00:00Z"
             },
             "captures": {},
-            "contextRef": "context.sprint-plan",
+            "contextRef": "0e734d86-6623-589b-8f66-9e064000d5e0",
             "dependencies": [
               "complete-sprint-stories#plan"
             ],
@@ -420,7 +420,7 @@
             "status": 201
           },
           {
-            "actingRoleRef": "role.development-team",
+            "actingRoleRef": "6d80047d-f18e-5648-8a0e-ed97af2a7ca5",
             "asOf": "2026-05-04T11:00:00Z",
             "assertions": {
               "$[\"confirmed_at\"]": "2026-05-04T11:00:00Z",
@@ -428,7 +428,7 @@
               "$[\"request_id\"]": "complete-sprint-stories-backlog"
             },
             "captures": {},
-            "contextRef": "context.sprint-plan",
+            "contextRef": "0e734d86-6623-589b-8f66-9e064000d5e0",
             "dependencies": [
               "complete-sprint-stories#backlog"
             ],
@@ -619,7 +619,7 @@
             "status": 201
           },
           {
-            "actingRoleRef": "role.development-team",
+            "actingRoleRef": "6d80047d-f18e-5648-8a0e-ed97af2a7ca5",
             "asOf": "2026-05-09T12:00:00Z",
             "assertions": {
               "$[\"backlog_id\"]": "complete-sprint-stories-committed",
@@ -628,7 +628,7 @@
               "$[\"story_key\"]": "SEARCH-12"
             },
             "captures": {},
-            "contextRef": "context.sprint-plan",
+            "contextRef": "0e734d86-6623-589b-8f66-9e064000d5e0",
             "dependencies": [
               "complete-sprint-stories#committed"
             ],
@@ -847,7 +847,7 @@
             "status": 201
           },
           {
-            "actingRoleRef": "role.development-team",
+            "actingRoleRef": "6d80047d-f18e-5648-8a0e-ed97af2a7ca5",
             "asOf": "2026-05-13T12:00:00Z",
             "assertions": {
               "$[\"backlog_id\"]": "complete-sprint-stories-committed",
@@ -856,7 +856,7 @@
               "$[\"story_key\"]": "SAVE-08"
             },
             "captures": {},
-            "contextRef": "context.sprint-plan",
+            "contextRef": "0e734d86-6623-589b-8f66-9e064000d5e0",
             "dependencies": [
               "complete-sprint-stories#committed"
             ],
@@ -1075,7 +1075,7 @@
             "status": 201
           },
           {
-            "actingRoleRef": "role.development-team",
+            "actingRoleRef": "6d80047d-f18e-5648-8a0e-ed97af2a7ca5",
             "asOf": "2026-05-14T10:00:00Z",
             "assertions": {
               "$[\"expired_at\"]": "2026-05-15T10:00:00Z",
@@ -1083,7 +1083,7 @@
               "$[\"started_at\"]": "2026-05-14T10:00:00Z"
             },
             "captures": {},
-            "contextRef": "context.sprint-plan",
+            "contextRef": "0e734d86-6623-589b-8f66-9e064000d5e0",
             "dependencies": [
               "complete-sprint-stories#search",
               "complete-sprint-stories#save"
@@ -1276,7 +1276,7 @@
             "status": 201
           },
           {
-            "actingRoleRef": "role.product-owner",
+            "actingRoleRef": "72f5ec6e-678d-5ec2-b2a5-74d1260cf7db",
             "asOf": "2026-05-14T11:00:00Z",
             "assertions": {
               "$[\"accepted_count\"]": 2,
@@ -1284,7 +1284,7 @@
               "$[\"id\"]": "complete-sprint-stories-accepted"
             },
             "captures": {},
-            "contextRef": "context.sprint-plan",
+            "contextRef": "0e734d86-6623-589b-8f66-9e064000d5e0",
             "dependencies": [
               "complete-sprint-stories#review"
             ],

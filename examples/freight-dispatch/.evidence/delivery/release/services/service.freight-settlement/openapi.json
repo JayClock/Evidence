@@ -1034,11 +1034,11 @@
           "flow:queries"
         ],
         "x-evidence-allowed-party-roles": [
-          "role.freight-payer",
-          "role.settlement-agent"
+          "871c5a2c-b0c9-5f61-9078-4da07a1ee1f8",
+          "ef095a9a-2db3-590f-b86d-a379cc9b5b4a"
         ],
-        "x-evidence-context": "context.freight-settlement",
-        "x-evidence-contract": "contract.freight-settlement",
+        "x-evidence-context": "9f3d2feb-1bfc-565e-b476-fe3ab2c1ab0f",
+        "x-evidence-contract": "ea172db3-7015-55ca-b76d-eddaadc8c3f8",
         "x-evidence-derived": [
           {
             "name": "penalty_minor",
@@ -1049,7 +1049,7 @@
             "ruleRef": "rule.net-freight"
           }
         ],
-        "x-evidence-entity": "contract.freight-settlement",
+        "x-evidence-entity": "ea172db3-7015-55ca-b76d-eddaadc8c3f8",
         "x-evidence-exposure": "external",
         "x-evidence-purpose": "read",
         "x-evidence-service": "service.freight-settlement",
@@ -1222,11 +1222,11 @@
           "flow:signing"
         ],
         "x-evidence-allowed-party-roles": [
-          "role.freight-payer",
-          "role.settlement-agent"
+          "871c5a2c-b0c9-5f61-9078-4da07a1ee1f8",
+          "ef095a9a-2db3-590f-b86d-a379cc9b5b4a"
         ],
-        "x-evidence-context": "context.freight-settlement",
-        "x-evidence-contract": "contract.freight-settlement",
+        "x-evidence-context": "9f3d2feb-1bfc-565e-b476-fe3ab2c1ab0f",
+        "x-evidence-contract": "ea172db3-7015-55ca-b76d-eddaadc8c3f8",
         "x-evidence-derived": [
           {
             "name": "penalty_minor",
@@ -1237,7 +1237,7 @@
             "ruleRef": "rule.net-freight"
           }
         ],
-        "x-evidence-entity": "contract.freight-settlement",
+        "x-evidence-entity": "ea172db3-7015-55ca-b76d-eddaadc8c3f8",
         "x-evidence-exposure": "external",
         "x-evidence-purpose": "sign",
         "x-evidence-service": "service.freight-settlement",
@@ -1376,11 +1376,11 @@
           "flow:queries"
         ],
         "x-evidence-allowed-party-roles": [
-          "role.freight-payer",
-          "role.settlement-agent"
+          "871c5a2c-b0c9-5f61-9078-4da07a1ee1f8",
+          "ef095a9a-2db3-590f-b86d-a379cc9b5b4a"
         ],
-        "x-evidence-context": "context.freight-settlement",
-        "x-evidence-contract": "contract.freight-settlement",
+        "x-evidence-context": "9f3d2feb-1bfc-565e-b476-fe3ab2c1ab0f",
+        "x-evidence-contract": "ea172db3-7015-55ca-b76d-eddaadc8c3f8",
         "x-evidence-derived": [
           {
             "name": "penalty_minor",
@@ -1391,7 +1391,7 @@
             "ruleRef": "rule.net-freight"
           }
         ],
-        "x-evidence-entity": "contract.freight-settlement",
+        "x-evidence-entity": "ea172db3-7015-55ca-b76d-eddaadc8c3f8",
         "x-evidence-exposure": "external",
         "x-evidence-purpose": "read",
         "x-evidence-service": "service.freight-settlement",
@@ -1531,21 +1531,21 @@
           "flow:queries"
         ],
         "x-evidence-allowed-party-roles": [
-          "role.freight-payer",
-          "role.settlement-agent"
+          "871c5a2c-b0c9-5f61-9078-4da07a1ee1f8",
+          "ef095a9a-2db3-590f-b86d-a379cc9b5b4a"
         ],
-        "x-evidence-context": "context.freight-settlement",
-        "x-evidence-contract": "contract.freight-settlement",
+        "x-evidence-context": "9f3d2feb-1bfc-565e-b476-fe3ab2c1ab0f",
+        "x-evidence-contract": "ea172db3-7015-55ca-b76d-eddaadc8c3f8",
         "x-evidence-derived": [
           {
             "name": "paid_minor",
             "ruleRef": "rule.freight-paid"
           }
         ],
-        "x-evidence-entity": "confirmation.freight-payment",
+        "x-evidence-entity": "e3b3cdc3-ec40-5c50-83d4-d102866addd1",
         "x-evidence-exposure": "external",
-        "x-evidence-fulfillment-confirmation": "confirmation.freight-payment",
-        "x-evidence-fulfillment-request": "request.freight-payment",
+        "x-evidence-fulfillment-confirmation": "e3b3cdc3-ec40-5c50-83d4-d102866addd1",
+        "x-evidence-fulfillment-request": "107e3743-f9cc-5238-808b-121c32be78f7",
         "x-evidence-purpose": "read",
         "x-evidence-service": "service.freight-settlement",
         "x-evidence-stamped": [
@@ -1674,21 +1674,21 @@
           "flow:queries"
         ],
         "x-evidence-allowed-party-roles": [
-          "role.freight-payer",
-          "role.settlement-agent"
+          "871c5a2c-b0c9-5f61-9078-4da07a1ee1f8",
+          "ef095a9a-2db3-590f-b86d-a379cc9b5b4a"
         ],
-        "x-evidence-context": "context.freight-settlement",
-        "x-evidence-contract": "contract.freight-settlement",
+        "x-evidence-context": "9f3d2feb-1bfc-565e-b476-fe3ab2c1ab0f",
+        "x-evidence-contract": "ea172db3-7015-55ca-b76d-eddaadc8c3f8",
         "x-evidence-derived": [
           {
             "name": "invoiced_minor",
             "ruleRef": "rule.invoice-amount"
           }
         ],
-        "x-evidence-entity": "confirmation.invoice",
+        "x-evidence-entity": "a8a02748-5b96-5a8c-a0c5-c486d7d9e858",
         "x-evidence-exposure": "external",
-        "x-evidence-fulfillment-confirmation": "confirmation.invoice",
-        "x-evidence-fulfillment-request": "request.invoice",
+        "x-evidence-fulfillment-confirmation": "a8a02748-5b96-5a8c-a0c5-c486d7d9e858",
+        "x-evidence-fulfillment-request": "14c3f1c8-2e53-5d96-8aa5-0ee6d42529bf",
         "x-evidence-purpose": "read",
         "x-evidence-service": "service.freight-settlement",
         "x-evidence-stamped": [
@@ -1813,20 +1813,20 @@
           "flow:queries"
         ],
         "x-evidence-allowed-party-roles": [
-          "role.freight-payer",
-          "role.settlement-agent"
+          "871c5a2c-b0c9-5f61-9078-4da07a1ee1f8",
+          "ef095a9a-2db3-590f-b86d-a379cc9b5b4a"
         ],
-        "x-evidence-context": "context.freight-settlement",
-        "x-evidence-contract": "contract.freight-settlement",
+        "x-evidence-context": "9f3d2feb-1bfc-565e-b476-fe3ab2c1ab0f",
+        "x-evidence-contract": "ea172db3-7015-55ca-b76d-eddaadc8c3f8",
         "x-evidence-derived": [
           {
             "name": "expired_at",
             "ruleRef": "rule.request.freight-payment-deadline"
           }
         ],
-        "x-evidence-entity": "request.freight-payment",
+        "x-evidence-entity": "107e3743-f9cc-5238-808b-121c32be78f7",
         "x-evidence-exposure": "external",
-        "x-evidence-fulfillment-request": "request.freight-payment",
+        "x-evidence-fulfillment-request": "107e3743-f9cc-5238-808b-121c32be78f7",
         "x-evidence-purpose": "read",
         "x-evidence-service": "service.freight-settlement",
         "x-evidence-stamped": [
@@ -1983,19 +1983,19 @@
           "flow:fulfillment"
         ],
         "x-evidence-allowed-party-roles": [
-          "role.settlement-agent"
+          "ef095a9a-2db3-590f-b86d-a379cc9b5b4a"
         ],
-        "x-evidence-context": "context.freight-settlement",
-        "x-evidence-contract": "contract.freight-settlement",
+        "x-evidence-context": "9f3d2feb-1bfc-565e-b476-fe3ab2c1ab0f",
+        "x-evidence-contract": "ea172db3-7015-55ca-b76d-eddaadc8c3f8",
         "x-evidence-derived": [
           {
             "name": "expired_at",
             "ruleRef": "rule.request.freight-payment-deadline"
           }
         ],
-        "x-evidence-entity": "request.freight-payment",
+        "x-evidence-entity": "107e3743-f9cc-5238-808b-121c32be78f7",
         "x-evidence-exposure": "external",
-        "x-evidence-fulfillment-request": "request.freight-payment",
+        "x-evidence-fulfillment-request": "107e3743-f9cc-5238-808b-121c32be78f7",
         "x-evidence-purpose": "request",
         "x-evidence-service": "service.freight-settlement",
         "x-evidence-stamped": [
@@ -2220,20 +2220,20 @@
           "flow:fulfillment"
         ],
         "x-evidence-allowed-party-roles": [
-          "role.freight-payer"
+          "871c5a2c-b0c9-5f61-9078-4da07a1ee1f8"
         ],
-        "x-evidence-context": "context.freight-settlement",
-        "x-evidence-contract": "contract.freight-settlement",
+        "x-evidence-context": "9f3d2feb-1bfc-565e-b476-fe3ab2c1ab0f",
+        "x-evidence-contract": "ea172db3-7015-55ca-b76d-eddaadc8c3f8",
         "x-evidence-derived": [
           {
             "name": "paid_minor",
             "ruleRef": "rule.freight-paid"
           }
         ],
-        "x-evidence-entity": "confirmation.freight-payment",
+        "x-evidence-entity": "e3b3cdc3-ec40-5c50-83d4-d102866addd1",
         "x-evidence-exposure": "external",
-        "x-evidence-fulfillment-confirmation": "confirmation.freight-payment",
-        "x-evidence-fulfillment-request": "request.freight-payment",
+        "x-evidence-fulfillment-confirmation": "e3b3cdc3-ec40-5c50-83d4-d102866addd1",
+        "x-evidence-fulfillment-request": "107e3743-f9cc-5238-808b-121c32be78f7",
         "x-evidence-purpose": "confirm",
         "x-evidence-service": "service.freight-settlement",
         "x-evidence-stamped": [
@@ -2380,20 +2380,20 @@
           "flow:queries"
         ],
         "x-evidence-allowed-party-roles": [
-          "role.freight-payer",
-          "role.settlement-agent"
+          "871c5a2c-b0c9-5f61-9078-4da07a1ee1f8",
+          "ef095a9a-2db3-590f-b86d-a379cc9b5b4a"
         ],
-        "x-evidence-context": "context.freight-settlement",
-        "x-evidence-contract": "contract.freight-settlement",
+        "x-evidence-context": "9f3d2feb-1bfc-565e-b476-fe3ab2c1ab0f",
+        "x-evidence-contract": "ea172db3-7015-55ca-b76d-eddaadc8c3f8",
         "x-evidence-derived": [
           {
             "name": "expired_at",
             "ruleRef": "rule.request.invoice-deadline"
           }
         ],
-        "x-evidence-entity": "request.invoice",
+        "x-evidence-entity": "14c3f1c8-2e53-5d96-8aa5-0ee6d42529bf",
         "x-evidence-exposure": "external",
-        "x-evidence-fulfillment-request": "request.invoice",
+        "x-evidence-fulfillment-request": "14c3f1c8-2e53-5d96-8aa5-0ee6d42529bf",
         "x-evidence-purpose": "read",
         "x-evidence-service": "service.freight-settlement",
         "x-evidence-stamped": [
@@ -2550,19 +2550,19 @@
           "flow:fulfillment"
         ],
         "x-evidence-allowed-party-roles": [
-          "role.freight-payer"
+          "871c5a2c-b0c9-5f61-9078-4da07a1ee1f8"
         ],
-        "x-evidence-context": "context.freight-settlement",
-        "x-evidence-contract": "contract.freight-settlement",
+        "x-evidence-context": "9f3d2feb-1bfc-565e-b476-fe3ab2c1ab0f",
+        "x-evidence-contract": "ea172db3-7015-55ca-b76d-eddaadc8c3f8",
         "x-evidence-derived": [
           {
             "name": "expired_at",
             "ruleRef": "rule.request.invoice-deadline"
           }
         ],
-        "x-evidence-entity": "request.invoice",
+        "x-evidence-entity": "14c3f1c8-2e53-5d96-8aa5-0ee6d42529bf",
         "x-evidence-exposure": "external",
-        "x-evidence-fulfillment-request": "request.invoice",
+        "x-evidence-fulfillment-request": "14c3f1c8-2e53-5d96-8aa5-0ee6d42529bf",
         "x-evidence-purpose": "request",
         "x-evidence-service": "service.freight-settlement",
         "x-evidence-stamped": [
@@ -2785,20 +2785,20 @@
           "flow:fulfillment"
         ],
         "x-evidence-allowed-party-roles": [
-          "role.settlement-agent"
+          "ef095a9a-2db3-590f-b86d-a379cc9b5b4a"
         ],
-        "x-evidence-context": "context.freight-settlement",
-        "x-evidence-contract": "contract.freight-settlement",
+        "x-evidence-context": "9f3d2feb-1bfc-565e-b476-fe3ab2c1ab0f",
+        "x-evidence-contract": "ea172db3-7015-55ca-b76d-eddaadc8c3f8",
         "x-evidence-derived": [
           {
             "name": "invoiced_minor",
             "ruleRef": "rule.invoice-amount"
           }
         ],
-        "x-evidence-entity": "confirmation.invoice",
+        "x-evidence-entity": "a8a02748-5b96-5a8c-a0c5-c486d7d9e858",
         "x-evidence-exposure": "external",
-        "x-evidence-fulfillment-confirmation": "confirmation.invoice",
-        "x-evidence-fulfillment-request": "request.invoice",
+        "x-evidence-fulfillment-confirmation": "a8a02748-5b96-5a8c-a0c5-c486d7d9e858",
+        "x-evidence-fulfillment-request": "14c3f1c8-2e53-5d96-8aa5-0ee6d42529bf",
         "x-evidence-purpose": "confirm",
         "x-evidence-service": "service.freight-settlement",
         "x-evidence-stamped": [
@@ -2852,24 +2852,24 @@
   "x-evidence-service": "service.freight-settlement",
   "x-evidence-services": [
     {
-      "contextRef": "context.freight-settlement",
+      "contextRef": "9f3d2feb-1bfc-565e-b476-fe3ab2c1ab0f",
       "id": "service.freight-settlement",
       "kind": "fulfillment",
       "routePrefixes": [
         "/freight-settlements"
       ],
       "routes": [
-        "route.confirm.confirmation.freight-payment",
-        "route.confirm.confirmation.invoice",
-        "route.list.contract.freight-settlement",
-        "route.read.confirmation.freight-payment",
-        "route.read.confirmation.invoice",
-        "route.read.contract.freight-settlement",
-        "route.read.request.freight-payment",
-        "route.read.request.invoice",
-        "route.request.request.freight-payment",
-        "route.request.request.invoice",
-        "route.sign.contract.freight-settlement"
+        "route.confirm.a8a02748-5b96-5a8c-a0c5-c486d7d9e858",
+        "route.confirm.e3b3cdc3-ec40-5c50-83d4-d102866addd1",
+        "route.list.ea172db3-7015-55ca-b76d-eddaadc8c3f8",
+        "route.read.107e3743-f9cc-5238-808b-121c32be78f7",
+        "route.read.14c3f1c8-2e53-5d96-8aa5-0ee6d42529bf",
+        "route.read.a8a02748-5b96-5a8c-a0c5-c486d7d9e858",
+        "route.read.e3b3cdc3-ec40-5c50-83d4-d102866addd1",
+        "route.read.ea172db3-7015-55ca-b76d-eddaadc8c3f8",
+        "route.request.107e3743-f9cc-5238-808b-121c32be78f7",
+        "route.request.14c3f1c8-2e53-5d96-8aa5-0ee6d42529bf",
+        "route.sign.ea172db3-7015-55ca-b76d-eddaadc8c3f8"
       ]
     }
   ],
