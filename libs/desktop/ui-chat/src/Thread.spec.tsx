@@ -1,5 +1,5 @@
 import { fireEvent, render, screen, within } from '@testing-library/react';
-import { describe, expect, it, vi } from 'vitest';
+import { assert, describe, expect, it, vi } from 'vitest';
 import {
   Thread,
   ExternalThreadProvider,
@@ -47,7 +47,8 @@ describe('Thread', () => {
       </ExternalThreadProvider>,
     );
     const button = screen.getByRole('button', { name: '消息操作' });
-    const message = button.closest<HTMLElement>('[data-role="assistant"]')!;
+    const message = button.closest<HTMLElement>('[data-role="assistant"]');
+    assert(message);
     expect(message).toHaveTextContent('已更新交付请求');
     expect(within(message).getByRole('button', { name: '复制' })).toBeVisible();
     expect(

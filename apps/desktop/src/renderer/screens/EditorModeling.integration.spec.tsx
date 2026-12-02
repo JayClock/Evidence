@@ -6,7 +6,7 @@ import {
   waitFor,
   within,
 } from '@testing-library/react';
-import { describe, expect, it, vi } from 'vitest';
+import { assert, describe, expect, it, vi } from 'vitest';
 import { projectStoryFacts } from '@evidence-poc/evidence-agent';
 import {
   createDesktopStoryFixture,
@@ -34,18 +34,24 @@ import {
 import { AiConfigurationProvider } from '../state/AiConfiguration';
 
 describe('Editor modeling and patch review', () => {
-  it('keeps the streamed reply after approving a tool and reviewing its committed patch', async () => {
+  it('gives a follow-up permission keyboard priority over the already staged patch and keeps the final reply', async () => {
     const api = readyProject();
     let allow = () => undefined as void;
     const permission = new Promise<void>((resolve) => {
       allow = resolve;
     });
+    let finishFollowUp!: () => void;
+    const followUpPermission = new Promise<void>((resolve) => {
+      finishFollowUp = resolve;
+    });
     const execute = api.agent.prompt;
     const resolvePermission = api.agent.resolvePermission;
     const requestId = 'fixture-permission';
+    const followUpId = 'fixture-follow-up';
     api.agent.resolvePermission = async (input) => {
       const result = await resolvePermission(input);
-      allow();
+      if (input.requestId === requestId) allow();
+      if (input.requestId === followUpId) finishFollowUp();
       return result;
     };
     api.agent.prompt = async (input) => {
@@ -82,6 +88,18 @@ describe('Editor modeling and patch review', () => {
         undefined,
         input.turnId,
       );
+      api.agentMock.emitPermissionRequest({
+        rootPath: input.rootPath,
+        requestId: followUpId,
+        sessionId: 'fixture',
+        toolCallId: 'call-2',
+        title: '继续补充条款',
+        input: { rationale: '进一步完善合同条款' },
+        options: [
+          { optionId: 'reject_once', kind: 'reject_once', name: '拒绝本次' },
+        ],
+      });
+      await followUpPermission;
       // The final text can arrive only in the IPC settlement when the event stream lags.
       const result = await execute(input);
       return {
@@ -116,9 +134,24 @@ describe('Editor modeling and patch review', () => {
     fireEvent.keyDown(input, { key: 'Enter', ctrlKey: true });
     expect(api.calls.permissions).toEqual([]);
     fireEvent.keyDown(approve, { key: 'Enter', ctrlKey: true });
+    const review = await within(dock).findByRole('region', {
+      name: 'AI 修改复核',
+    });
+    await within(dock).findByRole('region', {
+      name: '待审批模型修改 · 继续补充条款',
+    });
+    const revert = within(review).getByRole('button', { name: '撤销修改' });
+    expect(revert).toBeDisabled();
+    expect(revert).not.toHaveAttribute('aria-keyshortcuts');
+    fireEvent.keyDown(review, { key: 'Backspace', metaKey: true });
     expect(await within(dock).findByText('已修改模型名称。')).toBeVisible();
     expect(api.calls.permissions).toEqual([
       { rootPath: '/models/procurement', requestId, outcome: 'allow_once' },
+      {
+        rootPath: '/models/procurement',
+        requestId: followUpId,
+        outcome: 'reject_once',
+      },
     ]);
     const keep = within(dock).getByRole('button', { name: '保留修改' });
     expect(keep).toBeEnabled();
@@ -749,7 +782,9 @@ describe('Editor modeling and patch review', () => {
 
     const message = async (text: string) => {
       const reply = await thread.findByText(`回复：${text}`);
-      return within(reply.closest<HTMLElement>('[data-role="assistant"]')!);
+      const row = reply.closest<HTMLElement>('[data-role="assistant"]');
+      assert(row);
+      return within(row);
     };
     const noChange = await message('核对无误');
     const locateNodes = await (
