@@ -25,9 +25,7 @@ export interface EvidenceAgentSessionOptions extends EvidenceModelOptions {
   customTools?: readonly ToolDefinition[];
   sessionDirectory?: string;
   sessionFile?: string;
-  inMemory?: boolean;
   tools?: readonly string[];
-  noTools?: 'all' | 'builtin';
 }
 
 export interface EvidenceAgentSession {
@@ -55,13 +53,11 @@ export const openEvidenceSessionRuntime = async (
         options.sessionDirectory,
         cwd,
       )
-    : options.inMemory
-      ? sdk.SessionManager.inMemory(cwd)
-      : sdk.SessionManager.create(
-          cwd,
-          options.sessionDirectory ??
-            (options.agentDir ? path.join(agentDir, 'sessions') : undefined),
-        );
+    : sdk.SessionManager.create(
+        cwd,
+        options.sessionDirectory ??
+          (options.agentDir ? path.join(agentDir, 'sessions') : undefined),
+      );
   return sdk.createAgentSessionRuntime(
     async (target) => {
       if (target.cwd !== cwd) throw new Error('会话不属于当前项目。');
@@ -89,7 +85,7 @@ export const openEvidenceSessionRuntime = async (
           sessionStartEvent: target.sessionStartEvent,
           model: options.model,
           thinkingLevel: options.thinkingLevel,
-          noTools: options.noTools ?? 'builtin',
+          noTools: 'builtin',
           tools: options.tools ? [...options.tools] : undefined,
           customTools: options.customTools
             ? [...options.customTools]

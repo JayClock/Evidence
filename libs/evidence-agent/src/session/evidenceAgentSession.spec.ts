@@ -136,7 +136,6 @@ describe('native Evidence sessions', () => {
           authPath: path.join(root, 'auth.json'),
           allowModelNetwork: false,
         }),
-        inMemory: true,
       });
     } finally {
       await rm(root, { recursive: true, force: true });
@@ -167,58 +166,53 @@ describe('native Evidence sessions', () => {
         expect(session.getSession()?.getActiveToolNames()).toEqual([
           'evidence_read',
         ]);
-        expect(session.getSessionFile()).toBeNull();
+        expect(session.getSession()?.sessionManager.isPersisted()).toBe(true);
       } finally {
         await session.dispose();
       }
     }));
 
-  it.each([true, false])(
-    'forks at an SDK history entry (in memory: %s)',
-    (inMemory) =>
-      withOptions(async (options) => {
-        const runtime = await openEvidenceSessionRuntime({
-          ...options,
-          inMemory,
+  it('forks at an SDK history entry and persists both transcripts', () =>
+    withOptions(async (options) => {
+      const sessionDirectory = path.join(options.projectRoot, 'transcripts');
+      const runtime = await openEvidenceSessionRuntime({
+        ...options,
+        sessionDirectory,
+      });
+      try {
+        const previous = runtime.session;
+        const manager = previous.sessionManager;
+        const point = manager.appendMessage({
+          role: 'user',
+          content: 'retained',
+          timestamp: 1,
         });
-        try {
-          const previous = runtime.session;
-          const manager = previous.sessionManager;
-          const point = manager.appendMessage({
-            role: 'user',
-            content: 'retained',
-            timestamp: 1,
-          });
-          manager.appendMessage({
-            role: 'user',
-            content: 'abandoned',
-            timestamp: 2,
-          });
-          await expect(
-            runtime.fork(point, { position: 'at' }),
-          ).resolves.toMatchObject({ cancelled: false });
-          expect(runtime.session).not.toBe(previous);
-          expect(runtime.session.messages).toEqual([
-            { role: 'user', content: 'retained', timestamp: 1 },
-          ]);
-          if (!inMemory) {
-            const source = previous.sessionFile;
-            const fork = runtime.session.sessionFile;
-            if (!source || !fork)
-              throw new Error('Expected persisted transcripts');
-            expect(source).not.toEqual(fork);
-            expect(SessionManager.open(fork).getHeader()?.parentSession).toBe(
-              source,
-            );
-            expect(
-              SessionManager.open(source).buildSessionContext().messages,
-            ).toHaveLength(2);
-          }
-        } finally {
-          await runtime.dispose();
-        }
-      }),
-  );
+        manager.appendMessage({
+          role: 'user',
+          content: 'abandoned',
+          timestamp: 2,
+        });
+        await expect(
+          runtime.fork(point, { position: 'at' }),
+        ).resolves.toMatchObject({ cancelled: false });
+        expect(runtime.session).not.toBe(previous);
+        expect(runtime.session.messages).toEqual([
+          { role: 'user', content: 'retained', timestamp: 1 },
+        ]);
+        const source = previous.sessionFile;
+        const fork = runtime.session.sessionFile;
+        if (!source || !fork) throw new Error('Expected persisted transcripts');
+        expect(path.dirname(source)).toBe(sessionDirectory);
+        expect(path.dirname(fork)).toBe(sessionDirectory);
+        expect(source).not.toEqual(fork);
+        expect(SessionManager.open(fork).getHeader()?.parentSession).toBe(source);
+        expect(
+          SessionManager.open(source).buildSessionContext().messages,
+        ).toHaveLength(2);
+      } finally {
+        await runtime.dispose();
+      }
+    }));
 
   it('cannot publish a session after disposal during lazy startup', () =>
     withOptions(async (options) => {
