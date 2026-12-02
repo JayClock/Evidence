@@ -7,6 +7,7 @@ export {
   type EvidenceMcpAppResult,
   type EvidenceMcpErrorCode,
   type McpAppState,
+  type McpBridgeContext,
   type McpDeliveryTopology,
   type McpDomainModel,
   type McpOpenApiContract,
@@ -49,4 +50,8 @@ export {
   startEvidenceMcpStdioServer,
 } from './server/mcpServer.js';
 
-export { MCP_ENDPOINT_ENV, runEvidenceMcpStdio } from './cli.js';
+export {
+  MCP_ENDPOINT_ENV,
+  MCP_SESSION_TOKEN_ENV,
+  runEvidenceMcpStdio,
+} from './cli.js';

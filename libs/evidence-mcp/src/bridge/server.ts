@@ -7,6 +7,8 @@ import {
   type EvidenceMcpAppResult,
   EvidenceMcpError,
   type EvidenceMcpErrorCode,
+  type McpBridgeContext,
+  type McpBridgeRequest,
 } from '../types.js';
 import { isNamedPipe } from './endpoint.js';
 import { MAX_MESSAGE_BYTES } from './client.js';
@@ -15,14 +17,7 @@ export interface EvidenceMcpBridgeServer {
   close(): Promise<void>;
 }
 
-type BridgeRequest =
-  | { id: string; request: EvidenceMcpAppRequest }
-  | { id?: undefined };
-
-const serializeError = (
-  id: string,
-  error: unknown,
-): string => {
+const serializeError = (id: string, error: unknown): string => {
   const normalized =
     error instanceof EvidenceMcpError
       ? error
@@ -53,6 +48,7 @@ export const createEvidenceMcpBridgeServer = async ({
   endpoint: string;
   handleRequest: (
     request: EvidenceMcpAppRequest,
+    context: McpBridgeContext,
   ) => Promise<EvidenceMcpAppResult>;
   onConnectionChange?: (connections: number) => void;
 }): Promise<EvidenceMcpBridgeServer> => {
@@ -104,35 +100,47 @@ export const createEvidenceMcpBridgeServer = async ({
 
       handled = true;
 
-      let parsed: BridgeRequest;
+      let parsed: Partial<McpBridgeRequest> | null;
 
       try {
-        parsed = JSON.parse(buffer.slice(0, newline)) as BridgeRequest;
-      } catch (error) {
-        socket.end(serializeError('invalid-request', error));
+        parsed = JSON.parse(buffer.slice(0, newline)) as typeof parsed;
+      } catch {
+        // Parser diagnostics can include part of the credential-bearing input.
+        socket.end(
+          serializeError(
+            'invalid-request',
+            new Error('Invalid MCP bridge JSON.'),
+          ),
+        );
         return;
       }
 
-      if (parsed.id === undefined) {
+      if (
+        typeof parsed?.id !== 'string' ||
+        typeof parsed.request?.method !== 'string' ||
+        (parsed.sessionToken !== undefined &&
+          (typeof parsed.sessionToken !== 'string' || !parsed.sessionToken))
+      ) {
         socket.end(
           serializeError(
             'invalid-request',
             new EvidenceMcpError(
               'INTERNAL_ERROR',
-              'MCP bridge request is missing its identifier.',
+              'Invalid MCP bridge request.',
             ),
           ),
         );
         return;
       }
 
-      void handleRequest(parsed.request).then(
-        (result) =>
-          socket.end(
-            `${JSON.stringify({ id: parsed.id, success: true, result })}\n`,
-          ),
-        (error) => socket.end(serializeError(parsed.id ?? 'unknown', error)),
-      );
+      const { id, request, sessionToken } = parsed;
+      void Promise.resolve()
+        .then(() => handleRequest(request, { sessionToken }))
+        .then(
+          (result) =>
+            socket.end(`${JSON.stringify({ id, success: true, result })}\n`),
+          (error) => socket.end(serializeError(id, error)),
+        );
     });
     socket.once('error', (error) => {
       if (!handled) {
@@ -164,10 +172,7 @@ export const createEvidenceMcpBridgeServer = async ({
             return;
           }
 
-          void (pipe
-            ? Promise.resolve()
-            : rm(endpoint, { force: true })
-          ).then(
+          void (pipe ? Promise.resolve() : rm(endpoint, { force: true })).then(
             () => resolve(),
             () => resolve(),
           );

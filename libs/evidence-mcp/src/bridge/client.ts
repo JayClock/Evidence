@@ -8,15 +8,11 @@ import {
   EvidenceMcpError,
   type EvidenceMcpErrorCode,
   type McpAppState,
+  type McpBridgeRequest,
 } from '../types.js';
 
 const DEFAULT_TIMEOUT_MS = 10_000;
 export const MAX_MESSAGE_BYTES = 64 * 1024 * 1024;
-
-interface BridgeRequest {
-  id: string;
-  request: EvidenceMcpAppRequest;
-}
 
 type BridgeResponse =
   | { id: string; success: true; result: EvidenceMcpAppResult }
@@ -54,7 +50,7 @@ const requestBridge = ({
   timeoutMs,
 }: {
   endpoint: string;
-  request: BridgeRequest;
+  request: McpBridgeRequest;
   timeoutMs: number;
 }): Promise<EvidenceMcpAppResult> =>
   new Promise((resolve, reject) => {
@@ -157,10 +153,12 @@ const requestBridge = ({
  */
 export const createEvidenceMcpBridgeClient = ({
   endpoint,
+  sessionToken,
   timeoutMs = DEFAULT_TIMEOUT_MS,
   createId = randomUUID,
 }: {
   endpoint: string;
+  sessionToken?: string;
   timeoutMs?: number;
   createId?: () => string;
 }): EvidenceMcpAppClient => {
@@ -170,7 +168,7 @@ export const createEvidenceMcpBridgeClient = ({
     try {
       return (await requestBridge({
         endpoint,
-        request: { id: createId(), request },
+        request: { id: createId(), request, sessionToken },
         timeoutMs,
       })) as TResult;
     } catch (error) {

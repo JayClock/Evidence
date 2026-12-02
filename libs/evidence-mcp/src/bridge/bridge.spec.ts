@@ -1,3 +1,4 @@
+import { randomUUID } from 'node:crypto';
 import { stat } from 'node:fs/promises';
 import { join } from 'node:path';
 import { tmpdir } from 'node:os';
@@ -115,6 +116,29 @@ describe('evidence mcp bridge', () => {
       const stats = await stat(endpoint);
 
       expect(stats.mode & 0o777).toBe(0o600);
+    } finally {
+      await server.close();
+    }
+  });
+
+  it('forwards the session credential separately from the tool request', async () => {
+    const endpoint = endpointFor('session');
+    const sessionToken = randomUUID();
+    const handleRequest = vi.fn(async () => appState(1));
+    const server = await createEvidenceMcpBridgeServer({
+      endpoint,
+      handleRequest,
+    });
+    try {
+      await createEvidenceMcpBridgeClient({
+        endpoint,
+        sessionToken,
+      }).getAppState();
+      await createEvidenceMcpBridgeClient({ endpoint }).getAppState();
+      expect(handleRequest.mock.calls).toEqual([
+        [{ method: 'get_app_state' }, { sessionToken }],
+        [{ method: 'get_app_state' }, { sessionToken: undefined }],
+      ]);
     } finally {
       await server.close();
     }

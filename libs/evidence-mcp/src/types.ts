@@ -175,6 +175,16 @@ export type EvidenceMcpAppResult =
   | McpDeliveryTopology
   | McpOpenApiContract;
 
+/** Only the local bridge sees the session credential. */
+export interface McpBridgeContext {
+  sessionToken?: string;
+}
+
+export interface McpBridgeRequest extends McpBridgeContext {
+  id: string;
+  request: EvidenceMcpAppRequest;
+}
+
 /**
  * What every MCP tool needs from the desktop.
  *

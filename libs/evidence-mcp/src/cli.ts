@@ -3,6 +3,7 @@ import { startEvidenceMcpStdioServer } from './server/mcpServer.js';
 
 /** Environment variable the desktop binary sets for its `--mcp-stdio` child. */
 export const MCP_ENDPOINT_ENV = 'EVIDENCE_MCP_ENDPOINT';
+export const MCP_SESSION_TOKEN_ENV = 'EVIDENCE_MCP_SESSION_TOKEN';
 
 /**
  * Runs the stdio MCP server until the client closes the pipe.
@@ -16,7 +17,10 @@ export const runEvidenceMcpStdio = async ({
   endpoint: string;
 }): Promise<void> => {
   const server = await startEvidenceMcpStdioServer({
-    appClient: createEvidenceMcpBridgeClient({ endpoint }),
+    appClient: createEvidenceMcpBridgeClient({
+      endpoint,
+      sessionToken: process.env[MCP_SESSION_TOKEN_ENV],
+    }),
   });
 
   await new Promise<void>((resolve) => {
