@@ -22,7 +22,8 @@ import {
   type Rect,
 } from '../geometry.js';
 import type { CanvasViewMode, DomainGraphLayout } from '../layout/types.js';
-import { createOrthogonalRouter } from './orthogonalRouter.js';
+import { routeOrthogonalEdges } from './libavoidRouter.js';
+import { getAvoidInstance } from './routerRuntime.js';
 
 const GAP = 40;
 const PAD = 24;
@@ -274,6 +275,7 @@ export const computeFulfillmentLayout = (
   viewMode: CanvasViewMode = 'simplified',
   boundaryNodes?: Membership,
 ): DomainGraphLayout => {
+  getAvoidInstance();
   const root = buildLayoutTree(graph, viewMode);
   const contexts: LayoutTreeNode[] = [];
   const collect = (node: LayoutTreeNode) => {
@@ -418,17 +420,18 @@ export const computeFulfillmentLayout = (
   }
   root.width = Math.max(260, boardRight);
   root.height = Math.max(160, boardBottom);
-  const route = createOrthogonalRouter(boxes, cardIds, boundaryNodes);
-  for (const edge of root.edges!) {
-    const points = route(edge.sourceId, edge.targetId);
-    if (!points)
-      throw new Error(
-        `No clear route from ${edge.sourceId} to ${edge.targetId}`,
-      );
-    edge.points = points;
-  }
-  // Rule bindings are supplementary geometry. A crowded draft must still draw its authored relationships.
-  for (const edge of root.architectureEdges ?? [])
-    edge.points = route(edge.sourceId, edge.targetId);
+  const business = root.edges ?? [];
+  const architecture = root.architectureEdges ?? [];
+  const routes = routeOrthogonalEdges({
+    boxes,
+    cards: cardIds,
+    topControls: boundaryNodes,
+    edges: [
+      ...business.map((edge) => ({ ...edge, required: true })),
+      ...architecture.map((edge) => ({ ...edge, required: false })),
+    ],
+  });
+  for (const edge of [...business, ...architecture])
+    edge.points = routes.get(edge.id);
   return layoutTreeToGraph(root, graph);
 };

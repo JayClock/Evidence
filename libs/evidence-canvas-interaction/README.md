@@ -7,9 +7,13 @@ remains available for collapse and scope even when frames sit side by side.
 
 Each request shares a row with its exclusive confirmations and proofs. Shared
 results sit to the right, centred on the cards they cite. Boundary roles
-straddle their contract. An orthogonal router connects model relationships and
-contract signatories through the spaces between cards. All geometry is pure
-TypeScript and independent of the renderer.
+straddle their contract. Libavoid routes model relationships, contract
+signatories, and rule dependencies together, avoiding cards and separating
+parallel edges. The layout is independent of the renderer.
+
+Before computing a layout, call `await initCanvasRoutingRuntime()` once. Node
+loads the packaged WASM by default. A bundled renderer can pass its emitted
+WASM URL. After initialization, `computeFulfillmentLayout` remains synchronous.
 
 | Module       | Responsibility                                                                  |
 | ------------ | ------------------------------------------------------------------------------- |
