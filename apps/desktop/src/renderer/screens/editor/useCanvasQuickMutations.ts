@@ -3,7 +3,6 @@ import { toast } from '@evidence-poc/desktop-ui-kit';
 import type { CanvasQuickMutatorActions } from '@evidence-poc/desktop-contracts/canvas';
 import {
   ModelMutationError,
-  type DualChannelOperatorName,
   type DualOperatorCommand,
   type ModelSession,
 } from '@evidence-poc/evidence-model-core';
@@ -12,21 +11,24 @@ import { ZodError } from 'zod';
 export function useCanvasQuickMutations(
   session: ModelSession,
   enabled: boolean,
-  focusContext: (id: string) => void,
 ) {
   return useMemo<CanvasQuickMutatorActions | undefined>(() => {
     if (!enabled) return undefined;
-    const run = <Name extends DualChannelOperatorName>(
+    const run = <
+      Name extends
+        | 'rename_entity'
+        | 'rename_relationship'
+        | 'update_relationship_cardinality'
+        | 'rebind_responsible_role'
+        | 'delete_relationship'
+        | 'delete_entities'
+        | 'bind_key_data_source',
+    >(
       command: DualOperatorCommand<Name>,
     ) => {
       if (session.isDocumentLocked() || session.getPendingReview()) return;
       try {
-        return session.dispatch<Name>(
-          command,
-          command.operator === 'roleify_and_invert_dependency'
-            ? { review: { turnId: crypto.randomUUID() } }
-            : undefined,
-        );
+        return session.dispatch<Name>(command);
       } catch (error) {
         const message =
           error instanceof ZodError
@@ -58,16 +60,6 @@ export function useCanvasQuickMutations(
           operator: 'rebind_responsible_role',
           input: { evidenceRef, responsibleRoleRef },
         }),
-      expandContextRole: (contextRoleId) => {
-        const expanded = run({
-          operator: 'expand_context_role',
-          input: { contextRoleId },
-        });
-        if (expanded) focusContext(expanded.result.contextId);
-      },
-      applyOperator: (command) => {
-        run(command);
-      },
       deleteSelection: (selection) => {
         if (selection.kind === 'relationship')
           run({
@@ -80,8 +72,15 @@ export function useCanvasQuickMutations(
             input: { entityIds: [...selection.nodeIds], cascade: true },
           });
       },
-      bindKeyDataSource: (input) =>
-        !!run({ operator: 'bind_key_data_source', input }),
+      lockRequestInput: (evidenceRef, attribute) =>
+        !!run({
+          operator: 'bind_key_data_source',
+          input: {
+            evidenceRef,
+            attribute,
+            decision: { kind: 'direct', source: { kind: 'request-input' } },
+          },
+        }),
     };
-  }, [session, enabled, focusContext]);
+  }, [session, enabled]);
 }

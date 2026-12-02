@@ -1,6 +1,9 @@
 import { useEffect, useState } from 'react';
 import { Button } from '@evidence-poc/desktop-ui-kit';
-import type { CanvasQuickMutatorActions } from '@evidence-poc/desktop-contracts/canvas';
+import type {
+  CanvasAiIntent,
+  CanvasQuickMutatorActions,
+} from '@evidence-poc/desktop-contracts/canvas';
 import type { EntityAST } from '@evidence-poc/evidence-schema';
 import type {
   DomainGraph,
@@ -32,8 +35,8 @@ export interface RightInspectorProps {
   graph: DomainGraph;
   selection: ModelSelection;
   quickMutate?: CanvasQuickMutatorActions;
+  onDispatchIntent?: (intent: CanvasAiIntent) => Promise<boolean>;
   onSelectNode?: (id: string) => void;
-  selectionActions?: React.ReactNode;
 }
 
 /** Schema-driven entity inspection inside the workbench’s right pane. */
@@ -49,8 +52,8 @@ export const RightInspector = ({
   graph,
   selection,
   quickMutate,
+  onDispatchIntent,
   onSelectNode,
-  selectionActions,
 }: RightInspectorProps) => {
   if (selection.kind === 'relationship') {
     const edge = graph.getRelationship(selection.edgeId);
@@ -62,6 +65,7 @@ export const RightInspector = ({
             graph={graph}
             edge={edge}
             quick={quickMutate}
+            onDispatchIntent={onDispatchIntent}
             onSelectNode={onSelectNode}
           />
         </div>
@@ -71,11 +75,7 @@ export const RightInspector = ({
     if (graph.getEntity(selection.primaryId) && selection.nodeIds.length > 1)
       return (
         <div className={paneClass}>
-          <MultiSelectionSummary
-            graph={graph}
-            ids={selection.nodeIds}
-            actions={selectionActions}
-          />
+          <MultiSelectionSummary graph={graph} ids={selection.nodeIds} />
         </div>
       );
     const entity = graph.getEntity(selection.primaryId);
@@ -90,6 +90,7 @@ export const RightInspector = ({
           active={active}
           graph={graph}
           quickMutate={quickMutate}
+          onDispatchIntent={onDispatchIntent}
           selection={selection}
         />
       );
@@ -116,6 +117,7 @@ const SelectedInspector = ({
   graph,
   selection,
   quickMutate,
+  onDispatchIntent,
 }: RightInspectorProps & {
   selection: Extract<ModelSelection, { kind: 'entities' }>;
   entity: EntityAST;
@@ -155,6 +157,7 @@ const SelectedInspector = ({
             graph={graph}
             entity={entity}
             quickMutate={quickMutate}
+            onDispatchIntent={onDispatchIntent}
             routes={routes}
             selectedAttribute={selection.attributeName}
           />

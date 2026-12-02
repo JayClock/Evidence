@@ -1,10 +1,10 @@
-import { useState } from 'react';
-import { Button, Input } from '@evidence-poc/desktop-ui-kit';
-import type { CanvasQuickMutatorActions } from '@evidence-poc/desktop-contracts/canvas';
-import {
-  collectCelCandidates,
-  type DomainGraph,
-} from '@evidence-poc/evidence-model-core';
+import { Sparkles } from 'lucide-react';
+import { Button } from '@evidence-poc/desktop-ui-kit';
+import type {
+  CanvasAiIntent,
+  CanvasQuickMutatorActions,
+} from '@evidence-poc/desktop-contracts/canvas';
+import type { DomainGraph } from '@evidence-poc/evidence-model-core';
 import {
   isFulfillmentRequest,
   type AttributeAST,
@@ -16,15 +16,16 @@ export function FieldSourceEditor({
   entity,
   attribute,
   quick,
+  onDispatchIntent,
 }: {
   graph: DomainGraph;
   entity: EvidenceEntityAST;
   attribute: AttributeAST;
-  quick: CanvasQuickMutatorActions;
+  quick?: CanvasQuickMutatorActions;
+  onDispatchIntent?: (intent: CanvasAiIntent) => Promise<boolean>;
 }) {
-  const [editing, setEditing] = useState(false);
-  const entityId = entity.id;
-  const rule = graph.derivationRule(entityId, attribute.name);
+  const rule = graph.derivationRule(entity.id, attribute.name);
+  const field = `「${entity.label}」的字段「${attribute.label}（${attribute.name}）」`;
   return (
     <div className="flex flex-wrap items-center gap-1">
       {isFulfillmentRequest(entity) && (
@@ -32,17 +33,8 @@ export function FieldSourceEditor({
           type="button"
           variant="outline"
           size="xs"
-          disabled={attribute.source?.kind === 'request-input'}
-          onClick={() => {
-            if (
-              quick.bindKeyDataSource({
-                evidenceRef: entityId,
-                attribute: attribute.name,
-                decision: { kind: 'direct', source: { kind: 'request-input' } },
-              })
-            )
-              setEditing(false);
-          }}
+          disabled={!quick || attribute.source?.kind === 'request-input'}
+          onClick={() => quick?.lockRequestInput(entity.id, attribute.name)}
         >
           设为入参
         </Button>
@@ -51,56 +43,19 @@ export function FieldSourceEditor({
         type="button"
         variant="outline"
         size="xs"
-        disabled={!entity.contextRef || !attribute.valueType}
-        aria-expanded={editing}
-        onClick={() => setEditing(!editing)}
+        disabled={!onDispatchIntent}
+        onClick={() =>
+          void onDispatchIntent?.({
+            focus: { kind: 'entities', nodeIds: [entity.id] },
+            prompt: rule
+              ? `请和我核对${field}当前派生规则（${rule.expression}），确认业务口径后再修订派生公式。`
+              : `请和我核对${field}的业务计算依据，确认后再补齐服务端派生规则。`,
+          })
+        }
       >
-        {rule ? '编辑派生公式' : '设为派生'}
+        <Sparkles aria-hidden="true" data-icon="inline-start" />
+        {rule ? 'AI 编辑派生公式' : 'AI 设为派生'}
       </Button>
-      {editing && (
-        <form
-          className="flex w-full flex-col gap-1"
-          onSubmit={(event) => {
-            event.preventDefault();
-            const expression = new FormData(event.currentTarget).get(
-              'expression',
-            );
-            if (
-              typeof expression === 'string' &&
-              quick.bindKeyDataSource({
-                evidenceRef: entityId,
-                attribute: attribute.name,
-                decision: { kind: 'expression', expression },
-              })
-            )
-              setEditing(false);
-          }}
-        >
-          <label>
-            派生公式（CEL）
-            <Input required name="expression" defaultValue={rule?.expression} />
-          </label>
-          <p className="text-muted-foreground">
-            可用字段 ·{' '}
-            {collectCelCandidates({
-              graph,
-              entityRef: entityId,
-              ruleId: rule?.id,
-            })
-              .flatMap((c) =>
-                c.attributes
-                  .filter(
-                    (a) => c.ref !== entityId || a.name !== attribute.name,
-                  )
-                  .map((a) => `${c.alias}.${a.name}`),
-              )
-              .join('、') || '暂无'}
-          </p>
-          <Button type="submit" size="xs">
-            保存派生公式
-          </Button>
-        </form>
-      )}
     </div>
   );
 }

@@ -1,11 +1,7 @@
-import type {
-  BindKeyDataSourceInput,
-  CardinalityAST,
-} from '@evidence-poc/evidence-schema';
+import type { CardinalityAST } from '@evidence-poc/evidence-schema';
 import type {
   DualOperatorCommand,
   ModelSelection,
-  SelectionOperator,
 } from '@evidence-poc/evidence-model-core';
 import type { AgentTurnFocus } from './agentIpc.js';
 
@@ -14,6 +10,13 @@ export interface CanvasAiIntent {
   prompt?: string;
   readOnly?: boolean;
 }
+
+export const roleificationIntent = {
+  label: '角色化并反转依赖',
+  prompt:
+    '请核对所选履约确认的核心合同与外部提供方，和我确认能力角色的业务含义与名称后，再用 roleify_and_invert_dependency 提交反转依赖的补丁。',
+};
+
 export interface CanvasQuickMutatorActions {
   renameEntity(id: string, field: 'name' | 'label', value: string): boolean;
   renameRelationship(id: string, label: string): boolean;
@@ -21,10 +24,8 @@ export interface CanvasQuickMutatorActions {
     input: DualOperatorCommand<'update_relationship_cardinality'>['input'],
   ): boolean;
   rebindResponsibleRole(evidenceRef: string, roleRef?: string): boolean;
-  expandContextRole(id: string): void;
-  applyOperator(operator: SelectionOperator): void;
   deleteSelection(selection: ModelSelection): void;
-  bindKeyDataSource(input: BindKeyDataSourceInput): boolean;
+  lockRequestInput(evidenceRef: string, attribute: string): boolean;
 }
 export const cardinalityPresets: readonly CardinalityAST[] = [
   { min: 1, max: 1 },

@@ -5,6 +5,7 @@ import {
   SelectField,
   SelectItem,
 } from '@evidence-poc/desktop-ui-kit';
+import { Sparkles } from 'lucide-react';
 import {
   RELATIONSHIP_FLOW_LABELS,
   type RelationshipAST,
@@ -16,6 +17,8 @@ import {
 import {
   cardinalityLabel,
   cardinalityPresets,
+  roleificationIntent,
+  type CanvasAiIntent,
   type CanvasQuickMutatorActions,
 } from '@evidence-poc/desktop-contracts/canvas';
 import { InlineName } from './InlineName';
@@ -25,6 +28,7 @@ type EdgeProps = {
   graph: DomainGraph;
   edge: RelationshipAST;
   quick?: CanvasQuickMutatorActions;
+  onDispatchIntent?: (intent: CanvasAiIntent) => Promise<boolean>;
   onSelectNode?: (id: string) => void;
 };
 
@@ -93,7 +97,12 @@ function BusinessRelationshipPane({
   );
 }
 
-function DevRelationshipPane({ graph, edge, quick }: EdgeProps) {
+function DevRelationshipPane({
+  graph,
+  edge,
+  quick,
+  onDispatchIntent,
+}: EdgeProps) {
   const { canRoleify, canSetCardinality } = relationshipCapabilities(
     graph,
     edge,
@@ -115,23 +124,23 @@ function DevRelationshipPane({ graph, edge, quick }: EdgeProps) {
           title="未隔离跨合同直连"
           className="border-warning-border bg-warning-subtle"
         >
-          <p>两份合同的履约确认直接相连。可用凭证角色隔离对提供方的依赖。</p>
+          <p>
+            两份合同的履约确认直接相连。与 AI
+            确认能力角色的业务含义和名称后，再审阅反转依赖的补丁。
+          </p>
           <Button
             size="xs"
             variant="outline"
-            disabled={!quick}
+            disabled={!onDispatchIntent}
             onClick={() =>
-              quick?.applyOperator({
-                operator: 'roleify_and_invert_dependency',
-                input: {
-                  targetConfirmationRef: edge.sourceRef,
-                  providerConfirmationRef: edge.targetRef,
-                  socket: { mode: 'auto' },
-                },
+              void onDispatchIntent?.({
+                focus: { kind: 'relationship', edgeId: edge.id },
+                prompt: roleificationIntent.prompt,
               })
             }
           >
-            角色化并反转依赖
+            <Sparkles aria-hidden="true" data-icon="inline-start" />
+            AI {roleificationIntent.label}
           </Button>
         </InspectorCard>
       )}

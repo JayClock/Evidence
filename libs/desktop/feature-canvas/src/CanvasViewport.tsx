@@ -57,10 +57,9 @@ import {
   type DomainGraph,
   type ModelSelection,
 } from '@evidence-poc/evidence-model-core';
-import {
-  isContractContext,
-  type DomainModelDocument,
-  type EntityAST,
+import type {
+  DomainModelDocument,
+  EntityAST,
 } from '@evidence-poc/evidence-schema';
 import {
   focusOfSelection,
@@ -449,27 +448,6 @@ const CanvasSurface = ({
     return () => cancelAnimationFrame(frame);
   }, [collapsedContexts]);
 
-  const unboundContextRoles = useMemo(
-    () =>
-      new Set(
-        graph
-          .entities()
-          .filter(
-            (role) =>
-              role.category === 'role' &&
-              role.kind === 'context' &&
-              !graph
-                .incoming(role.id)
-                .some(
-                  (edge) =>
-                    edge.kind === 'plays_role' &&
-                    isContractContext(graph.getEntity(edge.sourceRef)),
-                ),
-          )
-          .map((role) => role.id),
-      ),
-    [graph],
-  );
   const hiddenLabels = useMemo(
     () =>
       new Map(
@@ -996,6 +974,8 @@ const CanvasSurface = ({
     viewportWidth,
   ]);
 
+  const dispatchMenuIntent =
+    composer?.busy || composer?.blocked ? undefined : onDispatchIntent;
   const interaction = useMemo<CanvasInteraction>(
     () => ({
       viewMode,
@@ -1009,10 +989,10 @@ const CanvasSurface = ({
       graph,
       placeholders: projection?.placeholders,
       edgeOrigins: projection?.edgeOrigins,
-      unboundContextRoles,
       focusedContractId,
       onFoldContext: onFoldContext && foldAtButton,
       onQuickMutate,
+      onDispatchIntent: dispatchMenuIntent,
       onInspect,
       onSelectNode,
       onSelectEdge,
@@ -1029,11 +1009,11 @@ const CanvasSurface = ({
       onPreviewFlowStep,
       viewMode,
       projection,
-      unboundContextRoles,
       focusedContractId,
       onFoldContext,
       foldAtButton,
       onQuickMutate,
+      dispatchMenuIntent,
       onInspect,
     ],
   );

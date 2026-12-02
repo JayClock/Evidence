@@ -1,10 +1,7 @@
 import { DevModeDialogSlot } from '../../state/DevModeContext';
 import type { LiveDeliveryPreview } from '@evidence-poc/desktop-contracts/delivery';
 import type { CanvasQuickMutatorActions } from '@evidence-poc/desktop-contracts/canvas';
-import {
-  CanvasSelectionActions,
-  useDevOverlay,
-} from '@evidence-poc/desktop-feature-canvas';
+import { useDevOverlay } from '@evidence-poc/desktop-feature-canvas';
 import { InspectorShell } from '../../components/layout/InspectorShell';
 import { StoryDrawer } from '@evidence-poc/desktop-feature-story';
 import { DropdownMenuItem } from '@evidence-poc/desktop-ui-kit';
@@ -76,16 +73,15 @@ export const EditorDetailsRail = ({
         }
       }
       quickMutate={quickMutate}
-      onSelectNode={revealOnGraph}
-      selectionActions={
-        <CanvasSelectionActions
-          devMode={surfaces.devMode}
-          graph={state.graph}
-          selection={state.selection}
-          showDelete={false}
-          onQuickMutate={quickMutate}
-        />
+      onDispatchIntent={
+        modelActionsBlocked
+          ? undefined
+          : (intent) => {
+              story.pause();
+              return dispatchIntent(intent);
+            }
       }
+      onSelectNode={revealOnGraph}
     />
   );
   return selectedFlowId !== null ? (

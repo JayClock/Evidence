@@ -5,7 +5,10 @@ import type {
   FlowForkChip,
   CollapsedContextProjection,
 } from '@evidence-poc/evidence-canvas-interaction';
-import type { CanvasQuickMutatorActions } from '@evidence-poc/desktop-contracts/canvas';
+import type {
+  CanvasAiIntent,
+  CanvasQuickMutatorActions,
+} from '@evidence-poc/desktop-contracts/canvas';
 import type { DomainGraph } from '@evidence-poc/evidence-model-core';
 
 export interface CanvasInteraction {
@@ -19,11 +22,11 @@ export interface CanvasInteraction {
   onHoverEdge: (edgeId: string | null) => void;
   graph: DomainGraph;
   onQuickMutate?: CanvasQuickMutatorActions;
+  onDispatchIntent?: (intent: CanvasAiIntent) => Promise<boolean>;
   onInspect?: () => void;
   focusedContractId?: string;
   placeholders?: CollapsedContextProjection['placeholders'];
   edgeOrigins?: CollapsedContextProjection['edgeOrigins'];
-  unboundContextRoles?: ReadonlySet<string>;
   onFoldContext?: (contextId: string, collapsed: boolean) => void;
   onSelectNode: (nodeId: string, additive: boolean) => void;
   onSelectEdge: (edgeId: string) => void;

@@ -47,7 +47,6 @@ export const EntityNode = ({ data }: NodeProps<EntityFlowNode>) => {
     onQuickMutate,
     onInspect,
     placeholders,
-    unboundContextRoles,
 
     onFoldContext,
     flowActive,
@@ -217,14 +216,6 @@ export const EntityNode = ({ data }: NodeProps<EntityFlowNode>) => {
           >
             查看对象详情
           </ContextMenuItem>
-          {unboundContextRoles?.has(entity.id) && (
-            <ContextMenuItem
-              disabled={!quick}
-              onSelect={() => quick?.expandContextRole(entity.id)}
-            >
-              创建合约上下文
-            </ContextMenuItem>
-          )}
           {responsible && (
             <ContextMenuItem
               disabled={!quick}

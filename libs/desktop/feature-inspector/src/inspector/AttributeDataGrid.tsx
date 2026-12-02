@@ -9,12 +9,9 @@ import {
   cn,
 } from '@evidence-poc/desktop-ui-kit';
 import { fieldFor } from '@evidence-poc/evidence-api/delivery';
-import {
-  buildKeyDataLedger,
-  type DomainGraph,
-} from '@evidence-poc/evidence-model-core';
+import { buildKeyDataLedger } from '@evidence-poc/evidence-model-core';
 import type { EntityAST, TimeRole } from '@evidence-poc/evidence-schema';
-import type { CanvasQuickMutatorActions } from '@evidence-poc/desktop-contracts/canvas';
+import type { RightInspectorProps } from '../RightInspector';
 import { ApiFieldBadge } from './ApiFieldBadge';
 import { DerivedRuleSection } from './DerivedRuleSection';
 import { FieldSourceEditor } from './FieldSourceEditor';
@@ -31,11 +28,10 @@ export function AttributeDataGridCard({
   entity,
   graph,
   quickMutate,
+  onDispatchIntent,
   selectedAttribute,
-}: {
+}: Pick<RightInspectorProps, 'graph' | 'quickMutate' | 'onDispatchIntent'> & {
   entity: EntityAST;
-  graph: DomainGraph;
-  quickMutate?: CanvasQuickMutatorActions;
   selectedAttribute?: string | null;
 }) {
   const selectedRow = useRef<HTMLLIElement>(null);
@@ -135,7 +131,7 @@ export function AttributeDataGridCard({
                       graph={graph}
                       entry={entry}
                     />
-                    {quickMutate &&
+                    {(quickMutate || onDispatchIntent) &&
                       entity.category === 'evidence' &&
                       attribute.keyData && (
                         <FieldSourceEditor
@@ -143,6 +139,7 @@ export function AttributeDataGridCard({
                           entity={entity}
                           attribute={attribute}
                           quick={quickMutate}
+                          onDispatchIntent={onDispatchIntent}
                         />
                       )}
                   </CollapsibleContent>

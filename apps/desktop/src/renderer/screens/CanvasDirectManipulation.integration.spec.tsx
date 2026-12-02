@@ -28,8 +28,9 @@ const details = () => {
 };
 
 describe('direct manipulation in the desktop editor', () => {
-  it('locates warnings inside folded contracts and roleifies the selected dependency through the session', async () => {
-    const api = readyProject(createDesktopArchitectureFixture());
+  it('locates folded warnings and reviews AI roleification before updating the dependency', async () => {
+    const document = createDesktopArchitectureFixture();
+    const api = readyProject(document);
     const { container } = render(editor);
     await readyCanvas();
     const frame = () =>
@@ -58,10 +59,53 @@ describe('direct manipulation in the desktop editor', () => {
     const alert = within(
       details().getByRole('region', { name: '未隔离跨合同直连' }),
     );
-    fireEvent.click(alert.getByRole('button', { name: '角色化并反转依赖' }));
-    const review = await screen.findByRole('region', { name: '模型修改复核' });
-    expect(review.closest('[data-region="patch-review-bar"]')).not.toBeNull();
-    expect(screen.queryByRole('textbox', { name: '业务场景' })).toBeNull();
+    fireEvent.click(alert.getByRole('button', { name: 'AI 角色化并反转依赖' }));
+    const dock = await screen.findByRole('region', { name: '画布 AI 对话' });
+    await waitFor(() =>
+      expect(api.calls.prompt).toEqual([
+        expect.objectContaining({
+          focus: {
+            kind: 'relationship',
+            edgeId: 'relation.carrier-2',
+            inquiry: 'trace',
+          },
+          text: expect.stringContaining('确认能力角色的业务含义与名称'),
+        }),
+      ]),
+    );
+    expect(
+      within(dock).queryByRole('region', { name: 'AI 修改复核' }),
+    ).toBeNull();
+    const proposal = executeOperator(
+      document,
+      {
+        operator: 'roleify_and_invert_dependency',
+        input: {
+          targetConfirmationRef: 'evidence.confirmation',
+          providerConfirmationRef: 'evidence.carrier-receipt-2',
+          socket: {
+            mode: 'create',
+            id: 'role.carrier-proof',
+            name: 'Carrier Proof',
+            label: '承运凭证',
+          },
+        },
+      },
+      { source: 'agent' },
+    );
+    act(() => {
+      api.agentMock.commitPatch({
+        operator: proposal.operator,
+        rationale: proposal.rationale,
+        patches: [
+          { op: 'test', path: '', value: document },
+          ...proposal.patches,
+        ],
+      });
+    });
+    const review = await within(dock).findByRole('region', {
+      name: 'AI 修改复核',
+    });
     expect(api.calls.persistence).toHaveLength(0);
     expect(review).toHaveTextContent('roleify_and_invert_dependency');
     fireEvent.keyDown(review, { key: 'D', shiftKey: true });
@@ -75,7 +119,10 @@ describe('direct manipulation in the desktop editor', () => {
     const socket = saved?.entities.find(
       (entity) => entity.category === 'role' && entity.kind === 'evidence',
     );
-    expect(socket).toMatchObject({ contextRef: 'context.procurement' });
+    expect(socket).toMatchObject({
+      contextRef: 'context.procurement',
+      label: '承运凭证',
+    });
     expect(saved?.relationships).toEqual(
       expect.arrayContaining([
         expect.objectContaining({
@@ -196,8 +243,8 @@ describe('direct manipulation in the desktop editor', () => {
   });
 
   it('commits names and request-field provenance from the inspector and shares the guarded responsibility badge', async () => {
-    const document = createDesktopFixture();
-    const request = document.entities.find((e) => e.id === 'evidence.request')!;
+    const fixture = createDesktopFixture();
+    const request = fixture.entities.find((e) => e.id === 'evidence.request')!;
     request.attributes!.push({
       name: 'due_at',
       label: '应交时间',
@@ -205,7 +252,19 @@ describe('direct manipulation in the desktop editor', () => {
       valueType: 'timestamp',
       keyData: true,
     });
-    const api = readyProject(document);
+    const derivedModel = executeOperator(
+      fixture,
+      {
+        operator: 'bind_key_data_source',
+        input: {
+          evidenceRef: request.id,
+          attribute: 'due_at',
+          decision: { kind: 'expression', expression: 'self.expired_at' },
+        },
+      },
+      { source: 'agent' },
+    ).document;
+    const api = readyProject(derivedModel);
     render(editor);
     await readyCanvas();
     fireEvent.click(
@@ -242,20 +301,22 @@ describe('direct manipulation in the desktop editor', () => {
       button: 0,
     });
     fireEvent.click(details().getByRole('button', { name: 'due_at 字段详情' }));
-    fireEvent.click(details().getByRole('button', { name: '设为派生' }));
-    fireEvent.change(details().getByLabelText('派生公式（CEL）'), {
-      target: { value: 'self.expired_at' },
-    });
-    fireEvent.click(details().getByRole('button', { name: '保存派生公式' }));
     const derived = saved();
     const id = savedRequest().attributes!.find(
       (a) => a.name === 'due_at',
     )!.derivedByRuleRef;
-    expect(derived.rules.find((r) => r.id === id)).toMatchObject({
-      expression: 'self.expired_at',
-      target: { entityRef: request.id, attribute: 'due_at' },
-    });
-    fireEvent.click(details().getByRole('button', { name: '设为入参' }));
+    const writes = api.calls.persistence.length;
+    fireEvent.click(details().getByRole('button', { name: 'AI 编辑派生公式' }));
+    await waitFor(() =>
+      expect(api.calls.prompt[0]).toMatchObject({
+        focus: { kind: 'entities', nodeIds: [request.id], inquiry: 'trace' },
+        text: expect.stringMatching(/due_at.*self\.expired_at/),
+      }),
+    );
+    expect(api.calls.persistence).toHaveLength(writes);
+    const lock = await details().findByRole('button', { name: '设为入参' });
+    await waitFor(() => expect(lock).toBeEnabled());
+    fireEvent.click(lock);
     expect(
       savedRequest().attributes!.find((a) => a.name === 'due_at'),
     ).toMatchObject({ source: { kind: 'request-input' } });
@@ -320,9 +381,7 @@ describe('direct manipulation in the desktop editor', () => {
       expect(
         summary.getAllByRole('listitem').map((li) => li.textContent),
       ).toEqual(['商品报价', '商品询价']);
-      expect(
-        summary.getByRole('button', { name: '关联报价与询价' }),
-      ).toBeEnabled();
+      expect(summary.queryByRole('button')).toBeNull();
       fireEvent.click(
         intentBar().getByRole('button', { name: '澄清报价响应条款' }),
       );
@@ -345,9 +404,9 @@ describe('direct manipulation in the desktop editor', () => {
         },
         selectedEntities: [{ nodeId: proposalRef }, { nodeId: rfpRef }],
       });
-      const link = () =>
-        intentBar().getByRole('button', { name: '关联报价与询价' });
-      expect(link()).toBeDisabled();
+      const remove = () =>
+        intentBar().getByRole('button', { name: '批量删除' });
+      expect(remove()).toBeDisabled();
       fireEvent.keyDown(proposal, { key: 'Delete' });
       expect(api.calls.persistence).toHaveLength(0);
       const executed = executeOperator(
@@ -410,9 +469,7 @@ describe('direct manipulation in the desktop editor', () => {
       expect(
         intentBar().getByRole('textbox', { name: '业务场景' }),
       ).toHaveAttribute('readonly');
-      expect(
-        summary.getByRole('button', { name: '关联报价与询价' }),
-      ).toBeDisabled();
+      expect(remove()).toBeDisabled();
       fireEvent.keyDown(proposal, { key: 'Delete' });
       fireEvent.keyDown(window, { key: 'z', metaKey: true });
       expect(api.calls.persistence).toHaveLength(0);
@@ -421,29 +478,22 @@ describe('direct manipulation in the desktop editor', () => {
         key: decision === '保留修改' ? 'Enter' : 'Backspace',
         metaKey: true,
       });
-      expect(link()).toBeEnabled();
+      expect(remove()).toBeEnabled();
       expect(viewport).toHaveAttribute('data-dev-overlay', 'true');
       expect(viewport).not.toHaveAttribute('data-architecture-suspended');
       expect(container.querySelector('[data-overlay-node-id]')).toBeNull();
-      const savedRelations = () =>
-        api.calls.persistence.at(-1)!.document.relationships;
       if (decision === '撤销修改') {
         expect(api.agentMock.liveModel()?.document).toEqual(document);
         expect(
           screen.queryByRole('button', { name: /^已核对报价（/ }),
         ).toBeNull();
-        fireEvent.click(
-          summary.getByRole('button', { name: '关联报价与询价' }),
-        );
+        expect(api.calls.persistence).toHaveLength(0);
       } else {
         expect(api.calls.persistence).toHaveLength(1);
         expect(api.calls.persistence[0]?.document).toEqual(
           renameProposal.document,
         );
       }
-      expect(savedRelations()).toContainEqual(
-        expect.objectContaining({ sourceRef: proposalRef, targetRef: rfpRef }),
-      );
       fireEvent.click(proposal);
       fireEvent.click(focusChip);
       expect(

@@ -58,9 +58,13 @@ export function DevEntityPane({
   entity,
   graph,
   quickMutate,
+  onDispatchIntent,
   selectedAttribute,
   routes,
-}: Pick<RightInspectorProps, 'graph' | 'quickMutate' | 'routes'> & {
+}: Pick<
+  RightInspectorProps,
+  'graph' | 'quickMutate' | 'onDispatchIntent' | 'routes'
+> & {
   entity: EntityAST;
   selectedAttribute: string | null;
 }) {
@@ -151,6 +155,7 @@ export function DevEntityPane({
             graph={graph}
             selectedAttribute={selectedAttribute}
             quickMutate={quickMutate}
+            onDispatchIntent={onDispatchIntent}
           />
           <Card
             asChild

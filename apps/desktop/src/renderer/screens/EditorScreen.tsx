@@ -113,7 +113,6 @@ const EditorWorkspace = ({
   const quickMutate = useCanvasQuickMutations(
     state.session,
     !modelActionsBlocked && !selectedFlowId,
-    navigation.focusContext,
   );
   const { revealOnGraph, focusNode, focusIssue, resolveIssueTarget } =
     navigation;

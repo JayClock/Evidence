@@ -2,16 +2,13 @@ import {
   contextIdOf,
   type DomainGraph,
 } from '@evidence-poc/evidence-model-core';
-import type { ReactNode } from 'react';
 
 export function MultiSelectionSummary({
   graph,
   ids,
-  actions,
 }: {
   graph: DomainGraph;
   ids: readonly string[];
-  actions?: ReactNode;
 }) {
   const entities = ids.flatMap((id) => graph.getEntity(id) ?? []);
   const contextIds = [...new Set(entities.map(contextIdOf))];
@@ -31,7 +28,6 @@ export function MultiSelectionSummary({
           <li key={entity.id}>{entity.label}</li>
         ))}
       </ul>
-      <div className="flex flex-wrap gap-1">{actions}</div>
     </section>
   );
 }

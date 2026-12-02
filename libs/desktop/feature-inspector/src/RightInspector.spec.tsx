@@ -8,7 +8,10 @@ import {
 
 import { resolveInspectorHeaderMeta } from './inspector/inspectorHeaderMeta';
 import { RightInspector } from './RightInspector';
-import { createDesktopFixture } from '@evidence-poc/desktop-testing';
+import {
+  createDesktopArchitectureFixture,
+  createDesktopFixture,
+} from '@evidence-poc/desktop-testing';
 
 const setup = (nodeId: string | null) => {
   const session = createModelSession({ document: createDesktopFixture() });
@@ -26,6 +29,26 @@ const setup = (nodeId: string | null) => {
 };
 
 describe('RightInspector', () => {
+  it('dispatches a relationship-focused intent for exposed cross-contract coupling', () => {
+    const graph = createDomainGraph(createDesktopArchitectureFixture());
+    const onDispatchIntent = vi.fn(async () => true);
+    render(
+      <RightInspector
+        devMode
+        graph={graph}
+        selection={{ kind: 'relationship', edgeId: 'relation.carrier-1' }}
+        onDispatchIntent={onDispatchIntent}
+      />,
+    );
+    fireEvent.click(
+      screen.getByRole('button', { name: 'AI 角色化并反转依赖' }),
+    );
+    expect(onDispatchIntent).toHaveBeenCalledExactlyOnceWith({
+      focus: { kind: 'relationship', edgeId: 'relation.carrier-1' },
+      prompt: expect.stringContaining('确认能力角色的业务含义与名称'),
+    });
+  });
+
   it('summarizes key data and gate health until an entity is selected', () => {
     const { session } = setup(null);
     const { rerender } = render(
@@ -152,6 +175,7 @@ describe('RightInspector', () => {
   });
 
   it('shows declared derivation details when expanding an attribute', () => {
+    const onDispatchIntent = vi.fn(async () => true);
     const fixture = createDesktopFixture();
     fixture.entities = fixture.entities.map((entity) =>
       entity.id === 'evidence.contract' && entity.category === 'evidence'
@@ -196,6 +220,7 @@ describe('RightInspector', () => {
       <RightInspector
         devMode
         graph={session.getGraph()}
+        onDispatchIntent={onDispatchIntent}
         selection={{
           kind: 'entities',
           primaryId: 'evidence.contract',
@@ -211,6 +236,12 @@ describe('RightInspector', () => {
     });
     expect(viewer).toHaveTextContent('contract.quantity * 100');
     expect(viewer).toHaveAttribute('contenteditable', 'false');
+    fireEvent.click(screen.getByRole('button', { name: 'AI 编辑派生公式' }));
+    expect(onDispatchIntent).toHaveBeenCalledExactlyOnceWith({
+      focus: { kind: 'entities', nodeIds: ['evidence.contract'] },
+      prompt: expect.stringMatching(/total_amount.*contract\.quantity \* 100/),
+    });
+    expect(screen.queryByRole('button', { name: '保存派生公式' })).toBeNull();
     expect(session.canUndo()).toBe(false);
   });
 

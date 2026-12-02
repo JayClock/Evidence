@@ -32,6 +32,7 @@ import {
   createModelSession,
   executeOperator,
   resolveStorySteps,
+  type ModelSelection,
 } from '@evidence-poc/evidence-model-core';
 import {
   createDesktopArchitectureFixture,
@@ -54,6 +55,14 @@ const composer = {
   blocked: false,
   onStop: vi.fn(),
 };
+const quickActions = () => ({
+  renameEntity: vi.fn(),
+  renameRelationship: vi.fn(),
+  updateCardinality: vi.fn(),
+  rebindResponsibleRole: vi.fn(),
+  deleteSelection: vi.fn<(selection: ModelSelection) => void>(),
+  lockRequestInput: vi.fn(),
+});
 const document = createDesktopFixture();
 const graph = createDomainGraph(document);
 const layout = computeFulfillmentLayout(graph, 'standard');
@@ -540,21 +549,12 @@ describe('CanvasViewport', () => {
     });
   });
 
-  it('paints in place and selects exposed coupling for the first intent action', () => {
+  it('paints in place and opens the same roleification intent from the edge and the canvas bar', async () => {
     const document = createDesktopArchitectureFixture();
     const graph = createDomainGraph(document);
     const layout = computeFulfillmentLayout(graph, 'standard');
     const dispatch = vi.fn();
-    const quick = {
-      applyOperator: vi.fn(),
-      renameEntity: vi.fn(),
-      renameRelationship: vi.fn(),
-      updateCardinality: vi.fn(),
-      rebindResponsibleRole: vi.fn(),
-      expandContextRole: vi.fn(),
-      deleteSelection: vi.fn(),
-      bindKeyDataSource: vi.fn(),
-    };
+    const quick = quickActions();
     const Harness = ({
       enabled,
       suspended,
@@ -633,7 +633,12 @@ describe('CanvasViewport', () => {
         prompt: expect.stringContaining('roleify_and_invert_dependency'),
       }),
     );
-    expect(quick.applyOperator).not.toHaveBeenCalled();
+    fireEvent.contextMenu(warning);
+    fireEvent.click(
+      await screen.findByRole('menuitem', { name: 'AI 角色化并反转依赖' }),
+    );
+    expect(dispatch).toHaveBeenCalledTimes(2);
+    expect(dispatch.mock.calls[1]).toEqual(dispatch.mock.calls[0]);
     rerender(<Harness enabled suspended />);
     expect(container.querySelector('[data-architecture-edge]')).toBeNull();
     expect(
@@ -642,9 +647,13 @@ describe('CanvasViewport', () => {
     rerender(<Harness enabled />);
     expect(roleify).toBeVisible();
   });
-  it('routes modified clicks and real relationship hit targets through the session', () => {
+  it('offers only batch deletion and focused AI intents for a multi-selection', () => {
     const dispatch = vi.fn();
-    const { container } = setup({ onDispatchIntent: dispatch });
+    const quick = quickActions();
+    const { container } = setup({
+      onDispatchIntent: dispatch,
+      onQuickMutate: quick,
+    });
     const node = (id: string) =>
       container.querySelector(`[data-node-id="${id}"]`)!;
     fireEvent.click(node('evidence.request'));
@@ -658,16 +667,25 @@ describe('CanvasViewport', () => {
       'aria-pressed',
       'true',
     );
+    const direct = within(screen.getByRole('group', { name: '直接编辑' }));
+    expect(direct.getAllByRole('button')).toHaveLength(1);
+    fireEvent.click(direct.getByRole('button', { name: '批量删除' }));
+    const nodeIds = ['evidence.request', 'evidence.confirmation'];
+    expect(quick.deleteSelection).toHaveBeenCalledWith(
+      expect.objectContaining({ kind: 'entities', nodeIds }),
+    );
+    fireEvent.click(screen.getByRole('button', { name: '建立履约关系' }));
+    expect(dispatch).toHaveBeenCalledWith({
+      focus: { kind: 'entities', nodeIds },
+      prompt: expect.stringContaining('确认后再补齐履约关系'),
+    });
     const input = screen.getByPlaceholderText('围绕已选 2 个对象继续提问…');
     fireEvent.change(input, { target: { value: '核对这两个对象' } });
     fireEvent.keyDown(input, { key: 'Enter' });
     expect(dispatch).toHaveBeenCalledWith(
       expect.objectContaining({
         prompt: '核对这两个对象',
-        focus: {
-          kind: 'entities',
-          nodeIds: ['evidence.request', 'evidence.confirmation'],
-        },
+        focus: { kind: 'entities', nodeIds },
       }),
     );
     fireEvent.click(node('evidence.request'), { ctrlKey: true });

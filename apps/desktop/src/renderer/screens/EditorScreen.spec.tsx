@@ -346,34 +346,27 @@ describe('EditorScreen', () => {
     expect(api.calls.persistence).toHaveLength(0);
   });
 
-  it('creates a contract from a placeholder in one edit and restores its unbound role on undo', async () => {
+  it('asks AI to expand an unbound context role without writing a contract', async () => {
     const doc = modelWithContextRole();
     const api = readyProject(doc);
     render(<EditorScreen rootPath="/models/expand" />);
     const role = await screen.findByRole('button', { name: /^资金托管（/ });
     fireEvent.click(role);
-    const create = screen.getByRole('button', { name: '创建合约上下文' });
-    fireEvent.click(create);
-    await waitFor(() => expect(api.calls.persistence).toHaveLength(1));
-    const saved = api.calls.persistence[0]!.document;
-    const binding = saved.relationships.find(
-      (r) => r.targetRef === 'role.wallet',
-    )!;
-    expect(screen.getByLabelText('业务边界')).toHaveTextContent(
-      saved.entities.find(({ id }) => id === binding.sourceRef)!.label,
+    const intents = within(screen.getByRole('group', { name: 'AI 意图' }));
+    fireEvent.click(intents.getByRole('button', { name: '展开合约上下文' }));
+    await waitFor(() =>
+      expect(api.calls.prompt[0]).toMatchObject({
+        focus: { kind: 'entities', nodeIds: ['role.wallet'], inquiry: 'trace' },
+        text: expect.stringContaining('外部协作约定'),
+      }),
     );
-    expect(saved.relationships).toContainEqual(doc.relationships.at(-1));
+    expect(api.calls.persistence).toHaveLength(0);
+    fireEvent.contextMenu(role);
     expect(
-      saved.entities.filter(
-        (e) => e.category === 'role' && e.contextRef === binding.sourceRef,
-      ),
-    ).toHaveLength(2);
-    fireEvent.keyDown(window, { key: 'z', metaKey: true });
-    fireEvent.click(await screen.findByRole('button', { name: /^资金托管（/ }));
-    expect(
-      await screen.findByRole('button', { name: '创建合约上下文' }),
-    ).toBeInTheDocument();
-    expect(api.calls.persistence.at(-1)?.document).toEqual(doc);
+      within(
+        await screen.findByRole('menu', { name: '资金托管的操作' }),
+      ).queryByRole('menuitem', { name: /合约上下文/ }),
+    ).toBeNull();
   });
 
   it('keeps the selected object on the fulfillment canvas below 35% zoom', async () => {

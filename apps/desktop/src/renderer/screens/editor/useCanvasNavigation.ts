@@ -49,7 +49,6 @@ export const useCanvasNavigation = (
   simulation: FlowSimulationSnapshot,
 ) => {
   const {
-    canvasStageRef,
     expandRightRail,
     ledgerActive,
     selectedScope,
@@ -374,16 +373,6 @@ export const useCanvasNavigation = (
     [focusNode, returnToGraph],
   );
 
-  const focusContext = useCallback(
-    (contextId: string) => {
-      revealOwners(contextId);
-      state.session.clearSelection();
-      setFocusRequest(null);
-      setSelectedScope(contextId);
-      canvasStageRef.current?.focus();
-    },
-    [state.session, revealOwners, setSelectedScope, canvasStageRef],
-  );
   return {
     flowHighlight,
     changeScope,
@@ -398,7 +387,6 @@ export const useCanvasNavigation = (
     focusRequest,
     zoomCommand,
     requestZoom,
-    focusContext,
     revealOnGraph,
   };
 };

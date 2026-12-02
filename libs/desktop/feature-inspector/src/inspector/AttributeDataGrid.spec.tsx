@@ -1,5 +1,5 @@
 import { fireEvent, render, screen, within } from '@testing-library/react';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import type { DomainModelDocument } from '@evidence-poc/evidence-schema';
 import { createDomainGraph } from '@evidence-poc/evidence-model-core';
 import { createDesktopFixture } from '@evidence-poc/desktop-testing';
@@ -52,10 +52,20 @@ const createFixture = (): DomainModelDocument => {
   };
 };
 
-const setup = (entityId: string) => {
+const setup = (
+  entityId: string,
+  actions?: Pick<
+    React.ComponentProps<typeof AttributeDataGridCard>,
+    'quickMutate' | 'onDispatchIntent'
+  >,
+) => {
   const graph = createDomainGraph(createFixture());
   render(
-    <AttributeDataGridCard entity={graph.getEntity(entityId)!} graph={graph} />,
+    <AttributeDataGridCard
+      entity={graph.getEntity(entityId)!}
+      graph={graph}
+      {...actions}
+    />,
   );
 };
 
@@ -107,5 +117,30 @@ describe('AttributeDataGrid', () => {
     expect(
       screen.queryByRole('button', { name: /绑定派生规则|取消核心要素标记/ }),
     ).toBeNull();
+  });
+
+  it('locks a request input directly and asks AI about a field without a derivation', () => {
+    const quickMutate = {
+      renameEntity: vi.fn(),
+      renameRelationship: vi.fn(),
+      updateCardinality: vi.fn(),
+      rebindResponsibleRole: vi.fn(),
+      deleteSelection: vi.fn(),
+      lockRequestInput: vi.fn(() => true),
+    };
+    const onDispatchIntent = vi.fn(async () => true);
+    setup('evidence.request', { quickMutate, onDispatchIntent });
+    expand('penalty_amount');
+    fireEvent.click(screen.getByRole('button', { name: '设为入参' }));
+    expect(quickMutate.lockRequestInput).toHaveBeenCalledExactlyOnceWith(
+      'evidence.request',
+      'penalty_amount',
+    );
+    fireEvent.click(screen.getByRole('button', { name: 'AI 设为派生' }));
+    expect(onDispatchIntent).toHaveBeenCalledExactlyOnceWith({
+      focus: { kind: 'entities', nodeIds: ['evidence.request'] },
+      prompt: expect.stringMatching(/交付请求.*penalty_amount.*业务计算依据/),
+    });
+    expect(screen.queryByRole('textbox')).toBeNull();
   });
 });

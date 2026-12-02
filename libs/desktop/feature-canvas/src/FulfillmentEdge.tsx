@@ -8,6 +8,7 @@ import {
 import {
   nextCardinality,
   cardinalityLabel,
+  roleificationIntent,
 } from '@evidence-poc/desktop-contracts/canvas';
 import { diagnosticColor } from './diagnosticIndex';
 import { EdgeLabelRenderer, useStore, type EdgeProps } from '@xyflow/react';
@@ -45,6 +46,7 @@ export const FulfillmentEdge = ({ data }: EdgeProps<FulfillmentFlowEdge>) => {
     isPlaying,
     onSelectEdge,
     onQuickMutate,
+    onDispatchIntent,
     onInspect,
     viewMode,
     graph,
@@ -499,19 +501,15 @@ export const FulfillmentEdge = ({ data }: EdgeProps<FulfillmentFlowEdge>) => {
             ))}
           {viewMode !== 'simplified' && data.canRoleify && (
             <ContextMenuItem
-              disabled={!quick}
+              disabled={!onDispatchIntent}
               onSelect={() =>
-                quick?.applyOperator({
-                  operator: 'roleify_and_invert_dependency',
-                  input: {
-                    targetConfirmationRef: modelEdge.sourceRef,
-                    providerConfirmationRef: modelEdge.targetRef,
-                    socket: { mode: 'auto' },
-                  },
+                void onDispatchIntent?.({
+                  focus: { kind: 'relationship', edgeId: modelEdge.id },
+                  prompt: roleificationIntent.prompt,
                 })
               }
             >
-              角色化并反转依赖
+              AI {roleificationIntent.label}
             </ContextMenuItem>
           )}
         </ContextMenuGroup>

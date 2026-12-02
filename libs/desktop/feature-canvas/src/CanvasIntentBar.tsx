@@ -18,6 +18,7 @@ import {
 } from '@evidence-poc/desktop-contracts/agentIpc';
 import {
   nextCardinality,
+  roleificationIntent,
   type CanvasAiIntent,
   type CanvasQuickMutatorActions,
 } from '@evidence-poc/desktop-contracts/canvas';
@@ -30,7 +31,10 @@ import {
 } from '@evidence-poc/evidence-model-core';
 import {
   evidenceStageOf,
+  isContractContext,
   isEvidenceEntity,
+  isFulfillmentConfirmation,
+  isFulfillmentRequest,
   type EntityAST,
 } from '@evidence-poc/evidence-schema';
 import {
@@ -40,7 +44,6 @@ import {
 import { ResponsibleRoleMenu } from './ResponsibleRoleMenu';
 
 export interface SelectionActionsProps {
-  showDelete?: boolean;
   devMode: boolean;
   graph: DomainGraph;
   selection: ModelSelection;
@@ -48,39 +51,24 @@ export interface SelectionActionsProps {
   onViewLedger?: () => void;
 }
 
-type SelectionOperatorName = SelectionOperator['operator'];
-
-const businessOperator = (operator: SelectionOperatorName) =>
-  operator === 'link_proposal_to_rfp' || operator === 'identify_subject_matter';
-
-const selectionLabels: Record<SelectionOperatorName, string> = {
-  link_proposal_to_rfp: '关联报价与询价',
-  identify_subject_matter: '绑定为标的物',
-  bind_boundary_role: '绑定边界角色',
-  link_cross_context_evidence: '建立跨合同直连',
-  roleify_and_invert_dependency: '角色化并反转依赖',
-};
-
-export function CanvasSelectionActions({
-  showDelete = true,
+function CanvasSelectionActions({
   devMode,
   graph,
   selection,
   onQuickMutate: quick,
   onViewLedger,
 }: SelectionActionsProps) {
-  const remove = (label: string) =>
-    showDelete && (
-      <Button
-        type="button"
-        variant="ghost"
-        size="xs"
-        disabled={!quick}
-        onClick={() => quick?.deleteSelection(selection)}
-      >
-        {label}
-      </Button>
-    );
+  const remove = (label: string) => (
+    <Button
+      type="button"
+      variant="ghost"
+      size="xs"
+      disabled={!quick}
+      onClick={() => quick?.deleteSelection(selection)}
+    >
+      {label}
+    </Button>
+  );
   if (selection.kind === 'relationship') {
     const edge = graph.getRelationship(selection.edgeId);
     if (!edge) return null;
@@ -131,45 +119,11 @@ export function CanvasSelectionActions({
   }
   if (selection.kind !== 'entities') return null;
   const entities = selection.nodeIds.flatMap((id) => graph.getEntity(id) ?? []);
-  if (entities.length > 1)
-    return (
-      <>
-        {selectionOperators(graph, entities)
-          .filter((command) => devMode || businessOperator(command.operator))
-          .map((command) => (
-            <Button
-              key={command.operator}
-              type="button"
-              variant="outline"
-              size="xs"
-              disabled={!quick}
-              onClick={() => quick?.applyOperator(command)}
-            >
-              {selectionLabels[command.operator]}
-            </Button>
-          ))}
-        {remove('批量删除')}
-      </>
-    );
+  if (entities.length > 1) return remove('批量删除');
   const entity = entities[0];
   if (!entity) return null;
   return (
     <>
-      {entity.category === 'role' &&
-        entity.kind === 'context' &&
-        !graph
-          .incoming(entity.id)
-          .some((edge) => edge.kind === 'plays_role') && (
-          <Button
-            type="button"
-            variant="outline"
-            size="xs"
-            disabled={!quick}
-            onClick={() => quick?.expandContextRole(entity.id)}
-          >
-            创建合约上下文
-          </Button>
-        )}
       {isEvidenceEntity(entity) && entity.kind !== 'contract' && (
         <ResponsibleRoleMenu graph={graph} evidence={entity} quick={quick} />
       )}
@@ -192,13 +146,9 @@ export function CanvasSelectionActions({
 }
 
 type IntentSuggestion = { label: string; prompt: string };
-const roleification: IntentSuggestion = {
-  label: '角色化并反转依赖',
-  prompt:
-    '请核对所选履约确认的核心合同与外部提供方，确认能力角色后用 roleify_and_invert_dependency 反转依赖。',
-};
-const multiSelectionIntents: Partial<
-  Record<SelectionOperatorName, IntentSuggestion>
+const multiSelectionIntents: Record<
+  SelectionOperator['operator'],
+  IntentSuggestion
 > = {
   link_proposal_to_rfp: {
     label: '澄清报价响应条款',
@@ -212,6 +162,12 @@ const multiSelectionIntents: Partial<
     label: '澄清边界职责',
     prompt: '请澄清所选凭证与边界角色间的职责。',
   },
+  link_cross_context_evidence: {
+    label: '澄清跨合同履约关系',
+    prompt:
+      '请核对所选履约确认间的业务依赖、提供方和引用方向，确认双方约定后再补齐跨合同履约关系。',
+  },
+  roleify_and_invert_dependency: roleificationIntent,
 };
 const multiSelectionSuggestion: IntentSuggestion = {
   label: '检查关系一致性',
@@ -220,6 +176,16 @@ const multiSelectionSuggestion: IntentSuggestion = {
 const entitySuggestion: IntentSuggestion = {
   label: '澄清对象职责',
   prompt: '请读取所选对象，与我核对它在业务中的职责和关联。',
+};
+const fulfillmentPairSuggestion: IntentSuggestion = {
+  label: '建立履约关系',
+  prompt:
+    '请核对所选履约请求和确认的业务含义、合同归属与完成条件，确认后再补齐履约关系。',
+};
+const expandContextSuggestion: IntentSuggestion = {
+  label: '展开合约上下文',
+  prompt:
+    '请核对这个合约角色对应的外部协作约定，确认后再展开合约上下文并补齐核心合同与履约对。',
 };
 const whatIfSuggestions: readonly IntentSuggestion[] = [
   {
@@ -281,7 +247,7 @@ function suggestionsFor(
     const edge = graph.getRelationship(focus.edgeId);
     if (!edge) return [];
     return devMode && relationshipCapabilities(graph, edge).canRoleify
-      ? [roleification]
+      ? [roleificationIntent]
       : [
           {
             label: '澄清关系约束',
@@ -291,16 +257,30 @@ function suggestionsFor(
   }
   const entities = focus.nodeIds.flatMap((id) => graph.getEntity(id) ?? []);
   if (entities.length > 1) {
-    const suggestions = selectionOperators(graph, entities).flatMap(
-      ({ operator }) =>
-        devMode || businessOperator(operator)
-          ? (multiSelectionIntents[operator] ?? [])
-          : [],
+    const suggestions = selectionOperators(graph, entities).map(
+      ({ operator }) => multiSelectionIntents[operator],
     );
-    return suggestions.length ? suggestions : [multiSelectionSuggestion];
+    if (suggestions.length) return suggestions;
+    return entities.length === 2 &&
+      entities.some(isFulfillmentRequest) &&
+      entities.some(isFulfillmentConfirmation)
+      ? [fulfillmentPairSuggestion]
+      : [multiSelectionSuggestion];
   }
   const entity = entities[0];
   if (!entity) return [];
+  if (
+    entity.category === 'role' &&
+    entity.kind === 'context' &&
+    !graph
+      .incoming(entity.id)
+      .some(
+        (edge) =>
+          edge.kind === 'plays_role' &&
+          isContractContext(graph.getEntity(edge.sourceRef)),
+      )
+  )
+    return [expandContextSuggestion];
   const business = businessSuggestion(graph, entity);
   const suggestions = business ? [business] : [];
   if (devMode && entity.attributes?.some((attr) => attr.derivedByRuleRef))
