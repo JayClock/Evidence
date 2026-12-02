@@ -286,5 +286,11 @@ export {
   canonicalStepRef,
   type OwnedStoryStep,
 } from './ast/storyLineage.js';
+export {
+  isStoryWorkObject,
+  listStoryWorkObjects,
+  type StoryWorkObjectEntity,
+  type StoryWorkObjectKind,
+} from './ast/semantics/storyWorkObject.js';
 
 export { domainHierarchy } from './ast/domainHierarchy.js';

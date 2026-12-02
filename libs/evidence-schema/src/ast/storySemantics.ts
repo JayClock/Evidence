@@ -1,6 +1,7 @@
 import { z, type RefinementCtx } from 'zod';
 import type { DomainModelDocument } from './document.js';
 import { HTTP_VALUE_SCHEMAS } from './httpValues.js';
+import { isStoryWorkObject } from './semantics/storyWorkObject.js';
 import { StoryTimestampSchema, type StoryStepAST } from './story.js';
 import {
   canonicalStepRef,
@@ -67,19 +68,7 @@ export function validateStories(
             );
         }
         const entity = entities.get(step.workObjectRef);
-        const owner =
-          entity?.category === 'participant' && entity.contextRef !== undefined
-            ? entities.get(entity.contextRef)
-            : undefined;
-        if (
-          entity?.category !== 'evidence' &&
-          !(
-            entity?.category === 'participant' &&
-            entity.lifecycle === 'creatable' &&
-            owner?.category === 'context' &&
-            owner.kind === 'domain'
-          )
-        )
+        if (!isStoryWorkObject(entity, entities))
           report(
             'story.reference',
             [...path, 'workObjectRef'],
