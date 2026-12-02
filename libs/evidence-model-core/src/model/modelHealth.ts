@@ -87,7 +87,7 @@ const RULES = {
   unbound_party_role: [
     'responsibility',
     'review',
-    '合同角色未关联参与方',
+    '参与方角色尚未绑定扮演者',
     '该角色由哪个已知参与方扮演？若角色由业务实例动态决定，不必虚构固定主体。',
   ],
   temporal_semantic_mismatch: [

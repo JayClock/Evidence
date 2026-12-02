@@ -64,7 +64,7 @@ export const ParticipantKindSchema = z.enum(
 );
 
 export const ROLE_KIND_DEFINITIONS = {
-  party: { label: '合同角色' },
+  party: { label: '参与方角色' },
   domain: { label: '领域角色' },
   third_party: { label: '第三方角色' },
   context: { label: '上下文角色' },
@@ -327,9 +327,10 @@ export function isRoleEntity(
   return entity?.category === 'role';
 }
 
+/** A Party Role represents the part a Participant Party plays in a context. */
 export function isPartyRole(
   entity: EntityAST | undefined,
-): entity is RoleEntityAST {
+): entity is RoleEntityAST & { kind: 'party' } {
   return entity?.category === 'role' && entity.kind === 'party';
 }
 

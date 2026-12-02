@@ -7,6 +7,7 @@ import {
   evidenceStageOf,
   timeAttributeOf,
   createEmptyDomainModel,
+  entityKindLabel,
   entitySignature,
   findAttribute,
   isContextEntity,
@@ -116,6 +117,13 @@ describe('entity signatures', () => {
     expect(isPartyRole(buyerRole)).toBe(true);
     expect(isPartyRole({ ...buyerRole, kind: 'domain' })).toBe(false);
     expect(isParticipantEntity(buyerAgent)).toBe(true);
+  });
+
+  it('recognises a participant Party Role in a pre-contract context', () => {
+    const role = { ...buyerRole, contextRef: 'context.sourcing' };
+
+    expect(isPartyRole(role)).toBe(true);
+    expect(entityKindLabel(role)).toBe('参与方角色');
   });
 
   it('returns false for undefined entities', () => {

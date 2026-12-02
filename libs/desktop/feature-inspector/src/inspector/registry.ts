@@ -165,7 +165,7 @@ const GROUPS: Record<EntityCategory, InspectorGroupDefinition[]> = {
             kinds: ['party'],
             sameContext: true,
           },
-          helper: '合同必须与恰好两个上下文角色共同保存。',
+          helper: '合同必须与恰好两个本上下文的参与方角色共同保存。',
         },
       ],
     },
@@ -212,7 +212,7 @@ const GROUPS: Record<EntityCategory, InspectorGroupDefinition[]> = {
           editor: 'select',
           options: toOptions(ROLE_KINDS, ROLE_KIND_LABELS),
         },
-        contextPicker('角色始终属于某个上下文；合同角色由根合同绑定。'),
+        contextPicker('角色归属一个上下文，签约双方由该上下文的根合同绑定。'),
       ],
     },
     {
