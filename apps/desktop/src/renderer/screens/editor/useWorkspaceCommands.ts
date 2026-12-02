@@ -159,7 +159,7 @@ export const useWorkspaceCommands = (
       openDelivery: devMode ? layout.openDelivery : undefined,
       // The canvas handles Escape for an active flow. Preserve the inspected object.
       clearSelection: () => {
-        if (!selectedFlowId || surfaces.ledgerActive)
+        if (!selectedFlowId && !surfaces.ledgerActive && !layout.isDeliveryOpen)
           state.session.clearSelection();
       },
       zoomIn: () => requestZoom('in'),
@@ -184,6 +184,7 @@ export const useWorkspaceCommands = (
       requestZoom,
       revertPatch,
       layout.openDelivery,
+      layout.isDeliveryOpen,
       layout.toggleProblemsPanel,
       commandHandlers.flush,
       refreshSensors,

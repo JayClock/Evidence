@@ -6,9 +6,13 @@ import {
   DropdownMenuGroup,
   DropdownMenuItem,
   DropdownMenuTrigger,
+  KbdChord,
+  cn,
 } from '@evidence-poc/desktop-ui-kit';
+import { ChevronDown, ChevronUp, Sparkles } from 'lucide-react';
 import {
   focusOfSelection,
+  type AgentTurnFocus,
   type InquiryFocus,
 } from '@evidence-poc/desktop-contracts/agentIpc';
 import {
@@ -208,6 +212,14 @@ const multiSelectionIntents: Partial<
     prompt: '请澄清所选凭证与边界角色间的职责。',
   },
 };
+const multiSelectionSuggestion: IntentSuggestion = {
+  label: '检查关系一致性',
+  prompt: '请核对所选对象之间的业务关系与约束，并指出需要澄清的地方。',
+};
+const entitySuggestion: IntentSuggestion = {
+  label: '澄清对象职责',
+  prompt: '请读取所选对象，与我核对它在业务中的职责和关联。',
+};
 
 function businessSuggestion(
   graph: DomainGraph,
@@ -260,55 +272,70 @@ function suggestionsFor(
         ];
   }
   const entities = focus.nodeIds.flatMap((id) => graph.getEntity(id) ?? []);
-  if (entities.length > 1)
-    return selectionOperators(graph, entities).flatMap(({ operator }) =>
-      devMode || businessOperator(operator)
-        ? (multiSelectionIntents[operator] ?? [])
-        : [],
+  if (entities.length > 1) {
+    const suggestions = selectionOperators(graph, entities).flatMap(
+      ({ operator }) =>
+        devMode || businessOperator(operator)
+          ? (multiSelectionIntents[operator] ?? [])
+          : [],
     );
+    return suggestions.length ? suggestions : [multiSelectionSuggestion];
+  }
   const entity = entities[0];
   if (!entity) return [];
   const business = businessSuggestion(graph, entity);
   const suggestions = business ? [business] : [];
-  if (!devMode) return suggestions;
-  if (entity.attributes?.some((attr) => attr.derivedByRuleRef))
+  if (devMode && entity.attributes?.some((attr) => attr.derivedByRuleRef))
     suggestions.push({
       label: '抽离领域计算器',
       prompt:
         '请核对所选对象的派生字段、输入和计算规则。请将确认过的计算职责抽离为领域角色，记录输入、结果与推导规则。',
     });
-  else if (entity.kind === 'fulfillment_confirmation')
+  else if (devMode && entity.kind === 'fulfillment_confirmation')
     suggestions.push({
       label: '补齐关键数据来源',
       prompt: '请核对这张确认中的关键字段和可验证的数据来源。',
     });
-  return suggestions;
+  return suggestions.length ? suggestions : [entitySuggestion];
 }
 
-export function canvasSelectionLabel(graph: DomainGraph, focus: InquiryFocus) {
+export function canvasFocusLabel(graph: DomainGraph, focus: AgentTurnFocus) {
+  if (focus.kind === 'canvas') return '全局画布';
   if (focus.kind === 'relationship')
     return graph.getRelationship(focus.edgeId)?.label ?? focus.edgeId;
-  return (
-    (focus.nodeIds.length === 1
-      ? graph.getEntity(focus.nodeIds[0])?.label
-      : undefined) ?? `已选 ${focus.nodeIds.length} 个对象`
-  );
+  return focus.nodeIds.length === 1
+    ? (graph.getEntity(focus.nodeIds[0])?.label ?? focus.nodeIds[0])
+    : `已选 ${focus.nodeIds.length} 个对象`;
 }
+
+const canvasFocus = { kind: 'canvas' } as const;
 
 export function CanvasIntentBar({
   composer,
   onDispatchIntent,
-  onCloseAi,
+  empty = false,
+  threadOpen = false,
+  hasMessages = false,
+  onToggleThread,
   panelId,
   ...actions
 }: SelectionActionsProps & {
   composer: CanvasComposerControls;
   onDispatchIntent?: (intent: CanvasAiIntent) => Promise<boolean>;
-  onCloseAi?: () => void;
+  empty?: boolean;
+  threadOpen?: boolean;
+  hasMessages?: boolean;
+  onToggleThread?: () => void;
   panelId: string;
 }) {
   const { selection, graph } = actions;
   const focus = focusOfSelection(selection);
+  const label = canvasFocusLabel(graph, focus ?? canvasFocus);
+  const focusChipLabel =
+    focus && (focus.kind === 'relationship' || focus.nodeIds.length === 1)
+      ? `已选 · ${label}`
+      : label;
+  const multiline = empty && !hasMessages;
   const suggestions =
     focus && onDispatchIntent
       ? suggestionsFor(graph, focus, actions.devMode).slice(0, 2)
@@ -317,80 +344,107 @@ export function CanvasIntentBar({
     <section
       aria-label={focus ? '选区意图' : '画布意图栏'}
       data-canvas-control=""
-      data-canvas-ai-trigger=""
       data-evidence-capture-hide=""
-      className="pointer-events-auto shrink-0 rounded-xl border border-border-strong bg-surface px-3 py-2 shadow-hud"
+      className={cn(
+        'pointer-events-auto rounded-xl border border-border-strong bg-surface shadow-hud',
+        multiline ? 'p-4' : 'px-3 py-2',
+      )}
     >
-      {focus && (
-        <div className="mb-1.5 flex flex-wrap items-center gap-1.5">
-          <Badge variant="outline">
-            {focus.kind === 'relationship'
-              ? '已选 1 条关系'
-              : focus.nodeIds.length === 1 &&
-                  isEvidenceEntity(graph.getEntity(focus.nodeIds[0]))
-                ? '已选 1 张凭证'
-                : `已选 ${focus.nodeIds.length} 个对象`}
-          </Badge>
-          <div
-            role="group"
-            aria-label="直接编辑"
-            className="flex flex-wrap items-center gap-1"
-          >
-            <CanvasSelectionActions {...actions} />
-          </div>
-          {suggestions.length > 0 && (
-            <div
-              role="group"
-              aria-label="AI 意图"
-              className="flex flex-wrap items-center gap-1 border-s border-border ps-1.5"
+      {multiline ? (
+        <div className="mb-2 flex items-center justify-between gap-2">
+          <h2 className="flex items-center gap-2 text-sm font-semibold">
+            <Sparkles
+              aria-hidden="true"
+              className="size-4 shrink-0 text-primary"
+            />
+            从业务场景起草模型
+          </h2>
+          <KbdChord chord="⌘+Shift+K" />
+        </div>
+      ) : (
+        <div className="mb-1.5 flex items-start gap-2">
+          <div className="flex min-w-0 flex-1 flex-wrap items-center gap-1.5">
+            <Badge
+              variant={focus ? 'info' : 'businessMode'}
+              className="max-w-full"
+              title={focusChipLabel}
             >
-              {suggestions.map(({ label, prompt }) => (
-                <Button
-                  key={label}
-                  type="button"
-                  size="xs"
-                  variant="ghost"
-                  disabled={
-                    composer.blocked ||
-                    composer.busy ||
-                    composer.aiConfigured === false
-                  }
-                  className="bg-primary/5 text-primary hover:bg-primary/10"
-                  onClick={() => void onDispatchIntent?.({ focus, prompt })}
-                >
-                  {label}
-                </Button>
-              ))}
-            </div>
+              <span className="truncate">{focusChipLabel}</span>
+            </Badge>
+            {focus && (
+              <div
+                role="group"
+                aria-label="直接编辑"
+                className="flex flex-wrap items-center gap-1"
+              >
+                <CanvasSelectionActions {...actions} />
+              </div>
+            )}
+            {focus && suggestions.length > 0 && (
+              <div
+                role="group"
+                aria-label="AI 意图"
+                className="flex flex-wrap items-center gap-1"
+              >
+                {suggestions.map(({ label, prompt }) => (
+                  <Button
+                    key={label}
+                    type="button"
+                    size="xs"
+                    variant="outline"
+                    disabled={
+                      composer.blocked ||
+                      composer.busy ||
+                      composer.aiConfigured === false
+                    }
+                    onClick={() => void onDispatchIntent?.({ focus, prompt })}
+                  >
+                    {label}
+                  </Button>
+                ))}
+              </div>
+            )}
+          </div>
+          {hasMessages && onToggleThread && (
+            <Button
+              type="button"
+              size="xs"
+              variant="ghost"
+              className={threadOpen ? 'bg-muted' : 'bg-accent text-primary'}
+              aria-controls={panelId}
+              aria-expanded={threadOpen}
+              data-canvas-thread-toggle=""
+              onClick={onToggleThread}
+            >
+              {threadOpen ? (
+                <ChevronDown aria-hidden />
+              ) : (
+                <ChevronUp aria-hidden />
+              )}
+              {threadOpen ? '收起对话' : '展开对话'}
+            </Button>
           )}
         </div>
       )}
       <CanvasPromptForm
         {...composer}
-        blocked={composer.blocked || (!!focus && !onDispatchIntent)}
+        multiline={multiline}
+        blocked={composer.blocked || !onDispatchIntent}
         placeholder={
-          focus
-            ? `围绕「${canvasSelectionLabel(graph, focus)}」提问或描述修改…`
-            : '描述业务变化或提问，AI 将辅助建模…'
+          multiline
+            ? '输入业务流程、核心单据或角色，例如：采购订单分批收货与对账…'
+            : focus
+              ? focus.kind === 'entities' && focus.nodeIds.length > 1
+                ? `围绕${label}继续提问…`
+                : `围绕「${label}」提问或描述修改…`
+              : '描述业务变化或提问，AI 将辅助建模…'
         }
-        onSubmit={
-          focus && onDispatchIntent
-            ? (prompt) => onDispatchIntent({ focus, prompt })
-            : composer.onSubmit
+        onSubmit={(prompt) =>
+          onDispatchIntent?.({ focus: focus ?? canvasFocus, prompt }) ??
+          Promise.resolve(false)
         }
-      >
-        {onCloseAi && (
-          <Button
-            type="button"
-            size="xs"
-            variant="ghost"
-            aria-controls={panelId}
-            onClick={onCloseAi}
-          >
-            收起对话
-          </Button>
-        )}
-      </CanvasPromptForm>
+        onStop={threadOpen ? undefined : composer.onStop}
+      />
     </section>
   );
 }

@@ -1,9 +1,10 @@
 export type { CanvasComposerControls } from './CanvasPromptForm.js';
-export { CanvasSelectionActions } from './CanvasIntentBar.js';
+export { CanvasSelectionActions, canvasFocusLabel } from './CanvasIntentBar.js';
 export type { FlowPlaybackControls } from './FlowActiveBanner.js';
 export {
   CanvasViewport,
   type CanvasAiControls,
+  type CanvasFocusRequest,
   type CanvasGridStyle,
   type CanvasHudControls,
   type CanvasViewportMemory,

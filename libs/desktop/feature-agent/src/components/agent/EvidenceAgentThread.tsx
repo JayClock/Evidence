@@ -1,65 +1,98 @@
 import type { AgentTurnFocus } from '@evidence-poc/desktop-contracts/agentIpc';
-import { useCallback } from 'react';
-import { Button } from '@evidence-poc/desktop-ui-kit';
+import { ArrowUpRight } from 'lucide-react';
+import { Badge, Button, badgeVariants, cn } from '@evidence-poc/desktop-ui-kit';
 import {
   Thread,
   ExternalThreadProvider,
   type ExternalThreadAdapter,
+  type ThreadComponents,
   type ThreadMessageLike,
 } from '@evidence-poc/desktop-ui-chat';
 import type { PiConversation } from '../../state/usePiConversation';
 
 const convertMessage = (message: ThreadMessageLike) => message;
-const threadComponents = { Welcome: () => null };
+const noWelcome = () => null;
+const ignoreMessage = async () => undefined;
+
+const defaultFocusLabel = (focus: AgentTurnFocus) => {
+  switch (focus.kind) {
+    case 'canvas':
+      return '全局画布';
+    case 'relationship':
+      return focus.edgeId;
+    case 'entities':
+      return focus.nodeIds.length === 1
+        ? focus.nodeIds[0]
+        : `已选 ${focus.nodeIds.length} 个对象`;
+  }
+};
+
+export interface EvidenceAgentThreadProps {
+  conversation: Pick<
+    PiConversation,
+    'messages' | 'running' | 'stop' | 'stopError' | 'focusByMessageId'
+  >;
+  resolveFocusLabel?: (focus: AgentTurnFocus) => string;
+  onSelectFocus?: (focus: AgentTurnFocus) => void;
+  aiConfigured?: boolean;
+  onConfigureAi?: () => void;
+}
 
 /** The official Thread owns chat rendering; Evidence supplies scope and actions. */
 export const EvidenceAgentThread = ({
-  focus,
   conversation,
-  sendDisabled,
-  onSubmit,
+  resolveFocusLabel = defaultFocusLabel,
+  onSelectFocus,
   aiConfigured = true,
   onConfigureAi,
-  showComposer = true,
-}: {
-  focus: AgentTurnFocus;
-  conversation: Pick<
-    PiConversation,
-    'messages' | 'running' | 'stop' | 'stopError'
-  >;
-  sendDisabled: boolean;
-  showComposer?: boolean;
-  onSubmit: (
-    text: string,
-    focus: AgentTurnFocus,
-  ) => ReturnType<PiConversation['submit']>;
-  aiConfigured?: boolean;
-  onConfigureAi?: () => void;
-}) => {
-  const { messages, running, stop, stopError } = conversation;
-  const onNew: ExternalThreadAdapter['onNew'] = useCallback(
-    async ({ content }) => {
-      if (!aiConfigured || sendDisabled) return;
-      const text = content
-        .map((part) => (part.type === 'text' ? part.text : ''))
-        .join('');
-      await onSubmit(text, focus);
+}: EvidenceAgentThreadProps) => {
+  const { messages, running, stop, stopError, focusByMessageId } = conversation;
+  const components: ThreadComponents = {
+    Welcome: noWelcome,
+    renderUserMessageHeader: (messageId) => {
+      const focus = focusByMessageId.get(messageId);
+      if (!focus) return null;
+      const label = resolveFocusLabel(focus);
+      const readOnly = focus.kind !== 'canvas' && focus.readOnly === true;
+      const caption = readOnly ? `只读体检 · ${label}` : label;
+      const variant = readOnly
+        ? 'warning'
+        : focus.kind === 'canvas'
+          ? 'businessMode'
+          : 'info';
+      return focus.kind !== 'canvas' && onSelectFocus ? (
+        <button
+          type="button"
+          className={cn(
+            badgeVariants({ variant }),
+            'max-w-full cursor-pointer justify-self-end hover:underline focus-visible:outline-ring',
+          )}
+          onClick={() => onSelectFocus(focus)}
+        >
+          <span className="truncate">{caption}</span>
+          <ArrowUpRight className="size-3 shrink-0" aria-hidden />
+        </button>
+      ) : (
+        <Badge variant={variant} className="max-w-full justify-self-end">
+          <span className="truncate">{caption}</span>
+        </Badge>
+      );
     },
-    [aiConfigured, sendDisabled, focus, onSubmit],
-  );
+  };
   const adapter: ExternalThreadAdapter = {
     messages,
     convertMessage,
     isRunning: running,
     isDisabled: !aiConfigured,
-    isSendDisabled: sendDisabled,
-    onNew,
+    isSendDisabled: true,
+    onNew: ignoreMessage,
     onCancel: stop,
   };
+
   return (
     <ExternalThreadProvider adapter={adapter}>
       <div
-        className="flex min-h-0 flex-1 flex-col"
+        className="flex min-h-0 flex-1 flex-col text-sm [&_.aui-thread-root]:bg-surface [&_.aui-user-message-content]:bg-accent [&_.aui-user-message-content]:px-3"
         data-evidence-agent-thread=""
       >
         {!aiConfigured && (
@@ -81,12 +114,7 @@ export const EvidenceAgentThread = ({
           </p>
         )}
         {(aiConfigured || messages.length > 0) && (
-          <Thread
-            components={threadComponents}
-            showComposer={showComposer}
-            composerLabel="访谈内容"
-            composerPlaceholder="回答业务问题，或补充已有约定"
-          />
+          <Thread showComposer={false} components={components} />
         )}
       </div>
     </ExternalThreadProvider>

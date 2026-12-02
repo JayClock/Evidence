@@ -47,7 +47,7 @@ export const EditorDetailsRail = ({
     rightRailCollapsed,
     returnToCanvas,
   } = surfaces;
-  const { ai, modelActionsBlocked, patchReview, openAnchored, threadOpen } =
+  const { ai, modelActionsBlocked, patchReview, dispatchIntent, threadOpen } =
     modeling;
   const { snapshot } = useDevOverlay();
   if (ledgerActive) return null;
@@ -112,7 +112,7 @@ export const EditorDetailsRail = ({
           ? undefined
           : (nodeId, gap) => {
               revealOnGraph(nodeId);
-              openAnchored({
+              void dispatchIntent({
                 focus: { kind: 'entities', nodeIds: [nodeId] },
                 prompt: {
                   contract:

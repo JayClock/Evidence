@@ -639,7 +639,10 @@ describe('EditorScreen', () => {
     ).not.toBeNull();
     expect(screen.getByText('业务对象 8')).toBeInTheDocument();
     expect(screen.getByText('业务全景')).toBeInTheDocument();
-    expect(screen.queryByLabelText('访谈内容')).toBeNull();
+    const intent = within(screen.getByRole('region', { name: '画布意图栏' }));
+    expect(intent.getByRole('textbox', { name: '业务场景' })).toBeVisible();
+    expect(intent.getByText('全局画布')).toBeVisible();
+    expect(screen.queryByRole('region', { name: '画布 AI 对话' })).toBeNull();
     expect(
       within(screen.getByRole('navigation', { name: '活动导轨' })).getAllByRole(
         'button',
@@ -1309,7 +1312,7 @@ describe('EditorScreen sensors', () => {
     );
   });
 
-  it('opens command search on Cmd+Shift+K and can launch canvas storming from it', async () => {
+  it('opens command search on Cmd+K and can focus the canvas composer from it', async () => {
     readyProject();
 
     render(<EditorScreen rootPath="/models/procurement" />);

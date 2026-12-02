@@ -324,7 +324,10 @@ describe('direct manipulation in the desktop editor', () => {
       fireEvent.click(
         intentBar().getByRole('button', { name: '澄清报价响应条款' }),
       );
-      await screen.findByRole('dialog', { name: '选区问询：已选 2 个对象' });
+      const dock = await screen.findByRole('region', { name: '画布 AI 对话' });
+      const focusChip = within(dock).getByRole('button', {
+        name: '已选 2 个对象',
+      });
       await waitFor(() =>
         expect(api.calls.prompt[0]?.focus).toEqual({
           kind: 'entities',
@@ -409,8 +412,8 @@ describe('direct manipulation in the desktop editor', () => {
       fireEvent.keyDown(proposal, { key: 'Delete' });
       fireEvent.keyDown(window, { key: 'z', metaKey: true });
       expect(api.calls.persistence).toHaveLength(0);
-      const composer = screen.getByRole('textbox', { name: '访谈内容' });
-      fireEvent.keyDown(composer, {
+      focusChip.focus();
+      fireEvent.keyDown(focusChip, {
         key: decision === '保留' ? 'Enter' : 'Backspace',
         metaKey: true,
       });
@@ -437,8 +440,16 @@ describe('direct manipulation in the desktop editor', () => {
       expect(savedRelations()).toContainEqual(
         expect.objectContaining({ sourceRef: proposalRef, targetRef: rfpRef }),
       );
+      fireEvent.click(proposal);
+      fireEvent.click(focusChip);
+      expect(
+        api.agentMock.canvasContexts.at(-1)?.context.selection,
+      ).toMatchObject({
+        kind: 'entities',
+        nodeIds: [proposalRef, rfpRef],
+      });
       fireEvent.keyDown(window, { key: 'Escape' });
-      expect(screen.queryByRole('dialog', { name: /^选区问询/ })).toBeNull();
+      expect(dock).not.toBeVisible();
       expect(proposal).toHaveAttribute('aria-pressed', 'true');
       fireEvent.keyDown(proposal, { key: 'Escape' });
       expect(screen.queryByRole('region', { name: '选区意图' })).toBeNull();
@@ -453,11 +464,10 @@ describe('direct manipulation in the desktop editor', () => {
       screen.getByRole('button', { name: '选择关系：交付确认回应交付请求' }),
     );
     fireEvent.click(intentBar().getByRole('button', { name: '澄清关系约束' }));
-    const dialog = within(
-      await screen.findByRole('dialog', {
-        name: '选区问询：交付确认回应交付请求',
-      }),
-    );
+    const dock = await screen.findByRole('region', { name: '画布 AI 对话' });
+    const focusChip = within(dock).getByRole('button', {
+      name: '交付确认回应交付请求',
+    });
     const edgeId = 'relation.confirmation-references-request';
     expect(api.agentMock.canvasContexts.at(-1)?.context).toMatchObject({
       selection: { kind: 'relationship', edgeId },
@@ -468,18 +478,27 @@ describe('direct manipulation in the desktop editor', () => {
         targetRef: 'evidence.request',
       },
     });
-    fireEvent.change(dialog.getByLabelText('访谈内容'), {
+    const form = within(screen.getByRole('form', { name: '画布意图' }));
+    fireEvent.change(form.getByRole('textbox', { name: '业务场景' }), {
       target: { value: '再核对终点基数' },
     });
     await waitFor(() =>
-      expect(dialog.getByRole('button', { name: '发送' })).toBeEnabled(),
+      expect(form.getByRole('button', { name: '发送' })).toBeEnabled(),
     );
-    fireEvent.click(dialog.getByRole('button', { name: '发送' }));
+    fireEvent.click(form.getByRole('button', { name: '发送' }));
     await waitFor(() =>
       expect(api.calls.prompt.map((turn) => turn.focus)).toEqual(
         Array(2).fill({ kind: 'relationship', edgeId, inquiry: 'trace' }),
       ),
     );
+    fireEvent.click(
+      screen.getByRole('button', { name: '交付请求（履约请求）' }),
+    );
+    fireEvent.click(focusChip);
+    expect(api.agentMock.canvasContexts.at(-1)?.context.selection).toEqual({
+      kind: 'relationship',
+      edgeId,
+    });
     expect(api.calls.persistence).toHaveLength(0);
   });
 });

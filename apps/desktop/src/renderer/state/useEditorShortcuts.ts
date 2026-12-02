@@ -41,6 +41,9 @@ const isEditable = (target: EventTarget | null): boolean => {
   );
 };
 
+const blockingSurface =
+  'dialog, [role="dialog"], [role="alertdialog"], [role="menu"], [role="listbox"]';
+
 /**
  * Window-level shortcuts. Text fields keep their own undo stack, so the editor
  * history only intercepts the keys when the user is not typing.
@@ -68,12 +71,8 @@ export const useEditorShortcuts = (handlers: ShortcutHandlers): void => {
       }
 
       const key = event.key.toLowerCase();
-      const dialog =
-        event.target instanceof Element
-          ? event.target.closest(
-              'dialog, [role="dialog"], [role="alertdialog"], [role="menu"], [role="listbox"]',
-            )
-          : null;
+      const target = event.target instanceof Element ? event.target : null;
+      const dialog = target?.closest(blockingSurface) ?? null;
       if (
         !mod &&
         !event.altKey &&
@@ -87,13 +86,7 @@ export const useEditorShortcuts = (handlers: ShortcutHandlers): void => {
         if (!event.repeat) handlers.focusComposer();
         return;
       }
-      if (
-        mod &&
-        !event.altKey &&
-        key === 'k' &&
-        (dialog === null ||
-          (event.shiftKey && dialog.hasAttribute('data-canvas-ai')))
-      ) {
+      if (mod && !event.altKey && key === 'k' && dialog === null) {
         const action = event.shiftKey
           ? handlers.focusComposer
           : handlers.openCommandPalette;
@@ -168,40 +161,27 @@ export const useEditorShortcuts = (handlers: ShortcutHandlers): void => {
         }
       }
 
-      if (
-        event.key === 'Escape' &&
-        handlers.closeCanvasAi !== undefined &&
-        dialog === null
-      ) {
+      if (event.key === 'Escape' && dialog === null) {
+        // A draft consumes Escape in the composer before it reaches this handler.
+        if (handlers.closeCanvasAi) {
+          event.preventDefault();
+          handlers.closeCanvasAi();
+          return;
+        }
+        const composer = target?.closest('[data-canvas-composer]');
+        if (typing && !composer) return;
         event.preventDefault();
-        handlers.closeCanvasAi();
-        return;
-      }
-
-      if (
-        event.key === 'Escape' &&
-        event.target instanceof HTMLElement &&
-        event.target.hasAttribute('data-canvas-composer')
-      ) {
-        event.preventDefault();
-        event.target
-          .closest<HTMLElement>('[data-region="canvas-stage"]')
-          ?.focus({ preventScroll: true });
-        handlers.clearSelection();
+        if (handlers.clearFlow) handlers.clearFlow();
+        else {
+          composer
+            ?.closest<HTMLElement>('[data-region="canvas-stage"]')
+            ?.focus({ preventScroll: true });
+          handlers.clearSelection();
+        }
         return;
       }
 
       if (typing) {
-        return;
-      }
-
-      if (
-        event.key === 'Escape' &&
-        dialog === null &&
-        handlers.clearFlow !== undefined
-      ) {
-        event.preventDefault();
-        handlers.clearFlow();
         return;
       }
 
@@ -219,11 +199,6 @@ export const useEditorShortcuts = (handlers: ShortcutHandlers): void => {
       if (mod && event.key.toLowerCase() === 'y') {
         event.preventDefault();
         handlers.redo();
-        return;
-      }
-
-      if (event.key === 'Escape' && dialog === null) {
-        handlers.clearSelection();
         return;
       }
 
@@ -273,15 +248,11 @@ export const useEditorShortcuts = (handlers: ShortcutHandlers): void => {
       )
         return;
       const target = event.target instanceof Element ? event.target : null;
-      const overlay = target?.closest(
-        '[role="dialog"], [role="alertdialog"], [role="listbox"], [role="menu"]',
-      );
-      if (overlay && !overlay.hasAttribute('data-canvas-ai')) return;
-      const canvasAi = target?.closest('[data-canvas-ai]');
+      if (target?.closest(blockingSurface) || isEditable(target)) return;
       const action =
-        event.key === 'Enter' && (!isEditable(target) || canvasAi)
+        event.key === 'Enter'
           ? handlers.acceptPatch
-          : event.key === 'Backspace' && (!isEditable(target) || canvasAi)
+          : event.key === 'Backspace'
             ? handlers.revertPatch
             : undefined;
       if (!action) return;

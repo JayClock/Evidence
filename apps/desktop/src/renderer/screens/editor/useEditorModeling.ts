@@ -1,8 +1,6 @@
 import {
   canvasContextFor,
   matchesCanvasFocus,
-  type AgentTurnFocus,
-  type InquiryFocus,
 } from '@evidence-poc/desktop-contracts/agentIpc';
 import type { CanvasAiIntent } from '@evidence-poc/desktop-contracts/canvas';
 import { useCallback, useEffect, useRef, useState } from 'react';
@@ -19,21 +17,17 @@ import { useAiConfiguration } from '../../state/AiConfiguration';
 import type { EditorSessionState } from '../../state/useEditorSession';
 import type { EditorSurfaces } from './useEditorSurfaces';
 
-export type CanvasAiMode =
-  | { readonly kind: 'idle' }
-  | {
-      readonly kind: 'global';
-      readonly error: string | null;
-      readonly frameAddedIds: readonly string[] | null;
-    }
-  | {
-      readonly kind: 'anchored';
-      readonly focus: InquiryFocus;
-      readonly error: string | null;
-    };
+export interface CanvasAiDockState {
+  readonly open: boolean;
+  readonly error: string | null;
+  readonly frameAddedIds: readonly string[] | null;
+}
 
-const idle = { kind: 'idle' } as const;
-const canvasFocus = { kind: 'canvas' } as const;
+const closedDock: CanvasAiDockState = {
+  open: false,
+  error: null,
+  frameAddedIds: null,
+};
 const sketchPrompt =
   '请从以下业务场景提取有依据的业务记录，按邀请投标、投标、签约、履约归类，使用 batch_add_evidence_stubs 批量铺设凭证。只写业务事实，不记录资料出处和摘录；未知留空，不强行补齐阶段。\n\n业务场景：\n';
 
@@ -55,9 +49,9 @@ export const useEditorModeling = (
     setSelectedScope,
   } = surfaces;
   const ai = useAiConfiguration();
-  const [mode, setMode] = useState<CanvasAiMode>(idle);
+  const [dock, setDock] = useState(closedDock);
+  const focusNextDock = useRef(false);
   const [composerFocusToken, setComposerFocusToken] = useState(0);
-  const returnFocus = useRef<HTMLElement | null>(null);
   const patchReview = usePatchReview(session);
   const liveModel = useLiveModelBridge(
     project.rootPath,
@@ -69,73 +63,55 @@ export const useEditorModeling = (
     project.rootPath,
     liveModel.prompt,
   );
-  const { running, submit, reset } = agent;
+  const { running, submit } = agent;
   const reviewPending = patchReview.review !== null;
   const modelActionsBlocked =
     running || session.isDocumentLocked() || reviewPending;
-  const canStartAiTurn = useCallback(
-    () => !running && allowModelAction(),
-    [running, allowModelAction],
-  );
   const allowConversation =
     !ledgerActive && !isDeliveryOpen && selectedFlowId === null;
-  const review = patchReview.review;
-  const retainThread = review?.transactions[0].source === 'agent';
-  const anchorDeleted =
-    mode.kind === 'anchored' &&
-    (mode.focus.kind === 'entities'
-      ? mode.focus.nodeIds.some((id) => !state.graph.getEntity(id))
-      : !state.graph.getRelationship(mode.focus.edgeId));
-  const anchorMissing =
-    mode.kind === 'anchored' &&
-    !matchesCanvasFocus(mode.focus, selection) &&
-    !(retainThread && anchorDeleted);
-  const canvasAiSession = !allowConversation || anchorMissing ? idle : mode;
-
-  const threadOpen =
-    canvasAiSession.kind === 'anchored' ||
-    (canvasAiSession.kind === 'global' &&
-      (state.document.entities.length > 0 || retainThread));
+  const threadOpen = allowConversation && dock.open;
 
   useEffect(() => {
-    if (mode !== canvasAiSession) {
-      returnFocus.current = null;
-      setMode(idle);
-    }
-  }, [mode, canvasAiSession]);
+    if (!allowConversation)
+      setDock((current) =>
+        current.open ? { ...current, open: false } : current,
+      );
+  }, [allowConversation]);
+  useEffect(() => {
+    if (!threadOpen || !focusNextDock.current) return;
+    focusNextDock.current = false;
+    canvasStageRef.current
+      ?.querySelector<HTMLElement>('[data-canvas-ai="dock"]')
+      ?.focus();
+  }, [canvasStageRef, threadOpen]);
 
   const prepareCanvas = useCallback(() => {
-    const active = document.activeElement;
-    if (
-      active instanceof HTMLElement &&
-      active !== document.body &&
-      !active.closest(
-        '[data-canvas-ai], [data-canvas-ai-trigger], [role="dialog"]',
-      )
-    )
-      returnFocus.current = active;
-    clearFlow();
-    closeDelivery();
-    returnToGraph();
-  }, [clearFlow, closeDelivery, returnToGraph]);
+    if (selectedFlowId !== null) clearFlow();
+    if (isDeliveryOpen) closeDelivery();
+    if (ledgerActive) returnToGraph();
+  }, [
+    clearFlow,
+    closeDelivery,
+    isDeliveryOpen,
+    ledgerActive,
+    returnToGraph,
+    selectedFlowId,
+  ]);
+
+  const openCanvasAi = useCallback(() => {
+    setDock((current) => (current.open ? current : { ...current, open: true }));
+  }, []);
 
   const closeCanvasAi = useCallback(() => {
-    setMode(idle);
-    const previous = returnFocus.current;
-    returnFocus.current = null;
-    const active = document.activeElement;
-    if (
-      active !== document.body &&
-      active?.isConnected &&
-      !active.closest('[data-canvas-ai], [data-canvas-ai-trigger]')
-    )
-      return;
-    if (previous?.isConnected && !previous.closest('[inert], [hidden]')) {
-      previous.focus({ preventScroll: true });
-      if (document.activeElement === previous) return;
+    setDock((current) => ({ ...current, open: false }));
+    if (document.activeElement?.closest('[data-canvas-ai="dock"]')) {
+      const toggle = canvasStageRef.current?.querySelector<HTMLButtonElement>(
+        '[data-canvas-thread-toggle]',
+      );
+      if (toggle && !toggle.closest('[hidden]')) toggle.focus();
+      else returnToCanvas();
     }
-    returnToCanvas();
-  }, [returnToCanvas]);
+  }, [canvasStageRef, returnToCanvas]);
 
   const focusComposer = useCallback(() => {
     if (session.getPendingReview()) {
@@ -153,66 +129,12 @@ export const useEditorModeling = (
         ?.focus({ preventScroll: true });
   }, [canvasStageRef, composerFocusToken]);
 
-  const submitCanvasAi = useCallback(
-    async (text: string, focus: AgentTurnFocus) => {
-      if (ai?.aiConfigured === false)
-        return { success: false as const, error: '请先配置 AI 模型。' };
-      if (!canStartAiTurn())
-        return { success: false as const, error: '请先完成当前修改复核。' };
-      return submit(text, focus);
-    },
-    [ai?.aiConfigured, canStartAiTurn, submit],
-  );
-
-  const submitGlobal = async (text: string): Promise<boolean> => {
-    if (!canStartAiTurn() || ai?.aiConfigured === false) return false;
-    const empty = session.getDocument().entities.length === 0;
-    const turn = {
-      kind: 'global' as const,
-      error: null,
-      frameAddedIds: null,
-    };
-    if (mode.kind !== 'global') {
-      prepareCanvas();
-      reset();
-    }
-    setMode(turn);
-    setSelectedScope(null);
-    const result = await submitCanvasAi(
-      empty ? sketchPrompt + text : text,
-      canvasFocus,
-    );
-    const pending = session.getPendingReview();
-    const beforeIds = new Set(pending?.before.entities.map(({ id }) => id));
-    const added =
-      pending?.after.entities
-        .filter(
-          (entity) => isEvidenceEntity(entity) && !beforeIds.has(entity.id),
-        )
-        .map(({ id }) => id) ?? [];
-    const error = !result.success
-      ? result.error
-      : empty && added.length === 0
-        ? '未生成新凭证，请补充可识别的业务记录后再试。'
-        : null;
-    setMode((current) =>
-      current === turn
-        ? {
-            ...current,
-            error,
-            frameAddedIds: added.length ? added : null,
-          }
-        : current,
-    );
-    return error === null;
-  };
-
-  const openAnchored = async ({
+  const dispatchIntent = async ({
     focus,
     prompt,
     readOnly,
   }: CanvasAiIntent): Promise<boolean> => {
-    if (!canStartAiTurn()) return false;
+    if (running || !allowModelAction()) return false;
     const graph = session.getGraph();
     if (focus.kind === 'entities') {
       if (
@@ -222,36 +144,65 @@ export const useEditorModeling = (
         return false;
       if (!matchesCanvasFocus(focus, session.getSelection()))
         session.selectNodes(focus.nodeIds);
-    } else {
+    } else if (focus.kind === 'relationship') {
       if (!graph.getRelationship(focus.edgeId)) return false;
-      session.selectEdge(focus.edgeId);
+      if (!matchesCanvasFocus(focus, session.getSelection()))
+        session.selectEdge(focus.edgeId);
+    } else {
+      session.clearSelection();
+      setSelectedScope(null);
     }
-    prepareCanvas();
+    const active = document.activeElement;
     if (
-      mode.kind !== 'anchored' ||
-      !matchesCanvasFocus(mode.focus, session.getSelection())
+      !threadOpen &&
+      (!allowConversation ||
+        !(active?.isConnected && canvasStageRef.current?.contains(active)))
     )
-      reset();
-    const pinned = { ...focus, inquiry: 'trace' as const };
-    const turn = { kind: 'anchored' as const, focus: pinned, error: null };
-    setMode(turn);
-    if (!prompt) return true;
-    const result = await submitCanvasAi(prompt, {
-      ...pinned,
-      ...(readOnly && { readOnly: true }),
-    });
-    if (!result.success)
-      setMode((current) =>
-        current === turn ? { ...turn, error: result.error } : current,
-      );
-    return result.success;
+      focusNextDock.current = true;
+    prepareCanvas();
+    const text = prompt?.trim();
+    if (!text || ai?.aiConfigured === false) {
+      openCanvasAi();
+      return !text;
+    }
+
+    setDock({ ...closedDock, open: true });
+    const sketch =
+      focus.kind === 'canvas' && graph.document.entities.length === 0;
+    const turnFocus =
+      focus.kind === 'canvas'
+        ? focus
+        : {
+            ...focus,
+            ...(readOnly || focus.readOnly
+              ? { readOnly: true as const }
+              : { inquiry: 'trace' as const }),
+          };
+    const result = await submit(text, turnFocus, sketch ? sketchPrompt : '');
+    const pending = sketch ? session.getPendingReview() : null;
+    const beforeIds = new Set(pending?.before.entities.map(({ id }) => id));
+    const added =
+      pending?.after.entities
+        .filter(
+          (entity) => isEvidenceEntity(entity) && !beforeIds.has(entity.id),
+        )
+        .map(({ id }) => id) ?? [];
+    const error = !result.success
+      ? result.error
+      : sketch && added.length === 0
+        ? '未生成新凭证，请补充可识别的业务记录后再试。'
+        : null;
+    setDock((current) => ({
+      ...current,
+      error,
+      frameAddedIds: added.length ? added : null,
+    }));
+    return error === null;
   };
   const clearFrame = useCallback(
     () =>
-      setMode((current) =>
-        current.kind === 'global' && current.frameAddedIds
-          ? { ...current, frameAddedIds: null }
-          : current,
+      setDock((current) =>
+        current.frameAddedIds ? { ...current, frameAddedIds: null } : current,
       ),
     [],
   );
@@ -270,13 +221,12 @@ export const useEditorModeling = (
     liveModel,
     patchReview,
     modelActionsBlocked,
-    canvasAiSession,
+    dock,
     threadOpen,
     focusComposer,
-    openAnchored,
+    dispatchIntent,
+    openCanvasAi,
     closeCanvasAi,
-    submitGlobal,
-    submitCanvasAi,
     clearFrame,
     canKeepPatch,
     canRevertPatch: canKeepPatch && patchReview.review?.revertable === true,

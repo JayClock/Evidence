@@ -7,6 +7,7 @@ import {
 } from '@evidence-poc/desktop-feature-agent';
 import {
   CanvasViewport,
+  canvasFocusLabel,
   type CanvasAiControls,
 } from '@evidence-poc/desktop-feature-canvas';
 import type { EditorSessionState } from '../../state/useEditorSession';
@@ -41,6 +42,7 @@ export const EditorCanvasStage = ({
     scope,
     focusIssue,
     focusEdge,
+    focusInquiry,
     focusRequest,
     zoomCommand,
     foldContext,
@@ -51,44 +53,32 @@ export const EditorCanvasStage = ({
     ai,
     agent,
     patchReview,
-    canvasAiSession,
+    dock,
     threadOpen,
     modelActionsBlocked,
     clearFrame,
-    submitGlobal,
-    submitCanvasAi,
+    dispatchIntent,
+    openCanvasAi,
     closeCanvasAi,
-    openAnchored,
   } = modeling;
   const { accept: acceptPatch, revert: revertPatch } = patchReview;
-  const activeGlobal =
-    canvasAiSession.kind === 'global' ? canvasAiSession : null;
-  const thread = (focus: Parameters<typeof submitCanvasAi>[1]) => (
-    <EvidenceAgentThread
-      showComposer={focus.kind !== 'canvas'}
-      focus={focus}
-      conversation={agent}
-      sendDisabled={modelActionsBlocked}
-      onSubmit={submitCanvasAi}
-      aiConfigured={ai?.aiConfigured}
-      onConfigureAi={ai?.openSettings}
-    />
-  );
-  let aiSession: CanvasAiControls | undefined;
-  if (canvasAiSession.kind === 'anchored') {
-    aiSession = {
-      kind: 'anchored',
-      focus: canvasAiSession.focus,
-      onClose: closeCanvasAi,
-      content: thread(canvasAiSession.focus),
-    };
-  } else if (activeGlobal && threadOpen) {
-    aiSession = {
-      kind: 'global',
-      onClose: closeCanvasAi,
-      content: thread({ kind: 'canvas' }),
-    };
-  }
+  const aiSession: CanvasAiControls = {
+    open: threadOpen,
+    hasMessages: agent.messages.length > 0,
+    onOpen: openCanvasAi,
+    onClose: closeCanvasAi,
+    content: (
+      <EvidenceAgentThread
+        conversation={agent}
+        resolveFocusLabel={(focus) => canvasFocusLabel(state.graph, focus)}
+        onSelectFocus={(focus) => {
+          if (focus.kind !== 'canvas') focusInquiry(focus);
+        }}
+        aiConfigured={ai?.aiConfigured}
+        onConfigureAi={ai?.openSettings}
+      />
+    ),
+  };
   return (
     <div
       ref={canvasStageRef}
@@ -139,7 +129,7 @@ export const EditorCanvasStage = ({
           focusedContractId={focusedContractId}
           onFoldContext={foldContext}
           onQuickMutate={quickMutate}
-          onDispatchIntent={openAnchored}
+          onDispatchIntent={dispatchIntent}
           onViewLedger={() => surfaces.workspaceView.setSurface('ledger')}
           onInspect={() => {
             surfaces.expandRightRail();
@@ -158,7 +148,7 @@ export const EditorCanvasStage = ({
           focusRequest={focusRequest}
           zoomCommand={zoomCommand}
           viewportMemory={canvasMemory}
-          frameRequest={patchReview.review ? activeGlobal?.frameAddedIds : null}
+          frameRequest={patchReview.review ? dock.frameAddedIds : null}
           onFrameComplete={clearFrame}
           hud={(controls) => (
             <CanvasFloatingHud
@@ -172,12 +162,9 @@ export const EditorCanvasStage = ({
           composer={{
             busy: agent.running,
             blocked: modelActionsBlocked,
-            error:
-              (canvasAiSession.kind !== 'idle' && canvasAiSession.error) ||
-              agent.stopError,
+            error: dock.error || (!threadOpen ? agent.stopError : null),
             aiConfigured: ai?.aiConfigured,
             onConfigureAi: ai?.openSettings,
-            onSubmit: submitGlobal,
             onStop: () => void agent.stop(),
           }}
           aiSession={aiSession}

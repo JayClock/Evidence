@@ -25,6 +25,7 @@ import {
   computeContextScope,
   computeFlowHighlight,
   computeFulfillmentLayout,
+  boundsOfRects,
 } from '@evidence-poc/evidence-canvas-interaction';
 import {
   createDomainGraph,
@@ -50,7 +51,6 @@ import {
 const composer = {
   busy: false,
   blocked: false,
-  onSubmit: async () => true,
   onStop: vi.fn(),
 };
 const document = createDesktopFixture();
@@ -169,6 +169,99 @@ afterEach(() => {
 });
 
 describe('CanvasViewport', () => {
+  it('uses the single composer to start an empty canvas sketch and preserves a draft on failure', async () => {
+    const emptyDocument = {
+      ...document,
+      manifest: { ...document.manifest, entryContextRefs: [] },
+      entities: [],
+      relationships: [],
+      rules: [],
+      stories: [],
+    };
+    const emptyGraph = createDomainGraph(emptyDocument);
+    const onDispatchIntent = vi
+      .fn()
+      .mockResolvedValueOnce(false)
+      .mockResolvedValue(true);
+    setup({
+      document: emptyDocument,
+      graph: emptyGraph,
+      layout: computeFulfillmentLayout(emptyGraph, 'standard'),
+      onDispatchIntent,
+    });
+
+    expect(
+      screen.getByRole('heading', { name: '从业务场景起草模型' }),
+    ).toBeVisible();
+    const input = screen.getByRole('textbox', { name: '业务场景' });
+    expect(input).toHaveAttribute('rows', '3');
+    expect(input).not.toHaveFocus();
+    const generate = screen.getByRole('button', { name: '生成业务草图' });
+    fireEvent.change(input, { target: { value: '  采购订单\n分批验收  ' } });
+    fireEvent.keyDown(input, { key: 'Enter', isComposing: true });
+    fireEvent.keyDown(input, { key: 'Enter', shiftKey: true });
+    expect(onDispatchIntent).not.toHaveBeenCalled();
+    await act(async () => fireEvent.keyDown(input, { key: 'Enter' }));
+    expect(onDispatchIntent).toHaveBeenCalledExactlyOnceWith({
+      focus: { kind: 'canvas' },
+      prompt: '采购订单\n分批验收',
+    });
+    expect(input).toHaveValue('  采购订单\n分批验收  ');
+    fireEvent.click(generate);
+    await waitFor(() => expect(input).toHaveValue(''));
+  });
+
+  it('toggles one dock above the same composer and keeps canvas selection actions available', () => {
+    const Harness = () => {
+      const [open, setOpen] = useState(false);
+      return (
+        <CanvasViewport
+          aiSession={{
+            open,
+            hasMessages: true,
+            onOpen: () => setOpen(true),
+            onClose: () => setOpen(false),
+            content: <p>已核对交付期限。</p>,
+          }}
+          composer={composer}
+          document={document}
+          graph={graph}
+          layout={layout}
+          viewMode="standard"
+          selection={{
+            kind: 'entities',
+            nodeIds: ['evidence.request'],
+            primaryId: 'evidence.request',
+            attributeName: null,
+          }}
+          focusRequest={null}
+          zoomCommand={null}
+          onSelectEdge={vi.fn()}
+          onSelectNode={vi.fn()}
+          onClearSelection={vi.fn()}
+        />
+      );
+    };
+    render(<Harness />);
+    const input = screen.getByRole('textbox', { name: '业务场景' });
+    const toggle = screen.getByRole('button', { name: '展开对话' });
+    expect(toggle).toHaveAttribute('aria-expanded', 'false');
+    expect(screen.queryByRole('region', { name: '画布 AI 对话' })).toBeNull();
+    fireEvent.click(toggle);
+
+    const dock = screen.getByRole('region', { name: '画布 AI 对话' });
+    expect(dock).toHaveAttribute('data-canvas-ai', 'dock');
+    expect(dock).toHaveFocus();
+    expect(within(dock).getByText('已核对交付期限。')).toBeVisible();
+    expect(toggle).toHaveAttribute('aria-expanded', 'true');
+    expect(screen.getAllByRole('textbox')).toEqual([input]);
+    expect(screen.getByRole('group', { name: '直接编辑' })).toBeVisible();
+    fireEvent.click(within(dock).getByRole('button', { name: '收起' }));
+    expect(dock).not.toBeVisible();
+    expect(toggle).toHaveAttribute('aria-expanded', 'false');
+    expect(input).toBeVisible();
+  });
+
   it('prioritizes the derived-field intent within the two-chip limit', () => {
     const document = createDesktopFixture();
     const id = 'evidence.confirmation';
@@ -336,9 +429,7 @@ describe('CanvasViewport', () => {
       'aria-pressed',
       'true',
     );
-    const input = screen.getByPlaceholderText(
-      '围绕「已选 2 个对象」提问或描述修改…',
-    );
+    const input = screen.getByPlaceholderText('围绕已选 2 个对象继续提问…');
     fireEvent.change(input, { target: { value: '核对这两个对象' } });
     fireEvent.keyDown(input, { key: 'Enter' });
     expect(dispatch).toHaveBeenCalledWith(
@@ -359,7 +450,11 @@ describe('CanvasViewport', () => {
     const hit = container.querySelector(`[data-edge-hit="${id}"]`)!;
     expect(hit).toHaveAttribute('stroke-width', '14');
     fireEvent.click(hit);
-    expect(screen.getByText('已选 1 条关系')).toBeVisible();
+    expect(
+      within(screen.getByRole('region', { name: '选区意图' })).getByText(
+        '已选 · 交付确认回应交付请求',
+      ),
+    ).toBeVisible();
     fireEvent.click(screen.getByRole('button', { name: '澄清关系约束' }));
     expect(dispatch).toHaveBeenLastCalledWith(
       expect.objectContaining({ focus: { kind: 'relationship', edgeId: id } }),
@@ -1465,6 +1560,69 @@ describe('CanvasViewport', () => {
         ).toHaveTextContent('采购方企业扮演采购方');
     },
   );
+
+  it('frames all objects of a historical selection above the open dock', async () => {
+    vi.stubGlobal('matchMedia', () => ({ matches: true }));
+    vi.spyOn(HTMLElement.prototype, 'offsetWidth', 'get').mockReturnValue(900);
+    vi.spyOn(HTMLElement.prototype, 'offsetHeight', 'get').mockReturnValue(600);
+    const nodeIds = ['evidence.request', 'evidence.confirmation'];
+    const bounds = boundsOfRects(
+      nodeIds.map((id) => {
+        const node = layout.nodeById.get(id);
+        assert(node);
+        return node.worldBox;
+      }),
+    );
+    assert(bounds);
+    const props = {
+      document,
+      graph,
+      layout,
+      viewMode: 'standard' as const,
+      selection: { kind: 'none' as const },
+      focusRequest: null,
+      zoomCommand: null,
+      onSelectNode: vi.fn(),
+      onSelectEdge: vi.fn(),
+      onClearSelection: vi.fn(),
+      aiSession: {
+        open: true,
+        hasMessages: true,
+        onOpen: vi.fn(),
+        onClose: vi.fn(),
+        content: null,
+      },
+    };
+    const { container, rerender } = render(
+      <CanvasViewport composer={composer} {...props} />,
+    );
+    const viewport = container.querySelector<HTMLElement>(
+      '[data-region="canvas-viewport"]',
+    );
+    assert(viewport);
+    vi.spyOn(viewport, 'getBoundingClientRect').mockReturnValue(
+      new DOMRect(0, 100, 900, 600),
+    );
+    vi.spyOn(
+      screen.getByRole('region', { name: '画布 AI 对话' }),
+      'getBoundingClientRect',
+    ).mockReturnValue(new DOMRect(150, 460, 600, 240));
+
+    rerender(
+      <CanvasViewport
+        composer={composer}
+        {...props}
+        focusRequest={{ nodeIds, token: 1, aboveAiDock: true }}
+      />,
+    );
+
+    const fitted = getViewportForBounds(bounds, 900, 360, 0.1, 2, 0.5);
+    await waitFor(() =>
+      expect(viewportTransform(container)).toBe(
+        `translate(${fitted.x}px,${fitted.y}px) scale(${fitted.zoom})`,
+      ),
+    );
+  });
 
   it('collapses inline legend entries at the canvas breakpoint while keeping both tools accessible', () => {
     const width = vi

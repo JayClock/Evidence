@@ -49,6 +49,44 @@ describe('useEditorShortcuts', () => {
     expect(handlers.clearSelection).toHaveBeenCalled();
   });
 
+  it('collapses the dock before clearing the selection', () => {
+    const closeCanvasAi = vi.fn();
+    const handlers = setup({ closeCanvasAi });
+    render(<button type="button">历史焦点</button>);
+
+    fireEvent.keyDown(screen.getByRole('button'), { key: 'Escape' });
+
+    expect(closeCanvasAi).toHaveBeenCalledOnce();
+    expect(handlers.clearSelection).not.toHaveBeenCalled();
+  });
+
+  it('handles composer and review chords from the dock while leaving dialogs in control', () => {
+    const acceptPatch = vi.fn();
+    const revertPatch = vi.fn();
+    const handlers = setup({ acceptPatch, revertPatch });
+    render(
+      <>
+        <section aria-label="画布 AI 对话" data-canvas-ai="dock">
+          <button type="button">历史焦点</button>
+        </section>
+        <dialog open>
+          <button type="button">弹窗按钮</button>
+        </dialog>
+      </>,
+    );
+    const dockButton = screen.getByRole('button', { name: '历史焦点' });
+    const dialogButton = screen.getByRole('button', { name: '弹窗按钮' });
+    for (const target of [dockButton, dialogButton]) {
+      fireEvent.keyDown(target, { key: '/' });
+      fireEvent.keyDown(target, { key: 'K', metaKey: true, shiftKey: true });
+      fireEvent.keyDown(target, { key: 'Enter', metaKey: true });
+      fireEvent.keyDown(target, { key: 'Backspace', metaKey: true });
+    }
+    expect(handlers.focusComposer).toHaveBeenCalledTimes(2);
+    expect(acceptPatch).toHaveBeenCalledOnce();
+    expect(revertPatch).toHaveBeenCalledOnce();
+  });
+
   it('keeps undo out of text fields', () => {
     const handlers = setup();
     const input = document.createElement('input');
@@ -113,7 +151,7 @@ describe('useEditorShortcuts', () => {
     expect(handlers.fitCanvas).toHaveBeenCalledTimes(1);
   });
 
-  it('uses Mod+K for commands and Mod+Shift+K for storming', () => {
+  it('uses Mod+K for commands and Mod+Shift+K for the composer', () => {
     const handlers = setup();
 
     fireEvent.keyDown(window, { key: 'k', metaKey: true });

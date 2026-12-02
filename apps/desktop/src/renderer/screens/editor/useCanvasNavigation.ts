@@ -15,11 +15,15 @@ import {
   type ModelSelection,
 } from '@evidence-poc/evidence-model-core';
 import type { SensorIssue } from '@evidence-poc/evidence-agent-sensors/browser';
+import type { InquiryFocus } from '@evidence-poc/desktop-contracts/agentIpc';
 import {
   isContextEntity,
   isContractContext,
 } from '@evidence-poc/evidence-schema';
-import type { ZoomDirection } from '@evidence-poc/desktop-feature-canvas';
+import type {
+  CanvasFocusRequest,
+  ZoomDirection,
+} from '@evidence-poc/desktop-feature-canvas';
 import type { EditorSessionState } from '../../state/useEditorSession';
 import type { EditorSurfaces } from './useEditorSurfaces';
 
@@ -147,10 +151,9 @@ export const useCanvasNavigation = (
       applySimulationToFlowHighlight(baseHighlight, simulation),
     [baseHighlight, simulation],
   );
-  const [focusRequest, setFocusRequest] = useState<{
-    nodeId: string;
-    token: number;
-  } | null>(null);
+  const [focusRequest, setFocusRequest] = useState<CanvasFocusRequest | null>(
+    null,
+  );
   const [zoomCommand, setZoomCommand] = useState<{
     direction: ZoomDirection;
     token: number;
@@ -245,13 +248,13 @@ export const useCanvasNavigation = (
   }, [ledgerActive, state.selection, selectedFlowId]);
 
   const focusNode = useCallback(
-    (nodeId: string) => {
+    (nodeId: string, aboveAiDock = false) => {
       revealOwners(nodeId);
       if (selectedFlowId) setStoryTab('inspector');
       if (scope !== null && !scope.nodeIds.has(nodeId)) setSelectedScope(null);
       state.session.select(nodeId);
       tokenRef.current += 1;
-      setFocusRequest({ nodeId, token: tokenRef.current });
+      setFocusRequest({ nodeId, token: tokenRef.current, aboveAiDock });
     },
     [
       state.session,
@@ -264,16 +267,36 @@ export const useCanvasNavigation = (
   );
 
   const focusEdge = useCallback(
-    (edgeId: string) => {
+    (edgeId: string, aboveAiDock = false) => {
       if (!state.graph.getRelationship(edgeId)) return;
       revealOwners(edgeId);
       if (scope !== null && !scope.edgeIds.has(edgeId)) setSelectedScope(null);
       state.session.selectEdge(edgeId);
       tokenRef.current += 1;
-      setFocusRequest({ nodeId: edgeId, token: tokenRef.current });
+      setFocusRequest({ nodeId: edgeId, token: tokenRef.current, aboveAiDock });
     },
     [revealOwners, scope, setSelectedScope, state.graph, state.session],
   );
+
+  const focusInquiry = (focus: InquiryFocus) => {
+    if (focus.kind === 'relationship') {
+      focusEdge(focus.edgeId, true);
+      return;
+    }
+    const nodeIds = focus.nodeIds.filter((id) => state.graph.getEntity(id));
+    if (nodeIds.length === 0) return;
+    if (nodeIds.length === 1) {
+      focusNode(nodeIds[0], true);
+      return;
+    }
+    const session = state.session;
+    session.selectNodes(nodeIds);
+    if (scope && outsideScope(session.getSelection(), scope))
+      setSelectedScope(null);
+    nodeIds.forEach(revealOwners);
+    tokenRef.current += 1;
+    setFocusRequest({ nodeIds, token: tokenRef.current, aboveAiDock: true });
+  };
 
   const resolveIssueTarget = useCallback(
     (issue: SensorIssue) => {
@@ -369,6 +392,7 @@ export const useCanvasNavigation = (
     scope,
     focusNode,
     focusEdge,
+    focusInquiry,
     focusIssue,
     resolveIssueTarget,
     focusRequest,

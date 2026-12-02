@@ -7,10 +7,10 @@ import type {
   ModelSelection,
   SelectionOperator,
 } from '@evidence-poc/evidence-model-core';
-import type { InquiryFocus } from './agentIpc.js';
+import type { AgentTurnFocus } from './agentIpc.js';
 
 export interface CanvasAiIntent {
-  focus: InquiryFocus;
+  focus: AgentTurnFocus;
   prompt?: string;
   readOnly?: boolean;
 }

@@ -2,7 +2,14 @@
 // travel with the component, not with the app that happens to host it.
 import '@xyflow/react/dist/style.css';
 
-import { Button, TooltipProvider } from '@evidence-poc/desktop-ui-kit';
+import {
+  Badge,
+  Button,
+  KbdChord,
+  TooltipProvider,
+  cn,
+} from '@evidence-poc/desktop-ui-kit';
+import { ChevronDown } from 'lucide-react';
 
 import {
   useCallback,
@@ -33,6 +40,7 @@ import {
 } from '@xyflow/react';
 
 import {
+  boundsOfRects,
   computeCameraFollow,
   computeHighlight,
   emptyHighlight,
@@ -42,7 +50,6 @@ import {
   type ContextScope,
   type DomainGraphLayout,
   type HighlightResult,
-  type Rect,
 } from '@evidence-poc/evidence-canvas-interaction';
 import {
   primaryNodeIdOf,
@@ -55,23 +62,21 @@ import {
   type DomainModelDocument,
   type EntityAST,
 } from '@evidence-poc/evidence-schema';
-import type { InquiryFocus } from '@evidence-poc/desktop-contracts/agentIpc';
+import { focusOfSelection } from '@evidence-poc/desktop-contracts/agentIpc';
 import type { CanvasAiIntent } from '@evidence-poc/desktop-contracts/canvas';
 
 import {
   CanvasInteractionProvider,
   type CanvasInteraction,
 } from './CanvasInteractionContext';
-import { CanvasAiAnchor } from './CanvasAiAnchor';
 import {
-  canvasSelectionLabel,
+  canvasFocusLabel,
   CanvasIntentBar,
   type SelectionActionsProps,
 } from './CanvasIntentBar';
 import { CanvasScopeLegendPill } from './CanvasScopeLegendPill';
 import { useDevOverlay } from './DevOverlayContext';
 import { longestSegmentMidpoint } from './edgeLabels';
-import { CanvasStormingBar } from './CanvasStormingBar';
 import type { CanvasComposerControls } from './CanvasPromptForm';
 import { ContextGroupNode, EntityNode } from './EntityNode';
 import { FulfillmentEdge } from './FulfillmentEdge';
@@ -132,8 +137,8 @@ interface CanvasViewportProps extends Omit<SelectionActionsProps, 'devMode'> {
   onSelectFlowStep?: (sequence: number | null) => void;
   onPreviewFlowStep?: (sequence: number | null) => void;
   onClearFlow?: () => void;
-  /** Incremented by the sidebar/search to reveal a node. */
-  focusRequest: { nodeId: string; token: number } | null;
+  /** Incremented by navigation to reveal a canvas object or group. */
+  focusRequest: CanvasFocusRequest | null;
   /**
    * Keyboard view commands, one token per key press.
    *
@@ -164,10 +169,18 @@ interface CanvasViewportProps extends Omit<SelectionActionsProps, 'devMode'> {
   onClearSelection: () => void;
 }
 
-export type CanvasAiControls = {
+export type CanvasFocusRequest = { token: number; aboveAiDock?: boolean } & (
+  | { nodeId: string }
+  | { nodeIds: readonly string[] }
+);
+
+export interface CanvasAiControls {
+  open: boolean;
+  hasMessages: boolean;
+  onOpen: () => void;
   onClose: () => void;
   content: ReactNode;
-} & ({ kind: 'global' } | { kind: 'anchored'; focus: InquiryFocus });
+}
 
 export type ZoomDirection = 'in' | 'out' | 'fit' | 'reset' | 'selection';
 
@@ -337,9 +350,10 @@ const CanvasSurface = ({
   const viewport = useViewport();
   const { zoom } = viewport;
   const aiPanelId = useId();
-  const anchored = aiSession?.kind === 'anchored' ? aiSession : null;
-  const global = aiSession?.kind === 'global' ? aiSession : null;
   const empty = document.entities.length === 0;
+  const threadOpen = aiSession?.open ?? false;
+  const centeredComposer = empty && !overlay && !threadOpen;
+  const focus = focusOfSelection(selection);
   const stepZoom = useCallback(
     (direction: 'in' | 'out', duration: number) =>
       direction === 'in' ? zoomIn({ duration }) : zoomOut({ duration }),
@@ -358,6 +372,14 @@ const CanvasSurface = ({
 
   const visibleGraph = projection?.graph ?? graph;
   const canvasRef = useRef<HTMLDivElement>(null);
+  const dockRef = useRef<HTMLElement>(null);
+  const focusDockOnOpen = useRef(false);
+  useEffect(() => {
+    if (threadOpen && focusDockOnOpen.current) {
+      focusDockOnOpen.current = false;
+      dockRef.current?.focus();
+    }
+  }, [threadOpen]);
   const foldTrigger = useRef<string | null>(null);
   const collapsedContexts = useMemo(
     () =>
@@ -614,23 +636,6 @@ const CanvasSurface = ({
         fitToContent();
         return;
       }
-      const inquiryId = anchored && primaryId;
-      if (inquiryId) {
-        const oldBox = previous.layout.nodeById.get(inquiryId)?.worldBox;
-        const newBox = layout.nodeById.get(inquiryId)?.worldBox;
-        if (
-          oldBox !== undefined &&
-          newBox !== undefined &&
-          (oldBox.x !== newBox.x || oldBox.y !== newBox.y)
-        ) {
-          const camera = getViewport();
-          void setViewport({
-            x: camera.x + (oldBox.x - newBox.x) * camera.zoom,
-            y: camera.y + (oldBox.y - newBox.y) * camera.zoom,
-            zoom: camera.zoom,
-          });
-        }
-      }
       return;
     }
     if (
@@ -688,8 +693,6 @@ const CanvasSurface = ({
     getViewport,
     setCenter,
     primaryId,
-    anchored !== null,
-    setViewport,
     viewportWidth,
     viewportHeight,
     viewportMemory,
@@ -863,6 +866,36 @@ const CanvasSurface = ({
       return;
     }
 
+    const canvas = canvasRef.current;
+    const dock = dockRef.current;
+    const dockTop =
+      focusRequest.aboveAiDock && threadOpen && canvas && dock
+        ? dock.getBoundingClientRect().top - canvas.getBoundingClientRect().top
+        : 0;
+    const visibleHeight =
+      dockTop > 0 ? Math.min(dockTop, viewportHeight) : viewportHeight;
+    const duration = reducedMotion() ? 0 : 250;
+
+    if ('nodeIds' in focusRequest) {
+      const boxes = focusRequest.nodeIds.map((id) => nodeBox(layout, id));
+      if (!boxes.every((box) => box !== undefined)) return;
+      const bounds = boundsOfRects(boxes);
+      if (bounds === null) return;
+      lastFocusToken.current = focusRequest.token;
+      void setViewport(
+        getViewportForBounds(
+          bounds,
+          viewportWidth,
+          visibleHeight,
+          MIN_ZOOM,
+          MAX_ZOOM,
+          0.5,
+        ),
+        { duration },
+      );
+      return;
+    }
+
     const node = layout.nodeById.get(focusRequest.nodeId);
     const group = layout.contextGroupById.get(focusRequest.nodeId);
     const edge = layout.edgeById.get(focusRequest.nodeId);
@@ -877,16 +910,25 @@ const CanvasSurface = ({
     if (edge !== undefined) setHoveredEdgeId(edge.relationshipId);
 
     lastFocusToken.current = focusRequest.token;
-    void setCenter(point.x, point.y, {
-      zoom: getZoom(),
-      duration: reducedMotion() ? 0 : 250,
-    });
+    const currentZoom = getZoom();
+    void setCenter(
+      point.x,
+      point.y + (viewportHeight - visibleHeight) / (2 * currentZoom),
+      {
+        zoom: currentZoom,
+        duration,
+      },
+    );
   }, [
     focusRequest,
     layout,
     patchEdgeGuides,
     setCenter,
+    setViewport,
     getZoom,
+    threadOpen,
+    viewportHeight,
+    viewportWidth,
     viewportInitialized,
     viewportSized,
   ]);
@@ -971,42 +1013,6 @@ const CanvasSurface = ({
           }),
     [layout.nodeById, layout.contextGroupById, overlay],
   );
-
-  let aiBox: Rect | undefined;
-  if (anchored?.focus.kind === 'entities') {
-    const anchorId = primaryId ?? anchored.focus.nodeIds[0];
-    aiBox = nodeBox(layout, anchorId);
-  } else if (anchored?.focus.kind === 'relationship') {
-    const edge = layout.edgeById.get(anchored.focus.edgeId);
-    const point = edge
-      ? longestSegmentMidpoint(edge.points)
-      : patchEdgeGuides.get(anchored.focus.edgeId)?.point;
-    if (point) aiBox = { x: point.x, y: point.y, width: 0, height: 0 };
-  }
-  const clampX = (x: number) => Math.max(12, Math.min(viewportWidth - 12, x));
-  const clampY = (y: number) => Math.max(12, Math.min(viewportHeight - 12, y));
-  const aiLeft = aiBox
-    ? clampX(viewport.x + aiBox.x * zoom)
-    : viewportWidth / 2;
-  const aiTop = aiBox
-    ? clampY(viewport.y + aiBox.y * zoom)
-    : viewportHeight / 2;
-  const aiAnchor = {
-    left: aiLeft,
-    top: aiTop,
-    width: aiBox
-      ? Math.max(
-          1,
-          clampX(viewport.x + (aiBox.x + aiBox.width) * zoom) - aiLeft,
-        )
-      : 1,
-    height: aiBox
-      ? Math.max(
-          1,
-          clampY(viewport.y + (aiBox.y + aiBox.height) * zoom) - aiTop,
-        )
-      : 1,
-  };
 
   return (
     <div
@@ -1154,16 +1160,6 @@ const CanvasSurface = ({
         </ReactFlow>
       </CanvasInteractionProvider>
 
-      {anchored && (
-        <CanvasAiAnchor
-          id={aiPanelId}
-          label={canvasSelectionLabel(graph, anchored.focus)}
-          anchor={aiAnchor}
-          onClose={anchored.onClose}
-        >
-          {anchored.content}
-        </CanvasAiAnchor>
-      )}
       {flowHighlight && (
         <FlowActiveBanner
           playback={playback}
@@ -1176,28 +1172,61 @@ const CanvasSurface = ({
           previewStep={previewFlowStep}
           onSelectStep={onSelectFlowStep}
           onClear={onClearFlow}
-          shortcuts={!aiSession && !overlay}
+          shortcuts={!threadOpen && !overlay}
         />
       )}
 
       {!flowHighlight && (
-        <>
-          {empty && !overlay && !global && <CanvasStormingBar {...composer} />}
-          <div className="pointer-events-none absolute inset-x-4 bottom-4 z-30 mx-auto flex max-h-[calc(100%-5rem)] max-w-[560px] flex-col gap-3">
-            {global && (
-              <section
-                aria-label="画布 AI 对话"
-                data-canvas-ai="global"
-                data-canvas-control=""
-                data-evidence-capture-hide=""
-                className="pointer-events-auto flex h-80 min-h-0 flex-col overflow-hidden rounded-lg border border-border bg-surface shadow-hud"
-              >
-                <div className="flex justify-end border-b border-border px-2 py-1">
-                  {overlay && composer.busy && (
+        <div
+          className={cn(
+            'pointer-events-none absolute inset-x-4 z-30 mx-auto flex max-h-[calc(100%-5rem)] max-w-[600px] flex-col gap-2 motion-safe:transition-[bottom,translate] motion-safe:duration-200',
+            centeredComposer
+              ? 'bottom-1/2 translate-y-1/2'
+              : 'bottom-4 translate-y-0',
+          )}
+        >
+          {aiSession && (
+            <section
+              id={aiPanelId}
+              ref={dockRef}
+              aria-label="画布 AI 对话"
+              tabIndex={-1}
+              data-canvas-ai="dock"
+              data-canvas-control=""
+              data-evidence-capture-hide=""
+              hidden={!threadOpen}
+              className={cn(
+                'pointer-events-auto h-[min(20rem,40vh)] min-h-0 flex-col overflow-hidden rounded-xl border border-border bg-surface shadow-hud',
+                threadOpen && 'flex',
+              )}
+            >
+              <div className="flex shrink-0 items-center justify-between gap-2 border-b border-border bg-background px-3 py-2">
+                <div className="flex min-w-0 flex-wrap items-center gap-2">
+                  <h2 className="text-xs font-semibold">画布 AI 对话</h2>
+                  <Badge
+                    variant={focus ? 'info' : 'businessMode'}
+                    className="max-w-full"
+                  >
+                    <span className="truncate">
+                      {`当前焦点 · ${canvasFocusLabel(graph, focus ?? { kind: 'canvas' })}`}
+                    </span>
+                  </Badge>
+                  {composer.busy && (
+                    <span
+                      role="status"
+                      className="text-xs text-muted-foreground"
+                    >
+                      思考中…
+                    </span>
+                  )}
+                </div>
+                <div className="flex shrink-0 items-center gap-1">
+                  {composer.busy && (
                     <Button
                       type="button"
                       variant="outline"
                       size="xs"
+                      className="border-destructive-border bg-destructive-subtle text-destructive"
                       onClick={composer.onStop}
                     >
                       停止
@@ -1207,29 +1236,46 @@ const CanvasSurface = ({
                     type="button"
                     variant="ghost"
                     size="xs"
-                    onClick={global.onClose}
+                    className="bg-muted"
+                    onClick={aiSession.onClose}
                   >
-                    关闭
+                    <ChevronDown aria-hidden />
+                    收起
+                    <span aria-hidden="true">
+                      <KbdChord chord="Esc" />
+                    </span>
                   </Button>
                 </div>
-                {global.content}
-              </section>
-            )}
-            {!empty && !overlay && (
-              <CanvasIntentBar
-                composer={composer}
-                devMode={viewMode !== 'simplified'}
-                graph={graph}
-                selection={selection}
-                onQuickMutate={onQuickMutate}
-                onDispatchIntent={onDispatchIntent}
-                onViewLedger={onViewLedger}
-                panelId={aiPanelId}
-                onCloseAi={anchored?.onClose}
-              />
-            )}
+              </div>
+              {threadOpen && aiSession.content}
+            </section>
+          )}
+          <div hidden={overlay !== null} className="shrink-0">
+            <CanvasIntentBar
+              composer={composer}
+              devMode={viewMode !== 'simplified'}
+              graph={graph}
+              selection={selection}
+              onQuickMutate={onQuickMutate}
+              onDispatchIntent={onDispatchIntent}
+              onViewLedger={onViewLedger}
+              empty={empty}
+              threadOpen={threadOpen}
+              hasMessages={aiSession?.hasMessages}
+              panelId={aiPanelId}
+              onToggleThread={
+                aiSession &&
+                (() => {
+                  if (threadOpen) aiSession.onClose();
+                  else {
+                    focusDockOnOpen.current = true;
+                    aiSession.onOpen();
+                  }
+                })
+              }
+            />
           </div>
-        </>
+        </div>
       )}
 
       <div className="pointer-events-none absolute inset-x-4 top-4 z-30 flex items-start justify-between gap-2">

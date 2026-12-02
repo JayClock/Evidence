@@ -29,7 +29,7 @@ export const EditorHeader = ({
   openCommands: () => void;
 }) => {
   const { ledgerActive, canvasStageRef, openWhatIf } = surfaces;
-  const { modelActionsBlocked, openAnchored } = modeling;
+  const { modelActionsBlocked, dispatchIntent } = modeling;
   const { revealOnGraph } = navigation;
   return (
     <TopHeader
@@ -56,7 +56,7 @@ export const EditorHeader = ({
             if (kind === 'guide' && issue.inquiry?.kind === 'story') {
               if (story.openAtEntityExample(target)) openWhatIf();
             } else if (kind === 'guide')
-              openAnchored({
+              void dispatchIntent({
                 focus: { kind: 'entities', nodeIds: [target] },
                 prompt: `请用 scan_model_health 复核体检发现项 ${issue.id}。若它仍存在，针对这项发现问我一个澄清问题；若已消失则停止。本轮不修改模型。`,
                 readOnly: true,
