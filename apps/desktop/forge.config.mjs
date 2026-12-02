@@ -1,4 +1,4 @@
-import { extractFile, statFile } from '@electron/asar';
+import { extractFile, listPackage, statFile } from '@electron/asar';
 import { readFile, readdir } from 'node:fs/promises';
 import path from 'node:path';
 import { MakerDeb } from '@electron-forge/maker-deb';
@@ -33,6 +33,9 @@ const config = {
     async postPackage(_config, { platform, outputPaths }) {
       const assets = path.join(import.meta.dirname, 'starter-models');
       const templates = await readdir(assets);
+      const routingWasm = await readFile(
+        new URL(import.meta.resolve('libavoid-js/libavoid.wasm')),
+      );
       for (const output of outputPaths) {
         const resources =
           platform === 'darwin' || platform === 'mas'
@@ -47,6 +50,15 @@ const config = {
           if (!statFile(archive, entry).size)
             throw new Error('Missing packaged entry ' + entry);
         }
+        const wasmEntry = listPackage(archive)
+          .map((entry) => entry.split(path.sep).join('/').slice(1))
+          .find((entry) =>
+            /^\.vite\/renderer\/main_window\/assets\/libavoid-[\w-]+\.wasm$/.test(
+              entry,
+            ),
+          );
+        if (!wasmEntry || !extractFile(archive, wasmEntry).equals(routingWasm))
+          throw new Error('Missing or invalid packaged libavoid WASM');
         for (const template of templates) {
           const expected = await readFile(path.join(assets, template));
           if (
