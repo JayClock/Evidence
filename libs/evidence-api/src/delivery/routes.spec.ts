@@ -155,6 +155,63 @@ describe('buildDeliveryRoutes', () => {
     expect(sign?.fields.map((field) => field.name)).not.toContain('signed_at');
   });
 
+  it.each([false, true])(
+    'lets bound parties read details and ledgers and only the responsible party write (async: %s)',
+    async (asyncAcceptance) => {
+      const document = await sharedConfirmationModel();
+      const request = document.entities.find(
+        ({ id }) => id === 'request.payment',
+      )!;
+      if (request.category !== 'evidence')
+        throw new Error('Expected a request');
+      request.asyncAcceptance = asyncAcceptance;
+      const routes = buildDeliveryRoutes(document);
+      const payment = routes.filter(({ entityRef }) =>
+        ['request.payment', 'confirmation.payment'].includes(entityRef),
+      );
+      expect(
+        payment.some(({ responseShape }) => responseShape === 'collection'),
+      ).toBe(true);
+      for (const route of payment.filter(({ method }) => method === 'GET'))
+        expect(route.allowedPartyRoleRefs).toEqual([
+          'role.buyer',
+          'role.seller',
+        ]);
+      expect(
+        payment.find(({ purpose }) => purpose === 'request')
+          ?.allowedPartyRoleRefs,
+      ).toEqual(['role.seller']);
+      expect(
+        payment.find(({ purpose }) => purpose === 'confirm')
+          ?.allowedPartyRoleRefs,
+      ).toEqual(['role.buyer']);
+    },
+  );
+
+  it('keeps fulfillment writes internal when no responsible party is declared', async () => {
+    const document = await model();
+    for (const entity of document.entities) {
+      if (
+        entity.category === 'evidence' &&
+        ['request.payment', 'confirmation.payment'].includes(entity.id)
+      )
+        delete entity.responsibleRoleRef;
+    }
+    const routes = buildDeliveryRoutes(document);
+    for (const id of [
+      'route.request.request.payment',
+      'route.confirm.confirmation.payment',
+    ])
+      expect(routes.find((route) => route.id === id)).toMatchObject({
+        allowedPartyRoleRefs: [],
+        exposure: 'internal',
+      });
+    expect(
+      routes.find(({ id }) => id === 'route.sign.contract.product-procurement')
+        ?.allowedPartyRoleRefs,
+    ).toEqual(['role.buyer', 'role.seller']);
+  });
+
   it('routes a pre-contract Context to a channel service', async () => {
     const routes = buildDeliveryRoutes(await model());
     const open = routes.find((route) => route.purpose === 'open');

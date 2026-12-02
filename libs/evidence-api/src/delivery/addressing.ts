@@ -81,36 +81,18 @@ export const callerRoles = (
       ? graph.rootContractOf(context.parentContextRef)
       : undefined);
   const bound = contract?.roleRefs ?? [];
+  if (route.method === 'GET') return partyRoles(graph, bound);
+
   const responsible =
     entity?.category === 'evidence' ? entity.responsibleRoleRef : undefined;
-  // A new exception command does not acquire callers by default when its
-  // accountable role is not yet known.
-  if (route.breachBranch !== undefined && responsible === undefined) return [];
-  const asyncReaders =
-    route.method === 'GET' &&
-    route.id === `route.read.${route.entityRef}` &&
-    entity?.category === 'evidence' &&
-    entity.kind === 'fulfillment_confirmation'
-      ? graph.outgoing(entity.id).flatMap((edge) => {
-          const request = graph.getEntity(edge.targetRef);
-          return edge.kind === 'references' &&
-            request?.category === 'evidence' &&
-            request.kind === 'fulfillment_request' &&
-            request.asyncAcceptance === true &&
-            request.contextRef === route.contextRef &&
-            request.responsibleRoleRef !== undefined
-            ? [request.responsibleRoleRef]
-            : [];
-        })
-      : [];
-  // The party allowed to poll an accepted request can read its local result, not record it.
-  const candidates =
-    responsible === undefined
-      ? bound
-      : bound.filter(
-          (ref) => ref === responsible || asyncReaders.includes(ref),
-        );
-  return partyRoles(graph, candidates);
+  if (responsible !== undefined)
+    return partyRoles(
+      graph,
+      bound.filter((ref) => ref === responsible),
+    );
+  return ['sign', 'open', 'propose'].includes(route.purpose)
+    ? partyRoles(graph, bound)
+    : [];
 };
 
 /** Grant only confirmation writes to explicitly delegated third-party systems. */
@@ -120,6 +102,7 @@ export const callbackRoles = (
 ): string[] => {
   const entity = graph.getEntity(route.entityRef);
   if (
+    route.method !== 'POST' ||
     route.purpose !== 'confirm' ||
     entity?.category !== 'evidence' ||
     entity.kind !== 'fulfillment_confirmation' ||

@@ -64,6 +64,22 @@ it('requires explicit delegation on the confirmation', () => {
   ).toBeUndefined();
 });
 
+it('keeps an explicit callback grant separate from party read and write access', () => {
+  const { doc, payment } = model(true);
+  delete payment.responsibleRoleRef;
+  const { routes } = buildDelivery(doc);
+  expect(routes.find(({ id }) => id === confirm)).toMatchObject({
+    allowedPartyRoleRefs: [],
+    allowedCallbackRoleRefs: [callback],
+    exposure: 'external',
+  });
+  const read = routes.find(
+    ({ id }) => id === 'route.read.confirmation.payment',
+  );
+  expect(read?.allowedPartyRoleRefs).toEqual(['role.buyer', 'role.seller']);
+  expect(read?.allowedCallbackRoleRefs).toBeUndefined();
+});
+
 it('rejects delegation to an arbitrary role and does not grant it', () => {
   const { doc, payment } = model(true);
   payment.callbackRoleRefs = ['role.seller'];
