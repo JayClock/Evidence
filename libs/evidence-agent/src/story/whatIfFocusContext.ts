@@ -98,7 +98,7 @@ export function buildWhatIfFocusContext(
     triggerSummary: trigger?.triggerSummary,
     triggerKind: trigger?.category,
     targetedRuleId: trigger?.targetedRuleId ?? focus.targetedRuleId,
-    expectedItems: scenario.expectedItems,
+    expectedItems: trigger?.expectedItems ?? scenario.expectedItems,
     hypothesis: trigger?.hypothesis,
     verdict: evaluation && {
       breached: evaluation.breached,

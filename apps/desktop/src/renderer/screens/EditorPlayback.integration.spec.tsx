@@ -617,6 +617,107 @@ describe('Editor playback', () => {
     ).toHaveTextContent(condition);
   });
 
+  it('reviews a correction to the current rule in the shared conversation and recalculates the story', async () => {
+    const document = createDesktopStoryFixture();
+    const [, request, receipt] = document.stories[0]!.steps;
+    request.values = {
+      started_at: request.asOf,
+      expired_at: '2026-11-11T09:00:00Z',
+    };
+    receipt.values = { confirmed_at: receipt.asOf };
+    const rule = document.rules[0]!;
+    const expression =
+      'confirmation.confirmed_at <= request.expired_at + duration("24h")';
+    const authorization = '双方已确认可在原期限后一日内签收，请修订完成规则。';
+    const api = readyProject(document);
+    api.story.load = vi.fn(async ({ document: model, preferredFlowId }) =>
+      storySnapshot(resolveStoryTraces(model!), preferredFlowId),
+    );
+    const prompt = api.agent.prompt;
+    api.agent.prompt = async (input) => {
+      const result = await prompt(input);
+      expect(input.focus).toMatchObject({
+        kind: 'what_if',
+        entityId: request.workObjectRef,
+        triggerKind: 'late_confirmation',
+        targetedRuleId: rule.id,
+      });
+      if (input.text === authorization) {
+        api.agentMock.commitPatch(
+          {
+            operator: 'apply_model_patch',
+            rationale: '双方确认展期条件',
+            patches: [
+              { op: 'test', path: '/rules/0/id', value: rule.id },
+              { op: 'replace', path: '/rules/0/expression', value: expression },
+            ],
+          },
+          request.workObjectRef,
+        );
+        api.agentMock.emitEvent({
+          type: 'assistant-message',
+          parts: [{ type: 'text', text: '已更新完成规则，请复核。' }],
+          done: true,
+        });
+      } else {
+        expect(input.text).toContain('放行依据');
+        api.agentMock.emitEvent({
+          type: 'assistant-message',
+          parts: [{ type: 'text', text: '双方同意的展期是多久？' }],
+          done: true,
+        });
+      }
+      return result;
+    };
+    render(<EditorScreen rootPath="/models/procurement" />);
+    await readyCanvas();
+    await startCanvasSimulation();
+    await screen.findByText('第 1 / 3 步');
+    fireEvent.click(screen.getByRole('button', { name: '下一步' }));
+    const pane = within(screen.getByRole('tabpanel', { name: '剧情演进' }));
+    fireEvent.click(await pane.findByRole('button', { name: /^超期确认/ }));
+    expect(pane.getByRole('list', { name: '履约推演结论' })).toHaveTextContent(
+      '完成落空，已逾期',
+    );
+    fireEvent.click(screen.getByRole('button', { name: '质疑当前判定规则' }));
+    const dock = await screen.findByRole('region', { name: '画布 AI 对话' });
+    await within(dock).findByText('双方同意的展期是多久？');
+    const input = screen.getByRole('textbox', { name: '业务场景' });
+    fireEvent.change(input, { target: { value: authorization } });
+    const send = screen.getByRole('button', { name: '发送' });
+    await waitFor(() => expect(send).toBeEnabled());
+    fireEvent.click(send);
+    const review = await screen.findByRole('region', { name: 'AI 修改复核' });
+    expect(api.calls.persistence).toHaveLength(0);
+    expect(screen.getByRole('region', { name: '业务故事' })).toBeVisible();
+    await waitFor(() =>
+      expect(
+        within(review).getByRole('button', { name: '保留' }),
+      ).toBeEnabled(),
+    );
+    fireEvent.click(within(review).getByRole('button', { name: '保留' }));
+    await waitFor(() => expect(api.calls.persistence).toHaveLength(1));
+    expect(api.calls.persistence[0]!.document.rules[0]!.expression).toBe(
+      expression,
+    );
+    expect(api.calls.persistence[0]!.document.stories).toEqual(
+      document.stories,
+    );
+    await waitFor(() =>
+      expect(
+        vi.mocked(api.story.load).mock.lastCall?.[0].document?.rules[0]
+          ?.expression,
+      ).toBe(expression),
+    );
+    fireEvent.click(await pane.findByRole('button', { name: /^超期确认/ }));
+    expect(pane.getByRole('list', { name: '履约推演结论' })).toHaveTextContent(
+      '完成条件已达成',
+    );
+    expect(dock).toHaveTextContent('双方同意的展期是多久？');
+    expect(dock).toHaveTextContent(authorization);
+    expect(screen.getByText('第 2 / 3 步')).toBeVisible();
+  });
+
   it('opens a collapsed rail from the command palette and exits from the rail with one Escape', async () => {
     const api = readyProject(createDesktopStoryFixture());
     api.story.load = vi.fn(async () => storySnapshot());
