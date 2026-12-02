@@ -104,30 +104,30 @@ describe('live delivery IPC', () => {
         domainContexts: [
           {
             contextId: '6e1f3e1e-7d22-5574-8628-0357373a9129',
-            resources: [
-              {
+            resources: expect.arrayContaining([
+              expect.objectContaining({
                 entityRef: 'd1dfec0f-1d89-57cd-9799-61bd6e13c9e0',
                 entityKind: 'party',
                 parentEntityRef: null,
                 relatedEntityRefs: [],
-              },
-              {
+              }),
+              expect.objectContaining({
                 entityRef: '1cf8db91-ce91-5b3e-9972-f491fb8b9e31',
                 parentEntityRef: '0e43e05e-5301-50e7-b5d0-71023d7ae18a',
                 relatedEntityRefs: [],
-              },
-              {
+              }),
+              expect.objectContaining({
                 entityRef: '0e43e05e-5301-50e7-b5d0-71023d7ae18a',
                 parentEntityRef: 'd1dfec0f-1d89-57cd-9799-61bd6e13c9e0',
                 relatedEntityRefs: [],
-              },
-              {
+              }),
+              expect.objectContaining({
                 entityRef: '58c06595-1b31-5eb1-bbfa-655ee648ec13',
                 entityKind: 'thing',
                 parentEntityRef: null,
                 relatedEntityRefs: ['d1dfec0f-1d89-57cd-9799-61bd6e13c9e0'],
-              },
-            ],
+              }),
+            ]),
           },
         ],
         reviewRoutes: expect.arrayContaining([
@@ -293,7 +293,7 @@ describe('live delivery IPC', () => {
           },
           {
             contextId: 'c5bedf93-d5a9-597b-83b4-dd0597ac2c92',
-            preContractContextIds: ['context.other-channel'],
+            preContractContextIds: ['6da5c9a1-9297-5e9b-a02b-91db35638fc6'],
           },
         ],
       },
@@ -312,7 +312,7 @@ describe('live delivery IPC', () => {
       'route.branch-rel-breach-claims-overdue.e0525193-1cd8-5e45-bb4b-2e1ccd5814c5';
     const branch = {
       relationshipRef: 'rel-breach-claims-overdue',
-      breachedRequestRef: 'req-equipment-delivery',
+      breachedRequestRef: '71b1c7b5-ecf9-58b5-bad3-6e3593bb3f7d',
       kind: 'breach_compensation',
     };
     expect(

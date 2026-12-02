@@ -27,6 +27,7 @@ import {
 } from '@evidence-poc/desktop-testing/desktopApi';
 import { createDesktopFixture } from '@evidence-poc/desktop-testing';
 import {
+  commandPatch,
   readyCanvas,
   readyProject,
   selectCanvasFlow,
@@ -434,39 +435,28 @@ describe('Editor playback', () => {
         });
       } else {
         expect(input.text).toBe(confirmedStory);
-        const { patches, rationale } = executeOperator(
-          document,
-          {
-            operator: 'record_breach_outcome',
-            input: {
-              requestRef: request.workObjectRef,
-              condition,
-              forkSource: { storyId: 'procurement', stepId: request.id },
-              outcome: {
-                kind: 'compensation_pair',
-                request: {
-                  name: 'Reinspection Request',
-                  label: '补验申请',
-                  responsibleRoleRef: 'd3b950a6-2c37-5e79-ab67-bf0d3bcf8f05',
-                },
-                confirmation: {
-                  name: 'Reinspection Receipt',
-                  label: '补验回执',
-                  responsibleRoleRef: '60db6e9d-fb72-5844-a565-ecfdfeabe61b',
-                },
+        const patch = commandPatch(document, {
+          operator: 'record_breach_outcome',
+          input: {
+            requestRef: request.workObjectRef,
+            condition,
+            forkSource: { storyId: 'procurement', stepId: request.id },
+            outcome: {
+              kind: 'compensation_pair',
+              request: {
+                name: 'Reinspection Request',
+                label: '补验申请',
+                responsibleRoleRef: 'd3b950a6-2c37-5e79-ab67-bf0d3bcf8f05',
+              },
+              confirmation: {
+                name: 'Reinspection Receipt',
+                label: '补验回执',
+                responsibleRoleRef: '60db6e9d-fb72-5844-a565-ecfdfeabe61b',
               },
             },
           },
-          { source: 'agent' },
-        );
-        api.agentMock.commitPatch(
-          {
-            operator: 'record_breach_outcome',
-            rationale,
-            patches: [{ op: 'test', path: '', value: document }, ...patches],
-          },
-          request.workObjectRef,
-        );
+        });
+        api.agentMock.commitPatch(patch, request.workObjectRef);
         api.agentMock.emitEvent({
           type: 'assistant-message',
           parts: [{ type: 'text', text: '已生成补验分支，请复核。' }],

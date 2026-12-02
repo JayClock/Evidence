@@ -22,6 +22,9 @@ const review = (overrides: Partial<PatchReview> = {}): PatchReview => ({
         '186b3e07-8be8-5cea-ad93-f899c416d066',
       ],
       createdIds: ['f9f41bf8-f86a-5593-aeac-d8c16650fff5'],
+      createdEntities: [
+        { id: 'f9f41bf8-f86a-5593-aeac-d8c16650fff5', key: 'request.refund' },
+      ],
       patches: [],
       inversePatches: [],
     },
@@ -171,7 +174,9 @@ describe('InlinePatchCard', () => {
     );
 
     fireEvent.click(
-      screen.getByRole('button', { name: '定位修改对象 request.payment' }),
+      screen.getByRole('button', {
+        name: '定位修改对象 186b3e07-8be8-5cea-ad93-f899c416d066',
+      }),
     );
 
     expect(onFocusEntity).toHaveBeenCalledWith(
@@ -194,9 +199,13 @@ describe('InlinePatchCard', () => {
     );
 
     expect(
-      screen.queryByRole('button', { name: '定位修改对象 party.auditor' }),
+      screen.queryByRole('button', {
+        name: '定位修改对象 0ae78c96-d610-5aa6-ae5c-c8c617c77701',
+      }),
     ).toBeNull();
-    expect(screen.getByText(/party\.auditor/)).toBeInTheDocument();
+    expect(
+      screen.getByText(/0ae78c96-d610-5aa6-ae5c-c8c617c77701/),
+    ).toBeInTheDocument();
   });
 
   it('offers both decisions while the patch is still the newest edit', () => {

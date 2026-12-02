@@ -23,6 +23,7 @@ import {
 } from '@evidence-poc/desktop-testing/desktopApi';
 import { createDesktopFixture } from '@evidence-poc/desktop-testing';
 import {
+  commandPatch,
   readyCanvas,
   readyProject,
   selectCanvasFlow,
@@ -184,14 +185,12 @@ describe('EditorScreen', () => {
     fireEvent.click(drawer.getByRole('button', { name: /采购履约流/ }));
     expect(screen.getByRole('group', { name: '当前业务流' })).toBeVisible();
     await act(async () => {
-      api.mcpMock.requestWrite({
-        operator: 'delete_story',
-        rationale: '删除示例业务流',
-        patches: [
-          { op: 'test', path: '', value: doc },
-          { op: 'remove', path: '/stories/0' },
-        ],
-      });
+      api.mcpMock.requestWrite(
+        commandPatch(doc, {
+          operator: 'delete_story',
+          input: { storyId: doc.stories[0]!.id },
+        }),
+      );
     });
     expect(await drawer.findByText('暂无业务流')).toBeVisible();
     expect(screen.queryByRole('group', { name: '当前业务流' })).toBeNull();
@@ -283,7 +282,7 @@ describe('EditorScreen', () => {
       },
       {
         type: 'relationship',
-        id: '1974b4d6-78f0-57cf-af41-d4925476e813',
+        id: 'receipt.plays',
         kind: 'plays_role',
         sourceRef: '073ca38f-11e4-5b94-a582-729c8cfea130',
         targetRef: 'e301632c-e502-525c-a955-e1bacf79d50e',
@@ -799,7 +798,9 @@ describe('EditorScreen', () => {
     expect(world.style.transform).toBe(beforeKeys);
     await waitFor(() =>
       expect(
-        container.querySelector('[data-node-id="thing.inventory"]'),
+        container.querySelector(
+          '[data-node-id="5afa0590-beb3-53e9-a423-4578e2f61936"]',
+        ),
       ).toHaveStyle({ height: '156px' }),
     );
     // Undo has no history to walk, and the hub reports that instead of the
@@ -1161,29 +1162,31 @@ describe('EditorScreen sensors', () => {
 
     chooseOption(screen.getByLabelText('业务边界'), /商品采购/);
     await act(async () =>
-      api.mcpMock.requestWrite({
-        operator: 'apply_model_patch',
-        rationale: '新增审计员参与方',
-        patches: [
+      api.mcpMock.requestWrite(
+        commandPatch(
+          createDesktopFixture(),
           {
-            op: 'add',
-            path: '/entities/-',
-            value: {
-              type: 'entity',
-              id: '0ae78c96-d610-5aa6-ae5c-c8c617c77701',
-              key: 'party.auditor',
-              category: 'participant',
-              kind: 'party',
-              name: 'Auditor',
-              label: '审计员',
+            operator: 'create_entities',
+            input: {
+              entities: [
+                {
+                  type: 'entity',
+                  category: 'participant',
+                  kind: 'party',
+                  key: 'party.auditor',
+                  name: 'Auditor',
+                  label: '审计员',
+                },
+              ],
             },
           },
-        ],
-      }),
+          '新增审计员参与方',
+        ),
+      ),
     );
 
     const review = await screen.findByRole('region', { name: 'MCP 修改复核' });
-    expect(review).toHaveTextContent('新增审计员参与方');
+    expect(review).toHaveTextContent('创建业务对象');
     expect(review.closest('[data-region="patch-review-bar"]')).not.toBeNull();
     expect(screen.getByText('新增 1')).toBeInTheDocument();
     expect(
@@ -1231,25 +1234,25 @@ describe('EditorScreen sensors', () => {
     api.agent.prompt = async (input) => {
       const result = await submit(input);
       api.agentMock.commitPatch(
-        {
-          operator: 'apply_model_patch',
-          rationale: '新增审计员参与方',
-          patches: [
-            {
-              op: 'add',
-              path: '/entities/-',
-              value: {
-                type: 'entity',
-                id: '0ae78c96-d610-5aa6-ae5c-c8c617c77701',
-                key: 'party.auditor',
-                category: 'participant',
-                kind: 'party',
-                name: 'Auditor',
-                label: '审计员',
-              },
+        commandPatch(
+          createDesktopFixture(),
+          {
+            operator: 'create_entities',
+            input: {
+              entities: [
+                {
+                  type: 'entity',
+                  category: 'participant',
+                  kind: 'party',
+                  key: 'party.auditor',
+                  name: 'Auditor',
+                  label: '审计员',
+                },
+              ],
             },
-          ],
-        },
+          },
+          '新增审计员参与方',
+        ),
         undefined,
         input.turnId,
       );

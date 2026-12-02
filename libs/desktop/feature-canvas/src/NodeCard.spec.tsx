@@ -314,7 +314,7 @@ describe('NodeCard modes', () => {
     for (const [id, pill] of [
       ['bab41fd4-d764-53a0-a8a0-5c0daca7879c', true],
       ['d3b950a6-2c37-5e79-ab67-bf0d3bcf8f05', true],
-      ['socket', false],
+      ['e4e42632-5491-5201-aaff-61901468ecc3', false],
       ['35f8cb1d-50ea-5a11-a3d0-20b967bfd12a', false],
     ] as const) {
       const node = layout.nodeById.get(id)!;
@@ -328,7 +328,8 @@ describe('NodeCard modes', () => {
       });
       expect(container.querySelector('[data-pill]') !== null).toBe(pill);
       expect(container.querySelector('[data-responsible-role]')).toBeNull();
-      if (id === 'socket') expect(screen.queryByText('能力插槽')).toBeNull();
+      if (node.entity.kind === 'evidence')
+        expect(screen.queryByText('能力插槽')).toBeNull();
     }
   });
 

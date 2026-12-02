@@ -47,38 +47,52 @@ describe('journey step preview', () => {
 
   it('does not activate a branch or consume future examples before a breach occurs', () => {
     for (const flowId of ['happy-path', 'late-delivery', 'defect-escalation']) {
-      expect(preview(flowId, 'doc-escrow-agreement').flowKind).toBe('primary');
-      const early = preview(flowId, 'req-equipment-delivery');
+      expect(
+        preview(flowId, '2944bc31-69c7-5e85-bad5-f7a00bdf3ba9').flowKind,
+      ).toBe('primary');
+      const early = preview(flowId, '71b1c7b5-ecf9-58b5-bad3-6e3593bb3f7d');
       expect(early.triggeredRuleIds).toEqual([]);
       expect(
         early.rules.some((r) => r.id === 'rule-breach-detection-overdue'),
       ).toBe(false);
     }
-    expect(preview('happy-path', 'conf-equipment-delivery').flowKind).toBe(
-      'primary',
-    );
+    expect(
+      preview('happy-path', '51f1ebfe-e665-56b2-8099-f86eaa23bf53').flowKind,
+    ).toBe('primary');
   });
 
   it('detects overdue delivery, activates compensation and derives the modeled penalty', () => {
-    const detection = preview('late-delivery', 'conf-equipment-delivery');
+    const detection = preview(
+      'late-delivery',
+      '51f1ebfe-e665-56b2-8099-f86eaa23bf53',
+    );
     expect(detection.flowKind).toBe('breach_compensation');
     expect(detection.triggeredRuleIds).toContain(
       'rule-breach-detection-overdue',
     );
-    const claim = preview('late-delivery', 'req-breach-penalty');
+    const claim = preview(
+      'late-delivery',
+      'e0525193-1cd8-5e45-bb4b-2e1ccd5814c5',
+    );
     expect(
       claim.rules.find((r) => r.id === 'rule-derive-penalty-amount')?.value,
     ).toEqual({ minorUnits: 100000, currency: 'CNY' });
-    expect(preview('late-delivery', 'conf-escrow-release').flowKind).toBe(
-      'primary',
-    );
+    expect(
+      preview('late-delivery', '771bdaaa-13ed-5bf4-bad4-5e4f05a713db').flowKind,
+    ).toBe('primary');
   });
 
   it('upgrades a failed inspection to an independent escrow freeze', () => {
-    const inspection = preview('defect-escalation', 'doc-sgs-inspection-cert');
+    const inspection = preview(
+      'defect-escalation',
+      '58e3b3d7-1505-556a-b5f1-fd1b86e5d899',
+    );
     expect(inspection.flowKind).toBe('escalation');
     expect(inspection.triggeredRuleIds).toContain('rule-defect-escalation');
-    const freeze = preview('defect-escalation', 'req-escrow-freeze');
+    const freeze = preview(
+      'defect-escalation',
+      '32b3582c-a7d1-550b-9161-da2a03f4647a',
+    );
     expect(freeze.flowKind).toBe('escalation');
   });
 
@@ -87,7 +101,7 @@ describe('journey step preview', () => {
       flows.find((f) => f.flowId === 'late-delivery')!,
     );
     const step = flow.steps.find(
-      (s) => s.entityId === 'conf-equipment-delivery',
+      (s) => s.entityId === '51f1ebfe-e665-56b2-8099-f86eaa23bf53',
     )!;
     const invalid = {
       ...step,

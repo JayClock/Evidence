@@ -1056,7 +1056,8 @@ describe('CanvasViewport', () => {
       '6f95bdde-3c9e-530c-a110-0eb3b699638a',
     ]) {
       const node = doc.entities.find((e) => e.id === id)!;
-      if (node.category === 'evidence') node.contextRef = 'bank';
+      if (node.category === 'evidence')
+        node.contextRef = '43c9fe2c-cf53-5cc3-ae8d-3957647a3d98';
     }
     doc.relationships.push({
       type: 'relationship',
@@ -1069,7 +1070,7 @@ describe('CanvasViewport', () => {
     const graph = createDomainGraph(doc);
     const projection = collapseContextProjection({
       graph,
-      collapsedContextIds: new Set(['bank']),
+      collapsedContextIds: new Set(['43c9fe2c-cf53-5cc3-ae8d-3957647a3d98']),
     });
     const layout = computeFulfillmentLayout(
       projection.graph,
@@ -1097,7 +1098,10 @@ describe('CanvasViewport', () => {
     fireEvent.click(
       screen.getByRole('button', { name: '步骤 2–3，展开上下文' }),
     );
-    expect(onFoldContext).toHaveBeenCalledExactlyOnceWith('bank', false);
+    expect(onFoldContext).toHaveBeenCalledExactlyOnceWith(
+      '43c9fe2c-cf53-5cc3-ae8d-3957647a3d98',
+      false,
+    );
     expect(onSelectFlowStep).toHaveBeenCalledExactlyOnceWith(2);
     expect(formatFlowSequences([2, 5, 6, 7], true)).toBe('2, 5–7');
     expect(formatFlowSequences([2, 5], false)).toBe('2, 5');
@@ -1193,7 +1197,7 @@ describe('CanvasViewport', () => {
     );
     doc.relationships.push({
       type: 'relationship',
-      id: 'fd90e542-cb0a-51cd-a2bf-31c76e9dae07',
+      id: 'provider.plays',
       kind: 'plays_role',
       sourceRef: '7568ab6f-d30c-5a56-af6c-f8b79cae2fc5',
       targetRef: 'c6ae2ccd-a2e5-5341-af93-fbe1e4d272c6',
@@ -1260,8 +1264,8 @@ describe('CanvasViewport', () => {
   );
   it('shows explicit subjects, compensation and only the typed handoff as a remedy endpoint', () => {
     let model = createDesktopFixture();
-    for (const [id, name, label] of [
-      ['9d4a111b-128b-52ff-a841-6314c3f7b64b', 'Purchased Goods', '采购商品'],
+    for (const [key, name, label] of [
+      ['thing.goods', 'Purchased Goods', '采购商品'],
       ['thing.parts', 'Spare Parts', '备件'],
     ] as const) {
       model = structuredClone(
@@ -1273,7 +1277,7 @@ describe('CanvasViewport', () => {
               evidenceRefs: ['6f95bdde-3c9e-530c-a110-0eb3b699638a'],
               subjectMatter: {
                 mode: 'create',
-                id,
+                key,
                 name,
                 label,
                 domainContextRef: 'c972e527-0f1b-5bbd-a650-05566aeecf0b',
@@ -1320,13 +1324,14 @@ describe('CanvasViewport', () => {
         { source: 'ui' },
       ).document,
     );
+    const idOf = (key: string) => model.entities.find((e) => e.key === key)!.id;
     model = structuredClone(
       executeOperator(
         model,
         {
           operator: 'record_breach_outcome',
           input: {
-            requestRef: 'f9f41bf8-f86a-5593-aeac-d8c16650fff5',
+            requestRef: idOf('request.refund'),
             condition: '逾期未退款',
             outcome: {
               kind: 'terminal_escalation',
@@ -1358,12 +1363,10 @@ describe('CanvasViewport', () => {
     expect(card('07244739-3135-5902-a45e-8469104982b4')).toHaveTextContent(
       '凭证角色',
     );
-    expect(card('f9f41bf8-f86a-5593-aeac-d8c16650fff5')).toHaveTextContent(
-      '违约补偿',
-    );
-    expect(card('evidence.refund')).toHaveTextContent('违约补偿');
+    expect(card(idOf('request.refund'))).toHaveTextContent('违约补偿');
+    expect(card(idOf('evidence.refund'))).toHaveTextContent('违约补偿');
     expect(
-      card('f9f41bf8-f86a-5593-aeac-d8c16650fff5').querySelector(
+      card(idOf('request.refund')).querySelector(
         '[data-flow-badge="terminal-remedy"]',
       ),
     ).toBeNull();
@@ -1372,7 +1375,7 @@ describe('CanvasViewport', () => {
         '[data-flow-badge]',
       ),
     ).toBeNull();
-    expect(card('evidence.dispute')).toHaveTextContent('救济终点 · 仲裁');
+    expect(card(idOf('evidence.dispute'))).toHaveTextContent('救济终点 · 仲裁');
   });
 
   it('thickens only the hovered edge and shows its label until the pointer leaves', () => {
@@ -1622,7 +1625,9 @@ describe('CanvasViewport', () => {
       ),
     ).not.toBeNull();
     expect(
-      container.querySelector('[data-node-id="participant.buyer"]'),
+      container.querySelector(
+        '[data-node-id="bab41fd4-d764-53a0-a8a0-5c0daca7879c"]',
+      ),
     ).not.toBeNull();
     expect(
       container.querySelector(
@@ -1656,7 +1661,7 @@ describe('CanvasViewport', () => {
     expect(onSelect).not.toHaveBeenCalled();
 
     const neighbour = container.querySelector(
-      '[data-node-id="participant.buyer"]',
+      '[data-node-id="bab41fd4-d764-53a0-a8a0-5c0daca7879c"]',
     )!;
     expect(neighbour).not.toHaveAttribute('aria-disabled');
   });
@@ -2039,7 +2044,7 @@ describe('CanvasViewport', () => {
     const [added, modified] = layout.edges;
     const removed = {
       ...document.relationships[0],
-      id: '654e09fd-1913-53a5-a064-895d0cd7702a',
+      id: 'edge.removed',
     };
     const { container } = setup({
       overlay: {
@@ -2111,7 +2116,9 @@ describe('CanvasViewport', () => {
     );
 
     setup({ diagnostics: index, onOpenIssues });
-    fireEvent.click(screen.getByLabelText(/evidence.contract：阻塞 1 项/));
+    fireEvent.click(
+      screen.getByLabelText(/35f8cb1d-50ea-5a11-a3d0-20b967bfd12a：阻塞 1 项/),
+    );
 
     expect(onOpenIssues).toHaveBeenCalledTimes(1);
   });

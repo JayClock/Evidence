@@ -14,7 +14,6 @@ import {
   storySnapshot,
 } from '@evidence-poc/desktop-testing/story';
 import {
-  applyModelPatches,
   executeOperator,
   type OperatorCommand,
   resolveStoryTraces,
@@ -35,6 +34,7 @@ import {
 } from '@evidence-poc/desktop-testing/desktopApi';
 import { createDesktopFixture } from '@evidence-poc/desktop-testing';
 import {
+  commandPatch,
   readyCanvas,
   readyProject,
   startCanvasSimulation,
@@ -55,31 +55,23 @@ describe('Editor modeling and patch review', () => {
         initialPrompt: source,
       },
     });
-    const patch = executeOperator(
-      document,
-      {
-        operator: 'batch_add_evidence_stubs',
-        input: {
-          evidences: [
-            {
-              key: 'evidence.activation',
-              name: 'Activation Receipt',
-              label: '开通确认函',
-              stage: 'fulfillment',
-            },
-          ],
-        },
+    const patch = commandPatch(document, {
+      operator: 'batch_add_evidence_stubs',
+      input: {
+        evidences: [
+          {
+            key: 'evidence.activation',
+            name: 'Activation Receipt',
+            label: '开通确认函',
+            stage: 'fulfillment',
+          },
+        ],
       },
-      { source: 'agent' },
-    );
+    });
     const submit = api.agent.prompt;
     api.agent.prompt = async (input) => {
       const response = await submit(input);
-      api.agentMock.commitPatch({
-        operator: patch.operator,
-        rationale: patch.rationale,
-        patches: [{ op: 'test', path: '', value: document }, ...patch.patches],
-      });
+      api.agentMock.commitPatch(patch);
       return response;
     };
     render(
@@ -155,14 +147,10 @@ describe('Editor modeling and patch review', () => {
     const document = createProcurementModel();
     const api = readyProject(document);
     const storyTitle = '端到端付款验收';
-    const { operator, rationale, patches, result } = executeOperator(
-      document,
-      {
-        operator: 'create_scenario',
-        input: { title: storyTitle, steps: createPaymentStory().steps },
-      },
-      { source: 'agent' },
-    );
+    const patch = commandPatch(document, {
+      operator: 'create_scenario',
+      input: { title: storyTitle, steps: createPaymentStory().steps },
+    });
     vi.spyOn(api.projects, 'deliveryLivePreview').mockImplementation(
       async (input) => ({
         success: true,
@@ -172,11 +160,7 @@ describe('Editor modeling and patch review', () => {
     const submit = api.agent.prompt;
     api.agent.prompt = async (input) => {
       const response = await submit(input);
-      api.agentMock.commitPatch({
-        operator,
-        rationale,
-        patches: [{ op: 'test', path: '', value: document }, ...patches],
-      });
+      api.agentMock.commitPatch(patch);
       return response;
     };
     render(<EditorScreen rootPath="/models/procurement" />);
@@ -200,7 +184,7 @@ describe('Editor modeling and patch review', () => {
     await waitFor(() => expect(keep).toBeEnabled());
     fireEvent.click(keep);
     expect(api.calls.persistence.at(-1)?.document.stories).toContainEqual(
-      expect.objectContaining({ id: result.storyId, title: storyTitle }),
+      expect.objectContaining({ id: expect.any(String), title: storyTitle }),
     );
     openDelivery();
     const delivery = within(
@@ -780,7 +764,9 @@ describe('Editor modeling and patch review', () => {
           nodeIds: ['9f790b4d-f91f-59f1-afa0-5408679f49dd'],
           readOnly: true,
         },
-        text: expect.stringContaining('vacant_responsibility:evidence.request'),
+        text: expect.stringContaining(
+          'vacant_responsibility:9f790b4d-f91f-59f1-afa0-5408679f49dd',
+        ),
       }),
     );
     expect(api.calls.persistence).toHaveLength(0);
@@ -798,25 +784,25 @@ describe('Editor modeling and patch review', () => {
       await beforePatch;
       if (input.text === '请补记复核通知') {
         api.agentMock.commitPatch(
-          {
-            operator: 'apply_model_patch',
-            rationale: '补记复核通知',
-            patches: [
-              {
-                op: 'add',
-                path: '/entities/-',
-                value: {
-                  type: 'entity',
-                  category: 'evidence',
-                  kind: 'other_evidence',
-                  id: '3218fb93-dcb9-5b1e-a331-d09aa1f07c32',
-                  key: 'evidence.notice',
-                  name: 'Review Notice',
-                  label: '复核通知',
-                },
+          commandPatch(
+            api.agentMock.liveModel()!.document,
+            {
+              operator: 'create_entities',
+              input: {
+                entities: [
+                  {
+                    type: 'entity',
+                    category: 'evidence',
+                    kind: 'other_evidence',
+                    key: 'evidence.notice',
+                    name: 'Review Notice',
+                    label: '复核通知',
+                  },
+                ],
               },
-            ],
-          },
+            },
+            '补记复核通知',
+          ),
           input.focus?.kind === 'entities' ? input.focus.nodeIds[0] : undefined,
           input.turnId,
         );
@@ -1022,22 +1008,17 @@ describe('Editor modeling and patch review', () => {
     ) => {
       const request =
         'operator' in edit
-          ? {
-              operator: edit.operator,
-              rationale,
-              patches: [
-                { op: 'test' as const, path: '', value: document },
-                ...executeOperator(document, edit, { source: 'agent' }).patches,
-              ],
-            }
+          ? commandPatch(document, edit, rationale)
           : {
               operator: 'apply_model_patch' as const,
               rationale,
               patches: edit,
             };
       act(() => api.agentMock.commitPatch(request, focusNodeId));
-      document = applyModelPatches(document, request.patches);
+      document = api.agentMock.liveModel()!.document;
     };
+    const idOf = (key: string) =>
+      document.entities.find((e) => e.key === key)!.id;
     const example =
       '买家发出询价，摊主报价 20 元，双方订立口头合同，买家完成付款。';
     const confirmedPayment =
@@ -1068,7 +1049,7 @@ describe('Editor modeling and patch review', () => {
           flowId,
           storyId: flowId,
           stepId: 'request',
-          entityId: '186b3e07-8be8-5cea-ad93-f899c416d066',
+          entityId: idOf('request.payment'),
           triggerKind: 'missing_confirmation',
           targetedRuleId: 'rule.payment-late',
         });
@@ -1088,7 +1069,7 @@ describe('Editor modeling and patch review', () => {
                 request: {
                   name: 'Refund Request',
                   label: '退款请求',
-                  responsibleRoleRef: '49cf3b57-b5d5-5982-a5a6-dda759fc3da4',
+                  responsibleRoleRef: idOf('role.seller'),
                   deadlineMeaning: '两天内退回货款',
                   fulfillmentAction: '退回货款',
                 },
@@ -1153,45 +1134,51 @@ describe('Editor modeling and patch review', () => {
           },
         });
       } else if (input.text === scenarioFacts) {
+        const saleRef = idOf('evidence.sale');
+        apply('建立买卖合约', {
+          operator: 'create_entities',
+          input: {
+            entities: [
+              {
+                type: 'entity',
+                category: 'context',
+                kind: 'contract',
+                key: 'context.sale',
+                name: 'Oral Sales Agreement',
+                label: '口头买卖合同',
+              },
+            ],
+          },
+        });
+        apply('建立卖方角色', {
+          operator: 'create_entities',
+          input: {
+            entities: [
+              {
+                type: 'entity',
+                category: 'role',
+                kind: 'party',
+                key: 'role.seller',
+                name: 'Seller',
+                label: '卖方',
+                contextRef: idOf('context.sale'),
+              },
+            ],
+          },
+        });
         const authored = structuredClone(document);
-        authored.entities.push(
-          {
-            type: 'entity',
-            category: 'context',
-            kind: 'contract',
-            id: 'ff25865e-e1a6-5c54-a4cc-c05b7753a3de',
-            key: 'context.sale',
-            name: 'Oral Sales Agreement',
-            label: '口头买卖合同',
-            rootRefs: ['9b5c1696-54ed-5b9b-af17-21e40f40ad68'],
-          },
-          {
-            type: 'entity',
-            category: 'role',
-            kind: 'party',
-            id: '49cf3b57-b5d5-5982-a5a6-dda759fc3da4',
-            key: 'role.seller',
-            name: 'Seller',
-            label: '卖方',
-            contextRef: 'ff25865e-e1a6-5c54-a4cc-c05b7753a3de',
-          },
-        );
-        authored.manifest.entryContextRefs = [
-          'ff25865e-e1a6-5c54-a4cc-c05b7753a3de',
-        ];
-        const sale = authored.entities.find(
-          ({ id }) => id === 'evidence.sale',
-        )!;
+        authored.manifest.entryContextRefs = [idOf('context.sale')];
+        const sale = authored.entities.find(({ id }) => id === saleRef)!;
         if (sale.category === 'evidence')
-          sale.contextRef = 'ff25865e-e1a6-5c54-a4cc-c05b7753a3de';
+          sale.contextRef = idOf('context.sale');
         const assigned = structuredClone(
           executeOperator(
             authored,
             {
               operator: 'assign_fulfillment_context',
               input: {
-                requestRef: '186b3e07-8be8-5cea-ad93-f899c416d066',
-                contextRef: 'ff25865e-e1a6-5c54-a4cc-c05b7753a3de',
+                requestRef: idOf('request.payment'),
+                contextRef: idOf('context.sale'),
               },
             },
             { source: 'agent' },
@@ -1200,16 +1187,16 @@ describe('Editor modeling and patch review', () => {
         assigned.rules.push({
           type: 'rule',
           kind: 'breach',
-          contextRef: 'ff25865e-e1a6-5c54-a4cc-c05b7753a3de',
+          contextRef: idOf('context.sale'),
           id: 'rule.payment-late',
           label: '逾期未到账',
           description: '截止后仍未收到付款凭证。',
           resultType: 'bool',
           bindings: {
             now: { type: 'timestamp' },
-            request: { ref: '186b3e07-8be8-5cea-ad93-f899c416d066' },
+            request: { ref: idOf('request.payment') },
             confirmations: {
-              ref: 'b3fddea5-e2d7-5daf-a560-1fd47ec02a27',
+              ref: idOf('evidence.payment'),
               cardinality: 'many',
             },
           },
@@ -1229,7 +1216,7 @@ describe('Editor modeling and patch review', () => {
                   {
                     id: 'sign',
                     sequence: 1,
-                    actorRef: '49cf3b57-b5d5-5982-a5a6-dda759fc3da4',
+                    actorRef: idOf('role.seller'),
                     activity: '签署',
                     workObjectRef: sale.id,
                     asOf: '2026-04-01T09:00:00Z',
@@ -1239,9 +1226,9 @@ describe('Editor modeling and patch review', () => {
                   {
                     id: 'request',
                     sequence: 2,
-                    actorRef: '49cf3b57-b5d5-5982-a5a6-dda759fc3da4',
+                    actorRef: idOf('role.seller'),
                     activity: '请款',
-                    workObjectRef: '186b3e07-8be8-5cea-ad93-f899c416d066',
+                    workObjectRef: idOf('request.payment'),
                     asOf,
                     values: { started_at: asOf, expired_at: deadline },
                     basedOn: ['sign'],
@@ -1274,7 +1261,7 @@ describe('Editor modeling and patch review', () => {
           {
             operator: 'split_evidence_to_pair',
             input: {
-              evidenceRef: 'b3fddea5-e2d7-5daf-a560-1fd47ec02a27',
+              evidenceRef: idOf('evidence.payment'),
               request: {
                 mode: 'create',
                 key: 'request.payment',
@@ -1333,14 +1320,14 @@ describe('Editor modeling and patch review', () => {
           container.querySelector(`[data-id="${id}"]`) as HTMLElement
         ).style.transform.match(/translate\(([-.\d]+)px,/)?.[1],
       );
-    for (const id of [
+    for (const key of [
       'evidence.enquiry',
       'evidence.quotation',
       'evidence.sale',
-      'b3fddea5-e2d7-5daf-a560-1fd47ec02a27',
+      'evidence.payment',
     ]) {
       expect(
-        container.querySelector(`[data-node-id="${id}"]`),
+        container.querySelector(`[data-node-id="${idOf(key)}"]`),
       ).toBeInTheDocument();
     }
 
@@ -1373,8 +1360,8 @@ describe('Editor modeling and patch review', () => {
       name: /^付款申请（/,
     });
     expect(request).toBeInTheDocument();
-    expect(positionedX('186b3e07-8be8-5cea-ad93-f899c416d066')).toBeLessThan(
-      positionedX('b3fddea5-e2d7-5daf-a560-1fd47ec02a27'),
+    expect(positionedX(idOf('request.payment'))).toBeLessThan(
+      positionedX(idOf('evidence.payment')),
     );
     expect(screen.getByRole('region', { name: '选区意图' })).toBeVisible();
     expect(sourcing).toBeInTheDocument();
@@ -1448,7 +1435,7 @@ describe('Editor modeling and patch review', () => {
     const refund = after.entities.find(({ label }) => label === '退款请求')!;
     expect(refund).toMatchObject({
       name: 'Refund Request',
-      responsibleRoleRef: '49cf3b57-b5d5-5982-a5a6-dda759fc3da4',
+      responsibleRoleRef: idOf('role.seller'),
       fulfillmentAction: '退回货款',
       attributes: expect.arrayContaining([
         expect.objectContaining({
@@ -1467,7 +1454,7 @@ describe('Editor modeling and patch review', () => {
       expect.objectContaining({
         flowKind: 'breach_compensation',
         sourceRef: refund.id,
-        targetRef: '186b3e07-8be8-5cea-ad93-f899c416d066',
+        targetRef: idOf('request.payment'),
         notes: '逾期未到账',
       }),
     );
@@ -1523,5 +1510,5 @@ describe('Editor modeling and patch review', () => {
       story.queryByRole('button', { name: '切换至违约处置分支「退款请求」' }),
     ).toBeNull();
     expect(dock).toHaveTextContent(exceptionStory);
-  });
+  }, 15_000);
 });

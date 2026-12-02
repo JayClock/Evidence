@@ -21,8 +21,12 @@ import {
 import { DeliveryHub } from './DeliveryHub';
 
 const base = liveDeliveryPreview();
-const sign = reviewRoute('agreement', 'sign', { summary: '签署采购协议' });
-const ship = reviewRoute('ship', 'request', { summary: '发起发货' });
+const serviceId = 'service.procurement';
+const sign = reviewRoute('agreement', 'sign', {
+  summary: '签署采购协议',
+  serviceId,
+});
+const ship = reviewRoute('ship', 'request', { summary: '发起发货', serviceId });
 const analysis = {
   ...base,
   contractFlows: flowReviewPreview().contractFlows,
@@ -30,7 +34,7 @@ const analysis = {
     ...base.preview,
     services: [
       {
-        id: 'c66639b0-cd9a-51de-a4e8-26e22a069374',
+        id: serviceId,
         name: '采购服务',
         kind: 'fulfillment',
         contextRef: '5dd237a9-522f-5abd-aa26-5faf5610fba9',

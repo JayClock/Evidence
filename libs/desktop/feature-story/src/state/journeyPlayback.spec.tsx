@@ -50,7 +50,7 @@ it('follows local rule verdicts and cross-contract evidence through the projecte
   act(() => hook.result.current.selectFlow('late-delivery'));
   expect(hook.result.current.loading).toBe(true);
   await load();
-  await advanceTo('conf-equipment-delivery');
+  await advanceTo('51f1ebfe-e665-56b2-8099-f86eaa23bf53');
   expect(hook.result.current.journeyPreview).toMatchObject({
     flowKind: 'breach_compensation',
     triggeredRuleIds: ['rule-breach-detection-overdue'],
@@ -58,14 +58,14 @@ it('follows local rule verdicts and cross-contract evidence through the projecte
   act(() => hook.result.current.selectFlow('defect-escalation'));
   expect(hook.result.current.journeyPreview).toBeNull();
   await load();
-  await advanceTo('req-escrow-freeze');
+  await advanceTo('32b3582c-a7d1-550b-9161-da2a03f4647a');
   expect(hook.result.current.scene?.activity.workObject.entityId).toBe(
-    'req-escrow-freeze',
+    '32b3582c-a7d1-550b-9161-da2a03f4647a',
   );
   expect(hook.result.current.journeyPreview?.flowKind).toBe('escalation');
   act(() => hook.result.current.selectFlow('happy-path'));
   await load();
-  await advanceTo('conf-escrow-release');
+  await advanceTo('771bdaaa-13ed-5bf4-bad4-5e4f05a713db');
   expect(hook.result.current.journeyPreview?.flowKind).toBe('primary');
   expect(hook.result.current.journeyPreview?.triggeredRuleIds).toEqual([]);
   expect(JSON.stringify(document)).toBe(before);

@@ -13,7 +13,11 @@ import {
 } from '@evidence-poc/desktop-testing';
 import { chooseOption } from '@evidence-poc/desktop-testing/select';
 import { executeOperator } from '@evidence-poc/evidence-model-core';
-import { readyCanvas, readyProject } from '../../../tests/editorScreenFixture';
+import {
+  commandPatch,
+  readyCanvas,
+  readyProject,
+} from '../../../tests/editorScreenFixture';
 import { EditorScreen } from './EditorScreen';
 
 const editor = <EditorScreen rootPath="/models/procurement" />;
@@ -34,7 +38,9 @@ describe('direct manipulation in the desktop editor', () => {
     const { container } = render(editor);
     await readyCanvas();
     const frame = () =>
-      container.querySelector('[data-context-id="context.carrier"]');
+      container.querySelector(
+        '[data-context-id="8f48cdbe-082f-5872-ac0e-24f9de7b0acc"]',
+      );
     fireEvent.click(
       screen.getByRole('button', { name: '收起为合约角色：承运合同' }),
     );
@@ -76,32 +82,22 @@ describe('direct manipulation in the desktop editor', () => {
     expect(
       within(dock).queryByRole('region', { name: 'AI 修改复核' }),
     ).toBeNull();
-    const proposal = executeOperator(
-      document,
-      {
-        operator: 'roleify_and_invert_dependency',
-        input: {
-          targetConfirmationRef: '6f95bdde-3c9e-530c-a110-0eb3b699638a',
-          providerConfirmationRef: '2351bd27-7519-5fc5-a12c-0407bc2b51ca',
-          socket: {
-            mode: 'create',
-            key: 'role.carrier-proof',
-            name: 'Carrier Proof',
-            label: '承运凭证',
-          },
-        },
-      },
-      { source: 'agent' },
-    );
     act(() => {
-      api.agentMock.commitPatch({
-        operator: proposal.operator,
-        rationale: proposal.rationale,
-        patches: [
-          { op: 'test', path: '', value: document },
-          ...proposal.patches,
-        ],
-      });
+      api.agentMock.commitPatch(
+        commandPatch(document, {
+          operator: 'roleify_and_invert_dependency',
+          input: {
+            targetConfirmationRef: '6f95bdde-3c9e-530c-a110-0eb3b699638a',
+            providerConfirmationRef: '2351bd27-7519-5fc5-a12c-0407bc2b51ca',
+            socket: {
+              mode: 'create',
+              key: 'role.carrier-proof',
+              name: 'Carrier Proof',
+              label: '承运凭证',
+            },
+          },
+        }),
+      );
     });
     const review = await within(dock).findByRole('region', {
       name: 'AI 修改复核',
@@ -416,47 +412,37 @@ describe('direct manipulation in the desktop editor', () => {
       expect(remove()).toBeDisabled();
       fireEvent.keyDown(proposal, { key: 'Delete' });
       expect(api.calls.persistence).toHaveLength(0);
-      const executed = executeOperator(
-        document,
-        {
-          operator: 'link_proposal_to_rfp',
-          input: { proposalRef, rfpRef },
-        },
-        { source: 'agent' },
-      );
-      const edge = executed.document.relationships.find(
+      const linkProposal = commandPatch(document, {
+        operator: 'link_proposal_to_rfp',
+        input: { proposalRef, rfpRef },
+      });
+      act(() => {
+        api.agentMock.commitPatch(linkProposal);
+      });
+      const linked = api.agentMock.liveModel()!.document;
+      const edge = linked.relationships.find(
         ({ sourceRef, targetRef }) =>
           sourceRef === proposalRef && targetRef === rfpRef,
       )!;
-      const renameEdge = executeOperator(
-        executed.document,
-        {
-          operator: 'rename_relationship',
-          input: { relationshipId: edge.id, label: '报价承诺' },
-        },
-        { source: 'agent' },
-      );
-      const renameProposal = executeOperator(
-        renameEdge.document,
-        {
-          operator: 'rename_entity',
-          input: { entityId: proposalRef, field: 'label', value: '已核对报价' },
-        },
-        { source: 'agent' },
-      );
       act(() => {
-        for (const [base, step] of [
-          [document, executed],
-          [executed.document, renameEdge],
-          [renameEdge.document, renameProposal],
-        ] as const) {
-          api.agentMock.commitPatch({
-            operator: step.operator,
-            rationale: step.rationale,
-            patches: [{ op: 'test', path: '', value: base }, ...step.patches],
-          });
-        }
+        api.agentMock.commitPatch(
+          commandPatch(linked, {
+            operator: 'rename_relationship',
+            input: { relationshipId: edge.id, label: '报价承诺' },
+          }),
+        );
+        api.agentMock.commitPatch(
+          commandPatch(api.agentMock.liveModel()!.document, {
+            operator: 'rename_entity',
+            input: {
+              entityId: proposalRef,
+              field: 'label',
+              value: '已核对报价',
+            },
+          }),
+        );
       });
+      const updated = api.agentMock.liveModel()!.document;
       expect(screen.getByText('共 3 步算子变更')).toBeVisible();
       expect(
         container.querySelector(`[data-overlay-edge-id="${edge.id}"]`),
@@ -497,9 +483,7 @@ describe('direct manipulation in the desktop editor', () => {
         expect(api.calls.persistence).toHaveLength(0);
       } else {
         expect(api.calls.persistence).toHaveLength(1);
-        expect(api.calls.persistence[0]?.document).toEqual(
-          renameProposal.document,
-        );
+        expect(api.calls.persistence[0]?.document).toEqual(updated);
       }
       fireEvent.click(proposal);
       fireEvent.click(focusChip);

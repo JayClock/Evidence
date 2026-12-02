@@ -177,8 +177,8 @@ describe('EditorScreen stage navigation', () => {
         reader.onerror = () => reject(reader.error);
         reader.readAsText(blob);
       });
-      expect(csv).toContain('"evidence.request"');
-      expect(csv).not.toContain('"evidence.contract"');
+      expect(csv).toContain('"9f790b4d-f91f-59f1-afa0-5408679f49dd"');
+      expect(csv).not.toContain('"35f8cb1d-50ea-5a11-a3d0-20b967bfd12a"');
       expect(csv.trim().split('\r\n')).toHaveLength(2);
     } finally {
       click.mockRestore();

@@ -21,7 +21,7 @@ import {
   MCP_SESSION_TOKEN_ENV,
   evidenceToolNames,
 } from '@evidence-poc/evidence-mcp';
-import type { EntityAST } from '@evidence-poc/evidence-schema';
+import type { EntityCreation } from '@evidence-poc/evidence-schema';
 
 import { createAgentRuntime } from '../src/main/agentRuntime';
 
@@ -94,9 +94,8 @@ describe('phase 3 control loop', () => {
     const applied: PatchTransaction[] = [];
     const agentSession = fakeSession();
     let captured: AcpAgentSessionOptions | null = null;
-    const auditor: EntityAST = {
+    const auditor: EntityCreation = {
       type: 'entity',
-      id: '0ae78c96-d610-5aa6-ae5c-c8c617c77701',
       key: 'party.auditor',
       category: 'participant',
       kind: 'party',
@@ -159,9 +158,13 @@ describe('phase 3 control loop', () => {
     agentSession.prompt = async () => {
       const appliedResult = await runtime.requestSessionPatch(
         {
-          operator: 'apply_model_patch',
+          operator: 'create_entities',
           rationale: '补一个审计员参与方',
-          patches: [{ op: 'add', path: '/entities/-', value: auditor }],
+          command: {
+            operator: 'create_entities',
+            input: { entities: [auditor] },
+          },
+          patches: [{ op: 'test', path: '', value: before }],
         },
         token,
       );
@@ -175,7 +178,7 @@ describe('phase 3 control loop', () => {
     if (!tx) throw new Error('Expected a committed transaction');
     session.applyCommittedTransaction(tx);
     expect(
-      session.getDocument().entities.some((e) => e.id === auditor.id),
+      session.getDocument().entities.some((e) => e.key === auditor.key),
     ).toBe(true);
 
     session.undo();

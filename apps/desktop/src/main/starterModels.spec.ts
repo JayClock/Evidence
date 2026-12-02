@@ -79,12 +79,7 @@ describe('starter models', () => {
     ['procurement', 'role.buyer', 'Buyer', '买方'],
     ['procurement', 'role.seller', 'Seller', '卖方'],
     ['subscription', 'role.reader', 'Subscriber', '订阅用户'],
-    [
-      'subscription',
-      'a340ffd3-d4fa-5a79-aebb-36566b863118',
-      'Publisher',
-      '专栏出版方',
-    ],
+    ['subscription', 'role.publisher', 'Publisher', '专栏出版方'],
     ['service_blueprint', 'role.client', 'Client', '委托客户'],
     ['service_blueprint', 'role.provider', 'Consulting Provider', '咨询机构'],
   ] as const)(
@@ -120,7 +115,7 @@ describe('starter models', () => {
 
     expect(
       subscription.entities.some(
-        (entity) => entity.id === 'request.discontinue-refund',
+        (entity) => entity.key === 'request.discontinue-refund',
       ),
     ).toBe(true);
     expect(

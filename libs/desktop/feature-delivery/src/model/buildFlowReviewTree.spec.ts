@@ -60,8 +60,8 @@ describe('business flow review tree', () => {
       contractWriteCount: 9,
     });
     expect(domain.roots.map(({ entityRef }) => entityRef)).toEqual([
-      '13dc0364-ba36-50cb-a3cc-8a207f944d61',
-      '58c06595-1b31-5eb1-bbfa-655ee648ec13',
+      'party.publisher',
+      'thing.topic',
     ]);
     const [publisher, topic] = domain.roots;
     const column = publisher!.children[0]!;
@@ -74,11 +74,9 @@ describe('business flow review tree', () => {
       primaryRoute: { route: { id: 'chapter', method: 'GET' } },
     });
     expect(column.children.map(({ entityRef }) => entityRef)).toEqual([
-      '1cf8db91-ce91-5b3e-9972-f491fb8b9e31',
+      'thing.chapter',
     ]);
-    expect(topic?.relatedEntityRefs).toEqual([
-      '13dc0364-ba36-50cb-a3cc-8a207f944d61',
-    ]);
+    expect(topic?.relatedEntityRefs).toEqual(['party.publisher']);
     expect(filterFlowSpine(tree, 'domain', null).matches).toEqual(
       new Set(tree.domainNodeByRouteId.keys()),
     );

@@ -274,9 +274,7 @@ it('follows remedies through contract ownership, examples, field changes and HAL
     expect(inspector().getByRole('table', { name: group })).toBeVisible();
   expect(inspector().getByText('rule.amount')).toBeVisible();
   expect(inspector().getByText('days * 10')).toBeVisible();
-  expect(
-    inspector().getByText('fc3f3ef8-0ae9-517f-ad40-15bbb38f156d'),
-  ).toBeVisible();
+  expect(inspector().getByText('ship')).toBeVisible();
   expect(inspector().getByText('202')).toBeVisible();
   expect(inspector().getByText('GET /refund')).toBeVisible();
   fireEvent.click(inspector().getByRole('button', { name: '定位到画布实体' }));

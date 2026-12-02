@@ -48,7 +48,7 @@ describe('AgentTurnMessages', () => {
       { type: 'reasoning', text: '核对来源' },
       expect.objectContaining({
         toolCallId: 'a',
-        argsText: '{"scope":"context.sales"}',
+        argsText: '{"scope":"05310dfc-5ec1-5b30-a90f-da60ce735658"}',
         result: '通过',
         isError: false,
       }),

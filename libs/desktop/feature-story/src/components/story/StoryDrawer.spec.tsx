@@ -326,10 +326,11 @@ describe('StoryDrawer', () => {
     'shows Domain ownership and What-If guidance for a %s registration',
     async (kind, guidance) => {
       const model = createDesktopStoryFixture();
-      const workObjectRef = `${kind}.catalog-entry`;
+      const workObjectRef = '01000009-0000-5000-8000-000000000000';
       model.entities.push({
         type: 'entity',
         id: workObjectRef,
+        key: `${kind}.catalog-entry`,
         name: 'Catalog Entry',
         label: '目录条目',
         category: 'participant',

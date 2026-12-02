@@ -41,7 +41,9 @@ it('shows native contract findings and model navigation', () => {
   expect(screen.getByRole('alert')).toHaveTextContent('未授权发布');
   expect(screen.getByText(/不再接受金额输入/)).toBeInTheDocument();
   fireEvent.click(
-    screen.getByRole('button', { name: '定位模型：evidence.contract' }),
+    screen.getByRole('button', {
+      name: '定位模型：35f8cb1d-50ea-5a11-a3d0-20b967bfd12a',
+    }),
   );
   expect(onFocusEntity).toHaveBeenCalledWith(
     '35f8cb1d-50ea-5a11-a3d0-20b967bfd12a',

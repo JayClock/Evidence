@@ -83,7 +83,7 @@ describe('EditorScreen with product-procurement', () => {
       container.querySelector('[data-canvas-mode="simplified"]'),
     ).toBeInTheDocument();
     const requestWindow =
-      '[data-node-id="request.delivery"] [data-node-shape="interval"]';
+      '[data-node-id="3010ffdf-64e4-54fa-92fc-6a66f945b326"] [data-node-shape="interval"]';
     const cardinalities =
       '[data-cardinality-edge="relation.delivery-request-precedes-confirmation"]';
     expect(container.querySelector(requestWindow)).toBeVisible();

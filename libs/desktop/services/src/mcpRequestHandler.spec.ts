@@ -93,6 +93,7 @@ describe('createMcpRequestHandler', () => {
           success: true,
           appliedCommands: [patch.operator],
           createdIds: [],
+          createdEntities: [],
           revision: 5,
           undoable: true,
           diagnostics: [],

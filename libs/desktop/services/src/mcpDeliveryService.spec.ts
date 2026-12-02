@@ -78,7 +78,7 @@ const bundle = (): DeliveryBundle =>
     ],
     services: [
       {
-        id: 'b9f55ac3-a99f-5094-adb1-c06d8b3ffc2b',
+        id: 'service.procurement',
         name: '采购',
         kind: 'fulfillment',
         contextRef: 'e0d0675e-06b3-5915-af89-0107287723fe',
@@ -128,7 +128,7 @@ describe('createMcpDeliveryService', () => {
     const topology = await service().topology('/models/procurement');
 
     expect(topology.services[0]).toMatchObject({
-      id: 'b9f55ac3-a99f-5094-adb1-c06d8b3ffc2b',
+      id: 'service.procurement',
       kind: 'fulfillment',
       routeCount: 2,
       routePrefixes: ['/procurements'],
