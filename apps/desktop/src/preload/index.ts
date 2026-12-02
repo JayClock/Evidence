@@ -5,8 +5,6 @@ import {
   EVIDENCE_AGENT_IPC_CHANNELS,
   type AgentPromptInput,
   type AgentPromptResult,
-  type AgentSteerInput,
-  type AgentSteerOutcome,
   type AgentEventPayload,
   type PatchCommittedPayload,
   type CanvasContextRegistration,
@@ -34,7 +32,15 @@ const api: EvidenceDesktopApi = {
   aiConfig: {
     getStatus: () => ipcRenderer.invoke(AI.getStatus),
     reload: () => ipcRenderer.invoke(AI.reload),
-    openConfigDirectory: () => ipcRenderer.invoke(AI.openConfigDirectory),
+    saveProviderKey: (request) =>
+      ipcRenderer.invoke(AI.saveProviderKey, request),
+    saveCustomEndpoint: (request) =>
+      ipcRenderer.invoke(AI.saveCustomEndpoint, request),
+    deleteCustomEndpoint: (providerId) =>
+      ipcRenderer.invoke(AI.deleteCustomEndpoint, providerId),
+    selectAgent: (request) => ipcRenderer.invoke(AI.selectAgent, request),
+    testAgentHandshake: (request) =>
+      ipcRenderer.invoke(AI.testAgentHandshake, request),
     selectModel: (request) => ipcRenderer.invoke(AI.selectModel, request),
     testConnection: (request) => ipcRenderer.invoke(AI.testConnection, request),
     onChanged: (listener) => {
@@ -110,8 +116,17 @@ const api: EvidenceDesktopApi = {
       ipcRenderer.invoke(EVIDENCE_AGENT_IPC_CHANNELS.prompt, input),
     commitMcpPatch: (input) =>
       ipcRenderer.invoke(EVIDENCE_AGENT_IPC_CHANNELS.commitMcpPatch, input),
-    steer: (input: AgentSteerInput): Promise<AgentSteerOutcome> =>
-      ipcRenderer.invoke(EVIDENCE_AGENT_IPC_CHANNELS.steer, input),
+    resolvePermission: (input) =>
+      ipcRenderer.invoke(EVIDENCE_AGENT_IPC_CHANNELS.resolvePermission, input),
+    onPermissionRequest: (listener) => {
+      const channel = EVIDENCE_AGENT_IPC_CHANNELS.permissionRequest;
+      const handler = (
+        _event: Electron.IpcRendererEvent,
+        request: Parameters<typeof listener>[0],
+      ) => listener(request);
+      ipcRenderer.on(channel, handler);
+      return () => ipcRenderer.removeListener(channel, handler);
+    },
     abort: (input) =>
       ipcRenderer.invoke(EVIDENCE_AGENT_IPC_CHANNELS.abort, input),
     triggerSensors: (input: SensorTriggerInput) =>

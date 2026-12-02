@@ -1,4 +1,5 @@
 import type { CanvasQuickMutatorActions } from '@evidence-poc/desktop-contracts/canvas';
+import { AgentSwitch } from '../../components/settings/AgentSwitch';
 import { CanvasFloatingHud } from '../../components/canvas/CanvasFloatingHud';
 import type { ReactNode } from 'react';
 import {
@@ -80,7 +81,8 @@ export const EditorCanvasStage = ({
           else if (focus.kind !== 'canvas') focusInquiry(focus);
         }}
         aiConfigured={ai?.aiConfigured}
-        onConfigureAi={ai?.openSettings}
+        onConfigureAi={ai?.openBuiltinSettings}
+        onConfigureExternal={ai?.openExternalSettings}
       />
     ),
   };
@@ -175,8 +177,7 @@ export const EditorCanvasStage = ({
             busy: agent.running,
             blocked: modelActionsBlocked,
             error: dock.error || (!threadOpen ? agent.stopError : null),
-            aiConfigured: ai?.aiConfigured,
-            onConfigureAi: ai?.openSettings,
+            engineControl: ai ? <AgentSwitch /> : undefined,
             onStop: () => void agent.stop(),
             onFocus: playback.story.pause,
           }}

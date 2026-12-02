@@ -10,7 +10,7 @@ import {
   type DomainModelDocument,
 } from '@evidence-poc/evidence-schema';
 import {
-  usePiConversation,
+  useAgentConversation,
   usePatchReview,
 } from '@evidence-poc/desktop-feature-agent';
 import { useLiveModelBridge } from '../../state/useLiveModelBridge';
@@ -61,7 +61,7 @@ export const useEditorModeling = (
     session,
     initialDocument,
   );
-  const agent = usePiConversation(
+  const agent = useAgentConversation(
     window.evidenceAPI.agent,
     project.rootPath,
     liveModel.prompt,

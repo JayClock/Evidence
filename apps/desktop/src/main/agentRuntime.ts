@@ -1,38 +1,47 @@
-import { randomUUID } from 'node:crypto';
+import { createHash, randomUUID } from 'node:crypto';
+import path from 'node:path';
+import { z } from 'zod';
 import type { LiveDeliveryInput } from '@evidence-poc/desktop-contracts/delivery';
+import { BUILTIN_AGENT_ID } from '@evidence-poc/desktop-contracts/aiConfig';
 import {
   canvasContextFor,
   matchesCanvasFocus,
+  type AgentPermissionOutcome,
+  type AgentPermissionRequest,
   type AgentTurnFocus,
+  type CanvasContext,
   type McpWriteSettlement,
   type PatchTransaction,
 } from '@evidence-poc/desktop-contracts/agentIpc';
 import {
+  applyModelPatches,
   createDomainGraph,
+  MODEL_OPERATORS,
   primaryNodeIdOf,
   prepareCommittedTransaction,
-  type ExternalOperatorSource,
+  RAW_PATCH_OPERATOR,
+  type ModelPatchRequest,
   type ModelSelection,
 } from '@evidence-poc/evidence-model-core';
-import { validateLiveDeliveryInput } from './deliveryProjection';
-import path from 'node:path';
-
 import {
   buildWhatIfFocusContext,
-  TOOL_NAMES,
-  createEvidenceAgentSession,
-  createEvidenceToolsExtension,
+  createAcpAgentSession,
+  EVIDENCE_INSTRUCTIONS,
+  type AcpAgentSession,
+  type AcpAgentSessionOptions,
+  type AcpMcpServer,
+  type AcpPermissionRequest,
+  type AcpPermissionResponse,
   type AgentStreamEvent,
-  type CanvasContext,
-  type EvidenceAgentSession,
-  type EvidenceAgentSessionOptions,
-  type EvidenceModelOptions,
-  type ModelPatchRequest,
-  type ModelPatchResult,
   type WhatIfFocusContext,
 } from '@evidence-poc/evidence-agent';
-import { compactCanonicalJson } from '@evidence-poc/evidence-schema';
 import {
+  compactCanonicalJson,
+  JsonPatchSchema,
+  strictValidateDomainModel,
+} from '@evidence-poc/evidence-schema';
+import {
+  checkNativeApiSensor,
   createSensorsEngine,
   type SensorOutcome,
   type SensorReport,
@@ -43,56 +52,72 @@ import {
   readModelDirectory,
   workspacePaths,
 } from '@evidence-poc/evidence-model-io';
+import {
+  MCP_ENDPOINT_ENV,
+  MCP_SESSION_TOKEN_ENV,
+  TOOL_NAMES,
+  type EvidenceMcpAppRequest,
+  type EvidenceMcpAppResult,
+  type McpAppState,
+  type McpBridgeContext,
+  type McpPatchResult,
+  type McpToolInvocation,
+} from '@evidence-poc/evidence-mcp';
+import { validateLiveDeliveryInput } from './deliveryProjection';
+import { readJson, writeJson } from './ai/aiConfigFiles';
+import type { AgentLaunchSelection } from './ai/aiConfigService';
 
-/** How the runtime reaches the renderer without importing Electron. */
 export interface AgentRuntimeTransport {
   publishEvent: (event: AgentStreamEvent) => void;
   publishReport: (report: SensorReport) => void;
   publishPatch: (transaction: PatchTransaction) => void;
+  publishPermission: (request: AgentPermissionRequest) => void;
 }
 
 export interface AgentRuntimeOptions {
-  /** Absolute project root that owns `.evidence/`. */
   rootPath: string;
   transport: AgentRuntimeTransport;
-  sensors?: Pick<SensorsEngine, 'runFullSensors' | 'checkStageGate'>;
-  sessionFactory?: (
-    options: EvidenceAgentSessionOptions,
-  ) => EvidenceAgentSession;
+  sensors?: Pick<SensorsEngine, 'runFullSensors'>;
+  sessionFactory?: (options: AcpAgentSessionOptions) => AcpAgentSession;
   sessionDirectory?: string;
-  /** Transcript the session continues, when the project already has one. */
-  sessionFile?: string | null;
-  getModelOptions?: () => Promise<EvidenceModelOptions>;
+  resolveLaunchSpec?: (
+    sessionDirectory: string,
+  ) => Promise<AgentLaunchSelection>;
+  headlessEntry?: string;
+  mcpEndpoint?: string;
+  version?: string;
 }
 
-export interface AgentRuntime {
-  readonly rootPath: string;
-  readonly modelRoot: string;
-  prompt: (
-    text: string,
-    focus?: AgentTurnFocus,
-    expectedRevision?: number,
-    committed?: PatchTransaction[],
-    turnId?: string,
-  ) => Promise<void>;
-  commitMcpPatch: (
-    request: ModelPatchRequest,
-    expectedRevision: number,
-  ) => McpWriteSettlement;
-  steer: (text: string) => Promise<'handled' | 'queued'>;
-  abort: () => Promise<void>;
-  /** Explicit sensor run, returning the verdict the caller awaits. */
-  runSensors: (scopeRefs?: readonly string[]) => Promise<SensorOutcome>;
-  latestReport: () => SensorReport | null;
-  /** Updates the conversation mirror; only the persistence pipeline generates on disk. */
-  notifyModelChanged: (input: LiveDeliveryInput) => void;
-  /** Records what the canvas shows so tools can read the selection. */
-  setCanvasContext: (context: CanvasContext) => void;
-  getCanvasContext: () => CanvasContext;
-  getSession: () => EvidenceAgentSession | null;
-  resetModel: () => Promise<void>;
-  dispose: () => void;
-}
+type ActiveSession = {
+  client: AcpAgentSession;
+  agentId: string;
+  token: string;
+  resumeFile?: string;
+};
+type Turn = {
+  id: string;
+  canvas: CanvasContext;
+  focusNodeId: string | null;
+  readOnly: boolean;
+  whatIf?: WhatIfFocusContext;
+  controller: AbortController;
+  sessionToken?: string;
+  running: boolean;
+  committed: PatchTransaction[];
+  approvedWrites: Map<string, number>;
+};
+
+const cancelled: AcpPermissionResponse = { outcome: { outcome: 'cancelled' } };
+const writeName = (name: string) => name.split(/__|\//).at(-1) ?? '';
+const evidenceTools = new Set<string>(Object.values(TOOL_NAMES));
+const isModelWrite = (name: string) =>
+  name === RAW_PATCH_OPERATOR || Object.hasOwn(MODEL_OPERATORS, name);
+const approvalKey = ({ name, input }: McpToolInvocation) =>
+  compactCanonicalJson([writeName(name), input ?? {}]);
+const modelWriteOptions = [
+  { optionId: 'allow_once', kind: 'allow_once', name: '允许本次' },
+  { optionId: 'reject_once', kind: 'reject_once', name: '拒绝' },
+] as const;
 
 function turnSelection(
   focus: AgentTurnFocus,
@@ -117,32 +142,36 @@ function turnSelection(
   };
 }
 
-/**
- * One Pi conversation, one sensor engine and one model source tree.
- *
- * Sessions start lazily. The main process commits agent edits; the renderer
- * replays the published transactions in its local undo history.
- */
+const sessionIdSchema = z.string().min(1).max(4096).nullable();
+
+/** One ACP conversation and one live model mirror per editor. */
 export const createAgentRuntime = ({
   rootPath,
   transport,
   sensors,
-  sessionFactory = createEvidenceAgentSession,
+  sessionFactory = createAcpAgentSession,
   sessionDirectory,
-  sessionFile,
-  getModelOptions,
-}: AgentRuntimeOptions): AgentRuntime => {
+  resolveLaunchSpec,
+  headlessEntry,
+  mcpEndpoint,
+  version,
+}: AgentRuntimeOptions) => {
   const resolvedRoot = path.resolve(rootPath);
   const { model: modelRoot, evidence: projectDirectory } =
     workspacePaths(resolvedRoot);
-  // The sensors carry their checks and schemas, so one engine per project needs
-  // no install directory: it reads the model and decides.
   const engine = sensors ?? createSensorsEngine();
-
+  const sessionIds = new Map<string, string>();
+  const permissions = new Map<
+    string,
+    (outcome: AgentPermissionOutcome) => void
+  >();
   let live: LiveDeliveryInput | undefined;
   let runSequence = 0;
   let disposed = false;
-  let session: EvidenceAgentSession | null = null;
+  let generation = 0;
+  let session: ActiveSession | undefined;
+  let opening: ActiveSession | undefined;
+  let activeTurn: Turn | null = null;
   let latestReport: SensorReport | null = null;
   let canvasContext: CanvasContext = {
     projectRoot: projectDirectory,
@@ -150,39 +179,114 @@ export const createAgentRuntime = ({
     selectedEntities: [],
   };
 
-  let activeTurn: {
-    id: string;
-    canvas: CanvasContext;
-    focusNodeId: string | null;
-    readOnly: boolean;
-    whatIf?: WhatIfFocusContext;
-    cancelled: boolean;
-    committed: PatchTransaction[];
-  } | null = null;
+  const ask = (
+    turn: Turn,
+    request: Omit<AgentPermissionRequest, 'rootPath' | 'requestId'>,
+    timeout = 120_000,
+  ) =>
+    new Promise<AgentPermissionOutcome>((resolve) => {
+      const signal = turn.controller.signal;
+      if (signal.aborted || disposed) {
+        resolve('reject_once');
+        return;
+      }
+      const requestId = randomUUID();
+      const reject = () => finish('reject_once');
+      const timer = setTimeout(reject, timeout);
+      const finish = (outcome: AgentPermissionOutcome) => {
+        permissions.delete(requestId);
+        clearTimeout(timer);
+        signal.removeEventListener('abort', reject);
+        resolve(outcome);
+      };
+      permissions.set(requestId, finish);
+      signal.addEventListener('abort', reject, { once: true });
+      try {
+        transport.publishPermission({ ...request, rootPath, requestId });
+      } catch {
+        reject();
+      }
+    });
 
-  const commitPatch = (
+  const requestPermission = async (
+    token: string,
+    { sessionId, toolCall, options }: AcpPermissionRequest,
+  ): Promise<AcpPermissionResponse> => {
+    const turn = activeTurn;
+    if (
+      !turn?.running ||
+      turn.sessionToken !== token ||
+      turn.controller.signal.aborted
+    )
+      return cancelled;
+    const name = writeName(toolCall.name ?? toolCall.title ?? '');
+    const readOnly =
+      !isModelWrite(name) &&
+      (toolCall.kind === 'read' ||
+        toolCall.kind === 'search' ||
+        ((!toolCall.kind || toolCall.kind === 'other') &&
+          evidenceTools.has(name)));
+    const available = options.filter(
+      ({ kind }) => kind === 'allow_once' || kind === 'reject_once',
+    );
+    let outcome: AgentPermissionOutcome = 'reject_once';
+    if (readOnly) outcome = 'allow_once';
+    else if (!turn.readOnly && available.length)
+      outcome = await ask(turn, {
+        sessionId,
+        toolCallId: toolCall.toolCallId,
+        title: toolCall.title ?? toolCall.name ?? '工具调用',
+        kind: toolCall.kind ?? undefined,
+        input: toolCall.rawInput,
+        options: available,
+      });
+    if (turn.controller.signal.aborted) return cancelled;
+    const option = available.find(({ kind }) => kind === outcome);
+    if (!option) return cancelled;
+    if (outcome === 'allow_once' && isModelWrite(name)) {
+      const key = approvalKey({ name, input: toolCall.rawInput });
+      turn.approvedWrites.set(key, (turn.approvedWrites.get(key) ?? 0) + 1);
+    }
+    return { outcome: { outcome: 'selected', optionId: option.optionId } };
+  };
+
+  const commitMcpPatch = (
     request: ModelPatchRequest,
-    source: ExternalOperatorSource,
+    expectedRevision: number,
+    { sessionToken }: McpBridgeContext = {},
   ): McpWriteSettlement => {
-    if (!live)
-      return { success: false, error: '当前画布尚未同步，未提交模型变更。' };
+    const turn = activeTurn;
+    if (
+      sessionToken !== undefined &&
+      (!turn?.running ||
+        sessionToken !== turn.sessionToken ||
+        turn.controller.signal.aborted)
+    )
+      return {
+        success: false,
+        error: 'ACP 访谈已结束或取消，未提交模型变更。',
+      };
+    if (turn && sessionToken === undefined)
+      return { success: false, error: 'AI 正在编辑模型，请等待本轮结束。' };
+    if (turn?.readOnly)
+      return { success: false, error: '体检探问只读，未提交模型变更。' };
+    if (disposed || !live || live.revision !== expectedRevision)
+      return { success: false, error: '画布修订版本已变化，请重试。' };
     try {
       const prepared = prepareCommittedTransaction(
         live.document,
         request,
-        source,
+        turn ? 'agent' : 'mcp',
       );
       if (!prepared.transaction)
         return { success: true, appliedCommands: [], createdIds: [] };
       const transaction: PatchTransaction = {
         ...prepared.transaction,
         id: randomUUID(),
-        turnId: activeTurn?.id ?? randomUUID(),
+        turnId: turn?.id ?? randomUUID(),
         baseRevision: live.revision,
         revision: live.revision + 1,
-        ...(activeTurn?.focusNodeId != null
-          ? { focusNodeId: activeTurn.focusNodeId }
-          : {}),
+        ...(turn?.focusNodeId != null && { focusNodeId: turn.focusNodeId }),
       };
       live = {
         ...live,
@@ -190,12 +294,11 @@ export const createAgentRuntime = ({
         document: prepared.document,
       };
       latestReport = null;
-      activeTurn?.committed.push(transaction);
-      // A missed notification must not turn a committed write into a failed tool call.
+      turn?.committed.push(transaction);
       try {
         transport.publishPatch(transaction);
       } catch {
-        /* replay on prompt settlement */
+        /* Replay on prompt settlement. */
       }
       return {
         success: true,
@@ -211,24 +314,75 @@ export const createAgentRuntime = ({
     }
   };
 
-  const commitAgentPatch = (
-    request: ModelPatchRequest,
-    generation: number,
-  ): ModelPatchResult => {
+  const requestSessionPatch = async (
+    patch: ModelPatchRequest,
+    sessionToken: string,
+    tool?: McpToolInvocation,
+  ): Promise<McpPatchResult> => {
+    const turn = activeTurn;
+    const snapshot = live;
+    const reject = (error: string): McpPatchResult => ({
+      success: false,
+      error,
+      revision: live?.revision ?? 0,
+      undoable: false,
+      diagnostics: [],
+    });
     if (
-      disposed ||
-      generation !== modelGeneration ||
-      !activeTurn ||
-      activeTurn.cancelled
+      !snapshot ||
+      !turn?.running ||
+      turn.sessionToken !== sessionToken ||
+      turn.controller.signal.aborted
     )
-      return { success: false, error: '访谈已结束，未提交模型变更。' };
-    if (activeTurn.readOnly)
-      return { success: false, error: '体检探问只读，未提交模型变更。' };
-    const { transaction: _transaction, ...result } = commitPatch(
-      request,
-      'agent',
+      return reject('ACP 访谈已结束或取消，未提交模型变更。');
+    if (turn.readOnly) return reject('体检探问只读，未提交模型变更。');
+    const key =
+      tool && writeName(tool.name) === patch.operator
+        ? approvalKey(tool)
+        : undefined;
+    const grants = key ? (turn.approvedWrites.get(key) ?? 0) : 0;
+    if (key && grants) {
+      if (grants === 1) turn.approvedWrites.delete(key);
+      else turn.approvedWrites.set(key, grants - 1);
+    } else {
+      // Some external Agents invoke MCP tools without a permission request.
+      const outcome = await ask(
+        turn,
+        {
+          sessionId: session?.client.getSessionId() ?? '',
+          toolCallId: randomUUID(),
+          title: patch.operator,
+          kind: 'edit',
+          input: tool?.input ?? {
+            rationale: patch.rationale,
+            patches: patch.patches,
+          },
+          options: modelWriteOptions,
+        },
+        45_000,
+      );
+      if (outcome !== 'allow_once') return reject('操作者拒绝了模型变更。');
+    }
+    if (activeTurn !== turn) return reject('ACP 访谈已结束，未提交模型变更。');
+    const { transaction, ...result } = commitMcpPatch(
+      patch,
+      snapshot.revision,
+      { sessionToken },
     );
-    return result;
+    const diagnostics =
+      live && result.success
+        ? strictValidateDomainModel(live.document).issues.map((issue) => ({
+            severity: 'block' as const,
+            code: issue.code,
+            message: `${issue.path}: ${issue.message}`,
+          }))
+        : [];
+    return {
+      ...result,
+      revision: live?.revision ?? snapshot.revision,
+      undoable: transaction !== undefined,
+      diagnostics,
+    };
   };
 
   const runSensors = async (
@@ -239,114 +393,223 @@ export const createAgentRuntime = ({
     const captured = live;
     const outcome = await engine.runFullSensors({
       modelRoot,
-      ...(captured === undefined
-        ? {}
-        : { document: captured.document, baseDocument: captured.baseDocument }),
-      ...(signal === undefined ? {} : { signal }),
-      ...(scopeRefs === undefined ? {} : { scopeRefs }),
+      ...(captured && {
+        document: captured.document,
+        baseDocument: captured.baseDocument,
+      }),
+      signal,
+      scopeRefs,
     });
-    const report =
-      captured === undefined
-        ? outcome.report
-        : { ...outcome.report, documentRevision: captured.revision };
-    if (!disposed && sequence === runSequence && captured === live) {
+    const report = captured
+      ? { ...outcome.report, documentRevision: captured.revision }
+      : outcome.report;
+    if (
+      !disposed &&
+      !signal?.aborted &&
+      sequence === runSequence &&
+      captured === live
+    ) {
       latestReport = report;
       transport.publishReport(report);
     }
     return { ...outcome, report };
   };
 
-  /**
-   * Reads the latest mirrored canvas document, including unsaved patches.
-   * Headless callers without a live registration fall back to the saved model.
-   */
-  const loadDocument = async () =>
-    live?.document ??
-    (await readModelDirectory(openWorkspace(resolvedRoot).model)).document;
-
-  let starting: Promise<EvidenceAgentSession> | null = null;
-  let modelGeneration = 0;
-
-  const ensureSession = async (): Promise<EvidenceAgentSession> => {
-    if (session !== null) {
-      return session;
-    }
-
-    const pending = (starting ??= startSession());
-    try {
-      return await pending;
-    } finally {
-      if (starting === pending) starting = null;
+  const handleMcpRead = async (
+    request: EvidenceMcpAppRequest,
+    context: McpBridgeContext,
+  ): Promise<EvidenceMcpAppResult | undefined> => {
+    const turn =
+      context.sessionToken !== undefined &&
+      activeTurn?.sessionToken === context.sessionToken
+        ? activeTurn
+        : null;
+    const signal = turn?.controller.signal;
+    signal?.throwIfAborted();
+    switch (request.method) {
+      case 'get_app_state': {
+        if (!context.sessionToken || !live) return;
+        const report = latestReport;
+        return {
+          isRunning: true,
+          activeProject: {
+            rootPath: resolvedRoot,
+            modelRoot,
+            modelId: live.document.manifest.id,
+            modelVersion: live.document.manifest.version,
+            documentRevision: live.revision,
+          },
+          selection: (turn?.canvas ?? canvasContext).selection,
+          whatIf: turn?.whatIf,
+          sensorsSummary: report
+            ? {
+                blockCount: report.blockCount,
+                warnCount: report.warnCount,
+                decisionOwedCount: report.keyDataSummary.decisionOwedCount,
+                isStageGateReady: report.isStageGateReady,
+              }
+            : null,
+          mcp: { connections: 1, calls: 0 },
+        } satisfies McpAppState;
+      }
+      case 'run_sensors': {
+        const scope =
+          typeof request.scope === 'string' ? [request.scope] : undefined;
+        return { value: (await runSensors(scope, signal)).report };
+      }
+      case 'sync_api_projection':
+      case 'get_api_diff': {
+        if (request.method === 'sync_api_projection')
+          await runSensors(undefined, signal);
+        const current =
+          live?.document ??
+          (await readModelDirectory(openWorkspace(resolvedRoot).model))
+            .document;
+        const patches =
+          request.method === 'get_api_diff' &&
+          request.proposedPatches !== undefined
+            ? JsonPatchSchema.parse(request.proposedPatches)
+            : undefined;
+        const outcome = await checkNativeApiSensor({
+          currentDocument: patches
+            ? applyModelPatches(current, patches)
+            : current,
+          baseDocument: patches ? current : live?.baseDocument,
+        });
+        return { value: outcome };
+      }
+      default:
+        return undefined;
     }
   };
 
-  const startSession = async (): Promise<EvidenceAgentSession> => {
-    const generation = modelGeneration;
-    const modelOptions = await getModelOptions?.();
-    if (disposed || generation !== modelGeneration)
-      throw new Error('模型配置已变化，请重试。');
-    const created = sessionFactory({
-      ...modelOptions,
-      projectRoot: projectDirectory,
-      ...(sessionDirectory === undefined ? {} : { sessionDirectory }),
-      ...(sessionFile === undefined || sessionFile === null
-        ? {}
-        : { sessionFile }),
-      customTools: [],
-      tools: Object.values(TOOL_NAMES),
-      extensionFactories: [
-        createEvidenceToolsExtension({
-          modelRoot,
-          runSensors: async ({ scope, signal }) =>
-            (
-              await runSensors(
-                scope === undefined ? undefined : [scope],
-                signal,
-              )
-            ).report,
-          loadBaseDocument: async () => live?.baseDocument,
-          refreshApi: async () => {
-            await runSensors();
-          },
-          applyModelPatch: async (patch) => commitAgentPatch(patch, generation),
-          getCanvasContext: async () => activeTurn?.canvas ?? canvasContext,
-          getWhatIfContext: () => activeTurn?.whatIf,
-          loadDocument,
-        }),
-      ],
+  const openSession = async (turn: Turn) => {
+    if (session) {
+      turn.sessionToken = session.token;
+      return session;
+    }
+    const current = generation;
+    const directory =
+      sessionDirectory ??
+      path.join(workspacePaths(resolvedRoot).cache, 'sessions');
+    const selection = await resolveLaunchSpec?.(directory);
+    if (!selection) throw new Error('AI_NOT_CONFIGURED: 请配置 AI 对话引擎。');
+    if (disposed || generation !== current || turn.controller.signal.aborted)
+      throw new Error('访谈已取消。');
+    const { agentId, launch, supportsMcpPassthrough } = selection;
+    const token = randomUUID();
+    const mcpServers: AcpMcpServer[] = [];
+    if (supportsMcpPassthrough) {
+      if (!headlessEntry || !mcpEndpoint)
+        throw new Error('桌面 MCP 工具入口不可用。');
+      mcpServers.push({
+        name: 'evidence-mcp',
+        command: process.execPath,
+        args: [headlessEntry, '--mcp-stdio'],
+        env: [
+          { name: 'ELECTRON_RUN_AS_NODE', value: '1' },
+          { name: MCP_ENDPOINT_ENV, value: mcpEndpoint },
+          { name: MCP_SESSION_TOKEN_ENV, value: token },
+        ],
+      });
+    }
+    const resumeKey =
+      agentId === BUILTIN_AGENT_ID
+        ? agentId
+        : createHash('sha256')
+            .update(
+              compactCanonicalJson([
+                agentId,
+                launch.command,
+                launch.args ?? [],
+              ]),
+            )
+            .digest('hex');
+    const resumeFile =
+      sessionDirectory && path.join(sessionDirectory, `acp-${resumeKey}.json`);
+    const previous =
+      sessionIds.get(resumeKey) ??
+      (resumeFile
+        ? await readJson(resumeFile, sessionIdSchema, null).catch(() => null)
+        : null);
+    if (disposed || generation !== current || turn.controller.signal.aborted)
+      throw new Error('访谈已取消。');
+    const client = sessionFactory({
+      cwd: resolvedRoot,
+      launch,
+      mcpServers,
+      version,
+      sessionId: previous ?? undefined,
+      instructions: EVIDENCE_INSTRUCTIONS,
+      preferSystemPromptOverride: agentId === BUILTIN_AGENT_ID,
+      requestPermission: (request) => requestPermission(token, request),
+      onClose: () => {
+        if (session?.token === token) session = undefined;
+        if (activeTurn?.sessionToken === token) activeTurn.controller.abort();
+      },
     });
-
-    created.subscribe(transport.publishEvent);
+    const created = { client, agentId: resumeKey, token, resumeFile };
+    opening = created;
+    turn.sessionToken = token;
+    client.subscribe((event) => {
+      if (
+        activeTurn?.sessionToken === token &&
+        (session === created || opening === created) &&
+        !disposed
+      )
+        transport.publishEvent(event);
+    });
     try {
-      await created.start();
-      if (disposed || generation !== modelGeneration)
-        throw new Error('模型配置已变化，请重试。');
+      await client.start();
+      if (disposed || generation !== current || turn.controller.signal.aborted)
+        throw new Error('访谈已取消。');
       session = created;
       return created;
     } catch (error) {
-      await created.dispose();
+      await client.dispose();
       throw error;
+    } finally {
+      if (opening === created) opening = undefined;
     }
   };
 
+  const cancelTurn = () => {
+    activeTurn?.controller.abort();
+  };
+  const resetModel = async () => {
+    cancelTurn();
+    ++generation;
+    const previous = session ?? opening;
+    session = opening = undefined;
+    try {
+      await previous?.client.abort();
+    } finally {
+      await previous?.client.dispose();
+    }
+  };
   return {
     rootPath: resolvedRoot,
     modelRoot,
-    commitMcpPatch: (request, expectedRevision) => {
-      if (activeTurn)
-        return { success: false, error: 'AI 正在编辑模型，请等待本轮结束。' };
-      if (disposed || !live || live.revision !== expectedRevision)
-        return { success: false, error: '画布修订版本已变化，请重试。' };
-      return commitPatch(request, 'mcp');
+    commitMcpPatch,
+    requestSessionPatch,
+    handleMcpRead,
+    ownsToken: (token: string) =>
+      !disposed && (session?.token === token || opening?.token === token),
+    resolvePermission(requestId: string, outcome: AgentPermissionOutcome) {
+      const finish = permissions.get(requestId);
+      if (!finish) return false;
+      finish(outcome);
+      return true;
     },
-    prompt: async (
-      text,
-      focus,
-      expectedRevision,
-      committed = [],
+    async prompt(
+      text: string,
+      focus?: AgentTurnFocus,
+      expectedRevision?: number,
+      committed: PatchTransaction[] = [],
       turnId: string = randomUUID(),
-    ) => {
-      if (activeTurn !== null) throw new Error('本轮访谈尚未结束。');
+    ) {
+      if (disposed) throw new Error('当前项目已关闭。');
+      if (activeTurn) throw new Error('本轮访谈尚未结束。');
       if (expectedRevision !== undefined && live?.revision !== expectedRevision)
         throw new Error('画布修订版本已变化，请重试。');
       const graph = live && createDomainGraph(live.document);
@@ -374,19 +637,21 @@ export const createAgentRuntime = ({
         focus?.kind === 'entities' || focus?.kind === 'relationship'
           ? focus
           : undefined;
-      const turn = {
+      const turn: Turn = {
         id: turnId,
         canvas,
         focusNodeId: focus ? primaryNodeIdOf(selection) : null,
         readOnly: inquiryFocus?.readOnly === true,
         whatIf,
-        cancelled: false,
+        controller: new AbortController(),
+        running: false,
         committed,
+        approvedWrites: new Map(),
       };
       activeTurn = turn;
       try {
-        const active = await ensureSession();
-        if (turn.cancelled) throw new Error('访谈已取消。');
+        const active = await openSession(turn);
+        if (turn.controller.signal.aborted) throw new Error('访谈已取消。');
         const prefix =
           !focus || selection.kind === 'none'
             ? ''
@@ -400,33 +665,37 @@ export const createAgentRuntime = ({
             : inquiryFocus?.inquiry === 'trace'
               ? '本轮任务：选区澄清与权责确认。达成共识后可调用算子工具更新模型。'
               : '';
-        await active.prompt(
-          prefix + (inquiry === '' ? '' : `${inquiry}\n`) + text,
-        );
+        const instructions =
+          '在 Evidence 画布中问询和建模。通过 evidence-mcp 读取当前选区和领域模型，所有模型修改均使用 evidence-mcp 工具。禁止直接写入 .evidence/model。';
+        turn.running = true;
+        try {
+          await active.client.prompt(
+            `${prefix}${inquiry ? `${inquiry}\n` : ''}${instructions}\n\n${text}`,
+          );
+        } finally {
+          turn.running = false;
+          const id = active.client.getSessionId();
+          if (id && sessionIds.get(active.agentId) !== id) {
+            sessionIds.set(active.agentId, id);
+            if (active.resumeFile)
+              await writeJson(active.resumeFile, id).catch(() => undefined);
+          }
+        }
       } finally {
-        if (activeTurn === turn) activeTurn = null;
+        turn.controller.abort();
+        activeTurn = null;
       }
     },
-    steer: async (text) => {
-      if (session === null) {
-        throw new Error('还没有正在进行的访谈，无法插话。');
-      }
-
-      return session.steer(text);
-    },
-    abort: async () => {
-      if (activeTurn) activeTurn.cancelled = true;
-      if (session !== null) {
-        await session.abort();
-      }
+    async abort() {
+      if (activeTurn) await resetModel();
     },
     runSensors,
     latestReport: () => latestReport,
-    notifyModelChanged: (input) => {
+    notifyModelChanged(input: LiveDeliveryInput) {
       validateLiveDeliveryInput(input);
       if (path.resolve(input.rootPath) !== resolvedRoot)
         throw new Error('模型不属于当前项目。');
-      if (live !== undefined && input.revision <= live.revision) return;
+      if (live && input.revision <= live.revision) return;
       if (activeTurn) throw new Error('AI 正在编辑模型，请等待本轮结束。');
       live = structuredClone({
         ...input,
@@ -434,34 +703,18 @@ export const createAgentRuntime = ({
       });
       latestReport = null;
     },
-    setCanvasContext: (context) => {
+    setCanvasContext(context: CanvasContext) {
       canvasContext = context;
     },
     getCanvasContext: () => canvasContext,
-    getSession: () => session,
-    resetModel: async () => {
-      if (activeTurn) activeTurn.cancelled = true;
-      ++modelGeneration;
-      const previous = session;
-      if (previous) sessionFile = previous.getSessionFile() ?? sessionFile;
-      session = null;
-      starting = null;
-      try {
-        await previous?.abort();
-      } finally {
-        await previous?.dispose();
-      }
-    },
-    dispose: () => {
+    resetModel,
+    dispose() {
       disposed = true;
       ++runSequence;
       live = undefined;
-      void Promise.resolve(session?.dispose()).catch(console.error);
-      session = null;
-      starting = null;
+      void resetModel().catch(() => undefined);
     },
   };
 };
 
-/** Tool names the desktop expects the extension to register. */
-export const EXPECTED_TOOL_NAMES = Object.values(TOOL_NAMES);
+export type AgentRuntime = ReturnType<typeof createAgentRuntime>;

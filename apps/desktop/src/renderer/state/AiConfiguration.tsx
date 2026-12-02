@@ -6,12 +6,19 @@ import {
   useState,
   type ReactNode,
 } from 'react';
-import type { AiConfigStatus } from '@evidence-poc/desktop-contracts/aiConfig';
+import type {
+  AiConfigStatus,
+  AiSettingsTab,
+} from '@evidence-poc/desktop-contracts/aiConfig';
 import { ModelSettingsModal } from '../components/settings/ModelSettingsModal';
 
 const AiConfigurationContext = createContext<{
   status: AiConfigStatus | null;
   aiConfigured: boolean;
+  builtinConfigured: boolean;
+  openBuiltinSettings: () => void;
+  openExternalSettings: () => void;
+  selectAgent: (agentId: string) => Promise<void>;
   openSettings: () => void;
 } | null>(null);
 
@@ -23,8 +30,15 @@ export const AiConfigurationProvider = ({
   children: ReactNode;
 }) => {
   const [status, setStatus] = useState<AiConfigStatus | null>(null);
-  const [open, setOpen] = useState(false);
-  const openSettings = useCallback(() => setOpen(true), []);
+  const [tab, setTab] = useState<AiSettingsTab | null>(null);
+  const openBuiltinSettings = useCallback(() => setTab('builtin'), []);
+  const openExternalSettings = useCallback(() => setTab('external'), []);
+  const active = status?.agents.find(({ id }) => id === status.activeAgentId);
+  const initialTab = active?.kind === 'external' ? 'external' : 'builtin';
+  const openSettings = useCallback(() => setTab(initialTab), [initialTab]);
+  const selectAgent = useCallback(async (agentId: string) => {
+    setStatus(await window.evidenceAPI.aiConfig.selectAgent({ agentId }));
+  }, []);
   useEffect(() => {
     let active = true;
     let changed = false;
@@ -48,27 +62,33 @@ export const AiConfigurationProvider = ({
     const handler = (event: KeyboardEvent) => {
       if ((event.metaKey || event.ctrlKey) && event.key === ',') {
         event.preventDefault();
-        setOpen(true);
+        openSettings();
       }
     };
     window.addEventListener('keydown', handler);
     return () => window.removeEventListener('keydown', handler);
-  }, []);
+  }, [openSettings]);
   return (
     <AiConfigurationContext.Provider
       value={{
         status,
         aiConfigured: status?.isConfigured === true,
+        builtinConfigured: status?.builtinConfigured === true,
+        openBuiltinSettings,
+        openExternalSettings,
+        selectAgent,
         openSettings,
       }}
     >
       {children}
-      {open ? (
+      {tab ? (
         <ModelSettingsModal
+          key={tab}
+          initialTab={tab}
           api={window.evidenceAPI.aiConfig}
           status={status}
           onStatus={setStatus}
-          onClose={() => setOpen(false)}
+          onClose={() => setTab(null)}
         />
       ) : null}
     </AiConfigurationContext.Provider>

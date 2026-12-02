@@ -288,6 +288,7 @@ export function FlowActiveBanner({
               <Button
                 size="xs"
                 variant="ghost"
+                title="AI 旁白需要配置内置模型 API Key"
                 onClick={playback.onConfigureAi}
               >
                 配置旁白模型

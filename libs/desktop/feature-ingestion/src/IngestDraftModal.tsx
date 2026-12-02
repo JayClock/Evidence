@@ -237,8 +237,8 @@ export const IngestDraftModal = ({
               </p>
               {aiConfigured === false ? (
                 <aside className="mb-3 rounded border border-border p-3 text-xs">
-                  未配置大模型：仍可使用离线合同、蓝图和规则解读。要启用 AI
-                  文本解读，请先
+                  AI 文本摄入需要配置内置模型 API
+                  Key。合同、蓝图和规则可离线解读。
                   <Button
                     type="button"
                     size="xs"
@@ -246,7 +246,7 @@ export const IngestDraftModal = ({
                     className="text-primary underline"
                     onClick={onConfigureAi}
                   >
-                    配置 Pi 模型
+                    配置内置模型
                   </Button>
                   。
                 </aside>

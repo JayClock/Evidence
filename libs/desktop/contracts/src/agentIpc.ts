@@ -4,18 +4,15 @@ import {
   type CommittedOperatorTransaction,
   type ModelSelection,
   type DomainGraph,
+  type ModelPatchRequest,
+  type ModelPatchResult,
 } from '@evidence-poc/evidence-model-core';
 import {
   DomainIdSchema,
   StoryStepIdSchema,
 } from '@evidence-poc/evidence-schema';
 import type { LiveDeliveryInput } from './delivery.js';
-import type {
-  AgentStreamEvent,
-  CanvasContext,
-  ModelPatchRequest,
-  ModelPatchResult,
-} from '@evidence-poc/evidence-agent';
+import type { AgentStreamEvent } from '@evidence-poc/evidence-agent/browser';
 import type { SensorReport } from '@evidence-poc/evidence-agent-sensors';
 
 /**
@@ -26,7 +23,8 @@ import type { SensorReport } from '@evidence-poc/evidence-agent-sensors';
  */
 export const EVIDENCE_AGENT_IPC_CHANNELS = {
   prompt: 'evidence:agent:prompt',
-  steer: 'evidence:agent:steer',
+  permissionRequest: 'evidence:agent:permission-request',
+  resolvePermission: 'evidence:agent:resolve-permission',
   abort: 'evidence:agent:abort',
   events: 'evidence:agent:events',
   patchCommitted: 'evidence:agent:patch-committed',
@@ -163,11 +161,8 @@ export function canvasContextFor(
   };
 }
 
-export interface AgentSteerInput extends AgentProjectInput {
+export interface AgentPromptInput extends AgentProjectInput {
   text: string;
-}
-
-export interface AgentPromptInput extends AgentSteerInput {
   focus?: AgentTurnFocus;
   turnId?: string;
   /** The editor's last published document revision. */
@@ -181,14 +176,47 @@ export type AgentActionResult =
   | { success: true }
   | { success: false; error: string };
 
-export interface AgentSteerResult {
-  success: true;
-  disposition: 'handled' | 'queued';
+export interface CanvasContext {
+  projectRoot: string;
+  modelId?: string;
+  selection: ModelSelection;
+  selectedEntities: readonly {
+    nodeId: string;
+    label: string;
+    category: string;
+    kind: string;
+    contextRef?: string;
+  }[];
+  selectedRelationship?: {
+    edgeId: string;
+    kind: string;
+    label: string;
+    sourceRef: string;
+    targetRef: string;
+  };
 }
 
-export type AgentSteerOutcome =
-  | AgentSteerResult
-  | { success: false; error: string };
+export interface AgentPermissionRequest extends AgentProjectInput {
+  requestId: string;
+  sessionId: string;
+  toolCallId: string;
+  title: string;
+  kind?: string;
+  input?: unknown;
+  options: readonly { optionId: string; kind: string; name: string }[];
+}
+
+export const ResolveAgentPermissionSchema = z
+  .object({
+    rootPath: z.string().min(1),
+    requestId: z.string().uuid(),
+    outcome: z.enum(['allow_once', 'reject_once']),
+  })
+  .strict();
+export type ResolveAgentPermission = z.infer<
+  typeof ResolveAgentPermissionSchema
+>;
+export type AgentPermissionOutcome = ResolveAgentPermission['outcome'];
 
 export interface PatchTransaction extends CommittedOperatorTransaction {
   readonly id: string;
@@ -248,7 +276,12 @@ export interface CanvasContextRegistration {
 export interface EvidenceAgentApi {
   prompt: (input: AgentPromptInput) => Promise<AgentPromptResult>;
   commitMcpPatch: (input: McpWriteInput) => Promise<McpWriteSettlement>;
-  steer: (input: AgentSteerInput) => Promise<AgentSteerOutcome>;
+  resolvePermission: (
+    input: ResolveAgentPermission,
+  ) => Promise<AgentActionResult>;
+  onPermissionRequest: (
+    listener: (request: AgentPermissionRequest) => void,
+  ) => () => void;
   abort: (input: AgentProjectInput) => Promise<AgentActionResult>;
   triggerSensors: (input: SensorTriggerInput) => Promise<SensorReport>;
   /** Fires on every model edit; the main process debounces the sensor run. */
@@ -267,7 +300,6 @@ export interface EvidenceAgentApi {
 
 export type {
   AgentStreamEvent,
-  CanvasContext,
   ModelPatchRequest,
   ModelPatchResult,
   SensorReport,

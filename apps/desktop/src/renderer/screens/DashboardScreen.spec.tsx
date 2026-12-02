@@ -12,6 +12,7 @@ import { AiConfigurationProvider } from '../state/AiConfiguration';
 
 import { DashboardScreen } from './DashboardScreen';
 import {
+  aiConfigStatus,
   installDesktopApi,
   projectSummary,
 } from '@evidence-poc/desktop-testing/desktopApi';
@@ -19,15 +20,16 @@ import {
 describe('DashboardScreen', () => {
   it('returns focus and keeps the draft text after closing AI settings', async () => {
     const api = installDesktopApi();
-    api.aiConfig.getStatus = async () => ({
-      isConfigured: false,
-      activeProviderId: null,
-      activeModelId: null,
-      activeModelName: null,
-      agentDir: '/test/pi',
-      thinkingLevel: 'off',
-      availableModels: [],
-    });
+    api.aiConfig.getStatus = async () =>
+      aiConfigStatus({
+        isConfigured: false,
+        builtinConfigured: false,
+        activeProviderId: null,
+        activeModelId: null,
+        activeModelName: null,
+        thinkingLevel: 'off',
+        availableModels: [],
+      });
     render(
       <AiConfigurationProvider>
         <DashboardScreen />
@@ -39,7 +41,7 @@ describe('DashboardScreen', () => {
     fireEvent.change(screen.getByLabelText('业务原文'), {
       target: { value: '本地原文' },
     });
-    const trigger = screen.getByRole('button', { name: '配置 Pi 模型' });
+    const trigger = screen.getByRole('button', { name: '配置内置模型' });
     trigger.focus();
     fireEvent.click(trigger);
     const settings = screen.getByRole('dialog', { name: /AI Model Settings/ });
@@ -190,15 +192,15 @@ describe('DashboardScreen', () => {
 
   it('shows the package version and opens settings from the real AI status', async () => {
     const api = installDesktopApi();
-    api.aiConfig.getStatus = async () => ({
-      isConfigured: true,
-      activeProviderId: 'magpie',
-      activeModelId: 'routing/flash',
-      activeModelName: 'Flash Gateway',
-      agentDir: '/test/pi',
-      thinkingLevel: 'off',
-      availableModels: [],
-    });
+    api.aiConfig.getStatus = async () =>
+      aiConfigStatus({
+        isConfigured: true,
+        activeProviderId: 'magpie',
+        activeModelId: 'routing/flash',
+        activeModelName: 'Flash Gateway',
+        thinkingLevel: 'off',
+        availableModels: [],
+      });
 
     render(
       <AiConfigurationProvider>

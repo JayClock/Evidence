@@ -1,5 +1,4 @@
 import { describe, expect, it } from 'vitest';
-import { evidenceToolNames } from '../tools/evidenceTools.js';
 import {
   CLARIFICATION_PROMPT,
   EVIDENCE_SYSTEM_PROMPT,
@@ -8,20 +7,8 @@ import {
   WORKFLOW_PROMPT,
 } from './index.js';
 
-const registeredName = /\b[a-z]+(?:_[a-z]+)+\b/g;
-
 describe('evidence modeling instructions', () => {
-  it('uses registered operators and prioritizes business clarification over data enrichment', () => {
-    for (const prompt of [
-      STORMING_PROMPT,
-      CLARIFICATION_PROMPT,
-      WHAT_IF_PROMPT,
-      WORKFLOW_PROMPT,
-    ]) {
-      for (const name of prompt.match(registeredName) ?? []) {
-        expect(evidenceToolNames).toContain(name);
-      }
-    }
+  it('prioritizes business clarification over data enrichment', () => {
     expect(EVIDENCE_SYSTEM_PROMPT).toContain(CLARIFICATION_PROMPT);
     expect(STORMING_PROMPT).toContain('不写资料出处或摘录');
     for (const businessOperator of [

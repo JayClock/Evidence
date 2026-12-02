@@ -8,7 +8,8 @@ import {
   type ThreadComponents,
   type ThreadMessageLike,
 } from '@evidence-poc/desktop-ui-chat';
-import type { PiConversation } from '../../state/usePiConversation';
+import { AgentPermissionCard } from './AgentPermissionCard';
+import type { AgentConversation } from '../../state/useAgentConversation';
 
 const convertMessage = (message: ThreadMessageLike) => message;
 const noWelcome = () => null;
@@ -31,13 +32,15 @@ const defaultFocusLabel = (focus: AgentTurnFocus) => {
 
 export interface EvidenceAgentThreadProps {
   conversation: Pick<
-    PiConversation,
+    AgentConversation,
     'messages' | 'running' | 'stop' | 'stopError' | 'focusByMessageId'
-  >;
+  > &
+    Partial<Pick<AgentConversation, 'permissions' | 'resolvePermission'>>;
   resolveFocusLabel?: (focus: AgentTurnFocus) => string;
   onSelectFocus?: (focus: AgentTurnFocus) => void;
   aiConfigured?: boolean;
   onConfigureAi?: () => void;
+  onConfigureExternal?: () => void;
 }
 
 /** The official Thread owns chat rendering; Evidence supplies scope and actions. */
@@ -47,8 +50,17 @@ export const EvidenceAgentThread = ({
   onSelectFocus,
   aiConfigured = true,
   onConfigureAi,
+  onConfigureExternal,
 }: EvidenceAgentThreadProps) => {
-  const { messages, running, stop, stopError, focusByMessageId } = conversation;
+  const {
+    messages,
+    running,
+    stop,
+    stopError,
+    focusByMessageId,
+    permissions,
+    resolvePermission,
+  } = conversation;
   const components: ThreadComponents = {
     Welcome: noWelcome,
     renderUserMessageHeader: (messageId) => {
@@ -101,17 +113,29 @@ export const EvidenceAgentThread = ({
         data-evidence-agent-thread=""
       >
         {!aiConfigured && (
-          <div className="flex shrink-0 flex-col items-start gap-2 p-3 text-xs">
-            <p>配置大模型后即可开始问询。</p>
-            <Button
-              type="button"
-              variant="outline"
-              size="xs"
-              onClick={onConfigureAi}
-            >
-              配置 Pi 模型
-            </Button>
-          </div>
+          <aside className="flex shrink-0 flex-col items-start gap-2 border-b border-border p-3 text-xs">
+            <p>选择一个对话引擎即可开始问询。已输入的内容会保留在输入框。</p>
+            <div className="flex flex-wrap gap-2">
+              <Button
+                type="button"
+                variant="outline"
+                size="xs"
+                onClick={onConfigureAi}
+              >
+                配置内置 API Key
+              </Button>
+              {onConfigureExternal ? (
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="xs"
+                  onClick={onConfigureExternal}
+                >
+                  接入本机 Claude / Codex
+                </Button>
+              ) : null}
+            </div>
+          </aside>
         )}
         {stopError && (
           <p role="alert" className="px-3 text-sm">
@@ -121,6 +145,20 @@ export const EvidenceAgentThread = ({
         {(aiConfigured || messages.length > 0) && (
           <Thread showComposer={false} components={components} />
         )}
+        {permissions?.length && resolvePermission ? (
+          <div
+            className="flex max-h-56 shrink-0 flex-col gap-2 overflow-y-auto p-2"
+            aria-label="待审批工具"
+          >
+            {permissions.map((request) => (
+              <AgentPermissionCard
+                key={request.requestId}
+                request={request}
+                resolve={resolvePermission}
+              />
+            ))}
+          </div>
+        ) : null}
       </div>
     </ExternalThreadProvider>
   );

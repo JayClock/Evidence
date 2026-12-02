@@ -44,6 +44,7 @@ const config = {
         const archive = path.join(resources, 'app.asar');
         for (const entry of [
           '.vite/build/main.js',
+          '.vite/build/headless.js',
           '.vite/build/preload.js',
           '.vite/renderer/main_window/index.html',
         ]) {
@@ -83,6 +84,11 @@ const config = {
       build: [
         {
           entry: 'src/main/main.ts',
+          config: 'vite.main.config.mjs',
+          target: 'main',
+        },
+        {
+          entry: 'src/main/headless.ts',
           config: 'vite.main.config.mjs',
           target: 'main',
         },

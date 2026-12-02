@@ -1,57 +1,63 @@
-import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
+import { mkdtemp, readFile, rm } from 'node:fs/promises';
 import { createServer } from 'node:http';
 import type { AddressInfo } from 'node:net';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
-import { getAgentDir, ModelRuntime } from '@earendil-works/pi-coding-agent';
+import { createCipheriv, createDecipheriv, randomBytes } from 'node:crypto';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { AI_HARNESS_CONFIG_ENV } from '@evidence-poc/evidence-agent';
 import { AiConfigService } from './aiConfigService';
 
-const model = { providerId: 'local-gateway', modelId: 'route/flash' };
-const other = { providerId: 'local-gateway', modelId: 'route/strong' };
-const key = 'test-gateway-key';
 const directories: string[] = [];
-
-const setup = async (baseUrl = 'http://127.0.0.1:9/v1') => {
-  const agentDir = await mkdtemp(path.join(tmpdir(), 'evidence-pi-config-'));
-  directories.push(agentDir);
-  vi.stubEnv('PI_CODING_AGENT_DIR', agentDir);
-  const file = (name: string) => path.join(agentDir, name);
-  const write = (name: string, data: unknown) =>
-    writeFile(file(name), JSON.stringify(data));
-  const read = (name: string) => readFile(file(name), 'utf8');
-  const settings = {
-    defaultProvider: model.providerId,
-    defaultModel: model.modelId,
-    defaultThinkingLevel: 'low',
-    modelThinkingLevels: { [`${model.providerId}/${model.modelId}`]: 'xhigh' },
-    theme: 'dark',
+const providerId = 'local-gateway';
+const modelId = 'route/flash';
+const builtin = { providerId, modelId };
+const key = 'fixture-gateway-secret';
+const setup = async (
+  options: Partial<ConstructorParameters<typeof AiConfigService>[0]> = {},
+) => {
+  const temp = await mkdtemp(path.join(tmpdir(), 'evidence-pi-config-'));
+  directories.push(temp);
+  vi.stubEnv('PI_CODING_AGENT_DIR', path.join(temp, 'global-pi'));
+  const agentDir = path.join(temp, 'pi-agent');
+  const cipherKey = randomBytes(32);
+  const cipher = {
+    encryptString(value: string) {
+      const iv = randomBytes(16);
+      const encrypt = createCipheriv('aes-256-ctr', cipherKey, iv);
+      return Buffer.concat([iv, encrypt.update(value), encrypt.final()]);
+    },
+    decryptString(value: Buffer) {
+      const decrypt = createDecipheriv(
+        'aes-256-ctr',
+        cipherKey,
+        value.subarray(0, 16),
+      );
+      return Buffer.concat([
+        decrypt.update(value.subarray(16)),
+        decrypt.final(),
+      ]).toString('utf8');
+    },
   };
-  await Promise.all([
-    write('settings.json', settings),
-    write('auth.json', { [model.providerId]: { type: 'api_key', key } }),
-    write('models.json', {
-      providers: {
-        [model.providerId]: {
-          api: 'openai-completions',
-          baseUrl,
-          models: [model, other].map(({ modelId }, index) => ({
-            id: modelId,
-            name: index ? 'Gateway Strong' : 'Gateway Flash',
-            reasoning: true,
-            thinkingLevelMap: { xhigh: 'high' },
-          })),
-        },
-      },
-    }),
-  ]);
+  const settings = {
+    agentDir,
+    cipher,
+    headlessEntry: '/test/headless.js',
+    ...options,
+  };
+  const endpoint = {
+    id: providerId,
+    name: 'Private Gateway',
+    api: 'openai-completions' as const,
+    baseURL: 'https://example.invalid/v1',
+    modelIds: [modelId],
+  };
   return {
     agentDir,
-    service: new AiConfigService({ agentDir: getAgentDir() }),
-    settings,
-    file,
-    write,
-    read,
+    endpoint,
+    service: new AiConfigService(settings),
+    reloadFromDisk: () => new AiConfigService(settings),
+    read: (file: string) => readFile(path.join(agentDir, file), 'utf8'),
   };
 };
 
@@ -65,118 +71,140 @@ afterEach(async () => {
   );
 });
 
-describe('desktop Pi configuration', () => {
-  it('resolves the selected model, credentials and thinking level from the Pi directory', async () => {
-    const { agentDir, service } = await setup();
-    const status = await service.getStatus();
-    expect(status).toMatchObject({
-      agentDir,
-      isConfigured: true,
-      activeProviderId: model.providerId,
-      activeModelId: model.modelId,
-      activeModelName: 'Gateway Flash',
-      thinkingLevel: 'xhigh',
+describe('managed Evidence AI configuration', () => {
+  it('configures a provider without global Pi, persists encrypted keys, keeps blanks and clears nulls', async () => {
+    const { agentDir, service, endpoint, reloadFromDisk, read } = await setup();
+    expect(await service.getStatus()).toMatchObject({
+      activeAgentId: 'builtin',
+      credentialsPersisted: true,
     });
-    expect(status.availableModels).toEqual(
+    await service.saveCustomEndpoint(endpoint);
+    await service.saveProviderKey({ providerId, apiKey: key });
+    await service.selectModel({ ...builtin, thinkingLevel: 'off' });
+    await service.saveProviderKey({ providerId, apiKey: '' });
+    const status = await reloadFromDisk().getStatus();
+    expect(status).toMatchObject({
+      isConfigured: true,
+      builtinConfigured: true,
+      activeProviderId: providerId,
+      activeModelId: modelId,
+      providerCredentials: expect.arrayContaining([
+        expect.objectContaining({
+          providerId,
+          hasStoredKey: true,
+          hasEnvKey: false,
+          maskedKey: '••••cret',
+        }),
+      ]),
+    });
+    expect(JSON.stringify(status)).not.toContain(key);
+    for (const file of ['settings.json', 'models.json', 'credentials.json'])
+      expect(await read(file)).not.toContain(key);
+    await expect(read('auth.json')).rejects.toMatchObject({ code: 'ENOENT' });
+    await expect(service.getModelOptions()).resolves.toMatchObject({
+      agentDir,
+      model: { provider: providerId, id: modelId },
+    });
+    const { launch } = await service.resolveLaunchSpec(
+      path.join(agentDir, 'transcripts'),
+    );
+    expect(launch.args).toEqual(['/test/headless.js', '--acp-builtin']);
+    expect(JSON.parse(launch.env![AI_HARNESS_CONFIG_ENV]!)).toMatchObject({
+      apiKey: key,
+      providerId,
+      modelId,
+    });
+    await service.saveProviderKey({ providerId, apiKey: null });
+    expect(
+      (await service.getStatus()).providerCredentials.find(
+        (status) => status.providerId === providerId,
+      ),
+    ).toMatchObject({ hasStoredKey: false });
+    await service.deleteCustomEndpoint(endpoint.id);
+    expect((await service.getStatus()).customEndpoints).toEqual([]);
+  });
+
+  it('supports environment credentials and keeps application credentials out of the external launch', async () => {
+    vi.stubEnv('OPENAI_API_KEY', 'fixture-only-openai');
+    vi.stubEnv('GOOGLE_GENERATIVE_AI_API_KEY', 'fixture-google-key');
+    vi.stubEnv('GEMINI_API_KEY', undefined);
+    const { service, read, agentDir } = await setup();
+    const status = await service.getStatus();
+    expect(status.providerCredentials).toEqual(
       expect.arrayContaining([
         expect.objectContaining({
-          provider: other.providerId,
-          id: other.modelId,
+          providerId: 'openai',
+          hasEnvKey: true,
+          envVarName: 'OPENAI_API_KEY',
+        }),
+        expect.objectContaining({
+          providerId: 'google',
+          hasEnvKey: true,
+          envVarName: 'GOOGLE_GENERATIVE_AI_API_KEY',
         }),
       ]),
     );
-    expect(JSON.stringify(status)).not.toContain(key);
-    expect(await service.getModelOptions()).toMatchObject({
-      agentDir,
-      model: { provider: model.providerId, id: model.modelId },
-      thinkingLevel: 'xhigh',
+    const google = status.availableModels.find(
+      ({ provider }) => provider === 'google',
+    )!;
+    await service.selectModel({ providerId: 'google', modelId: google.id });
+    await expect(service.getModelOptions()).resolves.toMatchObject({
+      model: { provider: 'google' },
     });
-  });
-
-  it('uses a configured provider key directly from models.json', async () => {
-    const f = await setup();
-    const models = JSON.parse(await f.read('models.json'));
-    models.providers[model.providerId].apiKey = key;
-    await f.write('models.json', models);
-    await f.write('auth.json', {});
-    expect(await f.service.getStatus()).toMatchObject({
-      isConfigured: true,
-      activeModelId: model.modelId,
-    });
-  });
-
-  it('uses an available model when the saved selection is missing and reports the fallback', async () => {
-    const f = await setup();
-    await f.write('settings.json', { ...f.settings, defaultModel: 'unknown' });
-    const status = await f.service.getStatus();
-    expect(status).toMatchObject({
-      isConfigured: true,
-      notice: expect.any(String),
-    });
-    expect(status.activeModelId).not.toBe('unknown');
-    expect((await f.service.getModelOptions()).model?.id).toBe(
-      status.activeModelId,
-    );
-  });
-
-  it('saves model and thinking in Pi settings without touching credentials or model definitions', async () => {
-    const f = await setup();
-    const originals = await Promise.all([
-      f.read('auth.json'),
-      f.read('models.json'),
-    ]);
-    await expect(
-      f.service.selectModel({ ...model, modelId: 'unknown' }),
-    ).rejects.toThrow('不可用');
-    await expect(
-      f.service.selectModel({ ...model, thinkingLevel: 'max' }),
-    ).rejects.toThrow('不支持');
-    await f.service.selectModel({ ...other, thinkingLevel: 'high' });
-    expect(JSON.parse(await f.read('settings.json'))).toMatchObject({
-      ...f.settings,
-      defaultModel: other.modelId,
-      defaultThinkingLevel: 'high',
-      modelThinkingLevels: {
-        ...f.settings.modelThinkingLevels,
-        [`${other.providerId}/${other.modelId}`]: 'high',
+    const draft = {
+      agentId: 'custom',
+      profile: {
+        name: 'Fixture',
+        command: process.execPath,
+        args: ['-v'],
+        env: { EXTERNAL_TOKEN: 'custom-secret' },
+        supportsMcpPassthrough: true,
       },
+    };
+    await service.selectAgent(draft);
+    const spec = await service.resolveLaunchSpec(agentDir);
+    expect(spec.launch.env?.EXTERNAL_TOKEN).toBe('custom-secret');
+    expect(spec.launch.env?.OPENAI_API_KEY).toBeUndefined();
+    expect(spec.launch.env?.[AI_HARNESS_CONFIG_ENV]).toBeUndefined();
+    expect(await read('agents.json')).not.toContain('custom-secret');
+    const external = await service.getStatus();
+    expect(external).toMatchObject({
+      activeAgentId: 'custom',
+      isConfigured: true,
+      builtinConfigured: true,
     });
-    expect(
-      await Promise.all([f.read('auth.json'), f.read('models.json')]),
-    ).toEqual(originals);
-    expect(await f.service.getStatus()).toMatchObject({
-      activeModelId: other.modelId,
-      thinkingLevel: 'high',
+    expect(JSON.stringify(external)).not.toContain('custom-secret');
+  });
+
+  it('offers a memory-only path when the system cipher is unavailable', async () => {
+    const { service, endpoint, read } = await setup({ cipher: undefined });
+    await service.saveCustomEndpoint(endpoint);
+    await service.saveProviderKey({ providerId, apiKey: key });
+    await service.selectModel(builtin);
+    expect(await service.getStatus()).toMatchObject({
+      credentialsPersisted: false,
+      builtinConfigured: true,
+    });
+    await expect(read('credentials.json')).rejects.toMatchObject({
+      code: 'ENOENT',
     });
   });
 
-  it('does not overwrite invalid settings or expose their contents', async () => {
-    const f = await setup();
-    const createRuntime = vi.spyOn(ModelRuntime, 'create');
-    const invalid = `{"apiKey":"${key}"`;
-    await writeFile(f.file('settings.json'), invalid);
-    const status = await f.service.getStatus();
-    expect(status).toMatchObject({
-      isConfigured: false,
-      error: expect.any(String),
-    });
-    expect(JSON.stringify(status)).not.toContain(key);
-    await expect(f.service.selectModel(model)).rejects.toThrow(
-      '无法读取 Pi 设置',
-    );
-    expect(await f.read('settings.json')).toBe(invalid);
-    expect(createRuntime).not.toHaveBeenCalled();
-  });
-
-  it('tests a native gateway through Pi without changing the current selection', async () => {
+  it('tests an unsaved endpoint and key and translates authentication, model and timeout errors', async () => {
     const received = vi.fn();
+    let code = 200;
     const server = createServer(async (req, res) => {
       let body = '';
       for await (const chunk of req) body += chunk.toString();
       received(req.headers.authorization, JSON.parse(body));
+      if (code === 0) return;
+      if (code !== 200) {
+        res.writeHead(code).end('fixture error');
+        return;
+      }
       res.writeHead(200, { 'Content-Type': 'text/event-stream' });
       const event = (delta: object, finish_reason: string | null) =>
-        `data: ${JSON.stringify({ id: 'test', object: 'chat.completion.chunk', created: 0, model: other.modelId, choices: [{ index: 0, delta, finish_reason }] })}\n\n`;
+        `data: ${JSON.stringify({ id: 'test', model: modelId, choices: [{ index: 0, delta, finish_reason }] })}\n\n`;
       res.end(
         event({ role: 'assistant', content: 'OK' }, null) +
           event({}, 'stop') +
@@ -188,70 +216,33 @@ describe('desktop Pi configuration', () => {
     );
     try {
       const { port } = server.address() as AddressInfo;
-      const { service, read } = await setup(`http://127.0.0.1:${port}/v1`);
-      const originals = await Promise.all([
-        read('auth.json'),
-        read('settings.json'),
-        read('models.json'),
-      ]);
-      expect(await service.testConnection(other)).toMatchObject({
+      const { service, endpoint, read } = await setup({
+        connectionTimeoutMs: 1500,
+      });
+      const draft = {
+        ...builtin,
+        apiKey: key,
+        endpoint: { ...endpoint, baseURL: `http://127.0.0.1:${port}/v1` },
+      };
+      expect(await service.testConnection(draft)).toMatchObject({
         success: true,
       });
-      expect(received).toHaveBeenCalledExactlyOnceWith(
+      expect(received).toHaveBeenCalledWith(
         `Bearer ${key}`,
-        expect.objectContaining({ model: other.modelId }),
+        expect.objectContaining({ model: modelId }),
       );
-      expect(
-        await Promise.all([
-          read('auth.json'),
-          read('settings.json'),
-          read('models.json'),
-        ]),
-      ).toEqual(originals);
+      await expect(read('models.json')).rejects.toMatchObject({
+        code: 'ENOENT',
+      });
+      code = 401;
+      expect((await service.testConnection(draft)).error).toContain('认证失败');
+      code = 404;
+      expect((await service.testConnection(draft)).error).toContain('模型 ID');
+      code = 0;
+      expect((await service.testConnection(draft)).error).toContain('连接超时');
     } finally {
       server.closeAllConnections();
       await new Promise<void>((resolve) => server.close(() => resolve()));
     }
-  });
-
-  it('reloads the SDK model definitions, credentials and default from disk', async () => {
-    const f = await setup();
-    expect((await f.service.getModelOptions()).model?.id).toBe(model.modelId);
-    const models = JSON.parse(await f.read('models.json'));
-    const provider = models.providers[model.providerId];
-    provider.baseUrl = 'http://127.0.0.1:17/v1';
-    provider.models[1].name = 'Updated Gateway';
-    await Promise.all([
-      f.write('models.json', models),
-      f.write('settings.json', { ...f.settings, defaultModel: other.modelId }),
-      f.write('auth.json', {
-        [other.providerId]: { type: 'api_key', key: 'updated-key' },
-      }),
-    ]);
-    expect((await f.service.getStatus()).activeModelId).toBe(model.modelId);
-    await f.service.reload();
-    const options = await f.service.getModelOptions();
-    expect(options.model).toMatchObject({
-      id: other.modelId,
-      name: 'Updated Gateway',
-      baseUrl: provider.baseUrl,
-    });
-    expect(
-      (await options.modelRuntime?.getAuth(other.providerId))?.auth.apiKey,
-    ).toBe('updated-key');
-  });
-
-  it('aborts a stalled connection test', async () => {
-    const { agentDir } = await setup();
-    const service = new AiConfigService({ agentDir, connectionTimeoutMs: 5 });
-    const { modelRuntime } = await service.getModelOptions();
-    const runtime = modelRuntime as ModelRuntime;
-    const complete = vi
-      .spyOn(runtime, 'completeSimple')
-      .mockImplementation(() => new Promise(() => undefined));
-    expect(await service.testConnection(model)).toMatchObject({
-      success: false,
-    });
-    expect(complete.mock.calls[0]?.[2]?.signal?.aborted).toBe(true);
-  });
+  }, 10_000);
 });

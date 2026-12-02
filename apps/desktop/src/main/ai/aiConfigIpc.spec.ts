@@ -1,18 +1,15 @@
-import { mkdtemp, rm, writeFile } from 'node:fs/promises';
-import { tmpdir } from 'node:os';
-import path from 'node:path';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
   EVIDENCE_AI_CONFIG_IPC_CHANNELS as AI,
   type AiConfigStatus,
 } from '@evidence-poc/desktop-contracts/aiConfig';
+import { aiConfigStatus } from '@evidence-poc/desktop-testing/desktopApi';
 import type { AiConfigService } from './aiConfigService';
 import { registerAiConfigIpc } from './aiConfigIpc';
 
 const electron = vi.hoisted(() => ({
   handlers: new Map<string, (...args: unknown[]) => Promise<unknown>>(),
   send: vi.fn(),
-  openPath: vi.fn(async () => ''),
 }));
 vi.mock('electron', () => ({
   ipcMain: {
@@ -22,7 +19,6 @@ vi.mock('electron', () => ({
     ) => electron.handlers.set(channel, handler),
     removeHandler: (channel: string) => electron.handlers.delete(channel),
   },
-  shell: { openPath: electron.openPath },
   BrowserWindow: {
     getAllWindows: () => [
       { isDestroyed: () => false, webContents: { send: electron.send } },
@@ -34,15 +30,7 @@ afterEach(() => {
   electron.handlers.clear();
   vi.clearAllMocks();
 });
-const status: AiConfigStatus = {
-  agentDir: '/test/pi',
-  isConfigured: true,
-  activeProviderId: 'local-gateway',
-  activeModelId: 'route/flash',
-  activeModelName: 'Gateway Flash',
-  thinkingLevel: 'off',
-  availableModels: [],
-};
+const status: AiConfigStatus = aiConfigStatus();
 
 describe('AI configuration IPC', () => {
   it('publishes public status to live windows after resetting sessions', async () => {
@@ -86,25 +74,22 @@ describe('AI configuration IPC', () => {
     expect(electron.send).toHaveBeenCalledExactlyOnceWith(AI.changed, status);
   });
 
-  it('opens only the SDK configuration directory and refuses files', async () => {
-    const agentDir = await mkdtemp(path.join(tmpdir(), 'pi-config-ipc-'));
-    try {
-      const ipc = registerAiConfigIpc({ agentDir } as AiConfigService, vi.fn());
-      await expect(
-        electron.handlers.get(AI.openConfigDirectory)?.({}, '/other'),
-      ).resolves.toBeUndefined();
-      expect(electron.openPath).toHaveBeenCalledExactlyOnceWith(agentDir);
-      ipc.dispose();
-      const file = path.join(agentDir, 'settings.json');
-      await writeFile(file, '{}');
-      registerAiConfigIpc({ agentDir: file } as AiConfigService, vi.fn());
-      await expect(
-        electron.handlers.get(AI.openConfigDirectory)?.({}),
-      ).rejects.toThrow('无法打开 Pi 配置目录');
-      expect(electron.openPath).toHaveBeenCalledOnce();
-    } finally {
-      await rm(agentDir, { recursive: true, force: true });
-    }
+  it('publishes credential status and does not put form secrets on events', async () => {
+    const saveProviderKey = vi.fn(async () => undefined);
+    const service = {
+      saveProviderKey,
+      getStatus: async () => status,
+    } as unknown as AiConfigService;
+    registerAiConfigIpc(
+      service,
+      vi.fn(async () => undefined),
+    );
+    const request = { providerId: 'openai', apiKey: 'draft-key' };
+    await expect(
+      electron.handlers.get(AI.saveProviderKey)?.({}, request),
+    ).resolves.toEqual(status);
+    expect(saveProviderKey).toHaveBeenCalledWith(request);
+    expect(electron.send).toHaveBeenCalledWith(AI.changed, status);
   });
 
   it('does not forward raw SDK errors or reset sessions when selection fails', async () => {

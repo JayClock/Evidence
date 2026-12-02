@@ -446,11 +446,7 @@ export function CanvasIntentBar({
                     type="button"
                     size="xs"
                     variant="outline"
-                    disabled={
-                      composer.blocked ||
-                      composer.busy ||
-                      composer.aiConfigured === false
-                    }
+                    disabled={composer.blocked || composer.busy}
                     onClick={() => void onDispatchIntent?.({ focus, prompt })}
                   >
                     {label}

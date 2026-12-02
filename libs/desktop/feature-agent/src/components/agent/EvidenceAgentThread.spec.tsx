@@ -68,7 +68,7 @@ describe('EvidenceAgentThread', () => {
       />,
     );
     expect(screen.getByRole('alert')).toHaveTextContent('暂时无法停止请求');
-    fireEvent.click(screen.getByRole('button', { name: '配置 Pi 模型' }));
+    fireEvent.click(screen.getByRole('button', { name: '配置内置 API Key' }));
     expect(onConfigureAi).toHaveBeenCalledOnce();
     expect(screen.queryByRole('textbox')).toBeNull();
   });

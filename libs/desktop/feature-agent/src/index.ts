@@ -1,4 +1,4 @@
 export { EvidenceAgentThread } from './components/agent/EvidenceAgentThread';
 export { InlinePatchCard } from './components/agent/InlinePatchCard';
-export { usePiConversation } from './state/usePiConversation';
+export { useAgentConversation } from './state/useAgentConversation';
 export * from './state/usePatchReview';

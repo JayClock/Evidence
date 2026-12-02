@@ -5,7 +5,7 @@ import type {
   AgentTurnFocus,
 } from '@evidence-poc/desktop-contracts/agentIpc';
 import { installDesktopApi } from '@evidence-poc/desktop-testing/desktopApi';
-import { usePiConversation } from './usePiConversation';
+import { useAgentConversation } from './useAgentConversation';
 
 const root = '/models/procurement';
 const holdPrompt = () => {
@@ -16,12 +16,12 @@ const holdPrompt = () => {
   return { promise, resolve };
 };
 
-describe('usePiConversation', () => {
+describe('useAgentConversation', () => {
   it('keeps the focus of each turn and shows the original text of a sketch', async () => {
     const api = installDesktopApi();
     const execute = vi.fn(async () => ({ success: true as const }));
     const { result } = renderHook(() =>
-      usePiConversation(api.agent, root, execute),
+      useAgentConversation(api.agent, root, execute),
     );
     const canvas: AgentTurnFocus = { kind: 'canvas' };
     const relationship: AgentTurnFocus = {
@@ -59,7 +59,7 @@ describe('usePiConversation', () => {
     const { promise, resolve } = holdPrompt();
     const execute = vi.fn(() => promise);
     const { result } = renderHook(() =>
-      usePiConversation(api.agent, root, execute),
+      useAgentConversation(api.agent, root, execute),
     );
     let pending!: Promise<AgentPromptResult>;
     act(() => {
@@ -103,7 +103,7 @@ describe('usePiConversation', () => {
     const { promise, resolve } = holdPrompt();
     const execute = () => promise;
     const { result, rerender } = renderHook(
-      ({ path }) => usePiConversation(api.agent, path, execute),
+      ({ path }) => useAgentConversation(api.agent, path, execute),
       { initialProps: { path: root } },
     );
     act(() => {

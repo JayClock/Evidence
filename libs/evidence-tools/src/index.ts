@@ -54,9 +54,19 @@ const MODEL_READ_ANNOTATIONS = {
 } as const;
 
 /** The host owns authorization, static guards, atomic application and undo. */
+export interface ModelToolInvocation {
+  name: string;
+  input: unknown;
+}
+
 export interface ModelToolPorts {
   loadDocument: () => Promise<DomainModelDocument>;
   applyModelPatch: (request: ModelPatchRequest) => Promise<ModelPatchResult>;
+  applyToolPatch?: (
+    request: ModelPatchRequest,
+    tool: ModelToolInvocation,
+  ) => Promise<ModelPatchResult>;
+  prepareOperator?: (command: OperatorCommand) => Promise<OperatorCommand>;
 }
 export interface ModelToolResult {
   text: string;
@@ -93,6 +103,10 @@ export const createModelTools = (
   ports: ModelToolPorts,
   source: ExternalOperatorSource,
 ): readonly ModelTool[] => {
+  const applyPatch = (request: ModelPatchRequest, input: unknown) =>
+    ports.applyToolPatch
+      ? ports.applyToolPatch(request, { name: request.operator, input })
+      : ports.applyModelPatch(request);
   const operatorTools = operatorDefinitions.map((def) =>
     define({
       name: def.name,
@@ -104,21 +118,27 @@ export const createModelTools = (
           const document = await ports.loadDocument();
           // The tool validated this payload against the definition for its name.
           const command = { operator: def.name, input } as OperatorCommand;
-          const executed = executeOperator(document, command, { source });
+          const prepared = ports.prepareOperator
+            ? await ports.prepareOperator(command)
+            : command;
+          const executed = executeOperator(document, prepared, { source });
           if (!executed.patches.length) {
             return {
               text: '模型已经包含这些内容。',
               value: { createdIds: [] },
             };
           }
-          const result = await ports.applyModelPatch({
-            operator: executed.operator,
-            rationale: executed.rationale,
-            patches: [
-              { op: 'test', path: '', value: document },
-              ...executed.patches,
-            ],
-          });
+          const result = await applyPatch(
+            {
+              operator: executed.operator,
+              rationale: executed.rationale,
+              patches: [
+                { op: 'test', path: '', value: document },
+                ...executed.patches,
+              ],
+            },
+            input,
+          );
           return result.success
             ? {
                 text: ['已写入模型。', ...result.createdIds].join(' '),
@@ -176,10 +196,13 @@ export const createModelTools = (
         '把 RFC 6902 JSON Patch 提交给桌面端内存模型，path/from 使用 JSON Pointer（如 /entities/0/label）；支持 add/remove/replace/move/copy/test，整批原子应用且用户可按 Cmd+Z 撤销。不要直接改 .evidence/model 文件。',
       parameters: ModelPatchRequestSchema,
       run: async (input) => {
-        const result = await ports.applyModelPatch({
-          operator: RAW_PATCH_OPERATOR,
-          ...input,
-        });
+        const result = await applyPatch(
+          {
+            operator: RAW_PATCH_OPERATOR,
+            ...input,
+          },
+          input,
+        );
         return result.success
           ? {
               value: result,

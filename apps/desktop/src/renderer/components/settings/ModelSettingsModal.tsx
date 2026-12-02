@@ -1,314 +1,141 @@
-import { useId, useState, type SubmitEvent } from 'react';
+import { useState } from 'react';
 import {
-  cn,
-  SelectField,
-  SelectItem,
-  Label,
   Button,
-  Command,
-  CommandEmpty,
-  CommandGroup,
-  CommandInput,
-  CommandItem,
-  CommandList,
+  Tabs,
+  TabsContent,
+  TabsList,
+  TabsTrigger,
   WorkbenchDialog,
 } from '@evidence-poc/desktop-ui-kit';
-import type {
-  AiConfigStatus,
-  AiModelDescriptor,
-  AiThinkingLevel,
-  EvidenceAiConfigApi,
+import {
+  BUILTIN_AGENT_ID,
+  type AiConfigStatus,
+  type AiSettingsTab,
+  type EvidenceAiConfigApi,
 } from '@evidence-poc/desktop-contracts/aiConfig';
-
-const modelKey = ({ provider, id }: AiModelDescriptor) =>
-  JSON.stringify([provider, id]);
-
-const levelLabels: Record<AiThinkingLevel, string> = {
-  off: '关闭',
-  minimal: '极低',
-  low: '低',
-  medium: '中',
-  high: '高',
-  xhigh: '很高',
-  max: '最高',
-};
+import { BuiltinModelSettings } from './BuiltinModelSettings';
+import { ExternalAcpSettings } from './ExternalAcpSettings';
 
 export const ModelSettingsModal = ({
   api,
   status,
   onStatus,
   onClose,
+  initialTab = 'builtin',
 }: {
   api: EvidenceAiConfigApi;
   status: AiConfigStatus | null;
   onStatus: (status: AiConfigStatus) => void;
   onClose: () => void;
+  initialTab?: AiSettingsTab;
 }) => {
-  const levelId = useId();
-  const [key, setKey] = useState('');
-  const [query, setQuery] = useState('');
-  const [level, setLevel] = useState('');
-  const [pending, setPending] = useState<
-    'select' | 'test' | 'reload' | 'open' | null
-  >(null);
+  const [tab, setTab] = useState(initialTab);
+  const [pending, setPending] = useState<string | null>(null);
   const [message, setMessage] = useState('');
-  const models = status?.availableModels ?? [];
-  const active = models.find(
-    ({ provider, id }) =>
-      provider === status?.activeProviderId && id === status.activeModelId,
-  );
-  const selected = models.find((entry) => modelKey(entry) === key) ?? active;
-  const effectiveLevel =
-    selected === active ? status?.thinkingLevel : undefined;
-  const request = selected && {
-    providerId: selected.provider,
-    modelId: selected.id,
-  };
-  const groups = new Map<string, AiModelDescriptor[]>();
-  for (const entry of models) {
-    const group = groups.get(entry.provider);
-    if (group) group.push(entry);
-    else groups.set(entry.provider, [entry]);
-  }
-  const busy = pending !== null;
-
-  const selectModel = async (event: SubmitEvent<HTMLFormElement>) => {
-    event.preventDefault();
-    if (!request || busy) return;
-    const thinkingLevel = selected?.thinkingLevels.find(
-      (option) => option === level,
-    );
-    setPending('select');
-    setMessage('');
-    try {
-      onStatus(
-        await api.selectModel({
-          ...request,
-          ...(thinkingLevel && { thinkingLevel }),
-        }),
-      );
-      onClose();
-    } catch {
-      setMessage('无法保存模型选择，请检查 Pi 模型和配置目录权限。');
-    } finally {
-      setPending(null);
-    }
-  };
-
-  const testConnection = async () => {
-    if (!request || busy) return;
-    setPending('test');
-    setMessage('');
-    try {
-      const result = await api.testConnection(request);
-      setMessage(
-        result.success
-          ? `连接成功 · ${result.latencyMs ?? 0} ms`
-          : (result.error ?? '连接失败。'),
-      );
-    } catch {
-      setMessage('连接失败，请检查 Pi 模型配置与网络。');
-    } finally {
-      setPending(null);
-    }
-  };
-
-  const accessPi = async (action: 'reload' | 'open') => {
-    if (busy) return;
+  const active = status?.agents.find(({ id }) => id === status.activeAgentId);
+  const engine =
+    active?.id === BUILTIN_AGENT_ID
+      ? `内置 Pi${status?.activeModelName ? ` · ${status.activeModelName}` : ''}`
+      : active
+        ? `外部 ACP · ${active.name}`
+        : '正在读取配置';
+  const run = async (action: string, operation: () => Promise<string>) => {
+    if (pending) return;
     setPending(action);
     setMessage('');
     try {
-      if (action === 'open') await api.openConfigDirectory();
-      else {
-        const next = await api.reload();
-        onStatus(next);
-        setKey('');
-        setQuery('');
-        setLevel('');
-        if (!next.error) setMessage('已重新读取 Pi 配置。');
-      }
-    } catch {
-      setMessage(
-        action === 'open'
-          ? '无法打开 Pi 配置目录。请确认目录存在。'
-          : '无法重新读取 Pi 配置。',
-      );
+      setMessage(await operation());
+    } catch (error) {
+      setMessage(error instanceof Error ? error.message : '无法更新 AI 配置。');
     } finally {
       setPending(null);
     }
   };
-
+  const props = { api, status, onStatus, pending, run };
   return (
     <WorkbenchDialog
-      size="md"
+      size="lg"
       title="大模型配置 (AI Model Settings)"
-      description="从本地 Pi 模型目录选择并测试连接（⌘,）"
-      busy={busy}
+      description="配置内置模型或接入本机 ACP Agent（⌘/Ctrl+,）"
+      busy={pending !== null}
       onClose={onClose}
     >
-      <form onSubmit={selectModel} className="flex min-h-0 flex-col gap-4">
-        <div className="flex min-h-0 flex-col gap-4 overflow-y-auto">
-          {!status && <p role="status">正在读取 Pi 配置…</p>}
-          {status && (models.length === 0 || status.error) && (
-            <section
-              aria-label="Pi 配置状态"
-              className="flex flex-col items-start gap-2 rounded-lg border border-warning-border bg-warning-subtle p-3"
-            >
-              {status.error ? (
-                <p role="alert">{status.error}</p>
-              ) : (
-                <p>
-                  没有可用模型。请在 Pi 中登录提供商，或在配置目录的 models.json
-                  中定义自定义端点。
-                </p>
-              )}
-              <p className="break-all text-xs text-muted-foreground">
-                Pi 配置目录：{status.agentDir}
-              </p>
-              <Button
-                type="button"
-                variant="outline"
-                size="sm"
-                disabled={busy}
-                onClick={() => void accessPi('open')}
-              >
-                打开 Pi 配置目录
-              </Button>
-            </section>
-          )}
-          {status?.notice && <p role="status">{status.notice}</p>}
-          {models.length > 0 && (
-            <>
-              <div role="search" aria-label="模型选择">
-                <Command
-                  label="搜索可用模型"
-                  className="rounded-md border border-border"
-                >
-                  <CommandInput
-                    name="modelSearch"
-                    aria-label="搜索可用模型"
-                    data-dialog-autofocus=""
-                    placeholder="搜索模型名称、ID 或提供商…"
-                    autoCorrect="off"
-                    autoCapitalize="none"
-                    spellCheck={false}
-                    disabled={busy}
-                    value={query}
-                    onValueChange={setQuery}
-                  />
-                  <CommandList label="Pi 可用模型" className="max-h-44">
-                    <CommandEmpty>没有匹配的模型</CommandEmpty>
-                    {[...groups].map(([provider, entries]) => (
-                      <CommandGroup key={provider} heading={provider}>
-                        {entries.map((entry) => {
-                          const value = modelKey(entry);
-                          const chosen = entry === selected;
-                          return (
-                            <CommandItem
-                              key={value}
-                              value={value}
-                              keywords={[entry.name, entry.id, provider]}
-                              aria-current={
-                                entry === active ? 'true' : undefined
-                              }
-                              className={cn(chosen && 'bg-accent')}
-                              disabled={busy}
-                              onSelect={() => {
-                                setKey(value);
-                                setLevel('');
-                                setMessage('');
-                              }}
-                            >
-                              <span
-                                aria-hidden="true"
-                                className="w-3 shrink-0 text-primary"
-                              >
-                                {chosen ? '✓' : ''}
-                              </span>
-                              <span className="truncate">{entry.name}</span>
-                              {entry.name !== entry.id && (
-                                <span className="truncate text-muted-foreground">
-                                  {entry.id}
-                                </span>
-                              )}
-                              {entry === active && (
-                                <span className="ms-auto shrink-0 text-primary">
-                                  当前使用
-                                </span>
-                              )}
-                              {chosen && entry !== active && (
-                                <span className="sr-only">待应用</span>
-                              )}
-                            </CommandItem>
-                          );
-                        })}
-                      </CommandGroup>
-                    ))}
-                  </CommandList>
-                </Command>
-              </div>
-              {selected && selected.thinkingLevels.length > 1 && (
-                <div className="flex items-center justify-between gap-3">
-                  <Label htmlFor={levelId}>思考深度 (Thinking Level)</Label>
-                  <SelectField
-                    id={levelId}
-                    name="thinkingLevel"
-                    className="w-40"
-                    disabled={busy}
-                    value={level || effectiveLevel || 'pi'}
-                    onValueChange={setLevel}
-                  >
-                    <SelectItem value="pi">沿用 Pi 设置</SelectItem>
-                    {selected.thinkingLevels.map((option) => (
-                      <SelectItem key={option} value={option}>
-                        {levelLabels[option]} ({option})
-                      </SelectItem>
-                    ))}
-                  </SelectField>
-                </div>
-              )}
-            </>
-          )}
-          {message && (
-            <p role="status" className="text-sm">
-              {message}
+      <div className="rounded-md border border-border bg-muted px-3 py-2 text-sm">
+        <span className="text-muted-foreground">当前对话引擎：</span>
+        <strong>{engine}</strong>
+      </div>
+      <Tabs
+        value={tab}
+        onValueChange={(value) => {
+          setTab(value as AiSettingsTab);
+          setMessage('');
+        }}
+        className="flex min-h-0 flex-col gap-3"
+      >
+        <TabsList variant="underline" aria-label="AI 引擎设置">
+          <TabsTrigger disabled={pending !== null} value="builtin">
+            内置 Pi
+          </TabsTrigger>
+          <TabsTrigger disabled={pending !== null} value="external">
+            外部 Agent · ACP
+          </TabsTrigger>
+        </TabsList>
+        <TabsContent
+          forceMount
+          hidden={tab !== 'builtin'}
+          className="min-h-0 overflow-y-auto"
+          value="builtin"
+        >
+          <BuiltinModelSettings {...props} />
+        </TabsContent>
+        <TabsContent
+          forceMount
+          hidden={tab !== 'external'}
+          className="min-h-0 overflow-y-auto"
+          value="external"
+        >
+          <ExternalAcpSettings {...props} />
+        </TabsContent>
+      </Tabs>
+      <div className="flex shrink-0 items-center justify-between gap-3 border-t border-border pt-3">
+        <div className="min-w-0 text-sm">
+          {status?.error ? (
+            <p role="alert" className="text-destructive">
+              {status.error}
             </p>
-          )}
+          ) : null}
+          <p role="status">{message || (pending ? '正在处理…' : '')}</p>
         </div>
-        <footer className="flex shrink-0 flex-wrap justify-between gap-2 border-t border-border pt-3">
-          <div className="flex gap-2">
-            <Button
-              type="button"
-              variant="outline"
-              disabled={busy || !request}
-              onClick={() => void testConnection()}
-            >
-              {pending === 'test' ? '正在测试…' : '测试连接'}
-            </Button>
-            <Button
-              type="button"
-              variant="outline"
-              disabled={busy}
-              onClick={() => void accessPi('reload')}
-            >
-              {pending === 'reload' ? '正在读取…' : '重新读取'}
-            </Button>
-          </div>
-          <div className="ms-auto flex gap-2">
-            <Button
-              type="button"
-              variant="outline"
-              disabled={busy}
-              onClick={onClose}
-            >
-              取消
-            </Button>
-            <Button type="submit" variant="default" disabled={busy || !request}>
-              {pending === 'select' ? '正在保存…' : '保存并应用'}
-            </Button>
-          </div>
-        </footer>
-      </form>
+        <ButtonReload
+          busy={pending !== null}
+          onReload={() =>
+            void run('reload', async () => {
+              onStatus(await api.reload());
+              return '已刷新配置和命令检测。';
+            })
+          }
+        />
+      </div>
     </WorkbenchDialog>
   );
 };
+
+const ButtonReload = ({
+  busy,
+  onReload,
+}: {
+  busy: boolean;
+  onReload: () => void;
+}) => (
+  <Button type="button" variant="outline" disabled={busy} onClick={onReload}>
+    刷新配置
+  </Button>
+);
+
+export interface AiSettingsTabProps {
+  api: EvidenceAiConfigApi;
+  status: AiConfigStatus | null;
+  onStatus: (status: AiConfigStatus) => void;
+  pending: string | null;
+  run: (action: string, operation: () => Promise<string>) => Promise<void>;
+}

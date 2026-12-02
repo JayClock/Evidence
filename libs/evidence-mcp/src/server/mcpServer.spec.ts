@@ -7,6 +7,7 @@ import { createEvidenceMcpServer } from './mcpServer.js';
 import { TOOL_NAMES } from './toolset.js';
 
 const client = (): EvidenceMcpAppClient => ({
+  readModelDiagnostics: vi.fn(async () => ({ value: null })),
   getAppState: vi.fn(async () => ({
     isRunning: true,
     activeProject: {

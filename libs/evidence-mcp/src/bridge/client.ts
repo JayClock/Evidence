@@ -154,7 +154,7 @@ const requestBridge = ({
 export const createEvidenceMcpBridgeClient = ({
   endpoint,
   sessionToken,
-  timeoutMs = DEFAULT_TIMEOUT_MS,
+  timeoutMs = sessionToken ? 90_000 : DEFAULT_TIMEOUT_MS,
   createId = randomUUID,
 }: {
   endpoint: string;
@@ -205,7 +205,9 @@ export const createEvidenceMcpBridgeClient = ({
           ? {}
           : { targetNodeId: input.targetNodeId }),
       }),
-    applyModelPatch: (patch) => call({ method: 'apply_model_patch', patch }),
+    applyModelPatch: (patch, tool) =>
+      call({ method: 'apply_model_patch', patch, tool }),
+    readModelDiagnostics: (request) => call(request),
     runStageGate: (input) => call({ method: 'run_stage_gate', ...input }),
     getDeliveryTopology: () => call({ method: 'get_delivery_topology' }),
     exportOpenApiContract: () => call({ method: 'export_openapi_contract' }),

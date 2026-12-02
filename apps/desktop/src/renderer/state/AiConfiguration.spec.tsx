@@ -1,17 +1,20 @@
 import { act, fireEvent, render, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
-import { installDesktopApi } from '@evidence-poc/desktop-testing/desktopApi';
+import {
+  aiConfigStatus,
+  installDesktopApi,
+} from '@evidence-poc/desktop-testing/desktopApi';
 import type { AiConfigStatus } from '@evidence-poc/desktop-contracts/aiConfig';
 import { AiConfigurationProvider, useAiConfiguration } from './AiConfiguration';
-const empty: AiConfigStatus = {
+const empty = aiConfigStatus({
   isConfigured: false,
+  builtinConfigured: false,
   activeProviderId: null,
   activeModelId: null,
   activeModelName: null,
-  agentDir: '/test/pi',
   thinkingLevel: 'off',
   availableModels: [],
-};
+});
 const Harness = () => {
   const ai = useAiConfiguration();
   return (

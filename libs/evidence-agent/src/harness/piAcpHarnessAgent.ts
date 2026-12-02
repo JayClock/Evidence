@@ -192,7 +192,11 @@ export const createPiAcpHarnessAgent = ({
       }
       return { sessionId };
     } catch (error) {
-      (await runtime?.dispose().finally(mcp.close)) ?? (await mcp.close());
+      try {
+        await runtime?.dispose();
+      } finally {
+        await mcp.close();
+      }
       throw error;
     }
   };

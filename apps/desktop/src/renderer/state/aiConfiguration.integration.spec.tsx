@@ -7,6 +7,7 @@ import {
 } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import {
+  aiConfigStatus,
   installDesktopApi,
   projectSummary,
 } from '@evidence-poc/desktop-testing/desktopApi';
@@ -28,15 +29,15 @@ const setup = async () => {
       issues: [],
     },
   });
-  const status: AiConfigStatus = {
+  const status = aiConfigStatus({
     isConfigured: false,
+    builtinConfigured: false,
     activeProviderId: null,
     activeModelId: null,
     activeModelName: null,
-    agentDir: '/test/pi',
     thinkingLevel: 'off',
     availableModels: [],
-  };
+  });
   let publishStatus: (next: AiConfigStatus) => void = () => undefined;
   api.aiConfig.getStatus = async () => status;
   api.aiConfig.onChanged = (listener) => {
@@ -56,20 +57,26 @@ describe('Pi model onboarding integration', () => {
   it('enables canvas storming when a configured Pi model becomes available', async () => {
     const { api, publishStatus } = await setup();
     fireEvent.keyDown(window, { key: 'k', metaKey: true, shiftKey: true });
-    expect(screen.getByLabelText('业务场景')).toHaveAttribute('readonly');
-    fireEvent.click(screen.getByRole('button', { name: '配置 AI 模型' }));
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    fireEvent.change(screen.getByLabelText('业务场景'), {
+      target: { value: '澄清付款条件' },
+    });
+    fireEvent.submit(screen.getByRole('form', { name: '画布意图' }));
+    expect(screen.getByLabelText('业务场景')).toHaveValue('澄清付款条件');
+    fireEvent.click(screen.getByRole('button', { name: '配置内置 API Key' }));
     expect(await screen.findByText(/没有可用模型/)).toBeVisible();
     fireEvent.keyDown(screen.getByRole('dialog'), { key: 'Escape' });
     act(() =>
-      publishStatus({
-        agentDir: '/test/pi',
-        isConfigured: true,
-        activeProviderId: 'magpie',
-        activeModelId: 'routing/flash',
-        activeModelName: 'Flash Gateway',
-        thinkingLevel: 'off',
-        availableModels: [],
-      }),
+      publishStatus(
+        aiConfigStatus({
+          isConfigured: true,
+          activeProviderId: 'magpie',
+          activeModelId: 'routing/flash',
+          activeModelName: 'Flash Gateway',
+          thinkingLevel: 'off',
+          availableModels: [],
+        }),
+      ),
     );
     await waitFor(() =>
       expect(screen.getByLabelText('业务场景')).not.toHaveAttribute('readonly'),
@@ -77,10 +84,8 @@ describe('Pi model onboarding integration', () => {
     expect(
       screen.getByRole('button', { name: '配置大模型' }),
     ).toHaveTextContent('Flash Gateway');
-    fireEvent.change(screen.getByLabelText('业务场景'), {
-      target: { value: '澄清付款条件' },
-    });
-    fireEvent.click(screen.getByRole('button', { name: '发送' }));
+    expect(screen.getByLabelText('业务场景')).toHaveValue('澄清付款条件');
+    fireEvent.submit(screen.getByRole('form', { name: '画布意图' }));
     await waitFor(() => expect(api.calls.prompt).toHaveLength(1));
     expect(api.calls.open).toHaveLength(1);
     expect(api.calls.persistence).toEqual([]);
@@ -111,6 +116,6 @@ describe('Pi model onboarding integration', () => {
       target: { value: 'AI Settings' },
     });
     fireEvent.click(await screen.findByRole('option', { name: /配置大模型/ }));
-    expect(screen.getByRole('dialog')).toHaveTextContent('Pi 配置目录');
+    expect(screen.getByRole('dialog')).toHaveTextContent('当前对话引擎');
   });
 });

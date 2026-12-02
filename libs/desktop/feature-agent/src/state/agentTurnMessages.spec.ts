@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { PiTurnMessages } from './piTurnMessages';
+import { AgentTurnMessages } from './agentTurnMessages';
 
 const text = (text: string) => ({ type: 'text', text }) as const;
 const tool = (toolCallId: string) =>
@@ -10,9 +10,9 @@ const tool = (toolCallId: string) =>
     input: { scope: 'context.sales' },
   }) as const;
 
-describe('PiTurnMessages', () => {
+describe('AgentTurnMessages', () => {
   it('replaces provisional parts and joins parallel tool results by call ID', () => {
-    const turn = new PiTurnMessages();
+    const turn = new AgentTurnMessages();
     turn.receive({
       type: 'assistant-message',
       done: false,
@@ -63,7 +63,7 @@ describe('PiTurnMessages', () => {
   });
 
   it('drops only the failed attempt when Pi retries', () => {
-    const turn = new PiTurnMessages();
+    const turn = new AgentTurnMessages();
     turn.receive({
       type: 'assistant-message',
       done: true,

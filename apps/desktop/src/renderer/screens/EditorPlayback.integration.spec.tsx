@@ -22,7 +22,10 @@ import {
 import { createEmptyDomainModel } from '@evidence-poc/evidence-schema';
 import { EditorScreen } from './EditorScreen';
 import { AiConfigurationProvider } from '../state/AiConfiguration';
-import { projectSummary } from '@evidence-poc/desktop-testing/desktopApi';
+import {
+  aiConfigStatus,
+  projectSummary,
+} from '@evidence-poc/desktop-testing/desktopApi';
 import { createDesktopFixture } from '@evidence-poc/desktop-testing';
 import {
   readyCanvas,
@@ -297,15 +300,16 @@ describe('Editor playback', () => {
       { source: 'ui' },
     ).document;
     const api = readyProject(document);
-    api.aiConfig.getStatus = async () => ({
-      isConfigured: false,
-      activeProviderId: null,
-      activeModelId: null,
-      activeModelName: null,
-      agentDir: '/test/pi',
-      thinkingLevel: 'off',
-      availableModels: [],
-    });
+    api.aiConfig.getStatus = async () =>
+      aiConfigStatus({
+        isConfigured: false,
+        builtinConfigured: false,
+        activeProviderId: null,
+        activeModelId: null,
+        activeModelName: null,
+        thinkingLevel: 'off',
+        availableModels: [],
+      });
     api.story.load = vi.fn(async ({ document: model, preferredFlowId }) => {
       const flows = resolveStoryTraces(model!);
       const flow =

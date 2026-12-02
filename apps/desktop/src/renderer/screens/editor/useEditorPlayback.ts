@@ -56,7 +56,7 @@ export const useEditorPlayback = (
     flowId: selectedFlowId,
     stepSequence: activeFlowStep,
     onPositionChange,
-    aiConfigured: ai?.aiConfigured,
+    aiConfigured: ai?.builtinConfigured,
     onRecordBreachOutcome:
       modelActionsBlocked || externalConflict
         ? undefined
@@ -199,7 +199,8 @@ export const useEditorPlayback = (
     onRetryNarration: story.narration.incomplete
       ? story.narration.retry
       : undefined,
-    onConfigureAi: ai?.aiConfigured === false ? ai.openSettings : undefined,
+    onConfigureAi:
+      ai?.builtinConfigured === false ? ai.openBuiltinSettings : undefined,
   };
   return {
     story,

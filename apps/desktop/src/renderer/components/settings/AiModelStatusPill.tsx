@@ -9,13 +9,18 @@ export const AiModelStatusPill = ({
 }) => {
   const ai = useAiConfiguration();
   if (!ai) return null;
+  const active = ai.status?.agents.find(
+    ({ id }) => id === ai.status?.activeAgentId,
+  );
   const label =
     ai.status === null
       ? 'AI · 正在检测'
       : ai.status.error
         ? 'AI · 配置异常'
         : ai.aiConfigured
-          ? (ai.status.activeModelName ?? ai.status.activeModelId)
+          ? active?.kind === 'external'
+            ? `ACP · ${active.name}`
+            : (ai.status.activeModelName ?? ai.status.activeModelId)
           : 'AI · 未配置';
 
   if (compact) {

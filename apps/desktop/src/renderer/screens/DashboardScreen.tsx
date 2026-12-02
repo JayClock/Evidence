@@ -328,8 +328,8 @@ export const DashboardScreen = () => {
         <IngestDraftModal
           ingestion={window.evidenceAPI.ingestion}
           chooseLocation={window.evidenceAPI.projects.showCreateDialog}
-          aiConfigured={ai?.aiConfigured}
-          onConfigureAi={ai?.openSettings}
+          aiConfigured={ai?.builtinConfigured}
+          onConfigureAi={ai?.openBuiltinSettings}
           onClose={() => setIsIngestOpen(false)}
           onCompiled={rememberCreated}
         />

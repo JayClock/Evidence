@@ -60,29 +60,7 @@ export {
   buildIngestionPrompt,
 } from './prompts/index.js';
 
-export {
-  createEvidenceAgentSession,
-  openEvidenceSessionRuntime,
-  type EvidenceAgentSession,
-  type EvidenceAgentSessionOptions,
-} from './session/evidenceAgentSession.js';
-
-export {
-  projectSessionEvent,
-  type AgentStreamEvent,
-} from './session/streamEvents.js';
-
-// ─── Tools the agent calls back into ──────────────────────────────────────
-export {
-  TOOL_NAMES,
-  createEvidenceToolsExtension,
-  evidenceToolNames,
-  type CanvasContext,
-  type EvidenceToolDefinition,
-  type EvidenceToolsHandlers,
-  type ModelPatchRequest,
-  type ModelPatchResult,
-} from './tools/evidenceTools.js';
+export type { AgentStreamEvent } from './client/streamEvents.js';
 
 // Compatibility for Node callers that consume the agent and its sensors together.
 export * from '@evidence-poc/evidence-agent-sensors';

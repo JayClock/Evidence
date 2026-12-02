@@ -12,6 +12,7 @@
   },
   "include": ["src/**/*.ts"],
   "references": [
+    { "path": "../evidence-ingestion/tsconfig.lib.json" },
     {
       "path": "../evidence-model-core/tsconfig.lib.json"
     },

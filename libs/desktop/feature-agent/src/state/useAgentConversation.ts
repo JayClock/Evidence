@@ -1,12 +1,14 @@
 import type { ThreadMessageLike } from '@evidence-poc/desktop-ui-chat';
 import type {
+  AgentPermissionOutcome,
+  AgentPermissionRequest,
   AgentPromptInput,
   AgentPromptResult,
   AgentTurnFocus,
   EvidenceAgentApi,
 } from '@evidence-poc/desktop-contracts/agentIpc';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { PiTurnMessages } from './piTurnMessages';
+import { AgentTurnMessages } from './agentTurnMessages';
 
 type ExecutePrompt = (
   input: AgentPromptInput,
@@ -25,18 +27,24 @@ const emptyTranscript: Transcript = {
 };
 
 /** One in-flight IPC turn per editor, with its original canvas focus. */
-export const usePiConversation = (
-  api: Pick<EvidenceAgentApi, 'onEvent' | 'abort'>,
+export const useAgentConversation = (
+  api: Pick<
+    EvidenceAgentApi,
+    'onEvent' | 'abort' | 'onPermissionRequest' | 'resolvePermission'
+  >,
   rootPath: string,
   executePrompt: ExecutePrompt,
 ) => {
   const [transcript, setTranscript] = useState(emptyTranscript);
+  const [permissions, setPermissions] = useState<
+    readonly AgentPermissionRequest[]
+  >([]);
   const [running, setRunning] = useState(false);
   const [stopError, setStopError] = useState<string | null>(null);
-  const active = useRef<(PiTurnMessages & { id: string }) | null>(null);
+  const active = useRef<(AgentTurnMessages & { id: string }) | null>(null);
 
   const update = useCallback(
-    (turn: PiTurnMessages & { id: string }, status: Status) => {
+    (turn: AgentTurnMessages & { id: string }, status: Status) => {
       const content = turn.content();
       setTranscript((current) => ({
         ...current,
@@ -52,6 +60,16 @@ export const usePiConversation = (
     setTranscript(emptyTranscript);
     setRunning(false);
     setStopError(null);
+    setPermissions([]);
+    const unsubscribePermission = api.onPermissionRequest((request) => {
+      if (
+        request.rootPath === rootPath &&
+        active.current &&
+        !active.current.interrupted
+      ) {
+        setPermissions((current) => [...current, request]);
+      }
+    });
     const unsubscribe = api.onEvent(({ rootPath: root, event }) => {
       const turn = active.current;
       if (root !== rootPath || turn === null) return;
@@ -61,6 +79,7 @@ export const usePiConversation = (
     return () => {
       active.current = null;
       unsubscribe();
+      unsubscribePermission();
     };
   }, [api, rootPath, update]);
 
@@ -73,7 +92,7 @@ export const usePiConversation = (
       const trimmed = text.trim();
       if (!trimmed || active.current)
         return { success: false, error: '请等待当前问询结束并输入业务内容。' };
-      const turn = Object.assign(new PiTurnMessages(), {
+      const turn = Object.assign(new AgentTurnMessages(), {
         id: crypto.randomUUID(),
       });
       active.current = turn;
@@ -123,6 +142,7 @@ export const usePiConversation = (
       );
       active.current = null;
       setRunning(false);
+      setPermissions([]);
       if (!result.success) return result;
       if (turn.interrupted) return { success: false, error: '本轮已取消。' };
       return error === null ? result : { success: false, error };
@@ -134,6 +154,7 @@ export const usePiConversation = (
     const turn = active.current;
     if (turn === null || turn.interrupted) return;
     turn.interrupted = true;
+    setPermissions([]);
     try {
       const result = await api.abort({ rootPath });
       if (!result.success) throw new Error(result.error);
@@ -152,7 +173,33 @@ export const usePiConversation = (
     }
   }, []);
 
-  return { ...transcript, running, submit, stop, stopError, reset };
+  const resolvePermission = useCallback(
+    async (requestId: string, outcome: AgentPermissionOutcome) => {
+      const turn = active.current;
+      const result = await api.resolvePermission({
+        rootPath,
+        requestId,
+        outcome,
+      });
+      setPermissions((current) =>
+        current.filter((entry) => entry.requestId !== requestId),
+      );
+      if (!result.success && active.current === turn)
+        setStopError(result.error);
+    },
+    [api, rootPath],
+  );
+
+  return {
+    ...transcript,
+    running,
+    submit,
+    stop,
+    stopError,
+    reset,
+    permissions,
+    resolvePermission,
+  };
 };
 
-export type PiConversation = ReturnType<typeof usePiConversation>;
+export type AgentConversation = ReturnType<typeof useAgentConversation>;

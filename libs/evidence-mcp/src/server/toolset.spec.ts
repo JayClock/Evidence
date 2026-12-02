@@ -21,6 +21,7 @@ import {
 const createClient = (
   overrides: Partial<EvidenceMcpAppClient> = {},
 ): EvidenceMcpAppClient => ({
+  readModelDiagnostics: vi.fn(async () => ({ value: null })),
   getAppState: vi.fn(async () => ({
     isRunning: true,
     activeProject: {
@@ -286,6 +287,12 @@ describe('createEvidenceTools', () => {
       TOOL_NAMES.keyDataAudit,
       TOOL_NAMES.screenshot,
       TOOL_NAMES.stageGate,
+      TOOL_NAMES.runSensors,
+      TOOL_NAMES.getApiDiff,
+      TOOL_NAMES.syncApiProjection,
+      TOOL_NAMES.getCanvasFocusContext,
+      TOOL_NAMES.annotateContractClauses,
+      TOOL_NAMES.readServiceBlueprint,
       TOOL_NAMES.inspectContextMapTopology,
       TOOL_NAMES.applyModelPatch,
       TOOL_NAMES.inspectFulfillmentRequest,
@@ -432,16 +439,19 @@ describe('createEvidenceTools', () => {
         },
       ],
     });
-    expect(client.applyModelPatch).toHaveBeenCalledWith({
-      operator: 'batch_add_evidence_stubs',
-      rationale: MODEL_OPERATORS.batch_add_evidence_stubs.label,
-      patches: expect.arrayContaining([
-        expect.objectContaining({
-          op: 'add',
-          value: expect.objectContaining({ id: 'evidence.refund' }),
-        }),
-      ]),
-    });
+    expect(client.applyModelPatch).toHaveBeenCalledWith(
+      {
+        operator: 'batch_add_evidence_stubs',
+        rationale: MODEL_OPERATORS.batch_add_evidence_stubs.label,
+        patches: expect.arrayContaining([
+          expect.objectContaining({
+            op: 'add',
+            value: expect.objectContaining({ id: 'evidence.refund' }),
+          }),
+        ]),
+      },
+      expect.objectContaining({ name: 'batch_add_evidence_stubs' }),
+    );
     expect(result.isError).toBeUndefined();
     expect(JSON.parse(result.text)).toMatchObject({
       createdIds: ['evidence.refund'],

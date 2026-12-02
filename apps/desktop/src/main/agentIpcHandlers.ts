@@ -9,8 +9,7 @@ import {
   type AgentActionResult,
   type AgentPromptInput,
   type AgentPromptResult,
-  type AgentSteerInput,
-  type AgentSteerOutcome,
+  ResolveAgentPermissionSchema,
   type CanvasContextRegistration,
   type LiveModelInput,
   type McpWriteSettlement,
@@ -18,6 +17,12 @@ import {
   type PatchTransaction,
   type SensorTriggerInput,
 } from '@evidence-poc/desktop-contracts/agentIpc';
+import type {
+  EvidenceMcpAppRequest,
+  McpBridgeContext,
+  McpPatchResult,
+  McpToolInvocation,
+} from '@evidence-poc/evidence-mcp';
 import {
   createAgentRuntime,
   type AgentRuntime,
@@ -26,7 +31,10 @@ import {
 
 export interface AgentIpcOptions {
   createRuntime?: typeof createAgentRuntime;
-  getModelOptions?: AgentRuntimeOptions['getModelOptions'];
+  resolveLaunchSpec?: AgentRuntimeOptions['resolveLaunchSpec'];
+  headlessEntry?: string;
+  mcpEndpoint?: string;
+  version?: string;
   sessionDirectoryFor?: (root: string, sender: WebContents) => string;
 }
 
@@ -43,7 +51,10 @@ const toMessage = (error: unknown): string =>
 /** A project's write stream belongs to the editor that published its live model. */
 export const registerAgentIpc = ({
   createRuntime = createAgentRuntime,
-  getModelOptions,
+  resolveLaunchSpec,
+  headlessEntry,
+  mcpEndpoint,
+  version,
   sessionDirectoryFor,
 }: AgentIpcOptions = {}) => {
   const owners = new Map<string, Owner>();
@@ -72,11 +83,16 @@ export const registerAgentIpc = ({
     const sessionDirectory = sessionDirectoryFor?.(root, sender);
     const runtime = createRuntime({
       rootPath,
-      getModelOptions,
+      resolveLaunchSpec,
+      headlessEntry,
+      mcpEndpoint,
+      version,
       sessionDirectory,
       transport: {
         publishEvent: (event) => send(channels.events, { event }),
         publishReport: (report) => send(channels.report, { report }),
+        publishPermission: (request) =>
+          send(channels.permissionRequest, request),
         publishPatch: (transaction) =>
           send(channels.patchCommitted, {
             editorId: owner.editorId,
@@ -157,18 +173,19 @@ export const registerAgentIpc = ({
   );
 
   ipcMain.handle(
-    channels.steer,
-    async (event, input: AgentSteerInput): Promise<AgentSteerOutcome> => {
+    channels.resolvePermission,
+    (event, value: unknown): AgentActionResult => {
       try {
+        const request = ResolveAgentPermissionSchema.parse(value);
         const owner = existingOwner(
           event.sender,
-          canonicalRoot(input.rootPath),
+          canonicalRoot(request.rootPath),
         );
-        if (!owner) throw new Error('还没有正在进行的访谈，无法插话。');
-        return {
-          success: true,
-          disposition: await owner.runtime.steer(input.text),
-        };
+        if (
+          !owner?.runtime.resolvePermission(request.requestId, request.outcome)
+        )
+          throw new Error('权限审批已结束或不属于当前窗口。');
+        return { success: true };
       } catch (error) {
         return { success: false, error: toMessage(error) };
       }
@@ -231,15 +248,37 @@ export const registerAgentIpc = ({
     },
   );
 
+  const editorFor = (sender: WebContents) =>
+    [...owners.values()].find(
+      (owner) => owner.sender === sender && owner.editorId !== undefined,
+    );
+
   return {
+    sessionContents: (token: string) =>
+      [...owners.values()].find(({ runtime }) => runtime.ownsToken(token))
+        ?.sender ?? null,
+    handleMcpRead: (
+      sender: WebContents,
+      request: EvidenceMcpAppRequest,
+      context: McpBridgeContext,
+    ) => editorFor(sender)?.runtime.handleMcpRead(request, context),
+    async requestSessionPatch(
+      sender: WebContents,
+      patch: ModelPatchRequest,
+      sessionToken: string,
+      tool?: McpToolInvocation,
+    ): Promise<McpPatchResult> {
+      const owner = editorFor(sender);
+      if (!owner || !owner.runtime.ownsToken(sessionToken))
+        throw new Error('ACP 会话已失效。');
+      return owner.runtime.requestSessionPatch(patch, sessionToken, tool);
+    },
     async requestMcpPatch<TResult>(
       sender: WebContents,
       patch: ModelPatchRequest,
       authorize: (ticket: string) => Promise<TResult>,
     ): Promise<TResult> {
-      const owner = [...owners.values()].find(
-        (entry) => entry.sender === sender && entry.editorId !== undefined,
-      );
+      const owner = editorFor(sender);
       if (!owner) throw new Error('当前画布尚未同步。');
       const ticket = randomUUID();
       mcpWrites.set(ticket, { owner, patch });
@@ -258,7 +297,8 @@ export const registerAgentIpc = ({
       mcpWrites.clear();
       for (const owner of owners.values()) owner.detach();
       for (const channel of Object.values(channels))
-        ipcMain.removeHandler(channel);
+        if (channel !== channels.permissionRequest)
+          ipcMain.removeHandler(channel);
     },
   };
 };

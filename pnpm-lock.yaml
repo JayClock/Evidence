@@ -978,18 +978,12 @@ importers:
       '@evidence-poc/evidence-agent-sensors':
         specifier: workspace:*
         version: link:../evidence-agent-sensors
-      '@evidence-poc/evidence-ingestion':
-        specifier: workspace:*
-        version: link:../evidence-ingestion
       '@evidence-poc/evidence-model-core':
         specifier: workspace:*
         version: link:../evidence-model-core
       '@evidence-poc/evidence-schema':
         specifier: workspace:*
         version: link:../evidence-schema
-      '@evidence-poc/evidence-tools':
-        specifier: workspace:*
-        version: link:../evidence-tools
       '@modelcontextprotocol/sdk':
         specifier: 1.32.2
         version: 1.32.2(supports-color@10.2.2)(zod@3.25.76)
@@ -999,9 +993,6 @@ importers:
       zod:
         specifier: 3.25.76
         version: 3.25.76
-      zod-to-json-schema:
-        specifier: 3.25.2
-        version: 3.25.2(zod@3.25.76)
     devDependencies:
       '@evidence-poc/evidence-model-io':
         specifier: workspace:*
@@ -1112,6 +1103,9 @@ importers:
 
   libs/evidence-mcp:
     dependencies:
+      '@evidence-poc/evidence-ingestion':
+        specifier: workspace:*
+        version: link:../evidence-ingestion
       '@evidence-poc/evidence-model-core':
         specifier: workspace:*
         version: link:../evidence-model-core

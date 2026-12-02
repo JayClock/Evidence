@@ -4,8 +4,8 @@ import type { AgentStreamEvent } from '@evidence-poc/desktop-contracts/agentIpc'
 type Part = Exclude<ThreadMessageLike['content'], string>[number];
 type ToolPart = Extract<Part, { type: 'tool-call' }> & { toolCallId: string };
 
-/** Pi owns message assembly; only overlay execution results on its snapshots. */
-export class PiTurnMessages {
+/** Overlay execution results on the assembled assistant message. */
+export class AgentTurnMessages {
   private finished: Part[] = [];
   private partial: readonly Part[] = [];
   private tools = new Map<string, ToolPart>();

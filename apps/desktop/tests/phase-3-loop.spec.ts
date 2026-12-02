@@ -8,14 +8,19 @@ import {
   type SensorReport,
 } from '@evidence-poc/evidence-agent-sensors';
 import {
-  type EvidenceAgentSession,
-  type EvidenceAgentSessionOptions,
+  STORMING_PROMPT,
+  CLARIFICATION_PROMPT,
+  WHAT_IF_PROMPT,
+  WORKFLOW_PROMPT,
+  type AcpAgentSession,
+  type AcpAgentSessionOptions,
 } from '@evidence-poc/evidence-agent';
-import {
-  MODEL_OPERATORS,
-  createModelSession,
-} from '@evidence-poc/evidence-model-core';
+import { createModelSession } from '@evidence-poc/evidence-model-core';
 import { readModelDirectory } from '@evidence-poc/evidence-model-io';
+import {
+  MCP_SESSION_TOKEN_ENV,
+  evidenceToolNames,
+} from '@evidence-poc/evidence-mcp';
 import type { EntityAST } from '@evidence-poc/evidence-schema';
 
 import { createAgentRuntime } from '../src/main/agentRuntime';
@@ -27,42 +32,13 @@ const FIXTURE_ROOT = path.resolve(
 
 const PROJECT_ROOT = '/models/procurement';
 
-type ToolStub = {
-  name: string;
-  execute: (
-    callId: string,
-    params: Record<string, unknown>,
-  ) => Promise<{ details: unknown; isError?: boolean }>;
-};
-
-/** Registers the real evidence tools on a stubbed Pi API. */
-const toolsOf = (
-  sessionOptions: EvidenceAgentSessionOptions,
-): Map<string, ToolStub> => {
-  const tools = new Map<string, ToolStub>();
-  const extension = sessionOptions.extensionFactories?.[0];
-
-  if (typeof extension !== 'function') {
-    throw new Error('the evidence tools extension was not registered');
-  }
-
-  extension({
-    registerTool: (tool: ToolStub) => tools.set(tool.name, tool),
-  } as never);
-
-  return tools;
-};
-
-const fakeSession = (): EvidenceAgentSession => ({
-  projectRoot: PROJECT_ROOT,
+const fakeSession = (): AcpAgentSession => ({
   start: async () => undefined,
-  getSession: () => null,
-  getSessionFile: () => null,
+  getSessionId: () => 'test',
   prompt: async () => undefined,
-  steer: async () => 'queued',
   abort: async () => undefined,
   subscribe: () => () => undefined,
-  dispose: () => undefined,
+  dispose: async () => undefined,
 });
 
 const sensorReport = (): SensorReport => ({
@@ -92,6 +68,18 @@ const sensorReport = (): SensorReport => ({
   unavailableSensors: [],
 });
 
+it('keeps the packaged modeling instructions aligned with the MCP tool names', () => {
+  for (const prompt of [
+    STORMING_PROMPT,
+    CLARIFICATION_PROMPT,
+    WHAT_IF_PROMPT,
+    WORKFLOW_PROMPT,
+  ]) {
+    for (const name of prompt.match(/\b[a-z]+(?:_[a-z]+)+\b/g) ?? [])
+      expect(evidenceToolNames).toContain(name);
+  }
+});
+
 describe('phase 3 control loop', () => {
   it('runs sensors, applies an agent patch and keeps it undoable', async () => {
     const parsed = await readModelDirectory(FIXTURE_ROOT);
@@ -101,7 +89,7 @@ describe('phase 3 control loop', () => {
     const published: SensorReport[] = [];
     const applied: PatchTransaction[] = [];
     const agentSession = fakeSession();
-    let captured: EvidenceAgentSessionOptions | null = null;
+    let captured: AcpAgentSessionOptions | null = null;
     const auditor: EntityAST = {
       type: 'entity',
       id: 'party.auditor',
@@ -115,10 +103,14 @@ describe('phase 3 control loop', () => {
       rootPath: PROJECT_ROOT,
       sensors: {
         runFullSensors: async () => ({ report: sensorReport() }),
-        checkStageGate: async () => {
-          throw new Error('not used');
-        },
       },
+      resolveLaunchSpec: async () => ({
+        agentId: 'builtin',
+        launch: { command: process.execPath },
+        supportsMcpPassthrough: true,
+      }),
+      headlessEntry: '/test/headless.js',
+      mcpEndpoint: '/test/bridge.sock',
       sessionFactory: (options) => {
         captured = options;
 
@@ -126,6 +118,8 @@ describe('phase 3 control loop', () => {
       },
       transport: {
         publishEvent: () => undefined,
+        publishPermission: (request) =>
+          runtime.resolvePermission(request.requestId, 'allow_once'),
         publishReport: (report) => published.push(report),
         publishPatch: (tx) => {
           applied.push(tx);
@@ -147,34 +141,24 @@ describe('phase 3 control loop', () => {
     });
     await runtime.prompt('初始化');
 
-    const options = captured as EvidenceAgentSessionOptions | null;
+    const options = captured as AcpAgentSessionOptions | null;
 
     expect(options).not.toBeNull();
 
-    const tools = toolsOf(options as EvidenceAgentSessionOptions);
-    const apply = tools.get('apply_model_patch');
-    const sensors = tools.get('run_sensors');
-
-    expect([...tools.keys()]).toEqual([
-      'inspect_context_map_topology',
-      'apply_model_patch',
-      'inspect_fulfillment_request',
-      'scan_model_health',
-      ...Object.keys(MODEL_OPERATORS),
-      'get_api_diff',
-      'sync_api_projection',
-      'run_sensors',
-      'get_canvas_focus_context',
-      'annotate_contract_clauses',
-      'read_service_blueprint',
-    ]);
-
+    const token = options?.mcpServers
+      .flatMap((server) => ('env' in server ? server.env : []))
+      .find(({ name }) => name === MCP_SESSION_TOKEN_ENV)?.value;
+    if (!token) throw new Error('Expected a session token');
     agentSession.prompt = async () => {
-      const appliedResult = await apply?.execute('call-1', {
-        rationale: '补一个审计员参与方',
-        patches: [{ op: 'add', path: '/entities/-', value: auditor }],
-      });
-      expect(appliedResult?.isError).toBeUndefined();
+      const appliedResult = await runtime.requestSessionPatch(
+        {
+          operator: 'apply_model_patch',
+          rationale: '补一个审计员参与方',
+          patches: [{ op: 'add', path: '/entities/-', value: auditor }],
+        },
+        token,
+      );
+      expect(appliedResult.success).toBe(true);
     };
     await runtime.prompt('补一个审计员参与方', undefined, 1);
     // No renderer has applied the patch yet, but the main turn has finished.
@@ -190,11 +174,13 @@ describe('phase 3 control loop', () => {
     session.undo();
     expect(session.getDocument()).toEqual(before);
 
-    const sensorResult = await sensors?.execute('call-2', {});
+    const sensorResult = await runtime.handleMcpRead(
+      { method: 'run_sensors' },
+      { sessionToken: token },
+    );
 
-    expect(sensorResult?.details).toMatchObject({
-      blockCount: 0,
-      isStageGateReady: false,
+    expect(sensorResult).toMatchObject({
+      value: { blockCount: 0, isStageGateReady: false },
     });
     expect(published.length).toBeGreaterThanOrEqual(2);
 

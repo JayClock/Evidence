@@ -1,4 +1,4 @@
-import { useId, useState, type KeyboardEvent } from 'react';
+import { useId, useState, type KeyboardEvent, type ReactNode } from 'react';
 import { Sparkles } from 'lucide-react';
 import { Button, cn } from '@evidence-poc/desktop-ui-kit';
 
@@ -6,8 +6,7 @@ export interface CanvasComposerControls {
   busy: boolean;
   blocked: boolean;
   error?: string | null;
-  aiConfigured?: boolean;
-  onConfigureAi?: () => void;
+  engineControl?: ReactNode;
   onStop: () => void;
   onFocus?: () => void;
 }
@@ -16,8 +15,7 @@ export function CanvasPromptForm({
   busy,
   blocked,
   error,
-  aiConfigured = true,
-  onConfigureAi,
+  engineControl,
   onFocus,
   onSubmit,
   onStop,
@@ -34,7 +32,7 @@ export function CanvasPromptForm({
   const hintId = `${id}-hint`;
   const hint =
     error || (blocked && !busy ? '请先完成当前澄清或确认待审修改。' : null);
-  const readOnly = !aiConfigured || blocked || busy;
+  const readOnly = blocked && !busy;
   const onKeyDown = (event: KeyboardEvent<HTMLTextAreaElement>) => {
     if (event.nativeEvent.isComposing || event.keyCode === 229) return;
     if (event.key === 'Escape' && draft) {
@@ -56,7 +54,7 @@ export function CanvasPromptForm({
       onSubmit={async (event) => {
         event.preventDefault();
         const text = draft.trim();
-        if (readOnly || !text) return;
+        if (blocked || busy || !text) return;
         if (await onSubmit(text))
           setDraft((current) => (current === draft ? '' : current));
       }}
@@ -102,26 +100,18 @@ export function CanvasPromptForm({
           {busy ? '正在铺设业务凭证…' : 'Enter 提交 · Shift+Enter 换行'}
         </p>
       )}
-      <div className="flex items-center justify-end">
+      <div className="flex items-center justify-end gap-2">
+        {engineControl}
         {busy && onStop ? (
           <Button type="button" size="xs" variant="outline" onClick={onStop}>
             停止
-          </Button>
-        ) : !aiConfigured ? (
-          <Button
-            type="button"
-            size="xs"
-            variant="outline"
-            onClick={onConfigureAi}
-          >
-            配置 AI 模型
           </Button>
         ) : (
           <Button
             type="submit"
             variant="default"
             size="xs"
-            disabled={readOnly || !draft.trim()}
+            disabled={blocked || busy || !draft.trim()}
           >
             {multiline ? '生成业务草图' : '发送'}
           </Button>

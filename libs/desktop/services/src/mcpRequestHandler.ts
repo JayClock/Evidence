@@ -7,6 +7,7 @@ import type {
   McpPatchResult,
   McpScreenshot,
   McpStageGateResult,
+  McpToolInvocation,
 } from '@evidence-poc/evidence-mcp';
 
 import type { McpRendererMethod } from '@evidence-poc/desktop-contracts/mcpIpc';
@@ -48,7 +49,10 @@ export type McpCaptureService = (rect: {
 
 export interface McpRequestHandlerDeps {
   renderer: McpRendererChannel;
-  applyModelPatch: (patch: McpPatchInput) => Promise<McpPatchResult>;
+  applyModelPatch: (
+    patch: McpPatchInput,
+    tool?: McpToolInvocation,
+  ) => Promise<McpPatchResult>;
   sensors: McpSensorService;
   delivery: McpDeliveryService;
   capture: McpCaptureService;
@@ -97,7 +101,7 @@ export const createMcpRequestHandler = ({
           request,
         )) as EvidenceMcpAppResult;
       case 'apply_model_patch':
-        return applyModelPatch(request.patch);
+        return applyModelPatch(request.patch, request.tool);
       case 'get_key_data_audit':
         return sensors.readKeyDataAudit(await activeRoot(renderer));
       case 'run_stage_gate':

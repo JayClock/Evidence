@@ -3,6 +3,8 @@ import type {
   ModelPatchResult,
   ModelSelection,
 } from '@evidence-poc/evidence-model-core';
+import type { ModelToolInvocation } from '@evidence-poc/evidence-tools';
+import type { JsonPatchOperation } from '@evidence-poc/evidence-schema';
 import type { DomainModelDocument } from '@evidence-poc/evidence-schema';
 
 /** Stable failure reasons a bridge call can report. */
@@ -51,6 +53,10 @@ export interface McpAppState {
     decisionOwedCount: number;
     isStageGateReady: boolean;
   } | null;
+  whatIf?: {
+    request: { id: string };
+    forkSource: { storyId: string; stepId: string };
+  };
   mcp: {
     connections: number;
     calls: number;
@@ -98,6 +104,8 @@ export interface McpScreenshot {
   /** Base64 PNG captured without editor chrome. */
   data: string;
 }
+
+export type { ModelToolInvocation as McpToolInvocation };
 
 export type McpPatchInput = ModelPatchRequest;
 
@@ -159,10 +167,24 @@ export type EvidenceMcpAppRequest =
   | { method: 'get_selected_entity' }
   | { method: 'get_key_data_audit' }
   | { method: 'get_canvas_screenshot'; targetNodeId?: string }
-  | { method: 'apply_model_patch'; patch: McpPatchInput }
+  | {
+      method: 'apply_model_patch';
+      patch: McpPatchInput;
+      tool?: ModelToolInvocation;
+    }
+  | McpDiagnosticRequest
   | { method: 'run_stage_gate'; target: 'api' }
   | { method: 'get_delivery_topology' }
   | { method: 'export_openapi_contract' };
+
+export type McpDiagnosticRequest =
+  | { method: 'run_sensors'; scope?: string }
+  | { method: 'get_api_diff'; proposedPatches?: JsonPatchOperation[] }
+  | { method: 'sync_api_projection' };
+
+export interface McpDiagnosticResult {
+  value: unknown;
+}
 
 export type EvidenceMcpAppResult =
   | McpAppState
@@ -173,7 +195,8 @@ export type EvidenceMcpAppResult =
   | McpPatchResult
   | McpStageGateResult
   | McpDeliveryTopology
-  | McpOpenApiContract;
+  | McpOpenApiContract
+  | McpDiagnosticResult;
 
 /** Only the local bridge sees the session credential. */
 export interface McpBridgeContext {
@@ -201,7 +224,13 @@ export interface EvidenceMcpAppClient {
   getSelectedEntity(): Promise<McpSelectedEntity>;
   getKeyDataAudit(): Promise<McpKeyDataAudit>;
   getScreenshot(input: { targetNodeId?: string }): Promise<McpScreenshot>;
-  applyModelPatch(patch: McpPatchInput): Promise<McpPatchResult>;
+  applyModelPatch(
+    patch: McpPatchInput,
+    tool?: ModelToolInvocation,
+  ): Promise<McpPatchResult>;
+  readModelDiagnostics(
+    request: McpDiagnosticRequest,
+  ): Promise<McpDiagnosticResult>;
   runStageGate(input: { target: 'api' }): Promise<McpStageGateResult>;
   /** Services, boundary crossings and open questions, from the saved model. */
   getDeliveryTopology(): Promise<McpDeliveryTopology>;

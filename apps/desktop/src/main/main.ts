@@ -1,15 +1,25 @@
 import path from 'node:path';
-import { createStatelessCompleter } from '@evidence-poc/evidence-agent';
+import {
+  createStatelessCompleter,
+  runBuiltinPiAcpStdio,
+} from '@evidence-poc/evidence-agent';
 import {
   checkWorkspacePath,
   openWorkspace,
 } from '@evidence-poc/evidence-model-io';
 
-import { app, BrowserWindow, ipcMain, nativeTheme } from 'electron';
+import {
+  app,
+  BrowserWindow,
+  ipcMain,
+  nativeTheme,
+  safeStorage,
+} from 'electron';
 import { AiConfigService } from './ai/aiConfigService';
 import { registerAiConfigIpc } from './ai/aiConfigIpc';
 import {
   getEvidenceMcpBridgeEndpoint,
+  MCP_ENDPOINT_ENV,
   runEvidenceMcpStdio,
 } from '@evidence-poc/evidence-mcp';
 
@@ -39,6 +49,17 @@ import {
 
 const isMac = process.platform === 'darwin';
 const isMcpStdioMode = process.argv.includes('--mcp-stdio');
+const isAcpBuiltinMode = process.argv.includes('--acp-builtin');
+
+const startBuiltinAcpCommand = async () => {
+  try {
+    await runBuiltinPiAcpStdio();
+    app.exit(0);
+  } catch {
+    process.stderr.write('内置 Pi ACP 服务启动失败。\n');
+    app.exit(1);
+  }
+};
 
 /**
  * `--mcp-stdio` runs the MCP server as a headless process.
@@ -49,7 +70,7 @@ const isMcpStdioMode = process.argv.includes('--mcp-stdio');
  */
 const startMcpStdioCommand = async (): Promise<void> => {
   const endpoint =
-    process.env.EVIDENCE_MCP_ENDPOINT ??
+    process.env[MCP_ENDPOINT_ENV] ??
     getEvidenceMcpBridgeEndpoint({
       platform: process.platform,
       userDataPath: app.getPath('userData'),
@@ -73,9 +94,25 @@ const startApplication = async (): Promise<void> => {
     ),
   });
 
-  const { getAgentDir } = await import('@earendil-works/pi-coding-agent');
+  const userData = app.getPath('userData');
+  const endpoint = getEvidenceMcpBridgeEndpoint({
+    platform: process.platform,
+    userDataPath: userData,
+  });
+  const headlessEntry = path.join(__dirname, 'headless.js');
+  const cipher =
+    safeStorage.isEncryptionAvailable() &&
+    !(
+      process.platform === 'linux' &&
+      safeStorage.getSelectedStorageBackend() === 'basic_text'
+    )
+      ? safeStorage
+      : undefined;
   const aiConfig = new AiConfigService({
-    agentDir: path.resolve(getAgentDir()),
+    agentDir: path.join(userData, 'pi-agent'),
+    cipher,
+    headlessEntry,
+    version: app.getVersion(),
   });
   const getModelOptions = () => aiConfig.getModelOptions();
   const statelessCompleter = createStatelessCompleter({ getModelOptions });
@@ -83,7 +120,10 @@ const startApplication = async (): Promise<void> => {
     fingerprint: projectStore.fingerprint,
   });
   const agentIpc = registerAgentIpc({
-    getModelOptions,
+    resolveLaunchSpec: (dir) => aiConfig.resolveLaunchSpec(dir),
+    headlessEntry,
+    mcpEndpoint: endpoint,
+    version: app.getVersion(),
     sessionDirectoryFor(rootPath, sender) {
       if (!ownsEditorProject(sender, rootPath))
         throw new Error('当前窗口未打开此工作区。');
@@ -133,16 +173,14 @@ const startApplication = async (): Promise<void> => {
   registerDeliveryIpc();
   app.once('will-quit', () => agentIpc.dispose());
 
-  const endpoint = getEvidenceMcpBridgeEndpoint({
-    platform: process.platform,
-    userDataPath: app.getPath('userData'),
-  });
   const registration = await synchronizeEvidenceMcpRegistration({
     endpoint,
     executablePath: process.execPath,
     configs: mcpClientConfigs({ platform: process.platform }),
   }).catch(() => ({ updated: [], skipped: [], failed: [] }));
 
+  const mcpSensors = createMcpSensorService();
+  const mcpDelivery = createMcpDeliveryService();
   const runtime = await startMcpBridgeRuntime({
     endpoint,
     getActiveContents: () => {
@@ -150,17 +188,39 @@ const startApplication = async (): Promise<void> => {
 
       return active?.webContents ?? null;
     },
-    applyModelPatch: (contents, patch, authorize) =>
-      agentIpc.requestMcpPatch(contents, patch, authorize),
-    createHandler: ({ renderer, applyModelPatch, capture, onCall }) =>
-      createMcpRequestHandler({
+    getSessionContents: agentIpc.sessionContents,
+    applyModelPatch: (contents, patch, authorize, context) =>
+      context?.sessionToken === undefined
+        ? agentIpc.requestMcpPatch(contents, patch, authorize)
+        : agentIpc.requestSessionPatch(
+            contents,
+            patch,
+            context.sessionToken,
+            context.tool,
+          ),
+    createHandler: ({
+      contents,
+      context,
+      renderer,
+      applyModelPatch,
+      capture,
+      onCall,
+    }) => {
+      const handler = createMcpRequestHandler({
         renderer,
         applyModelPatch,
         capture,
-        sensors: createMcpSensorService(),
-        delivery: createMcpDeliveryService(),
-        onCall,
-      }),
+        sensors: mcpSensors,
+        delivery: mcpDelivery,
+      });
+      return async (request) => {
+        onCall();
+        const local =
+          contents &&
+          (await agentIpc.handleMcpRead(contents, request, context));
+        return local ?? (await handler(request));
+      };
+    },
     publishStatus: (status) => {
       for (const window of BrowserWindow.getAllWindows()) {
         if (!window.isDestroyed()) {
@@ -189,7 +249,9 @@ const startApplication = async (): Promise<void> => {
   createDashboardWindow();
 };
 
-if (isMcpStdioMode) {
+if (isAcpBuiltinMode) {
+  void app.whenReady().then(startBuiltinAcpCommand);
+} else if (isMcpStdioMode) {
   void app.whenReady().then(startMcpStdioCommand);
 } else {
   if (isMac) {

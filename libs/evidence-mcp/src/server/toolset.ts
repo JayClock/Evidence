@@ -4,7 +4,13 @@ import {
   MODEL_TOOL_NAMES,
 } from '@evidence-poc/evidence-tools';
 import { z } from 'zod';
-import { DomainIdSchema } from '@evidence-poc/evidence-schema';
+import { DomainIdSchema, JsonPatchSchema } from '@evidence-poc/evidence-schema';
+import {
+  annotateContractClauses,
+  domainNounOf,
+  parseBlueprint,
+} from '@evidence-poc/evidence-ingestion';
+import { canvasFocus } from './canvasFocus.js';
 
 import type { EvidenceMcpAppClient } from '../types.js';
 
@@ -53,6 +59,12 @@ export const TOOL_NAMES = {
   keyDataAudit: 'get_key_data_audit',
   screenshot: 'get_canvas_screenshot',
   stageGate: 'run_stage_gate',
+  runSensors: 'run_sensors',
+  getApiDiff: 'get_api_diff',
+  syncApiProjection: 'sync_api_projection',
+  getCanvasFocusContext: 'get_canvas_focus_context',
+  annotateContractClauses: 'annotate_contract_clauses',
+  readServiceBlueprint: 'read_service_blueprint',
   ...MODEL_TOOL_NAMES,
   deliveryTopology: 'get_delivery_topology',
   openApiContract: 'export_openapi_contract',
@@ -164,11 +176,191 @@ export const createEvidenceTools = (
       };
     },
   }),
+  defineTool({
+    name: TOOL_NAMES.getCanvasFocusContext,
+    title: '读取画布选区的业务上下文',
+    description:
+      '读取本轮选区，或指定 nodeRefs / edgeRef。返回业务上下文、关系、候选算子和异常推演情境。',
+    inputSchema: z
+      .object({
+        nodeRefs: DomainIdSchema.array().min(1).optional(),
+        edgeRef: DomainIdSchema.optional(),
+      })
+      .strict(),
+    annotations: READ_ONLY,
+    run: async (input) => {
+      if (input.nodeRefs && input.edgeRef)
+        throw new Error('请指定节点集合或一条关系。');
+      const [{ selection, whatIf }, { document }] = await Promise.all([
+        client.getAppState(),
+        client.getDomainModel({ includeRules: true }),
+      ]);
+      return canvasFocus(
+        document,
+        selection ?? { kind: 'none' },
+        input,
+        whatIf,
+      );
+    },
+  }),
+  defineTool({
+    name: TOOL_NAMES.runSensors,
+    title: '运行质量传感器',
+    description:
+      '运行一致性和关键数据传感器，返回阻塞与警告项。提交模型修改后用它核对结果。',
+    inputSchema: z.object({ scope: DomainIdSchema.optional() }).strict(),
+    annotations: READ_ONLY,
+    run: async (input) =>
+      json(
+        (await client.readModelDiagnostics({ method: 'run_sensors', ...input }))
+          .value,
+      ),
+  }),
+  defineTool({
+    name: TOOL_NAMES.getApiDiff,
+    title: '查看 API 增量',
+    description: '只读比对当前画布与会话基线，可试算补丁。',
+    inputSchema: z
+      .object({ proposedPatches: JsonPatchSchema.optional() })
+      .strict(),
+    annotations: READ_ONLY,
+    run: async (input) =>
+      json(
+        (
+          await client.readModelDiagnostics({
+            method: 'get_api_diff',
+            ...input,
+          })
+        ).value,
+      ),
+  }),
+  defineTool({
+    name: TOOL_NAMES.syncApiProjection,
+    title: '刷新 API 草稿',
+    description: '重新投影当前模型，刷新报告，不写盘或确认 API 变更。',
+    inputSchema: z.object({ rationale: z.string().min(1) }).strict(),
+    annotations: READ_ONLY,
+    run: async () =>
+      json(
+        (await client.readModelDiagnostics({ method: 'sync_api_projection' }))
+          .value,
+      ),
+  }),
+  defineTool({
+    name: TOOL_NAMES.annotateContractClauses,
+    title: '读一份协议的条款分类',
+    description:
+      '把协议原文分为业务逻辑、领域逻辑和纯法务条款，并标出可供后续编写派生规则的计算条款。',
+    inputSchema: z.object({ text: z.string().min(1) }).strict(),
+    annotations: READ_ONLY,
+    run: async (params) => {
+      const { clauses, issues } = annotateContractClauses(params.text);
+      const summary = {
+        counts: {
+          business: clauses.filter((clause) => clause.category === 'business')
+            .length,
+          domain: clauses.filter((clause) => clause.category === 'domain')
+            .length,
+          boilerplate: clauses.filter(
+            (clause) => clause.category === 'boilerplate',
+          ).length,
+        },
+        clauses: clauses.map((clause) => ({
+          index: clause.index,
+          category: clause.category,
+          computesValue: clause.computesValue,
+          reason: clause.reason,
+          text: clause.text,
+          computation: clause.computesValue
+            ? (domainNounOf(clause.text) ?? null)
+            : null,
+        })),
+        issues,
+      };
+
+      return json(summary);
+    },
+  }),
+
+  defineTool({
+    name: TOOL_NAMES.readServiceBlueprint,
+    title: '读一张服务蓝图',
+    description:
+      '把「阶段 / 活动 / 凭证 / 当事人 / 标的物」的服务蓝图表格读成履约草稿，返回凭证、成对履约与缺口。没有合同可读时，用它把业务流程转成模型骨架。',
+    inputSchema: z
+      .object({ table: z.string().min(1), modelName: z.string().optional() })
+      .strict(),
+    annotations: READ_ONLY,
+    run: async (params) => {
+      const parsed = parseBlueprint(params.table, {
+        ...(params.modelName === undefined
+          ? {}
+          : { modelName: params.modelName }),
+        format: 'auto',
+      });
+
+      if (!parsed.success) {
+        const failure = {
+          contexts: [],
+          evidences: [],
+          pairs: [],
+          things: [],
+          issues: [
+            parsed.error,
+            ...parsed.issues.map((issue) => issue.message),
+          ],
+        };
+
+        return {
+          value: failure,
+          text: `蓝图读不出来：${parsed.error}`,
+          isError: true,
+        };
+      }
+
+      const summary = {
+        contexts: parsed.draft.contexts.map((context) => ({
+          id: context.id,
+          title: context.label,
+          kind: context.kind,
+        })),
+        evidences: parsed.draft.evidences.map((evidence) => ({
+          id: evidence.id,
+          title: evidence.label,
+          kind: evidence.kind,
+          contextRef: evidence.contextRef,
+        })),
+        pairs: parsed.draft.fulfillmentPairs.map((pair) => pair.label),
+        things: parsed.draft.things.map((thing) => thing.label),
+        issues: parsed.issues.map((issue) => issue.message),
+      };
+
+      return json(summary);
+    },
+  }),
   ...createModelTools(
     {
       loadDocument: async () =>
         (await client.getDomainModel({ includeRules: true })).document,
       applyModelPatch: (patch) => client.applyModelPatch(patch),
+      applyToolPatch: (patch, tool) => client.applyModelPatch(patch, tool),
+      async prepareOperator(command) {
+        if (command.operator !== 'record_breach_outcome') return command;
+        const { whatIf } = await client.getAppState();
+        if (!whatIf || command.input.requestRef !== whatIf.request.id)
+          return command;
+        const { forkSource } = command.input;
+        if (
+          forkSource &&
+          (forkSource.storyId !== whatIf.forkSource.storyId ||
+            forkSource.stepId !== whatIf.forkSource.stepId)
+        )
+          throw new Error('违约分支的起点与当前推演步骤不一致。');
+        return {
+          ...command,
+          input: { ...command.input, forkSource: whatIf.forkSource },
+        };
+      },
     },
     'mcp',
   ).map(

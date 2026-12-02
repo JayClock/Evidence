@@ -8,6 +8,9 @@ import {
   type EvidenceMcpAppRequest,
   type EvidenceMcpAppResult,
   type McpPatchInput,
+  type McpBridgeContext,
+  type McpToolInvocation,
+  EvidenceMcpError,
   type McpPatchResult,
 } from '@evidence-poc/evidence-mcp';
 
@@ -28,13 +31,17 @@ export interface McpBridgeRuntimeOptions {
   endpoint: string;
   /** The editor whose `ModelSession` answers model questions. */
   getActiveContents: () => WebContents | null;
+  getSessionContents?: (sessionToken: string) => WebContents | null;
   applyModelPatch: (
     contents: WebContents,
     patch: McpPatchInput,
     authorize: (ticket: string) => Promise<McpPatchResult>,
+    context?: McpBridgeContext & { tool?: McpToolInvocation },
   ) => Promise<McpPatchResult>;
   /** Creates the request handler, kept injectable for tests. */
   createHandler: (deps: {
+    contents: WebContents | null;
+    context: McpBridgeContext;
     renderer: McpRendererChannel;
     applyModelPatch: McpRequestHandlerDeps['applyModelPatch'];
     capture: (rect: {
@@ -68,6 +75,7 @@ const REQUEST_TIMEOUT_MS = 15_000;
 export const startMcpBridgeRuntime = async ({
   endpoint,
   getActiveContents,
+  getSessionContents,
   applyModelPatch,
   createHandler,
   publishStatus,
@@ -126,14 +134,15 @@ export const startMcpBridgeRuntime = async ({
       } satisfies McpRendererRequest);
     });
 
-  const capture = async (rect: {
-    x: number;
-    y: number;
-    width: number;
-    height: number;
-  }) => {
-    const contents = getActiveContents();
-
+  const capture = async (
+    contents: WebContents | null,
+    rect: {
+      x: number;
+      y: number;
+      width: number;
+      height: number;
+    },
+  ) => {
     if (contents === null || contents.isDestroyed()) {
       throw new Error('桌面端没有打开的模型窗口，无法截取画布。');
     }
@@ -171,36 +180,46 @@ export const startMcpBridgeRuntime = async ({
     entry.reject(new Error(response.error.message));
   };
 
-  const handler = createHandler({
-    renderer: (method, payload) =>
-      requestRenderer(getActiveContents(), method, payload),
-    applyModelPatch: async (patch) => {
-      const contents = getActiveContents();
-      if (!contents || contents.isDestroyed())
-        throw new Error('桌面端没有打开的模型窗口，无法修改当前模型。');
-      return applyModelPatch(
-        contents,
-        patch,
-        (ticket) =>
+  const handlerFor = (
+    contents: WebContents | null,
+    context: McpBridgeContext,
+  ) =>
+    createHandler({
+      contents,
+      context,
+      renderer: (method, payload) => requestRenderer(contents, method, payload),
+      applyModelPatch: async (patch, tool) => {
+        if (!contents || contents.isDestroyed())
+          throw new Error('桌面端没有打开的模型窗口，无法修改当前模型。');
+        const authorize = (ticket: string) =>
           requestRenderer(
             contents,
             'commit_model_patch',
             ticket,
-          ) as Promise<McpPatchResult>,
-      );
-    },
-    capture,
-    onCall: () => {
-      calls += 1;
-      publishStatus(status());
-    },
-  });
+          ) as Promise<McpPatchResult>;
+        return context.sessionToken === undefined
+          ? applyModelPatch(contents, patch, authorize)
+          : applyModelPatch(contents, patch, authorize, { ...context, tool });
+      },
+      capture: (rect) => capture(contents, rect),
+      onCall: () => {
+        calls += 1;
+        publishStatus(status());
+      },
+    });
 
   const server: EvidenceMcpBridgeServer = await createEvidenceMcpBridgeServer({
     endpoint,
-    handleRequest: async (request) => {
+    handleRequest: async (request, context) => {
       try {
-        return await handler(request);
+        const { sessionToken } = context;
+        const contents =
+          sessionToken === undefined
+            ? getActiveContents()
+            : (getSessionContents?.(sessionToken) ?? null);
+        if (sessionToken !== undefined && (!contents || contents.isDestroyed()))
+          throw new EvidenceMcpError('NO_ACTIVE_PROJECT', 'ACP 会话已失效。');
+        return await handlerFor(contents, context)(request);
       } catch (failure) {
         error = failure instanceof Error ? failure.message : '未知 MCP 错误。';
         publishStatus(status());

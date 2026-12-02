@@ -1,47 +1,150 @@
 import path from 'node:path';
+import { mkdir } from 'node:fs/promises';
 import {
   clampThinkingLevel,
   getSupportedThinkingLevels,
 } from '@earendil-works/pi-ai';
+import { findEnvKeys } from '@earendil-works/pi-ai/compat';
 import type {
   ModelRuntime,
   SettingsManager,
 } from '@earendil-works/pi-coding-agent';
-import type { EvidenceModelOptions } from '@evidence-poc/evidence-agent';
 import {
+  abortable,
+  AI_HARNESS_CONFIG_ENV,
+  createIsolatedPiModelRuntime,
+  PI_AGENT_DIR_ENV,
+  testAcpHandshake,
+  type AcpLaunchSpec,
+  type BuiltinPiLaunchConfig,
+  type EvidenceModelOptions,
+} from '@evidence-poc/evidence-agent';
+import {
+  AI_ENDPOINT_APIS,
   AI_NOT_CONFIGURED,
   AI_THINKING_LEVELS,
+  BUILTIN_AGENT_ID,
+  CUSTOM_AGENT_ID,
   type AiConfigStatus,
+  type CustomProviderEndpoint,
   type ModelRef,
-  type SelectModelRequest,
   type TestAiConnectionResult,
 } from '@evidence-poc/desktop-contracts/aiConfig';
+import { z } from 'zod';
+import {
+  ACP_ENV_CREDENTIAL,
+  agentSettingsSchema,
+  externalLaunch,
+  profilesFor,
+  readCustomEnv,
+  selectAgentSchema,
+} from './acpProfiles';
+import {
+  AiCredentialStore,
+  readJson,
+  writeJson,
+  type CredentialCipher,
+} from './aiConfigFiles';
 
 type Model = Parameters<ModelRuntime['completeSimple']>[0];
 const matches = (model: Model, ref: ModelRef) =>
   model.provider === ref.providerId && model.id === ref.modelId;
-
-const isId = (value: unknown): value is string =>
-  typeof value === 'string' && value.trim().length > 0 && value.length <= 512;
-
-const parseSelection = (input: unknown): SelectModelRequest => {
-  const request = input as Partial<SelectModelRequest> | null;
-  if (
-    !isId(request?.providerId) ||
-    !isId(request.modelId) ||
-    (request.thinkingLevel !== undefined &&
-      !AI_THINKING_LEVELS.includes(request.thinkingLevel))
-  )
-    throw new Error('无效的 Pi 模型选项。');
-  return request as SelectModelRequest;
+const id = z.string().trim().min(1).max(512);
+const providerId = z
+  .string()
+  .regex(/^[a-z0-9][a-z0-9_-]{0,95}$/)
+  .refine((value) => value !== 'constructor' && value !== 'prototype');
+const key = z
+  .string()
+  .trim()
+  .max(16384)
+  .refine((value) => !/[\r\n\0]/.test(value));
+const validEndpoint = (value: string) => {
+  try {
+    const url = new URL(value);
+    return (
+      ['https:', 'http:'].includes(url.protocol) &&
+      !url.username &&
+      !url.password &&
+      !url.search &&
+      !url.hash
+    );
+  } catch {
+    return false;
+  }
 };
+const endpointFields = {
+  name: id.max(120),
+  api: z.enum(AI_ENDPOINT_APIS),
+};
+const endpointSchema = z
+  .object({
+    ...endpointFields,
+    id: providerId,
+    baseURL: z.string().trim().max(2048).refine(validEndpoint),
+    modelIds: z
+      .array(id)
+      .min(1)
+      .max(100)
+      .transform((models) => [...new Set(models)]),
+  })
+  .strict();
+const modelsSchema = z
+  .object({
+    providers: z.record(
+      providerId,
+      z
+        .object({
+          ...endpointFields,
+          baseUrl: z.string().refine(validEndpoint),
+          models: z.array(z.object({ id }).strict()).min(1),
+        })
+        .strict(),
+    ),
+  })
+  .strict();
+const selectionSchema = z
+  .object({
+    providerId,
+    modelId: id,
+    thinkingLevel: z.enum(AI_THINKING_LEVELS).optional(),
+  })
+  .strict();
+const testSchema = selectionSchema
+  .omit({ thinkingLevel: true })
+  .extend({ apiKey: key.optional(), endpoint: endpointSchema.optional() })
+  .strict();
+const credentialSchema = z
+  .object({ providerId, apiKey: key.nullable() })
+  .strict();
 
-const savedModel = (available: readonly Model[], settings: SettingsManager) =>
-  available.find(
-    ({ provider, id }) =>
-      provider === settings.getDefaultProvider() &&
-      id === settings.getDefaultModel(),
-  );
+function parse<T>(
+  schema: z.ZodType<T, z.ZodTypeDef, unknown>,
+  input: unknown,
+  error: string,
+) {
+  const parsed = schema.safeParse(input);
+  if (!parsed.success) throw new Error(error);
+  return parsed.data;
+}
+
+const toPiProvider = (endpoint: CustomProviderEndpoint) => ({
+  name: endpoint.name,
+  api: endpoint.api,
+  baseUrl: endpoint.baseURL.replace(/\/+$/, ''),
+  models: endpoint.modelIds.map((id) => ({ id })),
+});
+
+function localKey(endpoint?: CustomProviderEndpoint) {
+  if (
+    endpoint &&
+    ['127.0.0.1', 'localhost', '[::1]'].includes(
+      new URL(endpoint.baseURL).hostname,
+    )
+  )
+    return 'evidence-local';
+  return undefined;
+}
 
 const thinkingLevel = (model: Model, settings: SettingsManager) =>
   clampThinkingLevel(
@@ -51,56 +154,113 @@ const thinkingLevel = (model: Model, settings: SettingsManager) =>
       'off',
   );
 
+function connectionError(message: string) {
+  if (
+    /\b401\b|\b403\b|unauthorized|authentication|invalid.?api.?key/i.test(
+      message,
+    )
+  )
+    return '认证失败，请检查 API Key 及其模型权限。';
+  if (/\b404\b|not found/i.test(message))
+    return '找不到模型或接口，请核对模型 ID 和端点 URL。';
+  return '连接失败，请检查模型、端点和网络。';
+}
+
+export interface AgentLaunchSelection {
+  agentId: string;
+  launch: AcpLaunchSpec;
+  supportsMcpPassthrough: boolean;
+}
+
 export class AiConfigService {
-  private state?: Promise<{ runtime: ModelRuntime; settings: SettingsManager }>;
+  private state?: ReturnType<AiConfigService['readBuiltin']>;
   private queue: Promise<unknown> = Promise.resolve();
+  private readonly credentials: AiCredentialStore;
 
   constructor(
     private readonly options: {
       agentDir: string;
+      cipher?: CredentialCipher;
+      headlessEntry?: string;
       connectionTimeoutMs?: number;
+      version?: string;
     },
-  ) {}
-
-  get agentDir() {
-    return this.options.agentDir;
+  ) {
+    this.credentials = new AiCredentialStore(
+      this.file('credentials.json'),
+      options.cipher,
+    );
   }
 
+  private file(name: string) {
+    return path.join(this.options.agentDir, name);
+  }
+  private readAgents() {
+    return readJson(this.file('agents.json'), agentSettingsSchema, {
+      activeAgentId: BUILTIN_AGENT_ID,
+    });
+  }
+  private readEndpoints() {
+    return readJson(this.file('models.json'), modelsSchema, { providers: {} });
+  }
   private async readSettings() {
     const { SettingsManager } = await import('@earendil-works/pi-coding-agent');
     const settings = SettingsManager.create(
-      process.cwd(),
       this.options.agentDir,
-      {
-        projectTrusted: false,
-      },
+      this.options.agentDir,
+      { projectTrusted: false },
     );
     if (settings.drainErrors().length) throw new Error('无法读取 Pi 设置。');
     return settings;
   }
 
-  private async loadRuntime() {
-    const { ModelRuntime } = await import('@earendil-works/pi-coding-agent');
-    const { agentDir } = this.options;
-    const runtime = await ModelRuntime.create({
-      authPath: path.join(agentDir, 'auth.json'),
-      modelsPath: path.join(agentDir, 'models.json'),
-      modelsStorePath: path.join(agentDir, 'models-store.json'),
-      allowModelNetwork: false,
-    });
-    if (runtime.getError() && !runtime.getAvailableSnapshot().length)
-      throw new Error('无法加载 Pi 模型配置。');
-    return runtime;
+  private async readBuiltin() {
+    const [settings, { providers }, stored] = await Promise.all([
+      this.readSettings(),
+      this.readEndpoints(),
+      this.credentials.read(),
+    ]);
+    const customEndpoints = Object.entries(providers).map(
+      ([id, provider]): CustomProviderEndpoint => ({
+        id,
+        name: provider.name,
+        api: provider.api,
+        baseURL: provider.baseUrl,
+        modelIds: provider.models.map(({ id }) => id),
+      }),
+    );
+    const keys = Object.fromEntries(
+      Object.entries(stored).filter(([id]) => id !== ACP_ENV_CREDENTIAL),
+    );
+    for (const endpoint of customEndpoints) {
+      const placeholder = localKey(endpoint);
+      if (placeholder && !keys[endpoint.id]) keys[endpoint.id] = placeholder;
+    }
+    const runtime = await createIsolatedPiModelRuntime(
+      this.options.agentDir,
+      keys,
+    );
+    if (runtime.getError()) throw new Error('无法加载 Pi 模型配置。');
+    const available = runtime.getAvailableSnapshot();
+    const saved = available.find(
+      ({ provider, id }) =>
+        provider === settings.getDefaultProvider() &&
+        id === settings.getDefaultModel(),
+    );
+    return {
+      runtime,
+      settings,
+      customEndpoints,
+      stored,
+      keys,
+      saved,
+      model: saved ?? available[0],
+    };
   }
 
   private load() {
-    this.state ??= this.readSettings().then(async (settings) => ({
-      settings,
-      runtime: await this.loadRuntime(),
-    }));
-    return this.state;
+    return (this.state ??= this.readBuiltin());
   }
-
   private serialize<T>(action: () => Promise<T>) {
     const work = this.queue.then(action);
     this.queue = work.catch(() => undefined);
@@ -113,28 +273,18 @@ export class AiConfigService {
     });
   }
 
-  private async loadSelection() {
-    await this.queue;
-    const { runtime, settings } = await this.load();
-    const available = runtime.getAvailableSnapshot();
-    const saved = savedModel(available, settings);
-    return {
-      runtime,
-      settings,
-      available,
-      saved,
-      model: saved ?? available[0],
-    };
+  private async requireBuiltin() {
+    const state = await this.load().catch(() => undefined);
+    if (!state?.model)
+      throw new Error(
+        `${AI_NOT_CONFIGURED}: 请在 AI 配置中设置内置模型及 API Key。`,
+      );
+    return { ...state, model: state.model };
   }
 
   async getModelOptions(): Promise<EvidenceModelOptions> {
-    const { runtime, settings, model } = await this.loadSelection().catch(
-      () => {
-        throw new Error(`${AI_NOT_CONFIGURED}: 无法读取 Pi 配置。`);
-      },
-    );
-    if (!model)
-      throw new Error(`${AI_NOT_CONFIGURED}: 请先在 Pi 中配置可用模型。`);
+    await this.queue;
+    const { runtime, model, settings } = await this.requireBuiltin();
     return {
       agentDir: this.options.agentDir,
       modelRuntime: runtime,
@@ -144,89 +294,337 @@ export class AiConfigService {
   }
 
   async getStatus(): Promise<AiConfigStatus> {
-    const empty: AiConfigStatus = {
-      agentDir: this.options.agentDir,
-      isConfigured: false,
-      activeProviderId: null,
-      activeModelId: null,
-      activeModelName: null,
-      thinkingLevel: 'off',
-      availableModels: [],
-    };
-    try {
-      const { settings, available, saved, model } = await this.loadSelection();
-      const notice =
-        !saved && (settings.getDefaultProvider() || settings.getDefaultModel())
-          ? 'Pi 默认模型不可用。请选择一个可用模型，或在 Pi 中检查配置。'
-          : undefined;
-      return {
-        ...empty,
-        isConfigured: model !== undefined,
-        activeProviderId: model?.provider ?? null,
-        activeModelId: model?.id ?? null,
-        activeModelName: model?.name ?? null,
-        thinkingLevel: model ? thinkingLevel(model, settings) : 'off',
-        availableModels: available.map((entry) => ({
+    await this.queue;
+    const errors: string[] = [];
+    const [config, builtin, customEnv] = await Promise.all([
+      this.readAgents().catch(() => {
+        errors.push('无法读取 ACP 配置。');
+        return { activeAgentId: BUILTIN_AGENT_ID };
+      }),
+      this.load().catch(() => {
+        errors.push('无法读取 Pi 配置，请检查配置文件与权限。');
+        return undefined;
+      }),
+      this.credentials
+        .read()
+        .then((keys) => readCustomEnv(keys[ACP_ENV_CREDENTIAL]))
+        .catch(() => ({})),
+    ]);
+    const agents = await Promise.all(
+      profilesFor(config).map(async (profile) =>
+        profile.kind === 'builtin'
+          ? { ...profile, detected: builtin?.model !== undefined }
+          : {
+              ...profile,
+              detected: Boolean(await externalLaunch(profile)),
+              ...(profile.id === CUSTOM_AGENT_ID && {
+                envNames: Object.keys(customEnv),
+              }),
+            },
+      ),
+    );
+    const model = builtin?.model;
+    return {
+      isConfigured: agents.some(
+        ({ id, detected }) => id === config.activeAgentId && detected,
+      ),
+      builtinConfigured: model !== undefined,
+      activeAgentId: config.activeAgentId,
+      agents,
+      activeProviderId: model?.provider ?? null,
+      activeModelId: model?.id ?? null,
+      activeModelName: model?.name ?? null,
+      thinkingLevel:
+        model && builtin ? thinkingLevel(model, builtin.settings) : 'off',
+      availableModels:
+        builtin?.runtime.getModels().map((entry) => ({
           provider: entry.provider,
           id: entry.id,
           name: entry.name,
           thinkingLevels: getSupportedThinkingLevels(entry),
-        })),
-        notice,
-      };
-    } catch {
-      return { ...empty, error: '无法读取 Pi 配置，请检查配置文件与权限。' };
-    }
+        })) ?? [],
+      providerCredentials:
+        builtin?.runtime
+          .getProviders()
+          .filter(({ id }) => builtin.runtime.getModels(id).length > 0)
+          .map(({ id: providerId }) => {
+            const apiKey = builtin.stored[providerId];
+            const envVarName =
+              findEnvKeys(providerId)?.[0] ??
+              (providerId === 'google' &&
+              process.env.GOOGLE_GENERATIVE_AI_API_KEY
+                ? 'GOOGLE_GENERATIVE_AI_API_KEY'
+                : undefined);
+            return {
+              providerId,
+              hasStoredKey: Boolean(apiKey),
+              maskedKey: apiKey
+                ? `••••${apiKey.length > 8 ? apiKey.slice(-4) : ''}`
+                : undefined,
+              hasEnvKey: envVarName !== undefined,
+              envVarName,
+            };
+          }) ?? [],
+      customEndpoints: builtin?.customEndpoints ?? [],
+      credentialsPersisted: this.options.cipher !== undefined,
+      notice:
+        builtin && !builtin.saved && builtin.settings.getDefaultModel()
+          ? '已保存的模型不可用，请检查该提供商的 API Key 和模型选项。'
+          : undefined,
+      error: errors.length ? errors.join(' ') : undefined,
+    };
   }
 
-  async selectModel(input: unknown): Promise<void> {
-    const request = parseSelection(input);
+  saveProviderKey(input: unknown) {
+    const request = parse(credentialSchema, input, '无效的提供商或 API Key。');
+    return this.serialize(async () => {
+      if (request.apiKey === '') return;
+      if (!(await this.load()).runtime.getProvider(request.providerId))
+        throw new Error('请先添加该提供商。');
+      await this.credentials.save(request.providerId, request.apiKey);
+      this.state = undefined;
+    });
+  }
+
+  saveCustomEndpoint(input: unknown) {
+    const endpoint = parse(
+      endpointSchema,
+      input,
+      '请填写有效的提供商 ID、模型 ID 和端点 URL。',
+    );
+    return this.serialize(async () => {
+      const [{ providers }, { runtime }] = await Promise.all([
+        this.readEndpoints(),
+        this.load(),
+      ]);
+      if (
+        !Object.hasOwn(providers, endpoint.id) &&
+        runtime.getProvider(endpoint.id)
+      )
+        throw new Error('此提供商 ID 已被内置提供商使用。');
+      await writeJson(this.file('models.json'), {
+        providers: { ...providers, [endpoint.id]: toPiProvider(endpoint) },
+      });
+      this.state = undefined;
+    });
+  }
+
+  deleteCustomEndpoint(input: unknown) {
+    const id = parse(providerId, input, '无效的自定义提供商 ID。');
+    return this.serialize(async () => {
+      const { providers } = await this.readEndpoints();
+      if (!Object.hasOwn(providers, id)) return;
+      await this.credentials.save(id, null);
+      this.state = undefined;
+      delete providers[id];
+      await writeJson(this.file('models.json'), { providers });
+    });
+  }
+
+  selectModel(input: unknown) {
+    const request = parse(selectionSchema, input, '无效的 Pi 模型选项。');
     return this.serialize(async () => {
       const { runtime } = await this.load();
       const settings = await this.readSettings();
       const model = runtime
         .getAvailableSnapshot()
-        .find((m) => matches(m, request));
-      if (!model) throw new Error('所选 Pi 模型不可用。');
+        .find((entry) => matches(entry, request));
+      if (!model)
+        throw new Error('所选 Pi 模型不可用，请配置该提供商的 API Key。');
+      const level = request.thinkingLevel;
       if (
-        request.thinkingLevel !== undefined &&
-        !getSupportedThinkingLevels(model).includes(request.thinkingLevel)
+        level !== undefined &&
+        !getSupportedThinkingLevels(model).includes(level)
       )
         throw new Error('所选 Pi 模型不支持此思考级别。');
       settings.setDefaultModelAndProvider(model.provider, model.id);
-      if (request.thinkingLevel !== undefined) {
-        settings.setDefaultThinkingLevel(request.thinkingLevel);
-        settings.setModelThinkingLevel(
-          model.provider,
-          model.id,
-          request.thinkingLevel,
-        );
-      }
+      if (level !== undefined)
+        settings.setModelThinkingLevel(model.provider, model.id, level);
       await settings.flush();
       if (settings.drainErrors().length) throw new Error('无法保存 Pi 设置。');
-      this.state = Promise.resolve({ runtime, settings });
+      this.state = undefined;
     });
+  }
+
+  selectAgent(input: unknown) {
+    const { agentId, profile } = parse(
+      selectAgentSchema,
+      input,
+      '无效的 ACP Agent 配置。',
+    );
+    return this.serialize(async () => {
+      const agents = await this.readAgents();
+      if (profile && agentId !== CUSTOM_AGENT_ID)
+        throw new Error('只有自定义 Agent 支持修改命令。');
+      const selected =
+        profile ?? profilesFor(agents).find(({ id }) => id === agentId);
+      if (!selected) throw new Error('找不到所选 Agent。');
+      if (agentId !== BUILTIN_AGENT_ID && !selected.command)
+        throw new Error('请填写 ACP Agent 命令。');
+      if (profile) {
+        const { env, ...publicProfile } = profile;
+        if (env)
+          await this.credentials.save(ACP_ENV_CREDENTIAL, JSON.stringify(env));
+        agents.custom = publicProfile;
+      }
+      await writeJson(this.file('agents.json'), {
+        ...agents,
+        activeAgentId: agentId,
+      });
+    });
+  }
+
+  async resolveLaunchSpec(
+    sessionDirectory: string,
+  ): Promise<AgentLaunchSelection> {
+    await this.queue;
+    const agents = await this.readAgents();
+    const active = profilesFor(agents).find(
+      ({ id }) => id === agents.activeAgentId,
+    );
+    if (!active) throw new Error(`${AI_NOT_CONFIGURED}: 请配置 ACP Agent。`);
+    if (active.kind === 'external') {
+      const launch = await externalLaunch(
+        active,
+        active.id === CUSTOM_AGENT_ID ? await this.customEnv() : undefined,
+      );
+      if (!launch)
+        throw new Error(
+          `${AI_NOT_CONFIGURED}: 请安装所选 ACP Agent 并在 CLI 完成登录。`,
+        );
+      return {
+        agentId: active.id,
+        launch,
+        supportsMcpPassthrough: active.supportsMcpPassthrough,
+      };
+    }
+    const { model, settings, keys } = await this.requireBuiltin();
+    const { agentDir, headlessEntry } = this.options;
+    if (!headlessEntry) throw new Error('内置 ACP 启动入口缺失。');
+    const config: BuiltinPiLaunchConfig = {
+      providerId: model.provider,
+      modelId: model.id,
+      thinkingLevel: thinkingLevel(model, settings),
+      sessionDirectory,
+      apiKey: keys[model.provider],
+    };
+    const launch = {
+      command: process.execPath,
+      args: [headlessEntry, '--acp-builtin'],
+      env: {
+        ...process.env,
+        ELECTRON_RUN_AS_NODE: '1',
+        PI_CODING_AGENT_DIR: agentDir,
+        [PI_AGENT_DIR_ENV]: agentDir,
+        [AI_HARNESS_CONFIG_ENV]: JSON.stringify(config),
+      },
+    };
+    return { agentId: active.id, launch, supportsMcpPassthrough: true };
+  }
+
+  private async customEnv() {
+    return readCustomEnv((await this.credentials.read())[ACP_ENV_CREDENTIAL]);
+  }
+
+  async testAgentHandshake(input: unknown): Promise<TestAiConnectionResult> {
+    const started = Date.now();
+    try {
+      const { agentId, profile } = parse(
+        selectAgentSchema,
+        input,
+        '无效的 ACP Agent 配置。',
+      );
+      await this.queue;
+      const agent =
+        profile && agentId === CUSTOM_AGENT_ID
+          ? profile
+          : profilesFor(await this.readAgents()).find(
+              ({ id, kind }) => id === agentId && kind === 'external',
+            );
+      if (!agent) return { success: false, error: '请选择外部 ACP Agent。' };
+      const env =
+        agentId === CUSTOM_AGENT_ID
+          ? (profile?.env ?? (await this.customEnv()))
+          : undefined;
+      const launch = await externalLaunch(agent, env);
+      if (!launch)
+        return { success: false, error: '未检测到命令，请检查安装与路径。' };
+      await mkdir(this.options.agentDir, { recursive: true, mode: 0o700 });
+      await testAcpHandshake(
+        launch,
+        this.options.agentDir,
+        this.options.connectionTimeoutMs ?? 10_000,
+        this.options.version,
+      );
+      return { success: true, latencyMs: Date.now() - started };
+    } catch {
+      return {
+        success: false,
+        error: 'ACP 握手失败，请确认命令支持 ACP v1，并在对应 CLI 中登录。',
+      };
+    }
   }
 
   async testConnection(input: unknown): Promise<TestAiConnectionResult> {
     const started = Date.now();
-    let timer: ReturnType<typeof setTimeout> | undefined;
+    const signal = AbortSignal.timeout(
+      this.options.connectionTimeoutMs ?? 15_000,
+    );
     try {
-      const request = parseSelection(input);
+      const request = parse(testSchema, input, '无效的连接测试参数。');
       await this.queue;
-      const { runtime } = await this.load();
+      const state = await this.load();
+      let runtime = state.runtime;
+      if (request.endpoint || request.apiKey) {
+        const endpoint = request.endpoint;
+        if (
+          endpoint &&
+          (endpoint.id !== request.providerId ||
+            (!state.customEndpoints.some(({ id }) => id === endpoint.id) &&
+              state.runtime.getProvider(endpoint.id)))
+        )
+          return {
+            success: false,
+            error: '自定义端点的提供商 ID 无效或已被内置使用。',
+          };
+        const apiKey =
+          request.apiKey ||
+          state.stored[request.providerId] ||
+          localKey(endpoint);
+        const keys = { ...state.keys };
+        if (apiKey) keys[request.providerId] = apiKey;
+        else if (endpoint) delete keys[request.providerId];
+        runtime = await createIsolatedPiModelRuntime(
+          this.options.agentDir,
+          keys,
+        );
+        if (endpoint) {
+          const provider = toPiProvider(endpoint);
+          runtime.registerProvider(endpoint.id, {
+            ...provider,
+            models: provider.models.map(({ id }) => ({
+              id,
+              name: id,
+              reasoning: false,
+              input: ['text'],
+              contextWindow: 128000,
+              maxTokens: 16384,
+              cost: { input: 0, output: 0, cacheRead: 0, cacheWrite: 0 },
+            })),
+          });
+        }
+      }
       const model = runtime
-        .getAvailableSnapshot()
-        .find((m) => matches(m, request));
-      if (!model) return { success: false, error: '所选 Pi 模型不可用。' };
-      const controller = new AbortController();
-      const deadline = new Promise<never>((_resolve, reject) => {
-        timer = setTimeout(() => {
-          controller.abort();
-          reject(new Error('AI connection timed out'));
-        }, this.options.connectionTimeoutMs ?? 15_000);
-      });
-      const response = await Promise.race([
+        .getModels(request.providerId)
+        .find((entry) => matches(entry, request));
+      if (!model)
+        return { success: false, error: '找不到选定的模型，请检查模型 ID。' };
+      if (!(await runtime.getAuth(model)))
+        return {
+          success: false,
+          error: '请输入此提供商的 API Key，或配置对应环境变量。',
+        };
+      const response = await abortable(signal, () =>
         runtime.completeSimple(
           model,
           {
@@ -234,20 +632,22 @@ export class AiConfigService {
               { role: 'user', content: 'Reply OK.', timestamp: Date.now() },
             ],
           },
-          { maxTokens: 8, signal: controller.signal },
+          { maxTokens: 8, signal },
         ),
-        deadline,
-      ]);
+      );
       if (response.stopReason !== 'stop' && response.stopReason !== 'length')
-        throw new Error('No completion');
+        return {
+          success: false,
+          error: connectionError(response.errorMessage ?? ''),
+        };
       return { success: true, latencyMs: Date.now() - started };
-    } catch {
+    } catch (error) {
       return {
         success: false,
-        error: '连接失败或超时，请检查 Pi 模型配置与网络。',
+        error: signal.aborted
+          ? '连接超时，请检查端点和网络。'
+          : connectionError(error instanceof Error ? error.message : ''),
       };
-    } finally {
-      clearTimeout(timer);
     }
   }
 }
