@@ -194,6 +194,54 @@ describe('live delivery IPC', () => {
     });
   });
 
+  it('projects the domain anchor of a new standalone proposal', async () => {
+    registerDeliveryIpc();
+    const value = await exampleInput('home-renovation');
+    const document = structuredClone(value.document);
+    const channel = document.entities.find(
+      ({ id }) => id === 'context.package-offering',
+    );
+    if (channel?.category !== 'context')
+      throw new Error('Missing offer channel');
+    const proposalRef = 'proposal.house-estimate';
+    const anchorRef = 'thing.house';
+    channel.rootRefs = [...(channel.rootRefs ?? []), proposalRef];
+    document.entities.push({
+      type: 'entity',
+      category: 'evidence',
+      kind: 'proposal',
+      id: proposalRef,
+      name: 'House Estimate',
+      label: '房屋装修报价',
+      contextRef: channel.id,
+      anchorRef,
+    });
+
+    expect(await invoke({ ...value, document })).toMatchObject({
+      success: true,
+      analysis: {
+        reviewRoutes: expect.arrayContaining([
+          expect.objectContaining({
+            id: `route.propose.${proposalRef}`,
+            evidenceKind: 'proposal',
+            path: '/houses/{houseId}/house-estimates',
+            contextRef: channel.id,
+            anchorEntityRef: anchorRef,
+            anchorEntityLabel: '房屋',
+          }),
+        ]),
+        hypermedia: expect.arrayContaining([
+          expect.objectContaining({
+            fromRouteId: `route.read.${anchorRef}`,
+            toRouteId: `route.propose.${proposalRef}`,
+            rel: `next:${proposalRef}`,
+            method: 'POST',
+          }),
+        ]),
+      },
+    });
+  });
+
   it('assigns signing channels by parent or proposal while leaving ambiguous drafts unassigned', async () => {
     registerDeliveryIpc();
     const value = await input();

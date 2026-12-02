@@ -232,7 +232,8 @@ export const livePreviewOf = async (
     reviewRoutes: routes.map((route) => {
       const entity = graph.getEntity(route.entityRef);
       const anchorEntityRef =
-        entity?.category === 'evidence' && entity.kind === 'rfp'
+        entity?.category === 'evidence' &&
+        (entity.kind === 'rfp' || entity.kind === 'proposal')
           ? entity.anchorRef
           : undefined;
       return {

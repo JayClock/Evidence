@@ -100,7 +100,7 @@ export function ServiceBoundaryView({
                                 <span className="text-secondary-foreground">
                                   {route.summary}
                                 </span>
-                                {route.purpose === 'open' &&
+                                {route.method === 'POST' &&
                                 route.anchorEntityLabel ? (
                                   <span className="text-domain-participant">
                                     锚定 · {route.anchorEntityLabel}

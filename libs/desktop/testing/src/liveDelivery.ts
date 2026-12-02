@@ -477,6 +477,7 @@ export function homeRenovationReviewPreview(): LiveDeliveryPreview {
   const contextId = 'context.property';
   const signingContextId = 'context.renovation-service';
   const channelId = 'context.custom-design-bidding';
+  const offerContextId = 'context.package-offering';
   const house = {
     entityRef: 'thing.house',
     entityLabel: '房屋',
@@ -502,6 +503,24 @@ export function homeRenovationReviewPreview(): LiveDeliveryPreview {
       summary: '读取房屋详情',
     }),
   ];
+  const estimate = reviewRoute(
+    'route.propose.proposal.house-estimate',
+    'propose',
+    {
+      entityRef: 'proposal.house-estimate',
+      entityLabel: '房屋装修报价',
+      evidenceKind: 'proposal',
+      summary: '提交房屋装修报价',
+      contextRef: offerContextId,
+      serviceId: 'service.package-offering',
+      contractRef: null,
+      path: '/houses/{houseId}/house-estimates',
+      itemPath: '/houses/{houseId}/house-estimates/{estimateId}',
+      shape: 'collection',
+      anchorEntityRef: house.entityRef,
+      anchorEntityLabel: house.entityLabel,
+    },
+  );
   const routes = [
     houseRoutes[0]!,
     reviewRoute('design-brief', 'open', {
@@ -555,7 +574,7 @@ export function homeRenovationReviewPreview(): LiveDeliveryPreview {
         label: '装修服务',
         contractRef: 'renovation',
         isEntry: true,
-        preContractContextIds: [channelId],
+        preContractContextIds: [channelId, offerContextId],
         dependsOnContextIds: [],
       },
     ],
@@ -581,7 +600,7 @@ export function homeRenovationReviewPreview(): LiveDeliveryPreview {
         })),
       },
     ],
-    reviewRoutes: [...routes, ...houseRoutes.slice(1)],
+    reviewRoutes: [...routes, ...houseRoutes.slice(1), estimate],
     preview: {
       ...base.preview,
       services: [
@@ -596,6 +615,18 @@ export function homeRenovationReviewPreview(): LiveDeliveryPreview {
           routes: houseRoutes.map(({ id }) => id),
           routePrefixes: ['/houses'],
           routeCount: houseRoutes.length,
+        },
+        {
+          id: estimate.serviceId,
+          name: '装修报价服务',
+          kind: 'channel',
+          contextRef: offerContextId,
+          notes: '接收房屋装修报价',
+          supplies: [],
+          consumes: [],
+          routes: [estimate.id],
+          routePrefixes: ['/houses'],
+          routeCount: 1,
         },
       ],
     },

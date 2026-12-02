@@ -128,6 +128,23 @@ it('isolates interface filters and jumps from the anchored RFP to the canonical 
   ]);
 });
 
+it('shows a standalone Proposal anchor and jumps to its domain detail', () => {
+  const { spine, inspector } = show(null, false, homeRenovationReviewPreview());
+  const proposal = spine.getByRole('button', { name: /提交房屋装修报价/ });
+  expect(proposal).toHaveTextContent('锚定 · 房屋');
+  fireEvent.click(proposal);
+  expect(inspector().getByText('锚定对象：房屋')).toBeVisible();
+
+  fireEvent.click(
+    inspector().getByRole('button', { name: '查看领域对象详情' }),
+  );
+  expect(inspector().getByText('GET /houses/{houseId}')).toBeVisible();
+  expect(spine.getByRole('button', { name: /读取房屋详情/ })).toHaveAttribute(
+    'aria-current',
+    'true',
+  );
+});
+
 it('follows each story visit to its own wire example, including equal step IDs in nested forks', () => {
   const { spine, inspector, evidence } = show();
   const stories = within(screen.getByRole('group', { name: '审核业务流' }));

@@ -112,9 +112,13 @@ describe('DeliveryHub', () => {
     });
     expect(screen.getByText('领域资源')).toBeVisible();
     expect(screen.queryByText('领域计算')).toBeNull();
+    fireEvent.click(screen.getByText('1 条接口'));
+    expect(
+      screen.getByRole('button', { name: /提交房屋装修报价/ }),
+    ).toHaveTextContent('锚定 · 房屋');
     fireEvent.click(screen.getByText('3 条接口'));
     expect(
-      screen.getByRole('button', { name: /POST \/houses/ }),
+      screen.getByRole('button', { name: /建档房屋/ }),
     ).toHaveTextContent('建档');
     const route = screen.getByRole('button', {
       name: /GET \/houses\/\{houseId\}/,
