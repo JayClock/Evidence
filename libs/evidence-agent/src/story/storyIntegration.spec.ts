@@ -10,7 +10,7 @@ import {
 import { readModelDirectory } from '@evidence-poc/evidence-model-io';
 import { describe, expect, it, vi } from 'vitest';
 
-import { createFlowStoryProjector, extractExceptionStory } from '../index.js';
+import { createFlowStoryProjector, buildWhatIfFocusContext } from '../index.js';
 
 const acceptanceModel = async (name: string) => {
   const { document, issues } = await readModelDirectory(
@@ -77,31 +77,17 @@ describe('M1 trace to M2 story integration', () => {
       'rule.annual-shortfall',
       annual.id,
     ]);
-    const draft = {
-      kind: 'terminal_escalation',
-      storySummary: '业务负责人提交解约通知。',
-      condition: '年内未取得收益凭证',
-      remedyKind: 'contract_termination',
-      handoffName: 'Termination Notice',
-      handoffLabel: '解约通知',
-    };
-    const generate = vi.fn().mockResolvedValue(draft);
-    await expect(
-      extractExceptionStory(
-        {
-          model,
-          flow,
-          currentStep: request,
-          triggerSummary: trigger.triggerSummary,
-          triggerKind: trigger.category,
-          expectedItems: trigger.expectedItems,
-          targetedRuleId: trigger.targetedRuleId,
-          exceptionStory: '年内没取得收益凭证，业务负责人提交解约通知。',
-        },
-        { agent: { generate } },
-      ),
-    ).resolves.toEqual(draft);
-    expect(JSON.parse(generate.mock.calls[0]![0].userPrompt)).toMatchObject({
+    expect(
+      buildWhatIfFocusContext(graph, {
+        flowId: flow.flowId,
+        storyId: request.storyId,
+        stepId: request.stepId,
+        entityId: request.entityId,
+        triggerSummary: trigger.triggerSummary,
+        triggerKind: trigger.category,
+        targetedRuleId: trigger.targetedRuleId,
+      }),
+    ).toMatchObject({
       request: { id: request.entityId },
       triggerSummary: trigger.triggerSummary,
       triggerKind: trigger.category,

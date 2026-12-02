@@ -14,7 +14,6 @@ export {
   type StoryDraft,
   type StoryNarrationStore,
 } from './story/storyNarrator.js';
-export { extractExceptionStory } from './story/exceptionStoryExtractor.js';
 export {
   buildWhatIfFocusContext,
   type WhatIfFocusContext,
@@ -23,15 +22,8 @@ export {
   describeStoryExpectation,
   storyHistoryItem,
 } from './story/storyContinuity.js';
-export {
-  NarrationSchema,
-  StoryDraftSchema,
-  ExceptionStoryExtractionSchema,
-} from './story/responseSchemas.js';
-export {
-  DST_CHAINED_STORY_PROMPT,
-  EXCEPTION_STORY_EXTRACTION_PROMPT,
-} from './story/prompts.js';
+export { NarrationSchema, StoryDraftSchema } from './story/responseSchemas.js';
+export { DST_CHAINED_STORY_PROMPT } from './story/prompts.js';
 export type {
   BusinessStoryProjection,
   CausalPrerequisite,
@@ -43,8 +35,6 @@ export type {
   StoryNarrativeText,
   StoryScene,
   StoryStepHistoryItem,
-  ExtractExceptionStoryInput,
-  ExceptionStoryExtractionResult,
   WhatIfTriggerEvaluation,
 } from './story/types.js';
 

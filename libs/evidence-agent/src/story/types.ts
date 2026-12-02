@@ -1,15 +1,9 @@
 import type {
-  DomainModelDocument,
   StoryForkAnchor,
   StoryKind,
   StoryWorkObjectKind,
   TerminalRemedyKind,
 } from '@evidence-poc/evidence-schema';
-import type {
-  FlowScenarioTrace,
-  WhatIfExpectedItem,
-  WhatIfTriggerCategory,
-} from '@evidence-poc/evidence-model-core';
 
 /** A field on a business document, including its modeled data provenance. */
 export interface DocumentCardField {
@@ -120,18 +114,6 @@ export interface StoryAgent {
 }
 
 export type { WhatIfTriggerEvaluation } from '@evidence-poc/evidence-model-core';
-export type { ExceptionStoryExtractionResult } from './responseSchemas.js';
-
-export interface ExtractExceptionStoryInput {
-  readonly model: DomainModelDocument;
-  readonly flow: FlowScenarioTrace;
-  readonly currentStep: { readonly storyId: string; readonly stepId: string };
-  readonly triggerSummary?: string;
-  readonly triggerKind?: WhatIfTriggerCategory;
-  readonly expectedItems?: readonly WhatIfExpectedItem[];
-  readonly targetedRuleId?: string;
-  readonly exceptionStory: string;
-}
 
 export interface WhatIfContractContext {
   readonly contractTitle?: string;

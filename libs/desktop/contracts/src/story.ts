@@ -1,21 +1,15 @@
-import type {
-  FlowScenarioTrace,
-  WhatIfExpectedItem,
-  WhatIfTriggerCategory,
-} from '@evidence-poc/evidence-model-core';
+import type { FlowScenarioTrace } from '@evidence-poc/evidence-model-core';
 import type { DomainModelDocument } from '@evidence-poc/evidence-schema';
 import type {
   BusinessStoryProjection,
   StoryNarrativeText,
   StoryStepHistoryItem,
-  ExceptionStoryExtractionResult,
 } from '@evidence-poc/evidence-agent';
 
 export const STORY_IPC_CHANNELS = {
   LOAD: 'evidence:story:load',
   ENRICH_STEP: 'evidence:story:enrich-step',
   CANCEL_STEP: 'evidence:story:cancel-step',
-  EXTRACT_EXCEPTION_STORY: 'evidence:story:extract-exception-story',
   INVALIDATED: 'evidence:story:invalidated',
 } as const;
 
@@ -62,17 +56,6 @@ export interface StoryEnrichStepResult {
   readonly cached: boolean;
 }
 
-export interface StoryExtractExceptionInput extends StoryModelInput {
-  readonly flowId: string;
-  readonly currentStep: { readonly storyId: string; readonly stepId: string };
-  readonly stepHash: string;
-  readonly triggerSummary?: string;
-  readonly triggerKind?: WhatIfTriggerCategory;
-  readonly expectedItems?: readonly WhatIfExpectedItem[];
-  readonly targetedRuleId?: string;
-  readonly exceptionStory: string;
-}
-
 export interface StoryInvalidatedEvent {
   readonly rootPath: string;
   /** Model/credential changes invalidate prose only, not the fact snapshot. */
@@ -86,9 +69,6 @@ export interface EvidenceStoryApi {
     input: StoryEnrichStepInput,
   ) => Promise<StoryEnrichStepResult | null>;
   cancelStep: (input: StoryStepRequest) => Promise<void>;
-  extractExceptionStory: (
-    input: StoryExtractExceptionInput,
-  ) => Promise<ExceptionStoryExtractionResult>;
   onInvalidated: (
     listener: (event: StoryInvalidatedEvent) => void,
   ) => () => void;

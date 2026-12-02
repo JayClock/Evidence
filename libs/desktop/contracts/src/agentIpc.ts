@@ -5,7 +5,10 @@ import {
   type ModelSelection,
   type DomainGraph,
 } from '@evidence-poc/evidence-model-core';
-import { DomainIdSchema } from '@evidence-poc/evidence-schema';
+import {
+  DomainIdSchema,
+  StoryStepIdSchema,
+} from '@evidence-poc/evidence-schema';
 import type { LiveDeliveryInput } from './delivery.js';
 import type {
   AgentStreamEvent,
@@ -52,7 +55,7 @@ export const WhatIfFocusSchema = z
     kind: z.literal('what_if'),
     flowId: DomainIdSchema,
     storyId: DomainIdSchema,
-    stepId: DomainIdSchema,
+    stepId: StoryStepIdSchema,
     entityId: DomainIdSchema,
     triggerSummary: z.string().min(1).max(500).optional(),
     triggerKind: z

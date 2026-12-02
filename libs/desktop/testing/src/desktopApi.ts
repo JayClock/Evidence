@@ -550,9 +550,6 @@ export const installDesktopApi = ({
       load: async () => ({ snapshotId: 'empty', flows: [] }),
       enrichStep: async () => null,
       cancelStep: async () => undefined,
-      extractExceptionStory: async () => {
-        throw new Error('测试没有配置异常故事提取。');
-      },
       onInvalidated: () => () => undefined,
     },
     ingestion: {

@@ -6,7 +6,6 @@ import {
   createStoryAgent,
   createStoryNarrator,
   projectStoryFacts,
-  extractExceptionStory,
   storyHistoryItem,
   type StoryAgent,
   type StoryStepHistoryItem,
@@ -15,7 +14,6 @@ import {
 import {
   buildFmCheckReport,
   resolveStoryTraces,
-  type WhatIfExpectedItem,
 } from '@evidence-poc/evidence-model-core';
 import {
   openWorkspace,
@@ -23,7 +21,6 @@ import {
 } from '@evidence-poc/evidence-model-io';
 import {
   DomainModelDocumentSchema,
-  isDomainId,
   type DomainModelDocument,
 } from '@evidence-poc/evidence-schema';
 
@@ -36,7 +33,6 @@ import {
   type StoryStepRequest,
   type StorySnapshot,
   type StoryProjectResult,
-  type StoryExtractExceptionInput,
 } from '@evidence-poc/desktop-contracts/story';
 import { createStoryNarrationCache } from './storyNarrationCache';
 
@@ -67,23 +63,6 @@ type WindowStory = {
 
 const validId = (value: unknown): value is string =>
   typeof value === 'string' && value.length > 0 && value.length <= 128;
-
-function readExpectedItems(
-  value: unknown,
-): readonly WhatIfExpectedItem[] | undefined {
-  if (value === undefined) return;
-  if (!Array.isArray(value)) throw new Error('无效的预期凭证清单。');
-  return Array.from(value, (item) => {
-    if (
-      !isDomainId(item?.id) ||
-      typeof item.label !== 'string' ||
-      !item.label.trim() ||
-      (item.kind !== 'confirmation' && item.kind !== 'proof')
-    )
-      throw new Error('无效的预期凭证。');
-    return { id: item.id, label: item.label, kind: item.kind };
-  });
-}
 
 const historyFor = (
   input: StoryEnrichStepInput,
@@ -170,15 +149,6 @@ export const registerStoryIpc = ({
     );
     const { report } = buildFmCheckReport({ model });
     return { model, flows: resolveStoryTraces(model, report, 'business') };
-  };
-
-  const loadFlow = async (input: StoryExtractExceptionInput) => {
-    if (typeof input?.flowId !== 'string' || !input.flowId.trim())
-      throw new Error('请选择业务流。');
-    const { model, flows } = await load(input);
-    const flow = flows.find(({ flowId }) => flowId === input.flowId);
-    if (!flow) throw new Error(`未找到业务流：${input.flowId}`);
-    return { model, flow };
   };
 
   ipcMain.handle(
@@ -316,65 +286,6 @@ export const registerStoryIpc = ({
     },
   );
 
-  ipcMain.handle(
-    STORY_IPC_CHANNELS.EXTRACT_EXCEPTION_STORY,
-    async ({ sender }, input: StoryExtractExceptionInput) => {
-      if (
-        typeof input?.exceptionStory !== 'string' ||
-        !input.exceptionStory.trim() ||
-        input.exceptionStory.length > 4000
-      )
-        throw new Error('请输入 1–4000 字的异常故事。');
-      if (
-        (input.triggerSummary !== undefined &&
-          typeof input.triggerSummary !== 'string') ||
-        (input.triggerKind !== undefined &&
-          !['missing_confirmation', 'late_confirmation', 'deficit'].includes(
-            input.triggerKind,
-          )) ||
-        (input.targetedRuleId !== undefined &&
-          (typeof input.targetedRuleId !== 'string' ||
-            !input.targetedRuleId.trim()))
-      )
-        throw new Error('无效的触发情境。');
-      const expectedItems = readExpectedItems(input.expectedItems);
-      if (
-        typeof input.currentStep?.storyId !== 'string' ||
-        typeof input.currentStep?.stepId !== 'string' ||
-        !validId(input.stepHash)
-      )
-        throw new Error('无效的业务流步骤。');
-      if (
-        typeof input.rootPath !== 'string' ||
-        !path.isAbsolute(input.rootPath)
-      )
-        throw new Error('无效的业务流项目路径。');
-      if (sender.isDestroyed() || !ownsProject(sender, input.rootPath))
-        throw new Error('业务流窗口未打开此项目。');
-      const { model, flow } = await loadFlow(input);
-      const step = flow.steps.find(
-        (step) =>
-          step.storyId === input.currentStep.storyId &&
-          step.stepId === input.currentStep.stepId,
-      );
-      if (!step || step.stepHash !== input.stepHash)
-        throw new Error('业务步骤已变化，请刷新放映后重试。');
-      return extractExceptionStory(
-        {
-          model,
-          flow,
-          currentStep: input.currentStep,
-          triggerSummary: input.triggerSummary?.trim() || undefined,
-          triggerKind: input.triggerKind,
-          expectedItems,
-          targetedRuleId: input.targetedRuleId,
-          exceptionStory: input.exceptionStory.trim(),
-        },
-        { agent: lazyAgent() },
-      );
-    },
-  );
-
   return {
     resetModels: () => {
       for (const [sender, state] of windows) {
@@ -394,7 +305,6 @@ export const registerStoryIpc = ({
         STORY_IPC_CHANNELS.LOAD,
         STORY_IPC_CHANNELS.ENRICH_STEP,
         STORY_IPC_CHANNELS.CANCEL_STEP,
-        STORY_IPC_CHANNELS.EXTRACT_EXCEPTION_STORY,
       ])
         ipcMain.removeHandler(channel);
     },

@@ -10,7 +10,6 @@ export type { AgentStreamEvent } from './session/streamEvents.js';
 export type {
   StoryScene,
   DocumentCardField,
-  ExceptionStoryExtractionResult,
   WhatIfTriggerEvaluation,
   NextStepExpectation,
 } from './story/types.js';

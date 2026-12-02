@@ -55,16 +55,17 @@ nx make desktop         # installers in apps/desktop/out/make
   evaluates these timing failures locally, alongside any CEL decisions and
   rule-based **交付缺额**. The verdict identifies blocked
   downstream steps and links to existing contract remedies and their stories.
-- In **讲出接下来的异常故事**, describe who acts next and what confirms the outcome.
-  **提取履约结构** drafts a compensation pair or a terminal handoff for review.
-  Edit the condition, roles, action, deadline or evidence names, then choose
-  **确认并固化分支** to create the entities, relationships and forked story together.
-  A challenge to the rule leads back to its request on the canvas. A clarification
-  keeps the story available for a follow-up. Requests with no applicable trigger
-  can start directly from a story. Offline, enter the agreed outcome in the manual form.
-  Keep or revert the change in the review bar at the bottom of the canvas. After
-  keeping it, you can play the new branch or inspect its evidence. Use
-  **Cmd/Ctrl+Enter** to keep the turn or **Cmd/Ctrl+Backspace** to revert it.
+- Choose **与 AI 探讨异常处置** to pause playback, open the shared canvas AI
+  conversation and focus its composer on the current request and hypothesis.
+  Describe who acts next and what confirms the outcome. The same conversation
+  supports follow-up questions, challenges to the current rule and confirmed
+  compensation or terminal handoff proposals. It keeps the story step as the
+  fork anchor. Requests with no applicable trigger can start directly from a
+  story. Use **手工填写处置约定** to enter an agreed outcome directly, including
+  when AI is unconfigured. Keep or revert the proposed changes in the review
+  bar at the bottom of the canvas. After keeping a new branch, play it from the
+  current story or inspect its evidence. Use **Cmd/Ctrl+Enter** to keep the turn
+  or **Cmd/Ctrl+Backspace** to revert it.
   **Esc** closes the active AI surface or clears flow highlighting. Opening **总台账**
   pauses playback. Returning to the canvas restores the selected step.
 - The canvas toolbar controls zoom and fit. Business mode keeps the canvas focused on
