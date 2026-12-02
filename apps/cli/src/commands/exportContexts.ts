@@ -8,13 +8,18 @@ import {
   planContextDelivery,
   verifyContextDelivery,
   writeContextDelivery,
+  type HypermediaFormat,
 } from '@evidence-poc/evidence-api';
 import type { CommandContext } from '../context.js';
 
 /** Desktop syncs live edits; the CLI only ever syncs a stable saved source. */
 export async function exportContexts(
   root: string,
-  { verify, watch }: { verify: boolean; watch: boolean },
+  {
+    verify,
+    watch,
+    hypermediaFormat,
+  }: { verify: boolean; watch: boolean; hypermediaFormat: HypermediaFormat },
   context: CommandContext,
 ): Promise<number> {
   const read = async () => {
@@ -37,7 +42,7 @@ export async function exportContexts(
       const stable = !watch || modelDigest === observed;
       observed = modelDigest;
       if (stable && modelDigest !== synced) {
-        const plan = await planContextDelivery(document);
+        const plan = await planContextDelivery(document, hypermediaFormat);
         if ((await read()).modelDigest !== modelDigest)
           throw new Error(
             'SOURCE_CHANGED: model changed while projecting API contracts',

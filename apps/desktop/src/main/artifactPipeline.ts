@@ -10,6 +10,7 @@ import {
   ContextDeliveryBlockedError,
   buildDeliveryTopology,
   planContextDelivery,
+  readPublishedHypermediaFormat,
   writeContextDelivery,
 } from '@evidence-poc/evidence-api';
 import {
@@ -77,7 +78,9 @@ export function createArtifactPipeline({
       update({ delivery: failed, acceptance: failed, sensors: failed });
       return;
     }
-    const planned = Promise.resolve().then(() => plan(document));
+    const planned = Promise.resolve().then(() =>
+      plan(document, readPublishedHypermediaFormat(workspace.root)),
+    );
     const delivery = async () => {
       try {
         const projection = await planned;
@@ -145,6 +148,8 @@ export function createArtifactPipeline({
         }
         if (!isCurrent()) return;
         checkWorkspacePath(workspace.root, workspace.acceptance, 'directory');
+        const hypermediaFormat =
+          projection.gateway['x-evidence-hypermedia-format'];
         const existing = (name: string) =>
           Boolean(
             lstatSync(path.join(workspace.acceptance, name), {
@@ -156,6 +161,7 @@ export function createArtifactPipeline({
           const rendered = await renderAcceptance(document, {
             openapi: false,
             tests: true,
+            hypermediaFormat,
             bruno:
               !existing('evidence-acceptance.json') || existing('bruno.json'),
           });
@@ -165,6 +171,7 @@ export function createArtifactPipeline({
         }
         const generated = renderGithubWorkflows(
           services ? { services } : buildDeliveryTopology(document),
+          hypermediaFormat,
         );
         const { missing } = checkManagedFiles(workspace.root, generated);
         if (missing.length < Object.keys(generated).length) {

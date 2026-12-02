@@ -1,6 +1,7 @@
-# API delivery (FM v8, projection v8)
+# API delivery (FM v8, projection v9)
 
-FM source documents, API snapshots and export manifests use schema version 8.0.
+FM source documents use schema version 8.0. API snapshots and their export
+manifests use 9.0. Generated HTTP acceptance suites use version 10.
 The generated contract uses OpenAPI 3.1 with the business model's version in
 `info.version` and `x-evidence-model-version`.
 
@@ -27,9 +28,9 @@ Each Domain Context owns persistent `participant.thing` resources and any
 route. Domain roots are the participants in `rootRefs`, or participants with no
 outbound same-domain parent reference when `rootRefs` is absent. A non-root Thing
 can reference one aggregate parent in the same Domain Context. Cycles and multiple
-parents are invalid. Declare independently addressable resources as roots and use
-`related:<entityRef>` links between roots. A parent detail links to each child's
-collection or singleton GET.
+parents are invalid. Independently addressable roots link to each other with
+`ev:related`. A parent detail links to each child's collection or singleton GET
+through `ev:child-<segment>`.
 
 The child endpoint's `references` cardinality determines singleton versus
 collection, whichever direction the relationship points. Missing or contradictory
@@ -45,8 +46,8 @@ and inquiry steps in an acceptance story.
 
 An RFP or a standalone proposal can use `anchorRef` to open under the detail URI
 of a Thing or Party resource in a Domain Context. The anchor detail advertises
-the entrance POST as `next:<entityRef>`. The entrance detail links back with
-`subject:<thingRef>` or `party:<partyRef>`. The `references` cardinality at the
+the entrance with an `open-<segment>` or `propose-<segment>` action. The entrance
+detail links back through `ev:subject` or `ev:party`. The `references` cardinality at the
 entrance determines whether the address is a singleton such as
 `/novels/{novelId}/adaptation-proposal` or a collection such as
 `/novels/{novelId}/adaptation-proposals`. When the Pre-contract Context declares
@@ -96,39 +97,63 @@ on enumeration order, scoped export, Context names or unrelated roles. Creating 
 new root that actually collides with an existing business name is a contract
 change and should be checked with `evidence diff`.
 
-## HAL and caller discipline
+## Hypermedia formats
 
-Every POST's 201 `Location` and `_links.self` identify a GET operation. A collection
-GET returns `_links.self`, `_embedded.<business-collection>` summaries with their
-own primary links, and a nonnegative `total`. Entity and collection schemas are
-separate OpenAPI components. Reference edges produce templated `next:<entityRef>`
-links. Evidence referencing a domain Thing or Party uses `subject:<thingRef>`
-or `party:<partyRef>`, respectively. Confirmation items can link back to requests via `request:<requestRef>`;
-request items can link to shared-confirmation collections via
-`confirmations:<confirmationRef>`. These are contract templates, not claims that
-an instance is ready, associated, or authorized at runtime.
+OpenAPI declares the format in `x-evidence-hypermedia-format`. Both formats share
+the same operations, roles, services and journeys. Successful creation and
+acceptance responses identify the canonical GET through `Location` and
+`_links.self`. Collection GETs return linked summaries in
+`_embedded["ev:<collection>"]` and a nonnegative `total`.
+
+| Format | Success media type | POST discovery |
+| --- | --- | --- |
+| `hal` (default) | `application/hal+json` | `_links["ev:<actionKey>"].href` identifies the target. The OpenAPI operation supplies the method and input schema. |
+| `hal-forms` | `application/prs.hal-forms+json` | `_templates["<actionKey>"]` supplies the `POST` method, `target`, JSON `contentType` and caller-owned `properties`. The `_links` map contains GET navigation. |
+
+The action key combines the operation purpose and evidence segment, for example
+`confirm-payment`. When keys collide on a resource, the projector adds a
+deterministic suffix. `x-evidence-link-templates` describes possible links for
+each successful response. HAL-FORMS also publishes `x-evidence-action-templates`.
+Error example bodies use `application/json`.
+
+Both formats declare the `ev` CURIE in `_links.curies` using
+`https://evidence.local/rels/{rel}`. `self` is the standard single canonical link.
+`ev:subject`, `ev:party`, `ev:related`, `ev:request` and `ev:confirmations` are
+arrays. The target entity ref appears in `name`. Request detail GETs trace local
+and cross-contract confirmations with `ev:result`. A modeled single local result
+uses a Link Object. Multiple or repeatable results and results supplied through
+an evidence role use an array, including when one result is visible. Other
+evidence references to a socket use `ev:capability-<socketSegment>`, always an
+array. Changing the provider changes `href` and `name` while preserving the rel.
 
 A modeled breach yields a compensation creation entrance beneath the original
 request and a separate canonical resource URI for later reads and confirmations.
-A typed escalation yields a hand-off record, not a filing with a court or
-arbitrator. Conditional branch templates carry their relationship identity and
-are omitted from generic example responses. To render actual affordances use
-`resolveRuntimeHalLinks` with the service's decisions for this caller, condition
-and resource instance. Unknown conditions or missing URI bindings do not produce
-links. Write handlers must recheck eligibility. A story step that executes an
-exception command identifies the breached request step through `basedOn` or a path parameter’s `stepRef`. The compiler
-rejects ambiguous branches.
+A typed escalation models a hand-off record for the named remedy.
+`x-evidence-conditional-templates` associates each conditional action
+with its branch metadata. Response examples omit those actions. Use
+`resolveRuntimeHypermedia` with separate availability and URI binding decisions
+for navigation and commands. An action appears when the owner confirms its
+availability and resolves its URI variables. Write handlers must recheck
+eligibility. A story step that executes an exception command identifies the
+breached request step through `basedOn` or a path parameter's `stepRef`. The
+compiler rejects ambiguous branches.
+
+## Read and write roles
 
 Only caller-owned attributes appear in POST input, with
 `additionalProperties: false`. Derived and service-time response fields are
 `readOnly`; derivations retain their `RuleAST` references in `x-evidence-derived`.
-All five Role kinds have zero resource operations. The domain and third-party
-role kinds cannot be played by any model entity. Contract callers must play
-`role.party` through `participant.party`. A fulfillment confirmation can also
-delegate its POST to a local `role.third_party` by naming that role in
-`callbackRoleRefs`. Each delegate may record that confirmation. The responsible
-contract party owns the obligation. OpenAPI lists the delegates in
-`x-evidence-allowed-callback-roles`. The service authenticates and authorizes each caller.
+All five Role kinds have zero resource operations. Contract resource GETs admit
+both bound Party Roles played by participants. Fulfillment and breach POSTs
+require the bound `responsibleRoleRef`. A missing responsibility grants no party
+write access. Signing, opening and proposing may fall back to the bound parties
+when no responsible role is declared. Domain-context authorization follows the
+actors in domain stories.
+
+A fulfillment confirmation can delegate its POST to a local `role.third_party`
+through `callbackRoleRefs`. OpenAPI lists the allowed parties and delegates in
+`x-evidence-allowed-party-roles` and `x-evidence-allowed-callback-roles`. Services
+authenticate the caller and enforce the role and instance policy on every request.
 
 An overlay can move a creation entrance independently of its primary GET. Moving
 the primary GET updates all corresponding creation `Location` and self templates.
@@ -137,13 +162,11 @@ Overlays must retain the operation's identity parameters; collisions are errors.
 ## Asynchronous fulfillment requests
 
 `asyncAcceptance: true` applies only to a `fulfillment_request`. Its POST returns
-`202 Accepted`, not `201`, with `Location` and HAL `self` indicating the request
-item to poll. The request records **acceptance**, not completion. A later
-confirmation POST still returns `201` and its own canonical URI. The request's GET
-advertises a `result:<confirmationRef>` link template; the service should expose a
-concrete result link only once the result exists. The contract projects read
-access to that local result for the bound requesting role, not permission to
-record it. The service must still check the request–result instance association.
+`202 Accepted` with `Location` and HAL `self` indicating the request item to
+poll. A later confirmation POST returns `201` and its own canonical URI. The
+request GET exposes `ev:result` once the associated result exists. The runner
+selects the result link by `name` and reads it with a role bound to the result's
+contract. The service checks the request–result instance association.
 
 ## Service ownership and delivery
 
@@ -152,10 +175,12 @@ service extensions, desktop previews and MCP return the same ownership. A contra
 service may own a proposal-signing URI under the channel's business root, so a
 prefix alone is not sufficient to decide ownership.
 
-`evidence export --openapi` exports the aggregate `openapi.json`. For standalone
-`services/<serviceId>/openapi.json`, `topology.json` and projection artifacts, use
-`renderOutputs` from `@evidence-poc/evidence-api`. Each operation appears unchanged in
-exactly one service view, including its hypermedia templates to other services.
+`evidence export --openapi` exports the aggregate `openapi.json` and service
+contracts. `evidence export --hypermedia hal-forms` exports HAL-FORMS contracts
+and matching acceptance artifacts. Use the same format with `export --verify`.
+`renderOutputs` from `@evidence-poc/evidence-api` also emits `topology.json` and
+projection artifacts. Each operation appears unchanged in its service view,
+including hypermedia templates that point to other services.
 `topology.json` describes modeled subject references, signing and capability
 outcomes; it does not prescribe containers, transports or runtime dependencies.
 There is no generated Compose or broker configuration.
@@ -188,6 +213,8 @@ monoliths and multiple deployment units.
   marked `x-evidence-delivery-state: partial` when there are blockers. On recovery
   it automatically includes the repaired Context. An ambiguous model-level
   failure, such as duplicate IDs, leaves the previous output intact.
+- Desktop sync uses the format declared by the published aggregate contract when
+  present. CLI draft sync accepts the `--hypermedia` export option.
 - `delivery-status.json` records the model digest, included/blocked/empty
   contexts, and the gateway digest. Context manifests record their file digests.
   Files are replaced atomically one by one, with the context manifest and status
@@ -206,8 +233,9 @@ Desktop sync and CLI `--watch` write the same draft paths; run only one for a wo
 
 ## API overlays
 
-The projection library reads JSON overlays using the 6.0 schema. The CLI
-commands `evidence export` and `evidence diff` do not take overlay arguments.
+The projection library reads JSON overlays using the 6.0 schema. The optional
+`hypermediaFormat` overlay field overrides the format supplied to `buildProjection`.
+The CLI selects the format through `evidence export --hypermedia`.
 
 ## Verification and generated documents
 

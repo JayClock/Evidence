@@ -1,4 +1,7 @@
-import type { DeliveryTopology } from '@evidence-poc/evidence-api';
+import type {
+  DeliveryTopology,
+  HypermediaFormat,
+} from '@evidence-poc/evidence-api';
 import { workflowMarker } from '@evidence-poc/evidence-model-io';
 
 const setup = `
@@ -29,6 +32,7 @@ const checkout = `
 
 export function renderGithubWorkflows(
   topology: Pick<DeliveryTopology, 'services'>,
+  hypermediaFormat: HypermediaFormat = 'hal',
 ): Record<string, string> {
   const services = topology.services
     .filter(({ routes }) => routes.length)
@@ -102,7 +106,7 @@ jobs:
     steps:${checkout}${setup}      - name: Check the model and generated deliverables
         run: |
           node .evidence-toolchain/apps/cli/dist/cli.js check
-          node .evidence-toolchain/apps/cli/dist/cli.js export --verify
+          node .evidence-toolchain/apps/cli/dist/cli.js export --verify${hypermediaFormat === 'hal-forms' ? ' --hypermedia hal-forms' : ''}
 ${diff}${compareRemoved}`,
     'evidence-acceptance.yml': `${workflowMarker}
 name: Evidence acceptance

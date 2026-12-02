@@ -12,6 +12,7 @@ import {
   validateTargetUrl,
 } from '@evidence-poc/evidence-acceptance/runner';
 import { compileAcceptanceBaseline } from '@evidence-poc/evidence-acceptance';
+import { readPublishedHypermediaFormat } from '@evidence-poc/evidence-api';
 import { getWorkspace, loadModel } from '../model.js';
 import { markdownReport, junitReport } from '../ui/markdownReporter.js';
 import {
@@ -99,7 +100,10 @@ export async function testCommand(
   const suitePath = workspace.acceptance;
   checkWorkspacePath(workspace.root, suitePath, 'directory');
   const baseline = baselineWorkspace
-    ? await compileAcceptanceBaseline(await loadModel(baselineWorkspace.model))
+    ? await compileAcceptanceBaseline(
+        await loadModel(baselineWorkspace.model),
+        readPublishedHypermediaFormat(baselineWorkspace.root),
+      )
     : undefined;
   const suite = await runAcceptanceSuite({
     suitePath,

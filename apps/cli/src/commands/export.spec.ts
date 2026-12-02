@@ -57,13 +57,16 @@ it('exports validated contracts and native acceptance together, deterministicall
     'flows',
   ]);
   const before = readFileSync(path.join(paths.release, 'openapi.json'), 'utf8');
-  expect(JSON.parse(before).openapi).toBe('3.1.0');
+  expect(JSON.parse(before)).toMatchObject({
+    openapi: '3.1.0',
+    'x-evidence-hypermedia-format': 'hal',
+  });
   expect(await dispatch(args, context())).toBe(0);
   expect(readFileSync(path.join(paths.release, 'openapi.json'), 'utf8')).toBe(
     before,
   );
 });
-it('selects individual artifacts without stale mixed generations or a format switch', async () => {
+it('selects individual artifacts without stale mixed generations', async () => {
   expect(await dispatch(['export', '--openapi'], context())).toBe(0);
   expect(readdirSync(paths.release)).toEqual(['openapi.json', 'services']);
   expect(
@@ -77,6 +80,49 @@ it('selects individual artifacts without stale mixed generations or a format swi
     'evidence-acceptance.json',
     'flows',
   ]);
+});
+
+it('exports and verifies HAL-FORMS contracts, acceptance and the generated workflow together', async () => {
+  const args = ['export', '--hypermedia', 'hal-forms'];
+  expect(await dispatch(args, context())).toBe(0);
+  const contract = JSON.parse(
+    readFileSync(path.join(paths.release, 'openapi.json'), 'utf8'),
+  );
+  const service = JSON.parse(
+    readFileSync(
+      path.join(paths.release, 'services/service.procurement/openapi.json'),
+      'utf8',
+    ),
+  );
+  const suite = JSON.parse(
+    readFileSync(
+      path.join(paths.acceptance, 'evidence-acceptance.json'),
+      'utf8',
+    ),
+  );
+  for (const artifact of [contract, service]) {
+    expect(artifact['x-evidence-hypermedia-format']).toBe('hal-forms');
+    expect(
+      artifact.paths['/agreements'].post.responses['201'].content,
+    ).toHaveProperty(['application/prs.hal-forms+json']);
+  }
+  expect(suite).toMatchObject({
+    version: 10,
+    projection: { hypermediaFormat: 'hal-forms' },
+  });
+  expect(suite.projection.flows[0].steps[1].navigation).toMatchObject({
+    kind: 'follow-template',
+    key: 'request-payment',
+  });
+  expect(
+    readFileSync(
+      path.join(paths.workflows, 'evidence-contract-gate.yml'),
+      'utf8',
+    ),
+  ).toContain('export --verify --hypermedia hal-forms');
+  expect(await dispatch([...args, '--verify'], context())).toBe(0);
+  expect(await dispatch(['export', '--verify'], context())).toBe(1);
+  expect(await dispatch(['export', '--hypermedia', 'json'], context())).toBe(1);
 });
 it('leaves previous output intact if acceptance compilation fails', async () => {
   expect(await dispatch(['export'], context())).toBe(0);

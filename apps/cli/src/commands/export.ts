@@ -11,7 +11,11 @@ import {
   writeManagedFiles,
 } from '@evidence-poc/evidence-model-io';
 import { exportContexts } from './exportContexts.js';
-import type { CommandContext, CommandOptions } from '../context.js';
+import {
+  stringOption,
+  type CommandContext,
+  type CommandOptions,
+} from '../context.js';
 import { getWorkspace, loadModel } from '../model.js';
 
 export interface ExportVerifyResult {
@@ -73,6 +77,9 @@ export async function exportCommand(
   context: CommandContext,
 ): Promise<number> {
   const workspace = getWorkspace(context, values);
+  const hypermediaFormat = stringOption(values.hypermedia) ?? 'hal';
+  if (hypermediaFormat !== 'hal' && hypermediaFormat !== 'hal-forms')
+    throw new Error('--hypermedia must be hal or hal-forms');
   const watch = values.watch === true;
   const verify = values.verify === true;
   const githubOnly = values.githubOnly === true;
@@ -91,7 +98,11 @@ export async function exportCommand(
         'Context API sync cannot be combined with --tests, or --watch with --verify.',
       );
     checkWorkspacePath(workspace.root, workspace.delivery, 'directory');
-    return exportContexts(workspace.root, { verify, watch }, context);
+    return exportContexts(
+      workspace.root,
+      { verify, watch, hypermediaFormat },
+      context,
+    );
   }
   const model = await loadModel(workspace.model);
   const openapi = !githubOnly && (values.openapi === true || !values.tests);
@@ -112,12 +123,20 @@ export async function exportCommand(
       ));
   const delivery = githubOnly
     ? undefined
-    : await renderDeliverables(model, { openapi, tests, bruno });
+    : await renderDeliverables(model, {
+        openapi,
+        tests,
+        bruno,
+        hypermediaFormat,
+      });
   const { 'openapi.json': contract, ...acceptance } = delivery?.files ?? {};
   const workflows =
     values.github === false
       ? undefined
-      : renderGithubWorkflows(delivery ?? buildDeliveryTopology(model));
+      : renderGithubWorkflows(
+          delivery ?? buildDeliveryTopology(model),
+          hypermediaFormat,
+        );
   const managed =
     workflows &&
     checkManagedFiles(workspace.root, workflows, { forWrite: !verify });

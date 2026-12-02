@@ -79,6 +79,7 @@ export function createCli(context: CommandContext = defaultContext()): CAC {
     .command('export', 'Export OpenAPI 3.1 and HTTP acceptance suites')
     .option('--openapi', 'Export only the contract')
     .option('--tests', 'Export the HTTP acceptance suite without OpenAPI')
+    .option('--hypermedia <format>', 'hal | hal-forms', { default: 'hal' })
     .option('--no-bruno', 'Omit the Bruno debugging collection')
     .option('--no-github', 'Skip generated GitHub workflows')
     .option('--github-only', 'Export or verify only generated GitHub workflows')

@@ -1,4 +1,11 @@
-import { mkdtemp, readFile, realpath, rm, writeFile } from 'node:fs/promises';
+import {
+  mkdir,
+  mkdtemp,
+  readFile,
+  realpath,
+  rm,
+  writeFile,
+} from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
@@ -34,6 +41,12 @@ it('writes API and Bruno outputs from the same persisted revision, blocks bad CE
     'libs/evidence-model-core/tests/fixtures/models/shared-evidence-performance',
   );
   const workspace = await initializeWorkspace(root, document);
+  const release = await planContextDelivery(document, 'hal-forms');
+  await mkdir(workspace.release, { recursive: true });
+  await writeFile(
+    path.join(workspace.release, 'openapi.json'),
+    JSON.stringify(release.gateway),
+  );
   const store = createProjectStore({
     recentProjectsFile: path.join(root, 'recents.json'),
   });
@@ -73,6 +86,12 @@ it('writes API and Bruno outputs from the same persisted revision, blocks bad CE
     }),
   );
   const previous = await readFile(manifest);
+  expect(JSON.parse(previous.toString()).projection.hypermediaFormat).toBe(
+    'hal-forms',
+  );
+  expect(
+    JSON.parse(await readFile(gateway, 'utf8'))['x-evidence-hypermedia-format'],
+  ).toBe('hal-forms');
   const draft = structuredClone(document);
   draft.rules.find(
     ({ id }) => id === 'rule.request.annual-target-deadline',

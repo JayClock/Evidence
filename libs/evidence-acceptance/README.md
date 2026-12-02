@@ -26,7 +26,7 @@ The `/projection` entry uses `evidence-api/delivery` and the universal model eng
 
 `evidence test` reads `evidence-acceptance.json` and runs up to four flows concurrently. `--concurrency` changes the flow limit. Each flow executes in order, stops on its first failure, and generates unique IDs for records it creates. Requests carry the story clock and acting role.
 
-Follow-up requests use the server's `Location` or HAL relation when the contract supplies it. Successful responses require `application/hal+json` and the projected links, and HTTP 201 and 202 require a `Location` header. For an asynchronous operation, the runner reads the accepted request and then follows the result link after its confirmation. JSON Schema 2020-12 drift fails by default. `--allow-drift` reports it without failing the schema check.
+The generated suite records the OpenAPI contract's `x-evidence-hypermedia-format`. The default HAL mode expects `application/hal+json` and discovers commands through HAL relations. HAL-FORMS expects `application/prs.hal-forms+json` and follows each POST template's `target`. Both formats follow `Location` for created and accepted resources and use named `ev:result` links after asynchronous confirmation. JSON Schema 2020-12 drift fails by default. `--allow-drift` reports it without failing the schema check.
 
 `--scope <contextId>` selects the Context's steps and their prerequisites. External prerequisites go to local HTTP stubs driven by the published service contracts. `--stub-map` accepts an inline JSON object or the path to a JSON file mapping service IDs to provisioned HTTP stub base URLs. With no scope, use the same suite against a monolith or gateway.
 
