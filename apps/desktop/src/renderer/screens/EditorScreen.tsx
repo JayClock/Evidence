@@ -143,7 +143,6 @@ const EditorWorkspace = ({
     project.rootPath,
     state.session,
     initialDocument,
-    { includeArtifacts: layout.isDeliveryOpen },
   );
   const entityLedger = useEntityLedger(
     state.document,

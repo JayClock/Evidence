@@ -4,7 +4,6 @@ import {
   TabsList,
   TabsTrigger,
   TabsContent,
-  Badge,
   Button,
   cn,
   Dialog,
@@ -17,17 +16,14 @@ import type {
   ContextDeliveryStatus,
 } from '@evidence-poc/desktop-contracts/delivery';
 import type { DeliveryHubController } from '../../state/useDeliveryHub';
-import {
-  DeliveryArtifactsView,
-  DraftSyncDetails,
-} from './DeliveryArtifactsView';
+import { DeliveryCopyButton } from './DeliveryCopyButton';
+import { DeliveryStatusBar } from './DeliveryStatusBar';
 import { FlowReviewWorkspace } from './FlowReviewWorkspace';
 import { ServiceBoundaryView } from './ServiceBoundaryView';
 
 const views = {
-  'flow-review': '业务流审核',
+  'flow-review': '接口审核',
   services: '服务边界',
-  artifacts: '原始产物与变更日志',
 } as const;
 type DeliveryView = keyof typeof views;
 
@@ -67,9 +63,6 @@ export const DeliveryHub = ({
     stepRef?: string;
     focus?: boolean;
   }>({ routeId: null });
-  const [artifactPath, setArtifactPath] = useState<string | null>(
-    'openapi.json',
-  );
   const { analysis } = hub;
   const current = analysis !== null && !hub.loading && !hub.stale && !hub.error;
   const status = hub.error
@@ -81,23 +74,6 @@ export const DeliveryHub = ({
         : pendingPersistence
           ? '画布预览 · 模型尚未写入磁盘'
           : '当前模型预览';
-  const blocked = current
-    ? analysis.issues.filter((issue) => issue.severity === 'block').length
-    : 0;
-  const warnings = current
-    ? analysis.issues.filter((issue) => issue.severity === 'warn').length
-    : 0;
-  const gateLabel = !current
-    ? '—'
-    : blocked
-      ? `${blocked} 项阻断`
-      : warnings
-        ? `${warnings} 项警告`
-        : '无 API 阻断';
-  const diffLabel =
-    current && analysis.diff
-      ? `${analysis.apiSummary.breakingChangeCount} 项`
-      : '—';
   return (
     <Dialog
       open
@@ -164,47 +140,28 @@ export const DeliveryHub = ({
                 {status}
               </span>
               {renderScenarioAction?.(activeStoryId)}
+              <DeliveryCopyButton
+                label="复制 OpenAPI"
+                success="已复制 OpenAPI"
+                getText={
+                  current
+                    ? () => JSON.stringify(analysis.openapi, null, 2)
+                    : undefined
+                }
+              />
               <DialogClose asChild>
                 <Button>返回工作台</Button>
               </DialogClose>
               {headerAction}
             </div>
           </header>
-          <div className="flex shrink-0 flex-wrap items-start gap-x-4 gap-y-1 border-b border-border bg-surface px-4 py-2 text-[11px]">
-            <dl className="flex flex-wrap gap-3">
-              <div className="flex items-center gap-1.5">
-                <dt>API 草稿校验</dt>
-                <dd>
-                  <Badge
-                    variant={
-                      blocked
-                        ? 'destructive'
-                        : warnings
-                          ? 'warning'
-                          : 'secondary'
-                    }
-                  >
-                    {gateLabel}
-                  </Badge>
-                </dd>
-              </div>
-              <div className="flex items-center gap-1.5">
-                <dt>会话破坏性变更</dt>
-                <dd>
-                  <Badge
-                    variant={
-                      current && analysis.diff?.hasBreakingChanges
-                        ? 'destructive'
-                        : 'secondary'
-                    }
-                  >
-                    {diffLabel}
-                  </Badge>
-                </dd>
-              </div>
-            </dl>
-            {view !== 'artifacts' ? <DraftSyncDetails sync={sync} /> : null}
-          </div>
+          <DeliveryStatusBar
+            analysis={analysis}
+            stale={!current}
+            sync={sync}
+            acceptance={acceptance}
+            onFocusEntity={onFocusEntity}
+          />
           {hub.error ? (
             <p
               role="alert"
@@ -218,23 +175,9 @@ export const DeliveryHub = ({
               当前显示上一次投影，暂不可复制或定位画布。
             </p>
           ) : null}
-          <TabsContent
-            value="artifacts"
-            className="flex min-h-0 flex-1 flex-col"
-          >
-            <DeliveryArtifactsView
-              analysis={analysis}
-              path={artifactPath}
-              onSelectPath={setArtifactPath}
-              stale={!current}
-              onFocusEntity={onFocusEntity}
-              sync={sync}
-              acceptance={acceptance}
-            />
-          </TabsContent>
-          {view !== 'artifacts' && !analysis && !hub.error && (
+          {!analysis && !hub.error && (
             <p className="p-4 text-xs text-muted-foreground">
-              正在生成业务流预览…
+              正在生成接口预览…
             </p>
           )}
           <TabsContent
@@ -264,8 +207,8 @@ export const DeliveryHub = ({
                 selectedRouteId={selection.routeId}
                 selectedStepRef={selection.stepRef}
                 focusSelectedRoute={selection.focus}
-                onSelectRoute={(routeId, stepRef) =>
-                  setSelection({ routeId, stepRef })
+                onSelectRoute={(routeId, stepRef, focus) =>
+                  setSelection({ routeId, stepRef, focus })
                 }
                 stale={!current}
                 onFocusEntity={onFocusEntity}

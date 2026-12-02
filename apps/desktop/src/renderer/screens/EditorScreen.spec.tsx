@@ -993,7 +993,7 @@ describe('EditorScreen', () => {
       .spyOn(project, 'deliveryLivePreview')
       .mockImplementation(async (input) => {
         const result = await originalPreview(input);
-        return result.success && input.includeArtifacts
+        return result.success
           ? {
               success: true,
               analysis: {
@@ -1017,9 +1017,6 @@ describe('EditorScreen', () => {
                     summary: '签署采购协议',
                   }),
                 ],
-                artifacts: [
-                  { path: 'openapi.json', content: '{"openapi":"3.1.0"}' },
-                ],
               },
             }
           : result;
@@ -1041,22 +1038,22 @@ describe('EditorScreen', () => {
       within(procurement).getByRole('button', { name: /签署采购协议/ }),
     ).toBeVisible();
     expect(
-      within(hub).getByRole('tab', { name: '业务流审核', selected: true }),
+      within(hub).getByRole('tab', { name: '接口审核', selected: true }),
     ).toBeVisible();
-    expect(preview).toHaveBeenLastCalledWith(
-      expect.objectContaining({ includeArtifacts: true }),
-    );
+    expect(preview).toHaveBeenCalledExactlyOnceWith({
+      rootPath: '/models/procurement',
+      revision: 1,
+      baseDocument: expect.any(Object),
+      document: expect.any(Object),
+    });
     fireEvent.mouseDown(within(hub).getByRole('tab', { name: '服务边界' }), {
       button: 0,
     });
     expect(within(hub).getByText('核心履约')).toBeInTheDocument();
-    fireEvent.mouseDown(
-      within(hub).getByRole('tab', { name: '原始产物与变更日志' }),
-      { button: 0 },
-    );
+    expect(within(hub).getAllByRole('tab')).toHaveLength(2);
     expect(
-      within(hub).getByLabelText('openapi.json 文件内容'),
-    ).toHaveTextContent('3.1.0');
+      within(hub).getByRole('button', { name: '复制 OpenAPI' }),
+    ).toBeEnabled();
     expect(api.calls.deliveryLivePreview).toContain('/models/procurement');
     expect(
       within(hub).queryByRole('button', { name: '导出当前草稿' }),

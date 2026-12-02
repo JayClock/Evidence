@@ -115,7 +115,10 @@ const requestRefs = (route: DeliveryReviewRoute) =>
 const address = (method: string, path: string) =>
   `${method.toUpperCase()} ${path}`;
 
-function routeFindings({ diff, issues }: ReviewInput) {
+export function routeFindings({
+  diff,
+  issues,
+}: Pick<ReviewInput, 'diff' | 'issues'>) {
   const changes = groupBy(diff?.changes ?? [], (change) =>
     change.operation && change.path
       ? address(change.operation, change.path)
@@ -461,6 +464,7 @@ export function buildFlowReviewTree(input: ReviewInput): FlowReviewTree {
       .filter(({ kind }) => kind === 'channel')
       .map(({ contextRef, name }) => [contextRef, name]),
   );
+  // A modeled negotiation channel can have routes before an agreement adopts it.
   for (const [contextId, label] of channelLabels) {
     const routes = unassigned.get(contextId);
     if (!routes) continue;
@@ -479,13 +483,13 @@ export function buildFlowReviewTree(input: ReviewInput): FlowReviewTree {
     ({ route }) => route.method === 'POST',
   );
 
-  const fallback = [...unassigned.keys()]
-    .sort()
-    .map((key) => stagesFor(unassigned.get(key)!));
+  const fallback = [...unassigned]
+    .sort(([a], [b]) => a.localeCompare(b))
+    .map(([, routes]) => stagesFor(routes));
   const ungroupedStages = (fallback[0] ?? [])
     .map((stage, index) => ({
       ...stage,
-      nodes: fallback.flatMap((stages) => stages[index]!.nodes),
+      nodes: fallback.flatMap((stages) => stages[index]?.nodes ?? []),
     }))
     .filter((stage) => stage.nodes.length > 0);
 

@@ -392,15 +392,18 @@ export function FlowSpineTree({
   const navRef = useRef<HTMLElement>(null);
   const focusedRoute = useRef<string | undefined>(undefined);
   useEffect(() => {
+    if (!focusSelectedRoute) focusedRoute.current = undefined;
     const panel = navRef.current;
     const active = panel?.querySelector<HTMLElement>('button[aria-current]');
     if (!panel || !active) return;
     if (focusSelectedRoute && focusedRoute.current !== nav.selectedId) {
+      const disclosure = active.closest('details');
+      if (disclosure) disclosure.open = true;
       active.focus();
       focusedRoute.current = nav.selectedId;
     }
     if (panel.scrollHeight <= panel.clientHeight) return;
-    // Reveal a HAL or service-boundary jump without moving focus out of the inspector.
+    // Keep the selected row on screen within the scrolling interface pane.
     const row = active.getBoundingClientRect();
     const viewport = panel.getBoundingClientRect();
     if (row.top < viewport.top) panel.scrollTop += row.top - viewport.top;

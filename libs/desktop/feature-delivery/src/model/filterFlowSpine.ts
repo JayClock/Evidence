@@ -40,16 +40,14 @@ export function filterFlowSpine(
       const node =
         step.routeId === null ? undefined : tree.byRouteId.get(step.routeId);
       switch (filter) {
-        case 'all':
-        case 'domain':
-        case 'contract':
-          return true;
         case 'branches':
           return step.role === 'breach' || step.role === 'negative';
         case 'changes':
           return !!node?.diffBadge;
         case 'blocks':
           return !node || !!step.bindingError || node.issueSeverity === 'block';
+        default:
+          return true;
       }
     });
     for (const step of steps)

@@ -3,7 +3,6 @@ import type { DeliveryPreview } from '@evidence-poc/desktop-contracts/projects';
 import type {
   DeliveryContractFlowMeta,
   DeliveryDomainContextMeta,
-  LiveDeliveryArtifact,
   LiveDeliveryInput,
   LiveDeliveryPreview,
 } from '@evidence-poc/desktop-contracts/delivery';
@@ -24,7 +23,6 @@ import path from 'node:path';
 
 import {
   bindStoryFlowsToRoutes,
-  deliveryFilesOf,
   reviewExamplesOf,
   type DeliveryBundle,
 } from '@evidence-poc/evidence-api';
@@ -97,34 +95,6 @@ export const validateLiveDeliveryInput = (input: LiveDeliveryInput): void => {
     }
   }
 };
-
-type DraftMetadata = Pick<
-  LiveDeliveryPreview,
-  'modelDigest' | 'baseModelDigest' | 'issues' | 'changeLog'
->;
-
-/** Authoring-only artifacts; the autosync gateway can be a strict subset. */
-const draftFilesOf = (
-  bundle: DeliveryBundle,
-  metadata: DraftMetadata,
-): LiveDeliveryArtifact[] => [
-  ...deliveryFilesOf(bundle),
-  { path: 'api-changes.md', content: metadata.changeLog },
-  {
-    path: 'draft-status.json',
-    content: JSON.stringify(
-      {
-        mode: 'draft',
-        releaseAuthorized: false,
-        modelDigest: metadata.modelDigest,
-        baseModelDigest: metadata.baseModelDigest,
-        issues: metadata.issues,
-      },
-      null,
-      2,
-    ),
-  },
-];
 
 function domainContextsOf(graph: DomainGraph): DeliveryDomainContextMeta[] {
   return graph
@@ -231,7 +201,6 @@ function contractFlowsOf(graph: DomainGraph): DeliveryContractFlowMeta[] {
 
 export const livePreviewOf = async (
   input: LiveDeliveryInput,
-  includeArtifacts = input?.includeArtifacts === true,
 ): Promise<LiveDeliveryPreview> => {
   validateLiveDeliveryInput(input);
   const outcome = await checkNativeApiSensor({
@@ -241,20 +210,14 @@ export const livePreviewOf = async (
   const diff = outcome.diff;
   const { routes, hypermedia } = outcome.snapshot;
   const graph = createDomainGraph(input.document);
-  const metadata = {
+  return {
+    revision: input.revision,
     modelDigest: outcome.snapshot.digests.model,
     baseModelDigest: diff?.baseModelDigest ?? null,
     changeLog: diff?.changelog ?? '当前模型与会话基线无法比较。',
     issues: outcome.issues,
-  };
-  return {
-    revision: input.revision,
-    ...metadata,
     preview: previewOf(outcome.snapshot),
     openapi: outcome.snapshot.openapi,
-    ...(includeArtifacts
-      ? { artifacts: draftFilesOf(outcome.snapshot, metadata) }
-      : {}),
     diff,
     apiSummary: outcome.summary,
     domainContexts: domainContextsOf(graph),

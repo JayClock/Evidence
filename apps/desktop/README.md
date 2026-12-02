@@ -37,7 +37,7 @@ nx make desktop         # installers in apps/desktop/out/make
   Choose a numbered step or **播放模拟** to follow its actor, action and document.
   The banner shows **规则推演** and offers playback speed and **关闭 AI 旁白**.
   The canvas plays the primary flow and breach remedies. Rejected requests and
-  their HTTP examples are available in **打开交付中心** under **业务流审核**.
+  their HTTP examples are available in **打开交付中心** under **接口审核**.
   Drag during playback to take over the camera. **重新跟随** resumes tracking.
   Click the step counter to return to the full flow.
   Follow a branch at its source step and use the banner to return to the parent.

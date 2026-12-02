@@ -7,6 +7,7 @@ import {
 } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type {
+  AcceptanceSyncStatus,
   ContextDeliveryStatus,
   LiveDeliveryPreview,
 } from '@evidence-poc/desktop-contracts/delivery';
@@ -19,14 +20,6 @@ import {
 } from '@evidence-poc/desktop-testing/liveDelivery';
 import { DeliveryHub } from './DeliveryHub';
 
-const openapi = {
-  path: 'openapi.json',
-  content: '{\n  "openapi": "3.1.0"\n}\n',
-};
-const topology = {
-  path: 'topology.json',
-  content: '{"name": "<script>literal text</script>"}',
-};
 const base = liveDeliveryPreview();
 const sign = reviewRoute('agreement', 'sign', { summary: '签署采购协议' });
 const ship = reviewRoute('ship', 'request', { summary: '发起发货' });
@@ -63,7 +56,6 @@ const analysis = {
     limitations: ['尚无确认。'],
   },
   reviewRoutes: [sign, ship],
-  artifacts: [openapi, topology],
 } satisfies LiveDeliveryPreview;
 const controller = (
   overrides: Partial<DeliveryHubController> = {},
@@ -80,13 +72,17 @@ const show = (
   externalChange = false,
   sync: ContextDeliveryStatus | null = null,
   initialStoryId?: string,
+  acceptance?: AcceptanceSyncStatus,
 ) => {
   const onClose = vi.fn();
+  const onFocusEntity = vi.fn();
   const view = render(
     <DeliveryHub
       hub={hub}
       initialStoryId={initialStoryId}
       sync={sync}
+      acceptance={acceptance}
+      onFocusEntity={onFocusEntity}
       projectName="商品采购"
       pendingPersistence={dirty}
       externalChange={externalChange}
@@ -94,7 +90,7 @@ const show = (
       onRestoreFocus={() => undefined}
     />,
   );
-  return { ...view, onClose };
+  return { ...view, onClose, onFocusEntity };
 };
 
 afterEach(() => vi.unstubAllGlobals());
@@ -126,7 +122,7 @@ describe('DeliveryHub', () => {
     expect(route).toHaveTextContent('查询');
     fireEvent.click(route);
     expect(
-      screen.getByRole('tab', { name: '业务流审核', selected: true }),
+      screen.getByRole('tab', { name: '接口审核', selected: true }),
     ).toBeVisible();
     expect(
       screen.getByRole('button', { name: '全量接口', pressed: true }),
@@ -138,50 +134,113 @@ describe('DeliveryHub', () => {
     expect(screen.getByRole('heading', { name: '读取房屋详情' })).toBeVisible();
   });
 
-  it('opens in the flow workspace and shows exact, copyable files in the artifacts view', async () => {
+  it('has two views and keeps full OpenAPI, session changes and acceptance in the toolbar', async () => {
     const writeText = vi.fn(async () => undefined);
     vi.stubGlobal('navigator', { ...navigator, clipboard: { writeText } });
-    show();
+    const current = {
+      ...analysis,
+      diff: {
+        ...analysis.diff!,
+        hasBreakingChanges: true,
+        changes: [
+          {
+            id: 'api-path-removed-without-deprecation',
+            operation: 'POST',
+            path: '/old-registration',
+            text: '旧建档入口已删除',
+            level: 3,
+          },
+          {
+            id: 'endpoint-added',
+            operation: 'get',
+            path: '/new',
+            text: '新增查询',
+            level: 1,
+          },
+          {
+            id: 'request-property-became-required',
+            operation: 'post',
+            path: '/ship',
+            text: '交付日期调整为必填',
+            level: 3,
+          },
+        ],
+      },
+      apiSummary: { ...analysis.apiSummary, breakingChangeCount: 2 },
+      issues: [
+        {
+          issueId: 'unowned',
+          code: 'API_BASELINE_INVALID',
+          source: 'audit_api',
+          severity: 'warn',
+          message: '缺少关联对象',
+        },
+      ],
+    } satisfies LiveDeliveryPreview;
+    const { onFocusEntity, onClose } = show(
+      controller({ analysis: current }),
+      false,
+      false,
+      null,
+      undefined,
+      { kind: 'synced', flows: 2 },
+    );
+    const hub = screen.getByRole('dialog', { name: '交付与导出中枢' });
+    const views = within(
+      within(hub).getByRole('tablist', { name: '交付视图' }),
+    );
+    expect(views.getAllByRole('tab').map((tab) => tab.textContent)).toEqual([
+      '接口审核',
+      '服务边界',
+    ]);
     expect(
-      screen.getByRole('dialog', { name: '交付与导出中枢' }),
-    ).toBeVisible();
-    expect(
-      screen.getByRole('tab', { name: '业务流审核', selected: true }),
+      views.getByRole('tab', { name: '接口审核', selected: true }),
     ).toBeVisible();
     expect(screen.getByRole('navigation', { name: '接口骨架' })).toBeVisible();
     expect(
-      within(screen.getByRole('region', { name: '采购合同' })).getByRole(
-        'button',
-        { name: /签署采购协议/ },
-      ),
-    ).toBeVisible();
-    expect(screen.getByRole('region', { name: '契约边界审核' })).toBeVisible();
-    expect(
-      screen.getByRole('complementary', { name: '场景示例与变更' }),
-    ).toBeVisible();
-    expect(screen.queryByLabelText('openapi.json 文件内容')).toBeNull();
-    expect(screen.queryByLabelText('交付导航')).toBeNull();
-    fireEvent.mouseDown(
-      screen.getByRole('tab', { name: '原始产物与变更日志' }),
-      { button: 0 },
-    );
-    expect(
-      screen.getByRole('button', { name: /OpenAPI 契约/ }),
-    ).toHaveAttribute('aria-pressed', 'true');
-    expect(screen.getByLabelText('openapi.json 文件内容').textContent).toBe(
-      openapi.content,
-    );
-    fireEvent.click(screen.getByRole('button', { name: '复制代码' }));
+      screen.queryByRole('tab', { name: '原始产物与变更日志' }),
+    ).toBeNull();
+    const acceptance = screen.getByText('本地验收用例：2 已同步');
+    expect(acceptance).toBeVisible();
+    fireEvent.click(acceptance);
+    expect(screen.getByText('已生成 2 个业务流的本地验收用例。')).toBeVisible();
+    fireEvent.click(screen.getByRole('button', { name: '复制 OpenAPI' }));
     await waitFor(() =>
-      expect(writeText).toHaveBeenCalledWith(openapi.content),
+      expect(writeText).toHaveBeenCalledWith(
+        JSON.stringify(current.openapi, null, 2),
+      ),
     );
-    fireEvent.click(screen.getByRole('button', { name: /服务拓扑/ }));
-    const code = screen.getByLabelText('topology.json 文件内容');
-    expect(code.textContent).toBe(topology.content);
-    expect(code.querySelector('script')).toBeNull();
-    fireEvent.click(screen.getByRole('button', { name: '复制代码' }));
-    expect(writeText).toHaveBeenCalledWith(topology.content);
-    expect(await screen.findByText('已复制文件内容')).toBeVisible();
+    expect(await screen.findByText('已复制 OpenAPI')).toBeVisible();
+
+    const trigger = screen.getByRole('button', {
+      name: '会话破坏性变更 · 2 项',
+    });
+    fireEvent.click(trigger);
+    const drawer = screen.getByRole('dialog', { name: '会话增量变更' });
+    const changes = within(drawer);
+    expect(changes.getByText('已删除 1')).toBeVisible();
+    expect(changes.getByText('POST /old-registration')).toBeVisible();
+    expect(changes.getByText('新增 1')).toBeVisible();
+    expect(changes.getByText('变更 1')).toBeVisible();
+    expect(changes.getByText('无归属诊断 · 1 项')).toBeVisible();
+    expect(changes.getByText(/缺少关联对象/)).toBeVisible();
+    fireEvent.click(
+      changes.getByRole('button', { name: '复制 Markdown 变更日志' }),
+    );
+    await waitFor(() =>
+      expect(writeText).toHaveBeenLastCalledWith(current.changeLog),
+    );
+    fireEvent.keyDown(drawer, { key: 'Escape' });
+    await waitFor(() => expect(drawer).not.toBeInTheDocument());
+    expect(onClose).not.toHaveBeenCalled();
+    await waitFor(() => expect(trigger).toHaveFocus());
+
+    fireEvent.click(trigger);
+    fireEvent.click(screen.getByRole('button', { name: '定位模型：ship' }));
+    expect(onFocusEntity).toHaveBeenCalledWith('ship');
+    await waitFor(() =>
+      expect(screen.queryByRole('dialog', { name: '会话增量变更' })).toBeNull(),
+    );
   });
 
   it('navigates from service boundaries to a specific route and retains the full session diff', () => {
@@ -198,20 +257,18 @@ describe('DeliveryHub', () => {
     fireEvent.click(screen.getByText('2 条接口'));
     fireEvent.click(screen.getByRole('button', { name: /POST \/ship/ }));
     expect(
-      screen.getByRole('tab', { name: '业务流审核', selected: true }),
+      screen.getByRole('tab', { name: '接口审核', selected: true }),
     ).toBeVisible();
     expect(
       within(screen.getByLabelText('契约边界审核')).getByRole('heading', {
         name: '发起发货',
       }),
     ).toBeVisible();
-    fireEvent.mouseDown(
-      screen.getByRole('tab', { name: '原始产物与变更日志' }),
-      { button: 0 },
+    fireEvent.click(
+      screen.getByRole('button', { name: '会话破坏性变更 · 0 项' }),
     );
-    fireEvent.click(screen.getByRole('button', { name: '本次增量变更' }));
-    expect(screen.getByText('无契约兼容性变更')).toBeInTheDocument();
-    expect(screen.getByText(/保存不会重置差异/)).toBeInTheDocument();
+    expect(screen.getByText('无契约兼容性变更')).toBeVisible();
+    expect(screen.getByText('基线取自打开编辑器时的模型。')).toBeVisible();
   });
 
   it('shows partial automatic sync without a manual export action', () => {
@@ -238,12 +295,8 @@ describe('DeliveryHub', () => {
   it('disables copy for stale snapshots', () => {
     show(controller({ stale: true, loading: true }));
     expect(screen.getByText(/上一次投影/)).toBeVisible();
-    fireEvent.mouseDown(
-      screen.getByRole('tab', { name: '原始产物与变更日志' }),
-      { button: 0 },
-    );
-    expect(screen.getByRole('button', { name: '复制代码' })).toBeDisabled();
-    fireEvent.click(screen.getByRole('button', { name: '本次增量变更' }));
+    expect(screen.getByRole('button', { name: '复制 OpenAPI' })).toBeDisabled();
+    fireEvent.click(screen.getByRole('button', { name: '会话破坏性变更 · —' }));
     expect(
       screen.getByRole('button', { name: '复制 Markdown 变更日志' }),
     ).toBeDisabled();
@@ -272,7 +325,9 @@ describe('DeliveryHub', () => {
     });
     show(hub, false, true);
     expect(screen.getByText('1 项阻断')).toBeVisible();
-    expect(screen.getByText('2 项')).toBeVisible();
+    expect(
+      screen.getByRole('button', { name: '会话破坏性变更 · 2 项' }),
+    ).toBeVisible();
     expect(screen.getByText(/检测到磁盘变更/)).toBeVisible();
   });
 
@@ -281,6 +336,7 @@ describe('DeliveryHub', () => {
       controller({ stale: true, error: '预览失败', analysis: null }),
     );
     expect(screen.getByRole('alert')).toHaveTextContent('预览失败');
+    expect(screen.getByRole('button', { name: '复制 OpenAPI' })).toBeDisabled();
     fireEvent.click(screen.getByRole('button', { name: '返回工作台' }));
     await waitFor(() => expect(onClose).toHaveBeenCalledOnce());
   });

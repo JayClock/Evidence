@@ -17,7 +17,6 @@ export const useDeliveryHub = (
   rootPath: string,
   session: ModelSession,
   baseDocument: DomainModelDocument,
-  { includeArtifacts = false }: { includeArtifacts?: boolean } = {},
 ): DeliveryHubController => {
   const [loading, setLoading] = useState(false);
   const [stale, setStale] = useState(true);
@@ -43,7 +42,6 @@ export const useDeliveryHub = (
             document:
               session.getPendingReview()?.before ?? session.getDocument(),
             baseDocument,
-            ...(includeArtifacts ? { includeArtifacts: true } : {}),
           })
           .then((result) => {
             if (!active || revision !== generation) return;
@@ -77,7 +75,7 @@ export const useDeliveryHub = (
       clearTimeout(timer);
       unsubscribe();
     };
-  }, [api, rootPath, session, baseDocument, includeArtifacts]);
+  }, [api, rootPath, session, baseDocument]);
 
   return {
     loading,

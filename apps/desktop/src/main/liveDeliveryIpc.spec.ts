@@ -58,10 +58,12 @@ describe('live delivery IPC', () => {
     value.document.entities.find(
       (entity) => entity.id === 'contract.product-procurement',
     )!.label = '新合同';
-    expect(await invoke({ ...value, includeArtifacts: true })).toMatchObject({
+    const result = await invoke(value);
+    expect(result).toMatchObject({
       success: true,
       analysis: {
         revision: 7,
+        openapi: { openapi: '3.1.0', paths: expect.any(Object) },
         diff: expect.any(Object),
         contractFlows: [
           {
@@ -88,12 +90,9 @@ describe('live delivery IPC', () => {
             entityRef: 'contract.product-procurement',
           }),
         ]),
-        artifacts: expect.arrayContaining([
-          expect.objectContaining({ path: 'openapi.json' }),
-          expect.objectContaining({ path: 'draft-status.json' }),
-        ]),
       },
     });
+    if (result.success) expect(result.analysis).not.toHaveProperty('artifacts');
   });
 
   it('projects the same aggregate parents and independent roots as the domain routes', async () => {

@@ -36,6 +36,10 @@ export function ServiceBoundaryView({
   onSelectRoute: (id: string) => void;
 }) {
   const { preview } = analysis;
+  const services = [
+    ...preview.services.filter(({ kind }) => kind === 'domain'),
+    ...preview.services.filter(({ kind }) => kind !== 'domain'),
+  ];
   const byService = new Map<string, DeliveryReviewRoute[]>();
   for (const route of analysis.reviewRoutes) {
     const group = byService.get(route.serviceId) ?? [];
@@ -47,11 +51,11 @@ export function ServiceBoundaryView({
       <div className="mx-auto flex max-w-screen-2xl flex-col gap-4">
         <section>
           <h2 className="mb-3 text-base font-semibold">
-            服务边界与接口归属（{preview.services.length}）
+            服务边界与接口归属（{services.length}）
           </h2>
-          {preview.services.length ? (
+          {services.length ? (
             <ul className="grid items-start gap-4 lg:grid-cols-2">
-              {preview.services.map((service) => (
+              {services.map((service) => (
                 <li
                   key={service.id}
                   className="flex min-w-0 flex-col gap-2.5 rounded-lg border border-border bg-surface p-4"

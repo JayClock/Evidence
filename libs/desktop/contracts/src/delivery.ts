@@ -23,13 +23,6 @@ export interface LiveDeliveryInput {
   revision: number;
   document: DomainModelDocument;
   baseDocument: DomainModelDocument;
-  /** Serialize draft files when the delivery workspace is open. */
-  includeArtifacts?: boolean;
-}
-
-export interface LiveDeliveryArtifact {
-  path: string;
-  content: string;
 }
 
 export interface DeliveryReviewRoute extends Readonly<DeliveryRoute> {
@@ -92,7 +85,6 @@ export interface LiveDeliveryPreview {
   preview: DeliveryPreview;
   /** Full authoring preview. Automatic sync writes only validated contexts. */
   openapi: DeliveryContract;
-  artifacts?: readonly LiveDeliveryArtifact[];
   diff: ContractComparison | null;
   changeLog: string;
   apiSummary: ApiCoverageSummary;

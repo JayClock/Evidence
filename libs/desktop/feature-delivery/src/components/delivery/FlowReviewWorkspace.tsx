@@ -49,7 +49,7 @@ export function FlowReviewWorkspace({
   selectedRouteId: string | null;
   selectedStepRef: string | undefined;
   focusSelectedRoute?: boolean | undefined;
-  onSelectRoute: (id: string | null, stepRef?: string) => void;
+  onSelectRoute: (id: string | null, stepRef?: string, focus?: boolean) => void;
   stale: boolean;
   onFocusEntity?: ((ref: string) => void) | undefined;
 }) {
@@ -85,12 +85,12 @@ export function FlowReviewWorkspace({
     onSelectStory(id);
     onSelectRoute(step?.routeId ?? null, step?.ref);
   };
-  const select = (id: string) => {
+  const select = (id: string, focus = false) => {
     if (result.story && !result.story.steps.some((s) => s.routeId === id))
       onSelectStory(null);
     if (!result.matches.has(id)) setFilter('all');
     if (revealsAttachedReads(tree, id)) setShowReads(true);
-    onSelectRoute(id);
+    onSelectRoute(id, undefined, focus);
   };
   const { limitations } = analysis.preview;
   return (
@@ -198,7 +198,7 @@ export function FlowReviewWorkspace({
               tree={tree}
               stale={stale}
               step={selectedStep}
-              onSelect={select}
+              onSelect={(id) => select(id, true)}
               onSelectStory={(id, role) =>
                 selectStory(
                   id,
