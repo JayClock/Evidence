@@ -3,7 +3,6 @@ import { Badge, Button } from '@evidence-poc/desktop-ui-kit';
 import type { WhatIfFocus } from '@evidence-poc/desktop-contracts/agentIpc';
 import type { StoryPlaybackController } from '../../state/useStoryPlayback';
 import { WhatIfSection } from './WhatIfSection';
-import { BreachOutcomeDisclosure } from './BreachOutcomeForm';
 
 export const StorySandboxPane = ({
   playback,
@@ -14,6 +13,7 @@ export const StorySandboxPane = ({
   onReturnToCanvas,
   onPlayBranch,
   onDiscussWhatIf,
+  onConfigureAi,
 }: {
   headingRef: RefObject<HTMLHeadingElement | null>;
   playback: StoryPlaybackController;
@@ -23,9 +23,9 @@ export const StorySandboxPane = ({
   onReturnToCanvas: () => void;
   onPlayBranch: StoryPlaybackController['selectFlow'];
   onDiscussWhatIf?: (focus: WhatIfFocus) => void;
+  onConfigureAi?: () => void;
 }) => {
-  const { promotedBranch, step } = playback;
-  const branchFlow = promotedBranch?.flow;
+  const { step } = playback;
   const capability = playback.whatIfCapability;
   const sequence = step?.sequence;
   const headingId = useId();
@@ -45,14 +45,11 @@ export const StorySandboxPane = ({
       : undefined) ?? [];
   const availableForks = forks.filter(
     ({ flow }) =>
-      flow.flowId !== branchFlow?.flowId &&
       !playback.modeledOutcomes.some(
         ({ fork }) => fork?.flowId === flow.flowId,
       ),
   );
-  const canShowPromoted =
-    !reviewPending && promotedBranch && (branchFlow || onOpenBranchEntity);
-  if (!hasTrial && !availableForks.length && !canShowPromoted) return null;
+  if (!hasTrial && !availableForks.length) return null;
   return (
     <section
       aria-labelledby={headingId}
@@ -81,6 +78,7 @@ export const StorySandboxPane = ({
           }}
           playback={playback}
           aiConfigured={aiConfigured}
+          onConfigureAi={onConfigureAi}
           onDiscussWhatIf={reviewPending ? undefined : onDiscussWhatIf}
           onPlayBranch={onPlayBranch}
           onOpenEntity={reviewPending ? undefined : onOpenBranchEntity}
@@ -108,36 +106,6 @@ export const StorySandboxPane = ({
             : `${flow.flowTitle} →`}
         </Button>
       ))}
-      {playback.promotionRequest && !reviewPending && (
-        <BreachOutcomeDisclosure
-          key={`${playback.snapshotId}:${step?.storyId}:${step?.stepId}:${playback.activeEvaluation?.trigger.id ?? ''}:${aiConfigured}`}
-          playback={playback}
-          initiallyExpanded={!aiConfigured}
-        />
-      )}
-      {canShowPromoted ? (
-        <>
-          {branchFlow && (
-            <Button
-              variant="default"
-              className="self-start"
-              onClick={() =>
-                onPlayBranch(branchFlow.flowId, promotedBranch.step)
-              }
-            >
-              放映分支「{branchFlow.flowTitle}」
-            </Button>
-          )}
-          {onOpenBranchEntity && (
-            <Button
-              className="self-start"
-              onClick={() => onOpenBranchEntity(promotedBranch.entity.id)}
-            >
-              在画布查看「{promotedBranch.entity.label}」
-            </Button>
-          )}
-        </>
-      ) : null}
     </section>
   );
 };

@@ -28,7 +28,7 @@ const Count = ({ label, count }: { label: string; count: number }) =>
   ) : null;
 
 const reviewOrigin = {
-  ui: { label: '违约分支复核', title: '违约分支已更新画布' },
+  ui: { label: '模型修改复核', title: '模型修改已更新画布' },
   agent: { label: 'AI 修改复核', title: 'AI 修改已更新画布' },
   mcp: { label: 'MCP 修改复核', title: 'MCP 修改已更新画布' },
 } as const;
@@ -73,11 +73,7 @@ export const InlinePatchCard = ({
   }, [inThread, busy, review.turnId]);
 
   const { transactions } = review;
-  const source = transactions[0].source;
-  const origin =
-    source === 'ui' && transactions[0].operator !== 'record_breach_outcome'
-      ? { label: '模型修改复核', title: '业务关系已更新' }
-      : reviewOrigin[source];
+  const origin = reviewOrigin[transactions[0].source];
   const { addedCount, removedCount, modifiedCount, keyDataChangedCount } =
     review.counts;
   const changed =

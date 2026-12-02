@@ -91,6 +91,7 @@ export const EditorDetailsRail = ({
         .find((flow) => flow.storyId === selectedFlowId)
         ?.steps.find((item) => item.sequence === story.step?.sequence)}
       aiConfigured={ai?.aiConfigured}
+      onConfigureAi={ai?.openSettings}
       flowTitle={
         state.document.stories.find((story) => story.id === selectedFlowId)
           ?.title

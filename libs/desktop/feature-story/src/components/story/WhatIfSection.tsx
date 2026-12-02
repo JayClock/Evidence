@@ -235,9 +235,11 @@ export function WhatIfSection({
   onOpenEntity,
   onPlayBranch,
   onJumpToRequest,
+  onConfigureAi,
 }: SandboxProps & {
   onJumpToRequest: (sequence: number) => void;
   aiConfigured: boolean;
+  onConfigureAi?: () => void;
   onOpenEntity?: (id: string) => void;
   onPlayBranch: StoryPlaybackController['selectFlow'];
 }) {
@@ -286,7 +288,7 @@ export function WhatIfSection({
         </fieldset>
       ) : (
         <div className="flex flex-col items-start gap-2">
-          <p>当前履约请求暂无可计算的触发情境，可直接描述异常后的处置故事。</p>
+          <p>当前履约请求暂无可计算的触发情境。</p>
           {onReviewRules && (
             <Button type="button" size="xs" onClick={onReviewRules}>
               在画布查看履约请求
@@ -322,11 +324,21 @@ export function WhatIfSection({
             </Button>
           </div>
         ) : (
-          <p className="text-muted-foreground">
-            {playback.promotionRequest
-              ? '尚未配置大模型，可在下方手动登记已确认的违约处置约定。'
-              : '尚未配置大模型，当前可查看本地判定与已有约定。'}
-          </p>
+          <div className="flex flex-col items-start gap-2">
+            <p className="text-muted-foreground">
+              配置大模型后，即可在画布中与 AI 探讨异常处置。
+            </p>
+            {onConfigureAi && (
+              <Button
+                type="button"
+                size="xs"
+                variant="outline"
+                onClick={onConfigureAi}
+              >
+                配置大模型
+              </Button>
+            )}
+          </div>
         ))}
     </>
   );

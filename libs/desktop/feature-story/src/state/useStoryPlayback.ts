@@ -12,13 +12,10 @@ import {
   type DomainGraph,
   type FlowScenarioTrace,
   type FlowStepTrace,
-  type OperatorDispatchResult,
 } from '@evidence-poc/evidence-model-core';
-import {
-  isPartyRole,
-  type DomainModelDocument,
-  type RecordBreachOutcomeInput,
-  type StoryStepAST,
+import type {
+  DomainModelDocument,
+  StoryStepAST,
 } from '@evidence-poc/evidence-schema';
 import { previewJourneyStep } from './journeyPreview';
 import { sceneChecklist } from './sceneChecklist';
@@ -55,11 +52,6 @@ export interface StoryPlaybackOptions {
   refreshSavedSources?: boolean;
   /** Reload the canvas only when doing so cannot discard local edits. */
   onInvalidated?: () => Promise<void>;
-  /** Apply an agreed outcome as one reviewable edit and return the new live document. */
-  onRecordBreachOutcome?: (
-    input: RecordBreachOutcomeInput,
-    base: DomainModelDocument,
-  ) => OperatorDispatchResult<'record_breach_outcome'>;
 }
 
 const messageOf = (error: unknown) =>
@@ -77,7 +69,6 @@ export const useStoryPlayback = ({
   aiConfigured = true,
   refreshSavedSources = false,
   onInvalidated,
-  onRecordBreachOutcome,
 }: StoryPlaybackOptions) => {
   const [localFlowId, setPreferredFlowId] = useState<string>();
   const preferredFlowId =
@@ -473,15 +464,6 @@ export const useStoryPlayback = ({
     pacingBonusMs,
   ]);
 
-  const request =
-    ready && graph ? graph.fulfillmentPair(step.entityId)?.request : undefined;
-  const availableRoles = useMemo(
-    () =>
-      request?.contextRef && graph
-        ? graph.entitiesInContext(request.contextRef).filter(isPartyRole)
-        : [],
-    [request, graph],
-  );
   const modeledOutcomes = useMemo(
     () =>
       activeEvaluation && graph && step
@@ -489,67 +471,11 @@ export const useStoryPlayback = ({
         : [],
     [activeEvaluation, graph, flows, step],
   );
-  const promotionRequest =
-    onRecordBreachOutcome && !step?.inherited && canTellException
-      ? request
-      : undefined;
-
-  // A newly modeled branch is a possible response, not an event in the example.
-  const [promoted, setPromoted] = useState<{
-    document: DomainModelDocument;
-    parent: string;
-    outcomeRef: string;
-  }>();
-  const parent = step && stepRef(step);
-  const promoteBreachOutcome = async (
-    input: RecordBreachOutcomeInput,
-  ): Promise<void> => {
-    if (
-      !onRecordBreachOutcome ||
-      !parent ||
-      !ready ||
-      !step ||
-      step.inherited ||
-      promotionRequest?.id !== input.requestRef
-    )
-      throw new Error('当前步骤或推演结果已变化，请重新核对。');
-    setIsPlaying(false);
-    const { document: after, result } = onRecordBreachOutcome(
-      { ...input, forkSource: { storyId: step.storyId, stepId: step.stepId } },
-      document,
-    );
-    if (!controlled && flow)
-      setPosition({ flowId: flow.flowId, ref: parent, index });
-    setPromoted({
-      document: after,
-      parent,
-      outcomeRef: result.outcomeRef,
-    });
-  };
-  const promotedBranch = useMemo(() => {
-    if (
-      !enabled ||
-      !promoted ||
-      promoted.parent !== parent ||
-      promoted.document !== document ||
-      stale
-    )
-      return undefined;
-    const entity = graph?.getEntity(promoted.outcomeRef);
-    if (!entity) return undefined;
-    const destination =
-      step &&
-      forksByStep
-        ?.get(step.sequence)
-        ?.find((fork) => fork.step.entityId === entity.id);
-    return { entity, ...destination };
-  }, [enabled, promoted, parent, document, stale, graph, forksByStep, step]);
   const pause = useCallback(() => setIsPlaying(false), []);
   return {
     flows,
     activeFlowId,
     currentStepSequence: step?.sequence ?? 0,
-    snapshotId: ready ? loaded?.result.snapshotId : undefined,
     speed,
     setSpeed,
     setPacingBonusMs,
@@ -560,7 +486,6 @@ export const useStoryPlayback = ({
     scenes,
     forksByStep,
     forkedFrom: flow?.forkedFrom,
-    promotedBranch,
     journeyPreview,
     projection,
     loading,
@@ -622,16 +547,12 @@ export const useStoryPlayback = ({
     selectWhatIfTrigger,
     activeEvaluation,
     evaluationError: activeTrial?.error,
-    canTellException,
     activeWhatIfFocus,
-    promotionRequest,
-    availableRoles,
     modeledOutcomes,
     hasSandboxBreach,
     breachedStep,
     blockedScenes,
     resetSceneTrial,
-    promoteBreachOutcome,
   };
 };
 

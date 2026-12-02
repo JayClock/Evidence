@@ -1,4 +1,3 @@
-import { chooseOption } from '@evidence-poc/desktop-testing/select';
 import {
   act,
   fireEvent,
@@ -254,7 +253,7 @@ describe('Editor playback', () => {
     },
   );
 
-  it('records and reverts a lawsuit after evaluating an overdue request offline', async () => {
+  it('evaluates an overdue request offline and can play its previously modeled branch', async () => {
     let document = createDesktopStoryFixture();
     const [, requestStep, confirmationStep] = document.stories[0]!.steps;
     requestStep.values = {
@@ -358,73 +357,17 @@ describe('Editor playback', () => {
     ).toHaveTextContent('触发违约');
     expect(next).toBeDisabled();
     expect(api.calls.persistence).toHaveLength(0);
-    const form = sandbox.getByRole('form', { name: '固化违约分支' });
-    fireEvent.change(within(form).getByLabelText('已确认的触发条件'), {
-      target: { value: '到期仍未交付且协商失败' },
-    });
-    fireEvent.click(within(form).getByRole('radio', { name: '启动终极救济' }));
-    chooseOption(within(form).getByLabelText('救济方式'), '诉讼');
-    fireEvent.click(within(form).getByRole('button', { name: '保存救济分支' }));
-    const review = await screen.findByRole('region', { name: '违约分支复核' });
-    expect(review.closest('[data-region="patch-review-bar"]')).not.toBeNull();
-    expect(screen.queryByRole('textbox', { name: '业务场景' })).toBeNull();
-    expect(review).toHaveTextContent('启动终极救济 · 到期仍未交付且协商失败');
-    expect(details.queryByRole('button', { name: '定位结构画布' })).toBeNull();
-    const callout = () =>
-      within(screen.getByRole('region', { name: '当前步叙事' }));
-    await waitFor(() =>
-      expect(
-        callout().getByRole('button', { name: '分支 · 诉讼移交凭证' }),
-      ).toHaveAttribute('title', '到期仍未交付且协商失败'),
-    );
-    expect(api.calls.persistence).toHaveLength(0);
-    const staged = vi.mocked(api.story.load).mock.lastCall![0].document!;
-    expect(
-      staged.stories.find(({ title }) => title === '诉讼移交凭证'),
-    ).toMatchObject({
-      kind: 'breach_branch',
-      forkedFrom: {
-        storyId: 'procurement',
-        stepId: requestStep.id,
-        reason: '到期仍未交付且协商失败',
-      },
-      steps: [{ basedOn: [`procurement#${requestStep.id}`] }],
-    });
-    expect(
-      createDomainGraph(staged)
-        .breachOutcomesOf('evidence.request')
-        .find(
-          (branch) =>
-            branch.kind === 'terminal_escalation' &&
-            branch.remedyKind === 'lawsuit',
-        ),
-    ).toMatchObject({
-      handoff: { label: '诉讼移交凭证' },
-      edge: {
-        notes: '到期仍未交付且协商失败',
-      },
-    });
-    fireEvent.click(within(review).getByRole('button', { name: '撤销修改' }));
-    expect(api.calls.persistence).toHaveLength(0);
-    await waitFor(() =>
-      expect(
-        callout().queryByRole('button', { name: '分支 · 诉讼移交凭证' }),
-      ).toBeNull(),
-    );
-    expect(screen.queryByRole('region', { name: '违约分支复核' })).toBeNull();
+    expect(sandbox.queryByRole('button', { name: /手动登记/ })).toBeNull();
+    expect(sandbox.getByRole('button', { name: '配置大模型' })).toBeEnabled();
     fireEvent.click(
-      await waitFor(() =>
-        callout().getByRole('button', { name: '分支 · 仲裁移交' }),
-      ),
-    );
-    await waitFor(() =>
-      expect(
-        screen.getByRole('region', { name: '当前步叙事' }),
-      ).toHaveTextContent('仲裁移交'),
+      sandbox.getByRole('button', { name: '放映约定分支「仲裁移交」' }),
     );
     const parent = await screen.findByRole('button', {
       name: '返回《采购履约流》',
     });
+    expect(
+      screen.getByRole('region', { name: '当前步叙事' }),
+    ).toHaveTextContent('仲裁移交');
     expect(
       screen.getByRole('list', { name: '仲裁移交的步骤' }),
     ).toHaveTextContent('前置步骤');

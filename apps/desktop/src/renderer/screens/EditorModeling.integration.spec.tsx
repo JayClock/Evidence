@@ -580,7 +580,7 @@ describe('Editor modeling and patch review', () => {
     expect(
       screen.getByRole('region', { name: '当前步叙事' }),
     ).toHaveTextContent('交付请求');
-    expect(story.getByText(/可直接描述异常后的处置故事/)).toBeVisible();
+    expect(story.getByText(/暂无可计算的触发情境/)).toBeVisible();
     expect(api.calls.prompt).toEqual([]);
     fireEvent.click(screen.getByRole('button', { name: '退出业务流高亮' }));
     drawer = await radar();

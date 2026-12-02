@@ -334,7 +334,7 @@ describe('story playback', () => {
       ready: false,
       canPlay: false,
       scenes: [],
-      promotionRequest: undefined,
+      activeWhatIfFocus: null,
     });
   });
 

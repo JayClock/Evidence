@@ -16,7 +16,7 @@ export const useEditorPlayback = (
   modeling: EditorModeling,
 ) => {
   const { project } = state;
-  const { ai, modelActionsBlocked } = modeling;
+  const { ai } = modeling;
   const {
     ledgerActive,
     selectedFlowId,
@@ -46,7 +46,6 @@ export const useEditorPlayback = (
     },
     [selectedFlowId, selectFlow, selectFlowStep],
   );
-  const externalConflict = state.persistence.kind === 'conflict';
   const canPlayStory = businessStories.length > 0;
   const story = useStoryPlayback({
     api: window.evidenceAPI.story,
@@ -57,22 +56,6 @@ export const useEditorPlayback = (
     stepSequence: activeFlowStep,
     onPositionChange,
     aiConfigured: ai?.builtinConfigured,
-    onRecordBreachOutcome:
-      modelActionsBlocked || externalConflict
-        ? undefined
-        : (input, before) => {
-            if (state.session.getDocument() !== before)
-              throw new Error('模型已变化，请重新推演后再提交。');
-            return state.session.dispatch(
-              { operator: 'record_breach_outcome', input },
-              {
-                review: {
-                  turnId: crypto.randomUUID(),
-                  focusNodeId: input.requestRef,
-                },
-              },
-            );
-          },
   });
   const { openLeftDrawer } = layout;
   const requestedPlayback = useRef<string | null>(null);

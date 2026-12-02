@@ -29,6 +29,7 @@ interface StoryDrawerProps {
   pendingPersistence?: boolean;
   externalConflict?: boolean;
   aiConfigured?: boolean;
+  onConfigureAi?: () => void;
   onReturnToCanvas: () => void;
   onClarifyGap?: ClarifyStoryGap;
   onOpenBranchEntity?: (nodeId: string) => void;
@@ -50,6 +51,7 @@ export const StoryDrawer = ({
   pendingPersistence = false,
   externalConflict = false,
   aiConfigured = true,
+  onConfigureAi,
   onReturnToCanvas,
   onClarifyGap,
   onOpenBranchEntity,
@@ -166,6 +168,7 @@ export const StoryDrawer = ({
                     headingRef={whatIfHeading}
                     playback={playback}
                     aiConfigured={aiConfigured}
+                    onConfigureAi={onConfigureAi}
                     reviewPending={reviewPending}
                     onReturnToCanvas={onReturnToCanvas}
                     onOpenBranchEntity={onOpenBranchEntity}
