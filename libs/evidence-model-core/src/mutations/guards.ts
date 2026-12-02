@@ -264,7 +264,7 @@ const assertEvidenceInsertable = (
   if (entity.anchorRef !== undefined) {
     const anchor = document.entities.find(({ id }) => id === entity.anchorRef);
     if (
-      entity.kind !== 'rfp' ||
+      (entity.kind !== 'rfp' && entity.kind !== 'proposal') ||
       anchor?.category !== 'participant' ||
       !document.entities.some(
         (candidate) =>
@@ -274,8 +274,26 @@ const assertEvidenceInsertable = (
       )
     )
       fail(
-        'entity.rfp.anchorRef.kind',
-        'An RFP anchor must be a participant in a Domain Context.',
+        'entity.preContract.anchorRef.kind',
+        'anchorRef requires an RFP or a Proposal and must target a participant in a Domain Context.',
+      );
+    if (
+      entity.kind === 'proposal' &&
+      document.relationships.some(
+        (edge) =>
+          edge.kind === 'references' &&
+          edge.sourceRef === entity.id &&
+          document.entities.some(
+            (target) =>
+              target.id === edge.targetRef &&
+              isEvidenceEntity(target) &&
+              target.kind === 'rfp',
+          ),
+      )
+    )
+      fail(
+        'entity.proposal.anchorRef.conflictWithRfp',
+        'A Proposal that answers an RFP cannot declare anchorRef.',
       );
   }
 

@@ -1,11 +1,13 @@
 import { describe, expect, it } from 'vitest';
 import {
   createEmptyDomainModel,
+  strictValidateDomainModel,
   type EntityAST,
 } from '@evidence-poc/evidence-schema';
 import { createDomainGraph } from '../model/graph.js';
 import { createModelSession } from '../session/createModelSession.js';
-import {} from './businessBindings.js';
+import { updateEntityMutator } from './entityMutations.js';
+import { createRelationshipMutator } from './relationshipMutations.js';
 
 const fixture = (): EntityAST[] => [
   {
@@ -103,6 +105,15 @@ const fixture = (): EntityAST[] => [
     name: 'Purchaser',
     label: '采购商',
   },
+  {
+    type: 'entity',
+    category: 'participant',
+    kind: 'thing',
+    id: 'thing.product',
+    name: 'Product',
+    label: '商品',
+    contextRef: 'context.catalog',
+  },
 ];
 
 const setup = () =>
@@ -148,6 +159,53 @@ describe('business bindings', () => {
       ),
     ).toThrow('前期上下文');
     expect(session.getDocument()).toBe(after);
+  });
+
+  it('rejects an RFP response link from an anchored Proposal', () => {
+    const model = { ...createEmptyDomainModel(), entities: fixture() };
+    updateEntityMutator(model, link.proposalRef, {
+      anchorRef: 'thing.product',
+    });
+    const conflict = expect.objectContaining({
+      code: 'entity.proposal.anchorRef.conflictWithRfp',
+    });
+    expect(() =>
+      createRelationshipMutator(model, {
+        type: 'relationship',
+        id: 'relation.proposal-answers-rfp',
+        label: '报价响应询价',
+        kind: 'references',
+        sourceRef: link.proposalRef,
+        targetRef: link.rfpRef,
+      }),
+    ).toThrowError(conflict);
+    expect(model.relationships).toEqual([]);
+    expect(strictValidateDomainModel(model).issues).toEqual([]);
+
+    const session = createModelSession({ document: model });
+    expect(() =>
+      session.dispatch({ operator: 'link_proposal_to_rfp', input: link }),
+    ).toThrowError(conflict);
+    expect(session.getDocument()).toBe(model);
+    expect(session.canUndo()).toBe(false);
+  });
+
+  it('rejects adding an anchor to a Proposal that already answers an RFP', () => {
+    const session = setup();
+    session.dispatch({ operator: 'link_proposal_to_rfp', input: link });
+    const before = session.getDocument();
+    const model = structuredClone(before);
+
+    expect(() =>
+      updateEntityMutator(model, link.proposalRef, {
+        anchorRef: 'thing.product',
+      }),
+    ).toThrowError(
+      expect.objectContaining({
+        code: 'entity.proposal.anchorRef.conflictWithRfp',
+      }),
+    );
+    expect(model).toEqual(before);
   });
 
   it('requires an existing domain and shares a thing across evidence from different contexts', () => {

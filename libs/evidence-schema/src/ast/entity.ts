@@ -169,8 +169,10 @@ export const EvidenceEntitySchema = EntityBaseSchema.extend({
   /** Accept processing now; record the outcome separately as a confirmation. */
   asyncAcceptance: z.literal(true).optional(),
   roleRefs: z.array(DomainIdSchema).optional(),
-  /** Domain resource whose detail URI owns this RFP entrance. */
-  anchorRef: DomainIdSchema.optional(),
+  /** Domain participant whose detail URI owns this pre-contract entrance. */
+  anchorRef: DomainIdSchema.optional().describe(
+    'Domain participant hosting an RFP or a standalone Proposal that does not answer an RFP.',
+  ),
 }).strict();
 
 export const ParticipantLifecycleSchema = z.enum(['readonly', 'creatable']);

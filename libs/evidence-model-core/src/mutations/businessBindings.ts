@@ -17,6 +17,7 @@ import { responsibleRoleOptions } from '../model/selectionContext.js';
 import { createEntityMutator, updateEntityMutator } from './entityMutations.js';
 import { assertEntityEdits } from './entityEdits.js';
 import {
+  fail,
   requireContext,
   requireContractContext,
   requireEntity,
@@ -55,6 +56,11 @@ export const linkProposalToRfpMutator = (
     throw new Error(`${proposalRef} 不是报价或投标凭证。`);
   if (!isEvidenceEntity(rfp) || rfp.kind !== 'rfp')
     throw new Error(`${rfpRef} 不是询价或投标邀请凭证。`);
+  if (proposal.anchorRef !== undefined)
+    fail(
+      'entity.proposal.anchorRef.conflictWithRfp',
+      '回应询价的方案不能声明 anchorRef。',
+    );
   const contextRef = proposal.contextRef;
   if (
     contextRef !== rfp.contextRef ||

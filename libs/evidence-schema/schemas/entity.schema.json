@@ -46,7 +46,10 @@
       "uniqueItems": true
     },
     "lifecycle": { "enum": ["readonly", "creatable"] },
-    "anchorRef": { "$ref": "#/$defs/id" },
+    "anchorRef": {
+      "$ref": "#/$defs/id",
+      "description": "Domain participant hosting an RFP or a standalone Proposal that does not answer an RFP."
+    },
     "roleRefs": {
       "description": "Contextual Party Roles named by the Contract.",
       "type": "array",
@@ -255,7 +258,7 @@
       "then": {
         "properties": {
           "category": { "const": "evidence" },
-          "kind": { "const": "rfp" }
+          "kind": { "enum": ["rfp", "proposal"] }
         },
         "required": ["kind"]
       }

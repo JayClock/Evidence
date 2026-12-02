@@ -67,6 +67,7 @@ export function isAllowedReferenceEndpoints(
 
 interface ReferenceIssue {
   code:
+    | 'entity.proposal.anchorRef.conflictWithRfp'
     | 'relationship.cardinality'
     | 'relationship.references.endpoints'
     | 'relationship.references.crossContext'
@@ -83,6 +84,16 @@ export function* referenceConstraintIssues(
 ): Iterable<ReferenceIssue> {
   const sourceContext = ownerContextOf(source);
   const targetContext = ownerContextOf(target);
+  const answersRfp =
+    source.category === 'evidence' &&
+    source.kind === 'proposal' &&
+    entitySignature(target) === 'evidence.rfp';
+  if (answersRfp && source.anchorRef !== undefined) {
+    yield {
+      code: 'entity.proposal.anchorRef.conflictWithRfp',
+      message: 'A Proposal that answers an RFP cannot declare anchorRef.',
+    };
+  }
   const confirmsRequest =
     isFulfillmentConfirmation(source) && isFulfillmentRequest(target);
   if (
@@ -130,10 +141,7 @@ export function* referenceConstraintIssues(
     }
     return;
   }
-  if (
-    entitySignature(source) === 'evidence.proposal' &&
-    entitySignature(target) === 'evidence.rfp'
-  ) {
+  if (answersRfp) {
     if (sourceContext !== targetContext) {
       yield {
         code: 'relationship.references.crossContext',

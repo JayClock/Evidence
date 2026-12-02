@@ -11,6 +11,7 @@ import {
   requireContext,
   requireEntity,
   requireEvidence,
+  requireParticipant,
 } from '../../tests/support/fixtures.js';
 import {
   baseDocument,
@@ -107,17 +108,12 @@ describe('entity fields and ownership', () => {
     [
       'rfp.product-inquiry',
       { anchorRef: 'party.buyer-agent' },
-      'entity.rfp.anchorRef.kind',
-    ],
-    [
-      'request.payment',
-      { anchorRef: 'thing.product' },
-      'entity.rfp.anchorRef.kind',
+      'entity.preContract.anchorRef.kind',
     ],
     [
       'rfp.product-inquiry',
       { anchorRef: 'thing.missing' },
-      'entity.rfp.anchorRef.kind',
+      'entity.preContract.anchorRef.kind',
     ],
   ] as const)('rejects %s with %j (%s)', (id, fields, code) => {
     const document = baseDocument();
@@ -140,6 +136,59 @@ describe('entity fields and ownership', () => {
     const document = baseDocument();
     Object.assign(requireEntity(document, id), fields);
     expect(validate(document).issues).toEqual([]);
+  });
+
+  it.each([
+    'contract.product-procurement',
+    'request.payment',
+    'evidence.delivery-note',
+  ])('rejects an anchor on %s in the document and published schema', (id) => {
+    const document = baseDocument();
+    const evidence = requireEvidence(document, id);
+    evidence.anchorRef = 'thing.product';
+    expectIssue(document, 'entity.preContract.anchorRef.kind');
+    expect(validateJson(evidence)).toBe(false);
+  });
+
+  it.each(['thing.product', 'party.buyer-agent'])(
+    'accepts a standalone Proposal anchored to %s',
+    (anchorRef) => {
+      const document = baseDocument();
+      const proposal = requireEvidence(document, 'proposal.product-quotation');
+      proposal.anchorRef = anchorRef;
+      requireParticipant(document, 'party.buyer-agent').contextRef =
+        'context.product-catalog';
+      document.relationships = document.relationships.filter(
+        ({ sourceRef, targetRef }) =>
+          sourceRef !== proposal.id || targetRef !== 'rfp.product-inquiry',
+      );
+
+      expect(validate(document).issues).toEqual([]);
+      expect(validateJson(proposal)).toBe(true);
+    },
+  );
+
+  it('reports the conflict on both the Proposal anchor and its RFP reference', () => {
+    const document = baseDocument();
+    const proposal = requireEvidence(document, 'proposal.product-quotation');
+    proposal.anchorRef = 'thing.product';
+
+    const { issues } = expectIssue(
+      document,
+      'entity.proposal.anchorRef.conflictWithRfp',
+    );
+    expect(issues).toEqual([
+      expect.objectContaining({
+        code: 'entity.proposal.anchorRef.conflictWithRfp',
+        path: expect.stringMatching(/^entities\[\d+\]\.anchorRef$/u),
+        objectId: proposal.id,
+      }),
+      expect.objectContaining({
+        code: 'entity.proposal.anchorRef.conflictWithRfp',
+        path: expect.stringMatching(/^relationships\[\d+\]$/u),
+        objectId: 'relation.inquiry-precedes-quotation',
+      }),
+    ]);
   });
 });
 

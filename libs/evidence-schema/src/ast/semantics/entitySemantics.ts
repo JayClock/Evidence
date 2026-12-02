@@ -212,15 +212,32 @@ export const validateEntities = (
       if (entity.anchorRef !== undefined) {
         const anchor = entityOf(index, entity.anchorRef);
         if (
-          entity.kind !== 'rfp' ||
+          (entity.kind !== 'rfp' && entity.kind !== 'proposal') ||
           anchor?.category !== 'participant' ||
           contextOf(index, anchor)?.kind !== 'domain'
         ) {
           addIssue(
             ctx,
-            'entity.rfp.anchorRef.kind',
+            'entity.preContract.anchorRef.kind',
             [...path, 'anchorRef'],
-            'Only an RFP may declare anchorRef, and it must target a participant in a Domain Context.',
+            'anchorRef requires an RFP or a Proposal and must target a participant in a Domain Context.',
+            entity.id,
+          );
+        }
+        if (
+          entity.kind === 'proposal' &&
+          document.relationships.some(
+            (edge) =>
+              edge.kind === 'references' &&
+              edge.sourceRef === entity.id &&
+              signatureOf(entityOf(index, edge.targetRef)) === 'evidence.rfp',
+          )
+        ) {
+          addIssue(
+            ctx,
+            'entity.proposal.anchorRef.conflictWithRfp',
+            [...path, 'anchorRef'],
+            'A Proposal that answers an RFP cannot declare anchorRef.',
             entity.id,
           );
         }
