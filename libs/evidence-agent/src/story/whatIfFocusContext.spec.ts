@@ -30,6 +30,35 @@ describe('What-If focus context', () => {
     (category) => {
       const document = fixture();
       document.rules = [];
+      document.entities.push(
+        {
+          type: 'entity',
+          category: 'context',
+          kind: 'pre_contract',
+          id: 'context.sourcing',
+          name: 'Sourcing',
+          label: '询报价',
+          parentContextRef: 'context.procurement',
+        },
+        {
+          type: 'entity',
+          category: 'role',
+          kind: 'party',
+          id: 'role.inquirer',
+          name: 'Inquirer',
+          label: '询价方',
+          contextRef: 'context.sourcing',
+        },
+        {
+          type: 'entity',
+          category: 'role',
+          kind: 'party',
+          id: 'role.observer',
+          name: 'Observer',
+          label: '见证方',
+          contextRef: 'context.procurement',
+        },
+      );
       const graph = createDomainGraph(document);
       const receipt = graph.fulfillmentPair(focus.entityId)!.confirmations[0]!;
       receipt.label = '买方财务与供应商共同签章的货款支付最终确认凭证';

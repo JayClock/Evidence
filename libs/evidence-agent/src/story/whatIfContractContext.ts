@@ -1,12 +1,13 @@
 import {
   extractRuleAttributeAccesses,
   formatBusinessQuantity,
+  responsibleRoleOptions,
   type DomainGraph,
   type FlowStepTrace,
   type FulfillmentPair,
 } from '@evidence-poc/evidence-model-core';
 import {
-  isPartyRole,
+  isContractContext,
   type AttributeAST,
   type RuleAST,
 } from '@evidence-poc/evidence-schema';
@@ -51,6 +52,10 @@ export function whatIfContractContext(
   rules: readonly RuleAST[],
 ): WhatIfContractContext {
   const { contract, request, obligorRoleRef } = pair;
+  const context =
+    request.contextRef === undefined
+      ? undefined
+      : graph.getEntity(request.contextRef);
   const roleOrContextTitle = (id: string | undefined) =>
     id ? graph.getEntity(id)?.label : undefined;
   const contractTerms: BusinessFact[] = [];
@@ -113,11 +118,11 @@ export function whatIfContractContext(
     contextTitle: roleOrContextTitle(request.contextRef),
     rightHolder: roleOrContextTitle(request.responsibleRoleRef),
     obligor: roleOrContextTitle(obligorRoleRef),
-    availableRoles: request.contextRef
-      ? graph
-          .entitiesInContext(request.contextRef)
-          .filter(isPartyRole)
-          .map(({ id, label }) => ({ id, label }))
+    availableRoles: isContractContext(context)
+      ? responsibleRoleOptions(graph, request).map(({ id, label }) => ({
+          id,
+          label,
+        }))
       : [],
     contractTerms,
     modeledBreachOutcomes: graph.breachOutcomesOf(request.id).map((branch) =>

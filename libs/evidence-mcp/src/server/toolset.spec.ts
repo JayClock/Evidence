@@ -1,4 +1,5 @@
 import { MODEL_OPERATORS } from '@evidence-poc/evidence-model-core';
+import { createProcurementModel } from '@evidence-poc/evidence-model-core/testing';
 import { createModelTools } from '@evidence-poc/evidence-tools';
 import { describe, expect, it, vi } from 'vitest';
 
@@ -12,6 +13,7 @@ import type {
   McpPatchInput,
   McpPatchResult,
 } from '../types.js';
+import { canvasFocus } from './canvasFocus.js';
 import {
   TOOL_NAMES,
   createEvidenceTools,
@@ -256,6 +258,62 @@ const toolOf = (name: string) => {
 };
 
 describe('createEvidenceTools', () => {
+  it('reports separate party roles when focusing on a channel and its parent contract', () => {
+    const document = createProcurementModel();
+    document.entities.push(
+      {
+        type: 'entity',
+        category: 'context',
+        kind: 'pre_contract',
+        id: 'context.sourcing',
+        name: 'Sourcing',
+        label: '询报价',
+        parentContextRef: 'context.procurement',
+      },
+      {
+        type: 'entity',
+        category: 'role',
+        kind: 'party',
+        id: 'role.inquirer',
+        name: 'Inquirer',
+        label: '询价方',
+        contextRef: 'context.sourcing',
+      },
+      {
+        type: 'entity',
+        category: 'evidence',
+        kind: 'rfp',
+        id: 'rfp.product',
+        name: 'Inquiry',
+        label: '询价',
+        contextRef: 'context.sourcing',
+        responsibleRoleRef: 'role.inquirer',
+      },
+    );
+    document.relationships.push({
+      type: 'relationship',
+      kind: 'plays_role',
+      id: 'relation.plays-inquirer',
+      label: '扮演询价方',
+      sourceRef: 'party.buyer-agent',
+      targetRef: 'role.inquirer',
+    });
+    const focus = (ref: string) =>
+      canvasFocus(document, { kind: 'none' }, { nodeRefs: [ref] }).value;
+
+    expect(focus('rfp.product')).toMatchObject({
+      flowReadiness: {
+        contract: null,
+        parties: [
+          { id: 'role.inquirer', participantRefs: ['party.buyer-agent'] },
+        ],
+      },
+    });
+    expect(focus('contract.procurement')).toMatchObject({
+      flowReadiness: { parties: [{ id: 'role.buyer' }, { id: 'role.seller' }] },
+    });
+  });
+
   it('adapts every shared model tool without replacing its schema or safety annotations', () => {
     const client = createClient();
     const registry = createModelTools(

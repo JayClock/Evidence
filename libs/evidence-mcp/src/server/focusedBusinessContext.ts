@@ -27,16 +27,24 @@ export const focusedBusinessContext = (
   entity: EvidenceEntityAST,
 ) => {
   const stage = evidenceStageOf(entity);
-  const context = entity.contextRef && graph.getEntity(entity.contextRef);
+  const owner =
+    entity.contextRef === undefined
+      ? undefined
+      : graph.getEntity(entity.contextRef);
+  const context = isContextEntity(owner) ? owner : undefined;
   const contract =
     entity.kind === 'contract'
       ? entity
-      : context && isContextEntity(context) && context.kind === 'contract'
+      : context?.kind === 'contract'
         ? graph.rootContractOf(context.id)
         : undefined;
-  const parties = (contract?.roleRefs ?? [])
-    .map((id) => graph.getEntity(id))
+  const roles =
+    context?.kind === 'pre_contract'
+      ? graph.entitiesInContext(context.id)
+      : (contract?.roleRefs ?? []).map((id) => graph.getEntity(id));
+  const parties = roles
     .filter(isPartyRole)
+    .filter(({ contextRef }) => contextRef === context?.id)
     .map((role) => ({
       ...named(role),
       participantRefs: graph
@@ -144,10 +152,7 @@ export const focusedBusinessContext = (
 
   return {
     stage,
-    context:
-      context && isContextEntity(context)
-        ? { ...named(context), kind: context.kind }
-        : null,
+    context: context ? { ...named(context), kind: context.kind } : null,
     contract: contract ? named(contract) : null,
     parties,
     channelResponses,

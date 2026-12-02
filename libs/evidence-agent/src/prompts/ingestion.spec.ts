@@ -36,9 +36,10 @@ describe('the extraction prompt', () => {
     }
   });
 
-  it('refuses to invent a missing fact or a second role for the same party', () => {
+  it('asks for sourced facts and separates channel roles from the two signing roles', () => {
     expect(INGESTION_PROMPT).toContain('不臆造事实');
-    expect(INGESTION_PROMPT).toContain('合约只有两个角色');
+    expect(INGESTION_PROMPT).toContain('合约只绑定两个签约角色');
+    expect(INGESTION_PROMPT).toContain('同一渠道内的 `role.party`');
     expect(INGESTION_PROMPT).toContain('不要补一个想象中的确认');
   });
 
