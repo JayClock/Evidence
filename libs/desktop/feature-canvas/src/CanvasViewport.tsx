@@ -1244,7 +1244,7 @@ const CanvasSurface = ({
                     <Bot aria-hidden="true" className="size-4 text-primary" />
                     画布 AI 对话
                   </h2>
-                  {focus && focus.kind !== 'canvas' ? (
+                  {focus ? (
                     <Badge
                       variant={focus.kind === 'what_if' ? 'warning' : 'info'}
                       className="max-w-full"

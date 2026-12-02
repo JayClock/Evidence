@@ -1,4 +1,4 @@
-import { useEffect, useEffectEvent, useId, useRef, useState } from 'react';
+import { useCallback, useEffect, useId, useRef, useState } from 'react';
 import { ShieldAlert } from 'lucide-react';
 import { Button, KbdChord } from '@evidence-poc/desktop-ui-kit';
 import type {
@@ -25,6 +25,7 @@ const summarizeInput = (input: unknown) => {
     if (typeof value === 'string' && value.trim())
       return value.trim().replace(/\s+/g, ' ');
   }
+  return undefined;
 };
 
 const shortcutTargets =
@@ -52,53 +53,57 @@ export const AgentPermissionCard = ({
   const summary = summarizeInput(request.input);
   const modelChange = request.modelChange !== false;
   const canAllow = request.options.some(({ kind }) => kind === 'allow_once');
-  const choose = async (outcome: AgentPermissionOutcome) => {
-    if (submitting.current) return;
-    submitting.current = true;
-    setPending(true);
-    setError('');
-    try {
-      await resolve(request.requestId, outcome);
-    } catch {
-      setError('无法提交审批，请重试。');
-    } finally {
-      submitting.current = false;
-      setPending(false);
-    }
-  };
-
-  const chooseWithShortcut = useEffectEvent((event: KeyboardEvent) => {
-    if (
-      event.defaultPrevented ||
-      event.repeat ||
-      event.isComposing ||
-      event.keyCode === 229 ||
-      event.altKey ||
-      event.shiftKey ||
-      !(event.metaKey || event.ctrlKey)
-    )
-      return;
-    const outcome =
-      event.key === 'Backspace'
-        ? 'reject_once'
-        : event.key === 'Enter' && canAllow
-          ? 'allow_once'
-          : null;
-    if (!outcome) return;
-    const target =
-      event.target instanceof Element ? event.target : document.activeElement;
-    if (target?.closest(shortcutTargets) || document.querySelector(openDialogs))
-      return;
-
-    event.preventDefault();
-    void choose(outcome);
-  });
+  const choose = useCallback(
+    async (outcome: AgentPermissionOutcome) => {
+      if (submitting.current) return;
+      submitting.current = true;
+      setPending(true);
+      setError('');
+      try {
+        await resolve(request.requestId, outcome);
+      } catch {
+        setError('无法提交审批，请重试。');
+      } finally {
+        submitting.current = false;
+        setPending(false);
+      }
+    },
+    [request.requestId, resolve],
+  );
   useEffect(() => {
     if (!shortcutEnabled || pending) return;
-    const onKeyDown = (event: KeyboardEvent) => chooseWithShortcut(event);
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (
+        event.defaultPrevented ||
+        event.repeat ||
+        event.isComposing ||
+        event.keyCode === 229 ||
+        event.altKey ||
+        event.shiftKey ||
+        !(event.metaKey || event.ctrlKey)
+      )
+        return;
+      const outcome =
+        event.key === 'Backspace'
+          ? 'reject_once'
+          : event.key === 'Enter' && canAllow
+            ? 'allow_once'
+            : null;
+      if (!outcome) return;
+      const target =
+        event.target instanceof Element ? event.target : document.activeElement;
+      if (
+        target?.closest(shortcutTargets) ||
+        document.querySelector(openDialogs)
+      )
+        return;
+
+      event.preventDefault();
+      void choose(outcome);
+    };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [shortcutEnabled, pending]);
+  }, [canAllow, choose, shortcutEnabled, pending]);
 
   return (
     <section
