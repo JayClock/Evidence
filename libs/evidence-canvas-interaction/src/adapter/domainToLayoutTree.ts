@@ -1,6 +1,7 @@
 import type { DomainGraph } from '@evidence-poc/evidence-model-core';
 import {
   isContractEntity,
+  isPartyRole,
   type EntityAST,
   type EvidenceEntityAST,
   type RelationshipAST,
@@ -37,9 +38,10 @@ export const signingRoleIds = (
   graph: DomainGraph,
   contract: EvidenceEntityAST,
 ) =>
-  [...new Set(contract.roleRefs)].filter(
-    (id) => graph.getEntity(id)?.category === 'role',
-  );
+  [...new Set(contract.roleRefs)].filter((id) => {
+    const role = graph.getEntity(id);
+    return isPartyRole(role) && role.contextRef === contract.contextRef;
+  });
 
 export const canvasRelationships = (
   graph: DomainGraph,

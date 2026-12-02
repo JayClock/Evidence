@@ -367,8 +367,17 @@ export const computeFulfillmentLayout = (
   placeBand(contexts.filter((c) => graph.getEntity(c.id)!.kind === 'domain'));
   if (loose.children!.length) placeBand([loose]);
 
-  // Align each free party with the roles it plays. Alternate the two signers
-  // within a contract and keep parties on the same band clear of one another.
+  // Keep signers aligned with their agreements even when they also play channel roles.
+  const signerSlots = new Map(
+    contracts.flatMap(({ contextId }) => {
+      const contract = graph.rootContractOf(contextId);
+      return contract
+        ? signingRoleIds(graph, contract).map(
+            (id, index) => [id, index] as const,
+          )
+        : [];
+    }),
+  );
   const partySlots = parties
     .map((card, i) => {
       const roles = graph
@@ -376,19 +385,15 @@ export const computeFulfillmentLayout = (
         .filter((e) => e.kind === 'plays_role' && boxes.has(e.targetRef))
         .map((e) => e.targetRef)
         .sort();
-      const centers = roles.map((id) => rectCenter(boxes.get(id)!).x);
+      const signingRoles = roles.filter((id) => signerSlots.has(id));
+      const alignedRoles = signingRoles.length ? signingRoles : roles;
+      const centers = alignedRoles.map((id) => rectCenter(boxes.get(id)!).x);
       const targetX = centers.length
         ? centers.reduce((a, b) => a + b, 0) / centers.length
         : GAP + card.width / 2;
-      const first = roles[0] && graph.getEntity(roles[0]);
-      const contract =
-        first && first.category === 'role'
-          ? graph.rootContractOf(first.contextRef)
-          : undefined;
-      const signerIndex =
-        first && contract && signingRoleIds(graph, contract).indexOf(first.id);
+      const [firstSigner] = signingRoles;
       const slot =
-        typeof signerIndex === 'number' && signerIndex >= 0 ? signerIndex : i;
+        firstSigner === undefined ? i : (signerSlots.get(firstSigner) ?? i);
       return { card, x: targetX - card.width / 2, band: slot % 2 };
     })
     .sort((a, b) => a.x - b.x || a.card.id.localeCompare(b.card.id));
