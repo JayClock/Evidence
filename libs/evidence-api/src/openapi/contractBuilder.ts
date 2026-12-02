@@ -34,11 +34,14 @@ import {
   type OpenApiTagGroup,
   type OpenApiTagObject,
 } from './tagGroups.js';
+import { weaveHypermedia } from '../http/hateoasWeaver.js';
 import {
-  halLinksFor,
-  weaveHypermedia,
-  type HypermediaLink,
-} from '../http/hateoasWeaver.js';
+  halSelf,
+  HYPERMEDIA_MEDIA_TYPES,
+  renderHypermedia,
+  type HypermediaFormat,
+  type HypermediaGraph,
+} from '../http/hypermedia.js';
 import {
   collectionRelOf,
   registerSchemas,
@@ -68,6 +71,7 @@ export interface DeliveryContract extends OpenAPIObject {
   info: { title: string; version: string; description: string };
   'x-evidence-model': string;
   'x-evidence-model-version': string;
+  'x-evidence-hypermedia-format': HypermediaFormat;
   'x-evidence-service'?: string;
   'x-evidence-delivery-state'?: 'partial' | 'complete';
   'x-evidence-excluded-contexts'?: readonly string[];
@@ -97,14 +101,19 @@ type RouteExtensions = {
   'x-evidence-stamped': string[];
 };
 
-type HalMedia = ZodMediaTypeObject & {
-  'x-evidence-link-templates': ReturnType<typeof halLinksFor>;
+type HypermediaContent = ZodMediaTypeObject & {
+  'x-evidence-link-templates'?: ReturnType<typeof renderHypermedia>['_links'];
+  'x-evidence-action-templates'?: ReturnType<
+    typeof renderHypermedia
+  >['_templates'];
+  'x-evidence-conditional-templates'?: Record<
+    string,
+    DeliveryRoute['breachBranch']
+  >;
 };
 
 type ResponseConfig = Pick<ResponseObject, 'description' | 'headers'> & {
-  content?:
-    | { 'application/hal+json': HalMedia }
-    | { 'application/json': ZodMediaTypeObject };
+  content?: Record<string, HypermediaContent>;
 };
 
 const exampleKey = (route: DeliveryRoute, label: string, position: number) =>
@@ -158,7 +167,7 @@ export const examplesForSchemas = (
             route,
             ({ value }) => ({
               ...value,
-              _links: { self: { href: route.itemPath } },
+              _links: halSelf(route.itemPath),
             }),
             (example) => example.expectedStatus < 400,
           )
@@ -193,35 +202,31 @@ const requestBody = (route: DeliveryRoute): ZodRequestBody => ({
 const responseValue = (
   route: DeliveryRoute,
   value: ExampleValue,
-  links: ReturnType<typeof halLinksFor>,
+  hypermedia: ReturnType<typeof renderHypermedia>,
 ): ExampleValue =>
   route.responseShape === 'collection'
     ? {
-        _links: links,
+        ...hypermedia,
         _embedded: {
           [collectionRelOf(route)]: [
             {
               ...value,
-              _links: {
-                self: {
-                  href: route.itemPath,
-                  templated: route.itemPath.includes('{'),
-                },
-              },
+              _links: halSelf(route.itemPath),
             },
           ],
         },
         total: 1,
       }
-    : { ...value, _links: links };
+    : { ...value, ...hypermedia };
 
 /** The same named request and HAL response bodies published in the OpenAPI operation. */
 export const reviewExamplesOf = (
   route: DeliveryRoute,
-  links: readonly HypermediaLink[],
+  hypermedia: HypermediaGraph,
+  format: HypermediaFormat = 'hal',
 ) => {
   if (route.examples.length === 0) return [];
-  const hal = halLinksFor(links, route.id);
+  const hal = renderHypermedia(hypermedia, route.id, { format });
   return route.examples.map((example) => ({
     ...example,
     ...(route.method === 'POST'
@@ -250,7 +255,8 @@ function responseContent(
   route: DeliveryRoute,
   { status, entityRef }: DeliveryRoute['responses'][number],
   responseSchema: ReturnType<typeof registerSchemas>,
-  links: readonly HypermediaLink[],
+  hypermedia: HypermediaGraph,
+  format: HypermediaFormat,
 ): ResponseConfig['content'] {
   const matches = (example: DeliveryExample) =>
     example.expectedStatus === status;
@@ -271,19 +277,48 @@ function responseContent(
   }
   if (status < 200 || status >= 300 || entityRef === undefined)
     return undefined;
-  const hal = halLinksFor(links, route.id);
+  const hal = renderHypermedia(hypermedia, route.id, { format });
+  const templates = renderHypermedia(hypermedia, route.id, {
+    format,
+    includeConditionalTemplates: true,
+  });
   const entries = exampleEntries(
     route,
     ({ value }) => responseValue(route, value, hal),
     matches,
   );
   return {
-    'application/hal+json': {
+    [HYPERMEDIA_MEDIA_TYPES[format]]: {
       schema: responseSchema(entityRef, route.responseShape),
       ...(entries.length > 0 && { examples: Object.fromEntries(entries) }),
-      'x-evidence-link-templates': halLinksFor(links, route.id, true),
+      'x-evidence-link-templates': templates._links,
+      ...(format === 'hal-forms' && {
+        'x-evidence-action-templates': templates._templates ?? {},
+      }),
+      // Availability metadata describes the contract, outside HAL links and HAL-FORMS templates.
+      ...conditionalRelationsOf(hypermedia.affordances, route.id, format),
     },
   };
+}
+
+function conditionalRelationsOf(
+  affordances: HypermediaGraph['affordances'],
+  routeId: string,
+  format: HypermediaFormat,
+) {
+  const branches = affordances.filter(
+    (action) => action.sourceRouteId === routeId && action.breachBranch,
+  );
+  return branches.length === 0
+    ? {}
+    : {
+        'x-evidence-conditional-templates': Object.fromEntries(
+          branches.map((action) => [
+            format === 'hal' ? action.rel : action.templateKey,
+            action.breachBranch,
+          ]),
+        ),
+      };
 }
 
 const operationOf = (
@@ -291,7 +326,8 @@ const operationOf = (
   tags: string[],
   stories: readonly RouteStoryRef[],
   responseSchema: ReturnType<typeof registerSchemas>,
-  links: readonly HypermediaLink[],
+  hypermedia: HypermediaGraph,
+  format: HypermediaFormat,
 ): RouteConfig &
   RouteExtensions & { responses: Record<string, ResponseConfig> } => ({
   method: methodOf(route.method),
@@ -334,7 +370,13 @@ const operationOf = (
   responses: Object.fromEntries(
     route.responses.map((response) => {
       const { status, description } = response;
-      const content = responseContent(route, response, responseSchema, links);
+      const content = responseContent(
+        route,
+        response,
+        responseSchema,
+        hypermedia,
+        format,
+      );
       return [
         String(status),
         {
@@ -353,10 +395,11 @@ export const generateDeliveryContract = (
   document: DomainModelDocument,
   routes: readonly DeliveryRoute[],
   services: readonly DeliveryService[],
+  format: HypermediaFormat = 'hal',
+  hypermedia = weaveHypermedia(document, routes),
 ): DeliveryContract => {
   const registry = new OpenAPIRegistry();
-  const responseSchema = registerSchemas(registry, routes);
-  const links = weaveHypermedia(document, routes);
+  const responseSchema = registerSchemas(registry, routes, format);
   const { byRoute, ...navigation } = buildOpenApiTagMetadata(document, routes);
   const stories = storyRefsByRoute(
     bindStoryFlowsToRoutes(document, routes),
@@ -369,7 +412,8 @@ export const generateDeliveryContract = (
         byRoute.get(route.id)!,
         stories.get(route.id) ?? [],
         responseSchema,
-        links,
+        hypermedia,
+        format,
       ),
     );
 
@@ -390,6 +434,7 @@ export const generateDeliveryContract = (
     ...navigation,
     'x-evidence-model': document.manifest.id,
     'x-evidence-model-version': document.manifest.version,
+    'x-evidence-hypermedia-format': format,
     paths: paths ?? {},
     components: {
       schemas: components?.schemas ?? {},

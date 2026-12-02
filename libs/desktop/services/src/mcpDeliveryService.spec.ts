@@ -6,11 +6,13 @@ import { createMcpDeliveryService } from './mcpDeliveryService.js';
 
 const bundle = (): DeliveryBundle =>
   ({
-    schemaVersion: '8.0',
+    schemaVersion: '9.0',
     apiId: 'procurement-api',
     mode: 'draft',
     journeys: [],
     hypermedia: [],
+    hypermediaFormat: 'hal',
+    affordances: [],
     diagnostics: [],
     digests: { model: `sha256:${'0'.repeat(64)}` },
     modelId: 'procurement',
@@ -104,6 +106,7 @@ const bundle = (): DeliveryBundle =>
       info: { title: '商品采购', version: '6.0.0', description: '' },
       'x-evidence-model': 'procurement',
       'x-evidence-model-version': '1.1.0',
+      'x-evidence-hypermedia-format': 'hal',
       paths: {
         '/procurements': { post: {} },
         '/procurements/{contractId}': { get: {} },

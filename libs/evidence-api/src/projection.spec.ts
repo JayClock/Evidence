@@ -55,7 +55,7 @@ describe('model-driven snapshots', () => {
       index: loadModelFromDocument(document).index!,
     }).projection;
     expect(memory).toEqual(projected);
-    expect(memory.schemaVersion).toBe('8.0');
+    expect(memory.schemaVersion).toBe('9.0');
     expect(memory.mode).toBe('draft');
     expect(memory.routes.length).toBeGreaterThan(0);
     expect(memory.journeys.length).toBeGreaterThan(0);
@@ -74,6 +74,40 @@ describe('model-driven snapshots', () => {
       });
     }
     expect(renderOutputs(projected)).toEqual(outputs);
+  });
+
+  it('switches formats without changing route, service, link, or journey semantics', async () => {
+    const index = await fullLifecycleIndex();
+    const hal = buildProjection({ index }).projection;
+    const forms = buildProjection({
+      index,
+      hypermediaFormat: 'hal-forms',
+    }).projection;
+    expect(hal.hypermediaFormat).toBe('hal');
+    expect(forms.hypermediaFormat).toBe('hal-forms');
+    for (const key of [
+      'routes',
+      'services',
+      'links',
+      'hypermedia',
+      'affordances',
+      'journeys',
+    ] as const)
+      expect(forms[key]).toEqual(hal[key]);
+    expect(validateProjection(forms)).toEqual([]);
+    expect(
+      validateProjection({
+        ...hal,
+        hypermedia: [{ ...hal.hypermedia[0], method: 'GET' }],
+      }),
+    ).not.toEqual([]);
+    const overridden = buildProjection({
+      index,
+      hypermediaFormat: 'hal-forms',
+      design: { hypermediaFormat: 'hal' },
+    });
+    expect(overridden.diagnostics).toEqual([]);
+    expect(overridden.projection.openapi).toEqual(hal.openapi);
   });
 
   it('updates one route without losing other generated routes or changing the model', async () => {

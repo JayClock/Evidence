@@ -11,8 +11,13 @@ import {
   buildDeliveryContract,
   buildDeliveryRoutes,
   compareText,
-  componentName,
+  hypermediaFormatOf,
+  itemResponseSchemaOf,
+  type DeliveryContract,
   type DeliveryRoute,
+  type HypermediaAffordance,
+  type HypermediaFormat,
+  type HypermediaGraph,
   type HypermediaLink,
   weaveHypermedia,
 } from '@evidence-poc/evidence-api/delivery';
@@ -20,23 +25,28 @@ import {
 export type StepNavigation =
   | { kind: 'entry'; path: string }
   | { kind: 'follow-location'; fromStepRef: string }
-  | { kind: 'follow-hal'; fromStepRef: string; rel: string };
+  | { kind: 'follow-hal'; fromStepRef: string; rel: string; name?: string }
+  | { kind: 'follow-template'; fromStepRef: string; key: string };
 
-export interface AsyncPollSpec {
-  readonly maxAttempts: number;
-  readonly intervalMs: number;
-  readonly requiredLinkRels: readonly string[];
-  readonly expectedResultRel?: string;
-  readonly afterStepRef?: string;
-  readonly resultParameters?: Record<string, string>;
-  readonly additionalResults?: readonly {
-    rel: string;
-    afterStepRef: string;
-    parameters: Record<string, string>;
-  }[];
+interface HypermediaRequirements {
+  requiredLinkRels: readonly string[];
+  requiredTemplateKeys?: readonly string[];
 }
 
-export interface AcceptanceStep {
+export interface AsyncPollResult {
+  readonly name: string;
+  readonly afterStepRef: string;
+  readonly parameters: Record<string, string>;
+  readonly readerRoleRef: string;
+}
+
+export interface AsyncPollSpec extends Readonly<HypermediaRequirements> {
+  readonly maxAttempts: number;
+  readonly intervalMs: number;
+  readonly results: readonly AsyncPollResult[];
+}
+
+export interface AcceptanceStep extends HypermediaRequirements {
   ref: string;
   contextRef: string;
   serviceId: string;
@@ -48,7 +58,6 @@ export interface AcceptanceStep {
   status: number;
   /** Created and accepted resources publish a canonical Location. */
   requiresLocation?: true;
-  requiredLinkRels: readonly string[];
   asyncPoll?: AsyncPollSpec;
   inputs: Record<string, unknown>;
   assertions: Record<string, unknown>;
@@ -65,6 +74,7 @@ export interface AcceptanceFlow {
 }
 export interface AcceptanceProjection {
   modelId: string;
+  hypermediaFormat: HypermediaFormat;
   flows: AcceptanceFlow[];
 }
 
@@ -87,19 +97,46 @@ const fail = (ref: string, message: string): never => {
   throw new Error(`ACCEPTANCE_INVALID: ${ref}: ${message}`);
 };
 const fieldPath = (name: string): string => `$[${JSON.stringify(name)}]`;
-const requiresHal = (status: number): boolean =>
+const hasRepresentation = (status: number): boolean =>
   [200, 201, 202].includes(status);
-const linkRels = (links: readonly HypermediaLink[]): string[] => [
-  'self',
-  ...new Set(
-    links
-      .filter(
-        ({ rel, breachBranch }) =>
-          !breachBranch && /^(next|subject|party):/.test(rel),
-      )
-      .map(({ rel }) => rel),
-  ),
-];
+
+function requirementsOf(
+  { links, affordances }: HypermediaGraph,
+  format: HypermediaFormat,
+): HypermediaRequirements {
+  const requiredLinkRels = [
+    'self',
+    'curies',
+    ...new Set(
+      links
+        .filter(({ rel }) => rel === 'ev:subject' || rel === 'ev:party')
+        .map(({ rel }) => rel),
+    ),
+  ];
+  const actions = affordances.filter(({ breachBranch }) => !breachBranch);
+  if (format === 'hal')
+    return {
+      requiredLinkRels: [...requiredLinkRels, ...actions.map(({ rel }) => rel)],
+    };
+  return {
+    requiredLinkRels,
+    ...(actions.length > 0 && {
+      requiredTemplateKeys: actions.map(({ templateKey }) => templateKey),
+    }),
+  };
+}
+
+function bySource<T extends HypermediaLink | HypermediaAffordance>(
+  edges: readonly T[],
+) {
+  const groups = new Map<string, T[]>();
+  for (const edge of edges) {
+    const group = groups.get(edge.sourceRouteId) ?? [];
+    group.push(edge);
+    groups.set(edge.sourceRouteId, group);
+  }
+  return groups;
+}
 const stable = (value: unknown): string =>
   JSON.stringify(value, (_key, item: unknown) =>
     item !== null && typeof item === 'object' && !Array.isArray(item)
@@ -114,15 +151,17 @@ export function projectAcceptanceTests(
   model: DomainModelDocument,
   routes: readonly DeliveryRoute[] = buildDeliveryRoutes(model),
   storyId?: string,
+  contract: DeliveryContract = buildDeliveryContract(model, routes),
 ): AcceptanceProjection {
   assertValidDomainModel(model);
-  const schemas = buildDeliveryContract(model, routes).components.schemas;
-  const links = new Map<string, HypermediaLink[]>();
-  for (const link of weaveHypermedia(model, routes)) {
-    const group = links.get(link.sourceRouteId) ?? [];
-    group.push(link);
-    links.set(link.sourceRouteId, group);
-  }
+  const format = hypermediaFormatOf(contract);
+  const hypermedia = weaveHypermedia(model, routes);
+  const links = bySource(hypermedia.links);
+  const affordances = bySource(hypermedia.affordances);
+  const navigationOf = (id: string): HypermediaGraph => ({
+    links: links.get(id) ?? [],
+    affordances: affordances.get(id) ?? [],
+  });
   const readRoutes = new Map(
     routes
       .filter(
@@ -145,21 +184,23 @@ export function projectAcceptanceTests(
         model,
         flow,
         tags.get(flow.storyId),
-        schemas,
-        links,
+        contract,
+        navigationOf,
         readRoutes,
+        format,
       ),
     );
-  return { modelId: model.manifest.id, flows };
+  return { modelId: model.manifest.id, hypermediaFormat: format, flows };
 }
 
 function projectStory(
   model: DomainModelDocument,
   story: BoundStoryFlow,
   tags: readonly string[] | undefined,
-  schemas: ReturnType<typeof buildDeliveryContract>['components']['schemas'],
-  links: ReadonlyMap<string, readonly HypermediaLink[]>,
+  contract: DeliveryContract,
+  navigationOf: (routeId: string) => HypermediaGraph,
   readRoutes: ReadonlyMap<string, DeliveryRoute>,
+  format: HypermediaFormat,
 ): AcceptanceFlow {
   const cases = new Map<string, Case>();
   for (const {
@@ -329,17 +370,14 @@ function projectStory(
       actingRoleRef: test.actorRef,
       status,
       ...((status === 201 || status === 202) && { requiresLocation: true }),
-      requiredLinkRels: requiresHal(status)
-        ? linkRels(links.get(route.id) ?? [])
-        : [],
+      ...(hasRepresentation(status)
+        ? requirementsOf(navigationOf(route.id), format)
+        : { requiredLinkRels: [] }),
       inputs,
       assertions,
       ...(positive
         ? {
-            responseSchema: schemas[componentName(route.entityRef)] as Record<
-              string,
-              unknown
-            >,
+            responseSchema: itemResponseSchemaOf(contract, route.entityRef),
           }
         : {}),
       parameters: {},
@@ -381,10 +419,10 @@ function projectStory(
         );
       if (source)
         step.navigation = { kind: 'follow-location', fromStepRef: source.ref };
-    } else {
-      const rel = `next:${route.entityRef}`;
+    }
+    if (step.navigation.kind === 'entry') {
       for (const source of upstream) {
-        if (!requiresHal(source.status)) continue;
+        if (!hasRepresentation(source.status)) continue;
         if (
           names.some(
             (name) =>
@@ -394,20 +432,39 @@ function projectStory(
           )
         )
           continue;
-        if (
-          links
-            .get(source.route.id)
-            ?.some(
-              (link) => link.rel === rel && link.targetRouteId === route.id,
-            )
-        ) {
+        const { links, affordances } = navigationOf(source.route.id);
+        if (route.method === 'GET') {
+          const link = links.find(
+            ({ rel, targetRouteId }) =>
+              rel !== 'self' && targetRouteId === route.id,
+          );
+          if (!link) continue;
           step.navigation = {
             kind: 'follow-hal',
             fromStepRef: source.ref,
-            rel,
+            rel: link.rel,
+            ...(link.name === undefined ? {} : { name: link.name }),
           };
-          break;
+        } else {
+          const action = affordances.find(
+            ({ targetRouteId, breachBranch }) =>
+              targetRouteId === route.id && !breachBranch,
+          );
+          if (!action) continue;
+          step.navigation =
+            format === 'hal-forms'
+              ? {
+                  kind: 'follow-template',
+                  fromStepRef: source.ref,
+                  key: action.templateKey,
+                }
+              : {
+                  kind: 'follow-hal',
+                  fromStepRef: source.ref,
+                  rel: action.rel,
+                };
         }
+        break;
       }
     }
     if (step.navigation.kind === 'entry') {
@@ -426,23 +483,32 @@ function projectStory(
     if (step.status !== 202) continue;
     const read = readRoutes.get(step.route.entityRef);
     if (!read) fail(step.ref, 'accepted request needs a detail route');
-    const detailLinks = links.get(read!.id) ?? [];
-    const results = detailLinks
-      .filter(({ rel }) => rel.startsWith('result:'))
-      .flatMap(({ rel, targetRouteId }) => {
+    const detailNavigation = navigationOf(read!.id);
+    const results = detailNavigation.links
+      .filter(({ rel }) => rel === 'ev:result')
+      .flatMap(({ name, targetRouteId }): AsyncPollResult[] => {
         const confirmation = flow.steps
           .slice(index + 1)
           .find(
             (candidate) =>
-              requiresHal(candidate.status) &&
+              hasRepresentation(candidate.status) &&
               candidate.route.purpose === 'confirm' &&
               readRoutes.get(candidate.route.entityRef)?.id === targetRouteId &&
               ancestors(cases.get(candidate.ref)!).some(
                 ({ ref }) => ref === step.ref,
               ),
           );
-        if (!confirmation) return [];
+        if (!confirmation || name === undefined) return [];
         const detail = readRoutes.get(confirmation.route.entityRef)!;
+        const reader =
+          [step.actingRoleRef, confirmation.actingRoleRef].find((role) =>
+            detail.allowedPartyRoleRefs.includes(role),
+          ) ?? detail.allowedPartyRoleRefs[0];
+        if (!reader)
+          return fail(
+            step.ref,
+            `result '${name}' has no authorized party reader`,
+          );
         const upstream = ancestors(cases.get(confirmation.ref)!);
         const parameters: Record<string, string> = {};
         for (const [, name] of detail.path.matchAll(/\{([^{}]+)\}/g)) {
@@ -460,19 +526,23 @@ function projectStory(
             if (source) parameters[name!] = capture(source, '$.id');
           }
         }
-        return [{ rel, afterStepRef: confirmation.ref, parameters }];
+        return [
+          {
+            name,
+            afterStepRef: confirmation.ref,
+            parameters,
+            readerRoleRef: reader,
+          },
+        ];
       });
-    const [first, ...additionalResults] = results;
     step.asyncPoll = {
       maxAttempts: 20,
       intervalMs: 250,
-      requiredLinkRels: linkRels(detailLinks),
-      ...(first && {
-        expectedResultRel: first.rel,
-        afterStepRef: first.afterStepRef,
-        resultParameters: first.parameters,
-      }),
-      ...(additionalResults.length > 0 && { additionalResults }),
+      ...requirementsOf(
+        { links: detailNavigation.links, affordances: [] },
+        format,
+      ),
+      results,
     };
   }
   return flow;

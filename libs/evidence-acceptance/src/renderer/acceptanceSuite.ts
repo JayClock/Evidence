@@ -20,19 +20,36 @@ const bindings = data.refine(
 const entryPath = z.string().regex(/^\/(?![/\\])[^\\?#]*$/);
 const name = z.string().min(1);
 const pollResult = z.object({
-  rel: name,
+  name,
   afterStepRef: name,
   parameters: bindings,
+  readerRoleRef: name,
 });
 const navigation = z.discriminatedUnion('kind', [
   z.object({ kind: z.literal('entry'), path: entryPath }),
   z.object({ kind: z.literal('follow-location'), fromStepRef: name }),
-  z.object({ kind: z.literal('follow-hal'), fromStepRef: name, rel: name }),
+  z.object({
+    kind: z.literal('follow-hal'),
+    fromStepRef: name,
+    rel: name,
+    name: name.optional(),
+  }),
+  z.object({
+    kind: z.literal('follow-template'),
+    fromStepRef: name,
+    key: name,
+  }),
 ]);
+const hypermediaRequirements = {
+  requiredLinkRels: z.array(name),
+  requiredTemplateKeys: z.array(name).optional(),
+};
+const suiteVersion = 10;
 const manifest = z.object({
-  version: z.literal(9),
+  version: z.literal(suiteVersion),
   projection: z.object({
     modelId: z.string().min(1),
+    hypermediaFormat: z.enum(['hal', 'hal-forms']),
     flows: z
       .array(
         z.object({
@@ -54,16 +71,13 @@ const manifest = z.object({
                 actingRoleRef: z.string().min(1),
                 status: z.number().int().min(100).max(599),
                 requiresLocation: z.literal(true).optional(),
-                requiredLinkRels: z.array(name),
+                ...hypermediaRequirements,
                 asyncPoll: z
                   .object({
                     maxAttempts: z.number().int().positive().max(1000),
                     intervalMs: z.number().int().nonnegative().max(2147483647),
-                    requiredLinkRels: z.array(name),
-                    expectedResultRel: name.optional(),
-                    afterStepRef: name.optional(),
-                    resultParameters: bindings.optional(),
-                    additionalResults: z.array(pollResult).optional(),
+                    ...hypermediaRequirements,
+                    results: z.array(pollResult),
                   })
                   .optional(),
                 inputs: data,
@@ -113,31 +127,27 @@ function parseSuite(text: string): SuiteProjection {
         throw new Error(`Invalid capture binding in ${step.ref}`);
       if ((step.status === 202) !== Boolean(asyncPoll))
         throw new Error(`Invalid polling specification in ${step.ref}`);
+      if (
+        (navigation.kind === 'follow-template' &&
+          (step.route.method !== 'POST' ||
+            projection.hypermediaFormat !== 'hal-forms')) ||
+        (navigation.kind === 'follow-hal' &&
+          step.route.method === 'POST' &&
+          projection.hypermediaFormat === 'hal-forms')
+      )
+        throw new Error(
+          `Invalid navigation for ${projection.hypermediaFormat} in ${step.ref}`,
+        );
       if (asyncPoll) {
-        const {
-          expectedResultRel,
-          afterStepRef,
-          resultParameters,
-          additionalResults = [],
-        } = asyncPoll;
-        const validResult = (
-          ref: string,
-          parameters?: Record<string, string>,
-        ) => {
-          const confirmation = indexes.get(ref);
-          return (
-            confirmation !== undefined &&
-            confirmation > index &&
-            validBindings(parameters, confirmation + 1)
-          );
-        };
         if (
-          Boolean(expectedResultRel) !== Boolean(afterStepRef) ||
-          (afterStepRef && !validResult(afterStepRef, resultParameters)) ||
-          additionalResults.some(
-            ({ afterStepRef, parameters }) =>
-              !validResult(afterStepRef, parameters),
-          )
+          asyncPoll.results.some(({ afterStepRef, parameters }) => {
+            const confirmation = indexes.get(afterStepRef);
+            return (
+              confirmation === undefined ||
+              confirmation <= index ||
+              !validBindings(parameters, confirmation + 1)
+            );
+          })
         )
           throw new Error(`Invalid confirmation reference in ${step.ref}`);
       }
@@ -155,9 +165,10 @@ export function renderAcceptanceSuite(
   { bruno = true }: { readonly bruno?: boolean } = {},
 ): Record<string, string> {
   const snapshot = {
-    version: 9,
+    version: suiteVersion,
     projection: {
       modelId: projection.modelId,
+      hypermediaFormat: projection.hypermediaFormat,
       flows: projection.flows.map((flow) => ({
         ...flow,
         steps: flow.steps.map(({ route: { method, path }, ...step }) => ({

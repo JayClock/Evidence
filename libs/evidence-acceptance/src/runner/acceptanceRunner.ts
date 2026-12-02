@@ -175,6 +175,7 @@ export async function runAcceptanceSuite(
     stubWorkspace,
     external,
     projection.modelId,
+    projection.hypermediaFormat,
   );
   await options.preflight?.();
   const started = performance.now();
@@ -183,6 +184,7 @@ export async function runAcceptanceSuite(
     timeoutMs,
     concurrency,
     strictDrift: options.strictDrift ?? true,
+    hypermediaFormat: projection.hypermediaFormat,
     stubMap,
     stubContracts,
     ...(asOf && { asOf }),

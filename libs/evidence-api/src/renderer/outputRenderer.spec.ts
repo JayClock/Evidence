@@ -94,7 +94,9 @@ describe('deterministic delivery integrity', () => {
       expect(JSON.parse(files['http-journeys.json']!)).toEqual({
         runtimeValidated: false,
         journeys: snapshot.journeys,
+        hypermediaFormat: 'hal',
         hypermedia: snapshot.hypermedia,
+        affordances: snapshot.affordances,
       });
       expect(manifest.outputs['openapi.json']!.bytes).toBeGreaterThan(
         files['openapi.json']!.length,

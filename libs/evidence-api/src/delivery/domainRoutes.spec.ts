@@ -370,28 +370,26 @@ it('projects explicit roots, nested collections and singletons, and registration
   const snapshot = buildDelivery(document);
   expect(snapshot.diagnostics).toEqual([]);
   const links = (id: string) =>
-    halLinksFor(snapshot.hypermedia, `route.read.${id}`);
+    halLinksFor(snapshot.hypermedia, snapshot.affordances, `route.read.${id}`);
   expect(links('party.author')).toMatchObject({
-    columns: { href: '/authors/{authorId}/columns', method: 'GET' },
+    'ev:child-columns': { href: '/authors/{authorId}/columns' },
   });
   expect(links('thing.column')).toMatchObject({
-    contents: {
+    'ev:child-contents': {
       href: '/authors/{authorId}/columns/{columnId}/contents',
-      method: 'GET',
     },
-    license: {
+    'ev:child-license': {
       href: '/authors/{authorId}/columns/{columnId}/license',
-      method: 'GET',
     },
   });
   expect(links('thing.tag')).toMatchObject({
-    'related:party.author': { href: '/authors/{authorId}', method: 'GET' },
+    'ev:related': [{ href: '/authors/{authorId}', name: 'party.author' }],
   });
   expect(links('thing.content')).toMatchObject({
-    'next:rfp.promotion': { href: `${contentPath}/promotion`, method: 'POST' },
+    'ev:open-promotion': { href: `${contentPath}/promotion` },
   });
   expect(links('contract.order')).toMatchObject({
-    'party:party.author': { href: '/authors/{authorId}', method: 'GET' },
+    'ev:party': [{ href: '/authors/{authorId}', name: 'party.author' }],
   });
   expect(
     snapshot.openapi.paths['/authors']?.post?.responses?.['201'],
@@ -501,7 +499,7 @@ it.each([
     max: 1,
     anchorRef: 'thing.novel',
     anchorPath: '/novels/{novelId}',
-    reverseRel: 'subject:thing.novel',
+    reverseRel: 'ev:subject',
     proposalSuffix: '/adaptation-proposal',
     detailSuffix: '',
     signingSuffix: '/contract',
@@ -511,7 +509,7 @@ it.each([
     max: 'many',
     anchorRef: 'thing.novel',
     anchorPath: '/novels/{novelId}',
-    reverseRel: 'subject:thing.novel',
+    reverseRel: 'ev:subject',
     proposalSuffix: '/adaptation-proposals',
     detailSuffix: '/{proposalId}',
     signingSuffix: '/contracts',
@@ -521,7 +519,7 @@ it.each([
     max: undefined,
     anchorRef: 'party.author',
     anchorPath: '/authors/{authorId}',
-    reverseRel: 'party:party.author',
+    reverseRel: 'ev:party',
     proposalSuffix: '/adaptation-proposals',
     detailSuffix: '/{proposalId}',
     signingSuffix: '/contracts',
@@ -544,13 +542,13 @@ it.each([
     snapshot.routes.find(({ id }) => id === `route.list.${proposalRef}`)?.path,
   ).toBe(shape === 'collection' ? path : undefined);
   const links = (id: string) =>
-    halLinksFor(snapshot.hypermedia, `route.read.${id}`);
+    halLinksFor(snapshot.hypermedia, snapshot.affordances, `route.read.${id}`);
   expect(links(anchorRef)).toMatchObject({
-    [`next:${proposalRef}`]: { href: path, method: 'POST' },
+    'ev:propose-adaptation-proposal': { href: path },
   });
   expect(links(proposalRef)).toMatchObject({
-    [reverseRel]: { href: anchorPath, method: 'GET' },
-    'next:contract.contract': { href: signPath, method: 'POST' },
+    [reverseRel]: [{ href: anchorPath, name: anchorRef }],
+    'ev:sign-contract': { href: signPath },
   });
 
   const contractPath = '/contracts/{contractId}';

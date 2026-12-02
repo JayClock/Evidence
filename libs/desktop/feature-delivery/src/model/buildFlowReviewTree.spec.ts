@@ -168,7 +168,7 @@ describe('business flow review tree', () => {
           toRouteId: 'pay',
           method: 'POST',
           href: '/pay',
-          rel: 'next:pay',
+          rel: 'ev:request-pay',
         },
       ],
     });
@@ -325,7 +325,7 @@ describe('business flow review tree', () => {
     const hypermedia = ['d', 'c'].map((fromRouteId) => ({
       fromRouteId,
       toRouteId: 'a',
-      rel: 'next:a',
+      rel: 'ev:request-a',
       method: 'POST' as const,
       href: '/a',
     }));

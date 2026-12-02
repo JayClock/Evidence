@@ -17,11 +17,44 @@ export interface HalLink {
   templated: boolean;
 }
 
-export function halLink(body: unknown, rel: string): HalLink | undefined {
-  const link = field(field(body, '_links'), rel);
-  const href = field(link, 'href');
-  if (typeof href === 'string' && href.trim() && !/[\\\s]/.test(href))
-    return { href, templated: field(link, 'templated') === true };
+function isAddress(value: unknown): value is string {
+  return typeof value === 'string' && value !== '' && !/[\\\s]/.test(value);
+}
+
+export function halLink(
+  body: unknown,
+  rel: string,
+  name?: string,
+): HalLink | undefined {
+  const value = field(field(body, '_links'), rel);
+  const links = Array.isArray(value) ? value : [value];
+  for (const link of links) {
+    if (name !== undefined && field(link, 'name') !== name) continue;
+    const href = field(link, 'href');
+    if (isAddress(href))
+      return { href, templated: field(link, 'templated') === true };
+  }
+  return undefined;
+}
+
+interface HalTemplate {
+  target: string;
+  contentType: 'application/json';
+}
+
+export function halTemplate(
+  body: unknown,
+  key: string,
+): HalTemplate | undefined {
+  const template = field(field(body, '_templates'), key);
+  const target = field(template, 'target');
+  const contentType = field(template, 'contentType');
+  if (
+    field(template, 'method') === 'POST' &&
+    contentType === 'application/json' &&
+    isAddress(target)
+  )
+    return { target, contentType };
   return undefined;
 }
 
@@ -64,4 +97,12 @@ export function followHal(
     link.templated ? expandPath(link.href, variables) : link.href,
     base.href,
   );
+}
+
+export function followTemplate(
+  template: HalTemplate,
+  base: URL,
+  variables: ReadonlyMap<string, unknown>,
+): URL {
+  return webUrl(expandPath(template.target, variables), base.href);
 }

@@ -1,13 +1,19 @@
+export { weaveHypermedia, deriveJourneys } from './http/hateoasWeaver.js';
 export {
-  weaveHypermedia,
   halLinksFor,
-  deriveJourneys,
+  halTemplatesFor,
+  hypermediaFormatOf,
+  HYPERMEDIA_MEDIA_TYPES,
+  EVIDENCE_CURIE,
+  type HypermediaFormat,
+  type HypermediaAffordance,
+  type HalFormsProperty,
+  type HalFormsTemplate,
   type HypermediaLink,
-} from './http/hateoasWeaver.js';
+} from './http/hypermedia.js';
 export {
-  resolveRuntimeHalLinks,
+  resolveRuntimeHypermedia,
   type LinkDecision,
-  type RuntimeHalLink,
 } from './http/runtimeLinks.js';
 
 export {
@@ -41,6 +47,7 @@ export { canonicalJson } from './canonicalJson.js';
 export {
   API_DESIGN_SECTIONS,
   loadDesign,
+  readPublishedHypermediaFormat,
   normalizeDesignDocument,
   type RouteOverlay,
   type JourneyOverlay,

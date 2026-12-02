@@ -208,7 +208,8 @@ export const livePreviewOf = async (
     baseDocument: input.baseDocument,
   });
   const diff = outcome.diff;
-  const { routes, hypermedia } = outcome.snapshot;
+  const { routes, hypermedia, affordances, hypermediaFormat } =
+    outcome.snapshot;
   const graph = createDomainGraph(input.document);
   return {
     revision: input.revision,
@@ -245,18 +246,31 @@ export const livePreviewOf = async (
           anchorEntityLabel:
             graph.getEntity(anchorEntityRef)?.label ?? anchorEntityRef,
         }),
-        examples: reviewExamplesOf(route, hypermedia),
+        examples: reviewExamplesOf(
+          route,
+          { links: hypermedia, affordances },
+          hypermediaFormat,
+        ),
       };
     }),
-    hypermedia: hypermedia.map(
-      ({ sourceRouteId, targetRouteId, rel, href, method, breachBranch }) => ({
+    hypermedia: [
+      ...hypermedia.map(({ sourceRouteId, targetRouteId, rel, href }) => ({
         fromRouteId: sourceRouteId,
         toRouteId: targetRouteId,
         rel,
         href,
-        method,
-        ...(breachBranch ? { breachBranch } : {}),
-      }),
-    ),
+        method: 'GET' as const,
+      })),
+      ...affordances.map(
+        ({ sourceRouteId, targetRouteId, rel, target, breachBranch }) => ({
+          fromRouteId: sourceRouteId,
+          toRouteId: targetRouteId,
+          rel,
+          href: target,
+          method: 'POST' as const,
+          ...(breachBranch ? { breachBranch } : {}),
+        }),
+      ),
+    ],
   };
 };

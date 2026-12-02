@@ -29,6 +29,7 @@ export const liveDeliveryPreview = (
     },
     'x-evidence-model': 'test',
     'x-evidence-model-version': '1.0',
+    'x-evidence-hypermedia-format': 'hal',
     paths: {},
     components: { schemas: {}, examples: {} },
     'x-evidence-services': [],

@@ -13,11 +13,15 @@ import {
 import { readModelRoot } from '@evidence-poc/evidence-model-io';
 import { fullLifecycle } from '../testing/fixtures.js';
 import { buildDelivery } from '../projector.js';
-import { buildDeliveryContract } from '../delivery/modelDelivery.js';
+import {
+  buildDeliveryContract,
+  itemResponseSchemaOf,
+} from '../delivery/modelDelivery.js';
 import { componentName } from '../delivery/schemaName.js';
 import { assertOpenApiContract } from './validateContract.js';
 import { createAcceptanceModel } from '../testing/acceptance.js';
 import { reviewExamplesOf } from './contractBuilder.js';
+import { EVIDENCE_CURIE, HYPERMEDIA_MEDIA_TYPES } from '../http/hypermedia.js';
 
 const addSample = (
   model: ReturnType<typeof procurementEvolution>[number],
@@ -123,7 +127,10 @@ describe('OpenAPI consumer contract', () => {
     expect(ok).toMatchObject([
       { summary: 'payment#confirmed', value: { _links: expect.any(Object) } },
     ]);
-    const review = reviewExamplesOf(route, snapshot.hypermedia);
+    const review = reviewExamplesOf(route, {
+      links: snapshot.hypermedia,
+      affordances: snapshot.affordances,
+    });
     for (const status of [409, 422]) {
       const label = `denied#deny-${status}`;
       const body = {
@@ -388,7 +395,7 @@ describe('OpenAPI consumer contract', () => {
       type TimeOutput = Assert<Output["confirmed_at"] extends string ? true : false>;
       type CallerProof = Assert<Input["proof_id"] extends string ? true : false>;
       type PathParameters = Assert<Confirm["parameters"]["path"]["contractId"] extends string ? true : false>;
-      type Navigation = Assert<Output["_links"][string]["href"] extends string ? true : false>;
+      type Navigation = Assert<Output["_links"]["self"]["href"] extends string ? true : false>;
     `;
     expect(diagnosticText(compileTypes(source + usage))).toEqual([]);
     // Negative control: compiler diagnostics really run, and cannot accept a forged caller amount.
@@ -413,27 +420,89 @@ it('publishes distinct HAL collection schemas with linked summaries', () => {
   const media = operation.responses['200']!.content!['application/hal+json']!;
   const schema = resolveSchema(snapshot.openapi, media.schema);
   expect(schema.required).toEqual(['_links', '_embedded', 'total']);
-  expect(schema.properties!._embedded!.properties).toHaveProperty('agreements');
+  expect(schema.properties!._embedded!.properties).toHaveProperty(
+    'ev:agreements',
+  );
   expect(Object.values(media.examples!)[0]).toMatchObject({
     value: {
       _links: { self: { href: '/agreements' } },
       _embedded: {
-        agreements: [
+        'ev:agreements': [
           { id: 'a', _links: { self: { href: '/agreements/{contractId}' } } },
         ],
       },
       total: 1,
     },
   });
-  const embedded = schema.properties!._embedded!.properties!.agreements!;
+  const embedded = schema.properties!._embedded!.properties!['ev:agreements']!;
   const { items } = embedded as { items?: Parameters<typeof resolveSchema>[1] };
   const summary = resolveSchema(snapshot.openapi, items!);
   expect(summary.required).toEqual(['_links', 'id']);
   expect(summary.properties!.signed_at).toMatchObject({ readOnly: true });
   expect(summary.additionalProperties).toBe(false);
-  expect(snapshot.schemaVersion).toBe('8.0');
+  expect(snapshot.schemaVersion).toBe('9.0');
   expect(snapshot.openapi.info.version).toBe(snapshot.modelVersion);
 });
+
+it.each(['hal', 'hal-forms'] as const)(
+  'publishes %s response examples and schema from the same navigation and commands',
+  async (format) => {
+    const snapshot = buildDelivery(createAcceptanceModel(), format);
+    const { openapi } = snapshot;
+    expect(openapi['x-evidence-hypermedia-format']).toBe(format);
+    await assertOpenApiContract(openapi);
+    const request = operationFor(snapshot, 'route.read.request.payment');
+    const content = request.responses['200']!.content!;
+    expect(Object.keys(content)).toEqual([HYPERMEDIA_MEDIA_TYPES[format]]);
+    const media = content[HYPERMEDIA_MEDIA_TYPES[format]]!;
+    const schema = compileSchema(
+      itemResponseSchemaOf(openapi, 'request.payment'),
+    );
+    const { value } = Object.values(media.examples!)[0] as {
+      value: Record<string, unknown> & { _links: Record<string, unknown> };
+    };
+    expect(schema.validate(value)).toBe(true);
+    expect(value._links.curies).toEqual([EVIDENCE_CURIE]);
+    expect(
+      schema.validate({
+        ...value,
+        _links: {
+          ...value._links,
+          'ev:forged': { href: '/target', method: 'POST' },
+        },
+      }),
+    ).toBe(false);
+    expect(value._links['ev:result']).toMatchObject({
+      name: 'confirmation.payment',
+    });
+    if (format === 'hal') {
+      expect(value._links['ev:confirm-payment']).toEqual({
+        href: '/agreements/{contractId}/payments/{paymentId}/confirmation',
+        templated: true,
+      });
+      expect(value).not.toHaveProperty('_templates');
+      expect(schema.validate({ ...value, _templates: {} })).toBe(false);
+      expect(media).not.toHaveProperty('x-evidence-action-templates');
+    } else {
+      expect(value._links).not.toHaveProperty(['ev:confirm-payment']);
+      expect(value._templates).toMatchObject({
+        'confirm-payment': {
+          method: 'POST',
+          contentType: 'application/json',
+          target: '/agreements/{contractId}/payments/{paymentId}/confirmation',
+          properties: [
+            { name: 'id', required: true },
+            { name: 'note', required: false },
+          ],
+        },
+      });
+      expect(media).toMatchObject({
+        'x-evidence-action-templates': value._templates,
+        'x-evidence-link-templates': value._links,
+      });
+    }
+  },
+);
 
 it('registers schemas even when an entity ID would shadow an object prototype key', () => {
   const model = stages[1]!;

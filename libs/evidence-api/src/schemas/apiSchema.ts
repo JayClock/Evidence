@@ -6,6 +6,7 @@ export const API_SCHEMA_TEXT = String.raw`{
   "properties": {
     "schemaVersion": { "const": "6.0" },
     "id": { "type": "string", "minLength": 1 },
+    "hypermediaFormat": { "enum": ["hal", "hal-forms"] },
     "routes": {
       "type": "array",
       "items": {

@@ -11,9 +11,9 @@ import {
 import { canonicalJson } from './canonicalJson.js';
 import {
   buildModelDelivery,
-  buildDeliveryContract,
   validateDeliveryExamples,
 } from './delivery/modelDelivery.js';
+import { buildDeliveryRoutes } from './delivery/routes.js';
 import {
   errorDiagnostic,
   hasErrors,
@@ -27,8 +27,7 @@ import {
   type RouteOverlay,
 } from './loader/apiLoader.js';
 import type { ApiJourneyStep, EvidenceApiSnapshot } from './types.js';
-import { deriveJourneys, weaveHypermedia } from './http/hateoasWeaver.js';
-import { buildDeliveryTopology } from './delivery/topology.js';
+import { deriveJourneys, type HypermediaFormat } from './http/hateoasWeaver.js';
 import { allowedCallerRoleRefs } from './delivery/addressing.js';
 
 export type Projection = EvidenceApiSnapshot;
@@ -36,6 +35,7 @@ export type Projection = EvidenceApiSnapshot;
 export interface BuildProjectionInput {
   index: ModelIndex;
   design?: DesignDocument;
+  hypermediaFormat?: HypermediaFormat;
 }
 
 export interface BuildProjectionResult {
@@ -50,9 +50,10 @@ const parametersOf = (uri: string): string[] =>
 export const buildProjection = ({
   index,
   design,
+  hypermediaFormat,
 }: BuildProjectionInput): BuildProjectionResult => {
   const model = index.document;
-  const baseline = buildModelDelivery(model);
+  const baseline = buildDeliveryRoutes(model);
   const diagnostics: Diagnostic[] = [...index.diagnostics];
   const checked = strictValidateDomainModel(model);
   for (const issue of checked.issues) {
@@ -69,14 +70,14 @@ export const buildProjection = ({
       route,
     ]),
   );
-  const routeIds = new Set(baseline.routes.map((route) => route.id));
+  const routeIds = new Set(baseline.map((route) => route.id));
   for (const id of overrides.keys()) {
     if (!routeIds.has(id))
       diagnostics.push(
         errorDiagnostic('API_ROUTE_NOT_FOUND', '覆盖引用的模型路由不存在', id),
       );
   }
-  const routes = baseline.routes.map((route) => {
+  const routes = baseline.map((route) => {
     const override = overrides.get(route.id);
     if (override === undefined) return route;
     const path = override.path ?? route.path;
@@ -130,7 +131,6 @@ export const buildProjection = ({
     occupied.set(key, route.id);
   }
 
-  const hypermedia = weaveHypermedia(model, routes);
   const declared = (overlay?.['journeys'] ?? []) as JourneyOverlay[];
   const stepIds = new Set(declared.map((step) => step.id));
   const journeys: ApiJourneyStep[] = [];
@@ -170,22 +170,22 @@ export const buildProjection = ({
       nextPossibleSteps: [...(step.nextPossibleSteps ?? [])],
     });
   }
-  const topology = buildDeliveryTopology(model, routes);
-  const openapi = buildDeliveryContract(model, routes, topology.services);
-  diagnostics.push(...validateDeliveryExamples(openapi, routes));
+  const delivery = buildModelDelivery(
+    model,
+    overlay?.hypermediaFormat ?? hypermediaFormat,
+    routes,
+  );
+  diagnostics.push(...validateDeliveryExamples(delivery.openapi, routes));
   const sorted = normalizeDiagnostics(diagnostics);
   const projection: EvidenceApiSnapshot = {
-    ...baseline,
-    schemaVersion: '8.0',
+    ...delivery,
+    schemaVersion: '9.0',
     apiId: typeof overlay?.['id'] === 'string' ? overlay['id'] : 'default-api',
     mode: 'draft',
-    routes,
-    services: topology.services,
-    links: topology.links,
-    hypermedia,
     journeys:
-      declared.length === 0 ? deriveJourneys(routes, hypermedia) : journeys,
-    openapi,
+      declared.length === 0
+        ? deriveJourneys(routes, delivery.affordances)
+        : journeys,
     diagnostics: sorted,
     digests: {
       model: index.modelDigest,
@@ -203,9 +203,10 @@ export const buildProjection = ({
 /** Synchronous authoring entry point used by desktop and agent previews. */
 export const buildDelivery = (
   document: DomainModelDocument,
+  hypermediaFormat?: HypermediaFormat,
 ): EvidenceApiSnapshot => {
   const { index } = loadModelFromDocument(document);
-  return buildProjection({ index: index! }).projection;
+  return buildProjection({ index: index!, hypermediaFormat }).projection;
 };
 
 /** Complete here means no API findings; it never means release authorization. */

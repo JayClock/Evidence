@@ -1,7 +1,13 @@
 import { randomUUID } from 'node:crypto';
 import { setTimeout as delay } from 'node:timers/promises';
 import { isDeepStrictEqual } from 'node:util';
+import {
+  EVIDENCE_CURIE,
+  HYPERMEDIA_MEDIA_TYPES,
+  type HypermediaFormat,
+} from '@evidence-poc/evidence-api/delivery';
 import type {
+  AsyncPollResult,
   AsyncPollSpec,
   SuiteFlow,
   SuiteStep,
@@ -17,8 +23,11 @@ import {
 } from './driftInspector.js';
 import {
   expandPath,
+  field,
   followHal,
+  followTemplate,
   halLink,
+  halTemplate,
   responseValue,
   webUrl,
 } from './httpNavigation.js';
@@ -29,6 +38,7 @@ export interface HttpRunOptions {
   timeoutMs: number;
   concurrency: number;
   strictDrift: boolean;
+  hypermediaFormat: HypermediaFormat;
   asOf?: string;
   scope?: string;
   stubMap: ReadonlyMap<string, string>;
@@ -95,28 +105,13 @@ export function sliceFlow(flow: SuiteFlow, scope: string): SuiteFlow {
       .filter(({ ref }) => steps.has(ref))
       .map((step) => {
         if (!step.asyncPoll) return step;
-        const {
-          afterStepRef,
-          expectedResultRel,
-          additionalResults,
-          resultParameters,
-          ...poll
-        } = step.asyncPoll;
-        const kept = additionalResults?.filter((result) =>
-          steps.has(result.afterStepRef),
-        );
         return {
           ...step,
           asyncPoll: {
-            ...poll,
-            ...(afterStepRef &&
-              expectedResultRel &&
-              steps.has(afterStepRef) && {
-                afterStepRef,
-                expectedResultRel,
-                ...(resultParameters && { resultParameters }),
-              }),
-            ...(kept?.length && { additionalResults: kept }),
+            ...step.asyncPoll,
+            results: step.asyncPoll.results.filter(({ afterStepRef }) =>
+              steps.has(afterStepRef),
+            ),
           },
         };
       }),
@@ -136,6 +131,7 @@ async function executeFlow(
   options: HttpRunOptions,
 ): Promise<StepExecutionResult[]> {
   const { targetUrl, scope } = options;
+  const mediaType = HYPERMEDIA_MEDIA_TYPES[options.hypermediaFormat];
   const primary = new URL(targetUrl);
   const bases = [
     primary,
@@ -144,35 +140,19 @@ async function executeFlow(
   const responses = new Map<string, HttpResponse>();
   const captures = new Map<string, unknown>();
   const inspectors = new Map<string, (body: unknown) => DriftReport>();
-  const byRef = new Map(flow.steps.map((step) => [step.ref, step]));
   for (const step of flow.steps)
     if (step.responseSchema)
       inspectors.set(step.ref, createDriftInspector(step.responseSchema));
   const results = new Map<
     string,
-    { request: SuiteStep; rel: string; parameters: Record<string, string> }[]
+    { request: SuiteStep; result: AsyncPollResult }[]
   >();
-  const after = (
-    ref: string,
-    request: SuiteStep,
-    rel: string,
-    parameters: Record<string, string> = {},
-  ) => {
-    if (!byRef.has(ref)) return;
-    const entries = results.get(ref) ?? [];
-    entries.push({ request, rel, parameters });
-    results.set(ref, entries);
-  };
   for (const step of flow.steps) {
-    if (step.asyncPoll?.afterStepRef && step.asyncPoll.expectedResultRel)
-      after(
-        step.asyncPoll.afterStepRef,
-        step,
-        step.asyncPoll.expectedResultRel,
-        step.asyncPoll.resultParameters,
-      );
-    for (const result of step.asyncPoll?.additionalResults ?? [])
-      after(result.afterStepRef, step, result.rel, result.parameters);
+    for (const result of step.asyncPoll?.results ?? []) {
+      const entries = results.get(result.afterStepRef) ?? [];
+      entries.push({ request: step, result });
+      results.set(result.afterStepRef, entries);
+    }
   }
   const stubs = await startContractStubs(options.stubContracts, flow);
   function variables(parameters: Record<string, string>) {
@@ -193,12 +173,21 @@ async function executeFlow(
     if (!upstream)
       throw new Error(`Missing response from ${navigation.fromStepRef}`);
     if (navigation.kind === 'follow-location') return locationOf(upstream);
-    const link = halLink(upstream.body, navigation.rel);
+    const bindings = variables(step.parameters);
+    if (navigation.kind === 'follow-template') {
+      const template = halTemplate(upstream.body, navigation.key);
+      if (!template)
+        throw new Error(
+          `Missing or invalid HAL-FORMS template '${navigation.key}' from ${navigation.fromStepRef}`,
+        );
+      return followTemplate(template, upstream.url, bindings);
+    }
+    const link = halLink(upstream.body, navigation.rel, navigation.name);
     if (!link)
       throw new Error(
         `Missing HAL link '${navigation.rel}' from ${navigation.fromStepRef}`,
       );
-    return followHal(link, upstream.url, variables(step.parameters));
+    return followHal(link, upstream.url, bindings);
   }
   async function send(
     step: SuiteStep,
@@ -239,7 +228,7 @@ async function executeFlow(
     const response = await fetch(destination, {
       method,
       headers: {
-        accept: 'application/hal+json, application/json',
+        accept: `${mediaType}, application/json`,
         'x-evidence-role': step.actingRoleRef,
         'x-evidence-asof': options.asOf ?? clock,
         ...(method === 'POST' && { 'content-type': 'application/json' }),
@@ -274,6 +263,7 @@ async function executeFlow(
     spec: {
       status: number;
       requiredLinkRels: readonly string[];
+      requiredTemplateKeys?: readonly string[];
       schemaRef: string;
       requiresLocation?: true;
       prefix?: string;
@@ -284,18 +274,34 @@ async function executeFlow(
     if ([200, 201, 202].includes(spec.status)) {
       check(
         `${prefix}content-type`,
-        'application/hal+json',
+        mediaType,
         response.headers
           .get('content-type')
           ?.split(';')[0]
           ?.trim()
           .toLowerCase(),
       );
-      for (const rel of spec.requiredLinkRels)
+      for (const rel of spec.requiredLinkRels) {
+        const link = halLink(
+          response.body,
+          rel,
+          rel === 'curies' ? EVIDENCE_CURIE.name : undefined,
+        );
         check(
           `${prefix}_links.${rel}.href`,
           true,
-          Boolean(halLink(response.body, rel)),
+          rel === 'curies'
+            ? link?.href === EVIDENCE_CURIE.href &&
+                link.templated &&
+                Array.isArray(field(field(response.body, '_links'), rel))
+            : Boolean(link),
+        );
+      }
+      for (const key of spec.requiredTemplateKeys ?? [])
+        check(
+          `${prefix}_templates.${key}`,
+          true,
+          Boolean(halTemplate(response.body, key)),
         );
     }
     if (spec.requiresLocation || [201, 202].includes(spec.status)) {
@@ -339,8 +345,7 @@ async function executeFlow(
     resultCheck:
       | {
           confirmation: SuiteStep;
-          rel: string;
-          parameters: Record<string, string>;
+          result: AsyncPollResult;
         }
       | undefined,
     check: ReturnType<typeof expectations>,
@@ -351,7 +356,7 @@ async function executeFlow(
     if (!accepted)
       throw new Error(`Missing async response from ${request.ref}`);
     const url = locationOf(accepted);
-    const rel = resultCheck?.rel;
+    const name = resultCheck?.result.name;
     for (let attempt = 0; attempt < pollSpec.maxAttempts; attempt++) {
       if (attempt) await delay(pollSpec.intervalMs);
       const response = await send(request, url, {
@@ -360,9 +365,11 @@ async function executeFlow(
       });
       if (response.status === 404 && attempt + 1 < pollSpec.maxAttempts)
         continue;
-      const result = rel ? halLink(response.body, rel) : undefined;
+      const result = name
+        ? halLink(response.body, 'ev:result', name)
+        : undefined;
       if (
-        rel &&
+        name &&
         !result &&
         response.status === 200 &&
         attempt + 1 < pollSpec.maxAttempts
@@ -370,8 +377,8 @@ async function executeFlow(
         const attemptChecks: AssertionResult[] = [];
         const attemptDrift: DriftIssue[] = [];
         validate(response, expectations(attemptChecks), attemptDrift, {
+          ...pollSpec,
           status: 200,
-          requiredLinkRels: pollSpec.requiredLinkRels,
           schemaRef: request.ref,
           prefix: 'poll.',
         });
@@ -384,32 +391,37 @@ async function executeFlow(
         }
       }
       validate(response, check, drift, {
+        ...pollSpec,
         status: 200,
-        requiredLinkRels: pollSpec.requiredLinkRels,
         schemaRef: request.ref,
         prefix: 'poll.',
       });
       if (!canContinue()) return;
       if (!resultCheck) {
-        const scheduled = [
-          pollSpec.expectedResultRel,
-          ...(pollSpec.additionalResults ?? []).map(({ rel }) => rel),
-        ];
-        for (const pending of scheduled)
-          if (pending)
-            check(
-              `poll._links.${pending}.availableBeforeConfirmation`,
-              false,
-              Boolean(halLink(response.body, pending)),
-            );
+        for (const { name } of pollSpec.results)
+          check(
+            `poll._links.ev:result[${name}].availableBeforeConfirmation`,
+            false,
+            Boolean(halLink(response.body, 'ev:result', name)),
+          );
         return;
       }
-      const { confirmation, parameters } = resultCheck;
-      if (!check(`poll._links.${rel}.href`, true, Boolean(result)) || !result)
+      const {
+        confirmation,
+        result: { parameters, name: resultName, readerRoleRef },
+      } = resultCheck;
+      if (
+        !check(
+          `poll._links.ev:result[${resultName}].href`,
+          true,
+          Boolean(result),
+        ) ||
+        !result
+      )
         return;
       const address = followHal(result, response.url, variables(parameters));
       const resultResponse = await send(
-        { ...confirmation, actingRoleRef: request.actingRoleRef },
+        { ...confirmation, actingRoleRef: readerRoleRef },
         address,
         { read: true },
       );
@@ -417,11 +429,11 @@ async function executeFlow(
         status: 200,
         requiredLinkRels: ['self'],
         schemaRef: confirmation.ref,
-        prefix: `result.${rel}.`,
+        prefix: `result.ev:result[${resultName}].`,
       });
       for (const [path, expected] of Object.entries(confirmation.assertions))
         check(
-          `result.${rel}.jsonpath.${path}`,
+          `result.ev:result[${resultName}].jsonpath.${path}`,
           expected,
           responseValue(resultResponse.body, path),
         );
@@ -468,14 +480,16 @@ async function executeFlow(
                 drift,
                 canContinue,
               );
-            for (const { request, rel, parameters } of results.get(step.ref) ??
-              []) {
+            const completed = results.get(step.ref) ?? [];
+            if (completed.length > 0)
+              stubs.recordLocation(step.ref, locationOf(response).href);
+            for (const { request, result } of completed) {
               if (!canContinue()) break;
               if (request.asyncPoll)
                 await poll(
                   request,
                   request.asyncPoll,
-                  { confirmation: step, rel, parameters },
+                  { confirmation: step, result },
                   check,
                   drift,
                   canContinue,

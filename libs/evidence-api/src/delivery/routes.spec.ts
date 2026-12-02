@@ -164,7 +164,7 @@ describe('buildDeliveryRoutes', () => {
       )!;
       if (request.category !== 'evidence')
         throw new Error('Expected a request');
-      request.asyncAcceptance = asyncAcceptance;
+      if (asyncAcceptance) request.asyncAcceptance = true;
       const routes = buildDeliveryRoutes(document);
       const payment = routes.filter(({ entityRef }) =>
         ['request.payment', 'confirmation.payment'].includes(entityRef),

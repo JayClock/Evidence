@@ -21,6 +21,7 @@ beforeEach(async () => {
     acceptance,
     renderAcceptanceSuite({
       modelId: 'smoke',
+      hypermediaFormat: 'hal',
       flows: [
         {
           id: 'flow',

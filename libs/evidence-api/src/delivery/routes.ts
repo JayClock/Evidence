@@ -469,7 +469,9 @@ export const buildDeliveryRoutes = (
       shape: item.shape,
       itemPath: item.itemPath,
       responseShape: collectionRead ? 'collection' : 'item',
-      ...(collectionRead ? { collectionRel: pluralSegmentOf(entityRef) } : {}),
+      ...(collectionRead
+        ? { collectionRel: `ev:${pluralSegmentOf(entityRef)}` }
+        : {}),
       parameterEntityRefs: {
         ...item.parameterEntityRefs,
         ...location.parameterEntityRefs,

@@ -1,9 +1,10 @@
 /** Embedded contract; keep its bytes synchronized with schemas/api-projection.schema.json. */
 export const API_PROJECTION_SCHEMA_TEXT = String.raw`{
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://evidence.local/api-snapshot/v8/api-projection.schema.json",
+  "$id": "https://evidence.local/api-snapshot/v9/api-projection.schema.json",
   "type": "object",
   "$defs": {
+    "hypermediaFormat": { "enum": ["hal", "hal-forms"] },
     "breachBranch": {
       "type": "object",
       "required": ["kind", "relationshipRef", "breachedRequestRef"],
@@ -28,7 +29,9 @@ export const API_PROJECTION_SCHEMA_TEXT = String.raw`{
     "modelName",
     "modelVersion",
     "routes",
+    "hypermediaFormat",
     "hypermedia",
+    "affordances",
     "services",
     "links",
     "openapi",
@@ -39,7 +42,7 @@ export const API_PROJECTION_SCHEMA_TEXT = String.raw`{
   ],
   "properties": {
     "schemaVersion": {
-      "const": "8.0"
+      "const": "9.0"
     },
     "apiId": {
       "type": "string",
@@ -163,6 +166,7 @@ export const API_PROJECTION_SCHEMA_TEXT = String.raw`{
         }
       }
     },
+    "hypermediaFormat": { "$ref": "#/$defs/hypermediaFormat" },
     "hypermedia": {
       "type": "array",
       "items": {
@@ -172,8 +176,8 @@ export const API_PROJECTION_SCHEMA_TEXT = String.raw`{
           "targetRouteId",
           "rel",
           "href",
-          "method",
-          "templated"
+          "templated",
+          "cardinality"
         ],
         "properties": {
           "sourceRouteId": {
@@ -183,19 +187,50 @@ export const API_PROJECTION_SCHEMA_TEXT = String.raw`{
             "type": "string"
           },
           "rel": {
-            "type": "string"
+            "type": "string",
+            "pattern": "^(self|ev:[a-z0-9-]+)$"
           },
           "href": {
             "type": "string"
           },
-          "method": {
-            "enum": [
-              "GET",
-              "POST"
-            ]
-          },
           "templated": {
             "type": "boolean"
+          },
+          "cardinality": { "enum": ["single", "many"] },
+          "name": { "type": "string" }
+        },
+        "additionalProperties": false
+      }
+    },
+    "affordances": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "sourceRouteId", "targetRouteId", "rel", "templateKey", "title",
+          "target", "contentType", "properties"
+        ],
+        "properties": {
+          "sourceRouteId": { "type": "string" },
+          "targetRouteId": { "type": "string" },
+          "rel": { "type": "string", "pattern": "^ev:[a-z0-9-]+$" },
+          "templateKey": { "type": "string", "pattern": "^[a-z0-9-]+$" },
+          "title": { "type": "string" },
+          "target": { "type": "string", "pattern": "^/" },
+          "contentType": { "const": "application/json" },
+          "properties": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": ["name", "prompt", "required"],
+              "properties": {
+                "name": { "type": "string" },
+                "prompt": { "type": "string" },
+                "required": { "type": "boolean" },
+                "type": { "enum": ["number", "date"] }
+              },
+              "additionalProperties": false
+            }
           },
           "breachBranch": { "$ref": "#/$defs/breachBranch" }
         },
@@ -253,6 +288,7 @@ export const API_PROJECTION_SCHEMA_TEXT = String.raw`{
       "required": [
         "openapi",
         "info",
+        "x-evidence-hypermedia-format",
         "paths",
         "components"
       ],
@@ -263,6 +299,7 @@ export const API_PROJECTION_SCHEMA_TEXT = String.raw`{
         "info": {
           "type": "object"
         },
+        "x-evidence-hypermedia-format": { "$ref": "#/$defs/hypermediaFormat" },
         "paths": {
           "type": "object"
         },

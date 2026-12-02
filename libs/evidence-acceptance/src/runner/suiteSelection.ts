@@ -130,13 +130,14 @@ export function fingerprintFlow(flow: SuiteFlow): string {
       status: step.status,
       requiresLocation: step.requiresLocation,
       requiredLinkRels: [...step.requiredLinkRels].sort(),
+      requiredTemplateKeys: [...(step.requiredTemplateKeys ?? [])].sort(),
       asyncPoll: asyncPoll && {
         ...asyncPoll,
         requiredLinkRels: [...asyncPoll.requiredLinkRels].sort(),
-        afterStepRef:
-          asyncPoll.afterStepRef && indexes.get(asyncPoll.afterStepRef),
-        resultParameters: bindings(asyncPoll.resultParameters, step.ref),
-        additionalResults: asyncPoll.additionalResults?.map((result) => ({
+        requiredTemplateKeys: [
+          ...(asyncPoll.requiredTemplateKeys ?? []),
+        ].sort(),
+        results: asyncPoll.results.map((result) => ({
           ...result,
           afterStepRef: indexes.get(result.afterStepRef),
           parameters: bindings(result.parameters, step.ref),
@@ -220,7 +221,8 @@ export function selectAcceptanceFlows(
     projection.flows.map((flow) => ({
       name: flow.id,
       tags: () => [`flow:${flow.id}`, ...(flow.tags ?? [])],
-      fingerprint: () => fingerprintFlow(flow),
+      fingerprint: () =>
+        `${projection.hypermediaFormat}:${fingerprintFlow(flow)}`,
       value: flow,
     }));
   const flows = selectFlows(
@@ -229,5 +231,5 @@ export function selectAcceptanceFlows(
     options,
   );
   const source = gate === 'regression' && baseline ? baseline : current;
-  return { modelId: source.modelId, flows: structuredClone(flows) };
+  return { ...source, flows: structuredClone(flows) };
 }

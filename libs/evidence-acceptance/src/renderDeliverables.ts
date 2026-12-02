@@ -1,5 +1,8 @@
 import type { DomainModelDocument } from '@evidence-poc/evidence-schema';
-import { buildDelivery } from '@evidence-poc/evidence-api';
+import {
+  buildDelivery,
+  type HypermediaFormat,
+} from '@evidence-poc/evidence-api';
 import { hasErrors } from '@evidence-poc/evidence-api';
 import { assertOpenApiContract } from '@evidence-poc/evidence-api';
 import { canonicalJson } from '@evidence-poc/evidence-api';
@@ -7,8 +10,11 @@ import { serviceContractsOf } from '@evidence-poc/evidence-api';
 import { projectAcceptanceTests } from './delivery/scenarioProjector.js';
 import { renderAcceptanceSuite } from './renderer/acceptanceSuite.js';
 
-async function validatedDelivery(model: DomainModelDocument) {
-  const delivery = buildDelivery(model);
+async function validatedDelivery(
+  model: DomainModelDocument,
+  hypermediaFormat?: HypermediaFormat,
+) {
+  const delivery = buildDelivery(model, hypermediaFormat);
   if (hasErrors(delivery.diagnostics))
     throw new Error(
       delivery.diagnostics
@@ -20,9 +26,12 @@ async function validatedDelivery(model: DomainModelDocument) {
 }
 
 /** Compile a baseline through the same delivery validation as an export. */
-export async function compileAcceptanceBaseline(model: DomainModelDocument) {
-  const { routes } = await validatedDelivery(model);
-  return projectAcceptanceTests(model, routes);
+export async function compileAcceptanceBaseline(
+  model: DomainModelDocument,
+  hypermediaFormat?: HypermediaFormat,
+) {
+  const { routes, openapi } = await validatedDelivery(model, hypermediaFormat);
+  return projectAcceptanceTests(model, routes, undefined, openapi);
 }
 
 /** Compile everything before the caller atomically publishes a single output tree. */
@@ -32,9 +41,10 @@ export async function renderDeliverables(
     openapi: boolean;
     tests: boolean;
     bruno?: boolean;
+    hypermediaFormat?: HypermediaFormat;
   },
 ) {
-  const delivery = await validatedDelivery(model);
+  const delivery = await validatedDelivery(model, options.hypermediaFormat);
   const files: Record<string, string> = {};
   const serviceFiles: Record<string, string> = {};
   if (options.openapi) {
@@ -44,7 +54,12 @@ export async function renderDeliverables(
         canonicalJson(contract);
   }
   const projection = options.tests
-    ? projectAcceptanceTests(model, delivery.routes)
+    ? projectAcceptanceTests(
+        model,
+        delivery.routes,
+        undefined,
+        delivery.openapi,
+      )
     : undefined;
   if (projection)
     Object.assign(files, renderAcceptanceSuite(projection, options));

@@ -1,5 +1,10 @@
 import { createServer, type RequestListener } from 'node:http';
 import type { AddressInfo } from 'node:net';
+import {
+  EVIDENCE_CURIE,
+  HYPERMEDIA_MEDIA_TYPES,
+  type HypermediaFormat,
+} from '@evidence-poc/evidence-api';
 
 async function listen(handler: RequestListener) {
   const server = createServer(handler);
@@ -25,8 +30,19 @@ export async function withPaymentServer<T>(
     host: string,
     services: { sourcing: string; procurement: string },
   ) => Promise<T>,
-  { split = false, asynchronous = false, templatedResult = false } = {},
+  {
+    split = false,
+    asynchronous = false,
+    templatedResult = false,
+    hypermediaFormat = 'hal',
+  }: {
+    split?: boolean;
+    asynchronous?: boolean;
+    templatedResult?: boolean;
+    hypermediaFormat?: HypermediaFormat;
+  } = {},
 ): Promise<T> {
+  const mediaType = HYPERMEDIA_MEDIA_TYPES[hypermediaFormat];
   const agreements = new Set<string>();
   const inquiries = new Set<string>();
   const payments = new Map<
@@ -40,34 +56,76 @@ export async function withPaymentServer<T>(
     const reply = (status: number, body: object) =>
       res
         .writeHead(status, {
-          'content-type':
-            status < 400 ? 'application/hal+json' : 'application/json',
+          'content-type': status < 400 ? mediaType : 'application/json',
         })
         .end(JSON.stringify(body));
-    const representation = (href: string, body: object, links = {}) => ({
-      ...body,
-      _links: { self: { href }, ...links },
-    });
-    const created = (href: string, body: object, links = {}, status = 201) => {
+    const representation = (
+      href: string,
+      body: object,
+      commands: Record<string, string> = {},
+      links = {},
+    ) => {
+      const actions = Object.entries(commands);
+      return {
+        ...body,
+        _links: {
+          self: { href },
+          curies: [EVIDENCE_CURIE],
+          ...links,
+          ...(hypermediaFormat === 'hal' &&
+            Object.fromEntries(
+              actions.map(([key, target]) => [`ev:${key}`, { href: target }]),
+            )),
+        },
+        ...(hypermediaFormat === 'hal-forms' &&
+          actions.length > 0 && {
+            _templates: Object.fromEntries(
+              actions.map(([key, target]) => [
+                key,
+                {
+                  title: key,
+                  method: 'POST',
+                  target,
+                  contentType: 'application/json',
+                  properties: [],
+                },
+              ]),
+            ),
+          }),
+      };
+    };
+    const created = (
+      href: string,
+      body: object,
+      commands = {},
+      status = 201,
+    ) => {
       res.setHeader('location', href);
-      reply(status, representation(href, body, links));
+      reply(status, representation(href, body, commands));
     };
     if (req.method === 'GET') {
       const payment = payments.get(url);
       if (payment) {
         reply(
           200,
-          representation(url, payment.value, {
-            'next:confirmation.payment': { href: `${url}/confirmation` },
-            ...(payment.result && {
-              'result:confirmation.payment': templatedResult
-                ? {
-                    href: '/agreements/{contractId}/confirmations/payments/{paymentId}',
-                    templated: true,
-                  }
-                : { href: payment.result },
-            }),
-          }),
+          representation(
+            url,
+            payment.value,
+            payment.result ? {} : { 'confirm-payment': `${url}/confirmation` },
+            {
+              ...(payment.result && {
+                'ev:result': {
+                  name: 'confirmation.payment',
+                  ...(templatedResult
+                    ? {
+                        href: '/agreements/{contractId}/confirmations/payments/{paymentId}',
+                        templated: true,
+                      }
+                    : { href: payment.result }),
+                },
+              }),
+            },
+          ),
         );
       } else if (results.has(url))
         reply(200, representation(url, results.get(url)!));
@@ -91,7 +149,7 @@ export async function withPaymentServer<T>(
         href,
         { ...body, started_at: clock, expired_at: expiry },
         {
-          'next:proposal.quotation': { href: `${href}/quotations` },
+          'propose-quotation': `${href}/quotations`,
         },
       );
     } else if (
@@ -105,9 +163,7 @@ export async function withPaymentServer<T>(
         href,
         { ...body, started_at: clock, expired_at: expiry },
         {
-          'next:contract.agreement': {
-            href: `${procurementUrl}${href}/agreements`,
-          },
+          'sign-agreement': `${procurementUrl}${href}/agreements`,
         },
       );
     } else if (
@@ -122,7 +178,7 @@ export async function withPaymentServer<T>(
           signed_at: fault === 'clock' ? '2000-01-01T00:00:00Z' : clock,
           ...(fault === 'extra-field' && { extra: true }),
         },
-        { 'next:request.payment': { href: `/agreements/${body.id}/payments` } },
+        { 'request-payment': `/agreements/${body.id}/payments` },
       );
     } else if (
       agreements.has(agreement!) &&
@@ -135,7 +191,7 @@ export async function withPaymentServer<T>(
       created(
         href,
         value,
-        { 'next:confirmation.payment': { href: `${href}/confirmation` } },
+        { 'confirm-payment': `${href}/confirmation` },
         asynchronous ? 202 : 201,
       );
     } else if (

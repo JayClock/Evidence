@@ -158,10 +158,16 @@ it('compares navigation, required relations and polling settings as incremental 
     maxAttempts: 4,
     intervalMs: 20,
     requiredLinkRels: ['self'],
-    expectedResultRel: 'result:confirmation.payment',
-    afterStepRef: confirm!.ref,
+    results: [
+      {
+        name: 'confirmation.payment',
+        afterStepRef: confirm!.ref,
+        parameters: {},
+        readerRoleRef: 'role.seller',
+      },
+    ],
   };
-  first!.requiredLinkRels = ['self', 'next:request.payment'];
+  first!.requiredLinkRels = ['self', 'ev:request-payment'];
   const fp = fingerprintFlow(baseline.flows[0]!);
   for (const mutate of [
     (steps: (typeof baseline.flows)[0]['steps']) => {

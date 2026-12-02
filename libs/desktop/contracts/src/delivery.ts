@@ -8,7 +8,6 @@ import type {
   BoundStoryStep,
   DeliveryContract,
   DeliveryRoute,
-  HypermediaLink,
 } from '@evidence-poc/evidence-api';
 import type {
   ApiCoverageSummary,
@@ -36,12 +35,13 @@ export interface DeliveryReviewRoute extends Readonly<DeliveryRoute> {
   })[];
 }
 
-export interface DeliveryHypermediaEdge
-  extends Readonly<
-    Pick<HypermediaLink, 'rel' | 'method' | 'href' | 'breachBranch'>
-  > {
+export interface DeliveryHypermediaEdge {
   readonly fromRouteId: string;
   readonly toRouteId: string;
+  readonly rel: string;
+  readonly href: string;
+  readonly method: DeliveryRoute['method'];
+  readonly breachBranch?: DeliveryRoute['breachBranch'];
 }
 
 export interface DeliveryDomainResourceMeta {

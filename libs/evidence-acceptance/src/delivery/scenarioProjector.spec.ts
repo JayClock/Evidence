@@ -337,7 +337,7 @@ it('selects proposal signing from example causality and captures business-named 
   ]);
   expect(
     renderBruno(projection)[brunoRequestPath(0, 2, steps[2]!.ref)],
-  ).toContain('Missing next:contract.agreement link');
+  ).toContain('Missing ev:sign-agreement target');
 });
 
 it('compiles mandatory hypermedia, Location reads and a confirmation-bound async result', () => {
@@ -359,7 +359,7 @@ it('compiles mandatory hypermedia, Location reads and a confirmation-bound async
   expect(sign).toMatchObject({
     status: 201,
     requiresLocation: true,
-    requiredLinkRels: ['self', 'next:request.payment'],
+    requiredLinkRels: ['self', 'curies', 'ev:request-payment'],
   });
   expect(submitted).toMatchObject({
     status: 202,
@@ -367,11 +367,16 @@ it('compiles mandatory hypermedia, Location reads and a confirmation-bound async
     navigation: {
       kind: 'follow-hal',
       fromStepRef: 'payment#signed',
-      rel: 'next:request.payment',
+      rel: 'ev:request-payment',
     },
     asyncPoll: {
-      expectedResultRel: 'result:confirmation.payment',
-      afterStepRef: 'payment#confirmed',
+      results: [
+        {
+          name: 'confirmation.payment',
+          afterStepRef: 'payment#confirmed',
+          readerRoleRef: 'role.seller',
+        },
+      ],
     },
   });
   expect(detail).toMatchObject({

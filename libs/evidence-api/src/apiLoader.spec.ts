@@ -66,10 +66,12 @@ describe('loadDesign', () => {
       '/project/api.json',
       JSON.stringify({
         schemaVersion: '6.0',
+        hypermediaFormat: 'hal-forms',
         routes: [{ id: 'route.contract', summary: 'Updated' }],
       }),
     );
     expect(diagnostics).toEqual([]);
+    expect(design?.hypermediaFormat).toBe('hal-forms');
     expect(design?.['routes']).toEqual([
       { id: 'route.contract', summary: 'Updated' },
     ]);
@@ -96,6 +98,7 @@ describe('loadDesign', () => {
       { routes: {} },
       { journeys: null },
       { id: 42 },
+      { hypermediaFormat: 'json' },
       { routes: [{ id: 'a', method: 'DELETE' }] },
     ]) {
       expect(

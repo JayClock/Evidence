@@ -3,7 +3,15 @@ import type { SchemaObject } from 'openapi3-ts/oas31';
 import type { DeliveryField, DeliveryRoute } from '../delivery/routes.js';
 import { SHARED_REQUEST_IDS } from '../delivery/routes.js';
 import { componentName } from '../delivery/schemaName.js';
+import { halSelf, type HypermediaFormat } from '../http/hypermedia.js';
 import { valueSchemaFor, z } from './zodSchemas.js';
+
+// Uppercase names cannot collide with components derived from FM IDs.
+export const hypermediaSchemaNames = [
+  'HALLink',
+  'HALLinks',
+  'HALFormsTemplates',
+] as const;
 
 type Shape = Record<string, z.ZodType<unknown>>;
 type FieldExtensions = {
@@ -32,16 +40,36 @@ const fieldSchema = (field: DeliveryField) =>
         }),
   });
 
-const halLink = z.object({
-  href: z.string(),
-  templated: z.boolean().optional(),
-  method: z.string().optional(),
-});
-// HAL permits arbitrary relation names; every value, including self, is a link.
-const halLinks = z
-  .record(halLink)
-  .refine((links) => Object.hasOwn(links, 'self'))
-  .openapi({ required: ['self'] });
+const halLink = z
+  .object({
+    href: z.string(),
+    templated: z.boolean().optional(),
+    name: z.string().optional(),
+    title: z.string().optional(),
+    type: z.string().optional(),
+    deprecation: z.string().optional(),
+    profile: z.string().optional(),
+    hreflang: z.string().optional(),
+  })
+  .strict();
+
+const halFormsProperty = z
+  .object({
+    name: z.string(),
+    prompt: z.string(),
+    required: z.boolean(),
+    type: z.enum(['number', 'date']).optional(),
+  })
+  .strict();
+const halFormsTemplate = z
+  .object({
+    title: z.string(),
+    method: z.literal('POST'),
+    target: z.string(),
+    contentType: z.literal('application/json'),
+    properties: z.array(halFormsProperty),
+  })
+  .strict();
 
 export const requestSchema = (route: DeliveryRoute) => {
   const shape: Shape = Object.fromEntries(
@@ -92,10 +120,33 @@ export const collectionRelOf = (route: DeliveryRoute): string => {
 export const registerSchemas = (
   registry: OpenAPIRegistry,
   routes: readonly DeliveryRoute[],
+  format: HypermediaFormat,
 ) => {
   const { items, collections } = schemaRoutesOf(routes);
   const itemSchemas = new Map<string, z.ZodType<unknown>>();
   const collectionSchemas = new Map<string, z.ZodType<unknown>>();
+  const link = registry.register('HALLink', halLink);
+  const links = registry.register(
+    'HALLinks',
+    z
+      .object({
+        self: link,
+        curies: z
+          .array(
+            halLink.extend({ name: z.string(), templated: z.literal(true) }),
+          )
+          .optional(),
+      })
+      .catchall(z.union([link, z.array(link)])),
+  );
+  const hypermediaShape = {
+    _links: links,
+    ...(format === 'hal-forms' && {
+      _templates: registry
+        .register('HALFormsTemplates', z.record(halFormsTemplate))
+        .optional(),
+    }),
+  };
   const resourceExamples = new Map(
     routes
       .filter((route) => route.id === `route.read.${route.entityRef}`)
@@ -115,7 +166,7 @@ export const registerSchemas = (
       (e) => e.expectedStatus < 400,
     );
     const item = z
-      .object({ ...shape, _links: halLinks })
+      .object({ ...shape, ...hypermediaShape })
       .strict()
       .openapi({
         description: route.summary,
@@ -124,7 +175,7 @@ export const registerSchemas = (
           : {
               examples: examples.map(({ value }) => ({
                 ...value,
-                _links: { self: { href: route.itemPath } },
+                _links: halSelf(route.itemPath),
               })),
             }),
       });
@@ -146,11 +197,11 @@ export const registerSchemas = (
     );
     const summary = registry.register(
       summaryName(ref),
-      z.object({ _links: halLinks, ...summaryShape }).strict(),
+      z.object({ ...hypermediaShape, ...summaryShape }).strict(),
     );
     const collection = z
       .object({
-        _links: halLinks,
+        ...hypermediaShape,
         _embedded: z.object({ [rel]: z.array(summary) }).strict(),
         total: z.number().int().min(0),
       })

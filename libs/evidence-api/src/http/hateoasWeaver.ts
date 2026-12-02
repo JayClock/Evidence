@@ -1,32 +1,49 @@
+import { createDomainGraph } from '@evidence-poc/evidence-model-core';
 import {
   domainHierarchy,
   type DomainModelDocument,
 } from '@evidence-poc/evidence-schema';
-import type {
-  DeliveryBreachBranch,
-  DeliveryRoute,
-} from '../delivery/routes.js';
 import type { ApiJourneyStep } from '../types.js';
 import { allowedCallerRoleRefs } from '../delivery/addressing.js';
-import { rawSegmentOf } from '../delivery/segments.js';
+import {
+  createSegmentAllocator,
+  pluralSegmentOf,
+  rawSegmentOf,
+} from '../delivery/segments.js';
+import type { DeliveryRoute } from '../delivery/routes.js';
+import {
+  type HalFormsProperty,
+  type HypermediaLink,
+  type HypermediaAffordance,
+  type HypermediaGraph,
+} from './hypermedia.js';
 
-export interface HypermediaLink {
-  sourceRouteId: string;
-  targetRouteId: string;
-  rel: string;
-  href: string;
-  method: DeliveryRoute['method'];
-  templated: boolean;
-  /** A documented possibility; evaluated against a resource instance by its owner. */
-  breachBranch?: DeliveryBreachBranch;
-}
+export * from './hypermedia.js';
+
+const propertyTypes: Partial<Record<string, HalFormsProperty['type']>> = {
+  int: 'number',
+  uint: 'number',
+  double: 'number',
+  decimal: 'number',
+  date: 'date',
+};
+
+const compareEdges = (
+  a: HypermediaLink | HypermediaAffordance,
+  b: HypermediaLink | HypermediaAffordance,
+) =>
+  a.sourceRouteId.localeCompare(b.sourceRouteId) ||
+  a.rel.localeCompare(b.rel) ||
+  a.targetRouteId.localeCompare(b.targetRouteId);
 
 /** References describe possible navigation, never runtime readiness or permissions. */
 export const weaveHypermedia = (
   document: DomainModelDocument,
   routes: readonly DeliveryRoute[],
-): HypermediaLink[] => {
+): HypermediaGraph => {
+  const graph = createDomainGraph(document);
   const links = new Map<string, HypermediaLink>();
+  const actions = new Map<string, Map<string, DeliveryRoute>>();
   const byEntity = new Map<string, DeliveryRoute[]>();
   for (const route of routes) {
     const group = byEntity.get(route.entityRef) ?? [];
@@ -34,92 +51,82 @@ export const weaveHypermedia = (
     byEntity.set(route.entityRef, group);
   }
   const forEntity = (ref: string) => byEntity.get(ref) ?? [];
+  const itemsOf = (ref: string) =>
+    forEntity(ref).filter(({ responseShape }) => responseShape === 'item');
   const detailOf = (ref: string) =>
     forEntity(ref).find(
-      (route) => route.method === 'GET' && route.responseShape === 'item',
+      (route) => route.method === 'GET' && route.path === route.itemPath,
     );
-  const primaryOf = (route: DeliveryRoute) =>
-    forEntity(route.entityRef).find(
-      (candidate) =>
-        candidate.method === 'GET' &&
-        candidate.responseShape === 'item' &&
-        candidate.path === route.itemPath,
-    );
-  const add = (
+  const addLink = (
     source: DeliveryRoute,
     target: DeliveryRoute,
-    rel: string,
-    branch?: DeliveryBreachBranch,
+    rel: HypermediaLink['rel'],
+    cardinality: HypermediaLink['cardinality'],
+    name?: string,
   ) => {
-    const link = {
+    links.set(`${source.id}\0${rel}\0${target.id}`, {
       sourceRouteId: source.id,
       targetRouteId: target.id,
       rel,
       href: target.path,
-      method: target.method,
       templated: target.path.includes('{'),
-      ...(branch === undefined ? {} : { breachBranch: branch }),
-    };
-    links.set(`${source.id}\0${rel}\0${target.id}`, link);
+      cardinality,
+      ...(name === undefined ? {} : { name }),
+    });
+  };
+  const addAction = (source: DeliveryRoute, target: DeliveryRoute) => {
+    const targets = actions.get(source.id) ?? new Map<string, DeliveryRoute>();
+    targets.set(target.id, target);
+    actions.set(source.id, targets);
   };
   for (const route of routes) {
     const target =
-      route.responseShape === 'collection' ? route : primaryOf(route);
-    if (target !== undefined) add(route, target, 'self');
-    const branch = route.breachBranch;
-    if (branch === undefined) continue;
-    const rel =
-      branch.kind === 'escalation'
-        ? `escalate:${branch.remedyKind}:${branch.relationshipRef}`
-        : `breach:compensate:${branch.relationshipRef}`;
-    for (const source of forEntity(branch.breachedRequestRef)) {
-      if (source.method === 'GET' && source.responseShape === 'item')
-        add(source, route, rel, branch);
+      route.responseShape === 'collection' ? route : detailOf(route.entityRef);
+    if (target) addLink(route, target, 'self', 'single');
+    if (route.breachBranch) {
+      const source = detailOf(route.breachBranch.breachedRequestRef);
+      if (source) addAction(source, route);
     }
   }
-  const entities = new Map(
-    document.entities.map((entity) => [entity.id, entity]),
-  );
   const domainRoots = new Set<string>();
   for (const context of document.entities) {
     if (context.category !== 'context' || context.kind !== 'domain') continue;
     const { roots, parents } = domainHierarchy(document, context);
     for (const { id } of roots) domainRoots.add(id);
-    const children = new Map<string, { route: DeliveryRoute; rel: string }[]>();
+    const children = new Map<string, Map<string, DeliveryRoute>>();
     for (const [child, candidates] of parents) {
       if (candidates.size !== 1) continue;
       const [parent] = candidates;
       const route =
         forEntity(child).find(
-          ({ method, responseShape }) =>
-            method === 'GET' && responseShape === 'collection',
+          ({ responseShape }) => responseShape === 'collection',
         ) ?? detailOf(child);
       if (!route) continue;
-      const siblings = children.get(parent) ?? [];
-      siblings.push({ route, rel: route.collectionRel ?? rawSegmentOf(child) });
+      const siblings = children.get(parent) ?? new Map<string, DeliveryRoute>();
+      siblings.set(child, route);
       children.set(parent, siblings);
     }
     for (const [parent, siblings] of children) {
       const source = detailOf(parent);
       if (!source) continue;
-      for (const { route, rel } of siblings)
-        add(
-          source,
-          route,
-          siblings.some((other) => other.rel === rel && other.route !== route)
-            ? `child:${route.entityRef}`
-            : rel,
-        );
+      const segments = createSegmentAllocator([...siblings.keys()], (ref) =>
+        siblings.get(ref)?.responseShape === 'collection'
+          ? pluralSegmentOf(ref)
+          : rawSegmentOf(ref),
+      );
+      for (const [ref, route] of siblings)
+        addLink(source, route, `ev:child-${segments.segmentOf(ref)}`, 'single');
     }
   }
   const linkParticipant = (dependent: string, participantRef: string) => {
     const target = detailOf(participantRef);
     if (!target) return;
     const rel =
-      entities.get(participantRef)?.kind === 'party' ? 'party' : 'subject';
-    for (const source of forEntity(dependent))
-      if (source.responseShape === 'item')
-        add(source, target, `${rel}:${participantRef}`);
+      graph.getEntity(participantRef)?.kind === 'party'
+        ? 'ev:party'
+        : 'ev:subject';
+    for (const source of itemsOf(dependent))
+      addLink(source, target, rel, 'many', participantRef);
   };
   for (const entity of document.entities) {
     if (
@@ -133,31 +140,36 @@ export const weaveHypermedia = (
     const entry = forEntity(entity.id).find(
       ({ purpose }) => purpose === entryPurpose,
     );
-    if (anchor && entry) {
-      add(anchor, entry, `next:${entity.id}`);
-      linkParticipant(entity.id, entity.anchorRef);
-    }
+    if (anchor && entry) addAction(anchor, entry);
+    linkParticipant(entity.id, entity.anchorRef);
   }
-  const socketProviders = new Map<string, string[]>();
-  for (const edge of document.relationships) {
-    if (
-      edge.kind !== 'plays_role' ||
-      entities.get(edge.sourceRef)?.kind !== 'fulfillment_confirmation' ||
-      entities.get(edge.targetRef)?.kind !== 'evidence'
-    )
-      continue;
-    const providers = socketProviders.get(edge.targetRef) ?? [];
-    providers.push(edge.sourceRef);
-    socketProviders.set(edge.targetRef, providers);
-  }
+  const socketSegments = createSegmentAllocator(
+    document.entities.flatMap((entity) =>
+      entity.category === 'role' && entity.kind === 'evidence'
+        ? [entity.id]
+        : [],
+    ),
+  );
+  const providersOf = (socket: string) =>
+    graph.incoming(socket).flatMap((edge) => {
+      const provider = graph.getEntity(edge.sourceRef);
+      if (
+        edge.kind !== 'plays_role' ||
+        provider?.category !== 'evidence' ||
+        provider.kind !== 'fulfillment_confirmation'
+      )
+        return [];
+      const target = detailOf(provider.id);
+      return target ? [target] : [];
+    });
   for (const edge of document.relationships) {
     if (
       edge.kind !== 'references' ||
       (edge.flowKind ?? 'primary') !== 'primary'
     )
       continue;
-    const dependent = entities.get(edge.sourceRef);
-    const prerequisite = entities.get(edge.targetRef);
+    const dependent = graph.getEntity(edge.sourceRef);
+    const prerequisite = graph.getEntity(edge.targetRef);
     if (
       dependent?.category === 'participant' &&
       prerequisite?.category === 'participant' &&
@@ -167,43 +179,31 @@ export const weaveHypermedia = (
     ) {
       const source = detailOf(dependent.id);
       const target = detailOf(prerequisite.id);
-      if (source && target) add(source, target, `related:${prerequisite.id}`);
+      if (source && target)
+        addLink(source, target, 'ev:related', 'many', prerequisite.id);
       continue;
     }
-    if (
-      dependent?.category === 'evidence' &&
-      prerequisite?.category === 'role' &&
-      prerequisite.kind === 'evidence'
-    ) {
-      for (const providerRef of socketProviders.get(prerequisite.id) ?? []) {
-        const target = forEntity(providerRef).find(
-          (route) => route.method === 'GET' && route.responseShape === 'item',
-        );
-        if (target !== undefined)
-          for (const source of forEntity(dependent.id).filter(
-            ({ responseShape }) => responseShape === 'item',
-          ))
-            add(source, target, `capability:${prerequisite.id}:${providerRef}`);
-      }
+    if (dependent?.category !== 'evidence') continue;
+    if (prerequisite?.category === 'role' && prerequisite.kind === 'evidence') {
+      if (dependent.kind !== 'fulfillment_request')
+        for (const target of providersOf(prerequisite.id))
+          for (const source of itemsOf(dependent.id))
+            addLink(
+              source,
+              target,
+              `ev:capability-${socketSegments.segmentOf(prerequisite.id)}`,
+              'many',
+              target.entityRef,
+            );
       continue;
     }
-    if (
-      dependent?.category === 'evidence' &&
-      prerequisite?.category === 'participant'
-    ) {
+    if (prerequisite?.category === 'participant') {
       linkParticipant(dependent.id, prerequisite.id);
       continue;
     }
-    if (
-      dependent?.category !== 'evidence' ||
-      prerequisite?.category !== 'evidence'
-    )
-      continue;
-    const sources = forEntity(prerequisite.id);
-    const dependentRoutes = forEntity(dependent.id);
-    const targets = dependentRoutes.filter((route) => {
-      if (route.method !== 'POST' || route.breachBranch !== undefined)
-        return false;
+    if (prerequisite?.category !== 'evidence') continue;
+    const targets = forEntity(dependent.id).filter((route) => {
+      if (route.method !== 'POST' || route.breachBranch) return false;
       if (dependent.kind === 'contract' && prerequisite.kind === 'proposal') {
         // Overlay paths are presentation; the signing entrance still belongs to this proposal.
         return (
@@ -212,89 +212,102 @@ export const weaveHypermedia = (
       }
       return !route.id.startsWith('route.sign-from-');
     });
-    for (const source of sources) {
-      for (const target of targets) add(source, target, `next:${dependent.id}`);
+    for (const source of forEntity(prerequisite.id))
+      for (const target of targets) addAction(source, target);
+  }
+  const singletonConfirmations = new Set(
+    graph
+      .fulfillmentConfirmations()
+      .flatMap(({ entity, topologyKind }) =>
+        topologyKind === 'exclusive_singleton' ? [entity.id] : [],
+      ),
+  );
+  for (const {
+    request,
+    confirmations,
+    confirmationRoles,
+  } of graph.fulfillmentPairs()) {
+    const source = detailOf(request.id);
+    if (!source) continue;
+    const cardinality =
+      confirmationRoles.length === 0 &&
+      confirmations.length === 1 &&
+      singletonConfirmations.has(confirmations[0]!.id)
+        ? 'single'
+        : 'many';
+    for (const confirmation of confirmations) {
+      const target = detailOf(confirmation.id);
+      if (target)
+        addLink(source, target, 'ev:result', cardinality, target.entityRef);
     }
-    if (
-      dependent.kind === 'fulfillment_confirmation' &&
-      prerequisite.kind === 'fulfillment_request' &&
-      prerequisite.asyncAcceptance === true &&
-      prerequisite.contextRef === dependent.contextRef
-    ) {
-      const request = sources.find(
-        (route) => route.method === 'GET' && route.responseShape === 'item',
-      );
-      const result = dependentRoutes.find(
-        (route) => route.method === 'GET' && route.path === route.itemPath,
-      );
-      if (request && result) add(request, result, `result:${dependent.id}`);
-    }
+    for (const role of confirmationRoles)
+      for (const target of providersOf(role.id))
+        addLink(source, target, 'ev:result', 'many', target.entityRef);
   }
   // Trace the projected request owners, including those reached through other confirmations.
   for (const confirm of routes) {
     if (confirm.purpose !== 'confirm') continue;
-    const results = forEntity(confirm.entityRef);
+    const results = itemsOf(confirm.entityRef);
     for (const ref of confirm.requestRefs ??
       (confirm.requestRef ? [confirm.requestRef] : [])) {
-      const sources = forEntity(ref).filter(
-        (route) => route.responseShape === 'item',
-      );
-      const request = sources.find((route) => route.method === 'GET');
-      if (request) {
-        for (const source of results.filter(
-          (route) => route.responseShape === 'item',
-        ))
-          add(source, request, `request:${ref}`);
-      }
-      const trace = results.find(
+      const request = detailOf(ref);
+      if (request)
+        for (const source of results)
+          addLink(source, request, 'ev:request', 'many', ref);
+      const trace = forEntity(confirm.entityRef).find(
         (route) =>
-          route.responseShape === 'collection' &&
-          route.method === 'GET' &&
-          route.requestRef === ref,
+          route.responseShape === 'collection' && route.requestRef === ref,
       );
-      if (trace) {
-        for (const source of sources)
-          add(source, trace, `confirmations:${confirm.entityRef}`);
-      }
+      if (trace)
+        for (const source of itemsOf(ref))
+          addLink(source, trace, 'ev:confirmations', 'many', confirm.entityRef);
     }
   }
-  return [...links.values()].sort((a, b) =>
-    `${a.sourceRouteId}\0${a.rel}\0${a.targetRouteId}`.localeCompare(
-      `${b.sourceRouteId}\0${b.rel}\0${b.targetRouteId}`,
-    ),
-  );
+  const affordances: HypermediaAffordance[] = [];
+  for (const [sourceRouteId, targets] of actions) {
+    const keys = createSegmentAllocator([...targets.keys()], (id) => {
+      const { purpose, entityRef } = targets.get(id)!;
+      return `${purpose}-${rawSegmentOf(entityRef)}`;
+    });
+    for (const target of targets.values()) {
+      const templateKey = keys.segmentOf(target.id);
+      affordances.push({
+        sourceRouteId,
+        targetRouteId: target.id,
+        rel: `ev:${templateKey}`,
+        templateKey,
+        title: target.summary,
+        target: target.path,
+        contentType: 'application/json',
+        properties: target.fields.map(
+          ({ name, label, required, valueType }) => {
+            const type = Object.hasOwn(propertyTypes, valueType)
+              ? propertyTypes[valueType]
+              : undefined;
+            return {
+              name,
+              prompt: label,
+              required,
+              ...(type === undefined ? {} : { type }),
+            };
+          },
+        ),
+        ...(target.breachBranch === undefined
+          ? {}
+          : { breachBranch: target.breachBranch }),
+      });
+    }
+  }
+  return {
+    links: [...links.values()].sort(compareEdges),
+    affordances: affordances.sort(compareEdges),
+  };
 };
-
-/** Static documentation is not a live resource representation. */
-export const halLinksFor = (
-  links: readonly HypermediaLink[],
-  routeId: string,
-  includeConditionalTemplates = false,
-): Record<string, unknown> =>
-  Object.fromEntries(
-    links
-      .filter(
-        (link) =>
-          link.sourceRouteId === routeId &&
-          (includeConditionalTemplates || link.breachBranch === undefined),
-      )
-      .map((link) => [
-        link.rel,
-        {
-          href: link.href,
-          templated: link.templated,
-          ...(link.rel === 'self' ? {} : { method: link.method }),
-          ...(link.breachBranch === undefined
-            ? {}
-            : { breachBranch: link.breachBranch }),
-        },
-      ]),
-  );
 
 /** A graph of possible steps; branches and cycles remain graphs, not an invented sequence. */
 export const deriveJourneys = (
   routes: readonly DeliveryRoute[],
-  links: readonly HypermediaLink[],
+  affordances: readonly HypermediaAffordance[],
 ): ApiJourneyStep[] => {
   const steps = routes
     .filter((route) => route.method === 'POST')
@@ -312,16 +325,15 @@ export const deriveJourneys = (
   const routeById = new Map(routes.map((route) => [route.id, route]));
   for (const step of steps) {
     const next = new Set(
-      links
+      affordances
         .filter(
-          (link) =>
-            link.rel !== 'self' &&
-            (link.sourceRouteId === step.routeId ||
-              (link.breachBranch !== undefined &&
-                routeById.get(step.routeId)?.entityRef ===
-                  link.breachBranch.breachedRequestRef)),
+          (action) =>
+            action.sourceRouteId === step.routeId ||
+            (action.breachBranch !== undefined &&
+              routeById.get(step.routeId)?.entityRef ===
+                action.breachBranch.breachedRequestRef),
         )
-        .map((link) => link.targetRouteId),
+        .map((action) => action.targetRouteId),
     );
     step.nextPossibleSteps = steps
       .filter((candidate) => next.has(candidate.routeId))

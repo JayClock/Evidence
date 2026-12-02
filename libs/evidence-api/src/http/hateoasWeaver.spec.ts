@@ -2,7 +2,13 @@ import { readModelRoot } from '@evidence-poc/evidence-model-io';
 import { API_FIXTURES } from '../testing/fixtures.js';
 import { buildDelivery, buildProjection } from '../projector.js';
 import { loadModelFromDocument } from '../adapter/modelAdapter.js';
-import { halLinksFor } from './hateoasWeaver.js';
+import { EVIDENCE_CURIE, halLinksFor } from './hypermedia.js';
+import { resolveRuntimeHypermedia } from './runtimeLinks.js';
+
+const linksFor = (
+  { hypermedia, affordances }: ReturnType<typeof buildDelivery>,
+  routeId: string,
+) => halLinksFor(hypermedia, affordances, routeId);
 import { procurementEvolution } from '../testing/procurement.js';
 import { operationFor } from '../testing/contract.js';
 import { sharedConfirmationModel } from '../testing/fulfillment.js';
@@ -11,14 +17,16 @@ it('keeps branch links, HAL responses and journeys consistent without imposing a
   const document = procurementEvolution()[3]!;
   const snapshot = buildDelivery(document);
   const paymentId = 'route.confirm.confirmation.payment';
-  const links = halLinksFor(snapshot.hypermedia, paymentId);
+  const links = linksFor(snapshot, paymentId);
   expect(Object.keys(links).sort()).toEqual([
-    'capability:role.payment-proof:confirmation.processing',
-    'next:request.delivery',
-    'next:request.invoicing',
-    'request:request.payment',
+    'curies',
+    'ev:capability-payment-proof',
+    'ev:request',
+    'ev:request-delivery',
+    'ev:request-invoicing',
     'self',
   ]);
+  expect(links.curies).toEqual([EVIDENCE_CURIE]);
   const operation = operationFor(snapshot, paymentId);
   expect(
     operation.responses['201']!.content!['application/hal+json'],
@@ -34,7 +42,8 @@ it('keeps branch links, HAL responses and journeys consistent without imposing a
       (route) => route.id === link.targetRouteId,
     )!;
     expect(link.href).toBe(target.path);
-    if (link.rel === 'self') expect(target.method).toBe('GET');
+    expect(target.method).toBe('GET');
+    expect(link).not.toHaveProperty('method');
   }
   for (const step of snapshot.journeys)
     for (const next of step.nextPossibleSteps)
@@ -48,12 +57,12 @@ it('keeps branch links, HAL responses and journeys consistent without imposing a
   )!;
   [edge.sourceRef, edge.targetRef] = [edge.targetRef, edge.sourceRef];
   const changed = buildDelivery(reversed);
-  expect(halLinksFor(changed.hypermedia, paymentId)).not.toHaveProperty(
-    'next:request.delivery',
+  expect(linksFor(changed, paymentId)).not.toHaveProperty(
+    'ev:request-delivery',
   );
-  expect(
-    halLinksFor(changed.hypermedia, 'route.request.request.delivery'),
-  ).toHaveProperty('next:confirmation.payment');
+  expect(linksFor(changed, 'route.request.request.delivery')).toHaveProperty(
+    'ev:confirm-payment',
+  );
   // A cycle is a valid graph of possibilities; it must terminate deterministically.
   reversed.relationships.push({
     ...edge,
@@ -63,9 +72,7 @@ it('keeps branch links, HAL responses and journeys consistent without imposing a
   });
   const cyclic = buildDelivery(reversed);
   expect(cyclic.journeys).toEqual(buildDelivery(reversed).journeys);
-  expect(halLinksFor(cyclic.hypermedia, paymentId)).toHaveProperty(
-    'next:request.delivery',
-  );
+  expect(linksFor(cyclic, paymentId)).toHaveProperty('ev:request-delivery');
 });
 
 it('moves possible navigation and journeys when a prerequisite changes', async () => {
@@ -81,19 +88,19 @@ it('moves possible navigation and journeys when a prerequisite changes', async (
   };
   const after = buildDelivery(changed);
   const target = 'route.request.request.delivery';
-  expect(before.hypermedia).toContainEqual(
+  expect(before.affordances).toContainEqual(
     expect.objectContaining({
       sourceRouteId: 'route.sign.contract.product-procurement',
       targetRouteId: target,
     }),
   );
-  expect(after.hypermedia).not.toContainEqual(
+  expect(after.affordances).not.toContainEqual(
     expect.objectContaining({
       sourceRouteId: 'route.sign.contract.product-procurement',
       targetRouteId: target,
     }),
   );
-  expect(after.hypermedia).toContainEqual(
+  expect(after.affordances).toContainEqual(
     expect.objectContaining({
       sourceRouteId: 'route.confirm.confirmation.payment',
       targetRouteId: target,
@@ -105,22 +112,20 @@ it('moves possible navigation and journeys when a prerequisite changes', async (
   const delivery = after.journeys.find((step) => step.routeId === target)!;
   expect(payment.nextPossibleSteps).toContain(delivery.id);
   expect(
-    after.hypermedia.filter((link) => link.rel.includes('role.payment-proof')),
+    after.hypermedia.filter(({ rel }) => rel === 'ev:capability-payment-proof'),
   ).toEqual(
     expect.arrayContaining([
       expect.objectContaining({
-        rel: 'capability:role.payment-proof:confirmation.wechat-payment',
+        rel: 'ev:capability-payment-proof',
         targetRouteId: 'route.read.confirmation.wechat-payment',
-        method: 'GET',
+        cardinality: 'many',
+        name: 'confirmation.wechat-payment',
       }),
     ]),
   );
   expect(
-    after.hypermedia.some(
-      (link) =>
-        link.rel.includes('role.payment-proof') && link.method === 'POST',
-    ),
-  ).toBe(false);
+    after.affordances.every(({ rel }) => !rel.startsWith('ev:capability-')),
+  ).toBe(true);
 });
 
 it('uses final overlay paths, keeps templates explicit, and never fabricates links from an empty graph', async () => {
@@ -137,12 +142,11 @@ it('uses final overlay paths, keeps templates explicit, and never fabricates lin
     },
   }).projection;
   expect(
-    halLinksFor(result.hypermedia, 'route.sign.contract.product-procurement'),
+    linksFor(result, 'route.sign.contract.product-procurement'),
   ).toMatchObject({
-    'next:request.delivery': {
+    'ev:request-delivery': {
       href: '/custom/{contractId}/delivery/request',
       templated: true,
-      method: 'POST',
     },
   });
   const empty = buildDelivery({ ...document, relationships: [] });
@@ -163,10 +167,10 @@ it('uses GET self links for every creation and signs proposals into the contract
   const proposal = snapshot.routes.find(
     (route) => route.id === 'route.read.proposal.quotation',
   )!;
-  expect(
-    halLinksFor(snapshot.hypermedia, proposal.id)['next:contract.agreement'],
-  ).toMatchObject({ href: sign.path, method: 'POST' });
-  expect(halLinksFor(snapshot.hypermedia, sign.id).self).toMatchObject({
+  expect(linksFor(snapshot, proposal.id)['ev:sign-agreement']).toMatchObject({
+    href: sign.path,
+  });
+  expect(linksFor(snapshot, sign.id).self).toMatchObject({
     href: '/agreements/{contractId}',
   });
   expect(
@@ -178,7 +182,7 @@ it('uses GET self links for every creation and signs proposals into the contract
     const self = snapshot.hypermedia.find(
       (link) => link.sourceRouteId === route.id && link.rel === 'self',
     )!;
-    expect(self).toMatchObject({ method: 'GET', href: route.itemPath });
+    expect(self.href).toBe(route.itemPath);
   }
 });
 
@@ -214,7 +218,7 @@ it.each([false, true])(
       design: { routes: [{ id: 'route.read.confirmation.payment', path }] },
     });
     expect(diagnostics).toEqual([]);
-    const links = halLinksFor(projection.hypermedia, confirm);
+    const links = linksFor(projection, confirm);
     expect(links.self).toMatchObject({ href: path });
     expect(
       operationFor(projection, confirm).responses['201']!.headers!['Location'],
@@ -226,18 +230,16 @@ it.each([false, true])(
       const trace = projection.routes.find(
         ({ id }) => id === 'route.list-from-' + ref + '.confirmation.payment',
       )!;
-      expect(links[`request:${ref}`]).toMatchObject({
-        href: request.path,
-        method: 'GET',
-      });
-      expect(halLinksFor(projection.hypermedia, request.id)).toMatchObject({
-        'confirmations:confirmation.payment': {
-          href: trace.path,
-          method: 'GET',
-        },
+      expect(links['ev:request']).toContainEqual(
+        expect.objectContaining({ href: request.path, name: ref }),
+      );
+      expect(linksFor(projection, request.id)).toMatchObject({
+        'ev:confirmations': [
+          { href: trace.path, name: 'confirmation.payment' },
+        ],
       });
       expect(trace.itemPath).toBe(path);
-      expect(halLinksFor(projection.hypermedia, trace.id).self).toMatchObject({
+      expect(linksFor(projection, trace.id).self).toMatchObject({
         href: trace.path,
       });
     }
@@ -259,8 +261,94 @@ it('keeps creation identities synchronized when the primary GET is overridden', 
       route.entityRef === 'contract.agreement' && route.method === 'POST',
   )) {
     expect(sign.itemPath).toBe('/signed/{contractId}');
-    expect(halLinksFor(snapshot.hypermedia, sign.id).self).toMatchObject({
+    expect(linksFor(snapshot, sign.id).self).toMatchObject({
       href: '/signed/{contractId}',
     });
+  }
+});
+
+it('tracks routine local results and keeps cross-contract socket relations stable across provider changes', async () => {
+  const document = (await readModelRoot(`${API_FIXTURES}full-lifecycle/fm`))
+    .document;
+  const request = 'route.read.request.payment';
+  const confirm = 'route.read.confirmation.payment';
+  const capability = 'ev:capability-payment-proof';
+  const providerRef = 'confirmation.wechat-payment';
+  const providerEdge = document.relationships.find(
+    ({ sourceRef, kind }) => sourceRef === providerRef && kind === 'plays_role',
+  )!;
+  const snapshot = buildDelivery(document);
+  expect(linksFor(snapshot, request)['ev:result']).toMatchObject({
+    name: 'confirmation.payment',
+  });
+  expect(linksFor(snapshot, confirm)[capability]).toEqual([
+    expect.objectContaining({ name: providerRef }),
+  ]);
+
+  const renamed = {
+    ...document,
+    entities: document.entities.map((entity) =>
+      entity.id === providerRef
+        ? { ...entity, id: 'confirmation.replacement' }
+        : entity,
+    ),
+    relationships: document.relationships.map((edge) =>
+      edge.sourceRef === providerRef
+        ? { ...edge, sourceRef: 'confirmation.replacement' }
+        : edge,
+    ),
+  };
+  expect(linksFor(buildDelivery(renamed), confirm)[capability]).toEqual([
+    expect.objectContaining({ name: 'confirmation.replacement' }),
+  ]);
+
+  document.relationships.push({
+    ...providerEdge,
+    id: 'relation.second-provider',
+    sourceRef: 'confirmation.wechat-charge',
+  });
+  document.relationships.push({
+    type: 'relationship',
+    kind: 'references',
+    id: 'relation.request-uses-proof',
+    label: '请求引用支付凭证角色',
+    sourceRef: 'request.payment',
+    targetRef: providerEdge.targetRef,
+  });
+  const { hypermedia, affordances } = buildDelivery(document);
+  expect(
+    halLinksFor(hypermedia, affordances, request)['ev:result'],
+  ).toMatchObject([
+    { name: 'confirmation.payment' },
+    { name: 'confirmation.wechat-charge' },
+    { name: providerRef },
+  ]);
+  for (const format of ['hal', 'hal-forms'] as const) {
+    const actual = resolveRuntimeHypermedia({
+      links: hypermedia,
+      affordances,
+      routeId: request,
+      format,
+      decideLink: (link) =>
+        link.name === providerRef
+          ? {
+              available: true,
+              parameters: {
+                contractId: 'wechat/1',
+                paymentId: 'paid/1',
+                wechatPaymentId: 'paid/1',
+              },
+            }
+          : { available: 'unknown' },
+      decideAffordance: () => ({ available: false }),
+    });
+    expect(actual._links['ev:result']).toEqual([
+      {
+        href: expect.stringMatching(/wechat%2F1.*paid%2F1$/),
+        name: providerRef,
+      },
+    ]);
+    expect(actual._links.curies).toEqual([EVIDENCE_CURIE]);
+    expect(actual).not.toHaveProperty('_templates');
   }
 });

@@ -1,9 +1,18 @@
 import { readFileSync } from 'node:fs';
+import path from 'node:path';
+import {
+  checkWorkspacePath,
+  workspacePaths,
+} from '@evidence-poc/evidence-model-io';
 
 import { API_PROJECTION_SCHEMA } from '../schemas/apiProjectionSchema.js';
 import { API_SCHEMA } from '../schemas/apiSchema.js';
 import { compileSchema, type CompiledSchema } from '../schemas/jsonSchema.js';
 import { errorDiagnostic, type Diagnostic } from '../diagnostics.js';
+import {
+  hypermediaFormatOf,
+  type HypermediaFormat,
+} from '../http/hypermedia.js';
 
 /** The local overlay input and generated snapshot are independently validated. */
 
@@ -22,6 +31,7 @@ export interface JourneyOverlay {
 }
 
 export interface DesignDocument {
+  hypermediaFormat?: HypermediaFormat;
   [key: string]: unknown;
 }
 
@@ -37,6 +47,21 @@ export const normalizeDesignDocument = (
 });
 
 export const API_DESIGN_SECTIONS = ['routes', 'journeys'] as const;
+
+/** Use the release's declared format when regenerating its acceptance inputs. */
+export function readPublishedHypermediaFormat(root: string): HypermediaFormat {
+  const file = path.join(workspacePaths(root).release, 'openapi.json');
+  checkWorkspacePath(root, file, 'file');
+  try {
+    const document: unknown = JSON.parse(readFileSync(file, 'utf8'));
+    if (!document || typeof document !== 'object' || !('openapi' in document))
+      throw new Error(`Expected an OpenAPI document in ${file}`);
+    return hypermediaFormatOf(document);
+  } catch (error) {
+    if ((error as NodeJS.ErrnoException).code === 'ENOENT') return 'hal';
+    throw error;
+  }
+}
 
 const SEPARATORS = new Set(['.yaml', '.yml']);
 

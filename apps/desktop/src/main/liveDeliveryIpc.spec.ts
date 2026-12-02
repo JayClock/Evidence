@@ -234,7 +234,7 @@ describe('live delivery IPC', () => {
           expect.objectContaining({
             fromRouteId: `route.read.${anchorRef}`,
             toRouteId: `route.propose.${proposalRef}`,
-            rel: `next:${proposalRef}`,
+            rel: 'ev:propose-house-estimate',
             method: 'POST',
           }),
         ]),
@@ -390,7 +390,7 @@ describe('live delivery IPC', () => {
           expect.objectContaining({
             fromRouteId: 'route.read.req-equipment-delivery',
             toRouteId: id,
-            rel: 'breach:compensate:rel-breach-claims-overdue',
+            rel: 'ev:compensate-req-breach-penalty',
             method: 'POST',
             href: expect.stringContaining('/compensations/'),
             breachBranch: branch,

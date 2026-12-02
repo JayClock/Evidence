@@ -3,7 +3,13 @@ import { createDomainGraph } from '@evidence-poc/evidence-model-core';
 
 import { compileSchema } from '../schemas/jsonSchema.js';
 import { errorDiagnostic, type Diagnostic } from '../diagnostics.js';
-import { weaveHypermedia, type HypermediaLink } from '../http/hateoasWeaver.js';
+import { weaveHypermedia } from '../http/hateoasWeaver.js';
+import {
+  halSelf,
+  type HypermediaAffordance,
+  type HypermediaFormat,
+  type HypermediaLink,
+} from '../http/hypermedia.js';
 import {
   examplesForSchemas,
   generateDeliveryContract,
@@ -12,6 +18,7 @@ import {
 } from '../openapi/contractBuilder.js';
 import {
   collectionName,
+  hypermediaSchemaNames,
   schemaRoutesOf,
   summaryName,
 } from '../openapi/contractSchemas.js';
@@ -32,13 +39,33 @@ export const buildDeliveryContract = (
   routes: readonly DeliveryRoute[] = buildDeliveryRoutes(document),
   services: readonly DeliveryService[] = buildDeliveryTopology(document, routes)
     .services,
-): DeliveryContract => generateDeliveryContract(document, routes, services);
+  hypermediaFormat: HypermediaFormat = 'hal',
+): DeliveryContract =>
+  generateDeliveryContract(document, routes, services, hypermediaFormat);
+
+const hypermediaSchemasOf = ({ components: { schemas } }: DeliveryContract) =>
+  Object.fromEntries(
+    hypermediaSchemaNames.flatMap((name) =>
+      Object.hasOwn(schemas, name) ? [[name, schemas[name]!]] : [],
+    ),
+  );
+
+/** An item schema with the local OpenAPI references needed to validate it in isolation. */
+export function itemResponseSchemaOf(
+  contract: DeliveryContract,
+  entityRef: string,
+): Record<string, unknown> {
+  const schema = contract.components.schemas[componentName(entityRef)];
+  if (!schema) throw new Error(`API item schema missing: ${entityRef}`);
+  return { ...schema, components: { schemas: hypermediaSchemasOf(contract) } };
+}
 
 const serviceSchemasOf = (
   openapi: DeliveryContract,
   owned: readonly DeliveryRoute[],
 ) => {
-  const schemas: DeliveryContract['components']['schemas'] = {};
+  const schemas: DeliveryContract['components']['schemas'] =
+    hypermediaSchemasOf(openapi);
   const include = (name: string, description?: string) => {
     const schema = openapi.components.schemas[name];
     if (!schema) throw new Error(`API schema missing from aggregate: ${name}`);
@@ -121,13 +148,13 @@ export const validateDeliveryExamples = (
     );
     if (!facts.length) continue;
     const schema = compileSchema(
-      contract.components.schemas[componentName(route.entityRef)],
+      itemResponseSchemaOf(contract, route.entityRef),
     );
     for (const example of facts) {
       if (
         !schema.validate({
           ...example.value,
-          _links: { self: { href: route.itemPath } },
+          _links: halSelf(route.itemPath),
         })
       )
         diagnostics.push(
@@ -149,7 +176,9 @@ export interface ModelDelivery {
   modelName: string;
   modelVersion: string;
   routes: readonly DeliveryRoute[];
+  hypermediaFormat: HypermediaFormat;
   hypermedia: readonly HypermediaLink[];
+  affordances: readonly HypermediaAffordance[];
   services: readonly DeliveryService[];
   links: readonly DeliveryLink[];
   openapi: DeliveryContract;
@@ -187,11 +216,18 @@ const limitationsOf = (
 /** Composes routes, topology, contract and deployment into one document. */
 export const buildModelDelivery = (
   document: DomainModelDocument,
+  hypermediaFormat: HypermediaFormat = 'hal',
+  routes: readonly DeliveryRoute[] = buildDeliveryRoutes(document),
 ): ModelDelivery => {
-  const routes = buildDeliveryRoutes(document);
-  const topology = buildDeliveryTopology(document, routes);
-  const services = topology.services;
-  const openapi = buildDeliveryContract(document, routes, services);
+  const { services, links } = buildDeliveryTopology(document, routes);
+  const hypermedia = weaveHypermedia(document, routes);
+  const openapi = generateDeliveryContract(
+    document,
+    routes,
+    services,
+    hypermediaFormat,
+    hypermedia,
+  );
 
   return {
     schemaVersion: '1.0',
@@ -199,9 +235,11 @@ export const buildModelDelivery = (
     modelName: document.manifest.name,
     modelVersion: document.manifest.version,
     routes,
-    hypermedia: weaveHypermedia(document, routes),
+    hypermediaFormat,
+    hypermedia: hypermedia.links,
+    affordances: hypermedia.affordances,
     services,
-    links: topology.links,
+    links,
     openapi,
     limitations: limitationsOf(document, routes),
   };

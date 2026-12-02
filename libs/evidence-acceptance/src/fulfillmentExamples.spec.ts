@@ -21,7 +21,7 @@ it.each([
   'sprint-delivery',
   'video-vip-membership',
 ])(
-  'projects immutable evidence and ships a deployment-independent v9 suite for %s',
+  'projects immutable evidence and ships a deployment-independent v10 suite for %s',
   async (name) => {
     const { document, snapshot, flows } = await loadExample(name);
     const published = await readAcceptanceSuite(
@@ -32,6 +32,7 @@ it.each([
         ),
       ),
     );
+    expect(published.hypermediaFormat).toBe('hal');
     expect(published.flows).toEqual(
       flows.map((flow) => ({
         ...flow,
@@ -227,7 +228,11 @@ it('registers the publishing aggregate before crediting the originating transfer
   expect(publisher?.captures[column!.parameters.publisherId!]).toBe('$.id');
   expect(publisher?.captures[chapter!.parameters.publisherId!]).toBe('$.id');
   expect(column?.captures[chapter!.parameters.columnId!]).toBe('$.id');
-  const bruno = renderBruno({ modelId: 'column-subscription', flows: [paid] });
+  const bruno = renderBruno({
+    modelId: 'column-subscription',
+    hypermediaFormat: 'hal',
+    flows: [paid],
+  });
   expect(bruno[brunoRequestPath(0, 2, chapter!.ref)]).toContain(
     '/publishers/{{capture_1_1_1}}/columns/{{capture_1_2_1}}/chapters',
   );

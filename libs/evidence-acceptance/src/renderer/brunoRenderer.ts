@@ -1,5 +1,10 @@
-import { parseResponsePath } from '@evidence-poc/evidence-api/delivery';
+import {
+  EVIDENCE_CURIE,
+  HYPERMEDIA_MEDIA_TYPES,
+  parseResponsePath,
+} from '@evidence-poc/evidence-api/delivery';
 import type {
+  StepNavigation,
   SuiteProjection,
   SuiteStep,
 } from '../delivery/scenarioProjector.js';
@@ -78,10 +83,17 @@ export function responseExpression(path: string, ref: string): string {
   );
 }
 
-function checks(step: SuiteStep): string[] {
+function checks(step: SuiteStep, mediaType: string): string[] {
   const assertions = [`res.status: eq ${step.status}`];
   const asserted = new Set<string>();
   const tests: string[] = [];
+  if ([200, 201, 202].includes(step.status)) {
+    tests.push(
+      'test("Response media type", function () {',
+      `  expect(res.getHeader("content-type")?.split(";")[0]?.trim().toLowerCase()).to.equal(${JSON.stringify(mediaType)});`,
+      '});',
+    );
+  }
   if (step.status === 202 || step.requiresLocation) {
     tests.push(
       `test("${step.status} requires a non-empty Location header", function () {`,
@@ -92,7 +104,20 @@ function checks(step: SuiteStep): string[] {
   for (const rel of step.requiredLinkRels) {
     tests.push(
       `test(${JSON.stringify(`HAL link ${rel}`)}, function () {`,
-      `  expect(res.body?._links?.[${JSON.stringify(rel)}]?.href).to.be.a("string").and.match(/\\S/);`,
+      `  const value = res.body?._links?.[${JSON.stringify(rel)}];`,
+      rel === 'curies'
+        ? `  expect(Array.isArray(value) && value.some(link => link?.name === ${JSON.stringify(EVIDENCE_CURIE.name)} && link?.href === ${JSON.stringify(EVIDENCE_CURIE.href)} && link.templated === true)).to.equal(true);`
+        : '  expect((Array.isArray(value) ? value : [value]).some(link => typeof link?.href === "string" && /\\S/.test(link.href))).to.equal(true);',
+      '});',
+    );
+  }
+  for (const key of step.requiredTemplateKeys ?? []) {
+    tests.push(
+      `test(${JSON.stringify(`HAL-FORMS template ${key}`)}, function () {`,
+      `  const template = res.body?._templates?.[${JSON.stringify(key)}];`,
+      '  expect(template?.method).to.equal("POST");',
+      '  expect(template?.contentType).to.equal("application/json");',
+      '  expect(template?.target).to.be.a("string").and.match(/\\S/);',
       '});',
     );
   }
@@ -142,12 +167,51 @@ export function brunoRequestPath(
   return `${brunoFlowPath(flowIndex)}/${ordinal(stepIndex)}-${slug || 'request'}.bru`;
 }
 
+type LinkedNavigation = Exclude<StepNavigation, { kind: 'entry' }>;
+
+function addressKey(navigation: LinkedNavigation): string {
+  if (navigation.kind === 'follow-location') return 'location';
+  if (navigation.kind === 'follow-template')
+    return `template:${navigation.key}`;
+  return `link:${JSON.stringify([navigation.rel, navigation.name])}`;
+}
+
+function addressExpression(navigation: LinkedNavigation): string {
+  if (navigation.kind === 'follow-location') return 'res.getHeader("location")';
+  if (navigation.kind === 'follow-template')
+    return `res.body?._templates?.[${JSON.stringify(navigation.key)}]`;
+  return `res.body?._links?.[${JSON.stringify(navigation.rel)}]`;
+}
+
+function readAddress(navigation: LinkedNavigation, variable: string): string[] {
+  const load = `const value = bru.getVar(${JSON.stringify(variable)});`;
+  if (navigation.kind === 'follow-location')
+    return [load, 'const templated = false;', 'let href = value;'];
+  if (navigation.kind === 'follow-template')
+    return [
+      load,
+      'const templated = true;',
+      'let href = value?.method === "POST" && value?.contentType === "application/json" ? value.target : undefined;',
+    ];
+  const named =
+    navigation.name === undefined
+      ? ''
+      : ` && entry.name === ${JSON.stringify(navigation.name)}`;
+  return [
+    load,
+    `const link = (Array.isArray(value) ? value : [value]).find(entry => typeof entry?.href === "string"${named});`,
+    'const templated = link?.templated === true;',
+    'let href = link?.href;',
+  ];
+}
+
 /** Render a native Bruno collection; no Node runner or legacy format involved. */
 export function renderBruno(
   projection: SuiteProjection,
   options: { readonly asOf?: string; readonly timeoutMs?: number } = {},
 ): Record<string, string> {
   const host = 'http://localhost:8080';
+  const mediaType = HYPERMEDIA_MEDIA_TYPES[projection.hypermediaFormat];
   const override =
     options.asOf === undefined
       ? undefined
@@ -188,29 +252,20 @@ export function renderBruno(
         `address_${flowIndex + 1}_${index + 1}`,
       ]),
     );
-    const outgoing = new Map<string, Map<string, string>>();
-    for (const step of flow.steps) {
-      const links = [...step.requiredLinkRels];
-      if (step.requiresLocation || step.status === 202) links.push('location');
-      if (links.length)
-        outgoing.set(
-          step.ref,
-          new Map(
-            links.map((rel, index) => [
-              rel,
-              `${addressOf.get(step.ref)}_${index + 1}`,
-            ]),
-          ),
-        );
-    }
+    const outgoing = new Map<
+      string,
+      Map<string, { navigation: LinkedNavigation; variable: string }>
+    >();
     for (const { navigation } of flow.steps) {
       if (navigation.kind === 'entry') continue;
       const { fromStepRef } = navigation;
-      const key =
-        navigation.kind === 'follow-location' ? 'location' : navigation.rel;
-      const links = outgoing.get(fromStepRef) ?? new Map<string, string>();
+      const key = addressKey(navigation);
+      const links = outgoing.get(fromStepRef) ?? new Map();
       if (!links.has(key))
-        links.set(key, `${addressOf.get(fromStepRef)}_${links.size + 1}`);
+        links.set(key, {
+          navigation,
+          variable: `${addressOf.get(fromStepRef)}_${links.size + 1}`,
+        });
       outgoing.set(fromStepRef, links);
     }
     flow.steps.forEach((step, stepIndex) => {
@@ -254,8 +309,14 @@ export function renderBruno(
       const script: string[] = [];
       if (navigation.kind !== 'entry') {
         const rel =
-          navigation.kind === 'follow-location' ? 'location' : navigation.rel;
-        const variable = outgoing.get(navigation.fromStepRef)?.get(rel);
+          navigation.kind === 'follow-location'
+            ? 'Location'
+            : navigation.kind === 'follow-template'
+              ? navigation.key
+              : navigation.rel;
+        const variable = outgoing
+          .get(navigation.fromStepRef)
+          ?.get(addressKey(navigation))?.variable;
         const base = addressOf.get(navigation.fromStepRef);
         if (!variable || !base)
           unsupported(step.ref, 'missing upstream link producer');
@@ -266,10 +327,9 @@ export function renderBruno(
           ]),
         );
         script.push(
-          `const link = bru.getVar(${JSON.stringify(variable)});`,
-          `let href = typeof link === "string" ? link : link?.href;`,
-          `if (!href) throw new Error(${JSON.stringify(`Missing ${rel} link`)});`,
-          `if (link?.templated) {`,
+          ...readAddress(navigation, variable!),
+          `if (typeof href !== "string" || !href) throw new Error(${JSON.stringify(`Missing ${rel} target`)});`,
+          'if (templated) {',
           `  const parameters = ${JSON.stringify(parameters)};`,
           '  href = href.replace(/\\{([^{}]+)\\}/g, (_, name) => {',
           '    const value = bru.getVar(Object.hasOwn(parameters, name) ? parameters[name] : name);',
@@ -296,10 +356,8 @@ export function renderBruno(
       const linkCaptures = outgoing.get(step.ref);
       if (linkCaptures) {
         captures.push(`${addressOf.get(step.ref)}: req.getUrl()`);
-        for (const [rel, variable] of linkCaptures)
-          captures.push(
-            `${variable}: ${rel === 'location' ? 'res.getHeader("location")' : `res.body?._links?.[${JSON.stringify(rel)}]`}`,
-          );
+        for (const { navigation, variable } of linkCaptures.values())
+          captures.push(`${variable}: ${addressExpression(navigation)}`);
       }
       files[brunoRequestPath(flowIndex, stepIndex, step.ref)] = file(
         block('meta', [
@@ -313,7 +371,7 @@ export function renderBruno(
           'auth: none',
         ]),
         block('headers', [
-          'Accept: application/hal+json, application/json',
+          `Accept: ${mediaType}, application/json`,
           'Content-Type: application/json',
           `x-evidence-role: ${singleLine(step.actingRoleRef, 'acting role', step.ref)}`,
           `x-evidence-asof: {{${clock}}}`,
@@ -325,7 +383,7 @@ export function renderBruno(
             ]),
         ...(script.length ? [block('script:pre-request', script)] : []),
         ...(captures.length ? [block('vars:post-response', captures)] : []),
-        ...checks(step),
+        ...checks(step, mediaType),
         block('settings', [
           'followRedirects: false',
           `timeout: ${options.timeoutMs ?? 5000}`,

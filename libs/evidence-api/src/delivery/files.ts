@@ -40,7 +40,9 @@ export const deliveryFilesOf = (bundle: DeliveryBundle): DeliveryFile[] => {
       content: json({
         runtimeValidated: false,
         journeys: bundle.journeys,
+        hypermediaFormat: bundle.hypermediaFormat,
         hypermedia: bundle.hypermedia,
+        affordances: bundle.affordances,
       }),
     },
   ];

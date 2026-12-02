@@ -1,6 +1,10 @@
-import { assertOpenApiContract } from '@evidence-poc/evidence-api';
-import type { EvidenceApiSnapshot } from '@evidence-poc/evidence-api';
-import { hasErrors } from '@evidence-poc/evidence-api';
+import {
+  assertOpenApiContract,
+  hasErrors,
+  HYPERMEDIA_MEDIA_TYPES,
+  hypermediaFormatOf,
+  type EvidenceApiSnapshot,
+} from '@evidence-poc/evidence-api';
 import { OasdiffRunner, type OasdiffComparison } from './oasdiffRunner.js';
 
 export interface ContractComparison extends OasdiffComparison {
@@ -20,9 +24,25 @@ export const compareOpenApiContracts = async (
     throw new Error(
       'API_SERVICE_MISMATCH: 不能比较不同服务或混用聚合与分服务契约',
     );
-  await assertOpenApiContract(base);
-  await assertOpenApiContract(target);
-  return runner.compare(base, target);
+  const before = HYPERMEDIA_MEDIA_TYPES[hypermediaFormatOf(base)];
+  const after = HYPERMEDIA_MEDIA_TYPES[hypermediaFormatOf(target)];
+  await Promise.all([
+    assertOpenApiContract(base),
+    assertOpenApiContract(target),
+  ]);
+  const comparison = await runner.compare(base, target);
+  if (before === after) return comparison;
+  // The root declaration can change even when there are no public operations to diff yet.
+  const text = `Hypermedia format changed from ${before} to ${after}.`;
+  return {
+    ...comparison,
+    changes: [
+      { id: 'evidence-hypermedia-format-changed', text, level: 3 },
+      ...comparison.changes,
+    ],
+    hasBreakingChanges: true,
+    changelog: `**${text}**\n\n${comparison.changelog}`,
+  };
 };
 
 /** Compares the final contracts, including validated route overlays. */

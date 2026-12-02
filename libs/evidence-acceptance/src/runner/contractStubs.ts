@@ -3,7 +3,10 @@ import { readFile } from 'node:fs/promises';
 import type { AddressInfo } from 'node:net';
 import {
   assertOpenApiContract,
+  HYPERMEDIA_MEDIA_TYPES,
+  hypermediaFormatOf,
   type DeliveryContract,
+  type HypermediaFormat,
 } from '@evidence-poc/evidence-api';
 import { parseResponsePath } from '@evidence-poc/evidence-api/delivery';
 import {
@@ -16,12 +19,14 @@ import { field, webUrl } from './httpNavigation.js';
 
 type Method = SuiteStep['route']['method'];
 type Operation = NonNullable<DeliveryContract['paths'][string]['get']>;
+type HypermediaType = (typeof HYPERMEDIA_MEDIA_TYPES)[HypermediaFormat];
 interface StubOperation {
   route: string;
   method: Method;
   names: string[];
   pattern: RegExp;
   contract: Operation;
+  mediaType: HypermediaType;
   inspect?: ReturnType<typeof createDriftInspector>;
 }
 export type StubContracts = ReadonlyMap<string, readonly StubOperation[]>;
@@ -32,6 +37,7 @@ export async function loadStubContracts(
   workspaceRoot: string,
   serviceIds: readonly string[],
   modelId: string,
+  expectedFormat: HypermediaFormat,
 ): Promise<StubContracts> {
   return new Map(
     await Promise.all(
@@ -57,6 +63,12 @@ export async function loadStubContracts(
           throw new Error(
             `Stub contract ${file} belongs to another service or model`,
           );
+        const format = hypermediaFormatOf(document);
+        if (format !== expectedFormat)
+          throw new Error(
+            `Stub contract ${file} uses ${format}; the acceptance suite requires ${expectedFormat}. Run evidence export.`,
+          );
+        const mediaType = HYPERMEDIA_MEDIA_TYPES[format];
         const operations: StubOperation[] = [];
         for (const [route, methods] of Object.entries(document.paths)) {
           const parts = segments(route);
@@ -71,6 +83,7 @@ export async function loadStubContracts(
               route,
               method: verb === 'get' ? 'GET' : 'POST',
               contract,
+              mediaType,
               names: parts.filter((_, index) => index % 2 === 1),
               pattern: new RegExp(
                 `^${parts.map((part, index) => (index % 2 ? '([^/]+)' : part.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'))).join('')}$`,
@@ -136,52 +149,66 @@ interface StoredResource {
 function representation(
   response: unknown,
   resource: StoredResource,
-  resources: ReadonlyMap<string, StoredResource>,
+  mediaType: HypermediaType,
+  locations: ReadonlyMap<string, string>,
 ) {
-  const templates = field(
-    field(field(response, 'content'), 'application/hal+json'),
-    'x-evidence-link-templates',
-  );
+  const media = field(field(response, 'content'), mediaType);
+  const templates = field(media, 'x-evidence-link-templates');
+  const conditional = field(media, 'x-evidence-conditional-templates');
   const results = new Map(
-    resource.step.asyncPoll?.additionalResults?.map(({ rel, afterStepRef }) => [
-      rel,
-      afterStepRef,
+    resource.step.asyncPoll?.results.map(({ name, afterStepRef }) => [
+      name,
+      locations.get(afterStepRef),
     ]),
   );
-  if (
-    resource.step.asyncPoll?.expectedResultRel &&
-    resource.step.asyncPoll.afterStepRef
-  )
-    results.set(
-      resource.step.asyncPoll.expectedResultRel,
-      resource.step.asyncPoll.afterStepRef,
-    );
   const links: [string, unknown][] = [];
   if (templates && typeof templates === 'object') {
-    for (const [rel, template] of Object.entries(templates)) {
-      if (field(template, 'breachBranch')) continue;
-      if (rel.startsWith('result:')) {
-        const match = [...resources].find(
-          ([, candidate]) => candidate.step.ref === results.get(rel),
-        );
-        if (match) links.push([rel, { href: match[0], method: 'GET' }]);
-        continue;
-      }
-      const href = field(template, 'href');
-      if (typeof href !== 'string') continue;
-      const target = bind(href, resource.parameters);
-      const method = field(template, 'method');
-      links.push([
-        rel,
-        {
-          href: target,
-          ...(target.includes('{') && { templated: true }),
-          ...(typeof method === 'string' && { method }),
+    for (const [rel, value] of Object.entries(templates)) {
+      if (field(conditional, rel)) continue;
+      const linksForRel = (Array.isArray(value) ? value : [value]).flatMap(
+        (template: unknown) => {
+          const href = field(template, 'href');
+          if (typeof href !== 'string') return [];
+          const name = field(template, 'name');
+          const target =
+            rel === 'ev:result'
+              ? results.get(String(name))
+              : rel === 'curies' || rel.startsWith('ev:capability-')
+                ? href
+                : bind(href, resource.parameters);
+          if (target === undefined) return [];
+          return [
+            {
+              href: target,
+              ...(target.includes('{') && { templated: true }),
+              ...(typeof name === 'string' && { name }),
+            },
+          ];
         },
-      ]);
+      );
+      if (linksForRel.length)
+        links.push([rel, Array.isArray(value) ? linksForRel : linksForRel[0]]);
     }
   }
-  return { ...resource.value, _links: Object.fromEntries(links) };
+  const _links = Object.fromEntries(links);
+  const forms = field(media, 'x-evidence-action-templates');
+  const actions =
+    mediaType === HYPERMEDIA_MEDIA_TYPES['hal-forms'] &&
+    forms &&
+    typeof forms === 'object'
+      ? Object.entries(forms).flatMap(([key, template]) => {
+          const target = field(template, 'target');
+          if (field(conditional, key) || typeof target !== 'string') return [];
+          return [
+            [key, { ...template, target: bind(target, resource.parameters) }],
+          ];
+        })
+      : [];
+  return {
+    ...resource.value,
+    _links,
+    ...(actions.length && { _templates: Object.fromEntries(actions) }),
+  };
 }
 
 /** A flow owns its dependency fixtures. Both writes and subsequent reads go through HTTP. */
@@ -189,6 +216,7 @@ export async function startContractStubs(
   contracts: StubContracts,
   flow: SuiteFlow,
 ) {
+  const locations = new Map<string, string>();
   const byService = new Map<
     string,
     {
@@ -224,8 +252,8 @@ export async function startContractStubs(
             ({ method, route, pattern }) =>
               method === req.method &&
               route === step?.route.path &&
-          pattern.test(publicPath) &&
-          req.headers['x-evidence-role'] === step?.actingRoleRef,
+              pattern.test(publicPath) &&
+              req.headers['x-evidence-role'] === step?.actingRoleRef,
           );
           if (!contract || !step) {
             const resource =
@@ -241,9 +269,10 @@ export async function startContractStubs(
               representation(
                 detail.contract.responses?.['200'],
                 resource,
-                resources,
+                detail.mediaType,
+                locations,
               ),
-              'application/hal+json',
+              detail.mediaType,
             );
           }
           const response = contract.contract.responses?.[String(step.status)];
@@ -298,8 +327,8 @@ export async function startContractStubs(
           }
           return reply(
             step.status,
-            representation(response, resource, resources),
-            'application/hal+json',
+            representation(response, resource, contract.mediaType, locations),
+            contract.mediaType,
           );
         } catch (error) {
           return reply(500, {
@@ -314,6 +343,9 @@ export async function startContractStubs(
       server.listen(0, '127.0.0.1', resolve);
     });
   return {
+    recordLocation(ref: string, href: string) {
+      locations.set(ref, href);
+    },
     address(serviceId: string, pathname: string, search: string) {
       const address = server?.address() as AddressInfo | undefined;
       if (!address || !byService.has(serviceId))

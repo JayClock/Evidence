@@ -2,6 +2,7 @@ import { fileURLToPath } from 'node:url';
 import { createRequire } from 'node:module';
 import { expect, it } from 'vitest';
 import { createAcceptanceModel } from '@evidence-poc/evidence-api/testing';
+import { buildDelivery } from '@evidence-poc/evidence-api';
 import { readModelDirectory } from '@evidence-poc/evidence-model-io';
 import { projectAcceptanceTests } from '../delivery/scenarioProjector.js';
 import { renderBruno } from './brunoRenderer.js';
@@ -67,7 +68,7 @@ it('renders a deterministic native collection with ordered requests, tags and is
             enabled: true,
           }),
           expect.objectContaining({
-            value: 'res.body?._links?.["next:confirmation.payment"]',
+            value: 'res.body?._links?.["ev:confirm-payment"]',
           }),
         ]),
       },
@@ -98,6 +99,36 @@ it('renders a deterministic native collection with ordered requests, tags and is
       settings: { followRedirects: false, timeout: 5000 },
     });
   }
+});
+
+it('follows the advertised HAL-FORMS template in the generated Bruno command', () => {
+  const model = createAcceptanceModel();
+  const { routes, openapi } = buildDelivery(model, 'hal-forms');
+  const projection = projectAcceptanceTests(model, routes, undefined, openapi);
+  const files = renderBruno(projection);
+  const producer = files['flows/flow-001/002-requested.bru']!;
+  const consumer = files['flows/flow-001/003-confirmed.bru']!;
+  expect(bruToJsonV2(producer)).toMatchObject({
+    headers: expect.arrayContaining([
+      {
+        name: 'Accept',
+        value: 'application/prs.hal-forms+json, application/json',
+        enabled: true,
+      },
+    ]),
+    vars: {
+      res: expect.arrayContaining([
+        expect.objectContaining({
+          value: 'res.body?._templates?.["confirm-payment"]',
+        }),
+      ]),
+    },
+    tests: expect.stringContaining('HAL-FORMS template confirm-payment'),
+  });
+  expect(consumer).toContain('value.target');
+  expect(consumer).toContain('Missing confirm-payment target');
+  expect(consumer).not.toContain('ev:confirm-payment');
+  expect(bruToJsonV2(consumer)).toMatchObject({ http: { method: 'post' } });
 });
 
 it('renders deep equality, literal strings, 202 Location and exact decimal values without coercion', () => {

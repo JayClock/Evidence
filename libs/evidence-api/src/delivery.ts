@@ -14,7 +14,10 @@ export type {
   DeliveryFieldReason,
 } from './delivery/routes.js';
 
-export { buildDeliveryContract } from './delivery/modelDelivery.js';
+export {
+  buildDeliveryContract,
+  itemResponseSchemaOf,
+} from './delivery/modelDelivery.js';
 export { componentName } from './delivery/schemaName.js';
 export { compareText } from './order.js';
 export type { DeliveryRoute } from './delivery/routes.js';
@@ -27,4 +30,14 @@ export {
   type RouteStoryRef,
 } from './delivery/storyBinding.js';
 export { parseResponsePath } from './http/responsePath.js';
-export { weaveHypermedia, type HypermediaLink } from './http/hateoasWeaver.js';
+export { weaveHypermedia } from './http/hateoasWeaver.js';
+export {
+  EVIDENCE_CURIE,
+  hypermediaFormatOf,
+  HYPERMEDIA_MEDIA_TYPES,
+  type HypermediaFormat,
+  type HypermediaAffordance,
+  type HypermediaLink,
+  type HypermediaGraph,
+} from './http/hypermedia.js';
+export type { DeliveryContract } from './openapi/contractBuilder.js';

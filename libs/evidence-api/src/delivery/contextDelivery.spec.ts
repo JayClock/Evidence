@@ -10,6 +10,24 @@ const fixture = async () =>
   structuredClone((await fullLifecycleIndex()).document);
 
 describe('context delivery', () => {
+  it('publishes HAL-FORMS through the gateway and ready context contracts', async () => {
+    const { gateway, contexts } = await planContextDelivery(
+      await fixture(),
+      'hal-forms',
+    );
+    expect(gateway['x-evidence-hypermedia-format']).toBe('hal-forms');
+    for (const context of contexts) {
+      expect(context.status).toBe('ready');
+      expect(context.contract?.['x-evidence-hypermedia-format']).toBe(
+        'hal-forms',
+      );
+    }
+    expect(
+      gateway.paths['/product-procurements/{contractId}/payment']?.get
+        ?.responses?.['200']?.content,
+    ).toHaveProperty(['application/prs.hal-forms+json']);
+  });
+
   it('keeps global API addresses and removes only blocked contexts from the gateway', async () => {
     const model = await fixture();
     const complete = await planContextDelivery(model);

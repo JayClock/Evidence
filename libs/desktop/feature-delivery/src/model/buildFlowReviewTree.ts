@@ -268,7 +268,7 @@ function orderFulfillment(
     const refs =
       route.purpose === 'request' ? [route.entityRef] : requestRefs(route);
     for (const edge of nextEdges) {
-      if (!edge.rel.startsWith('next:')) continue;
+      if (edge.method !== 'POST' || edge.breachBranch) continue;
       const target = byId.get(edge.toRouteId);
       if (target?.route.purpose !== 'request' || !successors.has(target))
         continue;

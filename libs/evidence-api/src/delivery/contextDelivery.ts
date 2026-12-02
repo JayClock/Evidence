@@ -24,6 +24,7 @@ import {
 } from './modelDelivery.js';
 import type { DeliveryRoute } from './routes.js';
 import { contextModelOf } from './contextModel.js';
+import type { HypermediaFormat } from '../http/hypermedia.js';
 
 export interface ContextDelivery {
   contextId: string;
@@ -44,13 +45,14 @@ export class ContextDeliveryBlockedError extends Error {}
 /** Project once so addresses never depend on which contexts pass their gate. */
 export async function planContextDelivery(
   input: DomainModelDocument,
+  hypermediaFormat?: HypermediaFormat,
 ): Promise<ContextDeliveryPlan> {
   const {
     model,
     contexts: byContext,
     ownerOf: entityOwner,
   } = contextModelOf(input);
-  const snapshot = buildDelivery(model);
+  const snapshot = buildDelivery(model, hypermediaFormat);
   const modelDigest = [...byContext.values()].some((issues) => issues.length)
     ? `sha256:${digestBytes(canonicalJson(input))}`
     : snapshot.digests.model;
@@ -242,6 +244,7 @@ export async function planContextDelivery(
     model,
     selectedRoutes,
     selectedServices,
+    snapshot.hypermediaFormat,
   );
   const excluded = contextIds.filter(
     (contextRef) => (byContext.get(contextRef)?.length ?? 0) > 0,
