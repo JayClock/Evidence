@@ -19,7 +19,6 @@ import {
 import type { DomainModelDocument } from '@evidence-poc/evidence-schema';
 
 import type {
-  CreateProjectDocumentInput,
   CreateProjectInput,
   CreateProjectResult,
   EvidenceProjectSummary,
@@ -43,15 +42,6 @@ export interface ProjectStore {
   open(rootPath: string): Promise<OpenProjectResult>;
   /** Writes a starter model to a new workspace. */
   create(input: CreateProjectInput): Promise<CreateProjectResult>;
-  /**
-   * Initializes a workspace with an already-built document.
-   *
-   * The ingestion path compiles a document before it knows where it goes, so the
-   * store has to accept one; the caller keeps the manifest name and id.
-   */
-  createFromDocument(
-    input: CreateProjectDocumentInput,
-  ): Promise<CreateProjectResult>;
   write(
     rootPath: string,
     document: DomainModelDocument,
@@ -170,14 +160,6 @@ export const createProjectStore = ({
         });
 
         return await writeProject(input.targetPath, document);
-      } catch (error) {
-        return { success: false, error: toMessage(error) };
-      }
-    },
-
-    async createFromDocument(input) {
-      try {
-        return await writeProject(input.targetPath, input.document);
       } catch (error) {
         return { success: false, error: toMessage(error) };
       }

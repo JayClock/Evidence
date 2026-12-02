@@ -429,6 +429,11 @@ export function CanvasIntentBar({
                     disabled={composer.blocked || composer.busy}
                     onClick={() => void onDispatchIntent?.({ focus, prompt })}
                   >
+                    <Sparkles
+                      aria-hidden="true"
+                      className="size-3"
+                      data-icon="inline-start"
+                    />
                     {label}
                   </Button>
                 ))}

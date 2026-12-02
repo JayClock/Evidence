@@ -45,12 +45,13 @@ import { useWorkspaceCommands } from './editor/useWorkspaceCommands';
 
 export const EditorScreen = ({ rootPath }: { rootPath: string }) => (
   <ProjectLoader key={rootPath} rootPath={rootPath}>
-    {(project, initialDocument, persistenceId) => (
+    {({ project, document, persistenceId, initialPrompt }) => (
       <DevModeProvider>
         <EditorWorkspace
           project={project}
-          initialDocument={initialDocument}
+          initialDocument={document}
           persistenceId={persistenceId}
+          initialPrompt={initialPrompt}
         />
       </DevModeProvider>
     )}
@@ -61,12 +62,14 @@ interface EditorWorkspaceProps {
   project: EvidenceProjectSummary;
   initialDocument: DomainModelDocument;
   persistenceId?: string;
+  initialPrompt?: string;
 }
 
 const EditorWorkspace = ({
   project,
   initialDocument,
   persistenceId,
+  initialPrompt,
 }: EditorWorkspaceProps) => {
   const [model] = useState(() =>
     createModelSession({ document: initialDocument }),
@@ -91,7 +94,12 @@ const EditorWorkspace = ({
     surfaces.collapsedContextIds,
   );
   const { state, flush, reloadFromDisk } = session;
-  const modeling = useEditorModeling(state, initialDocument, surfaces);
+  const modeling = useEditorModeling(
+    state,
+    initialDocument,
+    surfaces,
+    initialPrompt,
+  );
   const { liveModel, modelActionsBlocked, patchReview } = modeling;
   const reviewPending = patchReview.review !== null;
   const { closeDelivery, isDeliveryOpen } = layout;
@@ -367,7 +375,11 @@ const EditorWorkspace = ({
                 disabled={modelActionsBlocked}
                 onClick={() => generateScenario(storyId)}
               >
-                <Sparkles aria-hidden="true" data-icon="inline-start" />
+                <Sparkles
+                  aria-hidden="true"
+                  className="size-3.5"
+                  data-icon="inline-start"
+                />
                 AI 生成验收场景
               </Button>
             )}

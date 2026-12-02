@@ -1,4 +1,11 @@
-import { useId, useState, type KeyboardEvent, type ReactNode } from 'react';
+import {
+  useId,
+  useState,
+  type Dispatch,
+  type KeyboardEvent,
+  type ReactNode,
+  type SetStateAction,
+} from 'react';
 import { ArrowUp } from 'lucide-react';
 import { Button, cn } from '@evidence-poc/desktop-ui-kit';
 
@@ -7,6 +14,7 @@ export interface CanvasComposerControls {
   blocked: boolean;
   error?: string | null;
   engineControl?: ReactNode;
+  draft?: { value: string; set: Dispatch<SetStateAction<string>> };
   onStop: () => void;
   onFocus?: () => void;
 }
@@ -16,6 +24,7 @@ export function CanvasPromptForm({
   blocked,
   error,
   engineControl,
+  draft: controlledDraft,
   onFocus,
   onSubmit,
   onStop,
@@ -26,7 +35,9 @@ export function CanvasPromptForm({
   multiline?: boolean;
   placeholder: string;
 }) {
-  const [draft, setDraft] = useState('');
+  const [localDraft, setLocalDraft] = useState('');
+  const draft = controlledDraft?.value ?? localDraft;
+  const setDraft = controlledDraft?.set ?? setLocalDraft;
   const id = useId();
   const hintId = `${id}-hint`;
   const hint =

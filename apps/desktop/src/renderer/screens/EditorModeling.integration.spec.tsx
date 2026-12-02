@@ -7,6 +7,7 @@ import {
   within,
 } from '@testing-library/react';
 import { assert, describe, expect, it, vi } from 'vitest';
+import { StrictMode } from 'react';
 import { projectStoryFacts } from '@evidence-poc/evidence-agent';
 import {
   createDesktopStoryFixture,
@@ -22,7 +23,10 @@ import {
   createPaymentStory,
   createProcurementModel,
 } from '@evidence-poc/evidence-model-core/testing';
-import type { JsonPatchOperation } from '@evidence-poc/evidence-schema';
+import {
+  createEmptyDomainModel,
+  type JsonPatchOperation,
+} from '@evidence-poc/evidence-schema';
 import { EditorScreen } from './EditorScreen';
 import {
   aiConfigStatus,
@@ -39,6 +43,114 @@ import { AiConfigurationProvider } from '../state/AiConfiguration';
 import { livePreviewOf } from '../../main/deliveryProjection';
 
 describe('Editor modeling and patch review', () => {
+  it('starts the imported source once on the empty canvas and stages the result for review', async () => {
+    const document = createEmptyDomainModel();
+    const source = '乙方收到服务开通申请后出具开通确认函。';
+    const api = installDesktopApi({
+      openResult: {
+        success: true,
+        project: projectSummary(),
+        document,
+        issues: [],
+        initialPrompt: source,
+      },
+    });
+    const patch = executeOperator(
+      document,
+      {
+        operator: 'batch_add_evidence_stubs',
+        input: {
+          evidences: [
+            {
+              id: 'evidence.activation',
+              name: 'Activation Receipt',
+              label: '开通确认函',
+              stage: 'fulfillment',
+            },
+          ],
+        },
+      },
+      { source: 'agent' },
+    );
+    const submit = api.agent.prompt;
+    api.agent.prompt = async (input) => {
+      const response = await submit(input);
+      api.agentMock.commitPatch({
+        operator: patch.operator,
+        rationale: patch.rationale,
+        patches: [{ op: 'test', path: '', value: document }, ...patch.patches],
+      });
+      return response;
+    };
+    render(
+      <StrictMode>
+        <AiConfigurationProvider>
+          <EditorScreen rootPath="/models/procurement" />
+        </AiConfigurationProvider>
+      </StrictMode>,
+    );
+    const dock = within(
+      await screen.findByRole('region', { name: '画布 AI 对话' }),
+    );
+    const review = await dock.findByRole('region', { name: 'AI 修改复核' });
+    expect(api.calls.open).toEqual(['/models/procurement']);
+    expect(api.calls.prompt).toEqual([
+      expect.objectContaining({
+        focus: { kind: 'canvas' },
+        text: expect.stringMatching(
+          new RegExp(`batch_add_evidence_stubs[\\s\\S]*${source}$`),
+        ),
+      }),
+    ]);
+    expect(api.calls.persistence).toHaveLength(0);
+    const revert = within(review).getByRole('button', { name: '撤销修改' });
+    await waitFor(() => expect(revert).toBeEnabled());
+    fireEvent.click(revert);
+    expect(api.calls.persistence).toHaveLength(0);
+    expect(api.calls.prompt).toHaveLength(1);
+  });
+
+  it.each([true, false])(
+    'keeps an unsent imported source in the composer when the agent is unavailable (configured: %s)',
+    async (configured) => {
+      const source = '合同要求提交交付请求并出具验收证明。';
+      const api = installDesktopApi({
+        openResult: {
+          success: true,
+          project: projectSummary(),
+          document: createEmptyDomainModel(),
+          issues: [],
+          initialPrompt: source,
+        },
+      });
+      api.aiConfig.getStatus = async () =>
+        aiConfigStatus({ isConfigured: configured });
+      api.agent.prompt = async (input) => {
+        api.calls.prompt.push(input);
+        return { success: false, error: '模型服务请求失败。' };
+      };
+      render(
+        <AiConfigurationProvider>
+          <EditorScreen rootPath="/models/procurement" />
+        </AiConfigurationProvider>,
+      );
+      expect(
+        await screen.findByRole('region', { name: '画布 AI 对话' }),
+      ).toBeVisible();
+      if (configured)
+        expect(
+          await within(
+            screen.getByRole('form', { name: '画布意图' }),
+          ).findByRole('alert'),
+        ).toHaveTextContent('模型服务请求失败。');
+      expect(screen.getByRole('textbox', { name: '业务场景' })).toHaveValue(
+        source,
+      );
+      expect(api.calls.prompt).toHaveLength(configured ? 1 : 0);
+      expect(api.calls.persistence).toHaveLength(0);
+    },
+  );
+
   it('projects a generated acceptance story in delivery after the canvas review', async () => {
     const document = createProcurementModel();
     const api = readyProject(document);

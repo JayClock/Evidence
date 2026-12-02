@@ -10,23 +10,17 @@ const EDITOR_SIZE = { width: 1440, height: 900 };
 
 let editorWindowOpenCount = 0;
 const editorWindows = new Map<string, BrowserWindow>();
+const initialPrompts = new WeakMap<WebContents, string>();
 
 const getPreloadPath = (): string => path.join(__dirname, 'preload.js');
 
 const getRendererPath = (): string =>
   path.join(__dirname, `../renderer/${MAIN_WINDOW_VITE_NAME}/index.html`);
 
-export const loadRendererRoute = (
-  window: BrowserWindow,
-  hash: string,
-): void => {
-  if (MAIN_WINDOW_VITE_DEV_SERVER_URL) {
-    void window.loadURL(`${MAIN_WINDOW_VITE_DEV_SERVER_URL}#${hash}`);
-    return;
-  }
-
-  void window.loadFile(getRendererPath(), { hash });
-};
+const loadRendererRoute = (window: BrowserWindow, hash: string) =>
+  MAIN_WINDOW_VITE_DEV_SERVER_URL
+    ? window.loadURL(`${MAIN_WINDOW_VITE_DEV_SERVER_URL}#${hash}`)
+    : window.loadFile(getRendererPath(), { hash });
 
 const baseWindowOptions = (): Electron.BrowserWindowConstructorOptions => ({
   frame: false,
@@ -56,7 +50,7 @@ export const createDashboardWindow = (): BrowserWindow => {
     ...baseWindowOptions(),
   });
 
-  loadRendererRoute(window, '/dashboard');
+  void loadRendererRoute(window, '/dashboard');
 
   return window;
 };
@@ -65,7 +59,10 @@ export const createDashboardWindow = (): BrowserWindow => {
  * Opens the model workspace for one project root, focusing the existing editor
  * window instead of stacking duplicates for the same tree.
  */
-export const openEditorWindow = (rootPath: string): BrowserWindow => {
+export const openEditorWindow = async (
+  rootPath: string,
+  initialPrompt?: string,
+): Promise<BrowserWindow> => {
   // A symlink and its target must never open independent writers.
   try {
     rootPath = realpathSync(rootPath);
@@ -75,6 +72,8 @@ export const openEditorWindow = (rootPath: string): BrowserWindow => {
   const existing = editorWindows.get(rootPath);
 
   if (existing !== undefined && !existing.isDestroyed()) {
+    if (initialPrompt !== undefined)
+      throw new Error('此工作区已在打开的工作台中，请关闭该窗口后重试。');
     existing.focus();
 
     return existing;
@@ -91,14 +90,30 @@ export const openEditorWindow = (rootPath: string): BrowserWindow => {
 
   editorWindowOpenCount += 1;
   editorWindows.set(rootPath, window);
+  if (initialPrompt !== undefined)
+    initialPrompts.set(window.webContents, initialPrompt);
   window.on('closed', () => {
     if (editorWindows.get(rootPath) === window) {
       editorWindows.delete(rootPath);
     }
   });
-  loadRendererRoute(window, `/editor?rootPath=${encodeURIComponent(rootPath)}`);
+  try {
+    await loadRendererRoute(
+      window,
+      `/editor?rootPath=${encodeURIComponent(rootPath)}`,
+    );
+  } catch (error) {
+    if (!window.isDestroyed()) window.destroy();
+    throw error;
+  }
 
   return window;
+};
+
+export const takeEditorInitialPrompt = (contents: WebContents) => {
+  const prompt = initialPrompts.get(contents);
+  initialPrompts.delete(contents);
+  return prompt;
 };
 
 /** Only the main-process window registry grants authority to write delivery files. */

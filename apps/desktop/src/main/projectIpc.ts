@@ -26,8 +26,9 @@ import { listProjectTemplates } from './starterModels';
 
 export interface ProjectIpcOptions {
   projectStore: ProjectStore;
-  openEditorWindow: (rootPath: string) => unknown;
+  openEditorWindow: (rootPath: string, initialPrompt?: string) => unknown;
   ownsProject?: (sender: WebContents, rootPath: string) => boolean;
+  takeInitialPrompt?: (sender: WebContents) => string | undefined;
   onPersisted?: (
     model: PersistedModel,
     isCurrent: () => boolean,
@@ -43,6 +44,7 @@ export const registerProjectIpc = ({
   projectStore,
   openEditorWindow,
   ownsProject = () => false,
+  takeInitialPrompt,
   onPersisted,
 }: ProjectIpcOptions) => {
   type Editor = {
@@ -232,7 +234,12 @@ export const registerProjectIpc = ({
             sourceDigest: result.sourceDigest,
             document: result.document,
           });
-          return { ...result, persistenceId };
+          const initialPrompt = takeInitialPrompt?.(sender);
+          return {
+            ...result,
+            persistenceId,
+            ...(initialPrompt === undefined ? {} : { initialPrompt }),
+          };
         } finally {
           if (editors.get(senderId) === previous) previous?.lane.resume();
           opening.delete(senderId);
@@ -300,8 +307,15 @@ export const registerProjectIpc = ({
 
   ipcMain.handle(
     EVIDENCE_IPC_CHANNELS.openEditorWindow,
-    async (_event, rootPath: string) => {
-      openEditorWindow(rootPath);
+    async (_event, rootPath: string, initialPrompt?: string) => {
+      if (typeof rootPath !== 'string' || !rootPath.trim())
+        throw new Error('缺少项目路径。');
+      if (
+        initialPrompt !== undefined &&
+        (typeof initialPrompt !== 'string' || !initialPrompt.trim())
+      )
+        throw new Error('业务原文为空或格式无效。');
+      await openEditorWindow(rootPath, initialPrompt);
     },
   );
 

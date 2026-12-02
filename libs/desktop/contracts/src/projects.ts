@@ -29,6 +29,8 @@ export type OpenProjectResult =
       issues: readonly ProjectSourceIssue[];
       sourceDigest?: string;
       persistenceId?: string;
+      /** Transient source passed only to the newly opened editor window. */
+      initialPrompt?: string;
     }
   | { success: false; error: string };
 
@@ -120,12 +122,6 @@ export interface CreateProjectInput {
   name: string;
   modelId?: string;
   templateId?: ProjectTemplateId;
-}
-
-export interface CreateProjectDocumentInput {
-  targetPath: string;
-  /** The compiled model; its manifest supplies the name and id. */
-  document: DomainModelDocument;
 }
 
 export type CreateProjectResult =

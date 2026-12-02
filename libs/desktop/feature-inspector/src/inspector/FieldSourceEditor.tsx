@@ -53,7 +53,11 @@ export function FieldSourceEditor({
           })
         }
       >
-        <Sparkles aria-hidden="true" data-icon="inline-start" />
+        <Sparkles
+          aria-hidden="true"
+          className="size-3"
+          data-icon="inline-start"
+        />
         {rule ? 'AI 编辑派生公式' : 'AI 设为派生'}
       </Button>
     </div>

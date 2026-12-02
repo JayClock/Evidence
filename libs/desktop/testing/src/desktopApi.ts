@@ -19,12 +19,6 @@ import type {
   SensorReport,
   SensorReportPayload,
 } from '@evidence-poc/desktop-contracts/agentIpc';
-import type {
-  CompileDraftInput,
-  CompileDraftOutcome,
-  IngestDraftInput,
-  IngestDraftResult,
-} from '@evidence-poc/desktop-contracts/ingestion';
 import type { ArtifactStatus } from '@evidence-poc/desktop-contracts/delivery';
 import type { EvidenceDesktopApi } from '@evidence-poc/desktop-contracts/ipc';
 import type {
@@ -169,6 +163,7 @@ export interface DesktopApiMock extends EvidenceDesktopApi {
     persistence: LivePersistenceInput[];
     flushPersistence: string[];
     openEditorWindow: string[];
+    importedSource: string[];
     showOpenDialog: number;
     showCreateDialog: number;
     create: CreateProjectInput[];
@@ -178,8 +173,6 @@ export interface DesktopApiMock extends EvidenceDesktopApi {
     triggerSensors: string[];
     modelChanged: string[];
     deliveryLivePreview: string[];
-    ingestDraft: IngestDraftInput[];
-    compileDraft: CompileDraftInput[];
   };
   emitArtifactStatus: (event: ArtifactStatus) => void;
   emitPersistenceStatus: (event: PersistenceStatus) => void;
@@ -212,16 +205,6 @@ export const installDesktopApi = ({
     success: false,
     error: '测试没有配置交付预览。',
   } as const,
-  ingestResult = {
-    success: false,
-    error: '测试没有配置导入结果。',
-    issues: [],
-  } as IngestDraftResult,
-  compileResult = {
-    success: false,
-    error: '测试没有配置编译结果。',
-    issues: [],
-  } as CompileDraftOutcome,
 }: {
   projects?: readonly EvidenceProjectSummary[];
   openResult?: OpenProjectResult;
@@ -235,14 +218,13 @@ export const installDesktopApi = ({
   deliveryPreviewResult?:
     | { success: true; preview: DeliveryPreview }
     | { success: false; error: string };
-  ingestResult?: IngestDraftResult;
-  compileResult?: CompileDraftOutcome;
 } = {}): DesktopApiMock => {
   const calls: DesktopApiMock['calls'] = {
     open: [],
     persistence: [],
     flushPersistence: [],
     openEditorWindow: [],
+    importedSource: [],
     showOpenDialog: 0,
     showCreateDialog: 0,
     create: [],
@@ -252,8 +234,6 @@ export const installDesktopApi = ({
     triggerSensors: [],
     modelChanged: [],
     deliveryLivePreview: [],
-    ingestDraft: [],
-    compileDraft: [],
   };
 
   const rootPath =
@@ -459,8 +439,10 @@ export const installDesktopApi = ({
         };
       },
       listRecent: async () => ({ success: true, projects }),
-      openEditorWindow: async (rootPath) => {
+      openEditorWindow: async (rootPath, initialPrompt) => {
         calls.openEditorWindow.push(rootPath);
+        if (initialPrompt !== undefined)
+          calls.importedSource.push(initialPrompt);
       },
       deliveryLivePreview: async (input) => {
         calls.deliveryLivePreview.push(input.rootPath);
@@ -588,18 +570,6 @@ export const installDesktopApi = ({
       enrichStep: async () => null,
       cancelStep: async () => undefined,
       onInvalidated: () => () => undefined,
-    },
-    ingestion: {
-      draft: async (input) => {
-        calls.ingestDraft.push(input);
-
-        return ingestResult;
-      },
-      compile: async (input) => {
-        calls.compileDraft.push(input);
-
-        return compileResult;
-      },
     },
     system: { platform: 'darwin' },
   };

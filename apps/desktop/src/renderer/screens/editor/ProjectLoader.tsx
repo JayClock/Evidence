@@ -1,16 +1,10 @@
-import { useEffect, useState } from 'react';
-import type { DomainModelDocument } from '@evidence-poc/evidence-schema';
-import type { EvidenceProjectSummary } from '@evidence-poc/desktop-contracts/projects';
+import { useEffect, useRef, useState } from 'react';
+import type { OpenProjectResult } from '@evidence-poc/desktop-contracts/projects';
 import type { ReactNode } from 'react';
 
 type LoadState =
   | { name: 'loading' }
-  | {
-      name: 'ready';
-      project: EvidenceProjectSummary;
-      document: DomainModelDocument;
-      persistenceId?: string;
-    }
+  | { name: 'ready'; result: Extract<OpenProjectResult, { success: true }> }
   | { name: 'error'; message: string };
 
 export const ProjectLoader = ({
@@ -19,12 +13,14 @@ export const ProjectLoader = ({
 }: {
   rootPath: string;
   children: (
-    project: EvidenceProjectSummary,
-    document: DomainModelDocument,
-    persistenceId?: string,
+    project: Extract<OpenProjectResult, { success: true }>,
   ) => ReactNode;
 }) => {
   const [state, setState] = useState<LoadState>({ name: 'loading' });
+  const opening = useRef<{
+    rootPath: string;
+    result: Promise<OpenProjectResult>;
+  }>(undefined);
 
   useEffect(() => {
     if (rootPath === '') {
@@ -38,22 +34,29 @@ export const ProjectLoader = ({
     let active = true;
 
     setState({ name: 'loading' });
-    void window.evidenceAPI.projects.open(rootPath).then((result) => {
-      if (!active) {
-        return;
-      }
-
-      setState(
-        result.success
-          ? {
-              name: 'ready',
-              project: result.project,
-              document: result.document,
-              persistenceId: result.persistenceId,
-            }
-          : { name: 'error', message: result.error },
-      );
-    });
+    // The launch text is delivered once. Effect replays must share the same open.
+    if (opening.current?.rootPath !== rootPath)
+      opening.current = {
+        rootPath,
+        result: window.evidenceAPI.projects.open(rootPath),
+      };
+    void opening.current.result
+      .then((result) => {
+        if (active)
+          setState(
+            result.success
+              ? { name: 'ready', result }
+              : { name: 'error', message: result.error },
+          );
+      })
+      .catch((error: unknown) => {
+        if (active)
+          setState({
+            name: 'error',
+            message:
+              error instanceof Error ? error.message : '无法读取工作区。',
+          });
+      });
 
     return () => {
       active = false;
@@ -78,5 +81,5 @@ export const ProjectLoader = ({
     );
   }
 
-  return children(state.project, state.document, state.persistenceId);
+  return children(state.result);
 };

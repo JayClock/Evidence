@@ -1,38 +1,18 @@
+import { useId, useRef, useState } from 'react';
+import { Sparkles } from 'lucide-react';
 import type { EvidenceDesktopApi } from '@evidence-poc/desktop-contracts';
-import { useEffect, useRef, useState } from 'react';
-
-import type {
-  ClauseAnnotation,
-  IngestionDraft,
-} from '@evidence-poc/evidence-schema';
-
-import type {
-  IngestDraftInput,
-  IngestionInputKind,
-  IngestionReader,
-} from '@evidence-poc/desktop-contracts/ingestion';
 import type { EvidenceProjectSummary } from '@evidence-poc/desktop-contracts/projects';
-
 import {
   Button,
   DialogClose,
   Input,
   Label,
-  ToggleGroup,
-  ToggleGroupItem,
+  Textarea,
   WorkbenchDialog,
 } from '@evidence-poc/desktop-ui-kit';
-import { DraftReviewPanel } from './DraftReviewPanel';
 import { IngestionFilePicker } from './IngestionFilePicker';
 import { readIngestionFile } from './readIngestionFile';
 
-/**
- * Two business texts the method's own lectures work through.
- *
- * They are offered as presets because the first question a new reader has is
- * "what does a business text look like written down", and a paragraph about a
- * purchase clause answers it better than a format description.
- */
 const PRESETS: readonly { id: string; label: string; content: string }[] = [
   {
     id: 'contract',
@@ -54,77 +34,42 @@ const PRESETS: readonly { id: string; label: string; content: string }[] = [
   },
 ];
 
-interface DraftState {
-  draft: IngestionDraft;
-  reader: IngestionReader;
-  issues: readonly string[];
-  annotations?: readonly ClauseAnnotation[];
-}
-
 export interface IngestDraftModalProps {
-  ingestion: EvidenceDesktopApi['ingestion'];
-  chooseLocation: EvidenceDesktopApi['projects']['showCreateDialog'];
+  projects: Pick<
+    EvidenceDesktopApi['projects'],
+    'showCreateDialog' | 'create' | 'openEditorWindow'
+  >;
   aiConfigured?: boolean;
   onConfigureAi?: () => void;
   onClose: () => void;
-  onCompiled: (project: EvidenceProjectSummary) => void;
+  onCreated: (project: EvidenceProjectSummary) => void;
 }
 
-const INPUT_KINDS: readonly {
-  kind: IngestionInputKind;
-  label: string;
-  hint: string;
-}[] = [
-  {
-    kind: 'contract',
-    label: '合同或协议原文',
-    hint: '先按业务 / 领域 / 法务分句，再落模型',
-  },
-  {
-    kind: 'text',
-    label: '业务自然语言',
-    hint: '需求文档、访谈记录、流程说明',
-  },
-  {
-    kind: 'blueprint',
-    label: '服务蓝图表格',
-    hint: '阶段 / 活动 / 凭证 / 当事人 的 Markdown 或 CSV',
-  },
-];
-
-/**
- * Starts a model from what the business already wrote down.
- *
- * The lecture's entry point is a business walkthrough, not a diagram editor, so
- * this asks for text first and for a canvas never. Reading happens in the main
- * process; what comes back is a draft for review, not a saved model, because an
- * extraction is a reading and a reading can be wrong.
- */
 export const IngestDraftModal = ({
-  ingestion,
-  chooseLocation,
+  projects,
   aiConfigured,
   onConfigureAi,
   onClose,
-  onCompiled,
+  onCreated,
 }: IngestDraftModalProps) => {
-  const [kind, setKind] = useState<IngestionInputKind>('contract');
+  const id = useId();
   const [content, setContent] = useState('');
   const [modelName, setModelName] = useState('文本导入的履约模型');
-  const [draft, setDraft] = useState<DraftState | null>(null);
+  const [createdProject, setCreatedProject] =
+    useState<EvidenceProjectSummary>();
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [readingFile, setReadingFile] = useState(false);
   const [fileName, setFileName] = useState<string | null>(null);
   const inputBusy = busy || readingFile;
   const sourceField = useRef<HTMLTextAreaElement>(null);
-  const returningToSource = useRef(false);
-  useEffect(() => {
-    if (!draft && returningToSource.current) {
-      returningToSource.current = false;
-      sourceField.current?.focus();
-    }
-  }, [draft]);
+
+  const updateSource = (text: string, fileName: string | null = null) => {
+    sourceField.current?.setCustomValidity('');
+    setContent(text);
+    setFileName(fileName);
+    setError(null);
+  };
 
   const loadFiles = async (files: readonly File[]) => {
     if (inputBusy) return;
@@ -132,52 +77,45 @@ export const IngestDraftModal = ({
     setError(null);
     try {
       const file = await readIngestionFile(files);
-      setContent(file.content);
-      setFileName(file.name);
-      if (file.kind) setKind(file.kind);
-    } catch (caught) {
-      setError(caught instanceof Error ? caught.message : '无法读取文件。');
+      updateSource(file.content, file.name);
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : '无法读取文件。');
     } finally {
       setReadingFile(false);
     }
   };
 
-  const read = async () => {
+  const openCanvas = async () => {
     if (inputBusy) return;
-    const text = content.trim();
-
-    if (text.length === 0) {
-      setError('请先粘贴一段业务文本或蓝图表格。');
-      return;
-    }
-
     setBusy(true);
     setError(null);
-
     try {
-      const input: IngestDraftInput = {
-        kind,
-        content: text,
-        modelName,
-        ...(kind === 'blueprint' ? { format: 'auto' as const } : {}),
-      };
-      const result = await ingestion.draft(input);
-
-      if (!result.success) {
-        setError(result.error);
-        return;
+      let project = createdProject;
+      if (!project) {
+        const location = await projects.showCreateDialog();
+        if (!location.success) {
+          if (!location.canceled) setError(location.error);
+          return;
+        }
+        const result = await projects.create({
+          targetPath: location.targetPath,
+          name: modelName.trim(),
+          templateId: 'blank',
+        });
+        if (!result.success) {
+          setError(result.error);
+          return;
+        }
+        project = result.project;
+        setCreatedProject(project);
+        onCreated(project);
       }
-
-      setDraft({
-        draft: result.draft,
-        reader: result.reader,
-        issues: result.issues,
-        ...(result.annotations === undefined
-          ? {}
-          : { annotations: result.annotations }),
-      });
-    } catch (caught) {
-      setError(caught instanceof Error ? caught.message : '无法读取业务文本。');
+      await projects.openEditorWindow(project.rootPath, content);
+      onClose();
+    } catch (cause) {
+      setError(
+        cause instanceof Error ? cause.message : '无法在画布中打开项目。',
+      );
     } finally {
       setBusy(false);
     }
@@ -186,190 +124,143 @@ export const IngestDraftModal = ({
   return (
     <WorkbenchDialog
       size="lg"
-      title={draft ? '校对导入的草稿' : '智能文档摄取 (Smart Ingestion)'}
-      description={
-        draft
-          ? '核对提取结果，再选择位置生成新的履约模型。'
-          : '将业务说明、合同原文或接口契约转换为可校对的履约模型草稿。'
-      }
+      title="从业务文档导入并 AI 起草"
+      description="创建空白项目后，AI 根据业务原文在画布起草。你可以在画布上审阅修改。"
       busy={inputBusy}
       onClose={onClose}
     >
-      {draft ? (
-        <DraftReviewPanel
-          {...draft}
-          chooseLocation={chooseLocation}
-          compile={ingestion.compile}
-          busy={busy}
-          onBusyChange={setBusy}
-          onBack={() => {
-            returningToSource.current = true;
-            setDraft(null);
-          }}
-          onCompiled={onCompiled}
-        />
-      ) : (
-        <form
-          className="flex min-h-0 flex-col gap-4"
-          onSubmit={(event) => {
-            event.preventDefault();
-            void read();
-          }}
+      <form
+        className="flex min-h-0 flex-col gap-4"
+        onSubmit={(event) => {
+          event.preventDefault();
+          if (!content.trim()) {
+            sourceField.current?.setCustomValidity(
+              '请粘贴或选择一段业务原文。',
+            );
+            sourceField.current?.reportValidity();
+            return;
+          }
+          void openCanvas();
+        }}
+      >
+        <fieldset
+          className="flex min-h-0 min-w-0 flex-col gap-3 overflow-y-auto overscroll-contain p-1"
+          disabled={inputBusy}
         >
-          <div className="min-h-0 overflow-y-auto overscroll-contain p-1">
-            <fieldset className="min-w-0" disabled={inputBusy}>
-              <legend className="sr-only">业务资料</legend>
-              <IngestionFilePicker
-                disabled={inputBusy}
-                onFiles={(files) => void loadFiles(files)}
-              />
-              {fileName ? (
-                <p
-                  role="status"
-                  className="mb-2 text-xs break-words text-secondary-foreground"
-                >
-                  已载入原文：{fileName}
-                </p>
-              ) : null}
-              <p className="mb-3 text-[11px] text-muted-foreground">
-                文件仅载入下方供核对。OpenAPI 与 SQL 按业务文本解读，不执行
-                SQL，也不做格式校验。选择业务自然语言并读取时，原文可能发送给已配置的模型服务。
-              </p>
-              {aiConfigured === false ? (
-                <aside className="mb-3 rounded border border-border p-3 text-xs">
-                  AI 文本摄入需要配置内置模型 API
-                  Key。合同、蓝图和规则可离线解读。
-                  <Button
-                    type="button"
-                    size="xs"
-                    variant="ghost"
-                    className="text-primary underline"
-                    onClick={onConfigureAi}
-                  >
-                    配置内置模型
-                  </Button>
-                  。
-                </aside>
-              ) : null}
-              <ToggleGroup
-                type="single"
-                aria-label="业务原文类型"
-                disabled={inputBusy}
-                value={kind}
-                onValueChange={(value) => {
-                  if (!value) return;
-                  setKind(value as IngestionInputKind);
-                  setError(null);
-                }}
-                className="grid w-full gap-2 bg-transparent p-0 min-[480px]:grid-cols-3"
-              >
-                {INPUT_KINDS.map((option) => (
-                  <ToggleGroupItem
-                    value={option.kind}
-                    className="block h-auto rounded-lg border border-border bg-surface px-3 py-2 text-left hover:border-primary data-[state=on]:border-primary data-[state=on]:bg-accent"
-                    key={option.kind}
-                  >
-                    <span className="block text-[12px] font-medium text-foreground">
-                      {option.label}
-                    </span>
-                    <span className="mt-0.5 block text-[11px] text-muted-foreground">
-                      {option.hint}
-                    </span>
-                  </ToggleGroupItem>
-                ))}
-              </ToggleGroup>
-
-              <Label className="mt-4 block" htmlFor="ingest-content">
-                业务原文
-              </Label>
-              <textarea
-                className="mt-1.5 min-h-36 w-full resize-y rounded-md border border-border px-3 py-2 font-mono text-[11px] leading-5 text-foreground outline-none focus:border-primary"
-                id="ingest-content"
-                ref={sourceField}
-                name="content"
-                onChange={(event) => {
-                  setContent(event.target.value);
-                  setError(null);
-                }}
-                placeholder="把合同条款、需求段落或服务蓝图表格粘贴在这里…"
-                value={content}
-              />
-
-              <div className="mt-2 flex flex-wrap items-center gap-2">
-                <span className="text-[10px] text-muted-foreground">
-                  示例：
-                </span>
-                {PRESETS.map((preset) => (
-                  <Button
-                    size="xs"
-                    variant="outline"
-                    key={preset.id}
-                    onClick={() => {
-                      setKind(
-                        preset.id === 'blueprint' ? 'blueprint' : 'contract',
-                      );
-                      setContent(preset.content);
-                      setFileName(null);
-                      setError(null);
-                    }}
-                    type="button"
-                  >
-                    {preset.label}
-                  </Button>
-                ))}
-              </div>
-
-              <Label className="mt-4 block" htmlFor="ingest-name">
-                模型名称
-              </Label>
-              <Input
-                className="mt-1.5 w-full"
-                id="ingest-name"
-                name="modelName"
-                onChange={(event) => {
-                  setModelName(event.target.value);
-                }}
-                value={modelName}
-              />
-            </fieldset>
+          <legend className="sr-only">业务资料</legend>
+          <div className="flex flex-col gap-1.5">
+            <Label htmlFor={`${id}-name`}>模型名称</Label>
+            <Input
+              id={`${id}-name`}
+              name="modelName"
+              data-dialog-autofocus=""
+              required
+              pattern={'.*\\S.*'}
+              title="请填写模型名称"
+              readOnly={createdProject !== undefined}
+              value={modelName}
+              onChange={(event) => {
+                setModelName(event.currentTarget.value);
+                setError(null);
+              }}
+            />
           </div>
-          {error ? (
+          <IngestionFilePicker
+            disabled={inputBusy}
+            onFiles={(files) => void loadFiles(files)}
+          />
+          {fileName && (
             <p
-              role="alert"
-              className="text-xs whitespace-pre-wrap break-words text-destructive"
+              role="status"
+              className="text-xs wrap-anywhere text-secondary-foreground"
             >
-              {error}
+              已载入原文：{fileName}
             </p>
-          ) : null}
-          {inputBusy ? (
-            <p role="status" className="text-xs text-muted-foreground">
-              {readingFile ? '正在载入本地文件…' : '正在解读业务原文…'}
-            </p>
-          ) : null}
-          <div className="flex shrink-0 flex-wrap justify-end gap-2">
-            <DialogClose asChild>
-              <Button
-                className="rounded-md px-3.5 text-xs"
-                size="md"
-                type="button"
-                disabled={inputBusy}
-              >
-                放弃
-              </Button>
-            </DialogClose>
-            <Button
-              className="rounded-md px-4 text-xs font-medium"
-              size="md"
-              type="submit"
-              variant="default"
-              disabled={inputBusy}
-              loading={busy}
-            >
-              读成草稿
-            </Button>
+          )}
+          <div className="flex flex-col gap-1.5">
+            <Label htmlFor={`${id}-content`}>业务原文</Label>
+            <Textarea
+              className="min-h-28 resize-y"
+              id={`${id}-content`}
+              name="content"
+              required
+              ref={sourceField}
+              placeholder="粘贴合同条款、需求段落、服务蓝图表格或接口说明…"
+              value={content}
+              onChange={(event) =>
+                updateSource(event.currentTarget.value, fileName)
+              }
+            />
           </div>
-        </form>
-      )}
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="text-xs text-muted-foreground">示例</span>
+            {PRESETS.map((preset) => (
+              <Button
+                type="button"
+                size="xs"
+                variant="outline"
+                key={preset.id}
+                onClick={() => updateSource(preset.content)}
+              >
+                {preset.label}
+              </Button>
+            ))}
+          </div>
+          {aiConfigured === false ? (
+            <div className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
+              <p>原文会带到画布，配置 AI 后即可起草。</p>
+              {onConfigureAi && (
+                <Button
+                  type="button"
+                  size="xs"
+                  variant="outline"
+                  onClick={onConfigureAi}
+                >
+                  配置模型
+                </Button>
+              )}
+            </div>
+          ) : (
+            <p className="text-xs text-muted-foreground">
+              起草时，原文会发送给当前配置的 AI。
+            </p>
+          )}
+        </fieldset>
+        {error && (
+          <p
+            role="alert"
+            className="text-xs whitespace-pre-wrap wrap-anywhere text-destructive"
+          >
+            {createdProject ? `空白项目已创建。${error}` : error}
+          </p>
+        )}
+        {readingFile && (
+          <p role="status" className="text-xs text-muted-foreground">
+            正在载入本地文件…
+          </p>
+        )}
+        <div className="flex shrink-0 flex-wrap justify-end gap-2">
+          <DialogClose asChild>
+            <Button size="md" type="button" disabled={inputBusy}>
+              取消
+            </Button>
+          </DialogClose>
+          <Button
+            size="md"
+            type="submit"
+            variant="default"
+            disabled={inputBusy}
+            loading={busy}
+          >
+            <Sparkles
+              aria-hidden="true"
+              className="size-4"
+              data-icon="inline-start"
+            />
+            {createdProject ? '重试在画布中 AI 起草' : '创建并在画布中 AI 起草'}
+          </Button>
+        </div>
+      </form>
     </WorkbenchDialog>
   );
 };

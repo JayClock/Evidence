@@ -16,7 +16,6 @@ export const IngestionFilePicker = ({
 
   return (
     <div
-      className="mb-3"
       onDragEnter={(event) => {
         if (!disabled && event.dataTransfer.types.includes('Files'))
           setDragging(true);
@@ -60,12 +59,11 @@ export const IngestionFilePicker = ({
       <Button
         type="button"
         variant="outline"
-        data-dialog-autofocus=""
         disabled={disabled}
         aria-labelledby={`${id}-label`}
         aria-describedby={`${id}-help`}
         data-drag-active={dragging && !disabled ? 'true' : undefined}
-        className="h-auto min-h-[110px] w-full flex-col gap-1.5 rounded-md border-[1.5px] border-dashed border-border-strong bg-background p-3 text-center text-xs font-medium whitespace-normal hover:bg-muted data-[drag-active=true]:border-primary data-[drag-active=true]:bg-accent"
+        className="h-auto min-h-14 w-full flex-wrap justify-between gap-x-3 gap-y-1 border-dashed px-3 py-2 text-left whitespace-normal data-[drag-active=true]:border-primary data-[drag-active=true]:bg-accent"
         onClick={() => picker.current?.click()}
       >
         <span id={`${id}-label`} className="inline-flex items-center gap-1.5">

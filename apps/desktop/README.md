@@ -61,9 +61,8 @@ nx make desktop         # installers in apps/desktop/out/make
   supports follow-up questions, challenges to the current rule and confirmed
   compensation or terminal handoff proposals. It keeps the story step as the
   fork anchor. Requests with no applicable trigger can start directly from a
-  story. Use **手工填写处置约定** to enter an agreed outcome directly, including
-  when AI is unconfigured. Keep or revert the proposed changes in the review
-  bar at the bottom of the canvas. After keeping a new branch, play it from the
+  story. Use **配置大模型** to set up the agent if needed. Keep or revert the
+  proposed changes in the canvas conversation. After keeping a new branch, play it from the
   current story or inspect its evidence. Use **Cmd/Ctrl+Enter** to keep the turn
   or **Cmd/Ctrl+Backspace** to revert it.
   **Esc** closes the active AI surface or clears flow highlighting. Opening **总台账**
@@ -95,8 +94,9 @@ palette. The engine and thinking level appear beside the canvas input.
   executable and arguments, use **保存并应用** in the dialog footer.
   A successful handshake checks the protocol. Provider authentication is checked
   when the agent starts its session or first uses its model.
-- AI story narration and AI text ingestion use the built-in model configuration.
-  The app also supports offline story facts, contract and blueprint extraction.
+- AI story narration uses the built-in model configuration. Story facts and
+  rule evaluation are available locally. Canvas drafting and document import
+  use the currently selected modeling agent.
 
 Interviews and MCP tools run in stdio subprocesses. The host requests approval
 for changes and cancels the running turn when the engine changes. Supported
@@ -150,7 +150,7 @@ Renderer behavior is shared through Nx libraries:
 | layout, viewport, rulers                 | `@evidence-poc/evidence-canvas-interaction`                                  |
 | canvas and inspector UI                  | `@evidence-poc/desktop-feature-canvas`, `desktop-feature-inspector`          |
 | story, delivery, modeling agent UI/hooks | `desktop-feature-story`, `desktop-feature-delivery`, `desktop-feature-agent` |
-| draft ingestion, domain ledger, model diagnostics | `desktop-feature-ingestion`, `desktop-feature-ledger`, `desktop-feature-diagnostics` |
+| document import, domain ledger, model diagnostics | `desktop-feature-ingestion`, `desktop-feature-ledger`, `desktop-feature-diagnostics` |
 | chat thread and message parts | `desktop-ui-chat` |
 | desktop MCP bridge and services | `desktop-services` |
 | browser sensor/event DTOs and labels     | `@evidence-poc/evidence-agent/browser`                                       |
@@ -238,6 +238,9 @@ a library's `/browser` entry whenever a Node-only adapter exists.
 
 Type a business example on an empty canvas to sketch evidence cards in
 lifecycle order. Command search is available from the header or **Cmd/Ctrl+K**.
+From the dashboard, **导入原文并 AI 起草** takes a text file or pasted source,
+creates a blank workspace and opens the same canvas review. If AI needs setup,
+the source stays in the canvas composer ready to send.
 
 Select a card, a set of cards, or a relationship to see the available actions.
 Choose a suggested question, click **问 AI…**, or press **/** to open the

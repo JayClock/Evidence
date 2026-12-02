@@ -1,126 +1,41 @@
-import { chooseOption } from '@evidence-poc/desktop-testing/select';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
-
+import { installDesktopApi } from '@evidence-poc/desktop-testing/desktopApi';
 import { IngestDraftModal } from './IngestDraftModal';
-import {
-  installDesktopApi,
-  projectSummary,
-} from '@evidence-poc/desktop-testing/desktopApi';
-import type { IngestionDraft } from '@evidence-poc/evidence-schema';
 
-const draft = (): IngestionDraft => ({
-  modelName: '云服务采购',
-  source: 'contract',
-  contexts: [
-    {
-      id: 'context.contract',
-      name: 'Procurement',
-      label: '采购协议上下文',
-      kind: 'contract',
-      rootRefs: ['contract.cloud'],
-    },
-  ],
-  participants: [
-    {
-      id: 'party.buyer',
-      name: 'Purchaser',
-      label: '甲方采购方',
-      kind: 'party',
-    },
-  ],
-  roles: [
-    {
-      id: 'role.buyer',
-      name: 'Buyer',
-      label: '买方',
-      kind: 'party',
-      contextRef: 'context.contract',
-    },
-  ],
-  things: [],
-  evidences: [
-    {
-      id: 'request.payment',
-      name: 'Payment Request',
-      label: '支付申请',
-      kind: 'fulfillment_request',
-      contextRef: 'context.contract',
-      responsibleRoleRef: 'role.buyer',
-      provenance: {
-        text: '甲方需在 5 个工作日内完成首期技术服务费支付',
-        locator: '第 1 句',
-        source: 'contract',
-      },
-    },
-    {
-      id: 'confirmation.payment',
-      name: 'Payment Confirmation',
-      label: '支付确认',
-      kind: 'fulfillment_confirmation',
-      contextRef: 'context.contract',
-      responsibleRoleRef: 'role.buyer',
-    },
-  ],
-  fulfillmentPairs: [
-    {
-      id: 'pair.payment',
-      label: '支付申请 → 支付确认',
-      requestRef: 'request.payment',
-      confirmationRef: 'confirmation.payment',
-    },
-  ],
-  breachCompensations: [],
-  relationships: [],
-});
-
-const openReview = async (issues: readonly string[] = []) => {
-  const api = installDesktopApi({
-    ingestResult: {
-      success: true,
-      draft: draft(),
-      reader: 'text-model',
-      issues,
-    },
+const submit = () =>
+  fireEvent.click(
+    screen.getByRole('button', { name: '创建并在画布中 AI 起草' }),
+  );
+const drop = (files: File[]) =>
+  fireEvent.drop(screen.getByRole('button', { name: /选择文件或拖放/ }), {
+    dataTransfer: { types: ['Files'], files },
   });
+const source = () => screen.getByRole('textbox', { name: '业务原文' });
+const enterSource = (value: string) =>
+  fireEvent.change(source(), { target: { value } });
 
+const setup = ({ canceled = false } = {}) => {
+  const api = installDesktopApi({
+    createDialogResult: canceled
+      ? { success: false, canceled: true }
+      : { success: true, targetPath: '/models/new' },
+  });
+  const onClose = vi.fn();
+  const onCreated = vi.fn();
   render(
     <IngestDraftModal
-      ingestion={api.ingestion}
-      chooseLocation={api.projects.showCreateDialog}
-      onClose={() => undefined}
-      onCompiled={() => undefined}
+      projects={api.projects}
+      onClose={onClose}
+      onCreated={onCreated}
     />,
   );
-
-  fireEvent.change(screen.getByLabelText('业务原文'), {
-    target: { value: '甲乙双方签订《企业级云服务采购协议》…' },
-  });
-  fireEvent.click(screen.getByText('读成草稿'));
-
-  await screen.findByLabelText('校对导入的草稿');
-
-  return api;
+  return { api, onClose, onCreated };
 };
 
 describe('IngestDraftModal', () => {
-  it('loads a selected OpenAPI file locally before asking the text reader to interpret it', async () => {
-    const api = installDesktopApi({
-      ingestResult: {
-        success: true,
-        draft: draft(),
-        reader: 'text-model',
-        issues: [],
-      },
-    });
-    render(
-      <IngestDraftModal
-        ingestion={api.ingestion}
-        chooseLocation={api.projects.showCreateDialog}
-        onClose={vi.fn()}
-        onCompiled={vi.fn()}
-      />,
-    );
+  it('loads a selected interface specification locally before creating the blank project', async () => {
+    const { api, onClose, onCreated } = setup();
     const text = '{"openapi":"3.1.0"}';
     const input = screen.getByLabelText('选择业务文档');
     const clickPicker = vi.spyOn(input, 'click');
@@ -129,55 +44,30 @@ describe('IngestDraftModal', () => {
     fireEvent.change(input, {
       target: { files: [new File([text], 'spec.JSON')] },
     });
-
     expect(await screen.findByText('已载入原文：spec.JSON')).toBeVisible();
-    expect(screen.getByLabelText('业务原文')).toHaveValue(text);
-    expect(api.calls.ingestDraft).toEqual([]);
-    fireEvent.click(screen.getByRole('button', { name: '读成草稿' }));
-    await screen.findByRole('dialog', { name: '校对导入的草稿' });
-    expect(api.calls.ingestDraft).toEqual([
-      expect.objectContaining({ kind: 'text', content: text }),
+    expect(source()).toHaveValue(text);
+    expect(api.calls.create).toEqual([]);
+    expect(api.calls.importedSource).toEqual([]);
+    fireEvent.change(screen.getByLabelText('模型名称'), {
+      target: { value: ' 接口验收 ' },
+    });
+    submit();
+    await waitFor(() => expect(onClose).toHaveBeenCalledOnce());
+    expect(api.calls.create).toEqual([
+      { targetPath: '/models/new', name: '接口验收', templateId: 'blank' },
     ]);
+    expect(onCreated).toHaveBeenCalledOnce();
+    expect(api.calls.importedSource).toEqual([text]);
   });
 
-  it('uses the blueprint reader for a dropped CSV file', async () => {
-    const api = installDesktopApi({
-      ingestResult: {
-        success: true,
-        draft: draft(),
-        reader: 'blueprint',
-        issues: [],
-      },
-    });
-    render(
-      <IngestDraftModal
-        ingestion={api.ingestion}
-        chooseLocation={api.projects.showCreateDialog}
-        onClose={vi.fn()}
-        onCompiled={vi.fn()}
-      />,
-    );
+  it('opens the canvas with the original CSV after it is dropped', async () => {
+    const { api } = setup();
     const text = '阶段,业务凭证\n履约,支付申请';
-    const target = screen.getByRole('button', { name: /选择文件或拖放/ });
-    const dataTransfer = {
-      types: ['Files'],
-      files: [new File([text], 'blueprint.csv')],
-    };
-    fireEvent.dragEnter(target, { dataTransfer });
-    expect(target).toHaveAttribute('data-drag-active', 'true');
-    fireEvent.drop(target, { dataTransfer });
-    expect(target).not.toHaveAttribute('data-drag-active');
-
+    drop([new File([text], 'blueprint.csv')]);
     expect(await screen.findByText('已载入原文：blueprint.csv')).toBeVisible();
-    fireEvent.click(screen.getByRole('button', { name: '读成草稿' }));
-    await screen.findByRole('dialog', { name: '校对导入的草稿' });
-    expect(api.calls.ingestDraft).toEqual([
-      expect.objectContaining({
-        kind: 'blueprint',
-        format: 'auto',
-        content: text,
-      }),
-    ]);
+    expect(source()).toHaveValue(text);
+    submit();
+    await waitFor(() => expect(api.calls.importedSource).toEqual([text]));
   });
 
   it.each([
@@ -200,352 +90,68 @@ describe('IngestDraftModal', () => {
       error: /请选择一个文件/,
     },
   ])(
-    'rejects invalid file drops without replacing the original text ($error)',
+    'keeps the previous text after an invalid file drop ($error)',
     async ({ files, error }) => {
-      const api = installDesktopApi();
-      render(
-        <IngestDraftModal
-          ingestion={api.ingestion}
-          chooseLocation={api.projects.showCreateDialog}
-          onClose={vi.fn()}
-          onCompiled={vi.fn()}
-        />,
-      );
-      fireEvent.change(screen.getByLabelText('业务原文'), {
-        target: { value: '保留原文' },
-      });
-      fireEvent.drop(screen.getByRole('button', { name: /选择文件或拖放/ }), {
-        dataTransfer: { types: ['Files'], files },
-      });
+      const { api } = setup();
+      enterSource('保留原文');
+      drop(files);
       expect(await screen.findByRole('alert')).toHaveTextContent(error);
-      expect(screen.getByLabelText('业务原文')).toHaveValue('保留原文');
-      expect(api.calls.ingestDraft).toEqual([]);
+      expect(source()).toHaveValue('保留原文');
+      expect(api.calls.create).toEqual([]);
     },
   );
 
-  it('sends the pasted text to the main process and says who read it', async () => {
-    const api = await openReview();
-
-    expect(api.calls.ingestDraft).toEqual([
-      expect.objectContaining({
-        kind: 'contract',
-        content: '甲乙双方签订《企业级云服务采购协议》…',
-      }),
-    ]);
-    expect(screen.getByText(/读自模型/)).toBeInTheDocument();
-    expect(screen.getByText('凭证主体：支付申请、支付确认')).toBeVisible();
-    expect(screen.getByText('权责角色：买方')).toBeVisible();
-    expect(screen.getByText('1 组履约对')).toBeVisible();
-    expect(api.calls.compileDraft).toEqual([]);
-    fireEvent.click(screen.getByRole('button', { name: '返回编辑原文' }));
-    expect(screen.getByLabelText('业务原文')).toHaveValue(
-      '甲乙双方签订《企业级云服务采购协议》…',
+  it('keeps the pasted source after directory selection is canceled', async () => {
+    const { api, onClose } = setup({ canceled: true });
+    enterSource('甲乙双方签订采购协议。');
+    submit();
+    await waitFor(() =>
+      expect(
+        screen.getByRole('button', { name: '创建并在画布中 AI 起草' }),
+      ).toBeEnabled(),
     );
-    expect(screen.getByLabelText('业务原文')).toHaveFocus();
+    expect(api.calls.showCreateDialog).toBe(1);
+    expect(api.calls.create).toEqual([]);
+    expect(api.calls.openEditorWindow).toEqual([]);
+    expect(source()).toHaveValue('甲乙双方签订采购协议。');
+    expect(onClose).not.toHaveBeenCalled();
   });
 
-  it('shows the sentence each evidence came from', async () => {
-    await openReview();
-    fireEvent.click(screen.getByText('展开校对凭证与原文'));
-
-    expect(
-      screen.getByText(/甲方需在 5 个工作日内完成首期技术服务费支付/),
-    ).toBeInTheDocument();
-    expect(screen.getByText(/第 1 句/)).toBeInTheDocument();
+  it('requires business text and can fill the field from a sample', async () => {
+    const { api } = setup();
+    enterSource('   ');
+    submit();
+    expect(source()).toBeInvalid();
+    expect(api.calls.showCreateDialog).toBe(0);
+    fireEvent.click(
+      screen.getByRole('button', { name: '合同条款：云服务采购' }),
+    );
+    expect((source() as HTMLTextAreaElement).value).toContain(
+      '企业级云服务采购协议',
+    );
+    expect(source()).toBeValid();
+    submit();
+    await waitFor(() => expect(api.calls.importedSource).toHaveLength(1));
   });
 
-  it('shows the gaps the reader left instead of hiding them', async () => {
-    await openReview(['「支付申请」在合约上下文中缺少履约确认。']);
-
-    expect(screen.getByText('读法留下了这些缺口')).toBeInTheDocument();
-    expect(screen.getByText(/缺少履约确认/)).toBeInTheDocument();
-  });
-
-  it('refuses to read an empty textarea', async () => {
-    const api = installDesktopApi({});
-
-    render(
-      <IngestDraftModal
-        ingestion={api.ingestion}
-        chooseLocation={api.projects.showCreateDialog}
-        onClose={() => undefined}
-        onCompiled={() => undefined}
-      />,
+  it('retries opening the created project with the same source after a window failure', async () => {
+    const { api, onClose, onCreated } = setup();
+    const open = vi
+      .spyOn(api.projects, 'openEditorWindow')
+      .mockRejectedValueOnce(new Error('无法打开工作台。'));
+    enterSource('乙方确认交付后出具验收回执。');
+    submit();
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      '空白项目已创建。无法打开工作台。',
     );
-
-    fireEvent.click(screen.getByText('读成草稿'));
-
-    expect(
-      await screen.findByText('请先粘贴一段业务文本或蓝图表格。'),
-    ).toBeInTheDocument();
-  });
-
-  it('compiles the reviewed draft with the kind the person corrected', async () => {
-    const api = installDesktopApi({
-      ingestResult: {
-        success: true,
-        draft: draft(),
-        reader: 'text-rules',
-        issues: [],
-      },
-      createDialogResult: {
-        success: true,
-        targetPath: '/models/new',
-      },
-      compileResult: {
-        success: true,
-        project: projectSummary({ rootPath: '/models/new' }),
-        document: {
-          manifest: {},
-          entities: [],
-          relationships: [],
-          rules: [],
-        } as never,
-        layout: {},
-        issues: [],
-      },
-    });
-
-    const compiled: string[] = [];
-
-    render(
-      <IngestDraftModal
-        ingestion={api.ingestion}
-        chooseLocation={api.projects.showCreateDialog}
-        onClose={() => undefined}
-        onCompiled={(project) => compiled.push(project.rootPath)}
-      />,
+    expect(source()).toHaveValue('乙方确认交付后出具验收回执。');
+    fireEvent.click(
+      screen.getByRole('button', { name: '重试在画布中 AI 起草' }),
     );
-
-    fireEvent.change(screen.getByLabelText('业务原文'), {
-      target: { value: '甲乙双方签订采购协议。' },
-    });
-    fireEvent.click(screen.getByText('读成草稿'));
-    await screen.findByLabelText('校对导入的草稿');
-
-    fireEvent.click(screen.getByText('展开校对凭证与原文'));
-    // One select per evidence row, in the order the reader produced them.
-    chooseOption(
-      screen.getAllByLabelText('凭证类型')[0] as HTMLElement,
-      '其它凭证',
-    );
-    fireEvent.click(screen.getByText('选择位置并生成模型'));
-
-    await waitFor(() => {
-      expect(compiled).toEqual(['/models/new']);
-    });
-
-    expect(api.calls.compileDraft).toHaveLength(1);
-    expect(
-      api.calls.compileDraft[0]?.draft.evidences.find(
-        (evidence) => evidence.id === 'request.payment',
-      )?.kind,
-    ).toBe('other_evidence');
-  });
-
-  it('lets the document and its fulfillment action be edited independently', async () => {
-    const api = installDesktopApi({
-      ingestResult: {
-        success: true,
-        draft: draft(),
-        reader: 'text-model',
-        issues: [],
-      },
-      createDialogResult: {
-        success: true,
-        targetPath: '/models/new',
-      },
-      compileResult: {
-        success: true,
-        project: projectSummary({ rootPath: '/models/new' }),
-        document: {
-          manifest: {},
-          entities: [],
-          relationships: [],
-          rules: [],
-        } as never,
-        layout: {},
-        issues: [],
-      },
-    });
-
-    render(
-      <IngestDraftModal
-        ingestion={api.ingestion}
-        chooseLocation={api.projects.showCreateDialog}
-        onClose={() => undefined}
-        onCompiled={() => undefined}
-      />,
-    );
-
-    fireEvent.change(screen.getByLabelText('业务原文'), {
-      target: { value: '文本' },
-    });
-    fireEvent.click(screen.getByText('读成草稿'));
-    await screen.findByRole('dialog', { name: '校对导入的草稿' });
-    fireEvent.click(screen.getByText('展开校对凭证与原文'));
-
-    fireEvent.change(screen.getAllByLabelText('凭证名称')[0] as HTMLElement, {
-      target: { value: '首期服务费支付申请' },
-    });
-    fireEvent.change(screen.getByLabelText('履约动作'), {
-      target: { value: '支付首期服务费' },
-    });
-    fireEvent.click(screen.getByText('选择位置并生成模型'));
-
-    await waitFor(() => {
-      expect(api.calls.compileDraft).toHaveLength(1);
-    });
-
-    expect(api.calls.compileDraft[0]?.draft.evidences[0]).toMatchObject({
-      label: '首期服务费支付申请',
-      fulfillmentAction: '支付首期服务费',
-    });
-  });
-
-  it('drops an element the reader got wrong', async () => {
-    const api = installDesktopApi({
-      ingestResult: {
-        success: true,
-        draft: draft(),
-        reader: 'text-rules',
-        issues: [],
-      },
-      createDialogResult: {
-        success: true,
-        targetPath: '/models/new',
-      },
-      compileResult: {
-        success: true,
-        project: projectSummary({ rootPath: '/models/new' }),
-        document: {
-          manifest: {},
-          entities: [],
-          relationships: [],
-          rules: [],
-        } as never,
-        layout: {},
-        issues: [],
-      },
-    });
-
-    render(
-      <IngestDraftModal
-        ingestion={api.ingestion}
-        chooseLocation={api.projects.showCreateDialog}
-        onClose={() => undefined}
-        onCompiled={() => undefined}
-      />,
-    );
-
-    fireEvent.change(screen.getByLabelText('业务原文'), {
-      target: { value: '文本' },
-    });
-    fireEvent.click(screen.getByText('读成草稿'));
-    await screen.findByRole('dialog', { name: '校对导入的草稿' });
-    fireEvent.click(screen.getByText('展开校对凭证与原文'));
-
-    fireEvent.click(screen.getAllByText('移除')[0] as HTMLElement);
-    fireEvent.click(screen.getByText('选择位置并生成模型'));
-
-    await waitFor(() => {
-      expect(api.calls.compileDraft).toHaveLength(1);
-    });
-
-    expect(api.calls.compileDraft[0]?.draft.evidences).toHaveLength(1);
-    // Removing one side excludes the pair from the summary.
-    expect(screen.getByText('0 组履约对 · 1 组因删改断开')).toBeVisible();
-  });
-
-  it('reads a contract by its clauses, not as one more paragraph', async () => {
-    const api = installDesktopApi({
-      ingestResult: {
-        success: true,
-        draft: draft(),
-        reader: 'contract',
-        issues: [],
-        annotations: [
-          {
-            index: 1,
-            text: '甲乙双方签订《云服务采购协议》',
-            category: 'business',
-            reason: '约定了业务动作',
-          },
-          {
-            index: 2,
-            text: '因本协议产生的争议提交仲裁',
-            category: 'boilerplate',
-            reason: '争议解决',
-          },
-          {
-            index: 3,
-            text: '服务费按 30% 计算',
-            category: 'domain',
-            reason: '计算口径',
-          },
-        ],
-      },
-    });
-
-    render(
-      <IngestDraftModal
-        ingestion={api.ingestion}
-        chooseLocation={api.projects.showCreateDialog}
-        onClose={() => undefined}
-        onCompiled={() => undefined}
-      />,
-    );
-
-    fireEvent.change(screen.getByLabelText('业务原文'), {
-      target: { value: '甲乙双方签订《云服务采购协议》。' },
-    });
-    fireEvent.click(screen.getByText('读成草稿'));
-    await screen.findByLabelText('校对导入的草稿');
-
-    expect(api.calls.ingestDraft[0]?.kind).toBe('contract');
-    expect(screen.getByText(/读自合同条款/)).toBeInTheDocument();
-
-    fireEvent.click(screen.getByText('展开校对凭证与原文'));
-    const split = screen.getByLabelText('条款分类');
-
-    expect(split).toHaveTextContent('业务逻辑 1');
-    expect(split).toHaveTextContent('领域逻辑 1');
-    expect(split).toHaveTextContent('纯法务条款 1');
-    // The filtered clause stays readable: a silent drop is the failure mode.
-    expect(split).toHaveTextContent('因本协议产生的争议提交仲裁');
-  });
-
-  it('sends a blueprint table as a blueprint, however the tab was reached', async () => {
-    const api = installDesktopApi({
-      ingestResult: {
-        success: true,
-        draft: draft(),
-        reader: 'blueprint',
-        issues: [],
-      },
-    });
-
-    render(
-      <IngestDraftModal
-        ingestion={api.ingestion}
-        chooseLocation={api.projects.showCreateDialog}
-        onClose={() => undefined}
-        onCompiled={() => undefined}
-      />,
-    );
-
-    // The tab comes before the preset of the same name in the DOM.
-    fireEvent.click(screen.getAllByText('服务蓝图表格')[0] as HTMLElement);
-    fireEvent.change(screen.getByLabelText('业务原文'), {
-      target: {
-        value: '| 阶段 | 业务凭证 |\n| --- | --- |\n| 履约 | 支付申请 |',
-      },
-    });
-    fireEvent.click(screen.getByText('读成草稿'));
-    await screen.findByLabelText('校对导入的草稿');
-
-    expect(api.calls.ingestDraft[0]).toEqual(
-      expect.objectContaining({ kind: 'blueprint' }),
-    );
+    await waitFor(() => expect(onClose).toHaveBeenCalledOnce());
+    expect(open).toHaveBeenCalledTimes(2);
+    expect(api.calls.create).toHaveLength(1);
+    expect(onCreated).toHaveBeenCalledOnce();
+    expect(api.calls.importedSource).toEqual(['乙方确认交付后出具验收回执。']);
   });
 });

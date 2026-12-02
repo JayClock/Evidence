@@ -12,7 +12,6 @@ import {
   type SensorTriggerInput,
 } from '@evidence-poc/desktop-contracts/agentIpc';
 import {
-  EVIDENCE_INGESTION_IPC_CHANNELS,
   EVIDENCE_IPC_CHANNELS,
   type EvidenceDesktopApi,
 } from '@evidence-poc/desktop-contracts/ipc';
@@ -79,8 +78,12 @@ const api: EvidenceDesktopApi = {
       return () => ipcRenderer.removeListener(channel, handler);
     },
     listRecent: () => ipcRenderer.invoke(EVIDENCE_IPC_CHANNELS.recent),
-    openEditorWindow: (rootPath) =>
-      ipcRenderer.invoke(EVIDENCE_IPC_CHANNELS.openEditorWindow, rootPath),
+    openEditorWindow: (rootPath, initialPrompt) =>
+      ipcRenderer.invoke(
+        EVIDENCE_IPC_CHANNELS.openEditorWindow,
+        rootPath,
+        initialPrompt,
+      ),
     deliveryLivePreview: (input) =>
       ipcRenderer.invoke(EVIDENCE_IPC_CHANNELS.deliveryLivePreview, input),
     readArtifactStatus: (id) =>
@@ -211,12 +214,6 @@ const api: EvidenceDesktopApi = {
         );
       };
     },
-  },
-  ingestion: {
-    draft: (input) =>
-      ipcRenderer.invoke(EVIDENCE_INGESTION_IPC_CHANNELS.draft, input),
-    compile: (input) =>
-      ipcRenderer.invoke(EVIDENCE_INGESTION_IPC_CHANNELS.compile, input),
   },
   system: {
     platform: process.platform,

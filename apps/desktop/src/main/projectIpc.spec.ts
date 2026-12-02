@@ -8,18 +8,35 @@ import type { OpenProjectResult } from '@evidence-poc/desktop-contracts/projects
 import { STORY_IPC_CHANNELS } from '@evidence-poc/desktop-contracts/story';
 import { registerProjectIpc } from './projectIpc';
 import { createProjectStore } from './projectStore';
+import {
+  listEditorWindows,
+  openEditorWindow,
+  ownsEditorProject,
+  takeEditorInitialPrompt,
+} from './windows';
 
 const mocks = vi.hoisted(() => ({
   handlers: new Map<string, (...args: unknown[]) => unknown>(),
   changes: [] as (() => void)[],
   close: vi.fn(async () => undefined),
+  loadURL: vi.fn(async (_url: string) => undefined),
 }));
 vi.mock('electron', () => ({
   ipcMain: {
     handle: (channel: string, handler: (...args: unknown[]) => unknown) =>
       mocks.handlers.set(channel, handler),
   },
-  BrowserWindow: { fromWebContents: () => null },
+  BrowserWindow: class extends EventEmitter {
+    static fromWebContents = () => null;
+    webContents = editor(3);
+    loadURL = mocks.loadURL;
+    isDestroyed = vi.fn(() => false);
+    destroy() {
+      this.webContents.emit('destroyed');
+      this.isDestroyed.mockReturnValue(true);
+      this.emit('closed');
+    }
+  },
   dialog: {},
 }));
 vi.mock('./modelWatcher', () => ({
@@ -43,6 +60,69 @@ const editor = (id: number) =>
   });
 
 describe('project persistence IPC', () => {
+  it('hands the original text to the owning editor once without placing it in the URL or model', async () => {
+    vi.stubGlobal('MAIN_WINDOW_VITE_DEV_SERVER_URL', 'http://renderer.test');
+    const root = await realpath(
+      await mkdtemp(path.join(tmpdir(), 'imported-project-')),
+    );
+    const dashboard = editor(1);
+    const source = '客户提交开通申请。\n服务商出具开通确认函。';
+    try {
+      const projectStore = createProjectStore({
+        recentProjectsFile: path.join(root, 'recents.json'),
+      });
+      const created = await projectStore.create({
+        targetPath: root,
+        name: 'Imported project',
+        templateId: 'blank',
+      });
+      expect(created).toMatchObject({
+        success: true,
+        document: { entities: [] },
+      });
+      registerProjectIpc({
+        projectStore,
+        openEditorWindow,
+        ownsProject: ownsEditorProject,
+        takeInitialPrompt: takeEditorInitialPrompt,
+      });
+      await expect(
+        invoke(channels.openEditorWindow, dashboard, root, {}),
+      ).rejects.toThrow('业务原文');
+      mocks.loadURL.mockRejectedValueOnce(new Error('renderer unavailable'));
+      await expect(
+        invoke(channels.openEditorWindow, dashboard, root, source),
+      ).rejects.toThrow('renderer unavailable');
+      expect(listEditorWindows()).toHaveLength(0);
+      await invoke(channels.openEditorWindow, dashboard, root, source);
+      expect(mocks.loadURL).toHaveBeenLastCalledWith(
+        `http://renderer.test#/editor?rootPath=${encodeURIComponent(root)}`,
+      );
+      expect(await invoke(channels.open, dashboard, root)).not.toHaveProperty(
+        'initialPrompt',
+      );
+      const [window] = listEditorWindows();
+      if (!window) throw new Error('Expected the project editor to open');
+      const contents = window.webContents;
+      const opened = await invoke<OpenProjectResult>(
+        channels.open,
+        contents,
+        root,
+      );
+      expect(opened).toMatchObject({ success: true, initialPrompt: source });
+      expect(JSON.stringify(await projectStore.open(root))).not.toContain(
+        '开通确认函',
+      );
+      expect(
+        await invoke(channels.open, contents, root, 'discard-pending'),
+      ).not.toHaveProperty('initialPrompt');
+    } finally {
+      listEditorWindows().forEach((window) => window.destroy());
+      vi.unstubAllGlobals();
+      await rm(root, { recursive: true, force: true });
+    }
+  });
+
   it('persists an unfinished CEL expression, ignores its own watcher event, and never overwrites an external edit', async () => {
     const root = await realpath(
       await mkdtemp(path.join(tmpdir(), 'live-project-')),

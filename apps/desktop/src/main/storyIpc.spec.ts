@@ -4,8 +4,6 @@ import path from 'node:path';
 
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
-  createStatelessCompleter,
-  DST_CHAINED_STORY_PROMPT,
   type EvidenceModelOptions,
   type StatelessCompletionRequest,
 } from '@evidence-poc/evidence-agent';
@@ -15,14 +13,12 @@ import {
   readModelDirectory,
 } from '@evidence-poc/evidence-model-io';
 
-import { EVIDENCE_INGESTION_IPC_CHANNELS } from '@evidence-poc/desktop-contracts/ipc';
 import {
   STORY_IPC_CHANNELS,
   type StorySnapshot,
   type StoryEnrichStepInput,
   type StoryEnrichStepResult,
 } from '@evidence-poc/desktop-contracts/story';
-import { registerIngestionIpc } from './ingestionIpc';
 import { registerStoryIpc, type StoryIpcOptions } from './storyIpc';
 import { createStoryNarrationCache } from './storyNarrationCache';
 
@@ -386,24 +382,14 @@ describe('story IPC', () => {
     ipc.dispose();
   });
 
-  it('refreshes the model used by both narration and ingestion after reset', async () => {
+  it('refreshes the narration model after reset', async () => {
     type Model = NonNullable<EvidenceModelOptions['model']>;
     const initial = { provider: 'test', id: 'initial' } as Model;
     const updated = { ...initial, id: 'updated' };
-    const completeSimple = vi.fn(
-      async (model: Model, { systemPrompt }: { systemPrompt?: string }) => ({
-        stopReason: 'stop',
-        content: [
-          {
-            type: 'text',
-            text:
-              systemPrompt === DST_CHAINED_STORY_PROMPT
-                ? reply
-                : JSON.stringify({ modelName: model.id }),
-          },
-        ],
-      }),
-    );
+    const completeSimple = vi.fn(async () => ({
+      stopReason: 'stop',
+      content: [{ type: 'text', text: reply }],
+    }));
     const modelRuntime = {
       completeSimple,
     } as unknown as EvidenceModelOptions['modelRuntime'];
@@ -419,12 +405,7 @@ describe('story IPC', () => {
         model: updated,
         thinkingLevel: 'high',
       });
-    const completer = createStatelessCompleter({ getModelOptions });
-    const ipc = register({ completer });
-    registerIngestionIpc({
-      completer,
-      projectStore: { createFromDocument: vi.fn() },
-    });
+    const ipc = register({ getModelOptions });
     const window = sender();
     const rootPath = path.join(os.tmpdir(), `story-ipc-${crypto.randomUUID()}`);
     const snapshot = await invoke<StorySnapshot>(
@@ -432,36 +413,23 @@ describe('story IPC', () => {
       { rootPath },
       window,
     );
-    const ingest = () =>
-      invoke(EVIDENCE_INGESTION_IPC_CHANNELS.draft, {
-        kind: 'text',
-        content: '合同条款',
-      });
     const narrate = () => enrich(request(snapshot, 0, rootPath), window);
 
-    await expect(ingest()).resolves.toMatchObject({
-      reader: 'text-model',
-      draft: { modelName: initial.id },
-    });
     await expect(narrate()).resolves.toMatchObject({ cached: false });
     expect(getModelOptions).toHaveBeenCalledOnce();
+    expect(completeSimple).toHaveBeenNthCalledWith(
+      1,
+      initial,
+      expect.anything(),
+      expect.objectContaining({ maxTokens: 384 }),
+    );
 
     ipc.resetModels();
 
-    await expect(ingest()).resolves.toMatchObject({
-      reader: 'text-model',
-      draft: { modelName: updated.id },
-    });
     await expect(narrate()).resolves.toMatchObject({ cached: false });
     expect(getModelOptions).toHaveBeenCalledTimes(2);
     expect(completeSimple).toHaveBeenNthCalledWith(
-      3,
-      updated,
-      expect.anything(),
-      expect.objectContaining({ reasoning: 'high' }),
-    );
-    expect(completeSimple).toHaveBeenNthCalledWith(
-      4,
+      2,
       updated,
       expect.anything(),
       expect.objectContaining({ maxTokens: 384 }),

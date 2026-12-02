@@ -1,8 +1,5 @@
 import path from 'node:path';
-import {
-  createStatelessCompleter,
-  runBuiltinPiAcpStdio,
-} from '@evidence-poc/evidence-agent';
+import { runBuiltinPiAcpStdio } from '@evidence-poc/evidence-agent';
 import {
   checkWorkspacePath,
   openWorkspace,
@@ -34,7 +31,6 @@ import {
   startMcpBridgeRuntime,
   synchronizeEvidenceMcpRegistration,
 } from '@evidence-poc/desktop-services';
-import { registerIngestionIpc } from './ingestionIpc';
 import { registerDeliveryIpc } from './deliveryIpc';
 import { createArtifactPipeline } from './artifactPipeline';
 import { registerProjectIpc } from './projectIpc';
@@ -45,6 +41,7 @@ import {
   listEditorWindows,
   openEditorWindow,
   ownsEditorProject,
+  takeEditorInitialPrompt,
 } from './windows';
 
 const isMac = process.platform === 'darwin';
@@ -116,7 +113,6 @@ const startApplication = async (): Promise<void> => {
     version: app.getVersion(),
   });
   const getModelOptions = () => aiConfig.getModelOptions();
-  const statelessCompleter = createStatelessCompleter({ getModelOptions });
   const artifacts = createArtifactPipeline({
     fingerprint: projectStore.fingerprint,
   });
@@ -139,6 +135,7 @@ const startApplication = async (): Promise<void> => {
     projectStore,
     openEditorWindow,
     ownsProject: ownsEditorProject,
+    takeInitialPrompt: takeEditorInitialPrompt,
     onPersisted: (snapshot, isCurrent, publish) =>
       artifacts.schedule({ snapshot, isCurrent, publish }),
   });
@@ -155,17 +152,11 @@ const startApplication = async (): Promise<void> => {
       if (success) app.quit();
     });
   });
-  registerIngestionIpc({
-    projectStore,
-    completer: statelessCompleter,
-    openEditorWindow,
-  });
   const storyIpc = registerStoryIpc({
-    completer: statelessCompleter,
+    getModelOptions,
     ownsProject: ownsEditorProject,
   });
   const aiConfigIpc = registerAiConfigIpc(aiConfig, async () => {
-    // This also resets the stateless completer used by ingestion.
     storyIpc.resetModels();
     await agentIpc.resetModels();
   });

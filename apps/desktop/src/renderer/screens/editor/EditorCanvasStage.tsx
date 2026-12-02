@@ -217,6 +217,10 @@ export const EditorCanvasStage = ({
           composer={{
             busy: agent.running,
             blocked: modelActionsBlocked,
+            draft: {
+              value: modeling.composerDraft,
+              set: modeling.setComposerDraft,
+            },
             error: dock.error || (!threadOpen ? agent.stopError : null),
             engineControl: ai ? <AgentSwitch /> : undefined,
             onStop: () => void agent.stop(),

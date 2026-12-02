@@ -12,9 +12,6 @@
   "include": ["src/**/*.ts", "src/**/*.tsx"],
   "references": [
     {
-      "path": "../../evidence-schema/tsconfig.lib.json"
-    },
-    {
       "path": "../ui-kit/tsconfig.lib.json"
     },
     {

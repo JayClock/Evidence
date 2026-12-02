@@ -36,17 +36,17 @@ describe('DashboardScreen', () => {
       </AiConfigurationProvider>,
     );
     fireEvent.click(
-      await screen.findByRole('button', { name: '开始智能提取向导' }),
+      await screen.findByRole('button', { name: '导入原文并 AI 起草' }),
     );
     fireEvent.change(screen.getByLabelText('业务原文'), {
       target: { value: '本地原文' },
     });
-    const trigger = screen.getByRole('button', { name: '配置内置模型' });
+    const trigger = screen.getByRole('button', { name: '配置模型' });
     trigger.focus();
     fireEvent.click(trigger);
     const settings = screen.getByRole('dialog', { name: 'AI 模型与服务配置' });
     expect(
-      screen.queryByRole('dialog', { name: /Smart Ingestion/ }),
+      screen.queryByRole('dialog', { name: '从业务文档导入并 AI 起草' }),
     ).toBeNull();
     fireEvent.keyDown(settings, { key: 'Escape' });
     await waitFor(() => expect(trigger).toHaveFocus());
@@ -164,9 +164,9 @@ describe('DashboardScreen', () => {
   it('does not intercept the open shortcut while an existing dialog is shown', async () => {
     const api = installDesktopApi();
     render(<DashboardScreen />);
-    fireEvent.click(screen.getByRole('button', { name: '开始智能提取向导' }));
+    fireEvent.click(screen.getByRole('button', { name: '导入原文并 AI 起草' }));
     const dialog = await screen.findByRole('dialog', {
-      name: /Smart Ingestion/,
+      name: '从业务文档导入并 AI 起草',
     });
 
     fireEvent.keyDown(dialog, { key: 'o', metaKey: true });
@@ -339,15 +339,38 @@ describe('DashboardScreen starters', () => {
     ).toBeInTheDocument();
   });
 
-  it('offers a business text as a way to start, next to the templates', async () => {
-    installDesktopApi({ projects: [] });
-
+  it('creates a blank workspace and launches the editor with the pasted source', async () => {
+    const rootPath = '/models/imported';
+    const api = installDesktopApi({
+      createDialogResult: { success: true, targetPath: rootPath },
+      createResult: {
+        success: true,
+        project: projectSummary({ rootPath, name: '服务采购', entityCount: 0 }),
+        document: { manifest: {} } as never,
+      },
+    });
     render(<DashboardScreen />);
-
-    fireEvent.click(screen.getByRole('button', { name: '开始智能提取向导' }));
-
+    fireEvent.click(screen.getByRole('button', { name: '导入原文并 AI 起草' }));
+    const dialog = within(
+      screen.getByRole('dialog', { name: '从业务文档导入并 AI 起草' }),
+    );
+    const text = '客户提交开通申请，服务商出具开通确认函。';
+    fireEvent.change(dialog.getByLabelText('模型名称'), {
+      target: { value: '服务采购' },
+    });
+    fireEvent.change(dialog.getByLabelText('业务原文'), {
+      target: { value: text },
+    });
+    fireEvent.click(
+      dialog.getByRole('button', { name: '创建并在画布中 AI 起草' }),
+    );
     expect(
-      await screen.findByRole('dialog', { name: /Smart Ingestion/ }),
-    ).toBeInTheDocument();
+      await screen.findByRole('button', { name: /打开工作台：服务采购/ }),
+    ).toBeVisible();
+    expect(api.calls.create).toEqual([
+      { targetPath: rootPath, name: '服务采购', templateId: 'blank' },
+    ]);
+    expect(api.calls.openEditorWindow).toEqual([rootPath]);
+    expect(api.calls.importedSource).toEqual([text]);
   });
 });

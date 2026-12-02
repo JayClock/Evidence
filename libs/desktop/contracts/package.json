@@ -56,12 +56,6 @@
       "import": "./dist/story.js",
       "default": "./dist/story.js"
     },
-    "./ingestion": {
-      "@evidence-poc/source": "./src/ingestion.ts",
-      "types": "./dist/ingestion.d.ts",
-      "import": "./dist/ingestion.js",
-      "default": "./dist/ingestion.js"
-    },
     "./delivery": {
       "@evidence-poc/source": "./src/delivery.ts",
       "types": "./dist/delivery.d.ts",

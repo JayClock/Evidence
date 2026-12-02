@@ -139,7 +139,11 @@ function DevRelationshipPane({
               })
             }
           >
-            <Sparkles aria-hidden="true" data-icon="inline-start" />
+            <Sparkles
+              aria-hidden="true"
+              className="size-3"
+              data-icon="inline-start"
+            />
             AI {roleificationIntent.label}
           </Button>
         </InspectorCard>
