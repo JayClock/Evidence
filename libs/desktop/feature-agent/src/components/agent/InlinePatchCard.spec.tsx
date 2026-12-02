@@ -1,4 +1,10 @@
-import { fireEvent, render, screen } from '@testing-library/react';
+import {
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+  within,
+} from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 
 import { InlinePatchCard } from './InlinePatchCard';
@@ -104,13 +110,40 @@ describe('InlinePatchCard', () => {
     );
     expect(screen.getByText('新增 1')).toBeInTheDocument();
     expect(screen.getByText('修改 1')).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: '保留' })).toHaveAttribute(
+    expect(screen.getByRole('button', { name: '保留修改' })).toHaveAttribute(
       'aria-keyshortcuts',
       'Meta+Enter Control+Enter',
     );
     expect(screen.getByRole('button', { name: '撤销修改' })).toHaveTextContent(
-      /⌫|Backspace/,
+      /\((?:⌘⌫|CtrlBackspace)\)/,
     );
+  });
+
+  it('fills the message column and scrolls the in-thread decision into view', async () => {
+    const scroll = vi.spyOn(Element.prototype, 'scrollIntoView');
+    try {
+      render(
+        <InlinePatchCard
+          devMode={false}
+          review={review()}
+          placement="thread"
+          shortcutEnabled={false}
+          onAccept={vi.fn()}
+          onRevert={vi.fn()}
+        />,
+      );
+      const card = screen.getByRole('region', { name: 'AI 修改复核' });
+      expect(card).not.toHaveClass('max-w-lg');
+      expect(card).toHaveTextContent('Assistant-UI 对话流内统一复核');
+      for (const button of ['撤销修改', '保留修改']) {
+        const action = within(card).getByRole('button', { name: button });
+        expect(action).not.toHaveAttribute('aria-keyshortcuts');
+        expect(action).toHaveTextContent(button);
+      }
+      await waitFor(() => expect(scroll.mock.contexts).toContain(card));
+    } finally {
+      scroll.mockRestore();
+    }
   });
 
   it('pans the canvas to an object the patch touched', () => {
@@ -164,7 +197,7 @@ describe('InlinePatchCard', () => {
     );
 
     fireEvent.click(screen.getByRole('button', { name: '撤销修改' }));
-    fireEvent.click(screen.getByRole('button', { name: '保留' }));
+    fireEvent.click(screen.getByRole('button', { name: '保留修改' }));
 
     expect(onRevert).toHaveBeenCalledTimes(1);
     expect(onAccept).toHaveBeenCalledTimes(1);
@@ -195,7 +228,7 @@ describe('InlinePatchCard', () => {
       '关联交付标的物',
     );
     expect(screen.getByLabelText('业务变更')).toHaveTextContent('记录救济终点');
-    expect(screen.getByRole('button', { name: '保留' })).toBeDisabled();
+    expect(screen.getByRole('button', { name: '保留修改' })).toBeDisabled();
     expect(screen.getByRole('button', { name: '撤销修改' })).toBeDisabled();
   });
 

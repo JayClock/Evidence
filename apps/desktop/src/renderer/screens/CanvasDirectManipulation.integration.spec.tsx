@@ -60,6 +60,8 @@ describe('direct manipulation in the desktop editor', () => {
     );
     fireEvent.click(alert.getByRole('button', { name: '角色化并反转依赖' }));
     const review = await screen.findByRole('region', { name: '模型修改复核' });
+    expect(review.closest('[data-region="patch-review-bar"]')).not.toBeNull();
+    expect(screen.queryByRole('textbox', { name: '业务场景' })).toBeNull();
     expect(api.calls.persistence).toHaveLength(0);
     expect(review).toHaveTextContent('roleify_and_invert_dependency');
     fireEvent.keyDown(review, { key: 'D', shiftKey: true });
@@ -262,7 +264,7 @@ describe('direct manipulation in the desktop editor', () => {
     expect(saved()).toEqual(derived);
   });
 
-  it.each(['保留', '撤销修改'])(
+  it.each(['保留修改', '撤销修改'])(
     'pins a multi-selection and reviews all three operator steps before %s',
     async (decision) => {
       let document = createDesktopFixture();
@@ -405,7 +407,9 @@ describe('direct manipulation in the desktop editor', () => {
         finish();
       });
       await waitFor(() => expect(settle).toBeEnabled());
-      expect(screen.queryByRole('region', { name: '选区意图' })).toBeNull();
+      expect(
+        intentBar().getByRole('textbox', { name: '业务场景' }),
+      ).toHaveAttribute('readonly');
       expect(
         summary.getByRole('button', { name: '关联报价与询价' }),
       ).toBeDisabled();
@@ -414,7 +418,7 @@ describe('direct manipulation in the desktop editor', () => {
       expect(api.calls.persistence).toHaveLength(0);
       focusChip.focus();
       fireEvent.keyDown(focusChip, {
-        key: decision === '保留' ? 'Enter' : 'Backspace',
+        key: decision === '保留修改' ? 'Enter' : 'Backspace',
         metaKey: true,
       });
       expect(link()).toBeEnabled();

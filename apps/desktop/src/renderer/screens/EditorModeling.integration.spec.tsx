@@ -120,7 +120,7 @@ describe('Editor modeling and patch review', () => {
     expect(api.calls.permissions).toEqual([
       { rootPath: '/models/procurement', requestId, outcome: 'allow_once' },
     ]);
-    const keep = screen.getByRole('button', { name: '保留' });
+    const keep = within(dock).getByRole('button', { name: '保留修改' });
     expect(keep).toBeEnabled();
     fireEvent.keyDown(keep, { key: 'Enter', ctrlKey: true });
     expect(screen.queryByRole('region', { name: 'AI 修改复核' })).toBeNull();
@@ -563,11 +563,16 @@ describe('Editor modeling and patch review', () => {
     expect(api.calls.persistence).toHaveLength(0);
   });
 
-  it('reverts an already committed inquiry patch with focus inside the dock', async () => {
+  it('reopens the dock for a completed patch and can resume and revert its in-thread review', async () => {
     const api = readyProject();
     const submit = api.agent.prompt;
+    let releaseTurn!: () => void;
+    const beforePatch = new Promise<void>((resolve) => {
+      releaseTurn = resolve;
+    });
     api.agent.prompt = async (input) => {
       const result = submit(input);
+      await beforePatch;
       if (input.text === '请补记复核通知') {
         api.agentMock.commitPatch(
           {
@@ -589,7 +594,13 @@ describe('Editor modeling and patch review', () => {
             ],
           },
           input.focus?.kind === 'entities' ? input.focus.nodeIds[0] : undefined,
+          input.turnId,
         );
+        api.agentMock.emitEvent({
+          type: 'assistant-message',
+          parts: [{ type: 'text', text: '已补记复核通知。' }],
+          done: true,
+        });
       }
       return result;
     };
@@ -602,23 +613,49 @@ describe('Editor modeling and patch review', () => {
     fireEvent.change(prompt, { target: { value: '请补记复核通知' } });
     fireEvent.keyDown(prompt, { key: 'Enter' });
     const dock = await screen.findByRole('region', { name: '画布 AI 对话' });
-    const revert = await screen.findByRole('button', {
-      name: '撤销修改',
+    const close = within(dock).getByRole('button', { name: '收起' });
+    fireEvent.click(close);
+    expect(dock).not.toBeVisible();
+    await act(async () => releaseTurn());
+
+    const review = await within(dock).findByRole('region', {
+      name: 'AI 修改复核',
     });
-    await waitFor(() => expect(revert).toBeEnabled());
+    expect(review.closest('[data-role="assistant"]')).toHaveTextContent(
+      '已补记复核通知。',
+    );
+    expect(
+      document.querySelector('[data-region="patch-review-bar"]'),
+    ).toBeNull();
+    expect(
+      within(dock).getByRole('button', { name: '清空会话' }),
+    ).toBeDisabled();
+    expect(prompt).toBeVisible();
+    expect(prompt).toHaveAttribute('readonly');
+    expect(screen.getByRole('button', { name: '发送' })).toBeDisabled();
     expect(
       screen.getByRole('button', { name: /^复核通知（/ }),
     ).toBeInTheDocument();
-    fireEvent.click(within(dock).getByRole('button', { name: '收起' }));
+    review.focus();
+    fireEvent.keyDown(review, { key: 'Escape' });
     expect(dock).not.toBeVisible();
-    fireEvent.click(screen.getByRole('button', { name: '展开对话' }));
+    const resume = screen.getByRole('button', {
+      name: '有待复核的 AI 修改 · 展开对话',
+    });
+    expect(resume).toHaveFocus();
+    expect(prompt).toBeVisible();
+    fireEvent.click(resume);
+    expect(
+      within(dock).getByRole('region', { name: 'AI 修改复核' }),
+    ).toBeVisible();
     const reopenedChip = within(dock).getByRole('button', { name: '交付确认' });
     reopenedChip.focus();
     fireEvent.keyDown(reopenedChip, { key: 'Escape', isComposing: true });
-    expect(revert.closest('[data-region="patch-review-bar"]')).not.toBeNull();
+    expect(dock).toBeVisible();
     fireEvent.keyDown(reopenedChip, { key: 'Backspace', metaKey: true });
     expect(dock).toBeInTheDocument();
     expect(screen.queryByLabelText('AI 修改复核')).toBeNull();
+    expect(prompt).not.toHaveAttribute('readonly');
     await waitFor(() =>
       expect(screen.queryByRole('button', { name: /^复核通知（/ })).toBeNull(),
     );
@@ -937,10 +974,12 @@ describe('Editor modeling and patch review', () => {
     const globalConversation = await screen.findByRole('region', {
       name: '画布 AI 对话',
     });
-    expect(screen.queryByRole('textbox', { name: '业务场景' })).toBeNull();
+    expect(screen.getByRole('textbox', { name: '业务场景' })).toHaveAttribute(
+      'readonly',
+    );
     expect(globalConversation).toHaveTextContent(example);
     expect(within(globalConversation).queryByRole('textbox')).toBeNull();
-    fireEvent.click(screen.getByRole('button', { name: '保留' }));
+    fireEvent.click(screen.getByRole('button', { name: '保留修改' }));
     fireEvent.click(
       within(globalConversation).getByRole('button', { name: '收起' }),
     );
@@ -998,7 +1037,7 @@ describe('Editor modeling and patch review', () => {
     expect(positionedX('request.payment')).toBeLessThan(
       positionedX('evidence.payment'),
     );
-    expect(screen.queryByRole('region', { name: '选区意图' })).toBeNull();
+    expect(screen.getByRole('region', { name: '选区意图' })).toBeVisible();
     expect(sourcing).toBeInTheDocument();
     expect(screen.getByText('权责履约 1')).toBeInTheDocument();
     expect(
@@ -1015,7 +1054,7 @@ describe('Editor modeling and patch review', () => {
       '关联履约请求与确认',
     );
     await waitFor(() =>
-      expect(screen.getByRole('button', { name: '保留' })).toBeEnabled(),
+      expect(screen.getByRole('button', { name: '保留修改' })).toBeEnabled(),
     );
     const reply = within(sourcing).getAllByRole('button', {
       name: '付款凭证',
@@ -1030,7 +1069,7 @@ describe('Editor modeling and patch review', () => {
     fireEvent.keyDown(reply, { key: 'Enter', metaKey: true });
     expect(screen.queryByLabelText('AI 修改复核')).toBeNull();
     await answer(scenarioFacts);
-    const keep = await screen.findByRole('button', { name: '保留' });
+    const keep = await screen.findByRole('button', { name: '保留修改' });
     await waitFor(() => expect(keep).toBeEnabled());
     fireEvent.click(keep);
     fireEvent.click(within(sourcing).getByRole('button', { name: '收起' }));
@@ -1115,7 +1154,7 @@ describe('Editor modeling and patch review', () => {
       story.queryByRole('button', { name: '切换至违约处置分支「退款请求」' }),
     ).toBeNull();
     expect(screen.getByRole('region', { name: 'AI 修改复核' })).toBeVisible();
-    fireEvent.click(review.getByRole('button', { name: '保留' }));
+    fireEvent.click(review.getByRole('button', { name: '保留修改' }));
     expect(screen.queryByRole('region', { name: 'AI 修改复核' })).toBeNull();
     expect(
       await callout().findByRole('button', { name: '分支 · 退款请求' }),

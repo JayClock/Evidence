@@ -1,4 +1,5 @@
 import { Check, RotateCcw, Sparkles } from 'lucide-react';
+import { useEffect, useLayoutEffect, useRef } from 'react';
 
 import { Badge, Button, KbdChord, cn } from '@evidence-poc/desktop-ui-kit';
 import { modelOperatorLabel } from '@evidence-poc/evidence-model-core';
@@ -13,6 +14,8 @@ export interface InlinePatchCardProps {
   onRevert: () => void;
   busy?: boolean;
   focusOnMount?: boolean;
+  placement?: 'thread' | 'bar';
+  shortcutEnabled?: boolean;
   onFocusEntity?: (entityId: string) => void;
   onFocusEdge?: (edgeId: string) => void;
 }
@@ -24,7 +27,6 @@ const Count = ({ label, count }: { label: string; count: number }) =>
     </Badge>
   ) : null;
 
-const focusReview = (section: HTMLElement | null) => section?.focus();
 const reviewOrigin = {
   ui: { label: '违约分支复核', title: '违约分支已更新画布' },
   agent: { label: 'AI 修改复核', title: 'AI 修改已更新画布' },
@@ -50,7 +52,26 @@ export const InlinePatchCard = ({
   onFocusEdge,
   busy = false,
   focusOnMount = false,
+  placement = 'bar',
+  shortcutEnabled = true,
 }: InlinePatchCardProps) => {
+  const cardRef = useRef<HTMLElement>(null);
+  const inThread = placement === 'thread';
+  useLayoutEffect(() => {
+    if (focusOnMount) cardRef.current?.focus();
+  }, [focusOnMount]);
+  useEffect(() => {
+    if (!inThread) return;
+    const frame = requestAnimationFrame(() => {
+      cardRef.current?.scrollIntoView?.({
+        block: 'end',
+        inline: 'nearest',
+        behavior: 'instant',
+      });
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [inThread, busy, review.turnId]);
+
   const { transactions } = review;
   const source = transactions[0].source;
   const origin =
@@ -80,18 +101,22 @@ export const InlinePatchCard = ({
 
   return (
     <section
-      ref={focusOnMount ? focusReview : undefined}
+      ref={cardRef}
       tabIndex={-1}
       aria-label={origin.label}
       data-patch-review="pending"
-      className="w-full max-w-lg rounded-lg border border-primary/40 bg-surface px-3 py-2 text-[11px] shadow-hud focus:outline-2 focus:outline-offset-1 focus:outline-primary"
+      data-patch-placement={placement}
+      className={cn(
+        'w-full rounded-lg border border-primary/40 bg-surface px-3 py-2 text-[11px] shadow-hud focus:outline-2 focus:outline-offset-1 focus:outline-primary',
+        inThread ? 'my-2 scroll-my-2' : 'max-w-lg',
+      )}
     >
-      <div className="flex items-start justify-between gap-2">
+      <div className="flex flex-wrap items-start justify-between gap-2">
         <span className="flex min-w-0 items-center gap-1.5 font-medium text-foreground">
           <Sparkles aria-hidden="true" className="h-3 w-3 text-primary" />
           {origin.title}
         </span>
-        <span className="flex shrink-0 items-center gap-1">
+        <span className="flex flex-wrap items-center gap-1">
           {changed ? (
             <>
               <Count label="新增" count={addedCount} />
@@ -198,15 +223,17 @@ export const InlinePatchCard = ({
         ) : null,
       )}
 
-      <div className="mt-2 flex items-center justify-between gap-2 border-t border-border/60 pt-1.5">
+      <div className="mt-2 flex flex-wrap items-center gap-2 border-t border-border/60 pt-1.5">
         <span className="min-w-0 text-[10px] text-muted-foreground">
           {busy
             ? '等待本轮结束后复核最新修改'
             : !review.revertable
               ? '模型版本已变化，无法撤销本轮修改。'
-              : '请保留或撤销本轮修改。'}
+              : inThread
+                ? 'Assistant-UI 对话流内统一复核'
+                : '请保留或撤销本轮修改。'}
         </span>
-        <span className="flex shrink-0 items-center gap-1.5">
+        <span className="ms-auto flex flex-wrap items-center gap-1.5">
           {review.revertable && (
             <Button
               type="button"
@@ -214,13 +241,17 @@ export const InlinePatchCard = ({
               variant="destructive"
               disabled={busy}
               onClick={onRevert}
-              aria-keyshortcuts="Meta+Backspace Control+Backspace"
+              aria-keyshortcuts={
+                shortcutEnabled ? 'Meta+Backspace Control+Backspace' : undefined
+              }
             >
               <RotateCcw aria-hidden="true" className="size-3" />
-              撤销修改{' '}
-              <span aria-hidden="true">
-                <KbdChord chord="⌘+⌫" />
-              </span>
+              撤销修改
+              {shortcutEnabled && (
+                <span aria-hidden="true" className="inline-flex items-center">
+                  (<KbdChord chord="⌘+⌫" />)
+                </span>
+              )}
             </Button>
           )}
           <Button
@@ -229,13 +260,17 @@ export const InlinePatchCard = ({
             variant="default"
             disabled={busy}
             onClick={onAccept}
-            aria-keyshortcuts="Meta+Enter Control+Enter"
+            aria-keyshortcuts={
+              shortcutEnabled ? 'Meta+Enter Control+Enter' : undefined
+            }
           >
             <Check aria-hidden="true" className="size-3" />
-            保留{' '}
-            <span aria-hidden="true">
-              <KbdChord chord="⌘+↵" />
-            </span>
+            保留修改
+            {shortcutEnabled && (
+              <span aria-hidden="true" className="inline-flex items-center">
+                (<KbdChord chord="⌘+↵" />)
+              </span>
+            )}
           </Button>
         </span>
       </div>

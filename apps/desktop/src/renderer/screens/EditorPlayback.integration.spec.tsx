@@ -366,6 +366,8 @@ describe('Editor playback', () => {
     chooseOption(within(form).getByLabelText('救济方式'), '诉讼');
     fireEvent.click(within(form).getByRole('button', { name: '保存救济分支' }));
     const review = await screen.findByRole('region', { name: '违约分支复核' });
+    expect(review.closest('[data-region="patch-review-bar"]')).not.toBeNull();
+    expect(screen.queryByRole('textbox', { name: '业务场景' })).toBeNull();
     expect(review).toHaveTextContent('启动终极救济 · 到期仍未交付且协商失败');
     expect(details.queryByRole('button', { name: '定位结构画布' })).toBeNull();
     const callout = () =>
@@ -572,7 +574,15 @@ describe('Editor playback', () => {
       'true',
     );
     send(confirmedStory);
-    const review = await screen.findByRole('region', { name: 'AI 修改复核' });
+    const review = await within(dock).findByRole('region', {
+      name: 'AI 修改复核',
+    });
+    await waitFor(() =>
+      expect(review.closest('[data-role="assistant"]')).toHaveTextContent(
+        '已生成补验分支，请复核。',
+      ),
+    );
+    expect(review.closest('[data-region="patch-review-bar"]')).toBeNull();
     expect(dock).toHaveTextContent(exceptionStory);
     expect(dock).toHaveTextContent(confirmedStory);
     expect(dock).toHaveTextContent(followUp);
@@ -582,7 +592,7 @@ describe('Editor playback', () => {
     expect(api.calls.persistence).toHaveLength(0);
     expect(screen.getByRole('region', { name: '业务故事' })).toBeVisible();
     expect(screen.getByText('第 2 / 3 步')).toBeVisible();
-    fireEvent.click(within(review).getByRole('button', { name: '保留' }));
+    fireEvent.click(within(review).getByRole('button', { name: '保留修改' }));
     await waitFor(() => expect(api.calls.persistence).toHaveLength(1));
     const saved = api.calls.persistence[0]!.document;
     expect(saved.rules).toEqual([]);
@@ -698,10 +708,10 @@ describe('Editor playback', () => {
     expect(screen.getByRole('region', { name: '业务故事' })).toBeVisible();
     await waitFor(() =>
       expect(
-        within(review).getByRole('button', { name: '保留' }),
+        within(review).getByRole('button', { name: '保留修改' }),
       ).toBeEnabled(),
     );
-    fireEvent.click(within(review).getByRole('button', { name: '保留' }));
+    fireEvent.click(within(review).getByRole('button', { name: '保留修改' }));
     await waitFor(() => expect(api.calls.persistence).toHaveLength(1));
     expect(api.calls.persistence[0]!.document.rules[0]!.expression).toBe(
       expression,

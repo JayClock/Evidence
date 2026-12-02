@@ -325,6 +325,36 @@ describe('CanvasViewport', () => {
     expect(clear).toBeDisabled();
   });
 
+  it('keeps the blocked composer visible and offers one way to resume a collapsed AI review', () => {
+    const onOpen = vi.fn();
+    setup({
+      composer: { ...composer, blocked: true },
+      aiSession: {
+        open: false,
+        hasMessages: true,
+        hasPendingPatch: true,
+        onOpen,
+        onClose: vi.fn(),
+        content: null,
+      },
+    });
+    expect(screen.getByRole('textbox', { name: '业务场景' })).toHaveAttribute(
+      'readonly',
+    );
+    const resume = screen.getByRole('button', {
+      name: '有待复核的 AI 修改 · 展开对话',
+    });
+    expect(resume).toHaveAttribute('aria-expanded', 'false');
+    expect(screen.queryByRole('button', { name: '展开对话' })).toBeNull();
+    fireEvent.click(resume);
+    expect(onOpen).toHaveBeenCalledOnce();
+  });
+
+  it('hides the composer when an external bottom review is shown', () => {
+    setup({ hideComposer: true });
+    expect(screen.queryByRole('form', { name: '画布意图' })).toBeNull();
+  });
+
   it('keeps the flow banner and one composer available with a dismissible What-If focus', async () => {
     const doc = createDesktopStoryFixture();
     const story = doc.stories[0]!;

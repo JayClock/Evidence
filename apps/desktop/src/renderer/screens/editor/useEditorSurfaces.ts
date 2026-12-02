@@ -21,7 +21,12 @@ export const useEditorSurfaces = (session: ModelSession) => {
         const card = canvasStageRef.current?.querySelector<HTMLElement>(
           '[data-patch-review]',
         );
-        if (!card) return;
+        if (!card) {
+          canvasStageRef.current
+            ?.querySelector<HTMLButtonElement>('[data-patch-review-resume]')
+            ?.focus({ preventScroll: true });
+          return;
+        }
         card.focus({ preventScroll: true });
         card.scrollIntoView?.({ block: 'nearest' });
         if (!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches)

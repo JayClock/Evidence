@@ -161,6 +161,7 @@ interface CanvasViewportProps extends Omit<SelectionActionsProps, 'devMode'> {
   scope?: ContextScope | null;
   scopeGroups?: DomainGraphLayout['contextGroups'];
   composer: CanvasComposerControls;
+  hideComposer?: boolean;
   aiSession?: CanvasAiControls;
   onDispatchIntent?: (intent: CanvasAiIntent) => Promise<boolean>;
   /** Newly grown evidence to frame once the next layout is ready. */
@@ -183,6 +184,7 @@ export type CanvasFocusRequest = {
 export interface CanvasAiControls {
   open: boolean;
   hasMessages: boolean;
+  hasPendingPatch?: boolean;
   onOpen: () => void;
   onClose: () => void;
   onClear?: () => void;
@@ -336,6 +338,7 @@ const CanvasSurface = ({
   scopeGroups = layout.contextGroups,
   onScopeChange,
   composer,
+  hideComposer = false,
   aiSession,
   onViewLedger,
   frameRequest,
@@ -362,7 +365,12 @@ const CanvasSurface = ({
   const aiPanelId = useId();
   const empty = document.entities.length === 0;
   const threadOpen = aiSession?.open ?? false;
-  const centeredComposer = empty && !overlay && !threadOpen;
+  const hasPendingAgentPatch = aiSession?.hasPendingPatch ?? false;
+  const showThreadResume =
+    !threadOpen &&
+    (hasPendingAgentPatch || (hideComposer && aiSession?.hasMessages));
+  const centeredComposer =
+    empty && !hideComposer && !hasPendingAgentPatch && !threadOpen;
   const focus = activeWhatIfFocus ?? focusOfSelection(selection);
   const stepZoom = useCallback(
     (direction: 'in' | 'out', duration: number) =>
@@ -1282,7 +1290,11 @@ const CanvasSurface = ({
                       type="button"
                       variant="ghost"
                       size="xs"
-                      disabled={composer.busy || !aiSession.hasMessages}
+                      disabled={
+                        composer.busy ||
+                        hasPendingAgentPatch ||
+                        !aiSession.hasMessages
+                      }
                       onClick={() => {
                         dockRef.current?.focus();
                         aiSession.onClear?.();
@@ -1324,22 +1336,31 @@ const CanvasSurface = ({
               {threadOpen && aiSession.content}
             </section>
           )}
-          {overlay !== null && !threadOpen && aiSession?.hasMessages && (
+          {showThreadResume && (
             <Button
               type="button"
               variant="outline"
               size="xs"
-              className="pointer-events-auto self-end bg-surface shadow-hud"
+              className={cn(
+                'pointer-events-auto self-end shadow-hud',
+                hasPendingAgentPatch
+                  ? 'border-warning-border bg-warning-subtle text-warning'
+                  : 'bg-surface',
+              )}
               aria-controls={aiPanelId}
               aria-expanded={false}
               data-canvas-control=""
               data-evidence-capture-hide=""
+              data-canvas-thread-toggle=""
+              data-patch-review-resume={hasPendingAgentPatch ? '' : undefined}
               onClick={toggleThread}
             >
-              展开对话
+              {hasPendingAgentPatch
+                ? '有待复核的 AI 修改 · 展开对话'
+                : '展开对话'}
             </Button>
           )}
-          <div hidden={overlay !== null} className="shrink-0">
+          <div hidden={hideComposer} className="shrink-0">
             <CanvasIntentBar
               composer={composer}
               devMode={viewMode !== 'simplified'}
@@ -1352,7 +1373,7 @@ const CanvasSurface = ({
               threadOpen={threadOpen}
               hasMessages={aiSession?.hasMessages}
               panelId={aiPanelId}
-              onToggleThread={toggleThread}
+              onToggleThread={showThreadResume ? undefined : toggleThread}
               activeWhatIfFocus={activeWhatIfFocus}
               onDismissWhatIfFocus={onDismissWhatIfFocus}
             />

@@ -197,7 +197,7 @@ describe('EditorScreen', () => {
     expect(screen.queryByRole('group', { name: '当前业务流' })).toBeNull();
     const review = screen.getByLabelText('MCP 修改复核');
     expect(review).toHaveTextContent('删除故事');
-    fireEvent.click(within(review).getByRole('button', { name: '保留' }));
+    fireEvent.click(within(review).getByRole('button', { name: '保留修改' }));
     fireEvent.keyDown(window, { key: 'z', metaKey: true });
     expect(
       await drawer.findByRole('button', { name: /采购履约流/ }),
@@ -1181,8 +1181,8 @@ describe('EditorScreen sensors', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Dev Mode' }));
 
     chooseOption(screen.getByLabelText('业务边界'), /商品采购/);
-    act(() =>
-      api.agentMock.commitPatch({
+    await act(async () =>
+      api.mcpMock.requestWrite({
         operator: 'apply_model_patch',
         rationale: '新增审计员参与方',
         patches: [
@@ -1202,15 +1202,13 @@ describe('EditorScreen sensors', () => {
       }),
     );
 
-    expect(await screen.findByLabelText('AI 修改复核')).toBeInTheDocument();
-    expect(screen.getByLabelText('AI 修改复核')).toHaveTextContent(
-      '新增审计员参与方',
-    );
+    const review = await screen.findByRole('region', { name: 'MCP 修改复核' });
+    expect(review).toHaveTextContent('新增审计员参与方');
+    expect(review.closest('[data-region="patch-review-bar"]')).not.toBeNull();
     expect(screen.getByText('新增 1')).toBeInTheDocument();
     expect(
       await screen.findByLabelText('本次补丁新增 审计员'),
     ).toBeInTheDocument();
-    const review = screen.getByLabelText('AI 修改复核');
     const ledger = screen.getByRole('radio', { name: '总台账' });
     const delivery = screen.getByRole('button', { name: '打开交付中心' });
     fireEvent.click(ledger);
@@ -1234,7 +1232,7 @@ describe('EditorScreen sensors', () => {
     fireEvent.keyDown(review, { key: 'Backspace', metaKey: true });
 
     await waitFor(() => {
-      expect(screen.queryByLabelText('AI 修改复核')).toBeNull();
+      expect(screen.queryByLabelText('MCP 修改复核')).toBeNull();
     });
     expect(screen.queryByLabelText('本次补丁新增 审计员')).toBeNull();
     expect(api.calls.persistence).toHaveLength(0);
@@ -1249,28 +1247,38 @@ describe('EditorScreen sensors', () => {
     render(<EditorScreen rootPath="/models/procurement" />);
     await readyCanvas();
 
-    act(() =>
-      api.agentMock.commitPatch({
-        operator: 'apply_model_patch',
-        rationale: '新增审计员参与方',
-        patches: [
-          {
-            op: 'add',
-            path: '/entities/-',
-            value: {
-              type: 'entity',
-              id: 'party.auditor',
-              category: 'participant',
-              kind: 'party',
-              name: 'Auditor',
-              label: '审计员',
+    const submit = api.agent.prompt;
+    api.agent.prompt = async (input) => {
+      const result = await submit(input);
+      api.agentMock.commitPatch(
+        {
+          operator: 'apply_model_patch',
+          rationale: '新增审计员参与方',
+          patches: [
+            {
+              op: 'add',
+              path: '/entities/-',
+              value: {
+                type: 'entity',
+                id: 'party.auditor',
+                category: 'participant',
+                kind: 'party',
+                name: 'Auditor',
+                label: '审计员',
+              },
             },
-          },
-        ],
-      }),
-    );
+          ],
+        },
+        undefined,
+        input.turnId,
+      );
+      return result;
+    };
+    const input = screen.getByRole('textbox', { name: '业务场景' });
+    fireEvent.change(input, { target: { value: '新增审计员参与方' } });
+    fireEvent.keyDown(input, { key: 'Enter' });
 
-    fireEvent.click(await screen.findByRole('button', { name: '保留' }));
+    fireEvent.click(await screen.findByRole('button', { name: '保留修改' }));
 
     await waitFor(() => {
       expect(screen.queryByLabelText('AI 修改复核')).toBeNull();
@@ -1305,7 +1313,7 @@ describe('EditorScreen sensors', () => {
     });
     review = await stageFromMcp('交付期间修改');
     expect(delivery).not.toBeInTheDocument();
-    fireEvent.click(within(review).getByRole('button', { name: '保留' }));
+    fireEvent.click(within(review).getByRole('button', { name: '保留修改' }));
     expect(api.calls.persistence).toHaveLength(1);
     expect(api.calls.persistence[0]?.document.manifest.name).toBe(
       '交付期间修改',

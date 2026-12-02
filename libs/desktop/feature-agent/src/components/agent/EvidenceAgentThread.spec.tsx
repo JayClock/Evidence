@@ -41,6 +41,35 @@ const runningConversation = (
 });
 
 describe('EvidenceAgentThread', () => {
+  it('places a patch after its own assistant message, defaulting to the latest assistant reply', () => {
+    const conversation: EvidenceAgentThreadProps['conversation'] = {
+      ...runningConversation([], undefined),
+      running: false,
+      messages: [
+        { id: 'first', role: 'assistant', content: '已更新名称' },
+        { id: 'latest', role: 'assistant', content: '需要补充条件' },
+        { id: 'question', role: 'user', content: '需要哪些条件？' },
+      ],
+    };
+    const thread = (pendingPatchMessageId?: string) => (
+      <EvidenceAgentThread
+        conversation={conversation}
+        pendingPatch={<span>待复核模型修改</span>}
+        pendingPatchMessageId={pendingPatchMessageId}
+      />
+    );
+    const { rerender } = render(thread('first'));
+    const patch = () => screen.getByText('待复核模型修改');
+    expect(patch().closest('[data-role="assistant"]')).toHaveTextContent(
+      '已更新名称',
+    );
+
+    rerender(thread());
+    expect(patch().closest('[data-role="assistant"]')).toHaveTextContent(
+      '需要补充条件',
+    );
+  });
+
   it('renders each turn’s original focus above the message and locates selected objects', () => {
     const canvas: AgentTurnFocus = { kind: 'canvas' };
     const health: AgentTurnFocus = {
@@ -180,7 +209,35 @@ describe('EvidenceAgentThread', () => {
     ]);
   });
 
-  it('leaves keyboard decisions alone during typing, composition, dialog and patch review interactions', async () => {
+  it('keeps the permission first in the footer and gives it keyboard priority from the in-thread patch', async () => {
+    const resolvePermission = vi.fn(async () => undefined);
+    render(
+      <EvidenceAgentThread
+        conversation={runningConversation([modelPermission], resolvePermission)}
+        pendingPatch={
+          <section
+            aria-label="AI 修改复核"
+            data-patch-review="pending"
+            data-patch-placement="thread"
+            tabIndex={-1}
+          />
+        }
+      />,
+    );
+    const patch = screen.getByRole('region', { name: 'AI 修改复核' });
+    expect(patch.previousElementSibling).toBe(
+      screen.getByRole('group', { name: '待审批请求' }),
+    );
+    await act(async () =>
+      fireEvent.keyDown(patch, { key: 'Enter', metaKey: true }),
+    );
+    expect(resolvePermission).toHaveBeenCalledExactlyOnceWith(
+      'req',
+      'allow_once',
+    );
+  });
+
+  it('leaves keyboard decisions alone during typing, composition, dialog and bottom-bar review interactions', async () => {
     const resolvePermission = vi.fn(async () => undefined);
     const layout = (dialogOpen: boolean) => (
       <>

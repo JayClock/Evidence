@@ -1,5 +1,6 @@
 import type { AgentTurnFocus } from '@evidence-poc/desktop-contracts/agentIpc';
 import { ArrowUpRight } from 'lucide-react';
+import type { ReactNode } from 'react';
 import { Badge, Button, badgeVariants, cn } from '@evidence-poc/desktop-ui-kit';
 import {
   Thread,
@@ -36,6 +37,8 @@ export interface EvidenceAgentThreadProps {
     'messages' | 'running' | 'stop' | 'stopError' | 'focusByMessageId'
   > &
     Partial<Pick<AgentConversation, 'permissions' | 'resolvePermission'>>;
+  pendingPatch?: ReactNode;
+  pendingPatchMessageId?: string;
   resolveFocusLabel?: (focus: AgentTurnFocus) => string;
   onSelectFocus?: (focus: AgentTurnFocus) => void;
   aiConfigured?: boolean;
@@ -46,6 +49,8 @@ export interface EvidenceAgentThreadProps {
 /** The official Thread owns chat rendering; Evidence supplies scope and actions. */
 export const EvidenceAgentThread = ({
   conversation,
+  pendingPatch,
+  pendingPatchMessageId,
   resolveFocusLabel = defaultFocusLabel,
   onSelectFocus,
   aiConfigured = true,
@@ -62,25 +67,35 @@ export const EvidenceAgentThread = ({
     resolvePermission,
   } = conversation;
   const assistantId = running ? messages.at(-1)?.id : undefined;
+  const patchAnchorId = pendingPatch
+    ? (pendingPatchMessageId ??
+      messages.filter(({ role }) => role === 'assistant').at(-1)?.id)
+    : undefined;
   const components: ThreadComponents = {
     Welcome: noWelcome,
-    renderAssistantMessageFooter: (messageId) =>
-      messageId === assistantId && permissions?.length && resolvePermission ? (
-        <div
-          className="my-2 flex flex-col gap-2"
-          role="group"
-          aria-label="待审批请求"
-        >
-          {permissions.map((request, index) => (
-            <AgentPermissionCard
-              key={request.requestId}
-              request={request}
-              resolve={resolvePermission}
-              shortcutEnabled={index === 0}
-            />
-          ))}
-        </div>
-      ) : null,
+    renderAssistantMessageFooter: (messageId) => (
+      <>
+        {messageId === assistantId &&
+        permissions?.length &&
+        resolvePermission ? (
+          <div
+            className="my-2 flex flex-col gap-2"
+            role="group"
+            aria-label="待审批请求"
+          >
+            {permissions.map((request, index) => (
+              <AgentPermissionCard
+                key={request.requestId}
+                request={request}
+                resolve={resolvePermission}
+                shortcutEnabled={index === 0}
+              />
+            ))}
+          </div>
+        ) : null}
+        {messageId === patchAnchorId ? pendingPatch : null}
+      </>
+    ),
     renderUserMessageHeader: (messageId) => {
       const focus = focusByMessageId.get(messageId);
       if (!focus) return null;

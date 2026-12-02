@@ -54,6 +54,8 @@ export const EditorCanvasStage = ({
     ai,
     agent,
     patchReview,
+    pendingPatchMessageId,
+    reviewShortcutsEnabled,
     dock,
     threadOpen,
     modelActionsBlocked,
@@ -65,10 +67,26 @@ export const EditorCanvasStage = ({
     dismissWhatIfFocus,
   } = modeling;
   const whatIfFocus = playback.story.activeWhatIfFocus;
-  const { accept: acceptPatch, revert: revertPatch } = patchReview;
+  const { review, accept: acceptPatch, revert: revertPatch } = patchReview;
+  const isAgentPatch = review?.transactions[0].source === 'agent';
+  const reviewCard = review ? (
+    <InlinePatchCard
+      devMode={devMode}
+      review={review}
+      busy={agent.running || state.session.isDocumentLocked()}
+      placement={isAgentPatch ? 'thread' : 'bar'}
+      shortcutEnabled={reviewShortcutsEnabled}
+      focusOnMount={review.transactions[0].source === 'ui'}
+      onAccept={acceptPatch}
+      onRevert={revertPatch}
+      onFocusEntity={revealOnGraph}
+      onFocusEdge={focusEdge}
+    />
+  ) : null;
   const aiSession: CanvasAiControls = {
     open: threadOpen,
     hasMessages: agent.messages.length > 0,
+    hasPendingPatch: isAgentPatch,
     onOpen: openCanvasAi,
     onClose: closeCanvasAi,
     onClear: agent.reset,
@@ -76,6 +94,8 @@ export const EditorCanvasStage = ({
     content: (
       <EvidenceAgentThread
         conversation={agent}
+        pendingPatch={isAgentPatch ? reviewCard : null}
+        pendingPatchMessageId={pendingPatchMessageId}
         resolveFocusLabel={(focus) => canvasFocusLabel(state.graph, focus)}
         onSelectFocus={(focus) => {
           if (focus.kind === 'what_if')
@@ -164,7 +184,7 @@ export const EditorCanvasStage = ({
           focusRequest={focusRequest}
           zoomCommand={zoomCommand}
           viewportMemory={canvasMemory}
-          frameRequest={patchReview.review ? dock.frameAddedIds : null}
+          frameRequest={review ? dock.frameAddedIds : null}
           onFrameComplete={clearFrame}
           hud={(controls) => (
             <CanvasFloatingHud
@@ -189,7 +209,8 @@ export const EditorCanvasStage = ({
             layout.openProblemsWithIssue(issues[0].issueId);
             focusIssue(issues[0]);
           }}
-          overlay={patchReview.review?.overlay ?? null}
+          overlay={review?.overlay ?? null}
+          hideComposer={review !== null && !isAgentPatch}
           scope={scope}
           scopeGroups={state.layout.contextGroups}
           onScopeChange={changeScope}
@@ -205,23 +226,14 @@ export const EditorCanvasStage = ({
 
         {problemsPanel}
       </div>
-      {patchReview.review && (
+      {reviewCard && !isAgentPatch && (
         <div
           data-canvas-control=""
           data-evidence-capture-hide=""
           data-region="patch-review-bar"
           className="flex max-h-[40%] shrink-0 justify-center overflow-y-auto border-t border-border bg-background px-3 py-2"
         >
-          <InlinePatchCard
-            devMode={devMode}
-            review={patchReview.review}
-            busy={agent.running || state.session.isDocumentLocked()}
-            focusOnMount={patchReview.review.transactions[0].source === 'ui'}
-            onAccept={acceptPatch}
-            onRevert={revertPatch}
-            onFocusEntity={revealOnGraph}
-            onFocusEdge={focusEdge}
-          />
+          {reviewCard}
         </div>
       )}
     </div>

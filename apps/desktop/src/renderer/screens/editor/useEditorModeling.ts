@@ -4,7 +4,13 @@ import {
   type WhatIfFocus,
 } from '@evidence-poc/desktop-contracts/agentIpc';
 import type { CanvasAiIntent } from '@evidence-poc/desktop-contracts/canvas';
-import { useCallback, useEffect, useRef, useState } from 'react';
+import {
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+} from 'react';
 import {
   isEvidenceEntity,
   type DomainModelDocument,
@@ -52,6 +58,7 @@ export const useEditorModeling = (
   const ai = useAiConfiguration();
   const [dock, setDock] = useState(closedDock);
   const focusNextDock = useRef(false);
+  const restoreFocusOnClose = useRef(false);
   const [composerFocusToken, setComposerFocusToken] = useState(0);
   const [dismissedWhatIfFocus, setDismissedWhatIfFocus] =
     useState<WhatIfFocus | null>(null);
@@ -68,6 +75,12 @@ export const useEditorModeling = (
   );
   const { running, submit } = agent;
   const reviewPending = patchReview.review !== null;
+  // The agent's IPC turn ID is also its assistant message ID.
+  const pendingPatchMessageId =
+    patchReview.review?.transactions[0].source === 'agent'
+      ? patchReview.review.turnId
+      : undefined;
+  const reviewShortcutsEnabled = agent.permissions.length === 0;
   const modelActionsBlocked =
     running || session.isDocumentLocked() || reviewPending;
   const allowConversation = !ledgerActive && !isDeliveryOpen;
@@ -106,17 +119,24 @@ export const useEditorModeling = (
   const openCanvasAi = useCallback(() => {
     setDock((current) => (current.open ? current : { ...current, open: true }));
   }, []);
+  useEffect(() => {
+    if (pendingPatchMessageId && !running && allowConversation) openCanvasAi();
+  }, [allowConversation, openCanvasAi, pendingPatchMessageId, running]);
 
   const closeCanvasAi = useCallback(() => {
+    restoreFocusOnClose.current =
+      document.activeElement?.closest('[data-canvas-ai="dock"]') != null;
     setDock((current) => ({ ...current, open: false }));
-    if (document.activeElement?.closest('[data-canvas-ai="dock"]')) {
-      const toggle = canvasStageRef.current?.querySelector<HTMLButtonElement>(
-        '[data-canvas-thread-toggle]',
-      );
-      if (toggle && !toggle.closest('[hidden]')) toggle.focus();
-      else returnToCanvas();
-    }
-  }, [canvasStageRef, returnToCanvas]);
+  }, []);
+  useLayoutEffect(() => {
+    if (threadOpen || !restoreFocusOnClose.current) return;
+    restoreFocusOnClose.current = false;
+    const toggle = canvasStageRef.current?.querySelector<HTMLButtonElement>(
+      '[data-canvas-thread-toggle]:not([hidden] *)',
+    );
+    if (toggle) toggle.focus({ preventScroll: true });
+    else returnToCanvas();
+  }, [canvasStageRef, returnToCanvas, threadOpen]);
 
   const focusComposer = useCallback(() => {
     if (session.getPendingReview()) {
@@ -219,7 +239,11 @@ export const useEditorModeling = (
       ),
     [],
   );
-  const canKeepPatch = reviewPending && !running && !session.isDocumentLocked();
+  const canKeepPatch =
+    reviewPending &&
+    !running &&
+    !session.isDocumentLocked() &&
+    reviewShortcutsEnabled;
 
   useEffect(() => {
     void window.evidenceAPI.agent.publishCanvasContext({
@@ -233,6 +257,8 @@ export const useEditorModeling = (
     agent,
     liveModel,
     patchReview,
+    pendingPatchMessageId,
+    reviewShortcutsEnabled,
     modelActionsBlocked,
     dock,
     threadOpen,

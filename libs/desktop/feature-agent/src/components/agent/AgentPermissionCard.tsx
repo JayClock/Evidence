@@ -29,7 +29,7 @@ const summarizeInput = (input: unknown) => {
 };
 
 const shortcutTargets =
-  'input, textarea, select, [contenteditable]:not([contenteditable="false"]), [role="textbox"], [role="combobox"], [role="listbox"], [role="menu"], [data-patch-review]';
+  'input, textarea, select, [contenteditable]:not([contenteditable="false"]), [role="textbox"], [role="combobox"], [role="listbox"], [role="menu"], [data-patch-review]:not([data-patch-placement="thread"])';
 const openDialogs =
   ':is(dialog[open], [role="dialog"], [role="alertdialog"]):not([hidden], [data-state="closed"])';
 
