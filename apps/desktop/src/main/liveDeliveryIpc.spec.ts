@@ -1,7 +1,10 @@
 import { describe, expect, it, vi } from 'vitest';
 import path from 'node:path';
 import { readModelRoot } from '@evidence-poc/evidence-model-io';
-import type { LiveDeliveryInput } from '@evidence-poc/desktop-contracts/delivery';
+import type {
+  LiveDeliveryInput,
+  LiveDeliveryResult,
+} from '@evidence-poc/desktop-contracts/delivery';
 import { EVIDENCE_IPC_CHANNELS } from '@evidence-poc/desktop-contracts/ipc';
 
 const handlers = new Map<string, (...args: unknown[]) => unknown>();
@@ -28,11 +31,22 @@ const input = async (): Promise<LiveDeliveryInput> => {
     baseDocument: structuredClone(document),
   };
 };
-const invoke = (value: unknown) =>
+const invoke = (value: unknown): Promise<LiveDeliveryResult> =>
   handlers.get(EVIDENCE_IPC_CHANNELS.deliveryLivePreview)!(
     { sender: {} },
     value,
+  ) as Promise<LiveDeliveryResult>;
+const exampleInput = async (name: string): Promise<LiveDeliveryInput> => {
+  const rootPath = path.resolve(
+    import.meta.dirname,
+    '../../../../examples',
+    name,
   );
+  const { document } = await readModelRoot(
+    path.join(rootPath, '.evidence/model'),
+  );
+  return { rootPath, revision: 1, document, baseDocument: document };
+};
 
 describe('live delivery IPC', () => {
   it('only registers a read-only preview and projects unsaved edits', async () => {
@@ -77,6 +91,105 @@ describe('live delivery IPC', () => {
         artifacts: expect.arrayContaining([
           expect.objectContaining({ path: 'openapi.json' }),
           expect.objectContaining({ path: 'draft-status.json' }),
+        ]),
+      },
+    });
+  });
+
+  it('projects the same aggregate parents and independent roots as the domain routes', async () => {
+    registerDeliveryIpc();
+    const result = await invoke(await exampleInput('column-subscription'));
+    expect(result).toMatchObject({
+      success: true,
+      analysis: {
+        domainContexts: [
+          {
+            contextId: 'context.publishing',
+            resources: [
+              {
+                entityRef: 'party.publisher',
+                entityKind: 'party',
+                parentEntityRef: null,
+                relatedEntityRefs: [],
+              },
+              {
+                entityRef: 'thing.chapter',
+                parentEntityRef: 'thing.column',
+                relatedEntityRefs: [],
+              },
+              {
+                entityRef: 'thing.column',
+                parentEntityRef: 'party.publisher',
+                relatedEntityRefs: [],
+              },
+              {
+                entityRef: 'thing.topic',
+                entityKind: 'thing',
+                parentEntityRef: null,
+                relatedEntityRefs: ['party.publisher'],
+              },
+            ],
+          },
+        ],
+        reviewRoutes: expect.arrayContaining([
+          expect.objectContaining({
+            entityRef: 'thing.chapter',
+            purpose: 'register',
+            contextRef: 'context.publishing',
+            path: '/publishers/{publisherId}/columns/{columnId}/chapters',
+          }),
+          expect.objectContaining({
+            entityRef: 'thing.topic',
+            purpose: 'read',
+            contextRef: 'context.publishing',
+            path: '/topics',
+          }),
+        ]),
+      },
+    });
+  });
+
+  it('uses implicit roots when undeclared and keeps an anchored RFP in its signing channel', async () => {
+    registerDeliveryIpc();
+    const value = await exampleInput('home-renovation');
+    const domain = value.document.entities.find(
+      ({ id }) => id === 'context.property',
+    );
+    if (domain?.category !== 'context')
+      throw new Error('Missing property context');
+    delete domain.rootRefs;
+    const result = await invoke(value);
+    expect(result).toMatchObject({
+      success: true,
+      analysis: {
+        domainContexts: [
+          {
+            contextId: 'context.property',
+            resources: expect.arrayContaining([
+              expect.objectContaining({
+                entityRef: 'thing.house',
+                parentEntityRef: null,
+              }),
+            ]),
+          },
+        ],
+        contractFlows: expect.arrayContaining([
+          expect.objectContaining({
+            contextId: 'context.renovation-service',
+            preContractContextIds: expect.arrayContaining([
+              'context.custom-design-bidding',
+            ]),
+          }),
+        ]),
+        reviewRoutes: expect.arrayContaining([
+          expect.objectContaining({
+            entityRef: 'rfp.design-brief',
+            evidenceKind: 'rfp',
+            purpose: 'open',
+            anchorEntityRef: 'thing.house',
+            anchorEntityLabel: '房屋',
+            contextRef: 'context.custom-design-bidding',
+          }),
         ]),
       },
     });

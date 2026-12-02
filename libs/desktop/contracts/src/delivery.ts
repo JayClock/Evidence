@@ -1,5 +1,8 @@
 import type { ContractComparison } from '@evidence-poc/evidence-acceptance';
-import type { DomainModelDocument } from '@evidence-poc/evidence-schema';
+import type {
+  DomainModelDocument,
+  EvidenceKind,
+} from '@evidence-poc/evidence-schema';
 import type {
   BoundStoryFlow,
   BoundStoryStep,
@@ -31,6 +34,9 @@ export interface LiveDeliveryArtifact {
 
 export interface DeliveryReviewRoute extends Readonly<DeliveryRoute> {
   readonly entityLabel: string;
+  readonly evidenceKind?: EvidenceKind;
+  readonly anchorEntityRef?: string;
+  readonly anchorEntityLabel?: string;
   readonly examples: readonly (DeliveryRoute['examples'][number] & {
     readonly requestBody?: Record<string, unknown>;
     readonly responseBody: unknown;
@@ -43,6 +49,22 @@ export interface DeliveryHypermediaEdge
   > {
   readonly fromRouteId: string;
   readonly toRouteId: string;
+}
+
+export interface DeliveryDomainResourceMeta {
+  readonly entityRef: string;
+  readonly label: string;
+  readonly entityKind: 'party' | 'thing';
+  /** The same-context aggregate parent, if one is modeled. */
+  readonly parentEntityRef: string | null;
+  /** Same-context references to resources in a different aggregate. */
+  readonly relatedEntityRefs: readonly string[];
+}
+
+export interface DeliveryDomainContextMeta {
+  readonly contextId: string;
+  readonly label: string;
+  readonly resources: readonly DeliveryDomainResourceMeta[];
 }
 
 export interface DeliveryContractFlowMeta {
@@ -75,6 +97,7 @@ export interface LiveDeliveryPreview {
   changeLog: string;
   apiSummary: ApiCoverageSummary;
   issues: readonly SensorIssue[];
+  domainContexts: readonly DeliveryDomainContextMeta[];
   contractFlows: readonly DeliveryContractFlowMeta[];
   storyFlows: readonly DeliveryStoryFlow[];
   reviewRoutes: readonly DeliveryReviewRoute[];
