@@ -60,9 +60,6 @@
       "path": "../../libs/desktop/feature-story/tsconfig.lib.json"
     },
     {
-      "path": "../../libs/desktop/feature-scenario/tsconfig.lib.json"
-    },
-    {
       "path": "../../libs/desktop/feature-ledger/tsconfig.lib.json"
     },
     {

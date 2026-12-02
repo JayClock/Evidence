@@ -18,6 +18,10 @@ import {
   type OperatorCommand,
   resolveStoryTraces,
 } from '@evidence-poc/evidence-model-core';
+import {
+  createPaymentStory,
+  createProcurementModel,
+} from '@evidence-poc/evidence-model-core/testing';
 import type { JsonPatchOperation } from '@evidence-poc/evidence-schema';
 import { EditorScreen } from './EditorScreen';
 import {
@@ -32,8 +36,70 @@ import {
   startCanvasSimulation,
 } from '../../../tests/editorScreenFixture';
 import { AiConfigurationProvider } from '../state/AiConfiguration';
+import { livePreviewOf } from '../../main/deliveryProjection';
 
 describe('Editor modeling and patch review', () => {
+  it('projects a generated acceptance story in delivery after the canvas review', async () => {
+    const document = createProcurementModel();
+    const api = readyProject(document);
+    const storyTitle = '端到端付款验收';
+    const { operator, rationale, patches, result } = executeOperator(
+      document,
+      {
+        operator: 'create_scenario',
+        input: { title: storyTitle, steps: createPaymentStory().steps },
+      },
+      { source: 'agent' },
+    );
+    vi.spyOn(api.projects, 'deliveryLivePreview').mockImplementation(
+      async (input) => ({
+        success: true,
+        analysis: await livePreviewOf(input),
+      }),
+    );
+    const submit = api.agent.prompt;
+    api.agent.prompt = async (input) => {
+      const response = await submit(input);
+      api.agentMock.commitPatch({
+        operator,
+        rationale,
+        patches: [{ op: 'test', path: '', value: document }, ...patches],
+      });
+      return response;
+    };
+    render(<EditorScreen rootPath="/models/procurement" />);
+    await readyCanvas();
+    fireEvent.click(screen.getByRole('button', { name: 'Dev Mode' }));
+    const openDelivery = () =>
+      fireEvent.click(screen.getByRole('button', { name: '打开交付中心' }));
+    openDelivery();
+    fireEvent.click(screen.getByRole('button', { name: 'AI 生成验收场景' }));
+    expect(screen.queryByRole('dialog', { name: '交付与导出中枢' })).toBeNull();
+    const canvas = within(
+      await screen.findByRole('region', { name: '画布 AI 对话' }),
+    );
+    const review = await canvas.findByRole('region', { name: 'AI 修改复核' });
+    const keep = within(review).getByRole('button', { name: '保留修改' });
+    expect(api.calls.prompt[0]).toMatchObject({
+      focus: { kind: 'canvas' },
+      text: expect.stringContaining('create_scenario'),
+    });
+    expect(api.calls.persistence).toHaveLength(0);
+    await waitFor(() => expect(keep).toBeEnabled());
+    fireEvent.click(keep);
+    expect(api.calls.persistence.at(-1)?.document.stories).toContainEqual(
+      expect.objectContaining({ id: result.storyId, title: storyTitle }),
+    );
+    openDelivery();
+    const delivery = within(
+      await screen.findByRole('dialog', { name: '交付与导出中枢' }),
+    );
+    fireEvent.click(await delivery.findByRole('button', { name: storyTitle }));
+    expect(
+      delivery.getByRole('list', { name: `${storyTitle}的 API 步骤` }),
+    ).toBeVisible();
+  });
+
   it('gives a follow-up permission keyboard priority over the already staged patch and keeps the final reply', async () => {
     const api = readyProject();
     let allow = () => undefined as void;

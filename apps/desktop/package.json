@@ -16,7 +16,6 @@
     "@evidence-poc/desktop-feature-ingestion": "workspace:*",
     "@evidence-poc/desktop-feature-inspector": "workspace:*",
     "@evidence-poc/desktop-feature-ledger": "workspace:*",
-    "@evidence-poc/desktop-feature-scenario": "workspace:*",
     "@evidence-poc/desktop-feature-story": "workspace:*",
     "@evidence-poc/desktop-services": "workspace:*",
     "@evidence-poc/desktop-ui-kit": "workspace:*",

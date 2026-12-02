@@ -67,9 +67,6 @@
       "path": "./libs/desktop/feature-ingestion"
     },
     {
-      "path": "./libs/desktop/feature-scenario"
-    },
-    {
       "path": "./libs/desktop/feature-ledger"
     },
     {

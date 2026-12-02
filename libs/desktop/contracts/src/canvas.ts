@@ -9,6 +9,8 @@ export interface CanvasAiIntent {
   focus: AgentTurnFocus;
   prompt?: string;
   readOnly?: boolean;
+  /** Skip the starter sketch instructions for other work on an empty canvas. */
+  sketch?: boolean;
 }
 
 export const roleificationIntent = {

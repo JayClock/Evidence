@@ -8,12 +8,8 @@ import {
   within,
 } from '@testing-library/react';
 import { describe, expect, it, onTestFinished, vi } from 'vitest';
-import {
-  createDesktopStoryFixture,
-  storySnapshot,
-} from '@evidence-poc/desktop-testing/story';
+import { createDesktopStoryFixture } from '@evidence-poc/desktop-testing/story';
 import { reviewRoute } from '@evidence-poc/desktop-testing/liveDelivery';
-import { resolveStoryTraces } from '@evidence-poc/evidence-model-core';
 import {
   createProcurementModel,
   createPaymentStory,
@@ -460,76 +456,31 @@ describe('EditorScreen', () => {
     expect(api.calls.persistence).toHaveLength(0);
   });
 
-  it('syncs scenario edits without a save button and can play the same scenario', async () => {
-    const document = createDesktopFixture();
-    document.stories.push({
-      type: 'story',
-      id: 'signing',
-      title: '正常签约案例',
-      kind: 'primary',
-      steps: [
-        {
-          id: 'sign',
-          sequence: 1,
-          workObjectRef: 'evidence.contract',
-          activity: '签约',
-          asOf: '2026-01-01T00:00:00Z',
-          actorRef: 'role.buyer',
-          basedOn: [],
-          values: { signed_at: '2025-12-31T00:00:00Z' },
-        },
-      ],
-    });
-    const api = readyProject(document);
-    api.story.load = vi.fn(async ({ document, preferredFlowId }) =>
-      storySnapshot(resolveStoryTraces(document!), preferredFlowId),
-    );
-    const { container } = render(
-      <EditorScreen rootPath="/models/procurement" />,
-    );
+  it('returns from delivery over the ledger and dispatches a global acceptance intent', async () => {
+    const api = readyProject();
+    render(<EditorScreen rootPath="/models/procurement" />);
     await readyCanvas();
     fireEvent.click(screen.getByRole('button', { name: 'Dev Mode' }));
-    expect(
-      screen.getByRole('radio', { name: '画布', checked: true }),
-    ).toBeInTheDocument();
-    await waitFor(() =>
-      expect(
-        container.querySelector('[data-node-id="evidence.request"]'),
-      ).not.toBeNull(),
-    );
+    fireEvent.click(screen.getByRole('radio', { name: '总台账' }));
     fireEvent.click(screen.getByRole('button', { name: '打开交付中心' }));
-    fireEvent.click(screen.getByRole('button', { name: '编辑验收场景' }));
-    fireEvent.change(screen.getByLabelText('签署时间'), {
-      target: { value: '2026-01-01T00:00:00Z' },
-    });
-    const submitted = api.calls.persistence.length;
-    expect(
-      api.calls.persistence.at(-1)?.document.stories[0]?.steps[0],
-    ).toMatchObject({
-      values: { signed_at: '2026-01-01T00:00:00Z' },
-    });
-    fireEvent.click(screen.getByRole('button', { name: '放映当前场景' }));
-    await waitFor(() =>
-      expect(api.story.load).toHaveBeenCalledWith(
-        expect.objectContaining({ preferredFlowId: 'signing' }),
-      ),
-    );
+    const hub = within(screen.getByRole('dialog', { name: '交付与导出中枢' }));
+    fireEvent.click(hub.getByRole('button', { name: 'AI 生成验收场景' }));
     expect(screen.queryByRole('dialog')).toBeNull();
     expect(
-      container.querySelector('[data-region="canvas-viewport"]'),
-    ).toHaveAttribute('data-flow-id', 'signing');
-    expect(
-      screen.getByRole('region', { name: '当前步叙事' }),
-    ).toHaveTextContent('采购协议');
-    expect(
-      screen.getByRole('button', { current: 'step' }),
-    ).toHaveAccessibleName(/采购协议/);
-    const details = screen.getByRole('region', { name: '业务故事' });
-    expect(
-      await within(details).findByRole('heading', { name: '正常签约案例' }),
+      screen.getByRole('radio', { name: '画布', checked: true }),
     ).toBeVisible();
-    expect(api.calls.persistence).toHaveLength(submitted);
+    expect(
+      await screen.findByRole('region', { name: '画布 AI 对话' }),
+    ).toBeVisible();
+    await waitFor(() =>
+      expect(api.calls.prompt[0]).toMatchObject({
+        focus: { kind: 'canvas' },
+        text: expect.stringContaining('端到端主流程'),
+      }),
+    );
+    expect(api.calls.persistence).toHaveLength(0);
   });
+
   it('shows the selected object’s source excerpt in the inspector', async () => {
     const document = createDesktopFixture();
     document.entities.find(
@@ -584,12 +535,11 @@ describe('EditorScreen', () => {
     fireEvent.keyDown(window, { key: '2', metaKey: true });
     expect(screen.getByLabelText('模型检查结果')).toBeVisible();
     fireEvent.click(screen.getByRole('button', { name: '打开交付中心' }));
-    fireEvent.click(screen.getByRole('button', { name: '编辑验收场景' }));
-    const scenario = screen.getByRole('dialog', { name: '编辑验收场景' });
-    fireEvent.keyDown(scenario, { key: 'D', shiftKey: true });
-    expect(
-      within(scenario).getByRole('button', { name: 'Dev Mode' }),
-    ).toHaveAttribute('aria-pressed', 'true');
+    const delivery = screen.getByRole('dialog', { name: '交付与导出中枢' });
+    const deliveryMode = within(delivery).getByRole('button', {
+      name: 'Dev Mode',
+    });
+    expect(deliveryMode).toHaveAttribute('aria-pressed', 'true');
     expect(
       document.querySelectorAll('button[aria-label="Dev Mode"]'),
     ).toHaveLength(1);
@@ -940,13 +890,15 @@ describe('EditorScreen', () => {
       'denied#confirm',
     );
     expect(hub.getByLabelText('拒绝响应体')).toHaveTextContent('INVALID_INPUT');
-    const edit = hub.getByRole('button', { name: '编辑验收场景' });
-    fireEvent.click(edit);
-    const editor = within(screen.getByRole('dialog', { name: '编辑验收场景' }));
-    expect(editor.getByLabelText('当前推演场景')).toHaveTextContent('拒绝付款');
-    expect(editor.getByRole('button', { name: '放映当前场景' })).toBeDisabled();
-    fireEvent.click(editor.getByRole('button', { name: '关闭场景工作台' }));
-    await waitFor(() => expect(edit).toHaveFocus());
+    fireEvent.click(hub.getByRole('button', { name: 'AI 生成验收场景' }));
+    expect(screen.queryByRole('dialog')).toBeNull();
+    await waitFor(() =>
+      expect(api.calls.prompt[0]).toMatchObject({
+        focus: { kind: 'canvas' },
+        text: expect.stringMatching(/拒绝付款.*denied.*负向边界/),
+      }),
+    );
+    expect(api.calls.persistence).toHaveLength(0);
   });
 
   it('opens the delivery hub from its chord', async () => {

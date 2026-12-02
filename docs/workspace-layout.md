@@ -134,7 +134,7 @@ Tags drive `@nx/enforce-module-boundaries` in `eslint.config.mjs`:
   general-purpose RPC protocol. Feature hooks take narrow API ports as arguments;
   only the application shell reads `window.evidenceAPI`.
 - The desktop features own canvas, inspector, story, delivery, agent, ingestion,
-  ledger, scenario and diagnostics views with their colocated tests. The editor
+  ledger and diagnostics views with their colocated tests. The editor
   coordinates the active project, shared selection, playback and panel layout.
   Renderer tests share fixtures from `desktop-testing`.
 - `desktop-ui-chat` provides the assistant-ui thread, message parts and external
@@ -160,8 +160,7 @@ Tags drive `@nx/enforce-module-boundaries` in `eslint.config.mjs`:
 - `evidence-api` owns contract projection; it has no acceptance dependency and
   does not load the Bruno CLI or spawn `oasdiff`. `evidence-acceptance` depends
   on it and owns test compilation, HTTP execution, drift and native contract diff.
-  Browser scenario editors use `evidence-acceptance/projection`; Node callers
-  use its root, `/runner` or `/commands`. API fixtures are shared through the
+  Node callers use its root, `/runner` or `/commands`. API fixtures are shared through the
   test-only `evidence-api/testing` export.
 - `evidence-acceptance` exposes `renderDeliverables`, acceptance renderers and
   typed contract comparison (`runDiff`). `evidence-api` exposes projection and

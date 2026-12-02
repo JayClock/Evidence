@@ -198,6 +198,7 @@ export const useEditorModeling = (
     focus,
     prompt,
     readOnly,
+    sketch: allowSketch = true,
   }: CanvasAiIntent): Promise<boolean> => {
     if (running || !allowModelAction()) return false;
     const graph = session.getGraph();
@@ -241,7 +242,9 @@ export const useEditorModeling = (
 
     setDock({ ...closedDock, open: true });
     const sketch =
-      focus.kind === 'canvas' && graph.document.entities.length === 0;
+      allowSketch &&
+      focus.kind === 'canvas' &&
+      graph.document.entities.length === 0;
     const turnFocus =
       focus.kind === 'canvas' || focus.kind === 'what_if'
         ? focus

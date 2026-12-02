@@ -341,9 +341,6 @@ importers:
       '@evidence-poc/desktop-feature-ledger':
         specifier: workspace:*
         version: link:../../libs/desktop/feature-ledger
-      '@evidence-poc/desktop-feature-scenario':
-        specifier: workspace:*
-        version: link:../../libs/desktop/feature-scenario
       '@evidence-poc/desktop-feature-story':
         specifier: workspace:*
         version: link:../../libs/desktop/feature-story
@@ -692,37 +689,6 @@ importers:
       lucide-react:
         specifier: ^1.72.0
         version: 1.72.0(@types/react@19.3.0)(react@19.3.1)
-      react:
-        specifier: ^19.2.8
-        version: 19.3.1
-      tslib:
-        specifier: ^2.3.0
-        version: 2.9.1
-    devDependencies:
-      '@evidence-poc/desktop-testing':
-        specifier: workspace:*
-        version: link:../testing
-
-  libs/desktop/feature-scenario:
-    dependencies:
-      '@evidence-poc/desktop-ui-kit':
-        specifier: workspace:*
-        version: link:../ui-kit
-      '@evidence-poc/evidence-acceptance':
-        specifier: workspace:*
-        version: link:../../evidence-acceptance
-      '@evidence-poc/evidence-api':
-        specifier: workspace:*
-        version: link:../../evidence-api
-      '@evidence-poc/evidence-cel':
-        specifier: workspace:*
-        version: link:../../evidence-cel
-      '@evidence-poc/evidence-model-core':
-        specifier: workspace:*
-        version: link:../../evidence-model-core
-      '@evidence-poc/evidence-schema':
-        specifier: workspace:*
-        version: link:../../evidence-schema
       react:
         specifier: ^19.2.8
         version: 19.3.1

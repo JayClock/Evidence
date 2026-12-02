@@ -1,6 +1,7 @@
 import { DevOverlayProvider } from '@evidence-poc/desktop-feature-canvas';
 import { DevModeDialogSlot, DevModeProvider } from '../state/DevModeContext';
 import { useLayoutEffect, useState } from 'react';
+import { Sparkles } from 'lucide-react';
 import {
   createModelSession,
   primaryNodeIdOf,
@@ -18,12 +19,12 @@ import {
 import { ActivityRail } from '../components/layout/ActivityRail';
 import { EntityDrawer } from '../components/layout/EntityDrawer';
 import { FlowDrawer } from '../components/layout/FlowDrawer';
-import { ScenarioStudioLauncher } from '@evidence-poc/desktop-feature-scenario';
 import {
   DeliveryHub,
   useDeliveryHub,
 } from '@evidence-poc/desktop-feature-delivery';
 import {
+  Button,
   ResizableHandle,
   ResizablePanel,
   ResizablePanelGroup,
@@ -150,6 +151,20 @@ const EditorWorkspace = ({
     delivery.analysis?.reviewRoutes,
     surfaces.devMode,
   );
+  const generateScenario = (storyId: string | null) => {
+    const story = state.document.stories.find(({ id }) => id === storyId);
+    const prompt = story
+      ? `请以所选验收场景「${story.title}」（故事 ID ${story.id}）为依据，核对异常处置和负向边界。为已确认的边界补充可验证的请求输入、预期 HTTP 状态与因果步骤。用 create_story 提交 kind 为 negative 的场景，或用 copy_scenario 复用步骤后修订副本。`
+      : '请根据当前模型的核心合同与履约对，核对端到端主流程所需的当事人、请求、确认与因果步骤。为已确认的业务流程用 create_scenario 提交可投影为 HTTP / Bruno 用例的验收场景。';
+    playback.story.pause();
+    layout.closeDelivery();
+    workspaceView.returnToGraph();
+    void modeling.dispatchIntent({
+      focus: { kind: 'canvas' },
+      prompt,
+      sketch: false,
+    });
+  };
 
   const problemsPanel =
     surfaces.devMode && layout.isProblemsPanelOpen ? (
@@ -345,22 +360,17 @@ const EditorWorkspace = ({
               workspaceView.returnToGraph();
               focusNode(entityRef);
             }}
-            renderScenarioAction={(storyId) =>
-              !modelActionsBlocked && (
-                <ScenarioStudioLauncher
-                  headerAction={<DevModeDialogSlot />}
-                  session={state.session}
-                  initialStoryId={storyId}
-                  onPlay={(flow) => {
-                    layout.closeDelivery();
-                    workspaceView.returnToGraph();
-                    playback.selectFlow(flow, 1);
-                    layout.openLeftDrawer('flows');
-                    story.setSkipAi(true);
-                  }}
-                />
-              )
-            }
+            renderScenarioAction={(storyId) => (
+              <Button
+                type="button"
+                variant="outline"
+                disabled={modelActionsBlocked}
+                onClick={() => generateScenario(storyId)}
+              >
+                <Sparkles aria-hidden="true" data-icon="inline-start" />
+                AI 生成验收场景
+              </Button>
+            )}
           />
         ) : null}
 

@@ -150,7 +150,7 @@ Renderer behavior is shared through Nx libraries:
 | layout, viewport, rulers                 | `@evidence-poc/evidence-canvas-interaction`                                  |
 | canvas and inspector UI                  | `@evidence-poc/desktop-feature-canvas`, `desktop-feature-inspector`          |
 | story, delivery, modeling agent UI/hooks | `desktop-feature-story`, `desktop-feature-delivery`, `desktop-feature-agent` |
-| draft ingestion, domain ledger, scenario studio, model diagnostics | `desktop-feature-ingestion`, `desktop-feature-ledger`, `desktop-feature-scenario`, `desktop-feature-diagnostics` |
+| draft ingestion, domain ledger, model diagnostics | `desktop-feature-ingestion`, `desktop-feature-ledger`, `desktop-feature-diagnostics` |
 | chat thread and message parts | `desktop-ui-chat` |
 | desktop MCP bridge and services | `desktop-services` |
 | browser sensor/event DTOs and labels     | `@evidence-poc/evidence-agent/browser`                                       |
@@ -283,23 +283,20 @@ Canvas storming / selection inquiry ──▶ agentRuntime (main) via agent:prom
 
 ## Key data, CEL and fulfillment editing (phase 4)
 
-- The attribute table edits through commands (`add-attribute`,
-  `remove-attribute`, `update-attribute`), so structural edits share the undo
-  stack with text edits.
+- Key data in the inspector can be locked as external request input. Use the
+  field's AI action to discuss the calculation and review a CEL derivation patch.
 - Each key data row shows the provider the sensor engine classifies: contract
   term, domain source, negotiation source, result fact, request formation input,
   derived rule — or "decision owed". Nothing is stored for it; the badge is derived
   from the model, so it cannot drift from the ledger.
 - CEL invariants are displayed in the inspector. The sensor engine reports
   syntax and reference problems independently of model persistence.
-- In the delivery center, **编辑验收场景** opens the selected review scenario and
-  applies structurally valid edits directly to the model. Invalid
-  form input (such as an incomplete timestamp) is kept in the form only, and
-  does not prevent closing or switching scenarios.
+- In the delivery center, **AI 生成验收场景** returns to the canvas to discuss
+  negative cases for the selected story or an end-to-end scenario for the model.
+  After you accept the patch, the delivery pipeline regenerates acceptance cases.
 - A `fulfillment_request` exposes its completion condition, the confirmation that
-  decides it and the breach condition. Pairing only offers confirmations in the
-  same Contract Context, and a rejected guard is shown in the panel instead of
-  crashing the window.
+  decides it and the breach condition. In playback, **与 AI 探讨异常处置** opens a
+  canvas conversation from the current trial and lets you review a branch patch.
 
 ## MCP bridge (phase 4)
 
