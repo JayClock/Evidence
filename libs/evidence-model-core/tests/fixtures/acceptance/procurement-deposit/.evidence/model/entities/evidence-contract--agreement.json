@@ -1,14 +1,14 @@
 {
   "type": "entity",
-  "id": "contract.agreement",
+  "id": "52edbfe4-97ec-5df6-ad1b-7e418d90d52b",
   "category": "evidence",
   "kind": "contract",
-  "contextRef": "context.procurement",
+  "contextRef": "49eed369-c00a-5d32-a50b-e138642ff58b",
   "name": "Agreement",
   "label": "采购协议",
   "roleRefs": [
-    "role.buyer",
-    "role.seller"
+    "30a2ee1f-84fe-5db7-ac65-7756fceccf88",
+    "68efe1ca-1d31-507a-a39a-f8edbd4afa1a"
   ],
   "attributes": [
     {
@@ -27,5 +27,6 @@
       "required": true,
       "keyData": true
     }
-  ]
+  ],
+  "key": "contract.agreement"
 }

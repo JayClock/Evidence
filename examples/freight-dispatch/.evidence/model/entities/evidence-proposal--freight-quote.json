@@ -1,12 +1,12 @@
 {
   "type": "entity",
-  "id": "proposal.freight-quote",
+  "id": "f8ad0bcf-e6c0-52c7-9ad6-be40f2e40d2b",
   "category": "evidence",
   "kind": "proposal",
   "name": "Freight Quote",
   "label": "司机运费报价",
-  "contextRef": "context.freight-matching",
-  "responsibleRoleRef": "role.freight-bidder",
+  "contextRef": "b2b61a5c-8988-595a-8ce7-9a393eb19e48",
+  "responsibleRoleRef": "f73c533f-d10a-5c68-a6f0-5ff04dbe1276",
   "attributes": [
     {
       "name": "id",
@@ -55,5 +55,6 @@
       "valueType": "timestamp",
       "required": true
     }
-  ]
+  ],
+  "key": "proposal.freight-quote"
 }

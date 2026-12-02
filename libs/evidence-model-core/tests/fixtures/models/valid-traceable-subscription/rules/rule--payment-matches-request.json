@@ -4,13 +4,13 @@
   "kind": "invariant",
   "label": "实付金额和币种必须匹配付款请求",
   "description": "内容产品付款确认[confirmation.content-payment]的实付金额与币种分别等于内容产品付款请求[request.content-payment]中的金额与币种时，判定付款结果与请求一致。",
-  "contextRef": "context.content-subscription",
+  "contextRef": "96f16a76-8ee3-583d-a94a-b482dd97066e",
   "bindings": {
     "request": {
-      "ref": "request.content-payment"
+      "ref": "b86e524f-0b1c-5b11-869f-565831880bf2"
     },
     "payment": {
-      "ref": "confirmation.content-payment"
+      "ref": "4f2ce309-e2dd-56e1-b0d9-e62da83c69bb"
     }
   },
   "expression": "payment.paid_minor_units == request.requested_minor_units && payment.currency == request.currency",

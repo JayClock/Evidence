@@ -2,7 +2,7 @@
   "type": "relationship",
   "id": "relation.party.account-owner-role.account-owner",
   "kind": "plays_role",
-  "sourceRef": "party.account-owner",
-  "targetRef": "role.account-owner",
+  "sourceRef": "353a9f1a-dd00-5409-bebd-53ed48d01457",
+  "targetRef": "dd411835-025c-5cd6-9827-0b350e34b9a8",
   "label": "扮演业绩负责人"
 }

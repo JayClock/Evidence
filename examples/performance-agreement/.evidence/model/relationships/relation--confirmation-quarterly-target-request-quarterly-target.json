@@ -2,8 +2,8 @@
   "type": "relationship",
   "id": "relation.confirmation.quarterly-target-request.quarterly-target",
   "kind": "references",
-  "sourceRef": "confirmation.quarterly-target",
-  "targetRef": "request.quarterly-target",
+  "sourceRef": "60166131-ac92-54a2-a968-47d514c7fdd8",
+  "targetRef": "1b3d9a74-e6a5-5817-bc97-ea16691e706b",
   "label": "签认本次季度指标",
   "sourceCardinality": {
     "min": 0,

@@ -1,8 +1,9 @@
 {
   "type": "entity",
-  "id": "party.operations",
+  "id": "7dedfa5b-7f6a-5f59-a42c-60bb10ff776c",
   "category": "participant",
   "kind": "party",
   "name": "Operations Review Team",
-  "label": "运营核查组"
+  "label": "运营核查组",
+  "key": "party.operations"
 }

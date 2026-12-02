@@ -1,12 +1,12 @@
 {
   "type": "entity",
-  "id": "confirmation.user-story",
+  "id": "4bd11717-b411-5def-9ecf-edaeb99ebafe",
   "category": "evidence",
   "kind": "fulfillment_confirmation",
   "name": "User Story Confirmation",
   "label": "用户故事确认",
-  "contextRef": "context.sprint-plan",
-  "responsibleRoleRef": "role.development-team",
+  "contextRef": "0e734d86-6623-589b-8f66-9e064000d5e0",
+  "responsibleRoleRef": "6d80047d-f18e-5648-8a0e-ed97af2a7ca5",
   "attributes": [
     {
       "name": "id",
@@ -39,5 +39,6 @@
       "required": true,
       "derivedByRuleRef": "rule.story-backlog"
     }
-  ]
+  ],
+  "key": "confirmation.user-story"
 }

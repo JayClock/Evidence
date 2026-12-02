@@ -1,11 +1,14 @@
 {
   "type": "entity",
-  "id": "context.product-sourcing",
+  "id": "35c9520e-e827-5d80-9f42-d2a4e1ad217f",
   "category": "context",
   "kind": "pre_contract",
   "name": "Product Sourcing",
   "label": "商品询报价上下文",
-  "rootRefs": ["rfp.product-inquiry"],
-  "parentContextRef": "context.product-procurement",
-  "notes": "显式关联采购协议的责任上下文；询报价凭证复用该协议绑定的客户、供应商角色，不表示协议在询价时已签署。"
+  "rootRefs": [
+    "95232770-9aee-515f-aaef-2b64df229d8a"
+  ],
+  "parentContextRef": "b42f9151-623d-5450-b4a0-8d9713d923bf",
+  "notes": "显式关联采购协议的责任上下文；询报价凭证复用该协议绑定的客户、供应商角色，不表示协议在询价时已签署。",
+  "key": "context.product-sourcing"
 }

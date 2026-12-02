@@ -1,12 +1,12 @@
 {
   "type": "entity",
-  "id": "confirmation.sprint-review",
+  "id": "5e4ad518-150f-5d1b-a9d7-4b40b596b95f",
   "category": "evidence",
   "kind": "fulfillment_confirmation",
   "name": "Sprint Review Acceptance",
   "label": "验收评审确认",
-  "contextRef": "context.sprint-plan",
-  "responsibleRoleRef": "role.product-owner",
+  "contextRef": "0e734d86-6623-589b-8f66-9e064000d5e0",
+  "responsibleRoleRef": "72f5ec6e-678d-5ec2-b2a5-74d1260cf7db",
   "attributes": [
     {
       "name": "id",
@@ -31,5 +31,6 @@
       "valueType": "int",
       "required": true
     }
-  ]
+  ],
+  "key": "confirmation.sprint-review"
 }

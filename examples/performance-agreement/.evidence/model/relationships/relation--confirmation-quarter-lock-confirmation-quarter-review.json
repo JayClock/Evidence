@@ -2,8 +2,8 @@
   "type": "relationship",
   "id": "relation.confirmation.quarter-lock-confirmation.quarter-review",
   "kind": "references",
-  "sourceRef": "confirmation.quarter-lock",
-  "targetRef": "confirmation.quarter-review",
+  "sourceRef": "b1d8609e-b088-5f32-b71c-17d8cdb739bf",
+  "targetRef": "b0d1975e-f7b6-5b37-8029-887fda4d2ea3",
   "label": "以同季度已完成的复核回执锁账",
   "sourceCardinality": {
     "min": 0,

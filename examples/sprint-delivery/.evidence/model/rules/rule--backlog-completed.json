@@ -4,16 +4,16 @@
   "kind": "completion",
   "label": "已认领的清单须在迭代窗口内完成足量且编号各异的用户故事",
   "description": "已认领的清单须在迭代窗口内完成足量且编号各异的用户故事",
-  "contextRef": "context.sprint-plan",
+  "contextRef": "0e734d86-6623-589b-8f66-9e064000d5e0",
   "bindings": {
     "request": {
-      "ref": "request.backlog"
+      "ref": "87334273-f3cc-5d16-98ea-a9010014d457"
     },
     "backlog": {
-      "ref": "confirmation.backlog"
+      "ref": "6532d0a5-1f5c-5ff1-b883-99ae4fccd044"
     },
     "stories": {
-      "ref": "confirmation.user-story",
+      "ref": "4bd11717-b411-5def-9ecf-edaeb99ebafe",
       "cardinality": "many"
     }
   },

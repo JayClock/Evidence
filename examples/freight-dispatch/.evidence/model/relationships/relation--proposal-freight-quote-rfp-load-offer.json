@@ -2,8 +2,8 @@
   "type": "relationship",
   "id": "relation.proposal.freight-quote-rfp.load-offer",
   "kind": "references",
-  "sourceRef": "proposal.freight-quote",
-  "targetRef": "rfp.load-offer",
+  "sourceRef": "f8ad0bcf-e6c0-52c7-9ad6-be40f2e40d2b",
+  "targetRef": "bfc51985-7014-55f1-bc0c-b0c7a40126b1",
   "label": "按指定装卸地点报出运价",
   "sourceCardinality": {
     "min": 0,

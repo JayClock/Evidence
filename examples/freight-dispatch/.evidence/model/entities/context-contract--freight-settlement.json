@@ -1,11 +1,12 @@
 {
   "type": "entity",
-  "id": "context.freight-settlement",
+  "id": "9f3d2feb-1bfc-565e-b476-fe3ab2c1ab0f",
   "category": "context",
   "kind": "contract",
   "name": "Freight Settlement",
   "label": "运费结算与开票",
   "rootRefs": [
-    "contract.freight-settlement"
-  ]
+    "ea172db3-7015-55ca-b76d-eddaadc8c3f8"
+  ],
+  "key": "context.freight-settlement"
 }

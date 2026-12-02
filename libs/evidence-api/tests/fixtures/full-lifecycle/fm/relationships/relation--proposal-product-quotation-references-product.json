@@ -2,7 +2,7 @@
   "type": "relationship",
   "id": "relation.proposal-product-quotation-references-product",
   "kind": "references",
-  "sourceRef": "proposal.product-quotation",
-  "targetRef": "thing.product",
+  "sourceRef": "d1a05da0-3a76-5036-bd46-4532ecee98e7",
+  "targetRef": "eb9e26ab-ae49-573c-881a-61725c6e7b07",
   "label": "proposal.product-quotation涉及采购商品"
 }

@@ -2,7 +2,7 @@
   "type": "relationship",
   "id": "relation.party.freight-platform-role.settlement-agent",
   "kind": "plays_role",
-  "sourceRef": "party.freight-platform",
-  "targetRef": "role.settlement-agent",
+  "sourceRef": "031522fa-9fa6-58c0-a53e-9fe3f68925a7",
+  "targetRef": "ef095a9a-2db3-590f-b86d-a379cc9b5b4a",
   "label": "担任结算开票方"
 }

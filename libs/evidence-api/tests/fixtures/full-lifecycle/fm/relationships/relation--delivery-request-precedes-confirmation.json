@@ -2,8 +2,8 @@
   "type": "relationship",
   "id": "relation.delivery-request-precedes-confirmation",
   "kind": "references",
-  "sourceRef": "confirmation.delivery",
-  "targetRef": "request.delivery",
+  "sourceRef": "f168846a-200b-52a5-b6dd-4eee78db1d3b",
+  "targetRef": "3010ffdf-64e4-54fa-92fc-6a66f945b326",
   "label": "凭证引用形成依据",
   "sourceCardinality": {
     "min": 1,

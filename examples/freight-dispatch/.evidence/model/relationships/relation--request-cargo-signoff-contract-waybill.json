@@ -2,8 +2,8 @@
   "type": "relationship",
   "id": "relation.request.cargo-signoff-contract.waybill",
   "kind": "references",
-  "sourceRef": "request.cargo-signoff",
-  "targetRef": "contract.waybill",
+  "sourceRef": "f312814a-0c0f-5f33-ba5c-c46243a90158",
+  "targetRef": "7d907933-1d49-5cf9-938b-3e695b1a4e7b",
   "label": "依据已签订的合同发起申请",
   "sourceCardinality": {
     "min": 0,

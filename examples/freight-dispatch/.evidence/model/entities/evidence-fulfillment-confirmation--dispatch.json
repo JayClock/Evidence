@@ -1,14 +1,14 @@
 {
   "type": "entity",
-  "id": "confirmation.dispatch",
+  "id": "ad64a27d-3b6a-5a6a-97a3-d6b63a273792",
   "category": "evidence",
   "kind": "fulfillment_confirmation",
   "name": "Dispatch Receipt",
   "label": "平台撮合回执",
-  "contextRef": "context.waybill-fulfillment",
-  "responsibleRoleRef": "role.carrier",
+  "contextRef": "ecd39f3c-6a46-51da-b5b3-598899394175",
+  "responsibleRoleRef": "27b2d78f-4da4-5893-b0d8-49f6d5aa7794",
   "callbackRoleRefs": [
-    "role.matching-service"
+    "aef1158a-db1d-5eee-baea-614152695b54"
   ],
   "attributes": [
     {
@@ -34,5 +34,6 @@
       "valueType": "id",
       "required": true
     }
-  ]
+  ],
+  "key": "confirmation.dispatch"
 }

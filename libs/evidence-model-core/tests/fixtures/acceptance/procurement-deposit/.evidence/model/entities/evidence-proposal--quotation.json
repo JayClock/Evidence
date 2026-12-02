@@ -1,12 +1,12 @@
 {
   "type": "entity",
-  "id": "proposal.quotation",
+  "id": "61cc152a-7cfe-57ec-8c7c-b8e09b22707e",
   "category": "evidence",
   "kind": "proposal",
-  "contextRef": "context.sourcing",
+  "contextRef": "7729f3f7-03ac-55fe-afff-acf04129682d",
   "name": "Quotation",
   "label": "报价单",
-  "responsibleRoleRef": "role.quoter",
+  "responsibleRoleRef": "33e90670-3390-56f3-bfa9-775e1bd5086d",
   "attributes": [
     {
       "name": "id",
@@ -33,5 +33,6 @@
       "required": true,
       "keyData": true
     }
-  ]
+  ],
+  "key": "proposal.quotation"
 }

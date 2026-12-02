@@ -1,12 +1,12 @@
 {
   "type": "entity",
-  "id": "confirmation.unloading",
+  "id": "3197146f-effb-5209-9879-6e8e738f3236",
   "category": "evidence",
   "kind": "fulfillment_confirmation",
   "name": "Unloading Receipt",
   "label": "卸货送达回执",
-  "contextRef": "context.waybill-fulfillment",
-  "responsibleRoleRef": "role.carrier",
+  "contextRef": "ecd39f3c-6a46-51da-b5b3-598899394175",
+  "responsibleRoleRef": "27b2d78f-4da4-5893-b0d8-49f6d5aa7794",
   "attributes": [
     {
       "name": "id",
@@ -39,5 +39,6 @@
       "required": true,
       "derivedByRuleRef": "rule.late-days"
     }
-  ]
+  ],
+  "key": "confirmation.unloading"
 }

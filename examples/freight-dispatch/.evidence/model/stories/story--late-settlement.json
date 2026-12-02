@@ -13,10 +13,10 @@
     {
       "id": "arrived",
       "sequence": 1,
-      "actorRef": "role.carrier",
+      "actorRef": "27b2d78f-4da4-5893-b0d8-49f6d5aa7794",
       "activity": "核验封签并登记实际卸货时间",
-      "workObjectRef": "confirmation.unloading",
-      "targetActorRef": "role.shipper",
+      "workObjectRef": "3197146f-effb-5209-9879-6e8e738f3236",
+      "targetActorRef": "1adcf302-bead-54f7-93cf-98115bcce8a3",
       "asOf": "2026-08-04T11:00:00Z",
       "basedOn": [
         "on-time-settlement#unload"
@@ -31,10 +31,10 @@
     {
       "id": "ask-signoff",
       "sequence": 2,
-      "actorRef": "role.carrier",
+      "actorRef": "27b2d78f-4da4-5893-b0d8-49f6d5aa7794",
       "activity": "请货主核对封签并签收",
-      "workObjectRef": "request.cargo-signoff",
-      "targetActorRef": "role.shipper",
+      "workObjectRef": "f312814a-0c0f-5f33-ba5c-c46243a90158",
+      "targetActorRef": "1adcf302-bead-54f7-93cf-98115bcce8a3",
       "asOf": "2026-08-04T11:00:00Z",
       "basedOn": [
         "arrived"
@@ -48,10 +48,10 @@
     {
       "id": "signed",
       "sequence": 3,
-      "actorRef": "role.shipper",
+      "actorRef": "1adcf302-bead-54f7-93cf-98115bcce8a3",
       "activity": "签收本次送达的货物",
-      "workObjectRef": "confirmation.cargo-signoff",
-      "targetActorRef": "role.carrier",
+      "workObjectRef": "9e93b844-2d83-5013-92ab-08d5b1963d1b",
+      "targetActorRef": "27b2d78f-4da4-5893-b0d8-49f6d5aa7794",
       "asOf": "2026-08-04T12:00:00Z",
       "basedOn": [
         "ask-signoff"
@@ -65,10 +65,10 @@
     {
       "id": "settle",
       "sequence": 4,
-      "actorRef": "role.freight-payer",
+      "actorRef": "871c5a2c-b0c9-5f61-9078-4da07a1ee1f8",
       "activity": "签发运费结算单",
-      "workObjectRef": "contract.freight-settlement",
-      "targetActorRef": "role.settlement-agent",
+      "workObjectRef": "ea172db3-7015-55ca-b76d-eddaadc8c3f8",
+      "targetActorRef": "ef095a9a-2db3-590f-b86d-a379cc9b5b4a",
       "asOf": "2026-08-04T13:00:00Z",
       "basedOn": [
         "signed",
@@ -85,10 +85,10 @@
     {
       "id": "bill",
       "sequence": 5,
-      "actorRef": "role.settlement-agent",
+      "actorRef": "ef095a9a-2db3-590f-b86d-a379cc9b5b4a",
       "activity": "申请支付结算运费",
-      "workObjectRef": "request.freight-payment",
-      "targetActorRef": "role.freight-payer",
+      "workObjectRef": "107e3743-f9cc-5238-808b-121c32be78f7",
+      "targetActorRef": "871c5a2c-b0c9-5f61-9078-4da07a1ee1f8",
       "asOf": "2026-08-04T13:00:00Z",
       "basedOn": [
         "settle"
@@ -102,10 +102,10 @@
     {
       "id": "forged-payment",
       "sequence": 6,
-      "actorRef": "role.freight-payer",
+      "actorRef": "871c5a2c-b0c9-5f61-9078-4da07a1ee1f8",
       "activity": "尝试自行填写结算运费",
-      "workObjectRef": "confirmation.freight-payment",
-      "targetActorRef": "role.settlement-agent",
+      "workObjectRef": "e3b3cdc3-ec40-5c50-83d4-d102866addd1",
+      "targetActorRef": "ef095a9a-2db3-590f-b86d-a379cc9b5b4a",
       "asOf": "2026-08-04T14:00:00Z",
       "basedOn": [
         "bill"
@@ -126,10 +126,10 @@
     {
       "id": "paid",
       "sequence": 7,
-      "actorRef": "role.freight-payer",
+      "actorRef": "871c5a2c-b0c9-5f61-9078-4da07a1ee1f8",
       "activity": "确认支付结算运费",
-      "workObjectRef": "confirmation.freight-payment",
-      "targetActorRef": "role.settlement-agent",
+      "workObjectRef": "e3b3cdc3-ec40-5c50-83d4-d102866addd1",
+      "targetActorRef": "ef095a9a-2db3-590f-b86d-a379cc9b5b4a",
       "asOf": "2026-08-04T14:00:00Z",
       "basedOn": [
         "bill"
@@ -143,10 +143,10 @@
     {
       "id": "invoice",
       "sequence": 8,
-      "actorRef": "role.freight-payer",
+      "actorRef": "871c5a2c-b0c9-5f61-9078-4da07a1ee1f8",
       "activity": "按已付金额申请开票",
-      "workObjectRef": "request.invoice",
-      "targetActorRef": "role.settlement-agent",
+      "workObjectRef": "14c3f1c8-2e53-5d96-8aa5-0ee6d42529bf",
+      "targetActorRef": "ef095a9a-2db3-590f-b86d-a379cc9b5b4a",
       "asOf": "2026-08-04T15:00:00Z",
       "basedOn": [
         "paid"
@@ -160,10 +160,10 @@
     {
       "id": "issued",
       "sequence": 9,
-      "actorRef": "role.settlement-agent",
+      "actorRef": "ef095a9a-2db3-590f-b86d-a379cc9b5b4a",
       "activity": "登记发票号码和票面金额",
-      "workObjectRef": "confirmation.invoice",
-      "targetActorRef": "role.freight-payer",
+      "workObjectRef": "a8a02748-5b96-5a8c-a0c5-c486d7d9e858",
+      "targetActorRef": "871c5a2c-b0c9-5f61-9078-4da07a1ee1f8",
       "asOf": "2026-08-04T16:00:00Z",
       "basedOn": [
         "invoice"
@@ -178,10 +178,10 @@
     {
       "id": "duplicate-invoice",
       "sequence": 10,
-      "actorRef": "role.settlement-agent",
+      "actorRef": "ef095a9a-2db3-590f-b86d-a379cc9b5b4a",
       "activity": "尝试对同一申请再次开票",
-      "workObjectRef": "confirmation.invoice",
-      "targetActorRef": "role.freight-payer",
+      "workObjectRef": "a8a02748-5b96-5a8c-a0c5-c486d7d9e858",
+      "targetActorRef": "871c5a2c-b0c9-5f61-9078-4da07a1ee1f8",
       "asOf": "2026-08-04T17:00:00Z",
       "basedOn": [
         "issued"

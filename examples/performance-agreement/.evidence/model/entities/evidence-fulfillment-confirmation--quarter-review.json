@@ -1,12 +1,12 @@
 {
   "type": "entity",
-  "id": "confirmation.quarter-review",
+  "id": "b0d1975e-f7b6-5b37-8029-887fda4d2ea3",
   "category": "evidence",
   "kind": "fulfillment_confirmation",
   "name": "Quarterly Review Receipt",
   "label": "季度复核回执",
-  "contextRef": "context.performance-contract",
-  "responsibleRoleRef": "role.goal-owner",
+  "contextRef": "74f8c0ab-3650-5e30-9442-246de9b6f9d3",
+  "responsibleRoleRef": "f5cc0474-23e9-582d-92ba-5c00167d61ef",
   "attributes": [
     {
       "name": "id",
@@ -32,5 +32,6 @@
       "required": true,
       "derivedByRuleRef": "rule.reviewed-achievement"
     }
-  ]
+  ],
+  "key": "confirmation.quarter-review"
 }

@@ -1,12 +1,12 @@
 {
   "type": "entity",
-  "id": "confirmation.deposit",
+  "id": "925588a1-7696-5c8f-8eca-6040d451746d",
   "category": "evidence",
   "kind": "fulfillment_confirmation",
-  "contextRef": "context.procurement",
+  "contextRef": "49eed369-c00a-5d32-a50b-e138642ff58b",
   "name": "Deposit Confirmation",
   "label": "定金支付确认",
-  "responsibleRoleRef": "role.buyer",
+  "responsibleRoleRef": "30a2ee1f-84fe-5db7-ac65-7756fceccf88",
   "attributes": [
     {
       "name": "id",
@@ -32,5 +32,6 @@
       "required": true,
       "derivedByRuleRef": "rule.deposit-amount"
     }
-  ]
+  ],
+  "key": "confirmation.deposit"
 }

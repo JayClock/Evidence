@@ -4,16 +4,16 @@
   "kind": "derivation",
   "label": "运费支付申请自发起起 24 小时有效",
   "description": "运费支付申请自发起起 24 小时有效",
-  "contextRef": "context.freight-settlement",
+  "contextRef": "9f3d2feb-1bfc-565e-b476-fe3ab2c1ab0f",
   "bindings": {
     "self": {
-      "ref": "request.freight-payment"
+      "ref": "107e3743-f9cc-5238-808b-121c32be78f7"
     }
   },
   "expression": "self.started_at + duration(\"24h\")",
   "resultType": "timestamp",
   "target": {
-    "entityRef": "request.freight-payment",
+    "entityRef": "107e3743-f9cc-5238-808b-121c32be78f7",
     "attribute": "expired_at"
   }
 }

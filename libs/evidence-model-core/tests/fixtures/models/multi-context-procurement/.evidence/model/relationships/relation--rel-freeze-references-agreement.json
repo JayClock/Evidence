@@ -3,8 +3,8 @@
   "id": "rel-freeze-references-agreement",
   "kind": "references",
   "flowKind": "escalation",
-  "sourceRef": "req-escrow-freeze",
-  "targetRef": "doc-escrow-agreement",
+  "sourceRef": "32b3582c-a7d1-550b-9161-da2a03f4647a",
+  "targetRef": "2944bc31-69c7-5e85-bad5-f7a00bdf3ba9",
   "label": "托管协议提供独立争议管辖依据",
   "sourceCardinality": {
     "min": 1,

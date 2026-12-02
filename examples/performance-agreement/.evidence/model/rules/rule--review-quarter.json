@@ -4,16 +4,16 @@
   "kind": "precondition",
   "label": "送审成果必须关联所指定的季度指标",
   "description": "送审成果必须关联所指定的季度指标",
-  "contextRef": "context.performance-contract",
+  "contextRef": "74f8c0ab-3650-5e30-9442-246de9b6f9d3",
   "bindings": {
     "review": {
-      "ref": "request.quarter-review"
+      "ref": "29d20be9-ac57-5da7-a5e7-c76a4b1879fd"
     },
     "quarter": {
-      "ref": "request.quarterly-target"
+      "ref": "1b3d9a74-e6a5-5817-bc97-ea16691e706b"
     },
     "achievement": {
-      "ref": "confirmation.achievement"
+      "ref": "9c9ffc88-9178-535c-8a57-455e218ad34b"
     }
   },
   "expression": "review.quarter_id == quarter.id && review.achievement_id == achievement.id && quarter.id in achievement.request_ids",

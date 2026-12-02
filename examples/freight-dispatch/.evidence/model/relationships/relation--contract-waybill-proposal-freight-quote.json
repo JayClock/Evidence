@@ -2,8 +2,8 @@
   "type": "relationship",
   "id": "relation.contract.waybill-proposal.freight-quote",
   "kind": "references",
-  "sourceRef": "contract.waybill",
-  "targetRef": "proposal.freight-quote",
+  "sourceRef": "7d907933-1d49-5cf9-938b-3e695b1a4e7b",
+  "targetRef": "f8ad0bcf-e6c0-52c7-9ad6-be40f2e40d2b",
   "label": "接受司机报价并签发运单",
   "sourceCardinality": {
     "min": 0,

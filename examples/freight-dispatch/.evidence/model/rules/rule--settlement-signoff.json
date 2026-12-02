@@ -4,13 +4,13 @@
   "kind": "precondition",
   "label": "结算单必须指定货主已签发的本单签收回执",
   "description": "结算单必须指定货主已签发的本单签收回执",
-  "contextRef": "context.freight-settlement",
+  "contextRef": "9f3d2feb-1bfc-565e-b476-fe3ab2c1ab0f",
   "bindings": {
     "statement": {
-      "ref": "contract.freight-settlement"
+      "ref": "ea172db3-7015-55ca-b76d-eddaadc8c3f8"
     },
     "signoff": {
-      "ref": "confirmation.cargo-signoff"
+      "ref": "9e93b844-2d83-5013-92ab-08d5b1963d1b"
     }
   },
   "expression": "statement.signoff_id == signoff.id && signoff.confirmed_at <= statement.signed_at",

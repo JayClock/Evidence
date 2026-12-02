@@ -1,9 +1,10 @@
 {
   "type": "entity",
-  "id": "role.development-team",
+  "id": "6d80047d-f18e-5648-8a0e-ed97af2a7ca5",
   "category": "role",
   "kind": "party",
   "name": "Development Team",
   "label": "研发团队",
-  "contextRef": "context.sprint-plan"
+  "contextRef": "0e734d86-6623-589b-8f66-9e064000d5e0",
+  "key": "role.development-team"
 }

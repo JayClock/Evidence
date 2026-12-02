@@ -1,11 +1,11 @@
 {
   "type": "entity",
-  "id": "thing.product",
+  "id": "eb9e26ab-ae49-573c-881a-61725c6e7b07",
   "category": "participant",
   "kind": "thing",
   "name": "Product",
   "label": "商品",
-  "contextRef": "context.product-catalog",
+  "contextRef": "f1ce3090-1166-55d6-ab37-36bcecda11bd",
   "attributes": [
     {
       "name": "product_code",
@@ -23,5 +23,6 @@
       "keyData": true,
       "meaning": "商品的业务名称"
     }
-  ]
+  ],
+  "key": "thing.product"
 }

@@ -4,17 +4,17 @@
   "kind": "completion",
   "label": "支付履约完成判断",
   "description": "同一支付申请存在有效期内的支付确认，且外部支付凭证与申请、确认的编号、金额和时间一致时，支付履约完成。",
-  "contextRef": "context.product-procurement",
+  "contextRef": "b42f9151-623d-5450-b4a0-8d9713d923bf",
   "bindings": {
     "request": {
-      "ref": "request.payment"
+      "ref": "05d382d1-d743-5da3-8985-3f8277790a2c"
     },
     "confirmations": {
-      "ref": "confirmation.payment",
+      "ref": "3625d3a3-dedc-5dee-86b0-05af5d63dac2",
       "cardinality": "many"
     },
     "proofs": {
-      "ref": "role.payment-proof",
+      "ref": "0085166c-6073-5b8f-9d86-fbe31383b602",
       "cardinality": "many"
     }
   },

@@ -1,9 +1,10 @@
 {
   "type": "entity",
-  "id": "role-escrow-depositor",
+  "id": "2acaf861-6307-539c-983a-3c7704345c3a",
   "category": "role",
   "kind": "party",
-  "contextRef": "ctx-escrow-settlement",
+  "contextRef": "361a1a86-fd12-54ab-94b2-31aba914b6e7",
   "name": "Escrow Depositor",
-  "label": "资金托管委托人"
+  "label": "资金托管委托人",
+  "key": "role-escrow-depositor"
 }

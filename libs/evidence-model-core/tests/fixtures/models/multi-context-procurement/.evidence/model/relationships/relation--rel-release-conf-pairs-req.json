@@ -3,8 +3,8 @@
   "id": "rel-release-conf-pairs-req",
   "kind": "references",
   "flowKind": "primary",
-  "sourceRef": "conf-escrow-release",
-  "targetRef": "req-escrow-release",
+  "sourceRef": "771bdaaa-13ed-5bf4-bad4-5e4f05a713db",
+  "targetRef": "64406d9e-7a06-5a59-8317-c95c75e1096c",
   "label": "托管尾款放款闭环",
   "sourceCardinality": {
     "min": 1,

@@ -1,11 +1,12 @@
 {
   "type": "entity",
-  "id": "context.procurement",
+  "id": "49eed369-c00a-5d32-a50b-e138642ff58b",
   "category": "context",
   "kind": "contract",
   "name": "Procurement",
   "label": "采购",
   "rootRefs": [
-    "contract.agreement"
-  ]
+    "52edbfe4-97ec-5df6-ad1b-7e418d90d52b"
+  ],
+  "key": "context.procurement"
 }

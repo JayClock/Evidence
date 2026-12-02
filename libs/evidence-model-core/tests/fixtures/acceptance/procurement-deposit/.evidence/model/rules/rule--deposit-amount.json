@@ -4,16 +4,16 @@
   "kind": "derivation",
   "label": "Deposit amount",
   "description": "20% deposit on the requested total",
-  "contextRef": "context.procurement",
+  "contextRef": "49eed369-c00a-5d32-a50b-e138642ff58b",
   "bindings": {
     "request": {
-      "ref": "request.deposit"
+      "ref": "4f46fbfb-7375-541a-af06-fea57bb46901"
     }
   },
   "expression": "double(request.quantity) * request.unit_price * 0.2",
   "resultType": "decimal",
   "target": {
-    "entityRef": "confirmation.deposit",
+    "entityRef": "925588a1-7696-5c8f-8eca-6040d451746d",
     "attribute": "deposit_amount"
   }
 }

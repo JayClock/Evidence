@@ -2,8 +2,8 @@
   "type": "relationship",
   "id": "relation.confirmation.revenue-request.annual-target",
   "kind": "references",
-  "sourceRef": "confirmation.revenue",
-  "targetRef": "request.annual-target",
+  "sourceRef": "7436c7f9-10ab-550b-b95b-9d97717ab8bd",
+  "targetRef": "843d459b-881c-55cf-9078-a96c455a4ffd",
   "label": "同一笔收入同时计入年度指标，不另写一份年度凭证",
   "sourceCardinality": {
     "min": 0,

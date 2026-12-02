@@ -4,16 +4,16 @@
   "kind": "derivation",
   "label": "运单总运费等于基础运费加附加费",
   "description": "运单总运费等于基础运费加附加费",
-  "contextRef": "context.waybill-fulfillment",
+  "contextRef": "ecd39f3c-6a46-51da-b5b3-598899394175",
   "bindings": {
     "bill": {
-      "ref": "contract.waybill"
+      "ref": "7d907933-1d49-5cf9-938b-3e695b1a4e7b"
     }
   },
   "expression": "bill.base_minor + bill.surcharge_minor",
   "resultType": "int",
   "target": {
-    "entityRef": "contract.waybill",
+    "entityRef": "7d907933-1d49-5cf9-938b-3e695b1a4e7b",
     "attribute": "freight_minor"
   }
 }

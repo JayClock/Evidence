@@ -1,8 +1,9 @@
 {
   "type": "entity",
-  "id": "party.buyer-agent",
+  "id": "c24c6de2-36a0-59cd-9dc1-a4871d5c3eec",
   "category": "participant",
   "kind": "party",
   "name": "Purchasing Agent",
-  "label": "甲方采购员"
+  "label": "甲方采购员",
+  "key": "party.buyer-agent"
 }

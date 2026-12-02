@@ -1,12 +1,15 @@
 {
   "type": "entity",
-  "id": "contract.product-procurement",
+  "id": "25cc1ca8-aa76-5b05-9b4f-cc85b10747f4",
   "category": "evidence",
   "kind": "contract",
   "name": "Product Procurement Agreement",
   "label": "商品采购协议",
-  "contextRef": "context.product-procurement",
-  "roleRefs": ["role.buyer", "role.seller"],
+  "contextRef": "b42f9151-623d-5450-b4a0-8d9713d923bf",
+  "roleRefs": [
+    "9e7cfa2e-e7ed-5fc0-8b6a-750c12ec6634",
+    "22667a55-c54f-56d5-a518-5e0c4b24d730"
+  ],
   "attributes": [
     {
       "name": "signed_at",
@@ -33,5 +36,6 @@
       "keyData": true,
       "meaning": "协议约定的最小货币单位整数总金额"
     }
-  ]
+  ],
+  "key": "contract.product-procurement"
 }

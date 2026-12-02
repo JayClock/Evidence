@@ -2,8 +2,8 @@
   "type": "relationship",
   "id": "relation.confirmation.payment-request.payment",
   "kind": "references",
-  "sourceRef": "confirmation.payment",
-  "targetRef": "request.payment",
+  "sourceRef": "0d5bc716-32b6-5c74-ac1c-902d0b6b31cb",
+  "targetRef": "aff208af-3f58-5cc1-8fa6-56c6ab47c338",
   "label": "references",
   "sourceCardinality": {
     "min": 1,

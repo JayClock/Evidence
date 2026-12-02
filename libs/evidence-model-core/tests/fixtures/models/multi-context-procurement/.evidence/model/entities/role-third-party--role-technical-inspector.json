@@ -1,9 +1,10 @@
 {
   "type": "entity",
-  "id": "role-technical-inspector",
+  "id": "6e8e4c02-d565-5017-924a-489c12e30653",
   "category": "role",
   "kind": "third_party",
-  "contextRef": "ctx-main-procurement",
+  "contextRef": "a61db0cc-296c-553a-8614-66972d4c340a",
   "name": "Inspection Certificate Service",
-  "label": "第三方检验出证系统"
+  "label": "第三方检验出证系统",
+  "key": "role-technical-inspector"
 }

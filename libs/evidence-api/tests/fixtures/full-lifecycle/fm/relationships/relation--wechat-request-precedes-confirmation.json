@@ -3,8 +3,8 @@
   "id": "relation.wechat-request-precedes-confirmation",
   "label": "凭证引用形成依据",
   "kind": "references",
-  "sourceRef": "confirmation.wechat-payment",
-  "targetRef": "request.wechat-payment",
+  "sourceRef": "dd19c516-4b69-5212-b87e-d89177192dff",
+  "targetRef": "f01916ea-c3a2-51fb-8918-d65f17272676",
   "sourceCardinality": {
     "min": 1,
     "max": 1

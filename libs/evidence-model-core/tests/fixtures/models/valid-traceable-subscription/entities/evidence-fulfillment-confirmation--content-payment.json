@@ -1,12 +1,12 @@
 {
   "type": "entity",
-  "id": "confirmation.content-payment",
+  "id": "4f2ce309-e2dd-56e1-b0d9-e62da83c69bb",
   "category": "evidence",
   "kind": "fulfillment_confirmation",
   "name": "Content Payment Confirmation",
   "label": "内容产品付款确认",
-  "contextRef": "context.content-subscription",
-  "responsibleRoleRef": "role.subscriber",
+  "contextRef": "96f16a76-8ee3-583d-a94a-b482dd97066e",
+  "responsibleRoleRef": "9ada715c-7167-5778-856f-8540d9aa5057",
   "attributes": [
     {
       "name": "confirmed_at",
@@ -19,7 +19,9 @@
     },
     {
       "name": "paid_minor_units",
-      "source": { "kind": "result-fact" },
+      "source": {
+        "kind": "result-fact"
+      },
       "label": "实付最小货币单位金额",
       "valueType": "int",
       "required": true,
@@ -28,12 +30,15 @@
     },
     {
       "name": "currency",
-      "source": { "kind": "result-fact" },
+      "source": {
+        "kind": "result-fact"
+      },
       "label": "币种",
       "valueType": "string",
       "required": true,
       "keyData": true,
       "meaning": "ISO 4217 币种代码"
     }
-  ]
+  ],
+  "key": "confirmation.content-payment"
 }

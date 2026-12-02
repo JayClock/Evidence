@@ -3,8 +3,8 @@
   "id": "rel-conf-breach-pairs-req",
   "kind": "references",
   "flowKind": "breach_compensation",
-  "sourceRef": "conf-breach-settlement",
-  "targetRef": "req-breach-penalty",
+  "sourceRef": "ab4beebf-056e-5ae7-861a-4c1cc86e7eaf",
+  "targetRef": "e0525193-1cd8-5e45-bb4b-2e1ccd5814c5",
   "label": "违约清偿凭单完成违约责任补偿闭环",
   "sourceCardinality": {
     "min": 1,

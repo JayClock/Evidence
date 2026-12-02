@@ -1,9 +1,10 @@
 {
   "type": "entity",
-  "id": "role.seller",
+  "id": "68efe1ca-1d31-507a-a39a-f8edbd4afa1a",
   "category": "role",
   "kind": "party",
   "name": "Seller",
   "label": "卖方",
-  "contextRef": "context.procurement"
+  "contextRef": "49eed369-c00a-5d32-a50b-e138642ff58b",
+  "key": "role.seller"
 }

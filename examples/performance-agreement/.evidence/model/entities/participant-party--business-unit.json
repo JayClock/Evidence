@@ -1,8 +1,9 @@
 {
   "type": "entity",
-  "id": "party.business-unit",
+  "id": "82bf08dd-46c2-573d-9b9d-6b91e6529b8d",
   "category": "participant",
   "kind": "party",
   "name": "Business Unit",
-  "label": "业务部门"
+  "label": "业务部门",
+  "key": "party.business-unit"
 }

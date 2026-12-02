@@ -4,17 +4,17 @@
   "kind": "completion",
   "label": "开票履约完成判断",
   "description": "同一开票申请存在有效期内的开票确认，且已有发票与申请、确认的编号、抬头和形成时间一致时，开票履约完成。",
-  "contextRef": "context.product-procurement",
+  "contextRef": "b42f9151-623d-5450-b4a0-8d9713d923bf",
   "bindings": {
     "request": {
-      "ref": "request.invoice"
+      "ref": "e1ca6e5d-803b-5481-a1a8-8e7cb182b1d0"
     },
     "confirmations": {
-      "ref": "confirmation.invoice",
+      "ref": "1e83dcb4-be39-58c2-a6f9-c85686ae45c2",
       "cardinality": "many"
     },
     "proofs": {
-      "ref": "evidence.invoice",
+      "ref": "fdb5eab4-272a-56e8-b766-f72258d4f9e3",
       "cardinality": "many"
     }
   },

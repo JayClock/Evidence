@@ -2,8 +2,8 @@
   "type": "relationship",
   "id": "rel-delivery-to-contract",
   "kind": "references",
-  "sourceRef": "req-equipment-delivery",
-  "targetRef": "doc-procurement-contract",
+  "sourceRef": "71b1c7b5-ecf9-58b5-bad3-6e3593bb3f7d",
+  "targetRef": "c3745721-6290-50f0-9f79-e429d096c364",
   "label": "买方依据采购合同要求卖方交付约定的设备",
   "sourceCardinality": {
     "min": 0,

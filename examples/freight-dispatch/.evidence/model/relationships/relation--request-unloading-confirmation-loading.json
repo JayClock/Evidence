@@ -2,8 +2,8 @@
   "type": "relationship",
   "id": "relation.request.unloading-confirmation.loading",
   "kind": "references",
-  "sourceRef": "request.unloading",
-  "targetRef": "confirmation.loading",
+  "sourceRef": "00b1db17-3200-570d-b681-29c7953cbfb9",
+  "targetRef": "95cd5e52-866e-57cf-8a99-44af5f80a176",
   "label": "凭已装货封签安排送达",
   "sourceCardinality": {
     "min": 0,

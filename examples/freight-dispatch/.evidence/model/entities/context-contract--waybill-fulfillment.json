@@ -1,11 +1,12 @@
 {
   "type": "entity",
-  "id": "context.waybill-fulfillment",
+  "id": "ecd39f3c-6a46-51da-b5b3-598899394175",
   "category": "context",
   "kind": "contract",
   "name": "Waybill Fulfillment",
   "label": "货物托运合同",
   "rootRefs": [
-    "contract.waybill"
-  ]
+    "7d907933-1d49-5cf9-938b-3e695b1a4e7b"
+  ],
+  "key": "context.waybill-fulfillment"
 }

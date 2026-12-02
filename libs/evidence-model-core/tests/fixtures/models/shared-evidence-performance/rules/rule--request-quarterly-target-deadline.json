@@ -4,16 +4,16 @@
   "kind": "derivation",
   "label": "季度收入指标窗口为 2160 小时",
   "description": "季度收入指标窗口为 2160 小时",
-  "contextRef": "context.performance",
+  "contextRef": "87b7b16e-9f46-580c-b6ff-d44767ed3d42",
   "bindings": {
     "self": {
-      "ref": "request.quarterly-target"
+      "ref": "61a1c6fc-7e39-5636-89ad-68214fcb79ab"
     }
   },
   "expression": "self.started_at + duration(\"2160h\")",
   "resultType": "timestamp",
   "target": {
-    "entityRef": "request.quarterly-target",
+    "entityRef": "61a1c6fc-7e39-5636-89ad-68214fcb79ab",
     "attribute": "expired_at"
   }
 }

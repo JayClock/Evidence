@@ -1,13 +1,13 @@
 {
   "type": "fm_model",
-  "schemaVersion": "8.0",
+  "schemaVersion": "9.0",
   "id": "product-procurement-full-lifecycle",
   "name": "商品采购协议完整履约模型",
   "version": "1.1.0",
   "ruleLanguage": "CEL",
   "entryContextRefs": [
-    "context.product-sourcing",
-    "context.product-procurement",
-    "context.product-catalog"
+    "35c9520e-e827-5d80-9f42-d2a4e1ad217f",
+    "b42f9151-623d-5450-b4a0-8d9713d923bf",
+    "f1ce3090-1166-55d6-ab37-36bcecda11bd"
   ]
 }

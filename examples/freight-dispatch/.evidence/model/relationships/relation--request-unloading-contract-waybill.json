@@ -2,8 +2,8 @@
   "type": "relationship",
   "id": "relation.request.unloading-contract.waybill",
   "kind": "references",
-  "sourceRef": "request.unloading",
-  "targetRef": "contract.waybill",
+  "sourceRef": "00b1db17-3200-570d-b681-29c7953cbfb9",
+  "targetRef": "7d907933-1d49-5cf9-938b-3e695b1a4e7b",
   "label": "依据已签订的合同发起申请",
   "sourceCardinality": {
     "min": 0,

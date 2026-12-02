@@ -2,7 +2,7 @@
   "type": "relationship",
   "id": "relation.content-payment-references-content",
   "kind": "references",
-  "sourceRef": "request.content-payment",
-  "targetRef": "thing.content",
+  "sourceRef": "b86e524f-0b1c-5b11-869f-565831880bf2",
+  "targetRef": "af5b0f85-e54d-55e6-b0fc-6d79df1e60bf",
   "label": "履约请求涉及该业务对象"
 }

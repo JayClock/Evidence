@@ -4,21 +4,21 @@
   "kind": "derivation",
   "label": "按逾期天数与固定日费率核算违约金",
   "description": "依据逾期天数与基准日费率派生违约金总额[req.breach.penalty]",
-  "contextRef": "ctx-main-procurement",
+  "contextRef": "a61db0cc-296c-553a-8614-66972d4c340a",
   "bindings": {
     "req": {
-      "ref": "req-breach-penalty",
+      "ref": "e0525193-1cd8-5e45-bb4b-2e1ccd5814c5",
       "cardinality": "one"
     },
     "contract": {
-      "ref": "doc-procurement-contract",
+      "ref": "c3745721-6290-50f0-9f79-e429d096c364",
       "cardinality": "one"
     }
   },
   "expression": "{\"minorUnits\": dyn(int(double(contract.contract_total_amount.minorUnits) * contract.penalty_daily_rate * double(req.overdue_days))), \"currency\": contract.contract_total_amount.currency}",
   "resultType": "money",
   "target": {
-    "entityRef": "req-breach-penalty",
+    "entityRef": "e0525193-1cd8-5e45-bb4b-2e1ccd5814c5",
     "attribute": "claimed_penalty_amount"
   }
 }

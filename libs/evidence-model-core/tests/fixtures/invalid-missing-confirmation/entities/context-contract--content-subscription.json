@@ -1,9 +1,12 @@
 {
   "type": "entity",
-  "id": "context.content-subscription",
+  "id": "0491fad7-3412-5f55-a158-8d04feada51b",
   "category": "context",
   "kind": "contract",
   "name": "Content Subscription",
   "label": "订阅者订阅合同上下文",
-  "rootRefs": ["contract.content-subscription"]
+  "rootRefs": [
+    "d2b05d89-6262-5d0b-8be7-a9e61cf6600b"
+  ],
+  "key": "context.content-subscription"
 }

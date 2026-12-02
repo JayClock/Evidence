@@ -3,8 +3,8 @@
   "id": "rel-freeze-references-voucher",
   "kind": "references",
   "flowKind": "escalation",
-  "sourceRef": "req-escrow-freeze",
-  "targetRef": "role-collateral-voucher",
+  "sourceRef": "32b3582c-a7d1-550b-9161-da2a03f4647a",
+  "targetRef": "2948f16a-e867-5918-8953-f33479fd795e",
   "label": "以跨合同提单质押冻结托管账户",
   "sourceCardinality": {
     "min": 1,

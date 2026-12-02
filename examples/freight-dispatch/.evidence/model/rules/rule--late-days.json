@@ -4,19 +4,19 @@
   "kind": "derivation",
   "label": "超过送达时刻后按每满或不足二十四小时计一天",
   "description": "超过送达时刻后按每满或不足二十四小时计一天",
-  "contextRef": "context.waybill-fulfillment",
+  "contextRef": "ecd39f3c-6a46-51da-b5b3-598899394175",
   "bindings": {
     "arrival": {
-      "ref": "confirmation.unloading"
+      "ref": "3197146f-effb-5209-9879-6e8e738f3236"
     },
     "delivery": {
-      "ref": "request.unloading"
+      "ref": "00b1db17-3200-570d-b681-29c7953cbfb9"
     }
   },
   "expression": "arrival.confirmed_at <= delivery.expired_at ? 0 : ((arrival.confirmed_at - delivery.expired_at).getMilliseconds() + 86399999) / 86400000",
   "resultType": "int",
   "target": {
-    "entityRef": "confirmation.unloading",
+    "entityRef": "3197146f-effb-5209-9879-6e8e738f3236",
     "attribute": "late_days"
   }
 }

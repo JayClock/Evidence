@@ -4,16 +4,16 @@
   "kind": "derivation",
   "label": "认领时记录清单申请编号",
   "description": "认领时记录清单申请编号",
-  "contextRef": "context.sprint-plan",
+  "contextRef": "0e734d86-6623-589b-8f66-9e064000d5e0",
   "bindings": {
     "request": {
-      "ref": "request.backlog"
+      "ref": "87334273-f3cc-5d16-98ea-a9010014d457"
     }
   },
   "expression": "request.id",
   "resultType": "id",
   "target": {
-    "entityRef": "confirmation.backlog",
+    "entityRef": "6532d0a5-1f5c-5ff1-b883-99ae4fccd044",
     "attribute": "request_id"
   }
 }

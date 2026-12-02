@@ -4,16 +4,16 @@
   "kind": "derivation",
   "label": "锁账须引用本次季度复核回执",
   "description": "锁账须引用本次季度复核回执",
-  "contextRef": "context.performance-contract",
+  "contextRef": "74f8c0ab-3650-5e30-9442-246de9b6f9d3",
   "bindings": {
     "reviewed": {
-      "ref": "confirmation.quarter-review"
+      "ref": "b0d1975e-f7b6-5b37-8029-887fda4d2ea3"
     }
   },
   "expression": "reviewed.id",
   "resultType": "id",
   "target": {
-    "entityRef": "confirmation.quarter-lock",
+    "entityRef": "b1d8609e-b088-5f32-b71c-17d8cdb739bf",
     "attribute": "review_id"
   }
 }

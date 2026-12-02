@@ -2,7 +2,7 @@
   "type": "relationship",
   "id": "relation.party.engineers-role.development-team",
   "kind": "plays_role",
-  "sourceRef": "party.engineers",
-  "targetRef": "role.development-team",
+  "sourceRef": "9ade5088-9ac8-5ff7-8bbc-239a8f1b382e",
+  "targetRef": "6d80047d-f18e-5648-8a0e-ed97af2a7ca5",
   "label": "工程小组负责实现用户故事"
 }

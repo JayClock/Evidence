@@ -1,8 +1,9 @@
 {
   "type": "entity",
-  "id": "party.freight-platform",
+  "id": "031522fa-9fa6-58c0-a53e-9fe3f68925a7",
   "category": "participant",
   "kind": "party",
   "name": "Freight Platform",
-  "label": "货运撮合平台"
+  "label": "货运撮合平台",
+  "key": "party.freight-platform"
 }

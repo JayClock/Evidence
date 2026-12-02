@@ -1,12 +1,12 @@
 {
   "type": "entity",
-  "id": "confirmation.revenue",
+  "id": "7436c7f9-10ab-550b-b95b-9d97717ab8bd",
   "category": "evidence",
   "kind": "fulfillment_confirmation",
   "name": "Shared Revenue Voucher",
   "label": "跨业务分成收益凭证",
-  "contextRef": "context.performance",
-  "responsibleRoleRef": "role.finance",
+  "contextRef": "87b7b16e-9f46-580c-b6ff-d44767ed3d42",
+  "responsibleRoleRef": "011c6514-c386-545b-bf86-2bbbf3b37d39",
   "attributes": [
     {
       "name": "id",
@@ -45,5 +45,6 @@
       "required": true,
       "meaning": "精确记录本笔收入核销的季度与年度指标请求实例"
     }
-  ]
+  ],
+  "key": "confirmation.revenue"
 }

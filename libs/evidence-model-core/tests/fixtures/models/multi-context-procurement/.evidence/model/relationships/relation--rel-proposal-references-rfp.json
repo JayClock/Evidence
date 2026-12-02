@@ -3,8 +3,8 @@
   "id": "rel-proposal-references-rfp",
   "kind": "references",
   "flowKind": "primary",
-  "sourceRef": "doc-supplier-proposal",
-  "targetRef": "doc-sourcing-rfp",
+  "sourceRef": "c751ec83-0d18-52e6-8341-cf40402fbde8",
+  "targetRef": "bc6efebc-98f8-52ad-a860-c006e1c9db5e",
   "label": "投标报价回应采购招标",
   "sourceCardinality": {
     "min": 1,

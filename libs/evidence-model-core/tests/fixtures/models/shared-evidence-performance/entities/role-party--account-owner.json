@@ -1,9 +1,10 @@
 {
   "type": "entity",
-  "id": "role.account-owner",
+  "id": "dd411835-025c-5cd6-9827-0b350e34b9a8",
   "category": "role",
   "kind": "party",
   "name": "Account Owner",
   "label": "业务负责人",
-  "contextRef": "context.performance"
+  "contextRef": "87b7b16e-9f46-580c-b6ff-d44767ed3d42",
+  "key": "role.account-owner"
 }

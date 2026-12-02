@@ -2,7 +2,7 @@
   "type": "relationship",
   "id": "relation.customer-plays-subscriber",
   "kind": "plays_role",
-  "sourceRef": "party.customer",
-  "targetRef": "role.subscriber",
+  "sourceRef": "4e5a08c4-bc01-5cb4-9fa3-06e5cc6cfb38",
+  "targetRef": "a7b5a275-e3f0-523b-a4ce-e01b673d5f57",
   "label": "客户扮演订阅者"
 }

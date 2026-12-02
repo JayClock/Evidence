@@ -1,8 +1,9 @@
 {
   "type": "entity",
-  "id": "party-escrow-bank",
+  "id": "07936799-ddb7-578e-8458-59b1dc40e317",
   "category": "participant",
   "kind": "party",
   "name": "Pacific Escrow Bank",
-  "label": "远东信托银行"
+  "label": "远东信托银行",
+  "key": "party-escrow-bank"
 }

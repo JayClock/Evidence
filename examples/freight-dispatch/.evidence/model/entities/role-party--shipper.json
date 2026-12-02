@@ -1,9 +1,10 @@
 {
   "type": "entity",
-  "id": "role.shipper",
+  "id": "1adcf302-bead-54f7-93cf-98115bcce8a3",
   "category": "role",
   "kind": "party",
   "name": "Shipper",
   "label": "托运方",
-  "contextRef": "context.waybill-fulfillment"
+  "contextRef": "ecd39f3c-6a46-51da-b5b3-598899394175",
+  "key": "role.shipper"
 }

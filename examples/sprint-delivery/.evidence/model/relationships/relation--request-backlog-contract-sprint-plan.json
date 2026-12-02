@@ -2,8 +2,8 @@
   "type": "relationship",
   "id": "relation.request.backlog-contract.sprint-plan",
   "kind": "references",
-  "sourceRef": "request.backlog",
-  "targetRef": "contract.sprint-plan",
+  "sourceRef": "87334273-f3cc-5d16-98ea-a9010014d457",
+  "targetRef": "add8c65a-297f-5e90-9c89-b9ee9a2df439",
   "label": "依据本轮迭代计划申请清单",
   "sourceCardinality": {
     "min": 0,

@@ -2,9 +2,15 @@
   "type": "relationship",
   "id": "relation.delivery-evidence-precedes-confirmation",
   "kind": "references",
-  "sourceRef": "confirmation.delivery",
-  "targetRef": "evidence.delivery-note",
+  "sourceRef": "f168846a-200b-52a5-b6dd-4eee78db1d3b",
+  "targetRef": "5f4b9e51-5c38-5657-ac39-e7af452ad0e4",
   "label": "发货确认引用发货单",
-  "sourceCardinality": { "min": 1, "max": 1 },
-  "targetCardinality": { "min": 1, "max": 1 }
+  "sourceCardinality": {
+    "min": 1,
+    "max": 1
+  },
+  "targetCardinality": {
+    "min": 1,
+    "max": 1
+  }
 }

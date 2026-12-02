@@ -2,8 +2,8 @@
   "type": "relationship",
   "id": "relation.request.sprint-review-contract.sprint-plan",
   "kind": "references",
-  "sourceRef": "request.sprint-review",
-  "targetRef": "contract.sprint-plan",
+  "sourceRef": "b62ac868-edc7-5dd9-a788-711fdf29b5b6",
+  "targetRef": "add8c65a-297f-5e90-9c89-b9ee9a2df439",
   "label": "依据迭代计划申请验收",
   "sourceCardinality": {
     "min": 0,

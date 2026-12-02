@@ -2,8 +2,8 @@
   "type": "relationship",
   "id": "relation.proposal.quotation-rfp.inquiry",
   "kind": "references",
-  "sourceRef": "proposal.quotation",
-  "targetRef": "rfp.inquiry",
+  "sourceRef": "61cc152a-7cfe-57ec-8c7c-b8e09b22707e",
+  "targetRef": "ed7c77a1-dbb8-5462-8851-451e6cb24b07",
   "label": "references",
   "sourceCardinality": {
     "min": 1,

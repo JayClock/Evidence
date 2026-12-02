@@ -3,8 +3,8 @@
   "id": "rel-conf-advance-pairs-req",
   "kind": "references",
   "flowKind": "primary",
-  "sourceRef": "conf-advance-payment",
-  "targetRef": "req-advance-payment",
+  "sourceRef": "2494b2a8-bbed-5cff-805e-016471be8400",
+  "targetRef": "b851034d-a82f-5901-b364-25158d819df6",
   "label": "预付款确认凭据闭环对应支付请求",
   "sourceCardinality": {
     "min": 1,

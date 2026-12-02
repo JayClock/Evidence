@@ -2,8 +2,8 @@
   "type": "relationship",
   "id": "relation.confirmation.freight-payment-request.freight-payment",
   "kind": "references",
-  "sourceRef": "confirmation.freight-payment",
-  "targetRef": "request.freight-payment",
+  "sourceRef": "e3b3cdc3-ec40-5c50-83d4-d102866addd1",
+  "targetRef": "107e3743-f9cc-5238-808b-121c32be78f7",
   "label": "对本次申请出具回执",
   "sourceCardinality": {
     "min": 0,

@@ -2,8 +2,8 @@
   "type": "relationship",
   "id": "relation.request.annual-target-contract.performance-agreement",
   "kind": "references",
-  "sourceRef": "request.annual-target",
-  "targetRef": "contract.performance-agreement",
+  "sourceRef": "843d459b-881c-55cf-9078-a96c455a4ffd",
+  "targetRef": "55c2f63e-daad-5f78-8e57-828205eca2d4",
   "label": "在协议约定范围内发起履约",
   "sourceCardinality": {
     "min": 0,

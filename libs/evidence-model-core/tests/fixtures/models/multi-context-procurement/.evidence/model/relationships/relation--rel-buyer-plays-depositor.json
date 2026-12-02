@@ -2,7 +2,7 @@
   "type": "relationship",
   "id": "rel-buyer-plays-depositor",
   "kind": "plays_role",
-  "sourceRef": "party-buyer-corp",
-  "targetRef": "role-escrow-depositor",
+  "sourceRef": "53399625-f37d-5aaf-a4fe-01ff55635f6c",
+  "targetRef": "2acaf861-6307-539c-983a-3c7704345c3a",
   "label": "买方企业法人扮演托管委托人角色"
 }

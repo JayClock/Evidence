@@ -2,8 +2,8 @@
   "type": "relationship",
   "id": "relation.confirmation.loading-request.loading",
   "kind": "references",
-  "sourceRef": "confirmation.loading",
-  "targetRef": "request.loading",
+  "sourceRef": "95cd5e52-866e-57cf-8a99-44af5f80a176",
+  "targetRef": "ebfd2d23-a7e1-5b3b-a521-24583c363d83",
   "label": "对本次申请出具回执",
   "sourceCardinality": {
     "min": 0,

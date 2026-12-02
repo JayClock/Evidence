@@ -2,7 +2,7 @@
   "type": "relationship",
   "id": "rel-seller-plays-main",
   "kind": "plays_role",
-  "sourceRef": "party-supplier-apex",
-  "targetRef": "role-seller",
+  "sourceRef": "5c25be2a-e787-564d-98e0-cbc6ad654b6a",
+  "targetRef": "cc200709-d1f7-567e-b2c6-1f37e64be6fe",
   "label": "供应商法人扮演主合同卖方角色"
 }

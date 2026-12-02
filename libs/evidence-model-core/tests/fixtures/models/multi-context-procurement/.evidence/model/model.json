@@ -1,10 +1,13 @@
 {
   "type": "fm_model",
-  "schemaVersion": "8.0",
+  "schemaVersion": "9.0",
   "id": "multi-context-procurement",
   "name": "工业智能制造装备跨境采购与托管清结算全生命周期履约模型",
   "version": "1.0.0",
   "ruleLanguage": "CEL",
   "description": "买方与供应商约定设备交付，另与银行约定尾款托管。以交付、质检与放款凭证追溯正常履约、逾期索赔和质量争议。",
-  "entryContextRefs": ["ctx-main-procurement", "ctx-escrow-settlement"]
+  "entryContextRefs": [
+    "a61db0cc-296c-553a-8614-66972d4c340a",
+    "361a1a86-fd12-54ab-94b2-31aba914b6e7"
+  ]
 }

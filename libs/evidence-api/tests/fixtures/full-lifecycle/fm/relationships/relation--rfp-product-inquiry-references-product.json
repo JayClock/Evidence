@@ -2,7 +2,7 @@
   "type": "relationship",
   "id": "relation.rfp-product-inquiry-references-product",
   "kind": "references",
-  "sourceRef": "rfp.product-inquiry",
-  "targetRef": "thing.product",
+  "sourceRef": "95232770-9aee-515f-aaef-2b64df229d8a",
+  "targetRef": "eb9e26ab-ae49-573c-881a-61725c6e7b07",
   "label": "rfp.product-inquiry涉及采购商品"
 }

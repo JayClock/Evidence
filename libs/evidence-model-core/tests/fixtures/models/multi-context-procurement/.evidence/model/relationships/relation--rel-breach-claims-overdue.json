@@ -3,8 +3,8 @@
   "id": "rel-breach-claims-overdue",
   "kind": "references",
   "flowKind": "breach_compensation",
-  "sourceRef": "req-breach-penalty",
-  "targetRef": "req-equipment-delivery",
+  "sourceRef": "e0525193-1cd8-5e45-bb4b-2e1ccd5814c5",
+  "targetRef": "71b1c7b5-ecf9-58b5-bad3-6e3593bb3f7d",
   "label": "违约索赔指控发货交付请求逾期违约",
   "sourceCardinality": {
     "min": 1,

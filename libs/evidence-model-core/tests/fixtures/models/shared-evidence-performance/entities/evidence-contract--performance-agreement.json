@@ -1,14 +1,14 @@
 {
   "type": "entity",
-  "id": "contract.performance-agreement",
+  "id": "55c2f63e-daad-5f78-8e57-828205eca2d4",
   "category": "evidence",
   "kind": "contract",
   "name": "Performance Agreement",
   "label": "业绩责任与分成协议",
-  "contextRef": "context.performance",
+  "contextRef": "87b7b16e-9f46-580c-b6ff-d44767ed3d42",
   "roleRefs": [
-    "role.account-owner",
-    "role.finance"
+    "dd411835-025c-5cd6-9827-0b350e34b9a8",
+    "011c6514-c386-545b-bf86-2bbbf3b37d39"
   ],
   "attributes": [
     {
@@ -34,5 +34,6 @@
       "required": true,
       "meaning": "会计年度"
     }
-  ]
+  ],
+  "key": "contract.performance-agreement"
 }

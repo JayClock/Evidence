@@ -1,9 +1,12 @@
 {
   "type": "entity",
-  "id": "context.cms",
+  "id": "c9b10ed5-47eb-5045-bdf7-2c93e0a08f48",
   "category": "context",
   "kind": "domain",
   "name": "Content Management",
   "label": "内容管理领域上下文",
-  "rootRefs": ["thing.content"]
+  "rootRefs": [
+    "653d9b5b-f4b3-573b-9667-e945bf04e2b4"
+  ],
+  "key": "context.cms"
 }

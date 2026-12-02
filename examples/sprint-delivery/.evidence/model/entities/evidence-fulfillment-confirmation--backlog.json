@@ -1,12 +1,12 @@
 {
   "type": "entity",
-  "id": "confirmation.backlog",
+  "id": "6532d0a5-1f5c-5ff1-b883-99ae4fccd044",
   "category": "evidence",
   "kind": "fulfillment_confirmation",
   "name": "Backlog Confirmation",
   "label": "代办清单确认",
-  "contextRef": "context.sprint-plan",
-  "responsibleRoleRef": "role.development-team",
+  "contextRef": "0e734d86-6623-589b-8f66-9e064000d5e0",
+  "responsibleRoleRef": "6d80047d-f18e-5648-8a0e-ed97af2a7ca5",
   "attributes": [
     {
       "name": "id",
@@ -32,5 +32,6 @@
       "required": true,
       "derivedByRuleRef": "rule.backlog-request"
     }
-  ]
+  ],
+  "key": "confirmation.backlog"
 }

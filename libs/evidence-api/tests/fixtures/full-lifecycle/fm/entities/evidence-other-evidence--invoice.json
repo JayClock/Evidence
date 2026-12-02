@@ -1,12 +1,12 @@
 {
   "type": "entity",
-  "id": "evidence.invoice",
+  "id": "fdb5eab4-272a-56e8-b766-f72258d4f9e3",
   "category": "evidence",
   "kind": "other_evidence",
   "name": "Invoice",
   "label": "发票",
-  "contextRef": "context.product-procurement",
-  "responsibleRoleRef": "role.seller",
+  "contextRef": "b42f9151-623d-5450-b4a0-8d9713d923bf",
+  "responsibleRoleRef": "22667a55-c54f-56d5-a518-5e0c4b24d730",
   "attributes": [
     {
       "name": "created_at",
@@ -42,5 +42,6 @@
       "meaning": "直接记录的开票结果，用于核对申请要求"
     }
   ],
-  "notes": "开票确认所需的补充证据，先于确认形成；归属指定申请，证明该申请对应的确认。"
+  "notes": "开票确认所需的补充证据，先于确认形成；归属指定申请，证明该申请对应的确认。",
+  "key": "evidence.invoice"
 }

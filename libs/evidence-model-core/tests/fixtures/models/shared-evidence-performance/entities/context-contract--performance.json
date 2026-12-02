@@ -1,11 +1,12 @@
 {
   "type": "entity",
-  "id": "context.performance",
+  "id": "87b7b16e-9f46-580c-b6ff-d44767ed3d42",
   "category": "context",
   "kind": "contract",
   "name": "Performance Settlement",
   "label": "业绩核销与结算",
   "rootRefs": [
-    "contract.performance-agreement"
-  ]
+    "55c2f63e-daad-5f78-8e57-828205eca2d4"
+  ],
+  "key": "context.performance"
 }

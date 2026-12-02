@@ -1,9 +1,10 @@
 {
   "type": "entity",
-  "id": "role.quoter",
+  "id": "676e68c5-dc75-5cbd-a85f-2328158acb85",
   "category": "role",
   "kind": "party",
   "name": "Quotation Provider",
   "label": "报价方",
-  "contextRef": "context.product-sourcing"
+  "contextRef": "35c9520e-e827-5d80-9f42-d2a4e1ad217f",
+  "key": "role.quoter"
 }

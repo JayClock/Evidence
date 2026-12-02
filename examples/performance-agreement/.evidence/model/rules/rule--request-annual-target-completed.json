@@ -4,17 +4,17 @@
   "kind": "completion",
   "label": "年度指标按已签认且在期内登记的不同成果核销",
   "description": "验收成果须同时关联本申请与指标确认，重复成果不得计数。",
-  "contextRef": "context.performance-contract",
+  "contextRef": "74f8c0ab-3650-5e30-9442-246de9b6f9d3",
   "bindings": {
     "goal": {
-      "ref": "request.annual-target"
+      "ref": "6d76d7fb-564c-5308-98fe-ebb78073a92a"
     },
     "receipts": {
-      "ref": "confirmation.achievement",
+      "ref": "9c9ffc88-9178-535c-8a57-455e218ad34b",
       "cardinality": "many"
     },
     "confirmed": {
-      "ref": "confirmation.annual-target"
+      "ref": "fed64d3b-b48c-5e9c-8b95-7383e0981360"
     }
   },
   "expression": "confirmed.request_id == goal.id && confirmed.confirmed_at >= goal.started_at && cel.bind(credited, receipts.filter(r, goal.id in r.request_ids && r.annual_confirmation_id == confirmed.id && r.confirmed_at >= confirmed.confirmed_at && r.confirmed_at <= goal.expired_at), size(credited) >= goal.required_count && credited.all(r, credited.exists_one(other, other.outcome_id == r.outcome_id)))",

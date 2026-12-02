@@ -3,8 +3,8 @@
   "id": "rel-contract-targets-asset",
   "kind": "references",
   "flowKind": "primary",
-  "sourceRef": "doc-procurement-contract",
-  "targetRef": "thing-robot-workstation",
+  "sourceRef": "c3745721-6290-50f0-9f79-e429d096c364",
+  "targetRef": "c59724e4-fce4-560a-ac3c-88edd6743703",
   "label": "采购契约约定标的装备资产",
   "sourceCardinality": {
     "min": 1,

@@ -3,7 +3,7 @@
   "id": "rel-cert-uses-inspector",
   "kind": "references",
   "flowKind": "primary",
-  "sourceRef": "doc-sgs-inspection-cert",
-  "targetRef": "role-technical-inspector",
+  "sourceRef": "58e3b3d7-1505-556a-b5f1-fd1b86e5d899",
+  "targetRef": "6e8e4c02-d565-5017-924a-489c12e30653",
   "label": "检验证书备案指明第三方出证系统"
 }

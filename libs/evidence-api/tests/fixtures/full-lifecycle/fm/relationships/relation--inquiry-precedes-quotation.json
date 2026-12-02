@@ -2,8 +2,8 @@
   "type": "relationship",
   "id": "relation.inquiry-precedes-quotation",
   "kind": "references",
-  "sourceRef": "proposal.product-quotation",
-  "targetRef": "rfp.product-inquiry",
+  "sourceRef": "d1a05da0-3a76-5036-bd46-4532ecee98e7",
+  "targetRef": "95232770-9aee-515f-aaef-2b64df229d8a",
   "label": "凭证引用形成依据",
   "sourceCardinality": {
     "min": 1,

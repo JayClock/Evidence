@@ -4,16 +4,16 @@
   "kind": "derivation",
   "label": "Total amount",
   "description": "Calculate the confirmed amount",
-  "contextRef": "context.procurement",
+  "contextRef": "49eed369-c00a-5d32-a50b-e138642ff58b",
   "bindings": {
     "request": {
-      "ref": "request.payment"
+      "ref": "aff208af-3f58-5cc1-8fa6-56c6ab47c338"
     }
   },
   "expression": "double(request.quantity) * request.unit_price",
   "resultType": "decimal",
   "target": {
-    "entityRef": "confirmation.payment",
+    "entityRef": "0d5bc716-32b6-5c74-ac1c-902d0b6b31cb",
     "attribute": "total_amount"
   }
 }

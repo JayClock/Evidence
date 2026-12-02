@@ -4,13 +4,13 @@
   "kind": "precondition",
   "label": "开票确认的证据前提",
   "description": "当前时刻前已形成与开票申请编号和抬头一致的发票时，允许形成开票确认。",
-  "contextRef": "context.product-procurement",
+  "contextRef": "b42f9151-623d-5450-b4a0-8d9713d923bf",
   "bindings": {
     "request": {
-      "ref": "request.invoice"
+      "ref": "e1ca6e5d-803b-5481-a1a8-8e7cb182b1d0"
     },
     "proofs": {
-      "ref": "evidence.invoice",
+      "ref": "fdb5eab4-272a-56e8-b766-f72258d4f9e3",
       "cardinality": "many"
     },
     "now": {

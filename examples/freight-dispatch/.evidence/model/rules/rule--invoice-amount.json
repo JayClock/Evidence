@@ -4,16 +4,16 @@
   "kind": "derivation",
   "label": "票面金额等于对应支付回执的结清运费",
   "description": "票面金额等于对应支付回执的结清运费",
-  "contextRef": "context.freight-settlement",
+  "contextRef": "9f3d2feb-1bfc-565e-b476-fe3ab2c1ab0f",
   "bindings": {
     "payment": {
-      "ref": "confirmation.freight-payment"
+      "ref": "e3b3cdc3-ec40-5c50-83d4-d102866addd1"
     }
   },
   "expression": "payment.paid_minor",
   "resultType": "int",
   "target": {
-    "entityRef": "confirmation.invoice",
+    "entityRef": "a8a02748-5b96-5a8c-a0c5-c486d7d9e858",
     "attribute": "invoiced_minor"
   }
 }

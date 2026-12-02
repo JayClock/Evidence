@@ -4,13 +4,13 @@
   "kind": "precondition",
   "label": "季度须列入年度考核时间表",
   "description": "年度承诺列明四个季度的截止时间，按所申请的季度查找截止时间。",
-  "contextRef": "context.performance-contract",
+  "contextRef": "74f8c0ab-3650-5e30-9442-246de9b6f9d3",
   "bindings": {
     "agreement": {
-      "ref": "contract.performance-agreement"
+      "ref": "67bea59c-949a-5a85-bdf3-ec99da750795"
     },
     "goal": {
-      "ref": "request.quarterly-target"
+      "ref": "1b3d9a74-e6a5-5817-bc97-ea16691e706b"
     }
   },
   "expression": "agreement.quarter_deadlines.size() == 4 && goal.quarter >= 1 && goal.quarter <= 4",

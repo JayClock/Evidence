@@ -2,8 +2,8 @@
   "type": "relationship",
   "id": "relation.request.deposit-contract.agreement",
   "kind": "references",
-  "sourceRef": "request.deposit",
-  "targetRef": "contract.agreement",
+  "sourceRef": "4f46fbfb-7375-541a-af06-fea57bb46901",
+  "targetRef": "52edbfe4-97ec-5df6-ad1b-7e418d90d52b",
   "label": "references",
   "sourceCardinality": {
     "min": 0,

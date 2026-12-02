@@ -3,8 +3,8 @@
   "id": "rel-req-delivery-depends-advance",
   "kind": "references",
   "flowKind": "primary",
-  "sourceRef": "req-equipment-delivery",
-  "targetRef": "conf-advance-payment",
+  "sourceRef": "71b1c7b5-ecf9-58b5-bad3-6e3593bb3f7d",
+  "targetRef": "2494b2a8-bbed-5cff-805e-016471be8400",
   "label": "发货交付要求以预付款到账确认作为前置依据",
   "sourceCardinality": {
     "min": 1,

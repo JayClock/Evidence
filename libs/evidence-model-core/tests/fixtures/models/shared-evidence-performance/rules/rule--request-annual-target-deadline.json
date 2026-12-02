@@ -4,16 +4,16 @@
   "kind": "derivation",
   "label": "年度收入指标窗口为 8760 小时",
   "description": "年度收入指标窗口为 8760 小时",
-  "contextRef": "context.performance",
+  "contextRef": "87b7b16e-9f46-580c-b6ff-d44767ed3d42",
   "bindings": {
     "self": {
-      "ref": "request.annual-target"
+      "ref": "843d459b-881c-55cf-9078-a96c455a4ffd"
     }
   },
   "expression": "self.started_at + duration(\"8760h\")",
   "resultType": "timestamp",
   "target": {
-    "entityRef": "request.annual-target",
+    "entityRef": "843d459b-881c-55cf-9078-a96c455a4ffd",
     "attribute": "expired_at"
   }
 }

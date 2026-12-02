@@ -2,8 +2,8 @@
   "type": "relationship",
   "id": "relation.confirmation.revenue-request.quarterly-target",
   "kind": "references",
-  "sourceRef": "confirmation.revenue",
-  "targetRef": "request.quarterly-target",
+  "sourceRef": "7436c7f9-10ab-550b-b95b-9d97717ab8bd",
+  "targetRef": "61a1c6fc-7e39-5636-89ad-68214fcb79ab",
   "label": "同一笔收入可计入所属季度，一份季度指标可关联多笔收入",
   "sourceCardinality": {
     "min": 0,

@@ -1,11 +1,12 @@
 {
   "type": "entity",
-  "id": "context.sprint-plan",
+  "id": "0e734d86-6623-589b-8f66-9e064000d5e0",
   "category": "context",
   "kind": "contract",
   "name": "Sprint Delivery",
   "label": "研发迭代交付",
   "rootRefs": [
-    "contract.sprint-plan"
-  ]
+    "add8c65a-297f-5e90-9c89-b9ee9a2df439"
+  ],
+  "key": "context.sprint-plan"
 }

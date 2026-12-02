@@ -7,10 +7,10 @@
     {
       "id": "agree",
       "sequence": 1,
-      "actorRef": "role.goal-owner",
+      "actorRef": "f5cc0474-23e9-582d-92ba-5c00167d61ef",
       "activity": "签订年度绩效承诺书",
-      "workObjectRef": "contract.performance-agreement",
-      "targetActorRef": "role.reviewer",
+      "workObjectRef": "67bea59c-949a-5a85-bdf3-ec99da750795",
+      "targetActorRef": "f3d051e1-89c9-5d27-929c-aa59a7d6b877",
       "asOf": "2026-01-01T09:00:00Z",
       "basedOn": [],
       "values": {
@@ -29,10 +29,10 @@
     {
       "id": "annual",
       "sequence": 2,
-      "actorRef": "role.goal-owner",
+      "actorRef": "f5cc0474-23e9-582d-92ba-5c00167d61ef",
       "activity": "申请核验年度项目目标",
-      "workObjectRef": "request.annual-target",
-      "targetActorRef": "role.reviewer",
+      "workObjectRef": "6d76d7fb-564c-5308-98fe-ebb78073a92a",
+      "targetActorRef": "f3d051e1-89c9-5d27-929c-aa59a7d6b877",
       "asOf": "2026-01-01T10:00:00Z",
       "basedOn": [
         "agree"
@@ -47,10 +47,10 @@
     {
       "id": "quarter",
       "sequence": 3,
-      "actorRef": "role.goal-owner",
+      "actorRef": "f5cc0474-23e9-582d-92ba-5c00167d61ef",
       "activity": "申请核验首季项目目标",
-      "workObjectRef": "request.quarterly-target",
-      "targetActorRef": "role.reviewer",
+      "workObjectRef": "1b3d9a74-e6a5-5817-bc97-ea16691e706b",
+      "targetActorRef": "f3d051e1-89c9-5d27-929c-aa59a7d6b877",
       "asOf": "2026-01-01T10:00:00Z",
       "basedOn": [
         "agree"
@@ -66,10 +66,10 @@
     {
       "id": "annual-confirmed",
       "sequence": 4,
-      "actorRef": "role.reviewer",
+      "actorRef": "f3d051e1-89c9-5d27-929c-aa59a7d6b877",
       "activity": "确认年度指标及考核范围",
-      "workObjectRef": "confirmation.annual-target",
-      "targetActorRef": "role.goal-owner",
+      "workObjectRef": "fed64d3b-b48c-5e9c-8b95-7383e0981360",
+      "targetActorRef": "f5cc0474-23e9-582d-92ba-5c00167d61ef",
       "asOf": "2026-01-02T09:00:00Z",
       "basedOn": [
         "annual"
@@ -83,10 +83,10 @@
     {
       "id": "quarter-confirmed",
       "sequence": 5,
-      "actorRef": "role.reviewer",
+      "actorRef": "f3d051e1-89c9-5d27-929c-aa59a7d6b877",
       "activity": "确认季度指标及考核范围",
-      "workObjectRef": "confirmation.quarterly-target",
-      "targetActorRef": "role.goal-owner",
+      "workObjectRef": "60166131-ac92-54a2-a968-47d514c7fdd8",
+      "targetActorRef": "f5cc0474-23e9-582d-92ba-5c00167d61ef",
       "asOf": "2026-01-02T09:00:00Z",
       "basedOn": [
         "quarter"
@@ -100,10 +100,10 @@
     {
       "id": "achieved",
       "sequence": 6,
-      "actorRef": "role.reviewer",
+      "actorRef": "f3d051e1-89c9-5d27-929c-aa59a7d6b877",
       "activity": "凭季度与年度两份指标确认登记同一项成果",
-      "workObjectRef": "confirmation.achievement",
-      "targetActorRef": "role.goal-owner",
+      "workObjectRef": "9c9ffc88-9178-535c-8a57-455e218ad34b",
+      "targetActorRef": "f5cc0474-23e9-582d-92ba-5c00167d61ef",
       "asOf": "2026-03-25T09:00:00Z",
       "basedOn": [
         "quarter-confirmed",
@@ -124,10 +124,10 @@
     {
       "id": "unreviewed-lock",
       "sequence": 7,
-      "actorRef": "role.reviewer",
+      "actorRef": "f3d051e1-89c9-5d27-929c-aa59a7d6b877",
       "activity": "尝试在复核前锁账",
-      "workObjectRef": "confirmation.quarter-lock",
-      "targetActorRef": "role.goal-owner",
+      "workObjectRef": "b1d8609e-b088-5f32-b71c-17d8cdb739bf",
+      "targetActorRef": "f5cc0474-23e9-582d-92ba-5c00167d61ef",
       "asOf": "2026-03-26T09:00:00Z",
       "basedOn": [
         "quarter",
@@ -148,10 +148,10 @@
     {
       "id": "review",
       "sequence": 8,
-      "actorRef": "role.reviewer",
+      "actorRef": "f3d051e1-89c9-5d27-929c-aa59a7d6b877",
       "activity": "申请核对本季度的成果归属",
-      "workObjectRef": "request.quarter-review",
-      "targetActorRef": "role.goal-owner",
+      "workObjectRef": "29d20be9-ac57-5da7-a5e7-c76a4b1879fd",
+      "targetActorRef": "f5cc0474-23e9-582d-92ba-5c00167d61ef",
       "asOf": "2026-03-28T09:00:00Z",
       "basedOn": [
         "quarter",
@@ -168,10 +168,10 @@
     {
       "id": "reviewed",
       "sequence": 9,
-      "actorRef": "role.goal-owner",
+      "actorRef": "f5cc0474-23e9-582d-92ba-5c00167d61ef",
       "activity": "核对项目成果并签发复核回执",
-      "workObjectRef": "confirmation.quarter-review",
-      "targetActorRef": "role.reviewer",
+      "workObjectRef": "b0d1975e-f7b6-5b37-8029-887fda4d2ea3",
+      "targetActorRef": "f3d051e1-89c9-5d27-929c-aa59a7d6b877",
       "asOf": "2026-03-29T09:00:00Z",
       "basedOn": [
         "review"
@@ -185,10 +185,10 @@
     {
       "id": "lock",
       "sequence": 10,
-      "actorRef": "role.reviewer",
+      "actorRef": "f3d051e1-89c9-5d27-929c-aa59a7d6b877",
       "activity": "依据复核回执确认季度锁账",
-      "workObjectRef": "confirmation.quarter-lock",
-      "targetActorRef": "role.goal-owner",
+      "workObjectRef": "b1d8609e-b088-5f32-b71c-17d8cdb739bf",
+      "targetActorRef": "f5cc0474-23e9-582d-92ba-5c00167d61ef",
       "asOf": "2026-03-30T09:00:00Z",
       "basedOn": [
         "quarter",

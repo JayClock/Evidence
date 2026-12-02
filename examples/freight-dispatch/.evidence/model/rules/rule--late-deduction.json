@@ -4,19 +4,19 @@
   "kind": "derivation",
   "label": "按逾期天数扣款，最多扣除本单总运费",
   "description": "按逾期天数扣款，最多扣除本单总运费",
-  "contextRef": "context.freight-settlement",
+  "contextRef": "9f3d2feb-1bfc-565e-b476-fe3ab2c1ab0f",
   "bindings": {
     "arrival": {
-      "ref": "confirmation.unloading"
+      "ref": "3197146f-effb-5209-9879-6e8e738f3236"
     },
     "bill": {
-      "ref": "contract.waybill"
+      "ref": "7d907933-1d49-5cf9-938b-3e695b1a4e7b"
     }
   },
   "expression": "cel.bind(deduction, arrival.late_days * bill.daily_penalty_minor, deduction < bill.freight_minor ? deduction : bill.freight_minor)",
   "resultType": "int",
   "target": {
-    "entityRef": "contract.freight-settlement",
+    "entityRef": "ea172db3-7015-55ca-b76d-eddaadc8c3f8",
     "attribute": "penalty_minor"
   }
 }

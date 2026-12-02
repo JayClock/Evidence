@@ -1,12 +1,12 @@
 {
   "type": "entity",
-  "id": "request.freight-payment",
+  "id": "107e3743-f9cc-5238-808b-121c32be78f7",
   "category": "evidence",
   "kind": "fulfillment_request",
   "name": "Freight Payment Request",
   "label": "运费支付申请",
-  "contextRef": "context.freight-settlement",
-  "responsibleRoleRef": "role.settlement-agent",
+  "contextRef": "9f3d2feb-1bfc-565e-b476-fe3ab2c1ab0f",
+  "responsibleRoleRef": "ef095a9a-2db3-590f-b86d-a379cc9b5b4a",
   "fulfillmentAction": "支付本单结算运费",
   "attributes": [
     {
@@ -35,5 +35,6 @@
       "timeRole": "deadline",
       "derivedByRuleRef": "rule.request.freight-payment-deadline"
     }
-  ]
+  ],
+  "key": "request.freight-payment"
 }

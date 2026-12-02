@@ -1,10 +1,11 @@
 {
   "type": "entity",
-  "id": "role.matching-service",
+  "id": "aef1158a-db1d-5eee-baea-614152695b54",
   "category": "role",
   "kind": "third_party",
   "name": "Matching Service",
   "label": "撮合服务商",
-  "contextRef": "context.waybill-fulfillment",
-  "notes": "由货运撮合平台回调派车结果。货主与司机承担运单上的托运和承运义务。"
+  "contextRef": "ecd39f3c-6a46-51da-b5b3-598899394175",
+  "notes": "由货运撮合平台回调派车结果。货主与司机承担运单上的托运和承运义务。",
+  "key": "role.matching-service"
 }

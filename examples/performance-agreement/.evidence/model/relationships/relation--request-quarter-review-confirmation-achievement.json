@@ -2,8 +2,8 @@
   "type": "relationship",
   "id": "relation.request.quarter-review-confirmation.achievement",
   "kind": "references",
-  "sourceRef": "request.quarter-review",
-  "targetRef": "confirmation.achievement",
+  "sourceRef": "29d20be9-ac57-5da7-a5e7-c76a4b1879fd",
+  "targetRef": "9c9ffc88-9178-535c-8a57-455e218ad34b",
   "label": "提交已登记成果供负责人核对",
   "sourceCardinality": {
     "min": 0,

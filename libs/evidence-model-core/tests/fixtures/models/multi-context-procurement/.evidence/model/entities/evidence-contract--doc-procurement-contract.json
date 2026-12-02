@@ -1,10 +1,13 @@
 {
   "type": "entity",
-  "id": "doc-procurement-contract",
+  "id": "c3745721-6290-50f0-9f79-e429d096c364",
   "category": "evidence",
   "kind": "contract",
-  "contextRef": "ctx-main-procurement",
-  "roleRefs": ["role-buyer", "role-seller"],
+  "contextRef": "a61db0cc-296c-553a-8614-66972d4c340a",
+  "roleRefs": [
+    "b56e5141-d902-5a05-a3f8-c809ad9b0c88",
+    "cc200709-d1f7-567e-b2c6-1f37e64be6fe"
+  ],
   "name": "Master Equipment Procurement Agreement",
   "label": "高端智能装备国际采购主买卖契约",
   "attributes": [
@@ -50,5 +53,6 @@
         "kind": "request-input"
       }
     }
-  ]
+  ],
+  "key": "doc-procurement-contract"
 }

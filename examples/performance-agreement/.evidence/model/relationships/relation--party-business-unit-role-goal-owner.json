@@ -2,7 +2,7 @@
   "type": "relationship",
   "id": "relation.party.business-unit-role.goal-owner",
   "kind": "plays_role",
-  "sourceRef": "party.business-unit",
-  "targetRef": "role.goal-owner",
+  "sourceRef": "82bf08dd-46c2-573d-9b9d-6b91e6529b8d",
+  "targetRef": "f5cc0474-23e9-582d-92ba-5c00167d61ef",
   "label": "担任业绩负责人"
 }

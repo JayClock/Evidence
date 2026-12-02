@@ -2,8 +2,8 @@
   "type": "relationship",
   "id": "relation.request.loading-confirmation.dispatch",
   "kind": "references",
-  "sourceRef": "request.loading",
-  "targetRef": "confirmation.dispatch",
+  "sourceRef": "ebfd2d23-a7e1-5b3b-a521-24583c363d83",
+  "targetRef": "ad64a27d-3b6a-5a6a-97a3-d6b63a273792",
   "label": "凭平台派车回执装货",
   "sourceCardinality": {
     "min": 0,

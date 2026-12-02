@@ -4,16 +4,16 @@
   "kind": "derivation",
   "label": "装货申请自发起起 24 小时有效",
   "description": "装货申请自发起起 24 小时有效",
-  "contextRef": "context.waybill-fulfillment",
+  "contextRef": "ecd39f3c-6a46-51da-b5b3-598899394175",
   "bindings": {
     "self": {
-      "ref": "request.loading"
+      "ref": "ebfd2d23-a7e1-5b3b-a521-24583c363d83"
     }
   },
   "expression": "self.started_at + duration(\"24h\")",
   "resultType": "timestamp",
   "target": {
-    "entityRef": "request.loading",
+    "entityRef": "ebfd2d23-a7e1-5b3b-a521-24583c363d83",
     "attribute": "expired_at"
   }
 }

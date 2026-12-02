@@ -2,7 +2,7 @@
   "type": "relationship",
   "id": "relation.party.cargo-owner-role.freight-payer",
   "kind": "plays_role",
-  "sourceRef": "party.cargo-owner",
-  "targetRef": "role.freight-payer",
+  "sourceRef": "ac537fc4-10b0-57ab-8c02-551bb6d6d9fb",
+  "targetRef": "871c5a2c-b0c9-5f61-9078-4da07a1ee1f8",
   "label": "担任运费支付方"
 }

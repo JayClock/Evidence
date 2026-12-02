@@ -3,8 +3,8 @@
   "id": "rel-release-references-agreement",
   "kind": "references",
   "flowKind": "primary",
-  "sourceRef": "req-escrow-release",
-  "targetRef": "doc-escrow-agreement",
+  "sourceRef": "64406d9e-7a06-5a59-8317-c95c75e1096c",
+  "targetRef": "2944bc31-69c7-5e85-bad5-f7a00bdf3ba9",
   "label": "托管放款依据独立监管协议",
   "sourceCardinality": {
     "min": 1,

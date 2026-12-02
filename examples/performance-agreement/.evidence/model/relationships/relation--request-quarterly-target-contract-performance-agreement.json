@@ -2,8 +2,8 @@
   "type": "relationship",
   "id": "relation.request.quarterly-target-contract.performance-agreement",
   "kind": "references",
-  "sourceRef": "request.quarterly-target",
-  "targetRef": "contract.performance-agreement",
+  "sourceRef": "1b3d9a74-e6a5-5817-bc97-ea16691e706b",
+  "targetRef": "67bea59c-949a-5a85-bdf3-ec99da750795",
   "label": "依据已签订的合同发起申请",
   "sourceCardinality": {
     "min": 0,

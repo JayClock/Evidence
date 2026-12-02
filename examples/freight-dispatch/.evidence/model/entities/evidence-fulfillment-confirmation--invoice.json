@@ -1,12 +1,12 @@
 {
   "type": "entity",
-  "id": "confirmation.invoice",
+  "id": "a8a02748-5b96-5a8c-a0c5-c486d7d9e858",
   "category": "evidence",
   "kind": "fulfillment_confirmation",
   "name": "Freight Invoice",
   "label": "运费发票",
-  "contextRef": "context.freight-settlement",
-  "responsibleRoleRef": "role.settlement-agent",
+  "contextRef": "9f3d2feb-1bfc-565e-b476-fe3ab2c1ab0f",
+  "responsibleRoleRef": "ef095a9a-2db3-590f-b86d-a379cc9b5b4a",
   "attributes": [
     {
       "name": "id",
@@ -39,5 +39,6 @@
       "required": true,
       "derivedByRuleRef": "rule.invoice-amount"
     }
-  ]
+  ],
+  "key": "confirmation.invoice"
 }

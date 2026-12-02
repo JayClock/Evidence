@@ -1,12 +1,12 @@
 {
   "type": "entity",
-  "id": "confirmation.loading",
+  "id": "95cd5e52-866e-57cf-8a99-44af5f80a176",
   "category": "evidence",
   "kind": "fulfillment_confirmation",
   "name": "Loading Receipt",
   "label": "装货打卡凭证",
-  "contextRef": "context.waybill-fulfillment",
-  "responsibleRoleRef": "role.carrier",
+  "contextRef": "ecd39f3c-6a46-51da-b5b3-598899394175",
+  "responsibleRoleRef": "27b2d78f-4da4-5893-b0d8-49f6d5aa7794",
   "attributes": [
     {
       "name": "id",
@@ -31,5 +31,6 @@
       "valueType": "id",
       "required": true
     }
-  ]
+  ],
+  "key": "confirmation.loading"
 }

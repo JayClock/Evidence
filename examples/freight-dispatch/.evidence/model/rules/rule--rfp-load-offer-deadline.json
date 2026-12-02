@@ -4,16 +4,16 @@
   "kind": "derivation",
   "label": "货源询价单自发起起 24 小时有效",
   "description": "货源询价单自发起起 24 小时有效",
-  "contextRef": "context.freight-matching",
+  "contextRef": "b2b61a5c-8988-595a-8ce7-9a393eb19e48",
   "bindings": {
     "self": {
-      "ref": "rfp.load-offer"
+      "ref": "bfc51985-7014-55f1-bc0c-b0c7a40126b1"
     }
   },
   "expression": "self.started_at + duration(\"24h\")",
   "resultType": "timestamp",
   "target": {
-    "entityRef": "rfp.load-offer",
+    "entityRef": "bfc51985-7014-55f1-bc0c-b0c7a40126b1",
     "attribute": "expired_at"
   }
 }

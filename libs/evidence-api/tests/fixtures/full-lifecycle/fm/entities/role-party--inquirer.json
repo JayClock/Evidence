@@ -1,9 +1,10 @@
 {
   "type": "entity",
-  "id": "role.inquirer",
+  "id": "27e04af5-c639-590b-b968-20a97d292cbf",
   "category": "role",
   "kind": "party",
   "name": "Inquirer",
   "label": "询价方",
-  "contextRef": "context.product-sourcing"
+  "contextRef": "35c9520e-e827-5d80-9f42-d2a4e1ad217f",
+  "key": "role.inquirer"
 }

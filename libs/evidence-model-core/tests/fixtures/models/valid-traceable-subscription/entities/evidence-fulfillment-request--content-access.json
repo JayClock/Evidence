@@ -1,12 +1,12 @@
 {
   "type": "entity",
-  "id": "request.content-access",
+  "id": "f45d9ede-da69-50d9-82be-d21d4b6e70e7",
   "category": "evidence",
   "kind": "fulfillment_request",
   "name": "Content Access Request",
   "label": "付费内容访问请求",
-  "contextRef": "context.content-subscription",
-  "responsibleRoleRef": "role.subscriber",
+  "contextRef": "96f16a76-8ee3-583d-a94a-b482dd97066e",
+  "responsibleRoleRef": "9ada715c-7167-5778-856f-8540d9aa5057",
   "attributes": [
     {
       "name": "started_at",
@@ -26,5 +26,6 @@
       "keyData": true,
       "meaning": "订阅期内的访问时段截止时间"
     }
-  ]
+  ],
+  "key": "request.content-access"
 }

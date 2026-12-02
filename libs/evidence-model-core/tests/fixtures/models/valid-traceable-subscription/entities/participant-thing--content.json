@@ -1,9 +1,10 @@
 {
   "type": "entity",
-  "id": "thing.content",
+  "id": "af5b0f85-e54d-55e6-b0fc-6d79df1e60bf",
   "category": "participant",
   "kind": "thing",
   "name": "Content Product",
   "label": "内容产品",
-  "contextRef": "context.cms"
+  "contextRef": "e1a5b7f7-6f7a-5fd6-b3e6-87641c3a971a",
+  "key": "thing.content"
 }

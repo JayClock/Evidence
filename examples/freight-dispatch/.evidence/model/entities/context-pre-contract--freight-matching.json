@@ -1,12 +1,13 @@
 {
   "type": "entity",
-  "id": "context.freight-matching",
+  "id": "b2b61a5c-8988-595a-8ce7-9a393eb19e48",
   "category": "context",
   "kind": "pre_contract",
   "name": "Freight Matching",
   "label": "货源撮合询价",
-  "parentContextRef": "context.waybill-fulfillment",
+  "parentContextRef": "ecd39f3c-6a46-51da-b5b3-598899394175",
   "rootRefs": [
-    "rfp.load-offer"
-  ]
+    "bfc51985-7014-55f1-bc0c-b0c7a40126b1"
+  ],
+  "key": "context.freight-matching"
 }

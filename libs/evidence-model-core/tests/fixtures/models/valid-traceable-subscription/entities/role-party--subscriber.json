@@ -1,9 +1,10 @@
 {
   "type": "entity",
-  "id": "role.subscriber",
+  "id": "9ada715c-7167-5778-856f-8540d9aa5057",
   "category": "role",
   "kind": "party",
   "name": "Subscriber",
   "label": "订阅者",
-  "contextRef": "context.content-subscription"
+  "contextRef": "96f16a76-8ee3-583d-a94a-b482dd97066e",
+  "key": "role.subscriber"
 }

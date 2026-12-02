@@ -1,12 +1,12 @@
 {
   "type": "entity",
-  "id": "evidence.gateway-payment-receipt",
+  "id": "faca11f2-2c30-5349-97fa-3ba7f4060dfb",
   "category": "evidence",
   "kind": "other_evidence",
   "name": "Payment Gateway Receipt",
   "label": "支付渠道回执",
-  "contextRef": "context.content-subscription",
-  "responsibleRoleRef": "role.subscriber",
+  "contextRef": "96f16a76-8ee3-583d-a94a-b482dd97066e",
+  "responsibleRoleRef": "9ada715c-7167-5778-856f-8540d9aa5057",
   "attributes": [
     {
       "name": "created_at",
@@ -17,5 +17,6 @@
       "keyData": true,
       "meaning": "支付渠道形成该回执的业务时刻"
     }
-  ]
+  ],
+  "key": "evidence.gateway-payment-receipt"
 }

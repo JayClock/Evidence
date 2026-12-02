@@ -2,8 +2,8 @@
   "type": "relationship",
   "id": "relation.confirmation.cargo-signoff-request.cargo-signoff",
   "kind": "references",
-  "sourceRef": "confirmation.cargo-signoff",
-  "targetRef": "request.cargo-signoff",
+  "sourceRef": "9e93b844-2d83-5013-92ab-08d5b1963d1b",
+  "targetRef": "f312814a-0c0f-5f33-ba5c-c46243a90158",
   "label": "对本次申请出具回执",
   "sourceCardinality": {
     "min": 0,

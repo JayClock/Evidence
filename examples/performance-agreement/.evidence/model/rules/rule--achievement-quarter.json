@@ -4,16 +4,16 @@
   "kind": "derivation",
   "label": "登记成果时保留季度指标确认编号",
   "description": "登记成果时保留季度指标确认编号",
-  "contextRef": "context.performance-contract",
+  "contextRef": "74f8c0ab-3650-5e30-9442-246de9b6f9d3",
   "bindings": {
     "confirmed": {
-      "ref": "confirmation.quarterly-target"
+      "ref": "60166131-ac92-54a2-a968-47d514c7fdd8"
     }
   },
   "expression": "confirmed.id",
   "resultType": "id",
   "target": {
-    "entityRef": "confirmation.achievement",
+    "entityRef": "9c9ffc88-9178-535c-8a57-455e218ad34b",
     "attribute": "quarter_confirmation_id"
   }
 }

@@ -4,16 +4,16 @@
   "kind": "derivation",
   "label": "司机运费报价自发起起 12 小时有效",
   "description": "司机运费报价自发起起 12 小时有效",
-  "contextRef": "context.freight-matching",
+  "contextRef": "b2b61a5c-8988-595a-8ce7-9a393eb19e48",
   "bindings": {
     "self": {
-      "ref": "proposal.freight-quote"
+      "ref": "f8ad0bcf-e6c0-52c7-9ad6-be40f2e40d2b"
     }
   },
   "expression": "self.started_at + duration(\"12h\")",
   "resultType": "timestamp",
   "target": {
-    "entityRef": "proposal.freight-quote",
+    "entityRef": "f8ad0bcf-e6c0-52c7-9ad6-be40f2e40d2b",
     "attribute": "expired_at"
   }
 }

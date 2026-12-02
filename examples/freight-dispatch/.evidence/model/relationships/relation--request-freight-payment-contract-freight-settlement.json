@@ -2,8 +2,8 @@
   "type": "relationship",
   "id": "relation.request.freight-payment-contract.freight-settlement",
   "kind": "references",
-  "sourceRef": "request.freight-payment",
-  "targetRef": "contract.freight-settlement",
+  "sourceRef": "107e3743-f9cc-5238-808b-121c32be78f7",
+  "targetRef": "ea172db3-7015-55ca-b76d-eddaadc8c3f8",
   "label": "依据已签订的合同发起申请",
   "sourceCardinality": {
     "min": 0,

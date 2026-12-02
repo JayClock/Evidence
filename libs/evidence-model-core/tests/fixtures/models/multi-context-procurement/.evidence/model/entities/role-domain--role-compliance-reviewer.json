@@ -1,9 +1,10 @@
 {
   "type": "entity",
-  "id": "role-compliance-reviewer",
+  "id": "37e84af5-4821-578f-b828-7a81527179cf",
   "category": "role",
   "kind": "domain",
-  "contextRef": "ctx-main-procurement",
+  "contextRef": "a61db0cc-296c-553a-8614-66972d4c340a",
   "name": "Compliance Reviewer",
-  "label": "合规核验员"
+  "label": "合规核验员",
+  "key": "role-compliance-reviewer"
 }

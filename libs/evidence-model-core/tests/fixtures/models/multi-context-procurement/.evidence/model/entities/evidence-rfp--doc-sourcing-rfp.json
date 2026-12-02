@@ -1,10 +1,10 @@
 {
   "type": "entity",
-  "id": "doc-sourcing-rfp",
+  "id": "bc6efebc-98f8-52ad-a860-c006e1c9db5e",
   "category": "evidence",
   "kind": "rfp",
-  "contextRef": "ctx-sourcing",
-  "responsibleRoleRef": "role-inquirer",
+  "contextRef": "0af03ba9-e29b-5f67-b4b7-36f434f17a5c",
+  "responsibleRoleRef": "75358671-1001-5c0d-bdf3-4e8adb59c601",
   "name": "Global Procurement RFP",
   "label": "智能装备全球采购招标建议书",
   "attributes": [
@@ -34,5 +34,6 @@
       "required": true,
       "keyData": true
     }
-  ]
+  ],
+  "key": "doc-sourcing-rfp"
 }

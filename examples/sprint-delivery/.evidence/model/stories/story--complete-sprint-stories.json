@@ -7,10 +7,10 @@
     {
       "id": "plan",
       "sequence": 1,
-      "actorRef": "role.product-owner",
+      "actorRef": "72f5ec6e-678d-5ec2-b2a5-74d1260cf7db",
       "activity": "与研发团队签订迭代计划",
-      "workObjectRef": "contract.sprint-plan",
-      "targetActorRef": "role.development-team",
+      "workObjectRef": "add8c65a-297f-5e90-9c89-b9ee9a2df439",
+      "targetActorRef": "6d80047d-f18e-5648-8a0e-ed97af2a7ca5",
       "asOf": "2026-05-04T09:00:00Z",
       "basedOn": [],
       "values": {
@@ -22,10 +22,10 @@
     {
       "id": "backlog",
       "sequence": 2,
-      "actorRef": "role.product-owner",
+      "actorRef": "72f5ec6e-678d-5ec2-b2a5-74d1260cf7db",
       "activity": "申请交付两个用户故事",
-      "workObjectRef": "request.backlog",
-      "targetActorRef": "role.development-team",
+      "workObjectRef": "87334273-f3cc-5d16-98ea-a9010014d457",
+      "targetActorRef": "6d80047d-f18e-5648-8a0e-ed97af2a7ca5",
       "asOf": "2026-05-04T10:00:00Z",
       "basedOn": [
         "plan"
@@ -40,10 +40,10 @@
     {
       "id": "committed",
       "sequence": 3,
-      "actorRef": "role.development-team",
+      "actorRef": "6d80047d-f18e-5648-8a0e-ed97af2a7ca5",
       "activity": "认领本轮代办清单",
-      "workObjectRef": "confirmation.backlog",
-      "targetActorRef": "role.product-owner",
+      "workObjectRef": "6532d0a5-1f5c-5ff1-b883-99ae4fccd044",
+      "targetActorRef": "72f5ec6e-678d-5ec2-b2a5-74d1260cf7db",
       "asOf": "2026-05-04T11:00:00Z",
       "basedOn": [
         "backlog"
@@ -57,10 +57,10 @@
     {
       "id": "search",
       "sequence": 4,
-      "actorRef": "role.development-team",
+      "actorRef": "6d80047d-f18e-5648-8a0e-ed97af2a7ca5",
       "activity": "登记已完成的用户故事 SEARCH-12",
-      "workObjectRef": "confirmation.user-story",
-      "targetActorRef": "role.product-owner",
+      "workObjectRef": "4bd11717-b411-5def-9ecf-edaeb99ebafe",
+      "targetActorRef": "72f5ec6e-678d-5ec2-b2a5-74d1260cf7db",
       "asOf": "2026-05-09T12:00:00Z",
       "basedOn": [
         "committed"
@@ -75,10 +75,10 @@
     {
       "id": "save",
       "sequence": 5,
-      "actorRef": "role.development-team",
+      "actorRef": "6d80047d-f18e-5648-8a0e-ed97af2a7ca5",
       "activity": "登记已完成的用户故事 SAVE-08",
-      "workObjectRef": "confirmation.user-story",
-      "targetActorRef": "role.product-owner",
+      "workObjectRef": "4bd11717-b411-5def-9ecf-edaeb99ebafe",
+      "targetActorRef": "72f5ec6e-678d-5ec2-b2a5-74d1260cf7db",
       "asOf": "2026-05-13T12:00:00Z",
       "basedOn": [
         "committed"
@@ -93,10 +93,10 @@
     {
       "id": "review",
       "sequence": 6,
-      "actorRef": "role.development-team",
+      "actorRef": "6d80047d-f18e-5648-8a0e-ed97af2a7ca5",
       "activity": "提交两个用户故事供验收",
-      "workObjectRef": "request.sprint-review",
-      "targetActorRef": "role.product-owner",
+      "workObjectRef": "b62ac868-edc7-5dd9-a788-711fdf29b5b6",
+      "targetActorRef": "72f5ec6e-678d-5ec2-b2a5-74d1260cf7db",
       "asOf": "2026-05-14T10:00:00Z",
       "basedOn": [
         "search",
@@ -111,10 +111,10 @@
     {
       "id": "accepted",
       "sequence": 7,
-      "actorRef": "role.product-owner",
+      "actorRef": "72f5ec6e-678d-5ec2-b2a5-74d1260cf7db",
       "activity": "完成迭代验收",
-      "workObjectRef": "confirmation.sprint-review",
-      "targetActorRef": "role.development-team",
+      "workObjectRef": "5e4ad518-150f-5d1b-a9d7-4b40b596b95f",
+      "targetActorRef": "6d80047d-f18e-5648-8a0e-ed97af2a7ca5",
       "asOf": "2026-05-14T11:00:00Z",
       "basedOn": [
         "review"

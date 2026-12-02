@@ -1,12 +1,12 @@
 {
   "type": "entity",
-  "id": "request.sprint-review",
+  "id": "b62ac868-edc7-5dd9-a788-711fdf29b5b6",
   "category": "evidence",
   "kind": "fulfillment_request",
   "name": "Sprint Review Request",
   "label": "验收评审申请",
-  "contextRef": "context.sprint-plan",
-  "responsibleRoleRef": "role.development-team",
+  "contextRef": "0e734d86-6623-589b-8f66-9e064000d5e0",
+  "responsibleRoleRef": "6d80047d-f18e-5648-8a0e-ed97af2a7ca5",
   "fulfillmentAction": "评审本轮完成的用户故事",
   "attributes": [
     {
@@ -35,5 +35,6 @@
       "timeRole": "deadline",
       "derivedByRuleRef": "rule.request.sprint-review-deadline"
     }
-  ]
+  ],
+  "key": "request.sprint-review"
 }

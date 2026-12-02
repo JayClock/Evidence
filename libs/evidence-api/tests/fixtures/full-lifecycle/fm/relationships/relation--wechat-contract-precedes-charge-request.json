@@ -3,6 +3,6 @@
   "id": "relation.wechat-contract-precedes-charge-request",
   "label": "凭证引用形成依据",
   "kind": "references",
-  "sourceRef": "request.wechat-charge",
-  "targetRef": "contract.wechat-payment"
+  "sourceRef": "b006d716-d874-57b6-9ca1-2bb44b4bd78c",
+  "targetRef": "42d11755-4444-59b1-b58b-9d3dc0e957f1"
 }

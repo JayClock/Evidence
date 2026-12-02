@@ -1,9 +1,10 @@
 {
   "type": "entity",
-  "id": "role-seller",
+  "id": "cc200709-d1f7-567e-b2c6-1f37e64be6fe",
   "category": "role",
   "kind": "party",
-  "contextRef": "ctx-main-procurement",
+  "contextRef": "a61db0cc-296c-553a-8614-66972d4c340a",
   "name": "Seller",
-  "label": "卖方"
+  "label": "卖方",
+  "key": "role-seller"
 }

@@ -1,14 +1,14 @@
 {
   "type": "entity",
-  "id": "contract.freight-settlement",
+  "id": "ea172db3-7015-55ca-b76d-eddaadc8c3f8",
   "category": "evidence",
   "kind": "contract",
   "name": "Freight Settlement Agreement",
   "label": "运费结算单",
-  "contextRef": "context.freight-settlement",
+  "contextRef": "9f3d2feb-1bfc-565e-b476-fe3ab2c1ab0f",
   "roleRefs": [
-    "role.freight-payer",
-    "role.settlement-agent"
+    "871c5a2c-b0c9-5f61-9078-4da07a1ee1f8",
+    "ef095a9a-2db3-590f-b86d-a379cc9b5b4a"
   ],
   "attributes": [
     {
@@ -50,5 +50,6 @@
       "required": true,
       "derivedByRuleRef": "rule.net-freight"
     }
-  ]
+  ],
+  "key": "contract.freight-settlement"
 }

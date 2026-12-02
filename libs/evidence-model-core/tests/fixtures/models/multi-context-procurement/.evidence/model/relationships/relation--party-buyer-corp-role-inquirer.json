@@ -2,7 +2,7 @@
   "type": "relationship",
   "id": "relation.party-buyer-corp-role-inquirer",
   "kind": "plays_role",
-  "sourceRef": "party-buyer-corp",
-  "targetRef": "role-inquirer",
+  "sourceRef": "53399625-f37d-5aaf-a4fe-01ff55635f6c",
+  "targetRef": "75358671-1001-5c0d-bdf3-4e8adb59c601",
   "label": "领航智能装备扮演询价方"
 }

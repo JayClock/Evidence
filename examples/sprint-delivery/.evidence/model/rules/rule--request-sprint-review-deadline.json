@@ -4,16 +4,16 @@
   "kind": "derivation",
   "label": "验收评审申请自发起起 24 小时有效",
   "description": "验收评审申请自发起起 24 小时有效",
-  "contextRef": "context.sprint-plan",
+  "contextRef": "0e734d86-6623-589b-8f66-9e064000d5e0",
   "bindings": {
     "self": {
-      "ref": "request.sprint-review"
+      "ref": "b62ac868-edc7-5dd9-a788-711fdf29b5b6"
     }
   },
   "expression": "self.started_at + duration(\"24h\")",
   "resultType": "timestamp",
   "target": {
-    "entityRef": "request.sprint-review",
+    "entityRef": "b62ac868-edc7-5dd9-a788-711fdf29b5b6",
     "attribute": "expired_at"
   }
 }

@@ -2,7 +2,7 @@
   "type": "relationship",
   "id": "rel-bank-plays-agent",
   "kind": "plays_role",
-  "sourceRef": "party-escrow-bank",
-  "targetRef": "role-escrow-agent",
+  "sourceRef": "07936799-ddb7-578e-8458-59b1dc40e317",
+  "targetRef": "75c8786d-be26-5d21-9761-1475db2b21ad",
   "label": "托管银行扮演清算监管代理人"
 }

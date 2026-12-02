@@ -2,8 +2,8 @@
   "type": "relationship",
   "id": "relation.contract.agreement-proposal.quotation",
   "kind": "references",
-  "sourceRef": "contract.agreement",
-  "targetRef": "proposal.quotation",
+  "sourceRef": "52edbfe4-97ec-5df6-ad1b-7e418d90d52b",
+  "targetRef": "61cc152a-7cfe-57ec-8c7c-b8e09b22707e",
   "label": "references",
   "sourceCardinality": {
     "min": 1,

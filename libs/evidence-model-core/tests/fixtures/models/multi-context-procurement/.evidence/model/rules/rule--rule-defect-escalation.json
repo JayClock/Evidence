@@ -4,10 +4,10 @@
   "kind": "breach",
   "label": "质检不合格时可申请冻结尾款",
   "description": "技术检验不合格是申请冻结的依据，不代表资金已冻结。",
-  "contextRef": "ctx-main-procurement",
+  "contextRef": "a61db0cc-296c-553a-8614-66972d4c340a",
   "bindings": {
     "cert": {
-      "ref": "doc-sgs-inspection-cert",
+      "ref": "58e3b3d7-1505-556a-b5f1-fd1b86e5d899",
       "cardinality": "one"
     }
   },

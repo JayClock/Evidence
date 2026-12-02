@@ -1,8 +1,9 @@
 {
   "type": "entity",
-  "id": "party.driver",
+  "id": "c1f52dda-7961-5f64-bbe1-ed1a594911a1",
   "category": "participant",
   "kind": "party",
   "name": "Carrier Driver",
-  "label": "承运司机"
+  "label": "承运司机",
+  "key": "party.driver"
 }

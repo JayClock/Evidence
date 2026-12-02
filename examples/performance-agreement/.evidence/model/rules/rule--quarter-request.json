@@ -4,16 +4,16 @@
   "kind": "derivation",
   "label": "季度指标确认记录对应的申请编号",
   "description": "季度指标确认记录对应的申请编号",
-  "contextRef": "context.performance-contract",
+  "contextRef": "74f8c0ab-3650-5e30-9442-246de9b6f9d3",
   "bindings": {
     "goal": {
-      "ref": "request.quarterly-target"
+      "ref": "1b3d9a74-e6a5-5817-bc97-ea16691e706b"
     }
   },
   "expression": "goal.id",
   "resultType": "id",
   "target": {
-    "entityRef": "confirmation.quarterly-target",
+    "entityRef": "60166131-ac92-54a2-a968-47d514c7fdd8",
     "attribute": "request_id"
   }
 }

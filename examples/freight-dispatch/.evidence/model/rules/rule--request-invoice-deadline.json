@@ -4,16 +4,16 @@
   "kind": "derivation",
   "label": "运费开票申请自发起起 48 小时有效",
   "description": "运费开票申请自发起起 48 小时有效",
-  "contextRef": "context.freight-settlement",
+  "contextRef": "9f3d2feb-1bfc-565e-b476-fe3ab2c1ab0f",
   "bindings": {
     "self": {
-      "ref": "request.invoice"
+      "ref": "14c3f1c8-2e53-5d96-8aa5-0ee6d42529bf"
     }
   },
   "expression": "self.started_at + duration(\"48h\")",
   "resultType": "timestamp",
   "target": {
-    "entityRef": "request.invoice",
+    "entityRef": "14c3f1c8-2e53-5d96-8aa5-0ee6d42529bf",
     "attribute": "expired_at"
   }
 }

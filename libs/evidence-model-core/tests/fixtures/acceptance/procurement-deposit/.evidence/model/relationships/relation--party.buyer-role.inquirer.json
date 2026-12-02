@@ -2,7 +2,7 @@
   "type": "relationship",
   "id": "relation.party.buyer-role.inquirer",
   "kind": "plays_role",
-  "sourceRef": "party.buyer",
-  "targetRef": "role.inquirer",
+  "sourceRef": "529d60ff-95c6-5c78-b197-857880dbc99a",
+  "targetRef": "986bcdc0-f51d-533f-9459-786c2c857b0b",
   "label": "买方扮演询价方"
 }

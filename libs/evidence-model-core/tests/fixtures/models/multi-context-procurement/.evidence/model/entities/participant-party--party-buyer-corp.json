@@ -1,8 +1,9 @@
 {
   "type": "entity",
-  "id": "party-buyer-corp",
+  "id": "53399625-f37d-5aaf-a4fe-01ff55635f6c",
   "category": "participant",
   "kind": "party",
   "name": "Leadtech Corp",
-  "label": "领航智能装备"
+  "label": "领航智能装备",
+  "key": "party-buyer-corp"
 }

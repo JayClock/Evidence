@@ -3,8 +3,8 @@
   "id": "rel-contract-references-proposal",
   "kind": "references",
   "flowKind": "primary",
-  "sourceRef": "doc-procurement-contract",
-  "targetRef": "doc-supplier-proposal",
+  "sourceRef": "c3745721-6290-50f0-9f79-e429d096c364",
+  "targetRef": "c751ec83-0d18-52e6-8341-cf40402fbde8",
   "label": "主合同签署依据寻源中选之投标报价方案",
   "sourceCardinality": {
     "min": 1,

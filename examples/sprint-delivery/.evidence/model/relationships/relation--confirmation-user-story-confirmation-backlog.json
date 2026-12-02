@@ -2,8 +2,8 @@
   "type": "relationship",
   "id": "relation.confirmation.user-story-confirmation.backlog",
   "kind": "references",
-  "sourceRef": "confirmation.user-story",
-  "targetRef": "confirmation.backlog",
+  "sourceRef": "4bd11717-b411-5def-9ecf-edaeb99ebafe",
+  "targetRef": "6532d0a5-1f5c-5ff1-b883-99ae4fccd044",
   "label": "同一份清单逐条登记用户故事",
   "sourceCardinality": {
     "min": 0,

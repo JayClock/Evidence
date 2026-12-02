@@ -2,7 +2,7 @@
   "type": "relationship",
   "id": "relation.party.driver-role.freight-bidder",
   "kind": "plays_role",
-  "sourceRef": "party.driver",
-  "targetRef": "role.freight-bidder",
+  "sourceRef": "c1f52dda-7961-5f64-bbe1-ed1a594911a1",
+  "targetRef": "f73c533f-d10a-5c68-a6f0-5ff04dbe1276",
   "label": "承运司机扮演承运报价方"
 }

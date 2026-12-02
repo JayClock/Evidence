@@ -1,8 +1,9 @@
 {
   "type": "entity",
-  "id": "party.cargo-owner",
+  "id": "ac537fc4-10b0-57ab-8c02-551bb6d6d9fb",
   "category": "participant",
   "kind": "party",
   "name": "Cargo Owner",
-  "label": "托运货主"
+  "label": "托运货主",
+  "key": "party.cargo-owner"
 }

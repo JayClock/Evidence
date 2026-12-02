@@ -1,8 +1,9 @@
 {
   "type": "entity",
-  "id": "party.account-owner",
+  "id": "353a9f1a-dd00-5409-bebd-53ed48d01457",
   "category": "participant",
   "kind": "party",
   "name": "Account Owner",
-  "label": "业务负责人"
+  "label": "业务负责人",
+  "key": "party.account-owner"
 }

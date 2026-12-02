@@ -3,7 +3,7 @@
   "id": "rel-inspection-uses-checker",
   "kind": "references",
   "flowKind": "primary",
-  "sourceRef": "doc-sgs-inspection-cert",
-  "targetRef": "role-compliance-reviewer",
+  "sourceRef": "58e3b3d7-1505-556a-b5f1-fd1b86e5d899",
+  "targetRef": "37e84af5-4821-578f-b828-7a81527179cf",
   "label": "引用合规检查职责"
 }

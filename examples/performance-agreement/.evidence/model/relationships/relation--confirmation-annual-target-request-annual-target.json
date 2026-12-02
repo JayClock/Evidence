@@ -2,8 +2,8 @@
   "type": "relationship",
   "id": "relation.confirmation.annual-target-request.annual-target",
   "kind": "references",
-  "sourceRef": "confirmation.annual-target",
-  "targetRef": "request.annual-target",
+  "sourceRef": "fed64d3b-b48c-5e9c-8b95-7383e0981360",
+  "targetRef": "6d76d7fb-564c-5308-98fe-ebb78073a92a",
   "label": "签认本次年度指标",
   "sourceCardinality": {
     "min": 0,

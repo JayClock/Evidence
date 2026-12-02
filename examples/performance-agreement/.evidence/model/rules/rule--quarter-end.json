@@ -4,19 +4,19 @@
   "kind": "derivation",
   "label": "季度指标适用本季度考核截止时间",
   "description": "季度指标适用本季度考核截止时间",
-  "contextRef": "context.performance-contract",
+  "contextRef": "74f8c0ab-3650-5e30-9442-246de9b6f9d3",
   "bindings": {
     "agreement": {
-      "ref": "contract.performance-agreement"
+      "ref": "67bea59c-949a-5a85-bdf3-ec99da750795"
     },
     "goal": {
-      "ref": "request.quarterly-target"
+      "ref": "1b3d9a74-e6a5-5817-bc97-ea16691e706b"
     }
   },
   "expression": "timestamp(agreement.quarter_deadlines[goal.quarter - 1])",
   "resultType": "timestamp",
   "target": {
-    "entityRef": "request.quarterly-target",
+    "entityRef": "1b3d9a74-e6a5-5817-bc97-ea16691e706b",
     "attribute": "expired_at"
   }
 }

@@ -1,9 +1,10 @@
 {
   "type": "entity",
-  "id": "role-clearing-engine",
+  "id": "b960a758-93f4-564c-bcdc-453180463cc0",
   "category": "role",
   "kind": "domain",
-  "contextRef": "ctx-main-procurement",
+  "contextRef": "a61db0cc-296c-553a-8614-66972d4c340a",
   "name": "Penalty Assessor",
-  "label": "违约金核算员"
+  "label": "违约金核算员",
+  "key": "role-clearing-engine"
 }

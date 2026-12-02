@@ -1,11 +1,12 @@
 {
   "type": "entity",
-  "id": "ctx-main-procurement",
+  "id": "a61db0cc-296c-553a-8614-66972d4c340a",
   "category": "context",
   "kind": "contract",
   "name": "Equipment Procurement",
   "label": "智能装备采购",
   "rootRefs": [
-    "doc-procurement-contract"
-  ]
+    "c3745721-6290-50f0-9f79-e429d096c364"
+  ],
+  "key": "ctx-main-procurement"
 }

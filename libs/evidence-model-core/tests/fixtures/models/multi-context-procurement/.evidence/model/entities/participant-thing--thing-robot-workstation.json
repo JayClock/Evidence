@@ -1,9 +1,9 @@
 {
   "type": "entity",
-  "id": "thing-robot-workstation",
+  "id": "c59724e4-fce4-560a-ac3c-88edd6743703",
   "category": "participant",
   "kind": "thing",
-  "contextRef": "ctx-machinery-domain",
+  "contextRef": "bf0d3c5d-1f1b-539e-b0e9-6a54e9983fc5",
   "name": "Robot Workstation",
   "label": "机器人工作站",
   "attributes": [
@@ -21,5 +21,6 @@
       "valueType": "int",
       "required": true
     }
-  ]
+  ],
+  "key": "thing-robot-workstation"
 }

@@ -2,8 +2,8 @@
   "type": "relationship",
   "id": "relation.contract.freight-settlement-confirmation.cargo-signoff",
   "kind": "references",
-  "sourceRef": "contract.freight-settlement",
-  "targetRef": "confirmation.cargo-signoff",
+  "sourceRef": "ea172db3-7015-55ca-b76d-eddaadc8c3f8",
+  "targetRef": "9e93b844-2d83-5013-92ab-08d5b1963d1b",
   "label": "仅结算货主已签收的运单",
   "sourceCardinality": {
     "min": 0,

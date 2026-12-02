@@ -7,10 +7,10 @@
     {
       "id": "step-8",
       "sequence": 1,
-      "actorRef": "role-seller",
+      "actorRef": "cc200709-d1f7-567e-b2c6-1f37e64be6fe",
       "activity": "就「完成整机出厂与航运交付」出具",
-      "workObjectRef": "conf-equipment-delivery",
-      "targetActorRef": "role-buyer",
+      "workObjectRef": "51f1ebfe-e665-56b2-8099-f86eaa23bf53",
+      "targetActorRef": "b56e5141-d902-5a05-a3f8-c809ad9b0c88",
       "asOf": "2026-02-12T09:00:00Z",
       "basedOn": [
         "happy-path#step-7"
@@ -23,10 +23,10 @@
     {
       "id": "step-9",
       "sequence": 2,
-      "actorRef": "role-buyer",
+      "actorRef": "b56e5141-d902-5a05-a3f8-c809ad9b0c88",
       "activity": "就「赔付交货逾期违约金」发起",
-      "workObjectRef": "req-breach-penalty",
-      "targetActorRef": "role-seller",
+      "workObjectRef": "e0525193-1cd8-5e45-bb4b-2e1ccd5814c5",
+      "targetActorRef": "cc200709-d1f7-567e-b2c6-1f37e64be6fe",
       "asOf": "2026-02-12T10:00:00Z",
       "basedOn": [
         "step-8",
@@ -48,10 +48,10 @@
     {
       "id": "step-10",
       "sequence": 3,
-      "actorRef": "role-seller",
+      "actorRef": "cc200709-d1f7-567e-b2c6-1f37e64be6fe",
       "activity": "登记",
-      "workObjectRef": "doc-sgs-inspection-cert",
-      "targetActorRef": "role-buyer",
+      "workObjectRef": "58e3b3d7-1505-556a-b5f1-fd1b86e5d899",
+      "targetActorRef": "b56e5141-d902-5a05-a3f8-c809ad9b0c88",
       "asOf": "2026-02-13T09:00:00Z",
       "basedOn": [
         "step-8"
@@ -65,10 +65,10 @@
     {
       "id": "step-11",
       "sequence": 4,
-      "actorRef": "role-seller",
+      "actorRef": "cc200709-d1f7-567e-b2c6-1f37e64be6fe",
       "activity": "就「赔付交货逾期违约金」出具",
-      "workObjectRef": "conf-breach-settlement",
-      "targetActorRef": "role-buyer",
+      "workObjectRef": "ab4beebf-056e-5ae7-861a-4c1cc86e7eaf",
+      "targetActorRef": "b56e5141-d902-5a05-a3f8-c809ad9b0c88",
       "asOf": "2026-02-13T10:00:00Z",
       "basedOn": [
         "step-9"
@@ -84,10 +84,10 @@
     {
       "id": "step-12",
       "sequence": 5,
-      "actorRef": "role-escrow-depositor",
+      "actorRef": "2acaf861-6307-539c-983a-3c7704345c3a",
       "activity": "就「释放托管尾款」发起",
-      "workObjectRef": "req-escrow-release",
-      "targetActorRef": "role-escrow-agent",
+      "workObjectRef": "64406d9e-7a06-5a59-8317-c95c75e1096c",
+      "targetActorRef": "75c8786d-be26-5d21-9761-1475db2b21ad",
       "asOf": "2026-02-14T09:00:00Z",
       "basedOn": [
         "step-10",
@@ -106,10 +106,10 @@
     {
       "id": "step-13",
       "sequence": 6,
-      "actorRef": "role-escrow-agent",
+      "actorRef": "75c8786d-be26-5d21-9761-1475db2b21ad",
       "activity": "就「释放托管尾款」出具",
-      "workObjectRef": "conf-escrow-release",
-      "targetActorRef": "role-escrow-depositor",
+      "workObjectRef": "771bdaaa-13ed-5bf4-bad4-5e4f05a713db",
+      "targetActorRef": "2acaf861-6307-539c-983a-3c7704345c3a",
       "asOf": "2026-02-14T10:00:00Z",
       "basedOn": [
         "step-12"

@@ -2,7 +2,7 @@
   "type": "relationship",
   "id": "rel-delivery-conf-plays-evidence-role",
   "kind": "plays_role",
-  "sourceRef": "conf-equipment-delivery",
-  "targetRef": "role-collateral-voucher",
+  "sourceRef": "51f1ebfe-e665-56b2-8099-f86eaa23bf53",
+  "targetRef": "2948f16a-e867-5918-8953-f33479fd795e",
   "label": "提单确认凭证角色化作为托管放款质押单据"
 }

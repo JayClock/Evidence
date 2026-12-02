@@ -2,7 +2,7 @@
   "type": "relationship",
   "id": "relation.request.sprint-review-confirmation.user-story",
   "kind": "references",
-  "sourceRef": "request.sprint-review",
-  "targetRef": "confirmation.user-story",
+  "sourceRef": "b62ac868-edc7-5dd9-a788-711fdf29b5b6",
+  "targetRef": "4bd11717-b411-5def-9ecf-edaeb99ebafe",
   "label": "提交本轮已完成的用户故事"
 }

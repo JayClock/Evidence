@@ -2,8 +2,8 @@
   "type": "relationship",
   "id": "relation.request.cargo-signoff-confirmation.unloading",
   "kind": "references",
-  "sourceRef": "request.cargo-signoff",
-  "targetRef": "confirmation.unloading",
+  "sourceRef": "f312814a-0c0f-5f33-ba5c-c46243a90158",
+  "targetRef": "3197146f-effb-5209-9879-6e8e738f3236",
   "label": "凭送达回执请货主验收",
   "sourceCardinality": {
     "min": 0,

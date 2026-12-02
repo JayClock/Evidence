@@ -1,9 +1,10 @@
 {
   "type": "entity",
-  "id": "role-buyer",
+  "id": "b56e5141-d902-5a05-a3f8-c809ad9b0c88",
   "category": "role",
   "kind": "party",
-  "contextRef": "ctx-main-procurement",
+  "contextRef": "a61db0cc-296c-553a-8614-66972d4c340a",
   "name": "Buyer",
-  "label": "买方"
+  "label": "买方",
+  "key": "role-buyer"
 }

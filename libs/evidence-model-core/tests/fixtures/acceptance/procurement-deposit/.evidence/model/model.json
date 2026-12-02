@@ -1,9 +1,12 @@
 {
   "type": "fm_model",
-  "schemaVersion": "8.0",
+  "schemaVersion": "9.0",
   "id": "procurement-evolution",
   "name": "Procurement with deposit payment",
   "version": "1.1.0",
   "ruleLanguage": "CEL",
-  "entryContextRefs": ["context.sourcing", "context.procurement"]
+  "entryContextRefs": [
+    "7729f3f7-03ac-55fe-afff-acf04129682d",
+    "49eed369-c00a-5d32-a50b-e138642ff58b"
+  ]
 }

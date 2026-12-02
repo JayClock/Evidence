@@ -3,8 +3,8 @@
   "id": "rel-freeze-conf-pairs-req",
   "kind": "references",
   "flowKind": "escalation",
-  "sourceRef": "conf-escrow-freeze",
-  "targetRef": "req-escrow-freeze",
+  "sourceRef": "c692afc5-959d-54f3-abb7-4fbbce248213",
+  "targetRef": "32b3582c-a7d1-550b-9161-da2a03f4647a",
   "label": "托管银行确认已按申请冻结尾款",
   "sourceCardinality": {
     "min": 1,

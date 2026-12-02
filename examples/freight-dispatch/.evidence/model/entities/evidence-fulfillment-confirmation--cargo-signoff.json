@@ -1,12 +1,12 @@
 {
   "type": "entity",
-  "id": "confirmation.cargo-signoff",
+  "id": "9e93b844-2d83-5013-92ab-08d5b1963d1b",
   "category": "evidence",
   "kind": "fulfillment_confirmation",
   "name": "Cargo Signoff",
   "label": "货主签收回执",
-  "contextRef": "context.waybill-fulfillment",
-  "responsibleRoleRef": "role.shipper",
+  "contextRef": "ecd39f3c-6a46-51da-b5b3-598899394175",
+  "responsibleRoleRef": "1adcf302-bead-54f7-93cf-98115bcce8a3",
   "attributes": [
     {
       "name": "id",
@@ -31,5 +31,6 @@
       "valueType": "id",
       "required": true
     }
-  ]
+  ],
+  "key": "confirmation.cargo-signoff"
 }

@@ -1,12 +1,12 @@
 {
   "type": "entity",
-  "id": "request.unloading",
+  "id": "00b1db17-3200-570d-b681-29c7953cbfb9",
   "category": "evidence",
   "kind": "fulfillment_request",
   "name": "Unloading Request",
   "label": "卸货送达申请",
-  "contextRef": "context.waybill-fulfillment",
-  "responsibleRoleRef": "role.shipper",
+  "contextRef": "ecd39f3c-6a46-51da-b5b3-598899394175",
+  "responsibleRoleRef": "1adcf302-bead-54f7-93cf-98115bcce8a3",
   "fulfillmentAction": "将货物送达指定卸货地",
   "attributes": [
     {
@@ -35,5 +35,6 @@
       "timeRole": "deadline",
       "derivedByRuleRef": "rule.delivery-deadline"
     }
-  ]
+  ],
+  "key": "request.unloading"
 }

@@ -1,8 +1,9 @@
 {
   "type": "entity",
-  "id": "party.engineers",
+  "id": "9ade5088-9ac8-5ff7-8bbc-239a8f1b382e",
   "category": "participant",
   "kind": "party",
   "name": "Engineering Group",
-  "label": "工程小组"
+  "label": "工程小组",
+  "key": "party.engineers"
 }

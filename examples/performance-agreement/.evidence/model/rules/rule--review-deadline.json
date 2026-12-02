@@ -4,16 +4,16 @@
   "kind": "derivation",
   "label": "在季度考核截止前完成复核",
   "description": "在季度考核截止前完成复核",
-  "contextRef": "context.performance-contract",
+  "contextRef": "74f8c0ab-3650-5e30-9442-246de9b6f9d3",
   "bindings": {
     "quarter": {
-      "ref": "request.quarterly-target"
+      "ref": "1b3d9a74-e6a5-5817-bc97-ea16691e706b"
     }
   },
   "expression": "quarter.expired_at",
   "resultType": "timestamp",
   "target": {
-    "entityRef": "request.quarter-review",
+    "entityRef": "29d20be9-ac57-5da7-a5e7-c76a4b1879fd",
     "attribute": "expired_at"
   }
 }

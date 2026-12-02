@@ -4,16 +4,16 @@
   "kind": "derivation",
   "label": "按结算单应付运费结清",
   "description": "按结算单应付运费结清",
-  "contextRef": "context.freight-settlement",
+  "contextRef": "9f3d2feb-1bfc-565e-b476-fe3ab2c1ab0f",
   "bindings": {
     "statement": {
-      "ref": "contract.freight-settlement"
+      "ref": "ea172db3-7015-55ca-b76d-eddaadc8c3f8"
     }
   },
   "expression": "statement.payable_minor",
   "resultType": "int",
   "target": {
-    "entityRef": "confirmation.freight-payment",
+    "entityRef": "e3b3cdc3-ec40-5c50-83d4-d102866addd1",
     "attribute": "paid_minor"
   }
 }

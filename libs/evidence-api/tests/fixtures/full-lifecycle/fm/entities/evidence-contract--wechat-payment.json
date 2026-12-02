@@ -1,12 +1,15 @@
 {
   "type": "entity",
-  "id": "contract.wechat-payment",
+  "id": "42d11755-4444-59b1-b58b-9d3dc0e957f1",
   "category": "evidence",
   "kind": "contract",
   "name": "WeChat Pay Service Agreement",
   "label": "微信支付服务协议",
-  "contextRef": "context.wechat-payment",
-  "roleRefs": ["role.wechat-user", "role.wechat-provider"],
+  "contextRef": "c5bedf93-d5a9-597b-83b4-dd0597ac2c92",
+  "roleRefs": [
+    "44a09d5b-f62f-5707-8516-df4c69787881",
+    "60634e6a-d225-5aea-a71b-b25b6a6e7f63"
+  ],
   "attributes": [
     {
       "name": "signed_at",
@@ -17,5 +20,6 @@
       "keyData": true,
       "meaning": "微信支付服务协议签署时间，不推定为采购协议签署时间"
     }
-  ]
+  ],
+  "key": "contract.wechat-payment"
 }

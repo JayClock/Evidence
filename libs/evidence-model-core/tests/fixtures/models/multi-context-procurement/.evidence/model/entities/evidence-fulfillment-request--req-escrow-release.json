@@ -1,11 +1,11 @@
 {
   "type": "entity",
-  "id": "req-escrow-release",
+  "id": "64406d9e-7a06-5a59-8317-c95c75e1096c",
   "category": "evidence",
   "kind": "fulfillment_request",
   "fulfillmentAction": "释放托管尾款",
-  "contextRef": "ctx-escrow-settlement",
-  "responsibleRoleRef": "role-escrow-depositor",
+  "contextRef": "361a1a86-fd12-54ab-94b2-31aba914b6e7",
+  "responsibleRoleRef": "2acaf861-6307-539c-983a-3c7704345c3a",
   "name": "Final Escrow Release Request",
   "label": "验收合格后托管尾款放款请求",
   "attributes": [
@@ -35,5 +35,6 @@
       "required": true,
       "keyData": true
     }
-  ]
+  ],
+  "key": "req-escrow-release"
 }

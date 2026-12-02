@@ -1,9 +1,10 @@
 {
   "type": "entity",
-  "id": "role-collateral-voucher",
+  "id": "2948f16a-e867-5918-8953-f33479fd795e",
   "category": "role",
   "kind": "evidence",
-  "contextRef": "ctx-escrow-settlement",
+  "contextRef": "361a1a86-fd12-54ab-94b2-31aba914b6e7",
   "name": "Collateral Voucher",
-  "label": "质押凭单"
+  "label": "质押凭单",
+  "key": "role-collateral-voucher"
 }

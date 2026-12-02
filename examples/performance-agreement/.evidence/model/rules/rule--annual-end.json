@@ -4,16 +4,16 @@
   "kind": "derivation",
   "label": "年度指标适用年度考核截止时间",
   "description": "年度指标适用年度考核截止时间",
-  "contextRef": "context.performance-contract",
+  "contextRef": "74f8c0ab-3650-5e30-9442-246de9b6f9d3",
   "bindings": {
     "agreement": {
-      "ref": "contract.performance-agreement"
+      "ref": "67bea59c-949a-5a85-bdf3-ec99da750795"
     }
   },
   "expression": "agreement.annual_deadline",
   "resultType": "timestamp",
   "target": {
-    "entityRef": "request.annual-target",
+    "entityRef": "6d76d7fb-564c-5308-98fe-ebb78073a92a",
     "attribute": "expired_at"
   }
 }

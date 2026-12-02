@@ -1,8 +1,9 @@
 {
   "type": "entity",
-  "id": "party-supplier-apex",
+  "id": "5c25be2a-e787-564d-98e0-cbc6ad654b6a",
   "category": "participant",
   "kind": "party",
   "name": "Apex Robotics",
-  "label": "顶峰高精数控"
+  "label": "顶峰高精数控",
+  "key": "party-supplier-apex"
 }

@@ -2,7 +2,7 @@
   "type": "relationship",
   "id": "relation.payment-request-precedes-gateway-receipt",
   "kind": "references",
-  "sourceRef": "evidence.gateway-payment-receipt",
-  "targetRef": "request.content-payment",
+  "sourceRef": "faca11f2-2c30-5349-97fa-3ba7f4060dfb",
+  "targetRef": "b86e524f-0b1c-5b11-869f-565831880bf2",
   "label": "凭证引用形成依据"
 }

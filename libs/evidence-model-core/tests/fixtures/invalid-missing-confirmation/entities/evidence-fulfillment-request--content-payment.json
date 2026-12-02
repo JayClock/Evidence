@@ -1,12 +1,12 @@
 {
   "type": "entity",
-  "id": "request.content-payment",
+  "id": "e876e26e-25ef-5088-93cf-2723526560f9",
   "category": "evidence",
   "kind": "fulfillment_request",
   "name": "Content Payment Request",
   "label": "内容产品付款请求",
-  "contextRef": "context.content-subscription",
-  "responsibleRoleRef": "role.platform-subscription",
+  "contextRef": "0491fad7-3412-5f55-a158-8d04feada51b",
+  "responsibleRoleRef": "fa57886b-4df4-59b4-abd1-f2ac63825c98",
   "attributes": [
     {
       "name": "started_at",
@@ -27,5 +27,6 @@
       "meaning": "付款履约时段截止时间",
       "derivedByRuleRef": "rule.payment-deadline"
     }
-  ]
+  ],
+  "key": "request.content-payment"
 }

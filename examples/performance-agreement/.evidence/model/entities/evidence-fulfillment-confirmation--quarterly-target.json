@@ -1,12 +1,12 @@
 {
   "type": "entity",
-  "id": "confirmation.quarterly-target",
+  "id": "60166131-ac92-54a2-a968-47d514c7fdd8",
   "category": "evidence",
   "kind": "fulfillment_confirmation",
   "name": "Quarterly Target Confirmation",
   "label": "季度指标确认",
-  "contextRef": "context.performance-contract",
-  "responsibleRoleRef": "role.reviewer",
+  "contextRef": "74f8c0ab-3650-5e30-9442-246de9b6f9d3",
+  "responsibleRoleRef": "f3d051e1-89c9-5d27-929c-aa59a7d6b877",
   "attributes": [
     {
       "name": "id",
@@ -32,5 +32,6 @@
       "required": true,
       "derivedByRuleRef": "rule.quarter-request"
     }
-  ]
+  ],
+  "key": "confirmation.quarterly-target"
 }

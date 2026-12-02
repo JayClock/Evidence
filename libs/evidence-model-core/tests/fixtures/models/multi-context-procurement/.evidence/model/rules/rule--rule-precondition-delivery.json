@@ -4,14 +4,14 @@
   "kind": "precondition",
   "label": "设备出厂发货前置全额收到预付款守卫",
   "description": "买方必须先全额履约首期预付款，卖方才具备出厂发货义务[req.equipment.delivery]",
-  "contextRef": "ctx-main-procurement",
+  "contextRef": "a61db0cc-296c-553a-8614-66972d4c340a",
   "bindings": {
     "adv_conf": {
-      "ref": "conf-advance-payment",
+      "ref": "2494b2a8-bbed-5cff-805e-016471be8400",
       "cardinality": "one"
     },
     "adv_req": {
-      "ref": "req-advance-payment",
+      "ref": "b851034d-a82f-5901-b364-25158d819df6",
       "cardinality": "one"
     }
   },

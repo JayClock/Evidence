@@ -1,9 +1,10 @@
 {
   "type": "entity",
-  "id": "role-escrow-agent",
+  "id": "75c8786d-be26-5d21-9761-1475db2b21ad",
   "category": "role",
   "kind": "party",
-  "contextRef": "ctx-escrow-settlement",
+  "contextRef": "361a1a86-fd12-54ab-94b2-31aba914b6e7",
   "name": "Escrow Settlement Agent",
-  "label": "托管结算代理人"
+  "label": "托管结算代理人",
+  "key": "role-escrow-agent"
 }

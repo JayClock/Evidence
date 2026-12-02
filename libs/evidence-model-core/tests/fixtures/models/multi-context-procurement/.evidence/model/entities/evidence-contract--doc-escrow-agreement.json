@@ -1,12 +1,12 @@
 {
   "type": "entity",
-  "id": "doc-escrow-agreement",
+  "id": "2944bc31-69c7-5e85-bad5-f7a00bdf3ba9",
   "category": "evidence",
   "kind": "contract",
-  "contextRef": "ctx-escrow-settlement",
+  "contextRef": "361a1a86-fd12-54ab-94b2-31aba914b6e7",
   "roleRefs": [
-    "role-escrow-depositor",
-    "role-escrow-agent"
+    "2acaf861-6307-539c-983a-3c7704345c3a",
+    "75c8786d-be26-5d21-9761-1475db2b21ad"
   ],
   "name": "Buyer-Bank Escrow Agreement",
   "label": "买方与托管行资金托管协议",
@@ -28,5 +28,6 @@
       "required": true,
       "keyData": true
     }
-  ]
+  ],
+  "key": "doc-escrow-agreement"
 }

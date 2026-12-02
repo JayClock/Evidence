@@ -1,12 +1,12 @@
 {
   "type": "entity",
-  "id": "request.backlog",
+  "id": "87334273-f3cc-5d16-98ea-a9010014d457",
   "category": "evidence",
   "kind": "fulfillment_request",
   "name": "Backlog Request",
   "label": "代办清单申请",
-  "contextRef": "context.sprint-plan",
-  "responsibleRoleRef": "role.product-owner",
+  "contextRef": "0e734d86-6623-589b-8f66-9e064000d5e0",
+  "responsibleRoleRef": "72f5ec6e-678d-5ec2-b2a5-74d1260cf7db",
   "fulfillmentAction": "认领清单并完成约定数量的用户故事",
   "attributes": [
     {
@@ -42,5 +42,6 @@
       "valueType": "int",
       "required": true
     }
-  ]
+  ],
+  "key": "request.backlog"
 }

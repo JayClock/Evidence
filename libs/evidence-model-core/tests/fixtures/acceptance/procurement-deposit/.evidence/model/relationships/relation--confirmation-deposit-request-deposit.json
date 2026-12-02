@@ -2,8 +2,8 @@
   "type": "relationship",
   "id": "relation.confirmation.deposit-request.deposit",
   "kind": "references",
-  "sourceRef": "confirmation.deposit",
-  "targetRef": "request.deposit",
+  "sourceRef": "925588a1-7696-5c8f-8eca-6040d451746d",
+  "targetRef": "4f46fbfb-7375-541a-af06-fea57bb46901",
   "label": "references",
   "sourceCardinality": {
     "min": 1,

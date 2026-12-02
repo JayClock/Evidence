@@ -1,8 +1,9 @@
 {
   "type": "entity",
-  "id": "party.platform",
+  "id": "2d1ea46c-540a-5da2-a74b-6ce294b933bd",
   "category": "participant",
   "kind": "party",
   "name": "Content Platform Operator",
-  "label": "内容平台运营方"
+  "label": "内容平台运营方",
+  "key": "party.platform"
 }

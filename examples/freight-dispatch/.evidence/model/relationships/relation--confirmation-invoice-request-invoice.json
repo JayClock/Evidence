@@ -2,8 +2,8 @@
   "type": "relationship",
   "id": "relation.confirmation.invoice-request.invoice",
   "kind": "references",
-  "sourceRef": "confirmation.invoice",
-  "targetRef": "request.invoice",
+  "sourceRef": "a8a02748-5b96-5a8c-a0c5-c486d7d9e858",
+  "targetRef": "14c3f1c8-2e53-5d96-8aa5-0ee6d42529bf",
   "label": "对本次申请出具回执",
   "sourceCardinality": {
     "min": 0,

@@ -4,13 +4,13 @@
   "kind": "precondition",
   "label": "在报价期限内按中选运价和送达时间签发运单",
   "description": "在报价期限内按中选运价和送达时间签发运单",
-  "contextRef": "context.waybill-fulfillment",
+  "contextRef": "ecd39f3c-6a46-51da-b5b3-598899394175",
   "bindings": {
     "bill": {
-      "ref": "contract.waybill"
+      "ref": "7d907933-1d49-5cf9-938b-3e695b1a4e7b"
     },
     "quote": {
-      "ref": "proposal.freight-quote"
+      "ref": "f8ad0bcf-e6c0-52c7-9ad6-be40f2e40d2b"
     }
   },
   "expression": "bill.signed_at >= quote.started_at && bill.signed_at <= quote.expired_at && bill.base_minor == quote.base_minor && bill.surcharge_minor == quote.surcharge_minor && bill.deliver_by == quote.deliver_by",

@@ -1,12 +1,12 @@
 {
   "type": "entity",
-  "id": "confirmation.freight-payment",
+  "id": "e3b3cdc3-ec40-5c50-83d4-d102866addd1",
   "category": "evidence",
   "kind": "fulfillment_confirmation",
   "name": "Freight Payment Receipt",
   "label": "运费支付回执",
-  "contextRef": "context.freight-settlement",
-  "responsibleRoleRef": "role.freight-payer",
+  "contextRef": "9f3d2feb-1bfc-565e-b476-fe3ab2c1ab0f",
+  "responsibleRoleRef": "871c5a2c-b0c9-5f61-9078-4da07a1ee1f8",
   "attributes": [
     {
       "name": "id",
@@ -32,5 +32,6 @@
       "required": true,
       "derivedByRuleRef": "rule.freight-paid"
     }
-  ]
+  ],
+  "key": "confirmation.freight-payment"
 }

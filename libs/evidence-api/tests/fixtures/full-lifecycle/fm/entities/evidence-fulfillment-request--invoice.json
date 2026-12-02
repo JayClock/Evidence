@@ -1,12 +1,12 @@
 {
   "type": "entity",
-  "id": "request.invoice",
+  "id": "e1ca6e5d-803b-5481-a1a8-8e7cb182b1d0",
   "category": "evidence",
   "kind": "fulfillment_request",
   "name": "Invoice Issuance Request",
   "label": "发票开具申请",
-  "contextRef": "context.product-procurement",
-  "responsibleRoleRef": "role.buyer",
+  "contextRef": "b42f9151-623d-5450-b4a0-8d9713d923bf",
+  "responsibleRoleRef": "9e7cfa2e-e7ed-5fc0-8b6a-750c12ec6634",
   "attributes": [
     {
       "name": "started_at",
@@ -42,5 +42,6 @@
       "keyData": true,
       "meaning": "本次开票申请的业务标识；补充证据与确认引用同一申请编号"
     }
-  ]
+  ],
+  "key": "request.invoice"
 }

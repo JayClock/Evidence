@@ -1,12 +1,12 @@
 {
   "type": "entity",
-  "id": "confirmation.content-access",
+  "id": "c45bb268-0b37-5748-9869-31f0ae41dd75",
   "category": "evidence",
   "kind": "fulfillment_confirmation",
   "name": "Content Access Confirmation",
   "label": "付费内容访问确认",
-  "contextRef": "context.content-subscription",
-  "responsibleRoleRef": "role.platform-subscription",
+  "contextRef": "96f16a76-8ee3-583d-a94a-b482dd97066e",
+  "responsibleRoleRef": "2e0cde00-e7cf-5ef4-b172-0b5df9689d37",
   "attributes": [
     {
       "name": "confirmed_at",
@@ -17,5 +17,6 @@
       "keyData": true,
       "meaning": "确定内容访问结果形成的时间"
     }
-  ]
+  ],
+  "key": "confirmation.content-access"
 }

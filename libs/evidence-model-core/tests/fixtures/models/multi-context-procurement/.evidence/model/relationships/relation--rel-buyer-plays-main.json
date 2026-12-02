@@ -2,7 +2,7 @@
   "type": "relationship",
   "id": "rel-buyer-plays-main",
   "kind": "plays_role",
-  "sourceRef": "party-buyer-corp",
-  "targetRef": "role-buyer",
+  "sourceRef": "53399625-f37d-5aaf-a4fe-01ff55635f6c",
+  "targetRef": "b56e5141-d902-5a05-a3f8-c809ad9b0c88",
   "label": "买方企业法人扮演主合同买方角色"
 }

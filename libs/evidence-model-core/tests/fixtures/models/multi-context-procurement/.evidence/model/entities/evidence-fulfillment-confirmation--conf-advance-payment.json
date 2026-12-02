@@ -1,10 +1,10 @@
 {
   "type": "entity",
-  "id": "conf-advance-payment",
+  "id": "2494b2a8-bbed-5cff-805e-016471be8400",
   "category": "evidence",
   "kind": "fulfillment_confirmation",
-  "contextRef": "ctx-main-procurement",
-  "responsibleRoleRef": "role-buyer",
+  "contextRef": "a61db0cc-296c-553a-8614-66972d4c340a",
+  "responsibleRoleRef": "b56e5141-d902-5a05-a3f8-c809ad9b0c88",
   "name": "Advance Payment Receipt Filing",
   "label": "首期预付款到账回执登记",
   "attributes": [
@@ -25,5 +25,6 @@
       "required": true,
       "keyData": true
     }
-  ]
+  ],
+  "key": "conf-advance-payment"
 }

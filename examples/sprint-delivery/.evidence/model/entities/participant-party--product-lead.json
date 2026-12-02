@@ -1,8 +1,9 @@
 {
   "type": "entity",
-  "id": "party.product-lead",
+  "id": "75acc90e-b82f-54cd-aec2-8f1afcc1f393",
   "category": "participant",
   "kind": "party",
   "name": "Product Manager",
-  "label": "产品经理"
+  "label": "产品经理",
+  "key": "party.product-lead"
 }

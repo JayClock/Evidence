@@ -1,10 +1,10 @@
 {
   "type": "entity",
-  "id": "conf-breach-settlement",
+  "id": "ab4beebf-056e-5ae7-861a-4c1cc86e7eaf",
   "category": "evidence",
   "kind": "fulfillment_confirmation",
-  "contextRef": "ctx-main-procurement",
-  "responsibleRoleRef": "role-seller",
+  "contextRef": "a61db0cc-296c-553a-8614-66972d4c340a",
+  "responsibleRoleRef": "cc200709-d1f7-567e-b2c6-1f37e64be6fe",
   "name": "Penalty Compensation Settlement Receipt",
   "label": "违约金抵扣与赔偿结清确认凭据",
   "attributes": [
@@ -25,5 +25,6 @@
       "required": true,
       "keyData": true
     }
-  ]
+  ],
+  "key": "conf-breach-settlement"
 }

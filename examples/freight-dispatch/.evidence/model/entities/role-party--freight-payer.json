@@ -1,9 +1,10 @@
 {
   "type": "entity",
-  "id": "role.freight-payer",
+  "id": "871c5a2c-b0c9-5f61-9078-4da07a1ee1f8",
   "category": "role",
   "kind": "party",
   "name": "Freight Payer",
   "label": "运费支付方",
-  "contextRef": "context.freight-settlement"
+  "contextRef": "9f3d2feb-1bfc-565e-b476-fe3ab2c1ab0f",
+  "key": "role.freight-payer"
 }

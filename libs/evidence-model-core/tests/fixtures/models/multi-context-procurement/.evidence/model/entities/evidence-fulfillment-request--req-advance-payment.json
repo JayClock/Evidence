@@ -1,11 +1,11 @@
 {
   "type": "entity",
-  "id": "req-advance-payment",
+  "id": "b851034d-a82f-5901-b364-25158d819df6",
   "category": "evidence",
   "kind": "fulfillment_request",
   "fulfillmentAction": "支付首期生产预付款",
-  "contextRef": "ctx-main-procurement",
-  "responsibleRoleRef": "role-seller",
+  "contextRef": "a61db0cc-296c-553a-8614-66972d4c340a",
+  "responsibleRoleRef": "cc200709-d1f7-567e-b2c6-1f37e64be6fe",
   "name": "Advance Down Payment Request",
   "label": "首期生产预付款支付请求",
   "attributes": [
@@ -35,5 +35,6 @@
       "required": true,
       "keyData": true
     }
-  ]
+  ],
+  "key": "req-advance-payment"
 }

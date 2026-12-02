@@ -2,7 +2,7 @@
   "type": "relationship",
   "id": "relation.party-supplier-apex-role-quoter",
   "kind": "plays_role",
-  "sourceRef": "party-supplier-apex",
-  "targetRef": "role-quoter",
+  "sourceRef": "5c25be2a-e787-564d-98e0-cbc6ad654b6a",
+  "targetRef": "59726e06-c14e-5ed8-bbb3-e7b79749f5be",
   "label": "顶峰高精数控扮演报价方"
 }

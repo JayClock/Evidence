@@ -4,10 +4,10 @@
   "kind": "invariant",
   "label": "约定托管金额必须为正",
   "description": "签订托管协议时，约定的待清算金额必须大于零。",
-  "contextRef": "ctx-escrow-settlement",
+  "contextRef": "361a1a86-fd12-54ab-94b2-31aba914b6e7",
   "bindings": {
     "escrow": {
-      "ref": "doc-escrow-agreement",
+      "ref": "2944bc31-69c7-5e85-bad5-f7a00bdf3ba9",
       "cardinality": "one"
     }
   },

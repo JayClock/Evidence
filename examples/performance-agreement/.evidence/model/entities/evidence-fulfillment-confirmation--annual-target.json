@@ -1,12 +1,12 @@
 {
   "type": "entity",
-  "id": "confirmation.annual-target",
+  "id": "fed64d3b-b48c-5e9c-8b95-7383e0981360",
   "category": "evidence",
   "kind": "fulfillment_confirmation",
   "name": "Annual Target Confirmation",
   "label": "年度指标确认",
-  "contextRef": "context.performance-contract",
-  "responsibleRoleRef": "role.reviewer",
+  "contextRef": "74f8c0ab-3650-5e30-9442-246de9b6f9d3",
+  "responsibleRoleRef": "f3d051e1-89c9-5d27-929c-aa59a7d6b877",
   "attributes": [
     {
       "name": "id",
@@ -32,5 +32,6 @@
       "required": true,
       "derivedByRuleRef": "rule.annual-request"
     }
-  ]
+  ],
+  "key": "confirmation.annual-target"
 }

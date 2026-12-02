@@ -4,17 +4,17 @@
   "kind": "completion",
   "label": "发货履约完成判断",
   "description": "同一发货申请存在有效期内的发货确认，且已有发货单与申请、确认的编号、地址和形成时间一致时，发货履约完成。",
-  "contextRef": "context.product-procurement",
+  "contextRef": "b42f9151-623d-5450-b4a0-8d9713d923bf",
   "bindings": {
     "request": {
-      "ref": "request.delivery"
+      "ref": "3010ffdf-64e4-54fa-92fc-6a66f945b326"
     },
     "confirmations": {
-      "ref": "confirmation.delivery",
+      "ref": "f168846a-200b-52a5-b6dd-4eee78db1d3b",
       "cardinality": "many"
     },
     "proofs": {
-      "ref": "evidence.delivery-note",
+      "ref": "5f4b9e51-5c38-5657-ac39-e7af452ad0e4",
       "cardinality": "many"
     }
   },

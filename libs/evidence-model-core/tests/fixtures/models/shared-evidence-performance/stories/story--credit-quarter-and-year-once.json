@@ -7,10 +7,10 @@
     {
       "id": "step-1",
       "sequence": 1,
-      "actorRef": "role.account-owner",
+      "actorRef": "dd411835-025c-5cd6-9827-0b350e34b9a8",
       "activity": "签署",
-      "workObjectRef": "contract.performance-agreement",
-      "targetActorRef": "role.finance",
+      "workObjectRef": "55c2f63e-daad-5f78-8e57-828205eca2d4",
+      "targetActorRef": "011c6514-c386-545b-bf86-2bbbf3b37d39",
       "asOf": "2026-01-01T09:00:00Z",
       "basedOn": [],
       "values": {
@@ -22,10 +22,10 @@
     {
       "id": "step-2",
       "sequence": 2,
-      "actorRef": "role.account-owner",
+      "actorRef": "dd411835-025c-5cd6-9827-0b350e34b9a8",
       "activity": "就「达到年度收入目标」发起",
-      "workObjectRef": "request.annual-target",
-      "targetActorRef": "role.finance",
+      "workObjectRef": "843d459b-881c-55cf-9078-a96c455a4ffd",
+      "targetActorRef": "011c6514-c386-545b-bf86-2bbbf3b37d39",
       "asOf": "2026-01-02T09:00:00Z",
       "basedOn": [
         "step-1"
@@ -40,10 +40,10 @@
     {
       "id": "step-3",
       "sequence": 3,
-      "actorRef": "role.account-owner",
+      "actorRef": "dd411835-025c-5cd6-9827-0b350e34b9a8",
       "activity": "就「达到季度收入目标」发起",
-      "workObjectRef": "request.quarterly-target",
-      "targetActorRef": "role.finance",
+      "workObjectRef": "61a1c6fc-7e39-5636-89ad-68214fcb79ab",
+      "targetActorRef": "011c6514-c386-545b-bf86-2bbbf3b37d39",
       "asOf": "2026-01-02T10:00:00Z",
       "basedOn": [
         "step-1"
@@ -59,10 +59,10 @@
     {
       "id": "step-4",
       "sequence": 4,
-      "actorRef": "role.finance",
+      "actorRef": "011c6514-c386-545b-bf86-2bbbf3b37d39",
       "activity": "就「达到年度收入目标、达到季度收入目标」出具",
-      "workObjectRef": "confirmation.revenue",
-      "targetActorRef": "role.account-owner",
+      "workObjectRef": "7436c7f9-10ab-550b-b95b-9d97717ab8bd",
+      "targetActorRef": "dd411835-025c-5cd6-9827-0b350e34b9a8",
       "asOf": "2026-03-27T15:00:00Z",
       "basedOn": [
         "step-3",

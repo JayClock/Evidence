@@ -2,7 +2,7 @@
   "type": "relationship",
   "id": "relation.party.driver-role.carrier",
   "kind": "plays_role",
-  "sourceRef": "party.driver",
-  "targetRef": "role.carrier",
+  "sourceRef": "c1f52dda-7961-5f64-bbe1-ed1a594911a1",
+  "targetRef": "27b2d78f-4da4-5893-b0d8-49f6d5aa7794",
   "label": "担任承运方"
 }

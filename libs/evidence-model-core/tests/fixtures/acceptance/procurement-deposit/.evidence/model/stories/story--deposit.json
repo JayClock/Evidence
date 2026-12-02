@@ -11,10 +11,10 @@
     {
       "id": "deposit-signed",
       "sequence": 1,
-      "actorRef": "role.buyer",
+      "actorRef": "30a2ee1f-84fe-5db7-ac65-7756fceccf88",
       "activity": "签署",
-      "workObjectRef": "contract.agreement",
-      "targetActorRef": "role.seller",
+      "workObjectRef": "52edbfe4-97ec-5df6-ad1b-7e418d90d52b",
+      "targetActorRef": "68efe1ca-1d31-507a-a39a-f8edbd4afa1a",
       "asOf": "2026-03-31T10:00:00Z",
       "basedOn": [],
       "values": {
@@ -25,10 +25,10 @@
     {
       "id": "deposit-requested",
       "sequence": 2,
-      "actorRef": "role.seller",
+      "actorRef": "68efe1ca-1d31-507a-a39a-f8edbd4afa1a",
       "activity": "发起",
-      "workObjectRef": "request.deposit",
-      "targetActorRef": "role.buyer",
+      "workObjectRef": "4f46fbfb-7375-541a-af06-fea57bb46901",
+      "targetActorRef": "30a2ee1f-84fe-5db7-ac65-7756fceccf88",
       "asOf": "2026-03-31T10:00:00Z",
       "basedOn": [
         "deposit-signed"
@@ -44,10 +44,10 @@
     {
       "id": "deposit-confirmed",
       "sequence": 3,
-      "actorRef": "role.buyer",
+      "actorRef": "30a2ee1f-84fe-5db7-ac65-7756fceccf88",
       "activity": "出具",
-      "workObjectRef": "confirmation.deposit",
-      "targetActorRef": "role.seller",
+      "workObjectRef": "925588a1-7696-5c8f-8eca-6040d451746d",
+      "targetActorRef": "68efe1ca-1d31-507a-a39a-f8edbd4afa1a",
       "asOf": "2026-03-31T10:00:00Z",
       "basedOn": [
         "deposit-requested"

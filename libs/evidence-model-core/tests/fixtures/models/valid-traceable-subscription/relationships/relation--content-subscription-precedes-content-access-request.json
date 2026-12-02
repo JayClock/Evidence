@@ -2,7 +2,7 @@
   "type": "relationship",
   "id": "relation.content-subscription-precedes-content-access-request",
   "kind": "references",
-  "sourceRef": "request.content-access",
-  "targetRef": "contract.content-subscription",
+  "sourceRef": "f45d9ede-da69-50d9-82be-d21d4b6e70e7",
+  "targetRef": "684e5969-7fb9-5fed-8a33-9ce5a354c6f9",
   "label": "凭证引用形成依据"
 }

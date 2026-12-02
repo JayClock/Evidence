@@ -2,8 +2,8 @@
   "type": "relationship",
   "id": "relation.request.invoice-confirmation.freight-payment",
   "kind": "references",
-  "sourceRef": "request.invoice",
-  "targetRef": "confirmation.freight-payment",
+  "sourceRef": "14c3f1c8-2e53-5d96-8aa5-0ee6d42529bf",
+  "targetRef": "e3b3cdc3-ec40-5c50-83d4-d102866addd1",
   "label": "按同笔支付回执开票",
   "sourceCardinality": {
     "min": 0,

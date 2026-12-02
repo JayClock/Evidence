@@ -2,8 +2,8 @@
   "type": "relationship",
   "id": "relation.confirmation.sprint-review-request.sprint-review",
   "kind": "references",
-  "sourceRef": "confirmation.sprint-review",
-  "targetRef": "request.sprint-review",
+  "sourceRef": "5e4ad518-150f-5d1b-a9d7-4b40b596b95f",
+  "targetRef": "b62ac868-edc7-5dd9-a788-711fdf29b5b6",
   "label": "验收本轮交付",
   "sourceCardinality": {
     "min": 0,

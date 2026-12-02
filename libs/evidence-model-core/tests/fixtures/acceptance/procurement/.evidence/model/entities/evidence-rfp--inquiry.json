@@ -1,12 +1,12 @@
 {
   "type": "entity",
-  "id": "rfp.inquiry",
+  "id": "ed7c77a1-dbb8-5462-8851-451e6cb24b07",
   "category": "evidence",
   "kind": "rfp",
-  "contextRef": "context.sourcing",
+  "contextRef": "7729f3f7-03ac-55fe-afff-acf04129682d",
   "name": "Inquiry",
   "label": "询价单",
-  "responsibleRoleRef": "role.inquirer",
+  "responsibleRoleRef": "986bcdc0-f51d-533f-9459-786c2c857b0b",
   "attributes": [
     {
       "name": "id",
@@ -33,5 +33,6 @@
       "required": true,
       "keyData": true
     }
-  ]
+  ],
+  "key": "rfp.inquiry"
 }

@@ -1,12 +1,12 @@
 {
   "type": "entity",
-  "id": "request.invoice",
+  "id": "14c3f1c8-2e53-5d96-8aa5-0ee6d42529bf",
   "category": "evidence",
   "kind": "fulfillment_request",
   "name": "Invoice Request",
   "label": "运费开票申请",
-  "contextRef": "context.freight-settlement",
-  "responsibleRoleRef": "role.freight-payer",
+  "contextRef": "9f3d2feb-1bfc-565e-b476-fe3ab2c1ab0f",
+  "responsibleRoleRef": "871c5a2c-b0c9-5f61-9078-4da07a1ee1f8",
   "fulfillmentAction": "按已付运费开具发票",
   "attributes": [
     {
@@ -35,5 +35,6 @@
       "timeRole": "deadline",
       "derivedByRuleRef": "rule.request.invoice-deadline"
     }
-  ]
+  ],
+  "key": "request.invoice"
 }

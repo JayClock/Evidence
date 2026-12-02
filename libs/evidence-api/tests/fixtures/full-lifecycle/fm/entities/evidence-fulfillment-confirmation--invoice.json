@@ -1,12 +1,12 @@
 {
   "type": "entity",
-  "id": "confirmation.invoice",
+  "id": "1e83dcb4-be39-58c2-a6f9-c85686ae45c2",
   "category": "evidence",
   "kind": "fulfillment_confirmation",
   "name": "Invoice Issuance Confirmation",
   "label": "发票开具确认",
-  "contextRef": "context.product-procurement",
-  "responsibleRoleRef": "role.seller",
+  "contextRef": "b42f9151-623d-5450-b4a0-8d9713d923bf",
+  "responsibleRoleRef": "22667a55-c54f-56d5-a518-5e0c4b24d730",
   "attributes": [
     {
       "name": "confirmed_at",
@@ -34,5 +34,6 @@
       "meaning": "本次开票申请的业务标识；补充证据与确认引用同一申请编号"
     }
   ],
-  "notes": "基于已存在且与申请匹配的补充证据形成；invoice_number引用证据业务编号，request_number引用申请编号。"
+  "notes": "基于已存在且与申请匹配的补充证据形成；invoice_number引用证据业务编号，request_number引用申请编号。",
+  "key": "confirmation.invoice"
 }

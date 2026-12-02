@@ -2,8 +2,8 @@
   "type": "relationship",
   "id": "relation.request.dispatch-contract.waybill",
   "kind": "references",
-  "sourceRef": "request.dispatch",
-  "targetRef": "contract.waybill",
+  "sourceRef": "b825defb-c148-50ee-b88f-1ecc27c0f465",
+  "targetRef": "7d907933-1d49-5cf9-938b-3e695b1a4e7b",
   "label": "依据已签订的合同发起申请",
   "sourceCardinality": {
     "min": 0,

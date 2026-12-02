@@ -2,7 +2,7 @@
   "type": "relationship",
   "id": "relation.party.finance-role.finance",
   "kind": "plays_role",
-  "sourceRef": "party.finance",
-  "targetRef": "role.finance",
+  "sourceRef": "af7e0fee-befa-5711-a3d1-939fcb0d272b",
+  "targetRef": "011c6514-c386-545b-bf86-2bbbf3b37d39",
   "label": "扮演财务控制方"
 }

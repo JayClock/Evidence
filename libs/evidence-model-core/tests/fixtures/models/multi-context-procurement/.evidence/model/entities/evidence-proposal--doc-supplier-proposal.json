@@ -1,10 +1,10 @@
 {
   "type": "entity",
-  "id": "doc-supplier-proposal",
+  "id": "c751ec83-0d18-52e6-8341-cf40402fbde8",
   "category": "evidence",
   "kind": "proposal",
-  "contextRef": "ctx-sourcing",
-  "responsibleRoleRef": "role-quoter",
+  "contextRef": "0af03ba9-e29b-5f67-b4b7-36f434f17a5c",
+  "responsibleRoleRef": "59726e06-c14e-5ed8-bbb3-e7b79749f5be",
   "name": "Apex Bid Proposal",
   "label": "顶峰数控智能制造装备竞标技术报价单",
   "attributes": [
@@ -34,5 +34,6 @@
       "required": true,
       "keyData": true
     }
-  ]
+  ],
+  "key": "doc-supplier-proposal"
 }

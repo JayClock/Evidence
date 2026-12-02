@@ -4,16 +4,16 @@
   "kind": "derivation",
   "label": "代办清单申请自发起起 336 小时有效",
   "description": "代办清单申请自发起起 336 小时有效",
-  "contextRef": "context.sprint-plan",
+  "contextRef": "0e734d86-6623-589b-8f66-9e064000d5e0",
   "bindings": {
     "self": {
-      "ref": "request.backlog"
+      "ref": "87334273-f3cc-5d16-98ea-a9010014d457"
     }
   },
   "expression": "self.started_at + duration(\"336h\")",
   "resultType": "timestamp",
   "target": {
-    "entityRef": "request.backlog",
+    "entityRef": "87334273-f3cc-5d16-98ea-a9010014d457",
     "attribute": "expired_at"
   }
 }

@@ -1,9 +1,10 @@
 {
   "type": "entity",
-  "id": "role.freight-bidder",
+  "id": "f73c533f-d10a-5c68-a6f0-5ff04dbe1276",
   "category": "role",
   "kind": "party",
   "name": "Freight Bidder",
   "label": "承运报价方",
-  "contextRef": "context.freight-matching"
+  "contextRef": "b2b61a5c-8988-595a-8ce7-9a393eb19e48",
+  "key": "role.freight-bidder"
 }

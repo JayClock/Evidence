@@ -4,10 +4,10 @@
   "kind": "eligibility",
   "label": "竞标报价必须为正",
   "description": "只接收报价金额大于零的投标方案。",
-  "contextRef": "ctx-sourcing",
+  "contextRef": "0af03ba9-e29b-5f67-b4b7-36f434f17a5c",
   "bindings": {
     "proposal": {
-      "ref": "doc-supplier-proposal",
+      "ref": "c751ec83-0d18-52e6-8341-cf40402fbde8",
       "cardinality": "one"
     }
   },

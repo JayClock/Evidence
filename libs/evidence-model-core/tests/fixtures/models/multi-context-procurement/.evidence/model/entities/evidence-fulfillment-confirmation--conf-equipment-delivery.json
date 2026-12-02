@@ -1,10 +1,10 @@
 {
   "type": "entity",
-  "id": "conf-equipment-delivery",
+  "id": "51f1ebfe-e665-56b2-8099-f86eaa23bf53",
   "category": "evidence",
   "kind": "fulfillment_confirmation",
-  "contextRef": "ctx-main-procurement",
-  "responsibleRoleRef": "role-seller",
+  "contextRef": "a61db0cc-296c-553a-8614-66972d4c340a",
+  "responsibleRoleRef": "cc200709-d1f7-567e-b2c6-1f37e64be6fe",
   "name": "Multimodal Delivery Confirmation",
   "label": "国际海运多式联运提单签收确认",
   "attributes": [
@@ -24,5 +24,6 @@
       "required": true,
       "keyData": true
     }
-  ]
+  ],
+  "key": "conf-equipment-delivery"
 }

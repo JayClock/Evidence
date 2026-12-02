@@ -1,9 +1,10 @@
 {
   "type": "entity",
-  "id": "role.finance",
+  "id": "011c6514-c386-545b-bf86-2bbbf3b37d39",
   "category": "role",
   "kind": "party",
   "name": "Finance Controller",
   "label": "财务结算方",
-  "contextRef": "context.performance"
+  "contextRef": "87b7b16e-9f46-580c-b6ff-d44767ed3d42",
+  "key": "role.finance"
 }

@@ -1,9 +1,10 @@
 {
   "type": "entity",
-  "id": "role.wechat-user",
+  "id": "44a09d5b-f62f-5707-8516-df4c69787881",
   "category": "role",
   "kind": "party",
   "name": "WeChat User",
   "label": "微信用户",
-  "contextRef": "context.wechat-payment"
+  "contextRef": "c5bedf93-d5a9-597b-83b4-dd0597ac2c92",
+  "key": "role.wechat-user"
 }

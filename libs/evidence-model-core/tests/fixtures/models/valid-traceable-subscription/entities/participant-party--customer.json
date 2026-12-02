@@ -1,8 +1,9 @@
 {
   "type": "entity",
-  "id": "party.customer",
+  "id": "f29d6b69-734b-5a80-8e80-0334fdd1dfc8",
   "category": "participant",
   "kind": "party",
   "name": "Customer",
-  "label": "客户"
+  "label": "客户",
+  "key": "party.customer"
 }

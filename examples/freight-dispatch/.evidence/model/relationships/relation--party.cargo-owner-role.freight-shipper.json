@@ -2,7 +2,7 @@
   "type": "relationship",
   "id": "relation.party.cargo-owner-role.freight-shipper",
   "kind": "plays_role",
-  "sourceRef": "party.cargo-owner",
-  "targetRef": "role.freight-shipper",
+  "sourceRef": "ac537fc4-10b0-57ab-8c02-551bb6d6d9fb",
+  "targetRef": "9bfdd829-3221-5ac9-9792-868e13a5c3c5",
   "label": "托运货主扮演托运需求方"
 }

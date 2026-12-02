@@ -2,8 +2,8 @@
   "type": "relationship",
   "id": "relation.confirmation.backlog-request.backlog",
   "kind": "references",
-  "sourceRef": "confirmation.backlog",
-  "targetRef": "request.backlog",
+  "sourceRef": "6532d0a5-1f5c-5ff1-b883-99ae4fccd044",
+  "targetRef": "87334273-f3cc-5d16-98ea-a9010014d457",
   "label": "认领这份代办清单",
   "sourceCardinality": {
     "min": 0,

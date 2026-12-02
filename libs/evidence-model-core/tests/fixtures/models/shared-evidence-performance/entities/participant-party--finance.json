@@ -1,8 +1,9 @@
 {
   "type": "entity",
-  "id": "party.finance",
+  "id": "af7e0fee-befa-5711-a3d1-939fcb0d272b",
   "category": "participant",
   "kind": "party",
   "name": "Finance Controller",
-  "label": "财务结算方"
+  "label": "财务结算方",
+  "key": "party.finance"
 }

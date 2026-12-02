@@ -1,10 +1,10 @@
 {
   "type": "entity",
-  "id": "conf-escrow-freeze",
+  "id": "c692afc5-959d-54f3-abb7-4fbbce248213",
   "category": "evidence",
   "kind": "fulfillment_confirmation",
-  "contextRef": "ctx-escrow-settlement",
-  "responsibleRoleRef": "role-escrow-agent",
+  "contextRef": "361a1a86-fd12-54ab-94b2-31aba914b6e7",
+  "responsibleRoleRef": "75c8786d-be26-5d21-9761-1475db2b21ad",
   "name": "Escrow Freeze Confirmation",
   "label": "托管冻结确认",
   "attributes": [
@@ -25,5 +25,6 @@
       "required": true,
       "keyData": true
     }
-  ]
+  ],
+  "key": "conf-escrow-freeze"
 }

@@ -2,7 +2,7 @@
   "type": "relationship",
   "id": "relation.party.product-lead-role.product-owner",
   "kind": "plays_role",
-  "sourceRef": "party.product-lead",
-  "targetRef": "role.product-owner",
+  "sourceRef": "75acc90e-b82f-54cd-aec2-8f1afcc1f393",
+  "targetRef": "72f5ec6e-678d-5ec2-b2a5-74d1260cf7db",
   "label": "产品经理负责迭代验收"
 }

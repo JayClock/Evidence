@@ -3,8 +3,8 @@
   "id": "rel-req-advance-to-contract",
   "kind": "references",
   "flowKind": "primary",
-  "sourceRef": "req-advance-payment",
-  "targetRef": "doc-procurement-contract",
+  "sourceRef": "b851034d-a82f-5901-b364-25158d819df6",
+  "targetRef": "c3745721-6290-50f0-9f79-e429d096c364",
   "label": "首付请求依据主采购契约条款主张",
   "sourceCardinality": {
     "min": 1,

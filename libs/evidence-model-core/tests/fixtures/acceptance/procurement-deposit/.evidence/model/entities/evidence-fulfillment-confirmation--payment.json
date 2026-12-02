@@ -1,12 +1,12 @@
 {
   "type": "entity",
-  "id": "confirmation.payment",
+  "id": "0d5bc716-32b6-5c74-ac1c-902d0b6b31cb",
   "category": "evidence",
   "kind": "fulfillment_confirmation",
-  "contextRef": "context.procurement",
+  "contextRef": "49eed369-c00a-5d32-a50b-e138642ff58b",
   "name": "Payment Confirmation",
   "label": "货款支付确认",
-  "responsibleRoleRef": "role.buyer",
+  "responsibleRoleRef": "30a2ee1f-84fe-5db7-ac65-7756fceccf88",
   "attributes": [
     {
       "name": "id",
@@ -39,5 +39,6 @@
       "valueType": "string",
       "required": false
     }
-  ]
+  ],
+  "key": "confirmation.payment"
 }

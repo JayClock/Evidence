@@ -1,9 +1,11 @@
 {
   "type": "fm_model",
-  "schemaVersion": "8.0",
+  "schemaVersion": "9.0",
   "id": "platform-subscription",
   "name": "内容订阅履约模型",
   "version": "3.0.0",
   "ruleLanguage": "CEL",
-  "entryContextRefs": ["context.content-subscription"]
+  "entryContextRefs": [
+    "0491fad7-3412-5f55-a158-8d04feada51b"
+  ]
 }

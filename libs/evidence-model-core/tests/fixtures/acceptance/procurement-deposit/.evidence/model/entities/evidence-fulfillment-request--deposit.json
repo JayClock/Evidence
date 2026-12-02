@@ -1,12 +1,12 @@
 {
   "type": "entity",
-  "id": "request.deposit",
+  "id": "4f46fbfb-7375-541a-af06-fea57bb46901",
   "category": "evidence",
   "kind": "fulfillment_request",
-  "contextRef": "context.procurement",
+  "contextRef": "49eed369-c00a-5d32-a50b-e138642ff58b",
   "name": "Deposit Request",
   "label": "定金支付申请",
-  "responsibleRoleRef": "role.seller",
+  "responsibleRoleRef": "68efe1ca-1d31-507a-a39a-f8edbd4afa1a",
   "attributes": [
     {
       "name": "id",
@@ -47,5 +47,6 @@
       "valueType": "decimal",
       "required": true
     }
-  ]
+  ],
+  "key": "request.deposit"
 }

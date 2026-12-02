@@ -2,8 +2,8 @@
   "type": "relationship",
   "id": "relation.request.payment-contract.agreement",
   "kind": "references",
-  "sourceRef": "request.payment",
-  "targetRef": "contract.agreement",
+  "sourceRef": "aff208af-3f58-5cc1-8fa6-56c6ab47c338",
+  "targetRef": "52edbfe4-97ec-5df6-ad1b-7e418d90d52b",
   "label": "references",
   "sourceCardinality": {
     "min": 0,

@@ -2,8 +2,8 @@
   "type": "relationship",
   "id": "rel-claim-to-contract",
   "kind": "references",
-  "sourceRef": "req-breach-penalty",
-  "targetRef": "doc-procurement-contract",
+  "sourceRef": "e0525193-1cd8-5e45-bb4b-2e1ccd5814c5",
+  "targetRef": "c3745721-6290-50f0-9f79-e429d096c364",
   "label": "买方依据同一采购合同主张逾期违约金",
   "sourceCardinality": {
     "min": 0,

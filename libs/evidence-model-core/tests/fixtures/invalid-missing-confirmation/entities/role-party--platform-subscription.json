@@ -1,9 +1,10 @@
 {
   "type": "entity",
-  "id": "role.platform-subscription",
+  "id": "fa57886b-4df4-59b4-abd1-f2ac63825c98",
   "category": "role",
   "kind": "party",
   "name": "Content Platform",
   "label": "内容平台",
-  "contextRef": "context.content-subscription"
+  "contextRef": "0491fad7-3412-5f55-a158-8d04feada51b",
+  "key": "role.platform-subscription"
 }

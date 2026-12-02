@@ -3,8 +3,8 @@
   "id": "rel-conf-delivery-pairs-req",
   "kind": "references",
   "flowKind": "primary",
-  "sourceRef": "conf-equipment-delivery",
-  "targetRef": "req-equipment-delivery",
+  "sourceRef": "51f1ebfe-e665-56b2-8099-f86eaa23bf53",
+  "targetRef": "71b1c7b5-ecf9-58b5-bad3-6e3593bb3f7d",
   "label": "提单签收确认终结发货履约请求",
   "sourceCardinality": {
     "min": 1,

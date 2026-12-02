@@ -4,16 +4,16 @@
   "kind": "derivation",
   "label": "货物签收申请自发起起 24 小时有效",
   "description": "货物签收申请自发起起 24 小时有效",
-  "contextRef": "context.waybill-fulfillment",
+  "contextRef": "ecd39f3c-6a46-51da-b5b3-598899394175",
   "bindings": {
     "self": {
-      "ref": "request.cargo-signoff"
+      "ref": "f312814a-0c0f-5f33-ba5c-c46243a90158"
     }
   },
   "expression": "self.started_at + duration(\"24h\")",
   "resultType": "timestamp",
   "target": {
-    "entityRef": "request.cargo-signoff",
+    "entityRef": "f312814a-0c0f-5f33-ba5c-c46243a90158",
     "attribute": "expired_at"
   }
 }

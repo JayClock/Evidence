@@ -1,8 +1,9 @@
 {
   "type": "entity",
-  "id": "party.buyer",
+  "id": "529d60ff-95c6-5c78-b197-857880dbc99a",
   "category": "participant",
   "kind": "party",
   "name": "Buyer",
-  "label": "买方"
+  "label": "买方",
+  "key": "party.buyer"
 }

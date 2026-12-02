@@ -1,12 +1,12 @@
 {
   "type": "entity",
-  "id": "request.quarter-review",
+  "id": "29d20be9-ac57-5da7-a5e7-c76a4b1879fd",
   "category": "evidence",
   "kind": "fulfillment_request",
   "name": "Quarterly Review Request",
   "label": "季度复核申请",
-  "contextRef": "context.performance-contract",
-  "responsibleRoleRef": "role.reviewer",
+  "contextRef": "74f8c0ab-3650-5e30-9442-246de9b6f9d3",
+  "responsibleRoleRef": "f3d051e1-89c9-5d27-929c-aa59a7d6b877",
   "fulfillmentAction": "复核本季成果归属及指标完成情况",
   "attributes": [
     {
@@ -49,5 +49,6 @@
       "valueType": "id",
       "required": true
     }
-  ]
+  ],
+  "key": "request.quarter-review"
 }

@@ -1,9 +1,12 @@
 {
   "type": "entity",
-  "id": "context.product-catalog",
+  "id": "f1ce3090-1166-55d6-ab37-36bcecda11bd",
   "category": "context",
   "kind": "domain",
   "name": "Product Catalog",
   "label": "商品目录上下文",
-  "rootRefs": ["thing.product"]
+  "rootRefs": [
+    "eb9e26ab-ae49-573c-881a-61725c6e7b07"
+  ],
+  "key": "context.product-catalog"
 }

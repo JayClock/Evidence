@@ -1,9 +1,10 @@
 {
   "type": "entity",
-  "id": "role.settlement-agent",
+  "id": "ef095a9a-2db3-590f-b86d-a379cc9b5b4a",
   "category": "role",
   "kind": "party",
   "name": "Settlement Agent",
   "label": "结算开票方",
-  "contextRef": "context.freight-settlement"
+  "contextRef": "9f3d2feb-1bfc-565e-b476-fe3ab2c1ab0f",
+  "key": "role.settlement-agent"
 }

@@ -1,12 +1,15 @@
 {
   "type": "entity",
-  "id": "contract.content-subscription",
+  "id": "684e5969-7fb9-5fed-8a33-9ce5a354c6f9",
   "category": "evidence",
   "kind": "contract",
   "name": "Content Subscription Contract",
   "label": "内容产品订阅合同",
-  "contextRef": "context.content-subscription",
-  "roleRefs": ["role.subscriber", "role.platform-subscription"],
+  "contextRef": "96f16a76-8ee3-583d-a94a-b482dd97066e",
+  "roleRefs": [
+    "9ada715c-7167-5778-856f-8540d9aa5057",
+    "2e0cde00-e7cf-5ef4-b172-0b5df9689d37"
+  ],
   "attributes": [
     {
       "name": "signed_at",
@@ -33,5 +36,6 @@
       "keyData": true,
       "meaning": "合同确认的 ISO 4217 币种代码"
     }
-  ]
+  ],
+  "key": "contract.content-subscription"
 }

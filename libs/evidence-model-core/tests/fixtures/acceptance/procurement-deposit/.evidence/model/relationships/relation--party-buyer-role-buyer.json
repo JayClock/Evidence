@@ -2,7 +2,7 @@
   "type": "relationship",
   "id": "relation.party.buyer-role.buyer",
   "kind": "plays_role",
-  "sourceRef": "party.buyer",
-  "targetRef": "role.buyer",
+  "sourceRef": "529d60ff-95c6-5c78-b197-857880dbc99a",
+  "targetRef": "30a2ee1f-84fe-5db7-ac65-7756fceccf88",
   "label": "plays_role"
 }

@@ -3,7 +3,7 @@
   "id": "rel-breach-uses-calculator",
   "kind": "references",
   "flowKind": "breach_compensation",
-  "sourceRef": "req-breach-penalty",
-  "targetRef": "role-clearing-engine",
+  "sourceRef": "e0525193-1cd8-5e45-bb4b-2e1ccd5814c5",
+  "targetRef": "b960a758-93f4-564c-bcdc-453180463cc0",
   "label": "索赔请求由违约金核算员核算日罚息"
 }

@@ -2,7 +2,7 @@
   "type": "relationship",
   "id": "relation.party.seller-role.quoter",
   "kind": "plays_role",
-  "sourceRef": "party.seller",
-  "targetRef": "role.quoter",
+  "sourceRef": "3c4e550b-a694-5d1d-bc96-e7e1b289af6e",
+  "targetRef": "33e90670-3390-56f3-bfa9-775e1bd5086d",
   "label": "卖方扮演报价方"
 }

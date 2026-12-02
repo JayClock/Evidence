@@ -2,8 +2,8 @@
   "type": "relationship",
   "id": "relation.contract-precedes-payment-request",
   "kind": "references",
-  "sourceRef": "request.payment",
-  "targetRef": "contract.product-procurement",
+  "sourceRef": "05d382d1-d743-5da3-8985-3f8277790a2c",
+  "targetRef": "25cc1ca8-aa76-5b05-9b4f-cc85b10747f4",
   "label": "凭证引用形成依据",
   "sourceCardinality": {
     "min": 1,

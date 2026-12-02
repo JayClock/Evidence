@@ -1,12 +1,12 @@
 {
   "type": "entity",
-  "id": "proposal.product-quotation",
+  "id": "d1a05da0-3a76-5036-bd46-4532ecee98e7",
   "category": "evidence",
   "kind": "proposal",
   "name": "Product Quotation",
   "label": "商品报价",
-  "contextRef": "context.product-sourcing",
-  "responsibleRoleRef": "role.quoter",
+  "contextRef": "35c9520e-e827-5d80-9f42-d2a4e1ad217f",
+  "responsibleRoleRef": "676e68c5-dc75-5cbd-a85f-2328158acb85",
   "attributes": [
     {
       "name": "started_at",
@@ -34,5 +34,6 @@
       "keyData": true,
       "meaning": "报价中的最小货币单位整数单价"
     }
-  ]
+  ],
+  "key": "proposal.product-quotation"
 }
