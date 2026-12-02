@@ -10,10 +10,10 @@ import { loadFixtureModel } from '../../tests/support/fixtures.js';
 const step: StoryStepAST = {
   id: 'pay',
   sequence: 1,
-  actorRef: 'role.buyer',
+  actorRef: '9e7cfa2e-e7ed-5fc0-8b6a-750c12ec6634',
   activity: '发起',
-  workObjectRef: 'request.payment',
-  targetActorRef: 'role.seller',
+  workObjectRef: '05d382d1-d743-5da3-8985-3f8277790a2c',
+  targetActorRef: '22667a55-c54f-56d5-a518-5e0c4b24d730',
   asOf: '2026-03-31T10:00:00Z',
   basedOn: [],
   values: {},
@@ -75,9 +75,9 @@ describe('domain story validation', () => {
   });
   it('validates roles, evidence, values, trigger rules and capture sources', () => {
     for (const patch of [
-      { actorRef: 'request.payment' },
-      { targetActorRef: 'role.missing' },
-      { workObjectRef: 'role.buyer' },
+      { actorRef: '05d382d1-d743-5da3-8985-3f8277790a2c' },
+      { targetActorRef: '1ad0b0d9-1b17-56e7-aeae-d04695799000' },
+      { workObjectRef: '9e7cfa2e-e7ed-5fc0-8b6a-750c12ec6634' },
       { values: { missing: true } },
       { values: { started_at: 'yesterday' } },
       { pathParameters: { id: { stepRef: 'absent', jsonpath: '$.id' } } },

@@ -2,7 +2,7 @@
   "type": "relationship",
   "id": "relation.buyer-agent-plays-buyer",
   "kind": "plays_role",
-  "sourceRef": "party.buyer-agent",
-  "targetRef": "role.buyer",
+  "sourceRef": "c24c6de2-36a0-59cd-9dc1-a4871d5c3eec",
+  "targetRef": "9e7cfa2e-e7ed-5fc0-8b6a-750c12ec6634",
   "label": "甲方采购员扮演客户"
 }

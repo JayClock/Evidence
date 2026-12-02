@@ -19,16 +19,18 @@ const evidence = (
 ): EntityAST => ({
   type: 'entity',
   id: `evidence.${kind}`,
+  key: `evidence.${kind}`.replaceAll('_', '-'),
   category: 'evidence',
   kind,
   name: kind.replaceAll('_', ' '),
   label: EVIDENCE_KIND_LABELS[kind],
-  contextRef: 'context.any',
+  contextRef: '4981de11-6b2c-54a2-ae19-497697c4e932',
 });
 
 const context = (kind: ContextEntityAST['kind']): ContextEntityAST => ({
   type: 'entity',
   id: `context.${kind}`,
+  key: `context.${kind}`.replaceAll('_', '-'),
   category: 'context',
   kind,
   name: 'Procurement',
@@ -79,7 +81,8 @@ describe('lifecycleStageOf', () => {
     expect(
       lifecycleStageOf({
         type: 'entity',
-        id: 'participant.buyer',
+        id: 'bab41fd4-d764-53a0-a8a0-5c0daca7879c',
+        key: 'participant.buyer',
         category: 'participant',
         kind: 'party',
         name: 'Buyer',
@@ -89,12 +92,13 @@ describe('lifecycleStageOf', () => {
     expect(
       lifecycleStageOf({
         type: 'entity',
-        id: 'role.buyer',
+        id: '60db6e9d-fb72-5844-a565-ecfdfeabe61b',
+        key: 'role.buyer',
         category: 'role',
         kind: 'party',
         name: 'Buyer',
         label: '买方',
-        contextRef: 'context.purchase',
+        contextRef: 'e4da4781-12ac-5618-ac4f-252f75a69e78',
       }),
     ).toBeNull();
   });

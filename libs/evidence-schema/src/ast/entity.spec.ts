@@ -28,23 +28,25 @@ import {
 
 const contractContext: ContextEntityAST = {
   type: 'entity',
-  id: 'context.procurement',
+  id: 'e0d0675e-06b3-5915-af89-0107287723fe',
+  key: 'context.procurement',
   category: 'context',
   kind: 'contract',
   name: 'Procurement',
   label: '采购合同上下文',
-  rootRefs: ['contract.procurement'],
+  rootRefs: ['bec92c11-2455-5e8f-a8c0-07e6e3759259'],
 };
 
 const contract: EvidenceEntityAST = {
   type: 'entity',
-  id: 'contract.procurement',
+  id: 'bec92c11-2455-5e8f-a8c0-07e6e3759259',
+  key: 'contract.procurement',
   category: 'evidence',
   kind: 'contract',
   name: 'Procurement Contract',
   label: '采购合同',
   contextRef: contractContext.id,
-  roleRefs: ['role.buyer', 'role.seller'],
+  roleRefs: ['60db6e9d-fb72-5844-a565-ecfdfeabe61b', '49cf3b57-b5d5-5982-a5a6-dda759fc3da4'],
   attributes: [
     {
       name: 'signed_at',
@@ -60,18 +62,20 @@ const contract: EvidenceEntityAST = {
 
 const paymentRequest: EvidenceEntityAST = {
   type: 'entity',
-  id: 'request.payment',
+  id: '186b3e07-8be8-5cea-ad93-f899c416d066',
+  key: 'request.payment',
   category: 'evidence',
   kind: 'fulfillment_request',
   name: 'Payment Request',
   label: '付款请求',
   contextRef: contractContext.id,
-  responsibleRoleRef: 'role.seller',
+  responsibleRoleRef: '49cf3b57-b5d5-5982-a5a6-dda759fc3da4',
 };
 
 const buyerRole: RoleEntityAST = {
   type: 'entity',
-  id: 'role.buyer',
+  id: '60db6e9d-fb72-5844-a565-ecfdfeabe61b',
+  key: 'role.buyer',
   category: 'role',
   kind: 'party',
   name: 'Buyer',
@@ -81,7 +85,8 @@ const buyerRole: RoleEntityAST = {
 
 const buyerAgent: ParticipantEntityAST = {
   type: 'entity',
-  id: 'party.buyer-agent',
+  id: 'b6bc06b8-5048-5f7f-ab34-71835b442704',
+  key: 'party.buyer-agent',
   category: 'participant',
   kind: 'party',
   name: 'Purchasing Agent',
@@ -91,7 +96,7 @@ const buyerAgent: ParticipantEntityAST = {
 describe('entity signatures', () => {
   it('builds category.kind signatures', () => {
     expect(entitySignature(contractContext)).toBe('context.contract');
-    expect(entitySignature(contract)).toBe('evidence.contract');
+    expect(entitySignature(contract)).toBe('35f8cb1d-50ea-5a11-a3d0-20b967bfd12a');
     expect(entitySignature(paymentRequest)).toBe(
       'evidence.fulfillment_request',
     );
@@ -120,7 +125,7 @@ describe('entity signatures', () => {
   });
 
   it('recognises a participant Party Role in a pre-contract context', () => {
-    const role = { ...buyerRole, contextRef: 'context.sourcing' };
+    const role = { ...buyerRole, contextRef: 'cf6547c6-f88b-5758-ae52-96ef96eaccc6' };
 
     expect(isPartyRole(role)).toBe(true);
     expect(entityKindLabel(role)).toBe('参与方角色');
@@ -202,7 +207,7 @@ describe('empty document factory', () => {
     first.entities.push(contract);
 
     expect(second.entities).toEqual([]);
-    expect(first.manifest.schemaVersion).toBe('8.0');
+    expect(first.manifest.schemaVersion).toBe('9.0');
   });
 
   it('accepts manifest overrides', () => {

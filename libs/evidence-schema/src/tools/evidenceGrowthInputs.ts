@@ -2,6 +2,8 @@ import { z } from 'zod';
 import {
   AttributeSourceSchema,
   EVIDENCE_TIME_ATTRIBUTES,
+  EntityIdSchema,
+  EntityKeySchema,
   canonicalTimeRoleForName,
   FulfillmentActionSchema,
   NamedEntitySchema,
@@ -37,7 +39,7 @@ const keyData = attribute
   .strict();
 const condition = z.string().trim().min(1);
 const confirmation = NamedEntitySchema.extend({
-  responsibleRoleRef: DomainIdSchema.optional(),
+  responsibleRoleRef: EntityIdSchema.optional(),
   occurrence: attribute.omit({ name: true }).optional(),
   keyData: z
     .array(
@@ -51,7 +53,7 @@ const confirmation = NamedEntitySchema.extend({
     .optional(),
 }).strict();
 const request = NamedEntitySchema.extend({
-  responsibleRoleRef: DomainIdSchema.optional(),
+  responsibleRoleRef: EntityIdSchema.optional(),
   deadlineMeaning: condition.optional(),
   fulfillmentAction: FulfillmentActionSchema.optional().describe(
     '义务方应完成的业务动作，不是请求或确认单据名称。',
@@ -117,12 +119,12 @@ export const BatchAddEvidenceInputSchema = z
 
 export const SplitEvidenceToPairInputSchema = z
   .object({
-    evidenceRef: DomainIdSchema,
+    evidenceRef: EntityIdSchema,
     request: z.discriminatedUnion('mode', [
       request.extend({ mode: z.literal('create') }).strict(),
-      z.object({ mode: z.literal('reuse'), ref: DomainIdSchema }).strict(),
+      z.object({ mode: z.literal('reuse'), ref: EntityIdSchema }).strict(),
     ]),
-    fulfillerRoleRef: DomainIdSchema.optional(),
+    fulfillerRoleRef: EntityIdSchema.optional(),
     inputAttributes: z
       .array(
         z
@@ -137,20 +139,20 @@ export const SplitEvidenceToPairInputSchema = z
   .strict();
 
 const reuse = z
-  .object({ mode: z.literal('reuse'), ref: DomainIdSchema })
+  .object({ mode: z.literal('reuse'), ref: EntityIdSchema })
   .strict();
 
 export const LinkProposalToRfpInputSchema = z
-  .object({ proposalRef: DomainIdSchema, rfpRef: DomainIdSchema })
+  .object({ proposalRef: EntityIdSchema, rfpRef: EntityIdSchema })
   .strict();
 
 export const IdentifySubjectMatterInputSchema = z
   .object({
-    evidenceRefs: z.array(DomainIdSchema).min(1),
+    evidenceRefs: z.array(EntityIdSchema).min(1),
     subjectMatter: z.discriminatedUnion('mode', [
       NamedEntitySchema.extend({
         mode: z.literal('create'),
-        domainContextRef: DomainIdSchema,
+        domainContextRef: EntityIdSchema,
       }).strict(),
       reuse,
     ]),
@@ -159,15 +161,15 @@ export const IdentifySubjectMatterInputSchema = z
 
 export const BindPartyRoleInputSchema = z
   .object({
-    contextRef: DomainIdSchema.describe('合同或前期上下文。'),
+    contextRef: EntityIdSchema.describe('合同或前期上下文。'),
     partyRole: z.discriminatedUnion('mode', [
       NamedEntitySchema.extend({ mode: z.literal('create') }).strict(),
       reuse,
     ]),
     participantRef:
-      DomainIdSchema.optional().describe('扮演该角色的现有参与方。'),
+      EntityIdSchema.optional().describe('扮演该角色的现有参与方。'),
     responsibleEvidenceRefs: z
-      .array(DomainIdSchema)
+      .array(EntityIdSchema)
       .optional()
       .describe('同一上下文内由此角色负责的凭证。'),
   })
@@ -175,7 +177,7 @@ export const BindPartyRoleInputSchema = z
 
 export const BindKeyDataSourceInputSchema = z
   .object({
-    evidenceRef: DomainIdSchema,
+    evidenceRef: EntityIdSchema,
     attribute: AttributeNameSchema,
     decision: z.discriminatedUnion('kind', [
       z.object({ kind: z.literal('unknown') }).strict(),
@@ -198,7 +200,7 @@ export const BindKeyDataSourceInputSchema = z
 
 export const RecordBreachOutcomeInputSchema = z
   .object({
-    requestRef: DomainIdSchema.describe('原履约请求，也可以是既有补偿请求。'),
+    requestRef: EntityIdSchema.describe('原履约请求，也可以是既有补偿请求。'),
     condition: condition.describe('经业务确认的违约触发条件。'),
     forkSource: StoryForkAnchorSchema.pick({
       storyId: true,
@@ -209,10 +211,10 @@ export const RecordBreachOutcomeInputSchema = z
         .object({
           kind: z.literal('compensation_pair'),
           request: request.extend({
-            id: DomainIdSchema.optional().describe('省略时自动分配。'),
+            key: EntityKeySchema.optional().describe('省略时自动分配业务键。'),
           }),
           confirmation: confirmation.extend({
-            id: DomainIdSchema.optional().describe('省略时自动分配。'),
+            key: EntityKeySchema.optional().describe('省略时自动分配业务键。'),
           }),
         })
         .strict(),
@@ -221,8 +223,8 @@ export const RecordBreachOutcomeInputSchema = z
           kind: z.literal('terminal_escalation'),
           remedyKind: TerminalRemedyKindSchema,
           handoff: NamedEntitySchema.extend({
-            id: DomainIdSchema.optional().describe('省略时自动分配。'),
-            responsibleRoleRef: DomainIdSchema.optional(),
+            key: EntityKeySchema.optional().describe('省略时自动分配业务键。'),
+            responsibleRoleRef: EntityIdSchema.optional(),
           }).strict(),
         })
         .strict(),
@@ -233,8 +235,8 @@ export const RecordBreachOutcomeInputSchema = z
 
 export const AssignFulfillmentContextInputSchema = z
   .object({
-    requestRef: DomainIdSchema,
-    contextRef: DomainIdSchema,
+    requestRef: EntityIdSchema,
+    contextRef: EntityIdSchema,
   })
   .strict();
 

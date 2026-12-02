@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { EntityIdSchema } from './entity.js';
 import { DomainIdSchema } from './id.js';
 import { JsonObjectSchema } from './json.js';
 import { vocabularyIds, vocabularyLabels } from '../vocabulary.js';
@@ -59,10 +60,10 @@ export const StoryStepASTSchema = z
   .object({
     id: StoryStepIdSchema,
     sequence: z.number().int().min(1),
-    actorRef: DomainIdSchema,
+    actorRef: EntityIdSchema,
     activity: nonEmptyText,
-    workObjectRef: DomainIdSchema,
-    targetActorRef: DomainIdSchema.optional(),
+    workObjectRef: EntityIdSchema,
+    targetActorRef: EntityIdSchema.optional(),
     asOf: StoryTimestampSchema,
     basedOn: z
       .array(StoryStepRefSchema)

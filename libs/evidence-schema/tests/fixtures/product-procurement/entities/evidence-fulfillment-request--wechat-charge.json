@@ -1,12 +1,12 @@
 {
   "type": "entity",
-  "id": "request.wechat-charge",
+  "id": "b006d716-d874-57b6-9ca1-2bb44b4bd78c",
   "category": "evidence",
   "kind": "fulfillment_request",
   "name": "WeChat Charge Request",
   "label": "微信支付付款请求",
-  "contextRef": "context.wechat-payment",
-  "responsibleRoleRef": "role.wechat-provider",
+  "contextRef": "c5bedf93-d5a9-597b-83b4-dd0597ac2c92",
+  "responsibleRoleRef": "60634e6a-d225-5aea-a71b-b25b6a6e7f63",
   "attributes": [
     {
       "name": "started_at",
@@ -34,5 +34,6 @@
       "keyData": true,
       "meaning": "引用本次采购支付申请金额，作为请求支付的最小货币单位整数金额"
     }
-  ]
+  ],
+  "key": "request.wechat-charge"
 }

@@ -22,7 +22,7 @@ export const expectIssue = (document: unknown, code: ValidationCode) => {
 
 export const withDerivation = (): DomainModelDocument => {
   const document = baseDocument();
-  const request = requireEvidence(document, 'request.payment');
+  const request = requireEvidence(document, '05d382d1-d743-5da3-8985-3f8277790a2c');
 
   request.attributes?.push({
     name: 'derived_total',
@@ -39,14 +39,14 @@ export const withDerivation = (): DomainModelDocument => {
     kind: 'derivation',
     label: '应付金额派生',
     description: '按协议数量与单价派生应付金额。',
-    contextRef: 'context.product-procurement',
+    contextRef: 'b42f9151-623d-5450-b4a0-8d9713d923bf',
     bindings: {
-      request: { ref: 'request.payment' },
-      contract: { ref: 'contract.product-procurement' },
+      request: { ref: '05d382d1-d743-5da3-8985-3f8277790a2c' },
+      contract: { ref: '25cc1ca8-aa76-5b05-9b4f-cc85b10747f4' },
     },
     expression: 'contract.quantity * 100',
     resultType: 'money',
-    target: { entityRef: 'request.payment', attribute: 'derived_total' },
+    target: { entityRef: '05d382d1-d743-5da3-8985-3f8277790a2c', attribute: 'derived_total' },
   });
 
   return document;
@@ -72,7 +72,8 @@ export const checkEvidenceAttributes = (
     type: 'entity',
     category: 'evidence',
     kind,
-    id: 'evidence.test',
+    id: 'c9cfedf7-fbe5-5670-a2c7-5055f660708e',
+    key: 'evidence.test',
     name: 'Test',
     label: '测试',
     attributes,

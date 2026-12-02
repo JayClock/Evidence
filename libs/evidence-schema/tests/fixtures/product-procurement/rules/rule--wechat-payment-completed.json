@@ -4,13 +4,13 @@
   "kind": "completion",
   "label": "微信支付完成判断",
   "description": "同一微信支付申请存在有效期内且实付金额与请求金额一致的微信支付确认时，微信支付履约完成。",
-  "contextRef": "context.wechat-payment",
+  "contextRef": "c5bedf93-d5a9-597b-83b4-dd0597ac2c92",
   "bindings": {
     "request": {
-      "ref": "request.wechat-payment"
+      "ref": "f01916ea-c3a2-51fb-8918-d65f17272676"
     },
     "confirmations": {
-      "ref": "confirmation.wechat-payment",
+      "ref": "dd19c516-4b69-5212-b87e-d89177192dff",
       "cardinality": "many"
     }
   },

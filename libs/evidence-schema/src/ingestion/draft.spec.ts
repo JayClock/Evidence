@@ -62,28 +62,30 @@ describe('entity provenance', () => {
   it('survives strict validation, so an ingested model loads like any other', () => {
     const document = createEmptyDomainModel({
       id: 'traced',
-      entryContextRefs: ['context.procurement'],
+      entryContextRefs: ['e0d0675e-06b3-5915-af89-0107287723fe'],
     });
 
     document.entities.push(
       {
         type: 'entity',
-        id: 'context.procurement',
+        id: 'e0d0675e-06b3-5915-af89-0107287723fe',
+        key: 'context.procurement',
         category: 'context',
         kind: 'contract',
         name: 'Procurement',
         label: '采购协议上下文',
-        rootRefs: ['contract.procurement'],
+        rootRefs: ['bec92c11-2455-5e8f-a8c0-07e6e3759259'],
       },
       {
         type: 'entity',
-        id: 'contract.procurement',
+        id: 'bec92c11-2455-5e8f-a8c0-07e6e3759259',
+        key: 'contract.procurement',
         category: 'evidence',
         kind: 'contract',
         name: 'Agreement',
         label: '采购协议',
-        contextRef: 'context.procurement',
-        roleRefs: ['role.buyer', 'role.seller'],
+        contextRef: 'e0d0675e-06b3-5915-af89-0107287723fe',
+        roleRefs: ['60db6e9d-fb72-5844-a565-ecfdfeabe61b', '49cf3b57-b5d5-5982-a5a6-dda759fc3da4'],
         attributes: [
           {
             name: 'signed_at',
@@ -103,21 +105,23 @@ describe('entity provenance', () => {
       },
       {
         type: 'entity',
-        id: 'role.buyer',
+        id: '60db6e9d-fb72-5844-a565-ecfdfeabe61b',
+        key: 'role.buyer',
         category: 'role',
         kind: 'party',
         name: 'Buyer',
         label: '买方',
-        contextRef: 'context.procurement',
+        contextRef: 'e0d0675e-06b3-5915-af89-0107287723fe',
       },
       {
         type: 'entity',
-        id: 'role.seller',
+        id: '49cf3b57-b5d5-5982-a5a6-dda759fc3da4',
+        key: 'role.seller',
         category: 'role',
         kind: 'party',
         name: 'Seller',
         label: '卖方',
-        contextRef: 'context.procurement',
+        contextRef: 'e0d0675e-06b3-5915-af89-0107287723fe',
       },
     );
 

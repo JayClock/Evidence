@@ -93,12 +93,12 @@ const slugOf = (id: string): string => {
 type ModelItem = EntityAST | RelationshipAST | RuleAST | DomainStoryAST;
 
 const relativePathFor = (item: ModelItem): string => {
-  const slug = slugOf(item.id);
-
   if (item.type === 'entity') {
+    const slug = slugOf(item.key);
     return `${MODEL_SOURCE_TREES[0]}/${fileNameSegment(item.category)}-${fileNameSegment(item.kind)}--${slug}.json`;
   }
 
+  const slug = slugOf(item.id);
   if (item.type === 'relationship') {
     return `${MODEL_SOURCE_TREES[1]}/relation--${slug}.json`;
   }
@@ -111,6 +111,7 @@ const relativePathFor = (item: ModelItem): string => {
 interface NamedItem {
   id: string;
   path: string;
+  sortKey: string;
 }
 
 /** Deterministic, collision-free file names for a set of model sources. */
@@ -118,10 +119,14 @@ export const modelSourcePaths = (
   items: readonly ModelItem[],
 ): Map<string, string> => {
   const desired: NamedItem[] = items
-    .map((item) => ({ id: item.id, path: relativePathFor(item) }))
+    .map((item) => ({
+      id: item.id,
+      path: relativePathFor(item),
+      sortKey: item.type === 'entity' ? item.key : item.id,
+    }))
     .sort((left, right) =>
       left.path === right.path
-        ? left.id.localeCompare(right.id)
+        ? left.sortKey.localeCompare(right.sortKey)
         : left.path.localeCompare(right.path),
     );
   const reserved = new Set(desired.map((entry) => entry.path));

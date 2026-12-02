@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://jayclock.dev/fm/v8/model.schema.json",
+  "$id": "https://jayclock.dev/fm/v9/model.schema.json",
   "title": "Fulfillment Modeling manifest",
   "type": "object",
   "required": [
@@ -14,7 +14,7 @@
   ],
   "properties": {
     "type": { "const": "fm_model" },
-    "schemaVersion": { "const": "8.0" },
+    "schemaVersion": { "const": "9.0" },
     "id": { "$ref": "#/$defs/id" },
     "name": { "type": "string", "minLength": 1 },
     "version": {
@@ -24,7 +24,7 @@
     "ruleLanguage": { "const": "CEL" },
     "entryContextRefs": {
       "type": "array",
-      "items": { "$ref": "#/$defs/id" },
+      "items": { "$ref": "#/$defs/entityId" },
       "uniqueItems": true
     },
     "description": { "type": "string", "minLength": 1 },
@@ -62,6 +62,12 @@
   },
   "additionalProperties": false,
   "$defs": {
+    "entityId": {
+      "type": "string",
+      "minLength": 36,
+      "maxLength": 36,
+      "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$"
+    },
     "id": {
       "type": "string",
       "pattern": "^[a-z][a-z0-9]*(?:[.-][a-z0-9]+)*$"

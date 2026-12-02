@@ -38,8 +38,8 @@ describe('fixture baseline', () => {
   it('deduplicates repeated findings', () => {
     const document = baseDocument();
 
-    Object.assign(requireRole(document, 'role.buyer'), {
-      roleRefs: ['role.seller'],
+    Object.assign(requireRole(document, '9e7cfa2e-e7ed-5fc0-8b6a-750c12ec6634'), {
+      roleRefs: ['22667a55-c54f-56d5-a518-5e0c4b24d730'],
     });
 
     const result = validate(document);
@@ -55,7 +55,7 @@ describe('document shape', () => {
   it('rejects duplicate ids', () => {
     const document = baseDocument();
     document.entities.push(
-      structuredClone(requireRole(document, 'role.buyer')),
+      structuredClone(requireRole(document, '9e7cfa2e-e7ed-5fc0-8b6a-750c12ec6634')),
     );
     expectIssue(document, 'id.duplicate');
   });
@@ -103,7 +103,7 @@ describe('manifest checks', () => {
   it('rejects entry contexts that are not Contexts', () => {
     const document = baseDocument();
 
-    document.manifest.entryContextRefs = ['request.payment'];
+    document.manifest.entryContextRefs = ['05d382d1-d743-5da3-8985-3f8277790a2c'];
 
     expectIssue(document, 'manifest.entryContextRef');
   });
@@ -125,7 +125,7 @@ describe('derivation targets', () => {
     )!;
 
     rule.target = {
-      entityRef: 'request.payment',
+      entityRef: '05d382d1-d743-5da3-8985-3f8277790a2c',
       attribute: 'requested_minor_units',
     };
 
@@ -138,7 +138,7 @@ describe('derivation targets', () => {
       (item) => item.id === 'rule.payment-total',
     )!;
 
-    rule.contextRef = 'context.wechat-payment';
+    rule.contextRef = 'c5bedf93-d5a9-597b-83b4-dd0597ac2c92';
 
     expectIssue(document, 'rule.derivation.context');
   });
@@ -163,7 +163,7 @@ describe('rule checks', () => {
     )!;
 
     rule.target = {
-      entityRef: 'request.delivery',
+      entityRef: '3010ffdf-64e4-54fa-92fc-6a66f945b326',
       attribute: 'request_number',
     };
 
@@ -179,8 +179,8 @@ describe('rule checks', () => {
       kind: 'derivation',
       label: '发货数量派生',
       description: '按发货单派生发货数量。',
-      contextRef: 'context.product-procurement',
-      bindings: { request: { ref: 'request.delivery' } },
+      contextRef: 'b42f9151-623d-5450-b4a0-8d9713d923bf',
+      bindings: { request: { ref: '3010ffdf-64e4-54fa-92fc-6a66f945b326' } },
       expression: '1',
       resultType: 'int',
     } as RuleAST);
@@ -195,7 +195,7 @@ describe('rule checks', () => {
     )!;
 
     rule.target = {
-      entityRef: 'request.payment',
+      entityRef: '05d382d1-d743-5da3-8985-3f8277790a2c',
       attribute: 'missing_attribute',
     };
 
@@ -208,7 +208,7 @@ describe('rule checks', () => {
       (item) => item.id === 'rule.delivery-completed',
     )!;
 
-    rule.bindings['request'] = { ref: 'request.ghost' };
+    rule.bindings['request'] = { ref: '47b85f53-19f5-51ef-a78a-c0fe1d5e2cda' };
 
     expectIssue(document, 'rule.binding.unresolved');
   });
@@ -246,7 +246,7 @@ describe('assertValidDomainModel', () => {
   it('throws a typed error carrying every issue', () => {
     const document = baseDocument();
 
-    requireEvidence(document, 'request.payment').responsibleRoleRef =
+    requireEvidence(document, '05d382d1-d743-5da3-8985-3f8277790a2c').responsibleRoleRef =
       'role.unknown';
 
     try {

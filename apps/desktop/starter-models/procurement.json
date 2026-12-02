@@ -1,37 +1,43 @@
 {
   "manifest": {
     "type": "fm_model",
-    "schemaVersion": "8.0",
+    "schemaVersion": "9.0",
     "id": "procurement",
     "name": "公对公商品采购履约",
     "version": "0.1.0",
     "ruleLanguage": "CEL",
     "entryContextRefs": [
-      "context.procurement",
-      "context.sourcing",
-      "context.catalog"
+      "2b1ad7b6-bbf1-5847-b057-27c542a3c74e",
+      "0d761f71-8776-5414-9524-fbe6f0c7298d",
+      "a6373f4c-11cc-5f5f-af2f-d65bba50ecb6"
     ],
     "description": "公对公商品采购履约起点：询价与报价、采购协议、发货/支付/开票三组履约项，以及标的物所在的商品目录上下文。"
   },
   "entities": [
     {
       "type": "entity",
-      "id": "context.procurement",
+      "id": "2b1ad7b6-bbf1-5847-b057-27c542a3c74e",
       "category": "context",
       "kind": "contract",
       "name": "Product Procurement",
       "label": "商品采购",
-      "rootRefs": ["contract.procurement"]
+      "rootRefs": [
+        "d0406977-0edb-5997-be97-449f22f0b9e3"
+      ],
+      "key": "context.procurement"
     },
     {
       "type": "entity",
-      "id": "contract.procurement",
+      "id": "d0406977-0edb-5997-be97-449f22f0b9e3",
       "category": "evidence",
       "kind": "contract",
       "name": "Product Procurement Agreement",
       "label": "商品采购协议",
-      "contextRef": "context.procurement",
-      "roleRefs": ["role.buyer", "role.seller"],
+      "contextRef": "2b1ad7b6-bbf1-5847-b057-27c542a3c74e",
+      "roleRefs": [
+        "22f9f718-94c4-5e3c-b89c-9d7305f47979",
+        "4587d763-1bfc-544e-b03d-30bdc4f1f5d9"
+      ],
       "attributes": [
         {
           "name": "signed_at",
@@ -58,79 +64,89 @@
           "required": true,
           "keyData": true
         }
-      ]
+      ],
+      "key": "contract.procurement"
     },
     {
       "type": "entity",
-      "id": "role.buyer",
+      "id": "22f9f718-94c4-5e3c-b89c-9d7305f47979",
       "category": "role",
       "kind": "party",
       "name": "Buyer",
       "label": "买方",
-      "contextRef": "context.procurement"
+      "contextRef": "2b1ad7b6-bbf1-5847-b057-27c542a3c74e",
+      "key": "role.buyer"
     },
     {
       "type": "entity",
-      "id": "role.seller",
+      "id": "4587d763-1bfc-544e-b03d-30bdc4f1f5d9",
       "category": "role",
       "kind": "party",
       "name": "Seller",
       "label": "卖方",
-      "contextRef": "context.procurement"
+      "contextRef": "2b1ad7b6-bbf1-5847-b057-27c542a3c74e",
+      "key": "role.seller"
     },
     {
       "type": "entity",
-      "id": "party.buyer-agent",
+      "id": "b44c3a6e-df0f-57b2-a455-2f0ca87c55df",
       "category": "participant",
       "kind": "party",
       "name": "Purchasing Agent",
-      "label": "买方采购员"
+      "label": "买方采购员",
+      "key": "party.buyer-agent"
     },
     {
       "type": "entity",
-      "id": "party.seller-sales",
+      "id": "0e51f437-6848-5628-b727-0501eec0f1df",
       "category": "participant",
       "kind": "party",
       "name": "Sales Representative",
-      "label": "卖方销售"
+      "label": "卖方销售",
+      "key": "party.seller-sales"
     },
     {
       "type": "entity",
-      "id": "context.sourcing",
+      "id": "0d761f71-8776-5414-9524-fbe6f0c7298d",
       "category": "context",
       "kind": "pre_contract",
       "name": "Product Sourcing",
       "label": "商品询报价",
-      "rootRefs": ["rfp.product-inquiry"],
-      "parentContextRef": "context.procurement"
+      "rootRefs": [
+        "a074624b-80e8-5d67-9af6-6f5baab1ac40"
+      ],
+      "parentContextRef": "2b1ad7b6-bbf1-5847-b057-27c542a3c74e",
+      "key": "context.sourcing"
     },
     {
       "type": "entity",
-      "id": "role.inquirer",
+      "id": "4e7abde9-bc20-55a4-8fd3-344a4fa0910d",
       "category": "role",
       "kind": "party",
       "name": "Inquirer",
       "label": "询价方",
-      "contextRef": "context.sourcing"
+      "contextRef": "0d761f71-8776-5414-9524-fbe6f0c7298d",
+      "key": "role.inquirer"
     },
     {
       "type": "entity",
-      "id": "role.quoter",
+      "id": "20204a95-89d4-5cfd-8816-a5c046366b52",
       "category": "role",
       "kind": "party",
       "name": "Quotation Provider",
       "label": "报价方",
-      "contextRef": "context.sourcing"
+      "contextRef": "0d761f71-8776-5414-9524-fbe6f0c7298d",
+      "key": "role.quoter"
     },
     {
       "type": "entity",
-      "id": "rfp.product-inquiry",
+      "id": "a074624b-80e8-5d67-9af6-6f5baab1ac40",
       "category": "evidence",
       "kind": "rfp",
       "name": "Product Inquiry",
       "label": "商品询价",
-      "contextRef": "context.sourcing",
-      "responsibleRoleRef": "role.inquirer",
+      "contextRef": "0d761f71-8776-5414-9524-fbe6f0c7298d",
+      "responsibleRoleRef": "4e7abde9-bc20-55a4-8fd3-344a4fa0910d",
       "attributes": [
         {
           "name": "started_at",
@@ -158,17 +174,18 @@
           "required": true,
           "keyData": true
         }
-      ]
+      ],
+      "key": "rfp.product-inquiry"
     },
     {
       "type": "entity",
-      "id": "proposal.product-quotation",
+      "id": "4ac8ef4d-3207-5411-8301-ff26da790141",
       "category": "evidence",
       "kind": "proposal",
       "name": "Product Quotation",
       "label": "商品报价",
-      "contextRef": "context.sourcing",
-      "responsibleRoleRef": "role.quoter",
+      "contextRef": "0d761f71-8776-5414-9524-fbe6f0c7298d",
+      "responsibleRoleRef": "20204a95-89d4-5cfd-8816-a5c046366b52",
       "attributes": [
         {
           "name": "started_at",
@@ -196,18 +213,19 @@
           "required": true,
           "keyData": true
         }
-      ]
+      ],
+      "key": "proposal.product-quotation"
     },
     {
       "type": "entity",
-      "id": "request.payment",
+      "id": "81cf9748-d013-54a3-9e20-70ffcaf4d633",
       "category": "evidence",
       "kind": "fulfillment_request",
       "name": "Payment Request",
       "label": "支付申请",
       "fulfillmentAction": "支付采购货款",
-      "contextRef": "context.procurement",
-      "responsibleRoleRef": "role.seller",
+      "contextRef": "2b1ad7b6-bbf1-5847-b057-27c542a3c74e",
+      "responsibleRoleRef": "4587d763-1bfc-544e-b03d-30bdc4f1f5d9",
       "attributes": [
         {
           "name": "started_at",
@@ -235,17 +253,18 @@
           "required": true,
           "keyData": true
         }
-      ]
+      ],
+      "key": "request.payment"
     },
     {
       "type": "entity",
-      "id": "confirmation.payment",
+      "id": "58e8a690-2cd1-5a7f-9542-3aee6d1d846d",
       "category": "evidence",
       "kind": "fulfillment_confirmation",
       "name": "Payment Confirmation",
       "label": "支付确认",
-      "contextRef": "context.procurement",
-      "responsibleRoleRef": "role.buyer",
+      "contextRef": "2b1ad7b6-bbf1-5847-b057-27c542a3c74e",
+      "responsibleRoleRef": "22f9f718-94c4-5e3c-b89c-9d7305f47979",
       "attributes": [
         {
           "name": "confirmed_at",
@@ -264,18 +283,19 @@
           "required": true,
           "keyData": true
         }
-      ]
+      ],
+      "key": "confirmation.payment"
     },
     {
       "type": "entity",
-      "id": "request.delivery",
+      "id": "99d371a0-d1d1-59ce-ad23-e3da844541ec",
       "category": "evidence",
       "kind": "fulfillment_request",
       "name": "Dispatch Request",
       "label": "发货申请",
       "fulfillmentAction": "交付采购商品",
-      "contextRef": "context.procurement",
-      "responsibleRoleRef": "role.buyer",
+      "contextRef": "2b1ad7b6-bbf1-5847-b057-27c542a3c74e",
+      "responsibleRoleRef": "22f9f718-94c4-5e3c-b89c-9d7305f47979",
       "attributes": [
         {
           "name": "started_at",
@@ -303,17 +323,18 @@
           "required": true,
           "keyData": true
         }
-      ]
+      ],
+      "key": "request.delivery"
     },
     {
       "type": "entity",
-      "id": "confirmation.delivery",
+      "id": "409a5669-3b45-5909-92a6-98510a97b262",
       "category": "evidence",
       "kind": "fulfillment_confirmation",
       "name": "Dispatch Confirmation",
       "label": "发货确认",
-      "contextRef": "context.procurement",
-      "responsibleRoleRef": "role.seller",
+      "contextRef": "2b1ad7b6-bbf1-5847-b057-27c542a3c74e",
+      "responsibleRoleRef": "4587d763-1bfc-544e-b03d-30bdc4f1f5d9",
       "attributes": [
         {
           "name": "confirmed_at",
@@ -332,17 +353,18 @@
           "required": true,
           "keyData": true
         }
-      ]
+      ],
+      "key": "confirmation.delivery"
     },
     {
       "type": "entity",
-      "id": "evidence.delivery-note",
+      "id": "732a0249-a88b-5230-967d-413d279fc20d",
       "category": "evidence",
       "kind": "other_evidence",
       "name": "Dispatch Note",
       "label": "发货单",
-      "contextRef": "context.procurement",
-      "responsibleRoleRef": "role.seller",
+      "contextRef": "2b1ad7b6-bbf1-5847-b057-27c542a3c74e",
+      "responsibleRoleRef": "4587d763-1bfc-544e-b03d-30bdc4f1f5d9",
       "attributes": [
         {
           "name": "created_at",
@@ -353,18 +375,19 @@
           "keyData": true,
           "timeRole": "occurrence"
         }
-      ]
+      ],
+      "key": "evidence.delivery-note"
     },
     {
       "type": "entity",
-      "id": "request.invoice",
+      "id": "6626e201-3c8f-55a3-82a2-d531b195dd1d",
       "category": "evidence",
       "kind": "fulfillment_request",
       "name": "Invoice Request",
       "label": "开票申请",
       "fulfillmentAction": "开具采购发票",
-      "contextRef": "context.procurement",
-      "responsibleRoleRef": "role.buyer",
+      "contextRef": "2b1ad7b6-bbf1-5847-b057-27c542a3c74e",
+      "responsibleRoleRef": "22f9f718-94c4-5e3c-b89c-9d7305f47979",
       "attributes": [
         {
           "name": "started_at",
@@ -392,17 +415,18 @@
           "required": true,
           "keyData": true
         }
-      ]
+      ],
+      "key": "request.invoice"
     },
     {
       "type": "entity",
-      "id": "confirmation.invoice",
+      "id": "f23fbf52-a364-51bd-86ed-98c3d109a2cf",
       "category": "evidence",
       "kind": "fulfillment_confirmation",
       "name": "Invoice Issuance Confirmation",
       "label": "开票确认",
-      "contextRef": "context.procurement",
-      "responsibleRoleRef": "role.seller",
+      "contextRef": "2b1ad7b6-bbf1-5847-b057-27c542a3c74e",
+      "responsibleRoleRef": "4587d763-1bfc-544e-b03d-30bdc4f1f5d9",
       "attributes": [
         {
           "name": "confirmed_at",
@@ -421,17 +445,18 @@
           "required": true,
           "keyData": true
         }
-      ]
+      ],
+      "key": "confirmation.invoice"
     },
     {
       "type": "entity",
-      "id": "evidence.invoice",
+      "id": "66c85735-04de-54a5-bf1d-3dd749b12df0",
       "category": "evidence",
       "kind": "other_evidence",
       "name": "Invoice",
       "label": "发票",
-      "contextRef": "context.procurement",
-      "responsibleRoleRef": "role.seller",
+      "contextRef": "2b1ad7b6-bbf1-5847-b057-27c542a3c74e",
+      "responsibleRoleRef": "4587d763-1bfc-544e-b03d-30bdc4f1f5d9",
       "attributes": [
         {
           "name": "created_at",
@@ -442,25 +467,29 @@
           "keyData": true,
           "timeRole": "occurrence"
         }
-      ]
+      ],
+      "key": "evidence.invoice"
     },
     {
       "type": "entity",
-      "id": "context.catalog",
+      "id": "a6373f4c-11cc-5f5f-af2f-d65bba50ecb6",
       "category": "context",
       "kind": "domain",
       "name": "Product Catalog",
       "label": "商品目录",
-      "rootRefs": ["thing.product"]
+      "rootRefs": [
+        "ce433876-3d6f-54c6-8a22-2b6d48ae3bed"
+      ],
+      "key": "context.catalog"
     },
     {
       "type": "entity",
-      "id": "thing.product",
+      "id": "ce433876-3d6f-54c6-8a22-2b6d48ae3bed",
       "category": "participant",
       "kind": "thing",
       "name": "Product",
       "label": "商品",
-      "contextRef": "context.catalog",
+      "contextRef": "a6373f4c-11cc-5f5f-af2f-d65bba50ecb6",
       "attributes": [
         {
           "name": "product_code",
@@ -478,7 +507,8 @@
           "required": true,
           "keyData": true
         }
-      ]
+      ],
+      "key": "thing.product"
     }
   ],
   "relationships": [
@@ -486,8 +516,8 @@
       "type": "relationship",
       "id": "relation.contract-references-quotation",
       "kind": "references",
-      "sourceRef": "contract.procurement",
-      "targetRef": "proposal.product-quotation",
+      "sourceRef": "d0406977-0edb-5997-be97-449f22f0b9e3",
+      "targetRef": "4ac8ef4d-3207-5411-8301-ff26da790141",
       "label": "协议引用报价作为签订依据",
       "sourceCardinality": {
         "min": 1,
@@ -502,8 +532,8 @@
       "type": "relationship",
       "id": "relation.quotation-references-inquiry",
       "kind": "references",
-      "sourceRef": "proposal.product-quotation",
-      "targetRef": "rfp.product-inquiry",
+      "sourceRef": "4ac8ef4d-3207-5411-8301-ff26da790141",
+      "targetRef": "a074624b-80e8-5d67-9af6-6f5baab1ac40",
       "label": "报价引用询价作为发起依据",
       "sourceCardinality": {
         "min": 1,
@@ -518,8 +548,8 @@
       "type": "relationship",
       "id": "relation.inquiry-references-product",
       "kind": "references",
-      "sourceRef": "rfp.product-inquiry",
-      "targetRef": "thing.product",
+      "sourceRef": "a074624b-80e8-5d67-9af6-6f5baab1ac40",
+      "targetRef": "ce433876-3d6f-54c6-8a22-2b6d48ae3bed",
       "label": "询价针对商品目录中的商品",
       "sourceCardinality": {
         "min": 1,
@@ -534,8 +564,8 @@
       "type": "relationship",
       "id": "relation.contract-references-product",
       "kind": "references",
-      "sourceRef": "contract.procurement",
-      "targetRef": "thing.product",
+      "sourceRef": "d0406977-0edb-5997-be97-449f22f0b9e3",
+      "targetRef": "ce433876-3d6f-54c6-8a22-2b6d48ae3bed",
       "label": "协议引用采购对象",
       "sourceCardinality": {
         "min": 1,
@@ -550,8 +580,8 @@
       "type": "relationship",
       "id": "relation.payment-request-references-contract",
       "kind": "references",
-      "sourceRef": "request.payment",
-      "targetRef": "contract.procurement",
+      "sourceRef": "81cf9748-d013-54a3-9e20-70ffcaf4d633",
+      "targetRef": "d0406977-0edb-5997-be97-449f22f0b9e3",
       "label": "支付申请引用协议",
       "sourceCardinality": {
         "min": 1,
@@ -566,8 +596,8 @@
       "type": "relationship",
       "id": "relation.payment-confirmation-references-request",
       "kind": "references",
-      "sourceRef": "confirmation.payment",
-      "targetRef": "request.payment",
+      "sourceRef": "58e8a690-2cd1-5a7f-9542-3aee6d1d846d",
+      "targetRef": "81cf9748-d013-54a3-9e20-70ffcaf4d633",
       "label": "支付确认引用所属申请",
       "sourceCardinality": {
         "min": 1,
@@ -582,8 +612,8 @@
       "type": "relationship",
       "id": "relation.delivery-request-references-contract",
       "kind": "references",
-      "sourceRef": "request.delivery",
-      "targetRef": "contract.procurement",
+      "sourceRef": "99d371a0-d1d1-59ce-ad23-e3da844541ec",
+      "targetRef": "d0406977-0edb-5997-be97-449f22f0b9e3",
       "label": "发货申请引用协议",
       "sourceCardinality": {
         "min": 1,
@@ -598,8 +628,8 @@
       "type": "relationship",
       "id": "relation.delivery-confirmation-references-request",
       "kind": "references",
-      "sourceRef": "confirmation.delivery",
-      "targetRef": "request.delivery",
+      "sourceRef": "409a5669-3b45-5909-92a6-98510a97b262",
+      "targetRef": "99d371a0-d1d1-59ce-ad23-e3da844541ec",
       "label": "发货确认引用所属申请",
       "sourceCardinality": {
         "min": 1,
@@ -614,8 +644,8 @@
       "type": "relationship",
       "id": "relation.delivery-note-references-confirmation",
       "kind": "references",
-      "sourceRef": "evidence.delivery-note",
-      "targetRef": "confirmation.delivery",
+      "sourceRef": "732a0249-a88b-5230-967d-413d279fc20d",
+      "targetRef": "409a5669-3b45-5909-92a6-98510a97b262",
       "label": "发货单印证发货确认",
       "sourceCardinality": {
         "min": 1,
@@ -630,8 +660,8 @@
       "type": "relationship",
       "id": "relation.invoice-request-references-contract",
       "kind": "references",
-      "sourceRef": "request.invoice",
-      "targetRef": "contract.procurement",
+      "sourceRef": "6626e201-3c8f-55a3-82a2-d531b195dd1d",
+      "targetRef": "d0406977-0edb-5997-be97-449f22f0b9e3",
       "label": "开票申请引用协议",
       "sourceCardinality": {
         "min": 1,
@@ -646,8 +676,8 @@
       "type": "relationship",
       "id": "relation.invoice-confirmation-references-request",
       "kind": "references",
-      "sourceRef": "confirmation.invoice",
-      "targetRef": "request.invoice",
+      "sourceRef": "f23fbf52-a364-51bd-86ed-98c3d109a2cf",
+      "targetRef": "6626e201-3c8f-55a3-82a2-d531b195dd1d",
       "label": "开票确认引用所属申请",
       "sourceCardinality": {
         "min": 1,
@@ -662,8 +692,8 @@
       "type": "relationship",
       "id": "relation.invoice-references-confirmation",
       "kind": "references",
-      "sourceRef": "evidence.invoice",
-      "targetRef": "confirmation.invoice",
+      "sourceRef": "66c85735-04de-54a5-bf1d-3dd749b12df0",
+      "targetRef": "f23fbf52-a364-51bd-86ed-98c3d109a2cf",
       "label": "发票印证开票确认",
       "sourceCardinality": {
         "min": 1,
@@ -678,32 +708,32 @@
       "type": "relationship",
       "id": "relation.buyer-agent-plays-buyer",
       "kind": "plays_role",
-      "sourceRef": "party.buyer-agent",
-      "targetRef": "role.buyer",
+      "sourceRef": "b44c3a6e-df0f-57b2-a455-2f0ca87c55df",
+      "targetRef": "22f9f718-94c4-5e3c-b89c-9d7305f47979",
       "label": "买方采购员经办买方角色"
     },
     {
       "type": "relationship",
       "id": "relation.seller-sales-plays-seller",
       "kind": "plays_role",
-      "sourceRef": "party.seller-sales",
-      "targetRef": "role.seller",
+      "sourceRef": "0e51f437-6848-5628-b727-0501eec0f1df",
+      "targetRef": "4587d763-1bfc-544e-b03d-30bdc4f1f5d9",
       "label": "卖方销售经办卖方角色"
     },
     {
       "type": "relationship",
       "id": "relation.party.buyer-agent-role.inquirer",
       "kind": "plays_role",
-      "sourceRef": "party.buyer-agent",
-      "targetRef": "role.inquirer",
+      "sourceRef": "b44c3a6e-df0f-57b2-a455-2f0ca87c55df",
+      "targetRef": "4e7abde9-bc20-55a4-8fd3-344a4fa0910d",
       "label": "买方采购员扮演询价方"
     },
     {
       "type": "relationship",
       "id": "relation.party.seller-sales-role.quoter",
       "kind": "plays_role",
-      "sourceRef": "party.seller-sales",
-      "targetRef": "role.quoter",
+      "sourceRef": "0e51f437-6848-5628-b727-0501eec0f1df",
+      "targetRef": "20204a95-89d4-5cfd-8816-a5c046366b52",
       "label": "卖方销售扮演报价方"
     }
   ],
@@ -715,13 +745,13 @@
       "kind": "completion",
       "label": "支付履约完成判断",
       "description": "同一支付申请存在有效期内的支付确认时，支付履约完成。",
-      "contextRef": "context.procurement",
+      "contextRef": "2b1ad7b6-bbf1-5847-b057-27c542a3c74e",
       "bindings": {
         "request": {
-          "ref": "request.payment"
+          "ref": "81cf9748-d013-54a3-9e20-70ffcaf4d633"
         },
         "confirmations": {
-          "ref": "confirmation.payment",
+          "ref": "58e8a690-2cd1-5a7f-9542-3aee6d1d846d",
           "cardinality": "many"
         }
       },
@@ -734,13 +764,13 @@
       "kind": "completion",
       "label": "发货履约完成判断",
       "description": "同一发货申请存在有效期内的发货确认时，发货履约完成。",
-      "contextRef": "context.procurement",
+      "contextRef": "2b1ad7b6-bbf1-5847-b057-27c542a3c74e",
       "bindings": {
         "request": {
-          "ref": "request.delivery"
+          "ref": "99d371a0-d1d1-59ce-ad23-e3da844541ec"
         },
         "confirmations": {
-          "ref": "confirmation.delivery",
+          "ref": "409a5669-3b45-5909-92a6-98510a97b262",
           "cardinality": "many"
         }
       },
@@ -753,13 +783,13 @@
       "kind": "completion",
       "label": "开票履约完成判断",
       "description": "同一开票申请存在有效期内的开票确认时，开票履约完成。",
-      "contextRef": "context.procurement",
+      "contextRef": "2b1ad7b6-bbf1-5847-b057-27c542a3c74e",
       "bindings": {
         "request": {
-          "ref": "request.invoice"
+          "ref": "6626e201-3c8f-55a3-82a2-d531b195dd1d"
         },
         "confirmations": {
-          "ref": "confirmation.invoice",
+          "ref": "f23fbf52-a364-51bd-86ed-98c3d109a2cf",
           "cardinality": "many"
         }
       },

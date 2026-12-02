@@ -1,9 +1,10 @@
 {
   "type": "entity",
-  "id": "role.wechat-provider",
+  "id": "60634e6a-d225-5aea-a71b-b25b6a6e7f63",
   "category": "role",
   "kind": "party",
   "name": "Tencent",
   "label": "腾讯",
-  "contextRef": "context.wechat-payment"
+  "contextRef": "c5bedf93-d5a9-597b-83b4-dd0597ac2c92",
+  "key": "role.wechat-provider"
 }

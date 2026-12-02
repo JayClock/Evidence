@@ -12,8 +12,8 @@ const edge = {
   flowKind: 'escalation',
   terminalRemedyKind: 'lawsuit',
   id: 'relation.handoff',
-  sourceRef: 'evidence.handoff',
-  targetRef: 'request.refund',
+  sourceRef: '1bc5264d-d2f2-5ef5-ac18-304e9ee476fc',
+  targetRef: 'f9f41bf8-f86a-5593-aeac-d8c16650fff5',
   label: '移交法务',
 } as const;
 
@@ -25,6 +25,7 @@ const modelWithHandoff = () => {
       category: 'evidence',
       kind: 'other_evidence',
       id: edge.sourceRef,
+      key: 'evidence.handoff',
       name: 'Litigation Referral',
       label: '诉讼移交记录',
     },
@@ -33,6 +34,7 @@ const modelWithHandoff = () => {
       category: 'evidence',
       kind: 'fulfillment_request',
       id: edge.targetRef,
+      key: 'request.refund',
       name: 'Refund Request',
       label: '退款请求',
     },
@@ -47,7 +49,7 @@ const terminalIntent = {
   outcome: {
     kind: 'terminal_escalation',
     remedyKind: 'lawsuit',
-    handoff: { id: edge.sourceRef, name: 'Legal Referral', label: '移交法务' },
+    handoff: { key: 'evidence.handoff', name: 'Legal Referral', label: '移交法务' },
   },
 };
 

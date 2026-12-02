@@ -13,9 +13,9 @@ import {
 
 describe('id grammar', () => {
   it.each([
-    'request.payment',
-    'context.product-procurement',
-    'role.buyer',
+    '05d382d1-d743-5da3-8985-3f8277790a2c',
+    'b42f9151-623d-5450-b4a0-8d9713d923bf',
+    '9e7cfa2e-e7ed-5fc0-8b6a-750c12ec6634',
     'contract',
     'a1',
     'a.b.c-1',
@@ -39,7 +39,7 @@ describe('id grammar', () => {
   it('rejects non-string ids', () => {
     expect(isDomainId(undefined)).toBe(false);
     expect(isDomainId(42)).toBe(false);
-    expect(isDomainId({ id: 'request.payment' })).toBe(false);
+    expect(isDomainId({ id: '05d382d1-d743-5da3-8985-3f8277790a2c' })).toBe(false);
   });
 
   it.each(['confirmed_at', 'total_minor_units', 'name', 'a1_b2'])(

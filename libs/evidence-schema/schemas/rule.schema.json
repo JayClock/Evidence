@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://jayclock.dev/fm/v8/rule.schema.json",
+  "$id": "https://jayclock.dev/fm/v9/rule.schema.json",
   "title": "Fulfillment Modeling CEL rule",
   "type": "object",
   "required": [
@@ -33,7 +33,7 @@
       "type": "string",
       "minLength": 1
     },
-    "contextRef": { "$ref": "#/$defs/id" },
+    "contextRef": { "$ref": "#/$defs/entityId" },
     "bindings": {
       "type": "object",
       "propertyNames": { "pattern": "^[A-Za-z_][A-Za-z0-9_]*$" },
@@ -45,7 +45,7 @@
       "type": "object",
       "required": ["entityRef", "attribute"],
       "properties": {
-        "entityRef": { "$ref": "#/$defs/id" },
+        "entityRef": { "$ref": "#/$defs/entityId" },
         "attribute": {
           "type": "string",
           "pattern": "^[a-z][a-z0-9]*(?:_[a-z0-9]+)*$"
@@ -66,6 +66,12 @@
   ],
   "additionalProperties": false,
   "$defs": {
+    "entityId": {
+      "type": "string",
+      "minLength": 36,
+      "maxLength": 36,
+      "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$"
+    },
     "id": {
       "type": "string",
       "pattern": "^[a-z][a-z0-9]*(?:[.-][a-z0-9]+)*$"
@@ -96,7 +102,7 @@
         {
           "required": ["ref"],
           "properties": {
-            "ref": { "$ref": "#/$defs/id" },
+            "ref": { "$ref": "#/$defs/entityId" },
             "cardinality": {
               "description": "Whether the CEL binding is one modeled instance or a collection of instances.",
               "enum": ["one", "many"]

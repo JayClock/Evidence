@@ -3,8 +3,8 @@
   "id": "relation.wechat-charge-request-precedes-confirmation",
   "label": "凭证引用形成依据",
   "kind": "references",
-  "sourceRef": "confirmation.wechat-charge",
-  "targetRef": "request.wechat-charge",
+  "sourceRef": "a54db83c-8750-5627-bcbb-7910bf5a54cf",
+  "targetRef": "b006d716-d874-57b6-9ca1-2bb44b4bd78c",
   "sourceCardinality": {
     "min": 1,
     "max": 1

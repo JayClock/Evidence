@@ -20,6 +20,7 @@ export function refineDomainModel(
     rules: new Map(),
   };
   const ids = new Set<string>();
+  const keys = new Set<string>();
 
   for (const [position, entity] of document.entities.entries()) {
     if (ids.has(entity.id)) {
@@ -34,6 +35,16 @@ export function refineDomainModel(
       ids.add(entity.id);
       index.entities.set(entity.id, { value: entity, position });
     }
+    if (keys.has(entity.key)) {
+      addIssue(
+        ctx,
+        'key.duplicate',
+        ['entities', position, 'key'],
+        `duplicate entity key '${entity.key}'.`,
+        entity.id,
+      );
+    }
+    keys.add(entity.key);
     if (
       entity.aliases &&
       new Set(entity.aliases).size !== entity.aliases.length

@@ -16,17 +16,17 @@ const derivationRule: RuleAST = {
   kind: 'derivation',
   label: '付款金额计算',
   description: '按单价与数量计算应付金额。',
-  contextRef: 'context.procurement',
+  contextRef: 'e0d0675e-06b3-5915-af89-0107287723fe',
   bindings: {
-    request: { ref: 'request.payment' },
-    lines: { ref: 'thing.product', cardinality: 'many' },
+    request: { ref: '186b3e07-8be8-5cea-ad93-f899c416d066' },
+    lines: { ref: 'e4a0b7ea-fa3d-5340-a4f8-70167c8f9337', cardinality: 'many' },
     taxRate: { type: 'decimal' },
     now: { type: 'timestamp' },
   },
   expression: 'lines.map(l, l.price * l.quantity).sum()',
   resultType: 'money',
   target: {
-    entityRef: 'request.payment',
+    entityRef: '186b3e07-8be8-5cea-ad93-f899c416d066',
     attribute: 'requested_minor_units',
   },
 };
@@ -60,8 +60,8 @@ describe('rule kinds', () => {
 
 describe('rule bindings', () => {
   it('accepts a modeled reference', () => {
-    expect(isRuleBinding({ ref: 'request.payment' })).toBe(true);
-    expect(isRuleBinding({ ref: 'request.payment', cardinality: 'many' })).toBe(
+    expect(isRuleBinding({ ref: '186b3e07-8be8-5cea-ad93-f899c416d066' })).toBe(true);
+    expect(isRuleBinding({ ref: '186b3e07-8be8-5cea-ad93-f899c416d066', cardinality: 'many' })).toBe(
       true,
     );
   });
@@ -72,11 +72,11 @@ describe('rule bindings', () => {
   });
 
   it('rejects a binding that mixes both shapes', () => {
-    expect(isRuleBinding({ ref: 'request.payment', type: 'timestamp' })).toBe(
+    expect(isRuleBinding({ ref: '186b3e07-8be8-5cea-ad93-f899c416d066', type: 'timestamp' })).toBe(
       false,
     );
     expect(isRuleBinding({})).toBe(false);
-    expect(isRuleBinding({ ref: 'request.payment', cardinality: 'some' })).toBe(
+    expect(isRuleBinding({ ref: '186b3e07-8be8-5cea-ad93-f899c416d066', cardinality: 'some' })).toBe(
       false,
     );
     expect(isRuleBinding({ type: 'not-a-value-type' })).toBe(false);
@@ -103,15 +103,15 @@ describe('derivation targets', () => {
     expect(
       ruleTargetsAttribute(
         derivationRule,
-        'request.payment',
+        '186b3e07-8be8-5cea-ad93-f899c416d066',
         'requested_minor_units',
       ),
     ).toBe(true);
     expect(
-      ruleTargetsAttribute(derivationRule, 'request.payment', 'paid_minor_units'),
+      ruleTargetsAttribute(derivationRule, '186b3e07-8be8-5cea-ad93-f899c416d066', 'paid_minor_units'),
     ).toBe(false);
     expect(
-      ruleTargetsAttribute(derivationRule, 'confirmation.payment', 'requested_minor_units'),
+      ruleTargetsAttribute(derivationRule, '462c8452-5d3d-53b2-a9a6-e4450c3c83f1', 'requested_minor_units'),
     ).toBe(false);
   });
 });

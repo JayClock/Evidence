@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { EntityIdSchema } from './entity.js';
 import { DomainIdSchema } from './id.js';
 import {
   isVocabularyId,
@@ -79,8 +80,8 @@ export const RelationshipASTSchema = z
     // Absence means primary at read time, never materialize a default on disk.
     flowKind: RelationshipFlowKindSchema.optional(),
     terminalRemedyKind: TerminalRemedyKindSchema.optional(),
-    sourceRef: DomainIdSchema,
-    targetRef: DomainIdSchema,
+    sourceRef: EntityIdSchema,
+    targetRef: EntityIdSchema,
     label: z.string().min(1),
     sourceCardinality: CardinalityASTSchema.optional(),
     targetCardinality: CardinalityASTSchema.optional(),

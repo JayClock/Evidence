@@ -12,34 +12,36 @@ import {
   validate,
 } from '../../tests/support/strictValidation.js';
 
-const procurement = 'context.product-procurement';
-const catalogue = 'context.product-catalog';
-const sourcing = 'context.product-sourcing';
-const payment = 'context.wechat-payment';
+const procurement = 'b42f9151-623d-5450-b4a0-8d9713d923bf';
+const catalogue = 'f1ce3090-1166-55d6-ab37-36bcecda11bd';
+const sourcing = '35c9520e-e827-5d80-9f42-d2a4e1ad217f';
+const payment = 'c5bedf93-d5a9-597b-83b4-dd0597ac2c92';
 const model = () => {
   const document = baseDocument();
-  for (const [kind, name, label] of [
-    ['context', 'Payment Service', '支付服务'],
-    ['domain', 'Price Assessment', '价格评估'],
-    ['third_party', 'Auditor', '审计员'],
+  for (const [kind, id, name, label] of [
+    ['context', '52190296-b9b6-5036-a1cb-35c869bc98ef', 'Payment Service', '支付服务'],
+    ['domain', '46b48f6f-299f-52d9-ad14-0bf3e7ad8920', 'Price Assessment', '价格评估'],
+    ['third_party', 'c6e7bb36-c4fd-5986-ae85-8355c4dee6da', 'Auditor', '审计员'],
   ] as const) {
     document.entities.push({
       type: 'entity',
       category: 'role',
       kind,
       contextRef: procurement,
-      id: `role.${kind.replace('_', '-')}`,
+      id,
+      key: `role.${kind.replace('_', '-')}`,
       name,
       label,
     });
   }
-  for (const [id, name, label] of [
-    ['thing.batch', 'Batch', '批次'],
-    ['thing.package', 'Package', '包装'],
+  for (const [id, key, name, label] of [
+    ['42184d8a-978e-55a1-aedc-989bc36fcb5e', 'thing.batch', 'Batch', '批次'],
+    ['f0c1ec3c-e715-5604-a905-8cf86e86d629', 'thing.package', 'Package', '包装'],
   ]) {
     document.entities.push({
       type: 'entity',
       id,
+      key,
       category: 'participant',
       kind: 'thing',
       contextRef: catalogue,
@@ -63,7 +65,7 @@ const edge = (
 });
 
 describe('plays_role endpoints', () => {
-  it.each(['role.domain', 'role.third-party'])(
+  it.each(['46b48f6f-299f-52d9-ad14-0bf3e7ad8920', 'c6e7bb36-c4fd-5986-ae85-8355c4dee6da'])(
     'forbids every entity category from playing %s',
     (targetRef) => {
       const document = model();
@@ -83,36 +85,36 @@ describe('plays_role endpoints', () => {
   );
 
   it.each([
-    ['party.buyer-agent', 'role.seller', undefined],
+    ['c24c6de2-36a0-59cd-9dc1-a4871d5c3eec', '22667a55-c54f-56d5-a518-5e0c4b24d730', undefined],
     [
-      'party.buyer-agent',
-      'role.third-party',
+      'c24c6de2-36a0-59cd-9dc1-a4871d5c3eec',
+      'c6e7bb36-c4fd-5986-ae85-8355c4dee6da',
       'relationship.playsRole.endpoints',
     ],
-    ['role.seller', 'role.buyer', 'relationship.playsRole.endpoints'],
-    [payment, 'role.context', undefined],
-    [procurement, 'role.context', 'relationship.playsRole.endpoints'],
-    [catalogue, 'role.context', 'relationship.playsRole.endpoints'],
-    [sourcing, 'role.context', 'relationship.playsRole.endpoints'],
-    ['contract.wechat-payment', 'role.payment-proof', undefined],
-    ['role.context', 'role.payment-proof', undefined],
-    ['role.domain', 'role.payment-proof', 'relationship.playsRole.endpoints'],
+    ['22667a55-c54f-56d5-a518-5e0c4b24d730', '9e7cfa2e-e7ed-5fc0-8b6a-750c12ec6634', 'relationship.playsRole.endpoints'],
+    [payment, '52190296-b9b6-5036-a1cb-35c869bc98ef', undefined],
+    [procurement, '52190296-b9b6-5036-a1cb-35c869bc98ef', 'relationship.playsRole.endpoints'],
+    [catalogue, '52190296-b9b6-5036-a1cb-35c869bc98ef', 'relationship.playsRole.endpoints'],
+    [sourcing, '52190296-b9b6-5036-a1cb-35c869bc98ef', 'relationship.playsRole.endpoints'],
+    ['42d11755-4444-59b1-b58b-9d3dc0e957f1', '0085166c-6073-5b8f-9d86-fbe31383b602', undefined],
+    ['52190296-b9b6-5036-a1cb-35c869bc98ef', '0085166c-6073-5b8f-9d86-fbe31383b602', undefined],
+    ['46b48f6f-299f-52d9-ad14-0bf3e7ad8920', '0085166c-6073-5b8f-9d86-fbe31383b602', 'relationship.playsRole.endpoints'],
     [
-      'confirmation.payment',
-      'role.payment-proof',
+      '3625d3a3-dedc-5dee-86b0-05af5d63dac2',
+      '0085166c-6073-5b8f-9d86-fbe31383b602',
       'relationship.playsRole.endpoints',
     ],
     [
-      'request.wechat-payment',
-      'role.payment-proof',
+      'f01916ea-c3a2-51fb-8918-d65f17272676',
+      '0085166c-6073-5b8f-9d86-fbe31383b602',
       'relationship.playsRole.momentOnly',
     ],
     [
-      'proposal.product-quotation',
-      'role.payment-proof',
+      'd1a05da0-3a76-5036-bd46-4532ecee98e7',
+      '0085166c-6073-5b8f-9d86-fbe31383b602',
       'relationship.playsRole.momentOnly',
     ],
-    ['thing.product', 'role.domain', 'relationship.playsRole.endpoints'],
+    ['eb9e26ab-ae49-573c-881a-61725c6e7b07', '46b48f6f-299f-52d9-ad14-0bf3e7ad8920', 'relationship.playsRole.endpoints'],
   ] as const)('checks %s playing %s', (source, target, code) => {
     const document = model();
     document.relationships.push(edge('plays_role', source, target));
@@ -126,13 +128,14 @@ describe('plays_role endpoints', () => {
       type: 'entity',
       category: 'role',
       kind: 'context',
-      id: 'role.external',
+      id: '9ce2f0cb-5932-53e8-a16c-2e86f467edc5',
+      key: 'role.external',
       name: 'External',
       label: '外部业务',
       contextRef: payment,
     });
     document.relationships.push(
-      edge('plays_role', 'role.external', 'role.payment-proof'),
+      edge('plays_role', '9ce2f0cb-5932-53e8-a16c-2e86f467edc5', '0085166c-6073-5b8f-9d86-fbe31383b602'),
     );
     expectIssue(document, 'relationship.playsRole.endpoints');
   });
@@ -140,7 +143,7 @@ describe('plays_role endpoints', () => {
   it('identifies the repeated edge even when its id and label differ', () => {
     const document = model();
     document.relationships.push(
-      edge('plays_role', 'party.buyer-agent', 'role.buyer'),
+      edge('plays_role', 'c24c6de2-36a0-59cd-9dc1-a4871d5c3eec', '9e7cfa2e-e7ed-5fc0-8b6a-750c12ec6634'),
     );
     expect(validate(document).issues).toEqual([
       expect.objectContaining({
@@ -162,7 +165,7 @@ describe('relationship metadata', () => {
   ] as const)('permits %s=%j only on references', (field, value, code) => {
     const document = model();
     const play = {
-      ...edge('plays_role', 'party.buyer-agent', 'role.seller'),
+      ...edge('plays_role', 'c24c6de2-36a0-59cd-9dc1-a4871d5c3eec', '22667a55-c54f-56d5-a518-5e0c4b24d730'),
       [field]: value,
     };
     document.relationships.push(play);
@@ -175,7 +178,7 @@ describe('relationship metadata', () => {
     ]);
     expect(validateJson(play)).toBe(false);
     const ref = {
-      ...edge('references', 'request.payment', 'thing.product'),
+      ...edge('references', '05d382d1-d743-5da3-8985-3f8277790a2c', 'eb9e26ab-ae49-573c-881a-61725c6e7b07'),
       [field]: value,
     };
     expect(RelationshipASTSchema.safeParse(ref).success).toBe(true);
@@ -183,7 +186,7 @@ describe('relationship metadata', () => {
   });
   it('accepts an explicit primary plays_role flow', () => {
     const play = {
-      ...edge('plays_role', 'party.buyer-agent', 'role.seller'),
+      ...edge('plays_role', 'c24c6de2-36a0-59cd-9dc1-a4871d5c3eec', '22667a55-c54f-56d5-a518-5e0c4b24d730'),
       flowKind: 'primary',
     };
     expect(validateJson(play)).toBe(true);
@@ -192,7 +195,7 @@ describe('relationship metadata', () => {
   it('rejects an inverted cardinality on a reference', () => {
     const document = model();
     document.relationships.push({
-      ...edge('references', 'request.payment', 'thing.product'),
+      ...edge('references', '05d382d1-d743-5da3-8985-3f8277790a2c', 'eb9e26ab-ae49-573c-881a-61725c6e7b07'),
       sourceCardinality: { min: 2, max: 1 },
     });
     expectIssue(document, 'relationship.cardinality');
@@ -200,11 +203,11 @@ describe('relationship metadata', () => {
 });
 
 describe('references endpoints', () => {
-  it.each(['role.domain', 'role.third-party', 'role.context'])(
+  it.each(['46b48f6f-299f-52d9-ad14-0bf3e7ad8920', 'c6e7bb36-c4fd-5986-ae85-8355c4dee6da', '52190296-b9b6-5036-a1cb-35c869bc98ef'])(
     'permits only local, unquantified Evidence references to %s',
     (role) => {
       const document = model();
-      const reference = edge('references', 'request.payment', role);
+      const reference = edge('references', '05d382d1-d743-5da3-8985-3f8277790a2c', role);
       document.relationships.push(reference);
       expect(validate(document).issues).toEqual([]);
       for (const field of ['sourceCardinality', 'targetCardinality'] as const) {
@@ -212,13 +215,14 @@ describe('references endpoints', () => {
         expectIssue(document, 'relationship.cardinality');
         delete reference[field];
       }
-      reference.sourceRef = 'contract.wechat-payment';
+      reference.sourceRef = '42d11755-4444-59b1-b58b-9d3dc0e957f1';
       expectIssue(document, 'relationship.references.crossContext');
       document.entities.push({
         type: 'entity',
         category: 'evidence',
         kind: 'other_evidence',
-        id: 'draft',
+        id: '0151f678-7d58-54de-aa51-4765f84d66f8',
+        key: 'draft',
         name: 'Draft',
         label: '草稿',
       });
@@ -227,13 +231,13 @@ describe('references endpoints', () => {
     },
   );
 
-  it.each(['rfp.product-inquiry', 'proposal.product-quotation'])(
+  it.each(['95232770-9aee-515f-aaef-2b64df229d8a', 'd1a05da0-3a76-5036-bd46-4532ecee98e7'])(
     'traces a contract back to %s only through its own signing channel',
     (target) => {
       const document = model();
       const reference = edge(
         'references',
-        'contract.product-procurement',
+        '25cc1ca8-aa76-5b05-9b4f-cc85b10747f4',
         target,
       );
       document.relationships.push(reference);
@@ -252,26 +256,26 @@ describe('references endpoints', () => {
   );
 
   it.each([
-    ['request.ghost', 'thing.product', 'relationship.endpoint.unresolved'],
-    ['request.payment', 'request.payment', 'relationship.self'],
+    ['request.ghost', 'eb9e26ab-ae49-573c-881a-61725c6e7b07', 'relationship.endpoint.unresolved'],
+    ['05d382d1-d743-5da3-8985-3f8277790a2c', '05d382d1-d743-5da3-8985-3f8277790a2c', 'relationship.self'],
     [
-      'contract.product-procurement',
-      'contract.wechat-payment',
+      '25cc1ca8-aa76-5b05-9b4f-cc85b10747f4',
+      '42d11755-4444-59b1-b58b-9d3dc0e957f1',
       'relationship.contractPair',
     ],
-    ['role.buyer', 'request.payment', 'relationship.references.endpoints'],
-    [procurement, 'role.payment-proof', 'relationship.references.endpoints'],
-    ['party.buyer-agent', 'thing.product', 'relationship.references.endpoints'],
-    ['thing.product', 'request.payment', 'relationship.references.endpoints'],
-    ['request.payment', 'role.buyer', 'relationship.references.endpoints'],
+    ['9e7cfa2e-e7ed-5fc0-8b6a-750c12ec6634', '05d382d1-d743-5da3-8985-3f8277790a2c', 'relationship.references.endpoints'],
+    [procurement, '0085166c-6073-5b8f-9d86-fbe31383b602', 'relationship.references.endpoints'],
+    ['c24c6de2-36a0-59cd-9dc1-a4871d5c3eec', 'eb9e26ab-ae49-573c-881a-61725c6e7b07', 'relationship.references.endpoints'],
+    ['eb9e26ab-ae49-573c-881a-61725c6e7b07', '05d382d1-d743-5da3-8985-3f8277790a2c', 'relationship.references.endpoints'],
+    ['05d382d1-d743-5da3-8985-3f8277790a2c', '9e7cfa2e-e7ed-5fc0-8b6a-750c12ec6634', 'relationship.references.endpoints'],
     [
-      'request.payment',
-      'request.wechat-payment',
+      '05d382d1-d743-5da3-8985-3f8277790a2c',
+      'f01916ea-c3a2-51fb-8918-d65f17272676',
       'relationship.references.crossContext',
     ],
-    ['request.payment', 'thing.product', undefined],
-    ['confirmation.payment', 'role.payment-proof', undefined],
-    ['thing.product', 'thing.batch', undefined],
+    ['05d382d1-d743-5da3-8985-3f8277790a2c', 'eb9e26ab-ae49-573c-881a-61725c6e7b07', undefined],
+    ['3625d3a3-dedc-5dee-86b0-05af5d63dac2', '0085166c-6073-5b8f-9d86-fbe31383b602', undefined],
+    ['eb9e26ab-ae49-573c-881a-61725c6e7b07', '42184d8a-978e-55a1-aedc-989bc36fcb5e', undefined],
   ] as const)('checks %s referencing %s', (source, target, code) => {
     const document = model();
     document.relationships.push(edge('references', source, target));
@@ -285,26 +289,27 @@ describe('references endpoints', () => {
       type: 'entity',
       category: 'context',
       kind: 'domain',
-      id: 'context.catalogue',
+      id: '2da449be-a588-5bae-a003-e992e75c00de',
+      key: 'context.catalogue',
       name: 'Catalogue',
       label: '目录',
     });
-    requireParticipant(document, 'thing.batch').contextRef =
-      'context.catalogue';
+    requireParticipant(document, '42184d8a-978e-55a1-aedc-989bc36fcb5e').contextRef =
+      '2da449be-a588-5bae-a003-e992e75c00de';
     document.relationships.push(
-      edge('references', 'thing.product', 'thing.batch'),
+      edge('references', 'eb9e26ab-ae49-573c-881a-61725c6e7b07', '42184d8a-978e-55a1-aedc-989bc36fcb5e'),
     );
     expectIssue(document, 'relationship.references.endpoints');
   });
 
   it('accepts a same-domain Party parent and evidence referencing that Party', () => {
     const document = model();
-    requireParticipant(document, 'party.buyer-agent').contextRef = catalogue;
-    requireContext(document, catalogue).rootRefs = ['party.buyer-agent'];
+    requireParticipant(document, 'c24c6de2-36a0-59cd-9dc1-a4871d5c3eec').contextRef = catalogue;
+    requireContext(document, catalogue).rootRefs = ['c24c6de2-36a0-59cd-9dc1-a4871d5c3eec'];
     document.relationships.push(
-      edge('references', 'thing.product', 'party.buyer-agent'),
+      edge('references', 'eb9e26ab-ae49-573c-881a-61725c6e7b07', 'c24c6de2-36a0-59cd-9dc1-a4871d5c3eec'),
       {
-        ...edge('references', 'request.payment', 'party.buyer-agent'),
+        ...edge('references', '05d382d1-d743-5da3-8985-3f8277790a2c', 'c24c6de2-36a0-59cd-9dc1-a4871d5c3eec'),
         id: 'relation.test.party',
       },
     );
@@ -314,29 +319,29 @@ describe('references endpoints', () => {
   it('reports ambiguous parents and cycles among non-root participants', () => {
     const document = model();
     document.relationships.push(
-      edge('references', 'thing.batch', 'thing.product'),
+      edge('references', '42184d8a-978e-55a1-aedc-989bc36fcb5e', 'eb9e26ab-ae49-573c-881a-61725c6e7b07'),
       {
-        ...edge('references', 'thing.batch', 'thing.package'),
+        ...edge('references', '42184d8a-978e-55a1-aedc-989bc36fcb5e', 'f0c1ec3c-e715-5604-a905-8cf86e86d629'),
         id: 'relation.test.package',
       },
       {
-        ...edge('references', 'thing.package', 'thing.batch'),
+        ...edge('references', 'f0c1ec3c-e715-5604-a905-8cf86e86d629', '42184d8a-978e-55a1-aedc-989bc36fcb5e'),
         id: 'relation.test.batch',
       },
     );
     expectIssue(document, 'entity.domainHierarchy.ambiguousParent');
     expectIssue(document, 'entity.domainHierarchy.cycle');
     requireContext(document, catalogue).rootRefs = [
-      'thing.product',
-      'thing.batch',
+      'eb9e26ab-ae49-573c-881a-61725c6e7b07',
+      '42184d8a-978e-55a1-aedc-989bc36fcb5e',
     ];
     expect(validate(document).issues).toEqual([]);
   });
 
   it('checks the responsible parties once both sides of a fulfillment pair are known', () => {
     const document = baseDocument();
-    const confirmation = requireEvidence(document, 'confirmation.payment');
-    const request = requireEvidence(document, 'request.payment');
+    const confirmation = requireEvidence(document, '3625d3a3-dedc-5dee-86b0-05af5d63dac2');
+    const request = requireEvidence(document, '05d382d1-d743-5da3-8985-3f8277790a2c');
     expect(validate(document).issues).toEqual([]);
     confirmation.responsibleRoleRef = request.responsibleRoleRef;
     expectIssue(document, 'relationship.fulfillment.sameResponsibleRole');

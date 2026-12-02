@@ -2,7 +2,7 @@
   "type": "relationship",
   "id": "relation.payment-confirmation-uses-proof",
   "kind": "references",
-  "sourceRef": "confirmation.payment",
-  "targetRef": "role.payment-proof",
+  "sourceRef": "3625d3a3-dedc-5dee-86b0-05af5d63dac2",
+  "targetRef": "0085166c-6073-5b8f-9d86-fbe31383b602",
   "label": "支付确认引用支付凭证角色"
 }

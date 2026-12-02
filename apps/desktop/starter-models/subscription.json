@@ -1,37 +1,43 @@
 {
   "manifest": {
     "type": "fm_model",
-    "schemaVersion": "8.0",
+    "schemaVersion": "9.0",
     "id": "subscription",
     "name": "专栏订阅与断更补偿",
     "version": "0.1.0",
     "ruleLanguage": "CEL",
     "entryContextRefs": [
-      "context.subscription",
-      "context.payment-support",
-      "context.course-catalog"
+      "39af66e4-d6b3-5a5c-a5e5-202023afeefc",
+      "20b72035-b51c-57f8-9054-c56e5591113a",
+      "53eebff6-6af0-54db-82a6-0fb37e6d408a"
     ],
     "description": "内容订阅履约起点：订阅协议下的付款与内容访问两组履约项，断更补偿作为违约触发的履约项，付款由独立的支付协议上下文支撑。"
   },
   "entities": [
     {
       "type": "entity",
-      "id": "context.subscription",
+      "id": "39af66e4-d6b3-5a5c-a5e5-202023afeefc",
       "category": "context",
       "kind": "contract",
       "name": "Column Subscription",
       "label": "专栏订阅",
-      "rootRefs": ["contract.subscription"]
+      "rootRefs": [
+        "8a95471f-16d4-557f-a3fb-d7fb8cb16473"
+      ],
+      "key": "context.subscription"
     },
     {
       "type": "entity",
-      "id": "contract.subscription",
+      "id": "8a95471f-16d4-557f-a3fb-d7fb8cb16473",
       "category": "evidence",
       "kind": "contract",
       "name": "Column Subscription Agreement",
       "label": "专栏订阅合同",
-      "contextRef": "context.subscription",
-      "roleRefs": ["role.reader", "role.publisher"],
+      "contextRef": "39af66e4-d6b3-5a5c-a5e5-202023afeefc",
+      "roleRefs": [
+        "70fb8921-fa71-5046-851e-7fb1dbc3416c",
+        "3bfacedc-e74c-50bb-8180-af4007838623"
+      ],
       "attributes": [
         {
           "name": "signed_at",
@@ -58,52 +64,57 @@
           "required": true,
           "keyData": true
         }
-      ]
+      ],
+      "key": "contract.subscription"
     },
     {
       "type": "entity",
-      "id": "role.reader",
+      "id": "70fb8921-fa71-5046-851e-7fb1dbc3416c",
       "category": "role",
       "kind": "party",
       "name": "Subscriber",
       "label": "订阅用户",
-      "contextRef": "context.subscription"
+      "contextRef": "39af66e4-d6b3-5a5c-a5e5-202023afeefc",
+      "key": "role.reader"
     },
     {
       "type": "entity",
-      "id": "role.publisher",
+      "id": "3bfacedc-e74c-50bb-8180-af4007838623",
       "category": "role",
       "kind": "party",
       "name": "Publisher",
       "label": "专栏出版方",
-      "contextRef": "context.subscription"
+      "contextRef": "39af66e4-d6b3-5a5c-a5e5-202023afeefc",
+      "key": "role.publisher"
     },
     {
       "type": "entity",
-      "id": "party.reader",
+      "id": "489b91be-e5a6-5897-b371-0d7e5928c612",
       "category": "participant",
       "kind": "party",
       "name": "Subscriber",
-      "label": "订阅用户"
+      "label": "订阅用户",
+      "key": "party.reader"
     },
     {
       "type": "entity",
-      "id": "party.publisher-editor",
+      "id": "99cb9de4-859a-54a7-a26c-97b1bffbd2f6",
       "category": "participant",
       "kind": "party",
       "name": "Column Editor",
-      "label": "专栏编辑"
+      "label": "专栏编辑",
+      "key": "party.publisher-editor"
     },
     {
       "type": "entity",
-      "id": "request.pay-subscription",
+      "id": "c315a4e0-51bf-5114-8ae4-b3bbcb20b7a6",
       "category": "evidence",
       "kind": "fulfillment_request",
       "name": "Subscription Payment Request",
       "label": "订阅付款申请",
       "fulfillmentAction": "支付订阅费用",
-      "contextRef": "context.subscription",
-      "responsibleRoleRef": "role.publisher",
+      "contextRef": "39af66e4-d6b3-5a5c-a5e5-202023afeefc",
+      "responsibleRoleRef": "3bfacedc-e74c-50bb-8180-af4007838623",
       "attributes": [
         {
           "name": "started_at",
@@ -131,17 +142,18 @@
           "required": true,
           "keyData": true
         }
-      ]
+      ],
+      "key": "request.pay-subscription"
     },
     {
       "type": "entity",
-      "id": "confirmation.pay-subscription",
+      "id": "8528800e-9e38-5459-bc7d-eb4a1e14f9c0",
       "category": "evidence",
       "kind": "fulfillment_confirmation",
       "name": "Subscription Payment Confirmation",
       "label": "订阅付款确认",
-      "contextRef": "context.subscription",
-      "responsibleRoleRef": "role.reader",
+      "contextRef": "39af66e4-d6b3-5a5c-a5e5-202023afeefc",
+      "responsibleRoleRef": "70fb8921-fa71-5046-851e-7fb1dbc3416c",
       "attributes": [
         {
           "name": "confirmed_at",
@@ -160,18 +172,19 @@
           "required": true,
           "keyData": true
         }
-      ]
+      ],
+      "key": "confirmation.pay-subscription"
     },
     {
       "type": "entity",
-      "id": "request.content-access",
+      "id": "a5effc90-356c-5bbe-a476-77286af11780",
       "category": "evidence",
       "kind": "fulfillment_request",
       "name": "Paid Content Access Request",
       "label": "付费内容访问申请",
       "fulfillmentAction": "开放付费内容访问权限",
-      "contextRef": "context.subscription",
-      "responsibleRoleRef": "role.reader",
+      "contextRef": "39af66e4-d6b3-5a5c-a5e5-202023afeefc",
+      "responsibleRoleRef": "70fb8921-fa71-5046-851e-7fb1dbc3416c",
       "attributes": [
         {
           "name": "started_at",
@@ -191,17 +204,18 @@
           "keyData": true,
           "timeRole": "deadline"
         }
-      ]
+      ],
+      "key": "request.content-access"
     },
     {
       "type": "entity",
-      "id": "confirmation.content-unlocked",
+      "id": "03b58dfc-483f-57df-8725-fb7e23f45111",
       "category": "evidence",
       "kind": "fulfillment_confirmation",
       "name": "Paid Content Access Confirmation",
       "label": "付费内容放行确认",
-      "contextRef": "context.subscription",
-      "responsibleRoleRef": "role.publisher",
+      "contextRef": "39af66e4-d6b3-5a5c-a5e5-202023afeefc",
+      "responsibleRoleRef": "3bfacedc-e74c-50bb-8180-af4007838623",
       "attributes": [
         {
           "name": "confirmed_at",
@@ -212,18 +226,19 @@
           "keyData": true,
           "timeRole": "occurrence"
         }
-      ]
+      ],
+      "key": "confirmation.content-unlocked"
     },
     {
       "type": "entity",
-      "id": "request.discontinue-refund",
+      "id": "1c680c2e-fb3b-5156-8249-25efcc6ecc44",
       "category": "evidence",
       "kind": "fulfillment_request",
       "name": "Discontinuation Refund Request",
       "label": "断更退款申请",
       "fulfillmentAction": "退还专栏订阅费用",
-      "contextRef": "context.subscription",
-      "responsibleRoleRef": "role.reader",
+      "contextRef": "39af66e4-d6b3-5a5c-a5e5-202023afeefc",
+      "responsibleRoleRef": "70fb8921-fa71-5046-851e-7fb1dbc3416c",
       "attributes": [
         {
           "name": "started_at",
@@ -251,17 +266,18 @@
           "required": true,
           "keyData": true
         }
-      ]
+      ],
+      "key": "request.discontinue-refund"
     },
     {
       "type": "entity",
-      "id": "confirmation.refund-completed",
+      "id": "6faf621a-6634-54f1-9f81-05e57bede155",
       "category": "evidence",
       "kind": "fulfillment_confirmation",
       "name": "Refund Completion Confirmation",
       "label": "退款完成确认",
-      "contextRef": "context.subscription",
-      "responsibleRoleRef": "role.publisher",
+      "contextRef": "39af66e4-d6b3-5a5c-a5e5-202023afeefc",
+      "responsibleRoleRef": "3bfacedc-e74c-50bb-8180-af4007838623",
       "attributes": [
         {
           "name": "confirmed_at",
@@ -280,26 +296,33 @@
           "required": true,
           "keyData": true
         }
-      ]
+      ],
+      "key": "confirmation.refund-completed"
     },
     {
       "type": "entity",
-      "id": "context.payment-support",
+      "id": "20b72035-b51c-57f8-9054-c56e5591113a",
       "category": "context",
       "kind": "contract",
       "name": "Mobile Payments",
       "label": "移动支付",
-      "rootRefs": ["contract.payment-support"]
+      "rootRefs": [
+        "862b19a5-eeb0-5e54-a507-91be1226093d"
+      ],
+      "key": "context.payment-support"
     },
     {
       "type": "entity",
-      "id": "contract.payment-support",
+      "id": "862b19a5-eeb0-5e54-a507-91be1226093d",
       "category": "evidence",
       "kind": "contract",
       "name": "Mobile Payment User Agreement",
       "label": "移动支付用户协议",
-      "contextRef": "context.payment-support",
-      "roleRefs": ["role.payer", "role.payment-provider"],
+      "contextRef": "20b72035-b51c-57f8-9054-c56e5591113a",
+      "roleRefs": [
+        "880c556f-172d-593f-b719-f77459c7b92b",
+        "56a86766-ee43-5139-81a6-ad318f2224c9"
+      ],
       "attributes": [
         {
           "name": "signed_at",
@@ -310,44 +333,48 @@
           "keyData": true,
           "timeRole": "occurrence"
         }
-      ]
+      ],
+      "key": "contract.payment-support"
     },
     {
       "type": "entity",
-      "id": "role.payer",
+      "id": "880c556f-172d-593f-b719-f77459c7b92b",
       "category": "role",
       "kind": "party",
       "name": "Payer",
       "label": "付款用户",
-      "contextRef": "context.payment-support"
+      "contextRef": "20b72035-b51c-57f8-9054-c56e5591113a",
+      "key": "role.payer"
     },
     {
       "type": "entity",
-      "id": "role.payment-provider",
+      "id": "56a86766-ee43-5139-81a6-ad318f2224c9",
       "category": "role",
       "kind": "party",
       "name": "Payment Provider",
       "label": "支付服务商",
-      "contextRef": "context.payment-support"
+      "contextRef": "20b72035-b51c-57f8-9054-c56e5591113a",
+      "key": "role.payment-provider"
     },
     {
       "type": "entity",
-      "id": "party.payment-provider-operator",
+      "id": "1fb45448-c3a1-55d4-8c9f-a956f0cf5146",
       "category": "participant",
       "kind": "party",
       "name": "Payment Operations Specialist",
-      "label": "支付服务商运营"
+      "label": "支付服务商运营",
+      "key": "party.payment-provider-operator"
     },
     {
       "type": "entity",
-      "id": "request.charge",
+      "id": "091d256c-aa46-54bb-9998-4350bc3b4635",
       "category": "evidence",
       "kind": "fulfillment_request",
       "name": "Charge Request",
       "label": "扣款申请",
       "fulfillmentAction": "划转订阅款项",
-      "contextRef": "context.payment-support",
-      "responsibleRoleRef": "role.payment-provider",
+      "contextRef": "20b72035-b51c-57f8-9054-c56e5591113a",
+      "responsibleRoleRef": "56a86766-ee43-5139-81a6-ad318f2224c9",
       "attributes": [
         {
           "name": "started_at",
@@ -375,17 +402,18 @@
           "required": true,
           "keyData": true
         }
-      ]
+      ],
+      "key": "request.charge"
     },
     {
       "type": "entity",
-      "id": "confirmation.charge",
+      "id": "5f844e2b-188b-5fcf-8c29-3456af423ff0",
       "category": "evidence",
       "kind": "fulfillment_confirmation",
       "name": "Charge Confirmation",
       "label": "扣款确认",
-      "contextRef": "context.payment-support",
-      "responsibleRoleRef": "role.payer",
+      "contextRef": "20b72035-b51c-57f8-9054-c56e5591113a",
+      "responsibleRoleRef": "880c556f-172d-593f-b719-f77459c7b92b",
       "attributes": [
         {
           "name": "confirmed_at",
@@ -404,25 +432,29 @@
           "required": true,
           "keyData": true
         }
-      ]
+      ],
+      "key": "confirmation.charge"
     },
     {
       "type": "entity",
-      "id": "context.course-catalog",
+      "id": "53eebff6-6af0-54db-82a6-0fb37e6d408a",
       "category": "context",
       "kind": "domain",
       "name": "Column Catalog",
       "label": "专栏目录",
-      "rootRefs": ["thing.column"]
+      "rootRefs": [
+        "b0159648-dd8d-5af8-a1a9-f3c2970381f7"
+      ],
+      "key": "context.course-catalog"
     },
     {
       "type": "entity",
-      "id": "thing.column",
+      "id": "b0159648-dd8d-5af8-a1a9-f3c2970381f7",
       "category": "participant",
       "kind": "thing",
       "name": "Column",
       "label": "专栏",
-      "contextRef": "context.course-catalog",
+      "contextRef": "53eebff6-6af0-54db-82a6-0fb37e6d408a",
       "attributes": [
         {
           "name": "column_code",
@@ -440,7 +472,8 @@
           "required": true,
           "keyData": true
         }
-      ]
+      ],
+      "key": "thing.column"
     }
   ],
   "relationships": [
@@ -448,8 +481,8 @@
       "type": "relationship",
       "id": "relation.contract-references-column",
       "kind": "references",
-      "sourceRef": "contract.subscription",
-      "targetRef": "thing.column",
+      "sourceRef": "8a95471f-16d4-557f-a3fb-d7fb8cb16473",
+      "targetRef": "b0159648-dd8d-5af8-a1a9-f3c2970381f7",
       "label": "订阅合同引用被订阅的专栏",
       "sourceCardinality": {
         "min": 1,
@@ -464,8 +497,8 @@
       "type": "relationship",
       "id": "relation.payment-request-references-contract",
       "kind": "references",
-      "sourceRef": "request.pay-subscription",
-      "targetRef": "contract.subscription",
+      "sourceRef": "c315a4e0-51bf-5114-8ae4-b3bbcb20b7a6",
+      "targetRef": "8a95471f-16d4-557f-a3fb-d7fb8cb16473",
       "label": "付款申请引用订阅合同",
       "sourceCardinality": {
         "min": 1,
@@ -480,8 +513,8 @@
       "type": "relationship",
       "id": "relation.payment-confirmation-references-request",
       "kind": "references",
-      "sourceRef": "confirmation.pay-subscription",
-      "targetRef": "request.pay-subscription",
+      "sourceRef": "8528800e-9e38-5459-bc7d-eb4a1e14f9c0",
+      "targetRef": "c315a4e0-51bf-5114-8ae4-b3bbcb20b7a6",
       "label": "付款确认引用所属申请",
       "sourceCardinality": {
         "min": 1,
@@ -496,8 +529,8 @@
       "type": "relationship",
       "id": "relation.payment-confirmation-uses-charge",
       "kind": "references",
-      "sourceRef": "confirmation.charge",
-      "targetRef": "confirmation.pay-subscription",
+      "sourceRef": "5f844e2b-188b-5fcf-8c29-3456af423ff0",
+      "targetRef": "8528800e-9e38-5459-bc7d-eb4a1e14f9c0",
       "label": "支付协议中的扣款结果支撑订阅付款确认",
       "sourceCardinality": {
         "min": 1,
@@ -512,8 +545,8 @@
       "type": "relationship",
       "id": "relation.access-request-references-contract",
       "kind": "references",
-      "sourceRef": "request.content-access",
-      "targetRef": "contract.subscription",
+      "sourceRef": "a5effc90-356c-5bbe-a476-77286af11780",
+      "targetRef": "8a95471f-16d4-557f-a3fb-d7fb8cb16473",
       "label": "内容访问申请引用订阅合同",
       "sourceCardinality": {
         "min": 1,
@@ -528,8 +561,8 @@
       "type": "relationship",
       "id": "relation.access-confirmation-references-request",
       "kind": "references",
-      "sourceRef": "confirmation.content-unlocked",
-      "targetRef": "request.content-access",
+      "sourceRef": "03b58dfc-483f-57df-8725-fb7e23f45111",
+      "targetRef": "a5effc90-356c-5bbe-a476-77286af11780",
       "label": "放行确认引用所属申请",
       "sourceCardinality": {
         "min": 1,
@@ -544,8 +577,8 @@
       "type": "relationship",
       "id": "relation.refund-request-references-contract",
       "kind": "references",
-      "sourceRef": "request.discontinue-refund",
-      "targetRef": "contract.subscription",
+      "sourceRef": "1c680c2e-fb3b-5156-8249-25efcc6ecc44",
+      "targetRef": "8a95471f-16d4-557f-a3fb-d7fb8cb16473",
       "label": "断更退款申请引用订阅合同",
       "sourceCardinality": {
         "min": 1,
@@ -560,8 +593,8 @@
       "type": "relationship",
       "id": "relation.refund-confirmation-references-request",
       "kind": "references",
-      "sourceRef": "confirmation.refund-completed",
-      "targetRef": "request.discontinue-refund",
+      "sourceRef": "6faf621a-6634-54f1-9f81-05e57bede155",
+      "targetRef": "1c680c2e-fb3b-5156-8249-25efcc6ecc44",
       "label": "退款完成确认引用所属申请",
       "sourceCardinality": {
         "min": 1,
@@ -576,8 +609,8 @@
       "type": "relationship",
       "id": "relation.charge-request-references-contract",
       "kind": "references",
-      "sourceRef": "request.charge",
-      "targetRef": "contract.payment-support",
+      "sourceRef": "091d256c-aa46-54bb-9998-4350bc3b4635",
+      "targetRef": "862b19a5-eeb0-5e54-a507-91be1226093d",
       "label": "扣款申请引用支付协议",
       "sourceCardinality": {
         "min": 1,
@@ -592,8 +625,8 @@
       "type": "relationship",
       "id": "relation.charge-confirmation-references-request",
       "kind": "references",
-      "sourceRef": "confirmation.charge",
-      "targetRef": "request.charge",
+      "sourceRef": "5f844e2b-188b-5fcf-8c29-3456af423ff0",
+      "targetRef": "091d256c-aa46-54bb-9998-4350bc3b4635",
       "label": "扣款确认引用所属申请",
       "sourceCardinality": {
         "min": 1,
@@ -608,32 +641,32 @@
       "type": "relationship",
       "id": "relation.reader-plays-reader",
       "kind": "plays_role",
-      "sourceRef": "party.reader",
-      "targetRef": "role.reader",
+      "sourceRef": "489b91be-e5a6-5897-b371-0d7e5928c612",
+      "targetRef": "70fb8921-fa71-5046-851e-7fb1dbc3416c",
       "label": "读者本人经办读者角色"
     },
     {
       "type": "relationship",
       "id": "relation.reader-plays-payer",
       "kind": "plays_role",
-      "sourceRef": "party.reader",
-      "targetRef": "role.payer",
+      "sourceRef": "489b91be-e5a6-5897-b371-0d7e5928c612",
+      "targetRef": "880c556f-172d-593f-b719-f77459c7b92b",
       "label": "读者本人经办付款用户角色"
     },
     {
       "type": "relationship",
       "id": "relation.editor-plays-publisher",
       "kind": "plays_role",
-      "sourceRef": "party.publisher-editor",
-      "targetRef": "role.publisher",
+      "sourceRef": "99cb9de4-859a-54a7-a26c-97b1bffbd2f6",
+      "targetRef": "3bfacedc-e74c-50bb-8180-af4007838623",
       "label": "专栏编辑经办内容方角色"
     },
     {
       "type": "relationship",
       "id": "relation.provider-operator-plays-provider",
       "kind": "plays_role",
-      "sourceRef": "party.payment-provider-operator",
-      "targetRef": "role.payment-provider",
+      "sourceRef": "1fb45448-c3a1-55d4-8c9f-a956f0cf5146",
+      "targetRef": "56a86766-ee43-5139-81a6-ad318f2224c9",
       "label": "支付服务商运营经办支付服务商角色"
     }
   ],
@@ -645,13 +678,13 @@
       "kind": "completion",
       "label": "订阅付款履约完成判断",
       "description": "同一付款申请存在有效期内的付款确认时，订阅付款履约完成。",
-      "contextRef": "context.subscription",
+      "contextRef": "39af66e4-d6b3-5a5c-a5e5-202023afeefc",
       "bindings": {
         "request": {
-          "ref": "request.pay-subscription"
+          "ref": "c315a4e0-51bf-5114-8ae4-b3bbcb20b7a6"
         },
         "confirmations": {
-          "ref": "confirmation.pay-subscription",
+          "ref": "8528800e-9e38-5459-bc7d-eb4a1e14f9c0",
           "cardinality": "many"
         }
       },
@@ -664,13 +697,13 @@
       "kind": "completion",
       "label": "内容访问履约完成判断",
       "description": "同一访问申请存在有效期内的放行确认时，内容访问履约完成。",
-      "contextRef": "context.subscription",
+      "contextRef": "39af66e4-d6b3-5a5c-a5e5-202023afeefc",
       "bindings": {
         "request": {
-          "ref": "request.content-access"
+          "ref": "a5effc90-356c-5bbe-a476-77286af11780"
         },
         "confirmations": {
-          "ref": "confirmation.content-unlocked",
+          "ref": "03b58dfc-483f-57df-8725-fb7e23f45111",
           "cardinality": "many"
         }
       },
@@ -683,13 +716,13 @@
       "kind": "completion",
       "label": "断更退款履约完成判断",
       "description": "同一退款申请存在有效期内的退款完成确认时，断更退款履约完成。",
-      "contextRef": "context.subscription",
+      "contextRef": "39af66e4-d6b3-5a5c-a5e5-202023afeefc",
       "bindings": {
         "request": {
-          "ref": "request.discontinue-refund"
+          "ref": "1c680c2e-fb3b-5156-8249-25efcc6ecc44"
         },
         "confirmations": {
-          "ref": "confirmation.refund-completed",
+          "ref": "6faf621a-6634-54f1-9f81-05e57bede155",
           "cardinality": "many"
         }
       },
@@ -702,13 +735,13 @@
       "kind": "completion",
       "label": "扣款履约完成判断",
       "description": "同一扣款申请存在有效期内的扣款确认时，扣款履约完成。",
-      "contextRef": "context.payment-support",
+      "contextRef": "20b72035-b51c-57f8-9054-c56e5591113a",
       "bindings": {
         "request": {
-          "ref": "request.charge"
+          "ref": "091d256c-aa46-54bb-9998-4350bc3b4635"
         },
         "confirmations": {
-          "ref": "confirmation.charge",
+          "ref": "5f844e2b-188b-5fcf-8c29-3456af423ff0",
           "cardinality": "many"
         }
       },

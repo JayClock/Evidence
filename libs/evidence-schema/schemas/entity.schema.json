@@ -1,12 +1,13 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://jayclock.dev/fm/v8/entity.schema.json",
+  "$id": "https://jayclock.dev/fm/v9/entity.schema.json",
   "title": "Business model entity",
   "type": "object",
-  "required": ["type", "id", "category", "name", "label"],
+  "required": ["type", "id", "key", "category", "name", "label"],
   "properties": {
     "type": { "const": "entity" },
-    "id": { "$ref": "#/$defs/id" },
+    "id": { "$ref": "#/$defs/entityId" },
+    "key": { "$ref": "#/$defs/id" },
     "category": {
       "enum": ["evidence", "participant", "role", "context"]
     },
@@ -29,35 +30,35 @@
       "items": { "type": "string", "minLength": 1 },
       "uniqueItems": true
     },
-    "contextRef": { "$ref": "#/$defs/id" },
-    "parentContextRef": { "$ref": "#/$defs/id" },
+    "contextRef": { "$ref": "#/$defs/entityId" },
+    "parentContextRef": { "$ref": "#/$defs/entityId" },
     "rootRefs": {
       "type": "array",
-      "items": { "$ref": "#/$defs/id" },
+      "items": { "$ref": "#/$defs/entityId" },
       "uniqueItems": true
     },
     "responsibleRoleRef": {
-      "$ref": "#/$defs/id",
+      "$ref": "#/$defs/entityId",
       "description": "Party Role in the same Context as this evidence."
     },
     "fulfillmentAction": { "type": "string", "pattern": "\\S" },
     "asyncAcceptance": { "const": true },
     "callbackRoleRefs": {
       "type": "array",
-      "items": { "$ref": "#/$defs/id" },
+      "items": { "$ref": "#/$defs/entityId" },
       "minItems": 1,
       "uniqueItems": true
     },
     "lifecycle": { "enum": ["readonly", "creatable"] },
     "anchorRef": {
-      "$ref": "#/$defs/id",
+      "$ref": "#/$defs/entityId",
       "description": "Domain participant hosting an RFP or a standalone Proposal that does not answer an RFP."
     },
     "roleRefs": {
       "description": "Contextual Party Roles named by the Contract.",
       "type": "array",
       "maxItems": 2,
-      "items": { "$ref": "#/$defs/id" },
+      "items": { "$ref": "#/$defs/entityId" },
       "uniqueItems": true
     },
     "attributes": {
@@ -321,6 +322,12 @@
   ],
   "additionalProperties": false,
   "$defs": {
+    "entityId": {
+      "type": "string",
+      "minLength": 36,
+      "maxLength": 36,
+      "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$"
+    },
     "id": { "type": "string", "pattern": "^[a-z][a-z0-9]*(?:[.-][a-z0-9]+)*$" },
     "withoutTimeRole": { "properties": { "timeRole": false } },
     "start": {
@@ -367,7 +374,7 @@
             "kind": {
               "enum": ["contract-term", "domain-source", "preceding-evidence"]
             },
-            "entityRef": { "$ref": "#/$defs/id" },
+            "entityRef": { "$ref": "#/$defs/entityId" },
             "attribute": {
               "type": "string",
               "pattern": "^[a-z][a-z0-9]*(?:_[a-z0-9]+)*$"

@@ -28,6 +28,7 @@ export type ValidationCode =
   | 'collection.item'
   | 'id.invalid'
   | 'id.duplicate'
+  | 'key.duplicate'
   | 'name.missing'
   | 'label.missing'
   | 'entity.category'

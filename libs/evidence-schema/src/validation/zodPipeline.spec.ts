@@ -21,7 +21,7 @@ const first = <T>(items: readonly T[]): T => {
 };
 const raw = (value: unknown) => value as Record<string, unknown>;
 const entity = (doc: DomainModelDocument) =>
-  raw(requireEvidence(doc, 'request.payment'));
+  raw(requireEvidence(doc, '05d382d1-d743-5da3-8985-3f8277790a2c'));
 
 const cases: [string, ValidationCode, (doc: DomainModelDocument) => void][] = [
   [
@@ -56,7 +56,7 @@ const cases: [string, ValidationCode, (doc: DomainModelDocument) => void][] = [
     'non-context target',
     'entity.contextRef.notContext',
     (d) => {
-      entity(d).contextRef = 'role.buyer';
+      entity(d).contextRef = '9e7cfa2e-e7ed-5fc0-8b6a-750c12ec6634';
     },
   ],
   [
@@ -70,7 +70,7 @@ const cases: [string, ValidationCode, (doc: DomainModelDocument) => void][] = [
     'unknown parent',
     'entity.contextRef.unresolved',
     (d) => {
-      raw(requireEntity(d, 'context.product-catalog')).parentContextRef =
+      raw(requireEntity(d, 'f1ce3090-1166-55d6-ab37-36bcecda11bd')).parentContextRef =
         'context.ghost';
     },
   ],
@@ -78,7 +78,7 @@ const cases: [string, ValidationCode, (doc: DomainModelDocument) => void][] = [
     'unknown root',
     'relationship.endpoint.unresolved',
     (d) => {
-      raw(requireEntity(d, 'context.product-catalog')).rootRefs = [
+      raw(requireEntity(d, 'f1ce3090-1166-55d6-ab37-36bcecda11bd')).rootRefs = [
         'thing.ghost',
       ];
     },
@@ -87,30 +87,30 @@ const cases: [string, ValidationCode, (doc: DomainModelDocument) => void][] = [
     'unknown responsible role',
     'entity.responsibleRole.unresolved',
     (d) => {
-      entity(d).responsibleRoleRef = 'role.ghost';
+      entity(d).responsibleRoleRef = '89f48eae-6dca-5d23-a96f-229fbd56c693';
     },
   ],
   [
     'foreign responsible role',
     'entity.responsibleRole.foreign',
     (d) => {
-      entity(d).responsibleRoleRef = 'role.wechat-provider';
+      entity(d).responsibleRoleRef = '60634e6a-d225-5aea-a71b-b25b6a6e7f63';
     },
   ],
   [
     'asynchronous acceptance on a confirmation',
     'entity.shape',
     (d) => {
-      raw(requireEvidence(d, 'confirmation.payment')).asyncAcceptance = true;
+      raw(requireEvidence(d, '3625d3a3-dedc-5dee-86b0-05af5d63dac2')).asyncAcceptance = true;
     },
   ],
   [
     'unknown contract role',
     'entity.roleRefs.unresolved',
     (d) => {
-      raw(requireEntity(d, 'contract.product-procurement')).roleRefs = [
-        'role.buyer',
-        'role.ghost',
+      raw(requireEntity(d, '25cc1ca8-aa76-5b05-9b4f-cc85b10747f4')).roleRefs = [
+        '9e7cfa2e-e7ed-5fc0-8b6a-750c12ec6634',
+        '89f48eae-6dca-5d23-a96f-229fbd56c693',
       ];
     },
   ],
@@ -160,7 +160,7 @@ const cases: [string, ValidationCode, (doc: DomainModelDocument) => void][] = [
     'empty attribute label',
     'attribute.shape',
     (d) => {
-      first(requireEvidence(d, 'request.payment').attributes ?? []).label = '';
+      first(requireEvidence(d, '05d382d1-d743-5da3-8985-3f8277790a2c').attributes ?? []).label = '';
     },
   ],
 ];
@@ -177,7 +177,7 @@ describe('Zod pipeline and diagnostic contract', () => {
 
   it('exposes graph checks from the public schema, not only the validation wrapper', () => {
     const doc = base();
-    entity(doc).responsibleRoleRef = 'role.ghost';
+    entity(doc).responsibleRoleRef = '89f48eae-6dca-5d23-a96f-229fbd56c693';
     const parsed = DomainModelDocumentSchema.safeParse(doc);
     expect(parsed.success).toBe(false);
     if (!parsed.success)
@@ -194,7 +194,7 @@ describe('Zod pipeline and diagnostic contract', () => {
   it('does not silently default missing fields or strip unsupported fields', () => {
     expect(
       EntityASTSchema.safeParse({
-        id: 'party.test',
+        id: '450aea21-f2cb-5e2d-adbf-136b191c7ed4',
         category: 'participant',
         kind: 'party',
         name: 'Test',
@@ -212,21 +212,21 @@ describe('Zod pipeline and diagnostic contract', () => {
   it('preserves array positions and object identity in syntax and graph diagnostics', () => {
     const doc = base();
     const position = doc.entities.findIndex(
-      (item) => item.id === 'request.payment',
+      (item) => item.id === '05d382d1-d743-5da3-8985-3f8277790a2c',
     );
-    entity(doc).responsibleRoleRef = 'role.ghost';
+    entity(doc).responsibleRoleRef = '89f48eae-6dca-5d23-a96f-229fbd56c693';
     expect(strictValidateDomainModel(doc).issues).toContainEqual(
       expect.objectContaining({
         path: `entities[${position}].responsibleRoleRef`,
-        objectId: 'request.payment',
+        objectId: '05d382d1-d743-5da3-8985-3f8277790a2c',
       }),
     );
-    first(requireEvidence(doc, 'request.payment').attributes ?? []).label = '';
+    first(requireEvidence(doc, '05d382d1-d743-5da3-8985-3f8277790a2c').attributes ?? []).label = '';
     expect(strictValidateDomainModel(doc).issues).toContainEqual(
       expect.objectContaining({
         code: 'attribute.shape',
         path: `entities[${position}].attributes[0].label`,
-        objectId: 'request.payment',
+        objectId: '05d382d1-d743-5da3-8985-3f8277790a2c',
       }),
     );
   });
@@ -255,7 +255,7 @@ describe('Zod pipeline and diagnostic contract', () => {
 
   it('collects independent graph failures without mutating the source', () => {
     const doc = base();
-    entity(doc).responsibleRoleRef = 'role.ghost';
+    entity(doc).responsibleRoleRef = '89f48eae-6dca-5d23-a96f-229fbd56c693';
     first(doc.relationships).sourceRef = 'party.ghost';
     const snapshot = structuredClone(doc);
     const codes = strictValidateDomainModel(doc).issues.map(

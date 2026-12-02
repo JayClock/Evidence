@@ -2,8 +2,8 @@
   "type": "relationship",
   "id": "relation.delivery-request-precedes-evidence",
   "kind": "references",
-  "sourceRef": "evidence.delivery-note",
-  "targetRef": "request.delivery",
+  "sourceRef": "5f4b9e51-5c38-5657-ac39-e7af452ad0e4",
+  "targetRef": "3010ffdf-64e4-54fa-92fc-6a66f945b326",
   "label": "凭证引用形成依据",
   "notes": "由申请与确认、确认与具体补充凭证的两组一对一关系确定，每份申请关联一份该业务凭证。",
   "sourceCardinality": {

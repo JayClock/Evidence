@@ -1,12 +1,12 @@
 {
   "type": "entity",
-  "id": "confirmation.wechat-charge",
+  "id": "a54db83c-8750-5627-bcbb-7910bf5a54cf",
   "category": "evidence",
   "kind": "fulfillment_confirmation",
   "name": "WeChat Charge Confirmation",
   "label": "微信支付付款完成确认",
-  "contextRef": "context.wechat-payment",
-  "responsibleRoleRef": "role.wechat-user",
+  "contextRef": "c5bedf93-d5a9-597b-83b4-dd0597ac2c92",
+  "responsibleRoleRef": "44a09d5b-f62f-5707-8516-df4c69787881",
   "attributes": [
     {
       "name": "paid_minor_units",
@@ -26,5 +26,6 @@
       "meaning": "微信用户形成付款结果的时间，不是腾讯到账时间"
     }
   ],
-  "notes": "微信用户形成的付款确认；腾讯收款结果另由微信支付确认记录，两者不互相替代。"
+  "notes": "微信用户形成的付款确认；腾讯收款结果另由微信支付确认记录，两者不互相替代。",
+  "key": "confirmation.wechat-charge"
 }

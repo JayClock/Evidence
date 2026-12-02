@@ -19,6 +19,7 @@ const model = () => {
     contextRef: string,
   ): RoleEntityAST => ({
     type: 'entity',
+  key: 'role.test',
     category: 'role',
     id,
     kind,
@@ -27,9 +28,9 @@ const model = () => {
     label: '代理人',
   });
   document.entities.push(
-    role('role.delegate', 'third_party', 'context.product-procurement'),
-    role('role.foreign-delegate', 'third_party', 'context.wechat-payment'),
-    role('role.unbound', 'party', 'context.product-procurement'),
+    role('role.delegate', 'third_party', 'b42f9151-623d-5450-b4a0-8d9713d923bf'),
+    role('role.foreign-delegate', 'third_party', 'c5bedf93-d5a9-597b-83b4-dd0597ac2c92'),
+    role('role.unbound', 'party', 'b42f9151-623d-5450-b4a0-8d9713d923bf'),
   );
   return document;
 };
@@ -42,104 +43,104 @@ type Case = [
 ];
 const cases: Case[] = [
   [
-    'request.payment',
-    { callbackRoleRefs: ['role.delegate'] },
+    '05d382d1-d743-5da3-8985-3f8277790a2c',
+    { callbackRoleRefs: ['94b558a1-71c6-5952-a99e-bc351ff4ce78'] },
     'entity.shape',
     ['callbackRoleRefs', 0],
   ],
   [
-    'confirmation.payment',
-    { callbackRoleRefs: ['role.buyer'] },
+    '3625d3a3-dedc-5dee-86b0-05af5d63dac2',
+    { callbackRoleRefs: ['9e7cfa2e-e7ed-5fc0-8b6a-750c12ec6634'] },
     'entity.shape',
     ['callbackRoleRefs', 0],
   ],
   [
-    'confirmation.payment',
-    { callbackRoleRefs: ['role.foreign-delegate'] },
+    '3625d3a3-dedc-5dee-86b0-05af5d63dac2',
+    { callbackRoleRefs: ['602cea17-3d9c-5dcb-a0b3-a8838553f399'] },
     'entity.shape',
     ['callbackRoleRefs', 0],
   ],
   [
-    'confirmation.payment',
-    { callbackRoleRefs: ['role.delegate', 'role.delegate'] },
+    '3625d3a3-dedc-5dee-86b0-05af5d63dac2',
+    { callbackRoleRefs: ['94b558a1-71c6-5952-a99e-bc351ff4ce78', '94b558a1-71c6-5952-a99e-bc351ff4ce78'] },
     'entity.shape',
     ['callbackRoleRefs', 1],
   ],
   [
-    'confirmation.payment',
+    '3625d3a3-dedc-5dee-86b0-05af5d63dac2',
     { callbackRoleRefs: [] },
     'entity.shape',
     ['callbackRoleRefs'],
   ],
   [
-    'confirmation.payment',
+    '3625d3a3-dedc-5dee-86b0-05af5d63dac2',
     { asyncAcceptance: true },
     'entity.shape',
     ['asyncAcceptance'],
   ],
   [
-    'request.payment',
+    '05d382d1-d743-5da3-8985-3f8277790a2c',
     { asyncAcceptance: false as never },
     'entity.shape',
     ['asyncAcceptance'],
   ],
   [
-    'confirmation.payment',
+    '3625d3a3-dedc-5dee-86b0-05af5d63dac2',
     { fulfillmentAction: 'Pay' },
     'entity.shape',
     ['fulfillmentAction'],
   ],
   [
-    'request.payment',
+    '05d382d1-d743-5da3-8985-3f8277790a2c',
     { fulfillmentAction: '   ' },
     'entity.shape',
     ['fulfillmentAction'],
   ],
   [
-    'request.payment',
-    { responsibleRoleRef: 'role.wechat-provider' },
+    '05d382d1-d743-5da3-8985-3f8277790a2c',
+    { responsibleRoleRef: '60634e6a-d225-5aea-a71b-b25b6a6e7f63' },
     'entity.responsibleRole.foreign',
     ['responsibleRoleRef'],
   ],
   [
-    'request.payment',
-    { responsibleRoleRef: 'role.unbound' },
+    '05d382d1-d743-5da3-8985-3f8277790a2c',
+    { responsibleRoleRef: '1f39a463-23a9-5c9c-a875-adba13196308' },
     'entity.responsibleRole.foreign',
     ['responsibleRoleRef'],
   ],
   [
-    'rfp.product-inquiry',
-    { responsibleRoleRef: 'role.buyer' },
+    '95232770-9aee-515f-aaef-2b64df229d8a',
+    { responsibleRoleRef: '9e7cfa2e-e7ed-5fc0-8b6a-750c12ec6634' },
     'entity.responsibleRole.foreign',
     ['responsibleRoleRef'],
   ],
   [
-    'rfp.product-inquiry',
+    '95232770-9aee-515f-aaef-2b64df229d8a',
     { contextRef: undefined },
     'entity.responsibleRole.foreign',
     ['responsibleRoleRef'],
   ],
   [
-    'contract.product-procurement',
-    { responsibleRoleRef: 'role.inquirer' },
+    '25cc1ca8-aa76-5b05-9b4f-cc85b10747f4',
+    { responsibleRoleRef: '27e04af5-c639-590b-b968-20a97d292cbf' },
     'entity.responsibleRole.foreign',
     ['responsibleRoleRef'],
   ],
   [
-    'contract.product-procurement',
-    { roleRefs: ['role.buyer', 'role.seller', 'role.unbound'] },
+    '25cc1ca8-aa76-5b05-9b4f-cc85b10747f4',
+    { roleRefs: ['9e7cfa2e-e7ed-5fc0-8b6a-750c12ec6634', '22667a55-c54f-56d5-a518-5e0c4b24d730', '1f39a463-23a9-5c9c-a875-adba13196308'] },
     'entity.roleRefs.count',
     ['roleRefs'],
   ],
   [
-    'contract.product-procurement',
-    { roleRefs: ['role.buyer', 'role.buyer'] },
+    '25cc1ca8-aa76-5b05-9b4f-cc85b10747f4',
+    { roleRefs: ['9e7cfa2e-e7ed-5fc0-8b6a-750c12ec6634', '9e7cfa2e-e7ed-5fc0-8b6a-750c12ec6634'] },
     'entity.roleRefs.count',
     ['roleRefs'],
   ],
   [
-    'contract.product-procurement',
-    { roleRefs: ['role.buyer', 'role.wechat-provider'] },
+    '25cc1ca8-aa76-5b05-9b4f-cc85b10747f4',
+    { roleRefs: ['9e7cfa2e-e7ed-5fc0-8b6a-750c12ec6634', '60634e6a-d225-5aea-a71b-b25b6a6e7f63'] },
     'entity.roleRefs.foreign',
     ['roleRefs'],
   ],
@@ -174,15 +175,15 @@ it('accepts request metadata, a local callback delegate, and a local pre-contrac
   const document = model();
   const candidates: EvidenceEntityAST[] = [
     {
-      ...requireEvidence(document, 'request.payment'),
+      ...requireEvidence(document, '05d382d1-d743-5da3-8985-3f8277790a2c'),
       asyncAcceptance: true,
       fulfillmentAction: 'Pay',
     },
     {
-      ...requireEvidence(document, 'confirmation.payment'),
-      callbackRoleRefs: ['role.delegate'],
+      ...requireEvidence(document, '3625d3a3-dedc-5dee-86b0-05af5d63dac2'),
+      callbackRoleRefs: ['94b558a1-71c6-5952-a99e-bc351ff4ce78'],
     },
-    requireEvidence(document, 'rfp.product-inquiry'),
+    requireEvidence(document, '95232770-9aee-515f-aaef-2b64df229d8a'),
   ];
   for (const candidate of candidates)
     expect(entityPlacementIssues(document, candidate)).toEqual([]);

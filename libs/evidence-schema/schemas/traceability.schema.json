@@ -1,11 +1,11 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://jayclock.dev/fm/v8/traceability.schema.json",
+  "$id": "https://jayclock.dev/fm/v9/traceability.schema.json",
   "title": "FM deterministic attribute traceability report",
   "type": "object",
   "required": ["schemaVersion", "modelId", "nodes", "edges", "constraints"],
   "properties": {
-    "schemaVersion": { "const": "8.0" },
+    "schemaVersion": { "const": "9.0" },
     "modelId": { "$ref": "#/$defs/id" },
     "nodes": {
       "type": "array",
@@ -22,6 +22,12 @@
   },
   "additionalProperties": false,
   "$defs": {
+    "entityId": {
+      "type": "string",
+      "minLength": 36,
+      "maxLength": 36,
+      "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$"
+    },
     "id": {
       "type": "string",
       "pattern": "^[a-z][a-z0-9]*(?:[.-][a-z0-9]+)*$"
@@ -35,7 +41,7 @@
       "required": ["path", "entityRef", "attribute", "keyData", "origin"],
       "properties": {
         "path": { "$ref": "#/$defs/attributePath" },
-        "entityRef": { "$ref": "#/$defs/id" },
+        "entityRef": { "$ref": "#/$defs/entityId" },
         "attribute": {
           "type": "string",
           "pattern": "^[a-z][a-z0-9]*(?:_[a-z0-9]+)*$"

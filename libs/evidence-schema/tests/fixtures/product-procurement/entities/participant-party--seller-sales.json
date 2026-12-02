@@ -1,8 +1,9 @@
 {
   "type": "entity",
-  "id": "party.seller-sales",
+  "id": "aa5ddb17-b075-5b64-ab1b-6050ef73f681",
   "category": "participant",
   "kind": "party",
   "name": "Sales Representative",
-  "label": "乙方销售"
+  "label": "乙方销售",
+  "key": "party.seller-sales"
 }

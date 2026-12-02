@@ -60,7 +60,7 @@ export interface TraceabilityConstraint {
 }
 
 export interface TraceabilityDocument {
-  schemaVersion: '8.0';
+  schemaVersion: '9.0';
   modelId: unknown;
   nodes: readonly TraceabilityNode[];
   edges: readonly TraceabilityEdge[];
@@ -453,7 +453,7 @@ export const analyzeTraceability = (
   return {
     advisories: [...sourceWarnings.values()],
     document: {
-      schemaVersion: '8.0',
+      schemaVersion: '9.0',
       modelId: model.manifest.id,
       nodes: [...nodes].sort((left, right) =>
         left.path.localeCompare(right.path),

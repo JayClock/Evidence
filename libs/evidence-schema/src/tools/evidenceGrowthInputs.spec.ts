@@ -7,12 +7,12 @@ import {
   RecordBreachOutcomeInputSchema,
 } from './evidenceGrowthInputs.js';
 
-const evidenceRefs = ['evidence.quote'];
+const evidenceRefs = ['00dc400a-d9d0-52e8-a2e1-b978b9db7aed'];
 
 describe('business modeling inputs', () => {
   it('binds stub times to the evidence kind before writing a batch', () => {
     const stub = {
-      id: 'evidence.quote',
+      key: 'evidence.quote',
       name: 'Quotation',
       label: '报价',
       stage: 'proposal',
@@ -44,17 +44,17 @@ describe('business modeling inputs', () => {
   it('takes only the authored label and meaning for a compensation confirmation time', () => {
     const occurrence = { label: '确认退款', meaning: '款项到账时间' };
     const input = (time: object) => ({
-      requestRef: 'request.payment',
+      requestRef: '186b3e07-8be8-5cea-ad93-f899c416d066',
       condition: '未按期支付',
       outcome: {
         kind: 'compensation_pair',
         request: {
-          id: 'request.refund',
+          key: 'request.refund',
           name: 'Refund Request',
           label: '退款请求',
         },
         confirmation: {
-          id: 'confirmation.refund',
+          key: 'confirmation.refund',
           name: 'Refund Confirmation',
           label: '退款确认',
           occurrence: time,
@@ -72,12 +72,12 @@ describe('business modeling inputs', () => {
   });
 
   it('links existing negotiation records without asking for a fulfillment or a contract', () => {
-    const intent = { proposalRef: 'proposal.order', rfpRef: 'rfp.order' };
+    const intent = { proposalRef: '6633057a-c0ed-59d5-ada0-bcabd2e9e8da', rfpRef: 'db749851-5da7-5600-a1b8-ba6e47068da8' };
     expect(LinkProposalToRfpInputSchema.parse(intent)).toEqual(intent);
     expect(
       LinkProposalToRfpInputSchema.safeParse({
         ...intent,
-        requestRef: 'request.order',
+        requestRef: '66ab3fd2-baf4-5f5a-aaa6-9a58666a35e6',
       }).success,
     ).toBe(false);
   });
@@ -85,10 +85,10 @@ describe('business modeling inputs', () => {
   it('anchors a new subject to a domain or reuses an existing Thing', () => {
     const thing = {
       mode: 'create',
-      id: 'thing.product',
+      key: 'thing.product',
       name: 'Product',
       label: '商品',
-      domainContextRef: 'context.catalog',
+      domainContextRef: 'c972e527-0f1b-5bbd-a650-05566aeecf0b',
     };
     expect(
       IdentifySubjectMatterInputSchema.parse({
@@ -96,7 +96,7 @@ describe('business modeling inputs', () => {
         subjectMatter: thing,
       }).subjectMatter,
     ).toEqual(thing);
-    const reuse = { mode: 'reuse', ref: thing.id };
+    const reuse = { mode: 'reuse', ref: 'e4a0b7ea-fa3d-5340-a4f8-70167c8f9337' };
     expect(
       IdentifySubjectMatterInputSchema.parse({
         evidenceRefs,
@@ -126,15 +126,15 @@ describe('business modeling inputs', () => {
   it('distinguishes the contract duty from the Party playing the role', () => {
     const role = {
       mode: 'create',
-      id: 'role.buyer',
+      key: 'role.buyer',
       name: 'Buyer',
       label: '买家',
     };
     const input = {
-      contextRef: 'context.purchase',
+      contextRef: 'e4da4781-12ac-5618-ac4f-252f75a69e78',
       partyRole: role,
-      participantRef: 'party.buyer',
-      responsibleEvidenceRefs: ['request.payment'],
+      participantRef: '6d883862-990a-5d25-a119-dd0e9f740605',
+      responsibleEvidenceRefs: ['186b3e07-8be8-5cea-ad93-f899c416d066'],
     };
     expect(BindPartyRoleInputSchema.parse(input)).toEqual(input);
     expect(

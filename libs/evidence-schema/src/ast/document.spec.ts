@@ -16,7 +16,7 @@ describe('manifest guard', () => {
     name: '商品采购协议完整履约模型',
     version: '1.1.0',
     ruleLanguage: 'CEL',
-    entryContextRefs: ['context.product-procurement'],
+    entryContextRefs: ['b42f9151-623d-5450-b4a0-8d9713d923bf'],
   };
 
   it('accepts a fixture manifest', () => {
@@ -41,7 +41,7 @@ describe('manifest guard', () => {
 
   it('rejects a non-array entryContextRefs', () => {
     expect(
-      isDomainModelManifest({ ...valid, entryContextRefs: 'context.x' }),
+      isDomainModelManifest({ ...valid, entryContextRefs: '8f6aee66-1d93-5b5e-a0d8-7af25629b6d5' }),
     ).toBe(false);
   });
 

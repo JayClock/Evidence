@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import { DomainIdSchema, ModelVersionSchema } from './id.js';
-import { EntityASTSchema } from './entity.js';
+import { EntityIdSchema, EntityASTSchema } from './entity.js';
 import { RelationshipASTSchema } from './relationship.js';
 import { DomainStoryASTSchema } from './story.js';
 import { RuleASTSchema } from './rule.js';
@@ -8,7 +8,7 @@ import { ContractSourceDocumentSchema } from './provenance.js';
 import { refineDomainModel } from './documentSemantics.js';
 
 /** FM schema version emitted by this package. */
-export const FM_SCHEMA_VERSION = '8.0' as const;
+export const FM_SCHEMA_VERSION = '9.0' as const;
 export const FM_RULE_LANGUAGE = 'CEL' as const;
 
 export const DomainModelManifestSchema = z
@@ -19,7 +19,7 @@ export const DomainModelManifestSchema = z
     name: z.string().min(1),
     version: ModelVersionSchema,
     ruleLanguage: z.literal(FM_RULE_LANGUAGE),
-    entryContextRefs: z.array(DomainIdSchema),
+    entryContextRefs: z.array(EntityIdSchema),
     description: z.string().min(1).optional(),
     // Private authoring material; deliberately excluded from published projections.
     sourceDocument: ContractSourceDocumentSchema.optional(),

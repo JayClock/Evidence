@@ -2,8 +2,8 @@
   "type": "relationship",
   "id": "relation.contract-precedes-invoice-request",
   "kind": "references",
-  "sourceRef": "request.invoice",
-  "targetRef": "contract.product-procurement",
+  "sourceRef": "e1ca6e5d-803b-5481-a1a8-8e7cb182b1d0",
+  "targetRef": "25cc1ca8-aa76-5b05-9b4f-cc85b10747f4",
   "label": "凭证引用形成依据",
   "sourceCardinality": {
     "min": 1,

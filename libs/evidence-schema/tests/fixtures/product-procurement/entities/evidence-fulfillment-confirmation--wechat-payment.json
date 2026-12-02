@@ -1,12 +1,12 @@
 {
   "type": "entity",
-  "id": "confirmation.wechat-payment",
+  "id": "dd19c516-4b69-5212-b87e-d89177192dff",
   "category": "evidence",
   "kind": "fulfillment_confirmation",
   "name": "WeChat Payment Confirmation",
   "label": "微信支付确认",
-  "contextRef": "context.wechat-payment",
-  "responsibleRoleRef": "role.wechat-provider",
+  "contextRef": "c5bedf93-d5a9-597b-83b4-dd0597ac2c92",
+  "responsibleRoleRef": "60634e6a-d225-5aea-a71b-b25b6a6e7f63",
   "attributes": [
     {
       "name": "payment_number",
@@ -42,5 +42,6 @@
       "meaning": "实际凭证玩家的履约确认时间，不是角色形成时间"
     }
   ],
-  "notes": "腾讯形成的外部履约确认，通过plays_role扮演采购支付凭证；不归属采购合同客户。"
+  "notes": "腾讯形成的外部履约确认，通过plays_role扮演采购支付凭证；不归属采购合同客户。",
+  "key": "confirmation.wechat-payment"
 }

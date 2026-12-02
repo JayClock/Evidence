@@ -46,7 +46,7 @@ describe('classifyKeyDataSource', () => {
     const attribute = { name: 'publisher_code' };
     expect(
       classifyKeyDataSource(
-        { ...party, contextRef: 'context.catalog' },
+        { ...party, contextRef: 'c972e527-0f1b-5bbd-a650-05566aeecf0b' },
         attribute,
       ),
     ).toBe('domain-source');

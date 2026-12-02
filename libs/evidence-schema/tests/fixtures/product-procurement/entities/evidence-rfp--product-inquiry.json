@@ -1,12 +1,12 @@
 {
   "type": "entity",
-  "id": "rfp.product-inquiry",
+  "id": "95232770-9aee-515f-aaef-2b64df229d8a",
   "category": "evidence",
   "kind": "rfp",
   "name": "Product Inquiry",
   "label": "商品询价",
-  "contextRef": "context.product-sourcing",
-  "responsibleRoleRef": "role.inquirer",
+  "contextRef": "35c9520e-e827-5d80-9f42-d2a4e1ad217f",
+  "responsibleRoleRef": "27e04af5-c639-590b-b968-20a97d292cbf",
   "attributes": [
     {
       "name": "started_at",
@@ -34,5 +34,6 @@
       "keyData": true,
       "meaning": "客户希望采购的商品数量"
     }
-  ]
+  ],
+  "key": "rfp.product-inquiry"
 }

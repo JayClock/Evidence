@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://jayclock.dev/fm/v8/relationship.schema.json",
+  "$id": "https://jayclock.dev/fm/v9/relationship.schema.json",
   "title": "Fulfillment Modeling relationship",
   "type": "object",
   "required": ["type", "id", "kind", "sourceRef", "targetRef", "label"],
@@ -21,10 +21,10 @@
       "enum": ["lawsuit", "arbitration", "contract_termination"]
     },
     "sourceRef": {
-      "$ref": "#/$defs/id"
+      "$ref": "#/$defs/entityId"
     },
     "targetRef": {
-      "$ref": "#/$defs/id"
+      "$ref": "#/$defs/entityId"
     },
     "sourceCardinality": {
       "$ref": "#/$defs/cardinality"
@@ -63,6 +63,12 @@
     }
   },
   "$defs": {
+    "entityId": {
+      "type": "string",
+      "minLength": 36,
+      "maxLength": 36,
+      "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$"
+    },
     "cardinality": {
       "type": "object",
       "required": ["min", "max"],

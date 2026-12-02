@@ -2,7 +2,7 @@
   "type": "relationship",
   "id": "relation.seller-sales-plays-seller",
   "kind": "plays_role",
-  "sourceRef": "party.seller-sales",
-  "targetRef": "role.seller",
+  "sourceRef": "aa5ddb17-b075-5b64-ab1b-6050ef73f681",
+  "targetRef": "22667a55-c54f-56d5-a518-5e0c4b24d730",
   "label": "乙方销售扮演供应商"
 }

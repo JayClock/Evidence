@@ -4,13 +4,13 @@
   "kind": "precondition",
   "label": "发货确认的证据前提",
   "description": "当前时刻前已形成与发货申请编号和地址一致的发货单时，允许形成发货确认。",
-  "contextRef": "context.product-procurement",
+  "contextRef": "b42f9151-623d-5450-b4a0-8d9713d923bf",
   "bindings": {
     "request": {
-      "ref": "request.delivery"
+      "ref": "3010ffdf-64e4-54fa-92fc-6a66f945b326"
     },
     "proofs": {
-      "ref": "evidence.delivery-note",
+      "ref": "5f4b9e51-5c38-5657-ac39-e7af452ad0e4",
       "cardinality": "many"
     },
     "now": {

@@ -1,9 +1,12 @@
 {
   "type": "entity",
-  "id": "context.product-procurement",
+  "id": "b42f9151-623d-5450-b4a0-8d9713d923bf",
   "category": "context",
   "kind": "contract",
   "name": "Product Procurement",
   "label": "商品采购协议上下文",
-  "rootRefs": ["contract.product-procurement"]
+  "rootRefs": [
+    "25cc1ca8-aa76-5b05-9b4f-cc85b10747f4"
+  ],
+  "key": "context.product-procurement"
 }

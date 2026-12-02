@@ -25,17 +25,17 @@ describe('entity fields and ownership', () => {
   const validateJson = publishedSchema('entity');
   it('rejects the removed component field in both participant schemas', () => {
     const entity = {
-      ...requireEntity(baseDocument(), 'thing.product'),
+      ...requireEntity(baseDocument(), 'eb9e26ab-ae49-573c-881a-61725c6e7b07'),
       domainRole: 'calculator',
     };
     expect(ParticipantEntitySchema.safeParse(entity).success).toBe(false);
     expect(validateJson(entity)).toBe(false);
   });
   it.each([
-    'context.product-procurement',
-    'role.buyer',
-    'thing.product',
-    'request.payment',
+    'b42f9151-623d-5450-b4a0-8d9713d923bf',
+    '9e7cfa2e-e7ed-5fc0-8b6a-750c12ec6634',
+    'eb9e26ab-ae49-573c-881a-61725c6e7b07',
+    '05d382d1-d743-5da3-8985-3f8277790a2c',
   ])('requires a top-level business name on %s in both schemas', (id) => {
     const { name, ...rest } = requireEntity(baseDocument(), id);
     for (const entity of [rest, { ...rest, name: '  ' }]) {
@@ -47,72 +47,72 @@ describe('entity fields and ownership', () => {
     );
   });
   it.each([
-    ['request.payment', { examples: [] }, 'entity.unknownField'],
+    ['05d382d1-d743-5da3-8985-3f8277790a2c', { examples: [] }, 'entity.unknownField'],
     [
-      'confirmation.payment',
+      '3625d3a3-dedc-5dee-86b0-05af5d63dac2',
       { fulfillmentAction: '支付采购款' },
       'entity.shape',
     ],
-    ['request.payment', { fulfillmentAction: '   ' }, 'entity.shape'],
-    ['request.payment', { owner: 'buyer' }, 'entity.unknownField'],
-    ['request.payment', { id: 'Request.Payment' }, 'id.invalid'],
-    ['role.buyer', { category: 'actor' }, 'entity.category'],
-    ['contract.product-procurement', { kind: 'deal' }, 'entity.kind'],
-    ['role.seller', { name: undefined }, 'name.missing'],
-    ['role.seller', { label: '' }, 'label.missing'],
+    ['05d382d1-d743-5da3-8985-3f8277790a2c', { fulfillmentAction: '   ' }, 'entity.shape'],
+    ['05d382d1-d743-5da3-8985-3f8277790a2c', { owner: 'buyer' }, 'entity.unknownField'],
+    ['05d382d1-d743-5da3-8985-3f8277790a2c', { id: 'Request.Payment' }, 'id.invalid'],
+    ['9e7cfa2e-e7ed-5fc0-8b6a-750c12ec6634', { category: 'actor' }, 'entity.category'],
+    ['25cc1ca8-aa76-5b05-9b4f-cc85b10747f4', { kind: 'deal' }, 'entity.kind'],
+    ['22667a55-c54f-56d5-a518-5e0c4b24d730', { name: undefined }, 'name.missing'],
+    ['22667a55-c54f-56d5-a518-5e0c4b24d730', { label: '' }, 'label.missing'],
     [
-      'context.product-catalog',
-      { contextRef: 'context.product-procurement' },
+      'f1ce3090-1166-55d6-ab37-36bcecda11bd',
+      { contextRef: 'b42f9151-623d-5450-b4a0-8d9713d923bf' },
       'entity.contextRef.forbidden',
     ],
     [
-      'request.payment',
-      { responsibleRoleRef: 'role.payment-proof' },
+      '05d382d1-d743-5da3-8985-3f8277790a2c',
+      { responsibleRoleRef: '0085166c-6073-5b8f-9d86-fbe31383b602' },
       'entity.responsibleRole.notPartyRole',
     ],
     [
-      'contract.product-procurement',
-      { roleRefs: ['role.buyer', 'role.payment-proof'] },
+      '25cc1ca8-aa76-5b05-9b4f-cc85b10747f4',
+      { roleRefs: ['9e7cfa2e-e7ed-5fc0-8b6a-750c12ec6634', '0085166c-6073-5b8f-9d86-fbe31383b602'] },
       'entity.roleRefs.notPartyRole',
     ],
     [
-      'role.buyer',
-      { roleRefs: ['role.seller'] },
+      '9e7cfa2e-e7ed-5fc0-8b6a-750c12ec6634',
+      { roleRefs: ['22667a55-c54f-56d5-a518-5e0c4b24d730'] },
       'entity.roleResponsibility.forbidden',
     ],
     [
-      'party.buyer-agent',
-      { contextRef: 'context.product-procurement' },
+      'c24c6de2-36a0-59cd-9dc1-a4871d5c3eec',
+      { contextRef: 'b42f9151-623d-5450-b4a0-8d9713d923bf' },
       'entity.participantParty.contextKind',
     ],
     [
-      'thing.product',
-      { contextRef: 'context.product-procurement' },
+      'eb9e26ab-ae49-573c-881a-61725c6e7b07',
+      { contextRef: 'b42f9151-623d-5450-b4a0-8d9713d923bf' },
       'entity.evidenceContext.kind',
     ],
     [
-      'request.payment',
-      { contextRef: 'context.product-catalog' },
+      '05d382d1-d743-5da3-8985-3f8277790a2c',
+      { contextRef: 'f1ce3090-1166-55d6-ab37-36bcecda11bd' },
       'entity.evidenceContext.kind',
     ],
     [
-      'rfp.product-inquiry',
-      { contextRef: 'context.product-procurement' },
+      '95232770-9aee-515f-aaef-2b64df229d8a',
+      { contextRef: 'b42f9151-623d-5450-b4a0-8d9713d923bf' },
       'entity.evidenceContext.kind',
     ],
     [
-      'party.buyer-agent',
+      'c24c6de2-36a0-59cd-9dc1-a4871d5c3eec',
       { lifecycle: 'creatable' },
       'entity.participant.lifecycleWithoutContext',
     ],
     [
-      'rfp.product-inquiry',
-      { anchorRef: 'party.buyer-agent' },
+      '95232770-9aee-515f-aaef-2b64df229d8a',
+      { anchorRef: 'c24c6de2-36a0-59cd-9dc1-a4871d5c3eec' },
       'entity.preContract.anchorRef.kind',
     ],
     [
-      'rfp.product-inquiry',
-      { anchorRef: 'thing.missing' },
+      '95232770-9aee-515f-aaef-2b64df229d8a',
+      { anchorRef: 'efa2405c-bfd3-510a-a9fe-1d811e7d2f20' },
       'entity.preContract.anchorRef.kind',
     ],
   ] as const)('rejects %s with %j (%s)', (id, fields, code) => {
@@ -122,16 +122,16 @@ describe('entity fields and ownership', () => {
   });
 
   it.each([
-    ['request.payment', { responsibleRoleRef: undefined }],
-    ['request.payment', { fulfillmentAction: '支付采购款' }],
-    ['contract.product-procurement', { roleRefs: ['role.buyer'] }],
-    ['context.product-catalog', { rootRefs: undefined }],
-    ['thing.product', { lifecycle: 'creatable' }],
+    ['05d382d1-d743-5da3-8985-3f8277790a2c', { responsibleRoleRef: undefined }],
+    ['05d382d1-d743-5da3-8985-3f8277790a2c', { fulfillmentAction: '支付采购款' }],
+    ['25cc1ca8-aa76-5b05-9b4f-cc85b10747f4', { roleRefs: ['9e7cfa2e-e7ed-5fc0-8b6a-750c12ec6634'] }],
+    ['f1ce3090-1166-55d6-ab37-36bcecda11bd', { rootRefs: undefined }],
+    ['eb9e26ab-ae49-573c-881a-61725c6e7b07', { lifecycle: 'creatable' }],
     [
-      'party.buyer-agent',
-      { contextRef: 'context.product-catalog', lifecycle: 'creatable' },
+      'c24c6de2-36a0-59cd-9dc1-a4871d5c3eec',
+      { contextRef: 'f1ce3090-1166-55d6-ab37-36bcecda11bd', lifecycle: 'creatable' },
     ],
-    ['rfp.product-inquiry', { anchorRef: 'thing.product' }],
+    ['95232770-9aee-515f-aaef-2b64df229d8a', { anchorRef: 'eb9e26ab-ae49-573c-881a-61725c6e7b07' }],
   ] as const)('accepts %s with %j', (id, fields) => {
     const document = baseDocument();
     Object.assign(requireEntity(document, id), fields);
@@ -139,8 +139,8 @@ describe('entity fields and ownership', () => {
   });
 
   it.each([
-    ['rfp.product-inquiry', 'role.buyer', 'role.inquirer'],
-    ['proposal.product-quotation', 'role.seller', 'role.quoter'],
+    ['95232770-9aee-515f-aaef-2b64df229d8a', '9e7cfa2e-e7ed-5fc0-8b6a-750c12ec6634', '27e04af5-c639-590b-b968-20a97d292cbf'],
+    ['d1a05da0-3a76-5036-bd46-4532ecee98e7', '22667a55-c54f-56d5-a518-5e0c4b24d730', '676e68c5-dc75-5cbd-a85f-2328158acb85'],
   ])('requires a local Party Role for %s', (id, parentRoleRef, localRoleRef) => {
     const document = baseDocument();
     const evidence = requireEvidence(document, id);
@@ -164,28 +164,28 @@ describe('entity fields and ownership', () => {
   });
 
   it.each([
-    'contract.product-procurement',
-    'request.payment',
-    'evidence.delivery-note',
+    '25cc1ca8-aa76-5b05-9b4f-cc85b10747f4',
+    '05d382d1-d743-5da3-8985-3f8277790a2c',
+    '5f4b9e51-5c38-5657-ac39-e7af452ad0e4',
   ])('rejects an anchor on %s in the document and published schema', (id) => {
     const document = baseDocument();
     const evidence = requireEvidence(document, id);
-    evidence.anchorRef = 'thing.product';
+    evidence.anchorRef = 'eb9e26ab-ae49-573c-881a-61725c6e7b07';
     expectIssue(document, 'entity.preContract.anchorRef.kind');
     expect(validateJson(evidence)).toBe(false);
   });
 
-  it.each(['thing.product', 'party.buyer-agent'])(
+  it.each(['eb9e26ab-ae49-573c-881a-61725c6e7b07', 'c24c6de2-36a0-59cd-9dc1-a4871d5c3eec'])(
     'accepts a standalone Proposal anchored to %s',
     (anchorRef) => {
       const document = baseDocument();
-      const proposal = requireEvidence(document, 'proposal.product-quotation');
+      const proposal = requireEvidence(document, 'd1a05da0-3a76-5036-bd46-4532ecee98e7');
       proposal.anchorRef = anchorRef;
-      requireParticipant(document, 'party.buyer-agent').contextRef =
-        'context.product-catalog';
+      requireParticipant(document, 'c24c6de2-36a0-59cd-9dc1-a4871d5c3eec').contextRef =
+        'f1ce3090-1166-55d6-ab37-36bcecda11bd';
       document.relationships = document.relationships.filter(
         ({ sourceRef, targetRef }) =>
-          sourceRef !== proposal.id || targetRef !== 'rfp.product-inquiry',
+          sourceRef !== proposal.id || targetRef !== '95232770-9aee-515f-aaef-2b64df229d8a',
       );
 
       expect(validate(document).issues).toEqual([]);
@@ -195,8 +195,8 @@ describe('entity fields and ownership', () => {
 
   it('reports the conflict on both the Proposal anchor and its RFP reference', () => {
     const document = baseDocument();
-    const proposal = requireEvidence(document, 'proposal.product-quotation');
-    proposal.anchorRef = 'thing.product';
+    const proposal = requireEvidence(document, 'd1a05da0-3a76-5036-bd46-4532ecee98e7');
+    proposal.anchorRef = 'eb9e26ab-ae49-573c-881a-61725c6e7b07';
 
     const { issues } = expectIssue(
       document,
@@ -229,7 +229,7 @@ describe('attribute checks', () => {
   ] as const)('rejects a request attribute with %j (%s)', (fields, code) => {
     const document = baseDocument();
     Object.assign(
-      requireEvidence(document, 'request.payment').attributes![0],
+      requireEvidence(document, '05d382d1-d743-5da3-8985-3f8277790a2c').attributes![0],
       fields,
     );
     expectIssue(document, code);
@@ -237,7 +237,7 @@ describe('attribute checks', () => {
 
   it('rejects duplicate attribute names', () => {
     const document = baseDocument();
-    const request = requireEvidence(document, 'request.payment');
+    const request = requireEvidence(document, '05d382d1-d743-5da3-8985-3f8277790a2c');
 
     request.attributes!.push(structuredClone(request.attributes![0]!));
 
@@ -246,7 +246,7 @@ describe('attribute checks', () => {
 
   it('accepts a confirmation before its timestamp has been identified', () => {
     const document = baseDocument();
-    const confirmation = requireEvidence(document, 'confirmation.payment');
+    const confirmation = requireEvidence(document, '3625d3a3-dedc-5dee-86b0-05af5d63dac2');
 
     confirmation.attributes = confirmation.attributes?.filter(
       (attribute) => attribute.name !== 'confirmed_at',
@@ -284,7 +284,7 @@ describe('business time in the document and published entity schemas', () => {
           expect.objectContaining({
             code: 'attribute.time.nonCanonicalName',
             path: 'entities[0].attributes[0].name',
-            objectId: 'evidence.test',
+            objectId: 'c9cfedf7-fbe5-5670-a2c7-5055f660708e',
             message: expect.stringContaining(name),
           }),
         );
@@ -325,18 +325,18 @@ describe('business time in the document and published entity schemas', () => {
 describe('context roots and ancestry', () => {
   it.each([
     [
-      'context.product-procurement',
-      ['contract.product-procurement', 'evidence.delivery-note'],
+      'b42f9151-623d-5450-b4a0-8d9713d923bf',
+      ['25cc1ca8-aa76-5b05-9b4f-cc85b10747f4', '5f4b9e51-5c38-5657-ac39-e7af452ad0e4'],
       'entity.contextRoots.contractCount',
     ],
     [
-      'context.product-procurement',
-      ['contract.wechat-payment'],
+      'b42f9151-623d-5450-b4a0-8d9713d923bf',
+      ['42d11755-4444-59b1-b58b-9d3dc0e957f1'],
       'entity.contextRoots.foreign',
     ],
     [
-      'context.product-catalog',
-      ['thing.product', 'role.buyer'],
+      'f1ce3090-1166-55d6-ab37-36bcecda11bd',
+      ['eb9e26ab-ae49-573c-881a-61725c6e7b07', '9e7cfa2e-e7ed-5fc0-8b6a-750c12ec6634'],
       'entity.contextRoots.foreign',
     ],
   ] as const)('validates roots of %s', (id, roots, code) => {
@@ -348,10 +348,10 @@ describe('context roots and ancestry', () => {
   it('rejects parentContextRef cycles', () => {
     const document = baseDocument();
 
-    requireContext(document, 'context.product-catalog').parentContextRef =
-      'context.product-sourcing';
-    requireContext(document, 'context.product-sourcing').parentContextRef =
-      'context.product-catalog';
+    requireContext(document, 'f1ce3090-1166-55d6-ab37-36bcecda11bd').parentContextRef =
+      '35c9520e-e827-5d80-9f42-d2a4e1ad217f';
+    requireContext(document, '35c9520e-e827-5d80-9f42-d2a4e1ad217f').parentContextRef =
+      'f1ce3090-1166-55d6-ab37-36bcecda11bd';
 
     expectIssue(document, 'entity.parentContextRef.cycle');
   });
@@ -360,14 +360,15 @@ describe('context roots and ancestry', () => {
 describe('context kinds', () => {
   it.each(ROLE_KINDS)('checks the allowed owner of a %s Role', (kind) => {
     for (const contextRef of [
-      'context.product-procurement',
-      'context.product-sourcing',
-      'context.product-catalog',
+      'b42f9151-623d-5450-b4a0-8d9713d923bf',
+      '35c9520e-e827-5d80-9f42-d2a4e1ad217f',
+      'f1ce3090-1166-55d6-ab37-36bcecda11bd',
     ]) {
       const document = baseDocument();
       document.entities.push({
         type: 'entity',
-        id: 'role.test',
+        id: '689fb535-f834-537e-a33a-001ef0666d96',
+        key: 'role.test',
         name: 'Test',
         label: '测试',
         category: 'role',
@@ -375,8 +376,8 @@ describe('context kinds', () => {
         contextRef,
       });
       const allowed =
-        contextRef === 'context.product-procurement' ||
-        (contextRef === 'context.product-sourcing' &&
+        contextRef === 'b42f9151-623d-5450-b4a0-8d9713d923bf' ||
+        (contextRef === '35c9520e-e827-5d80-9f42-d2a4e1ad217f' &&
           (kind === 'party' || kind === 'domain'));
       const issues = validate(document).issues;
       if (allowed) expect(issues).toEqual([]);
@@ -384,7 +385,7 @@ describe('context kinds', () => {
         expect(issues).toEqual([
           expect.objectContaining({
             code: 'entity.roleContext.kind',
-            objectId: 'role.test',
+            objectId: '689fb535-f834-537e-a33a-001ef0666d96',
             path: `entities[${document.entities.length - 1}].contextRef`,
           }),
         ]);
@@ -393,16 +394,16 @@ describe('context kinds', () => {
 
   const validateJson = publishedSchema('entity');
   it('requires the child kind when a parent is named', () => {
-    const child = requireContext(baseDocument(), 'context.product-sourcing');
+    const child = requireContext(baseDocument(), '35c9520e-e827-5d80-9f42-d2a4e1ad217f');
     expect(validateJson({ ...child, kind: undefined })).toBe(false);
   });
   it.each([
-    ['pre_contract', 'context.product-procurement', true],
-    ['pre_contract', 'context.product-sourcing', false],
-    ['pre_contract', 'context.product-catalog', false],
-    ['pre_contract', 'role.buyer', false],
-    ['domain', 'context.product-procurement', false],
-    ['contract', 'context.wechat-payment', false],
+    ['pre_contract', 'b42f9151-623d-5450-b4a0-8d9713d923bf', true],
+    ['pre_contract', '35c9520e-e827-5d80-9f42-d2a4e1ad217f', false],
+    ['pre_contract', 'f1ce3090-1166-55d6-ab37-36bcecda11bd', false],
+    ['pre_contract', '9e7cfa2e-e7ed-5fc0-8b6a-750c12ec6634', false],
+    ['domain', 'b42f9151-623d-5450-b4a0-8d9713d923bf', false],
+    ['contract', 'c5bedf93-d5a9-597b-83b4-dd0597ac2c92', false],
   ] as const)('checks %s with parent %s', (kind, parentContextRef, valid) => {
     const document = baseDocument();
     const child = {
@@ -410,7 +411,8 @@ describe('context kinds', () => {
       category: 'context',
       kind,
       parentContextRef,
-      id: 'context.child',
+      id: '8b525238-775c-51db-af07-2105af315533',
+      key: 'context.child',
       name: 'Child',
       label: '子项目',
     } as const;

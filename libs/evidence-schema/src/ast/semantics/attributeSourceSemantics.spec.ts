@@ -9,6 +9,7 @@ import {
 } from '../../index.js';
 
 const named = { type: 'entity', name: 'Resource', label: '资源' } as const;
+const keyOf = (id: string) => id.replaceAll('_', '-').replaceAll('.', '-');
 const amount = {
   name: 'amount',
   label: '金额',
@@ -18,6 +19,7 @@ const amount = {
 const evidence = (kind: EvidenceEntityAST['kind']): EvidenceEntityAST => ({
   ...named,
   id: `evidence.${kind.replaceAll('_', '-')}`,
+  key: `evidence.${kind.replaceAll('_', '-')}`,
   category: 'evidence',
   kind,
   attributes: [
@@ -32,6 +34,7 @@ const participant = (
 ): ParticipantEntityAST => ({
   ...named,
   id,
+  key: keyOf(id),
   category: 'participant',
   kind,
   contextRef,
@@ -41,10 +44,10 @@ const contract = evidence('contract');
 const request = evidence('fulfillment_request');
 const confirmation = evidence('fulfillment_confirmation');
 const other = evidence('other_evidence');
-const publisher = participant('party.publisher', 'party', 'context.catalog');
-const thing = participant('thing.offer', 'thing', 'context.catalog');
+const publisher = participant('13dc0364-ba36-50cb-a3cc-8a207f944d61', 'party', 'c972e527-0f1b-5bbd-a650-05566aeecf0b');
+const thing = participant('thing.offer', 'thing', 'c972e527-0f1b-5bbd-a650-05566aeecf0b');
 const globalParty = participant('party.agent', 'party');
-const nonDomainThing = participant('thing.orphan', 'thing', 'context.sales');
+const nonDomainThing = participant('thing.orphan', 'thing', '05310dfc-5ec1-5b30-a90f-da60ce735658');
 const items: EntityAST[] = [
   contract,
   request,
@@ -54,8 +57,8 @@ const items: EntityAST[] = [
   thing,
   globalParty,
   nonDomainThing,
-  { ...named, id: 'context.catalog', category: 'context', kind: 'domain' },
-  { ...named, id: 'context.sales', category: 'context', kind: 'contract' },
+  { ...named, id: 'c972e527-0f1b-5bbd-a650-05566aeecf0b', key: 'context.domain', category: 'context', kind: 'domain' },
+  { ...named, id: '05310dfc-5ec1-5b30-a90f-da60ce735658', key: 'context.contract', category: 'context', kind: 'contract' },
 ];
 const entities = new Map(items.map((entity) => [entity.id, entity]));
 const reference = (
@@ -119,7 +122,7 @@ it.each([
     confirmation,
     {
       kind: 'preceding-evidence',
-      entityRef: 'evidence.missing',
+      entityRef: '326376e9-a4e1-581a-a905-cb31080d3f47',
       attribute: 'amount',
     },
     'Unknown source attribute',

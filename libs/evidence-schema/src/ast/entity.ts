@@ -1,8 +1,15 @@
 import { z } from 'zod';
-import { AttributeNameSchema, DomainIdSchema } from './id.js';
+import { AttributeNameSchema, DOMAIN_ID_PATTERN, DomainIdSchema } from './id.js';
 import { ProvenanceSnippetSchema } from './provenance.js';
 import { ValueTypeSchema } from './values.js';
 import { vocabularyIds, vocabularyLabels } from '../vocabulary.js';
+
+export const ENTITY_ID_PATTERN =
+  /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/;
+export const EntityIdSchema = z.string().length(36).regex(ENTITY_ID_PATTERN);
+export const EntityKeySchema = z.string().regex(DOMAIN_ID_PATTERN);
+export type EntityId = z.infer<typeof EntityIdSchema>;
+export type EntityKey = z.infer<typeof EntityKeySchema>;
 
 /** Business object categories of the pure graph fulfillment model. */
 export const ENTITY_CATEGORY_DEFINITIONS = {
@@ -94,7 +101,7 @@ export const ContextKindSchema = z.enum(
 const AttributeSourceReferenceSchema = z
   .object({
     kind: z.enum(['contract-term', 'domain-source', 'preceding-evidence']),
-    entityRef: DomainIdSchema,
+    entityRef: EntityIdSchema,
     attribute: AttributeNameSchema,
   })
   .strict();
@@ -130,7 +137,7 @@ export type AttributeAST = z.infer<typeof AttributeASTSchema>;
 /** Shared by entity documents and the operators that create them. */
 export const NamedEntitySchema = z
   .object({
-    id: DomainIdSchema,
+    key: EntityKeySchema.describe('Stable business key, unique within the model.'),
     name: z
       .string()
       .trim()
@@ -146,6 +153,7 @@ export const NamedEntitySchema = z
 
 const EntityBaseSchema = z.object({
   type: z.literal('entity'),
+  id: EntityIdSchema,
   ...NamedEntitySchema.shape,
   aliases: z.array(z.string().min(1)).optional(),
   attributes: z.array(AttributeASTSchema).optional(),
@@ -160,19 +168,19 @@ export const EvidenceEntitySchema = EntityBaseSchema.extend({
   category: z.literal('evidence'),
   kind: EvidenceKindSchema,
   stage: EvidenceStageSchema.optional(),
-  contextRef: DomainIdSchema.optional(),
-  responsibleRoleRef: DomainIdSchema.optional().describe(
+  contextRef: EntityIdSchema.optional(),
+  responsibleRoleRef: EntityIdSchema.optional().describe(
     'Party Role in the same Context as this evidence.',
   ),
   /** The obligation requested, independent of the documents that attest to it. */
   fulfillmentAction: FulfillmentActionSchema.optional(),
   /** Explicit delegates for recording this confirmation; they do not own the obligation. */
-  callbackRoleRefs: z.array(DomainIdSchema).min(1).optional(),
+  callbackRoleRefs: z.array(EntityIdSchema).min(1).optional(),
   /** Accept processing now; record the outcome separately as a confirmation. */
   asyncAcceptance: z.literal(true).optional(),
-  roleRefs: z.array(DomainIdSchema).optional(),
+  roleRefs: z.array(EntityIdSchema).optional(),
   /** Domain participant whose detail URI owns this pre-contract entrance. */
-  anchorRef: DomainIdSchema.optional().describe(
+  anchorRef: EntityIdSchema.optional().describe(
     'Domain participant hosting an RFP or a standalone Proposal that does not answer an RFP.',
   ),
 }).strict();
@@ -184,21 +192,21 @@ export type ParticipantLifecycle = z.infer<typeof ParticipantLifecycleSchema>;
 export const ParticipantEntitySchema = EntityBaseSchema.extend({
   category: z.literal('participant'),
   kind: ParticipantKindSchema,
-  contextRef: DomainIdSchema.optional(),
+  contextRef: EntityIdSchema.optional(),
   lifecycle: ParticipantLifecycleSchema.optional(),
 }).strict();
 
 export const RoleEntitySchema = EntityBaseSchema.extend({
   category: z.literal('role'),
   kind: RoleKindSchema,
-  contextRef: DomainIdSchema,
+  contextRef: EntityIdSchema,
 }).strict();
 
 export const ContextEntitySchema = EntityBaseSchema.extend({
   category: z.literal('context'),
   kind: ContextKindSchema,
-  parentContextRef: DomainIdSchema.optional(),
-  rootRefs: z.array(DomainIdSchema).optional(),
+  parentContextRef: EntityIdSchema.optional(),
+  rootRefs: z.array(EntityIdSchema).optional(),
 }).strict();
 
 /** One discriminated Zod union is the source of every entity AST type. */
@@ -208,6 +216,15 @@ export const EntityASTSchema = z.discriminatedUnion('category', [
   RoleEntitySchema,
   ContextEntitySchema,
 ]);
+
+/** Typed creation accepts the entity payload but never a caller-provided ID. */
+export const EntityCreationSchema = z.discriminatedUnion('category', [
+  EvidenceEntitySchema.omit({ id: true }),
+  ParticipantEntitySchema.omit({ id: true }),
+  RoleEntitySchema.omit({ id: true }),
+  ContextEntitySchema.omit({ id: true }),
+]);
+export type EntityCreation = z.infer<typeof EntityCreationSchema>;
 
 export type EvidenceEntityAST = z.infer<typeof EvidenceEntitySchema>;
 export type ParticipantEntityAST = z.infer<typeof ParticipantEntitySchema>;

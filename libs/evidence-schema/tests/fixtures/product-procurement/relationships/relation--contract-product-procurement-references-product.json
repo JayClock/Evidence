@@ -2,7 +2,7 @@
   "type": "relationship",
   "id": "relation.contract-product-procurement-references-product",
   "kind": "references",
-  "sourceRef": "contract.product-procurement",
-  "targetRef": "thing.product",
+  "sourceRef": "25cc1ca8-aa76-5b05-9b4f-cc85b10747f4",
+  "targetRef": "eb9e26ab-ae49-573c-881a-61725c6e7b07",
   "label": "contract.product-procurement涉及采购商品"
 }

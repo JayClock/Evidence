@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { EntityIdSchema } from './entity.js';
 import {
   AttributeNameSchema,
   CelVariableNameSchema,
@@ -40,7 +41,7 @@ export const BOOLEAN_RULE_KINDS: readonly RuleKind[] = RULE_KINDS.filter(
 export const RuleBindingSchema = z.union([
   z
     .object({
-      ref: DomainIdSchema,
+      ref: EntityIdSchema,
       cardinality: BindingCardinalitySchema.optional(),
     })
     .strict(),
@@ -50,7 +51,7 @@ export type RuleBinding = z.infer<typeof RuleBindingSchema>;
 
 export const RuleTargetSchema = z
   .object({
-    entityRef: DomainIdSchema,
+    entityRef: EntityIdSchema,
     attribute: AttributeNameSchema,
   })
   .strict();
@@ -63,7 +64,7 @@ export const RuleASTSchema = z
     kind: RuleKindSchema,
     label: z.string().min(1),
     description: z.string().min(1),
-    contextRef: DomainIdSchema,
+    contextRef: EntityIdSchema,
     bindings: z.record(RuleBindingSchema),
     expression: z.string().min(1),
     resultType: ValueTypeSchema,

@@ -1,37 +1,43 @@
 {
   "manifest": {
     "type": "fm_model",
-    "schemaVersion": "8.0",
+    "schemaVersion": "9.0",
     "id": "service-blueprint",
     "name": "服务蓝图起点",
     "version": "0.1.0",
     "ruleLanguage": "CEL",
     "entryContextRefs": [
-      "context.engagement",
-      "context.sourcing",
-      "context.service-catalog"
+      "919cd326-3e42-577a-bfec-0b3692f992d7",
+      "823aa1c3-df88-5528-9f69-21811e75575a",
+      "e204b913-cea1-5230-8ade-f9077a27521d"
     ],
     "description": "服务蓝图变种的建模起点：把蓝图里的阶段、活动与交互产物落到询价、服务合同与交付验收这一条最小链路上，供工作坊继续补充后台行为与违约补偿。"
   },
   "entities": [
     {
       "type": "entity",
-      "id": "context.engagement",
+      "id": "919cd326-3e42-577a-bfec-0b3692f992d7",
       "category": "context",
       "kind": "contract",
       "name": "Service Engagement",
       "label": "服务委托",
-      "rootRefs": ["contract.engagement"]
+      "rootRefs": [
+        "8189a57d-c2d0-58da-ad0f-38137c58f202"
+      ],
+      "key": "context.engagement"
     },
     {
       "type": "entity",
-      "id": "contract.engagement",
+      "id": "8189a57d-c2d0-58da-ad0f-38137c58f202",
       "category": "evidence",
       "kind": "contract",
       "name": "Service Agreement",
       "label": "服务合同",
-      "contextRef": "context.engagement",
-      "roleRefs": ["role.client", "role.provider"],
+      "contextRef": "919cd326-3e42-577a-bfec-0b3692f992d7",
+      "roleRefs": [
+        "420c71fa-257d-5fe5-b569-53356f557d15",
+        "cfc02022-ed3a-5c54-8e5a-b55b0c247e35"
+      ],
       "attributes": [
         {
           "name": "signed_at",
@@ -58,79 +64,89 @@
           "required": true,
           "keyData": true
         }
-      ]
+      ],
+      "key": "contract.engagement"
     },
     {
       "type": "entity",
-      "id": "role.client",
+      "id": "420c71fa-257d-5fe5-b569-53356f557d15",
       "category": "role",
       "kind": "party",
       "name": "Client",
       "label": "委托客户",
-      "contextRef": "context.engagement"
+      "contextRef": "919cd326-3e42-577a-bfec-0b3692f992d7",
+      "key": "role.client"
     },
     {
       "type": "entity",
-      "id": "role.provider",
+      "id": "cfc02022-ed3a-5c54-8e5a-b55b0c247e35",
       "category": "role",
       "kind": "party",
       "name": "Consulting Provider",
       "label": "咨询机构",
-      "contextRef": "context.engagement"
+      "contextRef": "919cd326-3e42-577a-bfec-0b3692f992d7",
+      "key": "role.provider"
     },
     {
       "type": "entity",
-      "id": "party.client-contact",
+      "id": "5a19e172-06f2-510e-b495-aae682987338",
       "category": "participant",
       "kind": "party",
       "name": "Client Contact",
-      "label": "客户对接人"
+      "label": "客户对接人",
+      "key": "party.client-contact"
     },
     {
       "type": "entity",
-      "id": "party.provider-owner",
+      "id": "934be3fe-a486-550c-a039-38c6bac1338d",
       "category": "participant",
       "kind": "party",
       "name": "Service Lead",
-      "label": "服务负责人"
+      "label": "服务负责人",
+      "key": "party.provider-owner"
     },
     {
       "type": "entity",
-      "id": "context.sourcing",
+      "id": "823aa1c3-df88-5528-9f69-21811e75575a",
       "category": "context",
       "kind": "pre_contract",
       "name": "Service Sourcing",
       "label": "服务寻源",
-      "rootRefs": ["rfp.service-inquiry"],
-      "parentContextRef": "context.engagement"
+      "rootRefs": [
+        "e0e4f9ab-d864-5ad1-b39e-e035956eac16"
+      ],
+      "parentContextRef": "919cd326-3e42-577a-bfec-0b3692f992d7",
+      "key": "context.sourcing"
     },
     {
       "type": "entity",
-      "id": "role.service-inquirer",
+      "id": "0e94752d-ec95-5f09-a024-0a24e36dc65b",
       "category": "role",
       "kind": "party",
       "name": "Service Inquirer",
       "label": "服务询价方",
-      "contextRef": "context.sourcing"
+      "contextRef": "823aa1c3-df88-5528-9f69-21811e75575a",
+      "key": "role.service-inquirer"
     },
     {
       "type": "entity",
-      "id": "role.proposal-provider",
+      "id": "70ca8d03-bfb3-55bb-8a70-16e3deb5e4d1",
       "category": "role",
       "kind": "party",
       "name": "Proposal Provider",
       "label": "方案提供方",
-      "contextRef": "context.sourcing"
+      "contextRef": "823aa1c3-df88-5528-9f69-21811e75575a",
+      "key": "role.proposal-provider"
     },
     {
       "type": "entity",
-      "id": "rfp.service-inquiry",
+      "id": "e0e4f9ab-d864-5ad1-b39e-e035956eac16",
       "category": "evidence",
       "kind": "rfp",
       "name": "Service RFP",
       "label": "服务方案征询",
-      "contextRef": "context.sourcing",
-      "responsibleRoleRef": "role.service-inquirer",
+      "contextRef": "823aa1c3-df88-5528-9f69-21811e75575a",
+      "responsibleRoleRef": "0e94752d-ec95-5f09-a024-0a24e36dc65b",
       "attributes": [
         {
           "name": "started_at",
@@ -150,17 +166,18 @@
           "keyData": true,
           "timeRole": "deadline"
         }
-      ]
+      ],
+      "key": "rfp.service-inquiry"
     },
     {
       "type": "entity",
-      "id": "proposal.service-proposal",
+      "id": "cd245d12-16f7-5b57-8bc4-f578e80c1b74",
       "category": "evidence",
       "kind": "proposal",
       "name": "Service Proposal",
       "label": "服务方案",
-      "contextRef": "context.sourcing",
-      "responsibleRoleRef": "role.proposal-provider",
+      "contextRef": "823aa1c3-df88-5528-9f69-21811e75575a",
+      "responsibleRoleRef": "70ca8d03-bfb3-55bb-8a70-16e3deb5e4d1",
       "attributes": [
         {
           "name": "started_at",
@@ -180,18 +197,19 @@
           "keyData": true,
           "timeRole": "deadline"
         }
-      ]
+      ],
+      "key": "proposal.service-proposal"
     },
     {
       "type": "entity",
-      "id": "request.service-delivery",
+      "id": "96a75f02-de7e-5c48-ba20-0fc136978fbf",
       "category": "evidence",
       "kind": "fulfillment_request",
       "name": "Service Delivery Request",
       "label": "服务交付申请",
       "fulfillmentAction": "交付约定的咨询成果",
-      "contextRef": "context.engagement",
-      "responsibleRoleRef": "role.client",
+      "contextRef": "919cd326-3e42-577a-bfec-0b3692f992d7",
+      "responsibleRoleRef": "420c71fa-257d-5fe5-b569-53356f557d15",
       "attributes": [
         {
           "name": "started_at",
@@ -211,17 +229,18 @@
           "keyData": true,
           "timeRole": "deadline"
         }
-      ]
+      ],
+      "key": "request.service-delivery"
     },
     {
       "type": "entity",
-      "id": "confirmation.service-acceptance",
+      "id": "84531fda-3daf-5f8c-be65-fd4b936cdee7",
       "category": "evidence",
       "kind": "fulfillment_confirmation",
       "name": "Service Acceptance Confirmation",
       "label": "服务验收确认",
-      "contextRef": "context.engagement",
-      "responsibleRoleRef": "role.provider",
+      "contextRef": "919cd326-3e42-577a-bfec-0b3692f992d7",
+      "responsibleRoleRef": "cfc02022-ed3a-5c54-8e5a-b55b0c247e35",
       "attributes": [
         {
           "name": "confirmed_at",
@@ -240,17 +259,18 @@
           "required": true,
           "keyData": true
         }
-      ]
+      ],
+      "key": "confirmation.service-acceptance"
     },
     {
       "type": "entity",
-      "id": "evidence.acceptance-form",
+      "id": "b7d0b506-07da-5d44-b8d2-b6707791b878",
       "category": "evidence",
       "kind": "other_evidence",
       "name": "Acceptance Form",
       "label": "验收单",
-      "contextRef": "context.engagement",
-      "responsibleRoleRef": "role.provider",
+      "contextRef": "919cd326-3e42-577a-bfec-0b3692f992d7",
+      "responsibleRoleRef": "cfc02022-ed3a-5c54-8e5a-b55b0c247e35",
       "attributes": [
         {
           "name": "created_at",
@@ -261,25 +281,29 @@
           "keyData": true,
           "timeRole": "occurrence"
         }
-      ]
+      ],
+      "key": "evidence.acceptance-form"
     },
     {
       "type": "entity",
-      "id": "context.service-catalog",
+      "id": "e204b913-cea1-5230-8ade-f9077a27521d",
       "category": "context",
       "kind": "domain",
       "name": "Service Catalog",
       "label": "服务目录",
-      "rootRefs": ["thing.service"]
+      "rootRefs": [
+        "936c6ee6-53b8-5035-81fe-fdec3454974c"
+      ],
+      "key": "context.service-catalog"
     },
     {
       "type": "entity",
-      "id": "thing.service",
+      "id": "936c6ee6-53b8-5035-81fe-fdec3454974c",
       "category": "participant",
       "kind": "thing",
       "name": "Service Item",
       "label": "服务项",
-      "contextRef": "context.service-catalog",
+      "contextRef": "e204b913-cea1-5230-8ade-f9077a27521d",
       "attributes": [
         {
           "name": "service_code",
@@ -297,7 +321,8 @@
           "required": true,
           "keyData": true
         }
-      ]
+      ],
+      "key": "thing.service"
     }
   ],
   "relationships": [
@@ -305,8 +330,8 @@
       "type": "relationship",
       "id": "relation.contract-references-proposal",
       "kind": "references",
-      "sourceRef": "contract.engagement",
-      "targetRef": "proposal.service-proposal",
+      "sourceRef": "8189a57d-c2d0-58da-ad0f-38137c58f202",
+      "targetRef": "cd245d12-16f7-5b57-8bc4-f578e80c1b74",
       "label": "合同引用方案作为签订依据",
       "sourceCardinality": {
         "min": 1,
@@ -321,8 +346,8 @@
       "type": "relationship",
       "id": "relation.proposal-references-inquiry",
       "kind": "references",
-      "sourceRef": "proposal.service-proposal",
-      "targetRef": "rfp.service-inquiry",
+      "sourceRef": "cd245d12-16f7-5b57-8bc4-f578e80c1b74",
+      "targetRef": "e0e4f9ab-d864-5ad1-b39e-e035956eac16",
       "label": "方案引用征询作为发起依据",
       "sourceCardinality": {
         "min": 1,
@@ -337,8 +362,8 @@
       "type": "relationship",
       "id": "relation.contract-references-service",
       "kind": "references",
-      "sourceRef": "contract.engagement",
-      "targetRef": "thing.service",
+      "sourceRef": "8189a57d-c2d0-58da-ad0f-38137c58f202",
+      "targetRef": "936c6ee6-53b8-5035-81fe-fdec3454974c",
       "label": "合同引用被采购的服务项",
       "sourceCardinality": {
         "min": 1,
@@ -353,8 +378,8 @@
       "type": "relationship",
       "id": "relation.delivery-request-references-contract",
       "kind": "references",
-      "sourceRef": "request.service-delivery",
-      "targetRef": "contract.engagement",
+      "sourceRef": "96a75f02-de7e-5c48-ba20-0fc136978fbf",
+      "targetRef": "8189a57d-c2d0-58da-ad0f-38137c58f202",
       "label": "交付申请引用合同",
       "sourceCardinality": {
         "min": 1,
@@ -369,8 +394,8 @@
       "type": "relationship",
       "id": "relation.acceptance-references-request",
       "kind": "references",
-      "sourceRef": "confirmation.service-acceptance",
-      "targetRef": "request.service-delivery",
+      "sourceRef": "84531fda-3daf-5f8c-be65-fd4b936cdee7",
+      "targetRef": "96a75f02-de7e-5c48-ba20-0fc136978fbf",
       "label": "验收确认引用所属申请",
       "sourceCardinality": {
         "min": 1,
@@ -385,8 +410,8 @@
       "type": "relationship",
       "id": "relation.acceptance-form-references-confirmation",
       "kind": "references",
-      "sourceRef": "evidence.acceptance-form",
-      "targetRef": "confirmation.service-acceptance",
+      "sourceRef": "b7d0b506-07da-5d44-b8d2-b6707791b878",
+      "targetRef": "84531fda-3daf-5f8c-be65-fd4b936cdee7",
       "label": "验收单印证验收确认",
       "sourceCardinality": {
         "min": 1,
@@ -401,32 +426,32 @@
       "type": "relationship",
       "id": "relation.client-contact-plays-client",
       "kind": "plays_role",
-      "sourceRef": "party.client-contact",
-      "targetRef": "role.client",
+      "sourceRef": "5a19e172-06f2-510e-b495-aae682987338",
+      "targetRef": "420c71fa-257d-5fe5-b569-53356f557d15",
       "label": "客户对接人经办客户角色"
     },
     {
       "type": "relationship",
       "id": "relation.provider-owner-plays-provider",
       "kind": "plays_role",
-      "sourceRef": "party.provider-owner",
-      "targetRef": "role.provider",
+      "sourceRef": "934be3fe-a486-550c-a039-38c6bac1338d",
+      "targetRef": "cfc02022-ed3a-5c54-8e5a-b55b0c247e35",
       "label": "服务负责人经办服务方角色"
     },
     {
       "type": "relationship",
       "id": "relation.party.client-contact-role.service-inquirer",
       "kind": "plays_role",
-      "sourceRef": "party.client-contact",
-      "targetRef": "role.service-inquirer",
+      "sourceRef": "5a19e172-06f2-510e-b495-aae682987338",
+      "targetRef": "0e94752d-ec95-5f09-a024-0a24e36dc65b",
       "label": "客户对接人扮演服务询价方"
     },
     {
       "type": "relationship",
       "id": "relation.party.provider-owner-role.proposal-provider",
       "kind": "plays_role",
-      "sourceRef": "party.provider-owner",
-      "targetRef": "role.proposal-provider",
+      "sourceRef": "934be3fe-a486-550c-a039-38c6bac1338d",
+      "targetRef": "70ca8d03-bfb3-55bb-8a70-16e3deb5e4d1",
       "label": "服务负责人扮演方案提供方"
     }
   ],
@@ -438,13 +463,13 @@
       "kind": "completion",
       "label": "服务交付履约完成判断",
       "description": "同一交付申请存在有效期内的验收确认时，服务交付履约完成。",
-      "contextRef": "context.engagement",
+      "contextRef": "919cd326-3e42-577a-bfec-0b3692f992d7",
       "bindings": {
         "request": {
-          "ref": "request.service-delivery"
+          "ref": "96a75f02-de7e-5c48-ba20-0fc136978fbf"
         },
         "confirmations": {
-          "ref": "confirmation.service-acceptance",
+          "ref": "84531fda-3daf-5f8c-be65-fd4b936cdee7",
           "cardinality": "many"
         }
       },

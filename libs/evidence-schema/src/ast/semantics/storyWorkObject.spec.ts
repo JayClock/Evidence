@@ -12,6 +12,7 @@ import {
 
 const namedEntity = {
   type: 'entity',
+  key: 'resource',
   name: 'Resource',
   label: '资源',
 } as const;
@@ -27,7 +28,7 @@ const participant = {
   ...namedEntity,
   category: 'participant',
   kind: 'party',
-  contextRef: 'context.domain',
+  contextRef: '2b85e248-de95-55af-a8c3-3353b61253a7',
   lifecycle: 'creatable',
 } as const;
 const eligible: StoryWorkObjectEntity[] = [
@@ -47,27 +48,27 @@ const eligible: StoryWorkObjectEntity[] = [
   })),
 ];
 const ineligibleParticipants: ParticipantEntityAST[] = [
-  { ...participant, id: 'party.readonly', lifecycle: 'readonly' },
-  { ...participant, id: 'party.default', lifecycle: undefined },
-  { ...participant, id: 'party.global', contextRef: undefined },
-  { ...participant, id: 'party.contract', contextRef: 'context.contract' },
+  { ...participant, id: 'b3e02424-2207-5963-a09f-f06804a649d6', lifecycle: 'readonly' },
+  { ...participant, id: 'ff082b19-d70f-58b3-ab89-dda2953131db', lifecycle: undefined },
+  { ...participant, id: '466e7046-a121-5b42-a803-9d67b4baa339', contextRef: undefined },
+  { ...participant, id: 'cc81f5df-e73f-5757-a838-b530bfea21f4', contextRef: '498d5625-03bb-50fd-a2b8-e24eceada4a0' },
   {
     ...participant,
-    id: 'party.pre-contract',
+    id: '772010d3-d3c9-59c8-aac4-22251ebeb77a',
     contextRef: 'context.pre_contract',
   },
-  { ...participant, id: 'party.unresolved', contextRef: 'context.missing' },
-  { ...participant, id: 'party.non-context', contextRef: 'evidence.contract' },
+  { ...participant, id: '325cd53e-3a0d-523c-ac29-9fb69d40a67e', contextRef: 'ed58c726-317a-593b-a779-8271b19edba4' },
+  { ...participant, id: '2ff57016-9a92-5389-ad6b-0489ff665414', contextRef: '35f8cb1d-50ea-5a11-a3d0-20b967bfd12a' },
 ];
 const ineligible: EntityAST[] = [
   ...contexts,
   ...ineligibleParticipants,
   {
     ...namedEntity,
-    id: 'role.buyer',
+    id: '60db6e9d-fb72-5844-a565-ecfdfeabe61b',
     category: 'role',
     kind: 'party',
-    contextRef: 'context.contract',
+    contextRef: '498d5625-03bb-50fd-a2b8-e24eceada4a0',
   },
 ];
 const entities = [...ineligible, ...eligible];

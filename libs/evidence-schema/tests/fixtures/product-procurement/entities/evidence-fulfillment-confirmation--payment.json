@@ -1,12 +1,12 @@
 {
   "type": "entity",
-  "id": "confirmation.payment",
+  "id": "3625d3a3-dedc-5dee-86b0-05af5d63dac2",
   "category": "evidence",
   "kind": "fulfillment_confirmation",
   "name": "Payment Confirmation",
   "label": "支付确认",
-  "contextRef": "context.product-procurement",
-  "responsibleRoleRef": "role.buyer",
+  "contextRef": "b42f9151-623d-5450-b4a0-8d9713d923bf",
+  "responsibleRoleRef": "9e7cfa2e-e7ed-5fc0-8b6a-750c12ec6634",
   "attributes": [
     {
       "name": "confirmed_at",
@@ -42,5 +42,6 @@
       "meaning": "引用扮演支付凭证角色的实际外部支付结果编号"
     }
   ],
-  "notes": "客户基于已存在且匹配本申请的外部支付结果形成确认；支付凭证角色无责任人。"
+  "notes": "客户基于已存在且匹配本申请的外部支付结果形成确认；支付凭证角色无责任人。",
+  "key": "confirmation.payment"
 }

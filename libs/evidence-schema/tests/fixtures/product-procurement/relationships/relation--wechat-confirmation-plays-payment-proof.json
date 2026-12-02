@@ -2,7 +2,7 @@
   "type": "relationship",
   "id": "relation.wechat-confirmation-plays-payment-proof",
   "kind": "plays_role",
-  "sourceRef": "confirmation.wechat-payment",
-  "targetRef": "role.payment-proof",
+  "sourceRef": "dd19c516-4b69-5212-b87e-d89177192dff",
+  "targetRef": "0085166c-6073-5b8f-9d86-fbe31383b602",
   "label": "微信支付确认扮演支付凭证"
 }
