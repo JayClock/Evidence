@@ -20,6 +20,7 @@ import {
   primaryNodeIdOf,
   prepareCommittedTransaction,
   RAW_PATCH_OPERATOR,
+  selectedEntityDetails,
   type ModelPatchRequest,
   type ModelSelection,
 } from '@evidence-poc/evidence-model-core';
@@ -55,6 +56,7 @@ import {
 import {
   MCP_ENDPOINT_ENV,
   MCP_SESSION_TOKEN_ENV,
+  EvidenceMcpError,
   TOOL_NAMES,
   type EvidenceMcpAppRequest,
   type EvidenceMcpAppResult,
@@ -452,6 +454,19 @@ export const createAgentRuntime = ({
           mcp: { connections: 1, calls: 0 },
         } satisfies McpAppState;
       }
+      case 'get_selected_entity': {
+        if (!context.sessionToken || !live) return undefined;
+        const selected = selectedEntityDetails(
+          createDomainGraph(live.document),
+          (turn?.canvas ?? canvasContext).selection,
+        );
+        if (!selected)
+          throw new EvidenceMcpError(
+            'NO_SELECTION',
+            '画布上没有选中的业务对象。',
+          );
+        return selected;
+      }
       case 'run_sensors': {
         const scope =
           typeof request.scope === 'string' ? [request.scope] : undefined;
@@ -552,11 +567,7 @@ export const createAgentRuntime = ({
     opening = created;
     turn.sessionToken = token;
     client.subscribe((event) => {
-      if (
-        activeTurn?.sessionToken === token &&
-        (session === created || opening === created) &&
-        !disposed
-      )
+      if (activeTurn?.sessionToken === token && !disposed)
         transport.publishEvent(event);
     });
     try {

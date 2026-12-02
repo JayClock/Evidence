@@ -285,14 +285,18 @@ export function FlowActiveBanner({
               </Button>
             )}
             {playback.onConfigureAi && (
-              <Button
-                size="xs"
-                variant="ghost"
-                title="AI 旁白需要配置内置模型 API Key"
-                onClick={playback.onConfigureAi}
-              >
-                配置旁白模型
-              </Button>
+              <div className="flex items-center gap-1.5">
+                <span className="text-xs text-muted-foreground">
+                  AI 旁白需要内置模型 API Key
+                </span>
+                <Button
+                  size="xs"
+                  variant="ghost"
+                  onClick={playback.onConfigureAi}
+                >
+                  配置旁白模型
+                </Button>
+              </div>
             )}
           </>
         )}

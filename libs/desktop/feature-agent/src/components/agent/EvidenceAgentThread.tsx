@@ -61,8 +61,21 @@ export const EvidenceAgentThread = ({
     permissions,
     resolvePermission,
   } = conversation;
+  const assistantId = running ? messages.at(-1)?.id : undefined;
   const components: ThreadComponents = {
     Welcome: noWelcome,
+    renderAssistantMessageFooter: (messageId) =>
+      messageId === assistantId && permissions?.length && resolvePermission ? (
+        <div className="my-2 flex flex-col gap-2" aria-label="待审批工具">
+          {permissions.map((request) => (
+            <AgentPermissionCard
+              key={request.requestId}
+              request={request}
+              resolve={resolvePermission}
+            />
+          ))}
+        </div>
+      ) : null,
     renderUserMessageHeader: (messageId) => {
       const focus = focusByMessageId.get(messageId);
       if (!focus) return null;
@@ -145,20 +158,6 @@ export const EvidenceAgentThread = ({
         {(aiConfigured || messages.length > 0) && (
           <Thread showComposer={false} components={components} />
         )}
-        {permissions?.length && resolvePermission ? (
-          <div
-            className="flex max-h-56 shrink-0 flex-col gap-2 overflow-y-auto p-2"
-            aria-label="待审批工具"
-          >
-            {permissions.map((request) => (
-              <AgentPermissionCard
-                key={request.requestId}
-                request={request}
-                resolve={resolvePermission}
-              />
-            ))}
-          </div>
-        ) : null}
       </div>
     </ExternalThreadProvider>
   );

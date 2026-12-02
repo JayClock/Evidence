@@ -70,9 +70,9 @@ export const useAgentConversation = (
         setPermissions((current) => [...current, request]);
       }
     });
-    const unsubscribe = api.onEvent(({ rootPath: root, event }) => {
+    const unsubscribe = api.onEvent(({ rootPath: root, turnId, event }) => {
       const turn = active.current;
-      if (root !== rootPath || turn === null) return;
+      if (root !== rootPath || !turn || (turnId && turnId !== turn.id)) return;
       turn.receive(event);
       update(turn, { type: 'running' });
     });
@@ -131,10 +131,17 @@ export const useAgentConversation = (
       }
       if (active.current !== turn)
         return { success: false, error: '项目已切换。' };
-      const error = result.success ? turn.failure : result.error;
+      const settled = result.events
+        ? Object.assign(new AgentTurnMessages(), {
+            id: turn.id,
+            interrupted: turn.interrupted,
+          })
+        : turn;
+      for (const event of result.events ?? []) settled.receive(event);
+      const error = result.success ? settled.failure : result.error;
       update(
-        turn,
-        turn.interrupted
+        settled,
+        settled.interrupted
           ? { type: 'incomplete', reason: 'cancelled' }
           : error !== null
             ? { type: 'incomplete', reason: 'error', error }
@@ -144,7 +151,7 @@ export const useAgentConversation = (
       setRunning(false);
       setPermissions([]);
       if (!result.success) return result;
-      if (turn.interrupted) return { success: false, error: '本轮已取消。' };
+      if (settled.interrupted) return { success: false, error: '本轮已取消。' };
       return error === null ? result : { success: false, error };
     },
     [executePrompt, rootPath, update],

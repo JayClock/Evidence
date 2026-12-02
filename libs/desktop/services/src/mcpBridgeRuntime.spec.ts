@@ -1,3 +1,4 @@
+import { randomUUID } from 'node:crypto';
 import { join } from 'node:path';
 import { tmpdir } from 'node:os';
 
@@ -122,6 +123,59 @@ describe('startMcpBridgeRuntime', () => {
       });
       expect(runtime.status()).toMatchObject({ listening: true, calls: 1 });
       expect(statuses.at(-1)?.calls).toBe(1);
+    } finally {
+      await runtime.dispose();
+    }
+  });
+
+  it('routes ACP calls only to their owning editor and rejects expired tokens', async () => {
+    const endpoint = endpointFor('acp');
+    const owner = fakeContents();
+    const foreground = fakeContents();
+    const token = randomUUID();
+    const runtime = await startMcpBridgeRuntime({
+      endpoint,
+      getActiveContents: () => foreground.contents as never,
+      getSessionContents: (sessionToken) =>
+        sessionToken === token ? (owner.contents as never) : null,
+      applyModelPatch: async () => {
+        throw new Error('read test');
+      },
+      createHandler:
+        ({ renderer }) =>
+        async (request) => {
+          if (request.method !== 'get_app_state')
+            throw new Error('Unexpected MCP request');
+          return (await renderer(request.method, request)) as typeof appState;
+        },
+      publishStatus: () => undefined,
+    });
+    try {
+      const pending = createEvidenceMcpBridgeClient({
+        endpoint,
+        sessionToken: token,
+      }).getAppState();
+      await vi.waitFor(() => expect(owner.sent).toHaveLength(1));
+      expect(owner.sent[0].payload).toMatchObject({
+        method: 'get_app_state',
+        payload: { method: 'get_app_state' },
+      });
+      expect(JSON.stringify(owner.sent)).not.toContain(token);
+      expect(foreground.sent).toEqual([]);
+      const { requestId } = owner.sent[0].payload as { requestId: string };
+      runtime.respond(owner.contents as never, {
+        requestId,
+        success: true,
+        result: appState,
+      });
+      await expect(pending).resolves.toEqual(appState);
+      await expect(
+        createEvidenceMcpBridgeClient({
+          endpoint,
+          sessionToken: randomUUID(),
+        }).getAppState(),
+      ).rejects.toMatchObject({ code: 'NO_ACTIVE_PROJECT' });
+      expect(foreground.sent).toEqual([]);
     } finally {
       await runtime.dispose();
     }

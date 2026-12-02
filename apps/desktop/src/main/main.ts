@@ -78,6 +78,7 @@ const startMcpStdioCommand = async (): Promise<void> => {
 
   try {
     await runEvidenceMcpStdio({ endpoint });
+    app.exit(0);
   } catch (error) {
     process.stderr.write(
       `${error instanceof Error ? error.message : 'MCP stdio server failed.'}\n`,

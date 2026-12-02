@@ -17,6 +17,7 @@ import {
   type PatchTransaction,
   type SensorTriggerInput,
 } from '@evidence-poc/desktop-contracts/agentIpc';
+import { AgentEventReplay } from './agentEventReplay';
 import type {
   EvidenceMcpAppRequest,
   McpBridgeContext,
@@ -42,6 +43,7 @@ type Owner = {
   sender: WebContents;
   runtime: AgentRuntime;
   editorId?: string;
+  prompt?: { turnId?: string; replay: AgentEventReplay };
   detach: () => void;
 };
 
@@ -89,7 +91,10 @@ export const registerAgentIpc = ({
       version,
       sessionDirectory,
       transport: {
-        publishEvent: (event) => send(channels.events, { event }),
+        publishEvent: (event) => {
+          owner.prompt?.replay.receive(event);
+          send(channels.events, { event, turnId: owner.prompt?.turnId });
+        },
         publishReport: (report) => send(channels.report, { report }),
         publishPermission: (request) =>
           send(channels.permissionRequest, request),
@@ -121,28 +126,36 @@ export const registerAgentIpc = ({
           canonicalRoot(input.rootPath),
         );
         if (
-          !owner ||
-          !owner.editorId ||
+          !owner?.editorId ||
           input.editorId !== owner.editorId ||
-          !Number.isSafeInteger(input.revision)
+          !Number.isSafeInteger(input.revision) ||
+          typeof input.text !== 'string'
         )
           throw new Error('当前画布尚未同步。');
+        if (owner.prompt) throw new Error('本轮访谈尚未结束。');
         const focus = AgentTurnFocusSchema.optional().parse(input.focus);
         const turnId = z.string().uuid().optional().parse(input.turnId);
-        await owner.runtime.prompt(
-          input.text,
-          focus,
-          input.revision,
-          transactions,
-          turnId,
-        );
-        return { success: true, transactions };
+        const replay = new AgentEventReplay();
+        owner.prompt = { turnId, replay };
+        let action: AgentActionResult;
+        try {
+          await owner.runtime.prompt(
+            input.text,
+            focus,
+            input.revision,
+            transactions,
+            turnId,
+          );
+          action = { success: true };
+        } catch (error) {
+          action = { success: false, error: toMessage(error) };
+        } finally {
+          owner.prompt = undefined;
+        }
+        const events = replay.complete();
+        return { ...action, transactions, ...(events && { events }) };
       } catch (error) {
-        return {
-          success: false,
-          error: toMessage(error),
-          transactions,
-        };
+        return { success: false, error: toMessage(error), transactions };
       }
     },
   );

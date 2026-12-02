@@ -100,7 +100,7 @@ export interface EvidenceDesktopApi {
   };
   /** Incremental business walkthrough and isolated What-If sandbox. */
   story: EvidenceStoryApi;
-  /** Pi agent, sensors and patch application (phase 3). */
+  /** ACP agent, sensors and patch application. */
   agent: EvidenceAgentApi;
   /** MCP bridge status and the renderer side of external tool calls. */
   mcp: EvidenceMcpApi;

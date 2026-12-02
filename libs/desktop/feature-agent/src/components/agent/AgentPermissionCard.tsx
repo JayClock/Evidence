@@ -51,6 +51,14 @@ export const AgentPermissionCard = ({
           {summary}
         </pre>
       ) : null}
+      {summary !== input ? (
+        <details className="text-xs">
+          <summary className="cursor-pointer">查看完整参数</summary>
+          <pre className="mt-1 max-h-40 overflow-auto break-all whitespace-pre-wrap">
+            {input}
+          </pre>
+        </details>
+      ) : null}
       {error ? (
         <p role="alert" className="text-xs text-destructive">
           {error}

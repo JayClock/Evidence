@@ -123,8 +123,8 @@ Tags drive `@nx/enforce-module-boundaries` in `eslint.config.mjs`:
 - `scope:*` records business ownership and disallows reverse edges (for example,
   acceptance may consume API projection but may not consume Agent or desktop).
 - Desktop editor features dispatch typed model operators through `ModelSession`.
-  Pi Agent and MCP use the same registry to prepare transactions for the main
-  process. ESLint restricts private mutation imports and retired write methods.
+  Built-in Pi and external ACP agents call the same MCP tool registry, which
+  submits transactions to the main process. ESLint restricts private mutation imports and retired write methods.
 - `pnpm boundaries:drill` verifies that forbidden imports and write calls fail lint.
 
 ## Current extraction boundaries
@@ -139,7 +139,8 @@ Tags drive `@nx/enforce-module-boundaries` in `eslint.config.mjs`:
   Renderer tests share fixtures from `desktop-testing`.
 - `desktop-ui-chat` provides the assistant-ui thread, message parts and external
   store adapter. Its controls come from `desktop-ui-kit`. The agent feature
-  supplies Pi messages, inquiry context and model patch review actions.
+  supplies ACP message snapshots, inquiry context, tool approvals and model
+  patch review actions.
 - `desktop-services` owns the main-process MCP bridge, client registration,
   capture, sensors and saved-model delivery. The Electron shell supplies IPC,
   the active window and the application lifecycle. Starter documents ship as
@@ -153,10 +154,9 @@ Tags drive `@nx/enforce-module-boundaries` in `eslint.config.mjs`:
   `/browser` entry exposes reports and summaries for the renderer.
   The agent's existing entry points forward their sensor APIs.
 - `evidence-tools` is a universal domain library: one registry of validated
-  patch/recipe operations and write-safety metadata. Pi and MCP adapt it, while
-  the host still owns atomic application, static guards and undo. These tools
-  are **not** idempotent. Transport-specific read/sensor tools remain in their
-  respective adapters.
+  patch/recipe operations and write-safety metadata. `evidence-mcp` serves
+  these operations and the read tools to every Agent. The host owns approvals,
+  atomic application, static guards and undo. Write operations are non-idempotent.
 - `evidence-api` owns contract projection; it has no acceptance dependency and
   does not load the Bruno CLI or spawn `oasdiff`. `evidence-acceptance` depends
   on it and owns test compilation, HTTP execution, drift and native contract diff.

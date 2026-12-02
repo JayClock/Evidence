@@ -8,6 +8,7 @@ import {
   type RelationshipAST,
 } from '@evidence-poc/evidence-schema';
 import type { DomainGraph } from './graph.js';
+import type { ModelSelection } from '../session/types.js';
 import type { DualOperatorCommand } from '../operators/registry.js';
 
 export const contextIdOf = (entity: EntityAST) =>
@@ -149,3 +150,42 @@ export function selectionOperators(
     });
   return candidates;
 }
+
+/** The current entity, including its surrounding business relationships. */
+export const selectedEntityDetails = (
+  graph: DomainGraph,
+  selection: ModelSelection,
+) => {
+  if (selection.kind !== 'entities') return null;
+  const { primaryId: nodeId, attributeName } = selection;
+
+  const entity = graph.getEntity(nodeId);
+
+  if (entity === undefined) {
+    return null;
+  }
+
+  const contextRef = 'contextRef' in entity ? entity.contextRef : undefined;
+  const pair = graph.fulfillmentPair(entity.id);
+
+  return {
+    entity,
+    attributeName,
+    context:
+      contextRef === undefined ? null : (graph.getEntity(contextRef) ?? null),
+    incomingRelations: graph.incoming(nodeId),
+    outgoingRelations: graph.outgoing(nodeId),
+    derivationRules: graph
+      .rulesReferencing(nodeId)
+      .filter((rule) => rule.kind === 'derivation'),
+    fulfillmentPair:
+      pair === undefined
+        ? null
+        : {
+            request: pair.request,
+            confirmations: pair.confirmations,
+            completionRules: pair.completionRules,
+            breachRules: pair.breachRules,
+          },
+  };
+};

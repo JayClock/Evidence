@@ -135,6 +135,7 @@ export type ThreadComponents = {
   TaskGroup?: ComponentType<{ group: ThreadGroupPart }> | undefined;
   ComposerExtra?: ComponentType | undefined;
   renderUserMessageHeader?: (messageId: string) => ReactNode;
+  renderAssistantMessageFooter?: (messageId: string) => ReactNode;
 };
 
 const messageGroupBy = groupPartByType({
@@ -741,7 +742,9 @@ const AssistantMessage: FC = () => {
   const {
     ToolFallback: ToolFallbackComponent = ToolFallback,
     TaskGroup: TaskGroupComponent,
+    renderAssistantMessageFooter,
   } = useContext(ThreadComponentsContext);
+  const messageId = useAuiState((s) => s.message.id);
   const showComposer = useContext(ThreadComposerContext);
   const groupBy = TaskGroupComponent ? taskAwareGroupBy : messageGroupBy;
 
@@ -826,6 +829,7 @@ const AssistantMessage: FC = () => {
             }
           }}
         </MessagePrimitive.GroupedParts>
+        {renderAssistantMessageFooter?.(messageId)}
         <MessageError />
       </div>
 

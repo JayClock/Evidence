@@ -28,10 +28,8 @@ The host retains authorization, static guards, transaction/undo history and stal
 snapshot protection. Write annotations are deliberately destructive and
 **non-idempotent**; a registry is not a new persistence or permission layer.
 
-Pi (`evidence-agent`) adapts Zod to its JSON Schema ABI and narrative results.
-MCP (`evidence-mcp`) adapts the same definitions to protocol annotations and
-structured results. Transport-specific tools (canvas screenshots, sensor runs,
-API projection, etc.) stay in their respective adapters.
+`evidence-mcp` exposes the registry through MCP for built-in Pi and external ACP
+agents. Canvas screenshots, sensor runs and API projection use the same MCP server.
 
 ```bash
 pnpm exec nx run-many -t lint,typecheck,test -p evidence-tools,evidence-agent,evidence-mcp

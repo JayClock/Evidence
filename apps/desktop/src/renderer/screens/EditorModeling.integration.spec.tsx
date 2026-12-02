@@ -32,6 +32,92 @@ import {
 } from '../../../tests/editorScreenFixture';
 
 describe('Editor modeling and patch review', () => {
+  it('keeps the streamed reply after approving a tool and reviewing its committed patch', async () => {
+    const api = readyProject();
+    let allow = () => undefined as void;
+    const permission = new Promise<void>((resolve) => {
+      allow = resolve;
+    });
+    const execute = api.agent.prompt;
+    const resolvePermission = api.agent.resolvePermission;
+    const requestId = 'fixture-permission';
+    api.agent.resolvePermission = async (input) => {
+      const result = await resolvePermission(input);
+      allow();
+      return result;
+    };
+    api.agent.prompt = async (input) => {
+      const started = {
+        type: 'tool-call' as const,
+        toolCallId: 'call-1',
+        toolName: 'apply_model_patch',
+        input: { label: '示例' },
+      };
+      const parts = [{ type: 'reasoning' as const, text: '核对选区' }, started];
+      api.agentMock.emitEvent({
+        type: 'assistant-message',
+        parts,
+        done: false,
+      });
+      api.agentMock.emitPermissionRequest({
+        rootPath: input.rootPath,
+        requestId,
+        sessionId: 'fixture',
+        toolCallId: 'call-1',
+        title: '修改模型名称',
+        input: started.input,
+        options: [
+          { optionId: 'allow_once', kind: 'allow_once', name: '允许本次' },
+        ],
+      });
+      await permission;
+      api.agentMock.commitPatch(
+        {
+          operator: 'apply_model_patch',
+          rationale: '更新名称',
+          patches: [{ op: 'replace', path: '/manifest/name', value: '示例' }],
+        },
+        undefined,
+        input.turnId,
+      );
+      // The final text can arrive only in the IPC settlement when the event stream lags.
+      const result = await execute(input);
+      return {
+        ...result,
+        events: [
+          { type: 'assistant-message', parts, done: true },
+          {
+            type: 'tool-call-completed',
+            toolCallId: 'call-1',
+            toolName: 'apply_model_patch',
+            output: '修改成功',
+            isError: false,
+          },
+          {
+            type: 'assistant-message',
+            parts: [{ type: 'text', text: '已修改模型名称。' }],
+            done: true,
+          },
+          { type: 'agent-settled', aborted: false },
+        ],
+      };
+    };
+    render(<EditorScreen rootPath="/models/procurement" />);
+    await readyCanvas();
+    const input = screen.getByRole('textbox', { name: '业务场景' });
+    fireEvent.change(input, { target: { value: '更新名称' } });
+    fireEvent.keyDown(input, { key: 'Enter' });
+    const dock = await screen.findByRole('region', { name: '画布 AI 对话' });
+    fireEvent.click(
+      await within(dock).findByRole('button', { name: '允许本次' }),
+    );
+    expect(await within(dock).findByText('已修改模型名称。')).toBeVisible();
+    expect(api.calls.permissions).toEqual([
+      { rootPath: '/models/procurement', requestId, outcome: 'allow_once' },
+    ]);
+    expect(screen.getByRole('button', { name: '保留' })).toBeEnabled();
+  });
+
   it('submits directly from the populated canvas and streams a global reply above the same input', async () => {
     const api = readyProject();
     let finish!: () => void;

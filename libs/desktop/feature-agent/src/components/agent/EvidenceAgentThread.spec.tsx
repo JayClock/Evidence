@@ -52,6 +52,51 @@ describe('EvidenceAgentThread', () => {
     expect(onSelectFocus).toHaveBeenCalledExactlyOnceWith(health);
   });
 
+  it('renders ACP permission controls in the active assistant message', async () => {
+    const resolvePermission = vi.fn(async () => undefined);
+    render(
+      <EvidenceAgentThread
+        conversation={{
+          messages: [
+            {
+              id: 'answer',
+              role: 'assistant',
+              content: '处理中',
+              status: { type: 'running' },
+            },
+          ],
+          running: true,
+          stop: vi.fn(),
+          stopError: null,
+          focusByMessageId: new Map(),
+          resolvePermission,
+          permissions: [
+            {
+              rootPath: '/fixture',
+              requestId: 'req',
+              sessionId: 's',
+              toolCallId: 'c',
+              title: '更新模型',
+              kind: 'edit',
+              input: { label: '新名称' },
+              options: [
+                { optionId: 'once', kind: 'allow_once', name: 'Allow' },
+              ],
+            },
+          ],
+        }}
+      />,
+    );
+    const heading = await screen.findByRole('heading', {
+      name: '工具审批 · 更新模型',
+    });
+    expect(heading.closest('[data-role="assistant"]')).toHaveTextContent(
+      '新名称',
+    );
+    fireEvent.click(screen.getByRole('button', { name: '允许本次' }));
+    expect(resolvePermission).toHaveBeenCalledWith('req', 'allow_once');
+  });
+
   it('offers AI configuration and surfaces a stop error without mounting a composer', () => {
     const onConfigureAi = vi.fn();
     render(

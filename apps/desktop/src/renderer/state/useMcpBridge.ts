@@ -2,6 +2,7 @@ import { useEffect, useRef } from 'react';
 
 import {
   buildKeyDataLedger,
+  selectedEntityDetails,
   type DomainGraph,
   type ModelSession,
 } from '@evidence-poc/evidence-model-core';
@@ -117,47 +118,6 @@ const summarize = (document: DomainModelDocument) => ({
   rules: document.rules.length,
 });
 
-const selectedEntityProjection = (context: McpSnapshot) => {
-  const selection = context.session.getSelection();
-  if (selection.kind !== 'entities') return null;
-  const { primaryId: nodeId, attributeName } = selection;
-
-  const entity = context.graph.getEntity(nodeId);
-
-  if (entity === undefined) {
-    return null;
-  }
-
-  const contextRef =
-    'contextRef' in entity && entity.contextRef !== undefined
-      ? entity.contextRef
-      : undefined;
-  const pair = context.graph.fulfillmentPair(entity.id);
-
-  return {
-    entity,
-    attributeName,
-    context:
-      contextRef === undefined
-        ? null
-        : (context.graph.getEntity(contextRef) ?? null),
-    incomingRelations: context.graph.incoming(nodeId),
-    outgoingRelations: context.graph.outgoing(nodeId),
-    derivationRules: context.graph
-      .rulesReferencing(nodeId)
-      .filter((rule) => rule.kind === 'derivation'),
-    fulfillmentPair:
-      pair === undefined
-        ? null
-        : {
-            request: pair.request,
-            confirmations: pair.confirmations,
-            completionRules: pair.completionRules,
-            breachRules: pair.breachRules,
-          },
-  };
-};
-
 const captureRect = ({
   targetNodeId,
 }: {
@@ -262,7 +222,10 @@ export const useMcpBridge = (context: McpBridgeContext): void => {
           };
         }
         case 'get_selected_entity': {
-          const projection = selectedEntityProjection(current);
+          const projection = selectedEntityDetails(
+            current.graph,
+            current.session.getSelection(),
+          );
 
           return projection === null
             ? {

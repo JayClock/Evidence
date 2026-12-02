@@ -250,10 +250,12 @@ export type McpWriteSettlement = ModelPatchResult & {
 /** On settlement, replay committed events if the renderer missed any live broadcasts. */
 export type AgentPromptResult = AgentActionResult & {
   transactions?: readonly PatchTransaction[];
+  events?: readonly AgentStreamEvent[];
 };
 
 export interface AgentEventPayload {
   rootPath: string;
+  turnId?: string;
   event: AgentStreamEvent;
 }
 

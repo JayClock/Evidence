@@ -127,6 +127,12 @@ describe('ACP editor runtime', () => {
           { sessionToken: token() },
         ),
       ).toMatchObject({ selection: { nodeIds: focus.nodeIds } });
+      await expect(
+        runtime.handleMcpRead(
+          { method: 'get_selected_entity' },
+          { sessionToken: token() },
+        ),
+      ).resolves.toMatchObject({ entity: { id: focus.nodeIds[0] } });
       emit({ type: 'agent-settled', aborted: false });
     });
     await runtime.prompt('第一轮', focus, 1);

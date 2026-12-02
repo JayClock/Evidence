@@ -3,17 +3,9 @@
 把正在运行的 Evidence 桌面端投影成 MCP（Model Context Protocol）服务，供外部智能体
 （Claude Code、Cursor、终端 Pi CLI 等）读取当前领域模型并提交补丁。
 
-## 两种运行位置
+## 桌面与 Agent
 
-```text
-外部智能体 ──stdio JSON-RPC──> evidence-mcp（本包）──Unix Socket / Named Pipe──> Evidence 桌面端主进程
-                                                                                    │
-                                                                         渲染进程 ModelSession
-```
-
-- **`--mcp-stdio` 子进程**：`runEvidenceMcpStdio({ endpoint })` 启动 Stdio 传输，自身不渲染
-  UI，只通过本地套接字转发工具调用；内存占用极低。
-- **主进程内直接复用**：桌面端也实现同一个 `EvidenceMcpAppClient`，因此工具语义只有一份。
+内置 Pi 和 ACP 外部 Agent 通过 Host 提供的 `evidence-mcp` stdio 服务读取画布与提交模型补丁。stdio 服务通过 Unix Socket 或 Named Pipe 把工具调用转发给 Electron 主进程。独立客户端也可以启动 `--mcp-stdio` 来访问当前编辑器。
 
 ## 工具
 
@@ -24,16 +16,14 @@
 | `get_selected_entity`   | 只读  | 选中对象的定义、关系、派生规则与成对履约 |
 | `get_key_data_audit`    | 只读  | 关键数据台账（谁提供、是否待决）         |
 | `get_canvas_screenshot` | 只读  | 无编辑器辅助线的 PNG 快照                |
-| `apply_model_patch`     | 写入  | 提交 `ModelCommand` 补丁，用户可撤销     |
+| `apply_model_patch`     | 写入  | 提交模型补丁，用户可撤销     |
 | `run_stage_gate`        | 只读  | 下游 API 契约交付门禁（`target: api`）   |
 
-`apply_model_patch` 是唯一写入工具：补丁先由桌面端在克隆图上做静态检查，破坏红线即整体
-拒绝，因此外部智能体无法绕过履约建模的不可协商约束。
+所有写工具最终提交同一种模型补丁。ACP 会话携带仅在本机进程之间传递的会话标识，读取启动该会话的画布。会话写入需要单次审批，取消后不能继续提交。独立客户端通过当前编辑器取得写入票据，提交时校验版本。
 
 ## 本地套接字安全
 
-`getEvidenceMcpBridgeEndpoint` 按 `userData` 派生短路径，macOS/Linux 落在系统临时目录并把
-文件模式收紧到 `0600`，Windows 使用命名管道。业务模型不经过任何网络端口。
+`getEvidenceMcpBridgeEndpoint` 按 `userData` 派生短路径。macOS 和 Linux 使用模式 `0600` 的本地套接字，Windows 使用命名管道。
 
 ## 开发
 

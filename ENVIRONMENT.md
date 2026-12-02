@@ -17,8 +17,9 @@ npx nx start desktop
 | ------------------------------------------------------------ | ------------------------------------------ | --------------------------------------- |
 | model parsing, CEL example oracle, scope, static FM report   | `libs/evidence-model-core/src/validation/` | process                                 |
 | compiled snapshot and lineage projection                     | `libs/evidence-model-core/src/derive/`     | process                                 |
-| agent session, sensors, stage gate, agent tools              | `libs/evidence-agent`                      | process                                 |
-| shared guarded model mutations for Pi / MCP                  | `libs/evidence-tools`                      | universal                               |
+| ACP client and built-in Pi harness                          | `libs/evidence-agent`                      | Electron main and stdio subprocess     |
+| modeling tools and local bridge                            | `libs/evidence-mcp`                        | Electron main and stdio subprocess     |
+| shared guarded model mutation tools                  | `libs/evidence-tools`                      | universal                               |
 | API contract projection, OpenAPI, HTTP journeys              | `libs/evidence-api`                        | process + browser-safe delivery entry   |
 | acceptance generation, HTTP gates, native compatibility diff | `libs/evidence-acceptance`                 | process + browser-safe projection entry |
 | interview and modeling prompts                               | `libs/evidence-agent/src/prompts/`         | prompt layer                            |
@@ -31,8 +32,8 @@ used to point at belongs to the library that consumes it:
 | the prompt the session starts with  | `libs/evidence-agent/src/prompts/`                            |
 | the FM and API JSON Schemas         | `libs/evidence-schema/schemas/`, `libs/evidence-api/schemas/` |
 
-The agent session asks Pi for `noSkills: true`, so a working copy is never
-scanned for instructions: opening a project reads its model, nothing else.
+The built-in ACP agent asks Pi for `noSkills: true` and disables worktree prompt
+and extension discovery. An external ACP agent uses its own CLI settings.
 
 The checks, derived documents and generators share TypeScript libraries across
 the CLI and desktop. For example:
@@ -119,5 +120,5 @@ silently falls back to `dist`.
 
 `nx build desktop` bundles the main process, preload and renderer through
 Electron Forge. The desktop uses its native canvas, diagnostics and delivery
-views. No interpreter, virtualenv or skill tree is packaged — the app decides
-everything in-process.
+views. The package includes headless ACP and MCP entry points that run with Electron’s
+embedded Node runtime.

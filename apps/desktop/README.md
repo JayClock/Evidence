@@ -79,28 +79,29 @@ nx make desktop         # installers in apps/desktop/out/make
 
 ## AI configuration
 
-Evidence uses the Pi SDK to read the global Pi settings, model definitions and
-credentials from `~/.pi/agent` or from `PI_CODING_AGENT_DIR` in the app's launch
-environment. Set up credentials in Pi (for example, with `/login`) and define
-custom endpoints in Pi's [`models.json`](https://pi.dev/docs/models-configuration).
-Only providers and credentials the SDK can resolve are available; terminal-only
-environment variables must also be present in the app's environment. Evidence
-loads neither project settings nor user CLI extensions for its modeling sessions.
+Open **大模型配置 (AI Model Settings)** from the AI badge, **Cmd/Ctrl+,**, or the
+command palette. The current interview engine is also available beside the
+canvas input.
 
-Open **大模型配置 (AI Model Settings)** from the AI badge, **Cmd/Ctrl+,**, or
-**配置大模型 / AI Settings** in the command palette. Models are grouped by provider.
-**当前使用** marks the effective model. The checkmark follows your pending selection.
-**测试连接** sends a small, potentially billable completion with a 15-second timeout.
-**保存并应用** sets the shared Pi default and applies an explicitly chosen thinking
-level. **取消** discards pending choices. Use **重新读取** after editing Pi settings
-or logging in. If Pi reports an error or lists no models, **打开 Pi 配置目录** opens
-the directory shown in the dialog.
+- **内置 Pi** manages provider API keys, custom endpoints, models and thinking
+  levels. Evidence keeps its Pi configuration in `userData/pi-agent` and uses
+  Electron `safeStorage` for saved keys. If the system keyring is unavailable,
+  keys stay in memory until the app exits. Supported provider environment
+  variables can also supply credentials. **测试连接** exercises the current draft
+  with a small completion before saving it. Local endpoints such as Ollama can
+  be used without entering a key.
+- **外部 Agent · ACP** detects `claude-agent-acp`, `codex-acp`, and `opencode acp`.
+  Install and authenticate the matching CLI on the machine. Use **测试 ACP 握手**
+  to verify protocol v1, or supply a custom executable and its arguments.
+  A successful handshake checks the protocol. Provider authentication is checked
+  when the agent starts its session or first uses its model.
+- AI story narration and AI text ingestion use the built-in model configuration.
+  The app also supports offline story facts, contract and blueprint extraction.
 
-Selecting a model refreshes the agent and story sessions; canvas edits and undo
-history are unaffected. Desktop transcripts are stored by project under
-`sessions/` in Electron's `userData` directory. Without an available model,
-canvas inquiries offer setup and offline story projection and import remain
-available.
+Interviews and MCP tools run in stdio subprocesses. The host requests approval
+for changes and cancels the running turn when the engine changes. Supported
+sessions resume by ID. Built-in transcripts live under the workspace's
+`.evidence/cache/sessions/` directory. External agents store their own transcripts.
 
 ## Bundled instructions, no interpreter
 
@@ -110,15 +111,11 @@ either: an opened folder only has to hold its `.evidence/` sources.
 
 - The instructions the session starts with are code —
   `@evidence-poc/evidence-agent/src/prompts/` (role, modeling red lines,
-  the turn loop). They are appended to Pi's prompt, and the session asks for
-  `noSkills: true`, so no working copy is scanned for `SKILL.md` and the model is
-  never invited to go looking for one.
+  the turn loop). The built-in Pi harness uses these as its system prompt and
+  disables project skill, extension and context-file discovery.
 - Every sensor — consistency, key data and the stage gate —
   is TypeScript. `@evidence-poc/evidence-agent` reads the model once per run
   and decides from that one read.
-
-No interpreter variable and no skill directory are published to the agent's
-environment: nothing starts a script and no path is left to guess.
 
 See [ENVIRONMENT.md](../../ENVIRONMENT.md) for the workspace the checks and API
 projection come from. The renderer composes native canvas, diagnostics, story and
@@ -130,11 +127,11 @@ delivery views from the feature libraries below.
 apps/desktop/
 ├── src/
 │   ├── main/          # main process: windows, IPC, ProjectStore, watcher,
-│   │                  # agentRuntime (Pi session), sensorRuntime (debounce)
+│   │                  # ACP client, MCP bridge, and sensors
 │   ├── preload/       # the only `contextBridge` surface (index.ts)
 │   └── renderer/      # editor shell and remaining screens; composes Feature libs
 ├── tests/             # integration tests against the product-procurement fixture
-└── forge.config.mjs   # entries: src/main/main.ts, src/preload/index.ts
+└── forge.config.mjs   # main, headless ACP/MCP, and preload entries
 ```
 
 The folder per process mirrors Electron's runtime boundaries: `main/` may import
@@ -257,9 +254,8 @@ an example to a business flow to enable playback for that request.
 
 ```text
 Canvas storming / selection inquiry ──▶ agentRuntime (main) via agent:prompt
-                                    │ Pi AgentSession + built-in instructions
-                                    │ custom tools: get_canvas_focus_context,
-                                    │   evidence growth, apply_model_patch
+                                    │ ACP v1 stdio → built-in Pi or external Agent
+                                    │ Evidence MCP tools → approve a write
                                     ▼
                 main commits an atomic PatchTransaction to its live model
                                     │
@@ -271,7 +267,7 @@ Canvas storming / selection inquiry ──▶ agentRuntime (main) via agent:prom
 
 - The renderer never receives stored model credentials. During a turn, local
   document writes pause while main validates and commits AI patches against the
-  published revision. Tool calls do not wait for a renderer acknowledgement.
+  published revision after tool approval.
 - The editor replays versioned RFC 6902 transactions in turn order. The result
   carries committed transactions so missed broadcasts can be recovered. A kept
   turn enters history as one edit. A reverted turn restores its original snapshot.
