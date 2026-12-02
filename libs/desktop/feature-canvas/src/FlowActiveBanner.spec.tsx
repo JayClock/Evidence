@@ -44,7 +44,9 @@ describe('FlowActiveBanner', () => {
       story.title,
     );
     expect(screen.getByText('3 步')).toBeVisible();
-    expect(screen.getByRole('button', { name: '上一步' })).toBeDisabled();
+    const previous = screen.getByRole('button', { name: '上一步' });
+    expect(previous).toBeDisabled();
+    expect(previous).toHaveTextContent('◀ 上一步');
   });
 
   it('previews an action while moving from the pinned step with buttons or unmodified arrow keys', () => {
@@ -68,13 +70,18 @@ describe('FlowActiveBanner', () => {
     fireEvent.keyDown(screen.getByRole('textbox'), { key: 'ArrowRight' });
     fireEvent.keyDown(window, { key: 'ArrowRight', metaKey: true });
     expect(onSelectStep).not.toHaveBeenCalled();
-    fireEvent.click(screen.getByRole('button', { name: '下一步' }));
+    const next = screen.getByRole('button', { name: '下一步' });
+    expect(next).toHaveTextContent('下一步 ▶');
+    fireEvent.click(next);
     fireEvent.keyDown(window, { key: 'ArrowLeft' });
     expect(onSelectStep.mock.calls).toEqual([[3], [1]]);
     rerender(<FlowActiveBanner {...props} activeStep={3} previewStep={null} />);
     expect(screen.getByRole('button', { name: '下一步' })).toBeDisabled();
     fireEvent.keyDown(window, { key: 'Escape' });
-    fireEvent.click(screen.getByRole('button', { name: '退出业务流高亮' }));
+    const exit = screen.getByRole('button', { name: '退出业务流高亮' });
+    expect(exit).toHaveTextContent(/^退出$/);
+    expect(exit).toHaveAttribute('aria-keyshortcuts', 'Escape');
+    fireEvent.click(exit);
     expect(onClear).toHaveBeenCalledTimes(2);
   });
 });

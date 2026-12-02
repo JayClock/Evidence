@@ -67,8 +67,8 @@ export function StoryCalloutOverlay({
       }
     >
       <p aria-live="polite" aria-atomic="true" className="break-words">
-        <span className="mr-1.5 font-semibold text-primary">
-          #{callout.label}
+        <span className="font-semibold text-primary">
+          第 {callout.label} 步 ·{' '}
         </span>
         <strong>{callout.actorLabel}</strong>
         {callout.partyLabel && `（${callout.partyLabel}）`}

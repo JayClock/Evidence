@@ -1,5 +1,4 @@
 import { useEffect, useEffectEvent, type ReactNode, type Ref } from 'react';
-import { ArrowLeft, ArrowRight, X } from 'lucide-react';
 import {
   SelectField,
   SelectItem,
@@ -173,12 +172,12 @@ export function FlowActiveBanner({
         <Button
           type="button"
           variant="ghost"
-          size="icon-xs"
+          size="xs"
           aria-label="上一步"
           disabled={previous === null}
           onClick={() => previous !== null && onSelectStep(previous)}
         >
-          <ArrowLeft aria-hidden="true" size={14} />
+          <span aria-hidden="true">◀</span> 上一步
         </Button>
         {playback && (
           <Button
@@ -194,12 +193,12 @@ export function FlowActiveBanner({
         <Button
           type="button"
           variant="ghost"
-          size="icon-xs"
+          size="xs"
           aria-label="下一步"
           disabled={next === null}
           onClick={() => next !== null && onSelectStep(next)}
         >
-          <ArrowRight aria-hidden="true" size={14} />
+          下一步 <span aria-hidden="true">▶</span>
         </Button>
         {playback && (
           <>
@@ -303,12 +302,12 @@ export function FlowActiveBanner({
         <Button
           type="button"
           variant="ghost"
-          size="icon-xs"
+          size="xs"
           aria-label="退出业务流高亮"
           aria-keyshortcuts="Escape"
           onClick={onClear}
         >
-          <X aria-hidden="true" size={14} />
+          退出
         </Button>
       </div>
       {dockedCallout}

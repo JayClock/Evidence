@@ -69,9 +69,22 @@ function TriggerCard({
       className="h-auto min-h-12 min-w-0 flex-auto flex-col items-start whitespace-normal px-2 py-1.5 text-start"
       onClick={() => onSelect(trigger)}
     >
-      <span id={`${id}-title`} className="flex flex-wrap items-center gap-2">
-        <Badge>{categories[trigger.category]}</Badge>
-        <strong>{trigger.label}</strong>
+      <span className="flex w-full items-start justify-between gap-2">
+        <span
+          id={`${id}-title`}
+          className="flex min-w-0 flex-wrap items-center gap-2"
+        >
+          <Badge>{categories[trigger.category]}</Badge>
+          <strong>{trigger.label}</strong>
+        </span>
+        {!selected && (
+          <span
+            className="shrink-0 text-[10px] text-muted-foreground"
+            aria-hidden="true"
+          >
+            切换
+          </span>
+        )}
       </span>
       <span id={`${id}-summary`} className="max-w-full wrap-anywhere">
         {trigger.triggerSummary}
@@ -311,7 +324,7 @@ export function WhatIfSection({
         ) : (
           <p className="text-muted-foreground">
             {playback.promotionRequest
-              ? '尚未配置大模型，可在下方手工填写已确认的处置约定。'
+              ? '尚未配置大模型，可在下方手动登记已确认的违约处置约定。'
               : '尚未配置大模型，当前可查看本地判定与已有约定。'}
           </p>
         ))}

@@ -272,7 +272,19 @@ describe('StoryDrawer', () => {
     const { onDiscussWhatIf, recordOutcome } = await setup({ noRules: true });
     fireEvent.click(screen.getByRole('button', { name: /下一步/ }));
     fireEvent.click(screen.getByRole('button', { name: '推演此步' }));
-    fireEvent.click(screen.getByRole('button', { name: /^超期确认/ }));
+    const sandbox = within(
+      screen.getByRole('region', { name: '分支推演 (What-If)' }),
+    );
+    expect(sandbox.getByText('2 个可触发情境')).toBeVisible();
+    const late = sandbox.getByRole('button', { name: /^超期确认/ });
+    expect(within(late).getByText('切换')).toBeVisible();
+    fireEvent.click(late);
+    expect(within(late).queryByText('切换')).toBeNull();
+    expect(
+      within(sandbox.getByRole('button', { name: /^逾期未交/ })).getByText(
+        '切换',
+      ),
+    ).toBeVisible();
     selectTab('节点详情');
     expect(screen.getByRole('tabpanel', { name: '节点详情' })).toBeVisible();
     selectTab('剧情演进');
@@ -293,9 +305,12 @@ describe('StoryDrawer', () => {
       triggerSummary: expect.any(String),
     });
     expect(screen.queryByRole('textbox', { name: /异常故事/ })).toBeNull();
-    expect(
-      screen.getByRole('button', { name: '手工填写处置约定' }),
-    ).toHaveAttribute('aria-expanded', 'false');
+    const disclosure = screen.getByRole('button', {
+      name: '手动登记违约处置约定',
+    });
+    expect(disclosure).toHaveAttribute('aria-expanded', 'false');
+    expect(disclosure).toHaveAccessibleDescription('无 AI 兜底');
+    expect(within(disclosure).getByText('无 AI 兜底')).toBeVisible();
     expect(recordOutcome).not.toHaveBeenCalled();
   });
 
@@ -492,7 +507,9 @@ describe('StoryDrawer', () => {
         }),
       );
       expect(screen.queryByRole('form', { name: '固化违约分支' })).toBeNull();
-      fireEvent.click(screen.getByRole('button', { name: '手工填写处置约定' }));
+      fireEvent.click(
+        screen.getByRole('button', { name: '手动登记违约处置约定' }),
+      );
       const form = within(screen.getByRole('form', { name: '固化违约分支' }));
       expect(form.getByLabelText('补救确认名称')).toHaveValue('');
       expect(form.getByLabelText('已确认的触发条件')).toHaveValue('');
@@ -644,6 +661,10 @@ describe('StoryDrawer', () => {
     fireEvent.click(screen.getByRole('button', { name: '前往「交付请求」' }));
     expect(screen.getByText(/可直接描述异常后的处置故事/)).toBeVisible();
     expect(screen.getByRole('form', { name: '固化违约分支' })).toBeVisible();
+    expect(screen.queryByText(/个可触发情境/)).toBeNull();
+    expect(
+      screen.getByRole('button', { name: '手动登记违约处置约定' }),
+    ).toHaveAttribute('aria-expanded', 'true');
     expect(onDiscussWhatIf).not.toHaveBeenCalled();
   });
 
@@ -669,7 +690,9 @@ describe('StoryDrawer', () => {
       });
       fireEvent.click(screen.getByRole('button', { name: /下一步/ }));
       fireEvent.click(screen.getByRole('button', { name: /^逾期未交/ }));
-      fireEvent.click(screen.getByRole('button', { name: '手工填写处置约定' }));
+      fireEvent.click(
+        screen.getByRole('button', { name: '手动登记违约处置约定' }),
+      );
       expect(screen.getByText('逾期未交付 · 触发违约')).toBeVisible();
       expect(
         screen.getByRole('region', { name: '分支推演 (What-If)' }),
@@ -805,7 +828,7 @@ describe('StoryDrawer', () => {
     fireEvent.click(discuss);
     expect(onDiscussWhatIf).not.toHaveBeenCalled();
     expect(
-      screen.queryByRole('button', { name: '手工填写处置约定' }),
+      screen.queryByRole('button', { name: '手动登记违约处置约定' }),
     ).toBeNull();
   });
 

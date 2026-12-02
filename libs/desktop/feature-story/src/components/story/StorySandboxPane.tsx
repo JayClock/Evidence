@@ -1,5 +1,5 @@
 import { useEffect, useId, useRef, type RefObject } from 'react';
-import { Button } from '@evidence-poc/desktop-ui-kit';
+import { Badge, Button } from '@evidence-poc/desktop-ui-kit';
 import type { WhatIfFocus } from '@evidence-poc/desktop-contracts/agentIpc';
 import type { StoryPlaybackController } from '../../state/useStoryPlayback';
 import { WhatIfSection } from './WhatIfSection';
@@ -58,14 +58,21 @@ export const StorySandboxPane = ({
       aria-labelledby={headingId}
       className="flex flex-col gap-3 rounded-lg border border-warning-border bg-warning-subtle p-3"
     >
-      <h3
-        id={headingId}
-        tabIndex={-1}
-        ref={headingRef}
-        className="font-semibold"
-      >
-        分支推演 (What-If)
-      </h3>
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <h3
+          id={headingId}
+          tabIndex={-1}
+          ref={headingRef}
+          className="font-semibold"
+        >
+          分支推演 (What-If)
+        </h3>
+        {capability?.status === 'eligible' && (
+          <Badge variant="warning">
+            {capability.triggers.length} 个可触发情境
+          </Badge>
+        )}
+      </div>
       {hasTrial && (
         <WhatIfSection
           onJumpToRequest={(target) => {

@@ -301,14 +301,29 @@ export const BreachOutcomeDisclosure = ({
     <div className="flex flex-col items-start gap-2 border-t border-border pt-3">
       <Button
         type="button"
+        variant="ghost"
+        className="group h-auto min-h-7 w-full flex-wrap justify-start text-start whitespace-normal"
         aria-expanded={expanded}
         aria-controls={id}
+        aria-describedby={`${id}-hint`}
         onClick={() => {
           if (!expanded && playback.isPlaying) playback.togglePlaying();
           setExpanded(!expanded);
         }}
       >
-        {expanded ? '收起分支表单' : '手工填写处置约定'}
+        <span aria-hidden="true" className="group-aria-expanded:rotate-90">
+          ▸
+        </span>
+        <span className="font-medium text-foreground">
+          手动登记违约处置约定
+        </span>
+        <span
+          id={`${id}-hint`}
+          className="ms-auto text-xs text-muted-foreground"
+          aria-hidden="true"
+        >
+          无 AI 兜底
+        </span>
       </Button>
       <div id={id} hidden={!expanded} className="w-full">
         <BreachOutcomeForm formId={`${id}-form`} playback={playback} />

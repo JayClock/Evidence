@@ -52,7 +52,9 @@ describe('StoryCalloutOverlay', () => {
       );
       const region = screen.getByRole('region', { name: '当前步叙事' });
       expect(region).toHaveAttribute('data-callout-side', side);
-      expect(region).toHaveTextContent('采购方（甲公司）向供应方提交《请求》');
+      expect(region).toHaveTextContent(
+        '第 2 步 · 采购方（甲公司）向供应方提交《请求》',
+      );
       expect(region).toHaveTextContent('触发违约');
       expect(region).toHaveTextContent('前置步骤');
       fireEvent.click(screen.getByRole('button', { name: '推演此步' }));
