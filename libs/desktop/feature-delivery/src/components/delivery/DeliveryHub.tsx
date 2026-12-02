@@ -65,6 +65,7 @@ export const DeliveryHub = ({
   const [selection, setSelection] = useState<{
     routeId: string | null;
     stepRef?: string;
+    focus?: boolean;
   }>({ routeId: null });
   const [artifactPath, setArtifactPath] = useState<string | null>(
     'openapi.json',
@@ -117,7 +118,12 @@ export const DeliveryHub = ({
       >
         <Tabs
           value={view}
-          onValueChange={(key) => setView(key as DeliveryView)}
+          onValueChange={(key) => {
+            setSelection((current) =>
+              current.focus ? { ...current, focus: false } : current,
+            );
+            setView(key as DeliveryView);
+          }}
           className="flex min-h-0 flex-1 flex-col"
         >
           <header className="evidence-drag-region flex min-h-12 shrink-0 flex-wrap items-center justify-between gap-x-4 gap-y-1 border-b border-border bg-surface py-1 pe-4 ps-[var(--evidence-traffic-light-space)]">
@@ -239,12 +245,8 @@ export const DeliveryHub = ({
               <ServiceBoundaryView
                 analysis={analysis}
                 onSelectRoute={(id) => {
-                  const story = analysis.storyFlows.find(
-                    (flow) => flow.storyId === activeStoryId,
-                  );
-                  if (!story?.steps.some((step) => step.routeId === id))
-                    setActiveStoryId(null);
-                  if (selection.routeId !== id) setSelection({ routeId: id });
+                  setActiveStoryId(null);
+                  setSelection({ routeId: id, focus: true });
                   setView('flow-review');
                 }}
               />
@@ -261,6 +263,7 @@ export const DeliveryHub = ({
                 onSelectStory={setActiveStoryId}
                 selectedRouteId={selection.routeId}
                 selectedStepRef={selection.stepRef}
+                focusSelectedRoute={selection.focus}
                 onSelectRoute={(routeId, stepRef) =>
                   setSelection({ routeId, stepRef })
                 }

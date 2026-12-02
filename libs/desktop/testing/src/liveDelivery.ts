@@ -264,7 +264,11 @@ export function flowReviewPreview(): LiveDeliveryPreview {
         requestRef: 'ship',
         summary: '确认发货',
       }),
-      reviewRoute('product', 'read', { entityLabel: '商品台账' }),
+      reviewRoute('product', 'read', {
+        entityLabel: '商品台账',
+        evidenceKind: 'other_evidence',
+        contractRef: null,
+      }),
       reviewRoute('read-ship', 'read', {
         entityRef: 'ship',
         path: '/ship',
@@ -375,5 +379,225 @@ export function multiContractReviewPreview(): LiveDeliveryPreview {
         href: '/bank-transfer',
       },
     ],
+  };
+}
+
+export function columnSubscriptionReviewPreview(): LiveDeliveryPreview {
+  const base = flowReviewPreview();
+  const contextId = 'context.publishing';
+  return {
+    ...base,
+    domainContexts: [
+      {
+        contextId,
+        label: '专栏出版',
+        resources: [
+          {
+            entityRef: 'party.publisher',
+            entityKind: 'party',
+            label: '发布者',
+            parentEntityRef: null,
+            relatedEntityRefs: [],
+          },
+          {
+            entityRef: 'thing.column',
+            entityKind: 'thing',
+            label: '专栏',
+            parentEntityRef: 'party.publisher',
+            relatedEntityRefs: [],
+          },
+          {
+            entityRef: 'thing.chapter',
+            entityKind: 'thing',
+            label: '章节',
+            parentEntityRef: 'thing.column',
+            relatedEntityRefs: [],
+          },
+          {
+            entityRef: 'thing.topic',
+            entityKind: 'thing',
+            label: '专题',
+            parentEntityRef: null,
+            relatedEntityRefs: ['party.publisher'],
+          },
+        ],
+      },
+    ],
+    reviewRoutes: [
+      ...base.reviewRoutes,
+      ...(
+        [
+          ['publisher', 'register', 'party.publisher', '发布者', '/publishers'],
+          [
+            'publisher-detail',
+            'read',
+            'party.publisher',
+            '发布者',
+            '/publishers/{publisherId}',
+          ],
+          [
+            'column',
+            'register',
+            'thing.column',
+            '专栏',
+            '/publishers/{publisherId}/columns',
+          ],
+          [
+            'column-detail',
+            'read',
+            'thing.column',
+            '专栏',
+            '/publishers/{publisherId}/columns/{columnId}',
+          ],
+          [
+            'chapter',
+            'read',
+            'thing.chapter',
+            '章节',
+            '/publishers/{publisherId}/columns/{columnId}/chapter',
+          ],
+          ['topic', 'read', 'thing.topic', '专题', '/topics/{topicId}'],
+        ] as const
+      ).map(([id, purpose, entityRef, entityLabel, path]) =>
+        reviewRoute(id, purpose, {
+          entityRef,
+          entityLabel,
+          path,
+          contextRef: contextId,
+          contractRef: null,
+          serviceId: 'service.publishing',
+        }),
+      ),
+    ],
+  };
+}
+
+export function homeRenovationReviewPreview(): LiveDeliveryPreview {
+  const base = liveDeliveryPreview();
+  const contextId = 'context.property';
+  const signingContextId = 'context.renovation-service';
+  const channelId = 'context.custom-design-bidding';
+  const house = {
+    entityRef: 'thing.house',
+    entityLabel: '房屋',
+    contextRef: contextId,
+    contractRef: null,
+    serviceId: 'service.property',
+  };
+  const houseRoutes = [
+    reviewRoute('house', 'register', {
+      ...house,
+      path: '/houses',
+      summary: '建档房屋',
+    }),
+    reviewRoute('houses', 'read', {
+      ...house,
+      path: '/houses',
+      responseShape: 'collection',
+      summary: '查询房屋集合',
+    }),
+    reviewRoute('house-detail', 'read', {
+      ...house,
+      path: '/houses/{houseId}',
+      summary: '读取房屋详情',
+    }),
+  ];
+  const routes = [
+    houseRoutes[0]!,
+    reviewRoute('design-brief', 'open', {
+      entityRef: 'rfp.design-brief',
+      entityLabel: '设计需求',
+      summary: '发起设计需求',
+      contextRef: channelId,
+      contractRef: null,
+      anchorEntityRef: house.entityRef,
+      anchorEntityLabel: house.entityLabel,
+    }),
+    reviewRoute('design', 'propose', {
+      entityLabel: '装修方案',
+      summary: '提交方案',
+      contextRef: channelId,
+      contractRef: null,
+    }),
+    reviewRoute('renovation', 'sign', {
+      entityLabel: '装修合同',
+      summary: '签订装修合同',
+      contextRef: signingContextId,
+      contractRef: 'renovation',
+    }),
+    reviewRoute('handover', 'request', {
+      entityLabel: '装修交付',
+      summary: '发起装修交付',
+      contextRef: signingContextId,
+      contractRef: 'renovation',
+    }),
+  ];
+  return {
+    ...base,
+    domainContexts: [
+      {
+        contextId,
+        label: '房屋资料',
+        resources: [
+          {
+            entityRef: house.entityRef,
+            entityKind: 'thing',
+            label: house.entityLabel,
+            parentEntityRef: null,
+            relatedEntityRefs: [],
+          },
+        ],
+      },
+    ],
+    contractFlows: [
+      {
+        contextId: signingContextId,
+        label: '装修服务',
+        contractRef: 'renovation',
+        isEntry: true,
+        preContractContextIds: [channelId],
+        dependsOnContextIds: [],
+      },
+    ],
+    storyFlows: [
+      {
+        storyId: 'custom-design',
+        title: '定制装修',
+        kind: 'primary',
+        steps: routes.map((route, index) => ({
+          ref: `custom-design#${index + 1}`,
+          storyId: 'custom-design',
+          stepId: String(index + 1),
+          sequence: index + 1,
+          activity: route.summary,
+          actorRef: 'role.homeowner',
+          actorLabel: '业主',
+          workObjectRef: route.entityRef,
+          workObjectLabel: route.entityLabel,
+          expectedStatus: 201,
+          role: 'primary',
+          inherited: false,
+          routeId: route.id,
+        })),
+      },
+    ],
+    reviewRoutes: [...routes, ...houseRoutes.slice(1)],
+    preview: {
+      ...base.preview,
+      services: [
+        {
+          id: house.serviceId,
+          name: '房屋资料服务',
+          kind: 'domain',
+          contextRef: contextId,
+          notes: '房屋建档与查询',
+          supplies: [],
+          consumes: [],
+          routes: houseRoutes.map(({ id }) => id),
+          routePrefixes: ['/houses'],
+          routeCount: houseRoutes.length,
+        },
+      ],
+    },
   };
 }

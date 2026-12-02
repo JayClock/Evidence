@@ -1032,7 +1032,7 @@ describe('EditorScreen', () => {
 
     const hub = await screen.findByRole('dialog', { name: '交付与导出中枢' });
     expect(
-      await within(hub).findByRole('navigation', { name: '业务流骨架' }),
+      await within(hub).findByRole('navigation', { name: '接口骨架' }),
     ).toBeInTheDocument();
     const procurement = within(hub).getByRole('region', {
       name: '商品采购',

@@ -20,6 +20,32 @@ import type {
   FlowReviewTree,
 } from '../../model/buildFlowReviewTree';
 
+function purposeOf(node: FlowReviewNode, domain: boolean) {
+  const { route, flowLane } = node;
+  if (domain)
+    return route.purpose === 'register' ? '领域资源建档' : '领域资源查询';
+  if (flowLane !== 'primary') return RELATIONSHIP_FLOW_LABELS[flowLane];
+  switch (route.purpose) {
+    case 'register':
+      return '领域资源建档';
+    case 'open':
+    case 'propose':
+      return '签约前征询与提案';
+    case 'sign':
+      return '契约签署';
+    case 'read':
+      if (route.evidenceKind === 'rfp' || route.evidenceKind === 'proposal')
+        return '签约前征询与提案';
+      if (route.evidenceKind === 'contract') return '契约签署';
+      return route.evidenceKind === 'other_evidence' &&
+        route.contractRef === null
+        ? '独立凭证查询'
+        : '查询';
+    default:
+      return '正常履约';
+  }
+}
+
 function FieldTable({
   title,
   fields,
@@ -56,10 +82,7 @@ function FieldTable({
           </thead>
           <tbody>
             {fields.map((field) => (
-              <tr
-                key={field.name}
-                className="border-b border-border align-top"
-              >
+              <tr key={field.name} className="border-b border-border align-top">
                 <td className="p-1.5">
                   <code className="font-semibold">{field.name}</code>
                   <span
@@ -151,6 +174,17 @@ export function RouteContractInspector({
   onSelectStory: (storyId: string, role: FlowSegmentRole) => void;
 }) {
   const { route, nextEdges } = node;
+  const resource = tree.domainNodeByRouteId.get(route.id);
+  const anchor =
+    route.anchorEntityRef === undefined
+      ? undefined
+      : tree.domainNodeByEntityRef.get(route.anchorEntityRef);
+  const anchorRoute =
+    anchor?.primaryRoute.route.method === 'GET'
+      ? anchor.primaryRoute
+      : (anchor?.attachedReads.find(
+          ({ route: target }) => target.responseShape === 'item',
+        ) ?? anchor?.attachedReads[0]);
   const read = route.purpose === 'read';
   const branch = route.breachBranch;
   const role =
@@ -172,23 +206,22 @@ export function RouteContractInspector({
     >
       <header className="flex flex-col items-start gap-2 border-b border-border pb-4">
         <div className="flex w-full flex-wrap items-center justify-between gap-2">
-          <Badge
-            variant="outline"
-            style={
-              read
-                ? undefined
-                : {
-                    color: FLOW_HIGHLIGHT_STYLES[role],
-                    borderColor: FLOW_HIGHLIGHT_STYLES[role],
-                  }
-            }
-          >
-            {step
-              ? `${FLOW_SEGMENT_LABELS[role]} · ${step.expectedStatus}`
-              : read
-                ? '查询与台账'
-                : RELATIONSHIP_FLOW_LABELS[node.flowLane]}
-          </Badge>
+          <div className="flex flex-wrap items-center gap-1.5">
+            <Badge variant={resource ? 'participant' : 'outline'}>
+              {purposeOf(node, resource !== undefined)}
+            </Badge>
+            {step ? (
+              <Badge
+                variant="outline"
+                style={{
+                  color: FLOW_HIGHLIGHT_STYLES[role],
+                  borderColor: FLOW_HIGHLIGHT_STYLES[role],
+                }}
+              >
+                {FLOW_SEGMENT_LABELS[role]} · {step.expectedStatus}
+              </Badge>
+            ) : null}
+          </div>
           {onFocusEntity ? (
             <Button
               size="xs"
@@ -208,6 +241,36 @@ export function RouteContractInspector({
         <p className="text-muted-foreground">
           {route.entityLabel} · {route.operationId}
         </p>
+        {resource ? (
+          <nav aria-label="聚合路径" className="text-domain-participant">
+            <ol className="flex flex-wrap">
+              {resource.breadcrumb.map((label, index) => (
+                <li key={index}>
+                  {index > 0 ? <span aria-hidden="true">{' / '}</span> : null}
+                  {label}
+                </li>
+              ))}
+            </ol>
+          </nav>
+        ) : null}
+        {route.anchorEntityLabel ? (
+          <div className="flex w-full flex-wrap items-center justify-between gap-2 rounded-md border border-domain-participant-border bg-domain-participant-subtle px-3 py-2">
+            <div className="flex flex-col gap-1 text-domain-participant">
+              <p>锚定对象：{route.anchorEntityLabel}</p>
+              {anchor ? <p>聚合路径：{anchor.breadcrumb.join(' / ')}</p> : null}
+            </div>
+            {anchorRoute ? (
+              <Button
+                size="xs"
+                type="button"
+                onClick={() => onSelect(anchorRoute.route.id)}
+              >
+                查看领域对象详情
+                <span aria-hidden="true">→</span>
+              </Button>
+            ) : null}
+          </div>
+        ) : null}
         {node.storyRefs.length > 0 && (
           <div
             role="group"

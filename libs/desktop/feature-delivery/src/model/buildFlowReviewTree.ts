@@ -1,5 +1,7 @@
 import type {
   DeliveryContractFlowMeta,
+  DeliveryDomainContextMeta,
+  DeliveryDomainResourceMeta,
   DeliveryHypermediaEdge,
   DeliveryReviewRoute,
   DeliveryStoryFlow,
@@ -13,20 +15,18 @@ import {
 
 type ReviewInput = Pick<
   LiveDeliveryPreview,
+  | 'domainContexts'
   | 'contractFlows'
   | 'storyFlows'
   | 'reviewRoutes'
   | 'hypermedia'
   | 'diff'
   | 'issues'
+  | 'preview'
 >;
 type Change = NonNullable<ReviewInput['diff']>['changes'][number];
 type Issue = ReviewInput['issues'][number];
-export type FlowReviewStageKey =
-  | 'registration'
-  | 'pre_contract'
-  | 'signing'
-  | 'fulfillment';
+export type FlowReviewStageKey = 'pre_contract' | 'signing' | 'fulfillment';
 
 export interface FlowReviewNode {
   readonly route: DeliveryReviewRoute;
@@ -53,16 +53,40 @@ export interface FlowReviewStage {
 export interface ContractFlowReview
   extends Omit<DeliveryContractFlowMeta, 'preContractContextIds'> {
   readonly stages: readonly FlowReviewStage[];
+  readonly unlinkedChannel?: boolean;
+}
+
+export interface DomainResourceNode {
+  readonly entityRef: string;
+  readonly entityLabel: string;
+  readonly entityKind: DeliveryDomainResourceMeta['entityKind'];
+  readonly primaryRoute: FlowReviewNode;
+  readonly attachedReads: readonly FlowReviewNode[];
+  readonly children: readonly DomainResourceNode[];
+  readonly relatedEntityRefs: readonly string[];
+  readonly breadcrumb: readonly string[];
+}
+
+export interface DomainContextReview {
+  readonly contextId: string;
+  readonly label: string;
+  readonly roots: readonly DomainResourceNode[];
 }
 
 export interface FlowReviewTree {
   readonly storyFlows: readonly DeliveryStoryFlow[];
   readonly byStoryId: ReadonlyMap<string, DeliveryStoryFlow>;
+  readonly domainContexts: readonly DomainContextReview[];
+  readonly domainNodeByEntityRef: ReadonlyMap<string, DomainResourceNode>;
+  readonly domainNodeByRouteId: ReadonlyMap<string, DomainResourceNode>;
   readonly flows: readonly ContractFlowReview[];
   readonly ungroupedStages: readonly FlowReviewStage[];
   readonly standaloneReads: readonly FlowReviewNode[];
   readonly byRouteId: ReadonlyMap<string, FlowReviewNode>;
   readonly stats: {
+    domainResourceCount: number;
+    domainWriteCount: number;
+    contractWriteCount: number;
     primaryWriteCount: number;
     breachBranchCount: number;
     readCount: number;
@@ -153,11 +177,76 @@ function routeFindings({ diff, issues }: ReviewInput) {
   };
 }
 
-const stageOf = ({ purpose }: DeliveryReviewRoute): FlowReviewStageKey => {
-  if (purpose === 'register') return 'registration';
-  if (purpose === 'open' || purpose === 'propose') return 'pre_contract';
-  return purpose === 'sign' ? 'signing' : 'fulfillment';
+const stageOf = ({
+  purpose,
+  evidenceKind,
+}: DeliveryReviewRoute): FlowReviewStageKey => {
+  if (
+    purpose === 'open' ||
+    purpose === 'propose' ||
+    evidenceKind === 'rfp' ||
+    evidenceKind === 'proposal'
+  )
+    return 'pre_contract';
+  return purpose === 'sign' || evidenceKind === 'contract'
+    ? 'signing'
+    : 'fulfillment';
 };
+
+type ReviewRoute = (route: DeliveryReviewRoute) => FlowReviewNode;
+
+function buildDomainContext(
+  { contextId, label, resources }: DeliveryDomainContextMeta,
+  routes: readonly DeliveryReviewRoute[],
+  review: ReviewRoute,
+  index: (resource: DomainResourceNode) => void,
+): DomainContextReview {
+  const routesByEntity = groupBy(routes, (route) => route.entityRef);
+  const resourcesByParent = groupBy(
+    resources,
+    (resource) => resource.parentEntityRef,
+  );
+  function build(
+    resource: DeliveryDomainResourceMeta,
+    parents: readonly string[],
+  ): DomainResourceNode[] {
+    const {
+      entityRef,
+      label: entityLabel,
+      entityKind,
+      relatedEntityRefs,
+    } = resource;
+    const routes = routesByEntity.get(entityRef) ?? [];
+    const main =
+      routes.find((route) => route.purpose === 'register') ??
+      routes.find((route) => route.responseShape === 'item') ??
+      routes[0];
+    if (!main) return [];
+    const reads = routes.filter((route) => route.id !== main.id);
+    const breadcrumb = [...parents, entityLabel];
+    const node: DomainResourceNode = {
+      entityRef,
+      entityLabel,
+      entityKind,
+      primaryRoute: { ...review(main), attachedReads: reads },
+      attachedReads: reads.map(review),
+      children: (resourcesByParent.get(entityRef) ?? []).flatMap((child) =>
+        build(child, breadcrumb),
+      ),
+      relatedEntityRefs,
+      breadcrumb,
+    };
+    index(node);
+    return [node];
+  }
+  return {
+    contextId,
+    label,
+    roots: (resourcesByParent.get(null) ?? []).flatMap((root) =>
+      build(root, []),
+    ),
+  };
+}
 
 /** Within one contract an upstream request (or its confirmation) can enable a later request. */
 function orderFulfillment(
@@ -194,9 +283,7 @@ function orderFulfillment(
 
 function buildRouteGroup(
   routes: readonly DeliveryReviewRoute[],
-  stories: ReadonlyMap<string, readonly RouteStoryRef[]>,
-  next: ReadonlyMap<string, readonly DeliveryHypermediaEdge[]>,
-  findingsFor: ReturnType<typeof routeFindings>,
+  review: ReviewRoute,
 ) {
   const writes = routes.filter((route) => route.purpose !== 'read');
   const reads = routes.filter((route) => route.purpose === 'read');
@@ -238,8 +325,7 @@ function buildRouteGroup(
       owners.length > 0 &&
       owners.every((owner) => owner.purpose === 'compensate');
     const node: FlowReviewNode = {
-      route,
-      storyRefs: stories.get(route.id) ?? [],
+      ...review(route),
       flowLane:
         route.breachBranch?.kind ??
         (compensationResult ? 'breach_compensation' : 'primary'),
@@ -256,8 +342,6 @@ function buildRouteGroup(
       ...(route.purpose === 'request'
         ? { hasBreachCoverage: breachBranches.length > 0 }
         : {}),
-      nextEdges: next.get(route.id) ?? [],
-      ...findingsFor(route),
     };
     byRouteId.set(route.id, node);
     visiting.delete(route.id);
@@ -277,23 +361,20 @@ function buildRouteGroup(
   // Invalid drafts can contain a cycle with no root. Keep its operations reviewable once.
   for (const route of writes)
     if (!byRouteId.has(route.id)) roots.push(build(route));
-  const standaloneReads = reads
-    .map(build)
-    .filter((n) => !entitiesWithWrites.has(n.route.entityRef));
+  for (const route of reads) {
+    const node = build(route);
+    if (!entitiesWithWrites.has(route.entityRef)) roots.push(node);
+  }
   const grouped = groupBy(roots, (node) => stageOf(node.route));
   const preContract = grouped.get('pre_contract') ?? [];
   const stages: FlowReviewStage[] = [
-    {
-      key: 'registration',
-      label: '领域资源建档',
-      nodes: grouped.get('registration') ?? [],
-    },
     {
       key: 'pre_contract',
       label: '签约前征询与提案',
       nodes: [
         ...preContract.filter((n) => n.route.purpose === 'open'),
         ...preContract.filter((n) => n.route.purpose === 'propose'),
+        ...preContract.filter((n) => n.route.purpose === 'read'),
       ],
     },
     { key: 'signing', label: '契约签署', nodes: grouped.get('signing') ?? [] },
@@ -303,7 +384,7 @@ function buildRouteGroup(
       nodes: orderFulfillment(grouped.get('fulfillment') ?? [], byRouteId),
     },
   ];
-  return { stages, standaloneReads, byRouteId };
+  return { stages, byRouteId };
 }
 
 export function buildFlowReviewTree(input: ReviewInput): FlowReviewTree {
@@ -319,27 +400,48 @@ export function buildFlowReviewTree(input: ReviewInput): FlowReviewTree {
   const routes = [...input.reviewRoutes].sort((a, b) =>
     a.id.localeCompare(b.id),
   );
+  const domainIds = new Set(
+    input.domainContexts.map(({ contextId }) => contextId),
+  );
+  const domainRoutes = groupBy(routes, (route) =>
+    domainIds.has(route.contextRef) ? route.contextRef : undefined,
+  );
+  const isIndependentRead = (route: DeliveryReviewRoute) =>
+    route.purpose === 'read' &&
+    route.evidenceKind === 'other_evidence' &&
+    route.contractRef === null;
+  const otherRoutes = routes.filter(
+    (route) => !domainIds.has(route.contextRef),
+  );
   const buckets = groupBy(
-    routes,
+    otherRoutes.filter((route) => !isIndependentRead(route)),
     (route) =>
+      byContext.get(route.contextRef) ??
       (route.contractRef !== null
         ? byContract.get(route.contractRef)
         : undefined) ??
-      byContext.get(route.contextRef) ??
       null,
   );
   const next = groupBy(input.hypermedia, (edge) => edge.fromRouteId);
   const stories = storyRefsByRoute(input.storyFlows, (step) => step.routeId);
   const findingsFor = routeFindings(input);
+  const review: ReviewRoute = (route) => ({
+    route,
+    storyRefs: stories.get(route.id) ?? [],
+    flowLane: 'primary',
+    attachedReads: [],
+    confirmations: [],
+    breachBranches: [],
+    nextEdges: next.get(route.id) ?? [],
+    ...findingsFor(route),
+  });
   const byRouteId = new Map<string, FlowReviewNode>();
-  const standaloneReads: FlowReviewNode[] = [];
   const stagesFor = (routes: readonly DeliveryReviewRoute[]) => {
-    const group = buildRouteGroup(routes, stories, next, findingsFor);
+    const group = buildRouteGroup(routes, review);
     for (const [id, node] of group.byRouteId) byRouteId.set(id, node);
-    for (const read of group.standaloneReads) standaloneReads.push(read);
     return group.stages;
   };
-  const flows = input.contractFlows.map(
+  const flows: ContractFlowReview[] = input.contractFlows.map(
     ({ contextId, contractRef, label, isEntry, dependsOnContextIds }) => ({
       contextId,
       contractRef,
@@ -350,11 +452,33 @@ export function buildFlowReviewTree(input: ReviewInput): FlowReviewTree {
     }),
   );
 
-  // Keep draft routes reviewable without connecting unrelated, unassigned contexts.
   const unassigned = groupBy(
     buckets.get(null) ?? [],
-    (route) => route.contractRef ?? route.contextRef,
+    (route) => route.contextRef,
   );
+  const channelLabels = new Map(
+    input.preview.services
+      .filter(({ kind }) => kind === 'channel')
+      .map(({ contextRef, name }) => [contextRef, name]),
+  );
+  for (const [contextId, label] of channelLabels) {
+    const routes = unassigned.get(contextId);
+    if (!routes) continue;
+    flows.push({
+      contextId,
+      label,
+      contractRef: null,
+      isEntry: false,
+      dependsOnContextIds: [],
+      unlinkedChannel: true,
+      stages: stagesFor(routes),
+    });
+    unassigned.delete(contextId);
+  }
+  const contractWrites = [...byRouteId.values()].filter(
+    ({ route }) => route.method === 'POST',
+  );
+
   const fallback = [...unassigned.keys()]
     .sort()
     .map((key) => stagesFor(unassigned.get(key)!));
@@ -365,8 +489,30 @@ export function buildFlowReviewTree(input: ReviewInput): FlowReviewTree {
     }))
     .filter((stage) => stage.nodes.length > 0);
 
+  const standaloneReads = otherRoutes.filter(isIndependentRead).map(review);
+  for (const node of standaloneReads) byRouteId.set(node.route.id, node);
+
+  const domainNodeByEntityRef = new Map<string, DomainResourceNode>();
+  const domainNodeByRouteId = new Map<string, DomainResourceNode>();
+  const domainContexts = input.domainContexts.map((context) =>
+    buildDomainContext(
+      context,
+      domainRoutes.get(context.contextId) ?? [],
+      review,
+      (resource) => {
+        domainNodeByEntityRef.set(resource.entityRef, resource);
+        for (const node of [resource.primaryRoute, ...resource.attachedReads]) {
+          byRouteId.set(node.route.id, node);
+          domainNodeByRouteId.set(node.route.id, resource);
+        }
+      },
+    ),
+  );
   const nodes = [...byRouteId.values()];
   return {
+    domainContexts,
+    domainNodeByEntityRef,
+    domainNodeByRouteId,
     flows,
     storyFlows: input.storyFlows,
     byStoryId: new Map(input.storyFlows.map((flow) => [flow.storyId, flow])),
@@ -374,9 +520,13 @@ export function buildFlowReviewTree(input: ReviewInput): FlowReviewTree {
     standaloneReads,
     byRouteId,
     stats: {
-      primaryWriteCount: nodes.filter(
-        (n) => n.route.method === 'POST' && n.flowLane === 'primary',
+      domainResourceCount: domainNodeByEntityRef.size,
+      domainWriteCount: [...domainNodeByRouteId.keys()].filter(
+        (id) => byRouteId.get(id)?.route.method === 'POST',
       ).length,
+      contractWriteCount: contractWrites.length,
+      primaryWriteCount: contractWrites.filter((n) => n.flowLane === 'primary')
+        .length,
       breachBranchCount: nodes.filter(
         (n) => n.route.breachBranch && n.route.purpose !== 'read',
       ).length,

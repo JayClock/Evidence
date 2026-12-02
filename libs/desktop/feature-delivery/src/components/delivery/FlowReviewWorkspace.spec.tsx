@@ -3,7 +3,9 @@ import { useState } from 'react';
 import { fireEvent, render, screen, within } from '@testing-library/react';
 import { afterEach, expect, it, vi } from 'vitest';
 import {
+  columnSubscriptionReviewPreview,
   flowReviewPreview,
+  homeRenovationReviewPreview,
   multiContractReviewPreview,
   reviewRoute,
 } from '@evidence-poc/desktop-testing/liveDelivery';
@@ -38,7 +40,7 @@ function show(
   render(<Workspace />);
   return {
     focus,
-    spine: within(screen.getByRole('navigation', { name: '业务流骨架' })),
+    spine: within(screen.getByRole('navigation', { name: '接口骨架' })),
     inspector: () =>
       within(screen.getByRole('region', { name: '契约边界审核' })),
     evidence: within(
@@ -47,6 +49,84 @@ function show(
   };
 }
 afterEach(() => vi.unstubAllGlobals());
+
+it('nests three domain levels, exposes read-only roots and shows their aggregate breadcrumbs', () => {
+  const { spine, inspector } = show(
+    null,
+    false,
+    columnSubscriptionReviewPreview(),
+  );
+  const domain = within(spine.getByRole('region', { name: '专栏出版' }));
+  const publisher = domain
+    .getByRole('button', { name: /^发布者/ })
+    .closest('li')!;
+  const column = within(publisher)
+    .getByRole('button', { name: /^专栏/ })
+    .closest('li')!;
+  const chapter = within(column).getByRole('button', { name: /^章节/ });
+  const topic = domain.getByRole('button', { name: /^专题/ });
+  expect(topic).toBeVisible();
+  expect(publisher).not.toContainElement(topic);
+  expect(topic).toHaveTextContent('关联 · 发布者');
+  expect(
+    screen.getByRole('checkbox', { name: '显示 GET 查询' }),
+  ).not.toBeChecked();
+  expect(
+    within(column).queryByRole('button', { name: /GET.*\{columnId\}$/ }),
+  ).toBeNull();
+  fireEvent.click(chapter);
+  expect(inspector().getByText('领域资源查询')).toBeVisible();
+  expect(
+    inspector().getByRole('navigation', { name: '聚合路径' }),
+  ).toHaveTextContent('发布者 / 专栏 / 章节');
+  fireEvent.click(topic);
+  expect(topic).toHaveAttribute('aria-current', 'true');
+  expect(
+    screen.getByRole('checkbox', { name: '显示 GET 查询' }),
+  ).not.toBeChecked();
+});
+
+it('isolates interface filters and jumps from the anchored RFP to the canonical domain GET', () => {
+  const { spine, inspector } = show(null, false, homeRenovationReviewPreview());
+  expect(
+    screen.getByRole('button', { name: '全量接口', pressed: true }),
+  ).toBeVisible();
+  fireEvent.click(screen.getByRole('radio', { name: '领域资源' }));
+  expect(spine.getByRole('region', { name: '房屋资料' })).toBeVisible();
+  expect(spine.queryByRole('region', { name: '业务契约流' })).toBeNull();
+  fireEvent.click(screen.getByRole('radio', { name: '契约与履约' }));
+  expect(spine.queryByRole('region', { name: '领域资源' })).toBeNull();
+  const channel = spine.getByRole('button', { name: /发起设计需求/ });
+  expect(channel).toHaveTextContent('锚定 · 房屋');
+  fireEvent.click(channel);
+  expect(inspector().getByText('签约前征询与提案')).toBeVisible();
+  expect(inspector().getByText('锚定对象：房屋')).toBeVisible();
+  fireEvent.click(
+    inspector().getByRole('button', { name: '查看领域对象详情' }),
+  );
+  expect(
+    screen.getByRole('radio', { name: '全部', checked: true }),
+  ).toBeVisible();
+  expect(spine.getByRole('button', { name: /读取房屋详情/ })).toHaveAttribute(
+    'aria-current',
+    'true',
+  );
+  expect(inspector().getByText('领域资源查询')).toBeVisible();
+  fireEvent.click(screen.getByRole('button', { name: '定制装修' }));
+  expect(screen.queryByRole('radio', { name: '契约与履约' })).toBeNull();
+  const story = within(
+    spine.getByRole('list', { name: '定制装修的 API 步骤' }),
+  );
+  expect(
+    story.getAllByRole('button').map((button) => button.textContent),
+  ).toEqual([
+    expect.stringContaining('#1建档房屋'),
+    expect.stringContaining('#2发起设计需求'),
+    expect.stringContaining('#3提交方案'),
+    expect.stringContaining('#4签订装修合同'),
+    expect.stringContaining('#5发起装修交付'),
+  ]);
+});
 
 it('follows each story visit to its own wire example, including equal step IDs in nested forks', () => {
   const { spine, inspector, evidence } = show();
@@ -62,9 +142,10 @@ it('follows each story visit to its own wire example, including equal step IDs i
       { name: /退款时效已过 · 负向拒绝/ },
     ),
   );
-  expect(
-    stories.getByRole('button', { name: '退款时效已过' }),
-  ).toHaveAttribute('aria-pressed', 'true');
+  expect(stories.getByRole('button', { name: '退款时效已过' })).toHaveAttribute(
+    'aria-pressed',
+    'true',
+  );
   const denied = within(
     spine.getByRole('list', { name: '退款时效已过的 API 步骤' }),
   );
@@ -86,10 +167,10 @@ it('follows each story visit to its own wire example, including equal step IDs i
   });
   fireEvent.click(denied.getByRole('button', { name: /#3.*前置步骤/ }));
   expect(evidence.getByRole('combobox')).toHaveTextContent('late#1');
-  fireEvent.click(spine.getByRole('radio', { name: '仅看异常分支' }));
+  fireEvent.click(screen.getByRole('radio', { name: '异常分支' }));
   expect(denied.getAllByRole('button')).toHaveLength(1);
   expect(evidence.getByRole('combobox')).toHaveTextContent('denied#1');
-  fireEvent.click(spine.getByRole('radio', { name: '仅看阻断项' }));
+  fireEvent.click(screen.getByRole('radio', { name: '阻断项' }));
   fireEvent.click(denied.getByRole('button', { name: /#5.*未绑定路由/ }));
   expect(
     screen.getByText('requires exactly one modeled POST route'),
@@ -122,22 +203,22 @@ it('reviews separate contract sections in business order and follows HAL links b
     ],
   });
   expect(
-    spine
-      .getAllByRole('heading', { level: 3 })
+    within(spine.getByRole('region', { name: '业务契约流' }))
+      .getAllByRole('heading', { level: 4 })
       .map((heading) => heading.textContent),
-  ).toEqual(['采购合同', '支付服务合同', '租赁合同', '未归属合同的路由']);
+  ).toEqual(['采购合同', '支付服务合同', '租赁合同']);
   const trade = within(spine.getByRole('region', { name: '采购合同' }));
   const bank = within(spine.getByRole('region', { name: '支付服务合同' }));
   expect(trade.getByText('核心合同')).toBeVisible();
   expect(bank.getByText('支撑合同')).toBeVisible();
   expect(
     trade
-      .getAllByRole('heading', { level: 4 })
+      .getAllByRole('heading', { level: 5 })
       .map((heading) => heading.textContent),
   ).toEqual(['签约前征询与提案', '契约签署', '正常履约']);
   expect(
     bank
-      .getAllByRole('heading', { level: 4 })
+      .getAllByRole('heading', { level: 5 })
       .map((heading) => heading.textContent),
   ).toEqual(['契约签署', '正常履约']);
   expect(
@@ -146,7 +227,7 @@ it('reviews separate contract sections in business order and follows HAL links b
     ),
   ).toBeVisible();
   expect(
-    within(spine.getByRole('region', { name: '未归属合同的路由' })).getByRole(
+    within(spine.getByRole('region', { name: '未归属上下文的草稿' })).getByRole(
       'button',
       { name: /提交待归属报价/ },
     ),
@@ -157,11 +238,11 @@ it('reviews separate contract sections in business order and follows HAL links b
     'aria-current',
     'true',
   );
-  fireEvent.click(spine.getByRole('radio', { name: '仅看阻断项' }));
+  fireEvent.click(screen.getByRole('radio', { name: '阻断项' }));
   expect(trade.getByRole('button', { name: /发起退款/ })).toBeVisible();
   expect(
     spine
-      .getAllByRole('heading', { level: 3 })
+      .getAllByRole('heading', { level: 4 })
       .map((heading) => heading.textContent),
   ).toEqual(['采购合同']);
 });
@@ -206,14 +287,14 @@ it('follows remedies through contract ownership, examples, field changes and HAL
 
 it('filters nested branches, changed operations and blockers while retaining the originating request', () => {
   const { spine, inspector } = show();
-  fireEvent.click(spine.getByRole('radio', { name: '仅看异常分支' }));
+  fireEvent.click(screen.getByRole('radio', { name: '异常分支' }));
   expect(spine.getByText('发起发货')).toBeVisible();
   expect(spine.queryByRole('button', { name: /发起付款/ })).toBeNull();
   fireEvent.click(spine.getByRole('button', { name: /登记仲裁移交/ }));
   expect(inspector().getByText('仲裁')).toBeVisible();
   expect(inspector().getByText('退款仍未到账')).toBeVisible();
-  for (const filter of ['仅看本次变更', '仅看阻断项']) {
-    fireEvent.click(spine.getByRole('radio', { name: filter }));
+  for (const filter of ['本次变更', '阻断项']) {
+    fireEvent.click(screen.getByRole('radio', { name: filter }));
     expect(spine.queryByRole('button', { name: /登记仲裁移交/ })).toBeNull();
     expect(
       inspector().getByRole('heading', { name: '发起退款' }),
@@ -223,7 +304,7 @@ it('filters nested branches, changed operations and blockers while retaining the
     inspector().getByRole('button', { name: 'POST 登记退款结果' }),
   );
   expect(
-    spine.getByRole('radio', { name: '全部', checked: true }),
+    screen.getByRole('radio', { name: '全部', checked: true }),
   ).toBeVisible();
   expect(
     inspector().getByRole('heading', { name: '登记退款结果' }),
@@ -234,7 +315,7 @@ it('opens collapsed queries from either column and distinguishes read outputs fr
   const { spine, inspector } = show('ship');
   expect(spine.queryByRole('button', { name: /查询发货/ })).toBeNull();
   expect(
-    spine.getByText('独立台账与参考查询（1）').closest('details'),
+    spine.getByText('独立凭证查询（1）').closest('details'),
   ).not.toHaveAttribute('open');
   fireEvent.click(inspector().getByText('附属查询端点（1 GET）'));
   fireEvent.click(inspector().getByRole('button', { name: /查询发货/ }));
@@ -259,7 +340,7 @@ it('keeps the standalone query list collapsed when a draft contains only reads',
     reviewRoutes: analysis.reviewRoutes.filter((r) => r.purpose === 'read'),
   });
   expect(
-    spine.getByText('独立台账与参考查询（2）').closest('details'),
+    spine.getByText('独立凭证查询（1）').closest('details'),
   ).not.toHaveAttribute('open');
 });
 

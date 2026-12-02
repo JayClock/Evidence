@@ -13,6 +13,7 @@ import type {
 import type { DeliveryHubController } from '../../state/useDeliveryHub';
 import {
   flowReviewPreview,
+  homeRenovationReviewPreview,
   liveDeliveryPreview,
   reviewRoute,
 } from '@evidence-poc/desktop-testing/liveDelivery';
@@ -99,59 +100,44 @@ const show = (
 afterEach(() => vi.unstubAllGlobals());
 
 describe('DeliveryHub', () => {
-  it('keeps a service jump inside its story and returns to all routes for an outside query', () => {
-    const draft = flowReviewPreview();
+  it('shows domain service purposes and jumps from a story to the matching domain operation', () => {
     show(
-      controller({
-        analysis: {
-          ...draft,
-          preview: {
-            ...draft.preview,
-            services: [
-              {
-                ...analysis.preview.services[0]!,
-                routes: draft.reviewRoutes.map((route) => route.id),
-                routeCount: draft.reviewRoutes.length,
-              },
-            ],
-          },
-        },
-      }),
+      controller({ analysis: homeRenovationReviewPreview() }),
       false,
       false,
       null,
-      'denied',
+      'custom-design',
     );
-    const switcher = () =>
-      within(screen.getByRole('group', { name: '审核业务流' }));
     expect(
-      switcher().getByRole('button', { name: '退款时效已过', pressed: true }),
+      screen.getByRole('button', { name: '定制装修', pressed: true }),
     ).toBeVisible();
-    fireEvent.click(screen.getByRole('button', { name: /#4.*负向拒绝 · 409/ }));
-    const jump = (target: RegExp) => {
-      fireEvent.mouseDown(screen.getByRole('tab', { name: '服务边界' }), {
-        button: 0,
-      });
-      fireEvent.click(screen.getByText(`${draft.reviewRoutes.length} 条接口`));
-      fireEvent.click(screen.getByRole('button', { name: target }));
-    };
-    jump(/POST \/refund\s*发起退款/);
+    fireEvent.mouseDown(screen.getByRole('tab', { name: '服务边界' }), {
+      button: 0,
+    });
+    expect(screen.getByText('领域资源')).toBeVisible();
+    expect(screen.queryByText('领域计算')).toBeNull();
+    fireEvent.click(screen.getByText('3 条接口'));
     expect(
-      switcher().getByRole('button', { name: '退款时效已过', pressed: true }),
-    ).toBeVisible();
-    expect(screen.getByRole('heading', { name: '发起退款' })).toBeVisible();
+      screen.getByRole('button', { name: /POST \/houses/ }),
+    ).toHaveTextContent('建档');
+    const route = screen.getByRole('button', {
+      name: /GET \/houses\/\{houseId\}/,
+    });
+    expect(route).toHaveTextContent('查询');
+    fireEvent.click(route);
     expect(
-      screen.getByRole('combobox', { name: '命名示例' }),
-    ).toHaveTextContent('denied#1');
-    jump(/GET \/product/);
-    expect(
-      switcher().getByRole('button', { name: '全量合同路由', pressed: true }),
+      screen.getByRole('tab', { name: '业务流审核', selected: true }),
     ).toBeVisible();
     expect(
-      screen.getByRole('checkbox', { name: '显示 GET 查询' }),
-    ).toBeChecked();
-    expect(screen.getByRole('heading', { name: 'product' })).toBeVisible();
+      screen.getByRole('button', { name: '全量接口', pressed: true }),
+    ).toBeVisible();
+    const domain = within(screen.getByRole('region', { name: '房屋资料' }));
+    const active = domain.getByRole('button', { name: /读取房屋详情/ });
+    expect(active).toHaveAttribute('aria-current', 'true');
+    expect(active).toHaveFocus();
+    expect(screen.getByRole('heading', { name: '读取房屋详情' })).toBeVisible();
   });
+
   it('opens in the flow workspace and shows exact, copyable files in the artifacts view', async () => {
     const writeText = vi.fn(async () => undefined);
     vi.stubGlobal('navigator', { ...navigator, clipboard: { writeText } });
@@ -162,9 +148,7 @@ describe('DeliveryHub', () => {
     expect(
       screen.getByRole('tab', { name: '业务流审核', selected: true }),
     ).toBeVisible();
-    expect(
-      screen.getByRole('navigation', { name: '业务流骨架' }),
-    ).toBeVisible();
+    expect(screen.getByRole('navigation', { name: '接口骨架' })).toBeVisible();
     expect(
       within(screen.getByRole('region', { name: '采购合同' })).getByRole(
         'button',

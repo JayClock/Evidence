@@ -8,12 +8,29 @@ import {
   FlowDot,
   FLOW_KIND_SHORT_LABELS,
   FLOW_KIND_TO_ROLE,
+  ToggleGroup,
+  ToggleGroupItem,
 } from '@evidence-poc/desktop-ui-kit';
-import { buildFlowReviewTree } from '../../model/buildFlowReviewTree';
-import { filterFlowSpine, type FlowFilter } from '../../model/filterFlowSpine';
+import {
+  buildFlowReviewTree,
+  type FlowReviewTree,
+} from '../../model/buildFlowReviewTree';
+import {
+  filterFlowSpine,
+  flowFilters,
+  type FlowFilter,
+} from '../../model/filterFlowSpine';
 import { FlowSpineTree } from './FlowSpineTree';
 import { RouteContractInspector } from './RouteContractInspector';
 import { RouteEvidencePane } from './RouteEvidencePane';
+
+function revealsAttachedReads(tree: FlowReviewTree, id: string) {
+  const resource = tree.domainNodeByRouteId.get(id);
+  return (
+    tree.byRouteId.get(id)?.route.method === 'GET' &&
+    resource?.primaryRoute.route.method !== 'GET'
+  );
+}
 
 export function FlowReviewWorkspace({
   analysis,
@@ -21,6 +38,7 @@ export function FlowReviewWorkspace({
   onSelectStory,
   selectedRouteId,
   selectedStepRef,
+  focusSelectedRoute = false,
   onSelectRoute,
   stale,
   onFocusEntity,
@@ -30,6 +48,7 @@ export function FlowReviewWorkspace({
   onSelectStory: (id: string | null) => void;
   selectedRouteId: string | null;
   selectedStepRef: string | undefined;
+  focusSelectedRoute?: boolean | undefined;
   onSelectRoute: (id: string | null, stepRef?: string) => void;
   stale: boolean;
   onFocusEntity?: ((ref: string) => void) | undefined;
@@ -38,8 +57,7 @@ export function FlowReviewWorkspace({
   const tree = useMemo(() => buildFlowReviewTree(analysis), [analysis]);
   const [showReads, setShowReads] = useState(
     () =>
-      selectedRouteId !== null &&
-      tree.byRouteId.get(selectedRouteId)?.route.purpose === 'read',
+      selectedRouteId !== null && revealsAttachedReads(tree, selectedRouteId),
   );
   const result = useMemo(
     () => filterFlowSpine(tree, filter, activeStoryId),
@@ -71,17 +89,17 @@ export function FlowReviewWorkspace({
     if (result.story && !result.story.steps.some((s) => s.routeId === id))
       onSelectStory(null);
     if (!result.matches.has(id)) setFilter('all');
-    if (tree.byRouteId.get(id)?.route.purpose === 'read') setShowReads(true);
+    if (revealsAttachedReads(tree, id)) setShowReads(true);
     onSelectRoute(id);
   };
   const { limitations } = analysis.preview;
   return (
     <div className="flex min-h-0 flex-1 flex-col">
-      {tree.storyFlows.length > 0 && (
+      <div className="flex max-h-[20%] shrink-0 flex-wrap items-center justify-between gap-x-4 gap-y-1.5 overflow-y-auto border-b border-border bg-surface px-4 py-2">
         <div
           role="group"
           aria-label="审核业务流"
-          className="flex max-h-[20%] shrink-0 flex-wrap items-center gap-1.5 overflow-y-auto border-b border-border bg-surface px-4 py-2"
+          className="flex min-w-0 flex-wrap items-center gap-1.5"
         >
           <Button
             size="xs"
@@ -89,7 +107,7 @@ export function FlowReviewWorkspace({
             variant={result.story ? 'outline' : 'default'}
             onClick={() => selectStory(null)}
           >
-            全量合同路由
+            全量接口
           </Button>
           {tree.storyFlows.map((flow) => {
             const parent =
@@ -118,7 +136,27 @@ export function FlowReviewWorkspace({
             );
           })}
         </div>
-      )}
+        <ToggleGroup
+          type="single"
+          aria-label={result.story ? '筛选故事步骤' : '筛选接口'}
+          value={filter}
+          onValueChange={(value) => {
+            if (value) setFilter(value as FlowFilter);
+          }}
+          className="flex-wrap"
+        >
+          {(Object.keys(flowFilters) as FlowFilter[])
+            .filter(
+              (key) =>
+                !result.story || (key !== 'domain' && key !== 'contract'),
+            )
+            .map((key) => (
+              <ToggleGroupItem key={key} value={key}>
+                {flowFilters[key]}
+              </ToggleGroupItem>
+            ))}
+        </ToggleGroup>
+      </div>
       {limitations.length ? (
         <details className="max-h-[30%] shrink-0 overflow-auto border-b border-border bg-warning-subtle px-4 py-1.5 text-xs text-warning">
           <summary className="cursor-pointer font-semibold">
@@ -131,17 +169,25 @@ export function FlowReviewWorkspace({
           </ul>
         </details>
       ) : null}
-      <div className="grid min-h-0 flex-1 content-start gap-px overflow-y-auto bg-border lg:grid-cols-[minmax(0,min(26%,20rem))_minmax(0,1fr)_minmax(0,min(28%,23rem))] lg:grid-rows-[minmax(0,1fr)] lg:content-stretch">
+      <div className="grid min-h-0 flex-1 content-start gap-px overflow-y-auto bg-border lg:grid-cols-[minmax(0,min(27%,20.75rem))_minmax(0,1fr)_minmax(0,min(28%,21.25rem))] lg:grid-rows-[minmax(0,1fr)] lg:content-stretch">
         <FlowSpineTree
           tree={tree}
           filter={filter}
           result={result}
           selectedId={selectedId}
+          focusSelectedRoute={
+            focusSelectedRoute && selectedRouteId === selectedId
+          }
           selectedStep={selectedStep}
           onSelectStep={selectStep}
           showReads={showReads}
+          showAttachedReads={
+            showReads ||
+            filter === 'branches' ||
+            filter === 'changes' ||
+            filter === 'blocks'
+          }
           onSelect={select}
-          onFilter={setFilter}
           onShowReads={setShowReads}
         />
         {selected ? (

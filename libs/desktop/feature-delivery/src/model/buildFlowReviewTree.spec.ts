@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+  columnSubscriptionReviewPreview,
   flowReviewPreview,
   multiContractReviewPreview,
   reviewRoute,
@@ -45,37 +46,78 @@ describe('business flow review tree', () => {
       tree.byRouteId.size,
     );
   });
-  it('shows domain registration with its read routes in the registration stage', () => {
-    const input = flowReviewPreview();
-    const owner = {
-      contextRef: 'context.publishing',
-      contractRef: null,
-      entityRef: 'thing.column',
-    };
+  it('keeps every domain operation under its aggregate and only independent evidence in the query fallback', () => {
+    const input = columnSubscriptionReviewPreview();
+    const tree = buildFlowReviewTree(input);
+    const domain = tree.domainContexts[0]!;
+    expect(tree.ungroupedStages).toEqual([]);
+    expect(ids(tree.standaloneReads)).toEqual(['product']);
+    expect(tree.byRouteId.size).toBe(input.reviewRoutes.length);
+    expect(tree.domainNodeByRouteId.size).toBe(6);
+    expect(tree.stats).toMatchObject({
+      domainResourceCount: 4,
+      domainWriteCount: 2,
+      contractWriteCount: 9,
+    });
+    expect(domain.roots.map(({ entityRef }) => entityRef)).toEqual([
+      'party.publisher',
+      'thing.topic',
+    ]);
+    const [publisher, topic] = domain.roots;
+    const column = publisher!.children[0]!;
+    const chapter = column.children[0]!;
+    expect(column.primaryRoute.route.id).toBe('column');
+    expect(ids(column.attachedReads)).toEqual(['column-detail']);
+    expect(tree.domainNodeByRouteId.get('column-detail')).toBe(column);
+    expect(chapter).toMatchObject({
+      breadcrumb: ['发布者', '专栏', '章节'],
+      primaryRoute: { route: { id: 'chapter', method: 'GET' } },
+    });
+    expect(column.children.map(({ entityRef }) => entityRef)).toEqual([
+      'thing.chapter',
+    ]);
+    expect(topic?.relatedEntityRefs).toEqual(['party.publisher']);
+    expect(filterFlowSpine(tree, 'domain', null).matches).toEqual(
+      new Set(tree.domainNodeByRouteId.keys()),
+    );
+    const contracts = filterFlowSpine(tree, 'contract', null).matches;
+    expect(contracts.has('ship')).toBe(true);
+    expect(contracts.has('column')).toBe(false);
+    expect(contracts.has('product')).toBe(false);
+  });
+
+  it('keeps the full aggregate path when a descendant operation matches a change or blocker', () => {
+    const input = columnSubscriptionReviewPreview();
+    const chapter = input.reviewRoutes.find(({ id }) => id === 'chapter')!;
     const tree = buildFlowReviewTree({
       ...input,
-      reviewRoutes: [
-        reviewRoute('register-column', 'register', owner),
-        reviewRoute('column', 'read', owner),
-      ],
-    });
-    expect(tree.ungroupedStages).toMatchObject([
-      {
-        key: 'registration',
-        nodes: [
+      diff: {
+        ...input.diff!,
+        changes: [
           {
-            route: { id: 'register-column' },
-            attachedReads: [{ id: 'column' }],
+            id: 'endpoint-added',
+            level: 1,
+            operation: 'get',
+            path: chapter.path,
+            text: '新增章节查询',
           },
         ],
       },
-    ]);
+      issues: [{ ...input.issues[0]!, targetNodeId: chapter.entityRef }],
+    });
+    for (const filter of ['changes', 'blocks'] as const) {
+      const result = filterFlowSpine(tree, filter, null);
+      expect(result.matches).toEqual(new Set(['chapter']));
+      expect(result.visible).toEqual(
+        new Set(['publisher', 'column', 'chapter']),
+      );
+      expect(result.firstId).toBe('chapter');
+    }
   });
   it('orders business stages and keeps nested remedies and their results with the breached request', () => {
     const input = flowReviewPreview();
     const tree = buildFlowReviewTree(input);
     expect(tree.flows[0]!.stages.map((stage) => ids(stage.nodes))).toEqual([
-      [],
       ['rfp', 'quote'],
       ['agreement'],
       ['pay', 'ship'],
@@ -94,6 +136,9 @@ describe('business flow review tree', () => {
     expect(ids(tree.standaloneReads)).toEqual(['product']);
     expect(tree.byRouteId.size).toBe(input.reviewRoutes.length);
     expect(tree.stats).toEqual({
+      domainResourceCount: 0,
+      domainWriteCount: 0,
+      contractWriteCount: 9,
       primaryWriteCount: 6,
       breachBranchCount: 2,
       readCount: 2,
@@ -179,16 +224,15 @@ describe('business flow review tree', () => {
       {
         contextId: core.contextId,
         dependsOnContextIds: [bank.contextId],
-        stages: [[], ['rfp', 'quote'], ['agreement'], ['pay', 'ship']],
+        stages: [['rfp', 'quote'], ['agreement'], ['pay', 'ship']],
       },
       {
         contextId: bank.contextId,
         dependsOnContextIds: [],
         stages: [
           [],
-          [],
           ['a-bank', 'bank-sign'],
-          ['bank-receipt', 'bank-transfer'],
+          ['bank-query', 'bank-receipt', 'bank-transfer'],
         ],
       },
     ]);
@@ -196,7 +240,7 @@ describe('business flow review tree', () => {
     expect(
       tree.byRouteId.get('ship')!.attachedReads.map(({ id }) => id),
     ).toEqual(['read-ship']);
-    expect(ids(tree.standaloneReads)).toEqual(['product', 'bank-query']);
+    expect(ids(tree.standaloneReads)).toEqual(['product']);
     expect(tree.byRouteId.get('receipt')?.nextEdges[0]?.toRouteId).toBe(
       'bank-transfer',
     );
@@ -215,6 +259,23 @@ describe('business flow review tree', () => {
     const tree = buildFlowReviewTree({
       ...input,
       contractFlows: [draft],
+      preview: {
+        ...input.preview,
+        services: [
+          {
+            id: 'service.orphan-channel',
+            contextRef: owner.contextRef,
+            name: '待关联签约的渠道',
+            kind: 'channel',
+            routeCount: 2,
+            routes: ['orphan-rfp', 'orphan-propose'],
+            routePrefixes: [],
+            supplies: [],
+            consumes: [],
+            notes: '',
+          },
+        ],
+      },
       reviewRoutes: [
         reviewRoute('draft-sign', 'sign', { ...owner, contextRef: 'draft' }),
         reviewRoute('orphan-propose', 'propose', owner),
@@ -233,12 +294,18 @@ describe('business flow review tree', () => {
     });
     expect(tree.flows[0]!.stages.map(({ nodes }) => ids(nodes))).toEqual([
       [],
-      [],
       ['draft-sign'],
       [],
     ]);
+    expect(tree.flows[1]).toMatchObject({
+      contextId: owner.contextRef,
+      unlinkedChannel: true,
+    });
+    expect(ids(tree.flows[1]!.stages[0]!.nodes)).toEqual([
+      'orphan-rfp',
+      'orphan-propose',
+    ]);
     expect(tree.ungroupedStages.map(({ nodes }) => ids(nodes))).toEqual([
-      ['orphan-rfp', 'orphan-propose'],
       ['ship', 'receipt'],
     ]);
     expect(tree.byRouteId.get('ship')!.confirmations).toEqual([]);
