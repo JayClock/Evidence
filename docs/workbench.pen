@@ -4696,10 +4696,10 @@
                       "type": "frame",
                       "id": "cbl3l",
                       "x": 40,
-                      "y": 80,
+                      "y": 62,
                       "name": "Context: 采购履约上下文",
                       "width": 740,
-                      "height": 420,
+                      "height": 350,
                       "fill": "$background",
                       "cornerRadius": 8,
                       "stroke": "$domain-context-border",
@@ -5081,50 +5081,509 @@
                     },
                     {
                       "type": "frame",
-                      "id": "NPzmx",
-                      "x": 130,
-                      "y": 740,
-                      "name": "CanvasIntentBar",
-                      "width": 560,
-                      "fill": "$surface",
-                      "cornerRadius": 12,
-                      "stroke": "$border-strong",
-                      "strokeWidth": 1,
-                      "strokeAlignment": "inner",
-                      "padding": [
-                        10,
-                        14
-                      ],
-                      "justifyContent": "space_between",
-                      "alignItems": "center",
+                      "id": "FLpA9",
+                      "x": 111,
+                      "y": 521,
+                      "name": "CanvasAiBottomStack",
+                      "width": 600,
+                      "layout": "vertical",
+                      "gap": 8,
                       "children": [
                         {
-                          "type": "text",
-                          "id": "LD3fB",
-                          "fill": "$muted-foreground",
-                          "content": "✨  描述业务变化或提问，AI 将辅助建模…",
-                          "fontFamily": "Inter",
-                          "fontSize": 12,
-                          "fontWeight": "normal"
+                          "type": "frame",
+                          "id": "Tq7lT",
+                          "name": "CanvasAiDock (data-canvas-ai=dock)",
+                          "width": "fill_container",
+                          "fill": "$surface",
+                          "cornerRadius": 12,
+                          "stroke": "$border-strong",
+                          "strokeWidth": 1,
+                          "strokeAlignment": "inner",
+                          "effect": {
+                            "type": "shadow",
+                            "shadowType": "outer",
+                            "color": "#0f172a14",
+                            "offset": {
+                              "x": 0,
+                              "y": 4
+                            },
+                            "blur": 16
+                          },
+                          "layout": "vertical",
+                          "children": [
+                            {
+                              "type": "frame",
+                              "id": "e2vgX",
+                              "name": "DockHeader",
+                              "width": "fill_container",
+                              "fill": "$background",
+                              "cornerRadius": [
+                                12,
+                                12,
+                                0,
+                                0
+                              ],
+                              "stroke": "$border",
+                              "strokeWidth": 1,
+                              "strokeAlignment": "inner",
+                              "padding": [
+                                8,
+                                12
+                              ],
+                              "justifyContent": "space_between",
+                              "alignItems": "center",
+                              "children": [
+                                {
+                                  "type": "frame",
+                                  "id": "t1Wkb",
+                                  "name": "DockHeaderLeft",
+                                  "gap": 8,
+                                  "alignItems": "center",
+                                  "children": [
+                                    {
+                                      "type": "text",
+                                      "id": "tL6uq",
+                                      "name": "DockTitle",
+                                      "fill": "$foreground",
+                                      "content": "画布 AI 对话",
+                                      "fontFamily": "Inter",
+                                      "fontSize": 12,
+                                      "fontWeight": "600"
+                                    },
+                                    {
+                                      "type": "frame",
+                                      "id": "m8Ujs",
+                                      "name": "CurrentFocusBadge",
+                                      "fill": "$info-subtle",
+                                      "cornerRadius": 999,
+                                      "stroke": "$info-border",
+                                      "strokeWidth": 1,
+                                      "strokeAlignment": "inner",
+                                      "padding": [
+                                        2,
+                                        8
+                                      ],
+                                      "children": [
+                                        {
+                                          "type": "text",
+                                          "id": "gSihU",
+                                          "name": "CurrentFocusText",
+                                          "fill": "$info",
+                                          "content": "当前焦点 · 采购订单",
+                                          "fontFamily": "Inter",
+                                          "fontSize": 10,
+                                          "fontWeight": "500"
+                                        }
+                                      ]
+                                    }
+                                  ]
+                                },
+                                {
+                                  "type": "frame",
+                                  "id": "kMPhM",
+                                  "name": "DockHeaderRight",
+                                  "gap": 6,
+                                  "alignItems": "center",
+                                  "children": [
+                                    {
+                                      "type": "frame",
+                                      "id": "o4tNC",
+                                      "name": "CollapseDockButton",
+                                      "fill": "$muted",
+                                      "cornerRadius": 6,
+                                      "padding": [
+                                        3,
+                                        8
+                                      ],
+                                      "children": [
+                                        {
+                                          "type": "text",
+                                          "id": "XLMck",
+                                          "name": "CollapseDockLabel",
+                                          "fill": "$secondary-foreground",
+                                          "content": "收起 Esc",
+                                          "fontFamily": "Inter",
+                                          "fontSize": 10,
+                                          "fontWeight": "500"
+                                        }
+                                      ]
+                                    }
+                                  ]
+                                }
+                              ]
+                            },
+                            {
+                              "type": "frame",
+                              "id": "PzXhY",
+                              "name": "EvidenceAgentThread (ReadOnly)",
+                              "width": "fill_container",
+                              "layout": "vertical",
+                              "gap": 10,
+                              "padding": [
+                                10,
+                                12
+                              ],
+                              "children": [
+                                {
+                                  "type": "frame",
+                                  "id": "iQQDS",
+                                  "name": "Turn1User",
+                                  "width": "fill_container",
+                                  "layout": "vertical",
+                                  "gap": 4,
+                                  "alignItems": "end",
+                                  "children": [
+                                    {
+                                      "type": "frame",
+                                      "id": "tNXMw",
+                                      "name": "Turn1FocusChip",
+                                      "fill": "$muted",
+                                      "cornerRadius": 999,
+                                      "padding": [
+                                        2,
+                                        7
+                                      ],
+                                      "children": [
+                                        {
+                                          "type": "text",
+                                          "id": "gbOD6",
+                                          "name": "Turn1FocusLabel",
+                                          "fill": "$muted-foreground",
+                                          "content": "全局画布",
+                                          "fontFamily": "Inter",
+                                          "fontSize": 10,
+                                          "fontWeight": "500"
+                                        }
+                                      ]
+                                    },
+                                    {
+                                      "type": "frame",
+                                      "id": "kSgCK",
+                                      "name": "Turn1UserBubble",
+                                      "fill": "$accent",
+                                      "cornerRadius": 8,
+                                      "padding": [
+                                        6,
+                                        10
+                                      ],
+                                      "children": [
+                                        {
+                                          "type": "text",
+                                          "id": "qqauK",
+                                          "name": "Turn1UserText",
+                                          "fill": "$foreground",
+                                          "content": "为采购履约上下文补充收货与验收流程",
+                                          "fontFamily": "Inter",
+                                          "fontSize": 11,
+                                          "fontWeight": "normal"
+                                        }
+                                      ]
+                                    }
+                                  ]
+                                },
+                                {
+                                  "type": "text",
+                                  "id": "QmySC",
+                                  "name": "Turn1AssistantText",
+                                  "fill": "$secondary-foreground",
+                                  "textGrowth": "fixed-width",
+                                  "width": "fill_container",
+                                  "content": "已生成「收货单」与「验收记录」，并建立从采购订单到验收的履约流转关系。",
+                                  "lineHeight": 1.45,
+                                  "fontFamily": "Inter",
+                                  "fontSize": 11,
+                                  "fontWeight": "normal"
+                                },
+                                {
+                                  "type": "frame",
+                                  "id": "rV8AW",
+                                  "name": "Turn2User",
+                                  "width": "fill_container",
+                                  "layout": "vertical",
+                                  "gap": 4,
+                                  "alignItems": "end",
+                                  "children": [
+                                    {
+                                      "type": "frame",
+                                      "id": "hfDVo",
+                                      "name": "Turn2FocusChip",
+                                      "fill": "$info-subtle",
+                                      "cornerRadius": 999,
+                                      "stroke": "$info-border",
+                                      "strokeWidth": 1,
+                                      "strokeAlignment": "inner",
+                                      "padding": [
+                                        2,
+                                        7
+                                      ],
+                                      "children": [
+                                        {
+                                          "type": "text",
+                                          "id": "nVxx3",
+                                          "name": "Turn2FocusLabel",
+                                          "fill": "$info",
+                                          "content": "采购订单 ↗",
+                                          "fontFamily": "Inter",
+                                          "fontSize": 10,
+                                          "fontWeight": "500"
+                                        }
+                                      ]
+                                    },
+                                    {
+                                      "type": "frame",
+                                      "id": "HQ5Qq",
+                                      "name": "Turn2UserBubble",
+                                      "fill": "$accent",
+                                      "cornerRadius": 8,
+                                      "padding": [
+                                        6,
+                                        10
+                                      ],
+                                      "children": [
+                                        {
+                                          "type": "text",
+                                          "id": "ChtC7",
+                                          "name": "Turn2UserText",
+                                          "fill": "$foreground",
+                                          "content": "如果供应商分批交货，采购订单需要拆分吗？",
+                                          "fontFamily": "Inter",
+                                          "fontSize": 11,
+                                          "fontWeight": "normal"
+                                        }
+                                      ]
+                                    }
+                                  ]
+                                },
+                                {
+                                  "type": "text",
+                                  "id": "MyMAp",
+                                  "name": "Turn2AssistantText",
+                                  "fill": "$secondary-foreground",
+                                  "textGrowth": "fixed-width",
+                                  "width": "fill_container",
+                                  "content": "建议保留单张「采购订单」，通过关联多张「收货单」实现分批履约与逐批验收核销。",
+                                  "lineHeight": 1.45,
+                                  "fontFamily": "Inter",
+                                  "fontSize": 11,
+                                  "fontWeight": "normal"
+                                }
+                              ]
+                            }
+                          ]
                         },
                         {
                           "type": "frame",
-                          "id": "ZxkVd",
-                          "fill": "$primary",
-                          "cornerRadius": 6,
+                          "id": "TCtvJ",
+                          "name": "CanvasIntentBar",
+                          "width": "fill_container",
+                          "fill": "$surface",
+                          "cornerRadius": 12,
+                          "stroke": "$border-strong",
+                          "strokeWidth": 1,
+                          "strokeAlignment": "inner",
+                          "effect": {
+                            "type": "shadow",
+                            "shadowType": "outer",
+                            "color": "#0f172a14",
+                            "offset": {
+                              "x": 0,
+                              "y": 4
+                            },
+                            "blur": 16
+                          },
+                          "layout": "vertical",
+                          "gap": 8,
                           "padding": [
-                            5,
+                            10,
                             12
                           ],
                           "children": [
                             {
-                              "type": "text",
-                              "id": "wLSYH",
-                              "fill": "$primary-foreground",
-                              "content": "发送",
-                              "fontFamily": "Inter",
-                              "fontSize": 11,
-                              "fontWeight": "500"
+                              "type": "frame",
+                              "id": "FhALz",
+                              "name": "ContextAndQuickIntentsRow",
+                              "width": "fill_container",
+                              "justifyContent": "space_between",
+                              "alignItems": "center",
+                              "children": [
+                                {
+                                  "type": "frame",
+                                  "id": "BOUQI",
+                                  "name": "FocusAndIntentsLeft",
+                                  "gap": 6,
+                                  "alignItems": "center",
+                                  "children": [
+                                    {
+                                      "type": "frame",
+                                      "id": "YNMN8",
+                                      "name": "ActiveFocusChip",
+                                      "fill": "$info-subtle",
+                                      "cornerRadius": 999,
+                                      "stroke": "$info-border",
+                                      "strokeWidth": 1,
+                                      "strokeAlignment": "inner",
+                                      "padding": [
+                                        3,
+                                        8
+                                      ],
+                                      "children": [
+                                        {
+                                          "type": "text",
+                                          "id": "ARF0Z",
+                                          "name": "ActiveFocusText",
+                                          "fill": "$info",
+                                          "content": "已选 · 采购订单",
+                                          "fontFamily": "Inter",
+                                          "fontSize": 10,
+                                          "fontWeight": "600"
+                                        }
+                                      ]
+                                    },
+                                    {
+                                      "type": "frame",
+                                      "id": "Qxf72",
+                                      "name": "DirectEditButton",
+                                      "fill": "$muted",
+                                      "cornerRadius": 6,
+                                      "padding": [
+                                        3,
+                                        8
+                                      ],
+                                      "children": [
+                                        {
+                                          "type": "text",
+                                          "id": "hi2cE",
+                                          "name": "DirectEditLabel",
+                                          "fill": "$secondary-foreground",
+                                          "content": "切换责任角色",
+                                          "fontFamily": "Inter",
+                                          "fontSize": 10,
+                                          "fontWeight": "500"
+                                        }
+                                      ]
+                                    },
+                                    {
+                                      "type": "frame",
+                                      "id": "EjsfN",
+                                      "name": "QuickIntent1",
+                                      "fill": "$surface",
+                                      "cornerRadius": 6,
+                                      "stroke": "$border",
+                                      "strokeWidth": 1,
+                                      "strokeAlignment": "inner",
+                                      "padding": [
+                                        3,
+                                        8
+                                      ],
+                                      "children": [
+                                        {
+                                          "type": "text",
+                                          "id": "qBntO",
+                                          "name": "QuickIntent1Label",
+                                          "fill": "$secondary-foreground",
+                                          "content": "澄清权责与时限",
+                                          "fontFamily": "Inter",
+                                          "fontSize": 10,
+                                          "fontWeight": "normal"
+                                        }
+                                      ]
+                                    },
+                                    {
+                                      "type": "frame",
+                                      "id": "RO2v3",
+                                      "name": "QuickIntent2",
+                                      "fill": "$surface",
+                                      "cornerRadius": 6,
+                                      "stroke": "$border",
+                                      "strokeWidth": 1,
+                                      "strokeAlignment": "inner",
+                                      "padding": [
+                                        3,
+                                        8
+                                      ],
+                                      "children": [
+                                        {
+                                          "type": "text",
+                                          "id": "G7cNrn",
+                                          "name": "QuickIntent2Label",
+                                          "fill": "$secondary-foreground",
+                                          "content": "探索违约与变化点",
+                                          "fontFamily": "Inter",
+                                          "fontSize": 10,
+                                          "fontWeight": "normal"
+                                        }
+                                      ]
+                                    }
+                                  ]
+                                },
+                                {
+                                  "type": "frame",
+                                  "id": "F8qzg",
+                                  "name": "ToggleThreadButton",
+                                  "fill": "$muted",
+                                  "cornerRadius": 6,
+                                  "padding": [
+                                    3,
+                                    8
+                                  ],
+                                  "children": [
+                                    {
+                                      "type": "text",
+                                      "id": "uyGgD",
+                                      "name": "ToggleThreadLabel",
+                                      "fill": "$secondary-foreground",
+                                      "content": "收起对话",
+                                      "fontFamily": "Inter",
+                                      "fontSize": 10,
+                                      "fontWeight": "500"
+                                    }
+                                  ]
+                                }
+                              ]
+                            },
+                            {
+                              "type": "frame",
+                              "id": "xskdS",
+                              "name": "PromptInputRow",
+                              "width": "fill_container",
+                              "gap": 8,
+                              "justifyContent": "space_between",
+                              "alignItems": "center",
+                              "children": [
+                                {
+                                  "type": "text",
+                                  "id": "V9lZx",
+                                  "name": "PromptPlaceholder",
+                                  "fill": "$muted-foreground",
+                                  "content": "✨  描述业务变化或针对「采购订单」提问…",
+                                  "fontFamily": "Inter",
+                                  "fontSize": 12,
+                                  "fontWeight": "normal"
+                                },
+                                {
+                                  "type": "frame",
+                                  "id": "B574sP",
+                                  "name": "SendButton",
+                                  "fill": "$primary",
+                                  "cornerRadius": 6,
+                                  "padding": [
+                                    5,
+                                    12
+                                  ],
+                                  "children": [
+                                    {
+                                      "type": "text",
+                                      "id": "CSxlc",
+                                      "name": "SendButtonLabel",
+                                      "fill": "$primary-foreground",
+                                      "content": "发送",
+                                      "fontFamily": "Inter",
+                                      "fontSize": 11,
+                                      "fontWeight": "500"
+                                    }
+                                  ]
+                                }
+                              ]
                             }
                           ]
                         }
@@ -15566,6 +16025,690 @@
                           "fontFamily": "Inter",
                           "fontSize": 11,
                           "fontWeight": "600"
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "type": "frame",
+          "id": "HWWAM",
+          "x": 1520,
+          "y": 2940,
+          "name": "11 - Canvas AI Single-Track States (画布 AI 单轨状态)",
+          "clip": true,
+          "width": 1440,
+          "fill": "$background",
+          "layout": "vertical",
+          "gap": 24,
+          "padding": 32,
+          "children": [
+            {
+              "type": "text",
+              "id": "A9inby",
+              "name": "StatesTitle",
+              "fill": "$foreground",
+              "content": "11 - Canvas AI Single-Track States（画布 AI 单轨化三态对比：空画布起草 / 常规折叠 / 体检与流式运行）",
+              "fontFamily": "Inter",
+              "fontSize": 16,
+              "fontWeight": "600"
+            },
+            {
+              "type": "frame",
+              "id": "n6b5dz",
+              "name": "StatesGrid",
+              "width": "fill_container",
+              "gap": 24,
+              "children": [
+                {
+                  "type": "frame",
+                  "id": "O4vMHb",
+                  "name": "State A · 空画布起草态 (empty=true)",
+                  "width": "fill_container",
+                  "fill": "$surface",
+                  "cornerRadius": 12,
+                  "stroke": "$border",
+                  "strokeWidth": 1,
+                  "strokeAlignment": "inner",
+                  "layout": "vertical",
+                  "gap": 16,
+                  "padding": 20,
+                  "children": [
+                    {
+                      "type": "frame",
+                      "id": "hq4Xn",
+                      "name": "ColumnHeader",
+                      "width": "fill_container",
+                      "layout": "vertical",
+                      "gap": 4,
+                      "children": [
+                        {
+                          "type": "text",
+                          "id": "Eccgj",
+                          "name": "ColumnTitle",
+                          "fill": "$foreground",
+                          "content": "State A · 空画布起草态 (empty=true)",
+                          "fontFamily": "Inter",
+                          "fontSize": 13,
+                          "fontWeight": "600"
+                        },
+                        {
+                          "type": "text",
+                          "id": "LLIFi",
+                          "name": "ColumnSubtitle",
+                          "fill": "$muted-foreground",
+                          "textGrowth": "fixed-width",
+                          "width": "fill_container",
+                          "content": "空画布居中展示多行输入，可直接提交业务场景",
+                          "fontFamily": "Inter",
+                          "fontSize": 11,
+                          "fontWeight": "normal"
+                        }
+                      ]
+                    },
+                    {
+                      "type": "frame",
+                      "id": "T7eB6",
+                      "name": "CanvasIntentBar (Empty)",
+                      "width": "fill_container",
+                      "fill": "$surface",
+                      "cornerRadius": 12,
+                      "stroke": "$border-strong",
+                      "strokeWidth": 1,
+                      "strokeAlignment": "inner",
+                      "effect": {
+                        "type": "shadow",
+                        "shadowType": "outer",
+                        "color": "#0f172a14",
+                        "offset": {
+                          "x": 0,
+                          "y": 4
+                        },
+                        "blur": 16
+                      },
+                      "layout": "vertical",
+                      "gap": 12,
+                      "padding": 16,
+                      "children": [
+                        {
+                          "type": "frame",
+                          "id": "vSCfx",
+                          "name": "EmptyHeader",
+                          "width": "fill_container",
+                          "justifyContent": "space_between",
+                          "alignItems": "center",
+                          "children": [
+                            {
+                              "type": "text",
+                              "id": "x8emJ",
+                              "name": "EmptyTitle",
+                              "fill": "$foreground",
+                              "content": "✨ 从业务场景起草模型",
+                              "fontFamily": "Inter",
+                              "fontSize": 13,
+                              "fontWeight": "600"
+                            },
+                            {
+                              "type": "frame",
+                              "id": "TOePZ",
+                              "name": "ShortcutBadge",
+                              "fill": "$muted",
+                              "cornerRadius": 6,
+                              "padding": [
+                                2,
+                                6
+                              ],
+                              "children": [
+                                {
+                                  "type": "text",
+                                  "id": "wK31L",
+                                  "name": "ShortcutText",
+                                  "fill": "$muted-foreground",
+                                  "content": "⌘+Shift+K",
+                                  "fontFamily": "Inter",
+                                  "fontSize": 10,
+                                  "fontWeight": "normal"
+                                }
+                              ]
+                            }
+                          ]
+                        },
+                        {
+                          "type": "frame",
+                          "id": "d1aG3h",
+                          "name": "MultilineInputArea",
+                          "width": "fill_container",
+                          "height": 76,
+                          "fill": "$background",
+                          "cornerRadius": 8,
+                          "stroke": "$border",
+                          "strokeWidth": 1,
+                          "strokeAlignment": "inner",
+                          "padding": 10,
+                          "children": [
+                            {
+                              "type": "text",
+                              "id": "q32yI6",
+                              "name": "MultilinePlaceholder",
+                              "fill": "$muted-foreground",
+                              "textGrowth": "fixed-width",
+                              "width": "fill_container",
+                              "content": "输入业务流程、核心单据或角色，例如：采购订单分批收货与对账…",
+                              "lineHeight": 1.5,
+                              "fontFamily": "Inter",
+                              "fontSize": 11,
+                              "fontWeight": "normal"
+                            }
+                          ]
+                        },
+                        {
+                          "type": "frame",
+                          "id": "YvHS8",
+                          "name": "EmptyFooter",
+                          "width": "fill_container",
+                          "justifyContent": "space_between",
+                          "alignItems": "center",
+                          "children": [
+                            {
+                              "type": "text",
+                              "id": "ISWlm",
+                              "name": "EmptyHint",
+                              "fill": "$muted-foreground",
+                              "content": "Enter 提交 · Shift+Enter 换行",
+                              "fontFamily": "Inter",
+                              "fontSize": 10,
+                              "fontWeight": "normal"
+                            },
+                            {
+                              "type": "frame",
+                              "id": "iYx0q",
+                              "name": "GenerateDraftButton",
+                              "fill": "$primary",
+                              "cornerRadius": 6,
+                              "padding": [
+                                6,
+                                14
+                              ],
+                              "children": [
+                                {
+                                  "type": "text",
+                                  "id": "InlXa",
+                                  "name": "GenerateDraftLabel",
+                                  "fill": "$primary-foreground",
+                                  "content": "生成业务草图",
+                                  "fontFamily": "Inter",
+                                  "fontSize": 11,
+                                  "fontWeight": "500"
+                                }
+                              ]
+                            }
+                          ]
+                        }
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "type": "frame",
+                  "id": "afpRV",
+                  "name": "State B · 常规折叠态 (threadOpen=false)",
+                  "width": "fill_container",
+                  "fill": "$surface",
+                  "cornerRadius": 12,
+                  "stroke": "$border",
+                  "strokeWidth": 1,
+                  "strokeAlignment": "inner",
+                  "layout": "vertical",
+                  "gap": 16,
+                  "padding": 20,
+                  "children": [
+                    {
+                      "type": "frame",
+                      "id": "WReZx",
+                      "name": "ColumnHeader",
+                      "width": "fill_container",
+                      "layout": "vertical",
+                      "gap": 4,
+                      "children": [
+                        {
+                          "type": "text",
+                          "id": "k356Bz",
+                          "name": "ColumnTitle",
+                          "fill": "$foreground",
+                          "content": "State B · 常规折叠态 (threadOpen=false)",
+                          "fontFamily": "Inter",
+                          "fontSize": 13,
+                          "fontWeight": "600"
+                        },
+                        {
+                          "type": "text",
+                          "id": "wLVB6",
+                          "name": "ColumnSubtitle",
+                          "fill": "$muted-foreground",
+                          "textGrowth": "fixed-width",
+                          "width": "fill_container",
+                          "content": "切换选区不清空历史，仅更新焦点胶囊；右侧提供「展开对话」切换",
+                          "fontFamily": "Inter",
+                          "fontSize": 11,
+                          "fontWeight": "normal"
+                        }
+                      ]
+                    },
+                    {
+                      "type": "frame",
+                      "id": "QZGvh",
+                      "name": "CanvasIntentBar (Collapsed)",
+                      "width": "fill_container",
+                      "fill": "$surface",
+                      "cornerRadius": 12,
+                      "stroke": "$border-strong",
+                      "strokeWidth": 1,
+                      "strokeAlignment": "inner",
+                      "effect": {
+                        "type": "shadow",
+                        "shadowType": "outer",
+                        "color": "#0f172a14",
+                        "offset": {
+                          "x": 0,
+                          "y": 4
+                        },
+                        "blur": 16
+                      },
+                      "layout": "vertical",
+                      "gap": 8,
+                      "padding": [
+                        10,
+                        12
+                      ],
+                      "children": [
+                        {
+                          "type": "frame",
+                          "id": "P0M4fa",
+                          "name": "ContextRow",
+                          "width": "fill_container",
+                          "justifyContent": "space_between",
+                          "alignItems": "center",
+                          "children": [
+                            {
+                              "type": "frame",
+                              "id": "c9nHd",
+                              "name": "FocusChips",
+                              "gap": 6,
+                              "alignItems": "center",
+                              "children": [
+                                {
+                                  "type": "frame",
+                                  "id": "r4np1",
+                                  "name": "MultiSelectChip",
+                                  "fill": "$info-subtle",
+                                  "cornerRadius": 999,
+                                  "stroke": "$info-border",
+                                  "strokeWidth": 1,
+                                  "strokeAlignment": "inner",
+                                  "padding": [
+                                    3,
+                                    8
+                                  ],
+                                  "children": [
+                                    {
+                                      "type": "text",
+                                      "id": "bYBQJ",
+                                      "name": "MultiSelectText",
+                                      "fill": "$info",
+                                      "content": "已选 2 个对象",
+                                      "fontFamily": "Inter",
+                                      "fontSize": 10,
+                                      "fontWeight": "600"
+                                    }
+                                  ]
+                                },
+                                {
+                                  "type": "frame",
+                                  "id": "z2URhj",
+                                  "name": "QuickIntentChip",
+                                  "fill": "$surface",
+                                  "cornerRadius": 6,
+                                  "stroke": "$border",
+                                  "strokeWidth": 1,
+                                  "strokeAlignment": "inner",
+                                  "padding": [
+                                    3,
+                                    8
+                                  ],
+                                  "children": [
+                                    {
+                                      "type": "text",
+                                      "id": "o8Jit",
+                                      "name": "QuickIntentText",
+                                      "fill": "$secondary-foreground",
+                                      "content": "检查关系一致性",
+                                      "fontFamily": "Inter",
+                                      "fontSize": 10,
+                                      "fontWeight": "normal"
+                                    }
+                                  ]
+                                }
+                              ]
+                            },
+                            {
+                              "type": "frame",
+                              "id": "bKnVu",
+                              "name": "ExpandThreadButton",
+                              "fill": "$accent",
+                              "cornerRadius": 6,
+                              "padding": [
+                                3,
+                                8
+                              ],
+                              "children": [
+                                {
+                                  "type": "text",
+                                  "id": "AVUwy",
+                                  "name": "ExpandThreadLabel",
+                                  "fill": "$primary",
+                                  "content": "展开对话",
+                                  "fontFamily": "Inter",
+                                  "fontSize": 10,
+                                  "fontWeight": "500"
+                                }
+                              ]
+                            }
+                          ]
+                        },
+                        {
+                          "type": "frame",
+                          "id": "E38urq",
+                          "name": "InputRow",
+                          "width": "fill_container",
+                          "justifyContent": "space_between",
+                          "alignItems": "center",
+                          "children": [
+                            {
+                              "type": "text",
+                              "id": "hIEfr",
+                              "name": "InputPlaceholder",
+                              "fill": "$muted-foreground",
+                              "content": "✨  围绕已选 2 个对象继续提问…",
+                              "fontFamily": "Inter",
+                              "fontSize": 11,
+                              "fontWeight": "normal"
+                            },
+                            {
+                              "type": "frame",
+                              "id": "u15PNN",
+                              "name": "SendButton",
+                              "fill": "$primary",
+                              "cornerRadius": 6,
+                              "padding": [
+                                5,
+                                12
+                              ],
+                              "children": [
+                                {
+                                  "type": "text",
+                                  "id": "EVQoh",
+                                  "name": "SendLabel",
+                                  "fill": "$primary-foreground",
+                                  "content": "发送",
+                                  "fontFamily": "Inter",
+                                  "fontSize": 11,
+                                  "fontWeight": "500"
+                                }
+                              ]
+                            }
+                          ]
+                        }
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "type": "frame",
+                  "id": "v9K5R",
+                  "name": "State C · 只读体检与流式运行态",
+                  "width": "fill_container",
+                  "fill": "$surface",
+                  "cornerRadius": 12,
+                  "stroke": "$border",
+                  "strokeWidth": 1,
+                  "strokeAlignment": "inner",
+                  "layout": "vertical",
+                  "gap": 16,
+                  "padding": 20,
+                  "children": [
+                    {
+                      "type": "frame",
+                      "id": "EToAD",
+                      "name": "ColumnHeader",
+                      "width": "fill_container",
+                      "layout": "vertical",
+                      "gap": 4,
+                      "children": [
+                        {
+                          "type": "text",
+                          "id": "Svgsj",
+                          "name": "ColumnTitle",
+                          "fill": "$foreground",
+                          "content": "State C · 只读体检与流式运行态",
+                          "fontFamily": "Inter",
+                          "fontSize": 13,
+                          "fontWeight": "600"
+                        },
+                        {
+                          "type": "text",
+                          "id": "q3YB38",
+                          "name": "ColumnSubtitle",
+                          "fill": "$muted-foreground",
+                          "textGrowth": "fixed-width",
+                          "width": "fill_container",
+                          "content": "体检雷达探问与故事澄清统一进入单轨面板，支持「停止」与焦点回跳",
+                          "fontFamily": "Inter",
+                          "fontSize": 11,
+                          "fontWeight": "normal"
+                        }
+                      ]
+                    },
+                    {
+                      "type": "frame",
+                      "id": "KDdqz",
+                      "name": "CanvasAiDock (Streaming)",
+                      "width": "fill_container",
+                      "fill": "$surface",
+                      "cornerRadius": 12,
+                      "stroke": "$border-strong",
+                      "strokeWidth": 1,
+                      "strokeAlignment": "inner",
+                      "effect": {
+                        "type": "shadow",
+                        "shadowType": "outer",
+                        "color": "#0f172a14",
+                        "offset": {
+                          "x": 0,
+                          "y": 4
+                        },
+                        "blur": 16
+                      },
+                      "layout": "vertical",
+                      "children": [
+                        {
+                          "type": "frame",
+                          "id": "gBHl5",
+                          "name": "DockHeader",
+                          "width": "fill_container",
+                          "fill": "$background",
+                          "cornerRadius": [
+                            12,
+                            12,
+                            0,
+                            0
+                          ],
+                          "stroke": "$border",
+                          "strokeWidth": 1,
+                          "strokeAlignment": "inner",
+                          "padding": [
+                            8,
+                            12
+                          ],
+                          "justifyContent": "space_between",
+                          "alignItems": "center",
+                          "children": [
+                            {
+                              "type": "text",
+                              "id": "sA3qx",
+                              "name": "DockTitle",
+                              "fill": "$foreground",
+                              "content": "画布 AI 对话 · 思考中…",
+                              "fontFamily": "Inter",
+                              "fontSize": 11,
+                              "fontWeight": "600"
+                            },
+                            {
+                              "type": "frame",
+                              "id": "Gvhxr",
+                              "name": "DockHeaderActions",
+                              "gap": 6,
+                              "alignItems": "center",
+                              "children": [
+                                {
+                                  "type": "frame",
+                                  "id": "CFt67",
+                                  "name": "StopButton",
+                                  "fill": "$destructive-subtle",
+                                  "cornerRadius": 6,
+                                  "stroke": "$destructive-border",
+                                  "strokeWidth": 1,
+                                  "strokeAlignment": "inner",
+                                  "padding": [
+                                    2,
+                                    8
+                                  ],
+                                  "children": [
+                                    {
+                                      "type": "text",
+                                      "id": "k1oza",
+                                      "name": "StopLabel",
+                                      "fill": "$destructive",
+                                      "content": "停止",
+                                      "fontFamily": "Inter",
+                                      "fontSize": 10,
+                                      "fontWeight": "500"
+                                    }
+                                  ]
+                                },
+                                {
+                                  "type": "frame",
+                                  "id": "yytyQ",
+                                  "name": "CollapseButton",
+                                  "fill": "$muted",
+                                  "cornerRadius": 6,
+                                  "padding": [
+                                    2,
+                                    8
+                                  ],
+                                  "children": [
+                                    {
+                                      "type": "text",
+                                      "id": "OCEnh",
+                                      "name": "CollapseLabel",
+                                      "fill": "$secondary-foreground",
+                                      "content": "收起",
+                                      "fontFamily": "Inter",
+                                      "fontSize": 10,
+                                      "fontWeight": "normal"
+                                    }
+                                  ]
+                                }
+                              ]
+                            }
+                          ]
+                        },
+                        {
+                          "type": "frame",
+                          "id": "KoRlT",
+                          "name": "ThreadBody",
+                          "width": "fill_container",
+                          "layout": "vertical",
+                          "gap": 8,
+                          "padding": 12,
+                          "children": [
+                            {
+                              "type": "frame",
+                              "id": "MINbF",
+                              "name": "ReadOnlyTurn",
+                              "width": "fill_container",
+                              "layout": "vertical",
+                              "gap": 4,
+                              "alignItems": "end",
+                              "children": [
+                                {
+                                  "type": "frame",
+                                  "id": "XaU3D",
+                                  "name": "ReadOnlyFocusChip",
+                                  "fill": "$warning-subtle",
+                                  "cornerRadius": 999,
+                                  "stroke": "$warning-border",
+                                  "strokeWidth": 1,
+                                  "strokeAlignment": "inner",
+                                  "padding": [
+                                    2,
+                                    7
+                                  ],
+                                  "children": [
+                                    {
+                                      "type": "text",
+                                      "id": "sWZ70",
+                                      "name": "ReadOnlyFocusLabel",
+                                      "fill": "$warning",
+                                      "content": "只读体检 · 采购订单 ↗",
+                                      "fontFamily": "Inter",
+                                      "fontSize": 10,
+                                      "fontWeight": "500"
+                                    }
+                                  ]
+                                },
+                                {
+                                  "type": "frame",
+                                  "id": "x8aBT",
+                                  "name": "ReadOnlyBubble",
+                                  "fill": "$accent",
+                                  "cornerRadius": 8,
+                                  "padding": [
+                                    6,
+                                    10
+                                  ],
+                                  "children": [
+                                    {
+                                      "type": "text",
+                                      "id": "hpqqk",
+                                      "name": "ReadOnlyText",
+                                      "fill": "$foreground",
+                                      "content": "解释「采购订单」缺失验收前置条件的原因",
+                                      "fontFamily": "Inter",
+                                      "fontSize": 11,
+                                      "fontWeight": "normal"
+                                    }
+                                  ]
+                                }
+                              ]
+                            },
+                            {
+                              "type": "text",
+                              "id": "ndj7F",
+                              "name": "StreamingAssistantText",
+                              "fill": "$secondary-foreground",
+                              "textGrowth": "fixed-width",
+                              "width": "fill_container",
+                              "content": "正在检查「采购订单」与「验收记录」之间的状态机约束…",
+                              "lineHeight": 1.45,
+                              "fontFamily": "Inter",
+                              "fontSize": 11,
+                              "fontWeight": "normal"
+                            }
+                          ]
                         }
                       ]
                     }
