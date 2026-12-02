@@ -640,7 +640,7 @@
                           "fill": "$secondary-foreground",
                           "textGrowth": "fixed-width",
                           "width": "fill_container",
-                          "content": "选择或拖入本地文件，也可粘贴业务原文。提取履约凭证与权责关系后，先校对草稿再生成模型。",
+                          "content": "选择或拖入本地文件，也可粘贴业务原文。新建空白项目后，直接在画布中起草并审阅 AI 修改。",
                           "lineHeight": 1.5,
                           "fontFamily": "Inter",
                           "fontSize": 12,
@@ -662,7 +662,7 @@
                               "type": "text",
                               "id": "GyhNc",
                               "fill": "$primary-foreground",
-                              "content": "开始智能提取向导",
+                              "content": "✨ 导入原文并 AI 起草",
                               "fontFamily": "Inter",
                               "fontSize": 12,
                               "fontWeight": "500"
@@ -862,7 +862,7 @@
                   "id": "EFyVO",
                   "name": "Dialog: IngestDraftModal",
                   "width": "fill_container",
-                  "height": 420,
+                  "height": 430,
                   "fill": "$surface",
                   "cornerRadius": 10,
                   "stroke": "$border-strong",
@@ -890,7 +890,7 @@
                               "type": "text",
                               "id": "OgDE7",
                               "fill": "$foreground",
-                              "content": "从业务文档生成模型 (Smart Ingestion)",
+                              "content": "从业务文档导入并 AI 起草",
                               "fontFamily": "Inter",
                               "fontSize": 14,
                               "fontWeight": "700"
@@ -907,73 +907,148 @@
                           ]
                         },
                         {
+                          "type": "text",
+                          "id": "u2MFb",
+                          "name": "Source Drafting Description",
+                          "width": "fill_container",
+                          "textGrowth": "fixed-width",
+                          "fill": "$muted-foreground",
+                          "fontFamily": "Inter",
+                          "fontSize": 12,
+                          "content": "创建空白项目后，AI 根据业务原文在画布起草。你可以在画布上审阅修改。"
+                        },
+                        {
                           "type": "frame",
-                          "id": "hQJB8",
-                          "fill": "$muted",
-                          "cornerRadius": 6,
-                          "gap": 4,
-                          "padding": 3,
+                          "id": "R4jUF4",
+                          "name": "ModelNameField",
+                          "width": "fill_container",
+                          "gap": 6,
+                          "alignItems": "start",
                           "children": [
                             {
+                              "type": "text",
+                              "id": "etSzT",
+                              "name": "ModelNameLabel",
+                              "fill": "$muted-foreground",
+                              "content": "模型名称",
+                              "fontFamily": "Inter",
+                              "fontSize": 11,
+                              "fontWeight": "500"
+                            },
+                            {
                               "type": "frame",
-                              "id": "ih500",
-                              "fill": "$surface",
-                              "cornerRadius": 4,
+                              "id": "qTIor",
+                              "name": "ModelNameInput",
+                              "width": "fill_container",
+                              "fill": "$background",
+                              "cornerRadius": 6,
+                              "stroke": "$border",
+                              "strokeWidth": 1,
+                              "strokeAlignment": "inner",
                               "padding": [
-                                4,
+                                6,
                                 10
                               ],
                               "children": [
                                 {
                                   "type": "text",
-                                  "id": "H37NZ",
+                                  "id": "PdMxU",
+                                  "name": "ModelNameValue",
                                   "fill": "$foreground",
-                                  "content": "合同或协议原文",
-                                  "fontFamily": "Inter",
-                                  "fontSize": 11,
-                                  "fontWeight": "600"
-                                }
-                              ]
-                            },
-                            {
-                              "type": "frame",
-                              "id": "e8p7j",
-                              "cornerRadius": 4,
-                              "padding": [
-                                4,
-                                10
-                              ],
-                              "children": [
-                                {
-                                  "type": "text",
-                                  "id": "D5hVkq",
-                                  "fill": "$muted-foreground",
-                                  "content": "业务自然语言",
-                                  "fontFamily": "Inter",
+                                  "content": "cloud-service-procurement",
+                                  "fontFamily": "JetBrains Mono",
                                   "fontSize": 11,
                                   "fontWeight": "normal"
                                 }
                               ]
+                            }
+                          ],
+                          "layout": "vertical"
+                        },
+                        {
+                          "type": "frame",
+                          "id": "WuXMO",
+                          "name": "IngestionFilePicker",
+                          "width": "fill_container",
+                          "fill": "$background",
+                          "cornerRadius": 6,
+                          "stroke": "$border-strong",
+                          "strokeWidth": 1,
+                          "strokeAlignment": "inner",
+                          "padding": [
+                            8,
+                            10
+                          ],
+                          "justifyContent": "space_between",
+                          "alignItems": "center",
+                          "children": [
+                            {
+                              "type": "text",
+                              "id": "Q2QEHd",
+                              "name": "FilePickerHint",
+                              "fill": "$muted-foreground",
+                              "content": "拖入 Markdown、TXT、CSV、OpenAPI 或 SQL 文件",
+                              "fontFamily": "Inter",
+                              "fontSize": 11,
+                              "fontWeight": "normal"
+                            },
+                            {
+                              "type": "text",
+                              "id": "G2PEFn",
+                              "name": "FilePickerAction",
+                              "fill": "$primary",
+                              "content": "选择本地文件",
+                              "fontFamily": "Inter",
+                              "fontSize": 11,
+                              "fontWeight": "500"
+                            }
+                          ]
+                        },
+                        {
+                          "type": "frame",
+                          "id": "p9Jf3",
+                          "name": "Source Text Field",
+                          "layout": "vertical",
+                          "width": "fill_container",
+                          "gap": 6,
+                          "children": [
+                            {
+                              "type": "text",
+                              "id": "cNjub",
+                              "fill": "$foreground",
+                              "content": "业务原文",
+                              "fontFamily": "Inter",
+                              "fontSize": 11,
+                              "fontWeight": "500",
+                              "name": "Source Text Label"
                             },
                             {
                               "type": "frame",
-                              "id": "gP05u",
-                              "cornerRadius": 4,
-                              "padding": [
-                                4,
-                                10
-                              ],
+                              "id": "Pd1rB",
+                              "width": "fill_container",
+                              "height": 112,
+                              "fill": "$background",
+                              "cornerRadius": 6,
+                              "stroke": "$border",
+                              "strokeWidth": 1,
+                              "layout": "vertical",
+                              "gap": 6,
+                              "padding": 12,
                               "children": [
                                 {
                                   "type": "text",
-                                  "id": "hzSL5",
-                                  "fill": "$muted-foreground",
-                                  "content": "服务蓝图表格",
+                                  "id": "DEfDB",
+                                  "fill": "$foreground",
+                                  "textGrowth": "fixed-width",
+                                  "width": "fill_container",
+                                  "content": "甲乙双方签订《企业级云服务采购协议》。合同签订后 5 个工作日内，甲方应向乙方支付首期技术服务费，并上传银行转账凭证…",
+                                  "lineHeight": 1.5,
                                   "fontFamily": "Inter",
                                   "fontSize": 11,
                                   "fontWeight": "normal"
                                 }
-                              ]
+                              ],
+                              "name": "Source Text Input"
                             }
                           ]
                         },
@@ -1041,46 +1116,6 @@
                               ]
                             }
                           ]
-                        },
-                        {
-                          "type": "frame",
-                          "id": "Pd1rB",
-                          "width": "fill_container",
-                          "height": 150,
-                          "fill": "$background",
-                          "cornerRadius": 8,
-                          "stroke": "$border-strong",
-                          "strokeWidth": 1,
-                          "strokeDash": [
-                            4,
-                            4
-                          ],
-                          "layout": "vertical",
-                          "gap": 6,
-                          "padding": 12,
-                          "children": [
-                            {
-                              "type": "text",
-                              "id": "cNjub",
-                              "fill": "$muted-foreground",
-                              "content": "粘贴合同条款、需求原文，或拖入 .md / .txt / .csv 文件…",
-                              "fontFamily": "Inter",
-                              "fontSize": 11,
-                              "fontWeight": "normal"
-                            },
-                            {
-                              "type": "text",
-                              "id": "DEfDB",
-                              "fill": "$foreground",
-                              "textGrowth": "fixed-width",
-                              "width": "fill_container",
-                              "content": "甲乙双方签订《企业级云服务采购协议》。合同签订后 5 个工作日内，甲方应向乙方支付首期技术服务费，并上传银行转账凭证…",
-                              "lineHeight": 1.5,
-                              "fontFamily": "Inter",
-                              "fontSize": 11,
-                              "fontWeight": "normal"
-                            }
-                          ]
                         }
                       ]
                     },
@@ -1095,7 +1130,7 @@
                           "type": "text",
                           "id": "FiqKQ",
                           "fill": "$muted-foreground",
-                          "content": "先按条款分句提取草稿，校对后再落盘",
+                          "content": "起草时，原文会发送给当前配置的 AI。",
                           "fontFamily": "Inter",
                           "fontSize": 11,
                           "fontWeight": "normal"
@@ -1143,7 +1178,7 @@
                                   "type": "text",
                                   "id": "H0Hz2",
                                   "fill": "$primary-foreground",
-                                  "content": "提取模型草稿",
+                                  "content": "✨ 创建并在画布中 AI 起草",
                                   "fontFamily": "Inter",
                                   "fontSize": 11,
                                   "fontWeight": "500"
@@ -1778,6 +1813,47 @@
                           "fontWeight": "normal"
                         }
                       ]
+                    },
+                    {
+                      "type": "frame",
+                      "id": "tGTKj",
+                      "name": "AiGenerateScenarioBtn",
+                      "width": "fit_content",
+                      "height": 28,
+                      "fill": "$surface",
+                      "cornerRadius": 6,
+                      "justifyContent": "center",
+                      "alignItems": "center",
+                      "children": [
+                        {
+                          "type": "icon",
+                          "id": "r7Nu3",
+                          "name": "Scenario Sparkles",
+                          "icon": "sparkles",
+                          "library": "lucide",
+                          "width": 13,
+                          "height": 13,
+                          "fill": "$foreground"
+                        },
+                        {
+                          "type": "text",
+                          "id": "CXezG",
+                          "name": "AiGenerateScenarioLabel",
+                          "fill": "$foreground",
+                          "content": "AI 生成验收场景",
+                          "fontFamily": "Inter",
+                          "fontSize": 11,
+                          "fontWeight": "600"
+                        }
+                      ],
+                      "stroke": "$border",
+                      "strokeWidth": 1,
+                      "strokeAlignment": "inner",
+                      "padding": [
+                        0,
+                        10
+                      ],
+                      "gap": 6
                     },
                     {
                       "type": "frame",
@@ -10110,45 +10186,6 @@
                         },
                         {
                           "type": "frame",
-                          "id": "l8A6vs",
-                          "name": "BreachOutcomeDisclosure",
-                          "width": "fill_container",
-                          "fill": "$background",
-                          "cornerRadius": 6,
-                          "stroke": "$border",
-                          "strokeWidth": 1,
-                          "strokeAlignment": "inner",
-                          "padding": [
-                            7,
-                            10
-                          ],
-                          "justifyContent": "space_between",
-                          "alignItems": "center",
-                          "children": [
-                            {
-                              "type": "text",
-                              "id": "w3sxw",
-                              "name": "DisclosureTitle",
-                              "fill": "$secondary-foreground",
-                              "content": "▸ 手动登记违约处置约定",
-                              "fontFamily": "Inter",
-                              "fontSize": 10,
-                              "fontWeight": "500"
-                            },
-                            {
-                              "type": "text",
-                              "id": "yHZkp",
-                              "name": "DisclosureHint",
-                              "fill": "$muted-foreground",
-                              "content": "无 AI 兜底",
-                              "fontFamily": "Inter",
-                              "fontSize": 9,
-                              "fontWeight": "normal"
-                            }
-                          ]
-                        },
-                        {
-                          "type": "frame",
                           "id": "DPBmN",
                           "name": "DevSandboxNote",
                           "width": "fill_container",
@@ -11540,6 +11577,93 @@
                                   "fontWeight": "normal"
                                 }
                               ]
+                            },
+                            {
+                              "type": "frame",
+                              "id": "BcaYm",
+                              "name": "FieldSourceActions",
+                              "width": "fill_container",
+                              "fill": "$background",
+                              "stroke": "$border",
+                              "strokeWidth": {
+                                "top": 1
+                              },
+                              "strokeAlignment": "inner",
+                              "layout": "vertical",
+                              "gap": 8,
+                              "padding": 10,
+                              "children": [
+                                {
+                                  "type": "text",
+                                  "id": "tPu40",
+                                  "name": "FieldSourceHint",
+                                  "fill": "$muted-foreground",
+                                  "textGrowth": "fixed-width",
+                                  "width": "fill_container",
+                                  "content": "字段来源：入参支持单向锁定，派生公式统一由 AI 核对口径后修订。",
+                                  "fontFamily": "Inter",
+                                  "fontSize": 10,
+                                  "fontWeight": "normal"
+                                },
+                                {
+                                  "type": "frame",
+                                  "id": "DRWgY",
+                                  "name": "FieldSourceBtnRow",
+                                  "width": "fill_container",
+                                  "gap": 8,
+                                  "children": [
+                                    {
+                                      "type": "frame",
+                                      "id": "biw3S",
+                                      "name": "LockRequestInputBtn",
+                                      "width": "fill_container",
+                                      "height": 28,
+                                      "fill": "$surface",
+                                      "cornerRadius": 6,
+                                      "stroke": "$border",
+                                      "strokeWidth": 1,
+                                      "strokeAlignment": "inner",
+                                      "justifyContent": "center",
+                                      "alignItems": "center",
+                                      "children": [
+                                        {
+                                          "type": "text",
+                                          "id": "F9IIUh",
+                                          "name": "LockRequestInputLabel",
+                                          "fill": "$foreground",
+                                          "content": "设为入参",
+                                          "fontFamily": "Inter",
+                                          "fontSize": 11,
+                                          "fontWeight": "500"
+                                        }
+                                      ]
+                                    },
+                                    {
+                                      "type": "frame",
+                                      "id": "H409h",
+                                      "name": "AiEditCelBtn",
+                                      "width": "fill_container",
+                                      "height": 28,
+                                      "fill": "$primary",
+                                      "cornerRadius": 6,
+                                      "justifyContent": "center",
+                                      "alignItems": "center",
+                                      "children": [
+                                        {
+                                          "type": "text",
+                                          "id": "mEmrb",
+                                          "name": "AiEditCelLabel",
+                                          "fill": "$primary-foreground",
+                                          "content": "✨ AI 编辑派生公式",
+                                          "fontFamily": "Inter",
+                                          "fontSize": 11,
+                                          "fontWeight": "600"
+                                        }
+                                      ]
+                                    }
+                                  ]
+                                }
+                              ]
                             }
                           ]
                         },
@@ -12778,7 +12902,7 @@
                               "fill": "$destructive",
                               "textGrowth": "fixed-width",
                               "width": "fill_container",
-                              "content": "托管上下文直接引用了采购合同凭证，建议抽离凭证角色以反转依赖。",
+                              "content": "托管上下文直接引用了采购合同凭证，由 AI 核对能力角色语义命名后再提交补丁反转依赖。",
                               "lineHeight": 1.4,
                               "fontFamily": "Inter",
                               "fontSize": 11,
@@ -12800,7 +12924,7 @@
                                   "id": "VzNFi",
                                   "name": "RoleifyTxt",
                                   "fill": "$primary-foreground",
-                                  "content": "角色化并反转依赖",
+                                  "content": "✨ AI 角色化并反转依赖",
                                   "fontFamily": "Inter",
                                   "fontSize": 11,
                                   "fontWeight": "600"
@@ -13069,6 +13193,47 @@
                           "fontWeight": "normal"
                         }
                       ]
+                    },
+                    {
+                      "type": "frame",
+                      "id": "h9DBt",
+                      "name": "AiGenerateScenarioBtn",
+                      "width": "fit_content",
+                      "height": 28,
+                      "fill": "$surface",
+                      "cornerRadius": 6,
+                      "justifyContent": "center",
+                      "alignItems": "center",
+                      "children": [
+                        {
+                          "type": "icon",
+                          "id": "y4XNm",
+                          "name": "Scenario Sparkles",
+                          "icon": "sparkles",
+                          "library": "lucide",
+                          "width": 13,
+                          "height": 13,
+                          "fill": "$foreground"
+                        },
+                        {
+                          "type": "text",
+                          "id": "o6JlK",
+                          "name": "AiGenerateScenarioLabel",
+                          "fill": "$foreground",
+                          "content": "AI 生成验收场景",
+                          "fontFamily": "Inter",
+                          "fontSize": 11,
+                          "fontWeight": "600"
+                        }
+                      ],
+                      "stroke": "$border",
+                      "strokeWidth": 1,
+                      "strokeAlignment": "inner",
+                      "padding": [
+                        0,
+                        10
+                      ],
+                      "gap": 6
                     },
                     {
                       "type": "frame",
@@ -17388,7 +17553,7 @@
                           "fill": "$muted-foreground",
                           "textGrowth": "fixed-width",
                           "width": "fill_container",
-                          "content": "切换选区不清空历史，仅更新焦点胶囊；右侧提供「展开对话」切换",
+                          "content": "多选直接编辑仅保留「批量删除」，结构重构统一走 AI 意图；右侧支持「展开对话」",
                           "fontFamily": "Inter",
                           "fontSize": 11,
                           "fontWeight": "normal"
@@ -17465,6 +17630,32 @@
                                 },
                                 {
                                   "type": "frame",
+                                  "id": "jidTH",
+                                  "name": "BatchDeleteButton",
+                                  "fill": "$destructive-subtle",
+                                  "cornerRadius": 6,
+                                  "stroke": "$destructive-border",
+                                  "strokeWidth": 1,
+                                  "strokeAlignment": "inner",
+                                  "padding": [
+                                    3,
+                                    8
+                                  ],
+                                  "children": [
+                                    {
+                                      "type": "text",
+                                      "id": "I4MaBf",
+                                      "name": "BatchDeleteLabel",
+                                      "fill": "$destructive",
+                                      "content": "批量删除",
+                                      "fontFamily": "Inter",
+                                      "fontSize": 10,
+                                      "fontWeight": "500"
+                                    }
+                                  ]
+                                },
+                                {
+                                  "type": "frame",
                                   "id": "z2URhj",
                                   "name": "QuickIntentChip",
                                   "fill": "$surface",
@@ -17482,7 +17673,7 @@
                                       "id": "o8Jit",
                                       "name": "QuickIntentText",
                                       "fill": "$secondary-foreground",
-                                      "content": "检查关系一致性",
+                                      "content": "✨ 建立履约关系",
                                       "fontFamily": "Inter",
                                       "fontSize": 10,
                                       "fontWeight": "normal"
