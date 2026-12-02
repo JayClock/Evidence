@@ -126,7 +126,7 @@ const reasoningDuration = (timing: ThreadGroupPart['timing']) =>
  * conversation and have no registered UI render through it instead of the
  * tool group; without it they render like any other tool call.
  * `ComposerExtra` renders in the composer's action row beside the attach
- * button.
+ * button. `renderUserMessageHeader` adds context immediately above a user bubble.
  */
 export type ThreadComponents = {
   AssistantMessage?: ComponentType | undefined;
@@ -134,6 +134,7 @@ export type ThreadComponents = {
   ToolFallback?: ToolCallMessagePartComponent | undefined;
   TaskGroup?: ComponentType<{ group: ThreadGroupPart }> | undefined;
   ComposerExtra?: ComponentType | undefined;
+  renderUserMessageHeader?: (messageId: string) => ReactNode;
 };
 
 const messageGroupBy = groupPartByType({
@@ -921,6 +922,8 @@ const UserImagePart: ImageMessagePartComponent = (part) => (
 );
 
 const UserMessage: FC = () => {
+  const { renderUserMessageHeader } = useContext(ThreadComponentsContext);
+  const messageId = useAuiState((s) => s.message.id);
   return (
     <MessagePrimitive.Root
       data-slot="aui_user-message-root"
@@ -929,6 +932,7 @@ const UserMessage: FC = () => {
     >
       <UserMessageAttachments />
 
+      {renderUserMessageHeader?.(messageId)}
       <div className="aui-user-message-content-wrapper relative col-start-2 min-w-0">
         <div className="aui-user-message-content peer bg-muted text-foreground rounded-(--composer-radius) px-4 py-2 wrap-break-word empty:hidden">
           <MessagePrimitive.Parts

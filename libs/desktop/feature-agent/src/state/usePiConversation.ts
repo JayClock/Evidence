@@ -14,13 +14,23 @@ type ExecutePrompt = (
 ) => Promise<AgentPromptResult>;
 type Status = NonNullable<ThreadMessageLike['status']>;
 
-/** One in-flight IPC turn per editor, shared by inquiry and canvas storming. */
+interface Transcript {
+  messages: readonly ThreadMessageLike[];
+  focusByMessageId: ReadonlyMap<string, AgentTurnFocus>;
+}
+
+const emptyTranscript: Transcript = {
+  messages: [],
+  focusByMessageId: new Map(),
+};
+
+/** One in-flight IPC turn per editor, with its original canvas focus. */
 export const usePiConversation = (
   api: Pick<EvidenceAgentApi, 'onEvent' | 'abort'>,
   rootPath: string,
   executePrompt: ExecutePrompt,
 ) => {
-  const [messages, setMessages] = useState<readonly ThreadMessageLike[]>([]);
+  const [transcript, setTranscript] = useState(emptyTranscript);
   const [running, setRunning] = useState(false);
   const [stopError, setStopError] = useState<string | null>(null);
   const active = useRef<(PiTurnMessages & { id: string }) | null>(null);
@@ -28,17 +38,18 @@ export const usePiConversation = (
   const update = useCallback(
     (turn: PiTurnMessages & { id: string }, status: Status) => {
       const content = turn.content();
-      setMessages((current) =>
-        current.map((message) =>
+      setTranscript((current) => ({
+        ...current,
+        messages: current.messages.map((message) =>
           message.id === turn.id ? { ...message, content, status } : message,
         ),
-      );
+      }));
     },
     [],
   );
 
   useEffect(() => {
-    setMessages([]);
+    setTranscript(emptyTranscript);
     setRunning(false);
     setStopError(null);
     const unsubscribe = api.onEvent(({ rootPath: root, event }) => {
@@ -57,6 +68,7 @@ export const usePiConversation = (
     async (
       text: string,
       focus?: AgentTurnFocus,
+      promptPrefix = '',
     ): Promise<AgentPromptResult> => {
       const trimmed = text.trim();
       if (!trimmed || active.current)
@@ -67,23 +79,29 @@ export const usePiConversation = (
       active.current = turn;
       setRunning(true);
       setStopError(null);
-      setMessages((current) => [
-        ...current,
-        { id: `${turn.id}:user`, role: 'user', content: trimmed },
-        {
-          id: turn.id,
-          role: 'assistant',
-          content: [],
-          status: { type: 'running' },
-        },
-      ]);
+      const userId = `${turn.id}:user`;
+      setTranscript((current) => ({
+        messages: [
+          ...current.messages,
+          { id: userId, role: 'user', content: trimmed },
+          {
+            id: turn.id,
+            role: 'assistant',
+            content: [],
+            status: { type: 'running' },
+          },
+        ],
+        focusByMessageId: focus
+          ? new Map(current.focusByMessageId).set(userId, focus)
+          : current.focusByMessageId,
+      }));
 
       let result: AgentPromptResult;
       try {
         // The live-model bridge supplies editorId/revision and replays any
         // missed transactions before releasing the document write lock.
         result = await executePrompt(
-          { rootPath, text: trimmed, focus, turnId: turn.id },
+          { rootPath, text: promptPrefix + trimmed, focus, turnId: turn.id },
           () => turn.interrupted,
         );
       } catch (error) {
@@ -129,12 +147,12 @@ export const usePiConversation = (
 
   const reset = useCallback(() => {
     if (active.current === null) {
-      setMessages([]);
+      setTranscript(emptyTranscript);
       setStopError(null);
     }
   }, []);
 
-  return { messages, running, submit, stop, stopError, reset };
+  return { ...transcript, running, submit, stop, stopError, reset };
 };
 
 export type PiConversation = ReturnType<typeof usePiConversation>;

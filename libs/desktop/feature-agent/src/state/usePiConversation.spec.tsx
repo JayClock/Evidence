@@ -1,6 +1,9 @@
 import { act, renderHook } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
-import type { AgentPromptResult } from '@evidence-poc/desktop-contracts/agentIpc';
+import type {
+  AgentPromptResult,
+  AgentTurnFocus,
+} from '@evidence-poc/desktop-contracts/agentIpc';
 import { installDesktopApi } from '@evidence-poc/desktop-testing/desktopApi';
 import { usePiConversation } from './usePiConversation';
 
@@ -14,6 +17,43 @@ const holdPrompt = () => {
 };
 
 describe('usePiConversation', () => {
+  it('keeps the focus of each turn and shows the original text of a sketch', async () => {
+    const api = installDesktopApi();
+    const execute = vi.fn(async () => ({ success: true as const }));
+    const { result } = renderHook(() =>
+      usePiConversation(api.agent, root, execute),
+    );
+    const canvas: AgentTurnFocus = { kind: 'canvas' };
+    const relationship: AgentTurnFocus = {
+      kind: 'relationship',
+      edgeId: 'payment-reference',
+      readOnly: true,
+    };
+    await act(() => result.current.submit(' 采购订单 ', canvas, '起草：'));
+    await act(() => result.current.submit('核对付款关系', relationship));
+
+    const userMessages = result.current.messages.filter(
+      ({ role }) => role === 'user',
+    );
+    expect(userMessages.map(({ content }) => content)).toEqual([
+      '采购订单',
+      '核对付款关系',
+    ]);
+    expect([...result.current.focusByMessageId]).toEqual([
+      [userMessages[0]?.id, canvas],
+      [userMessages[1]?.id, relationship],
+    ]);
+    expect(execute).toHaveBeenNthCalledWith(
+      1,
+      expect.objectContaining({ text: '起草：采购订单', focus: canvas }),
+      expect.any(Function),
+    );
+
+    act(() => result.current.reset());
+    expect(result.current.messages).toEqual([]);
+    expect(result.current.focusByMessageId.size).toBe(0);
+  });
+
   it('keeps the turn locked until prompt IPC finishes even after stop/settled', async () => {
     const api = installDesktopApi();
     const { promise, resolve } = holdPrompt();
@@ -67,14 +107,16 @@ describe('usePiConversation', () => {
       { initialProps: { path: root } },
     );
     act(() => {
-      void result.current.submit('旧项目');
+      void result.current.submit('旧项目', { kind: 'canvas' });
     });
+    expect(result.current.focusByMessageId.size).toBe(1);
     rerender({ path: '/models/next' });
     await act(async () => {
       api.agentMock.emitEvent({ type: 'agent-error', message: '过期事件' });
       resolve({ success: false, error: '过期响应' });
     });
     expect(result.current.messages).toEqual([]);
+    expect(result.current.focusByMessageId.size).toBe(0);
     expect(result.current.running).toBe(false);
   });
 });
