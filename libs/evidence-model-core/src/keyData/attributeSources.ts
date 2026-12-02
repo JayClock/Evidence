@@ -1,9 +1,13 @@
-import type { DomainModelDocument } from '@evidence-poc/evidence-schema';
+import {
+  isAttributeSourceReference,
+  validateAttributeSource,
+  type DomainModelDocument,
+} from '@evidence-poc/evidence-schema';
 import type { ModelAdvisory } from '../validation/lintRules.js';
 
 const pathOf = (ref: string, attribute: string) => `${ref}#${attribute}`;
 
-/** Unverified source declarations are draftable, but must not resolve lineage. */
+/** Unverified source declarations must not resolve lineage. */
 export const inspectAttributeSources = (
   model: DomainModelDocument,
 ): ReadonlyMap<string, ModelAdvisory> => {
@@ -21,64 +25,16 @@ export const inspectAttributeSources = (
   for (const entity of model.entities) {
     for (const attribute of entity.attributes ?? []) {
       const source = attribute.source;
+      // Syntax errors are reported by document validation, not lineage analysis.
       if (source === null || typeof source !== 'object') continue;
       const path = pathOf(entity.id, attribute.name);
-      if (attribute.derivedByRuleRef !== undefined) {
-        warn(
-          path,
-          entity.id,
-          'A direct source conflicts with the derivation rule.',
-        );
-        continue;
-      }
-      if (!('entityRef' in source)) {
-        const valid =
-          entity.category === 'evidence' &&
-          (source.kind === 'request-input'
-            ? entity.kind === 'fulfillment_request'
-            : entity.kind === 'fulfillment_confirmation' ||
-              entity.kind === 'other_evidence');
-        if (!valid)
-          warn(
-            path,
-            entity.id,
-            `'${source.kind}' must be declared on its producing Evidence.`,
-          );
-        continue;
-      }
-      const provider = entities.get(source.entityRef);
-      const providerPath = pathOf(source.entityRef, source.attribute);
-      const input = provider?.attributes?.find(
-        ({ name }) => name === source.attribute,
-      );
-      if (input === undefined) {
-        warn(path, entity.id, `Unknown source attribute '${providerPath}'.`);
-        continue;
-      }
-      const providerFits =
-        source.kind === 'contract-term'
-          ? provider?.category === 'evidence' && provider.kind === 'contract'
-          : source.kind === 'domain-source'
-            ? provider?.category === 'participant' && provider.kind === 'thing'
-            : provider?.category === 'evidence' && provider.id !== entity.id;
-      if (!providerFits) {
-        warn(
-          path,
-          entity.id,
-          `'${providerPath}' is not a valid ${source.kind} provider.`,
-        );
-      } else if (
-        attribute.valueType !== undefined &&
-        input.valueType !== undefined &&
-        attribute.valueType !== input.valueType
-      ) {
-        warn(
-          path,
-          entity.id,
-          'A direct source must have the same value type; use a derivation for a conversion.',
-        );
-      } else {
-        links.set(path, { entityId: entity.id, providerPath });
+      const issue = validateAttributeSource(entity, attribute, entities);
+      if (issue !== null) warn(path, entity.id, issue.reason);
+      else if (isAttributeSourceReference(source)) {
+        links.set(path, {
+          entityId: entity.id,
+          providerPath: pathOf(source.entityRef, source.attribute),
+        });
       }
     }
   }

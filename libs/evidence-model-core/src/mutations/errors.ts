@@ -14,6 +14,7 @@ export type MutationErrorCode =
   | 'attribute.notFound'
   | 'attribute.duplicate'
   | 'attribute.referenced'
+  | 'attribute.source'
   | 'attribute.time.missing'
   | 'context.notFound'
   | 'context.notContract'

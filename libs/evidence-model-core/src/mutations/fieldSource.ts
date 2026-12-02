@@ -7,7 +7,7 @@ import {
 import { uniqueId } from '@evidence-poc/evidence-ingestion';
 import {
   isEvidenceEntity,
-  isFulfillmentRequest,
+  validateAttributeSource,
   type BindKeyDataSourceInput,
   type DomainModelDocument,
 } from '@evidence-poc/evidence-schema';
@@ -26,12 +26,23 @@ export function bindKeyDataSourceMutator(
   const field = requireAttribute(evidence, attribute);
   if (!isEvidenceEntity(evidence))
     throw new Error('请选择凭证上的关键数据项。');
-  if (
-    decision.kind === 'direct' &&
-    decision.source.kind === 'request-input' &&
-    !isFulfillmentRequest(evidence)
-  )
-    throw new Error('只有履约请求上的字段可以设为入参。');
+  if (decision.kind === 'direct') {
+    const entities = new Map(
+      draft.entities.map((entity) => [entity.id, entity]),
+    );
+    // Validate the replacement before removing any existing derivation rule.
+    const issue = validateAttributeSource(
+      evidence,
+      {
+        name: field.name,
+        valueType: field.valueType,
+        source: decision.source,
+      },
+      entities,
+    );
+    if (issue !== null)
+      fail('attribute.source', `${evidence.id}#${field.name}: ${issue.reason}`);
+  }
 
   if (decision.kind === 'unknown' || decision.kind === 'direct') {
     if (field.derivedByRuleRef !== undefined)

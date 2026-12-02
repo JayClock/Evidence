@@ -178,6 +178,10 @@ export {
   type RelationshipKind,
 } from './ast/relationship.js';
 
+export {
+  validateAttributeSource,
+  type AttributeSourceIssue,
+} from './ast/semantics/attributeSourceSemantics.js';
 export { isDomainParticipant } from './ast/semantics/domainParticipant.js';
 export {
   entityPlacementIssues,
