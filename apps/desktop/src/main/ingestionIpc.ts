@@ -9,7 +9,10 @@ import {
   parseBlueprint,
   readIngestionDraftJson,
 } from '@evidence-poc/evidence-ingestion';
-import { buildIngestionPrompt } from '@evidence-poc/evidence-agent';
+import {
+  buildIngestionPrompt,
+  type StatelessCompleter,
+} from '@evidence-poc/evidence-agent';
 import {
   formatIssue,
   strictValidateDomainModel,
@@ -25,26 +28,10 @@ import type {
 } from '@evidence-poc/desktop-contracts/ingestion';
 import type { ProjectStore } from './projectStore';
 
-/**
- * Reads one business text through a configured model.
- *
- * The port returns the model's raw reply, not a draft: reading the JSON,
- * normalising kinds and reporting issues stay in one place, so a model and the
- * offline reader converge on the same draft shape.
- */
-export type IngestionTextGenerator = (input: {
-  systemPrompt: string;
-  userPrompt: string;
-}) => Promise<string>;
-
 export interface IngestionIpcOptions {
   projectStore: Pick<ProjectStore, 'createFromDocument'>;
-  /**
-   * Model-backed reader. Without one the offline reader runs instead, and the
-   * result says so, because an install with no model configured should still be
-   * able to start from prose.
-   */
-  generate?: IngestionTextGenerator;
+  completer?: StatelessCompleter;
+  timeoutMs?: number;
   openEditorWindow?: (rootPath: string) => unknown;
 }
 
@@ -58,7 +45,8 @@ export interface IngestionIpcOptions {
  */
 export const readDraft = async (
   input: IngestDraftInput,
-  generate?: IngestionTextGenerator,
+  completer?: StatelessCompleter,
+  timeoutMs = 120_000,
 ): Promise<IngestDraftResult> => {
   const modelName = input.modelName;
 
@@ -77,13 +65,16 @@ export const readDraft = async (
     };
   }
 
-  if (generate !== undefined && input.kind === 'text') {
+  let modelIssues: string[] = [];
+  if (completer !== undefined && input.kind === 'text') {
+    const signal = AbortSignal.timeout(timeoutMs);
     try {
       const prompt = buildIngestionPrompt({
         text: input.content,
         ...(modelName === undefined ? {} : { modelName }),
       });
-      const reply = await generate(prompt);
+      const reply = await completer.complete({ ...prompt, signal });
+      signal.throwIfAborted();
       const read = readIngestionDraftJson(reply);
 
       if (read.success) {
@@ -95,36 +86,18 @@ export const readDraft = async (
         };
       }
 
-      const fallback = draftFromBusinessText(input.content, {
-        ...(modelName === undefined ? {} : { modelName }),
-        source: 'unknown',
-      });
-
-      return {
-        success: true,
-        draft: fallback.draft,
-        reader: 'text-rules',
-        issues: [
-          `模型返回的内容无法读成草稿（${read.error}），已改用本地读法。`,
-          ...read.issues,
-          ...fallback.issues,
-        ],
-      };
+      modelIssues = [
+        `模型返回的内容无法读成草稿（${read.error}），已改用本地读法。`,
+        ...read.issues,
+      ];
     } catch (error) {
-      const fallback = draftFromBusinessText(input.content, {
-        ...(modelName === undefined ? {} : { modelName }),
-        source: 'unknown',
-      });
-
-      return {
-        success: true,
-        draft: fallback.draft,
-        reader: 'text-rules',
-        issues: [
-          `模型读取失败（${error instanceof Error ? error.message : String(error)}），已改用本地读法。`,
-          ...fallback.issues,
-        ],
-      };
+      const message =
+        signal.aborted && error === signal.reason
+          ? '读取超时'
+          : error instanceof Error
+            ? error.message
+            : String(error);
+      modelIssues = [`模型读取失败（${message}），已改用本地读法。`];
     }
   }
 
@@ -157,7 +130,7 @@ export const readDraft = async (
     success: true,
     draft: rules.draft,
     reader: 'text-rules',
-    issues: rules.issues,
+    issues: [...modelIssues, ...rules.issues],
   };
 };
 
@@ -239,12 +212,14 @@ const modelIdFrom = (name: string): string => {
 /** Registers the ingestion surface; reading and writing stay in this process. */
 export const registerIngestionIpc = ({
   projectStore,
-  generate,
+  completer,
+  timeoutMs,
   openEditorWindow,
 }: IngestionIpcOptions): void => {
   ipcMain.handle(
     EVIDENCE_INGESTION_IPC_CHANNELS.draft,
-    async (_event, input: IngestDraftInput) => readDraft(input, generate),
+    async (_event, input: IngestDraftInput) =>
+      readDraft(input, completer, timeoutMs),
   );
 
   ipcMain.handle(

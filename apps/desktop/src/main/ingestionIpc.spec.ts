@@ -1,10 +1,12 @@
 import { describe, expect, it, vi } from 'vitest';
-
 import {
-  compileDraft,
-  readDraft,
-  type IngestionTextGenerator,
-} from './ingestionIpc';
+  createStatelessCompleter,
+  type EvidenceModelOptions,
+  type StatelessCompleter,
+} from '@evidence-poc/evidence-agent';
+import { AI_NOT_CONFIGURED } from '@evidence-poc/desktop-contracts/aiConfig';
+
+import { compileDraft, readDraft } from './ingestionIpc';
 
 const BLUEPRINT = `| 阶段 | 业务凭证 | 凭证类型 | 当事人 |
 | :--- | :--- | :--- | :--- |
@@ -39,15 +41,15 @@ const CONTRACT = `甲乙双方签订《企业级云服务采购协议》。
 
 describe('reading a draft', () => {
   it('reads a contract by its clauses without asking a model', async () => {
-    const generate = vi.fn<IngestionTextGenerator>();
+    const complete = vi.fn<StatelessCompleter['complete']>();
 
     const result = await readDraft(
       { kind: 'contract', content: CONTRACT, modelName: '云服务采购' },
-      generate,
+      { complete, reset: vi.fn() },
     );
 
     expect(result.success).toBe(true);
-    expect(generate).not.toHaveBeenCalled();
+    expect(complete).not.toHaveBeenCalled();
 
     if (!result.success) {
       return;
@@ -68,15 +70,15 @@ describe('reading a draft', () => {
   });
 
   it('reads a blueprint table without asking a model', async () => {
-    const generate = vi.fn<IngestionTextGenerator>();
+    const complete = vi.fn<StatelessCompleter['complete']>();
 
     const result = await readDraft(
       { kind: 'blueprint', content: BLUEPRINT, modelName: '采购' },
-      generate,
+      { complete, reset: vi.fn() },
     );
 
     expect(result.success).toBe(true);
-    expect(generate).not.toHaveBeenCalled();
+    expect(complete).not.toHaveBeenCalled();
 
     if (!result.success) {
       return;
@@ -87,12 +89,18 @@ describe('reading a draft', () => {
   });
 
   it('prefers the model when one is configured', async () => {
+    const complete = vi.fn(async () => REPLY);
     const result = await readDraft(
       { kind: 'text', content: '合同条款' },
-      async () => REPLY,
+      { complete, reset: vi.fn() },
     );
 
     expect(result.success).toBe(true);
+    expect(complete).toHaveBeenCalledWith({
+      systemPrompt: expect.stringContaining('把业务叙述读成履约草稿'),
+      userPrompt: expect.stringContaining('合同条款'),
+      signal: expect.any(AbortSignal),
+    });
 
     if (!result.success) {
       return;
@@ -108,7 +116,7 @@ describe('reading a draft', () => {
         kind: 'text',
         content: '甲乙双方签订《采购协议》后，甲方需在 5 个工作日内支付货款。',
       },
-      async () => '抱歉，我读不出来。',
+      { complete: async () => '抱歉，我读不出来。', reset: vi.fn() },
     );
 
     expect(result.success).toBe(true);
@@ -118,25 +126,57 @@ describe('reading a draft', () => {
     }
 
     expect(result.reader).toBe('text-rules');
-    expect(result.issues.join(' ')).toContain('已改用本地读法');
+    expect(result.issues[0]).toContain('模型返回的内容无法读成草稿');
+    expect(result.issues[0]).toContain('已改用本地读法');
   });
 
-  it('falls back when the model call itself throws', async () => {
+  it('falls back when Pi has no configured model', async () => {
+    const completer = createStatelessCompleter({
+      getModelOptions: async () => {
+        throw new Error(`${AI_NOT_CONFIGURED}: 请先在 Pi 中配置可用模型。`);
+      },
+    });
     const result = await readDraft(
       { kind: 'text', content: '合同条款' },
-      async () => {
-        throw new Error('没有配置模型');
-      },
+      completer,
     );
 
-    expect(result.success).toBe(true);
+    expect(result).toMatchObject({ success: true, reader: 'text-rules' });
+    expect(result.issues[0]).toContain(AI_NOT_CONFIGURED);
+    expect(result.issues[0]).toContain('已改用本地读法');
+  });
 
-    if (!result.success) {
-      return;
-    }
+  it('falls back at the deadline when the model transport is still pending', async () => {
+    const input = {
+      kind: 'text',
+      content: '甲乙双方签订《采购协议》后，甲方需在 5 个工作日内支付货款。',
+    } as const;
+    const rules = await readDraft(input);
+    const completeSimple = vi.fn(
+      () =>
+        new Promise(() => {
+          // The transport stays pending after the deadline.
+        }),
+    );
+    const modelRuntime = {
+      completeSimple,
+    } as unknown as EvidenceModelOptions['modelRuntime'];
+    const model = { provider: 'test', id: 'model' } as EvidenceModelOptions['model'];
+    const completer = createStatelessCompleter({ modelRuntime, model });
 
-    expect(result.reader).toBe('text-rules');
-    expect(result.issues.join(' ')).toContain('没有配置模型');
+    const result = await readDraft(input, completer, 10);
+
+    expect(completeSimple).toHaveBeenCalledWith(
+      model,
+      expect.anything(),
+      expect.objectContaining({
+        signal: expect.objectContaining({ aborted: true }),
+      }),
+    );
+    expect(result).toEqual({
+      ...rules,
+      issues: ['模型读取失败（读取超时），已改用本地读法。', ...rules.issues],
+    });
   });
 
   it('fails loudly when a blueprint table has no usable row', async () => {

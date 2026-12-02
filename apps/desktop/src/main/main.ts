@@ -1,4 +1,5 @@
 import path from 'node:path';
+import { createStatelessCompleter } from '@evidence-poc/evidence-agent';
 import {
   checkWorkspacePath,
   openWorkspace,
@@ -24,7 +25,6 @@ import {
   synchronizeEvidenceMcpRegistration,
 } from '@evidence-poc/desktop-services';
 import { registerIngestionIpc } from './ingestionIpc';
-import { createModelIngestionReader } from './ingestionModelReader';
 import { registerDeliveryIpc } from './deliveryIpc';
 import { createArtifactPipeline } from './artifactPipeline';
 import { registerProjectIpc } from './projectIpc';
@@ -78,6 +78,7 @@ const startApplication = async (): Promise<void> => {
     agentDir: path.resolve(getAgentDir()),
   });
   const getModelOptions = () => aiConfig.getModelOptions();
+  const statelessCompleter = createStatelessCompleter({ getModelOptions });
   const artifacts = createArtifactPipeline({
     fingerprint: projectStore.fingerprint,
   });
@@ -115,14 +116,15 @@ const startApplication = async (): Promise<void> => {
   });
   registerIngestionIpc({
     projectStore,
-    generate: createModelIngestionReader({ getModelOptions }),
+    completer: statelessCompleter,
     openEditorWindow,
   });
   const storyIpc = registerStoryIpc({
-    getModelOptions,
+    completer: statelessCompleter,
     ownsProject: ownsEditorProject,
   });
   const aiConfigIpc = registerAiConfigIpc(aiConfig, async () => {
+    // This also resets the stateless completer used by ingestion.
     storyIpc.resetModels();
     await agentIpc.resetModels();
   });
