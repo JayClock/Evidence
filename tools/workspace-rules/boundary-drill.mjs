@@ -85,12 +85,12 @@ const CASES = [
     expects: "'@evidence-poc/evidence-acceptance' import is restricted",
   },
   {
-    name: 'shared tools reaching an SDK orchestration adapter',
+    name: 'shared tools reaching the MCP adapter',
     project: 'evidence-tools',
     file: 'libs/evidence-tools/src/__boundary-drill.ts',
-    body: "export * from '@evidence-poc/evidence-agent';\n",
+    body: "export * from '@evidence-poc/evidence-mcp';\n",
     expects:
-      'Circular dependency between "evidence-tools" and "evidence-agent"',
+      'Circular dependency between "evidence-tools" and "evidence-mcp"',
   },
   {
     name: 'a domain library reaching a projection',
