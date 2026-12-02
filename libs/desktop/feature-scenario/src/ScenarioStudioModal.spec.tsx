@@ -1,12 +1,11 @@
 import { chooseOption } from '@evidence-poc/desktop-testing/select';
 import { describe, expect, it, vi } from 'vitest';
-import { act, fireEvent, render, screen } from '@testing-library/react';
+import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import { createModelSession } from '@evidence-poc/evidence-model-core';
 import { createDesktopFixture } from '@evidence-poc/desktop-testing';
 import { ScenarioStudioModal } from './ScenarioStudioModal';
 
-const setup = () => {
-  const model = createDesktopFixture();
+const setup = (model = createDesktopFixture()) => {
   model.stories.push({
     type: 'story',
     id: 'purchase',
@@ -65,6 +64,43 @@ describe('ScenarioStudioModal', () => {
         .steps[0],
     ).toMatchObject({
       values: { signed_at: '2026-01-01T00:00:00Z' },
+    });
+  });
+  it('offers and adds creatable Domain participants alongside evidence', () => {
+    const model = createDesktopFixture();
+    for (const [id, label, kind, lifecycle] of [
+      ['party.vendor', '目录供应商', 'party', 'creatable'],
+      ['thing.product', '目录商品', 'thing', 'creatable'],
+      ['thing.readonly', '只读商品', 'thing', 'readonly'],
+    ] as const)
+      model.entities.push({
+        type: 'entity',
+        id,
+        name: id,
+        label,
+        category: 'participant',
+        kind,
+        lifecycle,
+        contextRef: 'context.catalog',
+      });
+    const props = setup(model);
+    render(<ScenarioStudioModal {...props} />);
+
+    const trigger = screen.getByRole('combobox', { name: '添加业务操作' });
+    expect(trigger).toHaveTextContent('选择业务对象');
+    fireEvent.keyDown(trigger, { key: 'ArrowDown' });
+    const options = within(screen.getByRole('listbox'));
+    expect(options.getByRole('option', { name: '采购协议' })).toBeVisible();
+    expect(options.getByRole('option', { name: '目录供应商' })).toBeVisible();
+    expect(options.queryByRole('option', { name: '只读商品' })).toBeNull();
+    expect(options.queryByRole('option', { name: '库存' })).toBeNull();
+    fireEvent.click(options.getByRole('option', { name: '目录商品' }));
+    fireEvent.click(screen.getByRole('button', { name: '添加步骤' }));
+    fireEvent.change(screen.getByLabelText('业务时刻'), {
+      target: { value: '2026-01-01T01:00:00Z' },
+    });
+    expect(props.session.getDocument().stories[0].steps[1]).toMatchObject({
+      workObjectRef: 'thing.product',
     });
   });
   it('clones and edits story steps immediately for the story player', () => {

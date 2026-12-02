@@ -37,14 +37,14 @@ const setup = async ({
   aiConfigured = true,
   canRevealEntity = true,
   model = createDesktopStoryFixture(),
+  initialFlow = storyFlow(),
   drawerPlayback = (playback: StoryPlaybackController) => playback,
 } = {}) => {
   vi.useFakeTimers();
   const api = installDesktopApi();
-  const base = storyFlow();
   const flow = {
-    ...base,
-    steps: base.steps.map((step) =>
+    ...initialFlow,
+    steps: initialFlow.steps.map((step) =>
       step.entityKind === 'fulfillment_confirmation'
         ? {
             ...step,
@@ -330,6 +330,47 @@ describe('StoryDrawer', () => {
       ['evidence.request', 'completion'],
     ]);
   });
+
+  it.each([
+    ['party', '主体建档用于登记参与方资料'],
+    ['thing', '业务对象建档用于登记基础标的资料'],
+  ] as const)(
+    'shows Domain ownership and What-If guidance for a %s registration',
+    async (kind, guidance) => {
+      const model = createDesktopStoryFixture();
+      const workObjectRef = `${kind}.catalog-entry`;
+      model.entities.push({
+        type: 'entity',
+        id: workObjectRef,
+        name: 'Catalog Entry',
+        label: '目录条目',
+        category: 'participant',
+        kind,
+        lifecycle: 'creatable',
+        contextRef: 'context.catalog',
+      });
+      const [story] = model.stories;
+      story.steps[0] = {
+        ...story.steps[0],
+        activity: '登记',
+        workObjectRef,
+        targetActorRef: undefined,
+      };
+      const [initialFlow] = resolveStoryTraces(model);
+      await setup({ model, initialFlow });
+
+      const checklist = screen.getByRole('region', {
+        name: '前置检查与归属确认',
+      });
+      expect(checklist).toHaveTextContent('✓ 领域归属已确认 (商品目录)');
+      expect(checklist).toHaveClass('bg-success-subtle');
+      expect(checklist).not.toHaveTextContent('待补齐合同归属');
+      expect(
+        within(checklist).queryByRole('button', { name: '补齐合同归属' }),
+      ).toBeNull();
+      expect(screen.getByText(new RegExp(guidance))).toBeVisible();
+    },
+  );
 
   it('does not offer a question on the contract and jumps to a fulfillment step', async () => {
     const { api } = await setup();

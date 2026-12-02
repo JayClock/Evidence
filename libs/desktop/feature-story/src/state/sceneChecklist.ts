@@ -24,6 +24,13 @@ export function sceneChecklist(
   const contractContext = isContractContext(context)
     ? context.label
     : undefined;
+  const workObjectCategory = entity?.category;
+  const ownerContext =
+    workObjectCategory === 'participant'
+      ? context?.category === 'context' && context.kind === 'domain'
+        ? context.label
+        : undefined
+      : contractContext;
   const fields = new Map(
     scene.documentCard.keyAttributes.map((field) => [field.name, field]),
   );
@@ -92,7 +99,8 @@ export function sceneChecklist(
     },
   );
   return {
-    contractContext,
+    workObjectCategory,
+    ownerContext,
     requests,
     keyData: [...fields.values()],
   };

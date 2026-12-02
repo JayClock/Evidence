@@ -81,12 +81,12 @@ const storyResult = (flow = storyFlow()): StoryProjectResult => ({
     storySummary: '从采购协议到交付确认',
     businessGoal: '核对单据流转',
     scenes: flow.steps.map((step, index) => {
-      const examplePhase =
-        step.entityKind === 'contract'
-          ? 'sign'
-          : step.entityKind === 'fulfillment_request'
-            ? 'request'
-            : 'confirmation';
+      const phase =
+        step.entityKind === 'fulfillment_request'
+          ? 'request'
+          : step.entityKind === 'fulfillment_confirmation'
+            ? 'confirmation'
+            : undefined;
       const actor =
         step.entityKind === 'fulfillment_request'
           ? { roleId: 'role.supplier', roleLabel: '供货方' }
@@ -97,9 +97,9 @@ const storyResult = (flow = storyFlow()): StoryProjectResult => ({
       const holder = { roleId: 'role.supplier', roleLabel: '供货方' };
       const obligor = { roleId: 'role.buyer', roleLabel: '采购方' };
       const fulfillment =
-        examplePhase !== 'sign' && request
+        phase && request
           ? ({
-              phase: examplePhase,
+              phase,
               requests: [
                 {
                   stepIndex: request.sequence,
@@ -111,11 +111,11 @@ const storyResult = (flow = storyFlow()): StoryProjectResult => ({
             } as const)
           : undefined;
       const actionPhrase =
-        examplePhase === 'sign'
-          ? `签署《${step.entityLabel}》`
-          : examplePhase === 'request'
-            ? `要求采购方验收交付成果（《${step.entityLabel}》）`
-            : `记录「验收交付成果」的履约确认（《${step.entityLabel}》）`;
+        phase === 'request'
+          ? `要求采购方验收交付成果（《${step.entityLabel}》）`
+          : phase === 'confirmation'
+            ? `记录「验收交付成果」的履约确认（《${step.entityLabel}》）`
+            : `${step.activity}《${step.entityLabel}》`;
       const headline = actor.roleLabel + actionPhrase;
       const previous = flow.steps[index - 1];
       return {
@@ -134,7 +134,7 @@ const storyResult = (flow = storyFlow()): StoryProjectResult => ({
             entityLabel: step.entityLabel,
             entityKind: step.entityKind,
           },
-          ...(examplePhase === 'request'
+          ...(phase === 'request'
             ? { recipient: { roleId: 'role.buyer', roleLabel: '采购方' } }
             : {}),
         },

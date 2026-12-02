@@ -1,6 +1,7 @@
 import { projectAcceptanceTests } from '@evidence-poc/evidence-acceptance/projection';
 import {
   useCallback,
+  useId,
   useMemo,
   useRef,
   useState,
@@ -20,6 +21,7 @@ import {
 import { validateTypedValue } from '@evidence-poc/evidence-cel';
 import {
   canonicalStepRef,
+  listStoryWorkObjects,
   STORY_KIND_LABELS,
   type DomainStoryAST,
   type StoryStepAST,
@@ -138,6 +140,7 @@ export const ScenarioStudioModal = ({
   const [newName, setNewName] = useState('');
   const [selected, setSelected] = useState(0);
   const [entityRef, setEntityRef] = useState('');
+  const workObjectSelectId = useId();
   const [notice, setNotice] = useState('');
 
   const routes = useMemo(() => {
@@ -252,6 +255,11 @@ export const ScenarioStudioModal = ({
     [base, story],
   );
   const roles = base.entities.filter((e) => e.category === 'role');
+  const workObjects = useMemo(
+    () => listStoryWorkObjects(base.entities),
+    [base.entities],
+  );
+  const selectedWorkObject = workObjects.find(({ id }) => id === entityRef);
   const labels = useMemo(
     () => new Map(base.entities.map((entity) => [entity.id, entity.label])),
     [base.entities],
@@ -432,31 +440,32 @@ export const ScenarioStudioModal = ({
                 {stepLabel(entry)}
               </Button>
             ))}
-            <Label>
-              添加业务操作
+            <div>
+              <Label htmlFor={workObjectSelectId}>添加业务操作</Label>
               <SelectField
-                placeholder="选择单据"
-                aria-label="添加业务操作"
+                id={workObjectSelectId}
+                placeholder={
+                  workObjects.length ? '选择业务对象' : '暂无可用业务对象'
+                }
                 className="w-full"
-                value={entityRef}
+                disabled={!workObjects.length}
+                value={selectedWorkObject?.id ?? ''}
                 onValueChange={setEntityRef}
               >
-                <SelectItem value="">选择单据</SelectItem>
-                {base.entities
-                  .filter((e) => e.category === 'evidence')
-                  .map((e) => (
-                    <SelectItem key={e.id} value={e.id}>
-                      {e.label}
-                    </SelectItem>
-                  ))}
+                {workObjects.map(({ id, label }) => (
+                  <SelectItem key={id} value={id}>
+                    {label}
+                  </SelectItem>
+                ))}
               </SelectField>
-            </Label>
+            </div>
             <Button
               type="button"
-              disabled={!(story || pendingTitle) || !entityRef}
+              disabled={!(story || pendingTitle) || !selectedWorkObject}
               onClick={() => {
+                if (!selectedWorkObject) return;
                 const chosen = routes.values.find(
-                  (r) => r.entityRef === entityRef,
+                  (r) => r.entityRef === selectedWorkObject.id,
                 );
                 const actorRef =
                   (chosen && allowedCallerRoleRefs(chosen)[0]) ||
@@ -464,7 +473,11 @@ export const ScenarioStudioModal = ({
                   '';
                 apply([
                   ...items,
-                  createScenarioStepDraft(items, entityRef, actorRef),
+                  createScenarioStepDraft(
+                    items,
+                    selectedWorkObject.id,
+                    actorRef,
+                  ),
                 ]);
                 setSelected(items.length);
               }}
@@ -478,7 +491,7 @@ export const ScenarioStudioModal = ({
           <section className="space-y-3 p-3" aria-label="场景事实录入">
             {!item ? (
               <p>
-                没有自动生成的业务事实。请选择单据添加步骤，或复制已有场景。
+                没有自动生成的业务事实。请选择业务对象添加步骤，或复制已有场景。
               </p>
             ) : (
               <>

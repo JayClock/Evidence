@@ -5,16 +5,18 @@ import type {
   WhatIfTrigger,
   WhatIfTriggerCategory,
 } from '@evidence-poc/evidence-model-core';
-import type { EvidenceKind } from '@evidence-poc/evidence-schema';
+import type { StoryWorkObjectKind } from '@evidence-poc/evidence-schema';
 import type { StoryPlaybackController } from '../../state/useStoryPlayback';
 
-const requestGuidance: Partial<Record<EvidenceKind, string>> = {
+const requestGuidance: Partial<Record<StoryWorkObjectKind, string>> = {
   contract:
     '合同步骤记录双方的约定。请选择履约请求，查看约定在什么情况下触发。',
   fulfillment_confirmation:
     '履约确认记录已达成的履约结果。可在对应的履约请求上讲述异常故事。',
   other_evidence:
     '过程凭证用于佐证履约事实。可在对应的履约请求上讲述异常故事。',
+  party: '主体建档用于登记参与方资料。可在对应的履约请求上查看异常处置。',
+  thing: '业务对象建档用于登记基础标的资料。可在对应的履约请求上查看异常处置。',
 };
 const categories: Record<WhatIfTriggerCategory, string> = {
   missing_confirmation: '逾期未交',
