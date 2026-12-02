@@ -109,7 +109,19 @@ const cases: Case[] = [
   ],
   [
     'rfp.product-inquiry',
-    { responsibleRoleRef: 'role.unbound' },
+    { responsibleRoleRef: 'role.buyer' },
+    'entity.responsibleRole.foreign',
+    ['responsibleRoleRef'],
+  ],
+  [
+    'rfp.product-inquiry',
+    { contextRef: undefined },
+    'entity.responsibleRole.foreign',
+    ['responsibleRoleRef'],
+  ],
+  [
+    'contract.product-procurement',
+    { responsibleRoleRef: 'role.inquirer' },
     'entity.responsibleRole.foreign',
     ['responsibleRoleRef'],
   ],
@@ -158,7 +170,7 @@ it.each(cases)(
   },
 );
 
-it('accepts request metadata, a local callback delegate, and a pre-contract role from the parent contract', () => {
+it('accepts request metadata, a local callback delegate, and a local pre-contract Party Role', () => {
   const document = model();
   const candidates: EvidenceEntityAST[] = [
     {
@@ -170,10 +182,7 @@ it('accepts request metadata, a local callback delegate, and a pre-contract role
       ...requireEvidence(document, 'confirmation.payment'),
       callbackRoleRefs: ['role.delegate'],
     },
-    {
-      ...requireEvidence(document, 'rfp.product-inquiry'),
-      responsibleRoleRef: 'role.buyer',
-    },
+    requireEvidence(document, 'rfp.product-inquiry'),
   ];
   for (const candidate of candidates)
     expect(entityPlacementIssues(document, candidate)).toEqual([]);

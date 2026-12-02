@@ -157,7 +157,7 @@ describe('createEntityMutator', () => {
           contextRef,
         });
       expectCode(() => insert('context.catalogue'), 'entity.roleContext.kind');
-      if (kind === 'domain')
+      if (kind === 'party' || kind === 'domain')
         expect(insert('context.pre')).toMatchObject({
           contextRef: 'context.pre',
         });

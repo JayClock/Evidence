@@ -36,7 +36,10 @@
       "items": { "$ref": "#/$defs/id" },
       "uniqueItems": true
     },
-    "responsibleRoleRef": { "$ref": "#/$defs/id" },
+    "responsibleRoleRef": {
+      "$ref": "#/$defs/id",
+      "description": "Party Role in the same Context as this evidence."
+    },
     "fulfillmentAction": { "type": "string", "pattern": "\\S" },
     "asyncAcceptance": { "const": true },
     "callbackRoleRefs": {

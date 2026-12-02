@@ -6,7 +6,7 @@
   "name": "Load RFP",
   "label": "货源询价单",
   "contextRef": "context.freight-matching",
-  "responsibleRoleRef": "role.shipper",
+  "responsibleRoleRef": "role.freight-shipper",
   "attributes": [
     {
       "name": "id",

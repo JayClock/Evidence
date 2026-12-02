@@ -1,5 +1,4 @@
 import {
-  isContextEntity,
   isContractContext,
   isStoryWorkObject,
   type DomainModelDocument,
@@ -40,15 +39,11 @@ export function assertEntityEdits(
       entity.category === 'context'
         ? entity.parentContextRef
         : entity.contextRef;
-    const context = owner === undefined ? undefined : entityMap.get(owner);
-    const parent = isContextEntity(context)
-      ? context.parentContextRef
-      : undefined;
     const changedBinding =
       entity.category === 'evidence' &&
       entity.responsibleRoleRef !== undefined &&
-      ((owner !== undefined && affectedContracts.has(owner)) ||
-        (parent !== undefined && affectedContracts.has(parent)));
+      owner !== undefined &&
+      affectedContracts.has(owner);
     if (
       isEdited(entity.id) ||
       isEdited(owner) ||

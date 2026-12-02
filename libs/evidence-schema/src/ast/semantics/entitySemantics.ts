@@ -24,11 +24,12 @@ import {
 } from './modelIndex.js';
 
 export const isAllowedRoleContext = (
-  role: RoleEntityAST,
-  context: ContextEntityAST,
+  role: Pick<RoleEntityAST, 'kind'>,
+  context: Pick<ContextEntityAST, 'kind'>,
 ): boolean =>
   context.kind === 'contract' ||
-  (role.kind === 'domain' && context.kind === 'pre_contract');
+  (context.kind === 'pre_contract' &&
+    (role.kind === 'party' || role.kind === 'domain'));
 
 export const isAllowedParentContext = (
   child: ContextEntityAST,

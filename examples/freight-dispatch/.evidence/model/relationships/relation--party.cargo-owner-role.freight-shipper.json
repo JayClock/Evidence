@@ -1,0 +1,8 @@
+{
+  "type": "relationship",
+  "id": "relation.party.cargo-owner-role.freight-shipper",
+  "kind": "plays_role",
+  "sourceRef": "party.cargo-owner",
+  "targetRef": "role.freight-shipper",
+  "label": "托运货主扮演托运需求方"
+}

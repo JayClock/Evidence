@@ -58,7 +58,7 @@ it('checks existing children when changing the kind of their parent', () => {
   expect(strictValidateDomainModel(model).issues).toEqual([]);
 });
 
-it('rechecks responsibility in the pre-contract channel when the parent root roles change', () => {
+it('keeps pre-contract responsibility independent when the parent root roles change', () => {
   const model = createProcurementModel();
   updateEntityMutator(model, 'request.payment', {
     responsibleRoleRef: undefined,
@@ -83,23 +83,39 @@ it('rechecks responsibility in the pre-contract channel when the parent root rol
   });
   createEntityMutator(model, {
     type: 'entity',
+    category: 'role',
+    kind: 'party',
+    id: 'role.inquirer',
+    name: 'Inquirer',
+    label: '询价方',
+    contextRef: 'context.inquiry',
+  });
+  createEntityMutator(model, {
+    type: 'entity',
     category: 'evidence',
     kind: 'rfp',
     id: 'rfp.inquiry',
     name: 'Inquiry',
     label: '询价',
     contextRef: 'context.inquiry',
-    responsibleRoleRef: 'role.seller',
+    responsibleRoleRef: 'role.inquirer',
   });
   const before = structuredClone(model);
   expect(() =>
-    updateEntityMutator(model, 'contract.procurement', {
-      roleRefs: ['role.buyer', 'role.agent'],
+    updateEntityMutator(model, 'rfp.inquiry', {
+      responsibleRoleRef: 'role.seller',
     }),
   ).toThrowError(
     expect.objectContaining({ code: 'entity.responsibleRole.foreign' }),
   );
   expect(model).toEqual(before);
+  updateEntityMutator(model, 'contract.procurement', {
+    roleRefs: ['role.buyer', 'role.agent'],
+  });
+  expect(model.entities.find(({ id }) => id === 'rfp.inquiry')).toEqual(
+    before.entities.find(({ id }) => id === 'rfp.inquiry'),
+  );
+  expect(strictValidateDomainModel(model).issues).toEqual([]);
 });
 
 it('rechecks an existing confirmation when a callback role changes kind', () => {

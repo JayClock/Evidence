@@ -161,7 +161,9 @@ export const EvidenceEntitySchema = EntityBaseSchema.extend({
   kind: EvidenceKindSchema,
   stage: EvidenceStageSchema.optional(),
   contextRef: DomainIdSchema.optional(),
-  responsibleRoleRef: DomainIdSchema.optional(),
+  responsibleRoleRef: DomainIdSchema.optional().describe(
+    'Party Role in the same Context as this evidence.',
+  ),
   /** The obligation requested, independent of the documents that attest to it. */
   fulfillmentAction: FulfillmentActionSchema.optional(),
   /** Explicit delegates for recording this confirmation; they do not own the obligation. */

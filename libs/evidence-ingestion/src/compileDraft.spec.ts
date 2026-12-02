@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import {
   isContextEntity,
   isContractEntity,
+  isEvidenceEntity,
   strictValidateDomainModel,
   type ContextEntityAST,
 } from '@evidence-poc/evidence-schema';
@@ -123,6 +124,72 @@ describe('compiling a draft', () => {
     expect(compiled.document.manifest.entryContextRefs).toEqual([
       contract?.contextRef,
     ]);
+    const channelEvidence = compiled.document.entities
+      .filter(isEvidenceEntity)
+      .filter(({ contextRef }) => contextRef === preContract?.id);
+    expect(channelEvidence.map(({ kind }) => kind)).toEqual([
+      'rfp',
+      'proposal',
+    ]);
+    for (const evidence of channelEvidence) {
+      expect(
+        compiled.document.entities.find(
+          ({ id }) => id === evidence.responsibleRoleRef,
+        ),
+      ).toMatchObject({ kind: 'party', contextRef: preContract?.id });
+      expect(compiled.document.relationships).toContainEqual(
+        expect.objectContaining({
+          kind: 'plays_role',
+          targetRef: evidence.responsibleRoleRef,
+        }),
+      );
+    }
+  });
+
+  it('keeps a blueprint channel with no contract independently writable', () => {
+    const { compiled } = compileBlueprint(
+      BLUEPRINT.split('\n').slice(0, 4).join('\n'),
+    );
+    const { document, droppedIds, issues } = compiled;
+    expect(droppedIds).toEqual([]);
+    expect(issues).toEqual([]);
+    expect(document.manifest.entryContextRefs).toEqual([
+      'context.pre-contract',
+    ]);
+    expect(document.relationships).toContainEqual(
+      expect.objectContaining({
+        kind: 'references',
+        sourceRef: document.entities.find(({ kind }) => kind === 'proposal')
+          ?.id,
+        targetRef: document.entities.find(({ kind }) => kind === 'rfp')?.id,
+      }),
+    );
+    expect(strictValidateDomainModel(document).issues).toEqual([]);
+  });
+
+  it('reports a draft proposal that cites a party role from the parent contract', () => {
+    const { parsed } = compileBlueprint();
+    const { draft } = parsed;
+    const channel = draft.contexts.find(({ kind }) => kind === 'pre_contract');
+    const rfp = draft.evidences.find(({ kind }) => kind === 'rfp');
+    const proposal = draft.evidences.find(({ kind }) => kind === 'proposal');
+    const contract = draft.evidences.find(({ kind }) => kind === 'contract');
+    const contractRoleRef = contract?.roleRefs?.[1];
+    if (!channel || !rfp || !proposal || !contractRoleRef)
+      throw new Error('Missing channel or signing role');
+    channel.rootRefs = [rfp.id];
+    proposal.responsibleRoleRef = contractRoleRef;
+
+    const compiled = compileIngestionDraft(draft, {
+      modelId: 'procurement',
+    });
+    expect(compiled.writtenIds[rfp.id]).toBeDefined();
+    expect(compiled.droppedIds).toContain(proposal.id);
+    expect(compiled.issues).toContainEqual({
+      draftId: proposal.id,
+      message: expect.stringContaining('同一上下文'),
+    });
+    expect(strictValidateDomainModel(compiled.document).issues).toEqual([]);
   });
 
   it('gives every fulfilment pair a completion rule over its own request', () => {
@@ -320,6 +387,8 @@ describe('compiling a draft', () => {
       ...role,
       id: 'role.inspector',
       kind: 'third_party',
+      contextRef: parsed.draft.contexts.find(({ kind }) => kind === 'contract')!
+        .id,
       playedByParticipantRef: edge.sourceRef,
     });
     parsed.draft.relationships.push(

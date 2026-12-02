@@ -1,0 +1,8 @@
+{
+  "type": "relationship",
+  "id": "relation.party-buyer-corp-role-inquirer",
+  "kind": "plays_role",
+  "sourceRef": "party-buyer-corp",
+  "targetRef": "role-inquirer",
+  "label": "领航智能装备扮演询价方"
+}

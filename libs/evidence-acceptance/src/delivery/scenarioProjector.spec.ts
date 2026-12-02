@@ -300,8 +300,8 @@ it('selects proposal signing from example causality and captures business-named 
   )!.sourceCardinality = { min: 0, max: 'many' };
   for (const step of model.stories[0]!.steps) step.sequence += 2;
   for (const [entityRef, label, role, parent] of [
-    ['rfp.inquiry', 'opened', 'role.buyer', undefined],
-    ['proposal.quotation', 'offered', 'role.seller', 'opened'],
+    ['rfp.inquiry', 'opened', 'role.inquirer', undefined],
+    ['proposal.quotation', 'offered', 'role.quoter', 'opened'],
   ] as const) {
     model.stories[0]!.steps.push({
       id: label,

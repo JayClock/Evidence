@@ -4,7 +4,7 @@
   "category": "evidence",
   "kind": "rfp",
   "contextRef": "ctx-sourcing",
-  "responsibleRoleRef": "role-buyer",
+  "responsibleRoleRef": "role-inquirer",
   "name": "Global Procurement RFP",
   "label": "智能装备全球采购招标建议书",
   "attributes": [

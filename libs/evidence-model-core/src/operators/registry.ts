@@ -174,7 +174,7 @@ const definitions = [
     name: 'rebind_responsible_role',
     label: '切换责任角色',
     description:
-      '把凭证的责任角色切换至所属合同的当事人，省略 responsibleRoleRef 可清除绑定。',
+      '在凭证所属上下文内切换参与方角色。省略 responsibleRoleRef 可清除绑定。',
     channel: 'dual',
     inputSchema: z
       .object({
@@ -235,13 +235,13 @@ const definitions = [
   }),
   defineModelOperator({
     name: 'bind_party_role',
-    label: '绑定合同当事人角色',
+    label: '绑定参与方角色',
     description:
-      '在已存在的合同上下文中创建或复用已知的当事人角色，可关联已有参与方和本合同中由其负责的凭证。保留已有责任。',
+      '在合同或前期上下文中创建或复用参与方角色，可关联已有参与方和同一上下文中由其负责的凭证。保留已有责任。',
     channel: 'dual',
     inputSchema: BindPartyRoleInputSchema,
     apply: bindPartyRoleMutator,
-    summarize: ({ contextRef }) => `绑定合同当事人 · ${contextRef}`,
+    summarize: ({ contextRef }) => `绑定参与方角色 · ${contextRef}`,
   }),
   defineModelOperator({
     name: 'bind_boundary_role',

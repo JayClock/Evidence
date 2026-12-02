@@ -4290,8 +4290,8 @@
           "flow:queries"
         ],
         "x-evidence-allowed-party-roles": [
-          "role.carrier",
-          "role.shipper"
+          "role.freight-bidder",
+          "role.freight-shipper"
         ],
         "x-evidence-context": "context.freight-matching",
         "x-evidence-derived": [
@@ -4428,7 +4428,7 @@
           "flow:pre_contract"
         ],
         "x-evidence-allowed-party-roles": [
-          "role.shipper"
+          "role.freight-shipper"
         ],
         "x-evidence-context": "context.freight-matching",
         "x-evidence-derived": [
@@ -4537,8 +4537,8 @@
           "flow:queries"
         ],
         "x-evidence-allowed-party-roles": [
-          "role.carrier",
-          "role.shipper"
+          "role.freight-bidder",
+          "role.freight-shipper"
         ],
         "x-evidence-context": "context.freight-matching",
         "x-evidence-derived": [
@@ -4636,8 +4636,8 @@
           "flow:queries"
         ],
         "x-evidence-allowed-party-roles": [
-          "role.carrier",
-          "role.shipper"
+          "role.freight-bidder",
+          "role.freight-shipper"
         ],
         "x-evidence-context": "context.freight-matching",
         "x-evidence-derived": [
@@ -4818,7 +4818,7 @@
           "flow:pre_contract"
         ],
         "x-evidence-allowed-party-roles": [
-          "role.carrier"
+          "role.freight-bidder"
         ],
         "x-evidence-context": "context.freight-matching",
         "x-evidence-derived": [

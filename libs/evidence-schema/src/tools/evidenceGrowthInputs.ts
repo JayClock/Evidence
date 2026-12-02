@@ -159,7 +159,7 @@ export const IdentifySubjectMatterInputSchema = z
 
 export const BindPartyRoleInputSchema = z
   .object({
-    contextRef: DomainIdSchema.describe('合同上下文。'),
+    contextRef: DomainIdSchema.describe('合同或前期上下文。'),
     partyRole: z.discriminatedUnion('mode', [
       NamedEntitySchema.extend({ mode: z.literal('create') }).strict(),
       reuse,
@@ -169,7 +169,7 @@ export const BindPartyRoleInputSchema = z
     responsibleEvidenceRefs: z
       .array(DomainIdSchema)
       .optional()
-      .describe('由此角色发起请求或承担确认责任的凭证。'),
+      .describe('同一上下文内由此角色负责的凭证。'),
   })
   .strict();
 

@@ -1,0 +1,8 @@
+{
+  "type": "relationship",
+  "id": "relation.party-supplier-apex-role-quoter",
+  "kind": "plays_role",
+  "sourceRef": "party-supplier-apex",
+  "targetRef": "role-quoter",
+  "label": "顶峰高精数控扮演报价方"
+}

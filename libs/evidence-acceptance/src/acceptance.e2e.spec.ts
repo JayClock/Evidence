@@ -186,8 +186,8 @@ it.each(['hal', 'hal-forms'] as const)(
     for (const step of story!.steps) step.sequence += 2;
     story!.steps[0]!.basedOn = ['offered'];
     for (const [id, workObjectRef, actorRef, parent] of [
-      ['opened', 'rfp.inquiry', 'role.buyer', undefined],
-      ['offered', 'proposal.quotation', 'role.seller', 'opened'],
+      ['opened', 'rfp.inquiry', 'role.inquirer', undefined],
+      ['offered', 'proposal.quotation', 'role.quoter', 'opened'],
     ] as const) {
       story!.steps.push({
         id,

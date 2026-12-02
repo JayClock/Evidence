@@ -105,7 +105,12 @@ export const layoutDomainModel = (
 
   for (const entity of document.entities) {
     if (entity.category === 'role') {
-      place(entity.id, 'contract');
+      place(
+        entity.id,
+        preContractContextIds.has(entity.contextRef)
+          ? 'preContract'
+          : 'contract',
+      );
     }
   }
 

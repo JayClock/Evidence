@@ -90,7 +90,7 @@ it('binds inherited calls, a breached request capture and a repeated rejection t
   });
 });
 
-it('selects only the proposal named in the signing step’s direct dependencies', () => {
+it('selects the proposal from the signing dependency and binds each call to its local roles', () => {
   const model = createAcceptanceModel();
   const story = model.stories[0]!;
   const signed = story.steps[0]!;
@@ -100,7 +100,7 @@ it('selects only the proposal named in the signing step’s direct dependencies'
       sequence: 1,
       id: 'offer',
       workObjectRef: 'proposal.quotation',
-      actorRef: 'role.seller',
+      actorRef: 'role.quoter',
     },
     { ...signed, sequence: 2, basedOn: ['offer'] },
     { ...signed, sequence: 3, id: 'direct' },
@@ -113,6 +113,24 @@ it('selects only the proposal named in the signing step’s direct dependencies'
     'route.propose.proposal.quotation',
     'route.sign-from-proposal.quotation.contract.agreement',
     'route.sign.contract.agreement',
+  ]);
+
+  story.steps[0]!.actorRef = 'role.seller';
+  story.steps[1]!.actorRef = 'role.inquirer';
+  expect(
+    bindStoryFlowsToRoutes(model, buildDeliveryRoutes(model))[0]!.steps,
+  ).toMatchObject([
+    {
+      route: null,
+      bindingError:
+        "role 'role.seller' cannot call route.propose.proposal.quotation",
+    },
+    {
+      route: null,
+      bindingError:
+        "role 'role.inquirer' cannot call route.sign-from-proposal.quotation.contract.agreement",
+    },
+    { route: { id: 'route.sign.contract.agreement' } },
   ]);
 });
 

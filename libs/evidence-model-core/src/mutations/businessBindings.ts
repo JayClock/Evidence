@@ -2,10 +2,12 @@ import {
   BindPartyRoleInputSchema,
   IdentifySubjectMatterInputSchema,
   LinkProposalToRfpInputSchema,
+  isContractContext,
   isEvidenceEntity,
   isParticipantEntity,
   type BindPartyRoleInput,
   type DomainModelDocument,
+  type EntityAST,
   type IdentifySubjectMatterInput,
   type LinkProposalToRfpInput,
   type RelationshipAST,
@@ -17,9 +19,9 @@ import { responsibleRoleOptions } from '../model/selectionContext.js';
 import { createEntityMutator, updateEntityMutator } from './entityMutations.js';
 import { assertEntityEdits } from './entityEdits.js';
 import {
+  assertEntityPlacement,
   fail,
   requireContext,
-  requireContractContext,
   requireEntity,
   requirePartyRole,
 } from './guards.js';
@@ -97,7 +99,7 @@ export function rebindResponsibleRoleMutator(
       (role) => role.id === responsibleRoleRef,
     )
   )
-    throw new Error('责任角色必须是所属合同上下文中的合法当事人角色。');
+    throw new Error('请选择凭证所属上下文中可承担责任的参与方角色。');
   updateEntityMutator(draft, evidenceRef, { responsibleRoleRef });
   return { createdIds: [] };
 }
@@ -173,26 +175,29 @@ export const identifySubjectMatterMutator = (
   return { createdIds };
 };
 
-/** Binds a known contract role without inferring its player or replacing a party. */
+/** Binds a known Party Role and its responsibilities in one context. */
 export const bindPartyRoleMutator = (
   draft: DomainModelDocument,
   input: BindPartyRoleInput,
 ): OperatorResult => {
   const { contextRef, partyRole, participantRef, responsibleEvidenceRefs } =
     BindPartyRoleInputSchema.parse(input);
-  requireContractContext(draft, contextRef);
+  const context = requireContext(draft, contextRef);
   const roleRef = partyRole.mode === 'create' ? partyRole.id : partyRole.ref;
-  if (
-    partyRole.mode === 'reuse' &&
-    requirePartyRole(draft, roleRef).contextRef !== contextRef
-  )
-    throw new Error(`${roleRef} 不属于合同上下文 ${contextRef}。`);
+  if (partyRole.mode === 'reuse') {
+    const role = requirePartyRole(draft, roleRef);
+    if (role.contextRef !== contextRef)
+      throw new Error(`${roleRef} 不属于上下文 ${contextRef}。`);
+    assertEntityPlacement(draft, role);
+  }
   if (participantRef !== undefined) {
     const party = requireEntity(draft, participantRef);
     if (!isParticipantEntity(party) || party.kind !== 'party')
-      throw new Error(`${participantRef} 不是全局参与方。`);
+      throw new Error(`${participantRef} 不是参与方。`);
   }
-  const contract = createDomainGraph(draft).rootContractOf(contextRef);
+  const contract = isContractContext(context)
+    ? createDomainGraph(draft).rootContractOf(contextRef)
+    : undefined;
   const roleRefs = contract?.roleRefs ?? [];
   if (roleRefs.length >= 2 && !roleRefs.includes(roleRef))
     throw new Error('根合同已有双方当事人角色，不新增或覆盖。');
@@ -203,7 +208,7 @@ export const bindPartyRoleMutator = (
       evidence.kind === 'contract' ||
       evidence.contextRef !== contextRef
     )
-      throw new Error(`${ref} 不是该合同内可绑定责任的凭证。`);
+      throw new Error(`${ref} 不是该上下文内可绑定责任的凭证。`);
     if (
       evidence.responsibleRoleRef !== undefined &&
       evidence.responsibleRoleRef !== roleRef
@@ -224,10 +229,19 @@ export const bindPartyRoleMutator = (
           contextRef,
         }
       : undefined;
-  assertEntityEdits(
-    newRole ? { ...draft, entities: [...draft.entities, newRole] } : draft,
-    evidences.map((entity) => ({ ...entity, responsibleRoleRef: roleRef })),
-  );
+  const preview = newRole
+    ? { ...draft, entities: [...draft.entities, newRole] }
+    : draft;
+  const edits: EntityAST[] = evidences.map((entity) => ({
+    ...entity,
+    responsibleRoleRef: roleRef,
+  }));
+  const nextRoleRefs = roleRefs.includes(roleRef)
+    ? roleRefs
+    : [...roleRefs, roleRef];
+  if (contract !== undefined && nextRoleRefs !== roleRefs)
+    edits.push({ ...contract, roleRefs: nextRoleRefs });
+  assertEntityEdits(preview, edits);
   if (newRole) {
     createEntityMutator(draft, newRole);
     createdIds.push(roleRef);
@@ -239,11 +253,10 @@ export const bindPartyRoleMutator = (
       kind: 'plays_role',
       sourceRef: participantRef,
       targetRef: roleRef,
-      label: '参与方扮演合同当事人角色',
+      label: '参与方扮演角色',
     });
   }
-  if (contract !== undefined && !roleRefs.includes(roleRef))
-    contract.roleRefs = [...roleRefs, roleRef];
+  if (contract !== undefined) contract.roleRefs = nextRoleRefs;
   for (const evidence of evidences) evidence.responsibleRoleRef = roleRef;
   return { createdIds };
 };

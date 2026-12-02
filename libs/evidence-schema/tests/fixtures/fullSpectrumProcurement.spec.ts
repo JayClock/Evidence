@@ -86,7 +86,7 @@ describe('full-spectrum procurement golden model', () => {
       ),
     ).toBe(true);
     const plays = model.relationships.filter((r) => r.kind === 'plays_role');
-    expect(plays).toHaveLength(6);
+    expect(plays).toHaveLength(8);
     expect(plays.some((r) => r.targetRef === 'role-technical-inspector')).toBe(
       false,
     );

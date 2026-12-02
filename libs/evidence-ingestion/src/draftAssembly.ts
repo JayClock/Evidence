@@ -145,7 +145,7 @@ const snippetOf = (
  * Turns business steps into a draft, and is the one place the method's three
  * structural readings are made.
  *
- * - the contract row splits the pre-contract context from the contract context;
+ * - inquiries and proposals belong to a channel with its own Party Roles;
  * - a confirmation is paired with the request it answers, in order;
  * - the contract keeps exactly two Party Roles, and every other party plays one
  *   of them. That last reading is what lets 甲方财务 and 乙方财务 sign different
@@ -181,7 +181,6 @@ export const assembleDraftFromRows = (
     name: 'Contract Negotiation',
     label: options.preContractContextLabel ?? '签约前协商',
     kind: 'pre_contract',
-    parentContextRef: contractContext.id,
   };
   const domainContext: DraftContext = {
     id: 'context.domain',
@@ -195,6 +194,8 @@ export const assembleDraftFromRows = (
   );
   const contractRow =
     contractRowIndex >= 0 ? rows[contractRowIndex] : undefined;
+  if (contractRow !== undefined)
+    preContractContext.parentContextRef = contractContext.id;
 
   const sideLabels: string[] =
     contractRow !== undefined && contractRow.parties.length >= 2
@@ -227,9 +228,8 @@ export const assembleDraftFromRows = (
       contextRef: contractContext.id,
     };
   });
-  draft.roles.push(...sides);
-
   const partyByLabel = new Map<string, DraftParticipant>();
+  const channelRoles = new Map<string, DraftRole>();
   const thingByLabel = new Map<string, DraftThing>();
   const played = new Set<string>();
 
@@ -253,22 +253,8 @@ export const assembleDraftFromRows = (
     return participant;
   };
 
-  const sideOf = (partyLabel: string, line: number): DraftRole => {
-    const index = inferContractSide(partyLabel, sideLabels);
-    const role = (index === undefined ? sides[0] : sides[index]) ?? sides[0];
-
-    if (role === undefined) {
-      throw new Error('合同缺少角色，无法继续解析。');
-    }
-
+  const bindPlayer = (partyLabel: string, role: DraftRole): DraftRole => {
     const participant = partyFor(partyLabel);
-
-    if (index === undefined) {
-      issues.push(
-        `无法判断当事人「${partyLabel}」属于合同哪一方，已暂时归到「${role.label}」。`,
-      );
-    }
-
     const relationshipId = `relation.${participant.id}-plays-${role.id}`;
 
     if (!played.has(relationshipId)) {
@@ -282,29 +268,61 @@ export const assembleDraftFromRows = (
       });
     }
 
-    void line;
-
     return role;
   };
 
-  const contextFor = (row: DraftRow): DraftContext =>
-    contractRowIndex >= 0 && rows.indexOf(row) < contractRowIndex
-      ? preContractContext
-      : contractContext;
+  const sideOf = (partyLabel: string): DraftRole => {
+    const index = inferContractSide(partyLabel, sideLabels);
+    const role = (index === undefined ? sides[0] : sides[index]) ?? sides[0];
+
+    if (role === undefined) {
+      throw new Error('合同缺少角色，无法继续解析。');
+    }
+
+    if (index === undefined) {
+      issues.push(
+        `无法判断当事人「${partyLabel}」属于合同哪一方，已暂时归到「${role.label}」。`,
+      );
+    }
+
+    return bindPlayer(partyLabel, role);
+  };
+
+  const channelRoleOf = (partyLabel: string): DraftRole => {
+    const existing = channelRoles.get(partyLabel);
+    if (existing !== undefined) return existing;
+
+    const id = uniqueId('role', partyLabel, takenRoleIds);
+    const role: DraftRole = {
+      id,
+      name: draftEntityName(id),
+      label: partyLabel,
+      kind: 'party',
+      contextRef: preContractContext.id,
+    };
+    channelRoles.set(partyLabel, role);
+    draft.roles.push(role);
+    return bindPlayer(partyLabel, role);
+  };
 
   const evidencesByRow = new Map<DraftRow, DraftEvidence>();
 
-  for (const row of rows) {
-    const context = contextFor(row);
+  for (const [index, row] of rows.entries()) {
     const kind = row.kind ?? inferEvidenceKind(row.evidence);
+    const context =
+      kind === 'rfp' ||
+      kind === 'proposal' ||
+      (kind === 'other_evidence' && index < contractRowIndex)
+        ? preContractContext
+        : contractContext;
     const id = uniqueId(
       evidenceIdPrefix(kind),
       row.evidence,
       takenEvidenceIds,
       `row-${row.line}`,
     );
-    const rowSides = row.parties.map((partyLabel) =>
-      sideOf(partyLabel, row.line),
+    const rowRoles = row.parties.map(
+      context === preContractContext ? channelRoleOf : sideOf,
     );
 
     const evidence: DraftEvidence = {
@@ -324,9 +342,9 @@ export const assembleDraftFromRows = (
               .map((side) => side.id)
               .filter((ref): ref is string => ref !== undefined),
           }
-        : rowSides[0] === undefined
+        : rowRoles[0] === undefined
           ? {}
-          : { responsibleRoleRef: rowSides[0].id }),
+          : { responsibleRoleRef: rowRoles[0].id }),
     };
 
     evidencesByRow.set(row, evidence);
@@ -458,7 +476,8 @@ export const assembleDraftFromRows = (
     draft.evidences.filter((evidence) => evidence.contextRef === contextId);
 
   const preContractEvidences = evidencesIn(preContractContext.id);
-  const contractId = evidencesIn(contractContext.id).find(
+  const contractEvidences = evidencesIn(contractContext.id);
+  const contractId = contractEvidences.find(
     (evidence) => evidence.kind === 'contract',
   )?.id;
 
@@ -480,7 +499,10 @@ export const assembleDraftFromRows = (
     draft.contexts.push(domainContext);
   }
 
-  draft.contexts.unshift(contractContext);
+  if (contractEvidences.length > 0) {
+    draft.contexts.unshift(contractContext);
+    draft.roles.unshift(...sides);
+  }
 
   for (const pair of draft.fulfillmentPairs) {
     if (contractId !== undefined) {
@@ -514,8 +536,7 @@ export const assembleDraftFromRows = (
 
   if (contractId !== undefined) {
     // Only a proposal may be cited across the boundary: it is the document the
-    // contract is signed against. The inquiry stays inside its own context, and
-    // a proposal already references the inquiry it answers.
+    // contract is signed against. The inquiry stays inside its own context.
     for (const evidence of preContractEvidences) {
       if (evidence.kind !== 'proposal') {
         continue;
@@ -529,24 +550,18 @@ export const assembleDraftFromRows = (
         label: '合约引用提案作为签订依据',
       });
     }
+  }
 
-    for (const evidence of preContractEvidences) {
-      const inquiry = preContractEvidences.find(
-        (candidate) => candidate.kind === 'rfp',
-      );
-
-      if (evidence.kind !== 'proposal' || inquiry === undefined) {
-        continue;
-      }
-
-      draft.relationships.push({
-        id: `relation.${evidence.id}-references-${inquiry.id}`,
-        kind: 'references',
-        sourceRef: evidence.id,
-        targetRef: inquiry.id,
-        label: '提案引用询价作为发起依据',
-      });
-    }
+  const inquiry = preContractEvidences.find(({ kind }) => kind === 'rfp');
+  for (const evidence of preContractEvidences) {
+    if (evidence.kind !== 'proposal' || inquiry === undefined) continue;
+    draft.relationships.push({
+      id: `relation.${evidence.id}-references-${inquiry.id}`,
+      kind: 'references',
+      sourceRef: evidence.id,
+      targetRef: inquiry.id,
+      label: '提案引用询价作为发起依据',
+    });
   }
 
   return { draft, issues };

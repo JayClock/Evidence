@@ -1,5 +1,4 @@
 import {
-  isContractContext,
   isContractEntity,
   isPartyRole,
   type ContextEntityAST,
@@ -49,24 +48,20 @@ const checkEvidenceResponsibility = (
     return;
   }
 
-  const parentRef = context?.parentContextRef;
-  const parent = parentRef === undefined ? undefined : entities.get(parentRef);
-  const owner =
-    context?.kind === 'pre_contract' && isContractContext(parent)
-      ? parent
-      : context;
-  const expectedContext = owner?.id ?? entity.contextRef;
-  if (expectedContext !== undefined && role.contextRef !== expectedContext) {
+  const expectedContext = context?.id ?? entity.contextRef;
+  if (role.contextRef !== expectedContext) {
     report(
       'entity.responsibleRole.foreign',
       path,
-      `responsible Role '${ref}' must belong to Context '${expectedContext}'.`,
+      expectedContext === undefined
+        ? `Evidence must declare its Context to bind responsible Role '${ref}'.`
+        : `responsible Role '${ref}' must belong to Context '${expectedContext}'.`,
     );
     return;
   }
 
-  if (owner?.kind !== 'contract' || owner.rootRefs?.length !== 1) return;
-  const contract = entities.get(owner.rootRefs[0]!);
+  if (context?.kind !== 'contract' || context.rootRefs?.length !== 1) return;
+  const contract = entities.get(context.rootRefs[0]!);
   if (
     isContractEntity(contract) &&
     contract.roleRefs?.length === 2 &&
@@ -207,5 +202,5 @@ export function checkEvidencePlacement(
   }
 
   if (entity.kind === 'contract') checkContractRoles(entity, entities, report);
-  else checkEvidenceResponsibility(entity, context, entities, report);
+  checkEvidenceResponsibility(entity, context, entities, report);
 }

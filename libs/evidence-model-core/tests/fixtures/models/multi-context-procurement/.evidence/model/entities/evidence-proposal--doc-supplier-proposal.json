@@ -4,7 +4,7 @@
   "category": "evidence",
   "kind": "proposal",
   "contextRef": "ctx-sourcing",
-  "responsibleRoleRef": "role-seller",
+  "responsibleRoleRef": "role-quoter",
   "name": "Apex Bid Proposal",
   "label": "顶峰数控智能制造装备竞标技术报价单",
   "attributes": [

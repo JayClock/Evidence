@@ -106,13 +106,31 @@
     },
     {
       "type": "entity",
+      "id": "role.inquirer",
+      "category": "role",
+      "kind": "party",
+      "name": "Inquirer",
+      "label": "询价方",
+      "contextRef": "context.sourcing"
+    },
+    {
+      "type": "entity",
+      "id": "role.quoter",
+      "category": "role",
+      "kind": "party",
+      "name": "Quotation Provider",
+      "label": "报价方",
+      "contextRef": "context.sourcing"
+    },
+    {
+      "type": "entity",
       "id": "rfp.product-inquiry",
       "category": "evidence",
       "kind": "rfp",
       "name": "Product Inquiry",
       "label": "商品询价",
       "contextRef": "context.sourcing",
-      "responsibleRoleRef": "role.buyer",
+      "responsibleRoleRef": "role.inquirer",
       "attributes": [
         {
           "name": "started_at",
@@ -150,7 +168,7 @@
       "name": "Product Quotation",
       "label": "商品报价",
       "contextRef": "context.sourcing",
-      "responsibleRoleRef": "role.seller",
+      "responsibleRoleRef": "role.quoter",
       "attributes": [
         {
           "name": "started_at",
@@ -671,6 +689,22 @@
       "sourceRef": "party.seller-sales",
       "targetRef": "role.seller",
       "label": "卖方销售经办卖方角色"
+    },
+    {
+      "type": "relationship",
+      "id": "relation.party.buyer-agent-role.inquirer",
+      "kind": "plays_role",
+      "sourceRef": "party.buyer-agent",
+      "targetRef": "role.inquirer",
+      "label": "买方采购员扮演询价方"
+    },
+    {
+      "type": "relationship",
+      "id": "relation.party.seller-sales-role.quoter",
+      "kind": "plays_role",
+      "sourceRef": "party.seller-sales",
+      "targetRef": "role.quoter",
+      "label": "卖方销售扮演报价方"
     }
   ],
   "stories": [],

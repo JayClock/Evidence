@@ -66,9 +66,9 @@ export const createProcurementBaseModel = (): DomainModelDocument => {
       rootRefs: ['rfp.inquiry'],
     },
     ...[
-      ['buyer', '买方'],
-      ['seller', '卖方'],
-    ].flatMap<EntityAST>(([role, label]) => [
+      ['buyer', '买方', 'inquirer', '询价方'],
+      ['seller', '卖方', 'quoter', '报价方'],
+    ].flatMap<EntityAST>(([role, label, channelRole, channelLabel]) => [
       {
         type: 'entity',
         id: `role.${role}`,
@@ -77,6 +77,15 @@ export const createProcurementBaseModel = (): DomainModelDocument => {
         name: role,
         label,
         contextRef: 'context.procurement',
+      },
+      {
+        type: 'entity',
+        id: `role.${channelRole}`,
+        category: 'role',
+        kind: 'party',
+        name: channelRole,
+        label: channelLabel,
+        contextRef: 'context.sourcing',
       },
       {
         type: 'entity',
@@ -106,7 +115,7 @@ export const createProcurementBaseModel = (): DomainModelDocument => {
       contextRef: 'context.sourcing',
       name: 'Inquiry',
       label: '询价单',
-      responsibleRoleRef: 'role.buyer',
+      responsibleRoleRef: 'role.inquirer',
       attributes: [
         attribute('id', 'id'),
         time('start', 'started_at'),
@@ -121,7 +130,7 @@ export const createProcurementBaseModel = (): DomainModelDocument => {
       contextRef: 'context.sourcing',
       name: 'Quotation',
       label: '报价单',
-      responsibleRoleRef: 'role.seller',
+      responsibleRoleRef: 'role.quoter',
       attributes: [
         attribute('id', 'id'),
         time('start', 'started_at'),
@@ -132,6 +141,8 @@ export const createProcurementBaseModel = (): DomainModelDocument => {
   document.relationships = [
     reference('party.buyer', 'role.buyer', 'plays_role'),
     reference('party.seller', 'role.seller', 'plays_role'),
+    reference('party.buyer', 'role.inquirer', 'plays_role'),
+    reference('party.seller', 'role.quoter', 'plays_role'),
     reference('proposal.quotation', 'rfp.inquiry'),
     reference('contract.agreement', 'proposal.quotation'),
   ];

@@ -104,7 +104,7 @@ export interface DraftEvidence {
   contextRef: string;
   /** Domain participant hosting an RFP or a standalone Proposal. */
   anchorRef?: string;
-  /** Signing or delivering role; required for every non-contract evidence. */
+  /** Local Party Role responsible for the evidence. */
   responsibleRoleRef?: string;
   /** Business obligation on the request, not the activity of filing it. */
   fulfillmentAction?: string;

@@ -1,6 +1,7 @@
 import {
   FulfillmentActionSchema,
   isAllowedPlaysRoleEndpoints,
+  isAllowedRoleContext,
   isDomainId,
   type AttributeAST,
   type ContextEntityAST,
@@ -157,10 +158,14 @@ export const compileIngestionDraft = (
 
   // Writability is one fixpoint over four sets, because every one of them can
   // invalidate another: a contract roots its context, that context owns the
-  // evidence, and every evidence names a role the contract must bind. Removing
+  // evidence, and each evidence names roles from its own context. Removing
   // from an optimistic start is monotone, so the loop always settles, and each
   // removal is reported once instead of leaving a dangling reference behind.
-  const writableContext = new Set(draft.contexts.map((context) => context.id));
+  const contextsById = new Map(
+    draft.contexts.map((context) => [context.id, context]),
+  );
+  const writableContext = new Set(contextsById.keys());
+  const rolesById = new Map(draft.roles.map((role) => [role.id, role]));
   const writableRole = new Set(draft.roles.map((role) => role.id));
   const writableDomainParticipant = new Set([
     ...draft.things.map((thing) => thing.id),
@@ -203,6 +208,14 @@ export const compileIngestionDraft = (
   );
   const hasDomainOwner = (ref: string | undefined) =>
     ref !== undefined && writableContext.has(ref) && domainContextRefs.has(ref);
+  const hasLocalPartyRole = (ref: string | undefined, contextRef: string) => {
+    const role = ref === undefined ? undefined : rolesById.get(ref);
+    return (
+      role?.kind === 'party' &&
+      role.contextRef === contextRef &&
+      writableRole.has(role.id)
+    );
+  };
 
   const rootsWritable = (context: (typeof draft.contexts)[number]): boolean => {
     const roots = context.rootRefs ?? [];
@@ -251,11 +264,18 @@ export const compileIngestionDraft = (
         continue;
       }
 
-      if (!writableContext.has(role.contextRef)) {
+      const context = contextsById.get(role.contextRef);
+      if (context === undefined || !writableContext.has(context.id)) {
         writableRole.delete(role.id);
         drop(
           role.id,
           `角色「${role.label}」所在的上下文没有落地，角色已跳过。`,
+        );
+      } else if (!isAllowedRoleContext(role, context)) {
+        writableRole.delete(role.id);
+        drop(
+          role.id,
+          `角色「${role.label}」的类型与上下文「${context.label}」不匹配，角色已跳过。`,
         );
       }
     }
@@ -325,15 +345,16 @@ export const compileIngestionDraft = (
       }
 
       if (evidence.kind === 'contract') {
-        const playable = (evidence.roleRefs ?? []).filter((ref) =>
-          writableRole.has(ref),
-        );
-
-        if (playable.length !== 2) {
+        const refs = evidence.roleRefs ?? [];
+        if (
+          refs.length !== 2 ||
+          new Set(refs).size !== 2 ||
+          !refs.every((ref) => hasLocalPartyRole(ref, evidence.contextRef))
+        ) {
           writableEvidence.delete(evidence.id);
           drop(
             evidence.id,
-            `合同「${evidence.label}」需要正好两位已落地的当事人角色，实际 ${playable.length} 位，合同已跳过。`,
+            `合同「${evidence.label}」需要两个不同且属于本上下文的参与方角色，合同已跳过。`,
           );
         }
 
@@ -341,13 +362,12 @@ export const compileIngestionDraft = (
       }
 
       if (
-        evidence.responsibleRoleRef === undefined ||
-        !writableRole.has(evidence.responsibleRoleRef)
+        !hasLocalPartyRole(evidence.responsibleRoleRef, evidence.contextRef)
       ) {
         writableEvidence.delete(evidence.id);
         drop(
           evidence.id,
-          `凭证「${evidence.label}」缺少对凭证负责的当事人角色，凭证已跳过。`,
+          `凭证「${evidence.label}」缺少同一上下文内负责该凭证的参与方角色，凭证已跳过。`,
         );
       }
     }
@@ -796,10 +816,13 @@ export const compileIngestionDraft = (
     writtenIds[pair.id] = ruleId;
   }
 
-  const contractContextRefs = draft.contexts
+  const entryContextRefs = draft.contexts
     .filter(
       (context) =>
-        context.kind === 'contract' && writableContext.has(context.id),
+        (context.kind === 'contract' ||
+          (context.kind === 'pre_contract' &&
+            context.parentContextRef === undefined)) &&
+        writableContext.has(context.id),
     )
     .map((context) => contextIds.get(context.id))
     .filter((ref): ref is string => ref !== undefined);
@@ -815,7 +838,7 @@ export const compileIngestionDraft = (
       ...(draft.sourceDocument === undefined
         ? {}
         : { sourceDocument: draft.sourceDocument }),
-      entryContextRefs: contractContextRefs,
+      entryContextRefs,
       ...(options.description === undefined && draft.description === undefined
         ? {}
         : { description: options.description ?? draft.description }),

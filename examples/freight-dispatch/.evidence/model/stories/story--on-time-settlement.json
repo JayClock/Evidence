@@ -7,10 +7,10 @@
     {
       "id": "post-load",
       "sequence": 1,
-      "actorRef": "role.shipper",
+      "actorRef": "role.freight-shipper",
       "activity": "发布货源询价",
       "workObjectRef": "rfp.load-offer",
-      "targetActorRef": "role.carrier",
+      "targetActorRef": "role.freight-bidder",
       "asOf": "2026-08-01T09:00:00Z",
       "basedOn": [],
       "values": {
@@ -24,10 +24,10 @@
     {
       "id": "quote",
       "sequence": 2,
-      "actorRef": "role.carrier",
+      "actorRef": "role.freight-bidder",
       "activity": "提交运价和送达承诺",
       "workObjectRef": "proposal.freight-quote",
-      "targetActorRef": "role.shipper",
+      "targetActorRef": "role.freight-shipper",
       "asOf": "2026-08-01T10:00:00Z",
       "basedOn": [
         "post-load"

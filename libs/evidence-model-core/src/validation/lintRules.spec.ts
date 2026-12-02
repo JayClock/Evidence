@@ -80,18 +80,18 @@ describe('auditDomainRoleNaming', () => {
     }
   });
 
-  it('leaves parties and plain things alone', () => {
+  it('leaves pre-contract Party Roles and plain things alone', () => {
     expect(
       auditDomainRoleNaming(
         modelWith([
           {
             type: 'entity',
-            id: 'role.buyer',
+            id: 'role.inquirer',
             category: 'role',
             kind: 'party',
-            name: 'Buyer',
-            label: '采购方',
-            contextRef: 'context.pricing',
+            name: 'Inquirer',
+            label: '询价方',
+            contextRef: 'context.sourcing',
           },
           {
             type: 'entity',

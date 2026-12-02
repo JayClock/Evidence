@@ -39,7 +39,7 @@ describe('buildDeliveryContract', () => {
           ...signed,
           id: 'offer',
           workObjectRef: 'proposal.quotation',
-          actorRef: 'role.seller',
+          actorRef: 'role.quoter',
         },
         {
           ...signed,

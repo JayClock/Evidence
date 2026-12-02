@@ -6,7 +6,7 @@
   "name": "Product Quotation",
   "label": "商品报价",
   "contextRef": "context.product-sourcing",
-  "responsibleRoleRef": "role.seller",
+  "responsibleRoleRef": "role.quoter",
   "attributes": [
     {
       "name": "started_at",

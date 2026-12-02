@@ -1,4 +1,5 @@
 import {
+  isContextEntity,
   isContractContext,
   isEvidenceEntity,
   isFulfillmentConfirmation,
@@ -19,13 +20,13 @@ export function responsibleRoleOptions(
   evidence: EvidenceEntityAST,
 ) {
   if (!evidence.contextRef || evidence.kind === 'contract') return [];
-  const contract = graph
-    .contextPath(evidence.contextRef)
-    .find(isContractContext);
-  if (!contract) return [];
-  const bound = graph.rootContractOf(contract.id)?.roleRefs;
+  const context = graph.getEntity(evidence.contextRef);
+  if (!isContextEntity(context) || context.kind === 'domain') return [];
+  const bound = isContractContext(context)
+    ? graph.rootContractOf(context.id)?.roleRefs
+    : undefined;
   return graph
-    .entitiesInContext(contract.id)
+    .entitiesInContext(context.id)
     .filter(isPartyRole)
     .filter((role) => bound?.length !== 2 || bound.includes(role.id));
 }

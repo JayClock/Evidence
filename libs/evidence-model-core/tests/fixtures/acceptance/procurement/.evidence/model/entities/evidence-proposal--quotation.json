@@ -6,7 +6,7 @@
   "contextRef": "context.sourcing",
   "name": "Quotation",
   "label": "报价单",
-  "responsibleRoleRef": "role.seller",
+  "responsibleRoleRef": "role.quoter",
   "attributes": [
     {
       "name": "id",

@@ -212,17 +212,73 @@ describe('buildDeliveryRoutes', () => {
     ).toEqual(['role.buyer', 'role.seller']);
   });
 
-  it('routes a pre-contract Context to a channel service', async () => {
+  it('uses only local played Party Roles for an open channel', async () => {
     const routes = buildDeliveryRoutes(await model());
-    const open = routes.find((route) => route.purpose === 'open');
-
-    expect(open?.path).toBe('/product-inquiries');
-    expect(open?.serviceId).toBe('service.product-sourcing');
+    const channel = routes.filter(
+      (route) => route.contextRef === 'context.product-sourcing',
+    );
+    expect(channel.find(({ purpose }) => purpose === 'open')).toMatchObject({
+      path: '/product-inquiries',
+      allowedPartyRoleRefs: ['role.inquirer'],
+    });
+    expect(channel.find(({ purpose }) => purpose === 'propose')).toMatchObject({
+      allowedPartyRoleRefs: ['role.quoter'],
+    });
     expect(
-      routes
-        .filter((route) => route.contextRef === 'context.product-sourcing')
-        .every((route) => route.serviceId === 'service.product-sourcing'),
+      channel.every(
+        ({ serviceId }) => serviceId === 'service.product-sourcing',
+      ),
     ).toBe(true);
+    for (const route of channel.filter(({ method }) => method === 'GET'))
+      expect(route.allowedPartyRoleRefs).toEqual([
+        'role.inquirer',
+        'role.quoter',
+      ]);
+  });
+
+  it('authorizes a standalone channel with no parent and excludes unplayed roles', async () => {
+    const document = await model();
+    const channel = document.entities.find(
+      ({ id }) => id === 'context.product-sourcing',
+    );
+    const rfp = document.entities.find(
+      ({ id }) => id === 'rfp.product-inquiry',
+    );
+    if (channel?.category !== 'context' || rfp?.category !== 'evidence')
+      throw new Error('Missing channel or RFP');
+    delete channel.parentContextRef;
+    delete rfp.responsibleRoleRef;
+    document.relationships = document.relationships.filter(
+      ({ id, targetRef }) =>
+        id !== 'relation.quotation-precedes-procurement' &&
+        targetRef !== 'role.quoter',
+    );
+    const routes = buildDeliveryRoutes(document);
+    const route = (purpose: string) => routes.find((r) => r.purpose === purpose);
+    expect(route('open')?.allowedPartyRoleRefs).toEqual(['role.inquirer']);
+    expect(route('propose')).toMatchObject({
+      allowedPartyRoleRefs: [],
+      exposure: 'internal',
+    });
+    expect(
+      routes.find(({ id }) => id === 'route.read.rfp.product-inquiry'),
+    ).toMatchObject({ allowedPartyRoleRefs: ['role.inquirer'] });
+  });
+
+  it('keeps a draft channel write internal if it still cites a parent role', async () => {
+    const document = await model();
+    const rfp = document.entities.find(
+      ({ id }) => id === 'rfp.product-inquiry',
+    );
+    if (rfp?.category !== 'evidence') throw new Error('Missing RFP');
+    rfp.responsibleRoleRef = 'role.buyer';
+
+    expect(
+      buildDeliveryRoutes(document).find(({ purpose }) => purpose === 'open'),
+    ).toMatchObject({
+      allowedPartyRoleRefs: [],
+      exposure: 'internal',
+    });
   });
 
   it('reads a domain Context instead of writing it', async () => {
@@ -330,6 +386,7 @@ describe('buildDeliveryRoutes', () => {
       path: '/product-inquiries/{inquiryId}/product-quotation/product-procurements',
       itemPath: '/product-procurements/{contractId}',
       serviceId: 'service.product-procurement',
+      allowedPartyRoleRefs: ['role.buyer', 'role.seller'],
     });
   });
 

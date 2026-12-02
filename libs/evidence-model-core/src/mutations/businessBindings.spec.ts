@@ -17,6 +17,7 @@ const fixture = (): EntityAST[] => [
     id: 'context.channel',
     name: 'Sales Channel',
     label: '渠道',
+    parentContextRef: 'context.sale',
   },
   {
     type: 'entity',
@@ -357,5 +358,66 @@ describe('business bindings', () => {
     expect(session.getDocument()).toEqual(buyer);
     session.undo();
     expect(session.getDocument()).toEqual(before);
+  });
+
+  it('binds and reassigns a channel role without changing the parent contract', () => {
+    const session = setup();
+    const contextRef = 'context.channel';
+    const evidenceRef = 'rfp.sale';
+    const contract = createDomainGraph(session.getDocument()).rootContractOf(
+      'context.sale',
+    );
+    const input = {
+      contextRef,
+      partyRole: {
+        mode: 'create' as const,
+        id: 'role.inquirer',
+        name: 'Inquirer',
+        label: '询价方',
+      },
+      participantRef: 'party.buyer',
+      responsibleEvidenceRefs: [evidenceRef],
+    };
+    session.dispatch({ operator: 'bind_party_role', input });
+    const bound = session.getDocument();
+    const graph = createDomainGraph(bound);
+    expect(graph.getEntity(evidenceRef)).toMatchObject({
+      responsibleRoleRef: input.partyRole.id,
+    });
+    expect(graph.incoming(input.partyRole.id)).toMatchObject([
+      { kind: 'plays_role', sourceRef: 'party.buyer' },
+    ]);
+    expect(graph.rootContractOf('context.sale')).toEqual(contract);
+    expect(strictValidateDomainModel(bound).issues).toEqual([]);
+
+    expect(() =>
+      session.dispatch({
+        operator: 'bind_party_role',
+        input: {
+          contextRef: 'context.sale',
+          partyRole: { mode: 'reuse', ref: input.partyRole.id },
+        },
+      }),
+    ).toThrow('不属于上下文');
+    expect(() =>
+      session.dispatch({
+        operator: 'rebind_responsible_role',
+        input: {
+          evidenceRef: 'request.delivery',
+          responsibleRoleRef: input.partyRole.id,
+        },
+      }),
+    ).toThrow('请选择凭证所属上下文');
+    expect(session.getDocument()).toBe(bound);
+
+    session.dispatch({
+      operator: 'rebind_responsible_role',
+      input: { evidenceRef },
+    });
+    session.dispatch({
+      operator: 'rebind_responsible_role',
+      input: { evidenceRef, responsibleRoleRef: input.partyRole.id },
+    });
+    expect(session.getDocument()).toEqual(bound);
   });
 });

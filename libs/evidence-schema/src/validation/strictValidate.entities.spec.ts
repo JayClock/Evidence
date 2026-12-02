@@ -139,6 +139,31 @@ describe('entity fields and ownership', () => {
   });
 
   it.each([
+    ['rfp.product-inquiry', 'role.buyer', 'role.inquirer'],
+    ['proposal.product-quotation', 'role.seller', 'role.quoter'],
+  ])('requires a local Party Role for %s', (id, parentRoleRef, localRoleRef) => {
+    const document = baseDocument();
+    const evidence = requireEvidence(document, id);
+    expect(evidence.responsibleRoleRef).toBe(localRoleRef);
+    expect(validate(document).issues).toEqual([]);
+
+    evidence.responsibleRoleRef = parentRoleRef;
+    expect(
+      expectIssue(document, 'entity.responsibleRole.foreign').issues,
+    ).toEqual([
+      expect.objectContaining({
+        code: 'entity.responsibleRole.foreign',
+        objectId: id,
+        path: expect.stringMatching(/^entities\[\d+\]\.responsibleRoleRef$/u),
+      }),
+    ]);
+
+    evidence.responsibleRoleRef = localRoleRef;
+    Object.assign(requireEntity(document, localRoleRef), { kind: 'domain' });
+    expectIssue(document, 'entity.responsibleRole.notPartyRole');
+  });
+
+  it.each([
     'contract.product-procurement',
     'request.payment',
     'evidence.delivery-note',
@@ -351,7 +376,8 @@ describe('context kinds', () => {
       });
       const allowed =
         contextRef === 'context.product-procurement' ||
-        (kind === 'domain' && contextRef === 'context.product-sourcing');
+        (contextRef === 'context.product-sourcing' &&
+          (kind === 'party' || kind === 'domain'));
       const issues = validate(document).issues;
       if (allowed) expect(issues).toEqual([]);
       else

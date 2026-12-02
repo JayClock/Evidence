@@ -201,7 +201,7 @@ describe('built evidence story binary', () => {
     const happyPath = await invoke([...args, '--flow', 'happy-path']);
     expect(happyPath.code, happyPath.stderr).toBe(0);
     expect(happyPath.stdout).toContain(
-      '### 1. 买方向卖方发出《智能装备全球采购招标建议书》',
+      '### 1. 询价方向报价方发出《智能装备全球采购招标建议书》',
     );
 
     expect(happyPath.stdout).toContain(

@@ -7,10 +7,10 @@
     {
       "id": "step-1",
       "sequence": 1,
-      "actorRef": "role-buyer",
+      "actorRef": "role-inquirer",
       "activity": "发出",
       "workObjectRef": "doc-sourcing-rfp",
-      "targetActorRef": "role-seller",
+      "targetActorRef": "role-quoter",
       "asOf": "2026-01-01T09:00:00Z",
       "basedOn": [],
       "values": {
@@ -25,10 +25,10 @@
     {
       "id": "step-2",
       "sequence": 2,
-      "actorRef": "role-seller",
+      "actorRef": "role-quoter",
       "activity": "提交",
       "workObjectRef": "doc-supplier-proposal",
-      "targetActorRef": "role-buyer",
+      "targetActorRef": "role-inquirer",
       "asOf": "2026-01-02T09:00:00Z",
       "basedOn": [
         "step-1"

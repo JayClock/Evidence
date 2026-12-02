@@ -1,0 +1,8 @@
+{
+  "type": "relationship",
+  "id": "relation.party.driver-role.freight-bidder",
+  "kind": "plays_role",
+  "sourceRef": "party.driver",
+  "targetRef": "role.freight-bidder",
+  "label": "承运司机扮演承运报价方"
+}

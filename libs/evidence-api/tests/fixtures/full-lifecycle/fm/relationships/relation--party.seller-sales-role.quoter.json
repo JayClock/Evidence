@@ -1,0 +1,8 @@
+{
+  "type": "relationship",
+  "id": "relation.party.seller-sales-role.quoter",
+  "kind": "plays_role",
+  "sourceRef": "party.seller-sales",
+  "targetRef": "role.quoter",
+  "label": "乙方销售扮演报价方"
+}

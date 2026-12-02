@@ -5,7 +5,7 @@
         "id": "late-settlement",
         "steps": [
           {
-            "actingRoleRef": "role.shipper",
+            "actingRoleRef": "role.freight-shipper",
             "asOf": "2026-08-01T09:00:00Z",
             "assertions": {
               "$[\"destination\"]": "杭州",
@@ -222,7 +222,7 @@
             "status": 201
           },
           {
-            "actingRoleRef": "role.carrier",
+            "actingRoleRef": "role.freight-bidder",
             "asOf": "2026-08-01T10:00:00Z",
             "assertions": {
               "$[\"base_minor\"]": 80000,
@@ -3656,7 +3656,7 @@
         "id": "on-time-settlement",
         "steps": [
           {
-            "actingRoleRef": "role.shipper",
+            "actingRoleRef": "role.freight-shipper",
             "asOf": "2026-08-01T09:00:00Z",
             "assertions": {
               "$[\"destination\"]": "杭州",
@@ -3873,7 +3873,7 @@
             "status": 201
           },
           {
-            "actingRoleRef": "role.carrier",
+            "actingRoleRef": "role.freight-bidder",
             "asOf": "2026-08-01T10:00:00Z",
             "assertions": {
               "$[\"base_minor\"]": 80000,

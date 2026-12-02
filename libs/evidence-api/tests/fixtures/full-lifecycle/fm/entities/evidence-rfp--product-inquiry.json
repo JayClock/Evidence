@@ -6,7 +6,7 @@
   "name": "Product Inquiry",
   "label": "商品询价",
   "contextRef": "context.product-sourcing",
-  "responsibleRoleRef": "role.buyer",
+  "responsibleRoleRef": "role.inquirer",
   "attributes": [
     {
       "name": "started_at",

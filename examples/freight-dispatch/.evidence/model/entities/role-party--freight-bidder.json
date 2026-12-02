@@ -1,0 +1,9 @@
+{
+  "type": "entity",
+  "id": "role.freight-bidder",
+  "category": "role",
+  "kind": "party",
+  "name": "Freight Bidder",
+  "label": "承运报价方",
+  "contextRef": "context.freight-matching"
+}

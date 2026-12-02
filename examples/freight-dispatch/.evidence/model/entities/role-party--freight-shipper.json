@@ -1,0 +1,9 @@
+{
+  "type": "entity",
+  "id": "role.freight-shipper",
+  "category": "role",
+  "kind": "party",
+  "name": "Freight Shipper",
+  "label": "托运需求方",
+  "contextRef": "context.freight-matching"
+}

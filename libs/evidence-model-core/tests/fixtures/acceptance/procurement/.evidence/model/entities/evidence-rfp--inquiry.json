@@ -6,7 +6,7 @@
   "contextRef": "context.sourcing",
   "name": "Inquiry",
   "label": "询价单",
-  "responsibleRoleRef": "role.buyer",
+  "responsibleRoleRef": "role.inquirer",
   "attributes": [
     {
       "name": "id",

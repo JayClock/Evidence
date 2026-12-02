@@ -1,4 +1,9 @@
 import type { DomainGraph } from '@evidence-poc/evidence-model-core';
+import {
+  isContextEntity,
+  isEvidenceEntity,
+  isPartyRole,
+} from '@evidence-poc/evidence-schema';
 import type { DeliveryRoute } from './routes.js';
 
 export type UnaddressedRoute = Omit<
@@ -49,13 +54,17 @@ const isPlayedByParty = (graph: DomainGraph, roleRef: string): boolean =>
     );
   });
 
-const partyRoles = (graph: DomainGraph, refs: Iterable<string>): string[] =>
+const partyRoles = (
+  graph: DomainGraph,
+  refs: Iterable<string>,
+  contextRef?: string,
+): string[] =>
   [...new Set(refs)]
     .filter((ref) => {
       const role = graph.getEntity(ref);
       return (
-        role?.category === 'role' &&
-        role.kind === 'party' &&
+        isPartyRole(role) &&
+        (contextRef === undefined || role.contextRef === contextRef) &&
         isPlayedByParty(graph, ref)
       );
     })
@@ -67,7 +76,8 @@ export const callerRoles = (
 ): string[] => {
   const entity = graph.getEntity(route.entityRef);
   const context = graph.getEntity(route.contextRef);
-  if (context?.category === 'context' && context.kind === 'domain') {
+  if (!isContextEntity(context)) return [];
+  if (context.kind === 'domain') {
     const actors = graph.document.stories.flatMap(({ steps }) =>
       steps
         .filter(({ workObjectRef }) => workObjectRef === route.entityRef)
@@ -75,23 +85,26 @@ export const callerRoles = (
     );
     return partyRoles(graph, actors);
   }
-  const contract =
-    graph.rootContractOf(route.contextRef) ??
-    (context?.category === 'context' && context.parentContextRef !== undefined
-      ? graph.rootContractOf(context.parentContextRef)
-      : undefined);
-  const bound = contract?.roleRefs ?? [];
-  if (route.method === 'GET') return partyRoles(graph, bound);
+  const refs =
+    context.kind === 'pre_contract'
+      ? graph
+          .entitiesInContext(context.id)
+          .filter(isPartyRole)
+          .map(({ id }) => id)
+      : (graph.rootContractOf(context.id)?.roleRefs ?? []);
+  if (route.method === 'GET') return partyRoles(graph, refs, context.id);
 
-  const responsible =
-    entity?.category === 'evidence' ? entity.responsibleRoleRef : undefined;
+  const responsible = isEvidenceEntity(entity)
+    ? entity.responsibleRoleRef
+    : undefined;
   if (responsible !== undefined)
     return partyRoles(
       graph,
-      bound.filter((ref) => ref === responsible),
+      refs.filter((ref) => ref === responsible),
+      context.id,
     );
   return ['sign', 'open', 'propose'].includes(route.purpose)
-    ? partyRoles(graph, bound)
+    ? partyRoles(graph, refs, context.id)
     : [];
 };
 

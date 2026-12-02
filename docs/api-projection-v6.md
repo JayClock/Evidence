@@ -145,10 +145,19 @@ Only caller-owned attributes appear in POST input, with
 `readOnly`; derivations retain their `RuleAST` references in `x-evidence-derived`.
 All five Role kinds have zero resource operations. Contract resource GETs admit
 both bound Party Roles played by participants. Fulfillment and breach POSTs
-require the bound `responsibleRoleRef`. A missing responsibility grants no party
-write access. Signing, opening and proposing may fall back to the bound parties
-when no responsible role is declared. Domain-context authorization follows the
-actors in domain stories.
+require the bound `responsibleRoleRef`. Signing admits the bound parties when
+no responsible role is declared, including when the URI is nested under a
+proposal.
+
+Pre-contract resource GETs admit the Party Roles in that Pre-contract Context
+that are played by participants. Opening an RFP or submitting a proposal admits
+its local `responsibleRoleRef` when declared and played, or the context's played
+Party Roles when omitted. The same rules apply to entrances under domain
+resources. Domain-context authorization follows the actors in domain stories.
+
+When migrating a channel that used contract roles, define channel roles and link
+their players with `plays_role`. Update its evidence `responsibleRoleRef` and
+the channel steps' `actorRef` in each story.
 
 A fulfillment confirmation can delegate its POST to a local `role.third_party`
 through `callbackRoleRefs`. OpenAPI lists the allowed parties and delegates in

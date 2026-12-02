@@ -113,14 +113,14 @@ function promotion(document: DomainModelDocument, anchorRef: string) {
       kind: 'rfp',
       contextRef: 'a-channel',
       anchorRef,
-      responsibleRoleRef: 'role.advertiser',
+      responsibleRoleRef: 'role.promoter',
     },
     {
       ...named('proposal.proposal'),
       category: 'evidence',
       kind: 'proposal',
       contextRef: 'a-channel',
-      responsibleRoleRef: 'role.agent',
+      responsibleRoleRef: 'role.campaign-bidder',
     },
     {
       ...named('contract.order'),
@@ -156,6 +156,18 @@ function promotion(document: DomainModelDocument, anchorRef: string) {
       contextRef: 'contract-context',
     },
     {
+      ...named('role.promoter'),
+      category: 'role',
+      kind: 'party',
+      contextRef: 'a-channel',
+    },
+    {
+      ...named('role.campaign-bidder'),
+      category: 'role',
+      kind: 'party',
+      contextRef: 'a-channel',
+    },
+    {
       ...named('role.pricing'),
       category: 'role',
       kind: 'domain',
@@ -182,6 +194,8 @@ function promotion(document: DomainModelDocument, anchorRef: string) {
   );
   link(document, 'party.author', 'role.advertiser', 1, 'plays_role');
   link(document, 'party.anonymous', 'role.agent', 1, 'plays_role');
+  link(document, 'party.author', 'role.promoter', 1, 'plays_role');
+  link(document, 'party.anonymous', 'role.campaign-bidder', 1, 'plays_role');
   link(document, 'rfp.promotion', anchorRef, 1);
   link(document, 'proposal.proposal', 'rfp.promotion', 1);
   link(document, 'contract.order', 'proposal.proposal', 1);
@@ -214,6 +228,18 @@ function adaptation(anchorRef: string, max?: 1 | 'many') {
       kind: 'proposal',
       contextRef: 'context.offers',
       anchorRef,
+      responsibleRoleRef: 'role.adaptation-offerer',
+    },
+    {
+      ...named('role.adaptation-offerer'),
+      category: 'role',
+      kind: 'party',
+      contextRef: 'context.offers',
+    },
+    {
+      ...named('party.producer'),
+      category: 'participant',
+      kind: 'party',
     },
     {
       ...named('context.adaptation'),
@@ -240,6 +266,7 @@ function adaptation(anchorRef: string, max?: 1 | 'many') {
       contextRef: 'context.adaptation',
     },
   );
+  link(document, 'party.producer', 'role.adaptation-offerer', 1, 'plays_role');
   if (max !== undefined) link(document, proposalRef, anchorRef, max);
   link(document, 'contract.contract', proposalRef, max);
   link(document, 'request.payment', 'contract.contract', 1);
@@ -441,18 +468,19 @@ it('anchors promotion but switches signing and all fulfillment operations to the
       expect.objectContaining({
         purpose: 'open',
         path: '/ads/{adId}/promotion',
-        allowedPartyRoleRefs: ['role.advertiser'],
+        allowedPartyRoleRefs: ['role.promoter'],
       }),
       expect.objectContaining({
         purpose: 'propose',
         path: '/ads/{adId}/promotion/proposal',
-        allowedPartyRoleRefs: ['role.agent'],
+        allowedPartyRoleRefs: ['role.campaign-bidder'],
       }),
       expect.objectContaining({
         purpose: 'sign',
         path: '/ads/{adId}/promotion/proposal/order',
         itemPath: '/orders/{orderId}',
         contextRef: 'contract-context',
+        allowedPartyRoleRefs: ['role.advertiser', 'role.agent'],
       }),
     ]),
   );
@@ -463,6 +491,16 @@ it('anchors promotion but switches signing and all fulfillment operations to the
   for (const route of fulfillment)
     expect(route.path).toMatch(/^\/orders\/\{orderId\}\//);
   const snapshot = buildDelivery(document);
+  const promotionPath = '/ads/{adId}/promotion';
+  expect(snapshot.openapi.paths[promotionPath]).toMatchObject({
+    get: {
+      'x-evidence-allowed-party-roles': [
+        'role.campaign-bidder',
+        'role.promoter',
+      ],
+    },
+    post: { 'x-evidence-allowed-party-roles': ['role.promoter'] },
+  });
   expect(
     snapshot.openapi.paths['/ads/{adId}/promotion/proposal/order']?.post
       ?.responses?.['201'],
@@ -536,8 +574,11 @@ it.each([
   expect(post).toMatchObject({
     'x-evidence-purpose': 'propose',
     'x-evidence-service': 'service.offers',
+    'x-evidence-allowed-party-roles': ['role.adaptation-offerer'],
   });
-  expect(snapshot.openapi.paths[itemPath]?.get).toBeDefined();
+  expect(snapshot.openapi.paths[itemPath]?.get).toMatchObject({
+    'x-evidence-allowed-party-roles': ['role.adaptation-offerer'],
+  });
   expect(
     snapshot.routes.find(({ id }) => id === `route.list.${proposalRef}`)?.path,
   ).toBe(shape === 'collection' ? path : undefined);

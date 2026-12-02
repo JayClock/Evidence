@@ -230,7 +230,12 @@ describe('partyRolesPlayedByParticipants', () => {
       index as NonNullable<typeof index>,
     );
 
-    expect([...played].sort()).toEqual(['role.buyer', 'role.seller']);
+    expect([...played].sort()).toEqual([
+      'role.buyer',
+      'role.inquirer',
+      'role.quoter',
+      'role.seller',
+    ]);
   });
 });
 
@@ -249,9 +254,14 @@ describe('inspectSummary', () => {
       'context.product-sourcing',
       'context.wechat-payment',
     ]);
-    expect(summary.roles).toHaveLength(5);
+    expect(summary.roles).toHaveLength(7);
     expect(summary.resourceClues).toHaveLength(19);
-    expect(summary.playedPartyRoles).toEqual(['role.buyer', 'role.seller']);
+    expect(summary.playedPartyRoles).toEqual([
+      'role.buyer',
+      'role.inquirer',
+      'role.quoter',
+      'role.seller',
+    ]);
     expect(summary.unplayedPartyRoles).toEqual([
       'role.wechat-provider',
       'role.wechat-user',
