@@ -5,6 +5,7 @@ import {
   isContractContext,
   isFulfillmentConfirmation,
   isFulfillmentRequest,
+  isParticipantEntity,
   type ContextEntityAST,
 } from '@evidence-poc/evidence-schema';
 import type { DomainGraph } from './graph.js';
@@ -101,6 +102,10 @@ export function deriveContextMapGraph(graph: DomainGraph) {
     }
   }
   for (const entity of graph.entities()) {
+    if (entity.category === 'evidence' && entity.anchorRef !== undefined) {
+      const target = contextOf(entity.anchorRef);
+      add(classify(target), contextOf(entity.id)?.id, target?.id, [entity.id]);
+    }
     for (const field of entity.attributes ?? []) {
       if (!isAttributeSourceReference(field.source)) continue;
       const target = contextOf(field.source.entityRef);
@@ -204,10 +209,7 @@ export function deriveContextMapGraph(graph: DomainGraph) {
               .filter((branch) => branch.kind === 'terminal_escalation').length,
           0,
         ),
-        subjects: members.filter(
-          (entity) =>
-            entity.category === 'participant' && entity.kind === 'thing',
-        ).length,
+        subjects: members.filter(isParticipantEntity).length,
         rules: graph.rulesInContext(context.id).length,
       },
       sockets,

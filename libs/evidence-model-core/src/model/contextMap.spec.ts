@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { createEmptyDomainModel } from '@evidence-poc/evidence-schema';
 import { contractModel, link } from '../../tests/support/contractContexts.js';
 import { deriveContextMapGraph, orderContractContexts } from './contextMap.js';
 import { createDomainGraph } from './graph.js';
@@ -117,6 +118,83 @@ it('attributes a domain dependency to the referenced persistent resource', () =>
     },
   ]);
 });
+
+it.each([
+  ['rfp', 'thing.column'],
+  ['proposal', 'party.publisher'],
+] as const)(
+  'derives the domain dependency of a standalone %s anchor',
+  (kind, anchorRef) => {
+    const model = createEmptyDomainModel();
+    const evidenceRef = `${kind}.subscription`;
+    model.entities.push(
+      {
+        type: 'entity',
+        category: 'context',
+        kind: 'pre_contract',
+        id: 'context.sales',
+        name: 'Sales',
+        label: '订阅洽谈',
+      },
+      {
+        type: 'entity',
+        category: 'context',
+        kind: 'domain',
+        id: 'context.publishing',
+        name: 'Publishing',
+        label: '出版领域',
+      },
+      {
+        type: 'entity',
+        category: 'participant',
+        kind: 'party',
+        id: 'party.publisher',
+        name: 'Publisher',
+        label: '出版方',
+        contextRef: 'context.publishing',
+      },
+      {
+        type: 'entity',
+        category: 'participant',
+        kind: 'thing',
+        id: 'thing.column',
+        name: 'Column',
+        label: '专栏',
+        contextRef: 'context.publishing',
+      },
+      {
+        type: 'entity',
+        category: 'participant',
+        kind: 'party',
+        id: 'party.reader',
+        name: 'Reader',
+        label: '读者',
+      },
+      {
+        type: 'entity',
+        category: 'evidence',
+        kind,
+        id: evidenceRef,
+        name: 'Subscription',
+        label: '专栏订阅',
+        contextRef: 'context.sales',
+        anchorRef,
+      },
+    );
+    const { clusters, edges } = deriveContextMapGraph(createDomainGraph(model));
+    expect(edges).toMatchObject([
+      {
+        kind: 'domain',
+        sourceRef: 'context.sales',
+        targetRef: 'context.publishing',
+        originRefs: [evidenceRef],
+      },
+    ]);
+    expect(
+      clusters.find(({ id }) => id === 'context.publishing')?.counts.subjects,
+    ).toBe(2);
+  },
+);
 
 describe('orderContractContexts', () => {
   it('prioritizes entry contracts among independent contexts and keeps drafts without roots', () => {
