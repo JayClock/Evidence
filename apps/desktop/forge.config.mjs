@@ -11,6 +11,8 @@ import { MakerSquirrel } from '@electron-forge/maker-squirrel';
 import { MakerZIP } from '@electron-forge/maker-zip';
 import { VitePlugin } from '@electron-forge/plugin-vite';
 
+import { stageMakeResults } from './scripts/release-assets.mjs';
+
 const productName = 'Evidence Modeling';
 
 const asset = (name) => path.join(import.meta.dirname, 'build-assets', name);
@@ -70,6 +72,7 @@ const config = {
       }),
   },
   hooks: {
+    postMake: stageMakeResults,
     async postPackage(_config, { platform, outputPaths }) {
       const assets = path.join(import.meta.dirname, 'starter-models');
       const templates = await readdir(assets);
