@@ -205,7 +205,10 @@ export const createAgentRuntime = ({
           ...request,
           command: {
             ...command,
-            input: { ...command.input, forkSource: whatIf.forkSource },
+            input: {
+              ...command.input,
+              forkSource: { ...forkSource, ...whatIf.forkSource },
+            },
           },
         };
       }

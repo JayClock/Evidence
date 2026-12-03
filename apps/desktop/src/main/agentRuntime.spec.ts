@@ -314,8 +314,8 @@ describe('ACP editor runtime', () => {
     runtime.dispose();
   });
 
-  it('provides What-If context and a pinned fork source to MCP', async () => {
-    const { runtime, fake, token } = setup();
+  it('pins the What-If branch source and preserves its narration in the committed patch', async () => {
+    const { runtime, fake, token, patches } = setup();
     const document = createDesktopStoryFixture();
     const [sign, request, confirmation] = document.stories[0].steps;
     sign.values = { signed_at: sign.asOf };
@@ -338,6 +338,7 @@ describe('ACP editor runtime', () => {
       entityId: request.workObjectRef,
       triggerKind: 'missing_confirmation' as const,
     };
+    const narration = '未按期收到交付确认，经办方提交仲裁移交单。';
     fake.prompt.mockImplementation(async (text) => {
       expect(text).toContain('异常探问');
       expect(
@@ -353,8 +354,53 @@ describe('ACP editor runtime', () => {
           verdict: { breached: true },
         },
       });
+      await expect(
+        runtime.requestSessionPatch(
+          {
+            operator: 'record_breach_outcome',
+            rationale: '按约定记录交付逾期的仲裁移交',
+            command: {
+              operator: 'record_breach_outcome',
+              input: {
+                requestRef: focus.entityId,
+                condition: '未按期收到交付确认',
+                forkSource: {
+                  storyId: focus.storyId,
+                  stepId: focus.stepId,
+                  narration,
+                },
+                outcome: {
+                  kind: 'terminal_escalation',
+                  remedyKind: 'arbitration',
+                  handoff: {
+                    key: 'evidence.handoff',
+                    name: 'Arbitration Referral',
+                    label: '仲裁移交',
+                  },
+                },
+              },
+            },
+            patches: [{ op: 'test', path: '', value: document }],
+          },
+          token(),
+        ),
+      ).resolves.toMatchObject({ success: true });
     });
     await runtime.prompt('核对违约结果', focus, 2);
+    const [transaction] = patches;
+    const edited = applyModelPatches(document, transaction.patches);
+    expect(edited.stories).toContainEqual(
+      expect.objectContaining({
+        forkedFrom: expect.objectContaining({
+          storyId: focus.storyId,
+          stepId: focus.stepId,
+        }),
+        steps: [expect.objectContaining({ narration })],
+      }),
+    );
+    expect(applyModelPatches(edited, transaction.inversePatches)).toEqual(
+      document,
+    );
     runtime.dispose();
   });
 });
