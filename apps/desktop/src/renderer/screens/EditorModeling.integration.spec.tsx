@@ -977,6 +977,8 @@ describe('Editor modeling and patch review', () => {
     const flowId = 'sale-payment';
     const asOf = '2026-04-01T10:00:00Z';
     const deadline = '2026-04-01T12:00:00Z';
+    const breachAsOf = '2026-04-02T12:00:00.000Z';
+    const refundDeadline = '2026-04-04T12:00:00Z';
     api.story.load = vi.fn(async ({ document: model, preferredFlowId }) => {
       const flows = resolveStoryTraces(model!);
       const flow =
@@ -1011,6 +1013,8 @@ describe('Editor modeling and patch review', () => {
               forkSource: {
                 storyId: input.focus.storyId,
                 stepId: input.focus.stepId,
+                asOf: breachAsOf,
+                values: { expired_at: refundDeadline },
               },
               condition: '逾期未到账',
               outcome: {
@@ -1415,7 +1419,14 @@ describe('Editor modeling and patch review', () => {
         forkedFrom: expect.objectContaining({
           storyId: flowId,
           stepId: 'request',
+          asOf: breachAsOf,
         }),
+        steps: [
+          expect.objectContaining({
+            asOf: breachAsOf,
+            values: { started_at: breachAsOf, expired_at: refundDeadline },
+          }),
+        ],
       }),
     ]);
     expect(await screen.findByText('第 2 / 2 步')).toBeVisible();

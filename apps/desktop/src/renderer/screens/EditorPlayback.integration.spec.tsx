@@ -270,7 +270,11 @@ describe('Editor playback', () => {
         operator: 'record_breach_outcome',
         input: {
           requestRef: '9f790b4d-f91f-59f1-afa0-5408679f49dd',
-          forkSource: { storyId: 'procurement', stepId: requestStep.id },
+          forkSource: {
+            storyId: 'procurement',
+            stepId: requestStep.id,
+            asOf: '2026-11-12T09:00:00.000Z',
+          },
           condition: '请求过期且未交付',
           breachRule: {
             id: 'rule.delivery-timeout',
@@ -389,6 +393,7 @@ describe('Editor playback', () => {
     document.rules = [];
     const [, request, receipt] = document.stories[0]!.steps;
     const deadline = '2026-11-11T09:00:00Z';
+    const breachAsOf = '2026-11-12T09:00:00.000Z';
     request.values = { started_at: request.asOf, expired_at: deadline };
     receipt.asOf = '2026-11-11T08:30:00Z';
     receipt.values = { confirmed_at: receipt.asOf };
@@ -434,7 +439,11 @@ describe('Editor playback', () => {
           input: {
             requestRef: request.workObjectRef,
             condition,
-            forkSource: { storyId: 'procurement', stepId: request.id },
+            forkSource: {
+              storyId: 'procurement',
+              stepId: request.id,
+              asOf: breachAsOf,
+            },
             outcome: {
               kind: 'compensation_pair',
               request: {
@@ -537,7 +546,9 @@ describe('Editor playback', () => {
         storyId: 'procurement',
         stepId: request.id,
         reason: condition,
+        asOf: breachAsOf,
       },
+      steps: [{ asOf: breachAsOf, values: { started_at: breachAsOf } }],
     });
     expect(
       createDomainGraph(saved).breachOutcomesOf(request.workObjectRef),

@@ -202,13 +202,21 @@ export const createAgentRuntime = ({
             forkSource.stepId !== whatIf.forkSource.stepId)
         )
           throw new Error('违约分支的起点与当前推演步骤不一致。');
+        const triggerAsOf = whatIf.forkSource.asOf;
+        const asOf = forkSource?.asOf ?? triggerAsOf;
+        if (asOf && triggerAsOf && Date.parse(asOf) < Date.parse(triggerAsOf))
+          throw new Error('违约分支首步的业务时点不能早于当前推演的触发时点。');
         request = {
           ...request,
           command: {
             ...command,
             input: {
               ...command.input,
-              forkSource: { ...forkSource, ...whatIf.forkSource },
+              forkSource: {
+                ...forkSource,
+                ...whatIf.forkSource,
+                ...(asOf !== undefined && { asOf }),
+              },
             },
           },
         };
@@ -598,7 +606,7 @@ export const createAgentRuntime = ({
               ? `【关系焦点：${selection.edgeId}】\n`
               : `【对象焦点：${selection.nodeIds.join('、')}】\n`;
         const inquiry = whatIf
-          ? `本轮任务：异常探问。以下上下文是当前画布的业务材料与本地假设判定。遵循异常探问流程，信息不足时继续追问；质疑原规则时先核对业务依据，依据明确且本轮要求修改时修订规则。确认触发条件及处置方式且本轮要求记录时，调用 record_breach_outcome，传入 requestRef 与 forkSource，并为分支首步填写 forkSource.narration。\n${compactCanonicalJson(whatIf)}`
+          ? `本轮任务：异常探问。以下上下文是当前画布的业务材料与本地假设判定。遵循异常探问流程，信息不足时继续追问；质疑原规则时先核对业务依据，依据明确且本轮要求修改时修订规则。确认触发条件及处置方式且本轮要求记录时，调用 record_breach_outcome，传入 requestRef 与 forkSource，沿用上下文给出的 forkSource.asOf，并填写首步旁白 forkSource.narration。补偿请求声明 deadlineMeaning 时，须在 forkSource.values.expired_at 填入经业务确认的截止时刻，未知时先追问。\n${compactCanonicalJson(whatIf)}`
           : turn.readOnly
             ? '本轮任务：只读体检探问，不提交模型变更。'
             : inquiryFocus?.inquiry === 'trace'

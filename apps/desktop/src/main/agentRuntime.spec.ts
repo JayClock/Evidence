@@ -314,93 +314,125 @@ describe('ACP editor runtime', () => {
     runtime.dispose();
   });
 
-  it('pins the What-If branch source and preserves its narration in the committed patch', async () => {
-    const { runtime, fake, token, patches } = setup();
-    const document = createDesktopStoryFixture();
-    const [sign, request, confirmation] = document.stories[0].steps;
-    sign.values = { signed_at: sign.asOf };
-    request.values = {
-      started_at: request.asOf,
-      expired_at: '2026-11-11T09:00:00Z',
-    };
-    confirmation.values = { confirmed_at: confirmation.asOf };
-    runtime.notifyModelChanged({
-      rootPath,
-      revision: 2,
-      document,
-      baseDocument: document,
-    });
-    const focus = {
-      kind: 'what_if' as const,
-      flowId: 'procurement',
-      storyId: 'procurement',
-      stepId: request.id,
-      entityId: request.workObjectRef,
-      triggerKind: 'missing_confirmation' as const,
-    };
-    const narration = '未按期收到交付确认，经办方提交仲裁移交单。';
-    fake.prompt.mockImplementation(async (text) => {
-      expect(text).toContain('异常探问');
-      expect(
-        await runtime.handleMcpRead(
-          { method: 'get_app_state' },
-          { sessionToken: token() },
-        ),
-      ).toMatchObject({
-        selection: { nodeIds: [focus.entityId] },
-        whatIf: {
-          request: { id: focus.entityId },
-          forkSource: { storyId: focus.storyId, stepId: focus.stepId },
-          verdict: { breached: true },
-        },
+  it.each([undefined, '2026-11-12T18:00:00+08:00'])(
+    'pins the What-If branch source and preserves confirmed first-step values with asOf %s',
+    async (explicitAsOf) => {
+      const { runtime, fake, token, patches } = setup();
+      const document = createDesktopStoryFixture();
+      const [sign, request, confirmation] = document.stories[0].steps;
+      sign.values = { signed_at: sign.asOf };
+      request.values = {
+        started_at: request.asOf,
+        expired_at: '2026-11-11T09:00:00Z',
+      };
+      confirmation.values = { confirmed_at: confirmation.asOf };
+      runtime.notifyModelChanged({
+        rootPath,
+        revision: 2,
+        document,
+        baseDocument: document,
       });
-      await expect(
-        runtime.requestSessionPatch(
-          {
-            operator: 'record_breach_outcome',
-            rationale: '按约定记录交付逾期的仲裁移交',
-            command: {
+      const focus = {
+        kind: 'what_if' as const,
+        flowId: 'procurement',
+        storyId: 'procurement',
+        stepId: request.id,
+        entityId: request.workObjectRef,
+        triggerKind: 'missing_confirmation' as const,
+      };
+      const narration = '未按期收到交付确认，经办方提交仲裁移交单。';
+      const triggerAsOf = '2026-11-12T09:00:00.000Z';
+      const asOf = explicitAsOf ?? triggerAsOf;
+      const values = { case_number: 'A-17' };
+      fake.prompt.mockImplementation(async (text) => {
+        expect(text).toContain('异常探问');
+        expect(
+          await runtime.handleMcpRead(
+            { method: 'get_app_state' },
+            { sessionToken: token() },
+          ),
+        ).toMatchObject({
+          selection: { nodeIds: [focus.entityId] },
+          whatIf: {
+            request: { id: focus.entityId },
+            forkSource: {
+              storyId: focus.storyId,
+              stepId: focus.stepId,
+              asOf: triggerAsOf,
+            },
+            verdict: { breached: true },
+          },
+        });
+        const record = (clock?: string) =>
+          runtime.requestSessionPatch(
+            {
               operator: 'record_breach_outcome',
-              input: {
-                requestRef: focus.entityId,
-                condition: '未按期收到交付确认',
-                forkSource: {
-                  storyId: focus.storyId,
-                  stepId: focus.stepId,
-                  narration,
-                },
-                outcome: {
-                  kind: 'terminal_escalation',
-                  remedyKind: 'arbitration',
-                  handoff: {
-                    key: 'evidence.handoff',
-                    name: 'Arbitration Referral',
-                    label: '仲裁移交',
+              rationale: '按约定记录交付逾期的仲裁移交',
+              command: {
+                operator: 'record_breach_outcome',
+                input: {
+                  requestRef: focus.entityId,
+                  condition: '未按期收到交付确认',
+                  forkSource: {
+                    storyId: focus.storyId,
+                    stepId: focus.stepId,
+                    narration,
+                    values,
+                    ...(clock !== undefined && { asOf: clock }),
+                  },
+                  outcome: {
+                    kind: 'terminal_escalation',
+                    remedyKind: 'arbitration',
+                    handoff: {
+                      key: 'evidence.handoff',
+                      name: 'Arbitration Referral',
+                      label: '仲裁移交',
+                      keyData: [
+                        {
+                          name: 'case_number',
+                          label: '案号',
+                          meaning: '仲裁移交登记编号',
+                          valueType: 'string',
+                        },
+                      ],
+                    },
                   },
                 },
               },
+              patches: [{ op: 'test', path: '', value: document }],
             },
-            patches: [{ op: 'test', path: '', value: document }],
-          },
-          token(),
-        ),
-      ).resolves.toMatchObject({ success: true });
-    });
-    await runtime.prompt('核对违约结果', focus, 2);
-    const [transaction] = patches;
-    const edited = applyModelPatches(document, transaction.patches);
-    expect(edited.stories).toContainEqual(
-      expect.objectContaining({
-        forkedFrom: expect.objectContaining({
-          storyId: focus.storyId,
-          stepId: focus.stepId,
+            token(),
+          );
+        await expect(
+          record('2026-11-12T16:59:59+08:00'),
+        ).resolves.toMatchObject({
+          success: false,
+          error: expect.stringContaining('早于当前推演的触发时点'),
+          revision: 2,
+          undoable: false,
+        });
+        expect(patches).toHaveLength(0);
+        await expect(record(explicitAsOf)).resolves.toMatchObject({
+          success: true,
+        });
+      });
+      await runtime.prompt('核对违约结果', focus, 2);
+      const [transaction] = patches;
+      const edited = applyModelPatches(document, transaction.patches);
+      expect(edited.stories).toContainEqual(
+        expect.objectContaining({
+          forkedFrom: expect.objectContaining({
+            storyId: focus.storyId,
+            stepId: focus.stepId,
+            asOf,
+          }),
+          steps: [expect.objectContaining({ asOf, values, narration })],
         }),
-        steps: [expect.objectContaining({ narration })],
-      }),
-    );
-    expect(applyModelPatches(edited, transaction.inversePatches)).toEqual(
-      document,
-    );
-    runtime.dispose();
-  });
+      );
+      expect(applyModelPatches(edited, transaction.inversePatches)).toEqual(
+        document,
+      );
+      runtime.dispose();
+    },
+  );
 });

@@ -490,7 +490,11 @@ describe('StoryDrawer', () => {
             remedyKind: 'arbitration',
             handoff: { name: 'Arbitration Referral', label: '仲裁移交凭证' },
           },
-          forkSource: { storyId: 'procurement', stepId: 'step-2' },
+          forkSource: {
+            storyId: 'procurement',
+            stepId: 'step-2',
+            asOf: '2026-11-12T18:00:00+08:00',
+          },
         },
       },
       { source: 'agent' },
