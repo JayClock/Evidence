@@ -82,6 +82,24 @@ const seed = () => {
 };
 
 describe('evidence growth', () => {
+  it.each(['pre_contract', undefined] as const)(
+    'rejects an unstaged supporting fact with owner %s before creating a request',
+    (owner) => {
+      const model = seed();
+      const fact = model.entities.find(isEvidenceEntity)!;
+      delete fact.stage;
+      if (owner) {
+        model.entities[0] = { ...contractContext, kind: owner };
+        fact.contextRef = contractContext.id;
+      }
+      const before = structuredClone(model);
+      expect(() =>
+        splitEvidenceToPairMutator(model, pairIntent(model)),
+      ).toThrow('履约阶段');
+      expect(model).toEqual(before);
+    },
+  );
+
   it('stores named, unanchored evidence without inventing missing time or roles', () => {
     const model = seed();
     batchAddEvidenceMutator(model, {

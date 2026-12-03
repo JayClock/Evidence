@@ -4,8 +4,12 @@ import {
   isFulfillmentConfirmation,
   isFulfillmentRequest,
   strictValidateDomainModel,
+  type EvidenceEntityAST,
 } from '@evidence-poc/evidence-schema';
-import { link } from '../../tests/support/contractContexts.js';
+import {
+  link,
+  sharedSigningChannelModel,
+} from '../../tests/support/contractContexts.js';
 
 import {
   identifySubjectMatterMutator,
@@ -107,6 +111,48 @@ describe('relationship index', () => {
 });
 
 describe('business topology', () => {
+  it('resolves supporting evidence from local references before the channel stage', () => {
+    const model = sharedSigningChannelModel();
+    const attachment: EvidenceEntityAST = {
+      type: 'entity',
+      category: 'evidence',
+      kind: 'other_evidence',
+      id: 'attachment',
+      key: 'attachment',
+      name: 'Specification',
+      label: '技术规范',
+      contextRef: 'channel',
+    };
+    model.entities.push(
+      attachment,
+      { ...attachment, id: 'rfp', key: 'rfp', kind: 'rfp' },
+      {
+        ...attachment,
+        id: 'foreign-quote',
+        key: 'foreign-quote',
+        kind: 'proposal',
+        contextRef: undefined,
+      },
+    );
+    const stage = () => createDomainGraph(model).evidenceStageOf(attachment);
+    expect(stage()).toBe('proposal');
+    model.relationships.push(
+      link(attachment.id, 'rfp'),
+      link(attachment.id, 'foreign-quote'),
+      link(attachment.id, 'quote', 'plays_role'),
+    );
+    expect(stage()).toBe('rfp');
+    model.relationships.push(link(attachment.id, 'quote'));
+    expect(stage()).toBe('proposal');
+    const graph = createDomainGraph(model);
+    expect(graph.evidenceStageOf({ ...attachment, contextRef: 'buyer' })).toBe(
+      'fulfillment',
+    );
+    expect(
+      graph.evidenceStageOf({ ...attachment, contextRef: undefined }),
+    ).toBeUndefined();
+  });
+
   it('keeps channel responses, subject matters and fulfillment pairs distinct', () => {
     const model = createProcurementModel();
     model.entities.push(

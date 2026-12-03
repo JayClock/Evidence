@@ -4,7 +4,6 @@ import {
   RecordBreachOutcomeInputSchema,
   SplitEvidenceToPairInputSchema,
   StoryTimestampSchema,
-  evidenceStageOf,
   isContractEntity,
   isEvidenceEntity,
   isFulfillmentConfirmation,
@@ -213,22 +212,20 @@ export const splitEvidenceToPairMutator = (
 ): OperatorResult => {
   const input = SplitEvidenceToPairInputSchema.parse(candidate);
   const confirmation = requireEntity(draft, input.evidenceRef);
+  const graph = createDomainGraph(draft);
+  if (
+    graph
+      .outgoing(confirmation.id)
+      .some((edge) => edge.terminalRemedyKind !== undefined)
+  )
+    throw new Error('争议移交凭证不能作为履约确认。');
   if (
     !isEvidenceEntity(confirmation) ||
     (confirmation.kind !== 'fulfillment_confirmation' &&
       confirmation.kind !== 'other_evidence') ||
-    evidenceStageOf(confirmation) !== 'fulfillment'
-  ) {
-    throw new Error('请选择履约阶段的事实凭证或履约确认。');
-  }
-  if (
-    draft.relationships.some(
-      (edge) =>
-        edge.sourceRef === confirmation.id &&
-        edge.terminalRemedyKind !== undefined,
-    )
+    graph.evidenceStageOf(confirmation) !== 'fulfillment'
   )
-    throw new Error('争议移交凭证不能作为履约确认。');
+    throw new Error('请选择履约阶段的事实凭证或履约确认。');
   if (confirmation.contextRef !== undefined)
     requireContractContext(draft, confirmation.contextRef);
   const request =

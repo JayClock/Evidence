@@ -173,15 +173,9 @@ describe('createEntityMutator', () => {
         () => insert('2da449be-a588-5bae-a003-e992e75c00de'),
         'entity.roleContext.kind',
       );
-      if (kind === 'party' || kind === 'domain')
-        expect(insert('1620437f-3b17-5792-a2c1-b37e26e6c2b7')).toMatchObject({
-          contextRef: '1620437f-3b17-5792-a2c1-b37e26e6c2b7',
-        });
-      else
-        expectCode(
-          () => insert('1620437f-3b17-5792-a2c1-b37e26e6c2b7'),
-          'entity.roleContext.kind',
-        );
+      expect(insert('1620437f-3b17-5792-a2c1-b37e26e6c2b7')).toMatchObject({
+        contextRef: '1620437f-3b17-5792-a2c1-b37e26e6c2b7',
+      });
     },
   );
 

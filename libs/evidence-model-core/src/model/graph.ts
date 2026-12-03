@@ -3,11 +3,13 @@ import {
   type DomainModelDocument,
   type EntityAST,
   type EvidenceEntityAST,
+  type EvidenceStage,
   type ParticipantEntityAST,
   type RelationshipAST,
   type RoleEntityAST,
   type RuleAST,
   type TerminalRemedyKind,
+  evidenceStageOf,
   findAttribute,
   isContextEntity,
   isContractEntity,
@@ -90,6 +92,8 @@ export interface DomainGraph {
   relatedIds(objectId: string): readonly string[];
   /** Objects owned by one Context through `contextRef`. */
   entitiesInContext(contextId: string): readonly EntityAST[];
+  /** Resolve supporting evidence against its own context and direct channel references. */
+  evidenceStageOf(entity: EvidenceEntityAST): EvidenceStage | undefined;
   /** Root Contract of a Contract Context. */
   rootContractOf(contextId: string): EvidenceEntityAST | undefined;
   rulesInContext(contextId: string): readonly RuleAST[];
@@ -409,6 +413,32 @@ export function createDomainGraph(document: DomainModelDocument): DomainGraph {
       return [...related];
     },
     entitiesInContext: (contextId) => inContext.get(contextId) ?? [],
+    evidenceStageOf: (entity) => {
+      if (
+        entity.kind !== 'other_evidence' ||
+        entity.stage !== undefined ||
+        !entity.contextRef
+      )
+        return evidenceStageOf(entity);
+      const context = entityById.get(entity.contextRef);
+      if (!isContextEntity(context)) return undefined;
+      if (context.kind !== 'pre_contract')
+        return evidenceStageOf(entity, context);
+
+      const referencedStages = adjacency.outgoing(entity.id).flatMap((edge) => {
+        if (edge.kind !== 'references') return [];
+        const target = entityById.get(edge.targetRef);
+        return isEvidenceEntity(target) &&
+          target.contextRef === context.id &&
+          (target.kind === 'rfp' || target.kind === 'proposal')
+          ? [target.kind]
+          : [];
+      });
+      return evidenceStageOf(entity, context, {
+        contextMembers: inContext.get(context.id),
+        referencedStages,
+      });
+    },
     rootContractOf,
     rulesInContext: (contextId) =>
       document.rules.filter((rule) => rule.contextRef === contextId),
