@@ -45,13 +45,17 @@ describe('evidenceMcpServerEntry', () => {
   it('starts the same binary in stdio mode with the socket endpoint', () => {
     expect(
       evidenceMcpServerEntry({
+        headlessEntry: '/app/headless.js',
         executablePath: '/Applications/Evidence.app/Contents/MacOS/Evidence',
         endpoint: '/tmp/evidence-mcp-abc.sock',
       }),
     ).toEqual({
       command: '/Applications/Evidence.app/Contents/MacOS/Evidence',
-      args: ['--mcp-stdio'],
-      env: { EVIDENCE_MCP_ENDPOINT: '/tmp/evidence-mcp-abc.sock' },
+      args: ['/app/headless.js', '--mcp-stdio'],
+      env: {
+        ELECTRON_RUN_AS_NODE: '1',
+        EVIDENCE_MCP_ENDPOINT: '/tmp/evidence-mcp-abc.sock',
+      },
     });
   });
 });
@@ -69,6 +73,7 @@ describe('synchronizeEvidenceMcpRegistration', () => {
 
     const result = await synchronizeEvidenceMcpRegistration({
       endpoint: '/tmp/evidence.sock',
+      headlessEntry: '/app/headless.js',
       executablePath: '/bin/evidence',
       configs: [{ client: 'Cursor', configPath }],
     });
@@ -86,7 +91,7 @@ describe('synchronizeEvidenceMcpRegistration', () => {
     ]);
     expect(written.mcpServers[MCP_SERVER_KEY]).toMatchObject({
       command: '/bin/evidence',
-      args: ['--mcp-stdio'],
+      args: ['/app/headless.js', '--mcp-stdio'],
     });
   });
 
@@ -96,6 +101,7 @@ describe('synchronizeEvidenceMcpRegistration', () => {
     const register = () =>
       synchronizeEvidenceMcpRegistration({
         endpoint: '/tmp/evidence.sock',
+        headlessEntry: '/app/headless.js',
         executablePath: '/bin/evidence',
         configs: [{ client: 'Cursor', configPath }],
       });
@@ -115,6 +121,7 @@ describe('synchronizeEvidenceMcpRegistration', () => {
 
     const result = await synchronizeEvidenceMcpRegistration({
       endpoint: '/tmp/evidence.sock',
+      headlessEntry: '/app/headless.js',
       executablePath: '/bin/evidence',
       configs: [{ client: 'Claude Desktop', configPath }],
     });
@@ -132,6 +139,7 @@ describe('synchronizeEvidenceMcpRegistration', () => {
 
     const result = await synchronizeEvidenceMcpRegistration({
       endpoint: '/tmp/evidence.sock',
+      headlessEntry: '/app/headless.js',
       executablePath: '/bin/evidence',
       configs: [{ client: 'Cursor', configPath }],
     });

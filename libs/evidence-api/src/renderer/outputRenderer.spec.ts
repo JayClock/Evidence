@@ -63,6 +63,10 @@ describe('deterministic delivery integrity', () => {
       );
       expect(JSON.stringify(document)).toBe(original);
       const manifest = JSON.parse(files['manifest.json']!) as Manifest;
+      expect(manifest).toHaveProperty(
+        'runtime.dependencies.ajv',
+        expect.stringMatching(/^\d+\.\d+\.\d+$/),
+      );
       expect(manifest.inputs).toEqual(snapshot.digests);
       expect(manifest.outputs).not.toHaveProperty('manifest.json');
       expect(Object.keys(files).sort()).toEqual(

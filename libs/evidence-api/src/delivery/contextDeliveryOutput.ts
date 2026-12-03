@@ -1,4 +1,5 @@
 import type { ApiSelectionDocument } from '@evidence-poc/evidence-model-io';
+import ajvPackage from 'ajv/package.json' with { type: 'json' };
 import { randomUUID } from 'node:crypto';
 import {
   closeSync,
@@ -69,6 +70,7 @@ export function contextDeliveryFiles(
       `${directory}/.context-manifest.json`,
       canonicalJson({
         contextId,
+        runtime: { dependencies: { ajv: ajvPackage.version } },
         modelId: plan.modelId,
         mode: 'draft',
         releaseAuthorized: false,

@@ -1,5 +1,4 @@
 import path from 'node:path';
-import { runBuiltinPiAcpStdio } from '@evidence-poc/evidence-agent';
 import {
   checkWorkspacePath,
   openWorkspace,
@@ -11,14 +10,13 @@ import {
   ipcMain,
   nativeTheme,
   safeStorage,
+  protocol,
 } from 'electron';
 import { AiConfigService } from './ai/aiConfigService';
 import { registerAiConfigIpc } from './ai/aiConfigIpc';
-import {
-  getEvidenceMcpBridgeEndpoint,
-  MCP_ENDPOINT_ENV,
-  runEvidenceMcpStdio,
-} from '@evidence-poc/evidence-mcp';
+import { rendererResponse } from './rendererProtocol';
+import { importLoginEnvironment } from './shellEnv';
+import { getEvidenceMcpBridgeEndpoint } from '@evidence-poc/evidence-mcp';
 
 import { EVIDENCE_MCP_IPC_CHANNELS } from '@evidence-poc/desktop-contracts/mcpIpc';
 import { registerAgentIpc } from './agentIpcHandlers';
@@ -45,46 +43,21 @@ import {
 } from './windows';
 
 const isMac = process.platform === 'darwin';
-const isMcpStdioMode = process.argv.includes('--mcp-stdio');
-const isAcpBuiltinMode = process.argv.includes('--acp-builtin');
-
-const startBuiltinAcpCommand = async () => {
-  try {
-    await runBuiltinPiAcpStdio();
-    app.exit(0);
-  } catch {
-    process.stderr.write('内置 Pi ACP 服务启动失败。\n');
-    app.exit(1);
-  }
-};
-
-/**
- * `--mcp-stdio` runs the MCP server as a headless process.
- *
- * External clients start this binary themselves, so it must not open a window,
- * read the project store or register anything: it only forwards tool calls to the
- * already running app over the local socket.
- */
-const startMcpStdioCommand = async (): Promise<void> => {
-  const endpoint =
-    process.env[MCP_ENDPOINT_ENV] ??
-    getEvidenceMcpBridgeEndpoint({
-      platform: process.platform,
-      userDataPath: app.getPath('userData'),
-    });
-
-  try {
-    await runEvidenceMcpStdio({ endpoint });
-    app.exit(0);
-  } catch (error) {
-    process.stderr.write(
-      `${error instanceof Error ? error.message : 'MCP stdio server failed.'}\n`,
-    );
-    app.exit(1);
-  }
-};
-
 const startApplication = async (): Promise<void> => {
+  if (!MAIN_WINDOW_VITE_DEV_SERVER_URL) {
+    const root = path.join(__dirname, '../renderer', MAIN_WINDOW_VITE_NAME);
+    protocol.handle('evidence', (request) =>
+      rendererResponse(root, request.url),
+    );
+  }
+  if (app.isPackaged) {
+    process.env.EVIDENCE_OASDIFF_BIN ??= path.join(
+      process.resourcesPath,
+      'oasdiff',
+      process.platform === 'win32' ? 'oasdiff.exe' : 'oasdiff',
+    );
+    if (process.platform !== 'win32') void importLoginEnvironment();
+  }
   const projectStore = createProjectStore({
     recentProjectsFile: path.join(
       app.getPath('userData'),
@@ -163,6 +136,7 @@ const startApplication = async (): Promise<void> => {
   const registration = await synchronizeEvidenceMcpRegistration({
     endpoint,
     executablePath: process.execPath,
+    headlessEntry,
     configs: mcpClientConfigs({ platform: process.platform }),
   }).catch(() => ({ updated: [], skipped: [], failed: [] }));
 
@@ -231,22 +205,40 @@ const startApplication = async (): Promise<void> => {
   createDashboardWindow();
 };
 
-if (isAcpBuiltinMode) {
-  void app.whenReady().then(startBuiltinAcpCommand);
-} else if (isMcpStdioMode) {
-  void app.whenReady().then(startMcpStdioCommand);
+if (!app.requestSingleInstanceLock()) {
+  app.quit();
 } else {
+  protocol.registerSchemesAsPrivileged([
+    {
+      scheme: 'evidence',
+      privileges: {
+        standard: true,
+        secure: true,
+        supportFetchAPI: true,
+        corsEnabled: true,
+        stream: true,
+      },
+    },
+  ]);
   if (isMac) {
     nativeTheme.themeSource = 'light';
   }
 
-  void app.whenReady().then(startApplication);
-
-  app.on('activate', () => {
-    if (BrowserWindow.getAllWindows().length === 0) {
-      createDashboardWindow();
-    }
-  });
+  void app
+    .whenReady()
+    .then(startApplication)
+    .then(() => {
+      const focusWindow = () => {
+        const window =
+          BrowserWindow.getFocusedWindow() ??
+          BrowserWindow.getAllWindows()[0] ??
+          createDashboardWindow();
+        if (window.isMinimized()) window.restore();
+        window.focus();
+      };
+      app.on('second-instance', focusWindow);
+      app.on('activate', focusWindow);
+    });
 
   app.on('window-all-closed', () => {
     if (!isMac) {

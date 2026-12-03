@@ -4,13 +4,12 @@ import {
   mkdirSync,
   mkdtempSync,
   openSync,
-  readFileSync,
   renameSync,
   rmSync,
   statSync,
   writeSync,
 } from 'node:fs';
-import { createRequire } from 'node:module';
+import ajvPackage from 'ajv/package.json' with { type: 'json' };
 import path from 'node:path';
 
 import { canonicalJson } from '../canonicalJson.js';
@@ -58,7 +57,7 @@ export const renderOutputs = (
     },
     runtime: {
       node: process.versions.node,
-      dependencies: { ajv: toolVersionOf('ajv') },
+      dependencies: { ajv: ajvPackage.version },
     },
     inputs: projection.digests,
     outputs: Object.fromEntries(
@@ -77,21 +76,6 @@ export const renderOutputs = (
   outputs['manifest.json'] = canonicalJson(manifest);
 
   return outputs;
-};
-
-const require = createRequire(import.meta.url);
-
-/** Reads a dependency's version, or says it is missing instead of guessing. */
-const toolVersionOf = (name: string): string => {
-  try {
-    const parsed = JSON.parse(
-      readFileSync(require.resolve(`${name}/package.json`), 'utf8'),
-    ) as { version?: string };
-
-    return parsed.version ?? 'unknown';
-  } catch {
-    return 'missing';
-  }
 };
 
 /** Writes one generated file, flushed so a crash cannot leave a torn tail. */

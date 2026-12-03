@@ -60,7 +60,7 @@ const editor = (id: number) =>
 
 describe('project persistence IPC', () => {
   it('hands the original text to the owning editor once without placing it in the URL or model', async () => {
-    vi.stubGlobal('MAIN_WINDOW_VITE_DEV_SERVER_URL', 'http://renderer.test');
+    vi.stubGlobal('MAIN_WINDOW_VITE_DEV_SERVER_URL', undefined);
     const root = await realpath(
       await mkdtemp(path.join(tmpdir(), 'imported-project-')),
     );
@@ -95,7 +95,7 @@ describe('project persistence IPC', () => {
       expect(listEditorWindows()).toHaveLength(0);
       await invoke(channels.openEditorWindow, dashboard, root, source);
       expect(mocks.loadURL).toHaveBeenLastCalledWith(
-        `http://renderer.test#/editor?rootPath=${encodeURIComponent(root)}`,
+        `evidence://app/index.html#/editor?rootPath=${encodeURIComponent(root)}`,
       );
       expect(await invoke(channels.open, dashboard, root)).not.toHaveProperty(
         'initialPrompt',

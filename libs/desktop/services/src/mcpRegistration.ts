@@ -94,14 +94,16 @@ const exists = async (target: string): Promise<boolean> => {
 /** Server entry every client receives; the env carries the socket path. */
 export const evidenceMcpServerEntry = ({
   executablePath,
+  headlessEntry,
   endpoint,
 }: {
   executablePath: string;
+  headlessEntry: string;
   endpoint: string;
 }) => ({
   command: executablePath,
-  args: ['--mcp-stdio'],
-  env: { EVIDENCE_MCP_ENDPOINT: endpoint },
+  args: [headlessEntry, '--mcp-stdio'],
+  env: { ELECTRON_RUN_AS_NODE: '1', EVIDENCE_MCP_ENDPOINT: endpoint },
 });
 
 export interface SynchronizeResult {
@@ -119,10 +121,12 @@ export interface SynchronizeResult {
 export const synchronizeEvidenceMcpRegistration = async ({
   endpoint,
   executablePath,
+  headlessEntry,
   configs,
 }: {
   endpoint: string;
   executablePath: string;
+  headlessEntry: string;
   configs: readonly McpClientConfig[];
 }): Promise<SynchronizeResult> => {
   const updated: string[] = [];
@@ -150,6 +154,7 @@ export const synchronizeEvidenceMcpRegistration = async ({
           ...servers,
           [MCP_SERVER_KEY]: evidenceMcpServerEntry({
             executablePath,
+            headlessEntry,
             endpoint,
           }),
         },
