@@ -113,7 +113,11 @@ describe('What-If focus context', () => {
         triggerSummary: trigger.triggerSummary,
       });
       expect(context).toMatchObject({
-        forkSource: { storyId: focus.storyId, stepId: focus.stepId },
+        forkSource: {
+          storyId: focus.storyId,
+          stepId: focus.stepId,
+          asOf: trigger.hypothesis.asOf,
+        },
         triggerSummary: trigger.triggerSummary,
         triggerKind: category,
         verdict: {
@@ -208,6 +212,7 @@ describe('What-If focus context', () => {
     ).document;
     const context = buildWhatIfFocusContext(createDomainGraph(model), focus);
     expect(context.verdict).toBeUndefined();
+    expect(context.forkSource).not.toHaveProperty('asOf');
     expect(context.contractContext).toMatchObject({
       contractTerms: [{ label: '采购数量', value: '2' }],
       modeledBreachOutcomes: [

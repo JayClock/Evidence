@@ -88,7 +88,11 @@ export function buildWhatIfFocusContext(
       fulfillmentAction: pair.request.fulfillmentAction,
     },
     flow: { id: flow.flowId, title: flow.flowTitle, step: current.sequence },
-    forkSource: { storyId: current.storyId, stepId: current.stepId },
+    forkSource: {
+      storyId: current.storyId,
+      stepId: current.stepId,
+      ...(trigger?.hypothesis.asOf && { asOf: trigger.hypothesis.asOf }),
+    },
     inherited: current.inherited,
     triggerSummary: trigger?.triggerSummary,
     triggerKind: trigger?.category,

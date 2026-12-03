@@ -28,7 +28,7 @@ export const WHAT_IF_PROMPT = `# 异常探问
 
 请业务方讲述异常后续故事：接下来谁找谁，提出什么要求，凭什么确认处理完成？业务方质疑原判定时，整理规则修正建议与待核对凭据。缺少关键事实时，只追问一至两个具体业务要素。
 
-从故事提取补偿履约对或终极救济。业务方已明确触发条件与处理方式、且本轮要求记录时，用 record_breach_outcome 暂存新分支；条件或处置不明确时，回译方案并请业务方澄清。放映中的异常推演使用当前上下文的 request.id 与 forkSource，在 forkSource.narration 写明分支首步的业务旁白。责任角色从合同的 availableRoles 中核对，未知时继续澄清。遇到已有处置时核对原约定；若补偿本身还有异常，请业务方继续讲这项补偿不履行会怎样。处置未知就留待澄清，不猜测诉讼。`;
+从故事提取补偿履约对或终极救济。业务方已明确触发条件与处理方式、且本轮要求记录时，用 record_breach_outcome 暂存新分支；条件或处置不明确时，回译方案并请业务方澄清。放映中的异常推演使用当前上下文的 request.id 与 forkSource，沿用上下文给出的 forkSource.asOf 作为分支首步的业务时点，在 forkSource.narration 写明旁白。补偿请求声明 deadlineMeaning 时，在 forkSource.values.expired_at 填写经业务确认、带时区且不早于首步的截止时刻。期限不清楚时先追问。责任角色从合同的 availableRoles 中核对，未知时继续澄清。遇到已有处置时核对原约定；若补偿本身还有异常，请业务方继续讲这项补偿不履行会怎样。处置未知就留待澄清，不猜测诉讼。`;
 
 export const WORKFLOW_PROMPT = `# 运行与交付
 
