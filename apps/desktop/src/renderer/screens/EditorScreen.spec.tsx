@@ -534,54 +534,22 @@ describe('EditorScreen', () => {
     expect(excerpt).toHaveTextContent('第 1 条');
   });
 
-  it('persists the display preference and retires nested engineering surfaces without losing the selection', async () => {
+  it('opens diagnostics and delivery directly and preserves the selected object', async () => {
     const api = readyProject(createDesktopStoryFixture());
-    const editor = <EditorScreen rootPath="/models/dev-mode" />;
-    const { unmount } = render(editor);
+    render(<EditorScreen rootPath="/models/workspace" />);
     await readyCanvas();
-    const mode = () => screen.getByRole('button', { name: 'Dev Mode' });
-    const selected = () =>
-      screen.getByRole('button', { name: '交付请求（履约请求）' });
-    fireEvent.click(selected());
-    expect(mode()).toHaveAttribute('aria-pressed', 'false');
-    const layout = screen.getByRole('contentinfo');
-    expect(layout).not.toHaveTextContent(/基础检查|接口草稿|验收场景/);
-    fireEvent.keyDown(window, { key: '2', metaKey: true });
-    fireEvent.keyDown(window, { code: 'KeyD', altKey: true });
-    expect(screen.queryByLabelText('模型检查结果')).toBeNull();
-    expect(screen.queryByRole('dialog')).toBeNull();
-    fireEvent.keyDown(window, { key: 'K', metaKey: true });
-    const palette = await screen.findByRole('dialog', { name: '快速命令' });
-    expect(palette).not.toHaveTextContent(/打开交付中心|重新检查模型|合规检查/);
-    fireEvent.keyDown(palette, { key: 'Escape' });
-    fireEvent.click(mode());
-    expect(localStorage.getItem('evidence.workspace.devMode')).toBe('true');
+    const selected = screen.getByRole('button', {
+      name: '交付请求（履约请求）',
+    });
+    fireEvent.click(selected);
+    expect(screen.getByRole('contentinfo')).toHaveTextContent('基础检查');
     fireEvent.keyDown(window, { key: '2', metaKey: true });
     expect(screen.getByLabelText('模型检查结果')).toBeVisible();
-    fireEvent.click(screen.getByRole('button', { name: '打开交付中心' }));
-    const delivery = screen.getByRole('dialog', { name: '交付与导出中枢' });
-    const deliveryMode = within(delivery).getByRole('button', {
-      name: 'Dev Mode',
-    });
-    expect(deliveryMode).toHaveAttribute('aria-pressed', 'true');
-    expect(
-      document.querySelectorAll('button[aria-label="Dev Mode"]'),
-    ).toHaveLength(1);
-    fireEvent.click(mode());
-    expect(screen.queryByRole('dialog')).toBeNull();
-    expect(screen.queryByLabelText('模型检查结果')).toBeNull();
-    expect(selected()).toHaveAttribute('aria-pressed', 'true');
-    fireEvent.click(mode());
-    fireEvent.keyDown(window, { key: 'l', code: 'KeyL', altKey: true });
-    const sheet = screen.getByRole('dialog', { name: /核心要素台账/ });
-    fireEvent.click(within(sheet).getByRole('button', { name: 'Dev Mode' }));
-    expect(screen.queryByRole('dialog')).toBeNull();
-    fireEvent.click(mode());
-    expect(screen.queryByRole('dialog')).toBeNull();
-    unmount();
-    render(editor);
-    await readyCanvas();
-    expect(mode()).toHaveAttribute('aria-pressed', 'true');
+    fireEvent.keyDown(window, { code: 'KeyD', altKey: true });
+    const hub = screen.getByRole('dialog', { name: '交付与导出中枢' });
+    fireEvent.keyDown(hub, { key: 'Escape' });
+    await waitFor(() => expect(hub).not.toBeInTheDocument());
+    expect(selected).toHaveAttribute('aria-pressed', 'true');
     expect(api.calls.persistence).toHaveLength(0);
   });
 
@@ -616,7 +584,7 @@ describe('EditorScreen', () => {
       within(screen.getByRole('navigation', { name: '活动导轨' })).getAllByRole(
         'button',
       ),
-    ).toHaveLength(2);
+    ).toHaveLength(3);
     expect(screen.getByText('权责履约 1')).toBeInTheDocument();
     expect(screen.getByText('上下文 2')).toBeInTheDocument();
   });

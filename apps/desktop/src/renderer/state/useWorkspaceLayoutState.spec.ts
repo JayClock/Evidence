@@ -4,7 +4,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { useWorkspaceLayoutState } from './useWorkspaceLayoutState';
 
 const setup = (toggleLedger = vi.fn()) =>
-  renderHook(() => useWorkspaceLayoutState(true, toggleLedger));
+  renderHook(() => useWorkspaceLayoutState(toggleLedger));
 
 const press = (init: KeyboardEventInit) => {
   act(() => {

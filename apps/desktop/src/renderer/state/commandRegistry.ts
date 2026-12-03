@@ -72,7 +72,6 @@ export const CHORDS = {
 } as const;
 
 export interface CommandCapabilities {
-  devMode: boolean;
   canUndo: boolean;
   canRedo: boolean;
   surface: WorkspaceSurface;
@@ -109,7 +108,7 @@ export const buildCommands = (
   capabilities: CommandCapabilities,
   handlers: CommandHandlers,
 ): readonly CommandItem[] => {
-  const commands: CommandItem[] = [
+  return [
     {
       id: 'model.flush',
       title: '立即保存模型',
@@ -234,11 +233,6 @@ export const buildCommands = (
       perform: handlers.rerunSensors,
     },
   ];
-  return capabilities.devMode
-    ? commands
-    : commands.filter(
-        ({ category }) => category !== 'delivery' && category !== 'diagnostics',
-      );
 };
 
 /** Buckets commands by category in `COMMAND_GROUPS` order, skipping empties. */

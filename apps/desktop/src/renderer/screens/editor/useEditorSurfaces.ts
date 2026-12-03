@@ -119,7 +119,6 @@ export const useEditorSurfaces = (session: ModelSession) => {
     if (selectedFlowId && !ledgerActive) expandRightRail();
   }, [selectedFlowId, ledgerActive, expandRightRail]);
   const layout = useWorkspaceLayoutState(
-    devMode,
     workspaceView.toggleLedger,
     ledgerActive ? workspaceView.returnToGraph : undefined,
     allowModelAction,

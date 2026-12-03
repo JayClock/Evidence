@@ -49,8 +49,6 @@ describe('EditorScreen stage navigation', () => {
     expect(
       screen.getByRole('tab', { name: '全部对象 (8)', selected: true }),
     ).toBeVisible();
-    expect(screen.queryByRole('button', { name: '导出 CSV' })).toBeNull();
-    fireEvent.click(screen.getByRole('button', { name: 'Dev Mode' }));
     expect(screen.getByRole('button', { name: '导出 CSV' })).toBeEnabled();
     expect(
       screen.queryByRole('complementary', { name: '业务要素目录' }),
@@ -63,7 +61,7 @@ describe('EditorScreen stage navigation', () => {
     expect(ledger).toHaveAttribute('aria-checked', 'false');
     expect(screen.queryByLabelText('业务总台账')).toBeNull();
     expect(
-      container.querySelector('[data-canvas-mode=standard]'),
+      container.querySelector('[data-canvas-mode=simplified]'),
     ).toBeInTheDocument();
     expect(api.calls.persistence).toHaveLength(0);
   });
@@ -115,7 +113,6 @@ describe('EditorScreen stage navigation', () => {
     readyProject();
     render(<EditorScreen rootPath="/models/procurement" />);
     await readyCanvas();
-    fireEvent.click(screen.getByRole('button', { name: 'Dev Mode' }));
     const ledger = screen.getByRole('radio', { name: '总台账' });
     fireEvent.click(ledger);
     fireEvent.keyDown(window, { key: '2', metaKey: true });

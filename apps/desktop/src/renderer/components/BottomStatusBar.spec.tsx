@@ -24,7 +24,6 @@ const renderBar = (
 
   render(
     <BottomStatusBar
-      devMode
       layout={layout}
       validation={valid}
       report={healthyReport()}

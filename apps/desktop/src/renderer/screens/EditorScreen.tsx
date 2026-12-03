@@ -178,24 +178,23 @@ const EditorWorkspace = ({
     });
   };
 
-  const problemsPanel =
-    surfaces.devMode && layout.isProblemsPanelOpen ? (
-      <ProblemsPanel
-        report={sensors.report}
-        reportStale={diagnosticsStale}
-        reportLoading={sensors.loading}
-        reportError={sensors.error}
-        activeIssueId={layout.activeIssueId}
-        docked={ledgerActive}
-        canFocusIssue={(issue) => resolveIssueTarget(issue) !== null}
-        onFocusIssue={(issue) => {
-          layout.openProblemsWithIssue(issue.issueId);
-          focusIssue(issue);
-        }}
-        onRerun={() => void sensors.refresh()}
-        onClose={layout.closeProblemsPanel}
-      />
-    ) : null;
+  const problemsPanel = layout.isProblemsPanelOpen ? (
+    <ProblemsPanel
+      report={sensors.report}
+      reportStale={diagnosticsStale}
+      reportLoading={sensors.loading}
+      reportError={sensors.error}
+      activeIssueId={layout.activeIssueId}
+      docked={ledgerActive}
+      canFocusIssue={(issue) => resolveIssueTarget(issue) !== null}
+      onFocusIssue={(issue) => {
+        layout.openProblemsWithIssue(issue.issueId);
+        focusIssue(issue);
+      }}
+      onRerun={() => void sensors.refresh()}
+      onClose={layout.closeProblemsPanel}
+    />
+  ) : null;
 
   return (
     <DevOverlayProvider
@@ -230,7 +229,6 @@ const EditorWorkspace = ({
 
         <div className="relative flex min-h-0 flex-1">
           <ActivityRail
-            devMode={surfaces.devMode}
             pressed={{
               diagnostics: layout.isProblemsPanelOpen,
               flows: flowsVisible,
@@ -370,7 +368,7 @@ const EditorWorkspace = ({
           </div>
         </div>
 
-        {surfaces.devMode && layout.isDeliveryOpen && !reviewPending ? (
+        {layout.isDeliveryOpen && !reviewPending ? (
           <DeliveryHub
             headerAction={<DevModeDialogSlot />}
             hub={delivery}
@@ -408,7 +406,6 @@ const EditorWorkspace = ({
         ) : null}
 
         <BottomStatusBar
-          devMode={surfaces.devMode}
           layout={state.layout}
           validation={state.validation}
           report={sensors.report}

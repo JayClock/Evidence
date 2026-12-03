@@ -12,7 +12,6 @@ import {
 const capabilities = (
   overrides: Partial<CommandCapabilities> = {},
 ): CommandCapabilities => ({
-  devMode: true,
   canUndo: true,
   canRedo: false,
   surface: 'canvas',

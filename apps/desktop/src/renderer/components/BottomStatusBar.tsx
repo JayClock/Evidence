@@ -22,7 +22,6 @@ import type {
 } from '@evidence-poc/desktop-contracts/delivery';
 
 interface BottomStatusBarProps {
-  devMode: boolean;
   layout: Pick<DomainGraphLayout, 'nodes' | 'contextGroups'>;
   validation: ValidationResult;
   /** Latest sensor verdict; null until the first run finishes. */
@@ -138,7 +137,6 @@ const SensorSummary = ({
 };
 
 export const BottomStatusBar = ({
-  devMode,
   layout,
   validation,
   report,
@@ -158,74 +156,68 @@ export const BottomStatusBar = ({
 }: BottomStatusBarProps) => (
   <footer className="col-span-2 flex h-8 shrink-0 items-center justify-between gap-3 border-t border-border bg-surface/85 px-3 text-[10px] text-muted-foreground">
     <div className="flex min-w-0 items-center gap-3 overflow-x-auto whitespace-nowrap">
-      {devMode && (
-        <>
-          <span
-            title={
-              validation.valid
-                ? '模型合规检查通过'
-                : '请在模型合规检查中查看问题'
-            }
-            data-diagnostics-open={diagnosticsOpen ? 'true' : 'false'}
-          >
-            <span
-              className={[
-                'mr-1 inline-block h-1.5 w-1.5 rounded-full',
-                validation.valid ? 'bg-success' : 'bg-destructive',
-              ].join(' ')}
-            />
-            {validation.valid
-              ? '基础检查通过'
-              : `基础检查发现 ${validation.issues.length} 项问题`}
-          </span>
-          <SensorSummary
-            report={report}
-            stale={reportStale}
-            loading={sensorLoading}
-            error={sensorError}
-            onToggle={onToggleDiagnostics}
-            onRerun={onRerunSensors}
-          />
-          <Button
-            size="xs"
-            variant="outline"
-            type="button"
-            onClick={onOpenDelivery}
-            title="查看接口交付详情"
-          >
-            {deliverySync?.kind === 'synced'
-              ? `接口草稿：${deliverySync.synced} 已更新${deliverySync.blocked ? ` · ${deliverySync.blocked} 待完善` : ''}`
-              : deliverySync?.kind === 'failed'
-                ? '接口草稿更新失败'
-                : deliverySync?.kind === 'blocked'
-                  ? '接口草稿待完善'
-                  : deliverySync?.kind === 'running'
-                    ? '正在生成接口草稿…'
-                    : '接口草稿待更新'}
-          </Button>
-          {acceptanceSync ? (
-            <span
-              className="shrink-0"
-              title={
-                acceptanceSync.kind === 'failed' ||
-                acceptanceSync.kind === 'blocked'
-                  ? acceptanceSync.error
-                  : undefined
-              }
-            >
-              {acceptanceSync.kind === 'synced'
-                ? `验收场景：${acceptanceSync.flows} 个`
-                : acceptanceSync.kind === 'empty'
-                  ? '无验收场景'
-                  : acceptanceSync.kind === 'failed'
-                    ? '验收场景生成失败'
-                    : acceptanceSync.kind === 'blocked'
-                      ? '验收场景待完善'
-                      : '验收场景生成中'}
-            </span>
-          ) : null}
-        </>
-      )}
+      <span
+        title={
+          validation.valid ? '模型合规检查通过' : '请在模型合规检查中查看问题'
+        }
+        data-diagnostics-open={diagnosticsOpen ? 'true' : 'false'}
+      >
+        <span
+          className={[
+            'mr-1 inline-block h-1.5 w-1.5 rounded-full',
+            validation.valid ? 'bg-success' : 'bg-destructive',
+          ].join(' ')}
+        />
+        {validation.valid
+          ? '基础检查通过'
+          : `基础检查发现 ${validation.issues.length} 项问题`}
+      </span>
+      <SensorSummary
+        report={report}
+        stale={reportStale}
+        loading={sensorLoading}
+        error={sensorError}
+        onToggle={onToggleDiagnostics}
+        onRerun={onRerunSensors}
+      />
+      <Button
+        size="xs"
+        variant="outline"
+        type="button"
+        onClick={onOpenDelivery}
+        title="查看接口交付详情"
+      >
+        {deliverySync?.kind === 'synced'
+          ? `接口草稿：${deliverySync.synced} 已更新${deliverySync.blocked ? ` · ${deliverySync.blocked} 待完善` : ''}`
+          : deliverySync?.kind === 'failed'
+            ? '接口草稿更新失败'
+            : deliverySync?.kind === 'blocked'
+              ? '接口草稿待完善'
+              : deliverySync?.kind === 'running'
+                ? '正在生成接口草稿…'
+                : '接口草稿待更新'}
+      </Button>
+      {acceptanceSync ? (
+        <span
+          className="shrink-0"
+          title={
+            acceptanceSync.kind === 'failed' ||
+            acceptanceSync.kind === 'blocked'
+              ? acceptanceSync.error
+              : undefined
+          }
+        >
+          {acceptanceSync.kind === 'synced'
+            ? `验收场景：${acceptanceSync.flows} 个`
+            : acceptanceSync.kind === 'empty'
+              ? '无验收场景'
+              : acceptanceSync.kind === 'failed'
+                ? '验收场景生成失败'
+                : acceptanceSync.kind === 'blocked'
+                  ? '验收场景待完善'
+                  : '验收场景生成中'}
+        </span>
+      ) : null}
       <span>业务对象 {layout.nodes.length}</span>
       <span>
         权责履约{' '}

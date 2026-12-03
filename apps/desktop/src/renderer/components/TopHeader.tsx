@@ -174,24 +174,22 @@ export const TopHeader = ({
 
         {healthControl}
         <AiModelStatusPill />
-        {devMode && (
-          <div className="flex items-center gap-2 motion-safe:animate-in motion-safe:fade-in">
-            <McpStatusPill />
+        <div className="flex items-center gap-2 motion-safe:animate-in motion-safe:fade-in">
+          <McpStatusPill />
 
-            {ledgerExport ? (
-              <Button
-                type="button"
-                disabled={!ledgerExport.enabled}
-                onClick={ledgerExport.onExport}
-              >
-                导出 CSV
-              </Button>
-            ) : null}
-            <Button type="button" variant="default" onClick={onOpenDelivery}>
-              打开交付中心
+          {ledgerExport ? (
+            <Button
+              type="button"
+              disabled={!ledgerExport.enabled}
+              onClick={ledgerExport.onExport}
+            >
+              导出 CSV
             </Button>
-          </div>
-        )}
+          ) : null}
+          <Button type="button" variant="default" onClick={onOpenDelivery}>
+            打开交付中心
+          </Button>
+        </div>
         {dialogHeader ? createPortal(modeSwitch, dialogHeader) : modeSwitch}
       </div>
     </header>

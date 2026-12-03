@@ -23,7 +23,6 @@ export interface RailBadge {
 }
 
 export interface ActivityRailProps {
-  devMode: boolean;
   pressed: Readonly<Record<ActivityRailTabId, boolean>>;
   onSelect: (tab: ActivityRailTabId) => void;
   badges?: Partial<Record<ActivityRailTabId, RailBadge>>;
@@ -54,7 +53,6 @@ const badgeToneClass = (tone: RailBadge['tone']): string =>
       : 'bg-border text-foreground';
 
 export const ActivityRail = ({
-  devMode,
   pressed,
   onSelect,
   badges = {},
@@ -120,16 +118,14 @@ export const ActivityRail = ({
           {renderItem('directory')}
           {renderItem('flows')}
         </div>
-        {devMode && (
-          <div
-            role="group"
-            aria-label="底部面板"
-            className="mt-auto flex flex-col items-center gap-1.5"
-          >
-            <Separator />
-            {renderItem('diagnostics')}
-          </div>
-        )}
+        <div
+          role="group"
+          aria-label="底部面板"
+          className="mt-auto flex flex-col items-center gap-1.5"
+        >
+          <Separator />
+          {renderItem('diagnostics')}
+        </div>
       </TooltipProvider>
     </nav>
   );

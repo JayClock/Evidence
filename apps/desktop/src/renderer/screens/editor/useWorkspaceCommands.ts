@@ -30,7 +30,6 @@ export const useWorkspaceCommands = (
     selectedFlowId,
     activeFlowStep,
     clearFlow,
-    devMode,
     toggleDevMode,
     toggleRightRail,
     allowModelAction,
@@ -64,7 +63,6 @@ export const useWorkspaceCommands = (
 
   const commandCapabilities = useMemo<CommandCapabilities>(
     () => ({
-      devMode,
       canUndo: !modelActionsBlocked && state.canUndo,
       canRedo: !modelActionsBlocked && state.canRedo,
       surface: workspaceView.surface,
@@ -74,7 +72,6 @@ export const useWorkspaceCommands = (
       hasSelection: state.selection.kind !== 'none',
     }),
     [
-      devMode,
       modelActionsBlocked,
       state.canUndo,
       state.canRedo,
@@ -154,8 +151,8 @@ export const useWorkspaceCommands = (
       openCommandPalette: () => setPaletteOpen(true),
       focusComposer,
       closeCanvasAi: threadOpen ? closeCanvasAi : undefined,
-      rerunSensors: devMode ? () => void refreshSensors() : undefined,
-      openDelivery: devMode ? layout.openDelivery : undefined,
+      rerunSensors: () => void refreshSensors(),
+      openDelivery: layout.openDelivery,
       // The canvas handles Escape for an active flow. Preserve the inspected object.
       clearSelection: () => {
         if (!selectedFlowId && !surfaces.ledgerActive && !layout.isDeliveryOpen)
@@ -167,7 +164,7 @@ export const useWorkspaceCommands = (
       fitCanvas: () => requestZoom('fit'),
       zoomToSelection: () => requestZoom('selection'),
       toggleRightRail,
-      toggleProblems: devMode ? layout.toggleProblemsPanel : undefined,
+      toggleProblems: layout.toggleProblemsPanel,
       toggleDevMode,
       ...(selectedFlowId && !surfaces.ledgerActive ? { clearFlow } : {}),
       ...(canKeepPatch ? { acceptPatch } : {}),
@@ -193,7 +190,6 @@ export const useWorkspaceCommands = (
       toggleRightRail,
       surfaces.ledgerActive,
       selectedFlowId,
-      devMode,
       toggleDevMode,
       clearFlow,
     ],
