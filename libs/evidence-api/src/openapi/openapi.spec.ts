@@ -28,7 +28,7 @@ const addSample = (
   workObjectRef: string,
   id: string,
   values: Record<string, unknown>,
-  description?: string,
+  narration?: string,
 ) =>
   model.stories.push({
     type: 'story',
@@ -42,7 +42,7 @@ const addSample = (
         actorRef: '60db6e9d-fb72-5844-a565-ecfdfeabe61b',
         activity: '记录',
         workObjectRef,
-        description,
+        narration,
         asOf: '2026-01-01T00:00:00Z',
         basedOn: [],
         values,

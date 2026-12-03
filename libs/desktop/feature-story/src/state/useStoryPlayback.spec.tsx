@@ -97,7 +97,7 @@ describe('story playback', () => {
     await tick();
     expect(hook.result.current.scene?.narrative).toMatchObject({
       prose: narration,
-      status: 'authored',
+      status: 'recorded',
     });
     act(() => hook.result.current.next());
     expect(hook.result.current.scene?.narrative).toMatchObject({
@@ -376,7 +376,7 @@ describe('story playback', () => {
     expect(hook.result.current.activeWhatIfFocus).toBeNull();
   });
 
-  it('clears the focus while refreshing a revised snapshot and keeps story-only focus available offline', async () => {
+  it('clears the focus while refreshing a revised snapshot and restores story-only focus', async () => {
     const { hook, tick } = setup();
     const document = createDesktopFixture();
     document.rules = [];
@@ -388,7 +388,6 @@ describe('story playback', () => {
     hook.rerender({
       document: structuredClone(document),
       enabled: true,
-      aiConfigured: false,
     });
     expect(hook.result.current.activeWhatIfFocus).toBeNull();
     await tick();

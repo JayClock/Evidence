@@ -1,6 +1,6 @@
 import path from 'node:path';
 import { writeWorkspaceFile } from '@evidence-poc/evidence-model-io';
-import { createFlowStoryProjector } from '@evidence-poc/evidence-agent';
+import { projectStoryFacts } from '@evidence-poc/evidence-agent';
 import {
   buildFmCheckReport,
   resolveStoryTraces,
@@ -41,14 +41,7 @@ export async function storyCommand(
     }
   }
 
-  // cac parses --no-ai as { ai: false }, not { noAi: true }.
-  const projector = createFlowStoryProjector({
-    skipAi: options.ai === false,
-  });
-  // Each projection advances in causal order; history starts fresh for every flow.
-  const projections = [];
-  for (const flow of flows)
-    projections.push(await projector.project(flow, model));
+  const projections = flows.map((flow) => projectStoryFacts(flow, model));
 
   const content =
     format === 'json'

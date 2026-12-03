@@ -208,7 +208,7 @@ const storyResult = (flow = storyFlow()): StoryProjectResult => ({
         narrative: {
           headline,
           prose: step.narration ?? headline + '。',
-          status: step.narration ? 'authored' : 'baseline',
+          status: step.narration ? 'recorded' : 'baseline',
         },
         documentCard: {
           title: step.entityLabel,

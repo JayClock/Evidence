@@ -135,7 +135,7 @@ describe('story IPC', () => {
       );
       expect(result.selected?.projection.scenes[0]?.narrative).toMatchObject({
         prose: narration,
-        status: 'authored',
+        status: 'recorded',
       });
       expect(result.selected?.projection.scenes[1]?.narrative.status).toBe(
         'baseline',

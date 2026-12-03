@@ -101,10 +101,6 @@ describe('managed Evidence AI configuration', () => {
     for (const file of ['settings.json', 'models.json', 'credentials.json'])
       expect(await read(file)).not.toContain(key);
     await expect(read('auth.json')).rejects.toMatchObject({ code: 'ENOENT' });
-    await expect(service.getModelOptions()).resolves.toMatchObject({
-      agentDir,
-      model: { provider: providerId, id: modelId },
-    });
     const { launch } = await service.resolveLaunchSpec(
       path.join(agentDir, 'transcripts'),
     );
@@ -148,8 +144,10 @@ describe('managed Evidence AI configuration', () => {
       ({ provider }) => provider === 'google',
     )!;
     await service.selectModel({ providerId: 'google', modelId: google.id });
-    await expect(service.getModelOptions()).resolves.toMatchObject({
-      model: { provider: 'google' },
+    const { launch } = await service.resolveLaunchSpec(agentDir);
+    expect(JSON.parse(launch.env![AI_HARNESS_CONFIG_ENV]!)).toMatchObject({
+      providerId: 'google',
+      modelId: google.id,
     });
     const draft = {
       agentId: 'custom',

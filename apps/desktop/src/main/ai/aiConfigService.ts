@@ -11,14 +11,12 @@ import type {
   SettingsManager,
 } from '@earendil-works/pi-coding-agent';
 import {
-  abortable,
   AI_HARNESS_CONFIG_ENV,
   createIsolatedPiModelRuntime,
   PI_AGENT_DIR_ENV,
   testAcpHandshake,
   type AcpLaunchSpec,
   type BuiltinPiLaunchConfig,
-  type EvidenceModelOptions,
 } from '@evidence-poc/evidence-agent';
 import {
   AI_ENDPOINT_APIS,
@@ -184,6 +182,25 @@ export interface AgentLaunchSelection {
   supportsMcpPassthrough: boolean;
 }
 
+// Return promptly even if a transport ignores cancellation. The caller receives
+// the response only if it arrives before cancellation.
+const abortable = async <T>(
+  signal: AbortSignal,
+  work: () => Promise<T>,
+): Promise<T> => {
+  signal.throwIfAborted();
+  let onAbort: () => void = () => undefined;
+  const cancelled = new Promise<never>((_, reject) => {
+    onAbort = () => reject(signal.reason);
+    signal.addEventListener('abort', onAbort, { once: true });
+  });
+  try {
+    return await Promise.race([cancelled, work()]);
+  } finally {
+    signal.removeEventListener('abort', onAbort);
+  }
+};
+
 export class AiConfigService {
   private state?: ReturnType<AiConfigService['readBuiltin']>;
   private queue: Promise<unknown> = Promise.resolve();
@@ -292,17 +309,6 @@ export class AiConfigService {
         `${AI_NOT_CONFIGURED}: 请在 AI 配置中设置内置模型及 API Key。`,
       );
     return { ...state, model: state.model };
-  }
-
-  async getModelOptions(): Promise<EvidenceModelOptions> {
-    await this.queue;
-    const { runtime, model, settings } = await this.requireBuiltin();
-    return {
-      agentDir: this.options.agentDir,
-      modelRuntime: runtime,
-      model,
-      thinkingLevel: thinkingLevel(model, settings),
-    };
   }
 
   async getStatus(): Promise<AiConfigStatus> {

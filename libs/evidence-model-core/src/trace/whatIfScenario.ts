@@ -137,7 +137,7 @@ export function createWhatIfScenario(
     }
 
     const materialized = new Map<string, Record<string, unknown>>();
-    // Narration can read verified values without evaluating unrelated or speculative facts.
+    // Keep each step's declared values available while evaluating only the relevant facts.
     const factsOf = (step: FlowStepTrace): Record<string, unknown> =>
       materialized.get(stepRef(step)) ?? {
         ...step.values,

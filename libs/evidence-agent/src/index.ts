@@ -1,37 +1,11 @@
-export {
-  PI_AGENT_DIR_ENV,
-  type EvidenceModelOptions,
-} from './completion/modelOptions.js';
-export {
-  abortable,
-  createStatelessCompleter,
-  type StatelessCompleter,
-  type StatelessCompleterOptions,
-  type StatelessCompletionRequest,
-} from './completion/statelessCompleter.js';
+export { PI_AGENT_DIR_ENV } from './completion/modelOptions.js';
 
-// ─── Incremental business story projection ─────────────────────────────────
-export {
-  createFlowStoryProjector,
-  projectStoryFacts,
-  type FlowStoryProjector,
-  type FlowStoryProjectorOptions,
-} from './story/flowStoryProjector.js';
-export {
-  createStoryNarrator,
-  type StoryDraft,
-  type StoryNarrationStore,
-} from './story/storyNarrator.js';
+export { projectStoryFacts } from './story/flowStoryProjector.js';
 export {
   buildWhatIfFocusContext,
   type WhatIfFocusContext,
 } from './story/whatIfFocusContext.js';
-export {
-  describeStoryExpectation,
-  storyHistoryItem,
-} from './story/storyContinuity.js';
-export { NarrationSchema, StoryDraftSchema } from './story/responseSchemas.js';
-export { DST_CHAINED_STORY_PROMPT } from './story/prompts.js';
+export { describeStoryExpectation } from './story/storyExpectation.js';
 export type {
   BusinessStoryProjection,
   CausalPrerequisite,
@@ -41,7 +15,6 @@ export type {
   NextStepExpectation,
   StoryNarrativeText,
   StoryScene,
-  StoryStepHistoryItem,
   WhatIfTriggerEvaluation,
 } from './story/types.js';
 

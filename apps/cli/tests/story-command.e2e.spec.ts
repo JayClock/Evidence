@@ -74,7 +74,11 @@ const stories = (content: string): BusinessStoryProjection[] =>
 
 describe('built evidence story binary', () => {
   it('projects all declared steps, including the negative case, deterministically without AI or source writes', async () => {
-    const args = ['--no-ai', '--format', 'json'];
+    const narration = '买卖双方签订采购协议，该单据作为申请付款的依据。';
+    await editModel((document) => {
+      document.stories[0]!.steps[0]!.narration = narration;
+    });
+    const args = ['--format', 'json'];
     const result = await invoke(args);
     expect(result.code, result.stderr).toBe(0);
     expect(result.stderr).toBe('');
@@ -82,6 +86,11 @@ describe('built evidence story binary', () => {
     expect(projections).toHaveLength(1);
     const [payment] = projections;
     expect(payment?.flowId).toBe('payment');
+    expect(payment?.scenes[0]?.narrative).toMatchObject({
+      prose: narration,
+      status: 'recorded',
+    });
+    expect(payment?.scenes[1]?.narrative.status).toBe('baseline');
     // Three successful story steps and a rejected input are all part of the flow.
     expect(payment?.scenes).toHaveLength(4);
     expect(payment?.scenes.map((scene) => scene.stepIndex)).toEqual([
@@ -116,7 +125,7 @@ describe('built evidence story binary', () => {
   });
 
   it('defaults to Markdown', async () => {
-    const fromTree = await invoke(['--no-ai']);
+    const fromTree = await invoke([]);
     expect(fromTree.code, fromTree.stderr).toBe(0);
     expect(fromTree.stdout).toMatch(/^# 业务故事\n/u);
     expect(fromTree.stdout).toContain('### 1.');
@@ -171,13 +180,7 @@ describe('built evidence story binary', () => {
       );
       const preview = evaluateScenario(document, flowId);
 
-      const result = await invoke([
-        '--workspace',
-        example,
-        '--no-ai',
-        '--format',
-        'json',
-      ]);
+      const result = await invoke(['--workspace', example, '--format', 'json']);
       expect(result.code, result.stderr).toBe(0);
       const story = stories(result.stdout).find(
         (projection) => projection.flowId === flowId,
@@ -214,7 +217,7 @@ describe('built evidence story binary', () => {
       repo,
       'libs/evidence-model-core/tests/fixtures/models/multi-context-procurement',
     );
-    const args = ['--workspace', workspace, '--no-ai', '--format', 'markdown'];
+    const args = ['--workspace', workspace, '--format', 'markdown'];
     const happyPath = await invoke([...args, '--flow', 'happy-path']);
     expect(happyPath.code, happyPath.stderr).toBe(0);
     expect(happyPath.stdout).toContain(
@@ -246,26 +249,20 @@ describe('built evidence story binary', () => {
       model(),
       (await readModelDirectory(fixture('procurement-deposit'))).document,
     );
-    const all = await invoke(['--no-ai', '--format', 'json']);
+    const all = await invoke(['--format', 'json']);
     expect(all.code, all.stderr).toBe(0);
     expect(stories(all.stdout).map((story) => story.flowId)).toEqual([
       'deposit',
       'payment',
     ]);
     for (const flow of ['payment', 'deposit']) {
-      const selected = await invoke([
-        '--no-ai',
-        '--format',
-        'json',
-        '--flow',
-        flow,
-      ]);
+      const selected = await invoke(['--format', 'json', '--flow', flow]);
       expect(selected.code, selected.stderr).toBe(0);
       expect(stories(selected.stdout)).toEqual(
         stories(all.stdout).filter((story) => story.flowId === flow),
       );
     }
-    const absent = await invoke(['--no-ai', '--flow', 'pay', '--export']);
+    const absent = await invoke(['--flow', 'pay', '--export']);
     expect(absent.code).toBe(1);
     expect(absent.stdout).toBe('');
     expect(absent.stderr).toContain("未找到 ID 为 'pay' 的业务流");
@@ -276,7 +273,7 @@ describe('built evidence story binary', () => {
     'exports %s into newly created parent directories',
     async (format) => {
       const out = `.evidence/stories/story.${format === 'markdown' ? 'md' : format === 'text' ? 'txt' : 'json'}`;
-      const args = ['--no-ai', '--format', format];
+      const args = ['--format', format];
       const direct = await invoke(args);
       const exported = await invoke([...args, '--export']);
       expect(direct.code, direct.stderr).toBe(0);
@@ -296,14 +293,13 @@ describe('built evidence story binary', () => {
   );
 
   it('compacts JSON without losing projection data and compacts text without losing document fields', async () => {
-    const args = ['--no-ai'];
-    const pretty = await invoke([...args, '--format', 'json']);
-    const compact = await invoke([...args, '--format', 'json', '--compact']);
+    const pretty = await invoke(['--format', 'json']);
+    const compact = await invoke(['--format', 'json', '--compact']);
     expect(compact.code, compact.stderr).toBe(0);
     expect(compact.stdout.trim().split('\n')).toHaveLength(1);
     expect(stories(compact.stdout)).toEqual(stories(pretty.stdout));
-    const fullText = await invoke([...args, '--format', 'text']);
-    const shortText = await invoke([...args, '--format', 'text', '--compact']);
+    const fullText = await invoke(['--format', 'text']);
+    const shortText = await invoke(['--format', 'text', '--compact']);
     expect(fullText.code, fullText.stderr).toBe(0);
     expect(shortText.code, shortText.stderr).toBe(0);
     expect(shortText.stdout).toContain('total_amount：500');
@@ -321,17 +317,17 @@ describe('built evidence story binary', () => {
     await editModel((document) => {
       document.stories = [];
     });
-    const json = await invoke(['--no-ai', '--format', 'json', '--export']);
+    const json = await invoke(['--format', 'json', '--export']);
     expect(json.code, json.stderr).toBe(0);
     expect(
       stories(
         readFileSync(path.join(root, '.evidence/stories/story.json'), 'utf8'),
       ),
     ).toEqual([]);
-    const human = await invoke(['--no-ai']);
+    const human = await invoke([]);
     expect(human.code, human.stderr).toBe(0);
     expect(human.stdout).toContain('尚无领域故事');
-    const stdoutJson = await invoke(['--no-ai', '--format', 'json']);
+    const stdoutJson = await invoke(['--format', 'json']);
     expect(stdoutJson.code, stdoutJson.stderr).toBe(0);
     expect(stories(stdoutJson.stdout)).toEqual([]);
   });
@@ -343,7 +339,7 @@ describe('built evidence story binary', () => {
       ['--flow'],
       ['--format', 'json', '--format', 'text'],
     ]) {
-      const result = await invoke([...args, '--no-ai', '--export']);
+      const result = await invoke([...args, '--export']);
       expect(result.code, args.join(' ')).toBe(1);
       expect(result.stdout).toBe('');
       expect(result.stderr).toContain('Error:');
@@ -358,7 +354,7 @@ describe('built evidence story binary', () => {
     'rejects a model manifest with $kind without creating exports',
     async ({ content }) => {
       writeFileSync(path.join(model(), 'model.json'), content);
-      const result = await invoke(['--no-ai', '--export']);
+      const result = await invoke(['--export']);
       expect(result.code).toBe(1);
       expect(result.stdout).toBe('');
       expect(result.stderr).toContain('model.json');
@@ -372,7 +368,7 @@ describe('built evidence story binary', () => {
         .find((s) => s.id === 'payment')!
         .steps.find((s) => s.id === 'signed')!.basedOn = ['confirmed'];
     });
-    const result = await invoke(['--no-ai', '--format', 'json', '--export']);
+    const result = await invoke(['--format', 'json', '--export']);
     expect(result.code).toBe(1);
     expect(result.stderr).toContain('preceding');
     expect(result.stdout).toBe('');
@@ -383,7 +379,7 @@ describe('built evidence story binary', () => {
     mkdirSync(path.join(root, '.evidence/stories/story.md'), {
       recursive: true,
     });
-    const result = await invoke(['--no-ai', '--export']);
+    const result = await invoke(['--export']);
     expect(result.code).toBe(1);
     expect(result.stdout).toBe('');
     expect(result.stderr).toContain('Error:');

@@ -8,9 +8,9 @@ import {
   createDomainGraph,
 } from '@evidence-poc/evidence-model-core';
 import { readModelDirectory } from '@evidence-poc/evidence-model-io';
-import { describe, expect, it, vi } from 'vitest';
+import { describe, expect, it } from 'vitest';
 
-import { createFlowStoryProjector, buildWhatIfFocusContext } from '../index.js';
+import { projectStoryFacts, buildWhatIfFocusContext } from '../index.js';
 
 const acceptanceModel = async (name: string) => {
   const { document, issues } = await readModelDirectory(
@@ -103,21 +103,13 @@ describe('M1 trace to M2 story integration', () => {
   });
 
   it.each(['procurement', 'procurement-deposit'])(
-    'projects %s and regenerates the edited request against its history',
+    'projects %s with recorded narration and deterministic facts',
     async (name) => {
       const model = await acceptanceModel(name);
       const { report } = buildFmCheckReport({ model });
       const flows = resolveStoryTraces(model, report);
-      const complete = vi
-        .fn()
-        .mockResolvedValue(
-          JSON.stringify({ headline: '核对业务凭证', prose: '核对业务凭证。' }),
-        );
-      const projector = createFlowStoryProjector({
-        completer: { complete, reset: vi.fn() },
-      });
       for (const flow of flows) {
-        const projection = await projector.project(flow, model);
+        const projection = projectStoryFacts(flow, model);
         expect(projection.scenes).toHaveLength(flow.steps.length);
         expect(projection.scenes.map(({ stepHash }) => stepHash)).toEqual(
           flow.steps.map(({ stepHash }) => stepHash),
@@ -137,21 +129,15 @@ describe('M1 trace to M2 story integration', () => {
           );
         }
       }
-      const initialCalls = complete.mock.calls.length;
-      expect(initialCalls).toBe(
-        flows.reduce((count, flow) => count + flow.steps.length, 0),
-      );
-      model.stories
-        .flatMap((s) => s.steps)
-        .find(
-          (step) =>
-            step.workObjectRef ===
-            model.entities.find(({ key }) => key === 'request.payment')!.id,
-        )!.values.quantity = 12;
-      const nextReport = buildFmCheckReport({ model }).report;
-      for (const flow of resolveStoryTraces(model, nextReport))
-        await projector.project(flow, model);
-      expect(complete).toHaveBeenCalledTimes(initialCalls + 1);
+      const step = model.stories[0]!.steps[0]!;
+      step.narration = '采购双方以本次业务凭证作为后续协作依据。';
+      const related = resolveStoryTraces(model, report)[0]!;
+      expect(
+        projectStoryFacts(related, model).scenes[0]?.narrative,
+      ).toMatchObject({
+        status: 'recorded',
+        prose: step.narration,
+      });
     },
   );
 

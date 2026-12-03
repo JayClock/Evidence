@@ -34,7 +34,6 @@ it('follows local rule verdicts and cross-contract evidence through the projecte
       document,
       enabled: true,
       rootPath: '/test',
-      aiConfigured: false,
     }),
   );
   const load = async () =>

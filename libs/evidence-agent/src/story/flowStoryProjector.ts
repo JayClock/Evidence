@@ -11,24 +11,18 @@ import {
   timeAttributeOf,
   type DomainModelDocument,
 } from '@evidence-poc/evidence-schema';
-import type { StatelessCompleter } from '../completion/statelessCompleter.js';
-import {
-  describeStoryExpectation,
-  storyHistoryItem,
-} from './storyContinuity.js';
+import { describeStoryExpectation } from './storyExpectation.js';
 import {
   buildStoryDocument,
   businessDate,
   documentReferenceOf,
 } from './storyDocument.js';
-import { createStoryNarrator } from './storyNarrator.js';
 import type {
   BusinessStoryProjection,
   DomainActivity,
   StoryFulfillmentRequest,
   NextStepExpectation,
   StoryScene,
-  StoryStepHistoryItem,
 } from './types.js';
 
 const stepRef = (step: FlowStepTrace) => `${step.storyId}#${step.stepId}`;
@@ -282,7 +276,7 @@ export const projectStoryFacts = (
       narrative: {
         headline,
         prose,
-        status: narration ? 'authored' : 'baseline',
+        status: narration ? 'recorded' : 'baseline',
       },
       documentCard: buildStoryDocument(step, graph, (ref) => {
         const linked = resolve(ref);
@@ -306,44 +300,5 @@ export const projectStoryFacts = (
         : `${scenes.length} 个业务环节：${scenes.map(({ narrative }) => narrative.headline).join(' → ')}`,
     businessGoal: `逐步核对${trace.flowTitle}中的单据流转、经办责任与履约依据。`,
     scenes,
-  };
-};
-
-export interface FlowStoryProjectorOptions {
-  readonly skipAi?: boolean;
-  readonly completer?: StatelessCompleter;
-}
-
-export interface FlowStoryProjector {
-  project(
-    trace: FlowScenarioTrace,
-    model?: DomainModelDocument,
-  ): Promise<BusinessStoryProjection>;
-}
-
-/** Serial accumulator for whole-story exports. Desktop playback enriches one scene at a time. */
-export const createFlowStoryProjector = (
-  options: FlowStoryProjectorOptions = {},
-): FlowStoryProjector => {
-  const narrator = options.skipAi ? undefined : createStoryNarrator(options);
-  return {
-    async project(trace, model) {
-      const baseline = projectStoryFacts(trace, model);
-      if (!narrator) return baseline;
-      const history: StoryStepHistoryItem[] = [];
-      const scenes: StoryScene[] = [];
-      for (const scene of baseline.scenes) {
-        const draft = await narrator.enrichStep(scene, history, {
-          flowId: trace.flowId,
-        });
-        const resolved: StoryScene = draft
-          ? { ...scene, narrative: { ...draft.narrative, status: 'ready' } }
-          : scene;
-        const item = storyHistoryItem(resolved);
-        if (item) history.push(item);
-        scenes.push(resolved);
-      }
-      return { ...baseline, scenes };
-    },
   };
 };

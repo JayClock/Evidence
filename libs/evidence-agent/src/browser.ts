@@ -13,7 +13,4 @@ export type {
   WhatIfTriggerEvaluation,
   NextStepExpectation,
 } from './story/types.js';
-export {
-  describeStoryExpectation,
-  storyHistoryItem,
-} from './story/storyContinuity.js';
+export { describeStoryExpectation } from './story/storyExpectation.js';

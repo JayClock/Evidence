@@ -32,7 +32,7 @@ const stories: BusinessStoryProjection[] = [
         narrative: {
           headline: '卖方向买方提交《付款申请》',
           prose: '依据已签署的合同。\n\n提交给买方。',
-          status: 'authored',
+          status: 'recorded',
         },
         prerequisites: [
           {

@@ -56,19 +56,14 @@ export interface NextStepExpectation {
   readonly isControlGap: boolean;
 }
 
-export interface StoryStepHistoryItem {
-  readonly stepIndex: number;
-  readonly headline: string;
-  readonly summary: string;
-}
-
 export interface StoryNarrativeText {
   readonly headline: string;
   readonly prose: string;
+  readonly status: 'recorded' | 'baseline';
 }
 
 export interface StoryScene {
-  /** The trace's one-based sequence, assigned by the projector, never the LLM. */
+  /** The trace's one-based sequence, assigned by the projector. */
   readonly stepIndex: number;
   readonly storyId: string;
   readonly stepId: string;
@@ -81,9 +76,7 @@ export interface StoryScene {
   };
   readonly activity: DomainActivity;
   readonly prerequisites: readonly CausalPrerequisite[];
-  readonly narrative: StoryNarrativeText & {
-    readonly status: 'baseline' | 'enriching' | 'ready' | 'authored';
-  };
+  readonly narrative: StoryNarrativeText;
   readonly documentCard: {
     readonly title: string;
     readonly keyAttributes: readonly DocumentCardField[];

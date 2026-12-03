@@ -98,7 +98,6 @@ const setup = async ({
       rootPath: '/models/test',
       document,
       enabled: true,
-      aiConfigured,
     });
     return (
       <>
