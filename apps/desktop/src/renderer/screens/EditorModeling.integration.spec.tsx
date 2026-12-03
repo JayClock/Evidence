@@ -90,7 +90,9 @@ describe('Editor modeling and patch review', () => {
       expect.objectContaining({
         focus: { kind: 'canvas' },
         text: expect.stringMatching(
-          new RegExp(`batch_add_evidence_stubs[\\s\\S]*narration[\\s\\S]*${source}$`),
+          new RegExp(
+            `batch_add_evidence_stubs[\\s\\S]*narration[\\s\\S]*${source}$`,
+          ),
         ),
       }),
     ]);
@@ -188,13 +190,24 @@ describe('Editor modeling and patch review', () => {
     await waitFor(() => expect(keep).toBeEnabled());
     fireEvent.click(keep);
     expect(api.calls.persistence.at(-1)?.document.stories).toContainEqual(
-      expect.objectContaining({ id: expect.any(String), title: storyTitle, steps }),
+      expect.objectContaining({
+        id: expect.any(String),
+        title: storyTitle,
+        steps,
+      }),
     );
     openDelivery();
     const delivery = within(
       await screen.findByRole('dialog', { name: '交付与导出中枢' }),
     );
-    fireEvent.click(await delivery.findByRole('button', { name: storyTitle }));
+    const storyId = api.calls.persistence
+      .at(-1)!
+      .document.stories.find((story) => story.title === storyTitle)!.id;
+    fireEvent.click(
+      await delivery.findByRole('button', {
+        name: `${storyId}#${steps[0]!.id}`,
+      }),
+    );
     expect(
       delivery.getByRole('list', { name: `${storyTitle}的 API 步骤` }),
     ).toBeVisible();

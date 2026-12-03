@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { Copy } from 'lucide-react';
 import {
   Badge,
+  Checkbox,
   Button,
   Card,
   Tabs,
@@ -60,10 +61,17 @@ export function DevEntityPane({
   quickMutate,
   onDispatchIntent,
   selectedAttribute,
+  onToggleRoute,
+  onOpenDelivery,
   routes,
 }: Pick<
   RightInspectorProps,
-  'graph' | 'quickMutate' | 'onDispatchIntent' | 'routes'
+  | 'graph'
+  | 'quickMutate'
+  | 'onDispatchIntent'
+  | 'routes'
+  | 'onToggleRoute'
+  | 'onOpenDelivery'
 > & {
   entity: EntityAST;
   selectedAttribute: string | null;
@@ -86,7 +94,10 @@ export function DevEntityPane({
   const invariants = boundRules.filter((rule) => rule.kind === 'invariant');
   const endpoints =
     routes?.filter((route) => route.entityRef === entity.id) ?? [];
-  const first = endpoints[0];
+  const first =
+    endpoints.find((route) => route.selected && route.method === 'POST') ??
+    endpoints.find((route) => route.selected) ??
+    endpoints[0];
   return (
     <>
       <Card asChild className="flex flex-col gap-2 bg-background p-2.5">
@@ -216,7 +227,20 @@ export function DevEntityPane({
             {endpoints.length ? (
               <ul>
                 {endpoints.map((route) => (
-                  <li key={`${route.method} ${route.path}`}>
+                  <li key={route.id} className="flex items-center gap-1 py-1">
+                    <Checkbox
+                      aria-label={`${route.method} ${route.path}`}
+                      checked={route.selected}
+                      disabled={route.locked || !onToggleRoute}
+                      onCheckedChange={(checked) =>
+                        onToggleRoute?.(route.id, checked === true)
+                      }
+                    />
+                    {route.locked && (
+                      <span role="img" aria-label="必选">
+                        🔒
+                      </span>
+                    )}
                     <code>
                       {route.method} {route.path}
                     </code>
@@ -225,6 +249,11 @@ export function DevEntityPane({
               </ul>
             ) : (
               <p>暂无关联接口</p>
+            )}
+            {onOpenDelivery && (
+              <Button size="xs" onClick={onOpenDelivery}>
+                打开工程交付中心
+              </Button>
             )}
           </InspectorCard>
           <RegistryGroups

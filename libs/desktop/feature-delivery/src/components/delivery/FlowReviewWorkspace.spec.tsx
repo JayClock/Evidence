@@ -89,7 +89,7 @@ it('nests three domain levels, exposes read-only roots and shows their aggregate
 it('isolates interface filters and jumps from the anchored RFP to the canonical domain GET', () => {
   const { spine, inspector } = show(null, false, homeRenovationReviewPreview());
   expect(
-    screen.getByRole('button', { name: '全量接口', pressed: true }),
+    screen.getByRole('button', { name: '返回候选清单', pressed: true }),
   ).toBeVisible();
   fireEvent.click(screen.getByRole('radio', { name: '领域资源' }));
   expect(spine.getByRole('region', { name: '房屋资料' })).toBeVisible();

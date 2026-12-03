@@ -23,6 +23,8 @@ export const EditorDetailsRail = ({
   revealOnGraph,
   gateReport,
   analysis,
+  onToggleRoute,
+  selectionError,
   onPlayStory,
   quickMutate,
 }: {
@@ -33,6 +35,8 @@ export const EditorDetailsRail = ({
   story: StoryPlaybackController;
   revealOnGraph: (nodeId: string) => void;
   analysis: LiveDeliveryPreview | null;
+  onToggleRoute?: (id: string, checked: boolean) => void;
+  selectionError?: string | null;
   onPlayStory: (storyId?: string) => void;
   gateReport: SensorReport | null;
 }) => {
@@ -54,35 +58,45 @@ export const EditorDetailsRail = ({
     state.graph,
   );
   const inspector = (
-    <RightInspector
-      ledgerHeaderAction={<DevModeDialogSlot />}
-      devMode={surfaces.devMode}
-      routes={analysis?.reviewRoutes}
-      exposedCouplingCount={snapshot?.summary.exposedCouplingCount}
-      onOpenDelivery={surfaces.layout.openDelivery}
-      onPlayStory={onPlayStory}
-      graph={state.graph}
-      selection={state.selection}
-      active={
-        !rightRailCollapsed && (!selectedFlowId || storyTab === 'inspector')
-      }
-      gateReport={
-        gateReport && {
-          ...gateReport,
-          breakingChangeCount: gateReport.apiSummary?.breakingChangeCount,
+    <>
+      {surfaces.devMode && selectionError && (
+        <p role="alert" className="p-2 text-xs text-destructive">
+          {selectionError}
+        </p>
+      )}
+      <RightInspector
+        ledgerHeaderAction={<DevModeDialogSlot />}
+        devMode={surfaces.devMode}
+        routes={analysis?.candidateRoutes}
+        onToggleRoute={onToggleRoute}
+        exposedCouplingCount={snapshot?.summary.exposedCouplingCount}
+        onOpenDelivery={surfaces.layout.openDelivery}
+        onPlayStory={onPlayStory}
+        graph={state.graph}
+        selection={state.selection}
+        active={
+          !rightRailCollapsed && (!selectedFlowId || storyTab === 'inspector')
         }
-      }
-      quickMutate={quickMutate}
-      onDispatchIntent={
-        modelActionsBlocked
-          ? undefined
-          : (intent) => {
-              story.pause();
-              return dispatchIntent(intent);
-            }
-      }
-      onSelectNode={revealOnGraph}
-    />
+        gateReport={
+          gateReport && {
+            ...gateReport,
+            breakingChangeCount:
+              analysis?.apiSummary.breakingChangeCount ??
+              gateReport.apiSummary?.breakingChangeCount,
+          }
+        }
+        quickMutate={quickMutate}
+        onDispatchIntent={
+          modelActionsBlocked
+            ? undefined
+            : (intent) => {
+                story.pause();
+                return dispatchIntent(intent);
+              }
+        }
+        onSelectNode={revealOnGraph}
+      />
+    </>
   );
   return selectedFlowId !== null ? (
     <StoryDrawer

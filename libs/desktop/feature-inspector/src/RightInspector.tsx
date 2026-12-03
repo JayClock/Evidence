@@ -18,10 +18,13 @@ import { BusinessOverviewPane } from './inspector/BusinessOverviewPane';
 import { DevOverviewPane } from './inspector/DevOverviewPane';
 import { footerClass, paneClass } from './inspector/InspectorCard';
 
+import type { DeliveryCandidateRoute } from '@evidence-poc/desktop-contracts/delivery';
+
 export interface RightInspectorProps {
   devMode: boolean;
   ledgerHeaderAction?: React.ReactNode;
-  routes?: readonly { entityRef: string; method: string; path: string }[];
+  routes?: readonly DeliveryCandidateRoute[];
+  onToggleRoute?: (id: string, checked: boolean) => void;
   exposedCouplingCount?: number;
   onOpenDelivery?: () => void;
   onPlayStory?: (storyId?: string) => void;
@@ -44,6 +47,7 @@ export const RightInspector = ({
   devMode,
   ledgerHeaderAction,
   routes,
+  onToggleRoute,
   exposedCouplingCount,
   onOpenDelivery,
   onPlayStory,
@@ -85,6 +89,8 @@ export const RightInspector = ({
           key={`${entity.id}:${devMode}`}
           devMode={devMode}
           routes={routes}
+          onToggleRoute={onToggleRoute}
+          onOpenDelivery={onOpenDelivery}
           ledgerHeaderAction={ledgerHeaderAction}
           entity={entity}
           active={active}
@@ -112,6 +118,8 @@ const SelectedInspector = ({
   devMode,
   ledgerHeaderAction,
   routes,
+  onToggleRoute,
+  onOpenDelivery,
   entity,
   active,
   graph,
@@ -159,6 +167,8 @@ const SelectedInspector = ({
             quickMutate={quickMutate}
             onDispatchIntent={onDispatchIntent}
             routes={routes}
+            onToggleRoute={onToggleRoute}
+            onOpenDelivery={onOpenDelivery}
             selectedAttribute={selection.attributeName}
           />
         ) : (

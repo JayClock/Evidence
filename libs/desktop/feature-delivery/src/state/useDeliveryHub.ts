@@ -1,19 +1,25 @@
 import type { EvidenceDesktopApi } from '@evidence-poc/desktop-contracts/ipc';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import type { ModelSession } from '@evidence-poc/evidence-model-core';
 import type { DomainModelDocument } from '@evidence-poc/evidence-schema';
-import type { LiveDeliveryPreview } from '@evidence-poc/desktop-contracts/delivery';
+import type {
+  LiveDeliveryPreview,
+  LiveDeliveryResult,
+} from '@evidence-poc/desktop-contracts/delivery';
 
 export interface DeliveryHubController {
   loading: boolean;
   stale: boolean;
   error: string | null;
   analysis: LiveDeliveryPreview | null;
+  updateSelection: (ids: readonly string[]) => void;
 }
 
-/** Read-only authoring preview, separate from the persisted artifact pipeline. */
 export const useDeliveryHub = (
-  api: Pick<EvidenceDesktopApi['projects'], 'deliveryLivePreview'>,
+  api: Pick<
+    EvidenceDesktopApi['projects'],
+    'deliveryLivePreview' | 'updateDeliverySelection'
+  >,
   rootPath: string,
   session: ModelSession,
   baseDocument: DomainModelDocument,
@@ -22,44 +28,85 @@ export const useDeliveryHub = (
   const [stale, setStale] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [analysis, setAnalysis] = useState<LiveDeliveryPreview | null>(null);
+  const save = useRef<DeliveryHubController['updateSelection'] | null>(null);
 
   useEffect(() => {
     setAnalysis(null);
-    let active = true;
     let generation = 0;
+    let latest: LiveDeliveryPreview | null = null;
+    let baseline: LiveDeliveryPreview['selection'] | undefined;
     let timer: ReturnType<typeof setTimeout> | undefined;
+    let saving = false;
+    let active = true;
+    const run = async (
+      revision: number,
+      request: Promise<LiveDeliveryResult>,
+      mutation = false,
+    ) => {
+      try {
+        const result = await request;
+        if (revision !== generation) return;
+        if (!result.success) throw new Error(result.error);
+        if (result.analysis.revision !== revision)
+          throw new Error('API 预览版本不匹配。');
+        latest = result.analysis;
+        baseline ??= latest.selection;
+        setAnalysis(latest);
+        setStale(false);
+      } catch (cause) {
+        if (revision !== generation) return;
+        if (!mutation) setAnalysis(null);
+        setError(cause instanceof Error ? cause.message : String(cause));
+      } finally {
+        if (mutation) {
+          saving = false;
+          // A newer model preview may have read the selection before this write finished.
+          if (active && revision !== generation) refresh();
+        }
+        if (revision === generation) setLoading(false);
+      }
+    };
     const refresh = () => {
       const revision = ++generation;
+      latest = null;
       setStale(true);
       setLoading(true);
       setError(null);
       clearTimeout(timer);
-      timer = setTimeout(() => {
-        void api
-          .deliveryLivePreview({
-            rootPath,
+      timer = setTimeout(
+        () =>
+          void run(
             revision,
-            document:
-              session.getPendingReview()?.before ?? session.getDocument(),
-            baseDocument,
-          })
-          .then((result) => {
-            if (!active || revision !== generation) return;
-            if (!result.success) throw new Error(result.error);
-            if (result.analysis.revision !== revision)
-              throw new Error('API 预览版本不匹配。');
-            setAnalysis(result.analysis);
-            setStale(false);
-          })
-          .catch((cause: unknown) => {
-            if (!active || revision !== generation) return;
-            setAnalysis(null);
-            setError(cause instanceof Error ? cause.message : String(cause));
-          })
-          .finally(() => {
-            if (active && revision === generation) setLoading(false);
-          });
-      }, 150);
+            api.deliveryLivePreview({
+              rootPath,
+              revision,
+              document:
+                session.getPendingReview()?.before ?? session.getDocument(),
+              baseDocument,
+              ...(baseline && { baseSelection: baseline }),
+            }),
+          ),
+        150,
+      );
+    };
+    save.current = (selectedOptionalRouteIds) => {
+      if (!latest || saving) return;
+      saving = true;
+      setLoading(true);
+      setError(null);
+      const revision = ++generation;
+      void run(
+        revision,
+        api.updateDeliverySelection({
+          rootPath,
+          revision,
+          selectedOptionalRouteIds,
+          expectedModelDigest: latest.modelDigest,
+          baseDocument,
+          baseSelection: baseline,
+        }),
+        true,
+      );
     };
     const unsubscribe = session.subscribe((event) => {
       if (
@@ -72,15 +119,17 @@ export const useDeliveryHub = (
     refresh();
     return () => {
       active = false;
+      generation++;
+      save.current = null;
       clearTimeout(timer);
       unsubscribe();
     };
   }, [api, rootPath, session, baseDocument]);
-
   return {
     loading,
     stale,
     error,
     analysis,
+    updateSelection: (ids) => save.current?.(ids),
   };
 };

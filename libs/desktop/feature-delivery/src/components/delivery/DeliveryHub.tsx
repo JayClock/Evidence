@@ -18,11 +18,12 @@ import type {
 import type { DeliveryHubController } from '../../state/useDeliveryHub';
 import { DeliveryCopyButton } from './DeliveryCopyButton';
 import { DeliveryStatusBar } from './DeliveryStatusBar';
+import { ApiCandidateChecklist } from './ApiCandidateChecklist';
 import { FlowReviewWorkspace } from './FlowReviewWorkspace';
 import { ServiceBoundaryView } from './ServiceBoundaryView';
 
 const views = {
-  'flow-review': '接口审核',
+  'flow-review': 'API 候选清单',
   services: '服务边界',
 } as const;
 type DeliveryView = keyof typeof views;
@@ -199,7 +200,23 @@ export const DeliveryHub = ({
             value="flow-review"
             className="flex min-h-0 flex-1 flex-col"
           >
-            {analysis && (
+            {analysis && !activeStoryId && (
+              <ApiCandidateChecklist
+                analysis={analysis}
+                disabled={
+                  hub.loading ||
+                  hub.stale ||
+                  externalChange ||
+                  pendingPersistence
+                }
+                selectedId={selection.routeId}
+                onInspect={(id) => setSelection({ routeId: id })}
+                onUpdate={hub.updateSelection}
+                onSelectStory={setActiveStoryId}
+                onFocusEntity={onFocusEntity}
+              />
+            )}
+            {analysis && activeStoryId && (
               <FlowReviewWorkspace
                 analysis={analysis}
                 activeStoryId={activeStoryId}

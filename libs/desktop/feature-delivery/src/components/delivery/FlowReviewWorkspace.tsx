@@ -107,7 +107,7 @@ export function FlowReviewWorkspace({
             variant={result.story ? 'outline' : 'default'}
             onClick={() => selectStory(null)}
           >
-            全量接口
+            返回候选清单
           </Button>
           {tree.storyFlows.map((flow) => {
             const parent =

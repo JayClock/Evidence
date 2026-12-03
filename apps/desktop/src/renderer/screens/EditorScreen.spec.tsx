@@ -9,7 +9,10 @@ import {
 } from '@testing-library/react';
 import { describe, expect, it, onTestFinished, vi } from 'vitest';
 import { createDesktopStoryFixture } from '@evidence-poc/desktop-testing/story';
-import { reviewRoute } from '@evidence-poc/desktop-testing/liveDelivery';
+import {
+  candidateRoute,
+  reviewRoute,
+} from '@evidence-poc/desktop-testing/liveDelivery';
 import {
   createProcurementModel,
   createPaymentStory,
@@ -987,6 +990,11 @@ describe('EditorScreen', () => {
                     dependsOnContextIds: [],
                   },
                 ],
+                candidateRoutes: [
+                  candidateRoute(
+                    reviewRoute('sign', 'sign', { summary: '签署采购协议' }),
+                  ),
+                ],
                 reviewRoutes: [
                   reviewRoute(
                     'route.sign.35f8cb1d-50ea-5a11-a3d0-20b967bfd12a',
@@ -1012,16 +1020,10 @@ describe('EditorScreen', () => {
 
     const hub = await screen.findByRole('dialog', { name: '交付与导出中枢' });
     expect(
-      await within(hub).findByRole('navigation', { name: '接口骨架' }),
-    ).toBeInTheDocument();
-    const procurement = within(hub).getByRole('region', {
-      name: '商品采购',
-    });
+      await within(hub).findByRole('table', { name: 'API 候选清单' }),
+    ).toHaveTextContent('签署采购协议');
     expect(
-      within(procurement).getByRole('button', { name: /签署采购协议/ }),
-    ).toBeVisible();
-    expect(
-      within(hub).getByRole('tab', { name: '接口审核', selected: true }),
+      within(hub).getByRole('tab', { name: 'API 候选清单', selected: true }),
     ).toBeVisible();
     expect(preview).toHaveBeenCalledExactlyOnceWith({
       rootPath: '/models/procurement',

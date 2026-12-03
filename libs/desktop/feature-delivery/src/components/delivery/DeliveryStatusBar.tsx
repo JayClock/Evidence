@@ -134,7 +134,9 @@ export function DeliveryStatusBar({
       <DialogTitle asChild>
         <h1>会话增量变更</h1>
       </DialogTitle>
-      <DialogDescription>基线取自打开编辑器时的模型。</DialogDescription>
+      <DialogDescription>
+        优先与已发布契约比较；首次发布前使用会话基线。
+      </DialogDescription>
     </div>
   );
   return (

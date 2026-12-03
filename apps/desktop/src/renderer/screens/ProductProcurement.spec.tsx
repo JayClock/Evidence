@@ -1,3 +1,4 @@
+import { buildDeliveryRoutes } from '@evidence-poc/evidence-api/delivery';
 import path from 'node:path';
 
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
@@ -114,7 +115,12 @@ describe('EditorScreen with product-procurement', () => {
     vi.spyOn(api.projects, 'deliveryLivePreview').mockImplementation(
       async (input) => ({
         success: true,
-        analysis: await livePreviewOf(input),
+        analysis: await livePreviewOf(input, {
+          schemaVersion: '1.0',
+          selectedOptionalRouteIds: buildDeliveryRoutes(input.document).map(
+            (route) => route.id,
+          ),
+        }),
       }),
     );
     const { container } = render(

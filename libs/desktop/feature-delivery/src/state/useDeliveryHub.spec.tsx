@@ -126,3 +126,43 @@ describe('live delivery subscription', () => {
     expect(another.request).not.toHaveBeenCalled();
   });
 });
+
+it('applies the saved IPC result and ignores overlapping toggles until it arrives', async () => {
+  const { api, hook } = setup();
+  let finish!: (result: LiveDeliveryResult) => void;
+  const write = vi
+    .spyOn(api.projects, 'updateDeliverySelection')
+    .mockImplementation(
+      () =>
+        new Promise((resolve) => {
+          finish = resolve;
+        }),
+    );
+  await tick();
+  act(() => {
+    hook.result.current.updateSelection(['optional']);
+    hook.result.current.updateSelection([]);
+  });
+  expect(write).toHaveBeenCalledTimes(1);
+  expect(write.mock.calls[0]?.[0]).toMatchObject({
+    selectedOptionalRouteIds: ['optional'],
+    revision: 2,
+    rootPath: '/models/test',
+  });
+  await act(async () =>
+    finish({
+      success: true,
+      analysis: {
+        ...liveDeliveryPreview(2),
+        selection: {
+          schemaVersion: '1.0',
+          selectedOptionalRouteIds: ['optional'],
+        },
+      },
+    }),
+  );
+  expect(
+    hook.result.current.analysis?.selection.selectedOptionalRouteIds,
+  ).toEqual(['optional']);
+  expect(hook.result.current.loading).toBe(false);
+});

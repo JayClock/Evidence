@@ -82,7 +82,8 @@ export function DevOverviewPane({
             </p>
           )}
           <code className="text-[10px] text-muted-foreground">
-            routes: {routes?.length ?? '—'} endpoints · oasdiff:{' '}
+            exported: {routes?.filter((route) => route.selected).length ?? '—'}{' '}
+            / {routes?.length ?? '—'} endpoints · oasdiff:{' '}
             {gateReport?.breakingChangeCount ?? '—'} breaking
           </code>
         </InspectorCard>

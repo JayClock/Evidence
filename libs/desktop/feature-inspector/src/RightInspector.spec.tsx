@@ -1,3 +1,7 @@
+import {
+  candidateRoute,
+  reviewRoute,
+} from '@evidence-poc/desktop-testing/liveDelivery';
 import { fireEvent, render, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 
@@ -107,18 +111,28 @@ describe('RightInspector', () => {
       attributeName: null,
     } as const;
     const routes = [
-      {
-        entityRef: selection.primaryId,
-        method: 'POST',
-        path: '/delivery-requests',
-      },
+      candidateRoute(
+        reviewRoute('request', 'request', {
+          entityRef: selection.primaryId,
+          path: '/delivery-requests',
+        }),
+      ),
+      candidateRoute(
+        reviewRoute('detail', 'read', {
+          entityRef: selection.primaryId,
+          path: '/delivery-requests/{id}',
+        }),
+        false,
+      ),
     ];
+    const toggle = vi.fn();
     const view = (devMode: boolean) => (
       <RightInspector
         devMode={devMode}
         graph={graph}
         selection={selection}
         routes={routes}
+        onToggleRoute={toggle}
       />
     );
     const { rerender, container: business } = render(view(false));
@@ -138,6 +152,16 @@ describe('RightInspector', () => {
     );
     rerender(view(true));
     expect(screen.getByText('POST /delivery-requests')).toBeVisible();
+    fireEvent.mouseDown(screen.getByRole('tab', { name: '关系与接口' }), {
+      button: 0,
+    });
+    expect(
+      screen.getByRole('checkbox', { name: 'POST /delivery-requests' }),
+    ).toBeDisabled();
+    fireEvent.click(
+      screen.getByRole('checkbox', { name: 'GET /delivery-requests/{id}' }),
+    );
+    expect(toggle).toHaveBeenCalledWith('detail', true);
     expect(
       screen.getByText('9f790b4d-f91f-59f1-afa0-5408679f49dd'),
     ).toBeVisible();
@@ -363,7 +387,7 @@ describe('RightInspector', () => {
       const gate = screen.getByRole('region', { name: 'API 阶段门禁' });
       expect(gate).toHaveTextContent(status);
       expect(gate).toHaveTextContent(
-        `routes: 0 endpoints · oasdiff: ${breakingChangeCount} breaking`,
+        `exported: 0 / 0 endpoints · oasdiff: ${breakingChangeCount} breaking`,
       );
       fireEvent.click(screen.getByRole('button', { name: '打开工程交付中心' }));
       expect(open).toHaveBeenCalledOnce();
