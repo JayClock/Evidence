@@ -119,17 +119,6 @@ const api: EvidenceDesktopApi = {
       ipcRenderer.invoke(EVIDENCE_AGENT_IPC_CHANNELS.prompt, input),
     commitMcpPatch: (input) =>
       ipcRenderer.invoke(EVIDENCE_AGENT_IPC_CHANNELS.commitMcpPatch, input),
-    resolvePermission: (input) =>
-      ipcRenderer.invoke(EVIDENCE_AGENT_IPC_CHANNELS.resolvePermission, input),
-    onPermissionRequest: (listener) => {
-      const channel = EVIDENCE_AGENT_IPC_CHANNELS.permissionRequest;
-      const handler = (
-        _event: Electron.IpcRendererEvent,
-        request: Parameters<typeof listener>[0],
-      ) => listener(request);
-      ipcRenderer.on(channel, handler);
-      return () => ipcRenderer.removeListener(channel, handler);
-    },
     abort: (input) =>
       ipcRenderer.invoke(EVIDENCE_AGENT_IPC_CHANNELS.abort, input),
     triggerSensors: (input: SensorTriggerInput) =>

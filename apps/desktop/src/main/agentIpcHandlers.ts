@@ -9,7 +9,6 @@ import {
   type AgentActionResult,
   type AgentPromptInput,
   type AgentPromptResult,
-  ResolveAgentPermissionSchema,
   type CanvasContextRegistration,
   type LiveModelInput,
   type McpWriteSettlement,
@@ -95,8 +94,6 @@ export const registerAgentIpc = ({
           send(channels.events, { event, turnId: owner.prompt?.turnId });
         },
         publishReport: (report) => send(channels.report, { report }),
-        publishPermission: (request) =>
-          send(channels.permissionRequest, request),
         publishPatch: (transaction) =>
           send(channels.patchCommitted, {
             editorId: owner.editorId,
@@ -184,25 +181,6 @@ export const registerAgentIpc = ({
     },
   );
 
-  ipcMain.handle(
-    channels.resolvePermission,
-    (event, value: unknown): AgentActionResult => {
-      try {
-        const request = ResolveAgentPermissionSchema.parse(value);
-        const owner = existingOwner(
-          event.sender,
-          canonicalRoot(request.rootPath),
-        );
-        if (
-          !owner?.runtime.resolvePermission(request.requestId, request.outcome)
-        )
-          throw new Error('权限审批已结束或不属于当前窗口。');
-        return { success: true };
-      } catch (error) {
-        return { success: false, error: toMessage(error) };
-      }
-    },
-  );
   ipcMain.handle(
     channels.abort,
     async (event, input: { rootPath: string }): Promise<AgentActionResult> => {
@@ -308,8 +286,7 @@ export const registerAgentIpc = ({
       mcpWrites.clear();
       for (const owner of owners.values()) owner.detach();
       for (const channel of Object.values(channels))
-        if (channel !== channels.permissionRequest)
-          ipcMain.removeHandler(channel);
+        ipcMain.removeHandler(channel);
     },
   };
 };

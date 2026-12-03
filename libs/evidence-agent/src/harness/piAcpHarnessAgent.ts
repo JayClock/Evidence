@@ -132,8 +132,6 @@ export const createPiAcpHarnessAgent = ({
     const mcp = await connectMcpTools({
       servers: request.mcpServers,
       cwd,
-      client,
-      sessionId,
       signal,
     });
     let runtime: AgentSessionRuntime | undefined;

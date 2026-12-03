@@ -10,7 +10,6 @@ export {
   type McpBridgeContext,
   type McpDiagnosticRequest,
   type McpDiagnosticResult,
-  type McpToolInvocation,
   type McpDeliveryTopology,
   type McpDomainModel,
   type McpOpenApiContract,

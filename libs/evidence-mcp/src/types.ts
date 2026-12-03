@@ -3,7 +3,6 @@ import type {
   ModelPatchResult,
   ModelSelection,
 } from '@evidence-poc/evidence-model-core';
-import type { ModelToolInvocation } from '@evidence-poc/evidence-tools';
 import type { JsonPatchOperation } from '@evidence-poc/evidence-schema';
 import type { DomainModelDocument } from '@evidence-poc/evidence-schema';
 
@@ -105,8 +104,6 @@ export interface McpScreenshot {
   data: string;
 }
 
-export type { ModelToolInvocation as McpToolInvocation };
-
 export type McpPatchInput = ModelPatchRequest;
 
 export type McpPatchResult = ModelPatchResult & {
@@ -170,7 +167,6 @@ export type EvidenceMcpAppRequest =
   | {
       method: 'apply_model_patch';
       patch: McpPatchInput;
-      tool?: ModelToolInvocation;
     }
   | McpDiagnosticRequest
   | { method: 'run_stage_gate'; target: 'api' }
@@ -224,10 +220,7 @@ export interface EvidenceMcpAppClient {
   getSelectedEntity(): Promise<McpSelectedEntity>;
   getKeyDataAudit(): Promise<McpKeyDataAudit>;
   getScreenshot(input: { targetNodeId?: string }): Promise<McpScreenshot>;
-  applyModelPatch(
-    patch: McpPatchInput,
-    tool?: ModelToolInvocation,
-  ): Promise<McpPatchResult>;
+  applyModelPatch(patch: McpPatchInput): Promise<McpPatchResult>;
   readModelDiagnostics(
     request: McpDiagnosticRequest,
   ): Promise<McpDiagnosticResult>;

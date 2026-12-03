@@ -98,9 +98,9 @@ palette. The engine and thinking level appear beside the canvas input.
   rule evaluation are available locally. Canvas drafting and document import
   use the currently selected modeling agent.
 
-Interviews and MCP tools run in stdio subprocesses. The host requests approval
-for changes and cancels the running turn when the engine changes. Supported
-sessions resume by ID. Built-in transcripts live under the workspace's
+Interviews and MCP tools run in stdio subprocesses. The host stages model changes
+for end-of-turn review and cancels the running turn when the engine changes.
+Supported sessions resume by ID. Built-in transcripts live under the workspace's
 `.evidence/cache/sessions/` directory. External agents store their own transcripts.
 
 ## Bundled instructions, no interpreter
@@ -258,7 +258,7 @@ an example to a business flow to enable playback for that request.
 ```text
 Canvas storming / selection inquiry ──▶ agentRuntime (main) via agent:prompt
                                     │ ACP v1 stdio → built-in Pi or external Agent
-                                    │ Evidence MCP tools → approve a write
+                                    │ Evidence MCP tools → stage model changes
                                     ▼
                 main commits an atomic PatchTransaction to its live model
                                     │
@@ -270,7 +270,7 @@ Canvas storming / selection inquiry ──▶ agentRuntime (main) via agent:prom
 
 - The renderer never receives stored model credentials. During a turn, local
   document writes pause while main validates and commits AI patches against the
-  published revision after tool approval.
+  published revision. Read-only inquiries cannot write.
 - The editor replays versioned RFC 6902 transactions in turn order. The result
   carries committed transactions so missed broadcasts can be recovered. A kept
   turn enters history as one edit. A reverted turn restores its original snapshot.

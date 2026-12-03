@@ -24,6 +24,10 @@ else {
         if (prompt[0]?.text === 'close') process.exit(0);
         const toolCall = {
           toolCallId: 'test',
+          name:
+            prompt[0]?.text === 'unknown tool'
+              ? 'not_a_canvas_tool'
+              : 'update_canvas',
           title: 'Fixture write',
           kind: 'edit',
           rawInput: { example: true },
@@ -33,7 +37,7 @@ else {
           toolCall,
           options: [{ optionId: 'yes', kind: 'allow_once', name: 'Allow' }],
         });
-        for (const text of ['Fixture ', outcome.optionId]) {
+        for (const text of ['Fixture ', outcome.optionId ?? outcome.outcome]) {
           await client.notify('session/update', {
             sessionId,
             update: {

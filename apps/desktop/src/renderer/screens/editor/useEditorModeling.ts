@@ -124,7 +124,6 @@ export const useEditorModeling = (
     reset();
     setAcceptedTargetsByMessageId(new Map());
   }, [reset, running, session]);
-  const reviewShortcutsEnabled = agent.permissions.length === 0;
   const modelActionsBlocked =
     running || session.isDocumentLocked() || reviewPending;
   const allowConversation = !ledgerActive && !isDeliveryOpen;
@@ -316,11 +315,7 @@ export const useEditorModeling = (
       ),
     [],
   );
-  const canKeepPatch =
-    reviewPending &&
-    !running &&
-    !session.isDocumentLocked() &&
-    reviewShortcutsEnabled;
+  const canKeepPatch = reviewPending && !running && !session.isDocumentLocked();
 
   useEffect(() => {
     void window.evidenceAPI.agent.publishCanvasContext({
@@ -336,7 +331,6 @@ export const useEditorModeling = (
     patchReview: { review, accept: acceptPatch, revert },
     pendingPatchMessageId,
     changedTargetsByMessageId,
-    reviewShortcutsEnabled,
     modelActionsBlocked,
     dock,
     composerDraft,

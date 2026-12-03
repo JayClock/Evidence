@@ -24,8 +24,6 @@ import type { SensorReport } from '@evidence-poc/evidence-agent-sensors';
  */
 export const EVIDENCE_AGENT_IPC_CHANNELS = {
   prompt: 'evidence:agent:prompt',
-  permissionRequest: 'evidence:agent:permission-request',
-  resolvePermission: 'evidence:agent:resolve-permission',
   abort: 'evidence:agent:abort',
   events: 'evidence:agent:events',
   patchCommitted: 'evidence:agent:patch-committed',
@@ -197,30 +195,6 @@ export interface CanvasContext {
   };
 }
 
-export interface AgentPermissionRequest extends AgentProjectInput {
-  requestId: string;
-  sessionId: string;
-  toolCallId: string;
-  title: string;
-  kind?: string;
-  /** False for assistant permissions unrelated to a write to the canvas model. */
-  modelChange?: boolean;
-  input?: unknown;
-  options: readonly { optionId: string; kind: string; name: string }[];
-}
-
-export const ResolveAgentPermissionSchema = z
-  .object({
-    rootPath: z.string().min(1),
-    requestId: z.string().uuid(),
-    outcome: z.enum(['allow_once', 'reject_once']),
-  })
-  .strict();
-export type ResolveAgentPermission = z.infer<
-  typeof ResolveAgentPermissionSchema
->;
-export type AgentPermissionOutcome = ResolveAgentPermission['outcome'];
-
 export interface PatchTransaction extends CommittedOperatorTransaction {
   readonly id: string;
   readonly turnId: string;
@@ -281,12 +255,6 @@ export interface CanvasContextRegistration {
 export interface EvidenceAgentApi {
   prompt: (input: AgentPromptInput) => Promise<AgentPromptResult>;
   commitMcpPatch: (input: McpWriteInput) => Promise<McpWriteSettlement>;
-  resolvePermission: (
-    input: ResolveAgentPermission,
-  ) => Promise<AgentActionResult>;
-  onPermissionRequest: (
-    listener: (request: AgentPermissionRequest) => void,
-  ) => () => void;
   abort: (input: AgentProjectInput) => Promise<AgentActionResult>;
   triggerSensors: (input: SensorTriggerInput) => Promise<SensorReport>;
   /** Fires on every model edit; the main process debounces the sensor run. */

@@ -31,7 +31,9 @@ describe('evidence modeling instructions', () => {
   it('distinguishes a hypothesis, an authorized outcome and delivery', () => {
     expect(CLARIFICATION_PROMPT).toContain('点击打开只读');
     expect(WHAT_IF_PROMPT).toContain('假设不是业务事实');
-    expect(WHAT_IF_PROMPT).toContain('处理方式并授权时');
+    expect(WHAT_IF_PROMPT).toContain(
+      '条件或处置不明确时，回译方案并请业务方澄清',
+    );
     expect(WHAT_IF_PROMPT).toContain('这项补偿不履行会怎样');
     expect(WHAT_IF_PROMPT).toContain('不猜测诉讼');
     expect(WORKFLOW_PROMPT).toContain('业务缺口不是保存的阻塞条件');

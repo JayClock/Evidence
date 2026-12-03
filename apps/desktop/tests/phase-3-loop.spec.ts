@@ -122,8 +122,6 @@ describe('phase 3 control loop', () => {
       },
       transport: {
         publishEvent: () => undefined,
-        publishPermission: (request) =>
-          runtime.resolvePermission(request.requestId, 'allow_once'),
         publishReport: (report) => published.push(report),
         publishPatch: (tx) => {
           applied.push(tx);

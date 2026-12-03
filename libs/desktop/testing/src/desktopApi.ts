@@ -10,8 +10,6 @@ import { liveDeliveryPreview } from './liveDelivery';
 import type {
   AgentEventPayload,
   AgentPromptInput,
-  AgentPermissionRequest,
-  ResolveAgentPermission,
   LiveModelInput,
   ModelPatchRequest,
   PatchCommittedPayload,
@@ -127,7 +125,6 @@ export const healthyReport = (
 export interface AgentMockController {
   /** Streams one agent event to every renderer subscriber. */
   emitEvent: (event: AgentEventPayload['event']) => void;
-  emitPermissionRequest: (request: AgentPermissionRequest) => void;
   /** Streams one sensor verdict to every renderer subscriber. */
   emitReport: (report: SensorReport) => void;
   /** Commits to the mocked main-process model, then streams the transaction. */
@@ -168,7 +165,6 @@ export interface DesktopApiMock extends EvidenceDesktopApi {
     showCreateDialog: number;
     create: CreateProjectInput[];
     prompt: AgentPromptInput[];
-    permissions: ResolveAgentPermission[];
     abort: string[];
     triggerSensors: string[];
     modelChanged: string[];
@@ -229,7 +225,6 @@ export const installDesktopApi = ({
     showCreateDialog: 0,
     create: [],
     prompt: [],
-    permissions: [],
     abort: [],
     triggerSensors: [],
     modelChanged: [],
@@ -241,9 +236,6 @@ export const installDesktopApi = ({
       ? openResult.project.rootPath
       : '/models/procurement';
 
-  const permissionListeners = new Set<
-    (request: AgentPermissionRequest) => void
-  >();
   const eventListeners = new Set<(payload: AgentEventPayload) => void>();
   const reportListeners = new Set<(payload: SensorReportPayload) => void>();
   const artifactListeners = new Set<(status: ArtifactStatus) => void>();
@@ -344,9 +336,6 @@ export const installDesktopApi = ({
   };
 
   const agentMock: AgentMockController = {
-    emitPermissionRequest: (request) => {
-      for (const listener of permissionListeners) listener(request);
-    },
     emitEvent: (event) => {
       for (const listener of eventListeners) {
         listener({ rootPath, event });
@@ -502,14 +491,6 @@ export const installDesktopApi = ({
         calls.prompt.push(input);
 
         return { success: true };
-      },
-      resolvePermission: async (input) => {
-        calls.permissions.push(input);
-        return { success: true };
-      },
-      onPermissionRequest: (listener) => {
-        permissionListeners.add(listener);
-        return () => permissionListeners.delete(listener);
       },
       abort: async ({ rootPath }) => {
         calls.abort.push(rootPath);

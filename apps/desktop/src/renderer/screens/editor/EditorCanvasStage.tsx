@@ -57,7 +57,6 @@ export const EditorCanvasStage = ({
     patchReview,
     pendingPatchMessageId,
     changedTargetsByMessageId,
-    reviewShortcutsEnabled,
     dock,
     threadOpen,
     modelActionsBlocked,
@@ -87,7 +86,6 @@ export const EditorCanvasStage = ({
       review={review}
       busy={agent.running || state.session.isDocumentLocked()}
       placement={isAgentPatch ? 'thread' : 'bar'}
-      shortcutEnabled={reviewShortcutsEnabled}
       focusOnMount={review.transactions[0].source === 'ui'}
       onAccept={acceptPatch}
       onRevert={revertPatch}

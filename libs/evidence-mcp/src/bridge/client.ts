@@ -205,8 +205,7 @@ export const createEvidenceMcpBridgeClient = ({
           ? {}
           : { targetNodeId: input.targetNodeId }),
       }),
-    applyModelPatch: (patch, tool) =>
-      call({ method: 'apply_model_patch', patch, tool }),
+    applyModelPatch: (patch) => call({ method: 'apply_model_patch', patch }),
     readModelDiagnostics: (request) => call(request),
     runStageGate: (input) => call({ method: 'run_stage_gate', ...input }),
     getDeliveryTopology: () => call({ method: 'get_delivery_topology' }),

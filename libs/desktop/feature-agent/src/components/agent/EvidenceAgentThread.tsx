@@ -9,7 +9,6 @@ import {
   type ThreadComponents,
   type ThreadMessageLike,
 } from '@evidence-poc/desktop-ui-chat';
-import { AgentPermissionCard } from './AgentPermissionCard';
 import type { AgentConversation } from '../../state/useAgentConversation';
 
 const convertMessage = (message: ThreadMessageLike) => message;
@@ -35,8 +34,7 @@ export interface EvidenceAgentThreadProps {
   conversation: Pick<
     AgentConversation,
     'messages' | 'running' | 'stop' | 'stopError' | 'focusByMessageId'
-  > &
-    Partial<Pick<AgentConversation, 'permissions' | 'resolvePermission'>>;
+  >;
   pendingPatch?: ReactNode;
   pendingPatchMessageId?: string;
   canLocateMessage?: (messageId: string) => boolean;
@@ -61,16 +59,7 @@ export const EvidenceAgentThread = ({
   onConfigureAi,
   onConfigureExternal,
 }: EvidenceAgentThreadProps) => {
-  const {
-    messages,
-    running,
-    stop,
-    stopError,
-    focusByMessageId,
-    permissions,
-    resolvePermission,
-  } = conversation;
-  const assistantId = running ? messages.at(-1)?.id : undefined;
+  const { messages, running, stop, stopError, focusByMessageId } = conversation;
   const patchAnchorId = pendingPatch
     ? (pendingPatchMessageId ??
       messages.filter(({ role }) => role === 'assistant').at(-1)?.id)
@@ -90,29 +79,8 @@ export const EvidenceAgentThread = ({
           定位变更
         </Button>
       ) : null,
-    renderAssistantMessageFooter: (messageId) => (
-      <>
-        {messageId === assistantId &&
-        permissions?.length &&
-        resolvePermission ? (
-          <div
-            className="my-2 flex flex-col gap-2"
-            role="group"
-            aria-label="待审批请求"
-          >
-            {permissions.map((request, index) => (
-              <AgentPermissionCard
-                key={request.requestId}
-                request={request}
-                resolve={resolvePermission}
-                shortcutEnabled={index === 0}
-              />
-            ))}
-          </div>
-        ) : null}
-        {messageId === patchAnchorId ? pendingPatch : null}
-      </>
-    ),
+    renderAssistantMessageFooter: (messageId) =>
+      messageId === patchAnchorId ? pendingPatch : null,
     renderUserMessageHeader: (messageId) => {
       const focus = focusByMessageId.get(messageId);
       if (!focus) return null;

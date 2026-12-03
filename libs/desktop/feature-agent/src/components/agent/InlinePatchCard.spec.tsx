@@ -1,10 +1,4 @@
-import {
-  fireEvent,
-  render,
-  screen,
-  waitFor,
-  within,
-} from '@testing-library/react';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 
 import { InlinePatchCard } from './InlinePatchCard';
@@ -141,7 +135,6 @@ describe('InlinePatchCard', () => {
           devMode={false}
           review={review()}
           placement="thread"
-          shortcutEnabled={false}
           onAccept={vi.fn()}
           onRevert={vi.fn()}
         />,
@@ -149,11 +142,6 @@ describe('InlinePatchCard', () => {
       const card = screen.getByRole('region', { name: 'AI 修改复核' });
       expect(card).not.toHaveClass('max-w-lg');
       expect(card).toHaveTextContent('Assistant-UI 对话流内统一复核');
-      for (const button of ['撤销修改', '保留修改']) {
-        const action = within(card).getByRole('button', { name: button });
-        expect(action).not.toHaveAttribute('aria-keyshortcuts');
-        expect(action).toHaveTextContent(button);
-      }
       await waitFor(() => expect(scroll.mock.contexts).toContain(card));
     } finally {
       scroll.mockRestore();

@@ -51,19 +51,9 @@ const MODEL_READ_ANNOTATIONS = {
   openWorldHint: false,
 } as const;
 
-/** The host owns authorization, static guards, atomic application and undo. */
-export interface ModelToolInvocation {
-  name: string;
-  input: unknown;
-}
-
 export interface ModelToolPorts {
   loadDocument: () => Promise<DomainModelDocument>;
   applyModelPatch: (request: ModelPatchRequest) => Promise<ModelPatchResult>;
-  applyToolPatch?: (
-    request: ModelPatchRequest,
-    tool: ModelToolInvocation,
-  ) => Promise<ModelPatchResult>;
 }
 export interface ModelToolResult {
   text: string;
@@ -99,10 +89,6 @@ const define = <Schema extends z.AnyZodObject>(
 export const createModelTools = (
   ports: ModelToolPorts,
 ): readonly ModelTool[] => {
-  const applyPatch = (request: ModelPatchRequest, input: unknown) =>
-    ports.applyToolPatch
-      ? ports.applyToolPatch(request, { name: request.operator, input })
-      : ports.applyModelPatch(request);
   const operatorTools = operatorDefinitions.map((def) =>
     define({
       name: def.name,
@@ -114,15 +100,12 @@ export const createModelTools = (
           const document = await ports.loadDocument();
           // The tool validated this payload against the definition for its name.
           const command = { operator: def.name, input } as OperatorCommand;
-          const result = await applyPatch(
-            {
-              operator: def.name,
-              rationale: def.label,
-              command,
-              patches: [{ op: 'test', path: '', value: document }],
-            },
-            input,
-          );
+          const result = await ports.applyModelPatch({
+            operator: def.name,
+            rationale: def.label,
+            command,
+            patches: [{ op: 'test', path: '', value: document }],
+          });
           if (!result.success)
             return {
               text: `补丁被拒绝：${result.error}`,
@@ -179,13 +162,10 @@ export const createModelTools = (
         '把 RFC 6902 JSON Patch 提交给桌面端内存模型，path/from 使用 JSON Pointer（如 /entities/0/label）；支持 add/remove/replace/move/copy/test，整批原子应用且用户可按 Cmd+Z 撤销。不能增删实体或修改 id/key；请使用类型化算子。不要直接改 .evidence/model 文件。',
       parameters: ModelPatchRequestSchema,
       run: async (input) => {
-        const result = await applyPatch(
-          {
-            operator: RAW_PATCH_OPERATOR,
-            ...input,
-          },
-          input,
-        );
+        const result = await ports.applyModelPatch({
+          operator: RAW_PATCH_OPERATOR,
+          ...input,
+        });
         return result.success
           ? {
               value: result,

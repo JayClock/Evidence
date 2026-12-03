@@ -2,14 +2,10 @@ import { mkdtemp, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { describe, expect, it, vi } from 'vitest';
-import type {
-  AgentPermissionRequest,
-  PatchTransaction,
-} from '@evidence-poc/desktop-contracts/agentIpc';
+import type { PatchTransaction } from '@evidence-poc/desktop-contracts/agentIpc';
 import type {
   AcpAgentSession,
   AcpAgentSessionOptions,
-  AcpPermissionRequest,
   AgentStreamEvent,
 } from '@evidence-poc/evidence-agent';
 import {
@@ -30,34 +26,16 @@ const patch: ModelPatchRequest = {
   rationale: '更新名称',
   patches: [{ op: 'replace', path: '/manifest/name', value: 'edited' }],
 };
-const tool = {
-  name: patch.operator,
-  input: { rationale: patch.rationale, patches: patch.patches },
-};
 const launch = {
   agentId: 'builtin',
   launch: { command: process.execPath },
   supportsMcpPassthrough: true,
 };
-const permission: AcpPermissionRequest = {
-  sessionId: 'session',
-  toolCall: {
-    toolCallId: 'call',
-    name: tool.name,
-    title: '更新名称',
-    kind: 'edit',
-    rawInput: tool.input,
-  },
-  options: [
-    { optionId: 'once', name: 'Allow', kind: 'allow_once' },
-    { optionId: 'reject', name: 'Deny', kind: 'reject_once' },
-  ],
-};
+const externalLaunch = { ...launch, agentId: 'external' };
 
 const setup = (options: Partial<AgentRuntimeOptions> = {}) => {
   const events: AgentStreamEvent[] = [];
   const patches: PatchTransaction[] = [];
-  const permissions: AgentPermissionRequest[] = [];
   const publishReport = vi.fn();
   let update = (_event: AgentStreamEvent) => undefined as void;
   const fake = {
@@ -85,7 +63,6 @@ const setup = (options: Partial<AgentRuntimeOptions> = {}) => {
       publishEvent: (event) => events.push(event),
       publishReport,
       publishPatch: (patch) => patches.push(patch),
-      publishPermission: (request) => permissions.push(request),
     },
     ...options,
   });
@@ -101,7 +78,6 @@ const setup = (options: Partial<AgentRuntimeOptions> = {}) => {
     sessions,
     events,
     patches,
-    permissions,
     publishReport,
     emit: (event: AgentStreamEvent) => update(event),
     token: () =>
@@ -153,8 +129,10 @@ describe('ACP editor runtime', () => {
     expect(runtime.ownsToken(token())).toBe(false);
   });
 
-  it('matches one ACP permission to one MCP write and rejects unknown, stale, and absent turn credentials', async () => {
-    const { runtime, fake, sessions, token, patches, permissions } = setup();
+  it('stages writes directly from the active turn and rejects stale or missing credentials', async () => {
+    const { runtime, fake, sessions, token, patches } = setup({
+      resolveLaunchSpec: async () => externalLaunch,
+    });
     const committed: PatchTransaction[] = [];
     fake.prompt.mockImplementation(async () => {
       expect(runtime.commitMcpPatch(patch, 1)).toMatchObject({
@@ -164,41 +142,27 @@ describe('ACP editor runtime', () => {
       expect(
         runtime.commitMcpPatch(patch, 1, { sessionToken: 'stale' }),
       ).toMatchObject({ success: false });
-      const read = {
-        ...permission,
-        toolCall: { toolCallId: 'read', title: 'Read', kind: 'read' as const },
-      };
-      await expect(sessions[0].requestPermission(read)).resolves.toEqual({
-        outcome: { outcome: 'selected', optionId: 'once' },
-      });
-      expect(permissions).toHaveLength(0);
-      const approval = sessions[0].requestPermission(permission);
-      expect(permissions[0]).toMatchObject({
-        rootPath,
-        sessionId: 'session',
-        title: '更新名称',
-        modelChange: true,
-      });
+      expect(sessions[0].canUseTool?.('get_domain_model')).toBe(true);
       expect(
-        runtime.resolvePermission(permissions[0].requestId, 'allow_once'),
+        sessions[0].canUseTool?.('mcp__evidence-mcp__apply_model_patch'),
       ).toBe(true);
-      expect(
-        runtime.resolvePermission(permissions[0].requestId, 'allow_once'),
-      ).toBe(false);
-      await expect(approval).resolves.toEqual({
-        outcome: { outcome: 'selected', optionId: 'once' },
+      expect(sessions[0].canUseTool?.('bash')).toBe(false);
+      expect(sessions[0].canUseTool?.('mcp__other__apply_model_patch')).toBe(
+        false,
+      );
+      expect(await runtime.requestSessionPatch(patch, 'stale')).toMatchObject({
+        success: false,
       });
       expect(await runtime.requestSessionPatch(patch, token())).toMatchObject({
         success: true,
         revision: 2,
         undoable: true,
       });
-      expect(permissions).toHaveLength(1);
-      const repeat = runtime.requestSessionPatch(patch, token());
-      expect(permissions).toHaveLength(2);
-      expect(permissions[1].title).toBe('应用模型补丁');
-      runtime.resolvePermission(permissions[1].requestId, 'reject_once');
-      expect(await repeat).toMatchObject({ success: false });
+      expect(await runtime.requestSessionPatch(patch, token())).toMatchObject({
+        success: true,
+        revision: 2,
+        undoable: false,
+      });
     });
     await runtime.prompt(
       '改名称',
@@ -240,33 +204,31 @@ describe('ACP editor runtime', () => {
     runtime.dispose();
   });
 
-  it('denies writes during a read-only inquiry and when a pending approval is cancelled', async () => {
-    const { runtime, fake, sessions, token, permissions } = setup();
+  it('denies writes during a read-only inquiry and after cancellation', async () => {
+    const { runtime, fake, sessions, token, patches } = setup({
+      resolveLaunchSpec: async () => externalLaunch,
+    });
     fake.prompt.mockImplementationOnce(async () => {
       expect(await runtime.requestSessionPatch(patch, token())).toMatchObject({
         success: false,
         error: expect.stringContaining('只读'),
       });
-      expect(await sessions[0].requestPermission(permission)).toMatchObject({
-        outcome: { optionId: 'reject' },
-      });
+      expect(sessions[0].canUseTool?.('get_domain_model')).toBe(true);
+      expect(sessions[0].canUseTool?.('apply_model_patch')).toBe(false);
     });
     await runtime.prompt(
       '体检',
       { kind: 'entities', nodeIds: [document.entities[0].id], readOnly: true },
       1,
     );
-    expect(permissions).toHaveLength(0);
+    expect(patches).toHaveLength(0);
     fake.prompt.mockImplementationOnce(async () => {
-      const pending = sessions[0].requestPermission(permission);
+      const current = token();
       await runtime.abort();
-      expect(await pending).toEqual({ outcome: { outcome: 'cancelled' } });
-      expect(
-        runtime.resolvePermission(permissions[0].requestId, 'allow_once'),
-      ).toBe(false);
-      expect(
-        runtime.commitMcpPatch(patch, 1, { sessionToken: token() }),
-      ).toMatchObject({ success: false });
+      expect(sessions[0].canUseTool?.('apply_model_patch')).toBe(false);
+      expect(await runtime.requestSessionPatch(patch, current)).toMatchObject({
+        success: false,
+      });
     });
     await runtime.prompt('停止', undefined, 1);
     expect(fake.abort).toHaveBeenCalledOnce();

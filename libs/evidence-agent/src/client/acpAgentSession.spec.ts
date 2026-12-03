@@ -21,13 +21,11 @@ const options: AcpAgentSessionOptions = {
   mcpServers: [
     { name: 'test-mcp', command: process.execPath, args: [], env: [] },
   ],
-  requestPermission: async () => ({
-    outcome: { outcome: 'selected', optionId: 'yes' },
-  }),
+  canUseTool: (name) => name === 'update_canvas',
 };
 
 it.each([undefined, 'loaded'])(
-  'negotiates a subprocess session (%s) and projects events with permission',
+  'negotiates a subprocess session (%s) and projects events',
   async (sessionId) => {
     const onClose = vi.fn();
     const session = createAcpAgentSession({ ...options, sessionId, onClose });
@@ -40,6 +38,12 @@ it.each([undefined, 'loaded'])(
         type: 'assistant-message',
         done: true,
         parts: [{ type: 'text', text: 'Fixture yes' }],
+      });
+      await session.prompt('unknown tool');
+      expect(events).toContainEqual({
+        type: 'assistant-message',
+        done: true,
+        parts: [{ type: 'text', text: 'Fixture cancelled' }],
       });
       await expect(session.prompt('close')).rejects.toThrow('ACP 对话失败');
       expect(onClose).toHaveBeenCalledOnce();

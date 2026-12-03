@@ -6,8 +6,6 @@ import { BUILTIN_AGENT_ID } from '@evidence-poc/desktop-contracts/aiConfig';
 import {
   canvasContextFor,
   matchesCanvasFocus,
-  type AgentPermissionOutcome,
-  type AgentPermissionRequest,
   type AgentTurnFocus,
   type CanvasContext,
   type McpWriteSettlement,
@@ -18,14 +16,12 @@ import {
   createDomainGraph,
   MODEL_OPERATORS,
   ModelMutationError,
-  modelOperatorLabel,
   primaryNodeIdOf,
   prepareCommittedTransaction,
   RAW_PATCH_OPERATOR,
   selectedEntityDetails,
   type ModelPatchRequest,
   type ModelSelection,
-  type ModelWriteOperatorName,
 } from '@evidence-poc/evidence-model-core';
 import {
   buildWhatIfFocusContext,
@@ -34,8 +30,6 @@ import {
   type AcpAgentSession,
   type AcpAgentSessionOptions,
   type AcpMcpServer,
-  type AcpPermissionRequest,
-  type AcpPermissionResponse,
   type AgentStreamEvent,
   type WhatIfFocusContext,
 } from '@evidence-poc/evidence-agent';
@@ -66,7 +60,6 @@ import {
   type McpAppState,
   type McpBridgeContext,
   type McpPatchResult,
-  type McpToolInvocation,
 } from '@evidence-poc/evidence-mcp';
 import { validateLiveDeliveryInput } from './deliveryProjection';
 import { readJson, writeJson } from './ai/aiConfigFiles';
@@ -76,7 +69,6 @@ export interface AgentRuntimeTransport {
   publishEvent: (event: AgentStreamEvent) => void;
   publishReport: (report: SensorReport) => void;
   publishPatch: (transaction: PatchTransaction) => void;
-  publishPermission: (request: AgentPermissionRequest) => void;
 }
 
 export interface AgentRuntimeOptions {
@@ -109,20 +101,11 @@ type Turn = {
   sessionToken?: string;
   running: boolean;
   committed: PatchTransaction[];
-  approvedWrites: Map<string, number>;
 };
 
-const cancelled: AcpPermissionResponse = { outcome: { outcome: 'cancelled' } };
-const writeName = (name: string) => name.split(/__|\//).at(-1) ?? '';
 const evidenceTools = new Set<string>(Object.values(TOOL_NAMES));
-const isModelWrite = (name: string): name is ModelWriteOperatorName =>
+const isModelWrite = (name: string) =>
   name === RAW_PATCH_OPERATOR || Object.hasOwn(MODEL_OPERATORS, name);
-const approvalKey = ({ name, input }: McpToolInvocation) =>
-  compactCanonicalJson([writeName(name), input ?? {}]);
-const modelWriteOptions = [
-  { optionId: 'allow_once', kind: 'allow_once', name: '允许本次' },
-  { optionId: 'reject_once', kind: 'reject_once', name: '拒绝' },
-] as const;
 
 function turnSelection(
   focus: AgentTurnFocus,
@@ -166,10 +149,6 @@ export const createAgentRuntime = ({
     workspacePaths(resolvedRoot);
   const engine = sensors ?? createSensorsEngine();
   const sessionIds = new Map<string, string>();
-  const permissions = new Map<
-    string,
-    (outcome: AgentPermissionOutcome) => void
-  >();
   let live: LiveDeliveryInput | undefined;
   let runSequence = 0;
   let disposed = false;
@@ -182,84 +161,6 @@ export const createAgentRuntime = ({
     projectRoot: projectDirectory,
     selection: { kind: 'none' },
     selectedEntities: [],
-  };
-
-  const ask = (
-    turn: Turn,
-    request: Omit<AgentPermissionRequest, 'rootPath' | 'requestId'>,
-    timeout = 120_000,
-  ) =>
-    new Promise<AgentPermissionOutcome>((resolve) => {
-      const signal = turn.controller.signal;
-      if (signal.aborted || disposed) {
-        resolve('reject_once');
-        return;
-      }
-      const requestId = randomUUID();
-      const reject = () => finish('reject_once');
-      const timer = setTimeout(reject, timeout);
-      const finish = (outcome: AgentPermissionOutcome) => {
-        permissions.delete(requestId);
-        clearTimeout(timer);
-        signal.removeEventListener('abort', reject);
-        resolve(outcome);
-      };
-      permissions.set(requestId, finish);
-      signal.addEventListener('abort', reject, { once: true });
-      try {
-        transport.publishPermission({ ...request, rootPath, requestId });
-      } catch {
-        reject();
-      }
-    });
-
-  const requestPermission = async (
-    token: string,
-    { sessionId, toolCall, options }: AcpPermissionRequest,
-  ): Promise<AcpPermissionResponse> => {
-    const turn = activeTurn;
-    if (
-      !turn?.running ||
-      turn.sessionToken !== token ||
-      turn.controller.signal.aborted
-    )
-      return cancelled;
-    const name = writeName(toolCall.name ?? toolCall.title ?? '');
-    const modelChange = isModelWrite(name);
-    const readOnly =
-      !modelChange &&
-      (toolCall.kind === 'read' ||
-        toolCall.kind === 'search' ||
-        ((!toolCall.kind || toolCall.kind === 'other') &&
-          evidenceTools.has(name)));
-    const available = options.filter(
-      ({ kind }) => kind === 'allow_once' || kind === 'reject_once',
-    );
-    let outcome: AgentPermissionOutcome = 'reject_once';
-    if (readOnly) outcome = 'allow_once';
-    else if (!turn.readOnly && available.length) {
-      const title = toolCall.title?.trim();
-      outcome = await ask(turn, {
-        sessionId,
-        toolCallId: toolCall.toolCallId,
-        title:
-          modelChange && (!title || writeName(title) === name)
-            ? modelOperatorLabel(name)
-            : title || toolCall.name || '工具调用',
-        kind: toolCall.kind ?? undefined,
-        modelChange,
-        input: toolCall.rawInput,
-        options: available,
-      });
-    }
-    if (turn.controller.signal.aborted) return cancelled;
-    const option = available.find(({ kind }) => kind === outcome);
-    if (!option) return cancelled;
-    if (outcome === 'allow_once' && modelChange) {
-      const key = approvalKey({ name, input: toolCall.rawInput });
-      turn.approvedWrites.set(key, (turn.approvedWrites.get(key) ?? 0) + 1);
-    }
-    return { outcome: { outcome: 'selected', optionId: option.optionId } };
   };
 
   const commitMcpPatch = (
@@ -378,35 +279,6 @@ export const createAgentRuntime = ({
     )
       return reject('ACP 访谈已结束或取消，未提交模型变更。');
     if (turn.readOnly) return reject('体检探问只读，未提交模型变更。');
-    const approvalInput = patch.command?.input ?? {
-      rationale: patch.rationale,
-      patches: patch.patches,
-    };
-    // The approval is for the actual command being committed, not the
-    // untrusted transport's display metadata.
-    const key = approvalKey({ name: patch.operator, input: approvalInput });
-    const grants = key ? (turn.approvedWrites.get(key) ?? 0) : 0;
-    if (key && grants) {
-      if (grants === 1) turn.approvedWrites.delete(key);
-      else turn.approvedWrites.set(key, grants - 1);
-    } else {
-      // Some external Agents invoke MCP tools without a permission request.
-      const outcome = await ask(
-        turn,
-        {
-          sessionId: session?.client.getSessionId() ?? '',
-          toolCallId: randomUUID(),
-          title: modelOperatorLabel(patch.operator),
-          kind: 'edit',
-          modelChange: true,
-          input: approvalInput,
-          options: modelWriteOptions,
-        },
-        45_000,
-      );
-      if (outcome !== 'allow_once') return reject('操作者拒绝了模型变更。');
-    }
-    if (activeTurn !== turn) return reject('ACP 访谈已结束，未提交模型变更。');
     const { transaction, ...result } = commitMcpPatch(
       patch,
       snapshot.revision,
@@ -598,7 +470,23 @@ export const createAgentRuntime = ({
       sessionId: previous ?? undefined,
       instructions: EVIDENCE_INSTRUCTIONS,
       preferSystemPromptOverride: agentId === BUILTIN_AGENT_ID,
-      requestPermission: (request) => requestPermission(token, request),
+      canUseTool:
+        supportsMcpPassthrough && agentId !== BUILTIN_AGENT_ID
+          ? (toolName) => {
+              const turn = activeTurn;
+              const name = toolName.replace(
+                /^(?:mcp__evidence-mcp__|evidence-mcp\/)/,
+                '',
+              );
+              return (
+                turn?.running === true &&
+                turn.sessionToken === token &&
+                !turn.controller.signal.aborted &&
+                evidenceTools.has(name) &&
+                (!turn.readOnly || !isModelWrite(name))
+              );
+            }
+          : undefined,
       onClose: () => {
         if (session?.token === token) session = undefined;
         if (activeTurn?.sessionToken === token) activeTurn.controller.abort();
@@ -647,12 +535,6 @@ export const createAgentRuntime = ({
     handleMcpRead,
     ownsToken: (token: string) =>
       !disposed && (session?.token === token || opening?.token === token),
-    resolvePermission(requestId: string, outcome: AgentPermissionOutcome) {
-      const finish = permissions.get(requestId);
-      if (!finish) return false;
-      finish(outcome);
-      return true;
-    },
     async prompt(
       text: string,
       focus?: AgentTurnFocus,
@@ -698,7 +580,6 @@ export const createAgentRuntime = ({
         controller: new AbortController(),
         running: false,
         committed,
-        approvedWrites: new Map(),
       };
       activeTurn = turn;
       try {
@@ -711,7 +592,7 @@ export const createAgentRuntime = ({
               ? `【关系焦点：${selection.edgeId}】\n`
               : `【对象焦点：${selection.nodeIds.join('、')}】\n`;
         const inquiry = whatIf
-          ? `本轮任务：异常探问。以下上下文是当前画布的业务材料与本地假设判定。遵循异常探问流程，信息不足时继续追问；质疑原规则时核对业务依据，确认并授权后修订规则。确认触发条件及处置方式并获授权后，调用 record_breach_outcome，传入 requestRef 与 forkSource。\n${compactCanonicalJson(whatIf)}`
+          ? `本轮任务：异常探问。以下上下文是当前画布的业务材料与本地假设判定。遵循异常探问流程，信息不足时继续追问；质疑原规则时先核对业务依据，依据明确且本轮要求修改时修订规则。确认触发条件及处置方式且本轮要求记录时，调用 record_breach_outcome，传入 requestRef 与 forkSource。\n${compactCanonicalJson(whatIf)}`
           : turn.readOnly
             ? '本轮任务：只读体检探问，不提交模型变更。'
             : inquiryFocus?.inquiry === 'trace'

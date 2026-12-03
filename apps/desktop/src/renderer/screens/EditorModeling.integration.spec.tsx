@@ -196,85 +196,30 @@ describe('Editor modeling and patch review', () => {
     ).toBeVisible();
   });
 
-  it('gives a follow-up permission keyboard priority over the already staged patch and keeps the final reply', async () => {
+  it('stages multiple writes for one review after the turn settles', async () => {
     const api = readyProject();
-    let allow = () => undefined as void;
-    const permission = new Promise<void>((resolve) => {
-      allow = resolve;
-    });
-    let finishFollowUp!: () => void;
-    const followUpPermission = new Promise<void>((resolve) => {
-      finishFollowUp = resolve;
+    let finish!: () => void;
+    const turnSettled = new Promise<void>((resolve) => {
+      finish = resolve;
     });
     const execute = api.agent.prompt;
-    const resolvePermission = api.agent.resolvePermission;
-    const requestId = 'fixture-permission';
-    const followUpId = 'fixture-follow-up';
-    api.agent.resolvePermission = async (input) => {
-      const result = await resolvePermission(input);
-      if (input.requestId === requestId) allow();
-      if (input.requestId === followUpId) finishFollowUp();
-      return result;
-    };
     api.agent.prompt = async (input) => {
-      const started = {
-        type: 'tool-call' as const,
-        toolCallId: 'call-1',
-        toolName: 'apply_model_patch',
-        input: { label: '示例' },
-      };
-      const parts = [{ type: 'reasoning' as const, text: '核对选区' }, started];
-      api.agentMock.emitEvent({
-        type: 'assistant-message',
-        parts,
-        done: false,
-      });
-      api.agentMock.emitPermissionRequest({
-        rootPath: input.rootPath,
-        requestId,
-        sessionId: 'fixture',
-        toolCallId: 'call-1',
-        title: '修改模型名称',
-        input: started.input,
-        options: [
-          { optionId: 'allow_once', kind: 'allow_once', name: '允许本次' },
-        ],
-      });
-      await permission;
-      api.agentMock.commitPatch(
-        {
-          operator: 'apply_model_patch',
-          rationale: '更新名称',
-          patches: [{ op: 'replace', path: '/manifest/name', value: '示例' }],
-        },
-        undefined,
-        input.turnId,
-      );
-      api.agentMock.emitPermissionRequest({
-        rootPath: input.rootPath,
-        requestId: followUpId,
-        sessionId: 'fixture',
-        toolCallId: 'call-2',
-        title: '继续补充条款',
-        input: { rationale: '进一步完善合同条款' },
-        options: [
-          { optionId: 'reject_once', kind: 'reject_once', name: '拒绝本次' },
-        ],
-      });
-      await followUpPermission;
-      // The final text can arrive only in the IPC settlement when the event stream lags.
+      for (const value of ['第一次修改', '最终名称']) {
+        api.agentMock.commitPatch(
+          {
+            operator: 'apply_model_patch',
+            rationale: '更新名称',
+            patches: [{ op: 'replace', path: '/manifest/name', value }],
+          },
+          undefined,
+          input.turnId,
+        );
+      }
+      await turnSettled;
       const result = await execute(input);
       return {
         ...result,
         events: [
-          { type: 'assistant-message', parts, done: true },
-          {
-            type: 'tool-call-completed',
-            toolCallId: 'call-1',
-            toolName: 'apply_model_patch',
-            output: '修改成功',
-            isError: false,
-          },
           {
             type: 'assistant-message',
             parts: [{ type: 'text', text: '已修改模型名称。' }],
@@ -289,36 +234,23 @@ describe('Editor modeling and patch review', () => {
     const input = screen.getByRole('textbox', { name: '业务场景' });
     fireEvent.change(input, { target: { value: '更新名称' } });
     fireEvent.keyDown(input, { key: 'Enter' });
-    const dock = await screen.findByRole('region', { name: '画布 AI 对话' });
-    const approve = await within(dock).findByRole('button', {
-      name: '允许并应用',
-    });
-    fireEvent.keyDown(input, { key: 'Enter', ctrlKey: true });
-    expect(api.calls.permissions).toEqual([]);
-    fireEvent.keyDown(approve, { key: 'Enter', ctrlKey: true });
-    const review = await within(dock).findByRole('region', {
-      name: 'AI 修改复核',
-    });
-    await within(dock).findByRole('region', {
-      name: '待审批模型修改 · 继续补充条款',
-    });
-    const revert = within(review).getByRole('button', { name: '撤销修改' });
-    expect(revert).toBeDisabled();
-    expect(revert).not.toHaveAttribute('aria-keyshortcuts');
-    fireEvent.keyDown(review, { key: 'Backspace', metaKey: true });
-    expect(await within(dock).findByText('已修改模型名称。')).toBeVisible();
-    expect(api.calls.permissions).toEqual([
-      { rootPath: '/models/procurement', requestId, outcome: 'allow_once' },
-      {
-        rootPath: '/models/procurement',
-        requestId: followUpId,
-        outcome: 'reject_once',
-      },
-    ]);
-    const keep = within(dock).getByRole('button', { name: '保留修改' });
-    expect(keep).toBeEnabled();
+    const review = await screen.findByRole('region', { name: 'AI 修改复核' });
+    const keep = within(review).getByRole('button', { name: '保留修改' });
+    expect(keep).toBeDisabled();
+    expect(
+      within(review).getByRole('button', { name: '撤销修改' }),
+    ).toBeDisabled();
+    fireEvent.keyDown(keep, { key: 'Enter', ctrlKey: true });
+    expect(api.calls.persistence).toHaveLength(0);
+
+    finish();
+    expect(await screen.findByText('已修改模型名称。')).toBeVisible();
+    await waitFor(() => expect(keep).toBeEnabled());
+    expect(api.calls.persistence).toHaveLength(0);
     fireEvent.keyDown(keep, { key: 'Enter', ctrlKey: true });
     expect(screen.queryByRole('region', { name: 'AI 修改复核' })).toBeNull();
+    expect(api.calls.persistence).toHaveLength(1);
+    expect(api.calls.persistence[0].document.manifest.name).toBe('最终名称');
   });
 
   it('submits directly from the populated canvas and streams a global reply above the same input', async () => {

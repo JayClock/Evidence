@@ -560,7 +560,6 @@ describe('createEvidenceTools', () => {
           },
         },
       }),
-      expect.objectContaining({ name: 'batch_add_evidence_stubs' }),
     );
     expect(result.isError).toBeUndefined();
     expect(JSON.parse(result.text)).toMatchObject({

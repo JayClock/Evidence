@@ -2,20 +2,13 @@ import { createHash } from 'node:crypto';
 import path from 'node:path';
 import {
   RequestError,
-  type AgentContext,
   type McpServer,
   type McpServerStdio,
-  type PermissionOption,
 } from '@agentclientprotocol/sdk';
 import type { ToolDefinition } from '@earendil-works/pi-coding-agent';
 import { Client } from '@modelcontextprotocol/sdk/client/index.js';
 import { StdioClientTransport } from '@modelcontextprotocol/sdk/client/stdio.js';
 import type { CallToolResult } from '@modelcontextprotocol/sdk/types.js';
-
-export const WRITE_OPTIONS: PermissionOption[] = [
-  { optionId: 'allow_once', kind: 'allow_once', name: '允许本次' },
-  { optionId: 'reject_once', kind: 'reject_once', name: '拒绝' },
-];
 
 const validateServers = (servers: McpServer[]): McpServerStdio[] => {
   const names = new Set<string>();
@@ -58,14 +51,10 @@ const toPiResult = (result: CallToolResult) => ({
 export async function connectMcpTools({
   servers,
   cwd,
-  client,
-  sessionId,
   signal,
 }: {
   servers: McpServer[];
   cwd: string;
-  client: AgentContext;
-  sessionId: string;
   signal: AbortSignal;
 }) {
   const configs = validateServers(servers);
@@ -126,39 +115,7 @@ export async function connectMcpTools({
               annotations: tool.annotations,
               parameters: inputSchema as unknown as Parameters,
               executionMode: isReadOnly ? 'parallel' : 'sequential',
-              async execute(toolCallId, input, toolSignal) {
-                if (!isReadOnly) {
-                  const { outcome } = await client.request(
-                    'session/request_permission',
-                    {
-                      sessionId,
-                      toolCall: {
-                        toolCallId,
-                        title,
-                        name: localName,
-                        kind: 'edit',
-                        rawInput: input,
-                      },
-                      options: WRITE_OPTIONS,
-                    },
-                    {
-                      cancellationSignal: toolSignal,
-                      stopWaitingOnCancel: true,
-                    },
-                  );
-                  if (
-                    outcome.outcome !== 'selected' ||
-                    outcome.optionId !== 'allow_once'
-                  ) {
-                    return {
-                      content: [
-                        { type: 'text', text: '操作者拒绝了工具调用。' },
-                      ],
-                      details: undefined,
-                      isError: true,
-                    };
-                  }
-                }
+              async execute(_toolCallId, input, toolSignal) {
                 toolSignal?.throwIfAborted();
                 const result = await mcp.callTool(
                   { name: remoteName, arguments: input },

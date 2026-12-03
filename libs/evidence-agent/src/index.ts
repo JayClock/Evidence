@@ -81,8 +81,4 @@ export {
   AI_HARNESS_CONFIG_ENV,
   createIsolatedPiModelRuntime,
 } from './completion/modelOptions.js';
-export type {
-  McpServerStdio as AcpMcpServer,
-  RequestPermissionRequest as AcpPermissionRequest,
-  RequestPermissionResponse as AcpPermissionResponse,
-} from '@agentclientprotocol/sdk';
+export type { McpServerStdio as AcpMcpServer } from '@agentclientprotocol/sdk';

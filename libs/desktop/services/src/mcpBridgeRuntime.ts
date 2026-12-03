@@ -9,7 +9,6 @@ import {
   type EvidenceMcpAppResult,
   type McpPatchInput,
   type McpBridgeContext,
-  type McpToolInvocation,
   EvidenceMcpError,
   type McpPatchResult,
 } from '@evidence-poc/evidence-mcp';
@@ -36,7 +35,7 @@ export interface McpBridgeRuntimeOptions {
     contents: WebContents,
     patch: McpPatchInput,
     authorize: (ticket: string) => Promise<McpPatchResult>,
-    context?: McpBridgeContext & { tool?: McpToolInvocation },
+    context?: McpBridgeContext,
   ) => Promise<McpPatchResult>;
   /** Creates the request handler, kept injectable for tests. */
   createHandler: (deps: {
@@ -188,7 +187,7 @@ export const startMcpBridgeRuntime = async ({
       contents,
       context,
       renderer: (method, payload) => requestRenderer(contents, method, payload),
-      applyModelPatch: async (patch, tool) => {
+      applyModelPatch: async (patch) => {
         if (!contents || contents.isDestroyed())
           throw new Error('桌面端没有打开的模型窗口，无法修改当前模型。');
         const authorize = (ticket: string) =>
@@ -199,7 +198,7 @@ export const startMcpBridgeRuntime = async ({
           ) as Promise<McpPatchResult>;
         return context.sessionToken === undefined
           ? applyModelPatch(contents, patch, authorize)
-          : applyModelPatch(contents, patch, authorize, { ...context, tool });
+          : applyModelPatch(contents, patch, authorize, context);
       },
       capture: (rect) => capture(contents, rect),
       onCall: () => {

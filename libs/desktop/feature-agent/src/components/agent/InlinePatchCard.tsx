@@ -15,7 +15,6 @@ export interface InlinePatchCardProps {
   busy?: boolean;
   focusOnMount?: boolean;
   placement?: 'thread' | 'bar';
-  shortcutEnabled?: boolean;
   onFocusEntity?: (entityId: string) => void;
   onFocusEdge?: (edgeId: string) => void;
 }
@@ -53,7 +52,6 @@ export const InlinePatchCard = ({
   busy = false,
   focusOnMount = false,
   placement = 'bar',
-  shortcutEnabled = true,
 }: InlinePatchCardProps) => {
   const cardRef = useRef<HTMLElement>(null);
   const inThread = placement === 'thread';
@@ -237,17 +235,13 @@ export const InlinePatchCard = ({
               variant="destructive"
               disabled={busy}
               onClick={onRevert}
-              aria-keyshortcuts={
-                shortcutEnabled ? 'Meta+Backspace Control+Backspace' : undefined
-              }
+              aria-keyshortcuts="Meta+Backspace Control+Backspace"
             >
               <RotateCcw aria-hidden="true" className="size-3" />
               撤销修改
-              {shortcutEnabled && (
-                <span aria-hidden="true" className="inline-flex items-center">
-                  (<KbdChord chord="⌘+⌫" />)
-                </span>
-              )}
+              <span aria-hidden="true" className="inline-flex items-center">
+                (<KbdChord chord="⌘+⌫" />)
+              </span>
             </Button>
           )}
           <Button
@@ -256,17 +250,13 @@ export const InlinePatchCard = ({
             variant="default"
             disabled={busy}
             onClick={onAccept}
-            aria-keyshortcuts={
-              shortcutEnabled ? 'Meta+Enter Control+Enter' : undefined
-            }
+            aria-keyshortcuts="Meta+Enter Control+Enter"
           >
             <Check aria-hidden="true" className="size-3" />
             保留修改
-            {shortcutEnabled && (
-              <span aria-hidden="true" className="inline-flex items-center">
-                (<KbdChord chord="⌘+↵" />)
-              </span>
-            )}
+            <span aria-hidden="true" className="inline-flex items-center">
+              (<KbdChord chord="⌘+↵" />)
+            </span>
           </Button>
         </span>
       </div>

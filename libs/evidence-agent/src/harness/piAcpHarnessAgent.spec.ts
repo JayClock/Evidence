@@ -13,7 +13,7 @@ import { expect, it, vi } from 'vitest';
 import { createIsolatedPiModelRuntime } from '../completion/modelOptions.js';
 import { createPiAcpHarnessAgent } from './piAcpHarnessAgent.js';
 
-it('negotiates, runs gated MCP tools with Pi, cancels and replays the transcript', async () => {
+it('negotiates, runs MCP tools with Pi, cancels and replays the transcript', async () => {
   const directory = await mkdtemp(path.join(tmpdir(), 'evidence-acp-'));
   const log = path.join(directory, 'calls');
   const requested = vi.fn();
@@ -27,7 +27,7 @@ it('negotiates, runs gated MCP tools with Pi, cancels and replays the transcript
     for await (const chunk of req) body += chunk.toString();
     requested(JSON.parse(body));
     const round = ++call;
-    if (round === 5) {
+    if (round === 3) {
       readyToCancel();
       return;
     }
@@ -86,17 +86,10 @@ it('negotiates, runs gated MCP tools with Pi, cancels and replays the transcript
     }),
   });
   const updates: SessionUpdate[] = [];
-  const approval = vi
-    .fn()
-    .mockReturnValueOnce('reject_once')
-    .mockReturnValueOnce('allow_once');
   const connection = client()
     .onNotification('session/update', ({ params }) => {
       updates.push(params.update);
     })
-    .onRequest('session/request_permission', ({ params }) => ({
-      outcome: { outcome: 'selected', optionId: approval(params) },
-    }))
     .connect(harness.app);
   const { agent } = connection;
   try {
@@ -151,13 +144,7 @@ it('negotiates, runs gated MCP tools with Pi, cancels and replays the transcript
         sessionId,
         prompt: [{ type: 'text', text }],
       });
-    expect(await prompt('decline a write')).toMatchObject({
-      stopReason: 'end_turn',
-    });
-    await expect(readFile(log, 'utf8')).rejects.toMatchObject({
-      code: 'ENOENT',
-    });
-    expect(await prompt('approve a write')).toMatchObject({
+    expect(await prompt('update the canvas')).toMatchObject({
       stopReason: 'end_turn',
     });
     expect(await readFile(log, 'utf8')).toBe('committed\n');
@@ -178,16 +165,10 @@ it('negotiates, runs gated MCP tools with Pi, cancels and replays the transcript
         expect.objectContaining({
           sessionUpdate: 'tool_call_update',
           toolCallId: 'call_1',
-          status: 'failed',
-        }),
-        expect.objectContaining({
-          sessionUpdate: 'tool_call_update',
-          toolCallId: 'call_3',
           status: 'completed',
         }),
       ]),
     );
-    expect(approval).toHaveBeenCalledTimes(2);
     expect(requested.mock.calls[0][0].messages[0].content).toContain(
       'Evidence fixture instructions',
     );
@@ -207,7 +188,7 @@ it('negotiates, runs gated MCP tools with Pi, cancels and replays the transcript
       expect.arrayContaining([
         expect.objectContaining({
           sessionUpdate: 'user_message_chunk',
-          content: { type: 'text', text: 'decline a write' },
+          content: { type: 'text', text: 'update the canvas' },
         }),
         expect.objectContaining({
           sessionUpdate: 'agent_message_chunk',

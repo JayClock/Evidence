@@ -139,8 +139,8 @@ Tags drive `@nx/enforce-module-boundaries` in `eslint.config.mjs`:
   Renderer tests share fixtures from `desktop-testing`.
 - `desktop-ui-chat` provides the assistant-ui thread, message parts and external
   store adapter. Its controls come from `desktop-ui-kit`. The agent feature
-  supplies ACP message snapshots, inquiry context, tool approvals and model
-  patch review actions.
+  supplies ACP message snapshots, inquiry context and end-of-turn patch review
+  actions.
 - `desktop-services` owns the main-process MCP bridge, client registration,
   capture, sensors and saved-model delivery. The Electron shell supplies IPC,
   the active window and the application lifecycle. Starter documents ship as

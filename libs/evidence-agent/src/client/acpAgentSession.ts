@@ -8,7 +8,6 @@ import {
   RequestError,
   type ClientConnection,
   type McpServer,
-  type RequestPermissionRequest,
   type RequestPermissionResponse,
   type SystemPrompt,
   type NewSessionRequest,
@@ -32,9 +31,8 @@ export interface AcpAgentSessionOptions {
   mcpServers: McpServer[];
   instructions: readonly string[];
   preferSystemPromptOverride?: boolean;
-  requestPermission: (
-    request: RequestPermissionRequest,
-  ) => Promise<RequestPermissionResponse>;
+  /** Restricts ACP requests to tools provided by this host in the active turn. */
+  canUseTool?: (name: string) => boolean;
   onClose?: () => void;
   timeoutMs?: number;
   version?: string;
@@ -156,11 +154,16 @@ export function createAcpAgentSession(
     .onNotification('session/update', ({ params }) => {
       if (active && params.sessionId === sessionId) projector.update(params);
     })
-    .onRequest('session/request_permission', ({ params }) =>
-      active && !cancelling && !disposed && params.sessionId === sessionId
-        ? options.requestPermission(params)
-        : cancelled,
-    );
+    .onRequest('session/request_permission', ({ params }) => {
+      if (!active || cancelling || disposed || params.sessionId !== sessionId)
+        return cancelled;
+      const name = params.toolCall.name ?? params.toolCall.title;
+      if (!name || !options.canUseTool?.(name)) return cancelled;
+      const once = params.options.find(({ kind }) => kind === 'allow_once');
+      return once
+        ? { outcome: { outcome: 'selected', optionId: once.optionId } }
+        : cancelled;
+    });
 
   const start = () => {
     if (disposed) return Promise.reject(new Error('ACP 会话已关闭。'));

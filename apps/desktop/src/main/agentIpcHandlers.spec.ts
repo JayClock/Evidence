@@ -4,7 +4,6 @@ import { describe, expect, it, vi } from 'vitest';
 import {
   EVIDENCE_AGENT_IPC_CHANNELS as channels,
   type LiveModelInput,
-  type AgentPermissionRequest,
   type PatchTransaction,
 } from '@evidence-poc/desktop-contracts/agentIpc';
 import { createDesktopFixture } from '@evidence-poc/desktop-testing';
@@ -177,78 +176,6 @@ describe('agent transaction IPC', () => {
       binding.dispose();
     }
     expect(ipc.size).toBe(0);
-  });
-
-  it('returns permission decisions only from the editor that issued the turn', async () => {
-    const owner = renderer();
-    const other = renderer();
-    const request = {
-      rootPath,
-      requestId: '85014208-7b66-4300-b372-5dffd701146f',
-      sessionId: 'ACP fixture',
-      toolCallId: 'call',
-      title: '变更画布',
-      kind: 'edit',
-      input: { name: 'test' },
-      options: [{ optionId: 'once', kind: 'allow_once', name: 'Allow' }],
-    } satisfies AgentPermissionRequest;
-    const binding = registerAgentIpc({
-      createRuntime: (options) => {
-        let confirmation: ((outcome: string) => void) | undefined;
-        return {
-          ...createAgentRuntime(options),
-          prompt: async () => {
-            const result = new Promise<string>((resolve) => {
-              confirmation = resolve;
-            });
-            options.transport.publishPermission(request);
-            expect(await result).toBe('allow_once');
-          },
-          resolvePermission: (requestId, outcome) => {
-            if (!confirmation || requestId !== request.requestId) return false;
-            confirmation(outcome);
-            confirmation = undefined;
-            return true;
-          },
-        };
-      },
-    });
-    try {
-      invoke(channels.modelChanged, owner, initial);
-      const pending = invoke(channels.prompt, owner, {
-        rootPath,
-        text: '更新',
-        revision: 1,
-        editorId: initial.editorId,
-      });
-      expect(owner.send).toHaveBeenCalledWith(
-        channels.permissionRequest,
-        request,
-      );
-      const response = {
-        rootPath,
-        requestId: request.requestId,
-        outcome: 'allow_once',
-      };
-      expect(invoke(channels.resolvePermission, other, response)).toMatchObject(
-        { success: false },
-      );
-      expect(
-        invoke(channels.resolvePermission, owner, {
-          ...response,
-          outcome: 'allow_always',
-        }),
-      ).toMatchObject({ success: false });
-      expect(invoke(channels.resolvePermission, owner, response)).toEqual({
-        success: true,
-      });
-      expect(invoke(channels.resolvePermission, owner, response)).toMatchObject(
-        { success: false },
-      );
-      await expect(pending).resolves.toMatchObject({ success: true });
-    } finally {
-      binding.dispose();
-    }
   });
 
   it('assigns a stable desktop transcript directory to each project', () => {
