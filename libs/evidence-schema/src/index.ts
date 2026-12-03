@@ -121,6 +121,7 @@ export {
   isAllowedPlaysRoleEndpoints,
   isAllowedReferenceEndpoints,
   referenceConstraintIssues,
+  signingContextsOf,
 } from './ast/semantics/relationshipSemantics.js';
 
 export {

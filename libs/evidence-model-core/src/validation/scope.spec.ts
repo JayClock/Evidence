@@ -69,7 +69,7 @@ describe('referencesOf', () => {
           targetRef: 'b',
           bindings: { x: { ref: 'c' }, y: { targetRefs: ['d'] } },
           basedOn: ['e'],
-          nested: { parentContextRef: 'f' },
+          nested: { anchorRef: 'f' },
         }),
       ].sort(),
     ).toEqual(['a', 'b', 'c', 'd', 'e', 'f']);
@@ -101,7 +101,15 @@ describe('selectScope', () => {
     );
   });
 
-  it('refuses a child Context and a duplicated scope', async () => {
+  it('selects a signing channel independently without pulling its citing contracts', async () => {
+    const { document } = await load('multi-context-procurement/.evidence/model');
+    const channelId = '0af03ba9-e29b-5f67-b4b7-36f434f17a5c';
+    const scoped = selectScope(document, [channelId]);
+    expect(scoped.entities.some(({ id }) => id === channelId)).toBe(true);
+    expect(scoped.entities.filter(({ kind }) => kind === 'contract')).toEqual([]);
+  });
+
+  it('refuses a non-context entity and a duplicated scope', async () => {
     const { document } = await load('valid-traceable-subscription');
 
     expect(() => selectScope(document, [])).toThrow(ScopeSelectionError);

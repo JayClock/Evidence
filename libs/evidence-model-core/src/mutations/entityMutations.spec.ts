@@ -154,7 +154,6 @@ describe('createEntityMutator', () => {
         key: 'context.pre',
         name: 'Pre-contract',
         label: '签约前协商',
-        parentContextRef: 'e0d0675e-06b3-5915-af89-0107287723fe',
       });
       const insert = (contextRef: string) =>
         createEntityMutator(document, {
@@ -180,31 +179,6 @@ describe('createEntityMutator', () => {
           () => insert('1620437f-3b17-5792-a2c1-b37e26e6c2b7'),
           'entity.roleContext.kind',
         );
-    },
-  );
-
-  it.each([
-    ['contract', 'e0d0675e-06b3-5915-af89-0107287723fe'],
-    ['domain', 'e0d0675e-06b3-5915-af89-0107287723fe'],
-    ['pre_contract', '2da449be-a588-5bae-a003-e992e75c00de'],
-    ['pre_contract', '60db6e9d-fb72-5844-a565-ecfdfeabe61b'],
-  ] as const)(
-    'refuses a %s Context with parent %s',
-    (kind, parentContextRef) => {
-      expectCode(
-        () =>
-          createEntityMutator(base(), {
-            type: 'entity',
-            category: 'context',
-            kind,
-            id: 'ca5aa320-b406-5f37-a834-d7f7280638b1',
-            key: 'context.new',
-            name: 'Context',
-            label: '新业务',
-            parentContextRef,
-          }),
-        'entity.parentContextRef.kind',
-      );
     },
   );
 
@@ -270,27 +244,6 @@ describe('createEntityMutator', () => {
           }),
         ),
       'entity.roleRefs.notPartyRole',
-    );
-  });
-
-  it('requires parent contexts to exist', () => {
-    const document = base();
-
-    expectCode(
-      () =>
-        runMutation(document, (draft: Parameters<MutationRecipe>[0]) =>
-          createEntityMutator(draft, {
-            type: 'entity',
-            id: '10532f4a-f1bf-519a-a378-462613b6b837',
-            key: 'context.channel',
-            category: 'context',
-            kind: 'pre_contract',
-            name: 'Missing Agreement',
-            label: '幽灵上下文',
-            parentContextRef: 'acd2ee6c-2204-50f3-a963-f78059981f7e',
-          }),
-        ),
-      'entity.contextRef.unresolved',
     );
   });
 

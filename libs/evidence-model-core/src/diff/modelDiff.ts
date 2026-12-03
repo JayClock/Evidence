@@ -109,7 +109,7 @@ export interface ModelDiff {
   baseModelId: string;
   targetModelId: string;
   summary: ModelDiffSummary;
-  /** Context containers, so the panel can announce a new nested boundary. */
+  /** Context containers, so the panel can announce a new boundary. */
   contexts: readonly EntityDiff[];
   entities: readonly EntityDiff[];
   relationships: readonly RelationshipDiff[];
@@ -137,7 +137,6 @@ const ENTITY_FIELDS = [
   'roleRefs',
   'lifecycle',
   'anchorRef',
-  'parentContextRef',
   'rootRefs',
 ] as const;
 

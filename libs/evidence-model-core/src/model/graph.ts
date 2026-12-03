@@ -1,6 +1,5 @@
 import {
   type AttributeAST,
-  type ContextEntityAST,
   type DomainModelDocument,
   type EntityAST,
   type EvidenceEntityAST,
@@ -91,9 +90,6 @@ export interface DomainGraph {
   relatedIds(objectId: string): readonly string[];
   /** Objects owned by one Context through `contextRef`. */
   entitiesInContext(contextId: string): readonly EntityAST[];
-  childContexts(contextId: string): readonly ContextEntityAST[];
-  /** Root-to-node chain, cycle safe. */
-  contextPath(contextId: string): readonly ContextEntityAST[];
   /** Root Contract of a Contract Context. */
   rootContractOf(contextId: string): EvidenceEntityAST | undefined;
   rulesInContext(contextId: string): readonly RuleAST[];
@@ -217,11 +213,6 @@ export function createDomainGraph(document: DomainModelDocument): DomainGraph {
   const inContext = groupBy(document.entities, (entity) =>
     'contextRef' in entity ? entity.contextRef : undefined,
   );
-  const childContexts = groupBy(
-    document.entities.filter(isContextEntity),
-    (context) => context.parentContextRef,
-  );
-
   let pairs: readonly FulfillmentPair[] | undefined;
   let pairsByRequest: Map<string, FulfillmentPair> | undefined;
   let confirmations: readonly ClassifiedConfirmation[] | undefined;
@@ -418,27 +409,6 @@ export function createDomainGraph(document: DomainModelDocument): DomainGraph {
       return [...related];
     },
     entitiesInContext: (contextId) => inContext.get(contextId) ?? [],
-    childContexts: (contextId) => childContexts.get(contextId) ?? [],
-    contextPath: (contextId) => {
-      const path: ContextEntityAST[] = [];
-      const seen = new Set<string>();
-      let current = entityById.get(contextId);
-
-      while (
-        current !== undefined &&
-        isContextEntity(current) &&
-        !seen.has(current.id)
-      ) {
-        seen.add(current.id);
-        path.unshift(current);
-        current =
-          current.parentContextRef === undefined
-            ? undefined
-            : entityById.get(current.parentContextRef);
-      }
-
-      return path;
-    },
     rootContractOf,
     rulesInContext: (contextId) =>
       document.rules.filter((rule) => rule.contextRef === contextId),

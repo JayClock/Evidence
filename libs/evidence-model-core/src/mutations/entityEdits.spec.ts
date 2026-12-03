@@ -29,40 +29,7 @@ it('checks existing relationships before applying an entity edit', () => {
   expect(strictValidateDomainModel(model).issues).toEqual([]);
 });
 
-it('checks existing children when changing the kind of their parent', () => {
-  const model = createProcurementModel();
-  model.entities.push(
-    {
-      type: 'entity',
-      category: 'context',
-      kind: 'contract',
-      id: 'ff25865e-e1a6-5c54-a4cc-c05b7753a3de',
-      key: 'context.sale',
-      name: 'Sale',
-      label: '销售',
-    },
-    {
-      type: 'entity',
-      category: 'context',
-      kind: 'pre_contract',
-      id: 'ee7d2ab5-6d70-5088-ad06-8080ed5eca1a',
-      key: 'context.quote',
-      name: 'Quotation',
-      label: '报价单',
-      parentContextRef: 'ff25865e-e1a6-5c54-a4cc-c05b7753a3de',
-    },
-  );
-  expect(() =>
-    updateEntityMutator(model, 'ff25865e-e1a6-5c54-a4cc-c05b7753a3de', {
-      kind: 'domain',
-    }),
-  ).toThrowError(
-    expect.objectContaining({ code: 'entity.parentContextRef.kind' }),
-  );
-  expect(strictValidateDomainModel(model).issues).toEqual([]);
-});
-
-it('keeps pre-contract responsibility independent when the parent root roles change', () => {
+it('keeps pre-contract responsibility independent when the contract root roles change', () => {
   const model = createProcurementModel();
   updateEntityMutator(model, '186b3e07-8be8-5cea-ad93-f899c416d066', {
     responsibleRoleRef: undefined,
@@ -85,7 +52,6 @@ it('keeps pre-contract responsibility independent when the parent root roles cha
     key: 'context.inquiry',
     name: 'Inquiry',
     label: '询价上下文',
-    parentContextRef: 'e0d0675e-06b3-5915-af89-0107287723fe',
   });
   createEntityMutator(model, {
     type: 'entity',

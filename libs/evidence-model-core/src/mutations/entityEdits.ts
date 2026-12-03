@@ -36,10 +36,7 @@ export function assertEntityEdits(
   );
   const affected = new Set(replacements.keys());
   for (const entity of preview.entities) {
-    const owner =
-      entity.category === 'context'
-        ? entity.parentContextRef
-        : entity.contextRef;
+    const owner = entity.category === 'context' ? undefined : entity.contextRef;
     const changedBinding =
       entity.category === 'evidence' &&
       entity.responsibleRoleRef !== undefined &&

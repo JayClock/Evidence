@@ -18,7 +18,6 @@ const fixture = (): EntityAST[] => [
     key: 'context.channel',
     name: 'Sales Channel',
     label: '渠道',
-    parentContextRef: 'ff25865e-e1a6-5c54-a4cc-c05b7753a3de',
   },
   {
     type: 'entity',
@@ -398,7 +397,7 @@ describe('business bindings', () => {
     expect(session.getDocument()).toEqual(before);
   });
 
-  it('binds and reassigns a channel role without changing the parent contract', () => {
+  it('binds and reassigns a channel role without changing the signing contract', () => {
     const session = setup();
     const contextRef = '10532f4a-f1bf-519a-a378-462613b6b837';
     const evidenceRef = '21028d3e-6700-5dec-a2eb-d50e7d7383d0';

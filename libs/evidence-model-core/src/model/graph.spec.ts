@@ -321,61 +321,6 @@ describe('context structure', () => {
     expect(subject.entitiesInContext('context.unknown')).toEqual([]);
   });
 
-  it('keeps child contexts separate', () => {
-    const subject = graph();
-
-    expect(
-      subject.childContexts('e0d0675e-06b3-5915-af89-0107287723fe'),
-    ).toEqual([]);
-    expect(
-      subject.childContexts('2da449be-a588-5bae-a003-e992e75c00de'),
-    ).toEqual([]);
-  });
-
-  it('builds a cycle-safe context path', () => {
-    const model = createProcurementModel();
-
-    (model.entities.find(
-      (entity) => entity.id === '2da449be-a588-5bae-a003-e992e75c00de',
-    ) as { parentContextRef?: string } | undefined)!.parentContextRef =
-      'e0d0675e-06b3-5915-af89-0107287723fe';
-
-    const subject = createDomainGraph(model);
-
-    expect(
-      subject
-        .contextPath('2da449be-a588-5bae-a003-e992e75c00de')
-        .map((item) => item.id),
-    ).toEqual([
-      'e0d0675e-06b3-5915-af89-0107287723fe',
-      '2da449be-a588-5bae-a003-e992e75c00de',
-    ]);
-    expect(
-      subject
-        .childContexts('e0d0675e-06b3-5915-af89-0107287723fe')
-        .map((item) => item.id),
-    ).toEqual(['2da449be-a588-5bae-a003-e992e75c00de']);
-  });
-
-  it('breaks parent cycles', () => {
-    const model = createProcurementModel();
-    const procurement = model.entities.find(
-      (entity) => entity.id === 'e0d0675e-06b3-5915-af89-0107287723fe',
-    ) as { parentContextRef?: string };
-    const catalogue = model.entities.find(
-      (entity) => entity.id === '2da449be-a588-5bae-a003-e992e75c00de',
-    ) as { parentContextRef?: string };
-
-    procurement.parentContextRef = '2da449be-a588-5bae-a003-e992e75c00de';
-    catalogue.parentContextRef = 'e0d0675e-06b3-5915-af89-0107287723fe';
-
-    expect(
-      createDomainGraph(model).contextPath(
-        'e0d0675e-06b3-5915-af89-0107287723fe',
-      ).length,
-    ).toBeLessThanOrEqual(2);
-  });
-
   it('resolves the root contract of a context', () => {
     const subject = graph();
 

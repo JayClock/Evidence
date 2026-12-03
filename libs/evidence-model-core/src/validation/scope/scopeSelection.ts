@@ -83,10 +83,7 @@ const indexObjects = (model: DomainModelDocument): Map<string, JsonObject> =>
   );
 
 /** The Context an object belongs to, or undefined when it is not owned. */
-const ownerContextOf = (
-  objects: ReadonlyMap<string, JsonObject>,
-  item: JsonObject,
-): string | undefined =>
+const ownerContextOf = (item: JsonObject): string | undefined =>
   item['category'] === 'context'
     ? String(item['id'])
     : typeof item['contextRef'] === 'string'
@@ -94,9 +91,9 @@ const ownerContextOf = (
       : undefined;
 
 /**
- * Keeps whole independent Contexts, their descendants and real dependencies.
+ * Keeps whole selected Contexts and their outbound dependencies.
  *
- * A child stage or a Fulfillment cannot be selected to hide another obligation
+ * A single stage or Fulfillment cannot be selected to hide another obligation
  * of the same contract, and a Participant shared by two Contracts does not pull
  * the unrelated one in: only a non-Party source pulls its outbound references.
  */
@@ -117,18 +114,8 @@ export const selectScope = (
 
     members.add(ref);
 
-    let contextId = ownerContextOf(objects, item);
-    let guard = 0;
-
-    while (contextId !== undefined && !contexts.has(contextId) && guard < 64) {
-      contexts.add(contextId);
-      const context = objects.get(contextId);
-      contextId =
-        context === undefined
-          ? undefined
-          : (context['parentContextRef'] as string | undefined);
-      guard += 1;
-    }
+    const contextId = ownerContextOf(item);
+    if (contextId !== undefined) contexts.add(contextId);
   };
 
   if (scopeRefs.length === 0 || new Set(scopeRefs).size !== scopeRefs.length) {
@@ -140,11 +127,7 @@ export const selectScope = (
   for (const ref of scopeRefs) {
     const context = model.entities.find((entity) => entity.id === ref);
 
-    if (
-      context === undefined ||
-      !isContextEntity(context) ||
-      context.parentContextRef !== undefined
-    ) {
+    if (!isContextEntity(context)) {
       throw new ScopeSelectionError(
         `scope '${ref}' must be an independent Context, not a fulfillment slice`,
       );
@@ -167,12 +150,10 @@ export const selectScope = (
 
     for (const [ref, item] of objects) {
       const ownerContext = item['contextRef'];
-      const parentContext = item['parentContextRef'];
 
       if (
         contexts.has(ref) ||
-        (typeof ownerContext === 'string' && contexts.has(ownerContext)) ||
-        (typeof parentContext === 'string' && contexts.has(parentContext))
+        (typeof ownerContext === 'string' && contexts.has(ownerContext))
       ) {
         include(ref);
       }

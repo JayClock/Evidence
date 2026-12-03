@@ -4,6 +4,49 @@ import { contractModel, link } from '../../tests/support/contractContexts.js';
 import { deriveContextMapGraph, orderContractContexts } from './contextMap.js';
 import { createDomainGraph } from './graph.js';
 
+it('attributes a shared signing channel to each citing contract and its reference IDs', () => {
+  const model = contractModel('buyer', 'seller');
+  model.entities.push(
+    {
+      type: 'entity',
+      category: 'context',
+      kind: 'pre_contract',
+      id: 'channel',
+      key: 'channel',
+      name: 'Sourcing',
+      label: '询价',
+    },
+    {
+      type: 'entity',
+      category: 'evidence',
+      kind: 'proposal',
+      id: 'quote',
+      key: 'quote',
+      name: 'Quote',
+      label: '报价单',
+      contextRef: 'channel',
+    },
+  );
+  model.relationships.push(
+    link('buyer.agreement', 'quote'),
+    link('seller.agreement', 'quote'),
+  );
+  expect(deriveContextMapGraph(createDomainGraph(model)).edges).toMatchObject([
+    {
+      kind: 'channel',
+      sourceRef: 'buyer',
+      targetRef: 'channel',
+      originRefs: ['buyer.agreement-quote'],
+    },
+    {
+      kind: 'channel',
+      sourceRef: 'seller',
+      targetRef: 'channel',
+      originRefs: ['seller.agreement-quote'],
+    },
+  ]);
+});
+
 it('counts a request closed by a local evidence socket exactly once', () => {
   const model = contractModel('core', 'external');
   model.entities.push({

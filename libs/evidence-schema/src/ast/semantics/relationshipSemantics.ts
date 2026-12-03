@@ -65,6 +65,31 @@ export function isAllowedReferenceEndpoints(
   );
 }
 
+/** The two peer contexts linked by a Contract's reference to signing evidence. */
+export function signingContextsOf(
+  edge: RelationshipAST,
+  resolve: (id: string) => EntityAST | undefined,
+): { contractContextId: string; channelId: string } | undefined {
+  if (edge.kind !== 'references') return;
+  const contract = resolve(edge.sourceRef);
+  if (!isContractEntity(contract) || !contract.contextRef) return;
+  const basis = resolve(edge.targetRef);
+  if (
+    basis?.category !== 'evidence' ||
+    (basis.kind !== 'proposal' && basis.kind !== 'rfp') ||
+    !basis.contextRef
+  )
+    return;
+  const channel = resolve(basis.contextRef);
+  if (
+    channel?.category === 'context' &&
+    channel.kind === 'pre_contract' &&
+    isContractContext(resolve(contract.contextRef))
+  )
+    return { contractContextId: contract.contextRef, channelId: channel.id };
+  return undefined;
+}
+
 interface ReferenceIssue {
   code:
     | 'entity.proposal.anchorRef.conflictWithRfp'

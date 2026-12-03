@@ -129,7 +129,6 @@ export const lifecycleStageOfContext = (
       continue;
     }
 
-    // A nested contract Context belongs to its own lane, not to the parent's.
     stage = furthestLifecycleStage(stage, EVIDENCE_STAGE[member.kind] ?? null);
   }
 

@@ -110,7 +110,6 @@ export const createContractMutator = (
 const STRUCTURAL_ENTITY_FIELDS = [
   'kind',
   'contextRef',
-  'parentContextRef',
   'lifecycle',
   'anchorRef',
   'responsibleRoleRef',
@@ -195,7 +194,6 @@ export const entityReferences = (
     }
     for (const field of [
       'contextRef',
-      'parentContextRef',
       'responsibleRoleRef',
       'anchorRef',
     ] as const) {

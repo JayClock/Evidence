@@ -1,5 +1,6 @@
 import {
   isAllowedPlaysRoleEndpoints,
+  signingContextsOf,
   isAttributeSourceReference,
   isContextEntity,
   isContractContext,
@@ -79,18 +80,17 @@ export function deriveContextMapGraph(graph: DomainGraph) {
     return isContextEntity(context) ? context : undefined;
   };
   const classify = (context: ContextEntityAST | undefined): LinkKind =>
-    context?.kind === 'domain'
-      ? 'domain'
-      : context?.kind === 'pre_contract'
-        ? 'channel'
-        : 'evidence';
+    context?.kind === 'domain' ? 'domain' : 'evidence';
 
   for (const relationship of graph.relationships()) {
     const source = contextOf(relationship.sourceRef);
     const target = graph.getEntity(relationship.targetRef);
     if (relationship.kind === 'references') {
       const owner = contextOf(relationship.targetRef);
-      add(classify(owner), source?.id, owner?.id, [relationship.id]);
+      const signing = signingContextsOf(relationship, graph.getEntity);
+      add(signing ? 'channel' : classify(owner), source?.id, owner?.id, [
+        relationship.id,
+      ]);
     } else if (
       target?.category === 'role' &&
       target.kind === 'context' &&
@@ -123,8 +123,6 @@ export function deriveContextMapGraph(graph: DomainGraph) {
   }
 
   const clusters = contexts.map((context) => {
-    if (context.kind === 'pre_contract')
-      add('channel', context.parentContextRef, context.id, [context.id]);
     const members = graph.entitiesInContext(context.id);
     const root = graph.rootContractOf(context.id);
     const sockets = graph

@@ -177,7 +177,6 @@ describe('auditContractContextConnectivity', () => {
         key: 'channel',
         name: 'Inquiry',
         label: '询价',
-        parentContextRef: 'a',
       },
       {
         type: 'entity',
