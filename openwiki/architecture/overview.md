@@ -5,12 +5,14 @@ description: 两个应用宿主与二十六个共享库如何围绕 FM 文档协
 tags: [architecture, workspace, dependencies, nx, data-flow, monorepo]
 verified:
   - by: openwiki/0.9.0
-    at: 2026-12-02T14:10:14.441Z
+    at: 2026-12-03T04:01:00.253Z
 sources:
   - id: openwiki-source-8037e2358a2c4f9b2c722a11
     resource: repo://AGENTS.md
   - id: openwiki-source-19442573d926816973f7a35a
     resource: repo://apps/cli/src/commands/diff.ts
+  - id: openwiki-source-fbc96cb4b0e8dd1af286891a
+    resource: repo://apps/cli/src/commands/story.ts
   - id: openwiki-source-e294dea08271a01c5abf94b7
     resource: repo://apps/cli/src/model.ts
   - id: openwiki-source-69d58f985d20203ea0c2f899
@@ -23,12 +25,14 @@ sources:
     resource: repo://apps/desktop/src/main/artifactPipeline.ts
   - id: openwiki-source-fc371e1f84c3b5d478075b07
     resource: repo://apps/desktop/src/main/deliveryProjection.ts
+  - id: openwiki-source-bb96f2b9f3f707720d566e02
+    resource: repo://apps/desktop/src/main/headless.ts
   - id: openwiki-source-5d33672c45ec58cd29dce507
     resource: repo://apps/desktop/src/main/main.ts
+  - id: openwiki-source-e9f3db93565f2ef43eb5bb8c
+    resource: repo://apps/desktop/src/main/storyIpc.ts
   - id: openwiki-source-f0f06a0981a7ca97c510b44d
     resource: repo://apps/desktop/src/renderer/state/useEditorSession.ts
-  - id: openwiki-source-87e5669496e1e215691f3e0c
-    resource: repo://apps/desktop/src/renderer/state/useLiveModelBridge.ts
   - id: openwiki-source-b5ea8c8713a5b04ee1c21d2d
     resource: repo://apps/desktop/vite.main.config.mjs
   - id: openwiki-source-15aba07b973e26bd886a7db3
@@ -39,8 +43,8 @@ sources:
     resource: repo://ENVIRONMENT.md
   - id: openwiki-source-2fda883e9b76745f69f487f7
     resource: repo://eslint.config.mjs
-  - id: openwiki-source-f914c929c674a53cdbb8b53c
-    resource: repo://libs/desktop/services/src/mcpRequestHandler.ts
+  - id: openwiki-source-0c662531e68a2db936eccc7f
+    resource: repo://libs/desktop/feature-agent/src/state/usePatchReview.ts
   - id: openwiki-source-3487fdf20c88f517d0a744eb
     resource: repo://libs/evidence-acceptance/package.json
   - id: openwiki-source-1f91a0904801fda4a6bbc7e4
@@ -51,6 +55,8 @@ sources:
     resource: repo://libs/evidence-agent/src/browser.ts
   - id: openwiki-source-1c67fed1db077d0e39bb80ad
     resource: repo://libs/evidence-agent/src/index.ts
+  - id: openwiki-source-ece7f3389ee03e6d65881863
+    resource: repo://libs/evidence-agent/src/story/flowStoryProjector.ts
   - id: openwiki-source-21f4015324deb45fb05f6870
     resource: repo://libs/evidence-api/src/adapter/modelAdapter.ts
   - id: openwiki-source-7dad3c227e7d6e118c34b56a
@@ -85,7 +91,7 @@ sources:
     resource: repo://tsconfig.base.json
   - id: openwiki-source-98d5ddb014a0fd4d678f6f2a
     resource: repo://tsconfig.json
-generated: { by: "pi", at: "2026-12-02T14:10:14.441Z" }
+generated: { by: "codex", at: "2026-12-03T04:01:00.253Z" }
 ---
 
 # 系统架构与依赖边界
@@ -103,7 +109,7 @@ Evidence 的真相源是 `DomainModelDocument`：manifest、entities、relations
 | projection | evidence-api：模型与可选 overlay → 业务路由、HAL、服务、OpenAPI、部署；不依赖 acceptance |
 | projection/node | acceptance：消费 API，编译领域故事、导出 Bruno 调试集合、运行原生 Node HTTP 验收、drift 和原生 oasdiff |
 | domain/universal | evidence-tools：MCP 暴露给内置与外部 ACP Agent 的 guarded patch/算子 registry |
-| orchestration/node | agent：ACP 客户端、Pi Harness、提示词及无状态补全；browser 子入口提供浏览器可用合同 |
+| orchestration/node | agent：ACP 客户端、Pi Harness、建模提示词与确定性故事投影；browser 子入口提供浏览器可用合同 |
 | orchestration/node | evidence-agent-sensors：原生传感器、sensorReport 折叠诊断与阶段门禁 |
 | orchestration/node | mcp：外部工具与本地桥，不依赖 agent 或 visualization；二者在桌面宿主相遇 |
 | desktop/services | desktop/services：主进程桥接服务、MCP 请求分发、readDelivery 与模型源读取 |
@@ -124,8 +130,9 @@ ESLint 同时约束 type、layer、platform、scope：universal 只能引用 uni
 
 1. model-io 加载工作区的 `.evidence/model/`，core 将源文件解析为领域文档。只有约定的文件参与源读取。
 2. renderer ModelSession 用 `dispatch` 执行已注册的类型化算子，维护选择、撤销/重做与惰性图；所有 MCP 写入由主进程原子提交，renderer 重放事务并入同一撤销历史。
-3. 主进程与 services 传感器计算关键数据追溯、FM 静态门禁与 API 差异；渲染端 ProblemsPanel 区分机器检查和业务批准。
-4. CLI 和主进程交付服务调用 `evidence-api` 生成 OpenAPI 3.1 规格，调用 `evidence-acceptance` 导出 Bruno 并对真实后端服务执行双门禁验收。
+3. 故事投影读取步骤上的 `narration`，缺省时由模型事实生成模板文案。桌面放映与 CLI 故事导出使用同一投影。
+4. 主进程与 services 传感器计算关键数据追溯、FM 静态门禁与 API 差异；渲染端 ProblemsPanel 区分机器检查和业务批准。
+5. CLI 和主进程交付服务调用 `evidence-api` 生成 OpenAPI 3.1 规格，调用 `evidence-acceptance` 导出 Bruno 并对真实后端服务执行双门禁验收。
 
 ## 相关页面
 

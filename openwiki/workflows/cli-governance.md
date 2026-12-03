@@ -5,7 +5,7 @@ description: 如何通过 CLI 将模型和 Story 导出为 HAL/HAL-FORMS、OpenA
 tags: [cli, acceptance, governance, bruno, oasdiff, drift, ci]
 verified:
   - by: openwiki/0.9.0
-    at: 2026-12-02T14:37:16.944Z
+    at: 2026-12-03T04:01:00.253Z
 sources:
   - id: openwiki-source-164e2da859b5277df81c7d94
     resource: repo://.github/workflows/ci.yml
@@ -23,12 +23,14 @@ sources:
     resource: repo://apps/cli/src/router.ts
   - id: openwiki-source-02a26c76270021edd7d42c0b
     resource: repo://apps/cli/tests/governance.e2e.spec.ts
+  - id: openwiki-source-0e5f54b2760a7fffae7e836c
+    resource: repo://apps/cli/tests/story-command.e2e.spec.ts
   - id: openwiki-source-e9f3db93565f2ef43eb5bb8c
     resource: repo://apps/desktop/src/main/storyIpc.ts
-  - id: openwiki-source-04b37141fc6924223b4b68e1
-    resource: repo://libs/desktop/feature-story/src/state/useStoryNarration.ts
   - id: openwiki-source-43eb7034377ae7c409649f49
     resource: repo://libs/desktop/feature-story/src/state/useStoryPlayback.spec.tsx
+  - id: openwiki-source-245f4a200cbde2a0d89ec4b6
+    resource: repo://libs/desktop/feature-story/src/state/useStoryPlayback.ts
   - id: openwiki-source-5b1e821988cb8bec7b0ad433
     resource: repo://libs/evidence-acceptance/src/renderer/githubRenderer.ts
   - id: openwiki-source-cfb863e81258afec257b30c8
@@ -41,17 +43,13 @@ sources:
     resource: repo://libs/evidence-acceptance/src/runner/suiteSelection.ts
   - id: openwiki-source-ece7f3389ee03e6d65881863
     resource: repo://libs/evidence-agent/src/story/flowStoryProjector.ts
-  - id: openwiki-source-3835794d59c54a34f91612aa
-    resource: repo://libs/evidence-agent/src/story/storyContinuity.ts
-  - id: openwiki-source-fa38c71722f723d8640319b9
-    resource: repo://libs/evidence-agent/src/story/storyNarrator.ts
   - id: openwiki-source-5b54a58d1b51cd490b0e7162
     resource: repo://package.json
   - id: openwiki-source-c22dc8548266abcfb6970baf
     resource: repo://templates/ci/evidence-ci.gitlab-ci.yml
   - id: openwiki-source-7c69eb298e88106dc73939dd
     resource: repo://tools/verify-fulfillment-examples.mjs
-generated: { by: "pi", at: "2026-12-02T14:10:14.441Z" }
+generated: { by: "codex", at: "2026-12-03T04:01:00.253Z" }
 ---
 
 # 统一 CLI 与双门禁验收工作流
@@ -65,11 +63,11 @@ generated: { by: "pi", at: "2026-12-02T14:10:14.441Z" }
 ```bash
 pnpm exec nx build cli
 pnpm evidence check --workspace examples/commodity-rfp --json
-pnpm evidence story --workspace examples/commodity-rfp --flow order-from-quotation --no-ai
+pnpm evidence story --workspace examples/commodity-rfp --flow order-from-quotation
 pnpm evidence export --workspace examples/commodity-rfp --verify
 ```
 
-静态报告 v6 的 testExampleCount 计领域故事步骤，不计执行。`story --no-ai` 按声明的 basedOn 和业务时点投影叙事；有 AI 时 CLI 逐步润色，人工解释优先；桌面在当前步骤就绪后最多预取下一步，并按步骤事实及前情核对缓存。
+静态报告 v6 的 testExampleCount 计领域故事步骤，不计执行。`evidence story` 按声明的 `basedOn` 和业务时点投影叙事。CLI 与桌面放映直接使用模型中保存的步骤 `narration`，缺省时根据事实生成文案。两者均离线投影。
 
 export 默认生成 OpenAPI 3.1、服务契约与 Story 编译的验收 manifest，并可附生成 Bruno 调试集合与受管 GitHub workflows。`--openapi` 或 `--tests` 限定产物；`--no-bruno` 省略调试集合，`--hypermedia hal-forms` 切换默认 HAL。成功编译后用同级暂存目录替换 release 和 acceptance 树。`--verify` 使用同样格式只比较精确字节，报告缺失、改动或额外文件，不写入或跟随输出里的符号链接。`--only-unblocked` / `--watch` 是按 Context 同步草稿，不表示发布。
 

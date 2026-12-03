@@ -5,10 +5,12 @@ description: 安装 Evidence 桌面与 CLI，用商品询价示例检查 FM v8 �
 tags: [quickstart, onboarding, navigation, commands]
 verified:
   - by: openwiki/0.9.0
-    at: 2026-12-02T14:37:16.944Z
+    at: 2026-12-03T04:01:00.253Z
 sources:
   - id: openwiki-source-5466111549d3bdae4dce66a7
     resource: repo://apps/cli/package.json
+  - id: openwiki-source-fbc96cb4b0e8dd1af286891a
+    resource: repo://apps/cli/src/commands/story.ts
   - id: openwiki-source-69d58f985d20203ea0c2f899
     resource: repo://apps/cli/src/router.ts
   - id: openwiki-source-55138c775f581f8c989ca7dc
@@ -27,6 +29,10 @@ sources:
     resource: repo://ENVIRONMENT.md
   - id: openwiki-source-cfb863e81258afec257b30c8
     resource: repo://libs/evidence-acceptance/src/runner/acceptanceRunner.ts
+  - id: openwiki-source-be4ecf29feda5ec973d60afb
+    resource: repo://libs/evidence-agent/src/prompts/index.ts
+  - id: openwiki-source-ece7f3389ee03e6d65881863
+    resource: repo://libs/evidence-agent/src/story/flowStoryProjector.ts
   - id: openwiki-source-cd086b179a9af7a48561ba25
     resource: repo://libs/evidence-api/src/delivery/routes.ts
   - id: openwiki-source-db628d3d14b8f1801370c287
@@ -47,7 +53,7 @@ sources:
     resource: repo://package.json
   - id: openwiki-source-98d5ddb014a0fd4d678f6f2a
     resource: repo://tsconfig.json
-generated: { by: "pi", at: "2026-12-02T14:10:14.441Z" }
+generated: { by: "codex", at: "2026-12-03T04:01:00.253Z" }
 ---
 
 # 快速开始与任务导航
@@ -70,14 +76,16 @@ pnpm desktop                   # 启动 Electron 工作台
 
 ## 用商品询价案例走通 CLI
 
-在已有目录可运行 `pnpm evidence init --workspace /path/to/project --name '履约模型'`，不会覆盖既有 .evidence。FM v8 模型保存在 `.evidence/model/` 下的 model.json、entities、relationships、rules、stories。没有额外的项目指令树；桌面使用随包 schema 和提示。
+在已有目录可运行 `pnpm evidence init --workspace /path/to/project --name '履约模型'`，不会覆盖既有 .evidence。FM v9 模型保存在 `.evidence/model/` 下的 model.json、entities、relationships、rules、stories。没有额外的项目指令树；桌面使用随包 schema 和提示。
 
 ```bash
 pnpm evidence inspect --workspace examples/commodity-rfp --json
 pnpm evidence check --workspace examples/commodity-rfp --scope context.commodity-order --json
-pnpm evidence story --workspace examples/commodity-rfp --flow order-from-quotation --no-ai
+pnpm evidence story --workspace examples/commodity-rfp --flow order-from-quotation
 pnpm evidence export --workspace examples/commodity-rfp --verify
 ```
+
+`evidence story` 离线读取故事步骤中保存的 `narration`，缺省时使用模型事实生成的文案。
 
 实际导出写聚合和分服务 OpenAPI 到 `.evidence/delivery/release`，将 Story 流程编译为 `.evidence/acceptance` 的 HTTP manifest，可附 Bruno 调试集合。默认 HAL，选择 HAL-FORMS 时验证须用同一格式。客户端跟随 Location 或 HAL self 到主 GET；Context 和精确 routes 指明逻辑服务归属。要验收后端，先启动实现契约的测试服务，再对它运行：
 
@@ -104,7 +112,7 @@ pnpm evidence test --workspace examples/commodity-rfp --target "$TEST_URL" --jso
 | --- | --- |
 | CLI导出、真实验收、regression/DoD、pending、CI baseline | [统一CLI与双门禁](./workflows/cli-governance.md) |
 | 包依赖、两应用、universal/Node/browser边界 | [系统架构](./architecture/overview.md) |
-| FM可写什么、Zod strict/refinement、责任/引用红线 | [FM v8 语言](./language/fm-dsl.md) |
+| FM可写什么、Zod strict/refinement、责任/引用红线 | [FM 语言](./language/fm-dsl.md) |
 | 金额/截止时间谁提供、native CEL属性lineage、文本来源 | [关键数据与来源](./language/key-data-and-provenance.md) |
 | 工作区、源文件、摘要与写入冲突 | [源格式](./model/source-formats.md) |
 | Immer recipes、RFC6902安全、原子历史和选择 | [模型变更与会话](./model/commands-and-session.md) |

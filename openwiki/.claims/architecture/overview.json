@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:eb85faea09d5abab1252809329a5c1e6bde961f6556582f5f5708d467c10d0e8",
+  "pageVersion": "sha256:4a9735c1a76a7bd60da742dd9d05690a3163d4b673588f306f1f15dd723bc913",
   "claims": [
     {
       "id": "claim_164af37c15bd455a9db772d5a23f1eed",
@@ -8,7 +8,7 @@
       "evidence": [
         {
           "resource": "repo://docs/workspace-layout.md",
-          "version": "repo-file-v1:sha256:2ce050ac505b32e8c12365e978a72bb5fb2a8e351b2c95ded84dc668b8555d04"
+          "version": "repo-file-v1:sha256:934bab4cb33a403eee9af575284880b231f8446d6a59bd756eb16fe52f427585"
         },
         {
           "resource": "repo://tsconfig.json",
@@ -22,7 +22,7 @@
       "evidence": [
         {
           "resource": "repo://libs/evidence-schema/src/ast/document.ts",
-          "version": "repo-file-v1:sha256:0f64d62aec99e424b5fd20c6ac022d0e325842f53aa3bbf2c686942ebf5857c1"
+          "version": "repo-file-v1:sha256:3cf5b036c03dfe19217580f870a68bc408fbb96c543a4bcf67e30789c5d03d32"
         },
         {
           "resource": "repo://libs/evidence-schema/src/validation/strictValidate.ts",
@@ -58,7 +58,7 @@
         },
         {
           "resource": "repo://libs/evidence-api/src/projector.ts",
-          "version": "repo-file-v1:sha256:e4011aa0e6601a9dbf9100f0fd188a6530261e5669d5381284fc077a7519837d"
+          "version": "repo-file-v1:sha256:4a7fa5fcb65c6158c45808748b8928adf211110e9b831bce0a091873f73452aa"
         }
       ]
     },
@@ -68,7 +68,7 @@
       "evidence": [
         {
           "resource": "repo://apps/desktop/src/main/main.ts",
-          "version": "repo-file-v1:sha256:32202b9885d7a4f25ff67eac2f915da35ce427672eee23831a1033be2f9803a0"
+          "version": "repo-file-v1:sha256:4ab519db1518a1b465a52a631819289697e6d408f5f95c7b45f39898a767fb7c"
         },
         {
           "resource": "repo://apps/desktop/src/renderer/state/useEditorSession.ts",
@@ -156,43 +156,47 @@
     },
     {
       "id": "claim_28b90e8c55c84621a47ef78b7e9cde9f",
-      "statement": "agent 提供 ACP 客户端、Pi Harness 和补全；browser 子入口不加载这些 Node 运行时。",
+      "statement": "agent 提供 ACP 客户端、Pi Harness、建模提示词和确定性故事投影。browser 子入口提供浏览器可用合同。",
       "evidence": [
         {
           "resource": "repo://libs/evidence-agent/src/browser.ts",
-          "version": "repo-file-v1:sha256:ff1f2e0f689958b6bcda84cf87c279dfcf5215b6af09a54f96821a127ae920e0"
+          "version": "repo-file-v1:sha256:b968b334cfff0de96df215124c1cea0ceb8f2969c0e42f20e9c53e7b066582c9"
         },
         {
           "resource": "repo://libs/evidence-agent/src/index.ts",
-          "version": "repo-file-v1:sha256:25676755d72b37e16529e04c6b5a69d40ad7c4c5c8ac49e3741dd031b193dd78"
+          "version": "repo-file-v1:sha256:a3ad8b4a1fb6c7ebbfc33155b97ee5ddfc239a95946c8e3d8f71bc84133e8e76"
         }
       ]
     },
     {
       "id": "claim_8b07171bc0ec434fa67b0e33c141d860",
-      "statement": "所有 MCP 写入由主进程原子提交，renderer 重放并纳入本地历史；传感器、交付和截图由宿主处理。",
+      "statement": "MCP 写入由主进程原子提交，renderer 重放事务并在审阅后纳入本地历史；传感器、交付和截图由宿主处理。",
       "evidence": [
         {
-          "resource": "repo://apps/desktop/src/main/agentRuntime.ts#L264-L325",
-          "version": "repo-lines-v1:sha256:d2b69f1c0c0895dbf50472632833eab02febe0081731fa93fdab447d136b5287:eyJzZWxlY3RlZExpbmVDb3VudCI6NjIsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImY4NWVmNGRkN2Y1NjI4OWYwYjc4ZTAyZWExMDU5M2FkNzU4MzNiYzQ0ZjkwMjExZGVkNjliZGNjOTRlMDI2ODgiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQ4OTNmNDBlMzc4MWViODk2YzgyZDA0NmEwODA2N2ExMWUzNWNkZjJmMWRmYWYyNmZlYTkwYjhkYjY2NzY0MTMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjAzNTlkZDRkNTMzNTVmMTQzNGI2ODIzOWJkYWU3Mjc0ZjkxNTJjNmJlOWUxODczNDMyOTk1MDEwYjZkZWRhOGEiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImE2YzljOGUxY2ViY2JhNjZkMTljZTAwNWRhMTgwOGY4NzhmNjIxZjA3YTJiMjU0NTU3YTQ4ZTA4ZTY5ZjI1MmMifQ"
+          "resource": "repo://apps/desktop/src/main/agentRuntime.ts#L167-L250",
+          "version": "repo-lines-v1:sha256:4985415cb1f07c55ff6bf5e67b85b735f5bfb455f3697882c1d2b79bf01a32e2:eyJzZWxlY3RlZExpbmVDb3VudCI6ODQsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImY4NWVmNGRkN2Y1NjI4OWYwYjc4ZTAyZWExMDU5M2FkNzU4MzNiYzQ0ZjkwMjExZGVkNjliZGNjOTRlMDI2ODgiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImI0OTcyNTQ0NWYwMmE1MjAxN2ViZjU1ZWZmMWFlMjg3YTk0MWI3NjQwNmYwZjc4YjZiMjJlOTc2YmQwMTMxNjYiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjM3OWM5NDdjMjhhNjU2YTJlZGVjOWY5YjIwYTQzYWZlODNlNjkwMGRlMjcyOGVmMzJiN2RiMDQ2MjAwOGQxNTUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImVmY2I0NzdlZGI2OGNhY2Q0ZGVkY2UwNThiZjNhYTk3ZTM3M2Y3ZWJiMWYyZmVjNWM2MmU0NTY5YzQ5NTIyYzgifQ"
         },
         {
-          "resource": "repo://apps/desktop/src/renderer/state/useLiveModelBridge.ts",
-          "version": "repo-file-v1:sha256:e49cb883cc1ae68da29d4452f25d4828d2b11bfaf0c09105fc0ac557715a724a"
+          "resource": "repo://apps/desktop/src/main/main.ts",
+          "version": "repo-file-v1:sha256:4ab519db1518a1b465a52a631819289697e6d408f5f95c7b45f39898a767fb7c"
         },
         {
-          "resource": "repo://libs/desktop/services/src/mcpRequestHandler.ts",
-          "version": "repo-file-v1:sha256:4e016d0ea3bf36928960066a9960413fcf342103c4127eee99530acad1f5e1c1"
+          "resource": "repo://libs/desktop/feature-agent/src/state/usePatchReview.ts",
+          "version": "repo-file-v1:sha256:2461bd2496d3e5f8a903c96de3a4188b7078ebcaaeb17cc12fd7e28c0ac6d734"
         }
       ]
     },
     {
       "id": "claim_8dbf7451e1474945b5ac82276d2a37d0",
-      "statement": "桌面主进程注册项目、摄取、AI、story、delivery 和 Agent IPC；--mcp-stdio 启动无窗口代理。",
+      "statement": "桌面主进程注册项目、AI 配置、故事、交付和 Agent IPC；--mcp-stdio 启动无窗口代理。",
       "evidence": [
         {
+          "resource": "repo://apps/desktop/src/main/headless.ts",
+          "version": "repo-file-v1:sha256:282e6cdc4334447fc101f18aef6e7e4dfff847647bf51fe00a47f9c5062297b6"
+        },
+        {
           "resource": "repo://apps/desktop/src/main/main.ts",
-          "version": "repo-file-v1:sha256:32202b9885d7a4f25ff67eac2f915da35ce427672eee23831a1033be2f9803a0"
+          "version": "repo-file-v1:sha256:4ab519db1518a1b465a52a631819289697e6d408f5f95c7b45f39898a767fb7c"
         }
       ]
     },
@@ -230,7 +234,7 @@
       "evidence": [
         {
           "resource": "repo://docs/workspace-layout.md#L130-L168",
-          "version": "repo-lines-v1:sha256:b7d60afa420e764cd233f02b7fe2327b20c6d1b4d83febdba2a1108492228212:eyJzZWxlY3RlZExpbmVDb3VudCI6MzksImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjFkNWEyMTRkMjQxMTQ2OGU3NWUxNWFlNDY5ODRjODU0YThlMWU2MzA2NTQyY2FlMTVkNDViZmZhYjBkYmY4MTgiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjM3ZGFjZTVmY2JmZjdjMDA3M2YyOWM1NjFlZWQ5NmVmZjhkZmMyMTAxYWVlNzgzNjMxYzE1MDM2ODE5ZTgyMjciLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjFiOGMxZDI4Y2ZlMzZhZTc0Mzg0ODRkYmEyYmQyMDRjN2U4YzNlODYwM2I0NTBkZjU3MTUzNjJmN2YzY2JjZmUifQ"
+          "version": "repo-lines-v1:sha256:f0115e0d57d49abf4710555ab81c0686ba1b2f15e1473f277a15a5cca0b49345:eyJzZWxlY3RlZExpbmVDb3VudCI6MzksImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjFkNWEyMTRkMjQxMTQ2OGU3NWUxNWFlNDY5ODRjODU0YThlMWU2MzA2NTQyY2FlMTVkNDViZmZhYjBkYmY4MTgiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjM3ZGFjZTVmY2JmZjdjMDA3M2YyOWM1NjFlZWQ5NmVmZjhkZmMyMTAxYWVlNzgzNjMxYzE1MDM2ODE5ZTgyMjciLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjFiOGMxZDI4Y2ZlMzZhZTc0Mzg0ODRkYmEyYmQyMDRjN2U4YzNlODYwM2I0NTBkZjU3MTUzNjJmN2YzY2JjZmUifQ"
         },
         {
           "resource": "repo://libs/evidence-acceptance/package.json",
@@ -256,7 +260,7 @@
         },
         {
           "resource": "repo://apps/cli/src/router.ts",
-          "version": "repo-file-v1:sha256:96153d8fcf95364c0946e9ed16012d854d26458a6a441c48fb63e40a81eea18b"
+          "version": "repo-file-v1:sha256:afbd03be311e39966e9462a8e11199d0f8d95f2d7e0285bbbbef558112c62e6f"
         }
       ]
     },
@@ -270,7 +274,7 @@
         },
         {
           "resource": "repo://apps/desktop/src/main/deliveryProjection.ts",
-          "version": "repo-file-v1:sha256:0d47b635566395c196ffe3840596512c484ef873a449202e2484064bbe9b7bfc"
+          "version": "repo-file-v1:sha256:b074b5ed778e0deae12434b49ea6a85d56b508be16ff666ffb0b502163ba12be"
         }
       ]
     },
@@ -287,10 +291,28 @@
           "version": "repo-file-v1:sha256:2d7996bad4e1d158bad47d5e8c508a63520eb96e3cd3e5a77be7cce31e167f2a"
         }
       ]
+    },
+    {
+      "id": "claim_6804cfdcf5ee4985911056eb721dd51a",
+      "statement": "桌面与 CLI 共用确定性故事投影，有 narration 则直接显示，缺省时用模型事实组装文案。",
+      "evidence": [
+        {
+          "resource": "repo://apps/cli/src/commands/story.ts",
+          "version": "repo-file-v1:sha256:46229d7507aff34b2659a8f2187bcd32ef54e69f57f2bc7594d9cf6f88fef42d"
+        },
+        {
+          "resource": "repo://apps/desktop/src/main/storyIpc.ts",
+          "version": "repo-file-v1:sha256:cda90c2af847a2e438f80233b6b52010fe0c8b0c7f62c310f967aa651713be2b"
+        },
+        {
+          "resource": "repo://libs/evidence-agent/src/story/flowStoryProjector.ts#L253-L287",
+          "version": "repo-lines-v1:sha256:d19d4f8fcf1d058fdd17a7f819f49e8fc691ac533f1c90c002f9c0860947f701:eyJzZWxlY3RlZExpbmVDb3VudCI6MzUsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImNmMDBmNGZlM2ExMzM1NDQ4NTk3MDBhYWEyYzI2NzE4MTlmZThhNWY2NjYyNTYwZTA2MmM3OWQ5ZDUxYjkxMWMiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImNkNjg1MTZkYTZjNWQ0OGQzZjk0Y2MyOWJjNWQyODJjNGY5YzJlNmM3OTViNTI2NjEwODIzMDJkYjc1MTYzZGMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjhlNzc5MGU1OGMwNTRiYWZhZDIyN2EwZmZlYjcyNzNmYjFiY2Y1ZDYwNGRmMDMwNmIyNGI0NjM0YmEzMWFjMmYiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImM1M2JjNzIzMzgwYzc5NWYzYmRkNGMxMDYzODNjY2ViZTJiNWE2NTVlOGI1ZWE3N2ZiMDM2M2FjNjk5M2U5MDMifQ"
+        }
+      ]
     }
   ],
   "verification": {
     "by": "openwiki/0.9.0",
-    "at": "2026-12-02T14:10:14.441Z"
+    "at": "2026-12-03T04:01:00.253Z"
   }
 }

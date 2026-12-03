@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:fb1cacf84e8cd4e355919dc60805074b09c55f222455636a768db207ff4173ce",
+  "pageVersion": "sha256:8a5f2d49ae545d7ad7587cfe7da604931a2437a2fc39b76cb031481b59027ce0",
   "claims": [
     {
       "id": "claim_2e23d63c615949bcbde260388194c88b",
@@ -12,7 +12,7 @@
         },
         {
           "resource": "repo://apps/cli/src/router.ts",
-          "version": "repo-file-v1:sha256:96153d8fcf95364c0946e9ed16012d854d26458a6a441c48fb63e40a81eea18b"
+          "version": "repo-file-v1:sha256:afbd03be311e39966e9462a8e11199d0f8d95f2d7e0285bbbbef558112c62e6f"
         }
       ]
     },
@@ -22,7 +22,7 @@
       "evidence": [
         {
           "resource": "repo://apps/cli/src/commands/export.spec.ts",
-          "version": "repo-file-v1:sha256:c69604f4113ea59607b4a067c9e0b5a7ba4437306bbfeedb7f592f86deda011a"
+          "version": "repo-file-v1:sha256:f99f14c79beae6c18d14b4ed60cd9c6985287b24876e5a0addb18beb85264066"
         },
         {
           "resource": "repo://apps/cli/src/commands/export.ts",
@@ -36,7 +36,7 @@
       "evidence": [
         {
           "resource": "repo://apps/cli/src/commands/test.ts",
-          "version": "repo-file-v1:sha256:9bb27ea5a57b4613c93523925218f01c57dffbbfcbd872463f08c0979ce927bb"
+          "version": "repo-file-v1:sha256:627031dfca0c7243f1d5282f56a8715944a0f9406d19e094b3709b61b2563aa7"
         },
         {
           "resource": "repo://libs/evidence-acceptance/src/runner/acceptanceRunner.ts#L106-L198",
@@ -64,11 +64,11 @@
       "evidence": [
         {
           "resource": "repo://apps/cli/src/commands/test.ts",
-          "version": "repo-file-v1:sha256:9bb27ea5a57b4613c93523925218f01c57dffbbfcbd872463f08c0979ce927bb"
+          "version": "repo-file-v1:sha256:627031dfca0c7243f1d5282f56a8715944a0f9406d19e094b3709b61b2563aa7"
         },
         {
           "resource": "repo://apps/cli/tests/governance.e2e.spec.ts",
-          "version": "repo-file-v1:sha256:c95f9ba64f82a4698f6f0661c79ddf5f9c99dea08fc24165c2d14a01feb222d5"
+          "version": "repo-file-v1:sha256:f6162143d51a067f160b1b9ebadd592a88e1684b25526b78de70929d21b45d79"
         }
       ]
     },
@@ -78,7 +78,7 @@
       "evidence": [
         {
           "resource": "repo://apps/cli/src/commands/test.ts",
-          "version": "repo-file-v1:sha256:9bb27ea5a57b4613c93523925218f01c57dffbbfcbd872463f08c0979ce927bb"
+          "version": "repo-file-v1:sha256:627031dfca0c7243f1d5282f56a8715944a0f9406d19e094b3709b61b2563aa7"
         },
         {
           "resource": "repo://libs/evidence-acceptance/src/runner/driftInspector.ts",
@@ -124,61 +124,19 @@
     },
     {
       "id": "claim_fcbd72b66f084dfaa3827e142f737f82",
-      "statement": "story --no-ai 从声明的 flow 离线导出领域故事板，解析 basedOn、保留业务时点且按商业要素分组；不调用模型或执行后端。",
+      "statement": "evidence story 离线投影领域故事，按 basedOn 组织前置凭证、保留业务时点，使用已记录的旁白或事实模板。",
       "evidence": [
         {
           "resource": "repo://apps/cli/src/commands/story.ts",
-          "version": "repo-file-v1:sha256:1c135092042fc9dee61b77f0aa611876b4f05672586854f9414650479f055db7"
+          "version": "repo-file-v1:sha256:46229d7507aff34b2659a8f2187bcd32ef54e69f57f2bc7594d9cf6f88fef42d"
+        },
+        {
+          "resource": "repo://apps/cli/tests/story-command.e2e.spec.ts#L76-L124",
+          "version": "repo-lines-v1:sha256:6104a7abb7afdf63abae85f6916b986ac638f81ce0de8fee6716bd6e40414e1c:eyJzZWxlY3RlZExpbmVDb3VudCI6NDksImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjlhYTQ0MzA4NzgzMzc1YThhZmRlMWVhNzQ3ZGU0NzFiY2Y5ZjRiNDgyZjE1OTVmMDk3MDIwN2M2YmYwMTNiZTciLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImQ4MDgzNWNmZTQ1YjQwNjhiNTQxYTM2NTA1MGQ2YmRhODlhYjI5M2Y4YWE4ZDczZTM1MDA1NzU1OTRiNDQxZDYiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImVjZmJiMjk0MzZkY2RlOTY5YzZmMzVmYWFjMGVlMzVlNjExNDllNTdhOWY0ZWZhNzM5YWEzMTExNTA3MTExMjgiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjZiMDJmZjQwZWVjMjJiYWZiMzQyMTVlY2UwMDg5YzJjMzM0ZjRiM2ZhNmMyNzhmZjBiNDEzYWRkZGNkNjU0ZTEifQ"
         },
         {
           "resource": "repo://libs/evidence-agent/src/story/flowStoryProjector.ts",
-          "version": "repo-file-v1:sha256:6924847cf36c1f85cd9c2a3d9ca49b80064e9fe6c930df54d8dc8930b49503e6"
-        }
-      ]
-    },
-    {
-      "id": "claim_43b811875508491e9206959eff7da4e6",
-      "statement": "CLI 逐步等待 AI 草稿，串行累积已就绪叙事或人工解释；人工解释优先，润色只能覆盖标题和正文。",
-      "evidence": [
-        {
-          "resource": "repo://libs/evidence-agent/src/story/flowStoryProjector.ts",
-          "version": "repo-file-v1:sha256:6924847cf36c1f85cd9c2a3d9ca49b80064e9fe6c930df54d8dc8930b49503e6"
-        },
-        {
-          "resource": "repo://libs/evidence-agent/src/story/storyContinuity.ts",
-          "version": "repo-file-v1:sha256:047a56829a76f0906b0fa443f2306c2eb06e2d8d97a95c5e6e99c2030030f0df"
-        }
-      ]
-    },
-    {
-      "id": "claim_5c663c9691104f20bf487aa4de55b7c1",
-      "statement": "桌面按游标发起单步请求，当前故事就绪后最多预取下一步；游标命中在途预取复用请求，过时请求被取消。",
-      "evidence": [
-        {
-          "resource": "repo://apps/desktop/src/main/storyIpc.ts",
-          "version": "repo-file-v1:sha256:3f0affe8052795f84e7a12a4ecb3adf8d8abcd2db21e807952afc7c115b53370"
-        },
-        {
-          "resource": "repo://libs/desktop/feature-story/src/state/useStoryNarration.ts",
-          "version": "repo-file-v1:sha256:5eccfc1d0d1660a20a9c8fae8eab32532bf7b06c978094d1f8c9a5157e421e98"
-        }
-      ]
-    },
-    {
-      "id": "claim_5ca11aed2ec447129d05aca3ad13fe04",
-      "statement": "草稿缓存同时匹配本步事实与前情；主进程用当前快照中的人工解释覆盖旧草稿前情，前序编辑后不复用旧前情的草稿。",
-      "evidence": [
-        {
-          "resource": "repo://apps/desktop/src/main/storyIpc.ts",
-          "version": "repo-file-v1:sha256:3f0affe8052795f84e7a12a4ecb3adf8d8abcd2db21e807952afc7c115b53370"
-        },
-        {
-          "resource": "repo://libs/desktop/feature-story/src/state/useStoryPlayback.spec.tsx",
-          "version": "repo-file-v1:sha256:68fac78d7a0794b8705fce1a25e9be80ce752da5533e4fa5918782d86e45c6c4"
-        },
-        {
-          "resource": "repo://libs/evidence-agent/src/story/storyNarrator.ts",
-          "version": "repo-file-v1:sha256:b072e451233d6ad1ac97ed11aadb99c9dbe1ec1455fda0211ad316d6c55cbf57"
+          "version": "repo-file-v1:sha256:1bb43fec84b215379739452ec83e3d355734d064e8798f199429dd60651849d6"
         }
       ]
     },
@@ -191,14 +149,32 @@
           "version": "repo-file-v1:sha256:55cc2c6051d9647209b277cb022961b1df7a1214c265625f2b141621d276d89f"
         },
         {
-          "resource": "repo://apps/cli/src/router.ts#L77-L94",
+          "resource": "repo://apps/cli/src/router.ts#L76-L93",
           "version": "repo-lines-v1:sha256:8caaa8e8b391737481ab76e20ba15881ec1575eef1d351842c6ec4af2519fbec:eyJzZWxlY3RlZExpbmVDb3VudCI6MTgsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAwMWU1ZDcyMGIyYzYzYTU1MTRkYjRhN2MxNzkyYThiMzMxYzg2OTBjZjFkNDU3YjA5NmE1NzhkMzcwNjlmNTAiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAwZjM1NmI2YjZiYzM5ZmQzNTYzMjhjMjkwYTFhMTg4NGQyNTViZTk4NzlkMjU2MjI4OTZjZTYzZDQwODZkOWYiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjI1OGM2MTNkZTE1ZTc2MjhiNjQ3ODhmN2VmNWY1YmU3NzYyMDkzNWE1OTg4ZTljMzYyNTkyOTIxNjkwYTMxODgiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6Ijk1MzNmZTYwMDUzNzk0MzRmNTVhNmYzZTA2N2RmMTI5YjE2OWUwODgxMWNhOTVlODU2YTg3MzQ4MDk2ODA2YzMifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_74d5cb9bbc884fceaeda5e41e92a19a3",
+      "statement": "桌面只通过 story.load 加载当前模型快照及其确定性投影，切换步骤直接显示已投影的旁白。",
+      "evidence": [
+        {
+          "resource": "repo://apps/desktop/src/main/storyIpc.ts",
+          "version": "repo-file-v1:sha256:cda90c2af847a2e438f80233b6b52010fe0c8b0c7f62c310f967aa651713be2b"
+        },
+        {
+          "resource": "repo://libs/desktop/feature-story/src/state/useStoryPlayback.spec.tsx#L84-L115",
+          "version": "repo-lines-v1:sha256:679404e7154b9766a00411e7a9ed8b21e07f2f130c8d1e8a54a034bb0c6255c8:eyJzZWxlY3RlZExpbmVDb3VudCI6MzIsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjNhYjM0ODA3ZGQ5MTI0NWM3ZTFkOGI1Y2UwNTMwYmIyY2E3MWM2MTA3M2MyMzhlOGUzMGY5ZWQyMmI4NzdjOTAiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAzYmI1MGNkNDcxYzViOGM3ZmE3ZTJkYzZiNGYyZDVmZGYwYzVlZTQ3N2JkMThkNmVmNzY2ZTE4ZDEzODljMjUiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImY5MjRlMTk5MGEzM2M2NGUzN2Y4ZGZmOGVmNzRmOGIzNjk5MGJkYTcyMTk1MDg2ZjNhMjNmOTQ3YTRmNjZhMTMiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjgzMGM4NDAxNTI1OThkYzc1YTc1MDRjZmI3ZGVmNTQ5MzAxNzJlOTk3NDhjZGM5ZTVkYzEyOWFhMGMyZmE4NGYifQ"
+        },
+        {
+          "resource": "repo://libs/desktop/feature-story/src/state/useStoryPlayback.ts#L116-L129",
+          "version": "repo-lines-v1:sha256:ed04339e35ce09b3f73ab05fa32eebe423c8cb948747ae124a36315341af296f:eyJzZWxlY3RlZExpbmVDb3VudCI6MTQsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjE1ODc3YjczOTY4MWU0ZTBmNjM1MDMzMzcxOWQwNWNmZDk0MjJkZDUzMDY5NTY0MDY5NmQ2MjNjYTg4MjIxNTUiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjUzZThmYmFkMDY2MWI0MzgxODAzMjFmMTliZGYzMzAxN2M0MmY2NDNjZjQwNDVhOTZmNjBhZThlYzg3MWZkMzkiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjE4MTczZDA4ZmU4ZjBjMGY1YzgxMWU0MjI1YTU3NjJmM2I0ZGE3YWFmNDM1MDc5MDViYWJhZjU5ZmZkYmM3Y2IiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjMzMDI0OTBkYjVhZTdlYTEyNjJlNDhlYzIxNTcxMDUzOTg2ODg3NWY5YjkzOGI0NDZmMTViMDA0MWRmZmRlMTkifQ"
         }
       ]
     }
   ],
   "verification": {
     "by": "openwiki/0.9.0",
-    "at": "2026-12-02T14:37:16.944Z"
+    "at": "2026-12-03T04:01:00.253Z"
   }
 }
