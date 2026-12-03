@@ -114,7 +114,11 @@ export {
   type StoryTreeNode,
   type FlowSegmentRole,
 } from './trace/storyTree.js';
-export type { FlowScenarioTrace, FlowStepTrace } from './trace/types.js';
+export type {
+  FlowFixtureTrace,
+  FlowScenarioTrace,
+  FlowStepTrace,
+} from './trace/types.js';
 export { formatBusinessQuantity } from './trace/businessQuantity.js';
 export { whatIfRulesForStep } from './trace/whatIfRules.js';
 export {

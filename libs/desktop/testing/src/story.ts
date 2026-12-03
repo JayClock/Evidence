@@ -12,6 +12,7 @@ export const storyFlow = (flowId = 'procurement'): FlowScenarioTrace => ({
   traceDigest: 'trace-1',
   involvedContextRefs: ['e0d0675e-06b3-5915-af89-0107287723fe'],
   involvedRoleRefs: ['60db6e9d-fb72-5844-a565-ecfdfeabe61b'],
+  fixtures: [],
   steps: (
     [
       ['35f8cb1d-50ea-5a11-a3d0-20b967bfd12a', '采购协议', 'contract'],

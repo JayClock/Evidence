@@ -59,7 +59,7 @@ it('pins the fingerprints of v9 evidence steps', () => {
   ]);
 });
 
-it('resolves inherited fixtures separately from evidence traces', () => {
+it('includes inherited fixtures in the trace and its digest while numbering only evidence steps', () => {
   const model = createProcurementModel();
   const workObjectRef = '42987ca3-9222-558d-a18b-3ba1f14b7967';
   model.entities.push({
@@ -74,7 +74,12 @@ it('resolves inherited fixtures separately from evidence traces', () => {
     contextRef: '2da449be-a588-5bae-a003-e992e75c00de',
   });
   const story = createPaymentStory();
-  const fixture = { id: 'register', workObjectRef, values: {} };
+  const fixture = {
+    id: 'register',
+    workObjectRef,
+    asOf: story.steps[0].asOf,
+    values: {},
+  };
   createStory(model, { ...story, fixtures: [fixture] });
   forkStory(model, {
     id: 'branch',
@@ -104,12 +109,39 @@ it('resolves inherited fixtures separately from evidence traces', () => {
     },
   ]);
   const [trace] = resolveStoryTraces(model, undefined, 'business');
+  expect(trace.fixtures).toMatchObject([
+    {
+      storyId: 'payment',
+      fixtureId: 'register',
+      ref: 'payment#register',
+      inherited: true,
+      entityId: workObjectRef,
+      entityLabel: '目录条目',
+      dependsOn: [],
+      asOf: fixture.asOf,
+      values: {},
+    },
+    {
+      ref: 'branch#variant',
+      inherited: false,
+      dependsOn: ['payment#register'],
+    },
+    { ref: 'branch#detail', inherited: false },
+  ]);
+  expect(trace.steps[1].basedOn).toContain(trace.fixtures[2].ref);
   expect(trace.steps.map(({ stepId, sequence }) => [stepId, sequence])).toEqual(
     [
       ['sign', 1],
       ['request', 2],
     ],
   );
+  model.stories.find(({ id }) => id === 'payment')!.fixtures![0]!.values = {
+    name: '新版',
+  };
+  const [updated] = resolveStoryTraces(model, undefined, 'business');
+  expect(updated.traceDigest).not.toBe(trace.traceDigest);
+  expect(updated.steps).toEqual(trace.steps);
+  expect(trace.fixtures[0].values).toEqual({});
 });
 
 it('rejects a creatable Domain participant in an unvalidated story', () => {

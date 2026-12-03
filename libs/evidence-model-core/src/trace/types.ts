@@ -31,6 +31,18 @@ export interface FlowStepTrace extends StepFingerprintInput {
   readonly gaps: readonly string[];
 }
 
+export interface FlowFixtureTrace {
+  readonly storyId: string;
+  readonly fixtureId: string;
+  readonly ref: string;
+  readonly inherited: boolean;
+  readonly entityId: string;
+  readonly entityLabel: string;
+  readonly dependsOn: readonly string[];
+  readonly asOf?: string;
+  readonly values: Readonly<Record<string, unknown>>;
+}
+
 export interface FlowScenarioTrace {
   readonly flowId: string;
   readonly flowTitle: string;
@@ -38,6 +50,7 @@ export interface FlowScenarioTrace {
   readonly forkedFrom?: StoryForkAnchor;
   readonly involvedContextRefs: readonly string[];
   readonly involvedRoleRefs: readonly string[];
+  readonly fixtures: readonly FlowFixtureTrace[];
   readonly steps: readonly FlowStepTrace[];
   readonly traceDigest: string;
 }

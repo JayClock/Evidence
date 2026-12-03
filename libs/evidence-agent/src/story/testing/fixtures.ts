@@ -44,6 +44,7 @@ export const flowFixture = (
     '60db6e9d-fb72-5844-a565-ecfdfeabe61b',
     '49cf3b57-b5d5-5982-a5a6-dda759fc3da4',
   ],
+  fixtures: [],
   steps,
   traceDigest: 'not-a-cache-key',
 });

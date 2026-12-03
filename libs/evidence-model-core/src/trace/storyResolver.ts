@@ -1,5 +1,6 @@
 import {
   canonicalStepRef,
+  isCreatableDomainParticipant,
   isStoryWorkObject,
   storyLineageFixtures,
   storyLineageSteps,
@@ -12,6 +13,7 @@ import {
 import { digestOf } from '../validation/modelDigest.js';
 import type { FmCheckReport } from '../validation/fmCheck.js';
 import type {
+  FlowFixtureTrace,
   FlowScenarioTrace,
   FlowStepTrace,
   StepFingerprintInput,
@@ -153,6 +155,26 @@ export function resolveStoryTraces(
     scope === 'business' ? ordered.filter(isBusinessStory) : ordered;
   return visible.map((story) => {
     const flowId = story.id;
+    const fixtures = resolveStoryFixtures(model, flowId).map(
+      (fixture): FlowFixtureTrace => {
+        const entity = entities.get(fixture.workObjectRef);
+        if (!isCreatableDomainParticipant(entity, entities))
+          throw new Error(
+            `Unknown fixture work object '${fixture.workObjectRef}' at '${fixture.ref}'`,
+          );
+        return {
+          storyId: fixture.storyId,
+          fixtureId: fixture.id,
+          ref: fixture.ref,
+          inherited: fixture.inherited,
+          entityId: entity.id,
+          entityLabel: entity.label,
+          dependsOn: fixture.dependsOn,
+          asOf: fixture.asOf,
+          values: fixture.values,
+        };
+      },
+    );
     const resolved = expand(stories, flowId);
     const visits =
       scope === 'business'
@@ -208,10 +230,21 @@ export function resolveStoryTraces(
           s.responsibleRoleRef,
         ]),
       ),
+      fixtures,
       steps,
-      traceDigest: digestOf(
-        steps.map((s) => [s.storyId, s.stepId, s.stepHash]),
-      ),
+      traceDigest: digestOf({
+        fixtures: fixtures.map(
+          ({ storyId, fixtureId, entityId, asOf, dependsOn, values }) => [
+            storyId,
+            fixtureId,
+            entityId,
+            asOf,
+            dependsOn,
+            values,
+          ],
+        ),
+        steps: steps.map((s) => [s.storyId, s.stepId, s.stepHash]),
+      }),
     };
   });
 }
