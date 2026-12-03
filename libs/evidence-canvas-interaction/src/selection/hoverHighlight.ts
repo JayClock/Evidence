@@ -31,14 +31,6 @@ export const emptyHighlight = (): HighlightResult => ({
   activeNodeId: null,
 });
 
-const contextChain = (
-  graph: DomainGraph,
-  contextId: string | null | undefined,
-): string[] =>
-  contextId === null || contextId === undefined
-    ? []
-    : graph.contextPath(contextId).map(({ id }) => id);
-
 /** Follow fulfillment links in both directions. Other references and role
  * assignments stay one hop from the focused object. */
 function includeFulfillmentChain(
@@ -84,8 +76,7 @@ export const computeHighlight = ({
     else nodeIds.add(id);
   };
   include(activeNodeId);
-  for (const id of contextChain(graph, node?.contextId ?? context?.contextId))
-    contextIds.add(id);
+  if (node?.contextId) contextIds.add(node.contextId);
   for (const edge of layout.edges) {
     if (edge.sourceRef !== activeNodeId && edge.targetRef !== activeNodeId)
       continue;

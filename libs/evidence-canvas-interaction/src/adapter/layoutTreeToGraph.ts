@@ -26,8 +26,7 @@ export const layoutTreeToGraph = (
   const walk = (
     node: LayoutTreeNode,
     parent: Point,
-    parentContextId: string | null,
-    depth: number,
+    ownerId: string | null,
   ) => {
     const box = rect(
       node.x ?? 0,
@@ -56,14 +55,7 @@ export const layoutTreeToGraph = (
         box,
         worldBox,
         titleBox: { ...worldBox, height: 36 },
-        parentContextId,
-        depth,
-        childContextIds: (node.children ?? [])
-          .filter((child) => graph.getEntity(child.id)?.category === 'context')
-          .map(({ id }) => id),
-        nodeIds: (node.children ?? [])
-          .filter((child) => graph.getEntity(child.id)?.category !== 'context')
-          .map(({ id }) => id),
+        nodeIds: (node.children ?? []).map(({ id }) => id),
       });
     } else if (entity !== undefined) {
       nodes.push({
@@ -71,20 +63,15 @@ export const layoutTreeToGraph = (
         entity,
         box,
         worldBox,
-        contextId: parentContextId,
+        contextId: ownerId,
         ...(node.straddlesBoundary && { straddlesBoundary: true }),
       });
     }
     for (const child of node.children ?? []) {
-      walk(
-        child,
-        worldBox,
-        entity?.category === 'context' ? node.id : parentContextId,
-        entity?.category === 'context' ? depth + 1 : depth,
-      );
+      walk(child, worldBox, entity?.category === 'context' ? node.id : ownerId);
     }
   };
-  walk(root, { x: 0, y: 0 }, null, 0);
+  walk(root, { x: 0, y: 0 }, null);
 
   const nodeById = new Map(nodes.map((node) => [node.nodeId, node]));
   const contextGroupById = new Map(

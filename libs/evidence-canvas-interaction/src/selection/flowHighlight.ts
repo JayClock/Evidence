@@ -490,17 +490,14 @@ export function computeFlowHighlight({
       boxes.push({ x, y, width: 0, height: 0 });
   }
   const contextIds = new Set<string>();
-  const includeOwners = (id: string) => {
-    let owner = layout.nodeById.get(id)?.contextId;
-    while (owner && !contextIds.has(owner)) {
-      contextIds.add(owner);
-      owner = layout.contextGroupById.get(owner)?.parentContextId;
-    }
+  const includeOwner = (id: string) => {
+    const owner = layout.nodeById.get(id)?.contextId;
+    if (owner) contextIds.add(owner);
   };
   for (const node of nodes.values()) {
     node.sequences.sort((a, b) => a - b);
     boxes.push(layout.nodeById.get(node.nodeId)!.worldBox);
-    includeOwners(node.nodeId);
+    includeOwner(node.nodeId);
   }
   const { contextNodeIds, contextLinkEdgeIds, ...participants } =
     collectFlowParticipants(graph, layout, visibleSteps, fixtures, projection);
@@ -516,7 +513,7 @@ export function computeFlowHighlight({
         isEnd: false,
         isForkPoint: false,
       });
-    includeOwners(id);
+    includeOwner(id);
   }
   for (const id of contextLinkEdgeIds)
     if (!edges.has(id))
@@ -528,7 +525,7 @@ export function computeFlowHighlight({
         collapsedContextIds: [],
         participantLink: 'context_link',
       });
-  for (const id of participants.actorNodeIds) includeOwners(id);
+  for (const id of participants.actorNodeIds) includeOwner(id);
   return {
     ...participants,
     preconditions: fixtures.map(({ ref, values, workObjectRef }) => {

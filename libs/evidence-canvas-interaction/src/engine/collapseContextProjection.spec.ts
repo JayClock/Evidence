@@ -225,7 +225,7 @@ describe('collapsed context projection', () => {
     expect(check(project(createDomainGraph(doc), 'bank'))).toBe(key);
   });
 
-  it('hides nested signing channels and keeps disconnected or mutually collapsed contracts expandable', () => {
+  it('keeps a shared signing channel visible when one or all contracts collapse', () => {
     const doc = model();
     doc.entities.push(
       {
@@ -236,7 +236,6 @@ describe('collapsed context projection', () => {
         key: 'channel',
         name: 'Inquiry',
         label: '询价',
-        parentContextRef: 'buyer',
       },
       {
         type: 'entity',
@@ -249,22 +248,46 @@ describe('collapsed context projection', () => {
         contextRef: '996d1987-b6dd-59bd-a595-5b2cdb1a123a',
       },
     );
+    const rfpId = 'db5fb09e-9249-5ca1-a1e5-9110bef369b0';
+    for (const id of ['buyer', 'seller']) {
+      doc.entities.push({
+        type: 'entity',
+        category: 'evidence',
+        kind: 'contract',
+        id: `${id}.contract`,
+        key: `${id}.contract`,
+        name: 'Agreement',
+        label: '合同',
+        contextRef: id,
+      });
+      doc.relationships.push(
+        link(`${id}.signs`, 'references', `${id}.contract`, rfpId),
+      );
+    }
     const graph = createDomainGraph(doc);
-    expect(project(graph, 'channel', 'rfp', 'absent').graph).toBe(graph);
-    const projection = project(graph, 'buyer', 'bank', 'seller');
     expect(
-      projection.hiddenOwners.get('db5fb09e-9249-5ca1-a1e5-9110bef369b0'),
-    ).toBe('buyer');
+      project(graph, '996d1987-b6dd-59bd-a595-5b2cdb1a123a', rfpId, 'absent')
+        .graph,
+    ).toBe(graph);
+    const partial = project(graph, 'buyer');
+    expect(partial.graph.getEntity(rfpId)).toEqual(graph.getEntity(rfpId));
+    expect(partial.graph.getRelationship('seller.signs')).toEqual(
+      graph.getRelationship('seller.signs'),
+    );
+    const projection = project(graph, 'buyer', 'bank', 'seller');
+    expect(projection.hiddenOwners.has(rfpId)).toBe(false);
     const layout = computeFulfillmentLayout(
       projection.graph,
       'standard',
       projection.placeholders,
     );
-    expect(layout.contextGroups).toHaveLength(0);
-    expect(layout.nodes).toHaveLength(3);
+    expect(layout.contextGroups.map(({ contextId }) => contextId)).toEqual([
+      '996d1987-b6dd-59bd-a595-5b2cdb1a123a',
+    ]);
+    expect(layout.nodeById.has(rfpId)).toBe(true);
     expect(
-      layout.nodes.every((n) => projection.placeholders.has(n.nodeId)),
-    ).toBe(true);
+      layout.nodes.filter((n) => projection.placeholders.has(n.nodeId)),
+    ).toHaveLength(3);
     expect(
       layout.edges.every(
         (e) =>

@@ -3,14 +3,12 @@ import type { DomainGraphLayout } from '../layout/types.js';
 
 export interface ContextScope {
   contextId: string;
-  /** The selected Context and every nested Context, never its siblings. */
-  subtreeContextIds: ReadonlySet<string>;
   /** Core objects plus explicit one-hop neighbours, including free participants. */
   nodeIds: ReadonlySet<string>;
   /** Frames needed to understand the core and neighbour objects. */
   contextIds: ReadonlySet<string>;
   edgeIds: ReadonlySet<string>;
-  /** The selected frame plus neighbour boxes, without unrelated ancestor space. */
+  /** The selected frame plus neighbour boxes, without unrelated frames. */
   bounds: Rect;
 }
 
@@ -23,35 +21,20 @@ export const computeContextScope = (
     contextId === null ? undefined : layout.contextGroupById.get(contextId);
   if (!selected) return null;
 
-  const subtreeContextIds = new Set<string>();
-  const pending = [selected.contextId];
-  while (pending.length) {
-    const id = pending.pop()!;
-    if (subtreeContextIds.has(id)) continue;
-    subtreeContextIds.add(id);
-    pending.push(...(layout.contextGroupById.get(id)?.childContextIds ?? []));
-  }
-  const coreNodeIds = new Set(
-    layout.nodes
-      .filter(
-        (node) =>
-          node.contextId !== null && subtreeContextIds.has(node.contextId),
-      )
-      .map((node) => node.nodeId),
-  );
+  const coreNodeIds = new Set(selected.nodeIds);
   const nodeIds = new Set(coreNodeIds);
-  const contextIds = new Set(subtreeContextIds);
+  const contextIds = new Set([selected.contextId]);
   const edgeIds = new Set<string>();
   const neighbourFrames: Rect[] = [];
   const isCore = (ref: string) =>
-    coreNodeIds.has(ref) || subtreeContextIds.has(ref);
+    coreNodeIds.has(ref) || ref === selected.contextId;
   const include = (ref: string) => {
     const node = layout.nodeById.get(ref);
     if (node) nodeIds.add(ref);
     const group = layout.contextGroupById.get(ref);
     if (group) {
       contextIds.add(ref);
-      if (!subtreeContextIds.has(ref)) neighbourFrames.push(group.worldBox);
+      if (ref !== selected.contextId) neighbourFrames.push(group.worldBox);
     }
   };
 
@@ -67,30 +50,18 @@ export const computeContextScope = (
     include(link.roleId);
   }
 
-  // Keep owners/ancestors as frames only. Their other objects must not become
-  // neighbours just because one object inside that frame is relevant.
-  const includeAncestors = (id: string | null) => {
-    const seen = new Set<string>();
-    while (id !== null && !seen.has(id)) {
-      seen.add(id);
-      contextIds.add(id);
-      id = layout.contextGroupById.get(id)?.parentContextId ?? null;
-    }
-  };
-  for (const id of nodeIds)
-    includeAncestors(layout.nodeById.get(id)?.contextId ?? null);
-  for (const id of [...contextIds]) includeAncestors(id);
+  for (const id of nodeIds) {
+    const owner = layout.nodeById.get(id)?.contextId;
+    if (owner) contextIds.add(owner);
+  }
 
   return {
     contextId: selected.contextId,
-    subtreeContextIds,
     nodeIds,
     contextIds,
     edgeIds,
     bounds: boundsOfRects([
-      ...[...subtreeContextIds].map(
-        (id) => layout.contextGroupById.get(id)!.worldBox,
-      ),
+      selected.worldBox,
       ...neighbourFrames,
       ...[...nodeIds].map((id) => layout.nodeById.get(id)!.worldBox),
     ])!,

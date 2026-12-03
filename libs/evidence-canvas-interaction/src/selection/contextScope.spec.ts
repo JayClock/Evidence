@@ -14,16 +14,15 @@ import {
 const { layout } = createFixtureModel();
 
 describe('computeContextScope', () => {
-  it('includes descendants and one-hop neighbours without mutating the layout', () => {
+  it('includes directly owned objects and one-hop neighbours without mutating the layout', () => {
     const before = JSON.stringify(toSerializableLayout(layout));
     const scope = computeContextScope(
       layout,
       'b42f9151-623d-5450-b4a0-8d9713d923bf',
     )!;
-    expect([...scope.subtreeContextIds].sort()).toEqual([
-      '35c9520e-e827-5d80-9f42-d2a4e1ad217f',
-      'b42f9151-623d-5450-b4a0-8d9713d923bf',
-    ]);
+    expect(scope.nodeIds.has('c9cbf8ff-62f8-579e-a7cb-78fd6930cd79')).toBe(
+      false,
+    );
     expect(scope.nodeIds.has('bab41fd4-d764-53a0-a8a0-5c0daca7879c')).toBe(
       true,
     );
@@ -43,17 +42,14 @@ describe('computeContextScope', () => {
       ).toBe(true);
     expect(JSON.stringify(toSerializableLayout(layout))).toBe(before);
   });
-  it('does not pull a parent Context’s objects into a child scope', () => {
+  it('keeps an unsigned channel independent of the contract', () => {
     const scope = computeContextScope(
       layout,
       '35c9520e-e827-5d80-9f42-d2a4e1ad217f',
     )!;
-    expect(scope.contextIds.has('b42f9151-623d-5450-b4a0-8d9713d923bf')).toBe(
-      true,
+    expect(scope.contextIds).toEqual(
+      new Set(['35c9520e-e827-5d80-9f42-d2a4e1ad217f']),
     );
-    expect(
-      scope.subtreeContextIds.has('b42f9151-623d-5450-b4a0-8d9713d923bf'),
-    ).toBe(false);
     expect(scope.nodeIds.has('4eb82518-e7e4-562a-a62b-694d6ed9f940')).toBe(
       false,
     );

@@ -99,7 +99,6 @@ export function CanvasScopeLegendPill({
             <SelectItem value="">全部</SelectItem>
             {contextGroups.map((group) => (
               <SelectItem key={group.contextId} value={group.contextId}>
-                {'　'.repeat(group.depth)}
                 {group.entity.label}
               </SelectItem>
             ))}

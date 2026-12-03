@@ -177,15 +177,9 @@ describe('convertLayoutToReactFlow', () => {
         ?.data?.flowOverlay?.progressState,
     ).toBe('blocked');
   });
-  it('adopts nested Contexts and binds relationships whose endpoint is a Context', () => {
-    const nestedDocument = createDesktopFixture();
-    const context = nestedDocument.entities.find(
-      (entity) => entity.id === 'c972e527-0f1b-5bbd-a650-05566aeecf0b',
-    );
-    if (context?.category !== 'context')
-      throw new Error('fixture missing Context');
-    context.parentContextRef = 'e0d0675e-06b3-5915-af89-0107287723fe';
-    nestedDocument.relationships.push({
+  it('places Contexts at the root and binds relationships whose endpoint is a Context', () => {
+    const document = createDesktopFixture();
+    document.relationships.push({
       type: 'relationship',
       id: 'relation.context-link',
       kind: 'references',
@@ -193,30 +187,20 @@ describe('convertLayoutToReactFlow', () => {
       sourceRef: 'c972e527-0f1b-5bbd-a650-05566aeecf0b',
       targetRef: '35f8cb1d-50ea-5a11-a3d0-20b967bfd12a',
     });
-    const nestedLayout = computeFulfillmentLayout(
-      createDomainGraph(nestedDocument),
-    );
-    const result = convert({
-      graph: createDomainGraph(nestedDocument),
-      layout: nestedLayout,
-    });
-    const child = result.nodes.find(
+    const graph = createDomainGraph(document);
+    const layout = computeFulfillmentLayout(graph);
+    const result = convert({ graph, layout });
+    const frame = result.nodes.find(
       (node) => node.id === 'c972e527-0f1b-5bbd-a650-05566aeecf0b',
     );
-    const group = nestedLayout.contextGroupById.get(
+    const group = layout.contextGroupById.get(
       'c972e527-0f1b-5bbd-a650-05566aeecf0b',
     );
-    expect(child?.parentId).toBe('e0d0675e-06b3-5915-af89-0107287723fe');
-    expect(child?.position).toEqual({ x: group?.box.x, y: group?.box.y });
-    expect(
-      result.nodes.findIndex(
-        (node) => node.id === 'e0d0675e-06b3-5915-af89-0107287723fe',
-      ),
-    ).toBeLessThan(
-      result.nodes.findIndex(
-        (node) => node.id === 'c972e527-0f1b-5bbd-a650-05566aeecf0b',
-      ),
-    );
+    expect(frame?.parentId).toBeUndefined();
+    expect(frame?.position).toEqual({
+      x: group?.worldBox.x,
+      y: group?.worldBox.y,
+    });
     expect(
       result.edges.find((edge) => edge.id === 'relation.context-link')?.source,
     ).toBe('c972e527-0f1b-5bbd-a650-05566aeecf0b');

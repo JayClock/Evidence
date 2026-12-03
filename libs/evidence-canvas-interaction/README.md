@@ -2,8 +2,8 @@
 
 `computeFulfillmentLayout(graph, density, boundaryNodes)` places signing channels,
 consuming contracts and their providers from left to right. Domain contexts sit
-below the contracts. Free parties align with the roles they play. Context hierarchy
-remains available for collapse and scope even when frames sit side by side.
+below the contracts. Free parties align with the roles they play. Each context owns its cards directly. Collapsing a contract keeps its signing
+channels visible.
 
 Each request shares a row with its exclusive confirmations and proofs. Shared
 results sit to the right, centred on the cards they cite. Boundary roles

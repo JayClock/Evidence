@@ -24,9 +24,6 @@ export interface ContextLayoutGroup {
   worldBox: Rect;
   /** Absolute title bounds. */
   titleBox: Rect;
-  depth: number;
-  parentContextId: string | null;
-  childContextIds: readonly string[];
   nodeIds: readonly string[];
 }
 

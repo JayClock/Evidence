@@ -3,7 +3,10 @@ import {
   stableTopologicalOrder,
   type DomainGraph,
 } from '@evidence-poc/evidence-model-core';
-import { isContractEntity } from '@evidence-poc/evidence-schema';
+import {
+  isContractEntity,
+  signingContextsOf,
+} from '@evidence-poc/evidence-schema';
 import {
   buildLayoutTree,
   signingRoleIds,
@@ -277,15 +280,7 @@ export const computeFulfillmentLayout = (
 ): DomainGraphLayout => {
   getAvoidInstance();
   const root = buildLayoutTree(graph, viewMode);
-  const contexts: LayoutTreeNode[] = [];
-  const collect = (node: LayoutTreeNode) => {
-    for (const child of node.children ?? [])
-      if (child.children) {
-        contexts.push(child);
-        collect(child);
-      }
-  };
-  collect(root);
+  const contexts = root.children!.filter((node) => node.children);
   const rank = causalOrder(graph);
   const parties = (root.children ?? [])
     .filter((n) => {
@@ -319,8 +314,11 @@ export const computeFulfillmentLayout = (
     for (const item of items) {
       const panel = panels.get(item.id)!;
       const x = right + panel.leftOverhang;
-      if (item !== loose)
+      if (item !== loose) {
+        item.x = x;
+        item.y = y;
         boxes.set(item.id, rect(x, y, item.width, item.height));
+      }
       for (const card of item.children ?? [])
         if (!card.children) {
           const box = rect(x + card.x!, y + card.y!, card.width, card.height);
@@ -357,8 +355,18 @@ export const computeFulfillmentLayout = (
     stableTopologicalOrder(
       providers,
       (a, b) => reviewOrder.get(a)! - reviewOrder.get(b)!,
-    ).map((id, i) => [id, i]),
+    ).map((id, i) => [id, i * 2 + 1]),
   );
+  // Place each channel immediately before the earliest contract citing its evidence.
+  for (const edge of graph.relationships()) {
+    const signing = signingContextsOf(edge, graph.getEntity);
+    if (!signing) continue;
+    const beforeContract = contextOrder.get(signing.contractContextId)! - 1;
+    contextOrder.set(
+      signing.channelId,
+      Math.min(contextOrder.get(signing.channelId) ?? Infinity, beforeContract),
+    );
+  }
   const byOrder = (a: LayoutTreeNode, b: LayoutTreeNode) =>
     (contextOrder.get(a.id) ?? -1) - (contextOrder.get(b.id) ?? -1) ||
     a.id.localeCompare(b.id);
@@ -408,20 +416,6 @@ export const computeFulfillmentLayout = (
     bandEnds[band] = rectRight(box) + GAP;
     boardRight = Math.max(boardRight, bandEnds[band]!);
     boardBottom = Math.max(boardBottom, rectBottom(box) + GAP);
-  }
-  // Keep semantic nesting (scope, collapse, React Flow parentId) even though
-  // the pre-contract frame is visually to the left of its parent contract.
-  for (const item of contexts) {
-    const box = boxes.get(item.id)!;
-    const entity = graph.getEntity(item.id)!;
-    const parent =
-      entity.category === 'context' &&
-      entity.parentContextRef &&
-      graph.getEntity(entity.parentContextRef)?.category === 'context'
-        ? boxes.get(entity.parentContextRef)
-        : undefined;
-    item.x = box.x - (parent?.x ?? 0);
-    item.y = box.y - (parent?.y ?? 0);
   }
   root.width = Math.max(260, boardRight);
   root.height = Math.max(160, boardBottom);

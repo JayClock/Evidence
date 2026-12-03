@@ -155,9 +155,6 @@ export const convertLayoutToReactFlow = ({
       id: group.contextId,
       type: 'contextGroup',
       position: { x: group.box.x, y: group.box.y },
-      ...(group.parentContextId === null
-        ? {}
-        : { parentId: group.parentContextId }),
       handles: edgeHandles(group.box.width, group.box.height),
       draggable: false,
       selectable: false,

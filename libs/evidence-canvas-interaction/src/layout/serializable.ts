@@ -45,23 +45,11 @@ export const toSerializableLayout = (
     }),
   ),
   contextGroups: layout.contextGroups.map(
-    ({
+    ({ contextId, box, worldBox, titleBox, nodeIds }) => ({
       contextId,
       box,
       worldBox,
       titleBox,
-      depth,
-      parentContextId,
-      childContextIds,
-      nodeIds,
-    }) => ({
-      contextId,
-      box,
-      worldBox,
-      titleBox,
-      depth,
-      parentContextId,
-      childContextIds,
       nodeIds,
     }),
   ),

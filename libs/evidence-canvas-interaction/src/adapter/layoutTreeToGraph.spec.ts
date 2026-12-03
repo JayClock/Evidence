@@ -12,46 +12,37 @@ const rootOf = (): LayoutTreeNode => ({
   height: 600,
   children: [
     {
-      id: '35c9520e-e827-5d80-9f42-d2a4e1ad217f',
-      x: 20,
-      y: 30,
-      width: 700,
-      height: 500,
+      id: 'b42f9151-623d-5450-b4a0-8d9713d923bf',
+      x: 60,
+      y: 90,
+      width: 600,
+      height: 400,
       children: [
         {
-          id: 'b42f9151-623d-5450-b4a0-8d9713d923bf',
-          x: 40,
-          y: 60,
-          width: 600,
-          height: 400,
-          children: [
-            {
-              id: '6ac6863c-9d02-5af7-a463-9c4021c495f4',
-              x: 10,
-              y: 20,
-              width: 100,
-              height: 60,
-            },
-            {
-              id: '6b402d90-a772-5e64-a301-e5b2404b8ef3',
-              x: 200,
-              y: 20,
-              width: 100,
-              height: 60,
-            },
-          ],
-          edges: [
-            {
-              id: relationshipEdgeId(relationshipId),
-              sourceId: '6b402d90-a772-5e64-a301-e5b2404b8ef3',
-              targetId: '6ac6863c-9d02-5af7-a463-9c4021c495f4',
-              points: [
-                { x: 200, y: 50 },
-                { x: 150, y: 50 },
-                { x: 150, y: 50 },
-                { x: 110, y: 50 },
-              ],
-            },
+          id: '6ac6863c-9d02-5af7-a463-9c4021c495f4',
+          x: 10,
+          y: 20,
+          width: 100,
+          height: 60,
+        },
+        {
+          id: '6b402d90-a772-5e64-a301-e5b2404b8ef3',
+          x: 200,
+          y: 20,
+          width: 100,
+          height: 60,
+        },
+      ],
+      edges: [
+        {
+          id: relationshipEdgeId(relationshipId),
+          sourceId: '6b402d90-a772-5e64-a301-e5b2404b8ef3',
+          targetId: '6ac6863c-9d02-5af7-a463-9c4021c495f4',
+          points: [
+            { x: 200, y: 50 },
+            { x: 150, y: 50 },
+            { x: 150, y: 50 },
+            { x: 110, y: 50 },
           ],
         },
       ],
@@ -72,10 +63,8 @@ describe('journey tree extraction', () => {
     expect(
       result.contextGroupById.get('b42f9151-623d-5450-b4a0-8d9713d923bf'),
     ).toMatchObject({
-      box: { x: 40, y: 60 },
+      box: { x: 60, y: 90 },
       worldBox: { x: 60, y: 90 },
-      depth: 1,
-      parentContextId: '35c9520e-e827-5d80-9f42-d2a4e1ad217f',
     });
     expect(result.edgeById.get(relationshipId)?.points).toEqual([
       { x: 260, y: 140 },
@@ -86,7 +75,7 @@ describe('journey tree extraction', () => {
 
   it('rejects missing routes rather than inventing geometry', () => {
     const root = rootOf();
-    delete root.children![0]!.children![0]!.edges![0]!.points;
+    delete root.children![0]!.edges![0]!.points;
     expect(() => layoutTreeToGraph(root, graph)).toThrow(
       'Journey route is missing',
     );

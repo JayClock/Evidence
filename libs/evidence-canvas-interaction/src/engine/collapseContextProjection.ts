@@ -57,13 +57,9 @@ export function collapseContextProjection({
       requestCount: graph.entitiesInContext(id).filter(isFulfillmentRequest)
         .length,
     });
-    const descendants = new Set([id]);
-    for (const owner of descendants) {
-      hiddenOwners.set(owner, id);
-      for (const member of graph.entitiesInContext(owner))
-        hiddenOwners.set(member.id, id);
-      for (const child of graph.childContexts(owner)) descendants.add(child.id);
-    }
+    hiddenOwners.set(id, id);
+    for (const member of graph.entitiesInContext(id))
+      hiddenOwners.set(member.id, id);
   }
   if (!summaries.size)
     return { graph, placeholders, hiddenOwners, edgeOrigins };
@@ -101,8 +97,10 @@ export function collapseContextProjection({
     const roles = boundRoles.get(contextId)!;
     const owner = peer && ownerOf(peer);
     const consumer =
-      owner && !hiddenOwners.has(owner)
-        ? graph.contextPath(owner).find(isContractContext)?.id
+      owner &&
+      !hiddenOwners.has(owner) &&
+      isContractContext(graph.getEntity(owner))
+        ? owner
         : undefined;
     const local = consumer
       ? roles.filter((role) => role.contextRef === consumer)

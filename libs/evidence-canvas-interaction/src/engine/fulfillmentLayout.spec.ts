@@ -363,7 +363,43 @@ describe('fulfillment topology', () => {
     }
   });
 
-  it('keeps misplaced parent and signing references in a draft from moving cards or consuming requests', () => {
+  it('places a shared channel before the earliest contract that cites it', () => {
+    const doc = structuredClone(model);
+    const channel = '0af03ba9-e29b-5f67-b4b7-36f434f17a5c';
+    const main = 'a61db0cc-296c-553a-8614-66972d4c340a';
+    const bank = '361a1a86-fd12-54ab-94b2-31aba914b6e7';
+    const quote = graph
+      .entitiesInContext(channel)
+      .find(({ kind }) => kind === 'proposal')!;
+    const bankContract = graph.rootContractOf(bank)!;
+    const mainContract = graph.rootContractOf(main)!;
+    const channelMembers = new Set(
+      graph.entitiesInContext(channel).map(({ id }) => id),
+    );
+    doc.relationships = doc.relationships.filter(
+      (edge) =>
+        edge.sourceRef !== mainContract.id ||
+        !channelMembers.has(edge.targetRef),
+    );
+    doc.relationships.push(reference(bankContract.id, quote.id));
+    const frame = (layout: DomainGraphLayout, id: string) =>
+      layout.contextGroupById.get(id)!.worldBox;
+    const bankOnly = computeFulfillmentLayout(createDomainGraph(doc));
+    expect(rectRight(frame(bankOnly, main))).toBeLessThan(
+      frame(bankOnly, channel).x,
+    );
+    expect(rectRight(frame(bankOnly, channel))).toBeLessThan(
+      frame(bankOnly, bank).x,
+    );
+    doc.relationships.push(reference(mainContract.id, quote.id));
+    const shared = computeFulfillmentLayout(createDomainGraph(doc));
+    for (const contract of [main, bank])
+      expect(rectRight(frame(shared, channel))).toBeLessThan(
+        frame(shared, contract).x,
+      );
+  });
+
+  it('keeps misplaced signing references in a draft from moving cards or consuming requests', () => {
     const doc = createFixtureDocument();
     const channel = doc.entities.find(
       (e) => e.category === 'context' && e.kind === 'pre_contract',
@@ -373,9 +409,7 @@ describe('fulfillment topology', () => {
     );
     if (channel?.category !== 'context' || agreement?.category !== 'evidence')
       throw new Error('missing procurement fixture');
-    delete channel.parentContextRef;
     const clean = computeFulfillmentLayout(createDomainGraph(doc), 'standard');
-    channel.parentContextRef = agreement.id;
     agreement.roleRefs = [
       agreement.id,
       '6ac6863c-9d02-5af7-a463-9c4021c495f4',
@@ -384,7 +418,6 @@ describe('fulfillment topology', () => {
     ];
     const layout = computeFulfillmentLayout(createDomainGraph(doc), 'standard');
     const placed = layout.contextGroupById.get(channel.id)!;
-    expect(placed.parentContextId).toBeNull();
     expect(placed.worldBox).toEqual(
       clean.contextGroupById.get(channel.id)?.worldBox,
     );
@@ -401,7 +434,7 @@ describe('fulfillment topology', () => {
     expect(layout.responsibilityLinks).toEqual(clean.responsibilityLinks);
   });
 
-  it('keeps empty contexts and orphan cards in partial drafts, and rejects cyclic ownership', () => {
+  it('keeps empty contexts and orphan cards in partial drafts', () => {
     const doc = createFixtureDocument();
     doc.entities = doc.entities.filter((e) => e.category !== 'context');
     doc.entities.push({
@@ -427,10 +460,5 @@ describe('fulfillment topology', () => {
     );
     expect(empty.nodes).toEqual([]);
     expect(empty.bounds.width).toBeGreaterThan(0);
-    const context = doc.entities.find((e) => e.category === 'context')!;
-    context.parentContextRef = context.id;
-    expect(() => computeFulfillmentLayout(createDomainGraph(doc))).toThrow(
-      'Cyclic Context',
-    );
   });
 });

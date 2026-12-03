@@ -36,7 +36,6 @@ const context = (
   label: string,
   kind: 'contract' | 'domain' | 'pre_contract',
   rootRefs: string[],
-  parentContextRef?: string,
 ): EntityAST => ({
   type: 'entity',
   id,
@@ -46,7 +45,6 @@ const context = (
   name,
   label,
   rootRefs,
-  ...(parentContextRef === undefined ? {} : { parentContextRef }),
 });
 
 const role = (
@@ -149,7 +147,7 @@ const completion: RuleAST = {
 };
 
 /**
- * Two nested Contexts, one free party pair, one Fulfillment pair with a proof,
+ * Peer Contexts, one free party pair, one Fulfillment pair with a proof,
  * a cross-Context reference and explicit responsibility fields.
  */
 const businessKeys = new Map([
@@ -185,7 +183,6 @@ export const createFixtureDocument = (): DomainModelDocument => ({
       '前期采购',
       'pre_contract',
       ['c9cbf8ff-62f8-579e-a7cb-78fd6930cd79'],
-      'b42f9151-623d-5450-b4a0-8d9713d923bf',
     ),
     context(
       'b42f9151-623d-5450-b4a0-8d9713d923bf',

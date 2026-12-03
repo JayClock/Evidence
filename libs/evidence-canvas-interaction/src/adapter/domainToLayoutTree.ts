@@ -66,9 +66,6 @@ export const buildLayoutTree = (
   graph: DomainGraph,
   viewMode: CanvasViewMode = 'standard',
 ): LayoutTreeNode => {
-  const contexts = graph
-    .entities()
-    .filter((entity) => entity.category === 'context');
   const nodes = new Map<string, LayoutTreeNode>();
   for (const entity of graph.entities()) {
     nodes.set(
@@ -84,30 +81,6 @@ export const buildLayoutTree = (
         : { id: entity.id, ...measureNodeSize(viewMode, entity) },
     );
   }
-  const contextIds = new Set(contexts.map(({ id }) => id));
-  const parentOf = new Map<string, string>();
-  for (const entity of graph.entities()) {
-    const parent =
-      entity.category === 'context'
-        ? entity.parentContextRef
-        : 'contextRef' in entity
-          ? entity.contextRef
-          : undefined;
-    if (parent !== undefined && contextIds.has(parent))
-      parentOf.set(entity.id, parent);
-  }
-  // Imported drafts can contain cycles. Reject them explicitly rather than
-  // building a cyclic object tree or silently dropping the entire component.
-  for (const context of contexts) {
-    const seen = new Set<string>([context.id]);
-    let parent = parentOf.get(context.id);
-    while (parent !== undefined) {
-      if (seen.has(parent))
-        throw new Error(`Cyclic Context hierarchy: ${context.id}`);
-      seen.add(parent);
-      parent = parentOf.get(parent);
-    }
-  }
   const root: LayoutTreeNode = {
     id: '__evidence_layout_root__',
     width: 0,
@@ -117,11 +90,12 @@ export const buildLayoutTree = (
   };
   // The synthetic root is not a business node; its id must also be unique.
   while (nodes.has(root.id)) root.id += '_';
-  for (const [id, node] of nodes) {
-    const parent = parentOf.get(id);
-    (parent === undefined ? root.children! : nodes.get(parent)!.children!).push(
-      node,
-    );
+  for (const entity of graph.entities()) {
+    const owner =
+      entity.category !== 'context' && entity.contextRef
+        ? nodes.get(entity.contextRef)
+        : undefined;
+    (owner?.children ?? root.children!).push(nodes.get(entity.id)!);
   }
   const addEdge = (id: string, source: string, target: string) => {
     // Invalid references are reported by schema validation; they must not

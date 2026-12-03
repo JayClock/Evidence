@@ -59,9 +59,11 @@ export function collectFlowParticipants(
     }
   }
   const contractOf = (entity?: EntityAST) =>
-    entity && 'contextRef' in entity && entity.contextRef
-      ? graph.contextPath(entity.contextRef).filter(isContractContext).at(-1)
-          ?.id
+    entity &&
+    'contextRef' in entity &&
+    entity.contextRef &&
+    isContractContext(graph.getEntity(entity.contextRef))
+      ? entity.contextRef
       : undefined;
   const visibleNode = (id: string, consumer?: string) => {
     if (layout.nodeById.has(id)) return id;
