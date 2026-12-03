@@ -73,7 +73,7 @@ it('keeps public names and HAL stable with different entity IDs and multiple sig
   const project = (variant: string) => {
     const document = fixture(variant);
     const routes = buildDeliveryRoutes(document);
-    const projection = buildModelDelivery(document);
+    const projection = buildModelDelivery(document, undefined, routes);
     const openapi = buildDeliveryContract(
       document,
       routes,

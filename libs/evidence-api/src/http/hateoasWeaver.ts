@@ -11,7 +11,7 @@ import {
   pluralSegmentOf,
   rawSegmentOf,
 } from '../delivery/segments.js';
-import type { DeliveryRoute } from '../delivery/routes.js';
+import { buildDeliveryRoutes, type DeliveryRoute } from '../delivery/routes.js';
 import {
   type HalFormsProperty,
   type HypermediaLink,
@@ -32,8 +32,16 @@ const propertyTypes: Partial<Record<string, HalFormsProperty['type']>> = {
 /** References describe possible navigation, never runtime readiness or permissions. */
 export const weaveHypermedia = (
   document: DomainModelDocument,
-  routes: readonly DeliveryRoute[],
+  effectiveRoutes: readonly DeliveryRoute[],
+  candidates: readonly DeliveryRoute[] = buildDeliveryRoutes(document),
 ): HypermediaGraph => {
+  // Allocate relation names on the entire address space, including route overlays.
+  const byId = new Map(candidates.map((route) => [route.id, route]));
+  for (const route of effectiveRoutes) byId.set(route.id, route);
+  const routes = [...byId.values()];
+  const included = new Set(effectiveRoutes.map((route) => route.id));
+  const navigable = (edge: HypermediaLink | HypermediaAffordance) =>
+    included.has(edge.sourceRouteId) && included.has(edge.targetRouteId);
   const graph = createDomainGraph(document);
   const keyOf = (ref: string) => graph.getEntity(ref)!.key;
   const links = new Map<string, HypermediaLink>();
@@ -312,8 +320,8 @@ export const weaveHypermedia = (
       .get(a.targetRouteId)!
       .localeCompare(routeNames.get(b.targetRouteId)!);
   return {
-    links: [...links.values()].sort(compareEdges),
-    affordances: affordances.sort(compareEdges),
+    links: [...links.values()].filter(navigable).sort(compareEdges),
+    affordances: affordances.filter(navigable).sort(compareEdges),
   };
 };
 

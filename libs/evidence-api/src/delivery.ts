@@ -5,6 +5,7 @@
  * loader, runner or filesystem adapters. Keep the package root's Node-only
  * exports out of browser bundles.
  */
+export { resolveEffectiveRoutes } from './delivery/routeSelection.js';
 export { buildDeliveryRoutes } from './delivery/routes.js';
 export { allowedCallerRoleRefs } from './delivery/addressing.js';
 export { fieldFor } from './delivery/fieldOrigin.js';

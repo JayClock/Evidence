@@ -20,6 +20,7 @@ import {
 import {
   buildDeliveryContract,
   serviceContractsOf,
+  type ModelDelivery,
   type DeliveryContract,
 } from './modelDelivery.js';
 import type { DeliveryRoute } from './routes.js';
@@ -40,6 +41,8 @@ export interface ContextDeliveryPlan {
   modelDigest: string;
   contexts: readonly ContextDelivery[];
   gateway: DeliveryContract;
+  release: Pick<ModelDelivery, 'openapi' | 'routes' | 'services'>;
+  warnings: readonly Diagnostic[];
 }
 
 export class ContextDeliveryBlockedError extends Error {}
@@ -246,12 +249,16 @@ export async function planContextDelivery(
   const selectedRoutes = snapshot.routes.filter(({ contextRef }) =>
     ready.has(contextRef),
   );
-  const gateway = buildDeliveryContract(
-    model,
-    selectedRoutes,
-    selectedServices,
-    snapshot.hypermediaFormat,
-  );
+  const openapi =
+    selectedRoutes.length === snapshot.routes.length
+      ? snapshot.openapi
+      : buildDeliveryContract(
+          model,
+          selectedRoutes,
+          selectedServices,
+          snapshot.hypermediaFormat,
+        );
+  const gateway = { ...openapi, info: { ...openapi.info } };
   const excluded = contextIds.filter(
     (contextRef) => (byContext.get(contextRef)?.length ?? 0) > 0,
   );
@@ -279,6 +286,14 @@ export async function planContextDelivery(
     modelId: snapshot.modelId,
     modelDigest,
     gateway,
+    release: {
+      openapi: excluded.length ? gateway : openapi,
+      routes: selectedRoutes,
+      services: selectedServices,
+    },
+    warnings: snapshot.diagnostics.filter(
+      (issue) => issue.severity === 'warning',
+    ),
     contexts: contextIds.map((contextRef) => {
       const issues = normalizeDiagnostics(byContext.get(contextRef) ?? []);
       const contract = views.get(contextRef);

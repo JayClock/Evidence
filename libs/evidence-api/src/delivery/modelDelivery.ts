@@ -22,6 +22,7 @@ import {
   schemaRoutesOf,
   summaryName,
 } from '../openapi/contractSchemas.js';
+import { resolveEffectiveRoutes } from './routeSelection.js';
 import { componentName } from './schemaName.js';
 import { metadataForTags } from '../openapi/tagGroups.js';
 import { buildDeliveryRoutes, type DeliveryRoute } from './routes.js';
@@ -36,7 +37,10 @@ export type { DeliveryContract } from '../openapi/contractBuilder.js';
 /** Project the final routes without inventing addresses outside the model. */
 export const buildDeliveryContract = (
   document: DomainModelDocument,
-  routes: readonly DeliveryRoute[] = buildDeliveryRoutes(document),
+  routes: readonly DeliveryRoute[] = resolveEffectiveRoutes(
+    document,
+    buildDeliveryRoutes(document),
+  ).effectiveRoutes,
   services: readonly DeliveryService[] = buildDeliveryTopology(document, routes)
     .services,
   hypermediaFormat: HypermediaFormat = 'hal',
@@ -222,10 +226,14 @@ const limitationsOf = (
 export const buildModelDelivery = (
   document: DomainModelDocument,
   hypermediaFormat: HypermediaFormat = 'hal',
-  routes: readonly DeliveryRoute[] = buildDeliveryRoutes(document),
+  routes: readonly DeliveryRoute[] = resolveEffectiveRoutes(
+    document,
+    buildDeliveryRoutes(document),
+  ).effectiveRoutes,
+  candidates?: readonly DeliveryRoute[],
 ): ModelDelivery => {
   const { services, links } = buildDeliveryTopology(document, routes);
-  const hypermedia = weaveHypermedia(document, routes);
+  const hypermedia = weaveHypermedia(document, routes, candidates);
   const openapi = generateDeliveryContract(
     document,
     routes,

@@ -27,6 +27,11 @@ const operationAt = (
     method
   ] as Record<string, unknown>;
 
+async function fullContract() {
+  const document = await model();
+  return buildDeliveryContract(document, buildDeliveryRoutes(document));
+}
+
 describe('buildDeliveryContract', () => {
   it('keeps direct and proposal signing examples on the exact POST they exercise', () => {
     const model = createAcceptanceModel();
@@ -89,7 +94,7 @@ describe('buildDeliveryContract', () => {
     });
   });
   it('groups each operation by flow and retains its context and operation id', async () => {
-    const contract = buildDeliveryContract(await model());
+    const contract = await fullContract();
     const sign = operationAt(contract, '/product-procurements', 'post');
 
     expect(sign['operationId']).toBe('signContractProductProcurement');
@@ -116,7 +121,7 @@ describe('buildDeliveryContract', () => {
   });
 
   it('refuses a derived value and a business time in the request body', async () => {
-    const contract = buildDeliveryContract(await model());
+    const contract = await fullContract();
     const confirm = operationAt(
       contract,
       '/product-procurements/{contractId}/payment/confirmation',
@@ -139,7 +144,7 @@ describe('buildDeliveryContract', () => {
   });
 
   it('declares a conflict for a request whose window already closed', async () => {
-    const contract = buildDeliveryContract(await model());
+    const contract = await fullContract();
     const request = operationAt(
       contract,
       '/product-procurements/{contractId}/payment',
@@ -152,7 +157,7 @@ describe('buildDeliveryContract', () => {
   });
 
   it('publishes the service business prefixes with the document', async () => {
-    const contract = buildDeliveryContract(await model());
+    const contract = await fullContract();
 
     expect(
       contract['x-evidence-services'].map(({ id, routePrefixes }) => ({

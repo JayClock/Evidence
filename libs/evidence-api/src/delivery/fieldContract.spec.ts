@@ -16,7 +16,10 @@ it('projects money as the same minor-unit object accepted by FM and native CEL',
     valueType: 'money',
     required: true,
   });
-  const contract = buildDeliveryContract(document);
+  const contract = buildDeliveryContract(
+    document,
+    buildDeliveryRoutes(document),
+  );
   const schema = contract.components.schemas[
     'contract_product-procurement'
   ] as { properties: Record<string, unknown> };

@@ -30,7 +30,10 @@ import type { ApiJourneyStep, EvidenceApiSnapshot } from './types.js';
 import { deriveJourneys, type HypermediaFormat } from './http/hateoasWeaver.js';
 import { allowedCallerRoleRefs } from './delivery/addressing.js';
 
-import { resolveEffectiveRoutes } from './delivery/routeSelection.js';
+import {
+  resolveEffectiveRoutes,
+  type CandidateRouteEntry,
+} from './delivery/routeSelection.js';
 import type { ApiSelectionDocument } from '@evidence-poc/evidence-model-io';
 
 export type Projection = EvidenceApiSnapshot;
@@ -43,6 +46,7 @@ export interface BuildProjectionInput {
 }
 
 export interface BuildProjectionResult {
+  candidateRoutes: readonly CandidateRouteEntry[];
   projection: EvidenceApiSnapshot;
   diagnostics: readonly Diagnostic[];
 }
@@ -188,6 +192,7 @@ export const buildProjection = ({
     model,
     overlay?.hypermediaFormat ?? hypermediaFormat,
     resolved.effectiveRoutes,
+    routes,
   );
   diagnostics.push(
     ...validateDeliveryExamples(delivery.openapi, delivery.routes),
@@ -218,7 +223,11 @@ export const buildProjection = ({
         : { checkReport: digestBytes(canonicalJson(index.check)) }),
     },
   };
-  return { projection, diagnostics: sorted };
+  return {
+    projection,
+    diagnostics: sorted,
+    candidateRoutes: resolved.candidateRoutes,
+  };
 };
 
 /** Synchronous authoring entry point used by desktop and agent previews. */

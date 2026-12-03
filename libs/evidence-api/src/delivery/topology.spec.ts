@@ -3,10 +3,11 @@ import type { DomainModelDocument } from '@evidence-poc/evidence-schema';
 
 import { API_FIXTURES } from '../testing/fixtures.js';
 import { sharedConfirmationModel } from '../testing/fulfillment.js';
-import { buildModelDelivery, serviceContractsOf } from './modelDelivery.js';
+import { serviceContractsOf } from './modelDelivery.js';
 import { assertOpenApiContract } from '../openapi/validateContract.js';
 import { contractProblems } from '../testing/openapi.js';
 
+import { buildSelectedDelivery } from '../testing/selectedRoutes.js';
 import { buildDeliveryTopology } from './topology.js';
 
 const model = async (): Promise<DomainModelDocument> => {
@@ -83,7 +84,7 @@ describe('buildDeliveryTopology', () => {
 });
 
 it('keeps shared confirmation creation and reverse lookup with their owner', async () => {
-  const delivery = buildModelDelivery(await sharedConfirmationModel());
+  const delivery = buildSelectedDelivery(await sharedConfirmationModel());
   const { contract } = serviceContractsOf(delivery).find(
     ({ serviceId }) => serviceId === 'service.product-procurement',
   )!;
@@ -103,7 +104,7 @@ it('keeps shared confirmation creation and reverse lookup with their owner', asy
 });
 
 it('exports valid service contracts whose unchanged operations partition the public API', async () => {
-  const delivery = buildModelDelivery(await model());
+  const delivery = buildSelectedDelivery(await model());
   const seen = new Set<string>();
   for (const { serviceId, contract } of serviceContractsOf(delivery)) {
     const usedTags = new Set<string>();

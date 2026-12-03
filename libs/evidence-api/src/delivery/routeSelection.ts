@@ -32,7 +32,7 @@ export function computeLockedRouteIds(
   );
   if (polls.size) {
     for (const id of polls) locked.add(id);
-    for (const link of weaveHypermedia(model, routes).links)
+    for (const link of weaveHypermedia(model, routes, routes).links)
       if (link.rel === 'ev:result' && polls.has(link.sourceRouteId))
         locked.add(link.targetRouteId);
   }
@@ -46,17 +46,21 @@ export function resolveEffectiveRoutes(
 ) {
   const lockedIds = computeLockedRouteIds(model, routes);
   const optionalIds = new Set(selection?.selectedOptionalRouteIds);
+  const knownIds = new Set(routes.map((route) => route.id));
   const candidateRoutes = routes.map((route): CandidateRouteEntry => {
     const locked = lockedIds.has(route.id);
-    const selected = optionalIds.delete(route.id) || locked;
+    const selected = locked || optionalIds.has(route.id);
     return { route, locked, selected };
   });
-  const diagnostics: Diagnostic[] = [...optionalIds].sort().map((id) => ({
-    code: 'API_SELECTION_STALE_ROUTE',
-    severity: 'warning',
-    targetRef: id,
-    message: `候选接口已移除，请清理 selection.json 中的 ${id}`,
-  }));
+  const diagnostics: Diagnostic[] = [...optionalIds]
+    .filter((id) => !knownIds.has(id))
+    .sort()
+    .map((id) => ({
+      code: 'API_SELECTION_STALE_ROUTE',
+      severity: 'warning',
+      targetRef: id,
+      message: `候选接口已移除，请清理 selection.json 中的 ${id}`,
+    }));
   return {
     candidateRoutes,
     effectiveRoutes: candidateRoutes

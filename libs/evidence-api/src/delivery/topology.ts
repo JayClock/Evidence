@@ -98,6 +98,7 @@ const contextOf = (
  */
 const socketSupplies = (
   graph: DomainGraph,
+  selectedEntities: ReadonlySet<string>,
 ): Map<string, { socketRef: string; consumerContextRef: string }[]> => {
   const supplies = new Map<
     string,
@@ -118,7 +119,8 @@ const socketSupplies = (
 
     if (
       player?.category !== 'evidence' ||
-      player.kind !== 'fulfillment_confirmation'
+      player.kind !== 'fulfillment_confirmation' ||
+      !selectedEntities.has(player.id)
     ) {
       continue;
     }
@@ -183,7 +185,8 @@ export const buildDeliveryTopology = (
   routes: readonly DeliveryRoute[] = buildDeliveryRoutes(document),
 ): DeliveryTopology => {
   const graph = createDomainGraph(document);
-  const supplies = socketSupplies(graph);
+  const selectedEntities = new Set(routes.map((route) => route.entityRef));
+  const supplies = socketSupplies(graph, selectedEntities);
   const services: DeliveryService[] = [];
   const links: DeliveryLink[] = [];
 
@@ -290,7 +293,8 @@ export const buildDeliveryTopology = (
     for (const ref of domainReads(graph, context.id))
       linkDomainResource('reads', ref);
     for (const entity of members) {
-      if (entity.category !== 'evidence') continue;
+      if (entity.category !== 'evidence' || !selectedEntities.has(entity.id))
+        continue;
       if (
         (entity.kind === 'rfp' || entity.kind === 'proposal') &&
         entity.anchorRef !== undefined

@@ -9,7 +9,7 @@ import { EVIDENCE_CURIE, halLinksFor } from './hypermedia.js';
 import { resolveRuntimeHypermedia } from './runtimeLinks.js';
 
 const linksFor = (
-  { hypermedia, affordances }: ReturnType<typeof buildDelivery>,
+  { hypermedia, affordances }: ReturnType<typeof buildSelectedDelivery>,
   routeId: string,
 ) => halLinksFor(hypermedia, affordances, routeId);
 import { procurementEvolution } from '../testing/procurement.js';
