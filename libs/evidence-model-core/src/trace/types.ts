@@ -27,7 +27,7 @@ export interface FlowStepTrace extends StepFingerprintInput {
   readonly entityLabel: string;
   readonly contextRef?: string;
   readonly responsibleRoleRef?: string;
-  readonly description?: string;
+  readonly narration?: string;
   readonly gaps: readonly string[];
 }
 

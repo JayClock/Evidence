@@ -143,6 +143,8 @@ it('rejects a creatable Domain participant in an unvalidated story', () => {
 it('expands nested forks through their exact anchor, including local ID reuse', () => {
   const model = createProcurementModel(),
     parent = createPaymentStory();
+  const narration = '买方按采购合同发起付款申请。';
+  parent.steps[1].narration = narration;
   createStory(model, parent);
   forkStory(model, {
     id: 'child',
@@ -173,6 +175,7 @@ it('expands nested forks through their exact anchor, including local ID reuse', 
     actorRef: '49cf3b57-b5d5-5982-a5a6-dda759fc3da4',
     activity: '发起',
     targetActorRef: '60db6e9d-fb72-5844-a565-ecfdfeabe61b',
+    narration,
   });
   const step = trace.steps[1];
   expect(computeStepHash({ ...step, activity: '撤回' })).not.toBe(

@@ -93,7 +93,7 @@ export const StoryStepASTSchema = z
     asOf: StoryTimestampSchema,
     basedOn: storyDependencies.default([]),
     values: JsonObjectSchema,
-    description: nonEmptyText.optional(),
+    narration: nonEmptyText.optional(),
     expectedStatus: z.number().int().min(200).max(599).optional(),
     inputs: JsonObjectSchema.optional(),
     pathParameters: storyPathParameters.optional(),

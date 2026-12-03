@@ -245,7 +245,7 @@ it('keeps a rejected confirmation as an attempt, not a result', () => {
 });
 
 it('accumulates authored explanations and generated drafts in strict order', async () => {
-  const authored = { ...contract, description: '合同约定分两次支付。' };
+  const authored = { ...contract, narration: '合同约定分两次支付。' };
   const flow = flowFixture([authored, request, confirmation]);
   const calls: { prompt: string; finish: (value: string) => void }[] = [];
   const complete = vi.fn(

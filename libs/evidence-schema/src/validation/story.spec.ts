@@ -190,4 +190,15 @@ describe('domain story validation', () => {
         false,
       );
   });
+  it('accepts optional narration and rejects the former step description', () => {
+    const narration = '买方发出付款申请，待卖方核对到账情况。';
+    expect(StoryStepASTSchema.parse({ ...step, narration }).narration).toBe(
+      narration,
+    );
+    expect(StoryStepASTSchema.parse(step).narration).toBeUndefined();
+    for (const patch of [{ narration: ' \n ' }, { description: narration }])
+      expect(StoryStepASTSchema.safeParse({ ...step, ...patch }).success).toBe(
+        false,
+      );
+  });
 });

@@ -191,7 +191,7 @@ export function resolveStoryTraces(
         entityLabel: entity.label,
         contextRef: entity.contextRef,
         responsibleRoleRef: entity.responsibleRoleRef,
-        description: step.description,
+        narration: step.narration,
         gaps: unique(subjects.flatMap((key) => gapsBySubject.get(key) ?? [])),
       };
     });

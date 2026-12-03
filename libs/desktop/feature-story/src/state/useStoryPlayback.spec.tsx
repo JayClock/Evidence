@@ -167,7 +167,7 @@ describe('story playback', () => {
           ...flow,
           steps: flow.steps.map((step) => ({
             ...step,
-            description: '人工确认的业务说明。',
+            narration: '人工确认的业务说明。',
           })),
         },
       ]),
@@ -301,7 +301,7 @@ describe('story playback', () => {
     const revised = {
       ...flow,
       steps: [
-        { ...flow.steps[0]!, description: '新的人工解释。' },
+        { ...flow.steps[0]!, narration: '新的人工解释。' },
         ...flow.steps.slice(1),
       ],
     };

@@ -172,7 +172,7 @@ function examplesOf(
     const flow = byStory.get(story.id)!;
     for (const step of [...flow.fixtures, ...flow.steps]) {
       if (step.inherited) continue;
-      const { description, inputs, expect } =
+      const { narration, inputs, expect } =
         'stepId' in step ? step.source : {};
       const example: DeliveryExample = {
         storyId: step.storyId,
@@ -180,7 +180,7 @@ function examplesOf(
         stepId: 'stepId' in step ? step.stepId : step.fixtureId,
         expectedStatus: step.expectedStatus,
         label: step.ref,
-        description,
+        description: narration,
         value: step.source.values,
         ...(inputs && { inputs }),
         ...(step.expectedStatus >= 400 && expect && { expect }),

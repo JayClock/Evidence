@@ -258,9 +258,9 @@ export const projectStoryFacts = (
       )
       .join('、');
     const headline = activitySentence(activity);
-    const description = step.description?.trim();
+    const narration = step.narration?.trim();
     const prose =
-      description ||
+      narration ||
       [
         preceding && `本环节承接${preceding}。`,
         `${timing.displayDate}，${headline}${referenceCode ? `（${referenceCode}）` : ''}。${rejectedExample ? '该情形预期不予受理。' : ''}`,
@@ -282,7 +282,7 @@ export const projectStoryFacts = (
       narrative: {
         headline,
         prose,
-        status: description ? 'authored' : 'baseline',
+        status: narration ? 'authored' : 'baseline',
       },
       documentCard: buildStoryDocument(step, graph, (ref) => {
         const linked = resolve(ref);

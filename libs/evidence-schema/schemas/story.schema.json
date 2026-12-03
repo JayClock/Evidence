@@ -184,7 +184,7 @@
         "values": {
           "type": "object"
         },
-        "description": {
+        "narration": {
           "type": "string",
           "pattern": "\\S"
         },
