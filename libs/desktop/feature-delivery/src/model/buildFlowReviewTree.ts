@@ -392,13 +392,12 @@ function buildRouteGroup(
 
 export function buildFlowReviewTree(input: ReviewInput): FlowReviewTree {
   const byContract = new Map<string, string>();
-  const byContext = new Map<string, string>();
+  const flowContexts = new Set<string>();
   for (const flow of input.contractFlows) {
     if (flow.contractRef !== null)
       byContract.set(flow.contractRef, flow.contextId);
-    byContext.set(flow.contextId, flow.contextId);
-    for (const channel of flow.preContractContextIds)
-      byContext.set(channel, flow.contextId);
+    flowContexts.add(flow.contextId);
+    for (const channel of flow.preContractContextIds) flowContexts.add(channel);
   }
   const routes = [...input.reviewRoutes].sort((a, b) =>
     a.id.localeCompare(b.id),
@@ -419,11 +418,11 @@ export function buildFlowReviewTree(input: ReviewInput): FlowReviewTree {
   const buckets = groupBy(
     otherRoutes.filter((route) => !isIndependentRead(route)),
     (route) =>
-      byContext.get(route.contextRef) ??
-      (route.contractRef !== null
-        ? byContract.get(route.contractRef)
-        : undefined) ??
-      null,
+      flowContexts.has(route.contextRef)
+        ? route.contextRef
+        : ((route.contractRef !== null
+            ? byContract.get(route.contractRef)
+            : undefined) ?? null),
   );
   const next = groupBy(input.hypermedia, (edge) => edge.fromRouteId);
   const stories = storyRefsByRoute(input.storyFlows, (step) => step.routeId);
@@ -445,13 +444,23 @@ export function buildFlowReviewTree(input: ReviewInput): FlowReviewTree {
     return group.stages;
   };
   const flows: ContractFlowReview[] = input.contractFlows.map(
-    ({ contextId, contractRef, label, isEntry, dependsOnContextIds }) => ({
+    ({
       contextId,
       contractRef,
       label,
       isEntry,
       dependsOnContextIds,
-      stages: stagesFor(buckets.get(contextId) ?? []),
+      preContractContextIds,
+    }) => ({
+      contextId,
+      contractRef,
+      label,
+      isEntry,
+      dependsOnContextIds,
+      stages: stagesFor([
+        ...(buckets.get(contextId) ?? []),
+        ...preContractContextIds.flatMap((id) => buckets.get(id) ?? []),
+      ]),
     }),
   );
 

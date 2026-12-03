@@ -265,17 +265,12 @@ describe('buildDeliveryRoutes', () => {
       ]);
   });
 
-  it('authorizes a standalone channel with no parent and excludes unplayed roles', async () => {
+  it('authorizes an unsigned channel and excludes unplayed roles', async () => {
     const document = await model();
-    const channel = document.entities.find(
-      ({ id }) => id === '35c9520e-e827-5d80-9f42-d2a4e1ad217f',
-    );
     const rfp = document.entities.find(
       ({ id }) => id === '95232770-9aee-515f-aaef-2b64df229d8a',
     );
-    if (channel?.category !== 'context' || rfp?.category !== 'evidence')
-      throw new Error('Missing channel or RFP');
-    delete channel.parentContextRef;
+    if (rfp?.category !== 'evidence') throw new Error('Missing RFP');
     delete rfp.responsibleRoleRef;
     document.relationships = document.relationships.filter(
       ({ id, targetRef }) =>
@@ -301,7 +296,7 @@ describe('buildDeliveryRoutes', () => {
     });
   });
 
-  it('keeps a draft channel write internal if it still cites a parent role', async () => {
+  it('keeps a draft channel write internal if it still cites a contract role', async () => {
     const document = await model();
     const rfp = document.entities.find(
       ({ id }) => id === '95232770-9aee-515f-aaef-2b64df229d8a',
@@ -406,6 +401,36 @@ describe('buildDeliveryRoutes', () => {
           route.id === 'route.request.05d382d1-d743-5da3-8985-3f8277790a2c',
       )?.shape,
     ).toBe('collection');
+  });
+
+  it('projects independent signing operations for two contracts citing the same proposal', async () => {
+    const document = await model();
+    const signing = document.relationships.find(
+      ({ id }) => id === 'relation.quotation-precedes-procurement',
+    )!;
+    const routesFromQuote = () =>
+      buildDeliveryRoutes(document).filter(({ id }) =>
+        id.startsWith(`route.sign-from-${signing.targetRef}.`),
+      );
+    const [procurement] = routesFromQuote();
+    const paymentId = '42d11755-4444-59b1-b58b-9d3dc0e957f1';
+    document.relationships.push({
+      ...signing,
+      id: 'relation.quotation-precedes-payment',
+      sourceRef: paymentId,
+    });
+    const routes = routesFromQuote();
+    expect(routes).toHaveLength(2);
+    expect(routes).toContainEqual(procurement);
+    const payment = routes.find(({ entityRef }) => entityRef === paymentId)!;
+    expect(payment).toMatchObject({
+      method: 'POST',
+      serviceId: 'service.wechat-payment',
+      // The payment agreement has no explicitly played signatory roles.
+      allowedPartyRoleRefs: [],
+      exposure: 'internal',
+    });
+    expect(payment.path).not.toBe(procurement!.path);
   });
 
   it('gives every created resource a canonical GET, including proposal signing', async () => {

@@ -190,6 +190,24 @@ describe('business flow review tree', () => {
       );
   });
 
+  it('shows shared channel operations in both flows and counts each operation once', () => {
+    const input = multiContractReviewPreview();
+    const original = buildFlowReviewTree(input);
+    const channelIds = input.contractFlows[0]!.preContractContextIds;
+    const tree = buildFlowReviewTree({
+      ...input,
+      contractFlows: input.contractFlows.map((flow) => ({
+        ...flow,
+        preContractContextIds: channelIds,
+      })),
+    });
+    expect(tree.flows.map((flow) => ids(flow.stages[0]!.nodes))).toEqual([
+      ['rfp', 'quote'],
+      ['rfp', 'quote'],
+    ]);
+    expect(tree.stats).toEqual(original.stats);
+  });
+
   it('keeps each contract’s stages, children and reads within its projected flow', () => {
     const input = multiContractReviewPreview();
     const core = input.contractFlows[0]!;

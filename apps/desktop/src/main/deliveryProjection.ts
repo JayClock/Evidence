@@ -15,8 +15,7 @@ import {
 import {
   domainHierarchy,
   isContextEntity,
-  isContractContext,
-  isContractEntity,
+  signingContextsOf,
   isParticipantEntity,
   type ContextEntityAST,
 } from '@evidence-poc/evidence-schema';
@@ -154,37 +153,19 @@ function domainContextsOf(graph: DomainGraph): DeliveryDomainContextMeta[] {
     });
 }
 
-function signingContractContext(
+function signingContractContexts(
   graph: DomainGraph,
   channel: ContextEntityAST,
-): string | undefined {
-  const parent =
-    channel.parentContextRef && graph.getEntity(channel.parentContextRef);
-  if (parent && isContractContext(parent)) return parent.id;
-
-  // A draft can already link a proposal to its agreement before declaring the parent.
-  const candidates = new Set<string>();
-  for (const proposal of graph.entitiesInContext(channel.id)) {
-    if (proposal.category !== 'evidence' || proposal.kind !== 'proposal')
-      continue;
-    for (const edge of [
-      ...graph.incoming(proposal.id),
-      ...graph.outgoing(proposal.id),
-    ]) {
-      if (edge.kind !== 'references') continue;
-      const contract = graph.getEntity(
-        edge.targetRef === proposal.id ? edge.sourceRef : edge.targetRef,
-      );
-      if (
-        isContractEntity(contract) &&
-        contract.contextRef &&
-        isContractContext(graph.getEntity(contract.contextRef))
-      ) {
-        candidates.add(contract.contextRef);
-      }
+): string[] {
+  const contexts = new Set<string>();
+  for (const evidence of graph.entitiesInContext(channel.id)) {
+    if (evidence.kind !== 'proposal' && evidence.kind !== 'rfp') continue;
+    for (const edge of graph.incoming(evidence.id)) {
+      const signing = signingContextsOf(edge, graph.getEntity);
+      if (signing) contexts.add(signing.contractContextId);
     }
   }
-  return candidates.size === 1 ? candidates.values().next().value : undefined;
+  return [...contexts].sort();
 }
 
 function contractFlowsOf(graph: DomainGraph): DeliveryContractFlowMeta[] {
@@ -192,11 +173,11 @@ function contractFlowsOf(graph: DomainGraph): DeliveryContractFlowMeta[] {
   for (const channel of graph.entities()) {
     if (channel.category !== 'context' || channel.kind !== 'pre_contract')
       continue;
-    const owner = signingContractContext(graph, channel);
-    if (owner === undefined) continue;
-    const channels = channelsByContract.get(owner) ?? [];
-    channels.push(channel.id);
-    channelsByContract.set(owner, channels);
+    for (const owner of signingContractContexts(graph, channel)) {
+      const channels = channelsByContract.get(owner) ?? [];
+      channels.push(channel.id);
+      channelsByContract.set(owner, channels);
+    }
   }
   return orderContractContexts(graph).map((flow) => ({
     ...flow,

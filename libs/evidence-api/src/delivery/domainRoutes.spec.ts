@@ -155,7 +155,6 @@ function promotion(document: DomainModelDocument, anchorRef: string) {
       ...named('a-channel'),
       category: 'context',
       kind: 'pre_contract',
-      parentContextRef: 'ac99d2a1-a0e9-5a55-a0e1-ee84206513e1',
       rootRefs: ['c05b959e-488e-5234-afa3-a2929dce1a40'],
     },
     {
@@ -332,7 +331,6 @@ function adaptation(anchorRef: string, max?: 1 | 'many') {
       ...named('context.offers'),
       category: 'context',
       kind: 'pre_contract',
-      parentContextRef: '93604415-a0cd-5604-a482-ded24f02fd93',
     },
     {
       ...named(byId.get(proposalRef)!),

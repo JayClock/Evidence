@@ -244,62 +244,56 @@ describe('live delivery IPC', () => {
     });
   });
 
-  it('assigns signing channels by parent or proposal while leaving ambiguous drafts unassigned', async () => {
-    registerDeliveryIpc(() => true);
-    const value = await input();
-    const channel = value.document.entities.find(
-      (entity) => entity.id === '35c9520e-e827-5d80-9f42-d2a4e1ad217f',
-    );
-    if (channel?.category !== 'context')
-      throw new Error('Missing signing channel');
-    delete channel.parentContextRef;
-    value.document.entities.push(
-      {
+  it.each(['proposal', 'rfp'] as const)(
+    'includes a shared %s channel in every signing contract and leaves an unsigned channel independent',
+    async (kind) => {
+      registerDeliveryIpc(() => true);
+      const value = await input();
+      const channelId = '35c9520e-e827-5d80-9f42-d2a4e1ad217f';
+      const channel = value.document.entities.find(
+        ({ id }) => id === channelId,
+      )!;
+      if (channel.category !== 'context')
+        throw new Error('Missing signing channel');
+      value.document.entities.push({
         ...channel,
         id: '6da5c9a1-9297-5e9b-a02b-91db35638fc6',
-        parentContextRef: 'c5bedf93-d5a9-597b-83b4-dd0597ac2c92',
-      },
-      { ...channel, id: 'd311101c-873a-5243-a9a3-b6ebd7eed531' },
-      {
-        type: 'entity',
-        id: '8119d32f-3a96-5243-af04-730c9b1667fe',
-        key: 'proposal.shared',
-        category: 'evidence',
-        kind: 'proposal',
-        name: 'Unassigned Quotation',
-        label: '待归属报价',
-        contextRef: 'd311101c-873a-5243-a9a3-b6ebd7eed531',
-      },
-    );
-    for (const contract of [
-      '25cc1ca8-aa76-5b05-9b4f-cc85b10747f4',
-      '42d11755-4444-59b1-b58b-9d3dc0e957f1',
-    ]) {
-      value.document.relationships.push({
-        type: 'relationship',
-        id: `${contract}-shared`,
-        kind: 'references',
-        label: '引用报价',
-        sourceRef: contract,
-        targetRef: '8119d32f-3a96-5243-af04-730c9b1667fe',
+        key: 'context.unsigned',
+        rootRefs: [],
       });
-    }
-    expect(await invoke(value)).toMatchObject({
-      success: true,
-      analysis: {
-        contractFlows: [
-          {
-            contextId: 'b42f9151-623d-5450-b4a0-8d9713d923bf',
-            preContractContextIds: ['35c9520e-e827-5d80-9f42-d2a4e1ad217f'],
-          },
-          {
-            contextId: 'c5bedf93-d5a9-597b-83b4-dd0597ac2c92',
-            preContractContextIds: ['6da5c9a1-9297-5e9b-a02b-91db35638fc6'],
-          },
-        ],
-      },
-    });
-  });
+      const basis = value.document.entities.find(
+        (entity) => entity.kind === kind,
+      )!;
+      for (const contract of [
+        '25cc1ca8-aa76-5b05-9b4f-cc85b10747f4',
+        '42d11755-4444-59b1-b58b-9d3dc0e957f1',
+      ]) {
+        value.document.relationships.push({
+          type: 'relationship',
+          kind: 'references',
+          id: `${contract}-shared`,
+          label: '签约依据',
+          sourceRef: contract,
+          targetRef: basis.id,
+        });
+      }
+      expect(await invoke(value)).toMatchObject({
+        success: true,
+        analysis: {
+          contractFlows: [
+            {
+              contextId: 'b42f9151-623d-5450-b4a0-8d9713d923bf',
+              preContractContextIds: [channelId],
+            },
+            {
+              contextId: 'c5bedf93-d5a9-597b-83b4-dd0597ac2c92',
+              preContractContextIds: [channelId],
+            },
+          ],
+        },
+      });
+    },
+  );
 
   it('projects a remedy, its named wire examples and its conditional HAL entrance', async () => {
     registerDeliveryIpc(() => true);

@@ -32,10 +32,6 @@ it('keeps public names and HAL stable with different entity IDs and multiple sig
           entity.contextRef && { contextRef: ref(entity.contextRef) }),
         ...(entity.category === 'context' &&
           entity.rootRefs && { rootRefs: entity.rootRefs.map(ref) }),
-        ...(entity.category === 'context' &&
-          entity.parentContextRef && {
-            parentContextRef: ref(entity.parentContextRef),
-          }),
         ...(entity.category === 'evidence' &&
           entity.roleRefs && { roleRefs: entity.roleRefs.map(ref) }),
         ...(entity.category === 'evidence' &&

@@ -98,7 +98,6 @@ export const createProcurementBaseModel = (): DomainModelDocument => {
       kind: 'pre_contract',
       name: 'Sourcing',
       label: '询报价',
-      parentContextRef: 'e0d0675e-06b3-5915-af89-0107287723fe',
       rootRefs: ['453022f2-8c60-5ac9-aec0-e31038c1d46d'],
     },
     ...[
