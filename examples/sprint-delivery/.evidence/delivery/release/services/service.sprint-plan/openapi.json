@@ -1,164 +1,6 @@
 {
   "components": {
-    "examples": {
-      "route_read_confirmation_backlog_complete-sprint-stories_committed_1": {
-        "description": "研发团队收到产品负责人发出的《代办清单申请》，向对方签发《代办清单确认》，登记本轮由团队认领这份清单。认领留下了后续两条交付记录共用的依据。研发团队仍需在本轮迭代窗口内完成两个不同的用户故事，并分别出具确认单据。",
-        "summary": "complete-sprint-stories#committed",
-        "value": {
-          "_links": {
-            "curies": [
-              {
-                "href": "https://evidence.local/rels/{rel}",
-                "name": "ev",
-                "templated": true
-              }
-            ],
-            "self": {
-              "href": "/sprint-plans/{contractId}/confirmations/backlogs/{backlogId}",
-              "templated": true
-            }
-          },
-          "confirmed_at": "2026-05-04T11:00:00Z",
-          "id": "complete-sprint-stories-committed",
-          "request_id": "complete-sprint-stories-backlog"
-        }
-      },
-      "route_read_confirmation_sprint-review_complete-sprint-stories_accepted_1": {
-        "description": "产品负责人收到《验收评审申请》后，核对同一清单下分别登记的两个用户故事，向研发团队出具《验收评审确认》，确认本轮验收数量为两个。双方可从这份结果回查评审申请、两张用户故事确认和清单认领记录，核对本轮承诺与实际交付。",
-        "summary": "complete-sprint-stories#accepted",
-        "value": {
-          "_links": {
-            "curies": [
-              {
-                "href": "https://evidence.local/rels/{rel}",
-                "name": "ev",
-                "templated": true
-              }
-            ],
-            "self": {
-              "href": "/sprint-plans/{contractId}/confirmations/sprint-reviews/{sprintReviewId}",
-              "templated": true
-            }
-          },
-          "accepted_count": 2,
-          "confirmed_at": "2026-05-14T11:00:00Z",
-          "id": "complete-sprint-stories-accepted"
-        }
-      },
-      "route_read_confirmation_user-story_complete-sprint-stories_save_2": {
-        "description": "研发团队沿用同一份《代办清单确认》，向产品负责人登记编号 SAVE-08 的《用户故事确认》，形成有别于此前 SEARCH-12 的第二条交付凭据。两条完成记录归属同一轮迭代。接下来由研发团队把这两项成果一并提交产品负责人评审。",
-        "summary": "complete-sprint-stories#save",
-        "value": {
-          "_links": {
-            "curies": [
-              {
-                "href": "https://evidence.local/rels/{rel}",
-                "name": "ev",
-                "templated": true
-              }
-            ],
-            "self": {
-              "href": "/sprint-plans/{contractId}/confirmations/user-stories/{userStoryId}",
-              "templated": true
-            }
-          },
-          "backlog_id": "complete-sprint-stories-committed",
-          "confirmed_at": "2026-05-13T12:00:00Z",
-          "id": "complete-sprint-stories-save",
-          "story_key": "SAVE-08"
-        }
-      },
-      "route_read_confirmation_user-story_complete-sprint-stories_search_1": {
-        "description": "研发团队依据已认领的《代办清单确认》，向产品负责人登记编号 SEARCH-12 的《用户故事确认》，说明这一个故事已完成，并把它归到本轮清单下。产品负责人可凭确认核对该条交付。研发团队还需登记另一条编号不同的故事，随后一并提交验收。",
-        "summary": "complete-sprint-stories#search",
-        "value": {
-          "_links": {
-            "curies": [
-              {
-                "href": "https://evidence.local/rels/{rel}",
-                "name": "ev",
-                "templated": true
-              }
-            ],
-            "self": {
-              "href": "/sprint-plans/{contractId}/confirmations/user-stories/{userStoryId}",
-              "templated": true
-            }
-          },
-          "backlog_id": "complete-sprint-stories-committed",
-          "confirmed_at": "2026-05-09T12:00:00Z",
-          "id": "complete-sprint-stories-search",
-          "story_key": "SEARCH-12"
-        }
-      },
-      "route_read_contract_sprint-plan_complete-sprint-stories_plan_1": {
-        "description": "产品负责人与研发团队签订《迭代计划》，将双方这轮协作登记为 SPR-12。计划把后续任务与本轮迭代对应起来，供双方查看清单、交付和验收记录。接下来由产品负责人按计划提出本轮交付请求，在代办清单上明确要交付两个用户故事。",
-        "summary": "complete-sprint-stories#plan",
-        "value": {
-          "_links": {
-            "curies": [
-              {
-                "href": "https://evidence.local/rels/{rel}",
-                "name": "ev",
-                "templated": true
-              }
-            ],
-            "self": {
-              "href": "/sprint-plans/{contractId}",
-              "templated": true
-            }
-          },
-          "id": "complete-sprint-stories-plan",
-          "signed_at": "2026-05-04T09:00:00Z",
-          "sprint_code": "SPR-12"
-        }
-      },
-      "route_read_request_backlog_complete-sprint-stories_backlog_1": {
-        "description": "产品负责人按《迭代计划》向研发团队发出《代办清单申请》，要求本轮交付两个用户故事。该申请从五月四日十时起有效，到五月十八日十时截止，以上时间均为协调世界时。研发团队接续认领清单，完成后用两张不同的用户故事确认记录结果。",
-        "summary": "complete-sprint-stories#backlog",
-        "value": {
-          "_links": {
-            "curies": [
-              {
-                "href": "https://evidence.local/rels/{rel}",
-                "name": "ev",
-                "templated": true
-              }
-            ],
-            "self": {
-              "href": "/sprint-plans/{contractId}/backlog",
-              "templated": true
-            }
-          },
-          "expired_at": "2026-05-18T10:00:00Z",
-          "id": "complete-sprint-stories-backlog",
-          "required_count": 2,
-          "started_at": "2026-05-04T10:00:00Z"
-        }
-      },
-      "route_read_request_sprint-review_complete-sprint-stories_review_1": {
-        "description": "研发团队凭 SEARCH-12 和 SAVE-08 的两张《用户故事确认》，向产品负责人发出《验收评审申请》，请对方一并验收这轮迭代交付的两个故事。申请自提出起二十四小时内有效。产品负责人接续比对已认领的清单，登记实际通过验收的数量。",
-        "summary": "complete-sprint-stories#review",
-        "value": {
-          "_links": {
-            "curies": [
-              {
-                "href": "https://evidence.local/rels/{rel}",
-                "name": "ev",
-                "templated": true
-              }
-            ],
-            "self": {
-              "href": "/sprint-plans/{contractId}/sprint-review",
-              "templated": true
-            }
-          },
-          "expired_at": "2026-05-15T10:00:00Z",
-          "id": "complete-sprint-stories-review",
-          "started_at": "2026-05-14T10:00:00Z"
-        }
-      }
-    },
+    "examples": {},
     "schemas": {
       "HALLink": {
         "additionalProperties": false,
@@ -260,7 +102,7 @@
       },
       "confirmation_backlog": {
         "additionalProperties": false,
-        "description": "读取资源详情",
+        "description": "登记代办清单确认",
         "examples": [
           {
             "_links": {
@@ -319,7 +161,7 @@
       },
       "confirmation_sprint-review": {
         "additionalProperties": false,
-        "description": "读取资源详情",
+        "description": "登记验收评审确认",
         "examples": [
           {
             "_links": {
@@ -385,7 +227,7 @@
       },
       "confirmation_user-story": {
         "additionalProperties": false,
-        "description": "读取资源详情",
+        "description": "登记用户故事确认",
         "examples": [
           {
             "_links": {
@@ -469,85 +311,9 @@
         ],
         "type": "object"
       },
-      "confirmation_user-storyCollection": {
-        "additionalProperties": false,
-        "properties": {
-          "_embedded": {
-            "additionalProperties": false,
-            "properties": {
-              "ev:user-stories": {
-                "items": {
-                  "$ref": "#/components/schemas/confirmation_user-storySummary"
-                },
-                "type": "array"
-              }
-            },
-            "required": [
-              "ev:user-stories"
-            ],
-            "type": "object"
-          },
-          "_links": {
-            "$ref": "#/components/schemas/HALLinks"
-          },
-          "total": {
-            "minimum": 0,
-            "type": "integer"
-          }
-        },
-        "required": [
-          "_links",
-          "_embedded",
-          "total"
-        ],
-        "type": "object"
-      },
-      "confirmation_user-storySummary": {
-        "additionalProperties": false,
-        "properties": {
-          "_links": {
-            "$ref": "#/components/schemas/HALLinks"
-          },
-          "backlog_id": {
-            "description": "清单确认编号",
-            "readOnly": true,
-            "type": "string",
-            "x-evidence-caller-input": false,
-            "x-evidence-derived-by-rule": "rule.story-backlog",
-            "x-evidence-origin": "derived",
-            "x-evidence-rule": "rule.story-backlog"
-          },
-          "confirmed_at": {
-            "description": "确认时间",
-            "format": "date-time",
-            "readOnly": true,
-            "type": "string",
-            "x-evidence-caller-input": false,
-            "x-evidence-origin": "service-time"
-          },
-          "id": {
-            "description": "凭证编号",
-            "type": "string",
-            "x-evidence-caller-input": true,
-            "x-evidence-origin": "caller"
-          },
-          "story_key": {
-            "description": "用户故事编号",
-            "type": "string",
-            "x-evidence-caller-input": true,
-            "x-evidence-origin": "caller"
-          }
-        },
-        "required": [
-          "_links",
-          "id",
-          "backlog_id"
-        ],
-        "type": "object"
-      },
       "contract_sprint-plan": {
         "additionalProperties": false,
-        "description": "读取资源详情",
+        "description": "签署迭代计划，双方权责自此成立",
         "examples": [
           {
             "_links": {
@@ -601,75 +367,9 @@
         ],
         "type": "object"
       },
-      "contract_sprint-planCollection": {
-        "additionalProperties": false,
-        "properties": {
-          "_embedded": {
-            "additionalProperties": false,
-            "properties": {
-              "ev:sprint-plans": {
-                "items": {
-                  "$ref": "#/components/schemas/contract_sprint-planSummary"
-                },
-                "type": "array"
-              }
-            },
-            "required": [
-              "ev:sprint-plans"
-            ],
-            "type": "object"
-          },
-          "_links": {
-            "$ref": "#/components/schemas/HALLinks"
-          },
-          "total": {
-            "minimum": 0,
-            "type": "integer"
-          }
-        },
-        "required": [
-          "_links",
-          "_embedded",
-          "total"
-        ],
-        "type": "object"
-      },
-      "contract_sprint-planSummary": {
-        "additionalProperties": false,
-        "properties": {
-          "_links": {
-            "$ref": "#/components/schemas/HALLinks"
-          },
-          "id": {
-            "description": "凭证编号",
-            "type": "string",
-            "x-evidence-caller-input": true,
-            "x-evidence-origin": "caller"
-          },
-          "signed_at": {
-            "description": "签订时间",
-            "format": "date-time",
-            "readOnly": true,
-            "type": "string",
-            "x-evidence-caller-input": false,
-            "x-evidence-origin": "service-time"
-          },
-          "sprint_code": {
-            "description": "迭代编号",
-            "type": "string",
-            "x-evidence-caller-input": true,
-            "x-evidence-origin": "caller"
-          }
-        },
-        "required": [
-          "_links",
-          "id"
-        ],
-        "type": "object"
-      },
       "request_backlog": {
         "additionalProperties": false,
-        "description": "读取资源详情",
+        "description": "发起代办清单申请，开启一个有截止时间的履约窗口",
         "examples": [
           {
             "_links": {
@@ -747,7 +447,7 @@
       },
       "request_sprint-review": {
         "additionalProperties": false,
-        "description": "读取资源详情",
+        "description": "发起验收评审申请，开启一个有截止时间的履约窗口",
         "examples": [
           {
             "_links": {
@@ -815,114 +515,6 @@
   "openapi": "3.1.0",
   "paths": {
     "/sprint-plans": {
-      "get": {
-        "operationId": "listContractSprintPlan",
-        "parameters": [],
-        "responses": {
-          "200": {
-            "content": {
-              "application/hal+json": {
-                "examples": {
-                  "route_list_contract_sprint-plan_complete-sprint-stories_plan_1": {
-                    "description": "产品负责人与研发团队签订《迭代计划》，将双方这轮协作登记为 SPR-12。计划把后续任务与本轮迭代对应起来，供双方查看清单、交付和验收记录。接下来由产品负责人按计划提出本轮交付请求，在代办清单上明确要交付两个用户故事。",
-                    "summary": "complete-sprint-stories#plan",
-                    "value": {
-                      "_embedded": {
-                        "ev:sprint-plans": [
-                          {
-                            "_links": {
-                              "curies": [
-                                {
-                                  "href": "https://evidence.local/rels/{rel}",
-                                  "name": "ev",
-                                  "templated": true
-                                }
-                              ],
-                              "self": {
-                                "href": "/sprint-plans/{contractId}",
-                                "templated": true
-                              }
-                            },
-                            "id": "complete-sprint-stories-plan",
-                            "signed_at": "2026-05-04T09:00:00Z",
-                            "sprint_code": "SPR-12"
-                          }
-                        ]
-                      },
-                      "_links": {
-                        "curies": [
-                          {
-                            "href": "https://evidence.local/rels/{rel}",
-                            "name": "ev",
-                            "templated": true
-                          }
-                        ],
-                        "ev:request-backlog": {
-                          "href": "/sprint-plans/{contractId}/backlog",
-                          "templated": true
-                        },
-                        "ev:request-sprint-review": {
-                          "href": "/sprint-plans/{contractId}/sprint-review",
-                          "templated": true
-                        },
-                        "self": {
-                          "href": "/sprint-plans"
-                        }
-                      },
-                      "total": 1
-                    }
-                  }
-                },
-                "schema": {
-                  "$ref": "#/components/schemas/contract_sprint-planCollection"
-                },
-                "x-evidence-link-templates": {
-                  "curies": [
-                    {
-                      "href": "https://evidence.local/rels/{rel}",
-                      "name": "ev",
-                      "templated": true
-                    }
-                  ],
-                  "ev:request-backlog": {
-                    "href": "/sprint-plans/{contractId}/backlog",
-                    "templated": true
-                  },
-                  "ev:request-sprint-review": {
-                    "href": "/sprint-plans/{contractId}/sprint-review",
-                    "templated": true
-                  },
-                  "self": {
-                    "href": "/sprint-plans"
-                  }
-                }
-              }
-            },
-            "description": "读取资源集合"
-          },
-          "404": {
-            "description": "资源不存在"
-          }
-        },
-        "summary": "读取资源集合",
-        "tags": [
-          "flow:queries"
-        ],
-        "x-evidence-allowed-party-roles": [
-          "6d80047d-f18e-5648-8a0e-ed97af2a7ca5",
-          "72f5ec6e-678d-5ec2-b2a5-74d1260cf7db"
-        ],
-        "x-evidence-context": "0e734d86-6623-589b-8f66-9e064000d5e0",
-        "x-evidence-contract": "add8c65a-297f-5e90-9c89-b9ee9a2df439",
-        "x-evidence-derived": [],
-        "x-evidence-entity": "add8c65a-297f-5e90-9c89-b9ee9a2df439",
-        "x-evidence-exposure": "external",
-        "x-evidence-purpose": "read",
-        "x-evidence-service": "service.sprint-plan",
-        "x-evidence-stamped": [
-          "signed_at"
-        ]
-      },
       "post": {
         "operationId": "signContractSprintPlan",
         "parameters": [],
@@ -1072,244 +664,7 @@
         ]
       }
     },
-    "/sprint-plans/{contractId}": {
-      "get": {
-        "operationId": "readContractSprintPlan",
-        "parameters": [
-          {
-            "in": "path",
-            "name": "contractId",
-            "required": true,
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "content": {
-              "application/hal+json": {
-                "examples": {
-                  "route_read_contract_sprint-plan_complete-sprint-stories_plan_1": {
-                    "description": "产品负责人与研发团队签订《迭代计划》，将双方这轮协作登记为 SPR-12。计划把后续任务与本轮迭代对应起来，供双方查看清单、交付和验收记录。接下来由产品负责人按计划提出本轮交付请求，在代办清单上明确要交付两个用户故事。",
-                    "summary": "complete-sprint-stories#plan",
-                    "value": {
-                      "_links": {
-                        "curies": [
-                          {
-                            "href": "https://evidence.local/rels/{rel}",
-                            "name": "ev",
-                            "templated": true
-                          }
-                        ],
-                        "ev:request-backlog": {
-                          "href": "/sprint-plans/{contractId}/backlog",
-                          "templated": true
-                        },
-                        "ev:request-sprint-review": {
-                          "href": "/sprint-plans/{contractId}/sprint-review",
-                          "templated": true
-                        },
-                        "self": {
-                          "href": "/sprint-plans/{contractId}",
-                          "templated": true
-                        }
-                      },
-                      "id": "complete-sprint-stories-plan",
-                      "signed_at": "2026-05-04T09:00:00Z",
-                      "sprint_code": "SPR-12"
-                    }
-                  }
-                },
-                "schema": {
-                  "$ref": "#/components/schemas/contract_sprint-plan"
-                },
-                "x-evidence-link-templates": {
-                  "curies": [
-                    {
-                      "href": "https://evidence.local/rels/{rel}",
-                      "name": "ev",
-                      "templated": true
-                    }
-                  ],
-                  "ev:request-backlog": {
-                    "href": "/sprint-plans/{contractId}/backlog",
-                    "templated": true
-                  },
-                  "ev:request-sprint-review": {
-                    "href": "/sprint-plans/{contractId}/sprint-review",
-                    "templated": true
-                  },
-                  "self": {
-                    "href": "/sprint-plans/{contractId}",
-                    "templated": true
-                  }
-                }
-              }
-            },
-            "description": "读取资源详情"
-          },
-          "404": {
-            "description": "资源不存在"
-          }
-        },
-        "summary": "读取资源详情",
-        "tags": [
-          "flow:queries"
-        ],
-        "x-evidence-allowed-party-roles": [
-          "6d80047d-f18e-5648-8a0e-ed97af2a7ca5",
-          "72f5ec6e-678d-5ec2-b2a5-74d1260cf7db"
-        ],
-        "x-evidence-context": "0e734d86-6623-589b-8f66-9e064000d5e0",
-        "x-evidence-contract": "add8c65a-297f-5e90-9c89-b9ee9a2df439",
-        "x-evidence-derived": [],
-        "x-evidence-entity": "add8c65a-297f-5e90-9c89-b9ee9a2df439",
-        "x-evidence-exposure": "external",
-        "x-evidence-purpose": "read",
-        "x-evidence-service": "service.sprint-plan",
-        "x-evidence-stamped": [
-          "signed_at"
-        ]
-      }
-    },
     "/sprint-plans/{contractId}/backlog": {
-      "get": {
-        "operationId": "readRequestBacklog",
-        "parameters": [
-          {
-            "in": "path",
-            "name": "contractId",
-            "required": true,
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "content": {
-              "application/hal+json": {
-                "examples": {
-                  "route_read_request_backlog_complete-sprint-stories_backlog_1": {
-                    "description": "产品负责人按《迭代计划》向研发团队发出《代办清单申请》，要求本轮交付两个用户故事。该申请从五月四日十时起有效，到五月十八日十时截止，以上时间均为协调世界时。研发团队接续认领清单，完成后用两张不同的用户故事确认记录结果。",
-                    "summary": "complete-sprint-stories#backlog",
-                    "value": {
-                      "_links": {
-                        "curies": [
-                          {
-                            "href": "https://evidence.local/rels/{rel}",
-                            "name": "ev",
-                            "templated": true
-                          }
-                        ],
-                        "ev:confirm-backlog": {
-                          "href": "/sprint-plans/{contractId}/backlog/confirmation",
-                          "templated": true
-                        },
-                        "ev:confirmations": [
-                          {
-                            "href": "/sprint-plans/{contractId}/user-stories",
-                            "name": "confirmation.user-story",
-                            "templated": true
-                          }
-                        ],
-                        "ev:result": [
-                          {
-                            "href": "/sprint-plans/{contractId}/confirmations/backlogs/{backlogId}",
-                            "name": "confirmation.backlog",
-                            "templated": true
-                          },
-                          {
-                            "href": "/sprint-plans/{contractId}/confirmations/user-stories/{userStoryId}",
-                            "name": "confirmation.user-story",
-                            "templated": true
-                          }
-                        ],
-                        "self": {
-                          "href": "/sprint-plans/{contractId}/backlog",
-                          "templated": true
-                        }
-                      },
-                      "expired_at": "2026-05-18T10:00:00Z",
-                      "id": "complete-sprint-stories-backlog",
-                      "required_count": 2,
-                      "started_at": "2026-05-04T10:00:00Z"
-                    }
-                  }
-                },
-                "schema": {
-                  "$ref": "#/components/schemas/request_backlog"
-                },
-                "x-evidence-link-templates": {
-                  "curies": [
-                    {
-                      "href": "https://evidence.local/rels/{rel}",
-                      "name": "ev",
-                      "templated": true
-                    }
-                  ],
-                  "ev:confirm-backlog": {
-                    "href": "/sprint-plans/{contractId}/backlog/confirmation",
-                    "templated": true
-                  },
-                  "ev:confirmations": [
-                    {
-                      "href": "/sprint-plans/{contractId}/user-stories",
-                      "name": "confirmation.user-story",
-                      "templated": true
-                    }
-                  ],
-                  "ev:result": [
-                    {
-                      "href": "/sprint-plans/{contractId}/confirmations/backlogs/{backlogId}",
-                      "name": "confirmation.backlog",
-                      "templated": true
-                    },
-                    {
-                      "href": "/sprint-plans/{contractId}/confirmations/user-stories/{userStoryId}",
-                      "name": "confirmation.user-story",
-                      "templated": true
-                    }
-                  ],
-                  "self": {
-                    "href": "/sprint-plans/{contractId}/backlog",
-                    "templated": true
-                  }
-                }
-              }
-            },
-            "description": "读取资源详情"
-          },
-          "404": {
-            "description": "资源不存在"
-          }
-        },
-        "summary": "读取资源详情",
-        "tags": [
-          "flow:queries"
-        ],
-        "x-evidence-allowed-party-roles": [
-          "6d80047d-f18e-5648-8a0e-ed97af2a7ca5",
-          "72f5ec6e-678d-5ec2-b2a5-74d1260cf7db"
-        ],
-        "x-evidence-context": "0e734d86-6623-589b-8f66-9e064000d5e0",
-        "x-evidence-contract": "add8c65a-297f-5e90-9c89-b9ee9a2df439",
-        "x-evidence-derived": [
-          {
-            "name": "expired_at",
-            "ruleRef": "rule.request.backlog-deadline"
-          }
-        ],
-        "x-evidence-entity": "87334273-f3cc-5d16-98ea-a9010014d457",
-        "x-evidence-exposure": "external",
-        "x-evidence-fulfillment-request": "87334273-f3cc-5d16-98ea-a9010014d457",
-        "x-evidence-purpose": "read",
-        "x-evidence-service": "service.sprint-plan",
-        "x-evidence-stamped": [
-          "started_at"
-        ]
-      },
       "post": {
         "operationId": "requestRequestBacklog",
         "parameters": [
@@ -1390,13 +745,6 @@
                           "href": "/sprint-plans/{contractId}/backlog/confirmation",
                           "templated": true
                         },
-                        "ev:confirmations": [
-                          {
-                            "href": "/sprint-plans/{contractId}/user-stories",
-                            "name": "confirmation.user-story",
-                            "templated": true
-                          }
-                        ],
                         "self": {
                           "href": "/sprint-plans/{contractId}/backlog",
                           "templated": true
@@ -1424,13 +772,6 @@
                     "href": "/sprint-plans/{contractId}/backlog/confirmation",
                     "templated": true
                   },
-                  "ev:confirmations": [
-                    {
-                      "href": "/sprint-plans/{contractId}/user-stories",
-                      "name": "confirmation.user-story",
-                      "templated": true
-                    }
-                  ],
                   "self": {
                     "href": "/sprint-plans/{contractId}/backlog",
                     "templated": true
@@ -1554,13 +895,6 @@
                           "href": "/sprint-plans/{contractId}/user-stories",
                           "templated": true
                         },
-                        "ev:request": [
-                          {
-                            "href": "/sprint-plans/{contractId}/backlog",
-                            "name": "request.backlog",
-                            "templated": true
-                          }
-                        ],
                         "self": {
                           "href": "/sprint-plans/{contractId}/confirmations/backlogs/{backlogId}",
                           "templated": true
@@ -1587,13 +921,6 @@
                     "href": "/sprint-plans/{contractId}/user-stories",
                     "templated": true
                   },
-                  "ev:request": [
-                    {
-                      "href": "/sprint-plans/{contractId}/backlog",
-                      "name": "request.backlog",
-                      "templated": true
-                    }
-                  ],
                   "self": {
                     "href": "/sprint-plans/{contractId}/confirmations/backlogs/{backlogId}",
                     "templated": true
@@ -1654,502 +981,7 @@
         ]
       }
     },
-    "/sprint-plans/{contractId}/confirmations/backlogs/{backlogId}": {
-      "get": {
-        "operationId": "readConfirmationBacklog",
-        "parameters": [
-          {
-            "in": "path",
-            "name": "contractId",
-            "required": true,
-            "schema": {
-              "type": "string"
-            }
-          },
-          {
-            "in": "path",
-            "name": "backlogId",
-            "required": true,
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "content": {
-              "application/hal+json": {
-                "examples": {
-                  "route_read_confirmation_backlog_complete-sprint-stories_committed_1": {
-                    "description": "研发团队收到产品负责人发出的《代办清单申请》，向对方签发《代办清单确认》，登记本轮由团队认领这份清单。认领留下了后续两条交付记录共用的依据。研发团队仍需在本轮迭代窗口内完成两个不同的用户故事，并分别出具确认单据。",
-                    "summary": "complete-sprint-stories#committed",
-                    "value": {
-                      "_links": {
-                        "curies": [
-                          {
-                            "href": "https://evidence.local/rels/{rel}",
-                            "name": "ev",
-                            "templated": true
-                          }
-                        ],
-                        "ev:confirm-user-story": {
-                          "href": "/sprint-plans/{contractId}/user-stories",
-                          "templated": true
-                        },
-                        "ev:request": [
-                          {
-                            "href": "/sprint-plans/{contractId}/backlog",
-                            "name": "request.backlog",
-                            "templated": true
-                          }
-                        ],
-                        "self": {
-                          "href": "/sprint-plans/{contractId}/confirmations/backlogs/{backlogId}",
-                          "templated": true
-                        }
-                      },
-                      "confirmed_at": "2026-05-04T11:00:00Z",
-                      "id": "complete-sprint-stories-committed",
-                      "request_id": "complete-sprint-stories-backlog"
-                    }
-                  }
-                },
-                "schema": {
-                  "$ref": "#/components/schemas/confirmation_backlog"
-                },
-                "x-evidence-link-templates": {
-                  "curies": [
-                    {
-                      "href": "https://evidence.local/rels/{rel}",
-                      "name": "ev",
-                      "templated": true
-                    }
-                  ],
-                  "ev:confirm-user-story": {
-                    "href": "/sprint-plans/{contractId}/user-stories",
-                    "templated": true
-                  },
-                  "ev:request": [
-                    {
-                      "href": "/sprint-plans/{contractId}/backlog",
-                      "name": "request.backlog",
-                      "templated": true
-                    }
-                  ],
-                  "self": {
-                    "href": "/sprint-plans/{contractId}/confirmations/backlogs/{backlogId}",
-                    "templated": true
-                  }
-                }
-              }
-            },
-            "description": "读取资源详情"
-          },
-          "404": {
-            "description": "资源不存在"
-          }
-        },
-        "summary": "读取资源详情",
-        "tags": [
-          "flow:queries"
-        ],
-        "x-evidence-allowed-party-roles": [
-          "6d80047d-f18e-5648-8a0e-ed97af2a7ca5",
-          "72f5ec6e-678d-5ec2-b2a5-74d1260cf7db"
-        ],
-        "x-evidence-context": "0e734d86-6623-589b-8f66-9e064000d5e0",
-        "x-evidence-contract": "add8c65a-297f-5e90-9c89-b9ee9a2df439",
-        "x-evidence-derived": [
-          {
-            "name": "request_id",
-            "ruleRef": "rule.backlog-request"
-          }
-        ],
-        "x-evidence-entity": "6532d0a5-1f5c-5ff1-b883-99ae4fccd044",
-        "x-evidence-exposure": "external",
-        "x-evidence-fulfillment-confirmation": "6532d0a5-1f5c-5ff1-b883-99ae4fccd044",
-        "x-evidence-fulfillment-request": "87334273-f3cc-5d16-98ea-a9010014d457",
-        "x-evidence-purpose": "read",
-        "x-evidence-service": "service.sprint-plan",
-        "x-evidence-stamped": [
-          "confirmed_at"
-        ]
-      }
-    },
-    "/sprint-plans/{contractId}/confirmations/sprint-reviews/{sprintReviewId}": {
-      "get": {
-        "operationId": "readConfirmationSprintReview",
-        "parameters": [
-          {
-            "in": "path",
-            "name": "contractId",
-            "required": true,
-            "schema": {
-              "type": "string"
-            }
-          },
-          {
-            "in": "path",
-            "name": "sprintReviewId",
-            "required": true,
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "content": {
-              "application/hal+json": {
-                "examples": {
-                  "route_read_confirmation_sprint-review_complete-sprint-stories_accepted_1": {
-                    "description": "产品负责人收到《验收评审申请》后，核对同一清单下分别登记的两个用户故事，向研发团队出具《验收评审确认》，确认本轮验收数量为两个。双方可从这份结果回查评审申请、两张用户故事确认和清单认领记录，核对本轮承诺与实际交付。",
-                    "summary": "complete-sprint-stories#accepted",
-                    "value": {
-                      "_links": {
-                        "curies": [
-                          {
-                            "href": "https://evidence.local/rels/{rel}",
-                            "name": "ev",
-                            "templated": true
-                          }
-                        ],
-                        "ev:request": [
-                          {
-                            "href": "/sprint-plans/{contractId}/sprint-review",
-                            "name": "request.sprint-review",
-                            "templated": true
-                          }
-                        ],
-                        "self": {
-                          "href": "/sprint-plans/{contractId}/confirmations/sprint-reviews/{sprintReviewId}",
-                          "templated": true
-                        }
-                      },
-                      "accepted_count": 2,
-                      "confirmed_at": "2026-05-14T11:00:00Z",
-                      "id": "complete-sprint-stories-accepted"
-                    }
-                  }
-                },
-                "schema": {
-                  "$ref": "#/components/schemas/confirmation_sprint-review"
-                },
-                "x-evidence-link-templates": {
-                  "curies": [
-                    {
-                      "href": "https://evidence.local/rels/{rel}",
-                      "name": "ev",
-                      "templated": true
-                    }
-                  ],
-                  "ev:request": [
-                    {
-                      "href": "/sprint-plans/{contractId}/sprint-review",
-                      "name": "request.sprint-review",
-                      "templated": true
-                    }
-                  ],
-                  "self": {
-                    "href": "/sprint-plans/{contractId}/confirmations/sprint-reviews/{sprintReviewId}",
-                    "templated": true
-                  }
-                }
-              }
-            },
-            "description": "读取资源详情"
-          },
-          "404": {
-            "description": "资源不存在"
-          }
-        },
-        "summary": "读取资源详情",
-        "tags": [
-          "flow:queries"
-        ],
-        "x-evidence-allowed-party-roles": [
-          "6d80047d-f18e-5648-8a0e-ed97af2a7ca5",
-          "72f5ec6e-678d-5ec2-b2a5-74d1260cf7db"
-        ],
-        "x-evidence-context": "0e734d86-6623-589b-8f66-9e064000d5e0",
-        "x-evidence-contract": "add8c65a-297f-5e90-9c89-b9ee9a2df439",
-        "x-evidence-derived": [],
-        "x-evidence-entity": "5e4ad518-150f-5d1b-a9d7-4b40b596b95f",
-        "x-evidence-exposure": "external",
-        "x-evidence-fulfillment-confirmation": "5e4ad518-150f-5d1b-a9d7-4b40b596b95f",
-        "x-evidence-fulfillment-request": "b62ac868-edc7-5dd9-a788-711fdf29b5b6",
-        "x-evidence-purpose": "read",
-        "x-evidence-service": "service.sprint-plan",
-        "x-evidence-stamped": [
-          "confirmed_at"
-        ]
-      }
-    },
-    "/sprint-plans/{contractId}/confirmations/user-stories/{userStoryId}": {
-      "get": {
-        "operationId": "readConfirmationUserStory",
-        "parameters": [
-          {
-            "in": "path",
-            "name": "contractId",
-            "required": true,
-            "schema": {
-              "type": "string"
-            }
-          },
-          {
-            "in": "path",
-            "name": "userStoryId",
-            "required": true,
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "content": {
-              "application/hal+json": {
-                "examples": {
-                  "route_read_confirmation_user-story_complete-sprint-stories_save_2": {
-                    "description": "研发团队沿用同一份《代办清单确认》，向产品负责人登记编号 SAVE-08 的《用户故事确认》，形成有别于此前 SEARCH-12 的第二条交付凭据。两条完成记录归属同一轮迭代。接下来由研发团队把这两项成果一并提交产品负责人评审。",
-                    "summary": "complete-sprint-stories#save",
-                    "value": {
-                      "_links": {
-                        "curies": [
-                          {
-                            "href": "https://evidence.local/rels/{rel}",
-                            "name": "ev",
-                            "templated": true
-                          }
-                        ],
-                        "ev:request": [
-                          {
-                            "href": "/sprint-plans/{contractId}/backlog",
-                            "name": "request.backlog",
-                            "templated": true
-                          }
-                        ],
-                        "ev:request-sprint-review": {
-                          "href": "/sprint-plans/{contractId}/sprint-review",
-                          "templated": true
-                        },
-                        "self": {
-                          "href": "/sprint-plans/{contractId}/confirmations/user-stories/{userStoryId}",
-                          "templated": true
-                        }
-                      },
-                      "backlog_id": "complete-sprint-stories-committed",
-                      "confirmed_at": "2026-05-13T12:00:00Z",
-                      "id": "complete-sprint-stories-save",
-                      "story_key": "SAVE-08"
-                    }
-                  },
-                  "route_read_confirmation_user-story_complete-sprint-stories_search_1": {
-                    "description": "研发团队依据已认领的《代办清单确认》，向产品负责人登记编号 SEARCH-12 的《用户故事确认》，说明这一个故事已完成，并把它归到本轮清单下。产品负责人可凭确认核对该条交付。研发团队还需登记另一条编号不同的故事，随后一并提交验收。",
-                    "summary": "complete-sprint-stories#search",
-                    "value": {
-                      "_links": {
-                        "curies": [
-                          {
-                            "href": "https://evidence.local/rels/{rel}",
-                            "name": "ev",
-                            "templated": true
-                          }
-                        ],
-                        "ev:request": [
-                          {
-                            "href": "/sprint-plans/{contractId}/backlog",
-                            "name": "request.backlog",
-                            "templated": true
-                          }
-                        ],
-                        "ev:request-sprint-review": {
-                          "href": "/sprint-plans/{contractId}/sprint-review",
-                          "templated": true
-                        },
-                        "self": {
-                          "href": "/sprint-plans/{contractId}/confirmations/user-stories/{userStoryId}",
-                          "templated": true
-                        }
-                      },
-                      "backlog_id": "complete-sprint-stories-committed",
-                      "confirmed_at": "2026-05-09T12:00:00Z",
-                      "id": "complete-sprint-stories-search",
-                      "story_key": "SEARCH-12"
-                    }
-                  }
-                },
-                "schema": {
-                  "$ref": "#/components/schemas/confirmation_user-story"
-                },
-                "x-evidence-link-templates": {
-                  "curies": [
-                    {
-                      "href": "https://evidence.local/rels/{rel}",
-                      "name": "ev",
-                      "templated": true
-                    }
-                  ],
-                  "ev:request": [
-                    {
-                      "href": "/sprint-plans/{contractId}/backlog",
-                      "name": "request.backlog",
-                      "templated": true
-                    }
-                  ],
-                  "ev:request-sprint-review": {
-                    "href": "/sprint-plans/{contractId}/sprint-review",
-                    "templated": true
-                  },
-                  "self": {
-                    "href": "/sprint-plans/{contractId}/confirmations/user-stories/{userStoryId}",
-                    "templated": true
-                  }
-                }
-              }
-            },
-            "description": "读取资源详情"
-          },
-          "404": {
-            "description": "资源不存在"
-          }
-        },
-        "summary": "读取资源详情",
-        "tags": [
-          "flow:queries"
-        ],
-        "x-evidence-allowed-party-roles": [
-          "6d80047d-f18e-5648-8a0e-ed97af2a7ca5",
-          "72f5ec6e-678d-5ec2-b2a5-74d1260cf7db"
-        ],
-        "x-evidence-context": "0e734d86-6623-589b-8f66-9e064000d5e0",
-        "x-evidence-contract": "add8c65a-297f-5e90-9c89-b9ee9a2df439",
-        "x-evidence-derived": [
-          {
-            "name": "backlog_id",
-            "ruleRef": "rule.story-backlog"
-          }
-        ],
-        "x-evidence-entity": "4bd11717-b411-5def-9ecf-edaeb99ebafe",
-        "x-evidence-exposure": "external",
-        "x-evidence-fulfillment-confirmation": "4bd11717-b411-5def-9ecf-edaeb99ebafe",
-        "x-evidence-fulfillment-request": "87334273-f3cc-5d16-98ea-a9010014d457",
-        "x-evidence-purpose": "read",
-        "x-evidence-service": "service.sprint-plan",
-        "x-evidence-stamped": [
-          "confirmed_at"
-        ]
-      }
-    },
     "/sprint-plans/{contractId}/sprint-review": {
-      "get": {
-        "operationId": "readRequestSprintReview",
-        "parameters": [
-          {
-            "in": "path",
-            "name": "contractId",
-            "required": true,
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "content": {
-              "application/hal+json": {
-                "examples": {
-                  "route_read_request_sprint-review_complete-sprint-stories_review_1": {
-                    "description": "研发团队凭 SEARCH-12 和 SAVE-08 的两张《用户故事确认》，向产品负责人发出《验收评审申请》，请对方一并验收这轮迭代交付的两个故事。申请自提出起二十四小时内有效。产品负责人接续比对已认领的清单，登记实际通过验收的数量。",
-                    "summary": "complete-sprint-stories#review",
-                    "value": {
-                      "_links": {
-                        "curies": [
-                          {
-                            "href": "https://evidence.local/rels/{rel}",
-                            "name": "ev",
-                            "templated": true
-                          }
-                        ],
-                        "ev:confirm-sprint-review": {
-                          "href": "/sprint-plans/{contractId}/sprint-review/confirmation",
-                          "templated": true
-                        },
-                        "ev:result": {
-                          "href": "/sprint-plans/{contractId}/confirmations/sprint-reviews/{sprintReviewId}",
-                          "name": "confirmation.sprint-review",
-                          "templated": true
-                        },
-                        "self": {
-                          "href": "/sprint-plans/{contractId}/sprint-review",
-                          "templated": true
-                        }
-                      },
-                      "expired_at": "2026-05-15T10:00:00Z",
-                      "id": "complete-sprint-stories-review",
-                      "started_at": "2026-05-14T10:00:00Z"
-                    }
-                  }
-                },
-                "schema": {
-                  "$ref": "#/components/schemas/request_sprint-review"
-                },
-                "x-evidence-link-templates": {
-                  "curies": [
-                    {
-                      "href": "https://evidence.local/rels/{rel}",
-                      "name": "ev",
-                      "templated": true
-                    }
-                  ],
-                  "ev:confirm-sprint-review": {
-                    "href": "/sprint-plans/{contractId}/sprint-review/confirmation",
-                    "templated": true
-                  },
-                  "ev:result": {
-                    "href": "/sprint-plans/{contractId}/confirmations/sprint-reviews/{sprintReviewId}",
-                    "name": "confirmation.sprint-review",
-                    "templated": true
-                  },
-                  "self": {
-                    "href": "/sprint-plans/{contractId}/sprint-review",
-                    "templated": true
-                  }
-                }
-              }
-            },
-            "description": "读取资源详情"
-          },
-          "404": {
-            "description": "资源不存在"
-          }
-        },
-        "summary": "读取资源详情",
-        "tags": [
-          "flow:queries"
-        ],
-        "x-evidence-allowed-party-roles": [
-          "6d80047d-f18e-5648-8a0e-ed97af2a7ca5",
-          "72f5ec6e-678d-5ec2-b2a5-74d1260cf7db"
-        ],
-        "x-evidence-context": "0e734d86-6623-589b-8f66-9e064000d5e0",
-        "x-evidence-contract": "add8c65a-297f-5e90-9c89-b9ee9a2df439",
-        "x-evidence-derived": [
-          {
-            "name": "expired_at",
-            "ruleRef": "rule.request.sprint-review-deadline"
-          }
-        ],
-        "x-evidence-entity": "b62ac868-edc7-5dd9-a788-711fdf29b5b6",
-        "x-evidence-exposure": "external",
-        "x-evidence-fulfillment-request": "b62ac868-edc7-5dd9-a788-711fdf29b5b6",
-        "x-evidence-purpose": "read",
-        "x-evidence-service": "service.sprint-plan",
-        "x-evidence-stamped": [
-          "started_at"
-        ]
-      },
       "post": {
         "operationId": "requestRequestSprintReview",
         "parameters": [
@@ -2375,13 +1207,6 @@
                             "templated": true
                           }
                         ],
-                        "ev:request": [
-                          {
-                            "href": "/sprint-plans/{contractId}/sprint-review",
-                            "name": "request.sprint-review",
-                            "templated": true
-                          }
-                        ],
                         "self": {
                           "href": "/sprint-plans/{contractId}/confirmations/sprint-reviews/{sprintReviewId}",
                           "templated": true
@@ -2401,13 +1226,6 @@
                     {
                       "href": "https://evidence.local/rels/{rel}",
                       "name": "ev",
-                      "templated": true
-                    }
-                  ],
-                  "ev:request": [
-                    {
-                      "href": "/sprint-plans/{contractId}/sprint-review",
-                      "name": "request.sprint-review",
                       "templated": true
                     }
                   ],
@@ -2467,172 +1285,6 @@
       }
     },
     "/sprint-plans/{contractId}/user-stories": {
-      "get": {
-        "operationId": "listConfirmationUserStory",
-        "parameters": [
-          {
-            "in": "path",
-            "name": "contractId",
-            "required": true,
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "content": {
-              "application/hal+json": {
-                "examples": {
-                  "route_list_confirmation_user-story_complete-sprint-stories_save_2": {
-                    "description": "研发团队沿用同一份《代办清单确认》，向产品负责人登记编号 SAVE-08 的《用户故事确认》，形成有别于此前 SEARCH-12 的第二条交付凭据。两条完成记录归属同一轮迭代。接下来由研发团队把这两项成果一并提交产品负责人评审。",
-                    "summary": "complete-sprint-stories#save",
-                    "value": {
-                      "_embedded": {
-                        "ev:user-stories": [
-                          {
-                            "_links": {
-                              "curies": [
-                                {
-                                  "href": "https://evidence.local/rels/{rel}",
-                                  "name": "ev",
-                                  "templated": true
-                                }
-                              ],
-                              "self": {
-                                "href": "/sprint-plans/{contractId}/confirmations/user-stories/{userStoryId}",
-                                "templated": true
-                              }
-                            },
-                            "backlog_id": "complete-sprint-stories-committed",
-                            "confirmed_at": "2026-05-13T12:00:00Z",
-                            "id": "complete-sprint-stories-save",
-                            "story_key": "SAVE-08"
-                          }
-                        ]
-                      },
-                      "_links": {
-                        "curies": [
-                          {
-                            "href": "https://evidence.local/rels/{rel}",
-                            "name": "ev",
-                            "templated": true
-                          }
-                        ],
-                        "ev:request-sprint-review": {
-                          "href": "/sprint-plans/{contractId}/sprint-review",
-                          "templated": true
-                        },
-                        "self": {
-                          "href": "/sprint-plans/{contractId}/user-stories",
-                          "templated": true
-                        }
-                      },
-                      "total": 1
-                    }
-                  },
-                  "route_list_confirmation_user-story_complete-sprint-stories_search_1": {
-                    "description": "研发团队依据已认领的《代办清单确认》，向产品负责人登记编号 SEARCH-12 的《用户故事确认》，说明这一个故事已完成，并把它归到本轮清单下。产品负责人可凭确认核对该条交付。研发团队还需登记另一条编号不同的故事，随后一并提交验收。",
-                    "summary": "complete-sprint-stories#search",
-                    "value": {
-                      "_embedded": {
-                        "ev:user-stories": [
-                          {
-                            "_links": {
-                              "curies": [
-                                {
-                                  "href": "https://evidence.local/rels/{rel}",
-                                  "name": "ev",
-                                  "templated": true
-                                }
-                              ],
-                              "self": {
-                                "href": "/sprint-plans/{contractId}/confirmations/user-stories/{userStoryId}",
-                                "templated": true
-                              }
-                            },
-                            "backlog_id": "complete-sprint-stories-committed",
-                            "confirmed_at": "2026-05-09T12:00:00Z",
-                            "id": "complete-sprint-stories-search",
-                            "story_key": "SEARCH-12"
-                          }
-                        ]
-                      },
-                      "_links": {
-                        "curies": [
-                          {
-                            "href": "https://evidence.local/rels/{rel}",
-                            "name": "ev",
-                            "templated": true
-                          }
-                        ],
-                        "ev:request-sprint-review": {
-                          "href": "/sprint-plans/{contractId}/sprint-review",
-                          "templated": true
-                        },
-                        "self": {
-                          "href": "/sprint-plans/{contractId}/user-stories",
-                          "templated": true
-                        }
-                      },
-                      "total": 1
-                    }
-                  }
-                },
-                "schema": {
-                  "$ref": "#/components/schemas/confirmation_user-storyCollection"
-                },
-                "x-evidence-link-templates": {
-                  "curies": [
-                    {
-                      "href": "https://evidence.local/rels/{rel}",
-                      "name": "ev",
-                      "templated": true
-                    }
-                  ],
-                  "ev:request-sprint-review": {
-                    "href": "/sprint-plans/{contractId}/sprint-review",
-                    "templated": true
-                  },
-                  "self": {
-                    "href": "/sprint-plans/{contractId}/user-stories",
-                    "templated": true
-                  }
-                }
-              }
-            },
-            "description": "读取资源集合"
-          },
-          "404": {
-            "description": "资源不存在"
-          }
-        },
-        "summary": "读取资源集合",
-        "tags": [
-          "flow:queries"
-        ],
-        "x-evidence-allowed-party-roles": [
-          "6d80047d-f18e-5648-8a0e-ed97af2a7ca5",
-          "72f5ec6e-678d-5ec2-b2a5-74d1260cf7db"
-        ],
-        "x-evidence-context": "0e734d86-6623-589b-8f66-9e064000d5e0",
-        "x-evidence-contract": "add8c65a-297f-5e90-9c89-b9ee9a2df439",
-        "x-evidence-derived": [
-          {
-            "name": "backlog_id",
-            "ruleRef": "rule.story-backlog"
-          }
-        ],
-        "x-evidence-entity": "4bd11717-b411-5def-9ecf-edaeb99ebafe",
-        "x-evidence-exposure": "external",
-        "x-evidence-fulfillment-confirmation": "4bd11717-b411-5def-9ecf-edaeb99ebafe",
-        "x-evidence-fulfillment-request": "87334273-f3cc-5d16-98ea-a9010014d457",
-        "x-evidence-purpose": "read",
-        "x-evidence-service": "service.sprint-plan",
-        "x-evidence-stamped": [
-          "confirmed_at"
-        ]
-      },
       "post": {
         "operationId": "confirmConfirmationUserStory",
         "parameters": [
@@ -2707,13 +1359,6 @@
                             "templated": true
                           }
                         ],
-                        "ev:request": [
-                          {
-                            "href": "/sprint-plans/{contractId}/backlog",
-                            "name": "request.backlog",
-                            "templated": true
-                          }
-                        ],
                         "ev:request-sprint-review": {
                           "href": "/sprint-plans/{contractId}/sprint-review",
                           "templated": true
@@ -2741,13 +1386,6 @@
                             "templated": true
                           }
                         ],
-                        "ev:request": [
-                          {
-                            "href": "/sprint-plans/{contractId}/backlog",
-                            "name": "request.backlog",
-                            "templated": true
-                          }
-                        ],
                         "ev:request-sprint-review": {
                           "href": "/sprint-plans/{contractId}/sprint-review",
                           "templated": true
@@ -2772,13 +1410,6 @@
                     {
                       "href": "https://evidence.local/rels/{rel}",
                       "name": "ev",
-                      "templated": true
-                    }
-                  ],
-                  "ev:request": [
-                    {
-                      "href": "/sprint-plans/{contractId}/backlog",
-                      "name": "request.backlog",
                       "templated": true
                     }
                   ],
@@ -2857,11 +1488,6 @@
       "description": "发起履约请求与登记确认凭证。",
       "name": "flow:fulfillment",
       "x-displayName": "正常履约"
-    },
-    {
-      "description": "读取凭证与领域资源详情、集合及关联台账。",
-      "name": "flow:queries",
-      "x-displayName": "台账与详情查询"
     }
   ],
   "x-evidence-hypermedia-format": "hal",
@@ -2880,14 +1506,6 @@
         "route.confirm.4bd11717-b411-5def-9ecf-edaeb99ebafe",
         "route.confirm.5e4ad518-150f-5d1b-a9d7-4b40b596b95f",
         "route.confirm.6532d0a5-1f5c-5ff1-b883-99ae4fccd044",
-        "route.list.4bd11717-b411-5def-9ecf-edaeb99ebafe",
-        "route.list.add8c65a-297f-5e90-9c89-b9ee9a2df439",
-        "route.read.4bd11717-b411-5def-9ecf-edaeb99ebafe",
-        "route.read.5e4ad518-150f-5d1b-a9d7-4b40b596b95f",
-        "route.read.6532d0a5-1f5c-5ff1-b883-99ae4fccd044",
-        "route.read.87334273-f3cc-5d16-98ea-a9010014d457",
-        "route.read.add8c65a-297f-5e90-9c89-b9ee9a2df439",
-        "route.read.b62ac868-edc7-5dd9-a788-711fdf29b5b6",
         "route.request.87334273-f3cc-5d16-98ea-a9010014d457",
         "route.request.b62ac868-edc7-5dd9-a788-711fdf29b5b6",
         "route.sign.add8c65a-297f-5e90-9c89-b9ee9a2df439"
@@ -2900,12 +1518,6 @@
       "tags": [
         "flow:signing",
         "flow:fulfillment"
-      ]
-    },
-    {
-      "name": "查询与台账（Queries）",
-      "tags": [
-        "flow:queries"
       ]
     }
   ]

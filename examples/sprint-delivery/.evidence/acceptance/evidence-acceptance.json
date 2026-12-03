@@ -138,7 +138,7 @@
                   }
                 }
               },
-              "description": "读取资源详情",
+              "description": "签署迭代计划，双方权责自此成立",
               "examples": [
                 {
                   "_links": {
@@ -336,7 +336,7 @@
                   }
                 }
               },
-              "description": "读取资源详情",
+              "description": "发起代办清单申请，开启一个有截止时间的履约窗口",
               "examples": [
                 {
                   "_links": {
@@ -554,7 +554,7 @@
                   }
                 }
               },
-              "description": "读取资源详情",
+              "description": "登记代办清单确认",
               "examples": [
                 {
                   "_links": {
@@ -755,7 +755,7 @@
                   }
                 }
               },
-              "description": "读取资源详情",
+              "description": "登记用户故事确认",
               "examples": [
                 {
                   "_links": {
@@ -983,7 +983,7 @@
                   }
                 }
               },
-              "description": "读取资源详情",
+              "description": "登记用户故事确认",
               "examples": [
                 {
                   "_links": {
@@ -1210,7 +1210,7 @@
                   }
                 }
               },
-              "description": "读取资源详情",
+              "description": "发起验收评审申请，开启一个有截止时间的履约窗口",
               "examples": [
                 {
                   "_links": {
@@ -1410,7 +1410,7 @@
                   }
                 }
               },
-              "description": "读取资源详情",
+              "description": "登记验收评审确认",
               "examples": [
                 {
                   "_links": {

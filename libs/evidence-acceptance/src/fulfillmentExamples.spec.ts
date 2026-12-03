@@ -4,7 +4,10 @@ import { expect, it } from 'vitest';
 import { buildDelivery } from '@evidence-poc/evidence-api';
 import { operationFor } from '@evidence-poc/evidence-api/testing';
 import { evaluateRuleOnExample } from '@evidence-poc/evidence-cel';
-import { readModelDirectory } from '@evidence-poc/evidence-model-io';
+import {
+  readModelDirectory,
+  readDeliverySelection,
+} from '@evidence-poc/evidence-model-io';
 import {
   projectAcceptanceTests,
   type AcceptanceFlow,
@@ -58,15 +61,10 @@ it.each([
     );
     for (const route of snapshot.routes)
       expect(entities.get(route.entityRef)?.category).not.toBe('role');
-    expect(
-      new Set(
-        snapshot.routes
-          .filter(
-            ({ entityRef }) => entities.get(entityRef)?.category === 'evidence',
-          )
-          .map(({ method }) => method),
-      ),
-    ).toEqual(new Set(['GET', 'POST']));
+    const publishedIds = new Set(snapshot.routes.map((route) => route.id));
+    for (const flow of flows)
+      for (const step of flow.steps)
+        expect(publishedIds.has(step.route.id)).toBe(true);
   },
 );
 
@@ -77,10 +75,18 @@ async function loadExample(name: string) {
     ),
   );
   expect(issues).toEqual([]);
-  const snapshot = buildDelivery(document);
+  const selection = readDeliverySelection(
+    fileURLToPath(new URL(`../../../examples/${name}`, import.meta.url)),
+  );
+  const snapshot = buildDelivery(document, undefined, selection);
   expect(snapshot.diagnostics).toEqual([]);
   expect(snapshot.openapi.openapi).toBe('3.1.0');
-  const { flows } = projectAcceptanceTests(document);
+  const { flows } = projectAcceptanceTests(
+    document,
+    snapshot.routes,
+    undefined,
+    snapshot.openapi,
+  );
   const flow = (id: string) => flows.find((item) => item.id === id)!;
   const evaluate = (
     id: string,
@@ -184,7 +190,7 @@ it('signs the same renovation contract from a revised design, a standalone packa
   }
 });
 
-it('records multiple distinct user stories under one backlog and publishes its collection read', async () => {
+it('records multiple distinct user stories under one backlog without publishing its collection read', async () => {
   const { flow, snapshot, evaluate } = await loadExample('sprint-delivery');
   const journey = flow('complete-sprint-stories');
   const request = step(journey, `${journey.id}#backlog`);
@@ -197,7 +203,7 @@ it('records multiple distinct user stories under one backlog and publishes its c
     'SAVE-08',
   ]);
   const path = '/sprint-plans/{contractId}/user-stories';
-  expect(snapshot.openapi.paths[path]?.get).toBeDefined();
+  expect(snapshot.openapi.paths[path]?.get).toBeUndefined();
   for (const item of items) {
     expect(item.route).toMatchObject({
       method: 'POST',
@@ -351,9 +357,14 @@ it('signs commodity orders directly and from a quotation while keeping the total
       expect.objectContaining({ kind, sourceRef, targetRef }),
     );
   }
-  expect(snapshot.openapi.paths['/dispatch-notes/{noteId}']?.get).toBeDefined();
+  expect(
+    snapshot.openapi.paths['/dispatch-notes/{noteId}']?.get,
+  ).toBeUndefined();
   expect(
     snapshot.openapi.paths['/electronic-invoices/{invoiceId}']?.get,
+  ).toBeUndefined();
+  expect(
+    snapshot.openapi.paths['/commodity-orders/{contractId}']?.get,
   ).toBeDefined();
   for (const [id, path, total] of [
     ['direct-order', '/commodity-orders', 4500],
@@ -689,7 +700,7 @@ it('aggregates distinct outcomes per target and locks the quarter with its own r
     expect(ack.assertions['$["request_id"]']).toBe(target.inputs.id);
     expect(receipt.assertions[`$["${field}"]`]).toBe(ack.inputs.id);
     expect(receipt.inputs).not.toHaveProperty(field);
-    expect(routes).toContainEqual(
+    expect(routes).not.toContainEqual(
       expect.objectContaining({
         method: 'GET',
         path: target.route.itemPath + '/achievements',
