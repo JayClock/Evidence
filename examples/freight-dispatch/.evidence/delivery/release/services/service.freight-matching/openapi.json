@@ -2,6 +2,7 @@
   "components": {
     "examples": {
       "route_read_proposal_freight-quote_on-time-settlement_quote_1": {
+        "description": "承运报价方根据宁波至杭州的《货源询价单》提交《司机运费报价》，提出基础运费八百元、装卸附加费五十元，并承诺八月三日九时（UTC）前送达。报价自发出起十二小时内有效。托运需求方可核对费用和送达承诺后，在报价期内据此签发运单。",
         "summary": "on-time-settlement#quote",
         "value": {
           "_links": {
@@ -26,6 +27,7 @@
         }
       },
       "route_read_rfp_load-offer_on-time-settlement_post-load_1": {
+        "description": "托运需求方向承运报价方发布《货源询价单》，请对方就从宁波装货并运往杭州的这票货物提供报价。询价从发出起二十四小时内有效。承运报价方接续说明基础运费、附加费及可承诺的送达时刻，供托运需求方核对报价是否对应这一次运输。",
         "summary": "on-time-settlement#post-load",
         "value": {
           "_links": {
@@ -430,6 +432,7 @@
               "application/hal+json": {
                 "examples": {
                   "route_list_rfp_load-offer_on-time-settlement_post-load_1": {
+                    "description": "托运需求方向承运报价方发布《货源询价单》，请对方就从宁波装货并运往杭州的这票货物提供报价。询价从发出起二十四小时内有效。承运报价方接续说明基础运费、附加费及可承诺的送达时刻，供托运需求方核对报价是否对应这一次运输。",
                     "summary": "on-time-settlement#post-load",
                     "value": {
                       "_embedded": {
@@ -534,6 +537,7 @@
             "application/json": {
               "examples": {
                 "route_open_rfp_load-offer_on-time-settlement_post-load_1": {
+                  "description": "托运需求方向承运报价方发布《货源询价单》，请对方就从宁波装货并运往杭州的这票货物提供报价。询价从发出起二十四小时内有效。承运报价方接续说明基础运费、附加费及可承诺的送达时刻，供托运需求方核对报价是否对应这一次运输。",
                   "summary": "on-time-settlement#post-load",
                   "value": {
                     "destination": "杭州",
@@ -578,6 +582,7 @@
               "application/hal+json": {
                 "examples": {
                   "route_open_rfp_load-offer_on-time-settlement_post-load_1": {
+                    "description": "托运需求方向承运报价方发布《货源询价单》，请对方就从宁波装货并运往杭州的这票货物提供报价。询价从发出起二十四小时内有效。承运报价方接续说明基础运费、附加费及可承诺的送达时刻，供托运需求方核对报价是否对应这一次运输。",
                     "summary": "on-time-settlement#post-load",
                     "value": {
                       "_links": {
@@ -695,6 +700,7 @@
               "application/hal+json": {
                 "examples": {
                   "route_read_rfp_load-offer_on-time-settlement_post-load_1": {
+                    "description": "托运需求方向承运报价方发布《货源询价单》，请对方就从宁波装货并运往杭州的这票货物提供报价。询价从发出起二十四小时内有效。承运报价方接续说明基础运费、附加费及可承诺的送达时刻，供托运需求方核对报价是否对应这一次运输。",
                     "summary": "on-time-settlement#post-load",
                     "value": {
                       "_links": {
@@ -793,6 +799,7 @@
               "application/hal+json": {
                 "examples": {
                   "route_read_proposal_freight-quote_on-time-settlement_quote_1": {
+                    "description": "承运报价方根据宁波至杭州的《货源询价单》提交《司机运费报价》，提出基础运费八百元、装卸附加费五十元，并承诺八月三日九时（UTC）前送达。报价自发出起十二小时内有效。托运需求方可核对费用和送达承诺后，在报价期内据此签发运单。",
                     "summary": "on-time-settlement#quote",
                     "value": {
                       "_links": {
@@ -889,6 +896,7 @@
             "application/json": {
               "examples": {
                 "route_propose_proposal_freight-quote_on-time-settlement_quote_1": {
+                  "description": "承运报价方根据宁波至杭州的《货源询价单》提交《司机运费报价》，提出基础运费八百元、装卸附加费五十元，并承诺八月三日九时（UTC）前送达。报价自发出起十二小时内有效。托运需求方可核对费用和送达承诺后，在报价期内据此签发运单。",
                   "summary": "on-time-settlement#quote",
                   "value": {
                     "base_minor": 80000,
@@ -961,6 +969,7 @@
               "application/hal+json": {
                 "examples": {
                   "route_propose_proposal_freight-quote_on-time-settlement_quote_1": {
+                    "description": "承运报价方根据宁波至杭州的《货源询价单》提交《司机运费报价》，提出基础运费八百元、装卸附加费五十元，并承诺八月三日九时（UTC）前送达。报价自发出起十二小时内有效。托运需求方可核对费用和送达承诺后，在报价期内据此签发运单。",
                     "summary": "on-time-settlement#quote",
                     "value": {
                       "_links": {

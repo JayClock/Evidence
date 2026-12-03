@@ -2,6 +2,7 @@
   "components": {
     "examples": {
       "route_read_confirmation_freight-payment_late-settlement_paid_1": {
+        "description": "运费支付方依《运费支付申请》确认支付八百元，向结算开票方登记《运费支付回执》。双方可把实付款与扣除五十元逾期款后的结算结果核对，确认本次付款对应这一票延迟送达的货物。付款方随后可按这份回执记载的金额申请发票。",
         "summary": "late-settlement#paid",
         "value": {
           "_links": {
@@ -23,6 +24,7 @@
         }
       },
       "route_read_confirmation_freight-payment_on-time-settlement_paid_2": {
+        "description": "运费支付方按《运费支付申请》确认支付八百五十元，向结算开票方登记《运费支付回执》。回执把实际付款对应到这票按时送达的运费结算上。付款方接着可按回执所载的实付金额申请开票，结算开票方据此核对发票与原付款是否一致。",
         "summary": "on-time-settlement#paid",
         "value": {
           "_links": {
@@ -44,6 +46,7 @@
         }
       },
       "route_read_confirmation_invoice_late-settlement_issued_1": {
+        "description": "结算开票方根据《运费开票申请》登记号码为 INV-882 的《运费发票》，票面金额为八百元，和本票扣除逾期款后的实际付款一致。运费支付方可将发票与付款回执和运费结算单互相核对，查明这份票据对应的是延迟送达后结算的那一票货。",
         "summary": "late-settlement#issued",
         "value": {
           "_links": {
@@ -66,6 +69,7 @@
         }
       },
       "route_read_confirmation_invoice_on-time-settlement_issued_2": {
+        "description": "结算开票方响应《运费开票申请》，登记号码为 INV-881 的《运费发票》，票面金额为八百五十元。运费支付方可以把发票同本票的付款回执、结算单以及签收凭据一起核对，确认这笔发票对应按时送达且已付清的那一票货物。",
         "summary": "on-time-settlement#issued",
         "value": {
           "_links": {
@@ -88,6 +92,7 @@
         }
       },
       "route_read_contract_freight-settlement_late-settlement_settle_1": {
+        "description": "运费支付方核对《卸货送达回执》和《货主签收回执》后，向结算开票方签发《运费结算单》。本票卸货晚二十六小时，依运单约定按两天扣五十元，从八百五十元运费中扣除后应付八百元。下一步由结算开票方按这一金额请款。",
         "summary": "late-settlement#settle",
         "value": {
           "_links": {
@@ -111,6 +116,7 @@
         }
       },
       "route_read_contract_freight-settlement_on-time-settlement_settle_2": {
+        "description": "运费支付方根据《货主签收回执》和《卸货送达回执》向结算开票方签发《运费结算单》。本票比约定时间早八小时卸货，未产生延迟扣款，应付运费为八百五十元。结算单明确了待付金额，接下来由结算开票方据此向运费支付方请款。",
         "summary": "on-time-settlement#settle",
         "value": {
           "_links": {
@@ -134,6 +140,7 @@
         }
       },
       "route_read_request_freight-payment_late-settlement_bill_1": {
+        "description": "结算开票方按扣除逾期款后的《运费结算单》发出《运费支付申请》，请运费支付方支付本票应付的八百元。申请自发出起二十四小时内有效。支付方接续登记实际付款，双方可用付款回执核对结算结果，并以实际付清的金额为后续开票依据。",
         "summary": "late-settlement#bill",
         "value": {
           "_links": {
@@ -155,6 +162,7 @@
         }
       },
       "route_read_request_freight-payment_on-time-settlement_bill_2": {
+        "description": "结算开票方依《运费结算单》向运费支付方发出《运费支付申请》，请按本票结算结果支付八百五十元。付款申请自发出起二十四小时内有效。运费支付方接续办理付款并登记回执，后续开票时再凭这份付款记录核对发票应对应的实付金额。",
         "summary": "on-time-settlement#bill",
         "value": {
           "_links": {
@@ -176,6 +184,7 @@
         }
       },
       "route_read_request_invoice_late-settlement_invoice_1": {
+        "description": "运费支付方凭《运费支付回执》向结算开票方提交《运费开票申请》，请按扣款后的实际付款八百元开票。申请自发出起四十八小时内有效。结算开票方接续登记发票号码和票面金额，供付款方核对发票可以追溯到本票运费结算及付款回执。",
         "summary": "late-settlement#invoice",
         "value": {
           "_links": {
@@ -197,6 +206,7 @@
         }
       },
       "route_read_request_invoice_on-time-settlement_invoice_2": {
+        "description": "运费支付方凭《运费支付回执》向结算开票方发出《运费开票申请》，请依实际支付的八百五十元出具发票。申请自发出起四十八小时内有效。结算开票方接续登记发票号码和票面金额，付款方据此核对开票结果所对应的运单和付款记录。",
         "summary": "on-time-settlement#invoice",
         "value": {
           "_links": {
@@ -898,6 +908,7 @@
               "application/hal+json": {
                 "examples": {
                   "route_list_contract_freight-settlement_late-settlement_settle_1": {
+                    "description": "运费支付方核对《卸货送达回执》和《货主签收回执》后，向结算开票方签发《运费结算单》。本票卸货晚二十六小时，依运单约定按两天扣五十元，从八百五十元运费中扣除后应付八百元。下一步由结算开票方按这一金额请款。",
                     "summary": "late-settlement#settle",
                     "value": {
                       "_embedded": {
@@ -948,6 +959,7 @@
                     }
                   },
                   "route_list_contract_freight-settlement_on-time-settlement_settle_2": {
+                    "description": "运费支付方根据《货主签收回执》和《卸货送达回执》向结算开票方签发《运费结算单》。本票比约定时间早八小时卸货，未产生延迟扣款，应付运费为八百五十元。结算单明确了待付金额，接下来由结算开票方据此向运费支付方请款。",
                     "summary": "on-time-settlement#settle",
                     "value": {
                       "_embedded": {
@@ -1065,6 +1077,7 @@
             "application/json": {
               "examples": {
                 "route_sign_contract_freight-settlement_late-settlement_settle_1": {
+                  "description": "运费支付方核对《卸货送达回执》和《货主签收回执》后，向结算开票方签发《运费结算单》。本票卸货晚二十六小时，依运单约定按两天扣五十元，从八百五十元运费中扣除后应付八百元。下一步由结算开票方按这一金额请款。",
                   "summary": "late-settlement#settle",
                   "value": {
                     "id": "late-settlement-settle",
@@ -1072,6 +1085,7 @@
                   }
                 },
                 "route_sign_contract_freight-settlement_on-time-settlement_settle_2": {
+                  "description": "运费支付方根据《货主签收回执》和《卸货送达回执》向结算开票方签发《运费结算单》。本票比约定时间早八小时卸货，未产生延迟扣款，应付运费为八百五十元。结算单明确了待付金额，接下来由结算开票方据此向运费支付方请款。",
                   "summary": "on-time-settlement#settle",
                   "value": {
                     "id": "on-time-settlement-settle",
@@ -1109,6 +1123,7 @@
               "application/hal+json": {
                 "examples": {
                   "route_sign_contract_freight-settlement_late-settlement_settle_1": {
+                    "description": "运费支付方核对《卸货送达回执》和《货主签收回执》后，向结算开票方签发《运费结算单》。本票卸货晚二十六小时，依运单约定按两天扣五十元，从八百五十元运费中扣除后应付八百元。下一步由结算开票方按这一金额请款。",
                     "summary": "late-settlement#settle",
                     "value": {
                       "_links": {
@@ -1140,6 +1155,7 @@
                     }
                   },
                   "route_sign_contract_freight-settlement_on-time-settlement_settle_2": {
+                    "description": "运费支付方根据《货主签收回执》和《卸货送达回执》向结算开票方签发《运费结算单》。本票比约定时间早八小时卸货，未产生延迟扣款，应付运费为八百五十元。结算单明确了待付金额，接下来由结算开票方据此向运费支付方请款。",
                     "summary": "on-time-settlement#settle",
                     "value": {
                       "_links": {
@@ -1277,6 +1293,7 @@
               "application/hal+json": {
                 "examples": {
                   "route_read_contract_freight-settlement_late-settlement_settle_1": {
+                    "description": "运费支付方核对《卸货送达回执》和《货主签收回执》后，向结算开票方签发《运费结算单》。本票卸货晚二十六小时，依运单约定按两天扣五十元，从八百五十元运费中扣除后应付八百元。下一步由结算开票方按这一金额请款。",
                     "summary": "late-settlement#settle",
                     "value": {
                       "_links": {
@@ -1308,6 +1325,7 @@
                     }
                   },
                   "route_read_contract_freight-settlement_on-time-settlement_settle_2": {
+                    "description": "运费支付方根据《货主签收回执》和《卸货送达回执》向结算开票方签发《运费结算单》。本票比约定时间早八小时卸货，未产生延迟扣款，应付运费为八百五十元。结算单明确了待付金额，接下来由结算开票方据此向运费支付方请款。",
                     "summary": "on-time-settlement#settle",
                     "value": {
                       "_links": {
@@ -1427,6 +1445,7 @@
               "application/hal+json": {
                 "examples": {
                   "route_read_confirmation_freight-payment_late-settlement_paid_1": {
+                    "description": "运费支付方依《运费支付申请》确认支付八百元，向结算开票方登记《运费支付回执》。双方可把实付款与扣除五十元逾期款后的结算结果核对，确认本次付款对应这一票延迟送达的货物。付款方随后可按这份回执记载的金额申请发票。",
                     "summary": "late-settlement#paid",
                     "value": {
                       "_links": {
@@ -1459,6 +1478,7 @@
                     }
                   },
                   "route_read_confirmation_freight-payment_on-time-settlement_paid_2": {
+                    "description": "运费支付方按《运费支付申请》确认支付八百五十元，向结算开票方登记《运费支付回执》。回执把实际付款对应到这票按时送达的运费结算上。付款方接着可按回执所载的实付金额申请开票，结算开票方据此核对发票与原付款是否一致。",
                     "summary": "on-time-settlement#paid",
                     "value": {
                       "_links": {
@@ -1580,6 +1600,7 @@
               "application/hal+json": {
                 "examples": {
                   "route_read_confirmation_invoice_late-settlement_issued_1": {
+                    "description": "结算开票方根据《运费开票申请》登记号码为 INV-882 的《运费发票》，票面金额为八百元，和本票扣除逾期款后的实际付款一致。运费支付方可将发票与付款回执和运费结算单互相核对，查明这份票据对应的是延迟送达后结算的那一票货。",
                     "summary": "late-settlement#issued",
                     "value": {
                       "_links": {
@@ -1609,6 +1630,7 @@
                     }
                   },
                   "route_read_confirmation_invoice_on-time-settlement_issued_2": {
+                    "description": "结算开票方响应《运费开票申请》，登记号码为 INV-881 的《运费发票》，票面金额为八百五十元。运费支付方可以把发票同本票的付款回执、结算单以及签收凭据一起核对，确认这笔发票对应按时送达且已付清的那一票货物。",
                     "summary": "on-time-settlement#issued",
                     "value": {
                       "_links": {
@@ -1715,6 +1737,7 @@
               "application/hal+json": {
                 "examples": {
                   "route_read_request_freight-payment_late-settlement_bill_1": {
+                    "description": "结算开票方按扣除逾期款后的《运费结算单》发出《运费支付申请》，请运费支付方支付本票应付的八百元。申请自发出起二十四小时内有效。支付方接续登记实际付款，双方可用付款回执核对结算结果，并以实际付清的金额为后续开票依据。",
                     "summary": "late-settlement#bill",
                     "value": {
                       "_links": {
@@ -1745,6 +1768,7 @@
                     }
                   },
                   "route_read_request_freight-payment_on-time-settlement_bill_2": {
+                    "description": "结算开票方依《运费结算单》向运费支付方发出《运费支付申请》，请按本票结算结果支付八百五十元。付款申请自发出起二十四小时内有效。运费支付方接续办理付款并登记回执，后续开票时再凭这份付款记录核对发票应对应的实付金额。",
                     "summary": "on-time-settlement#bill",
                     "value": {
                       "_links": {
@@ -1850,12 +1874,14 @@
             "application/json": {
               "examples": {
                 "route_request_request_freight-payment_late-settlement_bill_1": {
+                  "description": "结算开票方按扣除逾期款后的《运费结算单》发出《运费支付申请》，请运费支付方支付本票应付的八百元。申请自发出起二十四小时内有效。支付方接续登记实际付款，双方可用付款回执核对结算结果，并以实际付清的金额为后续开票依据。",
                   "summary": "late-settlement#bill",
                   "value": {
                     "id": "late-settlement-bill"
                   }
                 },
                 "route_request_request_freight-payment_on-time-settlement_bill_2": {
+                  "description": "结算开票方依《运费结算单》向运费支付方发出《运费支付申请》，请按本票结算结果支付八百五十元。付款申请自发出起二十四小时内有效。运费支付方接续办理付款并登记回执，后续开票时再凭这份付款记录核对发票应对应的实付金额。",
                   "summary": "on-time-settlement#bill",
                   "value": {
                     "id": "on-time-settlement-bill"
@@ -1886,6 +1912,7 @@
               "application/hal+json": {
                 "examples": {
                   "route_request_request_freight-payment_late-settlement_bill_1": {
+                    "description": "结算开票方按扣除逾期款后的《运费结算单》发出《运费支付申请》，请运费支付方支付本票应付的八百元。申请自发出起二十四小时内有效。支付方接续登记实际付款，双方可用付款回执核对结算结果，并以实际付清的金额为后续开票依据。",
                     "summary": "late-settlement#bill",
                     "value": {
                       "_links": {
@@ -1911,6 +1938,7 @@
                     }
                   },
                   "route_request_request_freight-payment_on-time-settlement_bill_2": {
+                    "description": "结算开票方依《运费结算单》向运费支付方发出《运费支付申请》，请按本票结算结果支付八百五十元。付款申请自发出起二十四小时内有效。运费支付方接续办理付款并登记回执，后续开票时再凭这份付款记录核对发票应对应的实付金额。",
                     "summary": "on-time-settlement#bill",
                     "value": {
                       "_links": {
@@ -2033,6 +2061,7 @@
             "application/json": {
               "examples": {
                 "route_confirm_confirmation_freight-payment_late-settlement_forged-payment_1": {
+                  "description": "运费支付方接到《运费支付申请》后，尝试在《运费支付回执》中自行填入实付一分。逾期扣款已记入结算单，本票应付金额为八百元，因此这次填报预期不予受理。该次尝试没有确认收到运费，也不能成为结算开票方登记发票的凭据。",
                   "summary": "late-settlement#forged-payment",
                   "value": {
                     "id": "late-settlement-forged-payment",
@@ -2040,12 +2069,14 @@
                   }
                 },
                 "route_confirm_confirmation_freight-payment_late-settlement_paid_2": {
+                  "description": "运费支付方依《运费支付申请》确认支付八百元，向结算开票方登记《运费支付回执》。双方可把实付款与扣除五十元逾期款后的结算结果核对，确认本次付款对应这一票延迟送达的货物。付款方随后可按这份回执记载的金额申请发票。",
                   "summary": "late-settlement#paid",
                   "value": {
                     "id": "late-settlement-paid"
                   }
                 },
                 "route_confirm_confirmation_freight-payment_on-time-settlement_forged-payment_3": {
+                  "description": "运费支付方收到《运费支付申请》后，尝试在《运费支付回执》中自行填报实付一分。该笔应付运费已由结算单确定为八百五十元，这种填报预期不予受理。此次尝试没有形成有效付款回执，结算开票方也不能据此确认收款或开具发票。",
                   "summary": "on-time-settlement#forged-payment",
                   "value": {
                     "id": "on-time-settlement-forged-payment",
@@ -2053,6 +2084,7 @@
                   }
                 },
                 "route_confirm_confirmation_freight-payment_on-time-settlement_paid_4": {
+                  "description": "运费支付方按《运费支付申请》确认支付八百五十元，向结算开票方登记《运费支付回执》。回执把实际付款对应到这票按时送达的运费结算上。付款方接着可按回执所载的实付金额申请开票，结算开票方据此核对发票与原付款是否一致。",
                   "summary": "on-time-settlement#paid",
                   "value": {
                     "id": "on-time-settlement-paid"
@@ -2083,6 +2115,7 @@
               "application/hal+json": {
                 "examples": {
                   "route_confirm_confirmation_freight-payment_late-settlement_paid_2": {
+                    "description": "运费支付方依《运费支付申请》确认支付八百元，向结算开票方登记《运费支付回执》。双方可把实付款与扣除五十元逾期款后的结算结果核对，确认本次付款对应这一票延迟送达的货物。付款方随后可按这份回执记载的金额申请发票。",
                     "summary": "late-settlement#paid",
                     "value": {
                       "_links": {
@@ -2115,6 +2148,7 @@
                     }
                   },
                   "route_confirm_confirmation_freight-payment_on-time-settlement_paid_4": {
+                    "description": "运费支付方按《运费支付申请》确认支付八百五十元，向结算开票方登记《运费支付回执》。回执把实际付款对应到这票按时送达的运费结算上。付款方接着可按回执所载的实付金额申请开票，结算开票方据此核对发票与原付款是否一致。",
                     "summary": "on-time-settlement#paid",
                     "value": {
                       "_links": {
@@ -2197,12 +2231,14 @@
               "application/json": {
                 "examples": {
                   "route_confirm_confirmation_freight-payment_late-settlement_forged-payment_1": {
+                    "description": "运费支付方接到《运费支付申请》后，尝试在《运费支付回执》中自行填入实付一分。逾期扣款已记入结算单，本票应付金额为八百元，因此这次填报预期不予受理。该次尝试没有确认收到运费，也不能成为结算开票方登记发票的凭据。",
                     "summary": "late-settlement#forged-payment",
                     "value": {
                       "error": "INVALID_INPUT"
                     }
                   },
                   "route_confirm_confirmation_freight-payment_on-time-settlement_forged-payment_3": {
+                    "description": "运费支付方收到《运费支付申请》后，尝试在《运费支付回执》中自行填报实付一分。该笔应付运费已由结算单确定为八百五十元，这种填报预期不予受理。此次尝试没有形成有效付款回执，结算开票方也不能据此确认收款或开具发票。",
                     "summary": "on-time-settlement#forged-payment",
                     "value": {
                       "error": "INVALID_INPUT"
@@ -2282,6 +2318,7 @@
               "application/hal+json": {
                 "examples": {
                   "route_read_request_invoice_late-settlement_invoice_1": {
+                    "description": "运费支付方凭《运费支付回执》向结算开票方提交《运费开票申请》，请按扣款后的实际付款八百元开票。申请自发出起四十八小时内有效。结算开票方接续登记发票号码和票面金额，供付款方核对发票可以追溯到本票运费结算及付款回执。",
                     "summary": "late-settlement#invoice",
                     "value": {
                       "_links": {
@@ -2312,6 +2349,7 @@
                     }
                   },
                   "route_read_request_invoice_on-time-settlement_invoice_2": {
+                    "description": "运费支付方凭《运费支付回执》向结算开票方发出《运费开票申请》，请依实际支付的八百五十元出具发票。申请自发出起四十八小时内有效。结算开票方接续登记发票号码和票面金额，付款方据此核对开票结果所对应的运单和付款记录。",
                     "summary": "on-time-settlement#invoice",
                     "value": {
                       "_links": {
@@ -2417,12 +2455,14 @@
             "application/json": {
               "examples": {
                 "route_request_request_invoice_late-settlement_invoice_1": {
+                  "description": "运费支付方凭《运费支付回执》向结算开票方提交《运费开票申请》，请按扣款后的实际付款八百元开票。申请自发出起四十八小时内有效。结算开票方接续登记发票号码和票面金额，供付款方核对发票可以追溯到本票运费结算及付款回执。",
                   "summary": "late-settlement#invoice",
                   "value": {
                     "id": "late-settlement-invoice"
                   }
                 },
                 "route_request_request_invoice_on-time-settlement_invoice_2": {
+                  "description": "运费支付方凭《运费支付回执》向结算开票方发出《运费开票申请》，请依实际支付的八百五十元出具发票。申请自发出起四十八小时内有效。结算开票方接续登记发票号码和票面金额，付款方据此核对开票结果所对应的运单和付款记录。",
                   "summary": "on-time-settlement#invoice",
                   "value": {
                     "id": "on-time-settlement-invoice"
@@ -2453,6 +2493,7 @@
               "application/hal+json": {
                 "examples": {
                   "route_request_request_invoice_late-settlement_invoice_1": {
+                    "description": "运费支付方凭《运费支付回执》向结算开票方提交《运费开票申请》，请按扣款后的实际付款八百元开票。申请自发出起四十八小时内有效。结算开票方接续登记发票号码和票面金额，供付款方核对发票可以追溯到本票运费结算及付款回执。",
                     "summary": "late-settlement#invoice",
                     "value": {
                       "_links": {
@@ -2478,6 +2519,7 @@
                     }
                   },
                   "route_request_request_invoice_on-time-settlement_invoice_2": {
+                    "description": "运费支付方凭《运费支付回执》向结算开票方发出《运费开票申请》，请依实际支付的八百五十元出具发票。申请自发出起四十八小时内有效。结算开票方接续登记发票号码和票面金额，付款方据此核对开票结果所对应的运单和付款记录。",
                     "summary": "on-time-settlement#invoice",
                     "value": {
                       "_links": {
@@ -2600,6 +2642,7 @@
             "application/json": {
               "examples": {
                 "route_confirm_confirmation_invoice_late-settlement_duplicate-invoice_2": {
+                  "description": "本票延迟送达的运费已开出号码为 INV-882 的发票。结算开票方尝试对同一《运费开票申请》再次登记《运费发票》，因原申请已完成开票，这次预期不予受理。已有票据仍对应八百元实付款，重复尝试不会形成另一份开票凭据。",
                   "summary": "late-settlement#duplicate-invoice",
                   "value": {
                     "id": "late-settlement-duplicate-invoice",
@@ -2607,6 +2650,7 @@
                   }
                 },
                 "route_confirm_confirmation_invoice_late-settlement_issued_1": {
+                  "description": "结算开票方根据《运费开票申请》登记号码为 INV-882 的《运费发票》，票面金额为八百元，和本票扣除逾期款后的实际付款一致。运费支付方可将发票与付款回执和运费结算单互相核对，查明这份票据对应的是延迟送达后结算的那一票货。",
                   "summary": "late-settlement#issued",
                   "value": {
                     "id": "late-settlement-issued",
@@ -2614,6 +2658,7 @@
                   }
                 },
                 "route_confirm_confirmation_invoice_on-time-settlement_duplicate-invoice_4": {
+                  "description": "本票运费已经开出号码为 INV-881 的发票。结算开票方随后尝试就同一《运费开票申请》再登记一张《运费发票》。原申请已有开票结果，这次重复登记预期不予受理。运费支付方仍以原发票核对这笔付款，重复尝试没有形成第二张有效发票。",
                   "summary": "on-time-settlement#duplicate-invoice",
                   "value": {
                     "id": "on-time-settlement-duplicate-invoice",
@@ -2621,6 +2666,7 @@
                   }
                 },
                 "route_confirm_confirmation_invoice_on-time-settlement_issued_3": {
+                  "description": "结算开票方响应《运费开票申请》，登记号码为 INV-881 的《运费发票》，票面金额为八百五十元。运费支付方可以把发票同本票的付款回执、结算单以及签收凭据一起核对，确认这笔发票对应按时送达且已付清的那一票货物。",
                   "summary": "on-time-settlement#issued",
                   "value": {
                     "id": "on-time-settlement-issued",
@@ -2658,6 +2704,7 @@
               "application/hal+json": {
                 "examples": {
                   "route_confirm_confirmation_invoice_late-settlement_issued_1": {
+                    "description": "结算开票方根据《运费开票申请》登记号码为 INV-882 的《运费发票》，票面金额为八百元，和本票扣除逾期款后的实际付款一致。运费支付方可将发票与付款回执和运费结算单互相核对，查明这份票据对应的是延迟送达后结算的那一票货。",
                     "summary": "late-settlement#issued",
                     "value": {
                       "_links": {
@@ -2687,6 +2734,7 @@
                     }
                   },
                   "route_confirm_confirmation_invoice_on-time-settlement_issued_3": {
+                    "description": "结算开票方响应《运费开票申请》，登记号码为 INV-881 的《运费发票》，票面金额为八百五十元。运费支付方可以把发票同本票的付款回执、结算单以及签收凭据一起核对，确认这笔发票对应按时送达且已付清的那一票货物。",
                     "summary": "on-time-settlement#issued",
                     "value": {
                       "_links": {
@@ -2759,12 +2807,14 @@
               "application/json": {
                 "examples": {
                   "route_confirm_confirmation_invoice_late-settlement_duplicate-invoice_2": {
+                    "description": "本票延迟送达的运费已开出号码为 INV-882 的发票。结算开票方尝试对同一《运费开票申请》再次登记《运费发票》，因原申请已完成开票，这次预期不予受理。已有票据仍对应八百元实付款，重复尝试不会形成另一份开票凭据。",
                     "summary": "late-settlement#duplicate-invoice",
                     "value": {
                       "error": "ALREADY_INVOICED"
                     }
                   },
                   "route_confirm_confirmation_invoice_on-time-settlement_duplicate-invoice_4": {
+                    "description": "本票运费已经开出号码为 INV-881 的发票。结算开票方随后尝试就同一《运费开票申请》再登记一张《运费发票》。原申请已有开票结果，这次重复登记预期不予受理。运费支付方仍以原发票核对这笔付款，重复尝试没有形成第二张有效发票。",
                     "summary": "on-time-settlement#duplicate-invoice",
                     "value": {
                       "error": "ALREADY_INVOICED"
