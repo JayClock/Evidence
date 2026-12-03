@@ -2,8 +2,8 @@
 
 Nx project: `desktop-feature-story`; package: `@evidence-poc/desktop-feature-story`.
 
-`useStoryPlayback` loads model facts for the selected flow and requests narration
-when the editor selects a step. `StoryDrawer` presents the script, What-If sandbox
+`useStoryPlayback` loads model facts and recorded step narration for the selected
+flow. Steps without narration display prose derived from their facts. `StoryDrawer` presents the script, What-If sandbox
 and entity inspector alongside the structural canvas. Playback advances, fork
 navigation and manual step selection update the same editor cursor.
 

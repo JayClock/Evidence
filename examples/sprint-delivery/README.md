@@ -13,6 +13,6 @@
 ```sh
 pnpm nx build cli
 pnpm evidence check --workspace examples/sprint-delivery --scope 0e734d86-6623-589b-8f66-9e064000d5e0
-pnpm evidence story --workspace examples/sprint-delivery --flow complete-sprint-stories --no-ai
+pnpm evidence story --workspace examples/sprint-delivery --flow complete-sprint-stories
 pnpm evidence export --workspace examples/sprint-delivery --verify
 ```

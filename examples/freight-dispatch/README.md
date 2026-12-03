@@ -22,7 +22,7 @@ Bruno 验收会检查撮合回调、实际送达时间、签收编号、扣款�
 ```sh
 pnpm nx build cli
 pnpm evidence check --workspace examples/freight-dispatch --scope ecd39f3c-6a46-51da-b5b3-598899394175 --scope 9f3d2feb-1bfc-565e-b476-fe3ab2c1ab0f
-pnpm evidence story --workspace examples/freight-dispatch --flow late-settlement --no-ai
+pnpm evidence story --workspace examples/freight-dispatch --flow late-settlement
 pnpm evidence export --workspace examples/freight-dispatch --verify
 ```
 

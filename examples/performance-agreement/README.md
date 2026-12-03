@@ -19,7 +19,7 @@
 ```sh
 pnpm nx build cli
 pnpm evidence check --workspace examples/performance-agreement --scope 74f8c0ab-3650-5e30-9442-246de9b6f9d3
-pnpm evidence story --workspace examples/performance-agreement --flow credit-quarter-and-year --no-ai
+pnpm evidence story --workspace examples/performance-agreement --flow credit-quarter-and-year
 pnpm evidence export --workspace examples/performance-agreement --verify
 ```
 

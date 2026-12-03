@@ -35,7 +35,9 @@ nx make desktop         # installers in apps/desktop/out/make
 - Use **Cmd/Ctrl+K** to search for commands or jump to business objects.
 - Open **业务流** (Cmd/Ctrl+3) and select a flow to see its full path on the canvas.
   Choose a numbered step or **播放模拟** to follow its actor, action and document.
-  The banner shows **规则推演** and offers playback speed and **关闭 AI 旁白**.
+  The banner shows **规则推演** and offers playback speed controls.
+  Each step shows its saved `narration`, or a description assembled from the
+  modeled facts when no narration is recorded. Playback runs locally.
   The canvas plays the primary flow and breach remedies. Rejected requests and
   their HTTP examples are available in **打开交付中心** under **接口审核**.
   Drag during playback to take over the camera. **重新跟随** resumes tracking.
@@ -94,9 +96,12 @@ palette. The engine and thinking level appear beside the canvas input.
   executable and arguments, use **保存并应用** in the dialog footer.
   A successful handshake checks the protocol. Provider authentication is checked
   when the agent starts its session or first uses its model.
-- AI story narration uses the built-in model configuration. Story facts and
-  rule evaluation are available locally. Canvas drafting and document import
-  use the currently selected modeling agent.
+- Canvas drafting and document import use the currently selected modeling agent.
+  When it creates or revises story steps, it writes `narration` into the story
+  files under `.evidence/model/` as part of the same reviewable edit.
+
+For workspaces with the former `description` field on a story step, rename it
+to `narration`. Any `.evidence/cache/narration.json` file can be removed.
 
 Interviews and MCP tools run in stdio subprocesses. The host stages model changes
 for end-of-turn review and cancels the running turn when the engine changes.

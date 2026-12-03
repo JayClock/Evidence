@@ -120,7 +120,7 @@ pnpm evidence export --workspace examples/commodity-rfp --verify
 - **Evidence**：由确认动作产生的不可逆事实凭证（附带业务发生时间戳）。
 - **CEL Derivation Rules**：使用 Google Common Expression Language 声明式定义派生属性，杜绝将服务端计算逻辑暴露为接口入参。
 
-- **Domain Story** 记录谁向谁做了什么、形成哪份凭证。`forkedFrom` 指定父故事的分叉步骤，子故事只保存后续步骤。
+- **Domain Story** 记录谁向谁做了什么、形成哪份凭证。`forkedFrom` 指定父故事的分叉步骤，子故事只保存后续步骤。可在步骤的 `narration` 中记录中文旁白。桌面放映与 `evidence story` 离线读取旁白，缺省时根据步骤事实生成文案。
 
 ### 2. 可视化建模工作台（Desktop Canvas & Inspector）
 
