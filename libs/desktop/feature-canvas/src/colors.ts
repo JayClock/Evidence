@@ -31,12 +31,6 @@ export function flowNodeOpacity(
   return muted ? FLOW_HIGHLIGHT_STYLES.flowStepDimOpacity : undefined;
 }
 
-export const CATEGORY_COLORS = {
-  evidence: CATEGORY_TOKENS.evidence.stroke,
-  participant: CATEGORY_TOKENS.participant.stroke,
-  role: CATEGORY_TOKENS.role.stroke,
-} as const;
-
 /** Type annotations used on the standard fulfillment diagram. */
 export const diagramType = (entity: EntityAST): string => {
   if (entity.category === 'evidence') {

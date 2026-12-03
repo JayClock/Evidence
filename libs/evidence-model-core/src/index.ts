@@ -1,4 +1,4 @@
-// Compatibility for callers using the model-core entry.
+/** @public Compatibility surface for callers that import CEL through model-core. */
 export {
   analyzeCelExpression,
   type CelAnalysis,
@@ -25,58 +25,35 @@ export {
   normalizeJsonValue,
   validateTypedValue,
 } from '@evidence-poc/evidence-cel';
-export {
-  createScenarioStepDraft,
-  evaluateScenario,
-  type ScenarioEvaluation,
-} from './scenario/scenarioStudio.js';
+export { evaluateScenario } from './scenario/scenarioStudio.js';
 export * from '@evidence-poc/evidence-ingestion';
 export {
-  CONTEXT_MAP_LINK_LABELS,
   deriveContextMapGraph,
   orderContractContexts,
-  type ContextMapGraph,
-  type OrderedContractContext,
 } from './model/contextMap.js';
 export { stableTopologicalOrder } from './model/topologicalOrder.js';
 
 export {
   createDomainGraph,
-  type BreachChainNode,
-  type BreachOutcomeBranch,
-  type ClassifiedConfirmation,
   type DomainGraph,
   type FulfillmentPair,
-  type PreContractPair,
 } from './model/graph.js';
 export {
   HEALTH_DIMENSIONS,
   inspectModelHealth,
-  type HealthDimensionSummary,
   type ModelHealthIssue,
-  type ModelHealthReport,
 } from './model/modelHealth.js';
 
 export * from './model/selectionContext.js';
-export {
-  ModelMutationError,
-  type MutationErrorCode,
-} from './mutations/errors.js';
+export { ModelMutationError } from './mutations/errors.js';
 export {
   MODEL_OPERATORS,
   type DualChannelOperatorName,
   type DualOperatorCommand,
-  type ModelOperatorDefinition,
   type ModelOperatorName,
-  type OperatorChannelScope,
   type OperatorCommand,
-  type OperatorResultFor,
-  type OperatorSource,
 } from './operators/registry.js';
-export {
-  executeOperator,
-  type OperatorExecutionResult,
-} from './operators/execute.js';
+export { executeOperator } from './operators/execute.js';
 export {
   RAW_PATCH_OPERATOR,
   modelOperatorLabel,
@@ -86,7 +63,6 @@ export {
   type ModelPatchRequest,
   type ModelPatchResult,
   type ModelTransaction,
-  type ModelWriteOperatorName,
 } from './session/transactions.js';
 export {
   primaryNodeIdOf,
@@ -96,37 +72,21 @@ export {
 export { applyModelPatches } from './session/jsonPatches.js';
 export type { ModelSelection, ModelSessionEvent } from './session/types.js';
 
-export {
-  diffDomainModels,
-  type AttributeDiff,
-  type DiffChangeType,
-  type EntityDiff,
-  type KeyDataDiff,
-  type ModelDiff,
-  type ModelDiffSummary,
-  type RelationshipDiff,
-  type RuleDiff,
-  type StoryDiff,
-} from './diff/modelDiff.js';
+export { diffDomainModels, type ModelDiff } from './diff/modelDiff.js';
 
 export {
   buildKeyDataLedger,
   keyDataEntryOf,
   type KeyDataEntry,
-  type KeyDataLedger,
-  type KeyDataProvider,
 } from './keyData/keyDataLedger.js';
 
 export {
   createModelSession,
   type ModelSession,
-  type ModelSessionOptions,
-  type OperatorDispatchResult,
 } from './session/createModelSession.js';
 
 export {
   MODEL_MANIFEST_PATH,
-  MODEL_VERSION_ISSUE_CODE,
   MODEL_NON_SOURCE_TREES,
   MODEL_SOURCE_TREES,
   modelSourcePaths,
@@ -134,13 +94,8 @@ export {
   serializeDomainModel,
   stringifyModelJson,
   type ModelSourceFile,
-  type ModelSourceIssue,
   type ModelSourceParseResult,
-  type ParseOptions,
-  type SerializeOptions,
 } from './adapters/modelSourceFiles.js';
-
-export { digestOf } from './validation/modelDigest.js';
 
 export {
   resolveStoryTraces,
@@ -159,16 +114,9 @@ export {
   type StoryTreeNode,
   type FlowSegmentRole,
 } from './trace/storyTree.js';
-export type {
-  FlowScenarioTrace,
-  FlowStepTrace,
-  StepFingerprintInput,
-} from './trace/types.js';
+export type { FlowScenarioTrace, FlowStepTrace } from './trace/types.js';
 export { formatBusinessQuantity } from './trace/businessQuantity.js';
-export {
-  whatIfDecisionRules,
-  whatIfRulesForStep,
-} from './trace/whatIfRules.js';
+export { whatIfRulesForStep } from './trace/whatIfRules.js';
 export {
   buildDeterministicWhatIfTriggers,
   evaluateWhatIfTrigger,
@@ -188,44 +136,17 @@ export {
   type CompiledModelDocument,
 } from './model/compiledDocument.js';
 
-export {
-  ReadyScopeError,
-  readyScope,
-  type ReadyScopeReport,
-  ScopeSelectionError,
-  completenessGaps,
-  completenessIssues,
-  completenessFindings,
-  fulfillmentResults,
-  pairingGaps,
-  referencesOf,
-  selectScope,
-} from './validation/scope.js';
+export { completenessFindings } from './validation/scope.js';
 
 export {
   analyzeTraceability,
-  attributePath,
   extractRuleAttributeAccesses,
-  type AttributeAccess,
-  type TraceabilityConstraint,
   type TraceabilityDocument,
-  type TraceabilityEdge,
-  type TraceabilityNode,
 } from './validation/traceability.js';
 
 export {
-  FM_CHECK_VERSION,
   buildFmCheckReport,
-  type FmCheckOutcome,
   type FmCheckReport,
-  type FmCheckRequest,
 } from './validation/fmCheck.js';
-
-export {
-  auditContractContextConnectivity,
-  auditDomainRoleNaming,
-  type ModelAdvisory,
-  type ModelAdvisoryCode,
-} from './validation/lintRules.js';
 
 export { derivedTraceability } from './derive/derivedDocuments.js';

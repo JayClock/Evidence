@@ -4,7 +4,6 @@ import {
   insetRect,
   intersectRects,
   resolveCaptureRect,
-  toElectronRect,
 } from './mcpCapture';
 
 describe('intersectRects', () => {
@@ -48,10 +47,11 @@ describe('resolveCaptureRect', () => {
     ).toEqual({ x: 24, y: 72, width: 776, height: 576 });
   });
 
-  it('clips a node target the same way', () => {
+  it('returns only the capture geometry for a node target', () => {
+    const target = { x: 100, y: 100, width: 320, height: 120, top: 100 };
     expect(
       resolveCaptureRect({
-        target: { x: 100, y: 100, width: 320, height: 120 },
+        target,
         stage,
         viewport,
         rulerThickness: 24,
@@ -74,13 +74,5 @@ describe('resolveCaptureRect', () => {
     expect(
       resolveCaptureRect({ target: null, stage: null, viewport, rulerThickness: 24 }),
     ).toBeNull();
-  });
-});
-
-describe('toElectronRect', () => {
-  it('drops extra geometry fields', () => {
-    expect(
-      toElectronRect({ x: 1, y: 2, width: 3, height: 4 }),
-    ).toEqual({ x: 1, y: 2, width: 3, height: 4 });
   });
 });

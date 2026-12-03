@@ -107,8 +107,6 @@ import {
   type CanvasFlowEdge,
   type CanvasFlowNode,
 } from './useReactFlowAdapter';
-export type { CanvasViewMode } from '@evidence-poc/evidence-canvas-interaction';
-
 export interface CanvasViewportMemory {
   current: {
     nodeId: string;

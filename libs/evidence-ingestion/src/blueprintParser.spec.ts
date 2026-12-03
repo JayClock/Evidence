@@ -1,4 +1,5 @@
-import { parseBlueprint, inferEvidenceKind } from './blueprintParser.js';
+import { parseBlueprint } from './blueprintParser.js';
+import { inferEvidenceKind } from './draftAssembly.js';
 
 const BLUEPRINT = `| 阶段 | 客户旅程 / 前台活动 | 业务凭证 | 凭证类型 | 当事人 | 标的物 | 支撑系统 |
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- |

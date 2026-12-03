@@ -1,46 +1,25 @@
 export {
   collapseContextProjection,
-  type CollapsedProjectionInput,
   type CollapsedContextProjection,
-  type CollapsedContextSummary,
-  type CollapsedEdgeOrigins,
 } from './engine/collapseContextProjection.js';
 export {
   boundsOfRects,
-  insetRect,
-  normalizeRect,
-  rect,
   rectBottom,
   rectCenter,
   rectContainsPoint,
   rectContainsRect,
   rectRight,
   rectsIntersect,
-  translateRect,
-  unionRects,
   type Point,
   type Rect,
-  type Size,
 } from './geometry.js';
 export {
-  DEFAULT_MIN_MAJOR_STEP_PX,
   DEFAULT_MINOR_DIVISIONS,
-  RULER_STEP_LADDER,
   getRulerTicks,
   pickRulerStep,
 } from './ruler/math.js';
-export type {
-  RulerAxis,
-  RulerTick,
-  RulerTickLevel,
-  RulerTickOptions,
-} from './ruler/types.js';
 export { computeFulfillmentLayout } from './engine/fulfillmentLayout.js';
-export {
-  CanvasRoutingRuntimeNotInitializedError,
-  initCanvasRoutingRuntime,
-  isCanvasRoutingRuntimeReady,
-} from './engine/routerRuntime.js';
+export { initCanvasRoutingRuntime } from './engine/routerRuntime.js';
 export {
   buildDevOverlay,
   EVOLUTION_TIER_LABELS,
@@ -48,32 +27,22 @@ export {
 export type {
   ArchitectureRoute,
   ArchitectureRouteBinding,
-  ArchitectureService,
   ArchitectureTopology,
   DevOverlaySnapshot,
   ElasticityEdgeKind,
   ElasticityServiceKind,
-  DevEdgeOverlay,
-  EvolutionEdgeStatus,
   EvolutionStabilityTier,
 } from './overlay/types.js';
 export {
   EMPTY_GRAPH_LAYOUT,
   toSerializableLayout,
-  type PlacedContext,
-  type PlacedNode,
-  type SerializableGraphLayout,
 } from './layout/serializable.js';
 export type {
   CanvasViewMode,
   ContextLayoutGroup,
   DomainGraphLayout,
-  FulfillmentPairEdge,
   LayoutEdge,
-  LayoutEdgeKind,
-  LayoutEdgeRoute,
   LayoutNode,
-  ResponsibilityLink,
 } from './layout/types.js';
 export {
   computeContextScope,
@@ -84,34 +53,27 @@ export {
   applySimulationToFlowHighlight,
   type FlowActiveCallout,
   type FlowForkChip,
-  type FlowParticipantRole,
-  type FlowProgressState,
   type FlowSimulationSnapshot,
   type FlowEdgeOverlay,
   type FlowHighlightResult,
   type FlowNodeOverlay,
   type FlowStepBadge,
 } from './selection/flowHighlight.js';
-export type { FlowSegmentRole } from '@evidence-poc/evidence-model-core';
 export {
   computeHighlight,
   emptyHighlight,
   isContextDimmed,
   isEdgeDimmed,
   isNodeDimmed,
-  type HighlightInput,
   type HighlightResult,
 } from './selection/hoverHighlight.js';
-export type { FlowStepParticipant } from './selection/flowParticipants.js';
 export {
   placeStoryCallout,
   type CalloutObstacle,
   type CalloutPlacementResult,
-  type CalloutPlacementSide,
 } from './layout/calloutPlacement.js';
 export {
   computeCameraFollow,
   safeViewportWorldRect,
-  type CameraFollowDecision,
   type CameraFollowMode,
 } from './layout/cameraFollow.js';

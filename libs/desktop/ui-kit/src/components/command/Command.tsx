@@ -174,25 +174,3 @@ export const CommandItem = ({
 export const CommandShortcut = ({ chord }: { chord: string }) => (
   <KbdChord chord={chord} className="ml-auto shrink-0" />
 );
-
-export const CommandSeparator = ({
-  className,
-  ...props
-}: ComponentProps<typeof CommandPrimitive.Separator>) => (
-  <CommandPrimitive.Separator
-    data-slot="command-separator"
-    className={cn('my-1 h-px bg-border', className)}
-    {...props}
-  />
-);
-
-export const CommandLoading = ({
-  className,
-  ...props
-}: ComponentProps<typeof CommandPrimitive.Loading>) => (
-  <CommandPrimitive.Loading
-    data-slot="command-loading"
-    className={cn('px-1.5 py-2 text-[11px] text-muted-foreground', className)}
-    {...props}
-  />
-);

@@ -68,19 +68,6 @@ export const unionRects = (left: Rect, right: Rect): Rect => {
   };
 };
 
-export const insetRect = (value: Rect, by: number): Rect => ({
-  x: value.x + by,
-  y: value.y + by,
-  width: Math.max(0, value.width - by * 2),
-  height: Math.max(0, value.height - by * 2),
-});
-
-export const translateRect = (value: Rect, dx: number, dy: number): Rect => ({
-  ...value,
-  x: value.x + dx,
-  y: value.y + dy,
-});
-
 /** Union of a list of rectangles; `null` when the list is empty. */
 export const boundsOfRects = (rectangles: readonly Rect[]): Rect | null =>
   rectangles.reduce<Rect | null>(

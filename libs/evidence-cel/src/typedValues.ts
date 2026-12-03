@@ -1,9 +1,6 @@
 import { parse } from '@marcbachmann/cel-js';
 
-import {
-  ATTRIBUTE_NAME_PATTERN,
-  DOMAIN_ID_PATTERN,
-} from '@evidence-poc/evidence-schema';
+import { DOMAIN_ID_PATTERN } from '@evidence-poc/evidence-schema';
 
 /** Typed-value rules for compile-time example evaluation. */
 const ISO_DATE_PATTERN = /^\d{4}-\d{2}-\d{2}$/;
@@ -159,10 +156,6 @@ export const normalizeJsonValue = (value: unknown): unknown => {
 
   return value;
 };
-
-/** True when `name` is a lower snake_case attribute name. */
-export const isAttributeName = (name: string): boolean =>
-  ATTRIBUTE_NAME_PATTERN.test(name);
 
 /**
  * Structural equality over normalized JSON, independent of key order.

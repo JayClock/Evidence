@@ -1,4 +1,4 @@
-import { Toaster as SonnerToaster, toast } from 'sonner';
+import { Toaster as SonnerToaster } from 'sonner';
 
 export { toast } from 'sonner';
 
@@ -37,5 +37,3 @@ export const Toaster = () => (
     }}
   />
 );
-
-export { toast as notify };

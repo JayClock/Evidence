@@ -1,7 +1,7 @@
 import { fireEvent, render, screen, within } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import { createDesktopStoryFixture } from '@evidence-poc/desktop-testing/story';
-import { FLOW_HIGHLIGHT_STYLES } from '@evidence-poc/desktop-feature-canvas';
+import { FLOW_HIGHLIGHT_STYLES } from '@evidence-poc/desktop-ui-kit';
 import {
   computeFlowHighlight,
   computeFulfillmentLayout,

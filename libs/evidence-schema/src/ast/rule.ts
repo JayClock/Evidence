@@ -55,8 +55,6 @@ export const RuleTargetSchema = z
     attribute: AttributeNameSchema,
   })
   .strict();
-export type RuleTarget = z.infer<typeof RuleTargetSchema>;
-
 export const RuleASTSchema = z
   .object({
     type: z.literal('rule'),

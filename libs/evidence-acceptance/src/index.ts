@@ -8,14 +8,7 @@ export {
   compileAcceptanceBaseline,
   renderDeliverables,
 } from './renderDeliverables.js';
-export {
-  projectAcceptanceTests,
-  type AcceptanceProjection,
-  type AcceptanceFlow,
-  type AcceptanceStep,
-  type AsyncPollSpec,
-  type StepNavigation,
-} from './delivery/scenarioProjector.js';
+export * from './projection.js';
 export { renderBruno } from './renderer/brunoRenderer.js';
 export { renderGithubWorkflows } from './renderer/githubRenderer.js';
 export {

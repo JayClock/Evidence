@@ -1,13 +1,10 @@
 import {
   normalizeDraftEvidenceKind,
-  type EvidenceKind,
   type IngestionDraft,
 } from '@evidence-poc/evidence-schema';
 
 import {
   assembleDraftFromRows,
-  inferContractSide,
-  inferEvidenceKind,
   type DraftRow,
 } from './draftAssembly.js';
 
@@ -298,7 +295,3 @@ export const parseBlueprint = (
 
 /** Reading a cell that holds several names, kept for callers that show it. */
 export const partyNamesOf = splitNames;
-
-export { inferContractSide, inferEvidenceKind };
-
-export type { EvidenceKind };

@@ -1,8 +1,6 @@
 import type { ModelDelivery } from './delivery/modelDelivery.js';
 import type { Diagnostic } from './diagnostics.js';
 
-export type JsonObject = Record<string, unknown>;
-
 /** Possible navigation; execution still requires runtime authorization and business checks. */
 export interface ApiJourneyStep {
   id: string;

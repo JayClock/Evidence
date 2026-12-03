@@ -118,21 +118,6 @@ export const compileSchema = (
   };
 };
 
-/** Rejects a schema that is not valid JSON Schema at all. */
-export const checkSchema = (schema: unknown): string | null => {
-  try {
-    compileSchema(schema);
-  } catch (error) {
-    return error instanceof Error ? error.message : String(error);
-  }
-
-  // A schema that references something outside itself cannot be checked locally;
-  // the design contract forbids those references in payloads.
-  return hasUnsupportedReference(schema)
-    ? '只支持本地内联 JSON Schema，不解析引用'
-    : null;
-};
-
 const hasUnsupportedReference = (schema: unknown): boolean => {
   if (Array.isArray(schema)) {
     return schema.some(hasUnsupportedReference);

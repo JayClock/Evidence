@@ -4,24 +4,7 @@ export {
   type ApiSensorOutcome,
 } from './sensors/native/nativeApiSensor.js';
 
-export {
-  buildSensorReport,
-  finalizeSensorReport,
-  fmCheckIssues,
-  keyDataSummaryOf,
-  stageGateSummaryOf,
-  type ApiCoverageSummary,
-  type FmCheckReport,
-  type KeyDataAuditReport,
-  type KeyDataDecision,
-  type KeyDataSummary,
-  type SensorIssue,
-  type SensorReport,
-  type SensorSeverity,
-  type SensorSource,
-  type StageGateReport,
-  type StageGateSummary,
-} from './sensors/sensorReport.js';
+export * from './browser.js';
 
 export {
   createSensorsEngine,
@@ -33,17 +16,21 @@ export {
 } from './sensors/sensorsEngine.js';
 
 export {
-  checkNativeStageGate,
-  filterFmCheckErrors,
-  isGateReadyReport,
   loadModelSources,
   runNativeFmCheck,
-  runNativeKeyDataAudit,
-  runNativeSensors,
   type ModelSources,
   type NativeFmCheckOptions,
   type NativeFmCheckOutcome,
+} from './sensors/native/modelSources.js';
+export { runNativeKeyDataAudit } from './sensors/native/nativeKeyDataAudit.js';
+export {
+  checkNativeStageGate,
+  filterFmCheckErrors,
+  isGateReadyReport,
+  type StageGateInput as NativeStageGateInput,
+} from './sensors/native/nativeStageGate.js';
+export {
+  runNativeSensors,
   type NativeSensorsInput,
   type NativeSensorsOutcome,
-  type StageGateInput as NativeStageGateInput,
-} from './sensors/native/index.js';
+} from './sensors/native/nativeSensors.js';

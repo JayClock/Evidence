@@ -12,11 +12,8 @@ import type {
   CreateProjectDialogResult,
   CreateProjectInput,
   CreateProjectResult,
-  EvidenceProjectSummary,
   OpenProjectDialogResult,
   OpenProjectResult,
-  ProjectTemplateId,
-  ProjectTemplateMeta,
   ProjectTemplatesResult,
   RecentProjectsResult,
   LivePersistenceInput,
@@ -42,9 +39,6 @@ export const EVIDENCE_IPC_CHANNELS = {
   artifactStatus: 'evidence:project:artifact-status',
   readArtifactStatus: 'evidence:project:read-artifact-status',
 } as const;
-
-export type EvidenceIpcChannel =
-  (typeof EVIDENCE_IPC_CHANNELS)[keyof typeof EVIDENCE_IPC_CHANNELS];
 
 /** The only surface the renderer can reach: no `ipcRenderer`, no `fs`. */
 export interface EvidenceDesktopApi {
@@ -103,20 +97,11 @@ export interface EvidenceDesktopApi {
 }
 
 export type {
-  DeliveryPreview,
-  DeliveryPreviewLink,
-  DeliveryPreviewService,
-} from './projects.js';
-
-export type {
   CreateProjectDialogResult,
   CreateProjectInput,
   CreateProjectResult,
-  EvidenceProjectSummary,
   OpenProjectDialogResult,
   OpenProjectResult,
-  ProjectTemplateId,
-  ProjectTemplateMeta,
   ProjectTemplatesResult,
   RecentProjectsResult,
   LivePersistenceInput,

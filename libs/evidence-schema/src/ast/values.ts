@@ -29,10 +29,3 @@ export function isValueType(value: unknown): value is ValueType {
 
 /** How a CEL binding is consumed: a single modeled instance or a collection. */
 export const BindingCardinalitySchema = z.enum(['one', 'many']);
-export type BindingCardinality = z.infer<typeof BindingCardinalitySchema>;
-
-export function isBindingCardinality(
-  value: unknown,
-): value is BindingCardinality {
-  return BindingCardinalitySchema.safeParse(value).success;
-}

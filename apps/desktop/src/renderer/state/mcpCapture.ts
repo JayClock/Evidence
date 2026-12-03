@@ -66,13 +66,3 @@ export const resolveCaptureRect = ({
 
   return intersectRects(content, visible);
 };
-
-/** Serializes the painter for `webContents.capturePage`. */
-export const toElectronRect = (
-  rect: CaptureRect,
-): { x: number; y: number; width: number; height: number } => ({
-  x: rect.x,
-  y: rect.y,
-  width: rect.width,
-  height: rect.height,
-});

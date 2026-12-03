@@ -1,7 +1,6 @@
 import { useEffect, useRef } from 'react';
 
 import {
-  buildKeyDataLedger,
   selectedEntityDetails,
   type DomainGraph,
   type ModelSession,
@@ -279,14 +278,4 @@ export const useMcpBridge = (context: McpBridgeContext): void => {
       }),
     [],
   );
-};
-
-/** Ledger summary reused by status surfaces outside the inspector. */
-export const keyDataSummaryOf = (document: DomainModelDocument) => {
-  const ledger = buildKeyDataLedger(document);
-
-  return {
-    total: ledger.entries.length,
-    decisionOwed: ledger.decisionOwed.length,
-  };
 };

@@ -17,11 +17,7 @@ import type {
   McpPatchResult,
 } from '../types.js';
 import { canvasFocus } from './canvasFocus.js';
-import {
-  TOOL_NAMES,
-  createEvidenceTools,
-  evidenceToolNames,
-} from './toolset.js';
+import { TOOL_NAMES, createEvidenceTools } from './toolset.js';
 
 const createClient = (
   overrides: Partial<EvidenceMcpAppClient> = {},
@@ -357,6 +353,7 @@ describe('createEvidenceTools', () => {
   });
 
   it('registers the read, patch and operator tools', () => {
+    const evidenceToolNames = Object.values(TOOL_NAMES);
     expect(evidenceToolNames).toEqual([
       TOOL_NAMES.appState,
       TOOL_NAMES.domainModel,

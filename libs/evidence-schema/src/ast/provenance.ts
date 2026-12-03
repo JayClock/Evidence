@@ -1,10 +1,6 @@
 import { CLAUSE_CATEGORIES } from './clause.js';
 import { z } from 'zod';
-import {
-  isVocabularyId,
-  vocabularyIds,
-  vocabularyLabels,
-} from '../vocabulary.js';
+import { vocabularyIds } from '../vocabulary.js';
 
 /**
  * Where a draft element came from.
@@ -28,22 +24,12 @@ export const INGESTION_SOURCE_KINDS = vocabularyIds(
   INGESTION_SOURCE_KIND_DEFINITIONS,
 );
 
-export const INGESTION_SOURCE_KIND_LABELS = vocabularyLabels(
-  INGESTION_SOURCE_KIND_DEFINITIONS,
-);
-
 export const IngestionSourceKindSchema = z.enum(
   INGESTION_SOURCE_KINDS as unknown as [
     IngestionSourceKind,
     ...IngestionSourceKind[],
   ],
 );
-
-export function isIngestionSourceKind(
-  value: unknown,
-): value is IngestionSourceKind {
-  return isVocabularyId(INGESTION_SOURCE_KIND_DEFINITIONS, value);
-}
 
 export const ProvenanceSnippetSchema = z
   .object({

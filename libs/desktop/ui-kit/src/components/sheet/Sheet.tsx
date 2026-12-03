@@ -103,17 +103,6 @@ export const SheetBody = ({ className, ...props }: ComponentProps<'div'>) => (
   />
 );
 
-export const SheetFooter = ({ className, ...props }: ComponentProps<'div'>) => (
-  <div
-    data-slot="sheet-footer"
-    className={cn(
-      'flex shrink-0 items-center justify-end gap-1.5 border-t border-border px-4 py-2.5',
-      className,
-    )}
-    {...props}
-  />
-);
-
 export const SheetTitle = ({
   className,
   ...props

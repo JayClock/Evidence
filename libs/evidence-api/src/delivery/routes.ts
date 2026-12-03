@@ -1,6 +1,5 @@
 import { bindStoryFlowsToRoutes, type BoundStoryFlow } from './storyBinding.js';
 import { fieldFor } from './fieldOrigin.js';
-export { fieldFor } from './fieldOrigin.js';
 import {
   domainHierarchy,
   type DomainModelDocument,

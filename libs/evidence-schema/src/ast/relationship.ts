@@ -1,11 +1,7 @@
 import { z } from 'zod';
 import { EntityIdSchema } from './entity.js';
 import { DomainIdSchema } from './id.js';
-import {
-  isVocabularyId,
-  vocabularyIds,
-  vocabularyLabels,
-} from '../vocabulary.js';
+import { vocabularyIds, vocabularyLabels } from '../vocabulary.js';
 
 /** Relationship kinds of the pure graph fulfillment model. */
 export const RELATIONSHIP_KIND_DEFINITIONS = {
@@ -15,9 +11,6 @@ export const RELATIONSHIP_KIND_DEFINITIONS = {
 
 export type RelationshipKind = keyof typeof RELATIONSHIP_KIND_DEFINITIONS;
 export const RELATIONSHIP_KINDS = vocabularyIds(RELATIONSHIP_KIND_DEFINITIONS);
-export const RELATIONSHIP_KIND_LABELS = vocabularyLabels(
-  RELATIONSHIP_KIND_DEFINITIONS,
-);
 export const RelationshipKindSchema = z.enum(
   RELATIONSHIP_KINDS as unknown as [RelationshipKind, ...RelationshipKind[]],
 );
@@ -117,12 +110,3 @@ export const RelationshipASTSchema = z
       });
   });
 export type RelationshipAST = z.infer<typeof RelationshipASTSchema>;
-
-export function isRelationshipKind(value: unknown): value is RelationshipKind {
-  return isVocabularyId(RELATIONSHIP_KIND_DEFINITIONS, value);
-}
-
-/** Value semantics are intentionally left to the owning rule language. */
-export function isCardinality(value: unknown): value is CardinalityAST {
-  return CardinalityASTSchema.safeParse(value).success;
-}

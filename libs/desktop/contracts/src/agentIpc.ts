@@ -35,9 +35,6 @@ export const EVIDENCE_AGENT_IPC_CHANNELS = {
   report: 'evidence:sensor:report',
 } as const;
 
-export type EvidenceAgentIpcChannel =
-  (typeof EVIDENCE_AGENT_IPC_CHANNELS)[keyof typeof EVIDENCE_AGENT_IPC_CHANNELS];
-
 /** Every call carries the project root so the main process can key its runtimes. */
 export interface AgentProjectInput {
   rootPath: string;

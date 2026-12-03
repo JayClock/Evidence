@@ -22,11 +22,7 @@ export const EVIDENCE_INSTRUCTIONS: readonly string[] = [
   WORKFLOW_PROMPT,
 ];
 
-export {
-  INGESTION_EXAMPLES,
-  INGESTION_PROMPT,
-  buildIngestionPrompt,
-} from './ingestion.js';
+export { INGESTION_PROMPT } from './ingestion.js';
 
 export {
   CLARIFICATION_PROMPT,

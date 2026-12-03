@@ -96,8 +96,6 @@ export interface BusinessStoryProjection {
   readonly scenes: readonly StoryScene[];
 }
 
-export type { WhatIfTriggerEvaluation } from '@evidence-poc/evidence-model-core';
-
 export interface WhatIfContractContext {
   readonly contractTitle?: string;
   readonly contextTitle?: string;

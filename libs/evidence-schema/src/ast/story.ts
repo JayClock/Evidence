@@ -2,7 +2,7 @@ import { z } from 'zod';
 import { EntityIdSchema } from './entity.js';
 import { DomainIdSchema } from './id.js';
 import { JsonObjectSchema } from './json.js';
-import { vocabularyIds, vocabularyLabels } from '../vocabulary.js';
+import { vocabularyIds } from '../vocabulary.js';
 
 const nonEmptyText = z.string().regex(/\S/u, 'must be a non-empty string');
 export const StoryNarrationSchema = nonEmptyText.describe(
@@ -53,7 +53,6 @@ export const STORY_KIND_DEFINITIONS = {
 
 export type StoryKind = keyof typeof STORY_KIND_DEFINITIONS;
 export const STORY_KINDS = vocabularyIds(STORY_KIND_DEFINITIONS);
-export const STORY_KIND_LABELS = vocabularyLabels(STORY_KIND_DEFINITIONS);
 export const StoryKindSchema = z.enum(
   STORY_KINDS as unknown as [StoryKind, ...StoryKind[]],
 );

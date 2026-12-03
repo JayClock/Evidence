@@ -46,14 +46,6 @@ export const CLAUSE_DESTINATION_DEFINITIONS = {
 
 export type ClauseDestination = keyof typeof CLAUSE_DESTINATION_DEFINITIONS;
 
-export const CLAUSE_DESTINATIONS = vocabularyIds(
-  CLAUSE_DESTINATION_DEFINITIONS,
-);
-
-export const CLAUSE_DESTINATION_LABELS = vocabularyLabels(
-  CLAUSE_DESTINATION_DEFINITIONS,
-);
-
 export const CLAUSE_CATEGORY_DEFINITIONS = {
   business: {
     label: '业务逻辑',
@@ -83,11 +75,6 @@ export const CLAUSE_CATEGORY_LABELS = vocabularyLabels(
   CLAUSE_CATEGORY_DEFINITIONS,
 );
 
-export const CLAUSE_CATEGORY_ENGLISH_LABELS = vocabularyField(
-  CLAUSE_CATEGORY_DEFINITIONS,
-  'englishLabel',
-);
-
 export const CLAUSE_CATEGORY_HINTS = vocabularyField(
   CLAUSE_CATEGORY_DEFINITIONS,
   'hint',
@@ -100,11 +87,6 @@ export const CLAUSE_DESTINATION_OF = vocabularyField(
 
 export const isClauseCategory = (value: unknown): value is ClauseCategory =>
   isVocabularyId(CLAUSE_CATEGORY_DEFINITIONS, value);
-
-export const isClauseDestination = (
-  value: unknown,
-): value is ClauseDestination =>
-  isVocabularyId(CLAUSE_DESTINATION_DEFINITIONS, value);
 
 /** One sentence of the agreement, with the reading that was given to it. */
 export interface ClauseAnnotation {

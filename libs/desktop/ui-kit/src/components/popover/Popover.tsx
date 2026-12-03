@@ -6,9 +6,6 @@ import { cn } from '../../utils';
 /** Anchored floating surface: filters, dense legends, inline hints. */
 export const Popover = PopoverPrimitive.Root;
 export const PopoverTrigger = PopoverPrimitive.Trigger;
-export const PopoverAnchor = PopoverPrimitive.Anchor;
-export const PopoverClose = PopoverPrimitive.Close;
-
 export const PopoverContent = ({
   className,
   align = 'start',

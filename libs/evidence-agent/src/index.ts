@@ -8,29 +8,17 @@ export {
 export { describeStoryExpectation } from './story/storyExpectation.js';
 export type {
   BusinessStoryProjection,
-  CausalPrerequisite,
   DocumentCardField,
-  StoryFulfillmentRequest,
-  DomainActivity,
-  NextStepExpectation,
-  StoryNarrativeText,
   StoryScene,
-  WhatIfTriggerEvaluation,
 } from './story/types.js';
 
 // ─── Agent session and prompts ───────────────────────────────────────────
 export {
   CLARIFICATION_PROMPT,
   EVIDENCE_INSTRUCTIONS,
-  EVIDENCE_SYSTEM_PROMPT,
-  INGESTION_EXAMPLES,
-  INGESTION_PROMPT,
-  MODELING_PROMPT,
-  ROLE_PROMPT,
   STORMING_PROMPT,
   WHAT_IF_PROMPT,
   WORKFLOW_PROMPT,
-  buildIngestionPrompt,
 } from './prompts/index.js';
 export { STORY_NARRATION_INSTRUCTIONS } from './prompts/modeling.js';
 
@@ -46,7 +34,6 @@ export {
   type AcpAgentSessionOptions,
   type AcpLaunchSpec,
 } from './client/acpAgentSession.js';
-export { createAcpEventProjector } from './client/streamEvents.js';
 export {
   runBuiltinPiAcpStdio,
   type BuiltinPiLaunchConfig,

@@ -11,9 +11,6 @@ export const EVIDENCE_MCP_IPC_CHANNELS = {
   status: 'evidence:mcp:status',
 } as const;
 
-export type EvidenceMcpIpcChannel =
-  (typeof EVIDENCE_MCP_IPC_CHANNELS)[keyof typeof EVIDENCE_MCP_IPC_CHANNELS];
-
 /** Methods only the renderer can answer, because they read the live session. */
 export type McpRendererMethod =
   | 'get_app_state'

@@ -7,26 +7,19 @@
  */
 export { resolveEffectiveRoutes } from './delivery/routeSelection.js';
 export { buildDeliveryRoutes } from './delivery/routes.js';
-export { allowedCallerRoleRefs } from './delivery/addressing.js';
 export { fieldFor } from './delivery/fieldOrigin.js';
-export type {
-  DeliveryExample,
-  DeliveryField,
-  DeliveryFieldReason,
-} from './delivery/routes.js';
+export type { DeliveryField } from './delivery/routes.js';
 
 export {
   buildDeliveryContract,
   itemResponseSchemaOf,
 } from './delivery/modelDelivery.js';
-export { componentName } from './delivery/schemaName.js';
 export { compareText } from './order.js';
 export type { DeliveryRoute } from './delivery/routes.js';
 
 export {
   bindStoryFlowsToRoutes,
   storyRefsByRoute,
-  type BoundStoryFixture,
   type BoundStoryFlow,
   type BoundStoryStep,
   type RouteStoryRef,

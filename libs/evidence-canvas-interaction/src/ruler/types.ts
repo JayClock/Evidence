@@ -1,5 +1,3 @@
-export type RulerAxis = 'x' | 'y';
-
 export type RulerTickLevel = 'major' | 'minor';
 
 export interface RulerTick {

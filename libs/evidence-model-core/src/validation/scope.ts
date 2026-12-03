@@ -10,8 +10,4 @@ export {
   fulfillmentResults,
   pairingGaps,
 } from './scope/completeness.js';
-export {
-  ReadyScopeError,
-  readyScope,
-  type ReadyScopeReport,
-} from './scope/readyScope.js';
+export { readyScope } from './scope/readyScope.js';

@@ -9,7 +9,7 @@ export interface McpClientConfig {
   configPath: string;
 }
 
-export const MCP_SERVER_KEY = 'evidence-desktop';
+const MCP_SERVER_KEY = 'evidence-desktop';
 
 /**
  * Config files the app keeps in sync.

@@ -68,14 +68,3 @@ export function DropdownMenuRadioItem({
     </Primitive.RadioItem>
   );
 }
-export function DropdownMenuShortcut({
-  className,
-  ...props
-}: ComponentProps<'span'>) {
-  return (
-    <span
-      className={cn('ml-auto text-[10px] text-muted-foreground', className)}
-      {...props}
-    />
-  );
-}

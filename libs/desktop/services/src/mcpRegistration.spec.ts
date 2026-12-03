@@ -5,7 +5,6 @@ import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 
 import {
-  MCP_SERVER_KEY,
   evidenceMcpServerEntry,
   mcpClientConfigs,
   synchronizeEvidenceMcpRegistration,
@@ -86,10 +85,10 @@ describe('synchronizeEvidenceMcpRegistration', () => {
     expect(result.updated).toEqual(['Cursor']);
     expect(written.theme).toBe('dark');
     expect(Object.keys(written.mcpServers).sort()).toEqual([
-      MCP_SERVER_KEY,
+      'evidence-desktop',
       'other',
     ]);
-    expect(written.mcpServers[MCP_SERVER_KEY]).toMatchObject({
+    expect(written.mcpServers['evidence-desktop']).toMatchObject({
       command: '/bin/evidence',
       args: ['/app/headless.js', '--mcp-stdio'],
     });

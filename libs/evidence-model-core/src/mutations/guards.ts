@@ -7,11 +7,9 @@ import {
   type EntityAST,
   type EvidenceEntityAST,
   entityPlacementIssues,
-  isAttributeName,
   isContextEntity,
   isContractEntity,
   isDomainId,
-  isEvidenceEntity,
   isPartyRole,
   type RoleEntityAST,
 } from '@evidence-poc/evidence-schema';
@@ -29,12 +27,6 @@ export function fail(
 export const assertId = (id: string): void => {
   if (!isDomainId(id)) {
     fail('id.invalid', `'${id}' does not match the FM identifier grammar.`);
-  }
-};
-
-export const assertAttributeName = (name: string): void => {
-  if (!isAttributeName(name)) {
-    fail('attribute.notFound', `'${name}' must use lower snake_case.`);
   }
 };
 
@@ -190,11 +182,3 @@ export const assertEntityPlacement = (
   const [issue] = entityPlacementIssues(document, entity);
   if (issue) fail(issue.code, issue.message);
 };
-
-export const isEvidenceWithContract = (
-  entity: EntityAST,
-): entity is EvidenceEntityAST =>
-  isEvidenceEntity(entity) &&
-  (entity.kind === 'fulfillment_request' ||
-    entity.kind === 'fulfillment_confirmation' ||
-    entity.kind === 'contract');

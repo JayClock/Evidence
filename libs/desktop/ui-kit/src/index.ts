@@ -3,22 +3,18 @@ export {
   ResizablePanel,
   ResizablePanelGroup,
 } from './Resizable.js';
-export type { ResizableHandleProps } from './Resizable.js';
 export { cn } from './utils.js';
 
 // Design-system primitives. Every desktop surface composes these instead of
 // growing its own button, popover or toast, so density and focus rings stay one
 // decision rather than one per screen.
-export { Button, controlVariants } from './components/button/Button.js';
-export type { ButtonProps } from './components/button/Button.js';
+export { Button } from './components/button/Button.js';
 export { Badge, badgeVariants } from './components/badge/Badge.js';
-export type { BadgeProps } from './components/badge/Badge.js';
 export { Kbd, KbdChord } from './components/badge/Kbd.js';
 export {
   Alert,
   AlertDescription,
   AlertTitle,
-  alertVariants,
 } from './components/alert/Alert.js';
 export { Card } from './components/card/Card.js';
 export {
@@ -27,9 +23,6 @@ export {
   DialogContent,
   DialogDescription,
   DialogFooter,
-  DialogHeader,
-  DialogOverlay,
-  DialogPortal,
   DialogTitle,
   DialogTrigger,
 } from './components/dialog/Dialog.js';
@@ -39,18 +32,12 @@ export {
   SheetClose,
   SheetContent,
   SheetDescription,
-  SheetFooter,
   SheetHeader,
-  SheetOverlay,
-  SheetPortal,
   SheetTitle,
   SheetTrigger,
 } from './components/sheet/Sheet.js';
-export type { SheetContentProps } from './components/sheet/Sheet.js';
 export {
   Popover,
-  PopoverAnchor,
-  PopoverClose,
   PopoverContent,
   PopoverTrigger,
 } from './components/popover/Popover.js';
@@ -60,7 +47,6 @@ export {
   TooltipProvider,
   TooltipTrigger,
 } from './components/tooltip/Tooltip.js';
-export type { TooltipContentProps } from './components/tooltip/Tooltip.js';
 export {
   Command,
   CommandDialog,
@@ -69,12 +55,9 @@ export {
   CommandInput,
   CommandItem,
   CommandList,
-  CommandLoading,
-  CommandSeparator,
   CommandShortcut,
 } from './components/command/Command.js';
-export type { CommandDialogProps } from './components/command/Command.js';
-export { Toaster, notify, toast } from './components/sonner/Toaster.js';
+export { Toaster, toast } from './components/sonner/Toaster.js';
 export {
   Avatar,
   AvatarFallback,
@@ -107,5 +90,4 @@ export * from './components/label/Label.js';
 export * from './components/scroll-area/ScrollArea.js';
 export * from './components/separator/Separator.js';
 export * from './components/collapsible/Collapsible.js';
-export * from './components/switch/Switch.js';
 export * from './components/checkbox/Checkbox.js';

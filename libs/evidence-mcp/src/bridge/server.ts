@@ -6,7 +6,6 @@ import {
   type EvidenceMcpAppRequest,
   type EvidenceMcpAppResult,
   EvidenceMcpError,
-  type EvidenceMcpErrorCode,
   type McpBridgeContext,
   type McpBridgeRequest,
 } from '../types.js';
@@ -180,5 +179,3 @@ export const createEvidenceMcpBridgeServer = async ({
       }),
   };
 };
-
-export type { EvidenceMcpErrorCode };

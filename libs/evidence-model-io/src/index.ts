@@ -10,20 +10,15 @@ export {
   readModelDirectory,
   writeModelDirectory,
   ModelSourceChangedError,
-  type WriteModelResult,
 } from './adapters/diskAdapter.js';
 
 export {
-  MODEL_GENERATED_TREE,
   modelDigestOf,
   readModelRoot,
   readModelRootBytes,
-  readModelRootFiles,
-  type ModelRootBytes,
 } from './adapters/modelRoot.js';
 
 export {
-  MODEL_DIRECTORY,
   workspacePaths,
   readDeliverySelection,
   parseDeliverySelection,

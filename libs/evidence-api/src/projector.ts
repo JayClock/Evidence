@@ -16,7 +16,6 @@ import {
 import { buildDeliveryRoutes } from './delivery/routes.js';
 import {
   errorDiagnostic,
-  hasErrors,
   normalizeDiagnostics,
   type Diagnostic,
 } from './diagnostics.js';
@@ -35,8 +34,6 @@ import {
   type CandidateRouteEntry,
 } from './delivery/routeSelection.js';
 import type { ApiSelectionDocument } from '@evidence-poc/evidence-model-io';
-
-export type Projection = EvidenceApiSnapshot;
 
 export interface BuildProjectionInput {
   index: ModelIndex;
@@ -240,7 +237,3 @@ export const buildDelivery = (
   return buildProjection({ index: index!, hypermediaFormat, selection })
     .projection;
 };
-
-/** Complete here means no API findings; it never means release authorization. */
-export const isComplete = (projection: EvidenceApiSnapshot): boolean =>
-  !hasErrors(projection.diagnostics) && projection.diagnostics.length === 0;

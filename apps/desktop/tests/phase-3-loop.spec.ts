@@ -17,10 +17,7 @@ import {
 } from '@evidence-poc/evidence-agent';
 import { createModelSession } from '@evidence-poc/evidence-model-core';
 import { readModelDirectory } from '@evidence-poc/evidence-model-io';
-import {
-  MCP_SESSION_TOKEN_ENV,
-  evidenceToolNames,
-} from '@evidence-poc/evidence-mcp';
+import { MCP_SESSION_TOKEN_ENV, TOOL_NAMES } from '@evidence-poc/evidence-mcp';
 import type { EntityCreation } from '@evidence-poc/evidence-schema';
 
 import { createAgentRuntime } from '../src/main/agentRuntime';
@@ -73,6 +70,7 @@ const sensorReport = (): SensorReport => ({
 });
 
 it('keeps the packaged modeling instructions aligned with the MCP tool names', () => {
+  const evidenceToolNames = Object.values(TOOL_NAMES);
   for (const prompt of [
     STORMING_PROMPT,
     CLARIFICATION_PROMPT,
