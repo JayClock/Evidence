@@ -85,5 +85,6 @@ if (!('DOMMatrixReadOnly' in globalThis)) {
 
 afterEach(() => {
   localStorage.removeItem('evidence.workspace.devMode');
+  localStorage.removeItem('evidence.story.techDetailsOpen');
   cleanup();
 });

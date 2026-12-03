@@ -866,8 +866,12 @@ describe('EditorScreen', () => {
     );
     render(<EditorScreen rootPath="/models/payment" />);
     await readyCanvas();
-    fireEvent.click(screen.getByRole('button', { name: 'Dev Mode' }));
     const drawer = await selectCanvasFlow(/正常付款/);
+    expect((await drawer.findAllByText(/验收覆盖/)).length).toBeGreaterThan(0);
+    const negatives = drawer.getByRole('button', { name: /负面验收用例/ });
+    expect(negatives).toHaveAttribute('aria-expanded', 'false');
+    fireEvent.click(negatives);
+    expect(drawer.getByText(/拒绝付款 ·/)).toBeVisible();
     expect(drawer.queryByRole('button', { name: /拒绝付款/ })).toBeNull();
     fireEvent.keyDown(window, { code: 'KeyD', altKey: true });
     const hub = within(

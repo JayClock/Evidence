@@ -24,7 +24,6 @@ const GROUPS = ['evidence', 'participant', 'role'] as const;
 type DirectoryCategory = (typeof GROUPS)[number];
 
 interface EntityDrawerProps {
-  devMode: boolean;
   diagnostics?: DiagnosticIndex;
   graph: DomainGraph;
   selectedNodeId: string | null;
@@ -32,7 +31,6 @@ interface EntityDrawerProps {
 }
 
 export const EntityDrawer = ({
-  devMode,
   diagnostics,
   graph,
   selectedNodeId,
@@ -102,13 +100,15 @@ export const EntityDrawer = ({
                             entity.category !== 'context' && entity.contextRef
                               ? graph.getEntity(entity.contextRef)?.label
                               : undefined;
-                          const issue = devMode && diagnostics?.get(entity.id);
-                          const details = [
-                            context,
-                            ...(devMode ? [entity.name, entity.id] : []),
-                          ]
-                            .filter(Boolean)
-                            .join(' · ');
+                          const severity = diagnostics?.get(
+                            entity.id,
+                          )?.severity;
+                          const issue =
+                            severity === 'block'
+                              ? '阻断'
+                              : severity === 'warn'
+                                ? '警告'
+                                : undefined;
                           return (
                             <li key={entity.id}>
                               <ContextMenu>
@@ -117,7 +117,13 @@ export const EntityDrawer = ({
                                     type="button"
                                     aria-current={selected || undefined}
                                     aria-label={entity.label}
-                                    title={[entity.label, details]
+                                    aria-description={issue}
+                                    title={[
+                                      entity.label,
+                                      context,
+                                      entity.name,
+                                      entity.id,
+                                    ]
                                       .filter(Boolean)
                                       .join(' · ')}
                                     onClick={() => onReveal(entity.id)}
@@ -129,23 +135,27 @@ export const EntityDrawer = ({
                                     )}
                                   >
                                     <span className="min-w-0 flex-1">
-                                      <span
-                                        className={cn(
-                                          'block truncate',
-                                          issue &&
-                                            (issue.severity === 'block'
-                                              ? 'text-destructive'
-                                              : 'text-warning'),
-                                        )}
-                                      >
+                                      <span className="block truncate">
                                         {entity.label}
                                       </span>
-                                      {details && (
+                                      {context && (
                                         <small className="block truncate text-muted-foreground">
-                                          {details}
+                                          {context}
                                         </small>
                                       )}
                                     </span>
+                                    {issue && (
+                                      <span
+                                        aria-hidden="true"
+                                        title={issue}
+                                        className={cn(
+                                          'size-1.5 shrink-0 rounded-full',
+                                          severity === 'block'
+                                            ? 'bg-destructive'
+                                            : 'bg-warning',
+                                        )}
+                                      />
+                                    )}
                                     {selected ? (
                                       <span
                                         aria-hidden="true"

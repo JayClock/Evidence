@@ -255,7 +255,6 @@ const EditorWorkspace = ({
 
           {directoryVisible ? (
             <EntityDrawer
-              devMode={surfaces.devMode}
               diagnostics={diagnosticsStale ? undefined : diagnostics}
               graph={state.graph}
               selectedNodeId={primaryNodeIdOf(state.selection)}
@@ -265,7 +264,6 @@ const EditorWorkspace = ({
 
           {flowsVisible && (
             <FlowDrawer
-              devMode={surfaces.devMode}
               coverage={delivery.analysis?.storyFlows}
               stories={state.document.stories}
               flow={navigation.flowHighlight}

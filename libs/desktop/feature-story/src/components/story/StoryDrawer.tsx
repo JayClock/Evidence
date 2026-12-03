@@ -1,22 +1,28 @@
 import type { DeliveryStoryStepBinding } from '@evidence-poc/desktop-contracts/delivery';
 import type { WhatIfFocus } from '@evidence-poc/desktop-contracts/agentIpc';
-import { useEffect, useRef, type ReactNode } from 'react';
+import { ChevronDown } from 'lucide-react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import {
   Tabs,
   TabsList,
   TabsTrigger,
   TabsContent,
   Badge,
+  Collapsible,
+  CollapsibleTrigger,
+  CollapsibleContent,
   Button,
 } from '@evidence-poc/desktop-ui-kit';
 import type { StoryPlaybackController } from '../../state/useStoryPlayback';
 import { StorySandboxPane } from './StorySandboxPane';
 import { StorySceneSheet, type ClarifyStoryGap } from './StorySceneSheet';
 
+const techDetailsKey = 'evidence.story.techDetailsOpen';
+
 export type StoryView = 'evolution' | 'inspector';
 
 interface StoryDrawerProps {
-  devMode?: boolean;
+  routeLabel?: string;
   deliveryStep?: DeliveryStoryStepBinding;
   playback: StoryPlaybackController;
   view: StoryView;
@@ -38,7 +44,7 @@ interface StoryDrawerProps {
 }
 
 export const StoryDrawer = ({
-  devMode = false,
+  routeLabel,
   deliveryStep,
   playback,
   view,
@@ -58,6 +64,21 @@ export const StoryDrawer = ({
   onDiscussWhatIf,
   reviewPending = false,
 }: StoryDrawerProps) => {
+  const [techDetailsOpen, setTechDetailsOpen] = useState(() => {
+    try {
+      return localStorage.getItem(techDetailsKey) === 'true';
+    } catch {
+      return false;
+    }
+  });
+  const toggleTechDetails = (open: boolean) => {
+    setTechDetailsOpen(open);
+    try {
+      localStorage.setItem(techDetailsKey, String(open));
+    } catch {
+      /* Keep the preference for this session when storage is unavailable. */
+    }
+  };
   const evolutionTab = useRef<HTMLButtonElement>(null);
   const whatIfHeading = useRef<HTMLHeadingElement>(null);
   const revealWhatIf = () => {
@@ -98,9 +119,6 @@ export const StoryDrawer = ({
       >
         <div className="flex min-w-0 items-center gap-2">
           <h2 className="truncate text-xs font-semibold">故事剧情与步骤</h2>
-          <Badge variant={devMode ? 'devMode' : 'businessMode'}>
-            {devMode ? 'Dev Mode' : '业务视图'}
-          </Badge>
         </div>
         {step && (
           <Badge>
@@ -175,12 +193,21 @@ export const StoryDrawer = ({
                     onDiscussWhatIf={onDiscussWhatIf}
                     onPlayBranch={playBranch}
                   />
-                  {devMode && (
-                    <section
-                      aria-label="规则沙盒"
-                      className="flex flex-col gap-2 rounded-lg border border-dev-border bg-surface p-3"
-                    >
-                      <h3 className="font-semibold">规则沙盒</h3>
+                  <Collapsible
+                    open={techDetailsOpen}
+                    onOpenChange={toggleTechDetails}
+                    className="rounded-lg border border-border bg-surface p-3"
+                  >
+                    <h3>
+                      <CollapsibleTrigger className="group flex w-full items-center gap-1 text-left font-semibold">
+                        <ChevronDown
+                          aria-hidden="true"
+                          className="size-3 group-data-[state=closed]:-rotate-90"
+                        />
+                        技术验证与规则求值
+                      </CollapsibleTrigger>
+                    </h3>
+                    <CollapsibleContent className="mt-2 flex flex-col gap-2 wrap-anywhere">
                       <p>
                         前置步骤（basedOn） · {step.basedOn.join('、') || '无'}
                       </p>
@@ -192,7 +219,8 @@ export const StoryDrawer = ({
                       </p>
                       <p>
                         验收接口 ·{' '}
-                        {deliveryStep?.routeId ??
+                        {routeLabel ??
+                          deliveryStep?.routeId ??
                           deliveryStep?.bindingError ??
                           '待绑定'}
                       </p>
@@ -207,8 +235,8 @@ export const StoryDrawer = ({
                           )}
                         </div>
                       ))}
-                    </section>
-                  )}
+                    </CollapsibleContent>
+                  </Collapsible>
                 </>
               )}
               {!step && playback.scenes.length > 0 && (

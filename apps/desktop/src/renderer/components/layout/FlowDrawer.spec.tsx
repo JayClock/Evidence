@@ -61,7 +61,8 @@ describe('FlowDrawer', () => {
     const root = screen.getByRole('complementary', { name: '业务流' });
     const buttons = within(root).getAllByRole('button');
     expect(buttons[0]).toHaveTextContent(main.title);
-    expect(buttons).toHaveLength(2);
+    expect(buttons).toHaveLength(3);
+    expect(buttons[2]).toHaveAccessibleName('负面验收用例 (2)');
     expect(
       within(root).getByRole('heading', { name: '业务流 (2)' }),
     ).toBeVisible();

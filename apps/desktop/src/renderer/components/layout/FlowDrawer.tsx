@@ -1,4 +1,5 @@
 import type { DeliveryStoryFlow } from '@evidence-poc/desktop-contracts/delivery';
+import { ChevronDown } from 'lucide-react';
 import { useMemo } from 'react';
 import type { DomainStoryAST } from '@evidence-poc/evidence-schema';
 import type { FlowHighlightResult } from '@evidence-poc/evidence-canvas-interaction';
@@ -9,6 +10,10 @@ import {
   type StoryTreeNode,
 } from '@evidence-poc/evidence-model-core';
 import {
+  Badge,
+  Collapsible,
+  CollapsibleTrigger,
+  CollapsibleContent,
   Button,
   cn,
   FLOW_HIGHLIGHT_STYLES,
@@ -19,7 +24,6 @@ import {
 } from '@evidence-poc/desktop-ui-kit';
 
 type FlowDrawerProps = {
-  devMode?: boolean;
   coverage?: readonly DeliveryStoryFlow[];
   stories: readonly DomainStoryAST[];
   flow: FlowHighlightResult | null;
@@ -36,7 +40,6 @@ const rowClass =
 
 function FlowRow({
   entry,
-  devMode,
   coverage,
   flow,
   activeStep,
@@ -47,9 +50,7 @@ function FlowRow({
   onPreviewStep,
 }: Omit<FlowDrawerProps, 'stories'> & { entry: StoryTreeNode }) {
   const { story, children, forkSequence } = entry;
-  const projected = devMode
-    ? coverage?.find((item) => item.storyId === story.id)
-    : undefined;
+  const projected = coverage?.find((item) => item.storyId === story.id);
   const selected = flow?.storyId === story.id;
   return (
     <li>
@@ -169,7 +170,6 @@ function FlowRow({
             <FlowRow
               key={child.story.id}
               entry={child}
-              devMode={devMode}
               coverage={coverage}
               flow={flow}
               activeStep={activeStep}
@@ -187,23 +187,34 @@ function FlowRow({
 }
 
 export function FlowDrawer({ stories, ...controls }: FlowDrawerProps) {
-  const { entries, count } = useMemo(() => {
+  const { entries, count, negatives } = useMemo(() => {
     const visible = stories.filter(isBusinessStory);
     return {
+      negatives: stories.filter((story) => story.kind === 'negative'),
       entries: groupStoryTree(visible, isBusinessStep),
       count: visible.length,
     };
   }, [stories]);
+  const projectedSteps = controls.coverage
+    ?.filter(isBusinessStory)
+    .flatMap((item) => item.steps);
+
   return (
     <aside
       aria-label="业务流"
       data-workbench-chrome=""
       className="flex w-[220px] shrink-0 flex-col border-r border-border bg-surface"
     >
-      <header className="flex h-9 shrink-0 items-center border-b border-border px-3">
+      <header className="flex h-9 shrink-0 items-center justify-between gap-1 border-b border-border px-3">
         <h2 className="text-xs font-semibold text-foreground">
           业务流 ({count})
         </h2>
+        {projectedSteps && (
+          <Badge title="所有业务流中已绑定接口的验收步骤">
+            验收覆盖 {projectedSteps.filter((step) => step.routeId).length}/
+            {projectedSteps.length}
+          </Badge>
+        )}
       </header>
       <div className="min-h-0 flex-1 overflow-y-auto p-2">
         {entries.length ? (
@@ -217,21 +228,34 @@ export function FlowDrawer({ stories, ...controls }: FlowDrawerProps) {
             暂无业务流
           </p>
         )}
-        {controls.devMode &&
-          stories.some((story) => story.kind === 'negative') && (
-            <section className="mt-3 border-t border-border pt-2">
-              <h3 className="text-xs font-semibold">负面验收用例</h3>
-              <ul>
-                {stories
-                  .filter((story) => story.kind === 'negative')
-                  .map((story) => (
-                    <li key={story.id} className="text-xs">
-                      {story.title} · {story.steps.length} 步
-                    </li>
-                  ))}
+        <Collapsible asChild>
+          <section className="mt-3 border-t border-border pt-2">
+            <h3>
+              <CollapsibleTrigger asChild disabled={negatives.length === 0}>
+                <Button
+                  variant="ghost"
+                  size="xs"
+                  className="group w-full justify-start"
+                >
+                  <ChevronDown
+                    aria-hidden="true"
+                    className="size-3 group-data-[state=closed]:-rotate-90"
+                  />
+                  负面验收用例 ({negatives.length})
+                </Button>
+              </CollapsibleTrigger>
+            </h3>
+            <CollapsibleContent>
+              <ul className="flex flex-col gap-1 px-2 py-1 text-xs">
+                {negatives.map((story) => (
+                  <li key={story.id}>
+                    {story.title} · {story.steps.length} 步
+                  </li>
+                ))}
               </ul>
-            </section>
-          )}
+            </CollapsibleContent>
+          </section>
+        </Collapsible>
       </div>
     </aside>
   );
