@@ -366,8 +366,7 @@ describe('context kinds', () => {
       });
       const allowed =
         contextRef === 'b42f9151-623d-5450-b4a0-8d9713d923bf' ||
-        (contextRef === '35c9520e-e827-5d80-9f42-d2a4e1ad217f' &&
-          (kind === 'party' || kind === 'domain'));
+        contextRef === '35c9520e-e827-5d80-9f42-d2a4e1ad217f';
       const issues = validate(document).issues;
       if (allowed) expect(issues).toEqual([]);
       else

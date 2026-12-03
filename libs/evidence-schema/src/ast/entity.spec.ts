@@ -195,13 +195,45 @@ describe('business time semantics', () => {
 
   it('places canonical and supporting evidence by business stage', () => {
     expect(evidenceStageOf(contract)).toBe('contract');
+    expect(evidenceStageOf({ ...contract, stage: 'rfp' })).toBe('contract');
+    const attachment: EvidenceEntityAST = {
+      ...paymentRequest,
+      kind: 'other_evidence',
+      contextRef: undefined,
+    };
+    expect(evidenceStageOf(attachment)).toBeUndefined();
+    expect(evidenceStageOf({ ...attachment, stage: 'proposal' })).toBe(
+      'proposal',
+    );
+    expect(evidenceStageOf(attachment, contractContext)).toBe('fulfillment');
     expect(
-      evidenceStageOf({
-        ...contract,
-        kind: 'other_evidence',
-        stage: 'proposal',
+      evidenceStageOf(attachment, { ...contractContext, kind: 'domain' }),
+    ).toBe('fulfillment');
+
+    const channel = { ...contractContext, kind: 'pre_contract' } as const;
+    const contextMembers: EvidenceEntityAST[] = [
+      { ...attachment, kind: 'proposal' },
+    ];
+    expect(evidenceStageOf(attachment, channel)).toBe('rfp');
+    expect(evidenceStageOf(attachment, channel, { contextMembers })).toBe(
+      'proposal',
+    );
+    expect(
+      evidenceStageOf(attachment, channel, {
+        contextMembers,
+        referencedStages: ['rfp'],
+      }),
+    ).toBe('rfp');
+    expect(
+      evidenceStageOf(attachment, channel, {
+        referencedStages: ['proposal', 'rfp'],
       }),
     ).toBe('proposal');
+    expect(
+      evidenceStageOf({ ...attachment, stage: 'rfp' }, channel, {
+        referencedStages: ['proposal'],
+      }),
+    ).toBe('rfp');
   });
 });
 

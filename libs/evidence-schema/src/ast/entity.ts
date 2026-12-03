@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { AttributeNameSchema, DOMAIN_ID_PATTERN, DomainIdSchema } from './id.js';
+import { lifecycleStageOfContext } from './lifecycle.js';
 import { ProvenanceSnippetSchema } from './provenance.js';
 import { ValueTypeSchema } from './values.js';
 import { vocabularyIds, vocabularyLabels } from '../vocabulary.js';
@@ -39,8 +40,8 @@ export const EVIDENCE_KIND_DEFINITIONS = {
   contract: { label: '合同', stage: 'contract' },
   fulfillment_request: { label: '履约请求', stage: 'fulfillment' },
   fulfillment_confirmation: { label: '履约确认', stage: 'fulfillment' },
-  other_evidence: { label: '其他凭证', stage: 'fulfillment' },
-} as const satisfies Record<string, { label: string; stage: EvidenceStage }>;
+  other_evidence: { label: '其他凭证' },
+} as const satisfies Record<string, { label: string; stage?: EvidenceStage }>;
 
 export type EvidenceKind = keyof typeof EVIDENCE_KIND_DEFINITIONS;
 export const EVIDENCE_KINDS = vocabularyIds(EVIDENCE_KIND_DEFINITIONS);
@@ -239,8 +240,23 @@ export const entityKindLabel = (entity: EntityAST): string => {
   }
 };
 
-export const evidenceStageOf = (entity: EvidenceEntityAST): EvidenceStage =>
-  entity.stage ?? EVIDENCE_KIND_DEFINITIONS[entity.kind].stage;
+export function evidenceStageOf(
+  entity: EvidenceEntityAST,
+  context?: ContextEntityAST,
+  options?: {
+    readonly contextMembers?: readonly EntityAST[];
+    readonly referencedStages?: readonly EvidenceStage[];
+  },
+): EvidenceStage | undefined {
+  if (entity.kind !== 'other_evidence')
+    return EVIDENCE_KIND_DEFINITIONS[entity.kind].stage;
+  if (entity.stage !== undefined || context === undefined) return entity.stage;
+  if (context.kind !== 'pre_contract') return 'fulfillment';
+
+  if (options?.referencedStages?.includes('proposal')) return 'proposal';
+  if (options?.referencedStages?.includes('rfp')) return 'rfp';
+  return lifecycleStageOfContext(context, options?.contextMembers);
+}
 
 export const timeAttributeOf = (
   entity: Pick<EntityAST, 'attributes'>,

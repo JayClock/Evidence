@@ -22,12 +22,9 @@ import {
 } from './modelIndex.js';
 
 export const isAllowedRoleContext = (
-  role: Pick<RoleEntityAST, 'kind'>,
+  _role: Pick<RoleEntityAST, 'kind'>,
   context: Pick<ContextEntityAST, 'kind'>,
-): boolean =>
-  context.kind === 'contract' ||
-  (context.kind === 'pre_contract' &&
-    (role.kind === 'party' || role.kind === 'domain'));
+): boolean => context.kind === 'contract' || context.kind === 'pre_contract';
 
 export interface EntityPlacementIssue {
   readonly code: EntityPlacementCode;

@@ -6,6 +6,7 @@ import {
   type EntityAST,
   type EvidenceEntityAST,
   type EvidenceKind,
+  type EvidenceStage,
 } from '../entity.js';
 import type { RelationshipAST } from '../relationship.js';
 import { isDomainParticipant } from './domainParticipant.js';
@@ -19,6 +20,12 @@ const expectedContextKind = {
   proposal: 'pre_contract',
   other_evidence: undefined,
 } satisfies Record<EvidenceKind, ContextKind | undefined>;
+
+const supportingStages: Record<ContextKind, readonly EvidenceStage[]> = {
+  pre_contract: ['rfp', 'proposal'],
+  contract: ['contract', 'fulfillment'],
+  domain: ['fulfillment'],
+};
 
 const checkEvidenceResponsibility = (
   entity: EvidenceEntityAST,
@@ -121,6 +128,18 @@ export function checkEvidencePlacement(
   report: ReportPlacementIssue,
 ): void {
   const kind = expectedContextKind[entity.kind];
+  if (
+    entity.kind === 'other_evidence' &&
+    entity.stage !== undefined &&
+    context !== undefined &&
+    !supportingStages[context.kind].includes(entity.stage)
+  ) {
+    report(
+      'entity.shape',
+      ['stage'],
+      `Evidence stage '${entity.stage}' is incompatible with a ${context.kind} Context.`,
+    );
+  }
   if (context !== undefined && kind !== undefined && context.kind !== kind) {
     const evidenceName = entity.kind === 'contract' ? 'Contract' : entity.kind;
     const contextName = kind === 'contract' ? 'Contract' : 'Pre-contract';

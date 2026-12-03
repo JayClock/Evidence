@@ -1,10 +1,13 @@
 import { expect, it } from 'vitest';
 import {
   loadFixtureModel,
+  requireContext,
   requireEvidence,
 } from '../../../tests/support/fixtures.js';
 import {
+  createEmptyDomainModel,
   entityPlacementIssues,
+  LIFECYCLE_STAGES,
   strictValidateDomainModel,
   type EntityPlacementIssue,
   type EvidenceEntityAST,
@@ -50,6 +53,48 @@ const model = () => {
   );
   return document;
 };
+
+it.each([
+  ['pre_contract', ['rfp', 'proposal']],
+  ['contract', ['contract', 'fulfillment']],
+  ['domain', ['fulfillment']],
+] as const)(
+  'validates explicit supporting evidence stages in a %s context',
+  (kind, allowed) => {
+    const fixture = loadFixtureModel();
+    const document = createEmptyDomainModel();
+    const context = {
+      ...requireContext(fixture, 'b42f9151-623d-5450-b4a0-8d9713d923bf'),
+      kind,
+      rootRefs: undefined,
+    };
+    const evidence = requireEvidence(
+      fixture,
+      '5f4b9e51-5c38-5657-ac39-e7af452ad0e4',
+    );
+    delete evidence.responsibleRoleRef;
+    document.entities.push(context, evidence);
+    for (const stage of LIFECYCLE_STAGES) {
+      evidence.stage = stage;
+      const issues = entityPlacementIssues(document, evidence);
+      const validated = strictValidateDomainModel(document).issues;
+      if (allowed.some((candidate) => candidate === stage)) {
+        expect(issues).toEqual([]);
+        expect(validated).toEqual([]);
+      } else {
+        expect(issues).toEqual([
+          expect.objectContaining({ code: 'entity.shape', path: ['stage'] }),
+        ]);
+        expect(validated).toEqual([
+          expect.objectContaining({
+            code: 'entity.shape',
+            path: 'entities[1].stage',
+          }),
+        ]);
+      }
+    }
+  },
+);
 
 type Case = [
   string,

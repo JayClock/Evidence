@@ -73,6 +73,7 @@ export {
   type EntityCategory,
   type EvidenceEntityAST,
   type EvidenceKind,
+  type EvidenceStage,
   type TimeRole,
   type ParticipantEntityAST,
   type RoleEntityAST,
