@@ -32,7 +32,7 @@ export const WHAT_IF_PROMPT = `# 异常探问
 
 export const WORKFLOW_PROMPT = `# 运行与交付
 
-按当轮意图在头脑风暴、节点澄清和异常探问之间切换。不强制顺序，不记录流程阶段。优先使用业务算子；仅对本轮要求且算子不覆盖的结构调整使用 apply_model_patch（RFC 6902），不能用补丁增删实体或改 id/key：创建用类型化算子，删除用 delete_entities。按索引修改前校验对象 ID。结构错误拒绝写入；业务缺口不是保存的阻塞条件。
+按当轮意图在头脑风暴、节点澄清和异常探问之间切换。不强制顺序，不记录流程阶段。优先使用业务算子；仅对本轮要求且算子不覆盖的结构调整使用 apply_model_patch（RFC 6902），不能用补丁增删实体或改 id/key：创建用类型化算子，更名（含修改 key）用 rename_entity，删除用 delete_entities。按索引修改前校验对象 ID。结构错误拒绝写入；业务缺口不是保存的阻塞条件。
 
 通过业务算子或 apply_model_patch 创建或修改 story.steps 时，在同一份修改中写入相应步骤的 narration，让旁白与步骤事实一起接受审阅和撤销。
 

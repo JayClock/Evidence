@@ -7,7 +7,7 @@ export const STORY_NARRATION_INSTRUCTIONS = `创建或修改故事步骤时，�
 export const MODELING_PROMPT = `# 业务模型约束
 
 - 未知的上下文、角色、时标和数据来源是局部缺口，不是模型状态。不创建草稿实体，不猜金额、日期、业务关系或 CEL。保留凭证 ID。
-- 创建实体用类型化算子，传唯一且稳定的业务键 key（如 request.payment）、英文 name、中文 label；不要传 id。创建后从 createdEntities 取系统分配的 UUID id；复用、定位、更新和引用只传 id，不传 key。改名或凭证升格时保留 id 和 key。在业务说明中用 label 指称实体。
+- 创建实体用类型化算子，传唯一业务键 key（如 request.payment）、英文 name、中文 label；不要传 id。创建后从 createdEntities 取系统分配的 UUID id；复用、定位、更新和引用只传 id，不传 key。业务概念更名时用 rename_entity 同步修改 label、name 和 key。实体保留 id，系统自动更新衍生路由并迁移故事 pathParameters。凭证升格时保留 id 和 key。在业务说明中用 label 指称实体。
 - ${BUSINESS_TIME_INSTRUCTIONS}
 - 询价与报价的责任由各自所属前期上下文的参与方角色（\`role.party\`）承担。合同的 \`roleRefs\` 绑定本合同上下文的两位签约角色。同一参与方可以在多个上下文各自扮演角色。\`role.domain\` 表示价格计算器等领域能力。
 - 询价与报价属于合同前的渠道响应，不是履约项。合同有双方当事人；标的物属于领域上下文，不扮演当事人。履约请求是可指认的权利主张，履约确认是义务交付结果；有表单不代表有履约。两端同属一个合同上下文或同时未归属；跨合同的是凭证引用或角色协作，不是履约配对。

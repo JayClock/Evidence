@@ -7,7 +7,10 @@
   "properties": {
     "type": { "const": "entity" },
     "id": { "$ref": "#/$defs/entityId" },
-    "key": { "$ref": "#/$defs/id" },
+    "key": {
+      "$ref": "#/$defs/id",
+      "description": "Model-wide unique business key used for derived routes and file names. Change it through rename_entity."
+    },
     "category": {
       "enum": ["evidence", "participant", "role", "context"]
     },

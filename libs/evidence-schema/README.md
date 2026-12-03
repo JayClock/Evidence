@@ -2,8 +2,9 @@
 
 Typed contracts for Fulfillment Modeling (FM) v9 sources, shared by the desktop
 client, the model core and the MCP tools. Entity `id` is a lowercase UUID used
-for references; entity `key` is the immutable, unique business name used for
-addresses and file names. Other source IDs retain the domain ID grammar.
+for references. The model-wide unique `key` determines derived routes and file
+names. Use `rename_entity` to change it and migrate story path parameters in
+the same transaction. Other source IDs retain the domain ID grammar.
 
 - `ast/` — entity, relationship, rule, story and document types with narrow guards,
   mirroring `schemas/*.json` field for field. Those JSON Schemas ship beside the

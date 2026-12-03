@@ -130,7 +130,9 @@ export type AttributeAST = z.infer<typeof AttributeASTSchema>;
 /** Shared by entity documents and the operators that create them. */
 export const NamedEntitySchema = z
   .object({
-    key: EntityKeySchema.describe('Stable business key, unique within the model.'),
+    key: EntityKeySchema.describe(
+      'Model-wide unique business key used for derived routes and file names. Change it through rename_entity.',
+    ),
     name: z
       .string()
       .trim()
