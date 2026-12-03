@@ -1,0 +1,70 @@
+{
+  "$schema": "https://unpkg.com/knip@6/schema.json",
+  "ignoreExportsUsedInFile": true,
+  "workspaces": {
+    ".": {
+      "entry": [".github/scripts/*.mjs", "tools/**/*.mjs"],
+      "project": [".github/scripts/*.mjs", "tools/**/*.mjs"],
+      "ignoreDependencies": [
+        "@eslint/js",
+        "eslint-plugin-import",
+        "eslint-plugin-jsx-a11y",
+        "eslint-plugin-react",
+        "eslint-plugin-react-hooks",
+        "prettier",
+        "typescript-eslint"
+      ]
+    },
+    "apps/desktop": {
+      "entry": ["scripts/*.mjs"],
+      "project": [
+        "src/**/*.{ts,tsx,css}!",
+        "!src/**/*.spec.{ts,tsx}!",
+        "scripts/*.mjs",
+        "tests/**/*.{ts,tsx,mjs}"
+      ],
+      "ignoreDependencies": ["@electron-forge/shared-types"],
+      "ignoreBinaries": ["sips", "iconutil"]
+    },
+    "apps/cli": {
+      "project": ["src/**/*.ts!", "!src/**/*.spec.ts!", "tests/**/*.ts"]
+    },
+    "libs/evidence-acceptance": {
+      "project": ["src/**/*.ts!", "!src/**/*.spec.ts!", "tests/**/*.ts"],
+      "ignoreDependencies": ["@usebruno/lang"]
+    },
+    "libs/evidence-api": {
+      "project": ["src/**/*.ts!", "!src/**/*.spec.ts!", "!src/testing/**!"]
+    },
+    "libs/evidence-agent": {
+      "project": [
+        "src/**/*.{ts,tsx}!",
+        "!src/**/*.spec.{ts,tsx}!",
+        "!src/story/testing/**!"
+      ]
+    },
+    "libs/evidence-model-core": {
+      "project": [
+        "src/**/*.ts!",
+        "!src/**/*.spec.ts!",
+        "!src/testing/**!",
+        "tests/**/*.ts"
+      ]
+    },
+    "libs/evidence-canvas-interaction": {
+      "project": ["src/**/*.ts!", "!src/**/*.spec.ts!", "tests/**/*.ts"]
+    },
+    "libs/evidence-schema": {
+      "project": ["src/**/*.ts!", "!src/**/*.spec.ts!", "tests/**/*.ts"]
+    },
+    "libs/*": {
+      "project": ["src/**/*.{ts,tsx}!", "!src/**/*.{spec,test}.{ts,tsx}!"]
+    },
+    "libs/desktop/testing": {
+      "project": ["src/**/*.ts!"]
+    },
+    "libs/desktop/*": {
+      "project": ["src/**/*.{ts,tsx}!", "!src/**/*.{spec,test}.{ts,tsx}!"]
+    }
+  }
+}

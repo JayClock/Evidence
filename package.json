@@ -21,7 +21,9 @@
     "evidence:export": "node apps/cli/dist/cli.js export",
     "evidence:diff": "node apps/cli/dist/cli.js diff",
     "desktop:verify-packaged": "nx run desktop:verify-packaged",
-    "release:desktop:dry-run": "node .agents/skills/desktop-release/scripts/preflight.mjs"
+    "release:desktop:dry-run": "node .agents/skills/desktop-release/scripts/preflight.mjs",
+    "knip": "knip",
+    "knip:prod": "knip --production --include-entry-exports"
   },
   "private": true,
   "packageManager": "pnpm@12.16.1",
@@ -55,6 +57,7 @@
     "jiti": "2.4.2",
     "jsdom": "^27.1.0",
     "jsonc-eslint-parser": "^2.1.0",
+    "knip": "^6.50.0",
     "nx": "23.2.0",
     "prettier": "~3.6.2",
     "tslib": "^2.3.0",
