@@ -45,15 +45,10 @@ export function buildWhatIfFocusContext(
     !rules.some(({ id }) => id === focus.targetedRuleId)
   )
     throw new Error('目标规则已变化，请重新选择触发点。');
-  const scenario = createWhatIfScenario(graph, flow.steps, current, rules);
+  const scenario = createWhatIfScenario(graph, flow, current, rules);
   const trigger =
     focus.triggerKind || focus.triggerSummary
-      ? buildDeterministicWhatIfTriggers(
-          graph,
-          flow.steps,
-          current,
-          rules,
-        ).find(
+      ? buildDeterministicWhatIfTriggers(graph, flow, current, rules).find(
           (item) =>
             (focus.triggerKind === undefined ||
               item.category === focus.triggerKind) &&
@@ -66,7 +61,7 @@ export function buildWhatIfFocusContext(
   if ((focus.triggerKind || focus.triggerSummary) && !trigger)
     throw new Error('触发情境已变化，请重新选择触发点。');
   const evaluation =
-    trigger && evaluateWhatIfTrigger(graph, flow.steps, current, trigger);
+    trigger && evaluateWhatIfTrigger(graph, flow, current, trigger);
 
   const blocked = new Set([canonicalStepRef(current.storyId, current.stepId)]);
   const blockedSteps = evaluation?.breached

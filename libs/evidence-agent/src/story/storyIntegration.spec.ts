@@ -50,11 +50,7 @@ describe('M1 trace to M2 story integration', () => {
     const request = flow.steps.find(
       (step) => step.entityId === '843d459b-881c-55cf-9078-a96c455a4ffd',
     )!;
-    const triggers = buildDeterministicWhatIfTriggers(
-      graph,
-      flow.steps,
-      request,
-    );
+    const triggers = buildDeterministicWhatIfTriggers(graph, flow, request);
     expect(triggers).toMatchObject([
       {
         category: 'missing_confirmation',
@@ -66,7 +62,7 @@ describe('M1 trace to M2 story integration', () => {
       },
     ]);
     const trigger = triggers[0]!;
-    const local = evaluateWhatIfTrigger(graph, flow.steps, request, trigger);
+    const local = evaluateWhatIfTrigger(graph, flow, request, trigger);
     expect(local.breached).toBe(true);
     expect(local.completionGap).toEqual({
       requestId: request.entityId,
@@ -178,12 +174,8 @@ describe('M1 trace to M2 story integration', () => {
     const flow = resolveStoryTraces(model)[0]!;
     const current = flow.steps.find(({ entityId }) => entityId === request.id)!;
     const graph = createDomainGraph(model);
-    const [trigger] = buildDeterministicWhatIfTriggers(
-      graph,
-      flow.steps,
-      current,
-    );
-    const result = evaluateWhatIfTrigger(graph, flow.steps, current, trigger!);
+    const [trigger] = buildDeterministicWhatIfTriggers(graph, flow, current);
+    const result = evaluateWhatIfTrigger(graph, flow, current, trigger!);
     expect(result.ruleOutcomes).toContainEqual({
       ruleId: 'rule.late-payment',
       kind: 'breach',

@@ -1,7 +1,10 @@
+import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
+import { readModelRoot } from '../../tests/support/modelRoot.js';
 import { createDomainGraph } from '../model/graph.js';
 import { createProcurementModel } from '../testing/modelFixture.js';
-import type { FlowStepTrace } from './types.js';
+import type { FlowFixtureTrace, FlowStepTrace } from './types.js';
+import { resolveStoryTraces } from './storyResolver.js';
 import {
   buildDeterministicWhatIfTriggers,
   evaluateWhatIfTrigger,
@@ -26,6 +29,139 @@ const step: FlowStepTrace = {
   values: { expired_at: '2026-12-31T01:00:00+08:00' },
 };
 
+const trace = { steps: [step], fixtures: [] };
+
+describe('fixture dependencies in What-If scenarios', () => {
+  const product: FlowFixtureTrace = {
+    storyId: 'catalogue',
+    fixtureId: 'register',
+    ref: 'catalogue#register',
+    inherited: true,
+    entityId: 'e4a0b7ea-fa3d-5340-a4f8-70167c8f9337',
+    entityLabel: '商品',
+    dependsOn: [],
+    asOf: step.asOf,
+    values: { product_code: 'SKU-1' },
+  };
+  const variant: FlowFixtureTrace = {
+    ...product,
+    storyId: 'payment',
+    fixtureId: 'variant',
+    ref: 'payment#variant',
+    inherited: false,
+    dependsOn: [product.ref],
+    asOf: undefined,
+    values: { product_code: 'SKU-2' },
+  };
+  const current = { ...step, basedOn: [variant.ref] };
+  const graph = createDomainGraph(createProcurementModel());
+
+  it('binds only causal fixtures, including shared transitive prerequisites in authored order', () => {
+    const prior = { ...step, stepId: 'previous', basedOn: [variant.ref] };
+    const request = {
+      ...step,
+      sequence: 2,
+      basedOn: ['payment#previous', product.ref],
+    };
+    const unrelated = { ...variant, fixtureId: 'other', ref: 'payment#other' };
+    const scenario = createWhatIfScenario(
+      graph,
+      { steps: [prior, request], fixtures: [product, variant, unrelated] },
+      request,
+    );
+    expect(scenario.upstream).toEqual([prior]);
+    expect(scenario.upstreamFixtures).toEqual([product, variant]);
+    const rule = {
+      ...graph.rules()[0]!,
+      bindings: {
+        products: { ref: product.entityId, cardinality: 'many' as const },
+      },
+      expression: 'size(products) == 2 && products[0].product_code == "SKU-1"',
+    };
+    const trial = scenario.apply();
+    expect(trial.decide(rule).result).toBe(true);
+    const { products } = trial.bindingsOf(rule);
+    expect((products as unknown[])[0]).not.toBe(product.values);
+    expect(() =>
+      trial.bindingsOf({
+        ...rule,
+        bindings: { product: { ref: product.entityId } },
+      }),
+    ).toThrow('found 2');
+  });
+
+  it('rejects missing dependencies on steps and fixtures, and cycles between fixtures', () => {
+    const create = (fixtures: FlowFixtureTrace[]) =>
+      createWhatIfScenario(graph, { steps: [current], fixtures }, current);
+    expect(() => create([])).toThrow(`Missing dependency '${variant.ref}'.`);
+    expect(() => create([variant])).toThrow(
+      `Missing dependency '${product.ref}'.`,
+    );
+    expect(() =>
+      create([variant, { ...product, dependsOn: [variant.ref] }]),
+    ).toThrow('Cyclic fixture dependency');
+  });
+
+  it('checks fixture clocks at each consumer and when rewinding the hypothesis', () => {
+    const create = (fixtures: FlowFixtureTrace[]) =>
+      createWhatIfScenario(graph, { steps: [current], fixtures }, current);
+    const early = '2026-12-01T00:00:00Z';
+    const late = '2027-01-01T00:00:00Z';
+    expect(() => create([{ ...product, asOf: late }, variant])).toThrow(
+      `must precede 'payment#pay'`,
+    );
+    expect(() => create([product, { ...variant, asOf: early }])).toThrow(
+      `must precede '${variant.ref}'`,
+    );
+    const scenario = create([product, variant]);
+    expect(() => scenario.apply({ asOf: early })).toThrow(
+      'Hypothesis clock precedes its dependency facts.',
+    );
+    expect(scenario.apply({ asOf: product.asOf }).asOf).toBe(product.asOf);
+  });
+
+  it.each([
+    [
+      'column-subscription',
+      'subscribe-and-open',
+      ['bill', 'authorize-debit', 'instruct', 'open'],
+    ],
+    ['home-renovation', 'custom-design', ['start', 'handover']],
+  ] as const)(
+    'offers both timing failures on the downstream requests in %s',
+    async (example, flowId, stepIds) => {
+      const { document, issues } = await readModelRoot(
+        fileURLToPath(
+          new URL(
+            `../../../../examples/${example}/.evidence/model/`,
+            import.meta.url,
+          ),
+        ),
+      );
+      expect(issues).toEqual([]);
+      const graph = createDomainGraph(document);
+      const flow = resolveStoryTraces(document, undefined, 'business').find(
+        (flow) => flow.flowId === flowId,
+      )!;
+      for (const stepId of stepIds) {
+        const request = flow.steps.find((step) => step.stepId === stepId)!;
+        const triggers = buildDeterministicWhatIfTriggers(graph, flow, request);
+        expect(
+          triggers.map(({ category }) => category),
+          stepId,
+        ).toEqual(
+          expect.arrayContaining(['missing_confirmation', 'late_confirmation']),
+        );
+        for (const trigger of triggers)
+          expect(
+            evaluateWhatIfTrigger(graph, flow, request, trigger).breached,
+            stepId,
+          ).toBe(true);
+      }
+    },
+  );
+});
+
 describe('deterministic What-If triggers', () => {
   it.each(['deadline', 'expired_at'])(
     'ignores an unmarked %s timestamp when looking for a deadline',
@@ -36,7 +172,7 @@ describe('deterministic What-If triggers', () => {
       deadline.name = name;
       const current = { ...step, values: { [name]: step.values.expired_at } };
       expect(
-        createWhatIfScenario(graph, [current], current)
+        createWhatIfScenario(graph, { steps: [current], fixtures: [] }, current)
           .apply()
           .requestDeadline(),
       ).toBeUndefined();
@@ -61,7 +197,7 @@ describe('deterministic What-If triggers', () => {
       };
       const [card] = buildDeterministicWhatIfTriggers(
         graph,
-        [current],
+        { steps: [current], fixtures: [] },
         current,
         [rule],
       );
@@ -114,25 +250,30 @@ describe('deterministic What-If triggers', () => {
       expect(whatIfRulesForStep(graph, entityId, decisions)).toEqual([]);
       const current = { ...step, entityId, entityKind };
       expect(
-        buildDeterministicWhatIfTriggers(graph, [current], current, decisions),
+        buildDeterministicWhatIfTriggers(
+          graph,
+          { steps: [current], fixtures: [] },
+          current,
+          decisions,
+        ),
       ).toEqual([]);
     }
 
-    const [card] = buildDeterministicWhatIfTriggers(graph, [step], step, [
+    const [card] = buildDeterministicWhatIfTriggers(graph, trace, step, [
       completion,
     ]);
     expect(card).toMatchObject({
       category: 'missing_confirmation',
       targetedRuleId: completion.id,
     });
-    const outcome = evaluateWhatIfTrigger(graph, [step], step, card!);
+    const outcome = evaluateWhatIfTrigger(graph, trace, step, card!);
     expect(outcome.breached).toBe(true);
     expect(outcome.ruleOutcomes).toMatchObject([
       { ruleId: 'rule.bank-slip', result: true, kind: 'breach' },
       { ruleId: completion.id, result: false, kind: 'completion' },
     ]);
     expect(outcome.completionGap).toBeUndefined();
-    const trial = createWhatIfScenario(graph, [step], step).apply(
+    const trial = createWhatIfScenario(graph, trace, step).apply(
       card?.hypothesis,
     );
     expect(trial.bindingsOf(completion)).toEqual({ receipts: [] });
@@ -141,8 +282,8 @@ describe('deterministic What-If triggers', () => {
 
   it('blocks downstream on a missed completion deadline without an explicit breach rule', () => {
     const graph = createDomainGraph(createProcurementModel());
-    const [trigger] = buildDeterministicWhatIfTriggers(graph, [step], step);
-    expect(evaluateWhatIfTrigger(graph, [step], step, trigger!)).toMatchObject({
+    const [trigger] = buildDeterministicWhatIfTriggers(graph, trace, step);
+    expect(evaluateWhatIfTrigger(graph, trace, step, trigger!)).toMatchObject({
       trigger,
       breached: true,
       completionGap: {
@@ -167,7 +308,7 @@ describe('deterministic What-If triggers', () => {
         kind: 'confirmation',
       },
     ];
-    const triggers = buildDeterministicWhatIfTriggers(graph, [step], step);
+    const triggers = buildDeterministicWhatIfTriggers(graph, trace, step);
     expect(triggers.map(({ category }) => category)).toEqual([
       'missing_confirmation',
       'late_confirmation',
@@ -180,17 +321,15 @@ describe('deterministic What-If triggers', () => {
         deadlineDisplay: expect.stringContaining('2026年12月31日'),
       });
       expect(trigger.targetedRuleId).toBeUndefined();
-      expect(evaluateWhatIfTrigger(graph, [step], step, trigger)).toMatchObject(
-        {
-          breached: true,
-          ruleOutcomes: [],
-          structuralBreach: {
-            kind: trigger.category,
-            deadline: step.values.expired_at,
-            expectedItems,
-          },
+      expect(evaluateWhatIfTrigger(graph, trace, step, trigger)).toMatchObject({
+        breached: true,
+        ruleOutcomes: [],
+        structuralBreach: {
+          kind: trigger.category,
+          deadline: step.values.expired_at,
+          expectedItems,
         },
-      );
+      });
       const onTime = {
         ...trigger,
         hypothesis: {
@@ -201,13 +340,13 @@ describe('deterministic What-If triggers', () => {
               : undefined,
         },
       };
-      expect(evaluateWhatIfTrigger(graph, [step], step, onTime).breached).toBe(
+      expect(evaluateWhatIfTrigger(graph, trace, step, onTime).breached).toBe(
         false,
       );
     }
     const late = triggers[1]!;
     expect(
-      evaluateWhatIfTrigger(graph, [step], step, {
+      evaluateWhatIfTrigger(graph, trace, step, {
         ...late,
         hypothesis: { ...late.hypothesis, confirmedAt: step.asOf },
       }).structuralBreach,
@@ -231,7 +370,7 @@ describe('deterministic What-If triggers', () => {
     ];
     for (const trigger of buildDeterministicWhatIfTriggers(
       graph,
-      [step],
+      trace,
       step,
     )) {
       expect(trigger.expectedItems).toEqual(expectedItems);
@@ -251,7 +390,7 @@ describe('deterministic What-If triggers', () => {
     };
     const triggers = buildDeterministicWhatIfTriggers(
       graph,
-      [prior, current],
+      { steps: [prior, current], fixtures: [] },
       current,
     );
     expect(triggers).toMatchObject([
@@ -259,7 +398,11 @@ describe('deterministic What-If triggers', () => {
     ]);
     delete model.rules[0]!.bindings.slip;
     expect(
-      buildDeterministicWhatIfTriggers(graph, [prior, current], current),
+      buildDeterministicWhatIfTriggers(
+        graph,
+        { steps: [prior, current], fixtures: [] },
+        current,
+      ),
     ).toEqual([]);
   });
 
@@ -295,18 +438,14 @@ describe('deterministic What-If triggers', () => {
       stepId: 'paid',
       values: { confirmed_at: step.asOf, paid_minor_units: 100 },
     };
-    const steps = [step, later];
-    const [missing, late] = buildDeterministicWhatIfTriggers(
-      graph,
-      steps,
-      step,
-    );
+    const flow = { steps: [step, later], fixtures: [] };
+    const [missing, late] = buildDeterministicWhatIfTriggers(graph, flow, step);
     for (const [trigger, isLate] of [
       [missing!, false],
       [late!, true],
     ] as const) {
       const { ruleOutcomes, unevaluatedRules, structuralBreach } =
-        evaluateWhatIfTrigger(graph, steps, step, trigger);
+        evaluateWhatIfTrigger(graph, flow, step, trigger);
       expect(structuralBreach?.kind).toBe(trigger.category);
       expect(
         ruleOutcomes.map(({ ruleId, result }) => [ruleId, result]),
@@ -340,9 +479,9 @@ describe('deterministic What-If triggers', () => {
       expression: 'true',
     });
     const graph = createDomainGraph(model);
-    const [trigger] = buildDeterministicWhatIfTriggers(graph, [step], step);
+    const [trigger] = buildDeterministicWhatIfTriggers(graph, trace, step);
     expect(
-      evaluateWhatIfTrigger(graph, [step], step, trigger!).completionGap,
+      evaluateWhatIfTrigger(graph, trace, step, trigger!).completionGap,
     ).toEqual({
       requestId: step.entityId,
       ruleId: completion.id,
@@ -355,7 +494,7 @@ describe('deterministic What-If triggers', () => {
       expression: 'true',
     });
     expect(
-      evaluateWhatIfTrigger(graph, [step], step, trigger!).completionGap,
+      evaluateWhatIfTrigger(graph, trace, step, trigger!).completionGap,
     ).toBeUndefined();
   });
 
@@ -377,9 +516,11 @@ describe('deterministic What-If triggers', () => {
     };
     const graph = createDomainGraph(model);
     expect(
-      buildDeterministicWhatIfTriggers(graph, [current], current).map(
-        ({ category }) => category,
-      ),
+      buildDeterministicWhatIfTriggers(
+        graph,
+        { steps: [current], fixtures: [] },
+        current,
+      ).map(({ category }) => category),
     ).toEqual(['missing_confirmation', 'late_confirmation', 'deficit']);
   });
 
@@ -396,7 +537,11 @@ describe('deterministic What-If triggers', () => {
       basedOn: [`${step.storyId}#${step.stepId}`],
       values: { paid_minor_units: 100 },
     };
-    const trial = createWhatIfScenario(graph, [step, later], step).apply();
+    const trial = createWhatIfScenario(
+      graph,
+      { steps: [step, later], fixtures: [] },
+      step,
+    ).apply();
     const rule = {
       ...graph.rules()[0]!,
       bindings: {
@@ -456,7 +601,7 @@ describe('deterministic What-If triggers', () => {
       };
       const [card] = buildDeterministicWhatIfTriggers(
         graph,
-        [current],
+        { steps: [current], fixtures: [] },
         current,
         [rule],
       );

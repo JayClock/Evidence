@@ -5,7 +5,7 @@ import {
   validateTypedValue,
 } from '@evidence-poc/evidence-cel';
 import type { DomainGraph } from '../model/graph.js';
-import type { FlowStepTrace } from './types.js';
+import type { FlowScenarioTrace, FlowStepTrace } from './types.js';
 import { whatIfRulesForStep } from './whatIfRules.js';
 
 export interface WhatIfExpectedItem {
@@ -31,38 +31,80 @@ export interface WhatIfCompletionGap {
 
 type DerivationRule = RuleAST & { target: NonNullable<RuleAST['target']> };
 
+export type WhatIfTraceInput = Pick<FlowScenarioTrace, 'steps' | 'fixtures'>;
+
 const stepRef = (step: FlowStepTrace) => `${step.storyId}#${step.stepId}`;
 
-/** Resolve the same causal inputs for trigger generation and sandbox decisions. */
-export function createWhatIfScenario(
-  graph: DomainGraph,
-  steps: readonly FlowStepTrace[],
-  current: FlowStepTrace,
-  rules = whatIfRulesForStep(graph, current.entityId),
-) {
+function indexAncestors({ steps, fixtures }: WhatIfTraceInput) {
   const stepsByRef = new Map(steps.map((step) => [stepRef(step), step]));
-  const ancestors = (step: FlowStepTrace): FlowStepTrace[] => {
-    const found = new Map<string, FlowStepTrace>();
+  const fixturesByRef = new Map(
+    fixtures.map((fixture) => [fixture.ref, fixture]),
+  );
+  const histories = new Map<FlowStepTrace, WhatIfTraceInput>();
+  return (step: FlowStepTrace): WhatIfTraceInput => {
+    const cached = histories.get(step);
+    if (cached) return cached;
+    const found = new Set<FlowStepTrace>();
+    const visiting = new Set<string>();
+    const fixtureClocks = new Map<string, number>();
+    // An undated fixture becomes available once all its prerequisites are available.
+    const fixtureClock = (ref: string): number => {
+      const known = fixtureClocks.get(ref);
+      if (known !== undefined) return known;
+      const fixture = fixturesByRef.get(ref);
+      if (!fixture) throw new Error(`Missing dependency '${ref}'.`);
+      if (visiting.has(ref))
+        throw new Error(`Cyclic fixture dependency '${ref}'.`);
+      visiting.add(ref);
+      const clock =
+        fixture.asOf === undefined ? undefined : Date.parse(fixture.asOf);
+      let latest = -Infinity;
+      for (const dependency of fixture.dependsOn) {
+        latest = Math.max(latest, fixtureClock(dependency));
+        if (clock !== undefined && latest > clock)
+          throw new Error(`Dependency '${dependency}' must precede '${ref}'.`);
+      }
+      visiting.delete(ref);
+      fixtureClocks.set(ref, clock ?? latest);
+      return clock ?? latest;
+    };
     const visit = (consumer: FlowStepTrace): void => {
       for (const ref of consumer.basedOn) {
         const source = stepsByRef.get(ref);
-        if (!source) throw new Error(`Missing dependency '${ref}'.`);
-        if (source.sequence >= consumer.sequence) {
+        if (
+          source
+            ? source.sequence >= consumer.sequence
+            : fixtureClock(ref) > Date.parse(consumer.asOf)
+        ) {
           throw new Error(
             `Dependency '${ref}' must precede '${stepRef(consumer)}'.`,
           );
         }
-        const sourceRef = stepRef(source);
-        if (!found.has(sourceRef)) {
-          found.set(sourceRef, source);
+        if (source && !found.has(source)) {
+          found.add(source);
           visit(source);
         }
       }
     };
     visit(step);
-    return [...found.values()].sort((a, b) => a.sequence - b.sequence);
+    const history = {
+      steps: [...found].sort((a, b) => a.sequence - b.sequence),
+      fixtures: fixtures.filter(({ ref }) => fixtureClocks.has(ref)),
+    };
+    histories.set(step, history);
+    return history;
   };
-  const upstream = ancestors(current);
+}
+
+/** Resolve the same causal inputs for trigger generation and sandbox decisions. */
+export function createWhatIfScenario(
+  graph: DomainGraph,
+  trace: WhatIfTraceInput,
+  current: FlowStepTrace,
+  rules = whatIfRulesForStep(graph, current.entityId),
+) {
+  const ancestors = indexAncestors(trace);
+  const { steps: upstream, fixtures: upstreamFixtures } = ancestors(current);
   const pair = graph.fulfillmentPair(current.entityId);
   const received = new Set(upstream.map(({ entityId }) => entityId));
   const boundRefs = new Set(
@@ -132,7 +174,13 @@ export function createWhatIfScenario(
       throw new Error(
         'Hypothetical confirmation must have a valid timestamp at or before the sandbox clock.',
       );
-    if (upstream.some((source) => Date.parse(source.asOf) > Date.parse(asOf))) {
+    if (
+      [...upstream, ...upstreamFixtures].some(
+        (source) =>
+          source.asOf !== undefined &&
+          Date.parse(source.asOf) > Date.parse(asOf),
+      )
+    ) {
       throw new Error('Hypothesis clock precedes its dependency facts.');
     }
 
@@ -156,12 +204,17 @@ export function createWhatIfScenario(
         // evaluateRuleOnExample injects only the explicit now/asOf clock; other
         // type-only bindings are deliberately unavailable, never guessed by AI.
         if ('type' in binding) continue;
-        const candidates =
-          binding.ref === step.entityId
-            ? [local]
-            : ancestors(step)
-                .filter((source) => source.entityId === binding.ref)
-                .map(materialize);
+        const candidates: Record<string, unknown>[] = [];
+        if (binding.ref === step.entityId) candidates.push(local);
+        else {
+          const history = ancestors(step);
+          for (const fixture of history.fixtures)
+            if (fixture.entityId === binding.ref)
+              candidates.push(structuredClone(fixture.values));
+          for (const source of history.steps)
+            if (source.entityId === binding.ref)
+              candidates.push(materialize(source));
+        }
         // The late receipt establishes only its time of issue. Other fields
         // from later story steps are still unavailable to this decision.
         if (
@@ -311,6 +364,7 @@ export function createWhatIfScenario(
   return {
     pair,
     upstream,
+    upstreamFixtures,
     inputAttributes,
     expectedItems,
     apply,

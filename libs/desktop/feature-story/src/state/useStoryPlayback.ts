@@ -215,9 +215,7 @@ export const useStoryPlayback = ({
 
   const whatIfCapability = useMemo(
     () =>
-      ready && graph
-        ? evaluateWhatIfCapability(graph, flow.steps, step)
-        : undefined,
+      ready && graph ? evaluateWhatIfCapability(graph, flow, step) : undefined,
     [ready, graph, flow, step],
   );
   const deadline =
@@ -300,7 +298,7 @@ export const useStoryPlayback = ({
     try {
       setTrial({
         key: sandboxKey,
-        evaluation: evaluateWhatIfTrigger(graph, flow.steps, step, selected),
+        evaluation: evaluateWhatIfTrigger(graph, flow, step, selected),
       });
     } catch (cause) {
       setTrial({ key: sandboxKey, error: messageOf(cause) });

@@ -2,19 +2,46 @@ import { describe, expect, it } from 'vitest';
 import {
   createDomainGraph,
   evaluateWhatIfTrigger,
+  resolveStoryTraces,
 } from '@evidence-poc/evidence-model-core';
 import { isFulfillmentRequest } from '@evidence-poc/evidence-schema';
 import { createDesktopFixture } from '@evidence-poc/desktop-testing';
-import { storyFlow, storySnapshot } from '@evidence-poc/desktop-testing/story';
+import {
+  createDesktopStoryFixture,
+  storyFlow,
+  storySnapshot,
+} from '@evidence-poc/desktop-testing/story';
 import {
   blockedStoryScenes,
   evaluateWhatIfCapability,
   hasWhatIfBreach,
 } from './whatIfCapability';
 
-const steps = storyFlow().steps;
+const baseFlow = storyFlow();
+const { steps } = baseFlow;
 
 describe('What-If capability', () => {
+  it('offers deterministic cards on a request backed by a registered inventory', () => {
+    const model = createDesktopStoryFixture({ withFixture: true });
+    const [contract, request] = model.stories[0]!.steps;
+    contract!.basedOn = ['inventory'];
+    request!.values.expired_at = '2026-11-12T08:00:00Z';
+    const [flow] = resolveStoryTraces(model);
+    expect(
+      evaluateWhatIfCapability(
+        createDomainGraph(model),
+        flow!,
+        flow!.steps[1]!,
+      ),
+    ).toMatchObject({
+      status: 'eligible',
+      triggers: [
+        { category: 'missing_confirmation' },
+        { category: 'late_confirmation' },
+      ],
+    });
+  });
+
   it('freezes direct and transitive dependents and leaves independent scenes available', () => {
     const [contract, request, confirmation] =
       storySnapshot().selected!.projection.scenes;
@@ -66,7 +93,7 @@ describe('What-If capability', () => {
       stepId: 'receipt',
       basedOn: ['procurement#step-3'],
     };
-    const flow = [...steps, later, proof];
+    const flow = { ...baseFlow, steps: [...steps, later, proof] };
     const target = { sequence: 2, entityLabel: '交付请求', hasTriggers: true };
     for (const current of [confirmation!, proof])
       expect(evaluateWhatIfCapability(graph, flow, current)).toEqual({
@@ -81,7 +108,10 @@ describe('What-If capability', () => {
       ...confirmation!,
       basedOn: ['parent#step-2'],
     };
-    const branch = [contract!, inherited, inheritedConfirmation, local, proof];
+    const branch = {
+      ...baseFlow,
+      steps: [contract!, inherited, inheritedConfirmation, local, proof],
+    };
     expect(evaluateWhatIfCapability(graph, branch, proof)).toEqual({
       status: 'not_applicable',
       target,
@@ -130,14 +160,21 @@ describe('What-If capability', () => {
       sequence: 5,
     };
     const local = { ...steps[1]!, stepId: 'again', sequence: 6 };
-    const flow = [contract, unruled, inherited, proof, local];
+    const flow = {
+      ...baseFlow,
+      steps: [contract, unruled, inherited, proof, local],
+    };
     for (const current of [contract, proof])
       expect(evaluateWhatIfCapability(graph, flow, current)).toEqual({
         status: 'not_applicable',
         target: { sequence: 6, entityLabel: '交付请求', hasTriggers: true },
       });
     expect(
-      evaluateWhatIfCapability(graph, flow.slice(0, -1), contract),
+      evaluateWhatIfCapability(
+        graph,
+        { ...flow, steps: flow.steps.slice(0, -1) },
+        contract,
+      ),
     ).toMatchObject({ target: { sequence: 3, hasTriggers: true } });
   });
 
@@ -148,7 +185,7 @@ describe('What-If capability', () => {
       ...request!,
       values: { expired_at: '2026-11-12T08:00:00+08:00' },
     };
-    const flow = [contract!, current, confirmation!];
+    const flow = { ...baseFlow, steps: [contract!, current, confirmation!] };
     model.entities.find(isFulfillmentRequest)!.fulfillmentAction =
       '验收交付成果';
     const rule = model.rules[0]!;
@@ -182,7 +219,7 @@ describe('What-If capability', () => {
       ...request!,
       values: { started_at: request!.asOf, expired_at: '2026-11-12T08:00:00Z' },
     };
-    const flow = [contract!, current, confirmation!];
+    const flow = { ...baseFlow, steps: [contract!, current, confirmation!] };
     for (const other of [contract!, confirmation!]) {
       expect(evaluateWhatIfCapability(graph, flow, other)).toMatchObject({
         status: 'not_applicable',
@@ -196,7 +233,7 @@ describe('What-If capability', () => {
         { category: 'late_confirmation' },
       ],
     });
-    expect(evaluateWhatIfCapability(graph, steps, request!)).toEqual({
+    expect(evaluateWhatIfCapability(graph, baseFlow, request!)).toEqual({
       status: 'story_only',
     });
   });
@@ -207,13 +244,13 @@ describe('What-If capability', () => {
       ...steps[1]!,
       values: { expired_at: '2026-11-11T08:00:00Z' },
     };
-    const capability = evaluateWhatIfCapability(graph, steps, current);
+    const capability = evaluateWhatIfCapability(graph, baseFlow, current);
     expect(capability.status).toBe('eligible');
     if (capability.status !== 'eligible')
       throw new Error('Expected a request trigger');
     const evaluation = evaluateWhatIfTrigger(
       graph,
-      steps,
+      baseFlow,
       current,
       capability.triggers[0]!,
     );
@@ -228,14 +265,20 @@ describe('What-If capability', () => {
       contract: { ref: '35f8cb1d-50ea-5a11-a3d0-20b967bfd12a' },
     };
     const graph = createDomainGraph(model);
-    expect(evaluateWhatIfCapability(graph, steps, steps[0]!)).toEqual({
+    expect(evaluateWhatIfCapability(graph, baseFlow, steps[0]!)).toEqual({
       status: 'not_applicable',
       target: { sequence: 2, entityLabel: '交付请求', hasTriggers: false },
     });
-    expect(evaluateWhatIfCapability(graph, [steps[0]!], steps[0]!)).toEqual({
+    expect(
+      evaluateWhatIfCapability(
+        graph,
+        { ...baseFlow, steps: [steps[0]!] },
+        steps[0]!,
+      ),
+    ).toEqual({
       status: 'not_applicable',
     });
-    expect(evaluateWhatIfCapability(graph, steps, steps[1]!).status).toBe(
+    expect(evaluateWhatIfCapability(graph, baseFlow, steps[1]!).status).toBe(
       'story_only',
     );
   });

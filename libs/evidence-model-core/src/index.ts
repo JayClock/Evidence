@@ -133,6 +133,7 @@ export {
   type WhatIfCompletionGap,
   type WhatIfExpectedItem,
   type WhatIfHypothesis,
+  type WhatIfTraceInput,
 } from './trace/whatIfScenario.js';
 
 export {

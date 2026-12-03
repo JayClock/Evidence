@@ -5,6 +5,7 @@ import {
   type WhatIfTriggerEvaluation,
   type DomainGraph,
   type FlowStepTrace,
+  type WhatIfTraceInput,
 } from '@evidence-poc/evidence-model-core';
 import {
   isEvidenceMoment,
@@ -51,10 +52,11 @@ export type WhatIfCapability =
 
 function requestTarget(
   graph: DomainGraph,
-  steps: readonly FlowStepTrace[],
+  flow: WhatIfTraceInput,
   step: FlowStepTrace,
   lookBack: boolean,
 ): WhatIfTarget | undefined {
+  const { steps } = flow;
   const requests = steps
     .filter(
       (candidate) =>
@@ -73,7 +75,7 @@ function requestTarget(
       entityLabel: request.entityLabel,
       hasTriggers:
         rules.length > 0 ||
-        buildDeterministicWhatIfTriggers(graph, steps, request, rules).length >
+        buildDeterministicWhatIfTriggers(graph, flow, request, rules).length >
           0,
     };
   };
@@ -117,18 +119,18 @@ function requestTarget(
 
 export function evaluateWhatIfCapability(
   graph: DomainGraph,
-  steps: readonly FlowStepTrace[],
+  flow: WhatIfTraceInput,
   step: FlowStepTrace,
 ): WhatIfCapability {
   const entity = graph.getEntity(step.entityId);
   const lookBack = isEvidenceMoment(entity) && entity.kind !== 'contract';
   if (!isFulfillmentRequest(entity)) {
-    const target = requestTarget(graph, steps, step, lookBack);
+    const target = requestTarget(graph, flow, step, lookBack);
     return target
       ? { status: 'not_applicable', target }
       : { status: 'not_applicable' };
   }
-  const triggers = buildDeterministicWhatIfTriggers(graph, steps, step);
+  const triggers = buildDeterministicWhatIfTriggers(graph, flow, step);
   return triggers.length
     ? { status: 'eligible', triggers }
     : { status: 'story_only' };

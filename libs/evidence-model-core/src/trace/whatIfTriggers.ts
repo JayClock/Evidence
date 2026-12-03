@@ -19,6 +19,7 @@ import {
   type WhatIfCompletionGap,
   type WhatIfExpectedItem,
   type WhatIfHypothesis,
+  type WhatIfTraceInput,
 } from './whatIfScenario.js';
 
 type TimeTriggerKind = 'missing_confirmation' | 'late_confirmation';
@@ -284,7 +285,7 @@ function timeTriggers(
 /** Model the pair's two timing failures and at most one CEL-verified shortfall. */
 export function buildDeterministicWhatIfTriggers(
   graph: DomainGraph,
-  steps: readonly FlowStepTrace[],
+  trace: WhatIfTraceInput,
   step: FlowStepTrace,
   rules?: readonly RuleAST[],
 ): readonly WhatIfTrigger[] {
@@ -293,7 +294,7 @@ export function buildDeterministicWhatIfTriggers(
     (a, b) => Number(b.kind === 'breach') - Number(a.kind === 'breach'),
   );
   const scenario = whenEvaluable(() =>
-    createWhatIfScenario(graph, steps, step, decisions),
+    createWhatIfScenario(graph, trace, step, decisions),
   );
   const baseline = whenEvaluable(() => scenario?.apply());
   if (!scenario || !baseline) return [];
@@ -378,7 +379,7 @@ function timeBreach(
 /** Evaluate every decision against the same causal snapshot, without changing the trace. */
 export function evaluateWhatIfTrigger(
   graph: DomainGraph,
-  steps: readonly FlowStepTrace[],
+  trace: WhatIfTraceInput,
   step: FlowStepTrace,
   trigger: WhatIfTrigger,
 ): WhatIfTriggerEvaluation {
@@ -390,7 +391,7 @@ export function evaluateWhatIfTrigger(
     throw new Error(
       'The trigger must target a decision on the current fulfillment request.',
     );
-  const scenario = createWhatIfScenario(graph, steps, step, rules);
+  const scenario = createWhatIfScenario(graph, trace, step, rules);
   const trial = scenario.apply(trigger.hypothesis);
   const structuralBreach = timeBreach(trigger, scenario.expectedItems, trial);
   const ruleOutcomes: WhatIfTriggerEvaluation['ruleOutcomes'][number][] = [];

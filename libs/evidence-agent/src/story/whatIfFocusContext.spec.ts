@@ -25,6 +25,42 @@ function fixture() {
 }
 
 describe('What-If focus context', () => {
+  it('opens an interview with or without a selected trigger on a fixture-backed request', () => {
+    const model = fixture();
+    const product = model.entities.find(
+      (entity) => entity.key === 'thing.product',
+    )!;
+    if (product.category !== 'participant')
+      throw new Error('Expected a product');
+    product.lifecycle = 'creatable';
+    const story = model.stories[0]!;
+    story.fixtures = [
+      {
+        id: 'register',
+        workObjectRef: product.id,
+        values: { product_code: 'SKU-1' },
+      },
+    ];
+    story.steps[0]!.basedOn.push('register');
+    const graph = createDomainGraph(model);
+    expect(buildWhatIfFocusContext(graph, focus)).toMatchObject({
+      request: { id: focus.entityId },
+      verdict: undefined,
+    });
+    expect(
+      buildWhatIfFocusContext(graph, {
+        ...focus,
+        triggerKind: 'late_confirmation',
+      }),
+    ).toMatchObject({
+      request: { id: focus.entityId },
+      verdict: {
+        breached: true,
+        structuralBreach: { kind: 'late_confirmation' },
+      },
+    });
+  });
+
   it.each(['missing_confirmation', 'late_confirmation'] as const)(
     'reconstructs %s without a decision rule',
     (category) => {
@@ -67,11 +103,9 @@ describe('What-If focus context', () => {
       receipt.label = '买方财务与供应商共同签章的货款支付最终确认凭证';
       const flow = resolveStoryTraces(document)[0]!;
       const step = flow.steps.find(({ stepId }) => stepId === focus.stepId)!;
-      const trigger = buildDeterministicWhatIfTriggers(
-        graph,
-        flow.steps,
-        step,
-      ).find((item) => item.category === category)!;
+      const trigger = buildDeterministicWhatIfTriggers(graph, flow, step).find(
+        (item) => item.category === category,
+      )!;
       const before = structuredClone(document);
       const context = buildWhatIfFocusContext(graph, {
         ...focus,
