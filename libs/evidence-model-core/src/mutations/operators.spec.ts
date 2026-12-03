@@ -18,8 +18,22 @@ describe('expandContextRoleOperator', () => {
     contractName: 'Wallet Payment Agreement',
     contractLabel: '钱包支付协议',
   };
-  const setup = () => {
+  const setup = (owner: 'contract' | 'pre_contract' = 'contract') => {
     const model = createProcurementModel();
+    const channel = {
+      type: 'entity',
+      category: 'context',
+      kind: 'pre_contract',
+      id: 'cf6547c6-f88b-5758-ae52-96ef96eaccc6',
+      key: 'context.sourcing',
+      name: 'Sourcing',
+      label: '询报价',
+    } as const;
+    if (owner === 'pre_contract') model.entities.push(channel);
+    const contextRef =
+      owner === 'pre_contract'
+        ? channel.id
+        : 'e0d0675e-06b3-5915-af89-0107287723fe';
     model.entities.push(
       {
         type: 'entity',
@@ -29,7 +43,7 @@ describe('expandContextRoleOperator', () => {
         key: 'wallet',
         name: 'Wallet',
         label: '钱包',
-        contextRef: 'e0d0675e-06b3-5915-af89-0107287723fe',
+        contextRef,
       },
       {
         type: 'entity',
@@ -39,7 +53,7 @@ describe('expandContextRoleOperator', () => {
         key: 'voucher',
         name: 'Payment Voucher',
         label: '付款凭证',
-        contextRef: 'e0d0675e-06b3-5915-af89-0107287723fe',
+        contextRef,
       },
     );
     model.relationships.push({
@@ -52,55 +66,61 @@ describe('expandContextRoleOperator', () => {
     });
     return model;
   };
-  it('creates a bilateral contract in one undoable edit and retains the socket binding', () => {
-    const model = setup();
-    const { document, undo } = runMutation(model, (draft) =>
-      expandContextRoleOperator(draft, input),
-    );
-    const context = document.entities.find(
-      (entity) => entity.key === input.newContextKey,
-    );
-    expect(context).toMatchObject({
-      kind: 'contract',
-      name: input.contractName,
-      label: input.contractLabel,
-      rootRefs: [
-        document.entities.find(({ key }) => key === 'context.wallet.agreement')!
-          .id,
-      ],
-    });
-    expect(
-      document.entities.find(
-        (entity) => entity.key === 'context.wallet.agreement',
-      ),
-    ).toMatchObject({
-      name: input.contractName,
-      roleRefs: document.entities
-        .filter(({ key }) => key.startsWith('context.wallet.party-'))
-        .map(({ id }) => id),
-    });
-    expect(
-      document.entities.filter(({ key }) =>
-        key.startsWith('context.wallet.party-'),
-      ),
-    ).toMatchObject([
-      { name: 'Party A', label: '甲方' },
-      { name: 'Party B', label: '乙方' },
-    ]);
-    expect(document.relationships).toEqual(
-      expect.arrayContaining([
-        model.relationships.at(-1),
-        expect.objectContaining({
-          kind: 'plays_role',
-          sourceRef: context!.id,
-          targetRef: 'b85bb6c6-d335-525b-a02c-d6a55a2a595d',
-        }),
-      ]),
-    );
-    expect(strictValidateDomainModel(document).issues).toEqual([]);
-    expect(() => expandContextRoleOperator(document, input)).toThrow('已绑定');
-    expect(undo()).toEqual(model);
-  });
+  it.each(['contract', 'pre_contract'] as const)(
+    'expands a role in %s into a separate bilateral contract and retains the socket binding',
+    (owner) => {
+      const model = setup(owner);
+      const { document, undo } = runMutation(model, (draft) =>
+        expandContextRoleOperator(draft, input),
+      );
+      const context = document.entities.find(
+        (entity) => entity.key === input.newContextKey,
+      );
+      expect(context).toMatchObject({
+        kind: 'contract',
+        name: input.contractName,
+        label: input.contractLabel,
+        rootRefs: [
+          document.entities.find(
+            ({ key }) => key === 'context.wallet.agreement',
+          )!.id,
+        ],
+      });
+      expect(
+        document.entities.find(
+          (entity) => entity.key === 'context.wallet.agreement',
+        ),
+      ).toMatchObject({
+        name: input.contractName,
+        roleRefs: document.entities
+          .filter(({ key }) => key.startsWith('context.wallet.party-'))
+          .map(({ id }) => id),
+      });
+      expect(
+        document.entities.filter(({ key }) =>
+          key.startsWith('context.wallet.party-'),
+        ),
+      ).toMatchObject([
+        { name: 'Party A', label: '甲方' },
+        { name: 'Party B', label: '乙方' },
+      ]);
+      expect(document.relationships).toEqual(
+        expect.arrayContaining([
+          model.relationships.at(-1),
+          expect.objectContaining({
+            kind: 'plays_role',
+            sourceRef: context!.id,
+            targetRef: 'b85bb6c6-d335-525b-a02c-d6a55a2a595d',
+          }),
+        ]),
+      );
+      expect(strictValidateDomainModel(document).issues).toEqual([]);
+      expect(() => expandContextRoleOperator(document, input)).toThrow(
+        '已绑定',
+      );
+      expect(undo()).toEqual(model);
+    },
+  );
   it('rejects wrong roles and collisions before inserting any part of the contract', () => {
     const model = setup();
     model.entities.push({

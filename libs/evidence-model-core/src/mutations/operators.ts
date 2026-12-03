@@ -23,6 +23,7 @@ import {
 } from './entityMutations.js';
 import { createRelationshipMutator } from './relationshipMutations.js';
 import {
+  assertEntityPlacement,
   assertId,
   assertUniqueId,
   modelIds,
@@ -52,7 +53,7 @@ export function expandContextRoleOperator(
   const role = requireEntity(document, contextRoleId);
   if (role.category !== 'role' || role.kind !== 'context')
     throw new Error('只能从上下文角色创建合约上下文。');
-  requireContractContext(document, role.contextRef);
+  assertEntityPlacement(document, role);
   if (
     document.relationships.some(
       (edge) => edge.kind === 'plays_role' && edge.targetRef === role.id,
