@@ -1,3 +1,5 @@
+import { selectAllRoutes } from '../testing/selectedRoutes.js';
+import type { HypermediaFormat } from '../http/hypermedia.js';
 import {
   mkdtempSync,
   readFileSync,
@@ -12,6 +14,17 @@ import path from 'node:path';
 import { afterEach, beforeEach, expect, it } from 'vitest';
 import { fullLifecycleIndex } from '../testing/fixtures.js';
 import { planContextDelivery } from './contextDelivery.js';
+
+async function planSelectedContexts(
+  model: Parameters<typeof planContextDelivery>[0],
+  format?: HypermediaFormat,
+) {
+  return planContextDelivery(
+    model,
+    format,
+    selectAllRoutes((await fullLifecycleIndex()).document),
+  );
+}
 import {
   verifyContextDelivery,
   writeContextDelivery,
@@ -27,7 +40,7 @@ afterEach(() => rmSync(root, { recursive: true, force: true }));
 
 it('updates ready outputs, retains blocked bytes, and restores the complete gateway on repair', async () => {
   const model = structuredClone((await fullLifecycleIndex()).document);
-  const complete = await planContextDelivery(model);
+  const complete = await planSelectedContexts(model);
   expect(writeContextDelivery(out, complete)).toMatchObject({
     synced: 4,
     blocked: 0,
@@ -43,7 +56,7 @@ it('updates ready outputs, retains blocked bytes, and restores the complete gate
   )!;
   const expression = rule.expression;
   rule.expression = '(';
-  const partial = await planContextDelivery(model);
+  const partial = await planSelectedContexts(model);
   expect(writeContextDelivery(out, partial)).toMatchObject({
     synced: 3,
     blocked: 1,
@@ -58,7 +71,7 @@ it('updates ready outputs, retains blocked bytes, and restores the complete gate
   expect(verifyContextDelivery(out, partial)).toEqual(['openapi.json']);
   rule.expression = expression;
   expect(
-    writeContextDelivery(out, await planContextDelivery(model)),
+    writeContextDelivery(out, await planSelectedContexts(model)),
   ).toMatchObject({ synced: 4, blocked: 0 });
   expect(readdirSync(out).sort()).toEqual([
     'delivery-status.json',
@@ -72,7 +85,7 @@ it('updates ready outputs, retains blocked bytes, and restores the complete gate
 
 it('rejects symlinked artifacts and an output owned by another model source', async () => {
   const { document } = await fullLifecycleIndex();
-  const plan = await planContextDelivery(document);
+  const plan = await planSelectedContexts(document);
   const source = path.join(root, 'one.evidence.json');
   writeContextDelivery(out, plan, source);
   expect(() =>

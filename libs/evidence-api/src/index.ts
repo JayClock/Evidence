@@ -1,3 +1,9 @@
+export {
+  resolveEffectiveRoutes,
+  computeLockedRouteIds,
+  type CandidateRouteEntry,
+} from './delivery/routeSelection.js';
+export type { ApiSelectionDocument } from '@evidence-poc/evidence-model-io';
 export { weaveHypermedia, deriveJourneys } from './http/hateoasWeaver.js';
 export {
   halLinksFor,

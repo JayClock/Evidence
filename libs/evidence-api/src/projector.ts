@@ -30,10 +30,14 @@ import type { ApiJourneyStep, EvidenceApiSnapshot } from './types.js';
 import { deriveJourneys, type HypermediaFormat } from './http/hateoasWeaver.js';
 import { allowedCallerRoleRefs } from './delivery/addressing.js';
 
+import { resolveEffectiveRoutes } from './delivery/routeSelection.js';
+import type { ApiSelectionDocument } from '@evidence-poc/evidence-model-io';
+
 export type Projection = EvidenceApiSnapshot;
 
 export interface BuildProjectionInput {
   index: ModelIndex;
+  selection?: ApiSelectionDocument;
   design?: DesignDocument;
   hypermediaFormat?: HypermediaFormat;
 }
@@ -50,6 +54,7 @@ const parametersOf = (uri: string): string[] =>
 export const buildProjection = ({
   index,
   design,
+  selection,
   hypermediaFormat,
 }: BuildProjectionInput): BuildProjectionResult => {
   const model = index.document;
@@ -170,12 +175,23 @@ export const buildProjection = ({
       nextPossibleSteps: [...(step.nextPossibleSteps ?? [])],
     });
   }
+  const resolved = resolveEffectiveRoutes(model, routes, selection);
+  diagnostics.push(...resolved.diagnostics);
+  const effectiveIds = new Set(
+    resolved.effectiveRoutes.map((route) => route.id),
+  );
+  const includedSteps = journeys.filter((step) =>
+    effectiveIds.has(step.routeId),
+  );
+  const includedStepIds = new Set(includedSteps.map((step) => step.id));
   const delivery = buildModelDelivery(
     model,
     overlay?.hypermediaFormat ?? hypermediaFormat,
-    routes,
+    resolved.effectiveRoutes,
   );
-  diagnostics.push(...validateDeliveryExamples(delivery.openapi, routes));
+  diagnostics.push(
+    ...validateDeliveryExamples(delivery.openapi, delivery.routes),
+  );
   const sorted = normalizeDiagnostics(diagnostics);
   const projection: EvidenceApiSnapshot = {
     ...delivery,
@@ -184,8 +200,13 @@ export const buildProjection = ({
     mode: 'draft',
     journeys:
       declared.length === 0
-        ? deriveJourneys(routes, delivery.affordances)
-        : journeys,
+        ? deriveJourneys(delivery.routes, delivery.affordances)
+        : includedSteps.map((step) => ({
+            ...step,
+            nextPossibleSteps: step.nextPossibleSteps.filter((id) =>
+              includedStepIds.has(id),
+            ),
+          })),
     diagnostics: sorted,
     digests: {
       model: index.modelDigest,
@@ -204,9 +225,11 @@ export const buildProjection = ({
 export const buildDelivery = (
   document: DomainModelDocument,
   hypermediaFormat?: HypermediaFormat,
+  selection?: ApiSelectionDocument,
 ): EvidenceApiSnapshot => {
   const { index } = loadModelFromDocument(document);
-  return buildProjection({ index: index!, hypermediaFormat }).projection;
+  return buildProjection({ index: index!, hypermediaFormat, selection })
+    .projection;
 };
 
 /** Complete here means no API findings; it never means release authorization. */

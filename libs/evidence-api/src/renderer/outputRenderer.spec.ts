@@ -5,7 +5,7 @@ import {
 } from '@evidence-poc/evidence-model-core';
 import { procurementEvolution } from '../testing/procurement.js';
 import { canonicalJson } from '../canonicalJson.js';
-import { buildDelivery } from '../projector.js';
+import { buildSelectedDelivery } from '../testing/selectedRoutes.js';
 import { validateProjection } from '../loader/apiLoader.js';
 import { renderOutputs } from './outputRenderer.js';
 
@@ -45,20 +45,22 @@ describe('deterministic delivery integrity', () => {
     (_stage, document) => {
       document.manifest.name = '采购协议 · Δ';
       const original = JSON.stringify(document);
-      const snapshot = buildDelivery(document);
+      const snapshot = buildSelectedDelivery(document);
       const files = renderOutputs(snapshot);
       expect(mismatches(files)).toEqual([]);
-      expect(renderOutputs(buildDelivery(structuredClone(document)))).toEqual(
-        files,
-      );
+      expect(
+        renderOutputs(buildSelectedDelivery(structuredClone(document))),
+      ).toEqual(files);
       const reordered = structuredClone(document);
       reordered.entities.reverse();
       reordered.relationships.reverse();
       reordered.rules.reverse();
-      expect(renderOutputs(buildDelivery(reordered))).toEqual(files);
+      expect(renderOutputs(buildSelectedDelivery(reordered))).toEqual(files);
       const parsed = parseModelSourceFiles(serializeDomainModel(document));
       expect(parsed.issues).toEqual([]);
-      expect(renderOutputs(buildDelivery(parsed.document))).toEqual(files);
+      expect(renderOutputs(buildSelectedDelivery(parsed.document))).toEqual(
+        files,
+      );
       expect(JSON.stringify(document)).toBe(original);
       const manifest = JSON.parse(files['manifest.json']!) as Manifest;
       expect(manifest.inputs).toEqual(snapshot.digests);
@@ -105,7 +107,9 @@ describe('deterministic delivery integrity', () => {
   );
 
   it('detects altered, missing and unmanifested files using exact UTF-8 bytes', () => {
-    const files = renderOutputs(buildDelivery(procurementEvolution()[3]!));
+    const files = renderOutputs(
+      buildSelectedDelivery(procurementEvolution()[3]!),
+    );
     expect(
       mismatches({ ...files, 'openapi.json': files['openapi.json'] + '\r\n' }),
     ).toEqual(['openapi.json']);

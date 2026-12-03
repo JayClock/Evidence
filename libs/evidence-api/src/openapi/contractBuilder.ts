@@ -226,7 +226,11 @@ export const reviewExamplesOf = (
   format: HypermediaFormat = 'hal',
 ) => {
   if (route.examples.length === 0) return [];
-  const hal = renderHypermedia(hypermedia, route.id, { format });
+  const hal = renderHypermedia(hypermedia, route.id, {
+    format,
+    selfHref:
+      route.responseShape === 'collection' ? route.path : route.itemPath,
+  });
   return route.examples.map((example) => ({
     ...example,
     ...(route.method === 'POST'
@@ -277,9 +281,15 @@ function responseContent(
   }
   if (status < 200 || status >= 300 || entityRef === undefined)
     return undefined;
-  const hal = renderHypermedia(hypermedia, route.id, { format });
+  const hal = renderHypermedia(hypermedia, route.id, {
+    format,
+    selfHref:
+      route.responseShape === 'collection' ? route.path : route.itemPath,
+  });
   const templates = renderHypermedia(hypermedia, route.id, {
     format,
+    selfHref:
+      route.responseShape === 'collection' ? route.path : route.itemPath,
     includeConditionalTemplates: true,
   });
   const entries = exampleEntries(

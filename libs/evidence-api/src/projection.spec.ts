@@ -1,6 +1,9 @@
 import { readModelRoot } from '@evidence-poc/evidence-model-io';
 import { fullLifecycle, fullLifecycleIndex } from './testing/fixtures.js';
-import { buildDelivery, buildProjection } from './projector.js';
+import {
+  buildSelectedDelivery,
+  buildSelectedProjection,
+} from './testing/selectedRoutes.js';
 import { renderOutputs } from './renderer/outputRenderer.js';
 import { validateProjection } from './loader/apiLoader.js';
 import { digestBytes, loadModelFromDocument } from './adapter/modelAdapter.js';
@@ -23,8 +26,10 @@ describe('model-driven snapshots', () => {
       ],
     };
     const project = (document: typeof before) =>
-      buildProjection({ index: loadModelFromDocument(document).index!, design })
-        .projection;
+      buildSelectedProjection({
+        index: loadModelFromDocument(document).index!,
+        design,
+      }).projection;
     const baseline = project(before);
     const current = project(after);
     expect(current.diagnostics).toEqual([]);
@@ -50,8 +55,8 @@ describe('model-driven snapshots', () => {
   });
   it('uses the same contract for memory, indexed projection and delivery exports', async () => {
     const { document } = await readModelRoot(fullLifecycle().modelRoot);
-    const memory = buildDelivery(document);
-    const projected = buildProjection({
+    const memory = buildSelectedDelivery(document);
+    const projected = buildSelectedProjection({
       index: loadModelFromDocument(document).index!,
     }).projection;
     expect(memory).toEqual(projected);
@@ -78,8 +83,8 @@ describe('model-driven snapshots', () => {
 
   it('switches formats without changing route, service, link, or journey semantics', async () => {
     const index = await fullLifecycleIndex();
-    const hal = buildProjection({ index }).projection;
-    const forms = buildProjection({
+    const hal = buildSelectedProjection({ index }).projection;
+    const forms = buildSelectedProjection({
       index,
       hypermediaFormat: 'hal-forms',
     }).projection;
@@ -101,7 +106,7 @@ describe('model-driven snapshots', () => {
         hypermedia: [{ ...hal.hypermedia[0], method: 'GET' }],
       }),
     ).not.toEqual([]);
-    const overridden = buildProjection({
+    const overridden = buildSelectedProjection({
       index,
       hypermediaFormat: 'hal-forms',
       design: { hypermediaFormat: 'hal' },
@@ -113,9 +118,9 @@ describe('model-driven snapshots', () => {
   it('updates one route without losing other generated routes or changing the model', async () => {
     const index = await fullLifecycleIndex();
     const original = JSON.stringify(index.document);
-    const baseline = buildProjection({ index }).projection;
+    const baseline = buildSelectedProjection({ index }).projection;
     const route = baseline.routes.find((item) => item.method === 'POST')!;
-    const next = buildProjection({
+    const next = buildSelectedProjection({
       index,
       design: {
         routes: [
@@ -146,7 +151,7 @@ describe('model-driven snapshots', () => {
 
   it('rejects dangling overrides, altered identity parameters and collisions', async () => {
     const index = await fullLifecycleIndex();
-    const routes = buildProjection({ index }).projection.routes.filter(
+    const routes = buildSelectedProjection({ index }).projection.routes.filter(
       (route) => route.method === 'POST',
     );
     const a = routes[0]!;
@@ -156,19 +161,21 @@ describe('model-driven snapshots', () => {
         route.path.match(/\{/g)?.length === a.path.match(/\{/g)?.length,
     )!;
     expect(
-      buildProjection({ index, design: { routes: [{ id: 'missing' }] } })
-        .diagnostics,
+      buildSelectedProjection({
+        index,
+        design: { routes: [{ id: 'missing' }] },
+      }).diagnostics,
     ).toContainEqual(expect.objectContaining({ code: 'API_ROUTE_NOT_FOUND' }));
-    const withParams = buildProjection({ index }).projection.routes.find(
-      (route) => route.path.includes('{'),
-    )!;
+    const withParams = buildSelectedProjection({
+      index,
+    }).projection.routes.find((route) => route.path.includes('{'))!;
     expect(
-      buildProjection({
+      buildSelectedProjection({
         index,
         design: { routes: [{ id: withParams.id, path: '/without-identity' }] },
       }).diagnostics,
     ).toContainEqual(expect.objectContaining({ code: 'API_PATH_INVALID' }));
-    const collision = buildProjection({
+    const collision = buildSelectedProjection({
       index,
       design: { routes: [{ id: b.id, path: a.path }] },
     });
@@ -179,10 +186,10 @@ describe('model-driven snapshots', () => {
 
   it('allows explicit journey overrides and validates their references', async () => {
     const index = await fullLifecycleIndex();
-    const route = buildProjection({ index }).projection.routes.find(
+    const route = buildSelectedProjection({ index }).projection.routes.find(
       (item) => item.purpose === 'sign',
     )!;
-    const next = buildProjection({
+    const next = buildSelectedProjection({
       index,
       design: {
         journeys: [
@@ -206,7 +213,7 @@ describe('model-driven snapshots', () => {
         nextPossibleSteps: [],
       },
     ]);
-    const broken = buildProjection({
+    const broken = buildSelectedProjection({
       index,
       design: {
         journeys: [
@@ -230,7 +237,7 @@ describe('model-driven snapshots', () => {
       ...document,
       entities: [...document.entities, document.entities[0]!],
     };
-    expect(buildDelivery(broken).diagnostics).toContainEqual(
+    expect(buildSelectedDelivery(broken).diagnostics).toContainEqual(
       expect.objectContaining({ code: 'FM_INVALID', severity: 'error' }),
     );
   });

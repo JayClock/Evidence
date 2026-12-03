@@ -78,6 +78,7 @@ export interface HalFormsTemplate {
 }
 
 interface RenderOptions {
+  selfHref?: string;
   format?: HypermediaFormat;
   includeConditionalTemplates?: boolean;
 }
@@ -155,6 +156,8 @@ export const renderHypermedia = (
   options: RenderOptions = {},
 ) => {
   const _links = halLinksFor(links, affordances, routeId, options);
+  if (!_links.self && options.selfHref)
+    _links.self = halSelf(options.selfHref).self;
   const _templates =
     options.format === 'hal-forms'
       ? halTemplatesFor(

@@ -3,7 +3,8 @@ import type { DomainModelDocument } from '@evidence-poc/evidence-schema';
 
 import { API_FIXTURES } from '../testing/fixtures.js';
 
-import { buildDelivery, buildDeliveryContract } from './delivery.js';
+import { buildDeliveryContract } from './delivery.js';
+import { buildSelectedDelivery } from '../testing/selectedRoutes.js';
 import { deliveryFilesOf } from './files.js';
 import { createAcceptanceModel } from '../testing/acceptance.js';
 import { buildDeliveryRoutes } from './routes.js';
@@ -315,7 +316,7 @@ const openEndedModel = (): DomainModelDocument => ({
 
 describe('buildDelivery', () => {
   it('reports what the model cannot answer yet instead of guessing it', async () => {
-    const bundle = buildDelivery(openEndedModel());
+    const bundle = buildSelectedDelivery(openEndedModel());
     const report = bundle.limitations.join('\n');
 
     expect(bundle.schemaVersion).toBe('10.0');
@@ -325,11 +326,11 @@ describe('buildDelivery', () => {
   });
 
   it('has nothing to report when every pair is closed and nothing is derived', async () => {
-    expect(buildDelivery(await model()).limitations).toEqual([]);
+    expect(buildSelectedDelivery(await model()).limitations).toEqual([]);
   });
 
   it('serializes the bundle into the files a hand-off writes', async () => {
-    const files = deliveryFilesOf(buildDelivery(await model()));
+    const files = deliveryFilesOf(buildSelectedDelivery(await model()));
 
     const paths = files.map((file) => file.path);
     expect(paths.filter((file) => !file.includes('/'))).toEqual([
@@ -350,8 +351,8 @@ describe('buildDelivery', () => {
     const swapped = JSON.parse(
       JSON.stringify(document).replaceAll('wechat', 'alipay'),
     ) as DomainModelDocument;
-    const before = buildDelivery(document);
-    const after = buildDelivery(swapped);
+    const before = buildSelectedDelivery(document);
+    const after = buildSelectedDelivery(swapped);
     const corePaths = (bundle: typeof before): string[] =>
       bundle.routes
         .filter((route) => route.serviceId === 'service.product-procurement')
@@ -369,7 +370,7 @@ describe('buildDelivery', () => {
   });
 
   it('keeps the contract and the topology naming the same services', async () => {
-    const bundle = buildDelivery(await model());
+    const bundle = buildSelectedDelivery(await model());
     const fromTopology = bundle.services.map((service) => service.id).sort();
     const fromContract = bundle.openapi['x-evidence-services']
       .map((service) => String(service.id))

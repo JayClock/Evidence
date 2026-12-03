@@ -1,6 +1,9 @@
 import { readModelRoot } from '@evidence-poc/evidence-model-io';
 import { API_FIXTURES } from '../testing/fixtures.js';
-import { buildDelivery, buildProjection } from '../projector.js';
+import {
+  buildSelectedDelivery,
+  buildSelectedProjection,
+} from '../testing/selectedRoutes.js';
 import { loadModelFromDocument } from '../adapter/modelAdapter.js';
 import { EVIDENCE_CURIE, halLinksFor } from './hypermedia.js';
 import { resolveRuntimeHypermedia } from './runtimeLinks.js';
@@ -15,7 +18,7 @@ import { sharedConfirmationModel } from '../testing/fulfillment.js';
 
 it('keeps branch links, HAL responses and journeys consistent without imposing a sequence', () => {
   const document = procurementEvolution()[3]!;
-  const snapshot = buildDelivery(document);
+  const snapshot = buildSelectedDelivery(document);
   const paymentId = 'route.confirm.462c8452-5d3d-53b2-a9a6-e4450c3c83f1';
   const links = linksFor(snapshot, paymentId);
   expect(Object.keys(links).sort()).toEqual([
@@ -56,7 +59,7 @@ it('keeps branch links, HAL responses and journeys consistent without imposing a
       edge.targetRef === '462c8452-5d3d-53b2-a9a6-e4450c3c83f1',
   )!;
   [edge.sourceRef, edge.targetRef] = [edge.targetRef, edge.sourceRef];
-  const changed = buildDelivery(reversed);
+  const changed = buildSelectedDelivery(reversed);
   expect(linksFor(changed, paymentId)).not.toHaveProperty(
     'ev:request-delivery',
   );
@@ -70,14 +73,14 @@ it('keeps branch links, HAL responses and journeys consistent without imposing a
     sourceRef: '56f272c4-3923-57fe-a3a8-63d6189daea8',
     targetRef: '462c8452-5d3d-53b2-a9a6-e4450c3c83f1',
   });
-  const cyclic = buildDelivery(reversed);
-  expect(cyclic.journeys).toEqual(buildDelivery(reversed).journeys);
+  const cyclic = buildSelectedDelivery(reversed);
+  expect(cyclic.journeys).toEqual(buildSelectedDelivery(reversed).journeys);
   expect(linksFor(cyclic, paymentId)).toHaveProperty('ev:request-delivery');
 });
 
 it('moves possible navigation and journeys when a prerequisite changes', async () => {
   const { document } = await readModelRoot(`${API_FIXTURES}full-lifecycle/fm`);
-  const before = buildDelivery(document);
+  const before = buildSelectedDelivery(document);
   const changed = {
     ...document,
     relationships: document.relationships.map((edge) =>
@@ -86,7 +89,7 @@ it('moves possible navigation and journeys when a prerequisite changes', async (
         : edge,
     ),
   };
-  const after = buildDelivery(changed);
+  const after = buildSelectedDelivery(changed);
   const target = 'route.request.3010ffdf-64e4-54fa-92fc-6a66f945b326';
   expect(before.affordances).toContainEqual(
     expect.objectContaining({
@@ -131,7 +134,7 @@ it('moves possible navigation and journeys when a prerequisite changes', async (
 
 it('uses final overlay paths, keeps templates explicit, and never fabricates links from an empty graph', async () => {
   const { document } = await readModelRoot(`${API_FIXTURES}full-lifecycle/fm`);
-  const result = buildProjection({
+  const result = buildSelectedProjection({
     index: loadModelFromDocument(document).index!,
     design: {
       routes: [
@@ -150,7 +153,7 @@ it('uses final overlay paths, keeps templates explicit, and never fabricates lin
       templated: true,
     },
   });
-  const empty = buildDelivery({ ...document, relationships: [] });
+  const empty = buildSelectedDelivery({ ...document, relationships: [] });
   expect(empty.hypermedia.every((link) => link.rel === 'self')).toBe(true);
   for (const route of result.routes) {
     const { responses } = operationFor(result, route.id);
@@ -161,7 +164,7 @@ it('uses final overlay paths, keeps templates explicit, and never fabricates lin
 });
 
 it('uses GET self links for every creation and signs proposals into the contract primary URI', () => {
-  const snapshot = buildDelivery(procurementEvolution()[1]!);
+  const snapshot = buildSelectedDelivery(procurementEvolution()[1]!);
   const sign = snapshot.routes.find((route) =>
     route.id.startsWith('route.sign-from-'),
   )!;
@@ -219,7 +222,7 @@ it.each([false, true])(
     }
     const confirm = 'route.confirm.3625d3a3-dedc-5dee-86b0-05af5d63dac2';
     const path = '/product-procurements/{contractId}/receipts/{paymentId}';
-    const { projection, diagnostics } = buildProjection({
+    const { projection, diagnostics } = buildSelectedProjection({
       index: loadModelFromDocument(document).index!,
       design: {
         routes: [
@@ -265,7 +268,7 @@ it.each([false, true])(
 );
 
 it('keeps creation identities synchronized when the primary GET is overridden', () => {
-  const snapshot = buildProjection({
+  const snapshot = buildSelectedProjection({
     index: loadModelFromDocument(procurementEvolution()[1]!).index!,
     design: {
       routes: [
@@ -299,7 +302,7 @@ it('tracks routine local results and keeps cross-contract socket relations stabl
   const providerEdge = document.relationships.find(
     ({ sourceRef, kind }) => sourceRef === providerRef && kind === 'plays_role',
   )!;
-  const snapshot = buildDelivery(document);
+  const snapshot = buildSelectedDelivery(document);
   expect(linksFor(snapshot, request)['ev:result']).toMatchObject({
     name: 'confirmation.payment',
   });
@@ -315,9 +318,9 @@ it('tracks routine local results and keeps cross-contract socket relations stabl
         : entity,
     ),
   };
-  expect(linksFor(buildDelivery(renamed), confirm)[capability]).toEqual([
-    expect.objectContaining({ name: 'confirmation.replacement' }),
-  ]);
+  expect(linksFor(buildSelectedDelivery(renamed), confirm)[capability]).toEqual(
+    [expect.objectContaining({ name: 'confirmation.replacement' })],
+  );
 
   document.relationships.push({
     ...providerEdge,
@@ -332,7 +335,7 @@ it('tracks routine local results and keeps cross-contract socket relations stabl
     sourceRef: '05d382d1-d743-5da3-8985-3f8277790a2c',
     targetRef: providerEdge.targetRef,
   });
-  const { hypermedia, affordances } = buildDelivery(document);
+  const { hypermedia, affordances } = buildSelectedDelivery(document);
   expect(
     halLinksFor(hypermedia, affordances, request)['ev:result'],
   ).toMatchObject([

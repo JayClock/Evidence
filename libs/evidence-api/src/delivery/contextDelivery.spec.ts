@@ -1,6 +1,19 @@
+import { selectAllRoutes } from '../testing/selectedRoutes.js';
+import type { HypermediaFormat } from '../http/hypermedia.js';
 import { describe, expect, it } from 'vitest';
 import { fullLifecycleIndex } from '../testing/fixtures.js';
 import { planContextDelivery } from './contextDelivery.js';
+
+async function planSelectedContexts(
+  model: Parameters<typeof planContextDelivery>[0],
+  format?: HypermediaFormat,
+) {
+  return planContextDelivery(
+    model,
+    format,
+    selectAllRoutes((await fullLifecycleIndex()).document),
+  );
+}
 
 const catalog = 'f1ce3090-1166-55d6-ab37-36bcecda11bd';
 const sourcing = '35c9520e-e827-5d80-9f42-d2a4e1ad217f';
@@ -11,7 +24,7 @@ const fixture = async () =>
 
 describe('context delivery', () => {
   it('publishes HAL-FORMS through the gateway and ready context contracts', async () => {
-    const { gateway, contexts } = await planContextDelivery(
+    const { gateway, contexts } = await planSelectedContexts(
       await fixture(),
       'hal-forms',
     );
@@ -30,7 +43,7 @@ describe('context delivery', () => {
 
   it('keeps global API addresses and removes only blocked contexts from the gateway', async () => {
     const model = await fixture();
-    const complete = await planContextDelivery(model);
+    const complete = await planSelectedContexts(model);
     expect(
       complete.contexts.map(({ contextId, status, issues }) => [
         contextId,
@@ -48,7 +61,7 @@ describe('context delivery', () => {
     )!;
     const expression = rule.expression;
     rule.expression = '(';
-    const partial = await planContextDelivery(model);
+    const partial = await planSelectedContexts(model);
     expect(
       partial.contexts.find(({ contextId }) => contextId === procurement),
     ).toMatchObject({
@@ -65,7 +78,7 @@ describe('context delivery', () => {
     );
     expect(partial.gateway.paths['/product-inquiries']).toBeDefined();
     rule.expression = expression;
-    expect((await planContextDelivery(model)).gateway).toEqual(
+    expect((await planSelectedContexts(model)).gateway).toEqual(
       complete.gateway,
     );
   });
@@ -76,7 +89,7 @@ describe('context delivery', () => {
       ({ contextRef }) => contextRef === procurement,
     )!;
     rule.expression = '';
-    const plan = await planContextDelivery(model);
+    const plan = await planSelectedContexts(model);
     expect(
       plan.contexts.find(({ contextId }) => contextId === procurement),
     ).toMatchObject({
@@ -92,7 +105,7 @@ describe('context delivery', () => {
       plan.contexts.find(({ contextId }) => contextId === catalog)?.status,
     ).toBe('ready');
     model.entities.push(structuredClone(model.entities[0]!));
-    await expect(planContextDelivery(model)).rejects.toThrow(
+    await expect(planSelectedContexts(model)).rejects.toThrow(
       'duplicate model IDs',
     );
   });
@@ -112,7 +125,7 @@ describe('context delivery', () => {
         refs.has(sourceRef) && refs.has(targetRef) && kind === 'references',
     )!;
     edge.targetRef = 'evidence.missing';
-    const plan = await planContextDelivery(model);
+    const plan = await planSelectedContexts(model);
     expect(
       plan.contexts.find(({ contextId }) => contextId === payment),
     ).toMatchObject({

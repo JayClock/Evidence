@@ -1,7 +1,10 @@
 import { createAcceptanceModel } from '../testing/acceptance.js';
 import { loadModelFromDocument } from '../adapter/modelAdapter.js';
 import { validateProjection } from '../loader/apiLoader.js';
-import { buildDelivery, buildProjection } from '../projector.js';
+import {
+  buildSelectedDelivery,
+  buildSelectedProjection,
+} from '../testing/selectedRoutes.js';
 import { operationFor } from '../testing/contract.js';
 
 const callback = '01000005-0000-5000-8000-000000000000';
@@ -30,7 +33,7 @@ const model = (delegated: boolean) => {
 
 it('delegates only the confirmation write to the named third-party system', () => {
   const { doc } = model(true);
-  const snapshot = buildDelivery(doc);
+  const snapshot = buildSelectedDelivery(doc);
   expect(snapshot.diagnostics).toEqual([]);
   expect(validateProjection(snapshot)).toEqual([]);
   expect(snapshot.routes.find(({ id }) => id === confirm)).toMatchObject({
@@ -49,7 +52,7 @@ it('delegates only the confirmation write to the named third-party system', () =
   expect(snapshot.journeys).toContainEqual(
     expect.objectContaining({ routeId: confirm, roleRef: callback }),
   );
-  const overlay = buildProjection({
+  const overlay = buildSelectedProjection({
     index: loadModelFromDocument(doc).index!,
     design: {
       journeys: [{ id: 'notify', routeId: confirm, roleRef: callback }],
@@ -62,7 +65,7 @@ it('delegates only the confirmation write to the named third-party system', () =
 it('requires explicit delegation on the confirmation', () => {
   const { doc } = model(false);
   expect(
-    buildDelivery(doc).routes.find(({ id }) => id === confirm)
+    buildSelectedDelivery(doc).routes.find(({ id }) => id === confirm)
       ?.allowedCallbackRoleRefs,
   ).toBeUndefined();
 });
@@ -70,7 +73,7 @@ it('requires explicit delegation on the confirmation', () => {
 it('keeps an explicit callback grant separate from party read and write access', () => {
   const { doc, payment } = model(true);
   delete payment.responsibleRoleRef;
-  const { routes } = buildDelivery(doc);
+  const { routes } = buildSelectedDelivery(doc);
   expect(routes.find(({ id }) => id === confirm)).toMatchObject({
     allowedPartyRoleRefs: [],
     allowedCallbackRoleRefs: [callback],
@@ -89,7 +92,7 @@ it('keeps an explicit callback grant separate from party read and write access',
 it('rejects delegation to an arbitrary role and does not grant it', () => {
   const { doc, payment } = model(true);
   payment.callbackRoleRefs = ['49cf3b57-b5d5-5982-a5a6-dda759fc3da4'];
-  const snapshot = buildDelivery(doc);
+  const snapshot = buildSelectedDelivery(doc);
   expect(snapshot.diagnostics).toContainEqual(
     expect.objectContaining({
       code: 'FM_INVALID',

@@ -1,6 +1,6 @@
 import { executeOperator } from '@evidence-poc/evidence-model-core';
 import { validateProjection } from '../loader/apiLoader.js';
-import { buildDelivery } from '../projector.js';
+import { buildSelectedDelivery } from '../testing/selectedRoutes.js';
 import { operationFor } from '../testing/contract.js';
 import { procurementEvolution } from '../testing/procurement.js';
 import { EVIDENCE_CURIE, halLinksFor, halTemplatesFor } from './hypermedia.js';
@@ -73,7 +73,7 @@ const modeledBranches = () => {
       { source: 'ui' },
     ).document,
   );
-  return buildDelivery(model);
+  return buildSelectedDelivery(model);
 };
 
 it('projects each confirmed branch once and records legal hand-off rather than filing a case', () => {

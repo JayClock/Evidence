@@ -5,13 +5,14 @@ import {
 } from '@evidence-poc/evidence-schema';
 import { buildDeliveryRoutes } from './routes.js';
 import { buildDeliveryTopology } from './topology.js';
-import { buildDelivery } from '../projector.js';
+import { buildSelectedDelivery } from '../testing/selectedRoutes.js';
 import { halLinksFor } from '../http/hateoasWeaver.js';
 import { renderOutputs } from '../renderer/outputRenderer.js';
 
 const identities: Record<string, string> = {
   'thing.novel': '01000003-0000-5000-8000-000000000000',
-  'proposal.standard.adaptation-proposal': '01000004-0000-5000-8000-000000000000',
+  'proposal.standard.adaptation-proposal':
+    '01000004-0000-5000-8000-000000000000',
   'a-channel': 'b05b27ff-e9cb-514f-aa61-9c8cf3c542f7',
   'confirmation.payment': '462c8452-5d3d-53b2-a9a6-e4450c3c83f1',
   'context.adaptation': '93604415-a0cd-5604-a482-ded24f02fd93',
@@ -20,7 +21,7 @@ const identities: Record<string, string> = {
   'contract-context': 'ac99d2a1-a0e9-5a55-a0e1-ee84206513e1',
   'contract.contract': '261518d9-9491-57f6-a3ca-768fea4efcc3',
   'contract.order': '677e6d80-e43f-5f90-a616-f7cd63ddb3cb',
-  'domain': 'cd8f4493-dcc5-5824-a60d-3d2bce78b5c3',
+  domain: 'cd8f4493-dcc5-5824-a60d-3d2bce78b5c3',
   'party.anonymous': 'f43514dc-53f7-55c4-a176-d4ebe3320458',
   'party.author': 'db942500-8b0d-588a-ab91-4faa999c3afe',
   'party.producer': '7646390d-2331-5b17-a2b6-842d141a49ef',
@@ -64,7 +65,10 @@ function model(): DomainModelDocument {
       ...named('domain'),
       category: 'context',
       kind: 'domain',
-      rootRefs: ['db942500-8b0d-588a-ab91-4faa999c3afe', 'f9f77edc-a057-52f9-a57e-f172bd0d7167'],
+      rootRefs: [
+        'db942500-8b0d-588a-ab91-4faa999c3afe',
+        'f9f77edc-a057-52f9-a57e-f172bd0d7167',
+      ],
     },
     {
       ...named('party.author'),
@@ -109,9 +113,21 @@ function model(): DomainModelDocument {
       contextRef: 'cd8f4493-dcc5-5824-a60d-3d2bce78b5c3',
     },
   );
-  link(document, '82aae343-c8ab-5187-a945-0ef6d01f597f', 'db942500-8b0d-588a-ab91-4faa999c3afe');
-  link(document, '54446aa0-876a-51c1-ac08-0d31321876fc', '82aae343-c8ab-5187-a945-0ef6d01f597f');
-  link(document, 'f9f77edc-a057-52f9-a57e-f172bd0d7167', 'db942500-8b0d-588a-ab91-4faa999c3afe');
+  link(
+    document,
+    '82aae343-c8ab-5187-a945-0ef6d01f597f',
+    'db942500-8b0d-588a-ab91-4faa999c3afe',
+  );
+  link(
+    document,
+    '54446aa0-876a-51c1-ac08-0d31321876fc',
+    '82aae343-c8ab-5187-a945-0ef6d01f597f',
+  );
+  link(
+    document,
+    'f9f77edc-a057-52f9-a57e-f172bd0d7167',
+    'db942500-8b0d-588a-ab91-4faa999c3afe',
+  );
   return document;
 }
 
@@ -168,7 +184,10 @@ function promotion(document: DomainModelDocument, anchorRef: string) {
       category: 'evidence',
       kind: 'contract',
       contextRef: 'ac99d2a1-a0e9-5a55-a0e1-ee84206513e1',
-      roleRefs: ['b87f1b7f-ae7f-5789-a4b3-86e318c4b72b', 'a1eb48fa-2bed-52e0-a783-8b8d7775a30b'],
+      roleRefs: [
+        'b87f1b7f-ae7f-5789-a4b3-86e318c4b72b',
+        'a1eb48fa-2bed-52e0-a783-8b8d7775a30b',
+      ],
     },
     {
       ...named('request.payment'),
@@ -233,16 +252,65 @@ function promotion(document: DomainModelDocument, anchorRef: string) {
       contextRef: 'ac99d2a1-a0e9-5a55-a0e1-ee84206513e1',
     },
   );
-  link(document, 'db942500-8b0d-588a-ab91-4faa999c3afe', 'b87f1b7f-ae7f-5789-a4b3-86e318c4b72b', 1, 'plays_role');
-  link(document, 'f43514dc-53f7-55c4-a176-d4ebe3320458', 'a1eb48fa-2bed-52e0-a783-8b8d7775a30b', 1, 'plays_role');
-  link(document, 'db942500-8b0d-588a-ab91-4faa999c3afe', 'c3f9e7d5-2cab-50ff-a21c-1a809933b49c', 1, 'plays_role');
-  link(document, 'f43514dc-53f7-55c4-a176-d4ebe3320458', 'ca870648-c502-5b1e-acb9-2b0ddc2eea0f', 1, 'plays_role');
+  link(
+    document,
+    'db942500-8b0d-588a-ab91-4faa999c3afe',
+    'b87f1b7f-ae7f-5789-a4b3-86e318c4b72b',
+    1,
+    'plays_role',
+  );
+  link(
+    document,
+    'f43514dc-53f7-55c4-a176-d4ebe3320458',
+    'a1eb48fa-2bed-52e0-a783-8b8d7775a30b',
+    1,
+    'plays_role',
+  );
+  link(
+    document,
+    'db942500-8b0d-588a-ab91-4faa999c3afe',
+    'c3f9e7d5-2cab-50ff-a21c-1a809933b49c',
+    1,
+    'plays_role',
+  );
+  link(
+    document,
+    'f43514dc-53f7-55c4-a176-d4ebe3320458',
+    'ca870648-c502-5b1e-acb9-2b0ddc2eea0f',
+    1,
+    'plays_role',
+  );
   link(document, 'c05b959e-488e-5234-afa3-a2929dce1a40', anchorRef, 1);
-  link(document, 'c659f0f5-9849-5e59-ab49-4084b808c102', 'c05b959e-488e-5234-afa3-a2929dce1a40', 1);
-  link(document, '677e6d80-e43f-5f90-a616-f7cd63ddb3cb', 'c659f0f5-9849-5e59-ab49-4084b808c102', 1);
-  link(document, '677e6d80-e43f-5f90-a616-f7cd63ddb3cb', 'db942500-8b0d-588a-ab91-4faa999c3afe', 1);
-  link(document, '186b3e07-8be8-5cea-ad93-f899c416d066', '677e6d80-e43f-5f90-a616-f7cd63ddb3cb', 1);
-  link(document, '462c8452-5d3d-53b2-a9a6-e4450c3c83f1', '186b3e07-8be8-5cea-ad93-f899c416d066', 1);
+  link(
+    document,
+    'c659f0f5-9849-5e59-ab49-4084b808c102',
+    'c05b959e-488e-5234-afa3-a2929dce1a40',
+    1,
+  );
+  link(
+    document,
+    '677e6d80-e43f-5f90-a616-f7cd63ddb3cb',
+    'c659f0f5-9849-5e59-ab49-4084b808c102',
+    1,
+  );
+  link(
+    document,
+    '677e6d80-e43f-5f90-a616-f7cd63ddb3cb',
+    'db942500-8b0d-588a-ab91-4faa999c3afe',
+    1,
+  );
+  link(
+    document,
+    '186b3e07-8be8-5cea-ad93-f899c416d066',
+    '677e6d80-e43f-5f90-a616-f7cd63ddb3cb',
+    1,
+  );
+  link(
+    document,
+    '462c8452-5d3d-53b2-a9a6-e4450c3c83f1',
+    '186b3e07-8be8-5cea-ad93-f899c416d066',
+    1,
+  );
 }
 
 const proposalRef = 'ce87f324-19f5-5cc3-a9a7-ecb41e8abfbe';
@@ -254,7 +322,10 @@ function adaptation(anchorRef: string, max?: 1 | 'many') {
     {
       ...named(byId.get(anchorRef)!),
       category: 'participant',
-      kind: anchorRef === 'db942500-8b0d-588a-ab91-4faa999c3afe' ? 'party' : 'thing',
+      kind:
+        anchorRef === 'db942500-8b0d-588a-ab91-4faa999c3afe'
+          ? 'party'
+          : 'thing',
       contextRef: 'c972e527-0f1b-5bbd-a650-05566aeecf0b',
     },
     {
@@ -307,11 +378,27 @@ function adaptation(anchorRef: string, max?: 1 | 'many') {
       contextRef: '93604415-a0cd-5604-a482-ded24f02fd93',
     },
   );
-  link(document, '7646390d-2331-5b17-a2b6-842d141a49ef', 'ba7b2212-79a0-59bb-a1a2-a92c2c2d880b', 1, 'plays_role');
+  link(
+    document,
+    '7646390d-2331-5b17-a2b6-842d141a49ef',
+    'ba7b2212-79a0-59bb-a1a2-a92c2c2d880b',
+    1,
+    'plays_role',
+  );
   if (max !== undefined) link(document, proposalRef, anchorRef, max);
   link(document, '261518d9-9491-57f6-a3ca-768fea4efcc3', proposalRef, max);
-  link(document, '186b3e07-8be8-5cea-ad93-f899c416d066', '261518d9-9491-57f6-a3ca-768fea4efcc3', 1);
-  link(document, '462c8452-5d3d-53b2-a9a6-e4450c3c83f1', '186b3e07-8be8-5cea-ad93-f899c416d066', 1);
+  link(
+    document,
+    '186b3e07-8be8-5cea-ad93-f899c416d066',
+    '261518d9-9491-57f6-a3ca-768fea4efcc3',
+    1,
+  );
+  link(
+    document,
+    '462c8452-5d3d-53b2-a9a6-e4450c3c83f1',
+    '186b3e07-8be8-5cea-ad93-f899c416d066',
+    1,
+  );
   return document;
 }
 
@@ -325,7 +412,12 @@ it('projects explicit roots, nested collections and singletons, and registration
     contextRef: 'cd8f4493-dcc5-5824-a60d-3d2bce78b5c3',
     lifecycle: 'creatable',
   });
-  link(document, 'b652d146-bc45-567b-a323-462717e6a9f8', '82aae343-c8ab-5187-a945-0ef6d01f597f', 1);
+  link(
+    document,
+    'b652d146-bc45-567b-a323-462717e6a9f8',
+    '82aae343-c8ab-5187-a945-0ef6d01f597f',
+    1,
+  );
   document.rules.push({
     type: 'rule',
     id: 'rule.author-registered',
@@ -372,45 +464,61 @@ it('projects explicit roots, nested collections and singletons, and registration
   expect(strictValidateDomainModel(document).issues).toEqual([]);
   const routes = buildDeliveryRoutes(document);
   const byId = (id: string) => routes.find((route) => route.id === id);
-  expect(byId('route.register.db942500-8b0d-588a-ab91-4faa999c3afe')).toMatchObject({
+  expect(
+    byId('route.register.db942500-8b0d-588a-ab91-4faa999c3afe'),
+  ).toMatchObject({
     method: 'POST',
     path: '/authors',
     itemPath: '/authors/{authorId}',
     allowedPartyRoleRefs: ['b87f1b7f-ae7f-5789-a4b3-86e318c4b72b'],
     exposure: 'external',
   });
-  expect(byId('route.register.82aae343-c8ab-5187-a945-0ef6d01f597f')).toMatchObject({
+  expect(
+    byId('route.register.82aae343-c8ab-5187-a945-0ef6d01f597f'),
+  ).toMatchObject({
     path: '/authors/{authorId}/columns',
     exposure: 'internal',
   });
-  expect(byId('route.register.b652d146-bc45-567b-a323-462717e6a9f8')).toMatchObject({
+  expect(
+    byId('route.register.b652d146-bc45-567b-a323-462717e6a9f8'),
+  ).toMatchObject({
     path: '/authors/{authorId}/columns/{columnId}/license',
     exposure: 'internal',
     allowedPartyRoleRefs: [],
   });
-  expect(byId('route.read.54446aa0-876a-51c1-ac08-0d31321876fc')).toMatchObject({
-    path: contentPath,
-    parameterEntityRefs: {
-      authorId: 'db942500-8b0d-588a-ab91-4faa999c3afe',
-      columnId: '82aae343-c8ab-5187-a945-0ef6d01f597f',
-      contentId: '54446aa0-876a-51c1-ac08-0d31321876fc',
+  expect(byId('route.read.54446aa0-876a-51c1-ac08-0d31321876fc')).toMatchObject(
+    {
+      path: contentPath,
+      parameterEntityRefs: {
+        authorId: 'db942500-8b0d-588a-ab91-4faa999c3afe',
+        columnId: '82aae343-c8ab-5187-a945-0ef6d01f597f',
+        contentId: '54446aa0-876a-51c1-ac08-0d31321876fc',
+      },
     },
-  });
-  expect(byId('route.read.f9f77edc-a057-52f9-a57e-f172bd0d7167')?.path).toBe('/tags/{tagId}');
-  expect(byId('route.register.54446aa0-876a-51c1-ac08-0d31321876fc')).toBeUndefined();
+  );
+  expect(byId('route.read.f9f77edc-a057-52f9-a57e-f172bd0d7167')?.path).toBe(
+    '/tags/{tagId}',
+  );
+  expect(
+    byId('route.register.54446aa0-876a-51c1-ac08-0d31321876fc'),
+  ).toBeUndefined();
   expect(byId('route.open.c05b959e-488e-5234-afa3-a2929dce1a40')?.path).toBe(
     `${contentPath}/promotion`,
   );
   expect(
-    buildDeliveryRoutes(document, new Set(['b05b27ff-e9cb-514f-aa61-9c8cf3c542f7'])).find(
-      ({ purpose }) => purpose === 'open',
-    )?.path,
+    buildDeliveryRoutes(
+      document,
+      new Set(['b05b27ff-e9cb-514f-aa61-9c8cf3c542f7']),
+    ).find(({ purpose }) => purpose === 'open')?.path,
   ).toBe(`${contentPath}/promotion`);
   const topology = buildDeliveryTopology(document, routes);
   expect(
     topology.services.find(({ id }) => id === 'service.domain'),
   ).toMatchObject({
-    rootRefs: ['db942500-8b0d-588a-ab91-4faa999c3afe', 'f9f77edc-a057-52f9-a57e-f172bd0d7167'],
+    rootRefs: [
+      'db942500-8b0d-588a-ab91-4faa999c3afe',
+      'f9f77edc-a057-52f9-a57e-f172bd0d7167',
+    ],
     kind: 'domain',
     routes: expect.arrayContaining([
       'route.register.db942500-8b0d-588a-ab91-4faa999c3afe',
@@ -439,7 +547,7 @@ it('projects explicit roots, nested collections and singletons, and registration
       }),
     ]),
   );
-  const snapshot = buildDelivery(document);
+  const snapshot = buildSelectedDelivery(document);
   expect(snapshot.diagnostics).toEqual([]);
   const links = (id: string) =>
     halLinksFor(snapshot.hypermedia, snapshot.affordances, `route.read.${id}`);
@@ -495,7 +603,9 @@ it('projects explicit roots, nested collections and singletons, and registration
 
 it('anchors promotion but switches signing and all fulfillment operations to the order root', () => {
   const document = model();
-  const domain = document.entities.find(({ id }) => id === 'cd8f4493-dcc5-5824-a60d-3d2bce78b5c3');
+  const domain = document.entities.find(
+    ({ id }) => id === 'cd8f4493-dcc5-5824-a60d-3d2bce78b5c3',
+  );
   if (domain?.category !== 'context') throw new Error('missing domain');
   delete domain.rootRefs;
   document.entities.push({
@@ -525,17 +635,23 @@ it('anchors promotion but switches signing and all fulfillment operations to the
         path: '/ads/{adId}/promotion/proposal/order',
         itemPath: '/orders/{orderId}',
         contextRef: 'ac99d2a1-a0e9-5a55-a0e1-ee84206513e1',
-        allowedPartyRoleRefs: ['b87f1b7f-ae7f-5789-a4b3-86e318c4b72b', 'a1eb48fa-2bed-52e0-a783-8b8d7775a30b'],
+        allowedPartyRoleRefs: [
+          'b87f1b7f-ae7f-5789-a4b3-86e318c4b72b',
+          'a1eb48fa-2bed-52e0-a783-8b8d7775a30b',
+        ],
       }),
     ]),
   );
   const fulfillment = routes.filter(({ entityRef }) =>
-    ['186b3e07-8be8-5cea-ad93-f899c416d066', '462c8452-5d3d-53b2-a9a6-e4450c3c83f1'].includes(entityRef),
+    [
+      '186b3e07-8be8-5cea-ad93-f899c416d066',
+      '462c8452-5d3d-53b2-a9a6-e4450c3c83f1',
+    ].includes(entityRef),
   );
   expect(fulfillment.length).toBeGreaterThan(1);
   for (const route of fulfillment)
     expect(route.path).toMatch(/^\/orders\/\{orderId\}\//);
-  const snapshot = buildDelivery(document);
+  const snapshot = buildSelectedDelivery(document);
   const promotionPath = '/ads/{adId}/promotion';
   expect(snapshot.openapi.paths[promotionPath]).toMatchObject({
     get: {
@@ -544,7 +660,11 @@ it('anchors promotion but switches signing and all fulfillment operations to the
         'c3f9e7d5-2cab-50ff-a21c-1a809933b49c',
       ],
     },
-    post: { 'x-evidence-allowed-party-roles': ['c3f9e7d5-2cab-50ff-a21c-1a809933b49c'] },
+    post: {
+      'x-evidence-allowed-party-roles': [
+        'c3f9e7d5-2cab-50ff-a21c-1a809933b49c',
+      ],
+    },
   });
   expect(
     snapshot.openapi.paths['/ads/{adId}/promotion/proposal/order']?.post
@@ -560,7 +680,8 @@ it('anchors promotion but switches signing and all fulfillment operations to the
   expect(
     routes.filter(
       ({ entityRef }) =>
-        byId.get(entityRef)?.startsWith('role.') || entityRef === 'f43514dc-53f7-55c4-a176-d4ebe3320458',
+        byId.get(entityRef)?.startsWith('role.') ||
+        entityRef === 'f43514dc-53f7-55c4-a176-d4ebe3320458',
     ),
   ).toEqual([]);
   expect(
@@ -609,7 +730,7 @@ it.each([
   },
 ] as const)('projects a $shape Proposal anchored to $anchorRef', (example) => {
   const { shape, max, anchorRef, anchorPath, reverseRel } = example;
-  const snapshot = buildDelivery(adaptation(anchorRef, max));
+  const snapshot = buildSelectedDelivery(adaptation(anchorRef, max));
   expect(snapshot.diagnostics).toEqual([]);
 
   const path = anchorPath + example.proposalSuffix;
@@ -655,7 +776,10 @@ it.each([
   });
   expect(snapshot.openapi.paths[contractPath]?.get).toBeDefined();
   const fulfillment = snapshot.routes.filter(({ entityRef }) =>
-    ['186b3e07-8be8-5cea-ad93-f899c416d066', '462c8452-5d3d-53b2-a9a6-e4450c3c83f1'].includes(entityRef),
+    [
+      '186b3e07-8be8-5cea-ad93-f899c416d066',
+      '462c8452-5d3d-53b2-a9a6-e4450c3c83f1',
+    ].includes(entityRef),
   );
   expect(fulfillment.length).toBeGreaterThan(1);
   for (const route of fulfillment) {
@@ -681,7 +805,9 @@ it.each([
 
 it('allocates declared anchored Proposals outside the top-level namespace', () => {
   const document = adaptation(identities['thing.novel']!);
-  const channel = document.entities.find(({ id }) => id === '5b24463f-34c0-5091-ad93-85a003dff382');
+  const channel = document.entities.find(
+    ({ id }) => id === '5b24463f-34c0-5091-ad93-85a003dff382',
+  );
   if (channel?.category !== 'context') throw new Error('missing channel');
   const topLevelKey = 'proposal.standard.adaptation-proposal';
   const topLevelRef = identities[topLevelKey]!;

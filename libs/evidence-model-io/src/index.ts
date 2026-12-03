@@ -25,6 +25,10 @@ export {
 export {
   MODEL_DIRECTORY,
   workspacePaths,
+  readDeliverySelection,
+  parseDeliverySelection,
+  selectionForModelDirectory,
+  type ApiSelectionDocument,
   checkWorkspacePath,
   openWorkspace,
   findWorkspace,

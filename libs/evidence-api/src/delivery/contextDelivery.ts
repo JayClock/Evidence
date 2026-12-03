@@ -26,6 +26,8 @@ import type { DeliveryRoute } from './routes.js';
 import { contextModelOf } from './contextModel.js';
 import type { HypermediaFormat } from '../http/hypermedia.js';
 
+import type { ApiSelectionDocument } from '@evidence-poc/evidence-model-io';
+
 export interface ContextDelivery {
   contextId: string;
   status: 'ready' | 'blocked' | 'empty';
@@ -46,13 +48,14 @@ export class ContextDeliveryBlockedError extends Error {}
 export async function planContextDelivery(
   input: DomainModelDocument,
   hypermediaFormat?: HypermediaFormat,
+  selection?: ApiSelectionDocument,
 ): Promise<ContextDeliveryPlan> {
   const {
     model,
     contexts: byContext,
     ownerOf: entityOwner,
   } = contextModelOf(input);
-  const snapshot = buildDelivery(model, hypermediaFormat);
+  const snapshot = buildDelivery(model, hypermediaFormat, selection);
   const modelDigest = [...byContext.values()].some((issues) => issues.length)
     ? `sha256:${digestBytes(canonicalJson(input))}`
     : snapshot.digests.model;
@@ -126,16 +129,6 @@ export async function planContextDelivery(
   const requireItem = (consumer: string, ref: string) => {
     const item = itemByEntity.get(ref);
     if (item) requireContext(consumer, item.contextRef);
-    else
-      byContext
-        .get(consumer)
-        ?.push(
-          errorDiagnostic(
-            'API_REQUIRED_ROUTE_MISSING',
-            `缺少依赖资源的查询接口：${ref}`,
-            ref,
-          ),
-        );
   };
   for (const route of snapshot.routes) {
     for (const ref of new Set([
@@ -147,10 +140,13 @@ export async function planContextDelivery(
   }
   // A used evidence socket has at least one available confirmation provider.
   // Optional navigation links are rebuilt on the selected routes, not made prerequisites.
+  const selectedEntities = new Map(
+    snapshot.routes.map((route) => [route.entityRef, route]),
+  );
   const providers = new Map<string, Set<string>>();
   for (const edge of model.relationships) {
     const source = entities.get(edge.sourceRef);
-    const item = itemByEntity.get(edge.sourceRef);
+    const item = selectedEntities.get(edge.sourceRef);
     if (
       edge.kind !== 'plays_role' ||
       source?.kind !== 'fulfillment_confirmation' ||
@@ -164,14 +160,24 @@ export async function planContextDelivery(
   const sockets = new Map<string, Set<string>>();
   const useSocket = (contextId: string, ref: string) => {
     const entity = entities.get(ref);
-    if (entity?.category !== 'role' || entity.kind !== 'evidence') return;
+    if (
+      entity?.category !== 'role' ||
+      entity.kind !== 'evidence' ||
+      !providers.has(ref)
+    )
+      return;
     const used = sockets.get(contextId) ?? new Set<string>();
     used.add(ref);
     sockets.set(contextId, used);
   };
   for (const edge of model.relationships) {
     const owner = entityOwner(edge.sourceRef);
-    if (!owner || edge.kind !== 'references') continue;
+    if (
+      !owner ||
+      !selectedEntities.has(edge.sourceRef) ||
+      edge.kind !== 'references'
+    )
+      continue;
     useSocket(owner, edge.targetRef);
     // A domain fact with an HTTP resource is an actual contract dependency.
     const provider = itemByEntity.get(edge.targetRef);

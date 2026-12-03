@@ -32,6 +32,7 @@ export function workspacePaths(rootPath: string) {
     evidence,
     model,
     delivery,
+    deliverySelection: path.join(delivery, 'selection.json'),
     cache,
     manifest: path.join(model, MODEL_MANIFEST_PATH),
     config: path.join(evidence, 'config.json'),
@@ -42,6 +43,54 @@ export function workspacePaths(rootPath: string) {
     stories: path.join(evidence, 'stories'),
     workflows: path.join(root, '.github', 'workflows'),
   };
+}
+
+export interface ApiSelectionDocument {
+  schemaVersion: '1.0';
+  selectedOptionalRouteIds: readonly string[];
+}
+
+export function parseDeliverySelection(value: unknown): ApiSelectionDocument {
+  if (
+    !value ||
+    typeof value !== 'object' ||
+    !('schemaVersion' in value) ||
+    value.schemaVersion !== '1.0' ||
+    !('selectedOptionalRouteIds' in value) ||
+    !Array.isArray(value.selectedOptionalRouteIds) ||
+    !value.selectedOptionalRouteIds.every(
+      (id: unknown) => typeof id === 'string' && id.length > 0,
+    )
+  )
+    throw new Error(
+      'API_SELECTION_INVALID: expected schemaVersion 1.0 and selectedOptionalRouteIds',
+    );
+  return {
+    schemaVersion: '1.0',
+    selectedOptionalRouteIds: [
+      ...new Set<string>(value.selectedOptionalRouteIds),
+    ].sort(),
+  };
+}
+
+export function readDeliverySelection(root: string): ApiSelectionDocument {
+  const { deliverySelection } = workspacePaths(root);
+  checkWorkspacePath(root, deliverySelection, 'file');
+  return entryAt(deliverySelection)
+    ? parseDeliverySelection(
+        JSON.parse(readFileSync(deliverySelection, 'utf8')),
+      )
+    : { schemaVersion: '1.0', selectedOptionalRouteIds: [] };
+}
+
+/** Standalone model directories have no workspace-owned selection file. */
+export function selectionForModelDirectory(
+  modelDirectory: string,
+): ApiSelectionDocument | undefined {
+  const paths = workspacePaths(path.resolve(modelDirectory, '../..'));
+  return paths.model === path.resolve(modelDirectory)
+    ? readDeliverySelection(paths.root)
+    : undefined;
 }
 
 export const entryAt = (file: string) =>

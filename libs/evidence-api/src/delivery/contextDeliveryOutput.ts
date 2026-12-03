@@ -51,7 +51,6 @@ export function contextDeliveryFiles(
 ): ReadonlyMap<string, string> {
   const files = new Map<string, string>();
   for (const { contextId, contract } of plan.contexts) {
-    if (!contract) continue;
     if (
       !/^[a-z0-9]+(?:[.-][a-z0-9]+)*$/i.test(contextId) ||
       /^(?:con|prn|aux|nul|com[1-9]|lpt[1-9])(?:\.|$)/i.test(contextId)
@@ -59,6 +58,7 @@ export function contextDeliveryFiles(
       throw new Error(
         `DELIVERY_UNSAFE_OUTPUT: invalid context path ${contextId}`,
       );
+    if (!contract) continue;
     const directory = `services/${contextId}`;
     const openapi = canonicalJson(contract);
     const readme = `# ${contract.info.title.replace(/[\r\n]+/g, ' ')}\n\n业务上下文：\`${contextId}\`。此文件由模型自动生成，不代表部署边界或发布授权。\n`;
@@ -134,6 +134,29 @@ function checkOwner(root: string, modelId: string, sourceKey?: string): void {
     );
 }
 
+// Remove only files owned by this generator. Blocked contexts retain their last valid draft.
+function emptyContextFiles(root: string, plan: ContextDeliveryPlan): string[] {
+  return plan.contexts
+    .filter((context) => context.status === 'empty')
+    .flatMap(({ contextId }) => {
+      const directory = `services/${contextId}`;
+      const marker = `${directory}/.context-manifest.json`;
+      const manifest = readRegular(filePath(root, marker, false));
+      if (!manifest) return [];
+      const owner = JSON.parse(manifest.toString('utf8'));
+      if (owner.contextId !== contextId || owner.modelId !== plan.modelId)
+        throw new Error(`DELIVERY_MODEL_MISMATCH: ${directory}`);
+      return [
+        `${directory}/openapi.json`,
+        `${directory}/README.md`,
+        marker,
+      ].filter(
+        (relative) =>
+          readRegular(filePath(root, relative, false)) !== undefined,
+      );
+    });
+}
+
 export function verifyContextDelivery(
   out: string,
   plan: ContextDeliveryPlan,
@@ -142,12 +165,13 @@ export function verifyContextDelivery(
   directoriesTo(out, false);
   const sourceKey = sourceKeyOf(out, modelSource);
   checkOwner(out, plan.modelId, sourceKey);
-  return [...contextDeliveryFiles(plan, sourceKey)].flatMap(
+  const stale = [...contextDeliveryFiles(plan, sourceKey)].flatMap(
     ([relative, content]) =>
       readRegular(filePath(out, relative, false))?.equals(Buffer.from(content))
         ? []
         : [relative],
   );
+  return [...stale, ...emptyContextFiles(out, plan)];
 }
 
 /**
@@ -188,10 +212,12 @@ export function writeContextDelivery(
         closeSync(fd);
       }
     }
+    const removed = emptyContextFiles(out, plan);
+    for (const relative of removed) rmSync(filePath(out, relative, false));
     for (const { temp, file } of pending) renameSync(temp, file);
     return {
       directory: out,
-      changedFiles: pending.map(({ relative }) => relative),
+      changedFiles: [...removed, ...pending.map(({ relative }) => relative)],
       synced: plan.contexts.filter(({ status }) => status === 'ready').length,
       blocked: plan.contexts.filter(({ status }) => status === 'blocked')
         .length,

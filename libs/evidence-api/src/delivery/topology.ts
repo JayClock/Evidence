@@ -204,7 +204,9 @@ export const buildDeliveryTopology = (
     }),
   );
 
+  const activeServices = new Set(routes.map((route) => route.serviceId));
   for (const context of contexts) {
+    if (!activeServices.has(serviceIdOf(context.key))) continue;
     const supplied = supplies.get(context.id) ?? [];
     const kind: DeliveryServiceKind =
       supplied.length > 0
@@ -328,7 +330,11 @@ export const buildDeliveryTopology = (
     }
   }
 
-  const uniqueLinks = new Map(links.map((link) => [link.id, link]));
+  const uniqueLinks = new Map(
+    links
+      .filter((link) => activeServices.has(link.to))
+      .map((link) => [link.id, link]),
+  );
 
   return {
     services,
