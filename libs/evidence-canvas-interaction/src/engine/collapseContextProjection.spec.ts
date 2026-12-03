@@ -119,6 +119,52 @@ function model() {
 }
 
 describe('collapsed context projection', () => {
+  it('places the hidden provider at the consuming channel socket, even when another contract binds it', () => {
+    const doc = model();
+    doc.entities.push(
+      {
+        type: 'entity',
+        category: 'context',
+        kind: 'pre_contract',
+        id: 'channel',
+        key: 'channel',
+        name: 'Sourcing',
+        label: '询价渠道',
+      },
+      {
+        type: 'entity',
+        category: 'role',
+        kind: 'evidence',
+        id: 'channel.socket',
+        key: 'channel.socket',
+        contextRef: 'channel',
+        name: 'Guarantee',
+        label: '保函',
+      },
+    );
+    doc.relationships.push(
+      link(
+        'guarantee',
+        'plays_role',
+        '073ca38f-11e4-5b94-a582-729c8cfea130',
+        'channel.socket',
+      ),
+    );
+    const projected = project(createDomainGraph(doc), 'bank');
+    const [supply] = projected.graph.incoming('channel.socket');
+    const placeholder = supply!.sourceRef;
+    expect(projected.graph.getEntity(placeholder)).toMatchObject({
+      kind: 'context',
+      contextRef: 'channel',
+    });
+    expect(projected.placeholders.get(placeholder)).toMatchObject([
+      { contextId: 'bank' },
+    ]);
+    expect(projected.edgeOrigins.get(supply!.id)?.relationshipIds).toEqual([
+      'guarantee',
+    ]);
+  });
+
   it('reuses the declared role, merges its socket bindings, and restores every original edge on expansion', () => {
     const doc = model();
     const before = structuredClone(doc);

@@ -1,5 +1,12 @@
 import { readModelRoot } from '@evidence-poc/evidence-model-io';
-import type { DomainModelDocument } from '@evidence-poc/evidence-schema';
+import {
+  createDomainGraph,
+  deriveContextMapGraph,
+} from '@evidence-poc/evidence-model-core';
+import {
+  strictValidateDomainModel,
+  type DomainModelDocument,
+} from '@evidence-poc/evidence-schema';
 
 import { API_FIXTURES } from '../testing/fixtures.js';
 import { sharedConfirmationModel } from '../testing/fulfillment.js';
@@ -68,6 +75,69 @@ describe('buildDeliveryTopology', () => {
     expect(signs?.from).toBe('service.product-sourcing');
     expect(signs?.to).toBe('service.product-procurement');
     expect(signs?.viaRef).toBe('25cc1ca8-aa76-5b05-9b4f-cc85b10747f4');
+  });
+
+  it('projects a channel consuming an external confirmation through its own evidence role', async () => {
+    const document = await model();
+    const channel = document.entities.find(
+      ({ kind }) => kind === 'pre_contract',
+    )!;
+    const inquiry = document.entities.find(({ kind }) => kind === 'rfp')!;
+    const socket = {
+      type: 'entity',
+      category: 'role',
+      kind: 'evidence',
+      contextRef: channel.id,
+      id: '28b4e7f7-50da-45b1-9ea5-30dcd5fd64b7',
+      key: 'role.deposit-proof',
+      name: 'Deposit Proof',
+      label: '保证金凭证',
+    } as const;
+    document.entities.push(socket);
+    const provider = document.entities.find(
+      ({ key }) => key === 'context.wechat-payment',
+    )!;
+    document.relationships.push(
+      {
+        type: 'relationship',
+        kind: 'references',
+        id: 'relation.inquiry-needs-deposit',
+        label: '要求保证金',
+        sourceRef: inquiry.id,
+        targetRef: socket.id,
+      },
+      {
+        type: 'relationship',
+        kind: 'plays_role',
+        id: 'relation.wechat-supplies-deposit',
+        label: '提供保证金凭证',
+        sourceRef: 'dd19c516-4b69-5212-b87e-d89177192dff',
+        targetRef: socket.id,
+      },
+    );
+    expect(strictValidateDomainModel(document).issues).toEqual([]);
+    expect(
+      deriveContextMapGraph(createDomainGraph(document)).edges,
+    ).toContainEqual(
+      expect.objectContaining({
+        kind: 'capability',
+        sourceRef: channel.id,
+        targetRef: provider.id,
+        socketRefs: [socket.id],
+      }),
+    );
+    const topology = buildDeliveryTopology(document);
+    expect(topology.links).toContainEqual(
+      expect.objectContaining({
+        kind: 'capability',
+        from: 'service.wechat-payment',
+        to: 'service.product-sourcing',
+        viaRef: socket.id,
+      }),
+    );
+    expect(
+      topology.services.find(({ contextRef }) => contextRef === channel.id),
+    ).toMatchObject({ kind: 'channel', consumes: [socket.id] });
   });
 
   it('links a contract to the domain Context it reads', async () => {

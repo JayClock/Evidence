@@ -50,6 +50,45 @@ const crosses = (a: Point, b: Point, box: Rect) =>
   Math.min(a.y, b.y) < rectBottom(box);
 
 describe('fulfillment topology', () => {
+  it('places channel roles on the same boundaries as contract roles', () => {
+    const doc = createFixtureDocument();
+    const channel = doc.entities.find(
+      (entity) => entity.kind === 'pre_contract',
+    )!;
+    for (const kind of [
+      'evidence',
+      'context',
+      'domain',
+      'third_party',
+      'party',
+    ] as const) {
+      doc.entities.push({
+        type: 'entity',
+        category: 'role',
+        kind,
+        contextRef: channel.id,
+        id: `role.${kind}`,
+        key: `role.${kind}`,
+        name: kind,
+        label: kind,
+      });
+    }
+    const layout = computeFulfillmentLayout(createDomainGraph(doc));
+    const host = layout.contextGroupById.get(channel.id)!.worldBox;
+    const center = (kind: string) => {
+      const node = layout.nodeById.get(`role.${kind}`)!;
+      expect(node.straddlesBoundary).toBe(true);
+      return rectCenter(node.worldBox);
+    };
+    expect(center('evidence').x).toBe(host.x);
+    expect(center('context').x).toBe(rectRight(host));
+    expect(center('domain').y).toBe(rectBottom(host));
+    expect(center('third_party').y).toBe(rectBottom(host));
+    expect(
+      rectContainsRect(host, layout.nodeById.get('role.party')!.worldBox),
+    ).toBe(true);
+  });
+
   it.each(['simplified', 'standard'] as const)(
     'places the procurement topology and routes every edge clear of every card in %s mode',
     (mode) => {

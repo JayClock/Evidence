@@ -171,7 +171,7 @@ function placeContents(
     right: [] as LayoutTreeNode[],
     bottom: [] as LayoutTreeNode[],
   };
-  if (context?.kind === 'contract')
+  if (context?.kind === 'contract' || context?.kind === 'pre_contract')
     for (const card of cards) {
       const role = graph.getEntity(card.id)!;
       if (role.category !== 'role' || role.kind === 'party') continue;

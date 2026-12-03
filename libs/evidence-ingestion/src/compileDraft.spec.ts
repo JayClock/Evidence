@@ -530,6 +530,24 @@ describe('compiling a draft', () => {
 });
 
 describe('laying out a compiled model', () => {
+  it('places a supporting document in the column for its owner or explicit stage', () => {
+    const {
+      compiled: { document },
+    } = compileBlueprint();
+    const attachment = document.entities
+      .filter(isEvidenceEntity)
+      .find(({ kind }) => kind === 'other_evidence')!;
+    const column = () => layoutDomainModel(document)[attachment.id]?.x;
+    expect(column()).toBe(LAYOUT_COLUMNS.fulfillment);
+    attachment.stage = 'contract';
+    expect(column()).toBe(LAYOUT_COLUMNS.contract);
+    delete attachment.stage;
+    attachment.contextRef = document.entities.find(
+      ({ kind }) => kind === 'pre_contract',
+    )!.id;
+    expect(column()).toBe(LAYOUT_COLUMNS.preContract);
+  });
+
   it('puts the contract above the roles and parties that annotate it', () => {
     const { compiled } = compileBlueprint();
     const layout = layoutDomainModel(compiled.document);

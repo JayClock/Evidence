@@ -5,6 +5,7 @@ import {
 import {
   isContractContext,
   isFulfillmentRequest,
+  signingContextsOf,
   type EntityAST,
   type RelationshipAST,
   type RoleEntityAST,
@@ -96,10 +97,12 @@ export function collapseContextProjection({
   const placeholderFor = (contextId: string, peer?: EntityAST): string => {
     const roles = boundRoles.get(contextId)!;
     const owner = peer && ownerOf(peer);
+    const context = owner ? graph.getEntity(owner) : undefined;
     const consumer =
       owner &&
       !hiddenOwners.has(owner) &&
-      isContractContext(graph.getEntity(owner))
+      context?.category === 'context' &&
+      (context.kind === 'contract' || context.kind === 'pre_contract')
         ? owner
         : undefined;
     const local = consumer
@@ -151,8 +154,12 @@ export function collapseContextProjection({
       !(target.category === 'role' && target.kind === 'evidence')
     )
       continue;
+    // A signing reference cites the channel as its basis. The channel does not consume the hidden contract.
     const sourceRef = sourceOwner
-      ? placeholderFor(sourceOwner, target)
+      ? placeholderFor(
+          sourceOwner,
+          signingContextsOf(edge, graph.getEntity) ? undefined : target,
+        )
       : source.id;
     const targetRef = targetOwner
       ? placeholderFor(targetOwner, source)

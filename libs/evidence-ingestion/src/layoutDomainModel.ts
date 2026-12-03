@@ -1,7 +1,7 @@
 import {
   evidenceStageOf,
+  isContextEntity,
   type DomainModelDocument,
-  type EntityAST,
 } from '@evidence-poc/evidence-schema';
 
 /** Canvas coordinate of one entity. */
@@ -33,18 +33,6 @@ export const LAYOUT_ROWS = {
   domain: 820,
 } as const;
 
-const isPreContractEvidence = (
-  entity: EntityAST,
-  preContractContextIds: ReadonlySet<string>,
-): boolean =>
-  entity.category === 'evidence' &&
-  (['rfp', 'proposal'].includes(evidenceStageOf(entity)) ||
-    (entity.contextRef !== undefined &&
-      preContractContextIds.has(entity.contextRef)));
-
-const isContractEvidence = (entity: EntityAST): boolean =>
-  entity.category === 'evidence' && evidenceStageOf(entity) === 'contract';
-
 /**
  * Assigns every entity a slot on the canvas.
  *
@@ -59,13 +47,10 @@ export const layoutDomainModel = (
 ): Record<string, LayoutPoint> => {
   const layout: Record<string, LayoutPoint> = {};
 
-  const preContractContextIds = new Set(
+  const contexts = new Map(
     document.entities
-      .filter(
-        (entity) =>
-          entity.category === 'context' && entity.kind === 'pre_contract',
-      )
-      .map((entity) => entity.id),
+      .filter(isContextEntity)
+      .map((context) => [context.id, context]),
   );
 
   const rows = { preContract: 0, contract: 0, fulfillment: 0, domain: 0 };
@@ -95,19 +80,23 @@ export const layoutDomainModel = (
       continue;
     }
 
-    if (isPreContractEvidence(entity, preContractContextIds)) {
+    const context = entity.contextRef
+      ? contexts.get(entity.contextRef)
+      : undefined;
+    const stage = evidenceStageOf(entity, context);
+    if (stage === 'rfp' || stage === 'proposal') {
       place(entity.id, 'preContract');
       continue;
     }
 
-    place(entity.id, isContractEvidence(entity) ? 'contract' : 'fulfillment');
+    place(entity.id, stage === 'contract' ? 'contract' : 'fulfillment');
   }
 
   for (const entity of document.entities) {
     if (entity.category === 'role') {
       place(
         entity.id,
-        preContractContextIds.has(entity.contextRef)
+        contexts.get(entity.contextRef)?.kind === 'pre_contract'
           ? 'preContract'
           : 'contract',
       );
