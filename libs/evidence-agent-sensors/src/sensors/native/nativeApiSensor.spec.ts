@@ -5,6 +5,7 @@ import { checkNativeApiSensor } from './nativeApiSensor.js';
 import { runNativeSensors } from './nativeSensors.js';
 import { finalizeSensorReport } from '../sensorReport.js';
 
+import { selectAllRoutes } from '@evidence-poc/evidence-api/testing';
 const model = async () =>
   (
     await readModelRoot(
@@ -54,10 +55,15 @@ describe('API sensor', () => {
       .attributes!.find((field) => field.name === 'total_amount')!
       .derivedByRuleRef;
     const original = JSON.stringify([baseDocument, currentDocument]);
-    const draft = await checkNativeApiSensor({ baseDocument, currentDocument });
+    const draft = await checkNativeApiSensor({
+      baseDocument,
+      currentDocument,
+      selection: selectAllRoutes(baseDocument),
+    });
     const release = await checkNativeApiSensor({
       baseDocument,
       currentDocument,
+      selection: selectAllRoutes(baseDocument),
       mode: 'release',
     });
     expect(draft.snapshot.diagnostics).toEqual([]);
@@ -81,7 +87,7 @@ describe('API sensor', () => {
       document,
       modelRoot: '/does-not-exist',
     });
-    expect(result.report.apiSummary?.totalRoutes).toBeGreaterThan(0);
+    expect(result.report.apiSummary?.totalRoutes).toBe(0);
     expect(result.report.apiSummary?.hasBaseline).toBe(false);
     expect(result.report.unavailableSensors).toEqual([]);
     expect(result.report.isStageGateReady).toBe(false);
@@ -109,10 +115,12 @@ describe('API sensor', () => {
     const draft = await checkNativeApiSensor({
       currentDocument: after,
       baseDocument: before,
+      selection: selectAllRoutes(before),
     });
     const release = await checkNativeApiSensor({
       currentDocument: after,
       baseDocument: before,
+      selection: selectAllRoutes(before),
       mode: 'release',
     });
     expect(draft.issues).toContainEqual(
@@ -137,6 +145,7 @@ describe('API sensor', () => {
         await checkNativeApiSensor({
           currentDocument: after,
           baseDocument: before,
+          selection: selectAllRoutes(before),
         })
       ).diff,
     ).toEqual(draft.diff);
@@ -145,6 +154,7 @@ describe('API sensor', () => {
         await checkNativeApiSensor({
           currentDocument: before,
           baseDocument: before,
+          selection: selectAllRoutes(before),
         })
       ).diff?.changes.length,
     ).toBe(0);

@@ -157,7 +157,7 @@ const startApplication = async (): Promise<void> => {
   );
   app.once('will-quit', () => aiConfigIpc.dispose());
   app.once('will-quit', () => storyIpc.dispose());
-  registerDeliveryIpc();
+  registerDeliveryIpc(ownsEditorProject);
   app.once('will-quit', () => agentIpc.dispose());
 
   const registration = await synchronizeEvidenceMcpRegistration({

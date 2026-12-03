@@ -24,6 +24,7 @@ export {
 } from './renderer/acceptanceSuite.js';
 export {
   compareContracts,
+  compareOpenApiContracts,
   type ContractComparison,
 } from './diff/compareContracts.js';
 export {

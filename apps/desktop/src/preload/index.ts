@@ -86,6 +86,8 @@ const api: EvidenceDesktopApi = {
       ),
     deliveryLivePreview: (input) =>
       ipcRenderer.invoke(EVIDENCE_IPC_CHANNELS.deliveryLivePreview, input),
+    updateDeliverySelection: (input) =>
+      ipcRenderer.invoke(EVIDENCE_IPC_CHANNELS.updateDeliverySelection, input),
     readArtifactStatus: (id) =>
       ipcRenderer.invoke(EVIDENCE_IPC_CHANNELS.readArtifactStatus, id),
     onArtifactStatus: (listener) => {

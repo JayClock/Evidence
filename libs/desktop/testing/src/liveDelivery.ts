@@ -56,8 +56,25 @@ export const liveDeliveryPreview = (
   contractFlows: [],
   storyFlows: [],
   reviewRoutes: [],
+  selection: { schemaVersion: '1.0', selectedOptionalRouteIds: [] },
+  candidateRoutes: [],
   hypermedia: [],
 });
+
+export function candidateRoute(
+  route: DeliveryReviewRoute,
+  locked = true,
+  selected = locked,
+) {
+  return { ...route, locked, selected, allowedRoleLabels: ['采购方'] };
+}
+
+function withCandidates(preview: LiveDeliveryPreview): LiveDeliveryPreview {
+  return {
+    ...preview,
+    candidateRoutes: preview.reviewRoutes.map((route) => candidateRoute(route)),
+  };
+}
 
 export function reviewRoute(
   id: string,
@@ -213,7 +230,7 @@ export function flowReviewPreview(): LiveDeliveryPreview {
       condition: '退款仍未到账',
     },
   });
-  return {
+  return withCandidates({
     ...preview,
     storyFlows: [
       {
@@ -339,7 +356,7 @@ export function flowReviewPreview(): LiveDeliveryPreview {
         suggestion: '补充退款凭证',
       },
     ],
-  };
+  });
 }
 
 export function multiContractReviewPreview(): LiveDeliveryPreview {
@@ -357,7 +374,7 @@ export function multiContractReviewPreview(): LiveDeliveryPreview {
     contextRef: bank.contextId,
     serviceId: 'service.bank',
   };
-  return {
+  return withCandidates({
     ...trade,
     contractFlows: [
       { ...trade.contractFlows[0]!, dependsOnContextIds: [bank.contextId] },
@@ -382,13 +399,13 @@ export function multiContractReviewPreview(): LiveDeliveryPreview {
         href: '/bank-transfer',
       },
     ],
-  };
+  });
 }
 
 export function columnSubscriptionReviewPreview(): LiveDeliveryPreview {
   const base = flowReviewPreview();
   const contextId = 'context.publishing';
-  return {
+  return withCandidates({
     ...base,
     domainContexts: [
       {
@@ -472,7 +489,7 @@ export function columnSubscriptionReviewPreview(): LiveDeliveryPreview {
         }),
       ),
     ],
-  };
+  });
 }
 
 export function homeRenovationReviewPreview(): LiveDeliveryPreview {
@@ -554,7 +571,7 @@ export function homeRenovationReviewPreview(): LiveDeliveryPreview {
       contractRef: 'renovation',
     }),
   ];
-  return {
+  return withCandidates({
     ...base,
     domainContexts: [
       {
@@ -633,5 +650,5 @@ export function homeRenovationReviewPreview(): LiveDeliveryPreview {
         },
       ],
     },
-  };
+  });
 }

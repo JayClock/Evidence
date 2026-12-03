@@ -2,6 +2,7 @@ import type { EvidenceAiConfigApi } from './aiConfig.js';
 import type {
   LiveDeliveryInput,
   LiveDeliveryResult,
+  UpdateDeliverySelectionInput,
   ArtifactStatus,
 } from './delivery.js';
 import type { EvidenceAgentApi } from './agentIpc.js';
@@ -36,6 +37,7 @@ export const EVIDENCE_IPC_CHANNELS = {
   readPersistenceStatus: 'evidence:project:read-persistence-status',
   recent: 'evidence:project:recent',
   openEditorWindow: 'evidence:project:open-editor-window',
+  updateDeliverySelection: 'evidence:project:update-delivery-selection',
   deliveryLivePreview: 'evidence:project:delivery-live-preview',
   artifactStatus: 'evidence:project:artifact-status',
   readArtifactStatus: 'evidence:project:read-artifact-status',
@@ -78,6 +80,9 @@ export interface EvidenceDesktopApi {
     /** Read-only authoring preview; it never triggers disk sync. */
     deliveryLivePreview: (
       input: LiveDeliveryInput,
+    ) => Promise<LiveDeliveryResult>;
+    updateDeliverySelection: (
+      input: UpdateDeliverySelectionInput,
     ) => Promise<LiveDeliveryResult>;
     readArtifactStatus: (
       persistenceId: string,

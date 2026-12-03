@@ -1,3 +1,4 @@
+import type { ApiSelectionDocument } from '@evidence-poc/evidence-model-io';
 import { randomUUID } from 'node:crypto';
 import {
   closeSync,
@@ -183,9 +184,13 @@ export function writeContextDelivery(
   out: string,
   plan: ContextDeliveryPlan,
   modelSource?: string,
+  selection?: ApiSelectionDocument,
 ): ContextSyncResult {
   const sourceKey = sourceKeyOf(out, modelSource);
-  const files = contextDeliveryFiles(plan, sourceKey);
+  const files = new Map<string, string>();
+  if (selection) files.set('selection.json', canonicalJson(selection));
+  for (const [file, content] of contextDeliveryFiles(plan, sourceKey))
+    files.set(file, content);
   directoriesTo(out, true);
   const lock = path.join(out, '.context-sync.lock');
   try {

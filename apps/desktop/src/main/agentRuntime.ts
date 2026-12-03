@@ -49,6 +49,7 @@ import {
 import {
   openWorkspace,
   readModelDirectory,
+  readDeliverySelection,
   workspacePaths,
 } from '@evidence-poc/evidence-model-io';
 import {
@@ -403,6 +404,7 @@ export const createAgentRuntime = ({
             ? JsonPatchSchema.parse(request.proposedPatches)
             : undefined;
         const outcome = await checkNativeApiSensor({
+          selection: readDeliverySelection(resolvedRoot),
           currentDocument: patches
             ? applyModelPatches(current, patches)
             : current,

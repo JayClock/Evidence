@@ -53,6 +53,7 @@ export { canonicalJson } from './canonicalJson.js';
 export {
   API_DESIGN_SECTIONS,
   loadDesign,
+  readPublishedContract,
   readPublishedHypermediaFormat,
   normalizeDesignDocument,
   type RouteOverlay,

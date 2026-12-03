@@ -20,9 +20,12 @@ import {
   type ContextEntityAST,
 } from '@evidence-poc/evidence-schema';
 import path from 'node:path';
+import { readDeliverySelection } from '@evidence-poc/evidence-model-io';
 
 import {
   bindStoryFlowsToRoutes,
+  allowedCallerRoleRefs,
+  readPublishedContract,
   reviewExamplesOf,
   type DeliveryBundle,
 } from '@evidence-poc/evidence-api';
@@ -201,38 +204,21 @@ function contractFlowsOf(graph: DomainGraph): DeliveryContractFlowMeta[] {
 
 export const livePreviewOf = async (
   input: LiveDeliveryInput,
+  selection = readDeliverySelection(input.rootPath),
 ): Promise<LiveDeliveryPreview> => {
   validateLiveDeliveryInput(input);
   const outcome = await checkNativeApiSensor({
     currentDocument: input.document,
+    selection,
+    baseSelection: input.baseSelection,
+    publishedContract: readPublishedContract(input.rootPath),
     baseDocument: input.baseDocument,
   });
   const diff = outcome.diff;
-  const { routes, hypermedia, affordances, hypermediaFormat } =
-    outcome.snapshot;
+  const { hypermedia, affordances, hypermediaFormat } = outcome.snapshot;
   const graph = createDomainGraph(input.document);
-  return {
-    revision: input.revision,
-    modelDigest: outcome.snapshot.digests.model,
-    baseModelDigest: diff?.baseModelDigest ?? null,
-    changeLog: diff?.changelog ?? '当前模型与会话基线无法比较。',
-    issues: outcome.issues,
-    preview: previewOf(outcome.snapshot),
-    openapi: outcome.snapshot.openapi,
-    diff,
-    apiSummary: outcome.summary,
-    domainContexts: domainContextsOf(graph),
-    contractFlows: contractFlowsOf(graph),
-    storyFlows: bindStoryFlowsToRoutes(input.document, routes).map(
-      ({ fixtures: _fixtures, steps, ...flow }) => ({
-        ...flow,
-        steps: steps.map(({ route, source: _source, ...step }) => ({
-          ...step,
-          routeId: route?.id ?? null,
-        })),
-      }),
-    ),
-    reviewRoutes: routes.map((route) => {
+  const candidateRoutes = outcome.candidateRoutes.map(
+    ({ route, locked, selected }) => {
       const entity = graph.getEntity(route.entityRef);
       const anchorEntityRef =
         entity?.category === 'evidence' &&
@@ -241,6 +227,15 @@ export const livePreviewOf = async (
           : undefined;
       return {
         ...route,
+        locked,
+        selected,
+        allowedRoleLabels: [
+          ...new Set(
+            allowedCallerRoleRefs(route).map(
+              (ref) => graph.getEntity(ref)?.label ?? ref,
+            ),
+          ),
+        ],
         entityLabel: entity?.label ?? route.entityRef,
         ...(entity?.category === 'evidence' && { evidenceKind: entity.kind }),
         ...(anchorEntityRef !== undefined && {
@@ -254,7 +249,37 @@ export const livePreviewOf = async (
           hypermediaFormat,
         ),
       };
-    }),
+    },
+  );
+
+  return {
+    revision: input.revision,
+    modelDigest: outcome.snapshot.digests.model,
+    baseModelDigest: diff?.baseModelDigest ?? null,
+    changeLog: diff?.changelog ?? '当前模型与会话基线无法比较。',
+    issues: outcome.issues,
+    preview: previewOf(outcome.snapshot),
+    openapi: outcome.snapshot.openapi,
+    diff,
+    apiSummary: outcome.summary,
+    domainContexts: domainContextsOf(graph),
+    contractFlows: contractFlowsOf(graph),
+    storyFlows: bindStoryFlowsToRoutes(input.document, candidateRoutes).map(
+      ({ fixtures, steps, ...flow }) => ({
+        ...flow,
+        fixtures: fixtures.map(({ ref, route }) => ({
+          ref,
+          routeId: route?.id ?? null,
+        })),
+        steps: steps.map(({ route, source: _source, ...step }) => ({
+          ...step,
+          routeId: route?.id ?? null,
+        })),
+      }),
+    ),
+    selection,
+    candidateRoutes,
+    reviewRoutes: candidateRoutes.filter((route) => route.selected),
     hypermedia: [
       ...hypermedia.map(({ sourceRouteId, targetRouteId, rel, href }) => ({
         fromRouteId: sourceRouteId,

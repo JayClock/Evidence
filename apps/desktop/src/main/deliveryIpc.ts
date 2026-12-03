@@ -1,24 +1,111 @@
-import { ipcMain } from 'electron';
+import { ipcMain, type WebContents } from 'electron';
 import type {
   LiveDeliveryInput,
   LiveDeliveryResult,
+  UpdateDeliverySelectionInput,
 } from '@evidence-poc/desktop-contracts/delivery';
 import { EVIDENCE_IPC_CHANNELS } from '@evidence-poc/desktop-contracts/ipc';
+import {
+  openWorkspace,
+  parseDeliverySelection,
+  readDeliverySelection,
+  readModelDirectory,
+  modelDigestOf,
+} from '@evidence-poc/evidence-model-io';
+import {
+  planContextDelivery,
+  writeContextDelivery,
+} from '@evidence-poc/evidence-api';
 import { livePreviewOf } from './deliveryProjection';
 
-/** The renderer can preview any current draft, but cannot trigger a write here. */
-export function registerDeliveryIpc(): void {
+const failed = (cause: unknown, revision = -1): LiveDeliveryResult => ({
+  success: false,
+  revision,
+  error: cause instanceof Error ? cause.message : String(cause),
+});
+
+export function registerDeliveryIpc(
+  ownsProject: (sender: WebContents, rootPath: string) => boolean,
+): void {
   ipcMain.handle(
     EVIDENCE_IPC_CHANNELS.deliveryLivePreview,
-    async (_event, input: LiveDeliveryInput): Promise<LiveDeliveryResult> => {
+    async (
+      { sender },
+      input: LiveDeliveryInput,
+    ): Promise<LiveDeliveryResult> => {
       try {
+        if (!ownsProject(sender, input.rootPath))
+          throw new Error('当前窗口未打开此工作区。');
         return { success: true, analysis: await livePreviewOf(input) };
       } catch (error) {
-        return {
-          success: false,
-          revision: input?.revision ?? -1,
-          error: error instanceof Error ? error.message : String(error),
+        return failed(error, input?.revision);
+      }
+    },
+  );
+  ipcMain.handle(
+    EVIDENCE_IPC_CHANNELS.updateDeliverySelection,
+    async (
+      { sender },
+      input: UpdateDeliverySelectionInput,
+    ): Promise<LiveDeliveryResult> => {
+      try {
+        if (!ownsProject(sender, input.rootPath))
+          throw new Error('当前窗口未打开此工作区。');
+        const workspace = openWorkspace(input.rootPath);
+        const previous = readDeliverySelection(workspace.root);
+        const requested = parseDeliverySelection({
+          schemaVersion: '1.0',
+          selectedOptionalRouteIds: input.selectedOptionalRouteIds,
+        });
+        const saved = await readModelDirectory(workspace.model);
+        if (saved.issues.length)
+          throw new Error(
+            saved.issues.map((issue) => issue.message).join('\n'),
+          );
+        const analysis = await livePreviewOf(
+          {
+            rootPath: workspace.root,
+            revision: input.revision ?? 0,
+            document: saved.document,
+            baseDocument: input.baseDocument ?? saved.document,
+            baseSelection: input.baseSelection ?? previous,
+          },
+          requested,
+        );
+        if (
+          input.expectedModelDigest &&
+          analysis.modelDigest !== input.expectedModelDigest
+        )
+          throw new Error('模型已变更，请刷新接口清单。');
+        const selection = {
+          schemaVersion: '1.0' as const,
+          selectedOptionalRouteIds: analysis.candidateRoutes
+            .filter((route) => route.selected && !route.locked)
+            .map((route) => route.id)
+            .sort(),
         };
+        const plan = await planContextDelivery(
+          saved.document,
+          analysis.openapi['x-evidence-hypermedia-format'],
+          selection,
+        );
+        const current = await readModelDirectory(workspace.model);
+        if (
+          !ownsProject(sender, workspace.root) ||
+          modelDigestOf(current.files) !== modelDigestOf(saved.files) ||
+          JSON.stringify(previous) !==
+            JSON.stringify(readDeliverySelection(workspace.root))
+        )
+          throw new Error('工作区已变更，请刷新接口清单。');
+        writeContextDelivery(
+          workspace.delivery,
+          plan,
+          workspace.model,
+          selection,
+        );
+        return { success: true, analysis: { ...analysis, selection } };
+      } catch (error) {
+        return failed(error, input?.revision);
       }
     },
   );

@@ -8,7 +8,6 @@ import {
 import { createSensorsEngine } from '@evidence-poc/evidence-agent-sensors';
 import {
   ContextDeliveryBlockedError,
-  buildDeliveryTopology,
   planContextDelivery,
   readPublishedHypermediaFormat,
   writeContextDelivery,
@@ -17,6 +16,7 @@ import {
   checkManagedFiles,
   checkWorkspacePath,
   openWorkspace,
+  readDeliverySelection,
   writeManagedFiles,
 } from '@evidence-poc/evidence-model-io';
 import type { PersistedModel } from './livePersistence';
@@ -64,22 +64,27 @@ export function createArtifactPipeline({
       status = { ...status, ...change };
       publish(status);
     };
+    let selection: ReturnType<typeof readDeliverySelection>;
     const stillOnDisk = async () =>
       isCurrent() &&
       (await fingerprint(rootPath)) === sourceDigest &&
+      (!selection ||
+        JSON.stringify(readDeliverySelection(rootPath)) ===
+          JSON.stringify(selection)) &&
       isCurrent();
     if (!(await stillOnDisk())) return;
     update({});
     let workspace: ReturnType<typeof openWorkspace>;
     try {
       workspace = openWorkspace(rootPath);
+      selection = readDeliverySelection(rootPath);
     } catch (error) {
       const failed = { kind: 'failed' as const, error: message(error) };
       update({ delivery: failed, acceptance: failed, sensors: failed });
       return;
     }
     const planned = Promise.resolve().then(() =>
-      plan(document, readPublishedHypermediaFormat(workspace.root)),
+      plan(document, readPublishedHypermediaFormat(workspace.root), selection),
     );
     const delivery = async () => {
       try {
@@ -156,12 +161,13 @@ export function createArtifactPipeline({
               throwIfNoEntry: false,
             }),
           );
-        let services;
+        let services = projection.release.services;
         if (hasScenarios) {
           const rendered = await renderAcceptance(document, {
             openapi: false,
             tests: true,
             hypermediaFormat,
+            selection,
             bruno:
               !existing('evidence-acceptance.json') || existing('bruno.json'),
           });
@@ -169,10 +175,7 @@ export function createArtifactPipeline({
           flows = rendered.flowCount;
           services = rendered.services;
         }
-        const generated = renderGithubWorkflows(
-          services ? { services } : buildDeliveryTopology(document),
-          hypermediaFormat,
-        );
+        const generated = renderGithubWorkflows({ services }, hypermediaFormat);
         const { missing } = checkManagedFiles(workspace.root, generated);
         if (missing.length < Object.keys(generated).length) {
           checkManagedFiles(workspace.root, generated, { forWrite: true });

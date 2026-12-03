@@ -49,18 +49,24 @@ export const normalizeDesignDocument = (
 export const API_DESIGN_SECTIONS = ['routes', 'journeys'] as const;
 
 /** Use the release's declared format when regenerating its acceptance inputs. */
-export function readPublishedHypermediaFormat(root: string): HypermediaFormat {
+export function readPublishedContract(
+  root: string,
+): Record<string, unknown> | undefined {
   const file = path.join(workspacePaths(root).release, 'openapi.json');
   checkWorkspacePath(root, file, 'file');
   try {
     const document: unknown = JSON.parse(readFileSync(file, 'utf8'));
     if (!document || typeof document !== 'object' || !('openapi' in document))
       throw new Error(`Expected an OpenAPI document in ${file}`);
-    return hypermediaFormatOf(document);
+    return document as Record<string, unknown>;
   } catch (error) {
-    if ((error as NodeJS.ErrnoException).code === 'ENOENT') return 'hal';
+    if ((error as NodeJS.ErrnoException).code === 'ENOENT') return undefined;
     throw error;
   }
+}
+
+export function readPublishedHypermediaFormat(root: string): HypermediaFormat {
+  return hypermediaFormatOf(readPublishedContract(root) ?? {});
 }
 
 const SEPARATORS = new Set(['.yaml', '.yml']);

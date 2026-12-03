@@ -4,6 +4,7 @@ import type {
   EvidenceKind,
 } from '@evidence-poc/evidence-schema';
 import type {
+  ApiSelectionDocument,
   BoundStoryFlow,
   BoundStoryStep,
   DeliveryContract,
@@ -22,6 +23,7 @@ export interface LiveDeliveryInput {
   revision: number;
   document: DomainModelDocument;
   baseDocument: DomainModelDocument;
+  baseSelection?: ApiSelectionDocument;
 }
 
 export interface DeliveryReviewRoute extends Readonly<DeliveryRoute> {
@@ -33,6 +35,21 @@ export interface DeliveryReviewRoute extends Readonly<DeliveryRoute> {
     readonly requestBody?: Record<string, unknown>;
     readonly responseBody: unknown;
   })[];
+}
+
+export interface DeliveryCandidateRoute extends DeliveryReviewRoute {
+  readonly locked: boolean;
+  readonly selected: boolean;
+  readonly allowedRoleLabels: readonly string[];
+}
+
+export interface UpdateDeliverySelectionInput {
+  rootPath: string;
+  selectedOptionalRouteIds: readonly string[];
+  revision?: number;
+  expectedModelDigest?: string;
+  baseDocument?: DomainModelDocument;
+  baseSelection?: ApiSelectionDocument;
 }
 
 export interface DeliveryHypermediaEdge {
@@ -76,6 +93,7 @@ export interface DeliveryStoryStepBinding
 
 export interface DeliveryStoryFlow
   extends Omit<BoundStoryFlow, 'steps' | 'fixtures'> {
+  readonly fixtures?: readonly { ref: string; routeId: string | null }[];
   readonly steps: readonly DeliveryStoryStepBinding[];
 }
 
@@ -93,6 +111,8 @@ export interface LiveDeliveryPreview {
   domainContexts: readonly DeliveryDomainContextMeta[];
   contractFlows: readonly DeliveryContractFlowMeta[];
   storyFlows: readonly DeliveryStoryFlow[];
+  selection: ApiSelectionDocument;
+  candidateRoutes: readonly DeliveryCandidateRoute[];
   reviewRoutes: readonly DeliveryReviewRoute[];
   hypermedia: readonly DeliveryHypermediaEdge[];
 }

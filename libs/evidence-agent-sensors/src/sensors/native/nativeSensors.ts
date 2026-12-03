@@ -1,3 +1,4 @@
+import { selectionForModelDirectory } from '@evidence-poc/evidence-model-io';
 import type { DomainModelDocument } from '@evidence-poc/evidence-schema';
 import { checkNativeApiSensor } from './nativeApiSensor.js';
 
@@ -71,6 +72,7 @@ export const runNativeSensors = async (
   try {
     const api = await checkNativeApiSensor({
       currentDocument: sources.model,
+      selection: selectionForModelDirectory(input.modelRoot),
       ...(input.baseDocument === undefined
         ? {}
         : { baseDocument: input.baseDocument }),

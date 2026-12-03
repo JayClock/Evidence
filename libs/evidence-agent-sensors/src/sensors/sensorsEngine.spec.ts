@@ -2,7 +2,11 @@ import { fileURLToPath } from 'node:url';
 
 import { describe, expect, it } from 'vitest';
 
-import { buildDelivery } from '@evidence-poc/evidence-api';
+import { buildSelectedDelivery } from '@evidence-poc/evidence-api/testing';
+import { mkdtempSync, cpSync, mkdirSync, writeFileSync, rmSync } from 'node:fs';
+import path from 'node:path';
+import { tmpdir } from 'node:os';
+import { onTestFinished } from 'vitest';
 import { readModelRoot } from '@evidence-poc/evidence-model-io';
 import { createSensorsEngine } from './sensorsEngine.js';
 
@@ -33,7 +37,7 @@ describe('createSensorsEngine', () => {
   it('does not turn a draft refresh or an obsolete saved report into release authorization', async () => {
     const engine = createSensorsEngine();
     const { document } = await readModelRoot(goldenModel);
-    const route = buildDelivery(document).routes.find(
+    const route = buildSelectedDelivery(document).routes.find(
       (route) =>
         route.method === 'POST' && route.fields.some((field) => field.required),
     )!;
@@ -45,9 +49,21 @@ describe('createSensorsEngine', () => {
     entity.attributes = entity.attributes!.filter(
       (attribute) => attribute.name !== field.name,
     );
+    const root = mkdtempSync(path.join(tmpdir(), 'selected-api-gate-'));
+    onTestFinished(() => rmSync(root, { recursive: true, force: true }));
+    const modelRoot = path.join(root, '.evidence/model');
+    cpSync(goldenModel, modelRoot, { recursive: true });
+    mkdirSync(path.join(root, '.evidence/delivery'));
+    writeFileSync(
+      path.join(root, '.evidence/delivery/selection.json'),
+      JSON.stringify({
+        schemaVersion: '1.0',
+        selectedOptionalRouteIds: [route.id],
+      }),
+    );
     const gate = await engine.checkStageGate({
       target: 'api',
-      modelRoot: goldenModel,
+      modelRoot,
       scopeRefs: ['96f16a76-8ee3-583d-a94a-b482dd97066e'],
       baseDocument: baseline,
     });

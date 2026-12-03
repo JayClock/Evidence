@@ -1,10 +1,18 @@
 import {
   compareContracts,
+  compareOpenApiContracts,
   type ContractComparison,
 } from '@evidence-poc/evidence-acceptance';
 import type { DomainModelDocument } from '@evidence-poc/evidence-schema';
 import {
   buildDelivery,
+  buildProjection,
+  loadModelFromDocument,
+  type CandidateRouteEntry,
+  canonicalJson,
+  digestBytes,
+  hypermediaFormatOf,
+  type ApiSelectionDocument,
   hasErrors,
   type EvidenceApiSnapshot,
 } from '@evidence-poc/evidence-api';
@@ -12,11 +20,15 @@ import type { ApiCoverageSummary, SensorIssue } from '../sensorReport.js';
 
 export interface ApiSensorInput {
   currentDocument: DomainModelDocument;
+  selection?: ApiSelectionDocument;
+  baseSelection?: ApiSelectionDocument;
+  publishedContract?: Record<string, unknown>;
   baseDocument?: DomainModelDocument;
   mode?: 'draft' | 'release';
 }
 
 export interface ApiSensorOutcome {
+  candidateRoutes: readonly CandidateRouteEntry[];
   issues: readonly SensorIssue[];
   summary: ApiCoverageSummary;
   snapshot: EvidenceApiSnapshot;
@@ -27,18 +39,37 @@ export interface ApiSensorOutcome {
 export const checkNativeApiSensor = async ({
   currentDocument,
   baseDocument,
+  selection,
+  baseSelection = selection,
+  publishedContract,
   mode = 'draft',
 }: ApiSensorInput): Promise<ApiSensorOutcome> => {
-  const snapshot = buildDelivery(currentDocument);
+  const { projection: snapshot, candidateRoutes } = buildProjection({
+    index: loadModelFromDocument(currentDocument).index!,
+    hypermediaFormat: hypermediaFormatOf(publishedContract ?? {}),
+    selection,
+  });
   const baseline =
-    baseDocument === undefined ? undefined : buildDelivery(baseDocument);
+    baseDocument === undefined || publishedContract
+      ? undefined
+      : buildDelivery(baseDocument, undefined, baseSelection);
   const invalidBaseline =
     baseline !== undefined && hasErrors(baseline.diagnostics);
   const diff =
-    baseline === undefined || invalidBaseline || hasErrors(snapshot.diagnostics)
+    invalidBaseline || hasErrors(snapshot.diagnostics)
       ? null
-      : await compareContracts(baseline, snapshot);
-  const covered = new Set(snapshot.routes.map((route) => route.entityRef));
+      : publishedContract
+        ? {
+            ...(await compareOpenApiContracts(publishedContract, {
+              ...snapshot.openapi,
+            })),
+            baseModelDigest: `sha256:${digestBytes(canonicalJson(publishedContract))}`,
+            targetModelDigest: snapshot.digests.model,
+          }
+        : baseline
+          ? await compareContracts(baseline, snapshot)
+          : null;
+  const covered = new Set(candidateRoutes.map(({ route }) => route.entityRef));
   // Roles and participants are not automatically public CRUD resources.
   const expected = currentDocument.entities.filter(
     (entity) => entity.category === 'evidence',
@@ -78,7 +109,10 @@ export const checkNativeApiSensor = async ({
     });
   for (const [index, change] of (diff?.changes ?? []).entries()) {
     if (change.level < 2) continue;
-    const route = [...snapshot.routes, ...(baseline?.routes ?? [])].find(
+    const route = [
+      ...candidateRoutes.map((entry) => entry.route),
+      ...(baseline?.routes ?? []),
+    ].find(
       (item) => item.path === change.path && item.method === change.operation,
     );
     issues.push({
@@ -103,6 +137,7 @@ export const checkNativeApiSensor = async ({
     });
   return {
     snapshot,
+    candidateRoutes,
     diff,
     issues,
     summary: {
@@ -114,7 +149,8 @@ export const checkNativeApiSensor = async ({
       uncoveredEntities: uncovered.map((entity) => entity.id).sort(),
       breakingChangeCount:
         diff?.changes.filter((change) => change.level >= 2).length ?? 0,
-      hasBaseline: baseDocument !== undefined,
+      hasBaseline:
+        baseDocument !== undefined || publishedContract !== undefined,
       modelDigest: snapshot.digests.model,
     },
   };
