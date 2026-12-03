@@ -77,7 +77,8 @@ it('keeps the packaged modeling instructions aligned with the MCP tool names', (
     WHAT_IF_PROMPT,
     WORKFLOW_PROMPT,
   ]) {
-    for (const name of prompt.match(/\b[a-z]+(?:_[a-z]+)+\b/g) ?? [])
+    // Qualified input fields such as forkSource.values.expired_at are not tool calls.
+    for (const name of prompt.match(/(?<!\.)\b[a-z]+(?:_[a-z]+)+\b/g) ?? [])
       expect(evidenceToolNames).toContain(name);
   }
 });
