@@ -11,16 +11,20 @@ the MCP tools already read.
 nx start desktop        # Electron Forge dev (Vite HMR for the renderer)
 nx test desktop         # vitest: node project store + jsdom renderer
 nx typecheck desktop    # tsc for app and spec configs
-nx build desktop        # Vite bundles in .vite/ + unpacked app in out/
-nx package desktop      # alias for build, kept for muscle memory
-nx make desktop         # installers in apps/desktop/out/make
+nx build desktop        # cached host build for nx run-many
+pnpm desktop:package    # unpacked app with native oasdiff in apps/desktop/out/
+pnpm desktop:verify-packaged     # run the packaged app and both headless services
+pnpm desktop:make -- --skip-package   # make installers from the verified app
+pnpm release:desktop:dry-run          # preview the version, tag and changelog
 ```
 
-`build` is the Nx contract entry point: it is cached, declares `.vite` and
-`out` as outputs and is what `nx run-many -t build --all` runs. `package` and
-`make` depend on it instead of re-invoking Electron Forge from scratch.
+`package`, `verify-packaged` and `make` accept `-- --arch=x64` or `-- --arch=arm64`.
+`make` stages the installers and their SHA-256 checksums under
+`apps/desktop/out/release/<platform>-<arch>/`. The development app and the
+packaged smoke test need a display. On Linux CI the smoke test runs under Xvfb.
 
-`electron-forge start` needs a display; the test targets do not.
+See the [desktop release skill](../../.agents/skills/desktop-release/SKILL.md) for
+the local installer, version preview and GitHub release commands.
 
 ## Editor navigation
 
@@ -309,7 +313,7 @@ Canvas storming / selection inquiry ──▶ agentRuntime (main) via agent:prom
 ## MCP bridge (phase 4)
 
 ```text
-Cursor / Claude Code / CLI ──stdio──▶ evidence (--mcp-stdio, headless)
+Cursor / Claude Desktop / CLI ─stdio─▶ headless.js --mcp-stdio
                                         │ local socket (0600 / named pipe)
                                         ▼
                               main process: bridge + capture
@@ -320,17 +324,15 @@ Cursor / Claude Code / CLI ──stdio──▶ evidence (--mcp-stdio, headless)
 
 - `nx build evidence-mcp` builds the protocol package; the desktop declares it as
   a dependency and Vite aliases it in tests.
-- Seven tools: `get_app_state`, `get_domain_model`, `get_selected_entity`,
-  `get_key_data_audit`, `get_canvas_screenshot`, `apply_model_patch`,
-  `run_stage_gate`.
-- `apply_model_patch` is the only writer and it decodes into the same commands a
-  human edit uses, so an external agent's change is one ⌘Z step.
+- Call `tools/list` for the current registry of read tools and model operations.
+  Model edits go through the same command and undo path as edits in the canvas.
 - Screenshots are captured with selection rings and the zoom control hidden, so a
   multimodal agent reviews the model, not the editor.
 - The app merges its server entry into `~/.cursor/mcp.json` and the Claude Desktop
   config when those directories already exist; the merge is idempotent and keeps
   every other server.
 
-## Not implemented yet
+## Installer signing
 
-- The packaged app has not been signed or notarized on this machine.
+The release runners enable signing and macOS notarization when the corresponding
+credentials are configured. See [signing and release recovery](../../.agents/skills/desktop-release/references/signing-and-rollback.md).

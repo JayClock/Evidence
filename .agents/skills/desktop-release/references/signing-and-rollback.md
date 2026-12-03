@@ -1,0 +1,9 @@
+# Signing and release recovery
+
+The matrix can build unsigned installers using the workflow's `GITHUB_TOKEN` with `contents: write`. macOS arm64 uses Electron's ad-hoc signing support. For Developer ID signing configure `APPLE_CERTIFICATE_P12` (base64), `APPLE_CERTIFICATE_PASSWORD` and `APPLE_SIGNING_IDENTITY`. Add `APPLE_ID`, `APPLE_APP_SPECIFIC_PASSWORD` and `APPLE_TEAM_ID` together to enable notarization. Configure `WINDOWS_CERTIFICATE_P12` (base64 PFX) and `WINDOWS_CERTIFICATE_PASSWORD` for Squirrel. Temporary certificates and the CI keychain are removed at job completion.
+
+For Mac update failures verify the ZIP, bundle identifier and signing identity. Unsigned apps may build and pass smoke while Squirrel.Mac refuses an update. The smoke environment sets `EVIDENCE_DISABLE_AUTO_UPDATE=1`.
+
+For CI failures, inspect the first failed job (`gh run view RUN_ID --log-failed`). A failed matrix or checksum gate leaves the release as a draft. Re-run failed jobs for the same commit with `gh run rerun RUN_ID --failed` when the cause is transient. Re-run the verifier after completion. For a source fix, prepare a new release or agree on the rollback below.
+
+Before rollback show the exact tag, commit, release visibility and affected assets and obtain explicit approval. Confirm `git rev-parse vX.Y.Z^{commit}` and `gh release view vX.Y.Z --json isDraft,url` against the failed run. For an unpublished draft, use `gh release delete vX.Y.Z --yes`, then `git push origin :refs/tags/vX.Y.Z` and `git tag -d vX.Y.Z`. Revert the version commit with `git revert RELEASE_COMMIT` and push the revert normally. If a release is already public, identify downloaded or updated clients and coordinate a corrective version with the operator before deleting anything. Preserve shared history and existing unrelated tags.

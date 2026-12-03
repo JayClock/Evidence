@@ -62,7 +62,7 @@ ignored. Every key in it is there for a reason:
 | -------------------------- | --------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `nodeLinker`               | `hoisted`                                                                   | Electron Forge walks the app's runtime tree with `flora-colossus`, which does not follow pnpm's symlinks; Forge's docs require a hoisted linker. This also keeps `apps/desktop` packaging working.  |
 | `blockExoticSubdeps`       | `false`                                                                     | `electron-winstaller` depends on `@electron/node-gyp` through a git URL, and pnpm refuses transitive exotic dependencies by default.                                                                |
-| `allowBuilds`              | electron, nx, `@swc/core`, protobufjs, `@google/genai`, electron-winstaller | pnpm blocks lifecycle scripts unless approved; these need one (Electron downloads its binary, nx and swc fetch platform artifacts).                                                                 |
+| `allowBuilds`              | electron, nx, `@swc/core`, protobufjs, `@google/genai`, electron-winstaller, fs-xattr, macos-alias | Enables lifecycle scripts for the runtime, build tools and native installer helpers. The DMG maker uses fs-xattr and macos-alias. |
 | `minimumReleaseAgeExclude` | the `@earendil-works/pi-*@1.5.2` set                                        | pnpm 12 refuses packages published inside a quarantine window. The Pi SDK is the modeling runtime and is pinned exactly, so the exemption is per version: a newer release has to be reviewed again. |
 
 Because the linker is hoisted, an undeclared import can still resolve locally;
@@ -187,9 +187,10 @@ Root scripts are thin wrappers: `pnpm build`, `pnpm test`, `pnpm lint` all call
 `nx run-many`, so the target graph — not the script — decides what runs. There is
 no `dev` script: `pnpm desktop` starts the only runnable app.
 
-`apps/desktop` keeps hand-written `build`, `package`, `make`, `start` and
-`typecheck` targets because Electron Forge owns those steps; `lint` and `test`
-are inferred from `eslint.config.mjs` and `vitest.config.mts` by
+`apps/desktop` defines `prepare-oasdiff`, `build`, `package`, `verify-packaged`,
+`make`, `nx-release-publish`, `start` and `typecheck`. Its release targets forward
+the target architecture to Forge. `lint` and `test` are inferred from
+`eslint.config.mjs` and `vitest.config.mts` by
 `@nx/eslint/plugin` and `@nx/vitest`. Do not re-declare an inferred target — a
 second definition silently wins and loses the per-file `test-ci--*` targets.
 
