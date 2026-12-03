@@ -1,5 +1,8 @@
 import {
   groupStoryTree,
+  indexStoryRoutes,
+  selectFixtureRoute,
+  selectStepRoute,
   resolveStoryFixtures,
   resolveStorySteps,
   storyStepRole,
@@ -73,7 +76,7 @@ function checkPathParameters(
 
 function bindFixture(
   fixture: ResolvedStoryFixture,
-  candidates: readonly DeliveryRoute[],
+  route: DeliveryRoute | undefined,
   preceding: ReadonlyMap<string, string>,
   actorRef: string | undefined,
 ): Pick<BoundStoryFixture, 'route' | 'bindingError' | 'actorRef'> {
@@ -88,12 +91,11 @@ function bindFixture(
       route: null,
       bindingError: `requires preceding fixture '${missing}'`,
     };
-  if (candidates.length !== 1)
+  if (!route)
     return {
       route: null,
       bindingError: 'requires exactly one modeled register route',
     };
-  const route = candidates[0]!;
   const bindingError = checkPathParameters(fixture, route);
   if (bindingError) return { route: null, bindingError };
   const roles = allowedCallerRoleRefs(route);
@@ -125,30 +127,11 @@ function bindStep(
       bindingError: `requires preceding step '${missing}'`,
     };
 
-  const branches = candidates.filter((route) => route.breachBranch);
-  let matches: readonly DeliveryRoute[];
-  if (branches.length) {
-    const requests = new Set(causes.map((ref) => preceding.get(ref)));
-    matches = branches.filter((route) =>
-      requests.has(route.breachBranch!.breachedRequestRef),
-    );
-  } else {
-    const proposalSignings = new Set(
-      step.basedOn.map(
-        (ref) => `route.sign-from-${preceding.get(ref)}.${step.workObjectRef}`,
-      ),
-    );
-    const signings = candidates.filter((route) =>
-      proposalSignings.has(route.id),
-    );
-    matches = signings.length
-      ? signings
-      : candidates.filter((route) => !route.id.startsWith('route.sign-from-'));
-  }
+  const matches = selectStepRoute(step, candidates, preceding);
   if (matches.length !== 1)
     return {
       route: null,
-      bindingError: branches.length
+      bindingError: candidates.some((route) => route.breachBranch)
         ? 'requires one breach branch identified by the breached request example'
         : `requires exactly one modeled ${step.expectedStatus === 200 ? 'GET' : 'POST'} route`,
     };
@@ -169,30 +152,10 @@ export function bindStoryFlowsToRoutes(
   routes: readonly DeliveryRoute[],
 ): BoundStoryFlow[] {
   const labels = new Map(model.entities.map(({ id, label }) => [id, label]));
-  const evidence = new Set(
-    model.entities
-      .filter(({ category }) => category === 'evidence')
-      .map(({ id }) => id),
-  );
   const firstSteps = new Map(
     model.stories.map((story) => [story.id, firstAuthoredStep(story)]),
   );
-  const registrations = new Map<string, DeliveryRoute[]>();
-  const commands = new Map<string, DeliveryRoute[]>();
-  const details = new Map<string, DeliveryRoute[]>();
-  for (const route of routes) {
-    const byEntity =
-      route.purpose === 'register'
-        ? registrations
-        : route.method === 'POST'
-          ? commands
-          : details;
-    if (byEntity !== registrations && !evidence.has(route.entityRef)) continue;
-    if (byEntity === details && route.path !== route.itemPath) continue;
-    const group = byEntity.get(route.entityRef) ?? [];
-    group.push(route);
-    byEntity.set(route.entityRef, group);
-  }
+  const { registrations, commands, details } = indexStoryRoutes(model, routes);
   const flows: BoundStoryFlow[] = [];
   function visit({ story, forkSequence, children }: StoryTreeNode) {
     let resolved: ResolvedStoryStep[];
@@ -224,7 +187,7 @@ export function bindStoryFlowsToRoutes(
             }
           : bindFixture(
               source,
-              registrations.get(workObjectRef) ?? [],
+              selectFixtureRoute(workObjectRef, registrations),
               preceding,
               source.actorRef ?? firstStep?.actorRef,
             );

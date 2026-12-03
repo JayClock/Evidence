@@ -1,4 +1,7 @@
-import type { DomainGraph } from '@evidence-poc/evidence-model-core';
+import type {
+  DomainGraph,
+  RouteAddress,
+} from '@evidence-poc/evidence-model-core';
 import {
   isContextEntity,
   isEvidenceEntity,
@@ -6,44 +9,6 @@ import {
   type DomainStoryAST,
 } from '@evidence-poc/evidence-schema';
 import type { DeliveryRoute } from './routes.js';
-
-export type UnaddressedRoute = Omit<
-  DeliveryRoute,
-  | 'responseShape'
-  | 'parameterEntityRefs'
-  | 'shape'
-  | 'itemPath'
-  | 'allowedPartyRoleRefs'
-  | 'allowedCallbackRoleRefs'
-  | 'exposure'
-  | 'outputFields'
-  | 'examples'
-  | 'rules'
->;
-
-/** Read the child endpoint regardless of the relationship's arrow direction. */
-export const childShape = (
-  graph: DomainGraph,
-  parent: string,
-  child: string,
-): 'singleton' | 'collection' => {
-  const maxima = graph.relationships().flatMap((edge) => {
-    if (edge.kind !== 'references') return [];
-    if (edge.sourceRef === child && edge.targetRef === parent)
-      return edge.sourceCardinality === undefined
-        ? []
-        : [edge.sourceCardinality.max];
-    if (edge.targetRef === child && edge.sourceRef === parent)
-      return edge.targetCardinality === undefined
-        ? []
-        : [edge.targetCardinality.max];
-    return [];
-  });
-  // Unknown or contradictory quantities must never imply uniqueness.
-  return maxima.length > 0 && maxima.every((max) => max === 1)
-    ? 'singleton'
-    : 'collection';
-};
 
 const isPlayedByParty = (graph: DomainGraph, roleRef: string): boolean =>
   graph.incoming(roleRef).some((edge) => {
@@ -81,7 +46,7 @@ export const firstAuthoredStep = ({ steps }: DomainStoryAST) =>
 
 export const callerRoles = (
   graph: DomainGraph,
-  route: UnaddressedRoute,
+  route: Pick<RouteAddress, 'entityRef' | 'contextRef' | 'method' | 'purpose'>,
 ): string[] => {
   const entity = graph.getEntity(route.entityRef);
   const context = graph.getEntity(route.contextRef);
@@ -122,7 +87,7 @@ export const callerRoles = (
 /** Grant only confirmation writes to explicitly delegated third-party systems. */
 export const callbackRoles = (
   graph: DomainGraph,
-  route: UnaddressedRoute,
+  route: Pick<RouteAddress, 'entityRef' | 'contextRef' | 'method' | 'purpose'>,
 ): string[] => {
   const entity = graph.getEntity(route.entityRef);
   if (

@@ -7,10 +7,10 @@ import {
 } from '@evidence-poc/evidence-schema';
 import {
   createDomainGraph,
+  serviceIdOf,
   type DomainGraph,
 } from '@evidence-poc/evidence-model-core';
 
-import { serviceIdOf } from './segments.js';
 import { buildDeliveryRoutes, type DeliveryRoute } from './routes.js';
 
 /**

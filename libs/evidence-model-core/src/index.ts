@@ -155,3 +155,26 @@ export {
 } from './validation/fmCheck.js';
 
 export { derivedTraceability } from './derive/derivedDocuments.js';
+
+export {
+  buildRouteAddresses,
+  childShape,
+  type RouteAddress,
+  type DeliveryBreachBranch,
+  type DeliveryRouteMethod,
+  type DeliveryRoutePurpose,
+} from './delivery/routeAddressing.js';
+export {
+  indexStoryRoutes,
+  selectFixtureRoute,
+  selectStepRoute,
+} from './delivery/storyRouteSelection.js';
+export {
+  createSegmentAllocator,
+  createEntitySegmentAllocator,
+  pluralSegmentOf,
+  rawSegmentOf,
+  operationIdFor,
+  itemParameterOf,
+  serviceIdOf,
+} from './delivery/segments.js';

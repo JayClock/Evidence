@@ -1,4 +1,3 @@
-import { createDomainGraph } from '@evidence-poc/evidence-model-core';
 import {
   domainHierarchy,
   type DomainModelDocument,
@@ -6,11 +5,12 @@ import {
 import type { ApiJourneyStep } from '../types.js';
 import { allowedCallerRoleRefs } from '../delivery/addressing.js';
 import {
+  createDomainGraph,
   createSegmentAllocator,
   createEntitySegmentAllocator,
   pluralSegmentOf,
   rawSegmentOf,
-} from '../delivery/segments.js';
+} from '@evidence-poc/evidence-model-core';
 import { buildDeliveryRoutes, type DeliveryRoute } from '../delivery/routes.js';
 import {
   type HalFormsProperty,
