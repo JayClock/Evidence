@@ -90,7 +90,7 @@ describe('Editor modeling and patch review', () => {
       expect.objectContaining({
         focus: { kind: 'canvas' },
         text: expect.stringMatching(
-          new RegExp(`batch_add_evidence_stubs[\\s\\S]*${source}$`),
+          new RegExp(`batch_add_evidence_stubs[\\s\\S]*narration[\\s\\S]*${source}$`),
         ),
       }),
     ]);
@@ -147,9 +147,13 @@ describe('Editor modeling and patch review', () => {
     const document = createProcurementModel();
     const api = readyProject(document);
     const storyTitle = '端到端付款验收';
+    const steps = createPaymentStory().steps.map((step) => ({
+      ...step,
+      narration: `在本次付款场景中，经办方按流程${step.activity}单据。`,
+    }));
     const patch = commandPatch(document, {
       operator: 'create_scenario',
-      input: { title: storyTitle, steps: createPaymentStory().steps },
+      input: { title: storyTitle, steps },
     });
     vi.spyOn(api.projects, 'deliveryLivePreview').mockImplementation(
       async (input) => ({
@@ -184,7 +188,7 @@ describe('Editor modeling and patch review', () => {
     await waitFor(() => expect(keep).toBeEnabled());
     fireEvent.click(keep);
     expect(api.calls.persistence.at(-1)?.document.stories).toContainEqual(
-      expect.objectContaining({ id: expect.any(String), title: storyTitle }),
+      expect.objectContaining({ id: expect.any(String), title: storyTitle, steps }),
     );
     openDelivery();
     const delivery = within(

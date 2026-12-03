@@ -2,6 +2,8 @@ import { EVIDENCE_TIME_ATTRIBUTES } from '@evidence-poc/evidence-schema';
 
 export const BUSINESS_TIME_INSTRUCTIONS = `询价、报价和履约请求用 ${EVIDENCE_TIME_ATTRIBUTES.rfp.start}（timeRole 为 start）和 ${EVIDENCE_TIME_ATTRIBUTES.rfp.deadline}（deadline）记录时段。合同、履约确认和其他凭证的 timeRole 都是 occurrence，对应字段名依次是 ${EVIDENCE_TIME_ATTRIBUTES.contract.occurrence}、${EVIDENCE_TIME_ATTRIBUTES.fulfillment_confirmation.occurrence} 和 ${EVIDENCE_TIME_ATTRIBUTES.other_evidence.occurrence}。只声明已明确的时标，设为必填关键 timestamp，并在 label 和 meaning 中记录具体业务含义。`;
 
+export const STORY_NARRATION_INSTRUCTIONS = `创建或修改故事步骤时，为每个受影响的步骤写入或更新 \`narration\`，随步骤事实一起提交。结合有关的前序步骤与前置凭证，写一段约 100–150 字的中文业务旁白，说明谁经办、做什么、凭哪份单据。只在约定明确时交代谁接续、接续什么及何时到期。履约动作只能依据明确约定，区分提出主张、待办、确认与履约完成。预期拒绝的情形（\`rejectedExample\`，对应步骤的 \`expectedStatus >= 400\`）应写明尝试和预期不予受理，不得写成活动已完成。不得把时间相邻写成因果，不得编造金额、期限、条款、权责或规则结论，避免字段名、哈希、规则判定等开发术语。`;
+
 export const MODELING_PROMPT = `# 业务模型约束
 
 - 未知的上下文、角色、时标和数据来源是局部缺口，不是模型状态。不创建草稿实体，不猜金额、日期、业务关系或 CEL。保留凭证 ID。
@@ -12,4 +14,5 @@ export const MODELING_PROMPT = `# 业务模型约束
 - 区分申请金额、合同应付额与实际到账金额。仅在同一数据确实传递时引用具体来源属性；不同业务含义不可合并。直接取值绑定具体合同参数、前序凭证属性或领域属性；请求输入和结果事实只标在各自的产生者。派生规则用已建模输入和可验证的 CEL；工作日历等依赖尚未建模时，保留原始含义，不换算成自然日或捏造表达式。
 - 确认引用请求；归属明确且根合同已存在时，请求引用它。只有确有另一项补偿责任时，才建新的补偿履约项，不能把重试、终止、没有额外动作或转人工统称为赔付。
 - 故事步骤依次记录发起角色、业务动作、工作凭证、承接角色与业务时点。引用用本故事的步骤 ID 或祖先故事的 storyId#stepId。分支用 forkedFrom 指明分叉点，只填写分叉后的步骤。
+- ${STORY_NARRATION_INSTRUCTIONS}
 - 模型结构合法即可保存。交付、API 兼容性和真实 HTTP 验收各自检查所需范围，不能由保存成功、业务假设或规则试算代替。`;

@@ -5,6 +5,9 @@ import { JsonObjectSchema } from './json.js';
 import { vocabularyIds, vocabularyLabels } from '../vocabulary.js';
 
 const nonEmptyText = z.string().regex(/\S/u, 'must be a non-empty string');
+export const StoryNarrationSchema = nonEmptyText.describe(
+  '结合前序步骤和凭证写约 100–150 字的中文业务旁白，说明经办方、动作、单据与已知接续安排。预期拒绝的情形不得写成活动已完成。',
+);
 const uniqueTexts = z
   .array(nonEmptyText)
   .refine(
@@ -93,7 +96,7 @@ export const StoryStepASTSchema = z
     asOf: StoryTimestampSchema,
     basedOn: storyDependencies.default([]),
     values: JsonObjectSchema,
-    narration: nonEmptyText.optional(),
+    narration: StoryNarrationSchema.optional(),
     expectedStatus: z.number().int().min(200).max(599).optional(),
     inputs: JsonObjectSchema.optional(),
     pathParameters: storyPathParameters.optional(),

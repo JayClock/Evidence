@@ -27,6 +27,7 @@ import {
   buildWhatIfFocusContext,
   createAcpAgentSession,
   EVIDENCE_INSTRUCTIONS,
+  STORY_NARRATION_INSTRUCTIONS,
   type AcpAgentSession,
   type AcpAgentSessionOptions,
   type AcpMcpServer,
@@ -592,7 +593,7 @@ export const createAgentRuntime = ({
               ? `【关系焦点：${selection.edgeId}】\n`
               : `【对象焦点：${selection.nodeIds.join('、')}】\n`;
         const inquiry = whatIf
-          ? `本轮任务：异常探问。以下上下文是当前画布的业务材料与本地假设判定。遵循异常探问流程，信息不足时继续追问；质疑原规则时先核对业务依据，依据明确且本轮要求修改时修订规则。确认触发条件及处置方式且本轮要求记录时，调用 record_breach_outcome，传入 requestRef 与 forkSource。\n${compactCanonicalJson(whatIf)}`
+          ? `本轮任务：异常探问。以下上下文是当前画布的业务材料与本地假设判定。遵循异常探问流程，信息不足时继续追问；质疑原规则时先核对业务依据，依据明确且本轮要求修改时修订规则。确认触发条件及处置方式且本轮要求记录时，调用 record_breach_outcome，传入 requestRef 与 forkSource，并为分支首步填写 forkSource.narration。\n${compactCanonicalJson(whatIf)}`
           : turn.readOnly
             ? '本轮任务：只读体检探问，不提交模型变更。'
             : inquiryFocus?.inquiry === 'trace'
@@ -600,10 +601,15 @@ export const createAgentRuntime = ({
               : '';
         const instructions =
           '在 Evidence 画布中问询和建模。通过 evidence-mcp 读取当前选区和领域模型，所有模型修改均使用 evidence-mcp 工具。禁止直接写入 .evidence/model。';
+        // Some external ACP assistants do not accept a system prompt.
+        const narration =
+          active.agentId !== BUILTIN_AGENT_ID && !turn.readOnly
+            ? `\n${STORY_NARRATION_INSTRUCTIONS}`
+            : '';
         turn.running = true;
         try {
           await active.client.prompt(
-            `${prefix}${inquiry ? `${inquiry}\n` : ''}${instructions}\n\n${text}`,
+            `${prefix}${inquiry ? `${inquiry}\n` : ''}${instructions}${narration}\n\n${text}`,
           );
         } finally {
           turn.running = false;

@@ -59,6 +59,7 @@ export {
   WORKFLOW_PROMPT,
   buildIngestionPrompt,
 } from './prompts/index.js';
+export { STORY_NARRATION_INSTRUCTIONS } from './prompts/modeling.js';
 
 export type { AgentStreamEvent } from './client/streamEvents.js';
 

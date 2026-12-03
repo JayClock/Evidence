@@ -1,4 +1,7 @@
-import { BUSINESS_TIME_INSTRUCTIONS } from './modeling.js';
+import {
+  BUSINESS_TIME_INSTRUCTIONS,
+  STORY_NARRATION_INSTRUCTIONS,
+} from './modeling.js';
 
 /**
  * How a large model is asked to read business prose into a draft.
@@ -58,7 +61,9 @@ export const INGESTION_PROMPT = `# 把业务叙述读成履约草稿
 }
 \`\`\`
 
-${BUSINESS_TIME_INSTRUCTIONS}`;
+${BUSINESS_TIME_INSTRUCTIONS}
+
+从导入草稿继续生成业务流时，按原文中已明确的证据关系与业务时点建立步骤。${STORY_NARRATION_INSTRUCTIONS}`;
 
 /**
  * Two readings that pin the prompt to the lecture's own cases.

@@ -11,7 +11,7 @@ import {
 } from '../ast/entity.js';
 import { AttributeNameSchema, DomainIdSchema } from '../ast/id.js';
 import { TerminalRemedyKindSchema } from '../ast/relationship.js';
-import { StoryForkAnchorSchema } from '../ast/story.js';
+import { StoryForkAnchorSchema, StoryNarrationSchema } from '../ast/story.js';
 import { RuleBindingSchema } from '../ast/rule.js';
 import { ValueTypeSchema } from '../ast/values.js';
 
@@ -202,10 +202,9 @@ export const RecordBreachOutcomeInputSchema = z
   .object({
     requestRef: EntityIdSchema.describe('原履约请求，也可以是既有补偿请求。'),
     condition: condition.describe('经业务确认的违约触发条件。'),
-    forkSource: StoryForkAnchorSchema.pick({
-      storyId: true,
-      stepId: true,
-    }).optional(),
+    forkSource: StoryForkAnchorSchema.pick({ storyId: true, stepId: true })
+      .extend({ narration: StoryNarrationSchema.optional() })
+      .optional(),
     outcome: z.discriminatedUnion('kind', [
       z
         .object({

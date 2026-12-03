@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
   CLARIFICATION_PROMPT,
   EVIDENCE_SYSTEM_PROMPT,
+  INGESTION_PROMPT,
   STORMING_PROMPT,
   WHAT_IF_PROMPT,
   WORKFLOW_PROMPT,
@@ -38,5 +39,14 @@ describe('evidence modeling instructions', () => {
     expect(WHAT_IF_PROMPT).toContain('不猜测诉讼');
     expect(WORKFLOW_PROMPT).toContain('业务缺口不是保存的阻塞条件');
     expect(WORKFLOW_PROMPT).toContain('真实 HTTP 验收');
+  });
+
+  it('asks both modeling and ingestion to record business narration and describe rejections as attempts', () => {
+    for (const prompt of [EVIDENCE_SYSTEM_PROMPT, INGESTION_PROMPT]) {
+      expect(prompt).toContain('`narration`');
+      expect(prompt).toContain('`expectedStatus >= 400`');
+      expect(prompt).toContain('不得写成活动已完成');
+    }
+    expect(WORKFLOW_PROMPT).toContain('同一份修改');
   });
 });

@@ -170,6 +170,8 @@ describe('ACP editor runtime', () => {
       1,
       committed,
     );
+    expect(fake.prompt.mock.calls[0][0]).toContain('`narration`');
+    expect(fake.prompt.mock.calls[0][0]).toContain('`expectedStatus >= 400`');
     expect(committed).toEqual(patches);
     expect(patches).toEqual([
       expect.objectContaining({

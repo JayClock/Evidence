@@ -341,16 +341,18 @@ export const recordBreachOutcomeMutator = (
   }
   const createBranch = (evidence: EvidenceEntityAST): string[] => {
     if (!forkSource) return [];
-    const anchor = requireStory(draft, forkSource.storyId).steps.find(
-      (step) => step.id === forkSource.stepId,
+    const { storyId, stepId, narration } = forkSource;
+    const anchor = requireStory(draft, storyId).steps.find(
+      (step) => step.id === stepId,
     );
-    if (!anchor) throw new Error(`Unknown fork anchor '${forkSource.stepId}'`);
-    const id = `${forkSource.storyId}.${evidence.key}`;
+    if (!anchor) throw new Error(`Unknown fork anchor '${stepId}'`);
+    const id = `${storyId}.${evidence.key}`;
     forkStory(draft, {
       id,
       title: evidence.label,
       forkedFrom: {
-        ...forkSource,
+        storyId,
+        stepId,
         reason: condition,
         ...(breachRule && { triggerRuleRef: breachRule.id }),
       },
@@ -362,8 +364,9 @@ export const recordBreachOutcomeMutator = (
           activity: outcome.kind === 'terminal_escalation' ? '提交' : '发起',
           workObjectRef: evidence.id,
           asOf: anchor.asOf,
-          basedOn: [`${forkSource.storyId}#${anchor.id}`],
+          basedOn: [`${storyId}#${anchor.id}`],
           values: {},
+          ...(narration === undefined ? {} : { narration }),
         },
       ],
     });

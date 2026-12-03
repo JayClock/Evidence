@@ -186,7 +186,8 @@
         },
         "narration": {
           "type": "string",
-          "pattern": "\\S"
+          "pattern": "\\S",
+          "description": "结合前序步骤和凭证写约 100–150 字的中文业务旁白，说明经办方、动作、单据与已知接续安排。预期拒绝的情形不得写成活动已完成。"
         },
         "expectedStatus": {
           "type": "integer",

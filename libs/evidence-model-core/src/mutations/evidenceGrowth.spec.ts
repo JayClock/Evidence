@@ -546,12 +546,13 @@ it('commits a terminal handoff and its playable branch together', () => {
   const model = createProcurementModel();
   model.stories.push(createPaymentStory());
   const session = createModelSession({ document: model });
+  const narration = '付款逾期后，经办方提交仲裁移交单。';
   session.dispatch({
     operator: 'record_breach_outcome',
     input: {
       requestRef: '186b3e07-8be8-5cea-ad93-f899c416d066',
       condition: '未按期支付',
-      forkSource: { storyId: 'payment', stepId: 'request' },
+      forkSource: { storyId: 'payment', stepId: 'request', narration },
       outcome: {
         kind: 'terminal_escalation',
         remedyKind: 'arbitration',
@@ -570,6 +571,7 @@ it('commits a terminal handoff and its playable branch together', () => {
       {
         workObjectRef: ref(session.getDocument(), 'evidence.handoff'),
         basedOn: ['payment#request'],
+        narration,
       },
     ],
   });
