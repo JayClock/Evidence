@@ -3,6 +3,7 @@ import {
   type DomainModelDocument,
 } from '@evidence-poc/evidence-schema';
 import { completenessGaps, selectScope, ScopeSelectionError } from './scope.js';
+import { storyIssueLocation } from './storyIssueLocation.js';
 import { digestOf } from './modelDigest.js';
 import { analyzeTraceability } from './traceability.js';
 import {
@@ -52,9 +53,13 @@ export const buildFmCheckReport = (request: FmCheckRequest): FmCheckOutcome => {
   const traceability = analyzeTraceability(model);
   const staticErrors = dedupe([
     ...(request.sourceIssues ?? []),
-    ...strictValidateDomainModel(model).issues.map(
-      (issue) => `${issue.path}: ${issue.message}`,
-    ),
+    ...strictValidateDomainModel(model).issues.map((issue) => {
+      const location = storyIssueLocation(model, issue.path);
+      const message = `${issue.path}: ${issue.message}`;
+      if (!location) return message;
+      const factId = location.stepId ?? location.fixtureId;
+      return `${location.story.id}${factId ? `#${factId}` : ''} (${message})`;
+    }),
     ...traceability.errors,
   ]);
   const modelValidated = staticErrors.length === 0;

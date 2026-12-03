@@ -96,7 +96,7 @@ export function CanvasPromptForm({
           {engineControl}
           {multiline && (
             <p className="text-xs text-muted-foreground">
-              {busy ? '正在铺设业务凭证…' : 'Enter 提交 · Shift+Enter 换行'}
+              {busy ? '正在起草领域故事…' : 'Enter 提交 · Shift+Enter 换行'}
             </p>
           )}
         </div>
@@ -121,7 +121,7 @@ export function CanvasPromptForm({
             disabled={blocked || busy || !draft.trim()}
           >
             {multiline ? (
-              '生成业务草图'
+              '起草领域故事'
             ) : (
               <ArrowUp aria-hidden="true" className="size-3.5" />
             )}

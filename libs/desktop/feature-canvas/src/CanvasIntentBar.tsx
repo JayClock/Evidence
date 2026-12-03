@@ -372,7 +372,7 @@ export function CanvasIntentBar({
               aria-hidden="true"
               className="size-4 shrink-0 text-primary"
             />
-            从业务场景起草模型
+            从业务场景起草领域故事
           </h2>
           <KbdChord chord="⌘+Shift+K" />
         </div>

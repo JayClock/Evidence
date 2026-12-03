@@ -1,3 +1,7 @@
+import {
+  createPaymentStory,
+  createProcurementModel,
+} from '@evidence-poc/evidence-model-core/testing';
 import { fileURLToPath } from 'node:url';
 
 import { runNativeKeyDataAudit } from './nativeKeyDataAudit.js';
@@ -174,6 +178,22 @@ describe('checkNativeStageGate', () => {
 });
 
 describe('runNativeSensors', () => {
+  it('preserves authored story and step IDs and the invalid field in the agent report', async () => {
+    const document = createProcurementModel();
+    const story = createPaymentStory();
+    story.steps[0].values.quantity = 'unknown';
+    document.stories.push(story);
+    const { report } = await runNativeSensors({ modelRoot: golden, document });
+    expect(report.issues).toContainEqual(
+      expect.objectContaining({
+        code: 'FM_INCONSISTENT',
+        message: expect.stringMatching(
+          /payment#sign .*steps\[0\]\.values\.quantity/,
+        ),
+      }),
+    );
+  });
+
   it('folds every native report into one verdict', async () => {
     const outcome = await runNativeSensors({
       modelRoot: golden,

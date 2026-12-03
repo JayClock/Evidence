@@ -9,7 +9,7 @@ export interface CanvasAiIntent {
   focus: AgentTurnFocus;
   prompt?: string;
   readOnly?: boolean;
-  /** Skip the starter sketch instructions for other work on an empty canvas. */
+  /** Set false to skip framing newly created evidence on an empty canvas. */
   sketch?: boolean;
 }
 

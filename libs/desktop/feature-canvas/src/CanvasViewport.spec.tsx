@@ -201,12 +201,12 @@ describe('CanvasViewport', () => {
     });
 
     expect(
-      screen.getByRole('heading', { name: '从业务场景起草模型' }),
+      screen.getByRole('heading', { name: '从业务场景起草领域故事' }),
     ).toBeVisible();
     const input = screen.getByRole('textbox', { name: '业务场景' });
     expect(input).toHaveAttribute('rows', '3');
     expect(input).not.toHaveFocus();
-    const generate = screen.getByRole('button', { name: '生成业务草图' });
+    const generate = screen.getByRole('button', { name: '起草领域故事' });
     expect(generate.parentElement).toHaveTextContent(
       'Enter 提交 · Shift+Enter 换行',
     );

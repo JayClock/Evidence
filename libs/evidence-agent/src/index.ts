@@ -20,6 +20,10 @@ export {
   WHAT_IF_PROMPT,
   WORKFLOW_PROMPT,
 } from './prompts/index.js';
+export {
+  INTENT_ROUTING_INSTRUCTIONS,
+  STORY_ENTRY_INSTRUCTIONS,
+} from './prompts/workflow.js';
 export { STORY_NARRATION_INSTRUCTIONS } from './prompts/modeling.js';
 
 export type { AgentStreamEvent } from './client/streamEvents.js';

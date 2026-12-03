@@ -26,7 +26,28 @@ describe('evidence modeling instructions', () => {
         CLARIFICATION_PROMPT.indexOf('bind_key_data_source'),
       );
     }
-    expect(WORKFLOW_PROMPT).toContain('不强制顺序');
+  });
+
+  it('requires a reviewed story before writing ambiguous or new scenarios and executes precise edits directly', () => {
+    expect(WORKFLOW_PROMPT).toMatch(
+      /模糊或残缺[\s\S]*从零建模[\s\S]*先在回复中起草领域故事[\s\S]*「原文事实」与「待确认补全」[\s\S]*确认前禁止调用写入算子或 apply_model_patch/,
+    );
+    expect(WORKFLOW_PROMPT).toMatch(
+      /明确的修改指令[^\n]+直接调用类型化业务算子[^\n]+apply_model_patch[^\n]+run_sensors/,
+    );
+    expect(WORKFLOW_PROMPT).toMatch(
+      /异常或局部后续流程[^\n]+forkSource[^\n]+确认[^\n]+暂存分支/,
+    );
+  });
+
+  it('keeps registrations in fixtures for both forms of anchored entrance', () => {
+    expect(STORMING_PROMPT).toContain('steps 的工作对象必须是凭证');
+    expect(STORMING_PROMPT).toContain(
+      '签约前入口凭证（询价或独立报价）仍是第一步',
+    );
+    expect(STORMING_PROMPT).toMatch(
+      /参与方和标的物只写入 fixtures[^。]*pathParameters 引用 fixture 返回的 ID/,
+    );
   });
 
   it('distinguishes a hypothesis, an authorized outcome and delivery', () => {

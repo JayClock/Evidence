@@ -27,6 +27,8 @@ import {
   buildWhatIfFocusContext,
   createAcpAgentSession,
   EVIDENCE_INSTRUCTIONS,
+  INTENT_ROUTING_INSTRUCTIONS,
+  STORY_ENTRY_INSTRUCTIONS,
   STORY_NARRATION_INSTRUCTIONS,
   type AcpAgentSession,
   type AcpAgentSessionOptions,
@@ -615,14 +617,14 @@ export const createAgentRuntime = ({
         const instructions =
           '在 Evidence 画布中问询和建模。通过 evidence-mcp 读取当前选区和领域模型，所有模型修改均使用 evidence-mcp 工具。禁止直接写入 .evidence/model。';
         // Some external ACP assistants do not accept a system prompt.
-        const narration =
+        const modelingInstructions =
           active.agentId !== BUILTIN_AGENT_ID && !turn.readOnly
-            ? `\n${STORY_NARRATION_INSTRUCTIONS}`
+            ? `\n${INTENT_ROUTING_INSTRUCTIONS}\n${STORY_ENTRY_INSTRUCTIONS}\n${STORY_NARRATION_INSTRUCTIONS}`
             : '';
         turn.running = true;
         try {
           await active.client.prompt(
-            `${prefix}${inquiry ? `${inquiry}\n` : ''}${instructions}${narration}\n\n${text}`,
+            `${prefix}${inquiry ? `${inquiry}\n` : ''}${instructions}${modelingInstructions}\n\n${text}`,
           );
         } finally {
           turn.running = false;
