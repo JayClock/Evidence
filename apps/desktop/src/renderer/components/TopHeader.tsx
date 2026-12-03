@@ -50,17 +50,16 @@ export const TopHeader = ({
   const ledgerActive = activeView === 'ledger';
   const breadcrumb = useMemo(() => {
     if (ledgerActive) {
-      return { trail: [], name: '业务总台账' };
+      return { name: '业务总台账' };
     }
     if (selection.kind === 'none') return null;
     if (selection.kind === 'relationship')
       return {
-        trail: [],
         name:
           graph.getRelationship(selection.edgeId)?.label ?? selection.edgeId,
       };
     if (selection.nodeIds.length > 1)
-      return { trail: [], name: `已选 ${selection.nodeIds.length} 个对象` };
+      return { name: `已选 ${selection.nodeIds.length} 个对象` };
     const nodeId = selection.primaryId;
 
     const entity = graph.getEntity(nodeId);
@@ -70,10 +69,11 @@ export const TopHeader = ({
     }
 
     const contextRef = 'contextRef' in entity ? entity.contextRef : undefined;
-    const path = contextRef === undefined ? [] : graph.contextPath(contextRef);
+    const context = contextRef && graph.getEntity(contextRef);
 
     return {
-      trail: path.map((context) => context.label),
+      contextLabel:
+        context && context.category === 'context' ? context.label : undefined,
       name: `${entity.label} (${CATEGORY_TOKENS[entity.category].label})`,
     };
   }, [graph, ledgerActive, selection]);
@@ -119,16 +119,21 @@ export const TopHeader = ({
         {breadcrumb !== null ? (
           <span
             className="flex min-w-0 items-center gap-1 text-muted-foreground"
-            title={[...breadcrumb.trail, breadcrumb.name].join(' / ')}
+            title={[breadcrumb.contextLabel, breadcrumb.name]
+              .filter(Boolean)
+              .join(' / ')}
           >
             <span aria-hidden="true" className="text-border-strong">
               /
             </span>
-            {breadcrumb.trail.map((label, index) => (
-              <span key={`${label}-${index}`} className="truncate">
-                {label} /
-              </span>
-            ))}
+            {breadcrumb.contextLabel && (
+              <>
+                <span className="truncate">{breadcrumb.contextLabel}</span>
+                <span aria-hidden="true" className="text-border-strong">
+                  /
+                </span>
+              </>
+            )}
             <span className="truncate">{breadcrumb.name}</span>
           </span>
         ) : null}

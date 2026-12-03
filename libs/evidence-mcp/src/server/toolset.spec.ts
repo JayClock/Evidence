@@ -265,7 +265,7 @@ const toolOf = (name: string) => {
 };
 
 describe('createEvidenceTools', () => {
-  it('reports separate party roles when focusing on a channel and its parent contract', () => {
+  it('reports separate party roles when focusing on a channel and a contract', () => {
     const document = createProcurementModel();
     document.entities.push(
       {
@@ -276,7 +276,6 @@ describe('createEvidenceTools', () => {
         key: 'context.sourcing',
         name: 'Sourcing',
         label: '询报价',
-        parentContextRef: 'e0d0675e-06b3-5915-af89-0107287723fe',
       },
       {
         type: 'entity',

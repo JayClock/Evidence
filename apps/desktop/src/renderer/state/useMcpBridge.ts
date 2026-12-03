@@ -87,8 +87,7 @@ const documentInContext = (
   const entities = document.entities.filter(
     (entity) =>
       entity.id === contextRef ||
-      ('contextRef' in entity && entity.contextRef === contextRef) ||
-      ('parentContextRef' in entity && entity.parentContextRef === contextRef),
+      ('contextRef' in entity && entity.contextRef === contextRef),
   );
   const ids = new Set(entities.map((entity) => entity.id));
 

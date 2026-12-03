@@ -453,7 +453,7 @@
         id: 'doc-supplier-proposal', category: 'evidence', stereotype: '<proposal>',
         label: '竞标技术\n报价单', attrs: ['started_at', 'expired_at'], badge: '卖方',
         context: 'ctx-sourcing', x: 218, y: 300, w: 126, h: 96,
-        detail: '供应商报价方案（时段凭证，归属 pre_contract），由主采购契约通过 parentContextRef 绑定关系跨上下文引用。'
+        detail: '供应商报价方案（时段凭证，归属 pre_contract），可由多份采购合同通过 references 引用，作为签约依据。'
       },
 
       // Main Contract + 2 Party Roles (ctx-main-procurement: x=416..1238, y=160..686)

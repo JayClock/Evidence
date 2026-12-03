@@ -75,10 +75,15 @@ describe('inspector groups', () => {
       group.properties.map((property) => property.field),
     );
 
-    expect(fields).toContain('parentContextRef');
-    expect(fields).toContain('rootRefs');
-    expect(fields).not.toContain('responsibleRoleRef');
-    expect(fields).not.toContain('roleRefs');
+    expect(fields).toEqual([
+      'id',
+      'label',
+      'name',
+      'kind',
+      'rootRefs',
+      'attributes',
+      'notes',
+    ]);
   });
 });
 

@@ -49,17 +49,16 @@ export const useWorkspaceCommands = (
   const [paletteOpen, setPaletteOpen] = useState(false);
   const commandTargets = useMemo<readonly CommandTarget[]>(
     () =>
-      state.layout.nodes.map((node) => ({
-        id: node.nodeId,
-        label: node.entity.label,
-        category: CATEGORY_TOKENS[node.entity.category].label,
-        path:
-          node.contextId === null
-            ? []
-            : state.graph
-                .contextPath(node.contextId)
-                .map((context) => context.label),
-      })),
+      state.layout.nodes.map((node) => {
+        const context = node.contextId && state.graph.getEntity(node.contextId);
+        return {
+          id: node.nodeId,
+          label: node.entity.label,
+          category: CATEGORY_TOKENS[node.entity.category].label,
+          path:
+            context && context.category === 'context' ? [context.label] : [],
+        };
+      }),
     [state.layout.nodes, state.graph],
   );
 

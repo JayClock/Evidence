@@ -150,14 +150,10 @@ export function BusinessEntityPane({
   graph,
   quickMutate,
 }: EntityProps & { entity: EntityAST }) {
-  const contextRef =
-    entity.category === 'context' ? entity.parentContextRef : entity.contextRef;
   const context =
-    contextRef &&
-    graph
-      .contextPath(contextRef)
-      .map((c) => c.label)
-      .join(' / ');
+    entity.category !== 'context' && entity.contextRef
+      ? graph.getEntity(entity.contextRef)
+      : undefined;
   return (
     <>
       <Card asChild className="flex flex-col gap-2 bg-background p-2.5">
@@ -168,7 +164,9 @@ export function BusinessEntityPane({
             >
               {entityKindLabel(entity)}
             </Badge>
-            <span className="text-muted-foreground">{context}</span>
+            {context?.category === 'context' && (
+              <span className="text-muted-foreground">{context.label}</span>
+            )}
           </div>
           {quickMutate ? (
             <InlineName

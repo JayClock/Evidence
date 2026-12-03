@@ -69,13 +69,10 @@ const overlayFor = (
       entity.category === 'context'
         ? includeSelf
           ? entity.id
-          : entity.parentContextRef
+          : undefined
         : entity.contextRef;
-    return owner
-      ? before
-          .contextPath(owner)
-          .filter((context) => after.getEntity(context.id))
-          .at(-1)?.id
+    return owner && after.getEntity(owner)?.category === 'context'
+      ? owner
       : undefined;
   };
   const countRemoval = (id: string, kind: 'nodes' | 'edges') => {

@@ -24,20 +24,13 @@ export function focusedMultiNodeContext(
 ) {
   const ids = new Set(entities.map((entity) => entity.id));
   const contextRefs = [...new Set(entities.map(contextIdOf))];
-  const contracts = new Set(
-    contextRefs.flatMap((ref) =>
-      ref
-        ? graph
-            .contextPath(ref)
-            .filter(isContractContext)
-            .map((context) => context.id)
-        : [],
-    ),
+  const contracts = contextRefs.filter(
+    (ref) => ref && isContractContext(graph.getEntity(ref)),
   );
   return {
     entities: entities.map(describeEntity),
     contextRefs,
-    crossContract: contracts.size > 1,
+    crossContract: contracts.length > 1,
     relationships: entities.flatMap((entity) =>
       graph.outgoing(entity.id).filter((edge) => ids.has(edge.targetRef)),
     ),

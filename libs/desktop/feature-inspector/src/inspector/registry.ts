@@ -234,12 +234,6 @@ const GROUPS: Record<EntityCategory, InspectorGroupDefinition[]> = {
           editor: 'select',
           options: toOptions(CONTEXT_KINDS, CONTEXT_KIND_LABELS),
         },
-        {
-          field: 'parentContextRef',
-          label: '父上下文',
-          editor: 'reference-picker',
-          reference: { categories: ['context'] },
-        },
       ],
     },
     {

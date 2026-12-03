@@ -16,10 +16,7 @@ import {
 } from '@evidence-poc/evidence-model-core';
 import type { SensorIssue } from '@evidence-poc/evidence-agent-sensors/browser';
 import type { InquiryFocus } from '@evidence-poc/desktop-contracts/agentIpc';
-import {
-  isContextEntity,
-  isContractContext,
-} from '@evidence-poc/evidence-schema';
+import { isContractContext } from '@evidence-poc/evidence-schema';
 import type {
   CanvasFocusRequest,
   ZoomDirection,
@@ -63,28 +60,25 @@ export const useCanvasNavigation = (
     workspaceView: { returnToGraph },
     setStoryTab,
   } = surfaces;
-  const focusedContractId = useMemo(
-    () =>
-      (selectedScope &&
-        state.graph.contextPath(selectedScope).find(isContractContext)?.id) ||
+  const focusedContractId = useMemo(() => {
+    if (
+      selectedScope &&
+      isContractContext(state.graph.getEntity(selectedScope))
+    )
+      return selectedScope;
+    return (
       state.document.manifest.entryContextRefs.find((id) =>
         isContractContext(state.graph.getEntity(id)),
-      ) ||
-      state.graph.entities().find(isContractContext)?.id,
-    [selectedScope, state.graph, state.document.manifest.entryContextRefs],
-  );
+      ) ?? state.graph.entities().find(isContractContext)?.id
+    );
+  }, [selectedScope, state.graph, state.document.manifest.entryContextRefs]);
   const hiddenOwners = state.canvas.projection.hiddenOwners;
   const revealOwners = useCallback(
     (ref: string) => {
       const edge = state.graph.getRelationship(ref);
       for (const endpoint of edge ? [edge.sourceRef, edge.targetRef] : [ref]) {
-        if (!hiddenOwners.has(endpoint)) continue;
-        const entity = state.graph.getEntity(endpoint);
-        if (!entity) continue;
-        const owner = isContextEntity(entity) ? entity.id : contextIdOf(entity);
-        if (!owner) continue;
-        for (const context of state.graph.contextPath(owner))
-          setContextCollapsed(context.id, false);
+        const owner = hiddenOwners.get(endpoint);
+        if (owner) setContextCollapsed(owner, false);
       }
     },
     [state.graph, hiddenOwners, setContextCollapsed],
@@ -101,11 +95,7 @@ export const useCanvasNavigation = (
       const selection = state.session.getSelection();
       const inside = (ref: string) => {
         const entity = state.graph.getEntity(ref);
-        const owner = entity && contextIdOf(entity);
-        return (
-          owner !== undefined &&
-          state.graph.contextPath(owner).some((context) => context.id === id)
-        );
+        return entity !== undefined && contextIdOf(entity) === id;
       };
       if (collapsed && selection.kind === 'entities') {
         const remaining = selection.nodeIds.filter((ref) => !inside(ref));
