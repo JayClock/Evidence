@@ -66,3 +66,33 @@ export function link(
     kind,
   };
 }
+
+export function sharedSigningChannelModel() {
+  const model = contractModel('buyer', 'seller');
+  model.entities.push(
+    {
+      type: 'entity',
+      category: 'context',
+      kind: 'pre_contract',
+      id: 'channel',
+      key: 'channel',
+      name: 'Sourcing',
+      label: '询价',
+    },
+    {
+      type: 'entity',
+      category: 'evidence',
+      kind: 'proposal',
+      id: 'quote',
+      key: 'quote',
+      name: 'Quote',
+      label: '报价单',
+      contextRef: 'channel',
+    },
+  );
+  model.relationships.push(
+    link('buyer.agreement', 'quote'),
+    link('seller.agreement', 'quote'),
+  );
+  return model;
+}

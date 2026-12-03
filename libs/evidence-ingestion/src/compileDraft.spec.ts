@@ -161,6 +161,42 @@ describe('compiling a draft', () => {
     }
   });
 
+  it('links an inquiry without a proposal only when the draft cites it as a signing basis', () => {
+    const { parsed, compiled } = compileBlueprint(
+      BLUEPRINT.split('\n')
+        .filter((row) => !row.includes('| proposal |'))
+        .join('\n'),
+    );
+    const inquiry = parsed.draft.evidences.find(({ kind }) => kind === 'rfp')!;
+    const agreement = parsed.draft.evidences.find(
+      ({ kind }) => kind === 'contract',
+    )!;
+    expect(compiled.document.manifest.entryContextRefs).toContain(
+      compiled.writtenIds[inquiry.contextRef],
+    );
+    parsed.draft.relationships.push({
+      id: 'relation.sign-from-inquiry',
+      kind: 'references',
+      label: '询价签约',
+      sourceRef: agreement.id,
+      targetRef: inquiry.id,
+    });
+    const { document, writtenIds } = compileIngestionDraft(parsed.draft, {
+      modelId: 'procurement',
+    });
+    expect(document.manifest.entryContextRefs).toEqual([
+      writtenIds[agreement.contextRef],
+    ]);
+    expect(document.relationships).toContainEqual(
+      expect.objectContaining({
+        kind: 'references',
+        sourceRef: writtenIds[agreement.id],
+        targetRef: writtenIds[inquiry.id],
+      }),
+    );
+    expect(strictValidateDomainModel(document).issues).toEqual([]);
+  });
+
   it('keeps a blueprint channel with no contract independently writable', () => {
     const { compiled } = compileBlueprint(
       BLUEPRINT.split('\n').slice(0, 4).join('\n'),

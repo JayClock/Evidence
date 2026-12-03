@@ -1,3 +1,4 @@
+import { sharedSigningChannelModel } from '../../tests/support/contractContexts.js';
 import { createPaymentStory } from '../testing/modelFixture.js';
 import { runMutation, type MutationRecipe } from '../testing/runMutation.js';
 import { describe, expect, it } from 'vitest';
@@ -568,6 +569,18 @@ describe('structural entity edits', () => {
 });
 
 describe('deleteEntityMutator', () => {
+  it('retains the shared channel and other signing reference when deleting one contract context and its members', () => {
+    const model = sharedSigningChannelModel();
+    const buyerRefs = model.entities
+      .filter((entity) => entity.id === 'buyer' || ('contextRef' in entity && entity.contextRef === 'buyer'))
+      .map(({ id }) => id);
+    const { document } = runMutation(model, (draft) =>
+      deleteEntitiesMutator(draft, buyerRefs, { cascade: true }),
+    );
+    expect(document.entities.map(({ id }) => id)).toEqual(expect.arrayContaining(['channel', 'quote', 'seller.agreement']));
+    expect(document.relationships.map(({ id }) => id)).toEqual(['seller.agreement-quote']);
+  });
+
   it('checks references outside a multi-selection and deletes the selected objects in either order', () => {
     const document = base();
     const ids = [

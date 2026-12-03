@@ -1,36 +1,15 @@
 import { describe, expect, it } from 'vitest';
 import { createEmptyDomainModel } from '@evidence-poc/evidence-schema';
-import { contractModel, link } from '../../tests/support/contractContexts.js';
+import {
+  contractModel,
+  link,
+  sharedSigningChannelModel,
+} from '../../tests/support/contractContexts.js';
 import { deriveContextMapGraph, orderContractContexts } from './contextMap.js';
 import { createDomainGraph } from './graph.js';
 
 it('attributes a shared signing channel to each citing contract and its reference IDs', () => {
-  const model = contractModel('buyer', 'seller');
-  model.entities.push(
-    {
-      type: 'entity',
-      category: 'context',
-      kind: 'pre_contract',
-      id: 'channel',
-      key: 'channel',
-      name: 'Sourcing',
-      label: '询价',
-    },
-    {
-      type: 'entity',
-      category: 'evidence',
-      kind: 'proposal',
-      id: 'quote',
-      key: 'quote',
-      name: 'Quote',
-      label: '报价单',
-      contextRef: 'channel',
-    },
-  );
-  model.relationships.push(
-    link('buyer.agreement', 'quote'),
-    link('seller.agreement', 'quote'),
-  );
+  const model = sharedSigningChannelModel();
   expect(deriveContextMapGraph(createDomainGraph(model)).edges).toMatchObject([
     {
       kind: 'channel',

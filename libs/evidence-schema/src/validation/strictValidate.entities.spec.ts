@@ -344,7 +344,6 @@ describe('context roots', () => {
     requireContext(document, id).rootRefs = [...roots];
     expectIssue(document, code);
   });
-
 });
 
 describe('context kinds', () => {
@@ -383,10 +382,15 @@ describe('context kinds', () => {
   });
 
   const validateJson = publishedSchema('entity');
-  it('rejects unknown fields on a pre-contract context in both schemas', () => {
+  it.each(['parent', 'child'])('rejects a %s context reference in both schemas', (direction) => {
     const document = baseDocument();
-    const channel = requireContext(document, '35c9520e-e827-5d80-9f42-d2a4e1ad217f');
-    Object.assign(channel, { legacyOwner: 'b42f9151-623d-5450-b4a0-8d9713d923bf' });
+    const channel = requireContext(
+      document,
+      '35c9520e-e827-5d80-9f42-d2a4e1ad217f',
+    );
+    Object.assign(channel, {
+      [`${direction}ContextRef`]: 'b42f9151-623d-5450-b4a0-8d9713d923bf',
+    });
     expect(validateJson(channel)).toBe(false);
     expectIssue(document, 'entity.unknownField');
   });

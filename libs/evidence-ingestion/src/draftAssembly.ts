@@ -533,14 +533,9 @@ export const assembleDraftFromRows = (
   }
 
   if (contractId !== undefined) {
-    // Prefer the proposal as the signing basis. A blueprint may go straight from inquiry to contract.
-    const basisKind = preContractEvidences.some(
-      ({ kind }) => kind === 'proposal',
-    )
-      ? 'proposal'
-      : 'rfp';
+    // A proposal in the signing sequence supplies the agreement's basis.
     for (const evidence of preContractEvidences) {
-      if (evidence.kind !== basisKind) {
+      if (evidence.kind !== 'proposal') {
         continue;
       }
 
@@ -549,7 +544,7 @@ export const assembleDraftFromRows = (
         kind: 'references',
         sourceRef: contractId,
         targetRef: evidence.id,
-        label: `合约引用${basisKind === 'proposal' ? '提案' : '询价'}作为签订依据`,
+        label: '合约引用提案作为签订依据',
       });
     }
   }

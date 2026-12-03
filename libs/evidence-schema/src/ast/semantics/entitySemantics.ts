@@ -239,5 +239,4 @@ export const validateEntities = (
     if (entity.category === 'context')
       validateContextRoots(entity, position, index, ctx);
   }
-
 };
