@@ -54,7 +54,7 @@ export interface McpAppState {
   } | null;
   whatIf?: {
     request: { id: string };
-    forkSource: { storyId: string; stepId: string };
+    forkSource: { storyId: string; stepId: string; asOf?: string };
   };
   mcp: {
     connections: number;

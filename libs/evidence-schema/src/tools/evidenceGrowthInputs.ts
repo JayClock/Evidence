@@ -10,8 +10,13 @@ import {
   type TimeRole,
 } from '../ast/entity.js';
 import { AttributeNameSchema, DomainIdSchema } from '../ast/id.js';
+import { JsonObjectSchema } from '../ast/json.js';
 import { TerminalRemedyKindSchema } from '../ast/relationship.js';
-import { StoryForkAnchorSchema, StoryNarrationSchema } from '../ast/story.js';
+import {
+  StoryForkAnchorSchema,
+  StoryNarrationSchema,
+  StoryTimestampSchema,
+} from '../ast/story.js';
 import { RuleBindingSchema } from '../ast/rule.js';
 import { ValueTypeSchema } from '../ast/values.js';
 
@@ -202,8 +207,17 @@ export const RecordBreachOutcomeInputSchema = z
   .object({
     requestRef: EntityIdSchema.describe('原履约请求，也可以是既有补偿请求。'),
     condition: condition.describe('经业务确认的违约触发条件。'),
-    forkSource: StoryForkAnchorSchema.pick({ storyId: true, stepId: true })
-      .extend({ narration: StoryNarrationSchema.optional() })
+    forkSource: StoryForkAnchorSchema.pick({
+      storyId: true,
+      stepId: true,
+      asOf: true,
+    })
+      .extend({
+        narration: StoryNarrationSchema.optional(),
+        values: JsonObjectSchema.optional().describe(
+          '分支首步的业务字段值。补偿请求声明 deadlineMeaning 时须提供经业务确认的 expired_at。',
+        ),
+      })
       .optional(),
     outcome: z.discriminatedUnion('kind', [
       z
@@ -224,13 +238,44 @@ export const RecordBreachOutcomeInputSchema = z
           handoff: NamedEntitySchema.extend({
             key: EntityKeySchema.optional().describe('省略时自动分配业务键。'),
             responsibleRoleRef: EntityIdSchema.optional(),
+            keyData: z.array(keyData).optional(),
           }).strict(),
         })
         .strict(),
     ]),
     breachRule: rule.optional(),
   })
-  .strict();
+  .strict()
+  .superRefine(({ forkSource, outcome }, ctx) => {
+    if (
+      !forkSource ||
+      outcome.kind !== 'compensation_pair' ||
+      outcome.request.deadlineMeaning === undefined
+    )
+      return;
+    const { deadline } = EVIDENCE_TIME_ATTRIBUTES.fulfillment_request;
+    const expiredAt = StoryTimestampSchema.safeParse(
+      forkSource.values?.[deadline],
+    );
+    const path = ['forkSource', 'values', deadline];
+    if (!expiredAt.success) {
+      ctx.addIssue({
+        code: 'custom',
+        path,
+        message:
+          '请在 expired_at 填写经业务确认的履约截止时间（含时区的 RFC 3339 时间戳）。',
+      });
+    } else if (
+      forkSource.asOf &&
+      Date.parse(expiredAt.data) < Date.parse(forkSource.asOf)
+    ) {
+      ctx.addIssue({
+        code: 'custom',
+        path,
+        message: '履约截止时间 expired_at 不能早于违约分支首步的业务时点。',
+      });
+    }
+  });
 
 export const AssignFulfillmentContextInputSchema = z
   .object({

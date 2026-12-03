@@ -337,7 +337,8 @@ const definitions = [
     description:
       '为已确认的触发条件记录补偿履约对或争议移交边界。原请求也可以是补偿请求。只提交有业务依据的规则。',
     channel: 'dual',
-    inputSchema: RecordBreachOutcomeInputSchema,
+    // MCP publishes an object schema. The mutator parses the refined contract.
+    inputSchema: RecordBreachOutcomeInputSchema.innerType(),
     apply: recordBreachOutcomeMutator,
     summarize: ({ outcome, condition }) =>
       `${outcome.kind === 'compensation_pair' ? '约定履约补救' : '启动终极救济'} · ${condition}`,

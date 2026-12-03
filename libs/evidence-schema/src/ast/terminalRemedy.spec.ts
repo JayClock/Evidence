@@ -49,17 +49,66 @@ const terminalIntent = {
   outcome: {
     kind: 'terminal_escalation',
     remedyKind: 'lawsuit',
-    handoff: { key: 'evidence.handoff', name: 'Legal Referral', label: '移交法务' },
+    handoff: {
+      key: 'evidence.handoff',
+      name: 'Legal Referral',
+      label: '移交法务',
+    },
   },
 };
 
 describe('terminal breach outcomes', () => {
   it('accepts a story anchor in the outcome intent', () => {
-    const forkSource = { storyId: 'payment', stepId: 'second-payment' };
+    const forkSource = {
+      storyId: 'payment',
+      stepId: 'second-payment',
+      asOf: '2026-07-03T09:00:00Z',
+      values: { case_number: 'A-17' },
+    };
     expect(
       RecordBreachOutcomeInputSchema.parse({ ...terminalIntent, forkSource })
         .forkSource,
     ).toEqual(forkSource);
+  });
+  it('requires a confirmed RFC 3339 deadline only when forking a time-limited compensation request', () => {
+    const input = {
+      ...terminalIntent,
+      outcome: {
+        kind: 'compensation_pair',
+        request: {
+          name: 'Refund Request',
+          label: '退款请求',
+          deadlineMeaning: '退款应在约定时限内到账',
+        },
+        confirmation: { name: 'Refund Receipt', label: '退款回执' },
+      },
+    };
+    expect(RecordBreachOutcomeInputSchema.parse(input)).toEqual(input);
+    const forkSource = {
+      storyId: 'payment',
+      stepId: 'request',
+      asOf: '2026-07-03T09:00:00Z',
+    };
+    for (const values of [
+      undefined,
+      {},
+      { expired_at: '2026-07-04' },
+      { expired_at: '2026-07-03T16:59:59+08:00' },
+    ]) {
+      expect(() =>
+        RecordBreachOutcomeInputSchema.parse({
+          ...input,
+          forkSource: { ...forkSource, values },
+        }),
+      ).toThrow('expired_at');
+    }
+    const values = { expired_at: '2026-07-03T17:00:00+08:00' };
+    expect(
+      RecordBreachOutcomeInputSchema.parse({
+        ...input,
+        forkSource: { ...forkSource, values },
+      }).forkSource?.values,
+    ).toEqual(values);
   });
   it('accepts a hand-off record without requiring a litigation fulfillment pair', () => {
     const model = modelWithHandoff();
