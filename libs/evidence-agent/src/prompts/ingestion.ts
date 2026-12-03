@@ -25,7 +25,7 @@ export const INGESTION_PROMPT = `# 把业务叙述读成履约草稿
 1. **先分三类。** 区分业务逻辑（谁在什么时刻向谁交付什么）、领域逻辑（计价、折算、校验等规则）和纯法务条款（管辖、仲裁、免责、送达、保密、份数）。业务条款落成凭证，领域条款保留原文供编写派生规则。一句话同时约定动作与算法时，将动作写进业务，保留算法依据供规则审核。
 
 2. **先找合约。** 找双方形成法律或口头约束的那一刻，它是 \`contract\`，只有一个 \`signed_at\`。合约是双边协议，所以必须有两位当事人；它们成为合约绑定的两个角色。
-3. **再分合约前的上下文。** 签约之前的询价、比价、方案征询记为 \`rfp\`，报价、方案、套餐记为 \`proposal\`。两者都是时段，归入 \`pre_contract\` 上下文。由同一渠道内的 \`role.party\`（如询价方、报价方）承担凭证责任，填入 \`responsibleRoleRef\`。已知后续合约由此签署时，用 \`parentContextRef\` 记录它的合同上下文。
+3. **再分合约前的上下文。** 签约之前的询价、比价、方案征询记为 \`rfp\`，报价、方案、套餐记为 \`proposal\`。两者都是时段，归入 \`pre_contract\` 上下文。由同一渠道内的 \`role.party\`（如询价方、报价方）承担凭证责任，填入 \`responsibleRoleRef\`。渠道与合同上下文平级。每份合约通过 \`references\` 指向作为签约依据的 \`proposal\` 或 \`rfp\`，多份合约可引用同一张凭证。
    征询（\`rfp\`）或无前置征询的独立要约（\`proposal\`）明确面向单一持久化领域对象时，可以填写 \`anchorRef\`，并将该入口列入上下文的 \`rootRefs\`。回应已有 \`rfp\` 的 \`proposal\` 用 \`references\` 表达回应关系，并省略 \`anchorRef\`。面向不特定对象的标准套餐（如通用服务套餐）省略 \`anchorRef\`，保留顶层集合。
 4. **然后成对读履约。** 权利方主张、义务方交付，构成一对：主张是 \`fulfillment_request\`（时段，有开始与截止），交付或执行的结果由 \`fulfillment_confirmation\` 记录（时刻，有确认时间）。不要把约定的义务写成已经执行的事实。在请求的 \`fulfillmentAction\` 写清义务方要做的事（如「支付首期服务费」）；凭证名称仍写在 \`label\`，不要把「提交付款申请」当成履约动作。只在原文能确定动作时填写，确认凭证不重复保存动作；另附的银行回单等证明写为 \`other_evidence\`。有请求而没有确认，就是业务缺口，不要补一个想象中的确认。
 5. **把违约读成新履约。** 未按时履约的处理方案（退款、补偿、赔付、罚息）不是技术上的回滚，而是一个新的履约对，用 \`breachCompensations\` 指向被违反的那一对。
@@ -50,7 +50,7 @@ export const INGESTION_PROMPT = `# 把业务叙述读成履约草稿
   "modelName": "业务名称",
   "description": "一句话说明这份草稿覆盖的业务范围",
   "source": "contract | prd | interview | unknown",
-  "contexts": [{ "id": "context.x", "name": "Equipment Procurement", "label": "设备采购", "kind": "contract | pre_contract | domain", "parentContextRef": "context.x", "rootRefs": ["contract.x"], "provenance": { "text": "原句", "locator": "第 1 句" } }],
+  "contexts": [{ "id": "context.x", "name": "Equipment Procurement", "label": "设备采购", "kind": "contract | pre_contract | domain", "rootRefs": ["contract.x"], "provenance": { "text": "原句", "locator": "第 1 句" } }],
   "participants": [{ "id": "party.x", "name": "Purchaser", "label": "采购商", "kind": "party" }],
   "roles": [{ "id": "role.x", "name": "Buyer", "label": "买方", "kind": "party", "contextRef": "context.x", "playedByParticipantRef": "party.x" }],
   "things": [{ "id": "thing.x", "name": "Equipment", "label": "设备", "meaning": "业务含义", "contextRef": "context.domain" }],

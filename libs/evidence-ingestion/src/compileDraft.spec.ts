@@ -116,7 +116,7 @@ describe('compiling a draft', () => {
     );
   });
 
-  it('writes the pre-contract context under the contract it sourced', () => {
+  it('links the signed contract to the proposal in its sourcing context', () => {
     const { compiled } = compileBlueprint();
 
     // Narrow with the schema's own guards: `find` alone leaves the union wide
@@ -129,7 +129,6 @@ describe('compiling a draft', () => {
     const contract = compiled.document.entities.find(isContractEntity);
     const preContract = compiled.document.entities.find(isPreContractContext);
 
-    expect(preContract?.parentContextRef).toBe(contract?.contextRef);
     expect(compiled.document.manifest.entryContextRefs).toEqual([
       contract?.contextRef,
     ]);
@@ -140,6 +139,13 @@ describe('compiling a draft', () => {
       'rfp',
       'proposal',
     ]);
+    expect(compiled.document.relationships).toContainEqual(
+      expect.objectContaining({
+        kind: 'references',
+        sourceRef: contract?.id,
+        targetRef: channelEvidence.find(({ kind }) => kind === 'proposal')?.id,
+      }),
+    );
     for (const evidence of channelEvidence) {
       expect(
         compiled.document.entities.find(
@@ -176,7 +182,7 @@ describe('compiling a draft', () => {
     expect(strictValidateDomainModel(document).issues).toEqual([]);
   });
 
-  it('reports a draft proposal that cites a party role from the parent contract', () => {
+  it('reports a draft proposal that cites a party role from the signing contract', () => {
     const { parsed } = compileBlueprint();
     const { draft } = parsed;
     const channel = draft.contexts.find(({ kind }) => kind === 'pre_contract');

@@ -33,13 +33,16 @@ describe('reading the service-blueprint variant', () => {
     expect(contract?.contextRef).not.toBe(rfp?.contextRef);
     expect(request?.contextRef).toBe(contract?.contextRef);
 
-    const preContract = result.draft.contexts.find(
-      (context) => context.kind === 'pre_contract',
+    const proposal = result.draft.evidences.find(
+      ({ kind }) => kind === 'proposal',
     );
-
-    // The sourcing context has to name the contract it sourced, otherwise the
-    // two contexts cannot be told apart later.
-    expect(preContract?.parentContextRef).toBe(contract?.contextRef);
+    expect(result.draft.relationships).toContainEqual(
+      expect.objectContaining({
+        kind: 'references',
+        sourceRef: contract?.id,
+        targetRef: proposal?.id,
+      }),
+    );
   });
 
   it('pairs a confirmation with the request it answers', () => {
@@ -192,7 +195,9 @@ describe('reading the service-blueprint variant', () => {
     }
 
     expect(result.draft.evidences).toHaveLength(2);
-    expect(result.draft.evidences[0]?.id).not.toBe(result.draft.evidences[1]?.id);
+    expect(result.draft.evidences[0]?.id).not.toBe(
+      result.draft.evidences[1]?.id,
+    );
   });
 
   it('fails loudly when the header names no column it knows', () => {

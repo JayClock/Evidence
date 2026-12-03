@@ -194,8 +194,6 @@ export const assembleDraftFromRows = (
   );
   const contractRow =
     contractRowIndex >= 0 ? rows[contractRowIndex] : undefined;
-  if (contractRow !== undefined)
-    preContractContext.parentContextRef = contractContext.id;
 
   const sideLabels: string[] =
     contractRow !== undefined && contractRow.parties.length >= 2
@@ -535,10 +533,14 @@ export const assembleDraftFromRows = (
   }
 
   if (contractId !== undefined) {
-    // Only a proposal may be cited across the boundary: it is the document the
-    // contract is signed against. The inquiry stays inside its own context.
+    // Prefer the proposal as the signing basis. A blueprint may go straight from inquiry to contract.
+    const basisKind = preContractEvidences.some(
+      ({ kind }) => kind === 'proposal',
+    )
+      ? 'proposal'
+      : 'rfp';
     for (const evidence of preContractEvidences) {
-      if (evidence.kind !== 'proposal') {
+      if (evidence.kind !== basisKind) {
         continue;
       }
 
@@ -547,7 +549,7 @@ export const assembleDraftFromRows = (
         kind: 'references',
         sourceRef: contractId,
         targetRef: evidence.id,
-        label: '合约引用提案作为签订依据',
+        label: `合约引用${basisKind === 'proposal' ? '提案' : '询价'}作为签订依据`,
       });
     }
   }

@@ -3,6 +3,7 @@ import {
   FulfillmentActionSchema,
   isAllowedPlaysRoleEndpoints,
   isAllowedRoleContext,
+  signingContextsOf,
   type AttributeAST,
   type ContextEntityAST,
   type DomainModelDocument,
@@ -214,18 +215,6 @@ export const compileIngestionDraft = (
           context.id,
           `${context.kind === 'domain' ? '领域' : context.kind === 'pre_contract' ? '合约前' : '合约'}上下文「${context.label}」没有可追溯的根凭证，已跳过。`,
         );
-        continue;
-      }
-
-      if (
-        context.parentContextRef !== undefined &&
-        !writableContext.has(context.parentContextRef)
-      ) {
-        writableContext.delete(context.id);
-        drop(
-          context.id,
-          `上下文「${context.label}」赖以溯源的合约上下文没有落地，已跳过。`,
-        );
       }
     }
 
@@ -371,11 +360,6 @@ export const compileIngestionDraft = (
       .map((rootRef) => idOf(rootRef))
       .filter((ref) => ref !== undefined);
 
-    const parentContextRef =
-      context.parentContextRef === undefined
-        ? undefined
-        : idOf(context.parentContextRef);
-
     const entity: ContextEntityAST = {
       type: 'entity',
       id,
@@ -385,7 +369,6 @@ export const compileIngestionDraft = (
       name: draftEntityName(keyOf(context.id), context.name),
       label: context.label,
       ...(rootRefs.length === 0 ? {} : { rootRefs }),
-      ...(parentContextRef === undefined ? {} : { parentContextRef }),
       ...(context.provenance === undefined
         ? {}
         : { sourceSnippet: context.provenance }),
@@ -788,16 +771,19 @@ export const compileIngestionDraft = (
     writtenIds[pair.id] = ruleId;
   }
 
-  const entryContextRefs = draft.contexts
+  const signedChannels = new Set<string>();
+  for (const edge of relationships) {
+    const signing = signingContextsOf(edge, (id) => writtenEntities.get(id));
+    if (signing) signedChannels.add(signing.channelId);
+  }
+  const entryContextRefs = entities
     .filter(
-      (context) =>
-        (context.kind === 'contract' ||
-          (context.kind === 'pre_contract' &&
-            context.parentContextRef === undefined)) &&
-        writableContext.has(context.id),
+      (entity) =>
+        entity.category === 'context' &&
+        (entity.kind === 'contract' ||
+          (entity.kind === 'pre_contract' && !signedChannels.has(entity.id))),
     )
-    .map((context) => idOf(context.id))
-    .filter((ref) => ref !== undefined);
+    .map(({ id }) => id);
 
   const document: DomainModelDocument = {
     manifest: {

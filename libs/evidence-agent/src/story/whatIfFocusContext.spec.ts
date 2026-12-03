@@ -75,7 +75,6 @@ describe('What-If focus context', () => {
           key: 'context.sourcing',
           name: 'Sourcing',
           label: '询报价',
-          parentContextRef: 'e0d0675e-06b3-5915-af89-0107287723fe',
         },
         {
           type: 'entity',
