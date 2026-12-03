@@ -45,6 +45,12 @@ import {
 } from './windows';
 
 const isMac = process.platform === 'darwin';
+// Start the login shell while Electron initializes. AI configuration can cache the first credential lookup.
+const loginEnvironment =
+  app.isPackaged && process.platform !== 'win32' && !handlingInstallerEvent
+    ? importLoginEnvironment()
+    : Promise.resolve();
+
 const startApplication = async (): Promise<void> => {
   if (!MAIN_WINDOW_VITE_DEV_SERVER_URL) {
     const root = path.join(__dirname, '../renderer', MAIN_WINDOW_VITE_NAME);
@@ -58,7 +64,6 @@ const startApplication = async (): Promise<void> => {
       'oasdiff',
       process.platform === 'win32' ? 'oasdiff.exe' : 'oasdiff',
     );
-    if (process.platform !== 'win32') void importLoginEnvironment();
   }
   const projectStore = createProjectStore({
     recentProjectsFile: path.join(
@@ -86,6 +91,7 @@ const startApplication = async (): Promise<void> => {
     cipher,
     headlessEntry,
     version: app.getVersion(),
+    environmentReady: loginEnvironment,
   });
   const artifacts = createArtifactPipeline({
     fingerprint: projectStore.fingerprint,

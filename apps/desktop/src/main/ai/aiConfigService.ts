@@ -212,6 +212,7 @@ export class AiConfigService {
       cipher?: CredentialCipher;
       headlessEntry?: string;
       connectionTimeoutMs?: number;
+      environmentReady?: Promise<void>;
       version?: string;
     },
   ) {
@@ -244,6 +245,7 @@ export class AiConfigService {
   }
 
   private async readBuiltin() {
+    await this.options.environmentReady;
     const [settings, { providers }, stored] = await Promise.all([
       this.readSettings(),
       this.readEndpoints(),

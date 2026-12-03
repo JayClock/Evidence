@@ -75,6 +75,7 @@ it('updates ready outputs, retains blocked bytes, and restores the complete gate
   ).toMatchObject({ synced: 4, blocked: 0 });
   expect(readdirSync(out).sort()).toEqual([
     'delivery-status.json',
+    'manifest.json',
     'openapi.json',
     'services',
   ]);
@@ -102,6 +103,7 @@ it('rejects symlinked artifacts and an output owned by another model source', as
   expect(readFileSync(source, 'utf8')).toBe('model source');
   expect(readdirSync(out).sort()).toEqual([
     'delivery-status.json',
+    'manifest.json',
     'openapi.json',
     'services',
   ]);

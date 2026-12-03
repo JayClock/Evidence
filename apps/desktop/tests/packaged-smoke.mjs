@@ -1,7 +1,8 @@
 import assert from 'node:assert/strict';
 import { spawn } from 'node:child_process';
+import { constants } from 'node:fs';
 import { once } from 'node:events';
-import { mkdir, mkdtemp, readFile, realpath, rm } from 'node:fs/promises';
+import { cp, mkdir, mkdtemp, readFile, realpath, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { createInterface } from 'node:readline';
@@ -16,7 +17,11 @@ const {
 } = parseArgs({ options: { arch: { type: 'string', default: process.arch } } });
 const { platform } = process;
 const out = fileURLToPath(new URL('../out/', import.meta.url));
-const bundle = path.join(out, `${pkg.productName}-${platform}-${arch}`);
+const temp = await realpath(
+  await mkdtemp(path.join(tmpdir(), 'desktop-smoke-')),
+);
+const source = path.join(out, `${pkg.productName}-${platform}-${arch}`);
+const bundle = path.join(temp, 'installed');
 const mac = platform === 'darwin';
 const contents = path.join(bundle, pkg.productName + '.app', 'Contents');
 const resources = mac
@@ -32,9 +37,6 @@ const headless = path.join(
   '.vite',
   'build',
   'headless.js',
-);
-const temp = await realpath(
-  await mkdtemp(path.join(tmpdir(), 'desktop-smoke-')),
 );
 const workspace = path.join(temp, 'workspace');
 const env = {
@@ -103,6 +105,11 @@ async function withRpc(args, extra, check) {
 }
 
 async function run() {
+  await cp(source, bundle, {
+    recursive: true,
+    verbatimSymlinks: true,
+    mode: constants.COPYFILE_FICLONE,
+  });
   await mkdir(workspace);
   await mkdir(path.join(temp, '.cursor'));
   await withRpc(
@@ -155,6 +162,13 @@ async function run() {
   await dashboard.waitForURL('evidence://app/index.html#/dashboard');
   await dashboard.reload();
   await dashboard.getByText(`v${pkg.version} · Fulfillment Modeling`).waitFor();
+  const ai = await dashboard.evaluate(() =>
+    window.evidenceAPI.aiConfig.getStatus(),
+  );
+  assert(
+    ai.availableModels.length > 0,
+    ai.error || 'Bundled Pi model catalog is empty',
+  );
   const editorReady = context.waitForEvent('page');
   const document = await dashboard.evaluate(async (targetPath) => {
     const api = window.evidenceAPI.projects;
