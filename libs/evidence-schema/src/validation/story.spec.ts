@@ -136,7 +136,7 @@ describe('domain story validation', () => {
         },
       ],
     };
-    const check = (first: DomainStoryAST, second = branch) =>
+    const check = (first: DomainStoryAST, second: DomainStoryAST = branch) =>
       strictValidateDomainModel({ ...model, stories: [first, second] });
     expect(check(withFixture).issues).toEqual([]);
     expect(

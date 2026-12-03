@@ -68,6 +68,7 @@ function checkPathParameters(
   for (const name of Object.keys(source.pathParameters ?? {}))
     if (!route.path.includes(`{${name}}`))
       return `unknown path parameter '${name}'`;
+  return undefined;
 }
 
 function bindFixture(

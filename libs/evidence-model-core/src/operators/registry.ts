@@ -345,7 +345,8 @@ const definitions = [
   defineModelOperator({
     name: 'upsert_story_step',
     label: '更新故事步骤',
-    description: '按故事和步骤 ID 新增或更新一个本地步骤。',
+    description:
+      '按故事和步骤 ID 新增或更新一个本地凭证步骤。领域资源建档通过 replace_story 写入 fixtures。',
     channel: 'dual',
     inputSchema: storyIdInput.extend({ step: StoryStepASTSchema }),
     apply: (draft, { storyId, step }) => {
@@ -439,7 +440,8 @@ const definitions = [
   defineModelOperator({
     name: 'create_story',
     label: '创建领域故事',
-    description: '将已确认的角色、动作、工作对象及事实写为一个完整故事。',
+    description:
+      '从首份跨角色凭证开始写领域故事。steps 的工作对象必须是凭证。HTTP 验收需要预先创建的领域资源只写入 fixtures，可用 pathParameters 引用其返回的 ID。',
     channel: 'ai-only',
     inputSchema: storyInput,
     apply: (draft, { story }) => {
@@ -450,7 +452,8 @@ const definitions = [
   defineModelOperator({
     name: 'fork_story',
     label: '创建故事分支',
-    description: '从父故事的指定步骤继承前缀，写入分支自己的步骤。',
+    description:
+      '继承父故事的 fixtures 和指定凭证步骤之前的前缀（含该步骤），新增领域建档写入 fixtures，分支凭证写入 steps。',
     channel: 'ai-only',
     inputSchema: DomainStoryASTSchema.innerType()
       .omit({ type: true, kind: true })
