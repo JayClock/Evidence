@@ -19,7 +19,8 @@
     "examples:verify": "node tools/check-domain-naming.mjs && node tools/check-fulfillment-actions.mjs && node tools/verify-fulfillment-examples.mjs",
     "api:setup": "node tools/oasdiff/setup.mjs",
     "evidence:export": "node apps/cli/dist/cli.js export",
-    "evidence:diff": "node apps/cli/dist/cli.js diff"
+    "evidence:diff": "node apps/cli/dist/cli.js diff",
+    "desktop:verify-packaged": "nx run desktop:verify-packaged"
   },
   "private": true,
   "packageManager": "pnpm@12.16.1",

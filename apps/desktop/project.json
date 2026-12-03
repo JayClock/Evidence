@@ -74,6 +74,14 @@
         "cwd": "apps/desktop",
         "parallel": false
       }
+    },
+    "verify-packaged": {
+      "executor": "nx:run-commands",
+      "cache": false,
+      "options": {
+        "command": "node tests/packaged-smoke.mjs",
+        "cwd": "apps/desktop"
+      }
     }
   }
 }

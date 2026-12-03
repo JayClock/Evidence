@@ -70,7 +70,6 @@ export function contextDeliveryFiles(
       `${directory}/.context-manifest.json`,
       canonicalJson({
         contextId,
-        runtime: { dependencies: { ajv: ajvPackage.version } },
         modelId: plan.modelId,
         mode: 'draft',
         releaseAuthorized: false,
@@ -83,6 +82,20 @@ export function contextDeliveryFiles(
   }
   const gateway = canonicalJson(plan.gateway);
   files.set('openapi.json', gateway);
+  files.set(
+    'manifest.json',
+    canonicalJson({
+      modelId: plan.modelId,
+      mode: 'draft',
+      runtime: { dependencies: { ajv: ajvPackage.version } },
+      outputs: Object.fromEntries(
+        [...files].map(([name, content]) => [
+          name,
+          { sha256: digestBytes(content), bytes: Buffer.byteLength(content) },
+        ]),
+      ),
+    }),
+  );
   files.set(
     'delivery-status.json',
     canonicalJson({

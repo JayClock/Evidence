@@ -1,0 +1,256 @@
+import assert from 'node:assert/strict';
+import { spawn } from 'node:child_process';
+import { once } from 'node:events';
+import { mkdir, mkdtemp, readFile, realpath, rm } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import path from 'node:path';
+import { createInterface } from 'node:readline';
+import { setTimeout as delay } from 'node:timers/promises';
+import { fileURLToPath } from 'node:url';
+import { parseArgs } from 'node:util';
+import { chromium } from 'playwright-core';
+import pkg from '../package.json' with { type: 'json' };
+
+const {
+  values: { arch },
+} = parseArgs({ options: { arch: { type: 'string', default: process.arch } } });
+const { platform } = process;
+const out = fileURLToPath(new URL('../out/', import.meta.url));
+const bundle = path.join(out, `${pkg.productName}-${platform}-${arch}`);
+const mac = platform === 'darwin';
+const contents = path.join(bundle, pkg.productName + '.app', 'Contents');
+const resources = mac
+  ? path.join(contents, 'Resources')
+  : path.join(bundle, 'resources');
+const exe = path.join(
+  mac ? path.join(contents, 'MacOS') : bundle,
+  platform === 'win32' ? 'evidence-modeling.exe' : 'evidence-modeling',
+);
+const headless = path.join(
+  resources,
+  'app.asar',
+  '.vite',
+  'build',
+  'headless.js',
+);
+const temp = await realpath(
+  await mkdtemp(path.join(tmpdir(), 'desktop-smoke-')),
+);
+const workspace = path.join(temp, 'workspace');
+const env = {
+  ...process.env,
+  HOME: temp,
+  USERPROFILE: temp,
+  APPDATA: temp,
+  XDG_CONFIG_HOME: temp,
+  EVIDENCE_DISABLE_AUTO_UPDATE: '1',
+};
+delete env.ELECTRON_RUN_AS_NODE;
+delete env.EVIDENCE_OASDIFF_BIN;
+if (platform !== 'win32') env.SHELL = '/bin/sh';
+const children = new Map();
+function launch(args, extra = {}) {
+  const child = spawn(exe, args, {
+    cwd: temp,
+    env: { ...env, ...extra },
+    stdio: 'pipe',
+  });
+  const closed = once(child, 'close');
+  children.set(child, closed);
+  child.on('error', (error) => console.error(error));
+  return child;
+}
+
+async function until(promise, ms, label) {
+  let timer;
+  try {
+    return await Promise.race([
+      promise,
+      new Promise((_, reject) => {
+        timer = setTimeout(() => reject(new Error(`Timed out: ${label}`)), ms);
+      }),
+    ]);
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+async function withRpc(args, extra, check) {
+  const child = launch(args, { ...extra, ELECTRON_RUN_AS_NODE: '1' });
+  child.stderr.pipe(process.stderr);
+  const lines = createInterface({ input: child.stdout })[
+    Symbol.asyncIterator
+  ]();
+  let serial = 0;
+  const send = (message) =>
+    child.stdin.write(JSON.stringify({ jsonrpc: '2.0', ...message }) + '\n');
+  async function request(method, params) {
+    const id = ++serial;
+    send({ id, method, params });
+    for (;;) {
+      const { value, done } = await lines.next();
+      assert(!done, `${method}: unexpected EOF`);
+      const reply = JSON.parse(value);
+      if (reply.id !== id) continue;
+      assert(!reply.error, JSON.stringify(reply.error));
+      return reply.result;
+    }
+  }
+  await until(check(request, send), 30000, args.at(-1));
+  child.stdin.end();
+  const [code] = await until(children.get(child), 10000, 'stdio shutdown');
+  assert.equal(code, 0);
+}
+
+async function run() {
+  await mkdir(workspace);
+  await mkdir(path.join(temp, '.cursor'));
+  await withRpc(
+    [headless, '--acp-builtin'],
+    {
+      EVIDENCE_PI_AGENT_DIR: temp,
+      EVIDENCE_PI_HARNESS_CONFIG: JSON.stringify({
+        providerId: 'openai',
+        modelId: 'gpt-4o',
+        sessionDirectory: temp,
+      }),
+    },
+    async (request) => {
+      const info = await request('initialize', {
+        protocolVersion: 1,
+        clientCapabilities: {},
+      });
+      assert.equal(info.protocolVersion, 1);
+      assert.equal(info.agentInfo.name, 'evidence-pi');
+    },
+  );
+  console.log('Packaged Pi ACP handshake passed');
+
+  // Playwright _electron.launch requires the Node CLI inspector fuse. Attach only to Chromium.
+  const gui = launch([
+    '--remote-debugging-port=0',
+    ...(mac ? ['--use-mock-keychain'] : ['--password-store=basic']),
+    `--user-data-dir=${path.join(temp, 'profile')}`,
+    ...(platform === 'linux' && process.env.CI ? ['--no-sandbox'] : []),
+  ]);
+  const stderr = createInterface({ input: gui.stderr });
+  const listening = new Promise((resolve, reject) => {
+    stderr.on('line', (line) => {
+      const match = line.match(/DevTools listening on (ws:\/\/\S+)/);
+      if (match) resolve(match[1]);
+      else console.error(line);
+    });
+    gui.once('exit', (code) => reject(new Error(`GUI exited with ${code}`)));
+  });
+  const browser = await chromium.connectOverCDP(
+    await until(listening, 30000, 'GUI startup'),
+  );
+  const context = browser.contexts()[0];
+  const errors = [];
+  context.on('console', (msg) => {
+    if (msg.type() === 'error') errors.push(msg.text());
+  });
+  context.on('weberror', (event) => errors.push(event.error().message));
+  const dashboard = context.pages()[0] ?? (await context.waitForEvent('page'));
+  await dashboard.waitForURL('evidence://app/index.html#/dashboard');
+  await dashboard.reload();
+  await dashboard.getByText(`v${pkg.version} · Fulfillment Modeling`).waitFor();
+  const editorReady = context.waitForEvent('page');
+  const document = await dashboard.evaluate(async (targetPath) => {
+    const api = window.evidenceAPI.projects;
+    const result = await api.create({
+      targetPath,
+      name: 'Smoke procurement',
+      templateId: 'procurement',
+    });
+    if (!result.success) throw new Error(result.error);
+    await api.openEditorWindow(result.project.rootPath);
+    return result.document;
+  }, workspace);
+  const editor = await editorReady;
+  await editor.locator('[data-node-id]').first().waitFor();
+  await editor.locator('svg path[d]').first().waitFor({ state: 'attached' });
+  console.log(
+    'Packaged dashboard, procurement template and routed canvas passed',
+  );
+
+  const config = JSON.parse(
+    await readFile(path.join(temp, '.cursor/mcp.json'), 'utf8'),
+  );
+  const entry = config.mcpServers['evidence-desktop'];
+  assert.equal(await realpath(entry.command), await realpath(exe));
+  assert.deepEqual(entry.args, [headless, '--mcp-stdio']);
+  assert.equal(entry.env.ELECTRON_RUN_AS_NODE, '1');
+  await withRpc(entry.args, entry.env, async (request, send) => {
+    const info = await request('initialize', {
+      protocolVersion: '2025-03-26',
+      capabilities: {},
+      clientInfo: { name: 'smoke', version: '1' },
+    });
+    assert(info.serverInfo.name);
+    send({ method: 'notifications/initialized' });
+    const { tools } = await request('tools/list', {});
+    for (const name of [
+      'get_app_state',
+      'get_domain_model',
+      'get_selected_entity',
+      'get_key_data_audit',
+      'get_canvas_screenshot',
+      'run_stage_gate',
+      'get_api_diff',
+    ]) {
+      assert(
+        tools.some((tool) => tool.name === name),
+        `Missing MCP tool ${name}`,
+      );
+    }
+    const state = await request('tools/call', {
+      name: 'get_app_state',
+      arguments: {},
+    });
+    assert(!state.isError, state.content[0].text);
+    assert.equal(JSON.parse(state.content[0].text).isRunning, true);
+    console.log(`Registered MCP bridge passed (${tools.length} tools)`);
+  });
+
+  const preview = await editor.evaluate(
+    (input) => window.evidenceAPI.projects.deliveryLivePreview(input),
+    { rootPath: workspace, revision: 0, document, baseDocument: document },
+  );
+  assert(preview.success, preview.error);
+  assert.deepEqual(preview.analysis.diff?.changes, []);
+  const delivery = path.join(workspace, '.evidence', 'delivery');
+  const deadline = AbortSignal.timeout(30000);
+  for (;;) {
+    deadline.throwIfAborted();
+    try {
+      await readFile(path.join(delivery, 'delivery-status.json'));
+      break;
+    } catch (error) {
+      if (error.code !== 'ENOENT') throw error;
+    }
+    await delay(100);
+  }
+  const manifest = JSON.parse(
+    await readFile(path.join(delivery, 'manifest.json'), 'utf8'),
+  );
+  assert.match(manifest.runtime.dependencies.ajv, /^\d+\.\d+\.\d+$/);
+  assert(manifest.outputs['openapi.json'].bytes > 0);
+  assert.deepEqual(errors, []);
+  console.log('Live delivery, bundled oasdiff and persisted manifests passed');
+  // Electron keeps the dashboard alive on macOS until the app is explicitly quit.
+  const cdp = await browser.newBrowserCDPSession();
+  await cdp.send('Browser.close').catch(() => undefined);
+  const [exitCode] = await until(children.get(gui), 10000, 'GUI shutdown');
+  assert.equal(exitCode, 0);
+}
+
+try {
+  await until(run(), 120000, 'packaged smoke');
+} finally {
+  for (const child of children.keys())
+    if (child.exitCode === null && child.signalCode === null)
+      child.kill('SIGKILL');
+  await Promise.allSettled(children.values());
+  await rm(temp, { recursive: true, force: true, maxRetries: 3 });
+}

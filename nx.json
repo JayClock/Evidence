@@ -94,10 +94,7 @@
         "version": {
           "conventionalCommits": true,
           "fallbackCurrentVersionResolver": "disk",
-          "updateDependents": "never",
-          "versionActionsOptions": {
-            "skipLockFileUpdate": true
-          }
+          "updateDependents": "never"
         },
         "changelog": {
           "file": "{projectRoot}/CHANGELOG.md",
@@ -113,6 +110,11 @@
       "commitMessage": "chore(release): desktop v{version}",
       "tag": true,
       "push": false
+    },
+    "version": {
+      "versionActionsOptions": {
+        "skipLockFileUpdate": true
+      }
     }
   }
 }

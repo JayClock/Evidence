@@ -8,7 +8,7 @@ const [command, ...args] = process.argv.slice(2);
 if (!['prepare-oasdiff', 'package', 'make', 'publish'].includes(command))
   throw new Error(`Unknown command: ${command}`);
 const { values } = parseArgs({
-  args,
+  args: args.map((arg) => (arg === '--dryRun=true' ? '--dry-run' : arg)),
   options: {
     arch: { type: 'string', default: process.arch },
     platform: { type: 'string', default: process.platform },
