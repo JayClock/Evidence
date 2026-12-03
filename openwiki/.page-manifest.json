@@ -9,11 +9,11 @@
       "completedRunId": "ab41ffd5-faaa-433e-a8f6-83ed1f8f54d3"
     },
     "/openwiki/agents/pi-harness.md": {
-      "pageVersion": "sha256:4245bb7e6b2375bbb2d7827ae3596a8d2380bba15f14be52729bc84e8b4332eb",
+      "pageVersion": "sha256:7a7ad60100216aaef659bdf886dbd63cf65e61d8a1eedc64fc1f8ead14b773c5",
       "completedBy": "codex",
-      "completedRunId": "0c143eeb-bf1a-48c0-b2f2-f5489cee2e66",
-      "gitHead": "fc46f0d3f967ab84f1056b3a9c4204a16131da50",
-      "sourceFingerprint": "sha256:6d7a20387000edbaa715dcee80eb31b3adb04a3f1e8b690e03bbe22ec6e5b662"
+      "completedRunId": "ae04ae2d-a527-450e-a003-a5cec8979976",
+      "gitHead": "114297d4a94a51ff9a77780658ddef4881dee933",
+      "sourceFingerprint": "sha256:ab8cd88caa1113460ac21d26b609090f955917042ec17f86577ece442d173909"
     },
     "/openwiki/agents/sensor-orchestration.md": {
       "gitHead": "65a5500a51209adb16d5cc7249fd03f5415303dd",
@@ -23,11 +23,11 @@
       "completedRunId": "bd291859-0ed6-4ef0-ab75-e8237c3ad074"
     },
     "/openwiki/architecture/overview.md": {
-      "pageVersion": "sha256:4a9735c1a76a7bd60da742dd9d05690a3163d4b673588f306f1f15dd723bc913",
+      "pageVersion": "sha256:65dae1154fab0793bc3f9f847c2b7a1bceb0a9bbf6353c2adaa289cd84ddba42",
       "completedBy": "codex",
-      "completedRunId": "0c143eeb-bf1a-48c0-b2f2-f5489cee2e66",
-      "gitHead": "fc46f0d3f967ab84f1056b3a9c4204a16131da50",
-      "sourceFingerprint": "sha256:6d7a20387000edbaa715dcee80eb31b3adb04a3f1e8b690e03bbe22ec6e5b662"
+      "completedRunId": "ae04ae2d-a527-450e-a003-a5cec8979976",
+      "gitHead": "114297d4a94a51ff9a77780658ddef4881dee933",
+      "sourceFingerprint": "sha256:ab8cd88caa1113460ac21d26b609090f955917042ec17f86577ece442d173909"
     },
     "/openwiki/contracts/api-projection.md": {
       "gitHead": "65a5500a51209adb16d5cc7249fd03f5415303dd",
@@ -121,11 +121,11 @@
       "completedRunId": "bd291859-0ed6-4ef0-ab75-e8237c3ad074"
     },
     "/openwiki/quickstart.md": {
+      "gitHead": "fc46f0d3f967ab84f1056b3a9c4204a16131da50",
+      "sourceFingerprint": "sha256:6d7a20387000edbaa715dcee80eb31b3adb04a3f1e8b690e03bbe22ec6e5b662",
       "pageVersion": "sha256:455a2ba602543a186175e69658255e2f5ae447fc77d89e4715b8994790c16819",
       "completedBy": "codex",
-      "completedRunId": "0c143eeb-bf1a-48c0-b2f2-f5489cee2e66",
-      "gitHead": "fc46f0d3f967ab84f1056b3a9c4204a16131da50",
-      "sourceFingerprint": "sha256:6d7a20387000edbaa715dcee80eb31b3adb04a3f1e8b690e03bbe22ec6e5b662"
+      "completedRunId": "0c143eeb-bf1a-48c0-b2f2-f5489cee2e66"
     },
     "/openwiki/testing/verification-strategy.md": {
       "gitHead": "65a5500a51209adb16d5cc7249fd03f5415303dd",
@@ -135,11 +135,11 @@
       "completedRunId": "bd291859-0ed6-4ef0-ab75-e8237c3ad074"
     },
     "/openwiki/workflows/cli-governance.md": {
+      "gitHead": "fc46f0d3f967ab84f1056b3a9c4204a16131da50",
+      "sourceFingerprint": "sha256:6d7a20387000edbaa715dcee80eb31b3adb04a3f1e8b690e03bbe22ec6e5b662",
       "pageVersion": "sha256:8a5f2d49ae545d7ad7587cfe7da604931a2437a2fc39b76cb031481b59027ce0",
       "completedBy": "codex",
-      "completedRunId": "0c143eeb-bf1a-48c0-b2f2-f5489cee2e66",
-      "gitHead": "fc46f0d3f967ab84f1056b3a9c4204a16131da50",
-      "sourceFingerprint": "sha256:6d7a20387000edbaa715dcee80eb31b3adb04a3f1e8b690e03bbe22ec6e5b662"
+      "completedRunId": "0c143eeb-bf1a-48c0-b2f2-f5489cee2e66"
     }
   }
 }

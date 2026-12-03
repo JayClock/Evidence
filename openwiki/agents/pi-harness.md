@@ -5,7 +5,7 @@ description: 桌面如何启动 ACP 客户端、选择内置 Pi 或外部 CLI、
 tags: [agent, pi-sdk, session, tools, prompts, desktop]
 verified:
   - by: openwiki/0.9.0
-    at: 2026-12-03T04:01:00.253Z
+    at: 2026-12-03T04:06:32.267Z
 sources:
   - id: openwiki-source-892ceba004cc3d71e8569d3d
     resource: repo://apps/desktop/src/main/agentEventReplay.ts
@@ -45,9 +45,11 @@ sources:
     resource: repo://libs/evidence-agent/src/prompts/workflow.ts
   - id: openwiki-source-aac6631a251b846350b2d550
     resource: repo://libs/evidence-mcp/src/server/toolset.ts
+  - id: openwiki-source-bbf79e218d6aafb73b87b3af
+    resource: repo://libs/evidence-model-core/src/mutations/evidenceGrowth.ts
   - id: openwiki-source-f3dd6cff8734842de5630223
     resource: repo://libs/evidence-tools/src/index.ts
-generated: { by: "codex", at: "2026-12-03T04:01:00.253Z" }
+generated: { by: "codex", at: "2026-12-03T04:06:32.267Z" }
 ---
 
 # ACP Agent 与 Pi Harness
@@ -62,7 +64,7 @@ generated: { by: "codex", at: "2026-12-03T04:01:00.253Z" }
 
 内置 Harness 使用 Evidence 建模指令，不加载自动发现的 skills、扩展、提示模板、主题和上下文文件。禁用 Pi 内置工具，只从客户端声明的 MCP server 取工具；外部 ACP CLI 的能力不由内置 Harness 保证。向工具提交的表单由共享 MCP schema 校验，模型写入走 guarded patch，不能直接写模型目录。
 
-在画布全局或对象选区发起访谈时，当前 focus 在本轮固定；What-If 从实时模型取故事上下文。ACP 更新经 IPC 投影为文本、思考和工具状态，提示结束时重放漏收的事件。一次性批准同工具名和输入匹配，未经 ACP 请求授权的工具写入仍由宿主请求批准；取消或只读访谈不提交。
+在画布全局或对象选区发起访谈时，当前 focus 在本轮固定；What-If 从实时模型取故事上下文。记录违约分支时，主进程锁定当前分叉起点，并保留助手提交的分支首步旁白。ACP 更新经 IPC 投影为文本、思考和工具状态，提示结束时重放漏收的事件。一次性批准同工具名和输入匹配，未经 ACP 请求授权的工具写入仍由宿主请求批准；取消或只读访谈不提交。
 
 ## 镜像、事务与验收
 

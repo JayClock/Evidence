@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:4a9735c1a76a7bd60da742dd9d05690a3163d4b673588f306f1f15dd723bc913",
+  "pageVersion": "sha256:65dae1154fab0793bc3f9f847c2b7a1bceb0a9bbf6353c2adaa289cd84ddba42",
   "claims": [
     {
       "id": "claim_164af37c15bd455a9db772d5a23f1eed",
@@ -173,8 +173,8 @@
       "statement": "MCP 写入由主进程原子提交，renderer 重放事务并在审阅后纳入本地历史；传感器、交付和截图由宿主处理。",
       "evidence": [
         {
-          "resource": "repo://apps/desktop/src/main/agentRuntime.ts#L167-L250",
-          "version": "repo-lines-v1:sha256:4985415cb1f07c55ff6bf5e67b85b735f5bfb455f3697882c1d2b79bf01a32e2:eyJzZWxlY3RlZExpbmVDb3VudCI6ODQsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImY4NWVmNGRkN2Y1NjI4OWYwYjc4ZTAyZWExMDU5M2FkNzU4MzNiYzQ0ZjkwMjExZGVkNjliZGNjOTRlMDI2ODgiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImI0OTcyNTQ0NWYwMmE1MjAxN2ViZjU1ZWZmMWFlMjg3YTk0MWI3NjQwNmYwZjc4YjZiMjJlOTc2YmQwMTMxNjYiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjM3OWM5NDdjMjhhNjU2YTJlZGVjOWY5YjIwYTQzYWZlODNlNjkwMGRlMjcyOGVmMzJiN2RiMDQ2MjAwOGQxNTUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImVmY2I0NzdlZGI2OGNhY2Q0ZGVkY2UwNThiZjNhYTk3ZTM3M2Y3ZWJiMWYyZmVjNWM2MmU0NTY5YzQ5NTIyYzgifQ"
+          "resource": "repo://apps/desktop/src/main/agentRuntime.ts#L167-L253",
+          "version": "repo-lines-v1:sha256:c2269993b6a2f967b7e4dafd7ba36179e7d760d31831ec6b7f8f2ca3fc71ba1f:eyJzZWxlY3RlZExpbmVDb3VudCI6ODcsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImY4NWVmNGRkN2Y1NjI4OWYwYjc4ZTAyZWExMDU5M2FkNzU4MzNiYzQ0ZjkwMjExZGVkNjliZGNjOTRlMDI2ODgiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImI0OTcyNTQ0NWYwMmE1MjAxN2ViZjU1ZWZmMWFlMjg3YTk0MWI3NjQwNmYwZjc4YjZiMjJlOTc2YmQwMTMxNjYiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjM3OWM5NDdjMjhhNjU2YTJlZGVjOWY5YjIwYTQzYWZlODNlNjkwMGRlMjcyOGVmMzJiN2RiMDQ2MjAwOGQxNTUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImVmY2I0NzdlZGI2OGNhY2Q0ZGVkY2UwNThiZjNhYTk3ZTM3M2Y3ZWJiMWYyZmVjNWM2MmU0NTY5YzQ5NTIyYzgifQ"
         },
         {
           "resource": "repo://apps/desktop/src/main/main.ts",
@@ -313,6 +313,6 @@
   ],
   "verification": {
     "by": "openwiki/0.9.0",
-    "at": "2026-12-03T04:01:00.253Z"
+    "at": "2026-12-03T04:06:32.267Z"
   }
 }

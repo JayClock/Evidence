@@ -5,7 +5,7 @@ description: 两个应用宿主与二十六个共享库如何围绕 FM 文档协
 tags: [architecture, workspace, dependencies, nx, data-flow, monorepo]
 verified:
   - by: openwiki/0.9.0
-    at: 2026-12-03T04:01:00.253Z
+    at: 2026-12-03T04:06:32.267Z
 sources:
   - id: openwiki-source-8037e2358a2c4f9b2c722a11
     resource: repo://AGENTS.md
