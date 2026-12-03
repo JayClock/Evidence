@@ -171,8 +171,10 @@ describe('BottomStatusBar sensor summary', () => {
   });
 
   it('reports that the checker has not run yet', () => {
-    renderBar({ report: null });
-
-    expect(screen.getByText('尚未检查')).toBeInTheDocument();
+    const { onToggleDiagnostics } = renderBar({ report: null });
+    expect(screen.getByText('验收场景待更新')).toBeVisible();
+    expect(screen.getByText('尚未检查')).toBeVisible();
+    fireEvent.click(screen.getByRole('button', { name: '基础检查通过' }));
+    expect(onToggleDiagnostics).toHaveBeenCalledOnce();
   });
 });

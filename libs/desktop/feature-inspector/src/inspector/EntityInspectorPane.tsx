@@ -127,8 +127,10 @@ export function EntityInspectorPane({
             <h3 className="font-semibold">{entity.label}</h3>
           )}
           <div className="flex flex-wrap items-center gap-x-1.5 text-[11px] text-muted-foreground">
-            <code className="min-w-0 wrap-anywhere">{entity.id}</code>
-            <CopyEntityId id={entity.id} />
+            <span className="flex min-w-0 max-w-full items-center gap-1">
+              <code className="min-w-0 wrap-anywhere">{entity.id}</code>
+              <CopyEntityId id={entity.id} />
+            </span>
             {quickMutate ? (
               <InlineName
                 label="英文业务名"

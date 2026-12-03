@@ -142,115 +142,114 @@ export const StoryDrawer = ({
             节点详情
           </TabsTrigger>
         </TabsList>
-        <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain">
-          <div className="mx-auto flex max-w-2xl flex-col gap-3 p-3.5">
-            {pendingPersistence ? (
-              <p className="text-muted-foreground">
-                当前故事基于尚未保存的画布修改。
-              </p>
-            ) : null}
-            {externalConflict ? (
-              <p role="alert" className="text-warning">
-                文件已在外部更新，当前故事仍基于画布版本，可从状态栏重新加载。
-              </p>
-            ) : null}
-            <TabsContent value="inspector">{inspectorContent}</TabsContent>
-            <TabsContent
-              value="evolution"
-              forceMount
-              hidden={view !== 'evolution'}
-              className="flex flex-col gap-3"
+        {pendingPersistence ? (
+          <p className="mx-3.5 mt-2 text-muted-foreground">
+            当前故事基于尚未保存的画布修改。
+          </p>
+        ) : null}
+        {externalConflict ? (
+          <p role="alert" className="mx-3.5 mt-2 text-warning">
+            文件已在外部更新，当前故事仍基于画布版本，可从状态栏重新加载。
+          </p>
+        ) : null}
+        <TabsContent
+          value="inspector"
+          className="min-h-0 flex-1 data-[state=active]:flex data-[state=active]:flex-col"
+        >
+          {inspectorContent}
+        </TabsContent>
+        <TabsContent
+          value="evolution"
+          forceMount
+          hidden={view !== 'evolution'}
+          className="mx-auto min-h-0 w-full max-w-2xl flex-1 flex-col gap-3 overflow-y-auto overscroll-contain p-3.5 data-[state=active]:flex"
+        >
+          {title && <h3 className="break-words font-semibold">{title}</h3>}
+          {step && scene && checklist ? (
+            <StorySceneSheet
+              key={`${playback.projection?.flowId}:${step.storyId}:${step.stepId}`}
+              scene={scene}
+              checklist={checklist}
+              ready={playback.ready}
+              onClarifyGap={onClarifyGap}
+              onExploreStep={
+                step.entityKind === 'fulfillment_request' &&
+                !playback.blockedScenes.has(step.sequence)
+                  ? () => {
+                      playback.pause();
+                      revealWhatIf();
+                    }
+                  : undefined
+              }
+            />
+          ) : null}
+          {step && (
+            <>
+              <StorySandboxPane
+                headingRef={whatIfHeading}
+                playback={playback}
+                aiConfigured={aiConfigured}
+                onConfigureAi={onConfigureAi}
+                reviewPending={reviewPending}
+                onReturnToCanvas={onReturnToCanvas}
+                onOpenBranchEntity={onOpenBranchEntity}
+                onDiscussWhatIf={onDiscussWhatIf}
+                onPlayBranch={playBranch}
+              />
+              <Collapsible
+                open={techDetailsOpen}
+                onOpenChange={toggleTechDetails}
+                className="rounded-lg border border-border bg-surface p-3"
+              >
+                <h3>
+                  <CollapsibleTrigger className="group flex w-full items-center gap-1 text-left font-semibold">
+                    <ChevronDown
+                      aria-hidden="true"
+                      className="size-3 group-data-[state=closed]:-rotate-90"
+                    />
+                    技术验证与规则求值
+                  </CollapsibleTrigger>
+                </h3>
+                <CollapsibleContent className="mt-2 flex flex-col gap-2 wrap-anywhere">
+                  <p>前置步骤（basedOn） · {step.basedOn.join('、') || '无'}</p>
+                  <p>
+                    预期 HTTP 状态 ·{' '}
+                    {deliveryStep?.expectedStatus ??
+                      step.expectedStatus ??
+                      '待投影'}
+                  </p>
+                  <p>
+                    验收接口 ·{' '}
+                    {routeLabel ??
+                      deliveryStep?.routeId ??
+                      deliveryStep?.bindingError ??
+                      '待绑定'}
+                  </p>
+                  {playback.sandboxRules.map((rule) => (
+                    <div key={rule.id}>
+                      <p>{rule.label}</p>
+                      <code>{rule.expression}</code> ·{' '}
+                      {String(
+                        playback.activeEvaluation?.ruleOutcomes.find(
+                          (outcome) => outcome.ruleId === rule.id,
+                        )?.result ?? '尚未求值',
+                      )}
+                    </div>
+                  ))}
+                </CollapsibleContent>
+              </Collapsible>
+            </>
+          )}
+          {!step && playback.scenes.length > 0 && (
+            <Button
+              size="sm"
+              variant="outline"
+              onClick={() => playback.jumpToStep(1)}
             >
-              {title && <h3 className="break-words font-semibold">{title}</h3>}
-              {step && scene && checklist ? (
-                <StorySceneSheet
-                  key={`${playback.projection?.flowId}:${step.storyId}:${step.stepId}`}
-                  scene={scene}
-                  checklist={checklist}
-                  ready={playback.ready}
-                  onClarifyGap={onClarifyGap}
-                  onExploreStep={
-                    step.entityKind === 'fulfillment_request' &&
-                    !playback.blockedScenes.has(step.sequence)
-                      ? () => {
-                          playback.pause();
-                          revealWhatIf();
-                        }
-                      : undefined
-                  }
-                />
-              ) : null}
-              {step && (
-                <>
-                  <StorySandboxPane
-                    headingRef={whatIfHeading}
-                    playback={playback}
-                    aiConfigured={aiConfigured}
-                    onConfigureAi={onConfigureAi}
-                    reviewPending={reviewPending}
-                    onReturnToCanvas={onReturnToCanvas}
-                    onOpenBranchEntity={onOpenBranchEntity}
-                    onDiscussWhatIf={onDiscussWhatIf}
-                    onPlayBranch={playBranch}
-                  />
-                  <Collapsible
-                    open={techDetailsOpen}
-                    onOpenChange={toggleTechDetails}
-                    className="rounded-lg border border-border bg-surface p-3"
-                  >
-                    <h3>
-                      <CollapsibleTrigger className="group flex w-full items-center gap-1 text-left font-semibold">
-                        <ChevronDown
-                          aria-hidden="true"
-                          className="size-3 group-data-[state=closed]:-rotate-90"
-                        />
-                        技术验证与规则求值
-                      </CollapsibleTrigger>
-                    </h3>
-                    <CollapsibleContent className="mt-2 flex flex-col gap-2 wrap-anywhere">
-                      <p>
-                        前置步骤（basedOn） · {step.basedOn.join('、') || '无'}
-                      </p>
-                      <p>
-                        预期 HTTP 状态 ·{' '}
-                        {deliveryStep?.expectedStatus ??
-                          step.expectedStatus ??
-                          '待投影'}
-                      </p>
-                      <p>
-                        验收接口 ·{' '}
-                        {routeLabel ??
-                          deliveryStep?.routeId ??
-                          deliveryStep?.bindingError ??
-                          '待绑定'}
-                      </p>
-                      {playback.sandboxRules.map((rule) => (
-                        <div key={rule.id}>
-                          <p>{rule.label}</p>
-                          <code>{rule.expression}</code> ·{' '}
-                          {String(
-                            playback.activeEvaluation?.ruleOutcomes.find(
-                              (outcome) => outcome.ruleId === rule.id,
-                            )?.result ?? '尚未求值',
-                          )}
-                        </div>
-                      ))}
-                    </CollapsibleContent>
-                  </Collapsible>
-                </>
-              )}
-              {!step && playback.scenes.length > 0 && (
-                <Button
-                  size="sm"
-                  variant="outline"
-                  onClick={() => playback.jumpToStep(1)}
-                >
-                  从第 1 步开始
-                </Button>
-              )}
-            </TabsContent>
-          </div>
-        </div>
+              从第 1 步开始
+            </Button>
+          )}
+        </TabsContent>
       </Tabs>
     </section>
   );

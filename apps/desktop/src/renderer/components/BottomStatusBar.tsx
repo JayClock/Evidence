@@ -156,7 +156,12 @@ export const BottomStatusBar = ({
 }: BottomStatusBarProps) => (
   <footer className="col-span-2 flex h-8 shrink-0 items-center justify-between gap-3 border-t border-border bg-surface/85 px-3 text-[10px] text-muted-foreground">
     <div className="flex min-w-0 items-center gap-3 overflow-x-auto whitespace-nowrap">
-      <span
+      <Button
+        size="xs"
+        variant="ghost"
+        type="button"
+        onClick={onToggleDiagnostics}
+        aria-expanded={diagnosticsOpen}
         title={
           validation.valid ? '模型合规检查通过' : '请在模型合规检查中查看问题'
         }
@@ -171,7 +176,7 @@ export const BottomStatusBar = ({
         {validation.valid
           ? '基础检查通过'
           : `基础检查发现 ${validation.issues.length} 项问题`}
-      </span>
+      </Button>
       <SensorSummary
         report={report}
         stale={reportStale}
@@ -217,7 +222,9 @@ export const BottomStatusBar = ({
                   ? '验收场景待完善'
                   : '验收场景生成中'}
         </span>
-      ) : null}
+      ) : (
+        <span>验收场景待更新</span>
+      )}
       <span>业务对象 {layout.nodes.length}</span>
       <span>
         权责履约{' '}
