@@ -1,5 +1,5 @@
 import { procurementEvolution } from '@evidence-poc/evidence-api/testing';
-import { buildDelivery } from '@evidence-poc/evidence-api';
+import { buildSelectedDelivery } from '@evidence-poc/evidence-api/testing';
 import { compareContracts } from './compareContracts.js';
 
 const stages = procurementEvolution();
@@ -9,7 +9,7 @@ describe('procurement contract evolution', () => {
     'keeps stage %s immutable and reports no changes against itself',
     async (_stage, model) => {
       const original = structuredClone(model);
-      const snapshot = buildDelivery(model);
+      const snapshot = buildSelectedDelivery(model);
       expect(snapshot.diagnostics).toEqual([]);
       const diff = await compareContracts(snapshot, snapshot);
       expect(diff.changes).toEqual([]);
@@ -21,8 +21,8 @@ describe('procurement contract evolution', () => {
 
   it('adds fulfillment branches without breaking existing operations', async () => {
     const result = await compareContracts(
-      buildDelivery(stages[2]!),
-      buildDelivery(stages[3]!),
+      buildSelectedDelivery(stages[2]!),
+      buildSelectedDelivery(stages[3]!),
     );
     expect(result.hasBreakingChanges).toBe(false);
     expect(
@@ -32,8 +32,8 @@ describe('procurement contract evolution', () => {
 
   it('reports removed operations and required input additions', async () => {
     const result = await compareContracts(
-      buildDelivery(stages[3]!),
-      buildDelivery(stages[4]!),
+      buildSelectedDelivery(stages[3]!),
+      buildSelectedDelivery(stages[4]!),
     );
     expect(result.hasBreakingChanges).toBe(true);
     expect(

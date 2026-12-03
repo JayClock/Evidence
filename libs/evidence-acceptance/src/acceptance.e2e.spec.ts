@@ -313,3 +313,48 @@ it.each(['hal', 'hal-forms'] as const)(
     ).toEqual(baseline);
   },
 );
+
+it('runs both commodity stories over HTTP using only the ten required write operations', async () => {
+  const { loadStubContracts } = await import('./runner/contractStubs.js');
+  const { runHttpFlows } = await import('./runner/httpRunner.js');
+  const { readAcceptanceSuite } = await import('./renderer/acceptanceSuite.js');
+  const example = fileURLToPath(
+    new URL('../../../examples/commodity-rfp/.evidence/model', import.meta.url),
+  );
+  const { document } = await readModelDirectory(example);
+  const workspace = await initializeWorkspace(root, document);
+  const { files, serviceFiles, services, endpointCount } =
+    await renderDeliverables(document, {
+      openapi: true,
+      tests: true,
+      bruno: false,
+    });
+  expect(endpointCount).toBe(10);
+  const { 'openapi.json': openapi, ...acceptance } = files;
+  expect(Object.values(JSON.parse(openapi!).paths)).toEqual(
+    Array.from({ length: 10 }, () => ({ post: expect.any(Object) })),
+  );
+  mkdirSync(workspace.delivery, { recursive: true });
+  writeOutput(workspace.release, { 'openapi.json': openapi!, ...serviceFiles });
+  writeOutput(workspace.acceptance, acceptance);
+  const suite = await readAcceptanceSuite(workspace.acceptance);
+  const stubContracts = await loadStubContracts(
+    root,
+    services.map(({ id }) => id),
+    suite.modelId,
+    suite.hypermediaFormat,
+  );
+  // A fixture scope owns no routes, so every request must resolve through a published service's HTTP stub.
+  const steps = await runHttpFlows(suite.flows, {
+    targetUrl: 'http://127.0.0.1:1',
+    scope: 'fixture-host',
+    concurrency: 2,
+    timeoutMs: 3000,
+    strictDrift: true,
+    hypermediaFormat: suite.hypermediaFormat,
+    stubMap: new Map(),
+    stubContracts,
+  });
+  expect(steps).toHaveLength(18);
+  expect(steps.filter((step) => !step.passed)).toEqual([]);
+});

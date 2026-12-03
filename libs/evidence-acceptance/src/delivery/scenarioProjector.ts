@@ -10,6 +10,7 @@ import {
   type BoundStoryStep,
   buildDeliveryContract,
   buildDeliveryRoutes,
+  resolveEffectiveRoutes,
   compareText,
   hypermediaFormatOf,
   itemResponseSchemaOf,
@@ -152,7 +153,10 @@ const stable = (value: unknown): string =>
 /** Compile each selected story with its inherited steps and its own response captures. */
 export function projectAcceptanceTests(
   model: DomainModelDocument,
-  routes: readonly DeliveryRoute[] = buildDeliveryRoutes(model),
+  routes: readonly DeliveryRoute[] = resolveEffectiveRoutes(
+    model,
+    buildDeliveryRoutes(model),
+  ).effectiveRoutes,
   storyId?: string,
   contract: DeliveryContract = buildDeliveryContract(model, routes),
 ): AcceptanceProjection {
@@ -174,6 +178,26 @@ export function projectAcceptanceTests(
   );
   if (!model.stories.length) fail(model.manifest.id, 'no domain stories');
   const bound = bindStoryFlowsToRoutes(model, routes);
+  // Resolve gaps against every candidate so an invalid actor or branch keeps its modeling diagnostic.
+  if (
+    bound.some((flow) =>
+      [...flow.fixtures, ...flow.steps].some((step) => !step.route),
+    )
+  ) {
+    const full = bindStoryFlowsToRoutes(model, buildDeliveryRoutes(model));
+    const reasons = new Map(
+      full.flatMap((flow) =>
+        [...flow.fixtures, ...flow.steps].map(
+          (step) => [step.ref, step.bindingError] as const,
+        ),
+      ),
+    );
+    for (const flow of bound)
+      for (const step of [...flow.fixtures, ...flow.steps]) {
+        const reason = reasons.get(step.ref);
+        if (!step.route && reason) step.bindingError = reason;
+      }
+  }
   const selected =
     storyId === undefined
       ? bound

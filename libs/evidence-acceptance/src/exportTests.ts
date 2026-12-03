@@ -1,12 +1,18 @@
 import { mkdirSync } from 'node:fs';
 import path from 'node:path';
-import { readModelRoot } from '@evidence-poc/evidence-model-io';
+import {
+  readModelRoot,
+  selectionForModelDirectory,
+} from '@evidence-poc/evidence-model-io';
 import {
   buildDeliveryContract,
   validateDeliveryExamples,
   type HypermediaFormat,
 } from '@evidence-poc/evidence-api';
-import { buildDeliveryRoutes } from '@evidence-poc/evidence-api';
+import {
+  buildDeliveryRoutes,
+  resolveEffectiveRoutes,
+} from '@evidence-poc/evidence-api';
 import { projectAcceptanceTests } from './delivery/scenarioProjector.js';
 import { assertOpenApiContract } from '@evidence-poc/evidence-api';
 import { renderAcceptanceSuite } from './renderer/acceptanceSuite.js';
@@ -24,7 +30,11 @@ export async function exportAcceptanceTests(options: {
       `FM_INVALID: ${parsed.issues.map((issue) => `${issue.path}: ${issue.message}`).join('\n')}`,
     );
   const model = parsed.document;
-  const routes = buildDeliveryRoutes(model);
+  const { effectiveRoutes: routes } = resolveEffectiveRoutes(
+    model,
+    buildDeliveryRoutes(model),
+    selectionForModelDirectory(options.modelDirectory),
+  );
   const contract = buildDeliveryContract(
     model,
     routes,

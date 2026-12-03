@@ -1,5 +1,8 @@
 import { OasdiffRunner } from './oasdiffRunner.js';
-import { buildDelivery, buildProjection } from '@evidence-poc/evidence-api';
+import {
+  buildSelectedDelivery,
+  buildSelectedProjection,
+} from '@evidence-poc/evidence-api/testing';
 import { loadModelFromDocument } from '@evidence-poc/evidence-api';
 import { compareContracts } from './compareContracts.js';
 import { procurementEvolution } from '@evidence-poc/evidence-api/testing';
@@ -110,8 +113,8 @@ it('detects forbidden caller values when a field becomes derived', async () => {
     .attributes!.find((field) => field.name === 'total_amount')!
     .derivedByRuleRef;
   const comparison = await compareContracts(
-    buildDelivery(caller),
-    buildDelivery(derived),
+    buildSelectedDelivery(caller),
+    buildSelectedDelivery(derived),
   );
   expect(comparison.hasBreakingChanges).toBe(true);
   expect(
@@ -127,8 +130,8 @@ it('does not claim that an unchanged OpenAPI proves unchanged CEL semantics', as
   target.rules.find((rule) => rule.id === 'rule.total-amount')!.expression =
     '99.0';
   const comparison = await compareContracts(
-    buildDelivery(base),
-    buildDelivery(target),
+    buildSelectedDelivery(base),
+    buildSelectedDelivery(target),
   );
   expect(comparison.changes).toEqual([]);
   expect(comparison.baseModelDigest).not.toBe(comparison.targetModelDigest);
@@ -137,8 +140,8 @@ it('does not claim that an unchanged OpenAPI proves unchanged CEL semantics', as
 it('reports a HAL to HAL-FORMS switch as a breaking media type change', async () => {
   const model = procurementEvolution()[0]!;
   const comparison = await compareContracts(
-    buildDelivery(model),
-    buildDelivery(model, 'hal-forms'),
+    buildSelectedDelivery(model),
+    buildSelectedDelivery(model, 'hal-forms'),
   );
   expect(comparison.hasBreakingChanges).toBe(true);
   expect(comparison.changes).toContainEqual(
@@ -153,7 +156,7 @@ it('reports a HAL to HAL-FORMS switch as a breaking media type change', async ()
 it('uses the final overlay paths rather than the unmodified model surface', async () => {
   const model = procurementEvolution()[0]!;
   const index = loadModelFromDocument(model).index!;
-  const target = buildProjection({
+  const target = buildSelectedProjection({
     index,
     design: {
       routes: [
@@ -165,12 +168,13 @@ it('uses the final overlay paths rather than the unmodified model surface', asyn
     },
   }).projection;
   expect(
-    (await compareContracts(buildDelivery(model), target)).hasBreakingChanges,
+    (await compareContracts(buildSelectedDelivery(model), target))
+      .hasBreakingChanges,
   ).toBe(true);
 });
 
 it('rejects invalid models and mismatched identities before invoking a process', async () => {
-  const base = buildDelivery(procurementEvolution()[0]!);
+  const base = buildSelectedDelivery(procurementEvolution()[0]!);
   const runner = new OasdiffRunner({ binary: '/does/not/exist' });
   await expect(
     compareContracts(base, { ...base, modelId: 'other' }, runner),

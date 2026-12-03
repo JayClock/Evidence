@@ -2,6 +2,7 @@ import type { DomainModelDocument } from '@evidence-poc/evidence-schema';
 import {
   buildDelivery,
   type HypermediaFormat,
+  type ApiSelectionDocument,
 } from '@evidence-poc/evidence-api';
 import { hasErrors } from '@evidence-poc/evidence-api';
 import { assertOpenApiContract } from '@evidence-poc/evidence-api';
@@ -13,8 +14,9 @@ import { renderAcceptanceSuite } from './renderer/acceptanceSuite.js';
 async function validatedDelivery(
   model: DomainModelDocument,
   hypermediaFormat?: HypermediaFormat,
+  selection?: ApiSelectionDocument,
 ) {
-  const delivery = buildDelivery(model, hypermediaFormat);
+  const delivery = buildDelivery(model, hypermediaFormat, selection);
   if (hasErrors(delivery.diagnostics))
     throw new Error(
       delivery.diagnostics
@@ -29,8 +31,13 @@ async function validatedDelivery(
 export async function compileAcceptanceBaseline(
   model: DomainModelDocument,
   hypermediaFormat?: HypermediaFormat,
+  selection?: ApiSelectionDocument,
 ) {
-  const { routes, openapi } = await validatedDelivery(model, hypermediaFormat);
+  const { routes, openapi } = await validatedDelivery(
+    model,
+    hypermediaFormat,
+    selection,
+  );
   return projectAcceptanceTests(model, routes, undefined, openapi);
 }
 
@@ -42,9 +49,14 @@ export async function renderDeliverables(
     tests: boolean;
     bruno?: boolean;
     hypermediaFormat?: HypermediaFormat;
+    selection?: ApiSelectionDocument;
   },
 ) {
-  const delivery = await validatedDelivery(model, options.hypermediaFormat);
+  const delivery = await validatedDelivery(
+    model,
+    options.hypermediaFormat,
+    options.selection,
+  );
   const files: Record<string, string> = {};
   const serviceFiles: Record<string, string> = {};
   if (options.openapi) {
@@ -67,6 +79,9 @@ export async function renderDeliverables(
     files,
     serviceFiles,
     services: delivery.services,
+    warnings: delivery.diagnostics.filter(
+      (issue) => issue.severity === 'warning',
+    ),
     endpointCount: delivery.routes.length,
     flowCount: projection?.flows.length ?? 0,
     stepCount:

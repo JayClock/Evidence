@@ -6,7 +6,8 @@ import {
   writeModelDirectory,
 } from '@evidence-poc/evidence-model-io';
 import { API_FIXTURES } from '@evidence-poc/evidence-api/testing';
-import { buildDelivery, renderOutputs } from '@evidence-poc/evidence-api';
+import { renderOutputs } from '@evidence-poc/evidence-api';
+import { buildSelectedDelivery } from '@evidence-poc/evidence-api/testing';
 import { runDiff } from '../commands.js';
 
 it('compares model directories as JSON or Markdown without touching inputs', async () => {
@@ -75,7 +76,7 @@ it('compares exported service contracts without re-projecting them', async () =>
     const { document } = await readModelDirectory(
       `${API_FIXTURES}full-lifecycle/fm`,
     );
-    const outputs = renderOutputs(buildDelivery(document));
+    const outputs = renderOutputs(buildSelectedDelivery(document));
     const base = path.join(directory, 'baseline.json');
     const target = path.join(directory, 'candidate.json');
     writeFileSync(

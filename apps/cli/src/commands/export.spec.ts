@@ -179,6 +179,16 @@ it('syncs and verifies context API drafts without replacing the directory as a t
     fm,
     { recursive: true },
   );
+  mkdirSync(paths.delivery, { recursive: true });
+  writeFileSync(
+    paths.deliverySelection,
+    JSON.stringify({
+      schemaVersion: '1.0',
+      selectedOptionalRouteIds: [
+        'route.read.25cc1ca8-aa76-5b05-9b4f-cc85b10747f4',
+      ],
+    }),
+  );
   const args = ['export', '--only-unblocked'];
   const verify = [...args, '--verify'];
   expect(await dispatch(verify, context())).toBe(1);
@@ -193,6 +203,12 @@ it('syncs and verifies context API drafts without replacing the directory as a t
     ]),
   });
   expect(await dispatch(verify, context())).toBe(0);
+  const release = JSON.parse(
+    readFileSync(path.join(paths.release, 'openapi.json'), 'utf8'),
+  );
+  expect(Object.keys(release.paths)).toEqual([
+    '/product-procurements/{contractId}',
+  ]);
   const artifact = path.join(
     out,
     'services/b42f9151-623d-5450-b4a0-8d9713d923bf/openapi.json',
@@ -302,4 +318,36 @@ it('refuses symlinks at every managed workflow path component', async () => {
   expect(
     readFileSync(path.join(elsewhere, 'evidence-contract-gate.yml'), 'utf8'),
   ).toBe('external');
+});
+
+it('diffs each workspace selection independently and detects stale exported bytes', async () => {
+  const other = path.join(root, 'baseline');
+  mkdirSync(other);
+  const original = await initializeWorkspace(
+    other,
+    (await readModelDirectory(paths.model)).document,
+  );
+  const selection = {
+    schemaVersion: '1.0',
+    selectedOptionalRouteIds: [
+      'route.read.52edbfe4-97ec-5df6-ad1b-7e418d90d52b',
+    ],
+  };
+  mkdirSync(original.delivery, { recursive: true });
+  writeFileSync(original.deliverySelection, JSON.stringify(selection));
+  const diff: string[] = [];
+  const ctx = { ...context(), stdout: (message: string) => diff.push(message) };
+  expect(await dispatch(['diff', other, root, '--format', 'json'], ctx)).toBe(
+    1,
+  );
+  expect(JSON.parse(diff.at(-1)!)).toMatchObject({ hasBreakingChanges: true });
+  expect(await dispatch(['diff', root, other, '--format', 'json'], ctx)).toBe(
+    0,
+  );
+  const args = ['export', '--openapi', '--no-github'];
+  expect(await dispatch(args, context())).toBe(0);
+  writeFileSync(paths.deliverySelection, JSON.stringify(selection));
+  expect(await dispatch([...args, '--verify'], context())).toBe(1);
+  expect(await dispatch(args, context())).toBe(0);
+  expect(await dispatch([...args, '--verify'], context())).toBe(0);
 });

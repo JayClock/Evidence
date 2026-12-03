@@ -238,7 +238,7 @@ pnpm evidence export --only-unblocked --verify
 pnpm evidence export --watch
 ```
 
-Desktop sync and CLI `--watch` write the same draft paths; run only one for a workspace at a time. Full export writes the aggregate and per-service contracts under `.evidence/delivery/release/`, the HTTP suite under `.evidence/acceptance/`, and managed workflows under `.github/workflows/`. Draft sync is not a release compatibility gate.
+Desktop changes to the API checklist write `.evidence/delivery/selection.json` and regenerate the draft contracts immediately. All exports allocate the full candidate URI space before including story-bound operations, their required asynchronous polling/result reads, and explicitly selected optional route IDs. A missing selection file selects only the required operations. CLI `--only-unblocked` and `--watch` also refresh the release tree with the selected operations from ready contexts. Full export writes the aggregate and per-service contracts under `.evidence/delivery/release/`, the HTTP suite under `.evidence/acceptance/`, and managed workflows under `.github/workflows/`.
 
 ## API overlays
 

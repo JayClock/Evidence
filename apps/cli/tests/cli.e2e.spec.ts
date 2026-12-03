@@ -3,6 +3,7 @@ import { once } from 'node:events';
 import {
   cpSync,
   mkdtempSync,
+  mkdirSync,
   readFileSync,
   readdirSync,
   renameSync,
@@ -64,6 +65,15 @@ it('watches a saved model and repairs a partial gateway without touching blocked
     source,
     { recursive: true },
   );
+  const delivery = path.join(root, '.evidence/delivery');
+  mkdirSync(delivery, { recursive: true });
+  const selectionFile = path.join(delivery, 'selection.json');
+  const select = (ids: string[]) =>
+    writeFileSync(
+      selectionFile,
+      JSON.stringify({ schemaVersion: '1.0', selectedOptionalRouteIds: ids }),
+    );
+  select(['route.read.25cc1ca8-aa76-5b05-9b4f-cc85b10747f4']);
   const rulesDir = path.join(source, 'rules');
   const rulePath = readdirSync(rulesDir)
     .map((file) => path.join(rulesDir, file))
@@ -118,6 +128,12 @@ it('watches a saved model and repairs a partial gateway without touching blocked
     expect(readFileSync(local)).toEqual(previous);
     writeRule(original);
     await expectGateway('complete');
+    select([]);
+    await expect
+      .poll(() => JSON.parse(readFileSync(gateway, 'utf8')).paths, {
+        timeout: 3000,
+      })
+      .toEqual({});
   } catch (error) {
     throw new Error(`Context watcher failed: ${output}`, { cause: error });
   } finally {

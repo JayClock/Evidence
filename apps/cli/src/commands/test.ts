@@ -3,6 +3,7 @@ import { EntityIdSchema } from '@evidence-poc/evidence-schema';
 import { readFile } from 'node:fs/promises';
 import {
   openWorkspace,
+  readDeliverySelection,
   checkWorkspacePath,
   writeWorkspaceFile,
 } from '@evidence-poc/evidence-model-io';
@@ -104,6 +105,7 @@ export async function testCommand(
     ? await compileAcceptanceBaseline(
         await loadModel(baselineWorkspace.model),
         readPublishedHypermediaFormat(baselineWorkspace.root),
+        readDeliverySelection(baselineWorkspace.root),
       )
     : undefined;
   const suite = await runAcceptanceSuite({

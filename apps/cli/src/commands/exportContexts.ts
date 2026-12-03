@@ -2,14 +2,19 @@ import { setTimeout as pause } from 'node:timers/promises';
 import {
   checkWorkspacePath,
   openWorkspace,
+  readDeliverySelection,
 } from '@evidence-poc/evidence-model-io';
 import {
   loadModel,
+  canonicalJson,
+  serviceContractsOf,
+  writeOutput,
   planContextDelivery,
   verifyContextDelivery,
   writeContextDelivery,
   type HypermediaFormat,
 } from '@evidence-poc/evidence-api';
+import { verifyDeliverables } from './verifyDeliverables.js';
 import type { CommandContext } from '../context.js';
 
 /** Desktop syncs live edits; the CLI only ever syncs a stable saved source. */
@@ -31,26 +36,56 @@ export async function exportContexts(
           .map(({ code, message }) => `${code}: ${message}`)
           .join('\n'),
       );
-    return index;
+    const selection = readDeliverySelection(workspace.root);
+    return {
+      document: index.document,
+      selection,
+      key: JSON.stringify([index.modelDigest, selection]),
+    };
   };
   let synced: string | undefined;
   let observed: string | undefined;
   let lastError: string | undefined;
   do {
     try {
-      const { modelDigest, document } = await read();
-      const stable = !watch || modelDigest === observed;
-      observed = modelDigest;
-      if (stable && modelDigest !== synced) {
-        const plan = await planContextDelivery(document, hypermediaFormat);
-        if ((await read()).modelDigest !== modelDigest)
+      const { key, document, selection } = await read();
+      const stable = !watch || key === observed;
+      observed = key;
+      if (stable && key !== synced) {
+        const plan = await planContextDelivery(
+          document,
+          hypermediaFormat,
+          selection,
+        );
+        if ((await read()).key !== key)
           throw new Error(
             'SOURCE_CHANGED: model changed while projecting API contracts',
           );
-        const { root: project, delivery: out, model } = openWorkspace(root);
+        for (const { code, message } of plan.warnings)
+          context.stderr(`${code}: ${message}`);
+        const {
+          root: project,
+          delivery: out,
+          model,
+          release,
+        } = openWorkspace(root);
+        checkWorkspacePath(project, release, 'directory');
+        const files: Record<string, string> = {
+          'openapi.json': canonicalJson(plan.release.openapi),
+        };
+        for (const { serviceId, contract } of serviceContractsOf(plan.release))
+          files[`services/${serviceId}/openapi.json`] = canonicalJson(contract);
+        const releaseStatus = verifyDeliverables(release, files);
         checkWorkspacePath(project, out, 'directory');
         if (verify) {
-          const stale = verifyContextDelivery(out, plan, model);
+          const stale = [
+            ...verifyContextDelivery(out, plan, model),
+            ...[
+              ...releaseStatus.staleFiles,
+              ...releaseStatus.extraFiles,
+              ...releaseStatus.missingFiles,
+            ].map((file) => `release/${file}`),
+          ];
           if (stale.length)
             context.stderr(
               stale.map((file) => `OUT_OF_SYNC: ${file}`).join('\n'),
@@ -62,10 +97,11 @@ export async function exportContexts(
           return stale.length ? 1 : 0;
         }
         const result = writeContextDelivery(out, plan, model);
+        if (!releaseStatus.synchronized) writeOutput(release, files);
         context.stdout(
           `Context API drafts: ${result.synced} synced, ${result.blocked} blocked (${result.changedFiles.length} files updated).`,
         );
-        synced = modelDigest;
+        synced = key;
       }
       lastError = undefined;
     } catch (error) {

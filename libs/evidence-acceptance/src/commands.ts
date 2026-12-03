@@ -13,6 +13,7 @@ import { OasdiffError } from './diff/oasdiffRunner.js';
 import {
   checkWorkspacePath,
   openWorkspace,
+  selectionForModelDirectory,
   serviceContractPath,
 } from '@evidence-poc/evidence-model-io';
 
@@ -104,8 +105,14 @@ export const runDiff = async (options: DiffCliOptions): Promise<CliResult> => {
         },
         exitCode: 2,
       };
-    const before = buildProjection({ index: base.index }).projection;
-    const after = buildProjection({ index: target.index }).projection;
+    const before = buildProjection({
+      index: base.index,
+      selection: selectionForModelDirectory(options.base),
+    }).projection;
+    const after = buildProjection({
+      index: target.index,
+      selection: selectionForModelDirectory(options.target),
+    }).projection;
     const diff = await compareContracts(before, after);
     return {
       output: options.format === 'json' ? diff : diff.changelog,
