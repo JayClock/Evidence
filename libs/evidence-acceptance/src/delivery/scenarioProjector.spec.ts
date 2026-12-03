@@ -100,7 +100,8 @@ describe('native story acceptance projection', () => {
   });
   it('selects and binds a compensation command from the breached request example', () => {
     let model = createAcceptanceModel();
-    model.stories[0]!.steps.pop();
+    const asOf = '2026-04-02T10:00:00Z';
+    const expiredAt = '2026-04-04T10:00:00Z';
     model = structuredClone(
       executeOperator(
         model,
@@ -109,12 +110,19 @@ describe('native story acceptance projection', () => {
           input: {
             requestRef: '186b3e07-8be8-5cea-ad93-f899c416d066',
             condition: '未按期付款',
+            forkSource: {
+              storyId: 'payment',
+              stepId: 'requested',
+              asOf,
+              values: { expired_at: expiredAt },
+            },
             outcome: {
               kind: 'compensation_pair',
               request: {
                 key: 'request.penalty',
                 name: 'Penalty',
                 label: '违约金',
+                deadlineMeaning: '索赔后两天内支付',
                 responsibleRoleRef: '49cf3b57-b5d5-5982-a5a6-dda759fc3da4',
               },
               confirmation: {
@@ -129,20 +137,9 @@ describe('native story acceptance projection', () => {
         { source: 'ui' },
       ).document,
     );
-    const penalty = {
-      id: 'claimed',
-      sequence: 3,
-      actorRef: '49cf3b57-b5d5-5982-a5a6-dda759fc3da4',
-      activity: '索赔',
-      workObjectRef: model.entities.find(
-        ({ key }) => key === 'request.penalty',
-      )!.id,
-      asOf: '2026-04-02T10:00:00Z',
-      basedOn: ['requested'],
-      values: { started_at: '2026-04-02T10:00:00Z' },
-    };
-    model.stories[0]!.steps.push(penalty);
-    const { steps } = projectAcceptanceTests(model).flows[0]!;
+    const branch = model.stories[1]!;
+    const projection = projectAcceptanceTests(model, undefined, branch.id);
+    const { steps } = projection.flows[0]!;
     const claim = steps.find(({ route }) => route.purpose === 'compensate')!;
     const original = steps.find(
       ({ route }) => route.entityRef === '186b3e07-8be8-5cea-ad93-f899c416d066',
@@ -151,7 +148,16 @@ describe('native story acceptance projection', () => {
       '/payments/{paymentId}/compensations/penalty',
     );
     expect(original.captures[claim.parameters.paymentId!]).toBe('$.id');
-    penalty.basedOn = ['signed'];
+    expect(claim).toMatchObject({
+      asOf,
+      assertions: { '$["started_at"]': asOf, '$["expired_at"]': expiredAt },
+    });
+    const bruno = renderBruno(projection);
+    expect(
+      bruno[brunoRequestPath(0, steps.indexOf(claim), claim.ref)],
+    ).toContain('x-evidence-asof: {{asOf_2}}');
+    expect(bruno['environments/test.bru']).toContain(`asOf_2: ${asOf}`);
+    branch.steps[0]!.basedOn = ['payment#signed'];
     expect(() => projectAcceptanceTests(model)).toThrow(
       'requires one breach branch',
     );
