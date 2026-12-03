@@ -17,19 +17,22 @@ import {
 type Captures = NonNullable<StoryStepAST['pathParameters']>;
 
 /** Map actual URI parameters only. An entrance can also describe a different canonical itemPath. */
+function pathParametersOf(route: RouteAddress) {
+  return Object.entries(route.parameterEntityRefs).filter(([name]) =>
+    route.path.includes(`{${name}}`),
+  );
+}
+
 function parameterChanges(before: RouteAddress, after: RouteAddress) {
   const namesByEntity = new Map(
-    Array.from(after.path.matchAll(/\{([^}]+)\}/g), ([, name]) => [
-      after.parameterEntityRefs[name!],
-      name!,
+    pathParametersOf(after).map(([name, ref]) => [ref, name]),
+  );
+  return new Map(
+    pathParametersOf(before).map(([name, ref]) => [
+      name,
+      namesByEntity.get(ref) ?? name,
     ]),
   );
-  const changes = new Map<string, string>();
-  for (const [, name] of before.path.matchAll(/\{([^}]+)\}/g)) {
-    const next = namesByEntity.get(before.parameterEntityRefs[name!]);
-    if (next !== undefined) changes.set(name!, next);
-  }
-  return changes;
 }
 
 export function migrateStoryPathParameters(
@@ -59,15 +62,29 @@ export function migrateStoryPathParameters(
           .filter((key) => key !== undefined),
       );
       const [next] = names;
-      if (names.size === 1 && next !== name) moves.set(name, next!);
+      if (names.size === 1 && next !== undefined && next !== name)
+        moves.set(name, next);
     }
-    if (!moves.size) return;
-    // Preserve every authored capture if a stale or ambiguous key occupies its destination.
-    const renamed = entries.map(
-      ([name, capture]) => [moves.get(name) ?? name, capture] as const,
-    );
-    if (new Set(renamed.map(([name]) => name)).size === entries.length)
-      source.pathParameters = Object.fromEntries(renamed);
+    // Withhold only moves that would overwrite a capture. A blocked move can in turn
+    // occupy another destination; swaps and independent moves are still safe.
+    while (moves.size) {
+      const occupied = new Set<string>();
+      const conflicts = new Set<string>();
+      for (const [name] of entries) {
+        const target = moves.get(name) ?? name;
+        if (occupied.has(target)) conflicts.add(target);
+        occupied.add(target);
+      }
+      if (!conflicts.size) {
+        source.pathParameters = Object.fromEntries(
+          entries.map(([name, capture]) => [moves.get(name) ?? name, capture]),
+        );
+        return;
+      }
+      for (const [name, target] of moves) {
+        if (conflicts.has(target)) moves.delete(name);
+      }
+    }
   }
   // The resolver clones and canonicalizes the lineage. Only write back to authored sources.
   const model = {
