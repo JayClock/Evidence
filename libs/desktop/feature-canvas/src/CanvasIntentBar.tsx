@@ -30,7 +30,6 @@ import {
   type SelectionOperator,
 } from '@evidence-poc/evidence-model-core';
 import {
-  evidenceStageOf,
   isContractContext,
   isEvidenceEntity,
   isFulfillmentConfirmation,
@@ -217,7 +216,9 @@ function businessSuggestion(
     };
   if (
     entity.kind === 'other_evidence' &&
-    evidenceStageOf(entity) === 'fulfillment' &&
+    graph.evidenceStageOf(entity) === 'fulfillment' &&
+    (!entity.contextRef ||
+      isContractContext(graph.getEntity(entity.contextRef))) &&
     !graph
       .outgoing(entity.id)
       .some(

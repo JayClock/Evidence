@@ -1,6 +1,5 @@
 import type { DomainGraph } from '@evidence-poc/evidence-model-core';
 import {
-  evidenceStageOf,
   isContextEntity,
   isFulfillmentConfirmation,
   isPartyRole,
@@ -26,7 +25,7 @@ export const focusedBusinessContext = (
   graph: DomainGraph,
   entity: EvidenceEntityAST,
 ) => {
-  const stage = evidenceStageOf(entity);
+  const stage = graph.evidenceStageOf(entity);
   const owner =
     entity.contextRef === undefined
       ? undefined
@@ -52,12 +51,21 @@ export const focusedBusinessContext = (
         .filter(({ kind }) => kind === 'plays_role')
         .map(({ sourceRef }) => sourceRef),
     }));
+  const outgoing = graph.outgoing(entity.id);
+  const channelEvidence = new Set([entity.id]);
+  if (entity.kind === 'other_evidence' && context?.kind === 'pre_contract') {
+    for (const edge of outgoing) {
+      if (edge.kind === 'references') channelEvidence.add(edge.targetRef);
+    }
+  }
   const channelResponses =
     stage === 'rfp' || stage === 'proposal'
       ? graph
           .preContractPairs()
           .flatMap(({ rfp, proposals }) =>
-            rfp.id === entity.id || proposals.some(({ id }) => id === entity.id)
+            rfp.contextRef === entity.contextRef &&
+            (channelEvidence.has(rfp.id) ||
+              proposals.some(({ id }) => channelEvidence.has(id)))
               ? [{ rfp: named(rfp), proposals: proposals.map(named) }]
               : [],
           )
@@ -86,7 +94,6 @@ export const focusedBusinessContext = (
     })),
   }));
   const subjectMatters = graph.subjectMattersOf(entity.id).map(named);
-  const outgoing = graph.outgoing(entity.id);
   const isTerminalHandoff = outgoing.some(
     (edge) =>
       edge.flowKind === 'escalation' && edge.terminalRemedyKind !== undefined,
@@ -151,7 +158,7 @@ export const focusedBusinessContext = (
   }
 
   return {
-    stage,
+    stage: stage ?? null,
     context: context ? { ...named(context), kind: context.kind } : null,
     contract: contract ? named(contract) : null,
     parties,

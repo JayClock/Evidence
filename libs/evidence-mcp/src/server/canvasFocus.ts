@@ -6,7 +6,6 @@ import {
   type ModelSelection,
 } from '@evidence-poc/evidence-model-core';
 import {
-  evidenceStageOf,
   isEvidenceEntity,
   isParticipantEntity,
   type DomainModelDocument,
@@ -90,7 +89,7 @@ export function canvasFocus(
     evidences: document.entities.filter(isEvidenceEntity).map((evidence) => ({
       id: evidence.id,
       label: evidence.label,
-      stage: evidenceStageOf(evidence),
+      stage: graph.evidenceStageOf(evidence) ?? null,
     })),
     participants: document.entities
       .filter(isParticipantEntity)

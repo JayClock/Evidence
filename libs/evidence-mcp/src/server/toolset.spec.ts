@@ -8,6 +8,7 @@ import { describe, expect, it, vi } from 'vitest';
 
 import {
   SplitEvidenceToPairInputSchema,
+  createEmptyDomainModel,
   type DomainModelDocument,
 } from '@evidence-poc/evidence-schema';
 
@@ -265,6 +266,93 @@ const toolOf = (name: string) => {
 };
 
 describe('createEvidenceTools', () => {
+  it('reports channel responses and undecided stages for supporting evidence in canvas focus', async () => {
+    const { client, tool } = toolOf(TOOL_NAMES.getCanvasFocusContext);
+    const document = createEmptyDomainModel();
+    const channel = {
+      type: 'entity',
+      category: 'context',
+      kind: 'pre_contract',
+      id: 'cf6547c6-f88b-5758-ae52-96ef96eaccc6',
+      key: 'sourcing',
+      name: 'Sourcing',
+      label: '询价渠道',
+    } as const;
+    const attachment = {
+      type: 'entity',
+      category: 'evidence',
+      kind: 'other_evidence',
+      id: '689fb535-f834-537e-a33a-001ef0666d96',
+      key: 'specification',
+      name: 'Specification',
+      label: '招标技术规范',
+      contextRef: channel.id,
+    } as const;
+    const rfp = {
+      ...attachment,
+      id: 'ce4af3b3-730e-5a01-a94d-21bb82fe405c',
+      key: 'inquiry',
+      label: '询价单',
+      kind: 'rfp',
+    } as const;
+    const proposal = {
+      ...rfp,
+      id: 'b6bc06b8-5048-5f7f-ab34-71835b442704',
+      key: 'quote',
+      label: '报价单',
+      kind: 'proposal',
+    } as const;
+    const draft = {
+      ...attachment,
+      id: 'b0a9c2ec-b8f9-57e9-aa31-ea00c5fc2e75',
+      key: 'unassigned',
+      contextRef: undefined,
+    };
+    document.entities.push(channel, rfp, proposal, attachment, draft);
+    const reference = {
+      type: 'relationship',
+      kind: 'references',
+      id: 'relation.specification',
+      sourceRef: attachment.id,
+      targetRef: rfp.id,
+      label: '询价附件',
+    } as const;
+    document.relationships.push(reference);
+    vi.mocked(client.getDomainModel).mockResolvedValue({
+      document,
+      summary: { contracts: 0, fulfillments: 0, entities: 5, rules: 0 },
+    });
+    const focus = async (id: string) =>
+      JSON.parse((await tool.run({ nodeRefs: [id] })).text);
+    const unresolved = await focus(draft.id);
+    expect(unresolved.evidences).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({ id: draft.id, stage: null }),
+        expect.objectContaining({ id: attachment.id, stage: 'rfp' }),
+      ]),
+    );
+    expect(unresolved.flowReadiness).toMatchObject({
+      stage: null,
+      fulfillments: [],
+    });
+    expect(unresolved.flowReadiness).not.toHaveProperty('suggestedNextStep');
+    expect((await focus(attachment.id)).flowReadiness).toMatchObject({
+      stage: 'rfp',
+      context: { id: channel.id },
+      suggestedNextStep: 'clarify_channel_response',
+    });
+    document.relationships.push({
+      ...reference,
+      id: 'relation.response',
+      sourceRef: proposal.id,
+    });
+    const answered = (await focus(attachment.id)).flowReadiness;
+    expect(answered.channelResponses).toMatchObject([
+      { rfp: { id: rfp.id }, proposals: [{ id: proposal.id }] },
+    ]);
+    expect(answered).not.toHaveProperty('suggestedNextStep');
+  });
+
   it('reports separate party roles when focusing on a channel and a contract', () => {
     const document = createProcurementModel();
     document.entities.push(
