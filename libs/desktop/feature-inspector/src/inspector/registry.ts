@@ -92,6 +92,12 @@ const NAME_PROPERTY: InspectorPropertyDefinition = {
   editor: 'text',
 };
 
+const KEY_PROPERTY: InspectorPropertyDefinition = {
+  field: 'key',
+  label: '业务键',
+  editor: 'text',
+};
+
 const NOTES_PROPERTY: InspectorPropertyDefinition = {
   field: 'notes',
   label: '备注',
@@ -128,6 +134,7 @@ const GROUPS: Record<EntityCategory, InspectorGroupDefinition[]> = {
         ID_PROPERTY,
         LABEL_PROPERTY,
         NAME_PROPERTY,
+        KEY_PROPERTY,
         {
           field: 'kind',
           label: '凭证类型',
@@ -182,6 +189,7 @@ const GROUPS: Record<EntityCategory, InspectorGroupDefinition[]> = {
         ID_PROPERTY,
         LABEL_PROPERTY,
         NAME_PROPERTY,
+        KEY_PROPERTY,
         {
           field: 'kind',
           label: '参与元素类型',
@@ -205,6 +213,7 @@ const GROUPS: Record<EntityCategory, InspectorGroupDefinition[]> = {
         ID_PROPERTY,
         LABEL_PROPERTY,
         NAME_PROPERTY,
+        KEY_PROPERTY,
         {
           field: 'kind',
           label: '角色类型',
@@ -228,6 +237,7 @@ const GROUPS: Record<EntityCategory, InspectorGroupDefinition[]> = {
         ID_PROPERTY,
         LABEL_PROPERTY,
         NAME_PROPERTY,
+        KEY_PROPERTY,
         {
           field: 'kind',
           label: '上下文类型',

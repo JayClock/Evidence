@@ -41,11 +41,14 @@ describe('inspector groups', () => {
       'id',
       'label',
       'name',
+      'key',
       'kind',
     ]);
     expect(general?.properties[0]?.editor).toBe('readonly-id');
     expect(
-      general?.properties[3]?.options?.map((option) => option.value),
+      general?.properties
+        .find(({ field }) => field === 'kind')
+        ?.options?.map((option) => option.value),
     ).toEqual([
       'rfp',
       'proposal',
@@ -57,7 +60,9 @@ describe('inspector groups', () => {
   });
 
   it('shows the vocabulary label while keeping the persisted id as the value', () => {
-    const kind = getInspectorGroup('evidence', 'general')?.properties[3];
+    const kind = getInspectorGroup('evidence', 'general')?.properties.find(
+      ({ field }) => field === 'kind',
+    );
 
     expect(kind?.options?.[0]).toEqual({ label: '询价', value: 'rfp' });
   });
@@ -79,6 +84,7 @@ describe('inspector groups', () => {
       'id',
       'label',
       'name',
+      'key',
       'kind',
       'rootRefs',
       'attributes',

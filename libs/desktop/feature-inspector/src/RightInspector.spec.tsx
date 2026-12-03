@@ -2,10 +2,12 @@ import {
   candidateRoute,
   reviewRoute,
 } from '@evidence-poc/desktop-testing/liveDelivery';
-import { fireEvent, render, screen } from '@testing-library/react';
+import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 
 import {
+  type DualOperatorCommand,
+  buildRouteAddresses,
   createDomainGraph,
   createModelSession,
 } from '@evidence-poc/evidence-model-core';
@@ -194,7 +196,94 @@ describe('RightInspector', () => {
     setup('35f8cb1d-50ea-5a11-a3d0-20b967bfd12a').renderInspector();
     expect(screen.getByText('采购协议')).toBeVisible();
     expect(screen.getByText('Procurement Contract')).toBeVisible();
-    expect(screen.queryByRole('textbox', { name: '业务名称' })).toBeNull();
+    expect(screen.getByText('evidence.contract')).toBeVisible();
+    expect(
+      within(screen.getByRole('region', { name: '对象摘要' })).queryByRole(
+        'textbox',
+      ),
+    ).toBeNull();
+  });
+
+  it('keeps the business key focused while the English name updates its route and restores rejected keys', () => {
+    const model = createDesktopFixture();
+    const subscriber = model.entities.find(
+      ({ key }) => key === 'participant.buyer',
+    )!;
+    const domain = model.entities.find(({ key }) => key === 'context.catalog')!;
+    if (subscriber.category !== 'participant' || domain.category !== 'context')
+      throw new Error('Missing domain fixture');
+    Object.assign(subscriber, {
+      name: 'Subscriber',
+      key: 'party.subscriber',
+      contextRef: domain.id,
+      lifecycle: 'creatable',
+    });
+    domain.rootRefs!.push(subscriber.id);
+    const session = createModelSession({ document: model });
+    session.select(subscriber.id);
+    const renameEntity = vi.fn(
+      (input: DualOperatorCommand<'rename_entity'>['input']) => {
+        try {
+          session.dispatch({ operator: 'rename_entity', input });
+          return true;
+        } catch {
+          return false;
+        }
+      },
+    );
+    const quickMutate = {
+      renameEntity,
+      renameRelationship: vi.fn(),
+      updateCardinality: vi.fn(),
+      rebindResponsibleRole: vi.fn(),
+      deleteSelection: vi.fn(),
+      lockRequestInput: vi.fn(),
+    };
+    const pane = () => {
+      const route = buildRouteAddresses(session.getDocument()).find(
+        (r) => r.entityRef === subscriber.id && r.purpose === 'register',
+      )!;
+      return (
+        <RightInspector
+          graph={session.getGraph()}
+          selection={session.getSelection()}
+          quickMutate={quickMutate}
+          routes={[
+            candidateRoute(
+              reviewRoute(route.id, route.purpose, {
+                entityRef: subscriber.id,
+                path: route.path,
+              }),
+            ),
+          ]}
+        />
+      );
+    };
+    const { rerender } = render(pane());
+    expect(screen.getByText('POST /subscribers')).toBeVisible();
+    const name = screen.getByRole('textbox', { name: '英文业务名' });
+    const key = screen.getByRole('textbox', { name: '业务键' });
+    act(() => name.focus());
+    fireEvent.change(name, { target: { value: 'User' } });
+    act(() => key.focus());
+    expect(renameEntity).toHaveBeenCalledExactlyOnceWith({
+      entityId: subscriber.id,
+      name: 'User',
+      key: 'party.user',
+    });
+    rerender(pane());
+    expect(key).toHaveFocus();
+    expect(key).toHaveValue('party.user');
+    expect(screen.getByText('POST /users')).toBeVisible();
+    for (const value of ['Party.User', domain.key]) {
+      fireEvent.change(key, { target: { value } });
+      fireEvent.blur(key);
+      expect(key).toHaveValue('party.user');
+    }
+    fireEvent.change(key, { target: { value: 'party.reader' } });
+    fireEvent.blur(key);
+    rerender(pane());
+    expect(screen.getByText('POST /readers')).toBeVisible();
   });
 
   it('shows declared derivation details when expanding an attribute', () => {

@@ -10,7 +10,10 @@ import {
   TabsTrigger,
   TabsContent,
 } from '@evidence-poc/desktop-ui-kit';
-import { whatIfRulesForStep } from '@evidence-poc/evidence-model-core';
+import {
+  deriveRenamedEntityKey,
+  whatIfRulesForStep,
+} from '@evidence-poc/evidence-model-core';
 import { entityKindLabel, type EntityAST } from '@evidence-poc/evidence-schema';
 import type { RightInspectorProps } from '../RightInspector';
 import { AttributeDataGridCard } from './AttributeDataGrid';
@@ -131,22 +134,54 @@ export function EntityInspectorPane({
               <code className="min-w-0 wrap-anywhere">{entity.id}</code>
               <CopyEntityId id={entity.id} />
             </span>
-            {quickMutate ? (
+          </div>
+          {quickMutate ? (
+            <>
               <InlineName
                 label="英文业务名"
                 value={entity.name}
-                commit={(text) =>
-                  quickMutate.renameEntity({ entityId: entity.id, name: text })
+                commit={(name) => {
+                  const key = deriveRenamedEntityKey(
+                    entity,
+                    name,
+                    graph.entities(),
+                  );
+                  return quickMutate.renameEntity({
+                    entityId: entity.id,
+                    name,
+                    ...(key && key !== entity.key && { key }),
+                  });
+                }}
+              />
+              <InlineName
+                label="业务键"
+                value={entity.key}
+                commit={(key) =>
+                  quickMutate.renameEntity({ entityId: entity.id, key })
                 }
               />
-            ) : (
-              <span>{entity.name}</span>
-            )}
-          </div>
+            </>
+          ) : (
+            <dl className="grid grid-cols-[auto_1fr] gap-x-2">
+              <dt>英文业务名</dt>
+              <dd>{entity.name}</dd>
+              <dt>业务键</dt>
+              <dd>
+                <code className="wrap-anywhere">{entity.key}</code>
+              </dd>
+            </dl>
+          )}
           {first && (
-            <code className="rounded-md border border-dev-border bg-dev-subtle px-2 py-1 wrap-anywhere text-dev-accent">
-              {first.method} {first.path}
-            </code>
+            <>
+              <code className="rounded-md border border-dev-border bg-dev-subtle px-2 py-1 wrap-anywhere text-dev-accent">
+                {first.method} {first.path}
+              </code>
+              {quickMutate && (
+                <p className="text-xs text-muted-foreground">
+                  修改英文名或业务键会同步更新衍生路由和故事路径参数。已有发布契约时，请在交付中心核对兼容性变更。
+                </p>
+              )}
+            </>
           )}
         </section>
       </Card>

@@ -23,7 +23,8 @@ export function RegistryGroups({
         p.editor !== 'readonly-id' &&
         p.editor !== 'attribute-table' &&
         p.field !== 'label' &&
-        p.field !== 'name',
+        p.field !== 'name' &&
+        p.field !== 'key',
     );
     if (!properties.length) return null;
     return (

@@ -274,14 +274,28 @@ describe('direct manipulation in the desktop editor', () => {
     const saved = () => api.calls.persistence.at(-1)!.document;
     const savedRequest = () =>
       saved().entities.find((e) => e.id === request.id)!;
-    expect(savedRequest().name).toBe('Revised Delivery Request');
+    expect(savedRequest()).toMatchObject({
+      name: 'Revised Delivery Request',
+      key: 'evidence.revised-delivery-request',
+    });
+    fireEvent.keyDown(window, { key: 'z', metaKey: true });
+    expect(savedRequest()).toMatchObject({
+      name: request.name,
+      key: request.key,
+    });
+    expect(details().getByRole('textbox', { name: '业务键' })).toHaveValue(
+      request.key,
+    );
+    fireEvent.keyDown(window, { key: 'z', metaKey: true, shiftKey: true });
+    expect(savedRequest().key).toBe('evidence.revised-delivery-request');
+    const renameWrites = api.calls.persistence.length;
     fireEvent.mouseDown(details().getByRole('tab', { name: '关系与接口' }), {
       button: 0,
     });
     const role = details().getByRole('combobox', { name: '签署/经办角色' });
     chooseOption(role, '采购方');
     expect(role).toHaveTextContent('供应方');
-    expect(api.calls.persistence).toHaveLength(1);
+    expect(api.calls.persistence).toHaveLength(renameWrites);
     const badge = within(screen.getByLabelText('履约模型画布')).getByRole(
       'button',
       {
