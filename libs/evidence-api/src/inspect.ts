@@ -86,7 +86,11 @@ export const inspectSummary = (index: ModelIndex): InspectSummary => {
       .map((entity) => entity.id)
       .sort(),
     testExamples: index.document.stories
-      .flatMap((story) => story.steps.map((step) => `${story.id}#${step.id}`))
+      .flatMap((story) =>
+        [...(story.fixtures ?? []), ...story.steps].map(
+          ({ id }) => `${story.id}#${id}`,
+        ),
+      )
       .sort(),
     inputFiles: index.files,
   };

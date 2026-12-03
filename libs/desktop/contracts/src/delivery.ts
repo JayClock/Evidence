@@ -74,7 +74,8 @@ export interface DeliveryStoryStepBinding
   readonly routeId: string | null;
 }
 
-export interface DeliveryStoryFlow extends Omit<BoundStoryFlow, 'steps'> {
+export interface DeliveryStoryFlow
+  extends Omit<BoundStoryFlow, 'steps' | 'fixtures'> {
   readonly steps: readonly DeliveryStoryStepBinding[];
 }
 

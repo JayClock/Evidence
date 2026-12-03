@@ -149,6 +149,7 @@ export { reviewExamplesOf } from './openapi/contractBuilder.js';
 export {
   bindStoryFlowsToRoutes,
   storyRefsByRoute,
+  type BoundStoryFixture,
   type BoundStoryFlow,
   type BoundStoryStep,
   type RouteStoryRef,

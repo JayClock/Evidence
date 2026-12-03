@@ -339,7 +339,7 @@ it('projects explicit roots, nested collections and singletons, and registration
   });
   const contentPath =
     '/authors/{authorId}/columns/{columnId}/contents/{contentId}';
-  const steps = [
+  const fixtures = [
     {
       id: 'register-author',
       actorRef: 'b87f1b7f-ae7f-5789-a4b3-86e318c4b72b',
@@ -356,14 +356,17 @@ it('projects explicit roots, nested collections and singletons, and registration
     id: 'registration',
     title: 'Registration',
     kind: 'primary',
-    steps: steps.map((step, index) => ({
-      ...step,
-      sequence: index + 1,
-      activity: 'Register',
+    fixtures: fixtures.map((fixture) => ({ ...fixture, values: {} })),
+    steps: [{
+      id: 'publish',
+      sequence: 1,
+      actorRef: fixtures[0]!.actorRef,
+      activity: 'Publish',
+      workObjectRef: '677e6d80-e43f-5f90-a616-f7cd63ddb3cb',
       asOf: '2026-01-01T00:00:00Z',
       basedOn: [],
       values: {},
-    })),
+    }],
   });
   expect(strictValidateDomainModel(document).issues).toEqual([]);
   const routes = buildDeliveryRoutes(document);

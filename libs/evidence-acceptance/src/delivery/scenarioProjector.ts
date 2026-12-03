@@ -88,7 +88,10 @@ export type SuiteProjection = Omit<AcceptanceProjection, 'flows'> & {
 };
 interface Case {
   ref: string;
-  source: BoundStoryStep['source'];
+  source: Pick<
+    BoundStoryStep['source'],
+    'values' | 'pathParameters' | 'inputs' | 'expect' | 'asOf' | 'actorRef'
+  >;
   status: number;
   route: DeliveryRoute;
   dependencies: string[];
@@ -203,6 +206,31 @@ function projectStory(
   format: HypermediaFormat,
 ): AcceptanceFlow {
   const cases = new Map<string, Case>();
+  for (const fixture of story.fixtures) {
+    const { ref, route, bindingError, source, asOf, expectedStatus, actorRef } =
+      fixture;
+    if (!route || !actorRef || !asOf)
+      return fail(ref, bindingError ?? 'no fixture caller or business clock');
+    cases.set(ref, {
+      ref,
+      route,
+      source: {
+        values: source.values,
+        pathParameters: source.pathParameters,
+        asOf,
+        actorRef,
+      },
+      status: expectedStatus,
+      dependencies: [
+        ...new Set([
+          ...source.dependsOn,
+          ...Object.values(source.pathParameters ?? {}).map(
+            ({ stepRef }) => stepRef,
+          ),
+        ]),
+      ],
+    });
+  }
   for (const {
     source,
     ref,

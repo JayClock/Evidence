@@ -25,6 +25,7 @@ export type { DeliveryRoute } from './delivery/routes.js';
 export {
   bindStoryFlowsToRoutes,
   storyRefsByRoute,
+  type BoundStoryFixture,
   type BoundStoryFlow,
   type BoundStoryStep,
   type RouteStoryRef,

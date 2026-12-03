@@ -402,7 +402,10 @@ export const generateDeliveryContract = (
   const responseSchema = registerSchemas(registry, routes, format);
   const { byRoute, ...navigation } = buildOpenApiTagMetadata(document, routes);
   const stories = storyRefsByRoute(
-    bindStoryFlowsToRoutes(document, routes),
+    bindStoryFlowsToRoutes(document, routes).map((flow) => ({
+      ...flow,
+      steps: [...flow.fixtures, ...flow.steps],
+    })),
     (step) => step.route?.id ?? null,
   );
   for (const route of routes)

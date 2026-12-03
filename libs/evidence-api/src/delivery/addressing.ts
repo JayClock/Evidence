@@ -3,6 +3,7 @@ import {
   isContextEntity,
   isEvidenceEntity,
   isPartyRole,
+  type DomainStoryAST,
 } from '@evidence-poc/evidence-schema';
 import type { DeliveryRoute } from './routes.js';
 
@@ -72,6 +73,12 @@ const partyRoles = (
       graph.getEntity(a)!.key.localeCompare(graph.getEntity(b)!.key),
     );
 
+export const firstAuthoredStep = ({ steps }: DomainStoryAST) =>
+  steps.reduce<DomainStoryAST['steps'][number] | undefined>(
+    (first, step) => (!first || step.sequence < first.sequence ? step : first),
+    undefined,
+  );
+
 export const callerRoles = (
   graph: DomainGraph,
   route: UnaddressedRoute,
@@ -80,10 +87,12 @@ export const callerRoles = (
   const context = graph.getEntity(route.contextRef);
   if (!isContextEntity(context)) return [];
   if (context.kind === 'domain') {
-    const actors = graph.document.stories.flatMap(({ steps }) =>
-      steps
-        .filter(({ workObjectRef }) => workObjectRef === route.entityRef)
-        .map(({ actorRef }) => actorRef),
+    const actors = graph.document.stories.flatMap((story) =>
+      (story.fixtures ?? []).flatMap((fixture) => {
+        if (fixture.workObjectRef !== route.entityRef) return [];
+        const actorRef = fixture.actorRef ?? firstAuthoredStep(story)?.actorRef;
+        return actorRef ? [actorRef] : [];
+      }),
     );
     return partyRoles(graph, actors);
   }

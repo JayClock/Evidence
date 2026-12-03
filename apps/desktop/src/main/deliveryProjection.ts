@@ -223,13 +223,15 @@ export const livePreviewOf = async (
     apiSummary: outcome.summary,
     domainContexts: domainContextsOf(graph),
     contractFlows: contractFlowsOf(graph),
-    storyFlows: bindStoryFlowsToRoutes(input.document, routes).map((flow) => ({
-      ...flow,
-      steps: flow.steps.map(({ route, source: _source, ...step }) => ({
-        ...step,
-        routeId: route?.id ?? null,
-      })),
-    })),
+    storyFlows: bindStoryFlowsToRoutes(input.document, routes).map(
+      ({ fixtures: _fixtures, steps, ...flow }) => ({
+        ...flow,
+        steps: steps.map(({ route, source: _source, ...step }) => ({
+          ...step,
+          routeId: route?.id ?? null,
+        })),
+      }),
+    ),
     reviewRoutes: routes.map((route) => {
       const entity = graph.getEntity(route.entityRef);
       const anchorEntityRef =

@@ -21,6 +21,7 @@ import {
 import {
   evaluateScenario,
   resolveStoryTraces,
+  resolveStoryFixtures,
 } from '@evidence-poc/evidence-model-core';
 import type { DomainModelDocument } from '@evidence-poc/evidence-schema';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
@@ -131,42 +132,36 @@ describe('built evidence story binary', () => {
     {
       workspace: 'home-renovation',
       flowId: 'custom-design',
+      firstStep: 'brief',
       registrations: [
-        [
-          'register-house',
-          'e0458137-66bc-5901-adc7-e5ac3b0d7013',
-          'thing',
-          'house-18',
-        ],
+        ['register-house', 'e0458137-66bc-5901-adc7-e5ac3b0d7013', 'house-18'],
       ],
     },
     {
       workspace: 'column-subscription',
       flowId: 'subscribe-and-open',
+      firstStep: 'subscribe',
       registrations: [
         [
           'register-publisher',
           'd1dfec0f-1d89-57cd-9799-61bd6e13c9e0',
-          'party',
           'publisher-main',
         ],
         [
           'register-column',
           '0e43e05e-5301-50e7-b5d0-71023d7ae18a',
-          'thing',
           'column-history',
         ],
         [
           'register-chapter',
           '1cf8db91-ce91-5b3e-9972-f491fb8b9e31',
-          'thing',
           'chapter-history-01',
         ],
       ],
     },
   ])(
-    'keeps registration steps in $workspace traces, previews and CLI stories',
-    async ({ workspace, flowId, registrations }) => {
+    'keeps $workspace registration in fixtures and starts its CLI story with evidence',
+    async ({ workspace, flowId, firstStep, registrations }) => {
       const example = path.join(repo, 'examples', workspace);
       const { document } = await readModelDirectory(
         path.join(example, '.evidence/model'),
@@ -194,24 +189,22 @@ describe('built evidence story binary', () => {
         flow?.steps.map(({ storyId, stepId }) => `${storyId}#${stepId}`),
       );
 
-      for (const [stepId, entityId, entityKind, id] of registrations) {
-        expect(
-          flow?.steps.find((step) => step.stepId === stepId),
-        ).toMatchObject({
-          entityId,
-          entityKind,
-          responsibleRoleRef: undefined,
-        });
-        expect(
-          preview.find(({ ref }) => ref === `${flowId}#${stepId}`),
-        ).toMatchObject({
-          values: { id },
-          gaps: [],
-        });
-        expect(
-          story?.scenes.find((scene) => scene.stepId === stepId)?.activity
-            .workObject,
-        ).toMatchObject({ entityId, entityKind });
+      expect(flow?.steps[0]).toMatchObject({ stepId: firstStep, sequence: 1 });
+      const fixtures = resolveStoryFixtures(document, flowId);
+      expect(
+        fixtures.map(({ id, workObjectRef, values }) => [
+          id,
+          workObjectRef,
+          values.id,
+        ]),
+      ).toEqual(registrations);
+      for (const [fixtureId] of registrations) {
+        expect(flow?.steps.some(({ stepId }) => stepId === fixtureId)).toBe(
+          false,
+        );
+        expect(story?.scenes.some(({ stepId }) => stepId === fixtureId)).toBe(
+          false,
+        );
       }
     },
   );

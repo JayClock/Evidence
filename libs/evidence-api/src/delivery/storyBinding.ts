@@ -1,8 +1,10 @@
 import {
   groupStoryTree,
+  resolveStoryFixtures,
   resolveStorySteps,
   storyStepRole,
   type FlowSegmentRole,
+  type ResolvedStoryFixture,
   type ResolvedStoryStep,
   type StoryTreeNode,
 } from '@evidence-poc/evidence-model-core';
@@ -11,7 +13,7 @@ import type {
   StoryForkAnchor,
   StoryKind,
 } from '@evidence-poc/evidence-schema';
-import { allowedCallerRoleRefs } from './addressing.js';
+import { allowedCallerRoleRefs, firstAuthoredStep } from './addressing.js';
 import type { DeliveryRoute } from './routes.js';
 
 export interface BoundStoryStep {
@@ -34,13 +36,74 @@ export interface BoundStoryStep {
   source: ResolvedStoryStep;
 }
 
+export interface BoundStoryFixture {
+  ref: string;
+  fixtureId: string;
+  storyId: string;
+  workObjectRef: string;
+  inherited: boolean;
+  role: FlowSegmentRole;
+  expectedStatus: number;
+  route: DeliveryRoute | null;
+  bindingError?: string;
+  actorRef?: string;
+  asOf?: string;
+  source: ResolvedStoryFixture;
+}
+
 export interface BoundStoryFlow {
   storyId: string;
   title: string;
   kind: StoryKind;
   forkedFrom?: StoryForkAnchor;
   forkSequence?: number;
+  fixtures: readonly BoundStoryFixture[];
   steps: readonly BoundStoryStep[];
+}
+
+function checkPathParameters(
+  source: ResolvedStoryStep | ResolvedStoryFixture,
+  route: DeliveryRoute,
+): string | undefined {
+  for (const name of Object.keys(source.pathParameters ?? {}))
+    if (!route.path.includes(`{${name}}`))
+      return `unknown path parameter '${name}'`;
+}
+
+function bindFixture(
+  fixture: ResolvedStoryFixture,
+  candidates: readonly DeliveryRoute[],
+  preceding: ReadonlyMap<string, string>,
+  actorRef: string | undefined,
+): Pick<BoundStoryFixture, 'route' | 'bindingError' | 'actorRef'> {
+  const missing = [
+    ...fixture.dependsOn,
+    ...Object.values(fixture.pathParameters ?? {}).map(
+      ({ stepRef }) => stepRef,
+    ),
+  ].find((ref) => !preceding.has(ref));
+  if (missing)
+    return {
+      route: null,
+      bindingError: `requires preceding fixture '${missing}'`,
+    };
+  if (candidates.length !== 1)
+    return {
+      route: null,
+      bindingError: 'requires exactly one modeled register route',
+    };
+  const route = candidates[0]!;
+  const bindingError = checkPathParameters(fixture, route);
+  if (bindingError) return { route: null, bindingError };
+  const roles = allowedCallerRoleRefs(route);
+  if (!actorRef)
+    return { route: null, bindingError: `no role can call ${route.id}` };
+  if (!roles.includes(actorRef))
+    return {
+      route: null,
+      bindingError: `role '${actorRef}' cannot call ${route.id}`,
+    };
+  return { route, actorRef };
 }
 
 function bindStep(
@@ -89,9 +152,8 @@ function bindStep(
         : `requires exactly one modeled ${step.expectedStatus === 200 ? 'GET' : 'POST'} route`,
     };
   const route = matches[0]!;
-  for (const name of Object.keys(step.pathParameters ?? {}))
-    if (!route.path.includes(`{${name}}`))
-      return { route: null, bindingError: `unknown path parameter '${name}'` };
+  const bindingError = checkPathParameters(step, route);
+  if (bindingError) return { route: null, bindingError };
   if (!allowedCallerRoleRefs(route).includes(step.actorRef))
     return {
       route: null,
@@ -106,10 +168,25 @@ export function bindStoryFlowsToRoutes(
   routes: readonly DeliveryRoute[],
 ): BoundStoryFlow[] {
   const labels = new Map(model.entities.map(({ id, label }) => [id, label]));
+  const evidence = new Set(
+    model.entities
+      .filter(({ category }) => category === 'evidence')
+      .map(({ id }) => id),
+  );
+  const firstSteps = new Map(
+    model.stories.map((story) => [story.id, firstAuthoredStep(story)]),
+  );
+  const registrations = new Map<string, DeliveryRoute[]>();
   const commands = new Map<string, DeliveryRoute[]>();
   const details = new Map<string, DeliveryRoute[]>();
   for (const route of routes) {
-    const byEntity = route.method === 'POST' ? commands : details;
+    const byEntity =
+      route.purpose === 'register'
+        ? registrations
+        : route.method === 'POST'
+          ? commands
+          : details;
+    if (byEntity !== registrations && !evidence.has(route.entityRef)) continue;
     if (byEntity === details && route.path !== route.itemPath) continue;
     const group = byEntity.get(route.entityRef) ?? [];
     group.push(route);
@@ -118,18 +195,55 @@ export function bindStoryFlowsToRoutes(
   const flows: BoundStoryFlow[] = [];
   function visit({ story, forkSequence, children }: StoryTreeNode) {
     let resolved: ResolvedStoryStep[];
+    let resolvedFixtures: ResolvedStoryFixture[];
     let lineageError: string | undefined;
     try {
       resolved = resolveStorySteps(model, story.id);
+      resolvedFixtures = resolveStoryFixtures(model, story.id);
     } catch (error) {
       // The prefix is unknown. Show local authored steps and the broken anchor on each gap.
       lineageError = error instanceof Error ? error.message : String(error);
-      resolved = resolveStorySteps(
-        { ...model, stories: [{ ...story, forkedFrom: undefined }] },
-        story.id,
-      );
+      const local = {
+        ...model,
+        stories: [{ ...story, forkedFrom: undefined }],
+      };
+      resolved = resolveStorySteps(local, story.id);
+      resolvedFixtures = resolveStoryFixtures(local, story.id);
     }
     const preceding = new Map<string, string>();
+    const fixtures = resolvedFixtures.map((source): BoundStoryFixture => {
+      const { id, ref, storyId, workObjectRef, inherited } = source;
+      const firstStep = firstSteps.get(storyId);
+      const asOf = source.asOf ?? firstStep?.asOf;
+      const binding =
+        lineageError || !asOf
+          ? {
+              route: null,
+              bindingError: lineageError ?? 'requires a business clock',
+            }
+          : bindFixture(
+              source,
+              registrations.get(workObjectRef) ?? [],
+              preceding,
+              source.actorRef ?? firstStep?.actorRef,
+            );
+      if (binding.route) preceding.set(ref, workObjectRef);
+      return {
+        ref,
+        fixtureId: id,
+        storyId,
+        workObjectRef,
+        inherited,
+        source,
+        role: storyStepRole(story.kind, source),
+        asOf,
+        expectedStatus:
+          binding.route?.responses.find(
+            ({ status }) => status >= 200 && status < 300,
+          )?.status ?? 201,
+        ...binding,
+      };
+    });
     const steps = resolved.map((source): BoundStoryStep => {
       const {
         sequence,
@@ -179,6 +293,7 @@ export function bindStoryFlowsToRoutes(
       kind: story.kind,
       forkedFrom: story.forkedFrom,
       forkSequence,
+      fixtures,
       steps,
     });
     children.forEach(visit);

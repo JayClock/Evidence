@@ -105,6 +105,39 @@ it('signs the same renovation contract from a revised design, a standalone packa
   const brief = step(custom, 'custom-design#brief');
   expect(house.route).toMatchObject({ purpose: 'register', path: '/houses' });
   expect(house.captures[brief.parameters.houseId!]).toBe('$.id');
+  const parent = document.stories.find(({ id }) => id === 'custom-design')!;
+  const authoredBrief = parent.steps[0]!;
+  const branch = projectAcceptanceTests(
+    {
+      ...document,
+      stories: [
+        ...document.stories,
+        {
+          type: 'story',
+          id: 'alternative-design',
+          title: '另一版设计',
+          kind: 'breach_branch',
+          forkedFrom: { storyId: parent.id, stepId: authoredBrief.id },
+          steps: [
+            {
+              ...parent.steps[1]!,
+              sequence: 1,
+              basedOn: ['custom-design#brief'],
+            },
+          ],
+        },
+      ],
+    },
+    undefined,
+    'alternative-design',
+  ).flows[0]!;
+  expect(branch.steps[0]).toMatchObject({
+    ref: house.ref,
+    inputs: house.inputs,
+  });
+  expect(branch.steps[0]!.captures[branch.steps[1]!.parameters.houseId!]).toBe(
+    '$.id',
+  );
   const proposals = custom.steps.filter(
     ({ route }) => route.entityRef === '60761307-7ffd-5309-b368-86b574eaf818',
   );
@@ -205,7 +238,9 @@ it('records multiple distinct user stories under one backlog and publishes its c
 });
 
 it('registers the publishing aggregate before crediting the originating transfer receipt', async () => {
-  const { document, flow, evaluate } = await loadExample('column-subscription');
+  const { document, snapshot, flow, evaluate } = await loadExample(
+    'column-subscription',
+  );
   expect(document.relationships).toEqual(
     expect.arrayContaining([
       expect.objectContaining({
@@ -222,6 +257,14 @@ it('registers the publishing aggregate before crediting the originating transfer
   );
   const paid = flow('subscribe-and-open');
   const [publisher, column, chapter] = paid.steps;
+  for (const fixture of [publisher!, column!, chapter!]) {
+    expect(fixture.route.purpose).toBe('register');
+    expect(
+      snapshot.routes.find(({ id }) => id === fixture.route.id)?.examples,
+    ).toEqual([
+      expect.objectContaining({ label: fixture.ref, value: fixture.inputs }),
+    ]);
+  }
   expect(chapter?.route.path).toBe(
     '/publishers/{publisherId}/columns/{columnId}/chapters',
   );

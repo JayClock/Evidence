@@ -170,17 +170,18 @@ function examplesOf(
   const byStory = new Map(flows.map((flow) => [flow.storyId, flow]));
   for (const story of stories) {
     const flow = byStory.get(story.id)!;
-    for (const step of flow.steps) {
+    for (const step of [...flow.fixtures, ...flow.steps]) {
       if (step.inherited) continue;
-      const { description, values, inputs, expect } = step.source;
+      const { description, inputs, expect } =
+        'stepId' in step ? step.source : {};
       const example: DeliveryExample = {
         storyId: step.storyId,
         storyKind: flow.kind,
-        stepId: step.stepId,
+        stepId: 'stepId' in step ? step.stepId : step.fixtureId,
         expectedStatus: step.expectedStatus,
         label: step.ref,
         description,
-        value: values,
+        value: step.source.values,
         ...(inputs && { inputs }),
         ...(step.expectedStatus >= 400 && expect && { expect }),
       };
