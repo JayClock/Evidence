@@ -47,7 +47,6 @@ export interface DraftContext {
   label: string;
   kind: ContextKind;
   /** Set on a pre-contract context: the contract it sources. */
-  parentContextRef?: string;
   /** Evidence a contract or domain context is rooted in. */
   rootRefs?: string[];
   provenance?: ProvenanceSnippet;

@@ -3,7 +3,6 @@
   "id": "0af03ba9-e29b-5f67-b4b7-36f434f17a5c",
   "category": "context",
   "kind": "pre_contract",
-  "parentContextRef": "a61db0cc-296c-553a-8614-66972d4c340a",
   "name": "Equipment Sourcing",
   "label": "设备寻源比选",
   "key": "ctx-sourcing"

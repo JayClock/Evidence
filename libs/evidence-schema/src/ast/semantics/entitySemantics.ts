@@ -5,7 +5,6 @@ import {
   EVIDENCE_KIND_DEFINITIONS,
   EvidenceEntitySchema,
   isContextEntity,
-  isContractContext,
   isContractEntity,
   type ContextEntityAST,
   type EntityAST,
@@ -18,7 +17,6 @@ import { checkEvidencePlacement } from './evidenceSemantics.js';
 import {
   addIssue,
   entityOf,
-  entityPath,
   ownerContextOf,
   type ModelIndex,
 } from './modelIndex.js';
@@ -30,11 +28,6 @@ export const isAllowedRoleContext = (
   context.kind === 'contract' ||
   (context.kind === 'pre_contract' &&
     (role.kind === 'party' || role.kind === 'domain'));
-
-export const isAllowedParentContext = (
-  child: ContextEntityAST,
-  parent: EntityAST | undefined,
-): boolean => child.kind === 'pre_contract' && isContractContext(parent);
 
 export interface EntityPlacementIssue {
   readonly code: EntityPlacementCode;
@@ -89,29 +82,7 @@ function collectPlacementIssues(
   const issues: EntityPlacementIssue[] = [];
   const report: ReportPlacementIssue = (code, path, message) =>
     issues.push({ code, path, message });
-  if (entity.category === 'context') {
-    if (entity.parentContextRef !== undefined) {
-      const parent = entities.get(entity.parentContextRef);
-      if (parent === undefined) {
-        report(
-          'entity.contextRef.unresolved',
-          ['parentContextRef'],
-          `unknown parentContextRef '${entity.parentContextRef}'.`,
-        );
-      }
-      if (
-        (parent !== undefined || entity.kind !== 'pre_contract') &&
-        !isAllowedParentContext(entity, parent)
-      ) {
-        report(
-          'entity.parentContextRef.kind',
-          ['parentContextRef'],
-          'Only a Pre-contract Context may declare a parent, which must be a Contract Context.',
-        );
-      }
-    }
-    return issues;
-  }
+  if (entity.category === 'context') return issues;
 
   const owner =
     entity.contextRef === undefined
@@ -269,25 +240,4 @@ export const validateEntities = (
       validateContextRoots(entity, position, index, ctx);
   }
 
-  for (const [entityId, indexed] of index.entities) {
-    if (!isContextEntity(indexed.value)) continue;
-    const seen = new Set<string>();
-    let current: string | undefined = entityId;
-    while (current !== undefined) {
-      if (seen.has(current)) {
-        addIssue(
-          ctx,
-          'entity.parentContextRef.cycle',
-          [...entityPath(index, entityId), 'parentContextRef'],
-          'Context parentContextRef chain cycles.',
-          entityId,
-        );
-        break;
-      }
-      seen.add(current);
-      const context = entityOf(index, current);
-      current =
-        context?.category === 'context' ? context.parentContextRef : undefined;
-    }
-  }
 };

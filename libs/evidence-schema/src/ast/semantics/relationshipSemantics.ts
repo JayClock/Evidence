@@ -188,7 +188,18 @@ export function* referenceConstraintIssues(
       };
     return;
   }
-  if (sourceContext === undefined || targetContext === undefined) return;
+  if (
+    source.category === 'evidence' &&
+    (source.kind === 'proposal' || source.kind === 'rfp') &&
+    isContractEntity(target)
+  ) {
+    yield {
+      code: 'relationship.references.crossContext',
+      message: 'A Contract must reference its preceding Proposal or RFP.',
+    };
+    return;
+  }
+  if (targetContext === undefined) return;
   if (
     isContractEntity(source) &&
     target.category === 'evidence' &&
@@ -197,17 +208,18 @@ export function* referenceConstraintIssues(
     const preContractContext = resolve(targetContext);
     if (
       preContractContext?.category !== 'context' ||
-      preContractContext.parentContextRef !== sourceContext
+      preContractContext.kind !== 'pre_contract'
     ) {
       yield {
         code: 'relationship.references.crossContext',
         message:
-          'Pre-contract Context must bind its parentContextRef to the referencing Contract Context.',
+          'Contract references to a Proposal or RFP must target a Pre-contract Context.',
       };
     }
     return;
   }
   if (
+    sourceContext !== undefined &&
     sourceContext !== targetContext &&
     source.category === 'evidence' &&
     target.category !== 'participant' &&

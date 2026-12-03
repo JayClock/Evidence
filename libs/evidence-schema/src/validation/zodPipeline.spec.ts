@@ -67,14 +67,6 @@ const cases: [string, ValidationCode, (doc: DomainModelDocument) => void][] = [
     },
   ],
   [
-    'unknown parent',
-    'entity.contextRef.unresolved',
-    (d) => {
-      raw(requireEntity(d, 'f1ce3090-1166-55d6-ab37-36bcecda11bd')).parentContextRef =
-        'context.ghost';
-    },
-  ],
-  [
     'unknown root',
     'relationship.endpoint.unresolved',
     (d) => {

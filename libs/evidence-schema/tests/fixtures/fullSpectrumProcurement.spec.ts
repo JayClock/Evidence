@@ -80,11 +80,6 @@ describe('full-spectrum procurement golden model', () => {
     ])
       expect(attributes.some((a) => a.valueType === type)).toBe(true);
     expect(attributes.every((a) => Boolean(a.meaning))).toBe(true);
-    expect(
-      model.entities.some(
-        (e) => e.category === 'context' && e.parentContextRef,
-      ),
-    ).toBe(true);
     const plays = model.relationships.filter((r) => r.kind === 'plays_role');
     expect(plays).toHaveLength(8);
     expect(plays.some((r) => r.targetRef === 'role-technical-inspector')).toBe(

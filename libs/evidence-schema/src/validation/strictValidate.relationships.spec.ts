@@ -320,7 +320,7 @@ describe('references endpoints', () => {
     '95232770-9aee-515f-aaef-2b64df229d8a',
     'd1a05da0-3a76-5036-bd46-4532ecee98e7',
   ])(
-    'traces a contract back to %s only through its own signing channel',
+    'allows two contracts to trace back to the same %s',
     (target) => {
       const document = model();
       const reference = edge(
@@ -330,16 +330,13 @@ describe('references endpoints', () => {
       );
       document.relationships.push(reference);
       expect(validate(document).issues).toEqual([]);
-      const channel = requireContext(document, sourcing);
-      for (const parent of [undefined, payment]) {
-        channel.parentContextRef = parent;
-        expect(validate(document).issues).toContainEqual(
-          expect.objectContaining({
-            code: 'relationship.references.crossContext',
-            objectId: reference.id,
-          }),
-        );
-      }
+      document.relationships.push({
+        ...edge('references', '42d11755-4444-59b1-b58b-9d3dc0e957f1', target),
+        id: 'relation.second-contract',
+      });
+      expect(validate(document).issues).toEqual([]);
+      [reference.sourceRef, reference.targetRef] = [target, reference.sourceRef];
+      expectIssue(document, 'relationship.references.crossContext');
     },
   );
 

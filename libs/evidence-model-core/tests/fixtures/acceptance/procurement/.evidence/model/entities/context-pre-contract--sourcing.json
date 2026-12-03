@@ -5,6 +5,5 @@
   "kind": "pre_contract",
   "name": "Sourcing",
   "label": "询报价",
-  "parentContextRef": "49eed369-c00a-5d32-a50b-e138642ff58b",
   "key": "context.sourcing"
 }

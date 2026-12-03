@@ -322,7 +322,7 @@ describe('business time in the document and published entity schemas', () => {
   });
 });
 
-describe('context roots and ancestry', () => {
+describe('context roots', () => {
   it.each([
     [
       'b42f9151-623d-5450-b4a0-8d9713d923bf',
@@ -345,16 +345,6 @@ describe('context roots and ancestry', () => {
     expectIssue(document, code);
   });
 
-  it('rejects parentContextRef cycles', () => {
-    const document = baseDocument();
-
-    requireContext(document, 'f1ce3090-1166-55d6-ab37-36bcecda11bd').parentContextRef =
-      '35c9520e-e827-5d80-9f42-d2a4e1ad217f';
-    requireContext(document, '35c9520e-e827-5d80-9f42-d2a4e1ad217f').parentContextRef =
-      'f1ce3090-1166-55d6-ab37-36bcecda11bd';
-
-    expectIssue(document, 'entity.parentContextRef.cycle');
-  });
 });
 
 describe('context kinds', () => {
@@ -393,32 +383,11 @@ describe('context kinds', () => {
   });
 
   const validateJson = publishedSchema('entity');
-  it('requires the child kind when a parent is named', () => {
-    const child = requireContext(baseDocument(), '35c9520e-e827-5d80-9f42-d2a4e1ad217f');
-    expect(validateJson({ ...child, kind: undefined })).toBe(false);
-  });
-  it.each([
-    ['pre_contract', 'b42f9151-623d-5450-b4a0-8d9713d923bf', true],
-    ['pre_contract', '35c9520e-e827-5d80-9f42-d2a4e1ad217f', false],
-    ['pre_contract', 'f1ce3090-1166-55d6-ab37-36bcecda11bd', false],
-    ['pre_contract', '9e7cfa2e-e7ed-5fc0-8b6a-750c12ec6634', false],
-    ['domain', 'b42f9151-623d-5450-b4a0-8d9713d923bf', false],
-    ['contract', 'c5bedf93-d5a9-597b-83b4-dd0597ac2c92', false],
-  ] as const)('checks %s with parent %s', (kind, parentContextRef, valid) => {
+  it('rejects unknown fields on a pre-contract context in both schemas', () => {
     const document = baseDocument();
-    const child = {
-      type: 'entity',
-      category: 'context',
-      kind,
-      parentContextRef,
-      id: '8b525238-775c-51db-af07-2105af315533',
-      key: 'context.child',
-      name: 'Child',
-      label: '子项目',
-    } as const;
-    document.entities.push(child);
-    expect(validateJson(child)).toBe(kind === 'pre_contract');
-    if (valid) expect(validate(document).issues).toEqual([]);
-    else expectIssue(document, 'entity.parentContextRef.kind');
+    const channel = requireContext(document, '35c9520e-e827-5d80-9f42-d2a4e1ad217f');
+    Object.assign(channel, { legacyOwner: 'b42f9151-623d-5450-b4a0-8d9713d923bf' });
+    expect(validateJson(channel)).toBe(false);
+    expectIssue(document, 'entity.unknownField');
   });
 });

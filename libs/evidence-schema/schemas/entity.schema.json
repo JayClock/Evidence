@@ -31,7 +31,6 @@
       "uniqueItems": true
     },
     "contextRef": { "$ref": "#/$defs/entityId" },
-    "parentContextRef": { "$ref": "#/$defs/entityId" },
     "rootRefs": {
       "type": "array",
       "items": { "$ref": "#/$defs/entityId" },
@@ -87,16 +86,6 @@
     "sourceSnippet": { "$ref": "#/$defs/provenance" }
   },
   "allOf": [
-    {
-      "if": { "required": ["parentContextRef"] },
-      "then": {
-        "properties": {
-          "category": { "const": "context" },
-          "kind": { "const": "pre_contract" }
-        },
-        "required": ["kind"]
-      }
-    },
     {
       "if": { "required": ["asyncAcceptance"] },
       "then": {
@@ -294,7 +283,8 @@
       },
       "then": {
         "properties": {
-          "kind": { "enum": ["contract", "pre_contract", "domain"] }
+          "kind": { "enum": ["contract", "pre_contract", "domain"] },
+          "contextRef": false
         }
       }
     },

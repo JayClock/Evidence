@@ -198,7 +198,6 @@ export const RoleEntitySchema = EntityBaseSchema.extend({
 export const ContextEntitySchema = EntityBaseSchema.extend({
   category: z.literal('context'),
   kind: ContextKindSchema,
-  parentContextRef: EntityIdSchema.optional(),
   rootRefs: z.array(EntityIdSchema).optional(),
 }).strict();
 

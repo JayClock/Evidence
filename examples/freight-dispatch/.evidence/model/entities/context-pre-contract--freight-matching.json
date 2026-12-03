@@ -5,7 +5,6 @@
   "kind": "pre_contract",
   "name": "Freight Matching",
   "label": "货源撮合询价",
-  "parentContextRef": "ecd39f3c-6a46-51da-b5b3-598899394175",
   "rootRefs": [
     "bfc51985-7014-55f1-bc0c-b0c7a40126b1"
   ],

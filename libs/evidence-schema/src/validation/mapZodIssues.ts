@@ -58,7 +58,6 @@ const structuralCode = (
         ? 'entity.contextRef.missing'
         : 'entity.contextRef.unresolved';
     }
-    if (field === 'parentContextRef') return 'entity.contextRef.unresolved';
     if (field === 'responsibleRoleRef' || field === 'roleRefs') {
       if (owner?.category === 'role')
         return 'entity.roleResponsibility.forbidden';
