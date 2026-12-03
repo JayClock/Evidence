@@ -485,6 +485,7 @@ export const diffDomainModels = (
             'tags',
             'notes',
             'forkedFrom',
+            'fixtures',
             'steps',
           ])
         : [];
