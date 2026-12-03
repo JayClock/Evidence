@@ -94,7 +94,7 @@ describe('EditorScreen with product-procurement', () => {
     ).toHaveLength(document.entities.length);
     fireEvent.click(screen.getByRole('button', { name: '图例说明' }));
     expect(screen.getByText('跨上下文关联')).toBeVisible();
-    fireEvent.click(screen.getByRole('button', { name: 'Dev Mode' }));
+    fireEvent.click(screen.getByRole('button', { name: '画布工程透视' }));
     expect(container.querySelector(requestWindow)).toHaveAttribute(
       'data-start-attribute',
       'started_at',
@@ -126,7 +126,7 @@ describe('EditorScreen with product-procurement', () => {
     const { container } = render(
       <EditorScreen rootPath="/models/product-procurement" />,
     );
-    const toggle = await screen.findByRole('button', { name: 'Dev Mode' });
+    const toggle = await screen.findByRole('button', { name: '画布工程透视' });
     expect(container.querySelector('[data-architecture-routes]')).toBeNull();
     fireEvent.click(toggle);
     expect(
@@ -179,7 +179,6 @@ describe('EditorScreen with product-procurement', () => {
 
     fireEvent.click(contract);
     expect(screen.getByRole('region', { name: '对象摘要' })).toBeVisible();
-    fireEvent.click(screen.getByRole('button', { name: 'Dev Mode' }));
 
     expect(
       screen.getAllByText('25cc1ca8-aa76-5b05-9b4f-cc85b10747f4').length,

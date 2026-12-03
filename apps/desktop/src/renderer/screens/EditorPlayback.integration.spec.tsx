@@ -93,10 +93,9 @@ describe('Editor playback', () => {
     await selectCanvasFlow();
     expect(viewport).toHaveAttribute('data-dev-overlay', 'false');
     expect(viewport).toHaveAttribute('data-architecture-suspended', 'true');
-    expect(screen.getByRole('button', { name: 'Dev Mode' })).toHaveAttribute(
-      'aria-pressed',
-      'true',
-    );
+    expect(
+      screen.getByRole('button', { name: '画布工程透视' }),
+    ).toHaveAttribute('aria-pressed', 'true');
     fireEvent.keyDown(window, { key: 'D', shiftKey: true });
     expect(viewport).toHaveAttribute('data-flow-id');
     fireEvent.keyDown(window, { key: 'D', shiftKey: true });

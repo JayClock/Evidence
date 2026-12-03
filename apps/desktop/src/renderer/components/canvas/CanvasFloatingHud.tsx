@@ -6,7 +6,7 @@ import type {
 } from '@evidence-poc/desktop-feature-canvas';
 import {
   Button,
-  Badge,
+  KbdChord,
   DropdownMenu,
   DropdownMenuTrigger,
   DropdownMenuContent,
@@ -19,8 +19,12 @@ import {
   Separator,
 } from '@evidence-poc/desktop-ui-kit';
 
+import type { CanvasLens } from '../../screens/editor/useEditorSurfaces';
+import { CHORDS } from '../../state/commandRegistry';
+
 interface CanvasFloatingHudProps extends CanvasHudControls {
-  devMode: boolean;
+  canvasLens: CanvasLens;
+  onToggleCanvasLens: () => void;
   hasSelection: boolean;
   onClearSelection: () => void;
 }
@@ -28,7 +32,8 @@ interface CanvasFloatingHudProps extends CanvasHudControls {
 const zoomButtonClass = 'size-6 rounded-full p-0 [&_svg]:size-3.5';
 
 export const CanvasFloatingHud = ({
-  devMode,
+  canvasLens,
+  onToggleCanvasLens,
   hasSelection,
   onClearSelection,
   zoom,
@@ -85,13 +90,24 @@ export const CanvasFloatingHud = ({
         <span className="@max-[760px]/canvas:sr-only">适应画布</span>
       </Button>
       <Separator orientation="vertical" className="mx-1 max-h-4" />
-      {devMode && (
-        <Badge variant="info" title="工程透视">
-          <span>
-            工程<span className="@max-[400px]/canvas:sr-only">透视</span>
-          </span>
-        </Badge>
-      )}
+      <Button
+        type="button"
+        size="xs"
+        variant={canvasLens === 'engineering' ? 'default' : 'ghost'}
+        aria-label="画布工程透视"
+        aria-pressed={canvasLens === 'engineering'}
+        aria-keyshortcuts="Shift+D"
+        onClick={onToggleCanvasLens}
+        className="rounded-full"
+      >
+        <span>
+          工程<span className="@max-[400px]/canvas:sr-only">透视</span>
+        </span>
+        <KbdChord
+          chord={CHORDS.canvasLens}
+          className="@max-[560px]/canvas:sr-only"
+        />
+      </Button>
       <DropdownMenu>
         <DropdownMenuTrigger asChild>
           <Button

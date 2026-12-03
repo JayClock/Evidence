@@ -1,8 +1,6 @@
-import { createPortal } from 'react-dom';
-import { useDevMode } from '../state/DevModeContext';
 import { useMemo, type ReactNode } from 'react';
 
-import { Code2, Search } from 'lucide-react';
+import { Search } from 'lucide-react';
 
 import type { DomainGraph } from '@evidence-poc/evidence-model-core';
 import type { ModelSelection } from '@evidence-poc/evidence-model-core';
@@ -46,7 +44,6 @@ export const TopHeader = ({
   ledgerExport,
   healthControl,
 }: TopHeaderProps) => {
-  const { devMode, toggleDevMode, dialogHeader } = useDevMode();
   const ledgerActive = activeView === 'ledger';
   const breadcrumb = useMemo(() => {
     if (ledgerActive) {
@@ -78,31 +75,6 @@ export const TopHeader = ({
     };
   }, [graph, ledgerActive, selection]);
 
-  const modeSwitch = (
-    <Button
-      type="button"
-      variant="outline"
-      aria-label="Dev Mode"
-      aria-pressed={devMode}
-      aria-keyshortcuts={dialogHeader ? undefined : 'Shift+D'}
-      onClick={toggleDevMode}
-      className="gap-1.5 aria-pressed:border-dev-border aria-pressed:bg-dev-subtle aria-pressed:text-dev-accent"
-    >
-      <Code2 aria-hidden="true" /> Dev Mode
-      <span
-        aria-hidden="true"
-        className="flex h-3 w-5 items-center rounded-full bg-muted-foreground p-0.5"
-        style={
-          devMode ? { backgroundColor: 'var(--color-dev-accent)' } : undefined
-        }
-      >
-        <span
-          className={`size-2 rounded-full bg-surface motion-safe:transition-transform ${devMode ? 'translate-x-2' : ''}`}
-        />
-      </span>
-      {!dialogHeader && <kbd aria-hidden="true">⇧D</kbd>}
-    </Button>
-  );
   return (
     <header
       data-workbench-chrome=""
@@ -174,7 +146,7 @@ export const TopHeader = ({
 
         {healthControl}
         <AiModelStatusPill />
-        <div className="flex items-center gap-2 motion-safe:animate-in motion-safe:fade-in">
+        <div className="flex items-center gap-2">
           <McpStatusPill />
 
           {ledgerExport ? (
@@ -190,7 +162,6 @@ export const TopHeader = ({
             打开交付中心
           </Button>
         </div>
-        {dialogHeader ? createPortal(modeSwitch, dialogHeader) : modeSwitch}
       </div>
     </header>
   );

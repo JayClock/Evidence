@@ -1,5 +1,4 @@
 import { DevOverlayProvider } from '@evidence-poc/desktop-feature-canvas';
-import { DevModeDialogSlot, DevModeProvider } from '../state/DevModeContext';
 import { useLayoutEffect, useState } from 'react';
 import { Sparkles } from 'lucide-react';
 import {
@@ -46,14 +45,12 @@ import { useWorkspaceCommands } from './editor/useWorkspaceCommands';
 export const EditorScreen = ({ rootPath }: { rootPath: string }) => (
   <ProjectLoader key={rootPath} rootPath={rootPath}>
     {({ project, document, persistenceId, initialPrompt }) => (
-      <DevModeProvider>
-        <EditorWorkspace
-          project={project}
-          initialDocument={document}
-          persistenceId={persistenceId}
-          initialPrompt={initialPrompt}
-        />
-      </DevModeProvider>
+      <EditorWorkspace
+        project={project}
+        initialDocument={document}
+        persistenceId={persistenceId}
+        initialPrompt={initialPrompt}
+      />
     )}
   </ProjectLoader>
 );
@@ -198,7 +195,7 @@ const EditorWorkspace = ({
   return (
     <DevOverlayProvider
       graph={state.graph}
-      enabled={surfaces.devMode}
+      enabled={surfaces.canvasLens === 'engineering'}
       suspended={
         navigation.flowHighlight !== null || patchReview.review !== null
       }
@@ -208,7 +205,6 @@ const EditorWorkspace = ({
     >
       <div
         ref={workspaceRef}
-        data-dev-mode={surfaces.devMode}
         tabIndex={-1}
         className="flex h-full flex-col bg-background focus:outline-none"
       >
@@ -366,7 +362,6 @@ const EditorWorkspace = ({
 
         {layout.isDeliveryOpen && !reviewPending ? (
           <DeliveryHub
-            headerAction={<DevModeDialogSlot />}
             hub={delivery}
             initialStoryId={selectedFlowId}
             sync={deliverySync}

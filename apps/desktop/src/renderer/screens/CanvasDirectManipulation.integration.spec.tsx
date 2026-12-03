@@ -189,7 +189,7 @@ describe('direct manipulation in the desktop editor', () => {
     const api = readyProject(document);
     const { container } = render(editor);
     await readyCanvas();
-    fireEvent.click(screen.getByRole('button', { name: 'Dev Mode' }));
+    fireEvent.click(screen.getByRole('button', { name: '画布工程透视' }));
     const edge = () =>
       container.querySelector(`[data-edge-id="${modelEdge.id}"]`);
     const hit = () =>
@@ -267,7 +267,7 @@ describe('direct manipulation in the desktop editor', () => {
     fireEvent.click(
       screen.getByRole('button', { name: '交付请求（履约请求）' }),
     );
-    fireEvent.click(screen.getByRole('button', { name: 'Dev Mode' }));
+    fireEvent.click(screen.getByRole('button', { name: '画布工程透视' }));
     const name = details().getByRole('textbox', { name: '英文业务名' });
     fireEvent.change(name, { target: { value: 'Revised Delivery Request' } });
     fireEvent.blur(name);

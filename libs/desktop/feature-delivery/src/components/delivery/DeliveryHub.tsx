@@ -29,7 +29,6 @@ const views = {
 type DeliveryView = keyof typeof views;
 
 export interface DeliveryHubProps {
-  headerAction?: ReactNode;
   hub: DeliveryHubController;
   initialStoryId?: string | null;
   projectName: string;
@@ -44,7 +43,6 @@ export interface DeliveryHubProps {
 }
 
 export const DeliveryHub = ({
-  headerAction,
   hub,
   initialStoryId,
   projectName,
@@ -155,7 +153,6 @@ export const DeliveryHub = ({
               <DialogClose asChild>
                 <Button>返回工作台</Button>
               </DialogClose>
-              {headerAction}
             </div>
           </header>
           <DeliveryStatusBar

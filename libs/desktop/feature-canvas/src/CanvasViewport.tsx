@@ -118,7 +118,8 @@ export interface CanvasViewportMemory {
   } | null;
 }
 
-interface CanvasViewportProps extends Omit<SelectionActionsProps, 'devMode'> {
+interface CanvasViewportProps
+  extends Omit<SelectionActionsProps, 'engineeringLens'> {
   /** App-owned transient camera, retained when a table/split remounts the canvas. */
   viewportMemory?: CanvasViewportMemory;
   graph: DomainGraph;
@@ -1240,7 +1241,7 @@ const CanvasSurface = ({
                       </span>
                     </Badge>
                   ) : (
-                    <Badge variant="businessMode">单线程 · 绑定画布</Badge>
+                    <Badge>单线程 · 绑定画布</Badge>
                   )}
                   {composer.busy && (
                     <span
@@ -1341,7 +1342,7 @@ const CanvasSurface = ({
           <div hidden={hideComposer} className="shrink-0">
             <CanvasIntentBar
               composer={composer}
-              devMode={viewMode !== 'simplified'}
+              engineeringLens={viewMode !== 'simplified'}
               graph={graph}
               selection={selection}
               onQuickMutate={onQuickMutate}

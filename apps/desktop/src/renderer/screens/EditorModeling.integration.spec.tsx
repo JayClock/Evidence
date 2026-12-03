@@ -171,7 +171,6 @@ describe('Editor modeling and patch review', () => {
     };
     render(<EditorScreen rootPath="/models/procurement" />);
     await readyCanvas();
-    fireEvent.click(screen.getByRole('button', { name: 'Dev Mode' }));
     const openDelivery = () =>
       fireEvent.click(screen.getByRole('button', { name: '打开交付中心' }));
     openDelivery();
@@ -583,7 +582,6 @@ describe('Editor modeling and patch review', () => {
     expect(reopened).toHaveTextContent('谁应交付？');
     expect(reopened).toHaveTextContent('供货方负责交付');
 
-    fireEvent.click(screen.getByRole('button', { name: 'Dev Mode' }));
     fireEvent.keyDown(window, { code: 'KeyD', altKey: true });
     const delivery = await screen.findByRole('dialog', {
       name: '交付与导出中枢',
@@ -1263,7 +1261,6 @@ describe('Editor modeling and patch review', () => {
       within(globalConversation).getByRole('button', { name: '收起' }),
     );
     expect(api.calls.persistence).toHaveLength(1);
-    fireEvent.click(screen.getByRole('button', { name: 'Dev Mode' }));
     expect(within(inspector).getByLabelText('工程指标')).toHaveTextContent(
       '服务端派生',
     );

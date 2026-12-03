@@ -93,7 +93,7 @@ export const EvidenceAgentThread = ({
         readOnly || focus.kind === 'what_if'
           ? 'warning'
           : focus.kind === 'canvas'
-            ? 'businessMode'
+            ? 'secondary'
             : 'info';
       return focus.kind !== 'canvas' && onSelectFocus ? (
         <button

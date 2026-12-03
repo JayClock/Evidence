@@ -1,5 +1,10 @@
-import { useDevMode } from '../../state/DevModeContext';
-import { useCallback, useLayoutEffect, useRef, useState } from 'react';
+import {
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+} from 'react';
 import type { ImperativePanelHandle } from 'react-resizable-panels';
 import type { CameraFollowMode } from '@evidence-poc/evidence-canvas-interaction';
 import type { ModelSession } from '@evidence-poc/evidence-model-core';
@@ -11,6 +16,11 @@ import {
 } from '@evidence-poc/desktop-feature-canvas';
 import { useWorkspaceLayoutState } from '../../state/useWorkspaceLayoutState';
 import { useWorkspaceViewMode } from '../../state/useWorkspaceViewMode';
+
+export type CanvasLens = 'business' | 'engineering';
+const lensStorageKey = 'evidence.canvas.lens';
+const canvasLensOf = (value: string | null): CanvasLens =>
+  value === 'engineering' ? 'engineering' : 'business';
 
 export const useEditorSurfaces = (session: ModelSession) => {
   const canvasStageRef = useRef<HTMLDivElement>(null);
@@ -48,7 +58,30 @@ export const useEditorSurfaces = (session: ModelSession) => {
     }
     return true;
   }, [session]);
-  const { devMode, toggleDevMode } = useDevMode();
+  const [canvasLens, setCanvasLens] = useState<CanvasLens>(() => {
+    try {
+      return canvasLensOf(localStorage.getItem(lensStorageKey));
+    } catch {
+      return 'business';
+    }
+  });
+  useEffect(() => {
+    const syncLens = (event: StorageEvent) => {
+      if (event.key === lensStorageKey || event.key === null)
+        setCanvasLens(canvasLensOf(event.newValue));
+    };
+    window.addEventListener('storage', syncLens);
+    return () => window.removeEventListener('storage', syncLens);
+  }, []);
+  const toggleCanvasLens = useCallback(() => {
+    const next = canvasLens === 'business' ? 'engineering' : 'business';
+    setCanvasLens(next);
+    try {
+      localStorage.setItem(lensStorageKey, next);
+    } catch {
+      /* The canvas remains usable without local storage. */
+    }
+  }, [canvasLens]);
   const [selectedScope, setSelectedScope] = useState<string | null>(null);
   const [selectedFlowId, setSelectedFlowId] = useState<string | null>(null);
   const [activeFlowStep, setActiveFlowStep] = useState<number | null>(null);
@@ -65,7 +98,8 @@ export const useEditorSurfaces = (session: ModelSession) => {
       return next;
     });
   }, []);
-  const viewMode: CanvasViewMode = devMode ? 'standard' : 'simplified';
+  const viewMode: CanvasViewMode =
+    canvasLens === 'engineering' ? 'standard' : 'simplified';
   const canvasMemory = useRef<CanvasViewportMemory['current']>(null);
   const workspaceView = useWorkspaceViewMode(allowModelAction);
   const ledgerActive = workspaceView.surface === 'ledger';
@@ -127,8 +161,8 @@ export const useEditorSurfaces = (session: ModelSession) => {
   useLayoutEffect(() => setPreviewFlowStep(null), [visibleDrawer]);
   return {
     viewMode,
-    devMode,
-    toggleDevMode,
+    canvasLens,
+    toggleCanvasLens,
     selectedScope,
     setSelectedScope,
     selectedFlowId,

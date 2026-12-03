@@ -129,7 +129,6 @@ describe('EditorScreen stage navigation', () => {
     readyProject();
     render(<EditorScreen rootPath="/models/procurement" />);
     await readyCanvas();
-    fireEvent.click(screen.getByRole('button', { name: 'Dev Mode' }));
     fireEvent.click(screen.getByRole('radio', { name: '总台账' }));
     const topBar = screen.getByRole('banner', { name: '工作台顶栏' });
     expect(topBar).toHaveTextContent('业务总台账');

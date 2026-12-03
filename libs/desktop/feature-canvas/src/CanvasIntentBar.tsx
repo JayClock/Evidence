@@ -44,7 +44,7 @@ import {
 import { ResponsibleRoleMenu } from './ResponsibleRoleMenu';
 
 export interface SelectionActionsProps {
-  devMode: boolean;
+  engineeringLens: boolean;
   graph: DomainGraph;
   selection: ModelSelection;
   onQuickMutate?: CanvasQuickMutatorActions;
@@ -52,7 +52,7 @@ export interface SelectionActionsProps {
 }
 
 function CanvasSelectionActions({
-  devMode,
+  engineeringLens,
   graph,
   selection,
   onQuickMutate: quick,
@@ -75,7 +75,7 @@ function CanvasSelectionActions({
     const { canSetCardinality } = relationshipCapabilities(graph, edge);
     return (
       <>
-        {devMode && canSetCardinality && (
+        {engineeringLens && canSetCardinality && (
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
               <Button
@@ -127,7 +127,7 @@ function CanvasSelectionActions({
       {isEvidenceEntity(entity) && entity.kind !== 'contract' && (
         <ResponsibleRoleMenu graph={graph} evidence={entity} quick={quick} />
       )}
-      {devMode &&
+      {engineeringLens &&
         onViewLedger &&
         (entity.attributes?.some((attr) => attr.derivedByRuleRef) ||
           (entity.category === 'participant' && entity.kind === 'thing')) && (
@@ -241,12 +241,12 @@ function businessSuggestion(
 function suggestionsFor(
   graph: DomainGraph,
   focus: InquiryFocus,
-  devMode: boolean,
+  engineeringLens: boolean,
 ): readonly IntentSuggestion[] {
   if (focus.kind === 'relationship') {
     const edge = graph.getRelationship(focus.edgeId);
     if (!edge) return [];
-    return devMode && relationshipCapabilities(graph, edge).canRoleify
+    return engineeringLens && relationshipCapabilities(graph, edge).canRoleify
       ? [roleificationIntent]
       : [
           {
@@ -283,13 +283,16 @@ function suggestionsFor(
     return [expandContextSuggestion];
   const business = businessSuggestion(graph, entity);
   const suggestions = business ? [business] : [];
-  if (devMode && entity.attributes?.some((attr) => attr.derivedByRuleRef))
+  if (
+    engineeringLens &&
+    entity.attributes?.some((attr) => attr.derivedByRuleRef)
+  )
     suggestions.push({
       label: '抽离领域计算器',
       prompt:
         '请核对所选对象的派生字段、输入和计算规则。请将确认过的计算职责抽离为领域角色，记录输入、结果与推导规则。',
     });
-  else if (devMode && entity.kind === 'fulfillment_confirmation')
+  else if (engineeringLens && entity.kind === 'fulfillment_confirmation')
     suggestions.push({
       label: '补齐关键数据来源',
       prompt: '请核对这张确认中的关键字段和可验证的数据来源。',
@@ -349,7 +352,7 @@ export function CanvasIntentBar({
     focus && onDispatchIntent
       ? focus.kind === 'what_if'
         ? whatIfSuggestions
-        : suggestionsFor(graph, focus, actions.devMode).slice(0, 2)
+        : suggestionsFor(graph, focus, actions.engineeringLens).slice(0, 2)
       : [];
   return (
     <section
@@ -381,7 +384,7 @@ export function CanvasIntentBar({
                   ? 'warning'
                   : focus
                     ? 'info'
-                    : 'businessMode'
+                    : 'secondary'
               }
               className="max-w-full"
               title={activeWhatIfFocus?.triggerSummary ?? focusChipLabel}

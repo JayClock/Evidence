@@ -65,6 +65,7 @@ export const CHORDS = {
   redo: '⌘+Shift+Z',
   palette: '⌘+K',
   journey: '⌥+1',
+  canvasLens: '⇧+D',
   zoomSelection: '⇧+2',
   delivery: '⌥+D',
   rerunSensors: '⌘+Shift+R',
@@ -87,6 +88,7 @@ export interface CommandHandlers {
   undo: () => void;
   redo: () => void;
   returnToGraph: () => void;
+  toggleCanvasLens: () => void;
   openFlow: () => void;
   clearFlow: () => void;
   /** Frames the selected object. */
@@ -138,6 +140,14 @@ export const buildCommands = (
       keywords: ['redo'],
       disabled: !capabilities.canRedo,
       perform: handlers.redo,
+    },
+    {
+      id: 'view.canvas-lens',
+      title: '切换画布工程透视',
+      category: 'view',
+      shortcut: CHORDS.canvasLens,
+      disabled: capabilities.surface !== 'canvas',
+      perform: handlers.toggleCanvasLens,
     },
     {
       id: 'view.journey',

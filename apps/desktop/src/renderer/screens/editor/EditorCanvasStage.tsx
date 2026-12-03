@@ -38,7 +38,14 @@ export const EditorCanvasStage = ({
   quickMutate?: CanvasQuickMutatorActions;
   problemsPanel: ReactNode;
 }) => {
-  const { layout, canvasStageRef, canvasMemory, viewMode, devMode } = surfaces;
+  const {
+    layout,
+    canvasStageRef,
+    canvasMemory,
+    viewMode,
+    canvasLens,
+    toggleCanvasLens,
+  } = surfaces;
   const {
     changeScope,
     scope,
@@ -205,12 +212,13 @@ export const EditorCanvasStage = ({
           hud={(controls) => (
             <CanvasFloatingHud
               {...controls}
-              devMode={devMode}
+              canvasLens={canvasLens}
+              onToggleCanvasLens={toggleCanvasLens}
               hasSelection={state.selection.kind !== 'none'}
               onClearSelection={() => state.session.clearSelection()}
             />
           )}
-          diagnostics={devMode ? diagnostics : undefined}
+          diagnostics={canvasLens === 'engineering' ? diagnostics : undefined}
           composer={{
             busy: agent.running,
             blocked: modelActionsBlocked,

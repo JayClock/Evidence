@@ -30,7 +30,7 @@ export const useWorkspaceCommands = (
     selectedFlowId,
     activeFlowStep,
     clearFlow,
-    toggleDevMode,
+    toggleCanvasLens,
     toggleRightRail,
     allowModelAction,
   } = surfaces;
@@ -97,6 +97,7 @@ export const useWorkspaceCommands = (
       returnToGraph: workspaceView.returnToGraph,
       openFlow,
       clearFlow,
+      toggleCanvasLens,
       zoomToSelection: () => requestZoom('selection'),
       openDelivery: layout.openDelivery,
       rerunSensors: () => void refreshSensors(),
@@ -107,6 +108,7 @@ export const useWorkspaceCommands = (
     [
       openFlow,
       clearFlow,
+      toggleCanvasLens,
       focusComposer,
       layout.openDelivery,
       layout.openProblemsPanel,
@@ -165,7 +167,7 @@ export const useWorkspaceCommands = (
       zoomToSelection: () => requestZoom('selection'),
       toggleRightRail,
       toggleProblems: layout.toggleProblemsPanel,
-      toggleDevMode,
+      toggleCanvasLens: surfaces.ledgerActive ? undefined : toggleCanvasLens,
       ...(selectedFlowId && !surfaces.ledgerActive ? { clearFlow } : {}),
       ...(canKeepPatch ? { acceptPatch } : {}),
       ...(canRevertPatch ? { revertPatch } : {}),
@@ -190,7 +192,7 @@ export const useWorkspaceCommands = (
       toggleRightRail,
       surfaces.ledgerActive,
       selectedFlowId,
-      toggleDevMode,
+      toggleCanvasLens,
       clearFlow,
     ],
   );

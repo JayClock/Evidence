@@ -27,6 +27,7 @@ const handlers = (): CommandHandlers => ({
   undo: vi.fn(),
   redo: vi.fn(),
   returnToGraph: vi.fn(),
+  toggleCanvasLens: vi.fn(),
   openFlow: vi.fn(),
   clearFlow: vi.fn(),
   zoomToSelection: vi.fn(),

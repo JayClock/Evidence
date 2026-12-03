@@ -301,11 +301,11 @@ describe('EditorScreen', () => {
     const fold = () =>
       screen.getByRole('button', { name: '收起为合约角色：托管合同' });
     expect(fold()).toHaveTextContent('收起为合约角色');
-    fireEvent.click(screen.getByRole('button', { name: 'Dev Mode' }));
+    fireEvent.click(screen.getByRole('button', { name: '画布工程透视' }));
     expect(
       screen.getByRole('button', { name: '合约上下文角色化：托管合同' }),
     ).toHaveTextContent('合约上下文角色化');
-    fireEvent.click(screen.getByRole('button', { name: 'Dev Mode' }));
+    fireEvent.click(screen.getByRole('button', { name: '画布工程透视' }));
     const receipt = () =>
       container.querySelector(
         '[data-node-id="073ca38f-11e4-5b94-a582-729c8cfea130"]',
@@ -409,7 +409,7 @@ describe('EditorScreen', () => {
     render(<EditorScreen rootPath="/models/procurement" />);
     await readyCanvas();
     const scope = screen.getByLabelText('业务边界');
-    const toggle = screen.getByRole('button', { name: 'Dev Mode' });
+    const toggle = screen.getByRole('button', { name: '画布工程透视' });
     chooseOption(scope, /商品目录/);
     expect(toggle).toHaveAttribute('aria-pressed', 'false');
     const reset = screen.getByRole('button', { name: /当前缩放/ });
@@ -482,7 +482,6 @@ describe('EditorScreen', () => {
     const api = readyProject();
     render(<EditorScreen rootPath="/models/procurement" />);
     await readyCanvas();
-    fireEvent.click(screen.getByRole('button', { name: 'Dev Mode' }));
     fireEvent.click(screen.getByRole('radio', { name: '总台账' }));
     fireEvent.click(screen.getByRole('button', { name: '打开交付中心' }));
     const hub = within(screen.getByRole('dialog', { name: '交付与导出中枢' }));
@@ -532,6 +531,36 @@ describe('EditorScreen', () => {
     const excerpt = await screen.findByLabelText('依据条款原文');
     expect(excerpt).toHaveTextContent('交货条款');
     expect(excerpt).toHaveTextContent('第 1 条');
+  });
+
+  it('remembers the canvas lens across restarts and keeps inspection and diagnostics in place', async () => {
+    const api = readyProject();
+    const editor = <EditorScreen rootPath="/models/procurement" />;
+    const { unmount } = render(editor);
+    await readyCanvas();
+    const lens = () => screen.getByRole('button', { name: '画布工程透视' });
+    expect(lens()).toHaveAttribute('aria-pressed', 'false');
+    fireEvent.click(
+      screen.getByRole('button', { name: '交付请求（履约请求）' }),
+    );
+    fireEvent.mouseDown(screen.getByRole('tab', { name: '规则与字段' }), {
+      button: 0,
+    });
+    fireEvent.keyDown(window, { key: '2', metaKey: true });
+    fireEvent.keyDown(window, { key: 'D', shiftKey: true });
+    expect(lens()).toHaveAttribute('aria-pressed', 'true');
+    expect(
+      screen.getByRole('tab', { name: '规则与字段', selected: true }),
+    ).toBeVisible();
+    expect(screen.getByLabelText('模型检查结果')).toBeVisible();
+    expect(localStorage.getItem('evidence.canvas.lens')).toBe('engineering');
+    unmount();
+    render(editor);
+    await readyCanvas();
+    expect(lens()).toHaveAttribute('aria-pressed', 'true');
+    fireEvent.click(lens());
+    expect(localStorage.getItem('evidence.canvas.lens')).toBe('business');
+    expect(api.calls.persistence).toHaveLength(0);
   });
 
   it('opens diagnostics and delivery directly and preserves the selected object', async () => {
@@ -594,7 +623,6 @@ describe('EditorScreen', () => {
 
     render(<EditorScreen rootPath="/models/procurement" />);
     await readyCanvas();
-    fireEvent.click(screen.getByRole('button', { name: 'Dev Mode' }));
 
     expect(screen.queryByLabelText('模型检查结果')).toBeNull();
     fireEvent.keyDown(window, { code: 'KeyX', altKey: true });
@@ -685,7 +713,6 @@ describe('EditorScreen', () => {
     readyProject();
     render(<EditorScreen rootPath="/models/procurement" />);
     await readyCanvas();
-    fireEvent.click(screen.getByRole('button', { name: 'Dev Mode' }));
 
     fireEvent.keyDown(window, { key: '1', metaKey: true });
     expect(await screen.findByLabelText('业务总台账')).toBeInTheDocument();
@@ -757,7 +784,7 @@ describe('EditorScreen', () => {
     );
     await readyCanvas();
     chooseOption(screen.getByLabelText('业务边界'), /商品目录/);
-    fireEvent.click(screen.getByRole('button', { name: 'Dev Mode' }));
+    fireEvent.click(screen.getByRole('button', { name: '画布工程透视' }));
     const world = container.querySelector(
       '.react-flow__viewport',
     ) as HTMLElement;
@@ -984,7 +1011,6 @@ describe('EditorScreen', () => {
     render(<EditorScreen rootPath="/models/procurement" />);
 
     await readyCanvas();
-    fireEvent.click(screen.getByRole('button', { name: 'Dev Mode' }));
     fireEvent.keyDown(window, { code: 'KeyD', altKey: true });
 
     const hub = await screen.findByRole('dialog', { name: '交付与导出中枢' });
@@ -1090,7 +1116,6 @@ describe('EditorScreen sensors', () => {
     });
     render(<EditorScreen rootPath="/models/procurement" />);
     await screen.findByLabelText('业务边界');
-    fireEvent.click(screen.getByRole('button', { name: 'Dev Mode' }));
     act(() =>
       api.emitArtifactStatus({
         persistenceId: 'editor',
@@ -1129,7 +1154,6 @@ describe('EditorScreen sensors', () => {
 
     render(<EditorScreen rootPath="/models/procurement" />);
     await readyCanvas();
-    fireEvent.click(screen.getByRole('button', { name: 'Dev Mode' }));
 
     chooseOption(screen.getByLabelText('业务边界'), /商品采购/);
     await act(async () =>
@@ -1245,7 +1269,6 @@ describe('EditorScreen sensors', () => {
     const api = readyProject();
     render(<EditorScreen rootPath="/models/procurement" />);
     await readyCanvas();
-    fireEvent.click(screen.getByRole('button', { name: 'Dev Mode' }));
     const stageFromMcp = async (name: string) => {
       await act(async () =>
         api.mcpMock.requestWrite({

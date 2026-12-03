@@ -3,8 +3,12 @@ import { describe, expect, it, vi } from 'vitest';
 
 import { CanvasFloatingHud } from './CanvasFloatingHud';
 
-const setup = (devMode = false, minimapOpen = false) => {
+const setup = (
+  canvasLens: 'business' | 'engineering' = 'business',
+  minimapOpen = false,
+) => {
   const handlers = {
+    onToggleCanvasLens: vi.fn(),
     onClearSelection: vi.fn(),
     zoomIn: vi.fn(),
     zoomOut: vi.fn(),
@@ -17,7 +21,7 @@ const setup = (devMode = false, minimapOpen = false) => {
   render(
     <CanvasFloatingHud
       {...handlers}
-      devMode={devMode}
+      canvasLens={canvasLens}
       hasSelection
       zoom={0.75}
       grid="dots"
@@ -58,7 +62,7 @@ describe('CanvasFloatingHud', () => {
   it.each([false, true])(
     'toggles the radar from the menu when open is %s',
     (open) => {
-      const handlers = setup(false, open);
+      const handlers = setup('business', open);
       fireEvent.keyDown(screen.getByRole('button', { name: '更多画布工具' }), {
         key: 'ArrowDown',
       });
@@ -72,8 +76,13 @@ describe('CanvasFloatingHud', () => {
   );
 
   it('indicates engineering mode in the viewport toolbar', () => {
-    setup(true);
-    expect(screen.getByTitle('工程透视')).toHaveTextContent('工程透视');
+    const handlers = setup('engineering');
+    const lens = screen.getByRole('button', {
+      name: '画布工程透视',
+      pressed: true,
+    });
+    fireEvent.click(lens);
+    expect(handlers.onToggleCanvasLens).toHaveBeenCalledOnce();
     expect(screen.queryByRole('combobox')).toBeNull();
   });
 });

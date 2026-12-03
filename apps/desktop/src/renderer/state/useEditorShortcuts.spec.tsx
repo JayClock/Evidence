@@ -110,16 +110,16 @@ describe('useEditorShortcuts', () => {
     expect(handlers.toggleProblems).toHaveBeenCalledTimes(1);
   });
 
-  it('toggles Dev Mode once on Shift+D', () => {
-    const toggleDevMode = vi.fn();
-    setup({ toggleDevMode });
+  it('toggles the canvas lens once on Shift+D', () => {
+    const toggleCanvasLens = vi.fn();
+    setup({ toggleCanvasLens });
     fireEvent.keyDown(window, { key: 'D', shiftKey: true });
-    expect(toggleDevMode).toHaveBeenCalledOnce();
+    expect(toggleCanvasLens).toHaveBeenCalledOnce();
   });
 
   it('leaves layer chords alone in editors, dialogs and IME composition', () => {
-    const toggleDevMode = vi.fn();
-    setup({ toggleDevMode });
+    const toggleCanvasLens = vi.fn();
+    setup({ toggleCanvasLens });
     render(
       <>
         <input aria-label="英文业务名" />
@@ -139,7 +139,7 @@ describe('useEditorShortcuts', () => {
     fireEvent.keyDown(window, { ...event, isComposing: true });
     fireEvent.keyDown(window, { ...event, ctrlKey: true });
     fireEvent.keyDown(window, { ...event, repeat: true });
-    expect(toggleDevMode).not.toHaveBeenCalled();
+    expect(toggleCanvasLens).not.toHaveBeenCalled();
   });
 
   it('binds the two chords the floating island prints', () => {

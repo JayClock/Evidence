@@ -25,7 +25,7 @@ interface ShortcutHandlers {
   toggleRightRail?: () => void;
   /** Slides the problems panel in or out (Alt+X). */
   toggleProblems?: () => void;
-  toggleDevMode?: () => void;
+  toggleCanvasLens?: () => void;
   /** Explicit decisions for the pending review. */
   acceptPatch?: () => void;
   revertPatch?: () => void;
@@ -104,7 +104,7 @@ export const useEditorShortcuts = (handlers: ShortcutHandlers): void => {
         !event.altKey &&
         !typing &&
         !dialog &&
-        handlers.toggleDevMode &&
+        handlers.toggleCanvasLens &&
         !(
           event.target instanceof Element &&
           event.target.closest('.cm-editor, [contenteditable]')
@@ -112,7 +112,7 @@ export const useEditorShortcuts = (handlers: ShortcutHandlers): void => {
       ) {
         if (event.repeat) return;
         event.preventDefault();
-        handlers.toggleDevMode();
+        handlers.toggleCanvasLens();
         return;
       }
 

@@ -32,10 +32,10 @@ the local installer, version preview and GitHub release commands.
   **业务凭证**, **待补齐来源** or **已绑定接口** to filter it. Each count covers
   every object that fits that view. Search for an object or contract clause. Return with **在画布定位**,
   the **画布** view switch, or **Alt+1**.
-- Turn on **Dev Mode** in the header, or press **Shift+D** outside an editor or
-  dialog. The ledger gains IDs, projected routes, derived field counts and
-  diagnostics. Search by HTTP method and path, object ID or rule. **导出 CSV** downloads the matching rows. The workspace remembers
-  the switch across windows and restarts.
+- **显示技术列** reveals IDs, English names, projected routes, field counts and rules.
+  Search matches names, IDs, clauses, routes and rule expressions. **导出 CSV** downloads the matching rows.
+  **Cmd/Ctrl+2** opens model diagnostics from the canvas or ledger. The status bar
+  shows checks and delivery progress. **打开交付中心** or **Alt+D** opens delivery.
 - Use **Cmd/Ctrl+K** to search for commands or jump to business objects.
 - Open **业务流** (Cmd/Ctrl+3) and select a flow to see its full path on the canvas.
   Choose a numbered step or **播放模拟** to follow its actor, action and document.
@@ -52,7 +52,9 @@ the local installer, version preview and GitHub release commands.
   **单据归档与字段依据** to inspect the sources.
 - The **分支推演 (What-If)** card follows the checks on the same tab. Choose
   **推演此步** to pause playback and focus the current fulfillment request.
-  In Dev Mode, **规则沙盒** also shows prerequisites, route, expected status and rule results.
+  Expand **技术验证与规则求值** to see prerequisites, the bound route, expected HTTP
+  status and CEL results. The drawer remembers this preference. The flow list shows
+  acceptance coverage and groups rejected scenarios under **负面验收用例**.
   On a confirmation or supporting evidence step, **前往** takes you back to the
   corresponding request when it appears in the story. A request deadline and
   outstanding evidence open **逾期未交** in **违约触发条件**. An outstanding
@@ -73,14 +75,15 @@ the local installer, version preview and GitHub release commands.
   or **Cmd/Ctrl+Backspace** to revert it.
   **Esc** closes the active AI surface or clears flow highlighting. Opening **总台账**
   pauses playback. Returning to the canvas restores the selected step.
-- The canvas toolbar controls zoom and fit. Business mode keeps the canvas focused on
-  Chinese business objects and relationships. Dev Mode adds the engineering overlay,
-  service boundaries, route hints, cardinality controls and engineering annotations in
-  place. Use **更多画布工具** for the canvas texture and selection controls.
-- During playback, use **节点详情** to inspect the selected object. **返回画布**
-  returns keyboard focus without dropping the selection. In Dev Mode, **Alt+L**
-  opens the selected entity’s field ledger and **Cmd/Ctrl+Shift+R** checks the
-  current canvas. Automatic checks run after its edits reach disk.
+- The canvas toolbar controls zoom, fit and **工程透视**. Toggle the lens there or
+  press **Shift+D** on the canvas to see service boundaries, route hints and
+  endpoint cardinalities. The canvas remembers the lens across windows and restarts.
+  **更多画布工具** contains canvas texture and selection controls.
+- Inspect an object on the canvas or in the story’s **节点详情** tab. Use **业务与权责**,
+  **规则与字段** and **关系与接口** to move from the source clause to its rules and routes.
+  **Alt+L** opens the field ledger for an object with attributes. **返回画布** restores
+  keyboard focus to the selection. **Cmd/Ctrl+Shift+R** reruns model checks.
+  Automatic checks run after edits reach disk.
 
 ## AI configuration
 
@@ -233,14 +236,14 @@ a library's `/browser` entry whenever a Node-only adapter exists.
   folded objects. In a business flow overview, hover over or focus a step card
   to preview that step.
 - Edges are dashed across Context boundaries and arrowed only for
-  `plays_role`. Dev Mode shows the cardinality at each endpoint.
+  `plays_role`. The engineering lens shows the cardinality at each endpoint.
 - Drag empty canvas with the left, middle or right mouse button to pan. Left
   drag needs no modifier; Space+left drag also works. Wheel or two-finger scroll
   pans; pinch or Ctrl/Cmd+wheel zooms at the pointer.
 - Click a card or press Enter or Space on a focused card to select it. Use
   **Cmd/Ctrl+click** to add or remove cards from the selection. Click a
   relationship to inspect its endpoints. Click empty canvas to clear the selection.
-- In **Dev Mode**, click an endpoint's cardinality to cycle through its four presets.
+- With **工程透视** enabled, click an endpoint's cardinality to cycle through its four presets.
   The inspector also lets you choose or clear the value. Click a responsibility
   badge to change the assigned role. **Delete** or **Backspace** on the canvas
   deletes the selection when its references allow it. **Cmd/Ctrl+Z** undoes the edit.

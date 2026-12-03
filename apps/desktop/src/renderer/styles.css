@@ -138,13 +138,6 @@ body[data-evidence-capture='true'] [data-evidence-capture-hide] {
   }
 }
 
-[data-dev-mode='true'] > header {
-  border-bottom-color: var(--color-dev-border);
-}
-[data-dev-mode='true'] [id='right-rail'] {
-  border-inline-start: 1px solid var(--color-dev-border);
-}
-
 /* Keep the shared CEL viewer legible on the inspector's dark code surface. */
 .inspector-cel {
   --color-muted: var(--color-code-surface);
