@@ -3,6 +3,8 @@ import { useMemo, useSyncExternalStore } from 'react';
 import {
   createDomainGraph,
   diffDomainModels,
+  detectStoryDrift,
+  type StoryDriftItem,
   type DomainGraph,
   type ModelDiff,
   type ModelSession,
@@ -25,6 +27,7 @@ export interface PatchReview {
   readonly transactions: readonly [ModelTransaction, ...ModelTransaction[]];
   readonly focusNodeId?: string;
   readonly businessChanges: readonly PatchBusinessChange[];
+  readonly storyDrifts: readonly StoryDriftItem[];
   readonly counts: Pick<
     ModelDiff['summary'],
     'addedCount' | 'removedCount' | 'modifiedCount' | 'keyDataChangedCount'
@@ -158,6 +161,7 @@ export const usePatchReview = (
       transactions: pending.transactions,
       focusNodeId: pending.focusNodeId,
       businessChanges: describeBusinessChanges(diff, pending.after),
+      storyDrifts: detectStoryDrift(pending.before, pending.after, diff),
       counts: diff.summary,
       addedIds: idsWith(overlay.marks, 'added'),
       removedIds: idsWith(overlay.marks, 'removed'),

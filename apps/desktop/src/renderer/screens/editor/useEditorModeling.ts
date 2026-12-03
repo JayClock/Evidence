@@ -109,11 +109,13 @@ export const useEditorModeling = (
     [acceptedTargetsByMessageId, pendingPatchMessageId, pendingTargets],
   );
   const acceptPatch = useCallback(() => {
-    if (accept() && pendingPatchMessageId && pendingTargets) {
+    if (!accept()) return false;
+    if (pendingPatchMessageId && pendingTargets) {
       setAcceptedTargetsByMessageId((current) =>
         new Map(current).set(pendingPatchMessageId, pendingTargets),
       );
     }
+    return true;
   }, [accept, pendingPatchMessageId, pendingTargets]);
   const resetConversation = useCallback(() => {
     if (

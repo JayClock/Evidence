@@ -94,6 +94,22 @@ export const EditorCanvasStage = ({
       placement={isAgentPatch ? 'thread' : 'bar'}
       focusOnMount={review.transactions[0].source === 'ui'}
       onAccept={acceptPatch}
+      onSyncStoryDrift={
+        ai?.aiConfigured === false
+          ? undefined
+          : (drifts) => {
+              playback.story.pause();
+              const details = drifts.map(
+                ({ storyId, storyTitle, stepId, summary }) =>
+                  `- ${storyTitle}（${stepId ? `${storyId}#${stepId}` : storyId}）：${summary}`,
+              );
+              void dispatchIntent({
+                focus: { kind: 'canvas' },
+                sketch: false,
+                prompt: `请根据刚才保留的模型修改，同步以下受影响的领域故事。按故事和步骤 ID 核对 steps、fixtures 与 narration，只更新有事实依据的内容。缺少业务取值时先追问。完成后运行 run_sensors。\n${details.join('\n')}`,
+              });
+            }
+      }
       onRevert={revertPatch}
       onFocusEntity={revealOnGraph}
       onFocusEdge={focusEdge}

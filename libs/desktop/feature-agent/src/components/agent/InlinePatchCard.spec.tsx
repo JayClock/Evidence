@@ -24,6 +24,7 @@ const review = (overrides: Partial<PatchReview> = {}): PatchReview => ({
     },
   ],
   businessChanges: [],
+  storyDrifts: [],
   counts: {
     addedCount: 1,
     modifiedCount: 1,
@@ -53,6 +54,48 @@ const review = (overrides: Partial<PatchReview> = {}): PatchReview => ({
 });
 
 describe('InlinePatchCard', () => {
+  it('shows the drift summary and starts sync only after a successful accept', () => {
+    const drifts: PatchReview['storyDrifts'] = [
+      {
+        storyId: 'payment',
+        storyTitle: '正常付款',
+        stepId: 'sign',
+        reason: 'missing_required_field',
+        summary: '缺少必填输入 values.currency。',
+      },
+    ];
+    const accept = vi.fn().mockReturnValueOnce(false).mockReturnValue(true);
+    const sync = vi.fn();
+    const card = (items: PatchReview['storyDrifts'], busy = false) => (
+      <InlinePatchCard
+        review={review({ storyDrifts: items })}
+        onAccept={accept}
+        onRevert={vi.fn()}
+        onSyncStoryDrift={sync}
+        busy={busy}
+      />
+    );
+    const { rerender } = render(card([]));
+    const action = () =>
+      screen.queryByRole('button', { name: '保留并同步故事' });
+    expect(screen.queryByText(/受影响的领域故事/)).toBeNull();
+    expect(action()).toBeNull();
+    rerender(card(drifts, true));
+    expect(screen.getByText('受影响的领域故事（1 处）')).toBeVisible();
+    expect(screen.getByRole('status')).toHaveTextContent(
+      /正常付款.*sign.*values.currency/,
+    );
+    expect(action()).toBeNull();
+    rerender(card(drifts));
+    fireEvent.click(action()!);
+    expect(sync).not.toHaveBeenCalled();
+    fireEvent.click(action()!);
+    expect(sync).toHaveBeenCalledExactlyOnceWith(drifts);
+    expect(accept.mock.invocationCallOrder[1]).toBeLessThan(
+      sync.mock.invocationCallOrder[0],
+    );
+  });
+
   it('lists each operator in order and locates an edge from the combined review', () => {
     const onFocusEdge = vi.fn();
     const onFocusEntity = vi.fn();
@@ -104,7 +147,7 @@ describe('InlinePatchCard', () => {
     render(
       <InlinePatchCard
         review={review()}
-        onAccept={() => undefined}
+        onAccept={() => true}
         onRevert={() => undefined}
       />,
     );
@@ -154,7 +197,7 @@ describe('InlinePatchCard', () => {
     render(
       <InlinePatchCard
         review={review()}
-        onAccept={() => undefined}
+        onAccept={() => true}
         onRevert={() => undefined}
         onFocusEntity={onFocusEntity}
       />,
@@ -178,7 +221,7 @@ describe('InlinePatchCard', () => {
           removedIds: ['0ae78c96-d610-5aa6-ae5c-c8c617c77701'],
           addedIds: [],
         })}
-        onAccept={() => undefined}
+        onAccept={() => true}
         onRevert={() => undefined}
         onFocusEntity={() => undefined}
       />,
@@ -245,7 +288,7 @@ describe('InlinePatchCard', () => {
     render(
       <InlinePatchCard
         review={review({ revertable: false })}
-        onAccept={() => undefined}
+        onAccept={() => true}
         onRevert={() => undefined}
       />,
     );
@@ -270,7 +313,7 @@ describe('InlinePatchCard', () => {
             keyDataChangedCount: 0,
           },
         })}
-        onAccept={() => undefined}
+        onAccept={() => true}
         onRevert={() => undefined}
       />,
     );

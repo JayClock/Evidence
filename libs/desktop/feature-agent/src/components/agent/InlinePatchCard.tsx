@@ -1,15 +1,27 @@
 import { Check, RotateCcw, Sparkles } from 'lucide-react';
 import { useEffect, useLayoutEffect, useRef } from 'react';
 
-import { Badge, Button, KbdChord, cn } from '@evidence-poc/desktop-ui-kit';
+import {
+  Alert,
+  AlertTitle,
+  AlertDescription,
+  Badge,
+  Button,
+  KbdChord,
+  cn,
+} from '@evidence-poc/desktop-ui-kit';
 import { modelOperatorLabel } from '@evidence-poc/evidence-model-core';
-import type { ModelTransaction } from '@evidence-poc/evidence-model-core';
+import type {
+  ModelTransaction,
+  StoryDriftItem,
+} from '@evidence-poc/evidence-model-core';
 import { PATCH_BUSINESS_LABELS } from '../../state/patchBusinessChanges';
 import type { PatchReview } from '../../state/usePatchReview';
 
 export interface InlinePatchCardProps {
   review: PatchReview;
-  onAccept: () => void;
+  onAccept: () => boolean;
+  onSyncStoryDrift?: (drifts: readonly StoryDriftItem[]) => void;
   onRevert: () => void;
   busy?: boolean;
   focusOnMount?: boolean;
@@ -44,6 +56,7 @@ const OperatorStep = ({ transaction }: { transaction: ModelTransaction }) => {
 export const InlinePatchCard = ({
   review,
   onAccept,
+  onSyncStoryDrift,
   onRevert,
   onFocusEntity,
   onFocusEdge,
@@ -207,6 +220,32 @@ export const InlinePatchCard = ({
         ) : null,
       )}
 
+      {review.storyDrifts.length > 0 && (
+        <Alert variant="warning" className="mt-2">
+          <AlertTitle>
+            受影响的领域故事（{review.storyDrifts.length} 处）
+          </AlertTitle>
+          <AlertDescription>
+            <ul className="list-disc pl-4 select-text">
+              {review.storyDrifts.map(
+                ({ storyId, storyTitle, stepId, reason, summary }) => (
+                  <li key={JSON.stringify([storyId, stepId, reason])}>
+                    <strong>{storyTitle}</strong>
+                    {stepId && (
+                      <>
+                        {' '}
+                        · <code>{stepId}</code>
+                      </>
+                    )}{' '}
+                    {summary}
+                  </li>
+                ),
+              )}
+            </ul>
+          </AlertDescription>
+        </Alert>
+      )}
+
       <div className="mt-2 flex flex-wrap items-center gap-2 border-t border-border/60 pt-1.5">
         <span className="min-w-0 text-[10px] text-muted-foreground">
           {busy
@@ -232,6 +271,18 @@ export const InlinePatchCard = ({
               <span aria-hidden="true" className="inline-flex items-center">
                 (<KbdChord chord="⌘+⌫" />)
               </span>
+            </Button>
+          )}
+          {review.storyDrifts.length > 0 && onSyncStoryDrift && !busy && (
+            <Button
+              type="button"
+              size="xs"
+              variant="outline"
+              onClick={() => {
+                if (onAccept()) onSyncStoryDrift(review.storyDrifts);
+              }}
+            >
+              保留并同步故事
             </Button>
           )}
           <Button

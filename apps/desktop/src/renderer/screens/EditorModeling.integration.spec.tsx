@@ -208,6 +208,89 @@ describe('Editor modeling and patch review', () => {
     ).toBeVisible();
   });
 
+  it('keeps the accepted field when the separate story sync turn is reverted', async () => {
+    const model = createProcurementModel();
+    const story = createPaymentStory();
+    model.stories.push(story);
+    const sign = story.steps[0];
+    const index = model.entities.findIndex(
+      (entity) => entity.id === sign.workObjectRef,
+    );
+    const field = {
+      name: 'currency',
+      label: '币种',
+      meaning: '结算币种',
+      valueType: 'string',
+      required: true,
+    };
+    const edit = '给采购合同新增必填字段 currency';
+    const api = readyProject(model);
+    const execute = api.agent.prompt;
+    api.agent.prompt = async (input) => {
+      const response = await execute(input);
+      if (input.text === edit) {
+        api.agentMock.commitPatch({
+          operator: 'apply_model_patch',
+          rationale: edit,
+          patches: [
+            {
+              op: 'add',
+              path: `/entities/${index}/attributes/-`,
+              value: field,
+            },
+          ],
+        });
+      } else {
+        const accepted = api.calls.persistence.at(-1)!.document;
+        expect(accepted.entities[index].attributes).toContainEqual(field);
+        expect(accepted.stories).toEqual([story]);
+        api.agentMock.commitPatch(
+          commandPatch(accepted, {
+            operator: 'upsert_story_step',
+            input: {
+              storyId: story.id,
+              step: {
+                ...sign,
+                values: { ...sign.values, currency: 'CNY' },
+                narration: '双方约定使用人民币结算。',
+              },
+            },
+          }),
+        );
+      }
+      return response;
+    };
+    render(<EditorScreen rootPath="/models/procurement" />);
+    await readyCanvas();
+    const input = screen.getByRole('textbox', { name: '业务场景' });
+    fireEvent.change(input, { target: { value: edit } });
+    fireEvent.keyDown(input, { key: 'Enter' });
+    fireEvent.click(
+      await screen.findByRole('button', { name: '保留并同步故事' }),
+    );
+    const secondReview = await screen.findByText('更新故事步骤', {
+      selector: 'p',
+    });
+    expect(api.calls.prompt).toHaveLength(2);
+    const [first, second] = api.calls.prompt;
+    expect(second.turnId).not.toBe(first.turnId);
+    expect(second.focus).toEqual({ kind: 'canvas' });
+    for (const token of [story.id, sign.id, 'currency', 'narration'])
+      expect(second.text).toContain(token);
+    const revert = within(secondReview.closest('section')!).getByRole(
+      'button',
+      { name: '撤销修改' },
+    );
+    await waitFor(() => expect(revert).toBeEnabled());
+    fireEvent.keyDown(revert, { key: 'Backspace', metaKey: true });
+    await waitFor(() =>
+      expect(screen.queryByRole('region', { name: 'AI 修改复核' })).toBeNull(),
+    );
+    const current = api.agentMock.liveModel()!.document;
+    expect(current.entities[index].attributes).toContainEqual(field);
+    expect(current.stories).toEqual([story]);
+  });
+
   it('stages multiple writes for one review after the turn settles', async () => {
     const api = readyProject();
     let finish!: () => void;

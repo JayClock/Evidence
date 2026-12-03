@@ -7,6 +7,10 @@ import {
 } from '@evidence-poc/evidence-model-core';
 import type { EntityCreation } from '@evidence-poc/evidence-schema';
 
+import {
+  createPaymentStory,
+  createProcurementModel,
+} from '@evidence-poc/evidence-model-core/testing';
 import { usePatchReview } from './usePatchReview';
 import { installDesktopApi } from '@evidence-poc/desktop-testing/desktopApi';
 import { createDesktopFixture } from '@evidence-poc/desktop-testing';
@@ -104,6 +108,7 @@ describe('usePatchReview', () => {
       ],
       addedIds: [expect.any(String)],
       removedIds: [],
+      storyDrifts: [],
       modifiedIds: [],
       revertable: true,
     });
@@ -114,6 +119,61 @@ describe('usePatchReview', () => {
           harness.session.getDocument().entities.at(-1)!.id,
         ),
     ).toBe('added');
+  });
+
+  it('computes drift from the whole pending turn and restores its original snapshot', () => {
+    const document = createProcurementModel();
+    const story = createPaymentStory();
+    document.stories.push(story);
+    const sign = story.steps[0];
+    const index = document.entities.findIndex(
+      (entity) => entity.id === sign.workObjectRef,
+    );
+    const session = createModelSession({ document });
+    const before = session.getDocument();
+    const { result } = renderHook(() => usePatchReview(session));
+    const { transaction } = prepareCommittedTransaction(
+      before,
+      {
+        operator: 'apply_model_patch',
+        rationale: '要求填写币种',
+        patches: [
+          {
+            op: 'add',
+            path: `/entities/${index}/attributes/-`,
+            value: {
+              name: 'currency',
+              label: '币种',
+              meaning: '结算币种',
+              valueType: 'string',
+              required: true,
+            },
+          },
+        ],
+      },
+      'agent',
+    );
+    act(() =>
+      session.applyCommittedTransaction(transaction!, { turnId: 'edit' }),
+    );
+    expect(result.current.review?.storyDrifts).toMatchObject([
+      { storyId: story.id, stepId: sign.id, reason: 'missing_required_field' },
+    ]);
+    act(() =>
+      session.dispatch(
+        {
+          operator: 'upsert_story_step',
+          input: {
+            storyId: story.id,
+            step: { ...sign, values: { ...sign.values, currency: 'CNY' } },
+          },
+        },
+        { review: { turnId: 'edit' } },
+      ),
+    );
+    expect(result.current.review?.storyDrifts).toEqual([]);
+    act(() => result.current.revert());
+    expect(session.getDocument()).toBe(before);
   });
 
   it('reverts three steps in one event to the exact pre-turn snapshot', () => {
