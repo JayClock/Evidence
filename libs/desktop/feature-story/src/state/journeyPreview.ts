@@ -27,7 +27,21 @@ export const previewJourneyStep = (
   const prefix = flow.steps.filter(
     (s) => s.sequence <= step.sequence && (s.expectedStatus ?? 200) < 400,
   );
-  const values = new Map(prefix.map((s) => [s.entityId, s.values]));
+  const clock = Date.parse(step.asOf);
+  const established = new Set<string>();
+  const fixtures = flow.fixtures.filter(({ ref, dependsOn, asOf }) => {
+    if (asOf !== undefined && Date.parse(asOf) > clock) return false;
+    if (!dependsOn.every((dependency) => established.has(dependency)))
+      return false;
+    established.add(ref);
+    return true;
+  });
+  const values = new Map<string, Readonly<Record<string, unknown>>[]>();
+  for (const fact of [...fixtures, ...prefix]) {
+    const list = values.get(fact.entityId);
+    if (list) list.push(fact.values);
+    else values.set(fact.entityId, [fact.values]);
+  }
   const rules: JourneyRulePreview[] = [];
   for (const rule of document.rules) {
     const bindings: Record<string, unknown> = {};
@@ -42,15 +56,10 @@ export const previewJourneyStep = (
         else complete = false;
         continue;
       }
-      const value = values.get(binding.ref);
-      if (binding.cardinality === 'many') {
-        const list = prefix
-          .filter((s) => s.entityId === binding.ref)
-          .map((s) => s.values);
-        if (list.length) bindings[alias] = list;
-        else if (value) bindings[alias] = [value];
-        else complete = false;
-      } else if (value) bindings[alias] = value;
+      const candidates = values.get(binding.ref);
+      if (candidates)
+        bindings[alias] =
+          binding.cardinality === 'many' ? candidates : candidates.at(-1);
       else complete = false;
     }
     if (!complete) continue;

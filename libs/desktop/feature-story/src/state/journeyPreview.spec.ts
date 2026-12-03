@@ -3,6 +3,7 @@ import {
   parseModelSourceFiles,
 } from '@evidence-poc/evidence-model-core';
 import { previewJourneyStep } from './journeyPreview';
+import { createDesktopStoryFixture } from '@evidence-poc/desktop-testing/story';
 
 const files = import.meta.glob<string>(
   '../../../../evidence-model-core/tests/fixtures/models/multi-context-procurement/.evidence/model/**/*.json',
@@ -25,6 +26,29 @@ const preview = (flowId: string, entityId: string) => {
 };
 
 describe('journey step preview', () => {
+  it('binds the latest inventory and all established inventories at the playback clock', () => {
+    const document = createDesktopStoryFixture({ withFixture: true });
+    const story = document.stories[0]!;
+    const inventory = story.fixtures![0]!;
+    story.fixtures!.push(
+      { ...inventory, id: 'delivery', values: { name: '交付库存' } },
+      { ...inventory, id: 'future', asOf: '2026-11-12T08:00:00Z' },
+      { ...inventory, id: 'reserved', dependsOn: ['future'] },
+    );
+    const rule = document.rules[0]!;
+    rule.bindings = {
+      latest: { ref: inventory.workObjectRef },
+      inventories: { ref: inventory.workObjectRef, cardinality: 'many' },
+    };
+    rule.expression =
+      'latest.name == "交付库存" && size(inventories) == 2 && inventories[0].name == "设备库存"';
+    const [flow] = resolveStoryTraces(document);
+    const result = previewJourneyStep(document, flow!, flow!.steps[0]!);
+    expect(result.rules).toContainEqual(
+      expect.objectContaining({ id: rule.id, value: true }),
+    );
+  });
+
   it('replays every golden step without CEL errors or changing model facts', () => {
     const before = JSON.stringify(model);
     expect(flows.map((f) => f.flowId)).toEqual([
