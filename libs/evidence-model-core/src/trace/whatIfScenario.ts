@@ -363,7 +363,7 @@ export function createWhatIfScenario(
   };
   return {
     pair,
-    upstream,
+    upstream: [...upstream],
     upstreamFixtures,
     inputAttributes,
     expectedItems,

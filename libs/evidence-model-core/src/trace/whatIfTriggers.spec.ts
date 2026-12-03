@@ -90,6 +90,41 @@ describe('fixture dependencies in What-If scenarios', () => {
     ).toThrow('found 2');
   });
 
+  it('materializes an upstream contract using only fixtures visible to that contract', () => {
+    const model = createProcurementModel();
+    const derivation = model.rules.find(
+      ({ id }) => id === 'rule.contract-total',
+    )!;
+    derivation.bindings = { product: { ref: product.entityId } };
+    derivation.expression = 'product.product_code == "SKU-1" ? 100 : 0';
+    const contract = {
+      ...step,
+      entityId: derivation.target!.entityRef,
+      entityKind: 'contract' as const,
+      stepId: 'sign',
+      basedOn: [product.ref],
+      values: {},
+    };
+    const request = {
+      ...step,
+      sequence: 2,
+      basedOn: ['payment#sign', variant.ref],
+    };
+    const scenario = createWhatIfScenario(
+      createDomainGraph(model),
+      { steps: [contract, request], fixtures: [product, variant] },
+      request,
+    );
+    const decision = {
+      ...model.rules[0]!,
+      bindings: { contract: { ref: contract.entityId } },
+      expression: 'contract.total_minor_units == 100',
+    };
+    // Consumers of the public step list cannot change the trial's causal snapshot.
+    scenario.upstream.length = 0;
+    expect(scenario.apply().decide(decision).result).toBe(true);
+  });
+
   it('rejects missing dependencies on steps and fixtures, and cycles between fixtures', () => {
     const create = (fixtures: FlowFixtureTrace[]) =>
       createWhatIfScenario(graph, { steps: [current], fixtures }, current);
