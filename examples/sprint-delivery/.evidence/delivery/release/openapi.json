@@ -2,6 +2,7 @@
   "components": {
     "examples": {
       "route_read_confirmation_backlog_complete-sprint-stories_committed_1": {
+        "description": "研发团队收到产品负责人发出的《代办清单申请》，向对方签发《代办清单确认》，登记本轮由团队认领这份清单。认领留下了后续两条交付记录共用的依据。研发团队仍需在本轮迭代窗口内完成两个不同的用户故事，并分别出具确认单据。",
         "summary": "complete-sprint-stories#committed",
         "value": {
           "_links": {
@@ -23,6 +24,7 @@
         }
       },
       "route_read_confirmation_sprint-review_complete-sprint-stories_accepted_1": {
+        "description": "产品负责人收到《验收评审申请》后，核对同一清单下分别登记的两个用户故事，向研发团队出具《验收评审确认》，确认本轮验收数量为两个。双方可从这份结果回查评审申请、两张用户故事确认和清单认领记录，核对本轮承诺与实际交付。",
         "summary": "complete-sprint-stories#accepted",
         "value": {
           "_links": {
@@ -44,6 +46,7 @@
         }
       },
       "route_read_confirmation_user-story_complete-sprint-stories_save_2": {
+        "description": "研发团队沿用同一份《代办清单确认》，向产品负责人登记编号 SAVE-08 的《用户故事确认》，形成有别于此前 SEARCH-12 的第二条交付凭据。两条完成记录归属同一轮迭代。接下来由研发团队把这两项成果一并提交产品负责人评审。",
         "summary": "complete-sprint-stories#save",
         "value": {
           "_links": {
@@ -66,6 +69,7 @@
         }
       },
       "route_read_confirmation_user-story_complete-sprint-stories_search_1": {
+        "description": "研发团队依据已认领的《代办清单确认》，向产品负责人登记编号 SEARCH-12 的《用户故事确认》，说明这一个故事已完成，并把它归到本轮清单下。产品负责人可凭确认核对该条交付。研发团队还需登记另一条编号不同的故事，随后一并提交验收。",
         "summary": "complete-sprint-stories#search",
         "value": {
           "_links": {
@@ -88,6 +92,7 @@
         }
       },
       "route_read_contract_sprint-plan_complete-sprint-stories_plan_1": {
+        "description": "产品负责人与研发团队签订《迭代计划》，将双方这轮协作登记为 SPR-12。计划把后续任务与本轮迭代对应起来，供双方查看清单、交付和验收记录。接下来由产品负责人按计划提出本轮交付请求，在代办清单上明确要交付两个用户故事。",
         "summary": "complete-sprint-stories#plan",
         "value": {
           "_links": {
@@ -109,6 +114,7 @@
         }
       },
       "route_read_request_backlog_complete-sprint-stories_backlog_1": {
+        "description": "产品负责人按《迭代计划》向研发团队发出《代办清单申请》，要求本轮交付两个用户故事。该申请从五月四日十时起有效，到五月十八日十时截止，以上时间均为协调世界时。研发团队接续认领清单，完成后用两张不同的用户故事确认记录结果。",
         "summary": "complete-sprint-stories#backlog",
         "value": {
           "_links": {
@@ -131,6 +137,7 @@
         }
       },
       "route_read_request_sprint-review_complete-sprint-stories_review_1": {
+        "description": "研发团队凭 SEARCH-12 和 SAVE-08 的两张《用户故事确认》，向产品负责人发出《验收评审申请》，请对方一并验收这轮迭代交付的两个故事。申请自提出起二十四小时内有效。产品负责人接续比对已认领的清单，登记实际通过验收的数量。",
         "summary": "complete-sprint-stories#review",
         "value": {
           "_links": {
@@ -817,6 +824,7 @@
               "application/hal+json": {
                 "examples": {
                   "route_list_contract_sprint-plan_complete-sprint-stories_plan_1": {
+                    "description": "产品负责人与研发团队签订《迭代计划》，将双方这轮协作登记为 SPR-12。计划把后续任务与本轮迭代对应起来，供双方查看清单、交付和验收记录。接下来由产品负责人按计划提出本轮交付请求，在代办清单上明确要交付两个用户故事。",
                     "summary": "complete-sprint-stories#plan",
                     "value": {
                       "_embedded": {
@@ -923,6 +931,7 @@
             "application/json": {
               "examples": {
                 "route_sign_contract_sprint-plan_complete-sprint-stories_plan_1": {
+                  "description": "产品负责人与研发团队签订《迭代计划》，将双方这轮协作登记为 SPR-12。计划把后续任务与本轮迭代对应起来，供双方查看清单、交付和验收记录。接下来由产品负责人按计划提出本轮交付请求，在代办清单上明确要交付两个用户故事。",
                   "summary": "complete-sprint-stories#plan",
                   "value": {
                     "id": "complete-sprint-stories-plan",
@@ -960,6 +969,7 @@
               "application/hal+json": {
                 "examples": {
                   "route_sign_contract_sprint-plan_complete-sprint-stories_plan_1": {
+                    "description": "产品负责人与研发团队签订《迭代计划》，将双方这轮协作登记为 SPR-12。计划把后续任务与本轮迭代对应起来，供双方查看清单、交付和验收记录。接下来由产品负责人按计划提出本轮交付请求，在代办清单上明确要交付两个用户故事。",
                     "summary": "complete-sprint-stories#plan",
                     "value": {
                       "_links": {
@@ -1081,6 +1091,7 @@
               "application/hal+json": {
                 "examples": {
                   "route_read_contract_sprint-plan_complete-sprint-stories_plan_1": {
+                    "description": "产品负责人与研发团队签订《迭代计划》，将双方这轮协作登记为 SPR-12。计划把后续任务与本轮迭代对应起来，供双方查看清单、交付和验收记录。接下来由产品负责人按计划提出本轮交付请求，在代办清单上明确要交付两个用户故事。",
                     "summary": "complete-sprint-stories#plan",
                     "value": {
                       "_links": {
@@ -1181,6 +1192,7 @@
               "application/hal+json": {
                 "examples": {
                   "route_read_request_backlog_complete-sprint-stories_backlog_1": {
+                    "description": "产品负责人按《迭代计划》向研发团队发出《代办清单申请》，要求本轮交付两个用户故事。该申请从五月四日十时起有效，到五月十八日十时截止，以上时间均为协调世界时。研发团队接续认领清单，完成后用两张不同的用户故事确认记录结果。",
                     "summary": "complete-sprint-stories#backlog",
                     "value": {
                       "_links": {
@@ -1315,6 +1327,7 @@
             "application/json": {
               "examples": {
                 "route_request_request_backlog_complete-sprint-stories_backlog_1": {
+                  "description": "产品负责人按《迭代计划》向研发团队发出《代办清单申请》，要求本轮交付两个用户故事。该申请从五月四日十时起有效，到五月十八日十时截止，以上时间均为协调世界时。研发团队接续认领清单，完成后用两张不同的用户故事确认记录结果。",
                   "summary": "complete-sprint-stories#backlog",
                   "value": {
                     "id": "complete-sprint-stories-backlog",
@@ -1362,6 +1375,7 @@
               "application/hal+json": {
                 "examples": {
                   "route_request_request_backlog_complete-sprint-stories_backlog_1": {
+                    "description": "产品负责人按《迭代计划》向研发团队发出《代办清单申请》，要求本轮交付两个用户故事。该申请从五月四日十时起有效，到五月十八日十时截止，以上时间均为协调世界时。研发团队接续认领清单，完成后用两张不同的用户故事确认记录结果。",
                     "summary": "complete-sprint-stories#backlog",
                     "value": {
                       "_links": {
@@ -1494,6 +1508,7 @@
             "application/json": {
               "examples": {
                 "route_confirm_confirmation_backlog_complete-sprint-stories_committed_1": {
+                  "description": "研发团队收到产品负责人发出的《代办清单申请》，向对方签发《代办清单确认》，登记本轮由团队认领这份清单。认领留下了后续两条交付记录共用的依据。研发团队仍需在本轮迭代窗口内完成两个不同的用户故事，并分别出具确认单据。",
                   "summary": "complete-sprint-stories#committed",
                   "value": {
                     "id": "complete-sprint-stories-committed"
@@ -1524,6 +1539,7 @@
               "application/hal+json": {
                 "examples": {
                   "route_confirm_confirmation_backlog_complete-sprint-stories_committed_1": {
+                    "description": "研发团队收到产品负责人发出的《代办清单申请》，向对方签发《代办清单确认》，登记本轮由团队认领这份清单。认领留下了后续两条交付记录共用的依据。研发团队仍需在本轮迭代窗口内完成两个不同的用户故事，并分别出具确认单据。",
                     "summary": "complete-sprint-stories#committed",
                     "value": {
                       "_links": {
@@ -1665,6 +1681,7 @@
               "application/hal+json": {
                 "examples": {
                   "route_read_confirmation_backlog_complete-sprint-stories_committed_1": {
+                    "description": "研发团队收到产品负责人发出的《代办清单申请》，向对方签发《代办清单确认》，登记本轮由团队认领这份清单。认领留下了后续两条交付记录共用的依据。研发团队仍需在本轮迭代窗口内完成两个不同的用户故事，并分别出具确认单据。",
                     "summary": "complete-sprint-stories#committed",
                     "value": {
                       "_links": {
@@ -1786,6 +1803,7 @@
               "application/hal+json": {
                 "examples": {
                   "route_read_confirmation_sprint-review_complete-sprint-stories_accepted_1": {
+                    "description": "产品负责人收到《验收评审申请》后，核对同一清单下分别登记的两个用户故事，向研发团队出具《验收评审确认》，确认本轮验收数量为两个。双方可从这份结果回查评审申请、两张用户故事确认和清单认领记录，核对本轮承诺与实际交付。",
                     "summary": "complete-sprint-stories#accepted",
                     "value": {
                       "_links": {
@@ -1894,6 +1912,7 @@
               "application/hal+json": {
                 "examples": {
                   "route_read_confirmation_user-story_complete-sprint-stories_save_2": {
+                    "description": "研发团队沿用同一份《代办清单确认》，向产品负责人登记编号 SAVE-08 的《用户故事确认》，形成有别于此前 SEARCH-12 的第二条交付凭据。两条完成记录归属同一轮迭代。接下来由研发团队把这两项成果一并提交产品负责人评审。",
                     "summary": "complete-sprint-stories#save",
                     "value": {
                       "_links": {
@@ -1927,6 +1946,7 @@
                     }
                   },
                   "route_read_confirmation_user-story_complete-sprint-stories_search_1": {
+                    "description": "研发团队依据已认领的《代办清单确认》，向产品负责人登记编号 SEARCH-12 的《用户故事确认》，说明这一个故事已完成，并把它归到本轮清单下。产品负责人可凭确认核对该条交付。研发团队还需登记另一条编号不同的故事，随后一并提交验收。",
                     "summary": "complete-sprint-stories#search",
                     "value": {
                       "_links": {
@@ -2041,6 +2061,7 @@
               "application/hal+json": {
                 "examples": {
                   "route_read_request_sprint-review_complete-sprint-stories_review_1": {
+                    "description": "研发团队凭 SEARCH-12 和 SAVE-08 的两张《用户故事确认》，向产品负责人发出《验收评审申请》，请对方一并验收这轮迭代交付的两个故事。申请自提出起二十四小时内有效。产品负责人接续比对已认领的清单，登记实际通过验收的数量。",
                     "summary": "complete-sprint-stories#review",
                     "value": {
                       "_links": {
@@ -2146,6 +2167,7 @@
             "application/json": {
               "examples": {
                 "route_request_request_sprint-review_complete-sprint-stories_review_1": {
+                  "description": "研发团队凭 SEARCH-12 和 SAVE-08 的两张《用户故事确认》，向产品负责人发出《验收评审申请》，请对方一并验收这轮迭代交付的两个故事。申请自提出起二十四小时内有效。产品负责人接续比对已认领的清单，登记实际通过验收的数量。",
                   "summary": "complete-sprint-stories#review",
                   "value": {
                     "id": "complete-sprint-stories-review"
@@ -2176,6 +2198,7 @@
               "application/hal+json": {
                 "examples": {
                   "route_request_request_sprint-review_complete-sprint-stories_review_1": {
+                    "description": "研发团队凭 SEARCH-12 和 SAVE-08 的两张《用户故事确认》，向产品负责人发出《验收评审申请》，请对方一并验收这轮迭代交付的两个故事。申请自提出起二十四小时内有效。产品负责人接续比对已认领的清单，登记实际通过验收的数量。",
                     "summary": "complete-sprint-stories#review",
                     "value": {
                       "_links": {
@@ -2293,6 +2316,7 @@
             "application/json": {
               "examples": {
                 "route_confirm_confirmation_sprint-review_complete-sprint-stories_accepted_1": {
+                  "description": "产品负责人收到《验收评审申请》后，核对同一清单下分别登记的两个用户故事，向研发团队出具《验收评审确认》，确认本轮验收数量为两个。双方可从这份结果回查评审申请、两张用户故事确认和清单认领记录，核对本轮承诺与实际交付。",
                   "summary": "complete-sprint-stories#accepted",
                   "value": {
                     "accepted_count": 2,
@@ -2340,6 +2364,7 @@
               "application/hal+json": {
                 "examples": {
                   "route_confirm_confirmation_sprint-review_complete-sprint-stories_accepted_1": {
+                    "description": "产品负责人收到《验收评审申请》后，核对同一清单下分别登记的两个用户故事，向研发团队出具《验收评审确认》，确认本轮验收数量为两个。双方可从这份结果回查评审申请、两张用户故事确认和清单认领记录，核对本轮承诺与实际交付。",
                     "summary": "complete-sprint-stories#accepted",
                     "value": {
                       "_links": {
@@ -2460,6 +2485,7 @@
               "application/hal+json": {
                 "examples": {
                   "route_list_confirmation_user-story_complete-sprint-stories_save_2": {
+                    "description": "研发团队沿用同一份《代办清单确认》，向产品负责人登记编号 SAVE-08 的《用户故事确认》，形成有别于此前 SEARCH-12 的第二条交付凭据。两条完成记录归属同一轮迭代。接下来由研发团队把这两项成果一并提交产品负责人评审。",
                     "summary": "complete-sprint-stories#save",
                     "value": {
                       "_embedded": {
@@ -2506,6 +2532,7 @@
                     }
                   },
                   "route_list_confirmation_user-story_complete-sprint-stories_search_1": {
+                    "description": "研发团队依据已认领的《代办清单确认》，向产品负责人登记编号 SEARCH-12 的《用户故事确认》，说明这一个故事已完成，并把它归到本轮清单下。产品负责人可凭确认核对该条交付。研发团队还需登记另一条编号不同的故事，随后一并提交验收。",
                     "summary": "complete-sprint-stories#search",
                     "value": {
                       "_embedded": {
@@ -2623,6 +2650,7 @@
             "application/json": {
               "examples": {
                 "route_confirm_confirmation_user-story_complete-sprint-stories_save_2": {
+                  "description": "研发团队沿用同一份《代办清单确认》，向产品负责人登记编号 SAVE-08 的《用户故事确认》，形成有别于此前 SEARCH-12 的第二条交付凭据。两条完成记录归属同一轮迭代。接下来由研发团队把这两项成果一并提交产品负责人评审。",
                   "summary": "complete-sprint-stories#save",
                   "value": {
                     "id": "complete-sprint-stories-save",
@@ -2630,6 +2658,7 @@
                   }
                 },
                 "route_confirm_confirmation_user-story_complete-sprint-stories_search_1": {
+                  "description": "研发团队依据已认领的《代办清单确认》，向产品负责人登记编号 SEARCH-12 的《用户故事确认》，说明这一个故事已完成，并把它归到本轮清单下。产品负责人可凭确认核对该条交付。研发团队还需登记另一条编号不同的故事，随后一并提交验收。",
                   "summary": "complete-sprint-stories#search",
                   "value": {
                     "id": "complete-sprint-stories-search",
@@ -2667,6 +2696,7 @@
               "application/hal+json": {
                 "examples": {
                   "route_confirm_confirmation_user-story_complete-sprint-stories_save_2": {
+                    "description": "研发团队沿用同一份《代办清单确认》，向产品负责人登记编号 SAVE-08 的《用户故事确认》，形成有别于此前 SEARCH-12 的第二条交付凭据。两条完成记录归属同一轮迭代。接下来由研发团队把这两项成果一并提交产品负责人评审。",
                     "summary": "complete-sprint-stories#save",
                     "value": {
                       "_links": {
@@ -2700,6 +2730,7 @@
                     }
                   },
                   "route_confirm_confirmation_user-story_complete-sprint-stories_search_1": {
+                    "description": "研发团队依据已认领的《代办清单确认》，向产品负责人登记编号 SEARCH-12 的《用户故事确认》，说明这一个故事已完成，并把它归到本轮清单下。产品负责人可凭确认核对该条交付。研发团队还需登记另一条编号不同的故事，随后一并提交验收。",
                     "summary": "complete-sprint-stories#search",
                     "value": {
                       "_links": {

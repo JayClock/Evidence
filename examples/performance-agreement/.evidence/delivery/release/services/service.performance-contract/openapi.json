@@ -2,6 +2,7 @@
   "components": {
     "examples": {
       "route_read_confirmation_achievement_credit-quarter-and-year_achieved_1": {
+        "description": "运营核查方核对《季度指标确认》和《年度指标确认》后，向业绩负责人登记一份《成果验收确认》，把同一次仓库交接同时计入季度和年度目标。两份指标申请都能查回这项成果。季度账目接下来还需由业绩负责人复核，供核查方办理锁账。",
         "summary": "credit-quarter-and-year#achieved",
         "value": {
           "_links": {
@@ -29,6 +30,7 @@
         }
       },
       "route_read_confirmation_annual-target_credit-quarter-and-year_annual-confirmed_1": {
+        "description": "运营核查方核对《年度指标申请》并向业绩负责人签发《年度指标确认》，把年度考核范围和对应申请关联起来。确认单用于说明双方按哪一个年度指标核验项目交接，实际成果仍待登记。日后录入验收成果时，要引用这份确认以便从年度申请反查。",
         "summary": "credit-quarter-and-year#annual-confirmed",
         "value": {
           "_links": {
@@ -50,6 +52,7 @@
         }
       },
       "route_read_confirmation_quarter-lock_credit-quarter-and-year_lock_1": {
+        "description": "运营核查方根据《季度指标申请》和业绩负责人出具的《季度复核回执》，向负责人签发《季度锁账回执》，确认本季账目已锁定。锁账记录引用实际复核的凭据，双方可以从这份回执查到本季复核了哪一项成果，并与年度考核中登记的同一成果核对。",
         "summary": "credit-quarter-and-year#lock",
         "value": {
           "_links": {
@@ -71,6 +74,7 @@
         }
       },
       "route_read_confirmation_quarter-review_credit-quarter-and-year_reviewed_1": {
+        "description": "业绩负责人收到《季度复核申请》后，核对送审的仓库交接及其季度归属，向运营核查方签发《季度复核回执》，记下本次实际核对的是哪份成果确认。核查方接续办理季度锁账时引用这张回执，让第一季度的成果登记、复核和锁账能够相互查证。",
         "summary": "credit-quarter-and-year#reviewed",
         "value": {
           "_links": {
@@ -92,6 +96,7 @@
         }
       },
       "route_read_confirmation_quarterly-target_credit-quarter-and-year_quarter-confirmed_1": {
+        "description": "运营核查方按《季度指标申请》出具《季度指标确认》，向业绩负责人签认首季的项目交接指标，并记下对应的申请。首季目标的签认与项目成果的验收分别有凭据。接下来核查方可用这份确认登记归属于首季的成果，留作季度复核的依据。",
         "summary": "credit-quarter-and-year#quarter-confirmed",
         "value": {
           "_links": {
@@ -113,6 +118,7 @@
         }
       },
       "route_read_contract_performance-agreement_credit-quarter-and-year_agree_1": {
+        "description": "业绩负责人与运营核查方签订《年度绩效承诺书》，确定二〇二六年度的考核安排，在同一份承诺书上列明年度截止时间及各季度考核窗口。接下来由业绩负责人分别提交年度和季度指标申请，核查方可对照承诺书确认每份申请要考核的期间。",
         "summary": "credit-quarter-and-year#agree",
         "value": {
           "_links": {
@@ -141,6 +147,7 @@
         }
       },
       "route_read_request_annual-target_credit-quarter-and-year_annual_1": {
+        "description": "业绩负责人凭《年度绩效承诺书》向运营核查方发出《年度指标申请》，提请核验年度内完成一个项目交接的目标。适用的考核窗口到二〇二六年年末截止。运营核查方接续签认年度指标，后续再用考核期内登记的项目成果核对是否达到该目标。",
         "summary": "credit-quarter-and-year#annual",
         "value": {
           "_links": {
@@ -163,6 +170,7 @@
         }
       },
       "route_read_request_quarter-review_credit-quarter-and-year_review_1": {
+        "description": "运营核查方依据《季度指标申请》和仓库交接的《成果验收确认》，向业绩负责人提交《季度复核申请》，请其核对该成果是否归属第一季度。复核须在三月末的季度考核窗口结束前完成。业绩负责人接续签发复核回执，供核查方查证锁账依据。",
         "summary": "credit-quarter-and-year#review",
         "value": {
           "_links": {
@@ -186,6 +194,7 @@
         }
       },
       "route_read_request_quarterly-target_credit-quarter-and-year_quarter_1": {
+        "description": "业绩负责人依《年度绩效承诺书》向运营核查方发出《季度指标申请》，将一个项目交接纳入第一季度考核，窗口到三月末截止。运营核查方接续签认本季考核范围，再核对成果是否在该季登记并归属这份申请，以便在季度结算时有据可查。",
         "summary": "credit-quarter-and-year#quarter",
         "value": {
           "_links": {
@@ -1362,6 +1371,7 @@
               "application/hal+json": {
                 "examples": {
                   "route_list_contract_performance-agreement_credit-quarter-and-year_agree_1": {
+                    "description": "业绩负责人与运营核查方签订《年度绩效承诺书》，确定二〇二六年度的考核安排，在同一份承诺书上列明年度截止时间及各季度考核窗口。接下来由业绩负责人分别提交年度和季度指标申请，核查方可对照承诺书确认每份申请要考核的期间。",
                     "summary": "credit-quarter-and-year#agree",
                     "value": {
                       "_embedded": {
@@ -1483,6 +1493,7 @@
             "application/json": {
               "examples": {
                 "route_sign_contract_performance-agreement_credit-quarter-and-year_agree_1": {
+                  "description": "业绩负责人与运营核查方签订《年度绩效承诺书》，确定二〇二六年度的考核安排，在同一份承诺书上列明年度截止时间及各季度考核窗口。接下来由业绩负责人分别提交年度和季度指标申请，核查方可对照承诺书确认每份申请要考核的期间。",
                   "summary": "credit-quarter-and-year#agree",
                   "value": {
                     "annual_deadline": "2026-12-31T23:59:00Z",
@@ -1551,6 +1562,7 @@
               "application/hal+json": {
                 "examples": {
                   "route_sign_contract_performance-agreement_credit-quarter-and-year_agree_1": {
+                    "description": "业绩负责人与运营核查方签订《年度绩效承诺书》，确定二〇二六年度的考核安排，在同一份承诺书上列明年度截止时间及各季度考核窗口。接下来由业绩负责人分别提交年度和季度指标申请，核查方可对照承诺书确认每份申请要考核的期间。",
                     "summary": "credit-quarter-and-year#agree",
                     "value": {
                       "_links": {
@@ -1687,6 +1699,7 @@
               "application/hal+json": {
                 "examples": {
                   "route_read_contract_performance-agreement_credit-quarter-and-year_agree_1": {
+                    "description": "业绩负责人与运营核查方签订《年度绩效承诺书》，确定二〇二六年度的考核安排，在同一份承诺书上列明年度截止时间及各季度考核窗口。接下来由业绩负责人分别提交年度和季度指标申请，核查方可对照承诺书确认每份申请要考核的期间。",
                     "summary": "credit-quarter-and-year#agree",
                     "value": {
                       "_links": {
@@ -1802,6 +1815,7 @@
               "application/hal+json": {
                 "examples": {
                   "route_read_request_annual-target_credit-quarter-and-year_annual_1": {
+                    "description": "业绩负责人凭《年度绩效承诺书》向运营核查方发出《年度指标申请》，提请核验年度内完成一个项目交接的目标。适用的考核窗口到二〇二六年年末截止。运营核查方接续签认年度指标，后续再用考核期内登记的项目成果核对是否达到该目标。",
                     "summary": "credit-quarter-and-year#annual",
                     "value": {
                       "_links": {
@@ -1936,6 +1950,7 @@
             "application/json": {
               "examples": {
                 "route_request_request_annual-target_credit-quarter-and-year_annual_1": {
+                  "description": "业绩负责人凭《年度绩效承诺书》向运营核查方发出《年度指标申请》，提请核验年度内完成一个项目交接的目标。适用的考核窗口到二〇二六年年末截止。运营核查方接续签认年度指标，后续再用考核期内登记的项目成果核对是否达到该目标。",
                   "summary": "credit-quarter-and-year#annual",
                   "value": {
                     "id": "credit-quarter-and-year-annual",
@@ -1983,6 +1998,7 @@
               "application/hal+json": {
                 "examples": {
                   "route_request_request_annual-target_credit-quarter-and-year_annual_1": {
+                    "description": "业绩负责人凭《年度绩效承诺书》向运营核查方发出《年度指标申请》，提请核验年度内完成一个项目交接的目标。适用的考核窗口到二〇二六年年末截止。运营核查方接续签认年度指标，后续再用考核期内登记的项目成果核对是否达到该目标。",
                     "summary": "credit-quarter-and-year#annual",
                     "value": {
                       "_links": {
@@ -2116,6 +2132,7 @@
               "application/hal+json": {
                 "examples": {
                   "route_list-from-request_annual-target_confirmation_achievement_credit-quarter-and-year_achieved_1": {
+                    "description": "运营核查方核对《季度指标确认》和《年度指标确认》后，向业绩负责人登记一份《成果验收确认》，把同一次仓库交接同时计入季度和年度目标。两份指标申请都能查回这项成果。季度账目接下来还需由业绩负责人复核，供核查方办理锁账。",
                     "summary": "credit-quarter-and-year#achieved",
                     "value": {
                       "_embedded": {
@@ -2244,6 +2261,7 @@
             "application/json": {
               "examples": {
                 "route_confirm_confirmation_annual-target_credit-quarter-and-year_annual-confirmed_1": {
+                  "description": "运营核查方核对《年度指标申请》并向业绩负责人签发《年度指标确认》，把年度考核范围和对应申请关联起来。确认单用于说明双方按哪一个年度指标核验项目交接，实际成果仍待登记。日后录入验收成果时，要引用这份确认以便从年度申请反查。",
                   "summary": "credit-quarter-and-year#annual-confirmed",
                   "value": {
                     "id": "credit-quarter-and-year-annual-confirmed"
@@ -2274,6 +2292,7 @@
               "application/hal+json": {
                 "examples": {
                   "route_confirm_confirmation_annual-target_credit-quarter-and-year_annual-confirmed_1": {
+                    "description": "运营核查方核对《年度指标申请》并向业绩负责人签发《年度指标确认》，把年度考核范围和对应申请关联起来。确认单用于说明双方按哪一个年度指标核验项目交接，实际成果仍待登记。日后录入验收成果时，要引用这份确认以便从年度申请反查。",
                     "summary": "credit-quarter-and-year#annual-confirmed",
                     "value": {
                       "_links": {
@@ -2406,6 +2425,7 @@
             "application/json": {
               "examples": {
                 "route_confirm_confirmation_achievement_credit-quarter-and-year_achieved_1": {
+                  "description": "运营核查方核对《季度指标确认》和《年度指标确认》后，向业绩负责人登记一份《成果验收确认》，把同一次仓库交接同时计入季度和年度目标。两份指标申请都能查回这项成果。季度账目接下来还需由业绩负责人复核，供核查方办理锁账。",
                   "summary": "credit-quarter-and-year#achieved",
                   "value": {
                     "id": "credit-quarter-and-year-achieved",
@@ -2459,6 +2479,7 @@
               "application/hal+json": {
                 "examples": {
                   "route_confirm_confirmation_achievement_credit-quarter-and-year_achieved_1": {
+                    "description": "运营核查方核对《季度指标确认》和《年度指标确认》后，向业绩负责人登记一份《成果验收确认》，把同一次仓库交接同时计入季度和年度目标。两份指标申请都能查回这项成果。季度账目接下来还需由业绩负责人复核，供核查方办理锁账。",
                     "summary": "credit-quarter-and-year#achieved",
                     "value": {
                       "_links": {
@@ -2623,6 +2644,7 @@
               "application/hal+json": {
                 "examples": {
                   "route_read_confirmation_achievement_credit-quarter-and-year_achieved_1": {
+                    "description": "运营核查方核对《季度指标确认》和《年度指标确认》后，向业绩负责人登记一份《成果验收确认》，把同一次仓库交接同时计入季度和年度目标。两份指标申请都能查回这项成果。季度账目接下来还需由业绩负责人复核，供核查方办理锁账。",
                     "summary": "credit-quarter-and-year#achieved",
                     "value": {
                       "_links": {
@@ -2763,6 +2785,7 @@
               "application/hal+json": {
                 "examples": {
                   "route_read_confirmation_annual-target_credit-quarter-and-year_annual-confirmed_1": {
+                    "description": "运营核查方核对《年度指标申请》并向业绩负责人签发《年度指标确认》，把年度考核范围和对应申请关联起来。确认单用于说明双方按哪一个年度指标核验项目交接，实际成果仍待登记。日后录入验收成果时，要引用这份确认以便从年度申请反查。",
                     "summary": "credit-quarter-and-year#annual-confirmed",
                     "value": {
                       "_links": {
@@ -2884,6 +2907,7 @@
               "application/hal+json": {
                 "examples": {
                   "route_read_confirmation_quarter-lock_credit-quarter-and-year_lock_1": {
+                    "description": "运营核查方根据《季度指标申请》和业绩负责人出具的《季度复核回执》，向负责人签发《季度锁账回执》，确认本季账目已锁定。锁账记录引用实际复核的凭据，双方可以从这份回执查到本季复核了哪一项成果，并与年度考核中登记的同一成果核对。",
                     "summary": "credit-quarter-and-year#lock",
                     "value": {
                       "_links": {
@@ -2997,6 +3021,7 @@
               "application/hal+json": {
                 "examples": {
                   "route_read_confirmation_quarter-review_credit-quarter-and-year_reviewed_1": {
+                    "description": "业绩负责人收到《季度复核申请》后，核对送审的仓库交接及其季度归属，向运营核查方签发《季度复核回执》，记下本次实际核对的是哪份成果确认。核查方接续办理季度锁账时引用这张回执，让第一季度的成果登记、复核和锁账能够相互查证。",
                     "summary": "credit-quarter-and-year#reviewed",
                     "value": {
                       "_links": {
@@ -3118,6 +3143,7 @@
               "application/hal+json": {
                 "examples": {
                   "route_read_confirmation_quarterly-target_credit-quarter-and-year_quarter-confirmed_1": {
+                    "description": "运营核查方按《季度指标申请》出具《季度指标确认》，向业绩负责人签认首季的项目交接指标，并记下对应的申请。首季目标的签认与项目成果的验收分别有凭据。接下来核查方可用这份确认登记归属于首季的成果，留作季度复核的依据。",
                     "summary": "credit-quarter-and-year#quarter-confirmed",
                     "value": {
                       "_links": {
@@ -3231,6 +3257,7 @@
               "application/hal+json": {
                 "examples": {
                   "route_ledger_request_quarter-review_credit-quarter-and-year_review_1": {
+                    "description": "运营核查方依据《季度指标申请》和仓库交接的《成果验收确认》，向业绩负责人提交《季度复核申请》，请其核对该成果是否归属第一季度。复核须在三月末的季度考核窗口结束前完成。业绩负责人接续签发复核回执，供核查方查证锁账依据。",
                     "summary": "credit-quarter-and-year#review",
                     "value": {
                       "_embedded": {
@@ -3348,6 +3375,7 @@
             "application/json": {
               "examples": {
                 "route_request_request_quarter-review_credit-quarter-and-year_review_1": {
+                  "description": "运营核查方依据《季度指标申请》和仓库交接的《成果验收确认》，向业绩负责人提交《季度复核申请》，请其核对该成果是否归属第一季度。复核须在三月末的季度考核窗口结束前完成。业绩负责人接续签发复核回执，供核查方查证锁账依据。",
                   "summary": "credit-quarter-and-year#review",
                   "value": {
                     "achievement_id": "credit-quarter-and-year-achieved",
@@ -3392,6 +3420,7 @@
               "application/hal+json": {
                 "examples": {
                   "route_request_request_quarter-review_credit-quarter-and-year_review_1": {
+                    "description": "运营核查方依据《季度指标申请》和仓库交接的《成果验收确认》，向业绩负责人提交《季度复核申请》，请其核对该成果是否归属第一季度。复核须在三月末的季度考核窗口结束前完成。业绩负责人接续签发复核回执，供核查方查证锁账依据。",
                     "summary": "credit-quarter-and-year#review",
                     "value": {
                       "_links": {
@@ -3520,6 +3549,7 @@
               "application/hal+json": {
                 "examples": {
                   "route_read_request_quarter-review_credit-quarter-and-year_review_1": {
+                    "description": "运营核查方依据《季度指标申请》和仓库交接的《成果验收确认》，向业绩负责人提交《季度复核申请》，请其核对该成果是否归属第一季度。复核须在三月末的季度考核窗口结束前完成。业绩负责人接续签发复核回执，供核查方查证锁账依据。",
                     "summary": "credit-quarter-and-year#review",
                     "value": {
                       "_links": {
@@ -3651,6 +3681,7 @@
             "application/json": {
               "examples": {
                 "route_confirm_confirmation_quarter-review_credit-quarter-and-year_reviewed_1": {
+                  "description": "业绩负责人收到《季度复核申请》后，核对送审的仓库交接及其季度归属，向运营核查方签发《季度复核回执》，记下本次实际核对的是哪份成果确认。核查方接续办理季度锁账时引用这张回执，让第一季度的成果登记、复核和锁账能够相互查证。",
                   "summary": "credit-quarter-and-year#reviewed",
                   "value": {
                     "id": "credit-quarter-and-year-reviewed"
@@ -3681,6 +3712,7 @@
               "application/hal+json": {
                 "examples": {
                   "route_confirm_confirmation_quarter-review_credit-quarter-and-year_reviewed_1": {
+                    "description": "业绩负责人收到《季度复核申请》后，核对送审的仓库交接及其季度归属，向运营核查方签发《季度复核回执》，记下本次实际核对的是哪份成果确认。核查方接续办理季度锁账时引用这张回执，让第一季度的成果登记、复核和锁账能够相互查证。",
                     "summary": "credit-quarter-and-year#reviewed",
                     "value": {
                       "_links": {
@@ -3814,6 +3846,7 @@
               "application/hal+json": {
                 "examples": {
                   "route_ledger_request_quarterly-target_credit-quarter-and-year_quarter_1": {
+                    "description": "业绩负责人依《年度绩效承诺书》向运营核查方发出《季度指标申请》，将一个项目交接纳入第一季度考核，窗口到三月末截止。运营核查方接续签认本季考核范围，再核对成果是否在该季登记并归属这份申请，以便在季度结算时有据可查。",
                     "summary": "credit-quarter-and-year#quarter",
                     "value": {
                       "_embedded": {
@@ -3947,6 +3980,7 @@
             "application/json": {
               "examples": {
                 "route_request_request_quarterly-target_credit-quarter-and-year_quarter_1": {
+                  "description": "业绩负责人依《年度绩效承诺书》向运营核查方发出《季度指标申请》，将一个项目交接纳入第一季度考核，窗口到三月末截止。运营核查方接续签认本季考核范围，再核对成果是否在该季登记并归属这份申请，以便在季度结算时有据可查。",
                   "summary": "credit-quarter-and-year#quarter",
                   "value": {
                     "id": "credit-quarter-and-year-quarter",
@@ -4011,6 +4045,7 @@
               "application/hal+json": {
                 "examples": {
                   "route_request_request_quarterly-target_credit-quarter-and-year_quarter_1": {
+                    "description": "业绩负责人依《年度绩效承诺书》向运营核查方发出《季度指标申请》，将一个项目交接纳入第一季度考核，窗口到三月末截止。运营核查方接续签认本季考核范围，再核对成果是否在该季登记并归属这份申请，以便在季度结算时有据可查。",
                     "summary": "credit-quarter-and-year#quarter",
                     "value": {
                       "_links": {
@@ -4169,6 +4204,7 @@
               "application/hal+json": {
                 "examples": {
                   "route_read_request_quarterly-target_credit-quarter-and-year_quarter_1": {
+                    "description": "业绩负责人依《年度绩效承诺书》向运营核查方发出《季度指标申请》，将一个项目交接纳入第一季度考核，窗口到三月末截止。运营核查方接续签认本季考核范围，再核对成果是否在该季登记并归属这份申请，以便在季度结算时有据可查。",
                     "summary": "credit-quarter-and-year#quarter",
                     "value": {
                       "_links": {
@@ -4341,6 +4377,7 @@
               "application/hal+json": {
                 "examples": {
                   "route_list-from-request_quarterly-target_confirmation_achievement_credit-quarter-and-year_achieved_1": {
+                    "description": "运营核查方核对《季度指标确认》和《年度指标确认》后，向业绩负责人登记一份《成果验收确认》，把同一次仓库交接同时计入季度和年度目标。两份指标申请都能查回这项成果。季度账目接下来还需由业绩负责人复核，供核查方办理锁账。",
                     "summary": "credit-quarter-and-year#achieved",
                     "value": {
                       "_embedded": {
@@ -4477,12 +4514,14 @@
             "application/json": {
               "examples": {
                 "route_confirm_confirmation_quarter-lock_credit-quarter-and-year_lock_2": {
+                  "description": "运营核查方根据《季度指标申请》和业绩负责人出具的《季度复核回执》，向负责人签发《季度锁账回执》，确认本季账目已锁定。锁账记录引用实际复核的凭据，双方可以从这份回执查到本季复核了哪一项成果，并与年度考核中登记的同一成果核对。",
                   "summary": "credit-quarter-and-year#lock",
                   "value": {
                     "id": "credit-quarter-and-year-lock"
                   }
                 },
                 "route_confirm_confirmation_quarter-lock_credit-quarter-and-year_unreviewed-lock_1": {
+                  "description": "运营核查方已经掌握首季指标和仓库交接的《成果验收确认》，随后尝试登记《季度锁账回执》。业绩负责人尚未为本季度出具复核回执，该次锁账预期不予受理。本季度仍待复核，核查方需先发出《季度复核申请》，取得相应凭据后再办理锁账。",
                   "summary": "credit-quarter-and-year#unreviewed-lock",
                   "value": {
                     "id": "credit-quarter-and-year-unreviewed-lock"
@@ -4513,6 +4552,7 @@
               "application/hal+json": {
                 "examples": {
                   "route_confirm_confirmation_quarter-lock_credit-quarter-and-year_lock_2": {
+                    "description": "运营核查方根据《季度指标申请》和业绩负责人出具的《季度复核回执》，向负责人签发《季度锁账回执》，确认本季账目已锁定。锁账记录引用实际复核的凭据，双方可以从这份回执查到本季复核了哪一项成果，并与年度考核中登记的同一成果核对。",
                     "summary": "credit-quarter-and-year#lock",
                     "value": {
                       "_links": {
@@ -4584,6 +4624,7 @@
               "application/json": {
                 "examples": {
                   "route_confirm_confirmation_quarter-lock_credit-quarter-and-year_unreviewed-lock_1": {
+                    "description": "运营核查方已经掌握首季指标和仓库交接的《成果验收确认》，随后尝试登记《季度锁账回执》。业绩负责人尚未为本季度出具复核回执，该次锁账预期不予受理。本季度仍待复核，核查方需先发出《季度复核申请》，取得相应凭据后再办理锁账。",
                     "summary": "credit-quarter-and-year#unreviewed-lock",
                     "value": {
                       "error": "REVIEW_REQUIRED"
@@ -4663,6 +4704,7 @@
             "application/json": {
               "examples": {
                 "route_confirm_confirmation_quarterly-target_credit-quarter-and-year_quarter-confirmed_1": {
+                  "description": "运营核查方按《季度指标申请》出具《季度指标确认》，向业绩负责人签认首季的项目交接指标，并记下对应的申请。首季目标的签认与项目成果的验收分别有凭据。接下来核查方可用这份确认登记归属于首季的成果，留作季度复核的依据。",
                   "summary": "credit-quarter-and-year#quarter-confirmed",
                   "value": {
                     "id": "credit-quarter-and-year-quarter-confirmed"
@@ -4693,6 +4735,7 @@
               "application/hal+json": {
                 "examples": {
                   "route_confirm_confirmation_quarterly-target_credit-quarter-and-year_quarter-confirmed_1": {
+                    "description": "运营核查方按《季度指标申请》出具《季度指标确认》，向业绩负责人签认首季的项目交接指标，并记下对应的申请。首季目标的签认与项目成果的验收分别有凭据。接下来核查方可用这份确认登记归属于首季的成果，留作季度复核的依据。",
                     "summary": "credit-quarter-and-year#quarter-confirmed",
                     "value": {
                       "_links": {
