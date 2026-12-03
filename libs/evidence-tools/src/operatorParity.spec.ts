@@ -87,6 +87,7 @@ const model = () => {
       type: 'entity',
       category: 'evidence',
       kind: 'other_evidence',
+      stage: 'fulfillment',
       id: '571f0949-717e-5d83-a24b-14ebd8328cee',
       key: 'evidence.unpaired',
       name: 'Unpaired Evidence',
