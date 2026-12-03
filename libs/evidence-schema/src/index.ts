@@ -188,7 +188,10 @@ export {
   validateAttributeSource,
   type AttributeSourceIssue,
 } from './ast/semantics/attributeSourceSemantics.js';
-export { isDomainParticipant } from './ast/semantics/domainParticipant.js';
+export {
+  isCreatableDomainParticipant,
+  isDomainParticipant,
+} from './ast/semantics/domainParticipant.js';
 export {
   entityPlacementIssues,
   isAllowedRoleContext,
@@ -295,8 +298,10 @@ export { vocabularyIds, vocabularyLabels } from './vocabulary.js';
 
 export * from './ast/story.js';
 export {
+  storyLineageFixtures,
   storyLineageSteps,
   canonicalStepRef,
+  type OwnedStoryFixture,
   type OwnedStoryStep,
 } from './ast/storyLineage.js';
 export {

@@ -145,11 +145,13 @@ export { digestOf } from './validation/modelDigest.js';
 export {
   resolveStoryTraces,
   resolveStorySteps,
+  resolveStoryFixtures,
   businessStorySteps,
   isBusinessStory,
   isBusinessStep,
   computeStepHash,
   type ResolvedStoryStep,
+  type ResolvedStoryFixture,
 } from './trace/storyResolver.js';
 export {
   groupStoryTree,

@@ -24,11 +24,23 @@ export const StoryTimestampSchema = z
     'invalid business clock',
   );
 
-/** Local step id within a story, or canonical `storyId#stepId` across fork parent chain. */
+/** Local fact ID or canonical `storyId#id` across the fork parent chain. */
 export const StoryStepIdSchema = z.string().regex(/^[a-z0-9][a-z0-9._-]*$/u);
 export const StoryStepRefSchema = z
   .string()
   .regex(/^[a-z0-9][a-z0-9._-]*(?:#[a-z0-9][a-z0-9._-]*)?$/u);
+
+const storyDependencies = z
+  .array(StoryStepRefSchema)
+  .refine((refs) => new Set(refs).size === refs.length, 'duplicate dependency');
+const storyPathParameters = z.record(
+  z
+    .object({
+      stepRef: StoryStepRefSchema,
+      jsonpath: z.string().startsWith('$'),
+    })
+    .strict(),
+);
 
 export const STORY_KIND_DEFINITIONS = {
   primary: { label: '主履约故事（Primary）' },
@@ -55,6 +67,20 @@ export const StoryForkAnchorSchema = z
   .strict();
 export type StoryForkAnchor = z.infer<typeof StoryForkAnchorSchema>;
 
+/** A Domain resource registered before the story's evidence is rehearsed. */
+export const StoryFixtureASTSchema = z
+  .object({
+    id: StoryStepIdSchema,
+    workObjectRef: EntityIdSchema,
+    values: JsonObjectSchema,
+    dependsOn: storyDependencies.optional(),
+    pathParameters: storyPathParameters.optional(),
+    actorRef: EntityIdSchema.optional(),
+    asOf: StoryTimestampSchema.optional(),
+  })
+  .strict();
+export type StoryFixtureAST = z.infer<typeof StoryFixtureASTSchema>;
+
 /** One Domain Storytelling sentence bound to formal evidence facts and HTTP assertions. */
 export const StoryStepASTSchema = z
   .object({
@@ -65,27 +91,12 @@ export const StoryStepASTSchema = z
     workObjectRef: EntityIdSchema,
     targetActorRef: EntityIdSchema.optional(),
     asOf: StoryTimestampSchema,
-    basedOn: z
-      .array(StoryStepRefSchema)
-      .refine(
-        (refs) => new Set(refs).size === refs.length,
-        'duplicate step dependency',
-      )
-      .default([]),
+    basedOn: storyDependencies.default([]),
     values: JsonObjectSchema,
     description: nonEmptyText.optional(),
     expectedStatus: z.number().int().min(200).max(599).optional(),
     inputs: JsonObjectSchema.optional(),
-    pathParameters: z
-      .record(
-        z
-          .object({
-            stepRef: StoryStepRefSchema,
-            jsonpath: z.string().startsWith('$'),
-          })
-          .strict(),
-      )
-      .optional(),
+    pathParameters: storyPathParameters.optional(),
     expect: JsonObjectSchema.refine(
       (value) => Object.keys(value).every((key) => key.startsWith('$')),
       'expect keys must be JSONPath expressions',
@@ -115,6 +126,7 @@ export const DomainStoryASTSchema = z
     tags: uniqueTexts.optional(),
     description: nonEmptyText.optional(),
     forkedFrom: StoryForkAnchorSchema.optional(),
+    fixtures: z.array(StoryFixtureASTSchema).optional(),
     steps: z.array(StoryStepASTSchema).min(1),
     notes: nonEmptyText.optional(),
   })
@@ -128,7 +140,16 @@ export const DomainStoryASTSchema = z
       });
     }
     const sequences = new Set<number>();
-    const seenStepIds = new Set<string>();
+    const seenIds = new Set<string>();
+    for (const [index, fixture] of (story.fixtures ?? []).entries()) {
+      if (seenIds.has(fixture.id))
+        ctx.addIssue({
+          code: 'custom',
+          path: ['fixtures', index, 'id'],
+          message: `duplicate fixture id '${fixture.id}' within story '${story.id}'`,
+        });
+      seenIds.add(fixture.id);
+    }
     for (const [index, step] of story.steps.entries()) {
       if (sequences.has(step.sequence))
         ctx.addIssue({
@@ -137,14 +158,14 @@ export const DomainStoryASTSchema = z
           message: 'duplicate step sequence',
         });
       sequences.add(step.sequence);
-      if (seenStepIds.has(step.id)) {
+      if (seenIds.has(step.id)) {
         ctx.addIssue({
           code: 'custom',
           path: ['steps', index, 'id'],
-          message: `duplicate step id '${step.id}' within story '${story.id}'`,
+          message: `duplicate fact id '${step.id}' within story '${story.id}'`,
         });
       }
-      seenStepIds.add(step.id);
+      seenIds.add(step.id);
     }
   });
 export type DomainStoryAST = z.infer<typeof DomainStoryASTSchema>;

@@ -48,11 +48,6 @@ const eligible: StoryWorkObjectEntity[] = [
         kind,
       }) as const,
   ),
-  ...PARTICIPANT_KINDS.map((kind) => ({
-    ...participant,
-    id: `${kind}.resource`,
-    kind,
-  })),
 ];
 const ineligibleParticipants: ParticipantEntityAST[] = [
   {
@@ -94,6 +89,11 @@ const ineligibleParticipants: ParticipantEntityAST[] = [
 const ineligible: EntityAST[] = [
   ...contexts,
   ...ineligibleParticipants,
+  ...PARTICIPANT_KINDS.map((kind) => ({
+    ...participant,
+    id: `${kind}.resource`,
+    kind,
+  })),
   {
     ...namedEntity,
     id: '60db6e9d-fb72-5844-a565-ecfdfeabe61b',
@@ -106,15 +106,15 @@ const entities = [...ineligible, ...eligible];
 const byId = new Map(entities.map((entity) => [entity.id, entity]));
 
 it.each(eligible)('accepts $id as a story work object', (entity) => {
-  expect(isStoryWorkObject(entity, byId)).toBe(true);
+  expect(isStoryWorkObject(entity)).toBe(true);
 });
 
 it.each(ineligible)('rejects $id as a story work object', (entity) => {
-  expect(isStoryWorkObject(entity, byId)).toBe(false);
+  expect(isStoryWorkObject(entity)).toBe(false);
 });
 
 it('rejects an unresolved work object', () => {
-  expect(isStoryWorkObject(byId.get('missing'), byId)).toBe(false);
+  expect(isStoryWorkObject(byId.get('missing'))).toBe(false);
 });
 
 it('lists eligible work objects in model order', () => {

@@ -4,6 +4,7 @@ import {
   isDomainId,
   type DomainModelDocument,
   type DomainStoryAST,
+  type StoryFixtureAST,
   type StoryStepAST,
   type StoryForkAnchor,
 } from '@evidence-poc/evidence-schema';
@@ -116,9 +117,17 @@ export function createScenario(
   draft: DomainModelDocument,
   title: string,
   steps: StoryStepAST[],
+  fixtures?: StoryFixtureAST[],
 ): string {
   const id = scenarioId(draft, title);
-  createStory(draft, { type: 'story', kind: 'primary', id, title, steps });
+  createStory(draft, {
+    type: 'story',
+    kind: 'primary',
+    id,
+    title,
+    steps,
+    ...(fixtures && { fixtures }),
+  });
   return id;
 }
 
@@ -132,18 +141,31 @@ export function copyScenario(
   const prefix = `${storyId}#`;
   const localRef = (ref: string) =>
     ref.startsWith(prefix) ? ref.slice(prefix.length) : ref;
-  const steps = source.steps.map((step) => ({
-    ...step,
-    basedOn: (step.basedOn ?? []).map(localRef),
-    ...(step.pathParameters && {
+  const copyCaptures = (pathParameters: StoryStepAST['pathParameters']) =>
+    pathParameters && {
       pathParameters: Object.fromEntries(
-        Object.entries(step.pathParameters).map(([name, capture]) => [
+        Object.entries(pathParameters).map(([name, capture]) => [
           name,
           { ...capture, stepRef: localRef(capture.stepRef) },
         ]),
       ),
-    }),
+    };
+  const steps = source.steps.map((step) => ({
+    ...step,
+    basedOn: (step.basedOn ?? []).map(localRef),
+    ...copyCaptures(step.pathParameters),
   }));
-  createStory(draft, { ...source, id, title, steps });
+  const fixtures = source.fixtures?.map((fixture) => ({
+    ...fixture,
+    ...(fixture.dependsOn && { dependsOn: fixture.dependsOn.map(localRef) }),
+    ...copyCaptures(fixture.pathParameters),
+  }));
+  createStory(draft, {
+    ...source,
+    id,
+    title,
+    steps,
+    ...(fixtures && { fixtures }),
+  });
   return id;
 }

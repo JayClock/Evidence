@@ -10,3 +10,15 @@ export function isDomainParticipant(
   const owner = entities.get(entity.contextRef);
   return owner?.category === 'context' && owner.kind === 'domain';
 }
+
+export function isCreatableDomainParticipant(
+  entity: EntityAST | undefined,
+  entities: ReadonlyMap<string, EntityAST>,
+): entity is ParticipantEntityAST & {
+  contextRef: string;
+  lifecycle: 'creatable';
+} {
+  return (
+    isDomainParticipant(entity, entities) && entity.lifecycle === 'creatable'
+  );
+}

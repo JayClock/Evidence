@@ -1,5 +1,6 @@
 import {
   isContractContext,
+  isCreatableDomainParticipant,
   isStoryWorkObject,
   type DomainModelDocument,
   type EntityAST,
@@ -63,12 +64,20 @@ export function assertEntityEdits(
       assertRelationshipValid(preview, edge);
   }
   for (const story of preview.stories) {
-    for (const step of story.steps) {
-      const ref = step.workObjectRef;
+    for (const fixture of story.fixtures ?? []) {
+      const ref = fixture.workObjectRef;
       if (
         affected.has(ref) &&
-        !isStoryWorkObject(entityMap.get(ref), entityMap)
+        !isCreatableDomainParticipant(entityMap.get(ref), entityMap)
       )
+        fail(
+          'entity.referenced',
+          `entity '${ref}' must remain a creatable Domain participant for story fixture '${story.id}#${fixture.id}'.`,
+        );
+    }
+    for (const step of story.steps) {
+      const ref = step.workObjectRef;
+      if (affected.has(ref) && !isStoryWorkObject(entityMap.get(ref)))
         fail(
           'entity.referenced',
           `entity '${ref}' must remain a valid work object for story step '${story.id}#${step.id}'.`,

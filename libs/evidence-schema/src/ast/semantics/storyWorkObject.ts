@@ -1,31 +1,17 @@
-import type {
-  EntityAST,
-  EvidenceEntityAST,
-  EvidenceKind,
-  ParticipantEntityAST,
-  ParticipantKind,
-} from '../entity.js';
-import { isDomainParticipant } from './domainParticipant.js';
+import type { EntityAST, EvidenceEntityAST, EvidenceKind } from '../entity.js';
 
-export type StoryWorkObjectEntity =
-  | EvidenceEntityAST
-  | (ParticipantEntityAST & { readonly lifecycle: 'creatable' });
+export type StoryWorkObjectEntity = EvidenceEntityAST;
 
-export type StoryWorkObjectKind = EvidenceKind | ParticipantKind;
+export type StoryWorkObjectKind = EvidenceKind;
 
 export function isStoryWorkObject(
   entity: EntityAST | undefined,
-  entities: ReadonlyMap<string, EntityAST>,
 ): entity is StoryWorkObjectEntity {
-  return (
-    entity?.category === 'evidence' ||
-    (isDomainParticipant(entity, entities) && entity.lifecycle === 'creatable')
-  );
+  return entity?.category === 'evidence';
 }
 
 export function listStoryWorkObjects(
   entities: readonly EntityAST[],
 ): StoryWorkObjectEntity[] {
-  const byId = new Map(entities.map((entity) => [entity.id, entity]));
-  return entities.filter((entity) => isStoryWorkObject(entity, byId));
+  return entities.filter(isStoryWorkObject);
 }

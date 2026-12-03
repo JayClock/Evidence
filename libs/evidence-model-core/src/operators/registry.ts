@@ -17,6 +17,7 @@ import {
   SplitEvidenceToPairInputSchema,
   StoryForkAnchorSchema,
   StoryStepASTSchema,
+  StoryFixtureASTSchema,
   StoryStepIdSchema,
   type DomainModelDocument,
 } from '@evidence-poc/evidence-schema';
@@ -407,10 +408,11 @@ const definitions = [
       .object({
         title: nonEmptyText,
         steps: z.array(StoryStepASTSchema).min(1),
+        fixtures: z.array(StoryFixtureASTSchema).optional(),
       })
       .strict(),
-    apply: (draft, { title, steps }) => {
-      const storyId = createScenario(draft, title, steps);
+    apply: (draft, { title, steps, fixtures }) => {
+      const storyId = createScenario(draft, title, steps, fixtures);
       return { storyId, createdIds: [storyId] };
     },
   }),

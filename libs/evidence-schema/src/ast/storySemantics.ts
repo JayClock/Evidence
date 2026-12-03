@@ -1,11 +1,19 @@
 import { z, type RefinementCtx } from 'zod';
 import type { DomainModelDocument } from './document.js';
+import type { EntityAST } from './entity.js';
 import { HTTP_VALUE_SCHEMAS } from './httpValues.js';
+import { isCreatableDomainParticipant } from './semantics/domainParticipant.js';
 import { isStoryWorkObject } from './semantics/storyWorkObject.js';
-import { StoryTimestampSchema, type StoryStepAST } from './story.js';
+import {
+  StoryTimestampSchema,
+  type StoryFixtureAST,
+  type StoryStepAST,
+} from './story.js';
 import {
   canonicalStepRef,
+  storyLineageFixtures,
   storyLineageSteps,
+  type OwnedStoryFixture,
   type OwnedStoryStep,
 } from './storyLineage.js';
 import type { ValidationCode } from '../validation/errors.js';
@@ -15,6 +23,43 @@ const storyValueSchemas = {
   date: z.string().date(),
   timestamp: StoryTimestampSchema,
 };
+
+type Report = (
+  code: ValidationCode,
+  path: (string | number)[],
+  message: string,
+) => void;
+
+function validateValues(
+  entity: EntityAST,
+  values: StoryStepAST['values'],
+  report: Report,
+): void {
+  for (const [name, value] of Object.entries(values)) {
+    const attribute = entity.attributes?.find((item) => item.name === name);
+    if (
+      !attribute ||
+      !storyValueSchemas[attribute.valueType ?? 'dynamic'].safeParse(value)
+        .success
+    )
+      report(
+        'story.value',
+        ['values', name],
+        `unknown or invalid attribute '${entity.id}.${name}'`,
+      );
+  }
+}
+
+function isEarlier(
+  source: { asOf?: string },
+  target: { asOf?: string },
+): boolean {
+  return (
+    !source.asOf ||
+    !target.asOf ||
+    Date.parse(source.asOf) <= Date.parse(target.asOf)
+  );
+}
 
 export function validateStories(
   document: DomainModelDocument,
@@ -26,11 +71,7 @@ export function validateStories(
   );
   const rules = new Map(document.rules.map((rule) => [rule.id, rule]));
   for (const [position, story] of document.stories.entries()) {
-    const report = (
-      code: ValidationCode,
-      path: (string | number)[],
-      message: string,
-    ) =>
+    const report: Report = (code, path, message) =>
       ctx.addIssue({
         code: 'custom',
         path: ['stories', position, ...path],
@@ -48,60 +89,86 @@ export function validateStories(
         `expected a breach or completion rule at '${trigger}'`,
       );
     let lineage: OwnedStoryStep[];
+    let fixtures: OwnedStoryFixture[];
     try {
       lineage = storyLineageSteps(stories, story.id);
+      fixtures = storyLineageFixtures(stories, story.id);
     } catch (error) {
       report('story.fork', ['forkedFrom'], String(error));
       continue;
     }
-    const preceding = new Map<string, StoryStepAST>();
+    const preceding = new Map<string, StoryStepAST | StoryFixtureAST>();
+    for (const { storyId, fixture } of fixtures) {
+      let valid = true;
+      const issue: Report = (code, path, message) => {
+        valid = false;
+        if (storyId === story.id)
+          report(
+            code,
+            ['fixtures', story.fixtures!.indexOf(fixture), ...path],
+            message,
+          );
+      };
+      const entity = entities.get(fixture.workObjectRef);
+      if (!isCreatableDomainParticipant(entity, entities))
+        issue(
+          'story.reference',
+          ['workObjectRef'],
+          `expected a creatable Domain participant at '${fixture.workObjectRef}'`,
+        );
+      else validateValues(entity, fixture.values, issue);
+      if (
+        fixture.actorRef &&
+        entities.get(fixture.actorRef)?.category !== 'role'
+      )
+        issue(
+          'story.reference',
+          ['actorRef'],
+          `expected a role at '${fixture.actorRef}'`,
+        );
+      const check = (ref: string, location: (string | number)[]) => {
+        const source = preceding.get(canonicalStepRef(storyId, ref));
+        if (!source || !isEarlier(source, fixture))
+          issue(
+            'story.dependency',
+            location,
+            `'${ref}' must reference a preceding fixture at or before this business clock`,
+          );
+      };
+      fixture.dependsOn?.forEach((ref, i) => check(ref, ['dependsOn', i]));
+      for (const [name, source] of Object.entries(fixture.pathParameters ?? {}))
+        check(source.stepRef, ['pathParameters', name, 'stepRef']);
+      if (valid) preceding.set(canonicalStepRef(storyId, fixture.id), fixture);
+    }
     for (const { storyId, step } of lineage) {
       if (storyId === story.id) {
         const path = ['steps', story.steps.indexOf(step)];
+        const issue: Report = (code, location, message) =>
+          report(code, [...path, ...location], message);
         for (const field of ['actorRef', 'targetActorRef'] as const) {
           const role = step[field];
           if (role && entities.get(role)?.category !== 'role')
-            report(
-              'story.reference',
-              [...path, field],
-              `expected a role at '${role}'`,
-            );
+            issue('story.reference', [field], `expected a role at '${role}'`);
         }
         const entity = entities.get(step.workObjectRef);
-        if (!isStoryWorkObject(entity, entities))
-          report(
+        if (!isStoryWorkObject(entity))
+          issue(
             'story.reference',
-            [...path, 'workObjectRef'],
-            `expected evidence or a creatable Domain participant at '${step.workObjectRef}'`,
+            ['workObjectRef'],
+            `expected evidence at '${step.workObjectRef}'`,
           );
-        else
-          for (const [name, value] of Object.entries(step.values)) {
-            const attribute = entity.attributes?.find(
-              (item) => item.name === name,
-            );
-            if (
-              !attribute ||
-              !storyValueSchemas[attribute.valueType ?? 'dynamic'].safeParse(
-                value,
-              ).success
-            )
-              report(
-                'story.value',
-                [...path, 'values', name],
-                `unknown or invalid attribute '${entity.id}.${name}'`,
-              );
-          }
+        else validateValues(entity, step.values, issue);
         const check = (ref: string, location: (string | number)[]) => {
           const source = preceding.get(canonicalStepRef(storyId, ref));
           if (
             !source ||
-            (source.expectedStatus ?? 200) >= 400 ||
-            Date.parse(source.asOf) > Date.parse(step.asOf)
+            ('sequence' in source && (source.expectedStatus ?? 200) >= 400) ||
+            !isEarlier(source, step)
           )
-            report(
+            issue(
               'story.dependency',
-              [...path, ...location],
-              `'${ref}' must reference a preceding successful step at or before this business clock`,
+              location,
+              `'${ref}' must reference a preceding fixture or successful step at or before this business clock`,
             );
         };
         step.basedOn.forEach((ref, i) => check(ref, ['basedOn', i]));

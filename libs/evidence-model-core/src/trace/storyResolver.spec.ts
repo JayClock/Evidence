@@ -5,6 +5,7 @@ import {
 import {
   computeStepHash,
   resolveStoryTraces,
+  resolveStoryFixtures,
   resolveStorySteps,
 } from './storyResolver.js';
 import { createStory, forkStory } from '../mutations/storyMutations.js';
@@ -58,51 +59,60 @@ it('pins the fingerprints of v9 evidence steps', () => {
   ]);
 });
 
-it.each(['party', 'thing'] as const)(
-  'resolves a creatable Domain %s without assigning an evidence responsibility',
-  (kind) => {
-    const model = createProcurementModel();
-    const workObjectRef = '42987ca3-9222-558d-a18b-3ba1f14b7967';
-    const contextRef = '2da449be-a588-5bae-a003-e992e75c00de';
-    model.entities.push({
-      type: 'entity',
-      id: workObjectRef,
-      key: `${kind}.catalogue-entry`,
-      name: 'Catalogue Entry',
-      label: '目录条目',
-      category: 'participant',
-      kind,
-      lifecycle: 'creatable',
-      contextRef,
-    });
-    const story = createPaymentStory();
-    createStory(model, {
-      ...story,
-      steps: [
-        {
-          id: 'register',
-          sequence: 1,
-          actorRef: '49cf3b57-b5d5-5982-a5a6-dda759fc3da4',
-          activity: '登记',
-          workObjectRef,
-          asOf: story.steps[0].asOf,
-          basedOn: [],
-          values: {},
-        },
-      ],
-    });
-    const [trace] = resolveStoryTraces(model, undefined, 'business');
-    expect(trace.involvedContextRefs).toEqual([contextRef]);
-    expect(trace.steps[0]).toMatchObject({
-      entityId: workObjectRef,
-      entityKind: kind,
-      contextRef,
-      responsibleRoleRef: undefined,
-    });
-  },
-);
+it('resolves inherited fixtures separately from evidence traces', () => {
+  const model = createProcurementModel();
+  const workObjectRef = '42987ca3-9222-558d-a18b-3ba1f14b7967';
+  model.entities.push({
+    type: 'entity',
+    id: workObjectRef,
+    key: 'thing.catalogue-entry',
+    name: 'Catalogue Entry',
+    label: '目录条目',
+    category: 'participant',
+    kind: 'thing',
+    lifecycle: 'creatable',
+    contextRef: '2da449be-a588-5bae-a003-e992e75c00de',
+  });
+  const story = createPaymentStory();
+  const fixture = { id: 'register', workObjectRef, values: {} };
+  createStory(model, { ...story, fixtures: [fixture] });
+  forkStory(model, {
+    id: 'branch',
+    title: '分支',
+    forkedFrom: { storyId: story.id, stepId: 'sign' },
+    fixtures: [
+      { ...fixture, id: 'variant', dependsOn: ['payment#register'] },
+      {
+        ...fixture,
+        id: 'detail',
+        pathParameters: { variantId: { stepRef: 'variant', jsonpath: '$.id' } },
+      },
+    ],
+    steps: [{ ...story.steps[1], basedOn: ['payment#sign', 'detail'] }],
+  });
+  expect(resolveStoryFixtures(model, 'branch')).toMatchObject([
+    { ref: 'payment#register', inherited: true, dependsOn: [] },
+    {
+      ref: 'branch#variant',
+      inherited: false,
+      dependsOn: ['payment#register'],
+    },
+    {
+      ref: 'branch#detail',
+      inherited: false,
+      pathParameters: { variantId: { stepRef: 'branch#variant' } },
+    },
+  ]);
+  const [trace] = resolveStoryTraces(model, undefined, 'business');
+  expect(trace.steps.map(({ stepId, sequence }) => [stepId, sequence])).toEqual(
+    [
+      ['sign', 1],
+      ['request', 2],
+    ],
+  );
+});
 
-it('rejects a readonly Domain participant in an unvalidated story', () => {
+it('rejects a creatable Domain participant in an unvalidated story', () => {
   const model = createProcurementModel();
   const story = createPaymentStory();
   model.entities.push({
@@ -113,7 +123,7 @@ it('rejects a readonly Domain participant in an unvalidated story', () => {
     label: '目录条目',
     category: 'participant',
     kind: 'thing',
-    lifecycle: 'readonly',
+    lifecycle: 'creatable',
     contextRef: '2da449be-a588-5bae-a003-e992e75c00de',
   });
   model.stories.push({

@@ -1,11 +1,15 @@
 import { describe, expect, it } from 'vitest';
 import {
   strictValidateDomainModel,
+  storyLineageFixtures,
   StoryStepASTSchema,
   type StoryStepAST,
   type DomainStoryAST,
 } from '../index.js';
-import { loadFixtureModel } from '../../tests/support/fixtures.js';
+import {
+  loadFixtureModel,
+  requireParticipant,
+} from '../../tests/support/fixtures.js';
 
 const step: StoryStepAST = {
   id: 'pay',
@@ -99,6 +103,75 @@ describe('domain story validation', () => {
       { ...step, sequence: 2 },
     ])
       expect(validate({ ...parent, steps: [step, extra] }).valid).toBe(false);
+  });
+  it('validates ordered Domain fixtures and their use by branch evidence', () => {
+    const model = loadFixtureModel();
+    const product = requireParticipant(
+      model,
+      'eb9e26ab-ae49-573c-881a-61725c6e7b07',
+    );
+    product.lifecycle = 'creatable';
+    const fixture = {
+      id: 'product',
+      workObjectRef: product.id,
+      values: { product_code: 'A' },
+    };
+    const capture = { stepRef: 'payment#product', jsonpath: '$.id' };
+    const withFixture = { ...parent, fixtures: [fixture] };
+    const branch = {
+      ...child,
+      fixtures: [
+        {
+          ...fixture,
+          id: 'variant',
+          dependsOn: [capture.stepRef],
+          pathParameters: { productId: capture },
+        },
+      ],
+      steps: [
+        {
+          ...step,
+          basedOn: ['variant'],
+          pathParameters: { productId: capture },
+        },
+      ],
+    };
+    const check = (first: DomainStoryAST, second = branch) =>
+      strictValidateDomainModel({ ...model, stories: [first, second] });
+    expect(check(withFixture).issues).toEqual([]);
+    expect(
+      storyLineageFixtures(
+        new Map([
+          [parent.id, withFixture],
+          [child.id, branch],
+        ]),
+        child.id,
+      ).map(({ storyId, fixture }) => `${storyId}#${fixture.id}`),
+    ).toEqual(['payment#product', 'late#variant']);
+    expect(
+      check({ ...withFixture, steps: [{ ...step, workObjectRef: product.id }] })
+        .issues,
+    ).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({ code: 'story.reference' }),
+      ]),
+    );
+    for (const patch of [
+      { workObjectRef: step.workObjectRef },
+      { values: { product_code: 9 } },
+      { dependsOn: ['pay'] },
+      { id: 'pay' },
+    ]) {
+      expect(
+        check({ ...withFixture, fixtures: [{ ...fixture, ...patch }] }).valid,
+      ).toBe(false);
+    }
+    expect(
+      check(withFixture, {
+        ...branch,
+        steps: [{ ...step, basedOn: ['product'] }],
+      }).valid,
+    ).toBe(false);
   });
   it('checks clocks, JSON facts and negative HTTP overrides', () => {
     const cycle: Record<string, unknown> = {};

@@ -1,10 +1,12 @@
 import {
   canonicalStepRef,
   isStoryWorkObject,
+  storyLineageFixtures,
   storyLineageSteps,
   type DomainModelDocument,
   type DomainStoryAST,
   type StoryKind,
+  type StoryFixtureAST,
   type StoryStepAST,
 } from '@evidence-poc/evidence-schema';
 import { digestOf } from '../validation/modelDigest.js';
@@ -45,6 +47,28 @@ export interface ResolvedStoryStep extends StoryStepAST {
   inherited: boolean;
 }
 
+export interface ResolvedStoryFixture extends StoryFixtureAST {
+  storyId: string;
+  ref: string;
+  inherited: boolean;
+  dependsOn: string[];
+}
+
+function canonicalPathParameters(
+  storyId: string,
+  pathParameters: StoryStepAST['pathParameters'],
+): StoryStepAST['pathParameters'] {
+  return (
+    pathParameters &&
+    Object.fromEntries(
+      Object.entries(pathParameters).map(([name, source]) => [
+        name,
+        { ...source, stepRef: canonicalStepRef(storyId, source.stepRef) },
+      ]),
+    )
+  );
+}
+
 function expand(
   stories: ReadonlyMap<string, DomainStoryAST>,
   id: string,
@@ -57,12 +81,7 @@ function expand(
     sequence: index + 1,
     basedOn: (step.basedOn ?? []).map((ref) => canonicalStepRef(storyId, ref)),
     ...(step.pathParameters && {
-      pathParameters: Object.fromEntries(
-        Object.entries(step.pathParameters).map(([key, source]) => [
-          key,
-          { ...source, stepRef: canonicalStepRef(storyId, source.stepRef) },
-        ]),
-      ),
+      pathParameters: canonicalPathParameters(storyId, step.pathParameters),
     }),
   }));
 }
@@ -71,6 +90,25 @@ export const resolveStorySteps = (
   model: DomainModelDocument,
   storyId: string,
 ) => expand(new Map(model.stories.map((story) => [story.id, story])), storyId);
+
+export function resolveStoryFixtures(
+  model: DomainModelDocument,
+  id: string,
+): ResolvedStoryFixture[] {
+  const stories = new Map(model.stories.map((story) => [story.id, story]));
+  return storyLineageFixtures(stories, id).map(({ storyId, fixture }) => ({
+    ...structuredClone(fixture),
+    storyId,
+    ref: canonicalStepRef(storyId, fixture.id),
+    inherited: storyId !== id,
+    dependsOn: (fixture.dependsOn ?? []).map((ref) =>
+      canonicalStepRef(storyId, ref),
+    ),
+    ...(fixture.pathParameters && {
+      pathParameters: canonicalPathParameters(storyId, fixture.pathParameters),
+    }),
+  }));
+}
 
 export const isBusinessStory = (story: { kind: StoryKind }) =>
   story.kind !== 'negative';
@@ -122,7 +160,7 @@ export function resolveStoryTraces(
         : resolved;
     const steps = visits.map((step): FlowStepTrace => {
       const entity = entities.get(step.workObjectRef);
-      if (!isStoryWorkObject(entity, entities))
+      if (!isStoryWorkObject(entity))
         throw new Error(
           `Unknown work object '${step.workObjectRef}' at '${step.ref}'`,
         );
@@ -152,10 +190,7 @@ export function resolveStoryTraces(
         stepHash: computeStepHash(input),
         entityLabel: entity.label,
         contextRef: entity.contextRef,
-        responsibleRoleRef:
-          entity.category === 'evidence'
-            ? entity.responsibleRoleRef
-            : undefined,
+        responsibleRoleRef: entity.responsibleRoleRef,
         description: step.description,
         gaps: unique(subjects.flatMap((key) => gapsBySubject.get(key) ?? [])),
       };

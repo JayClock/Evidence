@@ -1,4 +1,7 @@
-import { isParticipantEntity } from '@evidence-poc/evidence-schema';
+import {
+  isParticipantEntity,
+  type DomainStoryAST,
+} from '@evidence-poc/evidence-schema';
 import {
   createPaymentStory,
   createProcurementModel,
@@ -77,38 +80,60 @@ it.each(['basedOn', 'pathParameters'] as const)(
 
     const story = createPaymentStory();
     const [sign] = story.steps;
-    createStory(model, {
+    const authored: DomainStoryAST = {
       ...story,
-      steps: [
+      fixtures: [
         {
           id: 'register',
-          sequence: 1,
           workObjectRef: product.id,
-          actorRef: sign.actorRef,
-          activity: '登记',
-          asOf: sign.asOf,
-          basedOn: [],
           values: { product_code: 'P-001', unit_price_minor_units: 125 },
         },
+      ],
+      steps: [
         {
           ...sign,
-          sequence: 2,
           ...(dependency === 'basedOn'
-            ? { basedOn: ['register'] }
+            ? { basedOn: ['payment#register'] }
             : {
                 pathParameters: {
-                  productId: { stepRef: 'register', jsonpath: '$.id' },
+                  productId: { stepRef: 'payment#register', jsonpath: '$.id' },
                 },
               }),
         },
       ],
+    };
+    const { document: created } = executeOperator(
+      model,
+      {
+        operator: 'create_scenario',
+        input: {
+          title: story.id,
+          steps: authored.steps,
+          fixtures: authored.fixtures,
+        },
+      },
+      { source: 'ui' },
+    );
+    const { document: copyResult } = executeOperator(
+      created,
+      {
+        operator: 'copy_scenario',
+        input: { storyId: story.id, title: 'copy' },
+      },
+      { source: 'ui' },
+    );
+    const copied = structuredClone(copyResult);
+
+    forkStory(copied, {
+      id: 'branch',
+      title: '分支',
+      forkedFrom: { storyId: story.id, stepId: sign.id },
+      steps: [{ ...sign, id: 'branch-sign', basedOn: ['payment#register'] }],
     });
-    const [registration, contract] = evaluateScenario(model, story.id);
-    expect(registration).toMatchObject({
-      ref: 'payment#register',
-      values: { product_code: 'P-001', unit_price_minor_units: 125 },
-      gaps: [],
-    });
+    const [contract] = evaluateScenario(copied, 'branch');
+    expect(evaluateScenario(copied, 'copy')[0]?.values.total_minor_units).toBe(
+      250,
+    );
     expect(contract).toMatchObject({
       ref: 'payment#sign',
       values: { total_minor_units: 250 },
@@ -116,9 +141,19 @@ it.each(['basedOn', 'pathParameters'] as const)(
       gaps: [],
     });
 
-    product.lifecycle = 'readonly';
-    expect(() => evaluateScenario(model, story.id)).toThrow(
-      "Unknown work object at 'payment#register'",
+    const fixture = copied.stories[0]!.fixtures![0]!;
+    delete fixture.values.unit_price_minor_units;
+    const [incomplete] = evaluateScenario(copied, 'branch');
+    expect(incomplete.gaps.join()).toContain(
+      '领域前提 payment#register：尚未输入【商品.商品单价】',
+    );
+    expect(incomplete.rules[0]?.error).toContain('当前为 0 个');
+    const registeredProduct = copied.entities
+      .filter(isParticipantEntity)
+      .find(({ id }) => id === product.id)!;
+    registeredProduct.lifecycle = 'readonly';
+    expect(() => evaluateScenario(copied, 'branch')).toThrow(
+      "Unknown fixture work object at 'payment#register'",
     );
   },
 );

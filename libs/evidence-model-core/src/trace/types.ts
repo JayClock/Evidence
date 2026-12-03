@@ -1,12 +1,12 @@
 import type {
   StoryForkAnchor,
   StoryKind,
-  StoryWorkObjectKind,
+  EvidenceKind,
 } from '@evidence-poc/evidence-schema';
 
 export interface StepFingerprintInput {
   readonly entityId: string;
-  readonly entityKind: StoryWorkObjectKind;
+  readonly entityKind: EvidenceKind;
   readonly actorRef: string;
   readonly activity: string;
   readonly targetActorRef?: string;

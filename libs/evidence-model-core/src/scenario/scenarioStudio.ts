@@ -1,9 +1,14 @@
 import {
+  isCreatableDomainParticipant,
   isStoryWorkObject,
   type DomainModelDocument,
+  type EntityAST,
   type StoryStepAST,
 } from '@evidence-poc/evidence-schema';
-import { resolveStorySteps } from '../trace/storyResolver.js';
+import {
+  resolveStoryFixtures,
+  resolveStorySteps,
+} from '../trace/storyResolver.js';
 import {
   evaluateRuleOnExample,
   validateTypedValue,
@@ -15,6 +20,28 @@ export interface ScenarioEvaluation {
   values: Record<string, unknown>;
   rules: { ruleRef: string; label: string; value?: unknown; error?: string }[];
   gaps: string[];
+}
+
+function inputGaps(
+  entity: EntityAST,
+  values: Record<string, unknown>,
+  required: boolean,
+): string[] {
+  const gaps: string[] = [];
+  for (const attribute of entity.attributes ?? []) {
+    if (attribute.derivedByRuleRef) continue;
+    if (!Object.hasOwn(values, attribute.name)) {
+      if (attribute.required && required)
+        gaps.push(`尚未输入【${entity.label}.${attribute.label}】。`);
+    } else {
+      const problem = validateTypedValue(
+        values[attribute.name],
+        attribute.valueType ?? 'dynamic',
+      );
+      if (problem) gaps.push(`【${attribute.label}】：${problem}`);
+    }
+  }
+  return gaps;
 }
 
 /** Allocate a local form step. The session validates its completed fields before committing. */
@@ -50,24 +77,44 @@ export const evaluateScenario = (
     { entityRef: string; values: Record<string, unknown> }
   >();
   const ancestors = new Map<string, Set<string>>();
-  const results: ScenarioEvaluation[] = [];
-  for (const step of steps) {
-    const ref = step.ref;
-    const entity = entities.get(step.workObjectRef);
-    if (!isStoryWorkObject(entity, entities))
-      throw new Error(`Unknown work object at '${ref}'`);
-    const negative = (step.expectedStatus ?? 201) >= 400;
+  const recordDependencies = (
+    ref: string,
+    dependencies: readonly string[],
+    pathParameters: StoryStepAST['pathParameters'],
+  ) => {
     const deps = new Set<string>();
     for (const key of [
-      ...step.basedOn,
-      ...Object.values(step.pathParameters ?? {}).map(
-        (source) => source.stepRef,
-      ),
+      ...dependencies,
+      ...Object.values(pathParameters ?? {}).map((source) => source.stepRef),
     ]) {
       deps.add(key);
       for (const ancestor of ancestors.get(key) ?? []) deps.add(ancestor);
     }
     ancestors.set(ref, deps);
+    return deps;
+  };
+  const fixtureGaps: string[] = [];
+  for (const fixture of resolveStoryFixtures(model, flowId)) {
+    const { ref, workObjectRef, values, dependsOn, pathParameters } = fixture;
+    const entity = entities.get(workObjectRef);
+    if (!isCreatableDomainParticipant(entity, entities))
+      throw new Error(`Unknown fixture work object at '${ref}'`);
+    const deps = recordDependencies(ref, dependsOn, pathParameters);
+    const gaps = inputGaps(entity, values, true);
+    const missing = [...deps].filter((dependency) => !facts.has(dependency));
+    if (missing.length) gaps.push(`缺少前置用例 ${missing.join('、')}。`);
+    if (gaps.length)
+      fixtureGaps.push(...gaps.map((gap) => `领域前提 ${ref}：${gap}`));
+    else facts.set(ref, { entityRef: entity.id, values });
+  }
+  const results: ScenarioEvaluation[] = [];
+  for (const step of steps) {
+    const ref = step.ref;
+    const entity = entities.get(step.workObjectRef);
+    if (!isStoryWorkObject(entity))
+      throw new Error(`Unknown work object at '${ref}'`);
+    const negative = (step.expectedStatus ?? 201) >= 400;
+    const deps = recordDependencies(ref, step.basedOn, step.pathParameters);
     const values = structuredClone(step.values);
     const result: ScenarioEvaluation = { ref, values, rules: [], gaps: [] };
     const derived = model.rules.filter(
@@ -76,19 +123,7 @@ export const evaluateScenario = (
     // Never feed an expected answer back into its derivation.
     for (const rule of derived)
       if (rule.target) delete values[rule.target.attribute];
-    for (const attribute of entity.attributes ?? []) {
-      if (attribute.derivedByRuleRef) continue;
-      if (!Object.hasOwn(values, attribute.name)) {
-        if (attribute.required && !negative)
-          result.gaps.push(`尚未输入【${entity.label}.${attribute.label}】。`);
-      } else {
-        const problem = validateTypedValue(
-          values[attribute.name],
-          attribute.valueType ?? 'dynamic',
-        );
-        if (problem) result.gaps.push(`【${attribute.label}】：${problem}`);
-      }
-    }
+    result.gaps.push(...inputGaps(entity, values, !negative));
     const inputIncomplete = result.gaps.length > 0;
     const evaluate = (rule: DomainModelDocument['rules'][number]) => {
       const bindings: Record<string, unknown> = {};
@@ -177,5 +212,6 @@ export const evaluateScenario = (
       );
     results.push(result);
   }
+  results[0]?.gaps.unshift(...fixtureGaps);
   return results;
 };

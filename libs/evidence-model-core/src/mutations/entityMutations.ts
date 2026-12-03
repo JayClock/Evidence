@@ -252,6 +252,14 @@ export const entityReferences = (
     }
   }
   for (const story of document.stories) {
+    for (const fixture of story.fixtures ?? []) {
+      if ([fixture.actorRef, fixture.workObjectRef].includes(entityId))
+        references.push({
+          id: story.id,
+          description: `story fixture '${story.id}#${fixture.id}'`,
+          removable: false,
+        });
+    }
     for (const step of story.steps) {
       if (
         [step.actorRef, step.targetActorRef, step.workObjectRef].includes(

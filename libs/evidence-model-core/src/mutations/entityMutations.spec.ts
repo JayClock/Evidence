@@ -1,3 +1,4 @@
+import { createPaymentStory } from '../testing/modelFixture.js';
 import { runMutation, type MutationRecipe } from '../testing/runMutation.js';
 import { describe, expect, it } from 'vitest';
 
@@ -582,7 +583,7 @@ describe('structural entity edits', () => {
     ['thing', { lifecycle: 'readonly' }],
     ['party', { lifecycle: undefined, contextRef: undefined }],
   ] satisfies [ParticipantEntityAST['kind'], Partial<ParticipantEntityAST>][])(
-    'keeps a %s eligible while a story uses it as a work object',
+    'keeps a %s creatable while a story uses it as a fixture',
     (kind, patch) => {
       const document = base();
       const id = '01000013-0000-5000-8000-000000000000';
@@ -598,18 +599,8 @@ describe('structural entity edits', () => {
         id: 'service',
         title: '创建服务',
         kind: 'primary',
-        steps: [
-          {
-            id: 'create',
-            sequence: 1,
-            actorRef: '49cf3b57-b5d5-5982-a5a6-dda759fc3da4',
-            activity: '创建',
-            workObjectRef: id,
-            asOf: '2026-01-01T00:00:00Z',
-            basedOn: [],
-            values: {},
-          },
-        ],
+        fixtures: [{ id: 'create', workObjectRef: id, values: {} }],
+        steps: createPaymentStory().steps,
       });
       expect(strictValidateDomainModel(document).issues).toEqual([]);
       const before = structuredClone(document);
