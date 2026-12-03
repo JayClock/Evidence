@@ -3,6 +3,7 @@ import {
   EVIDENCE_TIME_ATTRIBUTES,
   RecordBreachOutcomeInputSchema,
   SplitEvidenceToPairInputSchema,
+  StoryTimestampSchema,
   evidenceStageOf,
   isContractEntity,
   isEvidenceEntity,
@@ -341,11 +342,32 @@ export const recordBreachOutcomeMutator = (
   }
   const createBranch = (evidence: EvidenceEntityAST): string[] => {
     if (!forkSource) return [];
-    const { storyId, stepId, narration } = forkSource;
+    const { storyId, stepId, asOf, narration } = forkSource;
     const anchor = requireStory(draft, storyId).steps.find(
       (step) => step.id === stepId,
     );
     if (!anchor) throw new Error(`Unknown fork anchor '${stepId}'`);
+    const branchAsOf = asOf ?? anchor.asOf;
+    const branchTime = Date.parse(branchAsOf);
+    if (branchTime < Date.parse(anchor.asOf))
+      throw new Error('违约分支首步的业务时点不能早于分叉锚点步骤。');
+    const values = { ...forkSource.values };
+    if (outcome.kind === 'compensation_pair') {
+      const { start, deadline } = EVIDENCE_TIME_ATTRIBUTES.fulfillment_request;
+      if (Object.hasOwn(values, start)) {
+        const startedAt = StoryTimestampSchema.safeParse(values[start]);
+        if (!startedAt.success || Date.parse(startedAt.data) !== branchTime)
+          throw new Error(
+            '补偿请求的发起时间 started_at 必须与分支首步的业务时点一致。',
+          );
+      }
+      const expiredAt = values[deadline];
+      if (typeof expiredAt === 'string' && Date.parse(expiredAt) < branchTime)
+        throw new Error(
+          '履约截止时间 expired_at 不能早于违约分支首步的业务时点。',
+        );
+      values[start] = branchAsOf;
+    }
     const id = `${storyId}.${evidence.key}`;
     forkStory(draft, {
       id,
@@ -353,6 +375,7 @@ export const recordBreachOutcomeMutator = (
       forkedFrom: {
         storyId,
         stepId,
+        ...(asOf !== undefined && { asOf }),
         reason: condition,
         ...(breachRule && { triggerRuleRef: breachRule.id }),
       },
@@ -363,9 +386,9 @@ export const recordBreachOutcomeMutator = (
           actorRef: evidence.responsibleRoleRef ?? anchor.actorRef,
           activity: outcome.kind === 'terminal_escalation' ? '提交' : '发起',
           workObjectRef: evidence.id,
-          asOf: anchor.asOf,
+          asOf: branchAsOf,
           basedOn: [`${storyId}#${anchor.id}`],
-          values: {},
+          values,
           ...(narration === undefined ? {} : { narration }),
         },
       ],
@@ -398,6 +421,12 @@ export const recordBreachOutcomeMutator = (
       ...identity!,
       name: handoff.name,
       label: handoff.label,
+      ...(handoff.keyData && {
+        attributes: handoff.keyData.map((field) => ({
+          ...field,
+          keyData: true,
+        })),
+      }),
       ...(contextRef === undefined ? {} : { contextRef }),
     };
     setRole(draft, evidence, handoff.responsibleRoleRef);

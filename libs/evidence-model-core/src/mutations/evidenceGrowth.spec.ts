@@ -6,6 +6,7 @@ import {
   type DomainModelDocument,
 } from '@evidence-poc/evidence-schema';
 import { createDomainGraph } from '../model/graph.js';
+import { evaluateScenario } from '../scenario/scenarioStudio.js';
 import {
   createPaymentStory,
   createProcurementModel,
@@ -542,17 +543,125 @@ describe('evidence growth', () => {
   });
 });
 
-it('commits a terminal handoff and its playable branch together', () => {
+function paymentSession() {
   const model = createProcurementModel();
   model.stories.push(createPaymentStory());
-  const session = createModelSession({ document: model });
+  return createModelSession({ document: model });
+}
+
+const paymentAnchor = { storyId: 'payment', stepId: 'request' };
+const breachAsOf = '2026-01-02T09:00:00Z';
+const refund = {
+  requestRef: '186b3e07-8be8-5cea-ad93-f899c416d066',
+  condition: '付款逾期',
+  outcome: {
+    kind: 'compensation_pair',
+    request: { name: 'Refund Request', label: '退款请求' },
+    confirmation: { name: 'Refund Receipt', label: '退款回执' },
+  },
+} as const;
+const timedRefund = {
+  ...refund,
+  outcome: {
+    ...refund.outcome,
+    request: { ...refund.outcome.request, deadlineMeaning: '次日此时前退款' },
+  },
+};
+
+it('evaluates the compensation branch with its confirmed clocks and undoes it in one operation', () => {
+  const session = paymentSession();
+  const before = session.getDocument();
+  const expiredAt = '2026-01-03T09:00:00Z';
+  session.dispatch({
+    operator: 'record_breach_outcome',
+    input: {
+      ...timedRefund,
+      forkSource: {
+        ...paymentAnchor,
+        asOf: breachAsOf,
+        values: {
+          started_at: '2026-01-02T17:00:00+08:00',
+          expired_at: expiredAt,
+        },
+      },
+    },
+  });
+  const model = session.getDocument();
+  const branch = model.stories[1]!;
+  const values = { started_at: breachAsOf, expired_at: expiredAt };
+  expect(branch.forkedFrom).toMatchObject({
+    ...paymentAnchor,
+    asOf: breachAsOf,
+  });
+  expect(branch.steps[0]).toMatchObject({ asOf: breachAsOf, values });
+  expect(evaluateScenario(model, branch.id).at(-1)).toMatchObject({
+    ref: `${branch.id}#step-1`,
+    gaps: [],
+    values,
+  });
+  session.undo();
+  expect(session.getDocument()).toEqual(before);
+});
+
+it('uses the anchor clock for an untimed compensation fork', () => {
+  const session = paymentSession();
+  session.dispatch({
+    operator: 'record_breach_outcome',
+    input: { ...refund, forkSource: paymentAnchor },
+  });
+  const model = session.getDocument();
+  const asOf = model.stories[0]!.steps[1]!.asOf;
+  const branch = model.stories[1]!;
+  expect(branch.forkedFrom).not.toHaveProperty('asOf');
+  expect(branch.steps[0]).toMatchObject({ asOf, values: { started_at: asOf } });
+  expect(evaluateScenario(model, branch.id).at(-1)?.gaps).toEqual([]);
+});
+
+it.each([
+  [{ asOf: breachAsOf }, 'expired_at'],
+  [
+    { asOf: breachAsOf, values: { expired_at: '2026-01-02T08:59:59Z' } },
+    'expired_at',
+  ],
+  [{ values: { expired_at: '2025-12-31T23:59:59Z' } }, 'expired_at'],
+  [
+    { asOf: '2025-12-31T23:59:59Z', values: { expired_at: breachAsOf } },
+    '分叉锚点',
+  ],
+  [
+    {
+      asOf: breachAsOf,
+      values: { started_at: '2026-01-01T00:00:00Z', expired_at: breachAsOf },
+    },
+    'started_at',
+  ],
+] as const)(
+  'rejects inconsistent fork clocks %j without adding undo history',
+  (fork, error) => {
+    const session = paymentSession();
+    const before = session.getDocument();
+    expect(() =>
+      session.dispatch({
+        operator: 'record_breach_outcome',
+        input: { ...timedRefund, forkSource: { ...paymentAnchor, ...fork } },
+      }),
+    ).toThrow(error);
+    expect(session.getDocument()).toBe(before);
+    expect(session.canUndo()).toBe(false);
+  },
+);
+
+it('commits a terminal handoff and its playable branch together', () => {
+  const session = paymentSession();
+  const model = session.getDocument();
   const narration = '付款逾期后，经办方提交仲裁移交单。';
+  const values = { case_number: 'A-17' };
   session.dispatch({
     operator: 'record_breach_outcome',
     input: {
       requestRef: '186b3e07-8be8-5cea-ad93-f899c416d066',
       condition: '未按期支付',
-      forkSource: { storyId: 'payment', stepId: 'request', narration },
+      forkSource: { ...paymentAnchor, asOf: breachAsOf, values, narration },
       outcome: {
         kind: 'terminal_escalation',
         remedyKind: 'arbitration',
@@ -560,17 +669,27 @@ it('commits a terminal handoff and its playable branch together', () => {
           key: 'evidence.handoff',
           name: 'Arbitration Referral',
           label: '仲裁移交',
+          keyData: [
+            {
+              name: 'case_number',
+              label: '案号',
+              meaning: '仲裁移交登记编号',
+              valueType: 'string',
+            },
+          ],
         },
       },
     },
   });
   expect(session.getDocument().stories[1]).toMatchObject({
     kind: 'breach_branch',
-    forkedFrom: { storyId: 'payment', stepId: 'request' },
+    forkedFrom: { ...paymentAnchor, asOf: breachAsOf },
     steps: [
       {
         workObjectRef: ref(session.getDocument(), 'evidence.handoff'),
         basedOn: ['payment#request'],
+        asOf: breachAsOf,
+        values,
         narration,
       },
     ],

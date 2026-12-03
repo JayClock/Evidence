@@ -22,10 +22,17 @@ const story = createPaymentStory();
 const [sign] = story.steps;
 const missing = 'missing.object';
 const missingEntity = '00000000-0000-5000-8000-000000000000';
-const clearance = {
-  name: 'Dispute Referral',
-  label: '争议移交',
-};
+const refund = {
+  outcome: {
+    kind: 'compensation_pair',
+    request: {
+      name: 'Refund Request',
+      label: '退款请求',
+      deadlineMeaning: '次日此时前退款',
+    },
+    confirmation: { name: 'Refund Receipt', label: '退款回执' },
+  },
+} as const;
 const model = () => {
   const document = createProcurementModel();
   document.entities.push(
@@ -340,20 +347,19 @@ const cases = {
     valid: {
       requestRef: '186b3e07-8be8-5cea-ad93-f899c416d066',
       condition: '付款逾期',
-      outcome: {
-        kind: 'terminal_escalation',
-        remedyKind: 'arbitration',
-        handoff: clearance,
+      forkSource: {
+        storyId: story.id,
+        stepId: 'request',
+        asOf: '2026-01-02T00:00:00Z',
+        values: { expired_at: '2026-01-03T00:00:00Z' },
       },
+      ...refund,
     },
     invalid: {
-      requestRef: '462c8452-5d3d-53b2-a9a6-e4450c3c83f1',
+      requestRef: '186b3e07-8be8-5cea-ad93-f899c416d066',
       condition: '付款逾期',
-      outcome: {
-        kind: 'terminal_escalation',
-        remedyKind: 'arbitration',
-        handoff: clearance,
-      },
+      forkSource: { storyId: story.id, stepId: 'request' },
+      ...refund,
     },
   },
   upsert_story_step: {
