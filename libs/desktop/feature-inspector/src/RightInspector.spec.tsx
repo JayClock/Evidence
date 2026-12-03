@@ -23,7 +23,6 @@ const setup = (nodeId: string | null) => {
   const renderInspector = () =>
     render(
       <RightInspector
-        devMode
         graph={session.getGraph()}
         selection={session.getSelection()}
       />,
@@ -38,7 +37,6 @@ describe('RightInspector', () => {
     const onDispatchIntent = vi.fn(async () => true);
     render(
       <RightInspector
-        devMode
         graph={graph}
         selection={{ kind: 'relationship', edgeId: 'relation.carrier-1' }}
         onDispatchIntent={onDispatchIntent}
@@ -57,7 +55,6 @@ describe('RightInspector', () => {
     const { session } = setup(null);
     const { rerender } = render(
       <RightInspector
-        devMode
         graph={session.getGraph()}
         selection={{ kind: 'none' }}
         gateReport={{ blockCount: 2, warnCount: 3, isStageGateReady: false }}
@@ -69,7 +66,6 @@ describe('RightInspector', () => {
     ).toHaveTextContent('BLOCK · 待完善 · 阻断 2 · 警告 3');
     rerender(
       <RightInspector
-        devMode
         graph={session.getGraph()}
         selection={{
           kind: 'entities',
@@ -80,6 +76,9 @@ describe('RightInspector', () => {
       />,
     );
     expect(screen.queryByRole('region', { name: 'API 阶段门禁' })).toBeNull();
+    fireEvent.mouseDown(screen.getByRole('tab', { name: '规则与字段' }), {
+      button: 0,
+    });
     expect(screen.getByRole('region', { name: '字段清单' })).toBeVisible();
   });
 
@@ -87,8 +86,11 @@ describe('RightInspector', () => {
     setup('9f790b4d-f91f-59f1-afa0-5408679f49dd').renderInspector();
 
     expect(
-      screen.getByRole('tab', { name: '契约与字段', selected: true }),
+      screen.getByRole('tab', { name: '业务与权责', selected: true }),
     ).toBeVisible();
+    fireEvent.mouseDown(screen.getByRole('tab', { name: '规则与字段' }), {
+      button: 0,
+    });
     expect(screen.getByRole('region', { name: '字段清单' })).toHaveTextContent(
       '来源锁 · API',
     );
@@ -126,16 +128,14 @@ describe('RightInspector', () => {
       ),
     ];
     const toggle = vi.fn();
-    const view = (devMode: boolean) => (
+    const { container: business } = render(
       <RightInspector
-        devMode={devMode}
         graph={graph}
         selection={selection}
         routes={routes}
         onToggleRoute={toggle}
-      />
+      />,
     );
-    const { rerender, container: business } = render(view(false));
     expect(screen.getByRole('region', { name: '对象摘要' })).toHaveTextContent(
       '履约请求',
     );
@@ -147,10 +147,6 @@ describe('RightInspector', () => {
     expect(screen.queryByText(/正常完成/)).toBeNull();
     expect(business).toHaveTextContent('交付请求');
     expect(business).toHaveTextContent('履约时限');
-    expect(business).not.toHaveTextContent(
-      /evidence\.request|Delivery Request|expired_at|POST/,
-    );
-    rerender(view(true));
     expect(screen.getByText('POST /delivery-requests')).toBeVisible();
     fireEvent.mouseDown(screen.getByRole('tab', { name: '关系与接口' }), {
       button: 0,
@@ -177,7 +173,6 @@ describe('RightInspector', () => {
     request.responsibleRoleRef = 'role.missing';
     render(
       <RightInspector
-        devMode
         graph={createDomainGraph(document)}
         selection={{
           kind: 'entities',
@@ -247,7 +242,6 @@ describe('RightInspector', () => {
 
     render(
       <RightInspector
-        devMode
         graph={session.getGraph()}
         onDispatchIntent={onDispatchIntent}
         selection={{
@@ -259,6 +253,9 @@ describe('RightInspector', () => {
       />,
     );
 
+    fireEvent.mouseDown(screen.getByRole('tab', { name: '规则与字段' }), {
+      button: 0,
+    });
     fireEvent.click(screen.getByLabelText('total_amount 字段详情'));
     const viewer = screen.getByRole('textbox', {
       name: '合同总额（Total Amount）的计算公式',
@@ -301,7 +298,7 @@ describe('RightInspector', () => {
     expect(screen.getByText('基础信息')).toBeInTheDocument();
   });
 
-  it('copies the selected entity ID and jumps from the summary straight to its rules', async () => {
+  it('copies the selected entity ID and opens its rules in the same inspector', async () => {
     const writeText = vi.fn().mockResolvedValue(undefined);
     const previous = Object.getOwnPropertyDescriptor(navigator, 'clipboard');
     Object.defineProperty(navigator, 'clipboard', {
@@ -315,14 +312,9 @@ describe('RightInspector', () => {
       expect(writeText).toHaveBeenCalledWith(
         '9f790b4d-f91f-59f1-afa0-5408679f49dd',
       );
-      const summary = screen.getByRole('button', { name: /履约与合规状态/ });
-      expect(summary).toHaveTextContent(
-        '完成规则 1 条 · 违约规则 0 条 · 不变式 0 条',
-      );
-      fireEvent.click(summary);
-      expect(
-        screen.getByRole('tab', { name: '规则与履约', selected: true }),
-      ).toHaveFocus();
+      fireEvent.mouseDown(screen.getByRole('tab', { name: '规则与字段' }), {
+        button: 0,
+      });
       expect(
         screen.getByRole('region', { name: '履约结构' }),
       ).toHaveTextContent('rule.delivery-completion');
@@ -370,10 +362,12 @@ describe('RightInspector', () => {
       const open = vi.fn();
       render(
         <RightInspector
-          devMode
-          graph={createDomainGraph(createDesktopFixture())}
+          graph={createDomainGraph(
+            exposedCouplingCount
+              ? createDesktopArchitectureFixture()
+              : createDesktopFixture(),
+          )}
           selection={{ kind: 'none' }}
-          exposedCouplingCount={exposedCouplingCount}
           gateReport={{
             blockCount: 0,
             warnCount: 0,
@@ -394,39 +388,30 @@ describe('RightInspector', () => {
     },
   );
 
-  it.each([false, true])(
-    'falls back to the overview header and body for a stale selection (devMode=%s)',
-    (devMode) => {
-      const graph = createDomainGraph(createDesktopFixture());
-      for (const selection of [
-        {
-          kind: 'entities',
-          primaryId: 'missing',
-          nodeIds: ['missing'],
-          attributeName: null,
-        },
-        { kind: 'relationship', edgeId: 'gone' },
-      ] as const) {
-        expect(
-          resolveInspectorHeaderMeta(selection, devMode, graph),
-        ).toMatchObject({
-          title: devMode ? '工程总览' : '业务全景',
-          deleteLabel: undefined,
-        });
-        const view = render(
-          <RightInspector
-            graph={graph}
-            selection={selection}
-            devMode={devMode}
-          />,
-        );
-        expect(
-          screen.getByRole('region', {
-            name: devMode ? 'API 阶段门禁' : '核心业务故事',
-          }),
-        ).toBeVisible();
-        view.unmount();
-      }
-    },
-  );
+  it('falls back to the overview header and body for a stale selection', () => {
+    const graph = createDomainGraph(createDesktopFixture());
+    for (const selection of [
+      {
+        kind: 'entities',
+        primaryId: 'missing',
+        nodeIds: ['missing'],
+        attributeName: null,
+      },
+      { kind: 'relationship', edgeId: 'gone' },
+    ] as const) {
+      expect(resolveInspectorHeaderMeta(selection, graph)).toMatchObject({
+        title: '模型总览',
+        deleteLabel: undefined,
+      });
+      const view = render(
+        <RightInspector graph={graph} selection={selection} />,
+      );
+      expect(
+        screen.getByRole('region', {
+          name: 'API 阶段门禁',
+        }),
+      ).toBeVisible();
+      view.unmount();
+    }
+  });
 });

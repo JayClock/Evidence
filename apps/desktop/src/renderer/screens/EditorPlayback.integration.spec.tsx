@@ -56,7 +56,7 @@ describe('Editor playback', () => {
       <EditorScreen rootPath="/models/procurement" />,
     );
     await readyCanvas();
-    const overview = within(screen.getByRole('region', { name: '业务全景' }));
+    const overview = within(screen.getByRole('region', { name: '模型总览' }));
     expect(
       overview.getByRole('button', { name: /采购履约流/ }),
     ).toHaveTextContent('3 步');
@@ -238,7 +238,7 @@ describe('Editor playback', () => {
     );
     expect(screen.getByText('第 2 / 3 步')).toBeVisible();
     fireEvent.click(screen.getByRole('button', { name: '退出业务流高亮' }));
-    expect(screen.getByRole('region', { name: '业务全景' })).toBeVisible();
+    expect(screen.getByRole('region', { name: '模型总览' })).toBeVisible();
   });
 
   it.each([createEmptyDomainModel(), createDesktopFixture()])(

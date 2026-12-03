@@ -22,15 +22,11 @@ model.rules.push({
   resultType: 'bool',
 });
 
-const renderLedger = (
-  diagnostics: DiagnosticIndex | null = null,
-  devMode = true,
-) => {
+const renderLedger = (diagnostics: DiagnosticIndex | null = null) => {
   const reveal = vi.fn();
   const Ledger = () => (
     <DomainLedgerTable
-      devMode={devMode}
-      ledger={useEntityLedger(model, diagnostics, true, undefined, devMode)}
+      ledger={useEntityLedger(model, diagnostics, true)}
       selectedNodeId="35f8cb1d-50ea-5a11-a3d0-20b967bfd12a"
       onRevealOnGraph={reveal}
     />
@@ -40,7 +36,7 @@ const renderLedger = (
 };
 
 const rowFor = (id: string) => {
-  const row = screen.getByRole('rowheader', { name: id }).closest('tr');
+  const row = document.querySelector<HTMLElement>(`[data-ledger-row="${id}"]`);
   if (row === null) throw new Error(`Missing row for ${id}`);
   return row;
 };
@@ -53,16 +49,17 @@ describe('DomainLedgerTable', () => {
   afterEach(() => vi.restoreAllMocks());
   it('renders a semantic table with engineering columns, not field editor rows', () => {
     renderLedger();
-    const table = screen.getByRole('table', { name: '业务对象与检查结果' });
+    fireEvent.click(screen.getByRole('checkbox', { name: /显示技术列/ }));
+    const table = screen.getByRole('table', { name: '业务总台账' });
     expect(table).toHaveAttribute('aria-rowcount', '9');
     expect(
       within(table)
         .getAllByRole('columnheader')
         .map((header) => header.textContent),
     ).toEqual([
+      '业务名称 / 分类',
       '对象编号',
       '英文名',
-      '业务名称 / 分类',
       '所属上下文',
       '责任方',
       '条款依据',
@@ -89,14 +86,21 @@ describe('DomainLedgerTable', () => {
     expect(within(table).queryByRole('textbox')).toBeNull();
   });
 
-  it('shows the business dictionary without identifiers, rule expressions or diagnostics', () => {
-    renderLedger(null, false);
-    const table = screen.getByRole('table', { name: '业务字典' });
+  it('shows the business dictionary with diagnostics by default', () => {
+    renderLedger();
+    const table = screen.getByRole('table', { name: '业务总台账' });
     expect(
       within(table)
         .getAllByRole('columnheader')
         .map((header) => header.textContent),
-    ).toEqual(['业务名称 / 分类', '所属上下文', '责任方', '条款依据', '操作']);
+    ).toEqual([
+      '业务名称 / 分类',
+      '所属上下文',
+      '责任方',
+      '条款依据',
+      '检查结果',
+      '操作',
+    ]);
     expect(table).not.toHaveTextContent(
       /Procurement Contract|evidence\.contract|contract.signed_at/,
     );

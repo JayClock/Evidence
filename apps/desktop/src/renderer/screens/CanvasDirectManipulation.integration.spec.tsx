@@ -103,13 +103,11 @@ describe('direct manipulation in the desktop editor', () => {
       name: 'AI 修改复核',
     });
     expect(api.calls.persistence).toHaveLength(0);
-    expect(review).toHaveTextContent('roleify_and_invert_dependency');
-    fireEvent.keyDown(review, { key: 'D', shiftKey: true });
-    expect(review).not.toHaveTextContent(
-      /roleify_and_invert_dependency|evidence\.carrier/,
-    );
+    const operator = within(review).getByText('roleify_and_invert_dependency');
+    expect(operator).not.toBeVisible();
+    fireEvent.click(within(review).getByText('查看算子变更（1 步）'));
+    expect(operator).toBeVisible();
     expect(review).toHaveTextContent('承运回执 2');
-    fireEvent.keyDown(review, { key: 'D', shiftKey: true });
     fireEvent.keyDown(review, { key: 'Enter', metaKey: true });
     const saved = api.calls.persistence.at(-1)?.document;
     const socket = saved?.entities.find(
@@ -157,9 +155,10 @@ describe('direct manipulation in the desktop editor', () => {
     const hit = container.querySelector(`[data-edge-hit="${edge.id}"]`);
     if (!hit) throw new Error('Reference is missing from the canvas');
     fireEvent.click(hit);
-    const relation = screen.getByRole('region', { name: '业务关系' });
+    const relation = screen.getByRole('region', { name: '关系详情' });
     expect(relation).toHaveTextContent(edge.notes);
-    expect(relation).not.toHaveTextContent(/references|primary|evidence\./);
+    expect(relation).toHaveTextContent(edge.id);
+    expect(relation).toHaveTextContent('正常履约 (primary)');
     fireEvent.click(
       within(relation).getByRole('button', { name: '交付确认（商品采购）' }),
     );
@@ -175,7 +174,7 @@ describe('direct manipulation in the desktop editor', () => {
     expect(
       api.calls.persistence.at(-1)?.document.entities.map((e) => e.id),
     ).not.toContain(edge.sourceRef);
-    expect(screen.getByRole('region', { name: '业务全景' })).toBeVisible();
+    expect(screen.getByRole('region', { name: '模型总览' })).toBeVisible();
     fireEvent.keyDown(window, { key: 'z', metaKey: true });
     expect(
       container.querySelector(`[data-node-id="${edge.sourceRef}"]`),
@@ -202,7 +201,7 @@ describe('direct manipulation in the desktop editor', () => {
     const route = hit().getAttribute('points');
     fireEvent.click(hit());
     expect(edge()).toHaveAttribute('aria-pressed', 'true');
-    const inspector = within(screen.getByRole('region', { name: '关系规格' }));
+    const inspector = within(screen.getByRole('region', { name: '关系详情' }));
     const label = inspector.getByRole('textbox', { name: '关系名称' });
     act(() => label.focus());
     fireEvent.keyDown(label, { key: 'Delete' });
@@ -229,7 +228,7 @@ describe('direct manipulation in the desktop editor', () => {
     fireEvent.click(screen.getByRole('menuitem', { name: '删除关系' }));
     expect(saved()).toBeUndefined();
     expect(edge()).toBeNull();
-    expect(screen.queryByRole('region', { name: '关系规格' })).toBeNull();
+    expect(screen.queryByRole('region', { name: '关系详情' })).toBeNull();
     fireEvent.keyDown(window, { key: 'z', metaKey: true });
     expect(saved()?.label).toBe('交付验收依据');
     expect(hit()).toHaveAttribute('points', route);
@@ -295,7 +294,7 @@ describe('direct manipulation in the desktop editor', () => {
     expect(badge).toHaveTextContent('+ 责任角色');
     chooseOption(role, '供应方');
     expect(badge).toHaveTextContent('供应方');
-    fireEvent.mouseDown(details().getByRole('tab', { name: '契约与字段' }), {
+    fireEvent.mouseDown(details().getByRole('tab', { name: '规则与字段' }), {
       button: 0,
     });
     fireEvent.click(details().getByRole('button', { name: 'due_at 字段详情' }));
@@ -377,7 +376,7 @@ describe('direct manipulation in the desktop editor', () => {
       });
       expect(
         screen.getByRole('region', { name: '已选 2 个对象' }),
-      ).toHaveTextContent('Dev Mode');
+      ).toBeVisible();
       const summary = within(
         details().getByRole('region', { name: '多选摘要' }),
       );
@@ -443,7 +442,7 @@ describe('direct manipulation in the desktop editor', () => {
         );
       });
       const updated = api.agentMock.liveModel()!.document;
-      expect(screen.getByText('共 3 步算子变更')).toBeVisible();
+      expect(screen.getByText('查看算子变更（3 步）')).toBeVisible();
       expect(
         container.querySelector(`[data-overlay-edge-id="${edge.id}"]`),
       ).toHaveAttribute('data-overlay-change', 'added');

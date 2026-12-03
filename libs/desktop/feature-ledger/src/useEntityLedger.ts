@@ -15,7 +15,6 @@ export const useEntityLedger = (
   diagnostics: DiagnosticIndex | null,
   active: boolean,
   routes?: readonly LedgerRoute[],
-  devMode = true,
 ) => {
   const [category, setCategory] = useState<LedgerCategory>('all');
   const [query, setQuery] = useState('');
@@ -25,8 +24,8 @@ export const useEntityLedger = (
   );
   const counts = useMemo(() => countLedgerCategories(projected), [projected]);
   const rows = useMemo(
-    () => filterEntityLedger(projected, category, query, devMode),
-    [projected, category, query, devMode],
+    () => filterEntityLedger(projected, category, query),
+    [projected, category, query],
   );
   return { category, setCategory, query, setQuery, counts, rows };
 };

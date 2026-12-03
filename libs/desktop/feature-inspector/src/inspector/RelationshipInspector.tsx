@@ -44,12 +44,18 @@ function EdgeName({ edge, quick }: Pick<EdgeProps, 'edge' | 'quick'>) {
   );
 }
 
-function BusinessRelationshipPane({
+export function RelationshipInspector({
   graph,
   edge,
   quick,
   onSelectNode,
+  onDispatchIntent,
 }: EdgeProps) {
+  const { canRoleify, canSetCardinality } = relationshipCapabilities(
+    graph,
+    edge,
+  );
+  const flow = edge.flowKind ?? 'primary';
   const kind = edge.kind === 'references' ? '引用' : '扮演角色';
   const source = graph.getEntity(edge.sourceRef);
   const target = graph.getEntity(edge.targetRef);
@@ -58,6 +64,10 @@ function BusinessRelationshipPane({
       <Card className="flex flex-col gap-2 bg-background p-2.5">
         <Badge>{kind}</Badge>
         <EdgeName edge={edge} quick={quick} />
+        <div className="flex flex-wrap items-center gap-1 text-muted-foreground">
+          <code className="wrap-anywhere">{edge.id}</code> ·{' '}
+          {RELATIONSHIP_FLOW_LABELS[flow]} ({flow})
+        </div>
       </Card>
       <InspectorCard title="关联对象">
         {(
@@ -93,32 +103,6 @@ function BusinessRelationshipPane({
             `「${source?.label ?? '起点对象'}」${kind}「${target?.label ?? '终点对象'}」。`}
         </p>
       </InspectorCard>
-    </>
-  );
-}
-
-function DevRelationshipPane({
-  graph,
-  edge,
-  quick,
-  onDispatchIntent,
-}: EdgeProps) {
-  const { canRoleify, canSetCardinality } = relationshipCapabilities(
-    graph,
-    edge,
-  );
-  const flow = edge.flowKind ?? 'primary';
-  return (
-    <>
-      <Card className="flex flex-col gap-2 bg-background p-2.5">
-        <code className="wrap-anywhere text-dev-accent">{edge.id}</code>
-        <div className="flex flex-wrap items-center gap-1">
-          <EdgeName edge={edge} quick={quick} />
-          <span>
-            · {RELATIONSHIP_FLOW_LABELS[flow]} ({flow})
-          </span>
-        </div>
-      </Card>
       {canRoleify && (
         <InspectorCard
           title="未隔离跨合同直连"
@@ -200,16 +184,5 @@ function DevRelationshipPane({
         </InspectorCard>
       )}
     </>
-  );
-}
-
-export function RelationshipInspector({
-  devMode,
-  ...props
-}: EdgeProps & { devMode: boolean }) {
-  return devMode ? (
-    <DevRelationshipPane {...props} />
-  ) : (
-    <BusinessRelationshipPane {...props} />
   );
 }

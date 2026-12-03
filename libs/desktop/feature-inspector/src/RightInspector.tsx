@@ -11,21 +11,16 @@ import type {
 } from '@evidence-poc/evidence-model-core';
 import { MultiSelectionSummary } from './inspector/MultiSelectionSummary';
 import { RelationshipInspector } from './inspector/RelationshipInspector';
-import { BusinessEntityPane } from './inspector/BusinessEntityPane';
-import { DevEntityPane } from './inspector/DevEntityPane';
+import { EntityInspectorPane } from './inspector/EntityInspectorPane';
 import { KeyDataLedgerSheet } from './inspector/KeyDataLedgerSheet';
-import { BusinessOverviewPane } from './inspector/BusinessOverviewPane';
-import { DevOverviewPane } from './inspector/DevOverviewPane';
+import { OverviewInspectorPane } from './inspector/OverviewInspectorPane';
 import { footerClass, paneClass } from './inspector/InspectorCard';
 
 import type { DeliveryCandidateRoute } from '@evidence-poc/desktop-contracts/delivery';
 
 export interface RightInspectorProps {
-  devMode: boolean;
-  ledgerHeaderAction?: React.ReactNode;
   routes?: readonly DeliveryCandidateRoute[];
   onToggleRoute?: (id: string, checked: boolean) => void;
-  exposedCouplingCount?: number;
   onOpenDelivery?: () => void;
   onPlayStory?: (storyId?: string) => void;
   active?: boolean;
@@ -44,11 +39,8 @@ export interface RightInspectorProps {
 
 /** Schema-driven entity inspection inside the workbench’s right pane. */
 export const RightInspector = ({
-  devMode,
-  ledgerHeaderAction,
   routes,
   onToggleRoute,
-  exposedCouplingCount,
   onOpenDelivery,
   onPlayStory,
   active = true,
@@ -65,7 +57,6 @@ export const RightInspector = ({
       return (
         <div className={paneClass}>
           <RelationshipInspector
-            devMode={devMode}
             graph={graph}
             edge={edge}
             quick={quickMutate}
@@ -86,12 +77,10 @@ export const RightInspector = ({
     if (entity)
       return (
         <SelectedInspector
-          key={`${entity.id}:${devMode}`}
-          devMode={devMode}
+          key={entity.id}
           routes={routes}
           onToggleRoute={onToggleRoute}
           onOpenDelivery={onOpenDelivery}
-          ledgerHeaderAction={ledgerHeaderAction}
           entity={entity}
           active={active}
           graph={graph}
@@ -101,22 +90,18 @@ export const RightInspector = ({
         />
       );
   }
-  return devMode ? (
-    <DevOverviewPane
+  return (
+    <OverviewInspectorPane
       graph={graph}
       routes={routes}
       gateReport={gateReport}
-      exposedCouplingCount={exposedCouplingCount}
+      onPlayStory={onPlayStory}
       onOpenDelivery={onOpenDelivery}
     />
-  ) : (
-    <BusinessOverviewPane graph={graph} onPlayStory={onPlayStory} />
   );
 };
 
 const SelectedInspector = ({
-  devMode,
-  ledgerHeaderAction,
   routes,
   onToggleRoute,
   onOpenDelivery,
@@ -135,7 +120,7 @@ const SelectedInspector = ({
   const attributeCount = entity.attributes?.length ?? 0;
 
   useEffect(() => {
-    if (!devMode || !active || attributeCount === 0) return;
+    if (!active || attributeCount === 0) return;
     const onKeyDown = (event: KeyboardEvent) => {
       const target = event.target;
       if (
@@ -154,33 +139,25 @@ const SelectedInspector = ({
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [devMode, active, attributeCount]);
+  }, [active, attributeCount]);
 
   return (
     <>
       <div className={paneClass}>
-        {devMode ? (
-          <DevEntityPane
-            key={selection.attributeName}
-            graph={graph}
-            entity={entity}
-            quickMutate={quickMutate}
-            onDispatchIntent={onDispatchIntent}
-            routes={routes}
-            onToggleRoute={onToggleRoute}
-            onOpenDelivery={onOpenDelivery}
-            selectedAttribute={selection.attributeName}
-          />
-        ) : (
-          <BusinessEntityPane
-            graph={graph}
-            entity={entity}
-            quickMutate={quickMutate}
-          />
-        )}
+        <EntityInspectorPane
+          key={selection.attributeName}
+          graph={graph}
+          entity={entity}
+          quickMutate={quickMutate}
+          onDispatchIntent={onDispatchIntent}
+          routes={routes}
+          onToggleRoute={onToggleRoute}
+          onOpenDelivery={onOpenDelivery}
+          selectedAttribute={selection.attributeName}
+        />
       </div>
-      {devMode && attributeCount > 0 && (
-        <footer className={footerClass}>
+      {attributeCount > 0 && (
+        <div className={footerClass}>
           <Button
             type="button"
             size="sm"
@@ -193,11 +170,10 @@ const SelectedInspector = ({
               Alt+L
             </kbd>
           </Button>
-        </footer>
+        </div>
       )}
-      {devMode && active && studioOpen ? (
+      {active && studioOpen ? (
         <KeyDataLedgerSheet
-          headerAction={ledgerHeaderAction}
           entity={entity}
           graph={graph}
           initialAttribute={selection.attributeName}

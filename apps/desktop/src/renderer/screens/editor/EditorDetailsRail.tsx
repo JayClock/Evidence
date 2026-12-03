@@ -1,7 +1,5 @@
-import { DevModeDialogSlot } from '../../state/DevModeContext';
 import type { LiveDeliveryPreview } from '@evidence-poc/desktop-contracts/delivery';
 import type { CanvasQuickMutatorActions } from '@evidence-poc/desktop-contracts/canvas';
-import { useDevOverlay } from '@evidence-poc/desktop-feature-canvas';
 import { InspectorShell } from '../../components/layout/InspectorShell';
 import { StoryDrawer } from '@evidence-poc/desktop-feature-story';
 import { DropdownMenuItem } from '@evidence-poc/desktop-ui-kit';
@@ -50,26 +48,18 @@ export const EditorDetailsRail = ({
   } = surfaces;
   const { ai, modelActionsBlocked, patchReview, dispatchIntent, threadOpen } =
     modeling;
-  const { snapshot } = useDevOverlay();
   if (ledgerActive) return null;
-  const header = resolveInspectorHeaderMeta(
-    state.selection,
-    surfaces.devMode,
-    state.graph,
-  );
+  const header = resolveInspectorHeaderMeta(state.selection, state.graph);
   const inspector = (
     <>
-      {surfaces.devMode && selectionError && (
+      {selectionError && (
         <p role="alert" className="p-2 text-xs text-destructive">
           {selectionError}
         </p>
       )}
       <RightInspector
-        ledgerHeaderAction={<DevModeDialogSlot />}
-        devMode={surfaces.devMode}
         routes={analysis?.candidateRoutes}
         onToggleRoute={onToggleRoute}
-        exposedCouplingCount={snapshot?.summary.exposedCouplingCount}
         onOpenDelivery={surfaces.layout.openDelivery}
         onPlayStory={onPlayStory}
         graph={state.graph}
@@ -151,8 +141,6 @@ export const EditorDetailsRail = ({
   ) : (
     <InspectorShell
       title={header.title}
-      modeBadge={header.modeBadge}
-      devMode={surfaces.devMode}
       moreActions={
         quickMutate &&
         header.deleteLabel && (

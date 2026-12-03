@@ -161,7 +161,6 @@ const EditorWorkspace = ({
     diagnosticsStale ? null : diagnostics,
     ledgerActive,
     delivery.analysis?.reviewRoutes,
-    surfaces.devMode,
   );
   const generateScenario = (storyId: string | null) => {
     const story = state.document.stories.find(({ id }) => id === storyId);
@@ -286,7 +285,6 @@ const EditorWorkspace = ({
             {ledgerActive ? (
               <div className="relative h-full min-h-0 w-full min-w-0">
                 <DomainLedgerTable
-                  devMode={surfaces.devMode}
                   ledger={entityLedger}
                   selectedNodeId={primaryNodeIdOf(state.selection)}
                   onRevealOnGraph={revealOnGraph}

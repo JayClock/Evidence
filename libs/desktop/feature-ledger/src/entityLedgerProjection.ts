@@ -148,7 +148,6 @@ export const filterEntityLedger = (
   rows: readonly LedgerEntityRow[],
   category: LedgerCategory,
   query: string,
-  devMode = true,
 ): LedgerEntityRow[] => {
   const needle = query.trim().toLowerCase();
   const matches = (value: string | null) =>
@@ -157,16 +156,17 @@ export const filterEntityLedger = (
     if (category === 'missing_source' && !row.missingSource) return false;
     if (category === 'bound_route' && row.routes.length === 0) return false;
     if (category === 'evidence' && row.category !== 'evidence') return false;
-    if (!devMode)
-      return (
-        needle === '' ||
-        [row.label, row.contextLabel, row.responsible, row.clause].some(matches)
-      );
     return (
       needle === '' ||
-      [row.id, row.name, row.label, row.contextId, row.contextLabel].some(
-        matches,
-      ) ||
+      [
+        row.id,
+        row.name,
+        row.label,
+        row.contextId,
+        row.contextLabel,
+        row.responsible,
+        row.clause,
+      ].some(matches) ||
       row.routes.some(matches) ||
       row.invariants.some(
         ({ id, label, expression }) =>

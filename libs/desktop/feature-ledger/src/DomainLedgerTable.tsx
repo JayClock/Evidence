@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   flexRender,
   getCoreRowModel,
@@ -7,6 +7,7 @@ import {
 import { useVirtualizer } from '@tanstack/react-virtual';
 import { Search } from 'lucide-react';
 import {
+  Checkbox,
   cn,
   Input,
   Tabs,
@@ -35,7 +36,6 @@ const HEADER_HEIGHT = 40;
 const ROW_HEIGHT = 48;
 
 interface DomainLedgerTableProps {
-  devMode: boolean;
   ledger: ReturnType<typeof useEntityLedger>;
   selectedNodeId: string | null;
   onRevealOnGraph: (entityId: string) => void;
@@ -43,19 +43,29 @@ interface DomainLedgerTableProps {
 
 export const DomainLedgerTable = ({
   ledger,
-  devMode,
   selectedNodeId,
   onRevealOnGraph,
 }: DomainLedgerTableProps) => {
   const { category, setCategory, query, setQuery, counts, rows } = ledger;
+  const [showTechnical, setShowTechnical] = useState(false);
   const scrollRef = useRef<HTMLDivElement>(null);
   const columns = useMemo(
-    () => createLedgerColumns(onRevealOnGraph, devMode),
-    [onRevealOnGraph, devMode],
+    () => createLedgerColumns(onRevealOnGraph),
+    [onRevealOnGraph],
   );
   const table = useReactTable({
     data: rows,
     columns,
+    state: {
+      columnVisibility: {
+        id: showTechnical,
+        name: showTechnical,
+        routes: showTechnical,
+        derivedCount: showTechnical,
+        fieldCount: showTechnical,
+        invariants: showTechnical,
+      },
+    },
     getCoreRowModel: getCoreRowModel(),
     getRowId: (row) => row.id,
   });
@@ -108,6 +118,13 @@ export const DomainLedgerTable = ({
               ))}
             </TabsList>
           </div>
+          <label className="flex items-center gap-1.5 text-xs">
+            <Checkbox
+              checked={showTechnical}
+              onCheckedChange={(checked) => setShowTechnical(checked === true)}
+            />
+            显示技术列（ID / 英文名 / 接口）
+          </label>
           <div className="relative w-60 max-w-full">
             <Search
               aria-hidden="true"
@@ -135,9 +152,7 @@ export const DomainLedgerTable = ({
             className="w-full table-fixed border-separate border-spacing-0 text-left text-xs text-foreground"
             style={{ minWidth: table.getTotalSize() }}
           >
-            <caption className="sr-only">
-              {devMode ? '业务对象与检查结果' : '业务字典'}
-            </caption>
+            <caption className="sr-only">业务总台账</caption>
             <colgroup>
               {leaves.map((column) => (
                 <col
@@ -163,7 +178,7 @@ export const DomainLedgerTable = ({
                       scope="col"
                       className={cn(
                         'border-b border-border px-4 text-[11px] font-semibold text-muted-foreground',
-                        header.column.id === (devMode ? 'id' : 'label') &&
+                        header.column.id === 'label' &&
                           'sticky left-0 z-10 bg-background',
                       )}
                     >
@@ -199,17 +214,17 @@ export const DomainLedgerTable = ({
                     style={{ height: ROW_HEIGHT }}
                   >
                     {row.getVisibleCells().map((cell) => {
-                      const isId =
-                        cell.column.id === (devMode ? 'id' : 'label');
-                      const Cell = isId ? 'th' : 'td';
+                      const isRowHeader = cell.column.id === 'label';
+                      const Cell = isRowHeader ? 'th' : 'td';
                       return (
                         <Cell
                           key={cell.id}
-                          scope={isId ? 'row' : undefined}
+                          scope={isRowHeader ? 'row' : undefined}
                           className={cn(
                             'truncate border-b border-muted px-4',
-                            isId && 'sticky left-0 z-10 bg-inherit font-normal',
-                            isId &&
+                            isRowHeader &&
+                              'sticky left-0 z-10 bg-inherit font-normal',
+                            isRowHeader &&
                               selected &&
                               'shadow-[inset_2px_0_var(--color-primary)]',
                           )}

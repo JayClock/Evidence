@@ -37,7 +37,6 @@ const setup = () => {
   const session = createModelSession({ document });
   const inspector = (nodeId = '35f8cb1d-50ea-5a11-a3d0-20b967bfd12a') => (
     <RightInspector
-      devMode
       graph={session.getGraph()}
       selection={{
         kind: 'entities',
@@ -49,7 +48,7 @@ const setup = () => {
   );
   const view = render(inspector());
   const rules = () =>
-    fireEvent.mouseDown(screen.getByRole('tab', { name: '规则与履约' }), {
+    fireEvent.mouseDown(screen.getByRole('tab', { name: '规则与字段' }), {
       button: 0,
     });
   rules();
@@ -64,6 +63,9 @@ describe('entity invariants', () => {
   it('reads only bound invariants once, and shows only modeled provenance', () => {
     const { select } = setup();
     expect(screen.getAllByText(id)).toHaveLength(1);
+    fireEvent.mouseDown(screen.getByRole('tab', { name: '业务与权责' }), {
+      button: 0,
+    });
     expect(screen.getByRole('blockquote')).toHaveTextContent(
       '采购数量应为正数。',
     );

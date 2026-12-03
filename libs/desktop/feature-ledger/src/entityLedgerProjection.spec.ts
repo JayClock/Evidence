@@ -113,7 +113,7 @@ describe('entity ledger projection', () => {
     ]);
   });
 
-  it('counts overlapping governance views per object and searches bound routes only in Dev Mode', () => {
+  it('counts overlapping governance views per object and searches bound routes across all columns', () => {
     const model = fixture();
     for (const entity of model.entities) {
       entity.sourceSnippet = {
@@ -157,9 +157,6 @@ describe('entity ledger projection', () => {
     expect(
       rowIds(filterEntityLedger(rows, 'bound_route', '/receipts')),
     ).toEqual(['9f790b4d-f91f-59f1-afa0-5408679f49dd']);
-    expect(filterEntityLedger(rows, 'bound_route', '/receipts', false)).toEqual(
-      [],
-    );
   });
 
   it('distinguishes an unverified revision from a scan with no findings and preserves diagnostic severity', () => {

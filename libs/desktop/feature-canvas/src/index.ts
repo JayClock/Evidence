@@ -11,7 +11,7 @@ export {
 } from './CanvasViewport.js';
 export type { CanvasViewMode } from '@evidence-poc/evidence-canvas-interaction';
 export type { ModelOverlay, OverlayChange } from './canvasOverlay.js';
-export { DevOverlayProvider, useDevOverlay } from './DevOverlayContext.js';
+export { DevOverlayProvider } from './DevOverlayContext.js';
 export {
   createDiagnosticIndex,
   type DiagnosticIndex,

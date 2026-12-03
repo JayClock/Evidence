@@ -1236,7 +1236,7 @@ describe('Editor modeling and patch review', () => {
       return result;
     };
 
-    const inspector = screen.getByRole('region', { name: '业务全景' });
+    const inspector = screen.getByRole('region', { name: '模型总览' });
     const scenario = screen.getByLabelText('业务场景');
     fireEvent.keyDown(window, { key: '/' });
     expect(scenario).toHaveFocus();
@@ -1320,8 +1320,11 @@ describe('Editor modeling and patch review', () => {
     expect(sourcing).toBeInTheDocument();
     expect(screen.getByText('权责履约 1')).toBeInTheDocument();
     expect(
-      within(inspector).getByRole('region', { name: '工程元信息' }),
+      within(inspector).getByRole('region', { name: '对象摘要' }),
     ).toHaveTextContent('付款凭证');
+    fireEvent.mouseDown(screen.getByRole('tab', { name: '规则与字段' }), {
+      button: 0,
+    });
     fireEvent.click(
       within(inspector).getByRole('button', { name: 'confirmed_at 字段详情' }),
     );

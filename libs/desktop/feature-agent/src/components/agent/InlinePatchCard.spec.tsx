@@ -40,7 +40,7 @@ const review = (overrides: Partial<PatchReview> = {}): PatchReview => ({
     'f9f41bf8-f86a-5593-aeac-d8c16650fff5',
     '186b3e07-8be8-5cea-ad93-f899c416d066',
   ],
-  labels: new Map(),
+  labels: new Map([['186b3e07-8be8-5cea-ad93-f899c416d066', '收货确认单']]),
   removedLocations: new Map(),
   overlay: {
     marks: new Map(),
@@ -59,7 +59,6 @@ describe('InlinePatchCard', () => {
     const first = review().transactions[0];
     render(
       <InlinePatchCard
-        devMode
         review={review({
           transactions: [
             first,
@@ -79,8 +78,8 @@ describe('InlinePatchCard', () => {
       />,
     );
 
-    fireEvent.click(screen.getByText('共 3 步算子变更'));
-    const steps = screen.getByText('共 3 步算子变更').closest('details')!;
+    fireEvent.click(screen.getByText('查看算子变更（3 步）'));
+    const steps = screen.getByText('查看算子变更（3 步）').closest('details')!;
     expect(
       [...steps.querySelectorAll('li')].map((step) => step.textContent),
     ).toEqual([
@@ -104,7 +103,6 @@ describe('InlinePatchCard', () => {
   it('states the rationale and how many objects moved', () => {
     render(
       <InlinePatchCard
-        devMode
         review={review()}
         onAccept={() => undefined}
         onRevert={() => undefined}
@@ -112,7 +110,10 @@ describe('InlinePatchCard', () => {
     );
 
     expect(screen.getByLabelText('AI 修改复核')).toBeInTheDocument();
-    expect(screen.getByText('记录违约处理')).toBeInTheDocument();
+    const summary = screen.getByText('查看算子变更（1 步）');
+    expect(summary.closest('details')).not.toHaveAttribute('open');
+    fireEvent.click(summary);
+    expect(screen.getByText('record_breach_outcome')).toBeVisible();
     expect(screen.getByLabelText('AI 修改复核')).toHaveTextContent(
       '补齐退款履约现场',
     );
@@ -132,7 +133,6 @@ describe('InlinePatchCard', () => {
     try {
       render(
         <InlinePatchCard
-          devMode={false}
           review={review()}
           placement="thread"
           onAccept={vi.fn()}
@@ -153,7 +153,6 @@ describe('InlinePatchCard', () => {
 
     render(
       <InlinePatchCard
-        devMode
         review={review()}
         onAccept={() => undefined}
         onRevert={() => undefined}
@@ -163,7 +162,7 @@ describe('InlinePatchCard', () => {
 
     fireEvent.click(
       screen.getByRole('button', {
-        name: '定位修改对象 186b3e07-8be8-5cea-ad93-f899c416d066',
+        name: '定位修改对象 收货确认单',
       }),
     );
 
@@ -175,7 +174,6 @@ describe('InlinePatchCard', () => {
   it('does not offer to locate an object it just removed', () => {
     render(
       <InlinePatchCard
-        devMode
         review={review({
           removedIds: ['0ae78c96-d610-5aa6-ae5c-c8c617c77701'],
           addedIds: [],
@@ -202,7 +200,6 @@ describe('InlinePatchCard', () => {
 
     render(
       <InlinePatchCard
-        devMode
         review={review()}
         onAccept={onAccept}
         onRevert={onRevert}
@@ -219,7 +216,6 @@ describe('InlinePatchCard', () => {
   it('describes relation-only changes and waits for the current turn to settle', () => {
     render(
       <InlinePatchCard
-        devMode
         review={review({
           addedIds: [],
           modifiedIds: [],
@@ -248,7 +244,6 @@ describe('InlinePatchCard', () => {
   it('hides revert when the reviewed snapshot is no longer current', () => {
     render(
       <InlinePatchCard
-        devMode
         review={review({ revertable: false })}
         onAccept={() => undefined}
         onRevert={() => undefined}
@@ -264,7 +259,6 @@ describe('InlinePatchCard', () => {
   it('does not pretend a structural no-op changed something', () => {
     render(
       <InlinePatchCard
-        devMode
         review={review({
           addedIds: [],
           modifiedIds: [],

@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { Copy } from 'lucide-react';
 import {
   Badge,
@@ -11,11 +11,11 @@ import {
   TabsContent,
 } from '@evidence-poc/desktop-ui-kit';
 import { whatIfRulesForStep } from '@evidence-poc/evidence-model-core';
-import type { EntityAST } from '@evidence-poc/evidence-schema';
+import { entityKindLabel, type EntityAST } from '@evidence-poc/evidence-schema';
 import type { RightInspectorProps } from '../RightInspector';
 import { AttributeDataGridCard } from './AttributeDataGrid';
 import { CelRuleDetails } from './CelRuleDetails';
-import { ClauseCard } from './ClauseCard';
+import { EntityResponsibilities } from './EntityResponsibilities';
 import { InlineName } from './InlineName';
 import { InspectorCard } from './InspectorCard';
 import { InvariantRulesSection } from './InvariantRulesSection';
@@ -55,7 +55,7 @@ function CopyEntityId({ id }: { id: string }) {
   );
 }
 
-export function DevEntityPane({
+export function EntityInspectorPane({
   entity,
   graph,
   quickMutate,
@@ -76,8 +76,11 @@ export function DevEntityPane({
   entity: EntityAST;
   selectedAttribute: string | null;
 }) {
-  const [tab, setTab] = useState('fields');
-  const ruleTab = useRef<HTMLButtonElement>(null);
+  const context =
+    entity.category !== 'context' && entity.contextRef
+      ? graph.getEntity(entity.contextRef)
+      : undefined;
+  const initialTab = selectedAttribute ? 'fields' : 'business';
   const boundRules = useMemo(
     () => graph.rulesReferencing(entity.id),
     [graph, entity.id],
@@ -101,31 +104,42 @@ export function DevEntityPane({
   return (
     <>
       <Card asChild className="flex flex-col gap-2 bg-background p-2.5">
-        <section aria-label="工程元信息">
-          <div className="flex flex-wrap items-center gap-1">
-            <code className="min-w-0 wrap-anywhere text-dev-accent">
-              {entity.id}
-            </code>
-            <CopyEntityId id={entity.id} />
-            <Badge className="ml-auto">{`<${entity.kind}>`}</Badge>
+        <section aria-label="对象摘要">
+          <div className="flex flex-wrap items-center gap-1.5">
+            <Badge
+              variant={entity.category === 'context' ? 'info' : entity.category}
+            >
+              {entityKindLabel(entity)}
+            </Badge>
+            {context?.category === 'context' && (
+              <span className="text-muted-foreground">{context.label}</span>
+            )}
           </div>
-          <div className="flex items-center gap-1 font-semibold">
-            {(['label', 'name'] as const).map((field, index) => (
-              <div key={field} className="flex min-w-0 items-center gap-1">
-                {index === 1 && '·'}
-                {quickMutate ? (
-                  <InlineName
-                    label={field === 'name' ? '英文业务名' : '业务名称'}
-                    value={entity[field]}
-                    commit={(text) =>
-                      quickMutate.renameEntity(entity.id, field, text)
-                    }
-                  />
-                ) : (
-                  <span className="wrap-anywhere">{entity[field]}</span>
-                )}
-              </div>
-            ))}
+          {quickMutate ? (
+            <InlineName
+              label="业务名称"
+              value={entity.label}
+              commit={(text) =>
+                quickMutate.renameEntity(entity.id, 'label', text)
+              }
+            />
+          ) : (
+            <h3 className="font-semibold">{entity.label}</h3>
+          )}
+          <div className="flex flex-wrap items-center gap-x-1.5 text-[11px] text-muted-foreground">
+            <code className="min-w-0 wrap-anywhere">{entity.id}</code>
+            <CopyEntityId id={entity.id} />
+            {quickMutate ? (
+              <InlineName
+                label="英文业务名"
+                value={entity.name}
+                commit={(text) =>
+                  quickMutate.renameEntity(entity.id, 'name', text)
+                }
+              />
+            ) : (
+              <span>{entity.name}</span>
+            )}
           </div>
           {first && (
             <code className="rounded-md border border-dev-border bg-dev-subtle px-2 py-1 wrap-anywhere text-dev-accent">
@@ -134,24 +148,19 @@ export function DevEntityPane({
           )}
         </section>
       </Card>
-      <Tabs
-        value={tab}
-        onValueChange={setTab}
-        className="flex min-w-0 flex-col gap-2.5"
-      >
+      <Tabs defaultValue={initialTab} className="flex min-w-0 flex-col gap-2.5">
         <TabsList
-          aria-label="工程规格"
+          aria-label="对象详情分区"
           className="grid w-full grid-cols-3 rounded-lg"
         >
           {(
             [
-              ['fields', '契约与字段'],
-              ['rules', '规则与履约'],
+              ['business', '业务与权责'],
+              ['fields', '规则与字段'],
               ['relations', '关系与接口'],
             ] as const
           ).map(([value, label]) => (
             <TabsTrigger
-              ref={value === 'rules' ? ruleTab : undefined}
               className="h-auto min-h-7 min-w-0 px-1"
               key={value}
               value={value}
@@ -160,6 +169,13 @@ export function DevEntityPane({
             </TabsTrigger>
           ))}
         </TabsList>
+        <TabsContent value="business" className="flex flex-col gap-2.5">
+          <EntityResponsibilities
+            entity={entity}
+            graph={graph}
+            quickMutate={quickMutate}
+          />
+        </TabsContent>
         <TabsContent value="fields" className="flex flex-col gap-2.5">
           <AttributeDataGridCard
             entity={entity}
@@ -168,30 +184,6 @@ export function DevEntityPane({
             quickMutate={quickMutate}
             onDispatchIntent={onDispatchIntent}
           />
-          <Card
-            asChild
-            className="flex flex-col gap-1 bg-background p-2.5 text-left hover:border-dev-border"
-          >
-            <button
-              type="button"
-              onClick={() => {
-                setTab('rules');
-                ruleTab.current?.focus();
-              }}
-            >
-              <strong>履约与合规状态</strong>
-              <span>
-                完成规则{' '}
-                {decisions.filter((rule) => rule.kind === 'completion').length}{' '}
-                条 · 违约规则{' '}
-                {decisions.filter((rule) => rule.kind === 'breach').length} 条 ·
-                不变式 {invariants.length} 条
-              </span>
-              <span className="text-dev-accent">查看规则与履约 →</span>
-            </button>
-          </Card>
-        </TabsContent>
-        <TabsContent value="rules" className="flex flex-col gap-2.5">
           <InvariantRulesSection
             entityId={entity.id}
             graph={graph}
@@ -216,9 +208,6 @@ export function DevEntityPane({
                 ))}
               </InspectorCard>
             )
-          )}
-          {entity.sourceSnippet && (
-            <ClauseCard snippet={entity.sourceSnippet} />
           )}
         </TabsContent>
         <TabsContent value="relations" className="flex flex-col gap-2.5">

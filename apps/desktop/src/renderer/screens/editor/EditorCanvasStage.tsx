@@ -82,7 +82,6 @@ export const EditorCanvasStage = ({
   };
   const reviewCard = review ? (
     <InlinePatchCard
-      devMode={devMode}
       review={review}
       busy={agent.running || state.session.isDocumentLocked()}
       placement={isAgentPatch ? 'thread' : 'bar'}

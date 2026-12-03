@@ -2,9 +2,7 @@ import { useId, type ReactNode } from 'react';
 import { ArrowLeft, MoreHorizontal } from 'lucide-react';
 
 import {
-  Badge,
   Button,
-  cn,
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuGroup,
@@ -13,8 +11,6 @@ import {
 
 interface InspectorShellProps {
   title: string;
-  modeBadge: string;
-  devMode: boolean;
   moreActions?: ReactNode;
   collapsed: boolean;
   onReturnToCanvas: () => void;
@@ -24,8 +20,6 @@ interface InspectorShellProps {
 
 export const InspectorShell = ({
   title,
-  modeBadge,
-  devMode,
   moreActions,
   collapsed,
   onReturnToCanvas,
@@ -53,10 +47,7 @@ export const InspectorShell = ({
         event.preventDefault();
         onReturnToCanvas();
       }}
-      className={cn(
-        'flex h-full min-h-0 flex-col bg-surface',
-        devMode && 'border-l border-l-dev-accent',
-      )}
+      className="flex h-full min-h-0 flex-col bg-surface"
     >
       <header
         data-workbench-chrome=""
@@ -66,9 +57,6 @@ export const InspectorShell = ({
           <h2 id={headingId} className="truncate text-xs font-semibold">
             {title}
           </h2>
-          <Badge variant={devMode ? 'devMode' : 'businessMode'}>
-            {modeBadge}
-          </Badge>
         </div>
         <div className="flex shrink-0 items-center gap-1">
           {moreActions && (

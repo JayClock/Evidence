@@ -8,7 +8,6 @@ import { PATCH_BUSINESS_LABELS } from '../../state/patchBusinessChanges';
 import type { PatchReview } from '../../state/usePatchReview';
 
 export interface InlinePatchCardProps {
-  devMode: boolean;
   review: PatchReview;
   onAccept: () => void;
   onRevert: () => void;
@@ -43,7 +42,6 @@ const OperatorStep = ({ transaction }: { transaction: ModelTransaction }) => {
 };
 
 export const InlinePatchCard = ({
-  devMode,
   review,
   onAccept,
   onRevert,
@@ -116,9 +114,6 @@ export const InlinePatchCard = ({
               <Count label="新增" count={addedCount} />
               <Count label="修改" count={modifiedCount} />
               <Count label="删除" count={removedCount} />
-              {devMode && (
-                <Count label="核心要素" count={keyDataChangedCount} />
-              )}
             </>
           ) : (
             <Badge>结构未变</Badge>
@@ -126,7 +121,7 @@ export const InlinePatchCard = ({
         </span>
       </div>
 
-      {!devMode && transactions.length === 1 && (
+      {transactions.length === 1 && (
         <p className="mt-1 text-secondary-foreground">
           {transactions[0].source === 'ui' &&
           transactions[0].operator === 'record_breach_outcome'
@@ -134,25 +129,19 @@ export const InlinePatchCard = ({
             : modelOperatorLabel(transactions[0].operator)}
         </p>
       )}
-      {devMode &&
-        (transactions.length === 1 ? (
-          <p className="mt-1 leading-relaxed text-secondary-foreground select-text">
-            <OperatorStep transaction={transactions[0]} />
-          </p>
-        ) : (
-          <details className="mt-1 leading-relaxed text-secondary-foreground">
-            <summary className="cursor-pointer font-medium">
-              共 {transactions.length} 步算子变更
-            </summary>
-            <ol className="mt-1 list-decimal pl-5 select-text">
-              {transactions.map((transaction, index) => (
-                <li key={index}>
-                  <OperatorStep transaction={transaction} />
-                </li>
-              ))}
-            </ol>
-          </details>
-        ))}
+      <details className="mt-1 leading-relaxed text-secondary-foreground">
+        <summary className="cursor-pointer font-medium">
+          查看算子变更（{transactions.length} 步）
+        </summary>
+        <Count label="核心要素" count={keyDataChangedCount} />
+        <ol className="mt-1 list-decimal pl-5 select-text">
+          {transactions.map((transaction, index) => (
+            <li key={index}>
+              <OperatorStep transaction={transaction} />
+            </li>
+          ))}
+        </ol>
+      </details>
 
       {review.businessChanges.length > 0 && (
         <div className="mt-2 flex flex-wrap gap-1" aria-label="业务变更">
@@ -176,7 +165,7 @@ export const InlinePatchCard = ({
                 <li key={id}>
                   <ObjectChip
                     id={id}
-                    caption={devMode ? id : (review.labels.get(id) ?? kind)}
+                    caption={review.labels.get(id) ?? id}
                     change={change}
                     kind={kind}
                     locate={locate}
@@ -186,7 +175,7 @@ export const InlinePatchCard = ({
             )}
             {removed.map((id) => {
               const location = review.removedLocations.get(id);
-              const caption = devMode ? id : (review.labels.get(id) ?? kind);
+              const caption = review.labels.get(id) ?? id;
               const chip = <span className="line-through">− {caption}</span>;
               return (
                 <li key={id}>
@@ -196,6 +185,7 @@ export const InlinePatchCard = ({
                       variant="outline"
                       size="xs"
                       className={removedStyle}
+                      title={id}
                       aria-label={`定位已删除${kind} ${caption} 的原位置`}
                       onClick={() => onFocusEntity(location)}
                     >
@@ -205,7 +195,7 @@ export const InlinePatchCard = ({
                     <Badge
                       variant="outline"
                       className={removedStyle}
-                      title={`${kind}已从模型移除`}
+                      title={`${kind}已从模型移除 · ${id}`}
                     >
                       {chip}
                     </Badge>
@@ -291,6 +281,7 @@ const ObjectChip = ({
       size="xs"
       variant="outline"
       type="button"
+      title={id}
       aria-label={`定位修改${kind} ${caption}`}
       onClick={() => locate(id)}
       className={cn(
@@ -301,7 +292,7 @@ const ObjectChip = ({
       {CHIP_MARK[change]} {caption}
     </Button>
   ) : (
-    <Badge variant="outline" className={CHIP_STYLES[change]}>
+    <Badge variant="outline" title={id} className={CHIP_STYLES[change]}>
       {CHIP_MARK[change]} {caption}
     </Badge>
   );

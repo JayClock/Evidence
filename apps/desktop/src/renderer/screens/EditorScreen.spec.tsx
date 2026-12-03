@@ -575,7 +575,7 @@ describe('EditorScreen', () => {
       ),
     ).not.toBeNull();
     expect(screen.getByText('业务对象 8')).toBeInTheDocument();
-    expect(screen.getByText('业务全景')).toBeInTheDocument();
+    expect(screen.getByText('模型总览')).toBeInTheDocument();
     const intent = within(screen.getByRole('region', { name: '画布意图栏' }));
     expect(intent.getByRole('textbox', { name: '业务场景' })).toBeVisible();
     expect(intent.getByText('全局画布')).toBeVisible();
@@ -605,7 +605,7 @@ describe('EditorScreen', () => {
       await screen.findByLabelText('模型检查结果'),
     );
     expect(
-      screen.getByRole('region', { name: '工程总览' }),
+      screen.getByRole('region', { name: '模型总览' }),
     ).not.toContainElement(screen.getByLabelText('模型检查结果'));
     fireEvent.keyDown(window, { code: 'KeyX', altKey: true });
     expect(screen.queryByLabelText('模型检查结果')).toBeNull();
@@ -616,17 +616,17 @@ describe('EditorScreen', () => {
     render(<EditorScreen rootPath="/models/procurement" />);
     await readyCanvas();
 
-    const pane = screen.getByRole('region', { name: '业务全景' });
+    const pane = screen.getByRole('region', { name: '模型总览' });
     expect(pane).toHaveAttribute('data-region', 'right-inspector');
     expect(
-      within(pane).getByRole('heading', { name: '业务全景' }),
+      within(pane).getByRole('heading', { name: '模型总览' }),
     ).toBeVisible();
 
     fireEvent.keyDown(window, { key: 'i', metaKey: true });
     expect(pane).toHaveAttribute('inert');
     fireEvent.keyDown(window, { key: 'i', metaKey: true });
     expect(pane).not.toHaveAttribute('inert');
-    expect(pane).toHaveTextContent('业务全景');
+    expect(pane).toHaveTextContent('模型总览');
   });
 
   it('opens the read-only ledger through Alt+L without dirtying the model or losing selection', async () => {
@@ -645,9 +645,6 @@ describe('EditorScreen', () => {
       within(inspector).getByRole('textbox', { name: '业务名称' }),
     ).toHaveValue('采购协议');
 
-    fireEvent.keyDown(node, { code: 'KeyL', key: 'l', altKey: true });
-    expect(screen.queryByRole('dialog')).toBeNull();
-    fireEvent.click(screen.getByRole('button', { name: 'Dev Mode' }));
     fireEvent.keyDown(node, { key: 'l', code: 'KeyL', altKey: true });
     const ledger = screen.getByRole('dialog', {
       name: /核心要素台账 · 采购协议/,

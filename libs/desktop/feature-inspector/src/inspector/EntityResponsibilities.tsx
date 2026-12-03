@@ -1,5 +1,4 @@
 import {
-  Badge,
   Card,
   Collapsible,
   CollapsibleTrigger,
@@ -7,7 +6,6 @@ import {
 } from '@evidence-poc/desktop-ui-kit';
 import { ChevronDown } from 'lucide-react';
 import {
-  entityKindLabel,
   timeAttributeOf,
   TERMINAL_REMEDY_LABELS,
   type EntityAST,
@@ -18,7 +16,6 @@ import {
   type DomainGraph,
 } from '@evidence-poc/evidence-model-core';
 import type { RightInspectorProps } from '../RightInspector';
-import { InlineName } from './InlineName';
 import { InspectorCard } from './InspectorCard';
 import { ClauseCard } from './ClauseCard';
 import { ResponsibleRoleField } from './ResponsibleRoleField';
@@ -145,42 +142,13 @@ function FulfillmentFlowCard({
   );
 }
 
-export function BusinessEntityPane({
+export function EntityResponsibilities({
   entity,
   graph,
   quickMutate,
 }: EntityProps & { entity: EntityAST }) {
-  const context =
-    entity.category !== 'context' && entity.contextRef
-      ? graph.getEntity(entity.contextRef)
-      : undefined;
   return (
     <>
-      <Card asChild className="flex flex-col gap-2 bg-background p-2.5">
-        <section aria-label="对象摘要">
-          <div className="flex flex-wrap items-center gap-1.5">
-            <Badge
-              variant={entity.category === 'context' ? 'info' : entity.category}
-            >
-              {entityKindLabel(entity)}
-            </Badge>
-            {context?.category === 'context' && (
-              <span className="text-muted-foreground">{context.label}</span>
-            )}
-          </div>
-          {quickMutate ? (
-            <InlineName
-              label="业务名称"
-              value={entity.label}
-              commit={(text) =>
-                quickMutate.renameEntity(entity.id, 'label', text)
-              }
-            />
-          ) : (
-            <h3 className="font-semibold">{entity.label}</h3>
-          )}
-        </section>
-      </Card>
       {entity.category === 'evidence' && (
         <ResponsibilityCard
           entity={entity}
