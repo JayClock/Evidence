@@ -44,6 +44,7 @@ it('binds inherited calls, a breached request capture and a repeated rejection t
       steps: [
         {
           ...requested!,
+          values: {},
           workObjectRef: model.entities.find(({ key }) => key === 'penalty')!
             .id,
           basedOn: [],
@@ -91,6 +92,29 @@ it('binds inherited calls, a breached request capture and a repeated rejection t
     expectedStatus: 409,
     route: { id: main!.steps[0]!.route!.id },
   });
+  const { document: renamed } = executeOperator(
+    model,
+    {
+      operator: 'rename_entity',
+      input: { entityId: requested!.workObjectRef, key: 'request.charge' },
+    },
+    { source: 'ui' },
+  );
+  const lateCall = bindStoryFlowsToRoutes(renamed, buildDeliveryRoutes(renamed))
+    .find(({ storyId }) => storyId === 'late')!
+    .steps.at(-1)!;
+  expect(lateCall).toMatchObject({
+    route: {
+      id: late!.steps.at(-1)!.route!.id,
+      path: expect.stringContaining('/charges/{chargeId}/compensations/'),
+    },
+    source: {
+      pathParameters: {
+        chargeId: { stepRef: 'payment#requested', jsonpath: '$.id' },
+      },
+    },
+  });
+  expect(lateCall.source.pathParameters).not.toHaveProperty('paymentId');
 });
 
 it('selects the proposal from the signing dependency and binds each call to its local roles', () => {

@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { executeOperator } from '@evidence-poc/evidence-model-core';
 import { readModelRoot } from '@evidence-poc/evidence-model-io';
 import { fileURLToPath } from 'node:url';
 import { checkNativeApiSensor } from './nativeApiSensor.js';
@@ -158,6 +159,35 @@ describe('API sensor', () => {
         })
       ).diff?.changes.length,
     ).toBe(0);
+  });
+
+  it('reports removal of the published path when a typed rename changes the key', async () => {
+    const baseDocument = await model();
+    const entityId = '3625d3a3-dedc-5dee-86b0-05af5d63dac2';
+    const { document: currentDocument } = executeOperator(
+      baseDocument,
+      {
+        operator: 'rename_entity',
+        input: { entityId, key: 'confirmation.payment-receipt' },
+      },
+      { source: 'mcp' },
+    );
+    const report = await checkNativeApiSensor({
+      baseDocument,
+      currentDocument,
+      selection: selectAllRoutes(baseDocument),
+      mode: 'release',
+    });
+    expect(report.issues).toContainEqual(
+      expect.objectContaining({
+        code: 'API_BREAKING_CHANGE',
+        severity: 'block',
+        apiOperation: {
+          method: 'GET',
+          path: '/product-procurements/{contractId}/confirmations/payments/{paymentId}',
+        },
+      }),
+    );
   });
 
   it('does not demand CRUD endpoints for participants and roles', async () => {

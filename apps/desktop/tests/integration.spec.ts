@@ -1,4 +1,4 @@
-import { cp, mkdtemp, rm } from 'node:fs/promises';
+import { cp, mkdtemp, readdir, rm } from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
 
@@ -183,8 +183,7 @@ describe('product-procurement end to end', () => {
       const parsed = await readModelDirectory(modelRoot);
       const session = createModelSession({ document: parsed.document });
       const contract = parsed.document.entities.find(
-        (entity) =>
-          entity.category === 'evidence' && entity.kind === 'contract',
+        ({ key }) => key === 'contract.product-procurement',
       )!;
 
       session.dispatch(
@@ -193,6 +192,7 @@ describe('product-procurement end to end', () => {
           input: {
             entityId: contract.id,
             label: '采购协议第二版',
+            key: 'contract.purchase',
           },
         },
         { rationale: 'update-entity' },
@@ -200,7 +200,17 @@ describe('product-procurement end to end', () => {
 
       const first = await writeModelDirectory(modelRoot, session.getDocument());
 
-      expect(first.written.length).toBeGreaterThan(0);
+      expect(first.written).toContain(
+        'entities/evidence-contract--purchase.json',
+      );
+      expect(first.removed).toContain(
+        'entities/evidence-contract--product-procurement.json',
+      );
+      const files = await readdir(path.join(modelRoot, 'entities'));
+      expect(files).toContain('evidence-contract--purchase.json');
+      expect(files).not.toContain(
+        'evidence-contract--product-procurement.json',
+      );
 
       const second = await writeModelDirectory(
         modelRoot,
@@ -212,9 +222,10 @@ describe('product-procurement end to end', () => {
 
       const reparsed = await readModelDirectory(modelRoot);
 
+      expect(reparsed.issues).toEqual([]);
       expect(
-        reparsed.document.entities.find(({ id }) => id === contract.id)?.label,
-      ).toBe('采购协议第二版');
+        reparsed.document.entities.find(({ id }) => id === contract.id),
+      ).toMatchObject({ label: '采购协议第二版', key: 'contract.purchase' });
       expect(strictValidateDomainModel(reparsed.document).valid).toBe(true);
     });
   });

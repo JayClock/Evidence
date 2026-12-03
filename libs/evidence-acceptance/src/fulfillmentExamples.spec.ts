@@ -1,6 +1,7 @@
 import { fileURLToPath } from 'node:url';
 import path from 'node:path';
 import { expect, it } from 'vitest';
+import { createModelSession } from '@evidence-poc/evidence-model-core';
 import { buildDelivery } from '@evidence-poc/evidence-api';
 import { operationFor } from '@evidence-poc/evidence-api/testing';
 import { evaluateRuleOnExample } from '@evidence-poc/evidence-cel';
@@ -743,5 +744,56 @@ it('aggregates distinct outcomes per target and locks the quarter with its own r
   });
   expect(journey.steps.at(-1)?.assertions['$["review_id"]']).toBe(
     step(journey, 'credit-quarter-and-year#reviewed').inputs.id,
+  );
+});
+
+it('compiles the same authored captures through parent parameter collisions and anchored contract renames', async () => {
+  const { document } = await loadExample('home-renovation');
+  const custom = document.stories.find(({ id }) => id === 'custom-design')!;
+  const [brief, proposal, , sign, start] = custom.steps;
+  const house = brief!.pathParameters!.houseId!;
+  const briefId = { stepRef: brief!.id, jsonpath: '$.id' };
+  proposal!.pathParameters = { houseId: house, briefId };
+  start!.pathParameters = {
+    renovationId: { stepRef: sign!.id, jsonpath: '$.id' },
+  };
+  const session = createModelSession({ document });
+  const rename = (entityId: string, key: string) =>
+    session.dispatch({ operator: 'rename_entity', input: { entityId, key } })
+      .document;
+  const rootId = custom.fixtures![0]!.workObjectRef;
+  for (const [key, parentParam, childParam] of [
+    ['thing.brief', 'briefId', 'itemRfpDesignBriefId'],
+    ['thing.household', 'householdId', 'briefId'],
+  ] as const) {
+    const renamed = rename(rootId, key);
+    const story = renamed.stories.find(({ id }) => id === custom.id)!;
+    expect(story.steps[1]!.pathParameters).toEqual({
+      [parentParam]: house,
+      [childParam]: briefId,
+    });
+    const projected = projectAcceptanceTests(renamed).flows.find(
+      ({ id }) => id === custom.id,
+    )!;
+    const offer = step(projected, `${custom.id}#${proposal!.id}`);
+    expect(offer.route.path).toContain(
+      `{${parentParam}}/design-briefs/{${childParam}}`,
+    );
+    expect(
+      step(projected, `${custom.id}#${brief!.id}`).captures[
+        offer.parameters[childParam]!
+      ],
+    ).toBe('$.id');
+  }
+  const renamed = rename(sign!.workObjectRef, 'contract.remodel');
+  expect(
+    renamed.stories.find(({ id }) => id === custom.id)!.steps[4]!
+      .pathParameters,
+  ).toEqual({ remodelId: { stepRef: sign!.id, jsonpath: '$.id' } });
+  const projected = projectAcceptanceTests(renamed).flows.find(
+    ({ id }) => id === custom.id,
+  )!;
+  expect(step(projected, `${custom.id}#${start!.id}`).route.path).toContain(
+    '/remodels/{remodelId}/',
   );
 });

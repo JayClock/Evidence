@@ -179,6 +179,8 @@ const cases = {
     valid: {
       entityId: '186b3e07-8be8-5cea-ad93-f899c416d066',
       label: '  新付款请求  ',
+      name: 'Charge',
+      key: 'request.charge',
     },
     invalid: { entityId: missingEntity, label: '不存在' },
   },
