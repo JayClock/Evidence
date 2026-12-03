@@ -116,7 +116,7 @@ const EditorWorkspace = ({
     ledgerActive,
     returnToGraph,
   ]);
-  const playback = useEditorPlayback(state, surfaces, modeling);
+  const playback = useEditorPlayback(state, surfaces);
   const { story } = playback;
   const navigation = useCanvasNavigation(state, surfaces, playback.simulation);
   const quickMutate = useCanvasQuickMutations(

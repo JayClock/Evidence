@@ -5,7 +5,6 @@ import path from 'node:path';
 import { describe, expect, it, vi } from 'vitest';
 import { EVIDENCE_IPC_CHANNELS as channels } from '@evidence-poc/desktop-contracts/ipc';
 import type { OpenProjectResult } from '@evidence-poc/desktop-contracts/projects';
-import { STORY_IPC_CHANNELS } from '@evidence-poc/desktop-contracts/story';
 import { registerProjectIpc } from './projectIpc';
 import { createProjectStore } from './projectStore';
 import {
@@ -182,8 +181,8 @@ describe('project persistence IPC', () => {
       // Wait for both reads on the watcher side to settle before changing disk again.
       await new Promise((resolve) => setTimeout(resolve, 25));
       expect(sender.send).not.toHaveBeenCalledWith(
-        STORY_IPC_CHANNELS.INVALIDATED,
-        expect.anything(),
+        channels.persistenceStatus,
+        expect.objectContaining({ kind: 'conflict' }),
       );
       const file = path.join(opened.project.modelDirectory, 'model.json');
       const external = (await readFile(file, 'utf8')).replace(
@@ -191,6 +190,13 @@ describe('project persistence IPC', () => {
         'external title',
       );
       await writeFile(file, external);
+      mocks.changes.at(-1)!();
+      await vi.waitFor(() =>
+        expect(sender.send).toHaveBeenCalledWith(
+          channels.persistenceStatus,
+          expect.objectContaining({ persistenceId, kind: 'conflict' }),
+        ),
+      );
       expect(
         await invoke(channels.enqueuePersistence, sender, {
           ...input,
@@ -201,13 +207,6 @@ describe('project persistence IPC', () => {
         await invoke(channels.flushPersistence, sender, persistenceId),
       ).toMatchObject({ success: false });
       expect(await readFile(file, 'utf8')).toBe(external);
-      mocks.changes.at(-1)!();
-      await vi.waitFor(() =>
-        expect(sender.send).toHaveBeenCalledWith(
-          STORY_IPC_CHANNELS.INVALIDATED,
-          { rootPath: root },
-        ),
-      );
       expect(other.send).not.toHaveBeenCalled();
       const reloaded = await invoke<OpenProjectResult>(
         channels.open,

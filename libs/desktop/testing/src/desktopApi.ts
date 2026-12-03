@@ -549,9 +549,6 @@ export const installDesktopApi = ({
     },
     story: {
       load: async () => ({ snapshotId: 'empty', flows: [] }),
-      enrichStep: async () => null,
-      cancelStep: async () => undefined,
-      onInvalidated: () => () => undefined,
     },
     system: { platform: 'darwin' },
   };

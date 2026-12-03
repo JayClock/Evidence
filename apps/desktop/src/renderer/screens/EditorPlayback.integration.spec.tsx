@@ -8,7 +8,6 @@ import {
 } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import { projectStoryFacts } from '@evidence-poc/evidence-agent';
-import type { StoryInvalidatedEvent } from '@evidence-poc/desktop-contracts/story';
 import {
   createDesktopStoryFixture,
   storySnapshot,
@@ -117,7 +116,6 @@ describe('Editor playback', () => {
     api.story.load = vi.fn(async ({ document, preferredFlowId }) =>
       storySnapshot(resolveStoryTraces(document!), preferredFlowId),
     );
-    api.story.enrichStep = vi.fn(async () => null);
     const { container } = render(
       <EditorScreen rootPath="/models/procurement" />,
     );
@@ -130,7 +128,6 @@ describe('Editor playback', () => {
     await waitFor(() =>
       expect(drawer.getByRole('button', { name: '播放模拟' })).toBeEnabled(),
     );
-    expect(api.story.enrichStep).not.toHaveBeenCalled();
     expect(screen.queryByRole('region', { name: '当前步叙事' })).toBeNull();
     fireEvent.click(drawer.getByRole('button', { name: '播放模拟' }));
     expect(
@@ -196,12 +193,6 @@ describe('Editor playback', () => {
     api.story.load = vi.fn(async ({ document, preferredFlowId }) =>
       storySnapshot(resolveStoryTraces(document!), preferredFlowId),
     );
-    let invalidate: (event: StoryInvalidatedEvent) => void = () => undefined;
-    const unsubscribe = vi.fn();
-    api.story.onInvalidated = (listener) => {
-      invalidate = listener;
-      return unsubscribe;
-    };
     render(<EditorScreen rootPath="/models/procurement" />);
     await readyCanvas();
     await startCanvasSimulation();
@@ -224,7 +215,6 @@ describe('Editor playback', () => {
         kind: 'conflict',
         error: '外部源文件已更新',
       });
-      invalidate({ rootPath: '/models/procurement' });
     });
     expect(
       within(screen.getByRole('region', { name: '业务故事' })).getByRole(
@@ -249,7 +239,6 @@ describe('Editor playback', () => {
     expect(screen.getByText('第 2 / 3 步')).toBeVisible();
     fireEvent.click(screen.getByRole('button', { name: '退出业务流高亮' }));
     expect(screen.getByRole('region', { name: '业务全景' })).toBeVisible();
-    expect(unsubscribe).toHaveBeenCalled();
   });
 
   it.each([createEmptyDomainModel(), createDesktopFixture()])(
@@ -744,8 +733,6 @@ describe('Editor playback', () => {
   it('stops automatic playback when entering the ledger and does not resume on return', async () => {
     const api = readyProject(createDesktopStoryFixture());
     api.story.load = vi.fn(async () => storySnapshot());
-    const unsubscribe = vi.fn();
-    api.story.onInvalidated = () => unsubscribe;
     render(<EditorScreen rootPath="/models/procurement" />);
     await readyCanvas();
     await startCanvasSimulation();
@@ -756,7 +743,6 @@ describe('Editor playback', () => {
     fireEvent.keyDown(window, { key: '1', metaKey: true });
     expect(screen.getByLabelText('业务总台账')).toBeVisible();
     expect(screen.queryByRole('region', { name: '业务故事' })).toBeNull();
-    expect(unsubscribe).toHaveBeenCalledOnce();
     fireEvent.keyDown(window, { code: 'Digit1', altKey: true });
     await waitFor(() =>
       expect(screen.getByRole('button', { name: '自动播放' })).toBeEnabled(),

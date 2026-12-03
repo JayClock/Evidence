@@ -31,7 +31,6 @@ import type {
   EvidenceStoryApi,
   StorySnapshot,
 } from '@evidence-poc/desktop-contracts/story';
-import { useStoryNarration } from './useStoryNarration';
 
 export const STORY_REFRESH_DELAY = 180;
 export const STORY_STEP_DURATION = 4500;
@@ -49,11 +48,6 @@ export interface StoryPlaybackOptions {
   flowId?: string | null;
   stepSequence?: number | null;
   onPositionChange?: (flowId: string, sequence: number) => void;
-  aiConfigured?: boolean;
-  /** A watcher notice received before playback was opened still needs a read. */
-  refreshSavedSources?: boolean;
-  /** Reload the canvas only when doing so cannot discard local edits. */
-  onInvalidated?: () => Promise<void>;
 }
 
 const messageOf = (error: unknown) =>
@@ -68,24 +62,16 @@ export const useStoryPlayback = ({
   flowId,
   stepSequence,
   onPositionChange,
-  aiConfigured = true,
-  refreshSavedSources = false,
-  onInvalidated,
 }: StoryPlaybackOptions) => {
   const [localFlowId, setPreferredFlowId] = useState<string>();
   const preferredFlowId =
     flowId === undefined ? localFlowId : (flowId ?? undefined);
   const controlled = stepSequence !== undefined;
   const [pacingBonusMs, setPacingBonusMs] = useState(0);
-  const [skipAi, setSkipAi] = useState(false);
-  const [narrationGeneration, setNarrationGeneration] = useState(0);
   const [refresh, setRefresh] = useState(0);
-  const [sourceRefresh, setSourceRefresh] = useState(0);
-  const [invalidating, setInvalidating] = useState(false);
-  const [invalidationError, setInvalidationError] = useState<string>();
   const requestKey = useMemo(
     () => ({}),
-    [api, rootPath, document, enabled, preferredFlowId, refresh, invalidating],
+    [api, rootPath, document, enabled, preferredFlowId, refresh],
   );
   const [status, setStatus] = useState<{
     key: object;
@@ -109,13 +95,8 @@ export const useStoryPlayback = ({
     ? (flowId ?? undefined)
     : (flows.find(({ flowId }) => flowId === preferredFlowId)?.flowId ??
       loaded?.result.selected?.flow.flowId);
-  const loading =
-    enabled &&
-    !invalidationError &&
-    (invalidating || status?.key !== requestKey || status.loading);
-  const error =
-    invalidationError ??
-    (status?.key === requestKey ? status.error : undefined);
+  const loading = enabled && (status?.key !== requestKey || status.loading);
+  const error = status?.key === requestKey ? status.error : undefined;
   const stale = loaded?.key !== requestKey;
   const selected = loaded?.result.selected;
   const matchesFlow = !controlled || selected?.flow.flowId === flowId;
@@ -134,7 +115,7 @@ export const useStoryPlayback = ({
   const nextIndex = index + 1;
   const previousIndex = index - 1;
   const scenes = projection?.scenes ?? EMPTY_SCENES;
-  const factScene =
+  const scene =
     step && scenes.find(({ stepIndex }) => stepIndex === step.sequence);
   const graph = loaded?.graph;
   const sandboxRules = useMemo(
@@ -147,34 +128,12 @@ export const useStoryPlayback = ({
   );
   const checklist = useMemo(
     () =>
-      graph && flow && factScene
-        ? sceneChecklist(graph, flow, factScene)
-        : undefined,
-    [graph, flow, factScene],
+      graph && flow && scene ? sceneChecklist(graph, flow, scene) : undefined,
+    [graph, flow, scene],
   );
   const flowReady =
     enabled && !loading && !error && !stale && flow !== undefined;
   const ready = flowReady && step !== undefined;
-  const narration = useStoryNarration({
-    api,
-    rootPath,
-    snapshotId:
-      ready && factScene && !skipAi ? loaded?.result.snapshotId : undefined,
-    scenes,
-    index,
-    generation: narrationGeneration,
-    cacheOnly: !aiConfigured,
-  });
-  const scene: StoryScene | undefined =
-    factScene && narration.draft
-      ? { ...factScene, narrative: { ...narration.draft, status: 'ready' } }
-      : factScene && narration.running
-        ? {
-            ...factScene,
-            narrative: { ...factScene.narrative, status: 'enriching' },
-          }
-        : factScene;
-
   const journeyPreview = useMemo(
     () => (ready ? previewJourneyStep(document, flow, step) : null),
     [ready, document, flow, step],
@@ -182,7 +141,7 @@ export const useStoryPlayback = ({
 
   const projectedFlowId = useRef<string | undefined>(undefined);
   useEffect(() => {
-    if (!enabled || invalidating || invalidationError) return;
+    if (!enabled) return;
     let active = true;
     setIsPlaying(false);
     setStatus({ key: requestKey, loading: true });
@@ -233,56 +192,7 @@ export const useStoryPlayback = ({
     document,
     enabled,
     preferredFlowId,
-    invalidating,
-    invalidationError,
     controlled,
-  ]);
-
-  useEffect(() => {
-    if (!enabled) return;
-    let active = true;
-    let version = 0;
-    let timer: ReturnType<typeof setTimeout> | undefined;
-    const invalidate = () => {
-      const sent = ++version;
-      setIsPlaying(false);
-      setInvalidating(true);
-      setInvalidationError(undefined);
-      clearTimeout(timer);
-      timer = setTimeout(() => {
-        void (async () => {
-          try {
-            await onInvalidated?.();
-            if (active && sent === version) setRefresh((value) => value + 1);
-          } catch (cause) {
-            if (active && sent === version)
-              setInvalidationError(messageOf(cause));
-          } finally {
-            if (active && sent === version) setInvalidating(false);
-          }
-        })();
-      }, STORY_REFRESH_DELAY);
-    };
-    const unsubscribe = api.onInvalidated((event) => {
-      if (event.rootPath !== rootPath) return;
-      if (event.kind === 'narration')
-        setNarrationGeneration((value) => value + 1);
-      else invalidate();
-    });
-    if (refreshSavedSources || sourceRefresh > 0) invalidate();
-    return () => {
-      active = false;
-      clearTimeout(timer);
-      unsubscribe();
-      setInvalidating(false);
-    };
-  }, [
-    api,
-    enabled,
-    rootPath,
-    onInvalidated,
-    refreshSavedSources,
-    sourceRefresh,
   ]);
 
   const moveTo = useCallback(
@@ -494,8 +404,6 @@ export const useStoryPlayback = ({
     error,
     stale,
     ready,
-    skipAi,
-    narration,
     isPlaying: ready && isPlaying,
     stepCount: flow?.steps.length ?? 0,
     stepNumber: step ? index + 1 : 0,
@@ -536,11 +444,7 @@ export const useStoryPlayback = ({
       if (!step || !nextStep) moveTo(firstLocalStepIndex(flow));
       setIsPlaying(flow.steps.length > 1);
     },
-    setSkipAi,
-    retry: () => {
-      if (invalidationError) setSourceRefresh((value) => value + 1);
-      else setRefresh((value) => value + 1);
-    },
+    retry: () => setRefresh((value) => value + 1),
     sandboxRules,
     whatIfCapability,
     deadline,

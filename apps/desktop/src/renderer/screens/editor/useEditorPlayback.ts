@@ -12,15 +12,12 @@ import {
 import { useStoryPlayback } from '@evidence-poc/desktop-feature-story';
 import type { EditorSessionState } from '../../state/useEditorSession';
 import type { EditorSurfaces } from './useEditorSurfaces';
-import type { EditorModeling } from './useEditorModeling';
 
 export const useEditorPlayback = (
   state: EditorSessionState,
   surfaces: EditorSurfaces,
-  modeling: EditorModeling,
 ) => {
   const { project } = state;
-  const { ai } = modeling;
   const {
     ledgerActive,
     selectedFlowId,
@@ -55,11 +52,13 @@ export const useEditorPlayback = (
     api: window.evidenceAPI.story,
     rootPath: project.rootPath,
     document: state.document,
-    enabled: selectedFlowId !== null && !ledgerActive,
+    enabled:
+      selectedFlowId !== null &&
+      !ledgerActive &&
+      state.persistence.kind !== 'conflict',
     flowId: selectedFlowId,
     stepSequence: activeFlowStep,
     onPositionChange,
-    aiConfigured: ai?.builtinConfigured,
   });
   const { openLeftDrawer } = layout;
   const requestedPlayback = useRef<string | null>(null);
@@ -181,7 +180,6 @@ export const useEditorPlayback = (
     isPlaying: story.isPlaying,
     canPlay: story.canPlay,
     speed: story.speed,
-    skipAi: story.skipAi,
     cameraMode: cameraFollowMode,
     parent:
       parent && parentStep
@@ -196,7 +194,6 @@ export const useEditorPlayback = (
     journeyPreview: story.journeyPreview,
     onTogglePlaying: story.togglePlaying,
     onSpeedChange: story.setSpeed,
-    onSkipAiChange: story.setSkipAi,
     onCameraModeChange: setCameraFollowMode,
     onPacingBonus: story.setPacingBonusMs,
     onSelectFork: selectFork,
@@ -205,11 +202,6 @@ export const useEditorPlayback = (
       openWhatIf();
     },
     onRetry: story.retry,
-    onRetryNarration: story.narration.incomplete
-      ? story.narration.retry
-      : undefined,
-    onConfigureAi:
-      ai?.builtinConfigured === false ? ai.openBuiltinSettings : undefined,
   };
   return {
     story,

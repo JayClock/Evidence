@@ -100,19 +100,6 @@ const api: EvidenceDesktopApi = {
   },
   story: {
     load: (input) => ipcRenderer.invoke(STORY_IPC_CHANNELS.LOAD, input),
-    enrichStep: (input) =>
-      ipcRenderer.invoke(STORY_IPC_CHANNELS.ENRICH_STEP, input),
-    cancelStep: (input) =>
-      ipcRenderer.invoke(STORY_IPC_CHANNELS.CANCEL_STEP, input),
-    onInvalidated: (listener) => {
-      const handler = (
-        _event: Electron.IpcRendererEvent,
-        payload: Parameters<typeof listener>[0],
-      ) => listener(payload);
-      ipcRenderer.on(STORY_IPC_CHANNELS.INVALIDATED, handler);
-      return () =>
-        ipcRenderer.removeListener(STORY_IPC_CHANNELS.INVALIDATED, handler);
-    },
   },
   agent: {
     prompt: (input: AgentPromptInput): Promise<AgentPromptResult> =>

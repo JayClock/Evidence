@@ -112,7 +112,6 @@ const startApplication = async (): Promise<void> => {
     headlessEntry,
     version: app.getVersion(),
   });
-  const getModelOptions = () => aiConfig.getModelOptions();
   const artifacts = createArtifactPipeline({
     fingerprint: projectStore.fingerprint,
   });
@@ -152,14 +151,10 @@ const startApplication = async (): Promise<void> => {
       if (success) app.quit();
     });
   });
-  const storyIpc = registerStoryIpc({
-    getModelOptions,
-    ownsProject: ownsEditorProject,
-  });
-  const aiConfigIpc = registerAiConfigIpc(aiConfig, async () => {
-    storyIpc.resetModels();
-    await agentIpc.resetModels();
-  });
+  const storyIpc = registerStoryIpc({ ownsProject: ownsEditorProject });
+  const aiConfigIpc = registerAiConfigIpc(aiConfig, () =>
+    agentIpc.resetModels(),
+  );
   app.once('will-quit', () => aiConfigIpc.dispose());
   app.once('will-quit', () => storyIpc.dispose());
   registerDeliveryIpc();

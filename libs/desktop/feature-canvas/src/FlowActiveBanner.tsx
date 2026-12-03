@@ -2,7 +2,6 @@ import { useEffect, useEffectEvent, type ReactNode, type Ref } from 'react';
 import {
   SelectField,
   SelectItem,
-  Switch,
   Button,
   FLOW_KIND_SHORT_LABELS,
 } from '@evidence-poc/desktop-ui-kit';
@@ -22,7 +21,6 @@ export interface FlowPlaybackControls {
   isPlaying: boolean;
   canPlay: boolean;
   speed: number;
-  skipAi: boolean;
   cameraMode: CameraFollowMode;
   parent?: FlowForkChip;
   loading?: boolean;
@@ -34,14 +32,11 @@ export interface FlowPlaybackControls {
   } | null;
   onTogglePlaying: () => void;
   onSpeedChange: (speed: number) => void;
-  onSkipAiChange: (skip: boolean) => void;
   onCameraModeChange: (mode: CameraFollowMode) => void;
   onPacingBonus: (ms: number) => void;
   onSelectFork: (fork: FlowForkChip) => void;
   onExploreStep: () => void;
   onRetry?: () => void;
-  onRetryNarration?: () => void;
-  onConfigureAi?: () => void;
 }
 
 export function FlowActiveBanner({
@@ -216,13 +211,6 @@ export function FlowActiveBanner({
                 </SelectItem>
               ))}
             </SelectField>
-            <label className="flex items-center gap-1 px-1">
-              <Switch
-                checked={playback.skipAi}
-                onCheckedChange={(checked) => playback.onSkipAiChange(checked)}
-              />
-              关闭 AI 旁白
-            </label>
             {playback.cameraMode === 'manual' && (
               <Button
                 size="xs"
@@ -273,29 +261,6 @@ export function FlowActiveBanner({
                   重试模拟
                 </Button>
               </>
-            )}
-            {playback.onRetryNarration && (
-              <Button
-                size="xs"
-                variant="outline"
-                onClick={playback.onRetryNarration}
-              >
-                重试润色
-              </Button>
-            )}
-            {playback.onConfigureAi && (
-              <div className="flex items-center gap-1.5">
-                <span className="text-xs text-muted-foreground">
-                  AI 旁白需要内置模型 API Key
-                </span>
-                <Button
-                  size="xs"
-                  variant="ghost"
-                  onClick={playback.onConfigureAi}
-                >
-                  配置旁白模型
-                </Button>
-              </div>
             )}
           </>
         )}

@@ -7,7 +7,6 @@ import {
   type WebContents,
 } from 'electron';
 
-import { STORY_IPC_CHANNELS } from '@evidence-poc/desktop-contracts/story';
 import { EVIDENCE_IPC_CHANNELS } from '@evidence-poc/desktop-contracts/ipc';
 import type { ArtifactStatus } from '@evidence-poc/desktop-contracts/delivery';
 import type {
@@ -210,7 +209,6 @@ export const registerProjectIpc = ({
               return;
             ++generation;
             lane.markExternalChange();
-            send(STORY_IPC_CHANNELS.INVALIDATED, { rootPath: root });
           };
           const watcher = watchModelSource(
             modelSourceOf(root),

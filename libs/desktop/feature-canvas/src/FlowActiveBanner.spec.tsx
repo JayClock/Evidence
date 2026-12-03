@@ -91,7 +91,6 @@ it('coordinates simulation controls, local CEL results, parent return and docked
   const playback = {
     isPlaying: false,
     canPlay: true,
-    skipAi: false,
     cameraMode: 'manual' as const,
     speed: 1,
     parent,
@@ -105,7 +104,6 @@ it('coordinates simulation controls, local CEL results, parent return and docked
     },
     onTogglePlaying: vi.fn(),
     onSpeedChange: vi.fn(),
-    onSkipAiChange: vi.fn(),
     onSelectFork: vi.fn(),
     onCameraModeChange: vi.fn(),
     onPacingBonus: vi.fn(),
@@ -128,12 +126,10 @@ it('coordinates simulation controls, local CEL results, parent return and docked
   fireEvent.click(screen.getByRole('button', { name: '暂停播放' }));
   fireEvent.click(screen.getByRole('button', { name: '返回《主流程》' }));
   chooseOption(screen.getByLabelText('播放速度'), '5×');
-  fireEvent.click(screen.getByRole('switch', { name: '关闭 AI 旁白' }));
   fireEvent.click(screen.getByRole('button', { name: '重新跟随' }));
   expect(playback.onTogglePlaying).toHaveBeenCalledTimes(2);
   expect(playback.onSelectFork).toHaveBeenCalledWith(parent);
   expect(playback.onSpeedChange).toHaveBeenCalledWith(5);
-  expect(playback.onSkipAiChange).toHaveBeenCalledWith(true);
   expect(playback.onCameraModeChange).toHaveBeenCalledWith('auto');
   expect(
     screen.getByTitle('根据本步样例事实自动推演业务规则'),

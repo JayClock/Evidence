@@ -15,17 +15,20 @@ import {
   createDesktopStoryFixture,
   storySnapshot,
 } from '@evidence-poc/desktop-testing/story';
+import { resolveStoryTraces } from '@evidence-poc/evidence-model-core';
 import type { AiConfigStatus } from '@evidence-poc/desktop-contracts/aiConfig';
 import { AiConfigurationProvider } from './AiConfiguration';
 import { startCanvasSimulation } from '../../../tests/editorScreenFixture';
 import { EditorScreen } from '../screens/EditorScreen';
 
 const setup = async () => {
+  const document = createDesktopStoryFixture();
+  document.stories[0]!.steps[0]!.narration = '双方签署采购协议。';
   const api = installDesktopApi({
     openResult: {
       success: true,
       project: projectSummary(),
-      document: createDesktopStoryFixture(),
+      document,
       issues: [],
     },
   });
@@ -90,27 +93,21 @@ describe('AI model onboarding integration', () => {
     expect(api.calls.open).toHaveLength(1);
     expect(api.calls.persistence).toEqual([]);
   });
-  it('keeps stories offline and opens settings when attempting AI narration', async () => {
+  it('plays recorded narration and baseline prose with no AI configured', async () => {
     const { api } = await setup();
-    api.story.load = vi.fn(async () => storySnapshot());
-    api.story.enrichStep = vi.fn(async () => null);
+    api.story.load = vi.fn(async ({ document, preferredFlowId }) =>
+      storySnapshot(resolveStoryTraces(document!), preferredFlowId),
+    );
     await startCanvasSimulation();
     await screen.findByText('第 1 / 3 步');
-    expect(api.story.enrichStep).toHaveBeenCalledWith(
-      expect.objectContaining({ cacheOnly: true }),
+    expect(screen.getByRole('article', { name: '本幕叙事' })).toHaveTextContent(
+      '双方签署采购协议。',
     );
-    const factsOnly = screen.getByRole('switch', { name: '关闭 AI 旁白' });
-    fireEvent.click(factsOnly);
-    expect(factsOnly).toBeChecked();
-    expect(api.story.enrichStep).toHaveBeenCalledOnce();
-    fireEvent.click(screen.getByRole('button', { name: '配置旁白模型' }));
-    expect(
-      screen.getByRole('dialog', { name: 'AI 模型与服务配置' }),
-    ).toBeVisible();
-    expect(screen.getByRole('tab', { name: '模型服务' })).toHaveAttribute(
-      'aria-selected',
-      'true',
+    fireEvent.click(screen.getByRole('button', { name: '下一步' }));
+    expect(screen.getByRole('article', { name: '本幕叙事' })).toHaveTextContent(
+      '交付请求',
     );
+    expect(api.story.load).toHaveBeenCalledOnce();
     expect(api.calls.prompt).toEqual([]);
   });
   it('exposes model settings through the command palette', async () => {

@@ -65,7 +65,6 @@ const setup = async ({
       preferredFlowId,
     ),
   );
-  api.story.enrichStep = vi.fn(() => new Promise<null>(() => undefined));
   const document = empty ? createEmptyDomainModel() : model;
   if (unassignedConfirmation) {
     const confirmation = document.entities.find(

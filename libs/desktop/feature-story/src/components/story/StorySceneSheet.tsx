@@ -86,7 +86,6 @@ export const StorySceneSheet = ({
         </h3>
         <article
           aria-label="本幕叙事"
-          aria-busy={narrative.status === 'enriching'}
           className="flex flex-col gap-2"
         >
           <h4 className="break-words font-medium leading-relaxed">
