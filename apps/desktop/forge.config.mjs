@@ -105,22 +105,30 @@ const config = {
           '.vite/build/preload.js',
           '.vite/renderer/main_window/index.html',
         ]) {
-          if (!statFile(archive, entry).size)
+          if (!statFile(archive, path.normalize(entry)).size)
             throw new Error('Missing packaged entry ' + entry);
         }
+        const assetDir = path.join(
+          '.vite',
+          'renderer',
+          'main_window',
+          'assets',
+        );
         const wasmEntry = listPackage(archive)
-          .map((entry) => entry.split(path.sep).join('/').slice(1))
-          .find((entry) =>
-            /^\.vite\/renderer\/main_window\/assets\/libavoid-[\w-]+\.wasm$/.test(
-              entry,
-            ),
+          .map((entry) => entry.slice(1))
+          .find(
+            (entry) =>
+              path.dirname(entry) === assetDir &&
+              /^libavoid-[\w-]+\.wasm$/.test(path.basename(entry)),
           );
         if (!wasmEntry || !extractFile(archive, wasmEntry).equals(routingWasm))
           throw new Error('Missing or invalid packaged libavoid WASM');
         for (const template of templates) {
           const expected = await readFile(path.join(assets, template));
           if (
-            !extractFile(archive, 'starter-models/' + template).equals(expected)
+            !extractFile(archive, path.join('starter-models', template)).equals(
+              expected,
+            )
           )
             throw new Error(
               'Packaged starter model differs from source: ' + template,

@@ -48,9 +48,21 @@ switch (process.argv[2]) {
     break;
   case 'prepare': {
     let notes;
-    if (manual)
+    if (manual) {
+      const ref = `refs/tags/${tag}`;
+      // The peeled annotated tag sorts after its ref. Lightweight tags have just the ref.
+      const remoteRefs = execFileSync(
+        'git',
+        ['ls-remote', '--sort=refname', 'origin', ref, `${ref}^{}`],
+        { encoding: 'utf8' },
+      );
+      const commit = remoteRefs.trimEnd().split('\n').at(-1).split('\t')[0];
+      assert(
+        !commit || commit === env.GITHUB_SHA,
+        `Existing tag ${tag} points to another commit`,
+      );
       notes = `Desktop workflow preview for ${tag} at ${env.GITHUB_SHA}.`;
-    else {
+    } else {
       const sections = readFileSync('apps/desktop/CHANGELOG.md', 'utf8').split(
         /(?=^## )/m,
       );

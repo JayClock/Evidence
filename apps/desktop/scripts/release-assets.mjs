@@ -69,7 +69,11 @@ export async function stageMakeResults(_config, results) {
     for (const file of result.artifacts) {
       const destination = path.join(
         dir,
-        path.basename(file).replaceAll(' ', '.'),
+        // GitHub replaces spaces in product names and tildes in Debian prereleases.
+        path
+          .basename(file)
+          .replace(/[^\w.@+-]+/g, '.')
+          .replace(/\.{2,}/g, '.'),
       );
       await copyFile(file, destination);
       staged.push(destination);
