@@ -160,8 +160,13 @@ async function run() {
   context.on('weberror', (event) => errors.push(event.error().message));
   const dashboard = context.pages()[0] ?? (await context.waitForEvent('page'));
   await dashboard.waitForURL('evidence://app/index.html#/dashboard');
+  const versionLabel = dashboard.getByText(
+    `v${pkg.version} · Fulfillment Modeling`,
+  );
+  await versionLabel.waitFor();
+  // Reload after the initial WASM stream finishes to capture a full navigation.
   await dashboard.reload();
-  await dashboard.getByText(`v${pkg.version} · Fulfillment Modeling`).waitFor();
+  await versionLabel.waitFor();
   const ai = await dashboard.evaluate(() =>
     window.evidenceAPI.aiConfig.getStatus(),
   );
