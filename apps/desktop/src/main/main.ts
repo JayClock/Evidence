@@ -14,6 +14,8 @@ import {
 } from 'electron';
 import { AiConfigService } from './ai/aiConfigService';
 import { registerAiConfigIpc } from './ai/aiConfigIpc';
+import handlingInstallerEvent from 'electron-squirrel-startup';
+import { startAutoUpdates } from './autoUpdate';
 import { rendererResponse } from './rendererProtocol';
 import { importLoginEnvironment } from './shellEnv';
 import { getEvidenceMcpBridgeEndpoint } from '@evidence-poc/evidence-mcp';
@@ -203,9 +205,10 @@ const startApplication = async (): Promise<void> => {
   }
 
   createDashboardWindow();
+  startAutoUpdates();
 };
 
-if (!app.requestSingleInstanceLock()) {
+if (handlingInstallerEvent || !app.requestSingleInstanceLock()) {
   app.quit();
 } else {
   protocol.registerSchemesAsPrivileged([

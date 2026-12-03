@@ -23,6 +23,8 @@ allowBuilds:
   '@swc/core': true
   electron: true
   electron-winstaller: true
+  fs-xattr: true
+  macos-alias: true
   nx: true
   protobufjs: true
 

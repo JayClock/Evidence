@@ -5,13 +5,28 @@
   "sourceRoot": "apps/desktop",
   "tags": ["type:app", "layer:app", "platform:node", "scope:desktop"],
   "targets": {
+    "prepare-oasdiff": {
+      "executor": "nx:run-commands",
+      "cache": false,
+      "options": {
+        "command": "node scripts/forge-run.mjs prepare-oasdiff",
+        "cwd": "apps/desktop"
+      }
+    },
     "build": {
       "executor": "nx:run-commands",
       "cache": true,
-      "inputs": ["production", "^production"],
+      "inputs": [
+        "production",
+        "^production",
+        "{workspaceRoot}/tools/oasdiff/setup.mjs",
+        {
+          "runtime": "node -p \"process.platform + process.arch\""
+        }
+      ],
       "outputs": ["{projectRoot}/.vite", "{projectRoot}/out"],
       "options": {
-        "command": "electron-forge package",
+        "command": "node scripts/forge-run.mjs package",
         "cwd": "apps/desktop"
       },
       "metadata": {
@@ -19,21 +34,26 @@
       }
     },
     "package": {
-      "executor": "nx:noop",
-      "cache": true,
-      "dependsOn": ["build"],
-      "metadata": {
-        "description": "Alias for `build`, kept for the documented desktop workflow"
+      "executor": "nx:run-commands",
+      "cache": false,
+      "options": {
+        "command": "node scripts/forge-run.mjs package",
+        "cwd": "apps/desktop"
       }
     },
     "make": {
       "executor": "nx:run-commands",
-      "cache": true,
-      "dependsOn": ["build"],
-      "inputs": ["production", "^production"],
-      "outputs": ["{projectRoot}/out/make"],
+      "cache": false,
       "options": {
-        "command": "electron-forge make",
+        "command": "node scripts/forge-run.mjs make",
+        "cwd": "apps/desktop"
+      }
+    },
+    "nx-release-publish": {
+      "executor": "nx:run-commands",
+      "cache": false,
+      "options": {
+        "command": "node scripts/forge-run.mjs publish",
         "cwd": "apps/desktop"
       }
     },

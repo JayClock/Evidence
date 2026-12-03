@@ -3,6 +3,8 @@ import { createHash } from 'node:crypto';
 import {
   appendFile,
   chmod,
+  copyFile,
+  access,
   mkdir,
   mkdtemp,
   rename,
@@ -11,7 +13,7 @@ import {
 } from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { promisify } from 'node:util';
+import { parseArgs, promisify } from 'node:util';
 
 const execute = promisify(execFile);
 const version = '1.38.0';
@@ -41,13 +43,23 @@ const archives = {
     '2e562ef56a6447fef0fc35158c390455fff843a4e10e862aded3fb7102bc9b89',
   ],
 };
-const platform = `${process.platform}-${process.arch}`;
+const { values } = parseArgs({
+  options: {
+    platform: { type: 'string', default: process.platform },
+    arch: { type: 'string', default: process.arch },
+    'out-dir': { type: 'string' },
+  },
+});
+const platform = `${values.platform}-${values.arch}`;
 const archive = archives[platform];
 if (!archive) throw new Error(`oasdiff is not packaged for ${platform}.`);
+const runnable =
+  values.platform === process.platform &&
+  (values.arch === process.arch || process.platform === 'darwin');
 const root = fileURLToPath(new URL('../../', import.meta.url));
 const parent = path.join(root, 'node_modules/.cache/evidence/oasdiff', version);
 const directory = path.join(parent, platform);
-const filename = process.platform === 'win32' ? 'oasdiff.exe' : 'oasdiff';
+const filename = values.platform === 'win32' ? 'oasdiff.exe' : 'oasdiff';
 const binary = path.join(directory, filename);
 const matchesVersion = async (executable) => {
   try {
@@ -61,7 +73,14 @@ const matchesVersion = async (executable) => {
   }
 };
 
-if (!(await matchesVersion(binary))) {
+if (
+  !runnable ||
+  !(await matchesVersion(binary)) ||
+  !(await access(path.join(directory, 'LICENSE')).then(
+    () => true,
+    () => false,
+  ))
+) {
   await mkdir(parent, { recursive: true });
   const temporary = await mkdtemp(path.join(parent, '.download-'));
   try {
@@ -79,14 +98,21 @@ if (!(await matchesVersion(binary))) {
     });
     await rm(file);
     await chmod(path.join(temporary, filename), 0o755);
-    if (!(await matchesVersion(path.join(temporary, filename))))
+    if (runnable && !(await matchesVersion(path.join(temporary, filename))))
       throw new Error('oasdiff version verification failed.');
-    await rm(directory, { recursive: true, force: true });
-    await rename(temporary, directory);
+    await mkdir(directory, { recursive: true });
+    for (const entry of [filename, 'LICENSE'])
+      await rename(path.join(temporary, entry), path.join(directory, entry));
   } finally {
     await rm(temporary, { recursive: true, force: true });
   }
 }
-if (process.env.GITHUB_PATH)
+if (values['out-dir']) {
+  const destination = path.resolve(values['out-dir']);
+  await mkdir(destination, { recursive: true });
+  for (const entry of [filename, 'LICENSE'])
+    await copyFile(path.join(directory, entry), path.join(destination, entry));
+  await chmod(path.join(destination, filename), 0o755);
+} else if (process.env.GITHUB_PATH && runnable)
   await appendFile(process.env.GITHUB_PATH, `${directory}\n`);
 console.log(binary);

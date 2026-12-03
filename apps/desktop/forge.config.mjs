@@ -1,6 +1,10 @@
 import { extractFile, listPackage, statFile } from '@electron/asar';
-import { readFile, readdir } from 'node:fs/promises';
+import { readFile, readdir, stat } from 'node:fs/promises';
 import path from 'node:path';
+import { MakerDMG } from '@electron-forge/maker-dmg';
+import { PublisherGithub } from '@electron-forge/publisher-github';
+import { FusesPlugin } from '@electron-forge/plugin-fuses';
+import { FuseVersion, FuseV1Options } from '@electron/fuses';
 import { MakerDeb } from '@electron-forge/maker-deb';
 import { MakerRpm } from '@electron-forge/maker-rpm';
 import { MakerSquirrel } from '@electron-forge/maker-squirrel';
@@ -9,25 +13,61 @@ import { VitePlugin } from '@electron-forge/plugin-vite';
 
 const productName = 'Evidence Modeling';
 
+const asset = (name) => path.join(import.meta.dirname, 'build-assets', name);
+const stagedOasdiff =
+  process.env.FORGE_OASDIFF_DIR ??
+  path.join(
+    import.meta.dirname,
+    'resources',
+    `${process.platform}-${process.arch}`,
+    'oasdiff',
+  );
+const linuxOptions = {
+  name: 'evidence-modeling',
+  bin: 'evidence-modeling',
+  icon: asset('icon.png'),
+  categories: ['Development'],
+};
+const {
+  APPLE_SIGNING_IDENTITY,
+  APPLE_ID,
+  APPLE_APP_SPECIFIC_PASSWORD,
+  APPLE_TEAM_ID,
+  WINDOWS_CERT_FILE,
+  WINDOWS_CERT_PASSWORD,
+} = process.env;
+
 /** @type {import('@electron-forge/shared-types').ForgeConfig} */
 const config = {
   packagerConfig: {
     name: productName,
     appBundleId: 'dev.evidence.modeling',
     asar: true,
+    executableName: 'evidence-modeling',
+    icon: asset('icon'),
+    extraResource: [stagedOasdiff],
     // Ship the main/renderer bundles and the JSON seeds read relative to the app root.
     ignore: (file) =>
       Boolean(file) && !/^\/(?:\.vite|starter-models)(?:\/|$)/.test(file),
-    ...(process.env.APPLE_ID
-      ? {
-          osxSign: {},
-          osxNotarize: {
-            appleId: process.env.APPLE_ID,
-            appleIdPassword: process.env.APPLE_APP_SPECIFIC_PASSWORD,
-            teamId: process.env.APPLE_TEAM_ID,
-          },
-        }
-      : {}),
+    ...(APPLE_SIGNING_IDENTITY && {
+      osxSign: {
+        identity: APPLE_SIGNING_IDENTITY,
+        optionsForFile: () => ({
+          hardenedRuntime: true,
+          entitlements: asset('entitlements.mac.plist'),
+        }),
+      },
+    }),
+    ...(APPLE_SIGNING_IDENTITY &&
+      APPLE_ID &&
+      APPLE_APP_SPECIFIC_PASSWORD &&
+      APPLE_TEAM_ID && {
+        osxNotarize: {
+          appleId: APPLE_ID,
+          appleIdPassword: APPLE_APP_SPECIFIC_PASSWORD,
+          teamId: APPLE_TEAM_ID,
+        },
+      }),
   },
   hooks: {
     async postPackage(_config, { platform, outputPaths }) {
@@ -41,6 +81,20 @@ const config = {
           platform === 'darwin' || platform === 'mas'
             ? path.join(output, productName + '.app', 'Contents', 'Resources')
             : path.join(output, 'resources');
+        const binary = platform === 'win32' ? 'oasdiff.exe' : 'oasdiff';
+        const tools = path.join(resources, 'oasdiff');
+        if (
+          (await readdir(tools)).sort().join(',') !==
+          ['LICENSE', binary].sort().join(',')
+        )
+          throw new Error('Unexpected oasdiff resources');
+        const native = await stat(path.join(tools, binary));
+        if (
+          !native.isFile() ||
+          !native.size ||
+          (platform !== 'win32' && !(native.mode & 0o111))
+        )
+          throw new Error('Invalid packaged oasdiff');
         const archive = path.join(resources, 'app.asar');
         for (const entry of [
           '.vite/build/main.js',
@@ -74,12 +128,41 @@ const config = {
   },
   rebuildConfig: {},
   makers: [
-    new MakerSquirrel({}),
+    new MakerSquirrel({
+      name: 'evidence_modeling',
+      authors: 'JayClock',
+      setupIcon: asset('icon.ico'),
+      ...(WINDOWS_CERT_FILE &&
+        WINDOWS_CERT_PASSWORD && {
+          certificateFile: WINDOWS_CERT_FILE,
+          certificatePassword: WINDOWS_CERT_PASSWORD,
+        }),
+    }),
     new MakerZIP({}, ['darwin']),
-    new MakerRpm({}),
-    new MakerDeb({}),
+    new MakerDMG({ format: 'ULFO', icon: asset('icon.icns') }),
+    new MakerRpm({ options: linuxOptions }),
+    new MakerDeb({ options: linuxOptions }),
+  ],
+  publishers: [
+    new PublisherGithub({
+      repository: { owner: 'JayClock', name: 'Evidence' },
+      draft: true,
+      prerelease: process.env.RELEASE_PRERELEASE === 'true',
+      tagPrefix: 'v',
+      force: true,
+    }),
   ],
   plugins: [
+    new FusesPlugin({
+      version: FuseVersion.V1,
+      // Both Pi and registered external MCP clients use the bundled Node runtime.
+      [FuseV1Options.RunAsNode]: true,
+      [FuseV1Options.EnableNodeOptionsEnvironmentVariable]: false,
+      [FuseV1Options.EnableNodeCliInspectArguments]: false,
+      [FuseV1Options.EnableCookieEncryption]: true,
+      [FuseV1Options.EnableEmbeddedAsarIntegrityValidation]: true,
+      [FuseV1Options.OnlyLoadAppFromAsar]: true,
+    }),
     new VitePlugin({
       build: [
         {

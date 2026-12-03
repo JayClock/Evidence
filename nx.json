@@ -83,5 +83,36 @@
         "unitTestRunner": "vitest"
       }
     }
+  },
+  "release": {
+    "groups": {
+      "desktop": {
+        "projects": ["desktop"],
+        "releaseTag": {
+          "pattern": "v{version}"
+        },
+        "version": {
+          "conventionalCommits": true,
+          "fallbackCurrentVersionResolver": "disk",
+          "updateDependents": "never",
+          "versionActionsOptions": {
+            "skipLockFileUpdate": true
+          }
+        },
+        "changelog": {
+          "file": "{projectRoot}/CHANGELOG.md",
+          "createRelease": false
+        }
+      }
+    },
+    "changelog": {
+      "workspaceChangelog": false
+    },
+    "git": {
+      "commit": true,
+      "commitMessage": "chore(release): desktop v{version}",
+      "tag": true,
+      "push": false
+    }
   }
 }

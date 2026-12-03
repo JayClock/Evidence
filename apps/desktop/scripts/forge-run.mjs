@@ -1,0 +1,55 @@
+import { execFileSync } from 'node:child_process';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { parseArgs } from 'node:util';
+
+const desktop = fileURLToPath(new URL('../', import.meta.url));
+const [command, ...args] = process.argv.slice(2);
+if (!['prepare-oasdiff', 'package', 'make', 'publish'].includes(command))
+  throw new Error(`Unknown command: ${command}`);
+const { values } = parseArgs({
+  args,
+  options: {
+    arch: { type: 'string', default: process.arch },
+    platform: { type: 'string', default: process.platform },
+    'skip-package': { type: 'boolean' },
+    'dry-run': { type: 'boolean' },
+  },
+});
+const { platform, arch } = values;
+const staged = path.join(
+  desktop,
+  'resources',
+  `${platform}-${arch}`,
+  'oasdiff',
+);
+function run(script, args) {
+  execFileSync(process.execPath, [script, ...args], {
+    cwd: desktop,
+    stdio: 'inherit',
+    env: { ...process.env, FORGE_OASDIFF_DIR: staged },
+  });
+}
+if (!values['skip-package']) {
+  run('../../tools/oasdiff/setup.mjs', [
+    `--platform=${platform}`,
+    `--arch=${arch}`,
+    `--out-dir=${staged}`,
+  ]);
+}
+if (command !== 'prepare-oasdiff') {
+  const forge = fileURLToPath(
+    new URL(
+      'dist/electron-forge.js',
+      import.meta.resolve('@electron-forge/cli/package.json'),
+    ),
+  );
+  const flags = [command, `--platform=${platform}`, `--arch=${arch}`];
+  if (values['skip-package']) flags.push('--skip-package');
+  if (
+    command === 'publish' &&
+    (values['dry-run'] || process.env.NX_DRY_RUN === 'true')
+  )
+    flags.push('--dry-run');
+  run(forge, flags);
+}
