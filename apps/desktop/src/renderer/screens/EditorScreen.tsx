@@ -333,7 +333,7 @@ const EditorWorkspace = ({
                   analysis={delivery.analysis}
                   onPlayStory={(storyId) =>
                     storyId
-                      ? playback.selectFlow(storyId, 1)
+                      ? playback.openStory(storyId)
                       : playback.playCoreStory()
                   }
                   state={state}

@@ -64,9 +64,8 @@ export const StorySceneSheet = ({
       : !activity.recipient && obligor
         ? '义务方'
         : '接收方';
-  const { keyData, ownerContext, workObjectCategory } = checklist;
-  const isRegistration = workObjectCategory === 'participant';
-  const missingContract = !isRegistration && !ownerContext;
+  const { keyData, ownerContext, preContract } = checklist;
+  const missingContract = !ownerContext;
   const missingRequest = !!activity.fulfillment && !checklist.requests.length;
   const hasGaps =
     missingContract ||
@@ -162,10 +161,8 @@ export const StorySceneSheet = ({
         </header>
         <p>
           {ownerContext
-            ? `✓ ${isRegistration ? '领域' : '合同'}归属已确认 (${ownerContext})`
-            : isRegistration
-              ? '待确认领域归属'
-              : '待补齐合同归属'}{' '}
+            ? `✓ ${preContract ? '前期磋商' : '合同'}归属已确认 (${ownerContext})`
+            : '待补齐合同归属'}{' '}
           {missingContract && onClarifyGap ? (
             <Button
               size="xs"

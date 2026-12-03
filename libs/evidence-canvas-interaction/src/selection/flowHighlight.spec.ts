@@ -143,6 +143,60 @@ function highlight(...args: Parameters<typeof projectFlow>) {
 }
 
 describe('computeFlowHighlight', () => {
+  it('highlights an anchored resource and inherited fixtures without numbering them', () => {
+    const doc = model();
+    const anchorRef = 'house';
+    doc.entities.push({
+      type: 'entity',
+      id: anchorRef,
+      key: 'thing.house',
+      category: 'participant',
+      kind: 'thing',
+      lifecycle: 'creatable',
+      name: 'House',
+      label: '房屋',
+    });
+    const request = doc.entities.find((entity) => entity.id === 'request');
+    assert(request?.category === 'evidence');
+    request.kind = 'rfp';
+    request.anchorRef = anchorRef;
+    link(doc, 'request', anchorRef);
+    const main = story(doc, 'main', ['request'], {
+      fixtures: [
+        {
+          id: 'house',
+          workObjectRef: anchorRef,
+          values: { address: '示例路 18 号' },
+        },
+      ],
+    });
+    const branch = story(doc, 'branch', ['confirmation'], {
+      kind: 'breach_branch',
+      forkedFrom: { storyId: main.id, stepId: main.steps[0]!.id },
+    });
+    const result = highlight(doc, branch);
+    expect(result.preconditions).toEqual([
+      { ref: 'main#house', label: '房屋', detail: '示例路 18 号' },
+    ]);
+    expect(
+      result.orderedSteps.map(({ workObjectRef, sequence }) => [
+        workObjectRef,
+        sequence,
+      ]),
+    ).toEqual([
+      ['request', 1],
+      ['confirmation', 2],
+    ]);
+    expect(result.nodeOverlays.get(anchorRef)).toMatchObject({
+      participantRole: 'flow_member',
+      sequences: [],
+      isStart: false,
+    });
+    expect(result.edgeOverlays.get('request-house')).toMatchObject({
+      participantLink: 'context_link',
+      badges: [],
+    });
+  });
   it('orders the steps, frames their visible geometry and reverses a backward reference', () => {
     const doc = model();
     const flow = story(doc, 'main', ['request', 'confirmation']);
@@ -604,6 +658,15 @@ describe('applySimulationToFlowHighlight', () => {
     const result = applySimulationToFlowHighlight(base, {
       ...simulation,
       blockedScenes: new Set([3]),
+      activeStepMeta: {
+        inherited: false,
+        canExploreStep: false,
+        canExploreRelatedStep: true,
+      },
+    });
+    expect(result.activeCallout).toMatchObject({
+      crossContract: true,
+      canExploreStep: true,
     });
     expect(
       result.edgeOverlays.get('request-e4e42632-5491-5201-aaff-61901468ecc3'),

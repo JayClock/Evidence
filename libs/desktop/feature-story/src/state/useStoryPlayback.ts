@@ -37,6 +37,8 @@ export const STORY_REFRESH_DELAY = 180;
 export const STORY_STEP_DURATION = 4500;
 const EMPTY_FLOWS: readonly FlowScenarioTrace[] = [];
 const EMPTY_SCENES: readonly StoryScene[] = [];
+const firstLocalStepIndex = (flow: FlowScenarioTrace | undefined) =>
+  Math.max(0, flow?.steps.findIndex((step) => !step.inherited) ?? 0);
 
 export interface StoryPlaybackOptions {
   api: EvidenceStoryApi;
@@ -200,12 +202,7 @@ export const useStoryPlayback = ({
                 ? current
                 : {
                     flowId,
-                    index: Math.max(
-                      0,
-                      result.selected?.flow.steps.findIndex(
-                        (step) => !step.inherited,
-                      ) ?? 0,
-                    ),
+                    index: firstLocalStepIndex(result.selected?.flow),
                   },
             );
           projectedFlowId.current = flowId;
@@ -313,6 +310,11 @@ export const useStoryPlayback = ({
         : undefined,
     [ready, graph, flow, step],
   );
+  const deadline =
+    whatIfCapability?.status === 'eligible'
+      ? whatIfCapability.triggers.find(({ deadlineDisplay }) => deadlineDisplay)
+          ?.deadlineDisplay
+      : undefined;
   const openAtEntityExample = useCallback(
     (entityId: string) => {
       if (ready) {
@@ -502,16 +504,14 @@ export const useStoryPlayback = ({
     canPlay,
     selectFlow: (flowId: string, atStep?: FlowStepTrace) => {
       setIsPlaying(false);
-      const start =
-        atStep ??
-        flows
-          .find((flow) => flow.flowId === flowId)
-          ?.steps.find((step) => !step.inherited);
+      const targetFlow = flows.find((flow) => flow.flowId === flowId);
+      const startIndex = firstLocalStepIndex(targetFlow);
+      const start = atStep ?? targetFlow?.steps[startIndex];
       if (controlled) {
         onPositionChange?.(flowId, start?.sequence ?? 1);
         return;
       }
-      setPosition({ flowId, ref: start && stepRef(start), index: 0 });
+      setPosition({ flowId, ref: start && stepRef(start), index: startIndex });
       setPreferredFlowId(flowId);
     },
     openAtEntityExample,
@@ -533,7 +533,7 @@ export const useStoryPlayback = ({
         return;
       }
       if (!canPlay) return;
-      if (!step || !nextStep) moveTo(0);
+      if (!step || !nextStep) moveTo(firstLocalStepIndex(flow));
       setIsPlaying(flow.steps.length > 1);
     },
     setSkipAi,
@@ -543,6 +543,7 @@ export const useStoryPlayback = ({
     },
     sandboxRules,
     whatIfCapability,
+    deadline,
     jumpToStep,
     selectWhatIfTrigger,
     activeEvaluation,

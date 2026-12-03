@@ -16,8 +16,6 @@ const requestGuidance: Partial<Record<StoryWorkObjectKind, string>> = {
     '履约确认记录已达成的履约结果。可在对应的履约请求上讲述异常故事。',
   other_evidence:
     '过程凭证用于佐证履约事实。可在对应的履约请求上讲述异常故事。',
-  party: '主体建档用于登记参与方资料。可在对应的履约请求上查看异常处置。',
-  thing: '业务对象建档用于登记基础标的资料。可在对应的履约请求上查看异常处置。',
 };
 const categories: Record<WhatIfTriggerCategory, string> = {
   missing_confirmation: '逾期未交',

@@ -77,6 +77,19 @@ function FlowRow({
       </button>
       {selected && (
         <>
+          {flow.preconditions.length > 0 && (
+            <section className="mx-2 my-2 border-l border-border pl-2 text-xs text-muted-foreground">
+              <h3 className="font-semibold">既定领域前提</h3>
+              <ul className="list-disc space-y-0.5 pl-4">
+                {flow.preconditions.map(({ ref, label, detail }) => (
+                  <li key={ref} className="break-words">
+                    已有{label}
+                    {detail ? `《${detail}》` : ''}
+                  </li>
+                ))}
+              </ul>
+            </section>
+          )}
           {onPlay && (
             <Button
               variant="outline"
@@ -120,6 +133,12 @@ function FlowRow({
                       {step.summary}
                     </span>
                     <span className="flex flex-wrap items-center gap-1 empty:hidden">
+                      {flow.stepParticipants.get(step.sequence)?.roleifyEdgeIds
+                        .length ? (
+                        <small className="rounded border px-1">
+                          跨合同变化点
+                        </small>
+                      ) : null}
                       {step.inherited && (
                         <small className="rounded border px-1">
                           {FLOW_SEGMENT_LABELS.shared}

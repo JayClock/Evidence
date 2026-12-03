@@ -51,14 +51,39 @@ export const storyFlow = (flowId = 'procurement'): FlowScenarioTrace => ({
   })),
 });
 
-export const createDesktopStoryFixture = () => {
+export const createDesktopStoryFixture = ({ withFixture = false } = {}) => {
   const document = createDesktopFixture();
   const flow = storyFlow();
+  const inventory = document.entities.find(
+    (entity) => entity.key === 'thing.inventory',
+  );
+  if (withFixture && inventory?.category === 'participant') {
+    inventory.lifecycle = 'creatable';
+    inventory.attributes = [
+      {
+        name: 'name',
+        label: '库存名称',
+        meaning: '库存的名称',
+        valueType: 'string',
+        required: true,
+      },
+    ];
+  }
   document.stories.push({
     type: 'story',
     id: flow.flowId,
     kind: 'primary',
     title: flow.flowTitle,
+    ...(withFixture &&
+      inventory && {
+        fixtures: [
+          {
+            id: 'inventory',
+            workObjectRef: inventory.id,
+            values: { name: '设备库存' },
+          },
+        ],
+      }),
     steps: flow.steps.map((step) => ({
       id: step.stepId,
       sequence: step.sequence,

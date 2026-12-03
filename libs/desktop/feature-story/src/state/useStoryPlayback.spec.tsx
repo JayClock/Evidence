@@ -10,7 +10,12 @@ import type {
 } from '@evidence-poc/desktop-contracts/story';
 import type { DomainModelDocument } from '@evidence-poc/evidence-schema';
 import { installDesktopApi } from '@evidence-poc/desktop-testing/desktopApi';
-import { storyFlow, storySnapshot } from '@evidence-poc/desktop-testing/story';
+import {
+  createDesktopStoryFixture,
+  storyFlow,
+  storySnapshot,
+} from '@evidence-poc/desktop-testing/story';
+import { resolveStoryTraces } from '@evidence-poc/evidence-model-core';
 import {
   STORY_REFRESH_DELAY,
   STORY_STEP_DURATION,
@@ -109,6 +114,34 @@ const setup = (enabled = true) => {
 afterEach(() => vi.useRealTimers());
 
 describe('story playback', () => {
+  it('starts at the first branch-owned evidence and rewinds there with inherited fixtures', async () => {
+    const { hook, load, tick } = setup();
+    const document = createDesktopStoryFixture({ withFixture: true });
+    const parent = document.stories[0]!;
+    document.stories.push({
+      type: 'story',
+      id: 'alternative',
+      title: '另一种交付',
+      kind: 'breach_branch',
+      forkedFrom: { storyId: parent.id, stepId: parent.steps[0]!.id },
+      steps: parent.steps.slice(1).map((step) => ({ ...step, basedOn: [] })),
+    });
+    load.mockImplementation(async () =>
+      storySnapshot(resolveStoryTraces(document), 'alternative'),
+    );
+    hook.rerender({ document, enabled: true });
+    await tick();
+    expect(hook.result.current.stepCount).toBe(3);
+    expect(hook.result.current.step).toMatchObject({
+      storyId: 'alternative',
+      stepId: 'step-2',
+      sequence: 2,
+    });
+    act(() => hook.result.current.next());
+    expect(hook.result.current.currentStepSequence).toBe(3);
+    act(() => hook.result.current.togglePlaying());
+    expect(hook.result.current.currentStepSequence).toBe(2);
+  });
   it('renders deterministic facts immediately and requests only the current step in offline mode', async () => {
     const { hook, pending, enrichStep, tick } = setup();
     hook.rerender({

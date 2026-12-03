@@ -319,47 +319,37 @@ describe('StoryDrawer', () => {
     ]);
   });
 
-  it.each([
-    ['party', '主体建档用于登记参与方资料'],
-    ['thing', '业务对象建档用于登记基础标的资料'],
-  ] as const)(
-    'shows Domain ownership and What-If guidance for a %s registration',
-    async (kind, guidance) => {
-      const model = createDesktopStoryFixture();
-      const workObjectRef = '01000009-0000-5000-8000-000000000000';
-      model.entities.push({
-        type: 'entity',
-        id: workObjectRef,
-        key: `${kind}.catalog-entry`,
-        name: 'Catalog Entry',
-        label: '目录条目',
-        category: 'participant',
-        kind,
-        lifecycle: 'creatable',
-        contextRef: 'c972e527-0f1b-5bbd-a650-05566aeecf0b',
-      });
-      const [story] = model.stories;
-      story.steps[0] = {
-        ...story.steps[0],
-        activity: '登记',
-        workObjectRef,
-        targetActorRef: undefined,
-      };
-      const [initialFlow] = resolveStoryTraces(model);
-      await setup({ model, initialFlow });
-
-      const checklist = screen.getByRole('region', {
-        name: '前置检查与归属确认',
-      });
-      expect(checklist).toHaveTextContent('✓ 领域归属已确认 (商品目录)');
-      expect(checklist).toHaveClass('bg-success-subtle');
-      expect(checklist).not.toHaveTextContent('待补齐合同归属');
-      expect(
-        within(checklist).queryByRole('button', { name: '补齐合同归属' }),
-      ).toBeNull();
-      expect(screen.getByText(new RegExp(guidance))).toBeVisible();
-    },
-  );
+  it('shows pre-contract ownership for an inquiry anchored to a fixture', async () => {
+    const model = createDesktopStoryFixture({ withFixture: true });
+    const story = model.stories[0]!;
+    const step = story.steps[0]!;
+    const evidence = model.entities.find(({ id }) => id === step.workObjectRef);
+    if (evidence?.category !== 'evidence') throw new Error('missing evidence');
+    const contextRef = '01000009-0000-5000-8000-000000000000';
+    model.entities.push({
+      type: 'entity',
+      id: contextRef,
+      key: 'context.inquiry',
+      category: 'context',
+      kind: 'pre_contract',
+      name: 'Inquiry',
+      label: '询价上下文',
+    });
+    evidence.kind = 'rfp';
+    evidence.contextRef = contextRef;
+    evidence.anchorRef = story.fixtures![0]!.workObjectRef;
+    step.activity = '发出询价';
+    const [initialFlow] = resolveStoryTraces(model);
+    await setup({ model, initialFlow });
+    const checklist = screen.getByRole('region', {
+      name: '前置检查与归属确认',
+    });
+    expect(checklist).toHaveTextContent('✓ 前期磋商归属已确认 (询价上下文)');
+    expect(checklist).toHaveClass('bg-success-subtle');
+    expect(
+      within(checklist).queryByRole('button', { name: '补齐合同归属' }),
+    ).toBeNull();
+  });
 
   it('does not offer a question on the contract and jumps to a fulfillment step', async () => {
     const { onDiscussWhatIf } = await setup();

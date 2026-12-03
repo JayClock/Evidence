@@ -76,6 +76,12 @@ export function StoryCalloutOverlay({
       </p>
       <div className="mt-1 flex flex-wrap items-center gap-1 empty:hidden">
         {callout.inherited && <span>{FLOW_SEGMENT_LABELS.shared}</span>}
+        {callout.crossContract && (
+          <span className="font-semibold text-primary">跨合同变化点</span>
+        )}
+        {callout.deadline && (
+          <span className="text-warning">违约临界 · {callout.deadline}</span>
+        )}
         {callout.breached && (
           <span className="font-semibold text-destructive">触发违约</span>
         )}

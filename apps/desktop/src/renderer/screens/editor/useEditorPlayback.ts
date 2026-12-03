@@ -4,7 +4,11 @@ import type {
   FlowSimulationSnapshot,
 } from '@evidence-poc/evidence-canvas-interaction';
 import type { FlowPlaybackControls } from '@evidence-poc/desktop-feature-canvas';
-import { isBusinessStory } from '@evidence-poc/evidence-model-core';
+import {
+  businessStorySteps,
+  isBusinessStory,
+  resolveStorySteps,
+} from '@evidence-poc/evidence-model-core';
 import { useStoryPlayback } from '@evidence-poc/desktop-feature-story';
 import type { EditorSessionState } from '../../state/useEditorSession';
 import type { EditorSurfaces } from './useEditorSurfaces';
@@ -59,6 +63,21 @@ export const useEditorPlayback = (
   });
   const { openLeftDrawer } = layout;
   const requestedPlayback = useRef<string | null>(null);
+  const openStory = useCallback(
+    (id: string) => {
+      try {
+        const steps = businessStorySteps(
+          resolveStorySteps(state.document, id),
+          state.document.stories,
+        );
+        const start = steps.find((step) => !step.inherited) ?? steps[0];
+        selectFlow(id, start?.sequence ?? null);
+      } catch {
+        selectFlow(id);
+      }
+    },
+    [selectFlow, state.document],
+  );
   const openFlow = useCallback(
     (autoplay = false) => {
       const first =
@@ -66,9 +85,9 @@ export const useEditorPlayback = (
       if (!first || ledgerActive) return;
       requestedPlayback.current = autoplay ? first.id : null;
       openLeftDrawer('flows');
-      selectFlow(first.id, 1);
+      openStory(first.id);
     },
-    [businessStories, ledgerActive, openLeftDrawer, selectFlow],
+    [businessStories, ledgerActive, openLeftDrawer, openStory],
   );
   const { ready, error, canPlay, isPlaying, togglePlaying } = story;
   useEffect(() => {
@@ -101,6 +120,9 @@ export const useEditorPlayback = (
     [story.blockedScenes],
   );
   const actionPhrase = story.scene?.activity.actionPhrase;
+  const canExploreRelatedStep =
+    story.whatIfCapability?.status === 'not_applicable' &&
+    story.whatIfCapability.target !== undefined;
   const triggeredRuleCount = story.journeyPreview?.triggeredRuleIds.length ?? 0;
   const simulation = useMemo<FlowSimulationSnapshot>(
     () => ({
@@ -114,7 +136,9 @@ export const useEditorPlayback = (
           ? {
               inherited: story.step.inherited,
               canExploreStep: story.step.entityKind === 'fulfillment_request',
+              canExploreRelatedStep,
               actionPhrase,
+              deadline: story.deadline,
             }
           : undefined,
     }),
@@ -126,7 +150,9 @@ export const useEditorPlayback = (
       forksByStep,
       story.ready,
       story.step,
+      story.deadline,
       actionPhrase,
+      canExploreRelatedStep,
     ],
   );
   const { pause } = story;
@@ -191,6 +217,7 @@ export const useEditorPlayback = (
     simulation,
     chooseStep,
     openFlow,
+    openStory,
     playCoreStory: () => openFlow(true),
     selectFlow,
     canPlayStory,

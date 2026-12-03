@@ -1,5 +1,6 @@
 import {
   businessStorySteps,
+  resolveStoryFixtures,
   type FlowSegmentRole,
   type DomainGraph,
   type ResolvedStoryStep,
@@ -7,6 +8,7 @@ import {
 import {
   canonicalStepRef,
   isContractEntity,
+  isStoryWorkObject,
   type DomainStoryAST,
   type RelationshipAST,
   type StoryForkAnchor,
@@ -49,6 +51,8 @@ export interface FlowActiveCallout {
   readonly breached: boolean;
   readonly blocked: boolean;
   readonly canExploreStep: boolean;
+  readonly crossContract?: boolean;
+  readonly deadline?: string;
   readonly collapsedActorContextId?: string;
   readonly forks: readonly FlowForkChip[];
 }
@@ -61,7 +65,9 @@ export interface FlowSimulationSnapshot {
   readonly activeStepMeta?: {
     readonly inherited: boolean;
     readonly canExploreStep: boolean;
+    readonly canExploreRelatedStep?: boolean;
     readonly actionPhrase?: string;
+    readonly deadline?: string;
   };
 }
 
@@ -80,7 +86,11 @@ export interface FlowStepBadge {
 
 export interface FlowEdgeOverlay {
   progressState?: FlowProgressState;
-  participantLink?: 'actor_link' | 'party_link' | 'roleify_link';
+  participantLink?:
+    | 'actor_link'
+    | 'party_link'
+    | 'roleify_link'
+    | 'context_link';
   relationshipId: string;
   /** A repeated traversal can reverse direction on a later visit. */
   badges: readonly (FlowStepBadge & { reversed: boolean })[];
@@ -110,6 +120,7 @@ export interface FlowHighlightResult {
   storyKind: Exclude<StoryKind, 'negative'>;
   forkedFrom?: StoryForkAnchor;
   actorNodeIds: ReadonlySet<string>;
+  preconditions: readonly { ref: string; label: string; detail?: string }[];
   stepParticipants: ReadonlyMap<number, FlowStepParticipant>;
   activeCallout: FlowActiveCallout | null;
   nodeIds: ReadonlySet<string>;
@@ -262,9 +273,17 @@ export function computeFlowHighlight({
 }): FlowHighlightResult | null {
   if (story.kind === 'negative') return null;
   const visibleSteps = businessStorySteps(
-    resolvedSteps,
+    resolvedSteps.filter(({ workObjectRef }) => {
+      const entity = graph.getEntity(workObjectRef);
+      return entity === undefined || isStoryWorkObject(entity);
+    }),
     graph.document.stories,
   );
+  // A caller can supply authored steps against a graph that predates the story.
+  const fixtureModel = graph.document.stories.some(({ id }) => id === story.id)
+    ? graph.document
+    : { ...graph.document, stories: [{ ...story, forkedFrom: undefined }] };
+  const fixtures = resolveStoryFixtures(fixtureModel, story.id);
   const findRoute = routeFinder(graph, layout, projection);
   const steps = visibleSteps.map((step) => {
     const actorLabel = graph.getEntity(step.actorRef)?.label ?? step.actorRef;
@@ -483,15 +502,52 @@ export function computeFlowHighlight({
     boxes.push(layout.nodeById.get(node.nodeId)!.worldBox);
     includeOwners(node.nodeId);
   }
-  const participants = collectFlowParticipants(
-    graph,
-    layout,
-    visibleSteps,
-    projection,
-  );
+  const { contextNodeIds, contextLinkEdgeIds, ...participants } =
+    collectFlowParticipants(graph, layout, visibleSteps, fixtures, projection);
+  for (const id of contextNodeIds) {
+    if (!nodes.has(id))
+      nodes.set(id, {
+        nodeId: id,
+        sequences: [],
+        fallbackSequences: [],
+        role: 'primary',
+        participantRole: 'flow_member',
+        isStart: false,
+        isEnd: false,
+        isForkPoint: false,
+      });
+    includeOwners(id);
+  }
+  for (const id of contextLinkEdgeIds)
+    if (!edges.has(id))
+      edges.set(id, {
+        relationshipId: id,
+        badges: [],
+        role: 'primary',
+        reversed: false,
+        collapsedContextIds: [],
+        participantLink: 'context_link',
+      });
   for (const id of participants.actorNodeIds) includeOwners(id);
   return {
     ...participants,
+    preconditions: fixtures.map(({ ref, values, workObjectRef }) => {
+      const detail = [
+        values.title,
+        values.display_name,
+        values.name,
+        values.address,
+        values.id,
+      ].find(
+        (value): value is string =>
+          typeof value === 'string' && value.length > 0,
+      );
+      return {
+        ref,
+        label: graph.getEntity(workObjectRef)?.label ?? workObjectRef,
+        detail,
+      };
+    }),
     activeCallout: null,
     storyId: story.id,
     storyTitle: story.title,
@@ -615,7 +671,12 @@ export function applySimulationToFlowHighlight(
       breached: step.breached,
       blocked: blockedScenes.has(step.sequence),
       canExploreStep:
-        !!activeStepMeta?.canExploreStep && !blockedScenes.has(step.sequence),
+        !blockedScenes.has(step.sequence) &&
+        (!!activeStepMeta?.canExploreStep ||
+          (participant.roleifyEdgeIds.length > 0 &&
+            !!activeStepMeta?.canExploreRelatedStep)),
+      crossContract: participant.roleifyEdgeIds.length > 0,
+      deadline: activeStepMeta?.deadline,
       collapsedActorContextId: participant.collapsedActorContextId,
       forks: forksByStep.get(step.sequence) ?? [],
     };

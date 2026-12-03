@@ -1,5 +1,6 @@
 import type {
   DomainGraph,
+  ResolvedStoryFixture,
   ResolvedStoryStep,
 } from '@evidence-poc/evidence-model-core';
 import {
@@ -32,6 +33,7 @@ export function collectFlowParticipants(
   graph: DomainGraph,
   layout: DomainGraphLayout,
   steps: readonly ResolvedStoryStep[],
+  fixtures: readonly ResolvedStoryFixture[],
   projection?: CollapsedContextProjection,
 ) {
   const visibleEdges = new Map(layout.edgeById);
@@ -76,6 +78,33 @@ export function collectFlowParticipants(
     const list = visits.get(step.workObjectRef) ?? [];
     list.push(step);
     visits.set(step.workObjectRef, list);
+  }
+  const contextRefs = new Set(
+    fixtures.map(({ workObjectRef }) => workObjectRef),
+  );
+  for (const ref of visits.keys()) {
+    const entity = graph.getEntity(ref);
+    if (entity?.category === 'evidence' && entity.anchorRef)
+      contextRefs.add(entity.anchorRef);
+    for (const rel of graph.outgoing(ref))
+      if (
+        rel.kind === 'references' &&
+        graph.getEntity(rel.targetRef)?.category === 'participant'
+      )
+        contextRefs.add(rel.targetRef);
+  }
+  const contextNodeIds = new Set<string>();
+  const contextLinkEdgeIds = new Set<string>();
+  for (const ref of contextRefs) {
+    const node = visibleNode(ref);
+    if (node) contextNodeIds.add(node);
+    for (const rel of incident.get(ref) ?? []) {
+      if (rel.kind !== 'references') continue;
+      const other = rel.sourceRef === ref ? rel.targetRef : rel.sourceRef;
+      const edge = visibleEdges.get(rel.id);
+      if (edge && (contextRefs.has(other) || visits.has(other)))
+        contextLinkEdgeIds.add(edge.relationshipId);
+    }
   }
   const bridges = new Map<number, Set<string>>();
   for (const [source, providers] of visits) {
@@ -176,5 +205,5 @@ export function collectFlowParticipants(
       roleifyEdgeIds: [...(bridges.get(step.sequence) ?? [])],
     });
   }
-  return { actorNodeIds, stepParticipants };
+  return { actorNodeIds, stepParticipants, contextNodeIds, contextLinkEdgeIds };
 }

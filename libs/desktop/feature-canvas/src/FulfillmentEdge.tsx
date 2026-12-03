@@ -103,6 +103,7 @@ export const FulfillmentEdge = ({ data }: EdgeProps<FulfillmentFlowEdge>) => {
   const midpoint = pointOnRoute(edge.points, 0.5);
   const direction = activeVisit ?? flowOverlay;
   const sideLink = flowOverlay?.participantLink;
+  const contextLink = sideLink === 'context_link';
   const progress = flowOverlay?.progressState;
   const activeSegment = !!flowOverlay && !sideLink && !stepMuted;
   const route = direction?.reversed ? [...edge.points].reverse() : edge.points;
@@ -132,7 +133,9 @@ export const FulfillmentEdge = ({ data }: EdgeProps<FulfillmentFlowEdge>) => {
     data.selected && !flowActive
       ? 'var(--color-primary)'
       : sideLink
-        ? EDGE_STYLES.plays_role
+        ? contextLink
+          ? EDGE_STYLES.stroke
+          : EDGE_STYLES.plays_role
         : progress === 'blocked'
           ? FLOW_HIGHLIGHT_STYLES.frozenStroke
           : direction
@@ -147,7 +150,9 @@ export const FulfillmentEdge = ({ data }: EdgeProps<FulfillmentFlowEdge>) => {
     outOfScope || (flowActive && dimmed)
       ? FLOW_HIGHLIGHT_STYLES.dimOpacity
       : sideLink
-        ? 1
+        ? contextLink
+          ? FLOW_HIGHLIGHT_STYLES.actorMember
+          : 1
         : progress
           ? FLOW_HIGHLIGHT_STYLES[progress]
           : stepMuted

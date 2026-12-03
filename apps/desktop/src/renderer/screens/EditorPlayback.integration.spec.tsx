@@ -36,16 +36,16 @@ import {
 
 describe('Editor playback', () => {
   it('opens the selected branch from the business overview and embeds only the inspector body in the story', async () => {
-    const doc = createDesktopStoryFixture();
+    const doc = createDesktopStoryFixture({ withFixture: true });
     const [primary] = doc.stories;
     doc.stories.push(
       {
-        ...primary,
+        type: 'story',
         id: 'late-delivery',
         kind: 'breach_branch',
         title: '逾期交付',
         forkedFrom: { storyId: primary.id, stepId: primary.steps[0].id },
-        steps: [],
+        steps: [{ ...primary.steps[1]!, sequence: 1 }],
       },
       { ...primary, id: 'rejected', kind: 'negative', title: '被拒请求' },
     );
@@ -67,6 +67,7 @@ describe('Editor playback', () => {
       await screen.findByRole('region', { name: '业务故事' }),
     );
     expect(drawer.getByRole('heading', { name: '逾期交付' })).toBeVisible();
+    expect(await drawer.findByText('第 2 / 2 步')).toBeVisible();
     await waitFor(() =>
       expect(api.story.load).toHaveBeenCalledWith(
         expect.objectContaining({ preferredFlowId: 'late-delivery' }),
@@ -111,7 +112,7 @@ describe('Editor playback', () => {
   });
 
   it('shares the canvas, callout, role highlights and right rail across overview, stepping, sandbox and inspection', async () => {
-    const doc = createDesktopStoryFixture();
+    const doc = createDesktopStoryFixture({ withFixture: true });
     const api = readyProject(doc);
     api.story.load = vi.fn(async ({ document, preferredFlowId }) =>
       storySnapshot(resolveStoryTraces(document!), preferredFlowId),
@@ -124,6 +125,8 @@ describe('Editor playback', () => {
     const viewport = container.querySelector('[data-region="canvas-viewport"]');
     expect(api.story.load).not.toHaveBeenCalled();
     const drawer = await selectCanvasFlow();
+    expect(drawer.getByRole('heading', { name: '既定领域前提' })).toBeVisible();
+    expect(drawer.getByText('已有库存《设备库存》')).toBeVisible();
     await waitFor(() =>
       expect(drawer.getByRole('button', { name: '播放模拟' })).toBeEnabled(),
     );
@@ -137,6 +140,8 @@ describe('Editor playback', () => {
     const steps = within(
       drawer.getByRole('list', { name: '采购履约流的步骤' }),
     );
+    expect(steps.getAllByRole('button')).toHaveLength(3);
+    expect(steps.getAllByRole('button')[0]).toHaveTextContent('采购协议');
     fireEvent.click(steps.getAllByRole('button')[1]!);
     const callout = within(screen.getByRole('region', { name: '当前步叙事' }));
     expect(callout.getByRole('button', { name: '推演此步' })).toBeEnabled();
