@@ -58,7 +58,7 @@ export const DeliveryHub = ({
   onRestoreFocus,
 }: DeliveryHubProps) => {
   const [view, setView] = useState<DeliveryView>('flow-review');
-  const [activeStoryId, setActiveStoryId] = useState(initialStoryId ?? null);
+  const [activeStoryId, setActiveStoryId] = useState<string | null>(null);
   const [selection, setSelection] = useState<{
     routeId: string | null;
     stepRef?: string;
@@ -67,7 +67,9 @@ export const DeliveryHub = ({
   const { analysis } = hub;
   const current = analysis !== null && !hub.loading && !hub.stale && !hub.error;
   const status = hub.error
-    ? '投影失败'
+    ? analysis
+      ? '保存失败'
+      : '投影失败'
     : !current
       ? '正在投影当前模型…'
       : externalChange
@@ -140,7 +142,7 @@ export const DeliveryHub = ({
               >
                 {status}
               </span>
-              {renderScenarioAction?.(activeStoryId)}
+              {renderScenarioAction?.(activeStoryId ?? initialStoryId ?? null)}
               <DeliveryCopyButton
                 label="复制 OpenAPI"
                 success="已复制 OpenAPI"
@@ -209,7 +211,13 @@ export const DeliveryHub = ({
                   externalChange ||
                   pendingPersistence
                 }
-                selectedId={selection.routeId}
+                selectedId={
+                  selection.routeId ??
+                  analysis.storyFlows.find(
+                    (flow) => flow.storyId === initialStoryId,
+                  )?.steps[0]?.routeId ??
+                  null
+                }
                 onInspect={(id) => setSelection({ routeId: id })}
                 onUpdate={hub.updateSelection}
                 onSelectStory={setActiveStoryId}

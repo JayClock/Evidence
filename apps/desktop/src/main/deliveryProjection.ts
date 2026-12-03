@@ -5,6 +5,7 @@ import type {
   DeliveryDomainContextMeta,
   LiveDeliveryInput,
   LiveDeliveryPreview,
+  ContextDeliveryStatus,
 } from '@evidence-poc/desktop-contracts/delivery';
 import {
   createDomainGraph,
@@ -28,6 +29,8 @@ import {
   readPublishedContract,
   reviewExamplesOf,
   type DeliveryBundle,
+  type ContextDeliveryPlan,
+  type ContextSyncResult,
 } from '@evidence-poc/evidence-api';
 
 /**
@@ -37,23 +40,7 @@ import {
  * Automatic draft delivery writes a separate, validated subset.
  */
 
-/**
- * The preview the hub renders.
- *
- * It counts routes per service because that is the number a reader checks first:
- * a service with no route exists in the topology but answers nothing, and the hub
- * should show that rather than hide it behind a tidy table.
- */
 export const previewOf = (bundle: DeliveryBundle): DeliveryPreview => {
-  const countByService = new Map<string, number>();
-
-  for (const route of bundle.routes) {
-    countByService.set(
-      route.serviceId,
-      (countByService.get(route.serviceId) ?? 0) + 1,
-    );
-  }
-
   return {
     modelId: bundle.modelId,
     modelName: bundle.modelName,
@@ -68,12 +55,29 @@ export const previewOf = (bundle: DeliveryBundle): DeliveryPreview => {
       supplies: [...service.supplies],
       consumes: [...service.consumes],
       notes: service.notes,
-      routeCount: countByService.get(service.id) ?? 0,
+      routeCount: service.routes.length,
     })),
     links: bundle.links.map((link) => ({ ...link })),
     limitations: [...bundle.limitations],
   };
 };
+
+export function savedDeliveryStatus(
+  plan: ContextDeliveryPlan,
+  result: ContextSyncResult,
+): ContextDeliveryStatus {
+  return {
+    kind: 'synced',
+    directory: result.directory,
+    synced: result.synced,
+    blocked: result.blocked,
+    contexts: plan.contexts.map(({ contextId, status, issues }) => ({
+      contextId,
+      status: status === 'ready' ? 'synced' : status,
+      issues: issues.map((issue) => issue.message),
+    })),
+  };
+}
 
 /** Validates the transport envelope without treating an incomplete model as released. */
 export const validateLiveDeliveryInput = (input: LiveDeliveryInput): void => {

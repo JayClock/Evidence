@@ -48,6 +48,7 @@ export interface UpdateDeliverySelectionInput {
   selectedOptionalRouteIds: readonly string[];
   revision?: number;
   expectedModelDigest?: string;
+  expectedSelection?: ApiSelectionDocument;
   baseDocument?: DomainModelDocument;
   baseSelection?: ApiSelectionDocument;
 }
@@ -98,6 +99,7 @@ export interface DeliveryStoryFlow
 }
 
 export interface LiveDeliveryPreview {
+  savedDelivery?: ContextDeliveryStatus;
   revision: number;
   modelDigest: string;
   baseModelDigest: string | null;

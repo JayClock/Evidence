@@ -909,9 +909,9 @@ describe('EditorScreen', () => {
       await screen.findByRole('dialog', { name: '交付与导出中枢' }),
     );
     expect(
-      await hub.findByRole('button', { name: primary.title, pressed: true }),
+      await hub.findByRole('table', { name: 'API 候选清单' }),
     ).toBeVisible();
-    fireEvent.click(hub.getByRole('button', { name: '拒绝付款' }));
+    fireEvent.click(hub.getByRole('button', { name: 'denied#confirm' }));
     const steps = within(
       hub.getByRole('list', { name: '拒绝付款的 API 步骤' }),
     );

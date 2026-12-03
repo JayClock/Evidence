@@ -111,9 +111,7 @@ describe('DeliveryHub', () => {
       null,
       'custom-design',
     );
-    expect(
-      screen.getByRole('button', { name: '定制装修', pressed: true }),
-    ).toBeVisible();
+    expect(screen.getByRole('table', { name: 'API 候选清单' })).toBeVisible();
     fireEvent.mouseDown(screen.getByRole('tab', { name: '服务边界' }), {
       button: 0,
     });

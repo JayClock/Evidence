@@ -152,6 +152,10 @@ const EditorWorkspace = ({
     state.session,
     initialDocument,
   );
+  const deliverySync =
+    !delivery.stale && delivery.analysis?.savedDelivery
+      ? delivery.analysis.savedDelivery
+      : syncStatus;
   const entityLedger = useEntityLedger(
     state.document,
     diagnosticsStale ? null : diagnostics,
@@ -371,7 +375,7 @@ const EditorWorkspace = ({
             headerAction={<DevModeDialogSlot />}
             hub={delivery}
             initialStoryId={selectedFlowId}
-            sync={syncStatus}
+            sync={deliverySync}
             acceptance={artifacts?.acceptance ?? null}
             projectName={state.project.name}
             pendingPersistence={pendingPersistence}
@@ -414,7 +418,7 @@ const EditorWorkspace = ({
           diagnosticsOpen={layout.isProblemsPanelOpen}
           onToggleDiagnostics={layout.toggleProblemsPanel}
           onRerunSensors={() => void sensors.refresh()}
-          deliverySync={syncStatus}
+          deliverySync={deliverySync}
           acceptanceSync={artifacts?.acceptance ?? null}
           onOpenDelivery={layout.openDelivery}
           persistence={persistence}

@@ -16,7 +16,7 @@ import {
   planContextDelivery,
   writeContextDelivery,
 } from '@evidence-poc/evidence-api';
-import { livePreviewOf } from './deliveryProjection';
+import { livePreviewOf, savedDeliveryStatus } from './deliveryProjection';
 
 const failed = (cause: unknown, revision = -1): LiveDeliveryResult => ({
   success: false,
@@ -53,6 +53,12 @@ export function registerDeliveryIpc(
           throw new Error('当前窗口未打开此工作区。');
         const workspace = openWorkspace(input.rootPath);
         const previous = readDeliverySelection(workspace.root);
+        if (
+          input.expectedSelection &&
+          JSON.stringify(parseDeliverySelection(input.expectedSelection)) !==
+            JSON.stringify(previous)
+        )
+          throw new Error('其他操作已更新接口清单，请核对最新勾选结果。');
         const requested = parseDeliverySelection({
           schemaVersion: '1.0',
           selectedOptionalRouteIds: input.selectedOptionalRouteIds,
@@ -97,13 +103,20 @@ export function registerDeliveryIpc(
             JSON.stringify(readDeliverySelection(workspace.root))
         )
           throw new Error('工作区已变更，请刷新接口清单。');
-        writeContextDelivery(
+        const savedDraft = writeContextDelivery(
           workspace.delivery,
           plan,
           workspace.model,
           selection,
         );
-        return { success: true, analysis: { ...analysis, selection } };
+        return {
+          success: true,
+          analysis: {
+            ...analysis,
+            selection,
+            savedDelivery: savedDeliveryStatus(plan, savedDraft),
+          },
+        };
       } catch (error) {
         return failed(error, input?.revision);
       }

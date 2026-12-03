@@ -43,6 +43,7 @@ export const useDeliveryHub = (
       request: Promise<LiveDeliveryResult>,
       mutation = false,
     ) => {
+      let refreshScheduled = false;
       try {
         const result = await request;
         if (revision !== generation) return;
@@ -55,23 +56,29 @@ export const useDeliveryHub = (
         setStale(false);
       } catch (cause) {
         if (revision !== generation) return;
-        if (!mutation) setAnalysis(null);
-        setError(cause instanceof Error ? cause.message : String(cause));
+        const message = cause instanceof Error ? cause.message : String(cause);
+        if (mutation) {
+          refreshScheduled = true;
+          refresh(message);
+        } else {
+          setAnalysis(null);
+          setError(message);
+        }
       } finally {
         if (mutation) {
           saving = false;
           // A newer model preview may have read the selection before this write finished.
-          if (active && revision !== generation) refresh();
+          if (active && revision !== generation && !refreshScheduled) refresh();
         }
         if (revision === generation) setLoading(false);
       }
     };
-    const refresh = () => {
+    const refresh = (notice: string | null = null) => {
       const revision = ++generation;
       latest = null;
       setStale(true);
       setLoading(true);
-      setError(null);
+      setError(notice);
       clearTimeout(timer);
       timer = setTimeout(
         () =>
@@ -102,6 +109,7 @@ export const useDeliveryHub = (
           revision,
           selectedOptionalRouteIds,
           expectedModelDigest: latest.modelDigest,
+          expectedSelection: latest.selection,
           baseDocument,
           baseSelection: baseline,
         }),

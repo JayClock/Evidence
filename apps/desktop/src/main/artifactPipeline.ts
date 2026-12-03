@@ -19,6 +19,7 @@ import {
   readDeliverySelection,
   writeManagedFiles,
 } from '@evidence-poc/evidence-model-io';
+import { savedDeliveryStatus } from './deliveryProjection';
 import type { PersistedModel } from './livePersistence';
 import { prepareAcceptanceOutput } from './workspaceAcceptanceOutput';
 
@@ -96,21 +97,7 @@ export function createArtifactPipeline({
           projection,
           workspace.model,
         );
-        update({
-          delivery: {
-            kind: 'synced',
-            directory: result.directory,
-            synced: result.synced,
-            blocked: result.blocked,
-            contexts: projection.contexts.map(
-              ({ contextId, status, issues }) => ({
-                contextId,
-                status: status === 'ready' ? 'synced' : status,
-                issues: issues.map(({ message }) => message),
-              }),
-            ),
-          },
-        });
+        update({ delivery: savedDeliveryStatus(projection, result) });
       } catch (error) {
         update({
           delivery: {

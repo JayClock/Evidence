@@ -459,6 +459,11 @@ it('persists optional IDs with the draft contracts and compares deselection with
     expect(await write([], source.rootPath)).toMatchObject({ success: false });
     const selected = await write([internal.id, locked.id]);
     if (!selected.success) throw new Error(selected.error);
+    expect(selected.analysis.savedDelivery).toMatchObject({
+      kind: 'synced',
+      synced: 3,
+      blocked: 0,
+    });
     expect(selected.analysis.selection.selectedOptionalRouteIds).toEqual([
       internal.id,
     ]);
@@ -472,6 +477,20 @@ it('persists optional IDs with the draft contracts and compares deselection with
     expect(
       JSON.parse(await readFile(contract, 'utf8')).paths['/skus'].get,
     ).toBeDefined();
+    const stale = await handlers.get(
+      EVIDENCE_IPC_CHANNELS.updateDeliverySelection,
+    )!(
+      { sender: {} },
+      {
+        rootPath,
+        selectedOptionalRouteIds: [],
+        expectedSelection: preview.analysis.selection,
+      },
+    );
+    expect(stale).toMatchObject({ success: false });
+    expect(
+      JSON.parse(await readFile(path.join(draft, 'selection.json'), 'utf8')),
+    ).toEqual(selected.analysis.selection);
     const minimum = await write([]);
     if (!minimum.success) throw new Error(minimum.error);
     expect(minimum.analysis.reviewRoutes).toHaveLength(10);
