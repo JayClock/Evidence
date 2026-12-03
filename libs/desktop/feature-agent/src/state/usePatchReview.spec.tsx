@@ -76,8 +76,7 @@ const setup = () => {
           operator: 'rename_entity',
           input: {
             entityId: '35f8cb1d-50ea-5a11-a3d0-20b967bfd12a',
-            field: 'label',
-            value: '后续合同名称',
+            label: '后续合同名称',
           },
         });
       });

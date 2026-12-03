@@ -11,6 +11,8 @@ import {
 
 import {
   createContractMutator,
+  renameEntityMutator,
+  deriveRenamedEntityKey,
   createEntityMutator,
   deleteEntityMutator,
   deleteEntitiesMutator,
@@ -18,7 +20,7 @@ import {
   updateEntityMutator,
   entityReferences,
 } from './entityMutations.js';
-import { ModelMutationError } from '../index.js';
+import { createModelSession, ModelMutationError } from '../index.js';
 import { createProcurementModel } from '../testing/modelFixture.js';
 
 const base = () => createProcurementModel();
@@ -572,13 +574,21 @@ describe('deleteEntityMutator', () => {
   it('retains the shared channel and other signing reference when deleting one contract context and its members', () => {
     const model = sharedSigningChannelModel();
     const buyerRefs = model.entities
-      .filter((entity) => entity.id === 'buyer' || ('contextRef' in entity && entity.contextRef === 'buyer'))
+      .filter(
+        (entity) =>
+          entity.id === 'buyer' ||
+          ('contextRef' in entity && entity.contextRef === 'buyer'),
+      )
       .map(({ id }) => id);
     const { document } = runMutation(model, (draft) =>
       deleteEntitiesMutator(draft, buyerRefs, { cascade: true }),
     );
-    expect(document.entities.map(({ id }) => id)).toEqual(expect.arrayContaining(['channel', 'quote', 'seller.agreement']));
-    expect(document.relationships.map(({ id }) => id)).toEqual(['seller.agreement-quote']);
+    expect(document.entities.map(({ id }) => id)).toEqual(
+      expect.arrayContaining(['channel', 'quote', 'seller.agreement']),
+    );
+    expect(document.relationships.map(({ id }) => id)).toEqual([
+      'seller.agreement-quote',
+    ]);
   });
 
   it('checks references outside a multi-selection and deletes the selected objects in either order', () => {
@@ -727,4 +737,136 @@ describe('replaceContextRootsMutator', () => {
       'entity.notFound',
     );
   });
+});
+
+describe('renameEntityMutator', () => {
+  it('keeps names and key in one reversible transaction and preserves redo on identical input', () => {
+    const document = base();
+    const entity = document.entities[0]!;
+    const session = createModelSession({ document });
+    const input = {
+      entityId: entity.id,
+      name: 'Purchasing',
+      label: '采购',
+      key: 'context.purchasing',
+    };
+    const { transaction } = session.dispatch({
+      operator: 'rename_entity',
+      input,
+    });
+    expect(transaction?.patches).toHaveLength(3);
+    expect(session.getGraph().getEntity(entity.id)).toMatchObject({
+      name: input.name,
+      label: input.label,
+      key: input.key,
+    });
+    expect(session.undo()).toBe(true);
+    const graph = session.getGraph();
+    const noop = session.dispatch({
+      operator: 'rename_entity',
+      input: {
+        entityId: entity.id,
+        name: entity.name,
+        label: entity.label,
+        key: entity.key,
+      },
+    });
+    expect(noop.transaction).toBeNull();
+    expect(session.getGraph()).toBe(graph);
+    expect(session.canUndo()).toBe(false);
+    expect(session.redo()).toBe(true);
+  });
+
+  it('validates all fields before writing and keeps generic updates key-locked', () => {
+    const document = base();
+    const original = structuredClone(document);
+    const entityId = document.entities[0]!.id;
+    const key = document.entities[1]!.key;
+    for (const invalid of [
+      { name: '  ' },
+      { label: ' ' },
+      { key: 'Party.User' },
+      { field: 'label', value: '旧签名' },
+    ])
+      expect(() =>
+        renameEntityMutator(document, { entityId, ...invalid }),
+      ).toThrow();
+    expectCode(
+      () => renameEntityMutator(document, { entityId }),
+      'entity.shape',
+    );
+    expectCode(
+      () => renameEntityMutator(document, { entityId, key, name: 'New' }),
+      'key.duplicate',
+    );
+    expectCode(
+      () => updateEntityMutator(document, entityId, { key }),
+      'entity.immutableField',
+    );
+    expect(document).toEqual(original);
+  });
+
+  it('retains contractId on a root contract and migrates a confirmation detail using the full business name', () => {
+    const model = base();
+    const story = createPaymentStory();
+    const [signed, requested, confirmed] = story.steps;
+    const contract = { stepRef: signed!.id, jsonpath: '$.id' };
+    const confirmation = { stepRef: confirmed!.id, jsonpath: '$.id' };
+    requested!.pathParameters = { contractId: contract };
+    story.steps.push({
+      ...confirmed!,
+      id: 'read',
+      sequence: 4,
+      expectedStatus: 200,
+      basedOn: [confirmed!.id],
+      pathParameters: {
+        contractId: contract,
+        paymentId: confirmation,
+        unresolvedId: confirmation,
+      },
+    });
+    model.stories.push(story);
+    renameEntityMutator(model, {
+      entityId: signed!.workObjectRef,
+      key: 'contract.membership',
+    });
+    expect(requested!.pathParameters).toEqual({ contractId: contract });
+    renameEntityMutator(model, {
+      entityId: confirmed!.workObjectRef,
+      key: 'confirmation.payment-receipt',
+    });
+    expect(story.steps.at(-1)?.pathParameters).toEqual({
+      contractId: contract,
+      paymentReceiptId: confirmation,
+      unresolvedId: confirmation,
+    });
+  });
+});
+
+describe('deriveRenamedEntityKey', () => {
+  it.each([
+    ['thing.service', 'Service', [], 'thing.service'],
+    [
+      'context.wallet.agreement',
+      'New Agreement',
+      ['context.wallet.new-agreement'],
+      'context.wallet.new-agreement-2',
+    ],
+    ['service', 'User', ['user', 'user-2'], 'user-3'],
+    ['service', '123', [], 'thing.n-123'],
+    ['thing.service', '用户！', [], undefined],
+  ] as const)(
+    'derives %s from %s, excluding the current identity',
+    (key, name, taken, expected) => {
+      const entity = { ...newThing(), key };
+      const others = taken.map((key, index) => ({
+        ...entity,
+        id: String(index),
+        key,
+      }));
+      expect(deriveRenamedEntityKey(entity, name, [entity, ...others])).toBe(
+        expected,
+      );
+    },
+  );
 });

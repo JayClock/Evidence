@@ -178,10 +178,9 @@ const cases = {
   rename_entity: {
     valid: {
       entityId: '186b3e07-8be8-5cea-ad93-f899c416d066',
-      field: 'label',
-      value: '  新付款请求  ',
+      label: '  新付款请求  ',
     },
-    invalid: { entityId: missingEntity, field: 'label', value: '不存在' },
+    invalid: { entityId: missingEntity, label: '不存在' },
   },
   rename_relationship: {
     valid: { relationshipId: 'relation.external', label: '外部支持' },

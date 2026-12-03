@@ -174,8 +174,7 @@ describe('RFC 6902 patch transactions', () => {
       operator: 'rename_entity',
       input: {
         entityId: 'e0d0675e-06b3-5915-af89-0107287723fe',
-        field: 'label',
-        value: 'changed',
+        label: 'changed',
       },
     });
     session.undo();
@@ -208,8 +207,7 @@ describe('RFC 6902 patch transactions', () => {
         operator: 'rename_entity',
         input: {
           entityId: 'e0d0675e-06b3-5915-af89-0107287723fe',
-          field: 'label',
-          value: 'edited',
+          label: 'edited',
         },
       });
       session.undo();

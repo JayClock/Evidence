@@ -46,8 +46,7 @@ export function useCanvasQuickMutations(
       }
     };
     return {
-      renameEntity: (entityId, field, value) =>
-        !!run({ operator: 'rename_entity', input: { entityId, field, value } }),
+      renameEntity: (input) => !!run({ operator: 'rename_entity', input }),
       renameRelationship: (relationshipId, label) =>
         !!run({
           operator: 'rename_relationship',

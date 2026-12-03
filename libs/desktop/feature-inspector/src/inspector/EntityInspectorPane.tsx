@@ -120,7 +120,7 @@ export function EntityInspectorPane({
               label="业务名称"
               value={entity.label}
               commit={(text) =>
-                quickMutate.renameEntity(entity.id, 'label', text)
+                quickMutate.renameEntity({ entityId: entity.id, label: text })
               }
             />
           ) : (
@@ -136,7 +136,7 @@ export function EntityInspectorPane({
                 label="英文业务名"
                 value={entity.name}
                 commit={(text) =>
-                  quickMutate.renameEntity(entity.id, 'name', text)
+                  quickMutate.renameEntity({ entityId: entity.id, name: text })
                 }
               />
             ) : (

@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { nonEmptyText, renameEntityInput } from './inputSchemas.js';
 import {
   AssignFulfillmentContextInputSchema,
   BatchAddEvidenceInputSchema,
@@ -33,7 +34,7 @@ import {
   allocateEntityIdentities,
   createEntityMutator,
   deleteEntitiesMutator,
-  updateEntityMutator,
+  renameEntityMutator,
 } from '../mutations/entityMutations.js';
 import {
   assignFulfillmentContextMutator,
@@ -95,7 +96,6 @@ function defineModelOperator<
   return Object.freeze(definition);
 }
 
-const nonEmptyText = z.string().trim().min(1, '请填写业务名称。');
 const noCreatedIds: OperatorResult = { createdIds: [] };
 const storyInput = z.object({ story: DomainStoryASTSchema }).strict();
 const storyIdInput = z.object({ storyId: DomainIdSchema }).strict();
@@ -123,18 +123,19 @@ const definitions = [
   }),
   defineModelOperator({
     name: 'rename_entity',
-    label: '修改对象业务名',
-    description: '修改指定对象的英文业务名或中文显示名，保留对象 ID。',
+    label: '重命名业务对象',
+    description:
+      '可同时或分别修改 label、name、key，保留 UUID id。改 key 会更新衍生 API 路由并迁移故事 pathParameters。',
     channel: 'dual',
-    inputSchema: z
-      .object({
-        entityId: EntityIdSchema,
-        field: z.enum(['name', 'label']),
-        value: nonEmptyText,
-      })
-      .strict(),
-    apply: (draft, { entityId, field, value }) => {
-      updateEntityMutator(draft, entityId, { [field]: value });
+    inputSchema: renameEntityInput,
+    summarize: ({ label, name, key }) =>
+      label
+        ? `重命名 · ${label}${key ? ` (${key})` : ''}`
+        : key
+          ? `修改业务键 · ${key}`
+          : `修改英文名 · ${name}`,
+    apply: (draft, input) => {
+      renameEntityMutator(draft, input);
       return noCreatedIds;
     },
   }),

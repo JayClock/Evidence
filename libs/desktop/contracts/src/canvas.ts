@@ -20,7 +20,7 @@ export const roleificationIntent = {
 };
 
 export interface CanvasQuickMutatorActions {
-  renameEntity(id: string, field: 'name' | 'label', value: string): boolean;
+  renameEntity(input: DualOperatorCommand<'rename_entity'>['input']): boolean;
   renameRelationship(id: string, label: string): boolean;
   updateCardinality(
     input: DualOperatorCommand<'update_relationship_cardinality'>['input'],

@@ -435,8 +435,7 @@ describe('direct manipulation in the desktop editor', () => {
             operator: 'rename_entity',
             input: {
               entityId: proposalRef,
-              field: 'label',
-              value: '已核对报价',
+              label: '已核对报价',
             },
           }),
         );

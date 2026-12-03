@@ -104,10 +104,15 @@ describe('FM v9 entity identities', () => {
       expect(random).toHaveBeenCalledTimes(4);
       session.dispatch({
         operator: 'rename_entity',
-        input: { entityId: second, field: 'name', value: 'Retail Buyer' },
+        input: { entityId: second, name: 'Retail Buyer' },
       });
       expect(session.getGraph().getEntity(second)?.key).toBe('party.b');
-      expect(session.getGraph().getEntity('party.b')).toBeUndefined();
+      session.dispatch({
+        operator: 'rename_entity',
+        input: { entityId: second, key: 'party.buyer' },
+      });
+      expect(session.getGraph().getEntity(second)?.key).toBe('party.buyer');
+      expect(session.getGraph().getEntity('party.buyer')).toBeUndefined();
     } finally {
       random.mockRestore();
     }

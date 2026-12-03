@@ -18,7 +18,7 @@ const rename = (
 ) =>
   subject.dispatch({
     operator: 'rename_entity',
-    input: { entityId, field: 'label', value },
+    input: { entityId, label: value },
   });
 const remove = (subject: ModelSession, ...entityIds: string[]) =>
   subject.dispatch({
@@ -44,7 +44,7 @@ describe('operator dispatch', () => {
     expect(transaction).toMatchObject({
       operator: 'rename_entity',
       source: 'ui',
-      rationale: '修改对象业务名',
+      rationale: '重命名 · 付款申请',
       affectedIds: ['186b3e07-8be8-5cea-ad93-f899c416d066'],
       createdIds: [],
     });

@@ -50,17 +50,23 @@ describe('atomic model operator registry', () => {
     const document = createProcurementModel();
     const input = {
       entityId: '186b3e07-8be8-5cea-ad93-f899c416d066',
-      field: 'label',
     } as const;
     const execute = (value: string, entityId: string = input.entityId) =>
       executeOperator(
         document,
         {
           operator: 'rename_entity',
-          input: { ...input, entityId, value },
+          input: { entityId, label: value },
         },
         { source: 'ui' },
       );
+    expect(() =>
+      executeOperator(
+        document,
+        { operator: 'rename_entity', input },
+        { source: 'ui' },
+      ),
+    ).toThrow(expect.objectContaining({ code: 'entity.shape' }));
     expect(() => execute('   ')).toThrow(ZodError);
     expect(() =>
       execute('请付款', '01000014-0000-5000-8000-000000000000'),

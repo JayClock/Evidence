@@ -575,8 +575,7 @@ describe('shared model tool registry', () => {
         operator: 'rename_entity',
         input: {
           entityId: 'ff3ebc1f-7233-5868-af8b-e3a4276e9569',
-          field: 'label',
-          value: '手工修改',
+          label: '手工修改',
         },
       });
       return persist(patch);

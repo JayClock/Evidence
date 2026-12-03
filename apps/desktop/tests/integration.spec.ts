@@ -161,8 +161,7 @@ describe('product-procurement end to end', () => {
         operator: 'rename_entity',
         input: {
           entityId: contractId,
-          field: 'label',
-          value: `采购协议第 ${index} 版`,
+          label: `采购协议第 ${index} 版`,
         },
       });
     }
@@ -193,8 +192,7 @@ describe('product-procurement end to end', () => {
           operator: 'rename_entity',
           input: {
             entityId: contract.id,
-            field: 'label',
-            value: '采购协议第二版',
+            label: '采购协议第二版',
           },
         },
         { rationale: 'update-entity' },

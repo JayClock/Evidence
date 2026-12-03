@@ -129,8 +129,7 @@ describe('full-spectrum model lifecycle acceptance', () => {
       operator: 'rename_entity',
       input: {
         entityId: '71b1c7b5-ecf9-58b5-bad3-6e3593bb3f7d',
-        field: 'label',
-        value: '经评审的交付窗口',
+        label: '经评审的交付窗口',
       },
     });
     const changed = session.getDocument();

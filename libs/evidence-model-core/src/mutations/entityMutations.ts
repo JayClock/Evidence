@@ -9,7 +9,17 @@ import {
   type EvidenceEntityAST,
 } from '@evidence-poc/evidence-schema';
 
-import { uniqueId } from '@evidence-poc/evidence-ingestion';
+import { buildRouteAddresses } from '../delivery/routeAddressing.js';
+import {
+  renameEntityInput,
+  type RenameEntityInput,
+} from '../operators/inputSchemas.js';
+import { migrateStoryPathParameters } from './storyPathParameters.js';
+import {
+  slugify,
+  uniqueId,
+  evidenceIdPrefix,
+} from '@evidence-poc/evidence-ingestion';
 import { assertEntityEdits } from './entityEdits.js';
 import {
   assertEntityInsertable,
@@ -45,6 +55,60 @@ export const uniqueEntityKey = (
   businessName: string,
   taken: Set<EntityKey>,
 ): EntityKey => uniqueId(prefix, businessName, taken);
+
+export function deriveRenamedEntityKey(
+  entity: EntityAST,
+  nextName: string,
+  entities: readonly EntityAST[],
+): EntityKey | undefined {
+  const slug = slugify(nextName);
+  if (!slug) return undefined;
+  const taken = new Set(
+    entities.filter(({ id }) => id !== entity.id).map(({ key }) => key),
+  );
+  const lastDot = entity.key.lastIndexOf('.');
+  if (lastDot > 0)
+    return uniqueEntityKey(entity.key.slice(0, lastDot), nextName, taken);
+  if (!/^[a-z]/.test(slug)) {
+    const prefix =
+      entity.category === 'evidence'
+        ? evidenceIdPrefix(entity.kind)
+        : entity.category === 'participant'
+          ? entity.kind
+          : entity.category;
+    return uniqueEntityKey(prefix, nextName, taken);
+  }
+  let key = slug;
+  for (let suffix = 2; taken.has(key); suffix++) key = `${slug}-${suffix}`;
+  return key;
+}
+
+export function renameEntityMutator(
+  draft: DomainModelDocument,
+  input: RenameEntityInput,
+): void {
+  const { entityId, name, label, key } = renameEntityInput.parse(input);
+  if (name === undefined && label === undefined && key === undefined)
+    fail('entity.shape', '请至少填写业务名称、英文业务名或业务键之一。');
+  const entity = requireEntity(draft, entityId);
+  if (key !== undefined && key !== entity.key) {
+    if (
+      draft.entities.some((other) => other.id !== entityId && other.key === key)
+    )
+      fail('key.duplicate', `entity key '${key}' is already used.`);
+    const hasCaptures = draft.stories.some(
+      (story) =>
+        story.steps.some((step) => step.pathParameters) ||
+        story.fixtures?.some((fixture) => fixture.pathParameters),
+    );
+    const before = hasCaptures ? buildRouteAddresses(draft) : undefined;
+    entity.key = key;
+    if (before)
+      migrateStoryPathParameters(draft, before, buildRouteAddresses(draft));
+  }
+  if (label !== undefined) entity.label = label;
+  if (name !== undefined) entity.name = name;
+}
 
 /** Reserve the entire batch before any relationships or references are built. */
 export const allocateEntityIdentities = (
@@ -133,7 +197,7 @@ export const updateEntityMutator = (
   ) {
     fail(
       'entity.immutableField',
-      'id, key, type and category are immutable once the object is saved.',
+      'id, key, type and category are immutable in generic updates.',
     );
   }
   if (STRUCTURAL_ENTITY_FIELDS.some((field) => Object.hasOwn(patch, field))) {

@@ -24,8 +24,7 @@ it('publishes each document transition immediately, not selection changes, and k
         operator: 'rename_entity',
         input: {
           entityId: '35f8cb1d-50ea-5a11-a3d0-20b967bfd12a',
-          field: 'label',
-          value: 'new',
+          label: 'new',
         },
       },
       { rationale: 'update-entity' },
@@ -63,8 +62,7 @@ it('replays missed commits once and keeps agent history as one accepted turn', a
       operator: 'rename_entity',
       input: {
         entityId: 'e0d0675e-06b3-5915-af89-0107287723fe',
-        field: 'label',
-        value,
+        label: value,
       },
     });
   act(() => edit('local'));
