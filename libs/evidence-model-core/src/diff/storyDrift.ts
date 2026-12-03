@@ -112,17 +112,22 @@ function scanRemovedReferences(
   for (const story of model.stories) {
     for (const step of story.steps) {
       const removed = removedReferences.get(step.workObjectRef);
-      if (removed) {
-        for (const ref of step.basedOn) {
-          const source = facts.get(canonicalStepRef(story.id, ref));
-          if (source && removed.has(source))
-            report(
-              story,
-              step.id,
-              'rule_or_schema_invalid',
-              `通向前置事实 ${ref} 的模型引用已删除，请核对 basedOn 与旁白。`,
-            );
-        }
+      if (!removed) continue;
+      const sources = new Set([
+        ...(step.basedOn ?? []),
+        ...Object.values(step.pathParameters ?? {}).map(
+          ({ stepRef }) => stepRef,
+        ),
+      ]);
+      for (const ref of sources) {
+        const source = facts.get(canonicalStepRef(story.id, ref));
+        if (source && removed.has(source))
+          report(
+            story,
+            step.id,
+            'rule_or_schema_invalid',
+            `通向前置事实 ${ref} 的模型引用已删除，请核对步骤依赖与旁白。`,
+          );
       }
     }
   }

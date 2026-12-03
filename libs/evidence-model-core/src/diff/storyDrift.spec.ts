@@ -208,17 +208,29 @@ describe('detectStoryDrift', () => {
     expect(detectStoryDrift(before, after)).toEqual([]);
   });
 
-  it('locates a removed reference supporting an authored dependency', () => {
-    const { before, after } = setup();
-    after.relationships = after.relationships.filter(
-      (edge) => edge.id !== 'relation.confirmation-references-request',
-    );
-    expect(detectStoryDrift(before, after)).toMatchObject([
-      {
-        stepId: 'confirm',
-        reason: 'rule_or_schema_invalid',
-        summary: expect.stringContaining('request'),
-      },
-    ]);
-  });
+  it.each(['basedOn', 'pathParameters'] as const)(
+    'locates a removed reference supporting an authored %s dependency',
+    (dependency) => {
+      const { before, after } = setup();
+      if (dependency === 'pathParameters') {
+        for (const model of [before, after]) {
+          const confirm = model.stories[0].steps[2];
+          confirm.basedOn = [];
+          confirm.pathParameters = {
+            requestId: { stepRef: 'request', jsonpath: '$.id' },
+          };
+        }
+      }
+      after.relationships = after.relationships.filter(
+        (edge) => edge.id !== 'relation.confirmation-references-request',
+      );
+      expect(detectStoryDrift(before, after)).toMatchObject([
+        {
+          stepId: 'confirm',
+          reason: 'rule_or_schema_invalid',
+          summary: expect.stringContaining('request'),
+        },
+      ]);
+    },
+  );
 });
