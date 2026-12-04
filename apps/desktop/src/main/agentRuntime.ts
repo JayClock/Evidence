@@ -8,6 +8,7 @@ import {
   matchesCanvasFocus,
   type AgentTurnFocus,
   type CanvasContext,
+  type LiveModelInput,
   type McpWriteSettlement,
   type PatchTransaction,
 } from '@evidence-poc/desktop-contracts/agentIpc';
@@ -27,6 +28,9 @@ import {
 import {
   buildWhatIfFocusContext,
   createAcpAgentSession,
+  createHarnessTelemetry,
+  type FeedbackKind,
+  type TurnTrace,
   EVIDENCE_PROMPT_SECTIONS,
   INTENT_ROUTING_INSTRUCTIONS,
   STORY_ENTRY_INSTRUCTIONS,
@@ -85,6 +89,7 @@ export interface AgentRuntimeOptions {
   resolveLaunchSpec?: (
     sessionDirectory: string,
   ) => Promise<AgentLaunchSelection>;
+  exportFeedback?: (trace: TurnTrace, kind: FeedbackKind) => Promise<void>;
   headlessEntry?: string;
   mcpEndpoint?: string;
   version?: string;
@@ -106,6 +111,7 @@ type Turn = {
   sessionToken?: string;
   running: boolean;
   committed: PatchTransaction[];
+  lastWriteAt?: number;
 };
 
 const evidenceTools = new Set<string>(Object.values(TOOL_NAMES));
@@ -148,12 +154,36 @@ export const createAgentRuntime = ({
   headlessEntry,
   mcpEndpoint,
   version,
+  exportFeedback = async (trace, kind) => {
+    const telemetry = await createHarnessTelemetry();
+    try {
+      telemetry.recordFeedback(trace, kind);
+    } finally {
+      await telemetry.shutdown();
+    }
+  },
 }: AgentRuntimeOptions) => {
   const resolvedRoot = path.resolve(rootPath);
   const { model: modelRoot, evidence: projectDirectory } =
     workspacePaths(resolvedRoot);
   const engine = sensors ?? createSensorsEngine();
   const sessionIds = new Map<string, string>();
+  const traces = new Map<
+    string,
+    { trace: TurnTrace; writtenAt?: number; sent: Set<FeedbackKind> }
+  >();
+  const feedback = (turnId: string, kind: FeedbackKind) => {
+    const turn = traces.get(turnId);
+    if (!turn || turn.sent.has(kind)) return;
+    if (kind !== 'retry_turn' && turn.writtenAt === undefined) return;
+    if (
+      (kind === 'undo_ai_write' || kind === 'overwrite_ai_write') &&
+      Date.now() - (turn.writtenAt ?? 0) > 60_000
+    )
+      return;
+    turn.sent.add(kind);
+    void exportFeedback(turn.trace, kind).catch(() => turn.sent.delete(kind));
+  };
   let live: LiveDeliveryInput | undefined;
   let runSequence = 0;
   let disposed = false;
@@ -252,6 +282,11 @@ export const createAgentRuntime = ({
       };
       latestReport = null;
       turn?.committed.push(transaction);
+      if (turn) {
+        turn.lastWriteAt = Date.now();
+        const traced = traces.get(turn.id);
+        if (traced) traced.writtenAt = turn.lastWriteAt;
+      }
       try {
         transport.publishPatch(transaction);
       } catch {
@@ -518,6 +553,23 @@ export const createAgentRuntime = ({
               );
             }
           : undefined,
+      onTurnTrace: (trace) => {
+        const turn = activeTurn;
+        if (
+          agentId !== BUILTIN_AGENT_ID ||
+          !turn ||
+          turn.sessionToken !== token ||
+          trace.turnId !== turn.id
+        )
+          return;
+        traces.set(turn.id, {
+          trace,
+          writtenAt: turn.lastWriteAt,
+          sent: new Set(),
+        });
+        if (traces.size > 100)
+          traces.delete(traces.keys().next().value as string);
+      },
       onClose: () => {
         if (session?.token === token) session = undefined;
         if (activeTurn?.sessionToken === token) activeTurn.controller.abort();
@@ -572,6 +624,7 @@ export const createAgentRuntime = ({
       expectedRevision?: number,
       committed: PatchTransaction[] = [],
       turnId: string = randomUUID(),
+      retryOfTurnId?: string,
     ) {
       if (disposed) throw new Error('当前项目已关闭。');
       if (activeTurn) throw new Error('本轮访谈尚未结束。');
@@ -638,8 +691,13 @@ export const createAgentRuntime = ({
             : '';
         turn.running = true;
         try {
+          if (retryOfTurnId) feedback(retryOfTurnId, 'retry_turn');
+          const preamble = `${prefix}${inquiry ? `${inquiry}\n` : ''}${instructions}${modelingInstructions}\n\n`;
           await active.client.prompt(
-            `${prefix}${inquiry ? `${inquiry}\n` : ''}${instructions}${modelingInstructions}\n\n${text}`,
+            preamble + text,
+            active.agentId === BUILTIN_AGENT_ID
+              ? { turnId, userTextOffset: preamble.length }
+              : undefined,
           );
         } finally {
           turn.running = false;
@@ -660,7 +718,10 @@ export const createAgentRuntime = ({
     },
     runSensors,
     latestReport: () => latestReport,
-    notifyModelChanged(input: LiveDeliveryInput) {
+    notifyModelChanged(
+      input: LiveDeliveryInput,
+      signal?: LiveModelInput['feedback'],
+    ) {
       validateLiveDeliveryInput(input);
       if (path.resolve(input.rootPath) !== resolvedRoot)
         throw new Error('模型不属于当前项目。');
@@ -671,6 +732,7 @@ export const createAgentRuntime = ({
         baseDocument: live?.baseDocument ?? input.baseDocument,
       });
       latestReport = null;
+      if (signal) feedback(signal.turnId, signal.kind);
     },
     setCanvasContext(context: CanvasContext) {
       canvasContext = context;

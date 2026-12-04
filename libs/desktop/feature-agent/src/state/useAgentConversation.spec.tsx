@@ -116,7 +116,11 @@ describe('useAgentConversation', () => {
     );
     await act(() => result.current.reload(parentId));
     expect(execute).toHaveBeenLastCalledWith(
-      expect.objectContaining({ text: '作为原文分析：原始材料', focus }),
+      expect.objectContaining({
+        text: '作为原文分析：原始材料',
+        focus,
+        retryOfTurnId: parentId.slice(0, -5),
+      }),
       expect.any(Function),
     );
     expect(result.current.messages.at(-2)?.content).toBe('原始材料');

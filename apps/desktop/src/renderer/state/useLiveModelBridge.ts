@@ -3,10 +3,15 @@ import type {
   AgentPromptInput,
   AgentPromptResult,
   McpWriteSettlement,
+  LiveModelInput,
   PatchCommittedPayload,
   PatchTransaction,
 } from '@evidence-poc/desktop-contracts/agentIpc';
-import type { ModelSession } from '@evidence-poc/evidence-model-core';
+import type {
+  ModelSession,
+  ModelSessionEvent,
+  ModelTransaction,
+} from '@evidence-poc/evidence-model-core';
 import type { DomainModelDocument } from '@evidence-poc/evidence-schema';
 
 type LiveModelConnection = {
@@ -37,7 +42,8 @@ export const useLiveModelBridge = (
     let sendError: string | null = null;
     let publication: Promise<void>;
     const pending = new Map<number, PatchTransaction>();
-    const publish = () => {
+    const feedbackFor = trackPatchFeedback(session);
+    const publish = (feedback?: LiveModelInput['feedback']) => {
       if (fault) return;
       const sent = ++current;
       setRevision(sent);
@@ -48,6 +54,7 @@ export const useLiveModelBridge = (
           revision: sent,
           document: session.getDocument(),
           baseDocument,
+          ...(feedback && { feedback }),
         })
         .then(() => {
           if (active && sent === current) {
@@ -96,8 +103,9 @@ export const useLiveModelBridge = (
       }
     };
     const unsubscribe = session.subscribe((event) => {
-      if (event.type === 'document-changed' && event.action !== 'stage')
-        publish();
+      if (event.type !== 'document-changed') return;
+      const feedback = feedbackFor(event);
+      if (event.action !== 'stage') publish(feedback);
     });
     const unsubscribePatch = api.onPatchCommitted(receive);
     publish();
@@ -188,3 +196,48 @@ export const useLiveModelBridge = (
   );
   return { revision, error, prompt, getRevision, commitMcpPatch };
 };
+
+/** Keep the history transaction identity through grouped undo and redo. */
+function trackPatchFeedback(session: ModelSession) {
+  const agentTurns = new WeakMap<ModelTransaction, string>();
+  let staged: string | undefined;
+  let accepted: { turnId: string; paths: Set<string> } | undefined;
+  return (
+    event: Extract<ModelSessionEvent, { type: 'document-changed' }>,
+  ): LiveModelInput['feedback'] => {
+    if (event.action === 'stage') {
+      staged =
+        event.transaction.source === 'agent'
+          ? session.getPendingReview()?.turnId
+          : undefined;
+      if (staged) agentTurns.set(event.transaction, staged);
+      return;
+    }
+    const previous = accepted;
+    accepted = undefined;
+    const reviewed = staged;
+    staged = undefined;
+    if (event.action === 'revert-review' && reviewed)
+      return { kind: 'reject_patch', turnId: reviewed };
+    if (!('transaction' in event || 'transactions' in event)) return;
+    const edits =
+      'transaction' in event ? [event.transaction] : event.transactions;
+    const turnId = agentTurns.get(edits[0]);
+    if (event.action === 'undo' && turnId)
+      return { kind: 'undo_ai_write', turnId };
+    if (event.action !== 'commit') return;
+    // Only an immediate replacement of the exact field is an overwrite. Array
+    // indices can point at different entities after an intervening edit.
+    const paths = edits.flatMap((tx) =>
+      tx.patches.flatMap((p) => (p.op === 'replace' ? [p.path] : [])),
+    );
+    if (turnId) accepted = { turnId, paths: new Set(paths) };
+    else if (
+      previous &&
+      edits[0].source === 'ui' &&
+      paths.some((path) => previous.paths.has(path))
+    )
+      return { kind: 'overwrite_ai_write', turnId: previous.turnId };
+    return;
+  };
+}

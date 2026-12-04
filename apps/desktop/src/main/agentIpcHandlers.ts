@@ -6,6 +6,7 @@ import {
   EVIDENCE_AGENT_IPC_CHANNELS as channels,
   AgentTurnFocusSchema,
   McpWriteInputSchema,
+  PatchFeedbackSchema,
   type AgentActionResult,
   type AgentPromptInput,
   type AgentPromptResult,
@@ -131,6 +132,11 @@ export const registerAgentIpc = ({
         if (owner.prompt) throw new Error('本轮访谈尚未结束。');
         const focus = AgentTurnFocusSchema.optional().parse(input.focus);
         const turnId = z.string().uuid().optional().parse(input.turnId);
+        const retryOfTurnId = z
+          .string()
+          .uuid()
+          .optional()
+          .parse(input.retryOfTurnId);
         const replay = new AgentEventReplay();
         owner.prompt = { turnId, replay };
         let action: AgentActionResult;
@@ -141,6 +147,7 @@ export const registerAgentIpc = ({
             input.revision,
             transactions,
             turnId,
+            retryOfTurnId,
           );
           action = { success: true };
         } catch (error) {
@@ -226,7 +233,11 @@ export const registerAgentIpc = ({
       if (previous?.editorId !== undefined) previous.detach();
     }
     const owner = ownerFor(event.sender, input.rootPath);
-    owner.runtime.notifyModelChanged(input);
+    const { feedback, ...snapshot } = input;
+    owner.runtime.notifyModelChanged(
+      snapshot,
+      PatchFeedbackSchema.optional().parse(feedback),
+    );
     owner.editorId = input.editorId;
   });
   ipcMain.handle(

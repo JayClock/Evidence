@@ -1,7 +1,11 @@
 import type { SpanContext } from '@opentelemetry/api';
 import type { SpanProcessor } from '@opentelemetry/sdk-trace';
 
-export type FeedbackKind = 'undo_ai_write' | 'reject_patch' | 'retry_turn';
+export type FeedbackKind =
+  | 'undo_ai_write'
+  | 'reject_patch'
+  | 'retry_turn'
+  | 'overwrite_ai_write';
 export interface TurnIdentity {
   sessionId: string;
   turnId?: string;

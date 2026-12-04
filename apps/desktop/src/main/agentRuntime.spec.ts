@@ -90,6 +90,54 @@ const setup = (options: Partial<AgentRuntimeOptions> = {}) => {
 };
 
 describe('ACP editor runtime', () => {
+  it.each([
+    ['undo_ai_write', 60_000, 1],
+    ['undo_ai_write', 60_001, 0],
+    ['reject_patch', 70_000, 1],
+    ['overwrite_ai_write', 1000, 1],
+  ] as const)(
+    'attributes %s at %i ms only to its original write',
+    async (kind, elapsed, expected) => {
+      const exportFeedback = vi.fn(async () => undefined);
+      const { runtime, fake, sessions, token } = setup({ exportFeedback });
+      const turnId = crypto.randomUUID();
+      const trace = {
+        sessionId: 'session',
+        turnId,
+        parent: {
+          traceId: 'a'.repeat(32),
+          spanId: 'b'.repeat(16),
+          traceFlags: 1,
+        },
+      };
+      const clock = vi.spyOn(Date, 'now').mockReturnValue(10_000);
+      try {
+        fake.prompt.mockImplementationOnce(async () => {
+          sessions[0].onTurnTrace?.(trace);
+          expect(
+            (await runtime.requestSessionPatch(patch, token())).success,
+          ).toBe(true);
+        });
+        await runtime.prompt('edit', undefined, 1, [], turnId);
+        clock.mockReturnValue(10_000 + elapsed);
+        for (const [index, id] of [
+          crypto.randomUUID(),
+          turnId,
+          turnId,
+        ].entries()) {
+          runtime.notifyModelChanged(
+            { rootPath, document, baseDocument: document, revision: 3 + index },
+            { turnId: id, kind },
+          );
+        }
+        expect(exportFeedback).toHaveBeenCalledTimes(expected);
+        if (expected) expect(exportFeedback).toHaveBeenCalledWith(trace, kind);
+      } finally {
+        clock.mockRestore();
+        runtime.dispose();
+      }
+    },
+  );
   it('includes the committed display names in the result of each modeling tool', async () => {
     const { runtime, fake, token } = setup();
     fake.prompt.mockImplementation(async () => {

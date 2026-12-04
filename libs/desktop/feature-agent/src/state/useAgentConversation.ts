@@ -83,6 +83,7 @@ export const useAgentConversation = (
       text: string,
       focus?: AgentTurnFocus,
       promptPrefix = '',
+      retryOfTurnId?: string,
     ): Promise<AgentPromptResult> => {
       const trimmed = text.trim();
       if (!trimmed || active.current)
@@ -120,7 +121,13 @@ export const useAgentConversation = (
         // The live-model bridge supplies editorId/revision and replays any
         // missed transactions before releasing the document write lock.
         result = await executePrompt(
-          { rootPath, text: promptPrefix + trimmed, focus, turnId: turn.id },
+          {
+            rootPath,
+            text: promptPrefix + trimmed,
+            focus,
+            turnId: turn.id,
+            ...(retryOfTurnId && { retryOfTurnId }),
+          },
           () => turn.interrupted,
         );
       } catch (error) {
@@ -171,6 +178,7 @@ export const useAgentConversation = (
         user.content,
         transcript.focusByMessageId.get(user.id),
         typeof prefix === 'string' ? prefix : '',
+        user.id.slice(0, -':user'.length),
       );
     },
     [submit, transcript],

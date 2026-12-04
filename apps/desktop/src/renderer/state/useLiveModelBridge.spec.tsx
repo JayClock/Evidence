@@ -52,6 +52,8 @@ it('publishes each document transition immediately, not selection changes, and k
 
 it('replays missed commits once and keeps agent history as one accepted turn', async () => {
   const api = installDesktopApi();
+  const notify = vi.spyOn(api.agent, 'notifyModelChanged');
+  const turnId = crypto.randomUUID();
   const base = createDesktopFixture();
   const session = createModelSession({ document: base });
   const { result } = renderHook(() =>
@@ -108,7 +110,7 @@ it('replays missed commits once and keeps agent history as one accepted turn', a
     const response = await result.current.prompt({
       rootPath: '/model',
       text: 'change the name',
-      turnId: crypto.randomUUID(),
+      turnId,
     });
     expect(response.success).toBe(false);
   });
@@ -123,10 +125,15 @@ it('replays missed commits once and keeps agent history as one accepted turn', a
   act(() => {
     session.undo();
   });
+  expect(notify.mock.lastCall?.[0].feedback).toEqual({
+    turnId,
+    kind: 'undo_ai_write',
+  });
   expect(session.getDocument().entities[0].label).toBe('local');
   act(() => {
     session.undo();
   });
+  expect(notify.mock.lastCall?.[0].feedback).toBeUndefined();
   expect(session.getDocument()).toEqual(base);
   await act(async () => {
     session.redo();
@@ -134,4 +141,48 @@ it('replays missed commits once and keeps agent history as one accepted turn', a
   });
   expect(session.getDocument().entities[0].label).toBe('agent 2');
   expect(api.agentMock.liveModel()?.document).toEqual(session.getDocument());
+});
+
+it('reports review rejection and an immediate overwrite of the accepted agent field', async () => {
+  const api = installDesktopApi();
+  const notify = vi.spyOn(api.agent, 'notifyModelChanged');
+  const base = createDesktopFixture();
+  const session = createModelSession({ document: base });
+  renderHook(() => useLiveModelBridge('/model', session, base));
+  const entity = base.entities[0];
+  const stage = (turnId: string) =>
+    api.agentMock.commitPatch(
+      {
+        operator: 'apply_model_patch',
+        rationale: 'rename',
+        patches: [{ op: 'replace', path: '/entities/0/label', value: 'agent' }],
+      },
+      undefined,
+      turnId,
+    );
+  const rejected = crypto.randomUUID(),
+    accepted = crypto.randomUUID();
+  await act(async () => {
+    stage(rejected);
+    session.revertReview();
+  });
+  expect(notify.mock.lastCall?.[0].feedback).toEqual({
+    kind: 'reject_patch',
+    turnId: rejected,
+  });
+  await act(async () => {
+    stage(accepted);
+    session.acceptReview();
+  });
+  expect(notify.mock.lastCall?.[0].feedback).toBeUndefined();
+  await act(async () => {
+    session.dispatch({
+      operator: 'rename_entity',
+      input: { entityId: entity.id, label: 'user' },
+    });
+  });
+  expect(notify.mock.lastCall?.[0].feedback).toEqual({
+    kind: 'overwrite_ai_write',
+    turnId: accepted,
+  });
 });

@@ -167,12 +167,22 @@ export interface AgentPromptInput extends AgentProjectInput {
   text: string;
   focus?: AgentTurnFocus;
   turnId?: string;
+  retryOfTurnId?: string;
   /** The editor's last published document revision. */
   revision?: number;
   editorId?: string;
 }
 
-export type LiveModelInput = LiveDeliveryInput & { editorId: string };
+export const PatchFeedbackSchema = z
+  .object({
+    turnId: z.string().uuid(),
+    kind: z.enum(['undo_ai_write', 'reject_patch', 'overwrite_ai_write']),
+  })
+  .strict();
+export type LiveModelInput = LiveDeliveryInput & {
+  editorId: string;
+  feedback?: z.infer<typeof PatchFeedbackSchema>;
+};
 
 export type AgentActionResult =
   | { success: true }
