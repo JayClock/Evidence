@@ -1,7 +1,13 @@
 import { buildDeliveryRoutes } from '@evidence-poc/evidence-api/delivery';
 import path from 'node:path';
 
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import {
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+  within,
+} from '@testing-library/react';
 import { beforeAll, describe, expect, it, vi } from 'vitest';
 
 import { readModelDirectory } from '@evidence-poc/evidence-model-io';
@@ -178,14 +184,17 @@ describe('EditorScreen with product-procurement', () => {
     ) as HTMLElement;
 
     fireEvent.click(contract);
-    expect(screen.getByRole('region', { name: '对象摘要' })).toBeVisible();
-
+    const summary = within(screen.getByRole('region', { name: '对象摘要' }));
+    expect(summary.getByText('合同')).toBeVisible();
+    expect(summary.getByText('商品采购协议上下文')).toBeVisible();
+    expect(summary.getByRole('textbox', { name: '业务名称' })).toHaveValue(
+      '商品采购协议',
+    );
+    const tabs = within(screen.getByRole('tablist', { name: '对象详情分区' }));
+    expect(tabs.getAllByRole('tab')).toHaveLength(2);
     expect(
-      screen.getAllByText('25cc1ca8-aa76-5b05-9b4f-cc85b10747f4').length,
-    ).toBeGreaterThan(0);
-    fireEvent.mouseDown(screen.getByRole('tab', { name: '关系与接口' }), {
-      button: 0,
-    });
-    expect(screen.getByText('责任锚定')).toBeInTheDocument();
+      tabs.getByRole('tab', { name: '业务与权责', selected: true }),
+    ).toBeVisible();
+    expect(tabs.getByRole('tab', { name: '规则与字段' })).toBeVisible();
   });
 });

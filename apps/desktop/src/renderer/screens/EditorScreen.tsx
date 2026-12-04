@@ -326,22 +326,6 @@ const EditorWorkspace = ({
                 <EditorDetailsRail
                   analysis={delivery.analysis}
                   selectionError={delivery.error}
-                  onToggleRoute={
-                    pendingPersistence || delivery.loading || delivery.stale
-                      ? undefined
-                      : (id, checked) => {
-                          const ids = new Set(
-                            delivery.analysis?.candidateRoutes
-                              .filter(
-                                (route) => route.selected && !route.locked,
-                              )
-                              .map((route) => route.id),
-                          );
-                          if (checked) ids.add(id);
-                          else ids.delete(id);
-                          delivery.updateSelection([...ids]);
-                        }
-                  }
                   onPlayStory={(storyId) =>
                     storyId
                       ? playback.openStory(storyId)

@@ -122,7 +122,7 @@ describe('useEditorShortcuts', () => {
     setup({ toggleCanvasLens });
     render(
       <>
-        <input aria-label="英文业务名" />
+        <input aria-label="业务名称" />
         <div contentEditable="plaintext-only" data-testid="plaintext" />
         <dialog open>
           <button type="button">弹窗按钮</button>

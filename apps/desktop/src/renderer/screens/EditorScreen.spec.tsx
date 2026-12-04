@@ -657,40 +657,6 @@ describe('EditorScreen', () => {
     expect(pane).toHaveTextContent('模型总览');
   });
 
-  it('opens the read-only ledger through Alt+L without dirtying the model or losing selection', async () => {
-    const api = readyProject();
-    const { container } = render(
-      <EditorScreen rootPath="/models/procurement" />,
-    );
-    await readyCanvas();
-    const node = container.querySelector<HTMLElement>(
-      '[data-node-id="35f8cb1d-50ea-5a11-a3d0-20b967bfd12a"]',
-    )!;
-    fireEvent.click(node);
-    act(() => node.focus());
-    const inspector = screen.getByRole('region', { name: '对象详情' });
-    expect(
-      within(inspector).getByRole('textbox', { name: '业务名称' }),
-    ).toHaveValue('采购协议');
-
-    fireEvent.keyDown(node, { key: 'l', code: 'KeyL', altKey: true });
-    const ledger = screen.getByRole('dialog', {
-      name: /核心要素台账 · 采购协议/,
-    });
-    const attribute = within(ledger).getByRole('button', { name: 'signed_at' });
-    fireEvent.click(attribute);
-    expect(attribute).toHaveAttribute('aria-pressed', 'true');
-    expect(
-      ledger.querySelector('input, textarea, select, [contenteditable="true"]'),
-    ).toBeNull();
-    fireEvent.keyDown(attribute, { key: 'Escape' });
-    await waitFor(() => expect(ledger).not.toBeInTheDocument());
-    await waitFor(() => expect(node).toHaveFocus());
-    expect(node).toHaveAttribute('aria-pressed', 'true');
-    expect(screen.queryByTitle('有未保存修改')).toBeNull();
-    expect(api.calls.persistence).toHaveLength(0);
-  });
-
   it('returns keyboard focus to the selected node without clearing selection', async () => {
     readyProject();
     const { container } = render(

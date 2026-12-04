@@ -268,30 +268,24 @@ describe('direct manipulation in the desktop editor', () => {
       screen.getByRole('button', { name: '交付请求（履约请求）' }),
     );
     fireEvent.click(screen.getByRole('button', { name: '画布工程透视' }));
-    const name = details().getByRole('textbox', { name: '英文业务名' });
-    fireEvent.change(name, { target: { value: 'Revised Delivery Request' } });
+    const name = details().getByRole('textbox', { name: '业务名称' });
+    fireEvent.change(name, { target: { value: '设备交付请求' } });
     fireEvent.blur(name);
     const saved = () => api.calls.persistence.at(-1)!.document;
     const savedRequest = () =>
       saved().entities.find((e) => e.id === request.id)!;
     expect(savedRequest()).toMatchObject({
-      name: 'Revised Delivery Request',
-      key: 'evidence.revised-delivery-request',
-    });
-    fireEvent.keyDown(window, { key: 'z', metaKey: true });
-    expect(savedRequest()).toMatchObject({
+      label: '设备交付请求',
       name: request.name,
       key: request.key,
     });
-    expect(details().getByRole('textbox', { name: '业务键' })).toHaveValue(
-      request.key,
-    );
+    fireEvent.keyDown(window, { key: 'z', metaKey: true });
+    expect(savedRequest().label).toBe(request.label);
+    expect(name).toHaveValue(request.label);
     fireEvent.keyDown(window, { key: 'z', metaKey: true, shiftKey: true });
-    expect(savedRequest().key).toBe('evidence.revised-delivery-request');
+    expect(savedRequest().label).toBe('设备交付请求');
+    expect(name).toHaveValue('设备交付请求');
     const renameWrites = api.calls.persistence.length;
-    fireEvent.mouseDown(details().getByRole('tab', { name: '关系与接口' }), {
-      button: 0,
-    });
     const role = details().getByRole('combobox', { name: '签署/经办角色' });
     chooseOption(role, '采购方');
     expect(role).toHaveTextContent('供应方');
@@ -299,7 +293,7 @@ describe('direct manipulation in the desktop editor', () => {
     const badge = within(screen.getByLabelText('履约模型画布')).getByRole(
       'button',
       {
-        name: '切换责任角色：交付请求',
+        name: '切换责任角色：设备交付请求',
       },
     );
     fireEvent.keyDown(badge, { key: 'ArrowDown' });
