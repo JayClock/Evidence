@@ -130,6 +130,15 @@ export const projectStoryFacts = (
     exact.set(stepRef(step), step);
   }
   const resolve = (ref: string) => exact.get(ref);
+  const isBreach = trace.kind === 'breach_branch';
+  const fork = isBreach ? trace.forkedFrom : undefined;
+  const anchor = fork && resolve(`${fork.storyId}#${fork.stepId}`);
+  const reason =
+    fork?.reason?.trim() ||
+    (fork?.triggerRuleRef && graph?.getRule(fork.triggerRuleRef)?.label);
+  const branchContext = anchor
+    ? `由第 ${anchor.sequence} 步《${anchor.entityLabel}》触发${reason ? `：${reason}` : ''}`
+    : reason;
   const upstream = new Map<FlowStepTrace, FlowStepTrace[]>();
   const downstream = new Map<FlowStepTrace, FlowStepTrace[]>();
   for (const step of ordered) {
@@ -277,12 +286,17 @@ export const projectStoryFacts = (
         prose,
         status: narration ? 'recorded' : 'baseline',
       },
-      documentCard: buildStoryDocument(step, graph, (ref) => {
-        const linked = resolve(ref) ?? priorByNumber.get(ref);
-        return linked && linked.sequence < step.sequence
-          ? `《${linked.entityLabel}》`
-          : undefined;
-      }),
+      documentCard: buildStoryDocument(
+        step,
+        graph,
+        (ref) => {
+          const linked = resolve(ref) ?? priorByNumber.get(ref);
+          return linked && linked.sequence < step.sequence
+            ? `《${linked.entityLabel}》`
+            : undefined;
+        },
+        { actorLabel: actor.roleLabel, verb: step.activity, isBreach },
+      ),
       ...(expectation && !rejectedExample ? { expectation } : {}),
     };
     if (!rejectedExample) {
@@ -298,6 +312,7 @@ export const projectStoryFacts = (
     flowId: trace.flowId,
     kind: trace.kind,
     forkedFrom: trace.forkedFrom,
+    ...(branchContext && { branchContext }),
     storyTitle: trace.flowTitle,
     storySummary:
       scenes.length === 0

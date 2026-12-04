@@ -130,9 +130,26 @@ it('projects a deterministic DST handoff from both dependency forms, with locali
       isControlGap: false,
     },
     documentCard: {
-      fields: [
-        { name: 'amount', label: '金额', value: '¥100,000.25' },
-        { name: 'agreement', label: 'agreement', value: '《采购合同》' },
+      statusLabel: '已提交',
+      referenceCode: 'PAY-1',
+      submittedBy: '供应商销售部填报',
+      isBreach: false,
+      systemFields: [],
+      submittedFields: [
+        {
+          name: 'amount',
+          label: '金额',
+          value: '¥100,000.25',
+          emphasis: 'highlight',
+          origin: 'submitted',
+        },
+        {
+          name: 'agreement',
+          label: 'agreement',
+          value: '《采购合同》',
+          origin: 'submitted',
+          isReference: true,
+        },
         {
           name: 'expired_at',
           label: '截止',
@@ -267,8 +284,16 @@ it.each([
   });
   expect(
     projectStoryFacts(flowFixture([step]), model).scenes[0]?.documentCard
-      .fields,
-  ).toEqual([{ name: 'amount', label: '金额', value: '¥39.00' }]);
+      .submittedFields,
+  ).toEqual([
+    {
+      name: 'amount',
+      label: '金额',
+      value: '¥39.00',
+      emphasis: 'highlight',
+      origin: 'submitted',
+    },
+  ]);
 });
 
 it('links a document number only to an unambiguous preceding business document', () => {
@@ -278,6 +303,11 @@ it('links a document number only to an unambiguous preceding business document',
     label: '对应合同',
     meaning: '签约凭据',
     valueType: 'id',
+    source: {
+      kind: 'preceding-evidence',
+      entityRef: contract.entityId,
+      attribute: 'id',
+    },
   });
   const payment = { ...request, values: { agreement: 'CT-088' } };
   const sameNumber = { ...contract, sequence: 3, stepId: 'another-contract' };
@@ -286,6 +316,189 @@ it('links a document number only to an unambiguous preceding business document',
     flowFixture([contract, payment, sameNumber, laterPayment]),
     model,
   ).scenes;
-  expect(scenes[1]?.documentCard.fields[0]?.value).toBe('《采购合同》');
-  expect(scenes[3]?.documentCard.fields[0]?.value).toBe('CT-088');
+  expect(scenes[1]?.documentCard.submittedFields[0]).toMatchObject({
+    value: '《采购合同》',
+    isReference: true,
+    origin: 'submitted',
+  });
+  expect(scenes[3]?.documentCard.submittedFields[0]?.value).toBe('CT-088');
+});
+
+it('keeps calculated and carried-over values with their modeled provenance', () => {
+  const model = modelFixture();
+  const supplierId = 'supplier-profile';
+  model.entities.push({
+    type: 'entity',
+    id: supplierId,
+    key: 'supplier.profile',
+    name: 'Supplier Profile',
+    label: '供应商档案',
+    category: 'participant',
+    kind: 'party',
+    attributes: [
+      {
+        name: 'region',
+        label: '供应区域',
+        meaning: '供应商所在区域',
+        valueType: 'string',
+      },
+    ],
+  });
+  const entity = model.entities.find(isFulfillmentRequest)!;
+  entity.attributes![0]!.derivedByRuleRef = 'rule.total';
+  model.rules.push({
+    type: 'rule',
+    id: 'rule.total',
+    kind: 'derivation',
+    label: '含税货款计算',
+    description: '按合同计价',
+    contextRef: entity.contextRef!,
+    bindings: {},
+    expression: '100',
+    resultType: 'int',
+    target: { entityRef: entity.id, attribute: 'amount' },
+  });
+  entity.attributes!.push(
+    {
+      name: 'lot',
+      label: '合同批号',
+      meaning: '沿用合同批号',
+      valueType: 'string',
+      source: {
+        kind: 'preceding-evidence',
+        entityRef: contract.entityId,
+        attribute: 'lot',
+      },
+    },
+    {
+      name: 'region',
+      label: '供应区域',
+      meaning: '供应商区域',
+      valueType: 'string',
+      source: {
+        kind: 'domain-source',
+        entityRef: supplierId,
+        attribute: 'region',
+      },
+    },
+    {
+      name: 'contract_ids',
+      label: '关联合同',
+      meaning: '选定的采购合同',
+      valueType: 'list',
+      source: {
+        kind: 'preceding-evidence',
+        entityRef: contract.entityId,
+        attribute: 'id',
+      },
+    },
+  );
+  const payment = {
+    ...request,
+    values: {
+      amount: 100,
+      lot: 'CT-088',
+      region: '华东',
+      contract_ids: ['purchase#sign'],
+    },
+  };
+  const card = projectStoryFacts(flowFixture([contract, payment]), model)
+    .scenes[1]!.documentCard;
+  expect(card.submittedFields).toMatchObject([
+    {
+      name: 'contract_ids',
+      value: '《采购合同》',
+      origin: 'submitted',
+      isReference: true,
+    },
+  ]);
+  expect(card.systemFields).toMatchObject([
+    {
+      name: 'amount',
+      value: '100',
+      origin: 'derived',
+      emphasis: 'highlight',
+      explanation: '按「含税货款计算」自动核算',
+    },
+    {
+      name: 'lot',
+      value: 'CT-088',
+      origin: 'referenced',
+      explanation: '引自《采购合同》',
+    },
+    {
+      name: 'region',
+      value: '华东',
+      origin: 'referenced',
+      explanation: '引自《供应商档案》',
+    },
+  ]);
+});
+
+it('resolves a breach banner against the owning story and prefers the recorded reason', () => {
+  const model = modelFixture();
+  model.rules.push({
+    type: 'rule',
+    id: 'rule.late',
+    kind: 'breach',
+    label: '付款逾期',
+    description: '付款超过期限',
+    contextRef: request.contextRef!,
+    bindings: {},
+    expression: 'true',
+    resultType: 'bool',
+  });
+  const remedy = {
+    ...confirmation,
+    storyId: 'late',
+    stepId: request.stepId,
+    activity: '已签发',
+  };
+  const fork = {
+    storyId: request.storyId,
+    stepId: request.stepId,
+    triggerRuleRef: 'rule.late',
+  };
+  const trace = {
+    ...flowFixture([contract, { ...request, inherited: true }, remedy]),
+    flowId: 'late',
+    kind: 'breach_branch' as const,
+    forkedFrom: fork,
+  };
+  const facts = projectStoryFacts(trace, model);
+  expect(facts.branchContext).toBe('由第 2 步《付款申请单》触发：付款逾期');
+  expect(facts.scenes[2]!.documentCard).toMatchObject({
+    isBreach: true,
+    statusLabel: '已签发 · 违约处置',
+  });
+  expect(
+    projectStoryFacts(
+      { ...trace, forkedFrom: { ...fork, reason: '逾期五天' } },
+      model,
+    ).branchContext,
+  ).toBe('由第 2 步《付款申请单》触发：逾期五天');
+  expect(
+    projectStoryFacts({ ...trace, kind: 'primary' }, model).branchContext,
+  ).toBeUndefined();
+});
+
+it('keeps unmodeled values in a compact receipt and omits an unknown actor', () => {
+  const card = projectStoryFacts(
+    flowFixture([
+      stepFixture({
+        actorRef: undefined,
+        values: { ref: 'PAY-1', paid: true },
+      }),
+    ]),
+  ).scenes[0]!.documentCard;
+  expect(card).toEqual({
+    title: '付款申请单',
+    referenceCode: 'PAY-1',
+    statusLabel: '已提交',
+    isBreach: false,
+    submittedFields: [
+      { name: 'paid', label: 'paid', origin: 'submitted', value: '是' },
+    ],
+    systemFields: [],
+  });
 });

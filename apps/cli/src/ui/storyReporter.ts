@@ -25,8 +25,12 @@ const handoff = ({
   timing,
 }: StoryScene): string =>
   `${timing.displayDate} · ${actor.roleLabel}${recipient ? ` → ${recipient.roleLabel}` : ''}`;
-const detail = ({ label, value, note }: DocumentCardField) =>
-  `${label}：${value}${note ? `（${note}）` : ''}`;
+const receiptFields = ({
+  submittedFields,
+  systemFields,
+}: StoryScene['documentCard']) => [...submittedFields, ...systemFields];
+const detail = ({ label, value, explanation }: DocumentCardField) =>
+  `${label}：${value}${explanation ? `（${explanation}）` : ''}`;
 const paragraphs = (prose: string) => prose.trim().split(/\r?\n\s*\r?\n/u);
 const nextHeading = (scene: StoryScene) =>
   scene.expectation?.isControlGap ? '协同闭环待补' : '协同待办';
@@ -89,11 +93,10 @@ export function renderStoryMarkdown(
         for (const paragraph of paragraphs(scene.narrative.prose))
           lines.push(markdown(paragraph), '');
       lines.push(`#### ${markdown(scene.documentCard.title)}`, '');
-      if (scene.documentCard.fields.length)
+      const fields = receiptFields(scene.documentCard);
+      if (fields.length)
         lines.push(
-          ...scene.documentCard.fields.map(
-            (field) => `- ${markdown(detail(field))}`,
-          ),
+          ...fields.map((field) => `- ${markdown(detail(field))}`),
           '',
         );
       if (scene.expectation)
@@ -132,7 +135,7 @@ export function renderStoryText(
       if (!options.compact)
         lines.push('', ...paragraphs(scene.narrative.prose).map(inline), '');
       lines.push(`单据：${inline(scene.documentCard.title)}`);
-      for (const field of scene.documentCard.fields)
+      for (const field of receiptFields(scene.documentCard))
         lines.push(`  · ${inline(detail(field))}`);
       if (scene.expectation)
         lines.push(

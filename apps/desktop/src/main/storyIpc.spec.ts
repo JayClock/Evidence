@@ -103,10 +103,25 @@ describe('story IPC', () => {
     );
     expect(
       second.selected?.projection.scenes.flatMap(
-        ({ documentCard }) => documentCard.fields,
+        ({ documentCard }) => documentCard.submittedFields,
       ),
     ).toContainEqual(
-      expect.objectContaining({ name: 'quantity', value: '12' }),
+      expect.objectContaining({
+        name: 'quantity',
+        value: '12',
+        origin: 'submitted',
+      }),
+    );
+    expect(
+      second.selected?.projection.scenes.flatMap(
+        ({ documentCard }) => documentCard.systemFields,
+      ),
+    ).toContainEqual(
+      expect.objectContaining({
+        name: 'total_amount',
+        origin: 'derived',
+        explanation: '按「Total amount」自动核算',
+      }),
     );
     expect(
       second.selected?.projection.scenes.some(

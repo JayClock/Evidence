@@ -4,10 +4,12 @@ import {
   type FlowStepTrace,
 } from '@evidence-poc/evidence-model-core';
 import {
+  classifyKeyDataSource,
   compactCanonicalJson,
   type AttributeAST,
+  type EntityAST,
 } from '@evidence-poc/evidence-schema';
-import type { DocumentCardField, StoryScene } from './types.js';
+import type { DocumentCardField, StoryDocumentCard } from './types.js';
 
 /** Use the wall clock and offset declared by the example, not the machine's timezone. */
 export const businessDate = (value: string): string | undefined => {
@@ -34,6 +36,11 @@ export const documentReferenceOf = ({
   return undefined;
 };
 
+const isReferenceField = (
+  name: string,
+  valueType?: AttributeAST['valueType'],
+) => valueType === 'id' || name.endsWith('_ids');
+
 export function businessTextValue(
   value: string,
   field: Pick<AttributeAST, 'name' | 'valueType' | 'source'>,
@@ -45,8 +52,7 @@ export function businessTextValue(
   if (
     field.name !== 'id' &&
     field.name !== 'ref' &&
-    (field.valueType === 'id' ||
-      (field.valueType === 'list' && field.name.endsWith('_ids')) ||
+    (isReferenceField(field.name, field.valueType) ||
       field.source?.kind === 'preceding-evidence' ||
       value.includes('#'))
   ) {
@@ -59,21 +65,82 @@ export function businessTextValue(
   return /^[a-f0-9]{32,}$/iu.test(value) ? '未提供业务编号' : value;
 }
 
+export interface BuildStoryDocumentContext {
+  readonly actorLabel?: string;
+  readonly verb: string;
+  readonly isBreach: boolean;
+}
+
+function fieldProvenance(
+  entity: EntityAST | undefined,
+  attribute: AttributeAST | undefined,
+  graph: DomainGraph | undefined,
+): Pick<DocumentCardField, 'origin' | 'isReference' | 'explanation'> {
+  if (!entity || !attribute) return { origin: 'submitted' };
+  const kind = classifyKeyDataSource(entity, attribute);
+  if (kind === 'derived') {
+    const rule =
+      attribute.derivedByRuleRef && graph?.getRule(attribute.derivedByRuleRef);
+    return {
+      origin: 'derived',
+      explanation: rule ? `按「${rule.label}」自动核算` : '系统自动核算',
+    };
+  }
+  if (kind === 'preceding-evidence' || kind === 'domain-source') {
+    if (isReferenceField(attribute.name, attribute.valueType))
+      return { origin: 'submitted', isReference: true };
+    const source = attribute.source;
+    const label =
+      source &&
+      'entityRef' in source &&
+      graph?.getEntity(source.entityRef)?.label;
+    return {
+      origin: 'referenced',
+      explanation: label
+        ? `引自《${label}》`
+        : kind === 'domain-source'
+          ? '引自基础资料'
+          : '引自前序单据',
+    };
+  }
+  return { origin: 'submitted' };
+}
+
+function fieldEmphasis(
+  name: string,
+  attribute: AttributeAST | undefined,
+  value: unknown,
+): DocumentCardField['emphasis'] {
+  if (attribute?.valueType === 'money') return 'highlight';
+  if (
+    typeof value === 'number' ||
+    ['int', 'uint', 'decimal', 'double'].includes(attribute?.valueType ?? '')
+  )
+    return attribute?.keyData ? 'highlight' : 'number';
+  if (
+    /(?:编号|单号)/u.test(attribute?.label ?? '') ||
+    /(?:^|_)(?:no|number|code)$/u.test(name)
+  )
+    return 'number';
+  return undefined;
+}
+
 export const buildStoryDocument = (
   step: FlowStepTrace,
   graph: DomainGraph | undefined,
   referenceLabel: (ref: string) => string | undefined,
-): StoryScene['documentCard'] => {
+  { actorLabel, verb, isBreach }: BuildStoryDocumentContext,
+): StoryDocumentCard => {
+  const entity = graph?.getEntity(step.entityId);
   const attributes = new Map(
-    graph
-      ?.attributesOf(step.entityId)
-      .map((attribute) => [attribute.name, attribute]),
+    entity?.attributes?.map((attribute) => [attribute.name, attribute]),
   );
 
   const displayValue = (
     value: unknown,
     attribute: AttributeAST | undefined,
     name: string,
+    origin: DocumentCardField['origin'],
   ): string => {
     if (value === null) return '未填写';
     if (typeof value === 'boolean') return value ? '是' : '否';
@@ -87,9 +154,11 @@ export const buildStoryDocument = (
     }
     if (Array.isArray(value))
       return value
-        .map((item: unknown) => displayValue(item, attribute, name))
+        .map((item: unknown) => displayValue(item, attribute, name, origin))
         .join('、');
     if (typeof value !== 'string') return compactCanonicalJson(value);
+    // A carried-over scalar is the recorded value, even if it resembles a document reference.
+    if (origin === 'referenced') return businessDate(value) ?? value;
     return businessTextValue(
       value,
       attribute ?? { name },
@@ -105,8 +174,7 @@ export const buildStoryDocument = (
       return 4;
     const value = step.values[name];
     if (
-      attribute?.valueType === 'id' ||
-      (attribute?.valueType === 'list' && name.endsWith('_ids')) ||
+      isReferenceField(name, attribute?.valueType) ||
       (typeof value === 'string' &&
         value.includes('#') &&
         referenceLabel(value))
@@ -121,21 +189,55 @@ export const buildStoryDocument = (
       return 0;
     return 5;
   };
-  const fields = Object.keys(step.values)
+  const submittedFields: DocumentCardField[] = [];
+  const systemFields: DocumentCardField[] = [];
+  const names = Object.keys(step.values)
     .filter((name) => name !== 'id' && name !== 'ref')
     .sort()
-    .sort((a, b) => priority(a) - priority(b))
-    .map((name): DocumentCardField => {
-      const attribute = attributes.get(name);
-      const note =
-        attribute?.derivedByRuleRef &&
-        graph?.getRule(attribute.derivedByRuleRef)?.label;
-      return {
-        name,
-        label: attribute?.label ?? name,
-        value: displayValue(step.values[name], attribute, name),
-        ...(note && { note }),
-      };
+    .sort((a, b) => priority(a) - priority(b));
+  for (const name of names) {
+    const attribute = attributes.get(name);
+    const provenance = fieldProvenance(entity, attribute, graph);
+    const rawValue = step.values[name];
+    const emphasis = fieldEmphasis(name, attribute, rawValue);
+    const value = displayValue(rawValue, attribute, name, provenance.origin);
+    // Older models may link a prior step by ID without declaring an explicit source.
+    const references = Array.isArray(rawValue) ? rawValue : [rawValue];
+    const linksPriorStep =
+      provenance.origin === 'submitted' &&
+      references.length > 0 &&
+      references.every(
+        (ref) =>
+          typeof ref === 'string' &&
+          (isReferenceField(name, attribute?.valueType) || ref.includes('#')) &&
+          referenceLabel(ref),
+      );
+    const fields =
+      provenance.origin === 'submitted' ? submittedFields : systemFields;
+    fields.push({
+      name,
+      label: attribute?.label ?? name,
+      value,
+      ...provenance,
+      ...(linksPriorStep && { isReference: true }),
+      ...(emphasis && { emphasis }),
     });
-  return { title: step.entityLabel, fields };
+  }
+  const referenceCode = documentReferenceOf(step);
+  const completed = verb.startsWith('已') ? verb : `已${verb}`;
+  return {
+    title: step.entityLabel,
+    ...(referenceCode && { referenceCode }),
+    statusLabel:
+      (step.expectedStatus ?? 200) >= 400
+        ? '未受理'
+        : isBreach
+          ? `${completed} · 违约处置`
+          : completed,
+    isBreach,
+    ...(actorLabel &&
+      actorLabel !== '经办方待明确' && { submittedBy: `${actorLabel}填报` }),
+    submittedFields,
+    systemFields,
+  };
 };

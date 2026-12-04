@@ -45,15 +45,21 @@ const stories: BusinessStoryProjection[] = [
         ],
         documentCard: {
           title: '付款申请',
-          fields: [
+          statusLabel: '已提交',
+          isBreach: false,
+          systemFields: [
             {
               name: 'amount',
               label: '金额',
               value: '¥500.00',
-              note: '按约定单价计算',
+              origin: 'derived',
+              explanation: '按约定单价计算',
             },
+          ],
+          submittedFields: [
             {
               name: 'memo',
+              origin: 'submitted',
               label: '备注',
               value: '<script>x</script> | [链接](https://example.com)',
             },

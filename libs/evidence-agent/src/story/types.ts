@@ -5,12 +5,28 @@ import type {
   TerminalRemedyKind,
 } from '@evidence-poc/evidence-schema';
 
-/** A field on a business document, with an optional explanation from its derivation rule. */
+export type DocumentCardFieldOrigin = 'submitted' | 'derived' | 'referenced';
+export type DocumentCardFieldEmphasis = 'normal' | 'number' | 'highlight';
+
+/** The recorded value and its business provenance on a receipt. */
 export interface DocumentCardField {
   readonly name: string;
   readonly label: string;
   readonly value: string;
-  readonly note?: string;
+  readonly origin: DocumentCardFieldOrigin;
+  readonly isReference?: true;
+  readonly emphasis?: DocumentCardFieldEmphasis;
+  readonly explanation?: string;
+}
+
+export interface StoryDocumentCard {
+  readonly title: string;
+  readonly referenceCode?: string;
+  readonly statusLabel: string;
+  readonly isBreach: boolean;
+  readonly submittedBy?: string;
+  readonly submittedFields: readonly DocumentCardField[];
+  readonly systemFields: readonly DocumentCardField[];
 }
 
 interface StoryRole {
@@ -78,16 +94,14 @@ export interface StoryScene {
   readonly activity: DomainActivity;
   readonly prerequisites: readonly CausalPrerequisite[];
   readonly narrative: StoryNarrativeText;
-  readonly documentCard: {
-    readonly title: string;
-    readonly fields: readonly DocumentCardField[];
-  };
+  readonly documentCard: StoryDocumentCard;
   readonly expectation?: NextStepExpectation;
 }
 
 export interface BusinessStoryProjection {
   readonly kind?: StoryKind;
   readonly forkedFrom?: StoryForkAnchor;
+  readonly branchContext?: string;
   readonly flowId: string;
   readonly storyTitle: string;
   readonly storySummary: string;

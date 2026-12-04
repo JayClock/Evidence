@@ -99,11 +99,13 @@ describe('built evidence story binary', () => {
     expect(
       payment?.scenes.map((scene) => scene.activity.workObject.entityLabel),
     ).toEqual(['采购协议', '货款支付申请', '货款支付确认', '货款支付确认']);
-    expect(payment?.scenes[2]?.documentCard.fields).toContainEqual({
+    expect(payment?.scenes[2]?.documentCard.systemFields).toContainEqual({
       name: 'total_amount',
       label: 'total_amount',
       value: '500',
-      note: 'Total amount',
+      origin: 'derived',
+      emphasis: 'number',
+      explanation: '按「Total amount」自动核算',
     });
     expect(payment?.scenes[2]?.prerequisites).toEqual(
       expect.arrayContaining([

@@ -9,6 +9,9 @@ export { describeStoryExpectation } from './story/storyExpectation.js';
 export type {
   BusinessStoryProjection,
   DocumentCardField,
+  DocumentCardFieldOrigin,
+  DocumentCardFieldEmphasis,
+  StoryDocumentCard,
   StoryScene,
 } from './story/types.js';
 

@@ -123,7 +123,12 @@ describe('M1 trace to M2 story integration', () => {
         );
         for (const [index, scene] of projection.scenes.entries()) {
           expect(
-            scene.documentCard.fields.map(({ name }) => name).sort(),
+            [
+              ...scene.documentCard.submittedFields,
+              ...scene.documentCard.systemFields,
+            ]
+              .map(({ name }) => name)
+              .sort(),
           ).toEqual(
             Object.keys(flow.steps[index]!.values)
               .filter((name) => name !== 'id' && name !== 'ref')
