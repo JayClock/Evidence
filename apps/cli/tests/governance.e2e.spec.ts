@@ -248,3 +248,20 @@ it('accepts an additive deposit contract and blocks new required caller fields',
   expect(serviceBreaking.code, serviceBreaking.stderr).toBe(1);
   expect(JSON.parse(serviceBreaking.stdout).hasBreakingChanges).toBe(true);
 }, 30000);
+
+it('checks published workspace scopes even when operations are otherwise compatible', async () => {
+  const exported = await invoke(['export', '--openapi']);
+  expect(exported.code, exported.stderr).toBe(0);
+  const release = path.join(root, '.evidence/delivery/release');
+  const context = path.join(
+    release,
+    'contexts/49eed369-c00a-5d32-a50b-e138642ff58b/openapi.json',
+  );
+  const result = await invoke([
+    'diff',
+    context,
+    path.join(release, 'openapi.json'),
+  ]);
+  expect(result.code).toBe(1);
+  expect(result.stderr).toContain('API_SCOPE_MISMATCH');
+});

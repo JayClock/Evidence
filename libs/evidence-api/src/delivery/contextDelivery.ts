@@ -251,21 +251,13 @@ export async function planContextDelivery(
           selectedRoutes,
           snapshot.routes,
         );
-  const { openapi } = release;
-  const aggregate = { ...openapi, info: { ...openapi.info } };
-  const excluded = contextIds.filter(
-    (contextRef) => (byContext.get(contextRef)?.length ?? 0) > 0,
-  );
-  const draftDescription = `${aggregate.info.description}\n自动同步的 API 草稿，不代表已授权发布。`;
-  aggregate.info.description = excluded.length
-    ? `${draftDescription}\n未收录的上下文：${excluded.join('、')}。`
-    : draftDescription;
+  const aggregate = release.openapi;
   await assertOpenApiContract(aggregate);
-
   const views = new Map(
-    contextContractsOf({ ...release, openapi: aggregate }).map(
-      ({ contextId, contract }) => [contextId, contract],
-    ),
+    contextContractsOf(release).map(({ contextId, contract }) => [
+      contextId,
+      contract,
+    ]),
   );
   return {
     modelId: snapshot.modelId,
@@ -285,9 +277,6 @@ export async function planContextDelivery(
     contexts: contextIds.map((contextRef) => {
       const issues = normalizeDiagnostics(byContext.get(contextRef) ?? []);
       const contract = views.get(contextRef);
-      if (contract) {
-        contract.info.description = draftDescription;
-      }
       return {
         contextId: contextRef,
         issues,

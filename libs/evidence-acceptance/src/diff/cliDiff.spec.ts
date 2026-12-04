@@ -70,7 +70,7 @@ it.each([
   ).toEqual({ exitCode: 2, error, output: null });
 });
 
-it('compares exported service contracts without re-projecting them', async () => {
+it('compares standalone OpenAPI documents independently of their original scope', async () => {
   const directory = mkdtempSync(path.join(tmpdir(), 'api-service-diff-'));
   try {
     const { document } = await readModelDirectory(

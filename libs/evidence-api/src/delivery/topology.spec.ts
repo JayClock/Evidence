@@ -24,40 +24,40 @@ const model = async (): Promise<DomainModelDocument> => {
 };
 
 describe('buildDeliveryTopology', () => {
-  it('turns each Context into exactly one service with business route ownership', async () => {
+  it('assigns business routes to their owning context IDs', async () => {
     const { contexts } = buildDeliveryTopology(await model());
 
-    expect(contexts.map((service) => service.id)).toEqual([
+    expect(contexts.map((boundary) => boundary.id)).toEqual([
       'f1ce3090-1166-55d6-ab37-36bcecda11bd',
       'b42f9151-623d-5450-b4a0-8d9713d923bf',
       '35c9520e-e827-5d80-9f42-d2a4e1ad217f',
       'c5bedf93-d5a9-597b-83b4-dd0597ac2c92',
     ]);
-    expect(contexts.map((service) => service.routePrefixes)).toEqual([
+    expect(contexts.map((boundary) => boundary.routePrefixes)).toEqual([
       ['/products'],
       ['/product-inquiries', '/product-procurements'],
       ['/product-inquiries'],
       ['/wechat-payments-6usx9m'],
     ]);
-    for (const service of contexts) {
-      expect(service).not.toHaveProperty('lane');
-      expect(service.routes.length).toBeGreaterThan(0);
+    for (const boundary of contexts) {
+      expect(boundary).not.toHaveProperty('lane');
+      expect(boundary.routes.length).toBeGreaterThan(0);
     }
   });
 
   it('reads a pre-contract Context as a channel and a domain Context as a domain', async () => {
     const { contexts } = buildDeliveryTopology(await model());
     const kindOf = (id: string) =>
-      contexts.find((service) => service.id === id)?.kind;
+      contexts.find((boundary) => boundary.id === id)?.kind;
 
     expect(kindOf('35c9520e-e827-5d80-9f42-d2a4e1ad217f')).toBe('channel');
     expect(kindOf('f1ce3090-1166-55d6-ab37-36bcecda11bd')).toBe('domain');
   });
 
-  it('marks the Context that answers a capability socket as a capability service', async () => {
+  it('marks the Context that answers a capability socket as a capability boundary', async () => {
     const { contexts, links } = buildDeliveryTopology(await model());
     const wechat = contexts.find(
-      (service) => service.id === 'c5bedf93-d5a9-597b-83b4-dd0597ac2c92',
+      (boundary) => boundary.id === 'c5bedf93-d5a9-597b-83b4-dd0597ac2c92',
     );
     const capability = links.filter((link) => link.kind === 'capability');
 
@@ -173,7 +173,7 @@ it('keeps shared confirmation creation and reverse lookup with their owner', asy
   ).toHaveProperty('get');
 });
 
-it('exports valid service contracts whose unchanged operations partition the public API', async () => {
+it('exports valid context contracts whose unchanged operations partition the public API', async () => {
   const delivery = buildSelectedDelivery(await model());
   const seen = new Set<string>();
   for (const { contextId, contract } of contextContractsOf(delivery)) {

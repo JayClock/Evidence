@@ -14,6 +14,7 @@ import { OasdiffError } from './diff/oasdiffRunner.js';
 import {
   checkWorkspacePath,
   openWorkspace,
+  workspacePaths,
   selectionForModelDirectory,
   contextContractPath,
 } from '@evidence-poc/evidence-model-io';
@@ -67,11 +68,13 @@ export const runDiff = async (options: DiffCliOptions): Promise<CliResult> => {
   try {
     const releaseScope = (file: string) => {
       const match =
-        /^(.*)\/\.evidence\/delivery\/release\/(?:(contexts|deployments)\/([^/]+)\/)?openapi\.json$/.exec(
+        /^(.*)\/\.evidence\/delivery\/release\/(?:(contexts|deployments|services)\/([^/]+)\/)?openapi\.json$/.exec(
           file.split(path.sep).join('/'),
         );
       if (!match) return undefined;
-      const workspace = openWorkspace(match[1]!);
+      const workspace = workspacePaths(match[1]!);
+      if (!statSync(workspace.manifest, { throwIfNoEntry: false }))
+        return undefined;
       const projectionFile = path.join(workspace.release, 'projection.json');
       const modelId = statSync(projectionFile, { throwIfNoEntry: false })
         ? readPublishedProjection(workspace.root).modelId

@@ -11,18 +11,12 @@ export interface ContractComparison extends OasdiffComparison {
   targetModelDigest: string;
 }
 
-/** Compare published artefacts at the same capability scope, without re-projecting them. */
+/** Compare standalone OpenAPI inputs using the native comparator. */
 export const compareOpenApiContracts = async (
   base: Record<string, unknown>,
   target: Record<string, unknown>,
   runner = new OasdiffRunner(),
-): Promise<OasdiffComparison> => {
-  await Promise.all([
-    assertOpenApiContract(base),
-    assertOpenApiContract(target),
-  ]);
-  return runner.compare(base, target);
-};
+): Promise<OasdiffComparison> => runner.compare(base, target);
 
 /** Compares the final contracts, including validated route overlays. */
 export const compareContracts = async (
@@ -37,6 +31,10 @@ export const compareContracts = async (
     throw new Error(
       diagnostics.map((item) => `${item.code}: ${item.message}`).join('\n'),
     );
+  await Promise.all([
+    assertOpenApiContract(base.openapi),
+    assertOpenApiContract(target.openapi),
+  ]);
   const comparison = await compareOpenApiContracts(
     { ...base.openapi },
     { ...target.openapi },

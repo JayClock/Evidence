@@ -67,6 +67,7 @@ export const API_PROJECTION_SCHEMA_TEXT = String.raw`{
         "required": [
           "id",
           "operationId",
+          "contextRef",
           "namingId",
           "entityKey",
           "method",
@@ -89,6 +90,7 @@ export const API_PROJECTION_SCHEMA_TEXT = String.raw`{
           "id": {
             "type": "string"
           },
+          "contextRef": { "type": "string", "minLength": 1 },
           "namingId": { "type": "string" },
           "entityKey": { "type": "string" },
           "operationId": {
@@ -247,6 +249,7 @@ export const API_PROJECTION_SCHEMA_TEXT = String.raw`{
         "type": "object",
         "required": [
           "id",
+          "kind",
           "routePrefixes",
           "routes"
         ],
@@ -254,6 +257,7 @@ export const API_PROJECTION_SCHEMA_TEXT = String.raw`{
           "id": {
             "type": "string"
           },
+          "kind": { "enum": ["channel", "fulfillment", "domain", "capability"] },
           "routePrefixes": {
             "type": "array",
             "uniqueItems": true,

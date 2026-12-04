@@ -4,6 +4,7 @@ import {
   mkdtempSync,
   readFileSync,
   readdirSync,
+  renameSync,
   realpathSync,
   rmSync,
   symlinkSync,
@@ -107,4 +108,25 @@ it('rejects symlinked artifacts and an output owned by another model source', as
     'manifest.json',
     'openapi.json',
   ]);
+});
+
+it('upgrades owned v10 drafts while preserving edited and unrelated workspace files', async () => {
+  const { document } = await fullLifecycleIndex();
+  const plan = await planSelectedContexts(document);
+  writeContextDelivery(out, plan);
+  const legacy = path.join(out, 'services');
+  renameSync(path.join(out, 'contexts'), legacy);
+  const [edited, pristine] = plan.contexts;
+  const notes = path.join(legacy, edited!.contextId, 'README.md');
+  writeFileSync(notes, 'local notes');
+  writeFileSync(path.join(legacy, 'notes.md'), 'other');
+  expect(verifyContextDelivery(out, plan)).toContain(
+    `services/${pristine!.contextId}/openapi.json`,
+  );
+  writeContextDelivery(out, plan);
+  expect(readFileSync(notes, 'utf8')).toBe('local notes');
+  expect(readdirSync(legacy).sort()).toEqual(
+    [edited!.contextId, 'notes.md'].sort(),
+  );
+  expect(verifyContextDelivery(out, plan)).toEqual([]);
 });

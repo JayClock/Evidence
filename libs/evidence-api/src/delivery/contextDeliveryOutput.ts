@@ -8,6 +8,7 @@ import {
   mkdirSync,
   openSync,
   readFileSync,
+  readdirSync,
   renameSync,
   rmSync,
   rmdirSync,
@@ -173,6 +174,52 @@ function emptyContextFiles(root: string, plan: ContextDeliveryPlan): string[] {
     });
 }
 
+/** Retire v10 drafts only once a replacement is ready or the context is empty.
+ * A foreign, edited or unmarked directory belongs to the workspace owner. */
+function legacyDraftFiles(root: string, plan: ContextDeliveryPlan): string[] {
+  const base = path.join(root, 'services');
+  if (!statOf(base)?.isDirectory()) return [];
+  const blocked = new Set(
+    plan.contexts
+      .filter((context) => context.status === 'blocked')
+      .map((context) => context.contextId),
+  );
+  return readdirSync(base, { withFileTypes: true }).flatMap((entry) => {
+    if (!entry.isDirectory() || blocked.has(entry.name)) return [];
+    const directory = path.join(base, entry.name);
+    const marker = path.join(directory, '.context-manifest.json');
+    if (!statOf(marker)?.isFile()) return [];
+    let owner;
+    try {
+      owner = JSON.parse(readFileSync(marker, 'utf8'));
+    } catch (error) {
+      if (error instanceof SyntaxError) return [];
+      throw error;
+    }
+    if (
+      owner?.modelId !== plan.modelId ||
+      owner.contextId !== entry.name ||
+      owner.mode !== 'draft'
+    )
+      return [];
+    const owned = ['openapi.json', 'README.md']
+      .map((name) => path.join(directory, name))
+      .filter((file) => statOf(file));
+    if (
+      !owned.every(
+        (file) =>
+          statOf(file)?.isFile() &&
+          digestBytes(readFileSync(file, 'utf8')) ===
+            owner.files?.[path.basename(file)],
+      )
+    )
+      return [];
+    return [...owned, marker].map((file) =>
+      path.relative(root, file).split(path.sep).join('/'),
+    );
+  });
+}
+
 export function verifyContextDelivery(
   out: string,
   plan: ContextDeliveryPlan,
@@ -187,7 +234,11 @@ export function verifyContextDelivery(
         ? []
         : [relative],
   );
-  return [...stale, ...emptyContextFiles(out, plan)];
+  return [
+    ...stale,
+    ...emptyContextFiles(out, plan),
+    ...legacyDraftFiles(out, plan),
+  ];
 }
 
 /**
@@ -233,11 +284,25 @@ export function writeContextDelivery(
       }
     }
     const removed = emptyContextFiles(out, plan);
+    const legacy = legacyDraftFiles(out, plan);
     for (const relative of removed) rmSync(filePath(out, relative, false));
     for (const { temp, file } of pending) renameSync(temp, file);
+    for (const relative of legacy) rmSync(path.join(out, relative));
+    if (legacy.length) {
+      const directories = new Set(
+        legacy.map((relative) => path.dirname(path.join(out, relative))),
+      );
+      directories.add(path.join(out, 'services'));
+      for (const directory of directories)
+        if (!readdirSync(directory).length) rmdirSync(directory);
+    }
     return {
       directory: out,
-      changedFiles: [...removed, ...pending.map(({ relative }) => relative)],
+      changedFiles: [
+        ...removed,
+        ...legacy,
+        ...pending.map(({ relative }) => relative),
+      ],
       synced: plan.contexts.filter(({ status }) => status === 'ready').length,
       blocked: plan.contexts.filter(({ status }) => status === 'blocked')
         .length,
