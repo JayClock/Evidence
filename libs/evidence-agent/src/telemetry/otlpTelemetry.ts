@@ -1,0 +1,179 @@
+import { createHash } from 'node:crypto';
+import {
+  ROOT_CONTEXT,
+  SpanStatusCode,
+  trace,
+  type Span,
+} from '@opentelemetry/api';
+import { OTLPTraceExporter } from '@opentelemetry/exporter-trace-otlp-proto';
+import { resourceFromAttributes } from '@opentelemetry/resources';
+import { ATTR_SERVICE_NAME } from '@opentelemetry/semantic-conventions';
+import {
+  BatchSpanProcessor,
+  TracerProvider,
+  type SpanProcessor,
+} from '@opentelemetry/sdk-trace';
+import { blockCodes, genAi, redactTraceText } from './genAiAttributes.js';
+import type { HarnessTelemetry, TurnIdentity } from './otelHarnessTracer.js';
+
+function exporter(env: NodeJS.ProcessEnv) {
+  const url =
+    env.EVIDENCE_OTEL_ENDPOINT ??
+    `${(env.LANGFUSE_BASE_URL || 'https://cloud.langfuse.com').replace(/\/$/, '')}/api/public/otel/v1/traces`;
+  const headers: Record<string, string> = {};
+  if (env.EVIDENCE_OTEL_HEADERS) {
+    for (const field of env.EVIDENCE_OTEL_HEADERS.split(',')) {
+      const at = field.indexOf('=');
+      if (at < 1) throw new Error('Invalid EVIDENCE_OTEL_HEADERS');
+      headers[field.slice(0, at).trim()] = decodeURIComponent(
+        field.slice(at + 1).trim(),
+      );
+    }
+  } else if (!env.EVIDENCE_OTEL_ENDPOINT) {
+    headers.Authorization = `Basic ${Buffer.from(`${env.LANGFUSE_PUBLIC_KEY}:${env.LANGFUSE_SECRET_KEY}`).toString('base64')}`;
+  }
+  return new OTLPTraceExporter({ url, headers, timeoutMillis: 2000 });
+}
+
+const identity = ({ sessionId, turnId }: TurnIdentity) => ({
+  [genAi.session]: sessionId,
+  'langfuse.session.id': sessionId,
+  ...(turnId && { 'evidence.turn.id': turnId }),
+});
+
+export function otlpTelemetry(
+  env: NodeJS.ProcessEnv,
+  processor?: SpanProcessor,
+): HarnessTelemetry {
+  const provider = new TracerProvider({
+    resource: resourceFromAttributes({ [ATTR_SERVICE_NAME]: 'evidence-pi' }),
+    spanProcessors: [
+      processor ?? new BatchSpanProcessor({ exporter: exporter(env) }),
+    ],
+  });
+  const tracer = provider.getTracer('evidence-agent');
+  const capture = env.EVIDENCE_OTEL_CAPTURE_CONTENT === '1';
+  return {
+    async withTurnSpan(turn, run) {
+      const root = tracer.startSpan(
+        'invoke_agent evidence-pi',
+        {
+          attributes: {
+            ...identity(turn),
+            [genAi.operation]: 'invoke_agent',
+            [genAi.model]: turn.modelId,
+            'evidence.prompt_digest': createHash('sha256')
+              .update(turn.systemPrompt)
+              .digest('hex'),
+          },
+        },
+        ROOT_CONTEXT,
+      );
+      if (capture) {
+        const content = redactTraceText(turn.userText);
+        root.setAttribute(
+          genAi.input,
+          JSON.stringify([
+            { role: 'user', parts: [{ type: 'text', content }] },
+          ]),
+        );
+        root.setAttribute(
+          'langfuse.observation.input',
+          JSON.stringify(content),
+        );
+      }
+      const context = trace.setSpan(ROOT_CONTEXT, root);
+      const tools = new Map<string, Span>();
+      let previousBlocks: string[] = [];
+      let inputTokens = 0,
+        outputTokens = 0;
+      try {
+        const result = await run({
+          parent: root.spanContext(),
+          startTool(name, callId, args) {
+            const span = tracer.startSpan(
+              `execute_tool ${name}`,
+              {
+                attributes: {
+                  [genAi.operation]: 'execute_tool',
+                  [genAi.tool]: name,
+                  [genAi.callId]: callId,
+                },
+              },
+              context,
+            );
+            tools.set(callId, span);
+            if (capture)
+              span.setAttribute(
+                genAi.arguments,
+                redactTraceText(JSON.stringify(args) ?? ''),
+              );
+          },
+          endTool(name, callId, isError, output) {
+            const span = tools.get(callId);
+            if (!span) return;
+            tools.delete(callId);
+            if (capture && output)
+              span.setAttribute(genAi.result, redactTraceText(output));
+            if (name === 'run_sensors') {
+              const codes = blockCodes(output);
+              if (codes.length)
+                span.setAttribute('evidence.sensor.block_codes', codes);
+              if (codes.some((code) => previousBlocks.includes(code)))
+                root.setAttribute('evidence.sensor_loop', true);
+              previousBlocks = codes;
+            }
+            span.setAttribute('evidence.tool.is_error', isError);
+            span.setStatus({
+              code: isError ? SpanStatusCode.ERROR : SpanStatusCode.OK,
+            });
+            span.end();
+          },
+          recordUsage(input, output) {
+            root.setAttribute(genAi.inputTokens, (inputTokens += input));
+            root.setAttribute(genAi.outputTokens, (outputTokens += output));
+          },
+        });
+        root.setAttribute('evidence.stop_reason', result.stopReason);
+        root.setStatus({
+          code:
+            result.stopReason === 'cancelled'
+              ? SpanStatusCode.UNSET
+              : SpanStatusCode.OK,
+        });
+        return result;
+      } catch (error) {
+        root.setAttribute('evidence.stop_reason', 'error');
+        root.setStatus({ code: SpanStatusCode.ERROR });
+        throw error;
+      } finally {
+        for (const span of tools.values()) {
+          span.setAttribute('evidence.tool.incomplete', true);
+          span.end();
+        }
+        root.end();
+      }
+    },
+    recordFeedback(turn, kind) {
+      const signal = {
+        'evidence.feedback.kind': kind,
+        'evidence.feedback.score': 0,
+      };
+      const span = tracer.startSpan(
+        'evidence.feedback',
+        {
+          attributes: {
+            ...identity(turn),
+            ...signal,
+            'langfuse.observation.type': 'event',
+            'langfuse.trace.tags': ['eval-candidate', kind],
+          },
+        },
+        trace.setSpanContext(ROOT_CONTEXT, turn.parent),
+      );
+      span.addEvent('evidence.feedback', signal);
+      span.end();
+    },
+    shutdown: () => provider.shutdown(),
+  };
+}
