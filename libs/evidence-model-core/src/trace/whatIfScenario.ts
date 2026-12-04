@@ -1,4 +1,8 @@
-import { timeAttributeOf, type RuleAST } from '@evidence-poc/evidence-schema';
+import {
+  isFulfillmentConfirmation,
+  timeAttributeOf,
+  type RuleAST,
+} from '@evidence-poc/evidence-schema';
 import {
   evaluateRuleOnExample,
   isTimestampText,
@@ -21,6 +25,12 @@ export interface WhatIfHypothesis {
   readonly confirmedAt?: string;
   /** Partial overrides of the current step's declared input attributes only. */
   readonly values?: Readonly<Record<string, unknown>>;
+  /** Declared inputs on outstanding confirmations and supporting documents. */
+  readonly downstreamValues?: Readonly<
+    Record<string, Readonly<Record<string, unknown>>>
+  >;
+  /** Deliver the main confirmation while leaving outstanding proofs absent. */
+  readonly omitProofs?: boolean;
 }
 
 export interface WhatIfCompletionGap {
@@ -106,7 +116,9 @@ export function createWhatIfScenario(
   const ancestors = indexAncestors(trace);
   const { steps: upstream, fixtures: upstreamFixtures } = ancestors(current);
   const pair = graph.fulfillmentPair(current.entityId);
-  const received = new Set(upstream.map(({ entityId }) => entityId));
+  const received = new Set(
+    [...upstream, ...upstreamFixtures].map(({ entityId }) => entityId),
+  );
   const boundRefs = new Set(
     rules.flatMap((rule) =>
       Object.values(rule.bindings).flatMap((binding) =>
@@ -114,6 +126,31 @@ export function createWhatIfScenario(
       ),
     ),
   );
+  // An external receipt can supply a referenced evidence role on a confirmation.
+  const proofs = new Map(
+    (pair?.proofs ?? []).map((proof) => [proof.id, proof]),
+  );
+  for (const confirmation of pair?.confirmations ?? []) {
+    for (const edge of graph.outgoing(confirmation.id)) {
+      const role = graph.getEntity(edge.targetRef);
+      if (
+        edge.kind !== 'references' ||
+        role?.category !== 'role' ||
+        role.kind !== 'evidence'
+      )
+        continue;
+      for (const provider of graph.incoming(role.id)) {
+        const proof = graph.getEntity(provider.sourceRef);
+        if (
+          provider.kind === 'plays_role' &&
+          isFulfillmentConfirmation(proof) &&
+          boundRefs.has(proof.id) &&
+          !pair?.confirmations.some(({ id }) => id === proof.id)
+        )
+          proofs.set(proof.id, proof);
+      }
+    }
+  }
   const confirmations = (pair?.confirmations ?? []).filter(
     ({ id }) => !received.has(id),
   );
@@ -124,35 +161,46 @@ export function createWhatIfScenario(
       label,
       kind: 'confirmation' as const,
     })),
-    ...(pair?.proofs ?? [])
-      .filter(({ id }) => !received.has(id) && boundRefs.has(id))
+    ...[...proofs.values()]
+      .filter(({ id }) => !received.has(id))
       .map(({ id, label }) => ({ id, label, kind: 'proof' as const })),
   ];
   const downstream = new Set(
-    pair ? [...pair.confirmations, ...pair.proofs].map(({ id }) => id) : [],
+    pair ? [...pair.confirmations, ...proofs.values()].map(({ id }) => id) : [],
   );
   const deadlineField = pair
     ? timeAttributeOf(pair.request, 'deadline')
     : undefined;
-  const derived = new Set(
+  const inputsOf = (entityId: string) =>
     graph
-      .rules()
-      .flatMap(({ kind, target }) =>
-        kind === 'derivation' && target?.entityRef === current.entityId
-          ? [target.attribute]
-          : [],
-      ),
+      .attributesOf(entityId)
+      .filter(
+        ({ name, derivedByRuleRef }) =>
+          !derivedByRuleRef &&
+          !graph
+            .rules()
+            .some(
+              (rule) =>
+                rule.kind === 'derivation' &&
+                rule.target?.entityRef === entityId &&
+                rule.target.attribute === name,
+            ),
+      );
+  const inputAttributes = inputsOf(current.entityId);
+  const downstreamInputs = new Map(
+    expectedItems.map(({ id }) => [id, inputsOf(id)]),
   );
-  const inputAttributes = graph
-    .attributesOf(current.entityId)
-    .filter(
-      ({ name, derivedByRuleRef }) =>
-        derivedByRuleRef === undefined && !derived.has(name),
-    );
-  const apply = (hypothesis: WhatIfHypothesis = {}) => {
-    for (const [name, value] of Object.entries(hypothesis.values ?? {})) {
-      const attribute = inputAttributes.find((item) => item.name === name);
-      if (attribute === undefined)
+  const validateInputs = (
+    entityId: string,
+    values: Readonly<Record<string, unknown>>,
+  ) => {
+    const inputs =
+      entityId === current.entityId
+        ? inputAttributes
+        : downstreamInputs.get(entityId);
+    for (const [name, value] of Object.entries(values)) {
+      const attribute = inputs?.find((item) => item.name === name);
+      if (!attribute)
         throw new Error(
           `Hypothesis cannot override unknown or derived field '${name}'.`,
         );
@@ -162,10 +210,22 @@ export function createWhatIfScenario(
       );
       if (problem !== null) throw new Error(`Hypothesis ${name} ${problem}`);
     }
+  };
+  const apply = (hypothesis: WhatIfHypothesis = {}) => {
+    validateInputs(current.entityId, hypothesis.values ?? {});
+    for (const [id, values] of Object.entries(
+      hypothesis.downstreamValues ?? {},
+    )) {
+      if (!downstreamInputs.has(id))
+        throw new Error(`No outstanding evidence '${id}'.`);
+      validateInputs(id, values);
+    }
     const asOf = hypothesis.asOf ?? current.asOf;
     if (!isTimestampText(asOf))
       throw new Error('Hypothesis clock must be an RFC 3339 timestamp.');
-    const { confirmedAt } = hypothesis;
+    const confirmedAt =
+      hypothesis.confirmedAt ??
+      (hypothesis.omitProofs ? current.asOf : undefined);
     if (
       confirmedAt !== undefined &&
       (!isTimestampText(confirmedAt) ||
@@ -215,14 +275,19 @@ export function createWhatIfScenario(
             if (source.entityId === binding.ref)
               candidates.push(materialize(source));
         }
-        // The late receipt establishes only its time of issue. Other fields
-        // from later story steps are still unavailable to this decision.
-        if (
-          confirmedAt &&
-          currentDecision &&
-          expectedConfirmationIds.has(binding.ref)
-        ) {
-          candidates.push({ confirmed_at: confirmedAt });
+        if (currentDecision) {
+          const overrides = hypothesis.downstreamValues?.[binding.ref];
+          const confirmed =
+            confirmedAt && expectedConfirmationIds.has(binding.ref);
+          if (
+            (confirmed || overrides) &&
+            !(hypothesis.omitProofs && proofs.has(binding.ref))
+          ) {
+            candidates.push({
+              ...(confirmedAt && { confirmed_at: confirmedAt }),
+              ...overrides,
+            });
+          }
         }
         if (binding.cardinality === 'many') bindings[alias] = candidates;
         else if (candidates.length === 1) bindings[alias] = candidates[0];
@@ -366,6 +431,7 @@ export function createWhatIfScenario(
     upstream: [...upstream],
     upstreamFixtures,
     inputAttributes,
+    downstreamInputs,
     expectedItems,
     apply,
   };

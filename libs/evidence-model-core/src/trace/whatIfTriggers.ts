@@ -23,7 +23,11 @@ import {
 } from './whatIfScenario.js';
 
 type TimeTriggerKind = 'missing_confirmation' | 'late_confirmation';
-export type WhatIfTriggerCategory = TimeTriggerKind | 'deficit';
+export type WhatIfTriggerCategory =
+  | TimeTriggerKind
+  | 'deficit'
+  | 'quality_failed'
+  | 'missing_proof';
 
 export interface WhatIfTrigger {
   readonly id: string;
@@ -100,19 +104,18 @@ function boundField(
     ref.iterated && Array.isArray(candidate) && candidate.length === 1
       ? candidate[0]
       : candidate;
-  if (!record(values)) return;
-  const value = values[field.name];
+  const value = record(values) ? values[field.name] : undefined;
   if (ref.members.length === 1) return { entityId: binding.ref, field, value };
   if (
     ref.members.length === 2 &&
     field.valueType === 'money' &&
     ref.members[1]!.name === 'minorUnits' &&
-    record(value)
+    (value === undefined || record(value))
   )
     return {
       entityId: binding.ref,
       field,
-      value: value.minorUnits,
+      value: value?.minorUnits,
       money: value,
     };
   return undefined;
@@ -127,11 +130,15 @@ function belowTarget(
   if (type === 'int' || type === 'uint') {
     if (
       validateTypedValue(target, type) ||
-      validateTypedValue(actual.value, type)
+      (actual.value !== undefined && validateTypedValue(actual.value, type))
     )
       return;
     const below = BigInt(target) - 1n;
-    if (below >= BigInt(String(actual.value))) return;
+    if (
+      validateTypedValue(below.toString(), type) ||
+      (actual.value !== undefined && below >= BigInt(String(actual.value)))
+    )
+      return;
     return Number.isSafeInteger(Number(below))
       ? Number(below)
       : below.toString();
@@ -154,57 +161,38 @@ function belowTarget(
   const below = Number(
     (n - 10 ** -precision).toFixed(Math.min(precision, 100)),
   );
-  return below < n && below < Number(actual.value) ? below : undefined;
-}
-
-function deficitTrigger(
-  step: FlowStepTrace,
-  inputs: readonly AttributeAST[],
-  source: BoundField | undefined,
-  target: unknown,
-  ruleId: string,
-): WhatIfTrigger | undefined {
-  if (
-    !source ||
-    source.entityId !== step.entityId ||
-    !inputs.includes(source.field)
-  )
-    return;
-  const below = belowTarget(target, source);
-  if (below === undefined) return;
-  const quantity = (amount: unknown) =>
-    source.money ? { ...source.money, minorUnits: amount } : amount;
-  const actual = formatBusinessQuantity(source.field, quantity(below));
-  const agreed = formatBusinessQuantity(source.field, quantity(target));
-  const shortfall =
-    actual && agreed
-      ? `只有 ${actual}，低于约定的 ${agreed}`
-      : '略低于约定金额';
-  const label = source.field.label.replace(/最小(?:货币)?单位/gu, '');
-  return {
-    id: `${ruleId}:deficit`,
-    category: 'deficit',
-    targetedRuleId: ruleId,
-    label: '交付未达标',
-    triggerSummary: `《${step.entityLabel}》的「${label}」${shortfall}`,
-    expectedItems: [],
-    hypothesis: {
-      values: {
-        [source.field.name]: quantity(below),
-      },
-    },
-  };
+  return below < n &&
+    (actual.value === undefined || below < Number(actual.value))
+    ? below
+    : undefined;
 }
 
 type Scenario = ReturnType<typeof createWhatIfScenario>;
 type Trial = ReturnType<Scenario['apply']>;
 
+const names = (items: readonly { label: string }[]) =>
+  items.map(({ label }) => `《${label}》`).join('、');
+
+function fieldHypothesis(
+  step: FlowStepTrace,
+  source: BoundField,
+  value: unknown,
+): WhatIfHypothesis {
+  const values = { [source.field.name]: value };
+  return source.entityId === step.entityId
+    ? { values }
+    : {
+        confirmedAt: step.asOf,
+        downstreamValues: { [source.entityId]: values },
+      };
+}
+
 function timeTriggers(
-  graph: DomainGraph,
   step: FlowStepTrace,
   scenario: Scenario,
   baseline: Trial,
   rules: readonly RuleAST[],
+  obligorLabel: string | undefined,
 ): WhatIfTrigger[] {
   const { pair, expectedItems } = scenario;
   if (!pair || !expectedItems.length) return [];
@@ -223,15 +211,13 @@ function timeTriggers(
   if (!deadline?.overdue) return [];
   const format = new Intl.DateTimeFormat('zh-CN', {
     dateStyle: 'long',
-    timeStyle: 'medium',
+    timeStyle: 'short',
+    hourCycle: 'h23',
     timeZone: deadline.value.match(/[+-]\d{2}:\d{2}$/u)?.[0] ?? 'UTC',
   });
-  const date = format.format(instant);
-  const obligorLabel =
-    pair.obligorRoleRef && graph.getEntity(pair.obligorRoleRef)?.label;
+  const deadlineDisplay = format.format(Date.parse(deadline.value));
   const obligor = obligorLabel ?? '义务方';
-  const names = (items: readonly WhatIfExpectedItem[]) =>
-    items.map(({ label }) => `《${label}》`).join('、');
+  const action = pair.request.fulfillmentAction;
   const card = (
     category: TimeTriggerKind,
     label: string,
@@ -251,7 +237,7 @@ function timeTriggers(
       triggerSummary,
       hypothesis,
       targetedRuleId: target?.id,
-      deadlineDisplay: format.format(Date.parse(deadline.value)),
+      deadlineDisplay,
       obligorLabel,
       fulfillmentAction: pair.request.fulfillmentAction,
       expectedItems,
@@ -259,8 +245,8 @@ function timeTriggers(
   };
   const missing = card(
     'missing_confirmation',
-    '缺少确认凭证',
-    `到${date}，${obligor}仍未出具${names(expectedItems)}`,
+    `到期仍未${action ?? '履约'}`,
+    `过了 ${deadlineDisplay}，${obligor}仍未完成约定（未收到${names(expectedItems)}）`,
     { asOf: late },
     lateTrial,
   );
@@ -268,21 +254,184 @@ function timeTriggers(
     ({ kind }) => kind === 'confirmation',
   );
   if (!confirmations.length) return [missing];
-  const proofs = expectedItems.filter(({ kind }) => kind === 'proof');
   const hypothesis = { asOf: late, confirmedAt: late };
   return [
     missing,
     card(
       'late_confirmation',
-      '履约确认超时',
-      `超过期限，${obligor}直到${date}才出具${names(confirmations)}${proofs.length ? `，仍缺少${names(proofs)}` : ''}`,
+      `超时后才${action ?? '确认'}`,
+      `${obligor}在 ${deadlineDisplay} 之后才提交${names(confirmations)}`,
       hypothesis,
       scenario.apply(hypothesis),
     ),
   ];
 }
 
-/** Model the pair's two timing failures and at most one CEL-verified shortfall. */
+type FieldTrial = Pick<WhatIfTrigger, 'label' | 'triggerSummary'> & {
+  category: 'deficit' | 'quality_failed';
+  normal: unknown;
+  abnormal: unknown;
+};
+
+function qualityTrial(
+  source: BoundField,
+  target: unknown,
+  matchesOnFailure: boolean,
+  documentLabel: string,
+  obligor: string,
+): FieldTrial | undefined {
+  const type = source.field.valueType;
+  let different: string | boolean;
+  if (type === 'bool' && typeof target === 'boolean') different = !target;
+  else if ((type === 'enum' || type === 'string') && typeof target === 'string')
+    different = target === 'failed' ? 'passed' : 'failed';
+  else return;
+  const label = source.field.label;
+  return {
+    category: 'quality_failed',
+    label: `「${label}」未达标`,
+    triggerSummary: `${obligor}提交的《${documentLabel}》中「${label}」未达约定`,
+    normal: matchesOnFailure ? different : target,
+    abnormal: matchesOnFailure ? target : different,
+  };
+}
+
+function deficitTrial(
+  source: BoundField,
+  limit: BoundField | undefined,
+  target: unknown,
+  strictMinimum: boolean,
+  obligor: string,
+): FieldTrial | undefined {
+  if (
+    source.money &&
+    limit?.money &&
+    source.money.currency !== limit.money.currency
+  )
+    return;
+  const money = source.money ?? limit?.money;
+  if (source.field.valueType === 'money' && !money) return;
+  const below = belowTarget(target, { ...source, money });
+  if (below === undefined) return;
+  const quantity = (amount: unknown) =>
+    source.field.valueType === 'money'
+      ? { ...money, minorUnits: amount }
+      : amount;
+  const abnormal = quantity(below);
+  const actual = formatBusinessQuantity(source.field, abnormal);
+  const agreed = formatBusinessQuantity(source.field, quantity(target));
+  const shortfall =
+    actual && agreed
+      ? `只有 ${actual}，少于约定的 ${agreed}`
+      : '略低于约定金额';
+  const label = source.field.label.replace(/最小(?:货币)?单位/gu, '');
+  // With no recorded delivery, use an amount that satisfies the comparison as a control.
+  let normal = source.value ?? target;
+  if (source.value === undefined && strictMinimum)
+    normal =
+      source.field.valueType === 'int' || source.field.valueType === 'uint'
+        ? celValueToJson(BigInt(String(target)) + 1n)
+        : Number(target) + 1;
+  return {
+    category: 'deficit',
+    label: `「${label}」不足`,
+    triggerSummary: `${obligor}实际${label}${shortfall}`,
+    normal: quantity(normal),
+    abnormal,
+  };
+}
+
+/** Only offer a counterexample if changing that single field flips the whole rule. */
+function fieldTriggers(
+  graph: DomainGraph,
+  step: FlowStepTrace,
+  scenario: Scenario,
+  baseline: Trial,
+  rules: readonly RuleAST[],
+  obligor: string,
+) {
+  const found = new Map<FieldTrial['category'], WhatIfTrigger>();
+  for (const rule of rules) {
+    const breach = rule.kind === 'breach';
+    const bindings = whenEvaluable(() => baseline.bindingsOf(rule));
+    const ast = whenEvaluable(
+      () => compileCelExpression(rule.expression).expr.ast,
+    );
+    if (!bindings || !ast) continue;
+    walkCelAst(ast, (node, scope) => {
+      if (
+        node.op !== '==' &&
+        node.op !== '!=' &&
+        node.op !== '<' &&
+        node.op !== '<=' &&
+        node.op !== '>' &&
+        node.op !== '>='
+      )
+        return;
+      const equality = node.op === '==' || node.op === '!=';
+      const matchesOnFailure = breach === (node.op === '==');
+      const tryField = (operand: ASTNode, threshold: ASTNode) => {
+        const source = boundField(graph, rule, bindings, operand, scope);
+        if (!source) return;
+        const downstream = scenario.downstreamInputs.has(source.entityId);
+        const inputs = downstream
+          ? scenario.downstreamInputs.get(source.entityId)
+          : source.entityId === step.entityId && source.value !== undefined
+            ? scenario.inputAttributes
+            : undefined;
+        if (!inputs?.includes(source.field)) return;
+        const limit = boundField(graph, rule, bindings, threshold, scope);
+        const target =
+          threshold.op === 'value'
+            ? celValueToJson(threshold.args)
+            : limit?.value;
+        let trial: FieldTrial | undefined;
+        if (equality && downstream && threshold.op === 'value')
+          trial = qualityTrial(
+            source,
+            target,
+            matchesOnFailure,
+            graph.getEntity(source.entityId)!.label,
+            obligor,
+          );
+        if (!trial && (!equality || !matchesOnFailure)) {
+          const strictMinimum =
+            !equality && breach === (node.op === '<=' || node.op === '>=');
+          trial = deficitTrial(source, limit, target, strictMinimum, obligor);
+        }
+        if (!trial || found.has(trial.category)) return;
+        const hypothesis = fieldHypothesis(step, source, trial.abnormal);
+        const decide = (h: WhatIfHypothesis) =>
+          whenEvaluable(() => scenario.apply(h).decide(rule).result);
+        if (
+          decide(hypothesis) !== breach ||
+          decide(fieldHypothesis(step, source, trial.normal)) !== !breach
+        )
+          return;
+        const { category, label, triggerSummary } = trial;
+        found.set(category, {
+          id: `${rule.id}:${category}`,
+          category,
+          label,
+          triggerSummary,
+          targetedRuleId: rule.id,
+          expectedItems: scenario.expectedItems,
+          hypothesis,
+        });
+      };
+      const [left, right] = node.args;
+      if (equality) {
+        tryField(left, right);
+        tryField(right, left);
+      } else if (breach === (node.op === '<' || node.op === '<='))
+        tryField(left, right);
+      else tryField(right, left);
+    });
+    if (found.size === 2) break;
+  }
+  return [...found.values()];
+}
+
 export function buildDeterministicWhatIfTriggers(
   graph: DomainGraph,
   trace: WhatIfTraceInput,
@@ -298,61 +447,25 @@ export function buildDeterministicWhatIfTriggers(
   );
   const baseline = whenEvaluable(() => scenario?.apply());
   if (!scenario || !baseline) return [];
-  const found = timeTriggers(graph, step, scenario, baseline, decisions);
-  for (const rule of decisions) {
-    const breach = rule.kind === 'breach';
-    const bindings = whenEvaluable(() => baseline.bindingsOf(rule));
-    const ast = whenEvaluable(
-      () => compileCelExpression(rule.expression).expr.ast,
-    );
-    if (!bindings || !ast) continue;
-    let deficit: WhatIfTrigger | undefined;
-    walkCelAst(ast, (node, scope) => {
-      const read = (operand: ASTNode) =>
-        boundField(graph, rule, bindings, operand, scope);
-      const shortfall = (actual: ASTNode, threshold: ASTNode) => {
-        if (deficit) return;
-        const source = read(actual);
-        const limit = read(threshold);
-        if (
-          source?.money &&
-          limit?.money &&
-          source.money.currency !== limit.money.currency
-        )
-          return;
-        const target =
-          threshold.op === 'value'
-            ? celValueToJson(threshold.args)
-            : limit?.value;
-        const candidate = deficitTrigger(
-          step,
-          scenario.inputAttributes,
-          source,
-          target,
-          rule.id,
-        );
-        if (
-          candidate &&
-          whenEvaluable(
-            () => scenario.apply(candidate.hypothesis).decide(rule).result,
-          ) === breach
-        )
-          deficit = candidate;
-      };
-      if (
-        node.op === '<' ||
-        node.op === '<=' ||
-        node.op === '>' ||
-        node.op === '>='
-      ) {
-        const [left, right] = node.args;
-        if (breach === (node.op === '<' || node.op === '<='))
-          shortfall(left, right);
-        else shortfall(right, left);
-      }
+  const { pair, expectedItems } = scenario;
+  if (!pair) return [];
+  const obligorLabel =
+    pair.obligorRoleRef && graph.getEntity(pair.obligorRoleRef)?.label;
+  const obligor = obligorLabel ?? '义务方';
+  const found = [
+    ...timeTriggers(step, scenario, baseline, decisions, obligorLabel),
+    ...fieldTriggers(graph, step, scenario, baseline, decisions, obligor),
+  ];
+  const proofs = expectedItems.filter(({ kind }) => kind === 'proof');
+  if (pair.confirmations.length && proofs.length)
+    found.push({
+      id: `${step.entityId}:missing_proof`,
+      category: 'missing_proof',
+      label: '缺少佐证单据',
+      triggerSummary: `${obligor}虽已提交${names(pair.confirmations)}，但缺少${names(proofs)}`,
+      expectedItems,
+      hypothesis: { confirmedAt: step.asOf, omitProofs: true },
     });
-    if (deficit) return [...found, deficit];
-  }
   return found;
 }
 
@@ -361,7 +474,11 @@ function timeBreach(
   expectedItems: readonly WhatIfExpectedItem[],
   trial: Trial,
 ): WhatIfTriggerEvaluation['structuralBreach'] {
-  if (category === 'deficit' || !expectedItems.length) return;
+  if (
+    (category !== 'missing_confirmation' && category !== 'late_confirmation') ||
+    !expectedItems.length
+  )
+    return;
   const deadline = trial.requestDeadline();
   if (!deadline?.overdue) return;
   const { confirmedAt } = hypothesis;
@@ -394,6 +511,13 @@ export function evaluateWhatIfTrigger(
   const scenario = createWhatIfScenario(graph, trace, step, rules);
   const trial = scenario.apply(trigger.hypothesis);
   const structuralBreach = timeBreach(trigger, scenario.expectedItems, trial);
+  const missingProof =
+    trigger.category === 'missing_proof' &&
+    trigger.hypothesis.omitProofs === true &&
+    !!scenario.pair?.confirmations.length &&
+    scenario.expectedItems.some(({ kind }) => kind === 'proof');
+  const fieldTrial =
+    trigger.category === 'deficit' || trigger.category === 'quality_failed';
   const ruleOutcomes: WhatIfTriggerEvaluation['ruleOutcomes'][number][] = [];
   const unevaluatedRules = [];
   for (const rule of rules) {
@@ -405,7 +529,16 @@ export function evaluateWhatIfTrigger(
         description: rule.description,
       });
     } catch (error) {
-      if (!structuralBreach) throw error;
+      if (
+        !structuralBreach &&
+        !missingProof &&
+        !(
+          fieldTrial &&
+          trigger.targetedRuleId &&
+          rule.id !== trigger.targetedRuleId
+        )
+      )
+        throw error;
       unevaluatedRules.push({
         ruleId: rule.id,
         label: rule.label,
@@ -423,6 +556,14 @@ export function evaluateWhatIfTrigger(
     breached:
       !!structuralBreach ||
       !!completionGap ||
+      missingProof ||
+      (fieldTrial &&
+        ruleOutcomes.some(
+          ({ ruleId, kind, result }) =>
+            ruleId === trigger.targetedRuleId &&
+            kind === 'completion' &&
+            !result,
+        )) ||
       ruleOutcomes.some(({ kind, result }) => kind === 'breach' && result),
   };
 }

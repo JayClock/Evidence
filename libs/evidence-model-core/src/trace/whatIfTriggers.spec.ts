@@ -187,6 +187,13 @@ describe('fixture dependencies in What-If scenarios', () => {
         ).toEqual(
           expect.arrayContaining(['missing_confirmation', 'late_confirmation']),
         );
+        if (example === 'column-subscription' && stepId === 'bill') {
+          expect(
+            triggers.find(({ category }) => category === 'missing_proof'),
+          ).toMatchObject({
+            triggerSummary: expect.stringContaining('但缺少《代付支付凭证》'),
+          });
+        }
         for (const trigger of triggers)
           expect(
             evaluateWhatIfTrigger(graph, flow, request, trigger).breached,
@@ -214,11 +221,11 @@ describe('deterministic What-If triggers', () => {
     },
   );
   it.each([
-    [step.asOf, '2027年1月1日', '2026-12-31T17:00:00.000Z'],
-    ['2027-01-03T01:00:00+08:00', '2027年1月4日', '2027-01-03T17:00:00.000Z'],
+    [step.asOf, '2026-12-31T17:00:00.000Z'],
+    ['2027-01-03T01:00:00+08:00', '2027-01-03T17:00:00.000Z'],
   ])(
     'names the business day at the deadline offset when starting at %s',
-    (asOf, day, instant) => {
+    (asOf, instant) => {
       const graph = createDomainGraph(createProcurementModel());
       const current = { ...step, asOf };
       const rule = {
@@ -236,8 +243,10 @@ describe('deterministic What-If triggers', () => {
         current,
         [rule],
       );
-      expect(card?.triggerSummary).toContain(day);
-      expect(card?.triggerSummary).toContain('买方仍未出具《付款确认》');
+      expect(card?.triggerSummary).toContain('过了 2026年12月31日 01:00，');
+      expect(card?.triggerSummary).toContain(
+        '买方仍未完成约定（未收到《付款确认》',
+      );
       expect(card?.triggerSummary).not.toMatch(/T\d\d:|[？?]|判定结果/u);
       expect(card?.hypothesis).toEqual({ asOf: instant });
     },
@@ -342,13 +351,24 @@ describe('deterministic What-If triggers', () => {
         label: '付款确认',
         kind: 'confirmation',
       },
+      {
+        id: 'bf5e7bcd-5fd6-53e1-af74-aacade851f6a',
+        label: '银行回单',
+        kind: 'proof',
+      },
     ];
     const triggers = buildDeterministicWhatIfTriggers(graph, trace, step);
     expect(triggers.map(({ category }) => category)).toEqual([
       'missing_confirmation',
       'late_confirmation',
+      'missing_proof',
     ]);
-    for (const trigger of triggers) {
+    expect(triggers.map((item) => item.label)).toEqual([
+      '到期仍未支付货款',
+      '超时后才支付货款',
+      '缺少佐证单据',
+    ]);
+    for (const trigger of triggers.slice(0, 2)) {
       expect(trigger).toMatchObject({
         expectedItems,
         obligorLabel: '买方',
@@ -409,7 +429,11 @@ describe('deterministic What-If triggers', () => {
       step,
     )) {
       expect(trigger.expectedItems).toEqual(expectedItems);
-      for (const { label } of expectedItems)
+      for (const { label } of expectedItems.filter(
+        (item) =>
+          trigger.category !== 'late_confirmation' ||
+          item.kind === 'confirmation',
+      ))
         expect(trigger.triggerSummary).toContain(`《${label}》`);
     }
     const prior = {
@@ -430,13 +454,18 @@ describe('deterministic What-If triggers', () => {
     );
     expect(triggers).toMatchObject([
       { category: 'missing_confirmation', expectedItems: [expectedItems[1]] },
+      { category: 'missing_proof', expectedItems: [expectedItems[1]] },
     ]);
-    delete model.rules[0]!.bindings.slip;
+    const receivedProof = { ...prior, stepId: 'bank-slip', entityId: slip.id };
+    const complete = {
+      ...current,
+      basedOn: [...current.basedOn, 'payment#bank-slip'],
+    };
     expect(
       buildDeterministicWhatIfTriggers(
         graph,
-        { steps: [prior, current], fixtures: [] },
-        current,
+        { steps: [prior, receivedProof, complete], fixtures: [] },
+        complete,
       ),
     ).toEqual([]);
   });
@@ -556,7 +585,155 @@ describe('deterministic What-If triggers', () => {
         { steps: [current], fixtures: [] },
         current,
       ).map(({ category }) => category),
-    ).toEqual(['missing_confirmation', 'late_confirmation', 'deficit']);
+    ).toEqual([
+      'missing_confirmation',
+      'late_confirmation',
+      'deficit',
+      'missing_proof',
+    ]);
+  });
+
+  it.each([
+    [
+      'confirmation',
+      'completion',
+      'request.requested_minor_units == item.amount',
+      false,
+    ],
+    ['proof', 'breach', 'item.amount != request.requested_minor_units', true],
+    [
+      'confirmation',
+      'breach',
+      'item.amount < request.requested_minor_units',
+      true,
+    ],
+  ] as const)(
+    'verifies a shortfall on a %s using %s %s',
+    (kind, ruleKind, expression, failedResult) => {
+      const model = createProcurementModel();
+      const graph = createDomainGraph(model);
+      const pair = graph.fulfillmentPair(step.entityId)!;
+      const source = (kind === 'proof' ? pair.proofs : pair.confirmations)[0]!;
+      source.attributes!.push({
+        name: 'amount',
+        label: '实付金额',
+        meaning: '单位为人民币分',
+        valueType: 'int',
+      });
+      const rule = model.rules[0]!;
+      rule.kind = ruleKind;
+      rule.bindings = {
+        request: { ref: step.entityId },
+        item: { ref: source.id },
+      };
+      rule.expression = expression;
+      model.rules.push({ ...rule, id: 'rule.same-limit' });
+      const request = {
+        ...step,
+        values: { ...step.values, requested_minor_units: 3900 },
+      };
+      const flow = { steps: [request], fixtures: [] };
+      const deficits = buildDeterministicWhatIfTriggers(
+        graph,
+        flow,
+        request,
+      ).filter((item) => item.category === 'deficit');
+      expect(deficits).toHaveLength(1);
+      expect(deficits[0]).toMatchObject({
+        label: '「实付金额」不足',
+        triggerSummary: '买方实际实付金额只有 38.99元，少于约定的 39.00元',
+        hypothesis: {
+          confirmedAt: step.asOf,
+          downstreamValues: { [source.id]: { amount: 3899 } },
+        },
+      });
+      expect(
+        evaluateWhatIfTrigger(graph, flow, request, deficits[0]!),
+      ).toMatchObject({
+        breached: true,
+        ruleOutcomes: expect.arrayContaining([
+          {
+            ruleId: rule.id,
+            kind: ruleKind,
+            label: rule.label,
+            description: rule.description,
+            result: failedResult,
+          },
+        ]),
+      });
+    },
+  );
+
+  it.each([
+    ['bool', 'r.result == true', false],
+    ['bool', 'false != r.result', false],
+    ['enum', 'r.result == "passed"', 'failed'],
+  ] as const)(
+    'verifies a %s quality counterexample for %s',
+    (valueType, condition, abnormal) => {
+      const model = createProcurementModel();
+      const graph = createDomainGraph(model);
+      const receipt = graph.fulfillmentPair(step.entityId)!.confirmations[0]!;
+      receipt.attributes!.push({
+        name: 'result',
+        label: '核验结果',
+        meaning: '核验结果',
+        valueType,
+      });
+      model.rules[0]!.expression = `confirmations.exists(r, ${condition})`;
+      const card = buildDeterministicWhatIfTriggers(graph, trace, step).find(
+        (item) => item.category === 'quality_failed',
+      )!;
+      expect(card).toMatchObject({
+        label: '「核验结果」未达标',
+        hypothesis: {
+          downstreamValues: { [receipt.id]: { result: abnormal } },
+        },
+      });
+      expect(evaluateWhatIfTrigger(graph, trace, step, card)).toMatchObject({
+        breached: true,
+        ruleOutcomes: [{ kind: 'completion', result: false }],
+      });
+      model.rules[0]!.expression += ' && false';
+      expect(
+        buildDeterministicWhatIfTriggers(graph, trace, step).some(
+          (item) => item.category === 'quality_failed',
+        ),
+      ).toBe(false);
+    },
+  );
+
+  it('keeps main confirmations present and outstanding proofs absent for both binding cardinalities', () => {
+    const model = createProcurementModel();
+    const graph = createDomainGraph(model);
+    const pair = graph.fulfillmentPair(step.entityId)!;
+    const proof = pair.proofs[0]!;
+    const rule = model.rules[0]!;
+    rule.bindings = {
+      receipt: { ref: pair.confirmations[0]!.id },
+      proof: { ref: proof.id },
+      proofs: { ref: proof.id, cardinality: 'many' },
+    };
+    rule.expression = 'receipt != null && proof != null && size(proofs) > 0';
+    const trigger = buildDeterministicWhatIfTriggers(graph, trace, step).find(
+      (item) => item.category === 'missing_proof',
+    )!;
+    const scenario = createWhatIfScenario(graph, trace, step);
+    expect(trigger.triggerSummary).toBe(
+      '买方虽已提交《付款确认》，但缺少《银行回单》',
+    );
+    expect(scenario.apply(trigger.hypothesis).bindingsOf(rule)).toEqual({
+      receipt: { confirmed_at: step.asOf },
+      proof: null,
+      proofs: [],
+    });
+    expect(evaluateWhatIfTrigger(graph, trace, step, trigger)).toMatchObject({
+      breached: true,
+      ruleOutcomes: [{ result: false }],
+    });
+    expect(() =>
+      scenario.apply({ downstreamValues: { [proof.id]: { unknown: 0 } } }),
+    ).toThrow('unknown or derived');
   });
 
   it('evaluates absent single evidence without borrowing a later receipt or hiding other errors', () => {
