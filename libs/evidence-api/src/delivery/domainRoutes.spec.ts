@@ -423,6 +423,7 @@ it('projects explicit roots, nested collections and singletons, and registration
     type: 'rule',
     id: 'rule.author-registered',
     kind: 'precondition',
+    trigger: { event: 'before_emit', subjectRef: '677e6d80-e43f-5f90-a616-f7cd63ddb3cb' },
     label: 'Author registered',
     description: 'Check that the publication has an author account',
     contextRef: 'ac99d2a1-a0e9-5a55-a0e1-ee84206513e1',

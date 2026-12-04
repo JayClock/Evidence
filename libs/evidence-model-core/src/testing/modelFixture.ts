@@ -326,6 +326,7 @@ export function createProcurementModel(): DomainModelDocument {
       type: 'rule',
       id: 'rule.payment-completed',
       kind: 'completion',
+      trigger: { event: 'on_emit', subjectRef: '462c8452-5d3d-53b2-a9a6-e4450c3c83f1', requestRef: '186b3e07-8be8-5cea-ad93-f899c416d066' },
       label: '付款履约完成判断',
       description:
         '同一付款请求存在有效期内的付款确认，且确认金额与请求金额一致时，付款履约完成。',

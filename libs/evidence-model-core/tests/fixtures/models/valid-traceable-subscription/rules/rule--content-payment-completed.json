@@ -2,6 +2,11 @@
   "type": "rule",
   "id": "rule.content-payment-completed",
   "kind": "completion",
+  "trigger": {
+    "event": "on_emit",
+    "subjectRef": "4f2ce309-e2dd-56e1-b0d9-e62da83c69bb",
+    "requestRef": "b86e524f-0b1c-5b11-869f-565831880bf2"
+  },
   "label": "支付内容产品费用完成判断",
   "description": "内容产品付款确认[confirmation.content-payment]的形成时间位于内容产品付款请求[request.content-payment]的有效区间内时，判定支付内容产品费用[request.content-payment]完成。",
   "contextRef": "96f16a76-8ee3-583d-a94a-b482dd97066e",

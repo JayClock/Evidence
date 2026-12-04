@@ -108,6 +108,7 @@ export {
   type RelationshipAST,
 } from './ast/relationship.js';
 
+export { ruleTriggerIssues } from './ast/semantics/ruleTrigger.js';
 export { validateAttributeSource } from './ast/semantics/attributeSourceSemantics.js';
 export {
   isCreatableDomainParticipant,
@@ -128,6 +129,12 @@ export {
 export {
   BOOLEAN_RULE_KINDS,
   RuleASTSchema,
+  RULE_TRIGGER_EVENT_DEFINITIONS,
+  RULE_TRIGGER_EVENTS,
+  RuleTriggerSchema,
+  RuleTriggerEventSchema,
+  type RuleTriggerEvent,
+  type RuleTrigger,
   RULE_KINDS,
   RULE_KIND_LABELS,
   isBooleanRuleKind,

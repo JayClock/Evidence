@@ -2,6 +2,10 @@
   "type": "rule",
   "id": "rule-precondition-delivery",
   "kind": "precondition",
+  "trigger": {
+    "event": "before_emit",
+    "subjectRef": "71b1c7b5-ecf9-58b5-bad3-6e3593bb3f7d"
+  },
   "label": "设备出厂发货前置全额收到预付款守卫",
   "description": "买方必须先全额履约首期预付款，卖方才具备出厂发货义务[req.equipment.delivery]",
   "contextRef": "a61db0cc-296c-553a-8614-66972d4c340a",

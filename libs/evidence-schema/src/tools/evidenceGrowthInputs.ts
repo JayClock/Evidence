@@ -17,7 +17,7 @@ import {
   StoryNarrationSchema,
   StoryTimestampSchema,
 } from '../ast/story.js';
-import { RuleBindingSchema } from '../ast/rule.js';
+import { RuleBindingSchema, RuleTriggerSchema } from '../ast/rule.js';
 import { ValueTypeSchema } from '../ast/values.js';
 
 const namedRule = z
@@ -243,7 +243,7 @@ export const RecordBreachOutcomeInputSchema = z
         })
         .strict(),
     ]),
-    breachRule: rule.optional(),
+    breachRule: rule.extend({ trigger: RuleTriggerSchema }).optional(),
   })
   .strict()
   .superRefine(({ forkSource, outcome }, ctx) => {

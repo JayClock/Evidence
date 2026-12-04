@@ -2,6 +2,10 @@
   "type": "rule",
   "id": "rule.review-before-lock",
   "kind": "precondition",
+  "trigger": {
+    "event": "before_emit",
+    "subjectRef": "b1d8609e-b088-5f32-b71c-17d8cdb739bf"
+  },
   "label": "锁账必须有同季度复核回执且已核验该季成果",
   "description": "锁账必须有同季度复核回执且已核验该季成果",
   "contextRef": "74f8c0ab-3650-5e30-9442-246de9b6f9d3",

@@ -38,9 +38,12 @@ describe('fixture baseline', () => {
   it('deduplicates repeated findings', () => {
     const document = baseDocument();
 
-    Object.assign(requireRole(document, '9e7cfa2e-e7ed-5fc0-8b6a-750c12ec6634'), {
-      roleRefs: ['22667a55-c54f-56d5-a518-5e0c4b24d730'],
-    });
+    Object.assign(
+      requireRole(document, '9e7cfa2e-e7ed-5fc0-8b6a-750c12ec6634'),
+      {
+        roleRefs: ['22667a55-c54f-56d5-a518-5e0c4b24d730'],
+      },
+    );
 
     const result = validate(document);
     const keys = result.issues.map(
@@ -55,7 +58,9 @@ describe('document shape', () => {
   it('rejects duplicate ids', () => {
     const document = baseDocument();
     document.entities.push(
-      structuredClone(requireRole(document, '9e7cfa2e-e7ed-5fc0-8b6a-750c12ec6634')),
+      structuredClone(
+        requireRole(document, '9e7cfa2e-e7ed-5fc0-8b6a-750c12ec6634'),
+      ),
     );
     expectIssue(document, 'id.duplicate');
   });
@@ -103,7 +108,9 @@ describe('manifest checks', () => {
   it('rejects entry contexts that are not Contexts', () => {
     const document = baseDocument();
 
-    document.manifest.entryContextRefs = ['05d382d1-d743-5da3-8985-3f8277790a2c'];
+    document.manifest.entryContextRefs = [
+      '05d382d1-d743-5da3-8985-3f8277790a2c',
+    ];
 
     expectIssue(document, 'manifest.entryContextRef');
   });
@@ -246,8 +253,10 @@ describe('assertValidDomainModel', () => {
   it('throws a typed error carrying every issue', () => {
     const document = baseDocument();
 
-    requireEvidence(document, '05d382d1-d743-5da3-8985-3f8277790a2c').responsibleRoleRef =
-      'role.unknown';
+    requireEvidence(
+      document,
+      '05d382d1-d743-5da3-8985-3f8277790a2c',
+    ).responsibleRoleRef = 'role.unknown';
 
     try {
       assertValidDomainModel(document);
@@ -259,5 +268,68 @@ describe('assertValidDomainModel', () => {
       expect(validationError.issues.length).toBeGreaterThan(0);
       expect(validationError.message).toContain('domain model issue');
     }
+  });
+});
+
+describe('decision event anchors', () => {
+  const requestRef = '3010ffdf-64e4-54fa-92fc-6a66f945b326';
+  const sample = () => {
+    const document = baseDocument();
+    const rule = document.rules.find(
+      ({ id }) => id === 'rule.delivery-completed',
+    )!;
+    return { document, rule, subjectRef: rule.trigger!.subjectRef };
+  };
+  it.each([
+    ['precondition', 'before_emit'],
+    ['eligibility', 'before_emit'],
+    ['invariant', 'on_emit'],
+    ['completion', 'on_emit'],
+    ['breach', 'on_emit'],
+    ['breach', 'on_deadline'],
+  ] as const)(
+    'accepts %s at %s independently of its input bindings',
+    (kind, event) => {
+      const { document, rule, subjectRef } = sample();
+      rule.kind = kind;
+      rule.bindings = {};
+      rule.trigger = {
+        event,
+        subjectRef: event === 'on_deadline' ? requestRef : subjectRef,
+        ...(event === 'on_emit' && kind !== 'invariant' && { requestRef }),
+      };
+      expect(validate(document).issues).toEqual([]);
+    },
+  );
+  it('reports missing and forbidden anchors', () => {
+    const { document, rule, subjectRef } = sample();
+    delete rule.trigger;
+    expectIssue(document, 'rule.trigger.required');
+    rule.kind = 'derivation';
+    rule.trigger = { event: 'before_emit', subjectRef };
+    expectIssue(document, 'rule.trigger.forbidden');
+  });
+  it('requires a paired request only for confirmation decisions', () => {
+    const { document, rule, subjectRef } = sample();
+    rule.trigger = { event: 'on_emit', subjectRef };
+    expectIssue(document, 'rule.trigger.requestRequired');
+    rule.kind = 'invariant';
+    rule.trigger.requestRef = requestRef;
+    expectIssue(document, 'rule.trigger.requestForbidden');
+    rule.kind = 'precondition';
+    expectIssue(document, 'rule.trigger.invalidEvent');
+  });
+  it('checks entity kind, request membership and context', () => {
+    const { document, rule, subjectRef } = sample();
+    rule.trigger!.requestRef = '05d382d1-d743-5da3-8985-3f8277790a2c';
+    expectIssue(document, 'rule.trigger.invalidEvent');
+    rule.trigger!.requestRef = '47b85f53-19f5-51ef-a78a-c0fe1d5e2cda';
+    expectIssue(document, 'rule.trigger.unresolved');
+    rule.kind = 'breach';
+    rule.trigger = { event: 'on_deadline', subjectRef };
+    expectIssue(document, 'rule.trigger.invalidEvent');
+    rule.trigger.subjectRef = requestRef;
+    rule.contextRef = 'c5bedf93-d5a9-597b-83b4-dd0597ac2c92';
+    expectIssue(document, 'rule.trigger.invalidEvent');
   });
 });

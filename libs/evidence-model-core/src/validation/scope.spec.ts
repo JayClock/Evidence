@@ -209,6 +209,7 @@ describe('completenessGaps', () => {
     model.rules.push({
       type: 'rule',
       kind: 'completion',
+      trigger: { event: 'on_emit', subjectRef: 'receipt', requestRef: request.id },
       id: 'rule.post',
       label: '到账',
       description: '核对到账',

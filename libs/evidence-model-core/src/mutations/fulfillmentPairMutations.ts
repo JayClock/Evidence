@@ -3,6 +3,7 @@ import {
   type EvidenceEntityAST,
   type RelationshipAST,
   type RuleAST,
+  type RuleTrigger,
   isFulfillmentConfirmation,
   isFulfillmentRequest,
 } from '@evidence-poc/evidence-schema';
@@ -164,6 +165,7 @@ export const pairFulfillmentMutator = (
     type: 'rule',
     id: input.ruleId ?? `rule.${request.key}-completed`,
     kind: 'completion',
+    trigger: { event: 'on_emit', subjectRef: confirmation.id, requestRef: request.id },
     label: input.label ?? `${request.label}完成判断`,
     description:
       input.description ??
@@ -192,7 +194,7 @@ export const pairFulfillmentMutator = (
 };
 export interface BindBreachRuleInput {
   requestRef: string;
-  rule: Omit<RuleAST, 'type' | 'kind' | 'contextRef' | 'target'>;
+  rule: Omit<RuleAST, 'type' | 'kind' | 'contextRef' | 'target'> & { trigger: RuleTrigger };
 }
 
 /** True when a rule already states how the request is breached. */
@@ -237,12 +239,9 @@ export const bindBreachRuleMutator = (
     );
   }
 
-  if (
-    !Object.values(input.rule.bindings).some(
-      (binding) => 'ref' in binding && binding.ref === request.id,
-    )
-  ) {
-    fail('rule.context', 'a breach rule must bind the request it decides.', [
+  const { trigger } = input.rule;
+  if ((trigger.event === 'on_deadline' ? trigger.subjectRef : trigger.requestRef) !== request.id) {
+    fail('rule.context', 'a breach trigger must identify the request it decides.', [
       request.id,
     ]);
   }
@@ -252,6 +251,7 @@ export const bindBreachRuleMutator = (
   const rule: RuleAST = {
     type: 'rule',
     kind: 'breach',
+    trigger,
     id,
     label,
     description,

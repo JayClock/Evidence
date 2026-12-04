@@ -2,6 +2,10 @@
   "type": "rule",
   "id": "rule.payment-evidence-ready",
   "kind": "precondition",
+  "trigger": {
+    "event": "before_emit",
+    "subjectRef": "3625d3a3-dedc-5dee-86b0-05af5d63dac2"
+  },
   "label": "支付确认的证据前提",
   "description": "当前时刻前已有与支付申请编号和请求金额一致的外部支付凭证时，允许形成支付确认。",
   "contextRef": "b42f9151-623d-5450-b4a0-8d9713d923bf",

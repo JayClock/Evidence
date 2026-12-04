@@ -444,6 +444,7 @@ it('resolves a breach banner against the owning story and prefers the recorded r
     type: 'rule',
     id: 'rule.late',
     kind: 'breach',
+    trigger: { event: 'on_deadline', subjectRef: request.entityId },
     label: '付款逾期',
     description: '付款超过期限',
     contextRef: request.contextRef!,

@@ -2,6 +2,11 @@
   "type": "rule",
   "id": "rule.request.annual-target-completed",
   "kind": "completion",
+  "trigger": {
+    "event": "on_emit",
+    "subjectRef": "7436c7f9-10ab-550b-b95b-9d97717ab8bd",
+    "requestRef": "843d459b-881c-55cf-9078-a96c455a4ffd"
+  },
   "label": "本例以一笔足额的关联到账记录示范年度指标完成",
   "description": "本例以一笔足额的关联到账记录示范年度指标完成",
   "contextRef": "87b7b16e-9f46-580c-b6ff-d44767ed3d42",

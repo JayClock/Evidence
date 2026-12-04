@@ -2,6 +2,11 @@
   "type": "rule",
   "id": "rule-breach-detection-overdue",
   "kind": "breach",
+  "trigger": {
+    "event": "on_emit",
+    "subjectRef": "51f1ebfe-e665-56b2-8099-f86eaa23bf53",
+    "requestRef": "71b1c7b5-ecf9-58b5-bad3-6e3593bb3f7d"
+  },
   "label": "到港交付逾期判定",
   "description": "交付确认时刻晚于交付请求的截止时刻，判定卖方交付逾期。",
   "contextRef": "a61db0cc-296c-553a-8614-66972d4c340a",

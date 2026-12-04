@@ -2,6 +2,10 @@
   "type": "rule",
   "id": "rule.delivery-evidence-ready",
   "kind": "precondition",
+  "trigger": {
+    "event": "before_emit",
+    "subjectRef": "f168846a-200b-52a5-b6dd-4eee78db1d3b"
+  },
   "label": "发货确认的证据前提",
   "description": "当前时刻前已形成与发货申请编号和地址一致的发货单时，允许形成发货确认。",
   "contextRef": "b42f9151-623d-5450-b4a0-8d9713d923bf",

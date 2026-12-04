@@ -1228,6 +1228,7 @@ describe('Editor modeling and patch review', () => {
         assigned.rules.push({
           type: 'rule',
           kind: 'breach',
+          trigger: { event: 'on_deadline', subjectRef: idOf('request.payment') },
           contextRef: idOf('context.sale'),
           id: 'rule.payment-late',
           label: '逾期未到账',

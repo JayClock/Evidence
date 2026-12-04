@@ -280,6 +280,7 @@ describe('Editor playback', () => {
           condition: '请求过期且未交付',
           breachRule: {
             id: 'rule.delivery-timeout',
+            trigger: { event: 'on_deadline', subjectRef: '9f790b4d-f91f-59f1-afa0-5408679f49dd' },
             label: '未按期交付',
             description: '未在期限内取得交付确认。',
             bindings: {

@@ -2,6 +2,10 @@
   "type": "rule",
   "id": "rule.payment-matches-request",
   "kind": "invariant",
+  "trigger": {
+    "event": "on_emit",
+    "subjectRef": "4f2ce309-e2dd-56e1-b0d9-e62da83c69bb"
+  },
   "label": "实付金额和币种必须匹配付款请求",
   "description": "内容产品付款确认[confirmation.content-payment]的实付金额与币种分别等于内容产品付款请求[request.content-payment]中的金额与币种时，判定付款结果与请求一致。",
   "contextRef": "96f16a76-8ee3-583d-a94a-b482dd97066e",

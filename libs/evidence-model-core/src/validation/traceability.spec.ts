@@ -6,6 +6,7 @@ const extract = (expression: string) =>
     type: 'rule',
     id: 'rule.trace',
     kind: 'invariant',
+    trigger: { event: 'on_emit', subjectRef: '186b3e07-8be8-5cea-ad93-f899c416d066' },
     label: 'Trace',
     description: 'Trace',
     contextRef: '5dd237a9-522f-5abd-aa26-5faf5610fba9',

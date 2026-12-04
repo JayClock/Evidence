@@ -104,6 +104,7 @@ describe('FulfillmentPairSection', () => {
       type: 'rule',
       id: 'rule.delivery-breach',
       kind: 'breach',
+      trigger: { event: 'on_deadline', subjectRef: '9f790b4d-f91f-59f1-afa0-5408679f49dd' },
       label: '交付逾期',
       description: '请求超过约定的时间。',
       contextRef: 'e0d0675e-06b3-5915-af89-0107287723fe',

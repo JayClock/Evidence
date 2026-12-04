@@ -2,6 +2,10 @@
   "type": "rule",
   "id": "rule.scheduled-quarter",
   "kind": "precondition",
+  "trigger": {
+    "event": "before_emit",
+    "subjectRef": "1b3d9a74-e6a5-5817-bc97-ea16691e706b"
+  },
   "label": "季度须列入年度考核时间表",
   "description": "年度承诺列明四个季度的截止时间，按所申请的季度查找截止时间。",
   "contextRef": "74f8c0ab-3650-5e30-9442-246de9b6f9d3",

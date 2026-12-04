@@ -2,6 +2,11 @@
   "type": "rule",
   "id": "rule.content-access-completed",
   "kind": "completion",
+  "trigger": {
+    "event": "on_emit",
+    "subjectRef": "c45bb268-0b37-5748-9869-31f0ae41dd75",
+    "requestRef": "f45d9ede-da69-50d9-82be-d21d4b6e70e7"
+  },
   "label": "访问付费内容完成判断",
   "description": "付费内容访问确认[confirmation.content-access]的形成时间位于付费内容访问请求[request.content-access]的有效区间内时，判定访问付费内容[request.content-access]完成。",
   "contextRef": "96f16a76-8ee3-583d-a94a-b482dd97066e",

@@ -134,6 +134,7 @@ const cases: [string, ValidationCode, (doc: DomainModelDocument) => void][] = [
       raw(d.rules[0]).target = { attribute: 'x' };
     },
   ],
+  ['unknown trigger event', 'rule.trigger.invalidEvent', (d) => { raw(d.rules[0]).trigger = { event: 'timer', subjectRef: d.entities[0]!.id }; }],
   [
     'missing result type',
     'rule.resultType',

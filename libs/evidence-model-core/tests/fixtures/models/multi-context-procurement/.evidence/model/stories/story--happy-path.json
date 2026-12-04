@@ -169,7 +169,7 @@
       ],
       "values": {
         "passed_safety_checks": true,
-        "created_at": "2026-02-10T10:00:00Z",
+        "confirmed_at": "2026-02-10T10:00:00Z",
         "iso_standard_code": "ISO-10218"
       }
     },

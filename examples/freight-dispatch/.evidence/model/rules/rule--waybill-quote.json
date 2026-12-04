@@ -2,6 +2,10 @@
   "type": "rule",
   "id": "rule.waybill-quote",
   "kind": "precondition",
+  "trigger": {
+    "event": "before_emit",
+    "subjectRef": "7d907933-1d49-5cf9-938b-3e695b1a4e7b"
+  },
   "label": "在报价期限内按中选运价和送达时间签发运单",
   "description": "在报价期限内按中选运价和送达时间签发运单",
   "contextRef": "ecd39f3c-6a46-51da-b5b3-598899394175",

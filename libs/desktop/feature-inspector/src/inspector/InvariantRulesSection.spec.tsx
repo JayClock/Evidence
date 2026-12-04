@@ -24,6 +24,7 @@ const setup = () => {
     type: 'rule',
     id,
     kind: 'invariant',
+    trigger: { event: 'on_emit', subjectRef: '35f8cb1d-50ea-5a11-a3d0-20b967bfd12a' },
     label: '采购数量',
     description: '采购数量应为正数。',
     contextRef: 'e0d0675e-06b3-5915-af89-0107287723fe',

@@ -2,6 +2,11 @@
   "type": "rule",
   "id": "rule.late-arrival",
   "kind": "breach",
+  "trigger": {
+    "event": "on_emit",
+    "subjectRef": "3197146f-effb-5209-9879-6e8e738f3236",
+    "requestRef": "00b1db17-3200-570d-b681-29c7953cbfb9"
+  },
   "label": "司机确认卸货的时间超过运单约定送达时间",
   "description": "司机确认卸货的时间超过运单约定送达时间",
   "contextRef": "ecd39f3c-6a46-51da-b5b3-598899394175",

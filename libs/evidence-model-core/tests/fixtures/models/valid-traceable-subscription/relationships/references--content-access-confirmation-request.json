@@ -1,0 +1,8 @@
+{
+  "type": "relationship",
+  "id": "relation.content-access-confirmation-request",
+  "kind": "references",
+  "sourceRef": "c45bb268-0b37-5748-9869-31f0ae41dd75",
+  "targetRef": "f45d9ede-da69-50d9-82be-d21d4b6e70e7",
+  "label": "访问确认引用访问请求"
+}

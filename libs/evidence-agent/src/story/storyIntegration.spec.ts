@@ -175,6 +175,7 @@ describe('M1 trace to M2 story integration', () => {
     model.rules.push({
       type: 'rule',
       id: 'rule.late-payment',
+      trigger: { event: 'on_deadline', subjectRef: request.id },
       kind: 'breach',
       label: '付款逾期',
       description: '有应付货款的请求已超过约定时限',

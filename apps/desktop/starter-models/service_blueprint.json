@@ -460,6 +460,11 @@
       "type": "rule",
       "id": "rule.service-delivery-completed",
       "kind": "completion",
+      "trigger": {
+        "event": "on_emit",
+        "subjectRef": "84531fda-3daf-5f8c-be65-fd4b936cdee7",
+        "requestRef": "96a75f02-de7e-5c48-ba20-0fc136978fbf"
+      },
       "label": "服务交付履约完成判断",
       "description": "同一交付申请存在有效期内的验收确认时，服务交付履约完成。",
       "contextRef": "919cd326-3e42-577a-bfec-0b3692f992d7",

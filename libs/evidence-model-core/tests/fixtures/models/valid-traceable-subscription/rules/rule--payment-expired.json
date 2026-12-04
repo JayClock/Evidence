@@ -2,6 +2,10 @@
   "type": "rule",
   "id": "rule.payment-expired",
   "kind": "breach",
+  "trigger": {
+    "event": "on_deadline",
+    "subjectRef": "b86e524f-0b1c-5b11-869f-565831880bf2"
+  },
   "label": "付款逾期",
   "description": "当前时间超过内容产品付款请求[request.content-payment]的截止时间且尚无内容产品付款确认[confirmation.content-payment]时，判定该请求逾期。",
   "contextRef": "96f16a76-8ee3-583d-a94a-b482dd97066e",

@@ -742,6 +742,11 @@
       "type": "rule",
       "id": "rule.payment-completed",
       "kind": "completion",
+      "trigger": {
+        "event": "on_emit",
+        "subjectRef": "58e8a690-2cd1-5a7f-9542-3aee6d1d846d",
+        "requestRef": "81cf9748-d013-54a3-9e20-70ffcaf4d633"
+      },
       "label": "支付履约完成判断",
       "description": "同一支付申请存在有效期内的支付确认时，支付履约完成。",
       "contextRef": "2b1ad7b6-bbf1-5847-b057-27c542a3c74e",
@@ -761,6 +766,11 @@
       "type": "rule",
       "id": "rule.delivery-completed",
       "kind": "completion",
+      "trigger": {
+        "event": "on_emit",
+        "subjectRef": "409a5669-3b45-5909-92a6-98510a97b262",
+        "requestRef": "99d371a0-d1d1-59ce-ad23-e3da844541ec"
+      },
       "label": "发货履约完成判断",
       "description": "同一发货申请存在有效期内的发货确认时，发货履约完成。",
       "contextRef": "2b1ad7b6-bbf1-5847-b057-27c542a3c74e",
@@ -780,6 +790,11 @@
       "type": "rule",
       "id": "rule.invoice-completed",
       "kind": "completion",
+      "trigger": {
+        "event": "on_emit",
+        "subjectRef": "f23fbf52-a364-51bd-86ed-98c3d109a2cf",
+        "requestRef": "6626e201-3c8f-55a3-82a2-d531b195dd1d"
+      },
       "label": "开票履约完成判断",
       "description": "同一开票申请存在有效期内的开票确认时，开票履约完成。",
       "contextRef": "2b1ad7b6-bbf1-5847-b057-27c542a3c74e",

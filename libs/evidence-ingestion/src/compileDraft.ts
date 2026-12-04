@@ -756,6 +756,7 @@ export const compileIngestionDraft = (
       type: 'rule',
       id: ruleId,
       kind: 'completion',
+      trigger: { event: 'on_emit', subjectRef: confirmationRef, requestRef: requestRef },
       label: `${requestLabel}完成判断`,
       description: `${confirmationLabel}在请求有效期内形成时，${requestLabel}履约完成。`,
       contextRef,

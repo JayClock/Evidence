@@ -2,6 +2,10 @@
   "type": "rule",
   "id": "rule.settlement-signoff",
   "kind": "precondition",
+  "trigger": {
+    "event": "before_emit",
+    "subjectRef": "ea172db3-7015-55ca-b76d-eddaadc8c3f8"
+  },
   "label": "结算单必须指定货主已签发的本单签收回执",
   "description": "结算单必须指定货主已签发的本单签收回执",
   "contextRef": "9f3d2feb-1bfc-565e-b476-fe3ab2c1ab0f",

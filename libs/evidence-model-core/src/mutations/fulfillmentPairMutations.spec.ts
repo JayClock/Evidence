@@ -305,12 +305,12 @@ describe('pairFulfillmentMutator', () => {
 
 describe('bindBreachRuleMutator', () => {
   const breachRule = {
+    trigger: { event: 'on_deadline' as const, subjectRef: '9f790b4d-f91f-59f1-afa0-5408679f49dd' },
     id: 'rule.request-breach',
     label: '超期未交付（Late Delivery）',
     description: '请求失效前没有任何交付确认形成。',
-    bindings: { request: { ref: '9f790b4d-f91f-59f1-afa0-5408679f49dd' } },
-    expression:
-      '!confirmations.exists(c, c.confirmed_at <= request.expired_at)',
+    bindings: { request: { ref: '9f790b4d-f91f-59f1-afa0-5408679f49dd' }, now: { type: 'timestamp' as const } },
+    expression: 'now > request.expired_at',
     resultType: 'bool' as const,
   };
 
@@ -337,15 +337,15 @@ describe('bindBreachRuleMutator', () => {
     expect(rule?.target).toBeUndefined();
   });
 
-  it('requires the rule to bind its request', () => {
+  it('requires the trigger to identify its request', () => {
     expect(() =>
       runMutation(document(), (draft: Parameters<MutationRecipe>[0]) =>
         bindBreachRuleMutator(draft, {
           requestRef: '9f790b4d-f91f-59f1-afa0-5408679f49dd',
-          rule: { ...breachRule, id: 'rule.unbound', bindings: {} },
+          rule: { ...breachRule, id: 'rule.unbound', trigger: { ...breachRule.trigger, subjectRef: 'wrong' } },
         }),
       ),
-    ).toThrowError(/must bind the request/);
+    ).toThrowError(/must identify the request/);
   });
 
   it('refuses a second breach rule for the same request', () => {

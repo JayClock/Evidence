@@ -2,6 +2,11 @@
   "type": "rule",
   "id": "rule-completion-advance-payment",
   "kind": "completion",
+  "trigger": {
+    "event": "on_emit",
+    "subjectRef": "2494b2a8-bbed-5cff-805e-016471be8400",
+    "requestRef": "b851034d-a82f-5901-b364-25158d819df6"
+  },
   "label": "首期预付款履约项对账完结认定准则",
   "description": "实付到账金额达到申请金额且在到账时效内完成视为该项履约闭环[req.advance.payment]",
   "contextRef": "a61db0cc-296c-553a-8614-66972d4c340a",

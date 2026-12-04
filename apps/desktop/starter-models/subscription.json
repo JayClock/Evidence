@@ -676,6 +676,11 @@
       "type": "rule",
       "id": "rule.payment-completed",
       "kind": "completion",
+      "trigger": {
+        "event": "on_emit",
+        "subjectRef": "8528800e-9e38-5459-bc7d-eb4a1e14f9c0",
+        "requestRef": "c315a4e0-51bf-5114-8ae4-b3bbcb20b7a6"
+      },
       "label": "订阅付款履约完成判断",
       "description": "同一付款申请存在有效期内的付款确认时，订阅付款履约完成。",
       "contextRef": "39af66e4-d6b3-5a5c-a5e5-202023afeefc",
@@ -695,6 +700,11 @@
       "type": "rule",
       "id": "rule.content-access-completed",
       "kind": "completion",
+      "trigger": {
+        "event": "on_emit",
+        "subjectRef": "03b58dfc-483f-57df-8725-fb7e23f45111",
+        "requestRef": "a5effc90-356c-5bbe-a476-77286af11780"
+      },
       "label": "内容访问履约完成判断",
       "description": "同一访问申请存在有效期内的放行确认时，内容访问履约完成。",
       "contextRef": "39af66e4-d6b3-5a5c-a5e5-202023afeefc",
@@ -714,6 +724,11 @@
       "type": "rule",
       "id": "rule.refund-completed",
       "kind": "completion",
+      "trigger": {
+        "event": "on_emit",
+        "subjectRef": "6faf621a-6634-54f1-9f81-05e57bede155",
+        "requestRef": "1c680c2e-fb3b-5156-8249-25efcc6ecc44"
+      },
       "label": "断更退款履约完成判断",
       "description": "同一退款申请存在有效期内的退款完成确认时，断更退款履约完成。",
       "contextRef": "39af66e4-d6b3-5a5c-a5e5-202023afeefc",
@@ -733,6 +748,11 @@
       "type": "rule",
       "id": "rule.charge-completed",
       "kind": "completion",
+      "trigger": {
+        "event": "on_emit",
+        "subjectRef": "5f844e2b-188b-5fcf-8c29-3456af423ff0",
+        "requestRef": "091d256c-aa46-54bb-9998-4350bc3b4635"
+      },
       "label": "扣款履约完成判断",
       "description": "同一扣款申请存在有效期内的扣款确认时，扣款履约完成。",
       "contextRef": "20b72035-b51c-57f8-9054-c56e5591113a",

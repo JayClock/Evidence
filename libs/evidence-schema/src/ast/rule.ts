@@ -12,6 +12,27 @@ import {
   vocabularyLabels,
 } from '../vocabulary.js';
 
+export const RULE_TRIGGER_EVENT_DEFINITIONS = {
+  before_emit: { label: '凭证发出前（Before Emit）' },
+  on_emit: { label: '凭证发出时（On Emit）' },
+  on_deadline: { label: '履约超时触发（On Deadline）' },
+} as const;
+export type RuleTriggerEvent = keyof typeof RULE_TRIGGER_EVENT_DEFINITIONS;
+export const RULE_TRIGGER_EVENTS = vocabularyIds(
+  RULE_TRIGGER_EVENT_DEFINITIONS,
+);
+export const RuleTriggerEventSchema = z.enum(
+  RULE_TRIGGER_EVENTS as [RuleTriggerEvent, ...RuleTriggerEvent[]],
+);
+export const RuleTriggerSchema = z
+  .object({
+    event: RuleTriggerEventSchema,
+    subjectRef: EntityIdSchema,
+    requestRef: EntityIdSchema.optional(),
+  })
+  .strict();
+export type RuleTrigger = z.infer<typeof RuleTriggerSchema>;
+
 /** What a rule asserts and whether its result is a decision. */
 export interface RuleKindDefinition {
   readonly label: string;
@@ -67,10 +88,62 @@ export const RuleASTSchema = z
     expression: z.string().min(1),
     resultType: ValueTypeSchema,
     target: RuleTargetSchema.optional(),
+    trigger: RuleTriggerSchema.optional(),
     notes: z.string().min(1).optional(),
   })
   .strict()
   .superRefine((rule, ctx) => {
+    const { kind, trigger } = rule;
+    if (kind === 'derivation') {
+      if (trigger !== undefined)
+        ctx.addIssue({
+          code: 'custom',
+          path: ['trigger'],
+          message: 'A derivation is triggered by its target.',
+          params: { validationCode: 'rule.trigger.forbidden' },
+        });
+    } else if (!trigger) {
+      ctx.addIssue({
+        code: 'custom',
+        path: ['trigger'],
+        message: 'Decision rules require a trigger.',
+        params: { validationCode: 'rule.trigger.required' },
+      });
+    } else {
+      const allowed: Record<
+        Exclude<RuleKind, 'derivation'>,
+        RuleTriggerEvent[]
+      > = {
+        precondition: ['before_emit'],
+        eligibility: ['before_emit'],
+        invariant: ['on_emit'],
+        completion: ['on_emit'],
+        breach: ['on_emit', 'on_deadline'],
+      };
+      if (!allowed[kind].includes(trigger.event))
+        ctx.addIssue({
+          code: 'custom',
+          path: ['trigger', 'event'],
+          message: `${kind} requires ${allowed[kind].join(' or ')}.`,
+          params: { validationCode: 'rule.trigger.invalidEvent' },
+        });
+      const needsRequest =
+        kind === 'completion' ||
+        (kind === 'breach' && trigger.event === 'on_emit');
+      if (needsRequest !== (trigger.requestRef !== undefined))
+        ctx.addIssue({
+          code: 'custom',
+          path: ['trigger', 'requestRef'],
+          message: needsRequest
+            ? 'Specify the request decided by this confirmation.'
+            : 'This trigger cannot declare a requestRef.',
+          params: {
+            validationCode: needsRequest
+              ? 'rule.trigger.requestRequired'
+              : 'rule.trigger.requestForbidden',
+          },
+        });
+    }
     for (const variable of Object.keys(rule.bindings)) {
       if (!CelVariableNameSchema.safeParse(variable).success) {
         ctx.addIssue({

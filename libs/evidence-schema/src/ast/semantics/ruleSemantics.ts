@@ -9,6 +9,8 @@ import {
   type Path,
 } from './modelIndex.js';
 
+import { ruleTriggerIssues } from './ruleTrigger.js';
+
 export const validateRules = (
   document: DomainModelDocument,
   index: ModelIndex,
@@ -41,6 +43,17 @@ export const validateRules = (
           rule.id,
         );
       }
+    }
+    for (const issue of ruleTriggerIssues(rule, document.relationships, (id) =>
+      entityOf(index, id),
+    )) {
+      addIssue(
+        ctx,
+        issue.code,
+        [...path, 'trigger', issue.field],
+        issue.message,
+        rule.id,
+      );
     }
     if (rule.kind !== 'derivation' || rule.target === undefined) continue;
     const entity = entityOf(index, rule.target.entityRef);

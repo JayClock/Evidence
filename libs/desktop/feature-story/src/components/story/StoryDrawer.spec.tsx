@@ -76,6 +76,7 @@ const setup = async ({
       id: 'rule.late',
       label: '逾期未交付',
       kind: 'breach',
+      trigger: { event: 'on_deadline', subjectRef: '9f790b4d-f91f-59f1-afa0-5408679f49dd' },
       bindings: {
         request: { ref: '9f790b4d-f91f-59f1-afa0-5408679f49dd' },
         now: { type: 'timestamp' },

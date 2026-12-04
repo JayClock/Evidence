@@ -2,6 +2,11 @@
   "type": "rule",
   "id": "rule.request.quarterly-target-completed",
   "kind": "completion",
+  "trigger": {
+    "event": "on_emit",
+    "subjectRef": "7436c7f9-10ab-550b-b95b-9d97717ab8bd",
+    "requestRef": "61a1c6fc-7e39-5636-89ad-68214fcb79ab"
+  },
   "label": "本例季度仅需一笔足额的关联到账记录；锁账另行确认",
   "description": "本例季度仅需一笔足额的关联到账记录；锁账另行确认",
   "contextRef": "87b7b16e-9f46-580c-b6ff-d44767ed3d42",

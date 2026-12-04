@@ -2,6 +2,11 @@
   "type": "rule",
   "id": "rule.backlog-completed",
   "kind": "completion",
+  "trigger": {
+    "event": "on_emit",
+    "subjectRef": "4bd11717-b411-5def-9ecf-edaeb99ebafe",
+    "requestRef": "87334273-f3cc-5d16-98ea-a9010014d457"
+  },
   "label": "已认领的清单须在迭代窗口内完成足量且编号各异的用户故事",
   "description": "已认领的清单须在迭代窗口内完成足量且编号各异的用户故事",
   "contextRef": "0e734d86-6623-589b-8f66-9e064000d5e0",

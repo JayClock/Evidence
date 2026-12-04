@@ -79,6 +79,13 @@ const structuralCode = (
   if (collection === 'stories') return 'story.shape';
   if (collection === 'rules') {
     if (field === 'resultType') return 'rule.resultType';
+    if (field === 'trigger' && path[3] === 'event')
+      return 'rule.trigger.invalidEvent';
+    if (
+      field === 'trigger' &&
+      (path[3] === 'subjectRef' || path[3] === 'requestRef')
+    )
+      return 'rule.trigger.unresolved';
     if (field === 'target') return 'rule.target.unresolved';
     if (field === 'contextRef') return 'rule.contextRef.unresolved';
     return issue.code === 'unrecognized_keys' && path.length === 3

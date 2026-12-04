@@ -2,7 +2,7 @@
   "type": "entity",
   "id": "58e3b3d7-1505-556a-b5f1-fd1b86e5d899",
   "category": "evidence",
-  "kind": "other_evidence",
+  "kind": "fulfillment_confirmation",
   "contextRef": "a61db0cc-296c-553a-8614-66972d4c340a",
   "responsibleRoleRef": "cc200709-d1f7-567e-b2c6-1f37e64be6fe",
   "name": "SGS Inspection Certificate Filing",
@@ -17,7 +17,7 @@
       "keyData": true
     },
     {
-      "name": "created_at",
+      "name": "confirmed_at",
       "timeRole": "occurrence",
       "label": "证书备案时刻",
       "meaning": "卖方提交第三方签发的证书并登记检验结果的时刻",

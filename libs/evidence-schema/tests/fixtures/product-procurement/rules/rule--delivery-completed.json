@@ -2,6 +2,11 @@
   "type": "rule",
   "id": "rule.delivery-completed",
   "kind": "completion",
+  "trigger": {
+    "event": "on_emit",
+    "subjectRef": "f168846a-200b-52a5-b6dd-4eee78db1d3b",
+    "requestRef": "3010ffdf-64e4-54fa-92fc-6a66f945b326"
+  },
   "label": "发货履约完成判断",
   "description": "同一发货申请存在有效期内的发货确认，且已有发货单与申请、确认的编号、地址和形成时间一致时，发货履约完成。",
   "contextRef": "b42f9151-623d-5450-b4a0-8d9713d923bf",

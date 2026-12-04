@@ -13,6 +13,7 @@ model.rules.push({
   label: '合同时间',
   description: '合同签署先于请求',
   kind: 'invariant',
+  trigger: { event: 'on_emit', subjectRef: '35f8cb1d-50ea-5a11-a3d0-20b967bfd12a' },
   contextRef: 'e0d0675e-06b3-5915-af89-0107287723fe',
   bindings: {
     contract: { ref: '35f8cb1d-50ea-5a11-a3d0-20b967bfd12a' },

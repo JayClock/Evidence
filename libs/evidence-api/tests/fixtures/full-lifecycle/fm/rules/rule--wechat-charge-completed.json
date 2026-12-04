@@ -2,6 +2,11 @@
   "type": "rule",
   "id": "rule.wechat-charge-completed",
   "kind": "completion",
+  "trigger": {
+    "event": "on_emit",
+    "subjectRef": "a54db83c-8750-5627-bcbb-7910bf5a54cf",
+    "requestRef": "b006d716-d874-57b6-9ca1-2bb44b4bd78c"
+  },
   "label": "微信支付付款完成判断",
   "description": "同一微信支付付款请求存在有效期内且实付金额与请求金额一致的付款完成确认时，微信支付付款履约完成。",
   "contextRef": "c5bedf93-d5a9-597b-83b4-dd0597ac2c92",

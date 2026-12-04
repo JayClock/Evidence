@@ -1,0 +1,16 @@
+{
+  "type": "relationship",
+  "id": "ref-inspection-filing-report",
+  "kind": "references",
+  "sourceRef": "58e3b3d7-1505-556a-b5f1-fd1b86e5d899",
+  "targetRef": "6a142848-2f14-48d7-aea0-d367be7d367d",
+  "label": "备案引用检验报告",
+  "targetCardinality": {
+    "min": 1,
+    "max": 1
+  },
+  "sourceCardinality": {
+    "min": 1,
+    "max": 1
+  }
+}
