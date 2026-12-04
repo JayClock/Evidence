@@ -48,6 +48,11 @@ export async function afterAll({
       provider: prompt.provider,
       trials: trials.length,
       errors: metrics?.testErrorCount,
+      graderErrors: trials.filter((trial) =>
+        trial.gradingResult?.componentResults?.some(
+          (assertion) => assertion.metadata?.graderError,
+        ),
+      ).length,
       passRate: trials.length
         ? trials.filter((trial) => trial.success).length / trials.length
         : null,
