@@ -20,7 +20,6 @@ export {
   CLARIFICATION_PROMPT,
   composeEvidenceSystemPrompt,
   EVIDENCE_PROMPT_SECTIONS,
-  EVIDENCE_SYSTEM_PROMPT,
   type PromptSectionKey,
   STORMING_PROMPT,
   WHAT_IF_PROMPT,

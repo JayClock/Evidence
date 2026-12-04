@@ -3,10 +3,11 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { describe, expect, it, vi } from 'vitest';
 import type { PatchTransaction } from '@evidence-poc/desktop-contracts/agentIpc';
-import type {
-  AcpAgentSession,
-  AcpAgentSessionOptions,
-  AgentStreamEvent,
+import {
+  composeEvidenceSystemPrompt,
+  type AcpAgentSession,
+  type AcpAgentSessionOptions,
+  type AgentStreamEvent,
 } from '@evidence-poc/evidence-agent';
 import {
   applyModelPatches,
@@ -161,8 +162,10 @@ describe('ACP editor runtime', () => {
       mcpServers: [
         { args: ['/test/headless.js', '--mcp-stdio'], name: 'evidence-mcp' },
       ],
-      instructions: expect.any(Array),
     });
+    expect(sessions[0].instructions.join('\n\n')).toBe(
+      composeEvidenceSystemPrompt(),
+    );
     expect(sessions[0].mcpServers[0]).not.toHaveProperty('token');
     expect(runtime.ownsToken(token())).toBe(true);
     runtime.dispose();
