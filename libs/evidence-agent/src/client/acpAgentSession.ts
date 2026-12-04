@@ -17,6 +17,12 @@ import {
   type AgentStreamEvent,
 } from './streamEvents.js';
 
+import {
+  parseTurnTrace,
+  TURN_TRACE_NOTIFICATION,
+} from '../telemetry/acpTurnTrace.js';
+import type { TurnTrace } from '../telemetry/otelHarnessTracer.js';
+
 export interface AcpLaunchSpec {
   command: string;
   args?: string[];
@@ -33,6 +39,7 @@ export interface AcpAgentSessionOptions {
   preferSystemPromptOverride?: boolean;
   /** Restricts ACP requests to tools provided by this host in the active turn. */
   canUseTool?: (name: string) => boolean;
+  onTurnTrace?: (trace: TurnTrace) => void;
   onClose?: () => void;
   timeoutMs?: number;
   version?: string;
@@ -41,7 +48,10 @@ export interface AcpAgentSessionOptions {
 export interface AcpAgentSession {
   start(): Promise<void>;
   getSessionId(): string | undefined;
-  prompt(text: string): Promise<void>;
+  prompt(
+    text: string,
+    correlation?: { turnId: string; userTextOffset: number },
+  ): Promise<void>;
   abort(): Promise<void>;
   subscribe(listener: (event: AgentStreamEvent) => void): () => void;
   dispose(): Promise<void>;
@@ -85,7 +95,17 @@ function openProcess(
   const dispose = async () => {
     connection.close();
     child.stdin.end();
-    await Promise.race([closed, delay(250, undefined, { ref: false })]);
+    await Promise.race([
+      closed,
+      delay(
+        env?.EVIDENCE_OTEL_ENDPOINT ||
+          (env?.LANGFUSE_PUBLIC_KEY && env?.LANGFUSE_SECRET_KEY)
+          ? 3000
+          : 250,
+        undefined,
+        { ref: false },
+      ),
+    ]);
     if (exited) return;
     child.kill('SIGTERM');
     await Promise.race([closed, delay(500, undefined, { ref: false })]);
@@ -151,6 +171,10 @@ export function createAcpAgentSession(
   let cancelling = false;
   let disposed = false;
   const app = client()
+    .onNotification(TURN_TRACE_NOTIFICATION, parseTurnTrace, ({ params }) => {
+      if (params && active && params.sessionId === sessionId)
+        options.onTurnTrace?.(params);
+    })
     .onNotification('session/update', ({ params }) => {
       if (active && params.sessionId === sessionId) projector.update(params);
     })
@@ -244,7 +268,7 @@ export function createAcpAgentSession(
   return {
     start,
     getSessionId: () => sessionId,
-    async prompt(text) {
+    async prompt(text, correlation) {
       await start();
       if (disposed || !sessionId || !child) throw new Error('ACP 会话已关闭。');
       if (active) throw new Error('本轮访谈尚未结束。');
@@ -258,6 +282,12 @@ export function createAcpAgentSession(
             {
               sessionId: id,
               prompt: [{ type: 'text', text }],
+              ...(correlation && {
+                _meta: {
+                  'evidence/turnId': correlation.turnId,
+                  'evidence/userTextOffset': correlation.userTextOffset,
+                },
+              }),
             },
           );
           aborted = stopReason === 'cancelled';

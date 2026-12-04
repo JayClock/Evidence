@@ -57,3 +57,10 @@ export {
   createPiAcpHarnessAgent,
   type PiSessionUsage,
 } from './harness/piAcpHarnessAgent.js';
+
+export {
+  createHarnessTelemetry,
+  type HarnessTelemetry,
+  type TurnTrace,
+  type FeedbackKind,
+} from './telemetry/otelHarnessTracer.js';

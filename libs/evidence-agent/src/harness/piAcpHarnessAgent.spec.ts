@@ -9,6 +9,11 @@ import {
   type SessionUpdate,
   type NewSessionRequest,
 } from '@agentclientprotocol/sdk';
+import {
+  InMemorySpanExporter,
+  SimpleSpanProcessor,
+} from '@opentelemetry/sdk-trace';
+import { createHarnessTelemetry } from '../telemetry/otelHarnessTracer.js';
 import { expect, it, vi } from 'vitest';
 import { createIsolatedPiModelRuntime } from '../completion/modelOptions.js';
 import {
@@ -81,7 +86,11 @@ it('negotiates, runs MCP tools with Pi, cancels and replays the transcript', asy
   const modelRuntime = await createIsolatedPiModelRuntime(directory, {
     fixture: 'fixture-key',
   });
+  const exporter = new InMemorySpanExporter();
+  const processor = new SimpleSpanProcessor({ exporter });
+  const telemetry = await createHarnessTelemetry({}, processor);
   const harness = createPiAcpHarnessAgent({
+    telemetry,
     sessionDirectory: path.join(directory, 'sessions'),
     getModelOptions: async () => ({
       agentDir: directory,
@@ -184,6 +193,20 @@ it('negotiates, runs MCP tools with Pi, cancels and replays the transcript', asy
     await waiting;
     await agent.notify('session/cancel', { sessionId });
     await expect(pending).resolves.toMatchObject({ stopReason: 'cancelled' });
+    await processor.forceFlush();
+    const spans = exporter.getFinishedSpans();
+    const turns = spans.filter((s) => s.name === 'invoke_agent evidence-pi');
+    expect(turns.map((s) => s.attributes['evidence.stop_reason'])).toEqual([
+      'end_turn',
+      'cancelled',
+    ]);
+    expect(turns[0].attributes).toMatchObject({
+      'gen_ai.request.model': 'local',
+      'gen_ai.usage.input_tokens': 0,
+      'gen_ai.conversation.id': sessionId,
+    });
+    const tool = spans.find((s) => s.name === 'execute_tool update_canvas');
+    expect(tool?.parentSpanContext?.spanId).toBe(turns[0].spanContext().spanId);
     await agent.request('session/close', { sessionId });
     updates.length = 0;
     await agent.request('session/load', { ...config, sessionId });
@@ -202,6 +225,7 @@ it('negotiates, runs MCP tools with Pi, cancels and replays the transcript', asy
   } finally {
     connection.close();
     await harness.close();
+    await telemetry.shutdown();
     provider.closeAllConnections();
     await new Promise<void>((resolve) => provider.close(() => resolve()));
     await rm(directory, { recursive: true, force: true });

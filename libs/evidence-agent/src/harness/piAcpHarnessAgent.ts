@@ -20,6 +20,12 @@ import type {
 } from '@earendil-works/pi-coding-agent';
 import type { EvidenceModelOptions } from '../completion/modelOptions.js';
 import { EVIDENCE_SYSTEM_PROMPT } from '../prompts/index.js';
+import {
+  noopTelemetry,
+  type HarnessTelemetry,
+  type TurnSpan,
+} from '../telemetry/otelHarnessTracer.js';
+import { TURN_TRACE_NOTIFICATION } from '../telemetry/acpTurnTrace.js';
 import { connectMcpTools } from './mcpToPiTools.js';
 
 export type PiSessionUsage = Pick<SessionStats, 'tokens' | 'cost'>;
@@ -61,6 +67,7 @@ const chunk = (
 
 type Session = {
   runtime: AgentSessionRuntime;
+  systemPrompt: string;
   closeTools: () => Promise<void>;
   turn?: { cancelled: boolean; done?: Promise<unknown> };
 };
@@ -70,9 +77,11 @@ export const createPiAcpHarnessAgent = ({
   getModelOptions,
   sessionDirectory,
   localMcp,
+  telemetry = noopTelemetry,
 }: {
   getModelOptions: () => Promise<ModelOptions>;
   sessionDirectory: string;
+  telemetry?: HarnessTelemetry;
   localMcp?: Parameters<typeof connectMcpTools>[0]['localMcp'];
 }) => {
   const sessions = new Map<string, Session>();
@@ -180,7 +189,7 @@ export const createPiAcpHarnessAgent = ({
       signal.throwIfAborted();
       if (closing || sessions.has(sessionId))
         throw new Error('ACP 会话已关闭或已被加载。');
-      const entry: Session = { runtime, closeTools: mcp.close };
+      const entry: Session = { runtime, systemPrompt, closeTools: mcp.close };
       sessions.set(sessionId, entry);
       if ('sessionId' in request) {
         try {
@@ -254,52 +263,92 @@ export const createPiAcpHarnessAgent = ({
         void cancel(entry).catch(() => undefined);
       };
       signal.addEventListener('abort', cancelTurn, { once: true });
-      let publishQueue = Promise.resolve();
-      const unsubscribe = session.subscribe(
-        projectPiUpdates((update) => {
-          publishQueue = publishQueue.then(() =>
-            client.notify('session/update', { sessionId, update }),
-          );
-          void publishQueue.catch(cancelTurn);
-        }),
-      );
-      try {
-        signal.throwIfAborted();
-        turn.done = session.prompt(text, { expandPromptTemplates: false });
-        await turn.done;
-        await publishQueue;
-        if (turn.cancelled) return { stopReason: 'cancelled' };
-        const last = [...session.messages]
-          .reverse()
-          .find((message) => message.role === 'assistant');
-        if (last?.stopReason === 'error')
-          throw new Error('模型请求失败，请检查模型连接。');
-        const stopReason: StopReason =
-          last?.stopReason === 'length'
-            ? 'max_tokens'
-            : last?.stopReason === 'aborted'
-              ? 'cancelled'
-              : 'end_turn';
-        const { tokens, cost, contextUsage } = session.getSessionStats();
-        if (contextUsage && contextUsage.tokens !== null) {
-          await client.notify('session/update', {
-            sessionId,
-            update: {
-              sessionUpdate: 'usage_update',
-              used: contextUsage.tokens,
-              size: contextUsage.contextWindow,
-              cost: { amount: cost, currency: 'USD' },
-              _meta: { 'evidence/tokens': tokens },
-            },
-          });
+      const meta = params._meta;
+      const turnId =
+        typeof meta?.['evidence/turnId'] === 'string'
+          ? meta['evidence/turnId']
+          : undefined;
+      const offset = meta?.['evidence/userTextOffset'];
+      const run = async (
+        span?: TurnSpan,
+      ): Promise<{ stopReason: StopReason }> => {
+        let publishQueue = Promise.resolve();
+        if (span && turnId) {
+          const { traceId, spanId, traceFlags } = span.parent;
+          publishQueue = client
+            .notify(TURN_TRACE_NOTIFICATION, {
+              sessionId,
+              turnId,
+              traceparent: `00-${traceId}-${spanId}-${traceFlags & 1 ? '01' : '00'}`,
+            })
+            .catch(() => undefined);
         }
-        return { stopReason };
-      } catch (error) {
-        if (turn.cancelled) return { stopReason: 'cancelled' };
-        if (error instanceof RequestError) throw error;
-        throw new RequestError(-32603, '模型请求失败，请检查模型连接。');
+        const unsubscribe = session.subscribe(
+          projectPiUpdates((update) => {
+            publishQueue = publishQueue.then(() =>
+              client.notify('session/update', { sessionId, update }),
+            );
+            void publishQueue.catch(cancelTurn);
+          }, span),
+        );
+        try {
+          signal.throwIfAborted();
+          await session.prompt(text, { expandPromptTemplates: false });
+          await publishQueue;
+          if (turn.cancelled) return { stopReason: 'cancelled' };
+          const last = [...session.messages]
+            .reverse()
+            .find((message) => message.role === 'assistant');
+          if (last?.stopReason === 'error')
+            throw new Error('模型请求失败，请检查模型连接。');
+          const stopReason: StopReason =
+            last?.stopReason === 'length'
+              ? 'max_tokens'
+              : last?.stopReason === 'aborted'
+                ? 'cancelled'
+                : 'end_turn';
+          const { tokens, cost, contextUsage } = session.getSessionStats();
+          if (contextUsage && contextUsage.tokens !== null) {
+            await client.notify('session/update', {
+              sessionId,
+              update: {
+                sessionUpdate: 'usage_update',
+                used: contextUsage.tokens,
+                size: contextUsage.contextWindow,
+                cost: { amount: cost, currency: 'USD' },
+                _meta: { 'evidence/tokens': tokens },
+              },
+            });
+          }
+          return { stopReason };
+        } catch (error) {
+          if (turn.cancelled) return { stopReason: 'cancelled' };
+          if (error instanceof RequestError) throw error;
+          throw new RequestError(-32603, '模型请求失败，请检查模型连接。');
+        } finally {
+          unsubscribe();
+        }
+      };
+      try {
+        const done = telemetry.withTurnSpan(
+          {
+            sessionId,
+            turnId,
+            modelId: session.model?.id,
+            systemPrompt: entry.systemPrompt,
+            userText:
+              typeof offset === 'number' &&
+              Number.isSafeInteger(offset) &&
+              offset >= 0 &&
+              offset <= text.length
+                ? text.slice(offset)
+                : text,
+          },
+          run,
+        );
+        turn.done = done;
+        return await done;
       } finally {
-        unsubscribe();
         signal.removeEventListener('abort', cancelTurn);
         entry.turn = undefined;
       }
@@ -314,13 +363,22 @@ function promptText(block: ContentBlock): string {
   throw new RequestError(-32602, 'Unsupported prompt content.');
 }
 
-function projectPiUpdates(publish: (update: SessionUpdate) => void) {
+function projectPiUpdates(
+  publish: (update: SessionUpdate) => void,
+  span?: TurnSpan,
+) {
   let messageId = randomUUID();
   const tools = new Set<string>();
   return (event: AgentSessionEvent) => {
     switch (event.type) {
       case 'message_start':
         if (event.message.role === 'assistant') messageId = randomUUID();
+        break;
+      case 'message_end':
+        if (span && event.message.role === 'assistant') {
+          const { input, cacheRead, cacheWrite, output } = event.message.usage;
+          span.recordUsage(input + cacheRead + cacheWrite, output);
+        }
         break;
       case 'message_update': {
         const delta = event.assistantMessageEvent;
@@ -334,6 +392,7 @@ function projectPiUpdates(publish: (update: SessionUpdate) => void) {
         break;
       }
       case 'tool_execution_start':
+        span?.startTool(event.toolName, event.toolCallId, event.args);
         tools.add(event.toolCallId);
         publish({
           sessionUpdate: 'tool_call',
@@ -352,18 +411,19 @@ function projectPiUpdates(publish: (update: SessionUpdate) => void) {
             rawOutput: safeToolOutput(event.partialResult),
           });
         break;
-      case 'tool_execution_end':
+      case 'tool_execution_end': {
+        const isError = event.isError || event.result?.isError === true;
+        const output = safeToolOutput(event.result);
+        span?.endTool(event.toolName, event.toolCallId, isError, output);
         publish({
           sessionUpdate: 'tool_call_update',
           toolCallId: event.toolCallId,
           name: event.toolName,
-          status:
-            event.isError || event.result?.isError === true
-              ? 'failed'
-              : 'completed',
-          rawOutput: safeToolOutput(event.result),
+          status: isError ? 'failed' : 'completed',
+          rawOutput: output,
         });
         break;
+      }
     }
   };
 }

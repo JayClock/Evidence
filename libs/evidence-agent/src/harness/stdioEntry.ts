@@ -8,6 +8,7 @@ import {
   PI_AGENT_DIR_ENV,
   type EvidenceModelOptions,
 } from '../completion/modelOptions.js';
+import { createHarnessTelemetry } from '../telemetry/otelHarnessTracer.js';
 import { createPiAcpHarnessAgent } from './piAcpHarnessAgent.js';
 
 export interface BuiltinPiLaunchConfig {
@@ -41,7 +42,9 @@ export async function runBuiltinPiAcpStdio(): Promise<void> {
   }
   const { providerId, modelId, thinkingLevel, sessionDirectory, apiKey } =
     config;
+  const telemetry = await createHarnessTelemetry();
   const harness = createPiAcpHarnessAgent({
+    telemetry,
     sessionDirectory,
     async getModelOptions() {
       const modelRuntime = await createIsolatedPiModelRuntime(
@@ -58,9 +61,19 @@ export async function runBuiltinPiAcpStdio(): Promise<void> {
       return { agentDir, modelRuntime, model, thinkingLevel };
     },
   });
-  const connection = harness.app.connect(
-    ndJsonStream(Writable.toWeb(process.stdout), Readable.toWeb(process.stdin)),
-  );
-  await connection.closed;
-  await harness.close();
+  try {
+    const connection = harness.app.connect(
+      ndJsonStream(
+        Writable.toWeb(process.stdout),
+        Readable.toWeb(process.stdin),
+      ),
+    );
+    await connection.closed;
+  } finally {
+    try {
+      await harness.close();
+    } finally {
+      await telemetry.shutdown();
+    }
+  }
 }
