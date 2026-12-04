@@ -132,6 +132,34 @@ describe('RightInspector', () => {
     );
   });
 
+  it('resets the active tab for a new node and opens fields when an attribute is selected', () => {
+    const { session } = setup('9f790b4d-f91f-59f1-afa0-5408679f49dd');
+    const inspector = () => (
+      <RightInspector
+        graph={session.getGraph()}
+        selection={session.getSelection()}
+      />
+    );
+    const { rerender } = render(inspector());
+    fireEvent.mouseDown(screen.getByRole('tab', { name: '规则与字段' }), {
+      button: 0,
+    });
+    const contractId = '35f8cb1d-50ea-5a11-a3d0-20b967bfd12a';
+    session.select(contractId);
+    rerender(inspector());
+    expect(
+      screen.getByRole('tab', { name: '业务与权责', selected: true }),
+    ).toBeVisible();
+    session.selectAttribute(contractId, 'signed_at');
+    rerender(inspector());
+    expect(
+      screen.getByRole('tab', { name: '规则与字段', selected: true }),
+    ).toBeVisible();
+    expect(screen.getByRole('listitem', { current: true })).toHaveTextContent(
+      'signed_at',
+    );
+  });
+
   it('shows the entity name as text, not a writable field', () => {
     setup('35f8cb1d-50ea-5a11-a3d0-20b967bfd12a').renderInspector();
     expect(screen.getByText('采购协议')).toBeVisible();
@@ -221,7 +249,8 @@ describe('RightInspector', () => {
 
   it('shows the role’s context and notes when provided', () => {
     const document = createDesktopFixture();
-    const role = document.entities.find(({ key }) => key === 'role.buyer')!;
+    const role = document.entities.find(({ key }) => key === 'role.buyer');
+    if (!role) throw new Error('Missing buyer role fixture');
     const inspect = () => (
       <RightInspector
         graph={createDomainGraph(document)}
