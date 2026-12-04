@@ -7,7 +7,6 @@ import type { CanvasAiIntent } from '@evidence-poc/desktop-contracts/canvas';
 import {
   useCallback,
   useEffect,
-  useEffectEvent,
   useLayoutEffect,
   useMemo,
   useRef,
@@ -49,7 +48,6 @@ export const useEditorModeling = (
   state: EditorSessionState,
   initialDocument: DomainModelDocument,
   surfaces: EditorSurfaces,
-  initialPrompt?: string,
 ) => {
   const { project, session, selection } = state;
   const {
@@ -64,8 +62,6 @@ export const useEditorModeling = (
     setSelectedScope,
   } = surfaces;
   const ai = useAiConfiguration();
-  const [composerDraft, setComposerDraft] = useState(initialPrompt ?? '');
-  const pendingInitialPrompt = useRef(initialPrompt);
   const [dock, setDock] = useState(closedDock);
   const focusNextDock = useRef(false);
   const restoreFocusOnClose = useRef(false);
@@ -86,7 +82,7 @@ export const useEditorModeling = (
     project.rootPath,
     liveModel.prompt,
   );
-  const { reset, running, submit } = agent;
+  const { reset, running, submit, reload } = agent;
   const reviewPending = review !== null;
   // The agent's IPC turn ID is also its assistant message ID.
   const pendingPatchMessageId =
@@ -199,110 +195,125 @@ export const useEditorModeling = (
         ?.focus({ preventScroll: true });
   }, [canvasStageRef, composerFocusToken]);
 
-  const dispatchIntent = async (
-    { focus, prompt, readOnly, sketch: allowSketch = true }: CanvasAiIntent,
-    promptPrefix = '',
-  ): Promise<boolean> => {
-    if (running || !allowModelAction()) return false;
-    const graph = session.getGraph();
-    if (focus.kind === 'entities') {
-      if (
-        !focus.nodeIds.length ||
-        focus.nodeIds.some((id) => !graph.getEntity(id))
-      )
-        return false;
-      if (!matchesCanvasFocus(focus, session.getSelection()))
-        session.selectNodes(focus.nodeIds);
-    } else if (focus.kind === 'what_if') {
-      if (!graph.getEntity(focus.entityId)) return false;
-      if (!matchesCanvasFocus(focus, session.getSelection()))
-        session.select(focus.entityId);
-      setDismissedWhatIfFocus(null);
-    } else if (focus.kind === 'relationship') {
-      if (!graph.getRelationship(focus.edgeId)) return false;
-      if (!matchesCanvasFocus(focus, session.getSelection()))
-        session.selectEdge(focus.edgeId);
-    } else {
-      session.clearSelection();
-      setSelectedScope(null);
-    }
-    const active = document.activeElement;
-    if (
-      focus.kind !== 'what_if' &&
-      !threadOpen &&
-      (!allowConversation ||
-        !(active?.isConnected && canvasStageRef.current?.contains(active)))
-    )
-      focusNextDock.current = true;
-    prepareCanvas(focus.kind === 'what_if');
-    const text = prompt?.trim();
-    if (!text || ai?.aiConfigured === false) {
-      openCanvasAi();
-      if (focus.kind === 'what_if' && !text)
-        setComposerFocusToken((token) => token + 1);
-      return !text;
-    }
-
-    setDock({ ...closedDock, open: true });
-    const sketch =
-      allowSketch &&
-      focus.kind === 'canvas' &&
-      graph.document.entities.length === 0;
-    const turnFocus =
-      focus.kind === 'canvas' || focus.kind === 'what_if'
-        ? focus
-        : {
-            ...focus,
-            ...(readOnly || focus.readOnly
-              ? { readOnly: true as const }
-              : { inquiry: 'trace' as const }),
-          };
-    const result = await submit(text, turnFocus, promptPrefix);
-    const pending = sketch ? session.getPendingReview() : null;
-    const beforeIds = new Set(pending?.before.entities.map(({ id }) => id));
-    const added =
-      pending?.after.entities
-        .filter(
-          (entity) => isEvidenceEntity(entity) && !beforeIds.has(entity.id),
+  const dispatchIntent = useCallback(
+    async (
+      { focus, prompt, readOnly, sketch: allowSketch = true }: CanvasAiIntent,
+      promptPrefix = '',
+    ): Promise<boolean> => {
+      if (running || !allowModelAction()) return false;
+      const graph = session.getGraph();
+      if (focus.kind === 'entities') {
+        if (
+          !focus.nodeIds.length ||
+          focus.nodeIds.some((id) => !graph.getEntity(id))
         )
-        .map(({ id }) => id) ?? [];
-    const error = result.success ? null : result.error;
-    setDock((current) => ({
-      ...current,
-      error,
-      frameAddedIds: added.length ? added : null,
-    }));
-    return error === null;
-  };
-  const startImportedSketch = useEffectEvent(() => {
-    const prompt = pendingInitialPrompt.current;
-    pendingInitialPrompt.current = undefined;
-    if (!prompt || composerDraft !== prompt) return;
-    if (session.getDocument().entities.length !== 0) {
-      setDock({
-        ...closedDock,
-        open: true,
-        error: '画布已有业务对象，请核对导入的原文后再发送。',
-      });
-      return;
-    }
-    void dispatchIntent(
-      { focus: { kind: 'canvas' }, prompt },
-      importedSourcePrefix,
-    ).then((success) => {
-      if (success) setComposerDraft((draft) => (draft === prompt ? '' : draft));
-    });
-  });
-  const aiReady = ai?.status !== null;
-  useEffect(() => {
-    if (!pendingInitialPrompt.current || !aiReady || modelActionsBlocked)
-      return;
-    // Let the live-model bridge and conversation finish subscribing on mount.
-    const timer = setTimeout(() => startImportedSketch(), 0);
-    return () => clearTimeout(timer);
-    // eslint-plugin-react-hooks v5 does not recognize Effect Events.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [aiReady, modelActionsBlocked]);
+          return false;
+        if (!matchesCanvasFocus(focus, session.getSelection()))
+          session.selectNodes(focus.nodeIds);
+      } else if (focus.kind === 'what_if') {
+        if (!graph.getEntity(focus.entityId)) return false;
+        if (!matchesCanvasFocus(focus, session.getSelection()))
+          session.select(focus.entityId);
+        setDismissedWhatIfFocus(null);
+      } else if (focus.kind === 'relationship') {
+        if (!graph.getRelationship(focus.edgeId)) return false;
+        if (!matchesCanvasFocus(focus, session.getSelection()))
+          session.selectEdge(focus.edgeId);
+      } else {
+        session.clearSelection();
+        setSelectedScope(null);
+      }
+      const active = document.activeElement;
+      if (
+        focus.kind !== 'what_if' &&
+        !threadOpen &&
+        (!allowConversation ||
+          !(active?.isConnected && canvasStageRef.current?.contains(active)))
+      )
+        focusNextDock.current = true;
+      prepareCanvas(focus.kind === 'what_if');
+      const text = prompt?.trim();
+      if (!text || ai?.aiConfigured === false) {
+        openCanvasAi();
+        if (focus.kind === 'what_if' && !text)
+          setComposerFocusToken((token) => token + 1);
+        return !text;
+      }
+
+      setDock({ ...closedDock, open: true });
+      const sketch =
+        allowSketch &&
+        focus.kind === 'canvas' &&
+        graph.document.entities.length === 0;
+      const turnFocus =
+        focus.kind === 'canvas' || focus.kind === 'what_if'
+          ? focus
+          : {
+              ...focus,
+              ...(readOnly || focus.readOnly
+                ? { readOnly: true as const }
+                : { inquiry: 'trace' as const }),
+            };
+      const result = await submit(text, turnFocus, promptPrefix);
+      const pending = sketch ? session.getPendingReview() : null;
+      const beforeIds = new Set(pending?.before.entities.map(({ id }) => id));
+      const added =
+        pending?.after.entities
+          .filter(
+            (entity) => isEvidenceEntity(entity) && !beforeIds.has(entity.id),
+          )
+          .map(({ id }) => id) ?? [];
+      const error = result.success ? null : result.error;
+      setDock((current) => ({
+        ...current,
+        error,
+        frameAddedIds: added.length ? added : null,
+      }));
+      return error === null;
+    },
+    [
+      running,
+      allowModelAction,
+      session,
+      setSelectedScope,
+      threadOpen,
+      allowConversation,
+      canvasStageRef,
+      prepareCanvas,
+      ai?.aiConfigured,
+      openCanvasAi,
+      submit,
+    ],
+  );
+
+  const startImportedSketch = useCallback(
+    async (prompt: string) => {
+      if (session.getDocument().entities.length !== 0) {
+        setDock({
+          ...closedDock,
+          open: true,
+          error: '画布已有业务对象，请核对导入的原文后再发送。',
+        });
+        return false;
+      }
+      return dispatchIntent(
+        { focus: { kind: 'canvas' }, prompt },
+        importedSourcePrefix,
+      );
+    },
+    [session, dispatchIntent],
+  );
+
+  const retryLastTurn = useCallback(
+    async (parentId: string | null) => {
+      if (running || ai?.aiConfigured === false || !allowModelAction()) return;
+      setDock({ ...closedDock, open: true });
+      const result = await reload(parentId);
+      if (result && !result.success)
+        setDock((current) => ({ ...current, error: result.error }));
+    },
+    [running, ai?.aiConfigured, allowModelAction, reload],
+  );
 
   const clearFrame = useCallback(
     () =>
@@ -329,8 +340,8 @@ export const useEditorModeling = (
     changedTargetsByMessageId,
     modelActionsBlocked,
     dock,
-    composerDraft,
-    setComposerDraft,
+    startImportedSketch,
+    retryLastTurn,
     threadOpen,
     dismissedWhatIfFocus,
     dismissWhatIfFocus: setDismissedWhatIfFocus,

@@ -1,11 +1,10 @@
-import { render, screen } from '@testing-library/react';
-import { expect, it, vi } from 'vitest';
+import { expect, it } from 'vitest';
 import { createDomainGraph } from '@evidence-poc/evidence-model-core';
 import {
   createEmptyDomainModel,
   type EvidenceStage,
 } from '@evidence-poc/evidence-schema';
-import { CanvasIntentBar } from './CanvasIntentBar';
+import { canvasSuggestionsFor } from './CanvasIntentBar';
 
 it.each([
   ['pre_contract', undefined, false],
@@ -39,27 +38,13 @@ it.each([
       stage,
       contextRef: owner && 'context',
     });
-    render(
-      <CanvasIntentBar
-        graph={createDomainGraph(document)}
-        selection={{
-          kind: 'entities',
-          primaryId: id,
-          nodeIds: [id],
-          attributeName: null,
-        }}
-        engineeringLens={false}
-        panelId="conversation"
-        composer={{ busy: false, blocked: false, onStop: vi.fn() }}
-        onDispatchIntent={vi.fn()}
-      />,
+    const suggestions = canvasSuggestionsFor(
+      createDomainGraph(document),
+      { kind: 'entities', nodeIds: [id] },
+      false,
     );
-    expect(
-      screen.getByRole('button', {
-        name: eligible ? '拆分为履约对' : '澄清权责与时限',
-      }),
-    ).toBeVisible();
-    if (!eligible)
-      expect(screen.queryByRole('button', { name: '拆分为履约对' })).toBeNull();
+    expect(suggestions.map(({ title }) => title)).toEqual([
+      eligible ? '拆分为履约对' : '澄清权责与时限',
+    ]);
   },
 );

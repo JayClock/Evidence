@@ -19,7 +19,6 @@ import {
 import {
   nextCardinality,
   roleificationIntent,
-  type CanvasAiIntent,
   type CanvasQuickMutatorActions,
 } from '@evidence-poc/desktop-contracts/canvas';
 import {
@@ -36,10 +35,7 @@ import {
   isFulfillmentRequest,
   type EntityAST,
 } from '@evidence-poc/evidence-schema';
-import {
-  CanvasPromptForm,
-  type CanvasComposerControls,
-} from './CanvasPromptForm';
+import type { ReactNode } from 'react';
 import { ResponsibleRoleMenu } from './ResponsibleRoleMenu';
 
 export interface SelectionActionsProps {
@@ -144,58 +140,65 @@ function CanvasSelectionActions({
   );
 }
 
-type IntentSuggestion = { label: string; prompt: string };
+type IntentSuggestion = { title: string; prompt: string };
 const multiSelectionIntents: Record<
   SelectionOperator['operator'],
   IntentSuggestion
 > = {
   link_proposal_to_rfp: {
-    label: '澄清报价响应条款',
+    title: '澄清报价响应条款',
     prompt: '请核对所选报价回应这份询价的哪些条款。',
   },
   identify_subject_matter: {
-    label: '澄清标的物属性',
+    title: '澄清标的物属性',
     prompt: '请核对所选凭证涉及的标的物属性。',
   },
   bind_boundary_role: {
-    label: '澄清边界职责',
+    title: '澄清边界职责',
     prompt: '请澄清所选凭证与边界角色间的职责。',
   },
   link_cross_context_evidence: {
-    label: '澄清跨合同履约关系',
+    title: '澄清跨合同履约关系',
     prompt:
       '请核对所选履约确认间的业务依赖、提供方和引用方向，确认双方约定后再补齐跨合同履约关系。',
   },
-  roleify_and_invert_dependency: roleificationIntent,
+  roleify_and_invert_dependency: {
+    title: roleificationIntent.label,
+    prompt: roleificationIntent.prompt,
+  },
 };
 const multiSelectionSuggestion: IntentSuggestion = {
-  label: '检查关系一致性',
+  title: '检查关系一致性',
   prompt: '请核对所选对象之间的业务关系与约束，并指出需要澄清的地方。',
 };
 const entitySuggestion: IntentSuggestion = {
-  label: '澄清对象职责',
+  title: '澄清对象职责',
   prompt: '请读取所选对象，与我核对它在业务中的职责和关联。',
 };
 const fulfillmentPairSuggestion: IntentSuggestion = {
-  label: '建立履约关系',
+  title: '建立履约关系',
   prompt:
     '请核对所选履约请求和确认的业务含义、合同归属与完成条件，确认后再补齐履约关系。',
 };
 const expandContextSuggestion: IntentSuggestion = {
-  label: '展开合约上下文',
+  title: '展开合约上下文',
   prompt:
     '请核对这个合约角色对应的外部协作约定，确认后再展开合约上下文并补齐核心合同与履约对。',
 };
 const whatIfSuggestions: readonly IntentSuggestion[] = [
   {
-    label: '补齐违约补救分支',
+    title: '补齐违约补救分支',
     prompt:
       '请和我核对当前异常发生后谁向谁提出补救要求、如何确认完成，达成共识后再固化违约分支。',
   },
   {
-    label: '质疑当前判定规则',
+    title: '质疑当前判定规则',
     prompt:
       '请和我核对当前判定是否符合双方实际约定。先澄清放行依据与确认凭据，获授权后再修订规则。',
+  },
+  {
+    title: '探索违约与变化点',
+    prompt: '请结合当前异常，核对违约约定、跨合同协作与可替换的确认方式。',
   },
 ];
 const whatIfTriggerLabels = {
@@ -213,7 +216,7 @@ function businessSuggestion(
   if (!isEvidenceEntity(entity)) return undefined;
   if (entity.kind === 'fulfillment_confirmation')
     return {
-      label: '探索违约与变化点',
+      title: '探索违约与变化点',
       prompt: '请核对这项履约的违约约定、跨合同协作与可替换的确认方式。',
     };
   if (
@@ -230,12 +233,12 @@ function businessSuggestion(
       )
   )
     return {
-      label: '拆分为履约对',
+      title: '拆分为履约对',
       prompt:
         '请确认这张凭证对应的业务请求和交付事实，再用 split_evidence_to_pair 形成履约对。',
     };
   return {
-    label: '澄清权责与时限',
+    title: '澄清权责与时限',
     prompt:
       '请先读取所选凭证，核对谁向谁主张什么、交付什么、何时算完成。本轮只提问，不修改模型。',
   };
@@ -250,10 +253,10 @@ function suggestionsFor(
     const edge = graph.getRelationship(focus.edgeId);
     if (!edge) return [];
     return engineeringLens && relationshipCapabilities(graph, edge).canRoleify
-      ? [roleificationIntent]
+      ? [multiSelectionIntents.roleify_and_invert_dependency]
       : [
           {
-            label: '澄清关系约束',
+            title: '澄清关系约束',
             prompt: '请根据所选关系的起止对象和业务约定，与我核对关系约束。',
           },
         ];
@@ -291,16 +294,49 @@ function suggestionsFor(
     entity.attributes?.some((attr) => attr.derivedByRuleRef)
   )
     suggestions.push({
-      label: '抽离领域计算器',
+      title: '抽离领域计算器',
       prompt:
         '请核对所选对象的派生字段、输入和计算规则。请将确认过的计算职责抽离为领域角色，记录输入、结果与推导规则。',
     });
   else if (engineeringLens && entity.kind === 'fulfillment_confirmation')
     suggestions.push({
-      label: '补齐关键数据来源',
+      title: '补齐关键数据来源',
       prompt: '请核对这张确认中的关键字段和可验证的数据来源。',
     });
   return suggestions.length ? suggestions : [entitySuggestion];
+}
+
+export function canvasSuggestionsFor(
+  graph: DomainGraph,
+  focus: AgentTurnFocus,
+  engineeringLens: boolean,
+): readonly IntentSuggestion[] {
+  if (focus.kind === 'what_if') return whatIfSuggestions;
+  if (focus.kind !== 'canvas')
+    return suggestionsFor(graph, focus, engineeringLens).slice(0, 2);
+  return graph.document.entities.length === 0
+    ? [
+        {
+          title: '起草采购履约场景',
+          prompt:
+            '请和我一起起草采购履约的领域故事，先核对经办人、单据与完成条件。',
+        },
+        {
+          title: '从业务资料起草',
+          prompt:
+            '请引导我提供业务资料，根据原文事实起草领域故事并标出待确认的内容。',
+        },
+      ]
+    : [
+        {
+          title: '全图一致性体检',
+          prompt: '请对当前画布运行一致性体检，指出缺失的履约闭环。',
+        },
+        {
+          title: '补齐违约与异常场景',
+          prompt: '请和我核对当前模型中未覆盖的违约与异常场景。',
+        },
+      ];
 }
 
 export function canvasFocusLabel(graph: DomainGraph, focus: AgentTurnFocus) {
@@ -320,8 +356,7 @@ export function canvasFocusLabel(graph: DomainGraph, focus: AgentTurnFocus) {
 const canvasFocus = { kind: 'canvas' } as const;
 
 export function CanvasIntentBar({
-  composer,
-  onDispatchIntent,
+  composerSlot,
   empty = false,
   threadOpen = false,
   hasMessages = false,
@@ -331,8 +366,7 @@ export function CanvasIntentBar({
   panelId,
   ...actions
 }: SelectionActionsProps & {
-  composer: CanvasComposerControls;
-  onDispatchIntent?: (intent: CanvasAiIntent) => Promise<boolean>;
+  composerSlot: ReactNode;
   empty?: boolean;
   threadOpen?: boolean;
   hasMessages?: boolean;
@@ -351,12 +385,6 @@ export function CanvasIntentBar({
       ? `已选 · ${label}`
       : label;
   const multiline = empty && !hasMessages;
-  const suggestions =
-    focus && onDispatchIntent
-      ? focus.kind === 'what_if'
-        ? whatIfSuggestions
-        : suggestionsFor(graph, focus, actions.engineeringLens).slice(0, 2)
-      : [];
   return (
     <section
       aria-label={focus ? '选区意图' : '画布意图栏'}
@@ -422,31 +450,6 @@ export function CanvasIntentBar({
                 <CanvasSelectionActions {...actions} />
               </div>
             )}
-            {focus && suggestions.length > 0 && (
-              <div
-                role="group"
-                aria-label="AI 意图"
-                className="flex flex-wrap items-center gap-1"
-              >
-                {suggestions.map(({ label, prompt }) => (
-                  <Button
-                    key={label}
-                    type="button"
-                    size="xs"
-                    variant="outline"
-                    disabled={composer.blocked || composer.busy}
-                    onClick={() => void onDispatchIntent?.({ focus, prompt })}
-                  >
-                    <Sparkles
-                      aria-hidden="true"
-                      className="size-3"
-                      data-icon="inline-start"
-                    />
-                    {label}
-                  </Button>
-                ))}
-              </div>
-            )}
           </div>
           {(hasMessages || threadOpen || activeWhatIfFocus) &&
             onToggleThread && (
@@ -473,26 +476,7 @@ export function CanvasIntentBar({
             )}
         </div>
       )}
-      <CanvasPromptForm
-        {...composer}
-        multiline={multiline}
-        blocked={composer.blocked || !onDispatchIntent}
-        placeholder={
-          multiline
-            ? '输入业务流程、核心单据或角色，例如：采购订单分批收货与对账…'
-            : focus?.kind === 'what_if'
-              ? '讲出接下来的异常故事，或说明为何不算违约…'
-              : focus
-                ? focus.kind === 'entities' && focus.nodeIds.length > 1
-                  ? `围绕${label}继续提问…`
-                  : `围绕「${label}」提问或描述修改…`
-                : '描述业务变化或提问，AI 将辅助建模…'
-        }
-        onSubmit={(prompt) =>
-          onDispatchIntent?.({ focus: focus ?? canvasFocus, prompt }) ??
-          Promise.resolve(false)
-        }
-      />
+      {composerSlot}
     </section>
   );
 }

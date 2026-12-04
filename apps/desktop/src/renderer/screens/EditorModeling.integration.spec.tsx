@@ -43,6 +43,48 @@ import { AiConfigurationProvider } from '../state/AiConfiguration';
 import { livePreviewOf } from '../../main/deliveryProjection';
 
 describe('Editor modeling and patch review', () => {
+  it('regenerates a suggestion with its original focus and keeps the current draft across ledger visits', async () => {
+    const api = readyProject();
+    const execute = api.agent.prompt;
+    api.agent.prompt = async (input) => ({
+      ...(await execute(input)),
+      events: [
+        {
+          type: 'assistant-message',
+          parts: [{ type: 'text', text: '已核对' }],
+          done: true,
+        },
+      ],
+    });
+    render(<EditorScreen rootPath="/models/procurement" />);
+    await readyCanvas();
+    const input = screen.getByRole('textbox', { name: '业务场景' });
+    fireEvent.change(input, { target: { value: '留待下轮的问题' } });
+    fireEvent.click(
+      screen.getByRole('button', { name: '交付请求（履约请求）' }),
+    );
+    fireEvent.click(screen.getByRole('button', { name: '澄清权责与时限' }));
+    await screen.findByRole('button', { name: '重新生成' });
+    fireEvent.click(screen.getByRole('radio', { name: '总台账' }));
+    fireEvent.keyDown(window, { key: 'k', metaKey: true, shiftKey: true });
+    expect(screen.getByRole('textbox', { name: '业务场景' })).toHaveValue(
+      '留待下轮的问题',
+    );
+    fireEvent.click(screen.getByRole('button', { name: '展开对话' }));
+    const first = api.calls.prompt[0];
+    fireEvent.click(
+      screen.getByRole('button', { name: '交付确认（履约确认）' }),
+    );
+    fireEvent.click(screen.getByRole('button', { name: '重新生成' }));
+    await waitFor(() => expect(api.calls.prompt).toHaveLength(2));
+    expect(api.calls.prompt[1]).toMatchObject({
+      text: first.text,
+      focus: first.focus,
+    });
+    expect(api.calls.prompt[1].turnId).not.toBe(first.turnId);
+    expect(await screen.findAllByText('已核对')).toHaveLength(2);
+  });
+
   it('starts an imported source once and accepts a text-only story draft on the empty canvas', async () => {
     const document = createEmptyDomainModel();
     const source = '乙方收到服务开通申请后出具开通确认函。';

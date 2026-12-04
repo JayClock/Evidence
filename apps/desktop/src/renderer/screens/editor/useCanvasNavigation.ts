@@ -267,25 +267,36 @@ export const useCanvasNavigation = (
     [revealOwners, scope, setSelectedScope, state.graph, state.session],
   );
 
-  const focusInquiry = (focus: InquiryFocus) => {
-    if (focus.kind === 'relationship') {
-      focusEdge(focus.edgeId, true);
-      return;
-    }
-    const nodeIds = focus.nodeIds.filter((id) => state.graph.getEntity(id));
-    if (nodeIds.length === 0) return;
-    if (nodeIds.length === 1) {
-      focusNode(nodeIds[0], true);
-      return;
-    }
-    const session = state.session;
-    session.selectNodes(nodeIds);
-    if (scope && outsideScope(session.getSelection(), scope))
-      setSelectedScope(null);
-    nodeIds.forEach(revealOwners);
-    tokenRef.current += 1;
-    setFocusRequest({ nodeIds, token: tokenRef.current, aboveAiDock: true });
-  };
+  const focusInquiry = useCallback(
+    (focus: InquiryFocus) => {
+      if (focus.kind === 'relationship') {
+        focusEdge(focus.edgeId, true);
+        return;
+      }
+      const nodeIds = focus.nodeIds.filter((id) => state.graph.getEntity(id));
+      if (nodeIds.length === 0) return;
+      if (nodeIds.length === 1) {
+        focusNode(nodeIds[0], true);
+        return;
+      }
+      const session = state.session;
+      session.selectNodes(nodeIds);
+      if (scope && outsideScope(session.getSelection(), scope))
+        setSelectedScope(null);
+      nodeIds.forEach(revealOwners);
+      tokenRef.current += 1;
+      setFocusRequest({ nodeIds, token: tokenRef.current, aboveAiDock: true });
+    },
+    [
+      focusEdge,
+      focusNode,
+      state.graph,
+      state.session,
+      scope,
+      setSelectedScope,
+      revealOwners,
+    ],
+  );
 
   const resolveIssueTarget = useCallback(
     (issue: SensorIssue) => {

@@ -1,5 +1,5 @@
 import { act, renderHook } from '@testing-library/react';
-import { describe, expect, it, vi } from 'vitest';
+import { assert, describe, expect, it, vi } from 'vitest';
 import type {
   AgentPromptResult,
   AgentTurnFocus,
@@ -109,7 +109,8 @@ describe('useAgentConversation', () => {
     );
     const focus = { kind: 'canvas' } as const;
     await act(() => result.current.submit('原始材料', focus, '作为原文分析：'));
-    const parentId = result.current.messages[0]!.id!;
+    const parentId = result.current.messages[0]?.id;
+    assert(parentId);
     await act(() =>
       result.current.submit('第二问', { kind: 'relationship', edgeId: '付款' }),
     );
@@ -180,8 +181,18 @@ describe('useAgentConversation', () => {
     act(() => {
       void result.current.submit('旧项目', { kind: 'canvas' });
     });
+    const cancel = vi.spyOn(window, 'cancelAnimationFrame');
+    act(() =>
+      api.agentMock.emitEvent({
+        type: 'assistant-message',
+        parts: [{ type: 'text', text: '末帧' }],
+        done: false,
+      }),
+    );
     expect(result.current.focusByMessageId.size).toBe(1);
     rerender({ path: '/models/next' });
+    expect(cancel).toHaveBeenCalledOnce();
+    cancel.mockRestore();
     await act(async () => {
       api.agentMock.emitEvent({ type: 'agent-error', message: '过期事件' });
       resolve({ success: false, error: '过期响应' });

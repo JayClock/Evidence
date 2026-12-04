@@ -91,12 +91,7 @@ const EditorWorkspace = ({
     surfaces.collapsedContextIds,
   );
   const { state, flush, reloadFromDisk } = session;
-  const modeling = useEditorModeling(
-    state,
-    initialDocument,
-    surfaces,
-    initialPrompt,
-  );
+  const modeling = useEditorModeling(state, initialDocument, surfaces);
   const { liveModel, modelActionsBlocked, patchReview } = modeling;
   const reviewPending = patchReview.review !== null;
   const { closeDelivery, isDeliveryOpen } = layout;
@@ -294,18 +289,17 @@ const EditorWorkspace = ({
             >
               <ResizablePanel id="center-stage" order={1} minSize={35}>
                 <div className="relative h-full min-h-0">
-                  {!ledgerActive ? (
-                    <EditorCanvasStage
-                      state={state}
-                      surfaces={surfaces}
-                      navigation={navigation}
-                      modeling={modeling}
-                      playback={playback}
-                      diagnostics={diagnostics}
-                      quickMutate={quickMutate}
-                      problemsPanel={problemsPanel}
-                    />
-                  ) : null}
+                  <EditorCanvasStage
+                    initialPrompt={initialPrompt}
+                    state={state}
+                    surfaces={surfaces}
+                    navigation={navigation}
+                    modeling={modeling}
+                    playback={playback}
+                    diagnostics={diagnostics}
+                    quickMutate={quickMutate}
+                    problemsPanel={problemsPanel}
+                  />
                 </div>
               </ResizablePanel>
 

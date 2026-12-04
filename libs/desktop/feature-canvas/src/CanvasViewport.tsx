@@ -2,14 +2,7 @@
 // travel with the component, not with the app that happens to host it.
 import '@xyflow/react/dist/style.css';
 
-import {
-  Badge,
-  Button,
-  KbdChord,
-  TooltipProvider,
-  cn,
-} from '@evidence-poc/desktop-ui-kit';
-import { Bot, ChevronDown, SlidersHorizontal, Trash2 } from 'lucide-react';
+import { Button, TooltipProvider, cn } from '@evidence-poc/desktop-ui-kit';
 
 import {
   useCallback,
@@ -79,7 +72,7 @@ import {
 import { CanvasScopeLegendPill } from './CanvasScopeLegendPill';
 import { useDevOverlay } from './DevOverlayContext';
 import { longestSegmentMidpoint } from './edgeLabels';
-import type { CanvasComposerControls } from './CanvasPromptForm';
+import { CanvasConversationDock } from './CanvasConversationDock';
 import { ContextGroupNode, EntityNode } from './EntityNode';
 import { FulfillmentEdge } from './FulfillmentEdge';
 import {
@@ -158,7 +151,9 @@ interface CanvasViewportProps
   onOpenIssues?: (issues: readonly SensorIssue[]) => void;
   scope?: ContextScope | null;
   scopeGroups?: DomainGraphLayout['contextGroups'];
-  composer: CanvasComposerControls;
+  composerSlot: ReactNode;
+  agentBusy?: boolean;
+  onStopAgent?: () => void;
   hideComposer?: boolean;
   aiSession?: CanvasAiControls;
   onDispatchIntent?: (intent: CanvasAiIntent) => Promise<boolean>;
@@ -335,7 +330,9 @@ const CanvasSurface = ({
   scope = null,
   scopeGroups = layout.contextGroups,
   onScopeChange,
-  composer,
+  composerSlot,
+  agentBusy = false,
+  onStopAgent,
   hideComposer = false,
   aiSession,
   onViewLedger,
@@ -973,8 +970,6 @@ const CanvasSurface = ({
     viewportWidth,
   ]);
 
-  const dispatchMenuIntent =
-    composer?.busy || composer?.blocked ? undefined : onDispatchIntent;
   const interaction = useMemo<CanvasInteraction>(
     () => ({
       viewMode,
@@ -991,7 +986,7 @@ const CanvasSurface = ({
       focusedContractId,
       onFoldContext: onFoldContext && foldAtButton,
       onQuickMutate,
-      onDispatchIntent: dispatchMenuIntent,
+      onDispatchIntent,
       onInspect,
       onSelectNode,
       onSelectEdge,
@@ -1012,7 +1007,7 @@ const CanvasSurface = ({
       onFoldContext,
       foldAtButton,
       onQuickMutate,
-      dispatchMenuIntent,
+      onDispatchIntent,
       onInspect,
     ],
   );
@@ -1211,109 +1206,15 @@ const CanvasSurface = ({
           )}
         >
           {aiSession && (
-            <section
+            <CanvasConversationDock
               id={aiPanelId}
               ref={dockRef}
-              aria-label="画布 AI 对话"
-              tabIndex={-1}
-              data-canvas-ai="dock"
-              data-canvas-control=""
-              data-evidence-capture-hide=""
-              hidden={!threadOpen}
-              className={cn(
-                'pointer-events-auto h-[min(20rem,40vh)] min-h-0 flex-col overflow-hidden rounded-xl border border-border bg-surface shadow-hud',
-                threadOpen && 'flex',
-              )}
-            >
-              <div className="flex shrink-0 flex-wrap items-center justify-between gap-2 border-b border-border bg-background px-3 py-2">
-                <div className="flex min-w-0 flex-wrap items-center gap-2">
-                  <h2 className="flex items-center gap-1.5 text-xs font-semibold">
-                    <Bot aria-hidden="true" className="size-4 text-primary" />
-                    画布 AI 对话
-                  </h2>
-                  {focus ? (
-                    <Badge
-                      variant={focus.kind === 'what_if' ? 'warning' : 'info'}
-                      className="max-w-full"
-                    >
-                      <span className="truncate">
-                        当前焦点 · {canvasFocusLabel(graph, focus)}
-                      </span>
-                    </Badge>
-                  ) : (
-                    <Badge>单线程 · 绑定画布</Badge>
-                  )}
-                  {composer.busy && (
-                    <span
-                      role="status"
-                      className="text-xs text-muted-foreground"
-                    >
-                      思考中…
-                    </span>
-                  )}
-                </div>
-                <div className="ms-auto flex max-w-full flex-wrap items-center justify-end gap-1">
-                  {composer.busy && (
-                    <Button
-                      type="button"
-                      variant="outline"
-                      size="xs"
-                      className="border-destructive-border bg-destructive-subtle text-destructive"
-                      onClick={composer.onStop}
-                    >
-                      停止
-                    </Button>
-                  )}
-                  {aiSession.onClear ? (
-                    <Button
-                      type="button"
-                      variant="ghost"
-                      size="xs"
-                      disabled={
-                        composer.busy ||
-                        hasPendingAgentPatch ||
-                        !aiSession.hasMessages
-                      }
-                      onClick={() => {
-                        dockRef.current?.focus();
-                        aiSession.onClear?.();
-                      }}
-                    >
-                      <Trash2 aria-hidden="true" className="size-3.5" />
-                      清空会话
-                    </Button>
-                  ) : null}
-                  {aiSession.onOpenSettings ? (
-                    <Button
-                      type="button"
-                      variant="outline"
-                      size="xs"
-                      onClick={aiSession.onOpenSettings}
-                    >
-                      <SlidersHorizontal
-                        aria-hidden="true"
-                        className="size-3.5"
-                      />
-                      配置模型
-                    </Button>
-                  ) : null}
-                  <Button
-                    type="button"
-                    variant="ghost"
-                    size="xs"
-                    className="bg-muted"
-                    onClick={aiSession.onClose}
-                  >
-                    <ChevronDown aria-hidden />
-                    收起
-                    <span aria-hidden="true">
-                      <KbdChord chord="Esc" />
-                    </span>
-                  </Button>
-                </div>
-              </div>
-              {threadOpen && aiSession.content}
-            </section>
+              session={aiSession}
+              focusLabel={focus ? canvasFocusLabel(graph, focus) : undefined}
+              whatIf={focus?.kind === 'what_if'}
+              busy={agentBusy}
+              onStop={onStopAgent}
+            />
           )}
           {showThreadResume && (
             <Button
@@ -1341,12 +1242,11 @@ const CanvasSurface = ({
           )}
           <div hidden={hideComposer} className="shrink-0">
             <CanvasIntentBar
-              composer={composer}
+              composerSlot={composerSlot}
               engineeringLens={viewMode !== 'simplified'}
               graph={graph}
               selection={selection}
               onQuickMutate={onQuickMutate}
-              onDispatchIntent={onDispatchIntent}
               onViewLedger={onViewLedger}
               empty={empty}
               threadOpen={threadOpen}

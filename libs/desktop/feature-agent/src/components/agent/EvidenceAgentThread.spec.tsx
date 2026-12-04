@@ -1,15 +1,28 @@
 import { fireEvent, render, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import type { AgentTurnFocus } from '@evidence-poc/desktop-contracts/agentIpc';
+import { ExternalThreadProvider } from '@evidence-poc/desktop-ui-chat';
 import {
-  EvidenceAgentThread,
+  EvidenceAgentThread as AgentThread,
   type EvidenceAgentThreadProps,
 } from './EvidenceAgentThread';
 
+function EvidenceAgentThread(props: EvidenceAgentThreadProps) {
+  return (
+    <ExternalThreadProvider
+      adapter={{
+        messages: props.conversation.messages,
+        convertMessage: (message) => message,
+        onNew: vi.fn(),
+      }}
+    >
+      <AgentThread {...props} />
+    </ExternalThreadProvider>
+  );
+}
+
 const idleConversation: EvidenceAgentThreadProps['conversation'] = {
   messages: [],
-  running: false,
-  stop: vi.fn(),
   stopError: null,
   focusByMessageId: new Map(),
 };
@@ -137,9 +150,7 @@ describe('EvidenceAgentThread', () => {
             ['global', canvas],
             ['health', health],
           ]),
-          running: false,
           stopError: null,
-          stop: vi.fn(),
         }}
         resolveFocusLabel={(focus) =>
           focus.kind === 'canvas' ? '全局画布' : '交付请求'
@@ -149,8 +160,8 @@ describe('EvidenceAgentThread', () => {
     );
     expect(screen.getByText('已核对付款期限')).toBeVisible();
     expect(screen.queryByRole('textbox')).toBeNull();
-    expect(screen.queryByRole('button', { name: 'Edit' })).toBeNull();
-    expect(screen.queryByRole('button', { name: 'Refresh' })).toBeNull();
+    expect(screen.queryByRole('button', { name: '编辑' })).toBeNull();
+    expect(screen.queryByRole('button', { name: '重新生成' })).toBeNull();
     expect(screen.queryByRole('button', { name: '全局画布' })).toBeNull();
     expect(
       screen.getByText('全局画布').closest('[data-role="user"]'),
@@ -195,9 +206,7 @@ describe('EvidenceAgentThread', () => {
         conversation={{
           messages: [],
           focusByMessageId: new Map(),
-          running: false,
           stopError: '暂时无法停止请求',
-          stop: vi.fn(),
         }}
         aiConfigured={false}
         onConfigureAi={onConfigureAi}

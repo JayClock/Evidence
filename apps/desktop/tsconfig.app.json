@@ -48,6 +48,9 @@
       "path": "../../libs/evidence-acceptance/tsconfig.lib.json"
     },
     {
+      "path": "../../libs/desktop/ui-chat/tsconfig.lib.json"
+    },
+    {
       "path": "../../libs/desktop/ui-kit/tsconfig.lib.json"
     },
     {

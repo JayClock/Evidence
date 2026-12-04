@@ -1,21 +1,13 @@
 import type { AgentTurnFocus } from '@evidence-poc/desktop-contracts/agentIpc';
 import { ArrowUpRight, Crosshair } from 'lucide-react';
-import type { ReactNode } from 'react';
+import { useMemo, type ReactNode } from 'react';
 import { Badge, Button, badgeVariants, cn } from '@evidence-poc/desktop-ui-kit';
-import {
-  Thread,
-  ExternalThreadProvider,
-  type ExternalThreadAdapter,
-  type ThreadComponents,
-  type ThreadMessageLike,
-} from '@evidence-poc/desktop-ui-chat';
+import { Thread, type ThreadComponents } from '@evidence-poc/desktop-ui-chat';
 import type { AgentConversation } from '../../state/useAgentConversation';
 
 import { EvidenceToolUis } from './toolUis';
 
-const convertMessage = (message: ThreadMessageLike) => message;
 const noWelcome = () => null;
-const ignoreMessage = async () => undefined;
 
 const defaultFocusLabel = (focus: AgentTurnFocus) => {
   switch (focus.kind) {
@@ -35,7 +27,7 @@ const defaultFocusLabel = (focus: AgentTurnFocus) => {
 export interface EvidenceAgentThreadProps {
   conversation: Pick<
     AgentConversation,
-    'messages' | 'running' | 'stop' | 'stopError' | 'focusByMessageId'
+    'messages' | 'stopError' | 'focusByMessageId'
   >;
   pendingPatch?: ReactNode;
   pendingPatchMessageId?: string;
@@ -61,73 +53,75 @@ export const EvidenceAgentThread = ({
   onConfigureAi,
   onConfigureExternal,
 }: EvidenceAgentThreadProps) => {
-  const { messages, running, stop, stopError, focusByMessageId } = conversation;
+  const { messages, stopError, focusByMessageId } = conversation;
   const patchAnchorId = pendingPatch
     ? (pendingPatchMessageId ??
-      messages.filter(({ role }) => role === 'assistant').at(-1)?.id)
+      messages.findLast(({ role }) => role === 'assistant')?.id)
     : undefined;
-  const components: ThreadComponents = {
-    Welcome: noWelcome,
-    renderAssistantActionBarExtra: (messageId) =>
-      onLocateMessage && canLocateMessage?.(messageId) ? (
-        <Button
-          type="button"
-          size="xs"
-          variant="ghost"
-          className="text-primary"
-          onClick={() => onLocateMessage(messageId)}
-        >
-          <Crosshair aria-hidden="true" className="size-3.5" />
-          定位变更
-        </Button>
-      ) : null,
-    renderAssistantMessageFooter: (messageId) =>
-      messageId === patchAnchorId ? pendingPatch : null,
-    renderUserMessageHeader: (messageId) => {
-      const focus = focusByMessageId.get(messageId);
-      if (!focus) return null;
-      const label = resolveFocusLabel(focus);
-      const readOnly =
-        (focus.kind === 'entities' || focus.kind === 'relationship') &&
-        focus.readOnly === true;
-      const caption = readOnly ? `只读体检 · ${label}` : label;
-      const variant =
-        readOnly || focus.kind === 'what_if'
-          ? 'warning'
-          : focus.kind === 'canvas'
-            ? 'secondary'
-            : 'info';
-      return focus.kind !== 'canvas' && onSelectFocus ? (
-        <button
-          type="button"
-          className={cn(
-            badgeVariants({ variant }),
-            'max-w-full cursor-pointer hover:underline focus-visible:outline-ring',
-          )}
-          onClick={() => onSelectFocus(focus)}
-        >
-          <span className="truncate">{caption}</span>
-          <ArrowUpRight className="size-3 shrink-0" aria-hidden />
-        </button>
-      ) : (
-        <Badge variant={variant} className="max-w-full">
-          <span className="truncate">{caption}</span>
-        </Badge>
-      );
-    },
-  };
-  const adapter: ExternalThreadAdapter = {
-    messages,
-    convertMessage,
-    isRunning: running,
-    isDisabled: !aiConfigured,
-    isSendDisabled: true,
-    onNew: ignoreMessage,
-    onCancel: stop,
-  };
+  const components = useMemo<ThreadComponents>(
+    () => ({
+      Welcome: noWelcome,
+      renderAssistantActionBarExtra: (messageId) =>
+        onLocateMessage && canLocateMessage?.(messageId) ? (
+          <Button
+            type="button"
+            size="xs"
+            variant="ghost"
+            className="text-primary"
+            onClick={() => onLocateMessage(messageId)}
+          >
+            <Crosshair aria-hidden="true" className="size-3.5" />
+            定位变更
+          </Button>
+        ) : null,
+      renderAssistantMessageFooter: (messageId) =>
+        messageId === patchAnchorId ? pendingPatch : null,
+      renderUserMessageHeader: (messageId) => {
+        const focus = focusByMessageId.get(messageId);
+        if (!focus) return null;
+        const label = resolveFocusLabel(focus);
+        const readOnly =
+          (focus.kind === 'entities' || focus.kind === 'relationship') &&
+          focus.readOnly === true;
+        const caption = readOnly ? `只读体检 · ${label}` : label;
+        const variant =
+          readOnly || focus.kind === 'what_if'
+            ? 'warning'
+            : focus.kind === 'canvas'
+              ? 'secondary'
+              : 'info';
+        return focus.kind !== 'canvas' && onSelectFocus ? (
+          <button
+            type="button"
+            className={cn(
+              badgeVariants({ variant }),
+              'max-w-full cursor-pointer hover:underline focus-visible:outline-ring',
+            )}
+            onClick={() => onSelectFocus(focus)}
+          >
+            <span className="truncate">{caption}</span>
+            <ArrowUpRight className="size-3 shrink-0" aria-hidden />
+          </button>
+        ) : (
+          <Badge variant={variant} className="max-w-full">
+            <span className="truncate">{caption}</span>
+          </Badge>
+        );
+      },
+    }),
+    [
+      canLocateMessage,
+      onLocateMessage,
+      patchAnchorId,
+      pendingPatch,
+      focusByMessageId,
+      resolveFocusLabel,
+      onSelectFocus,
+    ],
+  );
 
   return (
-    <ExternalThreadProvider adapter={adapter}>
+    <>
       <EvidenceToolUis />
       <div
         className="flex min-h-0 flex-1 flex-col text-sm [&_.aui-user-message-content]:bg-accent [&_.aui-user-message-content]:px-3"
@@ -167,6 +161,6 @@ export const EvidenceAgentThread = ({
           <Thread components={components} />
         )}
       </div>
-    </ExternalThreadProvider>
+    </>
   );
 };

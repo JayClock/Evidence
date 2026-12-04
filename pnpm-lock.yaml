@@ -347,6 +347,9 @@ importers:
       '@evidence-poc/desktop-services':
         specifier: workspace:*
         version: link:../../libs/desktop/services
+      '@evidence-poc/desktop-ui-chat':
+        specifier: workspace:*
+        version: link:../../libs/desktop/ui-chat
       '@evidence-poc/desktop-ui-kit':
         specifier: workspace:*
         version: link:../../libs/desktop/ui-kit
