@@ -41,7 +41,7 @@ The **What if this step fails to happen as agreed?** panel displays only the hyp
 ## Walkthrough · Simulating Late Delivery from Unloading
 
 <div class="ev-media-frame">
-  <video controls playsinline loading="lazy" preload="none" width="1360" height="880" aria-label="Simulating late delivery from unloading request" :poster="withBase('/media/story-whatif.jpg')" :src="withBase('/media/story-whatif.webm')"></video>
+  <video controls playsinline loading="lazy" preload="none" width="1360" height="880" aria-label="Simulating late delivery from unloading request" :poster="withBase('/media/story-whatif.jpg')" :src="withBase('/media/story-whatif.mp4')"></video>
 </div>
 
-> Desktop capture excerpt: selecting late confirmation at step 8 highlights frozen downstream steps and opens AI continuation for a remedy branch.
+> At step 8, the operator selects late delivery, checks which downstream steps are blocked, and asks the assistant to draft a reinspection request and receipt. The recording ends with the proposed changes ready for review. Model response times have been shortened in the recording.

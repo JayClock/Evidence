@@ -75,7 +75,7 @@ If any step fails, start from the first failing step's HTTP status, response sha
 ## Walkthrough · Drafting and Reviewing Three Documents
 
 <div class="ev-media-frame">
-  <video controls playsinline loading="lazy" preload="none" width="1360" height="880" aria-label="Drafting and reviewing three documents from source text" :poster="withBase('/media/draft-review.jpg')" :src="withBase('/media/draft-review.webm')"></video>
+  <video controls playsinline loading="lazy" preload="none" width="1360" height="880" aria-label="Drafting and reviewing three documents from source text" :poster="withBase('/media/draft-review.jpg')" :src="withBase('/media/draft-review.mp4')"></video>
 </div>
 
-> Desktop capture excerpt: built-in Pi calls typed modeling operators to draft three documents on the canvas, followed by deterministic layout and turn review.
+> Watch a buyer’s inquiry turn into three documents. The operator enters the source text, answers Pi’s follow-up, accepts the changes, and inspects the inquiry, quotation, and order on the canvas. Model response times have been shortened in the recording.

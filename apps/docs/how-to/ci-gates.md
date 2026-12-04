@@ -78,7 +78,7 @@ pnpm evidence test --workspace "$MODEL_DIR" --gate dod --baseline-workspace "$BA
 ## 演示 · 核对产物并验收逾期付款
 
 <div class="ev-media-frame">
-  <video controls playsinline loading="lazy" preload="none" width="1360" height="880" aria-label="核对产物并验收逾期付款" :poster="withBase('/media/http-acceptance.jpg')" :src="withBase('/media/http-acceptance.webm')"></video>
+  <video controls playsinline loading="lazy" preload="none" width="1360" height="880" aria-label="核对产物并验收逾期付款" :poster="withBase('/media/http-acceptance.jpg')" :src="withBase('/media/http-acceptance.mp4')"></video>
 </div>
 
 > 终端实录节选：`WS` 指向内容专栏订阅案例，`TEST_URL` 指向本地测试服务。订阅和账单各返回 `201`，超时第 25 小时尝试确认到账按契约返回 `409`。

@@ -75,7 +75,7 @@ pnpm evidence test --workspace "$MODEL_DIR" --target "$TEST_URL" --verbose
 ## 演示 · 从原文起草并审阅三份凭证
 
 <div class="ev-media-frame">
-  <video controls playsinline loading="lazy" preload="none" width="1360" height="880" aria-label="从原文起草并审阅三份凭证" :poster="withBase('/media/draft-review.jpg')" :src="withBase('/media/draft-review.webm')"></video>
+  <video controls playsinline loading="lazy" preload="none" width="1360" height="880" aria-label="从原文起草并审阅三份凭证" :poster="withBase('/media/draft-review.jpg')" :src="withBase('/media/draft-review.mp4')"></video>
 </div>
 
-> 桌面实录节选：内置 Pi 调用真实建模算子起草三份凭证，画布自动布局并展示待审补丁及保留后的状态。
+> 录屏中先输入商品询价原文，再回答 Pi 的追问。点击「保留修改」后，在画布上查看商品询价书、报价单和商品订单。片中剪短了模型响应的等待时间。

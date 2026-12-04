@@ -41,7 +41,7 @@ import { withBase } from 'vitepress'
 ## 演示 · 从卸货申请推演逾期分支
 
 <div class="ev-media-frame">
-  <video controls playsinline loading="lazy" preload="none" width="1360" height="880" aria-label="从卸货申请推演逾期分支" :poster="withBase('/media/story-whatif.jpg')" :src="withBase('/media/story-whatif.webm')"></video>
+  <video controls playsinline loading="lazy" preload="none" width="1360" height="880" aria-label="从卸货申请推演逾期分支" :poster="withBase('/media/story-whatif.jpg')" :src="withBase('/media/story-whatif.mp4')"></video>
 </div>
 
-> 桌面实录节选：在第 8 步选择「超时确认」，查看画布与流程列表中的冻结步骤，再审阅 AI 续写出的违约补偿分支。
+> 录屏中在第 8 步选择「超时后才将货物送达指定卸货地」，查看中断的后续步骤，再请 AI 起草晚到补验申请和补验回执，查看待审修改。片中剪短了模型响应的等待时间。

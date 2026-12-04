@@ -78,7 +78,7 @@ The generated `evidence-acceptance.yml` supports manual `workflow_dispatch` or r
 ## Walkthrough · Sync Check & Overdue Payment Rejection
 
 <div class="ev-media-frame">
-  <video controls playsinline loading="lazy" preload="none" width="1360" height="880" aria-label="Sync check and overdue payment acceptance test" :poster="withBase('/media/http-acceptance.jpg')" :src="withBase('/media/http-acceptance.webm')"></video>
+  <video controls playsinline loading="lazy" preload="none" width="1360" height="880" aria-label="Sync check and overdue payment acceptance test" :poster="withBase('/media/http-acceptance.jpg')" :src="withBase('/media/http-acceptance.mp4')"></video>
 </div>
 
 > Terminal capture excerpt: `WS` points to `examples/column-subscription` and `TEST_URL` targets a test backend. Subscription and billing return `201`, while confirmation at hour 25 returns the expected `409`.
