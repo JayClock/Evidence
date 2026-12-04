@@ -34,6 +34,14 @@ export const useAgentConversation = (
   const [running, setRunning] = useState(false);
   const [stopError, setStopError] = useState<string | null>(null);
   const active = useRef<(AgentTurnMessages & { id: string }) | null>(null);
+  const pendingFrame = useRef<number | null>(null);
+
+  const cancelFrame = useCallback(() => {
+    if (pendingFrame.current !== null) {
+      cancelAnimationFrame(pendingFrame.current);
+      pendingFrame.current = null;
+    }
+  }, []);
 
   const update = useCallback(
     (turn: AgentTurnMessages & { id: string }, status: Status) => {
@@ -56,13 +64,19 @@ export const useAgentConversation = (
       const turn = active.current;
       if (root !== rootPath || !turn || (turnId && turnId !== turn.id)) return;
       turn.receive(event);
-      update(turn, { type: 'running' });
+      if (pendingFrame.current === null) {
+        pendingFrame.current = requestAnimationFrame(() => {
+          pendingFrame.current = null;
+          update(turn, { type: 'running' });
+        });
+      }
     });
     return () => {
+      cancelFrame();
       active.current = null;
       unsubscribe();
     };
-  }, [api, rootPath, update]);
+  }, [api, rootPath, update, cancelFrame]);
 
   const submit = useCallback(
     async (
@@ -83,7 +97,12 @@ export const useAgentConversation = (
       setTranscript((current) => ({
         messages: [
           ...current.messages,
-          { id: userId, role: 'user', content: trimmed },
+          {
+            id: userId,
+            role: 'user',
+            content: trimmed,
+            ...(promptPrefix && { metadata: { custom: { promptPrefix } } }),
+          },
           {
             id: turn.id,
             role: 'assistant',
@@ -112,6 +131,7 @@ export const useAgentConversation = (
       }
       if (active.current !== turn)
         return { success: false, error: '项目已切换。' };
+      cancelFrame();
       const settled = result.events
         ? Object.assign(new AgentTurnMessages(), {
             id: turn.id,
@@ -134,7 +154,26 @@ export const useAgentConversation = (
       if (settled.interrupted) return { success: false, error: '本轮已取消。' };
       return error === null ? result : { success: false, error };
     },
-    [executePrompt, rootPath, update],
+    [executePrompt, rootPath, update, cancelFrame],
+  );
+
+  const reload = useCallback(
+    async (parentId: string | null) => {
+      const user =
+        parentId === null
+          ? transcript.messages.findLast((message) => message.role === 'user')
+          : transcript.messages.find(
+              (message) => message.id === parentId && message.role === 'user',
+            );
+      if (!user?.id || typeof user.content !== 'string') return;
+      const prefix = user.metadata?.custom?.promptPrefix;
+      return submit(
+        user.content,
+        transcript.focusByMessageId.get(user.id),
+        typeof prefix === 'string' ? prefix : '',
+      );
+    },
+    [submit, transcript],
   );
 
   const stop = useCallback(async () => {
@@ -163,6 +202,7 @@ export const useAgentConversation = (
     ...transcript,
     running,
     submit,
+    reload,
     stop,
     stopError,
     reset,

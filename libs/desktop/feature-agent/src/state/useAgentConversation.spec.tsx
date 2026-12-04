@@ -101,6 +101,74 @@ describe('useAgentConversation', () => {
     });
   });
 
+  it('regenerates the chosen prompt with its original focus and import instructions', async () => {
+    const api = installDesktopApi();
+    const execute = vi.fn(async () => ({ success: true as const }));
+    const { result } = renderHook(() =>
+      useAgentConversation(api.agent, root, execute),
+    );
+    const focus = { kind: 'canvas' } as const;
+    await act(() => result.current.submit('原始材料', focus, '作为原文分析：'));
+    const parentId = result.current.messages[0]!.id!;
+    await act(() =>
+      result.current.submit('第二问', { kind: 'relationship', edgeId: '付款' }),
+    );
+    await act(() => result.current.reload(parentId));
+    expect(execute).toHaveBeenLastCalledWith(
+      expect.objectContaining({ text: '作为原文分析：原始材料', focus }),
+      expect.any(Function),
+    );
+    expect(result.current.messages.at(-2)?.content).toBe('原始材料');
+    await act(() => result.current.reload('已清空的消息'));
+    expect(execute).toHaveBeenCalledTimes(3);
+  });
+
+  it('publishes one snapshot per frame and flushes the last event before settlement', async () => {
+    vi.useFakeTimers({
+      toFake: ['requestAnimationFrame', 'cancelAnimationFrame'],
+    });
+    try {
+      const api = installDesktopApi();
+      const { promise, resolve } = holdPrompt();
+      const { result } = renderHook(() =>
+        useAgentConversation(api.agent, root, () => promise),
+      );
+      let turn!: Promise<AgentPromptResult>;
+      act(() => {
+        turn = result.current.submit('核对');
+      });
+      const emit = (text: string) =>
+        api.agentMock.emitEvent({
+          type: 'assistant-message',
+          parts: [{ type: 'text', text }],
+          done: false,
+        });
+      const before = result.current.messages;
+      act(() => {
+        emit('甲');
+        emit('甲乙');
+      });
+      expect(result.current.messages).toBe(before);
+      expect(vi.getTimerCount()).toBe(1);
+      act(() => vi.advanceTimersToNextFrame());
+      expect(result.current.messages.at(-1)?.content).toEqual([
+        { type: 'text', text: '甲乙' },
+      ]);
+      await act(async () => {
+        emit('甲乙丙');
+        resolve({ success: true });
+        await turn;
+      });
+      expect(result.current.messages.at(-1)).toMatchObject({
+        content: [{ type: 'text', text: '甲乙丙' }],
+        status: { type: 'complete' },
+      });
+      expect(vi.getTimerCount()).toBe(0);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   it('ignores a late IPC result and events after switching projects', async () => {
     const api = installDesktopApi();
     const { promise, resolve } = holdPrompt();
