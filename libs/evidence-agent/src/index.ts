@@ -64,3 +64,4 @@ export {
   type TurnTrace,
   type FeedbackKind,
 } from './telemetry/otelHarnessTracer.js';
+export { redactTraceText } from './telemetry/redactTraceText.js';

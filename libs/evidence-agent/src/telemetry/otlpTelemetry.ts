@@ -13,7 +13,8 @@ import {
   TracerProvider,
   type SpanProcessor,
 } from '@opentelemetry/sdk-trace';
-import { blockCodes, genAi, redactTraceText } from './genAiAttributes.js';
+import { blockCodes, genAi } from './genAiAttributes.js';
+import { redactTraceText } from './redactTraceText.js';
 import type { HarnessTelemetry, TurnIdentity } from './otelHarnessTracer.js';
 
 function exporter(env: NodeJS.ProcessEnv) {

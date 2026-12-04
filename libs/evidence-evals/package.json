@@ -35,7 +35,8 @@
     "@evidence-poc/evidence-model-io": "workspace:*",
     "@evidence-poc/evidence-schema": "workspace:*",
     "@modelcontextprotocol/sdk": "1.32.2",
-    "tslib": "^2.3.0"
+    "tslib": "^2.3.0",
+    "yaml": "2.9.0"
   },
   "devDependencies": {
     "promptfoo": "0.127.0"

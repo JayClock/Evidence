@@ -1,5 +1,7 @@
 # Modeling agent evaluations
 
+Import tagged or zero-score desktop traces with `pnpm evals:import-traces`. [Langfuse setup and draft review](../../docs/observability-langfuse.md)
+
 From the workspace root, use Node 22.22.2 or later in the 22.x line, the pinned pnpm, and the workspace dependencies. `pnpm api:setup` provisions the comparator for cases that ask for API differences.
 
 ```sh

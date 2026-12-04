@@ -28,7 +28,8 @@
     "evals:capability": "nx build evidence-evals && promptfoo eval -c libs/evidence-evals/promptfoo/capability.yaml -o dist/evals/capability.json",
     "evals:ablation": "nx build evidence-evals && promptfoo eval -c libs/evidence-evals/promptfoo/ablation.yaml --no-cache -o dist/evals/ablation.json",
     "evals:matrix": "nx build evidence-evals && promptfoo eval -c libs/evidence-evals/promptfoo/models.yaml --no-cache -o dist/evals/models.json",
-    "evals:view": "promptfoo view"
+    "evals:view": "promptfoo view",
+    "evals:import-traces": "nx build evidence-evals && node libs/evidence-evals/dist/sync/importFromLangfuse.js"
   },
   "private": true,
   "packageManager": "pnpm@12.16.1",

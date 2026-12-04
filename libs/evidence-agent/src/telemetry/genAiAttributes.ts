@@ -24,25 +24,6 @@ export const genAi = {
   outputTokens: ATTR_GEN_AI_USAGE_OUTPUT_TOKENS,
 } as const;
 
-/** Best-effort scrubbing for explicitly opted-in text, also applied at import. */
-export function redactTraceText(text: string): string {
-  return text
-    .replace(
-      /-----BEGIN [^-]*PRIVATE KEY-----[\s\S]*?(?:-----END [^-]*PRIVATE KEY-----|$)/gi,
-      '[redacted]',
-    )
-    .replace(/\b(?:Bearer|Basic)\s+[A-Za-z0-9+/=._~-]+/gi, '[redacted]')
-    .replace(
-      /(["']?(?:[\w-]*(?:api[_-]?key|token|password|secret)|authorization|cookie)["']?\s*[:=]\s*)(?:"(?:\\.|[^"\\])*"|'[^']*'|[^\s,;}]+)/gi,
-      '$1"[redacted]"',
-    )
-    .replace(
-      /\b(?:sk|pk)-(?:lf-)?[\w-]+|[\w.%+-]+@[\w.-]+\.[a-z]{2,}|\b\d[\d -]{8,}\d\b/gi,
-      '[redacted]',
-    )
-    .slice(0, 2048);
-}
-
 export function blockCodes(output?: string): string[] {
   if (!output) return [];
   try {
