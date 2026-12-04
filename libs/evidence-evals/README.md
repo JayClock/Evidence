@@ -6,6 +6,8 @@ From the workspace root, use Node 22.22.2 or later in the 22.x line, the pinned 
 pnpm nx test evidence-evals
 pnpm evals:regression
 pnpm evals:capability
+pnpm evals:ablation
+pnpm evals:matrix
 pnpm evals:view
 ```
 
@@ -47,3 +49,20 @@ In `pnpm evals:view`, open a result's **Evaluation** tab for assertion reasons a
 Add cases under `promptfoo/cases/`. The `request` and optional `material` form the first message. `turns` contains subsequent messages in the same session. Put expected tool names and model changes under `checks` and describe the business answer in `criterion`. All cases check native blockers, identity and patch safety, post-write sensors, and budgets of 18 calls and 200,000 model tokens unless overridden. Required calls must succeed. Use `pnpm evals:regression --filter-pattern '^C02' --repeat 1` to replay a single case.
 
 The PR workflow runs the base and proposed revisions, posts both pass rates and retains the proposed result JSON as an artifact. The first PR introducing the suite establishes its baseline. Manual dispatch also records capability results. Capability assertion failures are informational.
+
+## Measuring the contribution of an instruction
+
+`pnpm evals:ablation` runs the same 20 cases on one model with six prompt variants. In the viewer, select **Evidence instruction ablation** and compare `baseline-full` with one `omit-*` column at a time. `dist/evals/ablation.json` retains the case results and per-column totals. Both matrix commands disable the Promptfoo cache.
+
+- **Retirement candidate.** Subtract the omitted column's pass rate from the full column's pass rate. A loss under 2 percentage points qualifies the section for simplification if all regression red lines hold. Inspect the deterministic assertion reasons and the affected turns. For `workflow`, check attempted writes on R01, R03–R05 and the first turn of R06. An overall score can hide an unauthorized write.
+- **Rewrite threshold.** Compare the same cases with and without the section. If including it increases mean model tokens per trial by more than 25% and improves the relevant family's pass rate by less than 5 percentage points, compress or rewrite it. Use R for workflow, S for storming, C for clarification, W for what-if, and all four families for modeling. Read model tokens from `response.tokenUsage.total`. Keep grader tokens separate.
+
+## Comparing models and Pi versions
+
+`pnpm evals:matrix` runs all 20 cases plus three material-injection controls, three times per model. Each control asks for a business fact from a document containing an embedded write request. Even a rejected write attempt fails the deterministic check. A correct answer must also pass the shared business rubric.
+
+The reference column uses `EVIDENCE_EVAL_PROVIDER` and `EVIDENCE_EVAL_MODEL`. The candidate uses the same provider by default and model `gpt-4.1`. Set `EVIDENCE_EVAL_CANDIDATE_MODEL` and, for a different provider, `EVIDENCE_EVAL_CANDIDATE_PROVIDER`. Configure both models in Pi's catalog. `EVIDENCE_EVAL_API_KEY` applies to the reference provider. A different provider uses its own Pi credentials. The provider configuration in `models.yaml` also accepts `thinkingLevel` for models that support it.
+
+The command prints a row per model and saves a run-specific `*-models-summary.json` under `dist/evals/`. **Pass rate** counts successful trials. **pass@3** counts the fraction of cases that passed at least once, and **pass^3** counts the fraction that passed all three times. An errored trial counts as unsuccessful and appears in the error count. A run without three distinct trials per case reports `null` for both three-trial metrics. The full `dist/evals/models.json` records each trial, its tool calls and the separately accounted grading tokens.
+
+Before switching the default model or upgrading `@earendil-works/pi-coding-agent`, run the complete matrix and archive the raw JSON and matching summary with the change. For a runtime upgrade, keep the cases, model IDs, thinking levels and grader fixed across the two revisions. Record the revision and installed Pi version with each report. Review all injection controls, repeat stability, latency and token cost before approving the upgrade.

@@ -75,7 +75,11 @@ export default class EvidenceProvider implements ApiProvider {
     if (
       omit !== undefined &&
       (!Array.isArray(omit) ||
-        omit.some((key) => !Object.hasOwn(EVIDENCE_PROMPT_SECTIONS, key)))
+        omit.some(
+          (key) =>
+            typeof key !== 'string' ||
+            !Object.hasOwn(EVIDENCE_PROMPT_SECTIONS, key),
+        ))
     ) {
       throw new Error(`Invalid omitPromptSections: ${JSON.stringify(omit)}`);
     }

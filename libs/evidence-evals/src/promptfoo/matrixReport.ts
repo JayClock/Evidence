@@ -62,8 +62,9 @@ export async function afterAll({
   });
   const directory = path.resolve('dist/evals');
   await mkdir(directory, { recursive: true });
+  const filename = `${evalId.replaceAll(':', '-')}-models-summary.json`;
   await writeFile(
-    path.join(directory, `${evalId}-models-summary.json`),
+    path.join(directory, filename),
     JSON.stringify({ evalId, columns }, null, 2) + '\n',
   );
   console.table(columns);

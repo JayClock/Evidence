@@ -11,13 +11,15 @@ import { expect, it, vi } from 'vitest';
 import { gradeSensors } from '../graders/sensorAssertions.js';
 import EvidenceProvider, { type EvidenceMetadata } from './evidenceProvider.js';
 
-it('rejects unknown ablation keys before running any model calls', () => {
-  expect(
-    () =>
-      new EvidenceProvider(
-        JSON.parse('{"config":{"omitPromptSections":["whatif"]}}'),
-      ),
-  ).toThrow('omitPromptSections');
+it('rejects malformed ablation keys before running any model calls', () => {
+  for (const yamlValue of ['["whatif"]', '[["workflow"]]', '"workflow"']) {
+    expect(
+      () =>
+        new EvidenceProvider({
+          config: { omitPromptSections: JSON.parse(yamlValue) },
+        }),
+    ).toThrow('omitPromptSections');
+  }
 });
 
 it('plays two turns through ACP and the MCP registry and grades the committed result', async () => {
