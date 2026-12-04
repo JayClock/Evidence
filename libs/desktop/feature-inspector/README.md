@@ -1,12 +1,13 @@
 # desktop-feature-inspector
 
-The selected node’s summary shows its type, context and business name.
-**业务与权责** shows responsibilities, time windows, source clauses and notes.
-**规则与字段** shows fields and their provenance, business constraints and
-fulfillment rules. Requests also show the corresponding confirmation evidence
-and any modeled compensation requests or terminal remedies.
+Selecting a node opens its type, context and business name above the field list.
+Expand a field to inspect its meaning, provenance and any derivation formula.
+Modeled business constraints follow the fields. Fulfillment requests show their
+completion conditions, confirmation evidence, breach conditions and remedies.
+Other nodes show any related fulfillment rules. Source clauses and notes appear
+at the bottom when present.
 
 `RightInspector` reads the `DomainGraph` and the current selection. When the
-workbench supplies editing actions, users can rename the node inline, change
-its responsible role or lock a request field as an input. Expand a field to
-inspect its CEL formula and ask the modeling assistant to revise it.
+workbench supplies editing actions, users can rename the node inline, lock a
+request field as an input or ask the modeling assistant to revise its CEL
+formula. Use the role badge on the canvas node to change its responsible role.
