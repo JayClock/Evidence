@@ -20,15 +20,23 @@ const stories: BusinessStoryProjection[] = [
           displayDate: '2026年4月1日 10:00 UTC',
         },
         activity: {
-          actor: { roleId: 'seller', roleLabel: '卖方', parties: [] },
-          recipient: { roleId: 'buyer', roleLabel: '买方', parties: [] },
+          actor: {
+            roleId: 'seller',
+            roleLabel: '卖方',
+            parties: [{ partyId: 'company-a', partyLabel: '甲公司' }],
+          },
+          recipient: {
+            roleId: 'buyer',
+            roleLabel: '买方',
+            parties: [{ partyId: 'company-b', partyLabel: '乙公司' }],
+          },
           verb: '提交',
           actionPhrase: '提交《付款申请》',
           workObject: {
             entityId: '186b3e07-8be8-5cea-ad93-f899c416d066',
             entityLabel: '付款申请',
             entityKind: 'fulfillment_request',
-            playedRoles: [],
+            playedRoles: [{ roleId: 'invoice', roleLabel: '账单' }],
           },
         },
         narrative: {
@@ -79,6 +87,8 @@ const stories: BusinessStoryProjection[] = [
 
 it('renders a causal storyboard with real paragraphs and safely escaped model values', () => {
   const result = renderStoryMarkdown(stories);
+  expect(result).toContain('卖方（甲公司） → 买方（乙公司）');
+  expect(result).toContain('#### 付款申请（扮演：账单）');
   expect(result).toContain('### 2. 卖方提交《付款申请》');
   expect(result).toContain('承接第 1 步**：卖方签署《采购合同》');
   expect(result).toContain('依据已签署的合同。\n\n提交给买方。');
@@ -92,6 +102,8 @@ it('renders a causal storyboard with real paragraphs and safely escaped model va
 
 it('keeps the causal rails and commercial values in compact text, without adding color to plain output', () => {
   const plain = renderStoryText(stories, { compact: true, color: false });
+  expect(plain).toContain('卖方（甲公司） → 买方（乙公司）');
+  expect(plain).toContain('单据：付款申请（扮演：账单）');
   expect(plain).toContain('承接第 1 步：卖方签署《采购合同》');
   expect(plain).toContain('金额：¥500.00');
   expect(plain).toContain('备注：');

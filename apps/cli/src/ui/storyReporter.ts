@@ -1,5 +1,6 @@
 import {
   describeStoryExpectation,
+  storyRoleLabel,
   type BusinessStoryProjection,
   type DocumentCardField,
   type StoryScene,
@@ -24,7 +25,13 @@ const handoff = ({
   activity: { actor, recipient },
   timing,
 }: StoryScene): string =>
-  `${timing.displayDate} · ${actor.roleLabel}${recipient ? ` → ${recipient.roleLabel}` : ''}`;
+  `${timing.displayDate} · ${storyRoleLabel(actor)}${recipient ? ` → ${storyRoleLabel(recipient)}` : ''}`;
+const documentTitle = ({ documentCard, activity }: StoryScene) => {
+  const roles = activity.workObject.playedRoles.map((role) => role.roleLabel);
+  return roles.length
+    ? `${documentCard.title}（扮演：${roles.join('、')}）`
+    : documentCard.title;
+};
 const receiptFields = ({
   submittedFields,
   systemFields,
@@ -92,7 +99,7 @@ export function renderStoryMarkdown(
       if (!options.compact)
         for (const paragraph of paragraphs(scene.narrative.prose))
           lines.push(markdown(paragraph), '');
-      lines.push(`#### ${markdown(scene.documentCard.title)}`, '');
+      lines.push(`#### ${markdown(documentTitle(scene))}`, '');
       const fields = receiptFields(scene.documentCard);
       if (fields.length)
         lines.push(
@@ -134,7 +141,7 @@ export function renderStoryText(
         );
       if (!options.compact)
         lines.push('', ...paragraphs(scene.narrative.prose).map(inline), '');
-      lines.push(`单据：${inline(scene.documentCard.title)}`);
+      lines.push(`单据：${inline(documentTitle(scene))}`);
       for (const field of receiptFields(scene.documentCard))
         lines.push(`  · ${inline(detail(field))}`);
       if (scene.expectation)

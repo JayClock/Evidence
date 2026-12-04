@@ -5,6 +5,7 @@ export {
   buildWhatIfFocusContext,
   type WhatIfFocusContext,
 } from './story/whatIfFocusContext.js';
+export { storyRoleLabel } from './story/storyRoleLabel.js';
 export { describeStoryExpectation } from './story/storyExpectation.js';
 export type {
   BusinessStoryProjection,

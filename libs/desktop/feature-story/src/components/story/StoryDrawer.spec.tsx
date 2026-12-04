@@ -2,7 +2,7 @@ import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { useState } from 'react';
 import { createEmptyDomainModel } from '@evidence-poc/evidence-schema';
-import { projectStoryFacts } from '@evidence-poc/evidence-agent';
+import { projectStoryFacts } from '@evidence-poc/evidence-agent/browser';
 import {
   executeOperator,
   resolveStoryTraces,
@@ -136,7 +136,27 @@ afterEach(() => {
 
 describe('StoryDrawer', () => {
   it('keeps the current narrative, document and canvas target in sync', async () => {
-    const { flow } = await setup();
+    const model = createDesktopStoryFixture();
+    const confirmation = storyFlow().steps[2]!;
+    model.entities.push({
+      type: 'entity',
+      id: 'receipt-role',
+      key: 'role.receipt',
+      contextRef: model.manifest.entryContextRefs[0]!,
+      category: 'role',
+      kind: 'evidence',
+      name: 'Receipt',
+      label: '验收凭据',
+    });
+    model.relationships.push({
+      type: 'relationship',
+      id: 'receipt-role-binding',
+      kind: 'plays_role',
+      label: '作为验收凭据',
+      sourceRef: confirmation.entityId,
+      targetRef: 'receipt-role',
+    });
+    const { flow } = await setup({ model });
     expect(screen.getByRole('tabpanel', { name: '剧情演进' })).toBeVisible();
     expect(screen.getAllByRole('tab')).toHaveLength(2);
     expect(
@@ -160,7 +180,7 @@ describe('StoryDrawer', () => {
     );
     expect(
       screen.getByRole('heading', {
-        name: /^供应方 发起 《交付请求》 接收方：\s*采购方$/,
+        name: /^供应方（供应方企业） 发起 《交付请求》 接收方：\s*采购方（采购方企业）$/,
       }),
     ).toBeVisible();
     expect(
@@ -172,8 +192,14 @@ describe('StoryDrawer', () => {
     fireEvent.click(next);
     expect(
       screen.getByRole('heading', {
-        name: /^采购方 确认 《交付确认》 接收方：\s*供应方$/,
+        name: /^采购方（采购方企业） 确认 《交付确认》 接收方：\s*供应方（供应方企业）$/,
       }),
+    ).toBeVisible();
+    expect(
+      within(screen.getByRole('article', { name: '业务单据' })).getByRole(
+        'heading',
+        { name: /扮演《验收凭据》/ },
+      ),
     ).toBeVisible();
     fireEvent.mouseDown(screen.getByRole('tab', { name: '节点详情' }), {
       button: 0,

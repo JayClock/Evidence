@@ -127,6 +127,45 @@ describe('built evidence story binary', () => {
     expect(result.stdout).not.toContain('\u001b');
   });
 
+  it('exports each auto-debit confirmation with both requests in its period', async () => {
+    const args = [
+      '--workspace',
+      path.join(repo, 'examples/video-vip-membership'),
+      '--flow',
+      'purchase-and-activate',
+    ];
+    const result = await invoke([...args, '--format', 'json']);
+    expect(result.code, result.stderr).toBe(0);
+    const scenes = stories(result.stdout)[0]!.scenes;
+    expect(scenes).toHaveLength(14);
+    for (const index of [6, 11]) {
+      const activity = scenes[index]!.activity;
+      expect(activity.workObject.playedRoles.map((r) => r.roleLabel)).toEqual([
+        '充值确认',
+      ]);
+      expect(
+        activity.fulfillment?.requests.map((r) => [
+          r.stepIndex,
+          r.viaRole?.roleLabel,
+        ]),
+      ).toEqual([
+        [index - 1, '充值确认'],
+        [index, undefined],
+      ]);
+    }
+    const markdown = await invoke(args);
+    expect(markdown.code, markdown.stderr).toBe(0);
+    expect(markdown.stdout).toContain(
+      '个人会员（订阅用户） → 会员服务商（视频服务商）',
+    );
+    expect(markdown.stdout).toContain(
+      '续费订户（订阅用户） → 续费服务商（视频服务商）',
+    );
+    expect(
+      markdown.stdout.match(/#### 自动代扣确认（扮演：充值确认）/gu),
+    ).toHaveLength(2);
+  });
+
   it('defaults to Markdown', async () => {
     const fromTree = await invoke([]);
     expect(fromTree.code, fromTree.stderr).toBe(0);
