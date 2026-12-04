@@ -558,6 +558,17 @@ it('closes each subscription period through its own payment and preserves both p
       [index + 2, undefined],
     ]);
   }
+  const paid = trace.steps[6]!;
+  const secondRecorder = {
+    ...paid,
+    sequence: 15,
+    stepId: 'also-recorded',
+    actorRef: trace.steps[0]!.actorRef,
+  };
+  expect(
+    project([...trace.steps, secondRecorder])[4]?.expectation
+      ?.assignedToRoleLabel,
+  ).toBe('个人会员');
   expect(project(trace.steps.slice(0, 6))[4]?.expectation).toMatchObject({
     assignedToRoleLabel: '个人会员',
     expectedWorkObject: '充值确认',

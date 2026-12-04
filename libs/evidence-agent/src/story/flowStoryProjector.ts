@@ -79,16 +79,22 @@ const nextExpectation = (
       .map((provider) => provider.label);
     return { label: describeConfirmationRole(socket.label, names), providers };
   });
+  const observedRole = uniqueRole(next.map((step) => step.actorRef));
+  const modeledRole = modeledRoles.length
+    ? (pair?.obligorRoleRef ??
+      uniqueRole(
+        modeledRoles.flatMap((role) =>
+          role.providers.map((provider) => provider.responsibleRoleRef),
+        ),
+      ))
+    : undefined;
   const nextRole = needsConfirmation
     ? undefined
-    : next.length
-      ? uniqueRole(next.map((step) => step.actorRef))
-      : (pair?.obligorRoleRef ??
-        uniqueRole(
-          [...modeled, ...modeledRoles.flatMap((role) => role.providers)].map(
-            (entity) => entity.responsibleRoleRef,
-          ),
-        ));
+    : (observedRole ??
+      modeledRole ??
+      (!next.length
+        ? uniqueRole(modeled.map((entity) => entity.responsibleRoleRef))
+        : undefined));
   const expected = modeledRoles.length
     ? [...modeledRoles, ...modeled].map(({ label }) => label)
     : next.length
