@@ -11,6 +11,10 @@ import {
 } from '@agentclientprotocol/sdk';
 import { expect, it, vi } from 'vitest';
 import { createIsolatedPiModelRuntime } from '../completion/modelOptions.js';
+import {
+  composeEvidenceSystemPrompt,
+  WHAT_IF_PROMPT,
+} from '../prompts/index.js';
 import { createPiAcpHarnessAgent } from './piAcpHarnessAgent.js';
 
 it('negotiates, runs MCP tools with Pi, cancels and replays the transcript', async () => {
@@ -103,13 +107,12 @@ it('negotiates, runs MCP tools with Pi, cancels and replays the transcript', asy
         sessionCapabilities: { systemPrompt: { mode: { override: {} } } },
       },
     });
+    const ablatedPrompt = composeEvidenceSystemPrompt({ omit: ['whatIf'] });
     const config: NewSessionRequest = {
       cwd: directory,
       systemPrompt: {
         mode: 'override',
-        content: [
-          { type: 'text' as const, text: 'Evidence fixture instructions' },
-        ],
+        content: [{ type: 'text', text: ablatedPrompt }],
       },
       mcpServers: [
         {
@@ -169,9 +172,9 @@ it('negotiates, runs MCP tools with Pi, cancels and replays the transcript', asy
         }),
       ]),
     );
-    expect(requested.mock.calls[0][0].messages[0].content).toContain(
-      'Evidence fixture instructions',
-    );
+    const systemMessage = requested.mock.calls[0][0].messages[0].content;
+    expect(systemMessage).toContain(ablatedPrompt);
+    expect(systemMessage).not.toContain(WHAT_IF_PROMPT);
     expect(
       requested.mock.calls[0][0].tools.map(
         ({ function: { name } }: { function: { name: string } }) => name,

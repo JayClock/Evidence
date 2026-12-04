@@ -18,7 +18,10 @@ export type {
 // ─── Agent session and prompts ───────────────────────────────────────────
 export {
   CLARIFICATION_PROMPT,
-  EVIDENCE_INSTRUCTIONS,
+  composeEvidenceSystemPrompt,
+  EVIDENCE_PROMPT_SECTIONS,
+  EVIDENCE_SYSTEM_PROMPT,
+  type PromptSectionKey,
   STORMING_PROMPT,
   WHAT_IF_PROMPT,
   WORKFLOW_PROMPT,

@@ -7,20 +7,28 @@ import {
   WORKFLOW_PROMPT,
 } from './workflow.js';
 
-/**
- * The instructions every evidence session starts with.
- *
- * A skill would be discovered from a directory the install may not have; these
- * sections are shipped as code, so a project only needs its model files.
- */
-export const EVIDENCE_INSTRUCTIONS: readonly string[] = [
-  ROLE_PROMPT,
-  MODELING_PROMPT,
-  STORMING_PROMPT,
-  CLARIFICATION_PROMPT,
-  WHAT_IF_PROMPT,
-  WORKFLOW_PROMPT,
-];
+/** Shipped in the order in which the agent reads them. */
+export const EVIDENCE_PROMPT_SECTIONS = {
+  role: ROLE_PROMPT,
+  modeling: MODELING_PROMPT,
+  storming: STORMING_PROMPT,
+  clarification: CLARIFICATION_PROMPT,
+  whatIf: WHAT_IF_PROMPT,
+  workflow: WORKFLOW_PROMPT,
+} as const;
+
+export type PromptSectionKey = keyof typeof EVIDENCE_PROMPT_SECTIONS;
+export const EVIDENCE_PROMPT_ORDER: readonly PromptSectionKey[] = Object.keys(
+  EVIDENCE_PROMPT_SECTIONS,
+) as PromptSectionKey[];
+
+export function composeEvidenceSystemPrompt({
+  omit = [],
+}: { omit?: readonly PromptSectionKey[] } = {}): string {
+  return EVIDENCE_PROMPT_ORDER.filter((key) => !omit.includes(key))
+    .map((key) => EVIDENCE_PROMPT_SECTIONS[key])
+    .join('\n\n');
+}
 
 export { INGESTION_PROMPT } from './ingestion.js';
 
@@ -34,4 +42,4 @@ export {
 };
 
 /** One prompt string, for a host that replaces the system prompt wholesale. */
-export const EVIDENCE_SYSTEM_PROMPT = EVIDENCE_INSTRUCTIONS.join('\n\n');
+export const EVIDENCE_SYSTEM_PROMPT = composeEvidenceSystemPrompt();

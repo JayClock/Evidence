@@ -1,14 +1,35 @@
 import { describe, expect, it } from 'vitest';
 import {
   CLARIFICATION_PROMPT,
+  composeEvidenceSystemPrompt,
   EVIDENCE_SYSTEM_PROMPT,
   INGESTION_PROMPT,
+  MODELING_PROMPT,
+  ROLE_PROMPT,
   STORMING_PROMPT,
   WHAT_IF_PROMPT,
   WORKFLOW_PROMPT,
 } from './index.js';
 
 describe('evidence modeling instructions', () => {
+  it('preserves the full prompt and omits only the requested sections', () => {
+    const leading = [
+      ROLE_PROMPT,
+      MODELING_PROMPT,
+      STORMING_PROMPT,
+      CLARIFICATION_PROMPT,
+    ];
+    expect(EVIDENCE_SYSTEM_PROMPT).toBe(
+      [...leading, WHAT_IF_PROMPT, WORKFLOW_PROMPT].join('\n\n'),
+    );
+    expect(composeEvidenceSystemPrompt({ omit: ['whatIf'] })).toBe(
+      [...leading, WORKFLOW_PROMPT].join('\n\n'),
+    );
+    expect(composeEvidenceSystemPrompt({ omit: ['workflow', 'whatIf'] })).toBe(
+      leading.join('\n\n'),
+    );
+  });
+
   it('prioritizes business clarification over data enrichment', () => {
     expect(EVIDENCE_SYSTEM_PROMPT).toContain(CLARIFICATION_PROMPT);
     expect(STORMING_PROMPT).toContain('不写资料出处或摘录');
