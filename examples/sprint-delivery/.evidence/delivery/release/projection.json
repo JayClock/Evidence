@@ -149,7 +149,7 @@
   ],
   "diagnostics": [],
   "digests": {
-    "model": "sha256:766831d580e0facfbbcbeb113eab119fc271558d84589ca75f3972e1218c1f51"
+    "model": "sha256:e0829d519775b468a7dfa4528cf65a8e2eb1fbf1497719fdb250e639a2d6a558"
   },
   "hypermedia": [],
   "hypermediaFormat": "hal",
@@ -717,7 +717,7 @@
               "application/json": {
                 "examples": {
                   "route_sign_contract_sprint-plan_complete-sprint-stories_plan_1": {
-                    "description": "产品负责人与研发团队在5月4日 09:00（UTC）签署《迭代计划》。双方将这轮迭代登记为 SPR-12。",
+                    "description": "产品负责人（产品经理）与研发团队（工程小组）在5月4日 09:00（UTC）签署《迭代计划》。双方将这轮迭代登记为 SPR-12。",
                     "summary": "complete-sprint-stories#plan",
                     "value": {
                       "id": "complete-sprint-stories-plan",
@@ -753,7 +753,7 @@
                 "application/hal+json": {
                   "examples": {
                     "route_sign_contract_sprint-plan_complete-sprint-stories_plan_1": {
-                      "description": "产品负责人与研发团队在5月4日 09:00（UTC）签署《迭代计划》。双方将这轮迭代登记为 SPR-12。",
+                      "description": "产品负责人（产品经理）与研发团队（工程小组）在5月4日 09:00（UTC）签署《迭代计划》。双方将这轮迭代登记为 SPR-12。",
                       "summary": "complete-sprint-stories#plan",
                       "value": {
                         "_links": {
@@ -2215,7 +2215,7 @@
       "entityRef": "add8c65a-297f-5e90-9c89-b9ee9a2df439",
       "examples": [
         {
-          "description": "产品负责人与研发团队在5月4日 09:00（UTC）签署《迭代计划》。双方将这轮迭代登记为 SPR-12。",
+          "description": "产品负责人（产品经理）与研发团队（工程小组）在5月4日 09:00（UTC）签署《迭代计划》。双方将这轮迭代登记为 SPR-12。",
           "expectedStatus": 201,
           "label": "complete-sprint-stories#plan",
           "stepId": "plan",

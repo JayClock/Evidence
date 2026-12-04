@@ -302,7 +302,7 @@
   ],
   "diagnostics": [],
   "digests": {
-    "model": "sha256:caea785bcc3762eb56db521b9e0ee67b39bdb2339886bb257a3025242b2dd0bf"
+    "model": "sha256:12d646b252e1e93cf50941a5c9403803dab31b9f178b3c3e73d54e7b142db169"
   },
   "hypermedia": [],
   "hypermediaFormat": "hal",
@@ -1123,7 +1123,7 @@
               "application/json": {
                 "examples": {
                   "route_sign_contract_performance-agreement_credit-quarter-and-year_agree_1": {
-                    "description": "业绩负责人与运营核查方签署《年度绩效承诺书》，约定2026年度的考核时间。季度考核分别截止于3月、6月、9月和12月的最后一天23:59（UTC），年度考核截止于12月31日23:59（UTC）。",
+                    "description": "业绩负责人（业务部门）与运营核查方（运营核查组）签署《年度绩效承诺书》，约定2026年度的考核时间。季度考核分别截止于3月、6月、9月和12月的最后一天23:59（UTC），年度考核截止于12月31日23:59（UTC）。",
                     "summary": "credit-quarter-and-year#agree",
                     "value": {
                       "annual_deadline": "2026-12-31T23:59:00Z",
@@ -1188,7 +1188,7 @@
                 "application/hal+json": {
                   "examples": {
                     "route_sign_contract_performance-agreement_credit-quarter-and-year_agree_1": {
-                      "description": "业绩负责人与运营核查方签署《年度绩效承诺书》，约定2026年度的考核时间。季度考核分别截止于3月、6月、9月和12月的最后一天23:59（UTC），年度考核截止于12月31日23:59（UTC）。",
+                      "description": "业绩负责人（业务部门）与运营核查方（运营核查组）签署《年度绩效承诺书》，约定2026年度的考核时间。季度考核分别截止于3月、6月、9月和12月的最后一天23:59（UTC），年度考核截止于12月31日23:59（UTC）。",
                       "summary": "credit-quarter-and-year#agree",
                       "value": {
                         "_links": {
@@ -3911,7 +3911,7 @@
       "entityRef": "67bea59c-949a-5a85-bdf3-ec99da750795",
       "examples": [
         {
-          "description": "业绩负责人与运营核查方签署《年度绩效承诺书》，约定2026年度的考核时间。季度考核分别截止于3月、6月、9月和12月的最后一天23:59（UTC），年度考核截止于12月31日23:59（UTC）。",
+          "description": "业绩负责人（业务部门）与运营核查方（运营核查组）签署《年度绩效承诺书》，约定2026年度的考核时间。季度考核分别截止于3月、6月、9月和12月的最后一天23:59（UTC），年度考核截止于12月31日23:59（UTC）。",
           "expectedStatus": 201,
           "label": "credit-quarter-and-year#agree",
           "stepId": "agree",

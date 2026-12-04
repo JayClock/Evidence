@@ -488,7 +488,7 @@
   ],
   "diagnostics": [],
   "digests": {
-    "model": "sha256:d3c1223c2e1196dbec02ed34c413e3ff711574e4d9b941c990683f8d31e80afd"
+    "model": "sha256:3ba31287706c5033d1487f69be5516ab802d198cc6c35d1c9fc3ebec63df7211"
   },
   "hypermedia": [],
   "hypermediaFormat": "hal",
@@ -2012,7 +2012,7 @@
               "application/json": {
                 "examples": {
                   "route_sign_contract_freight-settlement_late-settlement_settle_1": {
-                    "description": "运费支付方核对《货主签收回执》和《卸货送达回执》，向结算开票方签发《运费结算单》。本票逾期2天，扣款50元，应付运费800元。",
+                    "description": "运费支付方（托运货主）核对《货主签收回执》和《卸货送达回执》，向结算开票方（货运撮合平台）签发《运费结算单》。本票逾期2天，扣款50元，应付运费800元。",
                     "summary": "late-settlement#settle",
                     "value": {
                       "id": "late-settlement-settle",
@@ -2020,7 +2020,7 @@
                     }
                   },
                   "route_sign_contract_freight-settlement_on-time-settlement_settle_2": {
-                    "description": "运费支付方核对《货主签收回执》和《卸货送达回执》，向结算开票方签发《运费结算单》。本票按时送达，逾期扣款为0元，应付运费850元。",
+                    "description": "运费支付方（托运货主）核对《货主签收回执》和《卸货送达回执》，向结算开票方（货运撮合平台）签发《运费结算单》。本票按时送达，逾期扣款为0元，应付运费850元。",
                     "summary": "on-time-settlement#settle",
                     "value": {
                       "id": "on-time-settlement-settle",
@@ -2056,7 +2056,7 @@
                 "application/hal+json": {
                   "examples": {
                     "route_sign_contract_freight-settlement_late-settlement_settle_1": {
-                      "description": "运费支付方核对《货主签收回执》和《卸货送达回执》，向结算开票方签发《运费结算单》。本票逾期2天，扣款50元，应付运费800元。",
+                      "description": "运费支付方（托运货主）核对《货主签收回执》和《卸货送达回执》，向结算开票方（货运撮合平台）签发《运费结算单》。本票逾期2天，扣款50元，应付运费800元。",
                       "summary": "late-settlement#settle",
                       "value": {
                         "_links": {
@@ -2088,7 +2088,7 @@
                       }
                     },
                     "route_sign_contract_freight-settlement_on-time-settlement_settle_2": {
-                      "description": "运费支付方核对《货主签收回执》和《卸货送达回执》，向结算开票方签发《运费结算单》。本票按时送达，逾期扣款为0元，应付运费850元。",
+                      "description": "运费支付方（托运货主）核对《货主签收回执》和《卸货送达回执》，向结算开票方（货运撮合平台）签发《运费结算单》。本票按时送达，逾期扣款为0元，应付运费850元。",
                       "summary": "on-time-settlement#settle",
                       "value": {
                         "_links": {
@@ -2782,7 +2782,7 @@
               "application/json": {
                 "examples": {
                   "route_open_rfp_load-offer_on-time-settlement_post-load_1": {
-                    "description": "托运需求方向承运报价方发布《货源询价单》，询问宁波到杭州的运价。询价有效至8月2日 09:00（UTC）。",
+                    "description": "托运需求方（托运货主）向承运报价方（承运司机）发布《货源询价单》，询问宁波到杭州的运价。询价有效至8月2日 09:00（UTC）。",
                     "summary": "on-time-settlement#post-load",
                     "value": {
                       "destination": "杭州",
@@ -2824,7 +2824,7 @@
                 "application/hal+json": {
                   "examples": {
                     "route_open_rfp_load-offer_on-time-settlement_post-load_1": {
-                      "description": "托运需求方向承运报价方发布《货源询价单》，询问宁波到杭州的运价。询价有效至8月2日 09:00（UTC）。",
+                      "description": "托运需求方（托运货主）向承运报价方（承运司机）发布《货源询价单》，询问宁波到杭州的运价。询价有效至8月2日 09:00（UTC）。",
                       "summary": "on-time-settlement#post-load",
                       "value": {
                         "_links": {
@@ -3040,7 +3040,7 @@
               "application/json": {
                 "examples": {
                   "route_sign-from-proposal_freight-quote_contract_waybill_on-time-settlement_waybill_1": {
-                    "description": "托运方依《司机运费报价》向承运方签发《货物运单》，运费合计850元。运单约定8月3日 09:00（UTC）前送达，每逾期一天扣25元。",
+                    "description": "托运方（托运货主）依《司机运费报价》向承运方（承运司机）签发《货物运单》，运费合计850元。运单约定8月3日 09:00（UTC）前送达，每逾期一天扣25元。",
                     "summary": "on-time-settlement#waybill",
                     "value": {
                       "base_minor": 80000,
@@ -3125,7 +3125,7 @@
                 "application/hal+json": {
                   "examples": {
                     "route_sign-from-proposal_freight-quote_contract_waybill_on-time-settlement_waybill_1": {
-                      "description": "托运方依《司机运费报价》向承运方签发《货物运单》，运费合计850元。运单约定8月3日 09:00（UTC）前送达，每逾期一天扣25元。",
+                      "description": "托运方（托运货主）依《司机运费报价》向承运方（承运司机）签发《货物运单》，运费合计850元。运单约定8月3日 09:00（UTC）前送达，每逾期一天扣25元。",
                       "summary": "on-time-settlement#waybill",
                       "value": {
                         "_links": {
@@ -4026,7 +4026,7 @@
               "application/json": {
                 "examples": {
                   "route_confirm_confirmation_unloading_late-settlement_arrived_1": {
-                    "description": "承运方按《卸货送达申请》核对封签 seal-381，在8月4日 11:00（UTC）向托运方出具《卸货送达回执》。本次卸货比申请截止时间晚26小时，回执记为逾期2天。",
+                    "description": "承运方（承运司机）按《卸货送达申请》核对封签 seal-381，在8月4日 11:00（UTC）向托运方（托运货主）出具《卸货送达回执》。本次卸货比申请截止时间晚26小时，回执记为逾期2天。",
                     "summary": "late-settlement#arrived",
                     "value": {
                       "id": "late-settlement-arrived",
@@ -4070,7 +4070,7 @@
                 "application/hal+json": {
                   "examples": {
                     "route_confirm_confirmation_unloading_late-settlement_arrived_1": {
-                      "description": "承运方按《卸货送达申请》核对封签 seal-381，在8月4日 11:00（UTC）向托运方出具《卸货送达回执》。本次卸货比申请截止时间晚26小时，回执记为逾期2天。",
+                      "description": "承运方（承运司机）按《卸货送达申请》核对封签 seal-381，在8月4日 11:00（UTC）向托运方（托运货主）出具《卸货送达回执》。本次卸货比申请截止时间晚26小时，回执记为逾期2天。",
                       "summary": "late-settlement#arrived",
                       "value": {
                         "_links": {
@@ -4213,7 +4213,7 @@
       "entityRef": "bfc51985-7014-55f1-bc0c-b0c7a40126b1",
       "examples": [
         {
-          "description": "托运需求方向承运报价方发布《货源询价单》，询问宁波到杭州的运价。询价有效至8月2日 09:00（UTC）。",
+          "description": "托运需求方（托运货主）向承运报价方（承运司机）发布《货源询价单》，询问宁波到杭州的运价。询价有效至8月2日 09:00（UTC）。",
           "expectedStatus": 201,
           "label": "on-time-settlement#post-load",
           "stepId": "post-load",
@@ -5270,7 +5270,7 @@
       "entityRef": "ea172db3-7015-55ca-b76d-eddaadc8c3f8",
       "examples": [
         {
-          "description": "运费支付方核对《货主签收回执》和《卸货送达回执》，向结算开票方签发《运费结算单》。本票逾期2天，扣款50元，应付运费800元。",
+          "description": "运费支付方（托运货主）核对《货主签收回执》和《卸货送达回执》，向结算开票方（货运撮合平台）签发《运费结算单》。本票逾期2天，扣款50元，应付运费800元。",
           "expectedStatus": 201,
           "label": "late-settlement#settle",
           "stepId": "settle",
@@ -5285,7 +5285,7 @@
           }
         },
         {
-          "description": "运费支付方核对《货主签收回执》和《卸货送达回执》，向结算开票方签发《运费结算单》。本票按时送达，逾期扣款为0元，应付运费850元。",
+          "description": "运费支付方（托运货主）核对《货主签收回执》和《卸货送达回执》，向结算开票方（货运撮合平台）签发《运费结算单》。本票按时送达，逾期扣款为0元，应付运费850元。",
           "expectedStatus": 201,
           "label": "on-time-settlement#settle",
           "stepId": "settle",
@@ -5862,7 +5862,7 @@
       "entityRef": "3197146f-effb-5209-9879-6e8e738f3236",
       "examples": [
         {
-          "description": "承运方按《卸货送达申请》核对封签 seal-381，在8月4日 11:00（UTC）向托运方出具《卸货送达回执》。本次卸货比申请截止时间晚26小时，回执记为逾期2天。",
+          "description": "承运方（承运司机）按《卸货送达申请》核对封签 seal-381，在8月4日 11:00（UTC）向托运方（托运货主）出具《卸货送达回执》。本次卸货比申请截止时间晚26小时，回执记为逾期2天。",
           "expectedStatus": 201,
           "label": "late-settlement#arrived",
           "stepId": "arrived",
@@ -6635,7 +6635,7 @@
       "entityRef": "7d907933-1d49-5cf9-938b-3e695b1a4e7b",
       "examples": [
         {
-          "description": "托运方依《司机运费报价》向承运方签发《货物运单》，运费合计850元。运单约定8月3日 09:00（UTC）前送达，每逾期一天扣25元。",
+          "description": "托运方（托运货主）依《司机运费报价》向承运方（承运司机）签发《货物运单》，运费合计850元。运单约定8月3日 09:00（UTC）前送达，每逾期一天扣25元。",
           "expectedStatus": 201,
           "label": "on-time-settlement#waybill",
           "stepId": "waybill",

@@ -475,7 +475,7 @@
             "application/json": {
               "examples": {
                 "route_sign_contract_sprint-plan_complete-sprint-stories_plan_1": {
-                  "description": "产品负责人与研发团队在5月4日 09:00（UTC）签署《迭代计划》。双方将这轮迭代登记为 SPR-12。",
+                  "description": "产品负责人（产品经理）与研发团队（工程小组）在5月4日 09:00（UTC）签署《迭代计划》。双方将这轮迭代登记为 SPR-12。",
                   "summary": "complete-sprint-stories#plan",
                   "value": {
                     "id": "complete-sprint-stories-plan",
@@ -511,7 +511,7 @@
               "application/hal+json": {
                 "examples": {
                   "route_sign_contract_sprint-plan_complete-sprint-stories_plan_1": {
-                    "description": "产品负责人与研发团队在5月4日 09:00（UTC）签署《迭代计划》。双方将这轮迭代登记为 SPR-12。",
+                    "description": "产品负责人（产品经理）与研发团队（工程小组）在5月4日 09:00（UTC）签署《迭代计划》。双方将这轮迭代登记为 SPR-12。",
                     "summary": "complete-sprint-stories#plan",
                     "value": {
                       "_links": {

@@ -36,6 +36,12 @@ async function verify(example) {
     root,
     ...manifest.entryContextRefs.flatMap((scope) => ['--scope', scope]),
   );
+  const story = await run('story', '--workspace', root, '--format', 'markdown');
+  const storyFile = join(root, '.evidence/stories/story.md');
+  if (story.stdout !== (await readFile(join(cwd, storyFile), 'utf8')))
+    throw new Error(
+      `Stale story report: ${storyFile}. Refresh with evidence story --workspace ${root} --export`,
+    );
   const sync = await run('export', '--workspace', root, '--verify');
   return `${check.stdout}${check.stderr}${sync.stdout}${sync.stderr}`;
 }

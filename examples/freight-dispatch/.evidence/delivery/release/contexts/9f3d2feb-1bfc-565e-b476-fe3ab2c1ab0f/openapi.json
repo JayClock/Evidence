@@ -527,7 +527,7 @@
             "application/json": {
               "examples": {
                 "route_sign_contract_freight-settlement_late-settlement_settle_1": {
-                  "description": "运费支付方核对《货主签收回执》和《卸货送达回执》，向结算开票方签发《运费结算单》。本票逾期2天，扣款50元，应付运费800元。",
+                  "description": "运费支付方（托运货主）核对《货主签收回执》和《卸货送达回执》，向结算开票方（货运撮合平台）签发《运费结算单》。本票逾期2天，扣款50元，应付运费800元。",
                   "summary": "late-settlement#settle",
                   "value": {
                     "id": "late-settlement-settle",
@@ -535,7 +535,7 @@
                   }
                 },
                 "route_sign_contract_freight-settlement_on-time-settlement_settle_2": {
-                  "description": "运费支付方核对《货主签收回执》和《卸货送达回执》，向结算开票方签发《运费结算单》。本票按时送达，逾期扣款为0元，应付运费850元。",
+                  "description": "运费支付方（托运货主）核对《货主签收回执》和《卸货送达回执》，向结算开票方（货运撮合平台）签发《运费结算单》。本票按时送达，逾期扣款为0元，应付运费850元。",
                   "summary": "on-time-settlement#settle",
                   "value": {
                     "id": "on-time-settlement-settle",
@@ -571,7 +571,7 @@
               "application/hal+json": {
                 "examples": {
                   "route_sign_contract_freight-settlement_late-settlement_settle_1": {
-                    "description": "运费支付方核对《货主签收回执》和《卸货送达回执》，向结算开票方签发《运费结算单》。本票逾期2天，扣款50元，应付运费800元。",
+                    "description": "运费支付方（托运货主）核对《货主签收回执》和《卸货送达回执》，向结算开票方（货运撮合平台）签发《运费结算单》。本票逾期2天，扣款50元，应付运费800元。",
                     "summary": "late-settlement#settle",
                     "value": {
                       "_links": {
@@ -603,7 +603,7 @@
                     }
                   },
                   "route_sign_contract_freight-settlement_on-time-settlement_settle_2": {
-                    "description": "运费支付方核对《货主签收回执》和《卸货送达回执》，向结算开票方签发《运费结算单》。本票按时送达，逾期扣款为0元，应付运费850元。",
+                    "description": "运费支付方（托运货主）核对《货主签收回执》和《卸货送达回执》，向结算开票方（货运撮合平台）签发《运费结算单》。本票按时送达，逾期扣款为0元，应付运费850元。",
                     "summary": "on-time-settlement#settle",
                     "value": {
                       "_links": {
