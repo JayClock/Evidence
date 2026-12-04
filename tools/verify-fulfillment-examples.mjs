@@ -30,19 +30,40 @@ async function verify(example) {
   );
   if (!manifest.entryContextRefs?.length)
     throw new Error(`${root}: missing entry contexts`);
-  const check = await run(
+  const readme = await readFile(join(cwd, root, 'README.md'), 'utf8');
+  const commands = readme
+    .split(/\r?\n/)
+    .filter((line) => line.startsWith('pnpm evidence '));
+  const workspaceArgs = ['--workspace', root];
+  const checkArgs = [
     'check',
-    '--workspace',
-    root,
+    ...workspaceArgs,
     ...manifest.entryContextRefs.flatMap((scope) => ['--scope', scope]),
+  ];
+  const exportArgs = ['export', ...workspaceArgs, '--verify'];
+  const storyCommand = commands.find((line) =>
+    line.startsWith('pnpm evidence story '),
   );
-  const story = await run('story', '--workspace', root, '--format', 'markdown');
+  const flow = storyCommand?.match(/ --flow ([\w.-]+)$/)?.[1];
+  const storyArgs = ['story', ...workspaceArgs, '--flow', flow];
+  if (
+    !flow ||
+    ![checkArgs, storyArgs, exportArgs].every((args) =>
+      commands.includes(`pnpm evidence ${args.join(' ')}`),
+    )
+  )
+    throw new Error(
+      `${root}/README.md: expected runnable scoped check, story --flow and export --verify examples`,
+    );
+  const check = await run(...checkArgs);
+  await run(...storyArgs);
+  const story = await run('story', ...workspaceArgs, '--format', 'markdown');
   const storyFile = join(root, '.evidence/stories/story.md');
   if (story.stdout !== (await readFile(join(cwd, storyFile), 'utf8')))
     throw new Error(
       `Stale story report: ${storyFile}. Refresh with evidence story --workspace ${root} --export`,
     );
-  const sync = await run('export', '--workspace', root, '--verify');
+  const sync = await run(...exportArgs);
   return `${check.stdout}${check.stderr}${sync.stdout}${sync.stderr}`;
 }
 

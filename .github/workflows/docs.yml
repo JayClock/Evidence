@@ -1,0 +1,75 @@
+name: Docs
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    paths:
+      - 'apps/docs/**'
+      - 'apps/cli/**'
+      - 'examples/**'
+      - 'libs/**'
+      - 'README*.md'
+      - 'CONTRIBUTING*.md'
+      - 'CHANGELOG.md'
+      - 'ROADMAP.md'
+      - 'CODE_OF_CONDUCT.md'
+      - 'SECURITY.md'
+      - 'SUPPORT.md'
+      - 'package.json'
+      - 'pnpm-lock.yaml'
+      - 'pnpm-workspace.yaml'
+      - 'tools/check-domain-naming.mjs'
+      - 'tools/check-fulfillment-actions.mjs'
+      - 'tools/verify-fulfillment-examples.mjs'
+      - '.github/workflows/docs.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pages: read
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm nx build cli
+      - run: pnpm examples:verify
+      - name: Read the Pages site path
+        id: pages
+        if: github.event_name == 'push'
+        uses: actions/configure-pages@v5
+      - name: Build bilingual VitePress site and check internal links
+        env:
+          DOCS_BASE: ${{ github.event_name == 'push' && format('{0}/', steps.pages.outputs.base_path) || format('/{0}/', github.event.repository.name) }}
+        run: pnpm docs:build
+      - uses: actions/upload-pages-artifact@v3
+        if: github.event_name == 'push'
+        with:
+          path: apps/docs/.vitepress/dist
+
+  deploy:
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    needs: verify
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.publish.outputs.page_url }}
+    concurrency:
+      group: github-pages
+      cancel-in-progress: false
+    steps:
+      - name: Deploy verified site
+        id: publish
+        uses: actions/deploy-pages@v4
