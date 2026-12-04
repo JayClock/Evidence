@@ -1,3 +1,4 @@
+import { DEPLOYMENT_OVERLAY_SCHEMA_TEXT } from './schemas/deploymentOverlaySchema.js';
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 
@@ -25,6 +26,11 @@ import { instanceErrors } from './schemas/jsonSchema.js';
 describe('the embedded contracts', () => {
   it('are the documents this package ships, byte for byte', () => {
     for (const [name, text, parsed] of [
+      [
+        'deployment-overlay.schema.json',
+        DEPLOYMENT_OVERLAY_SCHEMA_TEXT,
+        JSON.parse(DEPLOYMENT_OVERLAY_SCHEMA_TEXT),
+      ],
       ['api.schema.json', API_SCHEMA_TEXT, API_SCHEMA],
       [
         'api-projection.schema.json',

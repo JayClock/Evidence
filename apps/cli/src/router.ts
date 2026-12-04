@@ -60,7 +60,10 @@ export function createCli(context: CommandContext = defaultContext()): CAC {
     )
     .option('--filter <pattern>', 'Filter acceptance flows')
     .option('--tag <label>', 'Filter tags (repeatable)', { type: [] })
-    .option('--scope <contextId>', 'Test a single Context against the target')
+    .option(
+      '--scope <id>',
+      'Test one context or published deployment unit against the target',
+    )
     .option(
       '--stub-map <json-or-file>',
       'Context or deployment unit IDs mapped to HTTP stub URLs',
@@ -79,6 +82,10 @@ export function createCli(context: CommandContext = defaultContext()): CAC {
     .action((options: CommandOptions) => testCommand(options, context));
   cli
     .command('export', 'Export OpenAPI 3.1 and HTTP acceptance suites')
+    .option(
+      '--deployment-overlay <path>',
+      'Partition the released operations into deployment units',
+    )
     .option('--openapi', 'Export only the contract')
     .option('--tests', 'Export the HTTP acceptance suite without OpenAPI')
     .option('--hypermedia <format>', 'hal | hal-forms', { default: 'hal' })

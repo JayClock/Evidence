@@ -222,6 +222,17 @@ it.each(['hal', 'hal-forms'] as const)(
       openapi: true,
       tests: true,
       bruno: false,
+      deploymentOverlay: {
+        schemaVersion: '1.0',
+        defaultUnit: 'order',
+        units: [
+          { id: 'order' },
+          {
+            id: 'channel',
+            includeContexts: ['7729f3f7-03ac-55fe-afff-acf04129682d'],
+          },
+        ],
+      },
       hypermediaFormat,
     });
     mkdirSync(path.dirname(workspace.release), { recursive: true });
@@ -283,6 +294,12 @@ it.each(['hal', 'hal-forms'] as const)(
     await withPaymentServer(
       'none',
       (_host, services) =>
+        verify(services.procurement, 'order', { channel: services.sourcing }),
+      { split: true, asynchronous: true, hypermediaFormat },
+    );
+    await withPaymentServer(
+      'none',
+      (_host, services) =>
         verify(services.procurement, '49eed369-c00a-5d32-a50b-e138642ff58b', {
           '7729f3f7-03ac-55fe-afff-acf04129682d': services.sourcing,
         }),
@@ -300,6 +317,43 @@ it.each(['hal', 'hal-forms'] as const)(
         expect(sliced.steps.map(({ name }) => name)).toEqual([
           'payment#opened',
           'payment#offered',
+        ]);
+      },
+      { split: true, asynchronous: true, hypermediaFormat },
+    );
+    const sign = story!.steps.find((step) => step.id === 'signed')!;
+    const carved = await renderDeliverables(document, {
+      openapi: true,
+      tests: false,
+      hypermediaFormat,
+      deploymentOverlay: {
+        schemaVersion: '1.0',
+        defaultUnit: 'core',
+        units: [
+          { id: 'core' },
+          {
+            id: 'signature',
+            includeRoutes: [
+              `route.sign-from-61cc152a-7cfe-57ec-8c7c-b8e09b22707e.${sign.workObjectRef}`,
+            ],
+          },
+        ],
+      },
+    });
+    writeOutput(workspace.release, carved.releaseFiles);
+    await withPaymentServer(
+      'none',
+      async (_host, services) => {
+        const report = await runAcceptanceSuite({
+          ...options,
+          targetUrl: services.procurement,
+          scope: 'signature',
+        });
+        expect(report.passed, JSON.stringify(report.steps)).toBe(true);
+        expect(report.steps.map((step) => step.name)).toEqual([
+          'payment#opened',
+          'payment#offered',
+          'payment#signed',
         ]);
       },
       { split: true, asynchronous: true, hypermediaFormat },

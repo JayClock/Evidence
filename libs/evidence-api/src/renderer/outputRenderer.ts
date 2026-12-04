@@ -15,7 +15,7 @@ import path from 'node:path';
 import { canonicalJson } from '../canonicalJson.js';
 import { compareText } from '../order.js';
 import type { EvidenceApiSnapshot } from '../types.js';
-import { deliveryFilesOf } from '../delivery/files.js';
+import { deliveryFilesOf, type DeploymentInput } from '../delivery/files.js';
 import { API_PROJECTION_SCHEMA_TEXT } from '../schemas/apiProjectionSchema.js';
 import { API_SCHEMA_TEXT } from '../schemas/apiSchema.js';
 
@@ -31,7 +31,7 @@ import { API_SCHEMA_TEXT } from '../schemas/apiSchema.js';
 export const TOOL_NAME = 'evidence-api';
 
 /** Projection contract version, written into every manifest it renders. */
-export const TOOL_VERSION = '9.0.0';
+export const TOOL_VERSION = '11.0.0';
 
 const sha256 = (content: string): string =>
   createHash('sha256').update(content, 'utf8').digest('hex');
@@ -39,9 +39,13 @@ const sha256 = (content: string): string =>
 /** Every file a projection renders, in the order the manifest lists them. */
 export const renderOutputs = (
   projection: EvidenceApiSnapshot,
+  deployment?: DeploymentInput,
 ): Record<string, string> => {
   const outputs = Object.fromEntries(
-    deliveryFilesOf(projection).map((file) => [file.path, file.content]),
+    deliveryFilesOf(projection, deployment).map((file) => [
+      file.path,
+      file.content,
+    ]),
   );
 
   const manifest = {

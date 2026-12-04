@@ -7,6 +7,7 @@ import {
 import {
   loadModel,
   releaseFilesOf,
+  readDeploymentOverlay,
   writeOutput,
   planContextDelivery,
   verifyContextDelivery,
@@ -23,7 +24,13 @@ export async function exportContexts(
     verify,
     watch,
     hypermediaFormat,
-  }: { verify: boolean; watch: boolean; hypermediaFormat: HypermediaFormat },
+    explicitFile,
+  }: {
+    verify: boolean;
+    watch: boolean;
+    explicitFile?: string;
+    hypermediaFormat: HypermediaFormat;
+  },
   context: CommandContext,
 ): Promise<number> {
   const read = async () => {
@@ -36,10 +43,12 @@ export async function exportContexts(
           .join('\n'),
       );
     const selection = readDeliverySelection(workspace.root);
+    const overlay = readDeploymentOverlay(root, explicitFile);
     return {
+      overlay,
       document: index.document,
       selection,
-      key: JSON.stringify([index.modelDigest, selection]),
+      key: JSON.stringify([index.modelDigest, selection, overlay]),
     };
   };
   let synced: string | undefined;
@@ -47,7 +56,7 @@ export async function exportContexts(
   let lastError: string | undefined;
   do {
     try {
-      const { key, document, selection } = await read();
+      const { key, document, selection, overlay } = await read();
       const stable = !watch || key === observed;
       observed = key;
       if (stable && key !== synced) {
@@ -70,10 +79,10 @@ export async function exportContexts(
         } = openWorkspace(root);
         checkWorkspacePath(project, release, 'directory');
         const files = Object.fromEntries(
-          releaseFilesOf(plan.release).map(({ path, content }) => [
-            path,
-            content,
-          ]),
+          releaseFilesOf(
+            plan.release,
+            overlay && { model: document, overlay },
+          ).map(({ path, content }) => [path, content]),
         );
         const releaseStatus = verifyDeliverables(release, files);
         checkWorkspacePath(project, out, 'directory');

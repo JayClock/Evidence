@@ -2,6 +2,7 @@ import type { DomainModelDocument } from '@evidence-poc/evidence-schema';
 import {
   buildDelivery,
   type HypermediaFormat,
+  type DeploymentOverlay,
   type ApiSelectionDocument,
 } from '@evidence-poc/evidence-api';
 import { hasErrors } from '@evidence-poc/evidence-api';
@@ -49,6 +50,7 @@ export async function renderDeliverables(
     bruno?: boolean;
     hypermediaFormat?: HypermediaFormat;
     selection?: ApiSelectionDocument;
+    deploymentOverlay?: DeploymentOverlay;
   },
 ) {
   const delivery = await validatedDelivery(
@@ -59,7 +61,13 @@ export async function renderDeliverables(
   const files: Record<string, string> = {};
   const releaseFiles = options.openapi
     ? Object.fromEntries(
-        releaseFilesOf(delivery).map(({ path, content }) => [path, content]),
+        releaseFilesOf(
+          delivery,
+          options.deploymentOverlay && {
+            model,
+            overlay: options.deploymentOverlay,
+          },
+        ).map(({ path, content }) => [path, content]),
       )
     : {};
   const projection = options.tests

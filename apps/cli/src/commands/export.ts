@@ -5,6 +5,7 @@ import {
   renderGithubWorkflows,
 } from '@evidence-poc/evidence-acceptance';
 import {
+  readDeploymentOverlay,
   buildDeliveryRoutes,
   resolveEffectiveRoutes,
   buildDeliveryTopology,
@@ -45,6 +46,10 @@ export async function exportCommand(
       watch)
   )
     throw new Error('--github-only is exclusive with other output selections');
+  const overlayPath = stringOption(values.deploymentOverlay);
+  const explicitFile = overlayPath && path.resolve(context.cwd, overlayPath);
+  if (explicitFile && (githubOnly || (values.tests && !values.openapi)))
+    throw new Error('--deployment-overlay requires OpenAPI output');
   if (watch || values.onlyUnblocked) {
     if (values.tests || (watch && verify))
       throw new Error(
@@ -53,7 +58,7 @@ export async function exportCommand(
     checkWorkspacePath(workspace.root, workspace.delivery, 'directory');
     return exportContexts(
       workspace.root,
-      { verify, watch, hypermediaFormat },
+      { verify, watch, hypermediaFormat, explicitFile },
       context,
     );
   }
@@ -79,6 +84,9 @@ export async function exportCommand(
     ? undefined
     : await renderDeliverables(model, {
         openapi,
+        deploymentOverlay: openapi
+          ? readDeploymentOverlay(workspace.root, explicitFile)
+          : undefined,
         tests,
         bruno,
         selection,

@@ -133,7 +133,7 @@ on:
         type: string
         required: true
       scope:
-        description: Context ID (empty for full acceptance)
+        description: Context or deployment unit ID (empty for full acceptance)
         type: string
       gate:
         description: dod or regression (empty for every flow)
@@ -143,7 +143,7 @@ on:
         type: number
         default: 4
       stub_map:
-        description: JSON map of context IDs to HTTP stub URLs
+        description: JSON map of context or deployment unit IDs to HTTP stub URLs
         type: string
 
 permissions:

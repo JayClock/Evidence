@@ -1,5 +1,4 @@
 import path from 'node:path';
-import { EntityIdSchema } from '@evidence-poc/evidence-schema';
 import { readFile } from 'node:fs/promises';
 import {
   openWorkspace,
@@ -76,7 +75,7 @@ export async function testCommand(
       '--timeout must be a positive integer <= 2147483647 milliseconds',
     );
   const workspace = getWorkspace(context, values);
-  const scope = EntityIdSchema.optional().parse(stringOption(values.scope));
+  const scope = stringOption(values.scope);
   const stubMapInput = stringOption(values.stubMap);
   const stubMap: unknown =
     stubMapInput === undefined

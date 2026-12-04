@@ -1,3 +1,8 @@
+import type { DomainModelDocument } from '@evidence-poc/evidence-schema';
+import {
+  deploymentFilesOf,
+  type DeploymentOverlay,
+} from './deploymentOverlay.js';
 import type { DeliveryBundle } from './delivery.js';
 import { canonicalJson } from '../canonicalJson.js';
 import { contextContractsOf } from './modelDelivery.js';
@@ -8,15 +13,16 @@ export interface DeliveryFile {
   content: string;
 }
 
-/**
- * The files a hand-off writes.
- *
- * The contract is machine-read, the topology is read by whoever deploys it, and
- * the limitations are prose because they are the part a reviewer has to act on.
- * Every file is a serialization of one projection, so the tree cannot drift from
- * the document it was built from.
- */
-export const releaseFilesOf = (bundle: DeliveryBundle): DeliveryFile[] => {
+export interface DeploymentInput {
+  model: DomainModelDocument;
+  overlay: DeploymentOverlay;
+}
+
+/** Serialize the aggregate and its context and optional deployment views together. */
+export const releaseFilesOf = (
+  bundle: DeliveryBundle,
+  deployment?: DeploymentInput,
+): DeliveryFile[] => {
   const json = canonicalJson;
   const files: DeliveryFile[] = [
     { path: 'openapi.json', content: json(bundle.openapi) },
@@ -57,11 +63,18 @@ export const releaseFilesOf = (bundle: DeliveryBundle): DeliveryFile[] => {
     });
   }
 
+  if (deployment)
+    files.push(
+      ...deploymentFilesOf(bundle, deployment.model, deployment.overlay),
+    );
   return files;
 };
 
-export const deliveryFilesOf = (bundle: DeliveryBundle): DeliveryFile[] => {
-  const files = releaseFilesOf(bundle);
+export const deliveryFilesOf = (
+  bundle: DeliveryBundle,
+  deployment?: DeploymentInput,
+): DeliveryFile[] => {
+  const files = releaseFilesOf(bundle, deployment);
   files.push(
     { path: 'routes.json', content: canonicalJson(bundle.routes) },
     {

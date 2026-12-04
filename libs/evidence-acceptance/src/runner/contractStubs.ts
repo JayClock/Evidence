@@ -4,6 +4,7 @@ import type { AddressInfo } from 'node:net';
 import {
   assertOpenApiContract,
   HYPERMEDIA_MEDIA_TYPES,
+  hypermediaFormatOf,
   readPublishedProjection,
   renderHypermedia,
   type DeliveryContract,
@@ -72,6 +73,10 @@ export async function loadStubContracts(
             { cause: error },
           );
         }
+        if (hypermediaFormatOf(document) !== expectedFormat)
+          throw new Error(
+            `Stub contract ${file} has a different hypermedia format than the acceptance suite`,
+          );
         const owned = new Map(
           projection.routes
             .filter((route) => route.contextRef === contextId)
@@ -184,43 +189,34 @@ function representation(
     ]),
   );
   const links: [string, unknown][] = [];
-  if (templates && typeof templates === 'object') {
-    for (const [rel, value] of Object.entries(templates)) {
-      const linksForRel = (Array.isArray(value) ? value : [value]).flatMap(
-        (template: unknown) => {
-          const href = field(template, 'href');
-          if (typeof href !== 'string') return [];
-          const name = field(template, 'name');
-          const target =
-            rel === 'ev:result'
-              ? results.get(String(name))
-              : rel === 'curies' || rel.startsWith('ev:capability-')
-                ? href
-                : bind(href, resource.parameters);
-          if (target === undefined) return [];
-          return [
-            {
-              href: target,
-              ...(target.includes('{') && { templated: true }),
-              ...(typeof name === 'string' && { name }),
-            },
-          ];
-        },
-      );
-      if (linksForRel.length)
-        links.push([rel, Array.isArray(value) ? linksForRel : linksForRel[0]]);
-    }
+  for (const [rel, value] of Object.entries(templates)) {
+    const resolved = (Array.isArray(value) ? value : [value]).flatMap(
+      ({ href, name }) => {
+        const target =
+          rel === 'ev:result'
+            ? results.get(name ?? '')
+            : rel === 'curies' || rel.startsWith('ev:capability-')
+              ? href
+              : bind(href, resource.parameters);
+        return target === undefined
+          ? []
+          : [
+              {
+                href: target,
+                ...(target.includes('{') && { templated: true }),
+                ...(name !== undefined && { name }),
+              },
+            ];
+      },
+    );
+    if (resolved.length)
+      links.push([rel, Array.isArray(value) ? resolved : resolved[0]]);
   }
   const _links = Object.fromEntries(links);
-  const actions = forms
-    ? Object.entries(forms).flatMap(([key, template]) => {
-        const target = field(template, 'target');
-        if (typeof target !== 'string') return [];
-        return [
-          [key, { ...template, target: bind(target, resource.parameters) }],
-        ];
-      })
-    : [];
+  const actions = Object.entries(forms ?? {}).map(([key, template]) => [
+    key,
+    { ...template, target: bind(template.target, resource.parameters) },
+  ]);
   return {
     ...resource.value,
     _links,
@@ -232,6 +228,7 @@ function representation(
 export async function startContractStubs(
   contracts: StubContracts,
   flow: SuiteFlow,
+  destination: (step: SuiteStep) => string = (step) => step.contextRef,
 ) {
   const locations = new Map<string, string>();
   const byContext = new Map<
@@ -243,9 +240,8 @@ export async function startContractStubs(
     }
   >();
   for (const [id, operations] of contracts) {
-    const steps = flow.steps.filter(({ contextRef }) => contextRef === id);
-    if (steps.length)
-      byContext.set(id, { steps, resources: new Map(), operations });
+    const steps = flow.steps.filter((step) => destination(step) === id);
+    byContext.set(id, { steps, resources: new Map(), operations });
   }
   const server = byContext.size
     ? createServer(async (req, res) => {
@@ -353,6 +349,26 @@ export async function startContractStubs(
       server.listen(0, '127.0.0.1', resolve);
     });
   return {
+    recordResource(step: SuiteStep, pathname: string, value: unknown) {
+      const stub = byContext.get(step.contextRef);
+      if (!stub || !value || typeof value !== 'object') return;
+      const detail = stub.operations.find(
+        (op) => op.method === 'GET' && op.pattern.test(pathname),
+      );
+      if (!detail) return;
+      const match = detail.pattern.exec(pathname)!;
+      const parameters = new Map(
+        detail.names.map((name, index) => [
+          name,
+          decodeURIComponent(match[index + 1]!),
+        ]),
+      );
+      stub.resources.set(pathname, {
+        step,
+        value: value as Record<string, unknown>,
+        parameters,
+      });
+    },
     recordLocation(ref: string, href: string) {
       locations.set(ref, href);
     },

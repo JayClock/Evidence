@@ -41,6 +41,7 @@ export interface HttpRunOptions {
   hypermediaFormat: HypermediaFormat;
   asOf?: string;
   scope?: string;
+  destination?: (step: SuiteStep, read?: boolean) => string;
   stubMap: ReadonlyMap<string, string>;
   stubContracts: StubContracts;
 }
@@ -82,14 +83,21 @@ function isolateIds(flow: SuiteFlow, prefix: string): SuiteFlow {
   };
 }
 
-export function sliceFlow(flow: SuiteFlow, scope: string): SuiteFlow {
+export function sliceFlow(
+  flow: SuiteFlow,
+  scope: string | ((step: SuiteStep) => boolean),
+): SuiteFlow {
+  const includes =
+    typeof scope === 'string'
+      ? (step: SuiteStep) => step.contextRef === scope
+      : scope;
   const steps = new Set<string>();
   const captures = new Map<string, string>();
   for (const step of flow.steps)
     for (const variable of Object.keys(step.captures))
       captures.set(variable, step.ref);
   for (const step of [...flow.steps].reverse()) {
-    if (step.contextRef !== scope && !steps.has(step.ref)) continue;
+    if (!includes(step) && !steps.has(step.ref)) continue;
     steps.add(step.ref);
     step.dependencies.forEach((ref) => steps.add(ref));
     if (step.navigation.kind !== 'entry')
@@ -154,7 +162,11 @@ async function executeFlow(
       results.set(result.afterStepRef, entries);
     }
   }
-  const stubs = await startContractStubs(options.stubContracts, flow);
+  const stubs = await startContractStubs(
+    options.stubContracts,
+    flow,
+    options.destination,
+  );
   function variables(parameters: Record<string, string>) {
     return new Map([
       ...captures,
@@ -189,6 +201,15 @@ async function executeFlow(
       );
     return followHal(link, upstream.url, bindings);
   }
+  function publicPathOf(url: URL): string {
+    const base = bases.find(
+      (base) =>
+        base.origin === url.origin &&
+        base.pathname !== '/' &&
+        url.pathname.startsWith(`${base.pathname}/`),
+    );
+    return base ? url.pathname.slice(base.pathname.length) : url.pathname;
+  }
   async function send(
     step: SuiteStep,
     url: URL,
@@ -198,31 +219,20 @@ async function executeFlow(
     let destination = url;
     let address = url;
     if (scope) {
-      const base = bases.find(
-        (base) =>
-          base.origin === url.origin &&
-          base.pathname !== '/' &&
-          url.pathname.startsWith(`${base.pathname}/`),
-      );
-      const publicPath = base
-        ? url.pathname.slice(base.pathname.length)
-        : url.pathname;
-      const mapped =
-        step.contextRef === scope
-          ? targetUrl
-          : options.stubMap.get(step.contextRef);
+      const publicPath = publicPathOf(url);
+      const owner = options.destination?.(step, read) ?? step.contextRef;
+      const mapped = owner === scope ? targetUrl : options.stubMap.get(owner);
       if (mapped) {
         const mappedBase = new URL(mapped);
         const alreadyMapped =
           url.origin === mappedBase.origin &&
-          (step.contextRef === scope ||
-            mappedBase.pathname === '/' ||
+          (mappedBase.pathname === '/' ||
             url.pathname.startsWith(`${mappedBase.pathname}/`));
         if (!alreadyMapped)
           destination = webUrl(`${mapped}${publicPath}${url.search}`);
         address = destination;
       } else {
-        destination = stubs.address(step.contextRef, publicPath, url.search);
+        destination = stubs.address(owner, publicPath, url.search);
       }
     }
     const response = await fetch(destination, {
@@ -469,6 +479,17 @@ async function executeFlow(
             );
           if (canContinue()) {
             responses.set(step.ref, response);
+            if (
+              options.destination &&
+              (step.asyncPoll || results.has(step.ref)) &&
+              response.headers.has('location')
+            ) {
+              stubs.recordResource(
+                step,
+                publicPathOf(locationOf(response)),
+                response.body,
+              );
+            }
             for (const [name, path] of Object.entries(step.captures))
               captures.set(name, responseValue(response.body, path));
             if (step.asyncPoll)

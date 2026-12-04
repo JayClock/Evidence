@@ -358,3 +358,36 @@ it('diffs each workspace selection independently and detects stale exported byte
   expect(await dispatch(args, context())).toBe(0);
   expect(await dispatch([...args, '--verify'], context())).toBe(0);
 });
+
+it('discovers, overrides, verifies and removes deployment views with each release', async () => {
+  const args = ['export', '--openapi', '--no-github'];
+  const config = path.join(paths.evidence, 'deployment.overlay.json');
+  const topology = path.join(
+    paths.release,
+    'deployments/deployment-topology.json',
+  );
+  const unit = (id: string) =>
+    JSON.stringify({ schemaVersion: '1.0', defaultUnit: id, units: [{ id }] });
+  writeFileSync(config, unit('monolith'));
+  expect(await dispatch(args, context())).toBe(0);
+  const aggregate = readFileSync(path.join(paths.release, 'openapi.json'));
+  const initial = readFileSync(topology);
+  expect(JSON.parse(initial.toString()).units[0].id).toBe('monolith');
+  const custom = path.join(root, 'custom.json');
+  writeFileSync(custom, unit('custom'));
+  const explicit = [...args, '--deployment-overlay', 'custom.json'];
+  expect(await dispatch([...explicit, '--verify'], context())).toBe(1);
+  expect(readFileSync(topology)).toEqual(initial);
+  expect(await dispatch(explicit, context())).toBe(0);
+  expect(await dispatch([...explicit, '--verify'], context())).toBe(0);
+  expect(JSON.parse(readFileSync(topology, 'utf8')).units[0].id).toBe('custom');
+  expect(readFileSync(path.join(paths.release, 'openapi.json'))).toEqual(
+    aggregate,
+  );
+  writeFileSync(custom, '{}');
+  expect(await dispatch(explicit, context())).toBe(1);
+  expect(JSON.parse(readFileSync(topology, 'utf8')).units[0].id).toBe('custom');
+  rmSync(config);
+  expect(await dispatch(args, context())).toBe(0);
+  expect(readdirSync(paths.release)).not.toContain('deployments');
+});

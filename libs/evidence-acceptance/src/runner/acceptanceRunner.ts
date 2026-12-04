@@ -1,3 +1,4 @@
+import { scopeRouting, type ScopeRouting } from './deploymentScope.js';
 import path from 'node:path';
 import { readAcceptanceSuite } from '../renderer/acceptanceSuite.js';
 import {
@@ -110,31 +111,50 @@ export async function runAcceptanceSuite(
   );
   const suitePath = path.resolve(options.suitePath);
   const current = await readAcceptanceSuite(suitePath);
-  const relevant = (projection: typeof current) => ({
-    ...projection,
-    flows: projection.flows.filter((flow) =>
-      flow.steps.some((step) => step.contextRef === scope),
-    ),
+  const root = options.workspaceRoot ?? path.resolve(suitePath, '../..');
+  const baselineRoot = options.baselineWorkspaceRoot ?? root;
+  const routing = scope
+    ? scopeRouting(root, current.modelId, scope, stubMap)
+    : undefined;
+  const baselineRouting =
+    scope && options.baseline
+      ? scopeRouting(baselineRoot, options.baseline.modelId, scope, stubMap)
+      : routing;
+  const resultRefs = (flow: (typeof current.flows)[number]) =>
+    new Set(
+      flow.steps.flatMap(
+        (step) =>
+          step.asyncPoll?.results.map((result) => result.afterStepRef) ?? [],
+      ),
+    );
+  const slice = (suite: typeof current, routing?: ScopeRouting) =>
+    routing
+      ? {
+          ...suite,
+          flows: suite.flows
+            .map((flow) => {
+              const results = resultRefs(flow);
+              return sliceFlow(
+                flow,
+                (step) =>
+                  routing.destination(step) === scope ||
+                  ((!!step.asyncPoll || results.has(step.ref)) &&
+                    routing.destination(step, true) === scope),
+              );
+            })
+            .filter((flow) => flow.steps.length),
+        }
+      : suite;
+  const currentSlice = slice(current, routing);
+  const baseline = options.baseline && slice(options.baseline, baselineRouting);
+  const regression = options.gate === 'regression' && !!baseline;
+  if (scope && !(regression ? baseline : currentSlice).flows.length)
+    throw new Error(`No acceptance steps for scope '${scope}'`);
+  const projection = selectAcceptanceFlows(currentSlice, {
+    ...options,
+    baseline,
   });
-  if (
-    scope &&
-    !relevant(
-      options.gate === 'regression' && options.baseline
-        ? options.baseline
-        : current,
-    ).flows.length
-  )
-    throw new Error(`No acceptance steps for context '${scope}'`);
-  const slice = (projection: typeof current) => ({
-    ...relevant(projection),
-    flows: relevant(projection).flows.map((flow) => sliceFlow(flow, scope!)),
-  });
-  const projection = scope
-    ? selectAcceptanceFlows(slice(current), {
-        ...options,
-        ...(options.baseline && { baseline: slice(options.baseline) }),
-      })
-    : selectAcceptanceFlows(current, options);
+  const selectedRouting = regression ? baselineRouting : routing;
   const selectedFlowCount = projection.flows.length;
   const summary = {
     suitePath,
@@ -151,29 +171,25 @@ export async function runAcceptanceSuite(
       emptyReason:
         'No incremental flows; baseline and current acceptance requirements are identical.',
     };
-  const external = scope
-    ? [
-        ...new Set(
-          projection.flows.flatMap(({ steps }) =>
-            steps
-              .filter(
-                ({ contextRef }) =>
-                  contextRef !== scope && !stubMap.has(contextRef),
-              )
-              .map(({ contextRef }) => contextRef),
-          ),
-        ),
-      ]
-    : [];
-  const stubWorkspace =
-    (options.gate === 'regression' && options.baseline
-      ? options.baselineWorkspaceRoot
-      : undefined) ??
-    options.workspaceRoot ??
-    path.resolve(suitePath, '../..');
+  const external = new Set<string>();
+  if (selectedRouting) {
+    const add = (destination: string) => {
+      if (destination !== scope && !stubMap.has(destination))
+        external.add(destination);
+    };
+
+    for (const flow of projection.flows) {
+      const results = resultRefs(flow);
+      for (const step of flow.steps) {
+        add(selectedRouting.destination(step));
+        if (step.asyncPoll || results.has(step.ref))
+          add(selectedRouting.destination(step, true));
+      }
+    }
+  }
   const stubContracts = await loadStubContracts(
-    stubWorkspace,
-    external,
+    regression ? baselineRoot : root,
+    [...external],
     projection.modelId,
     projection.hypermediaFormat,
   );
@@ -187,6 +203,7 @@ export async function runAcceptanceSuite(
     hypermediaFormat: projection.hypermediaFormat,
     stubMap,
     stubContracts,
+    destination: selectedRouting?.destination,
     ...(asOf && { asOf }),
     ...(scope && { scope }),
   });

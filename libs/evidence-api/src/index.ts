@@ -79,7 +79,11 @@ export {
   type DeliveryRouteResponse,
 } from './delivery/routes.js';
 
-export { deliveryFilesOf, releaseFilesOf } from './delivery/files.js';
+export {
+  deliveryFilesOf,
+  releaseFilesOf,
+  type DeploymentInput,
+} from './delivery/files.js';
 
 export {
   buildDeliveryTopology,
@@ -108,3 +112,10 @@ export {
   type BoundStoryFlow,
   type BoundStoryStep,
 } from './delivery/storyBinding.js';
+
+export {
+  deploymentFilesOf,
+  parseDeploymentOverlay,
+  readDeploymentOverlay,
+  type DeploymentOverlay,
+} from './delivery/deploymentOverlay.js';
