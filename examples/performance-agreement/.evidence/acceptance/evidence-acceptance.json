@@ -188,9 +188,7 @@
                 "annual_deadline": {
                   "description": "年度截止时间",
                   "format": "date-time",
-                  "type": "string",
-                  "x-evidence-caller-input": true,
-                  "x-evidence-origin": "caller"
+                  "type": "string"
                 },
                 "fiscal_year": {
                   "anyOf": [
@@ -204,30 +202,22 @@
                       "type": "string"
                     }
                   ],
-                  "description": "考核年度",
-                  "x-evidence-caller-input": true,
-                  "x-evidence-origin": "caller"
+                  "description": "考核年度"
                 },
                 "id": {
                   "description": "凭证编号",
-                  "type": "string",
-                  "x-evidence-caller-input": true,
-                  "x-evidence-origin": "caller"
+                  "type": "string"
                 },
                 "quarter_deadlines": {
                   "description": "按第一至第四季度顺序列出 UTC 截止时间",
                   "items": {},
-                  "type": "array",
-                  "x-evidence-caller-input": true,
-                  "x-evidence-origin": "caller"
+                  "type": "array"
                 },
                 "signed_at": {
                   "description": "签订时间",
                   "format": "date-time",
                   "readOnly": true,
-                  "type": "string",
-                  "x-evidence-caller-input": false,
-                  "x-evidence-origin": "service-time"
+                  "type": "string"
                 }
               },
               "required": [
@@ -244,7 +234,6 @@
               "method": "POST",
               "path": "/performance-agreements"
             },
-            "serviceId": "service.performance-contract",
             "status": 201
           },
           {
@@ -414,17 +403,11 @@
                   "description": "截止时间",
                   "format": "date-time",
                   "readOnly": true,
-                  "type": "string",
-                  "x-evidence-caller-input": false,
-                  "x-evidence-derived-by-rule": "rule.annual-end",
-                  "x-evidence-origin": "derived",
-                  "x-evidence-rule": "rule.annual-end"
+                  "type": "string"
                 },
                 "id": {
                   "description": "凭证编号",
-                  "type": "string",
-                  "x-evidence-caller-input": true,
-                  "x-evidence-origin": "caller"
+                  "type": "string"
                 },
                 "required_count": {
                   "anyOf": [
@@ -438,17 +421,13 @@
                       "type": "string"
                     }
                   ],
-                  "description": "需验收的项目数",
-                  "x-evidence-caller-input": true,
-                  "x-evidence-origin": "caller"
+                  "description": "需验收的项目数"
                 },
                 "started_at": {
                   "description": "发起时间",
                   "format": "date-time",
                   "readOnly": true,
-                  "type": "string",
-                  "x-evidence-caller-input": false,
-                  "x-evidence-origin": "service-time"
+                  "type": "string"
                 }
               },
               "required": [
@@ -464,7 +443,6 @@
               "method": "POST",
               "path": "/performance-agreements/{contractId}/annual-target"
             },
-            "serviceId": "service.performance-contract",
             "status": 201
           },
           {
@@ -641,17 +619,11 @@
                   "description": "截止时间",
                   "format": "date-time",
                   "readOnly": true,
-                  "type": "string",
-                  "x-evidence-caller-input": false,
-                  "x-evidence-derived-by-rule": "rule.quarter-end",
-                  "x-evidence-origin": "derived",
-                  "x-evidence-rule": "rule.quarter-end"
+                  "type": "string"
                 },
                 "id": {
                   "description": "凭证编号",
-                  "type": "string",
-                  "x-evidence-caller-input": true,
-                  "x-evidence-origin": "caller"
+                  "type": "string"
                 },
                 "quarter": {
                   "anyOf": [
@@ -665,9 +637,7 @@
                       "type": "string"
                     }
                   ],
-                  "description": "考核年度中的季度序号，取值一至四",
-                  "x-evidence-caller-input": true,
-                  "x-evidence-origin": "caller"
+                  "description": "考核年度中的季度序号，取值一至四"
                 },
                 "required_count": {
                   "anyOf": [
@@ -681,17 +651,13 @@
                       "type": "string"
                     }
                   ],
-                  "description": "需验收的项目数",
-                  "x-evidence-caller-input": true,
-                  "x-evidence-origin": "caller"
+                  "description": "需验收的项目数"
                 },
                 "started_at": {
                   "description": "发起时间",
                   "format": "date-time",
                   "readOnly": true,
-                  "type": "string",
-                  "x-evidence-caller-input": false,
-                  "x-evidence-origin": "service-time"
+                  "type": "string"
                 }
               },
               "required": [
@@ -708,7 +674,6 @@
               "method": "POST",
               "path": "/performance-agreements/{contractId}/quarterly-targets"
             },
-            "serviceId": "service.performance-contract",
             "status": 201
           },
           {
@@ -875,24 +840,16 @@
                   "description": "确认时间",
                   "format": "date-time",
                   "readOnly": true,
-                  "type": "string",
-                  "x-evidence-caller-input": false,
-                  "x-evidence-origin": "service-time"
+                  "type": "string"
                 },
                 "id": {
                   "description": "凭证编号",
-                  "type": "string",
-                  "x-evidence-caller-input": true,
-                  "x-evidence-origin": "caller"
+                  "type": "string"
                 },
                 "request_id": {
                   "description": "年度指标申请编号",
                   "readOnly": true,
-                  "type": "string",
-                  "x-evidence-caller-input": false,
-                  "x-evidence-derived-by-rule": "rule.annual-request",
-                  "x-evidence-origin": "derived",
-                  "x-evidence-rule": "rule.annual-request"
+                  "type": "string"
                 }
               },
               "required": [
@@ -907,7 +864,6 @@
               "method": "POST",
               "path": "/performance-agreements/{contractId}/annual-target/confirmation"
             },
-            "serviceId": "service.performance-contract",
             "status": 201
           },
           {
@@ -1075,24 +1031,16 @@
                   "description": "确认时间",
                   "format": "date-time",
                   "readOnly": true,
-                  "type": "string",
-                  "x-evidence-caller-input": false,
-                  "x-evidence-origin": "service-time"
+                  "type": "string"
                 },
                 "id": {
                   "description": "凭证编号",
-                  "type": "string",
-                  "x-evidence-caller-input": true,
-                  "x-evidence-origin": "caller"
+                  "type": "string"
                 },
                 "request_id": {
                   "description": "季度指标申请编号",
                   "readOnly": true,
-                  "type": "string",
-                  "x-evidence-caller-input": false,
-                  "x-evidence-derived-by-rule": "rule.quarter-request",
-                  "x-evidence-origin": "derived",
-                  "x-evidence-rule": "rule.quarter-request"
+                  "type": "string"
                 }
               },
               "required": [
@@ -1107,7 +1055,6 @@
               "method": "POST",
               "path": "/performance-agreements/{contractId}/quarterly-targets/{targetId}/confirmation/quarterly-target"
             },
-            "serviceId": "service.performance-contract",
             "status": 201
           },
           {
@@ -1291,47 +1238,31 @@
                 "annual_confirmation_id": {
                   "description": "年度指标确认编号",
                   "readOnly": true,
-                  "type": "string",
-                  "x-evidence-caller-input": false,
-                  "x-evidence-derived-by-rule": "rule.achievement-annual",
-                  "x-evidence-origin": "derived",
-                  "x-evidence-rule": "rule.achievement-annual"
+                  "type": "string"
                 },
                 "confirmed_at": {
                   "description": "确认时间",
                   "format": "date-time",
                   "readOnly": true,
-                  "type": "string",
-                  "x-evidence-caller-input": false,
-                  "x-evidence-origin": "service-time"
+                  "type": "string"
                 },
                 "id": {
                   "description": "凭证编号",
-                  "type": "string",
-                  "x-evidence-caller-input": true,
-                  "x-evidence-origin": "caller"
+                  "type": "string"
                 },
                 "outcome_id": {
                   "description": "已验收的业务成果编号",
-                  "type": "string",
-                  "x-evidence-caller-input": true,
-                  "x-evidence-origin": "caller"
+                  "type": "string"
                 },
                 "quarter_confirmation_id": {
                   "description": "季度指标确认编号",
                   "readOnly": true,
-                  "type": "string",
-                  "x-evidence-caller-input": false,
-                  "x-evidence-derived-by-rule": "rule.achievement-quarter",
-                  "x-evidence-origin": "derived",
-                  "x-evidence-rule": "rule.achievement-quarter"
+                  "type": "string"
                 },
                 "request_ids": {
                   "description": "共同核销的指标申请编号",
                   "items": {},
-                  "type": "array",
-                  "x-evidence-caller-input": true,
-                  "x-evidence-origin": "caller"
+                  "type": "array"
                 }
               },
               "required": [
@@ -1349,7 +1280,6 @@
               "method": "POST",
               "path": "/performance-agreements/{contractId}/confirmations/achievements"
             },
-            "serviceId": "service.performance-contract",
             "status": 201
           },
           {
@@ -1382,7 +1312,6 @@
               "method": "POST",
               "path": "/performance-agreements/{contractId}/quarterly-targets/{targetId}/confirmation/quarter-lock"
             },
-            "serviceId": "service.performance-contract",
             "status": 409
           },
           {
@@ -1556,39 +1485,27 @@
                 },
                 "achievement_id": {
                   "description": "送审的成果凭证编号",
-                  "type": "string",
-                  "x-evidence-caller-input": true,
-                  "x-evidence-origin": "caller"
+                  "type": "string"
                 },
                 "expired_at": {
                   "description": "截止时间",
                   "format": "date-time",
                   "readOnly": true,
-                  "type": "string",
-                  "x-evidence-caller-input": false,
-                  "x-evidence-derived-by-rule": "rule.review-deadline",
-                  "x-evidence-origin": "derived",
-                  "x-evidence-rule": "rule.review-deadline"
+                  "type": "string"
                 },
                 "id": {
                   "description": "凭证编号",
-                  "type": "string",
-                  "x-evidence-caller-input": true,
-                  "x-evidence-origin": "caller"
+                  "type": "string"
                 },
                 "quarter_id": {
                   "description": "待核季度指标编号",
-                  "type": "string",
-                  "x-evidence-caller-input": true,
-                  "x-evidence-origin": "caller"
+                  "type": "string"
                 },
                 "started_at": {
                   "description": "发起时间",
                   "format": "date-time",
                   "readOnly": true,
-                  "type": "string",
-                  "x-evidence-caller-input": false,
-                  "x-evidence-origin": "service-time"
+                  "type": "string"
                 }
               },
               "required": [
@@ -1605,7 +1522,6 @@
               "method": "POST",
               "path": "/performance-agreements/{contractId}/quarter-reviews"
             },
-            "serviceId": "service.performance-contract",
             "status": 201
           },
           {
@@ -1772,25 +1688,17 @@
                 "achievement_id": {
                   "description": "已核验的成果凭证编号",
                   "readOnly": true,
-                  "type": "string",
-                  "x-evidence-caller-input": false,
-                  "x-evidence-derived-by-rule": "rule.reviewed-achievement",
-                  "x-evidence-origin": "derived",
-                  "x-evidence-rule": "rule.reviewed-achievement"
+                  "type": "string"
                 },
                 "confirmed_at": {
                   "description": "确认时间",
                   "format": "date-time",
                   "readOnly": true,
-                  "type": "string",
-                  "x-evidence-caller-input": false,
-                  "x-evidence-origin": "service-time"
+                  "type": "string"
                 },
                 "id": {
                   "description": "凭证编号",
-                  "type": "string",
-                  "x-evidence-caller-input": true,
-                  "x-evidence-origin": "caller"
+                  "type": "string"
                 }
               },
               "required": [
@@ -1805,7 +1713,6 @@
               "method": "POST",
               "path": "/performance-agreements/{contractId}/quarter-reviews/{reviewId}/confirmation"
             },
-            "serviceId": "service.performance-contract",
             "status": 201
           },
           {
@@ -1973,24 +1880,16 @@
                   "description": "确认时间",
                   "format": "date-time",
                   "readOnly": true,
-                  "type": "string",
-                  "x-evidence-caller-input": false,
-                  "x-evidence-origin": "service-time"
+                  "type": "string"
                 },
                 "id": {
                   "description": "凭证编号",
-                  "type": "string",
-                  "x-evidence-caller-input": true,
-                  "x-evidence-origin": "caller"
+                  "type": "string"
                 },
                 "review_id": {
                   "description": "季度复核回执编号",
                   "readOnly": true,
-                  "type": "string",
-                  "x-evidence-caller-input": false,
-                  "x-evidence-derived-by-rule": "rule.lock-review",
-                  "x-evidence-origin": "derived",
-                  "x-evidence-rule": "rule.lock-review"
+                  "type": "string"
                 }
               },
               "required": [
@@ -2005,7 +1904,6 @@
               "method": "POST",
               "path": "/performance-agreements/{contractId}/quarterly-targets/{targetId}/confirmation/quarter-lock"
             },
-            "serviceId": "service.performance-contract",
             "status": 201
           }
         ]
@@ -2014,5 +1912,5 @@
     "hypermediaFormat": "hal",
     "modelId": "performance-agreement"
   },
-  "version": 10
+  "version": 11
 }

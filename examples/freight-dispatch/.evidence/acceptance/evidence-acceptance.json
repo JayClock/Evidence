@@ -169,39 +169,27 @@
                 },
                 "destination": {
                   "description": "卸货地",
-                  "type": "string",
-                  "x-evidence-caller-input": true,
-                  "x-evidence-origin": "caller"
+                  "type": "string"
                 },
                 "expired_at": {
                   "description": "截止时间",
                   "format": "date-time",
                   "readOnly": true,
-                  "type": "string",
-                  "x-evidence-caller-input": false,
-                  "x-evidence-derived-by-rule": "rule.rfp.load-offer-deadline",
-                  "x-evidence-origin": "derived",
-                  "x-evidence-rule": "rule.rfp.load-offer-deadline"
+                  "type": "string"
                 },
                 "id": {
                   "description": "凭证编号",
-                  "type": "string",
-                  "x-evidence-caller-input": true,
-                  "x-evidence-origin": "caller"
+                  "type": "string"
                 },
                 "origin": {
                   "description": "装货地",
-                  "type": "string",
-                  "x-evidence-caller-input": true,
-                  "x-evidence-origin": "caller"
+                  "type": "string"
                 },
                 "started_at": {
                   "description": "发起时间",
                   "format": "date-time",
                   "readOnly": true,
-                  "type": "string",
-                  "x-evidence-caller-input": false,
-                  "x-evidence-origin": "service-time"
+                  "type": "string"
                 }
               },
               "required": [
@@ -218,7 +206,6 @@
               "method": "POST",
               "path": "/load-offers"
             },
-            "serviceId": "service.freight-matching",
             "status": 201
           },
           {
@@ -402,40 +389,28 @@
                       "type": "string"
                     }
                   ],
-                  "description": "基础运费，单位为人民币分",
-                  "x-evidence-caller-input": true,
-                  "x-evidence-origin": "caller"
+                  "description": "基础运费，单位为人民币分"
                 },
                 "deliver_by": {
                   "description": "约定送达时间",
                   "format": "date-time",
-                  "type": "string",
-                  "x-evidence-caller-input": true,
-                  "x-evidence-origin": "caller"
+                  "type": "string"
                 },
                 "expired_at": {
                   "description": "截止时间",
                   "format": "date-time",
                   "readOnly": true,
-                  "type": "string",
-                  "x-evidence-caller-input": false,
-                  "x-evidence-derived-by-rule": "rule.proposal.freight-quote-deadline",
-                  "x-evidence-origin": "derived",
-                  "x-evidence-rule": "rule.proposal.freight-quote-deadline"
+                  "type": "string"
                 },
                 "id": {
                   "description": "凭证编号",
-                  "type": "string",
-                  "x-evidence-caller-input": true,
-                  "x-evidence-origin": "caller"
+                  "type": "string"
                 },
                 "started_at": {
                   "description": "发起时间",
                   "format": "date-time",
                   "readOnly": true,
-                  "type": "string",
-                  "x-evidence-caller-input": false,
-                  "x-evidence-origin": "service-time"
+                  "type": "string"
                 },
                 "surcharge_minor": {
                   "anyOf": [
@@ -449,9 +424,7 @@
                       "type": "string"
                     }
                   ],
-                  "description": "装卸附加费，单位为人民币分",
-                  "x-evidence-caller-input": true,
-                  "x-evidence-origin": "caller"
+                  "description": "装卸附加费，单位为人民币分"
                 }
               },
               "required": [
@@ -469,7 +442,6 @@
               "method": "POST",
               "path": "/load-offers/{offerId}/freight-quote"
             },
-            "serviceId": "service.freight-matching",
             "status": 201
           },
           {
@@ -661,9 +633,7 @@
                       "type": "string"
                     }
                   ],
-                  "description": "基础运费，单位为人民币分",
-                  "x-evidence-caller-input": true,
-                  "x-evidence-origin": "caller"
+                  "description": "基础运费，单位为人民币分"
                 },
                 "daily_penalty_minor": {
                   "anyOf": [
@@ -677,16 +647,12 @@
                       "type": "string"
                     }
                   ],
-                  "description": "每逾期一天的扣款，单位为人民币分",
-                  "x-evidence-caller-input": true,
-                  "x-evidence-origin": "caller"
+                  "description": "每逾期一天的扣款，单位为人民币分"
                 },
                 "deliver_by": {
                   "description": "约定送达时间",
                   "format": "date-time",
-                  "type": "string",
-                  "x-evidence-caller-input": true,
-                  "x-evidence-origin": "caller"
+                  "type": "string"
                 },
                 "freight_minor": {
                   "anyOf": [
@@ -701,25 +667,17 @@
                     }
                   ],
                   "description": "运单总运费，单位为人民币分",
-                  "readOnly": true,
-                  "x-evidence-caller-input": false,
-                  "x-evidence-derived-by-rule": "rule.waybill-total",
-                  "x-evidence-origin": "derived",
-                  "x-evidence-rule": "rule.waybill-total"
+                  "readOnly": true
                 },
                 "id": {
                   "description": "凭证编号",
-                  "type": "string",
-                  "x-evidence-caller-input": true,
-                  "x-evidence-origin": "caller"
+                  "type": "string"
                 },
                 "signed_at": {
                   "description": "签订时间",
                   "format": "date-time",
                   "readOnly": true,
-                  "type": "string",
-                  "x-evidence-caller-input": false,
-                  "x-evidence-origin": "service-time"
+                  "type": "string"
                 },
                 "surcharge_minor": {
                   "anyOf": [
@@ -733,9 +691,7 @@
                       "type": "string"
                     }
                   ],
-                  "description": "装卸附加费，单位为人民币分",
-                  "x-evidence-caller-input": true,
-                  "x-evidence-origin": "caller"
+                  "description": "装卸附加费，单位为人民币分"
                 }
               },
               "required": [
@@ -754,7 +710,6 @@
               "method": "POST",
               "path": "/load-offers/{offerId}/freight-quote/waybills"
             },
-            "serviceId": "service.waybill-fulfillment",
             "status": 201
           },
           {
@@ -921,25 +876,17 @@
                   "description": "截止时间",
                   "format": "date-time",
                   "readOnly": true,
-                  "type": "string",
-                  "x-evidence-caller-input": false,
-                  "x-evidence-derived-by-rule": "rule.request.dispatch-deadline",
-                  "x-evidence-origin": "derived",
-                  "x-evidence-rule": "rule.request.dispatch-deadline"
+                  "type": "string"
                 },
                 "id": {
                   "description": "凭证编号",
-                  "type": "string",
-                  "x-evidence-caller-input": true,
-                  "x-evidence-origin": "caller"
+                  "type": "string"
                 },
                 "started_at": {
                   "description": "发起时间",
                   "format": "date-time",
                   "readOnly": true,
-                  "type": "string",
-                  "x-evidence-caller-input": false,
-                  "x-evidence-origin": "service-time"
+                  "type": "string"
                 }
               },
               "required": [
@@ -954,7 +901,6 @@
               "method": "POST",
               "path": "/waybills/{contractId}/dispatch"
             },
-            "serviceId": "service.waybill-fulfillment",
             "status": 201
           },
           {
@@ -1122,21 +1068,15 @@
                   "description": "确认时间",
                   "format": "date-time",
                   "readOnly": true,
-                  "type": "string",
-                  "x-evidence-caller-input": false,
-                  "x-evidence-origin": "service-time"
+                  "type": "string"
                 },
                 "dispatch_id": {
                   "description": "平台派车流水号",
-                  "type": "string",
-                  "x-evidence-caller-input": true,
-                  "x-evidence-origin": "caller"
+                  "type": "string"
                 },
                 "id": {
                   "description": "凭证编号",
-                  "type": "string",
-                  "x-evidence-caller-input": true,
-                  "x-evidence-origin": "caller"
+                  "type": "string"
                 }
               },
               "required": [
@@ -1151,7 +1091,6 @@
               "method": "POST",
               "path": "/waybills/{contractId}/dispatch/confirmation"
             },
-            "serviceId": "service.waybill-fulfillment",
             "status": 201
           },
           {
@@ -1318,25 +1257,17 @@
                   "description": "截止时间",
                   "format": "date-time",
                   "readOnly": true,
-                  "type": "string",
-                  "x-evidence-caller-input": false,
-                  "x-evidence-derived-by-rule": "rule.request.loading-deadline",
-                  "x-evidence-origin": "derived",
-                  "x-evidence-rule": "rule.request.loading-deadline"
+                  "type": "string"
                 },
                 "id": {
                   "description": "凭证编号",
-                  "type": "string",
-                  "x-evidence-caller-input": true,
-                  "x-evidence-origin": "caller"
+                  "type": "string"
                 },
                 "started_at": {
                   "description": "发起时间",
                   "format": "date-time",
                   "readOnly": true,
-                  "type": "string",
-                  "x-evidence-caller-input": false,
-                  "x-evidence-origin": "service-time"
+                  "type": "string"
                 }
               },
               "required": [
@@ -1351,7 +1282,6 @@
               "method": "POST",
               "path": "/waybills/{contractId}/loading"
             },
-            "serviceId": "service.waybill-fulfillment",
             "status": 201
           },
           {
@@ -1519,21 +1449,15 @@
                   "description": "确认时间",
                   "format": "date-time",
                   "readOnly": true,
-                  "type": "string",
-                  "x-evidence-caller-input": false,
-                  "x-evidence-origin": "service-time"
+                  "type": "string"
                 },
                 "id": {
                   "description": "凭证编号",
-                  "type": "string",
-                  "x-evidence-caller-input": true,
-                  "x-evidence-origin": "caller"
+                  "type": "string"
                 },
                 "seal_id": {
                   "description": "装货封签号",
-                  "type": "string",
-                  "x-evidence-caller-input": true,
-                  "x-evidence-origin": "caller"
+                  "type": "string"
                 }
               },
               "required": [
@@ -1548,7 +1472,6 @@
               "method": "POST",
               "path": "/waybills/{contractId}/loading/confirmation"
             },
-            "serviceId": "service.waybill-fulfillment",
             "status": 201
           },
           {
@@ -1715,25 +1638,17 @@
                   "description": "截止时间",
                   "format": "date-time",
                   "readOnly": true,
-                  "type": "string",
-                  "x-evidence-caller-input": false,
-                  "x-evidence-derived-by-rule": "rule.delivery-deadline",
-                  "x-evidence-origin": "derived",
-                  "x-evidence-rule": "rule.delivery-deadline"
+                  "type": "string"
                 },
                 "id": {
                   "description": "凭证编号",
-                  "type": "string",
-                  "x-evidence-caller-input": true,
-                  "x-evidence-origin": "caller"
+                  "type": "string"
                 },
                 "started_at": {
                   "description": "发起时间",
                   "format": "date-time",
                   "readOnly": true,
-                  "type": "string",
-                  "x-evidence-caller-input": false,
-                  "x-evidence-origin": "service-time"
+                  "type": "string"
                 }
               },
               "required": [
@@ -1748,7 +1663,6 @@
               "method": "POST",
               "path": "/waybills/{contractId}/unloading"
             },
-            "serviceId": "service.waybill-fulfillment",
             "status": 201
           },
           {
@@ -1938,15 +1852,11 @@
                   "description": "确认时间",
                   "format": "date-time",
                   "readOnly": true,
-                  "type": "string",
-                  "x-evidence-caller-input": false,
-                  "x-evidence-origin": "service-time"
+                  "type": "string"
                 },
                 "id": {
                   "description": "凭证编号",
-                  "type": "string",
-                  "x-evidence-caller-input": true,
-                  "x-evidence-origin": "caller"
+                  "type": "string"
                 },
                 "late_days": {
                   "anyOf": [
@@ -1961,17 +1871,11 @@
                     }
                   ],
                   "description": "逾期天数",
-                  "readOnly": true,
-                  "x-evidence-caller-input": false,
-                  "x-evidence-derived-by-rule": "rule.late-days",
-                  "x-evidence-origin": "derived",
-                  "x-evidence-rule": "rule.late-days"
+                  "readOnly": true
                 },
                 "seal_id": {
                   "description": "卸货核验的封签号",
-                  "type": "string",
-                  "x-evidence-caller-input": true,
-                  "x-evidence-origin": "caller"
+                  "type": "string"
                 }
               },
               "required": [
@@ -1987,7 +1891,6 @@
               "method": "POST",
               "path": "/waybills/{contractId}/unloading/confirmation"
             },
-            "serviceId": "service.waybill-fulfillment",
             "status": 201
           },
           {
@@ -2172,25 +2075,17 @@
                   "description": "截止时间",
                   "format": "date-time",
                   "readOnly": true,
-                  "type": "string",
-                  "x-evidence-caller-input": false,
-                  "x-evidence-derived-by-rule": "rule.request.cargo-signoff-deadline",
-                  "x-evidence-origin": "derived",
-                  "x-evidence-rule": "rule.request.cargo-signoff-deadline"
+                  "type": "string"
                 },
                 "id": {
                   "description": "凭证编号",
-                  "type": "string",
-                  "x-evidence-caller-input": true,
-                  "x-evidence-origin": "caller"
+                  "type": "string"
                 },
                 "started_at": {
                   "description": "发起时间",
                   "format": "date-time",
                   "readOnly": true,
-                  "type": "string",
-                  "x-evidence-caller-input": false,
-                  "x-evidence-origin": "service-time"
+                  "type": "string"
                 }
               },
               "required": [
@@ -2205,7 +2100,6 @@
               "method": "POST",
               "path": "/waybills/{contractId}/cargo-signoff"
             },
-            "serviceId": "service.waybill-fulfillment",
             "status": 201
           },
           {
@@ -2391,21 +2285,15 @@
                   "description": "确认时间",
                   "format": "date-time",
                   "readOnly": true,
-                  "type": "string",
-                  "x-evidence-caller-input": false,
-                  "x-evidence-origin": "service-time"
+                  "type": "string"
                 },
                 "id": {
                   "description": "凭证编号",
-                  "type": "string",
-                  "x-evidence-caller-input": true,
-                  "x-evidence-origin": "caller"
+                  "type": "string"
                 },
                 "seal_id": {
                   "description": "货主签收的封签号",
-                  "type": "string",
-                  "x-evidence-caller-input": true,
-                  "x-evidence-origin": "caller"
+                  "type": "string"
                 }
               },
               "required": [
@@ -2420,7 +2308,6 @@
               "method": "POST",
               "path": "/waybills/{contractId}/cargo-signoff/confirmation"
             },
-            "serviceId": "service.waybill-fulfillment",
             "status": 201
           },
           {
@@ -2612,9 +2499,7 @@
                 },
                 "id": {
                   "description": "凭证编号",
-                  "type": "string",
-                  "x-evidence-caller-input": true,
-                  "x-evidence-origin": "caller"
+                  "type": "string"
                 },
                 "payable_minor": {
                   "anyOf": [
@@ -2629,11 +2514,7 @@
                     }
                   ],
                   "description": "结算应付运费，单位为人民币分",
-                  "readOnly": true,
-                  "x-evidence-caller-input": false,
-                  "x-evidence-derived-by-rule": "rule.net-freight",
-                  "x-evidence-origin": "derived",
-                  "x-evidence-rule": "rule.net-freight"
+                  "readOnly": true
                 },
                 "penalty_minor": {
                   "anyOf": [
@@ -2648,25 +2529,17 @@
                     }
                   ],
                   "description": "实际逾期扣款，单位为人民币分",
-                  "readOnly": true,
-                  "x-evidence-caller-input": false,
-                  "x-evidence-derived-by-rule": "rule.late-deduction",
-                  "x-evidence-origin": "derived",
-                  "x-evidence-rule": "rule.late-deduction"
+                  "readOnly": true
                 },
                 "signed_at": {
                   "description": "签订时间",
                   "format": "date-time",
                   "readOnly": true,
-                  "type": "string",
-                  "x-evidence-caller-input": false,
-                  "x-evidence-origin": "service-time"
+                  "type": "string"
                 },
                 "signoff_id": {
                   "description": "货主签收回执编号",
-                  "type": "string",
-                  "x-evidence-caller-input": true,
-                  "x-evidence-origin": "caller"
+                  "type": "string"
                 }
               },
               "required": [
@@ -2683,7 +2556,6 @@
               "method": "POST",
               "path": "/freight-settlements"
             },
-            "serviceId": "service.freight-settlement",
             "status": 201
           },
           {
@@ -2868,25 +2740,17 @@
                   "description": "截止时间",
                   "format": "date-time",
                   "readOnly": true,
-                  "type": "string",
-                  "x-evidence-caller-input": false,
-                  "x-evidence-derived-by-rule": "rule.request.freight-payment-deadline",
-                  "x-evidence-origin": "derived",
-                  "x-evidence-rule": "rule.request.freight-payment-deadline"
+                  "type": "string"
                 },
                 "id": {
                   "description": "凭证编号",
-                  "type": "string",
-                  "x-evidence-caller-input": true,
-                  "x-evidence-origin": "caller"
+                  "type": "string"
                 },
                 "started_at": {
                   "description": "发起时间",
                   "format": "date-time",
                   "readOnly": true,
-                  "type": "string",
-                  "x-evidence-caller-input": false,
-                  "x-evidence-origin": "service-time"
+                  "type": "string"
                 }
               },
               "required": [
@@ -2901,7 +2765,6 @@
               "method": "POST",
               "path": "/freight-settlements/{contractId}/freight-payment"
             },
-            "serviceId": "service.freight-settlement",
             "status": 201
           },
           {
@@ -2933,7 +2796,6 @@
               "method": "POST",
               "path": "/freight-settlements/{contractId}/freight-payment/confirmation"
             },
-            "serviceId": "service.freight-settlement",
             "status": 422
           },
           {
@@ -3118,15 +2980,11 @@
                   "description": "确认时间",
                   "format": "date-time",
                   "readOnly": true,
-                  "type": "string",
-                  "x-evidence-caller-input": false,
-                  "x-evidence-origin": "service-time"
+                  "type": "string"
                 },
                 "id": {
                   "description": "凭证编号",
-                  "type": "string",
-                  "x-evidence-caller-input": true,
-                  "x-evidence-origin": "caller"
+                  "type": "string"
                 },
                 "paid_minor": {
                   "anyOf": [
@@ -3141,11 +2999,7 @@
                     }
                   ],
                   "description": "结清运费，单位为人民币分",
-                  "readOnly": true,
-                  "x-evidence-caller-input": false,
-                  "x-evidence-derived-by-rule": "rule.freight-paid",
-                  "x-evidence-origin": "derived",
-                  "x-evidence-rule": "rule.freight-paid"
+                  "readOnly": true
                 }
               },
               "required": [
@@ -3160,7 +3014,6 @@
               "method": "POST",
               "path": "/freight-settlements/{contractId}/freight-payment/confirmation"
             },
-            "serviceId": "service.freight-settlement",
             "status": 201
           },
           {
@@ -3345,25 +3198,17 @@
                   "description": "截止时间",
                   "format": "date-time",
                   "readOnly": true,
-                  "type": "string",
-                  "x-evidence-caller-input": false,
-                  "x-evidence-derived-by-rule": "rule.request.invoice-deadline",
-                  "x-evidence-origin": "derived",
-                  "x-evidence-rule": "rule.request.invoice-deadline"
+                  "type": "string"
                 },
                 "id": {
                   "description": "凭证编号",
-                  "type": "string",
-                  "x-evidence-caller-input": true,
-                  "x-evidence-origin": "caller"
+                  "type": "string"
                 },
                 "started_at": {
                   "description": "发起时间",
                   "format": "date-time",
                   "readOnly": true,
-                  "type": "string",
-                  "x-evidence-caller-input": false,
-                  "x-evidence-origin": "service-time"
+                  "type": "string"
                 }
               },
               "required": [
@@ -3378,7 +3223,6 @@
               "method": "POST",
               "path": "/freight-settlements/{contractId}/invoice"
             },
-            "serviceId": "service.freight-settlement",
             "status": 201
           },
           {
@@ -3566,21 +3410,15 @@
                   "description": "确认时间",
                   "format": "date-time",
                   "readOnly": true,
-                  "type": "string",
-                  "x-evidence-caller-input": false,
-                  "x-evidence-origin": "service-time"
+                  "type": "string"
                 },
                 "id": {
                   "description": "凭证编号",
-                  "type": "string",
-                  "x-evidence-caller-input": true,
-                  "x-evidence-origin": "caller"
+                  "type": "string"
                 },
                 "invoice_number": {
                   "description": "发票号码",
-                  "type": "string",
-                  "x-evidence-caller-input": true,
-                  "x-evidence-origin": "caller"
+                  "type": "string"
                 },
                 "invoiced_minor": {
                   "anyOf": [
@@ -3595,11 +3433,7 @@
                     }
                   ],
                   "description": "票面运费，单位为人民币分",
-                  "readOnly": true,
-                  "x-evidence-caller-input": false,
-                  "x-evidence-derived-by-rule": "rule.invoice-amount",
-                  "x-evidence-origin": "derived",
-                  "x-evidence-rule": "rule.invoice-amount"
+                  "readOnly": true
                 }
               },
               "required": [
@@ -3615,7 +3449,6 @@
               "method": "POST",
               "path": "/freight-settlements/{contractId}/invoice/confirmation"
             },
-            "serviceId": "service.freight-settlement",
             "status": 201
           },
           {
@@ -3647,7 +3480,6 @@
               "method": "POST",
               "path": "/freight-settlements/{contractId}/invoice/confirmation"
             },
-            "serviceId": "service.freight-settlement",
             "status": 409
           }
         ]
@@ -3820,39 +3652,27 @@
                 },
                 "destination": {
                   "description": "卸货地",
-                  "type": "string",
-                  "x-evidence-caller-input": true,
-                  "x-evidence-origin": "caller"
+                  "type": "string"
                 },
                 "expired_at": {
                   "description": "截止时间",
                   "format": "date-time",
                   "readOnly": true,
-                  "type": "string",
-                  "x-evidence-caller-input": false,
-                  "x-evidence-derived-by-rule": "rule.rfp.load-offer-deadline",
-                  "x-evidence-origin": "derived",
-                  "x-evidence-rule": "rule.rfp.load-offer-deadline"
+                  "type": "string"
                 },
                 "id": {
                   "description": "凭证编号",
-                  "type": "string",
-                  "x-evidence-caller-input": true,
-                  "x-evidence-origin": "caller"
+                  "type": "string"
                 },
                 "origin": {
                   "description": "装货地",
-                  "type": "string",
-                  "x-evidence-caller-input": true,
-                  "x-evidence-origin": "caller"
+                  "type": "string"
                 },
                 "started_at": {
                   "description": "发起时间",
                   "format": "date-time",
                   "readOnly": true,
-                  "type": "string",
-                  "x-evidence-caller-input": false,
-                  "x-evidence-origin": "service-time"
+                  "type": "string"
                 }
               },
               "required": [
@@ -3869,7 +3689,6 @@
               "method": "POST",
               "path": "/load-offers"
             },
-            "serviceId": "service.freight-matching",
             "status": 201
           },
           {
@@ -4053,40 +3872,28 @@
                       "type": "string"
                     }
                   ],
-                  "description": "基础运费，单位为人民币分",
-                  "x-evidence-caller-input": true,
-                  "x-evidence-origin": "caller"
+                  "description": "基础运费，单位为人民币分"
                 },
                 "deliver_by": {
                   "description": "约定送达时间",
                   "format": "date-time",
-                  "type": "string",
-                  "x-evidence-caller-input": true,
-                  "x-evidence-origin": "caller"
+                  "type": "string"
                 },
                 "expired_at": {
                   "description": "截止时间",
                   "format": "date-time",
                   "readOnly": true,
-                  "type": "string",
-                  "x-evidence-caller-input": false,
-                  "x-evidence-derived-by-rule": "rule.proposal.freight-quote-deadline",
-                  "x-evidence-origin": "derived",
-                  "x-evidence-rule": "rule.proposal.freight-quote-deadline"
+                  "type": "string"
                 },
                 "id": {
                   "description": "凭证编号",
-                  "type": "string",
-                  "x-evidence-caller-input": true,
-                  "x-evidence-origin": "caller"
+                  "type": "string"
                 },
                 "started_at": {
                   "description": "发起时间",
                   "format": "date-time",
                   "readOnly": true,
-                  "type": "string",
-                  "x-evidence-caller-input": false,
-                  "x-evidence-origin": "service-time"
+                  "type": "string"
                 },
                 "surcharge_minor": {
                   "anyOf": [
@@ -4100,9 +3907,7 @@
                       "type": "string"
                     }
                   ],
-                  "description": "装卸附加费，单位为人民币分",
-                  "x-evidence-caller-input": true,
-                  "x-evidence-origin": "caller"
+                  "description": "装卸附加费，单位为人民币分"
                 }
               },
               "required": [
@@ -4120,7 +3925,6 @@
               "method": "POST",
               "path": "/load-offers/{offerId}/freight-quote"
             },
-            "serviceId": "service.freight-matching",
             "status": 201
           },
           {
@@ -4312,9 +4116,7 @@
                       "type": "string"
                     }
                   ],
-                  "description": "基础运费，单位为人民币分",
-                  "x-evidence-caller-input": true,
-                  "x-evidence-origin": "caller"
+                  "description": "基础运费，单位为人民币分"
                 },
                 "daily_penalty_minor": {
                   "anyOf": [
@@ -4328,16 +4130,12 @@
                       "type": "string"
                     }
                   ],
-                  "description": "每逾期一天的扣款，单位为人民币分",
-                  "x-evidence-caller-input": true,
-                  "x-evidence-origin": "caller"
+                  "description": "每逾期一天的扣款，单位为人民币分"
                 },
                 "deliver_by": {
                   "description": "约定送达时间",
                   "format": "date-time",
-                  "type": "string",
-                  "x-evidence-caller-input": true,
-                  "x-evidence-origin": "caller"
+                  "type": "string"
                 },
                 "freight_minor": {
                   "anyOf": [
@@ -4352,25 +4150,17 @@
                     }
                   ],
                   "description": "运单总运费，单位为人民币分",
-                  "readOnly": true,
-                  "x-evidence-caller-input": false,
-                  "x-evidence-derived-by-rule": "rule.waybill-total",
-                  "x-evidence-origin": "derived",
-                  "x-evidence-rule": "rule.waybill-total"
+                  "readOnly": true
                 },
                 "id": {
                   "description": "凭证编号",
-                  "type": "string",
-                  "x-evidence-caller-input": true,
-                  "x-evidence-origin": "caller"
+                  "type": "string"
                 },
                 "signed_at": {
                   "description": "签订时间",
                   "format": "date-time",
                   "readOnly": true,
-                  "type": "string",
-                  "x-evidence-caller-input": false,
-                  "x-evidence-origin": "service-time"
+                  "type": "string"
                 },
                 "surcharge_minor": {
                   "anyOf": [
@@ -4384,9 +4174,7 @@
                       "type": "string"
                     }
                   ],
-                  "description": "装卸附加费，单位为人民币分",
-                  "x-evidence-caller-input": true,
-                  "x-evidence-origin": "caller"
+                  "description": "装卸附加费，单位为人民币分"
                 }
               },
               "required": [
@@ -4405,7 +4193,6 @@
               "method": "POST",
               "path": "/load-offers/{offerId}/freight-quote/waybills"
             },
-            "serviceId": "service.waybill-fulfillment",
             "status": 201
           },
           {
@@ -4572,25 +4359,17 @@
                   "description": "截止时间",
                   "format": "date-time",
                   "readOnly": true,
-                  "type": "string",
-                  "x-evidence-caller-input": false,
-                  "x-evidence-derived-by-rule": "rule.request.dispatch-deadline",
-                  "x-evidence-origin": "derived",
-                  "x-evidence-rule": "rule.request.dispatch-deadline"
+                  "type": "string"
                 },
                 "id": {
                   "description": "凭证编号",
-                  "type": "string",
-                  "x-evidence-caller-input": true,
-                  "x-evidence-origin": "caller"
+                  "type": "string"
                 },
                 "started_at": {
                   "description": "发起时间",
                   "format": "date-time",
                   "readOnly": true,
-                  "type": "string",
-                  "x-evidence-caller-input": false,
-                  "x-evidence-origin": "service-time"
+                  "type": "string"
                 }
               },
               "required": [
@@ -4605,7 +4384,6 @@
               "method": "POST",
               "path": "/waybills/{contractId}/dispatch"
             },
-            "serviceId": "service.waybill-fulfillment",
             "status": 201
           },
           {
@@ -4773,21 +4551,15 @@
                   "description": "确认时间",
                   "format": "date-time",
                   "readOnly": true,
-                  "type": "string",
-                  "x-evidence-caller-input": false,
-                  "x-evidence-origin": "service-time"
+                  "type": "string"
                 },
                 "dispatch_id": {
                   "description": "平台派车流水号",
-                  "type": "string",
-                  "x-evidence-caller-input": true,
-                  "x-evidence-origin": "caller"
+                  "type": "string"
                 },
                 "id": {
                   "description": "凭证编号",
-                  "type": "string",
-                  "x-evidence-caller-input": true,
-                  "x-evidence-origin": "caller"
+                  "type": "string"
                 }
               },
               "required": [
@@ -4802,7 +4574,6 @@
               "method": "POST",
               "path": "/waybills/{contractId}/dispatch/confirmation"
             },
-            "serviceId": "service.waybill-fulfillment",
             "status": 201
           },
           {
@@ -4969,25 +4740,17 @@
                   "description": "截止时间",
                   "format": "date-time",
                   "readOnly": true,
-                  "type": "string",
-                  "x-evidence-caller-input": false,
-                  "x-evidence-derived-by-rule": "rule.request.loading-deadline",
-                  "x-evidence-origin": "derived",
-                  "x-evidence-rule": "rule.request.loading-deadline"
+                  "type": "string"
                 },
                 "id": {
                   "description": "凭证编号",
-                  "type": "string",
-                  "x-evidence-caller-input": true,
-                  "x-evidence-origin": "caller"
+                  "type": "string"
                 },
                 "started_at": {
                   "description": "发起时间",
                   "format": "date-time",
                   "readOnly": true,
-                  "type": "string",
-                  "x-evidence-caller-input": false,
-                  "x-evidence-origin": "service-time"
+                  "type": "string"
                 }
               },
               "required": [
@@ -5002,7 +4765,6 @@
               "method": "POST",
               "path": "/waybills/{contractId}/loading"
             },
-            "serviceId": "service.waybill-fulfillment",
             "status": 201
           },
           {
@@ -5170,21 +4932,15 @@
                   "description": "确认时间",
                   "format": "date-time",
                   "readOnly": true,
-                  "type": "string",
-                  "x-evidence-caller-input": false,
-                  "x-evidence-origin": "service-time"
+                  "type": "string"
                 },
                 "id": {
                   "description": "凭证编号",
-                  "type": "string",
-                  "x-evidence-caller-input": true,
-                  "x-evidence-origin": "caller"
+                  "type": "string"
                 },
                 "seal_id": {
                   "description": "装货封签号",
-                  "type": "string",
-                  "x-evidence-caller-input": true,
-                  "x-evidence-origin": "caller"
+                  "type": "string"
                 }
               },
               "required": [
@@ -5199,7 +4955,6 @@
               "method": "POST",
               "path": "/waybills/{contractId}/loading/confirmation"
             },
-            "serviceId": "service.waybill-fulfillment",
             "status": 201
           },
           {
@@ -5366,25 +5121,17 @@
                   "description": "截止时间",
                   "format": "date-time",
                   "readOnly": true,
-                  "type": "string",
-                  "x-evidence-caller-input": false,
-                  "x-evidence-derived-by-rule": "rule.delivery-deadline",
-                  "x-evidence-origin": "derived",
-                  "x-evidence-rule": "rule.delivery-deadline"
+                  "type": "string"
                 },
                 "id": {
                   "description": "凭证编号",
-                  "type": "string",
-                  "x-evidence-caller-input": true,
-                  "x-evidence-origin": "caller"
+                  "type": "string"
                 },
                 "started_at": {
                   "description": "发起时间",
                   "format": "date-time",
                   "readOnly": true,
-                  "type": "string",
-                  "x-evidence-caller-input": false,
-                  "x-evidence-origin": "service-time"
+                  "type": "string"
                 }
               },
               "required": [
@@ -5399,7 +5146,6 @@
               "method": "POST",
               "path": "/waybills/{contractId}/unloading"
             },
-            "serviceId": "service.waybill-fulfillment",
             "status": 201
           },
           {
@@ -5589,15 +5335,11 @@
                   "description": "确认时间",
                   "format": "date-time",
                   "readOnly": true,
-                  "type": "string",
-                  "x-evidence-caller-input": false,
-                  "x-evidence-origin": "service-time"
+                  "type": "string"
                 },
                 "id": {
                   "description": "凭证编号",
-                  "type": "string",
-                  "x-evidence-caller-input": true,
-                  "x-evidence-origin": "caller"
+                  "type": "string"
                 },
                 "late_days": {
                   "anyOf": [
@@ -5612,17 +5354,11 @@
                     }
                   ],
                   "description": "逾期天数",
-                  "readOnly": true,
-                  "x-evidence-caller-input": false,
-                  "x-evidence-derived-by-rule": "rule.late-days",
-                  "x-evidence-origin": "derived",
-                  "x-evidence-rule": "rule.late-days"
+                  "readOnly": true
                 },
                 "seal_id": {
                   "description": "卸货核验的封签号",
-                  "type": "string",
-                  "x-evidence-caller-input": true,
-                  "x-evidence-origin": "caller"
+                  "type": "string"
                 }
               },
               "required": [
@@ -5638,7 +5374,6 @@
               "method": "POST",
               "path": "/waybills/{contractId}/unloading/confirmation"
             },
-            "serviceId": "service.waybill-fulfillment",
             "status": 201
           },
           {
@@ -5823,25 +5558,17 @@
                   "description": "截止时间",
                   "format": "date-time",
                   "readOnly": true,
-                  "type": "string",
-                  "x-evidence-caller-input": false,
-                  "x-evidence-derived-by-rule": "rule.request.cargo-signoff-deadline",
-                  "x-evidence-origin": "derived",
-                  "x-evidence-rule": "rule.request.cargo-signoff-deadline"
+                  "type": "string"
                 },
                 "id": {
                   "description": "凭证编号",
-                  "type": "string",
-                  "x-evidence-caller-input": true,
-                  "x-evidence-origin": "caller"
+                  "type": "string"
                 },
                 "started_at": {
                   "description": "发起时间",
                   "format": "date-time",
                   "readOnly": true,
-                  "type": "string",
-                  "x-evidence-caller-input": false,
-                  "x-evidence-origin": "service-time"
+                  "type": "string"
                 }
               },
               "required": [
@@ -5856,7 +5583,6 @@
               "method": "POST",
               "path": "/waybills/{contractId}/cargo-signoff"
             },
-            "serviceId": "service.waybill-fulfillment",
             "status": 201
           },
           {
@@ -6042,21 +5768,15 @@
                   "description": "确认时间",
                   "format": "date-time",
                   "readOnly": true,
-                  "type": "string",
-                  "x-evidence-caller-input": false,
-                  "x-evidence-origin": "service-time"
+                  "type": "string"
                 },
                 "id": {
                   "description": "凭证编号",
-                  "type": "string",
-                  "x-evidence-caller-input": true,
-                  "x-evidence-origin": "caller"
+                  "type": "string"
                 },
                 "seal_id": {
                   "description": "货主签收的封签号",
-                  "type": "string",
-                  "x-evidence-caller-input": true,
-                  "x-evidence-origin": "caller"
+                  "type": "string"
                 }
               },
               "required": [
@@ -6071,7 +5791,6 @@
               "method": "POST",
               "path": "/waybills/{contractId}/cargo-signoff/confirmation"
             },
-            "serviceId": "service.waybill-fulfillment",
             "status": 201
           },
           {
@@ -6263,9 +5982,7 @@
                 },
                 "id": {
                   "description": "凭证编号",
-                  "type": "string",
-                  "x-evidence-caller-input": true,
-                  "x-evidence-origin": "caller"
+                  "type": "string"
                 },
                 "payable_minor": {
                   "anyOf": [
@@ -6280,11 +5997,7 @@
                     }
                   ],
                   "description": "结算应付运费，单位为人民币分",
-                  "readOnly": true,
-                  "x-evidence-caller-input": false,
-                  "x-evidence-derived-by-rule": "rule.net-freight",
-                  "x-evidence-origin": "derived",
-                  "x-evidence-rule": "rule.net-freight"
+                  "readOnly": true
                 },
                 "penalty_minor": {
                   "anyOf": [
@@ -6299,25 +6012,17 @@
                     }
                   ],
                   "description": "实际逾期扣款，单位为人民币分",
-                  "readOnly": true,
-                  "x-evidence-caller-input": false,
-                  "x-evidence-derived-by-rule": "rule.late-deduction",
-                  "x-evidence-origin": "derived",
-                  "x-evidence-rule": "rule.late-deduction"
+                  "readOnly": true
                 },
                 "signed_at": {
                   "description": "签订时间",
                   "format": "date-time",
                   "readOnly": true,
-                  "type": "string",
-                  "x-evidence-caller-input": false,
-                  "x-evidence-origin": "service-time"
+                  "type": "string"
                 },
                 "signoff_id": {
                   "description": "货主签收回执编号",
-                  "type": "string",
-                  "x-evidence-caller-input": true,
-                  "x-evidence-origin": "caller"
+                  "type": "string"
                 }
               },
               "required": [
@@ -6334,7 +6039,6 @@
               "method": "POST",
               "path": "/freight-settlements"
             },
-            "serviceId": "service.freight-settlement",
             "status": 201
           },
           {
@@ -6519,25 +6223,17 @@
                   "description": "截止时间",
                   "format": "date-time",
                   "readOnly": true,
-                  "type": "string",
-                  "x-evidence-caller-input": false,
-                  "x-evidence-derived-by-rule": "rule.request.freight-payment-deadline",
-                  "x-evidence-origin": "derived",
-                  "x-evidence-rule": "rule.request.freight-payment-deadline"
+                  "type": "string"
                 },
                 "id": {
                   "description": "凭证编号",
-                  "type": "string",
-                  "x-evidence-caller-input": true,
-                  "x-evidence-origin": "caller"
+                  "type": "string"
                 },
                 "started_at": {
                   "description": "发起时间",
                   "format": "date-time",
                   "readOnly": true,
-                  "type": "string",
-                  "x-evidence-caller-input": false,
-                  "x-evidence-origin": "service-time"
+                  "type": "string"
                 }
               },
               "required": [
@@ -6552,7 +6248,6 @@
               "method": "POST",
               "path": "/freight-settlements/{contractId}/freight-payment"
             },
-            "serviceId": "service.freight-settlement",
             "status": 201
           },
           {
@@ -6584,7 +6279,6 @@
               "method": "POST",
               "path": "/freight-settlements/{contractId}/freight-payment/confirmation"
             },
-            "serviceId": "service.freight-settlement",
             "status": 422
           },
           {
@@ -6769,15 +6463,11 @@
                   "description": "确认时间",
                   "format": "date-time",
                   "readOnly": true,
-                  "type": "string",
-                  "x-evidence-caller-input": false,
-                  "x-evidence-origin": "service-time"
+                  "type": "string"
                 },
                 "id": {
                   "description": "凭证编号",
-                  "type": "string",
-                  "x-evidence-caller-input": true,
-                  "x-evidence-origin": "caller"
+                  "type": "string"
                 },
                 "paid_minor": {
                   "anyOf": [
@@ -6792,11 +6482,7 @@
                     }
                   ],
                   "description": "结清运费，单位为人民币分",
-                  "readOnly": true,
-                  "x-evidence-caller-input": false,
-                  "x-evidence-derived-by-rule": "rule.freight-paid",
-                  "x-evidence-origin": "derived",
-                  "x-evidence-rule": "rule.freight-paid"
+                  "readOnly": true
                 }
               },
               "required": [
@@ -6811,7 +6497,6 @@
               "method": "POST",
               "path": "/freight-settlements/{contractId}/freight-payment/confirmation"
             },
-            "serviceId": "service.freight-settlement",
             "status": 201
           },
           {
@@ -6996,25 +6681,17 @@
                   "description": "截止时间",
                   "format": "date-time",
                   "readOnly": true,
-                  "type": "string",
-                  "x-evidence-caller-input": false,
-                  "x-evidence-derived-by-rule": "rule.request.invoice-deadline",
-                  "x-evidence-origin": "derived",
-                  "x-evidence-rule": "rule.request.invoice-deadline"
+                  "type": "string"
                 },
                 "id": {
                   "description": "凭证编号",
-                  "type": "string",
-                  "x-evidence-caller-input": true,
-                  "x-evidence-origin": "caller"
+                  "type": "string"
                 },
                 "started_at": {
                   "description": "发起时间",
                   "format": "date-time",
                   "readOnly": true,
-                  "type": "string",
-                  "x-evidence-caller-input": false,
-                  "x-evidence-origin": "service-time"
+                  "type": "string"
                 }
               },
               "required": [
@@ -7029,7 +6706,6 @@
               "method": "POST",
               "path": "/freight-settlements/{contractId}/invoice"
             },
-            "serviceId": "service.freight-settlement",
             "status": 201
           },
           {
@@ -7217,21 +6893,15 @@
                   "description": "确认时间",
                   "format": "date-time",
                   "readOnly": true,
-                  "type": "string",
-                  "x-evidence-caller-input": false,
-                  "x-evidence-origin": "service-time"
+                  "type": "string"
                 },
                 "id": {
                   "description": "凭证编号",
-                  "type": "string",
-                  "x-evidence-caller-input": true,
-                  "x-evidence-origin": "caller"
+                  "type": "string"
                 },
                 "invoice_number": {
                   "description": "发票号码",
-                  "type": "string",
-                  "x-evidence-caller-input": true,
-                  "x-evidence-origin": "caller"
+                  "type": "string"
                 },
                 "invoiced_minor": {
                   "anyOf": [
@@ -7246,11 +6916,7 @@
                     }
                   ],
                   "description": "票面运费，单位为人民币分",
-                  "readOnly": true,
-                  "x-evidence-caller-input": false,
-                  "x-evidence-derived-by-rule": "rule.invoice-amount",
-                  "x-evidence-origin": "derived",
-                  "x-evidence-rule": "rule.invoice-amount"
+                  "readOnly": true
                 }
               },
               "required": [
@@ -7266,7 +6932,6 @@
               "method": "POST",
               "path": "/freight-settlements/{contractId}/invoice/confirmation"
             },
-            "serviceId": "service.freight-settlement",
             "status": 201
           },
           {
@@ -7298,7 +6963,6 @@
               "method": "POST",
               "path": "/freight-settlements/{contractId}/invoice/confirmation"
             },
-            "serviceId": "service.freight-settlement",
             "status": 409
           }
         ]
@@ -7307,5 +6971,5 @@
     "hypermediaFormat": "hal",
     "modelId": "freight-dispatch"
   },
-  "version": 10
+  "version": 11
 }

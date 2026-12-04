@@ -1,0 +1,109 @@
+{
+  "contexts": [
+    {
+      "consumes": [],
+      "evidenceRefs": [
+        "bfc51985-7014-55f1-bc0c-b0c7a40126b1",
+        "f8ad0bcf-e6c0-52c7-9ad6-be40f2e40d2b"
+      ],
+      "id": "b2b61a5c-8988-595a-8ce7-9a393eb19e48",
+      "kind": "channel",
+      "name": "货源撮合询价",
+      "notes": "合同前上下文：并发高、无需强一致；签约后单向触发核心履约，不回写渠道状态。",
+      "rootRefs": [
+        "bfc51985-7014-55f1-bc0c-b0c7a40126b1"
+      ],
+      "routePrefixes": [
+        "/load-offers"
+      ],
+      "routes": [
+        "route.open.bfc51985-7014-55f1-bc0c-b0c7a40126b1",
+        "route.propose.f8ad0bcf-e6c0-52c7-9ad6-be40f2e40d2b"
+      ],
+      "supplies": []
+    },
+    {
+      "consumes": [],
+      "evidenceRefs": [
+        "107e3743-f9cc-5238-808b-121c32be78f7",
+        "14c3f1c8-2e53-5d96-8aa5-0ee6d42529bf",
+        "a8a02748-5b96-5a8c-a0c5-c486d7d9e858",
+        "e3b3cdc3-ec40-5c50-83d4-d102866addd1",
+        "ea172db3-7015-55ca-b76d-eddaadc8c3f8"
+      ],
+      "id": "9f3d2feb-1bfc-565e-b476-fe3ab2c1ab0f",
+      "kind": "fulfillment",
+      "name": "运费结算与开票",
+      "notes": "合同上下文：拥有独立的履约账本，异常走补偿履约而非回滚。",
+      "rootRefs": [
+        "ea172db3-7015-55ca-b76d-eddaadc8c3f8"
+      ],
+      "routePrefixes": [
+        "/freight-settlements"
+      ],
+      "routes": [
+        "route.confirm.a8a02748-5b96-5a8c-a0c5-c486d7d9e858",
+        "route.confirm.e3b3cdc3-ec40-5c50-83d4-d102866addd1",
+        "route.request.107e3743-f9cc-5238-808b-121c32be78f7",
+        "route.request.14c3f1c8-2e53-5d96-8aa5-0ee6d42529bf",
+        "route.sign.ea172db3-7015-55ca-b76d-eddaadc8c3f8"
+      ],
+      "supplies": []
+    },
+    {
+      "consumes": [],
+      "evidenceRefs": [
+        "00b1db17-3200-570d-b681-29c7953cbfb9",
+        "3197146f-effb-5209-9879-6e8e738f3236",
+        "7d907933-1d49-5cf9-938b-3e695b1a4e7b",
+        "95cd5e52-866e-57cf-8a99-44af5f80a176",
+        "9e93b844-2d83-5013-92ab-08d5b1963d1b",
+        "ad64a27d-3b6a-5a6a-97a3-d6b63a273792",
+        "b825defb-c148-50ee-b88f-1ecc27c0f465",
+        "ebfd2d23-a7e1-5b3b-a521-24583c363d83",
+        "f312814a-0c0f-5f33-ba5c-c46243a90158"
+      ],
+      "id": "ecd39f3c-6a46-51da-b5b3-598899394175",
+      "kind": "fulfillment",
+      "name": "货物托运合同",
+      "notes": "合同上下文：拥有独立的履约账本，异常走补偿履约而非回滚。",
+      "rootRefs": [
+        "7d907933-1d49-5cf9-938b-3e695b1a4e7b"
+      ],
+      "routePrefixes": [
+        "/load-offers",
+        "/waybills"
+      ],
+      "routes": [
+        "route.confirm.3197146f-effb-5209-9879-6e8e738f3236",
+        "route.confirm.95cd5e52-866e-57cf-8a99-44af5f80a176",
+        "route.confirm.9e93b844-2d83-5013-92ab-08d5b1963d1b",
+        "route.confirm.ad64a27d-3b6a-5a6a-97a3-d6b63a273792",
+        "route.request.00b1db17-3200-570d-b681-29c7953cbfb9",
+        "route.request.b825defb-c148-50ee-b88f-1ecc27c0f465",
+        "route.request.ebfd2d23-a7e1-5b3b-a521-24583c363d83",
+        "route.request.f312814a-0c0f-5f33-ba5c-c46243a90158",
+        "route.sign-from-f8ad0bcf-e6c0-52c7-9ad6-be40f2e40d2b.7d907933-1d49-5cf9-938b-3e695b1a4e7b"
+      ],
+      "supplies": []
+    }
+  ],
+  "limitations": [
+    "派生属性 expired_at、expired_at、paid_minor、invoiced_minor、expired_at、expired_at、penalty_minor、payable_minor、late_days、expired_at、expired_at、expired_at、expired_at、freight_minor 需要服务端的规则运行时求值，本契约只声明其来源。"
+  ],
+  "links": [
+    {
+      "from": "b2b61a5c-8988-595a-8ce7-9a393eb19e48",
+      "id": "link.signs.b2b61a5c-8988-595a-8ce7-9a393eb19e48.ecd39f3c-6a46-51da-b5b3-598899394175",
+      "kind": "signs",
+      "label": "签约货物运单",
+      "mode": "sync",
+      "to": "ecd39f3c-6a46-51da-b5b3-598899394175",
+      "viaRef": "7d907933-1d49-5cf9-938b-3e695b1a4e7b"
+    }
+  ],
+  "modelId": "freight-dispatch",
+  "modelName": "三方货运调度与托运履约",
+  "modelVersion": "1.0.0",
+  "schemaVersion": "11.0"
+}

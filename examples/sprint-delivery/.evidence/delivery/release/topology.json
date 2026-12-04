@@ -1,0 +1,42 @@
+{
+  "contexts": [
+    {
+      "consumes": [],
+      "evidenceRefs": [
+        "4bd11717-b411-5def-9ecf-edaeb99ebafe",
+        "5e4ad518-150f-5d1b-a9d7-4b40b596b95f",
+        "6532d0a5-1f5c-5ff1-b883-99ae4fccd044",
+        "87334273-f3cc-5d16-98ea-a9010014d457",
+        "add8c65a-297f-5e90-9c89-b9ee9a2df439",
+        "b62ac868-edc7-5dd9-a788-711fdf29b5b6"
+      ],
+      "id": "0e734d86-6623-589b-8f66-9e064000d5e0",
+      "kind": "fulfillment",
+      "name": "研发迭代交付",
+      "notes": "合同上下文：拥有独立的履约账本，异常走补偿履约而非回滚。",
+      "rootRefs": [
+        "add8c65a-297f-5e90-9c89-b9ee9a2df439"
+      ],
+      "routePrefixes": [
+        "/sprint-plans"
+      ],
+      "routes": [
+        "route.confirm.4bd11717-b411-5def-9ecf-edaeb99ebafe",
+        "route.confirm.5e4ad518-150f-5d1b-a9d7-4b40b596b95f",
+        "route.confirm.6532d0a5-1f5c-5ff1-b883-99ae4fccd044",
+        "route.request.87334273-f3cc-5d16-98ea-a9010014d457",
+        "route.request.b62ac868-edc7-5dd9-a788-711fdf29b5b6",
+        "route.sign.add8c65a-297f-5e90-9c89-b9ee9a2df439"
+      ],
+      "supplies": []
+    }
+  ],
+  "limitations": [
+    "派生属性 request_id、backlog_id、expired_at、expired_at 需要服务端的规则运行时求值，本契约只声明其来源。"
+  ],
+  "links": [],
+  "modelId": "sprint-delivery",
+  "modelName": "研发敏捷迭代交付",
+  "modelVersion": "1.0.0",
+  "schemaVersion": "11.0"
+}

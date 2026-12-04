@@ -165,23 +165,17 @@
                 },
                 "id": {
                   "description": "凭证编号",
-                  "type": "string",
-                  "x-evidence-caller-input": true,
-                  "x-evidence-origin": "caller"
+                  "type": "string"
                 },
                 "signed_at": {
                   "description": "签订时间",
                   "format": "date-time",
                   "readOnly": true,
-                  "type": "string",
-                  "x-evidence-caller-input": false,
-                  "x-evidence-origin": "service-time"
+                  "type": "string"
                 },
                 "sprint_code": {
                   "description": "迭代编号",
-                  "type": "string",
-                  "x-evidence-caller-input": true,
-                  "x-evidence-origin": "caller"
+                  "type": "string"
                 }
               },
               "required": [
@@ -196,7 +190,6 @@
               "method": "POST",
               "path": "/sprint-plans"
             },
-            "serviceId": "service.sprint-plan",
             "status": 201
           },
           {
@@ -366,17 +359,11 @@
                   "description": "截止时间",
                   "format": "date-time",
                   "readOnly": true,
-                  "type": "string",
-                  "x-evidence-caller-input": false,
-                  "x-evidence-derived-by-rule": "rule.request.backlog-deadline",
-                  "x-evidence-origin": "derived",
-                  "x-evidence-rule": "rule.request.backlog-deadline"
+                  "type": "string"
                 },
                 "id": {
                   "description": "凭证编号",
-                  "type": "string",
-                  "x-evidence-caller-input": true,
-                  "x-evidence-origin": "caller"
+                  "type": "string"
                 },
                 "required_count": {
                   "anyOf": [
@@ -390,17 +377,13 @@
                       "type": "string"
                     }
                   ],
-                  "description": "约定完成的故事数",
-                  "x-evidence-caller-input": true,
-                  "x-evidence-origin": "caller"
+                  "description": "约定完成的故事数"
                 },
                 "started_at": {
                   "description": "发起时间",
                   "format": "date-time",
                   "readOnly": true,
-                  "type": "string",
-                  "x-evidence-caller-input": false,
-                  "x-evidence-origin": "service-time"
+                  "type": "string"
                 }
               },
               "required": [
@@ -416,7 +399,6 @@
               "method": "POST",
               "path": "/sprint-plans/{contractId}/backlog"
             },
-            "serviceId": "service.sprint-plan",
             "status": 201
           },
           {
@@ -583,24 +565,16 @@
                   "description": "确认时间",
                   "format": "date-time",
                   "readOnly": true,
-                  "type": "string",
-                  "x-evidence-caller-input": false,
-                  "x-evidence-origin": "service-time"
+                  "type": "string"
                 },
                 "id": {
                   "description": "凭证编号",
-                  "type": "string",
-                  "x-evidence-caller-input": true,
-                  "x-evidence-origin": "caller"
+                  "type": "string"
                 },
                 "request_id": {
                   "description": "清单申请编号",
                   "readOnly": true,
-                  "type": "string",
-                  "x-evidence-caller-input": false,
-                  "x-evidence-derived-by-rule": "rule.backlog-request",
-                  "x-evidence-origin": "derived",
-                  "x-evidence-rule": "rule.backlog-request"
+                  "type": "string"
                 }
               },
               "required": [
@@ -615,7 +589,6 @@
               "method": "POST",
               "path": "/sprint-plans/{contractId}/backlog/confirmation"
             },
-            "serviceId": "service.sprint-plan",
             "status": 201
           },
           {
@@ -803,31 +776,21 @@
                 "backlog_id": {
                   "description": "清单确认编号",
                   "readOnly": true,
-                  "type": "string",
-                  "x-evidence-caller-input": false,
-                  "x-evidence-derived-by-rule": "rule.story-backlog",
-                  "x-evidence-origin": "derived",
-                  "x-evidence-rule": "rule.story-backlog"
+                  "type": "string"
                 },
                 "confirmed_at": {
                   "description": "确认时间",
                   "format": "date-time",
                   "readOnly": true,
-                  "type": "string",
-                  "x-evidence-caller-input": false,
-                  "x-evidence-origin": "service-time"
+                  "type": "string"
                 },
                 "id": {
                   "description": "凭证编号",
-                  "type": "string",
-                  "x-evidence-caller-input": true,
-                  "x-evidence-origin": "caller"
+                  "type": "string"
                 },
                 "story_key": {
                   "description": "用户故事编号",
-                  "type": "string",
-                  "x-evidence-caller-input": true,
-                  "x-evidence-origin": "caller"
+                  "type": "string"
                 }
               },
               "required": [
@@ -843,7 +806,6 @@
               "method": "POST",
               "path": "/sprint-plans/{contractId}/user-stories"
             },
-            "serviceId": "service.sprint-plan",
             "status": 201
           },
           {
@@ -1031,31 +993,21 @@
                 "backlog_id": {
                   "description": "清单确认编号",
                   "readOnly": true,
-                  "type": "string",
-                  "x-evidence-caller-input": false,
-                  "x-evidence-derived-by-rule": "rule.story-backlog",
-                  "x-evidence-origin": "derived",
-                  "x-evidence-rule": "rule.story-backlog"
+                  "type": "string"
                 },
                 "confirmed_at": {
                   "description": "确认时间",
                   "format": "date-time",
                   "readOnly": true,
-                  "type": "string",
-                  "x-evidence-caller-input": false,
-                  "x-evidence-origin": "service-time"
+                  "type": "string"
                 },
                 "id": {
                   "description": "凭证编号",
-                  "type": "string",
-                  "x-evidence-caller-input": true,
-                  "x-evidence-origin": "caller"
+                  "type": "string"
                 },
                 "story_key": {
                   "description": "用户故事编号",
-                  "type": "string",
-                  "x-evidence-caller-input": true,
-                  "x-evidence-origin": "caller"
+                  "type": "string"
                 }
               },
               "required": [
@@ -1071,7 +1023,6 @@
               "method": "POST",
               "path": "/sprint-plans/{contractId}/user-stories"
             },
-            "serviceId": "service.sprint-plan",
             "status": 201
           },
           {
@@ -1239,25 +1190,17 @@
                   "description": "截止时间",
                   "format": "date-time",
                   "readOnly": true,
-                  "type": "string",
-                  "x-evidence-caller-input": false,
-                  "x-evidence-derived-by-rule": "rule.request.sprint-review-deadline",
-                  "x-evidence-origin": "derived",
-                  "x-evidence-rule": "rule.request.sprint-review-deadline"
+                  "type": "string"
                 },
                 "id": {
                   "description": "凭证编号",
-                  "type": "string",
-                  "x-evidence-caller-input": true,
-                  "x-evidence-origin": "caller"
+                  "type": "string"
                 },
                 "started_at": {
                   "description": "发起时间",
                   "format": "date-time",
                   "readOnly": true,
-                  "type": "string",
-                  "x-evidence-caller-input": false,
-                  "x-evidence-origin": "service-time"
+                  "type": "string"
                 }
               },
               "required": [
@@ -1272,7 +1215,6 @@
               "method": "POST",
               "path": "/sprint-plans/{contractId}/sprint-review"
             },
-            "serviceId": "service.sprint-plan",
             "status": 201
           },
           {
@@ -1447,23 +1389,17 @@
                       "type": "string"
                     }
                   ],
-                  "description": "验收通过的故事数",
-                  "x-evidence-caller-input": true,
-                  "x-evidence-origin": "caller"
+                  "description": "验收通过的故事数"
                 },
                 "confirmed_at": {
                   "description": "确认时间",
                   "format": "date-time",
                   "readOnly": true,
-                  "type": "string",
-                  "x-evidence-caller-input": false,
-                  "x-evidence-origin": "service-time"
+                  "type": "string"
                 },
                 "id": {
                   "description": "凭证编号",
-                  "type": "string",
-                  "x-evidence-caller-input": true,
-                  "x-evidence-origin": "caller"
+                  "type": "string"
                 }
               },
               "required": [
@@ -1478,7 +1414,6 @@
               "method": "POST",
               "path": "/sprint-plans/{contractId}/sprint-review/confirmation"
             },
-            "serviceId": "service.sprint-plan",
             "status": 201
           }
         ]
@@ -1487,5 +1422,5 @@
     "hypermediaFormat": "hal",
     "modelId": "sprint-delivery"
   },
-  "version": 10
+  "version": 11
 }

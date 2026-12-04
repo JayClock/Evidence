@@ -1,0 +1,48 @@
+{
+  "contexts": [
+    {
+      "consumes": [],
+      "evidenceRefs": [
+        "1b3d9a74-e6a5-5817-bc97-ea16691e706b",
+        "29d20be9-ac57-5da7-a5e7-c76a4b1879fd",
+        "60166131-ac92-54a2-a968-47d514c7fdd8",
+        "67bea59c-949a-5a85-bdf3-ec99da750795",
+        "6d76d7fb-564c-5308-98fe-ebb78073a92a",
+        "9c9ffc88-9178-535c-8a57-455e218ad34b",
+        "b0d1975e-f7b6-5b37-8029-887fda4d2ea3",
+        "b1d8609e-b088-5f32-b71c-17d8cdb739bf",
+        "fed64d3b-b48c-5e9c-8b95-7383e0981360"
+      ],
+      "id": "74f8c0ab-3650-5e30-9442-246de9b6f9d3",
+      "kind": "fulfillment",
+      "name": "年度与季度绩效协议",
+      "notes": "合同上下文：拥有独立的履约账本，异常走补偿履约而非回滚。",
+      "rootRefs": [
+        "67bea59c-949a-5a85-bdf3-ec99da750795"
+      ],
+      "routePrefixes": [
+        "/performance-agreements"
+      ],
+      "routes": [
+        "route.confirm.60166131-ac92-54a2-a968-47d514c7fdd8",
+        "route.confirm.9c9ffc88-9178-535c-8a57-455e218ad34b",
+        "route.confirm.b0d1975e-f7b6-5b37-8029-887fda4d2ea3",
+        "route.confirm.b1d8609e-b088-5f32-b71c-17d8cdb739bf",
+        "route.confirm.fed64d3b-b48c-5e9c-8b95-7383e0981360",
+        "route.request.1b3d9a74-e6a5-5817-bc97-ea16691e706b",
+        "route.request.29d20be9-ac57-5da7-a5e7-c76a4b1879fd",
+        "route.request.6d76d7fb-564c-5308-98fe-ebb78073a92a",
+        "route.sign.67bea59c-949a-5a85-bdf3-ec99da750795"
+      ],
+      "supplies": []
+    }
+  ],
+  "limitations": [
+    "派生属性 annual_confirmation_id、quarter_confirmation_id、request_id、review_id、achievement_id、request_id、expired_at、expired_at、expired_at 需要服务端的规则运行时求值，本契约只声明其来源。"
+  ],
+  "links": [],
+  "modelId": "performance-agreement",
+  "modelName": "组织内部绩效协议",
+  "modelVersion": "1.0.0",
+  "schemaVersion": "11.0"
+}

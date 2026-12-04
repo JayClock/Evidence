@@ -1,0 +1,1868 @@
+{
+  "components": {
+    "examples": {},
+    "schemas": {
+      "HALLink": {
+        "additionalProperties": false,
+        "properties": {
+          "deprecation": {
+            "type": "string"
+          },
+          "href": {
+            "type": "string"
+          },
+          "hreflang": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "profile": {
+            "type": "string"
+          },
+          "templated": {
+            "type": "boolean"
+          },
+          "title": {
+            "type": "string"
+          },
+          "type": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "href"
+        ],
+        "type": "object"
+      },
+      "HALLinks": {
+        "additionalProperties": {
+          "anyOf": [
+            {
+              "$ref": "#/components/schemas/HALLink"
+            },
+            {
+              "items": {
+                "$ref": "#/components/schemas/HALLink"
+              },
+              "type": "array"
+            }
+          ]
+        },
+        "properties": {
+          "curies": {
+            "items": {
+              "additionalProperties": false,
+              "properties": {
+                "deprecation": {
+                  "type": "string"
+                },
+                "href": {
+                  "type": "string"
+                },
+                "hreflang": {
+                  "type": "string"
+                },
+                "name": {
+                  "type": "string"
+                },
+                "profile": {
+                  "type": "string"
+                },
+                "templated": {
+                  "enum": [
+                    true
+                  ],
+                  "type": "boolean"
+                },
+                "title": {
+                  "type": "string"
+                },
+                "type": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "href",
+                "templated",
+                "name"
+              ],
+              "type": "object"
+            },
+            "type": "array"
+          },
+          "self": {
+            "$ref": "#/components/schemas/HALLink"
+          }
+        },
+        "required": [
+          "self"
+        ],
+        "type": "object"
+      },
+      "confirmation_cargo-signoff": {
+        "additionalProperties": false,
+        "description": "登记货主签收回执",
+        "examples": [
+          {
+            "_links": {
+              "curies": [
+                {
+                  "href": "https://evidence.local/rels/{rel}",
+                  "name": "ev",
+                  "templated": true
+                }
+              ],
+              "self": {
+                "href": "/waybills/{contractId}/confirmations/cargo-signoffs/{cargoSignoffId}",
+                "templated": true
+              }
+            },
+            "confirmed_at": "2026-08-04T12:00:00Z",
+            "id": "late-settlement-signed",
+            "seal_id": "seal-381"
+          },
+          {
+            "_links": {
+              "curies": [
+                {
+                  "href": "https://evidence.local/rels/{rel}",
+                  "name": "ev",
+                  "templated": true
+                }
+              ],
+              "self": {
+                "href": "/waybills/{contractId}/confirmations/cargo-signoffs/{cargoSignoffId}",
+                "templated": true
+              }
+            },
+            "confirmed_at": "2026-08-03T02:00:00Z",
+            "id": "on-time-settlement-signed",
+            "seal_id": "seal-381"
+          }
+        ],
+        "properties": {
+          "_links": {
+            "$ref": "#/components/schemas/HALLinks"
+          },
+          "confirmed_at": {
+            "description": "确认时间",
+            "format": "date-time",
+            "readOnly": true,
+            "type": "string"
+          },
+          "id": {
+            "description": "凭证编号",
+            "type": "string"
+          },
+          "seal_id": {
+            "description": "货主签收的封签号",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "confirmed_at",
+          "seal_id",
+          "_links"
+        ],
+        "type": "object"
+      },
+      "confirmation_dispatch": {
+        "additionalProperties": false,
+        "description": "登记平台撮合回执",
+        "examples": [
+          {
+            "_links": {
+              "curies": [
+                {
+                  "href": "https://evidence.local/rels/{rel}",
+                  "name": "ev",
+                  "templated": true
+                }
+              ],
+              "self": {
+                "href": "/waybills/{contractId}/confirmations/dispatches/{dispatchId}",
+                "templated": true
+              }
+            },
+            "confirmed_at": "2026-08-01T12:00:00Z",
+            "dispatch_id": "dispatch-381",
+            "id": "on-time-settlement-matched"
+          }
+        ],
+        "properties": {
+          "_links": {
+            "$ref": "#/components/schemas/HALLinks"
+          },
+          "confirmed_at": {
+            "description": "确认时间",
+            "format": "date-time",
+            "readOnly": true,
+            "type": "string"
+          },
+          "dispatch_id": {
+            "description": "平台派车流水号",
+            "type": "string"
+          },
+          "id": {
+            "description": "凭证编号",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "confirmed_at",
+          "dispatch_id",
+          "_links"
+        ],
+        "type": "object"
+      },
+      "confirmation_loading": {
+        "additionalProperties": false,
+        "description": "登记装货打卡凭证",
+        "examples": [
+          {
+            "_links": {
+              "curies": [
+                {
+                  "href": "https://evidence.local/rels/{rel}",
+                  "name": "ev",
+                  "templated": true
+                }
+              ],
+              "self": {
+                "href": "/waybills/{contractId}/confirmations/loadings/{loadingId}",
+                "templated": true
+              }
+            },
+            "confirmed_at": "2026-08-01T14:00:00Z",
+            "id": "on-time-settlement-loaded",
+            "seal_id": "seal-381"
+          }
+        ],
+        "properties": {
+          "_links": {
+            "$ref": "#/components/schemas/HALLinks"
+          },
+          "confirmed_at": {
+            "description": "确认时间",
+            "format": "date-time",
+            "readOnly": true,
+            "type": "string"
+          },
+          "id": {
+            "description": "凭证编号",
+            "type": "string"
+          },
+          "seal_id": {
+            "description": "装货封签号",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "confirmed_at",
+          "seal_id",
+          "_links"
+        ],
+        "type": "object"
+      },
+      "confirmation_unloading": {
+        "additionalProperties": false,
+        "description": "登记卸货送达回执",
+        "examples": [
+          {
+            "_links": {
+              "curies": [
+                {
+                  "href": "https://evidence.local/rels/{rel}",
+                  "name": "ev",
+                  "templated": true
+                }
+              ],
+              "self": {
+                "href": "/waybills/{contractId}/confirmations/unloadings/{unloadingId}",
+                "templated": true
+              }
+            },
+            "confirmed_at": "2026-08-04T11:00:00Z",
+            "id": "late-settlement-arrived",
+            "late_days": 2,
+            "seal_id": "seal-381"
+          },
+          {
+            "_links": {
+              "curies": [
+                {
+                  "href": "https://evidence.local/rels/{rel}",
+                  "name": "ev",
+                  "templated": true
+                }
+              ],
+              "self": {
+                "href": "/waybills/{contractId}/confirmations/unloadings/{unloadingId}",
+                "templated": true
+              }
+            },
+            "confirmed_at": "2026-08-03T01:00:00Z",
+            "id": "on-time-settlement-arrived",
+            "late_days": 0,
+            "seal_id": "seal-381"
+          }
+        ],
+        "properties": {
+          "_links": {
+            "$ref": "#/components/schemas/HALLinks"
+          },
+          "confirmed_at": {
+            "description": "确认时间",
+            "format": "date-time",
+            "readOnly": true,
+            "type": "string"
+          },
+          "id": {
+            "description": "凭证编号",
+            "type": "string"
+          },
+          "late_days": {
+            "anyOf": [
+              {
+                "maximum": 9007199254740991,
+                "minimum": -9007199254740991,
+                "type": "integer"
+              },
+              {
+                "pattern": "^(?:0|-?[1-9][0-9]*)$",
+                "type": "string"
+              }
+            ],
+            "description": "逾期天数",
+            "readOnly": true
+          },
+          "seal_id": {
+            "description": "卸货核验的封签号",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "confirmed_at",
+          "seal_id",
+          "late_days",
+          "_links"
+        ],
+        "type": "object"
+      },
+      "contract_waybill": {
+        "additionalProperties": false,
+        "description": "接受司机运费报价并签署货物运单",
+        "examples": [
+          {
+            "_links": {
+              "curies": [
+                {
+                  "href": "https://evidence.local/rels/{rel}",
+                  "name": "ev",
+                  "templated": true
+                }
+              ],
+              "self": {
+                "href": "/waybills/{contractId}",
+                "templated": true
+              }
+            },
+            "base_minor": 80000,
+            "daily_penalty_minor": 2500,
+            "deliver_by": "2026-08-03T09:00:00Z",
+            "freight_minor": 85000,
+            "id": "on-time-settlement-waybill",
+            "signed_at": "2026-08-01T11:00:00Z",
+            "surcharge_minor": 5000
+          }
+        ],
+        "properties": {
+          "_links": {
+            "$ref": "#/components/schemas/HALLinks"
+          },
+          "base_minor": {
+            "anyOf": [
+              {
+                "maximum": 9007199254740991,
+                "minimum": -9007199254740991,
+                "type": "integer"
+              },
+              {
+                "pattern": "^(?:0|-?[1-9][0-9]*)$",
+                "type": "string"
+              }
+            ],
+            "description": "基础运费，单位为人民币分"
+          },
+          "daily_penalty_minor": {
+            "anyOf": [
+              {
+                "maximum": 9007199254740991,
+                "minimum": -9007199254740991,
+                "type": "integer"
+              },
+              {
+                "pattern": "^(?:0|-?[1-9][0-9]*)$",
+                "type": "string"
+              }
+            ],
+            "description": "每逾期一天的扣款，单位为人民币分"
+          },
+          "deliver_by": {
+            "description": "约定送达时间",
+            "format": "date-time",
+            "type": "string"
+          },
+          "freight_minor": {
+            "anyOf": [
+              {
+                "maximum": 9007199254740991,
+                "minimum": -9007199254740991,
+                "type": "integer"
+              },
+              {
+                "pattern": "^(?:0|-?[1-9][0-9]*)$",
+                "type": "string"
+              }
+            ],
+            "description": "运单总运费，单位为人民币分",
+            "readOnly": true
+          },
+          "id": {
+            "description": "凭证编号",
+            "type": "string"
+          },
+          "signed_at": {
+            "description": "签订时间",
+            "format": "date-time",
+            "readOnly": true,
+            "type": "string"
+          },
+          "surcharge_minor": {
+            "anyOf": [
+              {
+                "maximum": 9007199254740991,
+                "minimum": -9007199254740991,
+                "type": "integer"
+              },
+              {
+                "pattern": "^(?:0|-?[1-9][0-9]*)$",
+                "type": "string"
+              }
+            ],
+            "description": "装卸附加费，单位为人民币分"
+          }
+        },
+        "required": [
+          "id",
+          "signed_at",
+          "base_minor",
+          "surcharge_minor",
+          "deliver_by",
+          "daily_penalty_minor",
+          "freight_minor",
+          "_links"
+        ],
+        "type": "object"
+      },
+      "request_cargo-signoff": {
+        "additionalProperties": false,
+        "description": "发起货物签收申请，开启一个有截止时间的履约窗口",
+        "examples": [
+          {
+            "_links": {
+              "curies": [
+                {
+                  "href": "https://evidence.local/rels/{rel}",
+                  "name": "ev",
+                  "templated": true
+                }
+              ],
+              "self": {
+                "href": "/waybills/{contractId}/cargo-signoff",
+                "templated": true
+              }
+            },
+            "expired_at": "2026-08-05T11:00:00Z",
+            "id": "late-settlement-ask-signoff",
+            "started_at": "2026-08-04T11:00:00Z"
+          },
+          {
+            "_links": {
+              "curies": [
+                {
+                  "href": "https://evidence.local/rels/{rel}",
+                  "name": "ev",
+                  "templated": true
+                }
+              ],
+              "self": {
+                "href": "/waybills/{contractId}/cargo-signoff",
+                "templated": true
+              }
+            },
+            "expired_at": "2026-08-04T01:00:00Z",
+            "id": "on-time-settlement-ask-signoff",
+            "started_at": "2026-08-03T01:00:00Z"
+          }
+        ],
+        "properties": {
+          "_links": {
+            "$ref": "#/components/schemas/HALLinks"
+          },
+          "expired_at": {
+            "description": "截止时间",
+            "format": "date-time",
+            "readOnly": true,
+            "type": "string"
+          },
+          "id": {
+            "description": "凭证编号",
+            "type": "string"
+          },
+          "started_at": {
+            "description": "发起时间",
+            "format": "date-time",
+            "readOnly": true,
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "started_at",
+          "expired_at",
+          "_links"
+        ],
+        "type": "object"
+      },
+      "request_dispatch": {
+        "additionalProperties": false,
+        "description": "发起撮合确认申请，开启一个有截止时间的履约窗口",
+        "examples": [
+          {
+            "_links": {
+              "curies": [
+                {
+                  "href": "https://evidence.local/rels/{rel}",
+                  "name": "ev",
+                  "templated": true
+                }
+              ],
+              "self": {
+                "href": "/waybills/{contractId}/dispatch",
+                "templated": true
+              }
+            },
+            "expired_at": "2026-08-02T12:00:00Z",
+            "id": "on-time-settlement-dispatch",
+            "started_at": "2026-08-01T12:00:00Z"
+          }
+        ],
+        "properties": {
+          "_links": {
+            "$ref": "#/components/schemas/HALLinks"
+          },
+          "expired_at": {
+            "description": "截止时间",
+            "format": "date-time",
+            "readOnly": true,
+            "type": "string"
+          },
+          "id": {
+            "description": "凭证编号",
+            "type": "string"
+          },
+          "started_at": {
+            "description": "发起时间",
+            "format": "date-time",
+            "readOnly": true,
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "started_at",
+          "expired_at",
+          "_links"
+        ],
+        "type": "object"
+      },
+      "request_loading": {
+        "additionalProperties": false,
+        "description": "发起装货申请，开启一个有截止时间的履约窗口",
+        "examples": [
+          {
+            "_links": {
+              "curies": [
+                {
+                  "href": "https://evidence.local/rels/{rel}",
+                  "name": "ev",
+                  "templated": true
+                }
+              ],
+              "self": {
+                "href": "/waybills/{contractId}/loading",
+                "templated": true
+              }
+            },
+            "expired_at": "2026-08-02T13:00:00Z",
+            "id": "on-time-settlement-load",
+            "started_at": "2026-08-01T13:00:00Z"
+          }
+        ],
+        "properties": {
+          "_links": {
+            "$ref": "#/components/schemas/HALLinks"
+          },
+          "expired_at": {
+            "description": "截止时间",
+            "format": "date-time",
+            "readOnly": true,
+            "type": "string"
+          },
+          "id": {
+            "description": "凭证编号",
+            "type": "string"
+          },
+          "started_at": {
+            "description": "发起时间",
+            "format": "date-time",
+            "readOnly": true,
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "started_at",
+          "expired_at",
+          "_links"
+        ],
+        "type": "object"
+      },
+      "request_unloading": {
+        "additionalProperties": false,
+        "description": "发起卸货送达申请，开启一个有截止时间的履约窗口",
+        "examples": [
+          {
+            "_links": {
+              "curies": [
+                {
+                  "href": "https://evidence.local/rels/{rel}",
+                  "name": "ev",
+                  "templated": true
+                }
+              ],
+              "self": {
+                "href": "/waybills/{contractId}/unloading",
+                "templated": true
+              }
+            },
+            "expired_at": "2026-08-03T09:00:00Z",
+            "id": "on-time-settlement-unload",
+            "started_at": "2026-08-01T15:00:00Z"
+          }
+        ],
+        "properties": {
+          "_links": {
+            "$ref": "#/components/schemas/HALLinks"
+          },
+          "expired_at": {
+            "description": "截止时间",
+            "format": "date-time",
+            "readOnly": true,
+            "type": "string"
+          },
+          "id": {
+            "description": "凭证编号",
+            "type": "string"
+          },
+          "started_at": {
+            "description": "发起时间",
+            "format": "date-time",
+            "readOnly": true,
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "started_at",
+          "expired_at",
+          "_links"
+        ],
+        "type": "object"
+      }
+    }
+  },
+  "info": {
+    "description": "由履约模型直接投影的契约：业务上下文路径对应只可创建和读取的凭证，领域上下文路径对应持久化主体与标的物聚合资源。\n派生值由服务端计算，业务时间由服务端打点，调用方不能提交或回填。",
+    "title": "货物托运合同",
+    "version": "1.0.0"
+  },
+  "openapi": "3.1.0",
+  "paths": {
+    "/load-offers/{offerId}/freight-quote/waybills": {
+      "post": {
+        "operationId": "sign-from-proposal.freight-quoteContractWaybill",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "offerId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "examples": {
+                "route_sign-from-proposal_freight-quote_contract_waybill_on-time-settlement_waybill_1": {
+                  "description": "托运方根据中选的《司机运费报价》向承运方签发《货物运单》，确认本票运费共八百五十元，约定八月三日九时（UTC）前送达，逾期按约定扣款。运单将报价的运价和送达承诺带入正式托运关系。托运方随后请撮合平台核实司机是否接单。",
+                  "summary": "on-time-settlement#waybill",
+                  "value": {
+                    "base_minor": 80000,
+                    "daily_penalty_minor": 2500,
+                    "deliver_by": "2026-08-03T09:00:00Z",
+                    "id": "on-time-settlement-waybill",
+                    "surcharge_minor": 5000
+                  }
+                }
+              },
+              "schema": {
+                "additionalProperties": false,
+                "properties": {
+                  "base_minor": {
+                    "anyOf": [
+                      {
+                        "maximum": 9007199254740991,
+                        "minimum": -9007199254740991,
+                        "type": "integer"
+                      },
+                      {
+                        "pattern": "^(?:0|-?[1-9][0-9]*)$",
+                        "type": "string"
+                      }
+                    ],
+                    "description": "基础运费，单位为人民币分"
+                  },
+                  "daily_penalty_minor": {
+                    "anyOf": [
+                      {
+                        "maximum": 9007199254740991,
+                        "minimum": -9007199254740991,
+                        "type": "integer"
+                      },
+                      {
+                        "pattern": "^(?:0|-?[1-9][0-9]*)$",
+                        "type": "string"
+                      }
+                    ],
+                    "description": "每逾期一天的扣款，单位为人民币分"
+                  },
+                  "deliver_by": {
+                    "description": "约定送达时间",
+                    "format": "date-time",
+                    "type": "string"
+                  },
+                  "id": {
+                    "description": "凭证编号",
+                    "type": "string"
+                  },
+                  "surcharge_minor": {
+                    "anyOf": [
+                      {
+                        "maximum": 9007199254740991,
+                        "minimum": -9007199254740991,
+                        "type": "integer"
+                      },
+                      {
+                        "pattern": "^(?:0|-?[1-9][0-9]*)$",
+                        "type": "string"
+                      }
+                    ],
+                    "description": "装卸附加费，单位为人民币分"
+                  }
+                },
+                "required": [
+                  "id",
+                  "base_minor",
+                  "surcharge_minor",
+                  "deliver_by",
+                  "daily_penalty_minor"
+                ],
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/hal+json": {
+                "examples": {
+                  "route_sign-from-proposal_freight-quote_contract_waybill_on-time-settlement_waybill_1": {
+                    "description": "托运方根据中选的《司机运费报价》向承运方签发《货物运单》，确认本票运费共八百五十元，约定八月三日九时（UTC）前送达，逾期按约定扣款。运单将报价的运价和送达承诺带入正式托运关系。托运方随后请撮合平台核实司机是否接单。",
+                    "summary": "on-time-settlement#waybill",
+                    "value": {
+                      "_links": {
+                        "curies": [
+                          {
+                            "href": "https://evidence.local/rels/{rel}",
+                            "name": "ev",
+                            "templated": true
+                          }
+                        ],
+                        "ev:request-cargo-signoff": {
+                          "href": "/waybills/{contractId}/cargo-signoff",
+                          "templated": true
+                        },
+                        "ev:request-dispatch": {
+                          "href": "/waybills/{contractId}/dispatch",
+                          "templated": true
+                        },
+                        "ev:request-loading": {
+                          "href": "/waybills/{contractId}/loading",
+                          "templated": true
+                        },
+                        "ev:request-unloading": {
+                          "href": "/waybills/{contractId}/unloading",
+                          "templated": true
+                        },
+                        "self": {
+                          "href": "/waybills/{contractId}",
+                          "templated": true
+                        }
+                      },
+                      "base_minor": 80000,
+                      "daily_penalty_minor": 2500,
+                      "deliver_by": "2026-08-03T09:00:00Z",
+                      "freight_minor": 85000,
+                      "id": "on-time-settlement-waybill",
+                      "signed_at": "2026-08-01T11:00:00Z",
+                      "surcharge_minor": 5000
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/contract_waybill"
+                }
+              }
+            },
+            "description": "接受司机运费报价并签署货物运单",
+            "headers": {
+              "Location": {
+                "description": "新凭证地址",
+                "required": true,
+                "schema": {
+                  "format": "uri-reference",
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "业务窗口已关闭或资源状态冲突"
+          },
+          "422": {
+            "description": "输入内容或业务角色不成立"
+          }
+        },
+        "summary": "接受司机运费报价并签署货物运单",
+        "tags": [
+          "flow:signing"
+        ]
+      }
+    },
+    "/waybills/{contractId}/cargo-signoff": {
+      "post": {
+        "operationId": "requestRequestCargoSignoff",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "contractId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "examples": {
+                "route_request_request_cargo-signoff_late-settlement_ask-signoff_1": {
+                  "description": "承运方凭逾期送达的《卸货送达回执》提交《货物签收申请》，请托运方核对本票货物及其封签并签收。签收申请自发出起二十四小时内有效。托运方的回执用于确认收货，结算方另要看卸货回执所记的实际到达时间，以核对运费和逾期扣款。",
+                  "summary": "late-settlement#ask-signoff",
+                  "value": {
+                    "id": "late-settlement-ask-signoff"
+                  }
+                },
+                "route_request_request_cargo-signoff_on-time-settlement_ask-signoff_2": {
+                  "description": "承运方依据已经出具的《卸货送达回执》，向托运方提交《货物签收申请》，请货主核对送达的货物及封签。申请自发出起二十四小时内有效。托运方接续签发货主签收回执，让本次卸货的实际到达时间与货主的签收记录分别有据可查。",
+                  "summary": "on-time-settlement#ask-signoff",
+                  "value": {
+                    "id": "on-time-settlement-ask-signoff"
+                  }
+                }
+              },
+              "schema": {
+                "additionalProperties": false,
+                "properties": {
+                  "id": {
+                    "description": "凭证编号",
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "id"
+                ],
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/hal+json": {
+                "examples": {
+                  "route_request_request_cargo-signoff_late-settlement_ask-signoff_1": {
+                    "description": "承运方凭逾期送达的《卸货送达回执》提交《货物签收申请》，请托运方核对本票货物及其封签并签收。签收申请自发出起二十四小时内有效。托运方的回执用于确认收货，结算方另要看卸货回执所记的实际到达时间，以核对运费和逾期扣款。",
+                    "summary": "late-settlement#ask-signoff",
+                    "value": {
+                      "_links": {
+                        "curies": [
+                          {
+                            "href": "https://evidence.local/rels/{rel}",
+                            "name": "ev",
+                            "templated": true
+                          }
+                        ],
+                        "ev:confirm-cargo-signoff": {
+                          "href": "/waybills/{contractId}/cargo-signoff/confirmation",
+                          "templated": true
+                        },
+                        "self": {
+                          "href": "/waybills/{contractId}/cargo-signoff",
+                          "templated": true
+                        }
+                      },
+                      "expired_at": "2026-08-05T11:00:00Z",
+                      "id": "late-settlement-ask-signoff",
+                      "started_at": "2026-08-04T11:00:00Z"
+                    }
+                  },
+                  "route_request_request_cargo-signoff_on-time-settlement_ask-signoff_2": {
+                    "description": "承运方依据已经出具的《卸货送达回执》，向托运方提交《货物签收申请》，请货主核对送达的货物及封签。申请自发出起二十四小时内有效。托运方接续签发货主签收回执，让本次卸货的实际到达时间与货主的签收记录分别有据可查。",
+                    "summary": "on-time-settlement#ask-signoff",
+                    "value": {
+                      "_links": {
+                        "curies": [
+                          {
+                            "href": "https://evidence.local/rels/{rel}",
+                            "name": "ev",
+                            "templated": true
+                          }
+                        ],
+                        "ev:confirm-cargo-signoff": {
+                          "href": "/waybills/{contractId}/cargo-signoff/confirmation",
+                          "templated": true
+                        },
+                        "self": {
+                          "href": "/waybills/{contractId}/cargo-signoff",
+                          "templated": true
+                        }
+                      },
+                      "expired_at": "2026-08-04T01:00:00Z",
+                      "id": "on-time-settlement-ask-signoff",
+                      "started_at": "2026-08-03T01:00:00Z"
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/request_cargo-signoff"
+                }
+              }
+            },
+            "description": "发起货物签收申请，开启一个有截止时间的履约窗口",
+            "headers": {
+              "Location": {
+                "description": "新凭证地址",
+                "required": true,
+                "schema": {
+                  "format": "uri-reference",
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "业务窗口已关闭或资源状态冲突"
+          },
+          "422": {
+            "description": "输入内容或业务角色不成立"
+          }
+        },
+        "summary": "发起货物签收申请，开启一个有截止时间的履约窗口",
+        "tags": [
+          "flow:fulfillment"
+        ]
+      }
+    },
+    "/waybills/{contractId}/cargo-signoff/confirmation": {
+      "post": {
+        "operationId": "confirmConfirmationCargoSignoff",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "contractId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "examples": {
+                "route_confirm_confirmation_cargo-signoff_late-settlement_signed_1": {
+                  "description": "托运方依《货物签收申请》核对到货及装货时登记的封签，向承运方出具《货主签收回执》。这份回执说明货主已签收，实际逾期多久可另查《卸货送达回执》。运费支付方随后引用两份凭据办理本票结算，以便核对签收和延迟送达两项事实。",
+                  "summary": "late-settlement#signed",
+                  "value": {
+                    "id": "late-settlement-signed",
+                    "seal_id": "seal-381"
+                  }
+                },
+                "route_confirm_confirmation_cargo-signoff_on-time-settlement_signed_2": {
+                  "description": "托运方按《货物签收申请》核对本次送达的货物及封签，向承运方出具《货主签收回执》，记录确认时点和对应封签。运费支付方随后与结算开票方一起核对这份签收回执及前序卸货回执，明确运费结算的是哪一份运单和哪一次交付。",
+                  "summary": "on-time-settlement#signed",
+                  "value": {
+                    "id": "on-time-settlement-signed",
+                    "seal_id": "seal-381"
+                  }
+                }
+              },
+              "schema": {
+                "additionalProperties": false,
+                "properties": {
+                  "id": {
+                    "description": "凭证编号",
+                    "type": "string"
+                  },
+                  "seal_id": {
+                    "description": "货主签收的封签号",
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "id",
+                  "seal_id"
+                ],
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/hal+json": {
+                "examples": {
+                  "route_confirm_confirmation_cargo-signoff_late-settlement_signed_1": {
+                    "description": "托运方依《货物签收申请》核对到货及装货时登记的封签，向承运方出具《货主签收回执》。这份回执说明货主已签收，实际逾期多久可另查《卸货送达回执》。运费支付方随后引用两份凭据办理本票结算，以便核对签收和延迟送达两项事实。",
+                    "summary": "late-settlement#signed",
+                    "value": {
+                      "_links": {
+                        "curies": [
+                          {
+                            "href": "https://evidence.local/rels/{rel}",
+                            "name": "ev",
+                            "templated": true
+                          }
+                        ],
+                        "ev:sign-freight-settlement": {
+                          "href": "/freight-settlements"
+                        },
+                        "self": {
+                          "href": "/waybills/{contractId}/confirmations/cargo-signoffs/{cargoSignoffId}",
+                          "templated": true
+                        }
+                      },
+                      "confirmed_at": "2026-08-04T12:00:00Z",
+                      "id": "late-settlement-signed",
+                      "seal_id": "seal-381"
+                    }
+                  },
+                  "route_confirm_confirmation_cargo-signoff_on-time-settlement_signed_2": {
+                    "description": "托运方按《货物签收申请》核对本次送达的货物及封签，向承运方出具《货主签收回执》，记录确认时点和对应封签。运费支付方随后与结算开票方一起核对这份签收回执及前序卸货回执，明确运费结算的是哪一份运单和哪一次交付。",
+                    "summary": "on-time-settlement#signed",
+                    "value": {
+                      "_links": {
+                        "curies": [
+                          {
+                            "href": "https://evidence.local/rels/{rel}",
+                            "name": "ev",
+                            "templated": true
+                          }
+                        ],
+                        "ev:sign-freight-settlement": {
+                          "href": "/freight-settlements"
+                        },
+                        "self": {
+                          "href": "/waybills/{contractId}/confirmations/cargo-signoffs/{cargoSignoffId}",
+                          "templated": true
+                        }
+                      },
+                      "confirmed_at": "2026-08-03T02:00:00Z",
+                      "id": "on-time-settlement-signed",
+                      "seal_id": "seal-381"
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/confirmation_cargo-signoff"
+                }
+              }
+            },
+            "description": "登记货主签收回执",
+            "headers": {
+              "Location": {
+                "description": "新凭证地址",
+                "required": true,
+                "schema": {
+                  "format": "uri-reference",
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "业务窗口已关闭或资源状态冲突"
+          },
+          "422": {
+            "description": "输入内容或业务角色不成立"
+          }
+        },
+        "summary": "登记货主签收回执",
+        "tags": [
+          "flow:fulfillment"
+        ]
+      }
+    },
+    "/waybills/{contractId}/dispatch": {
+      "post": {
+        "operationId": "requestRequestDispatch",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "contractId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "examples": {
+                "route_request_request_dispatch_on-time-settlement_dispatch_1": {
+                  "description": "托运方凭已签发的《货物运单》提出《撮合确认申请》，请撮合平台核实司机对本票业务的接单情况。该申请在发出后二十四小时内有效。撮合服务商接续反馈派车流水，托运方才能把后续装货安排与这票已撮合的运输对应起来。",
+                  "summary": "on-time-settlement#dispatch",
+                  "value": {
+                    "id": "on-time-settlement-dispatch"
+                  }
+                }
+              },
+              "schema": {
+                "additionalProperties": false,
+                "properties": {
+                  "id": {
+                    "description": "凭证编号",
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "id"
+                ],
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/hal+json": {
+                "examples": {
+                  "route_request_request_dispatch_on-time-settlement_dispatch_1": {
+                    "description": "托运方凭已签发的《货物运单》提出《撮合确认申请》，请撮合平台核实司机对本票业务的接单情况。该申请在发出后二十四小时内有效。撮合服务商接续反馈派车流水，托运方才能把后续装货安排与这票已撮合的运输对应起来。",
+                    "summary": "on-time-settlement#dispatch",
+                    "value": {
+                      "_links": {
+                        "curies": [
+                          {
+                            "href": "https://evidence.local/rels/{rel}",
+                            "name": "ev",
+                            "templated": true
+                          }
+                        ],
+                        "ev:confirm-dispatch": {
+                          "href": "/waybills/{contractId}/dispatch/confirmation",
+                          "templated": true
+                        },
+                        "self": {
+                          "href": "/waybills/{contractId}/dispatch",
+                          "templated": true
+                        }
+                      },
+                      "expired_at": "2026-08-02T12:00:00Z",
+                      "id": "on-time-settlement-dispatch",
+                      "started_at": "2026-08-01T12:00:00Z"
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/request_dispatch"
+                }
+              }
+            },
+            "description": "发起撮合确认申请，开启一个有截止时间的履约窗口",
+            "headers": {
+              "Location": {
+                "description": "新凭证地址",
+                "required": true,
+                "schema": {
+                  "format": "uri-reference",
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "业务窗口已关闭或资源状态冲突"
+          },
+          "422": {
+            "description": "输入内容或业务角色不成立"
+          }
+        },
+        "summary": "发起撮合确认申请，开启一个有截止时间的履约窗口",
+        "tags": [
+          "flow:fulfillment"
+        ]
+      }
+    },
+    "/waybills/{contractId}/dispatch/confirmation": {
+      "post": {
+        "operationId": "confirmConfirmationDispatch",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "contractId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "examples": {
+                "route_confirm_confirmation_dispatch_on-time-settlement_matched_1": {
+                  "description": "撮合服务商回应托运方的《撮合确认申请》，回传《平台撮合回执》，登记本次派车的业务流水。托运方凭这张回执确认司机已为该运单接单，并据此安排承运方装货。平台派车与现场装货是依次办理的两项事项，实际装货另由承运方出具凭证。",
+                  "summary": "on-time-settlement#matched",
+                  "value": {
+                    "dispatch_id": "dispatch-381",
+                    "id": "on-time-settlement-matched"
+                  }
+                }
+              },
+              "schema": {
+                "additionalProperties": false,
+                "properties": {
+                  "dispatch_id": {
+                    "description": "平台派车流水号",
+                    "type": "string"
+                  },
+                  "id": {
+                    "description": "凭证编号",
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "id",
+                  "dispatch_id"
+                ],
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/hal+json": {
+                "examples": {
+                  "route_confirm_confirmation_dispatch_on-time-settlement_matched_1": {
+                    "description": "撮合服务商回应托运方的《撮合确认申请》，回传《平台撮合回执》，登记本次派车的业务流水。托运方凭这张回执确认司机已为该运单接单，并据此安排承运方装货。平台派车与现场装货是依次办理的两项事项，实际装货另由承运方出具凭证。",
+                    "summary": "on-time-settlement#matched",
+                    "value": {
+                      "_links": {
+                        "curies": [
+                          {
+                            "href": "https://evidence.local/rels/{rel}",
+                            "name": "ev",
+                            "templated": true
+                          }
+                        ],
+                        "ev:request-loading": {
+                          "href": "/waybills/{contractId}/loading",
+                          "templated": true
+                        },
+                        "self": {
+                          "href": "/waybills/{contractId}/confirmations/dispatches/{dispatchId}",
+                          "templated": true
+                        }
+                      },
+                      "confirmed_at": "2026-08-01T12:00:00Z",
+                      "dispatch_id": "dispatch-381",
+                      "id": "on-time-settlement-matched"
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/confirmation_dispatch"
+                }
+              }
+            },
+            "description": "登记平台撮合回执",
+            "headers": {
+              "Location": {
+                "description": "新凭证地址",
+                "required": true,
+                "schema": {
+                  "format": "uri-reference",
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "业务窗口已关闭或资源状态冲突"
+          },
+          "422": {
+            "description": "输入内容或业务角色不成立"
+          }
+        },
+        "summary": "登记平台撮合回执",
+        "tags": [
+          "flow:fulfillment"
+        ]
+      }
+    },
+    "/waybills/{contractId}/loading": {
+      "post": {
+        "operationId": "requestRequestLoading",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "contractId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "examples": {
+                "route_request_request_loading_on-time-settlement_load_1": {
+                  "description": "托运方依据《平台撮合回执》向承运方发出《装货申请》，安排已接单的司机装载这票宁波至杭州的货物。申请从发出起二十四小时内有效。承运方接续办理装货，并在打卡凭证上登记封签，供到达卸货和货主签收时核对是否为同一批货物。",
+                  "summary": "on-time-settlement#load",
+                  "value": {
+                    "id": "on-time-settlement-load"
+                  }
+                }
+              },
+              "schema": {
+                "additionalProperties": false,
+                "properties": {
+                  "id": {
+                    "description": "凭证编号",
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "id"
+                ],
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/hal+json": {
+                "examples": {
+                  "route_request_request_loading_on-time-settlement_load_1": {
+                    "description": "托运方依据《平台撮合回执》向承运方发出《装货申请》，安排已接单的司机装载这票宁波至杭州的货物。申请从发出起二十四小时内有效。承运方接续办理装货，并在打卡凭证上登记封签，供到达卸货和货主签收时核对是否为同一批货物。",
+                    "summary": "on-time-settlement#load",
+                    "value": {
+                      "_links": {
+                        "curies": [
+                          {
+                            "href": "https://evidence.local/rels/{rel}",
+                            "name": "ev",
+                            "templated": true
+                          }
+                        ],
+                        "ev:confirm-loading": {
+                          "href": "/waybills/{contractId}/loading/confirmation",
+                          "templated": true
+                        },
+                        "self": {
+                          "href": "/waybills/{contractId}/loading",
+                          "templated": true
+                        }
+                      },
+                      "expired_at": "2026-08-02T13:00:00Z",
+                      "id": "on-time-settlement-load",
+                      "started_at": "2026-08-01T13:00:00Z"
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/request_loading"
+                }
+              }
+            },
+            "description": "发起装货申请，开启一个有截止时间的履约窗口",
+            "headers": {
+              "Location": {
+                "description": "新凭证地址",
+                "required": true,
+                "schema": {
+                  "format": "uri-reference",
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "业务窗口已关闭或资源状态冲突"
+          },
+          "422": {
+            "description": "输入内容或业务角色不成立"
+          }
+        },
+        "summary": "发起装货申请，开启一个有截止时间的履约窗口",
+        "tags": [
+          "flow:fulfillment"
+        ]
+      }
+    },
+    "/waybills/{contractId}/loading/confirmation": {
+      "post": {
+        "operationId": "confirmConfirmationLoading",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "contractId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "examples": {
+                "route_confirm_confirmation_loading_on-time-settlement_loaded_1": {
+                  "description": "承运方按照《装货申请》办理装货，向托运方出具《装货打卡凭证》，登记装货时间和本车货物的封签编号。该凭证给后续收货提供了可核对的装货记录。托运方接续提出送达要求，承运方在卸货时用同一封签对应这一次装货。",
+                  "summary": "on-time-settlement#loaded",
+                  "value": {
+                    "id": "on-time-settlement-loaded",
+                    "seal_id": "seal-381"
+                  }
+                }
+              },
+              "schema": {
+                "additionalProperties": false,
+                "properties": {
+                  "id": {
+                    "description": "凭证编号",
+                    "type": "string"
+                  },
+                  "seal_id": {
+                    "description": "装货封签号",
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "id",
+                  "seal_id"
+                ],
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/hal+json": {
+                "examples": {
+                  "route_confirm_confirmation_loading_on-time-settlement_loaded_1": {
+                    "description": "承运方按照《装货申请》办理装货，向托运方出具《装货打卡凭证》，登记装货时间和本车货物的封签编号。该凭证给后续收货提供了可核对的装货记录。托运方接续提出送达要求，承运方在卸货时用同一封签对应这一次装货。",
+                    "summary": "on-time-settlement#loaded",
+                    "value": {
+                      "_links": {
+                        "curies": [
+                          {
+                            "href": "https://evidence.local/rels/{rel}",
+                            "name": "ev",
+                            "templated": true
+                          }
+                        ],
+                        "ev:request-unloading": {
+                          "href": "/waybills/{contractId}/unloading",
+                          "templated": true
+                        },
+                        "self": {
+                          "href": "/waybills/{contractId}/confirmations/loadings/{loadingId}",
+                          "templated": true
+                        }
+                      },
+                      "confirmed_at": "2026-08-01T14:00:00Z",
+                      "id": "on-time-settlement-loaded",
+                      "seal_id": "seal-381"
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/confirmation_loading"
+                }
+              }
+            },
+            "description": "登记装货打卡凭证",
+            "headers": {
+              "Location": {
+                "description": "新凭证地址",
+                "required": true,
+                "schema": {
+                  "format": "uri-reference",
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "业务窗口已关闭或资源状态冲突"
+          },
+          "422": {
+            "description": "输入内容或业务角色不成立"
+          }
+        },
+        "summary": "登记装货打卡凭证",
+        "tags": [
+          "flow:fulfillment"
+        ]
+      }
+    },
+    "/waybills/{contractId}/unloading": {
+      "post": {
+        "operationId": "requestRequestUnloading",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "contractId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "examples": {
+                "route_request_request_unloading_on-time-settlement_unload_1": {
+                  "description": "托运方凭《装货打卡凭证》向承运方发出《卸货送达申请》，要求将该车货物运抵杭州，并在约定的八月三日九时（UTC）前送达。承运方接续核验装货封签，按实登记卸货时间并交回送达凭据，供托运方签收以及结算方随后核对是否按期到货。",
+                  "summary": "on-time-settlement#unload",
+                  "value": {
+                    "id": "on-time-settlement-unload"
+                  }
+                }
+              },
+              "schema": {
+                "additionalProperties": false,
+                "properties": {
+                  "id": {
+                    "description": "凭证编号",
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "id"
+                ],
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/hal+json": {
+                "examples": {
+                  "route_request_request_unloading_on-time-settlement_unload_1": {
+                    "description": "托运方凭《装货打卡凭证》向承运方发出《卸货送达申请》，要求将该车货物运抵杭州，并在约定的八月三日九时（UTC）前送达。承运方接续核验装货封签，按实登记卸货时间并交回送达凭据，供托运方签收以及结算方随后核对是否按期到货。",
+                    "summary": "on-time-settlement#unload",
+                    "value": {
+                      "_links": {
+                        "curies": [
+                          {
+                            "href": "https://evidence.local/rels/{rel}",
+                            "name": "ev",
+                            "templated": true
+                          }
+                        ],
+                        "ev:confirm-unloading": {
+                          "href": "/waybills/{contractId}/unloading/confirmation",
+                          "templated": true
+                        },
+                        "self": {
+                          "href": "/waybills/{contractId}/unloading",
+                          "templated": true
+                        }
+                      },
+                      "expired_at": "2026-08-03T09:00:00Z",
+                      "id": "on-time-settlement-unload",
+                      "started_at": "2026-08-01T15:00:00Z"
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/request_unloading"
+                }
+              }
+            },
+            "description": "发起卸货送达申请，开启一个有截止时间的履约窗口",
+            "headers": {
+              "Location": {
+                "description": "新凭证地址",
+                "required": true,
+                "schema": {
+                  "format": "uri-reference",
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "业务窗口已关闭或资源状态冲突"
+          },
+          "422": {
+            "description": "输入内容或业务角色不成立"
+          }
+        },
+        "summary": "发起卸货送达申请，开启一个有截止时间的履约窗口",
+        "tags": [
+          "flow:fulfillment"
+        ]
+      }
+    },
+    "/waybills/{contractId}/unloading/confirmation": {
+      "post": {
+        "operationId": "confirmConfirmationUnloading",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "contractId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "examples": {
+                "route_confirm_confirmation_unloading_late-settlement_arrived_1": {
+                  "description": "承运方依据原《卸货送达申请》核验装货封签，在《卸货送达回执》上记下八月四日十一时（UTC）的实际卸货时间，比运单约定晚二十六小时，按约计入两天扣款。承运方仍需请货主核对货物并签收，之后用这份实际卸货记录与签收回执办理结算。",
+                  "summary": "late-settlement#arrived",
+                  "value": {
+                    "id": "late-settlement-arrived",
+                    "seal_id": "seal-381"
+                  }
+                },
+                "route_confirm_confirmation_unloading_on-time-settlement_arrived_2": {
+                  "description": "承运方依据《卸货送达申请》核验装货封签，在《卸货送达回执》上登记八月三日一时（UTC）实际卸货，比运单约定时刻早八小时。本次送达记录供托运方核对货物，并与签收凭据一并作为后续结算的依据。接下来由承运方申请货主签收。",
+                  "summary": "on-time-settlement#arrived",
+                  "value": {
+                    "id": "on-time-settlement-arrived",
+                    "seal_id": "seal-381"
+                  }
+                }
+              },
+              "schema": {
+                "additionalProperties": false,
+                "properties": {
+                  "id": {
+                    "description": "凭证编号",
+                    "type": "string"
+                  },
+                  "seal_id": {
+                    "description": "卸货核验的封签号",
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "id",
+                  "seal_id"
+                ],
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/hal+json": {
+                "examples": {
+                  "route_confirm_confirmation_unloading_late-settlement_arrived_1": {
+                    "description": "承运方依据原《卸货送达申请》核验装货封签，在《卸货送达回执》上记下八月四日十一时（UTC）的实际卸货时间，比运单约定晚二十六小时，按约计入两天扣款。承运方仍需请货主核对货物并签收，之后用这份实际卸货记录与签收回执办理结算。",
+                    "summary": "late-settlement#arrived",
+                    "value": {
+                      "_links": {
+                        "curies": [
+                          {
+                            "href": "https://evidence.local/rels/{rel}",
+                            "name": "ev",
+                            "templated": true
+                          }
+                        ],
+                        "ev:request-cargo-signoff": {
+                          "href": "/waybills/{contractId}/cargo-signoff",
+                          "templated": true
+                        },
+                        "ev:sign-freight-settlement": {
+                          "href": "/freight-settlements"
+                        },
+                        "self": {
+                          "href": "/waybills/{contractId}/confirmations/unloadings/{unloadingId}",
+                          "templated": true
+                        }
+                      },
+                      "confirmed_at": "2026-08-04T11:00:00Z",
+                      "id": "late-settlement-arrived",
+                      "late_days": 2,
+                      "seal_id": "seal-381"
+                    }
+                  },
+                  "route_confirm_confirmation_unloading_on-time-settlement_arrived_2": {
+                    "description": "承运方依据《卸货送达申请》核验装货封签，在《卸货送达回执》上登记八月三日一时（UTC）实际卸货，比运单约定时刻早八小时。本次送达记录供托运方核对货物，并与签收凭据一并作为后续结算的依据。接下来由承运方申请货主签收。",
+                    "summary": "on-time-settlement#arrived",
+                    "value": {
+                      "_links": {
+                        "curies": [
+                          {
+                            "href": "https://evidence.local/rels/{rel}",
+                            "name": "ev",
+                            "templated": true
+                          }
+                        ],
+                        "ev:request-cargo-signoff": {
+                          "href": "/waybills/{contractId}/cargo-signoff",
+                          "templated": true
+                        },
+                        "ev:sign-freight-settlement": {
+                          "href": "/freight-settlements"
+                        },
+                        "self": {
+                          "href": "/waybills/{contractId}/confirmations/unloadings/{unloadingId}",
+                          "templated": true
+                        }
+                      },
+                      "confirmed_at": "2026-08-03T01:00:00Z",
+                      "id": "on-time-settlement-arrived",
+                      "late_days": 0,
+                      "seal_id": "seal-381"
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/confirmation_unloading"
+                }
+              }
+            },
+            "description": "登记卸货送达回执",
+            "headers": {
+              "Location": {
+                "description": "新凭证地址",
+                "required": true,
+                "schema": {
+                  "format": "uri-reference",
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "业务窗口已关闭或资源状态冲突"
+          },
+          "422": {
+            "description": "输入内容或业务角色不成立"
+          }
+        },
+        "summary": "登记卸货送达回执",
+        "tags": [
+          "flow:fulfillment"
+        ]
+      }
+    }
+  },
+  "tags": [
+    {
+      "description": "签署契约，确立双方权责。",
+      "name": "flow:signing",
+      "x-displayName": "契约签署"
+    },
+    {
+      "description": "发起履约请求与登记确认凭证。",
+      "name": "flow:fulfillment",
+      "x-displayName": "正常履约"
+    }
+  ],
+  "x-tagGroups": [
+    {
+      "name": "正常业务流（Primary Flow）",
+      "tags": [
+        "flow:signing",
+        "flow:fulfillment"
+      ]
+    }
+  ]
+}

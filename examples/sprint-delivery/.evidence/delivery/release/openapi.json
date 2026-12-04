@@ -131,24 +131,16 @@
             "description": "确认时间",
             "format": "date-time",
             "readOnly": true,
-            "type": "string",
-            "x-evidence-caller-input": false,
-            "x-evidence-origin": "service-time"
+            "type": "string"
           },
           "id": {
             "description": "凭证编号",
-            "type": "string",
-            "x-evidence-caller-input": true,
-            "x-evidence-origin": "caller"
+            "type": "string"
           },
           "request_id": {
             "description": "清单申请编号",
             "readOnly": true,
-            "type": "string",
-            "x-evidence-caller-input": false,
-            "x-evidence-derived-by-rule": "rule.backlog-request",
-            "x-evidence-origin": "derived",
-            "x-evidence-rule": "rule.backlog-request"
+            "type": "string"
           }
         },
         "required": [
@@ -198,23 +190,17 @@
                 "type": "string"
               }
             ],
-            "description": "验收通过的故事数",
-            "x-evidence-caller-input": true,
-            "x-evidence-origin": "caller"
+            "description": "验收通过的故事数"
           },
           "confirmed_at": {
             "description": "确认时间",
             "format": "date-time",
             "readOnly": true,
-            "type": "string",
-            "x-evidence-caller-input": false,
-            "x-evidence-origin": "service-time"
+            "type": "string"
           },
           "id": {
             "description": "凭证编号",
-            "type": "string",
-            "x-evidence-caller-input": true,
-            "x-evidence-origin": "caller"
+            "type": "string"
           }
         },
         "required": [
@@ -275,31 +261,21 @@
           "backlog_id": {
             "description": "清单确认编号",
             "readOnly": true,
-            "type": "string",
-            "x-evidence-caller-input": false,
-            "x-evidence-derived-by-rule": "rule.story-backlog",
-            "x-evidence-origin": "derived",
-            "x-evidence-rule": "rule.story-backlog"
+            "type": "string"
           },
           "confirmed_at": {
             "description": "确认时间",
             "format": "date-time",
             "readOnly": true,
-            "type": "string",
-            "x-evidence-caller-input": false,
-            "x-evidence-origin": "service-time"
+            "type": "string"
           },
           "id": {
             "description": "凭证编号",
-            "type": "string",
-            "x-evidence-caller-input": true,
-            "x-evidence-origin": "caller"
+            "type": "string"
           },
           "story_key": {
             "description": "用户故事编号",
-            "type": "string",
-            "x-evidence-caller-input": true,
-            "x-evidence-origin": "caller"
+            "type": "string"
           }
         },
         "required": [
@@ -340,23 +316,17 @@
           },
           "id": {
             "description": "凭证编号",
-            "type": "string",
-            "x-evidence-caller-input": true,
-            "x-evidence-origin": "caller"
+            "type": "string"
           },
           "signed_at": {
             "description": "签订时间",
             "format": "date-time",
             "readOnly": true,
-            "type": "string",
-            "x-evidence-caller-input": false,
-            "x-evidence-origin": "service-time"
+            "type": "string"
           },
           "sprint_code": {
             "description": "迭代编号",
-            "type": "string",
-            "x-evidence-caller-input": true,
-            "x-evidence-origin": "caller"
+            "type": "string"
           }
         },
         "required": [
@@ -399,17 +369,11 @@
             "description": "截止时间",
             "format": "date-time",
             "readOnly": true,
-            "type": "string",
-            "x-evidence-caller-input": false,
-            "x-evidence-derived-by-rule": "rule.request.backlog-deadline",
-            "x-evidence-origin": "derived",
-            "x-evidence-rule": "rule.request.backlog-deadline"
+            "type": "string"
           },
           "id": {
             "description": "凭证编号",
-            "type": "string",
-            "x-evidence-caller-input": true,
-            "x-evidence-origin": "caller"
+            "type": "string"
           },
           "required_count": {
             "anyOf": [
@@ -423,17 +387,13 @@
                 "type": "string"
               }
             ],
-            "description": "约定完成的故事数",
-            "x-evidence-caller-input": true,
-            "x-evidence-origin": "caller"
+            "description": "约定完成的故事数"
           },
           "started_at": {
             "description": "发起时间",
             "format": "date-time",
             "readOnly": true,
-            "type": "string",
-            "x-evidence-caller-input": false,
-            "x-evidence-origin": "service-time"
+            "type": "string"
           }
         },
         "required": [
@@ -476,25 +436,17 @@
             "description": "截止时间",
             "format": "date-time",
             "readOnly": true,
-            "type": "string",
-            "x-evidence-caller-input": false,
-            "x-evidence-derived-by-rule": "rule.request.sprint-review-deadline",
-            "x-evidence-origin": "derived",
-            "x-evidence-rule": "rule.request.sprint-review-deadline"
+            "type": "string"
           },
           "id": {
             "description": "凭证编号",
-            "type": "string",
-            "x-evidence-caller-input": true,
-            "x-evidence-origin": "caller"
+            "type": "string"
           },
           "started_at": {
             "description": "发起时间",
             "format": "date-time",
             "readOnly": true,
-            "type": "string",
-            "x-evidence-caller-input": false,
-            "x-evidence-origin": "service-time"
+            "type": "string"
           }
         },
         "required": [
@@ -536,13 +488,11 @@
                 "properties": {
                   "id": {
                     "description": "凭证编号",
-                    "type": "string",
-                    "x-evidence-caller-input": true
+                    "type": "string"
                   },
                   "sprint_code": {
                     "description": "迭代编号",
-                    "type": "string",
-                    "x-evidence-caller-input": true
+                    "type": "string"
                   }
                 },
                 "required": [
@@ -593,27 +543,6 @@
                 },
                 "schema": {
                   "$ref": "#/components/schemas/contract_sprint-plan"
-                },
-                "x-evidence-link-templates": {
-                  "curies": [
-                    {
-                      "href": "https://evidence.local/rels/{rel}",
-                      "name": "ev",
-                      "templated": true
-                    }
-                  ],
-                  "ev:request-backlog": {
-                    "href": "/sprint-plans/{contractId}/backlog",
-                    "templated": true
-                  },
-                  "ev:request-sprint-review": {
-                    "href": "/sprint-plans/{contractId}/sprint-review",
-                    "templated": true
-                  },
-                  "self": {
-                    "href": "/sprint-plans/{contractId}",
-                    "templated": true
-                  }
                 }
               }
             },
@@ -625,8 +554,7 @@
                 "schema": {
                   "format": "uri-reference",
                   "type": "string"
-                },
-                "x-evidence-uri-template": "/sprint-plans/{contractId}"
+                }
               }
             }
           },
@@ -640,27 +568,6 @@
         "summary": "签署迭代计划，双方权责自此成立",
         "tags": [
           "flow:signing"
-        ],
-        "x-evidence-allowed-party-roles": [
-          "6d80047d-f18e-5648-8a0e-ed97af2a7ca5",
-          "72f5ec6e-678d-5ec2-b2a5-74d1260cf7db"
-        ],
-        "x-evidence-context": "0e734d86-6623-589b-8f66-9e064000d5e0",
-        "x-evidence-contract": "add8c65a-297f-5e90-9c89-b9ee9a2df439",
-        "x-evidence-derived": [],
-        "x-evidence-entity": "add8c65a-297f-5e90-9c89-b9ee9a2df439",
-        "x-evidence-exposure": "external",
-        "x-evidence-purpose": "sign",
-        "x-evidence-service": "service.sprint-plan",
-        "x-evidence-stamped": [
-          "signed_at"
-        ],
-        "x-evidence-stories": [
-          {
-            "kind": "primary",
-            "role": "primary",
-            "storyId": "complete-sprint-stories"
-          }
         ]
       }
     },
@@ -695,8 +602,7 @@
                 "properties": {
                   "id": {
                     "description": "凭证编号",
-                    "type": "string",
-                    "x-evidence-caller-input": true
+                    "type": "string"
                   },
                   "required_count": {
                     "anyOf": [
@@ -710,8 +616,7 @@
                         "type": "string"
                       }
                     ],
-                    "description": "约定完成的故事数",
-                    "x-evidence-caller-input": true
+                    "description": "约定完成的故事数"
                   }
                 },
                 "required": [
@@ -759,23 +664,6 @@
                 },
                 "schema": {
                   "$ref": "#/components/schemas/request_backlog"
-                },
-                "x-evidence-link-templates": {
-                  "curies": [
-                    {
-                      "href": "https://evidence.local/rels/{rel}",
-                      "name": "ev",
-                      "templated": true
-                    }
-                  ],
-                  "ev:confirm-backlog": {
-                    "href": "/sprint-plans/{contractId}/backlog/confirmation",
-                    "templated": true
-                  },
-                  "self": {
-                    "href": "/sprint-plans/{contractId}/backlog",
-                    "templated": true
-                  }
                 }
               }
             },
@@ -787,8 +675,7 @@
                 "schema": {
                   "format": "uri-reference",
                   "type": "string"
-                },
-                "x-evidence-uri-template": "/sprint-plans/{contractId}/backlog"
+                }
               }
             }
           },
@@ -802,32 +689,6 @@
         "summary": "发起代办清单申请，开启一个有截止时间的履约窗口",
         "tags": [
           "flow:fulfillment"
-        ],
-        "x-evidence-allowed-party-roles": [
-          "72f5ec6e-678d-5ec2-b2a5-74d1260cf7db"
-        ],
-        "x-evidence-context": "0e734d86-6623-589b-8f66-9e064000d5e0",
-        "x-evidence-contract": "add8c65a-297f-5e90-9c89-b9ee9a2df439",
-        "x-evidence-derived": [
-          {
-            "name": "expired_at",
-            "ruleRef": "rule.request.backlog-deadline"
-          }
-        ],
-        "x-evidence-entity": "87334273-f3cc-5d16-98ea-a9010014d457",
-        "x-evidence-exposure": "external",
-        "x-evidence-fulfillment-request": "87334273-f3cc-5d16-98ea-a9010014d457",
-        "x-evidence-purpose": "request",
-        "x-evidence-service": "service.sprint-plan",
-        "x-evidence-stamped": [
-          "started_at"
-        ],
-        "x-evidence-stories": [
-          {
-            "kind": "primary",
-            "role": "primary",
-            "storyId": "complete-sprint-stories"
-          }
         ]
       }
     },
@@ -861,8 +722,7 @@
                 "properties": {
                   "id": {
                     "description": "凭证编号",
-                    "type": "string",
-                    "x-evidence-caller-input": true
+                    "type": "string"
                   }
                 },
                 "required": [
@@ -908,23 +768,6 @@
                 },
                 "schema": {
                   "$ref": "#/components/schemas/confirmation_backlog"
-                },
-                "x-evidence-link-templates": {
-                  "curies": [
-                    {
-                      "href": "https://evidence.local/rels/{rel}",
-                      "name": "ev",
-                      "templated": true
-                    }
-                  ],
-                  "ev:confirm-user-story": {
-                    "href": "/sprint-plans/{contractId}/user-stories",
-                    "templated": true
-                  },
-                  "self": {
-                    "href": "/sprint-plans/{contractId}/confirmations/backlogs/{backlogId}",
-                    "templated": true
-                  }
                 }
               }
             },
@@ -936,8 +779,7 @@
                 "schema": {
                   "format": "uri-reference",
                   "type": "string"
-                },
-                "x-evidence-uri-template": "/sprint-plans/{contractId}/confirmations/backlogs/{backlogId}"
+                }
               }
             }
           },
@@ -951,33 +793,6 @@
         "summary": "登记代办清单确认",
         "tags": [
           "flow:fulfillment"
-        ],
-        "x-evidence-allowed-party-roles": [
-          "6d80047d-f18e-5648-8a0e-ed97af2a7ca5"
-        ],
-        "x-evidence-context": "0e734d86-6623-589b-8f66-9e064000d5e0",
-        "x-evidence-contract": "add8c65a-297f-5e90-9c89-b9ee9a2df439",
-        "x-evidence-derived": [
-          {
-            "name": "request_id",
-            "ruleRef": "rule.backlog-request"
-          }
-        ],
-        "x-evidence-entity": "6532d0a5-1f5c-5ff1-b883-99ae4fccd044",
-        "x-evidence-exposure": "external",
-        "x-evidence-fulfillment-confirmation": "6532d0a5-1f5c-5ff1-b883-99ae4fccd044",
-        "x-evidence-fulfillment-request": "87334273-f3cc-5d16-98ea-a9010014d457",
-        "x-evidence-purpose": "confirm",
-        "x-evidence-service": "service.sprint-plan",
-        "x-evidence-stamped": [
-          "confirmed_at"
-        ],
-        "x-evidence-stories": [
-          {
-            "kind": "primary",
-            "role": "primary",
-            "storyId": "complete-sprint-stories"
-          }
         ]
       }
     },
@@ -1011,8 +826,7 @@
                 "properties": {
                   "id": {
                     "description": "凭证编号",
-                    "type": "string",
-                    "x-evidence-caller-input": true
+                    "type": "string"
                   }
                 },
                 "required": [
@@ -1058,23 +872,6 @@
                 },
                 "schema": {
                   "$ref": "#/components/schemas/request_sprint-review"
-                },
-                "x-evidence-link-templates": {
-                  "curies": [
-                    {
-                      "href": "https://evidence.local/rels/{rel}",
-                      "name": "ev",
-                      "templated": true
-                    }
-                  ],
-                  "ev:confirm-sprint-review": {
-                    "href": "/sprint-plans/{contractId}/sprint-review/confirmation",
-                    "templated": true
-                  },
-                  "self": {
-                    "href": "/sprint-plans/{contractId}/sprint-review",
-                    "templated": true
-                  }
                 }
               }
             },
@@ -1086,8 +883,7 @@
                 "schema": {
                   "format": "uri-reference",
                   "type": "string"
-                },
-                "x-evidence-uri-template": "/sprint-plans/{contractId}/sprint-review"
+                }
               }
             }
           },
@@ -1101,32 +897,6 @@
         "summary": "发起验收评审申请，开启一个有截止时间的履约窗口",
         "tags": [
           "flow:fulfillment"
-        ],
-        "x-evidence-allowed-party-roles": [
-          "6d80047d-f18e-5648-8a0e-ed97af2a7ca5"
-        ],
-        "x-evidence-context": "0e734d86-6623-589b-8f66-9e064000d5e0",
-        "x-evidence-contract": "add8c65a-297f-5e90-9c89-b9ee9a2df439",
-        "x-evidence-derived": [
-          {
-            "name": "expired_at",
-            "ruleRef": "rule.request.sprint-review-deadline"
-          }
-        ],
-        "x-evidence-entity": "b62ac868-edc7-5dd9-a788-711fdf29b5b6",
-        "x-evidence-exposure": "external",
-        "x-evidence-fulfillment-request": "b62ac868-edc7-5dd9-a788-711fdf29b5b6",
-        "x-evidence-purpose": "request",
-        "x-evidence-service": "service.sprint-plan",
-        "x-evidence-stamped": [
-          "started_at"
-        ],
-        "x-evidence-stories": [
-          {
-            "kind": "primary",
-            "role": "primary",
-            "storyId": "complete-sprint-stories"
-          }
         ]
       }
     },
@@ -1171,13 +941,11 @@
                         "type": "string"
                       }
                     ],
-                    "description": "验收通过的故事数",
-                    "x-evidence-caller-input": true
+                    "description": "验收通过的故事数"
                   },
                   "id": {
                     "description": "凭证编号",
-                    "type": "string",
-                    "x-evidence-caller-input": true
+                    "type": "string"
                   }
                 },
                 "required": [
@@ -1220,19 +988,6 @@
                 },
                 "schema": {
                   "$ref": "#/components/schemas/confirmation_sprint-review"
-                },
-                "x-evidence-link-templates": {
-                  "curies": [
-                    {
-                      "href": "https://evidence.local/rels/{rel}",
-                      "name": "ev",
-                      "templated": true
-                    }
-                  ],
-                  "self": {
-                    "href": "/sprint-plans/{contractId}/confirmations/sprint-reviews/{sprintReviewId}",
-                    "templated": true
-                  }
                 }
               }
             },
@@ -1244,8 +999,7 @@
                 "schema": {
                   "format": "uri-reference",
                   "type": "string"
-                },
-                "x-evidence-uri-template": "/sprint-plans/{contractId}/confirmations/sprint-reviews/{sprintReviewId}"
+                }
               }
             }
           },
@@ -1259,28 +1013,6 @@
         "summary": "登记验收评审确认",
         "tags": [
           "flow:fulfillment"
-        ],
-        "x-evidence-allowed-party-roles": [
-          "72f5ec6e-678d-5ec2-b2a5-74d1260cf7db"
-        ],
-        "x-evidence-context": "0e734d86-6623-589b-8f66-9e064000d5e0",
-        "x-evidence-contract": "add8c65a-297f-5e90-9c89-b9ee9a2df439",
-        "x-evidence-derived": [],
-        "x-evidence-entity": "5e4ad518-150f-5d1b-a9d7-4b40b596b95f",
-        "x-evidence-exposure": "external",
-        "x-evidence-fulfillment-confirmation": "5e4ad518-150f-5d1b-a9d7-4b40b596b95f",
-        "x-evidence-fulfillment-request": "b62ac868-edc7-5dd9-a788-711fdf29b5b6",
-        "x-evidence-purpose": "confirm",
-        "x-evidence-service": "service.sprint-plan",
-        "x-evidence-stamped": [
-          "confirmed_at"
-        ],
-        "x-evidence-stories": [
-          {
-            "kind": "primary",
-            "role": "primary",
-            "storyId": "complete-sprint-stories"
-          }
         ]
       }
     },
@@ -1323,13 +1055,11 @@
                 "properties": {
                   "id": {
                     "description": "凭证编号",
-                    "type": "string",
-                    "x-evidence-caller-input": true
+                    "type": "string"
                   },
                   "story_key": {
                     "description": "用户故事编号",
-                    "type": "string",
-                    "x-evidence-caller-input": true
+                    "type": "string"
                   }
                 },
                 "required": [
@@ -1404,23 +1134,6 @@
                 },
                 "schema": {
                   "$ref": "#/components/schemas/confirmation_user-story"
-                },
-                "x-evidence-link-templates": {
-                  "curies": [
-                    {
-                      "href": "https://evidence.local/rels/{rel}",
-                      "name": "ev",
-                      "templated": true
-                    }
-                  ],
-                  "ev:request-sprint-review": {
-                    "href": "/sprint-plans/{contractId}/sprint-review",
-                    "templated": true
-                  },
-                  "self": {
-                    "href": "/sprint-plans/{contractId}/confirmations/user-stories/{userStoryId}",
-                    "templated": true
-                  }
                 }
               }
             },
@@ -1432,8 +1145,7 @@
                 "schema": {
                   "format": "uri-reference",
                   "type": "string"
-                },
-                "x-evidence-uri-template": "/sprint-plans/{contractId}/confirmations/user-stories/{userStoryId}"
+                }
               }
             }
           },
@@ -1447,33 +1159,6 @@
         "summary": "登记用户故事确认",
         "tags": [
           "flow:fulfillment"
-        ],
-        "x-evidence-allowed-party-roles": [
-          "6d80047d-f18e-5648-8a0e-ed97af2a7ca5"
-        ],
-        "x-evidence-context": "0e734d86-6623-589b-8f66-9e064000d5e0",
-        "x-evidence-contract": "add8c65a-297f-5e90-9c89-b9ee9a2df439",
-        "x-evidence-derived": [
-          {
-            "name": "backlog_id",
-            "ruleRef": "rule.story-backlog"
-          }
-        ],
-        "x-evidence-entity": "4bd11717-b411-5def-9ecf-edaeb99ebafe",
-        "x-evidence-exposure": "external",
-        "x-evidence-fulfillment-confirmation": "4bd11717-b411-5def-9ecf-edaeb99ebafe",
-        "x-evidence-fulfillment-request": "87334273-f3cc-5d16-98ea-a9010014d457",
-        "x-evidence-purpose": "confirm",
-        "x-evidence-service": "service.sprint-plan",
-        "x-evidence-stamped": [
-          "confirmed_at"
-        ],
-        "x-evidence-stories": [
-          {
-            "kind": "primary",
-            "role": "primary",
-            "storyId": "complete-sprint-stories"
-          }
         ]
       }
     }
@@ -1488,27 +1173,6 @@
       "description": "发起履约请求与登记确认凭证。",
       "name": "flow:fulfillment",
       "x-displayName": "正常履约"
-    }
-  ],
-  "x-evidence-hypermedia-format": "hal",
-  "x-evidence-model": "sprint-delivery",
-  "x-evidence-model-version": "1.0.0",
-  "x-evidence-services": [
-    {
-      "contextRef": "0e734d86-6623-589b-8f66-9e064000d5e0",
-      "id": "service.sprint-plan",
-      "kind": "fulfillment",
-      "routePrefixes": [
-        "/sprint-plans"
-      ],
-      "routes": [
-        "route.confirm.4bd11717-b411-5def-9ecf-edaeb99ebafe",
-        "route.confirm.5e4ad518-150f-5d1b-a9d7-4b40b596b95f",
-        "route.confirm.6532d0a5-1f5c-5ff1-b883-99ae4fccd044",
-        "route.request.87334273-f3cc-5d16-98ea-a9010014d457",
-        "route.request.b62ac868-edc7-5dd9-a788-711fdf29b5b6",
-        "route.sign.add8c65a-297f-5e90-9c89-b9ee9a2df439"
-      ]
     }
   ],
   "x-tagGroups": [

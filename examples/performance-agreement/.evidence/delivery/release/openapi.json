@@ -136,47 +136,31 @@
           "annual_confirmation_id": {
             "description": "年度指标确认编号",
             "readOnly": true,
-            "type": "string",
-            "x-evidence-caller-input": false,
-            "x-evidence-derived-by-rule": "rule.achievement-annual",
-            "x-evidence-origin": "derived",
-            "x-evidence-rule": "rule.achievement-annual"
+            "type": "string"
           },
           "confirmed_at": {
             "description": "确认时间",
             "format": "date-time",
             "readOnly": true,
-            "type": "string",
-            "x-evidence-caller-input": false,
-            "x-evidence-origin": "service-time"
+            "type": "string"
           },
           "id": {
             "description": "凭证编号",
-            "type": "string",
-            "x-evidence-caller-input": true,
-            "x-evidence-origin": "caller"
+            "type": "string"
           },
           "outcome_id": {
             "description": "已验收的业务成果编号",
-            "type": "string",
-            "x-evidence-caller-input": true,
-            "x-evidence-origin": "caller"
+            "type": "string"
           },
           "quarter_confirmation_id": {
             "description": "季度指标确认编号",
             "readOnly": true,
-            "type": "string",
-            "x-evidence-caller-input": false,
-            "x-evidence-derived-by-rule": "rule.achievement-quarter",
-            "x-evidence-origin": "derived",
-            "x-evidence-rule": "rule.achievement-quarter"
+            "type": "string"
           },
           "request_ids": {
             "description": "共同核销的指标申请编号",
             "items": {},
-            "type": "array",
-            "x-evidence-caller-input": true,
-            "x-evidence-origin": "caller"
+            "type": "array"
           }
         },
         "required": [
@@ -221,24 +205,16 @@
             "description": "确认时间",
             "format": "date-time",
             "readOnly": true,
-            "type": "string",
-            "x-evidence-caller-input": false,
-            "x-evidence-origin": "service-time"
+            "type": "string"
           },
           "id": {
             "description": "凭证编号",
-            "type": "string",
-            "x-evidence-caller-input": true,
-            "x-evidence-origin": "caller"
+            "type": "string"
           },
           "request_id": {
             "description": "年度指标申请编号",
             "readOnly": true,
-            "type": "string",
-            "x-evidence-caller-input": false,
-            "x-evidence-derived-by-rule": "rule.annual-request",
-            "x-evidence-origin": "derived",
-            "x-evidence-rule": "rule.annual-request"
+            "type": "string"
           }
         },
         "required": [
@@ -280,24 +256,16 @@
             "description": "确认时间",
             "format": "date-time",
             "readOnly": true,
-            "type": "string",
-            "x-evidence-caller-input": false,
-            "x-evidence-origin": "service-time"
+            "type": "string"
           },
           "id": {
             "description": "凭证编号",
-            "type": "string",
-            "x-evidence-caller-input": true,
-            "x-evidence-origin": "caller"
+            "type": "string"
           },
           "review_id": {
             "description": "季度复核回执编号",
             "readOnly": true,
-            "type": "string",
-            "x-evidence-caller-input": false,
-            "x-evidence-derived-by-rule": "rule.lock-review",
-            "x-evidence-origin": "derived",
-            "x-evidence-rule": "rule.lock-review"
+            "type": "string"
           }
         },
         "required": [
@@ -338,25 +306,17 @@
           "achievement_id": {
             "description": "已核验的成果凭证编号",
             "readOnly": true,
-            "type": "string",
-            "x-evidence-caller-input": false,
-            "x-evidence-derived-by-rule": "rule.reviewed-achievement",
-            "x-evidence-origin": "derived",
-            "x-evidence-rule": "rule.reviewed-achievement"
+            "type": "string"
           },
           "confirmed_at": {
             "description": "确认时间",
             "format": "date-time",
             "readOnly": true,
-            "type": "string",
-            "x-evidence-caller-input": false,
-            "x-evidence-origin": "service-time"
+            "type": "string"
           },
           "id": {
             "description": "凭证编号",
-            "type": "string",
-            "x-evidence-caller-input": true,
-            "x-evidence-origin": "caller"
+            "type": "string"
           }
         },
         "required": [
@@ -398,24 +358,16 @@
             "description": "确认时间",
             "format": "date-time",
             "readOnly": true,
-            "type": "string",
-            "x-evidence-caller-input": false,
-            "x-evidence-origin": "service-time"
+            "type": "string"
           },
           "id": {
             "description": "凭证编号",
-            "type": "string",
-            "x-evidence-caller-input": true,
-            "x-evidence-origin": "caller"
+            "type": "string"
           },
           "request_id": {
             "description": "季度指标申请编号",
             "readOnly": true,
-            "type": "string",
-            "x-evidence-caller-input": false,
-            "x-evidence-derived-by-rule": "rule.quarter-request",
-            "x-evidence-origin": "derived",
-            "x-evidence-rule": "rule.quarter-request"
+            "type": "string"
           }
         },
         "required": [
@@ -463,9 +415,7 @@
           "annual_deadline": {
             "description": "年度截止时间",
             "format": "date-time",
-            "type": "string",
-            "x-evidence-caller-input": true,
-            "x-evidence-origin": "caller"
+            "type": "string"
           },
           "fiscal_year": {
             "anyOf": [
@@ -479,30 +429,22 @@
                 "type": "string"
               }
             ],
-            "description": "考核年度",
-            "x-evidence-caller-input": true,
-            "x-evidence-origin": "caller"
+            "description": "考核年度"
           },
           "id": {
             "description": "凭证编号",
-            "type": "string",
-            "x-evidence-caller-input": true,
-            "x-evidence-origin": "caller"
+            "type": "string"
           },
           "quarter_deadlines": {
             "description": "按第一至第四季度顺序列出 UTC 截止时间",
             "items": {},
-            "type": "array",
-            "x-evidence-caller-input": true,
-            "x-evidence-origin": "caller"
+            "type": "array"
           },
           "signed_at": {
             "description": "签订时间",
             "format": "date-time",
             "readOnly": true,
-            "type": "string",
-            "x-evidence-caller-input": false,
-            "x-evidence-origin": "service-time"
+            "type": "string"
           }
         },
         "required": [
@@ -547,17 +489,11 @@
             "description": "截止时间",
             "format": "date-time",
             "readOnly": true,
-            "type": "string",
-            "x-evidence-caller-input": false,
-            "x-evidence-derived-by-rule": "rule.annual-end",
-            "x-evidence-origin": "derived",
-            "x-evidence-rule": "rule.annual-end"
+            "type": "string"
           },
           "id": {
             "description": "凭证编号",
-            "type": "string",
-            "x-evidence-caller-input": true,
-            "x-evidence-origin": "caller"
+            "type": "string"
           },
           "required_count": {
             "anyOf": [
@@ -571,17 +507,13 @@
                 "type": "string"
               }
             ],
-            "description": "需验收的项目数",
-            "x-evidence-caller-input": true,
-            "x-evidence-origin": "caller"
+            "description": "需验收的项目数"
           },
           "started_at": {
             "description": "发起时间",
             "format": "date-time",
             "readOnly": true,
-            "type": "string",
-            "x-evidence-caller-input": false,
-            "x-evidence-origin": "service-time"
+            "type": "string"
           }
         },
         "required": [
@@ -624,39 +556,27 @@
           },
           "achievement_id": {
             "description": "送审的成果凭证编号",
-            "type": "string",
-            "x-evidence-caller-input": true,
-            "x-evidence-origin": "caller"
+            "type": "string"
           },
           "expired_at": {
             "description": "截止时间",
             "format": "date-time",
             "readOnly": true,
-            "type": "string",
-            "x-evidence-caller-input": false,
-            "x-evidence-derived-by-rule": "rule.review-deadline",
-            "x-evidence-origin": "derived",
-            "x-evidence-rule": "rule.review-deadline"
+            "type": "string"
           },
           "id": {
             "description": "凭证编号",
-            "type": "string",
-            "x-evidence-caller-input": true,
-            "x-evidence-origin": "caller"
+            "type": "string"
           },
           "quarter_id": {
             "description": "待核季度指标编号",
-            "type": "string",
-            "x-evidence-caller-input": true,
-            "x-evidence-origin": "caller"
+            "type": "string"
           },
           "started_at": {
             "description": "发起时间",
             "format": "date-time",
             "readOnly": true,
-            "type": "string",
-            "x-evidence-caller-input": false,
-            "x-evidence-origin": "service-time"
+            "type": "string"
           }
         },
         "required": [
@@ -702,17 +622,11 @@
             "description": "截止时间",
             "format": "date-time",
             "readOnly": true,
-            "type": "string",
-            "x-evidence-caller-input": false,
-            "x-evidence-derived-by-rule": "rule.quarter-end",
-            "x-evidence-origin": "derived",
-            "x-evidence-rule": "rule.quarter-end"
+            "type": "string"
           },
           "id": {
             "description": "凭证编号",
-            "type": "string",
-            "x-evidence-caller-input": true,
-            "x-evidence-origin": "caller"
+            "type": "string"
           },
           "quarter": {
             "anyOf": [
@@ -726,9 +640,7 @@
                 "type": "string"
               }
             ],
-            "description": "考核年度中的季度序号，取值一至四",
-            "x-evidence-caller-input": true,
-            "x-evidence-origin": "caller"
+            "description": "考核年度中的季度序号，取值一至四"
           },
           "required_count": {
             "anyOf": [
@@ -742,17 +654,13 @@
                 "type": "string"
               }
             ],
-            "description": "需验收的项目数",
-            "x-evidence-caller-input": true,
-            "x-evidence-origin": "caller"
+            "description": "需验收的项目数"
           },
           "started_at": {
             "description": "发起时间",
             "format": "date-time",
             "readOnly": true,
-            "type": "string",
-            "x-evidence-caller-input": false,
-            "x-evidence-origin": "service-time"
+            "type": "string"
           }
         },
         "required": [
@@ -804,8 +712,7 @@
                   "annual_deadline": {
                     "description": "年度截止时间",
                     "format": "date-time",
-                    "type": "string",
-                    "x-evidence-caller-input": true
+                    "type": "string"
                   },
                   "fiscal_year": {
                     "anyOf": [
@@ -819,19 +726,16 @@
                         "type": "string"
                       }
                     ],
-                    "description": "考核年度",
-                    "x-evidence-caller-input": true
+                    "description": "考核年度"
                   },
                   "id": {
                     "description": "凭证编号",
-                    "type": "string",
-                    "x-evidence-caller-input": true
+                    "type": "string"
                   },
                   "quarter_deadlines": {
                     "description": "按第一至第四季度顺序列出 UTC 截止时间",
                     "items": {},
-                    "type": "array",
-                    "x-evidence-caller-input": true
+                    "type": "array"
                   }
                 },
                 "required": [
@@ -895,31 +799,6 @@
                 },
                 "schema": {
                   "$ref": "#/components/schemas/contract_performance-agreement"
-                },
-                "x-evidence-link-templates": {
-                  "curies": [
-                    {
-                      "href": "https://evidence.local/rels/{rel}",
-                      "name": "ev",
-                      "templated": true
-                    }
-                  ],
-                  "ev:request-annual-target": {
-                    "href": "/performance-agreements/{contractId}/annual-target",
-                    "templated": true
-                  },
-                  "ev:request-quarter-review": {
-                    "href": "/performance-agreements/{contractId}/quarter-reviews",
-                    "templated": true
-                  },
-                  "ev:request-quarterly-target": {
-                    "href": "/performance-agreements/{contractId}/quarterly-targets",
-                    "templated": true
-                  },
-                  "self": {
-                    "href": "/performance-agreements/{contractId}",
-                    "templated": true
-                  }
                 }
               }
             },
@@ -931,8 +810,7 @@
                 "schema": {
                   "format": "uri-reference",
                   "type": "string"
-                },
-                "x-evidence-uri-template": "/performance-agreements/{contractId}"
+                }
               }
             }
           },
@@ -946,27 +824,6 @@
         "summary": "签署年度绩效承诺书，双方权责自此成立",
         "tags": [
           "flow:signing"
-        ],
-        "x-evidence-allowed-party-roles": [
-          "f5cc0474-23e9-582d-92ba-5c00167d61ef",
-          "f3d051e1-89c9-5d27-929c-aa59a7d6b877"
-        ],
-        "x-evidence-context": "74f8c0ab-3650-5e30-9442-246de9b6f9d3",
-        "x-evidence-contract": "67bea59c-949a-5a85-bdf3-ec99da750795",
-        "x-evidence-derived": [],
-        "x-evidence-entity": "67bea59c-949a-5a85-bdf3-ec99da750795",
-        "x-evidence-exposure": "external",
-        "x-evidence-purpose": "sign",
-        "x-evidence-service": "service.performance-contract",
-        "x-evidence-stamped": [
-          "signed_at"
-        ],
-        "x-evidence-stories": [
-          {
-            "kind": "primary",
-            "role": "primary",
-            "storyId": "credit-quarter-and-year"
-          }
         ]
       }
     },
@@ -1001,8 +858,7 @@
                 "properties": {
                   "id": {
                     "description": "凭证编号",
-                    "type": "string",
-                    "x-evidence-caller-input": true
+                    "type": "string"
                   },
                   "required_count": {
                     "anyOf": [
@@ -1016,8 +872,7 @@
                         "type": "string"
                       }
                     ],
-                    "description": "需验收的项目数",
-                    "x-evidence-caller-input": true
+                    "description": "需验收的项目数"
                   }
                 },
                 "required": [
@@ -1065,23 +920,6 @@
                 },
                 "schema": {
                   "$ref": "#/components/schemas/request_annual-target"
-                },
-                "x-evidence-link-templates": {
-                  "curies": [
-                    {
-                      "href": "https://evidence.local/rels/{rel}",
-                      "name": "ev",
-                      "templated": true
-                    }
-                  ],
-                  "ev:confirm-annual-target": {
-                    "href": "/performance-agreements/{contractId}/annual-target/confirmation",
-                    "templated": true
-                  },
-                  "self": {
-                    "href": "/performance-agreements/{contractId}/annual-target",
-                    "templated": true
-                  }
                 }
               }
             },
@@ -1093,8 +931,7 @@
                 "schema": {
                   "format": "uri-reference",
                   "type": "string"
-                },
-                "x-evidence-uri-template": "/performance-agreements/{contractId}/annual-target"
+                }
               }
             }
           },
@@ -1108,32 +945,6 @@
         "summary": "发起年度指标申请，开启一个有截止时间的履约窗口",
         "tags": [
           "flow:fulfillment"
-        ],
-        "x-evidence-allowed-party-roles": [
-          "f5cc0474-23e9-582d-92ba-5c00167d61ef"
-        ],
-        "x-evidence-context": "74f8c0ab-3650-5e30-9442-246de9b6f9d3",
-        "x-evidence-contract": "67bea59c-949a-5a85-bdf3-ec99da750795",
-        "x-evidence-derived": [
-          {
-            "name": "expired_at",
-            "ruleRef": "rule.annual-end"
-          }
-        ],
-        "x-evidence-entity": "6d76d7fb-564c-5308-98fe-ebb78073a92a",
-        "x-evidence-exposure": "external",
-        "x-evidence-fulfillment-request": "6d76d7fb-564c-5308-98fe-ebb78073a92a",
-        "x-evidence-purpose": "request",
-        "x-evidence-service": "service.performance-contract",
-        "x-evidence-stamped": [
-          "started_at"
-        ],
-        "x-evidence-stories": [
-          {
-            "kind": "primary",
-            "role": "primary",
-            "storyId": "credit-quarter-and-year"
-          }
         ]
       }
     },
@@ -1167,8 +978,7 @@
                 "properties": {
                   "id": {
                     "description": "凭证编号",
-                    "type": "string",
-                    "x-evidence-caller-input": true
+                    "type": "string"
                   }
                 },
                 "required": [
@@ -1214,23 +1024,6 @@
                 },
                 "schema": {
                   "$ref": "#/components/schemas/confirmation_annual-target"
-                },
-                "x-evidence-link-templates": {
-                  "curies": [
-                    {
-                      "href": "https://evidence.local/rels/{rel}",
-                      "name": "ev",
-                      "templated": true
-                    }
-                  ],
-                  "ev:confirm-achievement": {
-                    "href": "/performance-agreements/{contractId}/confirmations/achievements",
-                    "templated": true
-                  },
-                  "self": {
-                    "href": "/performance-agreements/{contractId}/confirmations/annual-targets/{annualTargetId}",
-                    "templated": true
-                  }
                 }
               }
             },
@@ -1242,8 +1035,7 @@
                 "schema": {
                   "format": "uri-reference",
                   "type": "string"
-                },
-                "x-evidence-uri-template": "/performance-agreements/{contractId}/confirmations/annual-targets/{annualTargetId}"
+                }
               }
             }
           },
@@ -1257,33 +1049,6 @@
         "summary": "登记年度指标确认",
         "tags": [
           "flow:fulfillment"
-        ],
-        "x-evidence-allowed-party-roles": [
-          "f3d051e1-89c9-5d27-929c-aa59a7d6b877"
-        ],
-        "x-evidence-context": "74f8c0ab-3650-5e30-9442-246de9b6f9d3",
-        "x-evidence-contract": "67bea59c-949a-5a85-bdf3-ec99da750795",
-        "x-evidence-derived": [
-          {
-            "name": "request_id",
-            "ruleRef": "rule.annual-request"
-          }
-        ],
-        "x-evidence-entity": "fed64d3b-b48c-5e9c-8b95-7383e0981360",
-        "x-evidence-exposure": "external",
-        "x-evidence-fulfillment-confirmation": "fed64d3b-b48c-5e9c-8b95-7383e0981360",
-        "x-evidence-fulfillment-request": "6d76d7fb-564c-5308-98fe-ebb78073a92a",
-        "x-evidence-purpose": "confirm",
-        "x-evidence-service": "service.performance-contract",
-        "x-evidence-stamped": [
-          "confirmed_at"
-        ],
-        "x-evidence-stories": [
-          {
-            "kind": "primary",
-            "role": "primary",
-            "storyId": "credit-quarter-and-year"
-          }
         ]
       }
     },
@@ -1322,13 +1087,11 @@
                 "properties": {
                   "id": {
                     "description": "凭证编号",
-                    "type": "string",
-                    "x-evidence-caller-input": true
+                    "type": "string"
                   },
                   "outcome_id": {
                     "description": "已验收的业务成果编号",
-                    "type": "string",
-                    "x-evidence-caller-input": true
+                    "type": "string"
                   },
                   "request_ids": {
                     "description": "此共享凭证关联的履约请求实例 ID",
@@ -1338,8 +1101,7 @@
                     },
                     "minItems": 1,
                     "type": "array",
-                    "uniqueItems": true,
-                    "x-evidence-caller-input": true
+                    "uniqueItems": true
                   }
                 },
                 "required": [
@@ -1393,23 +1155,6 @@
                 },
                 "schema": {
                   "$ref": "#/components/schemas/confirmation_achievement"
-                },
-                "x-evidence-link-templates": {
-                  "curies": [
-                    {
-                      "href": "https://evidence.local/rels/{rel}",
-                      "name": "ev",
-                      "templated": true
-                    }
-                  ],
-                  "ev:request-quarter-review": {
-                    "href": "/performance-agreements/{contractId}/quarter-reviews",
-                    "templated": true
-                  },
-                  "self": {
-                    "href": "/performance-agreements/{contractId}/confirmations/achievements/{achievementId}",
-                    "templated": true
-                  }
                 }
               }
             },
@@ -1421,8 +1166,7 @@
                 "schema": {
                   "format": "uri-reference",
                   "type": "string"
-                },
-                "x-evidence-uri-template": "/performance-agreements/{contractId}/confirmations/achievements/{achievementId}"
+                }
               }
             }
           },
@@ -1436,40 +1180,6 @@
         "summary": "登记成果验收确认",
         "tags": [
           "flow:fulfillment"
-        ],
-        "x-evidence-allowed-party-roles": [
-          "f3d051e1-89c9-5d27-929c-aa59a7d6b877"
-        ],
-        "x-evidence-context": "74f8c0ab-3650-5e30-9442-246de9b6f9d3",
-        "x-evidence-contract": "67bea59c-949a-5a85-bdf3-ec99da750795",
-        "x-evidence-derived": [
-          {
-            "name": "annual_confirmation_id",
-            "ruleRef": "rule.achievement-annual"
-          },
-          {
-            "name": "quarter_confirmation_id",
-            "ruleRef": "rule.achievement-quarter"
-          }
-        ],
-        "x-evidence-entity": "9c9ffc88-9178-535c-8a57-455e218ad34b",
-        "x-evidence-exposure": "external",
-        "x-evidence-fulfillment-confirmation": "9c9ffc88-9178-535c-8a57-455e218ad34b",
-        "x-evidence-fulfillment-requests": [
-          "6d76d7fb-564c-5308-98fe-ebb78073a92a",
-          "1b3d9a74-e6a5-5817-bc97-ea16691e706b"
-        ],
-        "x-evidence-purpose": "confirm",
-        "x-evidence-service": "service.performance-contract",
-        "x-evidence-stamped": [
-          "confirmed_at"
-        ],
-        "x-evidence-stories": [
-          {
-            "kind": "primary",
-            "role": "primary",
-            "storyId": "credit-quarter-and-year"
-          }
         ]
       }
     },
@@ -1505,18 +1215,15 @@
                 "properties": {
                   "achievement_id": {
                     "description": "送审的成果凭证编号",
-                    "type": "string",
-                    "x-evidence-caller-input": true
+                    "type": "string"
                   },
                   "id": {
                     "description": "凭证编号",
-                    "type": "string",
-                    "x-evidence-caller-input": true
+                    "type": "string"
                   },
                   "quarter_id": {
                     "description": "待核季度指标编号",
-                    "type": "string",
-                    "x-evidence-caller-input": true
+                    "type": "string"
                   }
                 },
                 "required": [
@@ -1566,23 +1273,6 @@
                 },
                 "schema": {
                   "$ref": "#/components/schemas/request_quarter-review"
-                },
-                "x-evidence-link-templates": {
-                  "curies": [
-                    {
-                      "href": "https://evidence.local/rels/{rel}",
-                      "name": "ev",
-                      "templated": true
-                    }
-                  ],
-                  "ev:confirm-quarter-review": {
-                    "href": "/performance-agreements/{contractId}/quarter-reviews/{reviewId}/confirmation",
-                    "templated": true
-                  },
-                  "self": {
-                    "href": "/performance-agreements/{contractId}/quarter-reviews/{reviewId}",
-                    "templated": true
-                  }
                 }
               }
             },
@@ -1594,8 +1284,7 @@
                 "schema": {
                   "format": "uri-reference",
                   "type": "string"
-                },
-                "x-evidence-uri-template": "/performance-agreements/{contractId}/quarter-reviews/{reviewId}"
+                }
               }
             }
           },
@@ -1609,32 +1298,6 @@
         "summary": "发起季度复核申请，开启一个有截止时间的履约窗口",
         "tags": [
           "flow:fulfillment"
-        ],
-        "x-evidence-allowed-party-roles": [
-          "f3d051e1-89c9-5d27-929c-aa59a7d6b877"
-        ],
-        "x-evidence-context": "74f8c0ab-3650-5e30-9442-246de9b6f9d3",
-        "x-evidence-contract": "67bea59c-949a-5a85-bdf3-ec99da750795",
-        "x-evidence-derived": [
-          {
-            "name": "expired_at",
-            "ruleRef": "rule.review-deadline"
-          }
-        ],
-        "x-evidence-entity": "29d20be9-ac57-5da7-a5e7-c76a4b1879fd",
-        "x-evidence-exposure": "external",
-        "x-evidence-fulfillment-request": "29d20be9-ac57-5da7-a5e7-c76a4b1879fd",
-        "x-evidence-purpose": "request",
-        "x-evidence-service": "service.performance-contract",
-        "x-evidence-stamped": [
-          "started_at"
-        ],
-        "x-evidence-stories": [
-          {
-            "kind": "primary",
-            "role": "primary",
-            "storyId": "credit-quarter-and-year"
-          }
         ]
       }
     },
@@ -1676,8 +1339,7 @@
                 "properties": {
                   "id": {
                     "description": "凭证编号",
-                    "type": "string",
-                    "x-evidence-caller-input": true
+                    "type": "string"
                   }
                 },
                 "required": [
@@ -1723,23 +1385,6 @@
                 },
                 "schema": {
                   "$ref": "#/components/schemas/confirmation_quarter-review"
-                },
-                "x-evidence-link-templates": {
-                  "curies": [
-                    {
-                      "href": "https://evidence.local/rels/{rel}",
-                      "name": "ev",
-                      "templated": true
-                    }
-                  ],
-                  "ev:confirm-quarter-lock": {
-                    "href": "/performance-agreements/{contractId}/quarterly-targets/{targetId}/confirmation/quarter-lock",
-                    "templated": true
-                  },
-                  "self": {
-                    "href": "/performance-agreements/{contractId}/confirmations/quarter-reviews/{quarterReviewId}",
-                    "templated": true
-                  }
                 }
               }
             },
@@ -1751,8 +1396,7 @@
                 "schema": {
                   "format": "uri-reference",
                   "type": "string"
-                },
-                "x-evidence-uri-template": "/performance-agreements/{contractId}/confirmations/quarter-reviews/{quarterReviewId}"
+                }
               }
             }
           },
@@ -1766,33 +1410,6 @@
         "summary": "登记季度复核回执",
         "tags": [
           "flow:fulfillment"
-        ],
-        "x-evidence-allowed-party-roles": [
-          "f5cc0474-23e9-582d-92ba-5c00167d61ef"
-        ],
-        "x-evidence-context": "74f8c0ab-3650-5e30-9442-246de9b6f9d3",
-        "x-evidence-contract": "67bea59c-949a-5a85-bdf3-ec99da750795",
-        "x-evidence-derived": [
-          {
-            "name": "achievement_id",
-            "ruleRef": "rule.reviewed-achievement"
-          }
-        ],
-        "x-evidence-entity": "b0d1975e-f7b6-5b37-8029-887fda4d2ea3",
-        "x-evidence-exposure": "external",
-        "x-evidence-fulfillment-confirmation": "b0d1975e-f7b6-5b37-8029-887fda4d2ea3",
-        "x-evidence-fulfillment-request": "29d20be9-ac57-5da7-a5e7-c76a4b1879fd",
-        "x-evidence-purpose": "confirm",
-        "x-evidence-service": "service.performance-contract",
-        "x-evidence-stamped": [
-          "confirmed_at"
-        ],
-        "x-evidence-stories": [
-          {
-            "kind": "primary",
-            "role": "primary",
-            "storyId": "credit-quarter-and-year"
-          }
         ]
       }
     },
@@ -1828,8 +1445,7 @@
                 "properties": {
                   "id": {
                     "description": "凭证编号",
-                    "type": "string",
-                    "x-evidence-caller-input": true
+                    "type": "string"
                   },
                   "quarter": {
                     "anyOf": [
@@ -1843,8 +1459,7 @@
                         "type": "string"
                       }
                     ],
-                    "description": "考核年度中的季度序号，取值一至四",
-                    "x-evidence-caller-input": true
+                    "description": "考核年度中的季度序号，取值一至四"
                   },
                   "required_count": {
                     "anyOf": [
@@ -1858,8 +1473,7 @@
                         "type": "string"
                       }
                     ],
-                    "description": "需验收的项目数",
-                    "x-evidence-caller-input": true
+                    "description": "需验收的项目数"
                   }
                 },
                 "required": [
@@ -1917,31 +1531,6 @@
                 },
                 "schema": {
                   "$ref": "#/components/schemas/request_quarterly-target"
-                },
-                "x-evidence-link-templates": {
-                  "curies": [
-                    {
-                      "href": "https://evidence.local/rels/{rel}",
-                      "name": "ev",
-                      "templated": true
-                    }
-                  ],
-                  "ev:confirm-quarter-lock": {
-                    "href": "/performance-agreements/{contractId}/quarterly-targets/{targetId}/confirmation/quarter-lock",
-                    "templated": true
-                  },
-                  "ev:confirm-quarterly-target": {
-                    "href": "/performance-agreements/{contractId}/quarterly-targets/{targetId}/confirmation/quarterly-target",
-                    "templated": true
-                  },
-                  "ev:request-quarter-review": {
-                    "href": "/performance-agreements/{contractId}/quarter-reviews",
-                    "templated": true
-                  },
-                  "self": {
-                    "href": "/performance-agreements/{contractId}/quarterly-targets/{targetId}",
-                    "templated": true
-                  }
                 }
               }
             },
@@ -1953,8 +1542,7 @@
                 "schema": {
                   "format": "uri-reference",
                   "type": "string"
-                },
-                "x-evidence-uri-template": "/performance-agreements/{contractId}/quarterly-targets/{targetId}"
+                }
               }
             }
           },
@@ -1968,32 +1556,6 @@
         "summary": "发起季度指标申请，开启一个有截止时间的履约窗口",
         "tags": [
           "flow:fulfillment"
-        ],
-        "x-evidence-allowed-party-roles": [
-          "f5cc0474-23e9-582d-92ba-5c00167d61ef"
-        ],
-        "x-evidence-context": "74f8c0ab-3650-5e30-9442-246de9b6f9d3",
-        "x-evidence-contract": "67bea59c-949a-5a85-bdf3-ec99da750795",
-        "x-evidence-derived": [
-          {
-            "name": "expired_at",
-            "ruleRef": "rule.quarter-end"
-          }
-        ],
-        "x-evidence-entity": "1b3d9a74-e6a5-5817-bc97-ea16691e706b",
-        "x-evidence-exposure": "external",
-        "x-evidence-fulfillment-request": "1b3d9a74-e6a5-5817-bc97-ea16691e706b",
-        "x-evidence-purpose": "request",
-        "x-evidence-service": "service.performance-contract",
-        "x-evidence-stamped": [
-          "started_at"
-        ],
-        "x-evidence-stories": [
-          {
-            "kind": "primary",
-            "role": "primary",
-            "storyId": "credit-quarter-and-year"
-          }
         ]
       }
     },
@@ -2042,8 +1604,7 @@
                 "properties": {
                   "id": {
                     "description": "凭证编号",
-                    "type": "string",
-                    "x-evidence-caller-input": true
+                    "type": "string"
                   }
                 },
                 "required": [
@@ -2085,19 +1646,6 @@
                 },
                 "schema": {
                   "$ref": "#/components/schemas/confirmation_quarter-lock"
-                },
-                "x-evidence-link-templates": {
-                  "curies": [
-                    {
-                      "href": "https://evidence.local/rels/{rel}",
-                      "name": "ev",
-                      "templated": true
-                    }
-                  ],
-                  "self": {
-                    "href": "/performance-agreements/{contractId}/confirmations/quarter-locks/{quarterLockId}",
-                    "templated": true
-                  }
                 }
               }
             },
@@ -2109,8 +1657,7 @@
                 "schema": {
                   "format": "uri-reference",
                   "type": "string"
-                },
-                "x-evidence-uri-template": "/performance-agreements/{contractId}/confirmations/quarter-locks/{quarterLockId}"
+                }
               }
             }
           },
@@ -2138,38 +1685,6 @@
         "summary": "登记季度锁账回执",
         "tags": [
           "flow:fulfillment"
-        ],
-        "x-evidence-allowed-party-roles": [
-          "f3d051e1-89c9-5d27-929c-aa59a7d6b877"
-        ],
-        "x-evidence-context": "74f8c0ab-3650-5e30-9442-246de9b6f9d3",
-        "x-evidence-contract": "67bea59c-949a-5a85-bdf3-ec99da750795",
-        "x-evidence-derived": [
-          {
-            "name": "review_id",
-            "ruleRef": "rule.lock-review"
-          }
-        ],
-        "x-evidence-entity": "b1d8609e-b088-5f32-b71c-17d8cdb739bf",
-        "x-evidence-exposure": "external",
-        "x-evidence-fulfillment-confirmation": "b1d8609e-b088-5f32-b71c-17d8cdb739bf",
-        "x-evidence-fulfillment-request": "1b3d9a74-e6a5-5817-bc97-ea16691e706b",
-        "x-evidence-purpose": "confirm",
-        "x-evidence-service": "service.performance-contract",
-        "x-evidence-stamped": [
-          "confirmed_at"
-        ],
-        "x-evidence-stories": [
-          {
-            "kind": "primary",
-            "role": "negative",
-            "storyId": "credit-quarter-and-year"
-          },
-          {
-            "kind": "primary",
-            "role": "primary",
-            "storyId": "credit-quarter-and-year"
-          }
         ]
       }
     },
@@ -2211,8 +1726,7 @@
                 "properties": {
                   "id": {
                     "description": "凭证编号",
-                    "type": "string",
-                    "x-evidence-caller-input": true
+                    "type": "string"
                   }
                 },
                 "required": [
@@ -2258,23 +1772,6 @@
                 },
                 "schema": {
                   "$ref": "#/components/schemas/confirmation_quarterly-target"
-                },
-                "x-evidence-link-templates": {
-                  "curies": [
-                    {
-                      "href": "https://evidence.local/rels/{rel}",
-                      "name": "ev",
-                      "templated": true
-                    }
-                  ],
-                  "ev:confirm-achievement": {
-                    "href": "/performance-agreements/{contractId}/confirmations/achievements",
-                    "templated": true
-                  },
-                  "self": {
-                    "href": "/performance-agreements/{contractId}/confirmations/quarterly-targets/{quarterlyTargetId}",
-                    "templated": true
-                  }
                 }
               }
             },
@@ -2286,8 +1783,7 @@
                 "schema": {
                   "format": "uri-reference",
                   "type": "string"
-                },
-                "x-evidence-uri-template": "/performance-agreements/{contractId}/confirmations/quarterly-targets/{quarterlyTargetId}"
+                }
               }
             }
           },
@@ -2301,33 +1797,6 @@
         "summary": "登记季度指标确认",
         "tags": [
           "flow:fulfillment"
-        ],
-        "x-evidence-allowed-party-roles": [
-          "f3d051e1-89c9-5d27-929c-aa59a7d6b877"
-        ],
-        "x-evidence-context": "74f8c0ab-3650-5e30-9442-246de9b6f9d3",
-        "x-evidence-contract": "67bea59c-949a-5a85-bdf3-ec99da750795",
-        "x-evidence-derived": [
-          {
-            "name": "request_id",
-            "ruleRef": "rule.quarter-request"
-          }
-        ],
-        "x-evidence-entity": "60166131-ac92-54a2-a968-47d514c7fdd8",
-        "x-evidence-exposure": "external",
-        "x-evidence-fulfillment-confirmation": "60166131-ac92-54a2-a968-47d514c7fdd8",
-        "x-evidence-fulfillment-request": "1b3d9a74-e6a5-5817-bc97-ea16691e706b",
-        "x-evidence-purpose": "confirm",
-        "x-evidence-service": "service.performance-contract",
-        "x-evidence-stamped": [
-          "confirmed_at"
-        ],
-        "x-evidence-stories": [
-          {
-            "kind": "primary",
-            "role": "primary",
-            "storyId": "credit-quarter-and-year"
-          }
         ]
       }
     }
@@ -2342,30 +1811,6 @@
       "description": "发起履约请求与登记确认凭证。",
       "name": "flow:fulfillment",
       "x-displayName": "正常履约"
-    }
-  ],
-  "x-evidence-hypermedia-format": "hal",
-  "x-evidence-model": "performance-agreement",
-  "x-evidence-model-version": "1.0.0",
-  "x-evidence-services": [
-    {
-      "contextRef": "74f8c0ab-3650-5e30-9442-246de9b6f9d3",
-      "id": "service.performance-contract",
-      "kind": "fulfillment",
-      "routePrefixes": [
-        "/performance-agreements"
-      ],
-      "routes": [
-        "route.confirm.60166131-ac92-54a2-a968-47d514c7fdd8",
-        "route.confirm.9c9ffc88-9178-535c-8a57-455e218ad34b",
-        "route.confirm.b0d1975e-f7b6-5b37-8029-887fda4d2ea3",
-        "route.confirm.b1d8609e-b088-5f32-b71c-17d8cdb739bf",
-        "route.confirm.fed64d3b-b48c-5e9c-8b95-7383e0981360",
-        "route.request.1b3d9a74-e6a5-5817-bc97-ea16691e706b",
-        "route.request.29d20be9-ac57-5da7-a5e7-c76a4b1879fd",
-        "route.request.6d76d7fb-564c-5308-98fe-ebb78073a92a",
-        "route.sign.67bea59c-949a-5a85-bdf3-ec99da750795"
-      ]
     }
   ],
   "x-tagGroups": [
