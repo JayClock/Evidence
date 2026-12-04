@@ -10911,126 +10911,456 @@
                               "type": "frame",
                               "id": "Y0G7zS",
                               "name": "业务单据",
+                              "clip": true,
                               "width": "fill_container",
+                              "fill": "$surface",
+                              "cornerRadius": 8,
                               "stroke": "$border",
-                              "strokeWidth": {
-                                "top": 1
-                              },
+                              "strokeWidth": 1,
+                              "strokeAlignment": "inner",
                               "layout": "vertical",
-                              "gap": 5,
-                              "padding": [
-                                8,
-                                0,
-                                0,
-                                0
-                              ],
                               "children": [
                                 {
-                                  "type": "text",
-                                  "id": "v60CKK",
-                                  "name": "单据标题",
-                                  "fill": "$foreground",
-                                  "content": "《收货确认单》",
-                                  "fontFamily": "Inter",
-                                  "fontSize": 13,
-                                  "fontWeight": "600"
-                                },
-                                {
                                   "type": "frame",
-                                  "id": "SFLy8",
-                                  "name": "实收数量",
+                                  "id": "rXllx",
+                                  "name": "DocHeader",
                                   "width": "fill_container",
-                                  "gap": 12,
+                                  "fill": "#fcfdff",
+                                  "stroke": "$border",
+                                  "strokeWidth": {
+                                    "bottom": 1
+                                  },
+                                  "strokeAlignment": "inner",
+                                  "gap": 8,
+                                  "padding": [
+                                    8,
+                                    10
+                                  ],
+                                  "justifyContent": "space_between",
+                                  "alignItems": "center",
                                   "children": [
                                     {
-                                      "type": "text",
-                                      "id": "h0jzW",
-                                      "name": "实收数量标签",
-                                      "fill": "$muted-foreground",
-                                      "textGrowth": "fixed-width",
-                                      "width": 88,
-                                      "content": "实收数量",
-                                      "fontFamily": "Inter",
-                                      "fontSize": 11.5,
-                                      "fontWeight": "normal"
+                                      "type": "frame",
+                                      "id": "Zvmxu",
+                                      "name": "DocTitleWrap",
+                                      "gap": 5,
+                                      "alignItems": "center",
+                                      "children": [
+                                        {
+                                          "type": "text",
+                                          "id": "Z4Yjd",
+                                          "name": "单据标题",
+                                          "fill": "$foreground",
+                                          "content": "《收货确认单》",
+                                          "fontFamily": "Inter",
+                                          "fontSize": 12.5,
+                                          "fontWeight": "600"
+                                        },
+                                        {
+                                          "type": "text",
+                                          "id": "p1C8U5",
+                                          "name": "DocRefCode",
+                                          "fill": "$muted-foreground",
+                                          "content": "· RCV-2026-0812",
+                                          "fontFamily": "Inter",
+                                          "fontSize": 10.5,
+                                          "fontWeight": "normal"
+                                        }
+                                      ]
                                     },
                                     {
-                                      "type": "text",
-                                      "id": "s1ld1o",
-                                      "name": "实收数量值",
-                                      "fill": "$foreground",
-                                      "textGrowth": "fixed-width",
-                                      "width": "fill_container",
-                                      "content": "12 件",
-                                      "fontFamily": "Inter",
-                                      "fontSize": 11.5,
-                                      "fontWeight": "normal"
+                                      "type": "frame",
+                                      "id": "nmZSW",
+                                      "name": "DocStatusBadge",
+                                      "fill": "$success-subtle",
+                                      "cornerRadius": 999,
+                                      "stroke": "$success-border",
+                                      "strokeWidth": 1,
+                                      "strokeAlignment": "inner",
+                                      "padding": [
+                                        2,
+                                        8
+                                      ],
+                                      "children": [
+                                        {
+                                          "type": "text",
+                                          "id": "iYyOl",
+                                          "name": "DocStatusTxt",
+                                          "fill": "$success",
+                                          "content": "已签收",
+                                          "fontFamily": "Inter",
+                                          "fontSize": 10.5,
+                                          "fontWeight": "500"
+                                        }
+                                      ]
                                     }
                                   ]
                                 },
                                 {
                                   "type": "frame",
-                                  "id": "q49Hmg",
-                                  "name": "对应订单",
+                                  "id": "GojW8",
+                                  "name": "SubmittedSection",
                                   "width": "fill_container",
-                                  "gap": 12,
+                                  "layout": "vertical",
+                                  "gap": 7,
+                                  "padding": [
+                                    8,
+                                    10
+                                  ],
                                   "children": [
                                     {
-                                      "type": "text",
-                                      "id": "N3CxY",
-                                      "name": "对应订单标签",
-                                      "fill": "$muted-foreground",
-                                      "textGrowth": "fixed-width",
-                                      "width": 88,
-                                      "content": "对应订单",
-                                      "fontFamily": "Inter",
-                                      "fontSize": 11.5,
-                                      "fontWeight": "normal"
+                                      "type": "frame",
+                                      "id": "wLBjN",
+                                      "name": "SubmittedSectionHead",
+                                      "gap": 5,
+                                      "alignItems": "center",
+                                      "children": [
+                                        {
+                                          "type": "ellipse",
+                                          "id": "Z1ovZu",
+                                          "name": "SubmittedDot",
+                                          "fill": "$primary",
+                                          "width": 6,
+                                          "height": 6
+                                        },
+                                        {
+                                          "type": "text",
+                                          "id": "HtyLW",
+                                          "name": "SubmittedLabel",
+                                          "fill": "$muted-foreground",
+                                          "content": "本次提交内容（仓储管理员填报）",
+                                          "fontFamily": "Inter",
+                                          "fontSize": 10.5,
+                                          "fontWeight": "600"
+                                        }
+                                      ]
                                     },
                                     {
-                                      "type": "text",
-                                      "id": "lwHWN",
-                                      "name": "对应订单值",
-                                      "fill": "$foreground",
-                                      "textGrowth": "fixed-width",
+                                      "type": "frame",
+                                      "id": "w3xLG",
+                                      "name": "SubmittedFieldList",
                                       "width": "fill_container",
-                                      "content": "《采购订单》",
-                                      "fontFamily": "Inter",
-                                      "fontSize": 11.5,
-                                      "fontWeight": "normal"
+                                      "layout": "vertical",
+                                      "gap": 6,
+                                      "children": [
+                                        {
+                                          "type": "frame",
+                                          "id": "owJia",
+                                          "name": "实收数量Row",
+                                          "width": "fill_container",
+                                          "gap": 10,
+                                          "justifyContent": "space_between",
+                                          "alignItems": "center",
+                                          "children": [
+                                            {
+                                              "type": "text",
+                                              "id": "KcPqS",
+                                              "name": "实收数量Label",
+                                              "fill": "$muted-foreground",
+                                              "content": "实收数量",
+                                              "fontFamily": "Inter",
+                                              "fontSize": 11.5,
+                                              "fontWeight": "normal"
+                                            },
+                                            {
+                                              "type": "frame",
+                                              "id": "c9dtKD",
+                                              "name": "实收数量ValWrap",
+                                              "layout": "vertical",
+                                              "gap": 2,
+                                              "alignItems": "end",
+                                              "children": [
+                                                {
+                                                  "type": "text",
+                                                  "id": "J3uHAm",
+                                                  "name": "实收数量Val",
+                                                  "fill": "$foreground",
+                                                  "content": "12 件",
+                                                  "fontFamily": "Inter",
+                                                  "fontSize": 12.5,
+                                                  "fontWeight": "600"
+                                                }
+                                              ]
+                                            }
+                                          ]
+                                        },
+                                        {
+                                          "type": "frame",
+                                          "id": "okU8V",
+                                          "name": "签收时间Row",
+                                          "width": "fill_container",
+                                          "gap": 10,
+                                          "justifyContent": "space_between",
+                                          "alignItems": "center",
+                                          "children": [
+                                            {
+                                              "type": "text",
+                                              "id": "DzOtU",
+                                              "name": "签收时间Label",
+                                              "fill": "$muted-foreground",
+                                              "content": "签收时间",
+                                              "fontFamily": "Inter",
+                                              "fontSize": 11.5,
+                                              "fontWeight": "normal"
+                                            },
+                                            {
+                                              "type": "frame",
+                                              "id": "AFBSg",
+                                              "name": "签收时间ValWrap",
+                                              "layout": "vertical",
+                                              "gap": 2,
+                                              "alignItems": "end",
+                                              "children": [
+                                                {
+                                                  "type": "text",
+                                                  "id": "k0cy6u",
+                                                  "name": "签收时间Val",
+                                                  "fill": "$foreground",
+                                                  "content": "2026年8月12日 10:00",
+                                                  "fontFamily": "Inter",
+                                                  "fontSize": 11.5,
+                                                  "fontWeight": "500"
+                                                }
+                                              ]
+                                            }
+                                          ]
+                                        },
+                                        {
+                                          "type": "frame",
+                                          "id": "Q5Svc",
+                                          "name": "对应订单Row",
+                                          "width": "fill_container",
+                                          "gap": 10,
+                                          "justifyContent": "space_between",
+                                          "alignItems": "center",
+                                          "children": [
+                                            {
+                                              "type": "text",
+                                              "id": "HeAZw",
+                                              "name": "对应订单Label",
+                                              "fill": "$muted-foreground",
+                                              "content": "对应订单",
+                                              "fontFamily": "Inter",
+                                              "fontSize": 11.5,
+                                              "fontWeight": "normal"
+                                            },
+                                            {
+                                              "type": "frame",
+                                              "id": "EUq8K",
+                                              "name": "对应订单ValWrap",
+                                              "layout": "vertical",
+                                              "gap": 2,
+                                              "alignItems": "end",
+                                              "children": [
+                                                {
+                                                  "type": "frame",
+                                                  "id": "yTg4g",
+                                                  "name": "对应订单RefChip",
+                                                  "fill": "$accent",
+                                                  "cornerRadius": 5,
+                                                  "padding": [
+                                                    1,
+                                                    7
+                                                  ],
+                                                  "children": [
+                                                    {
+                                                      "type": "text",
+                                                      "id": "XGhYS",
+                                                      "name": "对应订单RefText",
+                                                      "fill": "$primary",
+                                                      "content": "《采购订单》",
+                                                      "fontFamily": "Inter",
+                                                      "fontSize": 11,
+                                                      "fontWeight": "500"
+                                                    }
+                                                  ]
+                                                }
+                                              ]
+                                            }
+                                          ]
+                                        }
+                                      ]
                                     }
                                   ]
                                 },
                                 {
                                   "type": "frame",
-                                  "id": "j1TtL",
-                                  "name": "签收时间",
+                                  "id": "e7vFW",
+                                  "name": "SystemSection",
                                   "width": "fill_container",
-                                  "gap": 12,
+                                  "fill": "$background",
+                                  "stroke": "$border",
+                                  "strokeWidth": {
+                                    "top": 1
+                                  },
+                                  "strokeAlignment": "inner",
+                                  "strokeDash": [
+                                    4,
+                                    3
+                                  ],
+                                  "layout": "vertical",
+                                  "gap": 7,
+                                  "padding": [
+                                    8,
+                                    10
+                                  ],
                                   "children": [
                                     {
-                                      "type": "text",
-                                      "id": "U2ocxv",
-                                      "name": "签收时间标签",
-                                      "fill": "$muted-foreground",
-                                      "textGrowth": "fixed-width",
-                                      "width": 88,
-                                      "content": "签收时间",
-                                      "fontFamily": "Inter",
-                                      "fontSize": 11.5,
-                                      "fontWeight": "normal"
+                                      "type": "frame",
+                                      "id": "blHdT",
+                                      "name": "SystemSectionHead",
+                                      "width": "fill_container",
+                                      "justifyContent": "space_between",
+                                      "alignItems": "center",
+                                      "children": [
+                                        {
+                                          "type": "frame",
+                                          "id": "Kpv3o",
+                                          "name": "SystemHeadLeft",
+                                          "gap": 5,
+                                          "alignItems": "center",
+                                          "children": [
+                                            {
+                                              "type": "ellipse",
+                                              "id": "pIIQE",
+                                              "name": "SystemDot",
+                                              "fill": "$neutral-dot",
+                                              "width": 6,
+                                              "height": 6
+                                            },
+                                            {
+                                              "type": "text",
+                                              "id": "NAElQ",
+                                              "name": "SystemLabel",
+                                              "fill": "$muted-foreground",
+                                              "content": "系统自动核定 / 带出（2 项）",
+                                              "fontFamily": "Inter",
+                                              "fontSize": 10.5,
+                                              "fontWeight": "600"
+                                            }
+                                          ]
+                                        },
+                                        {
+                                          "type": "text",
+                                          "id": "bxnlR",
+                                          "name": "SystemToggleTxt",
+                                          "fill": "$primary",
+                                          "content": "收起",
+                                          "fontFamily": "Inter",
+                                          "fontSize": 10.5,
+                                          "fontWeight": "500"
+                                        }
+                                      ]
                                     },
                                     {
-                                      "type": "text",
-                                      "id": "VO41l",
-                                      "name": "签收时间值",
-                                      "fill": "$foreground",
-                                      "textGrowth": "fixed-width",
+                                      "type": "frame",
+                                      "id": "VCiMJ",
+                                      "name": "SystemFieldList",
                                       "width": "fill_container",
-                                      "content": "2026年8月12日 10:00",
-                                      "fontFamily": "Inter",
-                                      "fontSize": 11.5,
-                                      "fontWeight": "normal"
+                                      "layout": "vertical",
+                                      "gap": 6,
+                                      "children": [
+                                        {
+                                          "type": "frame",
+                                          "id": "e4Irz",
+                                          "name": "约定订单数量Row",
+                                          "width": "fill_container",
+                                          "gap": 10,
+                                          "justifyContent": "space_between",
+                                          "children": [
+                                            {
+                                              "type": "text",
+                                              "id": "PSThP",
+                                              "name": "约定订单数量Label",
+                                              "fill": "$muted-foreground",
+                                              "content": "约定订单数量",
+                                              "fontFamily": "Inter",
+                                              "fontSize": 11.5,
+                                              "fontWeight": "normal"
+                                            },
+                                            {
+                                              "type": "frame",
+                                              "id": "OhxGU",
+                                              "name": "约定订单数量ValWrap",
+                                              "layout": "vertical",
+                                              "gap": 2,
+                                              "alignItems": "end",
+                                              "children": [
+                                                {
+                                                  "type": "text",
+                                                  "id": "GZXAF",
+                                                  "name": "约定订单数量Val",
+                                                  "fill": "$foreground",
+                                                  "content": "12 件",
+                                                  "fontFamily": "Inter",
+                                                  "fontSize": 11.5,
+                                                  "fontWeight": "600"
+                                                },
+                                                {
+                                                  "type": "text",
+                                                  "id": "r7MWQK",
+                                                  "name": "约定订单数量Note",
+                                                  "fill": "$muted-foreground",
+                                                  "content": "引自《采购订单》",
+                                                  "fontFamily": "Inter",
+                                                  "fontSize": 10,
+                                                  "fontWeight": "normal"
+                                                }
+                                              ]
+                                            }
+                                          ]
+                                        },
+                                        {
+                                          "type": "frame",
+                                          "id": "e7ufzJ",
+                                          "name": "收货差异核定Row",
+                                          "width": "fill_container",
+                                          "gap": 10,
+                                          "justifyContent": "space_between",
+                                          "children": [
+                                            {
+                                              "type": "text",
+                                              "id": "cBE3w",
+                                              "name": "收货差异核定Label",
+                                              "fill": "$muted-foreground",
+                                              "content": "收货差异核定",
+                                              "fontFamily": "Inter",
+                                              "fontSize": 11.5,
+                                              "fontWeight": "normal"
+                                            },
+                                            {
+                                              "type": "frame",
+                                              "id": "pSi8C",
+                                              "name": "收货差异核定ValWrap",
+                                              "layout": "vertical",
+                                              "gap": 2,
+                                              "alignItems": "end",
+                                              "children": [
+                                                {
+                                                  "type": "text",
+                                                  "id": "g2v3VU",
+                                                  "name": "收货差异核定Val",
+                                                  "fill": "$foreground",
+                                                  "content": "0 件（足额到货）",
+                                                  "fontFamily": "Inter",
+                                                  "fontSize": 11.5,
+                                                  "fontWeight": "500"
+                                                },
+                                                {
+                                                  "type": "text",
+                                                  "id": "m9Wvvl",
+                                                  "name": "收货差异核定Note",
+                                                  "fill": "$muted-foreground",
+                                                  "content": "按「到货实收差异核算」自动核算",
+                                                  "fontFamily": "Inter",
+                                                  "fontSize": 10,
+                                                  "fontWeight": "normal"
+                                                }
+                                              ]
+                                            }
+                                          ]
+                                        }
+                                      ]
                                     }
                                   ]
                                 }
@@ -25122,93 +25452,164 @@
                           "type": "frame",
                           "id": "Miu7T",
                           "name": "S1Doc",
+                          "clip": true,
                           "width": "fill_container",
+                          "fill": "$surface",
+                          "cornerRadius": 8,
                           "stroke": "$border",
-                          "strokeWidth": {
-                            "top": 1
-                          },
+                          "strokeWidth": 1,
+                          "strokeAlignment": "inner",
                           "layout": "vertical",
-                          "gap": 4,
-                          "padding": [
-                            8,
-                            0,
-                            0,
-                            0
-                          ],
                           "children": [
                             {
-                              "type": "text",
-                              "id": "LychP",
-                              "name": "S1DocTitle",
-                              "fill": "$foreground",
-                              "content": "《专栏订阅合同》",
-                              "fontFamily": "Inter",
-                              "fontSize": 12.5,
-                              "fontWeight": "600"
-                            },
-                            {
                               "type": "frame",
-                              "id": "UGAt6",
-                              "name": "订阅专栏",
+                              "id": "LNr0E",
+                              "name": "S1DocHeader",
                               "width": "fill_container",
-                              "gap": 12,
+                              "fill": "#fcfdff",
+                              "stroke": "$border",
+                              "strokeWidth": {
+                                "bottom": 1
+                              },
+                              "strokeAlignment": "inner",
+                              "gap": 8,
+                              "padding": [
+                                8,
+                                10
+                              ],
+                              "justifyContent": "space_between",
+                              "alignItems": "center",
                               "children": [
                                 {
-                                  "type": "text",
-                                  "id": "p73hp",
-                                  "name": "订阅专栏L",
-                                  "fill": "$muted-foreground",
-                                  "textGrowth": "fixed-width",
-                                  "width": 76,
-                                  "content": "订阅专栏",
-                                  "fontFamily": "Inter",
-                                  "fontSize": 11,
-                                  "fontWeight": "normal"
+                                  "type": "frame",
+                                  "id": "QIInN",
+                                  "name": "S1DocTitleWrap",
+                                  "gap": 5,
+                                  "alignItems": "center",
+                                  "children": [
+                                    {
+                                      "type": "text",
+                                      "id": "deSWC",
+                                      "name": "S1DocTitle",
+                                      "fill": "$foreground",
+                                      "content": "《专栏订阅合同》",
+                                      "fontFamily": "Inter",
+                                      "fontSize": 12,
+                                      "fontWeight": "600"
+                                    },
+                                    {
+                                      "type": "text",
+                                      "id": "T0gH31",
+                                      "name": "S1DocRef",
+                                      "fill": "$muted-foreground",
+                                      "content": "· SUB-2026-0701",
+                                      "fontFamily": "Inter",
+                                      "fontSize": 10.5,
+                                      "fontWeight": "normal"
+                                    }
+                                  ]
                                 },
                                 {
-                                  "type": "text",
-                                  "id": "F5PY6",
-                                  "name": "订阅专栏V",
-                                  "fill": "$foreground",
-                                  "textGrowth": "fixed-width",
-                                  "width": "fill_container",
-                                  "content": "历史专栏",
-                                  "fontFamily": "Inter",
-                                  "fontSize": 11,
-                                  "fontWeight": "normal"
+                                  "type": "frame",
+                                  "id": "o0yrKw",
+                                  "name": "S1DocBadge",
+                                  "fill": "$success-subtle",
+                                  "cornerRadius": 999,
+                                  "stroke": "$success-border",
+                                  "strokeWidth": 1,
+                                  "strokeAlignment": "inner",
+                                  "padding": [
+                                    2,
+                                    8
+                                  ],
+                                  "children": [
+                                    {
+                                      "type": "text",
+                                      "id": "yH26u",
+                                      "name": "S1DocBadgeTxt",
+                                      "fill": "$success",
+                                      "content": "已签署",
+                                      "fontFamily": "Inter",
+                                      "fontSize": 10.5,
+                                      "fontWeight": "500"
+                                    }
+                                  ]
                                 }
                               ]
                             },
                             {
                               "type": "frame",
-                              "id": "CnMwB",
-                              "name": "订阅价格",
+                              "id": "FAR7x",
+                              "name": "S1DocCompactBody",
                               "width": "fill_container",
-                              "gap": 12,
+                              "layout": "vertical",
+                              "gap": 6,
+                              "padding": [
+                                8,
+                                10
+                              ],
                               "children": [
                                 {
-                                  "type": "text",
-                                  "id": "i81a8",
-                                  "name": "订阅价格L",
-                                  "fill": "$muted-foreground",
-                                  "textGrowth": "fixed-width",
-                                  "width": 76,
-                                  "content": "订阅价格",
-                                  "fontFamily": "Inter",
-                                  "fontSize": 11,
-                                  "fontWeight": "normal"
+                                  "type": "frame",
+                                  "id": "mMM2h",
+                                  "name": "订阅专栏Row",
+                                  "width": "fill_container",
+                                  "gap": 10,
+                                  "justifyContent": "space_between",
+                                  "alignItems": "center",
+                                  "children": [
+                                    {
+                                      "type": "text",
+                                      "id": "fswua",
+                                      "name": "订阅专栏L",
+                                      "fill": "$muted-foreground",
+                                      "content": "订阅专栏",
+                                      "fontFamily": "Inter",
+                                      "fontSize": 11.5,
+                                      "fontWeight": "normal"
+                                    },
+                                    {
+                                      "type": "text",
+                                      "id": "IG6hv",
+                                      "name": "订阅专栏V",
+                                      "fill": "$foreground",
+                                      "content": "历史专栏",
+                                      "fontFamily": "Inter",
+                                      "fontSize": 11.5,
+                                      "fontWeight": "500"
+                                    }
+                                  ]
                                 },
                                 {
-                                  "type": "text",
-                                  "id": "VCqry",
-                                  "name": "订阅价格V",
-                                  "fill": "$foreground",
-                                  "textGrowth": "fixed-width",
+                                  "type": "frame",
+                                  "id": "k2d66x",
+                                  "name": "订阅价格Row",
                                   "width": "fill_container",
-                                  "content": "¥39.00",
-                                  "fontFamily": "Inter",
-                                  "fontSize": 11,
-                                  "fontWeight": "normal"
+                                  "gap": 10,
+                                  "justifyContent": "space_between",
+                                  "alignItems": "center",
+                                  "children": [
+                                    {
+                                      "type": "text",
+                                      "id": "ZNr3M",
+                                      "name": "订阅价格L",
+                                      "fill": "$muted-foreground",
+                                      "content": "订阅价格",
+                                      "fontFamily": "Inter",
+                                      "fontSize": 11.5,
+                                      "fontWeight": "normal"
+                                    },
+                                    {
+                                      "type": "text",
+                                      "id": "hWaub",
+                                      "name": "订阅价格V",
+                                      "fill": "$foreground",
+                                      "content": "¥39.00",
+                                      "fontFamily": "Inter",
+                                      "fontSize": 12.5,
+                                      "fontWeight": "600"
+                                    }
+                                  ]
                                 }
                               ]
                             }
@@ -26249,6 +26650,2543 @@
                               "fontWeight": "500"
                             }
                           ]
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "type": "frame",
+          "id": "opMEX",
+          "x": 4560,
+          "y": 980,
+          "name": "14 - Story Evolution Receipt States (剧情演进单据回执状态规范)",
+          "width": 1440,
+          "fill": "$background",
+          "cornerRadius": 12,
+          "stroke": "$border",
+          "strokeWidth": 1,
+          "strokeAlignment": "inner",
+          "layout": "vertical",
+          "gap": 18,
+          "padding": 24,
+          "children": [
+            {
+              "type": "frame",
+              "id": "B9LtDZ",
+              "name": "BoardHeader",
+              "width": "fill_container",
+              "layout": "vertical",
+              "gap": 4,
+              "children": [
+                {
+                  "type": "text",
+                  "id": "y6yCcB",
+                  "name": "FrameTitle",
+                  "fill": "$foreground",
+                  "content": "14 - Story Evolution Receipt States（剧情演进 · 业务单据回执状态规范）",
+                  "fontFamily": "Inter",
+                  "fontSize": 18,
+                  "fontWeight": "600"
+                },
+                {
+                  "type": "text",
+                  "id": "MgLwk",
+                  "name": "FrameSubtitle",
+                  "fill": "$muted-foreground",
+                  "textGrowth": "fixed-width",
+                  "width": "fill_container",
+                  "content": "仅展示真实留证凭证（primary / breach_branch），拆分「本次提交内容」与「系统自动核定 / 带出」，支持紧凑降级、核对折叠与违约分支条。",
+                  "fontFamily": "Inter",
+                  "fontSize": 12,
+                  "fontWeight": "normal"
+                }
+              ]
+            },
+            {
+              "type": "frame",
+              "id": "kEZXb",
+              "name": "StatesGrid",
+              "width": "fill_container",
+              "height": "fit_content(671)",
+              "gap": 16,
+              "children": [
+                {
+                  "type": "frame",
+                  "id": "RETZP",
+                  "name": "State A · 主流程提交（含核定与引用）",
+                  "width": "fill_container",
+                  "height": "fill_container",
+                  "fill": "$surface",
+                  "cornerRadius": 10,
+                  "stroke": "$border",
+                  "strokeWidth": 1,
+                  "strokeAlignment": "inner",
+                  "layout": "vertical",
+                  "gap": 12,
+                  "padding": 16,
+                  "children": [
+                    {
+                      "type": "frame",
+                      "id": "EAuTo",
+                      "name": "ColumnHeader",
+                      "width": "fill_container",
+                      "layout": "vertical",
+                      "gap": 4,
+                      "children": [
+                        {
+                          "type": "text",
+                          "id": "CCh5T",
+                          "name": "ColumnTitle",
+                          "fill": "$foreground",
+                          "textGrowth": "fixed-width",
+                          "width": "fill_container",
+                          "content": "State A · 主流程提交（含核定与引用）",
+                          "fontFamily": "Inter",
+                          "fontSize": 13,
+                          "fontWeight": "600"
+                        },
+                        {
+                          "type": "text",
+                          "id": "gkShZ",
+                          "name": "ColumnDesc",
+                          "fill": "$muted-foreground",
+                          "textGrowth": "fixed-width",
+                          "width": "fill_container",
+                          "content": "存在派生或引用字段时，主分区展示经办方填报与关联依据芯片，次分区以浅底虚线分割并附规则/来源说明。",
+                          "lineHeight": 1.45,
+                          "fontFamily": "Inter",
+                          "fontSize": 11,
+                          "fontWeight": "normal"
+                        }
+                      ]
+                    },
+                    {
+                      "type": "frame",
+                      "id": "vrPiY",
+                      "name": "StoryTitleRow",
+                      "width": "fill_container",
+                      "gap": 8,
+                      "justifyContent": "space_between",
+                      "alignItems": "center",
+                      "children": [
+                        {
+                          "type": "text",
+                          "id": "RyuF7",
+                          "name": "StoryTitleTxt",
+                          "fill": "$foreground",
+                          "content": "大宗物料采购履约主流程",
+                          "fontFamily": "Inter",
+                          "fontSize": 12,
+                          "fontWeight": "600"
+                        },
+                        {
+                          "type": "frame",
+                          "id": "o97QVy",
+                          "name": "StepChip",
+                          "fill": "$muted",
+                          "cornerRadius": 999,
+                          "stroke": "$border",
+                          "strokeWidth": 1,
+                          "strokeAlignment": "inner",
+                          "padding": [
+                            2,
+                            8
+                          ],
+                          "children": [
+                            {
+                              "type": "text",
+                              "id": "pgj7r",
+                              "name": "StepChipTxt",
+                              "fill": "$secondary-foreground",
+                              "content": "第 2 / 4 步",
+                              "fontFamily": "Inter",
+                              "fontSize": 10,
+                              "fontWeight": "600"
+                            }
+                          ]
+                        }
+                      ]
+                    },
+                    {
+                      "type": "frame",
+                      "id": "lcfAM",
+                      "name": "SceneCardA",
+                      "width": "fill_container",
+                      "fill": "$background",
+                      "cornerRadius": 9,
+                      "stroke": "$border",
+                      "strokeWidth": 1,
+                      "strokeAlignment": "inner",
+                      "layout": "vertical",
+                      "gap": 10,
+                      "padding": 12,
+                      "children": [
+                        {
+                          "type": "frame",
+                          "id": "E9YMP",
+                          "name": "SceneHeaderA",
+                          "width": "fill_container",
+                          "layout": "vertical",
+                          "gap": 2,
+                          "children": [
+                            {
+                              "type": "text",
+                              "id": "U6AEp",
+                              "name": "SceneTitleA",
+                              "fill": "$foreground",
+                              "textGrowth": "fixed-width",
+                              "width": "fill_container",
+                              "content": "供应商 提交 《采购发货单》 → 采购方",
+                              "fontFamily": "Inter",
+                              "fontSize": 13,
+                              "fontWeight": "600"
+                            },
+                            {
+                              "type": "text",
+                              "id": "RKnmB",
+                              "name": "SceneTimeA",
+                              "fill": "$muted-foreground",
+                              "content": "2026年12月3日 14:30 UTC+08:00 · 签约后第 3 天",
+                              "fontFamily": "Inter",
+                              "fontSize": 11,
+                              "fontWeight": "normal"
+                            }
+                          ]
+                        },
+                        {
+                          "type": "text",
+                          "id": "K1mmd",
+                          "name": "SceneProseA",
+                          "fill": "$secondary-foreground",
+                          "textGrowth": "fixed-width",
+                          "width": "fill_container",
+                          "content": "供应商按《采购合同》约定的交付窗口，发出 120 件精密轴承并填报物流单号，系统据此自动核算本次应付货款为 ¥24,000.00，等待采购方到货验收入库。",
+                          "lineHeight": 1.6,
+                          "fontFamily": "Inter",
+                          "fontSize": 11.5,
+                          "fontWeight": "normal"
+                        },
+                        {
+                          "type": "frame",
+                          "id": "S6YE4",
+                          "name": "DocReceiptA",
+                          "clip": true,
+                          "width": "fill_container",
+                          "fill": "$surface",
+                          "cornerRadius": 9,
+                          "stroke": "$border",
+                          "strokeWidth": 1,
+                          "strokeAlignment": "inner",
+                          "layout": "vertical",
+                          "children": [
+                            {
+                              "type": "frame",
+                              "id": "Ctg13",
+                              "name": "DocHeader",
+                              "width": "fill_container",
+                              "fill": "#fcfdff",
+                              "stroke": "$border",
+                              "strokeWidth": {
+                                "bottom": 1
+                              },
+                              "strokeAlignment": "inner",
+                              "gap": 8,
+                              "padding": [
+                                9,
+                                11
+                              ],
+                              "justifyContent": "space_between",
+                              "alignItems": "center",
+                              "children": [
+                                {
+                                  "type": "frame",
+                                  "id": "Db4XM",
+                                  "name": "DocTitleWrap",
+                                  "gap": 5,
+                                  "alignItems": "center",
+                                  "children": [
+                                    {
+                                      "type": "text",
+                                      "id": "E4OyRf",
+                                      "name": "DocTitleTxt",
+                                      "fill": "$foreground",
+                                      "content": "《采购发货单》",
+                                      "fontFamily": "Inter",
+                                      "fontSize": 12.5,
+                                      "fontWeight": "600"
+                                    },
+                                    {
+                                      "type": "text",
+                                      "id": "FVroP",
+                                      "name": "DocRefTxt",
+                                      "fill": "$muted-foreground",
+                                      "content": "· DO-2026-001",
+                                      "fontFamily": "Inter",
+                                      "fontSize": 10.5,
+                                      "fontWeight": "normal"
+                                    }
+                                  ]
+                                },
+                                {
+                                  "type": "frame",
+                                  "id": "i89zc",
+                                  "name": "StatusBadge",
+                                  "fill": "$success-subtle",
+                                  "cornerRadius": 999,
+                                  "stroke": "$success-border",
+                                  "strokeWidth": 1,
+                                  "strokeAlignment": "inner",
+                                  "padding": [
+                                    2,
+                                    8
+                                  ],
+                                  "children": [
+                                    {
+                                      "type": "text",
+                                      "id": "VtZvv",
+                                      "name": "StatusBadgeTxt",
+                                      "fill": "$success",
+                                      "content": "已提交",
+                                      "fontFamily": "Inter",
+                                      "fontSize": 10.5,
+                                      "fontWeight": "500"
+                                    }
+                                  ]
+                                }
+                              ]
+                            },
+                            {
+                              "type": "frame",
+                              "id": "mrEh9",
+                              "name": "SubmittedSecA",
+                              "width": "fill_container",
+                              "layout": "vertical",
+                              "gap": 7,
+                              "padding": [
+                                9,
+                                11
+                              ],
+                              "children": [
+                                {
+                                  "type": "frame",
+                                  "id": "z7WtpL",
+                                  "name": "SubHeadA",
+                                  "gap": 5,
+                                  "alignItems": "center",
+                                  "children": [
+                                    {
+                                      "type": "ellipse",
+                                      "id": "kix8w",
+                                      "name": "SubDotA",
+                                      "fill": "$primary",
+                                      "width": 6,
+                                      "height": 6
+                                    },
+                                    {
+                                      "type": "text",
+                                      "id": "BvTC8",
+                                      "name": "SubLabelA",
+                                      "fill": "$muted-foreground",
+                                      "content": "本次提交内容（供应商填报）",
+                                      "fontFamily": "Inter",
+                                      "fontSize": 10.5,
+                                      "fontWeight": "600"
+                                    }
+                                  ]
+                                },
+                                {
+                                  "type": "frame",
+                                  "id": "Aa8yY",
+                                  "name": "SubListA",
+                                  "width": "fill_container",
+                                  "layout": "vertical",
+                                  "gap": 6,
+                                  "children": [
+                                    {
+                                      "type": "frame",
+                                      "id": "VtfZ1",
+                                      "name": "发货数量Row",
+                                      "width": "fill_container",
+                                      "gap": 10,
+                                      "justifyContent": "space_between",
+                                      "alignItems": "center",
+                                      "children": [
+                                        {
+                                          "type": "text",
+                                          "id": "EdW7y",
+                                          "name": "发货数量Label",
+                                          "fill": "$muted-foreground",
+                                          "content": "本次发货数量",
+                                          "fontFamily": "Inter",
+                                          "fontSize": 11.5,
+                                          "fontWeight": "normal"
+                                        },
+                                        {
+                                          "type": "frame",
+                                          "id": "KuV2y",
+                                          "name": "发货数量ValWrap",
+                                          "layout": "vertical",
+                                          "gap": 2,
+                                          "alignItems": "end",
+                                          "children": [
+                                            {
+                                              "type": "text",
+                                              "id": "YT7Nb",
+                                              "name": "发货数量Val",
+                                              "fill": "$foreground",
+                                              "content": "120 件",
+                                              "fontFamily": "Inter",
+                                              "fontSize": 13,
+                                              "fontWeight": "600"
+                                            }
+                                          ]
+                                        }
+                                      ]
+                                    },
+                                    {
+                                      "type": "frame",
+                                      "id": "Wm3Sa",
+                                      "name": "物流承运商Row",
+                                      "width": "fill_container",
+                                      "gap": 10,
+                                      "justifyContent": "space_between",
+                                      "alignItems": "center",
+                                      "children": [
+                                        {
+                                          "type": "text",
+                                          "id": "cMmhm",
+                                          "name": "物流承运商Label",
+                                          "fill": "$muted-foreground",
+                                          "content": "物流承运商",
+                                          "fontFamily": "Inter",
+                                          "fontSize": 11.5,
+                                          "fontWeight": "normal"
+                                        },
+                                        {
+                                          "type": "frame",
+                                          "id": "H3K1p",
+                                          "name": "物流承运商ValWrap",
+                                          "layout": "vertical",
+                                          "gap": 2,
+                                          "alignItems": "end",
+                                          "children": [
+                                            {
+                                              "type": "text",
+                                              "id": "ulGnC",
+                                              "name": "物流承运商Val",
+                                              "fill": "$foreground",
+                                              "content": "顺丰快运",
+                                              "fontFamily": "Inter",
+                                              "fontSize": 11.5,
+                                              "fontWeight": "500"
+                                            }
+                                          ]
+                                        }
+                                      ]
+                                    },
+                                    {
+                                      "type": "frame",
+                                      "id": "Mgbcg",
+                                      "name": "物流单号Row",
+                                      "width": "fill_container",
+                                      "gap": 10,
+                                      "justifyContent": "space_between",
+                                      "alignItems": "center",
+                                      "children": [
+                                        {
+                                          "type": "text",
+                                          "id": "ljSLS",
+                                          "name": "物流单号Label",
+                                          "fill": "$muted-foreground",
+                                          "content": "物流单号",
+                                          "fontFamily": "Inter",
+                                          "fontSize": 11.5,
+                                          "fontWeight": "normal"
+                                        },
+                                        {
+                                          "type": "frame",
+                                          "id": "mcxkG",
+                                          "name": "物流单号ValWrap",
+                                          "layout": "vertical",
+                                          "gap": 2,
+                                          "alignItems": "end",
+                                          "children": [
+                                            {
+                                              "type": "text",
+                                              "id": "PyCL1",
+                                              "name": "物流单号Val",
+                                              "fill": "$foreground",
+                                              "content": "SF1029384756",
+                                              "fontFamily": "Inter",
+                                              "fontSize": 11.5,
+                                              "fontWeight": "600"
+                                            }
+                                          ]
+                                        }
+                                      ]
+                                    },
+                                    {
+                                      "type": "frame",
+                                      "id": "hUOCF",
+                                      "name": "发货时间Row",
+                                      "width": "fill_container",
+                                      "gap": 10,
+                                      "justifyContent": "space_between",
+                                      "alignItems": "center",
+                                      "children": [
+                                        {
+                                          "type": "text",
+                                          "id": "yvglk",
+                                          "name": "发货时间Label",
+                                          "fill": "$muted-foreground",
+                                          "content": "发货时间",
+                                          "fontFamily": "Inter",
+                                          "fontSize": 11.5,
+                                          "fontWeight": "normal"
+                                        },
+                                        {
+                                          "type": "frame",
+                                          "id": "jMakl",
+                                          "name": "发货时间ValWrap",
+                                          "layout": "vertical",
+                                          "gap": 2,
+                                          "alignItems": "end",
+                                          "children": [
+                                            {
+                                              "type": "text",
+                                              "id": "Ypr7z",
+                                              "name": "发货时间Val",
+                                              "fill": "$foreground",
+                                              "content": "2026年12月3日 14:30",
+                                              "fontFamily": "Inter",
+                                              "fontSize": 11.5,
+                                              "fontWeight": "500"
+                                            }
+                                          ]
+                                        }
+                                      ]
+                                    },
+                                    {
+                                      "type": "frame",
+                                      "id": "ZQdvi",
+                                      "name": "关联依据Row",
+                                      "width": "fill_container",
+                                      "gap": 10,
+                                      "justifyContent": "space_between",
+                                      "alignItems": "center",
+                                      "children": [
+                                        {
+                                          "type": "text",
+                                          "id": "xStja",
+                                          "name": "关联依据Label",
+                                          "fill": "$muted-foreground",
+                                          "content": "关联依据",
+                                          "fontFamily": "Inter",
+                                          "fontSize": 11.5,
+                                          "fontWeight": "normal"
+                                        },
+                                        {
+                                          "type": "frame",
+                                          "id": "hzbzd",
+                                          "name": "关联依据ValWrap",
+                                          "layout": "vertical",
+                                          "gap": 2,
+                                          "alignItems": "end",
+                                          "children": [
+                                            {
+                                              "type": "frame",
+                                              "id": "fWxHk",
+                                              "name": "关联依据RefChip",
+                                              "fill": "$accent",
+                                              "cornerRadius": 5,
+                                              "padding": [
+                                                1,
+                                                7
+                                              ],
+                                              "children": [
+                                                {
+                                                  "type": "text",
+                                                  "id": "b7LvTU",
+                                                  "name": "关联依据RefTxt",
+                                                  "fill": "$primary",
+                                                  "content": "《采购合同》",
+                                                  "fontFamily": "Inter",
+                                                  "fontSize": 11,
+                                                  "fontWeight": "500"
+                                                }
+                                              ]
+                                            }
+                                          ]
+                                        }
+                                      ]
+                                    }
+                                  ]
+                                }
+                              ]
+                            },
+                            {
+                              "type": "frame",
+                              "id": "j9LmQW",
+                              "name": "SystemSecA",
+                              "width": "fill_container",
+                              "fill": "$background",
+                              "stroke": "$border",
+                              "strokeWidth": {
+                                "top": 1
+                              },
+                              "strokeAlignment": "inner",
+                              "strokeDash": [
+                                4,
+                                3
+                              ],
+                              "layout": "vertical",
+                              "gap": 7,
+                              "padding": [
+                                9,
+                                11
+                              ],
+                              "children": [
+                                {
+                                  "type": "frame",
+                                  "id": "m0RwH2",
+                                  "name": "SysHeadA",
+                                  "width": "fill_container",
+                                  "justifyContent": "space_between",
+                                  "alignItems": "center",
+                                  "children": [
+                                    {
+                                      "type": "frame",
+                                      "id": "bkzgf",
+                                      "name": "SysLeftA",
+                                      "gap": 5,
+                                      "alignItems": "center",
+                                      "children": [
+                                        {
+                                          "type": "ellipse",
+                                          "id": "aELK7",
+                                          "name": "SysDotA",
+                                          "fill": "$neutral-dot",
+                                          "width": 6,
+                                          "height": 6
+                                        },
+                                        {
+                                          "type": "text",
+                                          "id": "NblA4",
+                                          "name": "SysLabelA",
+                                          "fill": "$muted-foreground",
+                                          "content": "系统自动核定 / 带出（3 项）",
+                                          "fontFamily": "Inter",
+                                          "fontSize": 10.5,
+                                          "fontWeight": "600"
+                                        }
+                                      ]
+                                    },
+                                    {
+                                      "type": "text",
+                                      "id": "FR3IQ",
+                                      "name": "SysToggleA",
+                                      "fill": "$primary",
+                                      "content": "收起",
+                                      "fontFamily": "Inter",
+                                      "fontSize": 10.5,
+                                      "fontWeight": "500"
+                                    }
+                                  ]
+                                },
+                                {
+                                  "type": "frame",
+                                  "id": "Uai8k",
+                                  "name": "SysListA",
+                                  "width": "fill_container",
+                                  "layout": "vertical",
+                                  "gap": 6,
+                                  "children": [
+                                    {
+                                      "type": "frame",
+                                      "id": "o2GKH6",
+                                      "name": "应付货款Row",
+                                      "width": "fill_container",
+                                      "gap": 10,
+                                      "justifyContent": "space_between",
+                                      "children": [
+                                        {
+                                          "type": "text",
+                                          "id": "sNfoF",
+                                          "name": "应付货款Label",
+                                          "fill": "$muted-foreground",
+                                          "content": "本次应付货款",
+                                          "fontFamily": "Inter",
+                                          "fontSize": 11.5,
+                                          "fontWeight": "normal"
+                                        },
+                                        {
+                                          "type": "frame",
+                                          "id": "H1zpgN",
+                                          "name": "应付货款ValWrap",
+                                          "layout": "vertical",
+                                          "gap": 2,
+                                          "alignItems": "end",
+                                          "children": [
+                                            {
+                                              "type": "text",
+                                              "id": "UTIiX",
+                                              "name": "应付货款Val",
+                                              "fill": "$foreground",
+                                              "content": "¥24,000.00",
+                                              "fontFamily": "Inter",
+                                              "fontSize": 13,
+                                              "fontWeight": "600"
+                                            },
+                                            {
+                                              "type": "text",
+                                              "id": "k8mbR",
+                                              "name": "应付货款Note",
+                                              "fill": "$muted-foreground",
+                                              "content": "按「含税货款计算」自动核算",
+                                              "fontFamily": "Inter",
+                                              "fontSize": 10,
+                                              "fontWeight": "normal"
+                                            }
+                                          ]
+                                        }
+                                      ]
+                                    },
+                                    {
+                                      "type": "frame",
+                                      "id": "a6Hv4T",
+                                      "name": "含税单价Row",
+                                      "width": "fill_container",
+                                      "gap": 10,
+                                      "justifyContent": "space_between",
+                                      "children": [
+                                        {
+                                          "type": "text",
+                                          "id": "MWZS5",
+                                          "name": "含税单价Label",
+                                          "fill": "$muted-foreground",
+                                          "content": "约定含税单价",
+                                          "fontFamily": "Inter",
+                                          "fontSize": 11.5,
+                                          "fontWeight": "normal"
+                                        },
+                                        {
+                                          "type": "frame",
+                                          "id": "d7TQCN",
+                                          "name": "含税单价ValWrap",
+                                          "layout": "vertical",
+                                          "gap": 2,
+                                          "alignItems": "end",
+                                          "children": [
+                                            {
+                                              "type": "text",
+                                              "id": "FIMz0",
+                                              "name": "含税单价Val",
+                                              "fill": "$foreground",
+                                              "content": "¥200.00 / 件",
+                                              "fontFamily": "Inter",
+                                              "fontSize": 11.5,
+                                              "fontWeight": "600"
+                                            },
+                                            {
+                                              "type": "text",
+                                              "id": "gWhHy",
+                                              "name": "含税单价Note",
+                                              "fill": "$muted-foreground",
+                                              "content": "引自《采购合同》",
+                                              "fontFamily": "Inter",
+                                              "fontSize": 10,
+                                              "fontWeight": "normal"
+                                            }
+                                          ]
+                                        }
+                                      ]
+                                    },
+                                    {
+                                      "type": "frame",
+                                      "id": "uxbwc",
+                                      "name": "验收截止Row",
+                                      "width": "fill_container",
+                                      "gap": 10,
+                                      "justifyContent": "space_between",
+                                      "children": [
+                                        {
+                                          "type": "text",
+                                          "id": "d5Mt5",
+                                          "name": "验收截止Label",
+                                          "fill": "$muted-foreground",
+                                          "content": "验收截止日期",
+                                          "fontFamily": "Inter",
+                                          "fontSize": 11.5,
+                                          "fontWeight": "normal"
+                                        },
+                                        {
+                                          "type": "frame",
+                                          "id": "y0xjiQ",
+                                          "name": "验收截止ValWrap",
+                                          "layout": "vertical",
+                                          "gap": 2,
+                                          "alignItems": "end",
+                                          "children": [
+                                            {
+                                              "type": "text",
+                                              "id": "XkIq3",
+                                              "name": "验收截止Val",
+                                              "fill": "$foreground",
+                                              "content": "2026年12月10日",
+                                              "fontFamily": "Inter",
+                                              "fontSize": 11.5,
+                                              "fontWeight": "500"
+                                            },
+                                            {
+                                              "type": "text",
+                                              "id": "P1WiHw",
+                                              "name": "验收截止Note",
+                                              "fill": "$muted-foreground",
+                                              "content": "按「到货后 7 日验收」自动推算",
+                                              "fontFamily": "Inter",
+                                              "fontSize": 10,
+                                              "fontWeight": "normal"
+                                            }
+                                          ]
+                                        }
+                                      ]
+                                    }
+                                  ]
+                                }
+                              ]
+                            }
+                          ]
+                        }
+                      ]
+                    },
+                    {
+                      "type": "frame",
+                      "id": "PLPxG",
+                      "name": "SandboxKeepStrip",
+                      "width": "fill_container",
+                      "fill": "$background",
+                      "cornerRadius": 8,
+                      "stroke": "$border",
+                      "strokeWidth": 1,
+                      "strokeAlignment": "inner",
+                      "layout": "vertical",
+                      "gap": 6,
+                      "padding": [
+                        9,
+                        11
+                      ],
+                      "children": [
+                        {
+                          "type": "text",
+                          "id": "MJouj",
+                          "name": "SbKeepHead",
+                          "fill": "$foreground",
+                          "content": "如果这一步没按约定发生？",
+                          "fontFamily": "Inter",
+                          "fontSize": 11.5,
+                          "fontWeight": "600"
+                        },
+                        {
+                          "type": "frame",
+                          "id": "qUrzS",
+                          "name": "SbChipRow",
+                          "gap": 6,
+                          "children": [
+                            {
+                              "type": "frame",
+                              "id": "woWcb",
+                              "name": "SbChip1",
+                              "fill": "$surface",
+                              "cornerRadius": 6,
+                              "stroke": "$border-strong",
+                              "strokeWidth": 1,
+                              "strokeAlignment": "inner",
+                              "padding": [
+                                3,
+                                8
+                              ],
+                              "children": [
+                                {
+                                  "type": "text",
+                                  "id": "m5Gdme",
+                                  "name": "SbChip1Txt",
+                                  "fill": "$secondary-foreground",
+                                  "content": "延迟超过约定交期发货",
+                                  "fontFamily": "Inter",
+                                  "fontSize": 10.5,
+                                  "fontWeight": "normal"
+                                }
+                              ]
+                            },
+                            {
+                              "type": "frame",
+                              "id": "Ae2Zr",
+                              "name": "SbChip2",
+                              "fill": "$surface",
+                              "cornerRadius": 6,
+                              "stroke": "$border-strong",
+                              "strokeWidth": 1,
+                              "strokeAlignment": "inner",
+                              "padding": [
+                                3,
+                                8
+                              ],
+                              "children": [
+                                {
+                                  "type": "text",
+                                  "id": "nvQHK",
+                                  "name": "SbChip2Txt",
+                                  "fill": "$secondary-foreground",
+                                  "content": "实收数量短少或质检不合格",
+                                  "fontFamily": "Inter",
+                                  "fontSize": 10.5,
+                                  "fontWeight": "normal"
+                                }
+                              ]
+                            }
+                          ]
+                        }
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "type": "frame",
+                  "id": "X1oFX",
+                  "name": "State B · 违约处置分支（breach_branch 真实留证）",
+                  "width": "fill_container",
+                  "height": "fill_container",
+                  "fill": "$surface",
+                  "cornerRadius": 10,
+                  "stroke": "$border",
+                  "strokeWidth": 1,
+                  "strokeAlignment": "inner",
+                  "layout": "vertical",
+                  "gap": 12,
+                  "padding": 16,
+                  "children": [
+                    {
+                      "type": "frame",
+                      "id": "p9bkR",
+                      "name": "ColumnHeader",
+                      "width": "fill_container",
+                      "layout": "vertical",
+                      "gap": 4,
+                      "children": [
+                        {
+                          "type": "text",
+                          "id": "aEKUv",
+                          "name": "ColumnTitle",
+                          "fill": "$foreground",
+                          "textGrowth": "fixed-width",
+                          "width": "fill_container",
+                          "content": "State B · 违约处置分支（breach_branch 真实留证）",
+                          "fontFamily": "Inter",
+                          "fontSize": 13,
+                          "fontWeight": "600"
+                        },
+                        {
+                          "type": "text",
+                          "id": "ipK2M",
+                          "name": "ColumnDesc",
+                          "fill": "$muted-foreground",
+                          "textGrowth": "fixed-width",
+                          "width": "fill_container",
+                          "content": "违约处置分支仍属真实业务凭证；故事标题下展示触发分支提示条，单据切换为暖琥珀留证态（非工程报错态）。",
+                          "lineHeight": 1.45,
+                          "fontFamily": "Inter",
+                          "fontSize": 11,
+                          "fontWeight": "normal"
+                        }
+                      ]
+                    },
+                    {
+                      "type": "frame",
+                      "id": "RP6hv",
+                      "name": "StoryTitleRow",
+                      "width": "fill_container",
+                      "gap": 8,
+                      "justifyContent": "space_between",
+                      "alignItems": "center",
+                      "children": [
+                        {
+                          "type": "text",
+                          "id": "l9OMX",
+                          "name": "StoryTitleTxt",
+                          "fill": "$foreground",
+                          "content": "逾期发货违约处置分支",
+                          "fontFamily": "Inter",
+                          "fontSize": 12,
+                          "fontWeight": "600"
+                        },
+                        {
+                          "type": "frame",
+                          "id": "G11rU",
+                          "name": "StepChip",
+                          "fill": "$warning-subtle",
+                          "cornerRadius": 999,
+                          "stroke": "$warning-border",
+                          "strokeWidth": 1,
+                          "strokeAlignment": "inner",
+                          "padding": [
+                            2,
+                            8
+                          ],
+                          "children": [
+                            {
+                              "type": "text",
+                              "id": "ENYvW",
+                              "name": "StepChipTxt",
+                              "fill": "$warning",
+                              "content": "第 3 / 4 步",
+                              "fontFamily": "Inter",
+                              "fontSize": 10,
+                              "fontWeight": "600"
+                            }
+                          ]
+                        }
+                      ]
+                    },
+                    {
+                      "type": "frame",
+                      "id": "nbISr",
+                      "name": "BranchContextBanner",
+                      "width": "fill_container",
+                      "fill": "$warning-subtle",
+                      "cornerRadius": 8,
+                      "stroke": "$warning-border",
+                      "strokeWidth": 1,
+                      "strokeAlignment": "inner",
+                      "gap": 6,
+                      "padding": [
+                        7,
+                        10
+                      ],
+                      "alignItems": "center",
+                      "children": [
+                        {
+                          "type": "text",
+                          "id": "gYpGX",
+                          "name": "BranchBannerStrong",
+                          "fill": "$warning",
+                          "content": "⑂ 违约处置分支",
+                          "fontFamily": "Inter",
+                          "fontSize": 11,
+                          "fontWeight": "600"
+                        },
+                        {
+                          "type": "text",
+                          "id": "OApP7",
+                          "name": "BranchBannerTxt",
+                          "fill": "$warning",
+                          "textGrowth": "fixed-width",
+                          "width": "fill_container",
+                          "content": "由第 2 步《采购发货单》逾期 5 天交付触发",
+                          "fontFamily": "Inter",
+                          "fontSize": 11,
+                          "fontWeight": "normal"
+                        }
+                      ]
+                    },
+                    {
+                      "type": "frame",
+                      "id": "oyw3W",
+                      "name": "SceneCardB",
+                      "width": "fill_container",
+                      "fill": "$background",
+                      "cornerRadius": 9,
+                      "stroke": "$border",
+                      "strokeWidth": 1,
+                      "strokeAlignment": "inner",
+                      "layout": "vertical",
+                      "gap": 10,
+                      "padding": 12,
+                      "children": [
+                        {
+                          "type": "frame",
+                          "id": "O90HN5",
+                          "name": "SceneHeaderB",
+                          "width": "fill_container",
+                          "layout": "vertical",
+                          "gap": 2,
+                          "children": [
+                            {
+                              "type": "text",
+                              "id": "z99xsi",
+                              "name": "SceneTitleB",
+                              "fill": "$foreground",
+                              "textGrowth": "fixed-width",
+                              "width": "fill_container",
+                              "content": "采购方 签发 《逾期违约索赔单》 → 供应商",
+                              "fontFamily": "Inter",
+                              "fontSize": 13,
+                              "fontWeight": "600"
+                            },
+                            {
+                              "type": "text",
+                              "id": "NNUny",
+                              "name": "SceneTimeB",
+                              "fill": "$muted-foreground",
+                              "content": "2026年12月10日 10:00 UTC+08:00 · 逾期第 5 天",
+                              "fontFamily": "Inter",
+                              "fontSize": 11,
+                              "fontWeight": "normal"
+                            }
+                          ]
+                        },
+                        {
+                          "type": "text",
+                          "id": "zj5nt",
+                          "name": "SceneProseB",
+                          "fill": "$secondary-foreground",
+                          "textGrowth": "fixed-width",
+                          "width": "fill_container",
+                          "content": "因供应商未在合同约定的 12 月 5 日前完成发货，采购方正式签发《逾期违约索赔单》留证，系统依据合同每日 0.5% 的违约金条款自动核定索赔金额为 ¥600.00。",
+                          "lineHeight": 1.6,
+                          "fontFamily": "Inter",
+                          "fontSize": 11.5,
+                          "fontWeight": "normal"
+                        },
+                        {
+                          "type": "frame",
+                          "id": "UB81m",
+                          "name": "DocReceiptB",
+                          "clip": true,
+                          "width": "fill_container",
+                          "fill": "$surface",
+                          "cornerRadius": 9,
+                          "stroke": "$warning-border",
+                          "strokeWidth": 1,
+                          "strokeAlignment": "inner",
+                          "layout": "vertical",
+                          "children": [
+                            {
+                              "type": "frame",
+                              "id": "rH8Bf",
+                              "name": "DocHeader",
+                              "width": "fill_container",
+                              "fill": "#fffdf5",
+                              "stroke": "$warning-border",
+                              "strokeWidth": {
+                                "bottom": 1
+                              },
+                              "strokeAlignment": "inner",
+                              "gap": 8,
+                              "padding": [
+                                9,
+                                11
+                              ],
+                              "justifyContent": "space_between",
+                              "alignItems": "center",
+                              "children": [
+                                {
+                                  "type": "frame",
+                                  "id": "A2ucmJ",
+                                  "name": "DocTitleWrap",
+                                  "gap": 5,
+                                  "alignItems": "center",
+                                  "children": [
+                                    {
+                                      "type": "text",
+                                      "id": "FNcTn",
+                                      "name": "DocTitleTxt",
+                                      "fill": "$foreground",
+                                      "content": "《逾期违约索赔单》",
+                                      "fontFamily": "Inter",
+                                      "fontSize": 12.5,
+                                      "fontWeight": "600"
+                                    },
+                                    {
+                                      "type": "text",
+                                      "id": "m0HhjU",
+                                      "name": "DocRefTxt",
+                                      "fill": "$muted-foreground",
+                                      "content": "· CLM-2026-014",
+                                      "fontFamily": "Inter",
+                                      "fontSize": 10.5,
+                                      "fontWeight": "normal"
+                                    }
+                                  ]
+                                },
+                                {
+                                  "type": "frame",
+                                  "id": "NFjiL",
+                                  "name": "StatusBadge",
+                                  "fill": "$warning-subtle",
+                                  "cornerRadius": 999,
+                                  "stroke": "$warning-border",
+                                  "strokeWidth": 1,
+                                  "strokeAlignment": "inner",
+                                  "padding": [
+                                    2,
+                                    8
+                                  ],
+                                  "children": [
+                                    {
+                                      "type": "text",
+                                      "id": "v07l7d",
+                                      "name": "StatusBadgeTxt",
+                                      "fill": "$warning",
+                                      "content": "已签发 · 违约处置",
+                                      "fontFamily": "Inter",
+                                      "fontSize": 10.5,
+                                      "fontWeight": "500"
+                                    }
+                                  ]
+                                }
+                              ]
+                            },
+                            {
+                              "type": "frame",
+                              "id": "ujaSK",
+                              "name": "SubmittedSecB",
+                              "width": "fill_container",
+                              "layout": "vertical",
+                              "gap": 7,
+                              "padding": [
+                                9,
+                                11
+                              ],
+                              "children": [
+                                {
+                                  "type": "frame",
+                                  "id": "eKdjQ",
+                                  "name": "SubHeadB",
+                                  "gap": 5,
+                                  "alignItems": "center",
+                                  "children": [
+                                    {
+                                      "type": "ellipse",
+                                      "id": "ex3Jp",
+                                      "name": "SubDotB",
+                                      "fill": "#d97706",
+                                      "width": 6,
+                                      "height": 6
+                                    },
+                                    {
+                                      "type": "text",
+                                      "id": "YhGsS",
+                                      "name": "SubLabelB",
+                                      "fill": "$muted-foreground",
+                                      "content": "本次提交内容（采购方填报）",
+                                      "fontFamily": "Inter",
+                                      "fontSize": 10.5,
+                                      "fontWeight": "600"
+                                    }
+                                  ]
+                                },
+                                {
+                                  "type": "frame",
+                                  "id": "i5eeC",
+                                  "name": "SubListB",
+                                  "width": "fill_container",
+                                  "layout": "vertical",
+                                  "gap": 6,
+                                  "children": [
+                                    {
+                                      "type": "frame",
+                                      "id": "k7vGn",
+                                      "name": "违约事由Row",
+                                      "width": "fill_container",
+                                      "gap": 10,
+                                      "justifyContent": "space_between",
+                                      "alignItems": "center",
+                                      "children": [
+                                        {
+                                          "type": "text",
+                                          "id": "Cn42j",
+                                          "name": "违约事由Label",
+                                          "fill": "$muted-foreground",
+                                          "content": "违约事由",
+                                          "fontFamily": "Inter",
+                                          "fontSize": 11.5,
+                                          "fontWeight": "normal"
+                                        },
+                                        {
+                                          "type": "frame",
+                                          "id": "q7P2b",
+                                          "name": "违约事由ValWrap",
+                                          "layout": "vertical",
+                                          "gap": 2,
+                                          "alignItems": "end",
+                                          "children": [
+                                            {
+                                              "type": "text",
+                                              "id": "SfMCk",
+                                              "name": "违约事由Val",
+                                              "fill": "$foreground",
+                                              "content": "超出合同约定交期未发货",
+                                              "fontFamily": "Inter",
+                                              "fontSize": 11.5,
+                                              "fontWeight": "500"
+                                            }
+                                          ]
+                                        }
+                                      ]
+                                    },
+                                    {
+                                      "type": "frame",
+                                      "id": "B8MP0x",
+                                      "name": "抵扣方式Row",
+                                      "width": "fill_container",
+                                      "gap": 10,
+                                      "justifyContent": "space_between",
+                                      "alignItems": "center",
+                                      "children": [
+                                        {
+                                          "type": "text",
+                                          "id": "b4vHLI",
+                                          "name": "抵扣方式Label",
+                                          "fill": "$muted-foreground",
+                                          "content": "抵扣方式",
+                                          "fontFamily": "Inter",
+                                          "fontSize": 11.5,
+                                          "fontWeight": "normal"
+                                        },
+                                        {
+                                          "type": "frame",
+                                          "id": "qvpy4",
+                                          "name": "抵扣方式ValWrap",
+                                          "layout": "vertical",
+                                          "gap": 2,
+                                          "alignItems": "end",
+                                          "children": [
+                                            {
+                                              "type": "text",
+                                              "id": "U5tR3a",
+                                              "name": "抵扣方式Val",
+                                              "fill": "$foreground",
+                                              "content": "从本期应付货款中直接扣减",
+                                              "fontFamily": "Inter",
+                                              "fontSize": 11.5,
+                                              "fontWeight": "500"
+                                            }
+                                          ]
+                                        }
+                                      ]
+                                    },
+                                    {
+                                      "type": "frame",
+                                      "id": "l7pDz",
+                                      "name": "签发日期Row",
+                                      "width": "fill_container",
+                                      "gap": 10,
+                                      "justifyContent": "space_between",
+                                      "alignItems": "center",
+                                      "children": [
+                                        {
+                                          "type": "text",
+                                          "id": "lIXC7",
+                                          "name": "签发日期Label",
+                                          "fill": "$muted-foreground",
+                                          "content": "签发日期",
+                                          "fontFamily": "Inter",
+                                          "fontSize": 11.5,
+                                          "fontWeight": "normal"
+                                        },
+                                        {
+                                          "type": "frame",
+                                          "id": "L2kpH",
+                                          "name": "签发日期ValWrap",
+                                          "layout": "vertical",
+                                          "gap": 2,
+                                          "alignItems": "end",
+                                          "children": [
+                                            {
+                                              "type": "text",
+                                              "id": "TvL8I",
+                                              "name": "签发日期Val",
+                                              "fill": "$foreground",
+                                              "content": "2026年12月10日 10:00",
+                                              "fontFamily": "Inter",
+                                              "fontSize": 11.5,
+                                              "fontWeight": "500"
+                                            }
+                                          ]
+                                        }
+                                      ]
+                                    },
+                                    {
+                                      "type": "frame",
+                                      "id": "jYm8Q",
+                                      "name": "索赔依据Row",
+                                      "width": "fill_container",
+                                      "gap": 10,
+                                      "justifyContent": "space_between",
+                                      "alignItems": "center",
+                                      "children": [
+                                        {
+                                          "type": "text",
+                                          "id": "b885c",
+                                          "name": "索赔依据Label",
+                                          "fill": "$muted-foreground",
+                                          "content": "关联依据",
+                                          "fontFamily": "Inter",
+                                          "fontSize": 11.5,
+                                          "fontWeight": "normal"
+                                        },
+                                        {
+                                          "type": "frame",
+                                          "id": "Esw74",
+                                          "name": "索赔依据ValWrap",
+                                          "layout": "vertical",
+                                          "gap": 2,
+                                          "alignItems": "end",
+                                          "children": [
+                                            {
+                                              "type": "frame",
+                                              "id": "RcDrZ",
+                                              "name": "索赔依据RefChip",
+                                              "fill": "$accent",
+                                              "cornerRadius": 5,
+                                              "padding": [
+                                                1,
+                                                7
+                                              ],
+                                              "children": [
+                                                {
+                                                  "type": "text",
+                                                  "id": "h70ZJ",
+                                                  "name": "索赔依据RefTxt",
+                                                  "fill": "$primary",
+                                                  "content": "《采购合同》",
+                                                  "fontFamily": "Inter",
+                                                  "fontSize": 11,
+                                                  "fontWeight": "500"
+                                                }
+                                              ]
+                                            }
+                                          ]
+                                        }
+                                      ]
+                                    },
+                                    {
+                                      "type": "frame",
+                                      "id": "bU4vW",
+                                      "name": "逾期单据Row",
+                                      "width": "fill_container",
+                                      "gap": 10,
+                                      "justifyContent": "space_between",
+                                      "alignItems": "center",
+                                      "children": [
+                                        {
+                                          "type": "text",
+                                          "id": "H6Dmfx",
+                                          "name": "逾期单据Label",
+                                          "fill": "$muted-foreground",
+                                          "content": "关联逾期单据",
+                                          "fontFamily": "Inter",
+                                          "fontSize": 11.5,
+                                          "fontWeight": "normal"
+                                        },
+                                        {
+                                          "type": "frame",
+                                          "id": "W7ARQ",
+                                          "name": "逾期单据ValWrap",
+                                          "layout": "vertical",
+                                          "gap": 2,
+                                          "alignItems": "end",
+                                          "children": [
+                                            {
+                                              "type": "frame",
+                                              "id": "zaHQj",
+                                              "name": "逾期单据RefChip",
+                                              "fill": "$accent",
+                                              "cornerRadius": 5,
+                                              "padding": [
+                                                1,
+                                                7
+                                              ],
+                                              "children": [
+                                                {
+                                                  "type": "text",
+                                                  "id": "vvVhK",
+                                                  "name": "逾期单据RefTxt",
+                                                  "fill": "$primary",
+                                                  "content": "《采购发货单》",
+                                                  "fontFamily": "Inter",
+                                                  "fontSize": 11,
+                                                  "fontWeight": "500"
+                                                }
+                                              ]
+                                            }
+                                          ]
+                                        }
+                                      ]
+                                    }
+                                  ]
+                                }
+                              ]
+                            },
+                            {
+                              "type": "frame",
+                              "id": "Nxzx7",
+                              "name": "SystemSecB",
+                              "width": "fill_container",
+                              "fill": "$background",
+                              "stroke": "$border",
+                              "strokeWidth": {
+                                "top": 1
+                              },
+                              "strokeAlignment": "inner",
+                              "strokeDash": [
+                                4,
+                                3
+                              ],
+                              "layout": "vertical",
+                              "gap": 7,
+                              "padding": [
+                                9,
+                                11
+                              ],
+                              "children": [
+                                {
+                                  "type": "frame",
+                                  "id": "Z1RTME",
+                                  "name": "SysHeadB",
+                                  "width": "fill_container",
+                                  "justifyContent": "space_between",
+                                  "alignItems": "center",
+                                  "children": [
+                                    {
+                                      "type": "frame",
+                                      "id": "r0190",
+                                      "name": "SysLeftB",
+                                      "gap": 5,
+                                      "alignItems": "center",
+                                      "children": [
+                                        {
+                                          "type": "ellipse",
+                                          "id": "ng2vx",
+                                          "name": "SysDotB",
+                                          "fill": "$neutral-dot",
+                                          "width": 6,
+                                          "height": 6
+                                        },
+                                        {
+                                          "type": "text",
+                                          "id": "x47yAR",
+                                          "name": "SysLabelB",
+                                          "fill": "$muted-foreground",
+                                          "content": "系统自动核定 / 带出（3 项）",
+                                          "fontFamily": "Inter",
+                                          "fontSize": 10.5,
+                                          "fontWeight": "600"
+                                        }
+                                      ]
+                                    },
+                                    {
+                                      "type": "text",
+                                      "id": "B8XVuM",
+                                      "name": "SysToggleB",
+                                      "fill": "$primary",
+                                      "content": "收起",
+                                      "fontFamily": "Inter",
+                                      "fontSize": 10.5,
+                                      "fontWeight": "500"
+                                    }
+                                  ]
+                                },
+                                {
+                                  "type": "frame",
+                                  "id": "Cbj9i",
+                                  "name": "SysListB",
+                                  "width": "fill_container",
+                                  "layout": "vertical",
+                                  "gap": 6,
+                                  "children": [
+                                    {
+                                      "type": "frame",
+                                      "id": "dFbHd",
+                                      "name": "核定违约金Row",
+                                      "width": "fill_container",
+                                      "gap": 10,
+                                      "justifyContent": "space_between",
+                                      "children": [
+                                        {
+                                          "type": "text",
+                                          "id": "aLjgC",
+                                          "name": "核定违约金Label",
+                                          "fill": "$muted-foreground",
+                                          "content": "核定违约金",
+                                          "fontFamily": "Inter",
+                                          "fontSize": 11.5,
+                                          "fontWeight": "normal"
+                                        },
+                                        {
+                                          "type": "frame",
+                                          "id": "KITfA",
+                                          "name": "核定违约金ValWrap",
+                                          "layout": "vertical",
+                                          "gap": 2,
+                                          "alignItems": "end",
+                                          "children": [
+                                            {
+                                              "type": "text",
+                                              "id": "yElET",
+                                              "name": "核定违约金Val",
+                                              "fill": "$warning",
+                                              "content": "¥600.00",
+                                              "fontFamily": "Inter",
+                                              "fontSize": 13,
+                                              "fontWeight": "600"
+                                            },
+                                            {
+                                              "type": "text",
+                                              "id": "QCXOC",
+                                              "name": "核定违约金Note",
+                                              "fill": "$muted-foreground",
+                                              "content": "按「逾期日万分之五十」自动核算",
+                                              "fontFamily": "Inter",
+                                              "fontSize": 10,
+                                              "fontWeight": "normal"
+                                            }
+                                          ]
+                                        }
+                                      ]
+                                    },
+                                    {
+                                      "type": "frame",
+                                      "id": "aVOpW",
+                                      "name": "逾期天数Row",
+                                      "width": "fill_container",
+                                      "gap": 10,
+                                      "justifyContent": "space_between",
+                                      "children": [
+                                        {
+                                          "type": "text",
+                                          "id": "e9313",
+                                          "name": "逾期天数Label",
+                                          "fill": "$muted-foreground",
+                                          "content": "逾期天数",
+                                          "fontFamily": "Inter",
+                                          "fontSize": 11.5,
+                                          "fontWeight": "normal"
+                                        },
+                                        {
+                                          "type": "frame",
+                                          "id": "TSPsi",
+                                          "name": "逾期天数ValWrap",
+                                          "layout": "vertical",
+                                          "gap": 2,
+                                          "alignItems": "end",
+                                          "children": [
+                                            {
+                                              "type": "text",
+                                              "id": "aIWST",
+                                              "name": "逾期天数Val",
+                                              "fill": "$foreground",
+                                              "content": "5 天",
+                                              "fontFamily": "Inter",
+                                              "fontSize": 11.5,
+                                              "fontWeight": "600"
+                                            },
+                                            {
+                                              "type": "text",
+                                              "id": "G17Wn",
+                                              "name": "逾期天数Note",
+                                              "fill": "$muted-foreground",
+                                              "content": "按「最晚发货日期 12月5日」自动计算",
+                                              "fontFamily": "Inter",
+                                              "fontSize": 10,
+                                              "fontWeight": "normal"
+                                            }
+                                          ]
+                                        }
+                                      ]
+                                    },
+                                    {
+                                      "type": "frame",
+                                      "id": "tjqaB",
+                                      "name": "合同基数Row",
+                                      "width": "fill_container",
+                                      "gap": 10,
+                                      "justifyContent": "space_between",
+                                      "children": [
+                                        {
+                                          "type": "text",
+                                          "id": "Sshik",
+                                          "name": "合同基数Label",
+                                          "fill": "$muted-foreground",
+                                          "content": "合同货款基数",
+                                          "fontFamily": "Inter",
+                                          "fontSize": 11.5,
+                                          "fontWeight": "normal"
+                                        },
+                                        {
+                                          "type": "frame",
+                                          "id": "Or8x1",
+                                          "name": "合同基数ValWrap",
+                                          "layout": "vertical",
+                                          "gap": 2,
+                                          "alignItems": "end",
+                                          "children": [
+                                            {
+                                              "type": "text",
+                                              "id": "br5ow",
+                                              "name": "合同基数Val",
+                                              "fill": "$foreground",
+                                              "content": "¥24,000.00",
+                                              "fontFamily": "Inter",
+                                              "fontSize": 11.5,
+                                              "fontWeight": "600"
+                                            },
+                                            {
+                                              "type": "text",
+                                              "id": "g7lYUK",
+                                              "name": "合同基数Note",
+                                              "fill": "$muted-foreground",
+                                              "content": "引自《采购合同》",
+                                              "fontFamily": "Inter",
+                                              "fontSize": 10,
+                                              "fontWeight": "normal"
+                                            }
+                                          ]
+                                        }
+                                      ]
+                                    }
+                                  ]
+                                }
+                              ]
+                            }
+                          ]
+                        }
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "type": "frame",
+                  "id": "k2h54",
+                  "name": "State C · 紧凑降级 / 折叠核对 / 空明细态",
+                  "width": "fill_container",
+                  "height": "fill_container",
+                  "fill": "$surface",
+                  "cornerRadius": 10,
+                  "stroke": "$border",
+                  "strokeWidth": 1,
+                  "strokeAlignment": "inner",
+                  "layout": "vertical",
+                  "gap": 12,
+                  "padding": 16,
+                  "children": [
+                    {
+                      "type": "frame",
+                      "id": "FoorW",
+                      "name": "ColumnHeader",
+                      "width": "fill_container",
+                      "layout": "vertical",
+                      "gap": 4,
+                      "children": [
+                        {
+                          "type": "text",
+                          "id": "HvtPJ",
+                          "name": "ColumnTitle",
+                          "fill": "$foreground",
+                          "textGrowth": "fixed-width",
+                          "width": "fill_container",
+                          "content": "State C · 紧凑降级 / 折叠核对 / 空明细态",
+                          "fontFamily": "Inter",
+                          "fontSize": 13,
+                          "fontWeight": "600"
+                        },
+                        {
+                          "type": "text",
+                          "id": "bCcUN",
+                          "name": "ColumnDesc",
+                          "fill": "$muted-foreground",
+                          "textGrowth": "fixed-width",
+                          "width": "fill_container",
+                          "content": "无系统核定项时自动省略二级分组标题；次分区支持单步内折叠核对；纯签署步提供简洁空态；负向拒单不进入本视图。",
+                          "lineHeight": 1.45,
+                          "fontFamily": "Inter",
+                          "fontSize": 11,
+                          "fontWeight": "normal"
+                        }
+                      ]
+                    },
+                    {
+                      "type": "frame",
+                      "id": "Xwxik",
+                      "name": "CompactWrap",
+                      "width": "fill_container",
+                      "fill": "$background",
+                      "cornerRadius": 9,
+                      "stroke": "$border",
+                      "strokeWidth": 1,
+                      "strokeAlignment": "inner",
+                      "layout": "vertical",
+                      "gap": 8,
+                      "padding": 10,
+                      "children": [
+                        {
+                          "type": "text",
+                          "id": "Z7QRa",
+                          "name": "CompactCaption",
+                          "fill": "$secondary-foreground",
+                          "content": "1. 紧凑降级态（systemFields 为空 · 省略二级标题）",
+                          "fontFamily": "Inter",
+                          "fontSize": 11,
+                          "fontWeight": "600"
+                        },
+                        {
+                          "type": "frame",
+                          "id": "tjSvc",
+                          "name": "DocReceiptCompact",
+                          "clip": true,
+                          "width": "fill_container",
+                          "fill": "$surface",
+                          "cornerRadius": 9,
+                          "stroke": "$border",
+                          "strokeWidth": 1,
+                          "strokeAlignment": "inner",
+                          "layout": "vertical",
+                          "children": [
+                            {
+                              "type": "frame",
+                              "id": "suBQ6",
+                              "name": "DocHeader",
+                              "width": "fill_container",
+                              "fill": "#fcfdff",
+                              "stroke": "$border",
+                              "strokeWidth": {
+                                "bottom": 1
+                              },
+                              "strokeAlignment": "inner",
+                              "gap": 8,
+                              "padding": [
+                                9,
+                                11
+                              ],
+                              "justifyContent": "space_between",
+                              "alignItems": "center",
+                              "children": [
+                                {
+                                  "type": "frame",
+                                  "id": "P85Nq",
+                                  "name": "DocTitleWrap",
+                                  "gap": 5,
+                                  "alignItems": "center",
+                                  "children": [
+                                    {
+                                      "type": "text",
+                                      "id": "ru3sF",
+                                      "name": "DocTitleTxt",
+                                      "fill": "$foreground",
+                                      "content": "《采购合同》",
+                                      "fontFamily": "Inter",
+                                      "fontSize": 12.5,
+                                      "fontWeight": "600"
+                                    },
+                                    {
+                                      "type": "text",
+                                      "id": "o4qCtv",
+                                      "name": "DocRefTxt",
+                                      "fill": "$muted-foreground",
+                                      "content": "· CT-2026-088",
+                                      "fontFamily": "Inter",
+                                      "fontSize": 10.5,
+                                      "fontWeight": "normal"
+                                    }
+                                  ]
+                                },
+                                {
+                                  "type": "frame",
+                                  "id": "d18HpN",
+                                  "name": "StatusBadge",
+                                  "fill": "$success-subtle",
+                                  "cornerRadius": 999,
+                                  "stroke": "$success-border",
+                                  "strokeWidth": 1,
+                                  "strokeAlignment": "inner",
+                                  "padding": [
+                                    2,
+                                    8
+                                  ],
+                                  "children": [
+                                    {
+                                      "type": "text",
+                                      "id": "j1L5Vt",
+                                      "name": "StatusBadgeTxt",
+                                      "fill": "$success",
+                                      "content": "已签署",
+                                      "fontFamily": "Inter",
+                                      "fontSize": 10.5,
+                                      "fontWeight": "500"
+                                    }
+                                  ]
+                                }
+                              ]
+                            },
+                            {
+                              "type": "frame",
+                              "id": "t3B4Hl",
+                              "name": "CompactBody",
+                              "width": "fill_container",
+                              "layout": "vertical",
+                              "gap": 6,
+                              "padding": [
+                                9,
+                                11
+                              ],
+                              "children": [
+                                {
+                                  "type": "frame",
+                                  "id": "CnNqq",
+                                  "name": "采购标的Row",
+                                  "width": "fill_container",
+                                  "gap": 10,
+                                  "justifyContent": "space_between",
+                                  "alignItems": "center",
+                                  "children": [
+                                    {
+                                      "type": "text",
+                                      "id": "IHPXu",
+                                      "name": "采购标的Label",
+                                      "fill": "$muted-foreground",
+                                      "content": "采购标的",
+                                      "fontFamily": "Inter",
+                                      "fontSize": 11.5,
+                                      "fontWeight": "normal"
+                                    },
+                                    {
+                                      "type": "frame",
+                                      "id": "IjjNw",
+                                      "name": "采购标的ValWrap",
+                                      "layout": "vertical",
+                                      "gap": 2,
+                                      "alignItems": "end",
+                                      "children": [
+                                        {
+                                          "type": "text",
+                                          "id": "Co3U2",
+                                          "name": "采购标的Val",
+                                          "fill": "$foreground",
+                                          "content": "精密轴承",
+                                          "fontFamily": "Inter",
+                                          "fontSize": 11.5,
+                                          "fontWeight": "500"
+                                        }
+                                      ]
+                                    }
+                                  ]
+                                },
+                                {
+                                  "type": "frame",
+                                  "id": "BLMRd",
+                                  "name": "约定数量Row",
+                                  "width": "fill_container",
+                                  "gap": 10,
+                                  "justifyContent": "space_between",
+                                  "alignItems": "center",
+                                  "children": [
+                                    {
+                                      "type": "text",
+                                      "id": "ChMLl",
+                                      "name": "约定数量Label",
+                                      "fill": "$muted-foreground",
+                                      "content": "约定采购数量",
+                                      "fontFamily": "Inter",
+                                      "fontSize": 11.5,
+                                      "fontWeight": "normal"
+                                    },
+                                    {
+                                      "type": "frame",
+                                      "id": "AalvB",
+                                      "name": "约定数量ValWrap",
+                                      "layout": "vertical",
+                                      "gap": 2,
+                                      "alignItems": "end",
+                                      "children": [
+                                        {
+                                          "type": "text",
+                                          "id": "QFSUy",
+                                          "name": "约定数量Val",
+                                          "fill": "$foreground",
+                                          "content": "120 件",
+                                          "fontFamily": "Inter",
+                                          "fontSize": 11.5,
+                                          "fontWeight": "600"
+                                        }
+                                      ]
+                                    }
+                                  ]
+                                },
+                                {
+                                  "type": "frame",
+                                  "id": "EcGp8",
+                                  "name": "合同单价Row",
+                                  "width": "fill_container",
+                                  "gap": 10,
+                                  "justifyContent": "space_between",
+                                  "alignItems": "center",
+                                  "children": [
+                                    {
+                                      "type": "text",
+                                      "id": "WN6vL",
+                                      "name": "合同单价Label",
+                                      "fill": "$muted-foreground",
+                                      "content": "约定含税单价",
+                                      "fontFamily": "Inter",
+                                      "fontSize": 11.5,
+                                      "fontWeight": "normal"
+                                    },
+                                    {
+                                      "type": "frame",
+                                      "id": "BgPMy",
+                                      "name": "合同单价ValWrap",
+                                      "layout": "vertical",
+                                      "gap": 2,
+                                      "alignItems": "end",
+                                      "children": [
+                                        {
+                                          "type": "text",
+                                          "id": "DPAUd",
+                                          "name": "合同单价Val",
+                                          "fill": "$foreground",
+                                          "content": "¥200.00 / 件",
+                                          "fontFamily": "Inter",
+                                          "fontSize": 13,
+                                          "fontWeight": "600"
+                                        }
+                                      ]
+                                    }
+                                  ]
+                                },
+                                {
+                                  "type": "frame",
+                                  "id": "sPT8U",
+                                  "name": "最晚发货Row",
+                                  "width": "fill_container",
+                                  "gap": 10,
+                                  "justifyContent": "space_between",
+                                  "alignItems": "center",
+                                  "children": [
+                                    {
+                                      "type": "text",
+                                      "id": "a9ufx",
+                                      "name": "最晚发货Label",
+                                      "fill": "$muted-foreground",
+                                      "content": "最晚发货日期",
+                                      "fontFamily": "Inter",
+                                      "fontSize": 11.5,
+                                      "fontWeight": "normal"
+                                    },
+                                    {
+                                      "type": "frame",
+                                      "id": "JaXWh",
+                                      "name": "最晚发货ValWrap",
+                                      "layout": "vertical",
+                                      "gap": 2,
+                                      "alignItems": "end",
+                                      "children": [
+                                        {
+                                          "type": "text",
+                                          "id": "kPdct",
+                                          "name": "最晚发货Val",
+                                          "fill": "$foreground",
+                                          "content": "2026年12月5日",
+                                          "fontFamily": "Inter",
+                                          "fontSize": 11.5,
+                                          "fontWeight": "500"
+                                        }
+                                      ]
+                                    }
+                                  ]
+                                }
+                              ]
+                            }
+                          ]
+                        }
+                      ]
+                    },
+                    {
+                      "type": "frame",
+                      "id": "W2ep0n",
+                      "name": "CollapsedWrap",
+                      "width": "fill_container",
+                      "fill": "$background",
+                      "cornerRadius": 9,
+                      "stroke": "$border",
+                      "strokeWidth": 1,
+                      "strokeAlignment": "inner",
+                      "layout": "vertical",
+                      "gap": 8,
+                      "padding": 10,
+                      "children": [
+                        {
+                          "type": "text",
+                          "id": "g3ilja",
+                          "name": "CollapsedCaption",
+                          "fill": "$secondary-foreground",
+                          "content": "2. 次分区折叠态（点击「收起 / 展开核对」切换）",
+                          "fontFamily": "Inter",
+                          "fontSize": 11,
+                          "fontWeight": "600"
+                        },
+                        {
+                          "type": "frame",
+                          "id": "DEwcq",
+                          "name": "DocReceiptCollapsed",
+                          "clip": true,
+                          "width": "fill_container",
+                          "fill": "$surface",
+                          "cornerRadius": 9,
+                          "stroke": "$border",
+                          "strokeWidth": 1,
+                          "strokeAlignment": "inner",
+                          "layout": "vertical",
+                          "children": [
+                            {
+                              "type": "frame",
+                              "id": "wWsiS",
+                              "name": "DocHeader",
+                              "width": "fill_container",
+                              "fill": "#fcfdff",
+                              "stroke": "$border",
+                              "strokeWidth": {
+                                "bottom": 1
+                              },
+                              "strokeAlignment": "inner",
+                              "gap": 8,
+                              "padding": [
+                                9,
+                                11
+                              ],
+                              "justifyContent": "space_between",
+                              "alignItems": "center",
+                              "children": [
+                                {
+                                  "type": "frame",
+                                  "id": "yZrYM",
+                                  "name": "DocTitleWrap",
+                                  "gap": 5,
+                                  "alignItems": "center",
+                                  "children": [
+                                    {
+                                      "type": "text",
+                                      "id": "rikqa",
+                                      "name": "DocTitleTxt",
+                                      "fill": "$foreground",
+                                      "content": "《采购发货单》",
+                                      "fontFamily": "Inter",
+                                      "fontSize": 12.5,
+                                      "fontWeight": "600"
+                                    },
+                                    {
+                                      "type": "text",
+                                      "id": "Lhh3E",
+                                      "name": "DocRefTxt",
+                                      "fill": "$muted-foreground",
+                                      "content": "· DO-2026-001",
+                                      "fontFamily": "Inter",
+                                      "fontSize": 10.5,
+                                      "fontWeight": "normal"
+                                    }
+                                  ]
+                                },
+                                {
+                                  "type": "frame",
+                                  "id": "jghZa",
+                                  "name": "StatusBadge",
+                                  "fill": "$success-subtle",
+                                  "cornerRadius": 999,
+                                  "stroke": "$success-border",
+                                  "strokeWidth": 1,
+                                  "strokeAlignment": "inner",
+                                  "padding": [
+                                    2,
+                                    8
+                                  ],
+                                  "children": [
+                                    {
+                                      "type": "text",
+                                      "id": "FuqZ8",
+                                      "name": "StatusBadgeTxt",
+                                      "fill": "$success",
+                                      "content": "已提交",
+                                      "fontFamily": "Inter",
+                                      "fontSize": 10.5,
+                                      "fontWeight": "500"
+                                    }
+                                  ]
+                                }
+                              ]
+                            },
+                            {
+                              "type": "frame",
+                              "id": "n2VMwW",
+                              "name": "SubmittedSecC2",
+                              "width": "fill_container",
+                              "layout": "vertical",
+                              "gap": 6,
+                              "padding": [
+                                9,
+                                11
+                              ],
+                              "children": [
+                                {
+                                  "type": "frame",
+                                  "id": "biG6S",
+                                  "name": "SubHeadC2",
+                                  "gap": 5,
+                                  "alignItems": "center",
+                                  "children": [
+                                    {
+                                      "type": "ellipse",
+                                      "id": "a0uRd",
+                                      "name": "SubDotC2",
+                                      "fill": "$primary",
+                                      "width": 6,
+                                      "height": 6
+                                    },
+                                    {
+                                      "type": "text",
+                                      "id": "b2o4Q",
+                                      "name": "SubLabelC2",
+                                      "fill": "$muted-foreground",
+                                      "content": "本次提交内容（供应商填报）",
+                                      "fontFamily": "Inter",
+                                      "fontSize": 10.5,
+                                      "fontWeight": "600"
+                                    }
+                                  ]
+                                },
+                                {
+                                  "type": "frame",
+                                  "id": "Tpovh",
+                                  "name": "C2QtyRow",
+                                  "width": "fill_container",
+                                  "gap": 10,
+                                  "justifyContent": "space_between",
+                                  "alignItems": "center",
+                                  "children": [
+                                    {
+                                      "type": "text",
+                                      "id": "Cjpnf",
+                                      "name": "C2QtyLabel",
+                                      "fill": "$muted-foreground",
+                                      "content": "本次发货数量",
+                                      "fontFamily": "Inter",
+                                      "fontSize": 11.5,
+                                      "fontWeight": "normal"
+                                    },
+                                    {
+                                      "type": "frame",
+                                      "id": "e6DtMK",
+                                      "name": "C2QtyValWrap",
+                                      "layout": "vertical",
+                                      "gap": 2,
+                                      "alignItems": "end",
+                                      "children": [
+                                        {
+                                          "type": "text",
+                                          "id": "b8W1YL",
+                                          "name": "C2QtyVal",
+                                          "fill": "$foreground",
+                                          "content": "120 件",
+                                          "fontFamily": "Inter",
+                                          "fontSize": 13,
+                                          "fontWeight": "600"
+                                        }
+                                      ]
+                                    }
+                                  ]
+                                },
+                                {
+                                  "type": "frame",
+                                  "id": "Y4dhPu",
+                                  "name": "C2RefRow",
+                                  "width": "fill_container",
+                                  "gap": 10,
+                                  "justifyContent": "space_between",
+                                  "alignItems": "center",
+                                  "children": [
+                                    {
+                                      "type": "text",
+                                      "id": "FLD03",
+                                      "name": "C2RefLabel",
+                                      "fill": "$muted-foreground",
+                                      "content": "关联依据",
+                                      "fontFamily": "Inter",
+                                      "fontSize": 11.5,
+                                      "fontWeight": "normal"
+                                    },
+                                    {
+                                      "type": "frame",
+                                      "id": "c9emvC",
+                                      "name": "C2RefValWrap",
+                                      "layout": "vertical",
+                                      "gap": 2,
+                                      "alignItems": "end",
+                                      "children": [
+                                        {
+                                          "type": "frame",
+                                          "id": "YM81P",
+                                          "name": "C2RefRefChip",
+                                          "fill": "$accent",
+                                          "cornerRadius": 5,
+                                          "padding": [
+                                            1,
+                                            7
+                                          ],
+                                          "children": [
+                                            {
+                                              "type": "text",
+                                              "id": "o6YSmA",
+                                              "name": "C2RefRefTxt",
+                                              "fill": "$primary",
+                                              "content": "《采购合同》",
+                                              "fontFamily": "Inter",
+                                              "fontSize": 11,
+                                              "fontWeight": "500"
+                                            }
+                                          ]
+                                        }
+                                      ]
+                                    }
+                                  ]
+                                }
+                              ]
+                            },
+                            {
+                              "type": "frame",
+                              "id": "QJXQS",
+                              "name": "SystemSecCollapsed",
+                              "width": "fill_container",
+                              "fill": "$background",
+                              "stroke": "$border",
+                              "strokeWidth": {
+                                "top": 1
+                              },
+                              "strokeAlignment": "inner",
+                              "strokeDash": [
+                                4,
+                                3
+                              ],
+                              "padding": [
+                                8,
+                                11
+                              ],
+                              "justifyContent": "space_between",
+                              "alignItems": "center",
+                              "children": [
+                                {
+                                  "type": "frame",
+                                  "id": "ncj5p",
+                                  "name": "SysLeftC2",
+                                  "gap": 5,
+                                  "alignItems": "center",
+                                  "children": [
+                                    {
+                                      "type": "ellipse",
+                                      "id": "BHQ2d",
+                                      "name": "SysDotC2",
+                                      "fill": "$neutral-dot",
+                                      "width": 6,
+                                      "height": 6
+                                    },
+                                    {
+                                      "type": "text",
+                                      "id": "IHXip",
+                                      "name": "SysLabelC2",
+                                      "fill": "$muted-foreground",
+                                      "content": "系统自动核定 / 带出（3 项）",
+                                      "fontFamily": "Inter",
+                                      "fontSize": 10.5,
+                                      "fontWeight": "600"
+                                    }
+                                  ]
+                                },
+                                {
+                                  "type": "text",
+                                  "id": "T8cus",
+                                  "name": "SysExpandTxt",
+                                  "fill": "$primary",
+                                  "content": "展开核对",
+                                  "fontFamily": "Inter",
+                                  "fontSize": 10.5,
+                                  "fontWeight": "500"
+                                }
+                              ]
+                            }
+                          ]
+                        }
+                      ]
+                    },
+                    {
+                      "type": "frame",
+                      "id": "QEHHY",
+                      "name": "EmptyWrap",
+                      "width": "fill_container",
+                      "fill": "$background",
+                      "cornerRadius": 9,
+                      "stroke": "$border",
+                      "strokeWidth": 1,
+                      "strokeAlignment": "inner",
+                      "layout": "vertical",
+                      "gap": 8,
+                      "padding": 10,
+                      "children": [
+                        {
+                          "type": "text",
+                          "id": "ChTd6",
+                          "name": "EmptyCaption",
+                          "fill": "$secondary-foreground",
+                          "content": "3. 纯签署空明细态与边界约束",
+                          "fontFamily": "Inter",
+                          "fontSize": 11,
+                          "fontWeight": "600"
+                        },
+                        {
+                          "type": "frame",
+                          "id": "yAJ2u",
+                          "name": "DocReceiptEmpty",
+                          "clip": true,
+                          "width": "fill_container",
+                          "fill": "$surface",
+                          "cornerRadius": 9,
+                          "stroke": "$border",
+                          "strokeWidth": 1,
+                          "strokeAlignment": "inner",
+                          "layout": "vertical",
+                          "children": [
+                            {
+                              "type": "frame",
+                              "id": "YeTNI",
+                              "name": "DocHeader",
+                              "width": "fill_container",
+                              "fill": "#fcfdff",
+                              "stroke": "$border",
+                              "strokeWidth": {
+                                "bottom": 1
+                              },
+                              "strokeAlignment": "inner",
+                              "gap": 8,
+                              "padding": [
+                                9,
+                                11
+                              ],
+                              "justifyContent": "space_between",
+                              "alignItems": "center",
+                              "children": [
+                                {
+                                  "type": "frame",
+                                  "id": "G1FqQ",
+                                  "name": "DocTitleWrap",
+                                  "gap": 5,
+                                  "alignItems": "center",
+                                  "children": [
+                                    {
+                                      "type": "text",
+                                      "id": "iUcDr",
+                                      "name": "DocTitleTxt",
+                                      "fill": "$foreground",
+                                      "content": "《到货确认函》",
+                                      "fontFamily": "Inter",
+                                      "fontSize": 12.5,
+                                      "fontWeight": "600"
+                                    }
+                                  ]
+                                },
+                                {
+                                  "type": "frame",
+                                  "id": "Iq6gO",
+                                  "name": "StatusBadge",
+                                  "fill": "$success-subtle",
+                                  "cornerRadius": 999,
+                                  "stroke": "$success-border",
+                                  "strokeWidth": 1,
+                                  "strokeAlignment": "inner",
+                                  "padding": [
+                                    2,
+                                    8
+                                  ],
+                                  "children": [
+                                    {
+                                      "type": "text",
+                                      "id": "RY7AO",
+                                      "name": "StatusBadgeTxt",
+                                      "fill": "$success",
+                                      "content": "已签署",
+                                      "fontFamily": "Inter",
+                                      "fontSize": 10.5,
+                                      "fontWeight": "500"
+                                    }
+                                  ]
+                                }
+                              ]
+                            },
+                            {
+                              "type": "frame",
+                              "id": "rcJ5f",
+                              "name": "EmptyBody",
+                              "width": "fill_container",
+                              "padding": [
+                                10,
+                                11
+                              ],
+                              "children": [
+                                {
+                                  "type": "text",
+                                  "id": "mhDWx",
+                                  "name": "EmptyBodyTxt",
+                                  "fill": "$muted-foreground",
+                                  "content": "本步仅确认签署，无额外填报明细。",
+                                  "fontFamily": "Inter",
+                                  "fontSize": 11.5,
+                                  "fontWeight": "normal"
+                                }
+                              ]
+                            }
+                          ]
+                        }
+                      ]
+                    },
+                    {
+                      "type": "frame",
+                      "id": "XrI6H",
+                      "name": "BoundaryRuleNote",
+                      "width": "fill_container",
+                      "fill": "$background",
+                      "cornerRadius": 8,
+                      "stroke": "$border",
+                      "strokeWidth": 1,
+                      "strokeAlignment": "inner",
+                      "layout": "vertical",
+                      "gap": 4,
+                      "padding": [
+                        9,
+                        11
+                      ],
+                      "children": [
+                        {
+                          "type": "text",
+                          "id": "ooK8D",
+                          "name": "BoundaryTitle",
+                          "fill": "$secondary-foreground",
+                          "content": "破坏性重构与业务边界",
+                          "fontFamily": "Inter",
+                          "fontSize": 11,
+                          "fontWeight": "600"
+                        },
+                        {
+                          "type": "text",
+                          "id": "Q5J9dF",
+                          "name": "BoundaryBody",
+                          "fill": "$muted-foreground",
+                          "textGrowth": "fixed-width",
+                          "width": "fill_container",
+                          "content": "已移除 documentCard.fields 平铺数组与 DocumentCardField.note；negative（expectedStatus >= 400）由 isBusinessStory 过滤，本视图不保留任何提交拦截或报错态 UI。",
+                          "lineHeight": 1.45,
+                          "fontFamily": "Inter",
+                          "fontSize": 10.5,
+                          "fontWeight": "normal"
                         }
                       ]
                     }
