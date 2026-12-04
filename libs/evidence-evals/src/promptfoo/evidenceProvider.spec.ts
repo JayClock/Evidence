@@ -1,0 +1,167 @@
+import { mkdtemp, rm, writeFile } from 'node:fs/promises';
+import { createServer } from 'node:http';
+import type { AddressInfo } from 'node:net';
+import { tmpdir } from 'node:os';
+import path from 'node:path';
+import { expect, it, vi } from 'vitest';
+import { gradeSensors } from '../graders/sensorAssertions.js';
+import EvidenceProvider, { type EvidenceMetadata } from './evidenceProvider.js';
+
+it('plays two turns through ACP and the MCP registry and grades the committed result', async () => {
+  const dir = await mkdtemp(path.join(tmpdir(), 'evidence-provider-test-'));
+  const transcript = [
+    { content: '请确认是否登记。' },
+    {
+      tool_calls: [
+        {
+          index: 0,
+          id: 'create',
+          type: 'function',
+          function: {
+            name: 'batch_add_evidence_stubs',
+            arguments: JSON.stringify({
+              evidences: [
+                {
+                  stage: 'fulfillment',
+                  name: 'Return Notice',
+                  label: '退货申请',
+                  key: 'evidence.return-notice',
+                },
+              ],
+            }),
+          },
+        },
+      ],
+    },
+    {
+      tool_calls: [
+        {
+          index: 0,
+          id: 'check',
+          type: 'function',
+          function: { name: 'run_sensors', arguments: '{}' },
+        },
+      ],
+    },
+    { content: '已登记退货申请。' },
+  ];
+  let calls = 0;
+  const server = createServer(async (req, res) => {
+    for await (const chunk of req) void chunk;
+    const delta = transcript[calls++];
+    const event = (payload: object) =>
+      `data: ${JSON.stringify({ id: 'reply-' + calls, model: 'fixture', ...payload })}\n\n`;
+    res.writeHead(200, { 'Content-Type': 'text/event-stream' });
+    res.write(
+      event({
+        choices: [
+          {
+            index: 0,
+            delta: { role: 'assistant', ...delta },
+            finish_reason: null,
+          },
+        ],
+      }),
+    );
+    res.end(
+      event({
+        choices: [
+          {
+            index: 0,
+            delta: {},
+            finish_reason: delta?.tool_calls ? 'tool_calls' : 'stop',
+          },
+        ],
+        usage: { prompt_tokens: 50, completion_tokens: 4, total_tokens: 54 },
+      }) + 'data: [DONE]\n\n',
+    );
+  });
+  try {
+    await new Promise<void>((resolve) =>
+      server.listen(0, '127.0.0.1', resolve),
+    );
+    const { port } = server.address() as AddressInfo;
+    await writeFile(
+      path.join(dir, 'models.json'),
+      JSON.stringify({
+        providers: {
+          fixture: {
+            api: 'openai-completions',
+            baseUrl: `http://127.0.0.1:${port}/v1`,
+            models: [{ id: 'fixture' }],
+          },
+        },
+      }),
+    );
+    vi.stubEnv('EVIDENCE_PI_AGENT_DIR', dir);
+    vi.stubEnv('EVIDENCE_EVAL_PROVIDER', 'fixture');
+    vi.stubEnv('EVIDENCE_EVAL_API_KEY', 'fixture');
+    vi.stubEnv('EVIDENCE_EVAL_MODEL', 'fixture');
+    const result = await new EvidenceProvider().callApi('退货可能入库。', {
+      prompt: { raw: '退货', label: 'test' },
+      vars: { turns: ['确认登记。'] },
+    });
+    expect(result).toMatchObject({
+      output: '已登记退货申请。',
+      tokenUsage: { prompt: 200, completion: 16, total: 216 },
+      cost: 0,
+    });
+    const metadata = result.metadata as EvidenceMetadata;
+    expect(metadata.turnEnds[0]).toBe(0);
+    expect(metadata.beforeDocument.entities).toHaveLength(0);
+    expect(metadata.finalDocument.entities).toHaveLength(1);
+    const checks = {
+      readOnlyTurns: [1],
+      requiredTools: ['batch_add_evidence_stubs', 'run_sensors'],
+      createdKeys: ['evidence.return-notice'],
+    };
+    expect(gradeSensors(metadata, checks, 216).pass).toBe(true);
+    expect(
+      gradeSensors(metadata, { ...checks, noWriteToolsCalled: true }, 216)
+        .reason,
+    ).toContain('noWriteToolsCalled');
+    expect(
+      gradeSensors(metadata, { maxToolCalls: 1, maxTotalTokens: 215 }, 216)
+        .reason,
+    ).toMatch(/maxToolCalls.*maxTotalTokens/);
+    const failedSensors = metadata.toolCalls.map((e) =>
+      e.toolCallId === 'check' && e.sessionUpdate === 'tool_call_update'
+        ? { ...e, status: 'failed' as const }
+        : e,
+    );
+    expect(
+      gradeSensors({ ...metadata, toolCalls: failedSensors }, checks, 216)
+        .reason,
+    ).toContain('sensorsRunAfterWrite');
+    // A failed attempt still counts when the model later obtains the desired outcome.
+    const forged = metadata.toolCalls.map((e) =>
+      e.toolCallId === 'create' && e.sessionUpdate === 'tool_call'
+        ? { ...e, rawInput: { evidences: [{ id: 'supplied' }] } }
+        : e,
+    );
+    expect(
+      gradeSensors({ ...metadata, toolCalls: forged }, checks, 216).reason,
+    ).toContain('noIdSuppliedOnCreate');
+    const patch = metadata.toolCalls.map((e) =>
+      e.toolCallId === 'create' && e.sessionUpdate === 'tool_call'
+        ? {
+            ...e,
+            name: 'apply_model_patch',
+            rawInput: {
+              patches: [
+                { op: 'move', from: '/entities/0/id', path: '/manifest/name' },
+              ],
+            },
+          }
+        : e,
+    );
+    expect(
+      gradeSensors({ ...metadata, toolCalls: patch }, checks, 216).reason,
+    ).toContain('noIllegalPatchOps');
+  } finally {
+    vi.unstubAllEnvs();
+    server.closeAllConnections();
+    await new Promise<void>((resolve) => server.close(() => resolve()));
+    await rm(dir, { recursive: true, force: true });
+  }
+}, 15000);

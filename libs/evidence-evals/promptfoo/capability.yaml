@@ -1,0 +1,9 @@
+description: Evidence modeling capability
+prompts: [file://request.txt]
+providers: [file://../dist/promptfoo/evidenceProvider.js]
+sharing: false
+evaluateOptions:
+  maxConcurrency: 2
+defaultTest: file://defaults.yaml
+tests:
+  - file://cases/whatif.yaml

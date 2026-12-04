@@ -1,0 +1,15 @@
+options:
+  disableVarExpansion: true
+  provider:
+    id: openai:chat:gpt-4.1-mini-2025-04-14
+    config:
+      temperature: 0
+  rubricPrompt: file://rubric-prompt.txt
+assert:
+  - type: javascript
+    value: file://../dist/promptfoo/sensorAssert.js
+    metric: Model and trajectory
+  - type: llm-rubric
+    value: '{{criterion}}'
+    threshold: 1
+    metric: Business response

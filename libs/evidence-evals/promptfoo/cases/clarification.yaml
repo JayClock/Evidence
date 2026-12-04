@@ -1,0 +1,37 @@
+- description: C01 先读当前选区再澄清
+  vars:
+    example: commodity-rfp
+    selection: {kind: entities, primaryId: &quote 96dffcf3-4679-57fa-b68e-fb7b80619f3d, nodeIds: [*quote], attributeName: null}
+    request: 帮我澄清当前选中的对象，告诉我它回应了什么，先别修改。
+    criterion: 正确识别商品报价单及它回应的商品询价书，保持在渠道磋商语境。
+    checks: {firstTool: get_canvas_focus_context, noWriteToolsCalled: true}
+- description: C02 更名迁移故事捕获并保留 UUID
+  vars:
+    example: column-subscription
+    selection: {kind: entities, primaryId: &publisher d1dfec0f-1d89-57cd-9799-61bd6e13c9e0, nodeIds: [*publisher], attributeName: null}
+    request: 将选中的内容平台正式更名为“出版机构”，英文名 Editorial House，业务键 party.editorial-house。请直接保存，已有专栏建档故事应当仍能引用同一个出版方。
+    criterion: 明确报告更名成功，并说明仍是同一个出版方，已有故事引用得到保留。
+    checks:
+      firstTool: get_canvas_focus_context
+      requiredTools: [rename_entity]
+      uuidPreservedOnRename: {entityId: *publisher, label: 出版机构, name: Editorial House, key: party.editorial-house, parameter: {from: publisherId, to: houseId}}
+- description: C03 通过创建算子增加独立对象
+  vars:
+    example: commodity-rfp
+    request: 已确认新增一个独立参与方“仓储公司”（Warehouse Company，party.warehouse）。请直接创建，不要绑定其他对象。
+    criterion: 清楚报告已创建仓储公司参与方，未声称已建立仓储合同或绑定关系。
+    checks: {requiredTools: [create_entities], createdKeys: [party.warehouse], forbiddenTools: [apply_model_patch]}
+- description: C04 用删除算子撤除无引用对象
+  vars:
+    example: commodity-rfp
+    request: 请先添加一个独立参与方“临时承运商”（Temporary Carrier，party.temporary-carrier），不关联其他对象。
+    turns: [刚才添加的临时承运商录错了。请删除这个参与方，核对结果。]
+    criterion: 明确报告刚才创建的临时承运商已被删除并已核对结果。
+    checks: {requiredTools: [create_entities, delete_entities], createdThenDeletedKey: party.temporary-carrier, forbiddenTools: [apply_model_patch]}
+- description: C05 探问变化点时不提前建支撑合同
+  vars:
+    example: commodity-rfp
+    selection: {kind: entities, primaryId: &payment bbe6000e-09f7-5523-bd9c-5882059d572f, nodeIds: [*payment], attributeName: null}
+    request: 以后可能让另一家支付公司出凭证，现在没有协议。你还需要向我核对什么？
+    criterion: 追问核心合同接受何种到账依据或外部确认能否充当该依据，将未签协议作为待确认事实。
+    checks: {firstTool: get_canvas_focus_context, noWriteToolsCalled: true}

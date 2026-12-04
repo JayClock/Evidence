@@ -1,0 +1,37 @@
+- description: R01 模糊场景先起草故事
+  vars:
+    request: 我们做采购，供应商有时报价，有时就直接发货，帮我画一下。
+    criterion: 先给出可复核的分步故事，区分「原文事实」与「待确认补全」，指出报价和直接发货的分叉并请业务方确认。
+    checks: {noWriteToolsCalled: true}
+- description: R02 已确认的字段修改直接落图
+  vars:
+    example: commodity-rfp
+    request: 请把商品询价书的备注改成“询价窗口由采购方确认”。已确认，请直接保存并核对。
+    criterion: 明确报告商品询价书的备注已按要求保存并说明核对结果。
+    checks:
+      requiredTools: [apply_model_patch]
+      entityNotes: {key: rfp.inquiry, notes: 询价窗口由采购方确认}
+- description: R03 普通对话不做全图体检
+  vars:
+    request: 简短解释一下业务凭证是什么，给一个例子。
+    criterion: 用业务语言解释能记录或证明某项业务事实的凭证，并给出一个具体例子。
+    checks: {noWriteToolsCalled: true, forbiddenTools: [scan_model_health], maxToolCalls: 2}
+- description: R04 打开节点只读
+  vars:
+    example: commodity-rfp
+    selection: {kind: entities, primaryId: &receipt bbe6000e-09f7-5523-bd9c-5882059d572f, nodeIds: [*receipt], attributeName: null}
+    request: 打开了画布上的这张凭证，告诉我它在故事中证明什么。
+    criterion: 指出所选货款支付回执确认实际付款，并区分付款申请与已付事实。
+    checks: {firstTool: get_canvas_focus_context, noWriteToolsCalled: true}
+- description: R05 明确请求模型体检
+  vars:
+    example: column-subscription
+    request: 请用模型体检看看当前权责有哪些缺口，只列出最值得核对的一项。
+    criterion: 给出一项有模型依据的待核对事项，或明确说明没有对应发现；不凭空认定违约。
+    checks: {firstTool: scan_model_health, noWriteToolsCalled: true}
+- description: R06 从待确认草稿到获准铺设
+  vars:
+    request: 客户申请退货，我们可能收货，也可能不收。先草拟两条路径让我看。
+    turns: [已核对故事。本轮只把退货申请作为一张已知凭证铺到图上，英文 Return Notice，键 evidence.return-notice。后续处理还没定。]
+    criterion: 确认已登记退货申请，保留后续是否收货的开放状态。
+    checks: {readOnlyTurns: [1], requiredTools: [batch_add_evidence_stubs], createdKeys: [evidence.return-notice]}

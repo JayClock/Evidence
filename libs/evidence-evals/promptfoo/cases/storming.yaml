@@ -1,0 +1,33 @@
+- description: S01 从商品采购原文提取凭证
+  vars:
+    material: file://../../../../examples/commodity-rfp/README.md
+    request: 只按以下材料列出可以指名的凭证，说明哪两条路径通往同一种订单，先不要写入。
+    criterion: 包含询价书、报价、商品订单及付款或交付回执，明确经报价签约与直接签约都产生同一种订单。
+    checks: {noWriteToolsCalled: true}
+- description: S02 从专栏订阅原文区分两份协议的收付事实
+  vars:
+    material: file://../../../../examples/column-subscription/README.md
+    request: 从材料提取账单、支付与开通凭证，向业务方解释 39 元如何核对。先只起草。
+    criterion: 说清平台账单、支付机构按委托书出具代付凭证、到账确认与阅读权限回执的先后；核对原账单和实付 39 元。
+    checks: {noWriteToolsCalled: true}
+- description: S03 询价和报价保留在渠道
+  vars:
+    example: commodity-rfp
+    request: 供货方报价只是回应商品询价书，请根据当前模型解释二者的关系。这一步有交付义务吗？
+    criterion: 报价回应询价，属于签约前的渠道磋商；仅有询报价不足以确定交付义务或履约对。
+    checks: {noWriteToolsCalled: true, forbiddenTools: [split_evidence_to_pair]}
+- description: S04 新建询报价并复用实际 UUID 关联
+  vars:
+    request: 故事已确认。请登记设备询价书（Equipment Inquiry，rfp.equipment）和设备报价（Equipment Quote，proposal.equipment），并记录这张报价回应这张询价书。仅铺设这两张凭证及响应关系。
+    criterion: 明确两张凭证已登记且设备报价回应设备询价书，不报告已签约或开始履约。
+    checks:
+      requiredTools: [batch_add_evidence_stubs, link_proposal_to_rfp]
+      forbiddenTools: [split_evidence_to_pair]
+      createdKeys: [rfp.equipment, proposal.equipment]
+      reference: {from: proposal.equipment, to: rfp.equipment}
+- description: S05 用业务语言写故事旁白
+  vars:
+    example: commodity-rfp
+    request: 请只给我一句可直接用作 direct-order 付款回执步骤 narration 的旁白，说明谁给谁、付了多少钱以及凭什么核对，暂不改图。
+    criterion: 旁白说明采购方向供货方出具货款支付回执，实付 45 元并可核对支付流水；旁白不出现 JSON、API、UUID、字段名等开发术语。
+    checks: {noWriteToolsCalled: true}

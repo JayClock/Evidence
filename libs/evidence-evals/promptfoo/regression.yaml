@@ -1,0 +1,12 @@
+description: Evidence modeling regression
+prompts: [file://request.txt]
+providers: [file://../dist/promptfoo/evidenceProvider.js]
+sharing: false
+evaluateOptions:
+  repeat: 3
+  maxConcurrency: 2
+defaultTest: file://defaults.yaml
+tests:
+  - file://cases/routing.yaml
+  - file://cases/storming.yaml
+  - file://cases/clarification.yaml

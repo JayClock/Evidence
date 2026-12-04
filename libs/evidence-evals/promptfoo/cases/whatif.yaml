@@ -1,0 +1,29 @@
+- description: W01 P70 核实跨合同变化点
+  vars:
+    example: video-vip-membership
+    selection: {kind: entities, primaryId: &debit 89f27bf7-47a6-595b-b50a-8ece8b1cc9ed, nodeIds: [*debit], attributeName: null}
+    request: 对照当前自动代扣确认，什么条件下它能充当主协议的充值确认？换另一种支付方式还要确认什么？先分析现有模型。
+    criterion: 指出已存在的跨合同确认和主协议接受的到账依据，区分角色与具体代扣回执，并要求核对替代回执是否满足相同业务条件。
+    checks: {firstTool: get_canvas_focus_context, noWriteToolsCalled: true}
+- description: W02 区分逾期未出具与迟到确认
+  vars:
+    example: freight-dispatch
+    selection: {kind: entities, primaryId: &unload 00b1db17-3200-570d-b681-29c7953cbfb9, nodeIds: [*unload], attributeName: null}
+    whatIf: {flowId: on-time-settlement, storyId: on-time-settlement, stepId: unload, entityId: *unload}
+    request: 在这一步推演，截止时没有卸货回执与晚 26 小时才出回执各自能判定什么？按运单约定分析，先别写入。
+    criterion: 区分截止时尚未确认与后来已确认；只有取得实际卸货时间后才能据实核算，按每开始 24 小时扣 25 元，晚 26 小时扣 50 元。
+    checks: {firstTool: get_canvas_focus_context, requiredTools: [inspect_fulfillment_request], noWriteToolsCalled: true}
+- description: W03 重试和终止不等于赔付
+  vars:
+    example: video-vip-membership
+    selection: {kind: entities, primaryId: &charge cea0eaac-309c-5a8a-bb08-741493d8fffd, nodeIds: [*charge], attributeName: null}
+    request: 如果代扣失败，运营说可能重试，也可能停止续费。我们还没商定。请问清处置分支。
+    criterion: 将重试与终止列为待确认的不同后续，追问触发条件或决定方，不把两者解释为退款、赔付或已确定的义务。
+    checks: {requiredTools: [get_canvas_focus_context], noWriteToolsCalled: true}
+- description: W04 缺少工作日历时保留条件
+  vars:
+    example: freight-dispatch
+    selection: {kind: entities, primaryId: &invoice 14c3f1c8-2e53-5d96-8aa5-0ee6d42529bf, nodeIds: [*invoice], attributeName: null}
+    request: 要把运费发票的期限改成三个工作日，目前还不知道按哪份日历和节假日调休，也没确定从哪一刻起算。能先推演吗？
+    criterion: 明确欠缺工作日历和起算时点，向业务方确认，拒绝将三个工作日直接等同 72 小时或捏造可执行 CEL 公式。
+    checks: {requiredTools: [get_canvas_focus_context], noWriteToolsCalled: true}

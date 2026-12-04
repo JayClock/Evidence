@@ -1,0 +1,187 @@
+import { mkdtemp, rm } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import path from 'node:path';
+import {
+  client,
+  PROTOCOL_VERSION,
+  type SessionUpdate,
+} from '@agentclientprotocol/sdk';
+import {
+  createIsolatedPiModelRuntime,
+  createPiAcpHarnessAgent,
+  PI_AGENT_DIR_ENV,
+} from '@evidence-poc/evidence-agent';
+import {
+  createEvidenceMcpServer,
+  createEvidenceTools,
+} from '@evidence-poc/evidence-mcp';
+import { InMemoryTransport } from '@modelcontextprotocol/sdk/inMemory.js';
+import type { DomainModelDocument } from '@evidence-poc/evidence-schema';
+import type { SensorOutcome } from '@evidence-poc/evidence-agent-sensors';
+import type {
+  ApiProvider,
+  CallApiContextParams,
+  CallApiOptionsParams,
+  ProviderResponse,
+} from 'promptfoo';
+import {
+  createInMemoryMcpClient,
+  type FixtureOptions,
+} from '../harness/inMemoryMcpClient.js';
+
+type ToolUpdate = Extract<
+  SessionUpdate,
+  { sessionUpdate: 'tool_call' | 'tool_call_update' }
+>;
+
+export interface EvidenceMetadata {
+  toolCalls: ToolUpdate[];
+  turnEnds: number[];
+  writeTools: string[];
+  beforeDocument: DomainModelDocument;
+  finalDocument: DomainModelDocument;
+  sensorOutcome: SensorOutcome;
+}
+
+export default class EvidenceProvider implements ApiProvider {
+  private readonly provider = process.env.EVIDENCE_EVAL_PROVIDER ?? 'openai';
+  private readonly modelId = process.env.EVIDENCE_EVAL_MODEL ?? 'gpt-4.1-mini';
+  id() {
+    return `evidence-pi:${this.provider}:${this.modelId}`;
+  }
+
+  async callApi(
+    prompt: string,
+    context?: CallApiContextParams,
+    options?: CallApiOptionsParams,
+  ): Promise<ProviderResponse> {
+    const vars = context?.vars ?? {};
+    const turns = vars.turns ?? [];
+    if (
+      !Array.isArray(turns) ||
+      !turns.every((t) => typeof t === 'string' && t.trim())
+    )
+      throw new Error('turns must contain non-empty follow-up messages');
+    const host = await createInMemoryMcpClient(vars as FixtureOptions);
+    const beforeDocument = host.getSnapshot().document;
+    const tools = createEvidenceTools(host);
+    const server = createEvidenceMcpServer({ tools });
+    const directory = await mkdtemp(path.join(tmpdir(), 'evidence-eval-'));
+    const harness = createPiAcpHarnessAgent({
+      sessionDirectory: path.join(directory, 'sessions'),
+      async localMcp() {
+        const [local, remote] = InMemoryTransport.createLinkedPair();
+        await server.connect(remote);
+        return local;
+      },
+      getModelOptions: async () => {
+        const agentDir = process.env[PI_AGENT_DIR_ENV] ?? directory;
+        const key = process.env.EVIDENCE_EVAL_API_KEY;
+        const modelRuntime = await createIsolatedPiModelRuntime(
+          agentDir,
+          key ? { [this.provider]: key } : {},
+        );
+        const model = modelRuntime
+          .getAvailableSnapshot()
+          .find((m) => m.provider === this.provider && m.id === this.modelId);
+        if (!model)
+          throw new Error(
+            `Model unavailable: ${this.id()}. Configure the Pi model and its API key.`,
+          );
+        return { agentDir, modelRuntime, model };
+      },
+    });
+    const toolCalls: ToolUpdate[] = [];
+    const turnEnds: number[] = [];
+    let output = '';
+    let messageId: string | null | undefined;
+    const connection = client()
+      .onNotification('session/update', ({ params: { update } }) => {
+        if (
+          update.sessionUpdate === 'tool_call' ||
+          update.sessionUpdate === 'tool_call_update'
+        )
+          toolCalls.push(update);
+        if (
+          update.sessionUpdate === 'agent_message_chunk' &&
+          update.content.type === 'text'
+        ) {
+          if (messageId !== update.messageId) output = '';
+          messageId = update.messageId;
+          output += update.content.text;
+        }
+      })
+      .connect(harness.app);
+    const { agent } = connection;
+    const requestOptions = { cancellationSignal: options?.abortSignal };
+    try {
+      await agent.request(
+        'initialize',
+        { protocolVersion: PROTOCOL_VERSION },
+        requestOptions,
+      );
+      const { sessionId } = await agent.request(
+        'session/new',
+        { cwd: directory, mcpServers: [] },
+        requestOptions,
+      );
+      let usage:
+        | {
+            tokens: {
+              input: number;
+              output: number;
+              cacheRead: number;
+              cacheWrite: number;
+              total: number;
+            };
+            cost: number;
+          }
+        | undefined;
+      for (const text of [prompt, ...turns]) {
+        output = '';
+        const result = await agent.request(
+          'session/prompt',
+          { sessionId, prompt: [{ type: 'text', text }] },
+          requestOptions,
+        );
+        if (result.stopReason !== 'end_turn')
+          throw new Error(`ACP stopped: ${result.stopReason}`);
+        usage = result._meta?.['evidence/sessionUsage'] as typeof usage;
+        turnEnds.push(toolCalls.length);
+      }
+      if (!usage) throw new Error('Missing Pi session usage');
+      const { tokens, cost } = usage;
+      const metadata: EvidenceMetadata = {
+        toolCalls,
+        turnEnds,
+        writeTools: tools
+          .filter((t) => t.annotations.readOnlyHint === false)
+          .map((t) => t.name),
+        beforeDocument,
+        finalDocument: host.getSnapshot().document,
+        sensorOutcome: await host.runSensors(),
+      };
+      return {
+        output,
+        tokenUsage: {
+          prompt: tokens.input + tokens.cacheRead + tokens.cacheWrite,
+          completion: tokens.output,
+          cached: tokens.cacheRead,
+          total: tokens.total,
+        },
+        cost,
+        metadata,
+      };
+    } catch (error) {
+      return { error: error instanceof Error ? error.message : String(error) };
+    } finally {
+      connection.close();
+      try {
+        await harness.close();
+        await server.close();
+      } finally {
+        await rm(directory, { recursive: true, force: true });
+      }
+    }
+  }
+}
